@@ -111,11 +111,14 @@ function StatusHero({ premium, ios, onCount }) {
   else if (!plan) sub = t(`premium.status.${stateKey}`);
   else if (premium.unlimited) sub = t("premium.hub.unlimitedMember");
   else sub = premium.endsAt ? t("premium.hub.until", { date: formatDate(premium.endsAt, locale) }) : t("premium.status.active");
+  // First load: the plan is not known yet, so the title is a placeholder bar (the status line
+  // says "loading") instead of claiming "Ücretsiz" and then jumping to Descall+ a moment later.
+  const pending = premium.loading && !plan;
   return (
-    <section className={`us-card pp-hero2${plan ? ` is-${plan}` : ""}`} aria-labelledby="pp-status-title" data-testid="premium-status">
+    <section className={`us-card pp-hero2${plan ? ` is-${plan}` : ""}`} aria-labelledby="pp-status-title" aria-busy={pending || undefined} data-testid="premium-status">
       <div className="pp-hero2-main">
         <h2 className="pp-hero2-title" id="pp-status-title">
-          {planName}
+          {pending ? <span className="skeleton-line pp-hero2-skel" aria-hidden="true" /> : planName}
           {plan ? <PremiumBadge plan={plan} variant="inline" /> : null}
         </h2>
         <div className="pp-hero2-sub" data-testid="premium-ends">

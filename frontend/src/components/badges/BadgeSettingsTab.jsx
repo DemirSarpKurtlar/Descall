@@ -11,6 +11,7 @@ import { equipMine, holdersOf, loadCatalog, loadUserBadges, sortOwned, useSpecia
 import { hapticSelection, hapticSuccess } from "../../lib/fluid/haptics";
 import { openPromoRedeem } from "../../lib/promoBus";
 import { formatTime } from "../../i18n/format";
+import { countryName as localCountryName } from "../../lib/countryFlags";
 
 export default function BadgeSettingsTab({ me }) {
   const { t, locale, name, tierLabel, num } = useBadgeCopy();
@@ -28,7 +29,9 @@ export default function BadgeSettingsTab({ me }) {
   if (eq) lastWorn.current = eq;
   const [busy, setBusy] = useState(false);
   const country = me?.equippedCountry || null;
-  const countryName = country ? (country.name || country.label || t("badges.modeCountry")) : t("badges.noCountry");
+  // The worn flag's name in the UI language ("Türkiye", "Turkey"), never the mode title again
+  // ("Yalnızca ülke rozeti / Yalnızca ülke rozeti") when the item is only a code.
+  const countryName = country ? localCountryName(country, locale) : t("badges.noCountry");
   const now = formatTime(new Date(), locale, { hour: "2-digit", minute: "2-digit", hour12: false });
   const myName = me?.displayName || me?.username || "";
 
@@ -62,7 +65,7 @@ export default function BadgeSettingsTab({ me }) {
           <button type="button" className={`us-theme-card${!eq ? " selected" : ""}`} aria-pressed={!eq} disabled={busy} onClick={() => equip(null)}>
             <div className="us-theme-meta bs-mode-meta">
               {country ? <CountryFlag item={country} size={20} decorative /> : null}
-              <div><b>{t("badges.modeCountry")}</b><span>{countryName}</span></div>
+              <div><b>{t("badges.modeCountry")}</b>{countryName ? <span>{countryName}</span> : null}</div>
             </div>
             {!eq && <Check size={14} className="us-theme-check" />}
           </button>
@@ -89,7 +92,20 @@ export default function BadgeSettingsTab({ me }) {
       </section>
       <section className="us-section">
         <h4 className="us-section-label">{t("badges.sectionOwned")} <span className="tnum bs-count">{owned.length}</span></h4>
-        {error && !data ? <p className="us-row-desc">{t("badges.errLoad")}</p> : null}
+        {meId && !data && !error ? (
+          <div className="bs-grid" aria-busy="true" aria-label={t("badges.loading")}>
+            <span className="skeleton-line bs-skel" aria-hidden="true" />
+            <span className="skeleton-line bs-skel" aria-hidden="true" />
+          </div>
+        ) : null}
+        {error && !data ? (
+          <p className="us-row-desc bs-error" role="alert">
+            <span>{t("badges.errLoad")}</span>
+            <button type="button" className="us-btn ghost sm" onClick={() => loadUserBadges(meId, { fresh: true }).catch(() => {})}>
+              {t("badges.retry")}
+            </button>
+          </p>
+        ) : null}
         {data && owned.length === 0 ? (
           <div className="bp-empty bs-empty">
             <h3>{t("badges.emptySelf")}</h3>

@@ -21,5 +21,9 @@ export const USET_FR = {
   },
   "notify": {
     "loadFailed": "Impossible de charger ces réglages."
+  },
+  "security": {
+    "sessionsFailed": "Impossible de charger tes sessions.",
+    "blockedFailed": "Impossible de charger ta liste de personnes bloquées."
   }
 };

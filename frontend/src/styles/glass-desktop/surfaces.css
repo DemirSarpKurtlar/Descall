@@ -265,6 +265,11 @@ html.glass-desktop .user-settings.is-desktop .us-card > .us-row {
   box-shadow: none;
 }
 
+html.glass-desktop .user-settings.is-desktop .us-card.us-form > .us-row {
+  padding: 0;
+  min-height: 0;
+}
+
 html.glass-desktop .user-settings.is-desktop .g-privacy-actions {
   gap: 14px;
   padding: 6px 16px 18px;
@@ -1121,4 +1126,9 @@ html.glass-desktop.gd-lite .header-right {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
   background: var(--gd-solid);
+}
+
+/* Noise status line under its row: aligned with the row copy (inset 18 + icon 30 + gap 10). */
+html.glass-desktop .user-settings.is-desktop .us-row-status {
+  padding-left: 58px;
 }

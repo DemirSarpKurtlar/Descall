@@ -21,5 +21,9 @@ export const USET_TR = {
   },
   "notify": {
     "loadFailed": "Bu ayarlar yüklenemedi."
+  },
+  "security": {
+    "sessionsFailed": "Oturumların yüklenemedi.",
+    "blockedFailed": "Engellediğin kişilerin listesi yüklenemedi."
   }
 };

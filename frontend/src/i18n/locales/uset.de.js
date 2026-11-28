@@ -21,5 +21,9 @@ export const USET_DE = {
   },
   "notify": {
     "loadFailed": "Diese Einstellungen konnten nicht geladen werden."
+  },
+  "security": {
+    "sessionsFailed": "Deine Sitzungen konnten nicht geladen werden.",
+    "blockedFailed": "Deine Blockierliste konnte nicht geladen werden."
   }
 };

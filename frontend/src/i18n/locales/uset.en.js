@@ -21,5 +21,9 @@ export const USET_EN = {
   },
   "notify": {
     "loadFailed": "Could not load these settings."
+  },
+  "security": {
+    "sessionsFailed": "Could not load your sessions.",
+    "blockedFailed": "Could not load your blocked list."
   }
 };

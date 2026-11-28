@@ -555,6 +555,31 @@
   gap: 12px;
 }
 
+/* The SettingRow heading a padded form card (Güvenlik: e-posta, şifre) is the card's first
+   line, not a second padded row: one inset, the icon lines up with the other cards. */
+.us-card.us-form > .us-row {
+  padding: 0;
+  min-height: 0;
+}
+
+/* Empty / failed line inside a list card (sessions, blocked users): a plain row with the
+   card's inset, not a pill chip floating in the card. */
+.us-list-empty {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-height: 52px;
+  padding: 12px 16px;
+  box-sizing: border-box;
+  font-size: var(--fs-13);
+  color: var(--text-muted);
+}
+
+.us-list-empty > span {
+  flex: 1 1 200px;
+}
+
 .us-muted {
   color: var(--text-muted);
   font-size: 13px;
@@ -874,6 +899,21 @@
 
 .us-row-control {
   flex-shrink: 0;
+}
+
+/* A row whose control is wide (verified pill + "Change email", two buttons) wraps under its
+   copy on a narrow card instead of squeezing the description into a one-word column. A
+   toggle or a single button still sits beside the copy (200px + control fits a phone card). */
+.us-row {
+  flex-wrap: wrap;
+}
+
+.us-row-text {
+  flex: 1 1 200px;
+}
+
+.us-row-control {
+  margin-left: auto;
 }
 
 .us-toggle {
@@ -1232,9 +1272,10 @@
 }
 
 /* Status line under a row, aligned with the row's text column. */
+/* Starts where the row copy starts: row inset 14 + icon 30 + gap 10. */
 .us-row-status {
   margin: -4px 0 8px;
-  padding-left: 44px;
+  padding-left: 54px;
   font-size: 12.5px;
 }
 
