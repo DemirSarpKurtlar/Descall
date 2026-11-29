@@ -326,10 +326,24 @@ async function welcome({ userId, now = Date.now() }) {
   friends.sort((a, b) => Number(Boolean(b.place)) - Number(Boolean(a.place)) || Number(Boolean(b.online)) - Number(Boolean(a.online)));
   const mutual = new Map();
   if (friends.length) {
-    const mine = myServers;
-    for (const f of friends.slice(0, 6)) {
-      const theirs = await serverIdsOf(f.id).catch(() => []);
-      mutual.set(f.id, theirs.filter((s) => mine.has(s)).length);
+    // One read for the six friends, only rows of servers I am in (was one read per friend).
+    const ids = friends.slice(0, 6).map((f) => String(f.id));
+    for (const id of ids) mutual.set(id, 0);
+    if (myServers.size) {
+      try {
+        const { data } = await db()
+          .from("server_members")
+          .select("user_id, server_id")
+          .in("user_id", ids)
+          .in("server_id", [...myServers].slice(0, 300))
+          .limit(2000);
+        for (const r of data || []) {
+          const id = String(r.user_id);
+          if (mutual.has(id)) mutual.set(id, mutual.get(id) + 1);
+        }
+      } catch {
+        /* zero mutual servers, as before on a failed read */
+      }
     }
   }
   // When the Başla panosu (lib/onboarding) is on screen for this account, its inviter corner
@@ -364,7 +378,7 @@ async function welcome({ userId, now = Date.now() }) {
       ],
     },
     server,
-    friends: friends.slice(0, 4).map((f) => ({ ...f, mutualServers: mutual.get(f.id) || 0 })),
+    friends: friends.slice(0, 4).map((f) => ({ ...f, mutualServers: mutual.get(String(f.id)) || 0 })),
     friendsTotal: friends.length,
   };
 }

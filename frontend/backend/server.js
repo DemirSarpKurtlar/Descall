@@ -132,12 +132,20 @@ const { canonicalHostMiddleware } = require("./middleware/canonicalHost");
 const compression = require("compression");
 {
   const { isEdgePublicPath } = require("./lib/edgeConfig");
-  const appCors = cors({ origin: corsOrigin, credentials: false });
-  const publicCors = cors({ origin: "*", credentials: false, methods: ["GET", "HEAD", "OPTIONS"] });
+  // X-Descall-Db / Retry-After: the app's read retry stops while the database is down
+  // (lib/dbLoad/dbBreaker.js); cross-origin JS only sees response headers listed here.
+  const exposedHeaders = ["X-Descall-Db", "Retry-After"];
+  const appCors = cors({ origin: corsOrigin, credentials: false, exposedHeaders });
+  const publicCors = cors({ origin: "*", credentials: false, methods: ["GET", "HEAD", "OPTIONS"], exposedHeaders });
   // Edge-cacheable public reads answer `*` (CDN caches ignore Vary: Origin).
   app.use((req, res, next) => (isEdgePublicPath(req.path) && (req.method === "GET" || req.method === "HEAD" || req.method === "OPTIONS") ? publicCors : appCors)(req, res, next));
 }
 app.use(securityHeadersMiddleware);
+// DB incident 29 Nov 2026: tell clients while the database breaker is open (no retry storm).
+{
+  const dbBreaker = require("./lib/dbLoad/dbBreaker");
+  app.use(dbBreaker.dbStateHeaders(dbBreaker.breaker));
+}
 // HTTP→HTTPS, www→apex, Render HTML→descall.com (API paths excluded)
 app.use(canonicalHostMiddleware);
 app.use(compression({ threshold: 1024 }));
@@ -904,17 +912,27 @@ io.engine.on("connection_error", () => {});
 registerSocketHandlers(io);
 // Heartbeat, leader election, metrics ring and replicated shared state (no-op extras on a single node).
 cluster.start({ io, state });
-if (cluster.configured()) {
+{
   // Deploy / restart: hand over the leader lock and drop this node's users at once
   // instead of after the 15 s TTL, then exit as before.
-  const shutdown = (signal) => {
-    const done = () => process.exit(signal === "SIGINT" ? 130 : 0);
-    const t = setTimeout(done, 3000);
-    t.unref?.();
-    cluster.stop({ graceful: true }).catch(() => {}).finally(done);
-  };
-  process.once("SIGTERM", () => shutdown("SIGTERM"));
-  process.once("SIGINT", () => shutdown("SIGINT"));
+  const clusterStop = (signal) =>
+    new Promise((resolve) => {
+      const done = () => {
+        resolve();
+        process.exit(signal === "SIGINT" ? 130 : 0);
+      };
+      const t = setTimeout(done, 3000);
+      t.unref?.();
+      cluster.stop({ graceful: true }).catch(() => {}).finally(done);
+    });
+  if (process.env.NODE_ENV !== "test") {
+    // DB incident 29 Nov 2026: sockets are handed over in batches over ~10 s, not all in
+    // the same second (lib/dbLoad/deployDrain.js), then the cluster hand-over runs.
+    require("./lib/dbLoad/deployDrain").installDeployDrain({ io, after: cluster.configured() ? clusterStop : null });
+  } else if (cluster.configured()) {
+    process.once("SIGTERM", () => clusterStop("SIGTERM"));
+    process.once("SIGINT", () => clusterStop("SIGINT"));
+  }
 }
 // Temporary server memberships also expire after a restart or for REST-only joins (IM-8).
 require("./lib/serverMemberJoin").startTemporaryMemberSweeper(io);
@@ -956,7 +974,7 @@ async function runBoot() {
     console.warn("[boot] descoin reconcile scheduler failed:", e.message);
   }
   try {
-    // Descall+ / Ultra: every 5 minutes, expire ended memberships and pay due DesCoin gifts
+    // Descall+ / Ultra: every 10 minutes, expire ended memberships and pay due DesCoin gifts
     // (premium_run_scheduled holds a Postgres advisory lock, so several instances are safe).
     require("./lib/premium/service").startPremiumScheduler({ io });
   } catch (e) {

@@ -162,22 +162,47 @@ const cache = new Map();
 let dbOverride = null;
 const db = () => dbOverride || require("../db/supabase");
 
+function isMissingColumn(error) {
+  const code = String(error?.code || "");
+  return code === "42703" || code === "PGRST204" || /column .* does not exist|schema cache/i.test(String(error?.message || ""));
+}
+
+// One lookup per user in flight (every socket handshake of a reconnect wave asks).
+const inflight = new Map();
+
 async function loadRow(userId) {
   const hit = cache.get(userId);
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.row;
-  let res = await db().from("users").select("id, username, is_admin, is_super_admin, admin_permissions").eq("id", userId).maybeSingle();
-  if (res?.error) {
-    // Columns from later migrations missing: fall back to is_admin only (NULL = all sections).
-    res = await db().from("users").select("id, username, is_admin").eq("id", userId).maybeSingle();
-  }
-  const row = res?.data || null;
-  cache.set(userId, { at: Date.now(), row });
-  return row;
+  if (inflight.has(userId)) return inflight.get(userId);
+  const pending = (async () => {
+    let res = await db().from("users").select("id, username, is_admin, is_super_admin, admin_permissions").eq("id", userId).maybeSingle();
+    if (res?.error && isMissingColumn(res.error)) {
+      // Columns from later migrations missing: fall back to is_admin only (NULL = all sections).
+      res = await db().from("users").select("id, username, is_admin").eq("id", userId).maybeSingle();
+    }
+    if (res?.error) {
+      // A failing database: keep the last known row, never cache the failure (a second
+      // query on the same overloaded database would only add load).
+      return hit?.row ?? null;
+    }
+    const row = res?.data || null;
+    if (inflight.get(userId) === pending) cache.set(userId, { at: Date.now(), row });
+    return row;
+  })().finally(() => {
+    if (inflight.get(userId) === pending) inflight.delete(userId);
+  });
+  inflight.set(userId, pending);
+  return pending;
 }
 
 function invalidateLocal(userId) {
-  if (userId) cache.delete(userId);
-  else cache.clear();
+  if (userId) {
+    cache.delete(userId);
+    inflight.delete(userId);
+  } else {
+    cache.clear();
+    inflight.clear();
+  }
 }
 // Hybrid server: clearing this cache also clears it on the other nodes (no-op on a single node).
 const invalidate = require("./cluster").linkInvalidate("adminPerms", invalidateLocal);

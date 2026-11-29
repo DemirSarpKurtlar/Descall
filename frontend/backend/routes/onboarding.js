@@ -121,6 +121,28 @@ async function inviterCorner(account) {
   const inviterId = account?.referred_by ? String(account.referred_by) : null;
   const viaCode = account?.joined_via_invite_code || null;
   if (!inviterId && !viaCode) return { inviter: null, sameInvite: [] };
+  const base = await cornerCache.get(`${account.id}:${inviterId || ""}:${viaCode || ""}`, account);
+  const inviter = base.inviter ? { ...base.inviter } : null;
+  const peers = base.peers;
+  const server = base.server;
+  const ids = [...(inviter ? [inviter.id] : []), ...peers.map((p) => p.id)];
+  const states = await friendStates(account.id, ids).catch(() => new Map());
+  if (inviter) {
+    inviter.online = presenceOf(inviter.id);
+    inviter.friend = states.get(inviter.id) || null;
+    inviter.server = server;
+  }
+  return {
+    inviter,
+    viaServer: server,
+    sameInvite: peers.slice(0, 3).map((p) => ({ ...p, friend: states.get(p.id) || null, online: presenceOf(p.id) })),
+    sameInviteCount: peers.length,
+  };
+}
+
+async function inviterCornerStatic(account) {
+  const inviterId = account?.referred_by ? String(account.referred_by) : null;
+  const viaCode = account?.joined_via_invite_code || null;
   let inviter = null;
   if (inviterId) {
     const { data } = await supabase.from("users").select("id, username, display_name, avatar_url, is_banned, deleted_at").eq("id", inviterId).maybeSingle();
@@ -138,20 +160,8 @@ async function inviterCorner(account) {
   } catch {
     peers = [];
   }
-  const ids = [...(inviter ? [inviter.id] : []), ...peers.map((p) => p.id)];
-  const states = await friendStates(account.id, ids).catch(() => new Map());
   const server = await inviteServer(viaCode);
-  if (inviter) {
-    inviter.online = presenceOf(inviter.id);
-    inviter.friend = states.get(inviter.id) || null;
-    inviter.server = server;
-  }
-  return {
-    inviter,
-    viaServer: server,
-    sameInvite: peers.slice(0, 3).map((p) => ({ ...p, friend: states.get(p.id) || null, online: presenceOf(p.id) })),
-    sameInviteCount: peers.length,
-  };
+  return { inviter, peers, server };
 }
 
 // ---- community + Rehber -----------------------------------------------------------------
@@ -249,14 +259,76 @@ async function communityIntro(serverId) {
   return value;
 }
 
+// DB incident 29 Nov 2026: the dashboard of every new account polls /state every minute.
+// Values that are the same for everybody (or change slowly) are read once a minute, not once
+// per poll per person.
+const { createCachedLoader } = require("../lib/dbLoad/cachedLoader");
+const SHARED_TTL_MS = 60_000;
+
+const joinedTodayCache = createCachedLoader({
+  name: "onboarding-joined-today",
+  ttlMs: SHARED_TTL_MS,
+  max: 4,
+  load: async (day) => {
+    const start = `${day}T00:00:00+03:00`;
+    const { count, error } = await supabase.from("users").select("id", { count: "exact", head: true }).gte("created_at", new Date(start).toISOString());
+    if (error) throw error;
+    return Number(count) || 0;
+  },
+});
+
 async function joinedToday() {
   try {
-    const start = `${model.localDay(Date.now())}T00:00:00+03:00`;
-    const { count } = await supabase.from("users").select("id", { count: "exact", head: true }).gte("created_at", new Date(start).toISOString());
-    return Number(count) || 0;
+    return await joinedTodayCache.get(model.localDay(Date.now()));
   } catch {
     return 0;
   }
+}
+
+/** { id, name, icon_url } per server id, one batched read for the ids not seen this minute. */
+const serverBriefCache = new Map(); // id -> { at, row }
+async function serverBriefs(ids) {
+  const now = Date.now();
+  const out = new Map();
+  const missing = [];
+  for (const id of ids) {
+    const hit = serverBriefCache.get(String(id));
+    if (hit && now - hit.at < SHARED_TTL_MS) {
+      if (hit.row) out.set(String(id), hit.row);
+    } else missing.push(id);
+  }
+  if (missing.length) {
+    const { data, error } = await supabase.from("servers").select("id, name, icon_url").in("id", missing);
+    if (!error) {
+      const got = new Map((data || []).map((s) => [String(s.id), s]));
+      for (const id of missing) {
+        const row = got.get(String(id)) || null;
+        serverBriefCache.set(String(id), { at: now, row });
+        if (row) out.set(String(id), row);
+      }
+      while (serverBriefCache.size > 5000) serverBriefCache.delete(serverBriefCache.keys().next().value);
+    }
+  }
+  return out;
+}
+
+/** The inviter's corner without the friend states (those stay live): a minute per account. */
+const cornerCache = createCachedLoader({
+  name: "onboarding-corner",
+  ttlMs: SHARED_TTL_MS,
+  max: 5000,
+  load: (_userId, account) => inviterCornerStatic(account),
+});
+
+/** The dashboard of one account is built once at a time (the 60 s poll, visibilitychange
+ *  and a second tab land together; they also raced to claim the same reward). */
+const stateInflight = new Map(); // key -> Promise<{ status, body }>
+
+/** Accounts past their five days stay past them: no reads for their (rare) polls. */
+const pastWindow = new Map(); // userId -> created
+function rememberPastWindow(userId, created) {
+  pastWindow.set(userId, created);
+  if (pastWindow.size > 50_000) pastWindow.delete(pastWindow.keys().next().value);
 }
 
 // ---- state ------------------------------------------------------------------------------
@@ -264,24 +336,57 @@ async function joinedToday() {
 router.get("/state", requireAuth, async (req, res) => {
   const userId = String(req.user.id);
   if (limited(userId)) return res.status(429).json(apiError("Too many requests."));
+  res.set("Cache-Control", "no-store");
   try {
     live.setIo(io(req));
+    const known = pastWindow.get(userId);
+    if (known) {
+      const settings = await store.getSettings();
+      return res.json({ active: false, inWindow: false, day: model.dayOfAccount(known), windowDays: model.WINDOW_DAYS, enabled: settings.enabled });
+    }
+    // A write to the row (interests, hide, undo, ...) starts a new build: never a stale shared one.
+    const key = `${userId}:${store.rowGen(userId)}`;
+    let pending = stateInflight.get(key);
+    const joined = Boolean(pending);
+    if (!pending) {
+      pending = buildState(req, userId).finally(() => {
+        if (stateInflight.get(key) === pending) stateInflight.delete(key);
+      });
+      stateInflight.set(key, pending);
+    }
+    const out = await pending;
+    // A reward toast belongs to one answer, not to every request that waited on it.
+    if (joined && out.status === 200 && Array.isArray(out.body?.newlyPaid) && out.body.newlyPaid.length) {
+      return res.status(200).json({ ...out.body, newlyPaid: [] });
+    }
+    return res.status(out.status).json(out.body);
+  } catch (err) {
+    console.error("[onboarding] state failed:", err?.message || err);
+    return res.status(500).json(apiError("Could not load the start dashboard."));
+  }
+});
+
+async function buildState(req, userId) {
+  {
     const [account, settings] = await Promise.all([store.accountFacts(userId), store.getSettings()]);
-    if (!account) return res.status(404).json(apiError("Account not found."));
+    if (!account) return { status: 404, body: apiError("Account not found.") };
     const created = account.signup_at || account.created_at;
     const day = model.dayOfAccount(created);
     const inWin = model.inWindow(created);
-    res.set("Cache-Control", "no-store");
+    if (!inWin && created && Date.parse(created) < Date.now()) rememberPastWindow(userId, created);
     if (!settings.enabled || !inWin) {
-      return res.json({ active: false, inWindow: inWin, day, windowDays: model.WINDOW_DAYS, enabled: settings.enabled });
+      return { status: 200, body: { active: false, inWindow: inWin, day, windowDays: model.WINDOW_DAYS, enabled: settings.enabled } };
     }
 
     let row = await store.getRow(userId);
+    // Only re-read the row below when this build changed it.
+    let touched = false;
     if (row && !row.opened_at) {
       await store.patchRow(userId, { opened_at: new Date().toISOString() }, { onlyIfNull: "opened_at" });
+      touched = true;
       analytics(userId, "onboarding_opened", {});
     }
-    if (row) await firstHello.finalizeIfDue({ io: io(req), userId, row });
+    if (row && (await firstHello.finalizeIfDue({ io: io(req), userId, row }))) touched = true;
 
     // Official community server: join once, never again after the user left it.
     const communityId = settings.communityServerId;
@@ -293,22 +398,29 @@ router.get("/state", requireAuth, async (req, res) => {
       const r = already ? { ok: true } : await servers.joinServerForUser(req, communityId, userId, { via: "onboarding_community" });
       if (r.ok) {
         await store.patchRow(userId, { community_joined_at: new Date().toISOString(), community_server_id: communityId });
+        touched = true;
         communityJoinedNow = !already;
         if (!already) memberships = await store.serverIdsOf(userId);
       }
     } else if (row?.community_joined_at && !row.community_left_at && communityId && !memberships.some((m) => m.serverId === String(communityId))) {
       await store.patchRow(userId, { community_left_at: new Date().toISOString() });
+      touched = true;
       analytics(userId, "onboarding_community_left", { server: String(communityId) });
     }
     if (row && communityId && settings.rehberEnabled && !row.rehber_greeted_at && memberships.some((m) => m.serverId === String(communityId))) {
-      await greetFromRehber(req, { userId, account, serverId: communityId }).catch(() => false);
+      if (await greetFromRehber(req, { userId, account, serverId: communityId }).catch(() => false)) touched = true;
     }
-    row = (await store.getRow(userId, { create: false })) || row;
+    if (touched || !row) row = (await store.getRow(userId, { create: false })) || row;
 
     // Checklist facts, paid server side.
     const memberOf = new Set(memberships.map((m) => m.serverId));
     const joinedOther = memberships.some((m) => m.serverId !== String(communityId || ""));
-    const [voice, friend] = await Promise.all([store.hasVoiceMinute(userId, created), store.hasAcceptedFriend(userId)]);
+    let claimed = row ? await store.claimedSteps(userId) : {};
+    // A paid voice step means a voice_activity ledger row exists (ledger rows stay): no read.
+    const [voice, friend] = await Promise.all([
+      claimed.voice != null ? true : store.hasVoiceMinute(userId, created),
+      store.hasAcceptedFriend(userId),
+    ]);
     const facts = {
       interests: Boolean(row?.interests_at),
       join: joinedOther,
@@ -316,7 +428,6 @@ router.get("/state", requireAuth, async (req, res) => {
       voice,
       friend,
     };
-    let claimed = row ? await store.claimedSteps(userId) : {};
     const newlyPaid = [];
     if (row) {
       for (const step of ["interests", "join", "voice", "friend"]) {
@@ -324,7 +435,7 @@ router.get("/state", requireAuth, async (req, res) => {
         const r = await rewards.payStep({ userId, step, io: io(req), account, settings });
         if (r.paid) newlyPaid.push({ step, amount: r.amount });
       }
-      if (newlyPaid.length) claimed = await store.claimedSteps(userId);
+      if (newlyPaid.length) claimed = await store.claimedSteps(userId, { fresh: true });
     }
     const checklist = model.buildChecklist({ facts, claimed });
     const hidden = Boolean(row?.hidden_at);
@@ -363,12 +474,15 @@ router.get("/state", requireAuth, async (req, res) => {
     const myServerIds = [...memberOf].slice(0, 12);
     let myServers = [];
     if (myServerIds.length) {
-      const { data } = await supabase.from("servers").select("id, name, icon_url").in("id", myServerIds);
-      myServers = (data || []).map((s) => ({ id: String(s.id), name: s.name, iconUrl: s.icon_url || null, official: String(s.id) === String(communityId || "") }));
+      const briefs = await serverBriefs(myServerIds).catch(() => new Map());
+      myServers = myServerIds
+        .map((id) => briefs.get(String(id)))
+        .filter(Boolean)
+        .map((s) => ({ id: String(s.id), name: s.name, iconUrl: s.icon_url || null, official: String(s.id) === String(communityId || "") }));
     }
     const corner = await inviterCorner(account).catch(() => ({ inviter: null, sameInvite: [] }));
     // The invite's server is already joined by the landing; it is not suggested again.
-    return res.json({
+    return { status: 200, body: {
       active,
       inWindow: inWin,
       hidden,
@@ -395,12 +509,9 @@ router.get("/state", requireAuth, async (req, res) => {
       newlyPaid,
       firstHello: { at: row?.first_hello_at || null, pending: Boolean(row?.first_hello_pending), reward: 50, badge: model.BADGE_ID },
       generatedAt: new Date().toISOString(),
-    });
-  } catch (err) {
-    console.error("[onboarding] state failed:", err?.message || err);
-    return res.status(500).json(apiError("Could not load the start dashboard."));
+    } };
   }
-});
+}
 
 router.put("/interests", requireAuth, async (req, res) => {
   const userId = String(req.user.id);

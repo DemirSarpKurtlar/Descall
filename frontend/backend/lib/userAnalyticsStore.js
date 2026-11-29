@@ -28,9 +28,15 @@ function dayStamp(date = new Date()) {
   return date.toISOString().slice(0, 10);
 }
 
+// One row per visitor and day, and the upsert ignores duplicates: a visitor already written
+// today by this process needs no second round trip (DB incident 29 Nov 2026).
+const visitorDaysSeen = new Set();
+
 async function recordVisitorDay({ visitorKey, source, hasGclid, country, device } = {}) {
   const key = sanitizeVisitorKey(visitorKey);
   if (!key) return { skipped: true };
+  const stamp = `${dayStamp()}:${key}`;
+  if (visitorDaysSeen.has(stamp)) return { ok: true, cached: true };
   try {
     const { error } = await supabase.from("analytics_visitor_days").upsert(
       {
@@ -45,6 +51,10 @@ async function recordVisitorDay({ visitorKey, source, hasGclid, country, device 
     );
     if (error && !isMissingColumnError(error)) {
       console.warn("[analytics] visitor day failed:", error.message);
+    }
+    if (!error) {
+      if (visitorDaysSeen.size > 50_000) visitorDaysSeen.clear();
+      visitorDaysSeen.add(stamp);
     }
     return { ok: !error };
   } catch (err) {

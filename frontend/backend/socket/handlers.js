@@ -748,8 +748,16 @@ function registerSocketHandlers(io) {
 
     // Durable activity timestamp for admin "recently active" boards.
     touchLastSeen(myId).catch(() => {});
+    // DB incident 29 Nov 2026: offline deliveries below wait a random 1-45 s right after a
+    // deploy or during a reconnect wave (lib/dbLoad/connectWave.js).
+    const connectWave = require("../lib/dbLoad/connectWave");
+    connectWave.noteConnect();
+    const stillHere = () => socket.connected;
     // Davet ödülleri: a visit the day after sign-up is the invitee's return; unread notices toast.
-    void require("../lib/referrals/engine").noteSeen({ io, userId: myId }).catch(() => {});
+    connectWave.deferDuringWave(
+      () => void require("../lib/referrals/engine").noteSeen({ io, userId: myId }).catch(() => {}),
+      { stillWanted: stillHere }
+    );
 
     setupAdminSocket(io, socket);
     // Sunucu Ağı live push (admin:nodes:watch, owner room only): lib/nodeKeys/monitor.js.
@@ -850,41 +858,46 @@ function registerSocketHandlers(io) {
         /* ignore */
       }
 
-      // Deliver any gift popups the recipient missed while offline (e.g. an
-      // admin gifted them a cosmetic before they ever connected this
-      // session). Delivered once per gift via the notified_at flag.
-      shop
-        .getUnnotifiedGifts(myId)
-        .then((pending) => {
-          if (!pending.length) return;
-          pending.forEach((gift) => {
-            if (!gift.item) return;
-            socket.emit("shop:gift:received", { item: gift.item, message: gift.message, from: gift.from });
-          });
-          shop.markGiftsNotified(pending.map((g) => g.inventoryId)).catch(() => {});
-        })
-        .catch((err) => console.warn("[shop] failed to deliver pending gifts:", err.message));
-
-      // Special badges granted or taken back while this person was offline.
-      require("../lib/specialBadgeNotify")
-        .deliverPending(io, myId, { socket })
-        .catch((err) => console.warn("[special-badges] failed to deliver pending:", err.message));
-
-      // End-of-call DesCoin summaries that finished while no socket was online.
+      // End-of-call DesCoin summaries that finished while no socket was online (memory only).
       callCoinSessions.flushPending(socket, myId);
 
-      // Same deferred-delivery pattern for admin DesCoin grants that carried
-      // a message (the recipient was offline when the admin sent it).
-      descoin
-        .getUnnotifiedGrants(myId)
-        .then((pending) => {
-          if (!pending.length) return;
-          pending.forEach((grant) => {
-            socket.emit("descoin:gift", { amount: grant.amount, message: grant.message, from: grant.from });
-          });
-          descoin.markGrantsNotified(pending.map((g) => g.ledgerId)).catch(() => {});
-        })
-        .catch((err) => console.warn("[descoin] failed to deliver pending grants:", err.message));
+      connectWave.deferDuringWave(
+        () => {
+          // Deliver any gift popups the recipient missed while offline (e.g. an
+          // admin gifted them a cosmetic before they ever connected this
+          // session). Delivered once per gift via the notified_at flag.
+          shop
+            .getUnnotifiedGifts(myId)
+            .then((pending) => {
+              if (!pending.length) return;
+              pending.forEach((gift) => {
+                if (!gift.item) return;
+                socket.emit("shop:gift:received", { item: gift.item, message: gift.message, from: gift.from });
+              });
+              shop.markGiftsNotified(pending.map((g) => g.inventoryId)).catch(() => {});
+            })
+            .catch((err) => console.warn("[shop] failed to deliver pending gifts:", err.message));
+
+          // Special badges granted or taken back while this person was offline.
+          require("../lib/specialBadgeNotify")
+            .deliverPending(io, myId, { socket })
+            .catch((err) => console.warn("[special-badges] failed to deliver pending:", err.message));
+
+          // Same deferred-delivery pattern for admin DesCoin grants that carried
+          // a message (the recipient was offline when the admin sent it).
+          descoin
+            .getUnnotifiedGrants(myId)
+            .then((pending) => {
+              if (!pending.length) return;
+              pending.forEach((grant) => {
+                socket.emit("descoin:gift", { amount: grant.amount, message: grant.message, from: grant.from });
+              });
+              descoin.markGrantsNotified(pending.map((g) => g.ledgerId)).catch(() => {});
+            })
+            .catch((err) => console.warn("[descoin] failed to deliver pending grants:", err.message));
+        },
+        { stillWanted: stillHere }
+      );
     });
 
     socket.on("status:set", async ({ status } = {}) => {
@@ -2964,7 +2977,8 @@ function registerSocketHandlers(io) {
       const p = presence.get(myId);
       if (p?.username) usernameById.set(myId, p.username);
       lastSeenByUserId.set(myId, new Date().toISOString());
-      touchLastSeen(myId, { force: true }).catch(() => {});
+      // Batched with every other disconnect (a deploy closes all sockets at once).
+      touchLastSeen(myId, { urgent: true }).catch(() => {});
       presence.delete(myId);
       getPresenceFanout(io).socketGone(socket.id);
       getPresenceFanout(io).userOffline(myId);
