@@ -489,7 +489,7 @@
   -webkit-user-drag: none;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 768px), (max-device-width: 599px), (max-device-height: 599px) {
   .message-bubble {
     max-width: min(82%, 340px);
   }
@@ -881,14 +881,14 @@
 .mv-dots i.on { background: #fff; }
 .mv-hint { margin: 0; font-size: 12px; color: rgba(235, 235, 245, 0.5); }
 .mv-toast { position: fixed; bottom: 96px; left: 50%; transform: translateX(-50%); padding: 8px 14px; border-radius: 999px; color: #fff; font-size: 13px; }
-@media (max-width: 768px) {
+@media (max-width: 768px), (max-device-width: 599px), (max-device-height: 599px) {
   .mv-btn-label, .mv-hint, .mv-nav { display: none; }
   .mv-top { border-radius: 22px; }
   .mv-frame { padding: 0; background: transparent !important; border: 0 !important; box-shadow: none !important; }
   .mv-img { max-height: calc(100vh - 170px - var(--electron-titlebar-h, 0px) - var(--electron-bottom-inset, 0px)); border-radius: 0; }
 }
 @supports (height: 1cqh) {
-  @media (max-width: 768px) {
+  @media (max-width: 768px), (max-device-width: 599px), (max-device-height: 599px) {
     .mv-img { max-width: 100cqw; max-height: 100cqh; }
   }
 }
