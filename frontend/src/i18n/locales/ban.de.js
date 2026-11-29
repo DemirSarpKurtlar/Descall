@@ -67,5 +67,19 @@ export const BAN_DE = {
   "exportFailed": "Deine Daten konnten nicht heruntergeladen werden. Versuch es gleich noch einmal.",
   "deleteFailed": "Das Konto konnte nicht gelöscht werden. Versuch es gleich noch einmal.",
   "accessFine": "Wenn du in einem gemeinsamen Netzwerk bist (Schule, Arbeit, Wohnheim) und das für einen Fehler hältst, leg Einspruch ein; wir prüfen es und können die Sperre aufheben.",
-  "accessCode": "Code: {code}"
+  "accessCode": "Code: {code}",
+  "exportTitle": "Deine Daten herunterladen",
+  "exportLead": "Bestätige zuerst, dass du es bist. Die Datei enthält alles, was Descall zu diesem Konto speichert.",
+  "exportConfirm": "Datei herunterladen",
+  "preparing": "Wird vorbereitet…",
+  "reauthPassword": "Dein Passwort",
+  "reauthEmailLead": "Wir schicken einen 6-stelligen Code an die E-Mail-Adresse dieses Kontos.",
+  "reauthSend": "Code senden",
+  "reauthSent": "Wir haben einen Code an {email} geschickt. Er gilt 10 Minuten.",
+  "reauthResend": "Neuen Code senden",
+  "reauthCode": "Code aus der E-Mail",
+  "reauthTotp": "Code aus deiner Authenticator-App",
+  "reauthNone": "Dieses Konto hat kein Passwort und keine bestätigte E-Mail, deshalb können wir hier nicht bestätigen, dass du es bist. Wende dich an den Support.",
+  "reauthLoading": "Wird geladen…",
+  "reauthSendFailed": "Der Code konnte nicht gesendet werden. Versuch es gleich noch einmal."
 };

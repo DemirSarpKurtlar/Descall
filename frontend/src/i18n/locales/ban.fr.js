@@ -67,5 +67,19 @@ export const BAN_FR = {
   "exportFailed": "Tes données n’ont pas pu être téléchargées. Réessaie dans un instant.",
   "deleteFailed": "Le compte n’a pas pu être supprimé. Réessaie dans un instant.",
   "accessFine": "Si tu es sur un réseau partagé (école, travail, résidence) et que tu penses qu’il s’agit d’une erreur, fais appel : nous pouvons vérifier et lever le blocage.",
-  "accessCode": "Code : {code}"
+  "accessCode": "Code : {code}",
+  "exportTitle": "Télécharger tes données",
+  "exportLead": "Confirme d’abord que c’est bien toi. Le fichier contient tout ce que Descall garde sur ce compte.",
+  "exportConfirm": "Télécharger le fichier",
+  "preparing": "Préparation…",
+  "reauthPassword": "Ton mot de passe",
+  "reauthEmailLead": "Nous enverrons un code à 6 chiffres à l’adresse e-mail de ce compte.",
+  "reauthSend": "Envoyer le code",
+  "reauthSent": "Nous avons envoyé un code à {email}. Il est valable 10 minutes.",
+  "reauthResend": "Envoyer un nouveau code",
+  "reauthCode": "Code reçu par e-mail",
+  "reauthTotp": "Code de ton application d’authentification",
+  "reauthNone": "Ce compte n’a ni mot de passe ni e-mail vérifié, nous ne pouvons donc pas confirmer ici que c’est toi. Contacte le support.",
+  "reauthLoading": "Chargement…",
+  "reauthSendFailed": "Le code n’a pas pu être envoyé. Réessaie dans un instant."
 };

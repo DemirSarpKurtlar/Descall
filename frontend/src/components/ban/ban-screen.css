@@ -324,6 +324,22 @@
 .ban-field textarea:focus {
   box-shadow: inset 0 0 0 1.5px #587af5, 0 0 0 4px rgba(88, 122, 245, 0.2);
 }
+/* Owner check before download / delete: password, e-mail code or authenticator code. */
+.ban-proof-note {
+  margin: 8px 0 0;
+  font-size: var(--fs-12);
+}
+.ban-proof-mail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+.ban-proof-send {
+  flex: none;
+  min-height: 38px;
+}
 .ban-count {
   align-self: flex-end;
   font-style: normal;

@@ -353,4 +353,10 @@ export const API_ES = {
   "You can nudge once a day.": "Puedes dar un toque una vez al día.",
   // KVKK export step-up (routes/dataExport.js, security audit 29 Nov 2026)
   "Set a password or verify your email first, then download your data.": "Primero crea una contraseña o verifica tu correo y luego descarga tus datos.",
+  // Ban screen export / delete confirm the owner again (routes/authBan.js, security audit 29 Nov 2026)
+  "Enter your password to continue.": "Introduce tu contraseña para continuar.",
+  "Enter the 6-digit code from your authenticator app.": "Introduce el código de 6 dígitos de tu app de autenticación.",
+  "This account has no password or verified email. Contact support.": "Esta cuenta no tiene contraseña ni correo verificado. Contacta con soporte.",
+  "Email codes are not available for this account.": "Esta cuenta no puede usar códigos por correo.",
+  "Confirm it is you first. Update the app and try again.": "Primero confirma que eres tú. Actualiza la app e inténtalo de nuevo.",
 };

@@ -1083,4 +1083,10 @@ export const API_TR = {
   "You can nudge once a day.": "Günde bir kez dürtebilirsin.",
   // KVKK export step-up (routes/dataExport.js, security audit 29 Nov 2026)
   "Set a password or verify your email first, then download your data.": "Önce bir şifre belirle ya da e-postanı doğrula, sonra verilerini indir.",
+  // Ban screen export / delete confirm the owner again (routes/authBan.js, security audit 29 Nov 2026)
+  "Enter your password to continue.": "Devam etmek için şifreni gir.",
+  "Enter the 6-digit code from your authenticator app.": "Doğrulama uygulamandaki 6 haneli kodu gir.",
+  "This account has no password or verified email. Contact support.": "Bu hesabın şifresi ya da doğrulanmış e-postası yok. Destekle iletişime geç.",
+  "Email codes are not available for this account.": "Bu hesap için e-posta kodu kullanılamıyor.",
+  "Confirm it is you first. Update the app and try again.": "Önce sen olduğunu doğrula. Uygulamayı güncelleyip tekrar dene.",
 };
