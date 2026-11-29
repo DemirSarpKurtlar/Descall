@@ -271,16 +271,7 @@ async function bootApp() {
   // boot() (prefetchAppChunk), so it downloads/parses alongside.
   // react-router and the ErrorBoundary load here, not in the entry chunk: the marketing
   // first paint never needs them (hydrateMarketing brings its own router).
-  const [
-    { ToastProvider },
-    { LocaleProvider },
-    { default: IosPwaInstallBanner },
-    { default: AppBootSkeleton },
-    { BrowserRouter, HashRouter },
-    { default: ErrorBoundary },
-    { default: ReducedMotionConfig },
-  ] =
-    await Promise.all([
+  const wave = Promise.all([
       import("./context/ToastContext"),
       import("./context/LocaleContext"),
       import("./components/IosPwaInstallBanner"),
@@ -310,6 +301,23 @@ async function bootApp() {
       // Android: premium theme scenes play for a few seconds, then hold still.
       isNativeAndroid ? import("./lib/sceneIntro.js").then((m) => m.installSceneIntro()).catch(() => {}) : null,
     ]);
+  // Web: the App chunk (about 550 KB gzip) used to be requested only after this whole
+  // wave, i18n catalogs included, when React first rendered the lazy RootApp: one more
+  // network + compile step on every cold start. Request it now, alongside the wave.
+  // Only after the wave's import() calls above: Vite inserts a chunk's stylesheets when
+  // its import starts, so the cascade stays styles.css first, App's sheets after (the
+  // boot skeleton's sheet, chained behind styles.css, holds only its own selectors).
+  // Native shells and the desktop app requested it in boot() already (same promise).
+  if (!isAdminWindow) prefetchAppChunk().catch(() => {});
+  const [
+    { ToastProvider },
+    { LocaleProvider },
+    { default: IosPwaInstallBanner },
+    { default: AppBootSkeleton },
+    { BrowserRouter, HashRouter },
+    { default: ErrorBoundary },
+    { default: ReducedMotionConfig },
+  ] = await wave;
 
   const Router = window.location.protocol === "file:" ? HashRouter : BrowserRouter;
   const RootApp = isSharePage
