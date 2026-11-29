@@ -459,7 +459,7 @@ export const nested = {
     "failed": "Verilerin hazırlanamadı. Biraz sonra tekrar dene.",
     "emailLead": "Sen olduğunu doğrulamak için e-postana 6 haneli bir kod göndereceğiz.",
     "sendCode": "Kodu gönder",
-    "sending": "Gönderiliyor...",
+    "sending": "Gönderiliyor…",
     "codeSent": "{email} adresine bir kod gönderdik. 10 dakika geçerli.",
     "emailCode": "E-postadaki 6 haneli kod",
     "resend": "Yeni kod gönder",

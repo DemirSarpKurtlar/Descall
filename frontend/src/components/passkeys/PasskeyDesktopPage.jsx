@@ -134,7 +134,7 @@ export default function PasskeyDesktopPage() {
     return false;
   };
 
-  const confirm = async (value = typed) => {
+  const confirmTyped = async (value = typed) => {
     const clean = cleanConfirmInput(value, length);
     if (clean.length !== length || state === "checking") return;
     setState("checking");
@@ -158,7 +158,7 @@ export default function PasskeyDesktopPage() {
     const next = cleanConfirmInput(e.target.value, length);
     setTyped(next);
     if (error) setError("");
-    if (next.length === length) confirm(next);
+    if (next.length === length) confirmTyped(next);
   };
 
   const run = async () => {
@@ -221,7 +221,7 @@ export default function PasskeyDesktopPage() {
               className="pk-code-step"
               onSubmit={(e) => {
                 e.preventDefault();
-                confirm();
+                confirmTyped();
               }}
             >
               <label className="pk-code-entry">

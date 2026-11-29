@@ -81,10 +81,10 @@ function createPasskeyService({ store, config, webauthn, now = () => Date.now(),
   if (!store || !config) throw new Error("passkey service needs store and config");
   const lib = () => webauthn || require("@simplewebauthn/server");
   let lastPrune = 0;
-  // Same secret on every node (the JWT secret unless PASSKEY_HANDOFF_SECRET is set); a random
+  // Same secret on every node (a key derived from the JWT secret); a random
   // one only for a single dev process without either.
   const confirmKey = crypto
-    .createHmac("sha256", String(handoffSecret || process.env.PASSKEY_HANDOFF_SECRET || process.env.JWT_SECRET || crypto.randomBytes(32).toString("hex")))
+    .createHmac("sha256", String(handoffSecret || process.env.JWT_SECRET || crypto.randomBytes(32).toString("hex")))
     .update("descall-passkey-handoff-confirm-v1")
     .digest();
   const counter = confirmCounter || defaultConfirmCounter();
