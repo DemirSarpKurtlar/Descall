@@ -42,6 +42,7 @@ import { LIVE_POPUP_TR } from "./livePopup.tr.js";
 import { ANNC_TR } from "./annc.tr.js";
 import { SRV_LOC_TR } from "./srvLoc.tr.js";
 import { COINPOP_TR } from "./coinpop.tr.js";
+import { SRCX_TR } from "./srcx.tr.js";
 import { SHOP2_TR } from "./shop2.tr.js";
 import { ADMIN_SHOP2_TR } from "./adminShop2.tr.js";
 import { SHOP_VOICE_TR } from "./shopVoice.tr.js";
@@ -142,6 +143,7 @@ export const nested = {
   annc: ANNC_TR,
   srvLoc: SRV_LOC_TR,
   coinpop: COINPOP_TR,
+  srcx: SRCX_TR,
   shop2: SHOP2_TR,
   adminShop2: ADMIN_SHOP2_TR,
   shopVoice: SHOP_VOICE_TR,

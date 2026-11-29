@@ -46,6 +46,7 @@ import { LIVE_POPUP_ES } from "./livePopup.es.js";
 import { ANNC_ES } from "./annc.es.js";
 import { SRV_LOC_ES } from "./srvLoc.es.js";
 import { COINPOP_ES } from "./coinpop.es.js";
+import { SRCX_ES } from "./srcx.es.js";
 import { SHOP2_ES } from "./shop2.es.js";
 import { ADMIN_SHOP2_ES } from "./adminShop2.es.js";
 import { SHOP_VOICE_ES } from "./shopVoice.es.js";
@@ -113,6 +114,7 @@ export const nested = {
   "annc": ANNC_ES,
   "srvLoc": SRV_LOC_ES,
   "coinpop": COINPOP_ES,
+  "srcx": SRCX_ES,
   "shop2": SHOP2_ES,
   "adminShop2": ADMIN_SHOP2_ES,
   "shopVoice": SHOP_VOICE_ES,
@@ -2501,6 +2503,7 @@ export const nested = {
         "desktop_windows": "Escritorio (Windows)",
         "desktop_macos": "Escritorio (macOS)",
         "desktop_linux": "Escritorio (Linux)",
+        "desktop_rust": "App de escritorio (Rust)",
         "typed": "URL escrita / marcador",
         "deep_link": "Directo a una subpágina",
         "download_page": "Página de descarga",
@@ -2517,6 +2520,9 @@ export const nested = {
         "electron_windows": "App de escritorio · Windows",
         "electron_macos": "App de escritorio · macOS",
         "electron_linux": "App de escritorio · Linux",
+        "tauri_windows": "App de escritorio (Rust) · Windows",
+        "tauri_macos": "App de escritorio (Rust) · macOS",
+        "tauri_linux": "App de escritorio (Rust) · Linux",
         "ios_app": "App de iOS",
         "ipad_app": "App de iPad",
         "android_app": "App de Android",

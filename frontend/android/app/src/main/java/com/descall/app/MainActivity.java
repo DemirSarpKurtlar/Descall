@@ -57,6 +57,8 @@ public class MainActivity extends BridgeActivity {
     registerPlugin(DescallHapticsPlugin.class);
     registerPlugin(DescallShortcutsPlugin.class);
     registerPlugin(DescallPasskeyPlugin.class);
+    // Google Play install referrer, read once for the sign-up source (src/lib/installReferrer.js).
+    registerPlugin(DescallInstallReferrerPlugin.class);
     // Home screen widgets + the ongoing call notification (draft B, widget/ package).
     registerPlugin(DescallWidgetsPlugin.class);
     super.onCreate(savedInstanceState);

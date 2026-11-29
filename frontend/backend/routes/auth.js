@@ -154,7 +154,23 @@ async function secondFactorGate(res, user) {
 const { applySignupInvite, signupInviteKind } = require("../lib/signupInvite");
 const { buildSignupSourceColumns, inviteFromPath, resolvePlatform } = require("../lib/signupSourceTaxonomy");
 
-async function insertUserWithAttribution(basePayload, selectCols, attribution, authMethod, extra = {}) {
+const { buildSignupAttribution, mergeInstallIntoFirst, parseInstallReferrer } = require("../lib/signupTouch");
+
+/**
+ * A Google Play campaign install (Android app, install referrer) with no web touch becomes
+ * the first touch, so the source is the campaign instead of "direct".
+ */
+function withInstallReferrer(attribution) {
+  if (!attribution || typeof attribution !== "object" || !attribution.install) return attribution;
+  const install = parseInstallReferrer(attribution.install);
+  if (!install || install.organic) return attribution;
+  const first = attribution.first && typeof attribution.first === "object" ? attribution.first : null;
+  if (!first) return attribution;
+  return { ...attribution, first: mergeInstallIntoFirst(first, install) };
+}
+
+async function insertUserWithAttribution(basePayload, selectCols, rawAttribution, authMethod, extra = {}) {
+  const attribution = withInstallReferrer(rawAttribution);
   const attributionColumns = buildUserAttributionColumns({
     attribution,
     authMethod,
@@ -191,8 +207,17 @@ async function insertUserWithAttribution(basePayload, selectCols, attribution, a
   }
   // signup_platform is written on every path, also when the source classifier failed.
   const platformOnly = { signup_platform: sourceColumns?.signup_platform || resolvePlatform({ clientPlatform, userAgent }) };
+  // Privacy-safe first / last touch, in-app browser and install referrer (20261128c).
+  let touch = null;
+  try {
+    touch = buildSignupAttribution({ attribution: rawAttribution, userAgent, platform: platformOnly.signup_platform });
+  } catch {
+    touch = null;
+  }
+  const withSource = sourceColumns ? { ...full, ...sourceColumns } : { ...full, ...platformOnly };
   const attempts = [
-    sourceColumns ? { ...full, ...sourceColumns } : { ...full, ...platformOnly },
+    ...(touch ? [{ ...withSource, signup_attribution: touch }] : []),
+    withSource,
     // Granular source columns not migrated yet: keep the legacy attribution.
     full,
     // Legacy attribution columns missing but the 20261105 ones exist.
@@ -208,7 +233,7 @@ async function insertUserWithAttribution(basePayload, selectCols, attribution, a
   return { ...result, attributionColumns };
 }
 
-const CLIENT_PLATFORMS = new Set(["web", "electron", "ios", "ipad", "android", "watch"]);
+const CLIENT_PLATFORMS = new Set(["web", "electron", "tauri", "ios", "ipad", "android", "watch"]);
 function signupClientPlatform(req) {
   const raw = String(req?.body?.clientPlatform || req?.get?.("x-descall-platform") || "").trim().toLowerCase();
   return CLIENT_PLATFORMS.has(raw) ? raw : "";

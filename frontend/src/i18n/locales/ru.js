@@ -46,6 +46,7 @@ import { LIVE_POPUP_RU } from "./livePopup.ru.js";
 import { ANNC_RU } from "./annc.ru.js";
 import { SRV_LOC_RU } from "./srvLoc.ru.js";
 import { COINPOP_RU } from "./coinpop.ru.js";
+import { SRCX_RU } from "./srcx.ru.js";
 import { SHOP2_RU } from "./shop2.ru.js";
 import { ADMIN_SHOP2_RU } from "./adminShop2.ru.js";
 import { SHOP_VOICE_RU } from "./shopVoice.ru.js";
@@ -113,6 +114,7 @@ export const nested = {
   "annc": ANNC_RU,
   "srvLoc": SRV_LOC_RU,
   "coinpop": COINPOP_RU,
+  "srcx": SRCX_RU,
   "shop2": SHOP2_RU,
   "adminShop2": ADMIN_SHOP2_RU,
   "shopVoice": SHOP_VOICE_RU,
@@ -2501,6 +2503,7 @@ export const nested = {
         "desktop_windows": "ПК (Windows)",
         "desktop_macos": "ПК (macOS)",
         "desktop_linux": "ПК (Linux)",
+        "desktop_rust": "Приложение ПК (Rust)",
         "typed": "Ввод адреса / закладка",
         "deep_link": "Сразу на подстраницу",
         "download_page": "Страница загрузки",
@@ -2517,6 +2520,9 @@ export const nested = {
         "electron_windows": "Приложение ПК · Windows",
         "electron_macos": "Приложение ПК · macOS",
         "electron_linux": "Приложение ПК · Linux",
+        "tauri_windows": "Приложение ПК (Rust) · Windows",
+        "tauri_macos": "Приложение ПК (Rust) · macOS",
+        "tauri_linux": "Приложение ПК (Rust) · Linux",
         "ios_app": "Приложение iOS",
         "ipad_app": "Приложение iPad",
         "android_app": "Приложение Android",
