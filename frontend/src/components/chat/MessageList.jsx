@@ -4,7 +4,7 @@ import { copyText as writeClipboardText } from "../../lib/copyText.js";
 import { localizedField, textI18n } from "../../i18n/serverText.js";
 import { usePrivateMediaUrl, openFreshMediaUrl, needsRefresh as needsPrivateMediaRefresh } from "../../lib/privateMediaUrls.js";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion, useMotionValue, useTransform } from "framer-motion";
+import { AnimatePresence, MotionConfig, motion, useMotionValue, useTransform } from "framer-motion";
 import { FileText, Download, Smile, Plus, Reply, X, Pin, PinOff, Pencil, Trash2, Flag, Copy, MoreHorizontal, ChevronDown, ChevronUp } from "../ui/Icon.jsx";
 import { isRetryable, requestFailedAction } from "../../lib/failedMessage";
 import { headerSpaceOf, separatorAbove, jumpTarget, pillTopIn, unreadStartIndex, JUMP_UNREAD_EVENT } from "../../lib/unreadJump";
@@ -1220,6 +1220,8 @@ function MessageBubbleView({
   // A Descall sticker (messaging phase 4): the whole text is one sticker token, drawn large without a bubble.
   const sticker = !message.mediaUrl && !message.media_url ? stickerOf(message.text) : null;
   const mediaOnly = (isVisualMedia && !String(message.text || "").trim()) || Boolean(sticker);
+  // A file with no caption: the bubble itself is the file card (no card inside a card).
+  const fileOnly = Boolean(rawMediaUrl) && (mediaTypeNorm === "document" || mediaTypeNorm === "file") && !String(message.text || "").trim();
   const isPollV2 = mediaTypeNorm === "poll_v2";
   const isPollEnd = mediaTypeNorm === "poll_end";
   const isLegacyPoll = mediaTypeNorm === "poll" || isLegacyPollText(message.text);
@@ -1917,6 +1919,8 @@ function MessageBubbleView({
 
   if (hideCasino) return null;
 
+  // Sent / delivered ticks under (desktop: beside) my own message.
+  const showStatus = isOwn && !isCompact && !message.failed && !message.requestPending;
   // "(edited)" rides on the last line of the text; hovering it shows when.
   const editedMark = message.editedAt ? (
     <span className="msg-edited" title={formatFullTimestamp(message.editedAt) || undefined}>
@@ -1972,7 +1976,7 @@ function MessageBubbleView({
         onContextMenu={onBubbleContextMenu}
         data-message-id={message?.id || undefined}
         data-editing={isEditTarget ? "1" : undefined}
-        className={`message-bubble is-left ${isOwn ? "own" : ""} ${isCompact ? "compact" : ""} ${menuOpen ? "menu-open" : ""} ${isEditTarget ? "is-editing" : ""} ${mediaOnly ? "has-media-only" : ""} ${sticker ? "has-sticker" : ""} ${isVisualMedia ? "has-media" : ""} ${hasSlashEmbed ? "has-slash-embed" : ""} ${hasCard ? "has-card" : ""} ${isPollEnd ? "has-poll-end" : ""} ${reactions.length > 0 ? "has-reactions" : ""} ${isOwn && message.failed ? "is-failed" : ""} ${chatBubbleKey ? `cosmetic-chat-bubble bubble-${chatBubbleKey}` : ""}`}
+        className={`message-bubble is-left ${isOwn ? "own" : ""} ${isCompact ? "compact" : ""} ${menuOpen ? "menu-open" : ""} ${isEditTarget ? "is-editing" : ""} ${mediaOnly ? "has-media-only" : ""} ${fileOnly ? "has-file-only" : ""} ${sticker ? "has-sticker" : ""} ${isVisualMedia ? "has-media" : ""} ${hasSlashEmbed ? "has-slash-embed" : ""} ${hasCard ? "has-card" : ""} ${isPollEnd ? "has-poll-end" : ""} ${reactions.length > 0 ? "has-reactions" : ""} ${isOwn && message.failed ? "is-failed" : ""} ${showStatus ? "has-status" : ""} ${chatBubbleKey ? `cosmetic-chat-bubble bubble-${chatBubbleKey}` : ""}`}
         onMouseEnter={glass ? undefined : openMenu}
         onMouseLeave={glass ? undefined : scheduleClose}
         onPointerDown={(e) => {
@@ -2287,7 +2291,7 @@ function MessageBubbleView({
               {t("msg5.failed.discard")}
             </button>
           </div>
-        ) : !isCompact && isOwn && (
+        ) : showStatus && (
           <div className="message-footer">
             <span
               className="message-status"
@@ -2558,7 +2562,18 @@ function MessageBubbleView({
   );
 }
 
-export default memo(MessageList);
+// Reduce Motion (OS setting): framer drops the transform part of every bubble,
+// menu and pill animation inside the list (opacity fades stay), like the CSS
+// rules that honour prefers-reduced-motion.
+function MessageListWithMotionPrefs(props) {
+  return (
+    <MotionConfig reducedMotion="user">
+      <MessageList {...props} />
+    </MotionConfig>
+  );
+}
+
+export default memo(MessageListWithMotionPrefs);
 
 /**
  * Sender row above a message group (avatar, name, badges, time). Memoized: it re-renders

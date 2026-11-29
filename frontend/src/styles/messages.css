@@ -545,6 +545,18 @@
   color: var(--text-muted);
 }
 
+/* "(edited)" on the last line of the text (MessageContent `trailing`). */
+.message-text .msg-edited {
+  margin-left: 4px;
+  font-size: var(--fs-11);
+  opacity: 0.7;
+  white-space: nowrap;
+  cursor: default;
+}
+.message-text .msg-code-block + .msg-edited {
+  margin-left: 0;
+}
+
 /* ─── Message Composer ─── */
 .message-composer {
   display: flex;

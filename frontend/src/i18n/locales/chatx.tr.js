@@ -8,4 +8,7 @@ export const CHATX_TR = {
   members: "{count} üye",
   reactions: "{count} tepki",
   coinRim: "BİR DESCOIN · MMXXVI · BİR DESCOIN · MMXXVI · ",
+  connOffline: "İnternet bağlantısı yok",
+  connReconnecting: "Bağlantı koptu, yeniden bağlanılıyor…",
+  connBack: "Yeniden bağlandı",
 };

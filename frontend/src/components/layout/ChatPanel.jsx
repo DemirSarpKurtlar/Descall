@@ -15,6 +15,7 @@ import MessageComposer from "../chat/MessageComposer";
 import ActiveCallBanner from "../ActiveCallBanner";
 import ActivityView from "../activity/ActivityView";
 import TypingIndicator from "../chat/TypingIndicator";
+import ConnectionStrip from "../chat/ConnectionStrip";
 import EmptyState from "../ui/EmptyState";
 import { useOnboarding } from "../onboarding/OnboardingContext";
 import { OnbMainSlot, OnbJoinedSlot } from "../onboarding/slots";
@@ -1064,6 +1065,9 @@ export default function ChatPanel({
             />
           ) : (
           <div className={`composer-container${historyLoadError ? " is-history-error" : ""}`} aria-disabled={historyLoadError || undefined}>
+            {/* Connection pill (offline / reconnecting / reconnected): same slot,
+                the typing pill steps aside while it shows. */}
+            <ConnectionStrip socket={socket} />
             {/* Typing pill rides on the composer (absolute, bottom: 100%), so it
                 always sits just above it, even when the composer is
                 position: fixed (iOS glass capsule, keyboard lift, safe area). */}
@@ -1072,9 +1076,9 @@ export default function ChatPanel({
                 <motion.div
                   key="typing-bar"
                   className="chat-typing-bar"
-                  initial={{ opacity: 0, y: 6 }}
+                  initial={{ opacity: 0, y: reduceMotion ? 0 : 6 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 6 }}
+                  exit={{ opacity: 0, y: reduceMotion ? 0 : 6 }}
                   transition={{ duration: 0.18 }}
                 >
                   <TypingIndicator

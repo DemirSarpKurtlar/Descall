@@ -119,3 +119,121 @@
   display: flex;
   justify-content: flex-start;
 }
+/* The pill lines up with the composer's + button (desktop: the floating
+   composer's row starts 36px in, 20px panel gutter + 16px composer padding,
+   and its capsules start 20px below the container top; phone: the capsule
+   container is the row). */
+html.glass-desktop .main-panel.is-floating-header > .composer-container > .chat-typing-bar {
+  left: 36px;
+  right: 36px;
+  bottom: calc(100% - 12px);
+}
+html.glass-ui .app-root.g-shell .composer-container > .chat-typing-bar {
+  left: 2px;
+  right: 2px;
+  bottom: calc(100% + 8px);
+}
+/* Heavy frosted pill like the jump-to-newest button: a message scrolling
+   behind it never reads through. Cosmetic typing flares tint it (!important
+   rules in shop2-c2.css / cosmetics-premium.css). */
+.typing-indicator-shell {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: 28px;
+  padding: 4px 12px 4px 10px;
+  box-sizing: border-box;
+  border-radius: var(--r-pill, 999px);
+  border: 0.5px solid rgba(255, 255, 255, 0.14);
+  background: rgba(30, 32, 46, 0.88);
+  -webkit-backdrop-filter: blur(24px) saturate(1.6);
+  backdrop-filter: blur(24px) saturate(1.6);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28), inset 0 0.5px 0 rgba(255, 255, 255, 0.14);
+}
+.typing-indicator-label {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--fs-12);
+  font-weight: 550;
+  letter-spacing: 0.01em;
+  color: var(--text-2, rgba(235, 238, 255, 0.78));
+  user-select: none;
+  -webkit-user-select: none;
+}
+html[data-theme="light"] .typing-indicator-shell {
+  background: rgba(250, 250, 252, 0.92);
+  border-color: rgba(0, 0, 0, 0.08);
+  box-shadow: 0 6px 18px rgba(20, 24, 40, 0.12);
+}
+html[data-theme="light"] .typing-indicator-label { color: rgba(30, 34, 48, 0.72); }
+html.a11y-solid .typing-indicator-shell {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: rgb(30, 32, 46);
+}
+html.a11y-solid[data-theme="light"] .typing-indicator-shell { background: #fff; }
+
+/* Connection pill (components/chat/ConnectionStrip.jsx): the typing pill's
+   slot, centred; the typing pill hides while it shows. */
+.composer-container > .chat-conn-bar {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: calc(100% + 4px);
+  z-index: 3;
+  pointer-events: none;
+  display: flex;
+  justify-content: center;
+}
+html.glass-desktop .main-panel.is-floating-header > .composer-container > .chat-conn-bar {
+  bottom: calc(100% - 12px);
+}
+html.glass-ui .app-root.g-shell .composer-container > .chat-conn-bar {
+  left: 2px;
+  right: 2px;
+  bottom: calc(100% + 8px);
+}
+.composer-container > .chat-conn-bar ~ .chat-typing-bar { visibility: hidden; }
+.chat-conn-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  min-height: 30px;
+  padding: 5px 14px 5px 11px;
+  box-sizing: border-box;
+  border-radius: var(--r-pill, 999px);
+  border: 0.5px solid rgba(255, 255, 255, 0.14);
+  background: rgba(30, 32, 46, 0.9);
+  -webkit-backdrop-filter: blur(24px) saturate(1.6);
+  backdrop-filter: blur(24px) saturate(1.6);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3), inset 0 0.5px 0 rgba(255, 255, 255, 0.14);
+  color: var(--text-1, #e9ebf5);
+  font-size: var(--fs-12);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.chat-conn-pill > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.chat-conn-pill > svg { flex-shrink: 0; }
+.chat-conn-pill.is-reconnecting > svg { color: #f5aa3c; }
+.chat-conn-pill.is-offline > svg { color: #f05252; }
+.chat-conn-pill.is-back > svg { color: #34c778; }
+.chat-conn-spin { animation: chat-conn-spin 1s linear infinite; }
+@keyframes chat-conn-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .chat-conn-spin { animation: none; }
+}
+html[data-theme="light"] .chat-conn-pill {
+  background: rgba(250, 250, 252, 0.94);
+  border-color: rgba(0, 0, 0, 0.08);
+  color: #1e2230;
+  box-shadow: 0 6px 18px rgba(20, 24, 40, 0.12);
+}
+html.a11y-solid .chat-conn-pill {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: rgb(30, 32, 46);
+}
+html.a11y-solid[data-theme="light"] .chat-conn-pill { background: #fff; }
