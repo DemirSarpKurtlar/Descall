@@ -1,7 +1,7 @@
 "use strict";
 
 /**
- * Bug Avcısı backfill (20261129a_bug_hunter_backfill.sql) against a real Postgres, on top of the
+ * Bug Avcısı backfill (20261129b_bug_hunter_backfill.sql) against a real Postgres, on top of the
  * special-badge harness and 20261125d_bug_hunter.sql:
  *  - who gets #11: resolved bug / security reports, reports resolved before they were closed,
  *    team replies that link to the fix, live first credits whose grant step failed
@@ -26,7 +26,7 @@ if (!pg.available()) {
 
 const MIG = (f) => fs.readFileSync(path.join(__dirname, "../../../supabase/migrations", f), "utf8");
 const BUG_HUNTER = MIG("20261125d_bug_hunter.sql");
-const BACKFILL = MIG("20261129a_bug_hunter_backfill.sql");
+const BACKFILL = MIG("20261129b_bug_hunter_backfill.sql");
 
 const FEEDBACK = `CREATE TABLE IF NOT EXISTS public.user_feedback (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id text, username text, category text, kind text,
