@@ -221,7 +221,8 @@ export function isOneShotAnimation(anim) {
 }
 
 /**
- * Tauri: one-shot entrances finish while a pause class is on. The pause stylesheet pauses
+ * One-shot entrances finish while a pause class is on (every shell: Electron, Tauri, web and
+ * the mobile apps; main.jsx installs it with the pause classes). The pause stylesheet pauses
  * EVERY animation; an element that mounts (or is mid-entrance) while html.app-idle /
  * app-backgrounded / app-hidden is on froze at its first frame, and an entrance from
  * opacity 0 (fade / rise with fill-mode both or backwards) stayed invisible but clickable:
@@ -232,6 +233,9 @@ export function isOneShotAnimation(anim) {
  * which then landed on the invisible thing's backdrop and closed it ("opens and vanishes").
  * Infinite loops (the CPU reason for the pause) stay paused; only finite animations play,
  * through the Web Animations API, which takes precedence over animation-play-state.
+ * It was installed for Tauri only; in Electron the desktop update card (ElectronUpdateToast,
+ * eut-in from opacity 0) that arrived while html.app-idle was on stayed invisible until the
+ * mouse moved, and the same held for every toast on the web and in the mobile apps.
  * Returns a cleanup.
  */
 export function installEntranceRelease(win = typeof window !== "undefined" ? window : undefined) {

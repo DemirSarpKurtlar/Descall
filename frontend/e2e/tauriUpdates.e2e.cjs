@@ -13,7 +13,11 @@
  *     with the install-failure copy and Retry (it used to vanish with the Install now chip);
  *   - Retry asks the shell again and the staged update comes back as the ready chip;
  *   - the download page opens the desktop-vX.Y.Z prerelease, not releases/latest (Electron);
- *   - Settings > Desktop app: Check during a download shows the download, not "up to date".
+ *   - Settings > Desktop app: Check during a download shows the download, not "up to date";
+ *   - the card (and the ready chip it turns into) that mounts under html.app-idle /
+ *     app-backgrounded / app-hidden with no input is painted, its one-shot entrance not frozen
+ *     at opacity 0, while the progress loop stays paused where the pause applies to it; the
+ *     same again with Electron's real preload (electron/preload.cjs on a fake ipcRenderer).
  *
  * Run from frontend/:
  *   ELECTRON_BUILD=1 npx vite build --outDir dist-tauri-e2e
@@ -146,6 +150,88 @@ function fakeTauri(token) {
   };
 }
 
+/**
+ * The card mounts while a pause class is on (idle, minimized / tray, page hidden) and no input
+ * follows: its one-shot entrance (eut-in, from opacity 0) must play to the end instead of
+ * freezing on its first frame (lib/appVisibility.js installEntranceRelease, every shell). The
+ * looping animations (the reason for the pause) stay paused.
+ */
+async function pausedMountChecks({ page, shell, check, waitFor, emit, setPause }) {
+  const cardOpacity = () => page.evaluate(() => {
+    const el = document.querySelector('.eut-card');
+    if (!el) return -1;
+    let o = 1;
+    for (let e = el; e; e = e.parentElement) o *= Number(getComputedStyle(e).opacity);
+    return o;
+  });
+  for (const mode of ['idle', 'backgrounded', 'hidden']) {
+    await setPause(mode);
+    await sleep(80);
+    const on = await page.evaluate((m) => document.documentElement.classList.contains(`app-${m}`), mode);
+    check(on, `${shell}: html.app-${mode} is on before the card mounts`);
+    await emit('update:downloading', { version: '4.2.0' });
+    await waitFor(`${shell}: downloading card under ${mode}`, () => !!document.querySelector('.eut-card'));
+    await sleep(700);
+    const op = await cardOpacity();
+    check(op > 0.95, `${shell}: card mounted under app-${mode} is painted (opacity ${op.toFixed(2)})`);
+    // The indeterminate progress line is a loop: paused while minimized / hidden, running under
+    // app-idle (progress keeps moving while the window is open, styles/app-backgrounded.css).
+    const slide = await page.evaluate(() => document.getAnimations().filter((a) => a.animationName === 'eut-slide').map((a) => a.playState));
+    const want = mode === 'idle' ? 'running' : 'paused';
+    check(slide.length === 1 && slide[0] === want, `${shell}: progress loop is ${want} under app-${mode} (${slide.join(', ') || 'none'})`);
+    // downloading -> ready swaps the entrance (eut-in-chip) on the same card.
+    await emit('update:ready', { version: '4.2.0', deferred: false });
+    await waitFor(`${shell}: ready chip under ${mode}`, () => /is-ready/.test(document.querySelector('.electron-update-toast')?.className || ''));
+    await sleep(700);
+    const op2 = await cardOpacity();
+    check(op2 > 0.95, `${shell}: ready chip shown under app-${mode} is painted (opacity ${op2.toFixed(2)})`);
+    // Loops stay paused (spinners / progress keep running under app-idle by design, and so
+    // does everything inside an open dialog or menu: styles/app-backgrounded.css).
+    const loops = await page.evaluate(() => document.getAnimations()
+      .filter((a) => a.animationName && a.effect?.getComputedTiming?.().iterations === Infinity && a.playState === 'running')
+      .filter((a) => !a.effect.target?.closest?.('[role="progressbar"], .spin, .animate-spin, [class*="spinner"], [class*="loader"], [class*="skeleton"], [class*="shimmer"], [aria-busy="true"], [role="dialog"], [role="alertdialog"], [role="menu"]'))
+      .map((a) => `${a.animationName}@${a.effect.target?.className || '?'}`));
+    check(loops.length === 0, `${shell}: looping animations stay paused under app-${mode}${loops.length ? ` (${loops.slice(0, 4).join(', ')})` : ''}`);
+    // Back to no card: error (download), then dismiss with a script click (no input event).
+    await setPause(null);
+    await emit('update:error', { message: 'x', phase: 'download' });
+    await waitFor(`${shell}: error card`, () => !!document.querySelector('.electron-update-toast.is-error .eut-x'));
+    await page.evaluate(() => document.querySelector('.electron-update-toast .eut-x').click());
+    await waitFor(`${shell}: card dismissed`, () => !document.querySelector('.electron-update-toast'));
+  }
+}
+
+/**
+ * Init script: the Electron app's real preload (electron/preload.cjs) on a fake ipcRenderer, so
+ * the page gets exactly the bridge Electron exposes (isElectron, no isTauri, no Tauri globals).
+ * Main-process messages are sent with window.__electronEmit(channel, payload).
+ */
+function fakeElectron([preload, token]) {
+  const listeners = new Map();
+  window.__ipcCalls = [];
+  window.__electronEmit = (ch, data) => { for (const h of [...(listeners.get(ch) || [])]) h({}, data); };
+  const answers = { 'app-version': '4.1.0', 'get-update-status': { updateReady: false, updateVersion: null }, 'check-for-updates': { success: true, available: false }, 'window:content-box': { top: 0, right: 0, bottom: 0, left: 0 }, 'is-window-focused': true, 'get-screen-sources': [], 'scan-processes': [] };
+  const sync = { 'secure-token:get': token, 'secure-token:set': true, 'secure-token:clear': true, 'native-theme:reduced-transparency': false };
+  const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  const off = (ch, h) => { if (listeners.has(ch)) listeners.get(ch).delete(h); };
+  const ipcRenderer = {
+    invoke: async (ch, ...args) => { window.__ipcCalls.push([ch, args]); return has(answers, ch) ? answers[ch] : null; },
+    send: (ch, ...args) => { window.__ipcCalls.push([ch, args]); },
+    sendSync: (ch, ...args) => { window.__ipcCalls.push([ch, args]); return has(sync, ch) ? sync[ch] : null; },
+    on: (ch, h) => { if (!listeners.has(ch)) listeners.set(ch, new Set()); listeners.get(ch).add(h); },
+    once: (ch, h) => { const w = (...a) => { off(ch, w); h(...a); }; ipcRenderer.on(ch, w); },
+    off,
+    removeListener: off,
+    removeAllListeners: (ch) => { listeners.delete(ch); },
+  };
+  const electron = {
+    contextBridge: { exposeInMainWorld: (key, api) => { window[key] = api; } },
+    ipcRenderer,
+    webFrame: { getZoomFactor: () => 1, setZoomFactor: () => {} },
+  };
+  new Function('require', 'process', preload)((m) => (m === 'electron' ? electron : {}), { platform: 'win32', env: {}, versions: {} });
+}
+
 async function main() {
   if (!fs.existsSync(path.join(DIST, 'index.html'))) {
     log(`FAIL no build at ${DIST} (ELECTRON_BUILD=1 npx vite build --outDir dist-tauri-e2e)`);
@@ -156,9 +242,8 @@ async function main() {
   const browser = await pw.chromium.launch({ ...(CHROME && fs.existsSync(CHROME) ? { executablePath: CHROME } : {}), headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage', '--lang=tr-TR'] });
   const problems = [];
   const check = (cond, msg) => { if (!cond) problems.push(msg); else log(`ok - ${msg}`); };
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1, locale: 'tr-TR', timezoneId: 'Europe/Istanbul', colorScheme: 'dark' });
   const exists = (k) => { const f = path.join(DIST, k); return f.startsWith(DIST) && fs.existsSync(f) && fs.statSync(f).isFile(); };
-  await ctx.route('**/*', async (rt) => {
+  const serve = async (rt) => {
     const url = rt.request().url();
     if (/^(data|blob):/.test(url)) return rt.continue();
     const u = new URL(url);
@@ -187,42 +272,53 @@ async function main() {
       }
     }
     return rt.abort();
-  });
-  await ctx.routeWebSocket(/^wss?:\/\//, (ws) => ws.close());
-  await ctx.addInitScript(fakeTauri, b.token);
-  for (const s of ['premium-shim.js', 'electron-api-shim.js', 'premium-hud-shim.js', 'premium-launcher-shim.js', 'shell-notif.js', 'shell-overlay.js', 'tray-menu-shim.js', 'native-screen-share.js']) {
-    await ctx.addInitScript({ content: fs.readFileSync(path.join(DESKTOP, 'app/shim', s), 'utf8') });
-  }
-  await ctx.addInitScript(([me, token]) => {
-    window.__cspViolations = [];
-    document.addEventListener('securitypolicyviolation', (e) => window.__cspViolations.push(`${e.violatedDirective} ${e.blockedURI}`));
-    try {
-      if (sessionStorage.getItem('__e2e')) return;
-      sessionStorage.setItem('__e2e', '1');
-    } catch { return; }
-    localStorage.setItem('descall_language', 'tr');
-    localStorage.setItem('descall:cookie_consent_v1', JSON.stringify({ choice: 'rejected', at: new Date().toISOString() }));
-    localStorage.setItem('descall_token', token);
-    localStorage.setItem('descall_user', JSON.stringify(me));
-    localStorage.setItem('descall_user_settings', JSON.stringify({ darkMode: true, language: 'tr' }));
-  }, [b.me, b.token]);
-  const page = await ctx.newPage();
-  const errors = [];
-  page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
-  const shot = async (name) => {
+  };
+  /** A signed-in page in the Tauri emulation (default) or with Electron's preload. */
+  const openShell = async (shell) => {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1, locale: 'tr-TR', timezoneId: 'Europe/Istanbul', colorScheme: 'dark' });
+    await ctx.route('**/*', serve);
+    await ctx.routeWebSocket(/^wss?:\/\//, (ws) => ws.close());
+    if (shell === 'electron') {
+      await ctx.addInitScript(fakeElectron, [fs.readFileSync(path.join(FE, 'electron/preload.cjs'), 'utf8'), b.token]);
+    } else {
+      await ctx.addInitScript(fakeTauri, b.token);
+      for (const s of ['premium-shim.js', 'electron-api-shim.js', 'premium-hud-shim.js', 'premium-launcher-shim.js', 'shell-notif.js', 'shell-overlay.js', 'tray-menu-shim.js', 'native-screen-share.js']) {
+        await ctx.addInitScript({ content: fs.readFileSync(path.join(DESKTOP, 'app/shim', s), 'utf8') });
+      }
+    }
+    await ctx.addInitScript(([me, token]) => {
+      window.__cspViolations = [];
+      document.addEventListener('securitypolicyviolation', (e) => window.__cspViolations.push(`${e.violatedDirective} ${e.blockedURI}`));
+      try {
+        if (sessionStorage.getItem('__e2e')) return;
+        sessionStorage.setItem('__e2e', '1');
+      } catch { return; }
+      localStorage.setItem('descall_language', 'tr');
+      localStorage.setItem('descall:cookie_consent_v1', JSON.stringify({ choice: 'rejected', at: new Date().toISOString() }));
+      localStorage.setItem('descall_token', token);
+      localStorage.setItem('descall_user', JSON.stringify(me));
+      localStorage.setItem('descall_user_settings', JSON.stringify({ darkMode: true, language: 'tr' }));
+    }, [b.me, b.token]);
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
+    const waitFor = async (label, fn, ms = 30000) => {
+      const t0 = Date.now();
+      let last;
+      while (Date.now() - t0 < ms) {
+        try { last = await page.evaluate(fn); } catch (err) { last = `ERR ${err.message}`; }
+        if (last === true) return true;
+        await sleep(150);
+      }
+      throw new Error(`${label}: not reached (last ${JSON.stringify(last)})`);
+    };
+    return { ctx, page, errors, waitFor };
+  };
+  const { page, errors, waitFor } = await openShell('tauri');
+  const shot = async (name, pg = page) => {
     if (!SHOTS) return;
     fs.mkdirSync(SHOTS, { recursive: true });
-    await page.screenshot({ path: path.join(SHOTS, `${name}.jpg`), type: 'jpeg', quality: 60 });
-  };
-  const waitFor = async (label, fn, ms = 30000) => {
-    const t0 = Date.now();
-    let last;
-    while (Date.now() - t0 < ms) {
-      try { last = await page.evaluate(fn); } catch (err) { last = `ERR ${err.message}`; }
-      if (last === true) return true;
-      await sleep(150);
-    }
-    throw new Error(`${label}: not reached (last ${JSON.stringify(last)})`);
+    await pg.screenshot({ path: path.join(SHOTS, `${name}.jpg`), type: 'jpeg', quality: 60 });
   };
   // Real pointer clicks: the page's input listeners (idle, stale backgrounded) see them.
   const clickEl = async (sel) => {
@@ -243,6 +339,15 @@ async function main() {
       return el ? { cls: el.className, text: el.innerText.replace(/\s+/g, ' ').trim() } : null;
     });
     const calls = (cmd) => page.evaluate((c) => window.__tauriCalls.filter(([k]) => k === c), cmd);
+
+    // Shown while idle / minimized / hidden: painted, not frozen at the first frame.
+    const tauriPause = (mode) => page.evaluate((m) => {
+      const root = document.documentElement;
+      for (const c of ['app-backgrounded', 'app-idle', 'app-hidden']) root.classList.remove(c);
+      if (m === 'backgrounded') window.__TAURI__.event.emit('app:visibility', { backgrounded: true });
+      else if (m) root.classList.add(`app-${m}`);
+    }, mode);
+    await pausedMountChecks({ page, shell: 'tauri', check, waitFor, emit, setPause: tauriPause });
 
     await emit('update:downloading', { version: '4.2.0' });
     await emit('update:progress', { percent: 40, version: '4.2.0', transferred: 4, total: 10 });
@@ -309,6 +414,29 @@ async function main() {
   } catch (err) {
     problems.push(String(err && err.message || err));
     await shot('failure').catch(() => {});
+  }
+
+  // Electron (the real preload on a fake ipcRenderer, no Tauri globals): the same card under
+  // the same pause classes. The entrance release used to be installed for Tauri only.
+  try {
+    const el = await openShell('electron');
+    await el.page.goto(`${ORIGIN}/index.html`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    await el.waitFor('electron app shell', () => !!document.querySelector('.rail-btn') && !document.getElementById('boot-splash'));
+    check(await el.page.evaluate(() => window.electronAPI?.isElectron === true && !window.electronAPI.isTauri && !window.__TAURI_INTERNALS__), 'electron: preload bridge only (isElectron, no Tauri)');
+    const emitEl = (ev, payload) => el.page.evaluate(([e, p]) => window.__electronEmit(e, p), [ev, payload]);
+    const electronPause = (mode) => el.page.evaluate((m) => {
+      const root = document.documentElement;
+      for (const c of ['app-backgrounded', 'app-idle', 'app-hidden']) root.classList.remove(c);
+      // main.cjs sendVisibility on minimize / hide to tray.
+      if (m === 'backgrounded') window.__electronEmit('app:visibility', { backgrounded: true });
+      else if (m) root.classList.add(`app-${m}`);
+    }, mode);
+    await pausedMountChecks({ page: el.page, shell: 'electron', check, waitFor: el.waitFor, emit: emitEl, setPause: electronPause });
+    await shot('electron-paused-mount', el.page);
+    check(el.errors.length === 0, `electron: no page error${el.errors.length ? `: ${el.errors.slice(0, 3).join(' | ')}` : ''}`);
+    await el.ctx.close();
+  } catch (err) {
+    problems.push(`electron: ${String(err && err.message || err)}`);
   }
   await browser.close();
   b.server.close();
