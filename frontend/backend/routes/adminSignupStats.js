@@ -3,6 +3,7 @@
 /**
  * GET /admin/signup-stats       → JSON for Yönetici Paneli › Kayıt İstatistikleri
  * GET /admin/signup-stats/csv   → the trend as CSV
+ * GET /admin/signup-stats/sources.csv?touch=first|last → the range's sources, "direct" split
  * Mounted inside routes/admin.js after requireAuth + requireAdmin, so moderators get 403.
  * Query: granularity=day|week|month, from=YYYY-MM-DD, to=YYYY-MM-DD (Istanbul days).
  */
@@ -16,6 +17,7 @@ const { bt, requestLang } = require("../lib/i18n");
 const router = express.Router();
 const PAGE = 1000;
 const MAX_ROWS = 100000;
+const CSV_FAILED = "Could not prepare the CSV.";
 
 async function pageAll(build) {
   const out = [];
@@ -36,7 +38,12 @@ async function loadStats(query, lang = "tr") {
   const full = "id, created_at, signup_at, auth_method, first_touch_source, signup_country, first_app_opened_at, deleted_at";
   // Newest columns first (20261111_signup_measurement.sql), then the older sets, so a
   // database that is not migrated yet still gets every stat it has columns for.
-  const userCols = [`${full}, referred_by, heard_about, joined_via_invite_code`, `${full}, referred_by`, full, "id, created_at"];
+  const measured = `${full}, referred_by, heard_about, joined_via_invite_code`;
+  // Touch columns for the "direct" split (lib/signupDirectSplit.js): 20260825 / 20260826,
+  // then 20261105 (platform, source group), 20261111 (invite kind), 20261128c (signup_attribution).
+  const touch = `${measured}, first_touch_referrer, first_touch_landing_page, last_touch_source, last_touch_referrer, last_touch_landing_page, signup_os, signup_browser, signup_device`;
+  const tax = `${touch}, signup_platform, signup_source_group, signup_source_sub`;
+  const userCols = [`${tax}, signup_invite_kind, signup_attribution`, `${tax}, signup_invite_kind`, tax, touch, measured, `${full}, referred_by`, full, "id, created_at"];
   let users = { data: [], error: { code: "42703" } };
   for (const cols of userCols) {
     users = await pageAll(() => supabase.from("users").select(cols).order("id", { ascending: true }));
@@ -88,6 +95,22 @@ router.get("/", async (req, res) => {
   }
 });
 
+router.get("/sources.csv", async (req, res) => {
+  try {
+    const lang = requestLang(req, "tr");
+    const stats = await loadStats(req.query || {}, lang);
+    const touch = req.query?.touch === "last" ? "last" : "first";
+    const split = stats.sourceSplit?.[touch];
+    if (!split) return res.status(409).json({ error: CSV_FAILED });
+    res.setHeader("Content-Type", "text/csv; charset=utf-8");
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("Content-Disposition", `attachment; filename="${bt(lang, "stats.csvSourcesPrefix")}-${touch}-${stats.range.from}_${stats.range.to}.csv"`);
+    return res.send(ss.sourceSplitCsv(split, lang));
+  } catch {
+    return res.status(500).json({ error: CSV_FAILED });
+  }
+});
+
 router.get("/csv", async (req, res) => {
   try {
     const lang = requestLang(req, "tr");
@@ -97,7 +120,7 @@ router.get("/csv", async (req, res) => {
     res.setHeader("Content-Disposition", `attachment; filename="${bt(lang, "stats.csvFilePrefix")}-${stats.range.from}_${stats.range.to}.csv"`);
     return res.send(ss.statsCsv(stats, lang));
   } catch {
-    return res.status(500).json({ error: "Could not prepare the CSV." });
+    return res.status(500).json({ error: CSV_FAILED });
   }
 });
 

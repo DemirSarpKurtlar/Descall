@@ -188,7 +188,7 @@ export default function UpdateNotes() {
   return (
     <Modal open={open} onClose={dismiss} title={title} wide className="update-notes-dialog">
       <div className="update-notes-modal">
-        <p className="update-notes-lead">{t(release ? "updateNotes.v300.lead" : "updateNotes.lead")}</p>
+        {release ? <p className="update-notes-lead">{t("updateNotes.v300.lead")}</p> : null}
         <ol className="update-notes-list">
           {missed.map((n) => (
             <li key={n.titleKey} className="update-notes-item">

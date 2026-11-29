@@ -107,7 +107,7 @@ function Kpis({ overview, t }) {
 
 function Phases({ flags, t }) {
   return (
-    <div className="sx-phases" aria-label={t("sx.protection")}>
+    <div role="group" className="sx-phases" aria-label={t("sx.protection")}>
       <span className="sx-phases-title"><Shield size={14} /> {t("sx.protection")}</span>
       {phasesFrom(flags).map((p) => (
         <span key={p.id} className={`sx-phase${p.on ? " on" : ""}`}>

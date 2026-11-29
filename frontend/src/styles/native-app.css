@@ -8,7 +8,7 @@
    padding band, while interactive content stays inside the safe area.
    ============================================ */
 
-@media (max-width: 768px) {
+@media (max-width: 768px), (max-device-width: 599px), (max-device-height: 599px) {
   /* Glass floats its own pill and does not reserve a second bar.
      Android and glass-off phones show the classic tabs, so their inset
      stays the 60px from mobile.css instead of a dead gap. */

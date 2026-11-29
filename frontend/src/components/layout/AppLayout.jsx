@@ -34,6 +34,7 @@ import LegalContentModal from "../legal/LazyLegalContentModal";
 import { HoverCardContext } from "../social/HoverCardContext";
 import { useNativeGlassTabBar } from "../../lib/nativeGlassTabBar";
 import { PHONE_LAYOUT_QUERY, bottomTabBarFits, screenShortSide } from "../../lib/bottomTabBar";
+import ConnectionPill from "./ConnectionPill";
 
 // preloadableLazy, not lazy(): once the idle preload below has the chunk, these
 // render at once. A plain lazy() still suspends on its first render, so the
@@ -106,6 +107,7 @@ export default function AppLayout({
   onDeclineMessageRequest,
   notifPermission,
   onRequestNotifPermission,
+  socketConnected = true,
   typingDmUser,
   typingGroupUsers,
   typingChannelUsers,
@@ -627,6 +629,9 @@ export default function AppLayout({
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Phone: offline / reconnecting / back online capsule (lib/connectionPill.js). */}
+      {isMobile && me ? <ConnectionPill connected={socketConnected} /> : null}
 
       {/* Soft feedback reminder, top banner, auto-hides in 10s */}
       {me && !showNotifBanner && <FeedbackNudgeBanner enabled />}

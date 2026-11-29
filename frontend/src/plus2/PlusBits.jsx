@@ -113,7 +113,7 @@ export function ServerLevelChip({ serverId }) {
 /* ---------------- member list ---------------- */
 
 export function BoostMark({ title }) {
-  return <span className="p2-boostmark" title={title} aria-label={title}><Rocket /></span>;
+  return <span role="img" className="p2-boostmark" title={title} aria-label={title}><Rocket /></span>;
 }
 
 /** Ids of the people boosting a server (for the badge next to names). Empty when off / hidden. */

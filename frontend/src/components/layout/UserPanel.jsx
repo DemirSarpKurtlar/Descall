@@ -495,7 +495,9 @@ const UserPanel = forwardRef(function UserPanel({
   const isMobile = isMobileViewport && !ipadSheet;
   const reduceMotion = useReducedMotion();
   const { t, locale, setLocale, locales } = useLocale();
-  const [activeTab, setActiveTab] = useState("overview");
+  // A deep link (/settings/security) starts on its section in the first render, so the dialog's
+  // initial focus lands on that row, not on a stale "Hesabım" ring while the page shows Güvenlik.
+  const [activeTab, setActiveTab] = useState(() => (initialTab && TAB_TITLE_KEYS[initialTab] ? initialTab : "overview"));
   // Ayarlar > Güvenlik > Passkey'ler: the control center replaces the security page.
   const [pkCenter, setPkCenter] = useState(() => {
     try {
@@ -642,6 +644,9 @@ const UserPanel = forwardRef(function UserPanel({
   const [twoFaBusy, setTwoFaBusy] = useState(false);
   const [sessions, setSessions] = useState([]);
   const [sessionsLoading, setSessionsLoading] = useState(false);
+  // A failed load says so with "Tekrar dene" instead of "No active sessions" / "No blocked users".
+  const [sessionsFailed, setSessionsFailed] = useState(false);
+  const [blockedFailed, setBlockedFailed] = useState(false);
   const [sessionNotice, setSessionNotice] = useState("");
   const [blockedUsers, setBlockedUsers] = useState([]);
   const [blockedLoading, setBlockedLoading] = useState(false);
@@ -664,11 +669,12 @@ const UserPanel = forwardRef(function UserPanel({
 
   const loadSessions = useCallback(async () => {
     setSessionsLoading(true);
+    setSessionsFailed(false);
     try {
       const { sessions: list } = await getSessions();
       setSessions(list || []);
     } catch {
-      /* best-effort */
+      setSessionsFailed(true);
     } finally {
       setSessionsLoading(false);
     }
@@ -676,11 +682,12 @@ const UserPanel = forwardRef(function UserPanel({
 
   const loadBlocked = useCallback(async () => {
     setBlockedLoading(true);
+    setBlockedFailed(false);
     try {
       const { blocked } = await getBlockedUsers();
       setBlockedUsers(blocked || []);
     } catch {
-      /* best-effort */
+      setBlockedFailed(true);
     } finally {
       setBlockedLoading(false);
     }
@@ -1967,6 +1974,7 @@ const UserPanel = forwardRef(function UserPanel({
               accept="image/jpeg,image/png,image/webp,image/gif"
               ref={fileInputRef}
               className="us-file-proxy"
+              aria-label={t("Change avatar")}
               onChange={handleAvatarUpload}
             />
             <input
@@ -1975,6 +1983,7 @@ const UserPanel = forwardRef(function UserPanel({
               accept="image/jpeg,image/png,image/webp,image/gif"
               ref={bannerInputRef}
               className="us-file-proxy"
+              aria-label={t("Change banner")}
               disabled={bannerUploading}
               onChange={handleBannerPick}
             />
@@ -2517,8 +2526,13 @@ const UserPanel = forwardRef(function UserPanel({
               <div className="us-card stack">
                 {sessionsLoading ? (
                   <ConversationListSkeleton count={3} label={t("Loading…")} />
+                ) : sessionsFailed && sessions.length === 0 ? (
+                  <div className="us-list-empty" role="alert">
+                    <span>{t("uset.security.sessionsFailed")}</span>
+                    <button type="button" className="us-btn ghost sm" onClick={loadSessions}>{t("uset.profile.retry")}</button>
+                  </div>
                 ) : sessions.length === 0 ? (
-                  <p className="us-muted" style={{ padding: "8px 4px" }}>{t("No active sessions found.")}</p>
+                  <div className="us-list-empty">{t("No active sessions found.")}</div>
                 ) : (
                   sessions.map((session) => (
                     <div className="us-list-row" key={session.id}>
@@ -2546,12 +2560,17 @@ const UserPanel = forwardRef(function UserPanel({
             </section>
 
             <section className="us-section">
-              <h4 className="us-section-label">{t("Blocked users")} ({blockedUsers.length})</h4>
+              <h4 className="us-section-label">{t("Blocked users")}{blockedLoading || blockedFailed ? null : ` (${blockedUsers.length})`}</h4>
               <div className="us-card stack">
                 {blockedLoading ? (
                   <ConversationListSkeleton count={3} label={t("Loading…")} />
+                ) : blockedFailed && blockedUsers.length === 0 ? (
+                  <div className="us-list-empty" role="alert">
+                    <span>{t("uset.security.blockedFailed")}</span>
+                    <button type="button" className="us-btn ghost sm" onClick={loadBlocked}>{t("uset.profile.retry")}</button>
+                  </div>
                 ) : blockedUsers.length === 0 ? (
-                  <p className="us-muted" style={{ padding: "8px 4px" }}>{t("No blocked users")}</p>
+                  <div className="us-list-empty">{t("No blocked users")}</div>
                 ) : (
                   blockedUsers.map((user) => (
                     <div className="us-list-row" key={user.id}>
@@ -3315,7 +3334,7 @@ const UserPanel = forwardRef(function UserPanel({
                           <b>{item.label}</b>
                         </span>
                         {item.id === "promo" && promoUnseen ? (
-                          <span className="s3-count tnum" aria-label={promoUnseen === 1 ? t("promo.navWaitingOne") : t("promo.navWaiting", { n: promoUnseen })}>{promoUnseen}</span>
+                          <span role="img" className="s3-count tnum" aria-label={promoUnseen === 1 ? t("promo.navWaitingOne") : t("promo.navWaiting", { n: promoUnseen })}>{promoUnseen}</span>
                         ) : null}
                         {item.id === "language" ? <span className="val">{getLocaleMeta(locale)?.name || locale}</span> : null}
                         {active ? null : <S3Chevron />}
@@ -3393,7 +3412,7 @@ const UserPanel = forwardRef(function UserPanel({
                       <span className="us-nav-label">{item.label}</span>
                       {isMobile && <span className={`us-nav-hint${item.id === "promo" && promoCount ? " is-promo-new" : ""}`}>{item.id === "promo" && promoCount ? (promoCount === 1 ? t("promo.navWaitingOne") : t("promo.navWaiting", { n: promoCount })) : item.hint}</span>}
                     </span>
-                    {item.id === "promo" && promoUnseen ? <span className="us-nav-count tnum" aria-label={promoUnseen === 1 ? t("promo.navWaitingOne") : t("promo.navWaiting", { n: promoUnseen })}>{promoUnseen}</span> : null}
+                    {item.id === "promo" && promoUnseen ? <span role="img" className="us-nav-count tnum" aria-label={promoUnseen === 1 ? t("promo.navWaitingOne") : t("promo.navWaiting", { n: promoUnseen })}>{promoUnseen}</span> : null}
                     {isMobile && glassShell && item.id === "language" ? (
                       <span className="us-nav-value">{getLocaleMeta(locale)?.name || locale}</span>
                     ) : isMobile ? (

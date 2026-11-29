@@ -461,7 +461,7 @@ export default function QuickFeedbackModal({
               </span>
               <span className="fbk-it-side">
                 <time>{relTime(i.updated_at || i.created_at, t)}</time>
-                {i.unread ? <span className="fbk-dot" aria-label={String(i.unread)} /> : null}
+                {i.unread ? <span role="img" className="fbk-dot" aria-label={String(i.unread)} /> : null}
               </span>
             </button>
           ))}

@@ -15,12 +15,22 @@ export function sendBanAppeal(ticket, text) {
   return httpRequest("/auth/ban/appeal", { method: "POST", headers: withTicket(ticket), body: JSON.stringify({ text }) });
 }
 
-export function exportBannedAccount(ticket) {
-  return httpRequest("/auth/ban/export", { method: "GET", headers: withTicket(ticket) });
+/** `proof` is { password } or { code } (the e-mail code of sendBanReauthCode, or the authenticator code). */
+const proofBody = (proof) => ({
+  ...(typeof proof?.password === "string" && proof.password ? { password: proof.password } : {}),
+  ...(typeof proof?.code === "string" && proof.code ? { code: proof.code } : {}),
+});
+
+export function sendBanReauthCode(ticket) {
+  return httpRequest("/auth/ban/reauth-code", { method: "POST", headers: withTicket(ticket), body: "{}" });
 }
 
-export function deleteBannedAccount(ticket) {
-  return httpRequest("/auth/ban/delete", { method: "POST", headers: withTicket(ticket), body: JSON.stringify({ confirm: "DELETE" }) });
+export function exportBannedAccount(ticket, proof) {
+  return httpRequest("/auth/ban/export", { method: "POST", headers: withTicket(ticket), body: JSON.stringify(proofBody(proof)) });
+}
+
+export function deleteBannedAccount(ticket, proof) {
+  return httpRequest("/auth/ban/delete", { method: "POST", headers: withTicket(ticket), body: JSON.stringify({ confirm: "DELETE", ...proofBody(proof) }) });
 }
 
 export function sendAccessAppeal({ code, email, text }) {

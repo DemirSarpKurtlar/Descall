@@ -46,6 +46,7 @@ import { LIVE_POPUP_PT_BR } from "./livePopup.pt-BR.js";
 import { ANNC_PT_BR } from "./annc.pt-BR.js";
 import { SRV_LOC_PT_BR } from "./srvLoc.pt-BR.js";
 import { COINPOP_PT_BR } from "./coinpop.pt-BR.js";
+import { SRCX_PT_BR } from "./srcx.pt-BR.js";
 import { SHOP2_PT_BR } from "./shop2.pt-BR.js";
 import { ADMIN_SHOP2_PT_BR } from "./adminShop2.pt-BR.js";
 import { SHOP_VOICE_PT_BR } from "./shopVoice.pt-BR.js";
@@ -68,10 +69,12 @@ export const nested = {
   "a11y": {
     "chat": {
       "newMessage": "{name}: {text}",
-      "skipToConversation": "Ir para a conversa"
+      "skipToConversation": "Ir para a conversa",
+      "composerTo": "Mensagem para {name}"
     },
     "servers": {
-      "inVoice": "{count, plural, one {# na voz} other {# na voz}}"
+      "inVoice": "{count, plural, one {# na voz} other {# na voz}}",
+      "unread": "Não lidas: {count}"
     },
     "forward": {
       "limitReached": "Limite de {max} atingido. Desmarque uma conversa para escolher outra."
@@ -113,6 +116,7 @@ export const nested = {
   "annc": ANNC_PT_BR,
   "srvLoc": SRV_LOC_PT_BR,
   "coinpop": COINPOP_PT_BR,
+  "srcx": SRCX_PT_BR,
   "shop2": SHOP2_PT_BR,
   "adminShop2": ADMIN_SHOP2_PT_BR,
   "shopVoice": SHOP_VOICE_PT_BR,
@@ -649,7 +653,7 @@ export const nested = {
       "code_taken": "Este código de cupom já está em uso.",
       "invalid_code": "O código precisa de 4 a 32 letras ou dígitos.",
       "unknown_feature": "Uma das chaves de recurso é desconhecida. Use chaves da lista de recursos.",
-      "field_not_editable": "Preços e o presente mensal de DesCoin não podem ser alterados na fase 1.",
+      "field_not_editable": "Preços e o presente mensal de DesCoin não podem ser alterados no momento.",
       "invalid_range": "Escolha um intervalo de datas válido.",
       "premium_unavailable": "O Premium ainda não está configurado no servidor (falta a migração do banco de dados).",
       "server_error": "O servidor não conseguiu concluir. Nada foi alterado."
@@ -811,7 +815,6 @@ export const nested = {
       "foot": "Só eventos verificados do provedor de pagamento vão preencher estes campos."
     },
     "camp": {
-      "sub": "Códigos de cupom para assinaturas. Na fase 1 só os cupons de assinatura grátis mudam algo.",
       "new": "Novo cupom",
       "edit": "Editar cupom",
       "create": "Criar cupom",
@@ -901,7 +904,6 @@ export const nested = {
       "visibleHint": "Aparece na página de comparação de planos.",
       "price": "Preço",
       "priceLater": "Será definido na integração de pagamentos",
-      "priceHint": "Na fase 1 não há preços.",
       "saved": "Salvo.",
       "foot": "Por enquanto a assinatura é dada pela equipe Descall; não há botão de compra."
     },
@@ -2289,7 +2291,6 @@ export const nested = {
     "overviewSanctions": "Banimentos ativos",
     "overviewSpark": "Cadastros · 7 dias",
     "overviewSparkHint": "Dias no horário de Istambul. O funil completo fica em Análises.",
-    "overviewSubtitle": "Status ao vivo, usuários ativos e novos cadastros.",
     "overviewTimeouts": "{count, plural, one {# castigo} other {# castigos}}",
     "overviewTitle": "Agora",
     "overviewUptime": "Tempo ativo",
@@ -2504,6 +2505,7 @@ export const nested = {
         "desktop_windows": "Desktop (Windows)",
         "desktop_macos": "Desktop (macOS)",
         "desktop_linux": "Desktop (Linux)",
+        "desktop_rust": "App desktop (Rust)",
         "typed": "URL digitada / favorito",
         "deep_link": "Direto numa subpágina",
         "download_page": "Página de download",
@@ -2520,6 +2522,9 @@ export const nested = {
         "electron_windows": "App desktop · Windows",
         "electron_macos": "App desktop · macOS",
         "electron_linux": "App desktop · Linux",
+        "tauri_windows": "App desktop (Rust) · Windows",
+        "tauri_macos": "App desktop (Rust) · macOS",
+        "tauri_linux": "App desktop (Rust) · Linux",
         "ios_app": "App iOS",
         "ipad_app": "App iPad",
         "android_app": "App Android",
@@ -3337,7 +3342,7 @@ export const nested = {
   "core": {
     "app": {
       "acceptFailed": "Não foi possível aceitar",
-      "backendUnreachable": "Não foi possível alcançar o backend ({url}). Verifique sua rede ou a configuração VITE_API_BASE_URL.",
+      "backendUnreachable": "Não foi possível conectar ao servidor ({url}). Verifique sua conexão com a internet e tente novamente.",
       "declineFailed": "Não foi possível recusar",
       "reconnectAttempt": "Reconectando… tentativa {attempt}",
       "retryPollingFirst": "Nova tentativa de conexão: mudando para polling primeiro…",
@@ -3419,12 +3424,18 @@ export const nested = {
     "done": "Seus dados estão prontos. O arquivo foi baixado.",
     "download": "Baixar o arquivo",
     "failed": "Não foi possível preparar seus dados. Tente de novo em instantes.",
-    "noSecret": "O arquivo é baixado quando estiver pronto.",
     "password": "Digite sua senha para continuar",
     "preparing": "Preparando...",
     "section": "Seus dados",
     "start": "Baixar",
-    "title": "Baixar meus dados"
+    "title": "Baixar meus dados",
+    "emailLead": "Vamos enviar um código de 6 dígitos para o seu e-mail para confirmar que é você.",
+    "sendCode": "Enviar o código",
+    "sending": "Enviando...",
+    "codeSent": "Enviamos um código para {email}. Ele vale por 10 minutos.",
+    "emailCode": "O código de 6 dígitos do e-mail",
+    "resend": "Enviar um novo código",
+    "noFactor": "Primeiro defina uma senha ou verifique seu e-mail em Segurança e depois baixe seus dados.",
   },
   "download": {
     "getApp": "Baixe o app para computador",
@@ -6586,7 +6597,6 @@ export const nested = {
   },
   "updateNotes": {
     "gotIt": "Entendi",
-    "lead": "Aqui está tudo o que você perdeu desde a última visita.",
     "stackedTitle": "Novidades ({count} atualizações), agora na {version}",
     "v2937": {
       "body": "O desfoque do fundo e o espaçamento inferior das Configurações ficaram mais limpos no desktop.",

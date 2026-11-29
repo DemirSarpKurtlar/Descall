@@ -166,7 +166,7 @@ export const PREMIUM_ADMIN_TR = {
     code_taken: "Bu kupon kodu zaten kullanılıyor.",
     invalid_code: "Kod 4 ile 32 arasında harf ya da rakamdan oluşmalı.",
     unknown_feature: "Özellik anahtarlarından biri tanınmıyor. Özellik listesindeki anahtarları kullan.",
-    field_not_editable: "Fiyatlar ve aylık DesCoin hediyesi 1. aşamada değiştirilemez.",
+    field_not_editable: "Fiyatlar ve aylık DesCoin hediyesi şu an değiştirilemez.",
     invalid_range: "Geçerli bir tarih aralığı seç.",
     premium_unavailable: "Premium sunucuda henüz kurulu değil (veritabanı geçişi eksik).",
     server_error: "Sunucu bu işlemi tamamlayamadı. Hiçbir şey değişmedi.",
@@ -322,7 +322,6 @@ export const PREMIUM_ADMIN_TR = {
   },
 
   camp: {
-    sub: "Üyelik kupon kodları. 1. fazda yalnızca ücretsiz üyelik kuponları bir şey değiştirir.",
     new: "Yeni kupon",
     edit: "Kuponu düzenle",
     create: "Kupon oluştur",
@@ -404,7 +403,6 @@ export const PREMIUM_ADMIN_TR = {
     visibleHint: "Plan karşılaştırma sayfasında gösterilir.",
     price: "Fiyat",
     priceLater: "Ödeme entegrasyonunda tanımlanacak",
-    priceHint: "1. fazda fiyat belirlenmez.",
     saved: "Kaydedildi.",
     foot: "Üyeliği şimdilik Descall ekibi verir; satın alma düğmesi yok.",
   },

@@ -170,7 +170,7 @@ export const PREMIUM_ADMIN_EN = {
     code_taken: "This coupon code is already in use.",
     invalid_code: "The code needs 4 to 32 letters or digits.",
     unknown_feature: "One of the feature keys is unknown. Use keys from the feature list.",
-    field_not_editable: "Prices and the monthly DesCoin gift cannot be changed in phase 1.",
+    field_not_editable: "Prices and the monthly DesCoin gift cannot be changed right now.",
     invalid_range: "Choose a valid date range.",
     premium_unavailable: "Premium is not set up on the server yet (the database migration is missing).",
     server_error: "The server could not complete this. Nothing was changed.",
@@ -326,7 +326,6 @@ export const PREMIUM_ADMIN_EN = {
   },
 
   camp: {
-    sub: "Coupon codes for memberships. In phase 1 only free membership coupons change anything.",
     new: "New coupon",
     edit: "Edit coupon",
     create: "Create coupon",
@@ -408,7 +407,6 @@ export const PREMIUM_ADMIN_EN = {
     visibleHint: "Shown on the plan comparison page.",
     price: "Price",
     priceLater: "To be set with payment integration",
-    priceHint: "Prices are not set in phase 1.",
     saved: "Saved.",
     foot: "Membership is given by the Descall team for now; there is no purchase button.",
   },

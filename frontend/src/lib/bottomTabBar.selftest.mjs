@@ -27,7 +27,7 @@ for (const [name, width, [sw, sh], want] of cases) {
   const screenShort = screenShortSide({ screen: { width: sw, height: sh }, innerWidth: width, innerHeight: sh });
   assert.equal(bottomTabBarFits({ phoneLayout, screenShort }), want, name);
 }
-assert.equal(PHONE_LAYOUT_QUERY, "(max-width: 768px)");
+assert.equal(PHONE_LAYOUT_QUERY, "(max-width: 768px), (max-device-width: 599px), (max-device-height: 599px)");
 assert.equal(bottomTabBarFits({ phoneLayout: false, screenShort: 0 }), false, "unknown screen at tablet width: no bar");
 assert.equal(bottomTabBarFits({ phoneLayout: false, screenShort: PHONE_MAX_SHORT_SIDE }), false);
 assert.equal(screenShortSide({ innerWidth: 390, innerHeight: 844 }), 390, "falls back to the viewport");
@@ -47,5 +47,6 @@ assert.match(chat, /\{isMobile && \(showMobileBack \|\| onMenuClick\) && \(\s*<b
 
 // The phone media query that positions `.mobile-tab-bar` is the same width.
 const css = readFileSync(join(here, "../styles/mobile.css"), "utf8");
-assert.match(css, /@media \(max-width: 768px\) \{[\s\S]*?\.mobile-tab-bar \{\s*display: flex;\s*position: fixed;/);
+const phoneMedia = `@media ${PHONE_LAYOUT_QUERY} {`.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+assert.match(css, new RegExp(`${phoneMedia}[\\s\\S]*?\\.mobile-tab-bar \\{\\s*display: flex;\\s*position: fixed;`));
 console.log("bottomTabBar selftest ok");

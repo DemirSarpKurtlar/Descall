@@ -21,5 +21,9 @@ export const USET_PT_BR = {
   },
   "notify": {
     "loadFailed": "Não foi possível carregar estas configurações."
+  },
+  "security": {
+    "sessionsFailed": "Não foi possível carregar suas sessões.",
+    "blockedFailed": "Não foi possível carregar sua lista de bloqueados."
   }
 };

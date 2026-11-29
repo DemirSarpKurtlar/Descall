@@ -112,6 +112,19 @@ for (const loc of LOCALES) {
   assert.match(main, new RegExp(`from "\\./ban\\.${loc.replace("-", "\\-")}\\.js"`), `${loc}.js registers the ban namespace`);
 }
 
+// Download and delete confirm the owner again (security audit 29 Nov 2026): the ticket alone
+// comes from any session token of the account, a stolen one too.
+const banApi = readFileSync(new URL("../api/ban.js", import.meta.url), "utf8");
+assert.match(banApi, /"\/auth\/ban\/export", \{ method: "POST", headers: withTicket\(ticket\), body: JSON\.stringify\(proofBody\(proof\)\) \}/, "export posts the proof");
+assert.match(banApi, /confirm: "DELETE", \.\.\.proofBody\(proof\)/, "delete posts the proof");
+assert.match(banApi, /"\/auth\/ban\/reauth-code"/, "the e-mail code can be sent with the ticket");
+const screen = readFileSync(new URL("../components/ban/BanScreen.jsx", import.meta.url), "utf8");
+assert.match(screen, /exportBannedAccount\(ticket, proof\(\)\)/);
+assert.match(screen, /deleteBannedAccount\(ticket, proof\(\)\)/);
+assert.ok(!/exportBannedAccount\(ticket\)/.test(screen) && !/deleteBannedAccount\(ticket\)/.test(screen), "never without the proof");
+for (const key of new Set([...screen.matchAll(/t\("ban\.(\w+)"/g)].map((m) => m[1]))) assert.ok(ref.includes(key), `ban.${key} exists`);
+assert.ok(!/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(screen), "no emoji");
+
 // The appeal note promises an email only when there is a verified address.
 assert.equal(banStateFromError({ code: "ACCOUNT_BANNED", body: { appeal: { status: "none", emailOnFile: false } } }).appeal.emailOnFile, false);
 assert.equal(banStateFromError({ code: "ACCOUNT_BANNED", body: { appeal: { status: "none" } } }).appeal.emailOnFile, true);

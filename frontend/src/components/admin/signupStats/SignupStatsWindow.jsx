@@ -41,6 +41,8 @@ import {
   tickIndexes,
   tipLabel,
 } from "./statsModel.js";
+import SourceSplitCard from "./SourceSplitCard.jsx";
+import { sourcesCsvPath } from "./sourceSplitModel.js";
 import "../../../styles/admin-signup-stats.css";
 import { titleBarDoubleClick } from "../../../lib/windowDrag.js";
 import { CHART, CHART_PAIRS, STATUS } from "../adminPalette.js";
@@ -270,7 +272,7 @@ function Kpi({ label, value, kind, delta, note }) {
 
 // ---- content ----------------------------------------------------------------------
 
-function StatsContent({ data, W, controls }) {
+function StatsContent({ data, W, controls, onSourcesCsv, csvBusy }) {
   const { t, locale } = useLocale();
   const n = (v) => num(v, locale);
   const trendRef = useRef(null);
@@ -488,7 +490,7 @@ function StatsContent({ data, W, controls }) {
           ) : null}
           <div className="st-note">
             <I n="bolt" s={13} w={2} />
-            <span>{t("Target: email taken and conflict near zero, breached password refusals under 30. In this range: {taken} email taken, {breached} breached on submit.", { taken: n(ac.emailTaken), breached: n(ac.breached) })}</span>
+            <span>{t("In this range: {taken} email taken, {breached} breached on submit.", { taken: n(ac.emailTaken), breached: n(ac.breached) })}</span>
           </div>
         </>
       ) : (
@@ -497,6 +499,10 @@ function StatsContent({ data, W, controls }) {
     </Card>
   ) : null;
   const measurement = failCard || heardCard || inviteCard;
+  // Range sources with "direct" split (backend lib/signupDirectSplit.js); older backends send none.
+  const split = data.sourceSplit ? (
+    <SourceSplitCard split={data.sourceSplit} cap={cap} onCsv={onSourcesCsv} csvBusy={csvBusy} narrow={narrow} />
+  ) : null;
 
   return (
     <div className={narrow ? "st-narrow" : ""}>
@@ -525,6 +531,11 @@ function StatsContent({ data, W, controls }) {
             {trend}
             {funnel}
           </div>
+          {split ? (
+            <div className="st-grid" style={{ gridTemplateColumns: "1fr", marginTop: 12 }}>
+              {split}
+            </div>
+          ) : null}
           <div className="st-grid" style={{ gridTemplateColumns: "1.25fr 1fr 1fr", marginTop: 12 }}>
             {src}
             {ret}
@@ -546,6 +557,7 @@ function StatsContent({ data, W, controls }) {
       ) : (
         <>
           {trend}
+          {split ? <div style={{ marginTop: 12 }}>{split}</div> : null}
           <div className="st-grid st-g2" style={{ gridTemplateColumns: "1fr 1fr", marginTop: 12 }}>
             {funnel}
             {ret}
@@ -678,8 +690,8 @@ function useSignupStats() {
   return { query, setQuery, data, error, loading, reload: load };
 }
 
-async function downloadCsv(query, fallbackName) {
-  const res = await fetch(`${apiBase()}/admin/signup-stats/csv?${qs(query)}`, { headers: { Authorization: `Bearer ${getToken()}` } });
+async function downloadCsv(path, fallbackName) {
+  const res = await fetch(`${apiBase()}${path}`, { headers: { Authorization: `Bearer ${getToken()}` } });
   if (!res.ok) throw new Error(String(res.status));
   const blob = await res.blob();
   const name = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") || "")?.[1] || fallbackName;
@@ -750,7 +762,18 @@ export default function SignupStatsWindow({ layout = "desktop", onClose, standal
   const onCsv = async () => {
     setCsvBusy(true);
     try {
-      await downloadCsv(query, t("adminx.sst.csvFile"));
+      await downloadCsv(`/admin/signup-stats/csv?${qs(query)}`, t("adminx.sst.csvFile"));
+      setToast(t("adminx.sst.csvDone"));
+    } catch {
+      setToast(t("adminx.sst.csvFailed"));
+    } finally {
+      setCsvBusy(false);
+    }
+  };
+  const onSourcesCsv = async (touch) => {
+    setCsvBusy(true);
+    try {
+      await downloadCsv(sourcesCsvPath(query, touch), t("adminx.sst.csvFile"));
       setToast(t("adminx.sst.csvDone"));
     } catch {
       setToast(t("adminx.sst.csvFailed"));
@@ -831,6 +854,8 @@ export default function SignupStatsWindow({ layout = "desktop", onClose, standal
           data={data}
           W={W}
           controls={<Controls data={data} query={query} setQuery={setQuery} onCsv={onCsv} csvBusy={csvBusy} />}
+          onSourcesCsv={onSourcesCsv}
+          csvBusy={csvBusy}
         />
       </div>
     );
@@ -839,7 +864,7 @@ export default function SignupStatsWindow({ layout = "desktop", onClose, standal
   // 3.1: a section inside the admin shell, no window chrome of its own.
   if (embedded) {
     return (
-      <div className={`st3 st3-embedded${layout === "phone" ? " st3-phone" : ""}`} aria-label={t("adminx.sst.title")}>
+      <div role="group" className={`st3 st3-embedded${layout === "phone" ? " st3-phone" : ""}`} aria-label={t("adminx.sst.title")}>
         <div ref={winRef} className="st-win">
           <div className="st-body">{body}</div>
         </div>

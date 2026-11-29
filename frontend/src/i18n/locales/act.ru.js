@@ -1,6 +1,6 @@
 /** Activity page "Pano" ("act.*", approved draft A, 2026-11-08). Same keys in every act.<locale>.js. */
 export const ACT_RU = {
-  "subtitle": "Во что ты играешь, сколько и с кем",
+  "subtitle": "Во что вы играете, сколько и с кем",
   "now": {
     "eyebrow": {
       "playing": "Сейчас играет",
@@ -16,7 +16,7 @@ export const ACT_RU = {
     "friends": "{count, plural, one {# друг тоже здесь} few {# друга тоже здесь} many {# друзей тоже здесь} other {# друга тоже здесь}}",
     "manual": "Свой статус",
     "idleTitle": "Сейчас ничего не запущено",
-    "idleDesktop": "Открой игру или приложение, и оно появится здесь.",
+    "idleDesktop": "Откройте игру или приложение, и оно появится здесь.",
     "idleWeb": "Автоматическое определение работает в приложении Descall для компьютера. Статус всё равно можно задать вручную.",
     "clear": "Сбросить статус"
   },
@@ -30,7 +30,7 @@ export const ACT_RU = {
     "streak": "Серия",
     "streakDays": "{count, plural, one {# день} few {# дня} many {# дней} other {# дня}}",
     "streakSub": "активен каждый день",
-    "streakNone": "Начнётся, когда поиграешь сегодня"
+    "streakNone": "Начнётся, когда вы сегодня поиграете"
   },
   "top": {
     "title": "Больше всего",

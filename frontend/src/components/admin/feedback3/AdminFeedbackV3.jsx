@@ -311,7 +311,7 @@ function Row({ f, sel, now, onOpen, bug }) {
       <Av name={f.user.username} url={f.user.avatarUrl} size={38} />
       <div className="c">
         <div className="l1">
-          {isUnread(f) ? <span className="ud" aria-label={t("adminx.fb.unread")} /> : null}
+          {isUnread(f) ? <span role="img" className="ud" aria-label={t("adminx.fb.unread")} /> : null}
           <RowMark c={bug} />
           <span className="nm">{f.user.username}</span>
           <span className="fb3-ago">{relTime(f.created_at, locale, now)}</span>
@@ -453,6 +453,8 @@ export default function AdminFeedbackV3({ socket, layout = "desktop", extraNav =
     try {
       const d = await adminFetch(`/feedback/${encodeURIComponent(before.id)}`, { method: "PATCH", body: JSON.stringify(body) });
       merge(d?.feedback);
+      // A bug report marked resolved earns its sender the Bug Hunter badge (backend: onResolved).
+      if (d?.bugHunter?.badge === "new") flash(t("bhunt.resolvedBadge", { name: d.bugHunter.username || before.username || "?" }));
     } catch {
       merge(before);
       flash(t("adminx.fb.saveError"));

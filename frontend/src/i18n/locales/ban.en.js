@@ -67,5 +67,19 @@ export const BAN_EN = {
   "exportFailed": "Your data could not be downloaded. Try again in a moment.",
   "deleteFailed": "The account could not be deleted. Try again in a moment.",
   "accessFine": "If you are on a shared network (school, work, dorm) and think this is a mistake, appeal and we can review and lift the block.",
-  "accessCode": "Code: {code}"
+  "accessCode": "Code: {code}",
+  "exportTitle": "Download your data",
+  "exportLead": "Confirm it is you first. The file has everything Descall keeps about this account.",
+  "exportConfirm": "Download the file",
+  "preparing": "Preparing…",
+  "reauthPassword": "Your password",
+  "reauthEmailLead": "We will send a 6-digit code to the email on this account.",
+  "reauthSend": "Send the code",
+  "reauthSent": "We sent a code to {email}. It is valid for 10 minutes.",
+  "reauthResend": "Send a new code",
+  "reauthCode": "Code from the email",
+  "reauthTotp": "Code from your authenticator app",
+  "reauthNone": "This account has no password or verified email, so we cannot confirm it is you here. Contact support.",
+  "reauthLoading": "Loading…",
+  "reauthSendFailed": "The code could not be sent. Try again in a moment."
 };

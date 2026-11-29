@@ -1,7 +1,6 @@
 /** Painel de administração › Pop-up ao vivo ("livePopup.*"). Same keys in every livePopup.<locale>.js. */
 export const LIVE_POPUP_PT_BR = {
   "title": "Pop-up ao vivo",
-  "subtitle": "Acompanhe ao vivo o que enviou, recolha, reenvie para quem perdeu",
   "recipientsSubtitle": "{title} · destinatários",
   "tabs": { "live": "Ao vivo", "queue": "Fila", "history": "Histórico", "templates": "Modelos" },
   "newPopup": "Novo pop-up",

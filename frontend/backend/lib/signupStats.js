@@ -17,6 +17,7 @@ const TZ = "Europe/Istanbul";
 const RETENTION_DAYS = 400;
 const DAY_MS = 86400000;
 const { bt, pickLang } = require("./i18n");
+const { aggregateSourceSplit } = require("./signupDirectSplit");
 const { intlTag } = require("./locales");
 
 // Chart labels in the admin's language (Intl month / weekday names, words from
@@ -223,6 +224,10 @@ function computeSignupStats({ users = [], startedDays = [], attempts = [], activ
   const heardAbout = heardAboutBreakdown(rangeUsers);
   const invites = inviteBreakdown(rangeUsers);
   const adaptiveCard = cardEvents ? adaptiveCardBreakdown(cardEvents, attempts, inRange) : null;
+  // Sources of the range, "direct" split into what it really was (lib/signupDirectSplit.js).
+  // Only when the rows carry the touch columns (an old database keeps just the all-time card).
+  const splitReady = rangeUsers.some((u) => u && Object.prototype.hasOwnProperty.call(u, "first_touch_landing_page"));
+  const sourceSplit = splitReady ? { first: aggregateSourceSplit(rangeUsers, { touch: "first" }), last: aggregateSourceSplit(rangeUsers, { touch: "last" }) } : null;
 
   // Sources (all time).
   const src = new Map();
@@ -302,6 +307,7 @@ function computeSignupStats({ users = [], startedDays = [], attempts = [], activ
     heardAbout,
     invites,
     adaptiveCard,
+    sourceSplit,
     sources,
     total: users.length,
     authMethods,
@@ -425,6 +431,23 @@ function statsCsv(stats, lang = "tr") {
   const rows = [[bt(L, "stats.csvPeriod"), bt(L, "stats.csvSignups"), bt(L, "stats.csvAverage")]];
   for (const s of stats.series) rows.push([s.key, String(s.count), String(s.avg).replace(".", ",")]);
   return "\uFEFF" + rows.map((r) => r.join(";")).join("\r\n") + "\r\n";
+}
+
+/**
+ * CSV of the range's sources: one row per source, then one per "direct" sub-source and per
+ * "other" site (keys, not labels, so a sheet can group them). Share = of all sign-ups in the range.
+ */
+function sourceSplitCsv(split, lang = "tr") {
+  const L = statsLang(lang);
+  const rows = [[bt(L, "stats.csvSource"), bt(L, "stats.csvSubSource"), bt(L, "stats.csvSignups"), bt(L, "stats.csvShare")]];
+  const share = (n) => String(split?.total ? Math.round((n / split.total) * 1000) / 10 : 0).replace(".", ",");
+  const cell = (c) => (/[;"\r\n]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c);
+  for (const src of split?.sources || []) {
+    rows.push([src.key, "", String(src.count), share(src.count)]);
+    for (const sub of src.subs || []) rows.push([src.key, sub.key, String(sub.count), share(sub.count)]);
+    for (const h of src.hosts || []) rows.push([src.key, h.key, String(h.count), share(h.count)]);
+  }
+  return "﻿" + rows.map((r) => r.map(cell).join(";")).join("\r\n") + "\r\n";
 }
 
 // ---- write paths -------------------------------------------------------------
@@ -559,6 +582,7 @@ module.exports = {
   inviteBreakdown,
   HEARD_ABOUT_KEYS,
   statsCsv,
+  sourceSplitCsv,
   attemptKey,
   recordActiveDay,
   trackSignupAttempt,

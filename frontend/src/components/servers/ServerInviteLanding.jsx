@@ -124,7 +124,7 @@ export default function ServerInviteLanding({ code, me, autoJoin = false, onJoin
         </h1>
 
         {loading ? (
-          <div className="invite-landing-preview" aria-busy="true" aria-label={t("Loading invite…")}>
+          <div role="status" className="invite-landing-preview" aria-busy="true" aria-label={t("Loading invite…")}>
             <div className="skeleton-line invite-landing-avatar" />
             <div>
               <SkeletonLine width="46%" height={16} />

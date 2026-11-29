@@ -251,6 +251,11 @@ html.glass-ui .user-settings.is-mobile.g-settings .us-card.us-form {
   gap: 14px;
 }
 
+html.glass-ui .user-settings.is-mobile.g-settings .us-card.us-form > .us-row {
+  padding: 0;
+  min-height: 0;
+}
+
 html.glass-ui .user-settings.is-mobile.g-settings .us-sidebar-top {
   padding: calc(var(--g-chrome-top) + 4px) 16px 0;
 }
@@ -528,4 +533,31 @@ html.glass-ui .user-settings.is-mobile.g-settings button.us-row.g-privacy-link:a
 
 html.glass-ui .user-settings.is-mobile.g-settings .g-privacy .g-privacy-chevron {
   color: var(--g-t3);
+}
+
+/* Noise status line under its row: aligned with the row copy (inset 18 + icon 30 + gap 10). */
+html.glass-ui .user-settings.is-mobile.g-settings .us-row-status {
+  padding-left: 58px;
+}
+
+/* Görünüm keeps its own iOS nav bar on iPhone: its "‹ Ayarlar" gets the same 48px row as the
+   back button of every other sub page, so the bar does not sit higher on this one page, and the
+   back button is a full tap target (it was 24px tall). */
+html.glass-ui .user-settings.is-mobile.g-settings .us-main-header.s3-nav .s3-back {
+  min-height: 48px;
+}
+
+/* Profil on iPhone: "Görünen ad" is a visible field like the Biyografi box under it (it was an
+   invisible input whose text started 12px right of its label, next to the read-only @handle). */
+html.glass-ui .user-settings.is-mobile.g-profile-edit .g-pe-glass .us-field input:not([type="range"]) {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--r-lg);
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.12);
+}
+
+html.glass-ui[data-theme="light"] .user-settings.is-mobile.g-profile-edit .g-pe-glass .us-field input:not([type="range"]) {
+  background: rgba(57, 60, 77, 0.06);
+  box-shadow: inset 0 0 0 0.5px rgba(57, 60, 77, 0.16);
 }

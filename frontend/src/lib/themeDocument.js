@@ -50,7 +50,8 @@ function mix(hex, other, t) {
 /** The Liquid Glass accent tokens for one accent color (glass-ui + glass-desktop read --g-*). */
 export function glassAccentTokens(hex, { light = false } = {}) {
   const rgb = hexToRgbList(hex);
-  const hi = light ? mix(hex, "#000000", 0.22) : mix(hex, "#FFFFFF", 0.35);
+  // Dark: 0.45 toward white keeps accent text (back links, active tab labels) >= 4.5:1 on tinted glass.
+  const hi = light ? mix(hex, "#000000", 0.22) : mix(hex, "#FFFFFF", 0.45);
   const top = mix(hex, "#FFFFFF", 0.18);
   const bot = mix(hex, "#000000", 0.06);
   return {

@@ -65,7 +65,7 @@ export const API_FR = {
   "A restart is already running.": "Un redémarrage est déjà en cours.",
   "Already undone.": "Déjà annulé.",
   "Changed again since.": "Modifié à nouveau depuis.",
-  "Enter a new verification code to restart.": "Saisissez un nouveau code de vérification pour redémarrer.",
+  "Enter a new verification code to restart.": "Saisis un nouveau code de vérification pour recommencer.",
   "Locks are lifted in Security Center.": "Les verrous se lèvent dans le Centre de sécurité.",
   "Nothing to undo.": "Rien à annuler.",
   "This change has no state for the flag.": "Ce changement ne contient pas l'état du flag.",
@@ -74,7 +74,7 @@ export const API_FR = {
   "Send popups to everyone from Live popup.": "Envoyez les popups à tous depuis Popup en direct.",
   "This tool moved to System.": "Cet outil a été déplacé dans Système.",
   "Failed to load overview.": "Impossible de charger la vue d’ensemble.",
-  "Could not check your verification code status. Try again.": "Impossible de vérifier l’état de votre code de vérification. Réessayez.",
+  "Could not check your verification code status. Try again.": "Impossible de vérifier l’état de ton code de vérification. Réessaie.",
   "Write a reason (at least 3 characters).": "Indiquez une raison (au moins 3 caractères).",
   "One change can move at most {max} DesCoin.": "Une modification peut déplacer au plus {max} DesCoin.",
   "An approved urgent announcement to everyone cannot be changed while it is live. End it, edit it and send it for approval again.": "Une annonce urgente approuvée pour tous ne peut pas être modifiée tant qu’elle est en ligne. Terminez-la, modifiez-la puis renvoyez-la pour approbation.",
@@ -351,4 +351,17 @@ export const API_FR = {
   "Invalid invite.": "Invitation non valide.",
   "Your friend already wrote.": "Ton ami a déjà écrit.",
   "You can nudge once a day.": "Tu peux faire signe une fois par jour.",
+  // KVKK export step-up (routes/dataExport.js, security audit 29 Nov 2026)
+  "Set a password or verify your email first, then download your data.": "Définis d'abord un mot de passe ou vérifie ton e-mail, puis télécharge tes données.",
+  // Ban screen export / delete confirm the owner again (routes/authBan.js, security audit 29 Nov 2026)
+  "Enter your password to continue.": "Saisis ton mot de passe pour continuer.",
+  "Enter the 6-digit code from your authenticator app.": "Saisis le code à 6 chiffres de ton application d'authentification.",
+  "This account has no password or verified email. Contact support.": "Ce compte n'a ni mot de passe ni e-mail vérifié. Contacte le support.",
+  "Email codes are not available for this account.": "Les codes par e-mail ne sont pas disponibles pour ce compte.",
+  "Confirm it is you first. Update the app and try again.": "Confirme d'abord que c'est bien toi. Mets l'application à jour et réessaie.",
+  // Desktop passkey handoff confirmation code (routes/passkeys.js, security audit 29 Nov 2026)
+  "Type the code shown in the Descall app.": "Saisis le code affiché dans l'application Descall.",
+  "That code does not match the one in the Descall app.": "Ce code ne correspond pas à celui de l'application Descall.",
+  "Too many wrong codes. Start again in the Descall app.": "Trop de codes erronés. Recommence dans l'application Descall.",
+  "{count, plural, one {That code does not match the one in the Descall app. # try left.} other {That code does not match the one in the Descall app. # tries left.}}": "{count, plural, one {Ce code ne correspond pas à celui de l'application Descall. Il te reste # essai.} other {Ce code ne correspond pas à celui de l'application Descall. Il te reste # essais.}}",
 };

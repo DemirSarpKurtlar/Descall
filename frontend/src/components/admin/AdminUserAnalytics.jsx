@@ -74,7 +74,7 @@ export default function AdminUserAnalytics({ userId, onClose }) {
         </header>
 
         {loading ? (
-          <div className="analytics-dl" aria-busy="true" aria-label={t("Loading...")}>
+          <div role="status" className="analytics-dl" aria-busy="true" aria-label={t("Loading...")}>
             {Array.from({ length: 6 }).map((_, i) => (
               <div key={i}>
                 <SkeletonLine width="28%" height={10} />

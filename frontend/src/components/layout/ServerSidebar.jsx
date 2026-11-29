@@ -664,6 +664,7 @@ function formatUnreadCount(n) {
 }
 
 function UnreadBadge({ count }) {
+  const t = useT();
   const label = formatUnreadCount(count);
   return (
     <AnimatePresence mode="popLayout">
@@ -675,7 +676,8 @@ function UnreadBadge({ count }) {
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.7 }}
           transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-          aria-label={`${label} unread`}
+          role="img"
+          aria-label={t("a11y.servers.unread", { count: label })}
         >
           {label}
         </motion.span>
@@ -844,8 +846,10 @@ function DMList({ dms, activeDmUser, onlineUsers, expanded, onToggle, onDmSelect
 
       <div className="sidebar-section">
         <button
+          type="button"
           className="section-header"
           onClick={onToggle}
+          aria-expanded={expanded}
         >
           <span className="section-title">{t("CHATS")}</span>
           <SectionChevron expanded={expanded} />
@@ -1643,8 +1647,10 @@ function GroupList({ groups, friends, activeGroup, expanded, onToggle, onGroupSe
     <>
       <div className="sidebar-section">
         <button
+          type="button"
           className="section-header"
           onClick={onToggle}
+          aria-expanded={expanded}
         >
           <span className="section-title">{t("GROUPS")}</span>
           <SectionChevron expanded={expanded} />
@@ -2141,8 +2147,10 @@ function FriendsList({ friends, onlineUsers, expanded, onToggle, onFriendSelect,
   return (
     <div className="sidebar-section">
       <button
+        type="button"
         className="section-header"
         onClick={onToggle}
+        aria-expanded={expanded}
         style={{ position: "relative" }}
       >
         <span className="section-title" style={{ flex: 1, textAlign: "left" }}>{t("FRIENDS")}</span>
@@ -2156,13 +2164,13 @@ function FriendsList({ friends, onlineUsers, expanded, onToggle, onFriendSelect,
           </span>
         )}
         {onQuickAdd && (
+          // A pointer shortcut only: a control inside the header button would be a nested
+          // interactive element for screen readers; "Add friend" is in the header and the
+          // empty state for keyboard and screen reader users.
           <span
-            role="button"
-            tabIndex={0}
+            aria-hidden="true"
             title={t("Quick Add")}
-            aria-label={t("Quick Add")}
             onClick={(e) => { e.preventDefault(); e.stopPropagation(); onQuickAdd(); }}
-            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); onQuickAdd(); } }}
             className="friends-quick-add-btn"
           >
             <UserPlus size={13} />

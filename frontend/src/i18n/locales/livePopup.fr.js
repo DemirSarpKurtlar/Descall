@@ -1,7 +1,6 @@
 /** Panneau d'administration › Pop-up en direct ("livePopup.*"). Same keys in every livePopup.<locale>.js. */
 export const LIVE_POPUP_FR = {
   "title": "Pop-up en direct",
-  "subtitle": "Suis en direct ce que tu as envoyé, rappelle-le, renvoie-le à ceux qui l’ont manqué",
   "recipientsSubtitle": "{title} · destinataires",
   "tabs": { "live": "En direct", "queue": "File", "history": "Historique", "templates": "Modèles" },
   "newPopup": "Nouveau pop-up",

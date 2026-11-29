@@ -173,7 +173,7 @@ export default function InviteBoard({ url, copied, shareBusy, onCopy, onShare, o
           </span>
           <button type="button" className="ib-center" onClick={onOpenCenter} data-testid="invite-card-center">
             {t("dvt.entry.open")}
-            {v.unread > 0 && <span className="ib-dot" aria-label={t("dvt.board.newNotice")} />}
+            {v.unread > 0 && <span role="img" className="ib-dot" aria-label={t("dvt.board.newNotice")} />}
             <ChevronRight size={13} aria-hidden />
           </button>
         </div>

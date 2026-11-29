@@ -183,23 +183,43 @@
   padding: 6px 8px;
 }
 
+/* The search label is the field (icon + input in one well), the same height as the
+   action filter next to it (they were a 28px select beside a bare 16px input). */
 .server-audit-search {
   display: flex;
   align-items: center;
   gap: 6px;
   flex: 1;
   min-width: 120px;
+  height: 34px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
+  background: var(--surface-2);
+  color: var(--text-2, rgba(235, 238, 255, 0.6));
+}
+
+.server-audit-search:focus-within {
+  border-color: color-mix(in srgb, var(--primary, #587af5) 70%, transparent);
 }
 
 .server-audit-search input {
   width: 100%;
+  min-width: 0;
   border: none;
   background: transparent;
   padding: 0;
+  outline: none;
 }
 
 .server-audit-filter {
   min-width: 140px;
+}
+
+.server-audit-filter select {
+  height: 34px;
+  box-sizing: border-box;
 }
 
 .server-list {
@@ -596,6 +616,7 @@ html.glass-desktop .servers-sidebar .server-channels-scroll {
 }
 
 .server-channel-row-wrap:hover .server-channel-row-actions,
+.server-channel-row-wrap:focus-within .server-channel-row-actions,
 .server-channel-row-wrap.active .server-channel-row-actions {
   opacity: 1;
   pointer-events: auto;
@@ -660,6 +681,10 @@ html.glass-desktop .servers-sidebar .server-channels-scroll {
 @keyframes server-channels-shimmer {
   0% { background-position: 100% 0; }
   100% { background-position: -100% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .server-channels-loading-bar { animation: none; }
 }
 
 .server-channel-mini-btn {
@@ -1224,7 +1249,8 @@ html.glass-desktop .sidebar-secondary > input.server-hidden-file {
   color: var(--text-muted);
 }
 
-.server-field input:not([type="checkbox"]):not([type="radio"]):not([type="color"]) {
+.server-field input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+.server-field textarea {
   border: 1px solid var(--border-3);
   border-radius: var(--r-md);
   background: var(--surface-1);
@@ -1236,6 +1262,18 @@ html.glass-desktop .sidebar-secondary > input.server-hidden-file {
 
 .server-field input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):focus {
   border-color: var(--primary);
+}
+
+/* Multi-line fields (server description, channel topic) read like the inputs above them;
+   they inherited the 12px label type. */
+.server-field textarea {
+  font-family: inherit;
+  font-weight: 500;
+  line-height: 1.45;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  resize: vertical;
+  min-height: 72px;
 }
 
 .server-slowmode-presets {
@@ -3659,6 +3697,13 @@ html[data-theme="light"] .server-voice-flag.is-cam { color: var(--primary-2); }
     padding: 6px 8px 50px;
     zoom: 0.7;
   }
+
+  /* Two-up phone tiles (~180x134): the 72px avatar sat on the name pill. A 56px avatar
+     centred in the space above the pill (same zoom trick as the rail tiles). */
+  .server-voice-grid:not(.is-1):not(.is-rail) .server-voice-tile:not(.is-compact) .server-voice-tile-avatar {
+    padding: 0 10px 54px;
+    zoom: 0.78;
+  }
 }
 
 .server-voice-hero {
@@ -4315,6 +4360,25 @@ html[data-theme="light"] .server-voice-flag.is-cam { color: var(--primary-2); }
   opacity: 0.9;
 }
 
+/* Polish (Nov 2026): who is streaming shows in the channel list too, not only on the tile. */
+.server-voice-user-live {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: var(--r-pill, 999px);
+  background: #ed4245;
+  color: #fff;
+  font-size: var(--fs-11);
+  font-weight: 800;
+  line-height: 14px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.server-voice-user-cam {
+  flex-shrink: 0;
+  color: var(--text-2, rgba(235, 238, 255, 0.72));
+}
+
 .server-voice-user.is-speaking {
   color: #f2f3f5;
   background: color-mix(in srgb, var(--speaking) 10%, transparent);
@@ -4561,8 +4625,9 @@ html[data-theme="light"] .server-voice-flag.is-cam { color: var(--primary-2); }
 .server-voice-user-more {
   opacity: 0;
   margin-left: auto;
-  width: 22px;
-  height: 22px;
+  /* 24px: the WCAG 2.5.8 minimum target (was 22px). */
+  width: 24px;
+  height: 24px;
 }
 
 .server-voice-user:hover .server-voice-user-more,
@@ -5439,4 +5504,25 @@ html.glass-desktop[data-theme="light"] .server-shell-header .sidebar-actions .ic
 }
 html.glass-desktop[data-theme="light"] .server-shell-header .sidebar-actions .icon-btn.g-server-menu-btn:last-child {
   color: var(--g-t1) !important;
+}
+
+/* Polish (Nov 2026), iPhone / iPad glass shell: the channel header floats over the voice
+   room, so the room starts under it. The "In voice: 4" pill sat hidden behind the header. */
+html.glass-ui .app-root.g-shell.in-conversation .main-panel > .server-voice-room {
+  box-sizing: border-box;
+  padding-top: var(--g-conv-top, 64px);
+}
+html.glass-ui .app-root.g-shell.in-conversation .server-voice-room-head {
+  /* Above the conversation top-edge frost (.g-edge-conv, z-index 45), which hid the pill;
+     below the sheets and scrims (80+). */
+  position: relative;
+  z-index: 46;
+  min-height: 0;
+  padding: 0 16px 4px;
+  border-bottom: 0;
+  justify-content: center;
+}
+html.glass-ui .app-root.g-shell.in-conversation .server-voice-room-head .server-voice-room-meta {
+  margin-left: 0;
+  justify-content: center;
 }

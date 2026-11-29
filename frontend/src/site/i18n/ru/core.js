@@ -326,7 +326,6 @@ export default {
   "The connection is slow. Saved data is still here. Retrying.": "Соединение медленное. Сохранённые данные на месте. Повторяем попытку.",
   "The key was not created. Try again, or skip for now.": "Ключ не создан. Попробуйте ещё раз или пропустите пока.",
   "The link may be outdated or mistyped. Go back home or check the service status.": "Возможно, ссылка устарела или в ней опечатка. Вернись на главную или проверь статус сервиса.",
-  "These snippets come only from public servers and appear after the card has loaded.": "Эти фрагменты берутся только с публичных серверов и появляются после загрузки карточки.",
   "This account doesn’t have an email address, so we can’t send a reset code. Contact support and we’ll help you recover access.": "У этого аккаунта нет адреса электронной почты, поэтому мы не можем отправить код для сброса. Обратитесь в поддержку, и мы поможем восстановить доступ.",
   "This account has no verified email, so the password cannot be reset by code. Write to {email}.": "У этого аккаунта нет подтверждённого email, поэтому пароль нельзя сбросить кодом. Напишите на {email}.",
   "This device cannot make a passkey. You can continue with Google or Apple instead, without a password.": "Это устройство не может создать passkey. Можно продолжить без пароля через Google или Apple.",

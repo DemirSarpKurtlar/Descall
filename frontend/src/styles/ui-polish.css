@@ -3145,7 +3145,7 @@ body.electron-app .modal-backdrop {
   filter: brightness(1.06);
 }
 
-@media (max-width: 768px) {
+@media (max-width: 768px), (max-device-width: 599px), (max-device-height: 599px) {
   .modal-backdrop {
     align-items: flex-end;
     justify-content: center;

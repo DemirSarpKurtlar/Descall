@@ -351,4 +351,17 @@ export const API_PT_BR = {
   "Invalid invite.": "Convite inválido.",
   "Your friend already wrote.": "Seu amigo já escreveu.",
   "You can nudge once a day.": "Você pode cutucar uma vez por dia.",
+  // KVKK export step-up (routes/dataExport.js, security audit 29 Nov 2026)
+  "Set a password or verify your email first, then download your data.": "Primeiro defina uma senha ou verifique seu e-mail e depois baixe seus dados.",
+  // Ban screen export / delete confirm the owner again (routes/authBan.js, security audit 29 Nov 2026)
+  "Enter your password to continue.": "Digite sua senha para continuar.",
+  "Enter the 6-digit code from your authenticator app.": "Digite o código de 6 dígitos do seu app autenticador.",
+  "This account has no password or verified email. Contact support.": "Esta conta não tem senha nem e-mail verificado. Fale com o suporte.",
+  "Email codes are not available for this account.": "Códigos por e-mail não estão disponíveis para esta conta.",
+  "Confirm it is you first. Update the app and try again.": "Primeiro confirme que é você. Atualize o app e tente de novo.",
+  // Desktop passkey handoff confirmation code (routes/passkeys.js, security audit 29 Nov 2026)
+  "Type the code shown in the Descall app.": "Digite o código mostrado no app Descall.",
+  "That code does not match the one in the Descall app.": "Esse código não é igual ao do app Descall.",
+  "Too many wrong codes. Start again in the Descall app.": "Muitos códigos errados. Comece de novo no app Descall.",
+  "{count, plural, one {That code does not match the one in the Descall app. # try left.} other {That code does not match the one in the Descall app. # tries left.}}": "{count, plural, one {Esse código não é igual ao do app Descall. Resta # tentativa.} other {Esse código não é igual ao do app Descall. Restam # tentativas.}}",
 };

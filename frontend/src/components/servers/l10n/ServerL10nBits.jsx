@@ -22,7 +22,7 @@ export function L10nMarker({ locale, sourceLocale, className = "" }) {
   const from = sourceLocale ? displayName(sourceLocale, ui, "language") : "";
   const label = from ? t("srvLoc.translatedFrom", { from }) : t("srvLoc.translated");
   return (
-    <span className={`sl10n-mark ${className}`.trim()} title={label} aria-label={label} data-testid="sl10n-marker" data-locale={locale}>
+    <span role="img" className={`sl10n-mark ${className}`.trim()} title={label} aria-label={label} data-testid="sl10n-marker" data-locale={locale}>
       <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M4 5h9M8.5 3v2M6 5c.6 3.4 2.6 6 5.5 7.5M11 5c-.7 3.6-3 6.6-6.5 8" />
         <path d="M13 21l4-9 4 9M14.4 18h5.2" />

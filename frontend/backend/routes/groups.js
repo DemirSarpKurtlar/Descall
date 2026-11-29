@@ -20,6 +20,7 @@ const { parseSince } = require("../lib/messagePage");
 const { attachReactions } = require("../lib/dmMessages");
 const { apiError, apiText } = require("../lib/apiError");
 const { recordJoinedViaInvite } = require("../lib/inviteAttribution");
+const { isBlockedEitherWay } = require("../lib/blocking");
 
 const router = express.Router();
 const MAX_GROUP_SIZE = 15;
@@ -386,7 +387,6 @@ router.post("/create", requireAuth, async (req, res) => {
       return res.status(400).json(apiError("Maximum {max} members allowed", { max: MAX_GROUP_SIZE }));
     }
     {
-      const { isBlockedEitherWay } = require("../lib/blocking");
       for (const memberId of memberIds) {
         if (!(await areAcceptedFriends(userId, memberId))) {
           return res.status(403).json(apiError("You can only add your friends", null, { code: "NOT_FRIENDS" }));
@@ -786,71 +786,73 @@ router.get("/:groupId/members", requireAuth, async (req, res) => {
   }
 });
 
-// Invite user to group
+// Invite user to group (the old invite path; the app adds friends with POST /:groupId/members).
+//
+// Same rules and answers as group create and POST /:groupId/members (security audit
+// 29 Nov 2026: this path invited anyone, friend or not, and ignored blocks):
+//   403 NOT_MEMBER   the inviter is not in the group
+//   403 NOT_FRIENDS  "You can only add your friends" (accepted friends only)
+//   403 BLOCKED      "You can't add this user." (a block either way)
+//   400 GROUP_FULL, 409 ALREADY_MEMBER
 router.post("/:groupId/invite", requireAuth, async (req, res) => {
   try {
     const userId = req.user.id;
     const { groupId } = req.params;
-    const { invitedUserId, invitedUsername, username } = req.body;
+    const { invitedUserId, invitedUsername, username } = req.body || {};
     const invitedIdentity = invitedUserId || invitedUsername || username;
 
-    if (!invitedIdentity) {
+    if (!invitedIdentity || typeof invitedIdentity !== "string" || !isSafeId(groupId)) {
       return res.status(400).json({ error: "Invalid request." });
     }
 
-    let resolvedInvitedUserId = invitedIdentity;
-    if (typeof invitedIdentity === "string") {
-      const trimmed = invitedIdentity.trim();
-      if (!trimmed) {
-        return res.status(400).json({ error: "Invalid invite target" });
-      }
-      const isUuidLike = /^[0-9a-fA-F-]{32,36}$/.test(trimmed);
-      if (!isUuidLike) {
-        const { data: invitedUser, error: invitedLookupError } = await supabase
-          .from("users")
-          .select("id")
-          .eq("username", trimmed)
-          .maybeSingle();
-        if (invitedLookupError) throw invitedLookupError;
-        if (!invitedUser?.id) {
-          return res.status(404).json({ error: "User not found" });
-        }
-        resolvedInvitedUserId = invitedUser.id;
-      } else {
-        resolvedInvitedUserId = trimmed;
-      }
+    const trimmed = invitedIdentity.trim();
+    if (!trimmed) {
+      return res.status(400).json({ error: "Invalid invite target" });
     }
-    
+    let resolvedInvitedUserId = trimmed;
+    const isUuidLike = /^[0-9a-fA-F-]{32,36}$/.test(trimmed);
+    if (!isUuidLike) {
+      const { data: invitedUser, error: invitedLookupError } = await supabase
+        .from("users")
+        .select("id")
+        .eq("username", trimmed)
+        .maybeSingle();
+      if (invitedLookupError) throw invitedLookupError;
+      if (!invitedUser?.id) {
+        return res.status(404).json({ error: "User not found" });
+      }
+      resolvedInvitedUserId = invitedUser.id;
+    }
+    if (!isSafeId(resolvedInvitedUserId)) return res.status(400).json({ error: "Invalid request." });
+    if (resolvedInvitedUserId === userId) return res.status(400).json({ error: "You are already a member" });
+
+    // The inviter must be in the group.
+    if (!(await isGroupMember(groupId, userId))) {
+      return res.status(403).json({ error: "Not a member of this group", code: "NOT_MEMBER" });
+    }
+
+    // Friends only, never across a block (either direction).
+    if (!(await areAcceptedFriends(userId, resolvedInvitedUserId))) {
+      return res.status(403).json(apiError("You can only add your friends", null, { code: "NOT_FRIENDS" }));
+    }
+    if (await isBlockedEitherWay(userId, resolvedInvitedUserId)) {
+      return res.status(403).json(apiError("You can't add this user.", null, { code: "BLOCKED" }));
+    }
+
     // Check if group has space
     const { count } = await supabase
       .from("group_members")
       .select("*", { count: "exact", head: true })
       .eq("group_id", groupId);
-    
-    if (count >= MAX_GROUP_SIZE) {
-      return res.status(400).json({ error: "Group is full (max 15 members)" });
+
+    if ((count || 0) >= MAX_GROUP_SIZE) {
+      return res.status(400).json({ error: "Group is full (max 15 members)", code: "GROUP_FULL" });
     }
-    
-    // Check inviter is member
-    const { data: inviter } = await supabase
-      .from("group_members")
-      .select("group_id")
-      .eq("group_id", groupId)
-      .eq("user_id", userId)
-      .maybeSingle();
-    
-    if (!inviter) return res.status(403).json({ error: "Not a member" });
-    
-    // Check not already member
-    const { data: existingMember } = await supabase
-      .from("group_members")
-      .select("group_id")
-      .eq("group_id", groupId)
-      .eq("user_id", resolvedInvitedUserId)
-      .maybeSingle();
-    
-    if (existingMember) return res.status(409).json({ error: "Already a member" });
-    
+
+    if (await isGroupMember(groupId, resolvedInvitedUserId)) {
+      return res.status(409).json({ error: "Already a member", code: "ALREADY_MEMBER" });
+    }
+
     // Create invite
     const { data: invite, error } = await supabase
       .from("group_invites")
@@ -861,9 +863,9 @@ router.post("/:groupId/invite", requireAuth, async (req, res) => {
       })
       .select()
       .single();
-    
+
     if (error) throw error;
-    
+
     res.json({ invite, message: "Invitation sent" });
   } catch (err) {
     console.error("[Groups] Invite error:", err);
@@ -900,6 +902,11 @@ router.post("/invites/:inviteId/respond", requireAuth, async (req, res) => {
     // grow past MAX_GROUP_SIZE, and one from a member who was removed meanwhile still worked.
     if (!(await isGroupMember(invite.group_id, invite.invited_by))) {
       return res.status(404).json({ error: "Invite not found" });
+    }
+    // A block either way since the invite was sent ends it (security audit 29 Nov 2026).
+    if (await isBlockedEitherWay(invite.invited_by, userId)) {
+      await supabase.from("group_invites").update({ status: "declined" }).eq("id", inviteId);
+      return res.status(403).json(apiError("You can't add this user.", null, { code: "BLOCKED" }));
     }
     const { count: size } = await supabase
       .from("group_members")
@@ -952,6 +959,9 @@ router.post("/:groupId/members", requireAuth, async (req, res) => {
     // and answer 403 for real friends.
     if (!(await areAcceptedFriends(requesterId, targetUserId))) {
       return res.status(403).json({ error: "You can only add your friends", code: "NOT_FRIENDS" });
+    }
+    if (await isBlockedEitherWay(requesterId, targetUserId)) {
+      return res.status(403).json(apiError("You can't add this user.", null, { code: "BLOCKED" }));
     }
 
     const loadAdded = async () => {

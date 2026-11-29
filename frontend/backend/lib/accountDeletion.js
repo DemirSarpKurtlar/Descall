@@ -147,6 +147,13 @@ async function anonymizeUser(userId) {
   for (const c of ATTRIBUTION_COLUMNS) patch[c] = null;
   const { error } = await supabase.from("users").update(patch).eq("id", userId);
   if (error) throw error;
+  // Sign-up touch v2 (20261128c): its own best-effort update, so a database without the
+  // column still closes the account.
+  try {
+    await supabase.from("users").update({ signup_attribution: null }).eq("id", userId);
+  } catch {
+    /* column not migrated yet */
+  }
 }
 
 async function purgeDueAccounts() {

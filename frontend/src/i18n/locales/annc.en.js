@@ -1,7 +1,6 @@
 /** Announcements: admin page and the window members see ("annc.*"). Same keys in every annc.<locale>.js. */
 export const ANNC_EN = {
   "title": "Announcements",
-  "subtitle": "Announcements published live to everyone, with scheduling, audience and engagement",
   "search": "Search announcements",
   "create": "Create",
   "fromTemplate": "Start from a template",

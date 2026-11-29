@@ -233,7 +233,7 @@ export default function InviteLinkEmbed({ invite }) {
         </div>
 
         {loading ? (
-          <div className="invite-embed-main" aria-busy="true" aria-label={t("Loading invite…")}>
+          <div role="status" className="invite-embed-main" aria-busy="true" aria-label={t("Loading invite…")}>
             <div className="skeleton-line invite-embed-icon" />
             <div className="invite-embed-copy">
               <SkeletonLine width="54%" height={14} />

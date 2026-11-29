@@ -6628,6 +6628,7 @@ export default function App() {
           onDismissActiveBanner={groupCall?.dismissActiveBanner}
           notifPermission={notifPermission}
           onRequestNotifPermission={handleRequestNotifPermission}
+          socketConnected={isConnected}
           onTypingDmStart={emitTypingDmStart}
           onTypingDmStop={emitTypingDmStop}
           onTypingGroupStart={emitTypingGroupStart}

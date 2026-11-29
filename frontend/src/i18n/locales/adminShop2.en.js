@@ -1,8 +1,6 @@
 /** Admin panel › Storefront and Sets ("adminShop2.*", Market 2.0). Same keys in every adminShop2.<locale>.js. */
 export const ADMIN_SHOP2_EN = {
   "title": "Storefront and Sets",
-  "crumb": "Daily storefront, sets, night market, refresh and gift rules",
-  "crumbTimeline": "Publishing calendar · storefront, sets, night market and events on one chart",
   "views": "View",
   "view": {
     "pano": "Dashboard",

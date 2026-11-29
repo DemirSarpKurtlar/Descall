@@ -42,6 +42,7 @@ import { LIVE_POPUP_TR } from "./livePopup.tr.js";
 import { ANNC_TR } from "./annc.tr.js";
 import { SRV_LOC_TR } from "./srvLoc.tr.js";
 import { COINPOP_TR } from "./coinpop.tr.js";
+import { SRCX_TR } from "./srcx.tr.js";
 import { SHOP2_TR } from "./shop2.tr.js";
 import { ADMIN_SHOP2_TR } from "./adminShop2.tr.js";
 import { SHOP_VOICE_TR } from "./shopVoice.tr.js";
@@ -142,6 +143,7 @@ export const nested = {
   annc: ANNC_TR,
   srvLoc: SRV_LOC_TR,
   coinpop: COINPOP_TR,
+  srcx: SRCX_TR,
   shop2: SHOP2_TR,
   adminShop2: ADMIN_SHOP2_TR,
   shopVoice: SHOP_VOICE_TR,
@@ -277,7 +279,6 @@ export const nested = {
 
   "updateNotes": {
     "stackedTitle": "Yenilikler ({count} güncelleme), şimdi {version}",
-    "lead": "Son ziyaretinden beri kaçırdığın her şey burada.",
     "gotIt": "Tamam",
     "v2937": { "title": "Ayarlar cilası", "body": "Ayarlar arka plan bulanıklığı ve alt boşluk masaüstünde daha temiz." },
     "v2938": { "title": "Ortalanmış pencereler", "body": "Arkadaş ekle, duyurular ve üye pencereleri ortada açılır." },
@@ -454,12 +455,18 @@ export const nested = {
     "start": "İndir",
     "password": "Devam etmek için şifreni gir",
     "code": "Doğrulama uygulamandaki 6 haneli kod",
-    "noSecret": "Hazır olduğunda dosya inecek.",
     "contents": "Dosyada profilin, ayarların, oturumların, arkadaşların, gönderdiğin mesajlar, DesCoin ve mağaza geçmişin, rozetlerin ve hakkındaki işlemler var. Şifren ve güvenlik anahtarların yok. Günde en fazla 3 kez indirebilirsin.",
     "download": "Dosyayı indir",
     "preparing": "Hazırlanıyor…",
     "done": "Verilerin hazır. Dosya indirildi.",
     "failed": "Verilerin hazırlanamadı. Biraz sonra tekrar dene.",
+    "emailLead": "Sen olduğunu doğrulamak için e-postana 6 haneli bir kod göndereceğiz.",
+    "sendCode": "Kodu gönder",
+    "sending": "Gönderiliyor…",
+    "codeSent": "{email} adresine bir kod gönderdik. 10 dakika geçerli.",
+    "emailCode": "E-postadaki 6 haneli kod",
+    "resend": "Yeni kod gönder",
+    "noFactor": "Verilerini indirmek için önce Güvenlik bölümünden bir şifre belirle ya da e-postanı doğrula.",
   },
   "tfa": {
     "emailTitle": "E-posta ile giriş kodu",
@@ -537,7 +544,6 @@ export const nested = {
     "subtitle": "Sistem yönetimi ve moderasyon",
     "overview": "Genel Bakış",
     "overviewTitle": "Şu an",
-    "overviewSubtitle": "Canlı durum, aktif kullanıcılar ve yeni kayıtlar.",
     "overviewLoadError": "Genel bakış yüklenemedi.",
     "overviewLoadTitle": "Genel bakış yüklenemedi",
     "overviewLoadBody": "Bağlantını kontrol edip tekrar dene.",

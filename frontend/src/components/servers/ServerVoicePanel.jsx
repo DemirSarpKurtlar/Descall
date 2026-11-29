@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import TransientTopHint from "../ui/TransientTopHint.jsx";
-import { motion, useReducedMotion } from "framer-motion";
+import { MotionConfig, motion, useReducedMotion } from "framer-motion";
 import { copyText } from "../../lib/copyText";
 import { createPortal } from "react-dom";
 import {
@@ -290,12 +290,13 @@ const VoiceTile = memo(function VoiceTile({
         ) : null}
         <span className="server-voice-tile-flags">
           {speaking ? (
-            <span className="server-voice-flag is-speak" title={t("Speaking")} aria-label={t("Speaking")}>
+            <span role="img" className="server-voice-flag is-speak" title={t("Speaking")} aria-label={t("Speaking")}>
               <Mic size={13} aria-hidden />
             </span>
           ) : null}
           {qualityKey && qualityKey !== "Connection is good" ? (
             <span
+              role="img"
               className={`server-voice-flag is-net ${qualityKey === "Connection is medium. Voice bitrate is reduced." ? "is-fair" : "is-weak"}`}
               title={t(qualityKey)}
               aria-label={t(qualityKey)}
@@ -305,6 +306,7 @@ const VoiceTile = memo(function VoiceTile({
           ) : null}
           {tile.muted ? (
             <span
+              role="img"
               className={`server-voice-flag is-muted${tile.member?.serverMuted ? " is-server" : ""}`}
               title={tile.member?.serverMuted ? t("svoice.serverMuted") : t("Muted")}
               aria-label={tile.member?.serverMuted ? t("svoice.serverMuted") : t("Muted")}
@@ -314,6 +316,7 @@ const VoiceTile = memo(function VoiceTile({
           ) : null}
           {tile.deafened ? (
             <span
+              role="img"
               className="server-voice-flag is-deaf"
               title={tile.member?.serverDeafened ? t("Server deafen") : t("Deafened")}
               aria-label={tile.member?.serverDeafened ? t("Server deafen") : t("Deafened")}
@@ -322,12 +325,12 @@ const VoiceTile = memo(function VoiceTile({
             </span>
           ) : null}
           {tile.sharing ? (
-            <span className="server-voice-flag is-share" title={t("Share Screen")} aria-label={t("Share Screen")}>
+            <span role="img" className="server-voice-flag is-share" title={t("Share Screen")} aria-label={t("Share Screen")}>
               <Monitor size={13} aria-hidden />
             </span>
           ) : null}
           {tile.cameraOn && !showVideo ? (
-            <span className="server-voice-flag is-cam" title={t("Camera")} aria-label={t("Camera")}>
+            <span role="img" className="server-voice-flag is-cam" title={t("Camera")} aria-label={t("Camera")}>
               <Video size={13} aria-hidden />
             </span>
           ) : null}
@@ -1030,6 +1033,7 @@ export default function ServerVoicePanel({
   const joinInEmptyRoom = !inThis && tiles.length === 0 && !sharing;
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="server-voice-panel server-voice-room" style={worldOpen ? { position: "relative" } : undefined}>
       {worldOpen ? (
         <World3DStage
@@ -1134,6 +1138,7 @@ export default function ServerVoicePanel({
         ) : null}
         {tiles.length > 0 ? (
           <div
+            role="group"
             ref={setGridEl}
             className={`server-voice-grid ${gridBand(tiles.length)}${sharing ? " is-rail" : ""}${gridFit ? " is-fit" : ""}`}
             style={gridFit ? { "--vg-tile-w": `${gridFit.tileWidth}px`, "--vg-flow-w": `${gridFit.flowWidth}px` } : undefined}
@@ -1355,5 +1360,6 @@ export default function ServerVoicePanel({
         onClose={() => setMemberMenu(null)}
       />
     </div>
+    </MotionConfig>
   );
 }

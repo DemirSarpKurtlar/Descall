@@ -307,7 +307,13 @@ final class DescallNativeCall: NSObject {
         config.bundlePolicy = .maxBundle
         config.rtcpMuxPolicy = .require
         config.continualGatheringPolicy = .gatherContinually
-        config.iceCandidatePoolSize = 2
+        // No pre-gathered pool, same as webrtcPeerFactory.js. This engine only
+        // answers, and libwebrtc honours an offerer's ICE restart on the
+        // answering side whatever the pool size (the "restart keeps the old
+        // ufrag" bug is offerer-only). The peer is built once the offer is
+        // already here, so a pool warms nothing up and only costs a spare
+        // TURN allocation per call.
+        config.iceCandidatePoolSize = 0
         config.tcpCandidatePolicy = .enabled
         config.candidateNetworkPolicy = .all
         config.keyType = .ECDSA

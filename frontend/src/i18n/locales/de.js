@@ -46,6 +46,7 @@ import { LIVE_POPUP_DE } from "./livePopup.de.js";
 import { ANNC_DE } from "./annc.de.js";
 import { SRV_LOC_DE } from "./srvLoc.de.js";
 import { COINPOP_DE } from "./coinpop.de.js";
+import { SRCX_DE } from "./srcx.de.js";
 import { SHOP2_DE } from "./shop2.de.js";
 import { ADMIN_SHOP2_DE } from "./adminShop2.de.js";
 import { SHOP_VOICE_DE } from "./shopVoice.de.js";
@@ -68,10 +69,12 @@ export const nested = {
   "a11y": {
     "chat": {
       "newMessage": "{name}: {text}",
-      "skipToConversation": "Zur Unterhaltung springen"
+      "skipToConversation": "Zur Unterhaltung springen",
+      "composerTo": "Nachricht an {name}"
     },
     "servers": {
-      "inVoice": "{count, plural, one {# im Sprachkanal} other {# im Sprachkanal}}"
+      "inVoice": "{count, plural, one {# im Sprachkanal} other {# im Sprachkanal}}",
+      "unread": "Ungelesen: {count}"
     },
     "forward": {
       "limitReached": "Limit von {max} erreicht. Entferne einen Chat, um einen anderen zu wählen."
@@ -113,6 +116,7 @@ export const nested = {
   "annc": ANNC_DE,
   "srvLoc": SRV_LOC_DE,
   "coinpop": COINPOP_DE,
+  "srcx": SRCX_DE,
   "shop2": SHOP2_DE,
   "adminShop2": ADMIN_SHOP2_DE,
   "shopVoice": SHOP_VOICE_DE,
@@ -649,7 +653,7 @@ export const nested = {
       "code_taken": "Dieser Gutscheincode wird bereits verwendet.",
       "invalid_code": "Der Code braucht 4 bis 32 Buchstaben oder Ziffern.",
       "unknown_feature": "Ein Funktionsschlüssel ist unbekannt. Nutze Schlüssel aus der Funktionsliste.",
-      "field_not_editable": "Preise und das monatliche DesCoin-Geschenk können in Phase 1 nicht geändert werden.",
+      "field_not_editable": "Preise und das monatliche DesCoin-Geschenk können gerade nicht geändert werden.",
       "invalid_range": "Wähle einen gültigen Zeitraum.",
       "premium_unavailable": "Premium ist auf dem Server noch nicht eingerichtet (die Datenbankmigration fehlt).",
       "server_error": "Der Server konnte das nicht abschließen. Es wurde nichts geändert."
@@ -811,7 +815,6 @@ export const nested = {
       "foot": "Nur verifizierte Ereignisse des Zahlungsanbieters füllen diese Felder."
     },
     "camp": {
-      "sub": "Gutscheincodes für Mitgliedschaften. In Phase 1 bewirken nur Gutscheine für kostenlose Mitgliedschaften etwas.",
       "new": "Neuer Gutschein",
       "edit": "Gutschein bearbeiten",
       "create": "Gutschein erstellen",
@@ -901,7 +904,6 @@ export const nested = {
       "visibleHint": "Wird auf der Planvergleichsseite angezeigt.",
       "price": "Preis",
       "priceLater": "Wird mit der Zahlungsintegration festgelegt",
-      "priceHint": "In Phase 1 werden keine Preise festgelegt.",
       "saved": "Gespeichert.",
       "foot": "Die Mitgliedschaft vergibt vorerst das Descall-Team; es gibt keinen Kaufen-Knopf."
     },
@@ -2289,7 +2291,6 @@ export const nested = {
     "overviewSanctions": "Aktive Banns",
     "overviewSpark": "Registrierungen · 7 Tage",
     "overviewSparkHint": "Istanbuler Tage. Der vollständige Funnel ist unter Analysen.",
-    "overviewSubtitle": "Live-Status, aktive Nutzer und neue Anmeldungen.",
     "overviewTimeouts": "{count, plural, one {# Timeout} other {# Timeouts}}",
     "overviewTitle": "Gerade jetzt",
     "overviewUptime": "Laufzeit",
@@ -2504,6 +2505,7 @@ export const nested = {
         "desktop_windows": "Desktop (Windows)",
         "desktop_macos": "Desktop (macOS)",
         "desktop_linux": "Desktop (Linux)",
+        "desktop_rust": "Desktop-App (Rust)",
         "typed": "URL eingetippt / Lesezeichen",
         "deep_link": "Direkt auf Unterseite",
         "download_page": "Download-Seite",
@@ -2520,6 +2522,9 @@ export const nested = {
         "electron_windows": "Desktop-App · Windows",
         "electron_macos": "Desktop-App · macOS",
         "electron_linux": "Desktop-App · Linux",
+        "tauri_windows": "Desktop-App (Rust) · Windows",
+        "tauri_macos": "Desktop-App (Rust) · macOS",
+        "tauri_linux": "Desktop-App (Rust) · Linux",
         "ios_app": "iOS-App",
         "ipad_app": "iPad-App",
         "android_app": "Android-App",
@@ -3337,7 +3342,7 @@ export const nested = {
   "core": {
     "app": {
       "acceptFailed": "Annehmen fehlgeschlagen",
-      "backendUnreachable": "Backend nicht erreichbar ({url}). Prüfe dein Netzwerk oder die Einstellung VITE_API_BASE_URL.",
+      "backendUnreachable": "Server nicht erreichbar ({url}). Prüfe deine Internetverbindung und versuch es erneut.",
       "declineFailed": "Ablehnen fehlgeschlagen",
       "reconnectAttempt": "Verbindung wird wiederhergestellt… Versuch {attempt}",
       "retryPollingFirst": "Neuer Verbindungsversuch: Wechsel zu polling-first…",
@@ -3419,12 +3424,18 @@ export const nested = {
     "done": "Deine Daten sind bereit. Die Datei wurde heruntergeladen.",
     "download": "Datei herunterladen",
     "failed": "Deine Daten konnten nicht vorbereitet werden. Versuch es gleich noch mal.",
-    "noSecret": "Die Datei wird heruntergeladen, sobald sie bereit ist.",
     "password": "Gib dein Passwort ein, um fortzufahren",
     "preparing": "Wird vorbereitet...",
     "section": "Deine Daten",
     "start": "Herunterladen",
-    "title": "Meine Daten herunterladen"
+    "title": "Meine Daten herunterladen",
+    "emailLead": "Wir schicken dir einen 6-stelligen Code per E-Mail, um zu bestätigen, dass du es bist.",
+    "sendCode": "Code senden",
+    "sending": "Wird gesendet...",
+    "codeSent": "Wir haben einen Code an {email} geschickt. Er gilt 10 Minuten.",
+    "emailCode": "Der 6-stellige Code aus der E-Mail",
+    "resend": "Neuen Code senden",
+    "noFactor": "Lege zuerst unter Sicherheit ein Passwort fest oder bestätige deine E-Mail, dann kannst du deine Daten herunterladen.",
   },
   "download": {
     "getApp": "Desktop-App holen",
@@ -6586,7 +6597,6 @@ export const nested = {
   },
   "updateNotes": {
     "gotIt": "Verstanden",
-    "lead": "Hier ist alles, was du seit deinem letzten Besuch verpasst hast.",
     "stackedTitle": "Was ist neu ({count} Updates), jetzt auf {version}",
     "v2937": {
       "body": "Der Hintergrund-Blur der Einstellungen und der untere Abstand wirken auf dem Desktop sauberer.",

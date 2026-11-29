@@ -45,6 +45,8 @@ export default function PasskeySuggestCard({ onOpenSettings }) {
   const [collapsed, setCollapsed] = useState(false);
   const [avail, setAvail] = useState(null);
   const [card, setCard] = useState(null); // wait | handoff | done
+  // Desktop browser handoff: the code the app shows (typed on the browser page) and reopen().
+  const [handoff, setHandoff] = useState(null);
   const [error, setError] = useState("");
   const [needsSettings, setNeedsSettings] = useState(false);
   const [prepared, setPrepared] = useState(null);
@@ -115,7 +117,14 @@ export default function PasskeySuggestCard({ onOpenSettings }) {
     setError("");
     setCard("wait");
     try {
-      await register("", { prepared: prepared || undefined, signal: ctl.signal, onHandoff: () => setCard("handoff") });
+      await register("", {
+        prepared: prepared || undefined,
+        signal: ctl.signal,
+        onHandoff: (h) => {
+          setHandoff(h || null);
+          setCard("handoff");
+        },
+      });
       const st = storage();
       if (st) answerSuggestion(st, "added");
       setCard("done");
@@ -159,7 +168,16 @@ export default function PasskeySuggestCard({ onOpenSettings }) {
   );
 
   const busyCard =
-    card === "wait" || card === "handoff" ? (
+    card === "handoff" && handoff?.matchCode ? (
+      <PasskeyStateCard
+        state="handoff"
+        handoff={handoff}
+        platform={plat}
+        className="flat"
+        onCancel={() => ctlRef.current?.abort()}
+        onReopen={() => handoff.reopen?.()}
+      />
+    ) : card === "wait" || card === "handoff" ? (
       <PasskeyStateCard state="wait" platform={plat} className="flat" onCancel={() => ctlRef.current?.abort()} />
     ) : card === "done" ? (
       <div className="pks-done" role="status">

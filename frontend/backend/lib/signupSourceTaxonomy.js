@@ -96,7 +96,7 @@ const UTM_RULES = {
 
 const PAID_SUB = { google: "google_ads", bing: "bing_ads", yandex: "yandex_ads", facebook: "meta_ads", instagram: "meta_ads", tiktok: "tiktok_ads", x: "x_ads", reddit: "reddit_ads", youtube: "youtube_ads", linkedin: "linkedin_ads", snapchat: "snapchat_ads", app_store: "apple_search_ads" };
 
-const PLATFORMS = ["web_desktop", "web_mobile", "web_tablet", "electron_windows", "electron_macos", "electron_linux", "ios_app", "ipad_app", "android_app", "watch", "unknown"];
+const PLATFORMS = ["web_desktop", "web_mobile", "web_tablet", "electron_windows", "electron_macos", "electron_linux", "tauri_windows", "tauri_macos", "tauri_linux", "ios_app", "ipad_app", "android_app", "watch", "unknown"];
 
 const OWN_HOST_RE = /(^|\.)descall\.com$|^localhost$|^127\.0\.0\.1$|^descall\.vercel\.app$/;
 
@@ -165,10 +165,11 @@ function siteDetail(host) {
 /** Landing path / query hints that imply an invite. */
 function inviteFromPath(path) {
   const p = String(path || "");
-  if (/^\/(servers\/join|invite\/s)\/[A-Za-z0-9_-]+/i.test(p) || /[?&]si=[A-Za-z0-9_-]+/.test(p)) return "server_invite";
+  // ":id" is the masked code of a stored landing path (lib/signupTouch.js templatePath).
+  if (/^\/(servers\/join|invite\/s)\/(?:[A-Za-z0-9_-]+|:id)/i.test(p) || /[?&]si=[A-Za-z0-9_-]+/.test(p)) return "server_invite";
   // Server vanity links (/s/:slug, rewritten to /?sv=:slug by the app).
-  if (/^\/s\/[a-z0-9][a-z0-9-]{2,31}\/?(?:[?#]|$)/i.test(p) || /[?&]sv=[a-z0-9][a-z0-9-]{2,31}/i.test(p)) return "server_invite";
-  if (/^\/(invite|i)\/[A-Za-z0-9_-]+/i.test(p) || /[?&](invite|i)=[A-Za-z0-9_-]+/.test(p)) return "group_invite";
+  if (/^\/s\/(?:[a-z0-9][a-z0-9-]{2,31}|:id)\/?(?:[?#]|$)/i.test(p) || /[?&]sv=[a-z0-9][a-z0-9-]{2,31}/i.test(p)) return "server_invite";
+  if (/^\/(invite|i)\/(?:[A-Za-z0-9_-]+|:id)/i.test(p) || /[?&](invite|i)=[A-Za-z0-9_-]+/.test(p)) return "group_invite";
   if (/[?&](ref|inviteBy)=[A-Za-z0-9_.-]{2,24}/.test(p)) return "friend_invite";
   if (/[?&](code|referral|promo)=[A-Za-z0-9_-]{3,}/i.test(p)) return "referral_code";
   return "";
@@ -176,7 +177,8 @@ function inviteFromPath(path) {
 
 /**
  * Client platform from an explicit client hint + user-agent.
- * hint: what the client says it is (web | electron | ios | android | watch).
+ * hint: what the client says it is (web | electron | tauri | ios | android | watch).
+ * "tauri" is the Rust desktop app (desktop/, WebView2 on Windows).
  */
 function resolvePlatform({ clientPlatform, userAgent, signupOs, signupDevice } = {}) {
   const hint = lc(clientPlatform, 32);
@@ -184,6 +186,11 @@ function resolvePlatform({ clientPlatform, userAgent, signupOs, signupDevice } =
   const os = lc(signupOs, 16) || (/iPhone|iPad|iPod/i.test(ua) ? "ios" : /Android/i.test(ua) ? "android" : /Windows NT/i.test(ua) ? "windows" : /Mac OS X/i.test(ua) ? "macos" : /Linux/i.test(ua) ? "linux" : "");
   const device = lc(signupDevice, 16) || (/iPad|Tablet/i.test(ua) ? "tablet" : /Mobile|Android|iPhone|iPod/i.test(ua) ? "mobile" : ua ? "desktop" : "");
   if (hint === "watch" || /watchOS|AppleWatch/i.test(ua)) return "watch";
+  if (hint === "tauri") {
+    if (os === "macos") return "tauri_macos";
+    if (os === "linux") return "tauri_linux";
+    return "tauri_windows";
+  }
   if (hint === "electron" || /Electron\//i.test(ua) || /Descall-Desktop/i.test(ua)) {
     if (os === "windows") return "electron_windows";
     if (os === "macos") return "electron_macos";
@@ -203,7 +210,7 @@ function resolvePlatform({ clientPlatform, userAgent, signupOs, signupDevice } =
 }
 
 function isNativePlatform(platform) {
-  return /^(electron_|ios_app|ipad_app|android_app|watch)/.test(platform || "");
+  return /^(electron_|tauri_|ios_app|ipad_app|android_app|watch)/.test(platform || "");
 }
 
 /**
@@ -285,6 +292,7 @@ function classifySignupSource(raw = {}) {
     if (platform === "watch") return { group: "app_direct", sub: "watch", detail: "" };
     if (platform === "electron_macos") return { group: "app_direct", sub: "desktop_macos", detail: "" };
     if (platform === "electron_linux") return { group: "app_direct", sub: "desktop_linux", detail: "" };
+    if (/^tauri_/.test(platform)) return { group: "app_direct", sub: "desktop_rust", detail: "" };
     return { group: "app_direct", sub: "desktop_windows", detail: "" };
   }
   if (!hasSnapshot) {

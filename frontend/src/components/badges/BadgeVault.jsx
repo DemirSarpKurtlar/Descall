@@ -144,7 +144,7 @@ function Hero({ me, self, sel, eq, myBadges, onEquip, busy, phone }) {
         )}
       </div>
       {self && !isEq && me ? (
-        <div className="bp-preview" aria-label={t("badges.previewAria")}>
+        <div role="group" className="bp-preview" aria-label={t("badges.previewAria")}>
           <span className="bp-preview-k">{t("badges.previewK")}</span>
           <Avatar name={nameOfUser(me)} size={22} user={me} animate="none" />
           <b>{nameOfUser(me)}</b>

@@ -64,6 +64,10 @@ if (isCapacitorNativeShell()) {
   import("./lib/fluid/haptics.js")
     .then((mod) => mod.installIosHapticHints())
     .catch(() => {});
+  // Android: Google Play install referrer, once per install, for the sign-up source.
+  import("./lib/installReferrer.js")
+    .then((mod) => mod.captureInstallReferrer())
+    .catch(() => {});
 } else if (typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent || "")) {
   // Android Chrome: the back gesture closes an open menu / sheet before it
   // leaves the screen under it (one history entry per open layer).
@@ -274,6 +278,7 @@ async function bootApp() {
     { default: AppBootSkeleton },
     { BrowserRouter, HashRouter },
     { default: ErrorBoundary },
+    { default: ReducedMotionConfig },
   ] =
     await Promise.all([
       import("./context/ToastContext"),
@@ -282,6 +287,8 @@ async function bootApp() {
       import("./components/boot/AppBootSkeleton.jsx"),
       import("./lib/appRouter.js"),
       import("./components/ErrorBoundary"),
+      // Framer Motion follows the system / in-app "reduce motion" (same chunk as the app's motion).
+      import("./components/a11y/ReducedMotionConfig.jsx"),
       // Same cascade order as before: app styles, then the skeleton's.
       import("./styles.css").then(() => import("./styles/boot-skeleton.css")),
       // Android app: Inter (the mockup face iOS matches with SF Pro) + status-bar gap.
@@ -326,10 +333,12 @@ async function bootApp() {
                 default; v6 rendered them synchronously. Keep the v6 behaviour so a
                 route change paints before the next click (same UX as before the upgrade). */}
             <Router useTransitions={false}>
-              <Suspense fallback={<AppBootSkeleton />}>
-                <RootApp />
-              </Suspense>
-              <IosPwaInstallBanner />
+              <ReducedMotionConfig>
+                <Suspense fallback={<AppBootSkeleton />}>
+                  <RootApp />
+                </Suspense>
+                <IosPwaInstallBanner />
+              </ReducedMotionConfig>
             </Router>
           </LocaleProvider>
         </ToastProvider>

@@ -1,8 +1,6 @@
 /** Panneau d'administration › Vitrine et sets ("adminShop2.*", Market 2.0). Same keys in every adminShop2.<locale>.js. */
 export const ADMIN_SHOP2_FR = {
   "title": "Vitrine et sets",
-  "crumb": "Vitrine du jour, sets, marché de nuit, règles de renouvellement et de cadeaux",
-  "crumbTimeline": "Calendrier de publication · vitrine, sets, marché de nuit et événements sur un seul graphique",
   "views": "Vue",
   "view": {
     "pano": "Tableau de bord",

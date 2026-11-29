@@ -19,6 +19,7 @@
  */
 
 const model = require("./model");
+const { isBugItem } = require("./candidates");
 
 class BugHuntError extends Error {
   constructor(code, status = 409, extra = {}) {
@@ -122,10 +123,10 @@ async function appendThread(sb, feedback, entries, extra = {}) {
  * special_badge_grant audit entry); "owned" (already held) is not an error and is not
  * announced again. Returns { granted, owned, rowId, serial }.
  */
-async function grantBadge(d, userId, badgeId, actor, note, feedbackId) {
+async function grantBadge(d, userId, badgeId, actor, note, feedbackId, extra = {}) {
   try {
     const g = await d.specialBadges.grant({ userId, badgeId, actorId: actor?.id || null, note });
-    d.audit(actor, "special_badge_grant", userId, { badgeId, serial: g.serial ?? null, via: "bug_hunter", feedbackId });
+    d.audit(actor, "special_badge_grant", userId, { badgeId, serial: g.serial ?? null, via: "bug_hunter", feedbackId, ...extra });
     return { granted: true, owned: false, rowId: g.rowId || null, serial: g.serial ?? null };
   } catch (err) {
     if (err?.code === "owned") return { granted: false, owned: true };
@@ -503,7 +504,10 @@ async function onResolved({ feedbackId, actor = null, io = null }) {
   } catch {
     return { handled: false };
   }
-  if (!row || !model.isLive(row)) return { handled: false };
+  // Not confirmed: a bug report marked resolved still earns the badge (an undone confirmation
+  // means "not a real bug", so that one does not). The generic "resolved" notification still goes.
+  if (!row) return { handled: false, award: await awardOnResolved(d, sb, feedbackId, actor, io) };
+  if (!model.isLive(row)) return { handled: false };
   const nowIso = d.now().toISOString();
   const out = { handled: true, fixed: false, duplicates: 0 };
   try {
@@ -527,6 +531,61 @@ async function onResolved({ feedbackId, actor = null, io = null }) {
     console.warn("[bug-hunter] fixed follow-up failed:", err?.message || err);
   }
   return out;
+}
+
+/**
+ * Owner decision 29 Nov 2026 ("ver"): the sender of a bug report that an admin marks resolved
+ * gets the EXISTING #11 "bughunter", like a confirmed bug, without a confirmation row: no
+ * severity and no DesCoin (an admin's "Gerçek bug olarak doğrula" still adds those and levels
+ * the badge). Same grant path as the badge tools (source "admin", the resolving admin as actor,
+ * a special_badge_grant audit entry with trigger "resolved") and the same notification: the
+ * badge popup now when the sender is online, else on the next connect. Idempotent: a holder
+ * answers "owned" and nothing is granted again. Someone with no counted bug yet gets one in
+ * legacy_count (history that never pays), so the badge shows level I and the undo of a later
+ * confirmation never takes back the badge this resolve gave. Same sender rule as a confirm:
+ * nobody earns it from their own report. Returns { awarded, owned, userId, username, why? };
+ * never throws (the status change already happened).
+ */
+async function awardOnResolved(d, sb, feedbackId, actor = null, io = null) {
+  try {
+    const feedback = await loadFeedback(sb, feedbackId);
+    if (!feedback || !isBugItem(feedback)) return { awarded: false, owned: false, why: "not_bug" };
+    const userId = String(feedback.user_id || "");
+    if (!model.isUuid(userId)) return { awarded: false, owned: false, why: "no_reporter" };
+    if (actor?.id && userId === String(actor.id)) return { awarded: false, owned: false, why: "self" };
+    const g = await grantBadge(d, userId, model.BADGE_ID, actor, `${model.GRANT_NOTE}:resolved:${feedbackId}`, feedbackId, { trigger: "resolved" });
+    const out = { awarded: g.granted, owned: g.owned, userId, username: feedback.username || null };
+    if (!g.granted && !g.owned) return { ...out, why: g.error || "grant_failed" };
+    const nowIso = d.now().toISOString();
+    try {
+      const prev = await levelRow(sb, userId);
+      if (model.levelCount(prev) === 0) {
+        const next = {
+          ...(prev || {}),
+          user_id: userId,
+          legacy_count: 1,
+          legacy_since: prev?.legacy_since || feedback.created_at || nowIso,
+          badge_granted_at: prev?.badge_granted_at || (g.granted ? nowIso : null),
+          updated_at: nowIso,
+        };
+        next.level = model.levelFor(model.levelCount(next));
+        const { error } = await sb.from("bug_hunter_levels").upsert(next, { onConflict: "user_id" });
+        if (error) throw error;
+      } else if (g.granted && !prev.badge_granted_at) {
+        await sb.from("bug_hunter_levels").update({ badge_granted_at: nowIso, updated_at: nowIso }).eq("user_id", userId);
+      }
+    } catch (err) {
+      console.warn("[bug-hunter] level on resolve failed:", err?.message || err);
+    }
+    if (g.granted && io) {
+      void Promise.resolve(d.badgeNotify.deliverPending?.(io, userId)).catch(() => {});
+      void Promise.resolve(d.badgeNotify.broadcastProfile?.(io, userId)).catch(() => {});
+    }
+    return out;
+  } catch (err) {
+    console.warn("[bug-hunter] badge on resolve failed:", err?.message || err);
+    return { awarded: false, owned: false, why: "error" };
+  }
 }
 
 /** Map userId -> badge stats (level, bugs, also, critical, since) for profile payloads. */

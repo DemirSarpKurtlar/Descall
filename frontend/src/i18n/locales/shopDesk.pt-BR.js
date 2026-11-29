@@ -1,7 +1,6 @@
 /** Painel de administração › Loja ("shopDesk.*"). Same keys in every shopDesk.<locale>.js. */
 export const SHOP_DESK_PT_BR = {
   title: "Loja",
-  subtitle: "Catálogo, operações de DesCoin, presentes e conciliação",
   searchPh: "Busque itens, campanhas ou usuários",
   ctrlK: "Ctrl K",
   searchUser: "Ficha do usuário",

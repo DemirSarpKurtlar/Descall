@@ -59,12 +59,12 @@ export const ADA_FR = {
     "reconnectingSub": "Le son peut couper quelques secondes",
     "reconnected": "Connexion rétablie",
     "screen": "{name} partage son écran",
-    "screenSub": "Regardez en plein écran ou gardez-le petit ici",
+    "screenSub": "Regarde en plein écran ou garde-le petit ici",
     "video": "{name} a activé sa caméra",
     "videoAnon": "Une caméra s'est allumée",
-    "muted": "Votre micro est coupé",
-    "unmuted": "Votre micro est activé",
+    "muted": "Ton micro est coupé",
+    "unmuted": "Ton micro est activé",
     "ended": "Appel terminé",
-    "endedVoice": "Vous avez quitté le salon vocal"
+    "endedVoice": "Tu as quitté le salon vocal"
   }
 };

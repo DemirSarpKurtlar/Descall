@@ -7,7 +7,7 @@
  * (older rows, migrations not applied) simply yield nulls.
  */
 
-const APP_PLATFORMS = new Set(["ios_app", "ipad_app", "android_app", "electron_windows", "electron_macos", "electron_linux", "watch"]);
+const APP_PLATFORMS = new Set(["ios_app", "ipad_app", "android_app", "electron_windows", "electron_macos", "electron_linux", "tauri_windows", "tauri_macos", "tauri_linux", "watch"]);
 
 function clean(value, max = 120) {
   if (value === undefined || value === null) return null;

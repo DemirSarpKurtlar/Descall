@@ -83,6 +83,11 @@ function colorToHex(color) {
   return `#${n.toString(16).padStart(6, "0")}`;
 }
 
+/** Colour 0 means "no colour": a neutral dot, not a black one on the dark glass. */
+function roleDotColor(color) {
+  return Number(color) > 0 ? colorToHex(color) : "var(--text-muted, rgba(235, 238, 255, 0.45))";
+}
+
 function hexToColor(hex) {
   const cleaned = String(hex || "").replace("#", "").trim();
   const n = parseInt(cleaned, 16);
@@ -444,7 +449,7 @@ export default function ServerRolesModal({ server, onClose, onRolesChanged }) {
                         setDraft(null);
                       }}
                     >
-                      <span className="server-role-dot" style={{ background: colorToHex(role.color) }} />
+                      <span className="server-role-dot" style={{ background: roleDotColor(role.color) }} />
                       <span>{role.name}</span>
                     </button>
                   </li>
@@ -459,7 +464,7 @@ export default function ServerRolesModal({ server, onClose, onRolesChanged }) {
                         setDraft(null);
                       }}
                     >
-                      <span className="server-role-dot" style={{ background: colorToHex(everyoneRole.color) }} />
+                      <span className="server-role-dot" style={{ background: roleDotColor(everyoneRole.color) }} />
                       <span>{everyoneRole.name}</span>
                     </button>
                   </li>

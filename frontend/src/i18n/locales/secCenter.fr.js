@@ -1,7 +1,6 @@
 /** Panneau d'administration › Centre de sécurité ("secCenter.*"). Same keys in every secCenter.<locale>.js. */
 export const SEC_CENTER_FR = {
   "title": "Centre de sécurité",
-  "subtitle": "Suis les attaques en direct, verrouille la plateforme en un geste, garde chaque changement de réglage réversible",
   "threatLevel": "Niveau de menace : {level}",
   "level": { "normal": "Normal", "elevated": "Vigilance", "high": "Élevé" },
   "history": "Historique des réglages",

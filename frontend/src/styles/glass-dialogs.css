@@ -170,7 +170,8 @@
 .g-alert-btn.is-danger {
   font-weight: 600;
   color: #fff;
-  background-color: var(--g-red, #ff453a);
+  /* White on #ff453a is 3.4:1; the same red 18 % darker is 4.8:1 (WCAG AA). */
+  background-color: color-mix(in srgb, var(--g-red, #ff453a) 82%, #000);
   box-shadow: none;
 }
 

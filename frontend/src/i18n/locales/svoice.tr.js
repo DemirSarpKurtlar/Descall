@@ -1,4 +1,4 @@
-/** Server voice room UI ("svoice.*", components/servers/VoiceMemberContextMenu.jsx, ServerVoicePanel.jsx). Same keys in every svoice.<locale>.js. */
+/** Server voice room UI ("svoice.*", components/servers/VoiceMemberContextMenu.jsx, ServerVoicePanel.jsx), plus the server list, channel list, member list and moderation strings of the Nov 2026 polish pass. Same keys in every svoice.<locale>.js. */
 export const SVOICE_TR = {
   "back": "Geri",
   "moveTitle": "Taşı",
@@ -26,4 +26,25 @@ export const SVOICE_TR = {
   "unmuteServerMuted": "Bir yetkili seni bu sunucuda susturdu.",
   "unmuteAfk": "AFK kanalındasın, burada konuşma kapalı.",
   "unmuteNoSpeak": "Bu kanalda konuşma iznin yok.",
+  // Server list, channel list, member list and moderation (polish pass, Nov 2026).
+  "unreadCount": "{count} okunmamış",
+  "sharingScreen": "Ekranını paylaşıyor",
+  "cameraOn": "Kamera açık",
+  "roleCount": "{role}, {count}",
+  "kickPrompt": "{name} bu sunucudan atılsın mı? İsteğe bağlı sebep:",
+  "audit": {
+    "MEMBER_TIMEOUT": "Üye susturuldu",
+    "MEMBER_TIMEOUT_CLEAR": "Susturma kaldırıldı",
+    "MEMBER_TEMPORARY_EXPIRED": "Geçici üyelik bitti",
+    "MEMBER_NICKNAME_UPDATE": "Üye takma adı değişti",
+    "MEMBER_NICKNAME_SELF": "Takma ad değişti",
+    "ROLE_REORDER": "Rollerin sırası değişti",
+    "CHANNEL_OVERRIDE_SET": "Kanal izinleri değişti",
+    "CHANNEL_OVERRIDE_CLEAR": "Kanal izinleri sıfırlandı",
+    "CHANNEL_OVERRIDE_DELETE": "Kanal izni kaldırıldı",
+    "MESSAGE_BULK_DELETE": "Mesajlar silindi",
+    "RULES_ACCEPT": "Kurallar kabul edildi",
+    "DIRECTORY_UPDATE": "Dizin kaydı güncellendi",
+    "other": "Diğer değişiklik",
+  },
 };

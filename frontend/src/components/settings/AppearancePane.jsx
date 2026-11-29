@@ -70,7 +70,7 @@ export function AppearancePreview({ prefs, premium }) {
         <div className="s3-pb">
           {t("shell.appearance.previewMsg2")}
           <span className="tm">20:42</span>
-          <span className="s3-pr">❤️</span>
+          <span className="s3-pr" aria-hidden="true"><S3Glyph name="heart" size={12} stroke={2} style={{ display: "block", fill: "currentColor", color: "#ff5a6e" }} /></span>
         </div>
       </div>
       <div className="s3-pm" style={{ marginTop: 14 }}>
@@ -169,7 +169,7 @@ function FontSize({ prefs }) {
       </div>
       <div className="s3-ticks">
         {labels.map((l, j) => (
-          <button key={l} type="button" className={j === i ? "on" : ""} onClick={() => updateAppearance({ fontStep: j })}>
+          <button key={l} type="button" className={j === i ? "on" : ""} aria-pressed={j === i} onClick={() => updateAppearance({ fontStep: j })}>
             {l}
           </button>
         ))}

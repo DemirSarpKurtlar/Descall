@@ -291,6 +291,10 @@ module.exports = {
     csvSignups: "registros",
     csvAverage: "promedio",
     csvFilePrefix: "estadisticas-de-registro",
+    csvSource: "fuente",
+    csvSubSource: "subfuente",
+    csvShare: "porcentaje",
+    csvSourcesPrefix: "fuentes-de-registro",
   },
 
   // Server templates (lib/serverTemplates.js): written into the database in the creator's language.

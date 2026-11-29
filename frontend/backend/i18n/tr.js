@@ -283,6 +283,10 @@ module.exports = {
     csvSignups: "kayit",
     csvAverage: "ortalama",
     csvFilePrefix: "kayit-istatistikleri",
+    csvSource: "kaynak",
+    csvSubSource: "alt-kaynak",
+    csvShare: "pay",
+    csvSourcesPrefix: "kayit-kaynaklari",
   },
 
   // Server templates (lib/serverTemplates.js): written into the database in the creator's language.

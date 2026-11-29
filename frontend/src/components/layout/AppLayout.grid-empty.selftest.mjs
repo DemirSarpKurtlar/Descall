@@ -88,7 +88,7 @@ assert(
 );
 
 assert(
-  /@media\s*\(min-width:\s*769px\)\s*\{[\s\S]{0,120}\.app-sidebar-shell\s*\{[\s\S]{0,40}display:\s*contents/.test(
+  /@media\s*\(min-width:\s*769px\)(?:\s*and\s*\(min-device-(?:width|height):\s*600px\))*\s*\{[\s\S]{0,120}\.app-sidebar-shell\s*\{[\s\S]{0,40}display:\s*contents/.test(
     mobile,
   ),
   "mobile.css desktop breakpoint must keep display:contents on the sidebar shell",

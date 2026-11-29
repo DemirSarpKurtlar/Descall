@@ -1223,6 +1223,12 @@ html.glass-ui .user-settings.is-mobile.g-settings .g-invite-link-head .invite-ca
   grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
+/* Copy + Share share the first line; the third button (Davet Merkezi) takes the whole second
+   line instead of sitting alone in half a column with its label wrapped. */
+.invite-card-actions > .invite-card-btn:nth-child(3):last-child {
+  grid-column: 1 / -1;
+  white-space: nowrap;
+}
 .invite-card-btn {
   display: inline-flex;
   align-items: center;

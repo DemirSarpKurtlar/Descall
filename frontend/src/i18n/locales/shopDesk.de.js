@@ -1,7 +1,6 @@
 /** Adminbereich › Shop ("shopDesk.*"). Same keys in every shopDesk.<locale>.js. */
 export const SHOP_DESK_DE = {
   title: "Shop",
-  subtitle: "Katalog, DesCoin-Vorgänge, Geschenke und Abgleich",
   searchPh: "Artikel, Kampagne oder Nutzer suchen",
   ctrlK: "Strg K",
   searchUser: "Nutzerakte",

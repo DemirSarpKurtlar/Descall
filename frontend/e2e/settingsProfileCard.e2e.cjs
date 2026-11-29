@@ -38,7 +38,7 @@ async function main() {
   Object.assign(mock.ME, {
     username: 'admin', displayName: 'Demirr', display_name: 'Demirr', isAdmin: true, is_admin: true,
     avatarUrl: `${base}/e2e-assets/avatar`, bannerUrl: `${base}/e2e-assets/banner`,
-    equippedAvatarEffect: { effect_key: 'holoring' }, equippedCountry: 'TR', status: 'online',
+    equippedAvatarEffect: { effect_key: 'holoring' }, equippedCountry: 'TR', status: 'online', email: 'demir@example.com',
   });
   const AV = asset(args.avatar, AVATAR_SVG);
   const BN = asset(args.banner, BANNER_SVG);
@@ -106,6 +106,44 @@ async function main() {
             await card.screenshot({ path: path.join(OUT, `${tag}-card.png`) });
             await card.getByRole('button', { name: 'Profili düzenle' }).click();
             await page.waitForURL((u) => u.pathname === '/settings/profile', { timeout: 8000 }).catch(() => fails.push(`${tag}: edit did not open /settings/profile (url ${page.url()})`));
+          }
+          // Polish pass (account surfaces): a deep link to Güvenlik focuses the Güvenlik row on the
+          // desktop dialog (not a stale ring on Hesabım), and the verified e-mail row keeps its copy
+          // readable on a phone card (the pill + "E-postayı değiştir" wrap under it).
+          if (theme === 'dark') {
+            // The blocked list fails to load: the card says so with "Tekrar dene" (it used to read
+            // "No blocked users"), and the button fetches again.
+            let blockedHits = 0;
+            await page.route('**/api/friends/blocked', (r) => { blockedHits += 1; return r.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"e2e"}' }); });
+            await page.goto(`${base}/settings/security`, { waitUntil: 'load' });
+            await page.waitForSelector('.us-card.us-form .us-row', { timeout: 15000 }).catch(() => {});
+            await page.waitForTimeout(800);
+            const sec = await page.evaluate(() => {
+              const a = document.activeElement;
+              const desc = document.querySelector('.us-card.us-form .us-row .us-row-desc');
+              const pill = document.querySelector('.us-card.us-form .us-email-actions');
+              const d = desc?.getBoundingClientRect();
+              const p = pill?.getBoundingClientRect();
+              return {
+                focusSel: Boolean(a?.classList?.contains('s3-row') && a.classList.contains('sel')),
+                focusText: (a?.textContent || '').trim().slice(0, 40),
+                descW: d ? Math.round(d.width) : 0,
+                overlap: Boolean(d && p && d.right > p.left + 1 && d.bottom > p.top + 1 && p.bottom > d.top + 1),
+              };
+            });
+            if (vp.name === 'desktop' && !(sec.focusSel && /Güvenlik/.test(sec.focusText))) fails.push(`${tag}: /settings/security focus on "${sec.focusText}", want the selected Güvenlik row`);
+            if (sec.descW < 180) fails.push(`${tag}: security e-mail description squeezed to ${sec.descW}px`);
+            if (sec.overlap) fails.push(`${tag}: security e-mail description overlaps the verified pill`);
+            await page.screenshot({ path: path.join(OUT, `${tag}-security.png`) });
+            const failed = page.locator('.us-list-empty[role="alert"]', { hasText: 'Engellediğin kişilerin listesi yüklenemedi.' });
+            if (!(await failed.waitFor({ timeout: 8000 }).then(() => true).catch(() => false))) {
+              fails.push(`${tag}: blocked list failure not shown`);
+            } else {
+              const before = blockedHits;
+              await failed.getByRole('button', { name: 'Tekrar dene' }).click();
+              await page.waitForTimeout(600);
+              if (blockedHits <= before) fails.push(`${tag}: blocked list "Tekrar dene" did not fetch again`);
+            }
           }
         }
         if (errors.length) fails.push(`${tag} page errors: ${errors.join(' | ')}`);
