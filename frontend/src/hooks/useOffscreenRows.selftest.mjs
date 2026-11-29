@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createOffscreenTracker, syncOffscreenTracker, destroyOffscreenTracker, applyOffscreen, placeholderHeight } from "./useOffscreenRows.js";
+import { createOffscreenTracker, syncOffscreenTracker, destroyOffscreenTracker, applyOffscreen, applyOffscreenBatch, placeholderHeight } from "./useOffscreenRows.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -122,9 +122,31 @@ const hide = (row, isIntersecting = false) => applyOffscreen({ target: row, isIn
   assert.equal(applyOffscreen(null), undefined, "tolerates junk entries");
 }
 
+{
+  // One observer batch: every row is measured before any class is written, so
+  // reading a row's style never forces a recalc for the previous row's toggle.
+  const rows = [140, 64, 212, 88].map((h) => makeRow(h));
+  const before = total(rows);
+  const log = [];
+  for (const r of rows) {
+    const toggle = r.classList.toggle;
+    r.classList.toggle = (c, on) => { log.push("write"); return toggle(c, on); };
+  }
+  const readStyle = (r) => { log.push("read"); return styleOf(r); };
+  const n = applyOffscreenBatch(rows.map((r) => ({ target: r, isIntersecting: false, boundingClientRect: { height: r.height } })), readStyle);
+  assert.equal(n, 4);
+  assert.deepEqual(log, ["read", "read", "read", "read", "write", "write", "write", "write"], "reads first, then writes");
+  assert.equal(total(rows), before, "batch hide keeps every row's real height");
+  // A row reported twice in one batch takes the last entry (hidden, then near again).
+  const r = makeRow(120);
+  applyOffscreenBatch([{ target: r, isIntersecting: false, boundingClientRect: { height: 120 } }, { target: r, isIntersecting: true, boundingClientRect: { height: 120 } }], styleOf);
+  assert.ok(!r.classList.contains("is-offscreen"), "last entry wins");
+  assert.equal(applyOffscreenBatch([null, {}, undefined]), 0, "tolerates junk entries");
+}
+
 // --- wiring ---
 const src = fs.readFileSync(path.join(here, "useOffscreenRows.js"), "utf8");
-assert.match(src, /for \(const entry of entries\) applyOffscreen\(entry\);/, "the observer freezes each row's height before hiding it");
+assert.match(src, /\(entries\) => \{\s*applyOffscreenBatch\(entries\);/, "the observer freezes each row's height before hiding it, in one read-then-write batch");
 const list2 = fs.readFileSync(path.join(here, "../components/chat/MessageList.jsx"), "utf8");
 assert.match(list2, /useOffscreenRows\(listRef, messages\?\.length \|\| 0\)/, "MessageList uses the hook");
 const css = fs.readFileSync(path.join(here, "../styles/messages.css"), "utf8");

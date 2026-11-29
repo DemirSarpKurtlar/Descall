@@ -42,6 +42,39 @@ export function placeholderHeight(borderBoxHeight, cs) {
   return Math.max(0, Math.round(((Number(borderBoxHeight) || 0) - chrome) * 100) / 100);
 }
 
+/**
+ * One observer batch, reads before writes. applyOffscreen per entry read a
+ * row's computed style right after the previous entry toggled a class, so
+ * every hidden row forced its own style recalc (iPhone scroll profile: one
+ * observer callback took 100 to 260 ms at 4x CPU). Now every measurement
+ * happens first, on a clean style tree, then every size and class is
+ * written. A row reported twice in one batch takes its last entry, as the
+ * per-entry loop did.
+ */
+export function applyOffscreenBatch(entries, readStyle = defaultReadStyle) {
+  const latest = new Map();
+  for (const entry of entries || []) {
+    const el = entry?.target;
+    if (el?.classList) latest.set(el, entry);
+  }
+  const writes = [];
+  for (const [el, entry] of latest) {
+    const off = !entry.isIntersecting;
+    if (off === el.classList.contains(OFFSCREEN)) continue;
+    let size = null;
+    if (off) {
+      const box = Number(entry.boundingClientRect?.height) || 0;
+      if (box > 0 && el.style) size = `auto ${placeholderHeight(box, readStyle(el))}px`;
+    }
+    writes.push([el, off, size]);
+  }
+  for (const [el, off, size] of writes) {
+    if (size) el.style.containIntrinsicHeight = size;
+    el.classList.toggle(OFFSCREEN, off);
+  }
+  return writes.length;
+}
+
 function defaultReadStyle(el) {
   try {
     return typeof getComputedStyle === "function" ? getComputedStyle(el) : null;
@@ -99,7 +132,7 @@ export function createOffscreenTracker(list, root) {
   const st = { list, root, nodes: new Set(), io: null, mo: null, raf: 0 };
   st.io = new IntersectionObserver(
     (entries) => {
-      for (const entry of entries) applyOffscreen(entry);
+      applyOffscreenBatch(entries);
     },
     { root, rootMargin: "700px 0px", threshold: 0 }
   );
