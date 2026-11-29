@@ -489,7 +489,7 @@ export const SHOP_DESK_DE = {
     freeze: "Wallet einfrieren",
     freezeSub: "Ausgeben und Verdienen stoppen",
     ban: "Sperren",
-    banSub: "Öffnet BanDialog (unser gemeinsamer Sperrdialog)",
+    banSub: "Öffnet den Sperrdialog",
   },
   checkClean: "@{user} passt jetzt zum Journal",
   checkStill: "@{user} weicht weiter ab: {drift}",

@@ -691,7 +691,6 @@ export const nested = {
     "maintenance": "Bakım",
     "audit": "İşlem kaydı",
     "peopleTitle": "Kullanıcı dosyası",
-    "peopleSubtitle": "Kullanıcı adı ara, tek sayfada kim olduklarını, oturumlarını, raporları, cüzdanı ve yaptırımları gör.",
     "peopleSearch": "Kullanıcı adı veya görünür isim ara…",
     "peopleEmptyTitle": "Bir dosya aç",
     "peopleEmptyBody": "Bir kullanıcı adı yaz. Kim olduklarını, nasıl katıldıklarını, açık oturumları, raporları ve DesCoin’i görürsün, timeout, ban veya cüzdan dondurma aynı yerden.",

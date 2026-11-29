@@ -730,7 +730,6 @@ export const nested = {
       "empty": "Aún no hay eventos."
     },
     "an": {
-      "sub": "Solo datos reales. Una métrica sin datos lo indica; nada se estima.",
       "range": "Rango de fechas",
       "preset": {
         "7d": "7 días",
@@ -778,7 +777,7 @@ export const nested = {
       }
     },
     "fin": {
-      "sub": "Los ingresos, reembolsos e impuestos aparecerán aquí cuando se integren los pagos. Nada se estima.",
+      "sub": "Los ingresos, reembolsos e impuestos aparecerán aquí cuando se integren los pagos.",
       "bannerBody": "No hay proveedor de pagos conectado ni precios fijados, así que no hay ingresos que informar. Los campos de abajo están listos y siguen vacíos hasta que empiecen los pagos.",
       "grantsTitle": "Membresías sin pago",
       "freeMemberships": "Membresías gratuitas",
@@ -891,7 +890,7 @@ export const nested = {
       "name": "Nombre",
       "description": "Descripción",
       "features": "Funciones ({n})",
-      "featuresHint": "Una clave de función por línea (ver frontend/src/premium/features.js).",
+      "featuresHint": "Una clave de función por línea.",
       "status": "Estado",
       "statusActive": "Activo",
       "statusArchived": "Archivado",
@@ -2296,7 +2295,6 @@ export const nested = {
     "peopleEmptyBody": "Escribe un nombre de usuario. Verás quién es, cómo se unió, sus sesiones en vivo, sus denuncias y sus DesCoin, y desde aquí podrás aislarlo temporalmente, banearlo o congelar su billetera.",
     "peopleEmptyTitle": "Abre la ficha de un usuario",
     "peopleSearch": "Buscar nombre de usuario o nombre visible…",
-    "peopleSubtitle": "Busca un nombre de usuario y abre una sola ficha: identidad, sesiones, denuncias, billetera y sanciones.",
     "peopleTitle": "Ficha de usuario",
     "permissionDenied": "No tienes acceso a esta sección. Pídeselo a la cuenta propietaria.",
     "promoCodes": "Códigos promocionales",

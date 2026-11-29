@@ -730,7 +730,6 @@ export const nested = {
       "empty": "Noch keine Ereignisse."
     },
     "an": {
-      "sub": "Nur echte Daten. Eine Kennzahl ohne Daten sagt das; nichts wird geschätzt.",
       "range": "Zeitraum",
       "preset": {
         "7d": "7 Tage",
@@ -778,7 +777,7 @@ export const nested = {
       }
     },
     "fin": {
-      "sub": "Umsatz, Erstattungen und Steuern erscheinen hier, sobald Zahlungen integriert sind. Nichts wird geschätzt.",
+      "sub": "Umsatz, Erstattungen und Steuern erscheinen hier, sobald Zahlungen integriert sind.",
       "bannerBody": "Es ist kein Zahlungsanbieter verbunden und es gibt keine Preise, also gibt es keinen Umsatz zu melden. Die Felder unten sind vorbereitet und bleiben leer, bis Zahlungen beginnen.",
       "grantsTitle": "Mitgliedschaften ohne Zahlung",
       "freeMemberships": "Kostenlose Mitgliedschaften",
@@ -891,7 +890,7 @@ export const nested = {
       "name": "Name",
       "description": "Beschreibung",
       "features": "Funktionen ({n})",
-      "featuresHint": "Ein Funktionsschlüssel pro Zeile (siehe frontend/src/premium/features.js).",
+      "featuresHint": "Ein Funktionsschlüssel pro Zeile.",
       "status": "Status",
       "statusActive": "Aktiv",
       "statusArchived": "Archiviert",
@@ -2296,7 +2295,6 @@ export const nested = {
     "peopleEmptyBody": "Gib einen Benutzernamen ein. Du siehst, wer die Person ist, wie sie beigetreten ist, Live-Sitzungen, Meldungen und DesCoin – und kannst von hier aus einen Timeout verhängen, bannen oder die Wallet einfrieren.",
     "peopleEmptyTitle": "Nutzerakte öffnen",
     "peopleSearch": "Benutzername oder Anzeigename suchen…",
-    "peopleSubtitle": "Such einen Benutzernamen und öffne eine Akte: Identität, Sitzungen, Meldungen, Wallet und Sanktionen.",
     "peopleTitle": "Nutzerakte",
     "permissionDenied": "Du hast keinen Zugriff auf diesen Bereich. Frag beim Owner-Konto nach.",
     "promoCodes": "Promo-Codes",
