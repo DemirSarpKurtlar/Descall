@@ -43,6 +43,9 @@ const DIRECT_SUBS = {
 const FAMILY_OF = {};
 for (const [family, subs] of Object.entries(DIRECT_SUBS)) for (const s of subs) FAMILY_OF[s] = family;
 
+/** Direct sub-sources that do not say where the person came from. */
+const UNEXPLAINED = new Set(["typed", "no_data", "internal_nav"]);
+
 const lc = (v, max = 160) => String(v == null ? "" : v).trim().slice(0, max).toLowerCase();
 
 function attrOf(row) {
@@ -318,7 +321,8 @@ function aggregateSourceSplit(rows = [], { touch = "first" } = {}) {
       const h = lc(row.heard_about, 24);
       if (h && h !== "skipped") bump(s.heard, HEARD.has(h) ? h : "other");
       if (r.detail) bump(s.details, r.detail);
-      if (r.sub !== "typed" && r.sub !== "no_data") withSignal += 1;
+      // A visit that began on another Descall page lost its source: not explained either.
+      if (!UNEXPLAINED.has(r.sub)) withSignal += 1;
     } else {
       if (key !== "unknown") withSignal += 1;
       if (key === "other") bump(otherHosts, hostOf(row[touch === "last" ? "last_touch_referrer" : "first_touch_referrer"]) || "");
@@ -345,6 +349,7 @@ function aggregateSourceSplit(rows = [], { touch = "first" } = {}) {
   }));
   const typed = subs.get("typed")?.count || 0;
   const noData = subs.get("no_data")?.count || 0;
+  const lost = subs.get("internal_nav")?.count || 0;
   return {
     touch,
     total,
@@ -352,10 +357,11 @@ function aggregateSourceSplit(rows = [], { touch = "first" } = {}) {
     direct: {
       count: directCount,
       pct: pct(directCount, total),
-      explained: directCount - typed - noData,
-      explainedPct: pct(directCount - typed - noData, directCount),
+      explained: directCount - typed - noData - lost,
+      explainedPct: pct(directCount - typed - noData - lost, directCount),
       typed,
       noData,
+      lost,
       families: list(families, 10).map((f) => ({ ...f, pctOfDirect: pct(f.count, directCount) })),
     },
     coverage: { withSignal, pct: pct(withSignal, total) },

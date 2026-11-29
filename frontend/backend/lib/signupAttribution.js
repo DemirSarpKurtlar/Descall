@@ -5,7 +5,7 @@
  * Google OAuth is never treated as Google Ads.
  */
 
-const { templatePath, refHost, CLICK_IDS } = require("./signupTouch");
+const { templatePath, refHost, isOAuthHost, CLICK_IDS } = require("./signupTouch");
 
 const MAX_FIELD = 128;
 const MAX_URL = 512;
@@ -136,7 +136,9 @@ function inferMedium(raw = {}, source) {
 }
 
 function pickReferrer(raw) {
-  const direct = safeUrl(raw.referrer, { allowExternal: true });
+  let direct = safeUrl(raw.referrer, { allowExternal: true });
+  // Back from the Google / Apple sign-in screen: that is not where the visitor came from.
+  if (isOAuthHost(referrerHost(direct))) direct = "";
   const hop = safeUrl(raw.hop_referrer, { allowExternal: true });
   if (hop && isOwnHost(referrerHost(direct))) return hop;
   return direct;
@@ -172,6 +174,10 @@ function privateLanding(landingPage, landingPath) {
   return `${url.origin}${templatePath(url.pathname) || "/"}${qs ? `?${qs}` : ""}`.slice(0, MAX_URL);
 }
 
+function listedClickIds(raw) {
+  return Array.isArray(raw?.click_ids) ? raw.click_ids.map((k) => String(k).toLowerCase()) : [];
+}
+
 function sanitizeAttributionSnapshot(raw = {}) {
   if (!raw || typeof raw !== "object") {
     return {
@@ -203,14 +209,25 @@ function sanitizeAttributionSnapshot(raw = {}) {
     const d = new Date(raw.captured_at);
     if (!Number.isNaN(d.getTime())) capturedAt = d.toISOString();
   }
+  // utm_* the snapshot did not carry as fields are read from the landing URL.
+  let q = null;
+  try {
+    q = landingPage ? new URL(landingPage).searchParams : null;
+  } catch {
+    q = null;
+  }
+  // An e-mail address pasted into a campaign tag is never stored.
+  const noEmail = (v) => (/@/.test(v) ? "" : v);
+  const utm = (k) => noEmail(clamp(raw[k], MAX_FIELD) || clamp(q?.get(k), MAX_FIELD));
   return {
-    utm_source: clamp(raw.utm_source, MAX_FIELD),
-    utm_medium: clamp(raw.utm_medium, MAX_FIELD),
-    utm_campaign: clamp(raw.utm_campaign, MAX_FIELD),
-    utm_term: clamp(raw.utm_term, MAX_FIELD),
-    utm_content: clamp(raw.utm_content, MAX_FIELD),
-    gclid: clamp(raw.gclid, MAX_CLICK_ID),
-    fbclid: clamp(raw.fbclid, MAX_CLICK_ID),
+    utm_source: utm("utm_source"),
+    utm_medium: utm("utm_medium"),
+    utm_campaign: utm("utm_campaign"),
+    utm_term: utm("utm_term"),
+    utm_content: utm("utm_content"),
+    // The app sends click ids by name (click_ids: ["gclid"]) and "1" as the value.
+    gclid: clamp(raw.gclid, MAX_CLICK_ID) || (listedClickIds(raw).includes("gclid") ? "1" : ""),
+    fbclid: clamp(raw.fbclid, MAX_CLICK_ID) || (listedClickIds(raw).includes("fbclid") ? "1" : ""),
     // Our own redirect (index.html locale mirror, /invite/:code) hides the real referrer;
     // the client keeps it as hop_referrer (src/lib/attribution.js).
     referrer: pickReferrer(raw),

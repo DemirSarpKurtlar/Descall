@@ -21,7 +21,7 @@ const fake = createFakeSupabase({
   users: [
     { id: "u-admin", username: "demir", email: "demir@example.com", is_admin: true, active_sessions: [{ id: "s-a" }], created_at: "2026-04-18T10:00:00.000Z", auth_method: "email", first_touch_source: "direct" },
     { id: "u-mod", username: "mod", email: "mod@example.com", is_admin: false, active_sessions: [{ id: "s-m" }], created_at: new Date().toISOString(), auth_method: "google", first_touch_source: "discord", signup_country: "TR" },
-    { id: "u-user", username: "ayse", is_admin: false, active_sessions: [{ id: "s-u" }], created_at: new Date().toISOString(), signup_country: "DE" },
+    { id: "u-user", username: "ayse", is_admin: false, active_sessions: [{ id: "s-u" }], created_at: new Date().toISOString(), signup_country: "DE", first_touch_source: "direct", first_touch_landing_page: "/index.html", signup_platform: "electron_windows", signup_os: "windows" },
   ],
   analytics_events: [
     { event: "signup_started", visitor_key: "v1", occurred_at: new Date().toISOString() },
@@ -67,6 +67,8 @@ async function run() {
       assert(r.status === 401 || r.status === 403, `non-admin refused (${r.status})`);
       const c = await get("/api/admin/signup-stats/csv", tok);
       assert(c.status === 401 || c.status === 403, `non-admin csv refused (${c.status})`);
+      const sc = await get("/api/admin/signup-stats/sources.csv", tok);
+      assert(sc.status === 401 || sc.status === 403, `non-admin sources csv refused (${sc.status})`);
     }
     let r = await get("/api/admin/signup-stats?granularity=week", admin);
     assert(r.status === 200, "admin gets stats");
@@ -77,6 +79,17 @@ async function run() {
     assert(body.kpis.today.value === 2 && body.kpis.total.value === 3, "kpis");
     assert(body.funnel.started === 2 && body.funnel.completed === 2, "one start per visitor per day");
     assert(body.countries[0].code === "DE" || body.countries[0].code === "TR", "countries");
+    // "Direct" split of the range (lib/signupDirectSplit.js): the Windows app, not "typed".
+    const split = body.sourceSplit?.first;
+    assert(split && split.total === 2, `source split of the range (${JSON.stringify(body.sourceSplit)?.slice(0, 200)})`);
+    const direct = split.sources.find((s) => s.key === "direct");
+    assert(direct?.subs?.[0]?.key === "app_windows" && direct.subs[0].family === "app", "direct split into the Windows app");
+    assert(split.sources.some((s) => s.key === "discord"), "named sources stay");
+    assert(body.sourceSplit.last?.total === 2, "last-touch view too");
+    r = await get(`/api/admin/signup-stats/sources.csv?from=${today}&to=${today}&touch=first`, admin);
+    assert(r.status === 200 && /text\/csv/.test(r.headers.get("content-type")), "sources csv type");
+    const scsv = await r.text();
+    assert(scsv.includes("direct;app_windows;1;50") && scsv.includes("discord;;1;50"), `sources csv rows (${scsv})`);
 
     r = await get(`/api/admin/signup-stats/csv?from=${today}&to=${today}`, admin);
     assert(r.status === 200 && /text\/csv/.test(r.headers.get("content-type")), "csv type");

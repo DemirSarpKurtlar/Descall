@@ -25,6 +25,12 @@ const LOCALE_SEG = /^(tr|en|de|es|fr|pt-br|ru)$/i;
 const PRIVATE_PREFIX = /^(servers|server|direct|dm|groups|group|invite|i|s|u|user|users|profile|channels|channel|call|calls|join|r|ref|@.*)$/i;
 const KEEP_AFTER_PRIVATE = /^(join|s|invite)$/i;
 const SLUG_RE = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/;
+// Sign-in screens send the visitor back with their own referrer: never a source.
+const OAUTH_HOST_RE = /(^|\.)(accounts\.google\.[a-z.]+|appleid\.apple\.com|accounts\.youtube\.com|login\.live\.com)$/;
+
+function isOAuthHost(host) {
+  return OAUTH_HOST_RE.test(String(host || ""));
+}
 
 function str(value, max) {
   return String(value == null ? "" : value)
@@ -142,7 +148,8 @@ function sanitizeTouch(snap) {
   // The client recovers the real referrer when our own page redirected before it could
   // read document.referrer (src/lib/attribution.js, index.html locale redirect).
   const hopHost = refHost(snap.hop_referrer);
-  const host = hopHost || refHost(snap.referrer);
+  const direct = refHost(snap.referrer);
+  const host = hopHost || (isOAuthHost(direct) ? "" : direct);
   const out = {};
   if (host) out.ref_host = host;
   if (hopHost) out.hop = true;
@@ -232,6 +239,7 @@ function buildSignupAttribution({ attribution, userAgent, platform } = {}) {
 
 module.exports = {
   CLICK_IDS,
+  isOAuthHost,
   refHost,
   templatePath,
   clickIdsOf,
