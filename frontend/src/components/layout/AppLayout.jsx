@@ -34,6 +34,7 @@ import LegalContentModal from "../legal/LazyLegalContentModal";
 import { HoverCardContext } from "../social/HoverCardContext";
 import { useNativeGlassTabBar } from "../../lib/nativeGlassTabBar";
 import { PHONE_LAYOUT_QUERY, bottomTabBarFits, screenShortSide } from "../../lib/bottomTabBar";
+import ConnectionPill from "./ConnectionPill";
 
 // preloadableLazy, not lazy(): once the idle preload below has the chunk, these
 // render at once. A plain lazy() still suspends on its first render, so the
@@ -106,6 +107,7 @@ export default function AppLayout({
   onDeclineMessageRequest,
   notifPermission,
   onRequestNotifPermission,
+  socketConnected = true,
   typingDmUser,
   typingGroupUsers,
   typingChannelUsers,
@@ -628,6 +630,9 @@ export default function AppLayout({
         )}
       </AnimatePresence>
 
+      {/* Phone: offline / reconnecting / back online capsule (lib/connectionPill.js). */}
+      {isMobile && me ? <ConnectionPill connected={socketConnected} /> : null}
+
       {/* Soft feedback reminder, top banner, auto-hides in 10s */}
       {me && !showNotifBanner && <FeedbackNudgeBanner enabled />}
       <QuickFeedbackModal isOpen={showFeedbackModal} initialType={feedbackInitialType} initialTab={feedbackOpen.tab} initialId={feedbackOpen.id} onClose={() => setShowFeedbackModal(false)} />
@@ -825,6 +830,7 @@ export default function AppLayout({
             <div className="app-chat-keep">
               <ErrorBoundary scope="pane">
               <ChatPanel
+                socketConnected={socketConnected}
                 activitySplitView={isMobile && !drawerIsPage}
                 historyLoadError={historyLoadError}
                 dms={dms}

@@ -42,6 +42,7 @@ import { LIVE_POPUP_EN } from "./livePopup.en.js";
 import { ANNC_EN } from "./annc.en.js";
 import { SRV_LOC_EN } from "./srvLoc.en.js";
 import { COINPOP_EN } from "./coinpop.en.js";
+import { SRCX_EN } from "./srcx.en.js";
 import { SHOP2_EN } from "./shop2.en.js";
 import { ADMIN_SHOP2_EN } from "./adminShop2.en.js";
 import { SHOP_VOICE_EN } from "./shopVoice.en.js";
@@ -131,6 +132,7 @@ export const nested = {
   annc: ANNC_EN,
   srvLoc: SRV_LOC_EN,
   coinpop: COINPOP_EN,
+  srcx: SRCX_EN,
   shop2: SHOP2_EN,
   adminShop2: ADMIN_SHOP2_EN,
   shopVoice: SHOP_VOICE_EN,
@@ -266,7 +268,6 @@ export const nested = {
 
   "updateNotes": {
     "stackedTitle": "What's new ({count} updates), now on {version}",
-    "lead": "Here is everything you missed since your last visit.",
     "gotIt": "Got it",
     "v2937": { "title": "Settings polish", "body": "Settings backdrop blur and bottom inset feel cleaner on desktop." },
     "v2938": { "title": "Centered popups", "body": "Add Friend, announcements, and member popups open centered." },
@@ -443,12 +444,18 @@ export const nested = {
     "start": "Download",
     "password": "Enter your password to continue",
     "code": "The 6-digit code from your authenticator app",
-    "noSecret": "The file downloads when it is ready.",
     "contents": "The file has your profile, settings, sessions, friends, the messages you sent, DesCoin and shop history, badges and actions taken on your account. Your password and security keys are not in it. You can download it up to 3 times a day.",
     "download": "Download the file",
     "preparing": "Preparing...",
     "done": "Your data is ready. The file was downloaded.",
     "failed": "Could not prepare your data. Try again in a moment.",
+    "emailLead": "We will send a 6-digit code to your email to confirm it is you.",
+    "sendCode": "Send the code",
+    "sending": "Sending...",
+    "codeSent": "We sent a code to {email}. It is valid for 10 minutes.",
+    "emailCode": "The 6-digit code from the email",
+    "resend": "Send a new code",
+    "noFactor": "Set a password or verify your email in Security first, then download your data.",
   },
   "tfa": {
     "emailTitle": "Sign-in code by e-mail",
@@ -526,7 +533,6 @@ export const nested = {
     "subtitle": "System administration & moderation",
     "overview": "Overview",
     "overviewTitle": "Right now",
-    "overviewSubtitle": "Live status, active users and new sign-ups.",
     "overviewLoadError": "Could not load overview.",
     "overviewLoadTitle": "Overview could not load",
     "overviewLoadBody": "Check the connection and try again.",

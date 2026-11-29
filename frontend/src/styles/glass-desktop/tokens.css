@@ -8,7 +8,7 @@ html.glass-desktop {
   --g-scheme: dark;
   --g-brand: #587AF5;
   --g-brand-rgb: 88,122,245;
-  --g-brand-hi: #8FA6FF;
+  --g-brand-hi: #A3B6FF; /* text on tinted glass: #8FA6FF was 4.1-4.2:1, this is >= 4.8:1 */
   --g-brand2-rgb: 124,92,255;
   --g-deep: #0D0E13;
   --g-base-0: #151724;
@@ -17,7 +17,7 @@ html.glass-desktop {
   --g-amb-a: 0.42; --g-amb-b: 0.30; --g-amb-c: 0.16; --g-amb-d: 0.26; --g-glow: 0.45;
   --g-t1: rgba(255,255,255,0.96);
   --g-t2: rgba(235,238,255,0.72);
-  --g-t3: rgba(235,238,255,0.54);
+  --g-t3: rgba(235,238,255,0.62);
   --g-t4: rgba(235,238,255,0.28);
   --g-on-brand: #fff;
   --g-tint-top: rgba(255,255,255,0.13);

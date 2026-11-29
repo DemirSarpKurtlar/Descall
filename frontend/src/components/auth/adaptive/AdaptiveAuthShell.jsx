@@ -232,7 +232,7 @@ export default function AdaptiveAuthShell({ phone = false, desktopShell = false,
             <Logo className="asu-head-logo" />
             <h1>{signIn ? t("Welcome back") : t("Welcome to Descall")}</h1>
             <p>{signIn ? t("We recognized your account, no need to type it again.") : t("Voice, video and text chat. Free.")}</p>
-            {phone ? null : <HerePill data={live} />}
+            {phone ? null : <HerePill data={live} withJoined={!leftCol && !rightCol} />}
           </header>
           {renderCard({ onStepChange, compact: phone, phone })}
           {footer || <LegalLine t={t} onOpenLegal={onOpenLegal} />}

@@ -1,7 +1,6 @@
 /** Yönetici Paneli › Canlı popup ("livePopup.*"). Same keys in every livePopup.<locale>.js. */
 export const LIVE_POPUP_TR = {
   "title": "Canlı popup",
-  "subtitle": "Gönderilenleri canlı izle, geri çek, kaçıranlara yeniden gönder",
   "recipientsSubtitle": "{title} · alıcılar",
   "tabs": { "live": "Canlı", "queue": "Kuyruk", "history": "Geçmiş", "templates": "Şablonlar" },
   "newPopup": "Yeni popup",

@@ -34,7 +34,7 @@ export function DesktopPreview({ item, height = 296 }) {
   const { t } = useLocale();
   const color = item.color || "#587af5";
   return (
-    <div className="an-win" style={{ height }} aria-label={t("annc.preview.desktop")}>
+    <div role="group" className="an-win" style={{ height }} aria-label={t("annc.preview.desktop")}>
       <div className="an-win-bar">
         <i />
         <i />
@@ -75,7 +75,7 @@ export function PhonePreview({ item, others = [], caption }) {
   const { t } = useLocale();
   return (
     <figure className="an-phone-wrap">
-      <div className="an-phone" aria-label={t("annc.preview.phone")}>
+      <div role="group" className="an-phone" aria-label={t("annc.preview.phone")}>
         <div className="an-phone-scr">
           <div className="an-phone-isl" />
           <div className="an-phone-sb">

@@ -25,9 +25,9 @@ function res() {
   };
 }
 
-async function run(method, loadTotp) {
+async function run(method, loadTotp, path = "/system/switches") {
   twoFactor.loadTotp = loadTotp;
-  const req = { method, path: "/system/switches", user: { id: "u1", sid: "s1" }, headers: {}, get: () => undefined };
+  const req = { method, path, user: { id: "u1", sid: "s1" }, headers: {}, get: () => undefined };
   const r = res();
   let passed = false;
   await requireAdmin2fa(req, r, () => {
@@ -58,6 +58,38 @@ async function run(method, loadTotp) {
 
   out = await run("PATCH", async () => ({ totp_enabled_at: null, totp_secret_enc: null }));
   assert.equal(out.code, "ADMIN_2FA_REQUIRED", "TOTP off: the panel asks for setup");
+
+  // Security audit 29 Nov 2026: a path ending in /search or /preview skipped the code for
+  // every method (DELETE /profanity/search deleted the word "search" without it). Only
+  // reads and an explicit list of read-only POST previews pass now.
+  const on = async () => ({ totp_enabled_at: "2026-01-01", totp_secret_enc: "x" });
+  for (const [method, path] of [
+    ["DELETE", "/profanity/search"],
+    ["DELETE", "/errors/search"],
+    ["PATCH", "/users/u2/search"],
+    ["POST", "/people/search"],
+    ["PUT", "/announcements/audience/preview"],
+    ["DELETE", "/popup/audience/preview"],
+    ["POST", "/announcements/translate/preview"],
+    ["POST", "/server-translations/s1/draft/preview"],
+    ["POST", "/x/announcements/audience/preview"],
+  ]) {
+    out = await run(method, on, path);
+    assert.equal(out.passed, false, `${method} ${path} needs the code`);
+    assert.equal(out.code, "STEP_UP_REQUIRED", `${method} ${path}`);
+  }
+  for (const [method, path] of [
+    ["GET", "/people/search"],
+    ["GET", "/invites/preview"],
+    ["POST", "/announcements/audience/preview"],
+    ["POST", "/announcements/templates/fill/preview"],
+    ["POST", "/popup/audience/preview"],
+    ["POST", "/perf/rules/preview"],
+    ["POST", "/step-up"],
+  ]) {
+    out = await run(method, on, path);
+    assert.equal(out.passed, true, `${method} ${path} stays without the code`);
+  }
   console.log("adminSecondFactor.unit: ok");
 })().catch((e) => {
   console.error(e);

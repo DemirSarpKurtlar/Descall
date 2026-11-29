@@ -1,7 +1,6 @@
 /** Duyurular: yönetici sayfası ve üyelerin gördüğü pencere ("annc.*"). Same keys in every annc.<locale>.js. */
 export const ANNC_TR = {
   "title": "Duyurular",
-  "subtitle": "Tüm kullanıcılara anlık yayınlanan duyurular, zamanlama, hedef kitle ve etkileşim",
   "search": "Duyurularda ara",
   "create": "Oluştur",
   "fromTemplate": "Şablondan oluştur",

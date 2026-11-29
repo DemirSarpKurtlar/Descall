@@ -47,10 +47,12 @@ export const passkeyApi = {
   handoffSignIn: (platform) => post("/handoff", { platform }),
   handoffRegister: (reauthToken, platform) => authed("/handoff/register", { body: { ...(reauthToken ? { reauthToken } : {}), platform } }),
   handoffPoll: (pollSecret, opts) => post("/handoff/poll", { pollSecret }, opts),
-  // The browser page (https://descall.com/passkey/desktop).
+  // The browser page (https://descall.com/passkey/desktop). `confirmCode` is the code the
+  // desktop app shows, typed in by the person; every passkey step sends it again.
   handoffInfo: (code) => post("/handoff/info", { code }),
-  handoffAuthOptions: (code) => post("/handoff/auth/options", { code }),
-  handoffAuthVerify: (code, response) => post("/handoff/auth/verify", { code, response }),
-  handoffRegisterOptions: (code) => post("/handoff/register/options", { code }),
-  handoffRegisterVerify: (code, response, name) => post("/handoff/register/verify", { code, response, name }),
+  handoffConfirm: (code, confirmCode) => post("/handoff/confirm", { code, confirmCode }),
+  handoffAuthOptions: (code, confirmCode) => post("/handoff/auth/options", { code, confirmCode }),
+  handoffAuthVerify: (code, confirmCode, response) => post("/handoff/auth/verify", { code, confirmCode, response }),
+  handoffRegisterOptions: (code, confirmCode) => post("/handoff/register/options", { code, confirmCode }),
+  handoffRegisterVerify: (code, confirmCode, response, name) => post("/handoff/register/verify", { code, confirmCode, response, name }),
 };

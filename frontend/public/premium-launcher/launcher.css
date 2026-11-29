@@ -18,11 +18,12 @@ html, body {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  /* Liquid Glass: a separate OS window cannot sample what is behind it, so
-     the tinted base carries the look (sheen + rim), like the capsules. */
+  /* Liquid Glass: a separate transparent OS window cannot sample what is behind
+     it, and any alpha here shows the desktop through the panel, so the opaque
+     tinted base carries the look (sheen + rim), like the capsules. */
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.015) 40%, rgba(255, 255, 255, 0) 100%),
-    rgba(28, 30, 42, 0.97);
+    rgb(28, 30, 42);
   border: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }

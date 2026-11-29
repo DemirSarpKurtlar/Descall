@@ -8,6 +8,7 @@
  *   authenticationOptions / verifyAuthentication  sign in (discoverable, no username) or
  *                                                  re-authenticate a signed-in account
  *   createHandoff / handoffByCode / pollHandoff   desktop browser handoff
+ *   checkHandoffConfirmCode                        the code the app shows, typed in the browser
  *
  * Rules enforced here:
  *   - challenges are random 32 bytes, single use (deleted on first use), 5 minute expiry,
@@ -18,7 +19,13 @@
  *     whether it happened (the route decides what a sign-in without it may do);
  *   - a sign counter that does not grow (when either side is non-zero) suspends the key
  *     (possible clone) and fails the sign-in;
- *   - the userHandle a discoverable credential returns must belong to the key's account.
+ *   - the userHandle a discoverable credential returns must belong to the key's account;
+ *   - desktop handoff (security audit 29 Nov 2026): the browser page must be given the
+ *     6-character code the desktop app shows before any passkey step. Without it a link from
+ *     someone else's app (descall.com/passkey/desktop#c=...) would hand that app the session
+ *     of whoever approved it. The code is derived from the handoff with a server secret
+ *     (HMAC, so no extra column), lives as long as the handoff (5 minutes), and five wrong
+ *     codes end the handoff (status "failed"; the app stops waiting).
  */
 
 const crypto = require("crypto");
@@ -28,6 +35,10 @@ const MAX_PASSKEYS_PER_USER = 20;
 const CHALLENGE_TTL_MS = 5 * 60 * 1000;
 const HANDOFF_TTL_MS = 5 * 60 * 1000;
 const SUPPORTED_ALGS = [-8, -7, -257]; // EdDSA, ES256, RS256
+/** Desktop handoff confirmation code: 6 characters, no look-alikes (no I, L, O, 0, 1). */
+const CONFIRM_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const CONFIRM_LENGTH = 6;
+const CONFIRM_MAX_WRONG = 5;
 
 class PasskeyError extends Error {
   constructor(code, status = 400, message = code, extra = {}) {
@@ -48,10 +59,67 @@ function userHandleFor(userId) {
   return crypto.createHash("sha256").update(`descall-user:${s}`).digest().subarray(0, 32);
 }
 
-function createPasskeyService({ store, config, webauthn, now = () => Date.now() } = {}) {
+/** Uppercase, without spaces / dashes: what the person typed, ready to compare. */
+function normalizeConfirmCode(raw) {
+  return String(raw ?? "")
+    .toUpperCase()
+    .replace(/[\s\-_.]+/g, "")
+    .slice(0, 32);
+}
+
+/** Wrong confirmation codes per handoff (lib/rateLimit, shared by the cluster nodes). */
+function defaultConfirmCounter() {
+  const rl = require("../rateLimit");
+  const opts = { windowMs: HANDOFF_TTL_MS + 60_000, max: 1000 };
+  return {
+    bump: (key) => rl.recordFailure(key, opts),
+    count: (key) => rl.recentCount(key, opts),
+  };
+}
+
+function createPasskeyService({ store, config, webauthn, now = () => Date.now(), handoffSecret, confirmCounter } = {}) {
   if (!store || !config) throw new Error("passkey service needs store and config");
   const lib = () => webauthn || require("@simplewebauthn/server");
   let lastPrune = 0;
+  // Same secret on every node (a key derived from the JWT secret); a random
+  // one only for a single dev process without either.
+  const confirmKey = crypto
+    .createHmac("sha256", String(handoffSecret || process.env.JWT_SECRET || crypto.randomBytes(32).toString("hex")))
+    .update("descall-passkey-handoff-confirm-v1")
+    .digest();
+  const counter = confirmCounter || defaultConfirmCounter();
+
+  /** The code the app shows for this handoff (derived from its poll-secret hash). */
+  function confirmCodeFor(handoff) {
+    const mac = crypto.createHmac("sha256", confirmKey).update(String(handoff?.poll_hash || "")).digest();
+    let out = "";
+    for (let i = 0; i < CONFIRM_LENGTH; i += 1) out += CONFIRM_ALPHABET[mac[i] % CONFIRM_ALPHABET.length];
+    return out;
+  }
+
+  async function lockHandoff(handoff) {
+    await Promise.resolve(store.failHandoff(handoff.id)).catch(() => {});
+    return new PasskeyError("HANDOFF_LOCKED", 410, "Too many wrong codes. Start again in the Descall app.");
+  }
+
+  /**
+   * Checks the code typed on the browser page against the handoff. Throws
+   * HANDOFF_CODE_REQUIRED (nothing typed), HANDOFF_CODE_WRONG (with attemptsLeft) or
+   * HANDOFF_LOCKED (the fifth wrong code: the handoff is failed for good).
+   */
+  async function checkHandoffConfirmCode(handoff, typed) {
+    const key = `pkhandconfirm:${handoff.id}`;
+    if ((Number(counter.count(key)) || 0) >= CONFIRM_MAX_WRONG) throw await lockHandoff(handoff);
+    const given = normalizeConfirmCode(typed);
+    if (!given) throw new PasskeyError("HANDOFF_CODE_REQUIRED", 403, "Type the code shown in the Descall app.");
+    const want = Buffer.from(confirmCodeFor(handoff));
+    const got = Buffer.from(given);
+    if (got.length === want.length && crypto.timingSafeEqual(got, want)) return true;
+    counter.bump(key);
+    const used = Number(counter.count(key)) || 0;
+    if (used >= CONFIRM_MAX_WRONG) throw await lockHandoff(handoff);
+    throw new PasskeyError("HANDOFF_CODE_WRONG", 400, "That code does not match the one in the Descall app.", { attemptsLeft: CONFIRM_MAX_WRONG - used });
+  }
 
   function prune() {
     const t = now();
@@ -257,13 +325,16 @@ function createPasskeyService({ store, config, webauthn, now = () => Date.now() 
     if (kind === "register" && !userId) throw new PasskeyError("NO_USER", 401, "Sign in first.");
     const code = b64u(crypto.randomBytes(32));
     const pollSecret = b64u(crypto.randomBytes(32));
-    const matchCode = String(crypto.randomInt(0, 10000)).padStart(4, "0");
+    const pollHash = sha256hex(pollSecret);
+    // The app shows this and the person types it on the browser page (never sent to the page).
+    const confirmCode = confirmCodeFor({ poll_hash: pollHash });
     const expiresAt = new Date(now() + HANDOFF_TTL_MS).toISOString();
     await store.createHandoff({
       kind,
       code_hash: sha256hex(code),
-      poll_hash: sha256hex(pollSecret),
-      match_code: matchCode,
+      poll_hash: pollHash,
+      // Legacy 4-digit column (CHECK ^[0-9]{4}$), no longer shown anywhere.
+      match_code: String(crypto.randomInt(0, 10000)).padStart(4, "0"),
       user_id: kind === "register" ? userId : null,
       session_id: kind === "register" ? sessionId : null,
       platform: meta.normalizePlatform(platform),
@@ -271,7 +342,17 @@ function createPasskeyService({ store, config, webauthn, now = () => Date.now() 
     });
     prune();
     const base = config.desktopOrigin;
-    return { code, pollSecret, matchCode, expiresAt, url: `${base}/passkey/desktop#c=${code}`, expiresInSec: HANDOFF_TTL_MS / 1000 };
+    // matchCode: the name older desktop apps read; they show it the same way.
+    return {
+      code,
+      pollSecret,
+      confirmCode,
+      matchCode: confirmCode,
+      confirmLength: CONFIRM_LENGTH,
+      expiresAt,
+      url: `${base}/passkey/desktop#c=${code}`,
+      expiresInSec: HANDOFF_TTL_MS / 1000,
+    };
   }
 
   /** A pending, unexpired handoff for the browser page, or null. */
@@ -298,6 +379,8 @@ function createPasskeyService({ store, config, webauthn, now = () => Date.now() 
     createHandoff,
     handoffByCode,
     pollHandoff,
+    confirmCodeFor,
+    checkHandoffConfirmCode,
     completeHandoff: (id, patch) => store.completeHandoff(id, patch),
     consumeHandoff: (id) => store.consumeHandoff(id),
     failHandoff: (id) => store.failHandoff(id),
@@ -306,4 +389,16 @@ function createPasskeyService({ store, config, webauthn, now = () => Date.now() 
   };
 }
 
-module.exports = { createPasskeyService, PasskeyError, userHandleFor, MAX_PASSKEYS_PER_USER, CHALLENGE_TTL_MS, HANDOFF_TTL_MS, sha256hex };
+module.exports = {
+  createPasskeyService,
+  PasskeyError,
+  userHandleFor,
+  normalizeConfirmCode,
+  MAX_PASSKEYS_PER_USER,
+  CHALLENGE_TTL_MS,
+  HANDOFF_TTL_MS,
+  CONFIRM_ALPHABET,
+  CONFIRM_LENGTH,
+  CONFIRM_MAX_WRONG,
+  sha256hex,
+};

@@ -158,4 +158,34 @@ const readRepo = (p) => readFileSync(join(repo, p), "utf8");
   assert.ok(auth.indexOf("<PasskeySignInButton") > auth.indexOf('className="auth-submit"'), "the passkey button sits under Giris");
 }
 
+// ---- desktop handoff: the browser page asks for the code the app shows (security audit 29 Nov 2026) ----
+{
+  const page = read("src/components/passkeys/PasskeyDesktopPage.jsx");
+  assert.ok(!/matchCode/.test(page), "the page never shows a code from the server");
+  assert.match(page, /passkeyApi\.handoffConfirm\(code, clean\)/, "the typed code is checked first");
+  for (const call of ["handoffAuthOptions(code, confirmed)", "handoffAuthVerify(code, confirmed,", "handoffRegisterOptions(code, confirmed)", "handoffRegisterVerify(code, confirmed,"]) {
+    assert.ok(page.includes(call), `every passkey step sends the code: ${call}`);
+  }
+  assert.ok(!/handoffAuthOptions\(code\)|handoffRegisterOptions\(code\)/.test(page), "no step without it");
+  assert.match(page, /autoComplete="one-time-code"/);
+  assert.ok(!/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(page), "no emoji");
+  const api = read("src/lib/passkeys/api.js");
+  assert.match(api, /handoffConfirm: \(code, confirmCode\) => post\("\/handoff\/confirm", \{ code, confirmCode \}\)/);
+  const card = read("src/components/passkeys/PasskeyStateCard.jsx");
+  assert.match(card, /t\("passkey\.signIn\.handoffLead", \{ code: handoff\.matchCode \}\)/, "the app shows the code");
+  const handoff = read("src/lib/passkeys/handoff.js");
+  assert.match(handoff, /start\.confirmCode \|\| start\.matchCode/);
+  assert.match(handoff, /serverCode: "HANDOFF_LOCKED"/, "a locked handoff tells the app why it stopped");
+  const used = new Set([...page.matchAll(/t\("passkey\.desktop\.(\w+)"/g)].map((m) => m[1]));
+  for (const loc of ["tr", "en", "de", "es", "fr", "pt-BR", "ru"]) {
+    const src = read(`src/i18n/locales/passkey.${loc}.js`);
+    const desktop = /"desktop": \{([\s\S]*?)\n  \}/.exec(src)?.[1] || "";
+    for (const k of used) assert.ok(new RegExp(`"${k}":`).test(desktop), `${loc}: passkey.desktop.${k}`);
+    assert.ok(!/"matchLabel"|"matchHint"/.test(desktop), `${loc}: old compare-the-code copy is gone`);
+    assert.match(src, /"handoffLead": "[^"]*\{code\}[^"]*"/, `${loc}: handoffLead keeps {code}`);
+    assert.match(src, /"handoffLocked":/, `${loc}: passkey.err.handoffLocked`);
+    assert.match(desktop, /"codeWrong": "\{count, plural,/, `${loc}: codeWrong is a plural`);
+  }
+}
+
 console.log("passkeys wiring selftest OK");

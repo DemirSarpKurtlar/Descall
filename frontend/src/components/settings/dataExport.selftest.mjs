@@ -20,6 +20,12 @@ assert.match(server, /app\.use\("\/api\/me", require\("\.\/routes\/dataExport"\)
 assert.match(route, /bcrypt\.compare\(req\.body\.password, user\.password_hash\)/, "password asked again");
 assert.match(route, /verifySecondFactor\(id, req\.body\?\.code/, "authenticator code when there is no password");
 assert.match(route, /const EXPORTS = \{ windowMs: DAY, max: 3 \}/, "3 a day");
+// Security audit 29 Nov 2026: no password and no authenticator = the e-mail code, never nothing.
+assert.match(route, /purpose: "email_reauth"/, "e-mail code step-up when there is no password and no authenticator");
+assert.match(route, /code: "reauth_unavailable"/, "no way to confirm: refused");
+assert.match(card, /requestEmailReauth\(\)/, "the card sends the e-mail code");
+assert.match(card, /emailCode: secret\.trim\(\)/, "and posts it as emailCode");
+assert.ok(!/needs === "none" \? \{\}/.test(card) && !/dex\.noSecret/.test(card), "no export without a check");
 assert.match(dossier, /adminFetch\(`\/people\/\$\{userId\}\/export`\)/);
 assert.match(save, /navigator\.share\(\{ files: \[file\]/, "iPhone app saves through the share sheet");
 assert.match(save, /a\.download = filename/);

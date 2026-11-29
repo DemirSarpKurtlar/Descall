@@ -269,6 +269,16 @@ function MessageComposer({
   // sheet (from the + menu or a long press / right click on Send), and
   // clearing the field once its text was scheduled.
   const schedTarget = scheduleTarget({ activeDmUser, activeGroup, activeChannel, activeServer });
+  // Screen readers name the field after the conversation ("Message Ayşe", "Message #general");
+  // the placeholder alone is not read once there is text.
+  const composerTarget = activeDmUser
+    ? activeDmUser.displayName || activeDmUser.display_name || activeDmUser.username || ""
+    : activeGroup
+      ? activeGroup.name || ""
+      : activeChannel?.name
+        ? `#${channelDisplayName(activeChannel)}`
+        : "";
+  const composerLabel = composerTarget ? t("a11y.chat.composerTo", { name: composerTarget }) : t("Message");
   const scheduledAll = useSyncExternalStore(subscribeScheduled, getScheduledSnapshot, getScheduledSnapshot);
   const scheduledHere = schedTarget ? pendingFor(scheduledAll, schedTarget.convType, schedTarget.convId).length : 0;
   const openSchedule = useCallback((mode = "new") => {
@@ -2033,6 +2043,7 @@ function MessageComposer({
             aria-controls={suggestOpen ? suggestId : undefined}
             aria-activedescendant={suggestActive >= 0 ? optionId(suggestId, suggestActive) : undefined}
             enterKeyHint="send"
+            aria-label={composerLabel}
             placeholder={dragOver ? t("Drop file to attach…") : (glass && activeChannel?.name && !activeDmUser && !activeGroup ? t("Message #{name}…", { name: channelDisplayName(activeChannel) }) : t("Message…"))}
             className="composer-input"
             rows={1}

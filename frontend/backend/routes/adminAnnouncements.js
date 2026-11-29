@@ -7,8 +7,9 @@
  *
  * Mounted inside routes/admin.js after requireAuth, requireAdmin, the admin rate
  * limit, requireAdmin2fa, requireStepUp (every write needs a fresh code, except
- * the audience estimate, the translation and template previews: paths ending in
- * /preview) and requireAdminSection (every /announcements path is section
+ * the audience estimate and the template fill preview, listed one by one in
+ * READ_ONLY_POSTS of middleware/adminSecondFactor.js; the translation preview asks
+ * for the code) and requireAdminSection (every /announcements path is section
  * "announcements"). Every write is audited through state.appendAudit.
  *
  * Urgent announcements to everyone need a second admin: they wait in "Onay
@@ -324,7 +325,7 @@ router.get("/announcements/:id/export", async (req, res) => {
   }
 });
 
-/* ---------------- previews (no step-up) ---------------- */
+/* ---------------- previews (audience and template fill: no step-up) ---------------- */
 
 router.post("/announcements/audience/preview", async (req, res) => {
   try {

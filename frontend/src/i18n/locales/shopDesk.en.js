@@ -1,7 +1,6 @@
 /** Admin Panel › Shop ("shopDesk.*"). Same keys in every shopDesk.<locale>.js. */
 export const SHOP_DESK_EN = {
   title: "Shop",
-  subtitle: "Catalog, DesCoin operations, gifts and reconciliation",
   searchPh: "Search items, campaigns or users",
   ctrlK: "Ctrl K",
   searchUser: "User file",

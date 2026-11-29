@@ -12,6 +12,9 @@
  * Only bug or security items that are not confirmed yet, from accounts that still exist. Each item
  * and person says whether they already hold #11 "bughunter" (holdsBadge), so the owner sees who
  * would get it new and who already has it.
+ * Owner decision 29 Nov 2026 ("ver"): these people get #11. The same rules run in SQL in
+ * supabase/migrations/20261129b_bug_hunter_backfill.sql (past reports) and, from then on,
+ * service.awardOnResolved does it when an admin marks a bug report resolved; keep them in step.
  */
 
 // Unicode letter edges (JS \b does not see Turkish letters as word characters).

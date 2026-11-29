@@ -293,6 +293,10 @@ module.exports = {
     csvSignups: "signups",
     csvAverage: "average",
     csvFilePrefix: "signup-stats",
+    csvSource: "source",
+    csvSubSource: "sub-source",
+    csvShare: "share",
+    csvSourcesPrefix: "signup-sources",
   },
 
   // Server templates: the English source is lib/serverTemplates.js itself (same tree).

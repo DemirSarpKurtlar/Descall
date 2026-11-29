@@ -147,7 +147,7 @@ export function PushPreview({ person, primary, t, locale, compact = false }) {
   const where = v ? `${v.serverName || "Descall"} › ${v.channelName || t("rg3.preview.voiceChannel")}` : t("rg3.preview.sampleWhere");
   const others = v?.withNames?.length ? v.withNames.slice(0, 1).join(", ") : null;
   return (
-    <div className={`rg-preview${compact ? " compact" : ""}`} aria-label={t("rg3.preview.aria", { name: person?.name || "" })}>
+    <div role="group" className={`rg-preview${compact ? " compact" : ""}`} aria-label={t("rg3.preview.aria", { name: person?.name || "" })}>
       <div className="rg-lock">
         <div className="rg-lock-date">{date}</div>
         <div className="rg-notif">

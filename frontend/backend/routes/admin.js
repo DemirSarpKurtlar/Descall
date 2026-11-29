@@ -1771,7 +1771,8 @@ router.patch("/feedback/:id", async (req, res) => {
     const { error } = await supabase.from("user_feedback").update(update).eq("id", req.params.id);
     if (error) throw error;
     // A confirmed bug marked resolved: the sender gets "Düzeltildi" (and linked duplicates too)
-    // from lib/bugHunter instead of the generic status notification.
+    // from lib/bugHunter instead of the generic status notification. An unconfirmed bug report
+    // marked resolved earns its sender the Bug Hunter badge (fixed.award) next to the generic one.
     const fixed = patch.status === "resolved" && patch.status !== before.status
       ? await require("../lib/bugHunter/service").onResolved({ feedbackId: before.id, actor: req.user, io: getIo(req) }).catch(() => ({ handled: false }))
       : { handled: false };
@@ -1784,7 +1785,11 @@ router.patch("/feedback/:id", async (req, res) => {
         audit(req.user, `feedback_${field}`, before.userId || null, { feedbackId: before.id, from: before[field] || null, to: patch[field] });
       }
     }
-    res.json({ feedback: await reloadFeedback(req.params.id) });
+    const award = fixed.award;
+    res.json({
+      feedback: await reloadFeedback(req.params.id),
+      ...(award && (award.awarded || award.owned) ? { bugHunter: { badge: award.awarded ? "new" : "owned", username: award.username || null } } : {}),
+    });
   } catch (error) {
     console.error("[Admin] Failed to update feedback:", error?.message || error);
     res.status(500).json({ error: "Could not update the feedback." });

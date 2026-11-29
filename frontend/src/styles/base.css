@@ -273,6 +273,8 @@ input:-webkit-autofill:focus {
 .a11y-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
 .a11y-skip { position: fixed; top: 8px; left: 8px; z-index: 2147483001; padding: 8px 14px; border-radius: 10px; background: #4562E0; color: #fff; font-size: var(--fs-13); font-weight: 600; text-decoration: none; }
 .a11y-skip:not(:focus) { width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+/* Some glass surfaces repaint links in the accent (#587af5, 3.8:1 with white); keep the darker fill. */
+html body a.a11y-skip { background: #4562E0; color: #fff; }
 
 /* Badge */
 .badge {

@@ -6,7 +6,7 @@
  */
 import { useMemo } from "react";
 import { useLocale, useT } from "../../../context/localeContextInstance";
-import { Mic, Users, Shield, Calendar } from "../../ui/Icon.jsx";
+import { Mic, Users, Calendar } from "../../ui/Icon.jsx";
 
 export function fmtNumber(n, locale) {
   try {
@@ -73,7 +73,11 @@ export function ribbonItems(data, t, locale) {
   }
   const joined = data.platform?.joinedToday;
   if (Number(joined) > 0) out.push({ key: "joined", html: [t("{count} joined today", { count: n(joined) })] });
-  return out.length >= 2 ? out : [];
+  // Platform totals alone ("N online", "N joined today") already sit in the pills under the
+  // title: a ribbon of just those two repeated them and looped the same pair side by side.
+  // It runs only when at least one public server has something live to show.
+  const fromServers = out.filter((it) => it.name).length;
+  return fromServers >= 1 && out.length >= 2 ? out : [];
 }
 
 export function LiveRibbon({ data }) {
@@ -81,19 +85,24 @@ export function LiveRibbon({ data }) {
   const { locale } = useLocale();
   const items = useMemo(() => ribbonItems(data, t, locale), [data, t, locale]);
   if (!items.length) return null;
-  const row = (suffix) =>
-    items.map((it) => (
-      <span key={`${it.key}${suffix}`} aria-hidden={suffix ? "true" : undefined}>
-        <i className="asu-dot" />
-        {it.name ? (
-          <>
-            <b>{it.name}</b> · {it.text}
-          </>
-        ) : (
-          it.html
-        )}
-      </span>
-    ));
+  // Each copy is at least as wide as the ribbon, so the loop (one copy's width) never shows
+  // the same item twice at once and never slides a short list off into an empty bar.
+  const row = (suffix) => (
+    <div className="asu-ribbon-seq" aria-hidden={suffix ? "true" : undefined}>
+      {items.map((it) => (
+        <span key={`${it.key}${suffix}`}>
+          <i className="asu-dot" />
+          {it.name ? (
+            <>
+              <b>{it.name}</b> · {it.text}
+            </>
+          ) : (
+            it.html
+          )}
+        </span>
+      ))}
+    </div>
+  );
   return (
     <div className="asu-ribbon" role="marquee" aria-label={t("Live on Descall")}>
       <span className="asu-ribbon-tag">
@@ -176,7 +185,9 @@ function JoinedToday({ platform }) {
 export function liveSides(data, t) {
   const servers = data?.servers || [];
   const joined = Number(data?.platform?.joinedToday) > 0;
-  if (!servers.length && !joined) return [null, null];
+  // Without a public server there is nothing to snip: a lone "joined today" card on one side
+  // only unbalanced the page (that count moves into the pills under the title instead).
+  if (!servers.length) return [null, null];
   const left = servers.filter((_, i) => i % 2 === 0).slice(0, 3);
   const right = servers.filter((_, i) => i % 2 === 1).slice(0, 2);
   const leftCol = left.length ? (
@@ -193,10 +204,6 @@ export function liveSides(data, t) {
       {right[0] ? <ServerSnippet s={right[0]} /> : null}
       {joined ? <JoinedToday platform={data.platform} /> : null}
       {right[1] ? <ServerSnippet s={right[1]} /> : null}
-      <p className="asu-sidenote">
-        <Shield size={13} aria-hidden="true" />
-        <span>{t("These snippets come only from public servers and appear after the card has loaded.")}</span>
-      </p>
     </aside>
   );
   return [leftCol, rightCol];
@@ -206,7 +213,7 @@ export function liveSides(data, t) {
  * "N people are here right now". `reserve`: until the first count arrives, a quiet placeholder
  * of the same size holds its place (phone bottom strip), so nothing pops in or moves.
  */
-export function HerePill({ data, short = false, reserve = false }) {
+export function HerePill({ data, short = false, reserve = false, withJoined = false }) {
   const t = useT();
   const { locale } = useLocale();
   const online = Number(data?.platform?.online) || 0;
@@ -220,10 +227,23 @@ export function HerePill({ data, short = false, reserve = false }) {
     );
   }
   const count = fmtNumber(online, locale);
-  return (
+  const pill = (
     <span className={short ? "asu-livepill" : "asu-herepill"} role="status">
       <i className="asu-dot is-pulse" aria-hidden="true" />
       {short ? t("{count} here", { count }) : t("{count} people are here right now", { count })}
+    </span>
+  );
+  // withJoined (desktop title, no server snippets beside the card): today's sign-ups next to
+  // the live count, so the number is still on the page without a lone side card.
+  const joined = Number(data?.platform?.joinedToday) || 0;
+  if (short || !withJoined || joined <= 0) return pill;
+  return (
+    <span className="asu-herepills">
+      {pill}
+      <span className="asu-herepill is-joined" data-testid="asu-joined-pill">
+        <Users size={12} aria-hidden="true" />
+        {t("{count} joined today", { count: fmtNumber(joined, locale) })}
+      </span>
     </span>
   );
 }

@@ -3,7 +3,9 @@
    html.glass-desktop the chat-list glass with a faint brand wash and the
    specular edge; elsewhere a dark frost. The progress line follows the theme
    brand colour (--g-brand-rgb), never the old fixed red. Downloading /
-   installing: top centre, no pointer events. Ready: chip bottom right. */
+   installing: top centre, no pointer events. Ready: chip bottom right.
+   Desktop apps only, so every base is opaque (owner rule: opaque menus and
+   windows); the glass look is the tint, sheen and rim on top of it. */
 
 .electron-update-toast {
   position: fixed;
@@ -42,7 +44,7 @@ body.electron-app .electron-update-toast.is-chip { top: auto; }
   color: var(--eut-ink);
   background:
     linear-gradient(180deg, rgba(var(--eut-brand), 0.12), rgba(var(--eut-brand), 0.05)),
-    rgba(24, 25, 34, 0.86);
+    rgb(24, 25, 34);
   -webkit-backdrop-filter: blur(40px) saturate(170%);
   backdrop-filter: blur(40px) saturate(170%);
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.09), inset 0 0 0 1px rgba(255, 255, 255, 0.07);
@@ -56,7 +58,8 @@ html.glass-desktop .eut-card {
   border-radius: var(--gd-r-panel, 18px);
   background:
     linear-gradient(180deg, rgba(var(--eut-brand), 0.13) 0%, rgba(var(--eut-brand), 0.06) 100%),
-    var(--gd-glass-fill);
+    var(--gd-glass-fill),
+    var(--gd-solid, rgb(28, 28, 36));
   -webkit-backdrop-filter: blur(var(--gd-blur-panel)) saturate(var(--gd-saturate));
   backdrop-filter: blur(var(--gd-blur-panel)) saturate(var(--gd-saturate));
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.38);
@@ -77,7 +80,7 @@ html.glass-desktop .eut-card::before {
 :root[data-theme="light"]:not(.glass-desktop) .eut-card {
   --eut-ink: #15161c;
   --eut-ink-2: rgba(21, 22, 28, 0.66);
-  background: rgba(248, 248, 252, 0.92);
+  background: rgb(248, 248, 252);
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.16), inset 0 0 0 1px rgba(0, 0, 0, 0.06);
 }
 html.a11y-solid .eut-card,

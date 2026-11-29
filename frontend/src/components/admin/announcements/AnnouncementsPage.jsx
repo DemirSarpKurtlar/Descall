@@ -374,7 +374,6 @@ export default function AnnouncementsPage({ socket = null, onLiveCount = null })
       <div className="an-top">
         <div className="an-top-txt">
           <h1>{t("annc.title")}</h1>
-          <p>{t("annc.subtitle")}</p>
         </div>
         <span className="an-sp" />
         <Seg

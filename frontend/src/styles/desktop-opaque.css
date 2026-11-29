@@ -1,0 +1,53 @@
+/* Desktop apps (Electron and Tauri both set html.electron-app; Tauri adds html.tauri-app).
+   Owner rule "opak menüler ve pencereler": heavy glass, but opaque. Nov 2026 report from
+   the Windows app: with Settings open, the dimmed area and parts of the Settings card read
+   as see-through. A modal's backdrop dims the app; nothing behind a menu, sheet, dialog or
+   card shows through it.
+   - The page always paints an opaque floor (the glass shell paints its aurora over it).
+   - The frost base (frost.css: every menu, popover, sheet, dialog and toast; overlay.css:
+     Settings, the profile card, modal cards) keeps its tint at full opacity. Sheen, rim,
+     shadow and the blur stay, so the material still reads as heavy glass.
+   - Cards that paint their own translucent base over the frost (Settings, the profile
+     sheet and its menu, the report alert, the store purchase modal, the image viewer bars).
+   The web keeps frost.css as it is. Order-independent (custom properties on the root,
+   higher specificity), so frost.css stays the last import.
+   Checked by desktopOpaque.selftest.mjs and e2e/tauriOpaqueOverlays.e2e.cjs. */
+
+:where(html.electron-app),
+:where(html.electron-app) body {
+  background-color: #0d0e13;
+}
+:where(html.electron-app[data-theme="light"]),
+:where(html.electron-app[data-theme="light"]) body {
+  background-color: #f9f9fa;
+}
+
+:root.electron-app {
+  --frost-base-dark: rgb(22, 22, 28);
+  --frost-base-light: rgb(245, 245, 250);
+}
+
+/* Cards that paint their own tinted layers over the frost with a higher specificity
+   (settings-v3.css .s3-shell: a 0.9 light base; the profile sheet, the report alert and the
+   profile menu in ProfileSheet.css: 0.88-0.92; a purchased profile colour or background):
+   an opaque floor sits under every layer. 8 x :root beats profile-color.css and
+   shop2-c2.css (6 and 7). */
+:root:root:root:root:root:root:root:root.electron-app :is(.user-settings.is-desktop, .user-profile-card.is-gd, .modal-card) {
+  background-color: var(--frost-base) !important;
+}
+:root:root:root:root:root:root:root:root.electron-app :is(.pfs-heavy, .rps-alert, .grp-menu.g-action-menu--ios) {
+  background-color: rgb(30, 31, 44) !important;
+}
+:root:root:root:root:root:root:root:root.electron-app[data-theme="light"] :is(.pfs-heavy, .rps-alert, .grp-menu.g-action-menu--ios) {
+  background-color: rgb(244, 245, 250) !important;
+}
+
+/* Store purchase modal (store-purchase-modal.css: 0.93). */
+html.electron-app .spm-root {
+  --heavy: rgb(19, 21, 32);
+}
+
+/* Image viewer bars (messages.css: 0.92 / 0.94). */
+html.electron-app .mv-root .g-glass-heavy {
+  background: linear-gradient(180deg, rgb(58, 60, 76), rgb(38, 40, 52));
+}

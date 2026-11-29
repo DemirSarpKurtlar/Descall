@@ -190,7 +190,7 @@ export default function PremiumCampaigns() {
 
   return (
     <section className="admin-section agr pa-page">
-      <PageHead title={t("premiumAdmin.navCampaigns")} sub={t("premiumAdmin.camp.sub")}>
+      <PageHead title={t("premiumAdmin.navCampaigns")}>
         <button type="button" className="mt-btn sm" onClick={() => setEditing(freshCampaign())}><Plus size={14} /> {t("premiumAdmin.camp.new")}</button>
         <RefreshButton onClick={reload} busy={busy} t={t} />
       </PageHead>

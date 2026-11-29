@@ -202,6 +202,10 @@
         try {
           var m = location.pathname.match(/^\/(?:invite|i)\/([A-Za-z0-9_-]+)\/?$/i);
           if (m) {
+            try {
+              var refO = document.referrer ? new URL(document.referrer).origin : "";
+              if (refO && refO !== location.origin) sessionStorage.setItem("descall:attribution:hop", JSON.stringify({ r: refO + "/", p: "/invite", t: Date.now() }));
+            } catch (eHop) {}
             location.replace("/?invite=" + encodeURIComponent(m[1]));
           }
         } catch (e) {}
@@ -2623,6 +2627,12 @@
             };
             var next = mirrors[path];
             if (next) {
+              // The mirror page would see https://descall.com/ as its referrer: keep the real
+              // one (origin only) for the sign-up source (src/lib/attribution.js readHop).
+              try {
+                var refO = document.referrer ? new URL(document.referrer).origin : "";
+                if (refO && refO !== location.origin) sessionStorage.setItem("descall:attribution:hop", JSON.stringify({ r: refO + "/", p: path, t: Date.now() }));
+              } catch (eHop) {}
               location.replace(next + (location.search || "") + (location.hash || ""));
               return;
             }

@@ -86,8 +86,9 @@ off();
 assert.equal(observer, null, "cleanup disconnects");
 assert.equal((listeners.animationstart || []).length, 0, "cleanup removes the listener");
 
-// Installed for the Tauri shell only (Electron, web and mobile keep the plain pause).
+// Installed in every shell (Electron, Tauri, web, mobile), not behind a shell check: Electron's
+// update card froze at opacity 0 under html.app-idle (updateCardPause.selftest.mjs).
 const main = readFileSync(new URL("../main.jsx", import.meta.url), "utf8");
-assert.match(main, /if \(isTauriShell\(\)\) m\.installEntranceRelease\(\);/);
-assert.match(main, /import \{[^}]*\bisTauriShell\b[^}]*\} from "\.\/lib\/entryShell";/);
+assert.match(main, /^\s*m\.installEntranceRelease\(\);/m);
+assert.doesNotMatch(main, /if \([^)]*\) m\.installEntranceRelease\(\)/);
 console.log("appVisibilityEntrance.selftest ok");

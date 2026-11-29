@@ -59,9 +59,10 @@ const profile = readFileSync(join(src, "components/social/UserProfileModal.jsx")
 assert.match(profile, /<OverlayPortal>\s*<AnimatePresence>/, "desktop profile popup is portaled (was scoped to the chat panel)");
 console.log(`overlay selftest ok (${backdrops.length} backdrops)`);
 
-// Surfaces are never see-through: frost bases >= 0.85, separate transparent
-// Electron windows >= 0.94 (CSS blur cannot sample the desktop), every frost
-// and backdrop rule has an opaque fallback, purchase modal base >= 0.85.
+// Surfaces are never see-through: frost bases >= 0.85 (opaque in the desktop
+// apps, desktopOpaque.selftest.mjs), separate transparent Electron windows
+// opaque (CSS blur cannot sample the desktop and any alpha shows it), every
+// frost and backdrop rule has an opaque fallback, purchase modal base >= 0.85.
 const alpha = (s, re) => Number(s.match(re)[1]);
 const frost = readFileSync(join(here, "frost.css"), "utf8");
 assert.ok(alpha(frost, /--frost-base-dark:\s*rgba\([^)]*,\s*([0-9.]+)\)/) >= 0.85, "dark frost base >= 0.85");
@@ -73,9 +74,9 @@ const spm = readFileSync(join(here, "store-purchase-modal.css"), "utf8");
 assert.ok(Number("0" + spm.match(/--heavy:\s*rgba\([^)]*,\s*0?(\.[0-9]+)\)/)[1]) >= 0.85, "purchase modal base >= 0.85");
 assert.ok(backdrops.includes(".spm-scrim"), "store purchase scrim uses the shared backdrop");
 const card = readFileSync(join(src, "..", "electron", "notificationCard.cjs"), "utf8");
-assert.ok(alpha(card, /rgba\(\s*30,\s*32,\s*44,\s*([0-9.]+)\)/) >= 0.94, "Electron notification capsule >= 0.94");
+assert.match(card, /rgb\(30, 32, 44\);/, "Electron notification capsule: opaque base");
 const splash = readFileSync(join(src, "..", "electron", "splash.html"), "utf8");
-assert.ok(alpha(splash, /rgba\(\s*20,\s*21,\s*30,\s*([0-9.]+)\)/) >= 0.94, "splash card >= 0.94");
+assert.match(splash, /rgb\(20, 21, 30\);/, "splash card: opaque base");
 console.log("overlay alpha checks ok");
 
 // Profile cards / popouts / sheets scroll without a visible scrollbar.

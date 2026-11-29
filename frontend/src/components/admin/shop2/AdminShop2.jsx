@@ -237,7 +237,6 @@ export default function AdminShop2({ socket, onGoto, onOpenUser }) {
       <header className="as2-hdr">
         <div className="as2-hdr-l">
           <h1>{t("adminShop2.title")}</h1>
-          <div className="as2-crumb">{view === "takvim" ? t("adminShop2.crumbTimeline") : t("adminShop2.crumb")}</div>
         </div>
         <div className="as2-hdr-r">
           <span className="as2-reset" title={fdt(new Date(resetAt).toISOString(), locale, { hour: "2-digit", minute: "2-digit" })}>

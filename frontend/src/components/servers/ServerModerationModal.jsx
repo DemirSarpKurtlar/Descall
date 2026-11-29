@@ -17,6 +17,7 @@ import { serverHasPermission } from "../../lib/serverPermissions";
 import { formatDate } from "../../i18n/format.js";
 import { getLocale } from "../../i18n/runtime.js";
 import useEscapeClose from "../../hooks/useEscapeClose";
+import { channelDisplayName } from "../../lib/serverL10n.js";
 
 const ACTION_LABELS = {
   SERVER_CREATE: "Server created",
@@ -38,6 +39,19 @@ const ACTION_LABELS = {
   INVITE_CREATE: "Invite created",
   INVITE_DELETE: "Invite revoked",
   OWNERSHIP_TRANSFER: "Ownership transferred",
+  // Polish (Nov 2026): every action the backend writes has a label (these showed the raw key).
+  MEMBER_TIMEOUT: "svoice.audit.MEMBER_TIMEOUT",
+  MEMBER_TIMEOUT_CLEAR: "svoice.audit.MEMBER_TIMEOUT_CLEAR",
+  MEMBER_TEMPORARY_EXPIRED: "svoice.audit.MEMBER_TEMPORARY_EXPIRED",
+  MEMBER_NICKNAME_UPDATE: "svoice.audit.MEMBER_NICKNAME_UPDATE",
+  MEMBER_NICKNAME_SELF: "svoice.audit.MEMBER_NICKNAME_SELF",
+  ROLE_REORDER: "svoice.audit.ROLE_REORDER",
+  CHANNEL_OVERRIDE_SET: "svoice.audit.CHANNEL_OVERRIDE_SET",
+  CHANNEL_OVERRIDE_CLEAR: "svoice.audit.CHANNEL_OVERRIDE_CLEAR",
+  CHANNEL_OVERRIDE_DELETE: "svoice.audit.CHANNEL_OVERRIDE_DELETE",
+  MESSAGE_BULK_DELETE: "svoice.audit.MESSAGE_BULK_DELETE",
+  RULES_ACCEPT: "svoice.audit.RULES_ACCEPT",
+  DIRECTORY_UPDATE: "svoice.audit.DIRECTORY_UPDATE",
   // Public server page desk (pubpage.audit.* in every locale).
   PUBLIC_PAGE_ENABLE: "pubpage.audit.PUBLIC_PAGE_ENABLE",
   PUBLIC_PAGE_DISABLE: "pubpage.audit.PUBLIC_PAGE_DISABLE",
@@ -45,6 +59,39 @@ const ACTION_LABELS = {
   PUBLIC_PAGE_UPDATE: "pubpage.audit.PUBLIC_PAGE_UPDATE",
   PUBLIC_PAGE_AUTO_HIDE: "pubpage.audit.PUBLIC_PAGE_AUTO_HIDE",
 };
+
+/** Label key for an audit action; an action this build does not know reads "Other change". */
+export function auditActionLabelKey(action) {
+  return ACTION_LABELS[action] || "svoice.audit.other";
+}
+
+/**
+ * Who or what an audit entry acted on, by name: the member (sent by the server), the
+ * channel or role (looked up in the open server, then the name the entry kept), else a
+ * short id. Never the raw UUID of a channel or role that still exists.
+ */
+export function auditTargetLabel(log, server, deletedLabel = "") {
+  if (!log) return "";
+  const c = log.changes && typeof log.changes === "object" ? log.changes : {};
+  const person = log.targetDisplayName || log.targetUsername || c.username || c.targetUsername || c.displayName;
+  if (person) return String(person);
+  const id = log.targetId != null ? String(log.targetId) : "";
+  if (log.targetType === "server") return "";
+  // A member target without a name is an account that no longer exists.
+  if (log.targetType === "member") return deletedLabel || (id ? id.slice(0, 8) : "");
+  if (log.targetType === "channel") {
+    const ch = (server?.channels || []).find((x) => String(x.id) === id);
+    const name = ch ? channelDisplayName(ch) : c.name;
+    if (name) return ch?.type === "category" ? String(name) : `#${name}`;
+  }
+  if (log.targetType === "role") {
+    const role = (server?.roles || []).find((x) => String(x.id) === id);
+    const name = role?.name || c.roleName || c.name;
+    if (name) return String(name);
+  }
+  if (c.roleName) return String(c.roleName);
+  return id ? id.slice(0, 8) : "";
+}
 
 /**
  * Bans list + recent audit log (Step 9).
@@ -115,13 +162,7 @@ export default function ServerModerationModal({
       const actorName = String(
         log.actorDisplayName || log.actorUsername || log.actorId || ""
       ).toLowerCase();
-      const targetName = String(
-        log.changes?.username ||
-          log.changes?.targetUsername ||
-          log.changes?.displayName ||
-          log.targetId ||
-          ""
-      ).toLowerCase();
+      const targetName = String(auditTargetLabel(log, server) || log.targetId || "").toLowerCase();
       const reason = String(log.reason || "").toLowerCase();
       return actorName.includes(q) || targetName.includes(q) || reason.includes(q);
     });
@@ -218,7 +259,7 @@ export default function ServerModerationModal({
                   <option value="all">{t("All actions")}</option>
                   {auditActionOptions.map((action) => (
                     <option key={action} value={action}>
-                      {t(ACTION_LABELS[action] || action)}
+                      {t(auditActionLabelKey(action))}
                     </option>
                   ))}
                 </select>
@@ -256,7 +297,7 @@ export default function ServerModerationModal({
               />
             ) : (
               bans.map((ban) => {
-                const name = nameOf(ban);
+                const name = ban.username || ban.displayName ? nameOf(ban) : t("Deleted user");
                 return (
                   <div key={ban.userId} className="server-moderation-row">
                     <Avatar
@@ -308,19 +349,15 @@ export default function ServerModerationModal({
                 actorUsername: log.actorUsername,
                 actorDisplayName: log.actorDisplayName,
               });
-              const targetHint =
-                log.changes?.username ||
-                log.changes?.targetUsername ||
-                log.changes?.displayName ||
-                (log.targetId ? String(log.targetId).slice(0, 8) : "");
+              const targetHint = auditTargetLabel(log, server, t("Deleted user"));
               return (
                 <div key={log.id} className="server-audit-row">
                   <div className="server-audit-action">
-                    {t(ACTION_LABELS[log.action] || log.action)}
+                    {t(auditActionLabelKey(log.action))}
                   </div>
                   <div className="server-audit-detail">
                     <span>
-                      {actorName !== "User" ? actorName : t("System")}
+                      {!log.actorId ? t("System") : log.actorDisplayName || log.actorUsername ? actorName : t("Deleted user")}
                       {targetHint ? ` → ${targetHint}` : ""}
                       {log.reason ? ` · ${log.reason}` : ""}
                     </span>

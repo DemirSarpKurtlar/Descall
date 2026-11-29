@@ -108,6 +108,12 @@ jobs:
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/ios-keyboard
         run: node e2e/iosKeyboardLayout.e2e.cjs --dist=dist-e2e
+      - name: Phone app shell e2e (landscape = phone layout clear of the side safe areas, connection pill, 44pt card chips)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/mobile-shell
+        run: node e2e/mobileShell.e2e.cjs --dist=dist-e2e
       - name: iPhone app sign-in start-up, bottom strip and keyboard e2e (390x844, iPhone SE)
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
@@ -132,6 +138,12 @@ jobs:
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/server-l10n
         run: node e2e/serverL10n.e2e.cjs --dist=dist-e2e --out=${{ runner.temp }}/e2e-msg-shots/server-l10n
+      - name: Server and voice polish e2e (LIVE pill, role counts, kick reason, audit labels, iPhone voice room)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/server-polish
+        run: node e2e/serverPolish.e2e.cjs --dist=dist-e2e
       - name: Public server page + Google'da göster desk e2e (desktop + iPhone, dark + light)
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
@@ -164,6 +176,13 @@ jobs:
           DESCALL_E2E_DIST: dist-e2e
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/tauri-updates
         run: node e2e/tauriUpdates.e2e.cjs
+      - name: Tauri emulation e2e (opaque window, Settings, dialogs, menus, update card, image viewer, profile; dark + light)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_DIST: dist-e2e
+          DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/tauri-opaque
+        run: node e2e/tauriOpaqueOverlays.e2e.cjs
       - name: Tauri emulation e2e (Settings > Descall+ over the premium bridge, late verify, bridge missing, web unchanged)
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core

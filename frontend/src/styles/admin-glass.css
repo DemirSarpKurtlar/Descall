@@ -1444,7 +1444,7 @@
   border: 1px solid rgba(255, 255, 255, 0.07);
 }
 
-@media (max-width: 768px) {
+@media (max-width: 768px), (max-device-width: 599px), (max-device-height: 599px) {
   .admin-shell {
     padding: 0;
   }
@@ -1993,7 +1993,7 @@
   color: rgba(253, 230, 138, 0.9);
 }
 
-@media (max-width: 768px) {
+@media (max-width: 768px), (max-device-width: 599px), (max-device-height: 599px) {
   .timeout-banner {
     padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 8px;
     font-size: 12px;

@@ -174,7 +174,7 @@
 
 .asu-ribbon-track {
   display: flex;
-  gap: 34px;
+  gap: 0;
   white-space: nowrap;
   padding-left: 20px;
   animation: asu-tick 48s linear infinite;
@@ -185,10 +185,36 @@
   animation-play-state: paused;
 }
 
-.asu-ribbon-track > span {
+.asu-ribbon-track {
+  flex: none;
+  padding-left: 0;
+}
+
+.asu-ribbon-seq {
+  flex: none;
+  display: flex;
+  gap: 34px;
+  min-width: 100vw;
+  padding: 0 34px 0 20px;
+  box-sizing: border-box;
+}
+
+.asu-ribbon-seq > span {
   display: inline-flex;
   align-items: center;
   gap: 7px;
+}
+
+.asu-herepills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.asu-herepill.is-joined svg {
+  color: var(--asu-ok);
+  flex: none;
 }
 
 .asu-ribbon-track b {
@@ -512,20 +538,6 @@ a.asu-snip:hover {
 [data-theme="light"] .asu-flags span {
   background: rgba(18, 19, 26, 0.05);
   box-shadow: inset 0 0 0 0.5px rgba(18, 19, 26, 0.1);
-}
-
-.asu-sidenote {
-  margin: 0;
-  font-size: var(--fs-11);
-  color: var(--asu-t4);
-  line-height: 1.45;
-  display: flex;
-  gap: 7px;
-}
-
-.asu-sidenote svg {
-  flex: none;
-  margin-top: 2px;
 }
 
 /* ---------- card ---------- */
@@ -2120,6 +2132,11 @@ body:not(.electron-app) .asu-page {
   .asu-ribbon-track {
     animation: none;
     overflow-x: auto;
+  }
+
+  /* Still ribbon: the loop's second copy is not needed. */
+  .asu-ribbon-seq + .asu-ribbon-seq {
+    display: none;
   }
 
   .asu-step,

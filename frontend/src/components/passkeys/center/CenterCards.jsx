@@ -69,7 +69,7 @@ export function EmailCard({ passkey, emailOn }) {
       <div className="pkc-cap">
         <Mail size={13} /> {t("passkey.center.email.cap")}
       </div>
-      <div className="pkc-mail" aria-label={t("passkey.center.email.cap")}>
+      <div role="group" className="pkc-mail" aria-label={t("passkey.center.email.cap")}>
         <div className="pkc-row">
           <span className="pkc-mail-logo" aria-hidden="true" />
           <b>Descall</b>

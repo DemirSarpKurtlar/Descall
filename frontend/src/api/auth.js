@@ -1,7 +1,7 @@
 import { API_ROUTES } from "../config/api";
 import { httpRequest } from "./http";
 import { bootPrefetchOr } from "../lib/bootPrefetch.js";
-import { peekAttribution } from "../lib/attribution";
+import { peekAttribution, toServerAttribution } from "../lib/attribution";
 import { pendingSignupInvite } from "../lib/serverInviteRoute";
 import { withSignupContext } from "../lib/signupContext";
 import { getLocale } from "../i18n/runtime.js";
@@ -21,10 +21,11 @@ function langHeaders() {
 }
 
 function withAttribution(payload = {}) {
-  if (payload?.attribution) return payload;
+  if (payload?.attribution) return { ...payload, attribution: toServerAttribution(payload.attribution) };
   const attribution = peekAttribution();
   if (!attribution) return payload;
-  return { ...payload, attribution };
+  // Ad click ids by name only: the server never sees (or stores) the id itself.
+  return { ...payload, attribution: toServerAttribution(attribution) };
 }
 
 /**
@@ -90,7 +91,7 @@ export function loginWithGoogle(credential, extra = {}) {
   if (extra?.invitedBy) payload.invitedBy = extra.invitedBy;
   if (extra?.termsAccepted) payload.termsAccepted = true;
   if (extra?.birthDate) payload.birthDate = extra.birthDate;
-  if (extra?.attribution) payload.attribution = extra.attribution;
+  if (extra?.attribution) payload.attribution = toServerAttribution(extra.attribution);
   const body = withSignupContext(payload);
   // A new account (Terms + date of birth sent) gets the human check; a sign-in does not.
   return runWithHumanCheck(

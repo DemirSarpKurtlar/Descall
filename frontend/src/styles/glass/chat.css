@@ -432,11 +432,14 @@ html.glass-ui .app-root.g-shell.in-conversation .chat-top-chrome {
   isolation: auto;
 }
 
+/* Side insets are 0 in portrait; a phone in landscape keeps the header, the
+   list and the capsule off the notch / Dynamic Island side and the rounded
+   corner (mobileShell.e2e.cjs). */
 html.glass-ui .app-root.g-shell.in-conversation .panel-header.g-conv {
   position: fixed;
   top: var(--g-chrome-top);
-  left: 12px;
-  right: 12px;
+  left: calc(12px + env(safe-area-inset-left, 0px));
+  right: calc(12px + env(safe-area-inset-right, 0px));
   height: var(--g-conv-head-h);
   min-height: var(--g-conv-head-h);
   padding: 0 !important;
@@ -789,7 +792,7 @@ html.glass-ui.glass-lite .app-root.g-shell.in-conversation .msr {
 
 /* ── Messages (03) ── */
 html.glass-ui .app-root.g-shell.in-conversation .messages-container {
-  padding: var(--g-conv-top) 14px calc(var(--g-bar-bottom) + 78px + var(--composer-grow, 0px)) !important;
+  padding: var(--g-conv-top) calc(14px + env(safe-area-inset-right, 0px)) calc(var(--g-bar-bottom) + 78px + var(--composer-grow, 0px)) calc(14px + env(safe-area-inset-left, 0px)) !important;
   background-color: transparent !important;
 }
 
@@ -1069,8 +1072,8 @@ html.glass-ui .app-root.g-shell .typing-indicator-shell {
 /* ── Composer capsule (03 / 05) ── */
 html.glass-ui .app-root.g-shell.in-conversation .composer-container {
   position: fixed;
-  left: 12px;
-  right: 12px;
+  left: calc(12px + env(safe-area-inset-left, 0px));
+  right: calc(12px + env(safe-area-inset-right, 0px));
   bottom: var(--g-bar-bottom);
   z-index: 60;
   padding: 0 !important;
@@ -1087,11 +1090,13 @@ html.glass-ui.kb-open .app-root.g-shell.in-conversation .composer-container {
   bottom: calc(var(--kb-gap, 0px) + 8px);
 }
 
-/* Landscape iPhone (glass-ui at >= 769px wide): rail + list + chat columns.
+/* glass-ui wider than 768px on a non-phone screen: rail + list + chat columns.
    A viewport-fixed capsule would span every column and sit on top of the
    members panel, so pin it to the chat column instead, and stop it at the
-   members panel when that is open. */
-@media (min-width: 769px) {
+   members panel when that is open. A phone in landscape is the one-column
+   phone layout (lib/bottomTabBar.js PHONE_LAYOUT_QUERY), so phone screens
+   (a side under 600 px) are left out. */
+@media (min-width: 769px) and (min-device-width: 600px) and (min-device-height: 600px) {
   html.glass-ui .app-root.g-shell.in-conversation .chat-panel-shell .composer-container {
     position: absolute;
   }
@@ -1288,6 +1293,11 @@ html.glass-ui .app-root.g-shell .composer-input::-webkit-scrollbar {
 
 html.glass-ui .app-root.g-shell .composer-input::placeholder {
   color: var(--g-t3);
+  /* One line: a long "#channel" placeholder used to wrap and grow the empty
+     capsule to two lines. */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 html.glass-ui .app-root.g-shell .composer-right {
@@ -1435,12 +1445,15 @@ html.glass-ui .app-root.g-shell .composer-action-btn.is-open svg {
   transition: transform 0.18s ease;
 }
 
+/* 150px under a notch / Dynamic Island inset. It follows the header: with no
+   top inset (a phone in landscape, where the keyboard leaves ~180px, iPhone
+   SE, phone web) a fixed 150px frosted most of the thread (mobileShell.e2e.cjs). */
 html.glass-ui .g-edge-conv {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
-  height: 150px;
+  height: min(150px, calc(var(--g-conv-top, 109px) + 41px));
   z-index: 45;
   pointer-events: none;
   background: linear-gradient(180deg, rgba(var(--g-edge-rgb, 13, 14, 19), 0.97) 0%, rgba(var(--g-edge-rgb, 13, 14, 19), 0.92) 68%, rgba(var(--g-edge-rgb, 13, 14, 19), 0) 100%) !important;

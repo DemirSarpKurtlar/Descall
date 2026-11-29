@@ -1,7 +1,6 @@
 /** Admin-Bereich › Live-Pop-up ("livePopup.*"). Same keys in every livePopup.<locale>.js. */
 export const LIVE_POPUP_DE = {
   "title": "Live-Pop-up",
-  "subtitle": "Gesendetes live verfolgen, zurückrufen, an Verpasser erneut senden",
   "recipientsSubtitle": "{title} · Empfänger",
   "tabs": { "live": "Live", "queue": "Warteschlange", "history": "Verlauf", "templates": "Vorlagen" },
   "newPopup": "Neues Pop-up",

@@ -5,7 +5,7 @@ import { Ban, Download, LogOut, Mail, MessageCircle, Trash2, WifiOff } from "../
 import { useLocale, useT } from "../../context/LocaleContext";
 import { formatDate } from "../../i18n/format.js";
 import { serverMessage } from "../../i18n/serverText.js";
-import { deleteBannedAccount, exportBannedAccount, sendAccessAppeal, sendBanAppeal } from "../../api/ban.js";
+import { deleteBannedAccount, exportBannedAccount, getBanStatus, sendAccessAppeal, sendBanAppeal, sendBanReauthCode } from "../../api/ban.js";
 import {
   APPEAL_MAX,
   appealTextError,
@@ -23,7 +23,9 @@ const SUPPORT_EMAIL = "support@descall.com";
  * by an admin (timed with a countdown, or permanent), a blocked device / network, and a ban that
  * lands while the app is open. Shows the reason in the user's language, the decision and end
  * dates, the admin's note, and lets the user appeal, download their data or delete the account
- * with the short-lived ban ticket (lib/banState.js, api/ban.js).
+ * with the short-lived ban ticket (lib/banState.js, api/ban.js). Download and delete confirm the
+ * owner again (password, else an e-mail code, else the authenticator code): the ticket alone
+ * comes from any session token of the account, a stolen one too.
  *
  * `preview` renders the card alone (no portal, no clock) for the admin ban dialog.
  */
@@ -39,6 +41,12 @@ export default function BanScreen({ state, onClose, preview = false, now: fixedN
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // Owner check for download / delete: { method: "password" | "email" | "totp" | "none", emailHint }.
+  const [reauth, setReauth] = useState(null);
+  const [secret, setSecret] = useState("");
+  const [codeSent, setCodeSent] = useState(false);
+  const [sendingCode, setSendingCode] = useState(false);
+  const proofView = view === "export" || view === "delete";
 
   useEffect(() => {
     if (preview || fixedNow) return undefined;
@@ -50,7 +58,22 @@ export default function BanScreen({ state, onClose, preview = false, now: fixedN
     setAppeal(state?.appeal || { status: "none", canAppeal: true });
     setView("main");
     setError("");
+    setReauth(null);
+    setSecret("");
+    setCodeSent(false);
   }, [state]);
+
+  // How this account confirms it is the owner (GET /ban/status), asked once per screen.
+  useEffect(() => {
+    if (preview || !proofView || reauth || !state?.ticket) return undefined;
+    let alive = true;
+    getBanStatus(state.ticket)
+      .then((s) => alive && setReauth(s?.reauth?.method ? s.reauth : { method: "password" }))
+      .catch(() => alive && setReauth({ method: "password" }));
+    return () => {
+      alive = false;
+    };
+  }, [preview, proofView, reauth, state]);
 
   useEffect(() => {
     if (preview) return undefined;
@@ -137,11 +160,42 @@ export default function BanScreen({ state, onClose, preview = false, now: fixedN
     }
   };
 
+  const proof = () => (reauth?.method === "password" ? { password: secret } : { code: secret.trim() });
+  const proofReady = Boolean(reauth) && reauth.method !== "none" && Boolean(secret.trim()) && (reauth.method !== "email" || codeSent);
+  const openProof = (next) => {
+    setView(next);
+    setError("");
+    setSecret("");
+  };
+  /** The server asked for something else (an old answer): follow it. */
+  const followProofError = (err) => {
+    const body = err?.body || {};
+    if (body.code === "reauth_required" && body.method) setReauth({ method: body.method, emailHint: body.emailHint || reauth?.emailHint || null });
+    if (body.code === "reauth_unavailable") setReauth({ method: "none" });
+    if (body.code === "bad_code" || body.code === "bad_password" || body.code === "code_locked") setSecret("");
+  };
+
+  const sendCode = async () => {
+    setSendingCode(true);
+    setError("");
+    try {
+      const res = await sendBanReauthCode(ticket);
+      setReauth((r) => ({ ...(r || {}), method: "email", emailHint: res?.emailHint || r?.emailHint || null }));
+      setCodeSent(true);
+      setSecret("");
+    } catch (err) {
+      fail(err, "ban.reauthSendFailed");
+    } finally {
+      setSendingCode(false);
+    }
+  };
+
   const downloadData = async () => {
+    if (!proofReady) return;
     setBusy(true);
     setError("");
     try {
-      const data = await exportBannedAccount(ticket);
+      const data = await exportBannedAccount(ticket, proof());
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -151,7 +205,11 @@ export default function BanScreen({ state, onClose, preview = false, now: fixedN
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 2000);
+      setSecret("");
+      setCodeSent(false);
+      setView("main");
     } catch (err) {
+      followProofError(err);
       fail(err, "ban.exportFailed");
     } finally {
       setBusy(false);
@@ -159,12 +217,14 @@ export default function BanScreen({ state, onClose, preview = false, now: fixedN
   };
 
   const deleteAccount = async () => {
+    if (!proofReady) return;
     setBusy(true);
     setError("");
     try {
-      await deleteBannedAccount(ticket);
+      await deleteBannedAccount(ticket, proof());
       setView("deleted");
     } catch (err) {
+      followProofError(err);
       fail(err, "ban.deleteFailed");
     } finally {
       setBusy(false);
@@ -174,8 +234,66 @@ export default function BanScreen({ state, onClose, preview = false, now: fixedN
   const guidelinesUrl = `https://descall.com${locale === "tr" ? "/kosullar" : "/terms"}`;
   const Seal = isAccess ? WifiOff : Ban;
 
+  const submitProof = (e) => {
+    e?.preventDefault?.();
+    if (busy || !proofReady) return;
+    if (view === "export") downloadData();
+    else deleteAccount();
+  };
+
+  // Password, e-mail code or authenticator code, for download and delete.
+  const proofFields = !reauth ? (
+    <p className="ban-lead ban-proof-note">{t("ban.reauthLoading")}</p>
+  ) : reauth.method === "none" ? (
+    <p className="ban-lead ban-proof-note">{t("ban.reauthNone")}</p>
+  ) : (
+    <>
+      {reauth.method === "email" ? (
+        <div className="ban-proof-mail">
+          <p className="ban-lead ban-proof-note">
+            {codeSent ? t("ban.reauthSent", { email: reauth.emailHint || "" }) : t("ban.reauthEmailLead")}
+          </p>
+          <button type="button" className="ban-btn ban-proof-send" onClick={sendCode} disabled={sendingCode || busy}>
+            <Mail size={15} aria-hidden="true" />
+            {sendingCode ? t("ban.sending") : codeSent ? t("ban.reauthResend") : t("ban.reauthSend")}
+          </button>
+        </div>
+      ) : null}
+      {reauth.method !== "email" || codeSent ? (
+        <label className="ban-field">
+          <span>{reauth.method === "password" ? t("ban.reauthPassword") : reauth.method === "email" ? t("ban.reauthCode") : t("ban.reauthTotp")}</span>
+          <input
+            type={reauth.method === "password" ? "password" : "text"}
+            inputMode={reauth.method === "password" ? undefined : "numeric"}
+            autoComplete={reauth.method === "password" ? "current-password" : "one-time-code"}
+            maxLength={reauth.method === "password" ? 200 : 6}
+            value={secret}
+            onChange={(e) => setSecret(reauth.method === "password" ? e.target.value : e.target.value.replace(/\D/g, "").slice(0, 6))}
+            autoFocus
+          />
+        </label>
+      ) : null}
+    </>
+  );
+
   let body;
-  if (view === "appeal") {
+  if (view === "export") {
+    body = (
+      <form className="ban-done" onSubmit={submitProof}>
+        <h2 id="ban-title">{t("ban.exportTitle")}</h2>
+        <p className="ban-lead">{t("ban.exportLead")}</p>
+        {proofFields}
+        {error ? <p className="ban-error" role="alert">{error}</p> : null}
+        <div className="ban-acts">
+          <button type="submit" className="ban-btn is-primary" disabled={busy || !proofReady}>
+            <Download size={16} aria-hidden="true" />
+            {busy ? t("ban.preparing") : t("ban.exportConfirm")}
+          </button>
+          <button type="button" className="ban-btn" onClick={() => setView("main")} disabled={busy}>{t("ban.back")}</button>
+        </div>
+      </form>
+    );
+  } else if (view === "appeal") {
     body = (
       <form className="ban-form" onSubmit={submitAppeal}>
         <h2 id="ban-title">{t("ban.appealTitle")}</h2>
@@ -214,18 +332,19 @@ export default function BanScreen({ state, onClose, preview = false, now: fixedN
     );
   } else if (view === "delete") {
     body = (
-      <div className="ban-done">
+      <form className="ban-done" onSubmit={submitProof}>
         <h2 id="ban-title">{t("ban.deleteTitle")}</h2>
         <p className="ban-lead">{t("ban.deleteLead")}</p>
+        {proofFields}
         {error ? <p className="ban-error" role="alert">{error}</p> : null}
         <div className="ban-acts">
-          <button type="button" className="ban-btn is-danger" onClick={deleteAccount} disabled={busy}>
+          <button type="submit" className="ban-btn is-danger" disabled={busy || !proofReady}>
             <Trash2 size={16} aria-hidden="true" />
             {busy ? t("ban.deleting") : t("ban.deleteConfirm")}
           </button>
           <button type="button" className="ban-btn" onClick={() => setView("main")} disabled={busy}>{t("ban.back")}</button>
         </div>
-      </div>
+      </form>
     );
   } else if (view === "deleted") {
     body = (
@@ -244,7 +363,7 @@ export default function BanScreen({ state, onClose, preview = false, now: fixedN
         <h2 id="ban-title">{title}</h2>
         <p className="ban-lead">{lead}</p>
         {!isAccess && left && !state.live ? (
-          <div className="ban-countdown" aria-label={t("ban.timeLeft")}>
+          <div role="group" className="ban-countdown" aria-label={t("ban.timeLeft")}>
             <div><b>{left.days}</b><span>{t("ban.unitDays")}</span></div>
             <div><b>{left.hours}</b><span>{t("ban.unitHours")}</span></div>
             <div><b>{left.minutes}</b><span>{t("ban.unitMinutes")}</span></div>
@@ -303,11 +422,11 @@ export default function BanScreen({ state, onClose, preview = false, now: fixedN
             <a href={guidelinesUrl} target="_blank" rel="noopener noreferrer">{t("ban.guidelines")}</a>
             {ticket ? (
               <>
-                <button type="button" onClick={downloadData} disabled={busy}>
+                <button type="button" onClick={() => openProof("export")} disabled={busy}>
                   <Download size={13} aria-hidden="true" />
                   {t("ban.downloadData")}
                 </button>
-                <button type="button" onClick={() => { setView("delete"); setError(""); }} disabled={busy}>{t("ban.deleteAccount")}</button>
+                <button type="button" onClick={() => openProof("delete")} disabled={busy}>{t("ban.deleteAccount")}</button>
               </>
             ) : null}
           </div>

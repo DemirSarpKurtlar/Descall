@@ -46,6 +46,7 @@ import { LIVE_POPUP_FR } from "./livePopup.fr.js";
 import { ANNC_FR } from "./annc.fr.js";
 import { SRV_LOC_FR } from "./srvLoc.fr.js";
 import { COINPOP_FR } from "./coinpop.fr.js";
+import { SRCX_FR } from "./srcx.fr.js";
 import { SHOP2_FR } from "./shop2.fr.js";
 import { ADMIN_SHOP2_FR } from "./adminShop2.fr.js";
 import { SHOP_VOICE_FR } from "./shopVoice.fr.js";
@@ -68,10 +69,12 @@ export const nested = {
   "a11y": {
     "chat": {
       "newMessage": "{name} : {text}",
-      "skipToConversation": "Aller à la discussion"
+      "skipToConversation": "Aller à la discussion",
+      "composerTo": "Message à {name}"
     },
     "servers": {
-      "inVoice": "{count, plural, one {# en vocal} other {# en vocal}}"
+      "inVoice": "{count, plural, one {# en vocal} other {# en vocal}}",
+      "unread": "Non lus : {count}"
     },
     "forward": {
       "limitReached": "Limite de {max} atteinte. Retire une discussion pour en choisir une autre."
@@ -113,6 +116,7 @@ export const nested = {
   "annc": ANNC_FR,
   "srvLoc": SRV_LOC_FR,
   "coinpop": COINPOP_FR,
+  "srcx": SRCX_FR,
   "shop2": SHOP2_FR,
   "adminShop2": ADMIN_SHOP2_FR,
   "shopVoice": SHOP_VOICE_FR,
@@ -649,7 +653,7 @@ export const nested = {
       "code_taken": "Ce code de coupon est déjà utilisé.",
       "invalid_code": "Le code doit comporter de 4 à 32 lettres ou chiffres.",
       "unknown_feature": "Une des clés de fonctionnalité est inconnue. Utilise les clés de la liste des fonctionnalités.",
-      "field_not_editable": "Les prix et le cadeau DesCoin mensuel ne peuvent pas être modifiés en phase 1.",
+      "field_not_editable": "Les prix et le cadeau DesCoin mensuel ne peuvent pas être modifiés pour l'instant.",
       "invalid_range": "Choisis une période valide.",
       "premium_unavailable": "Premium n'est pas encore configuré sur le serveur (la migration de la base de données manque).",
       "server_error": "Le serveur n'a pas pu terminer. Rien n'a été modifié."
@@ -811,7 +815,6 @@ export const nested = {
       "foot": "Seuls les événements vérifiés du prestataire de paiement rempliront ces champs."
     },
     "camp": {
-      "sub": "Codes coupon pour les abonnements. En phase 1, seuls les coupons d'abonnement gratuit ont un effet.",
       "new": "Nouveau coupon",
       "edit": "Modifier le coupon",
       "create": "Créer le coupon",
@@ -901,7 +904,6 @@ export const nested = {
       "visibleHint": "Affichée sur la page de comparaison des offres.",
       "price": "Prix",
       "priceLater": "Sera défini avec l'intégration des paiements",
-      "priceHint": "Aucun prix n'est fixé en phase 1.",
       "saved": "Enregistré.",
       "foot": "Pour l'instant, l'abonnement est offert par l'équipe Descall ; il n'y a pas de bouton d'achat."
     },
@@ -1632,7 +1634,7 @@ export const nested = {
     },
     "commandCenter": {
       "hotkeyClash": "Le lanceur rapide et le centre de commande utilisent le même raccourci ({accel}). Un raccourci ne fonctionne que pour l'un des deux ; modifiez l'un d'eux.",
-      "hotkeyFailed": "Le raccourci du centre de commande ({accel}) n'a pas pu être enregistré : une autre application l'utilise peut-être. Choisissez un autre raccourci.",
+      "hotkeyFailed": "Le raccourci du centre de commande ({accel}) n'a pas pu être enregistré : une autre application l'utilise peut-être. Choisis un autre raccourci.",
       "title": "Centre de commande",
       "desc": "Messages, amis, appels et notifications dans un seul panneau.",
       "open": "Ouvrir le centre de commande",
@@ -2289,7 +2291,6 @@ export const nested = {
     "overviewSanctions": "Bannissements actifs",
     "overviewSpark": "Inscriptions · 7 jours",
     "overviewSparkHint": "Jours à l'heure d'Istanbul. L'entonnoir complet est dans Statistiques.",
-    "overviewSubtitle": "État en direct, utilisateurs actifs et nouvelles inscriptions.",
     "overviewTimeouts": "{count, plural, one {# exclusion temporaire} other {# exclusions temporaires}}",
     "overviewTitle": "En ce moment",
     "overviewUptime": "Disponibilité",
@@ -2504,6 +2505,7 @@ export const nested = {
         "desktop_windows": "Bureau (Windows)",
         "desktop_macos": "Bureau (macOS)",
         "desktop_linux": "Bureau (Linux)",
+        "desktop_rust": "App de bureau (Rust)",
         "typed": "URL tapée / favori",
         "deep_link": "Directement sur une sous-page",
         "download_page": "Page de téléchargement",
@@ -2520,6 +2522,9 @@ export const nested = {
         "electron_windows": "App de bureau · Windows",
         "electron_macos": "App de bureau · macOS",
         "electron_linux": "App de bureau · Linux",
+        "tauri_windows": "App de bureau (Rust) · Windows",
+        "tauri_macos": "App de bureau (Rust) · macOS",
+        "tauri_linux": "App de bureau (Rust) · Linux",
         "ios_app": "App iOS",
         "ipad_app": "App iPad",
         "android_app": "App Android",
@@ -3334,7 +3339,7 @@ export const nested = {
   "core": {
     "app": {
       "acceptFailed": "Impossible d'accepter",
-      "backendUnreachable": "Impossible de joindre le backend ({url}). Vérifie ton réseau ou le paramètre VITE_API_BASE_URL.",
+      "backendUnreachable": "Impossible de joindre le serveur ({url}). Vérifie ta connexion internet et réessaie.",
       "declineFailed": "Impossible de refuser",
       "reconnectAttempt": "Reconnexion… tentative {attempt}",
       "retryPollingFirst": "Nouvelle tentative de connexion : passage en mode polling d'abord…",
@@ -3416,12 +3421,18 @@ export const nested = {
     "done": "Tes données sont prêtes. Le fichier a été téléchargé.",
     "download": "Télécharger le fichier",
     "failed": "Impossible de préparer tes données. Réessaie dans un instant.",
-    "noSecret": "Le fichier se télécharge dès qu'il est prêt.",
     "password": "Saisis ton mot de passe pour continuer",
     "preparing": "Préparation…",
     "section": "Tes données",
     "start": "Télécharger",
-    "title": "Télécharger mes données"
+    "title": "Télécharger mes données",
+    "emailLead": "Nous t'enverrons un code à 6 chiffres par e-mail pour confirmer que c'est bien toi.",
+    "sendCode": "Envoyer le code",
+    "sending": "Envoi...",
+    "codeSent": "Nous avons envoyé un code à {email}. Il est valable 10 minutes.",
+    "emailCode": "Le code à 6 chiffres reçu par e-mail",
+    "resend": "Envoyer un nouveau code",
+    "noFactor": "Définis d'abord un mot de passe ou vérifie ton e-mail dans Sécurité, puis télécharge tes données.",
   },
   "download": {
     "getApp": "Télécharger l'appli de bureau",
@@ -6583,7 +6594,6 @@ export const nested = {
   },
   "updateNotes": {
     "gotIt": "Compris",
-    "lead": "Voici tout ce que tu as manqué depuis ta dernière visite.",
     "stackedTitle": "{count, plural, one {Nouveautés (# mise à jour), version {version}} other {Nouveautés (# mises à jour), version {version}}}",
     "v2937": {
       "body": "Le flou d'arrière-plan des paramètres et la marge inférieure sont plus propres sur ordinateur.",

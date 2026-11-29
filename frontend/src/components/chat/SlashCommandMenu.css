@@ -190,11 +190,18 @@ html.glass-desktop .slash-command-menu.dsx-heavy {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.scm-row mark {
-  background: rgba(var(--dsx-brand), 0.32);
-  color: var(--dsx-t1);
-  border-radius: var(--r-sm);
-  padding: 0 1px;
+/* Typed match: brighter ink and an underline, no tinted box (the box read as a
+   smudge on the highlighted row, which is brand-tinted too). */
+.scm-row mark,
+.scm-picker .dsx-pr-row mark {
+  background: none;
+  color: inherit;
+  font-weight: 750;
+  text-decoration: underline;
+  text-decoration-color: rgba(var(--dsx-brand), 0.9);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+  padding: 0;
 }
 .scm-row.is-hi {
   background: linear-gradient(90deg, rgba(var(--dsx-brand), 0.3), rgba(var(--dsx-brand), 0.16));
@@ -433,11 +440,7 @@ button.scm-chipx {
   background: color-mix(in srgb, var(--c) 20%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 40%, transparent);
 }
-.scm-picker .dsx-pr-row mark {
-  background: rgba(var(--dsx-brand), 0.32);
-  color: inherit;
-  border-radius: var(--r-sm);
-}
+
 .scm-picker .warn {
   margin: 0 16px 14px;
   padding: 12px 14px;

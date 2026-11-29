@@ -209,7 +209,9 @@ html.bp-stacked .g-profile-sheet{transform-origin:50% 0;transform:scale(.93) tra
 .bs-preview-line b{font-weight:650;color:#f4f6fb}
 .bs-preview-line time{font-size:11.5px;color:rgba(235,238,255,.62);margin-left:4px}
 .bs-preview-body p{margin:3px 0 0;font-size:13.5px;color:rgba(235,238,255,.82)}
-.bs-count{margin-left:6px;opacity:.6}
+.bs-count{margin-left:6px;opacity:.85}
+.bs-skel{display:block;height:72px;border-radius:16px}
+.bs-error{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
 .bs-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .bs-card{position:relative;display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;border:0;text-align:left;font:inherit;color:inherit;cursor:pointer;
  background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);transition:transform .12s ease-out,box-shadow .15s ease-out}

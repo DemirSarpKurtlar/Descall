@@ -1,0 +1,151 @@
+/* Phone connection pill (components/layout/ConnectionPill.jsx, lib/connectionPill.js).
+   Lists: floats above the tab bar (and above the notification card when that
+   is docked there). Conversation: no tab bar and the composer owns the bottom,
+   so it hangs under the header. Never takes a tap (pointer-events: none), sits
+   under sheets, menus and dialogs. */
+.conn-pill {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--g-bar-bottom, max(12px, env(safe-area-inset-bottom, 0px))) + var(--g-tab-h, 64px) + 12px);
+  z-index: 330;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  max-width: calc(100vw - 32px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+  height: 34px;
+  padding: 0 14px 0 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(24, 26, 38, 0.82);
+  -webkit-backdrop-filter: blur(24px) saturate(1.6);
+  backdrop-filter: blur(24px) saturate(1.6);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  color: var(--g-t1, rgba(255, 255, 255, 0.96));
+  font-size: var(--fs-13);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+  opacity: 0;
+  transform: translate(-50%, 8px) scale(0.96);
+  transition: opacity 200ms ease, transform 280ms cubic-bezier(0.2, 0.9, 0.3, 1.15);
+}
+
+.conn-pill.is-on {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+
+.conn-pill-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  color: #8ea6ff;
+  background: rgba(88, 122, 245, 0.2);
+}
+
+.conn-pill.is-offline .conn-pill-icon {
+  color: #ffb340;
+  background: rgba(255, 159, 10, 0.18);
+}
+
+.conn-pill.is-back .conn-pill-icon {
+  color: #30d158;
+  background: rgba(48, 209, 88, 0.18);
+}
+
+.conn-pill.is-reconnecting .conn-pill-icon svg {
+  animation: conn-pill-spin 1s linear infinite;
+}
+
+.conn-pill-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@keyframes conn-pill-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* The notification card docks in the same slot above the tab bar. */
+.app-root.has-notif-banner .conn-pill {
+  bottom: calc(var(--g-bar-bottom, max(12px, env(safe-area-inset-bottom, 0px))) + var(--g-tab-h, 64px) + 24px + var(--notif-banner-h, 0px));
+}
+
+/* Conversation: under the header, clear of the composer and the newest message. */
+.app-root.in-conversation .conn-pill {
+  top: calc(env(safe-area-inset-top, 0px) + 52px);
+  bottom: auto;
+  transform: translate(-50%, -8px) scale(0.96);
+}
+
+.app-root.in-conversation .conn-pill.is-on {
+  transform: translate(-50%, 0) scale(1);
+}
+
+html[data-theme="light"] .conn-pill {
+  border-color: rgba(0, 0, 0, 0.08);
+  background: rgba(255, 255, 255, 0.86);
+  box-shadow: 0 10px 28px rgba(15, 20, 40, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  color: rgba(16, 18, 28, 0.92);
+}
+
+html.a11y-solid .conn-pill,
+html.user-solid .conn-pill {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: rgb(28, 30, 42);
+}
+
+html[data-theme="light"].a11y-solid .conn-pill,
+html[data-theme="light"].user-solid .conn-pill {
+  background: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .conn-pill {
+    transition: opacity 150ms ease;
+  }
+
+  .conn-pill.is-reconnecting .conn-pill-icon svg {
+    animation: none;
+  }
+}
+
+html.reduce-motion .conn-pill {
+  transition: opacity 150ms ease;
+}
+
+html.reduce-motion .conn-pill.is-reconnecting .conn-pill-icon svg {
+  animation: none;
+}
+
+/* Desktop / web chat (ChatPanel, className "in-composer"): the typing pill's
+   slot above the composer, centred on the chat column; the typing pill steps
+   aside while it shows. */
+.app-root .composer-container > .conn-pill.in-composer,
+.composer-container > .conn-pill.in-composer {
+  position: absolute;
+  top: auto;
+  bottom: calc(100% + 4px);
+  z-index: 3;
+  max-width: calc(100% - 32px);
+  transform: translate(-50%, 8px) scale(0.96);
+}
+html.glass-desktop .main-panel.is-floating-header > .composer-container > .conn-pill.in-composer {
+  bottom: calc(100% - 12px);
+  pointer-events: none;
+}
+.app-root .composer-container > .conn-pill.in-composer.is-on,
+.composer-container > .conn-pill.in-composer.is-on {
+  transform: translate(-50%, 0) scale(1);
+}
+.composer-container > .conn-pill.in-composer.is-on ~ .chat-typing-bar {
+  visibility: hidden;
+}

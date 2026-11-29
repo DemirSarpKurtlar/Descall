@@ -42,10 +42,12 @@ HTTP 403
 
 ## 3. Ban-scoped endpoints (Authorization: Bearer <banTicket>)
 
-- `GET  /api/auth/ban/status` returns `{ ban, appeal }` (same shapes as section 1). Used to refresh the countdown and appeal state.
+- `GET  /api/auth/ban/status` returns `{ ban, appeal, reauth }` (same shapes as section 1; `reauth` is `{ method: "password" | "email" | "totp" | "none", emailHint }`). Used to refresh the countdown and appeal state.
 - `POST /api/auth/ban/appeal` with `{ text }` (20 to 2000 chars). One open appeal per ban. Returns `{ appeal }`.
-- `GET  /api/auth/ban/export` returns the user's data export (same content as the normal KVKK export).
-- `POST /api/auth/ban/delete` with `{ confirm: "DELETE" }` deletes the account (same flow as the normal account deletion).
+- `POST /api/auth/ban/reauth-code` sends the e-mail code for the two calls below (accounts without a password). Returns `{ ok, emailHint }`.
+- `POST /api/auth/ban/export` with `{ password }` or `{ code }` returns the user's data export (same content as the normal KVKK export).
+- `POST /api/auth/ban/delete` with `{ confirm: "DELETE", password | code }` deletes the account (same flow as the normal account deletion).
+- Export and delete confirm the owner again (security audit 29 Nov 2026: any session token of a banned account gets a ticket): the password, else the e-mail code (single use), else the authenticator code. Missing proof: 428 `reauth_required` with `method`; wrong: 401 `bad_password` / `bad_code`; no way to confirm: 403 `reauth_unavailable`. `GET /api/auth/ban/export` (older apps) answers 428.
 
 ## 4. Access-ban appeal (no account needed)
 

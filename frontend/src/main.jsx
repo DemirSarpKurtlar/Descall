@@ -2,7 +2,7 @@ import React, { Suspense, lazy } from "react";
 import { removeBootSplashNow, rootHasPainted } from "./lib/bootSplashDirect.js";
 import ReactDOM from "react-dom/client";
 import { isPublicMarketingPath } from "./site/marketingPaths";
-import { isCapacitorNativeShell, isDesktopShell, isTauriShell, shouldBootMarketingShell } from "./lib/entryShell";
+import { isCapacitorNativeShell, isDesktopShell, shouldBootMarketingShell } from "./lib/entryShell";
 import { getToken, hydrateSecureToken } from "./lib/storage";
 import { isAnalyticsAllowed } from "./site/analyticsGate";
 import { clearModuleLoadRecovery } from "./lib/moduleLoadError";
@@ -63,6 +63,10 @@ if (isCapacitorNativeShell()) {
     .catch(() => {});
   import("./lib/fluid/haptics.js")
     .then((mod) => mod.installIosHapticHints())
+    .catch(() => {});
+  // Android: Google Play install referrer, once per install, for the sign-up source.
+  import("./lib/installReferrer.js")
+    .then((mod) => mod.captureInstallReferrer())
     .catch(() => {});
 } else if (typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent || "")) {
   // Android Chrome: the back gesture closes an open menu / sheet before it
@@ -267,21 +271,15 @@ async function bootApp() {
   // boot() (prefetchAppChunk), so it downloads/parses alongside.
   // react-router and the ErrorBoundary load here, not in the entry chunk: the marketing
   // first paint never needs them (hydrateMarketing brings its own router).
-  const [
-    { ToastProvider },
-    { LocaleProvider },
-    { default: IosPwaInstallBanner },
-    { default: AppBootSkeleton },
-    { BrowserRouter, HashRouter },
-    { default: ErrorBoundary },
-  ] =
-    await Promise.all([
+  const wave = Promise.all([
       import("./context/ToastContext"),
       import("./context/LocaleContext"),
       import("./components/IosPwaInstallBanner"),
       import("./components/boot/AppBootSkeleton.jsx"),
       import("./lib/appRouter.js"),
       import("./components/ErrorBoundary"),
+      // Framer Motion follows the system / in-app "reduce motion" (same chunk as the app's motion).
+      import("./components/a11y/ReducedMotionConfig.jsx"),
       // Same cascade order as before: app styles, then the skeleton's.
       import("./styles.css").then(() => import("./styles/boot-skeleton.css")),
       // Android app: Inter (the mockup face iOS matches with SF Pro) + status-bar gap.
@@ -295,14 +293,33 @@ async function bootApp() {
       // (iOS background, locked phone in a call) → pause them too.
       import("./lib/appVisibility.js").then((m) => {
         m.installAppVisibility(); m.installIdlePause(); m.installPageHiddenPause();
-        // Tauri only (lib/appVisibility.js installEntranceRelease): one-shot entrances finish under the pause classes.
-        if (isTauriShell()) m.installEntranceRelease();
+        // Every shell (lib/appVisibility.js installEntranceRelease): one-shot entrances finish under the
+        // pause classes; only loops stay paused. Electron had no release: the update card that came in
+        // while the window was idle sat at opacity 0 until the mouse moved.
+        m.installEntranceRelease();
       }).catch(() => {}),
       // Cosmetic loops (name effects, frames, shop previews) pause while scrolled out of view.
       import("./lib/cosmeticMotion.js").then((m) => m.installCosmeticMotion()).catch(() => {}),
       // Android: premium theme scenes play for a few seconds, then hold still.
       isNativeAndroid ? import("./lib/sceneIntro.js").then((m) => m.installSceneIntro()).catch(() => {}) : null,
     ]);
+  // Web: the App chunk (about 550 KB gzip) used to be requested only after this whole
+  // wave, i18n catalogs included, when React first rendered the lazy RootApp: one more
+  // network + compile step on every cold start. Request it now, alongside the wave.
+  // Only after the wave's import() calls above: Vite inserts a chunk's stylesheets when
+  // its import starts, so the cascade stays styles.css first, App's sheets after (the
+  // boot skeleton's sheet, chained behind styles.css, holds only its own selectors).
+  // Native shells and the desktop app requested it in boot() already (same promise).
+  if (!isAdminWindow) prefetchAppChunk().catch(() => {});
+  const [
+    { ToastProvider },
+    { LocaleProvider },
+    { default: IosPwaInstallBanner },
+    { default: AppBootSkeleton },
+    { BrowserRouter, HashRouter },
+    { default: ErrorBoundary },
+    { default: ReducedMotionConfig },
+  ] = await wave;
 
   const Router = window.location.protocol === "file:" ? HashRouter : BrowserRouter;
   const RootApp = isSharePage
@@ -326,10 +343,12 @@ async function bootApp() {
                 default; v6 rendered them synchronously. Keep the v6 behaviour so a
                 route change paints before the next click (same UX as before the upgrade). */}
             <Router useTransitions={false}>
-              <Suspense fallback={<AppBootSkeleton />}>
-                <RootApp />
-              </Suspense>
-              <IosPwaInstallBanner />
+              <ReducedMotionConfig>
+                <Suspense fallback={<AppBootSkeleton />}>
+                  <RootApp />
+                </Suspense>
+                <IosPwaInstallBanner />
+              </ReducedMotionConfig>
             </Router>
           </LocaleProvider>
         </ToastProvider>

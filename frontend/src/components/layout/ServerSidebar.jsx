@@ -58,6 +58,7 @@ import { requestChatPrefetch } from "../../lib/chatPrefetch";
 import { isContextMenuKey, menuArrowKeys, useKeyboardMenuFocus } from "../../lib/menuKeys";
 import { friendMatcher, foldIncludes } from "../../lib/friendFilter";
 import WinbackCallCard from "../reengage/WinbackCallCard.jsx";
+import { progressiveSlice, useProgressiveLimit } from "../../hooks/useProgressiveLimit.js";
 
 
 
@@ -664,6 +665,7 @@ function formatUnreadCount(n) {
 }
 
 function UnreadBadge({ count }) {
+  const t = useT();
   const label = formatUnreadCount(count);
   return (
     <AnimatePresence mode="popLayout">
@@ -675,7 +677,8 @@ function UnreadBadge({ count }) {
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.7 }}
           transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-          aria-label={`${label} unread`}
+          role="img"
+          aria-label={t("a11y.servers.unread", { count: label })}
         >
           {label}
         </motion.span>
@@ -722,6 +725,8 @@ function DMList({ dms, activeDmUser, onlineUsers, expanded, onToggle, onDmSelect
   const t = useT();
   const { locale } = useLocale();
   const safeDms = Array.isArray(dms) ? dms : [];
+  // 300 chats mount in steps, the first rows with the tap (hooks/useProgressiveLimit.js).
+  const rowLimit = useProgressiveLimit(safeDms.length);
   const [openMenuId, setOpenMenuId] = useState(null);
   // { id, x, y } while the menu was opened by right-clicking the row.
   const [menuPoint, setMenuPoint] = useState(null);
@@ -844,8 +849,10 @@ function DMList({ dms, activeDmUser, onlineUsers, expanded, onToggle, onDmSelect
 
       <div className="sidebar-section">
         <button
+          type="button"
           className="section-header"
           onClick={onToggle}
+          aria-expanded={expanded}
         >
           <span className="section-title">{t("CHATS")}</span>
           <SectionChevron expanded={expanded} />
@@ -864,7 +871,7 @@ function DMList({ dms, activeDmUser, onlineUsers, expanded, onToggle, onDmSelect
             />
           ) : (
             <div className="conv-list">
-              {safeDms.map((dm) => {
+              {progressiveSlice(safeDms, rowLimit).map((dm) => {
                 const unread = dm.unreadCount || unreadById[dm.id] || 0;
                 return (
                   <DmListRow
@@ -1610,6 +1617,7 @@ function GroupList({ groups, friends, activeGroup, expanded, onToggle, onGroupSe
   const t = useT();
   const { locale } = useLocale();
   const safeGroups = Array.isArray(groups) ? groups : [];
+  const groupLimit = useProgressiveLimit(safeGroups.length);
   const [openMenuId, setOpenMenuId] = useState(null);
   // { id, x, y } while the menu was opened by right-clicking the row.
   const [menuPoint, setMenuPoint] = useState(null);
@@ -1643,8 +1651,10 @@ function GroupList({ groups, friends, activeGroup, expanded, onToggle, onGroupSe
     <>
       <div className="sidebar-section">
         <button
+          type="button"
           className="section-header"
           onClick={onToggle}
+          aria-expanded={expanded}
         >
           <span className="section-title">{t("GROUPS")}</span>
           <SectionChevron expanded={expanded} />
@@ -1662,7 +1672,7 @@ function GroupList({ groups, friends, activeGroup, expanded, onToggle, onGroupSe
                   primary={onCreateGroup ? { label: t("Create group"), action: onCreateGroup } : undefined}
                 />
               ) : (
-                safeGroups.map((group) => {
+                progressiveSlice(safeGroups, groupLimit).map((group) => {
                   const isActive = activeGroup?.id === group.id;
                   const unread = group.unreadCount || unreadById[group.id] || 0;
                   const timeLabel = formatConversationTime(group.lastActivity, t, locale);
@@ -1990,6 +2000,10 @@ function FriendsList({ friends, onlineUsers, expanded, onToggle, onFriendSelect,
   const noResults = searching
     && (safeFriends.length + pendingRequests.length + pendingMessages.length + sentRequests.length) > 0
     && onlineShown.length + offlineShown.length + pendingShown.length + messageShown.length + sentShown.length === 0;
+  // 300 friends mount in steps, online first (hooks/useProgressiveLimit.js). Counts stay the full ones.
+  const friendLimit = useProgressiveLimit(onlineShown.length + offlineShown.length);
+  const onlineRows = progressiveSlice(onlineShown, friendLimit);
+  const offlineRows = progressiveSlice(offlineShown, friendLimit === Infinity ? Infinity : Math.max(0, friendLimit - onlineShown.length));
 
   if (glassShell) {
     const friendSub = (friend) => {
@@ -2069,12 +2083,12 @@ function FriendsList({ friends, onlineUsers, expanded, onToggle, onFriendSelect,
           {onlineShown.length > 0 && (
             <div className="friend-category">
               <div className="g-sect"><span>{t("Online, {count}", { count: onlineShown.length })}</span></div>
-              {onlineShown.map((friend) => (
+              {onlineRows.map((friend) => (
                 <div key={friend.id} className="g-friend-row">
                   <button type="button" className="g-friend-main" onClick={() => onFriendSelect?.(friend)}>
                     <div className="friend-avatar">
                       <Avatar name={resolveDisplayName(friend)} size={52} user={friend} />
-                      <StatusBadge status={safeOnlineUsers.find((u) => u.id === friend.id)?.status || "online"} />
+                      <StatusBadge status={findOnlineUser(safeOnlineUsers, friend.id)?.status || "online"} />
                     </div>
                     <div className="g-friend-meta">
                       <span className="friend-name">
@@ -2098,7 +2112,7 @@ function FriendsList({ friends, onlineUsers, expanded, onToggle, onFriendSelect,
           {offlineShown.length > 0 && (
             <div className="friend-category">
               <div className="g-sect"><span>{t("Offline, {count}", { count: offlineShown.length })}</span></div>
-              {offlineShown.map((friend) => (
+              {offlineRows.map((friend) => (
                 <div key={friend.id} className="g-friend-row">
                   <button type="button" className="g-friend-main" onClick={() => onFriendSelect?.(friend)}>
                     <div className="friend-avatar">
@@ -2141,8 +2155,10 @@ function FriendsList({ friends, onlineUsers, expanded, onToggle, onFriendSelect,
   return (
     <div className="sidebar-section">
       <button
+        type="button"
         className="section-header"
         onClick={onToggle}
+        aria-expanded={expanded}
         style={{ position: "relative" }}
       >
         <span className="section-title" style={{ flex: 1, textAlign: "left" }}>{t("FRIENDS")}</span>
@@ -2156,13 +2172,13 @@ function FriendsList({ friends, onlineUsers, expanded, onToggle, onFriendSelect,
           </span>
         )}
         {onQuickAdd && (
+          // A pointer shortcut only: a control inside the header button would be a nested
+          // interactive element for screen readers; "Add friend" is in the header and the
+          // empty state for keyboard and screen reader users.
           <span
-            role="button"
-            tabIndex={0}
+            aria-hidden="true"
             title={t("Quick Add")}
-            aria-label={t("Quick Add")}
             onClick={(e) => { e.preventDefault(); e.stopPropagation(); onQuickAdd(); }}
-            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); onQuickAdd(); } }}
             className="friends-quick-add-btn"
           >
             <UserPlus size={13} />
@@ -2349,7 +2365,7 @@ function FriendsList({ friends, onlineUsers, expanded, onToggle, onFriendSelect,
             {onlineShown.length > 0 && (
               <div className="friend-category">
                 <span className="category-label">{t("Online, {count}", { count: onlineShown.length })}</span>
-                {onlineShown.map((friend) => (
+                {onlineRows.map((friend) => (
                   <motion.button
                     key={friend.id}
                     className="friend-item"
@@ -2364,7 +2380,7 @@ function FriendsList({ friends, onlineUsers, expanded, onToggle, onFriendSelect,
                         user={friend}
                       />
                       <StatusBadge
-                        status={safeOnlineUsers.find((u) => u.id === friend.id)?.status || "online"}
+                        status={findOnlineUser(safeOnlineUsers, friend.id)?.status || "online"}
                       />
                     </div>
                     <div className="friend-meta">
@@ -2387,7 +2403,7 @@ function FriendsList({ friends, onlineUsers, expanded, onToggle, onFriendSelect,
             {offlineShown.length > 0 && (
               <div className="friend-category">
                 <span className="category-label">{t("Offline, {count}", { count: offlineShown.length })}</span>
-                {offlineShown.map((friend) => (
+                {offlineRows.map((friend) => (
                   <motion.button
                     key={friend.id}
                     className="friend-item offline"

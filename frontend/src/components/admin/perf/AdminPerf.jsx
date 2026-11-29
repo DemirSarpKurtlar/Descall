@@ -312,7 +312,7 @@ export default function AdminPerf({ socket, onGoto, onLiveCount }) {
   };
 
   const crumb = useMemo(() => {
-    const parts = [t("perfAdmin.crumb")];
+    const parts = [];
     if (sum?.sampleRate != null) parts.push(t("perfAdmin.sampling", { pct: fmtPct(sum.sampleRate * 100, locale) }));
     if (sum?.lastEventAt) {
       const sec = Math.max(0, Math.round((now - Date.parse(sum.lastEventAt)) / 1000));
@@ -331,7 +331,7 @@ export default function AdminPerf({ socket, onGoto, onLiveCount }) {
       <div className="alg-top">
         <div>
           <h1>{t("perfAdmin.title")}</h1>
-          <p className="alg-crumb">{crumb}</p>
+          {crumb ? <p className="alg-crumb">{crumb}</p> : null}
         </div>
         <div className="alg-topr">
           <div className="apf-seg" role="tablist" aria-label={t("perfAdmin.title")}>

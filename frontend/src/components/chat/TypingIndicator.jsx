@@ -94,29 +94,11 @@ export default function TypingIndicator({ names = [], flareKey = null }) {
         ]
           .filter(Boolean)
           .join(" ")}
-        style={{
-          display: "inline-flex",
-          alignItems: "center",
-          padding: "5px 10px",
-          borderRadius: 12,
-          background: "var(--surface-2, rgba(255,255,255,0.06))",
-          border: "1px solid var(--border-1, rgba(255,255,255,0.08))",
-          backdropFilter: "blur(6px)",
-          maxWidth: "fit-content",
-        }}
       >
+        {/* Shell and label look: .typing-indicator-shell in messages.css (heavy
+            frosted pill, never see-through over the messages behind it). */}
         <TypingDots flareKey={flareKey} />
-        <span
-          style={{
-            fontSize: 12,
-            fontWeight: 500,
-            color: "var(--text-muted, #8e9297)",
-            letterSpacing: "0.01em",
-            userSelect: "none",
-          }}
-        >
-          {label}
-        </span>
+        <span className="typing-indicator-label">{label}</span>
       </motion.div>
     </AnimatePresence>
   );

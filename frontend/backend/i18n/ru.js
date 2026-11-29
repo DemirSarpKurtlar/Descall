@@ -282,6 +282,10 @@ module.exports = {
     csvSignups: "регистрации",
     csvAverage: "среднее",
     csvFilePrefix: "statistika-registratsiy",
+    csvSource: "источник",
+    csvSubSource: "подисточник",
+    csvShare: "доля",
+    csvSourcesPrefix: "istochniki-registratsiy",
   },
 
   templates: {

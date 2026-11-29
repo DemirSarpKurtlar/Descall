@@ -1,7 +1,6 @@
 /** Ankündigungen: Admin-Seite und das Fenster der Mitglieder ("annc.*"). Same keys in every annc.<locale>.js. */
 export const ANNC_DE = {
   "title": "Ankündigungen",
-  "subtitle": "Ankündigungen, die sofort an alle gehen, mit Planung, Zielgruppe und Interaktion",
   "search": "Ankündigungen durchsuchen",
   "create": "Erstellen",
   "fromTemplate": "Aus Vorlage erstellen",
