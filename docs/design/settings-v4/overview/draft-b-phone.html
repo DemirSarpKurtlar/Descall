@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><title>Hesabım · Taslak B (telefon)</title>
+<meta name="viewport" content="width=390">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0}
+:root{
+  --brand:#587af5;--brand-btn:#4a66e8;--brand-hi:#93a8ff;--brand-rgb:88,122,245;
+  --t1:rgba(255,255,255,.95);--t2:rgba(226,231,255,.72);--t3:rgba(226,231,255,.62);
+  --card:rgba(22,25,46,.93);--card-2:rgba(29,33,60,.94);--inset:rgba(255,255,255,.045);
+  --hair:rgba(255,255,255,.08);--hair-2:rgba(255,255,255,.13);
+  --ok:#4fd88a;--ok-bg:rgba(79,216,138,.13);--warn:#f4bd52;--warn-bg:rgba(244,189,82,.13);
+  --danger:#ff7d74;--danger-bg:rgba(255,92,82,.12);
+  --r-card:16px;--r-row:12px;--r-btn:10px;
+}
+body{background:#060716;color:var(--t1);font-family:"Inter",system-ui,"Segoe UI",Roboto,sans-serif;font-size:14px;line-height:1.45;letter-spacing:-.006em;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--brand-hi);outline-offset:2px}
+.i{flex:none;display:block}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* staff badge */
+.ekip{display:inline-flex;align-items:center;gap:5px;height:18px;padding:0 6px 0 2px;border-radius:6px;background:rgba(var(--brand-rgb),.18);border:1px solid rgba(var(--brand-rgb),.38);font-size:10.5px;font-weight:700;letter-spacing:.06em;color:#c9d3ff;vertical-align:middle}
+.ekip-m{width:14px;height:14px;border-radius:4px;display:grid;place-items:center;background:linear-gradient(150deg,#86a0ff,#4e6ff2)}
+
+/* glass card */
+.card{background:var(--card);border:1px solid var(--hair);border-radius:var(--r-card);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 10px 30px -12px rgba(0,0,0,.55);position:relative}
+.card-h{display:flex;align-items:center;gap:10px;padding:16px 18px 0}
+.card-h h3{margin:0;font-size:15px;font-weight:600;letter-spacing:-.01em;flex:1;min-width:0}
+.card-h .sub{font-size:12.5px;color:var(--t3);font-weight:400}
+.card-b{padding:12px 18px 16px}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 13px;border-radius:var(--r-btn);background:rgba(255,255,255,.07);border:1px solid var(--hair-2);color:var(--t1);font-size:13px;font-weight:500;white-space:nowrap;flex:none}
+.btn:hover{background:rgba(255,255,255,.11)}
+.btn.primary{background:var(--brand-btn);border-color:rgba(255,255,255,.14);color:#fff;font-weight:600;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 6px 18px -6px rgba(var(--brand-rgb),.7)}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--brand-hi);padding:0 8px}
+.btn.danger{background:var(--danger-bg);border-color:rgba(255,110,100,.3);color:var(--danger)}
+.btn.sm{height:30px;padding:0 11px;font-size:12.5px;border-radius:9px}
+.btn .i{width:15px;height:15px}
+
+/* chips */
+.chip{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap;flex:none;background:rgba(255,255,255,.07);color:var(--t2);border:1px solid var(--hair)}
+.chip .i{width:13px;height:13px}
+.chip.ok{background:var(--ok-bg);color:var(--ok);border-color:rgba(79,216,138,.25)}
+.chip.warn{background:var(--warn-bg);color:var(--warn);border-color:rgba(244,189,82,.25)}
+.chip.brand{background:rgba(var(--brand-rgb),.16);color:#b9c6ff;border-color:rgba(var(--brand-rgb),.34)}
+.chip.danger{background:var(--danger-bg);color:var(--danger);border-color:rgba(255,110,100,.25)}
+
+/* toggle: always vertically centred on the right of its row */
+.sw{width:44px;height:26px;border-radius:13px;background:rgba(130,136,170,.38);border:0;padding:0;position:relative;flex:none;align-self:center;transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.35);transition:left .2s}
+.sw.on{background:var(--brand)}
+.sw.on::after{left:21px}
+
+/* tiles */
+.tile{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;flex:none;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.tile .i{width:17px;height:17px}
+.c-blue{background:#3E7BFA}.c-brand{background:#587AF6}.c-indigo{background:#5E5CE6}.c-purple{background:#9B5DE5}.c-green{background:#2DAA53}.c-teal{background:#19A2B3}.c-orange{background:#E1780F}.c-yellow{background:#BB8E0A}.c-red{background:#F0453A}.c-pink{background:#E8457A}.c-gray{background:#6B6F80}.c-mint{background:#1FA68D}
+.t-soft{background:rgba(255,255,255,.07);color:var(--t1);box-shadow:inset 0 0 0 1px var(--hair)}
+.t-ok{background:var(--ok-bg);color:var(--ok);box-shadow:inset 0 0 0 1px rgba(79,216,138,.22)}
+.t-warn{background:var(--warn-bg);color:var(--warn);box-shadow:inset 0 0 0 1px rgba(244,189,82,.22)}
+.t-brand{background:rgba(var(--brand-rgb),.18);color:#b9c6ff;box-shadow:inset 0 0 0 1px rgba(var(--brand-rgb),.3)}
+.t-danger{background:var(--danger-bg);color:var(--danger);box-shadow:inset 0 0 0 1px rgba(255,110,100,.22)}
+
+/* avatar */
+.av{border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:650;flex:none;position:relative;background:linear-gradient(145deg,#8aa0ff 0%,#5a74ee 48%,#3a4bc2 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.dot{border-radius:50%;background:#3ccf73;flex:none;display:inline-block}
+.dot.idle{background:#f0b232}.dot.dnd{background:#f04a4a}.dot.inv{background:transparent;box-shadow:inset 0 0 0 2.5px #8d93ab}
+
+.mono{letter-spacing:0}
+
+body{background:#05060f}
+.ph-win{width:390px;min-height:844px;position:relative;overflow:hidden;
+  background:
+    radial-gradient(420px 320px at 85% -6%,rgba(88,122,245,.24),transparent 65%),
+    radial-gradient(380px 360px at -10% 105%,rgba(110,72,220,.16),transparent 60%),
+    linear-gradient(180deg,#0d1030 0%,#0a0c22 50%,#080a1b 100%);padding-bottom:40px}
+.stb{height:50px;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0 34px;font-size:16px;font-weight:600}
+.stb-r{display:flex;gap:6px;align-items:center}
+.nb{height:50px;display:grid;grid-template-columns:110px 1fr 110px;align-items:center;padding:0 8px;position:sticky;top:0}
+.nb-back{display:flex;align-items:center;gap:0;height:44px;min-width:44px;padding:0 6px 0 2px;border:0;background:transparent;color:var(--brand-hi);font-size:16.5px}
+.nb-back .i{width:26px;height:26px}
+.nb h1{margin:0;text-align:center;font-size:17px;font-weight:650}
+.pw{padding:6px 16px 0}
+.psec{display:flex;align-items:center;justify-content:space-between;min-height:20px;font-size:12.5px;font-weight:600;letter-spacing:.05em;color:var(--t3);margin:22px 4px 8px;text-transform:uppercase}
+.psec .lnk{text-transform:none;letter-spacing:0;font-size:14px;color:var(--brand-hi);background:none;border:0;padding:0 2px;min-height:44px;margin:-12px 0}
+.btn{min-height:44px;height:44px;padding:0 16px;font-size:15px;border-radius:12px}
+.btn.sm{height:36px;min-height:36px;position:relative;font-size:14px;padding:0 12px}
+.btn.sm::before{content:"";position:absolute;inset:-4px -2px}
+.sw{width:51px;height:31px;border-radius:16px}
+.sw::after{width:27px;height:27px;top:2px;left:2px}
+.sw.on::after{left:22px}
+.home-ind{width:134px;height:5px;border-radius:3px;background:rgba(255,255,255,.7);margin:28px auto 0}
+.logout{width:100%;height:50px;border-radius:14px;border:1px solid rgba(255,110,100,.28);background:var(--danger-bg);color:var(--danger);font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px}
+
+.lay{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.sticky{position:sticky;top:20px}
+.rows{padding:4px 0}
+.row{display:flex;align-items:center;gap:12px;min-height:58px;padding:8px 18px;position:relative}
+.row+.row::before{content:"";position:absolute;top:0;left:18px;right:18px;height:1px;background:var(--hair)}
+.row .k{width:124px;flex:none;font-size:13px;color:var(--t2)}
+.row .v{flex:1;min-width:0;font-size:14.5px;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:8px}
+.row .v.mono{font-size:13.5px;font-weight:500;display:block}
+.row .lab{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.row .lab b{font-size:14.5px;font-weight:550}
+.row .lab small{font-size:12.5px;color:var(--t3)}
+.row .act{display:flex;align-items:center;gap:6px;flex:none}
+.ibtn{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:rgba(255,255,255,.06);border:1px solid var(--hair-2);color:var(--t2);flex:none}
+.ibtn .i{width:16px;height:16px}
+.link{color:var(--brand-hi)}
+.stat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:14px 18px 6px}
+.so{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:12px;border-radius:12px;background:var(--inset);border:1px solid var(--hair);text-align:left;min-height:88px}
+.so .ico{width:26px;height:26px;border-radius:8px;display:grid;place-items:center}
+.so b{font-size:13.5px;font-weight:600;line-height:1.2}
+.so small{font-size:11.5px;color:var(--t3);line-height:1.3;margin-top:-4px}
+.so.on{background:rgba(var(--brand-rgb),.16);border-color:rgba(var(--brand-rgb),.6);box-shadow:0 0 0 3px rgba(var(--brand-rgb),.14)}
+.cs{display:flex;gap:8px;padding:8px 18px 16px;align-items:center}
+.field{flex:1;min-width:0;height:42px;border-radius:12px;background:rgba(6,8,22,.55);border:1px solid var(--hair-2);display:flex;align-items:center;gap:10px;padding:0 12px;font-size:14px}
+.field .fv{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.field .i{color:var(--t3);width:17px;height:17px}
+.sel{height:42px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid var(--hair-2);display:flex;align-items:center;gap:8px;padding:0 12px;font-size:13.5px;flex:none;color:var(--t1)}
+.sel .i{width:15px;height:15px;color:var(--t2)}
+.lbl{font-size:12.5px;color:var(--t2);padding:6px 18px 0;font-weight:500}
+.card-h .lnk{margin-left:auto}
+.lnk{display:inline-flex;align-items:center;gap:3px;color:var(--brand-hi);font-size:13px;font-weight:550;border:0;background:none;padding:0;white-space:nowrap}
+.lnk .i{width:14px;height:14px}
+.okt{color:var(--ok);font-weight:550}
+
+/* preview */
+.pv{overflow:hidden}
+.pv-h{padding:16px 16px 0;display:flex;align-items:center;gap:8px}
+.pv-h h3{margin:0;font-size:15px;font-weight:600;flex:1}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ok);font-weight:550}
+.live .dot{width:7px;height:7px;box-shadow:0 0 0 3px rgba(60,207,115,.2)}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:3px;margin:12px 16px 0;border-radius:11px;background:rgba(0,0,0,.28);border:1px solid var(--hair)}
+.seg button{height:30px;border:0;border-radius:8px;background:transparent;font-size:12.5px;font-weight:550;color:var(--t2);white-space:nowrap}
+.seg button.on{background:rgba(255,255,255,.12);color:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.08)}
+.mini{margin:14px 16px 0;border-radius:14px;overflow:hidden;background:rgba(14,16,36,.96);border:1px solid var(--hair-2)}
+.mini-ban{height:70px;background:radial-gradient(120px 60px at 80% 10%,rgba(255,255,255,.28),transparent 70%),radial-gradient(160px 90px at 15% 110%,rgba(155,93,229,.75),transparent 70%),linear-gradient(120deg,#22307f,#587af5 52%,#8f6cf0)}
+.mini-b{padding:0 14px 14px}
+.mini .av{width:68px;height:68px;font-size:27px;margin-top:-34px;box-shadow:0 0 0 5px rgba(14,16,36,1),inset 0 1px 0 rgba(255,255,255,.3)}
+.mini .av .dot{position:absolute;right:0;bottom:0;width:17px;height:17px;box-shadow:0 0 0 3.5px rgba(14,16,36,1)}
+.mini-n{display:flex;align-items:center;gap:7px;font-size:18px;font-weight:700;margin-top:8px}
+.mini-u{font-size:13px;color:var(--t2)}
+.mini-s{margin-top:10px;padding:9px 10px;border-radius:10px;background:rgba(255,255,255,.05);font-size:13px;display:flex;gap:8px;align-items:center}
+.mini-s span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini-m{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.mini-m div{font-size:11.5px;color:var(--t3)}
+.mini-m b{display:block;font-size:13px;color:var(--t1);font-weight:550;margin-top:1px}
+.mini-hid{margin-top:10px;font-size:12.5px;color:var(--t3);display:flex;align-items:center;gap:7px;padding:8px 10px;border-radius:10px;border:1px dashed rgba(255,255,255,.16)}
+.mini-hid .i{width:15px;height:15px}
+.vis{padding:12px 16px 4px}
+.vis h4{margin:0 0 4px;font-size:12px;font-weight:600;letter-spacing:.05em;color:var(--t3)}
+.vr{display:flex;align-items:center;gap:10px;min-height:38px;font-size:13.5px}
+.vr span{flex:1}
+.vr .i{width:16px;height:16px}
+.vr .y{color:var(--ok);display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:550;flex:none}
+.vr .n{color:var(--t3);display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:550;flex:none}
+.pv-f{padding:6px 16px 16px}
+.qrc{display:flex;gap:14px;padding:16px;align-items:center}
+.qrw{width:104px;height:104px;border-radius:14px;background:#fff;display:grid;place-items:center;flex:none;position:relative;box-shadow:0 8px 24px -8px rgba(var(--brand-rgb),.6)}
+.qrw .qm{position:absolute;width:24px;height:24px;border-radius:7px;display:grid;place-items:center;background:linear-gradient(150deg,#86a0ff,#4e6ff2);box-shadow:0 0 0 3px #fff}
+.qrc h4{margin:0;font-size:14.5px;font-weight:600}
+.qrc p{margin:3px 0 10px;font-size:12.5px;color:var(--t3);line-height:1.4}
+.qrc .btns{display:flex;gap:6px;flex-wrap:wrap}
+
+.card-h{padding:14px 16px 0}
+.row{padding:8px 16px;min-height:60px;flex-wrap:nowrap}
+.row+.row::before{left:16px;right:16px}
+.row .k{width:auto;position:absolute;top:10px;left:16px;font-size:12.5px;color:var(--t3)}
+.row.kv{align-items:flex-end;padding-top:30px;padding-bottom:10px;min-height:72px}
+.row .v{font-size:15px}
+.row.kv .v{min-height:36px;line-height:36px}
+.row.kv .act{min-height:36px}
+.ibtn{width:44px;height:36px}
+.stat{grid-template-columns:1fr 1fr;padding:12px 16px 4px}
+.so{min-height:96px;padding:12px}
+.lbl{padding:8px 16px 0}
+.cs{padding:8px 16px 14px}
+.field,.sel{height:46px}
+.pv-h{padding:14px 16px 0}
+.seg button{height:36px;font-size:13px}
+.pv-f .btn{width:100%}
+.lnk{min-height:44px}
+</style></head>
+<body><div class="ph-win">
+<div class="stb"><span>9:41</span><span class="stb-r"><svg width="18" height="12" viewBox="0 0 18 12" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1" fill="#fff"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="#fff"/><rect x="10" y="3" width="3" height="9" rx="1" fill="#fff"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#fff"/></svg><svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"><path d="M8 11.5l2.3-2.6a3.3 3.3 0 00-4.6 0L8 11.5zM3.9 7.1a5.9 5.9 0 018.2 0l1.6-1.8a8.4 8.4 0 00-11.4 0l1.6 1.8zM.6 3.4a11 11 0 0114.8 0L16 2.7l-.6-.7A12.2 12.2 0 00.6 2L0 2.7l.6.7z" fill="#fff"/></svg><svg width="27" height="13" viewBox="0 0 27 13" aria-hidden="true"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="rgba(255,255,255,.45)"/><rect x="2" y="2" width="18" height="9" rx="2" fill="#fff"/><rect x="25" y="4.5" width="1.6" height="4" rx=".8" fill="rgba(255,255,255,.45)"/></svg></span></div>
+<header class="nb"><button class="nb-back"><svg class="i " width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5.5L8.5 12l6.5 6.5"/></svg>Ayarlar</button><h1>Hesabım</h1><span></span></header>
+<div class="pw">
+
+<div style="height:4px"></div>
+
+<section class="card pv" aria-labelledby="b-pv">
+  <div class="pv-h"><h3 id="b-pv">Başkaları seni böyle görür</h3><span class="live"><span class="dot"></span>Canlı</span></div>
+  <div class="seg" role="tablist" aria-label="Kitle"><button role="tab" aria-selected="false">Arkadaşlar</button><button role="tab" class="on" aria-selected="true">Sunucu üyeleri</button><button role="tab" aria-selected="false">Herkes</button></div>
+  <div class="mini">
+    <div class="mini-ban"></div>
+    <div class="mini-b">
+      <div class="av">A<span class="dot"></span></div>
+      <div class="mini-n">Admin <span class="ekip"><span class="ekip-m"><svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M5 4h7.5a7.5 7.5 0 010 15H11l-4 3v-3H5V4zm4 4v7h3.5a3.5 3.5 0 000-7H9z"/></svg></span><span class="ekip-l">EKİP</span></span></div>
+      <div class="mini-u">@admin</div>
+      <div class="mini-s"><span class="dot" style="width:9px;height:9px"></span><span>Yeni sürüm üzerinde çalışıyorum</span></div>
+      <div class="mini-m"><div>Descall üyesi<b>12 Eki 2025</b></div><div>Ortak sunucular<b>4</b></div></div>
+      <div class="mini-hid"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l16 16"/><path d="M9.9 5.8A9.6 9.6 0 0112 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 01-3 3.7M6.6 7.2A15.8 15.8 0 002.5 12s3.5 6.5 9.5 6.5a9.3 9.3 0 004.1-.9"/><path d="M9.9 10.2a3 3 0 004 4"/></svg>E-posta ve arkadaş listesi gizli</div>
+    </div>
+  </div>
+  <div class="vis">
+    <h4>BU KİTLE NE GÖRÜR</h4>
+    <div class="vr"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.8"/><path d="M15.8 12v1.4a2.6 2.6 0 005.2 0V12a9 9 0 10-3.6 7.2"/></svg><span>Kullanıcı adı</span><span class="y"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>Görünür</span></div>
+    <div class="vr"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12h4l2-5 4 10 2-5h5"/></svg><span>Durum ve özel durum</span><span class="y"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>Görünür</span></div>
+    <div class="vr"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2.2"/><path d="M4.5 7.2l7.5 5.6 7.5-5.6"/></svg><span>E-posta</span><span class="n"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l16 16"/><path d="M9.9 5.8A9.6 9.6 0 0112 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 01-3 3.7M6.6 7.2A15.8 15.8 0 002.5 12s3.5 6.5 9.5 6.5a9.3 9.3 0 004.1-.9"/><path d="M9.9 10.2a3 3 0 004 4"/></svg>Gizli</span></div>
+    <div class="vr"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5c.8-3.2 3.1-5 6-5s5.2 1.8 6 5"/><circle cx="16.8" cy="9.3" r="2.6"/><path d="M16.2 14.6c2.4 0 4.2 1.5 4.9 4.4"/></svg><span>Arkadaş listesi</span><span class="n"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l16 16"/><path d="M9.9 5.8A9.6 9.6 0 0112 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 01-3 3.7M6.6 7.2A15.8 15.8 0 002.5 12s3.5 6.5 9.5 6.5a9.3 9.3 0 004.1-.9"/><path d="M9.9 10.2a3 3 0 004 4"/></svg>Gizli</span></div>
+  </div>
+  <div class="pv-f"><button class="btn" style="width:100%"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 017 0v3"/></svg>Gizlilik ayarlarını aç</button></div>
+</section>
+<div class="psec">Hesap bilgileri</div>
+<section class="card" aria-labelledby="b-id">
+  
+  <div class="rows">
+    <div class="row kv"><span class="k">Kullanıcı adı</span><span class="v">@admin</span><span class="act"><span class="chip" title="Bu hesabın kullanıcı adı yönetici erişimine bağlı, değiştirilemez."><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 017 0v3"/></svg>Kilitli</span></span></div>
+    <div class="row kv"><span class="k">E-posta · <span class="okt">Doğrulandı</span></span><span class="v">ornek@descall.com</span><span class="act"><button class="ibtn" aria-label="E-postayı gizle"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg></button><button class="btn sm">Değiştir</button></span></div>
+    <div class="row kv"><span class="k">Kullanıcı kimliği</span><span class="v mono" title="8f3c2a71-4b9e-4d2a-9c61-2f7e5b0d13a4">8f3c2a71-4b9e-4d2a-9c61-2f7e5b0d13a4</span><span class="act"><button class="btn sm" aria-label="Kimliği kopyala"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.2"/><path d="M15.5 8.5V6.2A2.2 2.2 0 0013.3 4H6.2A2.2 2.2 0 004 6.2v7.1a2.2 2.2 0 002.2 2.2h2.3"/></svg>Kopyala</button></span></div>
+    <div class="row kv"><span class="k">Profil bağlantısı</span><span class="v link">descall.com/u/admin</span><span class="act"><button class="btn sm" aria-label="Bağlantıyı kopyala"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 13.5a3.8 3.8 0 005.4 0l2.8-2.8a3.8 3.8 0 00-5.4-5.4l-1 1"/><path d="M13.5 10.5a3.8 3.8 0 00-5.4 0l-2.8 2.8a3.8 3.8 0 005.4 5.4l1-1"/></svg>Kopyala</button></span></div>
+  </div>
+</section>
+<div class="psec">Durum</div>
+<section class="card" aria-labelledby="b-st">
+  
+  <div class="stat" role="radiogroup" aria-label="Durum">
+    <button class="so on" role="radio" aria-checked="true"><span class="ico" style="background:rgba(60,207,115,.16)"><span class="dot" style="width:11px;height:11px"></span></span><b>Çevrimiçi</b><small>Herkes seni aktif görür</small></button><button class="so" role="radio" aria-checked="false"><span class="ico" style="background:rgba(240,178,50,.15)"><span style="color:#f0b232"><svg class="i " width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 14.5A7.8 7.8 0 019.5 4.5a7.8 7.8 0 1010 10z"/></svg></span></span><b>Boşta</b><small>Bir süre uzaktasın</small></button><button class="so" role="radio" aria-checked="false"><span class="ico" style="background:rgba(240,74,74,.15)"><span style="color:#ff6b6b"><svg class="i " width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8 12h8"/></svg></span></span><b>Rahatsız etmeyin</b><small>Bildirimler susar</small></button><button class="so" role="radio" aria-checked="false"><span class="ico" style="background:rgba(141,147,171,.15)"><span class="dot inv" style="width:11px;height:11px"></span></span><b>Görünmez</b><small>Çevrimdışı görünürsün</small></button>
+  </div>
+  <div class="lbl">Özel durum</div>
+  <div class="cs"><span class="field"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 5h15a1 1 0 011 1v9.5a1 1 0 01-1 1H10l-5.5 4v-4h0a1 1 0 01-1-1V6a1 1 0 011-1z"/></svg><span class="fv">Yeni sürüm üzerinde çalışıyorum</span><svg class="i " width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></span></div>
+  <div class="cs" style="padding-top:0"><button class="sel" style="width:100%;justify-content:flex-start"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13.5" r="7"/><path d="M12 10v3.5l2.2 1.4M9.5 3.5h5"/></svg><span style="flex:1;text-align:left">4 saat sonra temizle</span><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button></div>
+</section>
+<div class="psec">Görünürlük ve bulunabilirlik</div>
+<section class="card" aria-labelledby="b-dc">
+  
+  <div class="rows">
+    <div class="row"><span class="lab"><b>Kullanıcı adımla bulunabilirim</b><small>Arkadaş ekle aramasında çıkarsın</small></span><button class="sw on" role="switch" aria-checked="true" aria-label="Kullanıcı adımla bulunabilirim"></button></div>
+    <div class="row"><span class="lab"><b>E-posta adresimle bulunabilirim</b><small>Adresini bilenler seni ekleyebilir</small></span><button class="sw" role="switch" aria-checked="false" aria-label="E-posta adresimle bulunabilirim"></button></div>
+    <div class="row"><span class="lab"><b>Ortak sunuculardan istek al</b><small>Aynı sunucudaki kişiler arkadaşlık isteği gönderebilir</small></span><button class="sw on" role="switch" aria-checked="true" aria-label="Ortak sunuculardan istek al"></button></div>
+    <div class="row"><span class="lab"><b>Ekran paylaşırken bilgilerimi gizle</b><small>E-posta ve kimlik ekranda maskelenir</small></span><button class="sw on" role="switch" aria-checked="true" aria-label="Ekran paylaşırken bilgilerimi gizle"></button></div>
+  </div>
+</section>
+<div class="psec">Paylaş</div>
+<section class="card" aria-labelledby="b-qr">
+  <div class="qrc">
+    <div class="qrw"><svg width="84" height="84" viewBox="0 0 84 84" fill="#0e1233" aria-label="Profil QR kodu" role="img"><rect x="30.24" y="0.00" width="3.36" height="3.36" rx="0.94"/><rect x="50.40" y="0.00" width="3.36" height="3.36" rx="0.94"/><rect x="53.76" y="0.00" width="3.36" height="3.36" rx="0.94"/><rect x="33.60" y="3.36" width="3.36" height="3.36" rx="0.94"/><rect x="36.96" y="3.36" width="3.36" height="3.36" rx="0.94"/><rect x="50.40" y="3.36" width="3.36" height="3.36" rx="0.94"/><rect x="26.88" y="6.72" width="3.36" height="3.36" rx="0.94"/><rect x="40.32" y="6.72" width="3.36" height="3.36" rx="0.94"/><rect x="43.68" y="6.72" width="3.36" height="3.36" rx="0.94"/><rect x="53.76" y="6.72" width="3.36" height="3.36" rx="0.94"/><rect x="33.60" y="10.08" width="3.36" height="3.36" rx="0.94"/><rect x="36.96" y="10.08" width="3.36" height="3.36" rx="0.94"/><rect x="47.04" y="10.08" width="3.36" height="3.36" rx="0.94"/><rect x="26.88" y="13.44" width="3.36" height="3.36" rx="0.94"/><rect x="36.96" y="13.44" width="3.36" height="3.36" rx="0.94"/><rect x="50.40" y="13.44" width="3.36" height="3.36" rx="0.94"/><rect x="26.88" y="16.80" width="3.36" height="3.36" rx="0.94"/><rect x="36.96" y="16.80" width="3.36" height="3.36" rx="0.94"/><rect x="43.68" y="16.80" width="3.36" height="3.36" rx="0.94"/><rect x="47.04" y="16.80" width="3.36" height="3.36" rx="0.94"/><rect x="40.32" y="20.16" width="3.36" height="3.36" rx="0.94"/><rect x="43.68" y="20.16" width="3.36" height="3.36" rx="0.94"/><rect x="47.04" y="20.16" width="3.36" height="3.36" rx="0.94"/><rect x="33.60" y="23.52" width="3.36" height="3.36" rx="0.94"/><rect x="50.40" y="23.52" width="3.36" height="3.36" rx="0.94"/><rect x="3.36" y="26.88" width="3.36" height="3.36" rx="0.94"/><rect x="6.72" y="26.88" width="3.36" height="3.36" rx="0.94"/><rect x="10.08" y="26.88" width="3.36" height="3.36" rx="0.94"/><rect x="13.44" y="26.88" width="3.36" height="3.36" rx="0.94"/><rect x="16.80" y="26.88" width="3.36" height="3.36" rx="0.94"/><rect x="20.16" y="26.88" width="3.36" height="3.36" rx="0.94"/><rect x="23.52" y="26.88" width="3.36" height="3.36" rx="0.94"/><rect x="26.88" y="26.88" width="3.36" height="3.36" rx="0.94"/><rect x="47.04" y="26.88" width="3.36" height="3.36" rx="0.94"/><rect x="50.40" y="26.88" width="3.36" height="3.36" rx="0.94"/><rect x="57.12" y="26.88" width="3.36" height="3.36" rx="0.94"/><rect x="67.20" y="26.88" width="3.36" height="3.36" rx="0.94"/><rect x="77.28" y="26.88" width="3.36" height="3.36" rx="0.94"/><rect x="0.00" y="30.24" width="3.36" height="3.36" rx="0.94"/><rect x="3.36" y="30.24" width="3.36" height="3.36" rx="0.94"/><rect x="13.44" y="30.24" width="3.36" height="3.36" rx="0.94"/><rect x="16.80" y="30.24" width="3.36" height="3.36" rx="0.94"/><rect x="30.24" y="30.24" width="3.36" height="3.36" rx="0.94"/><rect x="33.60" y="30.24" width="3.36" height="3.36" rx="0.94"/><rect x="36.96" y="30.24" width="3.36" height="3.36" rx="0.94"/><rect x="40.32" y="30.24" width="3.36" height="3.36" rx="0.94"/><rect x="47.04" y="30.24" width="3.36" height="3.36" rx="0.94"/><rect x="63.84" y="30.24" width="3.36" height="3.36" rx="0.94"/><rect x="67.20" y="30.24" width="3.36" height="3.36" rx="0.94"/><rect x="70.56" y="30.24" width="3.36" height="3.36" rx="0.94"/><rect x="20.16" y="33.60" width="3.36" height="3.36" rx="0.94"/><rect x="33.60" y="33.60" width="3.36" height="3.36" rx="0.94"/><rect x="57.12" y="33.60" width="3.36" height="3.36" rx="0.94"/><rect x="63.84" y="33.60" width="3.36" height="3.36" rx="0.94"/><rect x="70.56" y="33.60" width="3.36" height="3.36" rx="0.94"/><rect x="73.92" y="33.60" width="3.36" height="3.36" rx="0.94"/><rect x="77.28" y="33.60" width="3.36" height="3.36" rx="0.94"/><rect x="6.72" y="36.96" width="3.36" height="3.36" rx="0.94"/><rect x="26.88" y="36.96" width="3.36" height="3.36" rx="0.94"/><rect x="36.96" y="36.96" width="3.36" height="3.36" rx="0.94"/><rect x="40.32" y="36.96" width="3.36" height="3.36" rx="0.94"/><rect x="43.68" y="36.96" width="3.36" height="3.36" rx="0.94"/><rect x="53.76" y="36.96" width="3.36" height="3.36" rx="0.94"/><rect x="57.12" y="36.96" width="3.36" height="3.36" rx="0.94"/><rect x="63.84" y="36.96" width="3.36" height="3.36" rx="0.94"/><rect x="67.20" y="36.96" width="3.36" height="3.36" rx="0.94"/><rect x="73.92" y="36.96" width="3.36" height="3.36" rx="0.94"/><rect x="77.28" y="36.96" width="3.36" height="3.36" rx="0.94"/><rect x="3.36" y="40.32" width="3.36" height="3.36" rx="0.94"/><rect x="6.72" y="40.32" width="3.36" height="3.36" rx="0.94"/><rect x="10.08" y="40.32" width="3.36" height="3.36" rx="0.94"/><rect x="13.44" y="40.32" width="3.36" height="3.36" rx="0.94"/><rect x="16.80" y="40.32" width="3.36" height="3.36" rx="0.94"/><rect x="20.16" y="40.32" width="3.36" height="3.36" rx="0.94"/><rect x="23.52" y="40.32" width="3.36" height="3.36" rx="0.94"/><rect x="33.60" y="40.32" width="3.36" height="3.36" rx="0.94"/><rect x="36.96" y="40.32" width="3.36" height="3.36" rx="0.94"/><rect x="40.32" y="40.32" width="3.36" height="3.36" rx="0.94"/><rect x="47.04" y="40.32" width="3.36" height="3.36" rx="0.94"/><rect x="50.40" y="40.32" width="3.36" height="3.36" rx="0.94"/><rect x="60.48" y="40.32" width="3.36" height="3.36" rx="0.94"/><rect x="63.84" y="40.32" width="3.36" height="3.36" rx="0.94"/><rect x="77.28" y="40.32" width="3.36" height="3.36" rx="0.94"/><rect x="80.64" y="40.32" width="3.36" height="3.36" rx="0.94"/><rect x="3.36" y="43.68" width="3.36" height="3.36" rx="0.94"/><rect x="13.44" y="43.68" width="3.36" height="3.36" rx="0.94"/><rect x="23.52" y="43.68" width="3.36" height="3.36" rx="0.94"/><rect x="40.32" y="43.68" width="3.36" height="3.36" rx="0.94"/><rect x="47.04" y="43.68" width="3.36" height="3.36" rx="0.94"/><rect x="53.76" y="43.68" width="3.36" height="3.36" rx="0.94"/><rect x="57.12" y="43.68" width="3.36" height="3.36" rx="0.94"/><rect x="63.84" y="43.68" width="3.36" height="3.36" rx="0.94"/><rect x="77.28" y="43.68" width="3.36" height="3.36" rx="0.94"/><rect x="80.64" y="43.68" width="3.36" height="3.36" rx="0.94"/><rect x="30.24" y="47.04" width="3.36" height="3.36" rx="0.94"/><rect x="36.96" y="47.04" width="3.36" height="3.36" rx="0.94"/><rect x="40.32" y="47.04" width="3.36" height="3.36" rx="0.94"/><rect x="63.84" y="47.04" width="3.36" height="3.36" rx="0.94"/><rect x="67.20" y="47.04" width="3.36" height="3.36" rx="0.94"/><rect x="73.92" y="47.04" width="3.36" height="3.36" rx="0.94"/><rect x="3.36" y="50.40" width="3.36" height="3.36" rx="0.94"/><rect x="13.44" y="50.40" width="3.36" height="3.36" rx="0.94"/><rect x="16.80" y="50.40" width="3.36" height="3.36" rx="0.94"/><rect x="20.16" y="50.40" width="3.36" height="3.36" rx="0.94"/><rect x="26.88" y="50.40" width="3.36" height="3.36" rx="0.94"/><rect x="30.24" y="50.40" width="3.36" height="3.36" rx="0.94"/><rect x="47.04" y="50.40" width="3.36" height="3.36" rx="0.94"/><rect x="50.40" y="50.40" width="3.36" height="3.36" rx="0.94"/><rect x="53.76" y="50.40" width="3.36" height="3.36" rx="0.94"/><rect x="70.56" y="50.40" width="3.36" height="3.36" rx="0.94"/><rect x="73.92" y="50.40" width="3.36" height="3.36" rx="0.94"/><rect x="77.28" y="50.40" width="3.36" height="3.36" rx="0.94"/><rect x="80.64" y="50.40" width="3.36" height="3.36" rx="0.94"/><rect x="3.36" y="53.76" width="3.36" height="3.36" rx="0.94"/><rect x="10.08" y="53.76" width="3.36" height="3.36" rx="0.94"/><rect x="13.44" y="53.76" width="3.36" height="3.36" rx="0.94"/><rect x="16.80" y="53.76" width="3.36" height="3.36" rx="0.94"/><rect x="26.88" y="53.76" width="3.36" height="3.36" rx="0.94"/><rect x="30.24" y="53.76" width="3.36" height="3.36" rx="0.94"/><rect x="40.32" y="53.76" width="3.36" height="3.36" rx="0.94"/><rect x="43.68" y="53.76" width="3.36" height="3.36" rx="0.94"/><rect x="47.04" y="53.76" width="3.36" height="3.36" rx="0.94"/><rect x="50.40" y="53.76" width="3.36" height="3.36" rx="0.94"/><rect x="53.76" y="53.76" width="3.36" height="3.36" rx="0.94"/><rect x="70.56" y="53.76" width="3.36" height="3.36" rx="0.94"/><rect x="73.92" y="53.76" width="3.36" height="3.36" rx="0.94"/><rect x="77.28" y="53.76" width="3.36" height="3.36" rx="0.94"/><rect x="26.88" y="57.12" width="3.36" height="3.36" rx="0.94"/><rect x="36.96" y="57.12" width="3.36" height="3.36" rx="0.94"/><rect x="60.48" y="57.12" width="3.36" height="3.36" rx="0.94"/><rect x="63.84" y="57.12" width="3.36" height="3.36" rx="0.94"/><rect x="67.20" y="57.12" width="3.36" height="3.36" rx="0.94"/><rect x="70.56" y="57.12" width="3.36" height="3.36" rx="0.94"/><rect x="36.96" y="60.48" width="3.36" height="3.36" rx="0.94"/><rect x="40.32" y="60.48" width="3.36" height="3.36" rx="0.94"/><rect x="47.04" y="60.48" width="3.36" height="3.36" rx="0.94"/><rect x="50.40" y="60.48" width="3.36" height="3.36" rx="0.94"/><rect x="73.92" y="60.48" width="3.36" height="3.36" rx="0.94"/><rect x="33.60" y="63.84" width="3.36" height="3.36" rx="0.94"/><rect x="36.96" y="63.84" width="3.36" height="3.36" rx="0.94"/><rect x="40.32" y="63.84" width="3.36" height="3.36" rx="0.94"/><rect x="50.40" y="63.84" width="3.36" height="3.36" rx="0.94"/><rect x="53.76" y="63.84" width="3.36" height="3.36" rx="0.94"/><rect x="57.12" y="63.84" width="3.36" height="3.36" rx="0.94"/><rect x="60.48" y="63.84" width="3.36" height="3.36" rx="0.94"/><rect x="63.84" y="63.84" width="3.36" height="3.36" rx="0.94"/><rect x="67.20" y="63.84" width="3.36" height="3.36" rx="0.94"/><rect x="77.28" y="63.84" width="3.36" height="3.36" rx="0.94"/><rect x="26.88" y="67.20" width="3.36" height="3.36" rx="0.94"/><rect x="36.96" y="67.20" width="3.36" height="3.36" rx="0.94"/><rect x="40.32" y="67.20" width="3.36" height="3.36" rx="0.94"/><rect x="47.04" y="67.20" width="3.36" height="3.36" rx="0.94"/><rect x="50.40" y="67.20" width="3.36" height="3.36" rx="0.94"/><rect x="77.28" y="67.20" width="3.36" height="3.36" rx="0.94"/><rect x="80.64" y="67.20" width="3.36" height="3.36" rx="0.94"/><rect x="26.88" y="70.56" width="3.36" height="3.36" rx="0.94"/><rect x="67.20" y="70.56" width="3.36" height="3.36" rx="0.94"/><rect x="77.28" y="70.56" width="3.36" height="3.36" rx="0.94"/><rect x="80.64" y="70.56" width="3.36" height="3.36" rx="0.94"/><rect x="30.24" y="73.92" width="3.36" height="3.36" rx="0.94"/><rect x="40.32" y="73.92" width="3.36" height="3.36" rx="0.94"/><rect x="47.04" y="73.92" width="3.36" height="3.36" rx="0.94"/><rect x="57.12" y="73.92" width="3.36" height="3.36" rx="0.94"/><rect x="73.92" y="73.92" width="3.36" height="3.36" rx="0.94"/><rect x="77.28" y="73.92" width="3.36" height="3.36" rx="0.94"/><rect x="26.88" y="77.28" width="3.36" height="3.36" rx="0.94"/><rect x="36.96" y="77.28" width="3.36" height="3.36" rx="0.94"/><rect x="57.12" y="77.28" width="3.36" height="3.36" rx="0.94"/><rect x="73.92" y="77.28" width="3.36" height="3.36" rx="0.94"/><rect x="80.64" y="77.28" width="3.36" height="3.36" rx="0.94"/><rect x="30.24" y="80.64" width="3.36" height="3.36" rx="0.94"/><rect x="33.60" y="80.64" width="3.36" height="3.36" rx="0.94"/><rect x="40.32" y="80.64" width="3.36" height="3.36" rx="0.94"/><rect x="43.68" y="80.64" width="3.36" height="3.36" rx="0.94"/><rect x="47.04" y="80.64" width="3.36" height="3.36" rx="0.94"/><rect x="60.48" y="80.64" width="3.36" height="3.36" rx="0.94"/><rect x="63.84" y="80.64" width="3.36" height="3.36" rx="0.94"/><rect x="67.20" y="80.64" width="3.36" height="3.36" rx="0.94"/><rect x="77.28" y="80.64" width="3.36" height="3.36" rx="0.94"/><rect x="1.68" y="1.68" width="20.16" height="20.16" rx="5.376" fill="none" stroke="#0e1233" stroke-width="3.36"/><rect x="6.72" y="6.72" width="10.08" height="10.08" rx="2.688"/><rect x="62.16" y="1.68" width="20.16" height="20.16" rx="5.376" fill="none" stroke="#0e1233" stroke-width="3.36"/><rect x="67.2" y="6.72" width="10.08" height="10.08" rx="2.688"/><rect x="1.68" y="62.16" width="20.16" height="20.16" rx="5.376" fill="none" stroke="#0e1233" stroke-width="3.36"/><rect x="6.72" y="67.2" width="10.08" height="10.08" rx="2.688"/></svg><span class="qm"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M5 4h7.5a7.5 7.5 0 010 15H11l-4 3v-3H5V4zm4 4v7h3.5a3.5 3.5 0 000-7H9z"/></svg></span></div>
+    <div style="min-width:0"><h4 id="b-qr">Profil kodun</h4><p>Okutan kişi doğrudan profiline gelir ve seni ekleyebilir.</p>
+    <div class="btns"><button class="btn sm"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19.5h14"/></svg>Kaydet</button><button class="btn sm"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 11-2.2-5.3"/><path d="M19.5 4.5v4h-4"/></svg>Yenile</button></div></div>
+  </div>
+</section>
+<div class="psec">Son hesap etkinliği<button class="lnk">Tümü</button></div>
+<section class="card" aria-labelledby="b-ac">
+  
+  <div class="rows">
+    <div class="row"><span class="tile t-brand"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="5" width="15" height="10.5" rx="1.6"/><path d="M2.5 19h19"/></svg></span><span class="lab"><b>Yeni giriş · Windows</b><small>Bugün 09:14 · İstanbul</small></span><span class="chip brand">Bu cihaz</span></div>
+    <div class="row"><span class="tile t-soft"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l8.5-8.5"/><path d="M16 7l2.5 2.5M13.8 9.2l1.8 1.8"/></svg></span><span class="lab"><b>Şifre değiştirildi</b><small>26 Ağustos 2026</small></span></div>
+    <div class="row"><span class="tile t-ok"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="lab"><b>E-posta doğrulandı</b><small>12 Ekim 2025</small></span></div>
+  </div>
+</section>
+<div style="height:24px"></div>
+<button class="logout"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4.5H6.5a2 2 0 00-2 2v11a2 2 0 002 2H10"/><path d="M15 8l4 4-4 4"/><path d="M19 12H9.5"/></svg>Çıkış yap</button>
+</div>
+<div class="home-ind"></div>
+</div></body></html>

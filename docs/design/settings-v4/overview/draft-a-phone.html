@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><title>Hesabım · Taslak A (telefon)</title>
+<meta name="viewport" content="width=390">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0}
+:root{
+  --brand:#587af5;--brand-btn:#4a66e8;--brand-hi:#93a8ff;--brand-rgb:88,122,245;
+  --t1:rgba(255,255,255,.95);--t2:rgba(226,231,255,.72);--t3:rgba(226,231,255,.62);
+  --card:rgba(22,25,46,.93);--card-2:rgba(29,33,60,.94);--inset:rgba(255,255,255,.045);
+  --hair:rgba(255,255,255,.08);--hair-2:rgba(255,255,255,.13);
+  --ok:#4fd88a;--ok-bg:rgba(79,216,138,.13);--warn:#f4bd52;--warn-bg:rgba(244,189,82,.13);
+  --danger:#ff7d74;--danger-bg:rgba(255,92,82,.12);
+  --r-card:16px;--r-row:12px;--r-btn:10px;
+}
+body{background:#060716;color:var(--t1);font-family:"Inter",system-ui,"Segoe UI",Roboto,sans-serif;font-size:14px;line-height:1.45;letter-spacing:-.006em;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--brand-hi);outline-offset:2px}
+.i{flex:none;display:block}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* staff badge */
+.ekip{display:inline-flex;align-items:center;gap:5px;height:18px;padding:0 6px 0 2px;border-radius:6px;background:rgba(var(--brand-rgb),.18);border:1px solid rgba(var(--brand-rgb),.38);font-size:10.5px;font-weight:700;letter-spacing:.06em;color:#c9d3ff;vertical-align:middle}
+.ekip-m{width:14px;height:14px;border-radius:4px;display:grid;place-items:center;background:linear-gradient(150deg,#86a0ff,#4e6ff2)}
+
+/* glass card */
+.card{background:var(--card);border:1px solid var(--hair);border-radius:var(--r-card);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 10px 30px -12px rgba(0,0,0,.55);position:relative}
+.card-h{display:flex;align-items:center;gap:10px;padding:16px 18px 0}
+.card-h h3{margin:0;font-size:15px;font-weight:600;letter-spacing:-.01em;flex:1;min-width:0}
+.card-h .sub{font-size:12.5px;color:var(--t3);font-weight:400}
+.card-b{padding:12px 18px 16px}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 13px;border-radius:var(--r-btn);background:rgba(255,255,255,.07);border:1px solid var(--hair-2);color:var(--t1);font-size:13px;font-weight:500;white-space:nowrap;flex:none}
+.btn:hover{background:rgba(255,255,255,.11)}
+.btn.primary{background:var(--brand-btn);border-color:rgba(255,255,255,.14);color:#fff;font-weight:600;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 6px 18px -6px rgba(var(--brand-rgb),.7)}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--brand-hi);padding:0 8px}
+.btn.danger{background:var(--danger-bg);border-color:rgba(255,110,100,.3);color:var(--danger)}
+.btn.sm{height:30px;padding:0 11px;font-size:12.5px;border-radius:9px}
+.btn .i{width:15px;height:15px}
+
+/* chips */
+.chip{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap;flex:none;background:rgba(255,255,255,.07);color:var(--t2);border:1px solid var(--hair)}
+.chip .i{width:13px;height:13px}
+.chip.ok{background:var(--ok-bg);color:var(--ok);border-color:rgba(79,216,138,.25)}
+.chip.warn{background:var(--warn-bg);color:var(--warn);border-color:rgba(244,189,82,.25)}
+.chip.brand{background:rgba(var(--brand-rgb),.16);color:#b9c6ff;border-color:rgba(var(--brand-rgb),.34)}
+.chip.danger{background:var(--danger-bg);color:var(--danger);border-color:rgba(255,110,100,.25)}
+
+/* toggle: always vertically centred on the right of its row */
+.sw{width:44px;height:26px;border-radius:13px;background:rgba(130,136,170,.38);border:0;padding:0;position:relative;flex:none;align-self:center;transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.35);transition:left .2s}
+.sw.on{background:var(--brand)}
+.sw.on::after{left:21px}
+
+/* tiles */
+.tile{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;flex:none;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.tile .i{width:17px;height:17px}
+.c-blue{background:#3E7BFA}.c-brand{background:#587AF6}.c-indigo{background:#5E5CE6}.c-purple{background:#9B5DE5}.c-green{background:#2DAA53}.c-teal{background:#19A2B3}.c-orange{background:#E1780F}.c-yellow{background:#BB8E0A}.c-red{background:#F0453A}.c-pink{background:#E8457A}.c-gray{background:#6B6F80}.c-mint{background:#1FA68D}
+.t-soft{background:rgba(255,255,255,.07);color:var(--t1);box-shadow:inset 0 0 0 1px var(--hair)}
+.t-ok{background:var(--ok-bg);color:var(--ok);box-shadow:inset 0 0 0 1px rgba(79,216,138,.22)}
+.t-warn{background:var(--warn-bg);color:var(--warn);box-shadow:inset 0 0 0 1px rgba(244,189,82,.22)}
+.t-brand{background:rgba(var(--brand-rgb),.18);color:#b9c6ff;box-shadow:inset 0 0 0 1px rgba(var(--brand-rgb),.3)}
+.t-danger{background:var(--danger-bg);color:var(--danger);box-shadow:inset 0 0 0 1px rgba(255,110,100,.22)}
+
+/* avatar */
+.av{border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:650;flex:none;position:relative;background:linear-gradient(145deg,#8aa0ff 0%,#5a74ee 48%,#3a4bc2 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.dot{border-radius:50%;background:#3ccf73;flex:none;display:inline-block}
+.dot.idle{background:#f0b232}.dot.dnd{background:#f04a4a}.dot.inv{background:transparent;box-shadow:inset 0 0 0 2.5px #8d93ab}
+
+.mono{letter-spacing:0}
+
+body{background:#05060f}
+.ph-win{width:390px;min-height:844px;position:relative;overflow:hidden;
+  background:
+    radial-gradient(420px 320px at 85% -6%,rgba(88,122,245,.24),transparent 65%),
+    radial-gradient(380px 360px at -10% 105%,rgba(110,72,220,.16),transparent 60%),
+    linear-gradient(180deg,#0d1030 0%,#0a0c22 50%,#080a1b 100%);padding-bottom:40px}
+.stb{height:50px;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0 34px;font-size:16px;font-weight:600}
+.stb-r{display:flex;gap:6px;align-items:center}
+.nb{height:50px;display:grid;grid-template-columns:110px 1fr 110px;align-items:center;padding:0 8px;position:sticky;top:0}
+.nb-back{display:flex;align-items:center;gap:0;height:44px;min-width:44px;padding:0 6px 0 2px;border:0;background:transparent;color:var(--brand-hi);font-size:16.5px}
+.nb-back .i{width:26px;height:26px}
+.nb h1{margin:0;text-align:center;font-size:17px;font-weight:650}
+.pw{padding:6px 16px 0}
+.psec{display:flex;align-items:center;justify-content:space-between;min-height:20px;font-size:12.5px;font-weight:600;letter-spacing:.05em;color:var(--t3);margin:22px 4px 8px;text-transform:uppercase}
+.psec .lnk{text-transform:none;letter-spacing:0;font-size:14px;color:var(--brand-hi);background:none;border:0;padding:0 2px;min-height:44px;margin:-12px 0}
+.btn{min-height:44px;height:44px;padding:0 16px;font-size:15px;border-radius:12px}
+.btn.sm{height:36px;min-height:36px;position:relative;font-size:14px;padding:0 12px}
+.btn.sm::before{content:"";position:absolute;inset:-4px -2px}
+.sw{width:51px;height:31px;border-radius:16px}
+.sw::after{width:27px;height:27px;top:2px;left:2px}
+.sw.on::after{left:22px}
+.home-ind{width:134px;height:5px;border-radius:3px;background:rgba(255,255,255,.7);margin:28px auto 0}
+.logout{width:100%;height:50px;border-radius:14px;border:1px solid rgba(255,110,100,.28);background:var(--danger-bg);color:var(--danger);font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px}
+
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.kpi{padding:16px;display:flex;flex-direction:column;gap:10px;min-height:132px}
+.kpi-t{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--t2);font-weight:500}
+.kpi-v{font-size:21px;font-weight:700;letter-spacing:-.02em;line-height:1.15;display:flex;align-items:center;gap:8px}
+.kpi-s{font-size:12.5px;color:var(--t3)}
+.kpi-f{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.kpi.sec{flex-direction:row;align-items:center;gap:14px;background:linear-gradient(150deg,rgba(40,52,110,.95),rgba(24,28,54,.95));border-color:rgba(var(--brand-rgb),.3)}
+.kpi.sec .kpi-txt{display:flex;flex-direction:column;gap:3px;min-width:0}
+.ring{position:relative;width:64px;height:64px;flex:none}
+.ring svg{transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:15px;font-weight:700}
+.lnk{display:inline-flex;align-items:center;gap:3px;color:var(--brand-hi);font-size:13px;font-weight:550;border:0;background:none;padding:0;height:auto}
+.lnk .i{width:14px;height:14px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:16px;align-items:stretch;margin-bottom:16px}
+.grid2>.card{display:flex;flex-direction:column}
+.grid2>.card>.foot,.grid2>.card>.cardfoot{margin-top:auto}
+.okt{color:var(--ok);font-weight:550}
+.rows{padding:6px 0 6px}
+.row{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 18px;position:relative}
+.row+.row::before{content:"";position:absolute;top:0;left:62px;right:18px;height:1px;background:var(--hair)}
+.row .lab{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.row .lab small{font-size:12.5px;color:var(--t3)}
+.row .lab b{font-size:14.5px;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .lab b.mono{font-size:13.5px;font-weight:500}
+.row .act{display:flex;align-items:center;gap:8px;flex:none}
+.row .st{display:inline-flex;align-items:center;gap:7px}
+.foot{font-size:12.5px;color:var(--t3);padding:2px 18px 16px;display:flex;align-items:center;gap:7px}
+.foot .i{width:14px;height:14px}
+.bar{height:6px;border-radius:3px;background:rgba(255,255,255,.08);margin:12px 18px 4px;overflow:hidden}
+.bar i{display:block;height:100%;width:75%;border-radius:3px;background:linear-gradient(90deg,#587af5,#8fa6ff)}
+.split{height:1px;background:var(--hair);margin:4px 18px}
+.g-tile{background:#fff}
+.a-tile{background:#000;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+.cardfoot{padding:4px 18px 16px}
+.mgmt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:12px 18px 18px}
+.mg{background:var(--inset);border:1px solid var(--hair);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.mg h4{margin:0;font-size:14px;font-weight:600}
+.mg p{margin:0;font-size:12.5px;color:var(--t3);line-height:1.45;flex:1}
+.mg .btn{align-self:flex-start}
+
+.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:4px 0 0}
+.kpi{min-height:118px;padding:14px}
+.kpi.sec{grid-column:1/-1;min-height:0}
+.kpi-v{font-size:19px}
+.card-h{padding:14px 16px 0}
+.row{padding:8px 16px;min-height:62px}
+.row+.row::before{left:60px;right:16px}
+.foot{padding:2px 16px 14px}
+.bar{margin:12px 16px 4px}.split{margin:4px 16px}
+.cardfoot{padding:4px 16px 16px}.cardfoot .btn{width:100%}
+.mgmt{grid-template-columns:1fr;padding:10px 16px 16px}
+.mg{flex-direction:row;align-items:center;flex-wrap:wrap}
+.mg .txt{flex:1;min-width:0}
+.btn.ghost.sm::before{inset:-7px -2px}
+.chev{color:var(--t3)}</style></head>
+<body><div class="ph-win">
+<div class="stb"><span>9:41</span><span class="stb-r"><svg width="18" height="12" viewBox="0 0 18 12" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1" fill="#fff"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="#fff"/><rect x="10" y="3" width="3" height="9" rx="1" fill="#fff"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#fff"/></svg><svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"><path d="M8 11.5l2.3-2.6a3.3 3.3 0 00-4.6 0L8 11.5zM3.9 7.1a5.9 5.9 0 018.2 0l1.6-1.8a8.4 8.4 0 00-11.4 0l1.6 1.8zM.6 3.4a11 11 0 0114.8 0L16 2.7l-.6-.7A12.2 12.2 0 00.6 2L0 2.7l.6.7z" fill="#fff"/></svg><svg width="27" height="13" viewBox="0 0 27 13" aria-hidden="true"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="rgba(255,255,255,.45)"/><rect x="2" y="2" width="18" height="9" rx="2" fill="#fff"/><rect x="25" y="4.5" width="1.6" height="4" rx=".8" fill="rgba(255,255,255,.45)"/></svg></span></div>
+<header class="nb"><button class="nb-back"><svg class="i " width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5.5L8.5 12l6.5 6.5"/></svg>Ayarlar</button><h1>Hesabım</h1><span></span></header>
+<div class="pw">
+
+
+<div class="kpis">
+  <div class="card kpi sec">
+    <div class="ring"><svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="6"/><circle cx="32" cy="32" r="27" fill="none" stroke="url(#rg)" stroke-width="6" stroke-linecap="round" stroke-dasharray="127.2 169.6"/><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8fa6ff"/><stop offset="1" stop-color="#587af5"/></linearGradient></defs></svg><b>3/4</b></div>
+    <div class="kpi-txt"><span class="kpi-s">Hesap güvenliği</span><span class="kpi-v">İyi</span><button class="lnk">Bir adım kaldı<svg class="i " width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></button></div>
+  </div>
+  <div class="card kpi">
+    <div class="kpi-t"><span class="tile c-blue"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="5" width="15" height="10.5" rx="1.6"/><path d="M2.5 19h19"/></svg></span>Aktif oturum</div>
+    <div><div class="kpi-v">3 cihaz</div><div class="kpi-s">Son giriş 2 dk önce</div></div>
+  </div>
+  <div class="card kpi">
+    <div class="kpi-t"><span class="tile c-purple"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="2.2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg></span>Üyelik</div>
+    <div><div class="kpi-v">1 yıl 48 gün</div><div class="kpi-s">12 Ekim 2025'ten beri</div></div>
+  </div>
+  
+</div>
+<div class="psec">Hesap bilgileri</div>
+<section class="card" aria-labelledby="h-det">
+  
+  <div class="rows">
+    <div class="row"><span class="tile t-soft"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.8"/><path d="M15.8 12v1.4a2.6 2.6 0 005.2 0V12a9 9 0 10-3.6 7.2"/></svg></span><span class="lab"><small>Kullanıcı adı</small><b>@admin</b></span><span class="act"><span class="chip" title="Bu hesabın kullanıcı adı yönetici erişimine bağlı, değiştirilemez."><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 017 0v3"/></svg>Kilitli</span></span></div>
+    <div class="row"><span class="tile t-soft"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2.2"/><path d="M4.5 7.2l7.5 5.6 7.5-5.6"/></svg></span><span class="lab"><small>E-posta · <span class="okt">Doğrulandı</span></small><b>ornek@descall.com</b></span><span class="act"><button class="btn sm">Değiştir</button></span></div>
+    <div class="row"><span class="tile t-soft"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 4L7.5 20M16.5 4l-2 16M4.5 9h16M3.5 15h16"/></svg></span><span class="lab"><small>Kullanıcı kimliği</small><b class="mono" title="8f3c2a71-4b9e-4d2a-9c61-2f7e5b0d13a4">8f3c2a71-4b9e-4d2a-9c61-2f7e5b0d13a4</b></span><span class="act"><button class="btn sm" aria-label="Kimliği kopyala"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.2"/><path d="M15.5 8.5V6.2A2.2 2.2 0 0013.3 4H6.2A2.2 2.2 0 004 6.2v7.1a2.2 2.2 0 002.2 2.2h2.3"/></svg>Kopyala</button></span></div>
+    <div class="row"><span class="tile t-soft"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12h4l2-5 4 10 2-5h5"/></svg></span><span class="lab"><small>Durum</small><b class="st"><span class="dot" style="width:9px;height:9px"></span>Çevrimiçi</b></span><span class="act"><button class="btn sm">Değiştir<svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button></span></div>
+  </div>
+  <div class="foot"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8h.01"/></svg>Kullanıcı adın yönetici erişimine bağlı olduğu için değiştirilemez.</div>
+</section>
+<div class="psec">Güvenlik kontrolü<span class="chip brand" style="text-transform:none;letter-spacing:0">3/4 tamam</span></div>
+<section class="card" aria-labelledby="h-sec">
+  
+  <div class="bar" style="margin-top:16px" role="progressbar" aria-valuenow="75" aria-valuemin="0" aria-valuemax="100" aria-label="Güvenlik kontrolü"><i></i></div>
+  <div class="rows">
+    <div class="row"><span class="tile t-ok"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="lab"><b>E-posta doğrulandı</b><small>12 Ekim 2025</small></span></div>
+    <div class="row"><span class="tile t-ok"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="lab"><b>Güçlü şifre</b><small>Son değişiklik 3 ay önce</small></span><span class="act"><button class="btn sm">Değiştir</button></span></div>
+    <div class="row"><span class="tile t-ok"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="lab"><b>İki adımlı doğrulama</b><small>Doğrulama uygulaması ile açık</small></span></div>
+    <div class="row"><span class="tile t-warn"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l8.5-8.5"/><path d="M16 7l2.5 2.5M13.8 9.2l1.8 1.8"/></svg></span><span class="lab"><b>Kurtarma kodları azaldı</b><small>10 koddan 2'si kaldı</small></span><span class="act"><button class="btn sm primary">Yenile</button></span></div>
+  </div>
+  <div class="split"></div>
+  <div class="row"><span class="tile t-soft"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.2 16.5v-5a5.8 5.8 0 0111.6 0v5l1.7 1.8H4.5l1.7-1.8z"/><path d="M10 20.5a2.2 2.2 0 004 0"/></svg></span><span class="lab"><b>Yeni giriş uyarısı</b><small>Yeni bir cihazdan girişte e-posta gönder</small></span><button class="sw on" role="switch" aria-checked="true" aria-label="Yeni giriş uyarısı"></button></div>
+</section>
+<div class="psec">Aktif oturumlar<button class="lnk">Tümünü gör</button></div>
+<section class="card" aria-labelledby="h-ses">
+  
+  <div class="rows">
+    <div class="row"><span class="tile t-brand"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="5" width="15" height="10.5" rx="1.6"/><path d="M2.5 19h19"/></svg></span><span class="lab"><b>Windows</b><small>Uygulama · İstanbul · Şu an</small></span><span class="act"><span class="chip brand">Bu cihaz</span></span></div>
+    <div class="row"><span class="tile t-soft"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2.4"/><path d="M10.8 18h2.4"/></svg></span><span class="lab"><b>iPhone 15</b><small>Uygulama · Ankara · 3 sa önce</small></span><span class="act"><button class="btn sm">Çıkış yap</button></span></div>
+    <div class="row"><span class="tile t-soft"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2.2"/><path d="M3 9h18"/><path d="M6 6.8h.01M8.5 6.8h.01"/></svg></span><span class="lab"><b>Chrome · macOS</b><small>Tarayıcı · İzmir · 2 gün önce</small></span><span class="act"><button class="btn sm">Çıkış yap</button></span></div>
+  </div>
+  <div class="cardfoot"><button class="btn"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4.5H6.5a2 2 0 00-2 2v11a2 2 0 002 2H10"/><path d="M15 8l4 4-4 4"/><path d="M19 12H9.5"/></svg>Diğer tüm oturumlardan çık</button></div>
+</section>
+<div class="psec">Giriş yöntemleri</div>
+<section class="card" aria-labelledby="h-met">
+  
+  <div class="rows">
+    <div class="row"><span class="tile t-soft"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l8.5-8.5"/><path d="M16 7l2.5 2.5M13.8 9.2l1.8 1.8"/></svg></span><span class="lab"><b>Şifre</b><small>Kullanıcı adı veya e-posta ile</small></span><span class="act"><span class="chip ok">Açık</span></span></div>
+    <div class="row"><span class="tile g-tile"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 01-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0012 22z"/><path fill="#FBBC05" d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 000 9.2L6.4 14z"/><path fill="#EA4335" d="M12 6c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 003.1 7.4L6.4 10C7.2 7.7 9.4 6 12 6z"/></svg></span><span class="lab"><b>Google</b><small>ornek@descall.com</small></span><span class="act"><button class="btn sm">Kaldır</button></span></div>
+    <div class="row"><span class="tile a-tile"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M15.6 3c.1 1.1-.3 2.1-1 2.9-.7.8-1.7 1.3-2.7 1.2-.1-1 .4-2.1 1-2.8.7-.8 1.8-1.3 2.7-1.3zM18.9 16.6c-.5 1.1-.7 1.6-1.4 2.6-.9 1.4-2.1 3.1-3.7 3.1-1.4 0-1.7-.9-3.6-.9s-2.3.9-3.6.9c-1.5 0-2.7-1.6-3.6-3-2.5-3.8-2.7-8.3-1.2-10.7 1.1-1.7 2.8-2.7 4.4-2.7s2.7.9 4.1.9c1.3 0 2.1-.9 4-.9 1.4 0 2.9.8 4 2.1-3.5 1.9-2.9 6.9.6 8.6z"/></svg></span><span class="lab"><b>Apple</b><small>Bağlı değil</small></span><span class="act"><button class="btn sm">Bağla</button></span></div>
+  </div>
+  <div class="foot"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8h.01"/></svg>En az bir giriş yöntemi her zaman açık kalır.</div>
+</section>
+<div class="psec">Hesap yönetimi</div>
+<section class="card"><div class="rows">
+  <div class="row"><span class="tile c-teal"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19.5h14"/></svg></span><span class="lab"><b>Verilerimi indir</b><small>Tüm hesap verilerin tek dosyada</small></span><svg class="i chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></div>
+  <div class="row"><span class="tile c-indigo"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg></span><span class="lab"><b>Hesabı dondur</b><small>Giriş yapınca geri gelir</small></span><svg class="i chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></div>
+  <div class="row"><span class="tile t-danger"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 7h15"/><path d="M9.5 7V4.5h5V7"/><path d="M6.5 7l1 13h9l1-13"/><path d="M10 11v5.5M14 11v5.5"/></svg></span><span class="lab"><b style="color:var(--danger)">Hesabı sil</b><small>30 gün içinde geri alınabilir</small></span><svg class="i chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></div>
+</div></section>
+<div style="height:24px"></div>
+<button class="logout"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4.5H6.5a2 2 0 00-2 2v11a2 2 0 002 2H10"/><path d="M15 8l4 4-4 4"/><path d="M19 12H9.5"/></svg>Çıkış yap</button>
+</div>
+<div class="home-ind"></div>
+</div></body></html>
