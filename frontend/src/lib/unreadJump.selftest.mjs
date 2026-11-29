@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { separatorAbove, jumpTarget, headerOverlap, pillTopFor, JUMP_UNREAD_EVENT } from "./unreadJump.js";
+import { separatorAbove, jumpTarget, headerOverlap, pillTopFor, unreadStartIndex, JUMP_UNREAD_EVENT } from "./unreadJump.js";
 
 // The separator counts as "above" only while all of it is hidden under the header.
 assert.equal(separatorAbove({ sepBottom: 100, scrollerTop: 0, headerSpace: 120 }), true);
@@ -23,10 +23,23 @@ assert.equal(pillTopFor({ headerBottom: 128, hostTop: 0 }), 136);
 assert.equal(pillTopFor({ headerBottom: 160, hostTop: 100, gap: 10 }), 70);
 assert.equal(pillTopFor({}), 8);
 
+// The separator sits above the other person's first unread message: my own
+// replies in between are not counted (polish 28 Nov: the line landed above one of mine).
+const row = (id, from) => ({ id, from: { id: from } });
+const chat = [row(1, "a"), row(2, "me"), row(3, "a"), row(4, "a"), row(5, "me"), row(6, "a")];
+assert.equal(unreadStartIndex(chat, 3, "me"), 2, "3 unread from a: rows 3, 4, 6; row 5 (mine) is skipped");
+assert.equal(unreadStartIndex(chat, 1, "me"), 5);
+assert.equal(unreadStartIndex(chat, 0, "me"), -1);
+assert.equal(unreadStartIndex(chat, 9, "me"), 0, "more unread than loaded: the top");
+assert.equal(unreadStartIndex([], 2, "me"), -1);
+assert.equal(unreadStartIndex(chat, 2, null), 4, "no id: plain count from the end");
+assert.equal(unreadStartIndex([{ id: 1, sender_id: "a" }, { id: 2, sender_id: "me" }], 1, "me"), 0, "group rows carry sender_id");
+
 // Wiring in the message list: separator ref, pill on the chat panel, shortcut event.
 const here = dirname(fileURLToPath(import.meta.url));
 const list = readFileSync(join(here, "../components/chat/MessageList.jsx"), "utf8");
 assert.ok(list.includes('ref={unreadSepRef} className="message-unread-sep"'));
+assert.ok(list.includes("unreadStartIndex(msgs, unreadCount, myId)"), "the list places the separator with unreadStartIndex");
 assert.ok(list.includes("pinRef.current?.suspendPin?.(1600)"), "the jump suspends pin-to-bottom so it is not pulled back down");
 assert.ok(/createPortal\(\s*<div className="msg-unread-dock"/.test(list), "pill row lives on the chat panel (above the phone header fade)");
 assert.ok(list.includes("window.addEventListener(JUMP_UNREAD_EVENT, onJump)"));

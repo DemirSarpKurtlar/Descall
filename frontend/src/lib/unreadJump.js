@@ -63,3 +63,26 @@ export function jumpTarget({ scrollTop, sepTop, scrollerTop, headerSpace = 0, ga
 
 /** Window event the keyboard shortcut sends to the open message list. */
 export const JUMP_UNREAD_EVENT = "descall:jump-unread";
+
+/**
+ * Index of the first unread message: the separator goes right above it.
+ * `unreadCount` counts the other people's messages only, so my own replies in
+ * between are walked over instead of being counted (12 unread and 3 of my
+ * replies put the line 15 rows up, above their first message, never above one
+ * of mine). -1 when nothing is unread; 0 when more are unread than the loaded
+ * history holds.
+ */
+export function unreadStartIndex(messages, unreadCount, myId) {
+  const list = Array.isArray(messages) ? messages : [];
+  const want = Math.floor(Number(unreadCount) || 0);
+  if (want <= 0 || !list.length) return -1;
+  const mine = myId == null ? "" : String(myId);
+  let seen = 0;
+  for (let i = list.length - 1; i >= 0; i -= 1) {
+    const from = list[i]?.from?.id ?? list[i]?.sender_id ?? null;
+    if (mine && from != null && String(from) === mine) continue;
+    seen += 1;
+    if (seen === want) return i;
+  }
+  return 0;
+}
