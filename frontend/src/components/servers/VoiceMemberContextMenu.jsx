@@ -90,6 +90,8 @@ export default function VoiceMemberContextMenu({
       const next = placeContextMenu({
         x: menu.x || 12,
         y: menu.y || 12,
+        // Keyboard opening (menu key, Enter on the row's "…" button): under that element.
+        anchorRect: menu.rect || null,
         width: el.offsetWidth,
         height: el.scrollHeight,
         viewportWidth: window.innerWidth,
@@ -110,7 +112,7 @@ export default function VoiceMemberContextMenu({
       window.removeEventListener("resize", place);
       ro?.disconnect();
     };
-  }, [menu?.user, menu?.x, menu?.y, page]);
+  }, [menu?.user, menu?.x, menu?.y, menu?.rect, page]);
 
   if (!menu?.user) return null;
   const user = menu.user;

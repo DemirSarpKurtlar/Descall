@@ -9,11 +9,13 @@ import { formatNumber } from "../../../i18n/format.js";
 import { AuditMenu, Av } from "./AuditUi.jsx";
 import { OTHER_COLOR, SERIES_COLORS, chartScale, clock, handle, hourLabel } from "./auditModel.js";
 import { Trash2 } from "../../ui/Icon.jsx";
+import { contextMenuPoint } from "../../../lib/contextMenuPlacement";
 
 const VIEW_ICON = { all: List, critical: AlertTriangle, agent: Bot, economy: Coins, mine: User };
 
 export function ViewsRow({ builtins, saved, counts, activeId, onPick, onSave, onDelete, viewsReady, t, locale, me }) {
   const [menu, setMenu] = useState(null);
+  const [point, setPoint] = useState(null); // right-click: open at the pointer
   const anchor = useRef(null);
   const chip = (id, label, Icon, extra = {}) => (
     <button
@@ -27,6 +29,7 @@ export function ViewsRow({ builtins, saved, counts, activeId, onPick, onSave, on
           ? (e) => {
               e.preventDefault();
               anchor.current = e.currentTarget;
+              setPoint(contextMenuPoint(e));
               setMenu(extra.view);
             }
           : undefined
@@ -56,6 +59,7 @@ export function ViewsRow({ builtins, saved, counts, activeId, onPick, onSave, on
         open={Boolean(menu)}
         onClose={() => setMenu(null)}
         anchorRef={anchor}
+        point={point}
         align="left"
         width={220}
         label={t("auditLog.views.menu")}

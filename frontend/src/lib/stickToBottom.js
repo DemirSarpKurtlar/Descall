@@ -10,6 +10,14 @@
  *   layout, not intent, UNLESS a finger / wheel / scrollbar is driving it.
  *   (Before: any scroll during the ~300 ms keyboard animation kept a stale
  *   pin, and the next resize pulled the reader back down.)
+ * - So is the late scroll event of a write to the bottom: the browser sends it
+ *   at the next frame (on a busy machine well after 50 ms), and content added
+ *   in between (the older history of a tail-first open) made that same
+ *   position look "scrolled up". Recognised by position, not by time: the
+ *   scrollTop did not move since the last look, or it still is the bottom of
+ *   the content as it was then. (CI flake Nov 2026: the chat opened 5085 px
+ *   above the newest message, the height of the older rows, with the jump
+ *   button showing.)
  * - While pinned, any size change of the scroller (keyboard, composer growth,
  *   rotation) or of the content (new row, image load) re-pins in the same
  *   frame, before paint.
@@ -62,7 +70,22 @@ export function pinnedAfterScroll({ pinned, metrics, last = null, programmatic =
   // The viewport changed size (keyboard / visual viewport / composer): the
   // browser moved or clamped scrollTop, the user did not scroll.
   if (last && Math.abs(metrics.clientHeight - last.clientHeight) >= 1) return pinned;
+  if (lateLayoutScroll(metrics, last, threshold)) return pinned;
   return false;
+}
+
+/**
+ * A scroll event that reports no movement away from where the list was:
+ * scrollTop is where it was at the last look (the delayed event of our own
+ * write), or the content grew since and scrollTop still sits at the bottom
+ * of the content as it was then (someone else's write to the bottom, reported
+ * after rows were added). Content growing is layout, not the reader leaving.
+ */
+export function lateLayoutScroll(metrics, last, threshold = STICK_TO_BOTTOM_PX) {
+  if (!metrics || !last) return false;
+  if (Math.abs(metrics.scrollTop - last.scrollTop) < 1) return true;
+  const grew = metrics.scrollHeight - last.scrollHeight >= 1;
+  return grew && last.scrollHeight - metrics.scrollTop - metrics.clientHeight <= threshold;
 }
 
 /** Scroll behaviour for a pin caused by a new message. */
@@ -199,7 +222,7 @@ export function attachStickToBottom(scroller, {
     const metrics = readMetrics(scroller);
     const programmatic = now() < programmaticUntil;
     const driven = userDriven();
-    const layoutChange = Boolean(last) && Math.abs(metrics.clientHeight - last.clientHeight) >= 1;
+    const layoutChange = Boolean(last) && (Math.abs(metrics.clientHeight - last.clientHeight) >= 1 || lateLayoutScroll(metrics, last, threshold));
     pinned = pinnedAfterScroll({ pinned, metrics, last, programmatic, userDriven: driven, threshold });
     last = metrics;
     if (pinned && unseen) unseen = 0;

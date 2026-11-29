@@ -65,6 +65,7 @@ import { SOCKET_URL } from "../config/api";
 import { getToken } from "../lib/storage";
 import { getCallMinimized, setCallMinimized, subscribeCallMinimized } from "../lib/callMinimize";
 import { useAdaEnv } from "../hooks/useAdaEnv";
+import { contextMenuPoint } from "../lib/contextMenuPlacement";
 
 /*
  * Google Meet-style call overlay
@@ -119,8 +120,7 @@ export default function CallOverlay({ call, groupCall, me, groupName = "", onRet
     setUserMenu({
       user,
       sharing: Boolean(sharing || user.isScreenSharing || user.screenStream || user.isScreenSharing),
-      x: event?.clientX || 0,
-      y: event?.clientY || 0,
+      ...contextMenuPoint(event),
     });
   };
   const [copiedInfo, setCopiedInfo] = useState(false);

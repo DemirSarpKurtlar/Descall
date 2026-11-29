@@ -12,6 +12,7 @@ import { AlertTriangle, Calendar, ChevronLeft, ChevronRight, Clock, Eye, FlaskCo
 import { shop2Api } from "./adminShop2Api.js";
 import { auditTitle } from "./AuditView.jsx";
 import { Dialog, Pill, Popover, ReasonField, Seg, SetMark, Skel, Switch, useFmt, fdt } from "./ui.jsx";
+import { contextMenuPoint } from "../../../lib/contextMenuPlacement";
 import {
   RARITIES,
   RARITY_COLOR,
@@ -380,10 +381,10 @@ function Chart({ tl, sets, from, days, now, clashes, highlight, onOpenSet, onRec
                   type="button"
                   className={`as2-bar${recalled ? " is-recalled" : ""}${planned ? " is-planned" : ""}${draft ? " is-draft" : ""}${clashKeys.has(s.key) ? " is-clash" : ""}${hl ? " is-hl" : ""}${drag?.key === s.key && dragClash ? " is-dragclash" : ""}`}
                   style={{ left: pct(b.x0), width: pct(x1 - b.x0), top: `calc(${b.lane} * var(--lane-h) + 4px)`, "--p1": s.palette?.[1] || "#3a4a8f", "--p2": s.palette?.[2] || "#7a8fff", "--sold": `${Math.round(soldPct * 100)}%` }}
-                  onClick={(e) => setMenu({ set: s, x: e.clientX, y: e.clientY })}
+                  onClick={(e) => setMenu({ set: s, ...contextMenuPoint(e) })}
                   onContextMenu={(e) => {
                     e.preventDefault();
-                    setMenu({ set: s, x: e.clientX, y: e.clientY });
+                    setMenu({ set: s, ...contextMenuPoint(e) });
                   }}
                   data-testid={`as2-bar-${s.key}`}
                 >
@@ -477,7 +478,7 @@ function Chart({ tl, sets, from, days, now, clashes, highlight, onOpenSet, onRec
         </div>
       </div>
 
-      <Popover open={Boolean(menu)} onClose={() => setMenu(null)} anchorRef={menuAnchor} pos={menu ? { x: menu.x + 4, y: menu.y + 4 } : null} width={236} label={t("adminShop2.tl.menu")} testId="as2-bar-menu">
+      <Popover open={Boolean(menu)} onClose={() => setMenu(null)} anchorRef={menuAnchor} pos={menu ? { x: menu.x, y: menu.y, rect: menu.rect } : null} width={236} label={t("adminShop2.tl.menu")} testId="as2-bar-menu">
         <button type="button" className="as2-pop-it" onClick={() => act("edit")} data-autofocus="">
           <Pencil size={15} />
           {t("adminShop2.tl.m.edit")}

@@ -429,7 +429,7 @@ export default function AnnouncementsPage({ socket = null, onLiveCount = null })
             cols={cols}
             onOpen={(i) => act("open", i)}
             onDrop={onDrop}
-            onMenu={(item, anchor) => setMenu({ item, anchor })}
+            onMenu={(item, anchor, point = null) => setMenu({ item, anchor, point })}
             menuFor={menu?.item?.id}
             onCompose={() => openCompose()}
             dragging={dragging}
@@ -462,7 +462,7 @@ export default function AnnouncementsPage({ socket = null, onLiveCount = null })
             selectedId={selected?.id}
             onSelect={(i) => setSelectedId(i.id)}
             onPin={(i) => act("pin", i)}
-            onMenu={(item, anchor) => setMenu({ item, anchor })}
+            onMenu={(item, anchor, point = null) => setMenu({ item, anchor, point })}
             menuFor={menu?.item?.id}
             onReorderPins={reorderPins}
             filters={filters}
@@ -472,7 +472,7 @@ export default function AnnouncementsPage({ socket = null, onLiveCount = null })
         </div>
       )}
 
-      <Menu open={Boolean(menu)} anchorRef={menu?.anchor} onClose={() => setMenu(null)} items={menu ? menuItems(menu.item) : []} label={menu?.item?.title} width={300} testId="an-rowmenu" />
+      <Menu open={Boolean(menu)} anchorRef={menu?.anchor} point={menu?.point || null} onClose={() => setMenu(null)} items={menu ? menuItems(menu.item) : []} label={menu?.item?.title} width={300} testId="an-rowmenu" />
 
       <Drawer open={Boolean(drawerItem)} onClose={() => setDrawerId(null)} labelledBy="an-drawer-t" width={430} testId="an-drawer">
         <div className="an-drawer-hd">

@@ -14,6 +14,8 @@ import { removeGroupMember, setGroupMemberRole } from "../../api/groups";
 import { formatMessageClock, intlLocaleTag, parseAppDate } from "../../lib/datetime";
 import { getLocale } from "../../i18n/runtime";
 import { hapticSelection } from "../../lib/fluid/haptics";
+import { contextMenuAnchor } from "../../lib/contextMenuPlacement";
+import useContextMenuPlacement from "../../hooks/useContextMenuPlacement";
 import "./GroupMemberRemoval.css";
 
 /**
@@ -67,9 +69,11 @@ function GroupMemberMenu({ state, group, meId, friendIds, onClose, onAction }) {
   const isOwnerMe = groupRoleOf(group, meId) === "owner";
   const targetRole = groupRoleOf(group, member.id);
 
+  // A mouse right-click / click opens at the pointer (same rule as every context menu).
+  useContextMenuPlacement(ref, state.anchor, { enabled: Boolean(state.anchor), deps: [state] });
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el || !state.rect) return;
+    if (!el || !state.rect || state.anchor) return;
     const next = placeMemberMenu(state.rect, {
       width: el.offsetWidth || MENU_WIDTH,
       height: el.offsetHeight || 300,
@@ -124,7 +128,7 @@ function GroupMemberMenu({ state, group, meId, friendIds, onClose, onAction }) {
     <div
       ref={ref}
       className="server-member-menu gk-menu"
-      style={{ left: pos.x, top: pos.y }}
+      style={state.anchor ? undefined : { left: pos.x, top: pos.y }}
       role="menu"
       aria-label={t("gk.menuLabel", { name })}
     >
@@ -182,8 +186,11 @@ export function useGroupMemberMenu({ group, me, friends = null, onOpenProfile, o
     const rowEl = event?.currentTarget?.closest?.(".member-row, .group-info-member") || event?.currentTarget;
     const rect = rowEl?.getBoundingClientRect?.() || { left: 400, top: 120, right: 400, bottom: 160 };
     const pos = placeMemberMenu(rect, { vw: window.innerWidth, vh: window.innerHeight });
+    // Mouse: at the pointer. Finger tap and keyboard keep the row-anchored placement.
+    const at = contextMenuAnchor(event, rowEl, { touch: "rect" });
+    const anchor = at.rect ? null : at;
     try { hapticSelection(); } catch { /* optional */ }
-    setMenu({ member, rect, ...pos });
+    setMenu({ member, rect, anchor, ...pos });
   }, []);
 
   const closeMenu = useCallback(() => setMenu(null), []);

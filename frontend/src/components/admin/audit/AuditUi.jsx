@@ -8,6 +8,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Bot } from "../../ui/Icon.jsx";
 import { actionInfo, avatarStyle } from "./auditModel.js";
+import { placeContextMenu } from "../../../lib/contextMenuPlacement";
 import { iconFor } from "./auditIcons.js";
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -130,11 +131,14 @@ export function AuditMenu({ open, onClose, point = null, anchorRef = null, items
       const w = menu.offsetWidth;
       let top;
       let left;
+      let maxHeight;
       if (point) {
-        top = point.y;
-        left = point.x;
-        if (top + h > window.innerHeight - pad) top = Math.max(pad, point.y - h);
-        if (left + w > window.innerWidth - pad) left = Math.max(pad, point.x - w);
+        // Right-click: at the pointer, flipped / clamped at the window edges, scrolling
+        // when taller than the window (lib/contextMenuPlacement.js).
+        const p = placeContextMenu({ x: point.x, y: point.y, anchorRect: point.rect || null, width: w, height: Math.max(h, menu.scrollHeight), viewportWidth: window.innerWidth, viewportHeight: window.innerHeight, margin: pad });
+        top = p.top;
+        left = p.left;
+        maxHeight = p.maxHeight;
       } else {
         const r = anchorRef?.current?.getBoundingClientRect?.();
         if (!r) return;
@@ -143,7 +147,7 @@ export function AuditMenu({ open, onClose, point = null, anchorRef = null, items
         left = align === "left" ? r.left : r.right - w;
         left = Math.max(pad, Math.min(left, window.innerWidth - w - pad));
       }
-      setPos({ top, left, visible: true });
+      setPos({ top, left, maxHeight, visible: true });
     };
     place();
     window.addEventListener("resize", place);
@@ -201,7 +205,7 @@ export function AuditMenu({ open, onClose, point = null, anchorRef = null, items
       role="menu"
       aria-label={label}
       data-testid={testId}
-      style={{ top: pos.top, left: pos.left, width, visibility: pos.visible ? "visible" : "hidden" }}
+      style={{ top: pos.top, left: pos.left, width, maxHeight: pos.maxHeight, overflowY: pos.maxHeight ? "auto" : undefined, visibility: pos.visible ? "visible" : "hidden" }}
       onContextMenu={(e) => e.preventDefault()}
     >
       {items.map((it, i) =>
