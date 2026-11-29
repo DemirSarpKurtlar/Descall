@@ -1,7 +1,7 @@
 /**
  * Extra fields every sign-up request carries (register, Google, Apple), read by
  * backend routes/auth.js:
- *   clientPlatform  web | electron | ios | ipad | android. A Capacitor WebView sends
+ *   clientPlatform  web | electron | tauri | ios | ipad | android. A Capacitor WebView sends
  *                   a plain Safari / Chrome user agent, so without this hint the iOS
  *                   and Android apps were stored as web_mobile (users.signup_platform).
  *   inviteCode      the server / vanity / group invite that is waiting for this
@@ -10,7 +10,7 @@
  * Dependency-free apart from serverInviteRoute.js, so the marketing entry stays small.
  */
 import { peekPendingLanding } from "./serverInviteRoute.js";
-import { isDesktopShell } from "./desktopShell.js";
+import { isDesktopShell, isTauriShell } from "./desktopShell.js";
 
 function currentWindow(win) {
   if (win !== undefined) return win;
@@ -21,6 +21,8 @@ export function signupClientPlatform(win) {
   const w = currentWindow(win);
   if (!w) return "web";
   try {
+    // The Rust desktop app mirrors the Electron bridge: ask for it first.
+    if (isTauriShell(w)) return "tauri";
     if (isDesktopShell(w)) return "electron";
     const cap = w.Capacitor;
     const native = cap && typeof cap.isNativePlatform === "function" ? cap.isNativePlatform() : false;

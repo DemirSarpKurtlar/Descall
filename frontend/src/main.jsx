@@ -64,6 +64,10 @@ if (isCapacitorNativeShell()) {
   import("./lib/fluid/haptics.js")
     .then((mod) => mod.installIosHapticHints())
     .catch(() => {});
+  // Android: Google Play install referrer, once per install, for the sign-up source.
+  import("./lib/installReferrer.js")
+    .then((mod) => mod.captureInstallReferrer())
+    .catch(() => {});
 } else if (typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent || "")) {
   // Android Chrome: the back gesture closes an open menu / sheet before it
   // leaves the screen under it (one history entry per open layer).

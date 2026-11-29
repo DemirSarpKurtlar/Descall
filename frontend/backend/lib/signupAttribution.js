@@ -5,6 +5,8 @@
  * Google OAuth is never treated as Google Ads.
  */
 
+const { templatePath, refHost, CLICK_IDS } = require("./signupTouch");
+
 const MAX_FIELD = 128;
 const MAX_URL = 512;
 const MAX_CLICK_ID = 200;
@@ -116,6 +118,8 @@ function classifyAcquisitionSource(raw = {}) {
   if (host.includes("tiktok.com")) return "tiktok";
   if (host.includes("bing.com")) return "bing_organic";
   if (host.includes("yahoo.")) return "yahoo";
+  if (/(^|\.)yandex\.[a-z.]+$|(^|\.)ya\.ru$/.test(host)) return "yandex";
+  if (/(^|\.)duckduckgo\.com$/.test(host)) return "duckduckgo";
   if (isOwnHost(host)) return raw.invitedBy ? "referral" : "direct";
   if (host) return "other";
   return raw.invitedBy ? "referral" : "direct";
@@ -129,6 +133,43 @@ function inferMedium(raw = {}, source) {
   if (source === "direct") return "none";
   if (raw.referrer) return "referral";
   return "";
+}
+
+function pickReferrer(raw) {
+  const direct = safeUrl(raw.referrer, { allowExternal: true });
+  const hop = safeUrl(raw.hop_referrer, { allowExternal: true });
+  if (hop && isOwnHost(referrerHost(direct))) return hop;
+  return direct;
+}
+
+/** "https://www.google.com/search?q=..." -> "https://google.com/" (host only, no path or query). */
+function referrerOrigin(referrer) {
+  const host = refHost(referrer);
+  return host && !host.startsWith("android-app:") ? `https://${host}/` : host || "";
+}
+
+/**
+ * Stored landing URL: our origin + the path with ids and names masked + utm_* values and
+ * click id names only ("?gclid=1"). Invite codes, usernames and other query values are dropped.
+ */
+function privateLanding(landingPage, landingPath) {
+  let url = null;
+  try {
+    url = landingPage ? new URL(landingPage) : null;
+  } catch {
+    url = null;
+  }
+  if (!url) return templatePath(landingPath) || "";
+  const params = new URLSearchParams();
+  for (const [k, v] of url.searchParams) {
+    const key = k.toLowerCase();
+    if (/^utm_(source|medium|campaign|term|content)$/.test(key)) {
+      const value = clamp(v, 64);
+      if (value && !/@/.test(value)) params.set(key, value);
+    } else if (CLICK_IDS.includes(key) && v) params.set(key, "1");
+  }
+  const qs = params.toString();
+  return `${url.origin}${templatePath(url.pathname) || "/"}${qs ? `?${qs}` : ""}`.slice(0, MAX_URL);
 }
 
 function sanitizeAttributionSnapshot(raw = {}) {
@@ -170,7 +211,9 @@ function sanitizeAttributionSnapshot(raw = {}) {
     utm_content: clamp(raw.utm_content, MAX_FIELD),
     gclid: clamp(raw.gclid, MAX_CLICK_ID),
     fbclid: clamp(raw.fbclid, MAX_CLICK_ID),
-    referrer: safeUrl(raw.referrer, { allowExternal: true }),
+    // Our own redirect (index.html locale mirror, /invite/:code) hides the real referrer;
+    // the client keeps it as hop_referrer (src/lib/attribution.js).
+    referrer: pickReferrer(raw),
     landing_page: landingPage,
     landing_path: landingPath,
     captured_at: capturedAt,
@@ -204,10 +247,11 @@ function snapshotColumns(prefix, snap) {
     [`${prefix}_campaign`]: clean.utm_campaign || null,
     [`${prefix}_term`]: clean.utm_term || null,
     [`${prefix}_content`]: clean.utm_content || null,
-    [`${prefix}_gclid`]: clean.gclid || null,
-    [`${prefix}_fbclid`]: clean.fbclid || null,
-    [`${prefix}_landing_page`]: clean.landing_page || clean.landing_path || null,
-    [`${prefix}_referrer`]: clean.referrer || null,
+    // Presence only: a click id is never stored (privacy, 28 Nov 2026).
+    [`${prefix}_gclid`]: clean.gclid ? "1" : null,
+    [`${prefix}_fbclid`]: clean.fbclid ? "1" : null,
+    [`${prefix}_landing_page`]: privateLanding(clean.landing_page, clean.landing_path) || null,
+    [`${prefix}_referrer`]: referrerOrigin(clean.referrer) || null,
     [`${prefix}_at`]: at,
   };
 }
@@ -407,4 +451,6 @@ module.exports = {
   countryFromHeaders,
   geoFromHeaders,
   isIanaTimeZone,
+  privateLanding,
+  referrerOrigin,
 };
