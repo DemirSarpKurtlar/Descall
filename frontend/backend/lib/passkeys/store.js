@@ -270,6 +270,13 @@ function createMemoryStore({ unavailable = false, noExtras = false } = {}) {
     },
     async insertCredential(row) {
       guard();
+      // passkey_credentials_credential_id_check (20261128b): base64url, 16..1400 characters.
+      const id = String(row?.credential_id || "");
+      if (!/^[A-Za-z0-9_-]+$/.test(id) || id.length < 16 || id.length > 1400) {
+        const bad = new Error('new row for relation "passkey_credentials" violates check constraint "passkey_credentials_credential_id_check"');
+        bad.code = "23514";
+        throw bad;
+      }
       if ([...creds.values()].some((r) => r.credential_id === row.credential_id)) {
         const dup = new Error("This passkey is already registered.");
         dup.code = "DUPLICATE";

@@ -542,6 +542,55 @@ async function signIn(auth, o = {}) {
     assert.equal(last.status, 429);
   }
 
+  // iPhone bug report (28 Nov 2026, TestFlight 4.2.2): the passkey was made on the phone,
+  // the challenge was used up, then the insert failed in the database (the credential_id
+  // check Postgres could not run, 20261128b) and the app showed "Bir seyler ters gitti".
+  // The answer must name what happened (SAVE_FAILED), never leak the database text, and a
+  // second try with a working database must go through with new options.
+  {
+    const base = createMemoryStore();
+    const realInsert = base.insertCredential;
+    let failInsert = true;
+    store = {
+      ...base,
+      async insertCredential(row) {
+        if (!failInsert) return realInsert(row);
+        const err = new Error("invalid regular expression: invalid repetition count(s)");
+        err.code = "2201B";
+        throw err;
+      },
+    };
+    await start();
+    const quiet = console.error;
+    const logged = [];
+    console.error = (...a) => logged.push(a.join(" "));
+    let r;
+    try {
+      r = await registerPasskey(createSoftAuthenticator({ aaguid: "fbfc3007-154e-4ecc-8c0b-6e020557d7bd" }), UID.tfa, { platform: "ios" });
+    } finally {
+      console.error = quiet;
+    }
+    assert.equal(r.status, 500, JSON.stringify(r.body));
+    assert.equal(r.body.code, "SAVE_FAILED", "the client can tell the person the passkey was not saved");
+    assert.doesNotMatch(JSON.stringify(r.body), /regular expression|2201B/, "no database text in the answer");
+    assert.ok(logged.some((l) => l.includes("save failed") && l.includes("2201B")), "the log keeps the database code");
+    assert.equal((await call("GET", "/", { user: UID.tfa })).body.passkeys.length, 0);
+    failInsert = false;
+    const again = await registerPasskey(createSoftAuthenticator({ aaguid: "fbfc3007-154e-4ecc-8c0b-6e020557d7bd" }), UID.tfa, { platform: "ios" });
+    assert.equal(again.status, 201, JSON.stringify(again.body));
+    assert.equal(again.body.passkey.platform, "ios");
+  }
+
+  // The memory store keeps the database's credential_id rule (base64url, 16..1400).
+  {
+    const s = createMemoryStore();
+    const row = { user_id: UID.a, public_key: "A".repeat(64), name: "x" };
+    for (const id of ["short", "A".repeat(1401), `${"A".repeat(20)}=`]) {
+      await assert.rejects(() => s.insertCredential({ ...row, credential_id: id }), (e) => e.code === "23514", id.slice(0, 12));
+    }
+    for (const n of [16, 27, 43, 1364, 1400]) assert.ok(await s.insertCredential({ ...row, credential_id: "A".repeat(n - 1) + String(n % 10) }));
+  }
+
   // Migration not applied: 503 and no crash.
   {
     store = createMemoryStore({ unavailable: true });
