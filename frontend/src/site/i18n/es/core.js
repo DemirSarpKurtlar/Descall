@@ -227,7 +227,6 @@ export default {
   "Not a bot marketplace (yet)": "No es un mercado de bots (todavía)",
   "Not taken": "Libre",
   "Notify me": "Avisarme",
-  "One card, no steps": "Una tarjeta, sin pasos",
   "Open menu": "Abrir menú",
   "Open my account": "Abrir mi cuenta",
   "Open {name}": "Abrir {name}",

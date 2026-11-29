@@ -50,6 +50,7 @@
 		A4A0001A2F60000100D35C0A /* NotificationService.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A4A0000C2F60000100D35C0A /* NotificationService.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		A4A0001B2F60000100D35C0A /* NotificationContent.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A4A0000D2F60000100D35C0A /* NotificationContent.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		A4B000112F60000100D35C0A /* DescallToastLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4B000012F60000100D35C0A /* DescallToastLogic.swift */; };
+		C3D1A0112F80000100E35C0A /* DescallLaunchLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3D1A0012F80000100E35C0A /* DescallLaunchLogic.swift */; };
 		A4B000122F60000100D35C0A /* DescallToastCapsule.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4B000022F60000100D35C0A /* DescallToastCapsule.swift */; };
 		A4B000132F60000100D35C0A /* DescallToastPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4B000032F60000100D35C0A /* DescallToastPlugin.swift */; };
 		A4B000142F60000100D35C0A /* DescallDeepLinkPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4B000042F60000100D35C0A /* DescallDeepLinkPlugin.swift */; };
@@ -293,6 +294,7 @@
 		A4A0000C2F60000100D35C0A /* NotificationService.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = NotificationService.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		A4A0000D2F60000100D35C0A /* NotificationContent.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = NotificationContent.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		A4B000012F60000100D35C0A /* DescallToastLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DescallToastLogic.swift; sourceTree = "<group>"; };
+		C3D1A0012F80000100E35C0A /* DescallLaunchLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DescallLaunchLogic.swift; sourceTree = "<group>"; };
 		A4B000022F60000100D35C0A /* DescallToastCapsule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DescallToastCapsule.swift; sourceTree = "<group>"; };
 		A4B000032F60000100D35C0A /* DescallToastPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DescallToastPlugin.swift; sourceTree = "<group>"; };
 		A4B000042F60000100D35C0A /* DescallDeepLinkPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DescallDeepLinkPlugin.swift; sourceTree = "<group>"; };
@@ -553,6 +555,7 @@
 				A4A000042F60000100D35C0A /* DescallNotifyPlugin.swift */,
 				A4A000052F60000100D35C0A /* DescallNotifyDemo.swift */,
 				A4B000012F60000100D35C0A /* DescallToastLogic.swift */,
+				C3D1A0012F80000100E35C0A /* DescallLaunchLogic.swift */,
 				A4B000022F60000100D35C0A /* DescallToastCapsule.swift */,
 				A4B000032F60000100D35C0A /* DescallToastPlugin.swift */,
 				A4B000042F60000100D35C0A /* DescallDeepLinkPlugin.swift */,
@@ -1032,6 +1035,7 @@
 				A4A000112F60000100D35C0A /* DescallNotifyPlugin.swift in Sources */,
 				A4A000122F60000100D35C0A /* DescallNotifyDemo.swift in Sources */,
 				A4B000112F60000100D35C0A /* DescallToastLogic.swift in Sources */,
+				C3D1A0112F80000100E35C0A /* DescallLaunchLogic.swift in Sources */,
 				A4B000122F60000100D35C0A /* DescallToastCapsule.swift in Sources */,
 				A4B000132F60000100D35C0A /* DescallToastPlugin.swift in Sources */,
 				A4B000142F60000100D35C0A /* DescallDeepLinkPlugin.swift in Sources */,

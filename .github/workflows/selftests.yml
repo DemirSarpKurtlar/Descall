@@ -108,6 +108,12 @@ jobs:
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/ios-keyboard
         run: node e2e/iosKeyboardLayout.e2e.cjs --dist=dist-e2e
+      - name: iPhone app sign-in start-up, bottom strip and keyboard e2e (390x844, iPhone SE)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/ios-auth
+        run: node e2e/iosAuthStartup.e2e.cjs --dist=dist-e2e
       - name: Server invite links e2e (desktop + iPhone)
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
@@ -384,6 +390,15 @@ jobs:
           fi
           swiftc -o "$RUNNER_TEMP/ncl" ios/App/App/DescallNativeCallLogic.swift ios/selftest/main.swift
           "$RUNNER_TEMP/ncl"
+      - name: Launch logic selftest (Swift, idle audio category / splash plan)
+        run: |
+          set -euo pipefail
+          if ! command -v swiftc >/dev/null 2>&1; then
+            echo "::warning::swiftc not on this runner; the iOS Build check runs this test on macOS."
+            exit 0
+          fi
+          swiftc -o "$RUNNER_TEMP/ll" ios/App/App/DescallLaunchLogic.swift ios/selftest/launch/main.swift
+          "$RUNNER_TEMP/ll"
 
   # Promo codes: the redemption logic lives in Postgres functions, so run the migration
   # and the atomic/race tests against a throwaway Postgres (never Supabase).

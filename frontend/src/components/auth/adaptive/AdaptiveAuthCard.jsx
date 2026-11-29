@@ -681,7 +681,6 @@ export default function AdaptiveAuthCard({
       <form className="asu-step" onSubmit={submitStart} noValidate key="start">
         <div className="asu-title">
           <h2>{t("Let's get started")}</h2>
-          <span>{t("One card, no steps")}</span>
         </div>
         {inviteRef ? (
           <p className="asu-morph">

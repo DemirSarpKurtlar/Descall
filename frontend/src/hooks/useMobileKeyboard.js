@@ -25,6 +25,17 @@ if (typeof window !== "undefined") {
   window.__descallNativeKeyboard = setNativeKeyboardInset;
 }
 
+/** What Swift last reported: keyboard overlap and web view height, in points. */
+export function nativeKeyboardState() {
+  return { inset: nativeKeyboardInset, viewHeight: nativeViewHeight };
+}
+
+/** Called on every native keyboard report; returns the unsubscribe. */
+export function subscribeNativeKeyboard(fn) {
+  nativeKeyboardListeners.add(fn);
+  return () => nativeKeyboardListeners.delete(fn);
+}
+
 function resetScroll() {
   try {
     window.scrollTo(0, 0);

@@ -235,6 +235,21 @@ async function main() {
     check(!raw, `${where}: no raw catalog key on the card (${raw ? raw[0] : ''})`);
   }
 
+  // Phone keyboard (headless Chromium has none): the Swift bridge reports the overlap and the
+  // viewport shrinks by it, as iOS 26 WebKit does (resizes-content).
+  const PHONE_KB = 336;
+  async function openPhoneKeyboard(page, vp) {
+    await page.evaluate(([kb, h]) => window.__descallNativeKeyboard?.(kb, h), [PHONE_KB, vp.height]);
+    await page.setViewportSize({ width: vp.width, height: vp.height - PHONE_KB });
+    await page.waitForTimeout(400);
+  }
+  async function closePhoneKeyboard(page, vp) {
+    await page.evaluate(() => document.activeElement?.blur());
+    await page.evaluate((h) => window.__descallNativeKeyboard?.(0, h), vp.height);
+    await page.setViewportSize(vp);
+    await page.waitForTimeout(500);
+  }
+
   async function pickBirth(page, d, m, y) {
     for (const [id, value] of [['asu-birth-day', d], ['asu-birth-month', m], ['asu-birth-year', y]]) {
       await page.locator(`#${id}`).click();
@@ -402,7 +417,8 @@ async function main() {
       const phoneShots = [];
       const vp = { width: 393, height: 852 };
       const states = [
-        async (page) => { await page.fill('#asu-identifier', 'demir.kaya@g'); await page.locator('.asu-chip').first().waitFor({ timeout: 5000 }); },
+        // Keyboard open in the first field (the layout follows the real keyboard, not focus).
+        async (page) => { await page.fill('#asu-identifier', 'demir.kaya@g'); await page.locator('.asu-chip').first().waitFor({ timeout: 5000 }); await openPhoneKeyboard(page, vp); },
         async (page) => {
           await page.fill('#asu-identifier', 'demir.kaya@gmail.com');
           await page.click('button[type=submit]:has-text("Devam")');
@@ -447,7 +463,7 @@ async function main() {
       const ctx = await browser.newContext({ viewport: { width: 4 * 393 + 5 * 28, height: 852 + 56 }, deviceScaleFactor: 1 });
       const page = await ctx.newPage();
       const imgs = phoneShots.map((f) => `<img src="data:image/png;base64,${fs.readFileSync(f).toString('base64')}">`).join('');
-      await page.setContent(`<html><body style="margin:0;background:#0a0b10;display:flex;gap:28px;padding:28px;box-sizing:border-box">${imgs.replace(/<img /g, '<img style="width:393px;height:852px;border-radius:44px;box-shadow:0 0 0 8px #1c1d25,0 30px 70px -25px #000" ')}</body></html>`);
+      await page.setContent(`<html><body style="margin:0;background:#0a0b10;display:flex;gap:28px;padding:28px;box-sizing:border-box">${imgs.replace(/<img /g, '<img style="width:393px;height:852px;object-fit:contain;object-position:top;background:#0b0c12;border-radius:44px;box-shadow:0 0 0 8px #1c1d25,0 30px 70px -25px #000" ')}</body></html>`);
       await page.waitForTimeout(300);
       await shot(page, 'phone-states.jpg', { fullPage: true });
       await ctx.close();
@@ -477,14 +493,17 @@ async function main() {
       if (vp.width === 393) {
         // (1) what the field reads the input as, (2) typo fix chip with one tap
         await page.locator('#asu-identifier').click();
+        check(!(await page.locator('.asu-ptop').isVisible()) && (await page.locator('.asu-head').isVisible()), `${tag}: focus alone (no keyboard yet) keeps the layout`);
+        await openPhoneKeyboard(page, vp);
         await page.keyboard.type('deniz@gmial.com');
         check((await page.locator('[data-testid="asu-kind"]').innerText().catch(() => '')).trim() === 'E-posta', `${tag}: "E-posta" chip in the field`);
-        check(await page.locator('.asu-ptop').isVisible() && !(await page.locator('.asu-head').isVisible()), `${tag}: typing swaps the head for the top bar`);
+        check(await page.locator('.asu-ptop').isVisible() && !(await page.locator('.asu-head').isVisible()), `${tag}: the keyboard swaps the head for the top bar`);
         await page.locator('[data-testid="asu-typo"]').click();
         check((await page.inputValue('#asu-identifier')) === 'deniz@gmail.com', `${tag}: the typo chip fixes the address`);
         await page.fill('#asu-identifier', 'admin');
         check((await page.locator('[data-testid="asu-kind"]').innerText().catch(() => '')).trim() === 'Kullanıcı adı', `${tag}: "Kullanıcı adı" chip in the field`);
         await shot(page, 'phone-b-typing.jpg');
+        await closePhoneKeyboard(page, vp);
         // (3) show / hide password, (5) a wrong password makes "Kod gönder" a full-width button
         await page.fill('#asu-identifier', REGISTERED);
         await page.click('button[type=submit]:has-text("Devam")');

@@ -89,6 +89,9 @@ final class DescallCallManager: NSObject {
     private weak var sink: DescallCallEventSink?
     /// Between provider(_:didActivate:) and didDeactivate (diagnostics).
     private(set) var callKitAudioActive = false
+    /// A CallKit call is ringing / in progress, or its audio is still up: the
+    /// idle audio category must not replace the call's (DescallLaunchLogic).
+    var hasActiveCall: Bool { !calls.isEmpty || callKitAudioActive }
 
     private override init() {
         super.init()

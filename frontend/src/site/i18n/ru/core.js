@@ -227,7 +227,6 @@ export default {
   "Not a bot marketplace (yet)": "Не магазин ботов (пока)",
   "Not taken": "Свободен",
   "Notify me": "Сообщить мне",
-  "One card, no steps": "Одна карточка, без шагов",
   "Open menu": "Открыть меню",
   "Open my account": "Открыть мой аккаунт",
   "Open {name}": "Открыть {name}",
