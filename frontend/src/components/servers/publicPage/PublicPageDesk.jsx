@@ -287,7 +287,7 @@ export default function PublicPageDesk({ server, mode = "window", onClose, onNav
           <div className="it">
             <span className="ico c-gray"><I n="image" s={14} /></span>
             <div className="gr">{t("pubpage.shown.items.name")}<div className="sub">{t("pubpage.shown.always")}</div></div>
-            <span className="eye lk" aria-label={t("pubpage.shown.always")}><I n="lock" s={14} /></span>
+            <span role="img" className="eye lk" aria-label={t("pubpage.shown.always")}><I n="lock" s={14} /></span>
           </div>
           {BASIC_SECTIONS.map(row)}
           <div className="it grp">{t("pubpage.shown.highlights")}</div>

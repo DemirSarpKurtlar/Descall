@@ -163,7 +163,7 @@ export function PreviewBody({ variant = "panel", onClose }) {
               </span>
             </div>
           </div>
-          <div className="onb-msgs" ref={listRef} aria-live="polite" aria-label={t("onb.preview.liveMessages")}>
+          <div role="log" className="onb-msgs" ref={listRef} aria-live="polite" aria-label={t("onb.preview.liveMessages")}>
             {pv.messages?.length ? (
               pv.messages.map((m) => (
                 <div key={m.id} className={`onb-m${m.author?.me ? " is-mine" : ""}`}>

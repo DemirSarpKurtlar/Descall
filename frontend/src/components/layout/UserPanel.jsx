@@ -1974,6 +1974,7 @@ const UserPanel = forwardRef(function UserPanel({
               accept="image/jpeg,image/png,image/webp,image/gif"
               ref={fileInputRef}
               className="us-file-proxy"
+              aria-label={t("Change avatar")}
               onChange={handleAvatarUpload}
             />
             <input
@@ -1982,6 +1983,7 @@ const UserPanel = forwardRef(function UserPanel({
               accept="image/jpeg,image/png,image/webp,image/gif"
               ref={bannerInputRef}
               className="us-file-proxy"
+              aria-label={t("Change banner")}
               disabled={bannerUploading}
               onChange={handleBannerPick}
             />
@@ -3332,7 +3334,7 @@ const UserPanel = forwardRef(function UserPanel({
                           <b>{item.label}</b>
                         </span>
                         {item.id === "promo" && promoUnseen ? (
-                          <span className="s3-count tnum" aria-label={promoUnseen === 1 ? t("promo.navWaitingOne") : t("promo.navWaiting", { n: promoUnseen })}>{promoUnseen}</span>
+                          <span role="img" className="s3-count tnum" aria-label={promoUnseen === 1 ? t("promo.navWaitingOne") : t("promo.navWaiting", { n: promoUnseen })}>{promoUnseen}</span>
                         ) : null}
                         {item.id === "language" ? <span className="val">{getLocaleMeta(locale)?.name || locale}</span> : null}
                         {active ? null : <S3Chevron />}
@@ -3410,7 +3412,7 @@ const UserPanel = forwardRef(function UserPanel({
                       <span className="us-nav-label">{item.label}</span>
                       {isMobile && <span className={`us-nav-hint${item.id === "promo" && promoCount ? " is-promo-new" : ""}`}>{item.id === "promo" && promoCount ? (promoCount === 1 ? t("promo.navWaitingOne") : t("promo.navWaiting", { n: promoCount })) : item.hint}</span>}
                     </span>
-                    {item.id === "promo" && promoUnseen ? <span className="us-nav-count tnum" aria-label={promoUnseen === 1 ? t("promo.navWaitingOne") : t("promo.navWaiting", { n: promoUnseen })}>{promoUnseen}</span> : null}
+                    {item.id === "promo" && promoUnseen ? <span role="img" className="us-nav-count tnum" aria-label={promoUnseen === 1 ? t("promo.navWaitingOne") : t("promo.navWaiting", { n: promoUnseen })}>{promoUnseen}</span> : null}
                     {isMobile && glassShell && item.id === "language" ? (
                       <span className="us-nav-value">{getLocaleMeta(locale)?.name || locale}</span>
                     ) : isMobile ? (

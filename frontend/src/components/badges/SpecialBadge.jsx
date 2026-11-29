@@ -66,7 +66,7 @@ export function SpecialBadgeChip({ id, className = "", entry = null }) {
     );
   }
   return (
-    <span className={cls} tabIndex={0} aria-label={[tip.title, tip.line, tip.mix].filter(Boolean).join(". ")}>
+    <span role="img" className={cls} tabIndex={0} aria-label={[tip.title, tip.line, tip.mix].filter(Boolean).join(". ")}>
       <SpecialBadgeIcon id={id} size={18} level={tip.stats.level} />
       <span>{tip.title}</span>
       <span className="sb-bh-tip" role="tooltip">

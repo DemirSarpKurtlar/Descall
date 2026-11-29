@@ -300,7 +300,7 @@ function SiriPanel({ t, locale, data, favorites, people, siriReady, onAddToSiri,
               <Icon name="msg" size={12} stroke={2.4} /> {APP_NAME.toLocaleUpperCase("en-US")}
             </div>
             {data.status === "loading" ? (
-              <div className="wgs-skel" aria-label={t("vsc.wg.state.loading")}>
+              <div role="group" className="wgs-skel" aria-label={t("vsc.wg.state.loading")}>
                 <i /><i /><i />
               </div>
             ) : data.summary ? (
@@ -384,7 +384,7 @@ function StateNote({ t, data }) {
 /** The medium friends widget, as the phone draws it (live preview). */
 export function FriendsWidgetPreview({ t, people, onlineCount, showActivity, theme = "dark" }) {
   return (
-    <div className={`wgs-w wgs-wm is-${theme}`} aria-label={t("vsc.wg.faces.previewLabel")}>
+    <div role="group" className={`wgs-w wgs-wm is-${theme}`} aria-label={t("vsc.wg.faces.previewLabel")}>
       <div className="wgs-w-hd">
         <Icon name="msg" size={14} stroke={2.4} />
         <span>{t("vsc.wg.faces.online")}</span>

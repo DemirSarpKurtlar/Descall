@@ -351,7 +351,7 @@ export default function NewCreateModal({
         {photoError ? <div className="nc-msg is-error">{photoError}</div> : null}
 
         {selected.length ? (
-          <div className="nc-chips" aria-label={t("nc.selected")}>
+          <div role="group" className="nc-chips" aria-label={t("nc.selected")}>
             {selected.map((m) => (
               <button key={m.id} type="button" className="nc-member-chip" onClick={() => onToggleMember?.(m)} aria-label={t("nc.removeMember", { name: resolveDisplayName(m) })}>
                 <Avatar user={m} size={22} />

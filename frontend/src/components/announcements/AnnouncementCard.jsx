@@ -127,7 +127,7 @@ export default function AnnouncementCard({ item, onCta, compact = false, preview
                 </span>
               ) : null}
               {prio !== "normal" ? <span className={`ann-chip is-${prio}`}>{t(`annc.prio.${prio}`)}</span> : null}
-              {item.read === false && !preview ? <span className="ann-new-dot" aria-label={t("annc.u.new")} /> : null}
+              {item.read === false && !preview ? <span role="img" className="ann-new-dot" aria-label={t("annc.u.new")} /> : null}
             </div>
             <h4 className="ann-card-title">{item.title}</h4>
           </div>

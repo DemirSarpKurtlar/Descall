@@ -1,4 +1,4 @@
-/** Server directory in the app ("dir.*", item 8). Same keys in every dir.<locale>.js. "ты" address. */
+/** Server directory in the app ("dir.*", item 8). Same keys in every dir.<locale>.js. "вы" address, like the rest of the app. */
 export const DIR_RU = {
   "cat": {
     "gaming-minecraft": "Minecraft",
@@ -28,7 +28,7 @@ export const DIR_RU = {
   "discover": {
     "entry": "Найти сообщества",
     "title": "Найти сообщества",
-    "lead": "Открытые серверы, которые добавили их владельцы. Выбери тему, ищи и вступай в один клик.",
+    "lead": "Открытые серверы, которые добавили их владельцы. Выберите тему, ищите и вступайте в один клик.",
     "all": "Все",
     "categories": "Темы",
     "search": "Поиск сообществ",
@@ -41,16 +41,16 @@ export const DIR_RU = {
     "join": "Вступить",
     "open": "Открыть",
     "joining": "Вступаем...",
-    "joined": "Ты вступил в {name}",
+    "joined": "Вы вступили в {name}",
     "empty": "Пока нет добавленных сообществ",
-    "emptyHint": "Добавь свой сервер первым. Серверы, где не меньше 3 участников, появляются здесь, как только владелец их добавит.",
+    "emptyHint": "Добавьте свой сервер первым. Серверы, где не меньше 3 участников, появляются здесь, как только владелец их добавит.",
     "error": "Не удалось загрузить сообщества.",
     "retry": "Повторить",
     "more": "Показать ещё",
     "close": "Закрыть",
     "web": "Открыть публичный каталог",
     "emptyCategory": "В теме «{category}» пока нет сообществ",
-    "emptySearch": "По твоему запросу сообществ не найдено",
+    "emptySearch": "По вашему запросу сообществ не найдено",
     "listMine": "Добавить мой сервер",
     "allTopics": "Все темы",
     "step1": "Меню сервера",
@@ -58,8 +58,8 @@ export const DIR_RU = {
     "step3": "Добавить в каталог Descall"
   },
   "suggest": {
-    "title": "Найди своих",
-    "body": "Смотри открытые сообщества по играм, учёбе, музыке и не только и вступай в одно касание.",
+    "title": "Найдите своих",
+    "body": "Смотрите открытые сообщества по играм, учёбе, музыке и не только и вступайте в одно касание.",
     "cta": "Найти сообщества",
     "dismiss": "Не сейчас"
   },
@@ -68,7 +68,7 @@ export const DIR_RU = {
     "lead": "Показывать этот сервер в публичном каталоге Descall (descall.com/communities) и в поиске сообществ. Публичны только название, значок, описание, теги и число участников.",
     "toggle": "Добавить в каталог Descall",
     "category": "Тема",
-    "categoryPick": "Выбери тему",
+    "categoryPick": "Выберите тему",
     "language": "Основной язык",
     "description": "Описание в каталоге",
     "descriptionPh": "Что происходит на этом сервере?",
@@ -87,7 +87,7 @@ export const DIR_RU = {
     "unavailable": "Каталог пока недоступен.",
     "ownerOnly": "Изменить запись в каталоге может только владелец или администратор.",
     "privacy": "Каналы, списки участников и сообщения никогда не публикуются.",
-    "needCategory": "Выбери тему, чтобы добавить сервер в каталог.",
+    "needCategory": "Выберите тему, чтобы добавить сервер в каталог.",
     "tooManyTags": "Не больше {max} тегов, каждый до {len} символов.",
     "loadError": "Не удалось загрузить запись в каталоге."
   }
@@ -95,8 +95,8 @@ export const DIR_RU = {
 
 /** Backend messages of the directory API (English key -> Russian). */
 export const DIR_API_RU = {
-  "Pick a category for the directory.": "Выбери тему для каталога.",
-  "Pick the main language of the server.": "Выбери основной язык сервера.",
+  "Pick a category for the directory.": "Выберите тему для каталога.",
+  "Pick the main language of the server.": "Выберите основной язык сервера.",
   "The directory description can be at most {max} characters.": "Описание в каталоге может быть не длиннее {max} символов.",
   "Use at most {max} tags, each up to {len} characters.": "Не больше {max} тегов, каждый до {len} символов.",
   "This server is not listed in the directory.": "Этого сервера нет в каталоге.",

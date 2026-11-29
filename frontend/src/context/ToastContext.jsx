@@ -107,10 +107,10 @@ export function ToastProvider({ children }) {
                   </span>
                   <span className="presence-toast-copy">
                     <b>{name}</b>
-                    <span>{t.meta?.subtitle || "Online"}</span>
+                    <span>{t.meta?.subtitle || tRuntime("Online")}</span>
                   </span>
                 </button>
-                <button type="button" className="presence-toast-x" aria-label={t.meta?.dismissLabel || "Dismiss"} onClick={() => dismiss(t.id)}>
+                <button type="button" className="presence-toast-x" aria-label={t.meta?.dismissLabel || tRuntime("Dismiss")} onClick={() => dismiss(t.id)}>
                   <X size={13} />
                 </button>
               </motion.div>

@@ -244,7 +244,7 @@ export default function BanScreen({ state, onClose, preview = false, now: fixedN
         <h2 id="ban-title">{title}</h2>
         <p className="ban-lead">{lead}</p>
         {!isAccess && left && !state.live ? (
-          <div className="ban-countdown" aria-label={t("ban.timeLeft")}>
+          <div role="group" className="ban-countdown" aria-label={t("ban.timeLeft")}>
             <div><b>{left.days}</b><span>{t("ban.unitDays")}</span></div>
             <div><b>{left.hours}</b><span>{t("ban.unitHours")}</span></div>
             <div><b>{left.minutes}</b><span>{t("ban.unitMinutes")}</span></div>

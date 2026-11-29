@@ -1633,7 +1633,7 @@ function ParticipantTile({
         </div>
       )}
       {mosaicChip && cameraOn === false && (
-        <span className="gd-mosaic-cam" title={t("Camera off")} aria-label={t("Camera off")}>
+        <span role="img" className="gd-mosaic-cam" title={t("Camera off")} aria-label={t("Camera off")}>
           <VideoOff size={14} />
         </span>
       )}
@@ -1666,6 +1666,7 @@ function ParticipantTile({
           {cameraOn === false && <VideoOff size={14} aria-label={t("Camera off")} title={t("Camera off")} />}
           {!isLocal && (connectionQuality === "poor" || connectionQuality === "fair") && (
             <span
+              role="img"
               className={`participant-tile-net-badge ${connectionQuality}`}
               aria-label={t(networkQualityTooltipKey(connectionQuality) || "Weak connection")}
               title={t(networkQualityTooltipKey(connectionQuality) || "Weak connection")}

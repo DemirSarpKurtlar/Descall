@@ -250,7 +250,7 @@ export default function DirectoryDiscoverModal({ onClose, onJoined, onListServer
 
         <div className="dir-list" aria-busy={loading}>
           {loading && rows.length === 0 ? (
-            <div className="dir-grid" aria-label={t("dir.discover.title")}>
+            <div role="group" className="dir-grid" aria-label={t("dir.discover.title")}>
               {Array.from({ length: 4 }).map((_, i) => (
                 <DiscoverCardSkeleton key={i} />
               ))}

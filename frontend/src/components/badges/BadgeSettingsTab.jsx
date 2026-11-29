@@ -77,7 +77,7 @@ export default function BadgeSettingsTab({ me }) {
             {eq && <Check size={14} className="us-theme-check" />}
           </button>
         </div>
-        <div className="bs-preview" aria-label={t("badges.previewAria")}>
+        <div role="group" className="bs-preview" aria-label={t("badges.previewAria")}>
           <Avatar name={myName} size={36} user={me} animate="none" />
           <div className="bs-preview-body">
             <div className="bs-preview-line">

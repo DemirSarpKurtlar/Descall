@@ -177,7 +177,7 @@ export default function WalletSettingsTab({ loadDaily, loadLedger, now: frozenNo
               <span className="ccset-muted">{t("coinpop.settings.limitsReset", { time: formatTime(nextUtcMidnight(now), locale) })}</span>
             </h3>
             {loadState.daily === "loading" && !bars.length ? (
-              <div className="ccset-skel" aria-busy="true" aria-label={t("coinpop.wallet.loading")}>
+              <div role="status" className="ccset-skel" aria-busy="true" aria-label={t("coinpop.wallet.loading")}>
                 <i /><i /><i />
               </div>
             ) : null}
@@ -236,7 +236,7 @@ export default function WalletSettingsTab({ loadDaily, loadLedger, now: frozenNo
               </button>
             </div>
             {loadState.recent === "loading" && recent == null ? (
-              <div className="ccset-skel is-rows" aria-busy="true" aria-label={t("coinpop.wallet.loading")}>
+              <div role="status" className="ccset-skel is-rows" aria-busy="true" aria-label={t("coinpop.wallet.loading")}>
                 <i /><i />
               </div>
             ) : loadState.recent === "error" && recent == null ? (

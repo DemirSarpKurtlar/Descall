@@ -82,7 +82,7 @@ export function SkeletonImage({
 export function MessageSkeleton({ count = 6 }) {
   const t = useT();
   return (
-    <div className="skeleton-messages" aria-busy="true" aria-label={t("Loading messages")}>
+    <div role="status" className="skeleton-messages" aria-busy="true" aria-label={t("Loading messages")}>
       {Array.from({ length: count }).map((_, i) => (
         <div key={i} className="skeleton-row">
           <SkeletonLine width={40} circle />
@@ -105,6 +105,7 @@ export function ConversationListSkeleton({ count = 6, label }) {
   const t = useT();
   return (
     <div
+      role="status"
       className="skeleton-conversations"
       aria-busy="true"
       aria-label={label || t("Loading conversations")}
@@ -133,6 +134,7 @@ export function ServerListSkeleton({ count = 6, label }) {
   const t = useT();
   return (
     <div
+      role="status"
       className="skeleton-server-list"
       aria-busy="true"
       aria-label={label || t("Loading servers")}
@@ -153,7 +155,7 @@ export function ServerListSkeleton({ count = 6, label }) {
 export function ShopGridSkeleton({ count = 6, label }) {
   const t = useT();
   return (
-    <div className="skeleton-shop-grid" aria-busy="true" aria-label={label || t("Loading…")}>
+    <div role="status" className="skeleton-shop-grid" aria-busy="true" aria-label={label || t("Loading…")}>
       {Array.from({ length: count }).map((_, i) => (
         <div key={i} className="skeleton-shop-card">
           <div className="skeleton-line skeleton-shop-preview" />
@@ -170,7 +172,7 @@ export function ShopGridSkeleton({ count = 6, label }) {
 export function DetailPaneSkeleton({ label }) {
   const t = useT();
   return (
-    <div className="skeleton-detail-pane" aria-busy="true" aria-label={label || t("Loading…")}>
+    <div role="status" className="skeleton-detail-pane" aria-busy="true" aria-label={label || t("Loading…")}>
       <SkeletonLine width="38%" height={18} />
       <SkeletonLine width="64%" height={12} />
       <div className="skeleton-line skeleton-detail-hero" />
@@ -190,7 +192,7 @@ export function DetailPaneSkeleton({ label }) {
 export function ChannelListSkeleton({ count = 8, label }) {
   const t = useT();
   return (
-    <div className="skeleton-channel-list" aria-busy="true" aria-label={label || t("Loading channels…")}>
+    <div role="status" className="skeleton-channel-list" aria-busy="true" aria-label={label || t("Loading channels…")}>
       {Array.from({ length: count }).map((_, i) => (
         <div key={i} className="skeleton-channel-row">
           <div className="skeleton-line skeleton-channel-hash" />
@@ -204,7 +206,7 @@ export function ChannelListSkeleton({ count = 8, label }) {
 export function BlockListSkeleton({ count = 6, label }) {
   const t = useT();
   return (
-    <div className="skeleton-block-list" aria-busy="true" aria-label={label || t("Loading…")}>
+    <div role="status" className="skeleton-block-list" aria-busy="true" aria-label={label || t("Loading…")}>
       {Array.from({ length: count }).map((_, i) => (
         <div key={i} className="skeleton-block-row">
           <SkeletonLine width={16} height={16} />

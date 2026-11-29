@@ -1877,6 +1877,7 @@ export default function ServersSidebar({
           className="server-hidden-file"
           tabIndex={-1}
           aria-hidden="true"
+          aria-label={t("Server icon")}
           onChange={pickServerIconFile}
         />
       </aside>
@@ -2229,7 +2230,7 @@ function ServerUnreadBadge({ count }) {
   if (n <= 0) return null;
   const label = n > 99 ? "99+" : String(n);
   return (
-    <span className="server-unread-badge" aria-label={t("svoice.unreadCount", { count: label })}>
+    <span role="img" className="server-unread-badge" aria-label={t("svoice.unreadCount", { count: label })}>
       {label}
     </span>
   );
