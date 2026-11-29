@@ -28,6 +28,7 @@ import { VSC_RU } from "./vsc.ru.js";
 import { LX_RU } from "./lx.ru.js";
 import { USET_RU } from "./uset.ru.js";
 import { SVOICE_RU } from "./svoice.ru.js";
+import { VSTAB_RU } from "./vstab.ru.js";
 import { ADA_RU } from "./ada.ru.js";
 import { BAN_ADMIN_RU } from "./banAdmin.ru.js";
 import { SERVER_REVIEW_RU } from "./serverReview.ru.js";
@@ -94,6 +95,7 @@ export const nested = {
   "lx": LX_RU,
   "uset": USET_RU,
   "svoice": SVOICE_RU,
+  "vstab": VSTAB_RU,
   "ada": ADA_RU,
   "banAdmin": BAN_ADMIN_RU,
   "serverReview": SERVER_REVIEW_RU,

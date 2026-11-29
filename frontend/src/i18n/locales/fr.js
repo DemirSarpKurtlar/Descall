@@ -28,6 +28,7 @@ import { VSC_FR } from "./vsc.fr.js";
 import { LX_FR } from "./lx.fr.js";
 import { USET_FR } from "./uset.fr.js";
 import { SVOICE_FR } from "./svoice.fr.js";
+import { VSTAB_FR } from "./vstab.fr.js";
 import { ADA_FR } from "./ada.fr.js";
 import { BAN_ADMIN_FR } from "./banAdmin.fr.js";
 import { SERVER_REVIEW_FR } from "./serverReview.fr.js";
@@ -94,6 +95,7 @@ export const nested = {
   "lx": LX_FR,
   "uset": USET_FR,
   "svoice": SVOICE_FR,
+  "vstab": VSTAB_FR,
   "ada": ADA_FR,
   "banAdmin": BAN_ADMIN_FR,
   "serverReview": SERVER_REVIEW_FR,
