@@ -84,6 +84,12 @@ jobs:
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots
         run: node e2e/messaging.e2e.cjs
+      - name: Right-click menus open at the cursor and stay inside the window (desktop 1440x900 + small window)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_PORT: "5361"
+        run: node e2e/contextMenuPlacement.e2e.cjs --dist=dist-e2e --out="${{ runner.temp }}/e2e-msg-shots/ctxmenu"
       - name: Messaging phase 4 e2e (desktop + iPhone)
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
