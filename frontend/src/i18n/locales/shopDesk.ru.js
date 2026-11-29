@@ -1,7 +1,6 @@
 /** Панель администратора › Магазин ("shopDesk.*"). Same keys in every shopDesk.<locale>.js. */
 export const SHOP_DESK_RU = {
   title: "Магазин",
-  subtitle: "Каталог, операции с DesCoin, подарки и сверка",
   searchPh: "Поиск товаров, кампаний или пользователей",
   ctrlK: "Ctrl K",
   searchUser: "Досье пользователя",

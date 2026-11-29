@@ -1,7 +1,6 @@
 /** Yönetici Paneli › Güvenlik Merkezi ("secCenter.*"). Same keys in every secCenter.<locale>.js. */
 export const SEC_CENTER_TR = {
   "title": "Güvenlik merkezi",
-  "subtitle": "Saldırıları canlı izle, platformu tek tuşla kilitle, her ayar değişikliğini geri alınabilir tut",
   "threatLevel": "Tehdit seviyesi: {level}",
   "level": { "normal": "Normal", "elevated": "Dikkat", "high": "Yüksek" },
   "history": "Ayar geçmişi",

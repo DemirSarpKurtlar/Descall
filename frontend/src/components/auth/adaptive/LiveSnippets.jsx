@@ -6,7 +6,7 @@
  */
 import { useMemo } from "react";
 import { useLocale, useT } from "../../../context/localeContextInstance";
-import { Mic, Users, Shield, Calendar } from "../../ui/Icon.jsx";
+import { Mic, Users, Calendar } from "../../ui/Icon.jsx";
 
 export function fmtNumber(n, locale) {
   try {
@@ -193,10 +193,6 @@ export function liveSides(data, t) {
       {right[0] ? <ServerSnippet s={right[0]} /> : null}
       {joined ? <JoinedToday platform={data.platform} /> : null}
       {right[1] ? <ServerSnippet s={right[1]} /> : null}
-      <p className="asu-sidenote">
-        <Shield size={13} aria-hidden="true" />
-        <span>{t("These snippets come only from public servers and appear after the card has loaded.")}</span>
-      </p>
     </aside>
   );
   return [leftCol, rightCol];

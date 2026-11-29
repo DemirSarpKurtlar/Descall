@@ -264,7 +264,6 @@ export const nested = {
 
   "updateNotes": {
     "stackedTitle": "What's new ({count} updates), now on {version}",
-    "lead": "Here is everything you missed since your last visit.",
     "gotIt": "Got it",
     "v2937": { "title": "Settings polish", "body": "Settings backdrop blur and bottom inset feel cleaner on desktop." },
     "v2938": { "title": "Centered popups", "body": "Add Friend, announcements, and member popups open centered." },
@@ -524,7 +523,6 @@ export const nested = {
     "subtitle": "System administration & moderation",
     "overview": "Overview",
     "overviewTitle": "Right now",
-    "overviewSubtitle": "Live status, active users and new sign-ups.",
     "overviewLoadError": "Could not load overview.",
     "overviewLoadTitle": "Overview could not load",
     "overviewLoadBody": "Check the connection and try again.",

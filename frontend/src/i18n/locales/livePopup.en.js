@@ -1,7 +1,6 @@
 /** Admin Panel › Live popup ("livePopup.*"). Same keys in every livePopup.<locale>.js. */
 export const LIVE_POPUP_EN = {
   "title": "Live popup",
-  "subtitle": "Follow what you sent live, recall it, resend to people who missed it",
   "recipientsSubtitle": "{title} · recipients",
   "tabs": { "live": "Live", "queue": "Queue", "history": "History", "templates": "Templates" },
   "newPopup": "New popup",

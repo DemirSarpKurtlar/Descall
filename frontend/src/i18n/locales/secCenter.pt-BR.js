@@ -1,7 +1,6 @@
 /** Painel de administração › Central de segurança ("secCenter.*"). Same keys in every secCenter.<locale>.js. */
 export const SEC_CENTER_PT_BR = {
   "title": "Central de segurança",
-  "subtitle": "Acompanhe ataques ao vivo, trave a plataforma com um toque e mantenha cada mudança de configuração reversível",
   "threatLevel": "Nível de ameaça: {level}",
   "level": { "normal": "Normal", "elevated": "Atenção", "high": "Alto" },
   "history": "Histórico de configurações",

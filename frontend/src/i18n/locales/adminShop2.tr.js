@@ -1,8 +1,6 @@
 /** Yönetici Paneli › Vitrin ve Setler ("adminShop2.*", Market 2.0). Same keys in every adminShop2.<locale>.js. */
 export const ADMIN_SHOP2_TR = {
   "title": "Vitrin ve Setler",
-  "crumb": "Günlük vitrin, setler, gece pazarı, yenileme ve hediye kuralları",
-  "crumbTimeline": "Yayın takvimi · vitrin, setler, gece pazarı ve etkinlikler tek çizelgede",
   "views": "Görünüm",
   "view": {
     "pano": "Pano",

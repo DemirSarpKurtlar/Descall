@@ -60,7 +60,6 @@ export default function OnboardingCard({ days }) {
   return (
     <div className="agr-card agr-onb" data-testid="admin-onb">
       <h3>{t("onb.admin.title")}</h3>
-      <p className="muted agr-note">{t("onb.admin.sub")}</p>
       {err ? <p className="admin-inline-error">{err}</p> : null}
       {data ? (
         <>

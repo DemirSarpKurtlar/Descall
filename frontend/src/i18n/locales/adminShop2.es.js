@@ -1,8 +1,6 @@
 /** Panel de administración › Escaparate y sets ("adminShop2.*", Market 2.0). Same keys in every adminShop2.<locale>.js. */
 export const ADMIN_SHOP2_ES = {
   "title": "Escaparate y sets",
-  "crumb": "Escaparate diario, sets, mercado nocturno, reglas de renovación y regalos",
-  "crumbTimeline": "Calendario de publicación · escaparate, sets, mercado nocturno y eventos en un solo gráfico",
   "views": "Vista",
   "view": {
     "pano": "Panel",

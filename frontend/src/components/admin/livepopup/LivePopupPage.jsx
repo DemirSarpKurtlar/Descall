@@ -211,7 +211,6 @@ export default function LivePopupPage({ socket = null, viewerUsername = "" }) {
         </span>
         <div className="lp-hdr-txt">
           <h1>{t("livePopup.title")}</h1>
-          <p>{t("livePopup.subtitle")}</p>
         </div>
         <span className="lp-sp" />
         <div className="lp-seg lp-tabs" role="tablist" aria-label={t("livePopup.title")}>

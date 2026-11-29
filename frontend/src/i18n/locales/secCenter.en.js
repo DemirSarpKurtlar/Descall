@@ -1,7 +1,6 @@
 /** Admin Panel › Security Center ("secCenter.*"). Same keys in every secCenter.<locale>.js. */
 export const SEC_CENTER_EN = {
   "title": "Security center",
-  "subtitle": "Watch attacks live, lock the platform in one step, keep every settings change reversible",
   "threatLevel": "Threat level: {level}",
   "level": { "normal": "Normal", "elevated": "Elevated", "high": "High" },
   "history": "Settings history",

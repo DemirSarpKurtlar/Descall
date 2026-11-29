@@ -1,7 +1,6 @@
 /** Panel de administración › Ventana emergente en vivo ("livePopup.*"). Same keys in every livePopup.<locale>.js. */
 export const LIVE_POPUP_ES = {
   "title": "Ventana emergente en vivo",
-  "subtitle": "Sigue en vivo lo que enviaste, retíralo, reenvíalo a quien se lo perdió",
   "recipientsSubtitle": "{title} · destinatarios",
   "tabs": { "live": "En vivo", "queue": "Cola", "history": "Historial", "templates": "Plantillas" },
   "newPopup": "Nueva ventana",

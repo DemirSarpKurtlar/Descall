@@ -647,7 +647,7 @@ export const nested = {
       "code_taken": "Dieser Gutscheincode wird bereits verwendet.",
       "invalid_code": "Der Code braucht 4 bis 32 Buchstaben oder Ziffern.",
       "unknown_feature": "Ein Funktionsschlüssel ist unbekannt. Nutze Schlüssel aus der Funktionsliste.",
-      "field_not_editable": "Preise und das monatliche DesCoin-Geschenk können in Phase 1 nicht geändert werden.",
+      "field_not_editable": "Preise und das monatliche DesCoin-Geschenk können gerade nicht geändert werden.",
       "invalid_range": "Wähle einen gültigen Zeitraum.",
       "premium_unavailable": "Premium ist auf dem Server noch nicht eingerichtet (die Datenbankmigration fehlt).",
       "server_error": "Der Server konnte das nicht abschließen. Es wurde nichts geändert."
@@ -809,7 +809,6 @@ export const nested = {
       "foot": "Nur verifizierte Ereignisse des Zahlungsanbieters füllen diese Felder."
     },
     "camp": {
-      "sub": "Gutscheincodes für Mitgliedschaften. In Phase 1 bewirken nur Gutscheine für kostenlose Mitgliedschaften etwas.",
       "new": "Neuer Gutschein",
       "edit": "Gutschein bearbeiten",
       "create": "Gutschein erstellen",
@@ -899,7 +898,6 @@ export const nested = {
       "visibleHint": "Wird auf der Planvergleichsseite angezeigt.",
       "price": "Preis",
       "priceLater": "Wird mit der Zahlungsintegration festgelegt",
-      "priceHint": "In Phase 1 werden keine Preise festgelegt.",
       "saved": "Gespeichert.",
       "foot": "Die Mitgliedschaft vergibt vorerst das Descall-Team; es gibt keinen Kaufen-Knopf."
     },
@@ -2287,7 +2285,6 @@ export const nested = {
     "overviewSanctions": "Aktive Banns",
     "overviewSpark": "Registrierungen · 7 Tage",
     "overviewSparkHint": "Istanbuler Tage. Der vollständige Funnel ist unter Analysen.",
-    "overviewSubtitle": "Live-Status, aktive Nutzer und neue Anmeldungen.",
     "overviewTimeouts": "{count, plural, one {# Timeout} other {# Timeouts}}",
     "overviewTitle": "Gerade jetzt",
     "overviewUptime": "Laufzeit",
@@ -3332,7 +3329,7 @@ export const nested = {
   "core": {
     "app": {
       "acceptFailed": "Annehmen fehlgeschlagen",
-      "backendUnreachable": "Backend nicht erreichbar ({url}). Prüfe dein Netzwerk oder die Einstellung VITE_API_BASE_URL.",
+      "backendUnreachable": "Server nicht erreichbar ({url}). Prüfe deine Internetverbindung und versuch es erneut.",
       "declineFailed": "Ablehnen fehlgeschlagen",
       "reconnectAttempt": "Verbindung wird wiederhergestellt… Versuch {attempt}",
       "retryPollingFirst": "Neuer Verbindungsversuch: Wechsel zu polling-first…",
@@ -6581,7 +6578,6 @@ export const nested = {
   },
   "updateNotes": {
     "gotIt": "Verstanden",
-    "lead": "Hier ist alles, was du seit deinem letzten Besuch verpasst hast.",
     "stackedTitle": "Was ist neu ({count} Updates), jetzt auf {version}",
     "v2937": {
       "body": "Der Hintergrund-Blur der Einstellungen und der untere Abstand wirken auf dem Desktop sauberer.",

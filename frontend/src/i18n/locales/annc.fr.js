@@ -1,7 +1,6 @@
 /** Annonces : page d'administration et fenêtre des membres ("annc.*"). Same keys in every annc.<locale>.js. */
 export const ANNC_FR = {
   "title": "Annonces",
-  "subtitle": "Annonces diffusées en direct à tous, avec planification, audience et engagement",
   "search": "Rechercher dans les annonces",
   "create": "Créer",
   "fromTemplate": "Créer à partir d'un modèle",

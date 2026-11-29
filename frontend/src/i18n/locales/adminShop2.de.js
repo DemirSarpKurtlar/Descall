@@ -1,8 +1,6 @@
 /** Adminbereich › Schaufenster und Sets ("adminShop2.*", Market 2.0). Same keys in every adminShop2.<locale>.js. */
 export const ADMIN_SHOP2_DE = {
   "title": "Schaufenster und Sets",
-  "crumb": "Tägliches Schaufenster, Sets, Nachtmarkt, Regeln für Erneuern und Geschenke",
-  "crumbTimeline": "Veröffentlichungskalender · Schaufenster, Sets, Nachtmarkt und Aktionen in einem Diagramm",
   "views": "Ansicht",
   "view": {
     "pano": "Übersicht",

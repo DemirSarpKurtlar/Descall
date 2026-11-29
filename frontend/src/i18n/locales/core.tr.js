@@ -13,7 +13,7 @@ export const CORE_TR = {
     approxM: "~{n} dk",
   },
   app: {
-    backendUnreachable: "Sunucuya ulaşılamıyor ({url}). İnternet bağlantını veya VITE_API_BASE_URL ayarını kontrol et.",
+    backendUnreachable: "Sunucuya ulaşılamıyor ({url}). İnternet bağlantını kontrol edip tekrar dene.",
     reconnectAttempt: "Yeniden bağlanıyor… deneme {attempt}",
     socketReconnectFailed: "Yeniden bağlanılamadı. Sunucu adresini ve CORS ayarlarını kontrol et.",
     retryPollingFirst: "Bağlantı yeniden deneniyor: önce polling…",
