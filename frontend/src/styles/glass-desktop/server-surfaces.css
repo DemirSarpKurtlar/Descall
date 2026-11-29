@@ -57,7 +57,7 @@ html.glass-desktop .server-field textarea,
 html.glass-desktop .server-field select,
 html.glass-desktop .server-modal select,
 html.glass-desktop .server-audit-filter select,
-html.glass-desktop .server-audit-search input,
+html.glass-desktop .server-audit-search,
 html.glass-desktop .sra-filter,
 html.glass-desktop .sra-search {
   border: 0;
@@ -67,7 +67,8 @@ html.glass-desktop .sra-search {
   box-shadow: var(--gd-field-shadow);
 }
 /* The search well already is the field: its inner input stays bare. */
-html.glass-desktop .sra-search input {
+html.glass-desktop .sra-search input,
+html.glass-desktop .server-audit-search input {
   background: transparent !important;
   box-shadow: none !important;
 }

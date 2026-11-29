@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { confirmAction, promptAction } from "../../lib/glassConfirm";
+import { promptAction } from "../../lib/glassConfirm";
 import { copyText } from "../../lib/copyText";
 import { runOptimistic, removeMemberOptimistic, patchMemberOptimistic } from "../../lib/optimisticMembers";
 import { hapticError, hapticSuccess } from "../../lib/fluid/haptics";
@@ -313,6 +313,8 @@ export default function ServerMembersPanel({
         sections.push({
           key: role.id,
           label: role.name,
+          // Hoisted roles carry a count like the "Online, 11" group under them.
+          count: membersInRole.length,
           userLabel: true,
           members: membersInRole,
           roleColor: colorToHex(role.color),
@@ -491,17 +493,20 @@ export default function ServerMembersPanel({
 
   const kick = async (member) => {
     if (!server?.id) return;
-    const ok = await confirmAction({
-      message: t("Kick {name} from this server?", { name: member._name }),
+    // Like Ban: a destructive confirm with an optional reason that lands in the audit log.
+    const reason = await promptAction({
+      message: t("svoice.kickPrompt", { name: member._name }),
       confirmLabel: t("Kick"),
       cancelLabel: t("Cancel"),
+      placeholder: t("Reason (optional)"),
+      danger: true,
     });
-    if (!ok) return;
+    if (reason === null) return;
     setMenu(null);
     const r = await runOptimistic({
       update: setMembers,
       change: (l) => removeMemberOptimistic(l, member.userId),
-      request: () => kickServerMember(server.id, member.userId),
+      request: () => kickServerMember(server.id, member.userId, String(reason || "").trim() || undefined),
       onError: moderationFailed,
     });
     if (r.ok) {
@@ -625,7 +630,9 @@ export default function ServerMembersPanel({
                   lang={section.userLabel ? userTextLang(section.label) : undefined}
                   style={section.roleColor ? { color: section.roleColor } : undefined}
                 >
-                  {section.label}
+                  {section.count != null
+                    ? t("svoice.roleCount", { role: section.label, count: section.count })
+                    : section.label}
                 </h5>
                 <div className="members-section-list">{section.members.map(renderRow)}</div>
               </section>
@@ -719,6 +726,10 @@ export default function ServerMembersPanel({
               {t("report.action")}
             </button>
           )}
+          {/* Grouped like the server menu: personal actions, member management, removal. */}
+          {(canEditMenuNick || (canModerateMenuMember && ((canManageRoles && assignableRoles.length > 0) || canTimeout))) && (
+            <div className="server-dropdown-divider" role="separator" />
+          )}
           {canEditMenuNick && (
             <button type="button" className="server-dropdown-item" onClick={() => openNicknameModal(menuMember)}>
               <Pencil size={14} />
@@ -799,6 +810,9 @@ export default function ServerMembersPanel({
                 </div>
               )}
             </>
+          )}
+          {(canKick || canBan) && canModerateMenuMember && (
+            <div className="server-dropdown-divider" role="separator" />
           )}
           {canKick && canModerateMenuMember && (
             <button

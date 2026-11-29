@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import TransientTopHint from "../ui/TransientTopHint.jsx";
-import { motion, useReducedMotion } from "framer-motion";
+import { MotionConfig, motion, useReducedMotion } from "framer-motion";
 import { copyText } from "../../lib/copyText";
 import { createPortal } from "react-dom";
 import {
@@ -1030,6 +1030,7 @@ export default function ServerVoicePanel({
   const joinInEmptyRoom = !inThis && tiles.length === 0 && !sharing;
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="server-voice-panel server-voice-room" style={worldOpen ? { position: "relative" } : undefined}>
       {worldOpen ? (
         <World3DStage
@@ -1355,5 +1356,6 @@ export default function ServerVoicePanel({
         onClose={() => setMemberMenu(null)}
       />
     </div>
+    </MotionConfig>
   );
 }
