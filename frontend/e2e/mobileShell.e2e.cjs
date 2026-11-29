@@ -152,7 +152,9 @@ async function runLandscape(browser, base, dev, check) {
     check(home.side.length === 0, `${dev.name}: list controls clear of the side safe areas (${home.side.join('; ')})`);
     check(home.overscroll === 'none', `${dev.name}: the page does not rubber-band (overscroll-behavior ${home.overscroll})`);
     check(await openDm(page), `${dev.name}: DM opened`);
-    const dm = await page.evaluate(shellFacts, dev.insets);
+    let dm = await page.evaluate(shellFacts, dev.insets);
+    // The thread settles on the newest message after the first paint.
+    for (let i = 0; i < 30 && !dm.last; i++) { await sleep(150); dm = await page.evaluate(shellFacts, dev.insets); }
     log('dm', dm);
     await shot('2-dm');
     check(dm.side.length === 0, `${dev.name} DM: header, thread and composer clear of the side safe areas (${dm.side.join('; ')})`);
