@@ -453,6 +453,8 @@ export default function AdminFeedbackV3({ socket, layout = "desktop", extraNav =
     try {
       const d = await adminFetch(`/feedback/${encodeURIComponent(before.id)}`, { method: "PATCH", body: JSON.stringify(body) });
       merge(d?.feedback);
+      // A bug report marked resolved earns its sender the Bug Hunter badge (backend: onResolved).
+      if (d?.bugHunter?.badge === "new") flash(t("bhunt.resolvedBadge", { name: d.bugHunter.username || before.username || "?" }));
     } catch {
       merge(before);
       flash(t("adminx.fb.saveError"));
