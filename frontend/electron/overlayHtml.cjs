@@ -46,11 +46,12 @@ const CSS = `
     position:relative; width:${CARD_W}px; height:${CARD_H}px; border-radius:22px; padding:12px;
     display:flex; flex-direction:column; gap:10px; overflow:hidden; isolation:isolate;
     color:#f4f5f8;
-    /* Heavy frosted glass: theme tint over a near-opaque base (nothing behind reads through). */
+    /* Heavy frosted glass: theme tint over an opaque base (a transparent window: any alpha
+       here would show the desktop through the card). */
     background:
       linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.025) 55%, rgba(255,255,255,0)),
       radial-gradient(120% 140% at 0% 0%, rgba(var(--ov-brand), .26), rgba(var(--ov-brand), .07) 55%, rgba(var(--ov-brand), 0) 80%),
-      rgba(22, 24, 34, .975);
+      rgb(22, 24, 34);
     box-shadow:
       inset 0 1px 0 rgba(255,255,255,.20),
       inset 0 0 0 .5px rgba(255,255,255,.12),

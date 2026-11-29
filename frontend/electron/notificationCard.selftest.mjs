@@ -46,10 +46,12 @@ assert.equal(resolveMark({ appIcon: true, title: "Descall" }).kind, "app");
 assert.equal(resolveMark({ title: "Friend Request", from: "Ege" }).letter, "E");
 
 for (const html of [system, message, call]) {
-  // 3.0.0 (mockup 33): Liquid Glass capsule, near-opaque tinted base, no
-  // backdrop-filter (separate window: nothing to sample; avoids the dark box).
+  // 3.0.0 (mockup 33): Liquid Glass capsule, opaque tinted base (a transparent
+  // window: any alpha shows the desktop through it), no backdrop-filter
+  // (separate window: nothing to sample; avoids the dark box).
   assert.match(html, /border-radius: 999px/);
-  assert.match(html, /rgba\(30, 32, 44, 0\.965\)/);
+  assert.match(html, /rgb\(30, 32, 44\);/);
+  assert.doesNotMatch(html, /rgba\(30, 32, 44,/);
   assert.doesNotMatch(html, /backdrop-filter:\s*blur/);
   assert.match(html, /prefers-reduced-motion:\s*reduce/);
   assert.match(html, /prefers-reduced-transparency:\s*reduce/);

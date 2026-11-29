@@ -239,13 +239,14 @@ function notificationCss() {
       align-items: center;
       gap: 12px;
       padding: 0 14px 0 11px;
-      /* Liquid Glass capsule. A separate always-on-top window: backdrop-filter
-         cannot sample other OS windows, so the tinted base is near-opaque and
-         carries the glass look itself (sheen + rim). No backdrop-filter, so the
-         entrance blur cannot hit the 2.13.6 dark-box compositing bug. */
+      /* Liquid Glass capsule. A separate always-on-top transparent window:
+         backdrop-filter cannot sample other OS windows, and any alpha in the
+         base shows the desktop through the card, so the tinted base is opaque
+         and carries the glass look itself (sheen + rim). No backdrop-filter, so
+         the entrance blur cannot hit the 2.13.6 dark-box compositing bug. */
       background:
         linear-gradient(180deg, rgba(255, 255, 255, 0.075) 0%, rgba(255, 255, 255, 0.015) 55%, rgba(255, 255, 255, 0) 100%),
-        rgba(30, 32, 44, 0.965);
+        rgb(30, 32, 44);
       border: 1px solid rgba(255, 255, 255, 0.12);
       box-shadow:
         0 16px 40px rgba(0, 0, 0, 0.42),
@@ -261,7 +262,7 @@ function notificationCss() {
     .card:hover {
       background:
         linear-gradient(180deg, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0.02) 55%, rgba(255, 255, 255, 0) 100%),
-        rgba(34, 36, 50, 0.97);
+        rgb(34, 36, 50);
     }
     .card.call { border-color: rgba(48, 209, 88, 0.42); cursor: default; }
     .card.notice { border-radius: 26px; }
