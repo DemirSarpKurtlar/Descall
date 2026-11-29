@@ -489,7 +489,7 @@ export const SHOP_DESK_EN = {
     freeze: "Freeze the wallet",
     freezeSub: "Spending and earning stop",
     ban: "Ban",
-    banSub: "Opens BanDialog (our shared ban dialog)",
+    banSub: "Opens the ban dialog",
   },
   checkClean: "@{user} now matches the ledger",
   checkStill: "@{user} still does not match: {drift}",

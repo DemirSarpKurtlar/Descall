@@ -197,6 +197,59 @@ assert.equal(deriveLinkState({ connectionState: "closed" }), "closed");
   assert.equal(d.pendingMs(2500), null);
 }
 
+// 9b. stalled(): a link stuck in negotiation (offer without answer, ICE
+// "checking" forever) never reaches "failed"; the watchdog kicks the backoff.
+{
+  const clock = fakeClock();
+  const restarts = [];
+  const statuses = [];
+  const r = createCallRecovery({ ...clock, restart: (a) => restarts.push({ ...a, at: clock.now() }), onStatus: (s) => statuses.push(s) });
+  r.update({ connectionState: "connecting", iceConnectionState: "checking" });
+  clock.advance(30_000);
+  assert.equal(restarts.length, 0, "a stuck link alone never restarts");
+  assert.equal(r.stalled(), true);
+  clock.advance(0);
+  assert.equal(restarts.length, 1, "restart right away");
+  assert.equal(r.stalled(), false, "no second kick while the backoff runs");
+  clock.advance(BACKOFF_MS[0]);
+  assert.equal(restarts.length, 2, "keeps backing off while still not connected");
+  r.update({ connectionState: "connected", iceConnectionState: "connected" });
+  clock.advance(60_000);
+  assert.equal(restarts.length, 2, "connected stops the backoff");
+  assert.equal(r.stalled(), false, "nothing to do on a connected link");
+  assert.equal(statuses.includes("lost"), false);
+  // The polite side waits POLITE_EXTRA_MS so both sides rarely restart at once.
+  const cp = fakeClock();
+  const np = [];
+  const rp = createCallRecovery({ ...cp, polite: true, restart: () => np.push(cp.now()) });
+  rp.update({ connectionState: "connecting", iceConnectionState: "checking" });
+  rp.stalled();
+  cp.advance(POLITE_EXTRA_MS - 1);
+  assert.equal(np.length, 0);
+  cp.advance(1);
+  assert.equal(np.length, 1);
+  // Held while the socket is down, sent on reconnect.
+  const c2 = fakeClock();
+  const n2 = [];
+  const r2 = createCallRecovery({ ...c2, restart: () => n2.push(c2.now()) });
+  r2.update({ connectionState: "new", iceConnectionState: "new" });
+  r2.socketChanged(false);
+  r2.stalled();
+  c2.advance(0);
+  assert.equal(n2.length, 0);
+  assert.equal(r2._state().pendingRestart, true);
+  r2.socketChanged(true);
+  assert.equal(n2.length, 1);
+  // Never connected and stalled for the whole give-up window: "unreachable", not "lost".
+  const c3 = fakeClock();
+  const s3 = [];
+  const r3 = createCallRecovery({ ...c3, restart: () => {}, onStatus: (s) => s3.push(s) });
+  r3.update({ connectionState: "connecting", iceConnectionState: "checking" });
+  r3.stalled();
+  c3.advance(GIVE_UP_MS + 1);
+  assert.equal(s3.at(-1), "unreachable");
+}
+
 // 10. useCall / useGroupCall drive it (no leftover one-shot recovery).
 {
   const useCall = readFileSync(new URL("../hooks/useCall.js", import.meta.url), "utf8");

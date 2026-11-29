@@ -24,6 +24,10 @@ pub struct Summary {
     pub name: String,
     pub message: String,
     pub stack: String,
+    /// The shell already sent it to admin > Error logs itself ([`report_body`]): the page
+    /// passes it to Sentry only and does not post it to /api/errors a second time.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub reported: bool,
 }
 
 fn cut(s: &str, max: usize) -> String {
@@ -89,12 +93,12 @@ pub fn panic_summary(payload: &str, file: Option<&str>, line: Option<u32>, threa
     // The message also goes through crate::crash::redact_paths (T10): any path-like token
     // that scrub_paths keeps (relative, file:, ~/...) is replaced as well.
     let message = crate::secrets::redact(&crate::crash::redact_paths(&scrub_paths(payload)));
-    Summary { kind: "panic".into(), name: "RustPanic".into(), message: cut(&message, MAX_MESSAGE), stack: cut(&stack, MAX_STACK) }
+    Summary { kind: "panic".into(), name: "RustPanic".into(), message: cut(&message, MAX_MESSAGE), stack: cut(&stack, MAX_STACK), reported: false }
 }
 
 /// Any other shell-side failure (renderer process gone, ...).
 pub fn summary(kind: &str, name: &str, message: &str) -> Summary {
-    Summary { kind: cut(kind, 40), name: cut(name, 60), message: cut(&crate::secrets::redact(&scrub_paths(message)), MAX_MESSAGE), stack: String::new() }
+    Summary { kind: cut(kind, 40), name: cut(name, 60), message: cut(&crate::secrets::redact(&scrub_paths(message)), MAX_MESSAGE), stack: String::new(), reported: false }
 }
 
 /// Windows SEH codes worth a name in a crash summary.
@@ -125,7 +129,7 @@ pub fn native_crash_summary(code: u32, module: Option<&str>, offset: Option<usiz
     };
     let message = format!("0x{code:08X} {}{at}", exception_name(code));
     let stack = thread.filter(|t| !t.is_empty()).map(|t| format!("thread {}", cut(t, 60))).unwrap_or_default();
-    Summary { kind: "native-crash".into(), name: "NativeCrash".into(), message: cut(&message, MAX_MESSAGE), stack }
+    Summary { kind: "native-crash".into(), name: "NativeCrash".into(), message: cut(&message, MAX_MESSAGE), stack, reported: false }
 }
 
 /// The page's text for the payload of `std::panic::PanicHookInfo`.
@@ -205,13 +209,286 @@ pub fn decode_crash(bytes: &[u8], now_ms: u64) -> Option<Summary> {
         name: cut(&s.name, 60),
         message: cut(&scrub_paths(&s.message), MAX_MESSAGE),
         stack: format!("previous run\n{}", cut(&scrub_paths(&s.stack), MAX_STACK)),
+        reported: false,
     })
+}
+
+// ---- admin > Error logs, straight from the shell ---------------------------------------------
+//
+// Before, a crash reached Error logs only through the page: the next start forwarded the crash
+// file to the page at app-mounted and deleted it at once, and the page posted it from its
+// error reporter, which starts 3 s later (lib/lateBoot.js). A shell that crashed again within
+// those seconds (the owner's "crashes on every click") lost the report for good, and a crash
+// before the page mounted, or a hang, never produced one. The shell now posts its own
+// summaries to POST /api/errors (frontend/backend/routes/errors.js) and keeps the crash file
+// until the backend took it.
+
+/// `source` of every shell report (the page used the same before: utils/errorHandler.js).
+pub const REPORT_SOURCE: &str = "desktop-main";
+/// `url` of a shell report: the app origin, so Error logs shows it next to the app's own rows.
+pub const REPORT_URL: &str = "https://tauri.localhost/#desktop-main";
+/// How many starts try to deliver one crash file before it is dropped.
+pub const MAX_DELIVERY_TRIES: u32 = 5;
+
+/// User agent of a shell report: the backend files it under "windows-app"
+/// (backend/lib/errorGroups.js platformOf).
+pub fn report_user_agent(app_version: &str) -> String {
+    format!("Descall-Desktop/{} (Windows; Tauri)", cut(app_version, 32))
+}
+
+/// The Error logs message: same text the page's reporter sent (`[desktop-main] kind: name:
+/// message`), so the issue grouping (fingerprint) stays the same.
+pub fn report_message(s: &Summary) -> String {
+    cut(&format!("[{REPORT_SOURCE}] {}: {}: {}", s.kind, s.name, s.message), 500)
+}
+
+/// Crashes, native faults and hangs end the app for the user: critical. The rest: error.
+pub fn report_severity(kind: &str) -> &'static str {
+    match kind {
+        "panic" | "native-crash" | "hang" => "critical",
+        _ => "error",
+    }
+}
+
+/// JSON body of POST /api/errors for a shell summary.
+pub fn report_body(s: &Summary, app_version: &str, at_ms: u64) -> serde_json::Value {
+    serde_json::json!({
+        "message": report_message(s),
+        "stack": if s.stack.is_empty() { serde_json::Value::Null } else { serde_json::Value::String(cut(&s.stack, MAX_STACK)) },
+        "url": REPORT_URL,
+        "userAgent": report_user_agent(app_version),
+        "timestamp": at_ms,
+        "severity": report_severity(&s.kind),
+        "source": REPORT_SOURCE,
+        "appVersion": cut(app_version, 32),
+    })
+}
+
+/// Crash file body with the number of starts that already tried to deliver it.
+pub fn encode_crash_tries(s: &Summary, at_ms: u64, tries: u32) -> Vec<u8> {
+    serde_json::to_vec(&serde_json::json!({ "v": 1, "at": at_ms, "tries": tries, "summary": s })).unwrap_or_default()
+}
+
+/// Delivery attempts recorded in a crash file (0 for files written by the crash itself).
+pub fn crash_tries(bytes: &[u8]) -> u32 {
+    serde_json::from_slice::<serde_json::Value>(bytes).ok().and_then(|v| v.get("tries").and_then(serde_json::Value::as_u64)).map_or(0, |t| t.min(u32::MAX as u64) as u32)
+}
+
+/// What happens to the crash file after one delivery attempt.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CrashFileStep {
+    /// The backend has it (or will never take it): remove the file.
+    Delete,
+    /// Keep it for the next start, with this many tries recorded.
+    Retry(u32),
+}
+
+/// `status`: HTTP status of POST /api/errors, None when no answer came (offline, timeout).
+pub fn after_delivery(status: Option<u16>, tries_before: u32) -> CrashFileStep {
+    let tries = tries_before.saturating_add(1);
+    match status {
+        Some(s) if (200..300).contains(&s) => CrashFileStep::Delete,
+        // A body the backend refuses for good (400, 413, ...): retrying cannot help.
+        Some(s) if (400..500).contains(&s) && s != 408 && s != 429 => CrashFileStep::Delete,
+        _ if tries >= MAX_DELIVERY_TRIES => CrashFileStep::Delete,
+        _ => CrashFileStep::Retry(tries),
+    }
+}
+
+// ---- main thread watchdog ---------------------------------------------------------------------
+//
+// A deadlock on the event-loop thread (a lock held by another thread that waits for the event
+// loop, while the event loop waits for that lock) freezes the window: no panic, no native
+// exception, so neither the panic hook nor the exception filter ever writes a crash file, and
+// the user ends a "crashed" app from Task Manager or the "not responding" dialog. A watchdog
+// thread pings the event loop; when the pings stop for HANG_AFTER_MS it reports a hang with the
+// last thing the event loop started (an IPC command, a window event).
+
+/// Ping interval of the watchdog thread.
+pub const HANG_TICK_MS: u64 = 5_000;
+/// No answer from the event loop for this long counts as a hang.
+pub const HANG_AFTER_MS: u64 = 20_000;
+/// A watchdog tick that came this much later than planned means the PC slept (or the whole
+/// process was suspended): the silence is not a hang.
+pub const SLEEP_GAP_MS: u64 = 10_000;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HangStep {
+    None,
+    /// The event loop has not answered for this many ms: report it once.
+    Hung(u64),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MainThreadWatch {
+    last_beat: u64,
+    last_tick: u64,
+    reported: bool,
+}
+
+impl MainThreadWatch {
+    pub const fn new(now: u64) -> Self {
+        Self { last_beat: now, last_tick: now, reported: false }
+    }
+
+    /// The event loop answered a ping. Some(ms) when it comes back from a reported hang.
+    pub fn beat(&mut self, now: u64) -> Option<u64> {
+        let was = self.reported.then(|| now.saturating_sub(self.last_beat));
+        self.last_beat = now;
+        self.reported = false;
+        was
+    }
+
+    /// A watchdog tick. `modal`: the event loop is in a modal loop of ours on purpose (the
+    /// window menu), which holds the pings back without being stuck.
+    pub fn tick(&mut self, now: u64, modal: bool) -> HangStep {
+        let gap = now.saturating_sub(self.last_tick);
+        self.last_tick = now;
+        if gap > HANG_TICK_MS + SLEEP_GAP_MS || modal || now < self.last_beat {
+            self.last_beat = now;
+            return HangStep::None;
+        }
+        let silent = now - self.last_beat;
+        if !self.reported && silent >= HANG_AFTER_MS {
+            self.reported = true;
+            return HangStep::Hung(silent);
+        }
+        HangStep::None
+    }
+}
+
+/// Summary of a main-thread hang. `last`: what the event loop started last and whether it
+/// returned (from the shell's breadcrumbs), e.g. "ipc tray_set_state (still running)".
+pub fn hang_summary(silent_ms: u64, last: &str) -> Summary {
+    let secs = silent_ms / 1000;
+    let last = crate::secrets::redact(&scrub_paths(last));
+    let message = if last.trim().is_empty() { format!("main thread not responding for {secs} s") } else { format!("main thread not responding for {secs} s; last: {}", cut(&last, 160)) };
+    Summary { kind: "hang".into(), name: "MainThreadHang".into(), message: cut(&message, MAX_MESSAGE), stack: "thread main".into(), reported: false }
+}
+
+/// Breadcrumb text: `what` (an IPC command or window event name) and whether it returned.
+pub fn breadcrumb(what: &str, done: bool, age_ms: u64) -> String {
+    let what = cut(what, 80);
+    if done {
+        format!("{what} (returned, {} s before)", age_ms / 1000)
+    } else {
+        format!("{what} (still running, started {} s before)", age_ms / 1000)
+    }
 }
 
 #[cfg(test)]
 mod tests {
     //! mainErrors.selftest.mjs.
     use super::*;
+
+    /// The shell's own report reaches POST /api/errors with the fields routes/errors.js
+    /// stores, as "desktop-main" from the Windows app, and keeps the page's message text.
+    #[test]
+    fn shell_reports_have_the_error_logs_shape() {
+        let s = panic_summary("already borrowed: BorrowMutError", Some(r"C:\Users\runner\x\src\taskbar.rs"), Some(21), Some("main"));
+        let b = report_body(&s, "4.2.3", 1_764_000_000_000);
+        assert_eq!(b["source"], "desktop-main");
+        assert_eq!(b["severity"], "critical");
+        assert_eq!(b["message"], "[desktop-main] panic: RustPanic: already borrowed: BorrowMutError");
+        assert_eq!(b["appVersion"], "4.2.3");
+        assert!(b["url"].as_str().unwrap().starts_with("https://tauri.localhost"));
+        assert!(b["userAgent"].as_str().unwrap().starts_with("Descall-Desktop/4.2.3"));
+        assert_eq!(b["timestamp"], 1_764_000_000_000u64);
+        assert!(!b["stack"].as_str().unwrap().contains("runner"), "no build machine path");
+        let gone = summary("render-process-gone", "crashed", "WebView2 process failed (kind 1)");
+        assert_eq!(report_body(&gone, "4.2.3", 0)["severity"], "error");
+        assert!(report_body(&gone, "4.2.3", 0)["stack"].is_null());
+        // The page skips what the shell already posted (utils/errorHandler.js).
+        let mut sent = gone.clone();
+        sent.reported = true;
+        assert_eq!(serde_json::to_value(&sent).unwrap()["reported"], true);
+        assert!(serde_json::to_value(&gone).unwrap().get("reported").is_none(), "older pages see the old shape");
+    }
+
+    /// The crash file stays until the backend has the report: a start that crashes again
+    /// before the report went out tries again next time (it used to be deleted at once).
+    #[test]
+    fn crash_file_is_kept_until_delivered() {
+        assert_eq!(after_delivery(Some(200), 0), CrashFileStep::Delete);
+        assert_eq!(after_delivery(Some(201), 3), CrashFileStep::Delete);
+        assert_eq!(after_delivery(None, 0), CrashFileStep::Retry(1), "offline: next start");
+        assert_eq!(after_delivery(Some(503), 1), CrashFileStep::Retry(2), "Render waking up");
+        assert_eq!(after_delivery(Some(429), 1), CrashFileStep::Retry(2), "rate limited");
+        assert_eq!(after_delivery(Some(400), 0), CrashFileStep::Delete, "refused for good");
+        assert_eq!(after_delivery(None, MAX_DELIVERY_TRIES - 1), CrashFileStep::Delete, "gives up after a few starts");
+        let s = native_crash_summary(0xC000_0005, Some("Descall.exe"), Some(0x10), Some("main"));
+        let b = encode_crash_tries(&s, 1_000, 2);
+        assert_eq!(crash_tries(&b), 2);
+        assert_eq!(crash_tries(&encode_crash(&s, 1_000)), 0, "written by the crash itself");
+        assert_eq!(decode_crash(&b, 2_000).unwrap().message, s.message, "same summary");
+    }
+
+    /// The app side (errors.rs): the crash file is read at start and posted by the shell
+    /// itself, removed only by the delivery answer; app-mounted no longer consumes it; the hang
+    /// watch runs; every IPC command leaves a breadcrumb.
+    #[test]
+    fn the_app_posts_crashes_itself_and_keeps_the_file_until_then() {
+        let errors = crate::lock_scope::shipped(include_str!("../../../app/src-tauri/src/errors.rs"));
+        let body = |f: &str| {
+            let at = errors.find(f).unwrap_or_else(|| panic!("{f}"));
+            &errors[at..at + errors[at..].find("\n}\n").unwrap()]
+        };
+        let attach = body("pub fn attach()");
+        assert!(!attach.contains("remove_file") && !attach.contains("fs::read"), "app-mounted does not consume the crash file");
+        let init = body("pub fn init<R: Runtime>");
+        assert!(init.contains("forward_previous_crash();") && init.contains("start_hang_watch(app);"));
+        let fwd = body("fn forward_previous_crash()");
+        let deliver = fwd.find("deliver(prev.clone(), Some((p.clone()").expect("posted with its file");
+        assert_eq!(fwd[..deliver].matches("remove_file").count(), 1, "removed before delivery only when unreadable");
+        assert!(fwd.contains("// Unreadable or older than a week.\n        let _ = std::fs::remove_file(p);"));
+        assert!(body("fn deliver(").contains("main_errors::after_delivery(status, tries)"));
+        assert!(body("pub fn report(").contains("deliver(s.clone(), None);"), "renderer crashes too");
+        assert!(errors.contains("pub const REPORT_ENDPOINT: &str = \"https://des-call.onrender.com/api/errors\";"));
+        let main = include_str!("../../../app/src-tauri/src/main.rs");
+        assert!(main.contains("errors::crumb(&format!(\"ipc {} ({label})\", invoke.message.command()));") && main.contains("errors::crumb_done();"));
+        let window = include_str!("../../../app/src-tauri/src/commands/window.rs");
+        let menu = &window[window.find("fn track_system_menu").unwrap()..];
+        assert!(menu.find("set_modal(true)").unwrap() < menu.find("TrackPopupMenu(menu").unwrap() && menu.find("TrackPopupMenu(menu").unwrap() < menu.find("set_modal(false)").unwrap());
+    }
+
+    /// A frozen event loop is reported once after HANG_AFTER_MS, a sleeping PC or an open
+    /// window menu is not, and the next answer clears it.
+    #[test]
+    fn main_thread_hangs_are_seen_once() {
+        let mut w = MainThreadWatch::new(0);
+        let mut t = 0;
+        let mut got = Vec::new();
+        while t < 40_000 {
+            t += HANG_TICK_MS;
+            if let HangStep::Hung(ms) = w.tick(t, false) {
+                got.push((t, ms));
+            }
+        }
+        let first = HANG_AFTER_MS.div_ceil(HANG_TICK_MS) * HANG_TICK_MS;
+        assert_eq!(got, vec![(first, first)], "one report");
+        assert_eq!(w.beat(41_000), Some(41_000), "recovered after 41 s");
+        assert_eq!(w.tick(41_000 + HANG_TICK_MS, false), HangStep::None);
+        // Beating: never a hang.
+        let mut w = MainThreadWatch::new(0);
+        for i in 1..100 {
+            w.beat(i * HANG_TICK_MS - 10);
+            assert_eq!(w.tick(i * HANG_TICK_MS, false), HangStep::None);
+        }
+        // The PC slept for an hour: the first tick after it resets the clock.
+        let mut w = MainThreadWatch::new(0);
+        assert_eq!(w.tick(3_600_000, false), HangStep::None);
+        assert_eq!(w.tick(3_600_000 + HANG_TICK_MS, false), HangStep::None);
+        // The window menu (TrackPopupMenu) holds the pings back on purpose.
+        let mut w = MainThreadWatch::new(0);
+        for i in 1..30 {
+            assert_eq!(w.tick(i * HANG_TICK_MS, true), HangStep::None);
+        }
+        let h = hang_summary(16_000, &breadcrumb("ipc tray_set_state", false, 16_200));
+        assert_eq!((h.kind.as_str(), h.name.as_str()), ("hang", "MainThreadHang"));
+        assert_eq!(h.message, "main thread not responding for 16 s; last: ipc tray_set_state (still running, started 16 s before)");
+        assert_eq!(report_body(&h, "4.2.3", 0)["severity"], "critical");
+        assert_eq!(hang_summary(20_000, "").message, "main thread not responding for 20 s");
+    }
 
     #[test]
     fn user_paths_are_scrubbed() {

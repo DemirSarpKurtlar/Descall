@@ -27,6 +27,12 @@ assert.strictEqual(eg.platformOf("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Appl
 assert.strictEqual(eg.platformOf("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/140 Safari/537.36"), "desktop-web");
 assert.strictEqual(eg.platformOf("Mozilla/5.0 (Linux; Android 15; wv) AppleWebKit/537.36"), "android-app");
 assert.strictEqual(eg.platformOf("", "server"), "server");
+// The Tauri app (WebView2: a plain Chrome user agent) is the Windows app, not desktop web.
+const WV2 = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36 Edg/142.0.0.0";
+assert.strictEqual(eg.platformOf(WV2, "unknown", "https://tauri.localhost/direct"), "windows-app");
+assert.strictEqual(eg.platformOf("Descall-Desktop/4.2.3 (Windows; Tauri)", "desktop-main", "https://tauri.localhost/#desktop-main"), "windows-app");
+assert.strictEqual(eg.platformOf(WV2, "frontend", "https://descall.com/"), "desktop-web");
+assert.strictEqual(eg.platformOf(WV2, "frontend", "https://tauri.localhost.evil.com/"), "desktop-web");
 console.log("ok - platforms");
 
 const now = Date.parse("2026-10-31T12:00:00Z");

@@ -251,7 +251,6 @@ export const PREMIUM_ADMIN_TR = {
   },
 
   an: {
-    sub: "Yalnızca gerçek veri. Verisi olmayan metrik bunu söyler; hiçbir şey tahmin edilmez.",
     range: "Tarih aralığı",
     preset: { "7d": "7 gün", "30d": "30 gün", "90d": "90 gün", "12m": "12 ay", custom: "Özel" },
     bucket: "Gruplama",
@@ -290,7 +289,7 @@ export const PREMIUM_ADMIN_TR = {
   },
 
   fin: {
-    sub: "Gelir, iadeler ve vergiler ödeme entegre edilince burada görünür. Hiçbir şey tahmin edilmez.",
+    sub: "Gelir, iadeler ve vergiler ödeme entegre edilince burada görünür.",
     bannerBody: "Bağlı bir ödeme sağlayıcısı ve belirlenmiş fiyat yok; bu yüzden raporlanacak gelir yok. Aşağıdaki alanlar hazır ve ödemeler başlayana kadar boş kalır.",
     grantsTitle: "Ödemesiz üyelikler",
     freeMemberships: "Ücretsiz üyelikler",
@@ -396,7 +395,7 @@ export const PREMIUM_ADMIN_TR = {
     name: "Ad",
     description: "Açıklama",
     features: "Özellikler ({n})",
-    featuresHint: "Her satıra bir özellik anahtarı (bkz. frontend/src/premium/features.js).",
+    featuresHint: "Her satıra bir özellik anahtarı.",
     status: "Durum",
     statusActive: "Aktif",
     statusArchived: "Arşivlendi",

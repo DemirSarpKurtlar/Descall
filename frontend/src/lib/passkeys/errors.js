@@ -12,7 +12,8 @@
  *   aborted              we cancelled it ourselves (conditional autofill restarted): never shown
  *   network              the server could not be reached
  *   server               the server refused; see serverCode (UV_REQUIRED, UNKNOWN_CREDENTIAL,
- *                        CLONED, SUSPENDED, PASSKEYS_UNAVAILABLE, REAUTH_REQUIRED, LIMIT, ...)
+ *                        CLONED, SUSPENDED, PASSKEYS_UNAVAILABLE, REAUTH_REQUIRED, LIMIT,
+ *                        SAVE_FAILED, VERIFY_FAILED, ...); passkeyErrorKey gives each its reason
  *   unknown              anything else
  */
 
@@ -142,8 +143,23 @@ export function passkeyErrorKey(err) {
     BAD_CODE: "badCode",
     BAD_NAME: "badName",
     SESSION_REQUIRED: "unavailable",
+    // The passkey was made on the device but the account did not keep it (register/verify).
+    SAVE_FAILED: "saveFailed",
+    VERIFY_FAILED: "verifyFailed",
+    BAD_RESPONSE: "badResponse",
+    CHALLENGE_MISMATCH: "badResponse",
+    BAD_ORIGIN: "badOrigin",
+    REPLAY: "replay",
+    WRONG_ACCOUNT: "wrongAccount",
+    NO_PASSKEYS: "noPasskeys",
+    NO_USER: "sessionEnded",
+    SESSION_REVOKED: "sessionEnded",
+    SERVER_ERROR: "serverError",
   };
   if (known[sc]) return `passkey.err.${known[sc]}`;
   if (e.status === 429) return "passkey.err.rateLimited";
+  // requireAuth answers 401 without a code for an expired or signed-out session token.
+  if (e.status === 401) return "passkey.err.sessionEnded";
+  if (e.status >= 500) return "passkey.err.serverError";
   return "passkey.err.server";
 }

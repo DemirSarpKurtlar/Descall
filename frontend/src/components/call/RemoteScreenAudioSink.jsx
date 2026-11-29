@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { applyPlaybackGain, releasePlaybackGain } from "../../lib/voiceGain";
+import { playVoiceElement } from "../../lib/voicePlayback";
 import { liveAudioTrackKey, screenAudioGain } from "../../lib/screenAudioLevel";
 
 /**
@@ -37,7 +38,7 @@ export default function RemoteScreenAudioSink({ stream, volume = 100, deafened =
     // Rebind so late-arriving audio tracks are picked up (mobile).
     el.srcObject = null;
     el.srcObject = stream;
-    const play = () => el.play().catch(() => {});
+    const play = () => void playVoiceElement(el, { source: "screen" });
     play();
     const tracks = stream.getAudioTracks();
     tracks.forEach((t) => t.addEventListener?.("unmute", play));

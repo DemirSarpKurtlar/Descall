@@ -1,7 +1,6 @@
 /** Yönetici Paneli › İşlem kaydı / Registro de ações ("auditLog.*"). Same keys in every auditLog.<locale>.js. */
 export const AUDIT_LOG_PT_BR = {
   "title": "Registro de ações",
-  "crumb": "Consulte, compare e detecte o que foge do normal",
   "agent": "Agente",
   "systemActor": "Sistema",
   "loading": "Carregando…",
@@ -265,7 +264,7 @@ export const AUDIT_LOG_PT_BR = {
     "byActor": "Todas as entradas de {actor}",
     "dossier": "Abrir a ficha do usuário",
     "reban": "Banir de novo",
-    "rebanSub": "Abre o BanDialog",
+    "rebanSub": "Abre a janela de banimento",
     "undo": "Desfazer",
     "undoSub": "Pede um motivo e fica registrado",
     "copyLink": "Copiar link",
@@ -359,7 +358,7 @@ export const AUDIT_LOG_PT_BR = {
     "cannot": "Não podem ser desfeitas",
     "cannotText": "Excluir mensagens ou servidores, limpezas em massa, ver DMs e exportar dados não podem ser desfeitos; só dá para adicionar uma nota.",
     "rebanTitle": "Desfazer um desbanimento",
-    "rebanText": "Reaplicar um banimento removido sempre abre a janela BanDialog.",
+    "rebanText": "Reaplicar um banimento removido sempre abre a janela de banimento.",
     "list": {
       "ban": "Banimento",
       "timeout": "Silenciamento",

@@ -25,7 +25,7 @@
  */
 
 const crypto = require("crypto");
-const { expandTurnUrls } = require("./turnUrls");
+const { expandTurnUrls, isValidIceUrl } = require("./turnUrls");
 
 const EPHEMERAL_TTL_S = 24 * 60 * 60;
 /** Re-mint well before expiry; clients refresh their copy every 6 h. */
@@ -147,7 +147,8 @@ async function mintCloudflareForUser(env, ttlS, fetchImpl) {
   // Port 53 is blocked by browsers and only adds a timeout without trickle ICE.
   const servers = list
     .filter((s) => s && s.urls)
-    .map((s) => ({ ...s, urls: (Array.isArray(s.urls) ? s.urls : [s.urls]).filter((u) => !/:53(\?|$)/.test(String(u))) }))
+    // Any URL an engine would refuse is dropped too: one bad entry makes the RTCPeerConnection constructor throw.
+    .map((s) => ({ ...s, urls: (Array.isArray(s.urls) ? s.urls : [s.urls]).filter((u) => !/:53(\?|$)/.test(String(u)) && isValidIceUrl(u)) }))
     .filter((s) => s.urls.length);
   if (!servers.length) throw new Error("empty iceServers");
   return servers;

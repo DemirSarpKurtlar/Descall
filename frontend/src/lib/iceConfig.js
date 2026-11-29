@@ -65,17 +65,38 @@ function parseEnvIceServers() {
   }
 }
 
+/**
+ * ICE URL grammar every engine accepts (same rule as backend/lib/turnUrls.js).
+ * Chromium throws from `new RTCPeerConnection()` on anything else ("ICE server
+ * parsing failed"), so one malformed entry in the server answer used to break
+ * every call and voice channel. Port 53 is dropped as well: browsers block it
+ * and it only adds a gathering timeout.
+ */
+const ICE_URL_RE = /^(stuns?|turns?):(\[[0-9a-f:.]+\]|[a-z0-9.-]+)(:\d{1,5})?(\?transport=(udp|tcp))?$/i;
+
+export function isValidIceUrl(url) {
+  const text = String(url || "").trim();
+  if (!ICE_URL_RE.test(text)) return false;
+  if (/^stuns?:/i.test(text) && text.includes("?")) return false;
+  if (/:53(\?|$)/.test(text)) return false;
+  return true;
+}
+
 export function normalizeIceServers(list) {
   if (!Array.isArray(list) || list.length === 0) return DEFAULT_ICE_SERVERS;
-  return list.map((entry) => {
-    if (!entry || typeof entry !== "object") return entry;
-    const urls = entry.urls;
-    if (!urls) return entry;
-    const out = { urls };
-    if (entry.username) out.username = entry.username;
-    if (entry.credential) out.credential = entry.credential;
-    return out;
-  });
+  const out = [];
+  for (const entry of list) {
+    if (!entry || typeof entry !== "object" || !entry.urls) continue;
+    let urls = (Array.isArray(entry.urls) ? entry.urls : [entry.urls]).map((u) => String(u || "").trim()).filter(isValidIceUrl);
+    // A TURN URL without credentials also makes the constructor throw: keep its STUN part.
+    if (!entry.username || !entry.credential) urls = urls.filter((u) => /^stuns?:/i.test(u));
+    if (!urls.length) continue;
+    const next = { urls: Array.isArray(entry.urls) ? urls : urls[0] };
+    if (entry.username) next.username = entry.username;
+    if (entry.credential) next.credential = entry.credential;
+    out.push(next);
+  }
+  return out.length ? out : DEFAULT_ICE_SERVERS;
 }
 
 function currentToken() {

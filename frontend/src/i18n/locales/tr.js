@@ -24,6 +24,7 @@ import { VSC_TR } from "./vsc.tr.js";
 import { LX_TR } from "./lx.tr.js";
 import { USET_TR } from "./uset.tr.js";
 import { SVOICE_TR } from "./svoice.tr.js";
+import { VSTAB_TR } from "./vstab.tr.js";
 import { ADA_TR } from "./ada.tr.js";
 import { BAN_ADMIN_TR } from "./banAdmin.tr.js";
 import { SERVER_REVIEW_TR } from "./serverReview.tr.js";
@@ -123,6 +124,7 @@ export const nested = {
   lx: LX_TR,
   uset: USET_TR,
   svoice: SVOICE_TR,
+  vstab: VSTAB_TR,
   ada: ADA_TR,
   banAdmin: BAN_ADMIN_TR,
   serverReview: SERVER_REVIEW_TR,
@@ -691,7 +693,6 @@ export const nested = {
     "maintenance": "Bakım",
     "audit": "İşlem kaydı",
     "peopleTitle": "Kullanıcı dosyası",
-    "peopleSubtitle": "Kullanıcı adı ara, tek sayfada kim olduklarını, oturumlarını, raporları, cüzdanı ve yaptırımları gör.",
     "peopleSearch": "Kullanıcı adı veya görünür isim ara…",
     "peopleEmptyTitle": "Bir dosya aç",
     "peopleEmptyBody": "Bir kullanıcı adı yaz. Kim olduklarını, nasıl katıldıklarını, açık oturumları, raporları ve DesCoin’i görürsün, timeout, ban veya cüzdan dondurma aynı yerden.",

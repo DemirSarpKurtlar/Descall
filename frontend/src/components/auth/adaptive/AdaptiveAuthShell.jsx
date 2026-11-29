@@ -6,16 +6,22 @@
  *   phone (iOS / Android app, up to 768 px)   draft B "centered card, balanced rhythm": logo,
  *                                             title, card and legal line as one block centered
  *                                             vertically; a bottom strip with the language
- *                                             picker and "N people are here right now". The
- *                                             sign-in step keeps the head ("Welcome back");
- *                                             the other steps and typing in the first field
- *                                             use a compact top bar (logo, Descall, "N here").
+ *                                             picker and "N people are here right now" (the
+ *                                             last known count at once, its place held until
+ *                                             the first one arrives). The sign-in step keeps
+ *                                             the head ("Welcome back"); the other steps use a
+ *                                             compact top bar (logo, Descall, "N here").
+ *                                             Keyboard open: the page is the visible area
+ *                                             above the keyboard, the top bar over it and the
+ *                                             card anchored on the keyboard (is-kb).
  * `children` is the card (AdaptiveAuthCard); `compact` and `phone` are set on phones.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useT } from "../../../context/localeContextInstance";
 import { ChevronDown, Globe } from "../../ui/Icon.jsx";
-import useLiveSnippets from "./useLiveSnippets.js";
+import { useLiveSnippetsState } from "./useLiveSnippets.js";
+import { phoneKeyboardLayout } from "./phoneKeyboardLayout.js";
+import { nativeKeyboardState, subscribeNativeKeyboard } from "../../../hooks/useMobileKeyboard.js";
 import { LiveRibbon, liveSides, HerePill } from "./LiveSnippets.jsx";
 import "../../../styles/adaptive-auth.css";
 
@@ -79,52 +85,113 @@ export function LanguagePill() {
   );
 }
 
+const KB_CLOSED = Object.freeze({ open: false, height: 0, top: 0, tight: false });
+
 /**
- * Phone keyboard: the part of the layout viewport the keyboard covers goes into --asu-kb
- * (bottom padding, so the page can scroll that far) and the focused field is brought to
- * the middle of what is left. Android resizes the viewport itself (--asu-kb stays 0).
+ * Phone keyboard: while a field in the page has the keyboard up the page is fixed to the
+ * visible area (--asu-vvh, --asu-vvtop) and gets .is-kb, so the card sits right on the
+ * keyboard with no empty band and nothing jumps after the keyboard settled; .is-kb-tight on
+ * short screens. Returns the layout (phoneKeyboardLayout); React renders the classes, so a
+ * step change with the keyboard up keeps them. A field that is still below the keyboard
+ * (long sign-up form) is brought into view inside the page, without a smooth scroll.
  */
 function usePhoneKeyboard(ref, enabled) {
+  const [kb, setKb] = useState(KB_CLOSED);
   useEffect(() => {
     const el = ref.current;
     const vv = typeof window !== "undefined" ? window.visualViewport : null;
     if (!enabled || !el) return undefined;
-    let timer = 0;
+    let raf = 0;
+    let rest = { w: 0, h: 0, layout: 0 };
+    let last = KB_CLOSED;
+    const timers = new Set();
     const field = () => {
       const a = document.activeElement;
       return a && el.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) ? a : null;
     };
     const reveal = () => {
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => {
-        const a = field();
-        if (!a) return;
-        const r = a.getBoundingClientRect();
-        const bottom = vv ? vv.height + vv.offsetTop : window.innerHeight;
-        if (r.top < 8 || r.bottom > bottom - 8) a.scrollIntoView({ block: "center", behavior: "smooth" });
-      }, 280);
+      const a = field();
+      const r = a?.getBoundingClientRect();
+      if (r && (r.bottom > last.top + last.height - 8 || r.top < last.top)) a.scrollIntoView({ block: "nearest" });
     };
-    const measure = () => {
-      const kb = vv && field() ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0;
-      el.style.setProperty("--asu-kb", `${kb}px`);
-      if (kb > 0) reveal();
+    const apply = () => {
+      const innerHeight = window.innerHeight || 0;
+      const vvHeight = vv ? vv.height : innerHeight;
+      const w = Math.round(vv ? vv.width : window.innerWidth || 0);
+      const editing = Boolean(field());
+      const native = nativeKeyboardState();
+      if (rest.w !== w) rest = { w, h: 0, layout: 0 };
+      if (!editing && !native.inset) {
+        rest.h = Math.max(rest.h, Math.round(vvHeight));
+        rest.layout = Math.max(rest.layout, Math.round(innerHeight));
+      }
+      const next = phoneKeyboardLayout({
+        editing,
+        innerHeight,
+        vvHeight,
+        offsetTop: vv ? vv.offsetTop : 0,
+        nativeInset: native.inset,
+        nativeViewHeight: native.viewHeight,
+        rest,
+      });
+      const changed = next.open !== last.open || next.height !== last.height || next.top !== last.top || next.tight !== last.tight;
+      const closing = last.open && !next.open;
+      if (changed) {
+        last = next.open ? next : KB_CLOSED;
+        setKb(last);
+      }
+      // iOS pans the document to chase the field; the page is pinned to the visible area.
+      if ((next.open || closing) && (window.scrollY || document.documentElement.scrollTop)) window.scrollTo(0, 0);
+      if (closing) el.scrollTop = 0;
+      // After React applied the layout: a field still under the keyboard comes into view.
+      if (next.open) requestAnimationFrame(reveal);
     };
-    el.addEventListener("focusin", reveal);
-    el.addEventListener("focusout", measure);
-    vv?.addEventListener("resize", measure);
+    const schedule = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(apply);
+    };
+    const later = (ms) => {
+      const id = window.setTimeout(() => {
+        timers.delete(id);
+        schedule();
+      }, ms);
+      timers.add(id);
+    };
+    // Blur: let the visual viewport settle first, so the layout does not snap back early.
+    const onFocusOut = () => {
+      later(60);
+      later(300);
+    };
+    el.addEventListener("focusin", schedule);
+    el.addEventListener("focusout", onFocusOut);
+    vv?.addEventListener("resize", schedule);
+    vv?.addEventListener("scroll", schedule);
+    window.addEventListener("resize", schedule);
+    const offNative = subscribeNativeKeyboard(schedule);
+    apply();
     return () => {
-      window.clearTimeout(timer);
-      el.removeEventListener("focusin", reveal);
-      el.removeEventListener("focusout", measure);
-      vv?.removeEventListener("resize", measure);
-      el.style.removeProperty("--asu-kb");
+      cancelAnimationFrame(raf);
+      timers.forEach((id) => window.clearTimeout(id));
+      el.removeEventListener("focusin", schedule);
+      el.removeEventListener("focusout", onFocusOut);
+      vv?.removeEventListener("resize", schedule);
+      vv?.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      offNative();
+      setKb(KB_CLOSED);
     };
   }, [ref, enabled]);
+  return kb;
 }
 
 export default function AdaptiveAuthShell({ phone = false, desktopShell = false, renderCard, onOpenLegal, footer = null }) {
   const t = useT();
-  const live = useLiveSnippets();
+  // Phone: ask right after the first paint (its place is already held), not 400 ms later.
+  const [live, liveFailed] = useLiveSnippetsState({ delayMs: phone ? 0 : 400 });
+  // Phone strip: hold the counter's place until the first count (or a failed load).
+  const reserveHere = phone && !liveFailed;
+  // No count and none coming (failed, or nobody online): the picker alone, centred.
+  const hereSolo = !(Number(live?.platform?.online) > 0) && !(reserveHere && !live);
   const [step, setStep] = useState("start");
   const onStepChange = useCallback((s) => setStep(s), []);
   const [leftCol, rightCol] = phone ? [null, null] : liveSides(live, t);
@@ -132,12 +199,13 @@ export default function AdaptiveAuthShell({ phone = false, desktopShell = false,
   const compactHead = phone && step !== "start" && step !== "login";
   const signIn = phone && step === "login";
   const pageRef = useRef(null);
-  usePhoneKeyboard(pageRef, phone);
+  const kb = usePhoneKeyboard(pageRef, phone);
 
   return (
     <main
       ref={pageRef}
-      className={`asu-root asu-page${phone ? " is-phone" : ""}${compactHead ? " is-compact" : ""}${desktopShell ? " is-desktop-shell" : ""}`}
+      className={`asu-root asu-page${phone ? " is-phone" : ""}${compactHead ? " is-compact" : ""}${kb.open ? " is-kb" : ""}${kb.open && kb.tight ? " is-kb-tight" : ""}${desktopShell ? " is-desktop-shell" : ""}`}
+      style={kb.open ? { "--asu-vvh": `${kb.height}px`, "--asu-vvtop": `${kb.top}px` } : undefined}
       data-asu-step={step}
     >
       {phone ? null : <LiveRibbon data={live} />}
@@ -148,7 +216,7 @@ export default function AdaptiveAuthShell({ phone = false, desktopShell = false,
             <Logo className="asu-ptop-logo" />
             <b>Descall</b>
             <span className="asu-sp" />
-            <HerePill data={live} short />
+            <HerePill data={live} short reserve={reserveHere} />
           </div>
         ) : null}
         <div className="asu-center">
@@ -170,9 +238,9 @@ export default function AdaptiveAuthShell({ phone = false, desktopShell = false,
           {footer || <LegalLine t={t} onOpenLegal={onOpenLegal} />}
         </div>
         {phone ? (
-          <div className="asu-pfoot">
+          <div className={`asu-pfoot${hereSolo ? " is-solo" : ""}`}>
             <LanguagePill />
-            <HerePill data={live} />
+            <HerePill data={live} reserve={reserveHere} />
           </div>
         ) : null}
         {rightCol}
