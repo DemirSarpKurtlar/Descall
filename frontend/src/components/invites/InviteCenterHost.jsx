@@ -8,6 +8,7 @@
  *  - shows the invited friend's first-entry card once per account (InviteWelcome).
  */
 import { Suspense, lazy, useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { useLocale } from "../../context/localeContextInstance.js";
 import { useToast } from "../../context/ToastContext";
 import { useMobile } from "../../hooks/useMobile.js";
@@ -164,7 +165,7 @@ export default function InviteCenterHost({ socket, meId, onNavigate }) {
 
   return (
     <>
-      {open ? (
+      {open && typeof document !== "undefined" ? createPortal(
         <div className={`dvt-layer ${isMobile ? "is-phone" : "is-desk"}`} role="presentation" onClick={isMobile ? undefined : close}>
           <div
             className={`dvt-window ${isMobile ? "is-phone" : ""}`}
@@ -179,7 +180,8 @@ export default function InviteCenterHost({ socket, meId, onNavigate }) {
               <InviteCenter mobile={isMobile} onClose={close} onNavigate={onNavigate} />
             </Suspense>
           </div>
-        </div>
+        </div>,
+        document.body,
       ) : null}
       {welcome && !open ? (
         <Suspense fallback={null}>

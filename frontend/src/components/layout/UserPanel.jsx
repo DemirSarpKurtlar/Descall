@@ -368,7 +368,6 @@ const NAV_GROUPS_DEF = [
     labelKey: "settings.media",
     items: [
       { id: "voice", labelKey: "settings.voiceVideo", icon: Mic, hintKey: "settings.voiceHint" },
-      { id: "sound", labelKey: "settings.soundEffects", icon: Volume2, hintKey: "settings.soundHint" },
     ],
   },
   {
@@ -401,7 +400,6 @@ const S3_NAV_TILES = {
   desktop: ["win", "blue"],
   shortcuts: ["bolt", "brand"],
   voice: ["volume", "green"],
-  sound: ["music", "teal"],
   premium: ["sparkle", "purple"],
   shop: ["bag", "purple"],
   wallet: ["coin", "yellow"],
@@ -440,7 +438,6 @@ const TAB_TITLE_KEYS = {
   desktop: "updateToast.settings_title",
   shortcuts: "vsc.navTitle",
   voice: "settings.voiceVideo",
-  sound: "settings.soundEffects",
   shop: "settings.shop",
   wallet: "coinpop.settings.nav",
   streaks: "rg3.streaks.navTitle",
@@ -3082,14 +3079,9 @@ const UserPanel = forwardRef(function UserPanel({
                 </div>
               </section>
             ) : null}
-          </div>
-        );
-
-      case "sound":
-        return (
-          <div className="us-tab">
-            <p className="us-lead">{t("Choose which in-app sounds play.")}</p>
-            <section className="us-section">
+            {/* The old Ses Efektleri tab (owner, 29 Nov 2026): its two switches live here now. */}
+            <section className="us-section" data-testid="voice-app-sounds">
+              <h4 className="us-section-label">{t("settings.soundEffects")}</h4>
               <div className="us-card stack">
                 <SettingRow
                   icon={Bell}
