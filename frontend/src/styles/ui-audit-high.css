@@ -138,6 +138,17 @@ html.glass-ui .app-notif-banner-dismiss { color: var(--g-t2); }
 html.glass-desktop .app-notif-banner-dismiss { color: var(--gd-t2); }
 .app-notif-banner-dismiss:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
 .app-notif-banner-dismiss:active { transform: scale(0.94); }
+/* 44 pt touch targets: the chips stay 32 px, an invisible ring takes the tap. */
+.app-notif-banner-btn,
+.app-notif-banner-dismiss {
+  position: relative;
+}
+.app-notif-banner-btn::after,
+.app-notif-banner-dismiss::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
 .app-notif-banner-btn:focus-visible,
 .app-notif-banner-dismiss:focus-visible {
   outline: 2px solid var(--g-brand, var(--primary));
@@ -147,7 +158,7 @@ html.glass-desktop .app-notif-banner-dismiss { color: var(--gd-t2); }
    can push them. The card docks above the floating tab bar instead, where it
    covers no title or control (it is hidden inside a conversation and while
    settings are open, AppLayout / settings.css). */
-@media (max-width: 768px) {
+@media (max-width: 768px), (max-device-width: 599px), (max-device-height: 599px) {
   .app-notif-banner,
   html.native-app .app-notif-banner {
     top: auto;

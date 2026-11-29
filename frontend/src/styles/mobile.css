@@ -4,7 +4,7 @@
    ============================================ */
 
 /* ─── Mobile: single-column chat + slide-in sidebar shell ─── */
-@media (max-width: 768px) {
+@media (max-width: 768px), (max-device-width: 599px), (max-device-height: 599px) {
   .app-root {
     grid-template-columns: 1fr !important;
     height: var(--vv-height, 100dvh);
@@ -421,7 +421,7 @@
 }
 
 /* ─── Tablet ─── */
-@media (min-width: 769px) and (max-width: 1024px) {
+@media (min-width: 769px) and (max-width: 1024px) and (min-device-width: 600px) and (min-device-height: 600px) {
   :root {
     --nav-rail-width: 68px;
     --sidebar-width: 240px;
@@ -501,7 +501,7 @@
 }
 
 /* ─── Desktop: sidebar shell uses grid (display contents) ─── */
-@media (min-width: 769px) {
+@media (min-width: 769px) and (min-device-width: 600px) and (min-device-height: 600px) {
   .app-sidebar-shell {
     display: contents;
   }
@@ -527,7 +527,7 @@
 }
 
 /* ─── Landscape phone ─── */
-@media (max-width: 768px) and (orientation: landscape) {
+@media (max-width: 768px) and (orientation: landscape), (max-device-width: 599px) and (orientation: landscape), (max-device-height: 599px) and (orientation: landscape) {
   .app-sidebar-shell {
     width: min(70vw, 420px);
   }
@@ -710,7 +710,7 @@
 }
 
 /* Mobile bottom tab bar, original edge-to-edge place, glass finish */
-@media (max-width: 768px) {
+@media (max-width: 768px), (max-device-width: 599px), (max-device-height: 599px) {
   /* iOS pans the page to chase a focused composer and leaves that pan in
      place after the keyboard closes (black band, chat stuck low). Lock the
      shell to the visual viewport and drop the pan when typing ends. */
@@ -903,7 +903,7 @@
    on five of six tabs and only showed on Activity, on top of the rail's
    avatar. Keep it above the drawer and end the drawer, and Activity's rail,
    at its top edge. The glass shell (.g-shell) has its own floating bar. */
-@media (max-width: 768px) {
+@media (max-width: 768px), (max-device-width: 599px), (max-device-height: 599px) {
   .app-root.is-mobile:not(.g-shell):not(.in-conversation) > .mobile-tab-bar {
     z-index: 310;
   }
@@ -993,7 +993,7 @@ html {
    YÖNETİCİ pill and five header actions the name column got ~0px and broke
    one letter per line. On phones: name on one line with an ellipsis, badge
    shrinks to its shield (label stays as aria-label/title), status below. */
-@media (max-width: 768px) {
+@media (max-width: 768px), (max-device-width: 599px), (max-device-height: 599px) {
   .panel-header .header-title-block,
   .panel-header .header-title-block.is-dm {
     flex: 1 1 0;

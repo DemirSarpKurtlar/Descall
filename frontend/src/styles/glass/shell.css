@@ -89,7 +89,7 @@ html.glass-ui:not(.native-app):not(.mobile-keyboard-lock) #root {
 }
 
 /* ── Root list pages: full-screen, edge-to-edge over the ambient light ── */
-@media (max-width: 768px) {
+@media (max-width: 768px), (max-device-width: 599px), (max-device-height: 599px) {
   html.glass-ui .app-root.g-shell .app-sidebar-shell,
   html.glass-ui .app-root.g-shell[data-view="activity"] .app-sidebar-shell {
     width: 100% !important;
@@ -1058,7 +1058,7 @@ html.glass-ui .g-status-menu .status-picker-btn.ghost {
 
 /* List rows are <button>s (UA text-align: center); glass lists read from the
    leading edge like the mockup. Row visuals themselves are Stage 3. */
-@media (max-width: 768px) {
+@media (max-width: 768px), (max-device-width: 599px), (max-device-height: 599px) {
   html.glass-ui .app-root.g-shell .app-sidebar-shell .sidebar-content button.conv-row,
   html.glass-ui .app-root.g-shell .app-sidebar-shell .sidebar-content button.dm-item {
     text-align: start;
