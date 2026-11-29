@@ -126,7 +126,7 @@ for (const rel of [
   "components/settings/DeleteAccountSection.jsx",
 ]) {
   const file = src(rel);
-  assert.match(file, /GlassConfirm|confirmAction/, rel);
+  assert.match(file, /GlassConfirm|confirmAction|promptAction/, rel);
 }
 
 assert.match(src("styles/glass-dialogs.css"), /\.report-reason-chip\.active/);

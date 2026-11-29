@@ -4694,21 +4694,28 @@ router.get("/:id/audit-logs", requireAuth, async (req, res) => {
       .limit(limit);
     if (error) throw error;
 
-    const actorIds = [...new Set((rows || []).map((r) => r.actor_id).filter(Boolean))];
+    // Actors and member targets in one lookup: the log names the member, not an id prefix.
+    const userIds = [...new Set((rows || []).flatMap((r) => [
+      r.actor_id,
+      r.target_type === "member" ? r.target_id : null,
+    ]).filter(Boolean))];
     const { data: users } = await supabase
       .from("users")
       .select("id, username, display_name, avatar_url")
-      .in("id", actorIds.length ? actorIds : ["00000000-0000-0000-0000-000000000000"]);
+      .in("id", userIds.length ? userIds : ["00000000-0000-0000-0000-000000000000"]);
     const byId = new Map((users || []).map((u) => [u.id, u]));
 
     return res.json({
       logs: (rows || []).map((r) => {
         const actor = byId.get(r.actor_id) || {};
+        const target = r.target_type === "member" ? byId.get(r.target_id) || {} : {};
         return {
           id: r.id,
           action: r.action,
           targetType: r.target_type,
           targetId: r.target_id,
+          targetUsername: target.username || null,
+          targetDisplayName: target.display_name || null,
           changes: r.changes,
           reason: r.reason,
           createdAt: r.created_at,

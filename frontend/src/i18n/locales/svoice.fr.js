@@ -1,4 +1,4 @@
-/** Server voice room UI ("svoice.*", components/servers/VoiceMemberContextMenu.jsx, ServerVoicePanel.jsx). Same keys in every svoice.<locale>.js. */
+/** Server voice room UI ("svoice.*", components/servers/VoiceMemberContextMenu.jsx, ServerVoicePanel.jsx), plus the server list, channel list, member list and moderation strings of the Nov 2026 polish pass. Same keys in every svoice.<locale>.js. */
 export const SVOICE_FR = {
   "back": "Retour",
   "moveTitle": "Déplacer vers",
@@ -26,4 +26,25 @@ export const SVOICE_FR = {
   "unmuteServerMuted": "Un modérateur t'a rendu muet sur ce serveur.",
   "unmuteAfk": "Tu es dans le salon AFK, on ne peut pas parler ici.",
   "unmuteNoSpeak": "Tu n'as pas la permission de parler dans ce salon.",
+  // Server list, channel list, member list and moderation (polish pass, Nov 2026).
+  "unreadCount": "{count} non lus",
+  "sharingScreen": "Partage son écran",
+  "cameraOn": "Caméra activée",
+  "roleCount": "{role}, {count}",
+  "kickPrompt": "Expulser {name} de ce serveur ? Motif facultatif :",
+  "audit": {
+    "MEMBER_TIMEOUT": "Membre exclu temporairement",
+    "MEMBER_TIMEOUT_CLEAR": "Exclusion temporaire levée",
+    "MEMBER_TEMPORARY_EXPIRED": "Adhésion temporaire terminée",
+    "MEMBER_NICKNAME_UPDATE": "Pseudo d'un membre modifié",
+    "MEMBER_NICKNAME_SELF": "Pseudo modifié",
+    "ROLE_REORDER": "Rôles réordonnés",
+    "CHANNEL_OVERRIDE_SET": "Permissions du salon modifiées",
+    "CHANNEL_OVERRIDE_CLEAR": "Permissions du salon réinitialisées",
+    "CHANNEL_OVERRIDE_DELETE": "Permission du salon supprimée",
+    "MESSAGE_BULK_DELETE": "Messages supprimés",
+    "RULES_ACCEPT": "Règles acceptées",
+    "DIRECTORY_UPDATE": "Fiche de l'annuaire mise à jour",
+    "other": "Autre modification",
+  },
 };

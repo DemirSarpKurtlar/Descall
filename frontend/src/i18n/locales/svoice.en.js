@@ -1,4 +1,4 @@
-/** Server voice room UI ("svoice.*", components/servers/VoiceMemberContextMenu.jsx, ServerVoicePanel.jsx). Same keys in every svoice.<locale>.js. */
+/** Server voice room UI ("svoice.*", components/servers/VoiceMemberContextMenu.jsx, ServerVoicePanel.jsx), plus the server list, channel list, member list and moderation strings of the Nov 2026 polish pass. Same keys in every svoice.<locale>.js. */
 export const SVOICE_EN = {
   "back": "Back",
   "moveTitle": "Move to",
@@ -26,4 +26,25 @@ export const SVOICE_EN = {
   "unmuteServerMuted": "A moderator muted you on this server.",
   "unmuteAfk": "You are in the AFK channel, speaking is off here.",
   "unmuteNoSpeak": "You do not have permission to speak in this channel.",
+  // Server list, channel list, member list and moderation (polish pass, Nov 2026).
+  "unreadCount": "{count} unread",
+  "sharingScreen": "Sharing their screen",
+  "cameraOn": "Camera on",
+  "roleCount": "{role}, {count}",
+  "kickPrompt": "Kick {name} from this server? Optional reason:",
+  "audit": {
+    "MEMBER_TIMEOUT": "Member timed out",
+    "MEMBER_TIMEOUT_CLEAR": "Timeout removed",
+    "MEMBER_TEMPORARY_EXPIRED": "Temporary membership ended",
+    "MEMBER_NICKNAME_UPDATE": "Member nickname changed",
+    "MEMBER_NICKNAME_SELF": "Nickname changed",
+    "ROLE_REORDER": "Roles reordered",
+    "CHANNEL_OVERRIDE_SET": "Channel permissions changed",
+    "CHANNEL_OVERRIDE_CLEAR": "Channel permissions reset",
+    "CHANNEL_OVERRIDE_DELETE": "Channel permission removed",
+    "MESSAGE_BULK_DELETE": "Messages deleted",
+    "RULES_ACCEPT": "Rules accepted",
+    "DIRECTORY_UPDATE": "Directory listing updated",
+    "other": "Other change",
+  },
 };

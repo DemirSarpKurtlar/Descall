@@ -5,8 +5,8 @@ import { confirmAction, promptAction } from "../../lib/glassConfirm";
 import GlassConfirm from "../ui/GlassConfirm";
 import { copyText } from "../../lib/copyText";
 import { createPortal } from "react-dom";
-import { motion, AnimatePresence } from "framer-motion";
-import { Plus, Hash, Volume2, Folder, ChevronDown, ChevronRight, ChevronLeft, MoreHorizontal, LogOut, Trash2, RefreshCw, Server, X, Pencil, Settings2, Shield, Link2, LogIn, Ban, ScrollText, MicOff, BellOff, Bell, BellRing, Lock, Radio, UserPlus, Settings, Globe, Check, Gamepad2, Crosshair, Users, Megaphone, GraduationCap, Sparkles, Layers, Camera, Upload, ImagePlus, FolderPlus, GripVertical, HeadphoneOff, Info, UserGear, Compass, Search } from "../ui/Icon.jsx";
+import { motion, AnimatePresence, MotionConfig } from "framer-motion";
+import { Plus, Hash, Volume2, Folder, ChevronDown, ChevronRight, ChevronLeft, MoreHorizontal, LogOut, Trash2, RefreshCw, Server, X, Pencil, Settings2, Shield, Link2, LogIn, Ban, ScrollText, MicOff, BellOff, Bell, BellRing, Lock, Radio, UserPlus, Settings, Globe, Check, Gamepad2, Crosshair, Users, Megaphone, GraduationCap, Sparkles, Layers, Camera, Upload, ImagePlus, FolderPlus, GripVertical, HeadphoneOff, Info, UserGear, Compass, Search, Video } from "../ui/Icon.jsx";
 import { GlassListHeader, GlassToolbarMenu, useGlassShell } from "../layout/glass/GlassShell";
 import { framerSpring, SPRINGS } from "../../lib/fluid/springs";
 import { useT } from "../../context/LocaleContext";
@@ -1026,7 +1026,10 @@ export default function ServersSidebar({
 
   if (activeServer) {
     const glassServerOpen = Boolean(glassShell && isMobile);
+    // reducedMotion "user": menus, sheets and modals of the server UI skip their slide / scale
+    // when the system asks for less motion (opacity fades stay).
     return (
+      <MotionConfig reducedMotion="user">
       <aside className={`sidebar-secondary servers-sidebar${glassServerOpen ? " g-server-open" : ""}`}>
         <div className="sidebar-inner">
           {glassServerOpen ? renderGlassServerChrome() : null}
@@ -1877,10 +1880,12 @@ export default function ServersSidebar({
           onChange={pickServerIconFile}
         />
       </aside>
+      </MotionConfig>
     );
   }
 
   return (
+    <MotionConfig reducedMotion="user">
     <aside className="sidebar-secondary servers-sidebar">
       <div className="sidebar-inner">
         {glassShell ? (
@@ -2131,6 +2136,7 @@ export default function ServersSidebar({
         onChange={pickServerIconFile}
       />
     </aside>
+    </MotionConfig>
   );
 }
 
@@ -2218,11 +2224,12 @@ function ServerAvatar({ server }) {
 }
 
 function ServerUnreadBadge({ count }) {
+  const t = useT();
   const n = Number(count) || 0;
   if (n <= 0) return null;
   const label = n > 99 ? "99+" : String(n);
   return (
-    <span className="server-unread-badge" aria-label={`${label} unread`}>
+    <span className="server-unread-badge" aria-label={t("svoice.unreadCount", { count: label })}>
       {label}
     </span>
   );
@@ -2292,6 +2299,14 @@ function ServerVoiceUserRow({ member, stream = null, size = 22, linkQuality = ""
           {t("Priority")}
         </span>
       ) : null}
+      {member?.isScreenSharing ? (
+        <span className="server-voice-user-live" title={t("svoice.sharingScreen")} aria-label={t("svoice.sharingScreen")}>
+          {t("Live")}
+        </span>
+      ) : null}
+      {member?.cameraOn ? (
+        <Video size={12} className="server-voice-user-cam" aria-label={t("svoice.cameraOn")} />
+      ) : null}
       {memberDeafened ? (
         <HeadphoneOff size={12} className="server-voice-user-deafen" aria-label={t("Deafened")} />
       ) : null}
@@ -2302,7 +2317,7 @@ function ServerVoiceUserRow({ member, stream = null, size = 22, linkQuality = ""
         <button
           type="button"
           className="icon-btn server-voice-user-more"
-          title="…" aria-label="…"
+          title={t("More options")} aria-label={`${t("More options")}: ${name}`}
           onClick={(e) => {
             e.stopPropagation();
             onContextMenu(e);
