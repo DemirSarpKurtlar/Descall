@@ -6,7 +6,7 @@ import { startTransition, useEffect, useState } from "react";
  * Opening the Sohbetler / Arkadaşlar tab mounted every row in the tap's own
  * frame: 300 rows of avatar, badges and framer wrappers, about 5000
  * components, 600 to 900 ms from tap to paint at 2x / 4x CPU (Nov 2026
- * baseline, e2e/perf/listMount.perf.cjs). Now the first rows (more than a tall
+ * baseline, e2e/perf/listMount.e2e.cjs). Now the first rows (more than a tall
  * window shows) paint with the tap, the rest follow a frame later in
  * transitions that React interrupts for input. The finished list is the same
  * DOM as before, and once a list is complete it stays complete: a chat that
