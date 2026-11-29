@@ -23,7 +23,7 @@
  *     replaceTrack(track) on it. Returns the sender, or null if none found.
  */
 
-import { forcedIceTransportPolicy, getIceServers, trackPeerConnection } from "./iceConfig";
+import { forcedIceTransportPolicy, getIceServers, normalizeIceServers, trackPeerConnection } from "./iceConfig.js";
 import { opusOptionsForSenders, preferVoiceCodecs, tuneAudioReceiver, tuneOpusSdp } from "./voiceProfile.js";
 
 export function createPeerConnection({
@@ -33,16 +33,33 @@ export function createPeerConnection({
   onConnectionStateChange,
 } = {}) {
   const relay = forcedIceTransportPolicy();
-  const pc = new RTCPeerConnection({
-    iceServers: iceServers || getIceServers(),
+  const config = {
+    // Only URLs every engine accepts (lib/iceConfig.js isValidIceUrl): one bad
+    // entry made the constructor throw and the whole call or channel failed.
+    iceServers: normalizeIceServers(iceServers || getIceServers()),
     ...(relay ? { iceTransportPolicy: relay } : {}),
     // One transport for audio + video + data (fewer TURN allocations, faster
-    // ICE), RTCP on the same port, and a small pre-gathered candidate pool
-    // so TURN relay candidates are ready by the first setLocalDescription.
+    // ICE) and RTCP on the same port.
     bundlePolicy: "max-bundle",
     rtcpMuxPolicy: "require",
-    iceCandidatePoolSize: 2,
-  });
+    // No pre-gathered candidate pool (voice reliability pass, 28 Nov 2026).
+    // With iceCandidatePoolSize 2, Chromium (Chrome, Edge, Electron, Android
+    // WebView) ignores the ICE restart of an offer: createOffer({ iceRestart })
+    // and restartIce() keep the old ufrag / pwd, so no new candidates are
+    // gathered and every "restart" after a Wi-Fi <-> cellular switch, a sleep or
+    // a dead TURN allocation healed nothing (proved by
+    // e2e/voiceReliability/run.cjs and webrtcPeerFactory.selftest.mjs).
+    iceCandidatePoolSize: 0,
+  };
+  let pc;
+  try {
+    pc = new RTCPeerConnection(config);
+  } catch (err) {
+    // Last resort: an engine that still refuses the list (credentials it
+    // dislikes, a pool size it does not take) gets a call without TURN rather than no call.
+    console.warn("[WebRTC] peer config refused, retrying with STUN only:", err?.name || err);
+    pc = new RTCPeerConnection({ iceServers: normalizeIceServers([]), ...(relay ? { iceTransportPolicy: relay } : {}) });
+  }
   // Refreshed short-lived TURN credentials reach this pc via setConfiguration (next ICE restart).
   trackPeerConnection(pc);
 

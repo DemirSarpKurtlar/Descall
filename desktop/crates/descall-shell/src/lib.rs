@@ -43,6 +43,7 @@ pub mod durable;
 pub mod i18n;
 pub mod ipc_policy;
 pub mod launch;
+pub mod lock_scope;
 pub mod logfile;
 pub mod main_errors;
 pub mod memory_target;

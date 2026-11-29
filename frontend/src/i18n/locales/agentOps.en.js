@@ -1,7 +1,7 @@
 /** Admin panel > Agent, operations mode ("agentOps.*", Draft B · Plan panel, 2026-11-15). Same keys in every agentOps.<locale>.js. */
 export const AGENT_OPS_EN = {
   "title": "Agent · Operations mode",
-  "subtitle": "Talk on the left, plan and queue on the right. Nothing changes without approval.",
+  "subtitle": "Nothing changes without approval.",
   "mode": {
     "label": "Agent mode",
     "read": "Read only",
@@ -83,7 +83,7 @@ export const AGENT_OPS_EN = {
     "accounts": "{count, plural, one {# account} other {# accounts}}",
     "more": "{count, plural, one {# more account} other {# more accounts}}",
     "less": "Show less",
-    "editBan": "Edit in BanDialog",
+    "editBan": "Edit in the ban dialog",
     "duration": "Duration: {d}",
     "flagSessions": "Sessions end",
     "flagDevice": "device blocked",
@@ -303,7 +303,7 @@ export const AGENT_OPS_EN = {
     "limitHint": "Most per plan or per day",
     "saved": "Permissions saved.",
     "read": { "name": "Reading", "desc": "All panel data, limited to your sections" },
-    "moderation": { "name": "Moderation", "desc": "Ban, mute, kick · through BanDialog" },
+    "moderation": { "name": "Moderation", "desc": "Ban, mute, kick · through the ban dialog" },
     "wallet": { "name": "Wallet", "desc": "Stops or releases earnings" },
     "announcements": { "name": "Announcements", "desc": "Drafts them; publishing waits for your approval" },
     "livepopup": { "name": "Live popup", "desc": "Creates and schedules popups" },
@@ -380,7 +380,7 @@ export const AGENT_OPS_EN = {
     "confirm": "Schedule · 2FA"
   },
   "bulk": {
-    "subtitle": "BanDialog · bulk mode: your choice applies to {count} accounts in the plan",
+    "subtitle": "Bulk mode: your choice applies to {count} accounts in the plan",
     "banner": "{count} accounts",
     "bannerTail": "Agent plan #{code} v{v} · settings are written to the plan's \"Ban\" group",
     "list": "See list",

@@ -1,7 +1,6 @@
 /** Yönetici Paneli › İşlem kaydı ("auditLog.*", owner pick Draft B "Konsol"). Same keys in every auditLog.<locale>.js. */
 export const AUDIT_LOG_TR = {
   "title": "İşlem kaydı",
-  "crumb": "Sorgula, karşılaştır, olağan dışı olanı yakala",
   "agent": "Ajan",
   "systemActor": "Sistem",
   "loading": "Yükleniyor…",
@@ -265,7 +264,7 @@ export const AUDIT_LOG_TR = {
     "byActor": "{actor} yöneticisinin tüm kayıtları",
     "dossier": "Kullanıcı dosyasını aç",
     "reban": "Yeniden yasakla",
-    "rebanSub": "BanDialog açılır",
+    "rebanSub": "Yasaklama penceresini açar",
     "undo": "Geri al",
     "undoSub": "Sebep istenir, kayda yazılır",
     "copyLink": "Bağlantıyı kopyala",
@@ -359,7 +358,7 @@ export const AUDIT_LOG_TR = {
     "cannot": "Geri alınamayanlar",
     "cannotText": "Mesaj silme, sunucu silme, toplu temizlik, DM görüntüleme ve veri dışa aktarma geri alınamaz; yalnızca not eklenebilir.",
     "rebanTitle": "Yasağı geri almak",
-    "rebanText": "Kaldırılan bir yasağı yeniden koymak her zaman BanDialog penceresini açar.",
+    "rebanText": "Kaldırılan bir yasağı yeniden koymak her zaman yasaklama penceresini açar.",
     "list": {
       "ban": "Yasaklama",
       "timeout": "Susturma",

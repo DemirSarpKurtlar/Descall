@@ -1,7 +1,7 @@
 /** Yönetici Paneli › Oyunlar / Kredi ("gamesAdmin.*"). Same keys in every gamesAdmin.<locale>.js. */
 export const GAMES_ADMIN_TR = {
   "title": "Oyunlar / Kredi",
-  "crumbPlayers": "Oyuncu çalışma alanı · bir oyuncu seç, tüm kredi hareketlerini ve ellerini gör",
+  "crumbPlayers": "Bir oyuncu seç, tüm kredi hareketlerini ve ellerini gör",
   "crumbPoints": "Kredi yalnızca oyun puanıdır · gerçek para veya DesCoin değildir, çevrilemez",
   "export": "Dışa aktar",
   "csv": "CSV indir",
@@ -130,7 +130,7 @@ export const GAMES_ADMIN_TR = {
     "reset": "Bakiyeyi başlangıca çek",
     "resetSub": "{n} krediye sıfırlar · onay ister",
     "ban": "Yasakla",
-    "banSub": "Mevcut BanDialog açılır"
+    "banSub": "Her zamanki yasaklama penceresi açılır"
   },
   "ledger": {
     "title": "Kredi defteri",

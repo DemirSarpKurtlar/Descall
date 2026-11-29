@@ -36,10 +36,14 @@ import {
   chainTrackUnmute,
   isPolitePeer,
 } from "../lib/webrtcNegotiation";
-import { preloadIceServers } from "../lib/iceConfig";
+import { ensureIceServersForCall, preloadIceServers } from "../lib/iceConfig";
+import { WATCHDOG_TICK_MS, linkWatchdogDecision, staleOfferPlan } from "../lib/meshLinkWatchdog";
+import { createLinkFailureReporter } from "../lib/linkFailureReport";
 import { useVoiceDiagSnapshot } from "./useVoiceDiagSnapshot";
 import { createPeerConnection, attachLocalTracks, safeClosePeer, commitLocalDescription } from "../lib/webrtcPeerFactory";
 import { applyPlaybackGain, releasePlaybackGain } from "../lib/voiceGain";
+import { playVoiceElement } from "../lib/voicePlayback";
+import { captureMicWithFallback } from "../lib/micRecovery";
 import {
   clampGain,
   micRecapturePlan,
@@ -91,6 +95,20 @@ import {
   streamCameraTrack,
   tagCameraTrack,
 } from "../lib/cameraFacing";
+
+/**
+ * Mic and ICE servers in parallel (voice reliability pass, 28 Nov 2026): every
+ * link of the call is built from the ICE cache, and an expired cache (phone back
+ * from the background, laptop after sleep) made them STUN-only, so people behind
+ * carrier / campus NAT could not hear each other. Bounded: never delays the
+ * call by more than 3 s, and a mic error still wins.
+ */
+async function withWarmIce(micPromise) {
+  const ice = ensureIceServersForCall({ timeoutMs: 3000 }).catch(() => null);
+  const stream = await micPromise;
+  await ice;
+  return stream;
+}
 
 /** Build / merge a group-call participant row, keeping shop cosmetics. */
 function buildCallParticipant(user, extras = {}) {
@@ -292,12 +310,15 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
 
   // 3.0.0 (A0): one aggregate setup summary per group call (no ids).
   const groupTelemetryRef = useRef(null);
+  // One report per failed peer link with its reason (no-relay, answer-timeout, ...).
+  const linkReporterRef = useRef(null);
   if (!groupTelemetryRef.current) {
     const sender = createCallTelemetrySender({ getSocket: () => socketRef.current });
     groupTelemetryRef.current = createGroupCallTelemetry({
       send: (summary) => sender.send(summary),
       context: () => ({ platform: IOS_NATIVE ? "ios-app" : "web" }),
     });
+    linkReporterRef.current = createLinkFailureReporter({ send: (summary) => sender.send(summary), kind: "group" });
   }
   const groupTelemetry = groupTelemetryRef.current;
   const groupTelemetryPeers = useCallback(
@@ -670,10 +691,12 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
         }
         audioEl.muted = deafenedRef.current;
         applyPlaybackGain(audioEl, deafenedRef.current ? 0 : (storedVolume == null ? 1 : storedVolume));
-        audioEl.play().catch(() => {});
+        // Autoplay guard: a refused play() shows "Sesi aç" and retries on the next tap.
+        const voiceMeta = { source: "group", peerId: userId, receiver: e.receiver, getPc: () => pcMapRef.current.get(userId)?.pc || null };
+        void playVoiceElement(audioEl, voiceMeta);
         chainTrackUnmute(track, () => {
           audioEl.srcObject = incomingStream;
-          audioEl.play().catch(() => {});
+          void playVoiceElement(audioEl, voiceMeta);
         });
       }
 
@@ -915,7 +938,23 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
     recovery.socketChanged(Boolean(socketRef.current?.connected));
     if (peerData) peerData.recovery = recovery;
 
+    // Negotiation timestamps for the link watchdog (lib/meshLinkWatchdog.js).
+    pc.onsignalingstatechange = () => {
+      const current = pcMapRef.current.get(userId);
+      if (!current || current.pc !== pc) return;
+      if (pc.signalingState === "have-local-offer") current.offeredAt = Date.now();
+      else if (pc.signalingState === "stable") {
+        current.offeredAt = null;
+        if (pc.remoteDescription) current.negotiatedAt = Date.now();
+      }
+    };
+
     const onPcState = () => {
+      if (pc.connectionState === "connected") linkReporterRef.current?.connected(userId);
+      else if (pc.connectionState === "failed" || pc.iceConnectionState === "failed") {
+        const current = pcMapRef.current.get(userId);
+        if (current?.pc === pc) void linkReporterRef.current?.report(userId, pc, { trigger: "failed", since: current.negotiatedAt ?? null });
+      }
       if (pc.connectionState === "closed") {
         recovery.dispose();
         const current = pcMapRef.current.get(userId);
@@ -931,6 +970,49 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
     pc.oniceconnectionstatechange = onPcState;
     pc.onconnectionstatechange = onPcState;
   }, []);
+
+  // Mesh link watchdog (voice reliability pass, 28 Nov 2026): an offer whose answer
+  // never came, or a negotiated link whose ICE never left "checking" (lost
+  // candidates), never reaches "failed", so the recovery never started and those
+  // two people did not hear each other for the rest of the call.
+  useEffect(() => {
+    if (!isInCall) return undefined;
+    const timer = setInterval(() => {
+      if (!socketRef.current?.connected) return;
+      const now = Date.now();
+      for (const [userId, peerData] of [...pcMapRef.current.entries()]) {
+        const pc = peerData?.pc;
+        if (!pc || peerData.makingOffer || peerData.offering) continue;
+        const decision = linkWatchdogDecision({
+          signalingState: pc.signalingState,
+          connectionState: pc.connectionState,
+          iceConnectionState: pc.iceConnectionState,
+          hasRemoteDescription: Boolean(pc.remoteDescription),
+          offeredAt: peerData.offeredAt ?? null,
+          negotiatedAt: peerData.negotiatedAt ?? null,
+          nowMs: now,
+        });
+        if (decision.action !== "stalled") continue;
+        if (decision.linkUp) {
+          // Only a renegotiation (camera, screen share) was lost: offer it again.
+          peerData.offeredAt = now;
+          void (async () => {
+            try {
+              await pc.setLocalDescription({ type: "rollback" });
+            } catch {
+              /* already stable */
+            }
+            await renegotiateWithPeerRef.current?.(userId, peerData);
+          })();
+          continue;
+        }
+        if (peerData.recovery?.stalled()) {
+          void linkReporterRef.current?.report(userId, pc, { trigger: decision.reason, since: peerData.negotiatedAt ?? null });
+        }
+      }
+    }, WATCHDOG_TICK_MS);
+    return () => clearInterval(timer);
+  }, [isInCall]);
 
   // Signaling up/down and network changes drive every peer's recovery.
   useEffect(() => {
@@ -981,13 +1063,13 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
     try {
       groupTelemetry.begin("group", "outgoing", type);
       groupTelemetry.mark("gumStart");
-      const stream = await acquirePreferredMic(
+      const stream = await withWarmIce(acquirePreferredMic(
         acquireVoiceMicStream,
         type === "video"
           ? { video: cameraVideoConstraints() }
           : { video: false },
         IOS_NATIVE ? "" : readAudioPrefs().input
-      );
+      ));
       groupTelemetry.mark("gumEnd");
       groupTelemetry.watch(groupTelemetryPeers);
       localStreamRef.current = stream;
@@ -1072,13 +1154,13 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
 
       groupTelemetry.begin("group", "incoming", type);
       groupTelemetry.mark("gumStart");
-      const stream = await acquirePreferredMic(
+      const stream = await withWarmIce(acquirePreferredMic(
         acquireVoiceMicStream,
         type === "video"
           ? { video: cameraVideoConstraints() }
           : { video: false },
         IOS_NATIVE ? "" : readAudioPrefs().input
-      );
+      ));
       groupTelemetry.mark("gumEnd");
       groupTelemetry.watch(groupTelemetryPeers);
       localStreamRef.current = stream;
@@ -1173,6 +1255,34 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
     if (!peerData?.pc || !socketRef.current?.connected) return;
     if (peerData.pc.connectionState === "closed" || peerData.pc.signalingState === "closed") {
       return;
+    }
+    if (opts.iceRestart) {
+      // Valid TURN credentials for the restart's gathering (refreshed ones reach
+      // every live pc via setConfiguration); bounded.
+      await ensureIceServersForCall({ timeoutMs: 2500 });
+      // An offer whose answer never came (lost on a dead socket, relay refused)
+      // held the link in have-local-offer, and every restart below gave up on it:
+      // the pair stayed silent until the give-up removed them. Roll it back.
+      const plan = peerData.makingOffer ? "none" : staleOfferPlan(peerData.pc);
+      if (!socketRef.current?.connected || peerData.pc.signalingState === "closed") return;
+      if (plan === "resend") {
+        // The first offer of this link: send it again unchanged (lib/meshLinkWatchdog.js).
+        socketRef.current.emit("group:call:offer", {
+          groupId: activeGroupIdRef.current || activeGroupId,
+          toUserId: userId,
+          offer: peerData.pc.localDescription,
+          callType: callTypeRef.current || callType || "voice",
+        });
+        peerData.offeredAt = Date.now();
+        return;
+      }
+      if (plan === "rollback") {
+        try {
+          await peerData.pc.setLocalDescription({ type: "rollback" });
+        } catch {
+          /* not rollback-able: the wait below gives up as before */
+        }
+      }
     }
     // Wait for stable, concurrent shares / answers can briefly leave have-*-offer
     for (let attempt = 0; attempt < 10; attempt += 1) {
@@ -2070,7 +2180,10 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
       try {
         await peerData.pc.addIceCandidate(new RTCIceCandidate(candidate));
       } catch (err) {
-        // Non-fatal error - connection may still work
+        // Refused now: it belongs to the ICE session of an offer still being
+        // applied (restart, glare rollback). Retried with the next description.
+        if (!peerData.pendingIce) peerData.pendingIce = [];
+        if (peerData.pendingIce.length < 64) peerData.pendingIce.push(candidate);
       }
     };
 
@@ -2310,13 +2423,13 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
 
       try {
         // Get media stream (AI noise suppression applied when enabled)
-        const stream = await acquirePreferredMic(
+        const stream = await withWarmIce(acquirePreferredMic(
           acquireVoiceMicStream,
           existingCallType === "video"
             ? { video: cameraVideoConstraints() }
             : { video: false },
           IOS_NATIVE ? "" : readAudioPrefs().input
-        );
+        ));
         localStreamRef.current = stream;
         setLocalStream(stream);
         
@@ -2554,11 +2667,20 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
     replacingMicRef.current = true;
     try {
       disposeNoiseSuppressionSession({ stopRaw: true });
-      const newStream = await acquireVoiceMicStream({
-        ...(id ? { audio: { deviceId: { exact: id } } } : {}),
-        video: false,
-        applyStoredMute: false,
-      });
+      // A saved device that is gone falls back to the default (lib/micRecovery.js).
+      const { stream: newStream, fellBack } = await captureMicWithFallback(
+        (constraints) => acquireVoiceMicStream(constraints),
+        {
+          ...(id ? { audio: { deviceId: { exact: id } } } : {}),
+          video: false,
+          applyStoredMute: false,
+        }
+      );
+      if (fellBack) {
+        setSelectedAudioInput("");
+        if (!IOS_NATIVE) writeAudioPref("input", "");
+        toastRef.current?.(tRuntime("The saved microphone was not found, using the default microphone."), "info");
+      }
       const newAudioTrack = newStream.getAudioTracks()[0];
       if (!newAudioTrack) return;
       newAudioTrack.enabled = prevEnabled;
@@ -2748,13 +2870,13 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
     try {
       groupTelemetry.begin("group", "incoming", type);
       groupTelemetry.mark("gumStart");
-      const stream = await acquirePreferredMic(
+      const stream = await withWarmIce(acquirePreferredMic(
         acquireVoiceMicStream,
         type === "video"
           ? { video: cameraVideoConstraints() }
           : { video: false },
         IOS_NATIVE ? "" : readAudioPrefs().input
-      );
+      ));
       groupTelemetry.mark("gumEnd");
       groupTelemetry.watch(groupTelemetryPeers);
       localStreamRef.current = stream;

@@ -489,7 +489,7 @@ export const SHOP_DESK_RU = {
     freeze: "Заморозить кошелёк",
     freezeSub: "Траты и заработок остановятся",
     ban: "Заблокировать",
-    banSub: "Откроется BanDialog (общее окно блокировки)",
+    banSub: "Открывает окно блокировки",
   },
   checkClean: "@{user} теперь сходится с журналом",
   checkStill: "@{user} всё ещё расходится: {drift}",

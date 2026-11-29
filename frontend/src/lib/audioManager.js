@@ -23,7 +23,7 @@ import {
   unlockSoundPackAudio,
 } from "./soundPackSynth.js";
 import { startRingLoop, webRingSupported } from "./ringLoop.js";
-import { isNativeAndroid } from "./platform.js";
+import { isNativeAndroid, isNativeIOS } from "./platform.js";
 
 // Detect Electron environment
 const isElectron = isDesktopShell();
@@ -275,7 +275,10 @@ class AudioManager {
   /**
    * Preload all sound files
    */
-  async preload(soundUrls, { lazy = isNativeAndroid() } = {}) {
+  // Native apps: only the boot sounds load now, the rest on first play (local files,
+  // instant). On iOS the 20 eager <audio> loads competed with the sign-in screen's
+  // first paint (29 Nov 2026 start-up report).
+  async preload(soundUrls, { lazy = isNativeAndroid() || isNativeIOS() } = {}) {
     const promises = Object.entries(soundUrls).map(([type, url]) => {
       if (lazy && !BOOT_SOUND_TYPES.has(type) && typeof Audio !== "undefined") {
         const audio = new Audio();

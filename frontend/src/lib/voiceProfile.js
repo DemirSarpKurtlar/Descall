@@ -537,6 +537,27 @@ export function claimVoiceAudioSession() {
 }
 
 /**
+ * Audio session type after a voice session (call, group call, voice channel) ended:
+ * WebKit's own choice again ("auto"). Left on "play-and-record", every later message
+ * sound started the voice category (non-mixable: another app's audio or Picture in
+ * Picture video paused, and the earpiece route). Anything else is not ours to change.
+ */
+export function audioSessionTypeAfterVoice(current) {
+  return current === "play-and-record" ? "auto" : null;
+}
+
+export function releaseVoiceAudioSession() {
+  try {
+    const session = typeof navigator !== "undefined" ? navigator.audioSession : null;
+    if (!session || !("type" in session)) return;
+    const next = audioSessionTypeAfterVoice(session.type);
+    if (next) session.type = next;
+  } catch {
+    /* browsers without the audio session API keep the default */
+  }
+}
+
+/**
  * Receiver jitter buffer for the link quality. jitterBufferTarget is in
  * MILLISECONDS (null = browser default); the old playoutDelayHint is in
  * seconds. This used to write the seconds value (0.05-0.16) into

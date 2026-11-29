@@ -76,4 +76,23 @@ globalThis.fetch = () => new Promise(() => {});
 const t0 = Date.now();
 const slow = await ice.ensureIceServersForCall({ timeoutMs: 200 });
 assert.ok(Date.now() - t0 < 1500 && Array.isArray(slow) && slow.length > 0, "bounded wait with STUN fallback");
+// 28 Nov 2026: a malformed server entry must never reach `new RTCPeerConnection()`
+// (Chromium throws "ICE server parsing failed" and the call / voice channel dies).
+{
+  const cleaned = ice.normalizeIceServers([
+    { urls: "stun:stun.l.google.com:19302" },
+    { urls: ["turn:t.example:443?transport=tcp&transport=udp", "turns:t.example:443?transport=tcp", "turn:t.example:53?transport=udp"], username: "u", credential: "c" },
+    { urls: ["turn:no-creds.example:3478", "stun:also.example:3478"] },
+    { urls: "http://not-ice" },
+    null,
+  ]);
+  assert.deepEqual(cleaned, [
+    { urls: "stun:stun.l.google.com:19302" },
+    { urls: ["turns:t.example:443?transport=tcp"], username: "u", credential: "c" },
+    { urls: ["stun:also.example:3478"] },
+  ]);
+  assert.equal(ice.isValidIceUrl("turn:[2001:db8::1]:3478?transport=udp"), true);
+  assert.equal(ice.isValidIceUrl("stun:s.example:3478?transport=udp"), false);
+  assert.ok(ice.normalizeIceServers([{ urls: "garbage" }]).length > 0, "all invalid: STUN default");
+}
 console.log("iceConfig.selftest.mjs: ok");

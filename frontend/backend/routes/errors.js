@@ -73,7 +73,7 @@ router.post("/", async (req, res) => {
     const grouped = {
       ...row,
       fingerprint: errorGroups.fingerprint(row.message, row.stack),
-      platform: errorGroups.platformOf(row.user_agent, row.source),
+      platform: errorGroups.platformOf(row.user_agent, row.source, row.url),
       app_version: clipText(req.body?.appVersion, 32),
     };
     let { data, error } = await supabase.from("error_logs").insert(grouped).select("id");

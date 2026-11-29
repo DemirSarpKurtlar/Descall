@@ -489,7 +489,7 @@ export const SHOP_DESK_PT_BR = {
     freeze: "Congelar a carteira",
     freezeSub: "Gastos e ganhos param",
     ban: "Banir",
-    banSub: "Abre o BanDialog (nossa janela comum de banimento)",
+    banSub: "Abre a janela de banimento",
   },
   checkClean: "@{user} agora bate com o extrato",
   checkStill: "@{user} continua divergente: {drift}",

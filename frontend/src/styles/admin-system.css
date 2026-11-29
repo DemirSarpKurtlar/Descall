@@ -56,11 +56,8 @@ html.glass-desktop :is(.asx, .asx-scrim) :is(button, input, textarea, select, a,
 /* ── header ── */
 .asx-hdr { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 2px; }
 .asx-hdr > div:first-child { flex: 1 1 240px; min-width: 0; }
-/* The subtitle wraps instead of being cut by the header chips (polish admin-b-10). */
-.asx-crumb { overflow-wrap: anywhere; }
 .asx-rt { flex: 0 1 auto; justify-content: flex-end; }
 .asx-hdr h1 { margin: 0; font-size: var(--fs-20); font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; }
-.asx-crumb { font-size: var(--fs-12); color: rgba(235, 238, 255, 0.5); margin-top: 2px; }
 .asx-rt { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .asx-ver { display: flex; align-items: center; height: 34px; border-radius: 11px; background: rgba(255, 255, 255, 0.05); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08); font-size: var(--fs-12); font-weight: 600; color: var(--asx-t2); white-space: nowrap; overflow: hidden; }
 .asx-ver span { padding: 0 11px; display: flex; align-items: center; gap: 6px; height: 100%; }

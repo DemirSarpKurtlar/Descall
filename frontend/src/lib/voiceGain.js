@@ -15,6 +15,7 @@
  */
 
 import { registerSinkContext, registerSinkElement } from "./callAudioDevices.js";
+import { forgetVoiceElement, registerVoiceContext } from "./voicePlayback.js";
 
 const graphs = new WeakMap();
 
@@ -64,7 +65,13 @@ export function applyPlaybackGain(el, gain) {
       node.connect(limiter);
       limiter.connect(ctx.destination);
       // The boost graph plays through the context, not the element's sink.
-      const unregister = registerSinkContext(ctx);
+      const unregisterSink = registerSinkContext(ctx);
+      // Safari / iOS suspend it after a tab switch or a screen lock: resume on return / tap.
+      const unregisterWake = registerVoiceContext(ctx);
+      const unregister = () => {
+        unregisterSink();
+        unregisterWake();
+      };
       graph = { ctx, gain: node, limiter, unregister };
       graphs.set(el, graph);
     } catch {
@@ -83,6 +90,7 @@ export function applyPlaybackGain(el, gain) {
 
 /** The element is going away (peer left, call ended): close its boost graph. */
 export function releasePlaybackGain(el) {
+  forgetVoiceElement(el);
   const graph = el ? graphs.get(el) : null;
   if (!graph) return false;
   graphs.delete(el);
