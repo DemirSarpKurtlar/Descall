@@ -77,7 +77,6 @@ export default function AdminPeople({ selectedUserId, onSelectUser, onRefreshInb
       <div className="dsr-top">
         <div>
           <h1>{t("dossier.title")}</h1>
-          <p>{t("dossier.subtitle")}</p>
         </div>
         <div className="dsr-search" ref={boxRef}>
           <Search size={16} />

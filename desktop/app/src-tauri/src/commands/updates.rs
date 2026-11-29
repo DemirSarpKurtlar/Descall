@@ -59,35 +59,35 @@ fn live_busy<R: Runtime>(app: &AppHandle<R>) -> bool {
     shell(app).voice_busy.load(Ordering::Acquire) || crate::commands::overlay::is_visible(app)
 }
 
-/// syncDeferralSignals: fold the current busy / presence readings into the state.
-fn sync<R: Runtime>(app: &AppHandle<R>, inner: &mut Inner) {
-    let now = now_ms();
-    let busy = live_busy(app);
-    if busy != inner.deferral.voice_busy {
-        inner.deferral = deferral::apply(&inner.deferral, Event::VoiceBusy(busy), now);
+/// syncDeferralSignals, part 1: the current busy / presence readings. Never call it with the
+/// Updates lock held: app_in_background asks the event loop (is_visible / is_minimized /
+/// is_focused), and from any other thread that waits for the event loop, which takes the same
+/// lock in voice_set_busy / activity_set_busy (typing in the composer) and the tray panel's
+/// state. The install poll did exactly that every 5 s while an update was staged: the poll
+/// waited for the event loop, the event loop waited for the lock, and the app froze ("not
+/// responding", no panic, no crash file). descall_shell::deferral::Readings.
+fn read_signals<R: Runtime>(app: &AppHandle<R>) -> deferral::Readings {
+    deferral::Readings {
+        voice_busy: live_busy(app),
+        user_busy: shell(app).user_busy.load(Ordering::Acquire),
+        app_in_background: state::app_in_background(app),
+        system_idle_ms: crate::platform::system_idle_ms(),
+        session_locked: crate::platform::session_locked(),
     }
-    let user = shell(app).user_busy.load(Ordering::Acquire);
-    if user != inner.deferral.user_busy {
-        inner.deferral = deferral::apply(&inner.deferral, Event::UserBusy(user), now);
-    }
-    inner.deferral = deferral::apply(
-        &inner.deferral,
-        Event::Presence {
-            app_in_background: state::app_in_background(app),
-            system_idle_ms: crate::platform::system_idle_ms(),
-            session_locked: crate::platform::session_locked(),
-            prelaunch: false,
-        },
-        now,
-    );
+}
+
+/// syncDeferralSignals, part 2: fold readings taken before the lock into the state.
+fn fold_signals(inner: &mut Inner, r: deferral::Readings) {
+    inner.deferral = deferral::sync_readings(&inner.deferral, r, now_ms());
 }
 
 /// voice:set-busy / activity:set-busy from the page.
 pub fn note_busy<R: Runtime>(app: &AppHandle<R>) {
+    let signals = read_signals(app);
     let ready = {
         let u = app.state::<Updates>();
         let mut i = u.inner.lock().unwrap();
-        sync(app, &mut i);
+        fold_signals(&mut i, signals);
         i.deferral.update_ready
     };
     if ready {
@@ -159,13 +159,17 @@ fn relaunch_after_install(reason: &str) -> bool {
 
 /// evaluatePendingUpdate: decide, re-check right before installing.
 pub fn evaluate<R: Runtime>(app: &AppHandle<R>, why: &str) {
-    let decision = {
+    if !is_ready(app) {
+        return;
+    }
+    let first = read_signals(app);
+    {
         let u = app.state::<Updates>();
         let mut i = u.inner.lock().unwrap();
         if !i.deferral.update_ready || i.install_started {
             return;
         }
-        sync(app, &mut i);
+        fold_signals(&mut i, first);
         let d = deferral::decide(&i.deferral, now_ms(), false);
         if d.action != Action::Install {
             if i.last_hold != Some(d.reason) {
@@ -174,7 +178,16 @@ pub fn evaluate<R: Runtime>(app: &AppHandle<R>, why: &str) {
             }
             return;
         }
-        sync(app, &mut i);
+    }
+    // Re-checked right before installing, with fresh readings (taken without the lock).
+    let again_signals = read_signals(app);
+    let decision = {
+        let u = app.state::<Updates>();
+        let mut i = u.inner.lock().unwrap();
+        if !i.deferral.update_ready || i.install_started {
+            return;
+        }
+        fold_signals(&mut i, again_signals);
         let again = deferral::decide(&i.deferral, now_ms(), false);
         if again.action != Action::Install {
             i.last_hold = Some(again.reason);
@@ -333,10 +346,11 @@ async fn check_and_stage<R: Runtime>(app: &AppHandle<R>) -> Result<Option<String
         .await
         .map_err(|e| ("download", e.to_string()))?;
     let busy = live_busy(app);
+    let signals = read_signals(app);
     {
         let u = app.state::<Updates>();
         let mut i = u.inner.lock().unwrap();
-        sync(app, &mut i);
+        fold_signals(&mut i, signals);
         i.deferral = deferral::apply(&i.deferral, Event::UpdateReady, now_ms());
         i.version = Some(version.clone());
         i.staged = Some((update, bytes));

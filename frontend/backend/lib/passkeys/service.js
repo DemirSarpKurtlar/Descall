@@ -161,7 +161,12 @@ function createPasskeyService({ store, config, webauthn, now = () => Date.now() 
       })
       .catch((err) => {
         if (err?.code === "DUPLICATE") throw new PasskeyError("DUPLICATE", 409, "This passkey is already registered.");
-        throw err;
+        if (err?.code === "PASSKEYS_UNAVAILABLE") throw err;
+        // The authenticator already holds the new passkey and its challenge is used up, so
+        // the person gets this reason (not a bare 500) and the log keeps the database code.
+        // A check that never passes (20261128b) failed every insert like this.
+        console.error("[passkeys] save failed:", String(err?.code || "error"), String(err?.message || err).slice(0, 200));
+        throw new PasskeyError("SAVE_FAILED", 500, "Your passkey was made on your device, but it could not be saved to your account. Try again in a bit.");
       });
     return row;
   }

@@ -1,7 +1,6 @@
 /** Yönetici Paneli › İşlem kaydı / Aktionsprotokoll ("auditLog.*"). Same keys in every auditLog.<locale>.js. */
 export const AUDIT_LOG_DE = {
   "title": "Aktionsprotokoll",
-  "crumb": "Abfragen, vergleichen, Ungewöhnliches erkennen",
   "agent": "Agent",
   "systemActor": "System",
   "loading": "Wird geladen…",
@@ -265,7 +264,7 @@ export const AUDIT_LOG_DE = {
     "byActor": "Alle Einträge von {actor}",
     "dossier": "Nutzerakte öffnen",
     "reban": "Erneut sperren",
-    "rebanSub": "Öffnet BanDialog",
+    "rebanSub": "Öffnet den Sperrdialog",
     "undo": "Rückgängig machen",
     "undoSub": "Fragt nach einem Grund, wird protokolliert",
     "copyLink": "Link kopieren",
@@ -359,7 +358,7 @@ export const AUDIT_LOG_DE = {
     "cannot": "Nicht rückgängig machbar",
     "cannotText": "Gelöschte Nachrichten oder Server, Massenbereinigung, DM-Einsichten und Datenexporte lassen sich nicht rückgängig machen; nur eine Notiz ist möglich.",
     "rebanTitle": "Eine Entsperrung rückgängig machen",
-    "rebanText": "Eine aufgehobene Sperre wieder zu setzen öffnet immer das Fenster BanDialog.",
+    "rebanText": "Eine aufgehobene Sperre wieder zu setzen öffnet immer den Sperrdialog.",
     "list": {
       "ban": "Sperre",
       "timeout": "Stummschaltung",

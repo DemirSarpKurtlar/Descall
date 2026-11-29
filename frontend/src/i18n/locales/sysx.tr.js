@@ -1,7 +1,6 @@
 /** Yönetici Paneli › Sistem ("sysx.*", Draft A "Kontrol merkezi"). Same keys in every sysx.<locale>.js. */
 export const SYSX_TR = {
   "title": "Sistem",
-  "crumb": "Sunucu sağlığı, özellik bayrakları, acil anahtarlar ve bakım tek ekranda",
   "backupBtn": "Yedeği indir",
   "restartBtn": "Güvenli yeniden başlat",
   "close": "Kapat",

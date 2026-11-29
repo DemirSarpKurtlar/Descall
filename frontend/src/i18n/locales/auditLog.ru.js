@@ -1,7 +1,6 @@
 /** Yönetici Paneli › İşlem kaydı / Журнал действий ("auditLog.*"). Same keys in every auditLog.<locale>.js. */
 export const AUDIT_LOG_RU = {
   "title": "Журнал действий",
-  "crumb": "Запрашивайте, сравнивайте, замечайте необычное",
   "agent": "Агент",
   "systemActor": "Система",
   "loading": "Загрузка…",
@@ -265,7 +264,7 @@ export const AUDIT_LOG_RU = {
     "byActor": "Все записи {actor}",
     "dossier": "Открыть досье пользователя",
     "reban": "Забанить снова",
-    "rebanSub": "Откроется BanDialog",
+    "rebanSub": "Открывает окно блокировки",
     "undo": "Отменить",
     "undoSub": "Нужна причина, запишется в журнал",
     "copyLink": "Копировать ссылку",
@@ -359,7 +358,7 @@ export const AUDIT_LOG_RU = {
     "cannot": "Что нельзя отменить",
     "cannotText": "Удаление сообщений или серверов, массовую очистку, просмотр ЛС и экспорт данных отменить нельзя; можно только добавить заметку.",
     "rebanTitle": "Отмена снятия бана",
-    "rebanText": "Повторный бан всегда открывает окно BanDialog.",
+    "rebanText": "Повторный бан всегда открывает окно блокировки.",
     "list": {
       "ban": "Бан",
       "timeout": "Заглушение",

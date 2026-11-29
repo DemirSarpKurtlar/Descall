@@ -1,7 +1,7 @@
 /** Yönetici Paneli > Ajan, operasyon modu ("agentOps.*", Taslak B · Plan paneli, 2026-11-15). Same keys in every agentOps.<locale>.js. */
 export const AGENT_OPS_TR = {
   "title": "Ajan · Operasyon modu",
-  "subtitle": "Solda konuş, sağda plan ve kuyruk. Onaysız hiçbir değişiklik yapılmaz.",
+  "subtitle": "Onaysız hiçbir değişiklik yapılmaz.",
   "mode": {
     "label": "Ajan modu",
     "read": "Yalnızca oku",
@@ -83,7 +83,7 @@ export const AGENT_OPS_TR = {
     "accounts": "{count, plural, one {# hesap} other {# hesap}}",
     "more": "{count, plural, one {# hesap daha} other {# hesap daha}}",
     "less": "Daha az göster",
-    "editBan": "BanDialog'da düzenle",
+    "editBan": "Yasaklama penceresinde düzenle",
     "duration": "Süre: {d}",
     "flagSessions": "Oturumlar kapanır",
     "flagDevice": "cihaz engellenir",
@@ -303,7 +303,7 @@ export const AGENT_OPS_TR = {
     "limitHint": "Plan başına ya da gün başına en fazla",
     "saved": "Yetkiler kaydedildi.",
     "read": { "name": "Okuma", "desc": "Tüm panel verisi, senin bölümlerinle sınırlı" },
-    "moderation": { "name": "Moderasyon", "desc": "Yasak, susturma, atma · BanDialog ile" },
+    "moderation": { "name": "Moderasyon", "desc": "Yasak, susturma, atma · yasaklama penceresiyle" },
     "wallet": { "name": "Cüzdan", "desc": "Kazancı durdurur ya da serbest bırakır" },
     "announcements": { "name": "Duyurular", "desc": "Taslak hazırlar, gönderim senin onayınla" },
     "livepopup": { "name": "Canlı popup", "desc": "Popup oluşturur, zamanlar" },
@@ -380,7 +380,7 @@ export const AGENT_OPS_TR = {
     "confirm": "Zamanla · 2FA"
   },
   "bulk": {
-    "subtitle": "BanDialog · toplu mod: seçimin plandaki {count} hesaba uygulanır",
+    "subtitle": "Toplu mod: seçimin plandaki {count} hesaba uygulanır",
     "banner": "{count} hesap",
     "bannerTail": "Ajan planı #{code} v{v} · ayarlar planın \"Yasakla\" grubuna yazılır",
     "list": "Listeyi gör",

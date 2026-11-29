@@ -13,10 +13,15 @@
  *   breachWarned and fixedVia=suggested (and no function / no password in analytics).
  *   A registered email turns the card into sign-in without retyping, a wrong password shows
  *   the server error, "send code" opens the in-card reset. The field takes an email or a
- *   username: "abc@" is still the email error, an unknown username shows the inline "no
- *   account, type your email" message, a registered one ("admin") turns into sign-in. The
+ *   username: "abc@" is still the email error, an unknown username opens the sign-up with
+ *   that name in the username field and an email field (desktop and iPhone; the sign-up
+ *   sends both, a taken email turns into sign-in), text that cannot be a username ("a")
+ *   opens it with the name empty, a registered one ("admin") turns into sign-in. The
  *   sign-in step's passkey button shows its words, never the raw "passkey.*" key (app and
  *   web site modal).
+ * A lookup the server does not answer: after about 8 s the card moves on (an email and a new
+ *   looking name to the sign-up, a name only an old account can have to sign-in); the
+ *   spinner never stays.
  * Phone (iPhone 393 x 852): the four states of the draft's phone row.
  * Web site (/register): the same card in the sign-up modal.
  * Admin: Kayıt İstatistikleri shows the card's Ölçüm (aggregated by the real backend code).
@@ -56,6 +61,8 @@ const REGISTERED = 'ece.yilmaz@outlook.com';
 /** A registered username (the owner's case: "admin" is reserved for sign-up but signs in). */
 const REGISTERED_NAME = 'admin';
 const PASSKEY_LABEL_TR = 'Passkey ile giriş yap';
+/** Identifiers the mocked /auth/identify never answers in time (the card gives up after 8 s). */
+const SLOW_IDS = new Set(['yavas@example.com', 'yavasisim', 'support']);
 /** The real host, served from the mock (passkeys need it): see newPage({ onHost }). */
 const HOST = 'https://descall.com';
 
@@ -152,6 +159,11 @@ async function main() {
         const body = JSON.parse(req.postData() || '{}');
         identifies.push(body);
         if (body.email === 'busy@example.com') return json(503, { error: 'Service unavailable' });
+        // A server that does not answer (the owner's report: "Kontrol ediliyor..." forever).
+        if (SLOW_IDS.has(String(body.email ?? body.username))) {
+          await new Promise((res) => setTimeout(res, 20000));
+          return json(200, { status: 'new' }).catch(() => {});
+        }
         // A username lookup: same shape, no email hint.
         if (body.username != null) return json(200, { status: String(body.username).toLowerCase() === REGISTERED_NAME ? 'registered' : 'new' });
         return json(200, body.email === REGISTERED ? { status: 'registered', emailHint: 'e***@outlook.com' } : { status: 'new' });
@@ -169,7 +181,9 @@ async function main() {
       if (/\/auth\/username\/check$/.test(p)) return json(200, { available: true });
       if (/\/auth\/google\/config$/.test(p)) return json(200, { clientId: 'e2e-client.apps.googleusercontent.com' });
       if (/\/auth\/register$/.test(p)) {
-        registers.push(JSON.parse(req.postData() || '{}'));
+        const body = JSON.parse(req.postData() || '{}');
+        registers.push(body);
+        if (body.email === REGISTERED) return json(409, { error: 'Email is already in use.', code: 'email_taken', field: 'email' });
         return json(201, { token: 'e2e.fake.token', sessionId: 's1', user: { ...mock.ME, username: 'demirkaya' } });
       }
       if (/\/auth\/login$/.test(p)) {
@@ -235,8 +249,28 @@ async function main() {
     check(!raw, `${where}: no raw catalog key on the card (${raw ? raw[0] : ''})`);
   }
 
+  // Phone keyboard (headless Chromium has none): the Swift bridge reports the overlap and the
+  // viewport shrinks by it, as iOS 26 WebKit does (resizes-content).
+  const PHONE_KB = 336;
+  async function openPhoneKeyboard(page, vp) {
+    await page.evaluate(([kb, h]) => window.__descallNativeKeyboard?.(kb, h), [PHONE_KB, vp.height]);
+    await page.setViewportSize({ width: vp.width, height: vp.height - PHONE_KB });
+    await page.waitForTimeout(400);
+  }
+  async function closePhoneKeyboard(page, vp) {
+    await page.evaluate(() => document.activeElement?.blur());
+    await page.evaluate((h) => window.__descallNativeKeyboard?.(0, h), vp.height);
+    await page.setViewportSize(vp);
+    await page.waitForTimeout(500);
+  }
+
   async function pickBirth(page, d, m, y) {
     for (const [id, value] of [['asu-birth-day', d], ['asu-birth-month', m], ['asu-birth-year', y]]) {
+      // iPhone: a native <select> (the system wheel picker), elsewhere the styled dropdown.
+      if ((await page.locator(`#${id}`).evaluate((e) => e.tagName)) === 'SELECT') {
+        await page.selectOption(`#${id}`, { label: value });
+        continue;
+      }
       await page.locator(`#${id}`).click();
       await page.locator('.birth-select-option', { hasText: new RegExp(`^${value}$`) }).first().click();
     }
@@ -346,15 +380,43 @@ async function main() {
       await page.locator('.asu-fh.is-err').waitFor({ timeout: 5000 });
       check(/Geçerli bir e-posta adresi yaz/.test(await page.locator('.asu-fh.is-err').innerText()), 'start: "abc@" shows the email error');
       check(identifies.length === before && (await page.locator('.asu-card[data-step="start"]').count()) === 1, 'start: "abc@" stays on the first step without a lookup');
-      // An unknown username: the inline message, the card stays (sign-up needs an email).
+      // An unknown username (the owner's report): the sign-up opens, no red dead end. The
+      // name is in the username field and the card asks for the email it does not have yet.
       await page.fill('#asu-identifier', 'kimseyok42');
       await page.click('button[type=submit]:has-text("Devam")');
-      await page.locator('.asu-fh.is-err:has-text("Bu kullanıcı adıyla hesap yok")').waitFor({ timeout: 8000 }).catch(() => fails.push('start: unknown username shows no inline message'));
-      check(/Hesap açmak için e-postanı yaz/.test(await page.locator('.asu-fh.is-err').innerText().catch(() => '')), 'start: the message asks for an email to sign up');
+      const toSignup = await page.locator('.asu-card[data-step="register"]').waitFor({ timeout: 10000 }).then(() => true, () => false);
+      check(toSignup, 'start: an unknown username opens the sign-up');
       check(identifies.some((b) => b.username === 'kimseyok42' && !('email' in b)), 'start: identify asked by username');
-      check((await page.locator('.asu-card[data-step="start"]').count()) === 1, 'start: unknown username does not open sign-up or sign-in');
-      await page.waitForTimeout(300);
-      await shot(page, 'desktop-7-username-unknown.jpg');
+      if (toSignup) {
+        check((await page.inputValue('#asu-username')) === 'kimseyok42', 'sign-up by name: the username is prefilled');
+        check(await page.locator('#asu-reg-email').isVisible(), 'sign-up by name: an email field');
+        check((await page.inputValue('#asu-reg-email')) === '', 'sign-up by name: the email field starts empty');
+        await page.waitForFunction(() => document.activeElement?.id === 'asu-reg-email', null, { timeout: 3000 }).catch(() => fails.push('sign-up by name: the email field has the focus'));
+        check(!(await page.locator('.asu-idrow').count()), 'sign-up by name: no read-only email row');
+        check(!(await page.locator('.asu-fh.is-err').count()), 'sign-up by name: no error on arrival');
+        check(/@kimseyok42 adıyla henüz hesap yok/.test(await page.locator('[data-testid="asu-new-hint"]').innerText().catch(() => '')), 'sign-up by name: the neutral hint names the username');
+        await page.waitForTimeout(400);
+        await shot(page, 'desktop-7-username-unknown.jpg');
+        // Back to the first step with the name kept (someone who meant to sign in).
+        await page.click('[data-testid="asu-new-hint"] button:has-text("Zaten hesabım var")');
+        await page.locator('.asu-card[data-step="start"]').waitFor({ timeout: 5000 });
+        check((await page.inputValue('#asu-identifier')) === 'kimseyok42', 'sign-up by name: "Zaten hesabım var" goes back with the name kept');
+      }
+      // Text that can never be a username ("a"): the same sign-up, the name empty, no lookup.
+      const beforeA = identifies.length;
+      await page.fill('#asu-identifier', 'a');
+      await page.click('button[type=submit]:has-text("Devam")');
+      const toSignupA = await page.locator('.asu-card[data-step="register"]').waitFor({ timeout: 8000 }).then(() => true, () => false);
+      check(toSignupA, 'start: "a" opens the sign-up');
+      if (toSignupA) {
+        check(identifies.length === beforeA, 'start: "a" needs no lookup');
+        check((await page.inputValue('#asu-username')) === '', 'sign-up from "a": the username is empty');
+        check(await page.locator('#asu-reg-email').isVisible(), 'sign-up from "a": an email field');
+        check(/kullanıcı adı seç ve e-postanı ekle/.test(await page.locator('[data-testid="asu-new-hint"]').innerText().catch(() => '')), 'sign-up from "a": the neutral hint');
+        check(!(await page.locator('.asu-fh.is-err, .asu-alert:not(.is-info)').count()), 'sign-up from "a": nothing red');
+        await page.click('[data-testid="asu-new-hint"] button:has-text("Zaten hesabım var")');
+        await page.locator('.asu-card[data-step="start"]').waitFor({ timeout: 5000 });
+      }
       // A registered username (reserved for sign-up, as in the owner's report): sign-in step.
       await page.fill('#asu-identifier', REGISTERED_NAME);
       check(!(await page.locator('.asu-fh.is-err').count()), 'start: typing clears the message');
@@ -397,12 +459,132 @@ async function main() {
       await ctx.close();
     }
 
+    // ---------------- unknown username -> sign-up with an email field (desktop and iPhone) ----------------
+    // The owner's report from the iPhone app: a new name stayed on a red error. Now it opens
+    // the sign-up; completing it sends the email typed there and the username.
+    for (const [tag, vp, mobile] of [['desktop', { width: 1440, height: 900 }, false], ['iphone', { width: 390, height: 844 }, true]]) {
+      const { ctx, page, errors } = await newPage(vp, { mobile });
+      await page.goto(`${base}/login?gd=1`, { waitUntil: 'load' });
+      await page.locator('.asu-card').waitFor({ timeout: 20000 });
+      check(!/Tek kart, adım yok/.test(await page.locator('.asu-card').innerText()), `${tag}: no design note in the card head`);
+      const name = `yeniisim${tag === 'desktop' ? 1 : 2}`;
+      await page.fill('#asu-identifier', name);
+      await page.click('button[type=submit]:has-text("Devam")');
+      const opened = await page.locator('.asu-card[data-step="register"]').waitFor({ timeout: 10000 }).then(() => true, () => false);
+      check(opened, `${tag}: unknown username opens the sign-up`);
+      if (!opened) { await ctx.close(); continue; }
+      check((await page.inputValue('#asu-username')) === name, `${tag}: username prefilled`);
+      if (mobile) {
+        check(await page.locator('.asu-ptop').isVisible(), `${tag}: compact top bar on the sign-up`);
+        const w = await page.evaluate(() => [...document.querySelectorAll('.asu-card .asu-fi')].filter((e) => e.offsetParent).slice(0, 2).map((e) => Math.round(e.getBoundingClientRect().width)));
+        check(w.length === 2 && w[0] === w[1], `${tag}: the email field is as wide as the username field (${w})`);
+      }
+      await page.waitForTimeout(400);
+      await shot(page, `${tag}-username-signup-1-open.jpg`);
+      // Submit with no email: stays, the email field says why and has the focus.
+      await pickBirth(page, '14', 'Mart', '2006');
+      await page.locator('label[for="asu-terms"]').click({ position: { x: 4, y: 6 } }).catch(() => page.check('#asu-terms'));
+      if (!(await page.isChecked('#asu-terms'))) await page.check('#asu-terms', { force: true });
+      await page.fill('#asu-password', 'Kayik-Bulut-Defne-28x');
+      await page.locator('.asu-leak:has-text("temiz")').waitFor({ timeout: 8000 }).catch(() => {});
+      const regsBefore = registers.length;
+      await page.click('button[type=submit]:has-text("Hesabı aç")');
+      await page.waitForTimeout(500);
+      check(registers.length === regsBefore, `${tag}: no sign-up without an email`);
+      check(await page.locator('#asu-reg-email-msg').isVisible().catch(() => false), `${tag}: the email field shows its error`);
+      check(await page.evaluate(() => document.activeElement?.id === 'asu-reg-email'), `${tag}: the email field gets the focus`);
+      // The first step's helpers: domain chips and the typo fix.
+      await page.fill('#asu-reg-email', 'yeni.isim@g');
+      check(await page.locator('.asu-chip', { hasText: '@gmail.com' }).isVisible().catch(() => false), `${tag}: domain chip under the email field`);
+      await page.fill('#asu-reg-email', 'yeni.isim@gmial.com');
+      const typo = page.locator('[data-testid="asu-reg-typo"]');
+      const typoShown = await typo.isVisible().catch(() => false);
+      check(typoShown, `${tag}: typo fix under the email field`);
+      if (typoShown) await typo.click();
+      check((await page.inputValue('#asu-reg-email')) === 'yeni.isim@gmail.com', `${tag}: the typo chip fixes the address`);
+      check(!(await page.locator('#asu-reg-email-msg').count()), `${tag}: the email error goes once the address is valid`);
+      await page.waitForTimeout(300);
+      await shot(page, `${tag}-username-signup-2-filled.jpg`);
+      await page.click('button[type=submit]:has-text("Hesabı aç")');
+      await page.waitForTimeout(1500);
+      const reg = registers.find((r) => r.username === name);
+      check(Boolean(reg), `${tag}: register sent`);
+      if (reg) {
+        check(reg.email === 'yeni.isim@gmail.com' && reg.username === name && reg.password === 'Kayik-Bulut-Defne-28x', `${tag}: register body has the email typed on the sign-up and the username (${reg.email} ${reg.username})`);
+        check(reg.birthDate === '2006-03-14' && reg.termsAccepted === true && reg.card?.surface === 'app', `${tag}: birth date, terms and card context`);
+      }
+      if (errors.length) fails.push(`${tag} sign-up by name: page errors ${errors.join(' | ')}`);
+      await ctx.close();
+    }
+    // A taken email typed on that sign-up: the card turns into sign-in for it (email_taken).
+    {
+      const { ctx, page, errors } = await newPage({ width: 1440, height: 900 });
+      await page.goto(`${base}/login?gd=1`, { waitUntil: 'load' });
+      await page.locator('.asu-card').waitFor({ timeout: 20000 });
+      await page.fill('#asu-identifier', 'yeniisim3');
+      await page.click('button[type=submit]:has-text("Devam")');
+      await page.locator('.asu-card[data-step="register"]').waitFor({ timeout: 10000 }).catch(() => fails.push('taken: the sign-up did not open'));
+      await page.fill('#asu-reg-email', REGISTERED);
+      await page.fill('#asu-password', 'Kayik-Bulut-Defne-28x');
+      await pickBirth(page, '14', 'Mart', '2006');
+      await page.locator('label[for="asu-terms"]').click({ position: { x: 4, y: 6 } }).catch(() => page.check('#asu-terms'));
+      if (!(await page.isChecked('#asu-terms'))) await page.check('#asu-terms', { force: true });
+      await page.locator('.asu-leak:has-text("temiz")').waitFor({ timeout: 8000 }).catch(() => {});
+      await page.click('button[type=submit]:has-text("Hesabı aç")');
+      const toLogin = await page.locator('.asu-card[data-step="login"]').waitFor({ timeout: 10000 }).then(() => true, () => false);
+      check(toLogin, 'taken: a taken email on the sign-up by name turns into sign-in');
+      if (toLogin) check((await page.locator('[data-testid="asu-idrow-value"]').innerText()).trim() === REGISTERED, 'taken: sign-in for that email');
+      check(registers.some((r) => r.email === REGISTERED && r.username === 'yeniisim3'), 'taken: the sign-up sent the email and the username');
+      if (errors.length) fails.push(`taken: page errors ${errors.join(' | ')}`);
+      await ctx.close();
+    }
+
+    // ---------------- identify does not answer: the card moves on after about 8 s ----------------
+    {
+      const { ctx, page, errors } = await newPage({ width: 1440, height: 900 });
+      await page.goto(`${base}/login?gd=1`, { waitUntil: 'load' });
+      await page.locator('.asu-card').waitFor({ timeout: 20000 });
+      const cases = [
+        ['yavas@example.com', 'register', 'email'],
+        ['yavasisim', 'register', 'new-looking username'],
+        ['support', 'login', 'name only an existing account can have'],
+      ];
+      for (const [who, want, what] of cases) {
+        await page.fill('#asu-identifier', who);
+        const t0 = Date.now();
+        await page.click('button[type=submit]:has-text("Devam")');
+        check(await page.locator('button[type=submit]:has-text("Kontrol ediliyor")').isVisible().catch(() => false), `slow ${what}: the spinner shows while it waits`);
+        const moved = await page.locator(`.asu-card[data-step="${want}"]`).waitFor({ timeout: 14000 }).then(() => true, () => false);
+        const ms = Date.now() - t0;
+        check(moved, `slow ${what}: the card moves on to ${want} (step now ${await page.locator('.asu-card').getAttribute('data-step')})`);
+        check(ms >= 7000 && ms < 11000, `slow ${what}: it gives up after about 8 s (${ms} ms)`);
+        check(!(await page.locator('button[type=submit][aria-busy="true"], button[type=submit]:has-text("Kontrol ediliyor")').count()), `slow ${what}: no spinner left on the button`);
+        if (who === 'yavas@example.com') check((await page.locator('[data-testid="asu-idrow-value"]').innerText().catch(() => '')).trim() === who, 'slow email: the sign-up keeps the email');
+        if (who === 'yavasisim') {
+          check((await page.inputValue('#asu-username')) === 'yavasisim' && (await page.locator('#asu-reg-email').isVisible()), 'slow username: name prefilled, email field');
+          check(/zamanında kontrol edilemedi/.test(await page.locator('[data-testid="asu-new-hint"]').innerText().catch(() => '')), 'slow username: the hint says it could not check');
+          await page.waitForTimeout(300);
+          await shot(page, 'desktop-9-identify-timeout.jpg');
+          // "Zaten hesabım var" here signs in with that name (it may be an account after all).
+          await page.click('[data-testid="asu-new-hint"] button:has-text("Zaten hesabım var")');
+          const toLogin = await page.locator('.asu-card[data-step="login"]').waitFor({ timeout: 5000 }).then(() => true, () => false);
+          check(toLogin && (await page.locator('[data-testid="asu-idrow-value"]').innerText().catch(() => '')).trim() === 'yavasisim', 'slow username: "Zaten hesabım var" opens sign-in with the name');
+        }
+        if (who === 'support') check((await page.locator('[data-testid="asu-idrow-value"]').innerText().catch(() => '')).trim() === 'support', 'slow reserved name: sign-in keeps the name');
+        await page.click('.asu-idrow .asu-ed').catch(() => {});
+        await page.locator('.asu-card[data-step="start"]').waitFor({ timeout: 5000 }).catch(() => fails.push(`slow ${what}: could not go back to the first step`));
+      }
+      if (errors.length) fails.push(`slow identify: page errors ${errors.join(' | ')}`);
+      await ctx.close();
+    }
+
     // ---------------- phone: the draft's four states ----------------
     {
       const phoneShots = [];
       const vp = { width: 393, height: 852 };
       const states = [
-        async (page) => { await page.fill('#asu-identifier', 'demir.kaya@g'); await page.locator('.asu-chip').first().waitFor({ timeout: 5000 }); },
+        // Keyboard open in the first field (the layout follows the real keyboard, not focus).
+        async (page) => { await page.fill('#asu-identifier', 'demir.kaya@g'); await page.locator('.asu-chip').first().waitFor({ timeout: 5000 }); await openPhoneKeyboard(page, vp); },
         async (page) => {
           await page.fill('#asu-identifier', 'demir.kaya@gmail.com');
           await page.click('button[type=submit]:has-text("Devam")');
@@ -447,7 +629,7 @@ async function main() {
       const ctx = await browser.newContext({ viewport: { width: 4 * 393 + 5 * 28, height: 852 + 56 }, deviceScaleFactor: 1 });
       const page = await ctx.newPage();
       const imgs = phoneShots.map((f) => `<img src="data:image/png;base64,${fs.readFileSync(f).toString('base64')}">`).join('');
-      await page.setContent(`<html><body style="margin:0;background:#0a0b10;display:flex;gap:28px;padding:28px;box-sizing:border-box">${imgs.replace(/<img /g, '<img style="width:393px;height:852px;border-radius:44px;box-shadow:0 0 0 8px #1c1d25,0 30px 70px -25px #000" ')}</body></html>`);
+      await page.setContent(`<html><body style="margin:0;background:#0a0b10;display:flex;gap:28px;padding:28px;box-sizing:border-box">${imgs.replace(/<img /g, '<img style="width:393px;height:852px;object-fit:contain;object-position:top;background:#0b0c12;border-radius:44px;box-shadow:0 0 0 8px #1c1d25,0 30px 70px -25px #000" ')}</body></html>`);
       await page.waitForTimeout(300);
       await shot(page, 'phone-states.jpg', { fullPage: true });
       await ctx.close();
@@ -477,14 +659,17 @@ async function main() {
       if (vp.width === 393) {
         // (1) what the field reads the input as, (2) typo fix chip with one tap
         await page.locator('#asu-identifier').click();
+        check(!(await page.locator('.asu-ptop').isVisible()) && (await page.locator('.asu-head').isVisible()), `${tag}: focus alone (no keyboard yet) keeps the layout`);
+        await openPhoneKeyboard(page, vp);
         await page.keyboard.type('deniz@gmial.com');
         check((await page.locator('[data-testid="asu-kind"]').innerText().catch(() => '')).trim() === 'E-posta', `${tag}: "E-posta" chip in the field`);
-        check(await page.locator('.asu-ptop').isVisible() && !(await page.locator('.asu-head').isVisible()), `${tag}: typing swaps the head for the top bar`);
+        check(await page.locator('.asu-ptop').isVisible() && !(await page.locator('.asu-head').isVisible()), `${tag}: the keyboard swaps the head for the top bar`);
         await page.locator('[data-testid="asu-typo"]').click();
         check((await page.inputValue('#asu-identifier')) === 'deniz@gmail.com', `${tag}: the typo chip fixes the address`);
         await page.fill('#asu-identifier', 'admin');
         check((await page.locator('[data-testid="asu-kind"]').innerText().catch(() => '')).trim() === 'Kullanıcı adı', `${tag}: "Kullanıcı adı" chip in the field`);
         await shot(page, 'phone-b-typing.jpg');
+        await closePhoneKeyboard(page, vp);
         // (3) show / hide password, (5) a wrong password makes "Kod gönder" a full-width button
         await page.fill('#asu-identifier', REGISTERED);
         await page.click('button[type=submit]:has-text("Devam")');
@@ -534,7 +719,15 @@ async function main() {
         }
         await page.fill('.login-modal #asu-identifier', 'kimseyok42');
         await page.click('.login-modal button[type=submit]:has-text("Devam")');
-        await page.locator('.login-modal .asu-fh.is-err:has-text("Bu kullanıcı adıyla hesap yok")').waitFor({ timeout: 8000 }).catch(() => fails.push('site: unknown username shows no inline message'));
+        const byName = await page.locator('.login-modal .asu-card[data-step="register"]').waitFor({ timeout: 8000 }).then(() => true, () => false);
+        check(byName, 'site: an unknown username opens the sign-up in the modal');
+        if (byName) {
+          check((await page.inputValue('.login-modal #asu-username')) === 'kimseyok42' && (await page.locator('.login-modal #asu-reg-email').isVisible()), 'site: username prefilled and an email field');
+          await page.waitForTimeout(300);
+          await shot(page, 'site-modal-username-signup.jpg');
+          await page.click('.login-modal [data-testid="asu-new-hint"] button');
+          await page.locator('.login-modal .asu-card[data-step="start"]').waitFor({ timeout: 5000 }).catch(() => fails.push('site: "Zaten hesabım var" did not go back to the first step'));
+        }
         await page.fill('.login-modal #asu-identifier', 'demir.kaya@gmail.com');
         await page.click('.login-modal button[type=submit]:has-text("Devam")');
         await page.locator('.login-modal .asu-card[data-step="register"]').waitFor({ timeout: 10000 }).catch(() => fails.push('site: modal did not turn into sign-up'));

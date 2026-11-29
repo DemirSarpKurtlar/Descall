@@ -46,6 +46,19 @@ export function rootHasPainted(doc = typeof document !== "undefined" ? document 
   return box.height >= 80 && text.length > 0;
 }
 
+/**
+ * iOS app: the native launch splash (DescallBridgeViewController) waits for the web app's
+ * first screen; tell it at once instead of leaving it to its poll.
+ */
+export function notifyNativeAppPainted(win = typeof window !== "undefined" ? window : null) {
+  try {
+    const handler = win?.webkit?.messageHandlers?.descallSplashPainted;
+    if (handler && typeof handler.postMessage === "function") handler.postMessage(2);
+  } catch {
+    /* no native splash */
+  }
+}
+
 /** Fade out and remove every #boot-splash node now, then report "painted". */
 export function removeBootSplashNow({ win = typeof window !== "undefined" ? window : null, doc = typeof document !== "undefined" ? document : null, fadeMs = 320 } = {}) {
   if (!win || !doc) return false;
@@ -54,6 +67,7 @@ export function removeBootSplashNow({ win = typeof window !== "undefined" ? wind
   for (const n of nodes) {
     try { n.classList.add(HIDE_CLASS); } catch { /* ignore */ }
   }
+  notifyNativeAppPainted(win);
   const finish = () => {
     for (const n of splashNodes(doc)) {
       try { n.parentNode && n.parentNode.removeChild(n); } catch { /* ignore */ }

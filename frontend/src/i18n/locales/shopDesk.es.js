@@ -489,7 +489,7 @@ export const SHOP_DESK_ES = {
     freeze: "Congelar el monedero",
     freezeSub: "Se detienen gastos y ganancias",
     ban: "Banear",
-    banSub: "Abre BanDialog (nuestra ventana común de baneo)",
+    banSub: "Abre la ventana de baneo",
   },
   checkClean: "@{user} ya cuadra con el registro",
   checkStill: "@{user} sigue descuadrado: {drift}",

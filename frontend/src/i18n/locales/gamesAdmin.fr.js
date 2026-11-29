@@ -1,7 +1,7 @@
 /** Yönetici Paneli › Oyunlar / Kredi ("gamesAdmin.*"). Same keys in every gamesAdmin.<locale>.js. */
 export const GAMES_ADMIN_FR = {
   "title": "Jeux / Crédits",
-  "crumbPlayers": "Espace joueurs · choisis un joueur pour voir chaque mouvement de crédits et chaque main",
+  "crumbPlayers": "Choisis un joueur pour voir chaque mouvement de crédits et chaque main",
   "crumbPoints": "Les crédits ne sont que des points de jeu · ni argent réel ni DesCoin, jamais convertibles",
   "export": "Exporter",
   "csv": "Télécharger le CSV",
