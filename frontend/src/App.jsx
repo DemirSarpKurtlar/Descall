@@ -474,7 +474,14 @@ function previewMediaBody(msg, t = (k) => k) {
   return "";
 }
 
-/** Sidebar preview text for a normalized group message (username: body). */
+function previewSenderName(msg) {
+  const name = (u) => String(u?.displayName || u?.display_name || "").trim();
+  return name(msg?.from) || name(msg?.sender) || String(msg?.displayName || "").trim()
+    || msg?.from?.username || msg?.username || msg?.sender?.username || null;
+}
+
+/** Sidebar preview text for a normalized group message ("Name: body", the
+ *  display name the chat shows, else the username). */
 function formatGroupPreviewFromMsg(msg, t = (k) => k, meId = null) {
   if (!msg) return null;
   if (msg.type === "member_removed" || msg.type === "member_left") {
@@ -482,15 +489,11 @@ function formatGroupPreviewFromMsg(msg, t = (k) => k, meId = null) {
     return ev ? segmentsText(memberEventSegments(ev, t)).slice(0, 80) : null;
   }
   if (msg.type === "call_summary") {
-    const who = msg.from?.username || msg.username || null;
+    const who = previewSenderName(msg);
     const body = t("📞 Call");
     return (who ? `${who}: ${body}` : body).slice(0, 80);
   }
-  const who =
-    msg.from?.username ||
-    msg.username ||
-    msg.sender?.username ||
-    null;
+  const who = previewSenderName(msg);
   let body = null;
   const text = String(msg.text || "").trim();
   if (text) body = text;
@@ -6461,7 +6464,7 @@ export default function App() {
                 ...prev,
                 [activeGroup.id]: formatGroupPreviewFromMsg(
                   {
-                    from: { username: me?.username || t("You") },
+                    from: { username: me?.username || t("You"), displayName: me?.displayName || me?.display_name || null },
                     text: isMediaObject ? mediaCaption : textStr,
                     mediaType: isMediaObject ? msg.mediaType : undefined,
                     mediaUrl: isMediaObject ? msg.mediaUrl : undefined,

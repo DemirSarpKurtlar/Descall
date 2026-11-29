@@ -157,14 +157,16 @@ function renderInline(text, keyPrefix = "t", highlight = "") {
  * `**bold**`, `inline code`, ```code blocks```, @mentions, links, `\*` escapes
  * (lib/messageMarkdown.js). Newlines are kept (`.message-text` is pre-wrap).
  */
-export default function MessageContent({ text, highlight = "" }) {
+export default function MessageContent({ text, highlight = "", trailing = null }) {
   // Native iOS app: bad words are masked with *** (display only). Masking runs
   // per token after parsing, so a "***" mask can never open or close **bold**.
   if (!text || !displayText(text)) return null;
-
+  const blocks = splitBlocks(text);
+  // `trailing` (the "(edited)" mark) flows on the last line of text, not on a
+  // line of its own; after a code block it starts the next line.
   return (
     <div className="message-text">
-      {splitBlocks(text).map((block, idx) => {
+      {blocks.map((block, idx) => {
         if (block.type === "codeblock") {
           return (
             <pre key={`code-${idx}`} className="msg-code-block">
@@ -178,6 +180,7 @@ export default function MessageContent({ text, highlight = "" }) {
           </span>
         );
       })}
+      {trailing}
     </div>
   );
 }

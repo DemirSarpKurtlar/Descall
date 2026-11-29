@@ -434,6 +434,32 @@ html.glass-desktop body.electron-app .toast-stack {
   color: var(--text-muted);
   margin-top: 2px;
 }
+.message-file-chip > svg:last-child {
+  flex-shrink: 0;
+  opacity: 0.7;
+  transition: opacity 0.15s ease;
+}
+.message-file-chip:hover > svg:last-child { opacity: 1; }
+.message-file-chip:focus-visible {
+  outline: 2px solid var(--primary, #587af5);
+  outline-offset: 2px;
+}
+/* A file with no caption: the bubble is the card, the chip only lays out
+   icon, name and download (was a card inside a card). */
+.message-bubble.has-file-only .message-media { margin-top: 0; }
+.message-bubble.has-file-only .message-file-chip {
+  padding: 2px 0;
+  background: transparent;
+  border: 0;
+  min-width: min(240px, 100%);
+}
+.message-bubble.own .message-file-ico {
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+.message-bubble.own .message-file-name,
+.message-bubble.own .message-file-size { color: inherit; }
+.message-bubble.own .message-file-size { opacity: 0.75; }
 
 .toolbar-btn {
   border: none;

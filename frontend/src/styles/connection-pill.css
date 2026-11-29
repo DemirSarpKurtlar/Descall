@@ -125,3 +125,27 @@ html.reduce-motion .conn-pill {
 html.reduce-motion .conn-pill.is-reconnecting .conn-pill-icon svg {
   animation: none;
 }
+
+/* Desktop / web chat (ChatPanel, className "in-composer"): the typing pill's
+   slot above the composer, centred on the chat column; the typing pill steps
+   aside while it shows. */
+.app-root .composer-container > .conn-pill.in-composer,
+.composer-container > .conn-pill.in-composer {
+  position: absolute;
+  top: auto;
+  bottom: calc(100% + 4px);
+  z-index: 3;
+  max-width: calc(100% - 32px);
+  transform: translate(-50%, 8px) scale(0.96);
+}
+html.glass-desktop .main-panel.is-floating-header > .composer-container > .conn-pill.in-composer {
+  bottom: calc(100% - 12px);
+  pointer-events: none;
+}
+.app-root .composer-container > .conn-pill.in-composer.is-on,
+.composer-container > .conn-pill.in-composer.is-on {
+  transform: translate(-50%, 0) scale(1);
+}
+.composer-container > .conn-pill.in-composer.is-on ~ .chat-typing-bar {
+  visibility: hidden;
+}

@@ -479,6 +479,22 @@ html.glass-desktop .message-bubble.compact {
   border-radius: var(--r-lg);
 }
 
+/* Sent / delivered ticks sit in the bubble's bottom-right corner, beside the
+   last line, like on the phone: no extra row under every own message.
+   Media-only, sticker and card bubbles keep the row under their content. */
+html.glass-desktop .message-bubble.own.has-status:not(.has-media-only):not(.has-sticker):not(.has-card):not(.has-slash-embed) {
+  position: relative;
+  padding-right: 36px;
+}
+html.glass-desktop .message-bubble.own.has-status:not(.has-media-only):not(.has-sticker):not(.has-card):not(.has-slash-embed) > .message-footer {
+  position: absolute;
+  right: 11px;
+  bottom: 9px;
+  margin: 0;
+  line-height: 1;
+  pointer-events: none;
+}
+
 html.glass-desktop .composer-container {
   padding: 8px 20px 16px;
 }

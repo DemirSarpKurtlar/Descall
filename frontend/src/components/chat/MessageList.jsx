@@ -7,7 +7,7 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useMotionValue, useTransform } from "framer-motion";
 import { FileText, Download, Smile, Plus, Reply, X, Pin, PinOff, Pencil, Trash2, Flag, Copy, MoreHorizontal, ChevronDown, ChevronUp } from "../ui/Icon.jsx";
 import { isRetryable, requestFailedAction } from "../../lib/failedMessage";
-import { headerSpaceOf, separatorAbove, jumpTarget, pillTopIn, JUMP_UNREAD_EVENT } from "../../lib/unreadJump";
+import { headerSpaceOf, separatorAbove, jumpTarget, pillTopIn, unreadStartIndex, JUMP_UNREAD_EVENT } from "../../lib/unreadJump";
 import { canForward, isForwardedMeta, openForwardSheet } from "../../lib/forwardMessage";
 import ForwardGlyph from "./ForwardGlyph.jsx";
 import { previewUrlOf } from "../../lib/linkPreview";
@@ -436,7 +436,7 @@ function MessageList({
     // Tail first: a chat that opens with a long cached history renders the
     // newest screenful in the tap's commit (so the page transition starts
     // right away) and the older rows once the transition is over.
-    quietRef.current.tail = Array.isArray(messages) && messages.length > openTailCount() && unreadCount < openTailCount() ? openTailCount() : 0;
+    quietRef.current.tail = Array.isArray(messages) && messages.length > openTailCount() && (unreadCount <= 0 || messages.length - unreadStartIndex(messages, unreadCount, myId) < openTailCount()) ? openTailCount() : 0;
   }
   const [fullFor, setFullFor] = useState(null);
   const tailLimit = quietRef.current.tail && fullFor !== conversationId && !isSearching ? quietRef.current.tail : 0;
@@ -613,8 +613,8 @@ function MessageList({
 
     const grouped = [];
     let currentGroup = null;
-    const unreadStartIndex =
-      !isSearching && unreadCount > 0 ? Math.max(0, msgs.length - unreadCount) : -1;
+    // My own replies after their first unread message are not unread: walk over them.
+    const unreadStart = !isSearching ? unreadStartIndex(msgs, unreadCount, myId) : -1;
 
     const flush = () => {
       if (currentGroup) {
@@ -635,7 +635,7 @@ function MessageList({
         });
       }
 
-      if (index === unreadStartIndex) {
+      if (index === unreadStart) {
         flush();
         grouped.push({ isUnreadSep: true, id: `unread-${index}` });
       }
@@ -676,7 +676,7 @@ function MessageList({
 
       const prevMsg = msgs[index - 1];
       const crossedDay = Boolean(dayKey && prevDay && dayKey !== prevDay);
-      const crossedUnread = index === unreadStartIndex;
+      const crossedUnread = index === unreadStart;
       const isSameSender = prevMsg?.from?.id === msg.from?.id && prevMsg?.type !== "call_summary";
       const timeDiff = prevMsg
         ? (parseAppDate(msg.timestamp)?.getTime() || 0) - (parseAppDate(prevMsg.timestamp)?.getTime() || 0)
@@ -694,7 +694,7 @@ function MessageList({
 
     flush();
     return grouped;
-  }, [searchedMessages, unreadCount, isSearching, t]);
+  }, [searchedMessages, unreadCount, isSearching, t, myId]);
 
   // Roving focus over the bubbles (DOM only, so no bubble re-renders): one bubble is in
   // the Tab order, the newest unless focus is already in the list. Runs only when the
@@ -1220,6 +1220,8 @@ function MessageBubbleView({
   // A Descall sticker (messaging phase 4): the whole text is one sticker token, drawn large without a bubble.
   const sticker = !message.mediaUrl && !message.media_url ? stickerOf(message.text) : null;
   const mediaOnly = (isVisualMedia && !String(message.text || "").trim()) || Boolean(sticker);
+  // A file with no caption: the bubble itself is the file card (no card inside a card).
+  const fileOnly = Boolean(rawMediaUrl) && (mediaTypeNorm === "document" || mediaTypeNorm === "file") && !String(message.text || "").trim();
   const isPollV2 = mediaTypeNorm === "poll_v2";
   const isPollEnd = mediaTypeNorm === "poll_end";
   const isLegacyPoll = mediaTypeNorm === "poll" || isLegacyPollText(message.text);
@@ -1917,6 +1919,15 @@ function MessageBubbleView({
 
   if (hideCasino) return null;
 
+  // Sent / delivered ticks under (desktop: beside) my own message.
+  const showStatus = isOwn && !isCompact && !message.failed && !message.requestPending;
+  // "(edited)" rides on the last line of the text; hovering it shows when.
+  const editedMark = message.editedAt ? (
+    <span className="msg-edited" title={formatFullTimestamp(message.editedAt) || undefined}>
+      ({t("edited")})
+    </span>
+  ) : null;
+
   return (
     <div className={`message-swipe-wrap is-left${swiping ? " is-swiping" : ""}`}>
       {swiping && (
@@ -1965,7 +1976,7 @@ function MessageBubbleView({
         onContextMenu={onBubbleContextMenu}
         data-message-id={message?.id || undefined}
         data-editing={isEditTarget ? "1" : undefined}
-        className={`message-bubble is-left ${isOwn ? "own" : ""} ${isCompact ? "compact" : ""} ${menuOpen ? "menu-open" : ""} ${isEditTarget ? "is-editing" : ""} ${mediaOnly ? "has-media-only" : ""} ${sticker ? "has-sticker" : ""} ${isVisualMedia ? "has-media" : ""} ${hasSlashEmbed ? "has-slash-embed" : ""} ${hasCard ? "has-card" : ""} ${isPollEnd ? "has-poll-end" : ""} ${reactions.length > 0 ? "has-reactions" : ""} ${isOwn && message.failed ? "is-failed" : ""} ${chatBubbleKey ? `cosmetic-chat-bubble bubble-${chatBubbleKey}` : ""}`}
+        className={`message-bubble is-left ${isOwn ? "own" : ""} ${isCompact ? "compact" : ""} ${menuOpen ? "menu-open" : ""} ${isEditTarget ? "is-editing" : ""} ${mediaOnly ? "has-media-only" : ""} ${fileOnly ? "has-file-only" : ""} ${sticker ? "has-sticker" : ""} ${isVisualMedia ? "has-media" : ""} ${hasSlashEmbed ? "has-slash-embed" : ""} ${hasCard ? "has-card" : ""} ${isPollEnd ? "has-poll-end" : ""} ${reactions.length > 0 ? "has-reactions" : ""} ${isOwn && message.failed ? "is-failed" : ""} ${showStatus ? "has-status" : ""} ${chatBubbleKey ? `cosmetic-chat-bubble bubble-${chatBubbleKey}` : ""}`}
         onMouseEnter={glass ? undefined : openMenu}
         onMouseLeave={glass ? undefined : scheduleClose}
         onPointerDown={(e) => {
@@ -2097,13 +2108,9 @@ function MessageBubbleView({
                   fallback={<MessageContent text={localizedField(withServerDisplayVars(message, serverNameOriginal, serverNameShown), "text")} highlight={highlight} />}
                 />
               ) : (
-                <MessageContent text={localizedField(message, "text")} highlight={highlight} />
+                <MessageContent text={localizedField(message, "text")} highlight={highlight} trailing={editedMark} />
               )}
-              {message.editedAt ? (
-                <span className="msg-edited" style={{ fontSize: 11, opacity: 0.65, marginLeft: 4 }}>
-                  ({t("edited")})
-                </span>
-              ) : null}
+              {serverL10n ? editedMark : null}
               <InviteLinkEmbedList text={message.text} />
               {lookShare ? (
                 <Suspense fallback={null}>
@@ -2284,7 +2291,7 @@ function MessageBubbleView({
               {t("msg5.failed.discard")}
             </button>
           </div>
-        ) : !isCompact && isOwn && (
+        ) : showStatus && (
           <div className="message-footer">
             <span
               className="message-status"
@@ -2608,9 +2615,9 @@ const MessageGroupHeader = memo(function MessageGroupHeader({ avatarUser, timest
           <CountryBadge user={avatarUser} compact />
           <AdminBadge user={avatarUser} variant="inline" />
         </span>
-        <span className="message-timestamp">
-          {formatTimestamp(timestamp)}
-        </span>
+        <time className="message-timestamp" dateTime={parseAppDate(timestamp)?.toISOString()} title={formatFullTimestamp(timestamp) || undefined}>
+          {formatTimestamp(timestamp, t)}
+        </time>
       </div>
     </div>
   );
@@ -2972,15 +2979,32 @@ function nowMs() {
   return typeof performance !== "undefined" && performance.now ? performance.now() : Date.now();
 }
 
-function formatTimestamp(iso) {
+// Group header time: the clock today; "Yesterday 23:45" / "28 Nov 23:45" before
+// that, so an older message still says when it was sent (the day row above
+// gives only the day).
+function formatTimestamp(iso, t) {
   const date = parseAppDate(iso);
   if (!date) return "";
   try {
     const now = new Date();
     const loc = intlLocaleTag(getLocale());
-    const isToday = date.toDateString() === now.toDateString();
-    if (isToday) return formatMessageClock(date, loc);
-    return formatMessageDate(date, loc, { month: "short", day: "numeric" });
+    const clock = formatMessageClock(date, loc);
+    if (date.toDateString() === now.toDateString()) return clock;
+    const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+    if (t && date.toDateString() === yesterday.toDateString()) return `${t("Yesterday")} ${clock}`;
+    const sameYear = date.getFullYear() === now.getFullYear();
+    return `${formatMessageDate(date, loc, sameYear ? { month: "short", day: "numeric" } : { year: "numeric", month: "short", day: "numeric" })} ${clock}`;
+  } catch {
+    return "";
+  }
+}
+
+/** Full date and time for a tooltip ("Friday, 28 November 2026 23:45"). */
+function formatFullTimestamp(iso) {
+  const date = parseAppDate(iso);
+  if (!date) return "";
+  try {
+    return formatMessageDate(date, intlLocaleTag(getLocale()), { dateStyle: "full", timeStyle: "short" });
   } catch {
     return "";
   }

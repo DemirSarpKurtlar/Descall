@@ -1293,6 +1293,11 @@ html.glass-ui .app-root.g-shell .composer-input::-webkit-scrollbar {
 
 html.glass-ui .app-root.g-shell .composer-input::placeholder {
   color: var(--g-t3);
+  /* One line: a long "#channel" placeholder used to wrap and grow the empty
+     capsule to two lines. */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 html.glass-ui .app-root.g-shell .composer-right {
