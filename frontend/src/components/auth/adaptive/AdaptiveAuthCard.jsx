@@ -768,7 +768,7 @@ export default function AdaptiveAuthCard({
             {rest.length ? phone ? restNodes : <div className="asu-row2">{restNodes}</div> : null}
           </div>
         ) : null}
-        {shown.length ? <div className="asu-dv asu-hide-typing">{phone ? t("or") : t("or with your email or username")}</div> : null}
+        {shown.length ? <div className="asu-dv asu-hide-typing">{t("or")}</div> : null}
         <Field
           id="asu-identifier"
           label={t("Email or username")}
@@ -838,11 +838,7 @@ export default function AdaptiveAuthCard({
         <p className="asu-morph asu-hide-typing" id="asu-start-morph">
           <Info size={13} aria-hidden="true" />
           <span>
-            {phone
-              ? t("If you have an account we go to sign-in, otherwise to sign-up.")
-              : compact
-                ? t("If you have an account the card turns into sign-in, otherwise we open yours right here.")
-                : t("If you have an account the card turns into the sign-in card, otherwise we open your account right here. No separate page. You can also sign in with your username.")}
+            {t("If you have an account we go to sign-in, otherwise to sign-up.")}
           </span>
         </p>
         {alert}

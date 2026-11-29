@@ -4207,11 +4207,6 @@ export const phrases = {
   "Copyright": "Copyright",
   "Check your inbox to confirm. You can unsubscribe any time.":
     "Check your inbox to confirm. You can unsubscribe any time.",
-  // Sign-in card: short help instead of the design note ("No separate page") and a plain
-  // "or" divider. The keys stay as long as AdaptiveAuthCard.jsx still uses them.
-  "If you have an account the card turns into the sign-in card, otherwise we open your account right here. No separate page. You can also sign in with your username.":
-    "If you have an account we go to sign-in, otherwise to sign-up. You can also sign in with your username.",
-  "or with your email or username": "or",
 };
 
 const locale = { nested, phrases };
