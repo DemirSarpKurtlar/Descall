@@ -33,9 +33,11 @@ function isOAuthHost(host) {
 }
 
 function str(value, max) {
+  // Bounded before any regex, and angle brackets dropped one by one: a tag-stripping
+  // pattern is quadratic on "<<<<..." and can leave "<script" behind (CodeQL).
   return String(value == null ? "" : value)
-    .replace(/<[^>]*>/g, "")
-    .replace(/[\u0000-\u001f\u007f]/g, "")
+    .slice(0, max * 2)
+    .replace(/[<>\u0000-\u001f\u007f]/g, "")
     .trim()
     .slice(0, max);
 }
