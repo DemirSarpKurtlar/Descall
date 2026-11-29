@@ -3,8 +3,8 @@
  * Captures all frontend errors and sends them to admin logs
  */
 
-import { clientErrorReportUrl } from '../config/api';
-import { getToken } from '../lib/storage';
+import { clientErrorReportUrl } from '../config/api.js';
+import { getToken } from '../lib/storage.js';
 
 // Error buffer to prevent duplicate errors
 const errorBuffer = new Map();
@@ -360,9 +360,11 @@ export function installGlobalErrorReporting() {
   // Desktop shell errors (electronAPI.onMainError: a Rust panic, a WebView2 crash, the crash
   // file of the previous run) reached Sentry only, never Error logs: a desktop app that died
   // left nothing there. The Tauri shim replays the ones that came before this subscribes.
+  // The Tauri shell (4.2.3+) posts its own to Error logs and marks them `reported`: those are
+  // not sent a second time. Electron's (and older shells') still go from here.
   try {
     window.electronAPI?.onMainError?.((s) => {
-      if (!s || !s.message) return;
+      if (!s || !s.message || s.reported === true) return;
       reportHandled(`[desktop-main] ${String(s.kind || 'error')}: ${String(s.name || 'Error')}: ${String(s.message)}`, { severity: 'error', source: 'desktop-main' });
     });
   } catch {

@@ -68,7 +68,12 @@ fn guarded(inner: impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static) -
                 return true;
             }
         }
-        inner(invoke)
+        // Breadcrumb for the main-thread hang watch (errors.rs): a sync command runs right here,
+        // on the event loop, so a hang report names the command that never returned.
+        errors::crumb(&format!("ipc {} ({label})", invoke.message.command()));
+        let handled = inner(invoke);
+        errors::crumb_done();
+        handled
     }
 }
 

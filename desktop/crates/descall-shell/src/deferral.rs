@@ -120,6 +120,32 @@ pub fn apply_with(state: &State, event: Event, now: u64, grace_ms: u64) -> State
     next
 }
 
+/// The busy and presence signals of one moment (syncDeferralSignals). The shell reads them
+/// BEFORE it takes its updater lock: reading whether the window is in the background asks the
+/// event loop (is_visible / is_minimized / is_focused), and the event loop takes that lock
+/// itself (voice / activity busy, tray state). Read under the lock from the install poll, the
+/// two waited for each other and the app froze.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Readings {
+    pub voice_busy: bool,
+    pub user_busy: bool,
+    pub app_in_background: bool,
+    pub system_idle_ms: u64,
+    pub session_locked: bool,
+}
+
+/// Fold one set of [`Readings`] into the state (busy edges first, then presence).
+pub fn sync_readings(state: &State, r: Readings, now: u64) -> State {
+    let mut next = state.clone();
+    if r.voice_busy != next.voice_busy {
+        next = apply(&next, Event::VoiceBusy(r.voice_busy), now);
+    }
+    if r.user_busy != next.user_busy {
+        next = apply(&next, Event::UserBusy(r.user_busy), now);
+    }
+    apply(&next, Event::Presence { app_in_background: r.app_in_background, system_idle_ms: r.system_idle_ms, session_locked: r.session_locked, prelaunch: false }, now)
+}
+
 /// `explicit_confirm`: the user confirmed "restart now" in the page.
 pub fn decide(state: &State, now: u64, explicit_confirm: bool) -> Decision {
     decide_with(state, now, explicit_confirm, SYSTEM_IDLE_THRESHOLD_MS, BACKGROUND_SETTLE_MS)
@@ -188,6 +214,26 @@ mod tests {
     }
     fn presence(bg: bool, idle: u64, locked: bool, pre: bool) -> Event {
         Event::Presence { app_in_background: bg, system_idle_ms: idle, session_locked: locked, prelaunch: pre }
+    }
+
+    /// The readings taken outside the lock fold in exactly as the old in-lock sync did.
+    #[test]
+    fn readings_fold_like_the_old_sync() {
+        let ready = apply(&State::default(), Event::UpdateReady, 0);
+        let r = Readings { voice_busy: true, user_busy: false, app_in_background: false, system_idle_ms: 5, session_locked: false };
+        let s = sync_readings(&ready, r, 10);
+        let by_hand = apply(&apply(&ready, Event::VoiceBusy(true), 10), presence(false, 5, false, false), 10);
+        assert_eq!(s, by_hand);
+        assert!(s.call_deferral_armed, "a call over a staged update arms the deferral");
+        // Call ends while in the background: grace, then the background clock.
+        let s = sync_readings(&s, Readings { voice_busy: false, app_in_background: true, ..r }, 20);
+        assert_eq!(s.grace_until, Some(20 + CALL_GRACE_MS));
+        assert_eq!(s.background_since, Some(20));
+        assert_eq!(decide(&s, 30, false).reason, "call-grace");
+        // Same readings again: nothing moves (the poll runs every 5 s).
+        assert_eq!(sync_readings(&s, Readings { voice_busy: false, app_in_background: true, ..r }, 25).background_since, Some(20));
+        let typing = sync_readings(&State { update_ready: true, ..State::default() }, Readings { user_busy: true, ..Readings::default() }, 1);
+        assert_eq!(decide(&typing, 2, false).reason, "user-busy");
     }
 
     #[test]
