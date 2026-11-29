@@ -10,7 +10,7 @@ import {
 } from "../lib/liveKitRoomSlot.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { rumDone } from "../lib/perf/rum.js";
-import { preloadIceServers } from "../lib/iceConfig";
+import { ensureIceServersForCall, preloadIceServers } from "../lib/iceConfig";
 import { isNativeAndroid } from "../lib/platform";
 import { useVoiceDiagSnapshot } from "./useVoiceDiagSnapshot";
 import { subscribeNetworkChange } from "../lib/networkChange";
@@ -90,6 +90,15 @@ import { registerLiveKitVideoTrack, unregisterLiveKitVideoTrack } from "../lib/l
 import { createCallTelemetrySender } from "../lib/callTelemetry";
 import { createGroupCallTelemetry } from "../lib/groupCallTelemetry";
 import {
+  CONNECT_TIMEOUT_MS,
+  WATCHDOG_TICK_MS,
+  createEarlyIceBuffer,
+  linkWatchdogDecision,
+  missingLinkPeers,
+  staleOfferPlan,
+} from "../lib/meshLinkWatchdog";
+import { createLinkFailureReporter } from "../lib/linkFailureReport";
+import {
   mergeRejoinRoster,
   isNewRemoteSession,
   isPoliteSide,
@@ -160,7 +169,12 @@ export function useServerVoice(socket) {
   const [voiceStatesByServer, setVoiceStatesByServer] = useState({});
 
   const localStreamRef = useRef(null);
-  const pcMapRef = useRef(new Map()); // userId -> { pc, pendingIce }
+  const pcMapRef = useRef(new Map()); // userId -> { pc, pendingIce, offeredAt, negotiatedAt }
+  // ICE that came before its peer connection existed (voice reliability pass, 28 Nov 2026).
+  const earlyIceRef = useRef(null);
+  if (!earlyIceRef.current) earlyIceRef.current = createEarlyIceBuffer();
+  // Roster members without a link: when we first saw them (lib/meshLinkWatchdog.js).
+  const missingLinkSinceRef = useRef(new Map());
   // calls-02: voice diagnostic snapshot for feedback (useVoiceDiagSnapshot.js).
   useVoiceDiagSnapshot({
     active: Boolean(activeChannelId),
@@ -238,6 +252,8 @@ export function useServerVoice(socket) {
   const canStreamRef = useRef(true);
   const [mediaMode, setMediaMode] = useState("mesh");
   const sfuModeRef = useRef(false);
+  // The join settled on mesh (no SFU, or the SFU failed): the link watchdog may open links.
+  const meshReadyRef = useRef(false);
   const liveKitRoomRef = useRef(null);
   /** Rooms still connecting; a leave abandons them (lib/liveKitRoomSlot.js). */
   const liveKitPendingRef = useRef(new Set());
@@ -246,6 +262,8 @@ export function useServerVoice(socket) {
   /** Mesh link recovery and LiveKit re-connect, filled in further down (voice-drops-03 / -06). */
   const recoverPeerRef = useRef(null);
   const handlePeerLinkRef = useRef(null);
+  const offerToPeerRef = useRef(null);
+  const renegotiateWithPeerRef = useRef(null);
   const reconnectLiveKitRef = useRef(null);
   const onLiveKitDroppedRef = useRef(null);
   /** Seat facts the unmute refusal toast names (AFK channel, moderator mute). */
@@ -307,6 +325,71 @@ export function useServerVoice(socket) {
         serverId: activeServerIdRef.current || null,
       }),
     });
+  }, [activeChannelId]);
+
+  // Mesh link watchdog (voice reliability pass, 28 Nov 2026, "many people cannot hear
+  // some of the others"). The recovery below only reacts to a link that reaches
+  // disconnected / failed. A pair whose offer, answer or candidates were lost never
+  // gets there (have-local-offer or ICE "checking" forever), and a member nobody
+  // opened a link to (member-joined missed during a socket blip, a relay refused
+  // while the seat was still being written) had no link at all: those two people
+  // stayed silent to each other for the whole session. lib/meshLinkWatchdog.js.
+  useEffect(() => {
+    if (!activeChannelId) return undefined;
+    const timer = setInterval(() => {
+      if (sfuModeRef.current || !meshReadyRef.current || !activeChannelIdRef.current) return;
+      if (!socketRef.current?.connected) return; // the rejoin on connect heals links
+      const now = Date.now();
+      for (const [userId, peer] of [...pcMapRef.current.entries()]) {
+        const pc = peer?.pc;
+        if (!pc) continue;
+        const polite = isPoliteSide(myIdRef.current, userId);
+        const decision = linkWatchdogDecision({
+          signalingState: pc.signalingState,
+          connectionState: pc.connectionState,
+          iceConnectionState: pc.iceConnectionState,
+          hasRemoteDescription: Boolean(pc.remoteDescription),
+          offeredAt: peer.offeredAt ?? null,
+          negotiatedAt: peer.negotiatedAt ?? peer.createdAt ?? null,
+          inRecovery: Boolean(peer.recoveryTimer),
+          nowMs: now,
+          // Both sides time out together: the polite one waits a little longer (no glare).
+          connectTimeoutMs: CONNECT_TIMEOUT_MS + (polite ? 3000 : 0),
+        });
+        if (decision.action !== "stalled" || peer.recoveryTimer) continue;
+        if (decision.linkUp) {
+          // Only a renegotiation (camera, screen share) was lost: offer it again.
+          peer.offeredAt = now;
+          void (async () => {
+            try {
+              await pc.setLocalDescription({ type: "rollback" });
+            } catch {
+              /* already stable */
+            }
+            await renegotiateWithPeerRef.current?.(userId, peer);
+          })();
+          continue;
+        }
+        void linkReporterRef.current?.report(userId, pc, { trigger: decision.reason, since: peer.createdAt ?? null });
+        recoverPeerRef.current?.(userId, "watchdog");
+      }
+      if (!localStreamRef.current) return;
+      const channelId = activeChannelIdRef.current;
+      const roster = participantsRef.current || [];
+      const due = missingLinkPeers({
+        rosterIds: roster.map((p) => p?.id),
+        linkedIds: [...pcMapRef.current.keys()],
+        myId: myIdRef.current,
+        missingSince: missingLinkSinceRef.current,
+        nowMs: now,
+        isPolite: (id) => isPoliteSide(myIdRef.current, id),
+      });
+      for (const id of due) {
+        const user = roster.find((p) => String(p?.id) === id);
+        if (user) void offerToPeerRef.current?.({ ...user, id: user.id }, channelId);
+      }
+    }, WATCHDOG_TICK_MS);
+    return () => clearInterval(timer);
   }, [activeChannelId]);
 
   // wifi ↔ cellular (and coming back online) while a voice channel is open.
@@ -527,12 +610,15 @@ export function useServerVoice(socket) {
 
   // 3.0.0 (A0): one aggregate setup summary per voice join (no ids).
   const voiceTelemetryRef = useRef(null);
+  // One report per failed mesh link with its reason (no-relay, answer-timeout, ...).
+  const linkReporterRef = useRef(null);
   if (!voiceTelemetryRef.current) {
     const sender = createCallTelemetrySender({ getSocket: () => socketRef.current });
     voiceTelemetryRef.current = createGroupCallTelemetry({
       send: (summary) => sender.send(summary),
       context: () => ({ platform: IOS_NATIVE ? "ios-app" : "web" }),
     });
+    linkReporterRef.current = createLinkFailureReporter({ send: (summary) => sender.send(summary), kind: "server" });
   }
 
   const getLiveKitToken = useCallback(async (channelId) => {
@@ -664,6 +750,7 @@ export function useServerVoice(socket) {
     }
     safeClosePeer(peer?.pc);
     pcMapRef.current.delete(userId);
+    earlyIceRef.current?.drop(userId);
     if (remoteStreamMapRef.current.has(userId)) {
       remoteStreamMapRef.current.delete(userId);
       setRemoteStreamsVersion((v) => v + 1);
@@ -996,6 +1083,7 @@ export function useServerVoice(socket) {
   const cleanupAll = useCallback((opts) => {
     const options = opts && typeof opts === "object" && !("nativeEvent" in opts) && !("target" in opts) ? opts : {};
     const { emitLeave = true, result = "ended", reason = null } = options;
+    meshReadyRef.current = false;
     const telemetry = voiceTelemetryRef.current;
     const stats = linkStatsRef.current;
     if (telemetry) {
@@ -1073,15 +1161,17 @@ export function useServerVoice(socket) {
 
   const flushIce = async (pc, userId) => {
     const peer = pcMapRef.current.get(userId);
-    if (!peer?.pendingIce?.length) return;
-    for (const c of peer.pendingIce) {
+    if (!peer) return;
+    const early = earlyIceRef.current?.take(userId) || [];
+    const list = [...(peer.pendingIce || []), ...early];
+    peer.pendingIce = [];
+    for (const c of list) {
       try {
         await pc.addIceCandidate(new RTCIceCandidate(c));
       } catch {
-        /* ignore */
+        /* a candidate of an older ICE session */
       }
     }
-    peer.pendingIce = [];
   };
 
   const setupPc = useCallback(
@@ -1177,12 +1267,26 @@ export function useServerVoice(socket) {
         attachRemoteAudio(userId, remote);
       };
       pc.onicecandidate = (e) => {
-        if (e.candidate && socket?.connected) {
-          socket.emit("server:voice:ice", {
+        // The live socket, not the one this pc was built with: the app replaces
+        // the socket object (edge fallback, re-login) and the candidates of every
+        // later ICE restart went to the dead one.
+        const sock = socketRef.current;
+        if (e.candidate && sock?.connected) {
+          sock.emit("server:voice:ice", {
             channelId,
             toUserId: userId,
             candidate: e.candidate,
           });
+        }
+      };
+      // Negotiation timestamps for the link watchdog (lib/meshLinkWatchdog.js).
+      pc.onsignalingstatechange = () => {
+        const current = pcMapRef.current.get(userId);
+        if (!current || current.pc !== pc) return;
+        if (pc.signalingState === "have-local-offer") current.offeredAt = Date.now();
+        else if (pc.signalingState === "stable") {
+          current.offeredAt = null;
+          if (pc.remoteDescription) current.negotiatedAt = Date.now();
         }
       };
       // A failed link is healed (ICE restart, then a rebuild), never dropped from
@@ -1199,7 +1303,7 @@ export function useServerVoice(socket) {
 
   const renegotiateWithPeer = useCallback(
     async (userId, peerData) => {
-      if (!peerData?.pc || !socket?.connected) return;
+      if (!peerData?.pc || !socketRef.current?.connected) return;
       if (peerData.pc.connectionState === "closed" || peerData.pc.signalingState === "closed") {
         return;
       }
@@ -1221,7 +1325,9 @@ export function useServerVoice(socket) {
               peerData.screenAudioSender
             )
           : null;
-        socket.emit("server:voice:offer", {
+        const sock = socketRef.current;
+        if (!sock?.connected) return;
+        sock.emit("server:voice:offer", {
           channelId,
           toUserId: userId,
           offer: peerData.pc.localDescription,
@@ -1231,16 +1337,21 @@ export function useServerVoice(socket) {
         console.warn("[ServerVoice] renegotiate failed:", err);
       }
     },
-    [socket]
+    []
   );
 
   const offerToPeer = useCallback(
     async (user, channelId) => {
-      if (!user?.id || !localStreamRef.current || !socket) return;
+      if (!user?.id || !localStreamRef.current || !socketRef.current) return;
       if (sfuModeRef.current) return;
       if (pcMapRef.current.has(user.id)) return;
-      const pc = createPeerConnection({});
-      const peer = { pc, pendingIce: [] };
+      // Valid TURN credentials first (bounded): after a long sleep the cached
+      // ones expired and the new link was built STUN-only (no relay on CGNAT).
+      const iceServers = await ensureIceServersForCall({ timeoutMs: 2500 });
+      if (pcMapRef.current.has(user.id) || sfuModeRef.current || activeChannelIdRef.current !== channelId) return;
+      if (!localStreamRef.current) return;
+      const pc = createPeerConnection({ iceServers });
+      const peer = { pc, pendingIce: earlyIceRef.current?.take(user.id) || [], createdAt: Date.now() };
       pcMapRef.current.set(user.id, peer);
       setupPc(pc, localStreamRef.current, user.id, channelId);
       setParticipants((prev) => {
@@ -1255,7 +1366,8 @@ export function useServerVoice(socket) {
         const screen = peer.screenSender
           ? announcementFromSenders(pc, screenStreamRef.current, peer.screenSender, peer.screenAudioSender)
           : null;
-        socket.emit("server:voice:offer", {
+        // Socket down right now: the watchdog re-offers once the answer is overdue.
+        socketRef.current?.emit("server:voice:offer", {
           channelId,
           toUserId: user.id,
           offer: pc.localDescription,
@@ -1266,7 +1378,7 @@ export function useServerVoice(socket) {
         cleanupPeer(user.id);
       }
     },
-    [cleanupPeer, setupPc, socket]
+    [cleanupPeer, setupPc]
   );
 
   /* ---------------------------------------------- mesh link recovery (voice-drops-03) */
@@ -1297,9 +1409,30 @@ export function useServerVoice(socket) {
       }
       peer.restartPending = false;
       linkStatsRef.current.iceRestarts += 1;
+      // The restart gathers with the pc's current ICE servers: make sure they carry
+      // valid TURN credentials (refreshed ones reach every live pc via setConfiguration).
+      await ensureIceServersForCall({ timeoutMs: 2500 });
+      if (pcMapRef.current.get(userId) !== peer || pc.signalingState === "closed") return;
+      const plan = staleOfferPlan(pc);
+      if (plan === "resend") {
+        // The first offer of this link never got its answer: send it again
+        // unchanged. A rollback renumbers the m-lines and a peer that applied the
+        // first one refuses the next ("order of m-lines"), so the pair never
+        // connected (lib/meshLinkWatchdog.js staleOfferPlan).
+        const channelId = activeChannelIdRef.current;
+        const live = socketRef.current;
+        const screen = peer.screenSender
+          ? announcementFromSenders(pc, screenStreamRef.current, peer.screenSender, peer.screenAudioSender)
+          : null;
+        if (channelId && live?.connected) {
+          live.emit("server:voice:offer", { channelId, toUserId: userId, offer: pc.localDescription, ...(screen ? { screen } : {}) });
+        }
+        peer.offeredAt = Date.now();
+        return;
+      }
       try {
-        // An offer lost while the socket was down would block the restart forever.
-        if (pc.signalingState === "have-local-offer") await pc.setLocalDescription({ type: "rollback" });
+        // A later offer lost while the socket was down would block the restart forever.
+        if (plan === "rollback") await pc.setLocalDescription({ type: "rollback" });
       } catch {
         /* older engines: renegotiateWithPeer waits for stable */
       }
@@ -1382,11 +1515,15 @@ export function useServerVoice(socket) {
         peer.troubleSince = null;
         peer.restartAttempt = 0;
         peer.restartPending = false;
+        linkReporterRef.current?.connected(userId);
         setPeerTrouble(userId, false);
         return;
       }
       if (state !== "disconnected" && state !== "failed") return;
-      if (state === "failed") linkStatsRef.current.pcFailed += 1;
+      if (state === "failed") {
+        linkStatsRef.current.pcFailed += 1;
+        void linkReporterRef.current?.report(userId, peer.pc, { trigger: "failed", since: peer.troubleSince ?? peer.createdAt ?? null });
+      }
       if (peer.troubleSince == null) {
         peer.troubleSince = Date.now();
         setPeerTrouble(userId, true);
@@ -1419,7 +1556,8 @@ export function useServerVoice(socket) {
       const peer = pcMapRef.current.get(userId);
       if (!peer?.pc || peer.pc.connectionState === "closed") return;
       const state = peer.pc.connectionState;
-      if (reason !== "network") {
+      // "network" and "watchdog" (a link stuck in negotiation, lib/meshLinkWatchdog.js) always act.
+      if (reason !== "network" && reason !== "watchdog") {
         if (state === "connected" && !peer.restartPending) return;
         if ((state === "new" || state === "connecting") && !peer.restartPending) return;
       }
@@ -1434,7 +1572,9 @@ export function useServerVoice(socket) {
   useEffect(() => {
     handlePeerLinkRef.current = handlePeerLink;
     recoverPeerRef.current = recoverPeer;
-  }, [handlePeerLink, recoverPeer]);
+    offerToPeerRef.current = offerToPeer;
+    renegotiateWithPeerRef.current = renegotiateWithPeer;
+  }, [handlePeerLink, recoverPeer, offerToPeer, renegotiateWithPeer]);
 
   const leave = useCallback(() => {
     const wasIn = Boolean(activeChannelIdRef.current);
@@ -1477,6 +1617,11 @@ export function useServerVoice(socket) {
       // Fetch media-config while the microphone starts (cached after the
       // first join) instead of serially after the join emit.
       const mediaConfigPromise = getMediaConfig();
+      // Same for the ICE servers: every mesh link of this join is built from this
+      // cache, and an expired one (phone back from the background, laptop after
+      // sleep) made them STUN-only: no relay, so people behind carrier / campus NAT
+      // could not hear each other (voice reliability pass, 28 Nov 2026).
+      const icePromise = ensureIceServersForCall({ timeoutMs: 3000 }).catch(() => null);
       const telemetry = voiceTelemetryRef.current;
       telemetry?.finish("ended");
       telemetry?.begin("server", "outgoing", "voice");
@@ -1532,6 +1677,11 @@ export function useServerVoice(socket) {
         setRequestedToSpeak(false);
         setParticipants([]);
         setMuted(mutedNow);
+        await icePromise;
+        if (!stillJoining()) return;
+        earlyIceRef.current?.clear();
+        missingLinkSinceRef.current.clear();
+        linkReporterRef.current?.reset();
         socket.emit("server:voice:join", { serverId, channelId: channel.id });
         joinStep = "sfu";
         // Prefer LiveKit SFU whenever media-config reports it. Retry once on
@@ -1605,6 +1755,7 @@ export function useServerVoice(socket) {
           }
         }
         // Performans: "Sese katılma" = join click -> seat confirmed and media connected.
+        if (stillJoining() && !sfuModeRef.current) meshReadyRef.current = true;
         if (stillJoining()) rumDone("voicejoin", { route: "app/ses", kind: sfuModeRef.current ? "sfu" : "mesh", fallbackStart: joinStartedAt });
       } catch (err) {
         if (!stillJoining()) return;
@@ -2698,9 +2849,12 @@ export function useServerVoice(socket) {
         }
       }
       if (!peer) {
+        // Synchronous on purpose (candidates right behind this offer must find the pc);
+        // the join warmed the ICE cache, so this is not a STUN-only list.
         const pc = createPeerConnection({});
-        peer = { pc, pendingIce: [] };
+        peer = { pc, pendingIce: [], createdAt: Date.now() };
         pcMapRef.current.set(fromUserId, peer);
+        missingLinkSinceRef.current.delete(String(fromUserId));
         setupPc(pc, stream, fromUserId, channelId);
       }
       if (incomingScreen) {
@@ -2758,7 +2912,9 @@ export function useServerVoice(socket) {
       if (!channelId || channelId !== activeChannelIdRef.current || !fromUserId || !candidate) return;
       const peer = pcMapRef.current.get(fromUserId);
       if (!peer) {
-        // Early ICE, stash when PC appears via offer/answer path isn't ready
+        // Early ICE (its offer is still on the way, or our link is being rebuilt):
+        // kept for the pc that comes next instead of dropped.
+        earlyIceRef.current?.push(fromUserId, candidate);
         return;
       }
       if (!peer.pc.remoteDescription) {
@@ -2768,7 +2924,9 @@ export function useServerVoice(socket) {
       try {
         await peer.pc.addIceCandidate(new RTCIceCandidate(candidate));
       } catch {
-        /* ignore */
+        // Refused now (it belongs to the ICE session of an offer still being
+        // applied, e.g. during a glare rollback): retried with the next description.
+        if (peer.pendingIce.length < 64) peer.pendingIce.push(candidate);
       }
     };
 
