@@ -80,7 +80,16 @@ export const PASSKEY_TR = {
     "badPassword": "Şifre yanlış.",
     "badCode": "Kod yanlış.",
     "badName": "Bir ad gir.",
-    "rateLimited": "Çok fazla deneme. Biraz bekle."
+    "rateLimited": "Çok fazla deneme. Biraz bekle.",
+    "saveFailed": "Passkey cihazında oluştu ama Descall hesabına kaydedemedi. Biraz sonra tekrar dene. Kaydedilmeyen passkey'i şifre yöneticinden silebilirsin.",
+    "verifyFailed": "Descall bu passkey'i doğrulayamadı. Tekrar dene.",
+    "badResponse": "Passkey yanıtı bu isteğe ait değil ya da eksik geldi. Tekrar dene.",
+    "badOrigin": "Bu passkey başka bir site için oluşturulmuş. Descall uygulamasından ya da descall.com'dan tekrar dene.",
+    "replay": "Bu passkey az önce kullanıldı. Birkaç saniye sonra tekrar dene.",
+    "wrongAccount": "Bu passkey başka bir Descall hesabına ait.",
+    "noPasskeys": "Hesabında henüz passkey yok. Şifrenle doğrula.",
+    "sessionEnded": "Oturumun kapanmış. Yeniden giriş yap, sonra tekrar dene.",
+    "serverError": "Descall sunucusunda bir hata oldu. Biraz sonra tekrar dene."
   },
   "desktop": {
     "title": "Descall masaüstü uygulaması için passkey",
