@@ -67,5 +67,19 @@ export const BAN_TR = {
   "exportFailed": "Veriler indirilemedi. Biraz sonra tekrar dene.",
   "deleteFailed": "Hesap silinemedi. Biraz sonra tekrar dene.",
   "accessFine": "Ortak bir ağdaysan (okul, iş yeri, yurt) ve bir hata olduğunu düşünüyorsan itiraz et; inceleyip engeli kaldırabiliriz.",
-  "accessCode": "Kod: {code}"
+  "accessCode": "Kod: {code}",
+  "exportTitle": "Verilerini indir",
+  "exportLead": "Önce sen olduğunu doğrula. Dosyada Descall'un bu hesap hakkında tuttuğu her şey var.",
+  "exportConfirm": "Dosyayı indir",
+  "preparing": "Hazırlanıyor…",
+  "reauthPassword": "Şifren",
+  "reauthEmailLead": "Bu hesabın e-postasına 6 haneli bir kod göndereceğiz.",
+  "reauthSend": "Kodu gönder",
+  "reauthSent": "{email} adresine bir kod gönderdik. 10 dakika geçerli.",
+  "reauthResend": "Yeni kod gönder",
+  "reauthCode": "E-postadaki kod",
+  "reauthTotp": "Doğrulama uygulamandaki kod",
+  "reauthNone": "Bu hesabın şifresi ya da doğrulanmış e-postası yok, bu yüzden burada sen olduğunu doğrulayamıyoruz. Destekle iletişime geç.",
+  "reauthLoading": "Yükleniyor…",
+  "reauthSendFailed": "Kod gönderilemedi. Biraz sonra tekrar dene."
 };

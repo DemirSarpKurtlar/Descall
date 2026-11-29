@@ -137,7 +137,7 @@ router.get("/popup/audience/servers", async (req, res) => {
   }
 });
 
-// Read-only estimate (path ends in /preview: no step-up code).
+// Read-only estimate (READ_ONLY_POSTS in middleware/adminSecondFactor.js: no step-up code).
 router.post("/popup/audience/preview", async (req, res) => {
   try {
     const severity = model.SEVERITIES.includes(req.body?.severity) ? req.body.severity : "info";

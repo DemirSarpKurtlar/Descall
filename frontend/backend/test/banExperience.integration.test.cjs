@@ -285,14 +285,25 @@ async function run() {
     r = await call(base, "GET", "/api/auth/me", { token: signToken({ id: KAAN, username: "kaanyilmaz", sid: "never-existed" }) });
     assert(r.status === 401, "an unknown session of a banned user stays 401");
 
-    // Ticket from the restore opens export and delete.
+    // Ticket from the restore opens export and delete, with the password again (security
+    // audit 29 Nov 2026: a stolen session token alone exported and deleted the account).
     const kaanTicket = signBanTicket({ id: KAAN });
     r = await call(base, "GET", "/api/auth/ban/export", { token: kaanTicket });
+    assert(r.status === 428 && r.body.code === "reauth_required", "the old GET export takes no proof " + r.status);
+    r = await call(base, "POST", "/api/auth/ban/export", { token: kaanTicket, body: {} });
+    assert(r.status === 428 && r.body.method === "password", "export asks for the password " + r.status);
+    r = await call(base, "POST", "/api/auth/ban/export", { token: kaanTicket, body: { password: "wrong-one" } });
+    assert(r.status === 401 && r.body.code === "bad_password", "wrong password refused " + r.status);
+    r = await call(base, "POST", "/api/auth/ban/export", { token: kaanTicket, body: { password: "password123" } });
     assert(r.status === 200 && /attachment/.test(r.headers.get("content-disposition") || ""), "export with ticket " + r.status + " " + r.raw.slice(0, 200));
     assert(r.raw.includes("kaanyilmaz"), "the export is the account's data");
     r = await call(base, "POST", "/api/auth/ban/delete", { token: kaanTicket, body: { confirm: "nope" } });
     assert(r.status === 400, "delete needs confirm DELETE");
     r = await call(base, "POST", "/api/auth/ban/delete", { token: kaanTicket, body: { confirm: "DELETE" } });
+    assert(r.status === 428 && !row(KAAN).deletion_requested_at, "delete asks for the password " + r.status);
+    r = await call(base, "POST", "/api/auth/ban/delete", { token: kaanTicket, body: { confirm: "DELETE", password: "nope-nope" } });
+    assert(r.status === 401 && !row(KAAN).deletion_requested_at, "delete with a wrong password refused " + r.status);
+    r = await call(base, "POST", "/api/auth/ban/delete", { token: kaanTicket, body: { confirm: "DELETE", password: "password123" } });
     assert(r.status === 200 && row(KAAN).deletion_requested_at, "banned user can delete the account " + r.raw);
     r = await call(base, "POST", "/api/auth/login", { body: { username: "kaanyilmaz", password: "password123" } });
     assert(r.status === 403 && row(KAAN).deletion_requested_at, "a banned sign-in never cancels the deletion");

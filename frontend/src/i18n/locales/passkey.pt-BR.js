@@ -4,7 +4,7 @@ export const PASSKEY_PT_BR = {
     "button": "Entrar com chave de acesso",
     "busy": "Aguardando sua chave de acesso…",
     "handoffTitle": "Continue no navegador",
-    "handoffLead": "O Descall abriu no seu navegador. Confira se o código lá é {code} e confirme com sua chave de acesso.",
+    "handoffLead": "O Descall abriu no seu navegador. Digite {code} lá e depois confirme com sua chave de acesso.",
     "handoffReopen": "Abrir a página de novo",
     "cancel": "Cancelar",
     "autofillHint": "Toque no campo de usuário para ver também suas chaves de acesso salvas."
@@ -89,14 +89,14 @@ export const PASSKEY_PT_BR = {
     "wrongAccount": "Esta chave de acesso pertence a outra conta do Descall.",
     "noPasskeys": "Sua conta ainda não tem chave de acesso. Confirme com sua senha.",
     "sessionEnded": "Sua sessão foi encerrada. Entre de novo e tente outra vez.",
-    "serverError": "Algo falhou no servidor do Descall. Tente de novo daqui a pouco."
+    "serverError": "Algo falhou no servidor do Descall. Tente de novo daqui a pouco.",
+    "handoffLocked": "Muitos códigos errados foram digitados no navegador. Comece de novo.",
+    "handoffCodeWrong": "Esse código não é igual ao do app Descall.",
   },
   "desktop": {
     "title": "Chave de acesso para o app do Descall no computador",
     "signinLead": "Use sua chave de acesso para entrar no app do Descall.",
     "registerLead": "Adicione uma chave de acesso a @{username} a partir deste navegador ou do seu celular.",
-    "matchLabel": "Código no app",
-    "matchHint": "Se este código não for o que você vê no app do Descall, não continue.",
     "signinButton": "Confirmar com chave de acesso",
     "registerButton": "Criar chave de acesso",
     "doneSignin": "Pronto. Você pode voltar ao app do Descall.",
@@ -104,7 +104,17 @@ export const PASSKEY_PT_BR = {
     "expired": "Este link expirou ou já foi usado. Comece de novo no app do Descall.",
     "noCode": "Esta página abre a partir do app do Descall no computador.",
     "unsupported": "Este navegador não aceita chaves de acesso. Abra em um Chrome, Edge, Safari ou Firefox atual.",
-    "loading": "Carregando…"
+    "loading": "Carregando…",
+    "codeLabel": "Código no app Descall",
+    "codeHint": "Digite os 6 caracteres que o app Descall mostra. Se você não acabou de iniciar isso no seu próprio app Descall, feche esta página.",
+    "codeAria": "Código do app Descall, {length} caracteres",
+    "codeContinue": "Continuar",
+    "codeChecking": "Verificando…",
+    "codeWrong": "{count, plural, one {Esse código não confere. Resta # tentativa.} other {Esse código não confere. Restam # tentativas.}}",
+    "codeRequired": "Digite o código mostrado no app Descall.",
+    "codeLocked": "Muitos códigos errados. Este link não funciona mais. Comece de novo no app Descall.",
+    "codeConfirmed": "Código confirmado",
+    "expiresIn": "Expira em {time}",
   },
   "login": {
     "button": {

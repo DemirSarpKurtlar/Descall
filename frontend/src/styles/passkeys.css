@@ -335,6 +335,133 @@
   color: var(--primary);
 }
 
+/* Desktop handoff: the code the app shows, typed here before the passkey step. One real input
+   over six cells, so paste, autofill and the keyboard work as in any text field. */
+.pk-code-step {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pk-code-entry {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.pk-code-label {
+  color: var(--text-1);
+  font-size: var(--fs-12);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.pk-code-box {
+  position: relative;
+  display: inline-flex;
+}
+
+.pk-code-cells {
+  display: flex;
+  gap: 8px;
+}
+
+.pk-code-cell {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 54px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--text-0) 6%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-0) 14%, transparent);
+  color: var(--text-0);
+  font-size: var(--fs-20);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  transition: box-shadow 140ms ease, background-color 140ms ease;
+}
+
+.pk-code-cell.is-split {
+  margin-left: 10px;
+}
+
+.pk-code-cell.is-filled {
+  background: color-mix(in srgb, #587af5 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #587af5 45%, transparent);
+}
+
+.pk-code-box:focus-within .pk-code-cell.is-caret {
+  box-shadow: inset 0 0 0 2px #587af5, 0 0 0 4px color-mix(in srgb, #587af5 22%, transparent);
+}
+
+.pk-code-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+  font-size: 1rem; /* 16px: no zoom on iOS */
+  letter-spacing: 2em;
+  outline: none;
+  opacity: 0.01;
+  cursor: text;
+}
+
+.pk-code-input:disabled {
+  cursor: progress;
+}
+
+.pk-code-entry:has(.pk-code-input[aria-invalid="true"]) .pk-code-cell {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger-text) 60%, transparent);
+}
+
+.pk-code-ok {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0 auto;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--success-text) 14%, transparent);
+  color: var(--success-text);
+  font-size: var(--fs-13);
+  font-weight: 600;
+}
+
+.pk-desktop-left {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-12);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 380px) {
+  .pk-code-cells {
+    gap: 6px;
+  }
+  .pk-code-cell {
+    width: 38px;
+    height: 48px;
+  }
+  .pk-code-cell.is-split {
+    margin-left: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pk-code-cell {
+    transition: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pk-signin-btn {
     transition: none;

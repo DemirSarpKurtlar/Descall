@@ -98,8 +98,10 @@ export default function PasskeyStateCard({
             <h6>{t("passkey.signIn.handoffTitle")}</h6>
             <p>{t("passkey.signIn.handoffLead", { code: handoff.matchCode })}</p>
             <div className="pkst-code tnum" aria-hidden="true">
-              {String(handoff.matchCode || "").split("").map((c, i) => (
-                <b key={i}>{c}</b>
+              {String(handoff.matchCode || "").split("").map((c, i, all) => (
+                <b key={i} className={all.length > 4 && i === Math.floor(all.length / 2) ? "sp" : undefined}>
+                  {c}
+                </b>
               ))}
             </div>
             <div className="pkst-row">

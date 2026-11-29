@@ -67,5 +67,19 @@ export const BAN_PT_BR = {
   "exportFailed": "Não foi possível baixar seus dados. Tente de novo em instantes.",
   "deleteFailed": "Não foi possível excluir a conta. Tente de novo em instantes.",
   "accessFine": "Se você está em uma rede compartilhada (escola, trabalho, república) e acha que é um erro, recorra e podemos analisar e remover o bloqueio.",
-  "accessCode": "Código: {code}"
+  "accessCode": "Código: {code}",
+  "exportTitle": "Baixe seus dados",
+  "exportLead": "Primeiro confirme que é você. O arquivo tem tudo o que o Descall guarda sobre esta conta.",
+  "exportConfirm": "Baixar o arquivo",
+  "preparing": "Preparando…",
+  "reauthPassword": "Sua senha",
+  "reauthEmailLead": "Vamos enviar um código de 6 dígitos para o e-mail desta conta.",
+  "reauthSend": "Enviar o código",
+  "reauthSent": "Enviamos um código para {email}. Ele vale por 10 minutos.",
+  "reauthResend": "Enviar um novo código",
+  "reauthCode": "Código do e-mail",
+  "reauthTotp": "Código do seu app autenticador",
+  "reauthNone": "Esta conta não tem senha nem e-mail verificado, então não conseguimos confirmar aqui que é você. Fale com o suporte.",
+  "reauthLoading": "Carregando…",
+  "reauthSendFailed": "Não foi possível enviar o código. Tente de novo em instantes."
 };

@@ -33,21 +33,28 @@
  *                                                  session of the account
  *
  * Desktop browser handoff (Electron; Tauri on Windows older than 1903):
- *   POST /handoff          { platform }         -> { pollSecret, url, matchCode, expiresInSec }  sign-in
+ *   POST /handoff          { platform }         -> { pollSecret, url, confirmCode, matchCode (same),
+ *                                                  confirmLength, expiresInSec }  sign-in
  *   POST /handoff/register { reauthToken }      -> same, for adding a passkey (signed in)
- *   POST /handoff/info     { code }             -> { kind, matchCode, expiresAt, username? }  (browser page)
- *   POST /handoff/auth/options|verify      { code, response }
- *   POST /handoff/register/options|verify  { code, response, name }
+ *   POST /handoff/info     { code }             -> { kind, confirmLength, expiresAt, username? }  (browser page)
+ *   POST /handoff/confirm  { code, confirmCode } -> { ok, kind }  the code the app shows, typed in
+ *   POST /handoff/auth/options|verify      { code, confirmCode, response }
+ *   POST /handoff/register/options|verify  { code, confirmCode, response, name }
  *   POST /handoff/poll     { pollSecret }       -> { status: pending | expired | failed } or the sign-in
  *                                                  body (signin) / { status: "registered", passkey }
  * The code travels only in the URL fragment of the page the app opens (never sent to a
  * server in a URL); the poll secret never leaves the app. Both are single use, 5 minutes.
+ * The confirmation code (6 characters) is shown only in the app, never sent to the page: the
+ * person types it there, and every passkey step of the page checks it again (security audit
+ * 29 Nov 2026: a link from someone else's app handed that app the approver's session). Wrong:
+ * 400 HANDOFF_CODE_WRONG { attemptsLeft }; the fifth wrong code: 410 HANDOFF_LOCKED and the
+ * handoff is failed (the app's poll answers "failed"); none: 403 HANDOFF_CODE_REQUIRED.
  */
 
 const express = require("express");
 const { readConfig } = require("../lib/passkeys/config");
 const { createSupabaseStore } = require("../lib/passkeys/store");
-const { createPasskeyService, PasskeyError, MAX_PASSKEYS_PER_USER, userHandleFor } = require("../lib/passkeys/service");
+const { createPasskeyService, PasskeyError, MAX_PASSKEYS_PER_USER, userHandleFor, CONFIRM_LENGTH } = require("../lib/passkeys/service");
 const meta = require("../lib/passkeys/meta");
 const center = require("../lib/passkeys/center");
 const { peek, recordFailure, rejectIfLimited } = require("../lib/rateLimit");
@@ -219,6 +226,15 @@ function createPasskeyRouter(overrides = {}) {
       return res.status(503).json(apiError("Passkeys are not available right now.", null, { code: "PASSKEYS_UNAVAILABLE" }));
     }
     if (err instanceof PasskeyError) {
+      if (err.code === "HANDOFF_CODE_WRONG") {
+        return res.status(400).json(
+          apiError(
+            "{count, plural, one {That code does not match the one in the Descall app. # try left.} other {That code does not match the one in the Descall app. # tries left.}}",
+            { count: err.attemptsLeft },
+            { code: err.code, attemptsLeft: err.attemptsLeft }
+          )
+        );
+      }
       const body = { error: err.message, code: err.code };
       if (err.code === "UNKNOWN_CREDENTIAL" && err.credentialId) body.credentialId = err.credentialId;
       if (err.code === "LIMIT") body.max = err.max;
@@ -987,8 +1003,11 @@ function createPasskeyRouter(overrides = {}) {
     }
   });
 
-  /** The pending handoff named by body.code, else answers 404 (and counts the miss). */
-  async function handoffFromBody(req, res, kind) {
+  /**
+   * The pending handoff named by body.code, else answers 404 (and counts the miss). With
+   * `confirm`, body.confirmCode must also be the code the app shows (answers 403 / 400 / 410).
+   */
+  async function handoffFromBody(req, res, kind, { confirm = false } = {}) {
     const key = `pkhandcode:ip:${ip(req)}`;
     if (rejectIfLimited(res, [peek(key, LIMITS.handoffCode)])) return null;
     const h = await d().service.handoffByCode(req.body?.code);
@@ -996,6 +1015,18 @@ function createPasskeyRouter(overrides = {}) {
       recordFailure(key, LIMITS.handoffCode);
       res.status(404).json(apiError("This link expired. Start again in the Descall app.", null, { code: "HANDOFF_EXPIRED" }));
       return null;
+    }
+    if (confirm) {
+      try {
+        await d().service.checkHandoffConfirmCode(h, req.body?.confirmCode);
+      } catch (err) {
+        if (err?.code === "HANDOFF_CODE_WRONG" || err?.code === "HANDOFF_LOCKED") recordFailure(key, LIMITS.handoffCode);
+        if (err?.code === "HANDOFF_LOCKED") {
+          d().securityNote("failed_login", { req, userId: h.user_id || null, reason: "passkey_handoff_code", detail: { method: "passkey", kind: h.kind } });
+        }
+        sendError(res, err);
+        return null;
+      }
     }
     return h;
   }
@@ -1011,7 +1042,20 @@ function createPasskeyRouter(overrides = {}) {
         username = u?.username || null;
       }
       noStore(res);
-      return res.json({ kind: h.kind, matchCode: h.match_code, expiresAt: h.expires_at, username });
+      // Never the confirmation code: the person types it from the app.
+      return res.json({ kind: h.kind, confirmLength: CONFIRM_LENGTH, expiresAt: h.expires_at, username });
+    } catch (err) {
+      return sendError(res, err);
+    }
+  });
+
+  router.post("/handoff/confirm", async (req, res) => {
+    try {
+      if (!(await ready(res))) return;
+      const h = await handoffFromBody(req, res, null, { confirm: true });
+      if (!h) return;
+      noStore(res);
+      return res.json({ ok: true, kind: h.kind, expiresAt: h.expires_at });
     } catch (err) {
       return sendError(res, err);
     }
@@ -1021,7 +1065,7 @@ function createPasskeyRouter(overrides = {}) {
     try {
       if (!countCall(res, `pkopt:ip:${ip(req)}`, LIMITS.options)) return;
       if (!(await ready(res))) return;
-      const h = await handoffFromBody(req, res, "signin");
+      const h = await handoffFromBody(req, res, "signin", { confirm: true });
       if (!h) return;
       const options = await d().service.authenticationOptions({ purpose: "authenticate", handoffId: h.id });
       noStore(res);
@@ -1036,7 +1080,7 @@ function createPasskeyRouter(overrides = {}) {
     try {
       if (rejectIfLimited(res, [peek(ipKey, LIMITS.verifyIp)])) return;
       if (!(await ready(res))) return;
-      const h = await handoffFromBody(req, res, "signin");
+      const h = await handoffFromBody(req, res, "signin", { confirm: true });
       if (!h) return;
       let result;
       try {
@@ -1061,7 +1105,7 @@ function createPasskeyRouter(overrides = {}) {
   router.post("/handoff/register/options", async (req, res) => {
     try {
       if (!(await ready(res))) return;
-      const h = await handoffFromBody(req, res, "register");
+      const h = await handoffFromBody(req, res, "register", { confirm: true });
       if (!h) return;
       if (!countCall(res, `pkreg:acct:${h.user_id}`, LIMITS.register)) return;
       const user = await d().loadBasicUser(h.user_id);
@@ -1077,7 +1121,7 @@ function createPasskeyRouter(overrides = {}) {
   router.post("/handoff/register/verify", async (req, res) => {
     try {
       if (!(await ready(res))) return;
-      const h = await handoffFromBody(req, res, "register");
+      const h = await handoffFromBody(req, res, "register", { confirm: true });
       if (!h) return;
       const user = await d().loadBasicUser(h.user_id);
       if (!user) return res.status(404).json(apiError("This link expired. Start again in the Descall app.", null, { code: "HANDOFF_EXPIRED" }));
@@ -1113,7 +1157,10 @@ function createPasskeyRouter(overrides = {}) {
       if (!h) return res.status(404).json(apiError("This sign-in request expired.", null, { status: "expired", code: "HANDOFF_EXPIRED" }));
       if (h.status === "failed") return res.json({ status: "failed" });
       if (h.status === "consumed") return res.status(410).json(apiError("This sign-in request was already used.", null, { status: "expired", code: "HANDOFF_USED" }));
-      if (h.status === "pending") return res.json({ status: h.expired ? "expired" : "pending", matchCode: h.match_code });
+      if (h.status === "pending") {
+        const confirmCode = d().service.confirmCodeFor(h);
+        return res.json({ status: h.expired ? "expired" : "pending", confirmCode, matchCode: confirmCode });
+      }
       // completed: hand the result to the app exactly once.
       const taken = await d().service.consumeHandoff(h.id);
       if (!taken) return res.status(410).json(apiError("This sign-in request was already used.", null, { status: "expired", code: "HANDOFF_USED" }));
