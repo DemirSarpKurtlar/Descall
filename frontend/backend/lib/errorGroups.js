@@ -58,10 +58,16 @@ function titleOf(message) {
     .slice(0, 200);
 }
 
-function platformOf(userAgent, source) {
+/**
+ * The Tauri desktop app runs WebView2, whose user agent is plain Chrome on Windows: its page
+ * rows (url https://tauri.localhost/...) and the shell's own reports (source desktop-main,
+ * user agent Descall-Desktop/...) are the Windows app, not desktop web.
+ */
+function platformOf(userAgent, source, url) {
   const ua = String(userAgent || "");
   if (String(source || "") === "server" || /^node/i.test(ua)) return "server";
-  if (/Electron|Descall-Electron/i.test(ua)) return "windows-app";
+  if (/Electron|Descall-Electron|Descall-Desktop/i.test(ua)) return "windows-app";
+  if (String(source || "") === "desktop-main" || /^https:\/\/tauri\.localhost([/?#]|$)/i.test(String(url || ""))) return "windows-app";
   if (/iPad/i.test(ua)) return /Safari\//.test(ua) && !/Descall/i.test(ua) ? "desktop-web" : "ipad-app";
   if (/iPhone|iPod/i.test(ua)) return /Safari\//.test(ua) && !/Descall/i.test(ua) ? "iphone-web" : "iphone-app";
   if (/Android/i.test(ua)) return /; wv\)|Descall/i.test(ua) ? "android-app" : "android-web";
@@ -106,7 +112,7 @@ function groupRows(rows, states = new Map(), { now = Date.now(), range = "7d" } 
     }
     g.count += 1;
     if (r.user_id && r.user_id !== "anonymous") g.users.add(r.user_id);
-    const p = r.platform || platformOf(r.user_agent, r.source);
+    const p = r.platform || platformOf(r.user_agent, r.source, r.url);
     g.platforms[p] = (g.platforms[p] || 0) + 1;
     if (at && at < g.firstSeen) g.firstSeen = at;
     if (at > g.lastSeen) {

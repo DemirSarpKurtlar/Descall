@@ -401,7 +401,6 @@ export default function AdminAudit({ socket, onGoto, initialQuery = null }) {
       <div className="alg-top">
         <div>
           <h1>{t("auditLog.title")}</h1>
-          <p className="alg-crumb">{t("auditLog.crumb")}</p>
         </div>
         <div className="alg-topr">
           <button type="button" className={`alg-live${live ? " is-on" : ""}`} aria-pressed={live} onClick={() => setLive((v) => !v)} title={live ? t("auditLog.live.turnOff") : t("auditLog.live.turnOn")} data-testid="audit-live">

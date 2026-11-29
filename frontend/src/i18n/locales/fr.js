@@ -28,6 +28,7 @@ import { VSC_FR } from "./vsc.fr.js";
 import { LX_FR } from "./lx.fr.js";
 import { USET_FR } from "./uset.fr.js";
 import { SVOICE_FR } from "./svoice.fr.js";
+import { VSTAB_FR } from "./vstab.fr.js";
 import { ADA_FR } from "./ada.fr.js";
 import { BAN_ADMIN_FR } from "./banAdmin.fr.js";
 import { SERVER_REVIEW_FR } from "./serverReview.fr.js";
@@ -94,6 +95,7 @@ export const nested = {
   "lx": LX_FR,
   "uset": USET_FR,
   "svoice": SVOICE_FR,
+  "vstab": VSTAB_FR,
   "ada": ADA_FR,
   "banAdmin": BAN_ADMIN_FR,
   "serverReview": SERVER_REVIEW_FR,
@@ -730,7 +732,6 @@ export const nested = {
       "empty": "Aucun événement pour l'instant."
     },
     "an": {
-      "sub": "Uniquement des données réelles. Un indicateur sans données le dit ; rien n'est estimé.",
       "range": "Période",
       "preset": {
         "7d": "7 jours",
@@ -778,7 +779,7 @@ export const nested = {
       }
     },
     "fin": {
-      "sub": "Chiffre d'affaires, remboursements et taxes apparaîtront ici une fois les paiements intégrés. Rien n'est estimé.",
+      "sub": "Chiffre d'affaires, remboursements et taxes apparaîtront ici une fois les paiements intégrés.",
       "bannerBody": "Aucun prestataire de paiement n'est connecté et aucun prix n'est fixé, il n'y a donc aucun revenu à déclarer. Les champs ci-dessous sont prêts et restent vides jusqu'au début des paiements.",
       "grantsTitle": "Abonnements sans paiement",
       "freeMemberships": "Abonnements gratuits",
@@ -891,7 +892,7 @@ export const nested = {
       "name": "Nom",
       "description": "Description",
       "features": "Fonctionnalités ({n})",
-      "featuresHint": "Une clé de fonctionnalité par ligne (voir frontend/src/premium/features.js).",
+      "featuresHint": "Une clé de fonctionnalité par ligne.",
       "status": "Statut",
       "statusActive": "Active",
       "statusArchived": "Archivée",
@@ -2296,7 +2297,6 @@ export const nested = {
     "peopleEmptyBody": "Saisis un nom d'utilisateur. Tu verras qui c'est, comment la personne s'est inscrite, ses sessions en direct, ses signalements et ses DesCoin, puis tu pourras l'exclure temporairement, la bannir ou geler son portefeuille d'ici.",
     "peopleEmptyTitle": "Ouvrir le dossier d'un utilisateur",
     "peopleSearch": "Rechercher un nom d'utilisateur ou d'affichage…",
-    "peopleSubtitle": "Recherche un nom d'utilisateur et ouvre son dossier : identité, sessions, signalements, portefeuille et sanctions.",
     "peopleTitle": "Dossier utilisateur",
     "permissionDenied": "Tu n'as pas accès à cette section. Demande au compte propriétaire.",
     "promoCodes": "Codes promo",

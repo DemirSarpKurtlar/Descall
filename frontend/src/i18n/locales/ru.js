@@ -28,6 +28,7 @@ import { VSC_RU } from "./vsc.ru.js";
 import { LX_RU } from "./lx.ru.js";
 import { USET_RU } from "./uset.ru.js";
 import { SVOICE_RU } from "./svoice.ru.js";
+import { VSTAB_RU } from "./vstab.ru.js";
 import { ADA_RU } from "./ada.ru.js";
 import { BAN_ADMIN_RU } from "./banAdmin.ru.js";
 import { SERVER_REVIEW_RU } from "./serverReview.ru.js";
@@ -94,6 +95,7 @@ export const nested = {
   "lx": LX_RU,
   "uset": USET_RU,
   "svoice": SVOICE_RU,
+  "vstab": VSTAB_RU,
   "ada": ADA_RU,
   "banAdmin": BAN_ADMIN_RU,
   "serverReview": SERVER_REVIEW_RU,
@@ -730,7 +732,6 @@ export const nested = {
       "empty": "Событий пока нет."
     },
     "an": {
-      "sub": "Только реальные данные. Метрика без данных так и показывается; ничего не оценивается.",
       "range": "Диапазон дат",
       "preset": {
         "7d": "7 дней",
@@ -778,7 +779,7 @@ export const nested = {
       }
     },
     "fin": {
-      "sub": "Выручка, возвраты и налоги появятся здесь после подключения платежей. Ничего не оценивается.",
+      "sub": "Выручка, возвраты и налоги появятся здесь после подключения платежей.",
       "bannerBody": "Платёжный провайдер не подключён и цены не заданы, поэтому выручки нет. Поля ниже готовы и останутся пустыми, пока не начнутся платежи.",
       "grantsTitle": "Подписки без оплаты",
       "freeMemberships": "Бесплатные подписки",
@@ -891,7 +892,7 @@ export const nested = {
       "name": "Название",
       "description": "Описание",
       "features": "Функции ({n})",
-      "featuresHint": "Один ключ функции на строку (см. frontend/src/premium/features.js).",
+      "featuresHint": "Один ключ функции на строку.",
       "status": "Статус",
       "statusActive": "Активен",
       "statusArchived": "В архиве",
@@ -2296,7 +2297,6 @@ export const nested = {
     "peopleEmptyBody": "Введите имя пользователя. Вы увидите, кто это, как он присоединился, активные сеансы, жалобы и DesCoin, а затем сможете выдать тайм-аут, забанить или заморозить кошелёк прямо отсюда.",
     "peopleEmptyTitle": "Откройте карточку пользователя",
     "peopleSearch": "Поиск по имени пользователя или отображаемому имени…",
-    "peopleSubtitle": "Найдите пользователя и откройте его карточку: личность, сеансы, жалобы, кошелёк и санкции.",
     "peopleTitle": "Досье пользователя",
     "permissionDenied": "У вас нет доступа к этому разделу. Обратитесь к владельцу аккаунта.",
     "promoCodes": "Промокоды",

@@ -80,7 +80,16 @@ export const PASSKEY_PT_BR = {
     "badPassword": "Senha incorreta.",
     "badCode": "Código incorreto.",
     "badName": "Digite um nome.",
-    "rateLimited": "Muitas tentativas. Espere um pouco."
+    "rateLimited": "Muitas tentativas. Espere um pouco.",
+    "saveFailed": "A chave de acesso foi criada no seu aparelho, mas o Descall não conseguiu salvá-la na sua conta. Tente de novo daqui a pouco. Você pode apagar a chave não salva no seu gerenciador de senhas.",
+    "verifyFailed": "O Descall não conseguiu verificar esta chave de acesso. Tente de novo.",
+    "badResponse": "A resposta da chave de acesso não era deste pedido ou veio incompleta. Tente de novo.",
+    "badOrigin": "Esta chave de acesso foi criada para outro site. Tente de novo no app do Descall ou em descall.com.",
+    "replay": "Esta chave de acesso acabou de ser usada. Tente de novo em alguns segundos.",
+    "wrongAccount": "Esta chave de acesso pertence a outra conta do Descall.",
+    "noPasskeys": "Sua conta ainda não tem chave de acesso. Confirme com sua senha.",
+    "sessionEnded": "Sua sessão foi encerrada. Entre de novo e tente outra vez.",
+    "serverError": "Algo falhou no servidor do Descall. Tente de novo daqui a pouco."
   },
   "desktop": {
     "title": "Chave de acesso para o app do Descall no computador",

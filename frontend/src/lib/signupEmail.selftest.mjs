@@ -29,15 +29,19 @@ for (const file of ["components/AuthView.jsx", "components/download/DownloadPage
   assert.match(code, /type="email"[\s\S]{0,400}required/, `${file}: email input is required`);
 }
 
-// The sign-up card (growth 1B, AuthView and the web site's MarketingAuthModal): the email is
-// its first step; nothing else opens until it is a valid address (or a username, which
-// only signs in), and the sign-up sends that email.
+// The sign-up card (growth 1B, AuthView and the web site's MarketingAuthModal): the first
+// step takes an email or a username. A registered username signs in; one with no account
+// opens the sign-up with an email field there, and the sign-up never goes out without a
+// valid email (the card checks it, the server requires it), which it sends.
 {
   const card = readFileSync(join(src, "components/auth/adaptive/AdaptiveAuthCard.jsx"), "utf8");
   assert.match(card, /identifierKind\(identifier\)/, "card: classifies the first field");
   assert.match(card, /if \(kind !== "email"\) \{/, "card: sign-up only after a valid email");
   assert.match(card, /setAccount\(\{ kind: "username", value: name \}\);\s*setStep\("login"\)/, "card: a username only signs in");
-  assert.doesNotMatch(card, /kind: "username"[^;]*\);\s*setStep\("register"\)|goRegister\(name/, "card: a username never opens the sign-up");
+  assert.doesNotMatch(card, /kind: "username"[^;]*\);\s*setStep\("register"\)|goRegister\(name/, "card: a username is never taken for the email");
+  assert.match(card, /goRegisterByName\(name\)/, "card: an unknown username opens the sign-up with that name");
+  assert.match(card, /if \(needEmail && !emailOk\) \{/, "card: that sign-up waits for a valid email");
+  assert.match(card, /id="asu-reg-email"[\s\S]{0,200}type="email"/, "card: that sign-up has an email field");
   assert.match(card, /termsAccepted: true,\s*birthDate,\s*email,/, "card: register sends the email");
   for (const file of ["site/MarketingAuthModal.jsx", "components/AuthView.jsx"]) {
     assert.match(readFileSync(join(src, file), "utf8"), /<AdaptiveAuthCard/, `${file}: uses the card`);

@@ -7,6 +7,8 @@
 
 const CACHE_MS = 30_000;
 const cache = new Map();
+/** One lookup per (group, user) at a time: a burst of ICE no longer fires a query each. */
+const inflight = new Map();
 
 function cacheKey(groupId, userId) {
   return `${groupId}::${userId}`;
@@ -17,6 +19,17 @@ async function assertGroupMember(supabase, groupId, userId) {
   const key = cacheKey(groupId, userId);
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.ok;
+  if (inflight.has(key)) return inflight.get(key);
+  const p = lookupGroupMember(supabase, groupId, userId, key);
+  inflight.set(key, p);
+  try {
+    return await p;
+  } finally {
+    inflight.delete(key);
+  }
+}
+
+async function lookupGroupMember(supabase, groupId, userId, key) {
   try {
     const { data, error } = await supabase
       .from("group_members")
@@ -46,6 +59,7 @@ function bothInGroupCall(activeGroupCalls, groupId, userA, userB) {
 
 function resetGroupMemberCache() {
   cache.clear();
+  inflight.clear();
 }
 
 module.exports = {

@@ -6,7 +6,7 @@ import { createHash, webcrypto } from "node:crypto";
 import { WORDLISTS } from "./wordlists.js";
 import { makePassphrase, suggestPassphrase, secureIndex, passphraseEntropy, wordlistLocale, PASSPHRASE_WORDS } from "./passphrase.js";
 import { sha1Hex, sha1Fallback, countInRange, checkPasswordBreach, __clearBreachCache } from "./breach.js";
-import { domainChips, withDomain, emailTypoFix, identifierKind, loginName, ideasFromEmail, readiness, isEmail } from "./identity.js";
+import { domainChips, withDomain, emailTypoFix, identifierKind, loginName, ideasFromEmail, readiness, isEmail, identifyWithin, IDENTIFY_TIMEOUT, IDENTIFY_TIMEOUT_MS } from "./identity.js";
 import { loadCardDraft, saveCardDraft, clearCardDraft } from "./cardDraft.js";
 import { usernameIssue } from "../signupRules.js";
 
@@ -136,6 +136,10 @@ assert.equal(readiness({ step: "start" }), 4);
 assert.equal(readiness({ step: "start", identifier: "d" }), 8);
 assert.equal(readiness({ step: "register", usernameOk: true, passwordOk: true, birthOk: true, termsOk: true }), 100);
 assert.equal(readiness({ step: "register", usernameOk: true, passwordTyped: true }), 50);
+// Sign-up opened from a username: the email typed on the register step counts once valid.
+assert.equal(readiness({ step: "register", emailOk: false, usernameOk: true }), 25);
+assert.equal(readiness({ step: "register", emailOk: true, usernameOk: true }), 40);
+assert.equal(readiness({ step: "register", emailOk: false, usernameOk: true, passwordOk: true, birthOk: true, termsOk: true }), 85);
 assert.equal(readiness({ step: "login", passwordFilled: true }), 80);
 
 // ---- half-finished sign-up ----
@@ -152,6 +156,33 @@ assert.equal(readiness({ step: "login", passwordFilled: true }), 80);
   assert.equal(loadCardDraft(2, s), null);
   mem.set("descall:signupCard:v1", "{broken");
   assert.equal(loadCardDraft(3, s), null);
+}
+
+// ---- identify time-out: the first step never waits forever ----
+{
+  // A lookup that never answers: rejects with the time-out code and aborts the request.
+  let seen = null;
+  const t0 = Date.now();
+  const err = await identifyWithin((signal) => {
+    seen = signal;
+    return new Promise(() => {});
+  }, 60).then(() => null, (e) => e);
+  assert.equal(err?.code, IDENTIFY_TIMEOUT);
+  assert.ok(Date.now() - t0 < 1000, "settles near the limit");
+  assert.equal(seen?.aborted, true, "the request is aborted");
+  // In time: the answer passes through, the signal stays open.
+  let sig = null;
+  assert.deepEqual(await identifyWithin((signal) => ((sig = signal), Promise.resolve({ status: "new" })), 200), { status: "new" });
+  assert.equal(sig?.aborted, false);
+  // A server error passes through unchanged (not a time-out).
+  const e2 = await identifyWithin(() => Promise.reject(Object.assign(new Error("x"), { status: 400 })), 200).then(() => null, (e) => e);
+  assert.equal(e2?.status, 400);
+  // A throw while starting is a rejection too.
+  const e3 = await identifyWithin(() => {
+    throw new Error("boom");
+  }, 200).then(() => null, (e) => e);
+  assert.equal(e3?.message, "boom");
+  assert.equal(IDENTIFY_TIMEOUT_MS, 8000);
 }
 
 console.log("adaptiveSignup.selftest: ok");

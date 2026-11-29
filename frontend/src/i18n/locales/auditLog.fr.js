@@ -1,7 +1,6 @@
 /** Yönetici Paneli › İşlem kaydı / Journal des actions ("auditLog.*"). Same keys in every auditLog.<locale>.js. */
 export const AUDIT_LOG_FR = {
   "title": "Journal des actions",
-  "crumb": "Interroger, comparer, repérer l'inhabituel",
   "agent": "Agent",
   "systemActor": "Système",
   "loading": "Chargement…",
@@ -265,7 +264,7 @@ export const AUDIT_LOG_FR = {
     "byActor": "Toutes les entrées de {actor}",
     "dossier": "Ouvrir le dossier utilisateur",
     "reban": "Bannir à nouveau",
-    "rebanSub": "Ouvre BanDialog",
+    "rebanSub": "Ouvre la fenêtre de bannissement",
     "undo": "Annuler",
     "undoSub": "Demande un motif, journalisé",
     "copyLink": "Copier le lien",
@@ -359,7 +358,7 @@ export const AUDIT_LOG_FR = {
     "cannot": "Non annulables",
     "cannotText": "Les suppressions de messages ou de serveurs, nettoyages en masse, lectures de MP et exports de données ne s'annulent pas ; on peut seulement ajouter une note.",
     "rebanTitle": "Annuler une levée de bannissement",
-    "rebanText": "Remettre un bannissement levé ouvre toujours la fenêtre BanDialog.",
+    "rebanText": "Remettre un bannissement levé ouvre toujours la fenêtre de bannissement.",
     "list": {
       "ban": "Bannissement",
       "timeout": "Sourdine",

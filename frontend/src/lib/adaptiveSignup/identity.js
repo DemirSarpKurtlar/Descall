@@ -147,6 +147,7 @@ export function ideasFromEmail(email, { year = null, digits = "07", max = 8 } = 
 /**
  * The thin line on the card's top edge: how close this card is to done (0..100).
  * start: something typed in the first step. register / login: the fields the card asks for.
+ * register: `emailOk` false while the sign-up (opened from a username) still needs the email.
  */
 export function readiness(card) {
   const c = card || {};
@@ -161,7 +162,9 @@ export function readiness(card) {
     return Math.min(100, n);
   }
   if (c.step === "register") {
-    let n = 20; // the email is known and free
+    // The email is known and free (it came from the first step), or the sign-up opened from
+    // a username and the email is typed here: counted once it is a valid address.
+    let n = c.emailOk === false ? 5 : 20;
     if (c.usernameOk) n += 20;
     if (c.passwordOk) n += 30;
     else if (c.passwordTyped) n += 10;
@@ -170,4 +173,33 @@ export function readiness(card) {
     return Math.min(100, n);
   }
   return 0;
+}
+
+/** How long the first step waits for POST /auth/identify before it moves on anyway. */
+export const IDENTIFY_TIMEOUT_MS = 8000;
+export const IDENTIFY_TIMEOUT = "identify_timeout";
+
+/**
+ * Runs `run(signal)` (the identify lookup) and settles within `ms`: a busy server must never
+ * leave the card on "Checking…". On time-out the request is aborted and the promise rejects
+ * with code IDENTIFY_TIMEOUT; a late answer is ignored.
+ */
+export function identifyWithin(run, ms = IDENTIFY_TIMEOUT_MS) {
+  const ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
+  let timer = null;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      const err = new Error("The lookup took too long.");
+      err.code = IDENTIFY_TIMEOUT;
+      reject(err);
+      ctl?.abort();
+    }, ms);
+  });
+  let work;
+  try {
+    work = Promise.resolve(run(ctl?.signal));
+  } catch (err) {
+    work = Promise.reject(err);
+  }
+  return Promise.race([work, timeout]).finally(() => clearTimeout(timer));
 }

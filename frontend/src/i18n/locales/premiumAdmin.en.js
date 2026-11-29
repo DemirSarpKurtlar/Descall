@@ -255,7 +255,6 @@ export const PREMIUM_ADMIN_EN = {
   },
 
   an: {
-    sub: "Real data only. A metric without data says so; nothing is estimated.",
     range: "Date range",
     preset: { "7d": "7 days", "30d": "30 days", "90d": "90 days", "12m": "12 months", custom: "Custom" },
     bucket: "Group by",
@@ -294,7 +293,7 @@ export const PREMIUM_ADMIN_EN = {
   },
 
   fin: {
-    sub: "Revenue, refunds and taxes appear here once payments are integrated. Nothing is estimated.",
+    sub: "Revenue, refunds and taxes appear here once payments are integrated.",
     bannerBody: "No payment provider is connected and no prices are set, so there is no revenue to report. The fields below are ready and stay empty until payments start.",
     grantsTitle: "Memberships without payment",
     freeMemberships: "Free memberships",
@@ -400,7 +399,7 @@ export const PREMIUM_ADMIN_EN = {
     name: "Name",
     description: "Description",
     features: "Features ({n})",
-    featuresHint: "One feature key per line (see frontend/src/premium/features.js).",
+    featuresHint: "One feature key per line.",
     status: "Status",
     statusActive: "Active",
     statusArchived: "Archived",

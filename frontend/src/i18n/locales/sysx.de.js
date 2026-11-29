@@ -1,7 +1,6 @@
 /** Adminbereich › System ("sysx.*"). Same keys in every sysx.<locale>.js. */
 export const SYSX_DE = {
   "title": "System",
-  "crumb": "Serverzustand, Feature-Flags, Notschalter und Wartung auf einem Bildschirm",
   "backupBtn": "Backup herunterladen",
   "restartBtn": "Sicherer Neustart",
   "close": "Schließen",

@@ -1,7 +1,6 @@
 /** Стол модерации ("modDesk.*", components/admin/moderation/). Same keys in every modDesk.<locale>.js. */
 export const MOD_DESK_RU = {
   title: "Модерация",
-  subtitle: "Баны, мьюты и фильтры контента на одном столе",
   refresh: "Обновить",
   retry: "Повторить",
   loading: "Загрузка…",
