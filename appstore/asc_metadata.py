@@ -144,8 +144,20 @@ def app_info(asc, app_id, meta, apply):
     info = (editable or infos)[0]
     log(f"appInfo {info['id']} state={st(info)}")
     locs = {l["attributes"]["locale"]: l for l in asc.get_all(f"/v1/appInfos/{info['id']}/appInfoLocalizations")}
+    # Apple only lets the app info of an unreleased version change. Before the new App Store
+    # version exists there is only the live record, so compare instead of writing; the next
+    # run (after "App Store version" created the version and its editable app info) writes.
+    frozen = apply and not editable
+    if frozen:
+        log("  only the live app info exists (new version not created yet): comparing, not writing")
     for locale, m in meta["locales"].items():
         attrs = {"name": m["name"], "subtitle": m["subtitle"], "privacyPolicyUrl": meta["shared"]["privacyPolicyUrl"]}
+        if frozen:
+            cur = (locs.get(locale) or {}).get("attributes") or {}
+            diff = [k for k, v in attrs.items() if cur.get(k) != v]
+            if diff:
+                warn(f"app info {locale}: {', '.join(diff)} differ from metadata.json; run apply again after the version exists")
+            continue
         if not apply:
             continue
         if locale in locs:
@@ -155,10 +167,11 @@ def app_info(asc, app_id, meta, apply):
             asc.req("POST", "/v1/appInfoLocalizations", {"data": {"type": "appInfoLocalizations",
                     "attributes": {"locale": locale, **attrs}, "relationships": {"appInfo": rel("appInfos", info["id"])}}})
         log(f"  {locale}: name/subtitle/privacy URL set")
-    if apply:
+    if apply and not frozen:
         asc.req("PATCH", f"/v1/appInfos/{info['id']}", {"data": {"type": "appInfos", "id": info["id"],
                 "relationships": {"primaryCategory": rel("appCategories", meta["shared"]["primaryCategory"])}}})
         log(f"  primary category -> {meta['shared']['primaryCategory']}")
+    if apply:
         app_attrs = {"primaryLocale": meta["shared"]["primaryLocale"], "contentRightsDeclaration": "USES_THIRD_PARTY_CONTENT"}
         asc.req("PATCH", f"/v1/apps/{app_id}", {"data": {"type": "apps", "id": app_id, "attributes": app_attrs}})
         log(f"  app primaryLocale -> tr, contentRightsDeclaration -> USES_THIRD_PARTY_CONTENT (GIPHY GIFs)")
