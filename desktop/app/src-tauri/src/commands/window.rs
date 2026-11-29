@@ -191,7 +191,10 @@ fn track_system_menu(hwnd: windows::Win32::Foundation::HWND, x: i32, y: i32) {
         }
         set_menu_items(menu, &menu_items_open(IsZoomed(hwnd).as_bool()));
         let _ = SetForegroundWindow(hwnd);
+        // The menu's modal loop holds the hang watch's pings back on purpose (errors.rs).
+        crate::errors::set_modal(true);
         let cmd = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON, x, y, None, hwnd, None);
+        crate::errors::set_modal(false);
         set_menu_items(menu, &menu_items_closed());
         if cmd.0 != 0 {
             // SC_CLOSE becomes WM_CLOSE: the main window still hides to the tray.
