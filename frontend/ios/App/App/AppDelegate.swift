@@ -2,6 +2,7 @@ import UIKit
 import Capacitor
 import UserNotifications
 import Intents
+import AVFoundation
 
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -9,6 +10,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        // Idle audio first: nothing at launch may interrupt another app's audio or a
+        // Picture in Picture video (the splash video starts right after this).
+        Self.useIdleAudioSession()
         // 4.3 share extension: finish shares it left behind (offline queue, closed sheet), now
         // and every time the app comes to the front.
         ShareTransport.shared.resumeAll()
@@ -24,6 +28,20 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // 4.2: Siri / Shortcuts and the extensions read the session from the shared Keychain group.
         DescallSharedSessionSync.migrateIfNeeded()
         return true
+    }
+
+    /// .ambient (mixable, no activation) while Descall has no call: see
+    /// DescallLaunchLogic.idleAudio. Calls and voice channels switch to
+    /// .playAndRecord themselves when they start.
+    static func useIdleAudioSession() {
+        let session = AVAudioSession.sharedInstance()
+        let callActive = DescallCallManager.shared.hasActiveCall
+        guard DescallLaunchLogic.idleAudio(currentCategory: session.category.rawValue, callActive: callActive) == .ambient else { return }
+        do {
+            try session.setCategory(.ambient, mode: .default, options: [])
+        } catch {
+            NSLog("[DescallAudio] idle category failed: \(error.localizedDescription)")
+        }
     }
 
     /// INCOMING_CALL: Accept / Decline match the action ids handled by nativePush.js.

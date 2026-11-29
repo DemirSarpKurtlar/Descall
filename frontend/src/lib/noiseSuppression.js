@@ -41,6 +41,7 @@ import {
   applyStoredMute,
   captureConstraints,
   claimVoiceAudioSession,
+  releaseVoiceAudioSession,
   gateSettings,
   readVoiceProfile,
   writeVoiceProfile,
@@ -776,6 +777,8 @@ export function disposeNoiseSuppressionSession({ stopRaw = true, keepContext = f
     } catch {
       /* ignore */
     }
+    // The microphone is off: the next acquire claims the voice type again.
+    releaseVoiceAudioSession();
   }
   activeSession = null;
   if (!keepContext) suspendIdleContext();

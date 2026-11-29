@@ -46,6 +46,13 @@ jobs:
           swiftc -o "$RUNNER_TEMP/ncl" App/App/DescallNativeCallLogic.swift selftest/main.swift
           "$RUNNER_TEMP/ncl"
 
+      - name: Launch logic selftest (Swift, idle audio category / splash plan)
+        working-directory: frontend/ios
+        run: |
+          set -euo pipefail
+          swiftc -o "$RUNNER_TEMP/ll" App/App/DescallLaunchLogic.swift selftest/launch/main.swift
+          "$RUNNER_TEMP/ll"
+
       - name: Notification logic selftest (Swift)
         working-directory: frontend/ios
         run: |
