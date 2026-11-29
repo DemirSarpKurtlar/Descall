@@ -109,7 +109,8 @@ const css = src("styles/glass/alert.css");
 assert.match(css, /width: min\(420px/);
 assert.match(css, /max-width: 420px/);
 assert.match(css, /\.g-alert-btn\.is-cancel[\s\S]*font-weight: 600/);
-assert.match(css, /\.g-alert-btn\.is-danger[\s\S]*color: var\(--g-red\)/);
+// Destructive fill: the system red, 18 % darker so the white label is >= 4.5:1 (a11y pass).
+assert.match(css, /\.g-alert-btn\.is-danger[\s\S]*background-color: color-mix\(in srgb, var\(--g-red\) 82%, #000\)/);
 assert.match(css, /\.g-alert-btn:active/);
 assert.match(src("styles/glass/index.css"), /alert\.css/);
 assert.match(src("hooks/useEdgeSwipeBack.js"), /\.g-alert-scrim/);

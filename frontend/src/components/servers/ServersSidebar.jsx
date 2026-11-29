@@ -1874,6 +1874,7 @@ export default function ServersSidebar({
           className="server-hidden-file"
           tabIndex={-1}
           aria-hidden="true"
+          aria-label={t("Server icon")}
           onChange={pickServerIconFile}
         />
       </aside>

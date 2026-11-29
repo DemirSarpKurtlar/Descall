@@ -1666,6 +1666,7 @@ function ParticipantTile({
           {cameraOn === false && <VideoOff size={14} aria-label={t("Camera off")} title={t("Camera off")} />}
           {!isLocal && (connectionQuality === "poor" || connectionQuality === "fair") && (
             <span
+              role="img"
               className={`participant-tile-net-badge ${connectionQuality}`}
               aria-label={t(networkQualityTooltipKey(connectionQuality) || "Weak connection")}
               title={t(networkQualityTooltipKey(connectionQuality) || "Weak connection")}

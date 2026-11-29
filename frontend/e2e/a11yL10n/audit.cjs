@@ -22,7 +22,9 @@
  *
  *   VITE_API_BASE_URL=http://127.0.0.1:5361 VITE_SOCKET_URL=http://127.0.0.1:5361 npx vite build --outDir dist-e2e
  *   node e2e/a11yL10n/audit.cjs [--dist=dist-e2e] [--out=DIR] [--tag=before] [--locales=de,ru,qps] [--axe=PATH] [--strict]
- * --strict exits 1 when a check finds a problem (default: report only).
+ * --strict exits 1 when a check finds a problem (default: report only). --views=dm,server and
+ * --viewports=desktop narrow the run. Keep the port the build points at (5361): the socket
+ * connects to VITE_SOCKET_URL, so with another port the chat lists stay empty.
  */
 
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'e2e-secret-do-not-use-in-prod';
@@ -398,7 +400,7 @@ async function keyboardFlows(page, base, srv) {
     const f = await focusInfo();
     res.steps.push(`${f.tag}${f.name ? `:${f.name}` : ''}`);
     if (f.tag !== 'body' && !f.ring) noRing.push(`${f.tag}.${f.cls}:${f.name}`);
-    if (f.tag === 'textarea' || /composer|message-input/.test(f.cls)) { reachedComposer = true; break; }
+    if (f.tag === 'textarea' || /(^|\s)composer-input(\s|$)/.test(f.cls)) { reachedComposer = true; break; }
   }
   if (!reachedComposer) res.problems.push('Tab never reached the message composer within 90 stops');
   if (noRing.length) res.problems.push(`focus without a visible ring: ${[...new Set(noRing)].slice(0, 12).join(' | ')}`);
@@ -469,11 +471,14 @@ async function main() {
     { id: 'friends', path: '/friends', ready: 'main, [role="main"]' },
     { id: 'settings', path: '/settings', ready: '.s3, [class*="settings"]' },
   ];
+  const only = args.views ? String(args.views).split(',') : null;
+  const views = only ? VIEWS.filter((v) => only.includes(v.id)) : VIEWS;
+  const vps = args.viewports ? String(args.viewports).split(',') : Object.keys(VIEWPORTS);
   try {
     for (const lang of LOCALES) {
-      for (const vpName of Object.keys(VIEWPORTS)) {
+      for (const vpName of vps) {
         const { ctx, page } = await newCtx(vpName, lang);
-        for (const v of VIEWS) {
+        for (const v of views) {
           await page.goto(`${base}${v.path}`, { waitUntil: 'load' });
           await noSplash(page);
           await page.waitForSelector(v.ready, { timeout: 15000 }).catch(() => {});

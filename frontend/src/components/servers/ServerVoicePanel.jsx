@@ -296,6 +296,7 @@ const VoiceTile = memo(function VoiceTile({
           ) : null}
           {qualityKey && qualityKey !== "Connection is good" ? (
             <span
+              role="img"
               className={`server-voice-flag is-net ${qualityKey === "Connection is medium. Voice bitrate is reduced." ? "is-fair" : "is-weak"}`}
               title={t(qualityKey)}
               aria-label={t(qualityKey)}
@@ -305,6 +306,7 @@ const VoiceTile = memo(function VoiceTile({
           ) : null}
           {tile.muted ? (
             <span
+              role="img"
               className={`server-voice-flag is-muted${tile.member?.serverMuted ? " is-server" : ""}`}
               title={tile.member?.serverMuted ? t("svoice.serverMuted") : t("Muted")}
               aria-label={tile.member?.serverMuted ? t("svoice.serverMuted") : t("Muted")}
@@ -314,6 +316,7 @@ const VoiceTile = memo(function VoiceTile({
           ) : null}
           {tile.deafened ? (
             <span
+              role="img"
               className="server-voice-flag is-deaf"
               title={tile.member?.serverDeafened ? t("Server deafen") : t("Deafened")}
               aria-label={tile.member?.serverDeafened ? t("Server deafen") : t("Deafened")}
@@ -1134,6 +1137,7 @@ export default function ServerVoicePanel({
         ) : null}
         {tiles.length > 0 ? (
           <div
+            role="group"
             ref={setGridEl}
             className={`server-voice-grid ${gridBand(tiles.length)}${sharing ? " is-rail" : ""}${gridFit ? " is-fit" : ""}`}
             style={gridFit ? { "--vg-tile-w": `${gridFit.tileWidth}px`, "--vg-flow-w": `${gridFit.flowWidth}px` } : undefined}

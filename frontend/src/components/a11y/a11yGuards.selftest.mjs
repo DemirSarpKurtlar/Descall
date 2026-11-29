@@ -30,7 +30,15 @@ const englishTemplate = [];
 for (const file of walk(src)) {
   const rel = relative(root, file).split("\\").join("/");
   if (rel.startsWith("src/site/")) continue; // marketing pages, own checks
-  readFileSync(file, "utf8").split("\n").forEach((line, i) => {
+  const text = readFileSync(file, "utf8");
+  // Opening tags spread over several lines (stops at the first ">", so arrow functions in
+  // attributes end the match early instead of matching too much).
+  for (const m of text.matchAll(/<(div|span)\b([^>]*)>/g)) {
+    const attrs = m[2];
+    if (!attrs.includes("\n") || !/\baria-label=/.test(attrs) || /\brole=|aria-hidden/.test(attrs)) continue;
+    noRole.push(`${rel}:${text.slice(0, m.index).split("\n").length}`);
+  }
+  text.split("\n").forEach((line, i) => {
     if (/<(div|span)\b(?![^>]*\brole=)[^>]*\baria-label=/.test(line) && !/aria-hidden/.test(line)) noRole.push(`${rel}:${i + 1}`);
     for (const m of line.matchAll(/aria-label=\{`([^`]*)`\}/g)) {
       // Names and units that are the same in every language may stay.

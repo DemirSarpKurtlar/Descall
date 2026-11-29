@@ -278,6 +278,7 @@ export default function ServerSettingsModal({ server, onClose, onServerUpdated, 
             className="server-hidden-file"
             tabIndex={-1}
             aria-hidden="true"
+            aria-label={t("Server icon")}
             onChange={(e) => pickImage(e, "icon")}
           />
           <input
@@ -287,6 +288,7 @@ export default function ServerSettingsModal({ server, onClose, onServerUpdated, 
             className="server-hidden-file"
             tabIndex={-1}
             aria-hidden="true"
+            aria-label={t("Banner")}
             onChange={(e) => pickImage(e, "banner")}
           />
 

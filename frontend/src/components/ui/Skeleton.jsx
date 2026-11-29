@@ -105,6 +105,7 @@ export function ConversationListSkeleton({ count = 6, label }) {
   const t = useT();
   return (
     <div
+      role="status"
       className="skeleton-conversations"
       aria-busy="true"
       aria-label={label || t("Loading conversations")}
@@ -133,6 +134,7 @@ export function ServerListSkeleton({ count = 6, label }) {
   const t = useT();
   return (
     <div
+      role="status"
       className="skeleton-server-list"
       aria-busy="true"
       aria-label={label || t("Loading servers")}
