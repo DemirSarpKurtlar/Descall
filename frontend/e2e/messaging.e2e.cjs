@@ -679,6 +679,27 @@ async function runDevice(browser, base, dev, opts = {}) {
     // transparency) must still be fully opaque, never see-through.
     check(pf.lite ? /^rgb\(/.test(pf.bg || '') : /blur\(40px\)/.test(pf.bf || ''), `heavy frosted glass (${pf.lite ? 'lite fallback, ' : ''}backdrop ${pf.bf}, bg ${pf.bg})`);
     check(pf.closeLeft, 'close on the left, ⋯ on the right');
+    // The sheet follows the live viewport height (--vv-height), so a short keyboard-time
+    // viewport iOS keeps after the keyboard closes can never leave it stopped mid-screen.
+    const vvFit = await page.evaluate(async () => {
+      const s = document.querySelector('[data-testid="profile-sheet"]');
+      if (!s || !s.classList.contains('pfs-sheet')) return { skip: true };
+      const root = document.documentElement;
+      const before = root.style.getPropertyValue('--vv-height');
+      const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const full = Math.round(s.getBoundingClientRect().bottom);
+      root.style.setProperty('--vv-height', `${window.innerHeight - 250}px`);
+      await frame();
+      const short = Math.round(s.getBoundingClientRect().bottom);
+      if (before) root.style.setProperty('--vv-height', before); else root.style.removeProperty('--vv-height');
+      await frame();
+      const back = Math.round(s.getBoundingClientRect().bottom);
+      return { full, short, back, h: window.innerHeight };
+    });
+    if (!vvFit.skip) {
+      check(Math.abs(vvFit.full - vvFit.h) <= 1, `profile sheet reaches the bottom edge (${vvFit.full} / ${vvFit.h})`);
+      check(Math.abs(vvFit.short - (vvFit.h - 250)) <= 1 && Math.abs(vvFit.back - vvFit.h) <= 1, `profile sheet follows --vv-height (${JSON.stringify(vvFit)})`);
+    }
     await shot(page, `${dev}-07-profile`);
     await dumpRects(page, 'profile', ['.pfs-hero', '.pfs-av', '.pfs-name', '.pfs-h', '.pfs-badges', '.cosmetic-country-badge', '.pfs-acts', '.pfs-sec', '.pfs-group', '.pfs-row', '.pfs-foot', '.pfs-sheet', '.pfs-form', '.pfs-cb']);
     // Mutual servers sub-page and back.
