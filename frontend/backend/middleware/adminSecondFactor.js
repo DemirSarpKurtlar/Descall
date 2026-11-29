@@ -23,7 +23,11 @@ const { apiError } = require("../lib/apiError");
 
 const STEP_UP_HEADER = "x-admin-step-up";
 const STEP_UP_LIMIT = { windowMs: 15 * 60 * 1000, max: 10 };
-// Reads sent as POST and the step-up call itself.
+// The step-up call itself and a few panel areas that change nothing on the platform.
+// Path suffixes are never an exemption (security audit 29 Nov 2026): "/search" and
+// "/preview" used to pass every method, so DELETE /profanity/search (deleting the word
+// "search") or DELETE /errors/search skipped the code. Reads (GET) never need the code;
+// the few reads the panel sends as POST are listed one by one in READ_ONLY_POSTS below.
 // Admin agent (phase 1): sending a chat message and deleting one's own conversation
 // change nothing on the platform. Tool calls inside the chat still go through the admin
 // routes, so a DM read still needs the step-up token.
@@ -31,7 +35,7 @@ const STEP_UP_LIMIT = { windowMs: 15 * 60 * 1000, max: 10 };
 // discarding a proposal and saved prompts change nothing on the platform either. Approving,
 // pausing, cancelling, undoing and scheduled tasks still need the code (approval a fresh one).
 const STEP_UP_EXEMPT = [
-  /^\/step-up\/?$/, /\/search\/?$/, /\/preview\/?$/, /^\/agent\/chat\/?$/, /^\/agent\/threads\/[^/]+\/?$/,
+  /^\/step-up\/?$/, /^\/agent\/chat\/?$/, /^\/agent\/threads\/[^/]+\/?$/,
   /^\/agent\/plans\/[^/]+\/(selection|dry-run|edit|discard)\/?$/, /^\/agent\/prompts(\/[^/]+(\/use)?)?\/?$/,
   // İşlem kaydı: saving / deleting one's own saved view changes nothing on the platform.
   /^\/audit\/views(\/[^/]+)?\/?$/,
@@ -40,6 +44,27 @@ const STEP_UP_EXEMPT = [
   // Performans: saved views, hiding an alert banner and opening its Hata Kayıtları entry.
   /^\/perf\/(views(\/[^/]+)?|alerts\/[^/]+\/(hide|unhide|error-log))\/?$/,
 ];
+/**
+ * Live previews the panel computes with POST (the body is too big or structured for a
+ * query string). Each one only reads and answers an estimate; method and full path must
+ * both match. Translation previews (they call the model and write the audit log) are not
+ * here: they ask for the code like any other write.
+ */
+const READ_ONLY_POSTS = [
+  /^\/announcements\/audience\/preview\/?$/,
+  /^\/announcements\/templates\/fill\/preview\/?$/,
+  /^\/popup\/audience\/preview\/?$/,
+  /^\/perf\/rules\/preview\/?$/,
+];
+
+/** True when this request may skip the step-up code (exact method + path rules only). */
+function stepUpExempt(method, path) {
+  const m = String(method || "GET").toUpperCase();
+  const p = String(path || "");
+  if (["GET", "HEAD", "OPTIONS"].includes(m)) return true;
+  if (m === "POST" && READ_ONLY_POSTS.some((re) => re.test(p))) return true;
+  return STEP_UP_EXEMPT.some((re) => re.test(p));
+}
 let warned = false;
 
 async function totpEnabled(userId) {
@@ -93,9 +118,7 @@ function stepUpValid(req) {
 }
 
 function requireStepUp(req, res, next) {
-  const method = String(req.method || "GET").toUpperCase();
-  if (["GET", "HEAD", "OPTIONS"].includes(method)) return next();
-  if (STEP_UP_EXEMPT.some((re) => re.test(req.path || ""))) return next();
+  if (stepUpExempt(req.method, req.path)) return next();
   return requireStepUpAlways(req, res, next);
 }
 
@@ -134,4 +157,4 @@ async function stepUpHandler(req, res) {
   return res.json({ ok: true, token: signStepUpToken({ id: req.user.id, sid: req.user.sid }), expiresInSec: 15 * 60, via: v.via, recoveryLeft: v.recoveryLeft });
 }
 
-module.exports = { requireAdmin2fa, requireStepUp, requireStepUpAlways, stepUpHandler, stepUpValid, STEP_UP_HEADER, STEP_UP_EXEMPT };
+module.exports = { requireAdmin2fa, requireStepUp, requireStepUpAlways, stepUpHandler, stepUpValid, stepUpExempt, STEP_UP_HEADER, STEP_UP_EXEMPT, READ_ONLY_POSTS };

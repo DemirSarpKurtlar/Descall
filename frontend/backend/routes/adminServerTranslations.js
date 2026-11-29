@@ -4,8 +4,7 @@
  * Topluluk çevirileri (admin, draft C extra 3-5): translation editor of the localized
  * servers (server_content_l10n / server_content_translations). Mounted inside
  * routes/admin.js after requireAuth, requireAdmin, the admin rate limit, 2FA, step-up
- * (every write needs a fresh code; the draft translation ends with /preview and only
- * reads) and requireAdminSection: every /server-translations path is the
+ * (every write needs a fresh code, the draft translation too: it calls the model) and requireAdminSection: every /server-translations path is the
  * "announcements" section (adminPermissions RULES), like the announcement languages.
  *
  *   GET  /server-translations                       localized + candidate servers, coverage
