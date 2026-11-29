@@ -1,7 +1,8 @@
 /**
  * Phone connection pill (lib/connectionPill.js): a glass capsule that says
  * "You're offline" / "Reconnecting…" once the link has been down for a moment
- * and "Back online" briefly after it returns. Phone layout only (AppLayout);
+ * and "Back online" briefly after it returns. Phone layout from AppLayout; on
+ * desktop / web ChatPanel puts it above the composer (className "in-composer");
  * styles/connection-pill.css places it above the tab bar on the lists and
  * under the header inside a conversation.
  */
@@ -21,7 +22,7 @@ function readOnline() {
 
 const ICONS = { offline: WifiOff, reconnecting: RefreshCw, back: Check };
 
-export default function ConnectionPill({ connected = false }) {
+export default function ConnectionPill({ connected = false, className = "" }) {
   const t = useT();
   const [online, setOnline] = useState(readOnline);
   const everConnected = useRef(false);
@@ -74,7 +75,7 @@ export default function ConnectionPill({ connected = false }) {
   const Icon = view ? ICONS[view] : null;
   return (
     <div
-      className={`conn-pill${shown ? " is-on" : ""}${view ? ` is-${view}` : ""}`}
+      className={`conn-pill${className ? ` ${className}` : ""}${shown ? " is-on" : ""}${view ? ` is-${view}` : ""}`}
       role="status"
       aria-live="polite"
       aria-hidden={shown ? undefined : "true"}

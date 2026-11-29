@@ -1,4 +1,4 @@
-import { motion, AnimatePresence, MotionConfig } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { useT } from "../../context/LocaleContext";
 
 const DOT_VARIANTS = {
@@ -81,7 +81,6 @@ export default function TypingIndicator({ names = [], flareKey = null }) {
         });
 
   return (
-    <MotionConfig reducedMotion="user">
     <AnimatePresence>
       <motion.div
         key="typing-indicator"
@@ -102,6 +101,5 @@ export default function TypingIndicator({ names = [], flareKey = null }) {
         <span className="typing-indicator-label">{label}</span>
       </motion.div>
     </AnimatePresence>
-    </MotionConfig>
   );
 }

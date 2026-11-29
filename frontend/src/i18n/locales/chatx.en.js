@@ -8,7 +8,4 @@ export const CHATX_EN = {
   members: "{count, plural, one {# member} other {# members}}",
   reactions: "{count, plural, one {# reaction} other {# reactions}}",
   coinRim: "ONE DESCOIN · MMXXVI · ONE DESCOIN · MMXXVI · ",
-  connOffline: "No internet connection",
-  connReconnecting: "Connection lost, reconnecting…",
-  connBack: "Reconnected",
 };

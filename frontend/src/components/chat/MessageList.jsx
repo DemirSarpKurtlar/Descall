@@ -4,7 +4,7 @@ import { copyText as writeClipboardText } from "../../lib/copyText.js";
 import { localizedField, textI18n } from "../../i18n/serverText.js";
 import { usePrivateMediaUrl, openFreshMediaUrl, needsRefresh as needsPrivateMediaRefresh } from "../../lib/privateMediaUrls.js";
 import { createPortal } from "react-dom";
-import { AnimatePresence, MotionConfig, motion, useMotionValue, useTransform } from "framer-motion";
+import { AnimatePresence, motion, useMotionValue, useTransform } from "framer-motion";
 import { FileText, Download, Smile, Plus, Reply, X, Pin, PinOff, Pencil, Trash2, Flag, Copy, MoreHorizontal, ChevronDown, ChevronUp } from "../ui/Icon.jsx";
 import { isRetryable, requestFailedAction } from "../../lib/failedMessage";
 import { headerSpaceOf, separatorAbove, jumpTarget, pillTopIn, unreadStartIndex, JUMP_UNREAD_EVENT } from "../../lib/unreadJump";
@@ -2562,18 +2562,7 @@ function MessageBubbleView({
   );
 }
 
-// Reduce Motion (OS setting): framer drops the transform part of every bubble,
-// menu and pill animation inside the list (opacity fades stay), like the CSS
-// rules that honour prefers-reduced-motion.
-function MessageListWithMotionPrefs(props) {
-  return (
-    <MotionConfig reducedMotion="user">
-      <MessageList {...props} />
-    </MotionConfig>
-  );
-}
-
-export default memo(MessageListWithMotionPrefs);
+export default memo(MessageList);
 
 /**
  * Sender row above a message group (avatar, name, badges, time). Memoized: it re-renders

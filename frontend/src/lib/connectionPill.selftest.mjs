@@ -60,4 +60,10 @@ const css = readFileSync(new URL("../styles/connection-pill.css", import.meta.ur
 assert.match(css, /\.conn-pill \{[^}]*pointer-events: none;/, "never takes a tap");
 assert.match(css, /\.app-root\.in-conversation \.conn-pill \{[^}]*top: calc\(env\(safe-area-inset-top, 0px\) \+ 52px\);/, "under the header in a chat");
 assert.doesNotMatch(css, /[\u{1F300}-\u{1FAFF}]/u, "no emoji");
+// Desktop / web chat (messaging polish, 29 Nov 2026): the same pill above the composer.
+assert.match(layout, /<ChatPanel\s+socketConnected=\{socketConnected\}/, "AppLayout hands the socket state to the chat");
+const panel = readFileSync(new URL("../components/layout/ChatPanel.jsx", import.meta.url), "utf8");
+assert.ok(panel.includes('{!isMobile ? <ConnectionPill connected={socketConnected} className="in-composer" /> : null}'), "ChatPanel shows it in the composer off the phone (one pill per screen)");
+assert.match(css, /\.composer-container > \.conn-pill\.in-composer \{[^}]*position: absolute;[^}]*bottom: calc\(100% \+ 4px\);/, "in the typing pill's slot");
+assert.match(css, /\.conn-pill\.in-composer\.is-on ~ \.chat-typing-bar \{\s*visibility: hidden;/, "the typing pill steps aside");
 console.log("connectionPill selftest ok");
