@@ -16,7 +16,10 @@
  *     the unseen count and brings you down; pinned at the bottom, new
  *     messages keep you there;
  *   - sending (multi-line, then a grouped single line) stays on the newest
- *     message in every painted frame, and a growing composer keeps it in view.
+ *     message in every painted frame, and a growing composer keeps it in view;
+ *   - desktop again with the opening pin's scroll event delivered late, after
+ *     the list grew above it (lateScrollInit): still opens at the newest
+ *     message (DESCALL_E2E_LATE_SCROLL=0 skips this pass).
  *
  * Run from frontend/ against a build that points at the mock (never production):
  *   VITE_API_BASE_URL=http://127.0.0.1:5361 VITE_SOCKET_URL=http://127.0.0.1:5361 \
@@ -247,7 +250,41 @@ async function userScroll(page, cdp, dev, dy) {
 }
 
 // ---- checks -----------------------------------------------------------------------------
-async function runDevice(browser, base, dev) {
+// Late scroll event (CI flake, Nov 2026): the scroll event of the opening pin
+// is delivered a frame later, and on a busy runner more than 50 ms later,
+// after the older history (tail-first open) had already been added above.
+// The controller read that event against the taller list, took it for the
+// reader scrolling up and unpinned, and the list stayed at the old position
+// (desktop distance 5085 = the height of the older rows). This variant
+// forces that order: right after the first write to the scroller it blocks
+// the page for 90 ms and grows the list above the viewport, before the
+// browser can deliver the scroll event.
+function lateScrollInit() {
+  const desc = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop');
+  let armed = true;
+  Object.defineProperty(Element.prototype, 'scrollTop', {
+    configurable: true,
+    get() { return desc.get.call(this); },
+    set(v) {
+      const before = desc.get.call(this);
+      desc.set.call(this, v);
+      if (!armed || !this.classList || !this.classList.contains('messages-container')) return;
+      if (desc.get.call(this) === before || this.querySelectorAll('.message-group').length < 10) return;
+      armed = false;
+      const list = this.querySelector('.message-list');
+      queueMicrotask(() => {
+        for (const until = performance.now() + 90; performance.now() < until;) { /* busy page */ }
+        const spacer = document.createElement('div');
+        spacer.className = 'e2e-late-scroll-spacer';
+        spacer.style.height = '2400px';
+        if (list) list.insertBefore(spacer, list.firstChild);
+        window.__e2eLateScroll = true;
+      });
+    },
+  });
+}
+
+async function runDevice(browser, base, dev, opts = {}) {
   state.messages = freshMessages();
   state.events = [];
   state.failReactions = false;
@@ -265,6 +302,7 @@ async function runDevice(browser, base, dev) {
     localStorage.setItem('descall_token', 'e2e.fake.token');
     localStorage.setItem('descall_user', JSON.stringify(me));
   }, [base, ME]);
+  if (opts.lateScroll) await ctx.addInitScript(lateScrollInit);
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
@@ -272,7 +310,8 @@ async function runDevice(browser, base, dev) {
   // DESCALL_E2E_CPU_THROTTLE=4 slows the page like a loaded CI runner (timing checks).
   if (Number(process.env.DESCALL_E2E_CPU_THROTTLE) > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.DESCALL_E2E_CPU_THROTTLE) });
   const problems = [];
-  const check = (cond, msg) => { if (!cond) problems.push(`${dev}: ${msg}`); else log(`${dev}: ok - ${msg}`); };
+  const tag = opts.lateScroll ? `${dev} (late scroll event)` : dev;
+  const check = (cond, msg) => { if (!cond) problems.push(`${tag}: ${msg}`); else log(`${tag}: ok - ${msg}`); };
 
   try {
   await page.goto(base + '/', { waitUntil: 'domcontentloaded', timeout: 60000 });
@@ -314,6 +353,11 @@ async function runDevice(browser, base, dev) {
   let m = await page.evaluate(metrics);
   check(m.dist <= 4, `opens at the newest message (distance ${m.dist})`);
   check(!m.jump, 'no jump button at the bottom');
+  if (opts.lateScroll) {
+    check(await page.evaluate(() => window.__e2eLateScroll === true), 'the late scroll event was forced');
+    await ctx.close();
+    return problems;
+  }
   await shot(page, `${dev}-01-open`);
 
   // --- heart ---
@@ -712,6 +756,9 @@ async function runDevice(browser, base, dev) {
   try {
     for (const dev of DEVICES) {
       try { problems.push(...await runDevice(browser, base, dev)); } catch (err) { problems.push(`${dev}: ${err && err.stack ? err.stack.split('\n').slice(0, 3).join(' ') : err}`); }
+    }
+    if (DEVICES.includes('desktop') && process.env.DESCALL_E2E_LATE_SCROLL !== '0') {
+      try { problems.push(...await runDevice(browser, base, 'desktop', { lateScroll: true })); } catch (err) { problems.push(`desktop (late scroll event): ${err && err.stack ? err.stack.split('\n').slice(0, 3).join(' ') : err}`); }
     }
   } finally {
     await browser.close().catch(() => {});

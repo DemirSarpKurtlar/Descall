@@ -299,6 +299,69 @@ const later = (ms) => { clock += ms; };
   assert.equal(s.smooth, 0, "and lands at once");
   pin.destroy();
 }
+{
+  // 12) Late scroll event (CI flake Nov 2026, "opens at the newest message
+  //     (distance 5085)"). Opening pins to the bottom; the browser delivers
+  //     that scroll event one frame later, on a busy runner > 50 ms later,
+  //     and by then the tail-first open had added the older history above
+  //     (+5085 px on desktop). The event was read against the taller list,
+  //     taken for the reader scrolling up, and the list stayed where the old
+  //     bottom was, with the jump button showing.
+  const row = (h) => {
+    const r = { h, isConnected: true, classList: { contains: (x) => x === "message-group" } };
+    r.getBoundingClientRect = () => ({ top: r.y - r.s.scrollTop, bottom: r.y + r.h - r.s.scrollTop });
+    return r;
+  };
+  for (const variant of ["controller pin", "outside write at the bottom"]) {
+    const seen = [];
+    const s = makeScroller({ scrollHeight: 1800, clientHeight: 720, scrollTop: 0 });
+    const content = makeContent(s, Array.from({ length: 18 }, () => 100));
+    const add = (rs, atTop) => {
+      rs.forEach((r) => { r.s = s; });
+      if (atTop) content.rows.unshift(...rs); else content.rows.push(...rs);
+      content.children = content.rows; content.layout();
+    };
+    const pin = attachStickToBottom(s, { content, initialPinned: true, onChange: (st) => seen.push(st) });
+    pin.onMessages({ initial: true });
+    if (variant !== "controller pin") {
+      // ChatPanel's own "keep at the bottom" write (composer resize) after a
+      // row grew, before the controller looked again.
+      later(1000);
+      add([row(100)], false);
+      s.scrollTop = s.scrollHeight;
+    }
+    const bottom = s.scrollTop;
+    assert.equal(distanceFromBottom(s), 0, `${variant}: at the bottom first`);
+    // The older rows mount above before the scroll event arrives, 120 ms later.
+    later(120);
+    add(Array.from({ length: 50 }, () => row(101.7)), true);
+    assert.equal(s.scrollTop, bottom, "nothing moved the scroller yet");
+    s.emit("scroll"); // the stale event of the write above
+    flush(); // rAF (anchor) runs before the ResizeObserver
+    fireResize(content);
+    flush();
+    assert.equal(pin.pinned, true, `${variant}: a late scroll event of our own write is not the reader scrolling up`);
+    assert.equal(distanceFromBottom(s), 0, `${variant}: still at the newest message after the older rows mounted`);
+    assert.equal(seen.some((x) => !x.pinned), false, `${variant}: no jump button flash`);
+    // A real scroll up afterwards still unpins.
+    later(1000);
+    userScroll(s, 1000);
+    assert.equal(pin.pinned, false, `${variant}: the reader can still scroll away`);
+    pin.destroy();
+  }
+}
+{
+  // 13) Without a finger / wheel, a scroll that left the old bottom while the
+  //     content did not grow is still read as leaving (a scrollbar drag).
+  assert.equal(pinnedAfterScroll({ pinned: true, metrics: m(1500, 800, 4000), last: m(3200, 800, 4000) }), false);
+  // The late event of our own write: same scrollTop, taller content -> layout.
+  assert.equal(pinnedAfterScroll({ pinned: true, metrics: m(3200, 800, 9000), last: m(3200, 800, 4000) }), true);
+  // An outside write to the old bottom, reported after the content grew -> layout.
+  assert.equal(pinnedAfterScroll({ pinned: true, metrics: m(1500, 800, 9000), last: m(2900, 800, 3800) }), false, "not the old bottom");
+  assert.equal(pinnedAfterScroll({ pinned: true, metrics: m(3000, 800, 9000), last: m(2900, 800, 3800) }), true, "old bottom");
+  // ...never pins someone who was reading.
+  assert.equal(pinnedAfterScroll({ pinned: false, metrics: m(3200, 800, 9000), last: m(3200, 800, 4000) }), false);
+}
 Date.now = nowReal;
 
 // --- wiring ---
