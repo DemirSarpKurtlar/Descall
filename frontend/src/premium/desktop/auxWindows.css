@@ -3,7 +3,9 @@
    cannot rely on the app stylesheet. Glass palette mirrors the desktop shell. */
 :root {
   --ax-brand: var(--g-brand-rgb, 124, 140, 255);
-  --ax-bg: rgba(20, 21, 30, 0.86);
+  /* Opaque: the Electron mini window is transparent (rounded card), so any alpha here
+     shows the desktop through it. */
+  --ax-bg: rgb(20, 21, 30);
   --ax-panel: rgba(255, 255, 255, 0.055);
   --ax-panel-hi: rgba(255, 255, 255, 0.09);
   --ax-edge: rgba(255, 255, 255, 0.10);

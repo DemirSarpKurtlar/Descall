@@ -81,6 +81,7 @@
 @import './styles/messaging-phase4.css';
 @import './styles/conversation-start.css';
 @import './styles/android-motion.css';
+@import './styles/desktop-opaque.css';
 @import './styles/overlay.css';
 @import './styles/frost.css';
 

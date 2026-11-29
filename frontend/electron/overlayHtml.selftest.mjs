@@ -14,7 +14,7 @@ const html = buildOverlayHtml();
 
 // --- material and states (source shape) ---
 assert.equal(/#1e1f22|#2b2d31|#3c1618/.test(html), false, "the flat Discord-grey slab is gone");
-assert.match(html, /rgba\(22, 24, 34, \.9\d+\)/, "near-opaque tinted base: nothing behind reads through");
+assert.match(html, /rgb\(22, 24, 34\);/, "opaque tinted base: the desktop never reads through the transparent window");
 assert.match(html, /rgba\(var\(--ov-brand\), \.2\d\)/, "card tint follows the theme accent");
 assert.match(html, /inset 0 1px 0 rgba\(255,255,255,\.2\d\)/, "thin specular top edge");
 assert.match(html, /\.btn:active \{ transform:scale\(\.96\)/, "instant press feedback");

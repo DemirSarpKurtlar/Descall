@@ -176,6 +176,13 @@ jobs:
           DESCALL_E2E_DIST: dist-e2e
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/tauri-updates
         run: node e2e/tauriUpdates.e2e.cjs
+      - name: Tauri emulation e2e (opaque window, Settings, dialogs, menus, update card, image viewer, profile; dark + light)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_DIST: dist-e2e
+          DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/tauri-opaque
+        run: node e2e/tauriOpaqueOverlays.e2e.cjs
       - name: Tauri emulation e2e (Settings > Descall+ over the premium bridge, late verify, bridge missing, web unchanged)
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
