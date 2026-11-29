@@ -1249,7 +1249,8 @@ html.glass-desktop .sidebar-secondary > input.server-hidden-file {
   color: var(--text-muted);
 }
 
-.server-field input:not([type="checkbox"]):not([type="radio"]):not([type="color"]) {
+.server-field input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+.server-field textarea {
   border: 1px solid var(--border-3);
   border-radius: var(--r-md);
   background: var(--surface-1);
@@ -1267,7 +1268,6 @@ html.glass-desktop .sidebar-secondary > input.server-hidden-file {
    they inherited the 12px label type. */
 .server-field textarea {
   font-family: inherit;
-  font-size: 14px;
   font-weight: 500;
   line-height: 1.45;
   padding: 10px 12px;
@@ -4367,7 +4367,7 @@ html[data-theme="light"] .server-voice-flag.is-cam { color: var(--primary-2); }
   border-radius: var(--r-pill, 999px);
   background: #ed4245;
   color: #fff;
-  font-size: 10px;
+  font-size: var(--fs-11);
   font-weight: 800;
   line-height: 14px;
   letter-spacing: 0.04em;
@@ -5513,8 +5513,16 @@ html.glass-ui .app-root.g-shell.in-conversation .main-panel > .server-voice-room
   padding-top: var(--g-conv-top, 64px);
 }
 html.glass-ui .app-root.g-shell.in-conversation .server-voice-room-head {
+  /* Above the conversation top-edge frost (.g-edge-conv, z-index 45), which hid the pill;
+     below the sheets and scrims (80+). */
+  position: relative;
+  z-index: 46;
   min-height: 0;
   padding: 0 16px 4px;
   border-bottom: 0;
+  justify-content: center;
+}
+html.glass-ui .app-root.g-shell.in-conversation .server-voice-room-head .server-voice-room-meta {
+  margin-left: 0;
   justify-content: center;
 }

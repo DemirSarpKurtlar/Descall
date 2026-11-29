@@ -70,13 +70,15 @@ export function auditActionLabelKey(action) {
  * channel or role (looked up in the open server, then the name the entry kept), else a
  * short id. Never the raw UUID of a channel or role that still exists.
  */
-export function auditTargetLabel(log, server) {
+export function auditTargetLabel(log, server, deletedLabel = "") {
   if (!log) return "";
   const c = log.changes && typeof log.changes === "object" ? log.changes : {};
   const person = log.targetDisplayName || log.targetUsername || c.username || c.targetUsername || c.displayName;
   if (person) return String(person);
   const id = log.targetId != null ? String(log.targetId) : "";
   if (log.targetType === "server") return "";
+  // A member target without a name is an account that no longer exists.
+  if (log.targetType === "member") return deletedLabel || (id ? id.slice(0, 8) : "");
   if (log.targetType === "channel") {
     const ch = (server?.channels || []).find((x) => String(x.id) === id);
     const name = ch ? channelDisplayName(ch) : c.name;
@@ -347,7 +349,7 @@ export default function ServerModerationModal({
                 actorUsername: log.actorUsername,
                 actorDisplayName: log.actorDisplayName,
               });
-              const targetHint = auditTargetLabel(log, server);
+              const targetHint = auditTargetLabel(log, server, t("Deleted user"));
               return (
                 <div key={log.id} className="server-audit-row">
                   <div className="server-audit-action">
