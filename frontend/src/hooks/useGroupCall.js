@@ -40,6 +40,8 @@ import { preloadIceServers } from "../lib/iceConfig";
 import { useVoiceDiagSnapshot } from "./useVoiceDiagSnapshot";
 import { createPeerConnection, attachLocalTracks, safeClosePeer, commitLocalDescription } from "../lib/webrtcPeerFactory";
 import { applyPlaybackGain, releasePlaybackGain } from "../lib/voiceGain";
+import { playVoiceElement } from "../lib/voicePlayback";
+import { captureMicWithFallback } from "../lib/micRecovery";
 import {
   clampGain,
   micRecapturePlan,
@@ -670,10 +672,12 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
         }
         audioEl.muted = deafenedRef.current;
         applyPlaybackGain(audioEl, deafenedRef.current ? 0 : (storedVolume == null ? 1 : storedVolume));
-        audioEl.play().catch(() => {});
+        // Autoplay guard: a refused play() shows "Sesi aç" and retries on the next tap.
+        const voiceMeta = { source: "group", peerId: userId, receiver: e.receiver, getPc: () => pcMapRef.current.get(userId)?.pc || null };
+        void playVoiceElement(audioEl, voiceMeta);
         chainTrackUnmute(track, () => {
           audioEl.srcObject = incomingStream;
-          audioEl.play().catch(() => {});
+          void playVoiceElement(audioEl, voiceMeta);
         });
       }
 
@@ -2554,11 +2558,20 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
     replacingMicRef.current = true;
     try {
       disposeNoiseSuppressionSession({ stopRaw: true });
-      const newStream = await acquireVoiceMicStream({
-        ...(id ? { audio: { deviceId: { exact: id } } } : {}),
-        video: false,
-        applyStoredMute: false,
-      });
+      // A saved device that is gone falls back to the default (lib/micRecovery.js).
+      const { stream: newStream, fellBack } = await captureMicWithFallback(
+        (constraints) => acquireVoiceMicStream(constraints),
+        {
+          ...(id ? { audio: { deviceId: { exact: id } } } : {}),
+          video: false,
+          applyStoredMute: false,
+        }
+      );
+      if (fellBack) {
+        setSelectedAudioInput("");
+        if (!IOS_NATIVE) writeAudioPref("input", "");
+        toastRef.current?.(tRuntime("The saved microphone was not found, using the default microphone."), "info");
+      }
       const newAudioTrack = newStream.getAudioTracks()[0];
       if (!newAudioTrack) return;
       newAudioTrack.enabled = prevEnabled;

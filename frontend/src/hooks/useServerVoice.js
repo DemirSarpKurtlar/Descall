@@ -16,6 +16,9 @@ import { useVoiceDiagSnapshot } from "./useVoiceDiagSnapshot";
 import { subscribeNetworkChange } from "../lib/networkChange";
 import { createPeerConnection, attachLocalTracks, safeClosePeer, commitLocalDescription } from "../lib/webrtcPeerFactory";
 import { applyPlaybackGain, releasePlaybackGain } from "../lib/voiceGain";
+import { onVoiceWake, playVoiceElement } from "../lib/voicePlayback";
+import { installCriticalTimers } from "../lib/workerTimers";
+import { captureMicWithFallback } from "../lib/micRecovery";
 import { sampleConnectionStats } from "../lib/connectionStats";
 import { applyAdaptiveAudioEncoding, applyAdaptiveJitterBuffer } from "../lib/adaptiveBitrate";
 import {
@@ -126,7 +129,18 @@ import {
 
 let liveKitApiPromise = null;
 function loadLiveKit() {
-  if (!liveKitApiPromise) liveKitApiPromise = import("livekit-client");
+  if (!liveKitApiPromise) {
+    liveKitApiPromise = import("livekit-client").then((api) => {
+      // Signalling ping / ping timeout / reconnect on Worker timers: a hidden tab's
+      // throttled timers made the SFU drop the participant (lib/workerTimers.js).
+      try {
+        installCriticalTimers(api.CriticalTimers);
+      } catch {
+        /* window timers stay in place */
+      }
+      return api;
+    });
+  }
   return liveKitApiPromise;
 }
 
@@ -328,6 +342,18 @@ export function useServerVoice(socket) {
     });
   }, [activeChannelId]);
 
+  // Back from the background (tab switch, bfcache restore, frozen tab, screen lock):
+  // lib/voicePlayback.js already re-kicked the audio and resumed the contexts; re-check
+  // the mesh links like DM / group calls do (recoverPeer skips healthy ones). LiveKit
+  // watches its own link.
+  useEffect(() => {
+    if (!activeChannelId) return undefined;
+    return onVoiceWake(() => {
+      if (sfuModeRef.current) return;
+      for (const userId of [...pcMapRef.current.keys()]) recoverPeerRef.current?.(userId, "wake");
+    });
+  }, [activeChannelId]);
+
   useEffect(() => {
     if (!activeChannelId) return undefined;
     let alive = true;
@@ -466,7 +492,7 @@ export function useServerVoice(socket) {
     return { audio: false, video };
   }, []);
 
-  const attachRemoteAudio = useCallback((userId, stream) => {
+  const attachRemoteAudio = useCallback((userId, stream, receiver = null) => {
     let el = remoteAudioRefs.current.get(userId);
     if (!el) {
       el = document.createElement("audio");
@@ -478,7 +504,14 @@ export function useServerVoice(socket) {
     }
     el.srcObject = stream;
     applyVoiceElement(userId, el);
-    el.play().catch(() => {});
+    // Autoplay guard (lib/voicePlayback.js): voice re-joined without a tap (reload,
+    // reconnect) used to stay silent; now "Sesi aç" shows and the next tap plays it.
+    void playVoiceElement(el, {
+      source: "server",
+      peerId: userId,
+      receiver,
+      getPc: () => pcMapRef.current.get(userId)?.pc || null,
+    });
     remoteStreamMapRef.current.set(userId, stream);
     setRemoteStreamsVersion((v) => v + 1);
     setParticipants((prev) => {
@@ -761,7 +794,7 @@ export function useServerVoice(socket) {
         }
         if (role === "mic") {
           voiceTelemetryRef.current?.mark("lkFirstAudioMs");
-          attachRemoteAudio(userId, new MediaStream([mediaTrack]));
+          attachRemoteAudio(userId, new MediaStream([mediaTrack]), track.receiver || null);
           return;
         }
         updateRemoteParticipant(userId, {
@@ -1174,7 +1207,7 @@ export function useServerVoice(socket) {
           });
           return;
         }
-        attachRemoteAudio(userId, remote);
+        attachRemoteAudio(userId, remote, e.receiver || null);
       };
       pc.onicecandidate = (e) => {
         if (e.candidate && socket?.connected) {
@@ -2328,7 +2361,18 @@ export function useServerVoice(socket) {
     replacingMicRef.current = true;
     try {
       disposeNoiseSuppressionSession({ stopRaw: true });
-      const fresh = await acquireVoiceMicStream({ ...micConstraints(), applyStoredMute: false });
+      // A saved device that is gone falls back to the default at once (lib/micRecovery.js):
+      // before, the switch failed and the dead capture kept sending silence.
+      const { stream: fresh, fellBack } = await captureMicWithFallback(
+        (constraints) => acquireVoiceMicStream(constraints),
+        { ...micConstraints(), applyStoredMute: false }
+      );
+      if (fellBack) {
+        audioInputIdRef.current = "";
+        setSelectedAudioInput("");
+        if (!IOS_NATIVE) writeAudioPref("input", "");
+        toastRef.current?.(tRuntime("The saved microphone was not found, using the default microphone."), "info");
+      }
       const newTrack = fresh.getAudioTracks()[0];
       if (!newTrack) return;
       current.getAudioTracks().forEach((track) => {

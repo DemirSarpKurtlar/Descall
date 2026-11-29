@@ -91,6 +91,7 @@ import {
   writeAudioPref,
 } from "../lib/callAudioDevices";
 import { createRemoteAudioKeeper, inboundAudioVerdict, pickInboundAudio } from "../lib/remoteAudioKeeper";
+import { playVoiceElement } from "../lib/voicePlayback";
 import { createCallSetupTimeline } from "../lib/callSetupTimeline";
 import { createLocalIceLog } from "../lib/localIceReplay";
 import { createCallTelemetrySender } from "../lib/callTelemetry";
@@ -414,6 +415,17 @@ export function useCall(socket, callOccupancyRef = null) {
       isActive: () => modeRef.current === "active" || modeRef.current === "outgoing",
       isDeafened: () => deafenedRef.current,
       log: (...args) => console.info("[CallAudio]", ...args),
+      // Autoplay guard + inbound health check (lib/voicePlayback.js, peerAudioHealth.js).
+      playElement: (el) =>
+        playVoiceElement(el, {
+          source: "dm",
+          peerId: peerRef.current?.id || "dm",
+          getReceiver: () => {
+            const track = remoteStreamRef.current?.getAudioTracks?.()?.[0];
+            return pcRef.current?.getReceivers?.().find((r) => track && r.track === track) || null;
+          },
+          getPc: () => pcRef.current,
+        }),
     });
   }
 
