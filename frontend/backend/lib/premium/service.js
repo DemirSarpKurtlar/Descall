@@ -736,7 +736,10 @@ async function listAudit(query, memoryEntries = []) {
 
 /* ---------------- scheduler ---------------- */
 
-const SCHEDULE_MS = 5 * 60 * 1000;
+// DB incident 29 Nov 2026: 5 → 10 min (the RPC was 6.6k calls at 75 ms mean); expiry and
+// due gifts are at most ten minutes late, and a tick is skipped while the database breaker
+// is open (lib/dbLoad/dbBreaker.js).
+const SCHEDULE_MS = 10 * 60 * 1000;
 let timer = null;
 
 /**
@@ -761,7 +764,7 @@ function startPremiumScheduler({ io = null, intervalMs = SCHEDULE_MS } = {}) {
   let warned = false;
   // Hybrid server: once per cluster, on the leader (the advisory lock stays as a second guard).
   const tick = () =>
-    !require("../cluster").isLeader() ? Promise.resolve() : runScheduledOnce({ io }).catch((err) => {
+    !require("../cluster").isLeader() || require("../dbLoad/dbBreaker").breaker.isOpen() ? Promise.resolve() : runScheduledOnce({ io }).catch((err) => {
       if (err?.code === "premium_unavailable") {
         if (!warned) console.warn("[premium] scheduler: functions missing; apply supabase/migrations/20261106_premium_memberships.sql");
         warned = true;

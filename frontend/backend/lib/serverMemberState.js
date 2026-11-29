@@ -119,6 +119,9 @@ async function timeoutFieldsForJoin(serverId, userId) {
  */
 async function purgeMemberState(serverId, userId) {
   const out = { roles: 0, overrides: 0 };
+  // Every member removal (leave, kick, ban, temporary expiry) passes here: the cached
+  // member count of the server list is recounted next time.
+  require("./serverMemberCounts").forgetMemberCount(serverId);
   try {
     const { data } = await supabase
       .from("server_member_roles")

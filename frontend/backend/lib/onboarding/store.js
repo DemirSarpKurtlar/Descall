@@ -90,7 +90,19 @@ async function getRow(userId, { create = true } = {}) {
   }
 }
 
+/** Bumped on every write of the row: routes/onboarding.js shares one /state build per value. */
+const rowGens = new Map(); // userId -> n
+function bumpRowGen(userId) {
+  const key = String(userId);
+  rowGens.set(key, (rowGens.get(key) || 0) + 1);
+  if (rowGens.size > 50_000) rowGens.delete(rowGens.keys().next().value);
+}
+function rowGen(userId) {
+  return rowGens.get(String(userId)) || 0;
+}
+
 async function patchRow(userId, patch, { onlyIfNull = null } = {}) {
+  bumpRowGen(userId);
   try {
     let q = db().from("user_onboarding").update({ ...patch, updated_at: new Date().toISOString() }).eq("user_id", userId);
     if (onlyIfNull) q = q.is(onlyIfNull, null);
@@ -102,14 +114,29 @@ async function patchRow(userId, patch, { onlyIfNull = null } = {}) {
   }
 }
 
+// Paid steps change only through claimStep / setClaimAmount / releaseClaim below, which
+// forget the entry; the dashboard polls every minute, so a short cache saves a read per poll
+// (DB incident 29 Nov 2026). Another node's claim shows up within CLAIMED_TTL_MS (and its
+// primary key still stops a second payment).
+const CLAIMED_TTL_MS = 30_000;
+const claimedCache = new Map(); // userId -> { at, value }
+function forgetClaimed(userId) {
+  claimedCache.delete(String(userId));
+}
+
 /** step -> amount for the steps already paid. */
-async function claimedSteps(userId) {
+async function claimedSteps(userId, { fresh = false } = {}) {
+  const key = String(userId);
+  const hit = claimedCache.get(key);
+  if (!fresh && hit && Date.now() - hit.at < CLAIMED_TTL_MS) return { ...hit.value };
   try {
     const { data, error } = await db().from("onboarding_rewards").select("step, amount").eq("user_id", userId);
     if (error) return {};
     const out = {};
     for (const r of data || []) out[r.step] = Number(r.amount) || 0;
-    return out;
+    claimedCache.set(key, { at: Date.now(), value: out });
+    if (claimedCache.size > 20_000) claimedCache.delete(claimedCache.keys().next().value);
+    return { ...out };
   } catch {
     return {};
   }
@@ -121,16 +148,20 @@ async function claimedSteps(userId) {
  */
 async function claimStep(userId, step, amount) {
   if (!model.STEP_IDS.includes(step)) return false;
+  forgetClaimed(userId);
   try {
     const { error } = await db().from("onboarding_rewards").insert({ user_id: userId, step, amount: Math.max(0, Math.floor(amount) || 0) });
+    forgetClaimed(userId);
     if (!error) return true;
     return false;
   } catch {
+    forgetClaimed(userId);
     return false;
   }
 }
 
 async function setClaimAmount(userId, step, amount) {
+  forgetClaimed(userId);
   try {
     await db().from("onboarding_rewards").update({ amount }).eq("user_id", userId).eq("step", step);
   } catch {
@@ -139,11 +170,13 @@ async function setClaimAmount(userId, step, amount) {
 }
 
 async function releaseClaim(userId, step) {
+  forgetClaimed(userId);
   try {
     await db().from("onboarding_rewards").delete().eq("user_id", userId).eq("step", step);
   } catch {
     /* best effort */
   }
+  forgetClaimed(userId);
 }
 
 /** Account facts: created_at, suspicious flag, inviter. Columns degrade before migrations. */
@@ -156,6 +189,9 @@ async function accountFacts(userId) {
   for (const cols of tries) {
     const { data, error } = await db().from("users").select(cols).eq("id", userId).maybeSingle();
     if (!error) return data || null;
+    // Only a missing column earns the narrower query; a failing database would get the same
+    // read three times (DB incident 29 Nov 2026).
+    if (!isMissing(error)) throw error;
   }
   return null;
 }
@@ -166,7 +202,25 @@ async function serverIdsOf(userId) {
   return (data || []).map((r) => ({ serverId: String(r.server_id), joinedAt: r.joined_at || null }));
 }
 
+// A "yes" is remembered for a minute (two reads per dashboard poll otherwise); a "no" is
+// always read again, it is the step the person is working on.
+const FRIEND_YES_TTL_MS = 60_000;
+const friendYes = new Map(); // userId -> at
 async function hasAcceptedFriend(userId) {
+  const key = String(userId);
+  const at = friendYes.get(key);
+  if (at && Date.now() - at < FRIEND_YES_TTL_MS) return true;
+  const yes = await hasAcceptedFriendUncached(userId);
+  if (yes) {
+    friendYes.set(key, Date.now());
+    if (friendYes.size > 20_000) friendYes.delete(friendYes.keys().next().value);
+  } else {
+    friendYes.delete(key);
+  }
+  return yes;
+}
+
+async function hasAcceptedFriendUncached(userId) {
   try {
     const { data } = await db()
       .from("friendships")
@@ -215,7 +269,14 @@ module.exports = {
   hasAcceptedFriend,
   hasVoiceMinute,
   envCommunityId,
+  forgetClaimed,
+  rowGen,
   __resetSettings: () => {
     settingsCache = { at: 0, value: null };
+  },
+  __resetCaches: () => {
+    settingsCache = { at: 0, value: null };
+    claimedCache.clear();
+    friendYes.clear();
   },
 };

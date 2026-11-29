@@ -1,5 +1,5 @@
 // node src/api/transportRetry.selftest.mjs
-import { isTransportError, isTransientHttpStatus, transientFailureError, withReadRetry } from "./transportRetry.js";
+import { isTransportError, isTransientHttpStatus, transientFailureError, withReadRetry, retryDelayMs, retryAfterMs, dbDownForMs, __resetDbState } from "./transportRetry.js";
 
 function assert(cond, msg) {
   if (!cond) throw new Error("FAIL: " + msg);
@@ -57,5 +57,31 @@ assert(err && send.calls === 1, "aborted requests are not retried");
 
 const calm = transientFailureError(503);
 assert(calm.code === "transient" && !/load failed|unreachable|onrender/i.test(calm.message), "callers never see the raw WebKit string");
+
+// DB incident 29 Nov 2026: jittered waits, and no retry while the backend says its database is down.
+{
+  const lo = retryDelayMs(0, { rand: () => 0 });
+  const hi = retryDelayMs(0, { rand: () => 0.999 });
+  assert(lo === 200 && hi >= 399 && hi <= 600, `first wait is 50-150 % of 400 ms (${lo}..${hi})`);
+  const spread = new Set(Array.from({ length: 40 }, () => retryDelayMs(2)));
+  assert(spread.size > 10, "clients do not retry in lock step");
+  assert(retryDelayMs(3, { delayMs: 7 }) === 7, "explicit delay wins");
+  assert(retryAfterMs("5") === 5000 && retryAfterMs("") === null && retryAfterMs(null) === null, "Retry-After seconds");
+
+  const headers = (h) => ({ get: (k) => h[String(k).toLowerCase()] ?? null });
+  __resetDbState();
+  send = scripted([{ status: 503, headers: headers({ "x-descall-db": "down", "retry-after": "8" }) }, { status: 200, ok: true }]);
+  const down = await withReadRetry(send, { delayMs: 0 });
+  assert(down.status === 503 && send.calls === 1, "a DB-down 503 is not retried");
+  assert(dbDownForMs() > 6000 && dbDownForMs() <= 8000, "DB-down window follows Retry-After");
+  send = scripted([{ status: 503 }, { status: 200, ok: true }]);
+  const other = await withReadRetry(send, { delayMs: 0 });
+  assert(other.status === 503 && send.calls === 1, "while the DB is down no other read retries either");
+  __resetDbState();
+  send = scripted([{ status: 503 }, { status: 200, ok: true }]);
+  assert((await withReadRetry(send, { delayMs: 0 })).status === 200 && send.calls === 2, "after the window, 503s retry again");
+  send = scripted([{ status: 200, ok: true, headers: headers({}) }]);
+  assert((await withReadRetry(send, { delayMs: 0 })).status === 200 && dbDownForMs() === 0, "healthy answers leave no window");
+}
 
 console.log("transportRetry.selftest.mjs ok");

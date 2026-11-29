@@ -37,5 +37,19 @@ const { lastSeenByUserId } = require("../runtime/sharedState");
   assert.strictEqual(calls.length, 2, "a forced touch writes at once");
   assert.deepStrictEqual(calls[1].ids, ["u4"]);
   assert.strictEqual(await flushLastSeen(), 0, "nothing left queued");
+
+  // DB incident 29 Nov 2026: a deploy disconnects everybody at once. Disconnects ("urgent")
+  // skip the throttle but share ONE statement, flushed within a few seconds.
+  const { URGENT_FLUSH_MS, MIN_INTERVAL_MS } = require("../lib/presenceTouch");
+  assert.ok(MIN_INTERVAL_MS >= 10 * 60_000, "a connected user is written at most every 10 min");
+  const before = calls.length;
+  for (const id of ["u1", "u2", "u3", "u5", "u6"]) await touchLastSeen(id, { urgent: true });
+  assert.strictEqual(calls.length, before, "urgent touches are queued, not written one by one");
+  await new Promise((r) => setTimeout(r, URGENT_FLUSH_MS + 200));
+  assert.strictEqual(calls.length, before + 1, "one statement for every disconnect of the wave");
+  assert.deepStrictEqual(calls[before].ids.sort(), ["u1", "u2", "u3", "u5", "u6"]);
+  // Throttled again right after: a reconnecting socket does not write.
+  await touchLastSeen("u5");
+  assert.strictEqual(await flushLastSeen(), 0, "a touch right after a write stays in memory");
   console.log("presenceTouchBatch.unit: ok");
 })().catch((e) => { console.error(e); process.exit(1); });

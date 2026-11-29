@@ -91,6 +91,10 @@ async function requireAuth(req, res, next) {
     }
     const session = await sessionAllowed(decoded);
     if (session.code === "SESSION_CHECK_FAILED") {
+      // The database could not answer: say when to come back (clients stop retrying,
+      // src/api/transportRetry.js) instead of inviting six quick retries per request.
+      res.setHeader("Retry-After", String(Math.max(3, require("../lib/dbLoad/dbBreaker").breaker.retryAfterSec())));
+      res.setHeader("X-Descall-Db", "down");
       return res.status(503).json({
         error: "Could not verify your session. Try again.",
         code: "SESSION_CHECK_FAILED",

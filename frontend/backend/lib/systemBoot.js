@@ -4,7 +4,8 @@
  * Process starts and restarts for the Sistem page (Draft A): "Son yeniden başlatmalar",
  * the availability figure on the uptime tile, and the version chips in the header.
  * Table public.system_boots (supabase/migrations/20261115_system_control_center.sql).
- * Each start inserts a row and moves last_beat_at every 15 s; the next start reads the
+ * Each start inserts a row and moves last_beat_at every 60 s (15 s before the DB incident of
+ * 29 Nov 2026; a deploy writes a last beat on SIGTERM, finalBeat); the next start reads the
  * previous row: downtime = start - (exit_at || last_beat_at), cause = admin (the safe
  * restart wrote exit_*), deploy (new commit) or auto. Without the table everything
  * still works for this process; the history is empty and `persistent` is false.
@@ -13,7 +14,7 @@
 const crypto = require("crypto");
 
 const TABLE = "system_boots";
-const BEAT_MS = 15_000;
+const BEAT_MS = 60_000;
 const PAUSE_MS = 10 * 60 * 1000;
 
 const BOOT_ID = crypto.randomUUID();
@@ -139,6 +140,18 @@ async function register(client) {
   return current;
 }
 
+/** A deploy / SIGTERM: one last beat so the downtime of the next start stays exact. */
+async function finalBeat() {
+  if (!current || !persistent()) return;
+  const at = new Date().toISOString();
+  current.last_beat_at = at;
+  try {
+    await db.from(TABLE).update({ last_beat_at: at }).eq("id", BOOT_ID);
+  } catch {
+    /* best effort */
+  }
+}
+
 /** The safe restart writes who and why on this process's row just before it exits. */
 async function markExit({ actor, reason, meta = {} } = {}) {
   const at = new Date().toISOString();
@@ -226,6 +239,7 @@ module.exports = {
   BOOT_ID,
   register,
   markExit,
+  finalBeat,
   recent,
   info,
   causeOf,

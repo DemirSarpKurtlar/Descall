@@ -49,6 +49,11 @@ const ALL_COSMETIC_KEYS = [
 /** Market 2.0 voice cosmetics: shown to everyone in voice channels and calls. */
 const VOICE_COSMETIC_KEYS = ["equippedVoiceTile", "equippedJoinSound"];
 
+function isMissingColumnError(error) {
+  const code = String(error?.code || "");
+  return code === "42703" || code === "PGRST204" || /column .* does not exist|schema cache/i.test(String(error?.message || ""));
+}
+
 function normalizeProfileRow(row) {
   if (!row) return null;
   return {
@@ -245,7 +250,9 @@ async function loadUserProfile(userId, { withCosmetics = true } = {}) {
     .eq("id", userId)
     .single());
 
-  if (error) {
+  // Only a missing column (migration not applied) earns the narrower second query; a slow or
+  // failing database would otherwise get every profile read twice (DB incident 29 Nov 2026).
+  if (error && isMissingColumnError(error)) {
     ({ data, error } = await supabase
       .from("users")
       .select("id, username, avatar_url, display_name, updated_at, is_admin")
