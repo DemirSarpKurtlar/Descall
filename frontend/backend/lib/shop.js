@@ -149,9 +149,16 @@ function decodeDataImage(url) {
 let catalogCache = null; // { at, items, assetsById }
 let catalogLoading = null;
 
+// Equipped-item rows by id (DB incident 29 Nov 2026): every profile / friend list / socket
+// connect looked the same few rows up again, with their inline SVG assets (the heaviest
+// shop_items columns). Same rows, same shape; dropped with the catalog on every item edit.
+const ITEM_ROW_TTL_MS = 5 * 60_000;
+const itemRowCache = new Map(); // id -> { at, item }
+
 /** Drop the in-memory catalog so the next request re-reads shop_items. */
 function invalidateCatalogCacheLocal() {
   catalogCache = null;
+  itemRowCache.clear();
 }
 // Hybrid server: clearing this cache also clears it on the other nodes (no-op on a single node).
 const invalidateCatalogCache = require("./cluster").linkInvalidate("shopCatalog", invalidateCatalogCacheLocal);
@@ -829,11 +836,25 @@ async function getEquippedCosmeticsForUsers(userIds) {
   }
   const byId = new Map();
   if (itemIds.size) {
-    const { data: shopRows } = await supabase
-      .from("shop_items")
-      .select(ITEM_COLUMNS)
-      .in("id", [...itemIds]);
-    for (const item of shopRows || []) byId.set(item.id, normalizeItem(item));
+    const now = Date.now();
+    const missing = [];
+    for (const id of itemIds) {
+      const hit = itemRowCache.get(id);
+      if (hit && now - hit.at < ITEM_ROW_TTL_MS) byId.set(id, { ...hit.item });
+      else missing.push(id);
+    }
+    if (missing.length) {
+      const { data: shopRows } = await supabase
+        .from("shop_items")
+        .select(ITEM_COLUMNS)
+        .in("id", missing);
+      for (const item of shopRows || []) {
+        const normalized = normalizeItem(item);
+        byId.set(item.id, normalized);
+        itemRowCache.set(item.id, { at: now, item: { ...normalized } });
+      }
+      while (itemRowCache.size > 2000) itemRowCache.delete(itemRowCache.keys().next().value);
+    }
     // Market 2.0 badges show their name as a tooltip: give the lean record the 7-language name.
     if ([...byId.values()].some((i) => i.category === "profile_badge" && isShop2Sku(i.sku))) {
       try {

@@ -29,6 +29,12 @@ export function useOnboarding() {
 }
 
 const STATE_POLL_MS = 60_000;
+const STATE_REST_POLL_MS = 5 * 60_000;
+const VIS_REFRESH_MIN_MS = 10_000;
+/** 80-120 % of `ms`. */
+function jitter(ms) {
+  return Math.round(ms * (0.8 + Math.random() * 0.4));
+}
 const PREVIEW_POLL_MS = 8_000;
 const TRACK_POLL_MS = 6_000;
 const TRACK_FOR_MS = 5 * 60_000;
@@ -157,21 +163,35 @@ export function OnboardingProvider({
   }, [meId, load]);
 
   const live = status === "ready" && Boolean(data?.inWindow);
+  // DB incident 29 Nov 2026: a hidden or finished dashboard polls every 5 min, and every
+  // wait is jittered, so the polls of all new accounts never line up.
+  const resting = live && data?.active === false;
   useEffect(() => {
     if (!live) return undefined;
-    const tick = () => {
-      if (visible()) void load({ quiet: true });
+    let timer = null;
+    let lastLoad = Date.now();
+    const pollMs = resting ? STATE_REST_POLL_MS : STATE_POLL_MS;
+    const quietLoad = () => {
+      lastLoad = Date.now();
+      void load({ quiet: true });
     };
-    const id = setInterval(tick, STATE_POLL_MS);
+    const schedule = () => {
+      timer = setTimeout(() => {
+        if (visible()) quietLoad();
+        schedule();
+      }, jitter(pollMs));
+    };
+    schedule();
     const onVis = () => {
-      if (visible()) void load({ quiet: true });
+      // Back on screen: refresh, unless the last load is only seconds old.
+      if (visible() && Date.now() - lastLoad > VIS_REFRESH_MIN_MS) quietLoad();
     };
     document.addEventListener?.("visibilitychange", onVis);
     return () => {
-      clearInterval(id);
+      clearTimeout(timer);
       document.removeEventListener?.("visibilitychange", onVis);
     };
-  }, [live, load]);
+  }, [live, resting, load]);
 
   // ---- socket: rewards and the first-hello celebration
   useEffect(() => {

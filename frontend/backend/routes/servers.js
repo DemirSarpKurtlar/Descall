@@ -1312,23 +1312,9 @@ async function buildMyServerList(userId) {
     };
     const [serversRes, memberCounts, channelRows] = await Promise.all([
       supabase.from("servers").select("*").in("id", ids),
-      // Exact head counts, 8 at a time (one row per member was cut at 1000 rows).
-      (async () => {
-        const out = [];
-        let next = 0;
-        const worker = async () => {
-          while (next < ids.length) {
-            const id = ids[next++];
-            const { count } = await supabase
-              .from("server_members")
-              .select("user_id", { count: "exact", head: true })
-              .eq("server_id", id);
-            out.push([id, count || 0]);
-          }
-        };
-        await Promise.all(Array.from({ length: Math.min(8, ids.length) }, worker));
-        return out;
-      })(),
+      // Exact head counts, 8 at a time (one row per member was cut at 1000 rows), shared by
+      // every member for a minute (lib/serverMemberCounts.js, DB incident 29 Nov 2026).
+      require("../lib/serverMemberCounts").memberCounts(ids),
       pagedOrNull("channel", () =>
         selectAllIn(supabase, "server_channels", "*", (q) => q.order("id", { ascending: true }), "server_id", ids)
       ),
@@ -2266,8 +2252,10 @@ async function insertJoinMembership(serverId, userId, { listPosition, temporary 
     if (String(error.code) === "23505") return { alreadyMember: true };
     throw error;
   }
+  require("../lib/serverMemberCounts").forgetMemberCount(serverId);
   const undo = async () => {
     await supabase.from("server_members").delete().eq("server_id", serverId).eq("user_id", userId);
+    require("../lib/serverMemberCounts").forgetMemberCount(serverId);
   };
   const { data: ban } = await supabase
     .from("server_bans")

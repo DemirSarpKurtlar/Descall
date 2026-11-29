@@ -73,6 +73,7 @@ const birthCache = new Map();
 
 function forgetBirthDateCache(userId) {
   birthCache.delete(String(userId));
+  birthInflight.delete(String(userId));
 }
 
 /** userId -> true once deletion has been requested for an under-13 account this process. */
@@ -122,15 +123,28 @@ async function enforceChildClosure(userId) {
   };
 }
 
+// One lookup per user in flight: a reconnect wave asks for the same row from every
+// request and socket of that user at once (DB incident 29 Nov 2026).
+const birthInflight = new Map();
+
 async function getBirthDate(userId) {
   const key = String(userId);
   const hit = birthCache.get(key);
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.value;
-  const { data, error } = await supabase.from("users").select("birth_date").eq("id", userId).maybeSingle();
-  if (error) throw error;
-  const value = data?.birth_date || null;
-  birthCache.set(key, { value, at: Date.now() });
-  return value;
+  const running = birthInflight.get(key);
+  if (running) return running;
+  const pending = (async () => {
+    const { data, error } = await supabase.from("users").select("birth_date").eq("id", userId).maybeSingle();
+    if (error) throw error;
+    const value = data?.birth_date || null;
+    // A forget() while this was in flight wins.
+    if (birthInflight.get(key) === pending) birthCache.set(key, { value, at: Date.now() });
+    return value;
+  })().finally(() => {
+    if (birthInflight.get(key) === pending) birthInflight.delete(key);
+  });
+  birthInflight.set(key, pending);
+  return pending;
 }
 
 /** Casino needs a known birth date and 18+. */

@@ -10,8 +10,40 @@ const { revokedSessionIds } = require("../runtime/sharedState");
  * only rejects session-less tokens issued after the release.
  */
 const SESSION_LESS_ACCEPT_BEFORE_MS = Date.parse("2026-10-11T12:00:00.000Z");
-const CACHE_MS = 20 * 1000;
-const cache = new Map();
+// DB incident 29 Nov 2026: every REST call and socket handshake of a reconnect wave asked
+// for the same row at once. One load per user in flight (single flight), 60 s TTL (sign-out
+// and dropped sessions are also in revokedSessionIds and invalidate the entry), the last
+// known list for 10 min while the database fails (no 503 storm from a slow database), and
+// an unknown sid re-reads once (a session created a moment ago on another node).
+const CACHE_MS = 60 * 1000;
+const STALE_MS = 10 * 60 * 1000;
+const RECHECK_AFTER_MS = 3 * 1000;
+const { createCachedLoader } = require("./dbLoad/cachedLoader");
+let nowOverride = null;
+const clock = () => (nowOverride ? nowOverride() : Date.now());
+const cache = createCachedLoader({
+  name: "sessions",
+  ttlMs: CACHE_MS,
+  staleMs: STALE_MS,
+  max: 50_000,
+  now: clock,
+  load: async (userId) => {
+    const { data, error } = await supabase
+      .from("users")
+      .select("active_sessions")
+      .eq("id", userId)
+      .maybeSingle();
+    if (error) throw error;
+    return {
+      at: clock(),
+      ids: new Set(
+        (Array.isArray(data?.active_sessions) ? data.active_sessions : [])
+          .map((s) => s && s.id)
+          .filter(Boolean)
+      ),
+    };
+  },
+});
 
 function decideSession(decoded, { cutoffMs = SESSION_LESS_ACCEPT_BEFORE_MS, activeIds = null } = {}) {
   if (!decoded || decoded.pending2fa) return { ok: false, code: "SESSION_REQUIRED" };
@@ -27,7 +59,7 @@ function decideSession(decoded, { cutoffMs = SESSION_LESS_ACCEPT_BEFORE_MS, acti
 }
 
 function invalidateSessionCacheLocal(userId) {
-  if (userId) cache.delete(userId);
+  if (userId) cache.invalidate(userId);
 }
 // Hybrid server: clearing this cache also clears it on the other nodes (no-op on a single node).
 const invalidateSessionCache = require("./cluster").linkInvalidate("sessionCache", invalidateSessionCacheLocal);
@@ -39,22 +71,14 @@ function noteDroppedSessions(userId, ids) {
   }
 }
 
-async function loadActiveIds(userId, now = Date.now()) {
-  const hit = cache.get(userId);
-  if (hit && now - hit.at < CACHE_MS) return hit.ids;
-  const { data, error } = await supabase
-    .from("users")
-    .select("active_sessions")
-    .eq("id", userId)
-    .maybeSingle();
-  if (error) throw error;
-  const ids = new Set(
-    (Array.isArray(data?.active_sessions) ? data.active_sessions : [])
-      .map((s) => s && s.id)
-      .filter(Boolean)
-  );
-  cache.set(userId, { ids, at: now });
-  return ids;
+async function loadActiveIds(userId, { sid = null } = {}) {
+  const entry = await cache.get(userId);
+  if (sid && !entry.ids.has(sid) && clock() - entry.at >= RECHECK_AFTER_MS) {
+    // Not in a list read a while ago: read once more before calling it signed out.
+    cache.invalidate(userId);
+    return (await cache.get(userId)).ids;
+  }
+  return entry.ids;
 }
 
 async function sessionAllowed(decoded) {
@@ -64,7 +88,7 @@ async function sessionAllowed(decoded) {
   const preliminary = decideSession(decoded);
   if (!preliminary.needsLookup) return preliminary;
   try {
-    const ids = await loadActiveIds(decoded.sub);
+    const ids = await loadActiveIds(decoded.sub, { sid: decoded.sid });
     return decideSession(decoded, { activeIds: ids });
   } catch (err) {
     console.error("[session] active session lookup failed:", err?.message || err);
@@ -79,4 +103,8 @@ module.exports = {
   invalidateSessionCache,
   noteDroppedSessions,
   loadActiveIds,
+  __setNowForTests: (fn) => {
+    nowOverride = fn || null;
+  },
+  _cacheForTests: cache,
 };
