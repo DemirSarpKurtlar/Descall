@@ -21,5 +21,9 @@ export const USET_RU = {
   },
   "notify": {
     "loadFailed": "Не удалось загрузить эти настройки."
+  },
+  "security": {
+    "sessionsFailed": "Не удалось загрузить сеансы.",
+    "blockedFailed": "Не удалось загрузить список заблокированных."
   }
 };

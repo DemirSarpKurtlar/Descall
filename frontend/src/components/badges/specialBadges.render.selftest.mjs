@@ -238,6 +238,16 @@ html = render.settings({ me });
 has(html, /İsminin yanında/);
 has(html, /Yalnızca ülke rozeti/);
 has(html, /bs-card selected/);
+// The "country only" card never repeats its title as the subtitle (a flag item without a name),
+// and names a real flag row in the UI language without the stored flag emoji.
+assert.equal(text(html).split("Yalnızca ülke rozeti").length - 1, 1, "mode title shown once");
+const meFlag = { ...me, equippedCountry: { id: "country-tr", category: "countries", country_code: "TR", name: "\u{1F1F9}\u{1F1F7} Türkiye" } };
+has(text(render.settings({ me: meFlag })), /Yalnızca ülke rozeti Türkiye/);
+has(text(render.settings({ me: meFlag }, "de")), /Türkei/);
+// Badges not loaded yet: placeholder cards (aria-busy), not an empty "0" section.
+html = render.settings({ me: { id: "00000000-0000-4000-8000-0000000000ff", username: "yeni" } });
+has(html, /aria-busy="true"/);
+has(html, /bs-skel/);
 html = render.admin({ me });
 has(html, /mt-kpi/);
 
