@@ -64,7 +64,7 @@ assert.deepEqual(frVous.map(([k, v]) => `${k}: ${v.slice(0, 90)}`), [], "French 
 
 // ---- 3. English left in a translation -----------------------------------------------------
 // Names that are the same in every language.
-const SAME_EVERYWHERE = /^(App Store|Google Play|Google Ads|Apple Watch|Apple Search Ads|Bing \/ Microsoft Ads|Brave Search|Hacker News|Microsoft Store|Product Hunt|Yandex Direct|Windows Hello|Descall Ultra|Descall Admin|Descall System|Admin Token|Claude Code|Claude Desktop|Claude Code, Claude Desktop, curl|iOS Liquid Glass|Desktop Liquid Glass|Edge realtime( \(Cloudflare\))?|Bug Hunter( \{level\})?|Elif Kaya|Key Value \{used\} \/ \{max\} MB|Google auth|User Agent:|Front end \{v\}|Pull requests|Feature flags|Noise gate|\{user\} · code correct|Descall hype|Ekran kalitesi|Discord muadili ne demek, Descall uygun mu\?|ONE DESCOIN · MMXXVI · .*)$/;
+const SAME_EVERYWHERE = /^(App Store|Google Play|Google Ads|Apple Watch|Apple Search Ads|Bing \/ Microsoft Ads|Bing Ads|Brave Search|Hacker News|Microsoft Store|Product Hunt|Yandex Direct|Windows Hello|Descall Ultra|Descall Admin|Descall System|Admin Token|Claude Code|Claude Desktop|Claude Code, Claude Desktop, curl|iOS Liquid Glass|Desktop Liquid Glass|Edge realtime( \(Cloudflare\))?|Bug Hunter( \{level\})?|Elif Kaya|Key Value \{used\} \/ \{max\} MB|Google auth|User Agent:|Front end \{v\}|Pull requests|Feature flags|Noise gate|\{user\} · code correct|Descall hype|Ekran kalitesi|Discord muadili ne demek, Descall uygun mu\?|ONE DESCOIN · MMXXVI · .*)$/;
 // Shop item names are product names (same in the store in every language).
 const PRODUCT_NAME = /^shopItems\./;
 for (const locale of ["tr", "de", "es", "fr", "pt-BR", "ru"]) {

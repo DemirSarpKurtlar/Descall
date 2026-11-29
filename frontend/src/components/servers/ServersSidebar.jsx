@@ -2301,7 +2301,7 @@ function ServerVoiceUserRow({ member, stream = null, size = 22, linkQuality = ""
         </span>
       ) : null}
       {member?.isScreenSharing ? (
-        <span className="server-voice-user-live" title={t("svoice.sharingScreen")} aria-label={t("svoice.sharingScreen")}>
+        <span className="server-voice-user-live" role="img" title={t("svoice.sharingScreen")} aria-label={t("svoice.sharingScreen")}>
           {t("Live")}
         </span>
       ) : null}

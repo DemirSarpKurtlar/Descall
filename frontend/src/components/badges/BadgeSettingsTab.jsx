@@ -93,7 +93,7 @@ export default function BadgeSettingsTab({ me }) {
       <section className="us-section">
         <h4 className="us-section-label">{t("badges.sectionOwned")} <span className="tnum bs-count">{owned.length}</span></h4>
         {meId && !data && !error ? (
-          <div className="bs-grid" aria-busy="true" aria-label={t("badges.loading")}>
+          <div className="bs-grid" role="status" aria-busy="true" aria-label={t("badges.loading")}>
             <span className="skeleton-line bs-skel" aria-hidden="true" />
             <span className="skeleton-line bs-skel" aria-hidden="true" />
           </div>
