@@ -1,7 +1,6 @@
 /** Mesa de moderación ("modDesk.*", components/admin/moderation/). Same keys in every modDesk.<locale>.js. */
 export const MOD_DESK_ES = {
   title: "Moderación",
-  subtitle: "Baneos, silencios y filtros de contenido en una sola mesa",
   refresh: "Actualizar",
   retry: "Reintentar",
   loading: "Cargando…",

@@ -1,7 +1,6 @@
 /** Table de modération ("modDesk.*", components/admin/moderation/). Same keys in every modDesk.<locale>.js. */
 export const MOD_DESK_FR = {
   title: "Modération",
-  subtitle: "Bannissements, mises en sourdine et filtres de contenu sur une seule table",
   refresh: "Actualiser",
   retry: "Réessayer",
   loading: "Chargement…",

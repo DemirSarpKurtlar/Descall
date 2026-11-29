@@ -1,7 +1,6 @@
 /** Yönetici Paneli › Kullanıcı dosyası ("dossier.*"). Same keys in every dossier.<locale>.js. */
 export const DOSSIER_TR = {
   "title": "Kullanıcı dosyası",
-  "subtitle": "Kim olduğu, oturumları, bağlantılı hesapları, cüzdanı ve yaptırımları tek sayfada",
   "actions": "Kullanıcı işlemleri",
   "retry": "Tekrar dene",
   "loading": "Yükleniyor…",

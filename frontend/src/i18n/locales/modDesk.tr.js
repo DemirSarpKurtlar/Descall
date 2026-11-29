@@ -1,7 +1,6 @@
 /** Moderasyon İşlem masası ("modDesk.*", components/admin/moderation/). Same keys in every modDesk.<locale>.js. */
 export const MOD_DESK_TR = {
   title: "Moderasyon",
-  subtitle: "Yasaklama, susturma ve içerik filtreleri tek masada",
   refresh: "Yenile",
   retry: "Tekrar dene",
   loading: "Yükleniyor…",
