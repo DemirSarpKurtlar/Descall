@@ -10,6 +10,7 @@ import { MoreHorizontal, Server, Undo2, Layers } from "../../ui/Icon.jsx";
 import { ActionChip, Av } from "./AuditUi.jsx";
 import { SEV_TONE, clock, handle, mergedCount, targetOf } from "./auditModel.js";
 import { detailText, relText, sentenceText } from "./auditText.js";
+import { contextMenuPoint } from "../../../lib/contextMenuPlacement";
 
 export default function AuditTable({ entries, users, servers, loading, err, onRetry, selectedId, onSelect, onOpen, onMenu, anomalySeries, freshIds, undoneMap, now, t, locale, catLabel, onUserClick }) {
   const bodyRef = useRef(null);
@@ -91,7 +92,7 @@ export default function AuditTable({ entries, users, servers, loading, err, onRe
               onContextMenu={(ev) => {
                 ev.preventDefault();
                 onSelect(e.id);
-                onMenu(e, { x: ev.clientX, y: ev.clientY });
+                onMenu(e, contextMenuPoint(ev));
               }}
               onKeyDown={(ev) => {
                 if (ev.target !== ev.currentTarget) return;

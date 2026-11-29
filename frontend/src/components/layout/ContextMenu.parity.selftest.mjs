@@ -42,13 +42,17 @@ for (const [name, fn] of [
   ["GroupContextMenu", convos.slice(convos.indexOf("function GroupContextMenu("), convos.indexOf("function ConfirmDialog("))],
 ]) {
   assert(fn.includes("anchorPoint"), `${name} must accept a pointer anchor`);
-  assert(fn.includes("window.innerWidth") && fn.includes("window.innerHeight"), `${name} must stay inside the viewport`);
+  assert(fn.includes("placeRowMenuAt(anchorPoint"), `${name} must place a pointer menu with the shared placement`);
+  assert(fn.includes("maxHeight: position.maxHeight"), `${name} must scroll when taller than the window`);
 }
+const rowPlace = convos.slice(convos.indexOf("function placeRowMenuAt("), convos.indexOf("function DmContextMenu("));
+assert(rowPlace.includes("placeContextMenu(") && rowPlace.includes("window.innerWidth") && rowPlace.includes("window.innerHeight"), "row menus must stay inside the viewport (lib/contextMenuPlacement.js)");
 
 // ── server channels ────────────────────────────────────────────────────────
 const channelRow = servers.slice(servers.indexOf("function ChannelRow("), servers.indexOf("function CursorContextMenu("));
 assert(/onContextMenu=\{\(e\) => \{[\s\S]{0,420}onOpenMenuAt\(\)/.test(channelRow), "right-click on a channel row must force-open its menu");
-assert(channelRow.includes("setCursorPoint({ x: e.clientX, y: e.clientY })"), "the channel menu must open at the pointer on right-click");
+assert(channelRow.includes("const at = contextMenuAnchor(e);") && channelRow.includes("setCursorPoint({ x: at.x, y: at.y, rect: at.rect })"), "the channel menu must open at the pointer on right-click");
+assert(channelRow.includes("placeContextMenu({"), "the channel menu must use the shared placement");
 assert(count(channelRow, 'className="server-channel-menu is-ported"') === 1, "kebab and right-click must share one channel menu");
 for (const action of ["Mute channel", "Channel access", "Edit channel", "Delete channel"]) {
   assert(channelRow.includes(`t("${action}")`), `channel menu must still offer ${action}`);
@@ -60,14 +64,15 @@ const catMenu = servers.slice(servers.indexOf("const renderCategoryMenu"), serve
 for (const action of ["Create channel", "Channel access", "Edit category", "Delete category"]) {
   assert(catMenu.includes(`t("${action}")`), `category right-click menu must offer ${action}`);
 }
-assert(/onContextMenu=\{\(e\) => \{[\s\S]{0,260}setCatMenu\(\{ node, x: e\.clientX, y: e\.clientY \}\)/.test(servers), "right-click on a category row must open the category menu at the pointer");
+assert(/onContextMenu=\{\(e\) => \{[\s\S]{0,260}setCatMenu\(\{ node, \.\.\.menuPointOf\(e\) \}\)/.test(servers), "right-click on a category row must open the category menu at the pointer");
 
 // ── server list rows ───────────────────────────────────────────────────────
 const serverMenu = servers.slice(servers.indexOf("const renderServerRowMenu"), servers.indexOf("const renderFolderMenu"));
 for (const action of ["Open server", "Move to folder", "Unfiled", "Delete server", "Leave server"]) {
   assert(serverMenu.includes(`t("${action}")`), `server row right-click menu must offer ${action}`);
 }
-assert(/onContextMenu=\{\(e\) => \{[\s\S]{0,260}setServerMenu\(\{ server, x: e\.clientX, y: e\.clientY \}\)/.test(servers), "right-click on a server row must open its menu at the pointer");
+assert(/onContextMenu=\{\(e\) => \{[\s\S]{0,260}setServerMenu\(\{ server, \.\.\.menuPointOf\(e\) \}\)/.test(servers), "right-click on a server row must open its menu at the pointer");
+assert(/const menuPointOf = \(e\) => \{\s*const a = contextMenuAnchor\(e\);/.test(servers), "server list menus take the pointer (keyboard: the row) from contextMenuAnchor");
 assert(count(servers, "renderLeaveDeleteConfirm()") === 2, "leave/delete confirmation must render in both the list and in-server views");
 
 // folder headers: the hover-only trash button must be mirrored too
@@ -80,6 +85,6 @@ assert(cursorMenu.includes("createPortal"), "the context menu must portal out of
 assert(cursorMenu.includes('"Escape"'), "Escape must close the context menu");
 assert(cursorMenu.includes('addEventListener("mousedown"'), "an outside click must close the context menu");
 assert(cursorMenu.includes('addEventListener("scroll"'), "scrolling must dismiss the context menu");
-assert(cursorMenu.includes("window.innerWidth") && cursorMenu.includes("window.innerHeight"), "the context menu must flip inside the viewport");
+assert(cursorMenu.includes("useContextMenuPlacement(ref, { x, y, rect: anchorRect })"), "the context menu must flip inside the viewport (shared placement)");
 
 console.log("ContextMenu.parity.selftest.mjs: ok");

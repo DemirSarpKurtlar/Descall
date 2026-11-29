@@ -124,6 +124,40 @@
 }
 /* Opens above the bar when the list (or the floating composer) leaves no room below. */
 .mhb-more.flip-up { top: auto; bottom: calc(100% + 6px); transform-origin: 100% 100%; }
+/* Desktop right-click on a message: the same menu at the pointer. left / top / max-height
+   come from lib/contextMenuPlacement.js; a menu taller than the window scrolls. */
+.mhb-more.mhb-ctx {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: auto;
+  bottom: auto;
+  z-index: 12000;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.mhb-ctx-react {
+  display: flex;
+  gap: 2px;
+  padding: 2px 2px 6px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+.mhb-ctx-emoji {
+  flex: 1 0 32px;
+  height: 34px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  font-size: var(--fs-17);
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 120ms ease-out, transform 140ms ease-out;
+}
+.mhb-ctx-emoji:hover, .mhb-ctx-emoji:focus-visible { background: rgba(255, 255, 255, 0.1); outline: none; }
+.mhb-ctx-emoji:active { transform: scale(0.9); transition-duration: 70ms; }
+:root[data-theme="light"] .mhb-ctx-react { border-bottom-color: rgba(0, 0, 0, 0.1); }
+:root[data-theme="light"] .mhb-ctx-emoji:hover { background: rgba(0, 0, 0, 0.06); }
 .mhb-mi {
   display: flex;
   align-items: center;

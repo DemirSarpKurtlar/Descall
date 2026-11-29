@@ -56,6 +56,7 @@ import { touchLongPressHandlers } from "../../lib/touchLongPress.js";
 import useGlassUi from "../../hooks/useGlassUi";
 import { requestChatPrefetch } from "../../lib/chatPrefetch";
 import { isContextMenuKey, menuArrowKeys, useKeyboardMenuFocus } from "../../lib/menuKeys";
+import { contextMenuAnchor, placeContextMenu } from "../../lib/contextMenuPlacement";
 import { friendMatcher, foldIncludes } from "../../lib/friendFilter";
 import WinbackCallCard from "../reengage/WinbackCallCard.jsx";
 
@@ -804,7 +805,8 @@ function DMList({ dms, activeDmUser, onlineUsers, expanded, onToggle, onDmSelect
       e.preventDefault();
       e.stopPropagation();
       kbdMenuRef.current = { id: dm.id, at: Date.now() };
-      setMenuPoint(null);
+      // Keyboard: under the focused row (no pointer to open at).
+      setMenuPoint({ id: dm.id, ...contextMenuAnchor(e, e.currentTarget) });
       setOpenMenuId(dm.id);
     },
     keyboardMenu: (dm) => kbdMenuRef.current.id === dm.id,
@@ -1168,6 +1170,17 @@ function DmRowFront({
   );
 }
 
+/**
+ * Right-click / long-press / keyboard placement for the DM and group row menus
+ * (lib/contextMenuPlacement.js): top-left at the point, flipped and clamped at the window
+ * edges, scrolling when taller than the window. `rect` (keyboard: the focused row) and
+ * `top` (a trigger button's top edge) make a flipped menu sit above the element.
+ */
+function placeRowMenuAt(point, w, h, margin) {
+  const rect = point.rect || (point.top != null ? { left: point.x, bottom: point.y, top: point.top - 6 } : null);
+  return placeContextMenu({ x: point.x, y: point.y, anchorRect: rect, width: w, height: h, viewportWidth: window.innerWidth, viewportHeight: window.innerHeight, margin });
+}
+
 function DmContextMenu({ dm, unread, onClose, onAction, anchorRef, anchorPoint = null, fromKeyboard = false }) {
   const t = useT();
   const blockedIds = useBlockedUserIds();
@@ -1186,13 +1199,8 @@ function DmContextMenu({ dm, unread, onClose, onAction, anchorRef, anchorPoint =
 
     // Right-click → open at the pointer, flipping at the viewport edges.
     if (anchorPoint) {
-      let left = anchorPoint.x;
-      let top = anchorPoint.y;
-      if (left + w > window.innerWidth - pad) left = anchorPoint.x - w;
-      if (top + h > window.innerHeight - pad) top = anchorPoint.y - h;
-      left = Math.max(pad, Math.min(left, window.innerWidth - w - pad));
-      top = Math.max(pad, Math.min(top, window.innerHeight - h - pad));
-      setPosition({ top, left, origin: rowMenuOrigin(anchorPoint.x, anchorPoint.y, left, top, w, h), visibility: "visible" });
+      const p = placeRowMenuAt(anchorPoint, w, Math.max(h, menu.scrollHeight || 0), pad);
+      setPosition({ top: p.top, left: p.left, maxHeight: p.maxHeight, origin: rowMenuOrigin(anchorPoint.x, anchorPoint.y, p.left, p.top, w, Math.min(h, p.maxHeight)), visibility: "visible" });
       return;
     }
 
@@ -1242,6 +1250,7 @@ function DmContextMenu({ dm, unread, onClose, onAction, anchorRef, anchorPoint =
         position: "fixed",
         top: position.top,
         left: position.left,
+        maxHeight: position.maxHeight,
         visibility: position.visibility,
         transformOrigin: position.origin,
         zIndex: 10000,
@@ -1252,7 +1261,8 @@ function DmContextMenu({ dm, unread, onClose, onAction, anchorRef, anchorPoint =
         borderRadius: 12,
         boxShadow: "0 12px 40px rgba(0, 0, 0, 0.45)",
         minWidth: 180,
-        overflow: "hidden",
+        overflowX: "hidden",
+        overflowY: "auto",
       }}
       onClick={(e) => e.stopPropagation()}
     >
@@ -1352,14 +1362,8 @@ function GroupContextMenu({ group, onClose, onLeave, onRename, onAddMember, onIn
 
     // Pointer / long-press / "Daha fazla" → anchored at that point, like a native context menu.
     if (anchorPoint) {
-      let left = anchorPoint.x;
-      let top = anchorPoint.y;
-      if (left + w > window.innerWidth - pad) left = anchorPoint.x - w;
-      // A trigger button passes its top edge so a flipped menu sits above it, not over it.
-      if (top + h > window.innerHeight - pad) top = (anchorPoint.top ?? anchorPoint.y) - h - (anchorPoint.top != null ? 6 : 0);
-      left = Math.max(pad, Math.min(left, window.innerWidth - w - pad));
-      top = Math.max(pad, Math.min(top, window.innerHeight - h - pad));
-      setPosition({ top, left, origin: rowMenuOrigin(anchorPoint.x, anchorPoint.y, left, top, w, h), visibility: "visible" });
+      const p = placeRowMenuAt(anchorPoint, w, Math.max(h, menu.scrollHeight || 0), pad);
+      setPosition({ top: p.top, left: p.left, maxHeight: p.maxHeight, origin: rowMenuOrigin(anchorPoint.x, anchorPoint.y, p.left, p.top, w, Math.min(h, p.maxHeight)), visibility: "visible" });
       return undefined;
     }
 
@@ -1465,6 +1469,8 @@ function GroupContextMenu({ group, onClose, onLeave, onRename, onAddMember, onIn
         style={{
           top: position.top,
           left: position.left,
+          maxHeight: position.maxHeight,
+          overflowY: position.maxHeight ? "auto" : undefined,
           visibility: position.visibility,
           transformOrigin: position.origin,
         }}
@@ -1691,7 +1697,7 @@ function GroupList({ groups, friends, activeGroup, expanded, onToggle, onGroupSe
                         e.preventDefault();
                         e.stopPropagation();
                         kbdMenuRef.current = { id: group.id, at: Date.now() };
-                        setMenuPoint(null);
+                        setMenuPoint({ id: group.id, ...contextMenuAnchor(e, e.currentTarget) });
                         setOpenMenuId(group.id);
                       }}
                       {...(isMobile

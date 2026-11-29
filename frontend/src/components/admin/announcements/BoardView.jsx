@@ -10,6 +10,7 @@ import { useRef, useState } from "react";
 import { useLocale } from "../../../context/LocaleContext";
 import { AnnTile } from "../../announcements/AnnGlyph.jsx";
 import { BOARD_COLUMNS, LOCALES, LOCALE_CODE, agoParts, plainText, dropAction, fmtDateTime, fmtNumber, fmtPct, isEveryone, langSummary, seenRate } from "./announcementsModel.js";
+import { contextMenuPoint } from "../../../lib/contextMenuPlacement";
 import { Chip, Ic, Menu } from "./ui.jsx";
 
 const LIMIT = { draft: 8, pending: 6, scheduled: 8, live: 6, ended: 5 };
@@ -75,7 +76,7 @@ function Card({ item, onOpen, onMenu, dragging, setDragging, pendingDrop, t, loc
       }}
       onContextMenu={(e) => {
         e.preventDefault();
-        onMenu(item, ref);
+        onMenu(item, ref, contextMenuPoint(e));
       }}
     >
       {item.status === "pending" ? (

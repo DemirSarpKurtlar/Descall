@@ -55,6 +55,7 @@ import { getToken } from "../../lib/storage";
 import { bindLiveKitVideo } from "../../lib/liveKitVideoBinding";
 import { mergeVoiceRoster } from "../../lib/voiceRoster";
 import { VOICE_GRID_FIT_FROM, avatarSizeFor, fitVoiceGrid, gridBand, sameVoiceGridFit } from "../../lib/voiceGridLayout";
+import { contextMenuPoint } from "../../lib/contextMenuPlacement";
 import { useRumView } from "../../lib/perf/useRumTiming.js";
 
 /**
@@ -234,8 +235,7 @@ const VoiceTile = memo(function VoiceTile({
       isSelf: Boolean(tile.isLocal),
       channelId: tile.channelId,
       sharing: Boolean(tile.sharing),
-      x: event.clientX,
-      y: event.clientY,
+      ...contextMenuPoint(event),
     });
   };
 

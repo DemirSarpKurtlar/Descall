@@ -33,6 +33,8 @@ import ReportUserModal from "../social/ReportUserModal";
 import { confirmToggleBlock, useBlockedUserIds } from "../../lib/blockedUsers";
 import { userTextLang } from "../../lib/userTextLang";
 import useEscapeClose from "../../hooks/useEscapeClose";
+import useContextMenuPlacement from "../../hooks/useContextMenuPlacement";
+import { contextMenuAnchor } from "../../lib/contextMenuPlacement";
 import { getLocale } from "../../i18n/runtime.js";
 import { formatNumber } from "../../i18n/format.js";
 
@@ -71,7 +73,7 @@ export default function ServerMembersPanel({
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [query, setQuery] = useState("");
-  const [menu, setMenu] = useState(null); // { member, x, y }
+  const [menu, setMenu] = useState(null); // { member, anchor: {x, y, rect} }
   const [roleSubmenu, setRoleSubmenu] = useState(false);
   const [timeoutSubmenu, setTimeoutSubmenu] = useState(false);
   const [nickTarget, setNickTarget] = useState(null);
@@ -186,20 +188,14 @@ export default function ServerMembersPanel({
     if (Array.isArray(server?.roles)) setRoles(server.roles);
   }, [server?.roles]);
 
-  // The menu is placed with a guessed height; once it is drawn (and whenever the role or
-  // timeout list expands) measure it and keep it inside the window, scrolling inside when
-  // it is taller than the window. It used to run off the bottom with "Sustur" open.
+  // Right-click / click opens the menu at the pointer (keyboard: under the row), measured
+  // so it flips at the window edges and scrolls inside when taller than the window. It
+  // used to hang under the row with a guessed 420 px height, so near the bottom of the
+  // list it opened far above the pointer (owner report, Nov 2026).
+  useContextMenuPlacement(menuRef, menu?.anchor, { enabled: Boolean(menu), deps: [menu?.member?.userId, roleSubmenu, timeoutSubmenu] });
   useLayoutEffect(() => {
-    const el = menuRef.current;
-    if (!menu || !el || typeof window === "undefined") return;
-    const pad = 8;
-    const vh = window.innerHeight;
-    el.style.maxHeight = `${Math.max(120, vh - pad * 2)}px`;
-    const h = Math.min(el.scrollHeight, vh - pad * 2);
-    el.style.top = `${Math.max(pad, Math.min(menu.y, vh - h - pad))}px`;
-    if (roleSubmenu || timeoutSubmenu) {
-      el.querySelector(".server-member-role-submenu")?.scrollIntoView?.({ block: "nearest" });
-    }
+    if (!menu || !(roleSubmenu || timeoutSubmenu)) return;
+    menuRef.current?.querySelector(".server-member-role-submenu")?.scrollIntoView?.({ block: "nearest" });
   }, [menu, roleSubmenu, timeoutSubmenu]);
 
   useEffect(() => {
@@ -350,16 +346,10 @@ export default function ServerMembersPanel({
   const openMenu = (e, member) => {
     e.preventDefault();
     e.stopPropagation();
-    const rect = e.currentTarget.getBoundingClientRect();
     setRoleSubmenu(false);
     setTimeoutSubmenu(false);
-    const width = 240;
-    const height = 420;
-    setMenu({
-      member,
-      x: Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)),
-      y: Math.max(8, Math.min(rect.bottom + 4, window.innerHeight - height - 8)),
-    });
+    // A finger tap keeps the menu under the row (phone sheet); a mouse opens it at the pointer.
+    setMenu({ member, anchor: contextMenuAnchor(e, e.currentTarget, { touch: "rect" }) });
   };
 
   const copyUsername = async (member) => {
@@ -647,7 +637,6 @@ export default function ServerMembersPanel({
         <div
           ref={menuRef}
           className="server-member-menu"
-          style={{ left: menu.x, top: menu.y }}
           role="menu"
         >
           <button
