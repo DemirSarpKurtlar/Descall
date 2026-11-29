@@ -489,7 +489,7 @@ export const SHOP_DESK_TR = {
     freeze: "Cüzdanı dondur",
     freezeSub: "Harcama ve kazanç durur",
     ban: "Yasakla",
-    banSub: "BanDialog açılır (ortak yasak penceremiz)",
+    banSub: "Yasaklama penceresini açar",
   },
   checkClean: "@{user} artık defterle uyuşuyor",
   checkStill: "@{user} hâlâ uyumsuz: {drift}",

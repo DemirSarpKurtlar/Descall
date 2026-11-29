@@ -91,12 +91,15 @@ import {
   writeAudioPref,
 } from "../lib/callAudioDevices";
 import { createRemoteAudioKeeper, inboundAudioVerdict, pickInboundAudio } from "../lib/remoteAudioKeeper";
+import { playVoiceElement } from "../lib/voicePlayback";
 import { createCallSetupTimeline } from "../lib/callSetupTimeline";
 import { createLocalIceLog } from "../lib/localIceReplay";
 import { createCallTelemetrySender } from "../lib/callTelemetry";
 import { hapticCallConnected, resetCallHaptic } from "../lib/fluid/haptics";
 import { notifyCallAudioSession } from "../lib/voiceActivity";
 import { createCallRecovery } from "../lib/callConnectionMachine";
+import { CONNECT_TIMEOUT_MS } from "../lib/meshLinkWatchdog";
+import { createLinkFailureReporter } from "../lib/linkFailureReport";
 import {
   INCOMING_RING_TIMEOUT_MS,
   createRingChannel,
@@ -392,8 +395,15 @@ export function useCall(socket, callOccupancyRef = null) {
   }, []);
   const replayLocalIceRef = useRef(replayLocalIce);
   replayLocalIceRef.current = replayLocalIce;
+  // One report per failed link with its reason (no-relay, no-remote-cands, ...).
+  const linkReporterRef = useRef(null);
   if (!telemetrySenderRef.current) {
     telemetrySenderRef.current = createCallTelemetrySender({ getSocket: () => socketRef.current });
+    linkReporterRef.current = createLinkFailureReporter({
+      send: (summary) => telemetrySenderRef.current?.send(summary),
+      kind: "dm",
+      platform: callPlatformTag,
+    });
   }
   if (!setupTimelineRef.current) {
     setupTimelineRef.current = createCallSetupTimeline({
@@ -414,6 +424,17 @@ export function useCall(socket, callOccupancyRef = null) {
       isActive: () => modeRef.current === "active" || modeRef.current === "outgoing",
       isDeafened: () => deafenedRef.current,
       log: (...args) => console.info("[CallAudio]", ...args),
+      // Autoplay guard + inbound health check (lib/voicePlayback.js, peerAudioHealth.js).
+      playElement: (el) =>
+        playVoiceElement(el, {
+          source: "dm",
+          peerId: peerRef.current?.id || "dm",
+          getReceiver: () => {
+            const track = remoteStreamRef.current?.getAudioTracks?.()?.[0];
+            return pcRef.current?.getReceivers?.().find((r) => track && r.track === track) || null;
+          },
+          getPc: () => pcRef.current,
+        }),
     });
   }
 
@@ -956,6 +977,8 @@ export function useCall(socket, callOccupancyRef = null) {
       if (pcRef.current !== pc && pcRef.current) return;
       const conn = pc.connectionState;
       const ice = pc.iceConnectionState;
+      if (conn === "connected") linkReporterRef.current?.connected("dm");
+      else if (conn === "failed" || ice === "failed") void linkReporterRef.current?.report("dm", pc, { trigger: "failed" });
       if (ice === "connected" || ice === "completed") setupTimelineRef.current?.mark("ice");
       if ((conn === "disconnected" || conn === "failed") && modeRef.current === "active") {
         setupTimelineRef.current?.count("reconnects");
@@ -1081,7 +1104,30 @@ export function useCall(socket, callOccupancyRef = null) {
       negotiationQueuedRef.current = true;
       void negotiate();
     };
+    // Connect watchdog (voice reliability pass, 28 Nov 2026): both descriptions
+    // set but ICE still "new" / "checking" after CONNECT_TIMEOUT_MS (the other
+    // side's candidates never arrived) never reaches "failed", so the recovery
+    // never ran and the call sat on "Bağlanıyor…". Kick it like a failure.
+    let connectWatchdog = null;
+    const armConnectWatchdog = () => {
+      if (connectWatchdog) clearTimeout(connectWatchdog);
+      connectWatchdog = setTimeout(() => {
+        connectWatchdog = null;
+        if (pcRef.current !== pc || pc.signalingState !== "stable" || !pc.remoteDescription) return;
+        const conn = pc.connectionState;
+        const ice = pc.iceConnectionState;
+        if (conn === "connected" || conn === "closed" || conn === "failed" || conn === "disconnected") return;
+        if (ice === "connected" || ice === "completed") return;
+        if (recovery.stalled()) void linkReporterRef.current?.report("dm", pc, { trigger: "connect-timeout" });
+      }, CONNECT_TIMEOUT_MS);
+    };
     pc.onsignalingstatechange = () => {
+      if (pc.signalingState === "closed") {
+        if (connectWatchdog) clearTimeout(connectWatchdog);
+        connectWatchdog = null;
+        return;
+      }
+      if (pc.signalingState === "stable" && pc.remoteDescription && pc.connectionState !== "connected") armConnectWatchdog();
       if (pc.signalingState === "stable" && negotiationQueuedRef.current) {
         void negotiate();
       }

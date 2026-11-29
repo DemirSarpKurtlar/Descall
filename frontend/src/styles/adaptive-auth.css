@@ -1595,27 +1595,90 @@ a.asu-snip:hover {
   line-height: 1.34;
 }
 
-/* bottom strip: language picker and the live counter */
+/* bottom strip: the language picker and the live counter as a matching pair of glass
+   pills on the card's edges. The counter's place is held from the first frame (last known
+   count from the cache, else a quiet placeholder) and its text fades in, so nothing pops in
+   or moves. No count coming at all: the picker alone, centred. */
 .asu-pfoot {
   flex: none;
-  height: 44px;
+  height: 48px;
   width: 100%;
   max-width: 480px;
   margin: 0 auto 4px;
-  padding: 0 4px;
+  padding: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
 
+.asu-pfoot.is-solo {
+  justify-content: center;
+}
+
+.asu-pfoot .asu-lang,
 .asu-pfoot .asu-herepill {
-  height: 28px;
-  padding: 0 12px 0 10px;
+  height: 36px;
+  border-radius: 18px;
   font-size: var(--fs-13);
+  font-weight: 600;
+  color: var(--asu-t2);
+  background: var(--asu-glass);
+  box-shadow: inset 0 0 0 0.5px var(--asu-glass-ring);
+  backdrop-filter: blur(26px) saturate(190%);
+  -webkit-backdrop-filter: blur(26px) saturate(190%);
+}
+
+.asu-pfoot .asu-lang {
+  padding: 0 12px 0 11px;
+}
+
+.asu-pfoot .asu-herepill {
+  padding: 0 14px 0 12px;
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  animation: asu-fade 0.32s ease both;
+}
+
+.asu-herepill.is-wait,
+.asu-livepill.is-wait {
+  animation: none;
+}
+
+.asu-herepill.is-wait .asu-dot,
+.asu-livepill.is-wait .asu-dot {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.asu-skel {
+  display: block;
+  width: 124px;
+  height: 9px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.13);
+  animation: asu-skel 1.4s ease-in-out infinite;
+}
+
+.asu-livepill .asu-skel {
+  width: 34px;
+}
+
+[data-theme="light"] .asu-skel,
+[data-theme="light"] .asu-herepill.is-wait .asu-dot,
+[data-theme="light"] .asu-livepill.is-wait .asu-dot {
+  background: rgba(18, 19, 26, 0.12);
+}
+
+@keyframes asu-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes asu-skel {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
 }
 
 .asu-lang {
@@ -1623,7 +1686,7 @@ a.asu-snip:hover {
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   height: 32px;
   padding: 0 10px 0 8px;
   border-radius: 10px;
@@ -1899,24 +1962,69 @@ a.asu-snip:hover {
   margin-top: -12px;
 }
 
-/* keyboard open in the first field (draft B, "Başlangıç, klavye açık") */
-.asu-card[data-typing] .asu-hide-typing {
+/* keyboard open (draft B, "Başlangıç, klavye açık"), driven by the real keyboard geometry
+   (AdaptiveAuthShell usePhoneKeyboard), not by focus alone: focusing the field changes
+   nothing until the keyboard is up, then the page is exactly the visible area above it. The
+   compact top bar sits at the top, the card on the keyboard (auto margin: a taller form
+   scrolls inside the page instead of being cut off), the head, legal line and bottom strip
+   step aside. The sign-in buttons stay above the field when there is room; on short
+   screens (is-kb-tight) they step aside too. The page scrolls without an indicator. */
+.asu-page.is-phone {
+  scrollbar-width: none;
+}
+
+.asu-page.is-phone::-webkit-scrollbar {
   display: none;
 }
 
-.asu-page.is-phone:has(.asu-card[data-typing]) .asu-ptop {
+.asu-root.asu-page.is-phone.is-kb {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: var(--asu-vvtop, 0px);
+  height: var(--asu-vvh, 100%);
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Under the keyboard (older iOS keeps a full-height layout there): the page's own base
+     colour, never a different band while the keyboard slides. */
+  box-shadow: 0 0 0 100vh #101118;
+}
+
+[data-theme="light"] .asu-root.asu-page.is-phone.is-kb {
+  box-shadow: 0 0 0 100vh #e9ecf6;
+}
+
+.asu-page.is-phone.is-kb .asu-body {
+  min-height: 100%;
+  padding-bottom: 12px;
+}
+
+.asu-page.is-phone.is-kb .asu-ptop {
   display: flex;
+  animation: asu-fade 0.2s ease both;
 }
 
-.asu-page.is-phone:has(.asu-card[data-typing]) .asu-head,
-.asu-page.is-phone:has(.asu-card[data-typing]) .asu-legal,
-.asu-page.is-phone:has(.asu-card[data-typing]) .asu-pfoot {
+.asu-page.is-phone.is-kb .asu-head,
+.asu-page.is-phone.is-kb .asu-legal,
+.asu-page.is-phone.is-kb .asu-pfoot {
   display: none;
 }
 
-.asu-page.is-phone:has(.asu-card[data-typing]) .asu-center {
+.asu-page.is-phone.is-kb .asu-center {
+  flex: 1 0 auto;
   justify-content: flex-start;
-  padding-top: 8px;
+  padding: 12px 0 0;
+}
+
+.asu-page.is-phone.is-kb .asu-card {
+  margin-top: auto;
+}
+
+.asu-page.is-phone.is-kb .asu-card[data-typing] .asu-morph.asu-hide-typing,
+.asu-page.is-phone.is-kb-tight .asu-card[data-typing] .asu-hide-typing {
+  display: none;
 }
 
 /* small phones (iPhone SE, 667 tall): smaller head, no extra lines */
@@ -2017,7 +2125,10 @@ body:not(.electron-app) .asu-page {
   .asu-step,
   .asu-side,
   .asu-bp,
-  .asu-herepill {
+  .asu-herepill,
+  .asu-pfoot .asu-herepill,
+  .asu-skel,
+  .asu-page.is-phone.is-kb .asu-ptop {
     animation: none;
   }
 

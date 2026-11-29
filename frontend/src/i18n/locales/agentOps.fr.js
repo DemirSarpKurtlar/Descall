@@ -1,7 +1,7 @@
 /** Panneau d'administration > Agent, mode opérations ("agentOps.*", Maquette B · Panneau de plan, 2026-11-15). Same keys in every agentOps.<locale>.js. */
 export const AGENT_OPS_FR = {
   "title": "Agent · Mode opérations",
-  "subtitle": "Discute à gauche, plan et file à droite. Rien ne change sans validation.",
+  "subtitle": "Rien ne change sans validation.",
   "mode": {
     "label": "Mode de l'agent",
     "read": "Lecture seule",
@@ -83,7 +83,7 @@ export const AGENT_OPS_FR = {
     "accounts": "{count, plural, one {# compte} other {# comptes}}",
     "more": "{count, plural, one {# compte de plus} other {# comptes de plus}}",
     "less": "Afficher moins",
-    "editBan": "Modifier dans BanDialog",
+    "editBan": "Modifier dans la fenêtre de bannissement",
     "duration": "Durée : {d}",
     "flagSessions": "Les sessions sont fermées",
     "flagDevice": "appareil bloqué",
@@ -303,7 +303,7 @@ export const AGENT_OPS_FR = {
     "limitHint": "Au plus par plan ou par jour",
     "saved": "Autorisations enregistrées.",
     "read": { "name": "Lecture", "desc": "Toutes les données du panneau, limitées à tes sections" },
-    "moderation": { "name": "Modération", "desc": "Bannir, rendre muet, expulser · avec BanDialog" },
+    "moderation": { "name": "Modération", "desc": "Bannir, rendre muet, expulser · avec la fenêtre de bannissement" },
     "wallet": { "name": "Portefeuille", "desc": "Bloque ou débloque les gains" },
     "announcements": { "name": "Annonces", "desc": "Prépare des brouillons, publiés avec ta validation" },
     "livepopup": { "name": "Popup en direct", "desc": "Crée et planifie des popups" },
@@ -380,7 +380,7 @@ export const AGENT_OPS_FR = {
     "confirm": "Planifier · 2FA"
   },
   "bulk": {
-    "subtitle": "BanDialog · mode groupé : ton choix s'applique aux {count} comptes du plan",
+    "subtitle": "Mode groupé : ton choix s'applique aux {count} comptes du plan",
     "banner": "{count} comptes",
     "bannerTail": "Plan de l'agent #{code} v{v} · les réglages vont dans le groupe « Bannir » du plan",
     "list": "Voir la liste",

@@ -80,7 +80,16 @@ export const PASSKEY_ES = {
     "badPassword": "Contraseña incorrecta.",
     "badCode": "Código incorrecto.",
     "badName": "Escribe un nombre.",
-    "rateLimited": "Demasiados intentos. Espera un poco."
+    "rateLimited": "Demasiados intentos. Espera un poco.",
+    "saveFailed": "La llave de acceso se creó en tu dispositivo, pero Descall no pudo guardarla en tu cuenta. Vuelve a intentarlo en un rato. Puedes borrar la llave no guardada en tu gestor de contraseñas.",
+    "verifyFailed": "Descall no pudo verificar esta llave de acceso. Vuelve a intentarlo.",
+    "badResponse": "La respuesta de la llave de acceso no correspondía a esta solicitud o llegó incompleta. Vuelve a intentarlo.",
+    "badOrigin": "Esta llave de acceso se creó para otro sitio. Vuelve a intentarlo en la app de Descall o en descall.com.",
+    "replay": "Esta llave de acceso se acaba de usar. Vuelve a intentarlo en unos segundos.",
+    "wrongAccount": "Esta llave de acceso pertenece a otra cuenta de Descall.",
+    "noPasskeys": "Tu cuenta aún no tiene llaves de acceso. Confirma con tu contraseña.",
+    "sessionEnded": "Se cerró tu sesión. Vuelve a iniciar sesión y prueba de nuevo.",
+    "serverError": "Algo falló en el servidor de Descall. Vuelve a intentarlo en un rato."
   },
   "desktop": {
     "title": "Llave de acceso para la app de escritorio de Descall",

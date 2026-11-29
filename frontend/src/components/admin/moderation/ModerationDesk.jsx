@@ -301,7 +301,6 @@ export default function ModerationDesk({ onGoto, onOpenPerson, socket, initialTa
       <header className="mdk-top">
         <div>
           <h1 id="mdk-title">{t("modDesk.title")}</h1>
-          <p>{t("modDesk.subtitle")}</p>
         </div>
         <div className="mdk-top-r">
           <HeadSearch t={t} onPick={addToDesk} />

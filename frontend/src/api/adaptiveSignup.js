@@ -18,14 +18,18 @@ function visitorKey() {
   }
 }
 
-/** Which card an email gets. The human check runs only when the server asks (step-up). */
-export function identifyEmail(email, { surface } = {}) {
+/**
+ * Which card an email gets. The human check runs only when the server asks (step-up).
+ * `signal` aborts the request (the card gives up after IDENTIFY_TIMEOUT_MS).
+ */
+export function identifyEmail(email, { surface, signal } = {}) {
   return runWithHumanCheck(
     "register",
     (hc) =>
       httpRequest("/auth/identify", {
         method: "POST",
         body: JSON.stringify({ email, surface, visitorKey: visitorKey(), ...hc }),
+        signal,
       }),
     { always: false },
   );
@@ -35,13 +39,14 @@ export function identifyEmail(email, { surface } = {}) {
  * Whether a username has an account ({ status: "registered" | "new" }, no email hint).
  * Same endpoint, limit and step-up human check as the email lookup.
  */
-export function identifyUsername(username, { surface } = {}) {
+export function identifyUsername(username, { surface, signal } = {}) {
   return runWithHumanCheck(
     "register",
     (hc) =>
       httpRequest("/auth/identify", {
         method: "POST",
         body: JSON.stringify({ username, surface, visitorKey: visitorKey(), ...hc }),
+        signal,
       }),
     { always: false },
   );

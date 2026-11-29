@@ -1,5 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ReengageBridge from "./components/reengage/ReengageBridge.jsx";
+import VoiceStabilityLayer from "./components/voice/VoiceStabilityLayer.jsx";
 import { isDesktopShell } from "./lib/desktopShell.js";
 import { invalidateProfile, clearProfileCache } from "./lib/profileCache.js";
 import { textI18n, localizeDeep, serverMessage } from "./i18n/serverText.js";
@@ -6762,6 +6763,8 @@ export default function App() {
           </Suspense>
         ) : null}
         {me?.id ? <ReengageBridge socket={socketApi} serverVoice={serverVoice} /> : null}
+        {/* Browser voice layer: "Sesi aç", mic lost, other tab, peer health (lib/voicePlayback.js). */}
+        {me?.id ? <VoiceStabilityLayer call={call} groupCall={groupCall} serverVoice={serverVoice} socket={socketApi} /> : null}
         {me?.id && heardAboutAsk ? (
           <Suspense fallback={null}>
             <HeardAboutPrompt userId={me.id} />

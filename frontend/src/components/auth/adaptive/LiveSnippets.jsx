@@ -202,11 +202,23 @@ export function liveSides(data, t) {
   return [leftCol, rightCol];
 }
 
-export function HerePill({ data, short = false }) {
+/**
+ * "N people are here right now". `reserve`: until the first count arrives, a quiet placeholder
+ * of the same size holds its place (phone bottom strip), so nothing pops in or moves.
+ */
+export function HerePill({ data, short = false, reserve = false }) {
   const t = useT();
   const { locale } = useLocale();
   const online = Number(data?.platform?.online) || 0;
-  if (online <= 0) return null;
+  if (online <= 0) {
+    if (!reserve || data) return null;
+    return (
+      <span className={`${short ? "asu-livepill" : "asu-herepill"} is-wait`} aria-hidden="true" data-testid="asu-here-wait">
+        <i className="asu-dot" />
+        <span className="asu-skel" />
+      </span>
+    );
+  }
   const count = fmtNumber(online, locale);
   return (
     <span className={short ? "asu-livepill" : "asu-herepill"} role="status">

@@ -32,7 +32,8 @@
 CREATE TABLE IF NOT EXISTS public.passkey_credentials (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL REFERENCES public.users (id) ON DELETE CASCADE,
-  credential_id text NOT NULL CHECK (credential_id ~ '^[A-Za-z0-9_-]{16,1400}$'),
+  -- Postgres regex repetitions stop at 255, so the length is a separate check (20261128b).
+  credential_id text NOT NULL CHECK (credential_id ~ '^[A-Za-z0-9_-]+$' AND char_length(credential_id) BETWEEN 16 AND 1400),
   public_key text NOT NULL CHECK (char_length(public_key) BETWEEN 16 AND 4096),
   sign_count bigint NOT NULL DEFAULT 0 CHECK (sign_count >= 0),
   transports text[] NOT NULL DEFAULT '{}',

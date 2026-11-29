@@ -1,7 +1,6 @@
 /** Yönetici Paneli › İşlem kaydı / Registro de acciones ("auditLog.*"). Same keys in every auditLog.<locale>.js. */
 export const AUDIT_LOG_ES = {
   "title": "Registro de acciones",
-  "crumb": "Consulta, compara y detecta lo inusual",
   "agent": "Agente",
   "systemActor": "Sistema",
   "loading": "Cargando…",
@@ -265,7 +264,7 @@ export const AUDIT_LOG_ES = {
     "byActor": "Todas las entradas de {actor}",
     "dossier": "Abrir la ficha del usuario",
     "reban": "Volver a banear",
-    "rebanSub": "Abre BanDialog",
+    "rebanSub": "Abre la ventana de baneo",
     "undo": "Deshacer",
     "undoSub": "Pide un motivo y queda registrado",
     "copyLink": "Copiar enlace",
@@ -359,7 +358,7 @@ export const AUDIT_LOG_ES = {
     "cannot": "No se pueden deshacer",
     "cannotText": "Borrar mensajes o servidores, limpiezas masivas, ver DM y exportar datos no se puede deshacer; solo se puede añadir una nota.",
     "rebanTitle": "Deshacer un desbaneo",
-    "rebanText": "Volver a poner un baneo levantado siempre abre la ventana BanDialog.",
+    "rebanText": "Volver a poner un baneo levantado siempre abre la ventana de baneo.",
     "list": {
       "ban": "Baneo",
       "timeout": "Silencio",

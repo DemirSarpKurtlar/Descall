@@ -28,6 +28,7 @@ import { VSC_DE } from "./vsc.de.js";
 import { LX_DE } from "./lx.de.js";
 import { USET_DE } from "./uset.de.js";
 import { SVOICE_DE } from "./svoice.de.js";
+import { VSTAB_DE } from "./vstab.de.js";
 import { ADA_DE } from "./ada.de.js";
 import { BAN_ADMIN_DE } from "./banAdmin.de.js";
 import { SERVER_REVIEW_DE } from "./serverReview.de.js";
@@ -94,6 +95,7 @@ export const nested = {
   "lx": LX_DE,
   "uset": USET_DE,
   "svoice": SVOICE_DE,
+  "vstab": VSTAB_DE,
   "ada": ADA_DE,
   "banAdmin": BAN_ADMIN_DE,
   "serverReview": SERVER_REVIEW_DE,
@@ -730,7 +732,6 @@ export const nested = {
       "empty": "Noch keine Ereignisse."
     },
     "an": {
-      "sub": "Nur echte Daten. Eine Kennzahl ohne Daten sagt das; nichts wird geschätzt.",
       "range": "Zeitraum",
       "preset": {
         "7d": "7 Tage",
@@ -778,7 +779,7 @@ export const nested = {
       }
     },
     "fin": {
-      "sub": "Umsatz, Erstattungen und Steuern erscheinen hier, sobald Zahlungen integriert sind. Nichts wird geschätzt.",
+      "sub": "Umsatz, Erstattungen und Steuern erscheinen hier, sobald Zahlungen integriert sind.",
       "bannerBody": "Es ist kein Zahlungsanbieter verbunden und es gibt keine Preise, also gibt es keinen Umsatz zu melden. Die Felder unten sind vorbereitet und bleiben leer, bis Zahlungen beginnen.",
       "grantsTitle": "Mitgliedschaften ohne Zahlung",
       "freeMemberships": "Kostenlose Mitgliedschaften",
@@ -891,7 +892,7 @@ export const nested = {
       "name": "Name",
       "description": "Beschreibung",
       "features": "Funktionen ({n})",
-      "featuresHint": "Ein Funktionsschlüssel pro Zeile (siehe frontend/src/premium/features.js).",
+      "featuresHint": "Ein Funktionsschlüssel pro Zeile.",
       "status": "Status",
       "statusActive": "Aktiv",
       "statusArchived": "Archiviert",
@@ -2296,7 +2297,6 @@ export const nested = {
     "peopleEmptyBody": "Gib einen Benutzernamen ein. Du siehst, wer die Person ist, wie sie beigetreten ist, Live-Sitzungen, Meldungen und DesCoin – und kannst von hier aus einen Timeout verhängen, bannen oder die Wallet einfrieren.",
     "peopleEmptyTitle": "Nutzerakte öffnen",
     "peopleSearch": "Benutzername oder Anzeigename suchen…",
-    "peopleSubtitle": "Such einen Benutzernamen und öffne eine Akte: Identität, Sitzungen, Meldungen, Wallet und Sanktionen.",
     "peopleTitle": "Nutzerakte",
     "permissionDenied": "Du hast keinen Zugriff auf diesen Bereich. Frag beim Owner-Konto nach.",
     "promoCodes": "Promo-Codes",

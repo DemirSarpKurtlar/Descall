@@ -1,7 +1,7 @@
 /** Panel de administración > Agente, modo operativo ("agentOps.*", Borrador B · Panel de plan, 2026-11-15). Same keys in every agentOps.<locale>.js. */
 export const AGENT_OPS_ES = {
   "title": "Agente · Modo operativo",
-  "subtitle": "Habla a la izquierda; plan y cola a la derecha. Nada cambia sin aprobación.",
+  "subtitle": "Nada cambia sin aprobación.",
   "mode": {
     "label": "Modo del agente",
     "read": "Solo lectura",
@@ -83,7 +83,7 @@ export const AGENT_OPS_ES = {
     "accounts": "{count, plural, one {# cuenta} other {# cuentas}}",
     "more": "{count, plural, one {# cuenta más} other {# cuentas más}}",
     "less": "Mostrar menos",
-    "editBan": "Editar en BanDialog",
+    "editBan": "Editar en la ventana de baneo",
     "duration": "Duración: {d}",
     "flagSessions": "Se cierran las sesiones",
     "flagDevice": "se bloquea el dispositivo",
@@ -303,7 +303,7 @@ export const AGENT_OPS_ES = {
     "limitHint": "Máximo por plan o por día",
     "saved": "Permisos guardados.",
     "read": { "name": "Lectura", "desc": "Todos los datos del panel, limitados a tus secciones" },
-    "moderation": { "name": "Moderación", "desc": "Bloquear, silenciar, expulsar · con BanDialog" },
+    "moderation": { "name": "Moderación", "desc": "Bloquear, silenciar, expulsar · con la ventana de baneo" },
     "wallet": { "name": "Billetera", "desc": "Detiene o libera las ganancias" },
     "announcements": { "name": "Anuncios", "desc": "Prepara borradores; se publican con tu aprobación" },
     "livepopup": { "name": "Popup en vivo", "desc": "Crea y programa popups" },
@@ -380,7 +380,7 @@ export const AGENT_OPS_ES = {
     "confirm": "Programar · 2FA"
   },
   "bulk": {
-    "subtitle": "BanDialog · modo masivo: tu elección se aplica a {count} cuentas del plan",
+    "subtitle": "Modo masivo: tu elección se aplica a {count} cuentas del plan",
     "banner": "{count} cuentas",
     "bannerTail": "Plan del agente #{code} v{v} · los ajustes se guardan en el grupo \"Bloquear\" del plan",
     "list": "Ver lista",

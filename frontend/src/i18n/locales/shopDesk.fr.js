@@ -489,7 +489,7 @@ export const SHOP_DESK_FR = {
     freeze: "Geler le portefeuille",
     freezeSub: "Dépenses et gains s'arrêtent",
     ban: "Bannir",
-    banSub: "Ouvre BanDialog (notre fenêtre de bannissement commune)",
+    banSub: "Ouvre la fenêtre de bannissement",
   },
   checkClean: "@{user} correspond maintenant au registre",
   checkStill: "@{user} est toujours en écart : {drift}",

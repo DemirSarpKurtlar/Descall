@@ -80,7 +80,16 @@ export const PASSKEY_EN = {
     "badPassword": "Incorrect password.",
     "badCode": "Incorrect code.",
     "badName": "Enter a name.",
-    "rateLimited": "Too many attempts. Wait a bit."
+    "rateLimited": "Too many attempts. Wait a bit.",
+    "saveFailed": "The passkey was made on your device, but Descall could not save it to your account. Try again in a bit. You can delete the unsaved passkey in your password manager.",
+    "verifyFailed": "Descall could not verify this passkey. Try again.",
+    "badResponse": "The passkey answer did not match this request or was incomplete. Try again.",
+    "badOrigin": "This passkey was made for another site. Try again in the Descall app or on descall.com.",
+    "replay": "This passkey was just used. Try again in a few seconds.",
+    "wrongAccount": "This passkey belongs to another Descall account.",
+    "noPasskeys": "Your account has no passkey yet. Confirm with your password.",
+    "sessionEnded": "You were signed out. Sign in again, then try again.",
+    "serverError": "Something failed on the Descall server. Try again in a bit."
   },
   "desktop": {
     "title": "Passkey for the Descall desktop app",

@@ -331,7 +331,6 @@ export default function AdminSystem({ socket, onGoto }) {
       <div className="asx-hdr">
         <div>
           <h1>{t("sysx.title")}</h1>
-          <div className="asx-crumb">{t("sysx.crumb")}</div>
         </div>
         <div className="asx-rt">
           <div className="asx-ver" data-testid="sys-version">

@@ -72,7 +72,18 @@ function iceEverConnected(summary) {
   return summary.ice != null || summary.iceConnected != null;
 }
 
+/**
+ * 28 Nov 2026: one failed peer link (DM, group mesh or server voice mesh) with
+ * its reason token (frontend/src/lib/linkFailureReport.js), e.g. "no-relay"
+ * (TURN unreachable on that network) or "answer-timeout" (signaling lost).
+ */
+const LINK_KINDS = new Set(["dm", "group", "server"]);
+function isLinkFailure(summary) {
+  return Boolean(summary) && summary.result === "link-failed" && LINK_KINDS.has(summary.kind) && typeof summary.linkFail === "string";
+}
+
 function isSetupFailure(summary) {
+  if (isLinkFailure(summary)) return true;
   if (!summary || summary.kind !== "dm") return false;
   const result = String(summary.result || "");
   if (FAILED_RESULTS.has(result)) return true;
@@ -95,6 +106,10 @@ function failureShape(summary) {
 }
 
 function failureMessage(summary) {
+  if (isLinkFailure(summary)) {
+    const where = summary.kind === "server" ? "Server voice" : summary.kind === "group" ? "Group call" : "DM call";
+    return `${where} peer link failed (${summary.linkFail}) on ${summary.platform || "?"}, turn ${summary.turn === true ? "yes" : "no"}`;
+  }
   const f = failureShape(summary);
   const iceNever = !iceEverConnected(summary);
   const what = iceNever ? "ICE never connected" : "no audio";
@@ -172,6 +187,7 @@ module.exports = {
   sanitizeRingFields,
   logRing,
   isSetupFailure,
+  isLinkFailure,
   failureMessage,
   errorPlatform,
   createCallSetupFailureRecorder,
