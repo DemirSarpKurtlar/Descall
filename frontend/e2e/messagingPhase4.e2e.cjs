@@ -16,7 +16,8 @@
  *   - keyboard shortcuts (Ctrl+/ help sheet, Alt+Arrow chat switch);
  *   - notification options sheet;
  *   - scheduled sending (sheet, server list, cancel);
- *   - Descall stickers and logo emoji.
+ *   - Descall stickers and logo emoji;
+ *   - the connection pill above the composer (offline, then "Yeniden bağlandı").
  * With DESCALL_E2E_SHOTS set it saves the screenshots (1280x800 @2x dark on
  * desktop) used in docs/design/messaging-phase4/.
  *
@@ -340,6 +341,15 @@ async function runDevice(browser, base, dev) {
         check(at.ok, `the pill scrolls the "Yeni mesajlar" separator under the header (${JSON.stringify(at)})`);
         await sleep(400);
         check(await page.evaluate(() => !document.querySelector('.msg-unread-pill')), 'the pill goes away after the jump');
+        // My own replies are not unread: the line sits above Mert's first unread message.
+        const after = await page.evaluate(() => {
+          const sep = document.querySelector('.message-unread-sep');
+          let n = sep && sep.nextElementSibling;
+          while (n && !n.querySelector('.message-bubble')) n = n.nextElementSibling;
+          const b = n && n.querySelector('.message-bubble');
+          return { own: !!b && b.classList.contains('own'), text: b ? b.textContent.trim().slice(0, 40) : null };
+        });
+        check(after.text && !after.own, `the first message under "Yeni mesajlar" is Mert's, not mine (${JSON.stringify(after)})`);
         await shot(page, `${P}03-unread-jumped`);
       }
     }
@@ -673,6 +683,34 @@ async function runDevice(browser, base, dev) {
       await shot(page, `${P}16-stickers-chat`);
     }
     // --- settings: "Görüldü bilgisi" and the new notification switches ---
+    // --- connection pill (messaging polish, 29 Nov 2026) ---
+    if (want('connection')) {
+      await openChat(page, 'Ayşe');
+      await page.context().setOffline(true);
+      const lost = await waitFor(page, 'offline pill', () => {
+        const p = document.querySelector('[data-testid="chat-conn-strip"]');
+        return { ok: !!p && p.getAttribute('data-phase') === 'offline', text: p && p.textContent };
+      }, null, 6000).catch((e) => ({ ok: false, why: e.message }));
+      check(lost.ok && /İnternet bağlantısı yok/.test(lost.text || ''), `going offline shows "İnternet bağlantısı yok" above the composer (${lost.text || lost.why})`);
+      const placed = await page.evaluate(() => {
+        const p = document.querySelector('[data-testid="chat-conn-strip"]');
+        const c = document.querySelector('.composer-input-wrapper, .composer-input');
+        if (!p || !c) return { above: false };
+        const pr = p.getBoundingClientRect();
+        const cr = c.getBoundingClientRect();
+        return { above: pr.bottom <= cr.top + 1, gap: Math.round(cr.top - pr.bottom) };
+      });
+      check(placed.above && placed.gap < 40, `the pill sits just above the composer (${JSON.stringify(placed)})`);
+      await shot(page, `${P}19-connection-offline`);
+      await page.context().setOffline(false);
+      const back = await waitFor(page, 'reconnected pill', () => {
+        const p = document.querySelector('[data-testid="chat-conn-strip"]');
+        return { ok: !!p && p.getAttribute('data-phase') === 'back', text: p && p.textContent };
+      }, null, 8000).catch((e) => ({ ok: false, why: e.message }));
+      check(back.ok && /Yeniden bağlandı/.test(back.text || ''), `back online it says "Yeniden bağlandı" (${back.text || back.why})`);
+      const gone = await waitFor(page, 'pill gone', () => ({ ok: !document.querySelector('[data-testid="chat-conn-strip"]') }), null, 6000).then(() => true, () => false);
+      check(gone, 'then the pill goes away');
+    }
     if (want('settings')) {
       const openSettingsTab = async (id) => {
         if (!(await page.evaluate(() => !!document.querySelector('.user-settings')))) {
