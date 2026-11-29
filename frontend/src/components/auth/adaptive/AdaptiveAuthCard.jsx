@@ -6,7 +6,10 @@
  *                     email, live breach check, date of birth, terms)
  *   registered email  the card turns into the sign-in card, the email is not typed again;
  *                     a code can reset the password without leaving the card
- *   a username        sign-in (accounts from before emails were required)
+ *   a username        with an account: sign-in (accounts from before emails were required);
+ *                     with none: the sign-up opens with that name in the username field and
+ *                     an email field (an account needs an email); text that cannot be a
+ *                     username (a space, one character) opens the same sign-up, name empty
  * A breached password is fixed below the field before the submit (BreachFixPanel). The thin
  * line on the top edge shows how close the card is to done. The server checks everything
  * again (rate limits, human check, breach list, username and email rules).
@@ -34,7 +37,8 @@ import { requestPasswordReset, confirmPasswordReset } from "../../../api/auth";
 import { identifyEmail, identifyUsername, freeUsernameIdeas } from "../../../api/adaptiveSignup.js";
 import { serverMessage } from "../../../i18n/serverText.js";
 import { DEVICE_SIGNUP_BLOCK_MESSAGE, isEligibleBirthDate, noteUnder13BirthDate, under13SignupBlocked } from "../../../lib/age";
-import { domainChips, withDomain, emailTypoFix, identifierKind, loginName, ideasFromEmail, readiness } from "../../../lib/adaptiveSignup/identity.js";
+import { domainChips, withDomain, emailTypoFix, identifierKind, isEmail, loginName, ideasFromEmail, readiness, identifyWithin, IDENTIFY_TIMEOUT } from "../../../lib/adaptiveSignup/identity.js";
+import { usernameIssue } from "../../../lib/signupRules";
 import { trackCardEvent } from "../../../lib/adaptiveSignup/cardEvents.js";
 import { suggestPassphrase } from "../../../lib/adaptiveSignup/passphrase.js";
 import { loadCardDraft, saveCardDraft, clearCardDraft } from "../../../lib/adaptiveSignup/cardDraft.js";
@@ -160,7 +164,11 @@ export default function AdaptiveAuthCard({
   const [identifier, setIdentifier] = useState(() => peekInviteEmail() || draft?.identifier || "");
   const [identifying, setIdentifying] = useState(false);
   const [startError, setStartError] = useState("");
-  const [account, setAccount] = useState(null); // { kind: "email" | "username", value, hint, closed? }
+  // email: the address from the first step (read-only on the sign-up); username: sign-in by
+  // name; new: the sign-up opened from a username, so the email is typed on that step.
+  const [account, setAccount] = useState(null); // { kind: "email" | "username" | "new", value, hint, closed?, name? }
+  const [regEmail, setRegEmail] = useState("");
+  const [username, setUsername] = useState(draft?.username || "");
   const [formError, setFormError] = useState("");
   const [info, setInfo] = useState("");
   const cardId = useRef(`c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`);
@@ -256,14 +264,27 @@ export default function AdaptiveAuthCard({
     saveCardDraft({ identifier: kind === "email" || kind === "username" ? identifier.trim() : "" });
   }, [identifier, kind]);
 
-  const goRegister = useCallback(
-    (email, extra = {}) => {
-      setAccount({ kind: "email", value: email, ...extra });
+  const openRegister = useCallback(
+    (next) => {
+      setAccount(next);
       setStep("register");
       onRegisterIntent?.();
       prewarmHumanCheck("register");
     },
     [onRegisterIntent]
+  );
+
+  const goRegister = useCallback((email, extra = {}) => openRegister({ kind: "email", value: email, ...extra }), [openRegister]);
+
+  // No account has this username (or no account can have it): the sign-up opens with the
+  // name in the username field ("" when it cannot be one) and asks for the email there.
+  const goRegisterByName = useCallback(
+    (name, extra = {}) => {
+      setUsername(name || "");
+      setRegEmail("");
+      openRegister({ kind: "new", value: "", name: name || "", ...extra });
+    },
+    [openRegister]
   );
 
   const submitStart = async (e) => {
@@ -273,28 +294,36 @@ export default function AdaptiveAuthCard({
     onDismissError?.();
     const value = identifier.trim();
     const focusField = () => document.getElementById("asu-identifier")?.focus();
-    const noAccount = t("No account has this username. To open an account, type your email.");
     if (kind === "invalid") {
-      // No account can have this name (a space, one character): sign-up needs an email.
-      setStartError(noAccount);
-      focusField();
+      // No account can have this name (a space, one character): the sign-up, name empty.
+      goRegisterByName("");
       return;
     }
     if (kind === "username") {
       const name = loginName(value);
       setIdentifying(true);
       try {
-        const r = await identifyUsername(name, { surface });
+        const r = await identifyWithin((signal) => identifyUsername(name, { surface, signal }));
         if (r?.status === "registered") {
           setAccount({ kind: "username", value: name });
           setStep("login");
         } else {
-          setStartError(noAccount);
-          focusField();
+          goRegisterByName(name);
         }
       } catch (err) {
-        if (err?.status === 400) {
-          setStartError(noAccount);
+        if (err?.code === IDENTIFY_TIMEOUT) {
+          // The server did not answer in time. A name a new account could not take (reserved,
+          // too long, older rules) can only be an existing one: sign-in. Any other name: the
+          // sign-up, which says it could not check and offers sign-in with that name.
+          if (usernameIssue(name)) {
+            setAccount({ kind: "username", value: name });
+            setStep("login");
+          } else {
+            goRegisterByName(name, { unchecked: true });
+          }
+        } else if (err?.status === 400) {
+          // The server reads it as a name no account can have.
+          goRegisterByName("");
         } else if (err?.status === 403) {
           setStartError(errText(err, t, "Something went wrong"));
         } else if (isOfflineError(err)) {
@@ -318,7 +347,7 @@ export default function AdaptiveAuthCard({
     const email = value.toLowerCase();
     setIdentifying(true);
     try {
-      const r = await identifyEmail(email, { surface });
+      const r = await identifyWithin((signal) => identifyEmail(email, { surface, signal }));
       if (r?.status === "registered") {
         setAccount({ kind: "email", value: email, hint: r.emailHint || "" });
         setStep("login");
@@ -326,7 +355,11 @@ export default function AdaptiveAuthCard({
         goRegister(email, { closed: Boolean(r?.registrationClosed) });
       }
     } catch (err) {
-      if (err?.status === 403 || err?.status === 400) {
+      if (err?.code === IDENTIFY_TIMEOUT) {
+        // Too slow to answer: the sign-up card, as for a failed lookup below (a taken email
+        // turns into sign-in on submit).
+        goRegister(email);
+      } else if (err?.status === 403 || err?.status === 400) {
         setStartError(errText(err, t, "Something went wrong"));
       } else if (isOfflineError(err)) {
         setStartError(t("No connection. Try again when you are back online."));
@@ -340,6 +373,16 @@ export default function AdaptiveAuthCard({
     }
   };
 
+  // The sign-up opened after a lookup that timed out: the name may be an account after all.
+  const signInByName = () => {
+    if (!account?.name) return changeEmail();
+    setFormError("");
+    setInfo("");
+    onDismissError?.();
+    setAccount({ kind: "username", value: account.name });
+    setStep("login");
+  };
+
   const changeEmail = () => {
     setStep("start");
     setFormError("");
@@ -349,8 +392,9 @@ export default function AdaptiveAuthCard({
   };
 
   // ---- register ---------------------------------------------------------------------
-  const email = account?.kind === "email" ? account.value : "";
-  const [username, setUsername] = useState(draft?.username || "");
+  const needEmail = account?.kind === "new";
+  const email = account?.kind === "email" ? account.value : needEmail ? regEmail.trim().toLowerCase() : "";
+  const emailOk = !needEmail || isEmail(email);
   const [password, setPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
   const [birthDate, setBirthDate] = useState("");
@@ -366,8 +410,21 @@ export default function AdaptiveAuthCard({
   const registering = step === "register";
 
   useEffect(() => {
-    if (registering) saveCardDraft({ identifier: email, username: username.trim() });
-  }, [registering, email, username]);
+    if (!registering) return;
+    // Opened from a username: the name stays the identifier until the email is valid.
+    const identifierNow = needEmail && !emailOk ? loginName(account?.name) || "" : email;
+    saveCardDraft({ identifier: identifierNow, username: username.trim() });
+  }, [registering, needEmail, emailOk, account?.name, email, username]);
+
+  // Opened from a username: the email is the one thing the card does not have yet.
+  useEffect(() => {
+    if (step !== "register" || !needEmail) return undefined;
+    const id = setTimeout(() => {
+      const el = document.getElementById("asu-reg-email");
+      if (el && !el.value) el.focus();
+    }, 40);
+    return () => clearTimeout(id);
+  }, [step, needEmail]);
 
   const checks = useSignupFieldChecks({ username, password, email, enabled: registering });
   const breach = useBreachCheck(password, { enabled: registering && !passwordlessChosen });
@@ -381,9 +438,15 @@ export default function AdaptiveAuthCard({
   }, [breached, breachWarned, surface]);
 
   // Username ideas from the email: the free ones only, never typed in for the person.
+  const ideaEmail = emailOk ? email : "";
   useEffect(() => {
-    if (!registering || !email) return undefined;
-    const candidates = ideasFromEmail(email, { digits, year: birthDate ? birthDate.slice(0, 4) : null });
+    if (!registering) return undefined;
+    if (!ideaEmail) {
+      // Opened from a username, no valid email yet: no ideas (none from an earlier email).
+      setIdeas([]);
+      return undefined;
+    }
+    const candidates = ideasFromEmail(ideaEmail, { digits, year: birthDate ? birthDate.slice(0, 4) : null });
     if (!candidates.length) return undefined;
     let alive = true;
     const ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
@@ -395,14 +458,19 @@ export default function AdaptiveAuthCard({
       ctl?.abort();
     };
     // birthDate only changes the numbered idea; refetch when the year is known.
-  }, [registering, email, digits, birthDate ? birthDate.slice(0, 4) : ""]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [registering, ideaEmail, digits, birthDate ? birthDate.slice(0, 4) : ""]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const uField = checks.fields.username;
   const pField = checks.fields.password;
   const uState = !username.trim() ? null : uField?.visible && uField?.message ? "err" : uField?.state === "ok" ? "ok" : null;
   const passwordOk = Boolean(password) && !pField?.code && !breached && breach.status !== "checking";
   const birthOk = isEligibleBirthDate(birthDate);
-  const problems = (breached ? 1 : 0) + (uField?.visible && uField?.message ? 1 : 0) + (pField?.visible && pField?.message && pField.code !== "password_breached" ? 1 : 0);
+  const eFieldNow = needEmail ? checks.fields.email : null;
+  const problems =
+    (breached ? 1 : 0) +
+    (eFieldNow?.visible && eFieldNow?.message ? 1 : 0) +
+    (uField?.visible && uField?.message ? 1 : 0) +
+    (pField?.visible && pField?.message && pField.code !== "password_breached" ? 1 : 0);
 
   const passkeySignup = pk.available && Boolean(onRegister);
   const needsForPasswordless = !username.trim() || usernameIssueVisible(uField) || !birthOk || !termsAccepted;
@@ -438,6 +506,11 @@ export default function AdaptiveAuthCard({
     setInfo("");
     onDismissError?.();
     checks.touchAll();
+    if (needEmail && !emailOk) {
+      // The field shows why (touched now); the sign-up needs a valid email.
+      document.getElementById("asu-reg-email")?.focus();
+      return;
+    }
     if (!termsAccepted || !birthOk) {
       setFormError(!birthOk ? t("Enter your date of birth.") : t("Accept the Terms of Service and Privacy Policy to continue."));
       return;
@@ -643,6 +716,7 @@ export default function AdaptiveAuthCard({
   const ready = readiness({
     step: step === "passkey" ? "register" : step,
     identifier,
+    emailOk,
     identifierOk: kind === "email" || kind === "username",
     passwordFilled: step === "login" ? Boolean(loginPw) : Boolean(newPw),
     codeFilled: /^\d{6}$/.test(code.trim()),
@@ -681,7 +755,6 @@ export default function AdaptiveAuthCard({
       <form className="asu-step" onSubmit={submitStart} noValidate key="start">
         <div className="asu-title">
           <h2>{t("Let's get started")}</h2>
-          <span>{t("One card, no steps")}</span>
         </div>
         {inviteRef ? (
           <p className="asu-morph">
@@ -801,6 +874,86 @@ export default function AdaptiveAuthCard({
         <em className="asu-leak is-chk">{t("Breach check unavailable")}</em>
       ) : null;
     const meter = !breached && password && !passwordlessChosen ? strengthText(t, password) : null;
+    // Opened from a username: the email field, with the same domain chips and typo fix as
+    // the first step (a chip tap keeps the keyboard and the focus in the field).
+    const eField = eFieldNow;
+    const eError = Boolean(eField?.visible && eField?.message);
+    const regChips = needEmail ? domainChips(regEmail, locale) : [];
+    const regTypo = needEmail && emailOk ? emailTypoFix(regEmail) : null;
+    const keepRegFocus = (e) => e.preventDefault();
+    const emailBlock = needEmail ? (
+      <>
+        <p className="asu-morph" data-testid="asu-new-hint">
+          <Info size={13} aria-hidden="true" />
+          <span>
+            {account?.unchecked
+              ? t("We could not check @{name} in time. Add your email to open an account with it.", { name: account.name })
+              : account?.name
+                ? t("No account has @{name} yet. Add your email to open it.", { name: account.name })
+                : t("Pick a username and add your email to open your account.")}{" "}
+            <button type="button" className="asu-lnk" onClick={account?.unchecked ? signInByName : changeEmail}>
+              {t("I already have an account")}
+            </button>
+          </span>
+        </p>
+        <Field
+          id="asu-reg-email"
+          label={t("Email")}
+          labelRight={<em className="is-muted">{t("Shown to no one")}</em>}
+          icon={Mail}
+          state={eError ? "err" : emailOk ? "ok" : null}
+          trailing={emailOk ? <Check size={17} className="asu-c-ok" aria-hidden="true" /> : null}
+          hint={
+            <>
+              {regChips.length ? (
+                <div className="asu-chips" aria-label={t("Complete the address")}>
+                  {regChips.map((d, i) => (
+                    <button key={d} type="button" className={`asu-chip${i === 0 ? " is-sel" : ""}`} onPointerDown={keepRegFocus} onMouseDown={keepRegFocus} onClick={() => setRegEmail(withDomain(regEmail, d))}>
+                      @{d}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+              {regTypo ? (
+                <div className="asu-chips">
+                  <button type="button" className="asu-chip" data-testid="asu-reg-typo" onPointerDown={keepRegFocus} onMouseDown={keepRegFocus} onClick={() => setRegEmail(regTypo)}>
+                    {t("Did you mean {email}?", { email: regTypo })}
+                  </button>
+                </div>
+              ) : null}
+              {eError ? (
+                <p className="asu-fh is-err" role="alert" id="asu-reg-email-msg">
+                  <AlertTriangle size={13} aria-hidden="true" />
+                  <span>{t(eField.message)}</span>
+                </p>
+              ) : null}
+            </>
+          }
+        >
+          <input
+            id="asu-reg-email"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            maxLength={254}
+            placeholder={t("name@example.com")}
+            value={regEmail}
+            onChange={(e) => setRegEmail(e.target.value)}
+            // An empty field says nothing on blur (a tap on "I already have an account" must
+            // not grow the card under the finger); the submit marks it.
+            onBlur={() => {
+              if (regEmail.trim()) checks.blur("email");
+            }}
+            enterKeyHint="next"
+            aria-invalid={eError ? "true" : undefined}
+            aria-describedby={eError ? "asu-reg-email-msg" : undefined}
+          />
+        </Field>
+      </>
+    ) : null;
     body = (
       <form className="asu-step" onSubmit={(e) => { e.preventDefault(); runRegister(); }} noValidate key="register">
         <div className="asu-title">
@@ -813,21 +966,25 @@ export default function AdaptiveAuthCard({
           ) : (
             <span className="asu-pill is-new">
               <Check size={11} aria-hidden="true" />
-              {t("New email")}
+              {needEmail ? t("New account") : t("New email")}
             </span>
           )}
         </div>
-        <IdRow
-          value={email}
-          compact={compact}
-          onChange={changeEmail}
-          pill={
-            <em className="asu-leak">
-              <Check size={11} aria-hidden="true" />
-              {t("Not taken")}
-            </em>
-          }
-        />
+        {needEmail ? (
+          emailBlock
+        ) : (
+          <IdRow
+            value={email}
+            compact={compact}
+            onChange={changeEmail}
+            pill={
+              <em className="asu-leak">
+                <Check size={11} aria-hidden="true" />
+                {t("Not taken")}
+              </em>
+            }
+          />
+        )}
         {account?.closed ? (
           <p className="asu-alert is-info" role="status">
             <Info size={14} aria-hidden="true" />
@@ -905,8 +1062,9 @@ export default function AdaptiveAuthCard({
             aria-describedby={uState === "err" ? "asu-username-msg" : undefined}
           />
         </Field>
-        {/* The account's email for password managers (saved with the new password). */}
-        <input type="email" name="email" className="asu-sr" autoComplete="email" value={email} readOnly aria-hidden="true" tabIndex={-1} />
+        {/* The account's email for password managers (saved with the new password); the
+            sign-up opened from a username has the real field above. */}
+        {needEmail ? null : <input type="email" name="email" className="asu-sr" autoComplete="email" value={email} readOnly aria-hidden="true" tabIndex={-1} />}
         {passwordlessChosen ? null : (
           <Field
             id="asu-password"
