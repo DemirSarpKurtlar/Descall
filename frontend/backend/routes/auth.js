@@ -2889,6 +2889,20 @@ function revokeSessionIds(req, userId, ids) {
   }
 }
 
+/**
+ * E-mail code step-up for routes outside this file (routes/dataExport.js, routes/authBan.js):
+ * the code of purpose "email_reauth" (POST /email/reauth, or POST /ban/reauth-code for a
+ * ban ticket), five wrong codes lock the purpose for the hour.
+ */
+module.exports.reauthKit = {
+  judgeCode,
+  codeLockedBody,
+  rejectIfCodeLocked,
+  issueAndSendCode,
+  maskEmail,
+  langFrom,
+};
+
 module.exports.passkeyKit = {
   revokeSessionIds,
   rejectIfBanned,

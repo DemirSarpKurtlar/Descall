@@ -1081,4 +1081,6 @@ export const API_TR = {
   "Invalid invite.": "Geçersiz davet.",
   "Your friend already wrote.": "Arkadaşın zaten yazdı.",
   "You can nudge once a day.": "Günde bir kez dürtebilirsin.",
+  // KVKK export step-up (routes/dataExport.js, security audit 29 Nov 2026)
+  "Set a password or verify your email first, then download your data.": "Önce bir şifre belirle ya da e-postanı doğrula, sonra verilerini indir.",
 };

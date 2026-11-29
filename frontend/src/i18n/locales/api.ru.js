@@ -351,4 +351,6 @@ export const API_RU = {
   "Invalid invite.": "Недопустимое приглашение.",
   "Your friend already wrote.": "Друг уже написал.",
   "You can nudge once a day.": "Подталкивать можно раз в день.",
+  // KVKK export step-up (routes/dataExport.js, security audit 29 Nov 2026)
+  "Set a password or verify your email first, then download your data.": "Сначала задайте пароль или подтвердите почту, затем скачайте данные.",
 };

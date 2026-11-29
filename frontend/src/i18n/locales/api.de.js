@@ -351,4 +351,6 @@ export const API_DE = {
   "Invalid invite.": "Ungültige Einladung.",
   "Your friend already wrote.": "Dein Freund hat schon geschrieben.",
   "You can nudge once a day.": "Du kannst einmal am Tag anstupsen.",
+  // KVKK export step-up (routes/dataExport.js, security audit 29 Nov 2026)
+  "Set a password or verify your email first, then download your data.": "Lege zuerst ein Passwort fest oder bestätige deine E-Mail, dann lade deine Daten herunter.",
 };
