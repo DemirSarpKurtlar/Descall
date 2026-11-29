@@ -35,7 +35,7 @@ export const CONV_START_I18N = {
     "Add people": "Adicionar pessoas",
   },
   ru: {
-    "This is the beginning of your conversation with {name}.": "Здесь начинается твоя переписка с {name}.",
+    "This is the beginning of your conversation with {name}.": "Здесь начинается ваша переписка с {name}.",
     "This is the beginning of the {name} group.": "Здесь начинается группа «{name}».",
     "Say hi": "Поздороваться",
     "Add people": "Добавить людей",

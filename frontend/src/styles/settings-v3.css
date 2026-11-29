@@ -297,6 +297,19 @@ html.reduce-motion *::after {
   transition-delay: 0s !important;
   scroll-behavior: auto !important;
 }
+/* The system setting (iOS / macOS / Windows / Android "reduce motion") does the same
+   without the in-app switch: every animation and transition lands in its end state. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}
 
 @media (max-width: 1100px) {
   html.glass-desktop .user-settings.is-desktop.s3-shell .us-sidebar.s3-side { width: 280px !important; }

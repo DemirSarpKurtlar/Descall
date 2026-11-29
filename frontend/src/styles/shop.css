@@ -1241,6 +1241,11 @@ html.glass-ui .user-settings.is-mobile.g-settings .g-invite-link-head .invite-ca
   cursor: pointer;
   white-space: normal;
 }
+/* The third action (Davet Merkezi) takes the whole row: in a half-width cell the label
+   ("Einladungszentrale", "Центр приглашений") was cut on both sides. */
+.invite-card-actions > .invite-card-btn:nth-child(3):last-child {
+  grid-column: 1 / -1;
+}
 .invite-card-btn:disabled {
   opacity: 0.65;
   cursor: default;

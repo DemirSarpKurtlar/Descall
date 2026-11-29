@@ -140,7 +140,7 @@ export default function AnnouncementLive({ socket, enabled = true, navigate = nu
   return (
     <>
       {createPortal(
-        <div className="ann-toasts" aria-label={t("annc.u.title")}>
+        <div className="ann-toasts" role="region" aria-label={t("annc.u.title")}>
           <AnimatePresence initial={false}>
             {toasts.map((item) => (
               <Toast
