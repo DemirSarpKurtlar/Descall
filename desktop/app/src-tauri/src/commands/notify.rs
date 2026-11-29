@@ -75,15 +75,22 @@ fn anchor_area<R: Runtime>(app: &AppHandle<R>) -> Anchor {
     }
 }
 
+/// The capsule list is copied and the lock released before anything asks the event loop
+/// (anchor_area reads the main window and its monitor, ease_to the capsule's position): called
+/// from a timer or a blocking task, holding the lock across those waits deadlocked with the
+/// event loop, which takes it when a capsule page finishes loading (reveal).
 fn reposition_all<R: Runtime>(app: &AppHandle<R>) {
-    let n = app.state::<Notifications>();
-    let list = n.list.lock().unwrap();
-    let entries: Vec<Entry> = list.iter().filter(|c| c.shown).map(|c| Entry { id: c.id, call: c.call, height: c.height }).collect();
+    let shown: Vec<(Entry, String)> = {
+        let n = app.state::<Notifications>();
+        let list = n.list.lock().unwrap();
+        list.iter().filter(|c| c.shown).map(|c| (Entry { id: c.id, call: c.call, height: c.height }, c.label.clone())).collect()
+    };
+    let entries: Vec<Entry> = shown.iter().map(|(e, _)| *e).collect();
     let anchor = anchor_area(app);
     let placed = notif::stack_positions(anchor.rect, &entries);
     for p in placed {
-        if let Some(c) = list.iter().find(|c| c.id == p.entry.id) {
-            if let Some(w) = app.get_webview_window(&c.label) {
+        if let Some((_, label)) = shown.iter().find(|(e, _)| e.id == p.entry.id) {
+            if let Some(w) = app.get_webview_window(label) {
                 ease_to(w, anchor.to_physical(p.x, p.y), anchor.scale);
             }
         }

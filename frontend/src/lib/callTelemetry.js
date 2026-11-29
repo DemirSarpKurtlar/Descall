@@ -24,10 +24,13 @@ export const CALL_TELEMETRY_NUMBER_FIELDS = Object.freeze([
   "sockDrops", "pcFailed", "iceRestarts", "rebuilds", "sessionS",
   // 27 Nov 2026: own ICE re-sent to a peer that came online late / remote candidates received.
   "iceReplay", "remoteIce",
+  // 28 Nov 2026: one summary per failed peer link (result "link-failed"): candidate counts by type, link age in s.
+  "localCands", "localRelay", "remoteCands", "remoteRelay", "linkAgeS",
 ]);
 
 export const CALL_TELEMETRY_STRING_FIELDS = Object.freeze([
   "kind", "direction", "callType", "result", "platform", "pair", "path", "push", "entry", "media", "tokenError", "dropReason",
+  "linkFail",
 ]);
 
 export const CALL_TELEMETRY_BOOL_FIELDS = Object.freeze(["turn", "queued", "urlProbeSkipped"]);

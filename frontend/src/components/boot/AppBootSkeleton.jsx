@@ -41,16 +41,27 @@ function isAndroidNativeBoot() {
   }
 }
 
+/** Native Capacitor shell on iOS (the native launch splash sits over the web one). */
+function isIosNativeBoot() {
+  try {
+    return isNativeBootSurface() && !/Android/i.test(navigator.userAgent || "");
+  } catch {
+    return false;
+  }
+}
+
 /**
- * Android cold start: the release above only schedules the dismiss (timer, then
- * index.html's paint check, then another timer). The app's first commit runs
- * all its mount effects right here, so on a throttled phone those hops waited
- * 0.6-2 s behind long tasks while the finished first screen sat under the
- * splash. This placeholder unmounting means the app tree is committed: start
- * the fade now, in the same frame, unless another hold is still up or a new
- * boot placeholder replaced this one.
+ * Native cold start (Android, and iOS since 29 Nov 2026): the release above only
+ * schedules the dismiss (timer, then index.html's paint check, then another
+ * timer). The app's first commit runs all its mount effects right here, so on a
+ * throttled phone those hops waited 0.6-2 s behind long tasks while the finished
+ * first screen sat under the splash. This placeholder unmounting means the app
+ * tree is committed: start the fade now, in the same frame, unless another hold
+ * is still up or a new boot placeholder replaced this one. iOS: no web fade, the
+ * native launch splash over it does the cross-fade (and is told right away,
+ * bootSplashDirect.js).
  */
-function handOffAndroidBootSplash() {
+function handOffNativeBootSplash() {
   try {
     if (Number(window.__descallBootHolds || 0) > 0) return;
     if (document.querySelector("#root .descall-boot-splash")) return;
@@ -60,7 +71,7 @@ function handOffAndroidBootSplash() {
     const splash = document.getElementById("boot-splash");
     if (!splash || splash.classList.contains("boot-splash--hide")) return;
     if (splash.getAttribute("data-boot-failed") === "1") return;
-    removeBootSplashNow();
+    removeBootSplashNow(isIosNativeBoot() ? { fadeMs: 0 } : undefined);
   } catch {
     /* index.html's own dismiss still runs */
   }
@@ -81,7 +92,7 @@ function MobileBootSplash() {
     const release = typeof hold === "function" ? hold() : null;
     return () => {
       if (release) release();
-      if (isAndroidNativeBoot()) handOffAndroidBootSplash();
+      if (isNativeBootSurface()) handOffNativeBootSplash();
     };
   }, []);
   return (

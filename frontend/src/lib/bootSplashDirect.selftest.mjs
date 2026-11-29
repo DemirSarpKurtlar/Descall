@@ -1,6 +1,6 @@
 // React removes the boot splash itself when index.html's inline scripts never ran (2.11.11).
 import assert from "node:assert/strict";
-import { dismissBootSplashFromApp, removeBootSplashNow, rootHasPainted, reportBootPhase } from "./bootSplashDirect.js";
+import { dismissBootSplashFromApp, notifyNativeAppPainted, removeBootSplashNow, rootHasPainted, reportBootPhase } from "./bootSplashDirect.js";
 
 function fakeEnv({ splashes = 1, painted = true, inline = false, holds = 0 } = {}) {
   const sent = [];
@@ -79,5 +79,17 @@ function fakeEnv({ splashes = 1, painted = true, inline = false, holds = 0 } = {
   const n = fakeEnv({ inline: true });
   reportBootPhase("app-mounted", n.win);
   assert.deepEqual(n.sent, [{ phase: "app-mounted", via: "inline" }]);
+}
+// iOS app (29 Nov 2026): the native launch splash hears "app painted" (2) the moment the web
+// splash goes, not on its next poll; no handler (web, Android): nothing happens.
+{
+  const e = fakeEnv();
+  const posted = [];
+  e.win.webkit = { messageHandlers: { descallSplashPainted: { postMessage: (v) => posted.push(v) } } };
+  assert.equal(removeBootSplashNow({ win: e.win, doc: e.doc, fadeMs: 0 }), true);
+  assert.deepEqual(posted, [2], "native splash told once");
+  assert.doesNotThrow(() => notifyNativeAppPainted({}));
+  assert.doesNotThrow(() => notifyNativeAppPainted(null));
+  assert.doesNotThrow(() => notifyNativeAppPainted({ webkit: { messageHandlers: { descallSplashPainted: { postMessage() { throw new Error("gone"); } } } } }));
 }
 console.log("bootSplashDirect selftest ok");

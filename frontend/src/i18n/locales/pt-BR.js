@@ -28,6 +28,7 @@ import { VSC_PT_BR } from "./vsc.pt-BR.js";
 import { LX_PT_BR } from "./lx.pt-BR.js";
 import { USET_PT_BR } from "./uset.pt-BR.js";
 import { SVOICE_PT_BR } from "./svoice.pt-BR.js";
+import { VSTAB_PT_BR } from "./vstab.pt-BR.js";
 import { ADA_PT_BR } from "./ada.pt-BR.js";
 import { BAN_ADMIN_PT_BR } from "./banAdmin.pt-BR.js";
 import { SERVER_REVIEW_PT_BR } from "./serverReview.pt-BR.js";
@@ -94,6 +95,7 @@ export const nested = {
   "lx": LX_PT_BR,
   "uset": USET_PT_BR,
   "svoice": SVOICE_PT_BR,
+  "vstab": VSTAB_PT_BR,
   "ada": ADA_PT_BR,
   "banAdmin": BAN_ADMIN_PT_BR,
   "serverReview": SERVER_REVIEW_PT_BR,
@@ -730,7 +732,6 @@ export const nested = {
       "empty": "Ainda não há eventos."
     },
     "an": {
-      "sub": "Só dados reais. Uma métrica sem dados avisa; nada é estimado.",
       "range": "Intervalo de datas",
       "preset": {
         "7d": "7 dias",
@@ -778,7 +779,7 @@ export const nested = {
       }
     },
     "fin": {
-      "sub": "Receita, reembolsos e impostos aparecem aqui quando os pagamentos forem integrados. Nada é estimado.",
+      "sub": "Receita, reembolsos e impostos aparecem aqui quando os pagamentos forem integrados.",
       "bannerBody": "Não há provedor de pagamento conectado nem preços definidos, então não há receita para informar. Os campos abaixo estão prontos e ficam vazios até os pagamentos começarem.",
       "grantsTitle": "Assinaturas sem pagamento",
       "freeMemberships": "Assinaturas grátis",
@@ -891,7 +892,7 @@ export const nested = {
       "name": "Nome",
       "description": "Descrição",
       "features": "Recursos ({n})",
-      "featuresHint": "Uma chave de recurso por linha (veja frontend/src/premium/features.js).",
+      "featuresHint": "Uma chave de recurso por linha.",
       "status": "Status",
       "statusActive": "Ativo",
       "statusArchived": "Arquivado",
@@ -2296,7 +2297,6 @@ export const nested = {
     "peopleEmptyBody": "Digite um nome de usuário. Você verá quem é, como entrou, as sessões ao vivo, denúncias e DesCoin, e daqui poderá aplicar castigo, banir ou congelar a carteira.",
     "peopleEmptyTitle": "Abrir a ficha de um usuário",
     "peopleSearch": "Pesquisar nome de usuário ou nome de exibição…",
-    "peopleSubtitle": "Pesquise um nome de usuário e abra uma ficha: identidade, sessões, denúncias, carteira e sanções.",
     "peopleTitle": "Ficha do usuário",
     "permissionDenied": "Você não tem acesso a esta seção. Peça à conta proprietária.",
     "promoCodes": "Códigos promocionais",

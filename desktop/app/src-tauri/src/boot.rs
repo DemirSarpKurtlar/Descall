@@ -549,7 +549,16 @@ pub fn bind_window_events<R: Runtime>(w: &WebviewWindow<R>) {
     // thumbnail) kept html.app-backgrounded, every CSS animation stayed paused at frame 0
     // and Settings > Magaza showed an empty body (its cards fade in).
     w.on_window_event(move |e| {
-        let app = win.app_handle();
+        // Breadcrumb for the main-thread hang watch (errors.rs).
+        crate::errors::crumb(window_event_label(e));
+        on_main_window_event(&win, e);
+        crate::errors::crumb_done();
+    });
+}
+
+fn on_main_window_event<R: Runtime>(win: &WebviewWindow<R>, e: &WindowEvent) {
+    let app = win.app_handle();
+    {
         match e {
             WindowEvent::CloseRequested { api, .. } => {
                 if crate::state::shell(app).quitting.load(std::sync::atomic::Ordering::Acquire) {
@@ -616,7 +625,20 @@ pub fn bind_window_events<R: Runtime>(w: &WebviewWindow<R>) {
             }
             _ => {}
         }
-    });
+    }
+}
+
+/// Breadcrumb names (after the handler: the shim tests read the handler's arms in order).
+fn window_event_label(e: &WindowEvent) -> &'static str {
+    match e {
+        WindowEvent::Focused(true) => "main window: focused",
+        WindowEvent::Focused(false) => "main window: blurred",
+        WindowEvent::Resized(..) => "main window: resized",
+        WindowEvent::Moved(..) => "main window: moved",
+        WindowEvent::CloseRequested { .. } => "main window: close requested",
+        WindowEvent::ScaleFactorChanged { .. } => "main window: scale factor changed",
+        _ => "main window: event",
+    }
 }
 
 // ---- paint watchdog (bootWatchdog.cjs) -------------------------------------------------------

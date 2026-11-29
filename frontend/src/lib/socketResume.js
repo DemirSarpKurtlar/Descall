@@ -43,6 +43,9 @@ const TICK_MS = 1_000;
 const FROZEN_GAP_MS = 4_000;
 const OPENING_PATIENCE_MS = 3_000;
 const DEBOUNCE_MS = 400;
+// A packet this far inside a timer gap counts as "the page ran" (queued packets that are
+// handled right after a real freeze land at its edge, not inside it).
+const ALIVE_MARGIN_MS = 250;
 
 export function installSocketResumeWatchdog(socket, opts = {}) {
   if (!socket || typeof window === "undefined" || typeof document === "undefined") {
@@ -82,9 +85,20 @@ export function installSocketResumeWatchdog(socket, opts = {}) {
   // frozen, and a 1 s timer kept the phone's CPU waking every second for the whole
   // session (iPhone idle energy). Freezes happen while hidden; that is when it ticks.
   let tick = 0;
+  // A timer gap is only a freeze when no JS ran in it. Browsers throttle the timers of a
+  // hidden tab (Chrome: 1 s, then once a minute after 5 min; Safari: steps far past 4 s;
+  // Firefox: budget) while network events still run: an engine packet (the server pings
+  // every pingInterval) handled inside the gap proves the page was alive, so the gap is
+  // throttling, not a freeze. Without this, a long voice session in a background tab got a
+  // probe on return, and a slow ack reconnected the socket (voice seat re-taken, a drop).
+  const gapOf = (t) => {
+    const gap = t - lastTickAt;
+    const aliveInside = lastRxAt > lastTickAt + ALIVE_MARGIN_MS && lastRxAt < t - ALIVE_MARGIN_MS;
+    return aliveInside ? 0 : gap;
+  };
   const onTick = () => {
     const t = now();
-    frozenGapMs = Math.max(frozenGapMs, t - lastTickAt);
+    frozenGapMs = Math.max(frozenGapMs, gapOf(t));
     lastTickAt = t;
   };
   const startTick = () => {
@@ -146,7 +160,7 @@ export function installSocketResumeWatchdog(socket, opts = {}) {
       return true;
     }
     // The visibility event can run before the heartbeat catches up.
-    const gap = Math.max(frozenGapMs, tick ? t - lastTickAt : 0);
+    const gap = Math.max(frozenGapMs, tick ? gapOf(t) : 0);
     if ((!forceProbe && gap < FROZEN_GAP_MS) || probing) return true;
     probing = true;
     const sentAt = t;

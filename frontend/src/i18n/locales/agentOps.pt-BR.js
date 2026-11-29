@@ -1,7 +1,7 @@
 /** Painel de administração > Agente, modo operação ("agentOps.*", Rascunho B · Painel de plano, 2026-11-15). Same keys in every agentOps.<locale>.js. */
 export const AGENT_OPS_PT_BR = {
   "title": "Agente · Modo operação",
-  "subtitle": "Converse à esquerda; plano e fila à direita. Nada muda sem aprovação.",
+  "subtitle": "Nada muda sem aprovação.",
   "mode": {
     "label": "Modo do agente",
     "read": "Somente leitura",
@@ -83,7 +83,7 @@ export const AGENT_OPS_PT_BR = {
     "accounts": "{count, plural, one {# conta} other {# contas}}",
     "more": "{count, plural, one {mais # conta} other {mais # contas}}",
     "less": "Mostrar menos",
-    "editBan": "Editar no BanDialog",
+    "editBan": "Editar na janela de banimento",
     "duration": "Duração: {d}",
     "flagSessions": "Sessões encerradas",
     "flagDevice": "dispositivo bloqueado",
@@ -303,7 +303,7 @@ export const AGENT_OPS_PT_BR = {
     "limitHint": "No máximo por plano ou por dia",
     "saved": "Permissões salvas.",
     "read": { "name": "Leitura", "desc": "Todos os dados do painel, limitados às suas seções" },
-    "moderation": { "name": "Moderação", "desc": "Banir, silenciar, expulsar · com o BanDialog" },
+    "moderation": { "name": "Moderação", "desc": "Banir, silenciar, expulsar · com a janela de banimento" },
     "wallet": { "name": "Carteira", "desc": "Interrompe ou libera os ganhos" },
     "announcements": { "name": "Anúncios", "desc": "Prepara rascunhos; publica com a sua aprovação" },
     "livepopup": { "name": "Popup ao vivo", "desc": "Cria e agenda popups" },
@@ -380,7 +380,7 @@ export const AGENT_OPS_PT_BR = {
     "confirm": "Agendar · 2FA"
   },
   "bulk": {
-    "subtitle": "BanDialog · modo em massa: sua escolha vale para {count} contas do plano",
+    "subtitle": "Modo em massa: sua escolha vale para {count} contas do plano",
     "banner": "{count} contas",
     "bannerTail": "Plano do agente #{code} v{v} · os ajustes vão para o grupo \"Banir\" do plano",
     "list": "Ver lista",
