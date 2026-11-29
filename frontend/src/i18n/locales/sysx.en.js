@@ -1,7 +1,6 @@
 /** Admin Panel › System ("sysx.*", Draft A "Control center"). Same keys in every sysx.<locale>.js. */
 export const SYSX_EN = {
   "title": "System",
-  "crumb": "Server health, feature flags, kill switches and maintenance on one screen",
   "backupBtn": "Download backup",
   "restartBtn": "Safe restart",
   "close": "Close",

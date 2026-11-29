@@ -62,7 +62,7 @@ export default function PremiumAnalytics() {
 
   return (
     <section className="admin-section agr pa-page">
-      <PageHead title={t("premiumAdmin.navAnalytics")} sub={t("premiumAdmin.an.sub")}>
+      <PageHead title={t("premiumAdmin.navAnalytics")}>
         <RefreshButton onClick={reload} busy={busy} t={t} />
       </PageHead>
       <div className="agr-card pa-filters pa-range">

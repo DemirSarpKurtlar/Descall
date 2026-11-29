@@ -1,7 +1,6 @@
 /** Moderationstisch ("modDesk.*", components/admin/moderation/). Same keys in every modDesk.<locale>.js. */
 export const MOD_DESK_DE = {
   title: "Moderation",
-  subtitle: "Sperren, Stummschaltungen und Inhaltsfilter an einem Tisch",
   refresh: "Aktualisieren",
   retry: "Erneut versuchen",
   loading: "Wird geladen…",

@@ -49,6 +49,9 @@ export function createRemoteAudioKeeper({
   clearTimer = (id) => clearInterval(id),
   log = () => {},
   now = () => Date.now(),
+  // Browser autoplay guard (lib/voicePlayback.js): a refused play() is retried on the
+  // next tap and the "Sesi aç" prompt shows. Without it the refusal was only logged.
+  playElement = null,
 } = {}) {
   const s = {
     key: "",
@@ -61,6 +64,12 @@ export function createRemoteAudioKeeper({
   };
 
   function play(el, reason) {
+    if (typeof playElement === "function") {
+      Promise.resolve(playElement(el, reason)).then((res) => {
+        if (res === "blocked") log("remote audio play refused", reason, "NotAllowedError");
+      }, () => {});
+      return;
+    }
     try {
       const p = el.play?.();
       if (p && typeof p.catch === "function") {

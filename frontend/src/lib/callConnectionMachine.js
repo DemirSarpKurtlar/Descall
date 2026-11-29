@@ -214,6 +214,25 @@ export function createCallRecovery({
     if (troubleSince != null) armLost();
   }
 
+  /**
+   * The link watchdog (lib/meshLinkWatchdog.js) found the link stuck in
+   * negotiation: an offer without an answer, or ICE `new` / `checking` long
+   * after both descriptions were set. Neither ever reaches `failed`, so the
+   * backoff above never started and the pair stayed silent for good. Treat it
+   * like a failure: restart now, then keep backing off until it connects.
+   * Does nothing while a restart is already scheduled or held.
+   */
+  function stalled() {
+    if (disposed || lost || link === "closed" || link === "connected") return false;
+    if (restartTimer != null || pendingRestart) return false;
+    if (troubleSince == null) troubleSince = now();
+    if (everConnected) setStatus("reconnecting");
+    armLost();
+    // Both sides usually stall together: the polite one waits a little (no glare).
+    restartTimer = setTimer(fire, polite ? politeExtraMs : 0);
+    return true;
+  }
+
   /** The user tapped "Tekrar dene" on "unreachable": restart now, fresh backoff. */
   function retryNow() {
     if (disposed || link === "closed" || link === "connected") return;
@@ -238,6 +257,7 @@ export function createCallRecovery({
     socketChanged,
     networkChanged,
     setPeerOnline,
+    stalled,
     retryNow,
     dispose,
     _state: () => ({ link, status, attempt, pendingRestart, troubleSince, lost, socketConnected, peerOnline, forced }),

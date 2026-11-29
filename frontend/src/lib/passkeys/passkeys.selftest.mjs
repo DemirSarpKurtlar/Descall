@@ -98,6 +98,38 @@ const cap = (platform) => ({ Capacitor: { isNativePlatform: () => true, getPlatf
   assert.equal(passkeyErrorKey(new PasskeyClientError("no_credential")), "passkey.err.no_credential");
   assert.ok(isSilentPasskeyError(new PasskeyClientError("aborted")));
   assert.equal(normalizePasskeyError({ code: "transient" }).code, "network");
+
+  // iPhone bug report (28 Nov 2026): "Passkey olustur" ended in the generic "Bir seyler ters
+  // gitti" because register/verify answered 500 and no server answer had a reason of its own.
+  // Each one now names what happened; only an answer with no known code stays generic.
+  const http = (status, code) => normalizePasskeyError(Object.assign(new Error("x"), { status, ...(code ? { code } : {}) }));
+  const reasons = {
+    SAVE_FAILED: [500, "saveFailed"],
+    SERVER_ERROR: [500, "serverError"],
+    VERIFY_FAILED: [400, "verifyFailed"],
+    BAD_RESPONSE: [400, "badResponse"],
+    CHALLENGE_MISMATCH: [400, "badResponse"],
+    BAD_ORIGIN: [400, "badOrigin"],
+    REPLAY: [409, "replay"],
+    WRONG_ACCOUNT: [401, "wrongAccount"],
+    NO_PASSKEYS: [404, "noPasskeys"],
+    SESSION_REVOKED: [401, "sessionEnded"],
+    NO_USER: [404, "sessionEnded"],
+  };
+  for (const [code, [status, key]] of Object.entries(reasons)) assert.equal(passkeyErrorKey(http(status, code)), `passkey.err.${key}`, code);
+  assert.equal(passkeyErrorKey(http(401)), "passkey.err.sessionEnded", "requireAuth 401 without a code: signed out");
+  assert.equal(passkeyErrorKey(http(500)), "passkey.err.serverError", "a 500 without a code is the server's fault");
+  assert.equal(passkeyErrorKey(http(400, "SOMETHING_NEW")), "passkey.err.server", "an unknown refusal keeps the generic text");
+  assert.equal(passkeyErrorKey({ code: "canceled", message: "The operation couldn't be completed." }), null, "closing the iOS sheet stays silent");
+  // Every key exists in all 7 languages.
+  const locales = ["tr", "en", "de", "es", "fr", "pt-BR", "ru"];
+  const keys = [...new Set(Object.values(reasons).map(([, k]) => k))];
+  for (const loc of locales) {
+    const mod = await import(`../../i18n/locales/passkey.${loc}.js`);
+    const err = (mod.default || Object.values(mod)[0])?.err || {};
+    for (const k of keys) assert.ok(typeof err[k] === "string" && err[k].trim().length > 10, `passkey.err.${k} in ${loc}`);
+    assert.notEqual(err.saveFailed, err.server, `${loc}: the save failure has its own text`);
+  }
 }
 
 // ---- handoff -----------------------------------------------------------------------------

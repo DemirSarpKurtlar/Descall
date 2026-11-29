@@ -1,7 +1,7 @@
 /** Admin-Panel > Agent, Betriebsmodus ("agentOps.*", Entwurf B · Planpanel, 2026-11-15). Same keys in every agentOps.<locale>.js. */
 export const AGENT_OPS_DE = {
   "title": "Agent · Betriebsmodus",
-  "subtitle": "Links sprechen, rechts Plan und Warteschlange. Ohne Freigabe ändert sich nichts.",
+  "subtitle": "Ohne Freigabe ändert sich nichts.",
   "mode": {
     "label": "Agentenmodus",
     "read": "Nur lesen",
@@ -83,7 +83,7 @@ export const AGENT_OPS_DE = {
     "accounts": "{count, plural, one {# Konto} other {# Konten}}",
     "more": "{count, plural, one {# weiteres Konto} other {# weitere Konten}}",
     "less": "Weniger anzeigen",
-    "editBan": "Im BanDialog bearbeiten",
+    "editBan": "Im Sperrdialog bearbeiten",
     "duration": "Dauer: {d}",
     "flagSessions": "Sitzungen werden beendet",
     "flagDevice": "Gerät wird gesperrt",
@@ -303,7 +303,7 @@ export const AGENT_OPS_DE = {
     "limitHint": "Höchstens pro Plan oder pro Tag",
     "saved": "Berechtigungen gespeichert.",
     "read": { "name": "Lesen", "desc": "Alle Paneldaten, auf deine Bereiche begrenzt" },
-    "moderation": { "name": "Moderation", "desc": "Sperren, Stummschalten, Rauswerfen · über BanDialog" },
+    "moderation": { "name": "Moderation", "desc": "Sperren, Stummschalten, Rauswerfen · über den Sperrdialog" },
     "wallet": { "name": "Wallet", "desc": "Stoppt oder gibt Einnahmen frei" },
     "announcements": { "name": "Ankündigungen", "desc": "Erstellt Entwürfe, veröffentlicht mit deiner Freigabe" },
     "livepopup": { "name": "Live-Popup", "desc": "Erstellt und plant Popups" },
@@ -380,7 +380,7 @@ export const AGENT_OPS_DE = {
     "confirm": "Planen · 2FA"
   },
   "bulk": {
-    "subtitle": "BanDialog · Sammelmodus: deine Auswahl gilt für {count} Konten im Plan",
+    "subtitle": "Sammelmodus: deine Auswahl gilt für {count} Konten im Plan",
     "banner": "{count} Konten",
     "bannerTail": "Agentenplan #{code} v{v} · die Einstellungen gehen in die Gruppe „Sperren“ des Plans",
     "list": "Liste ansehen",

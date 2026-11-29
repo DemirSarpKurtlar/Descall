@@ -17,6 +17,7 @@
 
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { t } from "../i18n/runtime.js";
+import { releaseVoiceAudioSession } from "./voiceProfile.js";
 
 const CallKeepAlive = registerPlugin("CallKeepAlive");
 
@@ -259,6 +260,8 @@ export function releaseCallWakeLock() {
   clearMediaSessionActive();
   stopSilentAudioKeepalive();
   void stopNativeCallKeepAlive();
+  // iOS: the call's audio session type goes back to WebKit's default (voiceProfile.js).
+  releaseVoiceAudioSession();
   if (reacquireOnVisible) {
     document.removeEventListener("visibilitychange", reacquireOnVisible);
     reacquireOnVisible = null;

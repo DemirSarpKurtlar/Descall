@@ -11,6 +11,11 @@ class DescallBridgeViewController: CAPBridgeViewController {
     /// True once index.html reports that the web boot splash (Aurora, same
     /// picture as the launch screen) has painted with its background decoded.
     private var webSplashPainted = false
+    /// The web app painted (message or poll); the splash fades once its minimum passed.
+    private var appPaintedReported = false
+    private var launchOverlayShownAt: Date?
+    /// Seconds the splash holds a painted app: the first-launch morph, else 0.
+    private var launchOverlayMinimum: TimeInterval = 0
     /// Status-bar content colour. White by default (dark themes); the Liquid
     /// Glass light theme asks for black via DescallDisplay.setStatusBarStyle.
     private var statusBarDarkContent = false
@@ -258,17 +263,28 @@ final class DescallSplashMessageProxy: NSObject, WKScriptMessageHandler {
     weak var target: DescallBridgeViewController?
     init(_ target: DescallBridgeViewController) { self.target = target }
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-        target?.webSplashDidPaint()
+        // 1: index.html's Aurora splash painted. 2: the app painted and the web boot
+        // splash is gone (AppBootSkeleton / index.html): the native splash may go now.
+        if (message.body as? NSNumber)?.intValue == 2 {
+            target?.webAppDidPaint()
+        } else {
+            target?.webSplashDidPaint()
+        }
     }
 }
 
 /// The launch screen is a plain SplashBackground color. Over the WebView the
-/// native splash plays the one-shot Konsept 2 logo animation (light or dark
-/// MP4, same background), loops while the web app is still loading, and fades
-/// into the app once index.html removed its #boot-splash (the app painted).
-/// Reduce Motion: the static last frame instead of the video. Fallback: 12 s.
+/// native splash shows the Konsept 2 logo and fades into the app as soon as
+/// index.html removed its #boot-splash (the app painted). The one-shot logo
+/// animation (light or dark MP4, same background, 2x speed) plays only on the
+/// first launch of a build; every other launch shows its finished last frame
+/// and leaves as soon as the app is up (DescallLaunchLogic). Reduce Motion:
+/// the still frame. Fallback: 8 s. The video is silent and plays under the
+/// .ambient category, so another app's audio or Picture in Picture video goes on.
 extension DescallBridgeViewController {
     static let splashPaintedHandler = "descallSplashPainted"
+    /// Build ("4.2.3 (412)") whose first launch already played the logo animation.
+    static let splashAnimatedBuildKey = "DescallLaunchSplashAnimatedBuild"
 
     private func showLaunchOverlay() {
         view?.backgroundColor = descallSplashBaseColor
@@ -286,11 +302,41 @@ extension DescallBridgeViewController {
             controller.removeScriptMessageHandler(forName: Self.splashPaintedHandler)
             controller.add(DescallSplashMessageProxy(self), name: Self.splashPaintedHandler)
         }
-        splash.onOneShotFinished = { [weak self] in self?.pollAppPainted() }
-        splash.start()
+        let defaults = UserDefaults.standard
+        let info = Bundle.main.infoDictionary
+        let build = "\(info?["CFBundleShortVersionString"] as? String ?? "") (\(info?["CFBundleVersion"] as? String ?? ""))"
+        let mode = DescallLaunchLogic.splashMode(
+            reduceMotion: UIAccessibility.isReduceMotionEnabled,
+            hasVideo: splash.hasVideo,
+            build: build,
+            lastAnimatedBuild: defaults.string(forKey: Self.splashAnimatedBuildKey)
+        )
+        if mode == .animated { defaults.set(build, forKey: Self.splashAnimatedBuildKey) }
+        // Idle audio again right before the video (DescallLaunchLogic.idleAudio).
+        AppDelegate.useIdleAudioSession()
+        launchOverlayShownAt = Date()
+        launchOverlayMinimum = splash.start(mode: mode)
+        pollAppPainted()
         // Never leave the splash up if the page load stalls or fails.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 12) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + DescallLaunchLogic.fallback) { [weak self] in
             self?.hideLaunchOverlay()
+        }
+    }
+
+    func webAppDidPaint() {
+        appPaintedReported = true
+        maybeHideLaunchOverlay()
+    }
+
+    private func maybeHideLaunchOverlay() {
+        guard launchOverlay != nil else { return }
+        let elapsed = Date().timeIntervalSince(launchOverlayShownAt ?? Date())
+        if DescallLaunchLogic.shouldHide(elapsed: elapsed, appPainted: appPaintedReported, minimum: launchOverlayMinimum) {
+            hideLaunchOverlay()
+        } else if appPaintedReported {
+            // Painted during the first-launch animation: fade when the morph ends.
+            let wait = max(0.02, launchOverlayMinimum - elapsed)
+            DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [weak self] in self?.maybeHideLaunchOverlay() }
         }
     }
 
@@ -307,18 +353,24 @@ extension DescallBridgeViewController {
         webSplashPainted = true
     }
 
-    /// After the one-shot: leave as soon as the web boot splash is gone.
-    /// Until then the loop keeps playing.
+    /// Leave as soon as the web boot splash is gone (the page also posts
+    /// descallSplashPainted(2) then; this poll is the fallback).
     private func pollAppPainted() {
         guard launchOverlay != nil else { return }
+        let elapsed = Date().timeIntervalSince(launchOverlayShownAt ?? Date())
+        if elapsed >= DescallLaunchLogic.fallback {
+            hideLaunchOverlay()
+            return
+        }
         let js = "(function(){var r=document.getElementById('root');return document.getElementById('boot-splash')||!r||!r.firstElementChild?0:1})()"
         webView?.evaluateJavaScript(js) { [weak self] result, _ in
             guard let self = self, self.launchOverlay != nil else { return }
             if (result as? NSNumber)?.intValue == 1 {
-                self.hideLaunchOverlay()
-                return
+                self.appPaintedReported = true
+                self.maybeHideLaunchOverlay()
+                if self.launchOverlay == nil { return }
             }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
+            DispatchQueue.main.asyncAfter(deadline: .now() + DescallLaunchLogic.pollInterval) { [weak self] in
                 self?.pollAppPainted()
             }
         }
@@ -329,7 +381,7 @@ extension DescallBridgeViewController {
         guard let overlay = launchOverlay else { return }
         launchOverlay = nil
         UIView.animate(
-            withDuration: 0.35,
+            withDuration: DescallLaunchLogic.fadeDuration,
             delay: 0,
             options: [.curveEaseInOut, .beginFromCurrentState],
             animations: { overlay.alpha = 0 },
@@ -342,11 +394,12 @@ extension DescallBridgeViewController {
     }
 }
 
-/// Native splash: SplashBackground + the one-shot video, then the loop.
+/// Native splash: SplashBackground + the one-shot video, then the loop, or
+/// (warm starts, Reduce Motion) the finished last frame, still.
 /// Videos ship as data assets (Assets.xcassets/SplashVideo-*.dataset) and are
 /// written once to the temporary directory, because AVPlayer needs a file URL.
+/// The still frame is cut from the video once and cached as a PNG.
 final class DescallLaunchSplashView: UIView {
-    var onOneShotFinished: (() -> Void)?
     private let dark: Bool
     private let oneShotLayer = AVPlayerLayer()
     private let loopLayer = AVPlayerLayer()
@@ -356,6 +409,8 @@ final class DescallLaunchSplashView: UIView {
     private var endObserver: NSObjectProtocol?
     private var finished = false
     private var stillLayer: CALayer?
+    private lazy var oneShotURL: URL? = videoURL("oneshot")
+    var hasVideo: Bool { oneShotURL != nil }
 
     init(frame: CGRect, dark: Bool) {
         self.dark = dark
@@ -392,16 +447,17 @@ final class DescallLaunchSplashView: UIView {
         return url
     }
 
-    func start() {
-        guard !UIAccessibility.isReduceMotionEnabled, let oneShot = videoURL("oneshot") else {
+    /// Starts the splash; returns how long it holds a painted app (seconds).
+    func start(mode: DescallLaunchLogic.SplashMode) -> TimeInterval {
+        guard mode == .animated, let oneShot = oneShotURL else {
             showStill()
-            DispatchQueue.main.async { [weak self] in self?.finishOneShot() }
-            return
+            return 0
         }
         // The loop waits, prerolled, under the one-shot so the switch has no gap.
         if let loop = videoURL("loop") {
             let player = AVQueuePlayer()
             player.isMuted = true
+            player.preventsDisplaySleepDuringVideoPlayback = false
             looper = AVPlayerLooper(player: player, templateItem: AVPlayerItem(url: loop))
             loopLayer.player = player
             loopPlayer = player
@@ -409,13 +465,15 @@ final class DescallLaunchSplashView: UIView {
         let item = AVPlayerItem(url: oneShot)
         let player = AVPlayer(playerItem: item)
         player.isMuted = true
+        player.preventsDisplaySleepDuringVideoPlayback = false
         player.actionAtItemEnd = .pause
         oneShotLayer.player = player
         oneShotPlayer = player
         endObserver = NotificationCenter.default.addObserver(
             forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main
         ) { [weak self] _ in self?.finishOneShot() }
-        player.play()
+        player.playImmediately(atRate: DescallLaunchLogic.animationRate)
+        return DescallLaunchLogic.animatedLength(oneShotSeconds: item.asset.duration.seconds)
     }
 
     private func finishOneShot() {
@@ -428,17 +486,47 @@ final class DescallLaunchSplashView: UIView {
                 self?.oneShotLayer.isHidden = true
             }
         }
-        onOneShotFinished?()
+        // Next launches show the still: cut it now, off the main thread.
+        let url = oneShotURL
+        let cache = stillCacheURL
+        DispatchQueue.global(qos: .utility).async {
+            guard let url, let cache, !FileManager.default.fileExists(atPath: cache.path),
+                  let image = Self.lastFrame(of: url) else { return }
+            try? UIImage(cgImage: image).pngData()?.write(to: cache, options: .atomic)
+        }
     }
 
-    /// Reduce Motion: the last frame of the one-shot (the finished logo tile).
-    private func showStill() {
-        guard let url = videoURL("oneshot") else { return }
+    /// Caches/descall-splash-still-<dark|light>-<video bytes>.png
+    private var stillCacheURL: URL? {
+        guard let video = oneShotURL,
+              let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else { return nil }
+        let size = (try? video.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+        return dir.appendingPathComponent("descall-splash-still-\(dark ? "dark" : "light")-\(size).png")
+    }
+
+    private static func lastFrame(of url: URL) -> CGImage? {
         let asset = AVURLAsset(url: url)
         let generator = AVAssetImageGenerator(asset: asset)
         generator.appliesPreferredTrackTransform = true
         let time = CMTimeSubtract(asset.duration, CMTime(value: 1, timescale: 30))
-        guard let image = try? generator.copyCGImage(at: time, actualTime: nil) else { return }
+        return try? generator.copyCGImage(at: time, actualTime: nil)
+    }
+
+    /// The last frame of the one-shot (the finished logo tile): the cached PNG,
+    /// else cut from the video now.
+    private func showStill() {
+        var image: CGImage?
+        if let cache = stillCacheURL, let png = UIImage(contentsOfFile: cache.path) {
+            image = png.cgImage
+        } else if let url = oneShotURL {
+            image = Self.lastFrame(of: url)
+            if let image, let cache = stillCacheURL {
+                DispatchQueue.global(qos: .utility).async {
+                    try? UIImage(cgImage: image).pngData()?.write(to: cache, options: .atomic)
+                }
+            }
+        }
+        guard let image else { return }
         let still = CALayer()
         still.frame = bounds
         still.contents = image

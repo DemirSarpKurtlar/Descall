@@ -1,7 +1,6 @@
 /** Panneau d'administration › Système ("sysx.*"). Same keys in every sysx.<locale>.js. */
 export const SYSX_FR = {
   "title": "Système",
-  "crumb": "Santé du serveur, feature flags, interrupteurs d'urgence et maintenance sur un seul écran",
   "backupBtn": "Télécharger la sauvegarde",
   "restartBtn": "Redémarrage sûr",
   "close": "Fermer",

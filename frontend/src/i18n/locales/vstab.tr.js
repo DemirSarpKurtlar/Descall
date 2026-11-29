@@ -1,0 +1,21 @@
+/** Browser voice stability UI ("vstab.*", components/voice/VoiceStabilityLayer.jsx). Same keys in every vstab.<locale>.js. */
+export const VSTAB_TR = {
+  "regionLabel": "Ses durumu",
+  "unlockTitle": "Ses bekliyor",
+  "unlockBody": "Tarayıcın sesi bir dokunuşa kadar bekletiyor. Diğerlerini duymak için sesi aç.",
+  "unlockButton": "Sesi aç",
+  "micLostTitle": "Mikrofon kapandı",
+  "micDeniedBody": "Tarayıcı mikrofon iznini kaldırdı. Adres çubuğundaki site ayarlarından mikrofona izin ver, sonra tekrar dene.",
+  "micLostBody": "Mikrofon bağlantısı koptu. Mikrofonu yeniden tak ya da tekrar dene.",
+  "micRetry": "Tekrar dene",
+  "micBack": "Mikrofon yeniden açıldı.",
+  "tabTitle": "Ses başka bir sekmede açık",
+  "tabBody": "Başka bir Descall sekmesinde sese bağlandın. Bu sekmedeki bağlantı kapatıldı.",
+  "tabBack": "Bu sekmeye al",
+  "dismiss": "Kapat",
+  "peerSilent": "{name}: ses sinyali yok",
+  "peerNoAudio": "{name}: ses ulaşmıyor",
+  "peerFailed": "{name}: bağlantı koptu",
+  "peerHint": "Bağlantı kendini toparlamaya çalışıyor. Sorun sürerse kişi kanaldan çıkıp yeniden girebilir.",
+  "someone": "Bir katılımcı",
+};

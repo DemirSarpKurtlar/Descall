@@ -1,0 +1,21 @@
+/** Browser voice stability UI ("vstab.*", components/voice/VoiceStabilityLayer.jsx). Same keys in every vstab.<locale>.js. */
+export const VSTAB_FR = {
+  "regionLabel": "État de la voix",
+  "unlockTitle": "Le son est en attente",
+  "unlockBody": "Ton navigateur retient le son jusqu'à ce que tu touches l'écran. Active le son pour entendre les autres.",
+  "unlockButton": "Activer le son",
+  "micLostTitle": "Le micro s'est arrêté",
+  "micDeniedBody": "Le navigateur a retiré l'accès au micro. Autorise le micro dans les paramètres du site à côté de la barre d'adresse, puis réessaie.",
+  "micLostBody": "Le micro s'est déconnecté. Rebranche-le ou réessaie.",
+  "micRetry": "Réessayer",
+  "micBack": "Le micro est de nouveau actif.",
+  "tabTitle": "La voix est ouverte dans un autre onglet",
+  "tabBody": "Tu as rejoint la voix dans un autre onglet Descall. Cet onglet s'est déconnecté.",
+  "tabBack": "Ramener ici",
+  "dismiss": "Fermer",
+  "peerSilent": "{name} : aucun signal audio",
+  "peerNoAudio": "{name} : le son n'arrive pas",
+  "peerFailed": "{name} : connexion perdue",
+  "peerHint": "La connexion essaie de se rétablir. Si cela continue, la personne peut quitter et revenir.",
+  "someone": "Un participant",
+};

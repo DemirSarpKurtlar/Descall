@@ -1,7 +1,7 @@
 /** Yönetici Paneli › Oyunlar / Kredi ("gamesAdmin.*"). Same keys in every gamesAdmin.<locale>.js. */
 export const GAMES_ADMIN_RU = {
   "title": "Игры / Кредиты",
-  "crumbPlayers": "Рабочее место игрока · выбери игрока, чтобы увидеть каждое движение кредитов и каждую раздачу",
+  "crumbPlayers": "Выбери игрока, чтобы увидеть каждое движение кредитов и каждую раздачу",
   "crumbPoints": "Кредиты — только игровые очки · не деньги и не DesCoin, обменять нельзя",
   "export": "Экспорт",
   "csv": "Скачать CSV",

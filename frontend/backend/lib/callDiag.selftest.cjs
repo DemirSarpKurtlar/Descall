@@ -38,6 +38,15 @@ assert.strictEqual(diag.isSetupFailure({ kind: "dm", result: "done", ice: 300 })
 assert.strictEqual(diag.isSetupFailure({ kind: "dm", result: "ended" }), false, "hung up while ringing");
 assert.strictEqual(diag.isSetupFailure({ kind: "group", result: "connect-timeout" }), false);
 assert.strictEqual(diag.isSetupFailure({ kind: "dm", result: "closed", iceFailed: 9000 }), true);
+
+// 28 Nov 2026: a failed peer link of any call kind is logged with its reason, nothing personal.
+const linkFail = { kind: "server", result: "link-failed", linkFail: "no-relay", turn: true, localCands: 3, localRelay: 0, remoteCands: 4, remoteRelay: 1, platform: "android-app" };
+assert.strictEqual(diag.isLinkFailure(linkFail), true);
+assert.strictEqual(diag.isSetupFailure(linkFail), true);
+assert.strictEqual(diag.isSetupFailure({ ...linkFail, kind: "group", linkFail: "answer-timeout" }), true);
+assert.strictEqual(diag.isSetupFailure({ kind: "server", result: "link-failed" }), false, "a reason is required");
+assert.strictEqual(diag.failureMessage(linkFail), "Server voice peer link failed (no-relay) on android-app, turn yes");
+assert.strictEqual(diag.failureMessage({ ...linkFail, kind: "group", turn: false, linkFail: "no-turn" }), "Group call peer link failed (no-turn) on android-app, turn no");
 assert.ok(/ICE never connected/.test(diag.failureMessage(nativeFail)));
 assert.strictEqual(diag.errorPlatform(nativeFail), "iphone-app");
 assert.strictEqual(diag.errorPlatform({ platform: "electron" }), "windows-app");

@@ -13,6 +13,7 @@ const { normalizeIncomingMediaUrl } = require("../lib/privateMedia");
 const { getCachedPublicUser, getAvatarUrl, pickChatCosmetics, pickVoiceCosmetics, ensureCosmeticsCached } = require("../lib/userProfile");
 const { sendGroupCallPush } = require("../lib/webPush");
 const { assertGroupMember, bothInGroupCall } = require("../lib/groupCallMembership");
+const { createSerialQueue } = require("../lib/signalSerial");
 const descoin = require("../lib/descoin");
 const { shouldCreditMessage } = require("../lib/descoinMessageGuard");
 const descoinAntibot = require("../lib/descoinAntibot");
@@ -882,7 +883,15 @@ function registerGroupHandlers(io, socket, state) {
   });
 
   // Send answer
-  socket.on("group:call:answer", async ({ groupId, toUserId, answer }) => {
+  // Offer / answer / ICE of this socket are relayed in the order it sent them
+  // (lib/signalSerial.js): each relay awaits a membership lookup, and without the
+  // queue candidates overtook their offer and the link never connected.
+  const signalQueue = createSerialQueue({
+    onError: (err) => console.warn("[GroupCall] signal relay failed:", err?.message || err),
+  });
+
+  socket.on("group:call:answer", (payload) => signalQueue(async () => {
+    const { groupId, toUserId, answer } = payload || {};
     if (!groupId || !toUserId || !answer) return;
     if (!(await assertGroupMember(supabase, groupId, myId))) return;
     if (!bothInGroupCall(activeGroupCalls, groupId, myId, toUserId)) return;
@@ -892,10 +901,11 @@ function registerGroupHandlers(io, socket, state) {
       fromUserId: myId,
       answer,
     });
-  });
+  }));
 
   // Send ICE candidate
-  socket.on("group:call:ice", async ({ groupId, toUserId, candidate }) => {
+  socket.on("group:call:ice", (payload) => signalQueue(async () => {
+    const { groupId, toUserId, candidate } = payload || {};
     if (!groupId || !toUserId || !candidate) return;
     if (!(await assertGroupMember(supabase, groupId, myId))) return;
     if (!bothInGroupCall(activeGroupCalls, groupId, myId, toUserId)) return;
@@ -905,10 +915,11 @@ function registerGroupHandlers(io, socket, state) {
       fromUserId: myId,
       candidate,
     });
-  });
+  }));
 
   // Send offer (for renegotiation or camera toggle)
-  socket.on("group:call:offer", async ({ groupId, toUserId, offer, callType, screen }) => {
+  socket.on("group:call:offer", (payload) => signalQueue(async () => {
+    const { groupId, toUserId, offer, callType, screen } = payload || {};
     if (!groupId || !toUserId || !offer) return;
     if (!(await assertGroupMember(supabase, groupId, myId))) return;
     if (!bothInGroupCall(activeGroupCalls, groupId, myId, toUserId)) return;
@@ -923,7 +934,7 @@ function registerGroupHandlers(io, socket, state) {
       callType,
       ...(announced ? { screen: announced } : {}),
     });
-  });
+  }));
 
   // Decline call
   socket.on("group:call:decline", async ({ groupId, toUserId }) => {

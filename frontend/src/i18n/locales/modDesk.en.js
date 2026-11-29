@@ -1,7 +1,6 @@
 /** Moderation desk ("modDesk.*", components/admin/moderation/). Same keys in every modDesk.<locale>.js. */
 export const MOD_DESK_EN = {
   title: "Moderation",
-  subtitle: "Bans, timeouts and content filters on one desk",
   refresh: "Refresh",
   retry: "Try again",
   loading: "Loading…",

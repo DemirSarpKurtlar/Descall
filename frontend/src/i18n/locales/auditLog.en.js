@@ -1,7 +1,6 @@
 /** Yönetici Paneli › İşlem kaydı / Audit log ("auditLog.*"). Same keys in every auditLog.<locale>.js. */
 export const AUDIT_LOG_EN = {
   "title": "Audit log",
-  "crumb": "Query, compare, catch what is unusual",
   "agent": "Agent",
   "systemActor": "System",
   "loading": "Loading…",
@@ -265,7 +264,7 @@ export const AUDIT_LOG_EN = {
     "byActor": "Every entry by {actor}",
     "dossier": "Open the user file",
     "reban": "Ban again",
-    "rebanSub": "Opens BanDialog",
+    "rebanSub": "Opens the ban dialog",
     "undo": "Undo",
     "undoSub": "Asks for a reason, logged",
     "copyLink": "Copy link",
@@ -359,7 +358,7 @@ export const AUDIT_LOG_EN = {
     "cannot": "Can't be undone",
     "cannotText": "Deleting messages or servers, bulk cleanup, DM views and data exports can't be undone; you can only add a note.",
     "rebanTitle": "Undoing an unban",
-    "rebanText": "Putting a lifted ban back always opens the BanDialog window.",
+    "rebanText": "Putting a lifted ban back always opens the ban dialog.",
     "list": {
       "ban": "Ban",
       "timeout": "Mute",
