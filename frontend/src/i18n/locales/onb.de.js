@@ -286,7 +286,6 @@ export const ONB_DE = {
   },
   "admin": {
     "title": "Erste fünf Minuten · Start-Dashboard",
-    "sub": "Ziel: erste Nachricht am ersten Tag bei neuen Konten von 42 % auf 65 %. Admins werden nicht gezählt.",
     "firstDay": "Erste Nachricht am ersten Tag",
     "firstDayHint": "{n} / {total} neue Konten",
     "hello": "Erstes Hallo (Dashboard)",

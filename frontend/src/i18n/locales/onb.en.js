@@ -286,7 +286,6 @@ export const ONB_EN = {
   },
   "admin": {
     "title": "First five minutes · Start dashboard",
-    "sub": "Goal: first message on day one for new accounts from 42% to 65%. Admins are not counted.",
     "firstDay": "First message on day one",
     "firstDayHint": "{n} / {total} new accounts",
     "hello": "First Hello (dashboard)",

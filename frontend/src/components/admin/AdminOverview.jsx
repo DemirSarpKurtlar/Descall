@@ -348,7 +348,7 @@ export default function AdminOverview({ onOpenPerson, onGoto, can = CAN_ALL, ref
       <header className="aov-head">
         <div>
           <h1>{t("admin.ovTitle")}</h1>
-          <p>{updatedAt ? t("admin.ovLive", { when: formatAppDateTime(updatedAt.toISOString(), locale) }) : t("admin.overviewSubtitle")}</p>
+          {updatedAt ? <p>{t("admin.ovLive", { when: formatAppDateTime(updatedAt.toISOString(), locale) })}</p> : null}
         </div>
         <div className="aov-head-r">
           {data ? (

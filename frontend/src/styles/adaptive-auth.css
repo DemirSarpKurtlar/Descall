@@ -514,20 +514,6 @@ a.asu-snip:hover {
   box-shadow: inset 0 0 0 0.5px rgba(18, 19, 26, 0.1);
 }
 
-.asu-sidenote {
-  margin: 0;
-  font-size: var(--fs-11);
-  color: var(--asu-t4);
-  line-height: 1.45;
-  display: flex;
-  gap: 7px;
-}
-
-.asu-sidenote svg {
-  flex: none;
-  margin-top: 2px;
-}
-
 /* ---------- card ---------- */
 
 .asu-card {

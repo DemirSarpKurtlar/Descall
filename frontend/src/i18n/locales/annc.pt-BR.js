@@ -1,7 +1,6 @@
 /** Anúncios: página de administração e janela dos membros ("annc.*"). Same keys in every annc.<locale>.js. */
 export const ANNC_PT_BR = {
   "title": "Anúncios",
-  "subtitle": "Anúncios publicados ao vivo para todos, com agendamento, público e engajamento",
   "search": "Buscar nos anúncios",
   "create": "Criar",
   "fromTemplate": "Criar a partir de modelo",

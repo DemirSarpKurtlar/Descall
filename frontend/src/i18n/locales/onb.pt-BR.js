@@ -286,7 +286,6 @@ export const ONB_PT_BR = {
   },
   "admin": {
     "title": "Primeiros cinco minutos · Painel Começar",
-    "sub": "Meta: primeira mensagem no primeiro dia em contas novas de 42% para 65%. Admins não contam.",
     "firstDay": "Primeira mensagem no primeiro dia",
     "firstDayHint": "{n} / {total} contas novas",
     "hello": "Primeiro Oi (painel)",

@@ -649,7 +649,7 @@ export const nested = {
       "code_taken": "Este código de cupón ya está en uso.",
       "invalid_code": "El código necesita de 4 a 32 letras o dígitos.",
       "unknown_feature": "Una de las claves de función es desconocida. Usa claves de la lista de funciones.",
-      "field_not_editable": "Los precios y el regalo mensual de DesCoin no se pueden cambiar en la fase 1.",
+      "field_not_editable": "Los precios y el regalo mensual de DesCoin no se pueden cambiar por ahora.",
       "invalid_range": "Elige un rango de fechas válido.",
       "premium_unavailable": "Premium aún no está configurado en el servidor (falta la migración de la base de datos).",
       "server_error": "El servidor no pudo completarlo. No se cambió nada."
@@ -811,7 +811,6 @@ export const nested = {
       "foot": "Solo los eventos verificados del proveedor de pagos rellenarán estos campos."
     },
     "camp": {
-      "sub": "Códigos de cupón para membresías. En la fase 1 solo cambian algo los cupones de membresía gratuita.",
       "new": "Nuevo cupón",
       "edit": "Editar cupón",
       "create": "Crear cupón",
@@ -901,7 +900,6 @@ export const nested = {
       "visibleHint": "Se muestra en la página de comparación de planes.",
       "price": "Precio",
       "priceLater": "Se definirá con la integración de pagos",
-      "priceHint": "En la fase 1 no se fijan precios.",
       "saved": "Guardado.",
       "foot": "Por ahora la membresía la da el equipo de Descall; no hay botón de compra."
     },
@@ -2289,7 +2287,6 @@ export const nested = {
     "overviewSanctions": "Baneos activos",
     "overviewSpark": "Registros · 7 días",
     "overviewSparkHint": "Días según la hora de Estambul. El embudo completo está en Analíticas.",
-    "overviewSubtitle": "Estado en vivo, usuarios activos y nuevos registros.",
     "overviewTimeouts": "{count, plural, one {# aislamiento} other {# aislamientos}}",
     "overviewTitle": "Ahora mismo",
     "overviewUptime": "Tiempo activo",
@@ -3334,7 +3331,7 @@ export const nested = {
   "core": {
     "app": {
       "acceptFailed": "No se pudo aceptar",
-      "backendUnreachable": "No se puede conectar con el backend ({url}). Revisa tu red o el ajuste VITE_API_BASE_URL.",
+      "backendUnreachable": "No se puede conectar con el servidor ({url}). Revisa tu conexión a internet e inténtalo de nuevo.",
       "declineFailed": "No se pudo rechazar",
       "reconnectAttempt": "Reconectando… intento {attempt}",
       "retryPollingFirst": "Reintento de conexión: cambiando a polling primero…",
@@ -6583,7 +6580,6 @@ export const nested = {
   },
   "updateNotes": {
     "gotIt": "Entendido",
-    "lead": "Esto es todo lo que te perdiste desde tu última visita.",
     "stackedTitle": "Ahora en la {version}: novedades ({count, plural, one {# actualización} other {# actualizaciones}})",
     "v2937": {
       "body": "El desenfoque de fondo y el margen inferior de Ajustes se ven más limpios en el escritorio.",

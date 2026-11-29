@@ -1,7 +1,6 @@
 /** Панель администратора › Живое всплывающее окно ("livePopup.*"). Same keys in every livePopup.<locale>.js. */
 export const LIVE_POPUP_RU = {
   "title": "Живое окно",
-  "subtitle": "Следите за отправленным в реальном времени, отзывайте, отправляйте пропустившим",
   "recipientsSubtitle": "{title} · получатели",
   "tabs": { "live": "В эфире", "queue": "Очередь", "history": "История", "templates": "Шаблоны" },
   "newPopup": "Новое окно",

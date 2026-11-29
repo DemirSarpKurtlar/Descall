@@ -286,7 +286,6 @@ export const ONB_FR = {
   },
   "admin": {
     "title": "Cinq premières minutes · Tableau Démarrer",
-    "sub": "Objectif : premier message dès le premier jour pour les nouveaux comptes de 42 % à 65 %. Les admins ne sont pas comptés.",
     "firstDay": "Premier message le premier jour",
     "firstDayHint": "{n} / {total} nouveaux comptes",
     "hello": "Premier Salut (tableau)",

@@ -16,7 +16,7 @@ export const CORE_EN = {
     approxM: "~{n} min",
   },
   app: {
-    backendUnreachable: "Cannot reach backend ({url}). Check your network or VITE_API_BASE_URL setting.",
+    backendUnreachable: "Cannot reach the server ({url}). Check your internet connection and try again.",
     reconnectAttempt: "Reconnecting… attempt {attempt}",
     socketReconnectFailed: "Socket reconnect failed. Check backend URL and CORS.",
     retryPollingFirst: "Connection retry: switching to polling-first…",

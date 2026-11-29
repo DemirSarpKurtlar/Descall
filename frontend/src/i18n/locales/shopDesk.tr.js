@@ -1,7 +1,6 @@
 /** Yönetici Paneli › Mağaza ("shopDesk.*"). Same keys in every shopDesk.<locale>.js. */
 export const SHOP_DESK_TR = {
   title: "Mağaza",
-  subtitle: "Katalog, DesCoin işlemleri, hediyeler ve mutabakat",
   searchPh: "Ürün, kampanya veya kullanıcı ara",
   ctrlK: "Ctrl K",
   searchUser: "Kullanıcı dosyası",

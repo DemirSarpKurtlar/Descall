@@ -488,7 +488,7 @@ function StatsContent({ data, W, controls }) {
           ) : null}
           <div className="st-note">
             <I n="bolt" s={13} w={2} />
-            <span>{t("Target: email taken and conflict near zero, breached password refusals under 30. In this range: {taken} email taken, {breached} breached on submit.", { taken: n(ac.emailTaken), breached: n(ac.breached) })}</span>
+            <span>{t("In this range: {taken} email taken, {breached} breached on submit.", { taken: n(ac.emailTaken), breached: n(ac.breached) })}</span>
           </div>
         </>
       ) : (

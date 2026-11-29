@@ -782,7 +782,6 @@ function ResultsPane({ ws, t }) {
         <Kpi label={t("rg3.admin.r_net")} value={ws.results.lift.net != null ? `${ws.results.lift.net > 0 ? "+" : ""}${ws.results.lift.net}` : "—"} />
         <Kpi label={t("rg3.admin.r_firstMsg")} value={o.firstMessageRate.rate != null ? `%${o.firstMessageRate.rate}` : "—"} />
       </div>
-      <p className="rg-foot">{t("rg3.admin.measureFoot", { target: o.d7Return48h.target })}</p>
     </div>
   );
 }

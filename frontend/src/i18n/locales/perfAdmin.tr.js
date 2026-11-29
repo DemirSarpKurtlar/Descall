@@ -1,7 +1,6 @@
 /** Yönetici Paneli › Performans ("perfAdmin.*", owner pick Draft A "Konsol"). Same keys in every perfAdmin.<locale>.js. */
 export const PERF_ADMIN_TR = {
   "title": "Performans",
-  "crumb": "Sistem › Performans · gerçek kullanıcı ölçümleri ve Lighthouse CI",
   "sampling": "örnekleme {pct}",
   "dataAgoSec": "veri {n} sn önce",
   "dataAgoMin": "veri {n} dk önce",

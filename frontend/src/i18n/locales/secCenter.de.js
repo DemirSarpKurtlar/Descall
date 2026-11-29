@@ -1,7 +1,6 @@
 /** Admin-Panel › Sicherheitszentrale ("secCenter.*"). Same keys in every secCenter.<locale>.js. */
 export const SEC_CENTER_DE = {
   "title": "Sicherheitszentrale",
-  "subtitle": "Angriffe live verfolgen, die Plattform mit einem Schritt sperren, jede Einstellungsänderung umkehrbar halten",
   "threatLevel": "Bedrohungsstufe: {level}",
   "level": { "normal": "Normal", "elevated": "Erhöht", "high": "Hoch" },
   "history": "Einstellungsverlauf",

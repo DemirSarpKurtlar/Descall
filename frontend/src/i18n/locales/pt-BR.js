@@ -649,7 +649,7 @@ export const nested = {
       "code_taken": "Este código de cupom já está em uso.",
       "invalid_code": "O código precisa de 4 a 32 letras ou dígitos.",
       "unknown_feature": "Uma das chaves de recurso é desconhecida. Use chaves da lista de recursos.",
-      "field_not_editable": "Preços e o presente mensal de DesCoin não podem ser alterados na fase 1.",
+      "field_not_editable": "Preços e o presente mensal de DesCoin não podem ser alterados no momento.",
       "invalid_range": "Escolha um intervalo de datas válido.",
       "premium_unavailable": "O Premium ainda não está configurado no servidor (falta a migração do banco de dados).",
       "server_error": "O servidor não conseguiu concluir. Nada foi alterado."
@@ -811,7 +811,6 @@ export const nested = {
       "foot": "Só eventos verificados do provedor de pagamento vão preencher estes campos."
     },
     "camp": {
-      "sub": "Códigos de cupom para assinaturas. Na fase 1 só os cupons de assinatura grátis mudam algo.",
       "new": "Novo cupom",
       "edit": "Editar cupom",
       "create": "Criar cupom",
@@ -901,7 +900,6 @@ export const nested = {
       "visibleHint": "Aparece na página de comparação de planos.",
       "price": "Preço",
       "priceLater": "Será definido na integração de pagamentos",
-      "priceHint": "Na fase 1 não há preços.",
       "saved": "Salvo.",
       "foot": "Por enquanto a assinatura é dada pela equipe Descall; não há botão de compra."
     },
@@ -2289,7 +2287,6 @@ export const nested = {
     "overviewSanctions": "Banimentos ativos",
     "overviewSpark": "Cadastros · 7 dias",
     "overviewSparkHint": "Dias no horário de Istambul. O funil completo fica em Análises.",
-    "overviewSubtitle": "Status ao vivo, usuários ativos e novos cadastros.",
     "overviewTimeouts": "{count, plural, one {# castigo} other {# castigos}}",
     "overviewTitle": "Agora",
     "overviewUptime": "Tempo ativo",
@@ -3334,7 +3331,7 @@ export const nested = {
   "core": {
     "app": {
       "acceptFailed": "Não foi possível aceitar",
-      "backendUnreachable": "Não foi possível alcançar o backend ({url}). Verifique sua rede ou a configuração VITE_API_BASE_URL.",
+      "backendUnreachable": "Não foi possível conectar ao servidor ({url}). Verifique sua conexão com a internet e tente novamente.",
       "declineFailed": "Não foi possível recusar",
       "reconnectAttempt": "Reconectando… tentativa {attempt}",
       "retryPollingFirst": "Nova tentativa de conexão: mudando para polling primeiro…",
@@ -6583,7 +6580,6 @@ export const nested = {
   },
   "updateNotes": {
     "gotIt": "Entendi",
-    "lead": "Aqui está tudo o que você perdeu desde a última visita.",
     "stackedTitle": "Novidades ({count} atualizações), agora na {version}",
     "v2937": {
       "body": "O desfoque do fundo e o espaçamento inferior das Configurações ficaram mais limpos no desktop.",

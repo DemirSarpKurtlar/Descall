@@ -326,7 +326,6 @@ export default {
   "The connection is slow. Saved data is still here. Retrying.": "Die Verbindung ist langsam. Gespeicherte Daten sind noch da. Neuer Versuch läuft.",
   "The key was not created. Try again, or skip for now.": "Der Schlüssel wurde nicht erstellt. Versuch es erneut oder überspring es vorerst.",
   "The link may be outdated or mistyped. Go back home or check the service status.": "Der Link ist vielleicht veraltet oder falsch geschrieben. Geh zurück zur Startseite oder sieh dir den Dienststatus an.",
-  "These snippets come only from public servers and appear after the card has loaded.": "Diese Ausschnitte stammen nur von öffentlichen Servern und erscheinen, nachdem die Karte geladen ist.",
   "This account doesn’t have an email address, so we can’t send a reset code. Contact support and we’ll help you recover access.": "Für dieses Konto ist keine E-Mail-Adresse hinterlegt, daher können wir keinen Code senden. Wende dich an den Support, dann helfen wir dir, wieder Zugriff zu bekommen.",
   "This account has no verified email, so the password cannot be reset by code. Write to {email}.": "Dieses Konto hat keine bestätigte E-Mail, das Passwort kann nicht per Code zurückgesetzt werden. Schreib an {email}.",
   "This device cannot make a passkey. You can continue with Google or Apple instead, without a password.": "Dieses Gerät kann keinen Passkey erstellen. Du kannst stattdessen ohne Passwort mit Google oder Apple fortfahren.",

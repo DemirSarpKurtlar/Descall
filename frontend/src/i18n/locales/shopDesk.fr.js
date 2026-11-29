@@ -1,7 +1,6 @@
 /** Panneau d'administration › Boutique ("shopDesk.*"). Same keys in every shopDesk.<locale>.js. */
 export const SHOP_DESK_FR = {
   title: "Boutique",
-  subtitle: "Catalogue, opérations DesCoin, cadeaux et rapprochement",
   searchPh: "Chercher un article, une campagne ou un utilisateur",
   ctrlK: "Ctrl K",
   searchUser: "Dossier utilisateur",

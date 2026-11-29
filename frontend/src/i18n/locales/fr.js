@@ -649,7 +649,7 @@ export const nested = {
       "code_taken": "Ce code de coupon est déjà utilisé.",
       "invalid_code": "Le code doit comporter de 4 à 32 lettres ou chiffres.",
       "unknown_feature": "Une des clés de fonctionnalité est inconnue. Utilise les clés de la liste des fonctionnalités.",
-      "field_not_editable": "Les prix et le cadeau DesCoin mensuel ne peuvent pas être modifiés en phase 1.",
+      "field_not_editable": "Les prix et le cadeau DesCoin mensuel ne peuvent pas être modifiés pour l'instant.",
       "invalid_range": "Choisis une période valide.",
       "premium_unavailable": "Premium n'est pas encore configuré sur le serveur (la migration de la base de données manque).",
       "server_error": "Le serveur n'a pas pu terminer. Rien n'a été modifié."
@@ -811,7 +811,6 @@ export const nested = {
       "foot": "Seuls les événements vérifiés du prestataire de paiement rempliront ces champs."
     },
     "camp": {
-      "sub": "Codes coupon pour les abonnements. En phase 1, seuls les coupons d'abonnement gratuit ont un effet.",
       "new": "Nouveau coupon",
       "edit": "Modifier le coupon",
       "create": "Créer le coupon",
@@ -901,7 +900,6 @@ export const nested = {
       "visibleHint": "Affichée sur la page de comparaison des offres.",
       "price": "Prix",
       "priceLater": "Sera défini avec l'intégration des paiements",
-      "priceHint": "Aucun prix n'est fixé en phase 1.",
       "saved": "Enregistré.",
       "foot": "Pour l'instant, l'abonnement est offert par l'équipe Descall ; il n'y a pas de bouton d'achat."
     },
@@ -2289,7 +2287,6 @@ export const nested = {
     "overviewSanctions": "Bannissements actifs",
     "overviewSpark": "Inscriptions · 7 jours",
     "overviewSparkHint": "Jours à l'heure d'Istanbul. L'entonnoir complet est dans Statistiques.",
-    "overviewSubtitle": "État en direct, utilisateurs actifs et nouvelles inscriptions.",
     "overviewTimeouts": "{count, plural, one {# exclusion temporaire} other {# exclusions temporaires}}",
     "overviewTitle": "En ce moment",
     "overviewUptime": "Disponibilité",
@@ -3334,7 +3331,7 @@ export const nested = {
   "core": {
     "app": {
       "acceptFailed": "Impossible d'accepter",
-      "backendUnreachable": "Impossible de joindre le backend ({url}). Vérifie ton réseau ou le paramètre VITE_API_BASE_URL.",
+      "backendUnreachable": "Impossible de joindre le serveur ({url}). Vérifie ta connexion internet et réessaie.",
       "declineFailed": "Impossible de refuser",
       "reconnectAttempt": "Reconnexion… tentative {attempt}",
       "retryPollingFirst": "Nouvelle tentative de connexion : passage en mode polling d'abord…",
@@ -6583,7 +6580,6 @@ export const nested = {
   },
   "updateNotes": {
     "gotIt": "Compris",
-    "lead": "Voici tout ce que tu as manqué depuis ta dernière visite.",
     "stackedTitle": "{count, plural, one {Nouveautés (# mise à jour), version {version}} other {Nouveautés (# mises à jour), version {version}}}",
     "v2937": {
       "body": "Le flou d'arrière-plan des paramètres et la marge inférieure sont plus propres sur ordinateur.",

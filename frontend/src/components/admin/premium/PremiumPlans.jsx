@@ -68,7 +68,6 @@ function PlanCard({ plan, onSaved, locale, t }) {
       <div className="mt-f pa-f">
         <span>{t("premiumAdmin.plans.price")}</span>
         <div className="mt-in is-ro" aria-disabled="true"><Lock size={14} className="mt-i" /><input type="text" disabled value="" placeholder={t("premiumAdmin.plans.priceLater")} aria-label={t("premiumAdmin.plans.price")} /></div>
-        <span className="pc-hint">{t("premiumAdmin.plans.priceHint")}</span>
       </div>
       {err ? <p className="pc-hint is-err" role="alert">{errorText(err, t)}</p> : null}
       {saved ? <p className="pc-hint is-ok" role="status">{t("premiumAdmin.plans.saved")}</p> : null}

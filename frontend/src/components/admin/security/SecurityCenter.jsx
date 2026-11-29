@@ -355,7 +355,6 @@ export default function SecurityCenter({ socket = null, onNavigate, onOpenUser }
       <header className="sc-top">
         <div>
           <h1>{t("secCenter.title")}</h1>
-          <div className="sc-crumb">{t("secCenter.subtitle")}</div>
         </div>
         <div className="sc-tr">
           <span className={`sc-lvl is-${THREAT_TONE[threat]}`} role="status" data-testid="sc-threat">

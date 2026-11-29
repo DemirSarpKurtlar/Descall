@@ -269,7 +269,6 @@ export const ONB_TR = {
   },
   "admin": {
     "title": "İlk beş dakika · Başla panosu",
-    "sub": "Hedef: yeni hesapların ilk gün ilk mesaj oranı %42'den %65'e. Yöneticiler sayılmaz.",
     "firstDay": "İlk gün ilk mesaj",
     "firstDayHint": "{n} / {total} yeni hesap",
     "hello": "İlk Selam (pano)",

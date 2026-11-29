@@ -1,8 +1,6 @@
 /** Painel de administração › Vitrine e conjuntos ("adminShop2.*", Market 2.0). Same keys in every adminShop2.<locale>.js. */
 export const ADMIN_SHOP2_PT_BR = {
   "title": "Vitrine e conjuntos",
-  "crumb": "Vitrine diária, conjuntos, mercado noturno, regras de renovação e presentes",
-  "crumbTimeline": "Calendário de publicação · vitrine, conjuntos, mercado noturno e eventos num só gráfico",
   "views": "Visualização",
   "view": {
     "pano": "Painel",

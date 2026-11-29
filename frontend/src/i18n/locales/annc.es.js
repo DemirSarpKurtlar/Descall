@@ -1,7 +1,6 @@
 /** Anuncios: página de administración y ventana de los miembros ("annc.*"). Same keys in every annc.<locale>.js. */
 export const ANNC_ES = {
   "title": "Anuncios",
-  "subtitle": "Anuncios que llegan al instante a todos, con programación, público e interacción",
   "search": "Buscar en anuncios",
   "create": "Crear",
   "fromTemplate": "Crear desde plantilla",

@@ -169,7 +169,6 @@ export default function AdminShopDesk() {
       <header className="sdk-top">
         <div>
           <h1>{t("shopDesk.title")}</h1>
-          <p>{t("shopDesk.subtitle")}</p>
         </div>
         <div className="sdk-top-actions">
           <GlobalSearch
