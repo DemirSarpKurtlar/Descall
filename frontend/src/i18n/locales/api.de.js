@@ -359,4 +359,9 @@ export const API_DE = {
   "This account has no password or verified email. Contact support.": "Dieses Konto hat kein Passwort und keine bestätigte E-Mail. Wende dich an den Support.",
   "Email codes are not available for this account.": "Für dieses Konto gibt es keine Codes per E-Mail.",
   "Confirm it is you first. Update the app and try again.": "Bestätige zuerst, dass du es bist. Aktualisiere die App und versuch es noch mal.",
+  // Desktop passkey handoff confirmation code (routes/passkeys.js, security audit 29 Nov 2026)
+  "Type the code shown in the Descall app.": "Gib den Code ein, den die Descall-App anzeigt.",
+  "That code does not match the one in the Descall app.": "Dieser Code stimmt nicht mit dem in der Descall-App überein.",
+  "Too many wrong codes. Start again in the Descall app.": "Zu viele falsche Codes. Fang in der Descall-App neu an.",
+  "{count, plural, one {That code does not match the one in the Descall app. # try left.} other {That code does not match the one in the Descall app. # tries left.}}": "{count, plural, one {Dieser Code stimmt nicht mit dem in der Descall-App überein. Noch # Versuch.} other {Dieser Code stimmt nicht mit dem in der Descall-App überein. Noch # Versuche.}}",
 };

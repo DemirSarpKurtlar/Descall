@@ -1089,4 +1089,9 @@ export const API_TR = {
   "This account has no password or verified email. Contact support.": "Bu hesabın şifresi ya da doğrulanmış e-postası yok. Destekle iletişime geç.",
   "Email codes are not available for this account.": "Bu hesap için e-posta kodu kullanılamıyor.",
   "Confirm it is you first. Update the app and try again.": "Önce sen olduğunu doğrula. Uygulamayı güncelleyip tekrar dene.",
+  // Desktop passkey handoff confirmation code (routes/passkeys.js, security audit 29 Nov 2026)
+  "Type the code shown in the Descall app.": "Descall uygulamasında görünen kodu yaz.",
+  "That code does not match the one in the Descall app.": "Bu kod Descall uygulamasındakiyle aynı değil.",
+  "Too many wrong codes. Start again in the Descall app.": "Çok fazla yanlış kod girildi. Descall uygulamasında baştan başla.",
+  "{count, plural, one {That code does not match the one in the Descall app. # try left.} other {That code does not match the one in the Descall app. # tries left.}}": "{count, plural, one {Bu kod Descall uygulamasındakiyle aynı değil. # hakkın kaldı.} other {Bu kod Descall uygulamasındakiyle aynı değil. # hakkın kaldı.}}",
 };

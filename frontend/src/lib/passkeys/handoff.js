@@ -14,7 +14,10 @@
  *      secret (32 random bytes, never leaves the app), 5 minutes, single use;
  *   2. it opens https://descall.com/passkey/desktop#c=<code> in the default browser. The code
  *      is in the fragment, so it is never sent to a server in a URL or a Referer;
- *   3. the page shows the same 4-digit match code as the app and runs the passkey ceremony;
+ *   3. the app shows a 6-character code (start.confirmCode, also sent as matchCode for older
+ *      builds); the page asks the person to type it and only then runs the passkey ceremony.
+ *      The server never sends that code to the page, so a link from someone else's app is
+ *      useless to whoever opens it (security audit 29 Nov 2026); five wrong codes end it;
  *   4. the app polls with the poll secret and, exactly once, gets the session (sign-in) or the
  *      new passkey (register). No custom-scheme deep link is needed, so nothing depends on
  *      descall:// being registered to the right app (Electron and Tauri may both be
@@ -51,7 +54,7 @@ export function openExternal(url, win = typeof window !== "undefined" ? window :
 
 /**
  * @param {"signin"|"register"} kind
- * @param {object} o { platform, reauthToken (register), signal, onStarted({ matchCode, expiresAt, url, reopen }),
+ * @param {object} o { platform, reauthToken (register), signal, onStarted({ matchCode, confirmCode, expiresAt, url, reopen }),
  *                     api (tests), open (tests), interval (tests) }
  * @returns sign-in: the server login body; register: { passkey }
  */
@@ -67,7 +70,8 @@ export async function runHandoff(kind, o = {}) {
   }
   const reopen = () => open(start.url);
   reopen();
-  o.onStarted?.({ matchCode: start.matchCode, expiresAt: start.expiresAt, url: start.url, reopen });
+  const shown = start.confirmCode || start.matchCode;
+  o.onStarted?.({ matchCode: shown, confirmCode: shown, expiresAt: start.expiresAt, url: start.url, reopen });
   const deadline = Date.now() + (Number(start.expiresInSec) || 300) * 1000 + 5000;
   for (;;) {
     if (o.signal?.aborted) throw new PasskeyClientError("aborted", "aborted");
@@ -89,7 +93,8 @@ export async function runHandoff(kind, o = {}) {
       continue;
     }
     if (res.status === "expired") throw new PasskeyClientError("timeout", "handoff expired", { serverCode: "HANDOFF_EXPIRED" });
-    if (res.status === "failed") throw new PasskeyClientError("cancelled", "handoff failed");
+    // "failed": wrong codes typed in the browser ended the handoff (the only way it fails).
+    if (res.status === "failed") throw new PasskeyClientError("server", "handoff locked", { serverCode: "HANDOFF_LOCKED" });
     if (kind === "register") {
       if (res.status === "registered") return { passkey: res.passkey || null };
       throw new PasskeyClientError("unknown", "unexpected handoff answer");

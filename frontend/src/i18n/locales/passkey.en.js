@@ -4,7 +4,7 @@ export const PASSKEY_EN = {
     "button": "Sign in with a passkey",
     "busy": "Waiting for your passkey…",
     "handoffTitle": "Continue in your browser",
-    "handoffLead": "Descall opened in your browser. Check that the code there is {code}, then confirm with your passkey.",
+    "handoffLead": "Descall opened in your browser. Type {code} there, then confirm with your passkey.",
     "handoffReopen": "Open the page again",
     "cancel": "Cancel",
     "autofillHint": "Tap the username field to see your saved passkeys too."
@@ -80,14 +80,14 @@ export const PASSKEY_EN = {
     "badPassword": "Incorrect password.",
     "badCode": "Incorrect code.",
     "badName": "Enter a name.",
-    "rateLimited": "Too many attempts. Wait a bit."
+    "rateLimited": "Too many attempts. Wait a bit.",
+    "handoffLocked": "Too many wrong codes were typed in the browser. Start again.",
+    "handoffCodeWrong": "That code does not match the one in the Descall app.",
   },
   "desktop": {
     "title": "Passkey for the Descall desktop app",
     "signinLead": "Use your passkey to sign in to the Descall app.",
     "registerLead": "Add a passkey to @{username} from this browser or your phone.",
-    "matchLabel": "Code in the app",
-    "matchHint": "If this code is not the one you see in the Descall app, do not continue.",
     "signinButton": "Confirm with passkey",
     "registerButton": "Create passkey",
     "doneSignin": "Done. You can go back to the Descall app.",
@@ -95,7 +95,17 @@ export const PASSKEY_EN = {
     "expired": "This link expired or was already used. Start again in the Descall app.",
     "noCode": "This page opens from the Descall desktop app.",
     "unsupported": "This browser does not support passkeys. Open it in a current Chrome, Edge, Safari or Firefox.",
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "codeLabel": "Code in the Descall app",
+    "codeHint": "Type the 6 characters the Descall app shows. If you did not just start this in your own Descall app, close this page.",
+    "codeAria": "Code from the Descall app, {length} characters",
+    "codeContinue": "Continue",
+    "codeChecking": "Checking…",
+    "codeWrong": "{count, plural, one {That code does not match. # try left.} other {That code does not match. # tries left.}}",
+    "codeRequired": "Type the code shown in the Descall app.",
+    "codeLocked": "Too many wrong codes. This link no longer works. Start again in the Descall app.",
+    "codeConfirmed": "Code confirmed",
+    "expiresIn": "Expires in {time}",
   },
   "login": {
     "button": {

@@ -4,7 +4,7 @@ export const PASSKEY_TR = {
     "button": "Passkey ile giriş yap",
     "busy": "Passkey bekleniyor…",
     "handoffTitle": "Tarayıcında devam et",
-    "handoffLead": "Descall tarayıcında açıldı. Oradaki kodun {code} olduğunu kontrol et ve passkey'inle onayla.",
+    "handoffLead": "Descall tarayıcında açıldı. Oraya {code} kodunu yaz, sonra passkey'inle onayla.",
     "handoffReopen": "Sayfayı yeniden aç",
     "cancel": "Vazgeç",
     "autofillHint": "Kullanıcı adı alanına dokununca kayıtlı passkey'lerin de görünür."
@@ -80,14 +80,14 @@ export const PASSKEY_TR = {
     "badPassword": "Şifre yanlış.",
     "badCode": "Kod yanlış.",
     "badName": "Bir ad gir.",
-    "rateLimited": "Çok fazla deneme. Biraz bekle."
+    "rateLimited": "Çok fazla deneme. Biraz bekle.",
+    "handoffLocked": "Tarayıcıda çok fazla yanlış kod girildi. Baştan başla.",
+    "handoffCodeWrong": "Bu kod Descall uygulamasındakiyle aynı değil.",
   },
   "desktop": {
     "title": "Descall masaüstü uygulaması için passkey",
     "signinLead": "Descall uygulamasında giriş yapmak için passkey'ini kullan.",
     "registerLead": "@{username} hesabına bu tarayıcıdan veya telefonundan bir passkey ekle.",
-    "matchLabel": "Uygulamadaki kod",
-    "matchHint": "Bu kod Descall uygulamasında gördüğün kodla aynı değilse devam etme.",
     "signinButton": "Passkey ile onayla",
     "registerButton": "Passkey oluştur",
     "doneSignin": "Tamam. Descall uygulamasına dönebilirsin.",
@@ -95,7 +95,17 @@ export const PASSKEY_TR = {
     "expired": "Bu bağlantının süresi doldu ya da kullanıldı. Descall uygulamasında yeniden başlat.",
     "noCode": "Bu sayfa Descall masaüstü uygulamasından açılır.",
     "unsupported": "Bu tarayıcı passkey desteklemiyor. Güncel bir Chrome, Edge, Safari veya Firefox ile aç.",
-    "loading": "Yükleniyor…"
+    "loading": "Yükleniyor…",
+    "codeLabel": "Descall uygulamasındaki kod",
+    "codeHint": "Descall uygulamasının gösterdiği 6 karakteri yaz. Bunu az önce kendi Descall uygulamanda başlatmadıysan bu sayfayı kapat.",
+    "codeAria": "Descall uygulamasındaki kod, {length} karakter",
+    "codeContinue": "Devam et",
+    "codeChecking": "Kontrol ediliyor…",
+    "codeWrong": "{count, plural, one {Kod eşleşmedi. # hakkın kaldı.} other {Kod eşleşmedi. # hakkın kaldı.}}",
+    "codeRequired": "Descall uygulamasında görünen kodu yaz.",
+    "codeLocked": "Çok fazla yanlış kod girildi. Bu bağlantı artık çalışmıyor. Descall uygulamasında baştan başla.",
+    "codeConfirmed": "Kod doğrulandı",
+    "expiresIn": "{time} sonra geçersiz olacak",
   },
   "login": {
     "button": {

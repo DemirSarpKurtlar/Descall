@@ -4,7 +4,7 @@ export const PASSKEY_FR = {
     "button": "Se connecter avec une clé d'accès",
     "busy": "En attente de ta clé d'accès…",
     "handoffTitle": "Continue dans ton navigateur",
-    "handoffLead": "Descall s'est ouvert dans ton navigateur. Vérifie que le code affiché est {code}, puis confirme avec ta clé d'accès.",
+    "handoffLead": "Descall s'est ouvert dans ton navigateur. Saisis {code} sur cette page, puis confirme avec ta clé d'accès.",
     "handoffReopen": "Rouvrir la page",
     "cancel": "Annuler",
     "autofillHint": "Touche le champ du nom d'utilisateur pour voir aussi tes clés d'accès enregistrées."
@@ -80,14 +80,14 @@ export const PASSKEY_FR = {
     "badPassword": "Mot de passe incorrect.",
     "badCode": "Code incorrect.",
     "badName": "Saisis un nom.",
-    "rateLimited": "Trop de tentatives. Patiente un peu."
+    "rateLimited": "Trop de tentatives. Patiente un peu.",
+    "handoffLocked": "Trop de codes erronés ont été saisis dans le navigateur. Recommence.",
+    "handoffCodeWrong": "Ce code ne correspond pas à celui de l'application Descall.",
   },
   "desktop": {
     "title": "Clé d'accès pour l'application Descall sur ordinateur",
     "signinLead": "Utilise ta clé d'accès pour te connecter à l'application Descall.",
     "registerLead": "Ajoute une clé d'accès à @{username} depuis ce navigateur ou ton téléphone.",
-    "matchLabel": "Code dans l'application",
-    "matchHint": "Si ce code n'est pas celui affiché dans l'application Descall, ne continue pas.",
     "signinButton": "Confirmer avec la clé d'accès",
     "registerButton": "Créer une clé d'accès",
     "doneSignin": "C'est fait. Tu peux revenir à l'application Descall.",
@@ -95,7 +95,17 @@ export const PASSKEY_FR = {
     "expired": "Ce lien a expiré ou a déjà été utilisé. Recommence dans l'application Descall.",
     "noCode": "Cette page s'ouvre depuis l'application Descall sur ordinateur.",
     "unsupported": "Ce navigateur ne prend pas en charge les clés d'accès. Ouvre-la dans un Chrome, Edge, Safari ou Firefox récent.",
-    "loading": "Chargement…"
+    "loading": "Chargement…",
+    "codeLabel": "Code dans l'application Descall",
+    "codeHint": "Saisis les 6 caractères affichés par l'application Descall. Si tu ne viens pas de lancer cette demande dans ta propre application Descall, ferme cette page.",
+    "codeAria": "Code de l'application Descall, {length} caractères",
+    "codeContinue": "Continuer",
+    "codeChecking": "Vérification…",
+    "codeWrong": "{count, plural, one {Ce code ne correspond pas. Il te reste # essai.} other {Ce code ne correspond pas. Il te reste # essais.}}",
+    "codeRequired": "Saisis le code affiché dans l'application Descall.",
+    "codeLocked": "Trop de codes erronés. Ce lien ne fonctionne plus. Recommence dans l'application Descall.",
+    "codeConfirmed": "Code confirmé",
+    "expiresIn": "Expire dans {time}",
   },
   "login": {
     "button": {

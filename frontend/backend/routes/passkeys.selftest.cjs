@@ -474,22 +474,45 @@ async function signIn(auth, o = {}) {
     const h = await call("POST", "/handoff", { body: { platform: "electron" } });
     assert.equal(h.status, 201);
     assert.match(h.body.url, /^https:\/\/descall\.com\/passkey\/desktop#c=[A-Za-z0-9_-]{43}$/, "the one-time code travels in the URL fragment only");
-    assert.match(h.body.matchCode, /^\d{4}$/);
+    // The app shows a 6-character code (no look-alikes); older apps read it as matchCode.
+    assert.match(h.body.confirmCode, /^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$/);
+    assert.equal(h.body.matchCode, h.body.confirmCode);
+    assert.equal(h.body.confirmLength, 6);
+    const confirmCode = h.body.confirmCode;
     const code = h.body.url.split("#c=")[1];
     assert.notEqual(code, h.body.pollSecret);
+    assert.ok(!h.body.url.includes(confirmCode), "the confirmation code is not in the link");
     const pending = await call("POST", "/handoff/poll", { body: { pollSecret: h.body.pollSecret } });
     assert.equal(pending.body.status, "pending");
+    assert.equal(pending.body.confirmCode, confirmCode, "the app can show it again from the poll");
     const info = await call("POST", "/handoff/info", { body: { code } });
     assert.equal(info.body.kind, "signin");
-    assert.equal(info.body.matchCode, h.body.matchCode);
+    assert.equal(info.body.confirmLength, 6);
+    assert.ok(!JSON.stringify(info.body).includes(confirmCode), "the page never gets the confirmation code");
+    assert.equal(info.body.matchCode, undefined);
     assert.equal((await call("POST", "/handoff/info", { body: { code: "x".repeat(43) } })).status, 404);
+    // Security audit 29 Nov 2026: without the code typed from the app, no passkey step runs.
+    const noCode = await call("POST", "/handoff/auth/options", { body: { code } });
+    assert.equal(noCode.status, 403);
+    assert.equal(noCode.body.code, "HANDOFF_CODE_REQUIRED");
+    const wrongOne = confirmCode === "AAAAAA" ? "BBBBBB" : "AAAAAA";
+    const bad = await call("POST", "/handoff/confirm", { body: { code, confirmCode: wrongOne } });
+    assert.equal(bad.status, 400);
+    assert.equal(bad.body.code, "HANDOFF_CODE_WRONG");
+    assert.equal(bad.body.attemptsLeft, 4);
+    assert.match(bad.body.error, /4 tries left/);
+    const ok = await call("POST", "/handoff/confirm", { body: { code, confirmCode: ` ${confirmCode.slice(0, 3).toLowerCase()}-${confirmCode.slice(3)} ` } });
+    assert.equal(ok.status, 200, "case, spaces and a dash do not matter " + JSON.stringify(ok.body));
     // A plain sign-in challenge is not accepted for the handoff (bound to it).
     const plain = await call("POST", "/auth/options", { body: {} });
-    const mismatch = await call("POST", "/handoff/auth/verify", { body: { code, response: authA.get(plain.body) } });
+    const mismatch = await call("POST", "/handoff/auth/verify", { body: { code, confirmCode, response: authA.get(plain.body) } });
     assert.equal(mismatch.body.code, "CHALLENGE_MISMATCH");
-    const opts = await call("POST", "/handoff/auth/options", { body: { code } });
+    const opts = await call("POST", "/handoff/auth/options", { body: { code, confirmCode } });
     assert.equal(opts.status, 200);
-    const done = await call("POST", "/handoff/auth/verify", { body: { code, response: authA.get(opts.body) } });
+    const verifyNoCode = await call("POST", "/handoff/auth/verify", { body: { code, response: authA.get(opts.body) } });
+    assert.equal(verifyNoCode.status, 403, "verify checks the code too");
+    const opts2 = await call("POST", "/handoff/auth/options", { body: { code, confirmCode } });
+    const done = await call("POST", "/handoff/auth/verify", { body: { code, confirmCode, response: authA.get(opts2.body) } });
     assert.equal(done.status, 200, JSON.stringify(done.body));
     assert.ok(!done.body.token, "the browser never gets the app's session");
     assert.equal((await call("POST", "/handoff/poll", { body: { pollSecret: "y".repeat(43) } })).status, 404);
@@ -501,6 +524,29 @@ async function signIn(auth, o = {}) {
     assert.equal((await call("POST", "/handoff/info", { body: { code } })).status, 404, "used code is gone");
   }
 
+  // Desktop browser handoff: an attacker's link. The victim does not have the code the
+  // attacker's app shows; five wrong codes end the handoff and the app never gets a session.
+  {
+    const h = await call("POST", "/handoff", { body: { platform: "electron" } });
+    const code = h.body.url.split("#c=")[1];
+    const real = h.body.confirmCode;
+    const guesses = ["AAAAAA", "BBBBBB", "CCCCCC", "DDDDDD", "EEEEEE", "FFFFFF"].filter((g) => g !== real).slice(0, 5);
+    for (let i = 0; i < 4; i += 1) {
+      const r = await call("POST", "/handoff/auth/options", { body: { code, confirmCode: guesses[i] } });
+      assert.equal(r.status, 400, `wrong code ${i + 1}`);
+      assert.equal(r.body.attemptsLeft, 4 - i);
+      assert.ok(!r.body.challenge, "no challenge for a wrong code");
+    }
+    const fifth = await call("POST", "/handoff/confirm", { body: { code, confirmCode: guesses[4] } });
+    assert.equal(fifth.status, 410, "the fifth wrong code ends it");
+    assert.equal(fifth.body.code, "HANDOFF_LOCKED");
+    const late = await call("POST", "/handoff/auth/options", { body: { code, confirmCode: real } });
+    assert.equal(late.status, 404, "even the right code is too late now");
+    const polled = await call("POST", "/handoff/poll", { body: { pollSecret: h.body.pollSecret } });
+    assert.equal(polled.body.status, "failed", "the app stops waiting");
+    assert.ok(!polled.body.token, "and gets no session");
+  }
+
   // Desktop browser handoff: adding a passkey needs the signed-in app plus re-auth.
   {
     assert.equal((await call("POST", "/handoff/register", { body: {} })).status, 401);
@@ -508,14 +554,16 @@ async function signIn(auth, o = {}) {
     const h = await call("POST", "/handoff/register", { user: UID.b, body: { reauthToken: await reauthToken(UID.b), platform: "electron" } });
     assert.equal(h.status, 201);
     const code = h.body.url.split("#c=")[1];
+    const confirmCode = h.body.confirmCode;
     const info = await call("POST", "/handoff/info", { body: { code } });
     assert.equal(info.body.username, "bob");
-    assert.equal((await call("POST", "/handoff/auth/options", { body: { code } })).status, 404, "a register link cannot sign in");
-    const opts = await call("POST", "/handoff/register/options", { body: { code } });
+    assert.equal((await call("POST", "/handoff/auth/options", { body: { code, confirmCode } })).status, 404, "a register link cannot sign in");
+    assert.equal((await call("POST", "/handoff/register/options", { body: { code } })).status, 403, "adding a passkey needs the code too");
+    const opts = await call("POST", "/handoff/register/options", { body: { code, confirmCode } });
     assert.equal(opts.status, 200);
     assert.equal(opts.body.user.name, "bob");
     const soft = createSoftAuthenticator({ aaguid: "08987058-cadc-4b81-b6e1-30de50dcbe96" });
-    const reg = await call("POST", "/handoff/register/verify", { body: { code, response: soft.create(opts.body) } });
+    const reg = await call("POST", "/handoff/register/verify", { body: { code, confirmCode, response: soft.create(opts.body) } });
     assert.equal(reg.status, 201, JSON.stringify(reg.body));
     assert.equal(reg.body.passkey.platform, "electron");
     const got = await call("POST", "/handoff/poll", { body: { pollSecret: h.body.pollSecret } });

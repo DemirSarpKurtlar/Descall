@@ -1663,6 +1663,9 @@ html.glass-desktop .user-settings.is-desktop.is-pk-center:not(.is-shop-open) .us
   background: var(--pk-field);
   box-shadow: inset 0 0 0 0.5px var(--pk-hair);
 }
+.pkst-code b.sp {
+  margin-left: 8px;
+}
 .pkst-card .pkc-btn.sm {
   margin-top: 4px;
 }

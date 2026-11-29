@@ -4,7 +4,7 @@ export const PASSKEY_DE = {
     "button": "Mit Passkey anmelden",
     "busy": "Warte auf deinen Passkey…",
     "handoffTitle": "Im Browser fortfahren",
-    "handoffLead": "Descall wurde in deinem Browser geöffnet. Prüfe, dass dort der Code {code} steht, und bestätige mit deinem Passkey.",
+    "handoffLead": "Descall wurde in deinem Browser geöffnet. Gib dort {code} ein und bestätige dann mit deinem Passkey.",
     "handoffReopen": "Seite erneut öffnen",
     "cancel": "Abbrechen",
     "autofillHint": "Tippe auf das Benutzernamenfeld, um auch deine gespeicherten Passkeys zu sehen."
@@ -80,14 +80,14 @@ export const PASSKEY_DE = {
     "badPassword": "Falsches Passwort.",
     "badCode": "Falscher Code.",
     "badName": "Gib einen Namen ein.",
-    "rateLimited": "Zu viele Versuche. Warte kurz."
+    "rateLimited": "Zu viele Versuche. Warte kurz.",
+    "handoffLocked": "Im Browser wurden zu viele falsche Codes eingegeben. Fang neu an.",
+    "handoffCodeWrong": "Dieser Code stimmt nicht mit dem in der Descall-App überein.",
   },
   "desktop": {
     "title": "Passkey für die Descall-Desktop-App",
     "signinLead": "Nutze deinen Passkey, um dich in der Descall-App anzumelden.",
     "registerLead": "Füge @{username} einen Passkey aus diesem Browser oder von deinem Handy hinzu.",
-    "matchLabel": "Code in der App",
-    "matchHint": "Wenn dieser Code nicht der ist, den du in der Descall-App siehst, fahre nicht fort.",
     "signinButton": "Mit Passkey bestätigen",
     "registerButton": "Passkey erstellen",
     "doneSignin": "Fertig. Du kannst zur Descall-App zurückkehren.",
@@ -95,7 +95,17 @@ export const PASSKEY_DE = {
     "expired": "Dieser Link ist abgelaufen oder wurde bereits verwendet. Starte in der Descall-App neu.",
     "noCode": "Diese Seite wird aus der Descall-Desktop-App geöffnet.",
     "unsupported": "Dieser Browser unterstützt keine Passkeys. Öffne sie in einem aktuellen Chrome, Edge, Safari oder Firefox.",
-    "loading": "Wird geladen…"
+    "loading": "Wird geladen…",
+    "codeLabel": "Code in der Descall-App",
+    "codeHint": "Gib die 6 Zeichen ein, die die Descall-App anzeigt. Wenn du das nicht gerade selbst in deiner Descall-App gestartet hast, schließ diese Seite.",
+    "codeAria": "Code aus der Descall-App, {length} Zeichen",
+    "codeContinue": "Weiter",
+    "codeChecking": "Wird geprüft…",
+    "codeWrong": "{count, plural, one {Der Code stimmt nicht. Noch # Versuch.} other {Der Code stimmt nicht. Noch # Versuche.}}",
+    "codeRequired": "Gib den Code ein, den die Descall-App anzeigt.",
+    "codeLocked": "Zu viele falsche Codes. Dieser Link funktioniert nicht mehr. Fang in der Descall-App neu an.",
+    "codeConfirmed": "Code bestätigt",
+    "expiresIn": "Läuft ab in {time}",
   },
   "login": {
     "button": {
