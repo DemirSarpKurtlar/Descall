@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState, useRef } from "react";
+import { Fragment, Suspense, lazy, useEffect, useState, useRef } from "react";
 import { fetchProfileShared, peekProfile } from "../../lib/profileCache.js";
 import { createPortal } from "react-dom";
 import OverlayPortal from "../ui/OverlayPortal";
@@ -683,7 +683,10 @@ function UserProfileModal({
                 aria-modal="true"
                 aria-label={displayName}
               >
-                {listPage || body}
+                {/* Keyed so the pushed list page mounts fresh instead of React reusing the
+                    profile's top elements (their transitions made the nav bar start at the
+                    old block's height and slide, so the back button moved under the finger). */}
+                {listPage ? <Fragment key={`list-${page}`}>{listPage}</Fragment> : <Fragment key="profile">{body}</Fragment>}
                 {lookSkeleton}
                 {loadNotice}
               </motion.div>
