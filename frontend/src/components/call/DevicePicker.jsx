@@ -16,6 +16,8 @@ import {
 } from "../ui/Icon.jsx";
 import { useT } from "../../context/LocaleContext";
 import { hapticSelection } from "../../lib/fluid/haptics";
+import { contextMenuPoint } from "../../lib/contextMenuPlacement";
+import useContextMenuPlacement from "../../hooks/useContextMenuPlacement";
 import { motionBlur } from "../../lib/motionBlur.js";
 
 /*
@@ -102,7 +104,7 @@ function useAnchorRect(anchorRef, open) {
 /**
  * groups: [{ id, label, rows: [{ id, name, kind, selected, detail? }], onSelect(id) }]
  */
-export function CallDeviceMenu({ open, anchorRef, alignRef, title, groups = [], onClose, menuId }) {
+export function CallDeviceMenu({ open, anchorRef, alignRef, title, groups = [], onClose, menuId, point = null }) {
   const t = useT();
   const reduce = useReducedMotion();
   const menuRef = useRef(null);
@@ -111,6 +113,9 @@ export function CallDeviceMenu({ open, anchorRef, alignRef, title, groups = [], 
   // stay over the panel instead of spilling onto the chat list).
   const alignRect = useAnchorRect(alignRef || anchorRef, open && Boolean(alignRef));
   const [size, setSize] = useState({ w: 260, h: 0 });
+  // Right-click on the dock slot: at the pointer like every context menu (the chevron
+  // and long-press keep the menu over the button).
+  useContextMenuPlacement(menuRef, point, { enabled: open && Boolean(point) });
 
   useLayoutEffect(() => {
     if (!open || !menuRef.current) return;
@@ -193,7 +198,7 @@ export function CallDeviceMenu({ open, anchorRef, alignRef, title, groups = [], 
           role="menu"
           aria-label={title}
           data-fitsabove={fitsAbove ? "1" : "0"}
-          style={{ ...style, transformOrigin, maxWidth: Math.min(DEVICE_MENU_MAX_W, vw - EDGE * 2) }}
+          style={point ? { maxWidth: Math.min(DEVICE_MENU_MAX_W, vw - EDGE * 2) } : { ...style, transformOrigin, maxWidth: Math.min(DEVICE_MENU_MAX_W, vw - EDGE * 2) }}
           initial={hidden}
           animate={{ opacity: 1, scale: 1, y: 0, ...motionBlur(0) }}
           exit={hidden}
@@ -270,6 +275,7 @@ function sectionsToGroups(sections, defaultLabel) {
 export function DockDeviceSlot({ menuLabel, sections, groups, onOpen, children, className = "", controlRef }) {
   const t = useT();
   const [open, setOpen] = useState(false);
+  const [point, setPoint] = useState(null);
   const rootRef = useRef(null);
   const pressRef = useRef({ timer: null, fired: false, x: 0, y: 0 });
   const menuId = useRef(`call-device-menu-${Math.random().toString(36).slice(2, 8)}`).current;
@@ -282,13 +288,17 @@ export function DockDeviceSlot({ menuLabel, sections, groups, onOpen, children, 
   }, [onOpen]);
   const close = useCallback(() => setOpen(false), []);
   // Lets another control (e.g. the More menu on iPhone) open this menu.
+  const showAnchored = useCallback(() => {
+    setPoint(null);
+    show();
+  }, [show]);
   useEffect(() => {
     if (!controlRef) return undefined;
-    controlRef.current = { open: show, close };
+    controlRef.current = { open: showAnchored, close };
     return () => {
-      if (controlRef.current?.open === show) controlRef.current = null;
+      if (controlRef.current?.open === showAnchored) controlRef.current = null;
     };
-  }, [controlRef, show, close]);
+  }, [controlRef, showAnchored, close]);
 
   const clearPress = () => {
     if (pressRef.current.timer) clearTimeout(pressRef.current.timer);
@@ -312,6 +322,7 @@ export function DockDeviceSlot({ menuLabel, sections, groups, onOpen, children, 
           pressRef.current.timer = null;
           pressRef.current.fired = true;
           hapticSelection();
+          setPoint(null);
           show();
         }, LONG_PRESS_MS);
       }}
@@ -331,6 +342,9 @@ export function DockDeviceSlot({ menuLabel, sections, groups, onOpen, children, 
       }}
       onContextMenu={(event) => {
         event.preventDefault();
+        // A touch long-press already opened it over the button.
+        if (pressRef.current.fired) return;
+        setPoint(contextMenuPoint(event));
         show();
       }}
     >
@@ -347,12 +361,15 @@ export function DockDeviceSlot({ menuLabel, sections, groups, onOpen, children, 
           event.preventDefault();
           event.stopPropagation();
           if (open) close();
-          else show();
+          else {
+            setPoint(null);
+            show();
+          }
         }}
       >
         <ChevronUp size={11} strokeWidth={2.6} aria-hidden />
       </button>
-      <CallDeviceMenu open={open} anchorRef={rootRef} title={menuLabel} groups={resolvedGroups} onClose={close} menuId={menuId} />
+      <CallDeviceMenu open={open} anchorRef={rootRef} title={menuLabel} groups={resolvedGroups} onClose={close} menuId={menuId} point={point} />
     </div>
   );
 }

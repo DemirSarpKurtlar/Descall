@@ -87,7 +87,11 @@ function api(p, method = 'GET', q = new URLSearchParams()) {
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain', '.mp3': 'audio/mpeg', '.wav': 'audio/wav' };
 const API_RE = /^\/(api|auth|friends|groups|servers|calls|media|dm|reports|reactions|admin|health|maintenance|users|notifications|activity|analytics|store|shop|push|me|settings|blocks|presence)(\/|$)/;
 
-function start({ dist, port = 5371 }) {
+/**
+ * `extraApi(path, method, query)` answers first when it returns a value; `onSocket(socket)`
+ * adds per-test socket handlers (both optional, used by contextMenuPlacement.e2e.cjs).
+ */
+function start({ dist, port = 5371, extraApi = null, onSocket = null }) {
   const serve = (req, res) => {
     const url = new URL(req.url, 'http://127.0.0.1');
     res.setHeader('access-control-allow-origin', '*');
@@ -102,7 +106,8 @@ function start({ dist, port = 5371 }) {
     }
     if (API_RE.test(url.pathname) && !accept.startsWith('text/html')) {
       res.writeHead(200, { 'content-type': 'application/json' });
-      return res.end(JSON.stringify(api(url.pathname, req.method, url.searchParams)));
+      const extra = extraApi ? extraApi(url.pathname, req.method, url.searchParams) : undefined;
+      return res.end(JSON.stringify(extra !== undefined ? extra : api(url.pathname, req.method, url.searchParams)));
     }
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
     fs.createReadStream(path.join(dist, 'index.html')).pipe(res);
@@ -117,8 +122,9 @@ function start({ dist, port = 5371 }) {
     socket.emit('friend:requests', []);
     socket.emit('users:update', [sender(ME), ...FRIENDS.map(sender)].map((u, i) => ({ ...u, status: i % 3 ? 'online' : 'idle' })));
     socket.on('app:ping', (ack) => { if (typeof ack === 'function') ack(Date.now()); });
+    onSocket?.(socket);
   });
   return new Promise((resolve) => server.listen(port, '127.0.0.1', () => resolve({ server, io, port: server.address().port, close: () => { io.close(); server.close(); } })));
 }
 
-module.exports = { start, ME, PEER, FRIENDS, SERVERS, GROUPS, state };
+module.exports = { start, ME, PEER, FRIENDS, SERVERS, GROUPS, state, sender };

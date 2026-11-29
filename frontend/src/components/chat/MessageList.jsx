@@ -69,6 +69,8 @@ import { useT } from "../../context/LocaleContext";
 import { messageHoverToolbar, HOVER_TOOLBAR_GRACE_MS, installHoverTrail } from "../../lib/singleActiveHover";
 import { placeHoverToolbar } from "../../lib/hoverToolbarPlacement";
 import { isContextMenuKey, menuArrowKeys } from "../../lib/menuKeys";
+import { contextMenuAnchor } from "../../lib/contextMenuPlacement";
+import useContextMenuPlacement from "../../hooks/useContextMenuPlacement";
 import { getLocale } from "../../i18n/runtime";
 import { formatNumber } from "../../i18n/format";
 import { GroupMemberEventRow } from "../groups/GroupMemberRemoval";
@@ -118,6 +120,80 @@ const MESSAGE_TOOLBAR_SURFACES = ".message-hover-bar, .reaction-picker, .mhb-mor
 const QUICK_EMOJIS = ["👍", "❤️", "😂", "😮", "😢", "🔥"];
 const QUICK_EMOJI_NAMES = { "👍": "Thumbs up", "❤️": "Heart", "😂": "Laughing", "😮": "Surprised", "😢": "Sad", "🔥": "Fire" };
 const PICKER_EMOJIS = ["👍", "❤️", "😂", "😮", "😢", "🎉", "🔥", "👏", "🤔", "👎"];
+
+
+/**
+ * Desktop right-click menu for a message: the hover bar's "⋯" actions plus reply and quick
+ * reactions, opened at the pointer and kept inside the window (owner, Nov 2026: every
+ * right-click menu opens where the mouse was pressed). Closes on outside press, Escape,
+ * scroll and window blur.
+ */
+const stop = (e) => e.stopPropagation();
+function MessageContextMenu({ anchor, label, onClose, children }) {
+  const ref = useRef(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  useContextMenuPlacement(ref, anchor, { setOrigin: true });
+  useEffect(() => {
+    const close = () => closeRef.current?.();
+    const onDown = (e) => {
+      if (ref.current?.contains(e.target)) return;
+      close();
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        close();
+      }
+    };
+    const onScroll = (e) => {
+      if (ref.current?.contains(e.target)) return;
+      close();
+    };
+    document.addEventListener("pointerdown", onDown, true);
+    document.addEventListener("keydown", onKey, true);
+    document.addEventListener("scroll", onScroll, true);
+    window.addEventListener("blur", close);
+    const raf = requestAnimationFrame(() => ref.current?.querySelector('.mhb-mi[role="menuitem"]')?.focus({ preventScroll: true }));
+    return () => {
+      document.removeEventListener("pointerdown", onDown, true);
+      document.removeEventListener("keydown", onKey, true);
+      document.removeEventListener("scroll", onScroll, true);
+      window.removeEventListener("blur", close);
+      cancelAnimationFrame(raf);
+    };
+  }, []);
+  if (typeof document === "undefined") return null;
+  return createPortal(
+    <motion.div
+      ref={ref}
+      className="g-toolbar-menu mhb-more mhb-ctx"
+      role="menu"
+      aria-label={label}
+      // A portal still bubbles React events to the message: keep its tap / double-click /
+      // key handlers out of the menu.
+      onKeyDown={(e) => {
+        menuArrowKeys(e);
+        e.stopPropagation();
+      }}
+      onPointerDown={stop}
+      onMouseDown={stop}
+      onClick={stop}
+      onDoubleClick={stop}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+      }}
+      initial={{ opacity: 0, scale: 0.96 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={{ type: "spring", stiffness: 520, damping: 34, mass: 0.8 }}
+    >
+      {children}
+    </motion.div>,
+    document.body
+  );
+}
 
 function dmConversationId(a, b) {
   if (!a || !b) return null;
@@ -1196,6 +1272,7 @@ function MessageBubbleView({
   // Desktop: "+" in the reaction pill opens the full grid; "⋯" opens the rest of the actions.
   const [fullPicker, setFullPicker] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [ctxMenu, setCtxMenu] = useState(null); // desktop right-click: { x, y, rect }
   const [rxHover, setRxHover] = useState(-1);
   useEffect(() => {
     if (!menuOpen) { setFullPicker(false); setMoreOpen(false); setRxHover(-1); }
@@ -1894,7 +1971,78 @@ function MessageBubbleView({
     // menu press is still armed. Left alone, Chromium may show its own menu or
     // cancel the touch, which aborted the press and the menu never opened.
     if (glass && pressDetach.current && e.nativeEvent?.pointerType !== "mouse") e.preventDefault();
+    if (glass || editing || e.defaultPrevented) return;
+    // Desktop right-click: the message's actions at the pointer (lib/contextMenuPlacement.js).
+    // Links, video, fields and a text selection keep the native menu (open / copy).
+    const n = e.nativeEvent;
+    if (n?.pointerType === "touch" || n?.pointerType === "pen") return;
+    if (e.target.closest?.("a, video, audio, input, textarea, [contenteditable='true'], .message-hover-bar")) return;
+    const sel = typeof window !== "undefined" ? window.getSelection?.() : null;
+    if (sel && !sel.isCollapsed && String(sel).trim() && bubbleRef.current?.contains(sel.anchorNode)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setPickerOpen(false);
+    setMoreOpen(false);
+    setCtxMenu(contextMenuAnchor(e, bubbleRef.current));
   };
+  // "⋯" menu items, shared by the hover bar's "⋯" menu and the desktop right-click menu.
+  // `done` closes whichever menu ran the item.
+  const renderActionItems = (done) => (
+    <>
+      {canPin && (
+        <button type="button" role="menuitem" className="mhb-mi" onClick={() => { done(); togglePin(); }}>
+          {isPinned ? <PinOff size={16} /> : <Pin size={16} />}
+          {isPinned ? t("Unpin") : t("Pin")}
+        </button>
+      )}
+      {canEdit && (
+        <button type="button" role="menuitem" className="mhb-mi" onClick={() => { done(); beginEdit(); }}>
+          <Pencil size={16} />{t("Edit")}
+        </button>
+      )}
+      {message.text ? (
+        <button type="button" role="menuitem" className="mhb-mi" onClick={() => { done(); copyText(); }}>
+          <Copy size={16} />{t("Copy")}
+        </button>
+      ) : null}
+      {forwardable ? (
+        <button type="button" role="menuitem" className="mhb-mi" data-testid="menu-forward" onClick={() => { done(); setMenuOpen(false); forwardMessage(); }}>
+          <ForwardGlyph size={16} />{t("msg4.forward.action")}
+        </button>
+      ) : null}
+      {!isOwn && (
+        <button
+          type="button"
+          role="menuitem"
+          className="mhb-mi danger"
+          onClick={() => {
+            const author = message.from || {};
+            const id = author.id || message.sender_id || message.userId || message.user_id;
+            done();
+            if (!id || id === currentUserId) return;
+            onReport?.({
+              id,
+              username: author.username || message.username,
+              snippet: String(message.text || "").slice(0, 400),
+              contextType: conversationType,
+              contextId: message.id,
+              occurredAt: message.timestamp || message.created_at || message.createdAt,
+            });
+            setMenuOpen(false);
+          }}
+        >
+          <Flag size={16} />{t("report.action")}
+        </button>
+      )}
+      {canDelete && (
+        <button type="button" role="menuitem" className="mhb-mi danger" onClick={() => { done(); deleteMessage(); }}>
+          <Trash2 size={16} />{t("Delete")}
+        </button>
+      )}
+    </>
+  );
+
+
   useEffect(() => {
     const el = bubbleRef.current;
     if (!el) return undefined;
@@ -2440,62 +2588,36 @@ function MessageBubbleView({
                     transition={{ type: "spring", stiffness: 520, damping: 34, mass: 0.8 }}
                     onClick={(e) => e.stopPropagation()}
                   >
-                    {canPin && (
-                      <button type="button" role="menuitem" className="mhb-mi" onClick={() => { setMoreOpen(false); togglePin(); }}>
-                        {isPinned ? <PinOff size={16} /> : <Pin size={16} />}
-                        {isPinned ? t("Unpin") : t("Pin")}
-                      </button>
-                    )}
-                    {canEdit && (
-                      <button type="button" role="menuitem" className="mhb-mi" onClick={() => { setMoreOpen(false); beginEdit(); }}>
-                        <Pencil size={16} />{t("Edit")}
-                      </button>
-                    )}
-                    {message.text ? (
-                      <button type="button" role="menuitem" className="mhb-mi" onClick={() => { setMoreOpen(false); copyText(); }}>
-                        <Copy size={16} />{t("Copy")}
-                      </button>
-                    ) : null}
-                    {forwardable ? (
-                      <button type="button" role="menuitem" className="mhb-mi" data-testid="menu-forward" onClick={() => { setMoreOpen(false); setMenuOpen(false); forwardMessage(); }}>
-                        <ForwardGlyph size={16} />{t("msg4.forward.action")}
-                      </button>
-                    ) : null}
-                    {!isOwn && (
-                      <button
-                        type="button"
-                        role="menuitem"
-                        className="mhb-mi danger"
-                        onClick={() => {
-                          const author = message.from || {};
-                          const id = author.id || message.sender_id || message.userId || message.user_id;
-                          setMoreOpen(false);
-                          if (!id || id === currentUserId) return;
-                          onReport?.({
-                            id,
-                            username: author.username || message.username,
-                            snippet: String(message.text || "").slice(0, 400),
-                            contextType: conversationType,
-                            contextId: message.id,
-                            occurredAt: message.timestamp || message.created_at || message.createdAt,
-                          });
-                          setMenuOpen(false);
-                        }}
-                      >
-                        <Flag size={16} />{t("report.action")}
-                      </button>
-                    )}
-                    {canDelete && (
-                      <button type="button" role="menuitem" className="mhb-mi danger" onClick={() => { setMoreOpen(false); deleteMessage(); }}>
-                        <Trash2 size={16} />{t("Delete")}
-                      </button>
-                    )}
+                    {renderActionItems(() => setMoreOpen(false))}
                   </motion.div>
                 )}
               </AnimatePresence>
             </motion.div>
           )}
         </AnimatePresence>
+        {ctxMenu && !glass && !editing ? (
+          <MessageContextMenu anchor={ctxMenu} label={t("More")} onClose={() => setCtxMenu(null)}>
+            <div className="mhb-ctx-react" role="group" aria-label={t("React")}>
+              {QUICK_EMOJIS.map((e) => (
+                <button
+                  key={e}
+                  type="button"
+                  role="menuitem"
+                  className="mhb-ctx-emoji"
+                  aria-label={`${t(QUICK_EMOJI_NAMES[e] || "React")} ${e}`}
+                  title={t(QUICK_EMOJI_NAMES[e] || "React")}
+                  onClick={() => { setCtxMenu(null); emitReact(e); }}
+                >
+                  {e}
+                </button>
+              ))}
+            </div>
+            <button type="button" role="menuitem" className="mhb-mi" onClick={() => { setCtxMenu(null); triggerReply(); }}>
+              <Reply size={16} />{t("Reply")}
+            </button>
+            {renderActionItems(() => setCtxMenu(null))}
+          </MessageContextMenu>
+        ) : null}
         {emojiSheetOpen && (
           <EmojiPickerSheet
             t={t}

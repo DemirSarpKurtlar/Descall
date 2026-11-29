@@ -19,6 +19,7 @@ import { useLocale } from "../../../context/LocaleContext";
 import { copyText } from "../../../lib/copyText.js";
 import { useAdminPerms } from "../dossier/adminPerms.js";
 import { AuditMenu } from "../audit/AuditUi.jsx";
+import { contextMenuPoint } from "../../../lib/contextMenuPlacement";
 import { Activity, AlertTriangle, Bell, Bookmark, Bug, ChevronRight, Download, Eye, Layers, Lightbulb, Link, MoreHorizontal, Plus, Rocket, SlidersHorizontal, SortAsc, Trash2, Users } from "../../ui/Icon.jsx";
 import PerfQueryBar from "./PerfQueryBar.jsx";
 import PerfChart, { Dist, Mix, Spark } from "./PerfChart.jsx";
@@ -426,7 +427,7 @@ export default function AdminPerf({ socket, onGoto, onLiveCount }) {
                       : (e) => {
                           e.preventDefault();
                           viewAnchor.current = e.currentTarget;
-                          setViewMenu(v);
+                          setViewMenu({ ...v, point: contextMenuPoint(e) });
                         }
                   }
                   data-testid={`perf-view-${v.id}`}
@@ -619,6 +620,7 @@ export default function AdminPerf({ socket, onGoto, onLiveCount }) {
         open={Boolean(viewMenu)}
         onClose={() => setViewMenu(null)}
         anchorRef={viewAnchor}
+        point={viewMenu?.point || null}
         align="left"
         width={220}
         label={t("perfAdmin.views.menu")}
@@ -897,7 +899,7 @@ function PagesTable({ data, loading, err, onRetry, group, sort, t, locale, L, se
             }}
             onContextMenu={(e) => {
               e.preventDefault();
-              onMenu(r, { x: e.clientX, y: e.clientY });
+              onMenu(r, contextMenuPoint(e));
             }}
             data-testid={`perf-row-${r.key}`}
           >

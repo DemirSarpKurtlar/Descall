@@ -54,6 +54,8 @@ import GlassActionMenu from "../ui/GlassActionMenu";
 import PullToRefresh from "../ui/PullToRefresh";
 import HubHost from "./hub/HubHost";
 import { useHubMode } from "./hub/useHubMode";
+import { contextMenuAnchor, contextMenuPoint, placeContextMenu } from "../../lib/contextMenuPlacement";
+import useContextMenuPlacement from "../../hooks/useContextMenuPlacement";
 import { isServerMuted, subscribeServerMutes } from "./hub/serverMute";
 import { VOICE_LIST_COLLAPSED, visibleVoiceMembers } from "../../lib/voiceMemberList";
 import { getChannelOverrides as getChannelOverridesForMove } from "../../api/servers";
@@ -166,6 +168,7 @@ export default function ServersSidebar({
   const [showSettings, setShowSettings] = useState(false);
   const [showModeration, setShowModeration] = useState(null); // 'bans' | 'audit' | null
   const [menuOpen, setMenuOpen] = useState(false);
+  const [serverMenuPoint, setServerMenuPoint] = useState(null); // right-click on the header: { x, y, anchorRect }
   const serverMenuBtnRef = useRef(null);
   // UI audit #43: on the phone the header keeps back + name + meta; the
   // create / reorder / server tools live in one "more" menu.
@@ -245,6 +248,11 @@ export default function ServersSidebar({
     return r ? { x: r.left, y: r.top, width: r.width, height: r.height } : null;
   };
   // iPhone / iPad: the server row menu anchors to the row (mockup 24); a long-press already opened it.
+  /** Pointer (or, from the keyboard, the focused row) for a right-click menu. */
+  const menuPointOf = (e) => {
+    const a = contextMenuAnchor(e);
+    return { x: a.x, y: a.y, anchorRect: a.rect };
+  };
   const openServerMenuTouch = (e, server) => {
     if (longPressRef.current?.fired) return;
     const el = e.currentTarget.querySelector(".server-list-item") || e.currentTarget;
@@ -635,7 +643,7 @@ export default function ServersSidebar({
         e.stopPropagation();
         setFolderMenu(null);
         if (hubMode) return openServerMenuTouch(e, server);
-        setServerMenu({ server, x: e.clientX, y: e.clientY });
+        setServerMenu({ server, ...menuPointOf(e) });
       }}
       {...longPress((el) => {
         setFolderMenu(null);
@@ -677,6 +685,7 @@ export default function ServersSidebar({
       <CursorContextMenu
         x={serverMenu.x}
         y={serverMenu.y}
+        anchorRect={serverMenu.anchorRect}
         title={server.name}
         onClose={() => setServerMenu(null)}
       >
@@ -768,6 +777,7 @@ export default function ServersSidebar({
       <CursorContextMenu
         x={folderMenu.x}
         y={folderMenu.y}
+        anchorRect={folderMenu.anchorRect}
         title={folder.name}
         onClose={() => setFolderMenu(null)}
       >
@@ -803,6 +813,7 @@ export default function ServersSidebar({
       <CursorContextMenu
         x={catMenu.x}
         y={catMenu.y}
+        anchorRect={catMenu.anchorRect}
         title={node.name}
         onClose={() => setCatMenu(null)}
       >
@@ -1075,6 +1086,7 @@ export default function ServersSidebar({
             className="server-shell-header"
             onContextMenu={(e) => {
               e.preventDefault();
+              setServerMenuPoint(menuPointOf(e));
               setMenuOpen(true);
             }}
           >
@@ -1170,7 +1182,10 @@ export default function ServersSidebar({
                 className="icon-btn g-server-menu-btn"
                 title={t("Server menu")} aria-label={t("Server menu")}
                 aria-expanded={menuOpen}
-                onClick={() => setMenuOpen((v) => !v)}
+                onClick={() => {
+                  setServerMenuPoint(null);
+                  setMenuOpen((v) => !v);
+                }}
               >
                 {glassShell ? <ChevronRight size={18} /> : <MoreHorizontal size={18} />}
               </button>
@@ -1178,7 +1193,7 @@ export default function ServersSidebar({
             )}
           </div>
 
-          <ServerMenuFrame glass={Boolean(glassShell)} open={!hubMode && menuOpen} onClose={() => setMenuOpen(false)} anchorRef={serverMenuBtnRef}>
+          <ServerMenuFrame glass={Boolean(glassShell)} open={!hubMode && menuOpen} onClose={() => setMenuOpen(false)} anchorRef={serverMenuBtnRef} point={serverMenuPoint}>
             {glassShell ? (
               <>
                 <div className="g-grabber" aria-hidden="true" />
@@ -1437,7 +1452,7 @@ export default function ServersSidebar({
                         e.preventDefault();
                         e.stopPropagation();
                         setChannelMenuId(null);
-                        setCatMenu({ node, x: e.clientX, y: e.clientY });
+                        setCatMenu({ node, ...menuPointOf(e) });
                       }}
                     >
                       <button
@@ -1561,8 +1576,7 @@ export default function ServersSidebar({
                               user,
                               channelId,
                               isSelf: Boolean(isSelf),
-                              x: event?.clientX || 0,
-                              y: event?.clientY || 0,
+                              ...contextMenuPoint(event),
                             });
                           }}
                         />
@@ -1632,8 +1646,7 @@ export default function ServersSidebar({
                       user,
                       channelId,
                       isSelf: Boolean(isSelf),
-                      x: event?.clientX || 0,
-                      y: event?.clientY || 0,
+                      ...contextMenuPoint(event),
                     });
                   }}
                 />
@@ -1671,8 +1684,7 @@ export default function ServersSidebar({
                       user,
                       channelId,
                       isSelf: Boolean(isSelf),
-                      x: event?.clientX || 0,
-                      y: event?.clientY || 0,
+                      ...contextMenuPoint(event),
                     });
                   }}
                 />
@@ -2000,7 +2012,7 @@ export default function ServersSidebar({
                         e.stopPropagation();
                         setServerMenu(null);
                         if (hubMode && longPressRef.current?.fired) return;
-                        setFolderMenu({ folder, x: e.clientX, y: e.clientY, rect: hubMode ? rectOf(e.currentTarget) : null });
+                        setFolderMenu({ folder, ...menuPointOf(e), rect: hubMode ? rectOf(e.currentTarget) : null });
                       }}
                       {...longPress((el) => {
                         setServerMenu(null);
@@ -2152,11 +2164,14 @@ function GlassWrap({ when, className, children }) {
  * sat inside the sidebar's backdrop-filter / overflow box and a long owner menu was
  * clipped on short windows. Outside click / Escape close it.
  */
-function ServerMenuFrame({ glass, open, onClose, children, anchorRef }) {
+function ServerMenuFrame({ glass, open, onClose, children, anchorRef, point = null }) {
   const menuRef = useRef(null);
   const [pos, setPos] = useState(null);
+  // Right-click on the server header: at the pointer like every context menu.
+  const atPoint = Boolean(point) && !glass;
+  useContextMenuPlacement(menuRef, atPoint ? { x: point.x, y: point.y, rect: point.anchorRect } : null, { enabled: open && atPoint });
   useLayoutEffect(() => {
-    if (glass || !open) return undefined;
+    if (glass || !open || atPoint) return undefined;
     const place = () => {
       const r = anchorRef?.current?.getBoundingClientRect?.();
       if (!r) return setPos(null);
@@ -2166,7 +2181,7 @@ function ServerMenuFrame({ glass, open, onClose, children, anchorRef }) {
     place();
     window.addEventListener("resize", place);
     return () => window.removeEventListener("resize", place);
-  }, [glass, open, anchorRef]);
+  }, [glass, open, anchorRef, atPoint]);
   useEffect(() => {
     if (glass || !open) return undefined;
     const onDown = (e) => {
@@ -2182,12 +2197,12 @@ function ServerMenuFrame({ glass, open, onClose, children, anchorRef }) {
       document.removeEventListener("keydown", onKey);
     };
   }, [glass, open, onClose, anchorRef]);
-  const pinned = !glass && pos;
+  const pinned = !glass && (pos || atPoint);
   const sheet = (
     <motion.div
       ref={menuRef}
       className={glass ? "server-dropdown g-server-sheet g-glass g-heavy" : `server-dropdown${pinned ? " is-portaled" : ""}`}
-      style={pinned ? { position: "fixed", top: pos.top, right: pos.right, maxHeight: pos.maxHeight } : undefined}
+      style={atPoint ? { position: "fixed" } : pinned ? { position: "fixed", top: pos.top, right: pos.right, maxHeight: pos.maxHeight } : undefined}
       initial={glass ? { y: 28, opacity: 0 } : { opacity: 0, y: -6 }}
       animate={glass ? { y: 0, opacity: 1 } : { opacity: 1, y: 0 }}
       exit={glass ? { y: 28, opacity: 0 } : { opacity: 0, y: -6 }}
@@ -2415,15 +2430,17 @@ function ChannelRow({
     // Right-click: open at the pointer like a native context menu, flipping
     // when it would run past the viewport edge.
     if (cursorPoint) {
-      let left = cursorPoint.x;
-      let top = cursorPoint.y;
-      if (left + width > window.innerWidth - pad) left = cursorPoint.x - width;
-      if (top + height > window.innerHeight - pad) top = cursorPoint.y - height;
-      setMenuPos({
-        top: Math.max(pad, top),
-        left: Math.max(pad, left),
-        ready: true,
+      const p = placeContextMenu({
+        x: cursorPoint.x,
+        y: cursorPoint.y,
+        anchorRect: cursorPoint.rect || null,
+        width,
+        height,
+        viewportWidth: window.innerWidth,
+        viewportHeight: window.innerHeight,
+        margin: pad,
       });
+      setMenuPos({ top: p.top, left: p.left, maxHeight: p.maxHeight, ready: true });
       return;
     }
 
@@ -2473,7 +2490,8 @@ function ChannelRow({
         hapticImpactMedium();
         e.preventDefault();
         e.stopPropagation();
-        setCursorPoint({ x: e.clientX, y: e.clientY });
+        const at = contextMenuAnchor(e);
+        setCursorPoint({ x: at.x, y: at.y, rect: at.rect });
         // Force-open (never toggle): a right-click on an already open row
         // should reposition the menu, not dismiss it.
         if (onOpenMenuAt) onOpenMenuAt();
@@ -2571,6 +2589,8 @@ function ChannelRow({
                   style={{
                     top: menuPos.top,
                     left: menuPos.left,
+                    maxHeight: menuPos.maxHeight,
+                    overflowY: menuPos.maxHeight ? "auto" : undefined,
                     visibility: menuPos.ready ? "visible" : "hidden",
                   }}
                   role="menu"
@@ -2661,25 +2681,11 @@ function ChannelRow({
  * the viewport, and closes on outside click, Escape, scroll, resize or blur.
  * Reuses the ported kebab-menu styling so both entry points look identical.
  */
-function CursorContextMenu({ x, y, title = "", onClose, children }) {
+function CursorContextMenu({ x, y, anchorRect = null, title = "", onClose, children }) {
   const ref = useRef(null);
-  const [pos, setPos] = useState({ top: y, left: x, ready: false });
-
-  useLayoutEffect(() => {
-    const pad = 8;
-    const el = ref.current;
-    const width = el?.offsetWidth || 190;
-    const height = el?.offsetHeight || 180;
-    let left = x;
-    let top = y;
-    if (left + width > window.innerWidth - pad) left = x - width;
-    if (top + height > window.innerHeight - pad) top = y - height;
-    setPos({
-      top: Math.max(pad, top),
-      left: Math.max(pad, left),
-      ready: true,
-    });
-  }, [x, y]);
+  // At the pointer, flipped / clamped at the window edges (lib/contextMenuPlacement.js);
+  // keyboard opening hangs under the focused row (anchorRect).
+  useContextMenuPlacement(ref, { x, y, rect: anchorRect });
 
   useEffect(() => {
     const onDown = (e) => {
@@ -2713,11 +2719,6 @@ function CursorContextMenu({ x, y, title = "", onClose, children }) {
       ref={ref}
       className="server-channel-menu is-ported"
       role="menu"
-      style={{
-        top: pos.top,
-        left: pos.left,
-        visibility: pos.ready ? "visible" : "hidden",
-      }}
       onContextMenu={(e) => e.preventDefault()}
     >
       {title ? <div className="server-voice-member-menu-title" lang={userTextLang(title)}>{title}</div> : null}

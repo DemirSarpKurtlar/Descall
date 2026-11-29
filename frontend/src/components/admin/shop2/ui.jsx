@@ -3,7 +3,7 @@
  * Esc, focus return, opaque surfaces), popover menu, switch, segmented control, spark
  * line, DesCoin mark, item thumbnail (real cosmetic classes), pills, number helpers.
  */
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocale } from "../../../context/LocaleContext";
 import { formatNumber } from "../../../i18n/format.js";
@@ -11,6 +11,7 @@ import { intlLocaleTag } from "../../../lib/datetime";
 import ShopItemThumb from "../../shop/ShopItemThumb.jsx";
 import { Award, Music, Volume2, X } from "../../ui/Icon.jsx";
 import { RARITY_COLOR, avatarTint, nameOf, sparkPath } from "./shop2Model.js";
+import { placeContextMenu } from "../../../lib/contextMenuPlacement";
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -202,22 +203,32 @@ export function Popover({ open, onClose, anchorRef, pos, children, label, align 
       if (raf) window.cancelAnimationFrame?.(raf);
     };
   }, [open, anchorRef]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return;
     if (pos) {
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      setPlace({ left: Math.min(pos.x, vw - width - 12), top: Math.min(pos.y, vh - 260) });
+      // Right-click / click on a bar: at the pointer, measured, flipped / clamped at the
+      // window edges (lib/contextMenuPlacement.js). It used a guessed 260 px height.
+      const el = ref.current;
+      const p = placeContextMenu({
+        x: pos.x,
+        y: pos.y,
+        anchorRect: pos.rect || null,
+        width: el?.offsetWidth || width,
+        height: el ? Math.max(el.offsetHeight, el.scrollHeight) : 260,
+        viewportWidth: window.innerWidth,
+        viewportHeight: window.innerHeight,
+      });
+      setPlace({ left: p.left, top: p.top, maxHeight: p.maxHeight });
       return;
     }
     const r = anchorRef?.current?.getBoundingClientRect?.();
     if (!r) return;
     const left = align === "end" ? r.right - width : r.left;
     setPlace({ left: Math.max(12, Math.min(left, window.innerWidth - width - 12)), top: r.bottom + 6 });
-  }, [open, pos, anchorRef, align, width]);
+  }, [open, pos?.x, pos?.y, anchorRef, align, width]);
   if (!open || typeof document === "undefined") return null;
   return createPortal(
-    <div ref={ref} className="as2-pop" style={{ width, left: place?.left ?? -9999, top: place?.top ?? -9999 }} role="menu" aria-label={label} data-testid={testId}>
+    <div ref={ref} className="as2-pop" style={{ width, left: place?.left ?? -9999, top: place?.top ?? -9999, maxHeight: place?.maxHeight, overflowY: place?.maxHeight ? "auto" : undefined }} role="menu" aria-label={label} data-testid={testId}>
       {children}
     </div>,
     document.body

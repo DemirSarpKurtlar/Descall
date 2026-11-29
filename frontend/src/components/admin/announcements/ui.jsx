@@ -5,6 +5,7 @@
  */
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { placeContextMenu } from "../../../lib/contextMenuPlacement";
 import { AnnGlyph } from "../../announcements/AnnGlyph.jsx";
 
 export const Ic = AnnGlyph;
@@ -132,12 +133,18 @@ export function Drawer({ open, onClose, labelledBy, children, testId, width = 42
   );
 }
 
-function usePlace(open, ref, anchorRef, align, deps = []) {
+function usePlace(open, ref, anchorRef, align, deps = [], point = null) {
   const [pos, setPos] = useState({ top: 0, left: 0, visible: false, above: false });
   useLayoutEffect(() => {
     if (!open) return undefined;
     const place = () => {
       const el = ref.current;
+      if (el && point) {
+        // Right-click: at the pointer, flipped / clamped at the window edges.
+        const p = placeContextMenu({ x: point.x, y: point.y, anchorRect: point.rect || null, width: el.offsetWidth, height: Math.max(el.offsetHeight, el.scrollHeight), viewportWidth: window.innerWidth, viewportHeight: window.innerHeight });
+        setPos({ top: p.top, left: p.left, maxHeight: p.maxHeight, visible: true, above: p.flipped });
+        return;
+      }
       const r = anchorRef?.current?.getBoundingClientRect?.();
       if (!el || !r) return;
       const pad = 8;
@@ -161,18 +168,18 @@ function usePlace(open, ref, anchorRef, align, deps = []) {
       window.removeEventListener("scroll", place, true);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, anchorRef, align, ...deps]);
+  }, [open, anchorRef, align, point?.x, point?.y, ...deps]);
   return pos;
 }
 
 /**
  * Anchored opaque menu. items: {id, label, sub?, icon?, danger?, disabled?, onSelect} | "sep"
  */
-export function Menu({ open, anchorRef, onClose, items, label, width = 290, align = "right", testId }) {
+export function Menu({ open, anchorRef, onClose, items, label, width = 290, align = "right", testId, point = null }) {
   const ref = useRef(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
-  const pos = usePlace(open, ref, anchorRef, align, [items?.length]);
+  const pos = usePlace(open, ref, anchorRef, align, [items?.length], point);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -215,7 +222,7 @@ export function Menu({ open, anchorRef, onClose, items, label, width = 290, alig
 
   if (!open || typeof document === "undefined") return null;
   return createPortal(
-    <div ref={ref} className="an-menu" role="menu" aria-label={label} data-testid={testId} style={{ top: pos.top, left: pos.left, width, visibility: pos.visible ? "visible" : "hidden" }}>
+    <div ref={ref} className="an-menu" role="menu" aria-label={label} data-testid={testId} style={{ top: pos.top, left: pos.left, width, maxHeight: pos.maxHeight, overflowY: pos.maxHeight ? "auto" : undefined, visibility: pos.visible ? "visible" : "hidden" }}>
       {(items || []).map((it, i) =>
         it === "sep" ? (
           <div key={`sep-${i}`} className="an-menu-sep" role="separator" />
