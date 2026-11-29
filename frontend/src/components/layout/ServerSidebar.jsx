@@ -664,6 +664,7 @@ function formatUnreadCount(n) {
 }
 
 function UnreadBadge({ count }) {
+  const t = useT();
   const label = formatUnreadCount(count);
   return (
     <AnimatePresence mode="popLayout">
@@ -675,7 +676,8 @@ function UnreadBadge({ count }) {
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.7 }}
           transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-          aria-label={`${label} unread`}
+          role="img"
+          aria-label={t("a11y.servers.unread", { count: label })}
         >
           {label}
         </motion.span>

@@ -73,7 +73,7 @@ const MENU_FORM_OFFSET = { x: 10, y: -8 };
 
 function ProfileGlassSkeleton({ label }) {
   return (
-    <div className="profile-glass-skeleton-block" aria-busy="true" aria-label={label}>
+    <div role="status" className="profile-glass-skeleton-block" aria-busy="true" aria-label={label}>
       <span className="profile-glass-skeleton" style={{ width: "34%", height: 10 }} />
       <span className="profile-glass-skeleton" style={{ width: "54%", height: 14 }} />
     </div>
@@ -474,7 +474,7 @@ function UserProfileModal({
     );
     const countRow = (id, label, list) => {
       const n = list.length;
-      const value = !mutualReady ? <span className="pfs-skel" aria-label={t("Loading…")} /> : <span className="val">{n}</span>;
+      const value = !mutualReady ? <span role="img" className="pfs-skel" aria-label={t("Loading…")} /> : <span className="val">{n}</span>;
       if (!mutualReady || n === 0) {
         return <div className="pfs-row" data-testid={`profile-row-${id}`}><span className="lab">{label}</span>{value}</div>;
       }
@@ -581,7 +581,7 @@ function UserProfileModal({
           <div className="pfs-group is-plain" data-testid="profile-about">
             <div className="pfs-row">
               <span className="lab">{t("profile.memberSince")}</span>
-              {showMemberSkeleton ? <span className="pfs-skel" aria-label={t("Loading…")} /> : <span className="val">{memberSince ? formatMemberSince(memberSince, t, locale) : t("Unknown")}</span>}
+              {showMemberSkeleton ? <span role="img" className="pfs-skel" aria-label={t("Loading…")} /> : <span className="val">{memberSince ? formatMemberSince(memberSince, t, locale) : t("Unknown")}</span>}
             </div>
             {customStatus ? (
               <div className="pfs-row"><span className="lab">{t("Custom status")}</span><span className="val">{customStatus}</span></div>

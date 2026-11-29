@@ -161,7 +161,7 @@ export function BugBanner({ f, c, items, onUndo }) {
 function Preview({ entry }) {
   const { t } = useLocale();
   return (
-    <div className="bh-prev" aria-label={t("bhunt.preview")}>
+    <div role="group" className="bh-prev" aria-label={t("bhunt.preview")}>
       <div className="bh-prev-k">{t("bhunt.preview")}</div>
       <div className="bh-prev-row">
         <div className="bh-prev-desk">

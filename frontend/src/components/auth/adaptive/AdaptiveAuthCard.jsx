@@ -778,7 +778,7 @@ export default function AdaptiveAuthCard({
           hint={
             <>
               {chips.length ? (
-                <div className="asu-chips" aria-label={t("Complete the address")}>
+                <div role="group" className="asu-chips" aria-label={t("Complete the address")}>
                   {chips.map((d, i) => (
                     <button key={d} type="button" className={`asu-chip${i === 0 ? " is-sel" : ""}`} onPointerDown={keepFocus} onMouseDown={keepFocus} onClick={() => setIdentifier(withDomain(identifier, d))}>
                       @{d}
@@ -902,7 +902,7 @@ export default function AdaptiveAuthCard({
           hint={
             <>
               {regChips.length ? (
-                <div className="asu-chips" aria-label={t("Complete the address")}>
+                <div role="group" className="asu-chips" aria-label={t("Complete the address")}>
                   {regChips.map((d, i) => (
                     <button key={d} type="button" className={`asu-chip${i === 0 ? " is-sel" : ""}`} onPointerDown={keepRegFocus} onMouseDown={keepRegFocus} onClick={() => setRegEmail(withDomain(regEmail, d))}>
                       @{d}

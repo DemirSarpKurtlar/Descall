@@ -311,7 +311,7 @@ function Row({ f, sel, now, onOpen, bug }) {
       <Av name={f.user.username} url={f.user.avatarUrl} size={38} />
       <div className="c">
         <div className="l1">
-          {isUnread(f) ? <span className="ud" aria-label={t("adminx.fb.unread")} /> : null}
+          {isUnread(f) ? <span role="img" className="ud" aria-label={t("adminx.fb.unread")} /> : null}
           <RowMark c={bug} />
           <span className="nm">{f.user.username}</span>
           <span className="fb3-ago">{relTime(f.created_at, locale, now)}</span>

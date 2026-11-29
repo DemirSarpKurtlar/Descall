@@ -71,7 +71,7 @@ export function Row({ ico, c = "gray", av, lead, t, sub, val, tail, tg, check, c
       </button>
     );
   }
-  return <div ref={rowRef} className={cls} style={st} aria-label={label}>{body}</div>;
+  return <div role="group" ref={rowRef} className={cls} style={st} aria-label={label}>{body}</div>;
 }
 
 export const Group = ({ children, style, className }) => <div className={cx("svh-group", className)} style={style}>{children}</div>;

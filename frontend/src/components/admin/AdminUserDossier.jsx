@@ -325,7 +325,7 @@ export default function AdminUserDossier({ userId, onRefreshInbox, highlightRepo
           <header className="dsr-hero" data-testid="dsr-hero">
             <div className="dsr-av">
               <Avatar name={identity.displayName || identity.username || "?"} size={76} user={{ avatarUrl: identity.avatarUrl, username: identity.username, displayName: identity.displayName }} />
-              <span className={`dsr-dot is-${presence}`} title={t(`dossier.presence_${presence}`)} aria-label={t(`dossier.presence_${presence}`)} />
+              <span role="img" className={`dsr-dot is-${presence}`} title={t(`dossier.presence_${presence}`)} aria-label={t(`dossier.presence_${presence}`)} />
             </div>
             <div className="dsr-hid">
               <div className="dsr-hname">

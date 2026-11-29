@@ -2218,11 +2218,12 @@ function ServerAvatar({ server }) {
 }
 
 function ServerUnreadBadge({ count }) {
+  const t = useT();
   const n = Number(count) || 0;
   if (n <= 0) return null;
   const label = n > 99 ? "99+" : String(n);
   return (
-    <span className="server-unread-badge" aria-label={`${label} unread`}>
+    <span role="img" className="server-unread-badge" aria-label={t("a11y.servers.unread", { count: label })}>
       {label}
     </span>
   );

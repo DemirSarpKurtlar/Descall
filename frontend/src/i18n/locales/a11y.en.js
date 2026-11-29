@@ -4,9 +4,11 @@ export const A11Y_EN = {
   chat: {
     newMessage: "{name}: {text}",
     skipToConversation: "Skip to conversation",
+    composerTo: "Message {name}",
   },
   servers: {
     inVoice: "{count, plural, one {# in voice} other {# in voice}}",
+    unread: "Unread: {count}",
   },
   forward: {
     limitReached: "Limit of {max} reached. Deselect a chat to choose another.",

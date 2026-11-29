@@ -68,10 +68,12 @@ export const nested = {
   "a11y": {
     "chat": {
       "newMessage": "{name}: {text}",
-      "skipToConversation": "Zur Unterhaltung springen"
+      "skipToConversation": "Zur Unterhaltung springen",
+      "composerTo": "Nachricht an {name}"
     },
     "servers": {
-      "inVoice": "{count, plural, one {# im Sprachkanal} other {# im Sprachkanal}}"
+      "inVoice": "{count, plural, one {# im Sprachkanal} other {# im Sprachkanal}}",
+      "unread": "Ungelesen: {count}"
     },
     "forward": {
       "limitReached": "Limit von {max} erreicht. Entferne einen Chat, um einen anderen zu wählen."

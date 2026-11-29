@@ -373,7 +373,7 @@ export default function PasskeyCenter({ onBack, me, onHidden }) {
       ) : null}
 
       {status === "loading" ? (
-        <div className="pkc-skeleton" aria-busy="true" aria-label={t("passkey.desktop.loading")}>
+        <div role="status" className="pkc-skeleton" aria-busy="true" aria-label={t("passkey.desktop.loading")}>
           <div className="pkc-kpis">
             {[0, 1, 2, 3].map((i) => (
               <div key={i} className="pkc-kpi glass sk" />

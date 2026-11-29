@@ -68,10 +68,12 @@ export const nested = {
   "a11y": {
     "chat": {
       "newMessage": "{name} : {text}",
-      "skipToConversation": "Aller à la discussion"
+      "skipToConversation": "Aller à la discussion",
+      "composerTo": "Message à {name}"
     },
     "servers": {
-      "inVoice": "{count, plural, one {# en vocal} other {# en vocal}}"
+      "inVoice": "{count, plural, one {# en vocal} other {# en vocal}}",
+      "unread": "Non lus : {count}"
     },
     "forward": {
       "limitReached": "Limite de {max} atteinte. Retire une discussion pour en choisir une autre."
@@ -1632,7 +1634,7 @@ export const nested = {
     },
     "commandCenter": {
       "hotkeyClash": "Le lanceur rapide et le centre de commande utilisent le même raccourci ({accel}). Un raccourci ne fonctionne que pour l'un des deux ; modifiez l'un d'eux.",
-      "hotkeyFailed": "Le raccourci du centre de commande ({accel}) n'a pas pu être enregistré : une autre application l'utilise peut-être. Choisissez un autre raccourci.",
+      "hotkeyFailed": "Le raccourci du centre de commande ({accel}) n'a pas pu être enregistré : une autre application l'utilise peut-être. Choisis un autre raccourci.",
       "title": "Centre de commande",
       "desc": "Messages, amis, appels et notifications dans un seul panneau.",
       "open": "Ouvrir le centre de commande",

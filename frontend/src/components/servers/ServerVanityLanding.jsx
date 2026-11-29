@@ -94,7 +94,7 @@ export default function ServerVanityLanding({ slug, me, autoJoin = false, onJoin
         <h1>{t("You've been invited to join a server")}</h1>
 
         {loading ? (
-          <div className="invite-landing-preview" aria-busy="true" aria-label={t("Loading invite…")}>
+          <div role="status" className="invite-landing-preview" aria-busy="true" aria-label={t("Loading invite…")}>
             <div className="skeleton-line invite-landing-avatar" />
             <div>
               <SkeletonLine width="46%" height={16} />

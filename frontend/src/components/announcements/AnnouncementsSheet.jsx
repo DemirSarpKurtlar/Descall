@@ -214,7 +214,7 @@ function AnnouncementsSheet({ open, onClose, focusId = null }) {
             ) : null}
             <div className="ann-list" ref={listRef}>
               {!state.loaded && state.loading ? (
-                <div className="ann-skel" aria-label={t("annc.loading")}>
+                <div role="group" className="ann-skel" aria-label={t("annc.loading")}>
                   {[0, 1, 2].map((i) => (
                     <div key={i} className="ann-skel-card">
                       <i />

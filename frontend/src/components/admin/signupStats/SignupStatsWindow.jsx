@@ -839,7 +839,7 @@ export default function SignupStatsWindow({ layout = "desktop", onClose, standal
   // 3.1: a section inside the admin shell, no window chrome of its own.
   if (embedded) {
     return (
-      <div className={`st3 st3-embedded${layout === "phone" ? " st3-phone" : ""}`} aria-label={t("adminx.sst.title")}>
+      <div role="group" className={`st3 st3-embedded${layout === "phone" ? " st3-phone" : ""}`} aria-label={t("adminx.sst.title")}>
         <div ref={winRef} className="st-win">
           <div className="st-body">{body}</div>
         </div>

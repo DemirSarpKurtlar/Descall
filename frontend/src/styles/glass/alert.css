@@ -134,7 +134,7 @@ html.glass-ui .g-alert-btn.is-action {
 html.glass-ui .g-alert-btn.is-danger {
   font-weight: 600;
   color: #fff;
-  background-color: var(--g-red);
+  background-color: color-mix(in srgb, var(--g-red) 82%, #000); /* white label >= 4.5:1 */
   box-shadow: none;
 }
 

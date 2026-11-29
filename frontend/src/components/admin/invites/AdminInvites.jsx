@@ -731,8 +731,8 @@ function RulesDialog({ rules, t, locale, onClose, onSaved, onUndo }) {
             <label key={i} className="dvt-col dvt-rfield">
               <small className="mu">{t("dvt.adm.fMilestone", { n: i + 1 })}</small>
               <span className="dvt-row">
-                <span className="dvt-fld sp"><input type="number" value={m.at} onChange={(e) => set("milestones", draft.milestones.map((x, j) => (j === i ? { ...x, at: e.target.value } : x)))} aria-label={`${i + 1} at`} /></span>
-                <span className="dvt-fld sp"><input type="number" value={m.amount} onChange={(e) => set("milestones", draft.milestones.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))} aria-label={`${i + 1} amount`} /></span>
+                <span className="dvt-fld sp"><input type="number" value={m.at} onChange={(e) => set("milestones", draft.milestones.map((x, j) => (j === i ? { ...x, at: e.target.value } : x)))} aria-label={`${t("dvt.adm.fMilestone", { n: i + 1 })} · ${t("Friends")}`} /></span>
+                <span className="dvt-fld sp"><input type="number" value={m.amount} onChange={(e) => set("milestones", draft.milestones.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))} aria-label={`${t("dvt.adm.fMilestone", { n: i + 1 })} · ${t("Amount")}`} /></span>
               </span>
             </label>
           ))}

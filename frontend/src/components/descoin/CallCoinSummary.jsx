@@ -570,7 +570,7 @@ export default function CallCoinSummary({
 
         {/* 5. featured item */}
         {item ? (
-          <div className="ccs-feat" aria-label={t("coinpop.feat.label")}>
+          <div role="group" className="ccs-feat" aria-label={t("coinpop.feat.label")}>
             <span className="ccs-thumb">
               {itemImg ? <img src={itemImg} alt="" loading="lazy" /> : <CoinArt size={56} />}
               {item.discountPct > 0 ? <span className="ccs-badge num">{t("coinpop.feat.discount", { n: item.discountPct })}</span> : null}
@@ -592,7 +592,7 @@ export default function CallCoinSummary({
               <div className="ccs-feat-m">
                 {catText ? <span className="ccs-chip">{catText}</span> : null}
                 {countdownText ? (
-                  <span className="ccs-chip is-red" aria-label={t("coinpop.feat.endsIn", { time: countdownText })}>
+                  <span role="img" className="ccs-chip is-red" aria-label={t("coinpop.feat.endsIn", { time: countdownText })}>
                     <CcsIcon name="timer" size={11} />
                     <span className="num">{countdownText}</span>
                   </span>

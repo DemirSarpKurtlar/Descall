@@ -655,7 +655,7 @@ function PriceBlock({ set, pr, suggestion, patch, spring, setSpring }) {
             </div>
             <b className={`tnum ${pr.inBand ? "as2-pos" : "as2-amber"}`}>%{f.n(Math.round(pr.discountPct))}</b>
           </div>
-          <div className="as2-ladder" aria-label={t("adminShop2.b.ladder")}>
+          <div role="group" className="as2-ladder" aria-label={t("adminShop2.b.ladder")}>
             <div className="as2-ladder-bar">
               <i className="is-single" style={{ width: pos(pr.maxSingle) }} />
               <i className="is-set" style={{ left: pos(pr.maxSingle), width: `calc(${pos(pr.price)} - ${pos(pr.maxSingle)})` }} />
@@ -720,7 +720,7 @@ function Ruler2({ pr, suggestion, onPick }) {
     window.addEventListener("pointerup", up);
   };
   return (
-    <div className="as2-ruler" aria-label={t("adminShop2.b.ruler")}>
+    <div role="group" className="as2-ruler" aria-label={t("adminShop2.b.ruler")}>
       <span className="as2-ruler-cap">
         <Ruler size={13} />
         {t("adminShop2.b.ruler")}

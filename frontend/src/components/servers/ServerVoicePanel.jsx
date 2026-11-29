@@ -290,7 +290,7 @@ const VoiceTile = memo(function VoiceTile({
         ) : null}
         <span className="server-voice-tile-flags">
           {speaking ? (
-            <span className="server-voice-flag is-speak" title={t("Speaking")} aria-label={t("Speaking")}>
+            <span role="img" className="server-voice-flag is-speak" title={t("Speaking")} aria-label={t("Speaking")}>
               <Mic size={13} aria-hidden />
             </span>
           ) : null}
@@ -322,12 +322,12 @@ const VoiceTile = memo(function VoiceTile({
             </span>
           ) : null}
           {tile.sharing ? (
-            <span className="server-voice-flag is-share" title={t("Share Screen")} aria-label={t("Share Screen")}>
+            <span role="img" className="server-voice-flag is-share" title={t("Share Screen")} aria-label={t("Share Screen")}>
               <Monitor size={13} aria-hidden />
             </span>
           ) : null}
           {tile.cameraOn && !showVideo ? (
-            <span className="server-voice-flag is-cam" title={t("Camera")} aria-label={t("Camera")}>
+            <span role="img" className="server-voice-flag is-cam" title={t("Camera")} aria-label={t("Camera")}>
               <Video size={13} aria-hidden />
             </span>
           ) : null}

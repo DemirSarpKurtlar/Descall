@@ -482,10 +482,10 @@ export const ANNC_FR = {
     "loadError": "Impossible de charger les annonces.",
     "emptyTitle": "Pas encore d'annonce",
     "emptyBody": "Les nouveautés et les informations importantes de l'équipe Descall apparaissent ici.",
-    "allRead": "Vous êtes à jour",
-    "allReadBody": "Quand une nouvelle annonce arrivera, vous la verrez ici et dans une notification.",
+    "allRead": "Tu es à jour",
+    "allReadBody": "Quand une nouvelle annonce arrivera, tu la verras ici et dans une notification.",
     "newKicker": "Nouvelle annonce",
-    "testKicker": "Annonce de test · vous seul",
+    "testKicker": "Annonce de test · visible par toi seul",
     "openAll": "Ouvrir les annonces"
   }
 };

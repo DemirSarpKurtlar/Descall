@@ -1633,7 +1633,7 @@ function ParticipantTile({
         </div>
       )}
       {mosaicChip && cameraOn === false && (
-        <span className="gd-mosaic-cam" title={t("Camera off")} aria-label={t("Camera off")}>
+        <span role="img" className="gd-mosaic-cam" title={t("Camera off")} aria-label={t("Camera off")}>
           <VideoOff size={14} />
         </span>
       )}

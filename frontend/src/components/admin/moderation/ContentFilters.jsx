@@ -76,7 +76,7 @@ function FlagCard({ item, t, locale, cats, autoContext, onDecide, onTimeout, onB
         <Highlighted segments={highlightSegments(item.content, item.matches)} />
       </div>
       {Array.isArray(ctx) && ctx.length ? (
-        <div className="mdk-ctx" aria-label={t("modDesk.flag.context")}>
+        <div role="group" className="mdk-ctx" aria-label={t("modDesk.flag.context")}>
           {ctx.map((m) => (
             <span key={m.id} className={m.flagged ? "is-me" : ""}>
               <b>@{m.author?.username || "?"}</b> {hm(m.createdAt)} · {m.flagged ? t("modDesk.flag.thisMessage") : m.content || t("modDesk.flag.noText")}

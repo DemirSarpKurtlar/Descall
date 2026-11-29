@@ -588,6 +588,11 @@
 
 .composer-input::placeholder {
   color: var(--text-muted);
+  /* One line: "#{name} kanalına mesaj yaz…" / "Nachricht an #filme-serien-anime…" wrapped
+     onto a second line on phones and made the empty composer two lines tall. */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .composer-right {

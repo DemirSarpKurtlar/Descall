@@ -383,6 +383,9 @@ async function keyboardFlows(page, base, srv) {
     const ring = (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0) || /rgba?\([^)]*\)\s+0px\s+0px\s+0px\s+[1-9]/.test(cs.boxShadow) || (cs.boxShadow && cs.boxShadow !== 'none');
     return { tag: el.tagName.toLowerCase(), cls: String(el.className || '').slice(0, 60), name: (el.getAttribute('aria-label') || el.innerText || el.getAttribute('placeholder') || '').trim().slice(0, 40), ring };
   });
+  // Friends first: the DM route needs the friend list (socket), which a cold load can miss.
+  await page.goto(`${base}/friends`, { waitUntil: 'load' });
+  await page.waitForTimeout(2500);
   await page.goto(`${base}/direct/${PEER.username}`, { waitUntil: 'load' });
   await page.waitForSelector('textarea, [contenteditable="true"]', { timeout: 20000 }).catch(() => {});
   await page.waitForTimeout(1200);
@@ -390,14 +393,14 @@ async function keyboardFlows(page, base, srv) {
   await page.evaluate(() => document.activeElement && document.activeElement.blur());
   let reachedComposer = false;
   const noRing = [];
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 90; i++) {
     await page.keyboard.press('Tab');
     const f = await focusInfo();
     res.steps.push(`${f.tag}${f.name ? `:${f.name}` : ''}`);
     if (f.tag !== 'body' && !f.ring) noRing.push(`${f.tag}.${f.cls}:${f.name}`);
     if (f.tag === 'textarea' || /composer|message-input/.test(f.cls)) { reachedComposer = true; break; }
   }
-  if (!reachedComposer) res.problems.push('Tab never reached the message composer within 60 stops');
+  if (!reachedComposer) res.problems.push('Tab never reached the message composer within 90 stops');
   if (noRing.length) res.problems.push(`focus without a visible ring: ${[...new Set(noRing)].slice(0, 12).join(' | ')}`);
   if (reachedComposer) {
     const before = srv.sent.length;

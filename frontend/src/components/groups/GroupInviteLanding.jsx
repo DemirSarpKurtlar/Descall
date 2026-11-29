@@ -91,7 +91,7 @@ export default function GroupInviteLanding({
         <h1>{t("You've been invited to join a group")}</h1>
 
         {loading ? (
-          <div className="invite-landing-group" aria-busy="true" aria-label={t("Loading invite…")}>
+          <div role="status" className="invite-landing-group" aria-busy="true" aria-label={t("Loading invite…")}>
             <div className="skeleton-line" style={{ width: 72, height: 72, borderRadius: "50%" }} />
             <div style={{ width: "70%", display: "flex", flexDirection: "column", gap: 8, alignItems: "center" }}>
               <SkeletonLine width="48%" height={16} />
