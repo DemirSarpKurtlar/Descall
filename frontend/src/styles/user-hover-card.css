@@ -139,6 +139,19 @@ html.glass-desktop .user-hover-card.uhc3 { width: 340px; }
   overflow-wrap: anywhere;
 }
 
+/* Ayarlar › Gizlilik: "Descall'da bugün 2 sa 14 dk", only when the person shares it with this viewer. */
+.uhc3-usage {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 16px 0;
+  font-size: var(--fs-12);
+  line-height: 1.35;
+  color: rgba(226, 230, 255, 0.72);
+}
+.uhc3-usage svg { flex: none; opacity: 0.85; }
+[data-theme="light"] .uhc3-usage { color: rgba(30, 34, 56, 0.72); }
+
 .uhc3-sec {
   margin: 12px 12px 0;
   padding: 12px 14px;

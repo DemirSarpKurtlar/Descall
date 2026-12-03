@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   Zap, Clock, Edit3, X, ChevronDown, Lock, Users, EyeOff,
   Search, MessageSquarePlus, Plus, Menu,
-  Gamepad2, Music, BookOpen, Briefcase, Coffee, Clapperboard, Code2,
+  Gamepad2, Music, BookOpen, Briefcase, Coffee, Clapperboard, Code2, Server,
 } from "../ui/Icon.jsx";
 import { useT } from '../../context/LocaleContext';
 import { openFeedbackModal } from '../../lib/feedbackNudge';
@@ -37,6 +37,8 @@ const TYPE_COLOR = {
 function getPrivacyOptions(t) {
   return [
     { value: 'friends', label: t('Visible to Friends'), icon: Users,  desc: t('Friends can see your activity') },
+    // Ayarlar › Gizlilik: friends + people who share a server (backend/lib/privacyRules.mjs).
+    { value: 'servers', label: t('s4g.aud.servers'), icon: Server, desc: t('s4g.aud.serversDesc') },
     { value: 'only-me', label: t('Only Me'),            icon: Lock,   desc: t('Shows as "Online" to friends') },
     { value: 'hidden',  label: t('Hidden'),             icon: EyeOff, desc: t('Hidden from activity panel') },
   ];

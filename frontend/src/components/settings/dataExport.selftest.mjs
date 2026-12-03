@@ -8,13 +8,23 @@ import { readFileSync } from "node:fs";
 const rd = (f) => readFileSync(new URL(f, import.meta.url), "utf8");
 const card = rd("./DataExportCard.jsx");
 const panel = rd("../layout/UserPanel.jsx");
+const tab = rd("./v4/PrivacyTab.jsx");
+const tabExport = rd("./v4/PrivacyTabExport.jsx");
 const dossier = rd("../admin/AdminUserDossier.jsx");
 const save = rd("../../lib/saveFile.js");
 const route = rd("../../../backend/routes/dataExport.js");
 const server = rd("../../../backend/server.js");
 const lib = rd("../../../backend/lib/dataExport.js");
 
-assert.match(panel, /<DataExportCard \/>/);
+// Settings v4 (draft B): Gizlilik renders the export through PrivacyTabExport, same flow.
+assert.match(panel, /<PrivacyTab\b/);
+assert.match(tab, /<PrivacyTabExport username=/);
+for (const f of [card, tabExport]) {
+  assert.match(f, /authedRequest\("\/api\/me\/data-export", \{ method: "POST", body \}\)/);
+  assert.match(f, /requestEmailReauth\(\)/);
+  assert.match(f, /emailCode: secret\.trim\(\)/);
+}
+assert.match(tabExport, /exportNeeds\(s\)/, "same password / code / e-mail decision");
 assert.match(card, /authedRequest\("\/api\/me\/data-export", \{ method: "POST", body \}\)/);
 assert.match(server, /app\.use\("\/api\/me", require\("\.\/routes\/dataExport"\)\)/);
 assert.match(route, /bcrypt\.compare\(req\.body\.password, user\.password_hash\)/, "password asked again");

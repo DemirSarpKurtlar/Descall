@@ -53,6 +53,12 @@ router.post("/", async (req, res) => {
   try {
     const { stack, componentStack, url, userAgent, timestamp, severity = "error", source = "frontend" } = req.body || {};
     const reporter = await authenticatedReporter(req);
+    // Ayarlar › Gizlilik › "Hata raporlarını gönder" off: this account's reports are not
+    // stored (the apps stop sending them; this also covers the desktop shell, which posts
+    // its crash reports with the session token).
+    if (reporter?.id && !(await require("../lib/privacySettings").errorReportsEnabled(reporter.id))) {
+      return res.status(202).json({ success: true, stored: false });
+    }
     const userId = reporter?.id ? clipText(reporter.id, 80) : "anonymous";
     const username = reporter?.username ? clipText(reporter.username, 80) : null;
     const message = clipText(req.body?.message, 4000) || "Unknown client error";

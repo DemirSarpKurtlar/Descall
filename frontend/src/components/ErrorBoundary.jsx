@@ -49,6 +49,7 @@ import { t } from "../i18n/runtime";
 import RouteLoadingScreen from "./boot/RouteLoadingScreen";
 import { isModuleLoadError, recoverFromModuleLoadError } from "../lib/moduleLoadError";
 import { reportReactError } from "../lib/sentry";
+import { errorReportsEnabled } from "../lib/privacyPrefs";
 
 export default class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -155,6 +156,8 @@ export default class ErrorBoundary extends React.Component {
   }
 
   logErrorToBackend = async (error, errorInfo) => {
+    // Ayarlar › Gizlilik › "Hata raporlarını gönder" off: nothing leaves the device.
+    if (!errorReportsEnabled()) return;
     // Prevent recursive error logging
     if (this.isLoggingError) {
       console.warn("[Descall] Already logging an error, skipping to prevent loop");

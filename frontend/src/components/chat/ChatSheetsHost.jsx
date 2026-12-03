@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { OPEN_FORWARD_EVENT } from "../../lib/forwardMessage";
 import { storeReceiptsSetting } from "../../lib/readReceipts";
+import { syncPrivacyPrefs } from "../../lib/privacyPrefs";
 import { allowedIn, matchShortcut, stepConversation, OPEN_SHORTCUTS_EVENT } from "../../lib/shortcuts";
 import { JUMP_UNREAD_EVENT } from "../../lib/unreadJump";
 import { OPEN_NOTIFY_OPTIONS_EVENT, putPref, replaceAllPrefs } from "../../lib/notifyPrefs";
@@ -105,6 +106,8 @@ export default function ChatSheetsHost({ getSocket, friends, groups, activeServe
       .then((m) => m.authedRequest("/api/read-receipts"))
       .then((r) => { if (typeof r?.enabled === "boolean") storeReceiptsSetting(r.enabled); })
       .catch(() => {});
+    // Ayarlar › Gizlilik: "Yazıyor göstergesi" / "Hata raporlarını gönder" mirrors.
+    void syncPrivacyPrefs();
   }, []);
 
   useEffect(() => {

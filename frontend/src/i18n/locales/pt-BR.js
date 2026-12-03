@@ -13,6 +13,7 @@ import { MID_APP_I18N } from "./midApp.i18n.js";
 import { CONV_START_I18N } from "./convStart.i18n.js";
 import { SERVER_TEMPLATE_TOPICS_I18N } from "./serverTemplateTopics.i18n.js";
 import { AMP_PT_BR } from "./profileMediaPicker.pt-BR.js";
+import { S4G_PT_BR } from "./privacyTab.pt-BR.js";
 import { MSG4_PT_BR } from "./msg4.pt-BR.js";
 import { MSG5_PT_BR } from "./msg5.pt-BR.js";
 import { ACT_PT_BR } from "./act.pt-BR.js";
@@ -65,6 +66,7 @@ export const nested = {
   passkey: PASSKEY_PT_BR,
   "premiumStory": PREMIUM_STORY_PT_BR,
   "amp": AMP_PT_BR,
+  "s4g": S4G_PT_BR,
   "msg4": MSG4_PT_BR,
   "a11y": {
     "chat": {

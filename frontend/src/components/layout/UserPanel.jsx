@@ -1,7 +1,6 @@
 import { useState, useEffect, useLayoutEffect, useRef, useCallback, forwardRef, useMemo, Suspense, lazy, useSyncExternalStore } from "react";
 import { isDesktopShell } from "../../lib/desktopShell.js";
 import { authedRequest } from "../../api/authedHttp";
-import { readReceiptsSetting, storeReceiptsSetting } from "../../lib/readReceipts";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { X, Mic, Headphones, Bell, User, LogOut, Moon, Sun, ChevronRight, Palette, Volume2, Camera, Type, Upload, Check, MonitorSpeaker, AlertTriangle, Copy, Image as ImageIcon, RefreshCw, Globe, Shield, FileText, ShoppingBag, Mail, Monitor, CheckCircle2, UserX, KeyRound, Smile, Trash2, AtSign, Lock, Waveform, Ticket, Award, Sparkles, Pencil, Eye, Coins, Gift, Flame } from "../ui/Icon.jsx";
 import { hapticError, hapticSuccess } from "../../lib/fluid/haptics";
@@ -65,7 +64,6 @@ import { useMobile } from "../../hooks/useMobile";
 import { useGlassShell } from "./glass/GlassShell";
 import { useGlassDesktop } from "../../hooks/useGlassDesktop";
 import { nativeShellPlatform } from "../../lib/glassDesktop";
-import DataExportCard from "../settings/DataExportCard.jsx";
 import JoinSoundSettings from "../voice/JoinSoundSettings.jsx";
 import TwoFactorCard from "../settings/TwoFactorCard.jsx";
 import PasskeyEntry from "../passkeys/center/PasskeyEntry.jsx";
@@ -73,8 +71,6 @@ import PasskeyEntry from "../passkeys/center/PasskeyEntry.jsx";
 const PasskeyCenter = lazy(() => import("../passkeys/center/PasskeyCenter.jsx"));
 import { useLocale } from "../../context/LocaleContext";
 import { serverMessage } from "../../i18n/serverText.js";
-import LegalContentModal from "../legal/LazyLegalContentModal";
-import { analyticsBlockedByAge, getCookieConsent, isAnalyticsAllowed, setCookieConsent } from "../../site/analyticsGate";
 import {
   getNativePushPermission,
   isNativeIosPush,
@@ -89,6 +85,7 @@ import PasswordStrength from "../auth/PasswordStrength";
 import PremiumBadge, { PremiumGlyph } from "../../premium/PremiumBadge.jsx";
 import { ProfileBadgeRow } from "../badges/BadgeVault";
 import SettingsProfileCard from "../settings/SettingsProfileCard";
+import PrivacyTab from "../settings/v4/PrivacyTab";
 import { isUserAdmin } from "../../lib/userProfile";
 import ErrorBoundary from "../ErrorBoundary";
 
@@ -182,143 +179,6 @@ function Toggle({ value, onChange, label, disabled = false }) {
     >
       <span className="us-toggle-knob" />
     </button>
-  );
-}
-
-/** "Görüldü bilgisi" (messaging phase 4): read receipts on/off, both ways (server-enforced). */
-function ReadReceiptsRow() {
-  const { t } = useLocale();
-  const [on, setOn] = useState(readReceiptsSetting);
-  const [error, setError] = useState("");
-  useEffect(() => {
-    let alive = true;
-    authedRequest("/api/read-receipts")
-      .then((r) => {
-        if (!alive || typeof r?.enabled !== "boolean") return;
-        setOn(r.enabled);
-        storeReceiptsSetting(r.enabled);
-      })
-      .catch(() => {});
-    return () => { alive = false; };
-  }, []);
-  const change = async (next) => {
-    setOn(next);
-    setError("");
-    storeReceiptsSetting(next);
-    try {
-      await authedRequest("/api/read-receipts", { method: "PUT", body: { enabled: next } });
-    } catch {
-      setOn(!next);
-      storeReceiptsSetting(!next);
-      setError(t("msg4.seen.saveError"));
-    }
-  };
-  return (
-    <section className="us-section">
-      <h4 className="us-section-label">{t("msg4.seen.section")}</h4>
-      <div className="us-card">
-        <div className="us-row" data-testid="read-receipts-row">
-          <div className="us-row-text">
-            <span className="us-row-icon" aria-hidden>
-              <Check size={16} />
-            </span>
-            <div className="us-row-copy">
-              <span className="us-row-title">{t("msg4.seen.setting")}</span>
-              <span className="us-row-desc">{error || t("msg4.seen.settingDesc")}</span>
-            </div>
-          </div>
-          <Toggle value={on} onChange={change} label={t("msg4.seen.setting")} />
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function PrivacySettingsSection({ activitySection = null }) {
-  const { t } = useLocale();
-  const [choice, setChoice] = useState(() => getCookieConsent()?.choice || "");
-  const [legal, setLegal] = useState(null);
-  const under16 = analyticsBlockedByAge();
-  const apply = (next) => {
-    setCookieConsent(next);
-    setChoice(next);
-    import("../../site/analytics")
-      .then((m) => {
-        if (isAnalyticsAllowed()) m.initAnalytics();
-        else m.shutdownAnalytics();
-      })
-      .catch(() => {});
-  };
-  const status = choice === "accepted"
-    ? t("Accepted")
-    : choice === "rejected"
-      ? t("Rejected")
-      : t("Not chosen yet");
-  return (
-    <div className="us-tab g-privacy">
-      <p className="us-lead">
-        {under16
-          ? t("Analytics are off because this account is under 16.")
-          : t("Analytics stay off until you accept. You can change this anytime.")}
-      </p>
-      <section className="us-section">
-        <h4 className="us-section-label">{t("Product analytics")}</h4>
-        <div className="us-card">
-          <div className="us-row">
-            <div className="us-row-text">
-              <span className="us-row-icon" aria-hidden>
-                <Lock size={16} />
-              </span>
-              <div className="us-row-copy">
-                <span className="us-row-title">{t("Share product analytics")}</span>
-                <span className="us-row-desc">{status}</span>
-              </div>
-            </div>
-            {under16 ? null : (
-              <Toggle
-                value={choice === "accepted"}
-                onChange={(on) => apply(on ? "accepted" : "rejected")}
-                label={t("Share product analytics")}
-              />
-            )}
-          </div>
-        </div>
-      </section>
-      <ReadReceiptsRow />
-      {activitySection}
-      <section className="us-section">
-        <h4 className="us-section-label">{t("dex.section")}</h4>
-        <DataExportCard />
-      </section>
-      <section className="us-section">
-        <h4 className="us-section-label">{t("Legal")}</h4>
-        <div className="us-card stack">
-          <button type="button" className="us-row g-privacy-link" onClick={() => setLegal("privacy")}>
-            <span className="us-row-text">
-              <span className="us-row-icon" aria-hidden>
-                <Shield size={16} />
-              </span>
-              <span className="us-row-copy">
-                <span className="us-row-title">{t("Privacy Policy")}</span>
-              </span>
-            </span>
-            <ChevronRight size={18} className="g-privacy-chevron" />
-          </button>
-          <button type="button" className="us-row g-privacy-link" onClick={() => setLegal("terms")}>
-            <span className="us-row-text">
-              <span className="us-row-icon" aria-hidden>
-                <FileText size={16} />
-              </span>
-              <span className="us-row-copy">
-                <span className="us-row-title">{t("Terms of Service")}</span>
-              </span>
-            </span>
-            <ChevronRight size={18} className="g-privacy-chevron" />
-          </button>
-        </div>
-      </section>
-      <LegalContentModal open={Boolean(legal)} type={legal || "privacy"} onClose={() => setLegal(null)} />
-    </div>
   );
 }
 
@@ -2587,68 +2447,16 @@ const UserPanel = forwardRef(function UserPanel({
         );
 
       case "privacy":
+        // Settings v4, owner pick draft B (components/settings/v4/PrivacyTab.jsx).
         return (
-          <PrivacySettingsSection
-            activitySection={(
-                <section className="us-section">
-                  <h4 className="us-section-label">{t("Activity Status")}</h4>
-                  <div className="us-card stack">
-                    {activity?.isElectron && (
-                      <>
-                        <SettingRow
-                          icon={Monitor}
-                          title={t("Game activity")}
-                          description={t("Show friends what game you're playing")}
-                        >
-                          <Toggle
-                            value={activity?.settings?.show_game_activity !== false}
-                            onChange={(v) => activity?.updateSettings?.({ show_game_activity: v })}
-                            label={t("Game activity")}
-                          />
-                        </SettingRow>
-                        <SettingRow
-                          icon={MonitorSpeaker}
-                          title={t("App activity")}
-                          description={t("Show friends what apps you have open")}
-                        >
-                          <Toggle
-                            value={activity?.settings?.show_app_activity !== false}
-                            onChange={(v) => activity?.updateSettings?.({ show_app_activity: v })}
-                            label={t("App activity")}
-                          />
-                        </SettingRow>
-                        <SettingRow
-                          icon={Globe}
-                          title={t("Browser activity")}
-                          description={t("Show friends when you're browsing the web")}
-                        >
-                          <Toggle
-                            value={activity?.settings?.show_browser === true}
-                            onChange={(v) => activity?.updateSettings?.({ show_browser: v })}
-                            label={t("Browser activity")}
-                          />
-                        </SettingRow>
-                      </>
-                    )}
-                    <SettingRow
-                      icon={MonitorSpeaker}
-                      title={t("Descall usage time")}
-                      description={t("Track and show time spent in Descall")}
-                    >
-                      <Toggle
-                        value={activity?.settings?.show_descall_time !== false}
-                        onChange={(v) => activity?.updateSettings?.({ show_descall_time: v })}
-                        label={t("Descall usage time")}
-                      />
-                    </SettingRow>
-                  </div>
-                  {!activity?.isElectron && (
-                    <p className="us-row-desc g-activity-footnote">
-                      {t("Install the Descall desktop app to share game and app activity automatically.")}
-                    </p>
-                  )}
-                </section>
-            )}
+          <PrivacyTab
+            me={me}
+            myStatus={myStatus}
+            activity={activity}
+            avatarUrl={avatarUrl}
+            isAdmin={isUserAdmin(me)}
+            openTab={openTab}
+            isMobile={isMobile}
           />
         );
 
