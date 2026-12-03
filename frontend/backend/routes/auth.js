@@ -48,6 +48,8 @@ const { noteDroppedSessions } = require("../lib/sessionGuard");
 const accessBans = require("../lib/accessBans");
 // Güvenlik Merkezi live threat feed (merged + sampled in lib/securityEvents.js).
 const securityEvents = require("../lib/securityEvents");
+// Ayarlar v4 Hesabım + Güvenlik: sign-in alerts, trusted devices, account freeze.
+const accountSecurity = require("../lib/accountSecurity");
 // Cloudflare Turnstile human check (sign-up, password reset, sign-in step-up).
 const turnstile = require("../lib/turnstile");
 const { createSession, listSessions, removeSession, removeOtherSessions, clearAllSessions, clientIp } = require("../lib/sessions");
@@ -120,6 +122,8 @@ async function secondFactorGate(res, user) {
   }
   const method = twoFactor.methodFor(user, row);
   if (!method) return false;
+  // "Bu cihazı hatırla" (Ayarlar > Güvenlik): this device proved the second step within 30 days.
+  if (await accountSecurity.skipSecondFactor(res.req, user.id).catch(() => false)) return false;
   if (method === "email" && (await rejectIfCodeLocked(res, user.id, "2fa_login"))) return true;
   if (method === "totp" && (await rejectIfCodeLocked(res, user.id, TOTP_LOGIN_PURPOSE))) return true;
   const pendingToken = signPending2faToken({ id: user.id, username: user.username });
@@ -290,6 +294,8 @@ async function judgeCode({ userId, purpose, code, storedHash, sentAtIso }) {
  * calls), Turkish when nothing matches.
  */
 async function notifyAccountChange(user, kind, req) {
+  // In-app notice, "last changed" time, trusted devices forgotten on a new password.
+  void accountSecurity.onAccountChange({ req, user, kind });
   if (!user?.email || !user.email_confirmed_at) return;
   const lang = langFrom(req?.headers?.["accept-language"]);
   const text = bt(lang, kind === "password" ? "security.passwordChangedBody" : "security.emailChangeBody");
@@ -300,6 +306,15 @@ async function notifyAccountChange(user, kind, req) {
     text,
     html: `<p>${text}</p><p>${SUPPORT_EMAIL}</p>`,
   });
+}
+
+/**
+ * After every finished sign-in (password, Google, Apple, passkey, two-step code): a frozen
+ * account is active again (with a notice) and the new-device alert runs in the background.
+ */
+async function afterSignIn(req, userId, session) {
+  await accountSecurity.reactivateIfFrozen({ req, userId }).catch(() => false);
+  void accountSecurity.onSignIn({ req, userId, session });
 }
 
 async function dropSessions(req, userId, keepSessionId) {
@@ -842,6 +857,7 @@ router.post("/register", async (req, res) => {
         userAgent: req.headers["user-agent"],
         ip: clientIp(req),
         deviceId: req.get("x-descall-device"),
+      headers: req.headers,
         method: "register",
       });
       token = signToken({ id: newUser.id, username: newUser.username, sid: session.id });
@@ -950,6 +966,8 @@ router.post("/login", loginBurst, async (req, res) => {
       if (minuteKey) recordFailure(minuteKey, perMinute);
       // The account name is stored only when the account exists (a typed password never is).
       securityEvents.note("failed_login", { req, userId: user?.id || null, username: user ? user.username : null, accountKey: accountKey || null, detail: { method: "password" } });
+      // Giriş uyarıları: three wrong passwords in a row on a real account = one alert.
+      if (user?.id) void accountSecurity.onFailedPassword({ req, user });
       return res.status(401).json({ error: GENERIC_LOGIN_ERROR });
     }
 
@@ -970,10 +988,12 @@ router.post("/login", loginBurst, async (req, res) => {
       userAgent: req.headers["user-agent"],
       ip: clientIp(req),
       deviceId: req.get("x-descall-device"),
+      headers: req.headers,
       method: "password",
       signInMs: req.body?.signInMs,
     });
     const token = signToken({ id: user.id, username: user.username, sid: session.id });
+    await afterSignIn(req, user.id, session);
 
     await touchLastSeen(user.id, { force: true });
     void recordAppOpened(user.id);
@@ -1085,9 +1105,11 @@ router.post("/2fa/verify-login", async (req, res) => {
       userAgent: req.headers["user-agent"],
       ip: clientIp(req),
       deviceId: req.get("x-descall-device"),
+      headers: req.headers,
       method: verdict.via ? `2fa_${verdict.via}` : "2fa_email",
     });
     const token = signToken({ id: user.id, username: user.username, sid: session.id });
+    await afterSignIn(req, user.id, session);
     await touchLastSeen(user.id, { force: true });
     void recordAppOpened(user.id);
     void recordAnalyticsEvent({ userId: user.id, event: "login", props: { method: verdict.via ? `2fa_${verdict.via}` : "2fa" } });
@@ -1383,9 +1405,11 @@ router.post("/google", async (req, res) => {
       userAgent: req.headers["user-agent"],
       ip: clientIp(req),
       deviceId: req.get("x-descall-device"),
+      headers: req.headers,
       method: "google",
     });
     const token = signToken({ id: user.id, username: user.username, sid: session.id });
+    await afterSignIn(req, user.id, session);
     await touchLastSeen(user.id, { force: true });
     void recordAppOpened(user.id);
     void recordAnalyticsEvent({
@@ -1630,9 +1654,11 @@ router.post("/apple", async (req, res) => {
       userAgent: req.headers["user-agent"],
       ip: clientIp(req),
       deviceId: req.get("x-descall-device"),
+      headers: req.headers,
       method: "apple",
     });
     const token = signToken({ id: user.id, username: user.username, sid: session.id });
+    await afterSignIn(req, user.id, session);
     await touchLastSeen(user.id, { force: true });
     void recordAppOpened(user.id);
     void recordAnalyticsEvent({ userId: user.id, event: "login", props: { method: "apple" } });
@@ -1740,6 +1766,12 @@ router.get("/users/:userId", requireAuth, async (req, res) => {
       .single();
 
     if (error || !user) return res.status(404).json({ error: "User not found" });
+    // Hesabı dondur (Ayarlar v4): others see a frozen account as unavailable, no profile.
+    if (user.id !== req.user.id && (await accountSecurity.isFrozen(user.id).catch(() => false))) {
+      return res.json({
+        user: { id: user.id, username: user.username, displayName: user.display_name || user.username, display_name: user.display_name || user.username, avatarUrl: null, avatar_url: null, bio: null, customStatus: null, bannerUrl: null, unavailable: true, frozen: true },
+      });
+    }
 
     const profileVis = require("../lib/profileVisibilityView");
     const [equipped, premiumPlan, view] = await Promise.all([
@@ -2914,6 +2946,8 @@ router.post("/password/confirm", requireAuth, async (req, res) => {
 
 // Authenticator app (3.2.0): /2fa/status, /2fa/totp/*, /2fa/recovery/regenerate.
 router.use(require("./twoFactor"));
+// Ayarlar v4 Hesabım + Güvenlik: /security/* (routes/accountSecurity.js).
+router.use(require("./accountSecurity"));
 // Ban screen (ticket-scoped) and access-ban appeals (CONTRACT sections 3 and 4).
 router.use(require("./authBan"));
 
@@ -2943,6 +2977,7 @@ module.exports.reauthKit = {
 
 module.exports.passkeyKit = {
   revokeSessionIds,
+  afterSignIn,
   rejectIfBanned,
   rejectIfChildAccount,
   accessGate,

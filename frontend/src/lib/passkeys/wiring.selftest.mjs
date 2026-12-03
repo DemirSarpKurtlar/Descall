@@ -150,8 +150,13 @@ const readRepo = (p) => readFileSync(join(repo, p), "utf8");
   assert.match(sql, /ADD COLUMN IF NOT EXISTS places jsonb/);
   assert.doesNotMatch(sql, /\bDROP\b|\bTRUNCATE\b/i, "additive only");
   const panel = read("src/components/layout/UserPanel.jsx");
-  assert.match(panel, /PasskeyEntry/, "Settings > Security shows the passkeys row");
+  // Settings v4 Güvenlik (draft A): the passkeys card lives in the tab component and opens
+  // the control center through UserPanel's security case.
+  const secTab = read("src/components/settings/v4/SecurityTab.jsx");
+  assert.match(secTab, /testId="s4s-passkeys"/, "Settings > Security shows the passkeys card");
+  assert.match(secTab, /data-testid="passkey-entry"/, "with the control-center entry");
   assert.match(panel, /PasskeyCenter/, "and opens the control center");
+  assert.match(panel, /onOpenPasskeys=\{\(\) => setPkCenter\(true\)\}/);
   const app = read("src/App.jsx");
   assert.match(app, /<PasskeySuggestCard/, "the post-sign-in suggestion is mounted");
   const auth = read("src/components/AuthView.jsx");

@@ -32,22 +32,6 @@ import { uploadAvatar, uploadFile, uploadAvatarWithCrop, uploadBannerImage } fro
 import { getMe } from "../../api/auth";
 import { useEdgeSwipeBack } from "../../hooks/useEdgeSwipeBack";
 import useModalFocus from "../../hooks/useModalFocus";
-import {
-  setEmail as apiSetEmail,
-  requestEmailReauth,
-  getTwoFactorStatus,
-  resendEmailCode,
-  verifyEmailCode,
-  enable2fa,
-  disable2fa,
-  getSessions,
-  revokeSession,
-  revokeOtherSessions,
-  requestPasswordResetCode,
-  confirmPasswordResetCode,
-} from "../../api/security";
-import { getBlockedUsers } from "../../api/friends";
-import { setUserBlocked } from "../../lib/blockedUsers";
 import { confirmAction } from "../../lib/glassConfirm";
 import { profileDraftDirty, nestedOverlayOpen, shellClickClosesSettings } from "../../lib/settingsClose";
 import { setSoundEnabled, getAudioSettings } from "../../lib/audioManager";
@@ -56,8 +40,8 @@ import { useGlassShell } from "./glass/GlassShell";
 import { useGlassDesktop } from "../../hooks/useGlassDesktop";
 import { nativeShellPlatform } from "../../lib/glassDesktop";
 import VoiceTab from "../settings/v4/VoiceTab.jsx";
-import TwoFactorCard from "../settings/TwoFactorCard.jsx";
-import PasskeyEntry from "../passkeys/center/PasskeyEntry.jsx";
+import AccountTab from "../settings/v4/AccountTab.jsx";
+import SecurityTab, { takePasskeyIntent } from "../settings/v4/SecurityTab.jsx";
 // Draft A "Güvenlik kontrol merkezi": Ayarlar > Güvenlik > Passkey'ler (wide sub-page).
 const PasskeyCenter = lazy(() => import("../passkeys/center/PasskeyCenter.jsx"));
 import { useLocale } from "../../context/LocaleContext";
@@ -71,8 +55,6 @@ import {
 import { detectDefaultLocale } from "../../i18n/detect";
 import { getLocaleMeta, PSEUDO_LOCALE } from "../../i18n/registry.js";
 import { displayName, formatDate, formatNumber, upper } from "../../i18n/format.js";
-import DeleteAccountSection from "../settings/DeleteAccountSection";
-import PasswordStrength from "../auth/PasswordStrength";
 import PremiumBadge, { PremiumGlyph } from "../../premium/PremiumBadge.jsx";
 import { ProfileBadgeRow } from "../badges/BadgeVault";
 import SettingsProfileCard from "../settings/SettingsProfileCard";
@@ -468,91 +450,10 @@ const UserPanel = forwardRef(function UserPanel({
     const q = readPickerQuery(pickerLocation.search);
     if (q) setMediaPicker(q);
   }, [pickerLocation.search]);
-  const [copiedId, setCopiedId] = useState(false);
   const fileInputRef = useRef(null);
   const bannerInputRef = useRef(null);
   // Photo/banner saves update `me`; keep unsaved text drafts instead of resetting them.
   const keepDraftsRef = useRef(null);
-
-  /* ── Security: email verification, 2FA, sessions, blocked users ── */
-  const [emailDraft, setEmailDraft] = useState(me?.email || "");
-  const [emailVerified, setEmailVerified] = useState(Boolean(me?.emailVerified));
-  const [emailCode, setEmailCode] = useState("");
-  const [emailStage, setEmailStage] = useState(me?.email && !me?.emailVerified ? "code" : "idle");
-  const [emailNotice, setEmailNotice] = useState("");
-  const [emailBusy, setEmailBusy] = useState(false);
-  const [emailPassword, setEmailPassword] = useState("");
-  // Changing a verified address (auth polish): the form opens on demand; accounts
-  // without a password confirm with a code sent to the current address instead.
-  const [emailEditing, setEmailEditing] = useState(false);
-  const [emailReauthCode, setEmailReauthCode] = useState("");
-  const [emailReauthHint, setEmailReauthHint] = useState("");
-  const [hasPassword, setHasPassword] = useState(null); // null = unknown yet
-  const [twoFaNotice, setTwoFaNotice] = useState("");
-  const [twoFactorOn, setTwoFactorOn] = useState(Boolean(me?.twoFactorEnabled));
-  const [disable2faPassword, setDisable2faPassword] = useState("");
-  const [show2faPasswordPrompt, setShow2faPasswordPrompt] = useState(false);
-  const [twoFaBusy, setTwoFaBusy] = useState(false);
-  const [sessions, setSessions] = useState([]);
-  const [sessionsLoading, setSessionsLoading] = useState(false);
-  // A failed load says so with "Tekrar dene" instead of "No active sessions" / "No blocked users".
-  const [sessionsFailed, setSessionsFailed] = useState(false);
-  const [blockedFailed, setBlockedFailed] = useState(false);
-  const [sessionNotice, setSessionNotice] = useState("");
-  const [blockedUsers, setBlockedUsers] = useState([]);
-  const [blockedLoading, setBlockedLoading] = useState(false);
-  const [pwStage, setPwStage] = useState("idle"); // idle | code | done
-  const [pwCode, setPwCode] = useState("");
-  const [pwNew, setPwNew] = useState("");
-  const [pwCurrent, setPwCurrent] = useState("");
-  const [pwConfirm, setPwConfirm] = useState("");
-  const [pwBusy, setPwBusy] = useState(false);
-  const [pwNotice, setPwNotice] = useState("");
-  const [pwHint, setPwHint] = useState("");
-  const [pwSupportEmail, setPwSupportEmail] = useState("support@descall.com");
-  const [pwNoEmail, setPwNoEmail] = useState(false);
-
-  useEffect(() => {
-    setEmailDraft(me?.email || "");
-    setEmailVerified(Boolean(me?.emailVerified));
-    setTwoFactorOn(Boolean(me?.twoFactorEnabled));
-  }, [me?.email, me?.emailVerified, me?.twoFactorEnabled]);
-
-  const loadSessions = useCallback(async () => {
-    setSessionsLoading(true);
-    setSessionsFailed(false);
-    try {
-      const { sessions: list } = await getSessions();
-      setSessions(list || []);
-    } catch {
-      setSessionsFailed(true);
-    } finally {
-      setSessionsLoading(false);
-    }
-  }, []);
-
-  const loadBlocked = useCallback(async () => {
-    setBlockedLoading(true);
-    setBlockedFailed(false);
-    try {
-      const { blocked } = await getBlockedUsers();
-      setBlockedUsers(blocked || []);
-    } catch {
-      setBlockedFailed(true);
-    } finally {
-      setBlockedLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (activeTab === "security") {
-      loadSessions();
-      loadBlocked();
-      getTwoFactorStatus()
-        .then((s) => setHasPassword(typeof s?.hasPassword === "boolean" ? s.hasPassword : null))
-        .catch(() => {});
-    }
-  }, [activeTab, loadSessions, loadBlocked]);
 
   const refreshMeFromServer = useCallback(async () => {
     try {
@@ -566,218 +467,6 @@ const UserPanel = forwardRef(function UserPanel({
       return null;
     }
   }, [onProfileUpdated]);
-
-  const handleSendEmailCode = async () => {
-    setEmailBusy(true);
-    setEmailNotice("");
-    try {
-      const extra = emailStage === "reauth"
-        ? { reauthCode: emailReauthCode.trim() }
-        : emailPassword ? { password: emailPassword } : {};
-      await apiSetEmail(emailDraft.trim(), extra);
-      setEmailStage("code");
-      setEmailReauthCode("");
-      setEmailPassword("");
-      setEmailNotice(t("Verification code sent. Check your inbox."));
-    } catch (err) {
-      if (err?.code === "reauth_required") {
-        // Google / Apple account with a verified address: prove it with a code first.
-        try {
-          const res = await requestEmailReauth();
-          setEmailReauthHint(res?.emailHint || "");
-          setEmailStage("reauth");
-          setEmailNotice(t("Enter the code we sent to {email}", { email: res?.emailHint || me?.email || t("your email") }));
-        } catch (reErr) {
-          setEmailNotice(reErr.message || t("Failed to send verification code."));
-        }
-      } else {
-        setEmailNotice(err.message || t("Failed to send verification code."));
-      }
-    } finally {
-      setEmailBusy(false);
-    }
-  };
-
-  /** Back to typing the address (wrong address, or cancel a change). */
-  const handleEditEmailAddress = () => {
-    setEmailStage("idle");
-    setEmailCode("");
-    setEmailReauthCode("");
-    setEmailNotice("");
-  };
-
-  const handleCancelEmailChange = () => {
-    handleEditEmailAddress();
-    setEmailEditing(false);
-    setEmailDraft(me?.email || "");
-    setEmailPassword("");
-  };
-
-  const handleResendEmailCode = async () => {
-    setEmailBusy(true);
-    setEmailNotice("");
-    try {
-      await resendEmailCode();
-      setEmailNotice(t("Verification code sent. Check your inbox."));
-    } catch (err) {
-      setEmailNotice(err.message || t("Failed to resend code."));
-    } finally {
-      setEmailBusy(false);
-    }
-  };
-
-  const handleVerifyEmailCode = async () => {
-    setEmailBusy(true);
-    setEmailNotice("");
-    try {
-      await verifyEmailCode(emailCode.trim());
-      setEmailVerified(true);
-      setEmailStage("idle");
-      setEmailEditing(false);
-      setEmailCode("");
-      setEmailNotice(t("Email verified!"));
-      await refreshMeFromServer();
-    } catch (err) {
-      setEmailNotice(err.message || t("Incorrect code."));
-    } finally {
-      setEmailBusy(false);
-    }
-  };
-
-  const handleRequestPasswordReset = async () => {
-    setPwBusy(true);
-    setPwNotice("");
-    setPwNoEmail(false);
-    try {
-      const data = await requestPasswordResetCode();
-      if (data?.status === "no_email") {
-        setPwSupportEmail(data.supportEmail || "support@descall.com");
-        setPwNoEmail(true);
-        setPwNotice(
-          serverMessage(data, "message") ||
-            t("This account has no email on file. Contact support@descall.com to recover access.")
-        );
-        return;
-      }
-      setPwHint(data?.emailHint || "");
-      setPwStage("code");
-      setPwNotice(serverMessage(data, "message") || t("We sent a 6-digit code to your email."));
-    } catch (err) {
-      const body = err?.body || {};
-      if (body.status === "no_email") {
-        setPwSupportEmail(body.supportEmail || "support@descall.com");
-        setPwNoEmail(true);
-        setPwNotice(serverMessage(body, "message") || err.message);
-        return;
-      }
-      setPwNotice(err.message || t("Could not send reset code."));
-    } finally {
-      setPwBusy(false);
-    }
-  };
-
-  const handleConfirmPasswordReset = async () => {
-    if (pwNew !== pwConfirm) {
-      setPwNotice(t("Passwords do not match."));
-      return;
-    }
-    if (pwNew.length < 8) {
-      setPwNotice(t("Password must be at least 8 characters."));
-      return;
-    }
-    setPwBusy(true);
-    setPwNotice("");
-    try {
-      await confirmPasswordResetCode(pwCode.trim(), pwNew, pwCurrent);
-      setPwStage("done");
-      setPwCode("");
-      setPwNew("");
-      setPwCurrent("");
-      setPwConfirm("");
-      setPwNotice(t("Password updated successfully."));
-    } catch (err) {
-      setPwNotice(err.message || t("Could not reset password."));
-    } finally {
-      setPwBusy(false);
-    }
-  };
-
-  const handleToggle2fa = async (checked) => {
-    setTwoFaNotice("");
-    if (checked) {
-      setTwoFaBusy(true);
-      try {
-        await enable2fa();
-        setTwoFactorOn(true);
-        await refreshMeFromServer();
-      } catch (err) {
-        setTwoFaNotice(err.message || t("Failed to enable two-factor authentication."));
-      } finally {
-        setTwoFaBusy(false);
-      }
-      return;
-    }
-    setShow2faPasswordPrompt(true);
-    if (hasPassword === false) {
-      // No password on this account: confirm with a code sent to the verified address.
-      setTwoFaBusy(true);
-      try {
-        const res = await requestEmailReauth();
-        setTwoFaNotice(t("authx.tfa.disableCodeLead", { email: res?.emailHint || me?.email || t("your email") }));
-      } catch (err) {
-        setTwoFaNotice(err.message || t("Failed to send verification code."));
-      } finally {
-        setTwoFaBusy(false);
-      }
-    }
-  };
-
-  const confirmDisable2fa = async () => {
-    setTwoFaBusy(true);
-    setTwoFaNotice("");
-    try {
-      if (hasPassword === false) await disable2fa(null, disable2faPassword.trim());
-      else await disable2fa(disable2faPassword);
-      setTwoFactorOn(false);
-      setShow2faPasswordPrompt(false);
-      setDisable2faPassword("");
-      await refreshMeFromServer();
-    } catch (err) {
-      setTwoFaNotice(err.message || (hasPassword === false ? t("Incorrect code.") : t("Incorrect password.")));
-    } finally {
-      setTwoFaBusy(false);
-    }
-  };
-
-  const handleRevokeSession = async (sessionId) => {
-    try {
-      await revokeSession(sessionId);
-      setSessions((prev) => prev.filter((s) => s.id !== sessionId));
-    } catch (err) {
-      // Already gone (ended elsewhere): drop the stale row instead of a dead end.
-      if (err?.status === 404) setSessions((prev) => prev.filter((s) => s.id !== sessionId));
-      setSessionNotice(err.message || t("Failed to end session."));
-    }
-  };
-
-  const handleRevokeOthers = async () => {
-    try {
-      const { sessions: list } = await revokeOtherSessions();
-      setSessions(list || []);
-      setSessionNotice(t("All other sessions were signed out."));
-    } catch (err) {
-      setSessionNotice(err.message || t("Failed to end other sessions."));
-    }
-  };
-
-  const handleUnblock = async (userId) => {
-    try {
-      await setUserBlocked(userId, false);
-      setBlockedUsers((prev) => prev.filter((u) => u.id !== userId));
-    } catch {
-      /* best-effort */
-    }
-  };
 
   /* ── Shop: equipped cosmetics ── */
   const equipped = useMemo(
@@ -1449,13 +1138,6 @@ const UserPanel = forwardRef(function UserPanel({
     onLogout?.();
   };
 
-  const copyUserId = async () => {
-    if (!me?.id) return;
-    if (!(await copyText(String(me.id)))) return;
-    setCopiedId(true);
-    setTimeout(() => setCopiedId(false), 1600);
-  };
-
   const openTab = (id) => {
     if (id === "invites") {
       void import("../invites/InviteCenterHost.jsx").then((m) => m.openInviteCenter()).catch(() => {});
@@ -1476,62 +1158,23 @@ const UserPanel = forwardRef(function UserPanel({
   const renderTab = () => {
     switch (activeTab) {
       case "overview":
+        // Settings v4 Hesabım, owner pick draft A (components/settings/v4/AccountTab.jsx).
         return (
-          <div className="us-tab">
-            {/* UI audit #40: the profile card (avatar, name, badges, the one
-                "Profili düzenle") lives once, in the settings sidebar / list
-                header (SettingsProfileCard). Hesabım shows only the account details. */}
-            {profileError && (
-              <div className="us-alert danger">
-                <AlertTriangle size={15} />
-                <span>{profileError}</span>
-              </div>
-            )}
-
-            <section className="us-section">
-              <h4 className="us-section-label">{t("Account details")}</h4>
-              <div className="us-card">
-                <div className="us-info-row">
-                  <span className="us-muted">{t("Username")}</span>
-                  <span className="us-username-value">
-                    {usernameFlash ? (
-                      <span className="us-username-flash">{t("Updated")}</span>
-                    ) : null}
-                    <span className="us-info-value">@{me?.username || "user"}</span>
-                    {renderUsernameAction()}
-                  </span>
-                </div>
-                <div className="us-info-row">
-                  <span className="us-muted">{t("Email")}</span>
-                  <span className="us-info-value">{me?.email || t("Not set")}</span>
-                </div>
-                <div className="us-info-row">
-                  <span className="us-muted">{t("User ID")}</span>
-                  {/* UI audit #40: system font, the ID truncates in the middle of
-                      the row and the action says what it does. */}
-                  <span className="us-username-value us-id-row">
-                    <span className="us-info-value us-id-value" title={me?.id || ""}>{me?.id || "—"}</span>
-                    <button type="button" className="us-copy-btn us-copy-text" onClick={copyUserId} aria-label={t("Copy ID")}>
-                      {copiedId ? <Check size={14} /> : <Copy size={14} />}
-                      <span>{copiedId ? t("Copied") : t("Copy")}</span>
-                    </button>
-                  </span>
-                </div>
-                <div className="us-info-row">
-                  <span className="us-muted">{t("Status")}</span>
-                  <span className="us-online-dot">{t("Online")}</span>
-                </div>
-              </div>
-            </section>
-
-            {isMobile && (
-              <section className="us-section">
-                <button type="button" className="us-danger-btn" onClick={handleLogoutClick}>
-                  <LogOut size={16} />
-                  {t("Log Out")}
-                </button>
-              </section>
-            )}
+          <div className="us-tab us-tab-v4">
+            <AccountTab
+              me={me}
+              myStatus={myStatus}
+              onStatusChange={onStatusChange}
+              usernameLocked={usernameLocked}
+              usernameFlash={usernameFlash}
+              onChangeUsername={() => setUsernameModalOpen(true)}
+              profileError={profileError}
+              isMobile={isMobile}
+              onLogoutClick={handleLogoutClick}
+              onAccountClosed={() => onLogout?.()}
+              openTab={openTab}
+              refreshMeFromServer={refreshMeFromServer}
+            />
           </div>
         );
 
@@ -1599,413 +1242,20 @@ const UserPanel = forwardRef(function UserPanel({
           return (
             <div className="us-tab us-tab-pkc">
               <Suspense fallback={<ConversationListSkeleton count={3} label={t("Loading…")} />}>
-                <PasskeyCenter me={me} onBack={() => setPkCenter(false)} onHidden={() => setPkCenter(false)} />
+                <PasskeyCenter me={me} onBack={() => setPkCenter(false)} onHidden={() => setPkCenter(false)} intent={takePasskeyIntent()} />
               </Suspense>
             </div>
           );
         }
+        // Settings v4 Güvenlik, owner pick draft A (components/settings/v4/SecurityTab.jsx).
         return (
-          <div className="us-tab">
-            <p className="us-lead">{t("Protect your account with email verification, password reset, and two-factor sign-in.")}</p>
-            {!emailVerified && (
-              <p className="us-inline-notice">{t("Verify your email to protect this account and to turn on two-factor sign-in.")}</p>
-            )}
-
-            <section className="us-section">
-              <h4 className="us-section-label">{t("Email address")}</h4>
-              <div className="us-card us-form">
-                <SettingRow
-                  icon={Mail}
-                  title={emailVerified && me?.email ? me.email : t("Email address")}
-                  description={
-                    emailVerified && me?.email
-                      ? t("Verified, used for sign-in codes and account alerts.")
-                      : t("Verify your email to enable two-factor authentication.")
-                  }
-                >
-                  {emailVerified && me?.email && (
-                    <div className="us-email-actions">
-                      <span className="us-verified-pill">
-                        <CheckCircle2 size={13} /> {t("Verified")}
-                      </span>
-                      {!emailEditing && (
-                        <button
-                          type="button"
-                          className="us-btn ghost sm"
-                          onClick={() => {
-                            setEmailEditing(true);
-                            setEmailDraft("");
-                            setEmailStage("idle");
-                            setEmailNotice("");
-                          }}
-                        >
-                          {t("authx.email.change")}
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </SettingRow>
-
-                {(!(emailVerified && me?.email) || emailEditing) && (
-                  <div className="us-email-verify-flow">
-                    <input
-                      type="email"
-                      className="us-inline-input"
-                      placeholder={emailEditing ? t("authx.email.newPlaceholder") : t("you@example.com")}
-                      value={emailDraft}
-                      onChange={(e) => setEmailDraft(e.target.value)}
-                      disabled={emailStage !== "idle"}
-                      autoComplete="email"
-                    />
-                    {emailStage === "idle" && hasPassword !== false && (
-                      <input
-                        type="password"
-                        className="us-inline-input"
-                        placeholder={t("Current password")}
-                        value={emailPassword}
-                        onChange={(e) => setEmailPassword(e.target.value)}
-                        autoComplete="current-password"
-                      />
-                    )}
-                    {emailStage === "idle" ? (
-                      <button
-                        type="button"
-                        className="us-btn primary"
-                        onClick={handleSendEmailCode}
-                        disabled={emailBusy || !emailDraft.trim() || (hasPassword === true && !emailPassword)}
-                      >
-                        {emailBusy ? t("Sending…") : t("Send code")}
-                      </button>
-                    ) : emailStage === "reauth" ? (
-                      <>
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          maxLength={6}
-                          className="us-inline-input us-code-input"
-                          placeholder="123456"
-                          aria-label={t("authx.email.reauthLabel", { email: emailReauthHint || me?.email || "" })}
-                          value={emailReauthCode}
-                          onChange={(e) => setEmailReauthCode(e.target.value.replace(/\D/g, ""))}
-                        />
-                        <button
-                          type="button"
-                          className="us-btn primary"
-                          onClick={handleSendEmailCode}
-                          disabled={emailBusy || emailReauthCode.length !== 6}
-                        >
-                          {emailBusy ? t("Sending…") : t("Continue")}
-                        </button>
-                      </>
-                    ) : (
-                      <>
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          maxLength={6}
-                          className="us-inline-input us-code-input"
-                          placeholder="123456"
-                          value={emailCode}
-                          onChange={(e) => setEmailCode(e.target.value.replace(/\D/g, ""))}
-                        />
-                        <button
-                          type="button"
-                          className="us-btn primary"
-                          onClick={handleVerifyEmailCode}
-                          disabled={emailBusy || emailCode.length !== 6}
-                        >
-                          {emailBusy ? t("Verifying…") : t("Verify")}
-                        </button>
-                        <button type="button" className="us-link-btn" onClick={handleResendEmailCode} disabled={emailBusy}>
-                          {t("Resend code")}
-                        </button>
-                      </>
-                    )}
-                    {emailStage !== "idle" && (
-                      <button type="button" className="us-link-btn" onClick={handleEditEmailAddress} disabled={emailBusy}>
-                        {t("authx.email.changeAddress")}
-                      </button>
-                    )}
-                    {emailEditing && (
-                      <button type="button" className="us-link-btn" onClick={handleCancelEmailChange} disabled={emailBusy}>
-                        {t("Cancel")}
-                      </button>
-                    )}
-                  </div>
-                )}
-                {emailNotice && <p className="us-inline-notice">{emailNotice}</p>}
-              </div>
-            </section>
-
-            <section className="us-section">
-              <h4 className="us-section-label">{t("Password")}</h4>
-              <div className="us-card us-form">
-                <SettingRow
-                  icon={KeyRound}
-                  title={t("Reset password")}
-                  description={t("We’ll email a 6-digit code so you can choose a new password securely.")}
-                />
-
-                {pwNoEmail ? (
-                  <div className="us-email-verify-flow" style={{ flexDirection: "column", alignItems: "stretch", gap: 8 }}>
-                    <p className="us-inline-notice">
-                      {t(
-                        "This account doesn’t have an email address, so we can’t send a reset code. Contact support and we’ll help you recover access."
-                      )}
-                    </p>
-                    <a className="us-link-btn" href={`mailto:${pwSupportEmail}`} style={{ width: "fit-content" }}>
-                      {pwSupportEmail}
-                    </a>
-                  </div>
-                ) : pwStage === "idle" || pwStage === "done" ? (
-                  <div className="us-email-verify-flow is-end">
-                    <button
-                      type="button"
-                      className="us-btn primary"
-                      onClick={handleRequestPasswordReset}
-                      disabled={pwBusy}
-                    >
-                      {pwBusy ? t("Sending…") : t("Send reset code")}
-                    </button>
-                  </div>
-                ) : (
-                  <div className="us-email-verify-flow" style={{ flexDirection: "column", alignItems: "stretch", gap: 8 }}>
-                    {pwHint && (
-                      <p className="us-muted" style={{ margin: 0 }}>
-                        {t("Enter the code we sent to {email}", { email: pwHint })}
-                      </p>
-                    )}
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      maxLength={6}
-                      className="us-inline-input us-code-input"
-                      placeholder={t("6-digit code")}
-                      value={pwCode}
-                      onChange={(e) => setPwCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                    />
-                    <input
-                      type="password"
-                      className="us-inline-input"
-                      placeholder={t("Current password")}
-                      value={pwCurrent}
-                      onChange={(e) => setPwCurrent(e.target.value)}
-                      autoComplete="current-password"
-                      maxLength={72}
-                    />
-                    <input
-                      type="password"
-                      className="us-inline-input"
-                      placeholder={t("New password")}
-                      value={pwNew}
-                      onChange={(e) => setPwNew(e.target.value)}
-                      autoComplete="new-password"
-                      maxLength={72}
-                    />
-                    <PasswordStrength password={pwNew} />
-                    <input
-                      type="password"
-                      className="us-inline-input"
-                      placeholder={t("Confirm new password")}
-                      value={pwConfirm}
-                      onChange={(e) => setPwConfirm(e.target.value)}
-                      autoComplete="new-password"
-                      maxLength={72}
-                    />
-                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                      <button
-                        type="button"
-                        className="us-btn primary"
-                        onClick={handleConfirmPasswordReset}
-                        disabled={pwBusy || pwCode.length !== 6 || !pwNew || !pwConfirm}
-                      >
-                        {pwBusy ? t("Please wait...") : t("Reset password")}
-                      </button>
-                      <button type="button" className="us-link-btn" onClick={handleRequestPasswordReset} disabled={pwBusy}>
-                        {t("Resend code")}
-                      </button>
-                      <button
-                        type="button"
-                        className="us-link-btn"
-                        onClick={() => {
-                          setPwStage("idle");
-                          setPwCode("");
-                          setPwNew("");
-                          setPwConfirm("");
-                          setPwNotice("");
-                        }}
-                      >
-                        {t("Cancel")}
-                      </button>
-                    </div>
-                  </div>
-                )}
-                {pwNotice && <p className="us-inline-notice">{pwNotice}</p>}
-              </div>
-            </section>
-
-            <section className="us-section">
-              <h4 className="us-section-label">{t("Two-Factor Authentication")}</h4>
-              <div className="us-card stack">
-                {/* 3.2.0: authenticator app first; the e-mail code stays as the
-                    second option while the app is off. */}
-                <TwoFactorCard
-                  onChanged={refreshMeFromServer}
-                  emailRow={(
-                    <>
-                    <SettingRow
-                      icon={Shield}
-                      title={t("tfa.emailTitle")}
-                      description={
-                        emailVerified
-                          ? t("Get a sign-in code emailed to you on every new login.")
-                          : t("Verify your email above to unlock this.")
-                      }
-                    >
-                      <Toggle
-                        value={twoFactorOn}
-                        onChange={handleToggle2fa}
-                        label={t("tfa.emailTitle")}
-                      />
-                    </SettingRow>
-    
-                    <AnimatePresence>
-                      {show2faPasswordPrompt && (
-                        <motion.div
-                          className="us-email-verify-flow"
-                          initial={{ opacity: 0, height: 0 }}
-                          animate={{ opacity: 1, height: "auto" }}
-                          exit={{ opacity: 0, height: 0 }}
-                          style={{ flexDirection: "column", alignItems: "stretch", gap: 8 }}
-                        >
-                          {hasPassword !== false && (
-                            <p className="us-inline-notice">{t("Enter your password to turn off two-factor authentication.")}</p>
-                          )}
-                          <div style={{ display: "flex", gap: 8 }}>
-                            {hasPassword === false ? (
-                              <input
-                                type="text"
-                                inputMode="numeric"
-                                maxLength={6}
-                                className="us-inline-input us-code-input"
-                                placeholder="123456"
-                                aria-label={t("Verification code")}
-                                value={disable2faPassword}
-                                onChange={(e) => setDisable2faPassword(e.target.value.replace(/\D/g, ""))}
-                              />
-                            ) : (
-                              <input
-                                type="password"
-                                className="us-inline-input"
-                                placeholder={t("Password")}
-                                autoComplete="current-password"
-                                value={disable2faPassword}
-                                onChange={(e) => setDisable2faPassword(e.target.value)}
-                              />
-                            )}
-                            <button
-                              type="button"
-                              className="us-btn primary"
-                              onClick={confirmDisable2fa}
-                              disabled={twoFaBusy || !disable2faPassword || (hasPassword === false && disable2faPassword.length !== 6)}
-                            >
-                              {t("Confirm")}
-                            </button>
-                            <button
-                              type="button"
-                              className="us-link-btn"
-                              onClick={() => { setShow2faPasswordPrompt(false); setDisable2faPassword(""); setTwoFaNotice(""); }}
-                            >
-                              {t("Cancel")}
-                            </button>
-                          </div>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                    {twoFaNotice && <p className="us-inline-notice" role="alert">{twoFaNotice}</p>}
-                    </>
-                  )}
-                />
-              </div>
-            </section>
-
-            {/* Passkeys (owner item 9): an extra way in, the password stays. The row opens
-                the control center (draft A). */}
-            <PasskeyEntry onOpen={() => setPkCenter(true)} />
-
-            <section className="us-section">
-              <div className="us-section-label-row">
-                <h4 className="us-section-label">{t("Active sessions")}</h4>
-                {sessions.length > 1 && (
-                  <button type="button" className="us-link-btn" onClick={handleRevokeOthers}>
-                    <LogOut size={12} /> {t("Sign out all other sessions")}
-                  </button>
-                )}
-              </div>
-              {sessionNotice && <p className="us-inline-notice">{sessionNotice}</p>}
-              <div className="us-card stack">
-                {sessionsLoading ? (
-                  <ConversationListSkeleton count={3} label={t("Loading…")} />
-                ) : sessionsFailed && sessions.length === 0 ? (
-                  <div className="us-list-empty" role="alert">
-                    <span>{t("uset.security.sessionsFailed")}</span>
-                    <button type="button" className="us-btn ghost sm" onClick={loadSessions}>{t("uset.profile.retry")}</button>
-                  </div>
-                ) : sessions.length === 0 ? (
-                  <div className="us-list-empty">{t("No active sessions found.")}</div>
-                ) : (
-                  sessions.map((session) => (
-                    <div className="us-list-row" key={session.id}>
-                      <span className="us-row-icon"><Monitor size={16} /></span>
-                      <div className="us-row-copy" style={{ flex: 1 }}>
-                        <span className="us-row-title">
-                          {session.device}
-                          {session.current && <em className="us-current-tag"> · {t("This device")}</em>}
-                          {session.method === "passkey" && <em className="us-current-tag"> · {t("passkey.settings.sessionMethod")}</em>}
-                        </span>
-                        <span className="us-row-desc">
-                          {session.ip} • {t("Last active")}{" "}
-                          {session.lastActiveAt ? formatDate(session.lastActiveAt, locale, { dateStyle: "medium", timeStyle: "short" }) : ""}
-                        </span>
-                      </div>
-                      {!session.current && (
-                        <button type="button" className="us-btn ghost sm" onClick={() => handleRevokeSession(session.id)}>
-                          {t("End session")}
-                        </button>
-                      )}
-                    </div>
-                  ))
-                )}
-              </div>
-            </section>
-
-            <section className="us-section">
-              <h4 className="us-section-label">{t("Blocked users")}{blockedLoading || blockedFailed ? null : ` (${blockedUsers.length})`}</h4>
-              <div className="us-card stack">
-                {blockedLoading ? (
-                  <ConversationListSkeleton count={3} label={t("Loading…")} />
-                ) : blockedFailed && blockedUsers.length === 0 ? (
-                  <div className="us-list-empty" role="alert">
-                    <span>{t("uset.security.blockedFailed")}</span>
-                    <button type="button" className="us-btn ghost sm" onClick={loadBlocked}>{t("uset.profile.retry")}</button>
-                  </div>
-                ) : blockedUsers.length === 0 ? (
-                  <div className="us-list-empty">{t("No blocked users")}</div>
-                ) : (
-                  blockedUsers.map((user) => (
-                    <div className="us-list-row" key={user.id}>
-                      <Avatar name={user.username} size={32} user={user} />
-                      <span className="us-row-title" style={{ flex: 1 }}>{user.displayName || user.username}</span>
-                      <button type="button" className="us-btn ghost sm" onClick={() => handleUnblock(user.id)}>
-                        <UserX size={13} /> {t("Unblock")}
-                      </button>
-                    </div>
-                  ))
-                )}
-              </div>
-            </section>
-
-            <DeleteAccountSection username={me?.username} hasPassword={hasPassword} onDeleted={() => onLogout?.()} />
+          <div className="us-tab us-tab-v4">
+            <SecurityTab
+              me={me}
+              onOpenPasskeys={() => setPkCenter(true)}
+              onDeleted={() => onLogout?.()}
+              refreshMeFromServer={refreshMeFromServer}
+            />
           </div>
         );
 

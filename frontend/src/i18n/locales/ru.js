@@ -16,6 +16,7 @@ import { AMP_RU } from "./profileMediaPicker.ru.js";
 import { S4V_RU } from "./voiceTab.ru.js";
 import { S4G_RU } from "./privacyTab.ru.js";
 import { S4P_RU } from "./settingsProfileV4.ru.js";
+import { S4ACC_RU } from "./settingsV4Account.ru.js";
 import { MSG4_RU } from "./msg4.ru.js";
 import { MSG5_RU } from "./msg5.ru.js";
 import { ACT_RU } from "./act.ru.js";
@@ -71,6 +72,7 @@ export const nested = {
   "s4v": S4V_RU,
   "s4g": S4G_RU,
   "s4p": S4P_RU,
+  "s4acc": S4ACC_RU,
   "msg4": MSG4_RU,
   "a11y": {
     "chat": {
@@ -3084,6 +3086,19 @@ export const nested = {
       "slotUsage": "**Слот**\n\nИспользование: `/slot <сумма>`\nМин. **{min}** · Макс. **{max}** · {lines, plural, one {# линия выплат} few {# линии выплат} many {# линий выплат} other {# линии выплат}}"
     },
     "notify": {
+      "securityNewDeviceTitle": "Новый вход: {device}",
+      "securityNewDeviceBody": "Если это были не вы, завершите этот сеанс в разделе «Настройки > Безопасность» и смените пароль.",
+      "securityFailedTitle": "Неверный пароль {count, plural, one {# раз} few {# раза} many {# раз} other {# раза}} подряд",
+      "securityFailedBody": "Кто-то пытался войти в ваш аккаунт. Если это были не вы, включите двухэтапную проверку.",
+      "securityPasswordTitle": "Ваш пароль изменён",
+      "securityPasswordBody": "Из других сеансов выполнен выход. Если это были не вы, сразу свяжитесь с поддержкой.",
+      "securityEmailTitle": "Запрошена смена эл. почты",
+      "securityEmailBody": "Новый адрес эл. почты ждёт код подтверждения. Если это были не вы, смените пароль.",
+      "securityLinkedTitle": "Вход через {provider} привязан",
+      "securityUnlinkedTitle": "Вход через {provider} отвязан",
+      "securityProviderBody": "Способами входа можно управлять в разделе «Настройки > Безопасность».",
+      "securityReactivatedTitle": "Ваш аккаунт снова активен",
+      "securityReactivatedBody": "Вы вошли, поэтому замороженный аккаунт снова включён. Ваш профиль снова виден.",
       "bugConfirmedTitle": "Вы нашли настоящий баг",
       "bugNewBadgeBody": "Вы получили значок «Охотник за багами»",
       "bugLevelUpBody": "Теперь ваш значок «Охотник за багами {level}»",

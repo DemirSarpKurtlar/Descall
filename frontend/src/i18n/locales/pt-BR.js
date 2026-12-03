@@ -16,6 +16,7 @@ import { AMP_PT_BR } from "./profileMediaPicker.pt-BR.js";
 import { S4V_PT_BR } from "./voiceTab.pt-BR.js";
 import { S4G_PT_BR } from "./privacyTab.pt-BR.js";
 import { S4P_PT_BR } from "./settingsProfileV4.pt-BR.js";
+import { S4ACC_PT_BR } from "./settingsV4Account.pt-BR.js";
 import { MSG4_PT_BR } from "./msg4.pt-BR.js";
 import { MSG5_PT_BR } from "./msg5.pt-BR.js";
 import { ACT_PT_BR } from "./act.pt-BR.js";
@@ -71,6 +72,7 @@ export const nested = {
   "s4v": S4V_PT_BR,
   "s4g": S4G_PT_BR,
   "s4p": S4P_PT_BR,
+  "s4acc": S4ACC_PT_BR,
   "msg4": MSG4_PT_BR,
   "a11y": {
     "chat": {
@@ -3084,6 +3086,19 @@ export const nested = {
       "slotUsage": "**Slot**\n\nUso: `/slot <valor>`\nMín. **{min}** · Máx. **{max}** · {lines} linhas de pagamento"
     },
     "notify": {
+      "securityNewDeviceTitle": "Novo login em {device}",
+      "securityNewDeviceBody": "Se não foi você, encerre essa sessão em Configurações > Segurança e troque sua senha.",
+      "securityFailedTitle": "{count} senhas erradas seguidas",
+      "securityFailedBody": "Alguém tentou entrar na sua conta. Se não foi você, ative a verificação em duas etapas.",
+      "securityPasswordTitle": "Sua senha foi alterada",
+      "securityPasswordBody": "Suas outras sessões foram encerradas. Se não foi você, fale com o suporte agora mesmo.",
+      "securityEmailTitle": "Troca de e-mail solicitada",
+      "securityEmailBody": "Um novo endereço de e-mail está esperando o código. Se não foi você, troque sua senha.",
+      "securityLinkedTitle": "Login com {provider} vinculado",
+      "securityUnlinkedTitle": "Login com {provider} removido",
+      "securityProviderBody": "Você pode gerenciar suas formas de login em Configurações > Segurança.",
+      "securityReactivatedTitle": "Sua conta está ativa de novo",
+      "securityReactivatedBody": "Você entrou, então sua conta congelada foi reativada. Seu perfil voltou a aparecer.",
       "bugConfirmedTitle": "Você encontrou um bug real",
       "bugNewBadgeBody": "Você ganhou o emblema Caçador de Bugs",
       "bugLevelUpBody": "Seu emblema agora é Caçador de Bugs {level}",

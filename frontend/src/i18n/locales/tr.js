@@ -11,6 +11,7 @@ import { AMP_TR } from "./profileMediaPicker.tr.js";
 import { S4V_TR } from "./voiceTab.tr.js";
 import { S4G_TR } from "./privacyTab.tr.js";
 import { S4P_TR } from "./settingsProfileV4.tr.js";
+import { S4ACC_TR } from "./settingsV4Account.tr.js";
 import { MSG4_TR } from "./msg4.tr.js";
 import { A11Y_TR } from "./a11y.tr.js";
 import { MSG5_TR } from "./msg5.tr.js";
@@ -115,6 +116,7 @@ export const nested = {
   s4v: S4V_TR,
   s4g: S4G_TR,
   s4p: S4P_TR,
+  s4acc: S4ACC_TR,
   msg4: MSG4_TR,
   a11y: A11Y_TR,
   msg5: MSG5_TR,

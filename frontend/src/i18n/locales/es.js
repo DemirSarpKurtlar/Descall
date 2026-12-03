@@ -16,6 +16,7 @@ import { AMP_ES } from "./profileMediaPicker.es.js";
 import { S4V_ES } from "./voiceTab.es.js";
 import { S4G_ES } from "./privacyTab.es.js";
 import { S4P_ES } from "./settingsProfileV4.es.js";
+import { S4ACC_ES } from "./settingsV4Account.es.js";
 import { MSG4_ES } from "./msg4.es.js";
 import { MSG5_ES } from "./msg5.es.js";
 import { ACT_ES } from "./act.es.js";
@@ -71,6 +72,7 @@ export const nested = {
   "s4v": S4V_ES,
   "s4g": S4G_ES,
   "s4p": S4P_ES,
+  "s4acc": S4ACC_ES,
   "msg4": MSG4_ES,
   "a11y": {
     "chat": {
@@ -3084,6 +3086,19 @@ export const nested = {
       "slotUsage": "**Tragamonedas**\n\nUso: `/slot <cantidad>`\nMín. **{min}** · Máx. **{max}** · {lines} líneas de pago"
     },
     "notify": {
+      "securityNewDeviceTitle": "Nuevo inicio de sesión desde {device}",
+      "securityNewDeviceBody": "Si no fuiste tú, cierra esa sesión en Ajustes > Seguridad y cambia tu contraseña.",
+      "securityFailedTitle": "{count} contraseñas incorrectas seguidas",
+      "securityFailedBody": "Alguien intentó entrar en tu cuenta. Si no fuiste tú, activa la verificación en dos pasos.",
+      "securityPasswordTitle": "Se cambió tu contraseña",
+      "securityPasswordBody": "Se cerraron tus otras sesiones. Si no fuiste tú, contacta con soporte de inmediato.",
+      "securityEmailTitle": "Cambio de correo solicitado",
+      "securityEmailBody": "Una nueva dirección de correo espera su código. Si no fuiste tú, cambia tu contraseña.",
+      "securityLinkedTitle": "Inicio de sesión con {provider} vinculado",
+      "securityUnlinkedTitle": "Inicio de sesión con {provider} eliminado",
+      "securityProviderBody": "Puedes gestionar tus métodos de inicio de sesión en Ajustes > Seguridad.",
+      "securityReactivatedTitle": "Tu cuenta vuelve a estar activa",
+      "securityReactivatedBody": "Iniciaste sesión, así que tu cuenta congelada se reactivó. Tu perfil vuelve a ser visible.",
       "bugConfirmedTitle": "Encontraste un bug real",
       "bugNewBadgeBody": "Ganaste la insignia Cazador de bugs",
       "bugLevelUpBody": "Tu insignia ahora es Cazador de bugs {level}",

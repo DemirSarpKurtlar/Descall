@@ -364,4 +364,17 @@ export const API_ES = {
   "That code does not match the one in the Descall app.": "Ese código no coincide con el de la app de Descall.",
   "Too many wrong codes. Start again in the Descall app.": "Demasiados códigos incorrectos. Empieza de nuevo en la app de Descall.",
   "{count, plural, one {That code does not match the one in the Descall app. # try left.} other {That code does not match the one in the Descall app. # tries left.}}": "{count, plural, one {Ese código no coincide con el de la app de Descall. Te queda # intento.} other {Ese código no coincide con el de la app de Descall. Te quedan # intentos.}}",
+  // Ayarlar v4 Hesabım + Güvenlik (routes/accountSecurity.js)
+  "This setting is not available yet. Try again later.": "Este ajuste aún no está disponible. Inténtalo más tarde.",
+  "Invalid setting.": "Ajuste no válido.",
+  "Could not save. Try again.": "No se pudo guardar. Inténtalo de nuevo.",
+  "This device can not be remembered. Sign in again from the app.": "No se puede recordar este dispositivo. Vuelve a iniciar sesión desde la app.",
+  "Turn on two-step verification first.": "Primero activa la verificación en dos pasos.",
+  "Google sign-in is not set up on this server.": "El inicio de sesión con Google no está configurado en este servidor.",
+  "Sign in with Google failed. Try again.": "Falló el inicio de sesión con Google. Inténtalo de nuevo.",
+  "Sign in with Apple failed. Try again.": "Falló el inicio de sesión con Apple. Inténtalo de nuevo.",
+  "This sign-in is already linked.": "Este inicio de sesión ya está vinculado.",
+  "This account is already linked to another Descall account.": "Esta cuenta ya está vinculada a otra cuenta de Descall.",
+  "Keep at least one way to sign in. Set a password or link another account first.": "Conserva al menos una forma de iniciar sesión. Primero crea una contraseña o vincula otra cuenta.",
+  "This sign-in is not linked.": "Este inicio de sesión no está vinculado.",
 };

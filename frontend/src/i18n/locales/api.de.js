@@ -364,4 +364,17 @@ export const API_DE = {
   "That code does not match the one in the Descall app.": "Dieser Code stimmt nicht mit dem in der Descall-App überein.",
   "Too many wrong codes. Start again in the Descall app.": "Zu viele falsche Codes. Fang in der Descall-App neu an.",
   "{count, plural, one {That code does not match the one in the Descall app. # try left.} other {That code does not match the one in the Descall app. # tries left.}}": "{count, plural, one {Dieser Code stimmt nicht mit dem in der Descall-App überein. Noch # Versuch.} other {Dieser Code stimmt nicht mit dem in der Descall-App überein. Noch # Versuche.}}",
+  // Ayarlar v4 Hesabım + Güvenlik (routes/accountSecurity.js)
+  "This setting is not available yet. Try again later.": "Diese Einstellung ist noch nicht verfügbar. Versuch es später noch einmal.",
+  "Invalid setting.": "Ungültige Einstellung.",
+  "Could not save. Try again.": "Speichern fehlgeschlagen. Versuch es noch einmal.",
+  "This device can not be remembered. Sign in again from the app.": "Dieses Gerät kann nicht gemerkt werden. Melde dich in der App neu an.",
+  "Turn on two-step verification first.": "Aktiviere zuerst die Bestätigung in zwei Schritten.",
+  "Google sign-in is not set up on this server.": "Die Anmeldung mit Google ist auf diesem Server nicht eingerichtet.",
+  "Sign in with Google failed. Try again.": "Anmeldung mit Google fehlgeschlagen. Versuch es noch einmal.",
+  "Sign in with Apple failed. Try again.": "Anmeldung mit Apple fehlgeschlagen. Versuch es noch einmal.",
+  "This sign-in is already linked.": "Diese Anmeldung ist bereits verknüpft.",
+  "This account is already linked to another Descall account.": "Dieses Konto ist bereits mit einem anderen Descall-Konto verknüpft.",
+  "Keep at least one way to sign in. Set a password or link another account first.": "Behalte mindestens eine Anmeldemöglichkeit. Lege zuerst ein Passwort fest oder verknüpfe ein anderes Konto.",
+  "This sign-in is not linked.": "Diese Anmeldung ist nicht verknüpft.",
 };
