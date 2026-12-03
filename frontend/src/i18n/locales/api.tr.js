@@ -1094,4 +1094,17 @@ export const API_TR = {
   "That code does not match the one in the Descall app.": "Bu kod Descall uygulamasındakiyle aynı değil.",
   "Too many wrong codes. Start again in the Descall app.": "Çok fazla yanlış kod girildi. Descall uygulamasında baştan başla.",
   "{count, plural, one {That code does not match the one in the Descall app. # try left.} other {That code does not match the one in the Descall app. # tries left.}}": "{count, plural, one {Bu kod Descall uygulamasındakiyle aynı değil. # hakkın kaldı.} other {Bu kod Descall uygulamasındakiyle aynı değil. # hakkın kaldı.}}",
+  // Ayarlar v4 Hesabım + Güvenlik (routes/accountSecurity.js)
+  "This setting is not available yet. Try again later.": "Bu ayar henüz kullanılamıyor. Biraz sonra tekrar dene.",
+  "Invalid setting.": "Geçersiz ayar.",
+  "Could not save. Try again.": "Kaydedilemedi. Tekrar dene.",
+  "This device can not be remembered. Sign in again from the app.": "Bu cihaz hatırlanamıyor. Uygulamadan yeniden giriş yap.",
+  "Turn on two-step verification first.": "Önce iki adımlı doğrulamayı aç.",
+  "Google sign-in is not set up on this server.": "Google ile giriş bu sunucuda ayarlı değil.",
+  "Sign in with Google failed. Try again.": "Google ile giriş başarısız. Tekrar dene.",
+  "Sign in with Apple failed. Try again.": "Apple ile giriş başarısız. Tekrar dene.",
+  "This sign-in is already linked.": "Bu giriş zaten bağlı.",
+  "This account is already linked to another Descall account.": "Bu hesap başka bir Descall hesabına bağlı.",
+  "Keep at least one way to sign in. Set a password or link another account first.": "En az bir giriş yolu kalmalı. Önce şifre belirle ya da başka bir hesap bağla.",
+  "This sign-in is not linked.": "Bu giriş bağlı değil.",
 };

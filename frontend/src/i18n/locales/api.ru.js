@@ -364,4 +364,17 @@ export const API_RU = {
   "That code does not match the one in the Descall app.": "Этот код не совпадает с кодом в приложении Descall.",
   "Too many wrong codes. Start again in the Descall app.": "Слишком много неверных кодов. Начните заново в приложении Descall.",
   "{count, plural, one {That code does not match the one in the Descall app. # try left.} other {That code does not match the one in the Descall app. # tries left.}}": "{count, plural, one {Этот код не совпадает с кодом в приложении Descall. Осталась # попытка.} few {Этот код не совпадает с кодом в приложении Descall. Осталось # попытки.} many {Этот код не совпадает с кодом в приложении Descall. Осталось # попыток.} other {Этот код не совпадает с кодом в приложении Descall. Осталось # попытки.}}",
+  // Ayarlar v4 Hesabım + Güvenlik (routes/accountSecurity.js)
+  "This setting is not available yet. Try again later.": "Эта настройка пока недоступна. Попробуйте позже.",
+  "Invalid setting.": "Недопустимая настройка.",
+  "Could not save. Try again.": "Не удалось сохранить. Попробуйте ещё раз.",
+  "This device can not be remembered. Sign in again from the app.": "Это устройство нельзя запомнить. Войдите снова через приложение.",
+  "Turn on two-step verification first.": "Сначала включите двухэтапную проверку.",
+  "Google sign-in is not set up on this server.": "Вход через Google на этом сервере не настроен.",
+  "Sign in with Google failed. Try again.": "Не удалось войти через Google. Попробуйте ещё раз.",
+  "Sign in with Apple failed. Try again.": "Не удалось войти через Apple. Попробуйте ещё раз.",
+  "This sign-in is already linked.": "Этот способ входа уже привязан.",
+  "This account is already linked to another Descall account.": "Этот аккаунт уже привязан к другому аккаунту Descall.",
+  "Keep at least one way to sign in. Set a password or link another account first.": "Оставьте хотя бы один способ входа. Сначала задайте пароль или привяжите другой аккаунт.",
+  "This sign-in is not linked.": "Этот способ входа не привязан.",
 };

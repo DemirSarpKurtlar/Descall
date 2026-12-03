@@ -370,8 +370,11 @@ function createPasskeyRouter(overrides = {}) {
       method: "passkey",
       passkeyId: credential?.id || undefined,
       signInMs: center.cleanDuration(durationMs) || undefined,
+      headers: req.headers,
     });
     const token = d().signToken({ id: user.id, username: user.username, sid: session.id });
+    // Ayarlar v4 Güvenlik: frozen account wakes up, new-device alert.
+    if (typeof k.afterSignIn === "function") await k.afterSignIn(req, user.id, session);
     await d().afterLogin(user.id, platform);
     await recordUse(req, { user, credential, platform, durationMs });
     const extra = await k.resolveEquippedExtra(user.id);

@@ -364,4 +364,17 @@ export const API_FR = {
   "That code does not match the one in the Descall app.": "Ce code ne correspond pas à celui de l'application Descall.",
   "Too many wrong codes. Start again in the Descall app.": "Trop de codes erronés. Recommence dans l'application Descall.",
   "{count, plural, one {That code does not match the one in the Descall app. # try left.} other {That code does not match the one in the Descall app. # tries left.}}": "{count, plural, one {Ce code ne correspond pas à celui de l'application Descall. Il te reste # essai.} other {Ce code ne correspond pas à celui de l'application Descall. Il te reste # essais.}}",
+  // Ayarlar v4 Hesabım + Güvenlik (routes/accountSecurity.js)
+  "This setting is not available yet. Try again later.": "Ce paramètre n'est pas encore disponible. Réessayez plus tard.",
+  "Invalid setting.": "Paramètre non valide.",
+  "Could not save. Try again.": "Enregistrement impossible. Réessayez.",
+  "This device can not be remembered. Sign in again from the app.": "Impossible de mémoriser cet appareil. Reconnectez-vous depuis l'application.",
+  "Turn on two-step verification first.": "Activez d'abord la validation en deux étapes.",
+  "Google sign-in is not set up on this server.": "La connexion Google n'est pas configurée sur ce serveur.",
+  "Sign in with Google failed. Try again.": "La connexion avec Google a échoué. Réessayez.",
+  "Sign in with Apple failed. Try again.": "La connexion avec Apple a échoué. Réessayez.",
+  "This sign-in is already linked.": "Cette connexion est déjà associée.",
+  "This account is already linked to another Descall account.": "Ce compte est déjà associé à un autre compte Descall.",
+  "Keep at least one way to sign in. Set a password or link another account first.": "Gardez au moins un moyen de connexion. Définissez d'abord un mot de passe ou associez un autre compte.",
+  "This sign-in is not linked.": "Cette connexion n'est pas associée.",
 };
