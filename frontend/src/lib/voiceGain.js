@@ -12,12 +12,71 @@
  * Each graph owns an AudioContext (its own audio render thread). They were
  * never closed: a group / server voice member you had boosted kept one alive
  * after they left. releasePlaybackGain(el) closes it when the element goes.
+ *
+ * iPhone / iPad (Dec 2026, "arkadaşlarımın ses düzeyini kısıyorum, 0'a
+ * indiriyorum, yine de sesleri geliyor"): WebKit on iOS / iPadOS locks
+ * HTMLMediaElement.volume (the setter is ignored, the element always plays at
+ * 1), so every per-user level from 0 to 100 % was a no-op in the iPhone app and
+ * mobile Safari: lowering or muting a friend in server voice, a group or a DM
+ * call changed nothing you heard. A boost did nothing either: WebKit gives
+ * MediaElementAudioSourceNode no audio for a MediaStream srcObject. On those
+ * platforms (playbackVolumeLocked()):
+ *   - 0 %   mutes the element (`muted` is not locked), no AudioContext;
+ *   - 100 % with no graph plays the element as before (native renderer);
+ *   - any other level builds a graph from the element's live audio tracks
+ *     (createMediaStreamSource) → gain → limiter → speakers, and mutes the
+ *     element so it does not also play the track at 1. Those graphs share one
+ *     AudioContext, closed with the last of them.
+ * The element stays muted only while the graph really plays (a source exists
+ * and the context is running): a suspended / interrupted context hands the
+ * voice back to the element instead of going silent. The source follows
+ * srcObject changes (loadstart, addtrack / removetrack: late tracks, LiveKit
+ * reconnects, mesh rebuilds, the DM keeper's rebinds) and is rebuilt after an
+ * interruption (a source built before one stays silent in WebKit). Callers
+ * never pass a level above 0 while deafened, so a positive level may lift a
+ * mute this module set; playbackMutesElement(el) tells the DM keeper not to
+ * unmute such an element. Desktop, Android, Electron and Tauri keep the
+ * element volume path unchanged.
  */
 
 import { registerSinkContext, registerSinkElement } from "./callAudioDevices.js";
 import { forgetVoiceElement, registerVoiceContext } from "./voicePlayback.js";
 
 const graphs = new WeakMap();
+/** Elements whose `muted` this module set (volume-locked platforms only). */
+const ownedMute = new WeakSet();
+let lockedOverride = null;
+
+/**
+ * True where HTMLMediaElement.volume cannot be set from script: WebKit on
+ * iPhone / iPad (Safari, every iOS browser, the Capacitor app, iPadOS with a
+ * desktop user agent). macOS Safari / Tauri, Android, Chromium and Firefox
+ * honour it.
+ */
+export function playbackVolumeLocked() {
+  if (lockedOverride != null) return lockedOverride;
+  try {
+    const cap = typeof window !== "undefined" ? window.Capacitor : null;
+    if (cap?.isNativePlatform?.() && cap.getPlatform?.() === "ios") return true;
+    const nav = typeof navigator !== "undefined" ? navigator : null;
+    const ua = String(nav?.userAgent || "");
+    if (/iPhone|iPad|iPod/i.test(ua)) return true;
+    if (/Macintosh/i.test(ua) && Number(nav?.maxTouchPoints || 0) > 1) return true;
+  } catch {
+    /* ignore */
+  }
+  return false;
+}
+
+/** Test hook: force the platform answer (null = detect again). */
+export function __setPlaybackVolumeLocked(value) {
+  lockedOverride = value == null ? null : Boolean(value);
+}
+
+/** The element is kept muted by the gain (level 0, or its voice plays through the graph). */
+export function playbackMutesElement(el) {
+  return Boolean(el && ownedMute.has(el));
+}
 
 /** Brick-wall limiter just under full scale (DynamicsCompressorNode values). */
 export const BOOST_LIMITER = Object.freeze({
@@ -43,6 +102,7 @@ export function applyPlaybackGain(el, gain) {
   if (!el) return level;
   // Every remote-audio element passes through here: follow the chosen speaker.
   registerSinkElement(el);
+  if (playbackVolumeLocked()) return applyLockedGain(el, level);
   const existing = graphs.get(el);
   if (!existing && level <= 1) {
     el.volume = level;
@@ -88,13 +148,217 @@ export function applyPlaybackGain(el, gain) {
   return level;
 }
 
+// ── Volume-locked platforms (iOS / iPadOS WebKit) ──────────────────────────
+
+function mediaStreamCtor() {
+  if (typeof window !== "undefined" && window.MediaStream) return window.MediaStream;
+  return typeof MediaStream !== "undefined" ? MediaStream : null;
+}
+
+function liveAudioTracks(stream) {
+  const list = stream?.getAudioTracks?.() || [];
+  return list.filter((t) => t && t.readyState !== "ended");
+}
+
+function setOwnedMute(el, mute) {
+  if (mute) {
+    ownedMute.add(el);
+    if (!el.muted) el.muted = true;
+  } else if (ownedMute.has(el)) {
+    ownedMute.delete(el);
+    // Only a mute this module set is lifted (a positive level never comes while deafened).
+    if (el.muted) el.muted = false;
+  }
+}
+
+/** Muted only while the graph really carries the voice, or at 0 %. */
+function refreshLockedMute(el, graph) {
+  if (graph.level <= 0) {
+    setOwnedMute(el, true);
+    return;
+  }
+  // Nothing attached (call ended, track not here yet): leave `muted` as it is.
+  if (!graph.key) return;
+  setOwnedMute(el, Boolean(graph.source) && graph.ctx.state === "running");
+}
+
+function bindStream(graph, stream) {
+  if (graph.stream === stream) return;
+  if (graph.stream) {
+    try {
+      graph.stream.removeEventListener?.("addtrack", graph.onTracks);
+      graph.stream.removeEventListener?.("removetrack", graph.onTracks);
+    } catch {
+      /* ignore */
+    }
+  }
+  graph.stream = stream || null;
+  if (graph.stream && typeof graph.stream.addEventListener === "function") {
+    graph.stream.addEventListener("addtrack", graph.onTracks);
+    graph.stream.addEventListener("removetrack", graph.onTracks);
+  }
+}
+
+/** Point the graph's source at the element's current live audio tracks. */
+function syncStreamSource(el, graph, force = false) {
+  bindStream(graph, el.srcObject);
+  const tracks = liveAudioTracks(el.srcObject);
+  const key = tracks.map((t) => t.id || "").sort().join(",");
+  if (!force && key === graph.key) return;
+  if (graph.source) {
+    try {
+      graph.source.disconnect();
+    } catch {
+      /* ignore */
+    }
+  }
+  graph.source = null;
+  graph.key = key;
+  if (!tracks.length) return;
+  try {
+    const MS = mediaStreamCtor();
+    const source = graph.ctx.createMediaStreamSource(MS ? new MS(tracks) : el.srcObject);
+    source.connect(graph.gain);
+    graph.source = source;
+  } catch {
+    graph.source = null; // the element keeps playing rather than going silent
+  }
+}
+
+/**
+ * One AudioContext for every lowered / boosted voice on a volume-locked
+ * platform (a phone in a busy voice room would otherwise run one audio render
+ * unit per friend). It exists only while one of them does: the last
+ * releasePlaybackGain closes it, so nothing stays awake after the session.
+ */
+const shared = { ctx: null, members: new Map(), wasRunning: false, unregister: null };
+
+function sharedContext() {
+  if (shared.ctx && shared.ctx.state !== "closed") return shared.ctx;
+  const AC = typeof window !== "undefined" ? window.AudioContext || window.webkitAudioContext : null;
+  if (!AC) return null;
+  const ctx = new AC();
+  const unregisterSink = registerSinkContext(ctx);
+  // Safari / iOS suspend it after a tab switch, a screen lock or a phone call: resume on return / tap.
+  const unregisterWake = registerVoiceContext(ctx);
+  const onState = () => {
+    if (shared.ctx !== ctx) return;
+    const running = ctx.state === "running";
+    // A source built before an interruption stays silent after resume (WebKit).
+    const rebuild = running && !shared.wasRunning;
+    shared.wasRunning = running;
+    for (const [el, graph] of shared.members) {
+      if (rebuild) syncStreamSource(el, graph, true);
+      refreshLockedMute(el, graph);
+    }
+  };
+  ctx.addEventListener?.("statechange", onState);
+  shared.ctx = ctx;
+  shared.wasRunning = ctx.state === "running";
+  shared.unregister = () => {
+    unregisterSink();
+    unregisterWake();
+    ctx.removeEventListener?.("statechange", onState);
+  };
+  return ctx;
+}
+
+function closeSharedContextIfIdle() {
+  if (shared.members.size || !shared.ctx) return;
+  const ctx = shared.ctx;
+  shared.ctx = null;
+  try { shared.unregister?.(); } catch { /* ignore */ }
+  shared.unregister = null;
+  try {
+    const p = ctx.close();
+    if (p && typeof p.catch === "function") p.catch(() => {});
+  } catch {
+    /* already closed */
+  }
+}
+
+function buildLockedGraph(el) {
+  let ctx = null;
+  try {
+    ctx = sharedContext();
+    if (!ctx) return null;
+    const node = ctx.createGain();
+    const limiter = buildLimiter(ctx);
+    node.connect(limiter);
+    limiter.connect(ctx.destination);
+    const graph = {
+      ctx,
+      gain: node,
+      limiter,
+      mode: "stream",
+      shared: true,
+      source: null,
+      key: "",
+      stream: null,
+      level: 1,
+      onTracks: null,
+      unregister: null,
+    };
+    graph.onTracks = () => {
+      syncStreamSource(el, graph);
+      refreshLockedMute(el, graph);
+    };
+    el.addEventListener?.("loadstart", graph.onTracks);
+    shared.members.set(el, graph);
+    graph.unregister = () => {
+      el.removeEventListener?.("loadstart", graph.onTracks);
+      bindStream(graph, null);
+      for (const n of [graph.source, node, limiter]) {
+        try { n?.disconnect?.(); } catch { /* ignore */ }
+      }
+      shared.members.delete(el);
+      closeSharedContextIfIdle();
+    };
+    return graph;
+  } catch {
+    closeSharedContextIfIdle();
+    return null;
+  }
+}
+
+function applyLockedGain(el, level) {
+  let graph = graphs.get(el);
+  if (!graph) {
+    if (level <= 0) {
+      setOwnedMute(el, true);
+      return 0;
+    }
+    if (Math.abs(level - 1) < 0.001) {
+      setOwnedMute(el, false);
+      return level;
+    }
+    graph = buildLockedGraph(el);
+    if (!graph) {
+      setOwnedMute(el, false);
+      return 1; // nothing else can change the level on this platform
+    }
+    graphs.set(el, graph);
+  }
+  graph.level = level;
+  graph.gain.gain.value = level;
+  syncStreamSource(el, graph);
+  if (graph.ctx.state === "suspended") {
+    const p = graph.ctx.resume?.();
+    if (p && typeof p.catch === "function") p.catch(() => {});
+  }
+  refreshLockedMute(el, graph);
+  return level;
+}
+
 /** The element is going away (peer left, call ended): close its boost graph. */
 export function releasePlaybackGain(el) {
   forgetVoiceElement(el);
+  if (el) ownedMute.delete(el);
   const graph = el ? graphs.get(el) : null;
   if (!graph) return false;
   graphs.delete(el);
   try { graph.unregister?.(); } catch { /* ignore */ }
+  if (graph.shared) return true; // the shared context closes with its last voice
   try {
     const p = graph.ctx.close();
     if (p && typeof p.catch === "function") p.catch(() => {});
