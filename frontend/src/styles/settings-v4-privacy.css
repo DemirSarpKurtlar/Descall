@@ -1302,3 +1302,10 @@ html.a11y-contrast .s4g {
     grid-template-columns: 1fr;
   }
 }
+
+/* The page uses the whole pane (two columns): the shell title follows it instead of the
+   centred 720 px column, so "Gizlilik" lines up with the lead and the pills. */
+.us-main-scroll:has(.s4g) > .us-page-title,
+html.glass-desktop .user-settings.is-desktop:not(.is-shop-open) .us-main-scroll:has(.s4g) > .us-page-title {
+  width: min(920px, 100%);
+}

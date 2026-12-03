@@ -9,10 +9,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import GroupSheet from "../../groups/GroupSheet";
 import { useLocale } from "../../../context/LocaleContext";
-import { appHue, appInitial, searchApps } from "../../../lib/privacyTab";
+import { appHue, searchApps } from "../../../lib/privacyTab";
 import { activityName } from "../../../lib/activityStats.js";
 import { MAX_HIDDEN_APPS, appKey } from "../../../../backend/lib/privacyRules.mjs";
-import { Plus, Search, X } from "../../ui/Icon.jsx";
+import { Briefcase, Clapperboard, Code2, Gamepad2, Globe, MessageCircle, Monitor, Music, Palette, Plus, Search, X } from "../../ui/Icon.jsx";
 
 let knownAppsPromise = null;
 /** Every app / game name Descall can detect (the process database, loaded on demand). */
@@ -35,24 +35,39 @@ function loadKnownApps() {
   return knownAppsPromise;
 }
 
-function AppTile({ name, locale }) {
+// The tile shows what kind of app it is with the app's own icon set (process database
+// type), never a made-up letter logo.
+const TYPE_ICON = {
+  game: Gamepad2,
+  launcher: Gamepad2,
+  music: Music,
+  dev: Code2,
+  browser: Globe,
+  productivity: Briefcase,
+  communication: MessageCircle,
+  media: Clapperboard,
+  creative: Palette,
+};
+
+function AppTile({ name, types }) {
+  const Glyph = TYPE_ICON[types?.get(appKey(name))] || Monitor;
   return (
     <span className="s4g-ap" style={{ "--s4g-hue": appHue(name) }} aria-hidden="true">
-      {appInitial(name, locale)}
+      <Glyph size={13} />
     </span>
   );
 }
 
 export default function PrivacyTabApps({ hiddenApps = [], onChange, runningApps = [], history = [], disabled = false, notReady = false }) {
-  const { t, locale } = useLocale();
+  const { t } = useLocale();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [known, setKnown] = useState([]);
   const searchRef = useRef(null);
   const full = hiddenApps.length >= MAX_HIDDEN_APPS;
 
+  // Loaded with the tab (not only with the sheet) so the listed chips get their icons.
   useEffect(() => {
-    if (!open) return;
     let live = true;
     loadKnownApps().then((list) => {
       if (live) setKnown(list);
@@ -60,9 +75,15 @@ export default function PrivacyTabApps({ hiddenApps = [], onChange, runningApps 
     return () => {
       live = false;
     };
-  }, [open]);
+  }, []);
 
   const knownKeys = useMemo(() => new Set(known.map((a) => appKey(a.name))), [known]);
+  const types = useMemo(() => {
+    const map = new Map();
+    for (const a of known) if (a?.name && a.type) map.set(appKey(a.name), a.type);
+    for (const a of runningApps || []) if (a?.name && a.type) map.set(appKey(a.name), a.type);
+    return map;
+  }, [known, runningApps]);
   const fromHistory = useMemo(() => {
     const out = [];
     const seen = new Set();
@@ -98,7 +119,7 @@ export default function PrivacyTabApps({ hiddenApps = [], onChange, runningApps 
           {list.map((app) => (
             <li key={app.name}>
               <button type="button" className="s4g-pick-row" onClick={() => add(app.name)} disabled={full}>
-                <AppTile name={app.name} locale={locale} />
+                <AppTile name={app.name} types={types} />
                 <span className="s4g-pick-name">{app.name}</span>
                 <Plus size={16} aria-hidden="true" />
                 <span className="s4g-sr">{t("s4g.never.addOne", { name: app.name })}</span>
@@ -115,7 +136,7 @@ export default function PrivacyTabApps({ hiddenApps = [], onChange, runningApps 
       <div className="s4g-xchips" role="list" aria-labelledby="s4g-never-title">
         {hiddenApps.map((name) => (
           <span key={name} className="s4g-xchip" role="listitem" data-testid="s4g-never-chip">
-            <AppTile name={name} locale={locale} />
+            <AppTile name={name} types={types} />
             <span className="s4g-xchip-n">{name}</span>
             <button type="button" onClick={() => remove(name)} disabled={disabled} aria-label={t("s4g.never.remove", { name })}>
               <X size={13} aria-hidden="true" />
@@ -165,7 +186,7 @@ export default function PrivacyTabApps({ hiddenApps = [], onChange, runningApps 
             <div className="s4g-xchips is-sheet">
               {hiddenApps.map((name) => (
                 <span key={name} className="s4g-xchip">
-                  <AppTile name={name} locale={locale} />
+                  <AppTile name={name} types={types} />
                   <span className="s4g-xchip-n">{name}</span>
                   <button type="button" onClick={() => remove(name)} aria-label={t("s4g.never.remove", { name })}>
                     <X size={13} aria-hidden="true" />

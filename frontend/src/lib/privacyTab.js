@@ -89,15 +89,6 @@ export function appHue(name) {
   return (h >>> 0) % 360;
 }
 
-/** First letter of an app name for its tile. */
-export function appInitial(name, locale) {
-  const ch = String(name || "").trim().charAt(0) || "?";
-  try {
-    return ch.toLocaleUpperCase(locale || "en-US");
-  } catch {
-    return ch.toUpperCase();
-  }
-}
 
 /** Search the known apps for the picker: prefix matches first, then substring; skips listed ones. */
 export function searchApps(apps, query, hidden = [], limit = 30) {

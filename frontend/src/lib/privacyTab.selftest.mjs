@@ -8,7 +8,6 @@ import {
   activityTitle,
   activityVerbKey,
   appHue,
-  appInitial,
   blockedSummary,
   cachedGlance,
   formatDuration,
@@ -45,8 +44,6 @@ assert.equal(activityIconKind({ appType: "dev" }), "dev");
 // Chips: stable hue and a letter, never an emoji.
 assert.equal(appHue("Figma"), appHue("figma"));
 assert.ok(appHue("Figma") >= 0 && appHue("Figma") < 360);
-assert.equal(appInitial("işlem", "tr-TR"), "İ");
-assert.equal(appInitial("", "en"), "?");
 
 // Picker search: Turkish-insensitive, prefix first, listed ones and duplicates skipped.
 const apps = [{ name: "Spotify" }, { name: "Hotspot Shield" }, { name: "F-Spot" }, { name: "Figma" }, { name: "Spotify" }, "İnkscape"];
@@ -82,4 +79,12 @@ assert.equal(calls, 1, "cached for a moment");
 assert.equal(await loadGlance("u2", async () => { throw new Error("x"); }), null, "never rejects");
 assert.deepEqual(presenceFromRow(a.presence, "u1"), { userId: "u1", appName: "VS Code", appType: "dev", displayName: "Coding in VS Code", startedAt: "2026-11-26T20:00:00Z", isManual: false });
 assert.equal(presenceFromRow(null, "u1"), null);
+
+// App tiles show the app's kind with an icon, never a letter logo (owner rule: no made-up glyphs).
+{
+  const { readFileSync } = await import("node:fs");
+  const apps = readFileSync(new URL("../components/settings/v4/PrivacyTabApps.jsx", import.meta.url), "utf8");
+  assert.doesNotMatch(apps, /appInitial|charAt\(0\)/, "PrivacyTabApps never draws an initial letter");
+  assert.match(apps, /TYPE_ICON/, "PrivacyTabApps maps the app type to an icon");
+}
 console.log("privacyTab selftest ok");
