@@ -7,6 +7,7 @@ import StatusBadge from "../ui/StatusBadge";
 import { pickAvatarUrl, resolveDisplayName } from "../../lib/userProfile";
 import { cssUrl } from "../../lib/cssUrl";
 import AdminBadge from "./AdminBadge";
+import ProfileLinks from "./ProfileLinks.jsx";
 import PremiumBadge from "../../premium/PremiumBadge.jsx";
 import { NameEffectText, CountryBadge } from "../ui/Cosmetics";
 import { artUrl } from "../../lib/stillArt.js";
@@ -272,6 +273,13 @@ export default function UserHoverCard({ user, anchor, onPointerEnter, onPointerL
         </div>
       ) : userId ? (
         <Suspense fallback={null}><PremiumGameCard userId={userId} /></Suspense>
+      ) : null}
+
+      {/* Settings v4 "Profil": the person's links (only the ones they show this viewer). */}
+      {model.links.length ? (
+        <div className="uhc3-sec" data-testid="hover-links">
+          <ProfileLinks links={model.links} variant="chip" />
+        </div>
       ) : null}
 
       {model.bio || memberSince || mutualFriends.length || mutualServers.length ? (
