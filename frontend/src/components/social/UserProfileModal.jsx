@@ -11,6 +11,7 @@ import StatusBadge from "../ui/StatusBadge";
 import { apiBase } from "../../lib/nodeRouting";
 import { getToken } from "../../lib/storage";
 import { getPresenceStatus } from "../../lib/presence";
+import ProfileLinks from "./ProfileLinks.jsx";
 import AdminBadge from "./AdminBadge";
 import PremiumBadge from "../../premium/PremiumBadge.jsx";
 import { NameEffectText } from "../ui/Cosmetics";
@@ -83,11 +84,12 @@ function ProfileGlassSkeleton({ label }) {
 /** A stalled request (captive network, a dead mobile link) never leaves the window blank. */
 const PROFILE_LOAD_TIMEOUT_MS = 8000;
 
-async function loadPublicProfile(id) {
+async function loadPublicProfile(id, { asPublic = false } = {}) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), PROFILE_LOAD_TIMEOUT_MS);
   try {
-    const res = await fetch(`${apiBase()}/auth/users/${encodeURIComponent(id)}`, {
+    // Settings v4 "Profili önizle": your own id with ?as=public = your profile as a stranger sees it.
+    const res = await fetch(`${apiBase()}/auth/users/${encodeURIComponent(id)}${asPublic ? "?as=public" : ""}`, {
       headers: { Authorization: `Bearer ${getToken()}` },
       signal: ctrl.signal,
     });
@@ -130,6 +132,7 @@ function UserProfileModal({
   onStartCall,
   onFriendSent,
   plusServer = null,
+  previewPublic = false,
 }) {
   const t = useT();
   const glassShell = useGlassShell();
@@ -241,7 +244,8 @@ function UserProfileModal({
     // Your own profile: the session user is the instant look (it is always current on this
     // device); the fresh copy replaces it a moment later.
     const self = sameUserId(me?.id, requestedId);
-    const cached = self ? acceptProfilePayload(requestedId, me) : peekProfile(requestedId);
+    // The public preview never starts from the full own look (it would show friends-only fields).
+    const cached = previewPublic ? null : self ? acceptProfilePayload(requestedId, me) : peekProfile(requestedId);
     setLoadFailedFor(null);
     if (cached) {
       setProfile(cached);
@@ -250,7 +254,7 @@ function UserProfileModal({
       setSettledFor((current) => (sameUserId(current, requestedId) ? current : null));
     }
 
-    (self ? loadPublicProfile(requestedId) : fetchProfileShared(requestedId, loadPublicProfile))
+    (previewPublic ? loadPublicProfile(requestedId, { asPublic: true }) : self ? loadPublicProfile(requestedId) : fetchProfileShared(requestedId, loadPublicProfile))
       .then((accepted) => {
         if (!active) return;
         if (accepted) setProfile(accepted);
@@ -272,7 +276,7 @@ function UserProfileModal({
     return () => {
       active = false;
     };
-  }, [open, userId, reloadNonce]);
+  }, [open, userId, reloadNonce, previewPublic]);
 
   useEffect(() => {
     if (!open || !userId || !username || isSelf) return undefined;
@@ -296,6 +300,7 @@ function UserProfileModal({
           forId: requestedId,
           list: data.mutualFriends || [],
           servers: Array.isArray(data.mutualServers) ? data.mutualServers : [],
+          serversHidden: data.mutualServersHidden === true,
         });
       } catch (err) {
         if (err?.name === "AbortError" || !active) return;
@@ -422,9 +427,16 @@ function UserProfileModal({
   ) : null;
   const lookSkeleton = lookPending ? <ProfileLookSkeleton label={t("Loading…")} /> : null;
   const mutualFriends = ownedList(mutualState.forId, userId, mutualState.list);
-  const memberSince = memberSinceIso(userId, [fetched, seed, known]);
+  // Settings v4 "Profil": fields the owner keeps for friends arrive empty with profileHidden.
+  const hiddenFields = Array.isArray(fetched?.profileHidden) ? fetched.profileHidden : [];
+  const joinedHidden = hiddenFields.includes("joined");
+  const memberSince = joinedHidden ? null : memberSinceIso(userId, [fetched, seed, known]);
+  const profileLinks = Array.isArray(fetched?.profileLinks) ? fetched.profileLinks : [];
+  const previewNote = previewPublic ? (
+    <div className="pfl-preview-note" role="note" data-testid="profile-preview-note">{t("s4p.previewNote")}</div>
+  ) : null;
   const customStatus = fetched?.customStatus || fetched?.custom_status || (sameUserId(known?.id, userId) ? (known?.customStatus || known?.custom_status) : "") || "";
-  const showMemberSkeleton = pending && !memberSince;
+  const showMemberSkeleton = pending && !memberSince && !joinedHidden;
   const showMutualSkeleton = pending && !isSelf;
 
   const displayUsername = viewUser?.username || username || t("Unknown");
@@ -468,6 +480,7 @@ function UserProfileModal({
       },
     ].filter(Boolean);
     const mutualServers = ownedList(mutualState.forId, userId, mutualState.servers || []);
+    const serversHidden = sameUserId(mutualState.forId, userId) && mutualState.serversHidden === true;
     const mutualReady = sameUserId(mutualState.forId, userId);
     const chev = (
       <svg className="chev" viewBox="0 0 8 13" aria-hidden="true"><path d="M1.5 1.5 6.5 6.5 1.5 11.5" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -558,7 +571,9 @@ function UserProfileModal({
             {isUserAdmin(viewUser) ? <AdminBadge user={viewUser} variant="chip" /> : null}
             <PremiumBadge user={viewUser} variant="chip" />
           </div>
+          {previewNote}
           {fetched?.bio ? <p className="pfs-bio">{fetched.bio}</p> : null}
+          {profileLinks.length ? <ProfileLinks links={profileLinks} className="pfs-links" /> : null}
           {/* Descall+ 2.0 (moment 6): opened from a server, a booster's card says so; thanks first, then the look. */}
           {plusServer?.id && viewUser?.id && String(viewUser.id) !== String(me?.id) ? (
             <Suspense fallback={null}><ProfileBoostNote user={viewUser} serverId={plusServer.id} serverName={plusServer.name} /></Suspense>
@@ -579,14 +594,16 @@ function UserProfileModal({
           {friendErrorText ? <p className="pfs-err" role="alert">{friendErrorText}</p> : null}
           <div className="pfs-sec">{t("profile.about")}</div>
           <div className="pfs-group is-plain" data-testid="profile-about">
-            <div className="pfs-row">
-              <span className="lab">{t("profile.memberSince")}</span>
-              {showMemberSkeleton ? <span role="img" className="pfs-skel" aria-label={t("Loading…")} /> : <span className="val">{memberSince ? formatMemberSince(memberSince, t, locale) : t("Unknown")}</span>}
-            </div>
+            {joinedHidden ? null : (
+              <div className="pfs-row">
+                <span className="lab">{t("profile.memberSince")}</span>
+                {showMemberSkeleton ? <span role="img" className="pfs-skel" aria-label={t("Loading…")} /> : <span className="val">{memberSince ? formatMemberSince(memberSince, t, locale) : t("Unknown")}</span>}
+              </div>
+            )}
             {customStatus ? (
               <div className="pfs-row"><span className="lab">{t("Custom status")}</span><span className="val">{customStatus}</span></div>
             ) : null}
-            {!isSelf ? countRow("servers", t("profile.mutualServers"), mutualServers) : null}
+            {!isSelf && !serversHidden ? countRow("servers", t("profile.mutualServers"), mutualServers) : null}
             {!isSelf ? countRow("friends", t("profile.mutualFriends"), mutualFriends) : null}
           </div>
           {!isSelf && userId ? (
@@ -866,8 +883,10 @@ function UserProfileModal({
               {/* Divider */}
               <div className="user-profile-divider" style={{ height: 1, background: "var(--border-2)", margin: "0 -16px 12px" }} />
 
+              {previewNote}
               {glassDesktop ? (
                 <div className="user-profile-about">
+                  {profileLinks.length ? <ProfileLinks links={profileLinks} className="user-profile-links" /> : null}
                   {fetched?.bio ? (
                     <div className="user-profile-about-row">
                       <div className="user-profile-about-label">{t("About me")}</div>
@@ -918,6 +937,7 @@ function UserProfileModal({
               ) : null}
 
               <div className="user-profile-legacy-meta">
+              {!glassDesktop && profileLinks.length ? <ProfileLinks links={profileLinks} className="user-profile-links" /> : null}
               {/* Member since */}
               {showMemberSkeleton ? (
                 <ProfileGlassSkeleton label={t("Loading…")} />

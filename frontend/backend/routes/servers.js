@@ -3522,9 +3522,27 @@ router.get("/:id/members", requireAuth, async (req, res) => {
       hasPermission(viewer.bits, Permissions.VIEW_AUDIT_LOG);
 
     const userIds = members.map((m) => m.user_id);
-    const users = userIds.length
-      ? await selectAllIn(supabase, "users", "id, username, display_name, avatar_url, equipped_country_id, equipped_avatar_frame_id, equipped_badge_id", (q) => q, "id", userIds)
-      : [];
+    // Settings v4 "Profil": a flag set to "Arkadaşlar" only reaches the member's friends. The
+    // visibility column rides on the same read; before the migration the base read runs again.
+    const profilePrivacy = require("../lib/profilePrivacy");
+    const MEMBER_USER_COLS = "id, username, display_name, avatar_url, equipped_country_id, equipped_avatar_frame_id, equipped_badge_id";
+    let users = [];
+    if (userIds.length) {
+      const withVis = profilePrivacy.columnsUsable();
+      try {
+        users = await selectAllIn(supabase, "users", withVis ? `${MEMBER_USER_COLS}, profile_visibility` : MEMBER_USER_COLS, (q) => q, "id", userIds);
+      } catch (err) {
+        if (!withVis || !require("../lib/profileExtras").isMissingColumnError(err)) throw err;
+        profilePrivacy.markMissing();
+        users = await selectAllIn(supabase, "users", MEMBER_USER_COLS, (q) => q, "id", userIds);
+      }
+    }
+    const viewerFriends = require("../runtime/sharedState").friends.get(req.user.id);
+    const countryHidden = (u) =>
+      Boolean(u?.profile_visibility) &&
+      !sameId(u.id, req.user.id) &&
+      !viewerFriends?.has?.(u.id) &&
+      require("../lib/profileExtras").normalizeVisibility(u.profile_visibility).country === "friends";
 
     // One flag per member (2.13.0): a single lookup for every equipped country.
     const countryIds = [...new Set((users || []).map((u) => u.equipped_country_id).filter(Boolean))];
@@ -3607,7 +3625,7 @@ router.get("/:id/members", requireAuth, async (req, res) => {
         username: u.username || null,
         displayName: u.display_name || null,
         avatarUrl: u.avatar_url || null,
-        equippedCountry: countryById.get(u.equipped_country_id) || null,
+        equippedCountry: countryHidden(u) ? null : countryById.get(u.equipped_country_id) || null,
         equippedSpecialBadge: specialByUser.get(m.user_id) || null,
         equippedAvatarFrame: shop2Of(u.equipped_avatar_frame_id, "avatar_frame"),
         equippedBadge: shop2Of(u.equipped_badge_id, "profile_badge"),

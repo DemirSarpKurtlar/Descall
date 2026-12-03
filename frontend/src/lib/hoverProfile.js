@@ -93,6 +93,10 @@ export function clearHoverProfileCache() {
 }
 
 /** Everything the hover card paints, from the merged user. */
+function hiddenIn(user, field) {
+  return Array.isArray(user?.profileHidden) && user.profileHidden.includes(field);
+}
+
 export function hoverCardModel(user) {
   if (!user) return null;
   const bannerUrl = user.equippedBanner?.asset_url || user.bannerUrl || user.banner_url || null;
@@ -105,9 +109,12 @@ export function hoverCardModel(user) {
     colorClass: backgroundUrl ? "" : profileColorClass(user),
     colorStyle: backgroundUrl ? null : profileColorStyle(user),
     auraClass: aura ? `cosmetic-profile-aura aura-${aura}` : "",
-    createdAt: user.createdAt || user.created_at || null,
-    bio: String(user.bio || "").trim(),
-    customStatus: String(user.customStatus || user.custom_status || "").trim(),
+    // Settings v4 "Profil": a field the owner keeps for friends arrives empty and is listed in
+    // profileHidden; the message author it is merged over must not bring it back.
+    createdAt: hiddenIn(user, "joined") ? null : user.createdAt || user.created_at || null,
+    bio: hiddenIn(user, "bio") ? "" : String(user.bio || "").trim(),
+    customStatus: hiddenIn(user, "status") ? "" : String(user.customStatus || user.custom_status || "").trim(),
+    links: hiddenIn(user, "links") || !Array.isArray(user.profileLinks) ? [] : user.profileLinks,
   };
 }
 

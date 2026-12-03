@@ -77,6 +77,7 @@ import PremiumBadge, { PremiumGlyph } from "../../premium/PremiumBadge.jsx";
 import { ProfileBadgeRow } from "../badges/BadgeVault";
 import SettingsProfileCard from "../settings/SettingsProfileCard";
 import PrivacyTab from "../settings/v4/PrivacyTab";
+import ProfileTab from "../settings/v4/ProfileTab.jsx";
 import { isUserAdmin } from "../../lib/userProfile";
 import ErrorBoundary from "../ErrorBoundary";
 
@@ -101,7 +102,6 @@ import {
 import { readVoiceProfile, writeVoiceProfile } from "../../lib/voiceProfile";
 import { useRumView } from "../../lib/perf/useRumTiming.js";
 import { platformHeaders } from "../../plus2/platform.js";
-const ProfileGifNote = lazy(() => import("../../plus2/ProfileGifNote.jsx"));
 
 /** Language name in the current UI language ("de" -> "Almanca" in Turkish), from Intl. */
 function languageLabel(id, uiLocale) {
@@ -445,6 +445,10 @@ const UserPanel = forwardRef(function UserPanel({
   const [bio, setBio] = useState(me?.bio || "");
   const [customStatus, setCustomStatus] = useState(me?.customStatus || "");
   const [statusEmojiOpen, setStatusEmojiOpen] = useState(false);
+  // Settings v4 "Profil": the public preview (nav bar "Önizle" on the phone) and the unsaved
+  // links / visibility / timer drafts that live in ProfileTab (the close guard reads them).
+  const [profilePreviewOpen, setProfilePreviewOpen] = useState(false);
+  const [profileExtrasDirty, setProfileExtrasDirty] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState(me?.avatarUrl || me?.avatar_url || "");
   const [bannerUrl, setBannerUrl] = useState(me?.bannerUrl || me?.banner_url || "");
   const [savingProfile, setSavingProfile] = useState(false);
@@ -1345,16 +1349,19 @@ const UserPanel = forwardRef(function UserPanel({
         setProfileSaved(true);
         hapticSuccess();
         setTimeout(() => setProfileSaved(false), 2000);
+        return true;
       } else {
         const data = await res.json().catch(() => ({}));
         hapticError();
         setProfileError(data.error || t("Failed to save profile"));
         setTimeout(() => setProfileError(""), 3000);
+        return false;
       }
     } catch {
       hapticError();
       setProfileError(t("Network error while saving profile"));
       setTimeout(() => setProfileError(""), 3000);
+      return false;
     } finally {
       setSavingProfile(false);
     }
@@ -1528,361 +1535,64 @@ const UserPanel = forwardRef(function UserPanel({
           </div>
         );
 
-      case "profile": {
-        const savedDisplayName = me?.displayName || me?.display_name || me?.username || "";
-        const profileDirty =
-          (displayName || "") !== savedDisplayName ||
-          (bio || "") !== (me?.bio || "") ||
-          (customStatus || "") !== (me?.customStatus || me?.custom_status || "");
-        const shopBanner = Boolean(me?.equippedBanner?.asset_url);
-        const hasOwnAvatar = Boolean(avatarUrl || me?.avatarUrl || me?.avatar_url);
+      case "profile":
+        // Settings v4 "Profil" (owner pick draft A): components/settings/v4/ProfileTab.jsx.
         return (
-          <div className="us-tab us-profile-tab">
-            <p className="us-lead">{t("Update how others see you across Descall.")}</p>
-
-            {/* Live profile card, tap the banner or the photo to change them.
-                Photo & banner save immediately (same crop flow as Hesabım). */}
-            <div className="us-pe-card">
-              {glassShell && isMobile && (
-                <h4 className="us-section-label g-pe-banner-kicker">{t("Banner")}</h4>
-              )}
-              <div
-                className={`us-pe-banner${effectiveBannerUrl ? " has-image" : ""}`}
-                style={effectiveBannerUrl ? { backgroundImage: cssUrl(effectiveBannerUrl) } : undefined}
-              >
-                <label
-                  className="us-pe-banner-hit"
-                  onClick={(e) => { e.preventDefault(); if (!bannerUploading) setMediaPicker("banner"); }}
-                  aria-disabled={bannerUploading || undefined}
-                  aria-label={effectiveBannerUrl ? t("Change banner") : t("Add banner")}
-                >
-                  {glassShell && isMobile ? (
-                    <span className="g-pe-banner-label">
-                      {bannerUploading ? <RefreshCw size={15} className="us-spin" /> : <ImageIcon size={16} />}
-                      {t("Change banner")}
-                    </span>
-                  ) : !effectiveBannerUrl ? (
-                    <span className="us-pe-banner-empty">
-                      {bannerUploading ? <RefreshCw size={15} className="us-spin" /> : <ImageIcon size={16} />}
-                      {t("Add banner")}
-                    </span>
-                  ) : null}
-                </label>
-                {!shopBanner && effectiveBannerUrl && (
-                  <div className="us-pe-banner-actions">
-                    {bannerUrl && (
-                      <button
-                        type="button"
-                        className="us-pe-chip icon"
-                        onClick={handleRemoveBanner}
-                        disabled={bannerUploading}
-                        aria-label={t("Remove banner")}
-                        title={t("Remove banner")}
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="us-pe-chip"
-                      onClick={() => !bannerUploading && setMediaPicker("banner")}
-                      disabled={bannerUploading}
-                    >
-                      {bannerUploading ? <RefreshCw size={13} className="us-spin" /> : <Camera size={13} />}
-                      <span>{t("Change banner")}</span>
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              <div className="us-pe-body">
-                <button
-                  type="button"
-                  className="us-pe-avatar"
-                  onClick={() => !avatarUploading && setMediaPicker("avatar")}
-                  disabled={avatarUploading}
-                  aria-label={t("Change avatar")}
-                  title={t("Change avatar")}
-                >
-                  <Avatar
-                    name={(displayName || "").trim() || me?.displayName || me?.display_name || me?.username || "User"}
-                    size={88}
-                    user={{ ...me, avatarUrl: avatarUrl || me?.avatarUrl }}
-                    animate="always"
-                  />
-                  <span className="us-avatar-overlay" aria-hidden="true">
-                    {avatarUploading ? <RefreshCw size={20} className="us-spin" /> : <Camera size={20} />}
-                  </span>
-                  <span className="us-pe-avatar-cam" aria-hidden="true">
-                    {avatarUploading ? <RefreshCw size={13} className="us-spin" /> : <Camera size={13} />}
-                  </span>
-                </button>
-                {glassShell && isMobile && (
-                  <button
-                    type="button"
-                    className="g-pe-avatar-link"
-                    onClick={() => !avatarUploading && setMediaPicker("avatar")}
-                    disabled={avatarUploading}
-                  >
-                    {t("Change avatar")}
-                  </button>
-                )}
-
-                <div className="us-pe-meta">
-                  <h3>
-                    <NameEffectText user={me}>{(displayName || "").trim() || me?.username || "User"}</NameEffectText>
-                    <PremiumBadge user={me} variant="inline" />
-                  </h3>
-                  <span className="us-username-value">
-                    <span className="us-muted">@{me?.username?.toLowerCase() || "user"}</span>
-                    {renderUsernameAction()}
-                  </span>
-                  {/* What others see next to the name: country, shop badge, special badge. */}
-                  <span className="us-pe-badges" style={{ display: "flex", marginTop: 6 }}>
-                    <ProfileBadgeRow user={me} me={me} size={glassShell && isMobile ? "ios" : "md"} />
-                  </span>
-                  {customStatus.trim() && <span className="us-status-pill">{customStatus}</span>}
-                </div>
-
-                {bio.trim() && (
-                  <div className="us-pe-about">
-                    <span>{t("About me")}</span>
-                    <p>{bio}</p>
-                  </div>
-                )}
-
-                <div className="us-pe-photo-row">
-                  <button
-                    type="button"
-                    className="us-btn primary"
-                    onClick={() => !avatarUploading && setMediaPicker("avatar")}
-                    disabled={avatarUploading}
-                  >
-                    <Upload size={14} />
-                    {avatarUploading ? t("Uploading…") : hasOwnAvatar ? t("Change photo") : t("Upload photo")}
-                  </button>
-                  {hasOwnAvatar && (
-                    <button
-                      type="button"
-                      className="us-btn ghost"
-                      onClick={handleRemoveAvatar}
-                      disabled={avatarUploading}
-                    >
-                      <Trash2 size={14} /> {t("Remove photo")}
-                    </button>
-                  )}
-                </div>
-                <span className="us-hint">
-                  {t("JPG, PNG, WebP or GIF, up to 8 MB. GIFs stay animated.")}
-                </span>
-                {/* Descall+ 2.0 moment 4: an animated avatar / banner from before stays (shown once). */}
-                <Suspense fallback={null}><ProfileGifNote avatarUrl={avatarUrl} bannerUrl={bannerUrl} /></Suspense>
-              </div>
-            </div>
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/gif"
-              ref={fileInputRef}
-              className="us-file-proxy"
-              aria-label={t("Change avatar")}
-              onChange={handleAvatarUpload}
-            />
-            <input
-              id="descall-profile-banner"
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/gif"
-              ref={bannerInputRef}
-              className="us-file-proxy"
-              aria-label={t("Change banner")}
-              disabled={bannerUploading}
-              onChange={handleBannerPick}
-            />
-
-            {profileError && (
-              <div className="us-alert danger">
-                <AlertTriangle size={15} />
-                <span>{profileError}</span>
-              </div>
-            )}
-
-            {glassShell && isMobile && (
+          <ProfileTab
+            me={me}
+            avatarUrl={avatarUrl}
+            bannerUrl={bannerUrl}
+            effectiveBannerUrl={effectiveBannerUrl}
+            displayName={displayName}
+            setDisplayName={setDisplayName}
+            bio={bio}
+            setBio={setBio}
+            customStatus={customStatus}
+            setCustomStatus={setCustomStatus}
+            statusEmojiOpen={statusEmojiOpen}
+            setStatusEmojiOpen={setStatusEmojiOpen}
+            avatarUploading={avatarUploading}
+            bannerUploading={bannerUploading}
+            openPicker={setMediaPicker}
+            onRemoveAvatar={handleRemoveAvatar}
+            onRemoveBanner={handleRemoveBanner}
+            onSaveProfile={handleSaveProfile}
+            onCancelProfile={handleCancelProfile}
+            savingProfile={savingProfile}
+            profileError={profileError}
+            usernameLocked={usernameLocked}
+            onChangeUsername={() => setUsernameModalOpen(true)}
+            usernameFlash={usernameFlash}
+            phoneGlass={glassProfileEdit}
+            previewOpen={profilePreviewOpen}
+            onPreviewChange={setProfilePreviewOpen}
+            onExtrasDirtyChange={setProfileExtrasDirty}
+            myStatus={myStatus}
+            isMobile={isMobile}
+            fileInputs={(
               <>
-                <section className="us-section g-pe-glass" style={{ order: 2 }}>
-                  <h4 className="us-section-label">{t("Identity")}</h4>
-                  <div className="us-card us-form">
-                    <label className="us-field">
-                      <span>{t("Display name")}</span>
-                      <input
-                        value={displayName}
-                        onChange={(e) => setDisplayName(e.target.value)}
-                        placeholder={t("Your display name")}
-                        maxLength={32}
-                      />
-                    </label>
-                    <div className="us-field">
-                      <span>{t("Username")}</span>
-                      <em className="g-pe-readonly">@{me?.username || "user"}</em>
-                    </div>
-                  </div>
-                </section>
-                <section className="us-section g-pe-glass" style={{ order: 4 }}>
-                  <h4 className="us-section-label">{t("Bio")}</h4>
-                  <label className="g-pe-bio">
-                    <textarea
-                      value={bio}
-                      onChange={(e) => setBio(e.target.value)}
-                      placeholder={t("Tell others about yourself…")}
-                      rows={3}
-                      maxLength={190}
-                    />
-                  </label>
-                </section>
-                <section className="us-section g-pe-glass" style={{ order: 5 }}>
-                  <h4 className="us-section-label">{t("Custom status")}</h4>
-                  <div className="us-card us-form">
-                    <div className="us-field">
-                      <div className="us-status-edit-row">
-                        <button
-                          type="button"
-                          className="us-status-emoji-btn"
-                          onClick={() => setStatusEmojiOpen((v) => !v)}
-                          aria-label={t("Status Emoji")}
-                          aria-expanded={statusEmojiOpen}
-                        >
-                          {splitStatusEmoji(customStatus).emoji || <Smile size={18} />}
-                        </button>
-                        <input
-                          value={splitStatusEmoji(customStatus).text}
-                          onChange={(e) => {
-                            const { emoji } = splitStatusEmoji(customStatus);
-                            const next = e.target.value;
-                            setCustomStatus(emoji ? `${emoji} ${next}`.trim() : next);
-                          }}
-                          placeholder={t("What's on your mind?")}
-                          maxLength={60}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </section>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  ref={fileInputRef}
+                  className="us-file-proxy"
+                  aria-label={t("Change avatar")}
+                  onChange={handleAvatarUpload}
+                />
+                <input
+                  id="descall-profile-banner"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  ref={bannerInputRef}
+                  className="us-file-proxy"
+                  aria-label={t("Change banner")}
+                  disabled={bannerUploading}
+                  onChange={handleBannerPick}
+                />
               </>
             )}
-
-            <section className={`us-section${glassShell && isMobile ? " g-pe-classic" : ""}`}>
-              <h4 className="us-section-label">{t("Identity")}</h4>
-              <div className="us-card us-form">
-                <label className="us-field">
-                  <span><Type size={13} /> {t("Display name")}</span>
-                  <input
-                    value={displayName}
-                    onChange={(e) => setDisplayName(e.target.value)}
-                    placeholder={t("Your display name")}
-                    maxLength={32}
-                  />
-                </label>
-                <label className="us-field">
-                  <span><User size={13} /> {t("Bio")}</span>
-                  <textarea
-                    value={bio}
-                    onChange={(e) => setBio(e.target.value)}
-                    placeholder={t("Tell others about yourself…")}
-                    rows={3}
-                    maxLength={190}
-                  />
-                  <em className="us-char">{bio.length}/190</em>
-                </label>
-                <div className="us-field">
-                  <span><MonitorSpeaker size={13} /> {t("Custom status")}</span>
-                  <div className="us-status-edit-row">
-                    <button
-                      type="button"
-                      className="us-status-emoji-btn"
-                      onClick={() => setStatusEmojiOpen((v) => !v)}
-                      aria-label={t("Status Emoji")}
-                      aria-expanded={statusEmojiOpen}
-                    >
-                      {splitStatusEmoji(customStatus).emoji || <Smile size={18} />}
-                    </button>
-                    <input
-                      value={splitStatusEmoji(customStatus).text}
-                      onChange={(e) => {
-                        const { emoji } = splitStatusEmoji(customStatus);
-                        const next = e.target.value;
-                        setCustomStatus(emoji ? `${emoji} ${next}`.trim() : next);
-                      }}
-                      placeholder={t("What's on your mind?")}
-                      maxLength={60}
-                    />
-                  </div>
-                  {statusEmojiOpen && (
-                    <div className="us-status-emoji-grid" role="listbox" aria-label={t("Status Emoji")}>
-                      <button
-                        type="button"
-                        className={`us-status-emoji-choice ${!splitStatusEmoji(customStatus).emoji ? "active" : ""}`}
-                        onClick={() => {
-                          setCustomStatus(splitStatusEmoji(customStatus).text);
-                          setStatusEmojiOpen(false);
-                        }}
-                       aria-label={t("None")}>
-                        –
-                      </button>
-                      {STATUS_EMOJIS.map((emoji) => (
-                        <button
-                          key={emoji}
-                          type="button"
-                          className={`us-status-emoji-choice ${splitStatusEmoji(customStatus).emoji === emoji ? "active" : ""}`}
-                          onClick={() => {
-                            const { text } = splitStatusEmoji(customStatus);
-                            setCustomStatus(`${emoji} ${text}`.trim());
-                            setStatusEmojiOpen(false);
-                          }}
-                        >
-                          {emoji}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-            </section>
-
-            {/* UI audit #76: the bar only appears with unsaved edits (or the brief
-                "Kaydedildi" confirmation), so it never covers Biyografi at rest. */}
-            {(profileDirty || profileSaved || savingProfile) && (
-            <div className={`us-pe-savebar${profileDirty ? " dirty" : ""}`}>
-              <span className="us-pe-savebar-text">
-                {profileSaved
-                  ? t("Saved")
-                  : profileDirty
-                    ? t("You have unsaved changes")
-                    : t("All changes saved")}
-              </span>
-              <div className="us-btn-row">
-                {profileDirty && (
-                  <button
-                    type="button"
-                    className="us-btn ghost"
-                    onClick={handleCancelProfile}
-                    disabled={savingProfile}
-                  >
-                    {t("Cancel")}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className={`us-btn primary ${profileSaved ? "success" : ""}`}
-                  onClick={handleSaveProfile}
-                  disabled={savingProfile || (!profileDirty && !profileSaved)}
-                >
-                  <Check size={16} />
-                  {profileSaved ? t("Saved") : savingProfile ? t("Saving…") : t("Save")}
-                </button>
-              </div>
-            </div>
-            )}
-          </div>
+          />
         );
-      }
 
       case "security":
         if (pkCenter) {
@@ -2631,7 +2341,7 @@ const UserPanel = forwardRef(function UserPanel({
   // changed elsewhere must not make every close ask).
   const profileVisitedRef = useRef(false);
   if (activeTab === "profile") profileVisitedRef.current = true;
-  const profileDirtyNow = profileVisitedRef.current && profileDraftDirty({ displayName, bio, customStatus }, me);
+  const profileDirtyNow = profileVisitedRef.current && (profileDraftDirty({ displayName, bio, customStatus }, me) || profileExtrasDirty);
   const closeAskingRef = useRef(false);
   const requestClose = useCallback(async () => {
     if (closeAskingRef.current) return;
@@ -2926,11 +2636,7 @@ const UserPanel = forwardRef(function UserPanel({
           </>
         ) : (
         <header className="us-main-header">
-          {glassProfileEdit ? (
-            <button type="button" className="g-profile-cancel" onClick={backToMenu}>
-              {t("Cancel")}
-            </button>
-          ) : isMobile ? (
+          {isMobile ? (
             /* UI audit #46: every subpage uses the same iOS "‹ Ayarlar" text back
                as Görünüm, not a filled circle on some pages. */
             <button type="button" className="s3-back us-text-back" onClick={backToMenu} aria-label={t("Back")}>
@@ -2944,13 +2650,15 @@ const UserPanel = forwardRef(function UserPanel({
           )}
           {isMobile && <h3 className="us-mobile-title">{tabTitles[activeTab]}</h3>}
           {glassProfileEdit ? (
+            /* Settings v4 "Profil" phone (draft-a-phone): "‹ Ayarlar · Profil · Önizle"; saving
+               happens in the tab's save bar. */
             <button
               type="button"
-              className="g-profile-save"
-              onClick={handleSaveProfile}
-              disabled={savingProfile}
+              className="g-profile-save s4p-nav-preview"
+              onClick={() => setProfilePreviewOpen(true)}
+              data-testid="s4p-nav-preview"
             >
-              {savingProfile ? t("Saving…") : profileSaved ? t("Saved") : t("Save")}
+              {t("s4p.previewShort")}
             </button>
           ) : (
             <button type="button" className={`us-icon-btn${glassShell && isMobile ? " g-settings-close" : ""}`} onClick={requestClose} aria-label={t("Close settings")}>

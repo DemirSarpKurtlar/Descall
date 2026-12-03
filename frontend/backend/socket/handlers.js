@@ -329,7 +329,7 @@ function getPendingList(userId) {
   // Newest request first.
   return friendSince.newestFirst(
     Array.from(m.keys()).map((id) => ({
-      ...enrichFriendEntry(id),
+      ...enrichFriendEntry(id, { relation: "other" }), // requester is not a friend yet
       requestedAt: friendSince.requestSinceFor(id, userId),
     })),
     "requestedAt",
@@ -816,7 +816,7 @@ function registerSocketHandlers(io) {
 
       try {
         socket.emit("connected", {
-          user: profile ? toPublicUser(profile) : me,
+          user: profile ? toPublicUser(profile, { relation: "self" }) : me,
           message: "Socket connected successfully.",
         });
         socket.emit("status:current", { status: presence.get(myId)?.status || "online" });
@@ -1004,7 +1004,7 @@ function registerSocketHandlers(io) {
         friendSince.markRequestNow(myId, target.id);
         usernameById.set(myId, me.username);
         emitToUser(io, target.id, "friend:request:incoming", {
-          from: enrichFriendEntry(myId),
+          from: enrichFriendEntry(myId, { relation: "other" }),
         });
         // Keep recipient's pending list in sync even if they missed the incoming event
         emitToUser(io, target.id, "friend:requests", getPendingList(target.id));
