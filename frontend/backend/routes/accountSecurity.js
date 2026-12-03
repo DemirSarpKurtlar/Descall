@@ -127,7 +127,7 @@ router.get("/security/overview", requireAuth, async (req, res) => {
       store.listTrusted(req.user.id),
       listSessions(req.user.id).catch(() => []),
     ]);
-    if (!user) return res.status(404).json({ error: "User not found." });
+    if (!user) return res.status(404).json(apiError("User not found."));
     const current = currentSession(sessions, req.user.sid);
     const currentHash = current?.deviceHash || null;
     const method = twoFactor.methodFor(user, totp);
@@ -166,11 +166,10 @@ router.get("/security/overview", requireAuth, async (req, res) => {
           current: Boolean(currentHash && d.device_hash === currentHash),
         })),
       },
-      sessionPlaces: (sessions || []).map((s) => ({ id: s.id, place: s.place || null })),
     });
   } catch (err) {
     console.error("[accountSecurity] overview:", err?.message || err);
-    return res.status(500).json({ error: "Internal server error." });
+    return res.status(500).json(apiError("Internal server error."));
   }
 });
 
@@ -182,12 +181,12 @@ router.put("/security/alerts", requireAuth, async (req, res) => {
     const saved = await store.savePrefs(req.user.id, clean.patch);
     if (!saved.ok) {
       if (saved.error === "not_ready") return notReady(res);
-      return res.status(500).json({ error: "Could not save. Try again." });
+      return res.status(500).json(apiError("Could not save. Try again."));
     }
     return res.json({ prefs: saved.prefs });
   } catch (err) {
     console.error("[accountSecurity] alerts:", err?.message || err);
-    return res.status(500).json({ error: "Internal server error." });
+    return res.status(500).json(apiError("Internal server error."));
   }
 });
 
@@ -201,7 +200,7 @@ router.post("/security/trusted-device", requireAuth, async (req, res) => {
       twoFactor.loadTotp(req.user.id).catch(() => null),
       listSessions(req.user.id).catch(() => []),
     ]);
-    if (!user) return res.status(404).json({ error: "User not found." });
+    if (!user) return res.status(404).json(apiError("User not found."));
     const current = currentSession(sessions, req.user.sid);
     if (!current?.deviceHash) {
       return res.status(400).json(apiError("This device can not be remembered. Sign in again from the app.", null, { code: "NO_DEVICE" }));
@@ -214,12 +213,12 @@ router.post("/security/trusted-device", requireAuth, async (req, res) => {
       : await store.untrustDevice(user.id, current.deviceHash);
     if (!out.ok) {
       if (out.error === "not_ready") return notReady(res);
-      return res.status(500).json({ error: "Could not save. Try again." });
+      return res.status(500).json(apiError("Could not save. Try again."));
     }
     return res.json({ trusted: trust, expiresAt: out.expiresAt || null });
   } catch (err) {
     console.error("[accountSecurity] trusted-device:", err?.message || err);
-    return res.status(500).json({ error: "Internal server error." });
+    return res.status(500).json(apiError("Internal server error."));
   }
 });
 
@@ -229,12 +228,12 @@ router.delete("/security/trusted-devices", requireAuth, async (req, res) => {
     const out = await store.clearTrusted(req.user.id);
     if (!out.ok) {
       if (out.error === "not_ready") return notReady(res);
-      return res.status(500).json({ error: "Could not save. Try again." });
+      return res.status(500).json(apiError("Could not save. Try again."));
     }
     return res.json({ cleared: true });
   } catch (err) {
     console.error("[accountSecurity] clear trusted:", err?.message || err);
-    return res.status(500).json({ error: "Internal server error." });
+    return res.status(500).json(apiError("Internal server error."));
   }
 });
 
@@ -285,10 +284,10 @@ async function providerSubject(req, res, provider) {
 router.post("/security/link/:provider", requireAuth, async (req, res) => {
   try {
     const provider = String(req.params.provider || "");
-    if (!model.PROVIDERS.includes(provider)) return res.status(404).json({ error: "Not found." });
+    if (!model.PROVIDERS.includes(provider)) return res.status(404).json(apiError("Not found."));
     if (limited(res, `acctsec:write:${req.user.id}`, WRITE_LIMIT)) return;
     const user = await loadUser(req.user.id);
-    if (!user) return res.status(404).json({ error: "User not found." });
+    if (!user) return res.status(404).json(apiError("User not found."));
     const column = provider === "google" ? "google_id" : "apple_sub";
     if (user[column]) return res.status(409).json(apiError("This sign-in is already linked.", null, { code: "ALREADY_LINKED" }));
     if (!(await stepUp(req, res, user))) return;
@@ -304,23 +303,23 @@ router.post("/security/link/:provider", requireAuth, async (req, res) => {
       .eq("id", user.id);
     if (error) {
       if (String(error.code) === "23505") return res.status(409).json(apiError("This account is already linked to another Descall account.", null, { code: "PROVIDER_IN_USE" }));
-      return res.status(500).json({ error: "Could not save. Try again." });
+      return res.status(500).json(apiError("Could not save. Try again."));
     }
     void security.onProviderChange({ req, user, provider, linked: true });
     return res.json({ linked: true, provider });
   } catch (err) {
     console.error("[accountSecurity] link:", err?.message || err);
-    return res.status(500).json({ error: "Internal server error." });
+    return res.status(500).json(apiError("Internal server error."));
   }
 });
 
 router.post("/security/unlink/:provider", requireAuth, async (req, res) => {
   try {
     const provider = String(req.params.provider || "");
-    if (!model.PROVIDERS.includes(provider)) return res.status(404).json({ error: "Not found." });
+    if (!model.PROVIDERS.includes(provider)) return res.status(404).json(apiError("Not found."));
     if (limited(res, `acctsec:write:${req.user.id}`, WRITE_LIMIT)) return;
     const user = await loadUser(req.user.id);
-    if (!user) return res.status(404).json({ error: "User not found." });
+    if (!user) return res.status(404).json(apiError("User not found."));
     const verdict = model.canUnlink(provider, {
       hasPassword: Boolean(user.password_hash),
       googleLinked: Boolean(user.google_id),
@@ -347,12 +346,12 @@ router.post("/security/unlink/:provider", requireAuth, async (req, res) => {
       }
     }
     const { error } = await supabase.from("users").update(patch).eq("id", user.id);
-    if (error) return res.status(500).json({ error: "Could not save. Try again." });
+    if (error) return res.status(500).json(apiError("Could not save. Try again."));
     void security.onProviderChange({ req, user, provider, linked: false });
     return res.json({ linked: false, provider });
   } catch (err) {
     console.error("[accountSecurity] unlink:", err?.message || err);
-    return res.status(500).json({ error: "Internal server error." });
+    return res.status(500).json(apiError("Internal server error."));
   }
 });
 
@@ -361,7 +360,7 @@ router.post("/security/freeze", requireAuth, async (req, res) => {
     const key = `acctsec:freeze:${req.user.id}`;
     if (rejectIfLimited(res, [peek(key, STEP_LIMIT)])) return;
     const user = await loadUser(req.user.id);
-    if (!user) return res.status(404).json({ error: "User not found." });
+    if (!user) return res.status(404).json(apiError("User not found."));
     const { password, confirmUsername } = req.body || {};
     if (user.password_hash) {
       if (typeof password !== "string" || !password) {
@@ -379,7 +378,7 @@ router.post("/security/freeze", requireAuth, async (req, res) => {
     const frozen = await security.freeze(user.id);
     if (!frozen.ok) {
       if (frozen.error === "not_ready") return notReady(res);
-      return res.status(500).json({ error: "Could not save. Try again." });
+      return res.status(500).json(apiError("Could not save. Try again."));
     }
     security.noteFrozen(user.id, true);
     // Signed out everywhere, this session too; sockets close at once.
@@ -390,7 +389,7 @@ router.post("/security/freeze", requireAuth, async (req, res) => {
     return res.json({ frozen: true });
   } catch (err) {
     console.error("[accountSecurity] freeze:", err?.message || err);
-    return res.status(500).json({ error: "Internal server error." });
+    return res.status(500).json(apiError("Internal server error."));
   }
 });
 

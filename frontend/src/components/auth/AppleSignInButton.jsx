@@ -16,7 +16,7 @@ async function sha256Hex(text) {
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-function AppleLogo() {
+export function AppleLogo() {
   return (
     <svg width="16" height="19" viewBox="0 0 814 1000" aria-hidden="true" focusable="false">
       <path
