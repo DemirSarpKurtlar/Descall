@@ -669,7 +669,15 @@ async function loadProfileCard(ctx, base) {
     ensureCosmeticsCached([base.id]).catch(() => {}),
   ]);
   const pub = getCachedPublicUser(base.id) || {};
+  // Settings v4 "Profil": the card is posted where everyone in the conversation reads it, so
+  // only the owner's "Herkes" fields go on it.
+  const priv = await require("./profilePrivacy").get(base.id).catch(() => null);
+  const hidden = require("./profileExtras").hiddenFields(priv?.visibility, "other", { known: Boolean(priv?.known) });
+  const expired = require("./profileExtras").statusExpired(priv?.expiresAt);
   const u = { ...base, ...(row || {}) };
+  if (hidden.includes("bio")) u.bio = null;
+  if (hidden.includes("status") || expired) u.custom_status = null;
+  if (hidden.includes("joined")) u.created_at = null;
   let roles = [];
   let isOwner = false;
   let isServerAdmin = false;
@@ -709,7 +717,7 @@ async function loadProfileCard(ctx, base) {
       equippedNameEffect: pub.equippedNameEffect || null,
       equippedBanner: pub.equippedBanner || null,
       equippedTitle: pub.equippedTitle || null,
-      equippedCountry: pub.equippedCountry || null,
+      equippedCountry: hidden.includes("country") ? null : pub.equippedCountry || null,
       equippedSpecialBadge: pub.equippedSpecialBadge || null,
       isAdmin: Boolean(u.is_admin),
     },

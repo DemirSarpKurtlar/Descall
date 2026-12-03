@@ -336,7 +336,9 @@ function refreshSeatProfile(io, userId, profile) {
     const entry = getParticipantEntry(call, uid);
     if (!entry?.member) continue;
     const next = { ...entry.member };
-    for (const key of SEAT_PROFILE_KEYS) next[key] = pub[key] ?? profile[key] ?? null;
+    // The public payload wins when it has the key (a friends-only country is null there on
+    // purpose, Settings > Profil); the raw profile only fills keys it does not carry.
+    for (const key of SEAT_PROFILE_KEYS) next[key] = Object.prototype.hasOwnProperty.call(pub, key) ? pub[key] ?? null : profile[key] ?? null;
     const displayName = pub.displayName || pub.display_name || profile.display_name || null;
     if (displayName) {
       next.displayName = displayName;

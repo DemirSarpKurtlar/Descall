@@ -128,6 +128,13 @@ async function buildExport(userId, { requestedBy = "self", now = new Date(), lan
   const { active_sessions: sessions, blocked_users: blocked, totp_enabled_at: totpOn, ...profile } = user;
   sections.profile = scrub({ ...profile, two_factor_app: Boolean(totpOn) });
   sections.sessions = cleanSessions(sessions);
+  // Settings v4 "Profil": links, field visibility and the status timer (defaults before 20261130p).
+  try {
+    const priv = await require("./profilePrivacy").get(userId, { force: true });
+    if (priv) sections.profileSettings = { links: priv.links, visibility: priv.visibility, customStatusExpiresAt: priv.expiresAt || null };
+  } catch {
+    /* best effort */
+  }
 
   const blockedNames = await namesById("users", blocked, "username");
   sections.blockedUsers = (Array.isArray(blocked) ? blocked : []).map((id) => ({ userId: id, username: blockedNames[id] || null }));

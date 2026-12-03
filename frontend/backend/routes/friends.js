@@ -467,7 +467,12 @@ router.get("/mutual/:username", requireAuth, async (req, res) => {
       return res.json({ mutualFriends: [], count: 0, mutualServers: [] });
     }
 
-    const mutualServers = await mutualServersFor(myId, targetUser.id).catch(() => []);
+    // Settings v4 "Profil": the owner can hide "Ortak sunucular" from their profile card.
+    const profileVis = require("../lib/profileVisibilityView");
+    const view = await profileVis.viewerContext(myId, targetUser.id).catch(() => null);
+    const serversAllowed = profileVis.sharedServersAllowed(view);
+    const mutualServers = serversAllowed ? await mutualServersFor(myId, targetUser.id).catch(() => []) : [];
+    const hiddenFlag = serversAllowed ? {} : { mutualServersHidden: true };
 
     // Fetch accepted friends of current user
     const { data: myRows } = await supabase
@@ -494,7 +499,7 @@ router.get("/mutual/:username", requireAuth, async (req, res) => {
     const mutualIds = [...myFriendIds].filter((id) => theirFriendIds.has(id));
 
     if (mutualIds.length === 0) {
-      return res.json({ mutualFriends: [], count: 0, mutualServers });
+      return res.json({ mutualFriends: [], count: 0, mutualServers, ...hiddenFlag });
     }
 
     const { data: mutualUsers } = await supabase
@@ -508,7 +513,7 @@ router.get("/mutual/:username", requireAuth, async (req, res) => {
       avatarUrl: u.avatar_url || null,
     }));
 
-    res.json({ mutualFriends, count: mutualFriends.length, mutualServers });
+    res.json({ mutualFriends, count: mutualFriends.length, mutualServers, ...hiddenFlag });
   } catch (err) {
     console.error("Mutual friends error:", err);
     res.status(500).json({ error: "Internal server error." });

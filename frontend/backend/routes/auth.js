@@ -1678,14 +1678,18 @@ router.get("/me", requireAuth, async (req, res) => {
       return res.status(401).json({ error: "This account is closed.", code: "account_closed" });
     }
 
-    const [equipped, premiumPlan] = await Promise.all([
+    const [equipped, premiumPlan, priv] = await Promise.all([
       shop.getEquippedCosmeticsForUser(user.id).catch(() => ({})),
       premiumBadges.planOf(user.id).catch(() => null),
+      // Settings v4 "Profil": own links, visibility and status timer (lib/profilePrivacy.js).
+      require("../lib/profilePrivacy").get(user.id).catch(() => null),
     ]);
     return res.status(200).json({
       user: {
-        ...toPublicUser(user),
+        ...toPublicUser(user, { relation: "self" }),
         premium_plan: premiumPlan,
+        profileVisibility: priv ? priv.visibility : null,
+        customStatusExpiresAt: priv?.expiresAt || null,
         birthDate: user.birth_date || null,
         email: user.email || null,
         emailVerified: Boolean(user.email_confirmed_at),
@@ -1723,6 +1727,10 @@ router.get("/me", requireAuth, async (req, res) => {
 router.get("/users/:userId", requireAuth, async (req, res) => {
   try {
     const { userId } = req.params;
+    // Settings v4 "Profil": "?as=public" on your own id = your profile as a stranger sees it
+    // (Profili önizle). Anyone else's profile follows its owner's visibility for this viewer.
+    const selfView = String(userId) === String(req.user.id);
+    const previewPublic = selfView && req.query?.as === "public";
     const { data: user, error } = await supabase
       .from("users")
       .select(
@@ -1733,13 +1741,15 @@ router.get("/users/:userId", requireAuth, async (req, res) => {
 
     if (error || !user) return res.status(404).json({ error: "User not found" });
 
-    const [equipped, premiumPlan] = await Promise.all([
+    const profileVis = require("../lib/profileVisibilityView");
+    const [equipped, premiumPlan, view] = await Promise.all([
       shop.getEquippedCosmeticsForUser(user.id).catch(() => ({})),
       premiumBadges.planOf(user.id).catch(() => null),
+      profileVis.viewerContext(req.user.id, user.id, { previewPublic }),
     ]);
-    return res.json({
+    const payload = {
       user: {
-        ...toPublicUser(user),
+        ...toPublicUser(user, { relation: "self" }),
         premium_plan: premiumPlan,
         createdAt: user.created_at,
         equippedAvatarFrame: equipped.avatarFrame || null,
@@ -1763,7 +1773,10 @@ router.get("/users/:userId", requireAuth, async (req, res) => {
         equippedVoiceTile: equipped.voiceTile || null,
         equippedJoinSound: equipped.joinSound || null,
       },
-    });
+    };
+    payload.user = profileVis.applyForViewer(payload.user, view);
+    if (!selfView) profileVis.countView(user.id, req.user.id, view);
+    return res.json(payload);
   } catch (err) {
     console.error("[AUTH] /users/:userId error:", err);
     return res.status(500).json({ error: "Internal server error." });
@@ -2388,7 +2401,7 @@ router.post("/username", requireAuth, async (req, res) => {
       }).catch(() => {});
     }
 
-    return res.json({ user: toPublicUser(profile || updated), token, previousUsername: user.username });
+    return res.json({ user: toPublicUser(profile || updated, { relation: "self" }), token, previousUsername: user.username });
   } catch (err) {
     console.error("[AUTH] username change error:", err);
     return res.status(500).json({ error: "Internal server error." });

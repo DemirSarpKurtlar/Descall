@@ -5,6 +5,9 @@
 const supabase = require("../db/supabase");
 const { friends, presence, usernameById, lastSeenByUserId } = require("../runtime/sharedState");
 const premiumBadges = require("./premium/badges");
+// Settings v4 "Profil": links, field visibility and the custom status timer (lib/profilePrivacy.js).
+const profilePrivacy = require("./profilePrivacy");
+const profileExtras = require("./profileExtras");
 
 /** userId -> profile row (+ optional equipped* cosmetics) */
 const userProfileById = new Map();
@@ -112,11 +115,19 @@ function pickVoiceCosmetics(profile) {
   return out;
 }
 
-function pickChatCosmetics(profile) {
+/**
+ * Chat cosmetics of a message author / member row. A country flag set to "Arkadaşlar"
+ * (Settings > Profil) is left out of payloads strangers can read (relation "other").
+ */
+function pickChatCosmetics(profile, { relation = "other" } = {}) {
   if (!profile) return {};
   const out = {};
   for (const key of CHAT_COSMETIC_KEYS) {
     if (profile[key]) out[key] = profile[key];
+  }
+  if (out.equippedCountry && relation === "other" && profile.id != null) {
+    const priv = profilePrivacy.peek(profile.id);
+    if (priv?.known && profileExtras.normalizeVisibility(priv.visibility).country === "friends") delete out.equippedCountry;
   }
   // Reaction burst is used on message reactions in chat
   if (profile.equippedReactionBurst) out.equippedReactionBurst = profile.equippedReactionBurst;
@@ -138,8 +149,24 @@ function preserveCosmetics(target, prev) {
   return target;
 }
 
-function toPublicUser(profile) {
+/**
+ * Public user payload. `relation` is who reads it: "self" and "friend" get every field,
+ * "other" (the default: presence rows, message authors, anything a stranger can see) only the
+ * fields the owner left on "Herkes" in Settings > Profil (lib/profileExtras.js applyVisibility).
+ */
+function toPublicUser(profile, { relation = "other" } = {}) {
   if (!profile) return null;
+  const priv = profilePrivacy.peek(profile.id);
+  return profileExtras.applyVisibility(basePublicUser(profile), {
+    visibility: priv?.visibility,
+    links: priv?.links || [],
+    expiresAt: priv?.expiresAt || null,
+    relation,
+    known: Boolean(priv?.known),
+  });
+}
+
+function basePublicUser(profile) {
   return {
     id: profile.id,
     username: profile.username,
@@ -244,11 +271,20 @@ async function loadUserProfile(userId, { withCosmetics = true } = {}) {
   // Prefer presence_status; fall back if column not migrated yet
   let data = null;
   let error = null;
+  const BASE_COLS = "id, username, avatar_url, display_name, bio, custom_status, banner_url, updated_at, presence_status, is_admin, created_at";
+  // Settings v4 columns ride on the same read (no extra query); a missing column (migration not
+  // applied) pauses them for 10 minutes and the base read runs once more.
+  const withPrivacy = profilePrivacy.columnsUsable();
   ({ data, error } = await supabase
     .from("users")
-    .select("id, username, avatar_url, display_name, bio, custom_status, banner_url, updated_at, presence_status, is_admin, created_at")
+    .select(withPrivacy ? `${BASE_COLS}, profile_visibility, profile_links, custom_status_expires_at` : BASE_COLS)
     .eq("id", userId)
     .single());
+  if (withPrivacy && error && isMissingColumnError(error)) {
+    profilePrivacy.markMissing();
+    ({ data, error } = await supabase.from("users").select(BASE_COLS).eq("id", userId).single());
+  }
+  if (withPrivacy && !error && data) profilePrivacy.rememberRow(data);
 
   // Only a missing column (migration not applied) earns the narrower second query; a slow or
   // failing database would otherwise get every profile read twice (DB incident 29 Nov 2026).
@@ -356,7 +392,8 @@ async function broadcastUserProfileUpdate(io, userId) {
     console.warn("[profile] socket.user sync failed:", err?.message || err);
   }
 
-  const payload = { user: toPublicUser(profile) };
+  // Sent to the owner and their friends only: friends see every field.
+  const payload = { user: toPublicUser(profile, { relation: "friend" }) };
 
   io.to(`user:${userId}`).emit("user:profile:updated", payload);
 
@@ -386,7 +423,22 @@ function publicPresenceStatus(status) {
   return status || "online";
 }
 
-function enrichFriendEntry(userId) {
+/**
+ * Roster / friend-list row. relation "friend" (default) for the friend list; "other" for rows
+ * a stranger reads (pending requests, an incoming request card): the owner's friends-only
+ * fields are left out there.
+ */
+function enrichFriendEntry(userId, { relation = "friend" } = {}) {
+  const row = enrichFriendRow(userId, relation);
+  if (relation !== "other") return row;
+  const priv = profilePrivacy.peek(userId);
+  const out = profileExtras.applyVisibility(row, { visibility: priv?.visibility, links: [], expiresAt: priv?.expiresAt, relation, known: Boolean(priv?.known) });
+  delete out.profileLinks;
+  delete out.profileHidden;
+  return out;
+}
+
+function enrichFriendRow(userId, relation) {
   const p = presence.get(userId);
   const cached = userProfileById.get(userId);
   const lastSeen = lastSeenByUserId.get(userId) || null;
@@ -408,7 +460,7 @@ function enrichFriendEntry(userId) {
     updated_at: cached?.updated_at || null,
     is_admin: admin,
     isAdmin: admin,
-    ...pickChatCosmetics(cached),
+    ...pickChatCosmetics(cached, { relation }),
     // Voice tile + join sound: DM / group call tiles of friends wear them.
     ...pickVoiceCosmetics(cached),
     premium_plan: premiumBadges.cachedPlan(userId),
