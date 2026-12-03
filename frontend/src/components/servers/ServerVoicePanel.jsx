@@ -47,7 +47,8 @@ import { anchorFromRect } from "../../lib/iosScreenBroadcastModel";
 import IosBroadcastShareChip from "../voice/IosBroadcastShareChip";
 import ScreenShareQualityPanel from "../voice/ScreenShareQualityPanel";
 import { useVideoPresence } from "../../hooks/useVideoPresence";
-import { shouldMirrorLocal, streamCameraTrack } from "../../lib/cameraFacing";
+import { mirrorLocalPreview, shouldMirrorLocal, streamCameraTrack } from "../../lib/cameraFacing";
+import useCameraMirrorPref from "../../hooks/useCameraMirrorPref";
 import { World3DButton, World3DStage, useWorld3DAvailable } from "../../world3d/World3DLauncher.jsx";
 import { subscribeActiveSpeakers } from "../../lib/activeSpeakers";
 import { SOCKET_URL } from "../../config/api";
@@ -195,6 +196,7 @@ const VoiceTile = memo(function VoiceTile({
   onExpandShare,
 }) {
   const t = useT();
+  const mirrorPref = useCameraMirrorPref();
   const videoRef = useRef(null);
   const [tileEl, setTileEl] = useState(null);
   const cameraStream = tile.cameraStream || null;
@@ -260,7 +262,7 @@ const VoiceTile = memo(function VoiceTile({
       {mountVideo ? (
         <video
           ref={videoRef}
-          className={`server-voice-tile-video tile-video-layer${showVideo ? " is-shown" : ""}${tile.isLocal && shouldMirrorLocal(streamCameraTrack(cameraStream)) ? " is-local-mirror" : ""}`}
+          className={`server-voice-tile-video tile-video-layer${showVideo ? " is-shown" : ""}${tile.isLocal && mirrorLocalPreview(shouldMirrorLocal(streamCameraTrack(cameraStream)), mirrorPref) ?" is-local-mirror" : ""}`}
           aria-hidden={showVideo ? undefined : "true"}
           autoPlay
           playsInline

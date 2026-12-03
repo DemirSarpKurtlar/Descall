@@ -1,5 +1,5 @@
 /**
- * Pure model for the iPhone Settings output field (IosCallOutputField.jsx).
+ * Pure model for the iPhone Settings output field (components/settings/v4/VoiceTab.jsx, iPhone app output picker).
  * live: a call / voice channel holds the native audio route right now; the
  * options are its routes and the value is what is really playing.
  * Otherwise: the default output for the next call ("" = system default).

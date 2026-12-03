@@ -13,6 +13,7 @@ import { MID_APP_I18N } from "./midApp.i18n.js";
 import { CONV_START_I18N } from "./convStart.i18n.js";
 import { SERVER_TEMPLATE_TOPICS_I18N } from "./serverTemplateTopics.i18n.js";
 import { AMP_RU } from "./profileMediaPicker.ru.js";
+import { S4V_RU } from "./voiceTab.ru.js";
 import { MSG4_RU } from "./msg4.ru.js";
 import { MSG5_RU } from "./msg5.ru.js";
 import { ACT_RU } from "./act.ru.js";
@@ -65,6 +66,7 @@ export const nested = {
   passkey: PASSKEY_RU,
   "premiumStory": PREMIUM_STORY_RU,
   "amp": AMP_RU,
+  "s4v": S4V_RU,
   "msg4": MSG4_RU,
   "a11y": {
     "chat": {

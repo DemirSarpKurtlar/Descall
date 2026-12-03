@@ -104,6 +104,60 @@ export function shouldMirrorLocal(track) {
   return trackFacing(track) !== FACING_ENVIRONMENT;
 }
 
+// ── "Ayna görüntü" (Settings > Ses ve Görüntü > Kamera önizlemesi) ──────
+//
+// Per device. On (the default) = the rule above: the front camera preview is
+// mirrored. Off = no local preview is mirrored. The back camera and screen
+// shares are never mirrored either way, and the sent track never is.
+
+export const MIRROR_PREF_KEY = "descall:cameraMirror";
+export const MIRROR_PREF_EVENT = "descall:camera-mirror";
+const mirrorListeners = new Set();
+
+function mirrorStorage() {
+  try {
+    return typeof localStorage !== "undefined" ? localStorage : null;
+  } catch {
+    return null;
+  }
+}
+
+export function readMirrorPreference(store = mirrorStorage()) {
+  try {
+    return store?.getItem(MIRROR_PREF_KEY) !== "0";
+  } catch {
+    return true;
+  }
+}
+
+export function writeMirrorPreference(on, store = mirrorStorage()) {
+  const next = Boolean(on);
+  try {
+    store?.setItem(MIRROR_PREF_KEY, next ? "1" : "0");
+  } catch {
+    /* private mode */
+  }
+  for (const fn of mirrorListeners) {
+    try {
+      fn(next);
+    } catch {
+      /* ignore */
+    }
+  }
+  return next;
+}
+
+export function subscribeMirrorPreference(fn) {
+  if (typeof fn !== "function") return () => {};
+  mirrorListeners.add(fn);
+  return () => mirrorListeners.delete(fn);
+}
+
+/** Local preview transform: the facing rule (`frontMirror`) and the person's choice. */
+export function mirrorLocalPreview(frontMirror, preference = readMirrorPreference()) {
+  return Boolean(frontMirror) && preference !== false;
+}
+
 /** First video track of a stream, or null. */
 export function streamCameraTrack(stream) {
   try {

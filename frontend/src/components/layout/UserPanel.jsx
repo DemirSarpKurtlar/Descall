@@ -3,13 +3,11 @@ import { isDesktopShell } from "../../lib/desktopShell.js";
 import { authedRequest } from "../../api/authedHttp";
 import { readReceiptsSetting, storeReceiptsSetting } from "../../lib/readReceipts";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import { X, Mic, Headphones, Bell, User, LogOut, Moon, Sun, ChevronRight, Palette, Volume2, Camera, Type, Upload, Check, MonitorSpeaker, AlertTriangle, Copy, Image as ImageIcon, RefreshCw, Globe, Shield, FileText, ShoppingBag, Mail, Monitor, CheckCircle2, UserX, KeyRound, Smile, Trash2, AtSign, Lock, Waveform, Ticket, Award, Sparkles, Pencil, Eye, Coins, Gift, Flame } from "../ui/Icon.jsx";
+import { X, Mic, Bell, User, LogOut, Moon, Sun, ChevronRight, Palette, Camera, Type, Upload, Check, MonitorSpeaker, AlertTriangle, Copy, Image as ImageIcon, RefreshCw, Globe, Shield, FileText, ShoppingBag, Mail, Monitor, CheckCircle2, UserX, KeyRound, Smile, Trash2, AtSign, Lock, Ticket, Award, Sparkles, Pencil, Eye, Coins, Gift, Flame } from "../ui/Icon.jsx";
 import { hapticError, hapticSuccess } from "../../lib/fluid/haptics";
 import AppearancePane from "../settings/AppearancePane";
 import DesktopUpdatePane from "../settings/DesktopUpdatePane";
 import VoiceShortcutsPane from "../settings/VoiceShortcutsPane";
-import IosCallOutputField from "../settings/IosCallOutputField";
-import { IOS_NATIVE } from "../../lib/iosCallKit";
 import { nativePlatform } from "../../lib/nativeIntents.js";
 import { hasDesktopUpdater } from "../../lib/desktopUpdateState.js";
 import { S3Glyph, S3Chevron } from "../settings/SettingsV3";
@@ -36,13 +34,6 @@ import { getMe } from "../../api/auth";
 import { useEdgeSwipeBack } from "../../hooks/useEdgeSwipeBack";
 import useModalFocus from "../../hooks/useModalFocus";
 import {
-  hasLiveVoiceCapture,
-  isNativeIosShell,
-  liveVoiceCaptureTrack,
-  micTestPlan,
-  shouldProbeMicForLabels,
-} from "../../lib/voiceCaptureRegistry";
-import {
   setEmail as apiSetEmail,
   requestEmailReauth,
   getTwoFactorStatus,
@@ -66,7 +57,7 @@ import { useGlassShell } from "./glass/GlassShell";
 import { useGlassDesktop } from "../../hooks/useGlassDesktop";
 import { nativeShellPlatform } from "../../lib/glassDesktop";
 import DataExportCard from "../settings/DataExportCard.jsx";
-import JoinSoundSettings from "../voice/JoinSoundSettings.jsx";
+import VoiceTab from "../settings/v4/VoiceTab.jsx";
 import TwoFactorCard from "../settings/TwoFactorCard.jsx";
 import PasskeyEntry from "../passkeys/center/PasskeyEntry.jsx";
 // Draft A "Güvenlik kontrol merkezi": Ayarlar > Güvenlik > Passkey'ler (wide sub-page).
@@ -110,8 +101,7 @@ import {
   preloadNoiseSuppression,
   setNoiseMode,
 } from "../../lib/noiseSuppression";
-import { PTT_ACCELERATORS, readVoiceProfile, writeVoiceProfile } from "../../lib/voiceProfile";
-import RangeSlider from "../../premium/ui/RangeSlider.jsx";
+import { readVoiceProfile, writeVoiceProfile } from "../../lib/voiceProfile";
 import { useRumView } from "../../lib/perf/useRumTiming.js";
 import { platformHeaders } from "../../plus2/platform.js";
 const ProfileGifNote = lazy(() => import("../../plus2/ProfileGifNote.jsx"));
@@ -1145,22 +1135,11 @@ const UserPanel = forwardRef(function UserPanel({
   );
 
   /* ── Voice & Video ── */
-  const [audioInputs, setAudioInputs] = useState([]);
-  const [audioOutputs, setAudioOutputs] = useState([]);
-  const [videoInputs, setVideoInputs] = useState([]);
   const [selectedAudioIn, setSelectedAudioIn] = useState(stored.selectedAudioIn || "");
   const [selectedAudioOut, setSelectedAudioOut] = useState(stored.selectedAudioOut || "");
   const [selectedVideoIn, setSelectedVideoIn] = useState(stored.selectedVideoIn || "");
   const [voiceProfile, setVoiceProfileState] = useState(() => readVoiceProfile());
   const [noiseEngine, setNoiseEngine] = useState(() => getNoiseSuppressionEngine());
-  const [micTestLevel, setMicTestLevel] = useState(0);
-  const [micTesting, setMicTesting] = useState(false);
-  const [hearYourself, setHearYourself] = useState(false);
-  const micAnalyserRef = useRef(null);
-  const micStreamRef = useRef(null);
-  const micTestOwnsSessionRef = useRef(false);
-  const micRafRef = useRef(null);
-  const micCtxRef = useRef(null);
   const electronApp = isDesktopShell();
   // The desktop app and the iOS / Android apps are not "this browser" (copy in Bildirimler and
   // Ses ve Görüntü).
@@ -1237,132 +1216,6 @@ const UserPanel = forwardRef(function UserPanel({
       setSoundEnabled("callReject", v);
     } catch { /* audio not ready */ }
   };
-
-  const refreshDevices = useCallback(async () => {
-    try {
-      let devices = await navigator.mediaDevices.enumerateDevices();
-      // Unlock device labels with a throwaway capture only when nothing else is
-      // using the microphone: during a call (and always in the iOS app) a
-      // second capture interrupts the call's mic and the others stop hearing you.
-      if (
-        navigator.mediaDevices?.getUserMedia &&
-        shouldProbeMicForLabels({
-          devices,
-          nativeIos: isNativeIosShell(),
-          liveCapture: hasLiveVoiceCapture(),
-        })
-      ) {
-        try {
-          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          stream.getTracks().forEach((t) => t.stop());
-          devices = await navigator.mediaDevices.enumerateDevices();
-        } catch {
-          /* permission denied or no input device, keep the list we have */
-        }
-      }
-      setAudioInputs(devices.filter((d) => d.kind === "audioinput"));
-      setAudioOutputs(devices.filter((d) => d.kind === "audiooutput"));
-      setVideoInputs(devices.filter((d) => d.kind === "videoinput"));
-    } catch (err) {
-      console.warn("Device enumeration failed:", err?.message || err);
-    }
-  }, []);
-
-  const startMicTest = useCallback(async () => {
-    if (micStreamRef.current) return;
-    try {
-      const { acquireVoiceMicStream, getNoiseSuppressionOutputTrack } = await import(
-        "../../lib/noiseSuppression"
-      );
-      const callTrack = getNoiseSuppressionOutputTrack() || liveVoiceCaptureTrack();
-      const plan = micTestPlan({ callTrack });
-      let stream;
-      if (plan.mode === "clone") {
-        // In a call: meter a copy of the call's own track. Opening a new
-        // capture would replace the call's noise suppression session (and on
-        // iOS interrupt the call's microphone).
-        stream = new MediaStream([callTrack.clone()]);
-      } else {
-        stream = await acquireVoiceMicStream({
-          ...(selectedAudioIn ? { audio: { deviceId: { exact: selectedAudioIn } } } : {}),
-          video: false,
-          applyStoredMute: false,
-          voiceCapture: false,
-        });
-      }
-      micTestOwnsSessionRef.current = plan.ownsSession;
-      micStreamRef.current = stream;
-      setMicTesting(true);
-      setNoiseEngine(getNoiseSuppressionEngine());
-      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      micCtxRef.current = audioCtx;
-      const src = audioCtx.createMediaStreamSource(stream);
-      const analyser = audioCtx.createAnalyser();
-      analyser.fftSize = 64;
-      src.connect(analyser);
-      micAnalyserRef.current = analyser;
-
-      const data = new Uint8Array(analyser.frequencyBinCount);
-      const tick = () => {
-        analyser.getByteFrequencyData(data);
-        const avg = data.reduce((a, b) => a + b, 0) / data.length;
-        setMicTestLevel(avg);
-        micRafRef.current = requestAnimationFrame(tick);
-      };
-      tick();
-    } catch {
-      setMicTesting(false);
-    }
-  }, [selectedAudioIn]);
-
-  const stopMicTest = useCallback(() => {
-    if (micRafRef.current) cancelAnimationFrame(micRafRef.current);
-    const hadTest = Boolean(micStreamRef.current);
-    const ownsSession = micTestOwnsSessionRef.current;
-    micTestOwnsSessionRef.current = false;
-    micStreamRef.current?.getTracks().forEach((t) => t.stop());
-    micStreamRef.current = null;
-    micAnalyserRef.current = null;
-    try { micCtxRef.current?.close(); } catch { /* ignore */ }
-    micCtxRef.current = null;
-    setMicTestLevel(0);
-    setMicTesting(false);
-    // Only tear down the noise suppression session the test itself opened.
-    // Closing Settings or leaving the voice tab used to dispose the call's
-    // session too, and the call went silent.
-    if (!hadTest || !ownsSession) return;
-    import("../../lib/noiseSuppression")
-      .then(({ disposeNoiseSuppressionSession }) => {
-        disposeNoiseSuppressionSession({ stopRaw: true });
-      })
-      .catch(() => {});
-  }, []);
-
-  useEffect(() => () => stopMicTest(), [stopMicTest]);
-
-  useEffect(() => {
-    const ctx = micCtxRef.current;
-    const analyser = micAnalyserRef.current;
-    if (!micTesting || !hearYourself || !ctx || !analyser) return undefined;
-    const gain = ctx.createGain();
-    gain.gain.value = 0.35;
-    analyser.connect(gain);
-    gain.connect(ctx.destination);
-    return () => {
-      try { gain.disconnect(); } catch { /* ignore */ }
-    };
-  }, [hearYourself, micTesting]);
-
-  /* Only probe media devices when the Voice tab is open */
-  useEffect(() => {
-    if (activeTab !== "voice") {
-      stopMicTest();
-      return undefined;
-    }
-    refreshDevices();
-    navigator.mediaDevices?.addEventListener?.("devicechange", refreshDevices);
-    return () => navigator.mediaDevices?.removeEventListener?.("devicechange", refreshDevices);
-  }, [activeTab, refreshDevices, stopMicTest]);
 
   useEffect(() => {
     if (!me) return;
@@ -2896,210 +2749,28 @@ const UserPanel = forwardRef(function UserPanel({
         );
 
       case "voice":
+        // Settings v4 "Ses ve Görüntü" (owner pick draft A): components/settings/v4/VoiceTab.jsx.
+        // It owns the device lists, the mic test and the camera preview; `active` is false on the
+        // phone menu so every stream it started stops there too.
         return (
-          <div className="us-tab">
-            <p className="us-lead">{appShell ? t("uset.lead.voiceApp") : t("Pick the devices used for calls on this browser.")}</p>
-            <section className="us-section">
-              <div className="us-card us-form">
-                <label className="us-field">
-                  <span><Mic size={13} /> {t("Microphone")}</span>
-                  <select value={selectedAudioIn} onChange={(e) => setSelectedAudioIn(e.target.value)}>
-                    <option value="">{t("System default")}</option>
-                    {audioInputs.map((d) => (
-                      <option key={d.deviceId} value={d.deviceId}>
-                        {d.label || `Microphone ${d.deviceId.slice(0, 6)}`}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                {IOS_NATIVE ? (
-                  // iPhone app: WKWebView lists no outputs; the native router does (earpiece / speaker / Bluetooth).
-                  <IosCallOutputField />
-                ) : (
-                  <label className="us-field">
-                    <span><Headphones size={13} /> {t("Speaker")}</span>
-                    <select value={selectedAudioOut} onChange={(e) => setSelectedAudioOut(e.target.value)}>
-                      <option value="">{t("System default")}</option>
-                      {audioOutputs.map((d) => (
-                        <option key={d.deviceId} value={d.deviceId}>
-                          {d.label || `Speaker ${d.deviceId.slice(0, 6)}`}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                )}
-                <label className="us-field">
-                  <span><Camera size={13} /> {t("Camera")}</span>
-                  <select value={selectedVideoIn} onChange={(e) => setSelectedVideoIn(e.target.value)}>
-                    <option value="">{t("System default")}</option>
-                    {videoInputs.map((d) => (
-                      <option key={d.deviceId} value={d.deviceId}>
-                        {d.label || `Camera ${d.deviceId.slice(0, 6)}`}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <button type="button" className="us-btn ghost" onClick={refreshDevices}>
-                  <RefreshCw size={14} /> {t("Refresh devices")}
-                </button>
-              </div>
-            </section>
-
-            <section className="us-section">
-              <h4 className="us-section-label">{t("Noise suppression")}</h4>
-              <div className="us-card stack">
-                <SettingRow
-                  icon={Waveform}
-                  title={t("AI noise suppression")}
-                  description={t("Cleans up keyboard, fan and background noise.")}
-                >
-                  <div className="us-btn-row">
-                    {[
-                      ["off", "Noise: off"],
-                      ["on", "Noise: on"],
-                      ["strong", "Noise: strong"],
-                    ].map(([mode, label]) => (
-                      <button
-                        key={mode}
-                        type="button"
-                        className={`us-btn ${voiceProfile.noiseMode === mode ? "primary" : "ghost"}`}
-                        onClick={() => patchVoice({ noiseMode: mode })}
-                      >
-                        {t(label)}
-                      </button>
-                    ))}
-                  </div>
-                </SettingRow>
-                {/* UI audit #38: a plain status line aligned with the row text; the
-                    engine name stays out of the copy (hover title only). */}
-                {voiceProfile.noiseMode !== "off" ? (
-                  <p className="us-row-desc us-row-status" title={noiseEngine || undefined}>
-                    {noiseEngine ? t("Noise suppression is on") : t("Ready")}
-                  </p>
-                ) : null}
-                <SettingRow
-                  icon={Headphones}
-                  title={t("Echo cancellation")}
-                  description={t("Removes echo from speakers. Leave this on unless you are using headphones and the processing sounds hollow.")}
-                >
-                  <Toggle
-                    value={voiceProfile.echoCancellation !== false}
-                    onChange={(value) => patchVoice({ echoCancellation: value })}
-                    label={t("Echo cancellation")}
-                  />
-                </SettingRow>
-                <SettingRow
-                  icon={Volume2}
-                  title={t("Auto gain control")}
-                  description={t("Keeps your voice at an even level.")}
-                >
-                  <Toggle
-                    value={voiceProfile.autoGainControl !== false}
-                    onChange={(value) => patchVoice({ autoGainControl: value })}
-                    label={t("Auto gain control")}
-                  />
-                </SettingRow>
-                <label className="us-field us-field-inset">
-                  <span>{t("Input sensitivity")}</span>
-                  <RangeSlider
-                    min={0}
-                    max={100}
-                    value={Number(voiceProfile.inputSensitivity) || 0}
-                    onChange={(value) => patchVoice({ inputSensitivity: Math.round(value) })}
-                    label={t("Input sensitivity")}
-                    valueText={`${Math.round(Number(voiceProfile.inputSensitivity) || 0)}%`}
-                  />
-                </label>
-                <p className="us-row-desc us-field-inset-hint">
-                  {t("Raise this if people miss quiet speech. Lower it if background noise lights the ring.")}
-                </p>
-              </div>
-            </section>
-
-            <JoinSoundSettings SettingRow={SettingRow} Toggle={Toggle} />
-
-            <section className="us-section">
-              <h4 className="us-section-label">{t("Microphone test")}</h4>
-              <div className="us-card us-mic-test">
-                <div className="us-mic-bar">
-                  <div
-                    className="us-mic-fill"
-                    style={{ width: `${Math.min((micTestLevel * 100) / 255, 100)}%` }}
-                  />
-                </div>
-                <SettingRow
-                  icon={Headphones}
-                  title={t("Hear yourself")}
-                  description={t("Plays your mic back while the test is running. Use headphones.")}
-                >
-                  <Toggle value={hearYourself} onChange={setHearYourself} label={t("Hear yourself")} />
-                </SettingRow>
-                <div className="us-btn-row">
-                  {!micTesting ? (
-                    <button type="button" className="us-btn primary" onClick={startMicTest}>
-                      <Mic size={14} /> {t("Test mic")}
-                    </button>
-                  ) : (
-                    <button type="button" className="us-btn ghost" onClick={stopMicTest}>
-                      {t("Stop")}
-                    </button>
-                  )}
-                </div>
-              </div>
-            </section>
-
-            {electronApp ? (
-              <section className="us-section">
-                <h4 className="us-section-label">{t("Push-to-talk")}</h4>
-                <div className="us-card stack">
-                  <SettingRow
-                    icon={Mic}
-                    title={t("Push-to-talk")}
-                    description={t("Hold the key to talk while Descall is focused.")}
-                  >
-                    <Toggle
-                      value={Boolean(voiceProfile.pushToTalk)}
-                      onChange={(value) => patchVoice({ pushToTalk: value })}
-                      label={t("Push-to-talk")}
-                    />
-                  </SettingRow>
-                  {voiceProfile.pushToTalk ? (
-                    <label className="us-field">
-                      <span>{t("Push-to-talk key")}</span>
-                      <select
-                        value={voiceProfile.pttAccelerator}
-                        onChange={(event) => patchVoice({ pttAccelerator: event.target.value })}
-                      >
-                        {PTT_ACCELERATORS.map((item) => (
-                          <option key={item.id} value={item.id}>{item.label}</option>
-                        ))}
-                      </select>
-                    </label>
-                  ) : null}
-                </div>
-              </section>
-            ) : null}
-            {/* The old Ses Efektleri tab (owner, 29 Nov 2026): its two switches live here now. */}
-            <section className="us-section" data-testid="voice-app-sounds">
-              <h4 className="us-section-label">{t("settings.soundEffects")}</h4>
-              <div className="us-card stack">
-                <SettingRow
-                  icon={Bell}
-                  title={t("Message sounds")}
-                  description={t("Play a sound when a new message arrives")}
-                >
-                  <Toggle value={msgSounds} onChange={handleMsgSounds} label={t("Message sounds")} />
-                </SettingRow>
-                <SettingRow
-                  icon={Volume2}
-                  title={t("Call sounds")}
-                  description={t("Ring and call connection sounds")}
-                >
-                  <Toggle value={callSounds} onChange={handleCallSounds} label={t("Call sounds")} />
-                </SettingRow>
-              </div>
-            </section>
-          </div>
+          <VoiceTab
+            active={showDetail}
+            desktopApp={electronApp}
+            displayName={me?.displayName || me?.display_name || me?.username || ""}
+            selectedAudioIn={selectedAudioIn}
+            setSelectedAudioIn={setSelectedAudioIn}
+            selectedAudioOut={selectedAudioOut}
+            setSelectedAudioOut={setSelectedAudioOut}
+            selectedVideoIn={selectedVideoIn}
+            setSelectedVideoIn={setSelectedVideoIn}
+            voiceProfile={voiceProfile}
+            patchVoice={patchVoice}
+            noiseEngine={noiseEngine}
+            msgSounds={msgSounds}
+            callSounds={callSounds}
+            onMsgSounds={handleMsgSounds}
+            onCallSounds={handleCallSounds}
+          />
         );
 
       default:

@@ -31,7 +31,18 @@ export function defaultVoiceProfile() {
     inputSensitivity: 45,
     pushToTalk: false,
     pttAccelerator: "mod+shift+m",
+    // Push-to-talk "Bırakma gecikmesi": the mic stays open this long after the key is let go.
+    pttReleaseDelayMs: 0,
   };
+}
+
+export const PTT_RELEASE_DELAY_MAX_MS = 1000;
+
+/** 0..1000 ms in 10 ms steps; anything unreadable is 0 (release at once). */
+export function clampReleaseDelay(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return 0;
+  return Math.max(0, Math.min(PTT_RELEASE_DELAY_MAX_MS, Math.round(n / 10) * 10));
 }
 
 function storage() {
@@ -62,6 +73,7 @@ export function readVoiceProfile() {
         autoGainControl: parsed?.autoGainControl !== false,
         inputSensitivity: clampSensitivity(parsed?.inputSensitivity),
         pushToTalk: Boolean(parsed?.pushToTalk),
+        pttReleaseDelayMs: clampReleaseDelay(parsed?.pttReleaseDelayMs),
         pttAccelerator: PTT_ACCELERATORS.some((item) => item.id === parsed?.pttAccelerator)
           ? parsed.pttAccelerator
           : base.pttAccelerator,
@@ -82,6 +94,7 @@ export function writeVoiceProfile(patch) {
   next.echoCancellation = next.echoCancellation !== false;
   next.autoGainControl = next.autoGainControl !== false;
   next.pushToTalk = Boolean(next.pushToTalk);
+  next.pttReleaseDelayMs = clampReleaseDelay(next.pttReleaseDelayMs);
   if (!PTT_ACCELERATORS.some((item) => item.id === next.pttAccelerator)) {
     next.pttAccelerator = defaultVoiceProfile().pttAccelerator;
   }

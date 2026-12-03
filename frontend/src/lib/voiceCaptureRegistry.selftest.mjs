@@ -61,8 +61,9 @@ assert.equal(isNativeIosShell(null), false);
 // Wiring: the bugs were in these call sites.
 const here = dirname(fileURLToPath(import.meta.url));
 const read = (p) => readFileSync(join(here, p), "utf8");
-const panel = read("../components/layout/UserPanel.jsx");
-const stopBody = panel.slice(panel.indexOf("const stopMicTest = useCallback"), panel.indexOf("useEffect(() => () => stopMicTest()"));
+// Settings > Ses ve Görüntü moved to components/settings/v4/VoiceTab.jsx (Settings v4).
+const panel = read("../components/settings/v4/VoiceTab.jsx");
+const stopBody = panel.slice(panel.indexOf("const stopMicTest = useCallback"), panel.indexOf("// Hear yourself"));
 assert.ok(stopBody.length > 0, "stopMicTest found");
 assert.match(
   stopBody,

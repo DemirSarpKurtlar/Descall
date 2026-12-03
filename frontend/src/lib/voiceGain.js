@@ -16,8 +16,29 @@
 
 import { registerSinkContext, registerSinkElement } from "./callAudioDevices.js";
 import { forgetVoiceElement, registerVoiceContext } from "./voicePlayback.js";
+import { effectivePlaybackGain, outputGainFactor, subscribeOutputVolume } from "./outputVolume.js";
 
 const graphs = new WeakMap();
+// Speaker volume (Settings > Ses ve Görüntü): each element's own level is kept
+// so a master change re-applies level x master to everything still playing.
+const requested = new Map();
+let masterSubscribed = false;
+
+/** Elements that left the page without releasePlaybackGain(). */
+function pruneRequested() {
+  for (const el of requested.keys()) {
+    if (el && el.isConnected === false && !el.srcObject) requested.delete(el);
+  }
+}
+
+function followMaster() {
+  if (masterSubscribed) return;
+  masterSubscribed = true;
+  subscribeOutputVolume(() => {
+    pruneRequested();
+    for (const [el, level] of requested) setElementLevel(el, effectivePlaybackGain(level));
+  });
+}
 
 /** Brick-wall limiter just under full scale (DynamicsCompressorNode values). */
 export const BOOST_LIMITER = Object.freeze({
@@ -43,6 +64,15 @@ export function applyPlaybackGain(el, gain) {
   if (!el) return level;
   // Every remote-audio element passes through here: follow the chosen speaker.
   registerSinkElement(el);
+  if (requested.size > 32) pruneRequested();
+  requested.set(el, level);
+  followMaster();
+  setElementLevel(el, effectivePlaybackGain(level, outputGainFactor()));
+  return level;
+}
+
+/** Plays `el` at `level` (0..2): element volume up to 100 %, a limited gain graph above. */
+function setElementLevel(el, level) {
   const existing = graphs.get(el);
   if (!existing && level <= 1) {
     el.volume = level;
@@ -91,6 +121,7 @@ export function applyPlaybackGain(el, gain) {
 /** The element is going away (peer left, call ended): close its boost graph. */
 export function releasePlaybackGain(el) {
   forgetVoiceElement(el);
+  requested.delete(el);
   const graph = el ? graphs.get(el) : null;
   if (!graph) return false;
   graphs.delete(el);

@@ -8,6 +8,7 @@ import { PREMIUM_STORY_TR } from "./premiumStory.tr.js";
 import { PREMIUM_AUDIO_TR } from "./premiumAudio.tr.js";
 import { WORLD3D_TR } from "./world3d.tr.js";
 import { AMP_TR } from "./profileMediaPicker.tr.js";
+import { S4V_TR } from "./voiceTab.tr.js";
 import { MSG4_TR } from "./msg4.tr.js";
 import { A11Y_TR } from "./a11y.tr.js";
 import { MSG5_TR } from "./msg5.tr.js";
@@ -109,6 +110,7 @@ export const nested = {
   promo: PROMO_TR,
   nc: NC_TR,
   amp: AMP_TR,
+  s4v: S4V_TR,
   msg4: MSG4_TR,
   a11y: A11Y_TR,
   msg5: MSG5_TR,
