@@ -73,7 +73,16 @@ function onScene(scene, handler) {
 }
 
 export function bindDmCallQa(api) {
-  return onScene("dm-call", (detail) => {
+  // `dm-call-share`: start / stop a screen share in the live QA call ({ remote, local }).
+  const stopShare = onScene("dm-call-share", (detail) => {
+    const remote = detail.remote ? paint(detail.screenColor || "#2d3f66", "", "screen") : null;
+    api.setRemoteScreenStream?.(remote);
+    api.setRemoteScreenSharing?.(Boolean(remote));
+    const local = detail.local ? paint(detail.localScreenColor || "#3c2d66", "", "screen") : null;
+    api.setScreenStream?.(local);
+    api.setScreenSharing(Boolean(local));
+  });
+  const stopCall = onScene("dm-call", (detail) => {
     if (detail.end) {
       api.modeRef.current = null;
       api.setMode(null);
@@ -117,6 +126,10 @@ export function bindDmCallQa(api) {
       api.remoteVideoRef.current.play?.().catch(() => {});
     }
   });
+  return () => {
+    stopShare();
+    stopCall();
+  };
 }
 
 export function bindGroupCallQa(api) {
