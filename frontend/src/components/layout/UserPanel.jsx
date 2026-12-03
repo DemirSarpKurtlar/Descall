@@ -3486,15 +3486,13 @@ const UserPanel = forwardRef(function UserPanel({
         ) : null}
 
         <div className="us-main-body">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={activeTab}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.16 }}
-              className="us-main-scroll"
-            >
+          {/* The pane never waits for an animation to finish before it shows the tab (owner
+              report Dec 2026: on iPhone, Seri ve görevler / Cüzdan / Mağaza / Descall+ stayed
+              blank). It used AnimatePresence mode="wait" with an opacity exit: while animations
+              were paused (another app's picture in picture, app idle) the old tab's exit never
+              completed, so the new tab never mounted. Now the keyed pane mounts at once and only
+              slides in (transform, no opacity), so a paused animation can never hide it. */}
+          <div key={activeTab} className="us-main-scroll us-pane-in">
               {/* UI audit #40 / #152: Hesabım and Görünüm get the same left-aligned
                   page title as every other desktop settings page. */}
               {!isMobile && !(activeTab === "security" && pkCenter) && (
@@ -3503,8 +3501,7 @@ const UserPanel = forwardRef(function UserPanel({
               <ErrorBoundary scope="pane" resetKey={activeTab}>
                 {renderTab()}
               </ErrorBoundary>
-            </motion.div>
-          </AnimatePresence>
+          </div>
         </div>
       </section>
     </motion.div>

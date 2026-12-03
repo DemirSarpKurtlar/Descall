@@ -5572,7 +5572,13 @@ export default function App() {
     // Token still present on an app deep-link (e.g. /friends): never dump to
     // marketing, keep the boot skeleton. Hard refresh used to Navigate → "/"
     // while descall_token remained, which looked like a session drop.
-    if (getToken() && isAuthenticatedAppPath(location.pathname)) {
+    // The phone apps and the desktop shells start on "/", not an app path: with a stored
+    // token they used to paint AuthView until /auth/me answered, the native launch splash
+    // took that paint as "app is up" and faded out onto the old sign-in screen, then the app
+    // replaced it (owner report Dec 2026, iPhone + Android). A token means a session check is
+    // running (lib/bootSessionCheck.js: 401/403 clears the token and AuthView follows, a
+    // network failure shows BootErrorScreen), so keep the boot skeleton until it answers.
+    if (getToken() && (isAuthenticatedAppPath(location.pathname) || nativeOrDesktop)) {
       return (
         <>
           <TitleBar />
