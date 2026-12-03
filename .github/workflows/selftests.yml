@@ -52,7 +52,7 @@ jobs:
     runs-on: ubuntu-latest
     # 20 e2e steps took 13.5-15 min after the member list and sign-up card e2e were added;
     # 15 cut off a passing run at step 20 (2026-11-28). 25 leaves room without hiding a hang
-    # (each step still has its own script timeouts).
+    # (each step still has its own script timeouts). Raised to 45 on 2026-12-03: the Settings v4 suites pushed a passing run past 25.
     timeout-minutes: 45
     defaults:
       run:
