@@ -255,6 +255,7 @@ import CallTapCardView from "./components/voice/CallTapCard";
 import { isCallTap, resolveCallTap } from "./lib/callTap";
 import { openAdminPanelWindow } from "./components/admin/adminNav.js";
 import { setDraftOwner } from "./lib/messageDrafts";
+import { typingIndicatorEnabled } from "./lib/privacyPrefs";
 import ChatSheetsHost from "./components/chat/ChatSheetsHost";
 import { allowNotify } from "./lib/notifyPrefs";
 import { applyPeerRead } from "./lib/readReceipts";
@@ -4961,10 +4962,12 @@ export default function App() {
   });
 
   const emitTypingDmStart = (toUserId) => {
+    if (!typingIndicatorEnabled()) return; // Ayarlar › Gizlilik › "Yazıyor göstergesi"
     socketRef.current?.emit("typing:start", { context: "dm", toUserId });
   };
   const emitTypingChannelStart = (channelId) => {
     if (!channelId) return;
+    if (!typingIndicatorEnabled()) return; // Ayarlar › Gizlilik › "Yazıyor göstergesi"
     socketRef.current?.emit("typing:start", { context: "server", channelId });
   };
   const emitTypingChannelStop = (channelId) => {
@@ -4975,6 +4978,7 @@ export default function App() {
     socketRef.current?.emit("typing:stop", { context: "dm", toUserId });
   };
   const emitTypingGroupStart = (groupId) => {
+    if (!typingIndicatorEnabled()) return; // Ayarlar › Gizlilik › "Yazıyor göstergesi"
     socketRef.current?.emit("typing:start", { context: "group", groupId });
   };
   const emitTypingGroupStop = (groupId) => {

@@ -4,7 +4,9 @@ const supabase = require('../db/supabase');
 const { friends: friendsMap, presence: presenceMap } = require('../runtime/sharedState');
 const { normalizeActivityType } = require('../lib/activityKind');
 
-const VALID_PRIVACY = new Set(['friends', 'only-me', 'hidden']);
+const VALID_PRIVACY = new Set(['friends', 'servers', 'only-me', 'hidden']);
+// Who sees what: lib/privacyRules.mjs, loaded through lib/privacySettings.js.
+const privacy = require('../lib/privacySettings');
 
 /**
  * Retrieve the friend IDs for a given user from Supabase.
@@ -56,8 +58,7 @@ function friendRooms(friendIds) {
   return [...(friendIds || [])].filter(Boolean).map((id) => `user:${id}`);
 }
 
-function broadcastPresenceToFriends(io, userId, username, presencePayload, friendIds, privacy) {
-  if (privacy === 'hidden' || privacy === 'only-me') return;
+function broadcastPresenceToFriends(io, userId, username, presencePayload, friendIds) {
   const rooms = friendRooms(friendIds);
   if (!rooms.length) return;
   io.to(rooms).emit('activity:friend:update', { userId, username, ...presencePayload });
@@ -74,9 +75,11 @@ function registerActivityHandlers(io, socket) {
   const myId = me.id;
 
   // ─── activity:update ────────────────────────────────────────────────────────
+  // Gizlilik (lib/privacyRules.mjs): a kind that is switched off or an app on the
+  // "never share" list is neither stored nor sent (the client already holds it back;
+  // this is the server's own check). Audience nobody / invisible: stored, never sent.
   socket.on('activity:update', async ({ appName, appType, displayName, startedAt } = {}) => {
     if (!appName || typeof appName !== 'string') return;
-    console.log(`[activity:update] ${me.username} -> "${appName}" (${appType})`);
 
     const payload = {
       app_name:     String(appName).slice(0, 100),
@@ -86,35 +89,30 @@ function registerActivityHandlers(io, socket) {
       updated_at:   new Date().toISOString(),
     };
 
+    const [{ activityShareable, broadcastPlan }, { settings }] = await Promise.all([
+      privacy.rules(),
+      privacy.loadActivitySettings(myId),
+    ]);
+    if (!activityShareable(payload, settings)) {
+      await supabase.from('user_presence').delete().eq('user_id', myId);
+      broadcastPresenceClear(io, myId, await getFriendIds(myId));
+      return;
+    }
+
     // Non-blocking DB persist — broadcast must not wait on this
     supabase.from('user_presence')
       .upsert({ user_id: myId, ...payload, is_manual: false }, { onConflict: 'user_id' })
       .then(({ error }) => { if (error) console.error('[activity:update] upsert error:', error.message); });
 
-    // Fetch privacy setting — default 'friends' if table missing (42P01) or no row (PGRST116)
-    const { data: settings, error: settingsErr } = await supabase
-      .from('user_activity_settings')
-      .select('privacy')
-      .eq('user_id', myId)
-      .maybeSingle();
-
-    if (settingsErr && !['PGRST116', '42P01'].includes(settingsErr.code)) {
-      console.error('[activity:update] settings error:', settingsErr.message);
-    }
-
-    const privacy = settings?.privacy ?? 'friends';
-    if (privacy === 'hidden' || privacy === 'only-me') return;
-    if (isInvisible(myId)) return;
-
+    if (broadcastPlan({ settings, activity: payload, invisible: isInvisible(myId) }) !== 'update') return;
     const friendIds = await getFriendIds(myId);
-    console.log(`[activity:update] ${me.username} friendIds=${friendIds.size} privacy=${privacy}`);
     broadcastPresenceToFriends(io, myId, me.username, {
       appName:     payload.app_name,
       appType:     payload.app_type,
       displayName: payload.display_name,
       startedAt:   payload.started_at,
       isManual:    false,
-    }, friendIds, privacy);
+    }, friendIds);
   });
 
   // ─── activity:clear ─────────────────────────────────────────────────────────
@@ -132,8 +130,6 @@ function registerActivityHandlers(io, socket) {
   socket.on('activity:manual', async ({ displayName, expiresIn } = {}) => {
     if (!displayName || typeof displayName !== 'string') return;
 
-    console.log(`[activity:manual] ${me.username} -> "${displayName}" (expires: ${expiresIn ?? 'never'})`);
-
     const EXPIRY_MAP = { '1h': 3600, '4h': 14400 };
     const expirySec  = EXPIRY_MAP[expiresIn] ?? null;
     const expiresAt  = expirySec ? new Date(Date.now() + expirySec * 1000).toISOString() : null;
@@ -149,32 +145,15 @@ function registerActivityHandlers(io, socket) {
       if (error) console.error('[activity:manual] upsert error:', error.message);
     });
 
-    // Privacy check — default to 'friends' if table not yet created
-    const { data: settings, error: settingsErr } = await supabase
-      .from('user_activity_settings')
-      .select('privacy')
-      .eq('user_id', myId)
-      .single();
-
-    const IGNORABLE = new Set(['PGRST116', '42P01']);  // row-not-found, table-not-found
-    if (settingsErr && !IGNORABLE.has(settingsErr.code)) {
-      console.error('[activity:manual] settings error:', settingsErr.message);
-    }
-
-    const privacy = settings?.privacy ?? 'friends';
-    if (privacy === 'hidden' || privacy === 'only-me') {
-      console.log(`[activity:manual] ${me.username} privacy=${privacy}, skipping broadcast`);
-      return;
-    }
-    if (isInvisible(myId)) return;
+    const [{ broadcastPlan }, { settings }] = await Promise.all([privacy.rules(), privacy.loadActivitySettings(myId)]);
+    const activity = { app_name: 'manual', app_type: 'manual', is_manual: true };
+    if (broadcastPlan({ settings, activity, invisible: isInvisible(myId) }) !== 'update') return;
 
     const friendIds = await getFriendIds(myId);
-    console.log(`[activity:manual] broadcasting to ${friendIds.size} friend socket(s)`);
-
     broadcastPresenceToFriends(io, myId, me.username, {
       appName: 'manual', appType: 'manual',
       displayName: displayStr, startedAt, isManual: true,
-    }, friendIds, privacy);
+    }, friendIds);
   });
 
   // ─── disconnect: drop stale presence once the user's last socket is gone ────
@@ -194,22 +173,46 @@ function registerActivityHandlers(io, socket) {
   });
 
   // ─── activity:privacy ───────────────────────────────────────────────────────
-  socket.on('activity:privacy', async ({ privacy } = {}) => {
-    if (!VALID_PRIVACY.has(privacy)) return;
-
-    await supabase
-      .from('user_activity_settings')
-      .upsert(
-        { user_id: myId, privacy, updated_at: new Date().toISOString() },
-        { onConflict: 'user_id' }
-      );
-
-    // If switched to hidden → clear presence for all friends immediately
-    if (privacy === 'hidden') {
-      const friendIds = await getFriendIds(myId);
-      broadcastPresenceClear(io, myId, friendIds);
-    }
+  socket.on('activity:privacy', async ({ privacy: value } = {}) => {
+    if (!VALID_PRIVACY.has(value)) return;
+    const out = await privacy.saveActivitySettings(myId, { privacy: value });
+    if (!out.ok) return;
+    await rebroadcastActivity(io, myId, me.username);
   });
+}
+
+/**
+ * After a settings change: friends get the stored activity again when it is still
+ * shareable under the new settings, otherwise a clear (a switch turned off, an app added
+ * to the "never share" list or the audience set to nobody takes it off their screens).
+ */
+async function rebroadcastActivity(io, userId, username) {
+  const [{ broadcastPlan, activityShareable }, { settings }, { data: row }] = await Promise.all([
+    privacy.rules(),
+    privacy.loadActivitySettings(userId),
+    supabase
+      .from('user_presence')
+      .select('app_name,app_type,display_name,started_at,is_manual')
+      .eq('user_id', userId)
+      .maybeSingle(),
+  ]);
+  const friendIds = await getFriendIds(userId);
+  if (row && !activityShareable(row, settings)) {
+    // Never keep a row the person no longer shares (it would leak on the next read).
+    await supabase.from('user_presence').delete().eq('user_id', userId);
+  }
+  if (!row || broadcastPlan({ settings, activity: row, invisible: isInvisible(userId) }) !== 'update') {
+    broadcastPresenceClear(io, userId, friendIds);
+    return 'clear';
+  }
+  broadcastPresenceToFriends(io, userId, username, {
+    appName: row.app_name,
+    appType: row.app_type,
+    displayName: row.display_name,
+    startedAt: row.started_at,
+    isManual: Boolean(row.is_manual),
+  }, friendIds);
+  return 'update';
 }
 
 /**
@@ -221,31 +224,14 @@ async function onPresenceStatusChange(io, userId, username, prevStatus, nextStat
   const isNowInvisible = nextStatus === 'invisible';
   if (wasInvisible === isNowInvisible) return;
   try {
-    const friendIds = await getFriendIds(userId);
     if (isNowInvisible) {
-      broadcastPresenceClear(io, userId, friendIds);
+      broadcastPresenceClear(io, userId, await getFriendIds(userId));
       return;
     }
-    const [{ data: settings }, { data: row }] = await Promise.all([
-      supabase.from('user_activity_settings').select('privacy').eq('user_id', userId).maybeSingle(),
-      supabase
-        .from('user_presence')
-        .select('app_name,app_type,display_name,started_at,is_manual')
-        .eq('user_id', userId)
-        .maybeSingle(),
-    ]);
-    const privacy = settings?.privacy ?? 'friends';
-    if (!row || privacy === 'hidden' || privacy === 'only-me') return;
-    broadcastPresenceToFriends(io, userId, username, {
-      appName: row.app_name,
-      appType: row.app_type,
-      displayName: row.display_name,
-      startedAt: row.started_at,
-      isManual: Boolean(row.is_manual),
-    }, friendIds, privacy);
+    await rebroadcastActivity(io, userId, username);
   } catch (err) {
     console.error('[activity:status] update error:', err?.message || err);
   }
 }
 
-module.exports = { registerActivityHandlers, onPresenceStatusChange, isInvisible };
+module.exports = { registerActivityHandlers, onPresenceStatusChange, rebroadcastActivity, isInvisible };

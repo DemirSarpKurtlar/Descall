@@ -614,6 +614,7 @@ app.use("/api/search", require("./routes/search"));
 app.use("/api/link-preview", require("./routes/linkPreview"));
 // Messaging phase 4: "Görüldü" read receipts (privacy switch + group read state).
 app.use("/api/read-receipts", require("./routes/readReceipts"));
+app.use("/api/privacy", require("./routes/privacy"));
 // Messaging phase 4: per-conversation notification options.
 app.use("/api/notify-prefs", require("./routes/notifyPrefs"));
 // Messaging phase 4: scheduled sending; the sender runs here so schedules fire while the author is offline.

@@ -26,7 +26,8 @@ import {
   mergeHoverProfile,
 } from "../../lib/hoverProfile";
 import { useHoverCardContext } from "./HoverCardContext";
-import { Gamepad2, Volume2, Monitor, Send } from "../ui/Icon.jsx";
+import { cachedGlance, formatDuration, glanceQuery, loadGlance, presenceFromRow } from "../../lib/privacyTab";
+import { Gamepad2, Volume2, Monitor, Send, Clock } from "../ui/Icon.jsx";
 import "../../styles/user-hover-card.css";
 
 // Descall+ game status card (the member's perk; the server decides who may see it).
@@ -80,6 +81,15 @@ async function requestPublicProfile(id) {
 // look at once (lib/profileCache.js).
 const fetchPublicProfile = (id) => fetchProfileShared(id, requestPublicProfile);
 
+// What this viewer may see of the person right now (Ayarlar › Gizlilik rules, server side):
+// the live activity for server members too when the person shares it with them, and the
+// "Descall'da bugün" time.
+async function fetchGlance(id) {
+  const res = await fetch(`${apiBase()}/api/activity/user/${encodeURIComponent(id)}/glance?${glanceQuery()}`, { headers: authHeaders() });
+  if (!res.ok) return null;
+  return res.json().catch(() => null);
+}
+
 async function fetchMutual(username) {
   const res = await fetch(`${apiBase()}/friends/mutual/${encodeURIComponent(username)}`, { headers: authHeaders() });
   if (!res.ok) return null;
@@ -111,6 +121,7 @@ export default function UserHoverCard({ user, anchor, onPointerEnter, onPointerL
   // swapping a moment later; after LOOK_WAIT_MS it shows what it has (slow network).
   const [lookReady, setLookReady] = useState(() => Boolean(instantHoverProfile(userId)));
   const [mutual, setMutual] = useState(() => (user?.username ? cachedMutual(user.username) : null));
+  const [glance, setGlance] = useState(() => (userId ? cachedGlance(userId) : null));
   const [draft, setDraft] = useState("");
   const [sent, setSent] = useState(false);
   const [pos, setPos] = useState(() => clampPos(anchor));
@@ -149,6 +160,18 @@ export default function UserHoverCard({ user, anchor, onPointerEnter, onPointerL
     };
   }, [username, isSelf]);
 
+  useEffect(() => {
+    if (!userId || isSelf) return undefined;
+    let live = true;
+    setGlance(cachedGlance(userId));
+    loadGlance(userId, fetchGlance).then((data) => {
+      if (live) setGlance(data);
+    });
+    return () => {
+      live = false;
+    };
+  }, [userId, isSelf]);
+
   // Escape closes; a click outside closes.
   useEffect(() => {
     const onKey = (e) => {
@@ -167,7 +190,11 @@ export default function UserHoverCard({ user, anchor, onPointerEnter, onPointerL
 
   const merged = mergeHoverProfile(user, full);
   const model = hoverCardModel(merged);
-  const activity = currentActivity(userId, ctx, Date.now(), { t, locale });
+  const glancePresence = presenceFromRow(glance?.presence, userId);
+  const activity =
+    currentActivity(userId, ctx, Date.now(), { t, locale }) ||
+    (glancePresence ? currentActivity(userId, { friendPresence: { [String(userId)]: glancePresence } }, Date.now(), { t, locale }) : null);
+  const usageToday = !isSelf && glance?.usage && glance.usage.todaySec >= 60 ? glance.usage.todaySec : 0;
 
   useLayoutEffect(() => {
     if (!anchor) return;
@@ -252,6 +279,12 @@ export default function UserHoverCard({ user, anchor, onPointerEnter, onPointerL
 
       <div className="uhc-badges uhc3-badges"><CountryBadge user={merged} /></div>
       {model.customStatus ? <div className="uhc3-custom">{model.customStatus}</div> : null}
+      {usageToday ? (
+        <div className="uhc3-usage" data-testid="hover-usage">
+          <Clock size={14} aria-hidden="true" />
+          <span>{t("s4g.usageToday", { time: formatDuration(usageToday, t) })}</span>
+        </div>
+      ) : null}
 
       {activity ? (
         <div className="uhc3-sec" data-testid="hover-activity">

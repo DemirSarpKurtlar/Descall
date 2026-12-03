@@ -14,6 +14,7 @@ import { CONV_START_I18N } from "./convStart.i18n.js";
 import { SERVER_TEMPLATE_TOPICS_I18N } from "./serverTemplateTopics.i18n.js";
 import { AMP_DE } from "./profileMediaPicker.de.js";
 import { S4V_DE } from "./voiceTab.de.js";
+import { S4G_DE } from "./privacyTab.de.js";
 import { MSG4_DE } from "./msg4.de.js";
 import { MSG5_DE } from "./msg5.de.js";
 import { ACT_DE } from "./act.de.js";
@@ -67,6 +68,7 @@ export const nested = {
   "premiumStory": PREMIUM_STORY_DE,
   "amp": AMP_DE,
   "s4v": S4V_DE,
+  "s4g": S4G_DE,
   "msg4": MSG4_DE,
   "a11y": {
     "chat": {

@@ -1290,8 +1290,14 @@ function registerSocketHandlers(io) {
       });
     });
 
-    socket.on("typing:start", (payload = {}) => {
-      const { context = "dm", toUserId, groupId, channelId } = payload;
+    socket.on("typing:start", async (payload = {}) => {
+      const { context = "dm", toUserId, groupId, channelId } = payload || {};
+      // Ayarlar › Gizlilik › "Yazıyor göstergesi" off: this user's typing reaches nobody
+      // (DMs, groups and server channels). typing:stop still goes through.
+      // The check is cached (60 s); typing:stop waits for it so a stop never overtakes its start.
+      const gate = require("../lib/privacySettings").typingEnabled(myId);
+      socket.data.typingGate = gate;
+      if (!(await gate)) return;
       const fromUser = { id: myId, username: me.username };
       if (context === "dm" && typeof toUserId === "string") {
         // Friends only and never across a block (polish messaging-14).
@@ -1329,8 +1335,9 @@ function registerSocketHandlers(io) {
       }
     });
 
-    socket.on("typing:stop", (payload = {}) => {
-      const { context = "dm", toUserId, groupId, channelId } = payload;
+    socket.on("typing:stop", async (payload = {}) => {
+      const { context = "dm", toUserId, groupId, channelId } = payload || {};
+      if (socket.data.typingGate) await socket.data.typingGate.catch(() => true);
       const fromUser = { id: myId, username: me.username };
       if (context === "dm" && typeof toUserId === "string") {
         if (!friends.get(myId)?.has(toUserId)) return;

@@ -23,14 +23,6 @@ const router = express.Router();
 
 const MAX_PRESENCE_BATCH = 500;
 const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/;
-const DEFAULTS = { privacy: 'friends', show_game_activity: true, show_app_activity: true, show_browser: false };
-
-function kindVisible(row, settings) {
-  const type = String(row?.app_type || 'app').toLowerCase();
-  if (type === 'game') return settings.show_game_activity !== false;
-  if (type === 'browser') return settings.show_browser === true;
-  return settings.show_app_activity !== false;
-}
 
 async function acceptedFriendIds(userId) {
   const { listAcceptedFriendIds } = require('../lib/dmMessages');
@@ -57,13 +49,13 @@ async function invisibleIds(ids) {
 /**
  * The live activity rows these (already friend-checked) users let their friends see:
  * { [id]: row | null | { privacy: 'only-me' } }. Also used by /api/native (widget faces).
+ * Rules: lib/privacyRules.mjs (relation "friend"), the same as every other activity read.
  */
 async function visibleActivityRows(ids) {
-  const [settingsRes, presenceRes, hidden] = await Promise.all([
-    supabase
-      .from('user_activity_settings')
-      .select('user_id,privacy,show_game_activity,show_app_activity,show_browser')
-      .in('user_id', ids),
+  const privacy = require('../lib/privacySettings');
+  const [{ liveActivityVisible, audienceOf }, settingsById, presenceRes, hidden] = await Promise.all([
+    privacy.rules(),
+    privacy.loadActivitySettingsMany(ids),
     supabase
       .from('user_presence')
       .select('user_id,app_name,app_type,display_name,started_at,is_manual,updated_at')
@@ -72,22 +64,21 @@ async function visibleActivityRows(ids) {
   ]);
   if (presenceRes.error) throw presenceRes.error;
 
-  const settingsById = new Map((settingsRes.data || []).map((r) => [r.user_id, { ...DEFAULTS, ...r }]));
   const rowById = new Map((presenceRes.data || []).map((r) => [r.user_id, r]));
   const presence = {};
   for (const id of ids) {
-    const settings = settingsById.get(id) || DEFAULTS;
-    if (settings.privacy === 'hidden') presence[id] = null;
-    else if (settings.privacy === 'only-me') presence[id] = { privacy: 'only-me' };
-    else if (hidden.has(id)) presence[id] = null;
-    else {
-      const row = rowById.get(id);
-      if (!row || !kindVisible(row, settings)) presence[id] = null;
-      else {
-        const { user_id: _uid, ...rest } = row;
-        presence[id] = rest;
-      }
+    const settings = settingsById.get(id);
+    if (audienceOf(settings?.privacy) === 'nobody') {
+      presence[id] = settings?.privacy === 'only-me' ? { privacy: 'only-me' } : null;
+      continue;
     }
+    const row = rowById.get(id);
+    if (!row || !liveActivityVisible({ relation: 'friend', settings, activity: row, invisible: hidden.has(id) })) {
+      presence[id] = null;
+      continue;
+    }
+    const { user_id: _uid, ...rest } = row;
+    presence[id] = rest;
   }
   return presence;
 }

@@ -48,9 +48,10 @@ const here = dirname(fileURLToPath(import.meta.url));
 const list = readFileSync(join(here, "../components/chat/MessageList.jsx"), "utf8");
 assert.ok(list.includes("{seen && seen.id === msg.id ? <SeenLine seen={seen} t={t} /> : null}"));
 assert.ok(list.includes("if (!receiptsOn || isSearching || !myId) return null;"));
-const panel = readFileSync(join(here, "../components/layout/UserPanel.jsx"), "utf8");
+// Settings v4: the "Görüldü bilgisi" switch lives in the Gizlilik tab (draft B).
+const panel = readFileSync(join(here, "../components/settings/v4/PrivacyTab.jsx"), "utf8");
 assert.ok(panel.includes('authedRequest("/api/read-receipts", { method: "PUT", body: { enabled: next } })'));
-assert.ok(/setOn\(!next\);\s*storeReceiptsSetting\(!next\);/.test(panel), "a failed save rolls the switch back");
+assert.ok(/setReceipts\(!next\);\s*storeReceiptsSetting\(!next\);/.test(panel), "a failed save rolls the switch back");
 const css = readFileSync(join(here, "../styles/messaging-phase4.css"), "utf8");
 assert.ok(/\.msg-seen \{[^}]*font-size: var\(--fs-11\)/.test(css));
 

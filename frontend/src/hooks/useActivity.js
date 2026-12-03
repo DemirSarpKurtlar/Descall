@@ -13,6 +13,8 @@ import {
   shouldLogSession,
   stepActivityScan,
 } from '../../backend/lib/activitySessions.mjs';
+// Ayarlar › Gizlilik: the same rules the server applies (kinds, "never share" list).
+import { activityShareable, normalizeHiddenApps } from '../../backend/lib/privacyRules.mjs';
 
 // 3.7.15 idle CPU: every scan spawns tasklist.exe (+ conhost) on Windows; 10 s plus every
 // focus was a steady cost. 30 s is well inside SESSION_GAP_MS, so sessions are unchanged.
@@ -44,6 +46,7 @@ const DEFAULT_SETTINGS = {
   show_app_activity: true,
   show_browser: false,
   show_descall_time: true,
+  hidden_apps: [],
 };
 
 function loadStoredSettings() {
@@ -128,8 +131,22 @@ function filterHistory(list) {
   return groupActivitySessions((list || []).filter((row) => !isJunkHistoryRow(row)));
 }
 
+/** Every known app / game running right now (unique by name), for the "never share" picker. */
+function resolveRunning(processList, { PROCESS_DB, PROCESS_BLOCKLIST }) {
+  const extra = premiumProcessEntries(PROCESS_DB);
+  const byName = new Map();
+  for (const proc of processList || []) {
+    const lc = String(proc).toLowerCase();
+    if (PROCESS_BLOCKLIST.has(lc)) continue;
+    const entry = PROCESS_DB[lc] || (extra && extra[lc]);
+    if (!entry || isJunkResolvedEntry(entry)) continue;
+    if (!byName.has(entry.name)) byName.set(entry.name, { name: entry.name, type: entry.type });
+  }
+  return [...byName.values()];
+}
+
 /** Resolve the highest-priority detected app from running process names. */
-function resolveActivity(processList, { PROCESS_DB, PROCESS_BLOCKLIST }) {
+function resolveActivity(processList, { PROCESS_DB, PROCESS_BLOCKLIST }, keep = null) {
   const candidates = [];
   const extra = premiumProcessEntries(PROCESS_DB);
 
@@ -139,6 +156,7 @@ function resolveActivity(processList, { PROCESS_DB, PROCESS_BLOCKLIST }) {
     const entry = PROCESS_DB[lc] || (extra && extra[lc]);
     if (!entry) continue;
     if (isJunkResolvedEntry(entry)) continue;
+    if (keep && !keep(entry)) continue;
     candidates.push({ ...entry, exe: lc });
   }
 
@@ -197,6 +215,13 @@ export function useActivity({ socket, me, friends = [] }) {
   // UI audit #91: the history list shows skeleton rows until the first load settles.
   const [historyLoaded, setHistoryLoaded]     = useState(false);
   const [settings, setSettings]               = useState(loadStoredSettings);
+  // Gizlilik: the server says whether the "never share" list and the "servers" audience
+  // exist yet (migration 20261130g). Unknown until the settings load.
+  const [settingsReady, setSettingsReady]     = useState(null);
+  // What this device detects right now, shared or not (the Gizlilik preview explains why
+  // something is not shown) and every known app open now (the "never share" picker).
+  const [detectedActivity, setDetectedActivity] = useState(null);
+  const [runningApps, setRunningApps]         = useState([]);
 
   const scanStateRef      = useRef({ active: null, paused: null });
   const lastDetectedRef   = useRef(null);
@@ -225,7 +250,8 @@ export function useActivity({ socket, me, friends = [] }) {
         setHistory(filterHistory(h || []));
       }
       if (setRes.ok) {
-        const { settings: s } = await setRes.json();
+        const { settings: s, ready } = await setRes.json();
+        if (ready && typeof ready === 'object') setSettingsReady(ready);
         if (s) {
           const merged = { ...DEFAULT_SETTINGS, ...s };
           setSettings(merged);
@@ -315,6 +341,11 @@ export function useActivity({ socket, me, friends = [] }) {
     if (manualRef.current) return;  // manual override takes precedence
     // Nothing would be shown: do not spawn the process scanner at all.
     if (!settings.show_game_activity && !settings.show_app_activity && !settings.show_browser) {
+      setDetectedActivity(null);
+      setRunningApps([]);
+      const closed = closeActivityScan(scanStateRef.current, Date.now());
+      scanStateRef.current = { active: null, paused: null };
+      if (shouldLogSession(closed.log)) logSessionRef.current?.(closed.log);
       if (lastDetectedRef.current) {
         lastDetectedRef.current = null;
         setCurrentActivity(null);
@@ -334,18 +365,13 @@ export function useActivity({ socket, me, friends = [] }) {
       db = await loadProcessDb();
     } catch { return; }
 
-    const detected = resolveActivity(processList, db);
-
-    // Filter per user settings
-    if (detected) {
-      if (detected.appType === 'browser' && !settings.show_browser) {
-        // treat as no detection, don't return early, fall through to emit clear
-        return;
-      }
-      if (detected.appType === 'game' && !settings.show_game_activity) return;
-      if (detected.appType === 'music' && !settings.show_app_activity) return;
-      if (!['game', 'music', 'browser'].includes(detected.appType) && !settings.show_app_activity) return;
-    }
+    // Gizlilik: a kind that is switched off or an app on the "never share" list is skipped
+    // (the next app that may be shared wins); with none left nothing is sent or logged and
+    // what was shared before is cleared.
+    const detected = resolveActivity(processList, db, (e) => activityShareable({ appName: e.name, appType: e.type }, settings));
+    const found = detected || resolveActivity(processList, db);
+    setRunningApps(resolveRunning(processList, db));
+    setDetectedActivity(found);
 
     const step = stepActivityScan(scanStateRef.current, {
       appName: detected?.appName ?? null,
@@ -371,6 +397,7 @@ export function useActivity({ socket, me, friends = [] }) {
         startedAt,
       });
     } else if (step.emit === 'clear') {
+      lastDetectedRef.current = null;
       setCurrentActivity(null);
       try { window.dispatchEvent(new CustomEvent('descall:activity', { detail: null })); } catch { /* ignore */ }
       socket.emit('activity:clear');
@@ -379,6 +406,15 @@ export function useActivity({ socket, me, friends = [] }) {
 
   // Keep a stable ref so clearManual and onFocus always call the latest version
   useEffect(() => { scanAndEmitRef.current = scanAndEmit; }, [scanAndEmit]);
+
+  // Gizlilik: a switch or the "never share" list changed: apply it now, not at the next scan.
+  const privacyKey = `${settings.show_game_activity}|${settings.show_app_activity}|${settings.show_browser}|${(settings.hidden_apps || []).join('\u0001')}`;
+  const privacyKeyRef = useRef(privacyKey);
+  useEffect(() => {
+    if (privacyKeyRef.current === privacyKey) return;
+    privacyKeyRef.current = privacyKey;
+    if (isElectron) scanAndEmitRef.current?.();
+  }, [privacyKey]);
 
   useEffect(() => {
     if (!isElectron) return;
@@ -604,19 +640,48 @@ export function useActivity({ socket, me, friends = [] }) {
     }).catch(() => {});
   }, [socket]);
 
+  /**
+   * Save part of the settings. Applied at once; rolled back when the server refuses it.
+   * Resolves { ok: true } or { ok: false, error: 'not_ready' | 'failed' | 'offline' }.
+   */
   const updateSettings = useCallback(async (patch) => {
+    const clean = { ...patch };
+    if ('hidden_apps' in clean) clean.hidden_apps = normalizeHiddenApps(clean.hidden_apps);
+    let before = null;
     setSettings(prev => {
-      const next = { ...prev, ...patch };
+      before = prev;
+      const next = { ...prev, ...clean };
       persistSettings(next);
       return next;
     });
+    const rollback = () => {
+      setSettings(prev => {
+        const next = { ...prev };
+        for (const k of Object.keys(clean)) next[k] = before ? before[k] : DEFAULT_SETTINGS[k];
+        persistSettings(next);
+        return next;
+      });
+    };
     const token = getToken();
-    if (!token) return;
-    await fetch(`${apiBase()}/api/activity/settings`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify(patch),
-    }).catch(() => {});
+    if (!token) return { ok: true };
+    try {
+      const res = await fetch(`${apiBase()}/api/activity/settings`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify(clean),
+      });
+      if (res.ok) return { ok: true };
+      rollback();
+      const body = await res.json().catch(() => null);
+      if (res.status === 503 && body?.error === 'not_ready') {
+        setSettingsReady({ hiddenApps: false, audienceServers: false });
+        return { ok: false, error: 'not_ready' };
+      }
+      return { ok: false, error: 'failed' };
+    } catch {
+      rollback();
+      return { ok: false, error: 'offline' };
+    }
   }, []);
 
   return {
@@ -625,6 +690,9 @@ export function useActivity({ socket, me, friends = [] }) {
     history,
     historyLoaded,
     settings,
+    settingsReady,
+    detectedActivity,
+    runningApps,
     manualOverride,
     isElectron,
     setManual,
