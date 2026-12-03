@@ -963,9 +963,10 @@ export default function App() {
   useEffect(() => {
     // Releases a held key when the window loses focus (the keyup goes to the other app and
     // the mic stayed open), lib/pttFocusGuard.js.
+    // Settings > Ses ve Görüntü > Bırakma gecikmesi: the "up" waits pttReleaseDelayMs.
     const guard = createPttFocusGuard((detail) => {
       window.dispatchEvent(new CustomEvent("descall:ptt", { detail }));
-    });
+    }, { releaseDelayMs: () => readVoiceProfile().pttReleaseDelayMs });
     const onKey = (event) => {
       const profile = readVoiceProfile();
       if (!profile.pushToTalk) return;
@@ -995,6 +996,7 @@ export default function App() {
       window.removeEventListener("descall:ptt", onPtt);
       window.removeEventListener("blur", onBlur);
       document.removeEventListener("visibilitychange", onVisibility);
+      guard.dispose();
     };
   }, []);
 

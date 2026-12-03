@@ -76,6 +76,11 @@ function getSoundPath(filename) {
   return `/sounds/${filename}`;
 }
 
+/** URL of a bundled sound (Settings > Ses ve Görüntü "Test sesi çal"). */
+export function soundAssetUrl(filename) {
+  return getSoundPath(filename);
+}
+
 // Default sound URLs - can be replaced with actual file paths
 const DEFAULT_SOUNDS = {
   incomingCall: getSoundPath("incoming-call.mp3"),
