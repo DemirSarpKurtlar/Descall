@@ -168,6 +168,12 @@ jobs:
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/shop2-layout
         run: node e2e/shop2Layout.e2e.cjs
+      - name: Aramaya dön e2e (minimised call bar clear of the desktop title bar; DM watching / sharing / share ended, group, web)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/call-return
+        run: node e2e/callReturnBar.e2e.cjs
       - name: Tauri emulation e2e (https://tauri.localhost, shell shims, tauri.conf.json CSP, Mağaza)
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core

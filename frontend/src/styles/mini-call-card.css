@@ -147,6 +147,16 @@ html.a11y-solid .mini-call-card { -webkit-backdrop-filter: none; backdrop-filter
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
   cursor: pointer;
 }
+/* Desktop apps (Electron, and Tauri through the same body class): the 40 px title bar is its
+   own <body> layer at --z-titlebar and a window drag region. At top: 10px the pill sat inside
+   it: drawn through the transparent glass bar (or hidden under an opaque one) while every
+   click landed on the title bar, so "Aramaya dön" never brought the call back (4.2.3
+   reports). Below the bar, like the incoming call card and the toasts. */
+body.electron-app .call-return-bar {
+  top: calc(var(--electron-titlebar-h, 40px) + 10px);
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
 .call-return-bar:hover { background: rgba(32, 34, 40, 0.96); }
 .call-return-bar:focus-visible { outline: 2px solid var(--primary, #587af6); outline-offset: 2px; }
 .call-return-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #30b458; }
