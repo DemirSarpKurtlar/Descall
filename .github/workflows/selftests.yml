@@ -266,6 +266,8 @@ jobs:
           node src/lib/antibotTab.selftest.mjs
           node electron/peArch.selftest.mjs
           node electron/updateRecover.selftest.mjs
+          node electron/updateConfig.selftest.mjs
+          node electron/gpuCrashPolicy.selftest.mjs
           node electron/main.trayUpdater.selftest.mjs
           node electron/launchVisibility.selftest.mjs
           node electron/splash.selftest.mjs

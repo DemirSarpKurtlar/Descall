@@ -102,10 +102,7 @@ fn deliver(s: Summary, file: Option<(PathBuf, u64, u32)>) {
 }
 
 async fn post(body: &serde_json::Value, token: Option<String>) -> Option<u16> {
-    if rustls::crypto::CryptoProvider::get_default().is_none() {
-        let _ = rustls::crypto::ring::default_provider().install_default();
-    }
-    let client = reqwest::Client::builder().user_agent(main_errors::report_user_agent(app_version())).timeout(REPORT_TIMEOUT).build().ok()?;
+    let client = crate::tls::client_builder().user_agent(main_errors::report_user_agent(app_version())).timeout(REPORT_TIMEOUT).build().ok()?;
     let mut req = client.post(REPORT_ENDPOINT).json(body);
     if let Some(t) = token.filter(|t| !t.is_empty()) {
         req = req.bearer_auth(t);

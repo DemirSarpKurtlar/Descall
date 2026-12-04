@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Taslak B · Canlı karşılama ve tanışma masası</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--brand:#587af5;--brand2:#7d97ff;--brand-rgb:88,122,245;--ink:#eef1fb;--mut:#a2aac2;--dim:#6f7792;--ok:#3ecf8e;--warn:#f0b44c;--bad:#f0606e;
+--glass:rgba(22,25,38,.82);--glass2:rgba(30,34,52,.72);--hair:rgba(255,255,255,.08);--hair2:rgba(255,255,255,.13);
+font-family:"Inter","Segoe UI",system-ui,-apple-system,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+body{background:#07080f;min-height:100vh}
+.page{width:1780px;padding:36px 40px 44px;background:
+ radial-gradient(900px 520px at 8% 0%,rgba(88,122,245,.20),transparent 60%),
+ radial-gradient(800px 600px at 92% 100%,rgba(122,88,245,.16),transparent 60%),#07080f}
+.page-h{display:flex;align-items:baseline;gap:14px;margin-bottom:22px}
+.page-h b{font-size:13px;letter-spacing:.14em;color:var(--brand2);font-weight:700}
+.page-h h1{font-size:26px;font-weight:700;letter-spacing:-.01em}
+.stage{display:flex;gap:44px;align-items:flex-start}
+.flabel{font-size:12px;color:var(--dim);margin:0 0 10px 4px;letter-spacing:.04em}
+/* ---------- avatars, icons, chips ---------- */
+.ic{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ic.s14{width:14px;height:14px}.ic.s16{width:16px;height:16px}.ic.s20{width:20px;height:20px}.ic.s22{width:22px;height:22px}.ic.s24{width:24px;height:24px}
+.av{--h:220;--s:34px;width:var(--s);height:var(--s);border-radius:50%;flex:none;display:inline-grid;place-items:center;position:relative;
+ font-size:calc(var(--s)*.36);font-weight:700;color:#fff;letter-spacing:.02em;
+ background:linear-gradient(145deg,hsl(var(--h) 70% 62%),hsl(calc(var(--h) + 28) 62% 42%));box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.av .dot{position:absolute;right:-1px;bottom:-1px;width:31%;height:31%;border-radius:50%;background:var(--ok);border:2.5px solid #161926}
+.av .dot.idle{background:var(--warn)}.av .dot.off{background:#5b6278}
+.av.ring{box-shadow:0 0 0 2px #0f1220,0 0 0 4px var(--ok)}
+.stack{display:flex}.stack .av{border:2px solid #171a28;margin-left:-9px}.stack .av:first-child{margin-left:0}
+.stack .more{--s:30px;width:var(--s);height:var(--s);border-radius:50%;margin-left:-9px;display:grid;place-items:center;font-size:11px;font-weight:700;color:var(--mut);background:#262a3d;border:2px solid #171a28}
+.chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 11px;border-radius:999px;font-size:12.5px;font-weight:600;color:var(--ink);
+ background:rgba(255,255,255,.06);border:1px solid var(--hair)}
+.chip.on{background:rgba(var(--brand-rgb),.2);border-color:rgba(var(--brand-rgb),.55);color:#dfe5ff}
+.chip.live{color:#c7f5df;background:rgba(62,207,142,.12);border-color:rgba(62,207,142,.35)}
+.chip.live i{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(62,207,142,.18)}
+.chip.sm{height:24px;font-size:11.5px;padding:0 9px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 16px;border-radius:11px;font-size:13.5px;font-weight:650;color:#fff;border:0;white-space:nowrap;
+ background:linear-gradient(180deg,#6b89ff,#4f6ff0);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 6px 18px -6px rgba(var(--brand-rgb),.7)}
+.btn.ghost{background:rgba(255,255,255,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.06);border:1px solid var(--hair);color:var(--ink)}
+.btn.ok{background:linear-gradient(180deg,#48d99a,#2cb979);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 18px -8px rgba(62,207,142,.7)}
+.btn.sm{height:30px;padding:0 12px;font-size:12.5px;border-radius:9px}
+.btn.lg{height:44px;padding:0 20px;font-size:14.5px;border-radius:13px}
+.btn.icon{width:36px;padding:0}
+.glass{background:var(--glass);border:1px solid var(--hair);border-radius:18px;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 18px 40px -22px rgba(0,0,0,.8);backdrop-filter:blur(30px) saturate(140%)}
+.glass.tint{background:linear-gradient(180deg,rgba(var(--brand-rgb),.16),rgba(var(--brand-rgb),.04) 60%),var(--glass)}
+.muted{color:var(--mut)}.dim{color:var(--dim)}
+.sec-t{font-size:11px;font-weight:700;letter-spacing:.09em;color:var(--dim);text-transform:uppercase}
+.row{display:flex;align-items:center;gap:10px}
+.grow{flex:1;min-width:0}
+.ellip{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prog{height:6px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}.prog>i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#7d97ff,#587af5)}
+.check{width:24px;height:24px;border-radius:50%;flex:none;display:grid;place-items:center;border:1.6px solid rgba(255,255,255,.22)}
+.check.done{background:var(--ok);border-color:var(--ok);color:#06241a}.check.now{border-color:var(--brand2);box-shadow:0 0 0 4px rgba(var(--brand-rgb),.2)}
+.coin{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:#ffd27a}
+.coin i{width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9a8,#e7a531);box-shadow:inset 0 0 0 1.5px rgba(120,70,0,.35)}
+/* ---------- desktop frame ---------- */
+.desk{width:1250px;height:790px;border-radius:14px;overflow:hidden;position:relative;border:1px solid rgba(255,255,255,.1);
+ box-shadow:0 40px 90px -30px rgba(0,0,0,.9),0 0 0 1px rgba(0,0,0,.6);
+ background:radial-gradient(700px 400px at 70% -10%,rgba(var(--brand-rgb),.22),transparent 60%),radial-gradient(600px 500px at 0% 100%,rgba(120,80,230,.16),transparent 60%),#0c0e18}
+.tbar{height:38px;display:flex;align-items:center;gap:9px;padding:0 14px;font-size:12.5px;font-weight:650;color:var(--mut);border-bottom:1px solid rgba(255,255,255,.05);background:rgba(8,9,16,.5)}
+.tbar .wc{margin-left:auto;display:flex;gap:18px;color:var(--dim)}
+.mark{width:20px;height:20px;flex:none;display:block}
+.dbody{display:flex;height:calc(100% - 38px);padding:10px;gap:10px}
+.rail{width:62px;flex:none;display:flex;flex-direction:column;align-items:center;gap:10px;padding:8px 0}
+.rail .sv{width:44px;height:44px;border-radius:15px;display:grid;place-items:center;font-weight:750;font-size:14px;color:#fff;position:relative;
+ background:linear-gradient(150deg,hsl(var(--h,220) 55% 46%),hsl(calc(var(--h,220) + 30) 50% 30%));box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+.rail .sv.act::before{content:"";position:absolute;left:-10px;width:4px;height:26px;border-radius:0 4px 4px 0;background:#fff}
+.rail .sv.home{background:linear-gradient(150deg,#86a0ff,#4e6ff2)}
+.rail .sv.add{background:rgba(255,255,255,.06);color:var(--ok);border:1px dashed rgba(255,255,255,.14)}
+.rail hr{width:28px;border:0;border-top:1px solid var(--hair2)}
+.rail .bdg{position:absolute;right:-4px;bottom:-4px;min-width:18px;height:18px;border-radius:9px;background:var(--bad);font-size:10.5px;font-weight:800;display:grid;place-items:center;padding:0 4px;border:3px solid #0c0e18}
+.side{width:262px;flex:none;display:flex;flex-direction:column;padding:12px 10px;gap:4px}
+.side .srch{height:34px;border-radius:10px;background:rgba(0,0,0,.25);border:1px solid var(--hair);display:flex;align-items:center;gap:8px;padding:0 11px;font-size:12.5px;color:var(--dim);margin-bottom:8px}
+.side .nav{display:flex;align-items:center;gap:11px;height:38px;padding:0 10px;border-radius:10px;font-size:13.5px;font-weight:600;color:var(--mut)}
+.side .nav.act{background:rgba(var(--brand-rgb),.18);color:#fff;box-shadow:inset 0 0 0 1px rgba(var(--brand-rgb),.3)}
+.side .nav .n{margin-left:auto;font-size:11px;font-weight:800;background:var(--bad);color:#fff;border-radius:9px;padding:1px 6px}
+.side .dm{display:flex;align-items:center;gap:10px;height:46px;padding:0 9px;border-radius:11px;font-size:13.5px;font-weight:600;color:#d8ddef}
+.side .dm small{display:block;font-size:11.5px;color:var(--dim);font-weight:500}
+.side .dm.act{background:rgba(255,255,255,.07)}
+.uvp{margin-top:auto;display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:14px;background:linear-gradient(180deg,rgba(var(--brand-rgb),.1),transparent),rgba(20,23,36,.85);border:1px solid var(--hair)}
+.uvp .nm{font-size:13px;font-weight:700}.uvp .st{font-size:11px;color:var(--dim)}
+.uvp .tools{margin-left:auto;display:flex;gap:10px;color:var(--mut)}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+.right{width:300px;flex:none;display:flex;flex-direction:column;gap:10px}
+.phdr{height:48px;display:flex;align-items:center;gap:10px;padding:0 6px;font-size:15px;font-weight:700}
+.phdr .pill{height:34px;display:flex;align-items:center;gap:8px;padding:0 13px;border-radius:999px;font-size:13px;font-weight:650;background:rgba(22,25,38,.75);border:1px solid var(--hair);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+/* ---------- phone frame ---------- */
+.phone{width:398px;height:852px;border-radius:58px;padding:9px;flex:none;background:linear-gradient(160deg,#2b2f40,#10121b 40%,#1d2030);box-shadow:0 40px 90px -30px rgba(0,0,0,.95),inset 0 0 0 1.5px rgba(255,255,255,.08)}
+.scr{width:380px;height:834px;border-radius:50px;overflow:hidden;position:relative;
+ background:radial-gradient(460px 380px at 80% -6%,rgba(var(--brand-rgb),.34),transparent 62%),radial-gradient(420px 420px at -10% 70%,rgba(120,80,230,.2),transparent 60%),#0b0d17}
+.sbar{height:50px;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0 34px;font-size:15px;font-weight:650}
+.sbar .isl{position:absolute;left:50%;top:11px;width:118px;height:34px;margin-left:-59px;border-radius:20px;background:#000}
+.sbar .sig{display:flex;gap:6px;align-items:center}
+.sbar .bat{width:25px;height:12px;border-radius:4px;border:1.5px solid rgba(255,255,255,.55);position:relative}.sbar .bat::after{content:"";position:absolute;inset:1.5px;right:5px;background:#fff;border-radius:1.5px}
+.pbody{padding:6px 16px 0;display:flex;flex-direction:column;gap:12px}
+.ptitle{font-size:31px;font-weight:780;letter-spacing:-.02em;margin:4px 4px 0}
+.ptool{display:flex;align-items:center;justify-content:space-between;height:44px}
+.ptool .gb{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:rgba(30,34,52,.7);border:1px solid var(--hair);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.tabbar{position:absolute;left:14px;right:14px;bottom:24px;height:66px;border-radius:33px;display:flex;align-items:center;justify-content:space-around;padding:0 8px;
+ background:rgba(26,29,44,.82);border:1px solid var(--hair2);backdrop-filter:blur(30px);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 18px 40px -12px rgba(0,0,0,.8)}
+.tabbar .t{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;font-weight:650;color:var(--mut);width:56px;position:relative}
+.tabbar .t.act{color:#fff}.tabbar .t.act::before{content:"";position:absolute;inset:-9px -4px;border-radius:24px;background:rgba(var(--brand-rgb),.24);z-index:-1}
+.tabbar .t .b{position:absolute;top:-5px;right:10px;min-width:16px;height:16px;border-radius:8px;background:var(--bad);color:#fff;font-size:9.5px;font-weight:800;display:grid;place-items:center;padding:0 4px}
+.homebar{position:absolute;bottom:8px;left:50%;width:134px;margin-left:-67px;height:5px;border-radius:3px;background:rgba(255,255,255,.75)}
+</style><style>
+.sh{display:flex;align-items:center;gap:8px;padding:6px 8px 12px;font-size:15px;font-weight:750;border-bottom:1px solid var(--hair);margin-bottom:8px}
+.badge{font-size:10px;font-weight:800;letter-spacing:.06em;padding:3px 7px;border-radius:6px;background:rgba(var(--brand-rgb),.22);color:#cdd7ff}
+.ch{display:flex;align-items:center;gap:8px;height:34px;padding:0 10px;border-radius:9px;font-size:13.5px;font-weight:600;color:var(--mut)}
+.ch.act{background:rgba(255,255,255,.08);color:#fff}
+.ch .u{margin-left:auto;width:8px;height:8px;border-radius:50%;background:#fff}
+.vc{padding:2px 10px 6px 34px;display:flex;flex-direction:column;gap:5px}
+.vc .p{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#cfd5e8}
+.table{padding:18px 20px;display:flex;align-items:center;gap:18px}
+.table .ico{width:54px;height:54px;border-radius:17px;display:grid;place-items:center;background:linear-gradient(150deg,#7d97ff,#4e6ff2);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 10px 24px -10px rgba(var(--brand-rgb),.9);color:#fff}
+.table h2{font-size:18px;font-weight:760}.table p{font-size:13px;color:var(--mut);margin-top:3px}
+.msgs{flex:1;padding:14px 18px;display:flex;flex-direction:column;gap:14px;overflow:hidden}
+.sys{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--mut)}
+.sys .ar{width:30px;display:grid;place-items:center;color:var(--ok)}
+.m{display:flex;gap:12px}.m .b{min-width:0}
+.m .h{display:flex;align-items:baseline;gap:8px;font-size:13.5px;font-weight:700}.m .h small{font-size:11px;color:var(--dim);font-weight:500}
+.m .tx{font-size:14px;color:#dfe3f1;margin-top:3px;line-height:1.45}
+.tag{font-size:10px;font-weight:800;letter-spacing:.05em;padding:2px 6px;border-radius:5px;background:rgba(62,207,142,.16);color:#9ff0c9}
+.mention{color:#cdd7ff;background:rgba(var(--brand-rgb),.25);padding:0 4px;border-radius:4px;font-weight:600}
+.qr{display:flex;gap:8px;flex-wrap:wrap;padding:0 18px}
+.comp{margin:10px 14px 14px;height:48px;border-radius:15px;display:flex;align-items:center;gap:12px;padding:0 8px 0 14px;font-size:13.5px;color:var(--dim);background:rgba(16,18,28,.8);border:1px solid var(--hair2)}
+.pp{display:flex;align-items:center;gap:11px;padding:10px 2px}
+.pp .n{font-size:13.5px;font-weight:700}.pp .tg{display:flex;gap:5px;margin-top:4px;flex-wrap:wrap}
+.mini{font-size:10.5px;font-weight:650;padding:2px 7px;border-radius:6px;background:rgba(255,255,255,.07);color:#c8cee2}
+.mini.same{background:rgba(var(--brand-rgb),.2);color:#d3dcff}
+.wv{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:rgba(var(--brand-rgb),.2);color:#dbe2ff;border:1px solid rgba(var(--brand-rgb),.4);flex:none}
+.ev{display:flex;align-items:center;gap:12px;padding:9px 0}
+.ev .tm{width:48px;font-size:13px;font-weight:750;color:#cdd7ff}
+.ev .t{font-size:13px;font-weight:650}.ev .d{font-size:11.5px;color:var(--dim)}
+.livebar{display:flex;align-items:center;gap:12px;padding:12px 14px}
+.ic-pick{display:flex;flex-wrap:wrap;gap:7px}
+</style></head>
+<body><div class="page">
+<div class="page-h"><b>TASLAK B</b><h1>Canlı karşılama ve tanışma masası</h1></div>
+<div class="stage">
+
+<div><div class="flabel">Telefon</div><div class="phone"><div class="scr"><div class="sbar"><span>21:02</span><span class="isl"></span><span class="sig">
+<svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="#fff"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="#fff"/><rect x="10" y="3" width="3" height="9" rx="1" fill="#fff"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#fff"/></svg>
+<svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5l2.2-2.6a3 3 0 0 0-4.4 0zM3.4 6.6a6.5 6.5 0 0 1 9.2 0l-1.5 1.7a4.3 4.3 0 0 0-6.2 0zM1 4.1a10 10 0 0 1 14 0l-1.5 1.7a7.7 7.7 0 0 0-11 0z" fill="#fff"/></svg>
+<span class="bat"></span></span></div>
+<div class="pbody" style="gap:11px">
+<div class="ptool"><span class="gb"><span class="av" style="--h:205;--s:30px">DY</span></span><span class="chip live" style="height:34px;background:rgba(30,34,52,.7)"><i></i>38 kişi çevrimiçi</span><span class="gb"><svg class="ic s20" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg></span></div>
+<div class="ptitle" style="font-size:29px">Hoş geldin, Deniz</div>
+<section class="glass" style="padding:14px">
+<div style="font-size:15px;font-weight:720">Neyle ilgileniyorsun?</div>
+<div class="ic-pick" style="margin-top:10px"><span class="chip on"><svg class="ic s14" viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg>Minecraft</span><span class="chip on"><svg class="ic s14" viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg>Müzik</span><span class="chip">CS2</span><span class="chip">Ders</span><span class="chip">Anime</span><span class="chip">Sohbet</span><span class="chip">Çizim</span><span class="chip">Spor</span></div>
+</section>
+<section class="glass" style="padding:14px;background:linear-gradient(120deg,rgba(var(--brand-rgb),.3),rgba(var(--brand-rgb),.07) 75%),var(--glass);border-color:rgba(var(--brand-rgb),.4)">
+<div class="row"><span class="ico" style="width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(150deg,#7d97ff,#4e6ff2);color:#fff"><svg class="ic s22" viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3.5" y="13.5" width="4" height="6" rx="1.5"/><rect x="16.5" y="13.5" width="4" height="6" rx="1.5"/></svg></span><div class="grow"><div style="font-size:15px;font-weight:740">Yeni gelenler masası</div><div class="muted" style="font-size:12px">Rehber Elif · 4 dk sonra</div></div></div>
+<div class="row" style="margin-top:12px"><div class="stack"><span class="av" style="--h:160;--s:28px">EL</span><span class="av" style="--h:40;--s:28px">KD</span><span class="av" style="--h:290;--s:28px">AR</span><span class="more" style="--s:28px">+3</span></div><span class="grow"></span><span class="btn ghost sm"><svg class="ic s14" viewBox="0 0 24 24"><path d="M7 9a5 5 0 0 1 10 0c0 3-3 3.6-3 6.5a2.5 2.5 0 0 1-5 0"/><path d="M10 9.5a2 2 0 0 1 4 0"/></svg>Dinle</span><span class="btn sm">Otur</span></div>
+</section>
+<div class="row" style="margin:2px 4px -2px"><span class="sec-t grow">Tanışabileceğin kişiler</span><span style="font-size:12.5px;color:var(--brand2);font-weight:650">Tümü</span></div>
+<section class="glass" style="padding:2px 14px">
+<div class="pp"><span class="av" style="--h:290;--s:40px">AR<span class="dot "></span></span><div class="grow"><div class="n">Arda</div><div class="tg"><span class="mini same">Minecraft</span><span class="mini">Bugün katıldı</span></div></div><span class="btn sm"><svg class="ic s14" viewBox="0 0 24 24"><path d="M8 13.5V6.8a1.4 1.4 0 0 1 2.8 0V12"/><path d="M10.8 11.5V5.4a1.4 1.4 0 0 1 2.8 0v6"/><path d="M13.6 11.5V6.6a1.4 1.4 0 0 1 2.8 0v7.2"/><path d="M16.4 10.5a1.4 1.4 0 0 1 2.8 0v3.8c0 3.6-2.6 6.2-6.2 6.2-2.4 0-4-1-5.4-3l-2.7-4a1.4 1.4 0 0 1 2.3-1.6L8 13.5"/></svg>Selam ver</span></div>
+<div class="pp" style="border-top:1px solid var(--hair)"><span class="av" style="--h:340;--s:40px">ZS<span class="dot "></span></span><div class="grow"><div class="n">Zeynep</div><div class="tg"><span class="mini same">Müzik</span><span class="mini">Ders odası</span></div></div><span class="btn sm"><svg class="ic s14" viewBox="0 0 24 24"><path d="M8 13.5V6.8a1.4 1.4 0 0 1 2.8 0V12"/><path d="M10.8 11.5V5.4a1.4 1.4 0 0 1 2.8 0v6"/><path d="M13.6 11.5V6.6a1.4 1.4 0 0 1 2.8 0v7.2"/><path d="M16.4 10.5a1.4 1.4 0 0 1 2.8 0v3.8c0 3.6-2.6 6.2-6.2 6.2-2.4 0-4-1-5.4-3l-2.7-4a1.4 1.4 0 0 1 2.3-1.6L8 13.5"/></svg>Selam ver</span></div>
+<div class="pp" style="border-top:1px solid var(--hair)"><span class="av" style="--h:120;--s:40px">OC<span class="dot idle"></span></span><div class="grow"><div class="n">Onur</div><div class="tg"><span class="mini same">Minecraft</span><span class="mini same">Müzik</span></div></div><span class="btn sm ghost"><svg class="ic s14" viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg>Selam verildi</span></div>
+</section>
+</div><div class="tabbar"><div class="t"><span class="b">2</span><svg class="ic s22" viewBox="0 0 24 24"><path d="M5 5h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-8l-4 3v-3H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/></svg><span>Sohbetler</span></div><div class="t"><svg class="ic s22" viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6"/><path d="M15.5 6.2a3 3 0 0 1 0 5.6M17 14.6c2 .5 3.2 2 3.6 4.4"/></svg><span>Arkadaşlar</span></div><div class="t act"><svg class="ic s22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg><span>Keşfet</span></div><div class="t"><svg class="ic s22" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><span>Bildirimler</span></div><div class="t"><svg class="ic s22" viewBox="0 0 24 24"><path d="M4.5 9.5L6 4.5h12l1.5 5M4.5 9.5h15v9.5a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1z"/><path d="M4.5 9.5a2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0"/></svg><span>Mağaza</span></div></div><div class="homebar"></div></div></div></div>
+<div><div class="flabel">Masaüstü</div><div class="desk"><div class="tbar"><svg class="mark" width="20" height="20" viewBox="0 0 1024 1024" aria-hidden="true"><rect width="1024" height="1024" rx="230" fill="#393C4D"/><path transform="translate(87.07 87.07) scale(8.5)" fill="#587AF5" d="M67.58 62.5A27.25 27.25 0 1 1 37.5 32.42A5.75 5.75 0 0 1 38.76 43.85A15.75 15.75 0 1 0 56.15 61.24A5.75 5.75 0 0 1 67.58 62.5ZM32.42 37.5A27.25 27.25 0 1 1 62.5 67.58A5.75 5.75 0 0 1 61.24 56.15A15.75 15.75 0 1 0 43.85 38.76A5.75 5.75 0 0 1 32.42 37.5ZM44.25 50a5.75 5.75 0 1 0 11.5 0a5.75 5.75 0 1 0 -11.5 0Z"/></svg>Descall<span class="wc"><svg width="11" height="11" viewBox="0 0 11 11"><path d="M1 5.5h9" stroke="currentColor" stroke-width="1.2"/></svg><svg width="11" height="11" viewBox="0 0 11 11"><rect x="1" y="1" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.2"/></svg><svg width="11" height="11" viewBox="0 0 11 11"><path d="M1 1l9 9M10 1l-9 9" stroke="currentColor" stroke-width="1.2"/></svg></span></div><div class="dbody">
+<nav class="rail">
+<div class="sv home"><svg width="24" height="24" viewBox="12.25 12.25 75.5 75.5" fill="currentColor" aria-hidden="true"><path d="M67.58 62.5A27.25 27.25 0 1 1 37.5 32.42A5.75 5.75 0 0 1 38.76 43.85A15.75 15.75 0 1 0 56.15 61.24A5.75 5.75 0 0 1 67.58 62.5ZM32.42 37.5A27.25 27.25 0 1 1 62.5 67.58A5.75 5.75 0 0 1 61.24 56.15A15.75 15.75 0 1 0 43.85 38.76A5.75 5.75 0 0 1 32.42 37.5ZM44.25 50a5.75 5.75 0 1 0 11.5 0a5.75 5.75 0 1 0 -11.5 0Z"/></svg></div><hr>
+<div class="sv act" style="background:#393C4D;color:#587AF5"><svg width="26" height="26" viewBox="12.25 12.25 75.5 75.5" fill="currentColor" aria-hidden="true"><path d="M67.58 62.5A27.25 27.25 0 1 1 37.5 32.42A5.75 5.75 0 0 1 38.76 43.85A15.75 15.75 0 1 0 56.15 61.24A5.75 5.75 0 0 1 67.58 62.5ZM32.42 37.5A27.25 27.25 0 1 1 62.5 67.58A5.75 5.75 0 0 1 61.24 56.15A15.75 15.75 0 1 0 43.85 38.76A5.75 5.75 0 0 1 32.42 37.5ZM44.25 50a5.75 5.75 0 1 0 11.5 0a5.75 5.75 0 1 0 -11.5 0Z"/></svg></div>
+<div class="sv" style="--h:150">KA</div>
+<div class="sv" style="--h:12">MC</div>
+<div class="sv add"><svg class="ic s20" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></div>
+<div class="sv add" style="color:var(--brand2)"><svg class="ic s20" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></div></nav>
+<aside class="side glass">
+<div class="sh"><span class="grow">Descall Topluluk</span><span class="badge">RESMİ</span></div>
+<div class="row" style="padding:0 6px 10px;gap:8px"><span class="chip live sm"><i></i>38 çevrimiçi</span><span class="chip sm"><svg class="ic s14" viewBox="0 0 24 24"><path d="M4.5 9.5h3l4.5-4v13l-4.5-4h-3z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>9 seste</span></div>
+<div class="ch act"><svg class="ic s16" viewBox="0 0 24 24"><path d="M9 4L7 20M17 4l-2 16M4.5 9h16M3.5 15h16"/></svg>hoş-geldin</div>
+<div class="ch"><svg class="ic s16" viewBox="0 0 24 24"><path d="M9 4L7 20M17 4l-2 16M4.5 9h16M3.5 15h16"/></svg>tanışma<span class="u"></span></div>
+<div class="ch"><svg class="ic s16" viewBox="0 0 24 24"><path d="M9 4L7 20M17 4l-2 16M4.5 9h16M3.5 15h16"/></svg>oyun-sohbeti<span class="u"></span></div>
+<div class="ch"><svg class="ic s16" viewBox="0 0 24 24"><path d="M9 4L7 20M17 4l-2 16M4.5 9h16M3.5 15h16"/></svg>ders-çalışma</div>
+<div class="ch"><svg class="ic s16" viewBox="0 0 24 24"><path d="M9 4L7 20M17 4l-2 16M4.5 9h16M3.5 15h16"/></svg>müzik</div>
+<div class="sec-t" style="margin:12px 10px 4px">Ses kanalları</div>
+<div class="ch" style="color:#fff"><svg class="ic s16" viewBox="0 0 24 24"><path d="M4.5 9.5h3l4.5-4v13l-4.5-4h-3z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>Yeni gelenler masası</div>
+<div class="vc"><div class="p"><span class="av" style="--h:160;--s:20px">EL</span>Elif<span class="tag" style="margin-left:auto">REHBER</span></div><div class="p"><span class="av" style="--h:40;--s:20px">KD</span>Kaan</div><div class="p"><span class="av" style="--h:290;--s:20px">AR</span>Arda</div></div>
+<div class="ch"><svg class="ic s16" viewBox="0 0 24 24"><path d="M4.5 9.5h3l4.5-4v13l-4.5-4h-3z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>Sohbet odası<span class="dim" style="margin-left:auto;font-size:12px">4</span></div>
+<div class="ch"><svg class="ic s16" viewBox="0 0 24 24"><path d="M4.5 9.5h3l4.5-4v13l-4.5-4h-3z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>Ders odası<span class="dim" style="margin-left:auto;font-size:12px">2</span></div>
+<div class="uvp"><span class="av" style="--h:205;--s:34px">DY<span class="dot "></span></span><div><div class="nm">Deniz</div><div class="st">Çevrimiçi</div></div>
+<div class="tools"><svg class="ic s16" viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/></svg><svg class="ic s16" viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3.5" y="13.5" width="4" height="6" rx="1.5"/><rect x="16.5" y="13.5" width="4" height="6" rx="1.5"/></svg><svg class="ic s16" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M5.6 18.4l1.6-1.6M16.8 7.2l1.6-1.6"/></svg></div></div>
+</aside>
+<main class="main glass" style="gap:0">
+<div class="phdr" style="padding:0 14px;border-bottom:1px solid var(--hair)"><svg class="ic s20" viewBox="0 0 24 24"><path d="M9 4L7 20M17 4l-2 16M4.5 9h16M3.5 15h16"/></svg>hoş-geldin<span class="dim" style="font-size:12.5px;font-weight:500;margin-left:6px">Yeni gelenler burada karşılanır</span><span style="margin-left:auto" class="row"><svg class="ic s20" viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6"/><path d="M15.5 6.2a3 3 0 0 1 0 5.6M17 14.6c2 .5 3.2 2 3.6 4.4"/></svg><svg class="ic s20" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><svg class="ic s20" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg></span></div>
+<section class="table" style="margin:14px 14px 0;border-radius:16px;background:linear-gradient(100deg,rgba(var(--brand-rgb),.24),rgba(var(--brand-rgb),.06) 70%);border:1px solid rgba(var(--brand-rgb),.35)">
+<span class="ico"><svg class="ic s24" viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3.5" y="13.5" width="4" height="6" rx="1.5"/><rect x="16.5" y="13.5" width="4" height="6" rx="1.5"/></svg></span>
+<div class="grow"><h2>Yeni gelenler masası</h2><p>Rehber Elif ile 15 dakikalık tanışma · 4 dakika sonra başlıyor</p>
+<div class="row" style="margin-top:10px"><div class="stack"><span class="av" style="--h:160;--s:30px">EL</span><span class="av" style="--h:40;--s:30px">KD</span><span class="av" style="--h:290;--s:30px">AR</span><span class="av" style="--h:340;--s:30px">ZS</span><span class="more">+2</span></div><span class="muted" style="font-size:12.5px">6 kişi masada</span></div></div>
+<div style="display:flex;flex-direction:column;gap:8px"><span class="btn lg"><svg class="ic s16" viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3.5" y="13.5" width="4" height="6" rx="1.5"/><rect x="16.5" y="13.5" width="4" height="6" rx="1.5"/></svg>Masaya otur</span><span class="btn ghost"><svg class="ic s16" viewBox="0 0 24 24"><path d="M7 9a5 5 0 0 1 10 0c0 3-3 3.6-3 6.5a2.5 2.5 0 0 1-5 0"/><path d="M10 9.5a2 2 0 0 1 4 0"/></svg>Sessizce dinle</span></div>
+</section>
+<div class="msgs">
+<div class="sys"><span class="ar"><svg class="ic s16" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span><span><b style="color:#fff">Deniz</b> sunucuya katıldı. Bugün katılan 24. kişi.</span><span class="dim" style="margin-left:auto;font-size:11px">21:02</span></div>
+<div class="m"><span class="av" style="--h:160;--s:38px">EL</span><div class="b"><div class="h">Elif <span class="tag">REHBER</span><small>21:02</small></div><div class="tx">Hoş geldin <span class="mention">@Deniz</span>! Neyle ilgileniyorsun? Masada 4 dakika sonra herkes kendini kısaca anlatıyor, sen de gel.</div></div></div>
+<div class="m"><span class="av" style="--h:40;--s:38px">KD</span><div class="b"><div class="h">Kaan<small>21:03</small></div><div class="tx">selam, biz 22:00'de CS2 açıyoruz, bir kişilik yer var</div></div></div>
+<div class="m"><span class="av" style="--h:340;--s:38px">ZS</span><div class="b"><div class="h">Zeynep<small>21:03</small></div><div class="tx">Hoş geldin! Ders odasında her akşam pomodoro yapıyoruz, YKS'ye hazırlanıyorsan yer açarız</div></div></div>
+<div class="m"><span class="av" style="--h:290;--s:38px">AR</span><div class="b"><div class="h">Arda<small>21:04</small></div><div class="tx">ben de bugün geldim, Minecraft oynayan var mı? masaya ben de oturuyorum</div></div></div>
+</div>
+<div class="qr"><span class="chip on">Selam herkese</span><span class="chip">CS2 oynuyorum</span><span class="chip">Ders arkadaşı arıyorum</span><span class="chip">Müzik dinliyorum</span><span class="chip">Sadece takılıyorum</span></div>
+<div class="comp"><svg class="ic s20" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span class="grow">#hoş-geldin kanalına mesaj gönder</span><svg class="ic s20" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.8 14.2a4 4 0 0 0 6.4 0M9.3 9.8h.01M14.7 9.8h.01"/></svg><span class="btn icon" style="width:34px;height:34px"><svg class="ic s16" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span></div>
+</main>
+<aside class="right">
+<section class="glass" style="padding:16px">
+<div class="sec-t">Seninle ortak noktası olanlar</div>
+<div class="row" style="gap:6px;margin:10px 0 4px"><span class="chip sm on"><svg class="ic s14" viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg>Minecraft</span><span class="chip sm on"><svg class="ic s14" viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg>Müzik</span><span class="chip sm">+ İlgi alanı</span></div>
+<div class="pp"><span class="av" style="--h:290;--s:40px">AR<span class="dot "></span></span><div class="grow"><div class="n">Arda</div><div class="tg"><span class="mini same">Minecraft</span><span class="mini">Bugün katıldı</span></div></div><span class="wv"><svg class="ic s20" viewBox="0 0 24 24"><path d="M8 13.5V6.8a1.4 1.4 0 0 1 2.8 0V12"/><path d="M10.8 11.5V5.4a1.4 1.4 0 0 1 2.8 0v6"/><path d="M13.6 11.5V6.6a1.4 1.4 0 0 1 2.8 0v7.2"/><path d="M16.4 10.5a1.4 1.4 0 0 1 2.8 0v3.8c0 3.6-2.6 6.2-6.2 6.2-2.4 0-4-1-5.4-3l-2.7-4a1.4 1.4 0 0 1 2.3-1.6L8 13.5"/></svg></span></div>
+<div class="pp"><span class="av" style="--h:340;--s:40px">ZS<span class="dot "></span></span><div class="grow"><div class="n">Zeynep</div><div class="tg"><span class="mini same">Müzik</span><span class="mini">Ders odası</span></div></div><span class="wv"><svg class="ic s20" viewBox="0 0 24 24"><path d="M8 13.5V6.8a1.4 1.4 0 0 1 2.8 0V12"/><path d="M10.8 11.5V5.4a1.4 1.4 0 0 1 2.8 0v6"/><path d="M13.6 11.5V6.6a1.4 1.4 0 0 1 2.8 0v7.2"/><path d="M16.4 10.5a1.4 1.4 0 0 1 2.8 0v3.8c0 3.6-2.6 6.2-6.2 6.2-2.4 0-4-1-5.4-3l-2.7-4a1.4 1.4 0 0 1 2.3-1.6L8 13.5"/></svg></span></div>
+<div class="pp"><span class="av" style="--h:120;--s:40px">OC<span class="dot idle"></span></span><div class="grow"><div class="n">Onur</div><div class="tg"><span class="mini same">Minecraft</span><span class="mini same">Müzik</span></div></div><span class="wv"><svg class="ic s20" viewBox="0 0 24 24"><path d="M8 13.5V6.8a1.4 1.4 0 0 1 2.8 0V12"/><path d="M10.8 11.5V5.4a1.4 1.4 0 0 1 2.8 0v6"/><path d="M13.6 11.5V6.6a1.4 1.4 0 0 1 2.8 0v7.2"/><path d="M16.4 10.5a1.4 1.4 0 0 1 2.8 0v3.8c0 3.6-2.6 6.2-6.2 6.2-2.4 0-4-1-5.4-3l-2.7-4a1.4 1.4 0 0 1 2.3-1.6L8 13.5"/></svg></span></div>
+<div class="pp"><span class="av" style="--h:25;--s:40px">İY<span class="dot "></span></span><div class="grow"><div class="n">İrem</div><div class="tg"><span class="mini">Aynı gün katıldınız</span></div></div><span class="wv"><svg class="ic s20" viewBox="0 0 24 24"><path d="M8 13.5V6.8a1.4 1.4 0 0 1 2.8 0V12"/><path d="M10.8 11.5V5.4a1.4 1.4 0 0 1 2.8 0v6"/><path d="M13.6 11.5V6.6a1.4 1.4 0 0 1 2.8 0v7.2"/><path d="M16.4 10.5a1.4 1.4 0 0 1 2.8 0v3.8c0 3.6-2.6 6.2-6.2 6.2-2.4 0-4-1-5.4-3l-2.7-4a1.4 1.4 0 0 1 2.3-1.6L8 13.5"/></svg></span></div>
+</section>
+<section class="glass" style="padding:14px 16px">
+<div class="sec-t" style="margin-bottom:4px">Bu akşam</div>
+<div class="ev"><span class="tm">21:06</span><div class="grow"><div class="t">Yeni gelenler masası</div><div class="d">Elif · 6 kişi</div></div><span class="chip live sm"><i></i>Yakında</span></div>
+<div class="ev"><span class="tm">21:30</span><div class="grow"><div class="t">Minecraft sunucu turu</div><div class="d">Onur · 11 kişi gelecek</div></div><svg class="ic s16" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></div>
+<div class="ev"><span class="tm">22:00</span><div class="grow"><div class="t">Gece müzik odası</div><div class="d">Zeynep · 7 kişi gelecek</div></div><svg class="ic s16" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></div>
+</section>
+</aside>
+</div></div></div>
+</div></div></body></html>
