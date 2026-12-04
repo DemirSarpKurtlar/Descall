@@ -79,6 +79,9 @@ for (const name of ["id", "userId", "roleId", "channelId", "targetId"]) {
   });
 }
 
+// Server emoji and stickers: /:id/emojis, /:id/stickers (routes/serverExpressions.js).
+router.use(require("./serverExpressions"));
+
 const MAX_OWNED_SERVERS = 10;
 const { acquireCapLock } = require("../lib/capLock");
 const { apiError, apiText, templatedError, errorFields } = require("../lib/apiError");

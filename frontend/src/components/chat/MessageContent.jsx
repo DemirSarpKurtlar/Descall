@@ -1,6 +1,7 @@
 /**
  * Lightweight rich-text renderer: **bold**, autolinks, `inline code`, ```code blocks```, @mentions,
- * role mentions (`<@&id>`, messaging phase 5). Keeps the wire format as plain strings.
+ * role mentions (`<@&id>`, messaging phase 5), server emoji (`<:name:id>`, drawn only inside
+ * that server: `emojiServerId`). Keeps the wire format as plain strings.
  */
 import { useState, useSyncExternalStore } from "react";
 import { useLocale } from "../../context/LocaleContext";
@@ -9,6 +10,7 @@ import { splitHighlightRanges } from "../../lib/textHighlight";
 import { splitBlocks, tokenizeInline } from "../../lib/messageMarkdown";
 import { displayText } from "../../lib/profanity";
 import { splitLogoEmoji } from "../../lib/descallStickers";
+import { serverExpressionsVersion, splitServerEmoji, subscribeServerExpressions } from "../../lib/serverEmojis";
 import { isDescallInviteUrl, parseDescallInviteUrl, isVanityServerInvite, vanitySlugFromInviteCode } from "../../lib/inviteLinks";
 
 const URL_RE =
@@ -78,7 +80,34 @@ function RoleMentionPill({ id }) {
   );
 }
 
-function renderTokens(tokens, keyPrefix, highlight) {
+/**
+ * Plain text with this server's custom emoji (`<:name:id>`) drawn inline. Outside a server
+ * (DM, group) or for an unknown / deleted emoji the token reads `:name:`.
+ */
+function ServerEmojiText({ value, highlight, keyPrefix, serverId, whole = false }) {
+  useSyncExternalStore(subscribeServerExpressions, serverExpressionsVersion, serverExpressionsVersion);
+  const parts = splitServerEmoji(value, serverId);
+  // A message that is only server emoji (up to 6, spaces allowed) draws them larger.
+  const emojiCount = parts.filter((p) => p.emoji).length;
+  const jumbo = whole && emojiCount > 0 && emojiCount <= 6 && parts.every((p) => p.emoji || !p.text.trim());
+  return parts.map((part, i) => (part.emoji ? (
+    <img
+      key={`${keyPrefix}-se${i}`}
+      className={jumbo ? "msg-server-emoji is-jumbo" : "msg-server-emoji"}
+      src={part.emoji.url}
+      alt={`:${part.emoji.name}:`}
+      title={`:${part.emoji.name}:`}
+      data-emoji-id={part.emoji.id}
+      draggable={false}
+      loading="lazy"
+      decoding="async"
+    />
+  ) : (
+    <span key={`${keyPrefix}-st${i}`}>{withLogoEmoji(part.text, highlight, `${keyPrefix}-st${i}`)}</span>
+  )));
+}
+
+function renderTokens(tokens, keyPrefix, highlight, emojiServerId = null) {
   return tokens.map((token, i) => {
     const key = `${keyPrefix}-${i}`;
     if (token.type === "role") {
@@ -87,7 +116,7 @@ function renderTokens(tokens, keyPrefix, highlight) {
     if (token.type === "bold") {
       return (
         <strong key={key} className="msg-bold">
-          {renderTokens(token.children, key, highlight)}
+          {renderTokens(token.children, key, highlight, emojiServerId)}
         </strong>
       );
     }
@@ -126,7 +155,11 @@ function renderTokens(tokens, keyPrefix, highlight) {
         </a>
       );
     }
-    return <span key={key}>{withLogoEmoji(displayText(token.value), highlight, key)}</span>;
+    const plain = displayText(token.value);
+    if (typeof plain === "string" && plain.includes("<")) {
+      return <span key={key}><ServerEmojiText value={plain} highlight={highlight} keyPrefix={key} serverId={emojiServerId} whole={tokens.length === 1} /></span>;
+    }
+    return <span key={key}>{withLogoEmoji(plain, highlight, key)}</span>;
   });
 }
 
@@ -148,16 +181,16 @@ function withLogoEmoji(value, highlight, keyPrefix) {
   )));
 }
 
-function renderInline(text, keyPrefix = "t", highlight = "") {
+function renderInline(text, keyPrefix = "t", highlight = "", emojiServerId = null) {
   if (!text) return null;
-  return renderTokens(tokenizeInline(text), keyPrefix, highlight);
+  return renderTokens(tokenizeInline(text), keyPrefix, highlight, emojiServerId);
 }
 
 /**
  * `**bold**`, `inline code`, ```code blocks```, @mentions, links, `\*` escapes
  * (lib/messageMarkdown.js). Newlines are kept (`.message-text` is pre-wrap).
  */
-export default function MessageContent({ text, highlight = "", trailing = null }) {
+export default function MessageContent({ text, highlight = "", trailing = null, emojiServerId = null }) {
   // Native iOS app: bad words are masked with *** (display only). Masking runs
   // per token after parsing, so a "***" mask can never open or close **bold**.
   if (!text || !displayText(text)) return null;
@@ -176,7 +209,7 @@ export default function MessageContent({ text, highlight = "", trailing = null }
         }
         return (
           <span key={`p-${idx}`} className="msg-text-chunk">
-            {renderInline(block.value, `i${idx}`, highlight)}
+            {renderInline(block.value, `i${idx}`, highlight, emojiServerId)}
           </span>
         );
       })}

@@ -11,7 +11,7 @@
  * Images are inline SVG data: URIs (CSP img-src allows data:), so they load
  * nothing and work offline, in Electron and on iOS.
  */
-
+import { plainExpressionText, stickerOfText as serverStickerToken } from "./serverEmojis.js";
 import { badgeSharePreview, parseBadgeShare } from "./badgeShare.js";
 const BLUE = "#587AF5";
 const DEEP = "#3E5BD8";
@@ -209,7 +209,7 @@ export function splitLogoEmoji(text) {
 
 /** Text for previews / notifications: a sticker is "Çıkartma", logo emoji a short name. */
 export function stickerPreviewText(text, t = (k) => k) {
-  if (stickerOf(text)) return t("msg4.stickers.preview");
+  if (stickerOf(text) || serverStickerToken(text)) return t("msg4.stickers.preview");
   // A shared badge card (lib/badgeShare.js) reads "Rozet: 29 Ekim", never the token.
   if (parseBadgeShare(text)) {
     return badgeSharePreview(text, {
@@ -220,6 +220,8 @@ export function stickerPreviewText(text, t = (k) => k) {
       },
     });
   }
+  // Server emoji `<:name:id>` read as `:name:` (lib/serverEmojis.js).
+  if (typeof text === "string" && text.includes("<")) text = plainExpressionText(text);
   if (typeof text !== "string" || !text.includes(":d")) return text;
   return text.replace(EMOJI_TOKEN_RE, (tok) => t(EMOJI_BY_TOKEN.get(tok)?.label || tok));
 }

@@ -177,6 +177,21 @@ button.composer-slowmode-hint.ms-sched-hint:focus-visible { outline: 2px solid v
   user-select: none;
   -webkit-user-select: none;
 }
+/* Server emoji `<:name:id>` (docs/design/server-emoji/): same box as the logo emoji, the image keeps its shape. */
+.msg-server-emoji {
+  display: inline-block;
+  width: 1.375em;
+  height: 1.375em;
+  margin: 0 0.05em;
+  vertical-align: -0.3em;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* A message that is only emoji (up to a few) draws them larger, like other chat apps. */
+.msg-server-emoji.is-jumbo { width: 2.75em; height: 2.75em; }
+/* Server stickers are uploaded at up to 320 px: show them at sticker size, letterboxed. */
+.msg-server-sticker.chat-media > .chat-media-el { object-fit: contain; }
 /* Beats the glass bubble fills (html.glass-ui .app-root.g-shell .message-bubble.own:not(...), !important). */
 :is(html, html.glass-ui .app-root.g-shell, html.glass-desktop .app-root) .message-bubble.has-sticker.has-sticker.has-sticker.has-sticker {
   width: auto;

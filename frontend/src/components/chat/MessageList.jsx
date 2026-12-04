@@ -16,6 +16,8 @@ import { previewUrlOf } from "../../lib/linkPreview";
 import { isLookText } from "../../lib/shop2Look.js";
 import { stickerOf } from "../../lib/descallStickers";
 import { parseBadgeShare } from "../../lib/badgeShare.js";
+import { serverStickerOf, serverExpressionsVersion, subscribeServerExpressions } from "../../lib/serverEmojis";
+import { useServerExpressions } from "../../hooks/useServerExpressions";
 import { dmSeen, groupSeenBy, namesSummary } from "../../lib/readReceipts";
 import { useGroupReads, useReceiptsSetting } from "../../hooks/useReadReceipts";
 
@@ -451,6 +453,8 @@ function MessageList({
     || activeGroup?.id
     || dmConversationId(currentUser?.id || me?.id, activeDmUser?.id);
   const serverId = activeServer?.id || activeChannel?.serverId || null;
+  // Server emoji / stickers (docs/design/server-emoji/): loaded once per server, live over the socket.
+  useServerExpressions(conversationType === "server" ? serverId : null, socket);
   // Draft C: the localized server block (stable until the list is refetched) and its name.
   const serverL10nBlock = conversationType === "server" && activeServer?.l10n?.enabled ? activeServer.l10n : null;
   const serverNameOriginal = serverL10nBlock ? activeServer?.name || "" : "";
@@ -1302,9 +1306,15 @@ function MessageBubbleView({
   const isGif = Boolean(mediaPreview?.isGif);
   // A Descall sticker (messaging phase 4): the whole text is one sticker token, drawn large without a bubble.
   const sticker = !message.mediaUrl && !message.media_url ? stickerOf(message.text) : null;
+  // A server sticker `<sticker:name:id>`: drawn only in a channel of its own server; an unknown or
+  // deleted one falls through to text (MessageContent shows `:name:`).
+  const emojiServerId = conversationType === "server" ? serverId : null;
+  useSyncExternalStore(subscribeServerExpressions, serverExpressionsVersion, serverExpressionsVersion);
+  const serverStickerHit = !sticker && !message.mediaUrl && !message.media_url ? serverStickerOf(message.text, emojiServerId) : null;
+  const serverSticker = serverStickerHit?.sticker || null;
   // A shared badge card (Rozet kazandın › Sohbete gönder): drawn only when the sender owns that badge.
-  const badgeShare = !sticker && !message.mediaUrl && !message.media_url ? parseBadgeShare(message.text) : null;
-  const mediaOnly = (isVisualMedia && !String(message.text || "").trim()) || Boolean(sticker);
+  const badgeShare = !sticker && !serverSticker && !message.mediaUrl && !message.media_url ? parseBadgeShare(message.text) : null;
+  const mediaOnly = (isVisualMedia && !String(message.text || "").trim()) || Boolean(sticker) || Boolean(serverSticker);
   // A file with no caption: the bubble itself is the file card (no card inside a card).
   const fileOnly = Boolean(rawMediaUrl) && (mediaTypeNorm === "document" || mediaTypeNorm === "file") && !String(message.text || "").trim();
   const isPollV2 = mediaTypeNorm === "poll_v2";
@@ -2134,7 +2144,7 @@ function MessageBubbleView({
         onContextMenu={onBubbleContextMenu}
         data-message-id={message?.id || undefined}
         data-editing={isEditTarget ? "1" : undefined}
-        className={`message-bubble is-left ${isOwn ? "own" : ""} ${isCompact ? "compact" : ""} ${menuOpen ? "menu-open" : ""} ${isEditTarget ? "is-editing" : ""} ${mediaOnly ? "has-media-only" : ""} ${fileOnly ? "has-file-only" : ""} ${sticker ? "has-sticker" : ""} ${isPoke ? "has-poke" : ""} ${isVisualMedia ? "has-media" : ""} ${hasSlashEmbed ? "has-slash-embed" : ""} ${hasCard ? "has-card" : ""} ${isPollEnd ? "has-poll-end" : ""} ${reactions.length > 0 ? "has-reactions" : ""} ${isOwn && message.failed ? "is-failed" : ""} ${showStatus ? "has-status" : ""} ${chatBubbleKey ? `cosmetic-chat-bubble bubble-${chatBubbleKey}` : ""}`}
+        className={`message-bubble is-left ${isOwn ? "own" : ""} ${isCompact ? "compact" : ""} ${menuOpen ? "menu-open" : ""} ${isEditTarget ? "is-editing" : ""} ${mediaOnly ? "has-media-only" : ""} ${fileOnly ? "has-file-only" : ""} ${sticker ? "has-sticker" : ""} ${serverSticker ? "has-sticker has-server-sticker" : ""} ${isPoke ? "has-poke" : ""} ${isVisualMedia ? "has-media" : ""} ${hasSlashEmbed ? "has-slash-embed" : ""} ${hasCard ? "has-card" : ""} ${isPollEnd ? "has-poll-end" : ""} ${reactions.length > 0 ? "has-reactions" : ""} ${isOwn && message.failed ? "is-failed" : ""} ${showStatus ? "has-status" : ""} ${chatBubbleKey ? `cosmetic-chat-bubble bubble-${chatBubbleKey}` : ""}`}
         onMouseEnter={glass ? undefined : openMenu}
         onMouseLeave={glass ? undefined : scheduleClose}
         onPointerDown={(e) => {
@@ -2256,6 +2266,8 @@ function MessageBubbleView({
           <LegacyPollCard text={message.text} />
         ) : sticker ? (
           <MessageMediaImage kind="sticker" fixed className="msg-sticker" imgClassName="msg-sticker-img" src={sticker.src} alt={t(sticker.label)} title={t(sticker.label)} loading="eager" data-testid="msg-sticker" />
+        ) : serverSticker ? (
+          <MessageMediaImage kind="sticker" fixed className="msg-sticker msg-server-sticker" imgClassName="msg-sticker-img" src={serverSticker.url} alt={`:${serverSticker.name}:`} title={serverSticker.description || `:${serverSticker.name}:`} loading="lazy" data-testid="msg-server-sticker" data-sticker-id={serverSticker.id} />
         ) : (
           message.text && (
             <>
@@ -2265,19 +2277,19 @@ function MessageBubbleView({
                   message={message}
                   serverL10n={serverL10n}
                   highlight={highlight}
-                  fallback={<MessageContent text={localizedField(withServerDisplayVars(message, serverNameOriginal, serverNameShown), "text")} highlight={highlight} />}
+                  fallback={<MessageContent text={localizedField(withServerDisplayVars(message, serverNameOriginal, serverNameShown), "text")} highlight={highlight} emojiServerId={emojiServerId} />}
                 />
               ) : (
                 badgeShare ? (
-                  <Suspense fallback={<MessageContent text={message.text} highlight={highlight} trailing={editedMark} />}>
+                  <Suspense fallback={<MessageContent text={message.text} highlight={highlight} trailing={editedMark} emojiServerId={emojiServerId} />}>
                     <BadgeShareMessage
                       text={message.text}
                       authorId={message.from?.id || message.sender_id || message.userId || message.user_id || null}
-                      fallback={<MessageContent text={message.text} highlight={highlight} trailing={editedMark} />}
+                      fallback={<MessageContent text={message.text} highlight={highlight} trailing={editedMark} emojiServerId={emojiServerId} />}
                     />
                   </Suspense>
                 ) : (
-                  <MessageContent text={localizedField(message, "text")} highlight={highlight} trailing={editedMark} />
+                  <MessageContent text={localizedField(message, "text")} highlight={highlight} trailing={editedMark} emojiServerId={emojiServerId} />
                 )
               )}
               {serverL10n ? editedMark : null}

@@ -406,3 +406,49 @@ export function acceptServerRules(serverId) {
     body: {},
   });
 }
+
+/** Server emoji: { ready, emojis, limits } (members; uploader only for managers). */
+export function getServerEmojis(serverId) {
+  return serversRequest(`/api/servers/${serverId}/emojis`);
+}
+
+/** Server stickers: { ready, stickers, limits }. */
+export function getServerStickers(serverId) {
+  return serversRequest(`/api/servers/${serverId}/stickers`);
+}
+
+const expressionPath = (serverId, kind) => `/api/servers/${serverId}/${kind === "sticker" ? "stickers" : "emojis"}`;
+
+/**
+ * Upload a server emoji / sticker (multipart: file + name, stickers also description).
+ * kind: "emoji" | "sticker". Errors carry `code` (too_large, bad_type, slots_full, ...).
+ */
+export async function uploadServerExpression(serverId, kind, file, { name, description } = {}) {
+  const form = new FormData();
+  form.append("file", file);
+  if (name) form.append("name", name);
+  if (kind === "sticker" && description) form.append("description", description);
+  const token = getToken();
+  const res = await fetch(`${apiBase()}${expressionPath(serverId, kind)}`, {
+    method: "POST",
+    headers: { ...uiLanguageHeaders(), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: form,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = httpError(data, res.status);
+    err.code = data?.code || null;
+    err.body = data;
+    throw err;
+  }
+  return data;
+}
+
+/** Rename (and for stickers re-describe): patch { name?, description? }. */
+export function updateServerExpression(serverId, kind, id, patch = {}) {
+  return serversRequest(`${expressionPath(serverId, kind)}/${id}`, { method: "PATCH", body: patch });
+}
+
+export function deleteServerExpression(serverId, kind, id) {
+  return serversRequest(`${expressionPath(serverId, kind)}/${id}`, { method: "DELETE" });
+}

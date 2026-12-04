@@ -36,6 +36,7 @@ const { needsRulesAcceptance } = require("../lib/serverRulesGate");
 const { normalizePollInput, pollFallbackText, buildPollSnapshot } = require("../lib/pollCore");
 const { apiError, apiText } = require("../lib/apiError");
 const serverMentions = require("../lib/serverMentions");
+const serverExpressions = require("../lib/serverExpressions/store");
 const { updateServerMessageWithHistory } = require("../lib/serverMessageHistory");
 const { errorFields } = require("../lib/apiError");
 
@@ -973,7 +974,7 @@ function registerServerChannelHandlers(io, socket) {
       });
     };
     if (!channelId || !messageId || typeof newText !== "string") return fail("Failed to edit message.");
-    const trimmed = newText.trim();
+    let trimmed = newText.trim();
     if (!trimmed) return fail("Message cannot be empty.");
     if (trimmed.length > maxMessageLength()) return fail("Message is too long.", "TOO_LONG", { maxLength: maxMessageLength() });
     if (!allowSocketEvent(socket, "edit", 10)) return fail(RATE_LIMITED_TEXT, "RATE_LIMITED");
@@ -994,6 +995,8 @@ function registerServerChannelHandlers(io, socket) {
       if (!row) return fail("Message not found.");
       if (row.sender_id !== myId) return fail("You can only edit your own messages.", "MISSING_PERMISSION");
       if (["poll_v2", "poll_end", "app_card"].includes(row.media_type)) return fail("This message can't be edited as text.", "NOT_EDITABLE");
+      // Server emoji / stickers: only this server's (others become ":name:" text).
+      trimmed = await serverExpressions.sanitizeServerMessage(channel.server_id, trimmed);
       const filterCtx = { io, ctx: { convType: "server", serverId: channel.server_id, channelId } };
       const textCheck = checkOutgoingText({ text: trimmed, channelBits, resolved, userId: myId, filterCtx });
       if (textCheck.error) {
@@ -1459,6 +1462,12 @@ function registerServerChannelHandlers(io, socket) {
           return;
         }
 
+        // Server emoji / stickers (<:name:id>, <sticker:name:id>): only this server's are
+        // kept, any other token becomes ":name:" text (lib/serverExpressions/store.js).
+        if (trimmedContent && !isVoice) {
+          trimmedContent = (await serverExpressions.sanitizeServerMessage(channel.server_id, trimmedContent)) || null;
+        }
+
         // Moderasyon kelime filtresi (lib/contentFilter.js), EMBED_LINKS and the
         // @everyone / @here permission: the same checks run on edit.
         const filterCtx = { convType: "server", serverId: channel.server_id, channelId };
@@ -1726,9 +1735,9 @@ function registerServerChannelHandlers(io, socket) {
             console.warn("[ServerChannel] role mention lookup failed:", pingErr?.message || pingErr);
           }
         }
-        const notifyText = trimmedContent && massPing.roles?.length
+        const notifyText = require("../lib/serverExpressions/model").plainText(trimmedContent && massPing.roles?.length
           ? serverMentions.roleTokensToText(trimmedContent, massPing.roles)
-          : trimmedContent;
+          : trimmedContent) || trimmedContent;
         const pingedIds = new Set(massPing.userIds || []);
 
         bumpChannelUnreadForMembers(channel.server_id, channelId, myId, {
