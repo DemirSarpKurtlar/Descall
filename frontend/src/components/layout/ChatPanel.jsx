@@ -465,7 +465,9 @@ export default function ChatPanel({
   );
   const chromeRef = useRef(null);
   // DM serisi + Dürt: 1:1 DMs with a friend only (never groups or server channels).
-  const streak = useDmStreakChat({ peer: headerDm && !dmBlockedByMe ? headerDm : null, me, friends, messages, socket, isMobile });
+  // The loaded rows reach ChatPanel as the MessageList child's props (App.jsx), not as `messages`.
+  const streakRows = messages.length ? messages : isValidElement(children) ? children.props?.messages : null;
+  const streak = useDmStreakChat({ peer: headerDm && !dmBlockedByMe ? headerDm : null, me, friends, messages: streakRows, socket, isMobile });
   const headerConversationKey = headerGroup
     ? `group:${headerGroup.id}`
     : headerDm

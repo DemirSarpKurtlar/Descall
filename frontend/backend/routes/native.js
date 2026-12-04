@@ -36,7 +36,18 @@ function readQuery(req) {
 }
 
 function createNativeRouter(deps = {}) {
-  const router = express.Router();
+  /** DM serisi: an incoming poke reads "Seni dürttü" in the reader's language (glance widgets). */
+function glancePoke(msg, req) {
+  if (!msg || (msg.mediaType !== "poke" && msg.media_type !== "poke")) return null;
+  const lang = String(req?.get?.("accept-language") || "tr").split(/[-,;]/)[0];
+  try {
+    return require("../lib/i18n").bt(lang, "push.pokePlain");
+  } catch {
+    return null;
+  }
+}
+
+const router = express.Router();
   // Coarse per-IP burst cap before auth; the per-user READS limit below stays.
   router.use(burstLimit({ name: "native", limit: 600 }));
   const profile = () => deps.userProfile || require("../lib/userProfile");
@@ -97,7 +108,7 @@ function createNativeRouter(deps = {}) {
         if (kind === "dm") {
           const cached = dmLib().getLastDmMessage?.(userId, id);
           if (cached && String(cached.from?.id || cached.from || "") === String(id)) {
-            dmLast[id] = { text: dmLib().formatDmPreview(cached), at: cached.timestamp || cached.created_at || null };
+            dmLast[id] = { text: glancePoke(cached, req) || dmLib().formatDmPreview(cached, userId), at: cached.timestamp || cached.created_at || null };
             return;
           }
           const { data } = await db
@@ -110,7 +121,7 @@ function createNativeRouter(deps = {}) {
             .maybeSingle();
           if (data) {
             dmLast[id] = {
-              text: dmLib().formatDmPreview({ text: data.content, mediaUrl: data.media_url, mediaType: data.media_type }),
+              text: glancePoke(data, req) || dmLib().formatDmPreview({ text: data.content, mediaUrl: data.media_url, mediaType: data.media_type }),
               at: data.created_at,
             };
           }

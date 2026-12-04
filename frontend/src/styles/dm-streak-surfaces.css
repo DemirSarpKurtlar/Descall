@@ -233,7 +233,7 @@ html.glass-desktop .main-panel.is-floating-header .header-right .dms-poke-btn.is
 }
 
 /* ── Poke message (draft B impact card + C reply) ──────────────── */
-:is(html, html.glass-ui .app-root.g-shell, html.glass-desktop .app-root) .message-bubble.has-poke.has-poke.has-poke.has-poke {
+:is(html, html.glass-ui .app-root.g-shell, html.glass-desktop .app-root) body .message-bubble.has-poke.has-poke.has-poke.has-poke.has-poke.has-poke.has-poke {
   width: auto;
   max-width: none;
   min-width: 0;
@@ -462,7 +462,7 @@ html.glass-desktop .main-panel.is-floating-header .header-right .dms-poke-btn.is
 /* Floating desktop header: the card sits under the pills and the list makes room for it. */
 html.glass-desktop .main-panel.is-floating-header .chat-top-chrome > .dms-today {
   pointer-events: auto;
-  margin: 0 var(--fh-inset, 12px);
+  margin: 6px var(--fh-inset, 12px) 0;
 }
 html.glass-desktop .main-panel.is-floating-header:has(> .chat-top-chrome .dms-today) > .messages-container {
   padding-top: calc(var(--fh-top-space) + 74px);

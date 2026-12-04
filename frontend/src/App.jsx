@@ -1,5 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { attachDmStreakSocket, refreshDmStreaks, resetDmStreaks } from "./lib/dmStreakStore";
+import { pokePreviewToken } from "./lib/listPreview";
 import { notePokeRefused, clearPoke, _resetPokeState } from "./components/streaks/pokeState.js";
 import { mmss } from "./components/streaks/streakUi.js";
 import ReengageBridge from "./components/reengage/ReengageBridge.jsx";
@@ -469,7 +470,12 @@ function normalizeGroupMessage(m) {
   };
 }
 
+// DM serisi: a poke row has no text; the list shows "Seni dürttü" / "Dürttün" (lib/listPreview.js).
+let previewViewerId = null;
+
 function previewMediaBody(msg, t = (k) => k) {
+  const pokeTok = pokePreviewToken(msg, previewViewerId);
+  if (pokeTok) return pokeTok;
   const text = String(msg?.text || "").trim();
   if (msg?.type === "call_summary" || (text.startsWith("{") && text.includes('"call_summary"'))) {
     return t("📞 Call");
@@ -1058,6 +1064,7 @@ export default function App() {
 
   useEffect(() => {
     myIdRef.current = me?.id ?? null;
+    previewViewerId = me?.id ?? null;
     // Drafts are per account (lib/messageDrafts): the list rows read them before any composer mounts.
     if (me?.id) setDraftOwner(me.id);
   }, [me?.id]);

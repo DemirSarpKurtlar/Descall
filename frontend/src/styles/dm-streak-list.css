@@ -108,6 +108,9 @@ html.a11y-solid .dmsx-cap:not(.is-broken) {
 /* DM list row: the capsule sits at the end of the preview line, before the unread badge
    (the row's flex gap spaces them). */
 .conv-row-bottom > .dmsx-cap { margin-left: 2px; }
+/* iPhone glass list: the bottom line keeps 36 px free for the absolutely placed unread badge;
+   without a badge the capsule moves into that space and lines up with the time above it. */
+html.glass-ui .app-root.g-shell .conv-row:not(.has-unread) .conv-row-bottom > .dmsx-cap { margin-right: -46px; }
 
 /* Friends list: next to the name. */
 .friend-name > .dmsx-cap { margin-left: 6px; }
@@ -173,7 +176,7 @@ html.a11y-solid .dmsx-best { background: color-mix(in srgb, var(--b) 22%, var(--
   box-shadow: inset 0 0 0 0.5px rgba(255, 173, 77, 0.4);
 }
 .dmsx-set-hx { min-width: 0; }
-.dmsx-set-hx h3 { margin: 1px 0 3px; font-size: 15px; font-weight: 800; letter-spacing: -0.01em; }
+.dmsx-set-hx h3 { margin: 1px 0 3px; font-size: 15px; font-weight: 800; letter-spacing: -0.01em; color: var(--text-0, #f4f6fb); }
 .dmsx-set-hx p { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--text-muted, rgba(220, 225, 240, 0.62)); }
 .dmsx-best.dmsx-set-best { margin-top: 12px; }
 .dmsx-set-none {
@@ -245,6 +248,8 @@ html[data-theme="light"] .dmsx-set {
   box-shadow: inset 0 0 0 0.5px rgba(15, 23, 42, 0.14), 0 10px 30px -22px rgba(15, 23, 42, 0.35);
   color: #0f172a;
 }
+html[data-theme="light"] .dmsx-set-hx h3,
+html[data-theme="light"] .dmsx-set-tx b { color: #0f172a; }
 html[data-theme="light"] .dmsx-set-hx p,
 html[data-theme="light"] .dmsx-set-tx span,
 html[data-theme="light"] .dmsx-set-active,
@@ -253,7 +258,7 @@ html[data-theme="light"] .dmsx-set-foot,
 html[data-theme="light"] .dmsx-set-none { color: #5b6475; }
 html[data-theme="light"] .dmsx-set-row { border-top-color: rgba(15, 23, 42, 0.08); }
 html[data-theme="light"] .dmsx-set-none { background: rgba(15, 23, 42, 0.04); }
-html[data-theme="light"] .dmsx-sw { background: rgba(100, 110, 140, 0.35); }
+html[data-theme="light"] .dmsx-sw:not(.is-on) { background: rgba(100, 110, 140, 0.35); }
 html[data-theme="light"] .dmsx-set-err { color: #c62828; }
 html.a11y-solid .dmsx-set { background: var(--bg-1, #171a29); }
 html.a11y-solid[data-theme="light"] .dmsx-set { background: #fff; }
