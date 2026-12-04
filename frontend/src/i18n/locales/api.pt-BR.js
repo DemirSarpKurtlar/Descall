@@ -364,4 +364,17 @@ export const API_PT_BR = {
   "That code does not match the one in the Descall app.": "Esse código não é igual ao do app Descall.",
   "Too many wrong codes. Start again in the Descall app.": "Muitos códigos errados. Comece de novo no app Descall.",
   "{count, plural, one {That code does not match the one in the Descall app. # try left.} other {That code does not match the one in the Descall app. # tries left.}}": "{count, plural, one {Esse código não é igual ao do app Descall. Resta # tentativa.} other {Esse código não é igual ao do app Descall. Restam # tentativas.}}",
+  // Ayarlar v4 Hesabım + Güvenlik (routes/accountSecurity.js)
+  "This setting is not available yet. Try again later.": "Esta configuração ainda não está disponível. Tente mais tarde.",
+  "Invalid setting.": "Configuração inválida.",
+  "Could not save. Try again.": "Não foi possível salvar. Tente de novo.",
+  "This device can not be remembered. Sign in again from the app.": "Não é possível lembrar este dispositivo. Entre de novo pelo app.",
+  "Turn on two-step verification first.": "Ative a verificação em duas etapas primeiro.",
+  "Google sign-in is not set up on this server.": "O login com Google não está configurado neste servidor.",
+  "Sign in with Google failed. Try again.": "O login com Google falhou. Tente de novo.",
+  "Sign in with Apple failed. Try again.": "O login com Apple falhou. Tente de novo.",
+  "This sign-in is already linked.": "Este login já está vinculado.",
+  "This account is already linked to another Descall account.": "Esta conta já está vinculada a outra conta do Descall.",
+  "Keep at least one way to sign in. Set a password or link another account first.": "Mantenha pelo menos uma forma de entrar. Defina uma senha ou vincule outra conta primeiro.",
+  "This sign-in is not linked.": "Este login não está vinculado.",
 };

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ayarlar taslakları</title>
+<style>
+/* VOICE: a calm design review board, dark like the app itself
+   IDEA: a contact sheet of the five settings tabs, three drafts each
+   PICTURE: the drafts themselves, large, in scrollable frames
+   COLOUR and TYPE: night indigo #0d0f1a, logo blue #587af5, Inter
+   LAYOUT: tab row, then per draft a desktop frame with the phone beside it and the feature list */
+:root{color-scheme:light dark;--bg:light-dark(#eef0f8,#0d0f1a);--card:light-dark(#ffffff,#151826);--ink:light-dark(#141726,#eef0fa);--mut:light-dark(#4d5470,#a3a9c4);--line:light-dark(rgba(20,23,38,.12),rgba(255,255,255,.09));--brand:#587af5;--brand-ink:light-dark(#3150d6,#8ea4ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+header{padding:28px max(4vw,16px) 8px}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.08;margin:0 0 6px;text-wrap:balance}
+.lead{color:var(--mut);margin:0;max-width:70ch}
+nav{position:sticky;top:0;z-index:5;display:flex;gap:8px;overflow-x:auto;padding:14px max(4vw,16px);background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav a{flex:none;min-height:44px;display:inline-flex;align-items:center;padding:0 18px;border-radius:999px;color:var(--ink);text-decoration:none;font-weight:600;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+nav a[aria-current=page]{background:var(--brand);color:#fff;box-shadow:none}
+nav a:focus-visible,button:focus-visible{outline:2px solid var(--brand-ink);outline-offset:2px}
+main{padding:20px max(4vw,16px) 64px;max-width:1500px;margin:0 auto}
+.tab[hidden]{display:none}
+.draft{background:var(--card);border-radius:20px;box-shadow:inset 0 0 0 1px var(--line);padding:20px;margin:0 0 22px}
+.dhead{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+.letter{font-size:32px;font-weight:800;color:var(--brand-ink);line-height:1}
+.dhead h2{font-size:21px;margin:0;line-height:1.2}
+.idea{color:var(--mut);margin:0 0 14px;max-width:80ch}
+.shots{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+.frame{height:640px;overflow:auto;border-radius:14px;background:#0b0c14;box-shadow:inset 0 0 0 1px var(--line)}
+.frame img{display:block;width:100%;height:auto}
+.frame.phone{height:640px}
+.cap{font-size:13px;color:var(--mut);margin:6px 2px 0}
+.feat{margin:16px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px 18px;padding:0;list-style:none}
+.feat li{position:relative;padding-left:18px}
+.feat li::before{content:"";position:absolute;left:2px;top:.62em;width:7px;height:7px;border-radius:50%;background:var(--brand)}
+.keep{margin:0 0 18px;padding:14px 16px;border-radius:14px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);color:var(--mut)}
+.keep b{color:var(--ink)}
+@media(max-width:900px){.shots{grid-template-columns:1fr}.frame{height:460px}.frame.phone{height:560px;max-width:390px}}
+@media(prefers-reduced-motion:no-preference){.draft{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+</style>
+</head>
+<body>
+<header>
+<h1>Ayarlar: beş sekme, üçer taslak</h1>
+<p class="lead">Her sekme için A, B ve C. Görsellerin içinde kaydırarak tamamını görebilirsin; solda masaüstü, sağda iPhone. Her sekme için bir harf seç.</p>
+</header>
+<nav id="nav" aria-label="Sekmeler"></nav>
+<main id="main"></main>
+<script>
+{
+const TABS=[
+ {id:"hesabim",key:"overview",name:"Hesabım",keep:"Kullanıcı adı (Kilitli), e-posta, kullanıcı kimliği ve Kopyala, durum, Çıkış yap.",drafts:[
+  {t:"Gösterge paneli",i:"Üstte dört özet kutusu (hesap güvenliği 3/4, aktif oturum, üyelik süresi, durum), altında iki sütun kart.",f:["Güvenlik kontrol listesi, azalan kurtarma kodları için Yenile","Aktif oturumlar, tek tek çıkış ve Diğer tüm oturumlardan çık","Giriş yöntemleri: şifre, Google (Kaldır), Apple (Bağla)","Yeni giriş uyarısı: yeni cihazdan girişte e-posta","Hesap yönetimi: verilerimi indir, hesabı dondur, sil (30 gün geri alınabilir)"]},
+  {t:"İki sütun, canlı önizleme",i:"Solda değiştirilebilen ayarlar, sağda sabit 'Başkaları seni böyle görür' kartı.",f:["Kitle seçici: Arkadaşlar / Sunucu üyeleri / Herkes ne görür","Durum seçimi kartları ve kendi kendine silinen özel durum","Profil bağlantısı descall.com/u/admin ve QR profil kodu","Bulunabilirlik: kullanıcı adıyla, e-postayla, ortak sunuculardan istek","Ekran paylaşırken e-posta ve kimliği gizle"]},
+  {t:"Rehberli zaman çizelgesi",i:"'Hesap hazırlığı' yüzde halkası, altında numaralı adımlar ve bölümler bir çizgi üzerinde.",f:["Adım adım kurulum, sıradaki adım (iki adımlı doğrulama) açık","Hesap geçmişi: yeni giriş, şifre değişti, e-posta doğrulandı","Hızlı işlem kutuları: şifre, oturumlar, verilerim, destek","Descall'daki ilk yılın: mesaj, sesli saat, sunucu, arkadaş","Güvenlik hatırlatmaları ve aylık özet e-postası"]}]},
+ {id:"profil",key:"profile",name:"Profil",keep:"Banner ve fotoğraf değiştir / kaldır (8 MB, GIF hareketli), görünen ad, @kullanıcı adı Kilitli, ülke ve rozetler, biyografi 190, özel durum, kaydet çubuğu.",drafts:[
+  {t:"Gösterge paneli",i:"Üstte büyük profil kartı, altında dört özet kutusu, sonra iki sütun (Kimlik formu, Bağlantılar ve görünürlük).",f:["Profil tamamlanma halkası ve eksik adımlar","Haftalık profil görüntülenme sayısı, 7 günlük mini grafik","Durumu otomatik temizle (ör. 4 saat sonra)","Profil bağlantıları: web sitesi, GitHub, YouTube, doğrulama işareti","Alan alan görünürlük: Herkes / Arkadaşlar"]},
+  {t:"İki sütun, canlı önizleme",i:"Solda düzenleme grupları, sağda sabit canlı önizleme ve son değişiklikler.",f:["Önizleme modları: profil kartı, üzerine gelince, sohbette","Önizlemede koyu / açık tema","Biyografi biçim araçları: kalın, italik, kod, bağlantı, #kanal","Profili paylaş: bağlantı, QR, QR'ı indir","Son değişiklikler, her birinde Geri al"]},
+  {t:"Rehberli adımlar",i:"Beş adımlı numaralı çizelge (fotoğraf, ad, kendini anlat, durum, sunucuya göre ad), sağda 'Başkalarının gözünden'.",f:["Profil gücü ve kontrol listesi","İlgi alanları: en fazla 5 etiket, kartta görünür","Hazır durumlar (Toplantıda, Derste...) ve 'şu zamana kadar'","Sunucuya göre takma ad","Görüntüle: arkadaş / arkadaş olmayan gözüyle"]}]},
+ {id:"guvenlik",key:"security",name:"Güvenlik",keep:"E-posta değiştir, şifre değiştir (kodla), iki adımlı doğrulama ve kurtarma kodları, e-posta giriş kodu, passkey'ler, aktif oturumlar, engellenen kullanıcılar, hesabı sil.",drafts:[
+  {t:"Gösterge paneli",i:"Güvenlik puanı halkası (86/100) ve dört sayı kutusu, altında geniş ana kartlar ve dar yan sütun.",f:["Güvenlik puanı ve tek tıkla öneriler","Giriş uyarıları: yeni cihaz, hatalı deneme, şifre / e-posta değişimi","Bağlı giriş hesapları: Google, Apple","Güvenilir cihazlar: 30 gün ikinci adımı atla","Uygulama kilidi: masaüstünde PIN, telefonda Face ID"]},
+  {t:"İki sütun, canlı önizleme",i:"Üstte bölüm çipleri, solda gruplu listeler, sağda 'Giriş önizlemesi' (yeni / güvenilir cihaz).",f:["Canlı giriş önizlemesi ve adım sırası","Şifre sağlığı: uzunluk, sızıntıda yok, yaşı","Kurtarma e-postası","Kullanılmayan oturumları otomatik kapat","Kurtarma hazırlığı kontrol listesi"]},
+  {t:"Koruma planı",i:"5 adımlı ilerleme çubuğu, numaralı adım kartları, sağda etkinlik günlüğü.",f:["Koruma planı ilerlemesi","Düzenli kontrol: 3 ayda bir hatırlatma","Hesap etkinliği, şüpheli olayda 'Ben değildim / Bendim'","Hassas işlemlerde doğrula: e-posta, DesCoin gönderme, sahiplik devri","Acil durum kilidi: tüm cihazlardan çık, cüzdanı dondur"]}]},
+ {id:"gizlilik",key:"privacy",name:"Gizlilik",keep:"Ürün analitiği, Görüldü bilgisi, oyun / uygulama / tarayıcı aktivitesi, Descall kullanım süresi, KVKK verilerimi indir (günde 3, şifre ile), politika ve koşullar bağlantıları.",drafts:[
+  {t:"Gösterge paneli",i:"Dört özet kutusu, altında iki sütun gruplu kart.",f:["Gizlilik düzeyi puanı ve öneriler","Aktiviteyi duraklat: 1 saat / 8 saat / yarına kadar","Kimler DM gönderebilir","Bulunabilirlik: arkadaşlık isteği kimden, e-postayla bulunma","İndirme ayrıntıları ve analitiğin neyi gönderip neyi asla göndermediği"]},
+  {t:"İki sütun, canlı önizleme",i:"Solda ayarlar, sağda sabit 'Başkaları ne görüyor' paneli (mini profil, aktivite, Görüldü).",f:["Görüntüleyen seçici: arkadaş / sunucu üyesi / diğerleri","Aktiviteni kimler görsün: arkadaşlar / yakın arkadaşlar / kimse","Asla paylaşılmayacak uygulamalar listesi","Yazıyor göstergesi anahtarı","Hata raporlarını gönder, engellenenler kısayolu"]},
+  {t:"Rehberli gizlilik kontrolü",i:"İlerleme kartı ve beş adım: Mesajlar, Aktivite, Ürün analitiği, Verilerin, Yasal.",f:["Rehberli kontrol ve son kontrol tarihi","Hızlı başlangıç: Açık / Dengeli / Gizli","Değişiklik geçmişi ve Geri al","İndirme dosyandaki kayıt sayıları","3 ayda bir kontrol hatırlatıcısı"]}]},
+ {id:"ses",key:"voice",name:"Ses ve Görüntü",keep:"Mikrofon / hoparlör / kamera ve Cihazları yenile, yapay zekâ gürültü engelleme (Kapalı / Açık / Güçlü), yankı engelleme, otomatik ses dengeleme, giriş hassasiyeti, mikrofon testi, katılma sesleri, bas-konuş, mesaj ve arama sesleri (eski Ses Efektleri).",drafts:[
+  {t:"Gösterge paneli",i:"Dört durum kutusu (canlı mikrofon ölçeri dahil), altında kart ızgarası.",f:["Durum özet kutuları","Hoparlör ses düzeyi ve Test sesi çal","Kamera önizlemesi ve ayna görüntü","Bas-konuş bırakma gecikmesi","Varsayılanlara dön"]},
+  {t:"İki sütun, canlı önizleme",i:"Solda gruplu ayarlar, sağda sabit canlı önizleme (kamera, konuşma halkası, ölçer).",f:["Sesimi dinle: 5 saniye konuş, temizlenmiş halini duy","Ses profilleri: Varsayılan / Sessiz oda / Kalabalık / Kulaklık","Yeni cihaza otomatik geç","Kamera arka plan bulanıklığı","Uygulama sesleri için ayrı ses düzeyi"]},
+  {t:"Rehberli kurulum",i:"İlerleme halkası, Hızlı kontrol, altı adımlı çizelge (cihaz, mikrofon, temizlik, hoparlör, kısayol, sesler).",f:["Kurulum ilerlemesi ve Hızlı kontrol","Sol / sağ / stereo hoparlör testi, Duydum / Duymadım","Sessizken konuşursam uyar","Kulaklık algılanınca yankı ipucu","Sessize alma kısayolu"]}]}
+];
+const nav=document.getElementById("nav"),main=document.getElementById("main");
+nav.innerHTML=TABS.map(t=>`<a href="#${t.id}" data-id="${t.id}">${t.name}</a>`).join("");
+main.innerHTML=TABS.map(t=>`<section class="tab" id="tab-${t.id}" hidden>
+<p class="keep"><b>Üç taslakta da korunanlar:</b> ${t.keep}</p>
+${t.drafts.map((d,i)=>{const L="abc"[i];return `<article class="draft">
+<div class="dhead"><span class="letter">${L.toUpperCase()}</span><h2>${d.t}</h2></div>
+<p class="idea">${d.i}</p>
+<div class="shots">
+<div><div class="frame" tabindex="0" aria-label="${t.name} taslak ${L.toUpperCase()} masaüstü"><img src="img/${t.key}-draft-${L}.webp" alt="${t.name} taslak ${L.toUpperCase()}, masaüstü" loading="lazy"></div><p class="cap">Masaüstü</p></div>
+<div><div class="frame phone" tabindex="0" aria-label="${t.name} taslak ${L.toUpperCase()} iPhone"><img src="img/${t.key}-draft-${L}-phone.webp" alt="${t.name} taslak ${L.toUpperCase()}, iPhone" loading="lazy"></div><p class="cap">iPhone</p></div>
+</div>
+<ul class="feat">${d.f.map(x=>`<li>${x}</li>`).join("")}</ul>
+</article>`}).join("")}
+</section>`).join("");
+const show=()=>{const id=(location.hash||"#hesabim").slice(1);const ok=TABS.some(t=>t.id===id)?id:"hesabim";
+ for(const t of TABS){document.getElementById("tab-"+t.id).hidden=t.id!==ok}
+ for(const a of nav.querySelectorAll("a")){if(a.dataset.id===ok)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")}};
+addEventListener("hashchange",()=>{show();scrollTo({top:0})});show();
+}
+</script>
+</body>
+</html>

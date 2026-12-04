@@ -10,6 +10,8 @@
 import { afterFirstScreen } from "./afterFirstScreen.js";
 import { isDesktopShell } from "./desktopShell.js";
 import { desktopShellTag, isDesktopDevOrigin, isLocalHost } from "./sentryShell.js";
+// Ayarlar › Gizlilik › "Hata raporlarını gönder": off = nothing is sent from this device.
+import { errorReportsEnabled } from "./privacyPrefs.js";
 
 const SENTRY_DSN =
   "https://dd5fad1cc547154ece0dd5ff07edb982@o4512220968779776.ingest.de.sentry.io/4512221008035920";
@@ -97,9 +99,11 @@ function environmentName() {
 }
 
 function onEarlyError(e) {
+  if (!errorReportsEnabled()) return;
   if (early.length < MAX_EARLY) early.push({ error: e?.error || new Error(String(e?.message || "Script error")) });
 }
 function onEarlyRejection(e) {
+  if (!errorReportsEnabled()) return;
   if (early.length < MAX_EARLY) {
     const r = e?.reason;
     early.push({ error: r instanceof Error ? r : new Error(`Unhandled rejection: ${String(r)}`) });
@@ -136,7 +140,7 @@ function loadSdk() {
             .concat(Sentry.breadcrumbsIntegration({ console: false })),
         ignoreErrors: ["ResizeObserver loop limit exceeded", "ResizeObserver loop completed with undelivered notifications"],
         initialScope: { tags: { platform: sentryPlatform(isNativeIOS), ...shellTags() } },
-        beforeSend: (event) => scrubEvent(event),
+        beforeSend: (event) => (errorReportsEnabled() ? scrubEvent(event) : null),
         beforeBreadcrumb: (crumb) => scrubBreadcrumb(crumb),
       });
       sentry = Sentry;
@@ -187,7 +191,7 @@ export function startErrorReporting() {
 
 /** An Electron main-process error summary { kind, name, message, stack } (no paths, no PII). */
 export function reportMainProcessError(summary = {}) {
-  if (!isErrorReportingEnabled() || !summary || !summary.message) return;
+  if (!isErrorReportingEnabled() || !errorReportsEnabled() || !summary || !summary.message) return;
   void loadSdk().then((Sentry) => {
     try {
       Sentry?.captureMessage(`[main] ${String(summary.name || "Error")}: ${String(summary.message).slice(0, 300)}`, {
@@ -203,7 +207,7 @@ export function reportMainProcessError(summary = {}) {
 
 /** Report an error caught by a React error boundary (UI is unaffected). */
 export function reportReactError(error, errorInfo) {
-  if (!isErrorReportingEnabled() || !error) return;
+  if (!isErrorReportingEnabled() || !errorReportsEnabled() || !error) return;
   const react = { componentStack: errorInfo?.componentStack || "" };
   if (sentry) {
     try {
@@ -223,7 +227,7 @@ export function reportReactError(error, errorInfo) {
  * device names), only states, counters and enum-like strings.
  */
 export function reportDiagnostic(message, context = {}) {
-  if (!isErrorReportingEnabled() || !message) return;
+  if (!isErrorReportingEnabled() || !errorReportsEnabled() || !message) return;
   void loadSdk().then((Sentry) => {
     try {
       Sentry?.captureMessage(String(message), {

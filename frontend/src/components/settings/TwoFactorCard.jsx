@@ -70,7 +70,7 @@ function RecoveryList({ codes, t }) {
   );
 }
 
-function SetupSheet({ open, onClose, onDone, t }) {
+export function SetupSheet({ open, onClose, onDone, t }) {
   const [step, setStep] = useState(0); // 0 scan, 1 code, 2 recovery
   const [setup, setSetup] = useState(null);
   const [code, setCode] = useState("");
@@ -174,7 +174,7 @@ function SetupSheet({ open, onClose, onDone, t }) {
   );
 }
 
-function CodeSheet({ open, mode, status, onClose, onDone, t }) {
+export function CodeSheet({ open, mode, status, onClose, onDone, t }) {
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);

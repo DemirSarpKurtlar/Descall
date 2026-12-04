@@ -5,6 +5,7 @@
 
 import { clientErrorReportUrl } from '../config/api.js';
 import { getToken } from '../lib/storage.js';
+import { errorReportsEnabled } from '../lib/privacyPrefs.js';
 
 // Error buffer to prevent duplicate errors
 const errorBuffer = new Map();
@@ -185,6 +186,8 @@ async function sendToBackend(errorData) {
  * Main error capture function
  */
 export async function captureError(error, context = {}) {
+  // Ayarlar › Gizlilik › "Hata raporlarını gönder" off: nothing leaves the device.
+  if (!errorReportsEnabled()) return;
   // Rate limiting
   if (isRateLimited()) {
     console.warn('[ErrorHandler] Rate limited, skipping error');
@@ -374,6 +377,7 @@ export function installGlobalErrorReporting() {
 
 /** A handled failure worth seeing in Error logs (e.g. a Descall+ action that failed). */
 export function reportHandled(message, { severity = 'warning', source = 'handled' } = {}) {
+  if (!errorReportsEnabled()) return;
   const error = new Error(String(message).slice(0, 500));
   if (!worthReporting(error)) return;
   if (isRateLimited()) return;

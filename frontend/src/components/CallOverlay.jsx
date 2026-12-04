@@ -58,7 +58,8 @@ import { ReconnectOverlay } from "./voice/DmRemoteParticipantSlot";
 import { useVideoPresence } from "../hooks/useVideoPresence";
 import { copyText } from "../lib/copyText";
 import audioManager from "../lib/audioManager";
-import { canFlipCamera } from "../lib/cameraFacing";
+import { canFlipCamera, mirrorLocalPreview } from "../lib/cameraFacing";
+import useCameraMirrorPref from "../hooks/useCameraMirrorPref";
 import GlassVolumeSlider from "./ui/GlassVolumeSlider";
 import { World3DButton, World3DStage, useWorld3DAvailable } from "../world3d/World3DLauncher.jsx";
 import { SOCKET_URL } from "../config/api";
@@ -1452,6 +1453,7 @@ function ParticipantTile({
 }) {
   const t = useT();
   const glass = useGlassUi();
+  const mirrorPref = useCameraMirrorPref();
   const elRef = useRef(null);
   const [tileEl, setTileEl] = useState(null);
   const { speaking: detected, level } = useVoiceActivity(stream, {
@@ -1535,9 +1537,10 @@ function ParticipantTile({
             height: "100%",
             objectFit: "cover",
             display: "block",
-            // Only the local FRONT camera is mirrored (lib/cameraFacing.js);
-            // the back camera, remote video and shared screens never are.
-            transform: isLocal && mirror ? "scaleX(-1)" : undefined,
+            // Only the local FRONT camera is mirrored (lib/cameraFacing.js), and only
+            // while "Ayna görüntü" is on; the back camera, remote video and shared
+            // screens never are.
+            transform: isLocal && mirrorLocalPreview(mirror, mirrorPref) ? "scaleX(-1)" : undefined,
           }}
         />
       ) : null}

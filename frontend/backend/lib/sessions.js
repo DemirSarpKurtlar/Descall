@@ -59,6 +59,20 @@ function cleanSignInMs(v) {
 }
 
 /**
+ * Coarse place of the sign-in from the CDN geo headers ({ country, city }, never the IP),
+ * shown in Ayarlar > Güvenlik > Aktif oturumlar. Nothing when the edge sent none.
+ */
+function placeField(headers) {
+  if (!headers) return {};
+  try {
+    const p = require("./passkeys/center").placeFromHeaders(headers);
+    return p && p.country ? { place: { country: p.country, city: p.city || "" } } : {};
+  } catch {
+    return {};
+  }
+}
+
+/**
  * @param {string} [opts.method] how this session signed in (shown in Settings > Sessions,
  *   e.g. "passkey"); unknown values are dropped.
  * @param {string} [opts.passkeyId] the passkey row that opened it (Settings > Passkeys can end
@@ -66,7 +80,7 @@ function cleanSignInMs(v) {
  * @param {number} [opts.signInMs] client-measured sign-in time (the passkey center compares
  *   passkey and password sign-in speed).
  */
-async function createSession(userId, { userAgent, ip, deviceId, method, passkeyId, signInMs } = {}) {
+async function createSession(userId, { userAgent, ip, deviceId, method, passkeyId, signInMs, headers } = {}) {
   // 3.5.0: keyed hash of the app's device id, so an admin can ban this device
   // (lib/accessBans.js). Never sent back to clients (routes/auth.js strips it).
   let deviceHash = null;
@@ -84,6 +98,7 @@ async function createSession(userId, { userAgent, ip, deviceId, method, passkeyI
     ...(SIGN_IN_METHODS.has(method) ? { method } : {}),
     ...(typeof passkeyId === "string" && UUID_RE.test(passkeyId) ? { passkeyId } : {}),
     ...(cleanSignInMs(signInMs) ? { signInMs: cleanSignInMs(signInMs) } : {}),
+    ...placeField(headers),
     createdAt: new Date().toISOString(),
     lastActiveAt: new Date().toISOString(),
   };

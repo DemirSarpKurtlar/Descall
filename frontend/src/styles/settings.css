@@ -487,6 +487,18 @@
 .us-main-scroll {
   background: var(--surface-0);
 }
+/* Tab switch: a short slide only. No opacity and no fill-mode, so a paused animation
+   (html.app-idle / app-hidden, picture in picture, Low Power Mode) never hides the tab. */
+.us-pane-in {
+  animation: us-pane-in 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes us-pane-in {
+  from { transform: translateY(8px); }
+  to { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .us-pane-in { animation: none; }
+}
 .user-settings.is-mobile .us-main-scroll {
   padding: 16px 16px 28px;
 }

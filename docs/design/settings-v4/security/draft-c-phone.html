@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=390"><title>Güvenlik (telefon) - Taslak C</title>
+<style>
+:root{
+  --brand:#587af5; --brand-hi:#8fa6ff; --brand-btn1:#4f6ce8; --brand-btn2:#4260d6;
+  --bg:#0a0c1b; --pane:#0d1022;
+  --card:rgba(21,24,44,.93); --card-2:rgba(27,31,56,.94); --well:rgba(9,11,25,.72);
+  --hair:rgba(255,255,255,.085); --hair-2:rgba(255,255,255,.13);
+  --t1:rgba(255,255,255,.96); --t2:rgba(226,230,255,.72); --t3:rgba(220,225,255,.6);
+  --ok:#3ccf7a; --ok-ink:#7be3a6; --warn:#f2b441; --danger:#ff6b61;
+  --r-xs:8px; --r-sm:10px; --r-md:14px; --r-lg:18px; --r-xl:22px;
+  --tile-blue:#3E7BFA; --tile-brand:#587AF6; --tile-indigo:#5E5CE6; --tile-purple:#9B5DE5; --tile-green:#2DAA53;
+  --tile-teal:#19A2B3; --tile-orange:#E1780F; --tile-yellow:#BB8E0A; --tile-red:#F0453A; --tile-pink:#E8457A; --tile-gray:#6B6F80; --tile-mint:#1FA68D;
+  --font: Inter, "SF Pro Text", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:var(--font);color:var(--t1);background:var(--bg);-webkit-font-smoothing:antialiased;letter-spacing:-.01em;font-feature-settings:"tnum" 1, "cv11" 1}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.ic{flex:none;display:block}
+:focus-visible{outline:2px solid var(--brand-hi);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* Night background */
+.night{position:relative;background:
+  radial-gradient(900px 520px at 78% -8%, rgba(88,122,245,.20), transparent 60%),
+  radial-gradient(700px 600px at 8% 108%, rgba(124,92,230,.16), transparent 60%),
+  radial-gradient(500px 400px at 40% 40%, rgba(40,52,120,.18), transparent 70%),
+  linear-gradient(180deg,#0c0f22 0%,#0a0c1b 100%);}
+
+/* Window */
+.win{width:1280px;min-height:820px;display:grid;grid-template-columns:300px minmax(0,1fr);}
+.side{border-right:1px solid var(--hair);background:rgba(12,14,30,.86);padding:16px 12px 24px;display:flex;flex-direction:column;gap:2px}
+.pane{position:relative;padding:28px 40px 48px;min-width:0}
+.close{position:absolute;top:24px;right:28px;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--t3);font-size:11px;font-weight:600;letter-spacing:.04em;background:none;border:0;padding:0}
+.close span.c{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;border:1.5px solid rgba(255,255,255,.22);color:var(--t2)}
+
+/* Sidebar profile card */
+.spc{border-radius:var(--r-lg);overflow:hidden;background:var(--card);border:1px solid var(--hair);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 10px 30px rgba(0,0,0,.25);margin-bottom:10px}
+.spc-ban{height:64px;background:linear-gradient(120deg,#2b3fa6 0%,#587af5 45%,#8a6cf0 75%,#c36fd6 100%);position:relative}
+.spc-ban::after{content:"";position:absolute;inset:0;background:radial-gradient(120px 60px at 80% 20%,rgba(255,255,255,.28),transparent 70%),radial-gradient(160px 80px at 10% 100%,rgba(10,12,30,.45),transparent 70%)}
+.spc-body{padding:0 14px 14px;position:relative}
+.spc-av{margin-top:-28px;position:relative;width:60px;height:60px}
+.spc-id{margin-top:8px;display:flex;align-items:center;gap:8px}
+.spc-id b{font-size:16px;font-weight:650}
+.spc-h{font-size:13px;color:var(--t2);margin-top:2px}
+.spc-btn{margin-top:12px;width:100%;height:36px;border-radius:var(--r-sm);border:1px solid var(--hair-2);background:rgba(255,255,255,.06);font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px}
+
+/* Avatar */
+.av{border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;position:relative;flex:none;
+  background:radial-gradient(circle at 32% 28%,#9fb4ff 0%,#5b7cf6 38%,#3a3fb8 72%,#2a2470 100%);box-shadow:0 0 0 3px #15182c}
+.av::before{content:"";position:absolute;inset:14% 22% 40% 22%;border-radius:50%;background:radial-gradient(circle at 50% 40%,rgba(255,255,255,.35),transparent 70%)}
+.av .dot{position:absolute;right:2%;bottom:2%;width:26%;height:26%;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px #15182c}
+.av.e{background:radial-gradient(circle at 32% 28%,#ffc9a8,#f0806a 45%,#b13f63 100%)}
+.av.m{background:radial-gradient(circle at 32% 28%,#a5f0d4,#2fb48d 45%,#11655d 100%)}
+.av.z{background:radial-gradient(circle at 32% 28%,#f6c8ff,#b26be8 45%,#5b2b99 100%)}
+.av.c{background:radial-gradient(circle at 32% 28%,#ffe39a,#e2a12c 45%,#8f5313 100%)}
+.av.s{background:radial-gradient(circle at 32% 28%,#a8dcff,#3d9be8 45%,#1b4f99 100%)}
+.av span{position:relative}
+
+/* Staff badge */
+.staff{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 7px 0 3px;border-radius:6px;background:rgba(88,122,245,.16);border:1px solid rgba(143,166,255,.28);font-size:10.5px;font-weight:750;letter-spacing:.06em;color:#c9d4ff}
+.staff i{width:14px;height:14px;border-radius:4px;background:linear-gradient(160deg,#86a0ff,#4e6ff2);display:grid;place-items:center;color:#fff}
+.flag{width:21px;height:14px;border-radius:2.5px;flex:none;display:block}
+
+/* Sidebar nav */
+.sec{font-size:11.5px;font-weight:650;letter-spacing:.07em;text-transform:uppercase;color:var(--t3);margin:14px 10px 6px}
+.nav{display:flex;align-items:center;gap:11px;height:38px;padding:0 10px;border-radius:var(--r-sm);font-size:14px;font-weight:500;color:var(--t1);border:0;background:none;width:100%;text-align:left}
+.nav:hover{background:rgba(255,255,255,.04)}
+.nav.sel{background:rgba(88,122,245,.22);box-shadow:inset 0 0 0 1px rgba(143,166,255,.22)}
+.nav .tile{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;color:#fff;box-shadow:inset 0 .5px 0 rgba(255,255,255,.3)}
+.nav .cnt{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#e8453a;color:#fff;font-size:11.5px;font-weight:700;display:grid;place-items:center}
+.nav.out{color:#ff8f87;margin-top:8px}
+
+/* Generic kit */
+.h1{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:0}
+.lead{font-size:14px;color:var(--t2);margin:6px 0 0}
+.card{background:var(--card);border:1px solid var(--hair);border-radius:var(--r-lg);box-shadow:inset 0 1px 0 rgba(255,255,255,.055),0 12px 32px rgba(0,0,0,.22)}
+.kicker{font-size:11.5px;font-weight:650;letter-spacing:.07em;text-transform:uppercase;color:var(--t3)}
+.btn{height:36px;padding:0 14px;border-radius:var(--r-sm);font-size:13.5px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;white-space:nowrap}
+.btn.pri{background:linear-gradient(180deg,var(--brand-btn1),var(--brand-btn2));color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 6px 18px rgba(78,108,232,.35)}
+.btn.sec2{background:rgba(255,255,255,.07);border-color:var(--hair-2);color:var(--t1)}
+.btn.ghost{background:transparent;border-color:var(--hair-2);color:var(--t1)}
+.btn.danger{background:rgba(255,107,97,.1);border-color:rgba(255,107,97,.28);color:#ff9d95}
+.btn.sm{height:30px;padding:0 10px;font-size:12.5px;border-radius:8px}
+.btn.icon{width:36px;padding:0}
+.field{display:flex;flex-direction:column;gap:6px}
+.field>label,.field>.lab{font-size:13px;font-weight:600;color:var(--t2);display:flex;align-items:center;gap:6px}
+.inp{height:42px;border-radius:var(--r-sm);background:var(--well);border:1px solid var(--hair-2);padding:0 12px;font-size:14.5px;color:var(--t1);display:flex;align-items:center;gap:10px;width:100%;min-width:0}
+.inp:focus-within,.inp.focus{border-color:rgba(143,166,255,.7);box-shadow:0 0 0 3px rgba(88,122,245,.22)}
+.inp input{all:unset;flex:1;min-width:0;font-size:14.5px}
+.inp .cnt{font-size:12px;color:var(--t3);font-variant-numeric:tabular-nums}
+textarea.ta{width:100%;border-radius:var(--r-sm);background:var(--well);border:1px solid var(--hair-2);padding:11px 12px;font-size:14.5px;line-height:1.5;resize:none;display:block}
+.hint{font-size:12.5px;color:var(--t3);line-height:1.45}
+.chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid var(--hair);font-size:12.5px;font-weight:550;color:var(--t1);white-space:nowrap}
+.chip.brand{background:rgba(88,122,245,.16);border-color:rgba(143,166,255,.3);color:#d3dcff}
+.lockpill{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 8px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid var(--hair);font-size:11.5px;font-weight:600;color:var(--t2)}
+.tg{width:44px;height:26px;border-radius:13px;background:rgba(120,124,150,.42);position:relative;flex:none;border:0;padding:0}
+.tg::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.3);transition:left .2s}
+.tg.on{background:var(--brand)}
+.tg.on::after{left:21px}
+.row{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 16px;position:relative}
+.row+.row{border-top:1px solid var(--hair)}
+.row .rl{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.row .rl b{font-size:14.5px;font-weight:600}
+.row .rl small{font-size:12.5px;color:var(--t2)}
+.row .val{font-size:13.5px;color:var(--t2);white-space:nowrap}
+.ri{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;flex:none;background:rgba(255,255,255,.06);color:var(--t2);border:1px solid var(--hair)}
+.seg{display:inline-flex;padding:3px;border-radius:10px;background:var(--well);border:1px solid var(--hair)}
+.seg button{height:28px;padding:0 12px;border-radius:7px;border:0;background:none;font-size:12.5px;font-weight:600;color:var(--t2);white-space:nowrap}
+.seg button.on{background:rgba(255,255,255,.11);color:var(--t1);box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.sel-box{height:34px;border-radius:9px;background:var(--well);border:1px solid var(--hair-2);padding:0 10px 0 12px;display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:550;white-space:nowrap}
+.savebar{display:flex;align-items:center;gap:12px;padding:12px 12px 12px 18px;border-radius:var(--r-lg);background:rgba(24,28,52,.97);border:1px solid rgba(143,166,255,.28);box-shadow:0 18px 40px rgba(0,0,0,.45),0 0 0 1px rgba(0,0,0,.3),0 0 40px rgba(88,122,245,.15)}
+.savebar .msg{flex:1;font-size:14px;font-weight:600;display:flex;align-items:center;gap:10px}
+.savebar .msg i{width:8px;height:8px;border-radius:50%;background:var(--warn);box-shadow:0 0 0 4px rgba(242,180,65,.16)}
+.alert{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;border-radius:var(--r-md);background:rgba(255,107,97,.08);border:1px solid rgba(255,107,97,.3);color:#ffb3ad;font-size:13px}
+
+
+.ok-pill{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:999px;background:rgba(60,207,122,.12);border:1px solid rgba(60,207,122,.32);color:var(--ok-ink);font-size:11.5px;font-weight:650;white-space:nowrap}
+.warn-pill{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:999px;background:rgba(242,180,65,.12);border:1px solid rgba(242,180,65,.34);color:#f6cd7a;font-size:11.5px;font-weight:650;white-space:nowrap}
+.mut-pill{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--hair-2);color:var(--t2);font-size:11.5px;font-weight:650;white-space:nowrap}
+.br-pill{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:999px;background:rgba(88,122,245,.16);border:1px solid rgba(143,166,255,.32);color:#d3dcff;font-size:11.5px;font-weight:650;white-space:nowrap}
+.tg:disabled{opacity:.45}
+.code6{display:flex;gap:8px}
+.code6 span{width:44px;height:50px;border-radius:var(--r-sm);background:var(--well);border:1px solid var(--hair-2);display:grid;place-items:center;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.code6 span.f{border-color:rgba(143,166,255,.7);box-shadow:0 0 0 3px rgba(88,122,245,.22)}
+.code6 span.f::after{content:"";width:2px;height:22px;background:var(--brand-hi);border-radius:1px}
+.code6 .gap{width:6px;border:0;background:none}
+.meter{display:flex;gap:4px}
+.meter i{flex:1;height:5px;border-radius:3px;background:rgba(255,255,255,.1)}
+.meter i.on{background:var(--ok)}
+.meter.mid i.on{background:var(--warn)}
+.dev{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;flex:none;background:rgba(88,122,245,.12);border:1px solid rgba(143,166,255,.22);color:#c4d0ff}
+.dev.cur{background:linear-gradient(160deg,rgba(88,122,245,.4),rgba(88,122,245,.16));color:#fff;border-color:rgba(143,166,255,.45)}
+.dev.old{background:rgba(242,180,65,.1);border-color:rgba(242,180,65,.3);color:#f6cd7a}
+.meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12.5px;color:var(--t2)}
+.meta .sep{width:3px;height:3px;border-radius:50%;background:var(--t3)}
+.danger-card{border-color:rgba(255,107,97,.26);background:linear-gradient(180deg,rgba(40,20,32,.93),rgba(26,18,34,.94))}
+.btn.dangerfill{background:linear-gradient(180deg,#e5544a,#c8433b);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 6px 16px rgba(229,84,74,.28)}
+.tline{font-variant-numeric:tabular-nums}
+.inp input{width:0;min-width:0}
+.inp .btn.icon{flex:none}
+body{width:390px}
+.ph{width:390px;min-height:844px;padding-bottom:40px}
+.sb{height:47px;display:flex;align-items:center;justify-content:space-between;padding:0 28px 0 34px;font-size:16px;font-weight:650}
+.sb .bat{display:flex;gap:6px;align-items:center}
+.sb .bat i{display:block;width:25px;height:12px;border-radius:4px;border:1.5px solid rgba(255,255,255,.55);position:relative}
+.sb .bat i::after{content:"";position:absolute;inset:1.5px;right:5px;border-radius:2px;background:#fff}
+.sb .sig{display:flex;gap:2px;align-items:flex-end;height:12px}
+.sb .sig b{width:3px;background:#fff;border-radius:1px}
+.tb{position:sticky;top:0;z-index:5;height:52px;display:grid;grid-template-columns:96px 1fr 96px;align-items:center;padding:0 8px;background:rgba(10,12,27,.9);border-bottom:1px solid var(--hair);backdrop-filter:blur(20px)}
+.tb .back{height:44px;min-width:44px;display:flex;align-items:center;gap:2px;color:var(--brand-hi);font-size:16px;font-weight:500;background:none;border:0;padding:0 6px}
+.tb h1{margin:0;text-align:center;font-size:17px;font-weight:650}
+.tb .act{justify-self:end;height:44px;min-width:44px;padding:0 8px;background:none;border:0;color:var(--brand-hi);font-size:16px;font-weight:650}
+.ph .btn{height:44px;font-size:15px}
+.ph .btn.sm{height:36px}
+.ph .inp{height:48px;font-size:16px}
+.ph .inp input{font-size:16px}
+.ph textarea.ta{font-size:16px}
+.ph .row{min-height:56px}
+
+.hdr{display:flex;align-items:flex-end;gap:16px;padding-right:64px;margin-bottom:20px}
+.hdr .t{flex:1;min-width:0}
+.plan{padding:20px 22px;display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:24px;align-items:center;margin-bottom:24px;position:relative;overflow:hidden;
+  background:radial-gradient(420px 200px at 0% 0%,rgba(88,122,245,.26),transparent 70%),radial-gradient(300px 160px at 100% 100%,rgba(155,93,229,.14),transparent 70%),var(--card)}
+.plan h2{margin:0;font-size:20px;font-weight:750;letter-spacing:-.02em}
+.plan .pl{font-size:13.5px;color:var(--t2);margin-top:4px}
+.bar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:16px}
+.bar .bs{display:flex;flex-direction:column;gap:8px;min-width:0}
+.bar .bs i{height:6px;border-radius:3px;background:rgba(255,255,255,.1)}
+.bar .bs.dn i{background:linear-gradient(90deg,#8fa6ff,#587af5)}
+.bar .bs.cur i{background:linear-gradient(90deg,rgba(242,180,65,.9),rgba(242,180,65,.4))}
+.bar .bs span{font-size:12px;color:var(--t2);font-weight:600;display:flex;align-items:center;gap:5px;white-space:nowrap}
+.bar .bs.dn span{color:var(--t1)}
+.bar .bs.dn span svg{color:var(--ok-ink)}
+.bar .bs.cur span{color:#f6cd7a}
+.rev{padding:14px;border-radius:var(--r-md);background:var(--well);border:1px solid var(--hair);display:flex;flex-direction:column;gap:10px}
+.rev .rh{display:flex;align-items:center;gap:10px}
+.rev .rh .ri{color:var(--brand-hi)}
+.rev .rh b{display:block;font-size:13.5px;font-weight:600}
+.rev .rh small{display:block;font-size:12px;color:var(--t2);margin-top:1px}
+.rev .rr{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--t2)}
+.rev .rr .sp{flex:1}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start}
+.steps{display:flex;flex-direction:column;gap:0;min-width:0}
+.st{display:grid;grid-template-columns:36px minmax(0,1fr);gap:16px;position:relative;padding-bottom:16px}
+.st::before{content:"";position:absolute;left:17px;top:40px;bottom:0;width:2px;border-radius:1px;background:linear-gradient(180deg,rgba(143,166,255,.45),rgba(143,166,255,.15))}
+.st.last::before{display:none}
+.nd{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:750;margin-top:14px;position:relative;z-index:1}
+.nd.dn{background:linear-gradient(160deg,#3ccf7a,#239a58);color:#fff;box-shadow:0 0 0 4px rgba(60,207,122,.14)}
+.nd.cur{background:linear-gradient(160deg,#8fa6ff,#587af5);color:#fff;box-shadow:0 0 0 5px rgba(88,122,245,.22),0 0 24px rgba(88,122,245,.55)}
+.nd.nt{background:#1a1e38;border:1.5px solid rgba(143,166,255,.35);color:var(--t2)}
+.nd.dz{background:rgba(255,107,97,.14);border:1.5px solid rgba(255,107,97,.4);color:#ff9d95}
+.sc{min-width:0}
+.sc.cur{border-color:rgba(143,166,255,.4);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 0 0 1px rgba(88,122,245,.15),0 16px 40px rgba(0,0,0,.3),0 0 40px rgba(88,122,245,.12)}
+.sh{display:flex;align-items:center;gap:12px;padding:16px 18px;min-height:64px}
+.sh .tx{flex:1;min-width:0}
+.sh .tx h3{margin:0;font-size:15.5px;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sh .tx small{display:block;font-size:12.5px;color:var(--t2);margin-top:3px;line-height:1.4}
+.sh .chev{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:var(--t3);border:0;background:none}
+.sb2{border-top:1px solid var(--hair)}
+.rw{display:flex;align-items:center;gap:12px;padding:12px 18px;min-height:60px}
+.rw+.rw{border-top:1px solid var(--hair)}
+.rw .rl{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.rw .rl b{font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rw .rl small{font-size:12.5px;color:var(--t2);line-height:1.4}
+.rw .acts{display:flex;align-items:center;gap:8px;flex:none}
+.tip{margin:0 18px 14px;padding:10px 12px;border-radius:var(--r-sm);background:rgba(242,180,65,.08);border:1px solid rgba(242,180,65,.28);display:flex;gap:10px;align-items:center;font-size:13px;color:#f8dca2}
+.tip .sp{flex:1}
+.foot{display:flex;gap:8px;padding:12px 18px 16px;border-top:1px solid var(--hair);align-items:center}
+.foot .sp{flex:1}
+.chips{display:flex;gap:8px;flex-wrap:wrap;padding:0 18px 16px}
+.pkc{display:flex;align-items:center;gap:10px;height:44px;padding:0 14px 0 10px;border-radius:12px;background:var(--well);border:1px solid var(--hair);font-size:13px}
+.pkc b{font-weight:600}
+.pkc small{color:var(--t3);font-size:12px}
+.pkc .pi{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:rgba(88,122,245,.16);color:#c4d0ff}
+.pkc.add{border-style:dashed;border-color:rgba(143,166,255,.4);background:rgba(88,122,245,.06);color:var(--brand-hi);font-weight:650}
+.avs{display:flex;align-items:center}
+.avs .av{margin-right:-8px}
+.rc{display:flex;flex-direction:column;gap:16px}
+.ch{display:flex;align-items:center;gap:10px;padding:16px 16px 8px}
+.ch h3{margin:0;font-size:15px;font-weight:700;flex:1}
+.ch .hi{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:#fff;flex:none}
+.tl{padding:4px 16px 12px}
+.ev{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;position:relative;padding-bottom:14px}
+.ev::before{content:"";position:absolute;left:13px;top:30px;bottom:0;width:2px;background:var(--hair-2)}
+.ev:last-child::before{display:none}
+.ev .ei{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.06);border:1px solid var(--hair-2);color:var(--t2)}
+.ev .ei.b{background:rgba(88,122,245,.16);border-color:rgba(143,166,255,.35);color:#c4d0ff}
+.ev .ei.w{background:rgba(242,180,65,.12);border-color:rgba(242,180,65,.4);color:#f6cd7a}
+.ev .ei.g{background:rgba(60,207,122,.12);border-color:rgba(60,207,122,.35);color:var(--ok-ink)}
+.ev .et{min-width:0;padding-top:3px}
+.ev .et b{display:block;font-size:13.5px;font-weight:600}
+.ev .et small{display:block;font-size:12px;color:var(--t2);margin-top:2px;line-height:1.4}
+.ev .et .tm{font-size:11.5px;color:var(--t3);font-weight:600;letter-spacing:.02em;margin-bottom:2px;display:block}
+.ev .ea{display:flex;gap:8px;margin-top:8px}
+.tlf{padding:0 16px 16px}
+.scol .rw{padding:12px 16px;min-height:56px}
+.scol .rw .rl b{font-size:13.5px}
+.scol .rw .rl small{font-size:12px}
+.scol .ch+.rw{border-top:1px solid var(--hair)}
+.lock{padding:16px;display:flex;flex-direction:column;gap:12px;border-color:rgba(242,180,65,.28);background:radial-gradient(240px 120px at 100% 0%,rgba(242,180,65,.12),transparent 70%),var(--card)}
+.lock .lh{display:flex;align-items:center;gap:10px}
+.lock .lh .hi{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:rgba(242,180,65,.18);color:#f6cd7a}
+.lock h3{margin:0;font-size:15px;font-weight:700}
+.lock p{margin:0;font-size:12.5px;line-height:1.5;color:var(--t2)}
+.lock ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.lock li{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--t1)}
+.lock li svg{color:#f6cd7a}
+.btn.warnb{background:rgba(242,180,65,.14);border-color:rgba(242,180,65,.4);color:#f8d38a}
+.dzc{padding:16px 18px;display:flex;align-items:center;gap:14px;border-color:rgba(255,107,97,.26)}
+.dzc .tx{flex:1;min-width:0}
+.dzc .tx b{display:block;font-size:15px;font-weight:700;color:#ffb3ad}
+.dzc .tx small{display:block;font-size:12.5px;color:var(--t2);line-height:1.5;margin-top:4px}
+
+.pw{padding:16px 16px 0;display:flex;flex-direction:column;gap:20px}
+.ph .plan{grid-template-columns:1fr;padding:18px;gap:16px;margin:0}
+.ph .plan h2{font-size:19px}
+.ph .bar{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.ph .bar .bs span{font-size:11px}
+.ph .bar .bs span svg{display:none}
+.ph .st{grid-template-columns:28px minmax(0,1fr);gap:10px}
+.ph .st::before{left:13px;top:34px}
+.ph .nd{width:28px;height:28px;font-size:12.5px;margin-top:18px}
+.ph .nd svg{width:14px;height:14px}
+.ph .sh{padding:14px;flex-wrap:wrap}
+.ph .sh .tx{flex-basis:100%}
+.ph .sh>.btn,.ph .sh>.mut-pill{margin-top:2px}
+.ph .rw{padding:12px 14px;min-height:64px}
+.ph .rw .rl b{font-size:15px}
+.ph .rw .rl small{font-size:13px}
+.ph .dev{width:36px;height:36px}
+.ph .chips{padding:0 14px 14px}
+.ph .tip{margin:0 14px 14px}
+.ph .foot{padding:12px 14px 14px}
+.ph .btn.sm{height:44px;padding:0 14px;font-size:14px}
+.ph .tg{width:51px;height:31px;border-radius:16px}
+.ph .tg::after{width:27px;height:27px;top:2px;left:2px}
+.ph .tg.on::after{left:22px}
+.ph .sc .rw:has(>.btn){flex-wrap:wrap}
+.ph .sc .rw:has(>.btn) .rl{flex-basis:calc(100% - 60px)}
+.ph .sc .rw>.btn{margin-left:48px}
+.ph .sc .rw:has(>.av){flex-wrap:nowrap}
+.ph .sc .rw:has(>.av) .rl{flex-basis:auto}
+.ph .sc .rw:has(>.av)>.btn{margin-left:0}
+.ph .dzc{flex-direction:column;align-items:stretch}
+.ph .ev .ea .btn{flex:1}
+.ph .scol .rw{padding:12px 16px;min-height:64px}
+.ph .pkc{height:44px}
+.ph .sec-t{font-size:12px;font-weight:650;letter-spacing:.07em;text-transform:uppercase;color:var(--t3);margin:4px 4px -8px}
+
+</style></head>
+<body class="night"><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/></symbol><symbol id="i-pen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4.2-1L19 8.2 15.8 5 5 15.8 4 20z"/><path d="M13.6 7.2l3.2 3.2"/></symbol><symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6l8-3z"/></symbol><symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></symbol><symbol id="i-palette" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 100 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H17a4 4 0 004-4c0-4.6-4-8.2-9-8.2z"/><circle cx="7.5" cy="11.5" r="1" fill="currentColor"/><circle cx="10" cy="7.5" r="1" fill="currentColor"/><circle cx="14.5" cy="7.5" r="1" fill="currentColor"/></symbol><symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 0112 0v5l1.5 2h-15L6 16z"/><path d="M10 20.5a2 2 0 004 0"/></symbol><symbol id="i-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3L5 13h6l-1 8 8-10h-6l1-8z"/></symbol><symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z"/></symbol><symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3V4z"/><path d="M5 17a3 3 0 013-3h11"/></symbol><symbol id="i-monitor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/></symbol><symbol id="i-volume" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4V9z"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></symbol><symbol id="i-sparkle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3l1.8 5.2L18 10l-5.2 1.8L11 17l-1.8-5.2L4 10l5.2-1.8L11 3z"/><path d="M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7.7-1.8z"/></symbol><symbol id="i-bag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V7a3 3 0 016 0v1"/></symbol><symbol id="i-coin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/></symbol><symbol id="i-flame" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21c-3.9 0-7-2.8-7-6.5 0-3 2-5 3.5-6.5.3 1.6 1.2 2.7 2.5 3.2C11 8 12 5.5 14 3c.8 2.8 5 5.5 5 11.5 0 3.7-3.1 6.5-7 6.5z"/></symbol><symbol id="i-award" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="6"/><path d="M8.5 13.8L7 21l5-2.5 5 2.5-1.5-7.2"/></symbol><symbol id="i-ticket" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16v4a2 2 0 000 4v4H4v-4a2 2 0 000-4V6z"/><path d="M14 6v2M14 11v2M14 16v2"/></symbol><symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 19c.8-3 3.3-4.5 6.5-4.5s5.7 1.5 6.5 4.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.2 0 3.8 1.2 4.5 3.5"/></symbol><symbol id="i-camera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4V8z"/><circle cx="12" cy="13" r="3.5"/></symbol><symbol id="i-image" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-8 8"/></symbol><symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol><symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7 9l5-5 5 5M5 15v4h14v-4"/></symbol><symbol id="i-at" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.5"/><path d="M15.5 12v1.5a2.5 2.5 0 005 0V12a8.5 8.5 0 10-3.3 6.7"/></symbol><symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol><symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-smile" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c.9 1.2 2.1 1.8 3.5 1.8s2.6-.6 3.5-1.8"/><circle cx="9" cy="10" r=".9" fill="currentColor"/><circle cx="15" cy="10" r=".9" fill="currentColor"/></symbol><symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-chevR" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></symbol><symbol id="i-chevL" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></symbol><symbol id="i-chevD" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></symbol><symbol id="i-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></symbol><symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3"/></symbol><symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol><symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h16"/><path d="M8 16v-4M12 16V8M16 16v-6"/></symbol><symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".9" fill="currentColor"/></symbol><symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l9 16H3L12 4z"/><path d="M12 10v4"/><circle cx="12" cy="17" r=".9" fill="currentColor"/></symbol><symbol id="i-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.9L12 3.5z"/></symbol><symbol id="i-music" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></symbol><symbol id="i-game" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 8h9a4.5 4.5 0 014.5 4.5v.5a3.5 3.5 0 01-6.3 2.1l-.5-.6H9.8l-.5.6A3.5 3.5 0 013 13v-.5A4.5 4.5 0 017.5 8z"/><path d="M8 10.5v3M6.5 12h3"/><circle cx="15.5" cy="11.5" r=".9" fill="currentColor"/><circle cx="17.5" cy="13" r=".9" fill="currentColor"/></symbol><symbol id="i-code" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></symbol><symbol id="i-bold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h6a4 4 0 010 8H7zM7 12h7a4 4 0 010 8H7z"/></symbol><symbol id="i-italic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4h8M6 20h8M14 4l-4 16"/></symbol><symbol id="i-strike" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16"/><path d="M16.5 7.5C16 5.6 14.3 4.5 12 4.5c-2.6 0-4.5 1.4-4.5 3.5 0 1.2.6 2.1 1.8 2.8M8 16c.4 2.1 2 3.5 4.4 3.5 2.7 0 4.6-1.4 4.6-3.6 0-.8-.2-1.4-.6-1.9"/></symbol><symbol id="i-qr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2h-2zM18 14h2M14 18h2M18 18h2v2h-2"/></symbol><symbol id="i-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.3 10.8l7.4-4.1M8.3 13.2l7.4 4.1"/></symbol><symbol id="i-history" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 102.5-6"/><path d="M3 4v4h4"/><path d="M12 8v4l3 2"/></symbol><symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol><symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/></symbol><symbol id="i-message" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4V5z"/></symbol><symbol id="i-cursor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3l14 7-6 2-2 6L5 3z"/></symbol><symbol id="i-tag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4h8l10 10-8 8L3 12z"/><circle cx="7.5" cy="7.5" r="1.5"/></symbol><symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-dots" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="18" cy="12" r="1.2" fill="currentColor"/></symbol><symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4.5l12 7.5-12 7.5v-15z"/></symbol><symbol id="i-headphones" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15v-3a8 8 0 0116 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></symbol><symbol id="i-coffee" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h11v6a4 4 0 01-4 4H9a4 4 0 01-4-4V9z"/><path d="M16 11h1.5a2.5 2.5 0 010 5H16M8 3v3M12 3v3"/></symbol><symbol id="i-briefcase" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2M3 13h18"/></symbol><symbol id="i-bookOpen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.5c3-1 6-1 9 1 3-2 6-2 9-1V19c-3-1-6-1-9 1-3-2-6-2-9-1V5.5z"/><path d="M12 6.5V20"/></symbol><symbol id="i-type" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7V5h14v2M12 5v14M9 19h6"/></symbol><symbol id="i-text" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 10h16M4 14h10M4 18h7"/></symbol><symbol id="i-calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></symbol><symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></symbol><symbol id="i-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0112 7.3 4.3 4.3 0 0119.5 10c0 5.4-7.5 10-7.5 10z"/></symbol><symbol id="i-signout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/></symbol><symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></symbol><symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></symbol><symbol id="i-server" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/><circle cx="8" cy="7.5" r=".9" fill="currentColor"/><circle cx="8" cy="16.5" r=".9" fill="currentColor"/></symbol><symbol id="i-hash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h15M4 15h15M10 4L8 20M16 4l-2 16"/></symbol><symbol id="i-eyeOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l16 16"/><path d="M9.9 5.8A9.7 9.7 0 0112 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 01-3.2 3.9M6.5 7.6C4 9.3 2.5 12 2.5 12S6 18.5 12 18.5c1.6 0 3-.4 4.2-1"/><path d="M9.9 10a3 3 0 004.2 4.2"/></symbol><symbol id="i-gauge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17a8 8 0 1116 0"/><path d="M12 17l4-5"/></symbol><symbol id="i-wand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20L16 8M14 6l4 4"/><path d="M18 3v3M16.5 4.5h3M6 4v2M5 5h2"/></symbol><symbol id="i-arrowUp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 14l5-5 5 5"/></symbol><symbol id="i-lightning" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3L5 13h6l-1 8 8-10h-6l1-8z"/></symbol><symbol id="i-crown" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8l4 4 4-6 4 6 4-4-2 10H6L4 8z"/></symbol><symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r=".9" fill="currentColor"/><circle cx="4.5" cy="12" r=".9" fill="currentColor"/><circle cx="4.5" cy="18" r=".9" fill="currentColor"/></symbol><symbol id="i-undo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></symbol><symbol id="i-mark" viewBox="0 0 24 24"><path d="M6 4.5h6.2a7.5 7.5 0 010 15H9.4L6 22V4.5z" fill="currentColor"/><path d="M9.5 8.5h2.6a3.5 3.5 0 010 7H9.5z" fill="#4e6ff2"/></symbol>
+<symbol id="i-flag-tr" viewBox="0 0 30 20"><rect width="30" height="20" rx="2.5" fill="#E30A17"/><circle cx="11.2" cy="10" r="5" fill="#fff"/><circle cx="12.5" cy="10" r="4" fill="#E30A17"/><path d="M15.6 10l3.9-1.3-2.4 3.3V8l2.4 3.3z" fill="#fff"/></symbol><symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M4 7.5l8 5.5 8-5.5"/></symbol><symbol id="i-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l8.5-8.5M16 7l2.5 2.5M13.5 9.5l2 2"/></symbol><symbol id="i-finger" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7.2 6.2A7 7 0 0119 11v1.5c0 1.6-.2 3.1-.6 4.5"/><path d="M5 9.6A7 7 0 005 11v1.5c0 1.4-.3 2.8-.8 4"/><path d="M8.5 19.8c.8-1.8 1.2-4 1.2-6.3V11a2.3 2.3 0 014.6 0v1.5c0 3-.5 5.8-1.6 8.3"/><path d="M8.2 10.6A4 4 0 0116 11v1.5c0 2.6-.4 5-1.2 7.2"/><path d="M7 13v.5c0 1.8-.4 3.5-1.1 5"/></symbol><symbol id="i-shieldCheck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6l8-3z"/><path d="M8.5 12.2l2.4 2.4 4.6-4.8"/></symbol><symbol id="i-shieldWarn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6l8-3z"/><path d="M12 8.5v4.2"/><circle cx="12" cy="15.8" r=".9" fill="currentColor"/></symbol><symbol id="i-laptop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M3 18.5h18"/></symbol><symbol id="i-browser" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M3 9h18"/><circle cx="6" cy="6.8" r=".7" fill="currentColor"/><circle cx="8.4" cy="6.8" r=".7" fill="currentColor"/></symbol><symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 10A8 8 0 006 6.3L4 8.5"/><path d="M4 4v4.5h4.5"/><path d="M4.5 14A8 8 0 0018 17.7l2-2.2"/><path d="M20 20v-4.5h-4.5"/></symbol><symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 19.5h14"/></symbol><symbol id="i-userX" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 19c.8-3 3.3-4.5 6.5-4.5s5.7 1.5 6.5 4.5"/><path d="M16.5 8l4 4M20.5 8l-4 4"/></symbol><symbol id="i-bellRing" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 0112 0v5l1.5 2h-15L6 16z"/><path d="M10 20.5a2 2 0 004 0"/><path d="M3 9.5a8.5 8.5 0 012.6-5.2M21 9.5a8.5 8.5 0 00-2.6-5.2"/></symbol><symbol id="i-snow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/><path d="M9.5 4.5L12 6l2.5-1.5M9.5 19.5L12 18l2.5 1.5M4.4 10.5l2.3-1.6-.2-2.7M19.6 13.5l-2.3 1.6.2 2.7M4.4 13.5l2.3 1.6-.2 2.7M19.6 10.5l-2.3-1.6.2-2.7"/></symbol><symbol id="i-checkCircle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.4l2.7 2.7L16 9.6"/></symbol><symbol id="i-xCircle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></symbol><symbol id="i-lockKey" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/><path d="M12 14.5V17"/></symbol><symbol id="i-google" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12.3c0 4.5-3.2 7.7-8 7.7a8 8 0 110-16c2.1 0 3.9.8 5.3 2"/><path d="M12.5 12.3H20"/></symbol><symbol id="i-apple" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12.2 7.4c.9-.1 2.2-.9 3-.8 1.4.1 2.6.8 3.3 1.9-2.9 1.8-2.3 5.7.7 6.9-.6 1.5-1.3 2.8-2.2 3.9-.8 1-1.6 1.7-2.6 1.7s-1.4-.6-2.6-.6-1.6.6-2.6.6c-1 0-1.8-.8-2.6-1.8C5 17.3 4 14.6 4.3 12.2c.3-2.6 2-4.5 4.4-4.7 1.3-.1 2.4.6 3.5-.1z"/><path d="M12.2 7.2c-.2-1.9 1.2-3.7 3.1-4"/></symbol><symbol id="i-windows" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.2l7-1V11H4zM13 4.9l7-1.1V11h-7zM4 13h7v5.8l-7-1zM13 13h7v7.2l-7-1.1z"/></symbol><symbol id="i-arrowR" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></symbol><symbol id="i-ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></symbol><symbol id="i-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol><symbol id="i-power" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v8"/><path d="M7 6.3a7.5 7.5 0 1010 0"/></symbol><symbol id="i-timer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5M10 3h4"/></symbol><symbol id="i-mapPin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></symbol><symbol id="i-wifi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 9a14 14 0 0119 0M5.5 12.5a9.5 9.5 0 0113 0M8.5 16a5 5 0 017 0"/><circle cx="12" cy="19" r=".9" fill="currentColor"/></symbol><symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/></symbol><symbol id="i-rocket" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4c3.5 0 6 2.5 6 6-1 3-4 6.5-8 8.5L9.5 16 7.9 14.5 5.5 12C7.5 8 11 5 14 4z"/><circle cx="14.5" cy="9.5" r="1.8"/><path d="M7.9 16.1C6 16.5 5 18 4.5 19.5 6 19 7.5 18 7.9 16.1z"/></symbol><symbol id="i-scan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3"/><path d="M7 12h10"/></symbol><symbol id="i-hand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V5.5a1.5 1.5 0 013 0V11M11 10V4.5a1.5 1.5 0 013 0V11M14 10.5V6a1.5 1.5 0 013 0v7c0 4-2.5 7-6.5 7-2.6 0-4.1-1.3-5.4-3.4L3.4 13.5a1.5 1.5 0 012.5-1.6L8 14.5"/></symbol></defs></svg>
+<div class="ph">
+<div class="sb"><span>9:41</span><span class="bat"><span class="sig"><b style="height:4px"></b><b style="height:6px"></b><b style="height:9px"></b><b style="height:12px"></b></span><i></i></span></div>
+<header class="tb"><button class="back" aria-label="Ayarlar"><svg class="ic " width="22" height="22" aria-hidden="true"><use href="#i-chevL"/></svg>Ayarlar</button><h1>Güvenlik</h1><span></span></header>
+<div class="pw">
+<section class="card plan" aria-labelledby="pl-h">
+  <div>
+    <h2 id="pl-h">Koruma planın neredeyse tamam</h2>
+    <div class="pl">5 adımdan 4'ü bitti. Son adım cihazlarını gözden geçirmek.</div>
+    <div class="bar" role="list">
+      <div class="bs dn" role="listitem"><i></i><span><svg class="ic " width="12" height="12" aria-hidden="true"><use href="#i-check"/></svg>E-posta</span></div>
+      <div class="bs dn" role="listitem"><i></i><span><svg class="ic " width="12" height="12" aria-hidden="true"><use href="#i-check"/></svg>Şifre</span></div>
+      <div class="bs dn" role="listitem"><i></i><span><svg class="ic " width="12" height="12" aria-hidden="true"><use href="#i-check"/></svg>İki adım</span></div>
+      <div class="bs dn" role="listitem"><i></i><span><svg class="ic " width="12" height="12" aria-hidden="true"><use href="#i-check"/></svg>Passkey</span></div>
+      <div class="bs cur" role="listitem"><i></i><span>Cihazlar</span></div>
+    </div>
+  </div>
+  <div class="rev">
+    <div class="rh"><span class="ri"><svg class="ic " width="16" height="16" aria-hidden="true"><use href="#i-calendar"/></svg></span><div><b>Düzenli kontrol</b><small>Son kontrol 12 gün önce</small></div></div>
+    <div class="rr"><span>Her 3 ayda hatırlat</span><span class="sp"></span><button class="tg on" role="switch" aria-checked="true" aria-label="Düzenli kontrol hatırlatıcısı"></button></div>
+    <button class="btn sm pri"><svg class="ic " width="14" height="14" aria-hidden="true"><use href="#i-shieldCheck"/></svg>Kontrolü başlat</button>
+  </div>
+</section>
+<div class="steps"><div class="st"><span class="nd dn" aria-label="Tamamlandı"><svg class="ic " width="18" height="18" aria-hidden="true"><use href="#i-check"/></svg></span><section class="card sc" aria-labelledby="s1"><div class="sh"><div class="tx"><h3 id="s1">E-posta adresin <span class="ok-pill"><svg class="ic " width="12" height="12" aria-hidden="true"><use href="#i-checkCircle"/></svg>Doğrulandı</span></h3><small>ornek@descall.com · Giriş kodları ve hesap uyarıları buraya gelir</small></div><button class="btn sm sec2">Değiştir</button></div></section></div><div class="st"><span class="nd dn" aria-label="Tamamlandı"><svg class="ic " width="18" height="18" aria-hidden="true"><use href="#i-check"/></svg></span><section class="card sc" aria-labelledby="s2"><div class="sh"><div class="tx"><h3 id="s2">Şifren <span class="ok-pill">Güçlü</span></h3><small>Son değişiklik 14 Ağustos 2026 · Sıfırlamak için e-postana 6 haneli kod gelir</small></div><button class="btn sm sec2">Şifreyi sıfırla</button></div></section></div><div class="st"><span class="nd dn" aria-label="Tamamlandı"><svg class="ic " width="18" height="18" aria-hidden="true"><use href="#i-check"/></svg></span><section class="card sc" aria-labelledby="s3">
+  <div class="sh"><div class="tx"><h3 id="s3">İki adımlı doğrulama <span class="ok-pill">Açık</span></h3><small>Yeni bir girişte şifreden sonra telefonundaki koda bakılır</small></div><span class="mut-pill"><svg class="ic " width="12" height="12" aria-hidden="true"><use href="#i-shield"/></svg>Yöneticiler için zorunlu</span></div>
+  <div class="sb2">
+    <div class="rw"><span class="dev"><svg class="ic " width="18" height="18" aria-hidden="true"><use href="#i-phone"/></svg></span><div class="rl"><b>Doğrulama uygulaması</b><small>2 Eylül 2026 tarihinden beri açık. 7 yedek kodun kaldı.</small></div></div>
+    <div class="foot" style="border-top:0;padding-top:0"><button class="btn sm sec2" style="flex:1"><svg class="ic " width="14" height="14" aria-hidden="true"><use href="#i-refresh"/></svg>Yeni yedek kodlar</button><button class="btn sm danger" style="flex:1">Kapat</button></div>
+    <div class="rw" style="border-top:1px solid var(--hair)"><span class="dev"><svg class="ic " width="18" height="18" aria-hidden="true"><use href="#i-mail"/></svg></span><div class="rl"><b>E-posta ile giriş kodu</b><small>Uygulama kapalıyken her yeni girişte e-postana kod gelir</small></div><button class="tg" role="switch" aria-checked="false" aria-label="E-posta ile giriş kodu"></button></div>
+  </div>
+</section></div><div class="st"><span class="nd dn" aria-label="Tamamlandı"><svg class="ic " width="18" height="18" aria-hidden="true"><use href="#i-check"/></svg></span><section class="card sc" aria-labelledby="s4">
+  <div class="sh"><div class="tx"><h3 id="s4">Passkey <span class="ok-pill">2 cihaz</span></h3><small>Parmak izi, yüz veya cihaz PIN'iyle şifresiz giriş. Şifren de geçerli kalır.</small></div><button class="btn sm ghost">Passkey merkezi<svg class="ic " width="14" height="14" aria-hidden="true"><use href="#i-chevR"/></svg></button></div>
+  <div class="chips"><span class="pkc"><span class="pi"><svg class="ic " width="15" height="15" aria-hidden="true"><use href="#i-windows"/></svg></span><b>Windows Hello</b><small>bugün</small></span><span class="pkc"><span class="pi"><svg class="ic " width="15" height="15" aria-hidden="true"><use href="#i-apple"/></svg></span><b>iPhone</b><small>dün</small></span><button class="pkc add"><svg class="ic " width="15" height="15" aria-hidden="true"><use href="#i-plus"/></svg>Passkey ekle</button></div>
+</section></div><div class="st"><span class="nd cur" aria-label="Sıradaki adım">5</span><section class="card sc cur" aria-labelledby="s5">
+  <div class="sh"><div class="tx"><h3 id="s5">Cihazlarını gözden geçir <span class="warn-pill">1 öneri</span></h3><small>Tanımadığın ya da artık kullanmadığın oturumları kapat</small></div></div>
+  <div class="tip"><svg class="ic " width="16" height="16" aria-hidden="true"><use href="#i-clock"/></svg><span class="sp">Firefox · Windows 12 gündür kullanılmıyor.</span><button class="btn sm warnb">Kapat</button></div>
+  <div class="sb2">
+  <div class="rw"><span class="dev cur"><svg class="ic " width="18" height="18" aria-hidden="true"><use href="#i-windows"/></svg></span><div class="rl"><b>Windows · Descall masaüstü <span class="br-pill">Bu cihaz</span></b><small>İstanbul · 85.105.•••.••• · Şu an etkin</small></div></div><div class="rw"><span class="dev"><svg class="ic " width="18" height="18" aria-hidden="true"><use href="#i-phone"/></svg></span><div class="rl"><b>iPhone 15 · Descall <span class="mut-pill">Passkey ile</span></b><small>İstanbul · 176.88.•••.••• · 2 saat önce</small></div><button class="btn sm ghost">Oturumu kapat</button></div><div class="rw"><span class="dev"><svg class="ic " width="18" height="18" aria-hidden="true"><use href="#i-browser"/></svg></span><div class="rl"><b>Chrome · macOS</b><small>Ankara · 95.10.•••.••• · Dün 21:40</small></div><button class="btn sm ghost">Oturumu kapat</button></div><div class="rw"><span class="dev old"><svg class="ic " width="18" height="18" aria-hidden="true"><use href="#i-browser"/></svg></span><div class="rl"><b>Firefox · Windows</b><small>İzmir · 78.180.•••.••• · 17 Kasım 2026</small></div><button class="btn sm ghost">Oturumu kapat</button></div>
+  </div>
+  <div class="foot"><button class="btn danger" style="flex:1"><svg class="ic " width="16" height="16" aria-hidden="true"><use href="#i-signout"/></svg>Diğer tüm oturumları kapat</button></div>
+</section></div><div class="st"><span class="nd nt"><svg class="ic " width="16" height="16" aria-hidden="true"><use href="#i-userX"/></svg></span><section class="card sc" aria-labelledby="s6">
+  <div class="sh"><div class="tx"><h3 id="s6">Engellediklerin <span class="mut-pill">3</span></h3><small>Sana mesaj atamaz, seni arayamaz ve arkadaş isteği gönderemez</small></div></div>
+  <div class="sb2">
+    <div class="rw"><div class="av e" style="width:36px;height:36px;font-size:15px"><span>K</span></div><div class="rl"><b>Kerem Yıldız</b><small>@kerem.y</small></div><button class="btn sm ghost">Engeli kaldır</button></div><div class="rw"><div class="av c" style="width:36px;height:36px;font-size:15px"><span>S</span></div><div class="rl"><b>spam_hesap_42</b><small>@spam_hesap_42</small></div><button class="btn sm ghost">Engeli kaldır</button></div><div class="rw"><div class="av z" style="width:36px;height:36px;font-size:15px"><span>E</span></div><div class="rl"><b>Ece Aydın</b><small>@eceaydin</small></div><button class="btn sm ghost">Engeli kaldır</button></div>
+  </div>
+</section></div><div class="st last"><span class="nd dz"><svg class="ic " width="16" height="16" aria-hidden="true"><use href="#i-trash"/></svg></span><section class="card danger-card dzc" aria-labelledby="s7"><div class="tx"><b id="s7">Hesabı sil</b><small>Her yerde hemen çıkış yapılır. 14 gün sonra profilin, e-postan, arkadaşların ve özel verilerin kalıcı olarak silinir. Bu sürede tekrar girersen silme iptal olur.</small></div><button class="btn dangerfill"><svg class="ic " width="16" height="16" aria-hidden="true"><use href="#i-trash"/></svg>Hesabı sil</button></section></div></div>
+<div class="sec-t">Etkinlik ve koruma</div>
+<section class="card" aria-labelledby="tl-h">
+  <div class="ch"><span class="hi" style="background:var(--tile-blue)"><svg class="ic " width="16" height="16" aria-hidden="true"><use href="#i-history"/></svg></span><h3 id="tl-h">Hesap etkinliği</h3></div>
+  <div class="tl">
+    <div class="ev"><span class="ei w"><svg class="ic " width="14" height="14" aria-hidden="true"><use href="#i-alert"/></svg></span><div class="et"><span class="tm">17 KASIM · 23:04</span><b>3 başarısız giriş denemesi</b><small>İzmir · Firefox · Windows</small><div class="ea"><button class="btn sm danger">Ben değildim</button><button class="btn sm ghost">Bendim</button></div></div></div>
+    <div class="ev"><span class="ei b"><svg class="ic " width="14" height="14" aria-hidden="true"><use href="#i-signout"/></svg></span><div class="et"><span class="tm">BUGÜN · 09:12</span><b>Yeni giriş</b><small>Windows · Descall masaüstü · İstanbul</small></div></div>
+    <div class="ev"><span class="ei b"><svg class="ic " width="14" height="14" aria-hidden="true"><use href="#i-browser"/></svg></span><div class="et"><span class="tm">DÜN · 21:40</span><b>Yeni giriş</b><small>Chrome · macOS · Ankara</small></div></div>
+    <div class="ev"><span class="ei g"><svg class="ic " width="14" height="14" aria-hidden="true"><use href="#i-finger"/></svg></span><div class="et"><span class="tm">21 EKİM</span><b>Passkey eklendi</b><small>iPhone · iCloud Anahtar Zinciri</small></div></div>
+    <div class="ev"><span class="ei g"><svg class="ic " width="14" height="14" aria-hidden="true"><use href="#i-shieldCheck"/></svg></span><div class="et"><span class="tm">2 EYLÜL</span><b>Doğrulama uygulaması açıldı</b><small>10 yedek kod oluşturuldu</small></div></div>
+  </div>
+  <div class="tlf"><button class="btn sm ghost" style="width:100%">Tüm etkinliği gör</button></div>
+</section>
+<section class="card scol" aria-labelledby="sn-h">
+  <div class="ch"><span class="hi" style="background:var(--tile-indigo)"><svg class="ic " width="16" height="16" aria-hidden="true"><use href="#i-finger"/></svg></span><h3 id="sn-h">Hassas işlemlerde doğrula</h3></div>
+  <div class="rw"><div class="rl"><b>E-posta veya şifre değişikliği</b><small>Önce passkey ya da uygulama kodu iste</small></div><button class="tg on" role="switch" aria-checked="true" aria-label="E-posta veya şifre değişikliği"></button></div>
+  <div class="rw"><div class="rl"><b>DesCoin gönderme</b><small>Her gönderimde kimliğini doğrula</small></div><button class="tg on" role="switch" aria-checked="true" aria-label="DesCoin gönderme"></button></div>
+  <div class="rw"><div class="rl"><b>Sunucu sahipliği devri</b><small>Devirden önce kod iste</small></div><button class="tg" role="switch" aria-checked="false" aria-label="Sunucu sahipliği devri"></button></div>
+</section>
+<section class="card lock" aria-labelledby="lk-h">
+  <div class="lh"><span class="hi"><svg class="ic " width="16" height="16" aria-hidden="true"><use href="#i-snow"/></svg></span><h3 id="lk-h">Acil durum kilidi</h3></div>
+  <p>Hesabının ele geçirildiğinden şüpheleniyorsan tek dokunuşla kilitle.</p>
+  <ul><li><svg class="ic " width="13" height="13" aria-hidden="true"><use href="#i-check"/></svg>Tüm cihazlarda çıkış yapılır</li><li><svg class="ic " width="13" height="13" aria-hidden="true"><use href="#i-check"/></svg>Cüzdanın dondurulur</li><li><svg class="ic " width="13" height="13" aria-hidden="true"><use href="#i-check"/></svg>Açmak için şifreni sıfırlarsın</li></ul>
+  <button class="btn warnb"><svg class="ic " width="15" height="15" aria-hidden="true"><use href="#i-lockKey"/></svg>Hesabımı kilitle</button>
+</section>
+</div>
+</div>
+</body></html>

@@ -593,6 +593,9 @@ app.use("/api/dm", dmPrefsRoutes);
 app.use("/api/me", require("./routes/meAppearance"));
 // KVKK veri dışa aktarma (3.6.0)
 app.use("/api/me", require("./routes/dataExport"));
+// Settings v4 "Profil": links, field visibility, status timer, weekly views (routes/profileExtras.js).
+app.use("/api/me/profile", require("./routes/profileExtras"));
+if (process.env.NODE_ENV !== "test") require("./lib/statusExpiry").start({ getIo: () => app.get("io") });
 // Kayıt İstatistikleri: ~400 day retention for user_active_days / signup_attempts.
 require("./lib/signupStats").startRetention();
 // 3.7.32: expired / used-up server invites are pruned on a schedule (soft expire).
@@ -614,6 +617,7 @@ app.use("/api/search", require("./routes/search"));
 app.use("/api/link-preview", require("./routes/linkPreview"));
 // Messaging phase 4: "Görüldü" read receipts (privacy switch + group read state).
 app.use("/api/read-receipts", require("./routes/readReceipts"));
+app.use("/api/privacy", require("./routes/privacy"));
 // Messaging phase 4: per-conversation notification options.
 app.use("/api/notify-prefs", require("./routes/notifyPrefs"));
 // Messaging phase 4: scheduled sending; the sender runs here so schedules fire while the author is offline.
@@ -697,7 +701,7 @@ app.put("/api/user/profile", requireAuth, async (req, res) => {
     }
     if (!Object.keys(updateData).length) {
       const { data: same } = await supabase.from("users").select().eq("id", req.user.id).single();
-      return res.json({ success: true, user: toPublicUser(cacheUserProfile(same || { id: req.user.id })) });
+      return res.json({ success: true, user: toPublicUser(cacheUserProfile(same || { id: req.user.id }), { relation: "self" }) });
     }
 
     const { data, error } = await supabase
@@ -710,10 +714,12 @@ app.put("/api/user/profile", requireAuth, async (req, res) => {
     if (error) return sendServerError(req, res, error);
 
     cacheUserProfile(data);
+    // Settings v4: an emptied custom status drops its timer (lib/profilePrivacy.js).
+    if (updateData.custom_status === "") await require("./lib/profilePrivacy").clearExpiry(req.user.id).catch(() => {});
     const io = req.app.get("io");
     if (io) await broadcastUserProfileUpdate(io, req.user.id);
 
-    return res.json({ success: true, user: toPublicUser(cacheUserProfile(data)) });
+    return res.json({ success: true, user: toPublicUser(cacheUserProfile(data), { relation: "self" }) });
   } catch (err) {
     return sendServerError(req, res, err);
   }
@@ -737,7 +743,7 @@ app.put("/api/user/notifications", requireAuth, async (req, res) => {
     
     if (error) return res.status(500).json({ success: false, error: "Could not save notification settings." });
 
-    return res.json({ success: true, user: toPublicUser(data) });
+    return res.json({ success: true, user: toPublicUser(data, { relation: "self" }) });
   } catch (err) {
     console.error("[user] notifications update failed:", err?.message || err);
     return res.status(500).json({ success: false, error: "Could not save notification settings." });
@@ -762,7 +768,7 @@ app.put("/api/user/privacy", requireAuth, async (req, res) => {
     
     if (error) return res.status(500).json({ success: false, error: "Could not save privacy settings." });
 
-    return res.json({ success: true, user: toPublicUser(data) });
+    return res.json({ success: true, user: toPublicUser(data, { relation: "self" }) });
   } catch (err) {
     console.error("[user] privacy update failed:", err?.message || err);
     return res.status(500).json({ success: false, error: "Could not save privacy settings." });
@@ -796,7 +802,7 @@ app.put("/api/user/regional", requireAuth, async (req, res) => {
     
     if (error) return res.status(500).json({ success: false, error: "Could not save regional settings." });
 
-    return res.json({ success: true, user: toPublicUser(data) });
+    return res.json({ success: true, user: toPublicUser(data, { relation: "self" }) });
   } catch (err) {
     console.error("[user] regional update failed:", err?.message || err);
     return res.status(500).json({ success: false, error: "Could not save regional settings." });

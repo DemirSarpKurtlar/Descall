@@ -14,4 +14,8 @@ assert.match(app, /useState\(\(\) =>\s*optimisticSessionReady\(/, "App starts se
 const main = readFileSync(new URL("../main.jsx", import.meta.url), "utf8");
 assert.match(main, /prefetchAppChunk\(\)\.catch/, "native/desktop boot prefetches App.jsx in parallel with the Keychain read");
 assert.doesNotMatch(main, /const \[\{ default: AppBootSkeleton \}\] = await/, "no second sequential import wave");
+
+// Phone apps and desktop shells start on "/": with a stored token they keep the boot skeleton
+// until /auth/me answers, never the sign-in screen (the native launch splash faded onto it).
+assert.match(app, /getToken\(\) && \(isAuthenticatedAppPath\(location\.pathname\) \|\| nativeOrDesktop\)/, "token on a phone or desktop shell keeps the skeleton, not AuthView");
 console.log("bootSession selftest ok");

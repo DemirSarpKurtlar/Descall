@@ -141,6 +141,14 @@ router.get('/status/:userId', requireAuth, async (req, res) => {
     .eq('user_id', target)
     .maybeSingle();
   if (error || !data || data.app_type !== 'game' || data.is_manual) return res.json({ status: null, visibility: self ? v.gameCard : undefined });
+  // Gizlilik (lib/privacyRules.mjs): games switched off or on the "never share" list stay hidden.
+  if (!self) {
+    const [{ activityShareable }, settingsRes] = await Promise.all([
+      import('../lib/privacyRules.mjs'),
+      db().from('user_activity_settings').select('*').eq('user_id', target).maybeSingle(),
+    ]);
+    if (settingsRes?.error || !activityShareable(data, settingsRes?.data || null)) return res.json({ status: null });
+  }
   return res.json({ status: { game: data.app_name, started_at: data.started_at }, visibility: self ? v.gameCard : undefined });
 });
 

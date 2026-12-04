@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><title>Hesabım · Taslak C (telefon)</title>
+<meta name="viewport" content="width=390">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0}
+:root{
+  --brand:#587af5;--brand-btn:#4a66e8;--brand-hi:#93a8ff;--brand-rgb:88,122,245;
+  --t1:rgba(255,255,255,.95);--t2:rgba(226,231,255,.72);--t3:rgba(226,231,255,.62);
+  --card:rgba(22,25,46,.93);--card-2:rgba(29,33,60,.94);--inset:rgba(255,255,255,.045);
+  --hair:rgba(255,255,255,.08);--hair-2:rgba(255,255,255,.13);
+  --ok:#4fd88a;--ok-bg:rgba(79,216,138,.13);--warn:#f4bd52;--warn-bg:rgba(244,189,82,.13);
+  --danger:#ff7d74;--danger-bg:rgba(255,92,82,.12);
+  --r-card:16px;--r-row:12px;--r-btn:10px;
+}
+body{background:#060716;color:var(--t1);font-family:"Inter",system-ui,"Segoe UI",Roboto,sans-serif;font-size:14px;line-height:1.45;letter-spacing:-.006em;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--brand-hi);outline-offset:2px}
+.i{flex:none;display:block}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* staff badge */
+.ekip{display:inline-flex;align-items:center;gap:5px;height:18px;padding:0 6px 0 2px;border-radius:6px;background:rgba(var(--brand-rgb),.18);border:1px solid rgba(var(--brand-rgb),.38);font-size:10.5px;font-weight:700;letter-spacing:.06em;color:#c9d3ff;vertical-align:middle}
+.ekip-m{width:14px;height:14px;border-radius:4px;display:grid;place-items:center;background:linear-gradient(150deg,#86a0ff,#4e6ff2)}
+
+/* glass card */
+.card{background:var(--card);border:1px solid var(--hair);border-radius:var(--r-card);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 10px 30px -12px rgba(0,0,0,.55);position:relative}
+.card-h{display:flex;align-items:center;gap:10px;padding:16px 18px 0}
+.card-h h3{margin:0;font-size:15px;font-weight:600;letter-spacing:-.01em;flex:1;min-width:0}
+.card-h .sub{font-size:12.5px;color:var(--t3);font-weight:400}
+.card-b{padding:12px 18px 16px}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 13px;border-radius:var(--r-btn);background:rgba(255,255,255,.07);border:1px solid var(--hair-2);color:var(--t1);font-size:13px;font-weight:500;white-space:nowrap;flex:none}
+.btn:hover{background:rgba(255,255,255,.11)}
+.btn.primary{background:var(--brand-btn);border-color:rgba(255,255,255,.14);color:#fff;font-weight:600;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 6px 18px -6px rgba(var(--brand-rgb),.7)}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--brand-hi);padding:0 8px}
+.btn.danger{background:var(--danger-bg);border-color:rgba(255,110,100,.3);color:var(--danger)}
+.btn.sm{height:30px;padding:0 11px;font-size:12.5px;border-radius:9px}
+.btn .i{width:15px;height:15px}
+
+/* chips */
+.chip{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap;flex:none;background:rgba(255,255,255,.07);color:var(--t2);border:1px solid var(--hair)}
+.chip .i{width:13px;height:13px}
+.chip.ok{background:var(--ok-bg);color:var(--ok);border-color:rgba(79,216,138,.25)}
+.chip.warn{background:var(--warn-bg);color:var(--warn);border-color:rgba(244,189,82,.25)}
+.chip.brand{background:rgba(var(--brand-rgb),.16);color:#b9c6ff;border-color:rgba(var(--brand-rgb),.34)}
+.chip.danger{background:var(--danger-bg);color:var(--danger);border-color:rgba(255,110,100,.25)}
+
+/* toggle: always vertically centred on the right of its row */
+.sw{width:44px;height:26px;border-radius:13px;background:rgba(130,136,170,.38);border:0;padding:0;position:relative;flex:none;align-self:center;transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.35);transition:left .2s}
+.sw.on{background:var(--brand)}
+.sw.on::after{left:21px}
+
+/* tiles */
+.tile{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;flex:none;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.tile .i{width:17px;height:17px}
+.c-blue{background:#3E7BFA}.c-brand{background:#587AF6}.c-indigo{background:#5E5CE6}.c-purple{background:#9B5DE5}.c-green{background:#2DAA53}.c-teal{background:#19A2B3}.c-orange{background:#E1780F}.c-yellow{background:#BB8E0A}.c-red{background:#F0453A}.c-pink{background:#E8457A}.c-gray{background:#6B6F80}.c-mint{background:#1FA68D}
+.t-soft{background:rgba(255,255,255,.07);color:var(--t1);box-shadow:inset 0 0 0 1px var(--hair)}
+.t-ok{background:var(--ok-bg);color:var(--ok);box-shadow:inset 0 0 0 1px rgba(79,216,138,.22)}
+.t-warn{background:var(--warn-bg);color:var(--warn);box-shadow:inset 0 0 0 1px rgba(244,189,82,.22)}
+.t-brand{background:rgba(var(--brand-rgb),.18);color:#b9c6ff;box-shadow:inset 0 0 0 1px rgba(var(--brand-rgb),.3)}
+.t-danger{background:var(--danger-bg);color:var(--danger);box-shadow:inset 0 0 0 1px rgba(255,110,100,.22)}
+
+/* avatar */
+.av{border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:650;flex:none;position:relative;background:linear-gradient(145deg,#8aa0ff 0%,#5a74ee 48%,#3a4bc2 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.dot{border-radius:50%;background:#3ccf73;flex:none;display:inline-block}
+.dot.idle{background:#f0b232}.dot.dnd{background:#f04a4a}.dot.inv{background:transparent;box-shadow:inset 0 0 0 2.5px #8d93ab}
+
+.mono{letter-spacing:0}
+
+body{background:#05060f}
+.ph-win{width:390px;min-height:844px;position:relative;overflow:hidden;
+  background:
+    radial-gradient(420px 320px at 85% -6%,rgba(88,122,245,.24),transparent 65%),
+    radial-gradient(380px 360px at -10% 105%,rgba(110,72,220,.16),transparent 60%),
+    linear-gradient(180deg,#0d1030 0%,#0a0c22 50%,#080a1b 100%);padding-bottom:40px}
+.stb{height:50px;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0 34px;font-size:16px;font-weight:600}
+.stb-r{display:flex;gap:6px;align-items:center}
+.nb{height:50px;display:grid;grid-template-columns:110px 1fr 110px;align-items:center;padding:0 8px;position:sticky;top:0}
+.nb-back{display:flex;align-items:center;gap:0;height:44px;min-width:44px;padding:0 6px 0 2px;border:0;background:transparent;color:var(--brand-hi);font-size:16.5px}
+.nb-back .i{width:26px;height:26px}
+.nb h1{margin:0;text-align:center;font-size:17px;font-weight:650}
+.pw{padding:6px 16px 0}
+.psec{display:flex;align-items:center;justify-content:space-between;min-height:20px;font-size:12.5px;font-weight:600;letter-spacing:.05em;color:var(--t3);margin:22px 4px 8px;text-transform:uppercase}
+.psec .lnk{text-transform:none;letter-spacing:0;font-size:14px;color:var(--brand-hi);background:none;border:0;padding:0 2px;min-height:44px;margin:-12px 0}
+.btn{min-height:44px;height:44px;padding:0 16px;font-size:15px;border-radius:12px}
+.btn.sm{height:36px;min-height:36px;position:relative;font-size:14px;padding:0 12px}
+.btn.sm::before{content:"";position:absolute;inset:-4px -2px}
+.sw{width:51px;height:31px;border-radius:16px}
+.sw::after{width:27px;height:27px;top:2px;left:2px}
+.sw.on::after{left:22px}
+.home-ind{width:134px;height:5px;border-radius:3px;background:rgba(255,255,255,.7);margin:28px auto 0}
+.logout{width:100%;height:50px;border-radius:14px;border:1px solid rgba(255,110,100,.28);background:var(--danger-bg);color:var(--danger);font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px}
+
+.hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center;padding:22px 24px;margin-bottom:28px;
+  background:radial-gradient(420px 200px at 100% 0%,rgba(var(--brand-rgb),.32),transparent 70%),linear-gradient(150deg,rgba(36,44,96,.96),rgba(22,25,48,.96));border-color:rgba(var(--brand-rgb),.32)}
+.hero-k{font-size:12.5px;font-weight:600;letter-spacing:.06em;color:#b9c6ff}
+.hero h2{margin:6px 0 4px;font-size:22px;font-weight:700;letter-spacing:-.02em}
+.hero p{margin:0;color:var(--t2);font-size:14px}
+.segs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:16px;max-width:560px}
+.segs div{display:flex;flex-direction:column;gap:7px;font-size:11.5px;color:var(--t3);min-width:0}
+.segs div span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.segs i{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.1)}
+.segs .d i{background:linear-gradient(90deg,#4fd88a,#3cc27a)}
+.segs .d{color:var(--t2)}
+.segs .c i{background:linear-gradient(90deg,#587af5 0%,#587af5 35%,rgba(255,255,255,.12) 35%)}
+.segs .c{color:#c9d3ff;font-weight:600}
+.hero-r{display:flex;flex-direction:column;align-items:center;gap:12px}
+.big{position:relative;width:112px;height:112px}
+.big svg{transform:rotate(-90deg)}
+.big b{position:absolute;inset:0;display:grid;place-items:center;font-size:26px;font-weight:750;letter-spacing:-.02em}
+.big b small{display:block;font-size:11.5px;font-weight:550;color:var(--t2);letter-spacing:0;margin-top:-6px;text-align:center}
+
+.rail{position:relative;padding-left:56px}
+.node::before{content:"";position:absolute;left:-37px;top:44px;bottom:-24px;width:2px;border-radius:1px;background:rgba(255,255,255,.1)}
+.node:last-child::before{display:none}
+.node.n-done::before{background:linear-gradient(180deg,#4fd88a,#587af5)}
+.node.n-cur::before{background:linear-gradient(180deg,#587af5,rgba(255,255,255,.1))}
+.node{position:relative;margin-bottom:28px}
+.mk{position:absolute;left:-56px;top:0;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;background:#12152c;border:2px solid rgba(255,255,255,.16);color:var(--t2)}
+.mk .i{width:18px;height:18px}
+.mk.done{background:#163a2a;border-color:#4fd88a;color:#7cf0ad}
+.mk.cur{background:var(--brand-btn);border-color:#9fb2ff;color:#fff;box-shadow:0 0 0 6px rgba(var(--brand-rgb),.18),0 0 24px rgba(var(--brand-rgb),.55)}
+.nh{display:flex;align-items:center;gap:10px;min-height:40px;margin-bottom:10px}
+.nh h3{margin:0;font-size:17px;font-weight:650;letter-spacing:-.015em}
+.nh .meta{font-size:13px;color:var(--t3)}
+.nh .sp{flex:1}
+
+.fields{display:grid;grid-template-columns:1fr 1fr}
+.fd{display:flex;align-items:center;gap:12px;padding:14px 18px;min-height:72px;min-width:0;position:relative}
+.fd:nth-child(n+3){border-top:1px solid var(--hair)}
+.fd:nth-child(2n){border-left:1px solid var(--hair)}
+.fd .lab{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.fd .lab small{font-size:12.5px;color:var(--t3);display:flex;align-items:center;gap:6px}
+.fd .lab b{font-size:14.5px;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:7px}
+.fd .lab b.mono{display:block;font-size:13.5px;font-weight:500}
+.okt{color:var(--ok);font-weight:550;display:inline-flex;align-items:center;gap:3px}
+.okt .i{width:13px;height:13px}
+
+.steps{padding:6px 0}
+.stp{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 18px;position:relative}
+.stp+.stp::before{content:"";position:absolute;top:0;left:62px;right:18px;height:1px;background:var(--hair)}
+.stp .lab{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.stp .lab b{font-size:14.5px;font-weight:550}
+.stp .lab small{font-size:12.5px;color:var(--t3)}
+.stp.done .lab b{color:var(--t2)}
+.ck{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;flex:none;margin:0 2px}
+.ck .i{width:15px;height:15px}
+.ck.d{background:var(--ok-bg);color:var(--ok);box-shadow:inset 0 0 0 1.5px rgba(79,216,138,.45)}
+.ck.c{background:var(--brand-btn);color:#fff;box-shadow:0 0 0 4px rgba(var(--brand-rgb),.2)}
+.ck.u{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.22);color:var(--t3)}
+.stp.cur{background:rgba(var(--brand-rgb),.09);flex-wrap:wrap;align-items:flex-start;padding:16px 18px;border-top:1px solid rgba(var(--brand-rgb),.25);border-bottom:1px solid rgba(var(--brand-rgb),.25)}
+.stp.cur::before,.stp.cur+.stp::before{display:none}
+.stp.cur .lab b{font-size:15px;color:#fff}
+.flow{display:flex;align-items:center;gap:8px;margin:12px 0 14px;flex-wrap:wrap}
+.fl{display:flex;align-items:center;gap:8px;height:34px;padding:0 12px 0 6px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--hair);font-size:12.5px;color:var(--t1)}
+.fl em{font-style:normal;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11.5px;font-weight:700;background:rgba(var(--brand-rgb),.3);color:#d5ddff}
+.flow>.i{color:var(--t3);width:14px;height:14px}
+.cta{display:flex;align-items:center;gap:10px}
+.cta .meta{font-size:12.5px;color:var(--t3);display:inline-flex;align-items:center;gap:5px;margin-left:4px}
+.cta .meta .i{width:14px;height:14px}
+.swr{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 18px;border-top:1px solid var(--hair)}
+.swr .lab{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.swr .lab b{font-size:14.5px;font-weight:550}
+.swr .lab small{font-size:12.5px;color:var(--t3)}
+
+.qa{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.q{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:16px;text-align:left;min-height:124px;background:var(--card);border:1px solid var(--hair);border-radius:var(--r-card);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.q:hover{border-color:var(--hair-2)}
+.q b{font-size:14px;font-weight:600;display:block}
+.q small{font-size:12.5px;color:var(--t3);display:block;margin-top:2px}
+.q .top{display:flex;justify-content:space-between;width:100%;align-items:center}
+.q .top>.i{color:var(--t3);width:16px;height:16px}
+
+.hist{padding:8px 18px 10px}
+.he{display:grid;grid-template-columns:118px 18px minmax(0,1fr);gap:12px;align-items:start;position:relative;padding:8px 0}
+.he time{font-size:12.5px;color:var(--t3);padding-top:2px;text-align:right}
+.he .pt{width:10px;height:10px;border-radius:50%;margin:5px auto 0;background:#587af5;box-shadow:0 0 0 3px rgba(var(--brand-rgb),.22);position:relative;z-index:1}
+.he .pt.g{background:#4fd88a;box-shadow:0 0 0 3px rgba(79,216,138,.2)}
+.he .pt.n{background:#8d93ab;box-shadow:0 0 0 3px rgba(141,147,171,.18)}
+.he:not(:last-child)::after{content:"";position:absolute;left:138px;top:22px;bottom:-10px;width:2px;background:rgba(255,255,255,.08)}
+.he b{font-size:14px;font-weight:550;display:block}
+.he small{font-size:12.5px;color:var(--t3);display:block}
+.hist-f{padding:0 18px 16px 148px}
+
+.yr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:16px 18px}
+.ys{padding:14px;border-radius:14px;background:var(--inset);border:1px solid var(--hair)}
+.ys .tile{width:30px;height:30px;border-radius:9px;margin-bottom:12px}
+.ys b{display:block;font-size:22px;font-weight:750;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.ys small{font-size:12.5px;color:var(--t3)}
+.end{display:flex;align-items:center;gap:12px;padding:16px 18px;margin-top:4px}
+.end .lab{flex:1;min-width:0}
+.end .lab b{font-size:14px;font-weight:600;display:block}
+.end .lab small{font-size:12.5px;color:var(--t3)}
+
+.hero{grid-template-columns:minmax(0,1fr) auto;padding:18px;gap:14px;margin:4px 0 24px}
+.hero h2{font-size:19px}
+.hero p{font-size:13.5px}
+.segs{grid-column:1/-1}
+.hero>div:first-child{display:contents}
+.hero-k,.hero h2,.hero p{grid-column:1}
+.hero-k{grid-row:1}.hero h2{grid-row:2;margin:0}.hero p{grid-row:3}
+.hero-r{grid-column:2;grid-row:1/4}
+.big{width:84px;height:84px}
+.big svg{width:84px;height:84px}
+.big b{font-size:20px}
+.rail{padding-left:44px}
+.node::before{left:-29px;top:40px}
+.mk{left:-44px;width:32px;height:32px;font-size:13px;top:4px}
+.mk .i{width:16px;height:16px}
+.nh{min-height:40px}
+.nh{flex-wrap:wrap;column-gap:10px;row-gap:0}
+.nh h3{font-size:16.5px;white-space:nowrap}
+.fields{grid-template-columns:1fr}
+.fd{padding:12px 14px;min-height:68px;gap:10px}
+.fd:nth-child(n+2){border-top:1px solid var(--hair)}
+.fd:nth-child(2n){border-left:0}
+.fd .tile{display:none}
+.stp{padding:8px 14px;gap:10px}
+.stp+.stp::before{left:52px;right:14px}
+.stp .chip{display:none}
+.stp.cur{padding:14px}
+.flow{flex-direction:column;align-items:stretch;gap:6px}
+.fl{height:36px}
+.cta{flex-wrap:wrap}
+.cta .btn.primary{flex:1}
+.swr{padding:8px 14px}
+.qa{grid-template-columns:1fr 1fr;gap:10px}
+.q{min-height:112px;padding:14px}
+.hist{padding:8px 14px 10px}
+.he{grid-template-columns:14px minmax(0,1fr);column-gap:10px;row-gap:2px}
+.he time{grid-column:2;grid-row:1;text-align:left;padding:0;font-size:12px}
+.he .pt{grid-column:1;grid-row:1/3;margin-top:4px}
+.he>span:last-child{grid-column:2}
+.he:not(:last-child)::after{left:6px;top:20px}
+.hist-f{padding:0 14px 14px 38px}
+.yr{grid-template-columns:1fr 1fr;padding:14px;gap:10px}
+.ys b{font-size:20px}
+.end{flex-wrap:wrap;padding:14px}
+.end .lab{flex-basis:calc(100% - 44px)}
+.end .btn{flex:1}
+</style></head>
+<body><div class="ph-win">
+<div class="stb"><span>9:41</span><span class="stb-r"><svg width="18" height="12" viewBox="0 0 18 12" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1" fill="#fff"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="#fff"/><rect x="10" y="3" width="3" height="9" rx="1" fill="#fff"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#fff"/></svg><svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"><path d="M8 11.5l2.3-2.6a3.3 3.3 0 00-4.6 0L8 11.5zM3.9 7.1a5.9 5.9 0 018.2 0l1.6-1.8a8.4 8.4 0 00-11.4 0l1.6 1.8zM.6 3.4a11 11 0 0114.8 0L16 2.7l-.6-.7A12.2 12.2 0 00.6 2L0 2.7l.6.7z" fill="#fff"/></svg><svg width="27" height="13" viewBox="0 0 27 13" aria-hidden="true"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="rgba(255,255,255,.45)"/><rect x="2" y="2" width="18" height="9" rx="2" fill="#fff"/><rect x="25" y="4.5" width="1.6" height="4" rx=".8" fill="rgba(255,255,255,.45)"/></svg></span></div>
+<header class="nb"><button class="nb-back"><svg class="i " width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5.5L8.5 12l6.5 6.5"/></svg>Ayarlar</button><h1>Hesabım</h1><span></span></header>
+<div class="pw">
+
+
+<section class="card hero" aria-labelledby="c-hero">
+  <div>
+    <div class="hero-k">HESAP HAZIRLIĞI</div>
+    <h2 id="c-hero">5 adımdan 3'ü tamam</h2>
+    <p>Sıradaki adım: iki adımlı doğrulama. Hesabını ele geçirilmeye karşı korur.</p>
+    <div class="segs" aria-hidden="true">
+      <div class="d"><i></i><span>E-posta</span></div><div class="d"><i></i><span>Şifre</span></div><div class="d"><i></i><span>Fotoğraf</span></div><div class="c"><i></i><span>İki adım</span></div><div><i></i><span>Kurtarma</span></div>
+    </div>
+  </div>
+  <div class="hero-r">
+    <div class="big"><svg width="112" height="112" viewBox="0 0 112 112" aria-hidden="true"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a8b8ff"/><stop offset="1" stop-color="#587af5"/></linearGradient></defs><circle cx="56" cy="56" r="48" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="9"/><circle cx="56" cy="56" r="48" fill="none" stroke="url(#g1)" stroke-width="9" stroke-linecap="round" stroke-dasharray="181.0 301.6"/></svg><b><span>%60<small>tamam</small></span></b></div>
+  </div>
+</section>
+
+<div class="rail">
+  <section class="node n-done"><span class="mk done"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><div class="nh"><h3>Hesap bilgileri</h3><span class="meta">Temel bilgiler</span></div>
+<div class="card fields">
+  <div class="fd"><span class="tile t-soft"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.8"/><path d="M15.8 12v1.4a2.6 2.6 0 005.2 0V12a9 9 0 10-3.6 7.2"/></svg></span><span class="lab"><small>Kullanıcı adı</small><b>@admin</b></span><span class="chip" title="Bu hesabın kullanıcı adı yönetici erişimine bağlı, değiştirilemez."><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 017 0v3"/></svg>Kilitli</span></div>
+  <div class="fd"><span class="tile t-soft"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2.2"/><path d="M4.5 7.2l7.5 5.6 7.5-5.6"/></svg></span><span class="lab"><small>E-posta <span class="okt"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Doğrulandı</span></small><b>ornek@descall.com</b></span><button class="btn sm">Değiştir</button></div>
+  <div class="fd"><span class="tile t-soft"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 4L7.5 20M16.5 4l-2 16M4.5 9h16M3.5 15h16"/></svg></span><span class="lab"><small>Kullanıcı kimliği</small><b class="mono" title="8f3c2a71-4b9e-4d2a-9c61-2f7e5b0d13a4">8f3c2a71-4b9e-4d2a-9c61-2f7e5b0d13a4</b></span><button class="btn sm" aria-label="Kimliği kopyala"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.2"/><path d="M15.5 8.5V6.2A2.2 2.2 0 0013.3 4H6.2A2.2 2.2 0 004 6.2v7.1a2.2 2.2 0 002.2 2.2h2.3"/></svg>Kopyala</button></div>
+  <div class="fd"><span class="tile t-soft"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12h4l2-5 4 10 2-5h5"/></svg></span><span class="lab"><small>Durum</small><b><span class="dot" style="width:9px;height:9px"></span>Çevrimiçi</b></span><button class="btn sm">Değiştir<svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button></div>
+</div></section>
+  <section class="node n-cur"><span class="mk cur">2</span><div class="nh"><h3>Hesap hazırlığı</h3><span class="meta">3/5 tamam</span></div>
+<div class="card">
+  <div class="steps">
+    <div class="stp done"><span class="ck d"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="lab"><b>E-postanı doğrula</b><small>ornek@descall.com · 12 Ekim 2025</small></span><span class="chip ok">Tamam</span></div>
+    <div class="stp done"><span class="ck d"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="lab"><b>Güçlü bir şifre belirle</b><small>Son değişiklik 3 ay önce</small></span><span class="chip ok">Tamam</span></div>
+    <div class="stp done"><span class="ck d"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="lab"><b>Profil fotoğrafı ekle</b><small>Arkadaşların seni kolayca tanır</small></span><span class="chip ok">Tamam</span></div>
+    <div class="stp cur"><span class="ck c">4</span><span class="lab"><b>İki adımlı doğrulamayı aç</b><small>Girişte şifrenin yanında telefonundaki uygulamadan bir kod istenir.</small>
+      <span class="flow">
+        <span class="fl"><em>1</em>Doğrulama uygulamasını aç</span>
+        <span class="fl"><em>2</em>Kodu okut</span>
+        <span class="fl"><em>3</em>6 haneli kodu gir</span>
+      </span>
+      <span class="cta"><button class="btn primary"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7.5 3v5.6c0 4.4-3.2 8.2-7.5 9.4-4.3-1.2-7.5-5-7.5-9.4V6L12 3z"/><path d="M8.8 12.2l2.2 2.2 4.3-4.4"/></svg>Kuruluma başla</button><button class="btn ghost">Daha sonra</button></span>
+    </span></div>
+    <div class="stp"><span class="ck u">5</span><span class="lab"><b>Kurtarma kodlarını kaydet</b><small>İki adımlı doğrulama açılınca hazırlanır</small></span><span class="chip"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 017 0v3"/></svg>Sırada</span></div>
+  </div>
+  <div class="swr"><span class="lab"><b>Güvenlik hatırlatmaları</b><small>Eksik adımları ayda bir kez hatırlat</small></span><button class="sw on" role="switch" aria-checked="true" aria-label="Güvenlik hatırlatmaları"></button></div>
+</div></section>
+  <section class="node"><span class="mk"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.2 3L5.5 13.6h5.8L10.6 21l7.9-10.6h-5.8L13.2 3z"/></svg></span><div class="nh"><h3>Hızlı işlemler</h3></div>
+<div class="qa">
+  <button class="q"><span class="top"><span class="tile c-green"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l8.5-8.5"/><path d="M16 7l2.5 2.5M13.8 9.2l1.8 1.8"/></svg></span><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 16.5l9-9"/><path d="M9 7.5h7.5V15"/></svg></span><span><b>Şifreyi değiştir</b><small>3 ay önce değişti</small></span></button>
+  <button class="q"><span class="top"><span class="tile c-blue"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="5" width="15" height="10.5" rx="1.6"/><path d="M2.5 19h19"/></svg></span><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 16.5l9-9"/><path d="M9 7.5h7.5V15"/></svg></span><span><b>Oturumları yönet</b><small>3 cihazda açık</small></span></button>
+  <button class="q"><span class="top"><span class="tile c-teal"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19.5h14"/></svg></span><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 16.5l9-9"/><path d="M9 7.5h7.5V15"/></svg></span><span><b>Verilerimi indir</b><small>Tek dosyada, KVKK</small></span></button>
+  <button class="q"><span class="top"><span class="tile c-orange"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 014.8 1c0 1.7-2.4 2.1-2.4 3.5"/><path d="M12 17h.01"/></svg></span><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 16.5l9-9"/><path d="M9 7.5h7.5V15"/></svg></span><span><b>Destek al</b><small>Ekibe yaz</small></span></button>
+</div></section>
+  <section class="node"><span class="mk"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span><div class="nh"><h3>Hesap geçmişi</h3><span class="meta">Önemli değişiklikler</span></div>
+<div class="card">
+  <div class="hist">
+    <div class="he"><time>Bugün, 09:14</time><span class="pt"></span><span><b>Yeni giriş · Windows</b><small>Descall uygulaması · İstanbul</small></span></div>
+    <div class="he"><time>26 Ağustos 2026</time><span class="pt"></span><span><b>Şifre değiştirildi</b><small>Tüm diğer oturumlar kapatıldı</small></span></div>
+    <div class="he"><time>3 Mart 2026</time><span class="pt g"></span><span><b>Profil fotoğrafı eklendi</b><small>Hazırlık adımı tamamlandı</small></span></div>
+    <div class="he"><time>12 Ekim 2025</time><span class="pt g"></span><span><b>E-posta doğrulandı</b><small>ornek@descall.com</small></span></div>
+    <div class="he"><time>12 Ekim 2025</time><span class="pt n"></span><span><b>Hesap açıldı</b><small>Descall'a hoş geldin</small></span></div>
+  </div>
+  <div class="hist-f"><button class="btn sm">Tüm geçmişi gör</button></div>
+</div></section>
+  <section class="node"><span class="mk"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l2.4 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6L12 4z"/></svg></span><div class="nh"><h3>Descall'daki ilk yılın</h3><span class="meta">12 Ekim 2025'ten bugüne</span></div>
+<div class="card">
+  <div class="yr">
+    <div class="ys"><span class="tile c-brand"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 5h15a1 1 0 011 1v9.5a1 1 0 01-1 1H10l-5.5 4v-4h0a1 1 0 01-1-1V6a1 1 0 011-1z"/></svg></span><b>14.820</b><small>mesaj gönderdin</small></div>
+    <div class="ys"><span class="tile c-green"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0013 0"/><path d="M12 18v2.5"/></svg></span><b>212 sa</b><small>sesli sohbette</small></div>
+    <div class="ys"><span class="tile c-purple"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="7" rx="1.8"/><rect x="4" y="13" width="16" height="7" rx="1.8"/><path d="M7.5 7.5h.01M7.5 16.5h.01"/></svg></span><b>9</b><small>sunucuya katıldın</small></div>
+    <div class="ys"><span class="tile c-teal"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5c.8-3.2 3.1-5 6-5s5.2 1.8 6 5"/><circle cx="16.8" cy="9.3" r="2.6"/><path d="M16.2 14.6c2.4 0 4.2 1.5 4.9 4.4"/></svg></span><b>128</b><small>arkadaş edindin</small></div>
+  </div>
+  <div class="swr"><span class="lab"><b>Aylık özet e-postası</b><small>Her ayın başında kısa bir hesap özeti gönder</small></span><button class="sw" role="switch" aria-checked="false" aria-label="Aylık özet e-postası"></button></div>
+</div></section>
+  <section class="node" style="margin-bottom:0"><span class="mk"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12h.01M12 12h.01M18 12h.01"/></svg></span><div class="nh"><h3>Hesap yönetimi</h3></div>
+<div class="card end"><span class="tile t-danger"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 7h15"/><path d="M9.5 7V4.5h5V7"/><path d="M6.5 7l1 13h9l1-13"/><path d="M10 11v5.5M14 11v5.5"/></svg></span><span class="lab"><b>Hesabını dondur veya sil</b><small>Dondurmak profilini gizler. Silme 30 gün içinde geri alınabilir.</small></span><button class="btn">Dondur</button><button class="btn danger">Hesabı sil</button></div></section>
+</div>
+<div style="height:28px"></div>
+<button class="logout"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4.5H6.5a2 2 0 00-2 2v11a2 2 0 002 2H10"/><path d="M15 8l4 4-4 4"/><path d="M19 12H9.5"/></svg>Çıkış yap</button>
+</div>
+<div class="home-ind"></div>
+</div></body></html>

@@ -367,7 +367,7 @@ router.post("/avatar", uploadGate, upload.single("avatar"), async (req, res) => 
     const io = req.app.get("io");
     if (io) await broadcastUserProfileUpdate(io, userId);
 
-    res.json({ avatarUrl: url, user: toPublicUser(profile) });
+    res.json({ avatarUrl: url, user: toPublicUser(profile, { relation: "self" }) });
   } catch (err) {
     console.error("[MEDIA] Avatar upload error:", err);
     res.status(500).json({ error: "Avatar upload failed." });

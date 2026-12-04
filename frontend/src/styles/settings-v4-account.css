@@ -1,0 +1,143 @@
+/* Ayarlar v4 Hesabım (draft A), s4a-. Uses the s4s- kit and tokens from settings-v4-security.css. */
+
+.s4a-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.s4a-kpi { padding: 16px; display: flex; flex-direction: column; gap: 10px; min-height: 132px; min-width: 0; }
+.s4a-kpi-t { display: flex; align-items: center; gap: 10px; font-size: var(--fs-13); font-weight: 500; color: var(--s4-t2); }
+.s4a-kpi-v {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-20);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.s4a-kpi-s { font-size: var(--fs-13); color: var(--s4-t3); line-height: 1.4; overflow-wrap: anywhere; }
+.s4a-kpi-sec {
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  background: linear-gradient(150deg, rgba(40, 52, 110, 0.95), rgba(24, 28, 54, 0.95));
+  border-color: rgba(var(--s4-brand-rgb), 0.32);
+}
+html[data-theme="light"] .s4a-kpi-sec { background: linear-gradient(150deg, #e6ecff, #ffffff); }
+html.a11y-solid .s4a-kpi-sec, html.gd-lite .s4a-kpi-sec { background: #232a52; }
+html.a11y-solid[data-theme="light"] .s4a-kpi-sec, html.gd-lite[data-theme="light"] .s4a-kpi-sec { background: #e6ecff; }
+@media (prefers-reduced-transparency: reduce) {
+  .s4a-kpi-sec { background: #232a52; }
+  html[data-theme="light"] .s4a-kpi-sec { background: #e6ecff; }
+}
+.s4a-kpi-txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.s4a-kpi-lnk { min-height: 28px; justify-content: flex-start; }
+.s4a-ring-n { font-size: var(--fs-15); font-weight: 700; font-variant-numeric: tabular-nums; }
+.s4a-st { display: inline-flex; align-items: center; gap: 7px; }
+
+.s4a-grid2 { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
+.s4a-grid2 > .s4s-card { display: flex; flex-direction: column; }
+.s4a-grid2 > .s4s-card > .s4s-card-b > .s4s-note,
+.s4a-grid2 > .s4s-card > .s4s-card-b > .s4a-cardfoot { margin-top: auto; }
+.s4a-card .s4s-card-h { padding: 16px 18px 8px; }
+.s4a-card .s4s-row { border-top: 0; position: relative; padding: 8px 18px; }
+.s4a-card .s4s-rows > .s4s-row + .s4s-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 62px;
+  right: 18px;
+  height: 1px;
+  background: var(--s4-hair);
+}
+/* Hesap bilgileri: small label above the value. */
+.s4a-lab-first .s4s-rl { flex-direction: column-reverse; justify-content: flex-end; }
+.s4a-lab-first .s4s-rl > b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.s4a-mono { font-variant-numeric: tabular-nums; font-size: var(--fs-13); font-weight: 500; letter-spacing: 0; }
+.s4a-bar { height: 6px; border-radius: 3px; margin: 6px 18px 6px; overflow: hidden; background: rgba(127, 135, 180, 0.18); }
+.s4a-bar i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #587af5, #8fa6ff); }
+.s4a-split { height: 1px; margin: 2px 18px; background: var(--s4-hair); }
+.s4a-cardfoot { padding: 4px 18px 16px; }
+.s4a-wide { width: 100%; }
+
+.s4a-mgmt { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 8px 18px 18px; }
+.s4a-mgmt-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.s4a-mg { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 14px; background: var(--s4-well); border: 1px solid var(--s4-hair); min-width: 0; }
+.s4a-mg h4 { margin: 0; font-size: var(--fs-15); font-weight: 600; }
+.s4a-mg p { margin: 0; flex: 1; font-size: var(--fs-13); color: var(--s4-t3); line-height: 1.45; }
+.s4a-mg .s4s-btn { align-self: flex-start; }
+.s4a-mg-row {
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.s4a-mg-row .s4s-ri { color: #fff; }
+.s4a-mg-row.is-danger .s4s-rl > b { color: var(--s4-danger-ink); }
+.s4a-mg-row.is-danger .s4s-ri { color: var(--s4-danger); }
+.s4a-chev { flex: none; color: var(--s4-t3); }
+
+.s4a-logout {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 52px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 110, 100, 0.32);
+  background: var(--s4-danger-bg);
+  color: var(--s4-danger-ink);
+  font: inherit;
+  font-size: var(--fs-15);
+  font-weight: 650;
+  cursor: pointer;
+}
+.s4a-export .dex-card { margin: 0; }
+
+/* ---- width tiers ---- */
+@container s4 (max-width: 900px) {
+  .s4a-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .s4a-kpi { min-height: 0; }
+}
+@container s4 (max-width: 760px) {
+  .s4a-grid2 { grid-template-columns: minmax(0, 1fr); }
+}
+@container s4 (max-width: 620px) {
+  .s4a-mgmt { grid-template-columns: minmax(0, 1fr); }
+}
+/* Phone (draft A phone): the security tile across, sessions + membership side by side,
+   section titles above the cards, management as rows with chevrons. */
+@container s4 (max-width: 600px) {
+  .s4a-kpis { gap: 10px; }
+  .s4a-kpi-sec { grid-column: 1 / -1; min-height: 0; padding: 16px; }
+  .s4a-kpi { padding: 12px 14px; gap: 8px; }
+  .s4a-kpi-v { font-size: var(--fs-17); }
+  .s4a-kpi-t { font-size: var(--fs-12); gap: 8px; }
+  .s4a-kpi-t .s4s-hi { width: 28px; height: 28px; }
+  .s4a-root .s4a-card { background: none; border: 0; box-shadow: none; }
+  .s4a-root .s4a-card > .s4s-card-b {
+    display: block;
+    padding: 4px 0 6px;
+    background: var(--s4-card);
+    border: 1px solid var(--s4-hair);
+    border-radius: 16px;
+    box-shadow: var(--s4-shadow);
+  }
+  .s4a-root .s4a-card .s4s-card-h { padding: 4px 4px 8px; }
+  .s4a-root .s4a-card .s4s-card-h h3 { font-size: var(--fs-12); font-weight: 650; letter-spacing: 0.07em; text-transform: uppercase; color: var(--s4-t3); }
+  .s4a-root .s4a-card .s4s-card-h > .s4s-lnk,
+  .s4a-root .s4a-card .s4s-card-h > .s4s-pill { margin-left: 0; }
+  .s4a-card .s4s-row { padding: 8px 14px; }
+  .s4a-card .s4s-rows > .s4s-row + .s4s-row::before { left: 58px; right: 14px; }
+  .s4a-card .s4s-row:has(> .s4s-acts > .s4s-btn) > .s4s-acts { margin-left: 0; }
+  .s4a-card .s4s-row { flex-wrap: nowrap; }
+  .s4a-card .s4s-row > .s4s-rl { flex: 1 1 auto; min-width: 0; }
+  .s4a-card .s4s-acts { flex-wrap: wrap; justify-content: flex-end; }
+  .s4a-bar { margin: 8px 14px 4px; }
+  .s4a-split { margin: 2px 14px; }
+  .s4a-cardfoot { padding: 4px 14px 12px; }
+  .s4a-card .s4s-note { padding: 4px 14px 12px; }
+}

@@ -40,7 +40,7 @@ const CAPTURE = /getUserMedia\s*(\?\.)?\s*\(|getUserMedia:\s*async/;
 // file -> the user action that captures there.
 const ALLOWED = {
   "components/chat/MessageComposer.jsx": "voice note: the Mic button (startRecording) and its retry",
-  "components/layout/UserPanel.jsx": "Settings > Voice: the mic test button; device labels on the web only while the Voice tab is open",
+  "components/settings/v4/VoiceTab.jsx": "Settings > Voice: the mic test button, the camera preview button; device labels on the web only while the Voice tab is open",
   "hooks/useCall.js": "DM call: start / answer / camera / device switch",
   "hooks/useGroupCall.js": "group call: start / answer / join / camera / device switch",
   "hooks/useServerVoice.js": "server voice: join / unmute / camera / device switch",
@@ -82,11 +82,23 @@ const starts = composer.match(/startRecording(Ref\.current\?\.)?\(\)/g) || [];
 assert.equal(starts.length, 2, "startRecording(): the Mic button's onClick and the Allow retry");
 assert.match(composer, /onClick=\{\(\) => \{\s*if \(!canVoiceHere\) \{[\s\S]*?startRecording\(\);/, "the Mic button");
 
-// Voice settings: devices are listed only while the Voice tab is open, the mic test only on its button.
-const panel = code(join(src, "components/layout/UserPanel.jsx"));
-assert.match(panel, /if \(activeTab !== "voice"\) \{\s*stopMicTest\(\);\s*return undefined;\s*\}\s*refreshDevices\(\);/);
+// Voice settings (components/settings/v4/VoiceTab.jsx, rendered only for the "voice" case of
+// UserPanel): devices are listed only while the tab is shown, the mic test only on its button,
+// the camera only on the preview button; leaving the tab stops everything it started.
+const userPanel = code(join(src, "components/layout/UserPanel.jsx"));
+assert.ok(!CAPTURE.test(userPanel), "UserPanel no longer captures itself");
+assert.match(userPanel, /case "voice":[\s\S]{0,400}<VoiceTab\s+active=\{showDetail\}/, "VoiceTab is the voice case, inactive on the phone menu");
+const panel = code(join(src, "components/settings/v4/VoiceTab.jsx"));
+assert.match(panel, /if \(!active\) \{\s*stopMicTest\(\);\s*stopCamera\(\);\s*stopTestSound\(\);\s*return undefined;\s*\}\s*refreshDevices\(\);/);
+assert.match(panel, /useEffect\(\(\) => \(\) => \{\s*stopMicTest\(\);\s*stopCamera\(\);\s*stopTestSound\(\);\s*\}/, "unmount (tab change, Settings closed) stops every stream");
 assert.equal((panel.match(/startMicTest\b/g) || []).length, 2, "startMicTest: defined once, used by its button only");
 assert.match(panel, /onClick=\{startMicTest\}/);
+const camStarts = panel.match(/startCamera\b/g) || [];
+assert.equal(camStarts.length, 4, "startCamera: defined, its button, the device-switch restart and that effect's deps");
+assert.match(panel, /onClick=\{startCamera\}/);
+assert.match(panel, /if \(camStreamRef\.current\) void startCamera\(\);/, "a device switch restarts only a preview that is already on");
+const gumSites = panel.match(/getUserMedia\s*\(/g) || [];
+assert.equal(gumSites.length, 2, "two captures: the web label probe and the camera preview's ask()");
 // The label probe never runs in the iOS app or during a call.
 assert.equal(shouldProbeMicForLabels({ devices: [{ kind: "audioinput", label: "" }], nativeIos: true }), false);
 assert.equal(shouldProbeMicForLabels({ devices: [{ kind: "audioinput", label: "" }], liveCapture: true }), false);

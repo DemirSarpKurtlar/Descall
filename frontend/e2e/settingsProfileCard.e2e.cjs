@@ -116,12 +116,12 @@ async function main() {
             let blockedHits = 0;
             await page.route('**/api/friends/blocked', (r) => { blockedHits += 1; return r.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"e2e"}' }); });
             await page.goto(`${base}/settings/security`, { waitUntil: 'load' });
-            await page.waitForSelector('.us-card.us-form .us-row', { timeout: 15000 }).catch(() => {});
+            await page.waitForSelector('[data-testid="s4s-email-row"]', { timeout: 15000 }).catch(() => {});
             await page.waitForTimeout(800);
             const sec = await page.evaluate(() => {
               const a = document.activeElement;
-              const desc = document.querySelector('.us-card.us-form .us-row .us-row-desc');
-              const pill = document.querySelector('.us-card.us-form .us-email-actions');
+              const desc = document.querySelector('[data-testid="s4s-email-row"] .s4s-rl > small');
+              const pill = document.querySelector('[data-testid="s4s-email-row"] .s4s-acts');
               const d = desc?.getBoundingClientRect();
               const p = pill?.getBoundingClientRect();
               return {
@@ -135,7 +135,7 @@ async function main() {
             if (sec.descW < 180) fails.push(`${tag}: security e-mail description squeezed to ${sec.descW}px`);
             if (sec.overlap) fails.push(`${tag}: security e-mail description overlaps the verified pill`);
             await page.screenshot({ path: path.join(OUT, `${tag}-security.png`) });
-            const failed = page.locator('.us-list-empty[role="alert"]', { hasText: 'Engellediğin kişilerin listesi yüklenemedi.' });
+            const failed = page.locator('.s4s-empty[role="alert"]', { hasText: 'Engellediğin kişilerin listesi yüklenemedi.' });
             if (!(await failed.waitFor({ timeout: 8000 }).then(() => true).catch(() => false))) {
               fails.push(`${tag}: blocked list failure not shown`);
             } else {

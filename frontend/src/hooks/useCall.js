@@ -39,7 +39,7 @@ import { ensureIceServersForCall, getIceConfigStatus, iceServersHaveTurn, preloa
 import { captureVoiceDiagnostics } from "../lib/voiceDiagnostics";
 import { subscribeNetworkChange } from "../lib/networkChange";
 import { createPeerConnection, attachLocalTracks, safeClosePeer, commitLocalDescription } from "../lib/webrtcPeerFactory";
-import { applyPlaybackGain, releasePlaybackGain } from "../lib/voiceGain";
+import { applyPlaybackGain, playbackMutesElement, releasePlaybackGain } from "../lib/voiceGain";
 import {
   micRecapturePlan,
   primeCapturedMic,
@@ -423,6 +423,7 @@ export function useCall(socket, callOccupancyRef = null) {
       getTracks: () => remoteStreamRef.current?.getAudioTracks?.() || [],
       isActive: () => modeRef.current === "active" || modeRef.current === "outgoing",
       isDeafened: () => deafenedRef.current,
+      forceMuted: playbackMutesElement,
       log: (...args) => console.info("[CallAudio]", ...args),
       // Autoplay guard + inbound health check (lib/voicePlayback.js, peerAudioHealth.js).
       playElement: (el) =>
@@ -2718,6 +2719,9 @@ export function useCall(socket, callOccupancyRef = null) {
           setRemoteCameraOn,
           setRemoteMuted,
           setScreenSharing,
+          setScreenStream,
+          setRemoteScreenSharing,
+          setRemoteScreenStream,
           setLocalStream,
           setRemoteStream,
           modeRef,

@@ -36,20 +36,30 @@
     inset 0 0 0 0.5px rgba(255, 255, 255, 0.08);
 }
 
-/* Sheet (iPhone): from just under the chat header to the bottom edge. */
+/* Sheet (iPhone): from just under the chat header to the bottom edge.
+   The height comes from --vv-height (useMobileKeyboard), not from `bottom: 0`: iOS can keep
+   reporting the short keyboard-time viewport after the keyboard closes, and a sheet opened
+   from a focused composer then stopped at the old keyboard line with the chat showing under
+   it (owner report, 30 Nov 2026). The hook restores the full height when the keyboard is
+   closed and the variable change makes the sheet lay out again. */
 .pfs-sheet {
   position: fixed;
   left: 0;
   right: 0;
-  bottom: 0;
   top: calc(env(safe-area-inset-top, 0px) + 54px);
+  bottom: auto;
+  height: calc(var(--vv-height, 100dvh) - env(safe-area-inset-top, 0px) - 54px);
   border-radius: 38px 38px 0 0;
   overflow: hidden;
   display: flex;
   flex-direction: column;
   outline: none;
 }
-.pfs-sheet.is-medium { top: auto; height: min(420px, calc(100% - env(safe-area-inset-top, 0px) - 54px)); }
+.pfs-sheet.is-medium {
+  --pfs-h: min(420px, calc(var(--vv-height, 100dvh) - env(safe-area-inset-top, 0px) - 54px));
+  top: calc(var(--vv-offset-top, 0px) + var(--vv-height, 100dvh) - var(--pfs-h));
+  height: var(--pfs-h);
+}
 /* Form (iPad / desktop): centred card. */
 .pfs-scrim.is-form, .rps-overlay.is-form { display: grid; place-items: center; }
 .pfs-form {

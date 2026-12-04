@@ -23,9 +23,9 @@ export function exportNeeds(status) {
   return "none";
 }
 
-export default function DataExportCard({ username }) {
+export default function DataExportCard({ username, startOpen = false }) {
   const { t } = useLocale();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen);
   const [needs, setNeeds] = useState(null); // "password" | "code" | "email" | "none"
   const [secret, setSecret] = useState("");
   const [busy, setBusy] = useState(false);

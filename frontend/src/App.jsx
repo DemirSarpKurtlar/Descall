@@ -255,6 +255,7 @@ import CallTapCardView from "./components/voice/CallTapCard";
 import { isCallTap, resolveCallTap } from "./lib/callTap";
 import { openAdminPanelWindow } from "./components/admin/adminNav.js";
 import { setDraftOwner } from "./lib/messageDrafts";
+import { typingIndicatorEnabled } from "./lib/privacyPrefs";
 import ChatSheetsHost from "./components/chat/ChatSheetsHost";
 import { allowNotify } from "./lib/notifyPrefs";
 import { applyPeerRead } from "./lib/readReceipts";
@@ -963,9 +964,10 @@ export default function App() {
   useEffect(() => {
     // Releases a held key when the window loses focus (the keyup goes to the other app and
     // the mic stayed open), lib/pttFocusGuard.js.
+    // Settings > Ses ve Görüntü > Bırakma gecikmesi: the "up" waits pttReleaseDelayMs.
     const guard = createPttFocusGuard((detail) => {
       window.dispatchEvent(new CustomEvent("descall:ptt", { detail }));
-    });
+    }, { releaseDelayMs: () => readVoiceProfile().pttReleaseDelayMs });
     const onKey = (event) => {
       const profile = readVoiceProfile();
       if (!profile.pushToTalk) return;
@@ -995,6 +997,7 @@ export default function App() {
       window.removeEventListener("descall:ptt", onPtt);
       window.removeEventListener("blur", onBlur);
       document.removeEventListener("visibilitychange", onVisibility);
+      guard.dispose();
     };
   }, []);
 
@@ -4959,10 +4962,12 @@ export default function App() {
   });
 
   const emitTypingDmStart = (toUserId) => {
+    if (!typingIndicatorEnabled()) return; // Ayarlar › Gizlilik › "Yazıyor göstergesi"
     socketRef.current?.emit("typing:start", { context: "dm", toUserId });
   };
   const emitTypingChannelStart = (channelId) => {
     if (!channelId) return;
+    if (!typingIndicatorEnabled()) return; // Ayarlar › Gizlilik › "Yazıyor göstergesi"
     socketRef.current?.emit("typing:start", { context: "server", channelId });
   };
   const emitTypingChannelStop = (channelId) => {
@@ -4973,6 +4978,7 @@ export default function App() {
     socketRef.current?.emit("typing:stop", { context: "dm", toUserId });
   };
   const emitTypingGroupStart = (groupId) => {
+    if (!typingIndicatorEnabled()) return; // Ayarlar › Gizlilik › "Yazıyor göstergesi"
     socketRef.current?.emit("typing:start", { context: "group", groupId });
   };
   const emitTypingGroupStop = (groupId) => {
@@ -5572,7 +5578,13 @@ export default function App() {
     // Token still present on an app deep-link (e.g. /friends): never dump to
     // marketing, keep the boot skeleton. Hard refresh used to Navigate → "/"
     // while descall_token remained, which looked like a session drop.
-    if (getToken() && isAuthenticatedAppPath(location.pathname)) {
+    // The phone apps and the desktop shells start on "/", not an app path: with a stored
+    // token they used to paint AuthView until /auth/me answered, the native launch splash
+    // took that paint as "app is up" and faded out onto the old sign-in screen, then the app
+    // replaced it (owner report Dec 2026, iPhone + Android). A token means a session check is
+    // running (lib/bootSessionCheck.js: 401/403 clears the token and AuthView follows, a
+    // network failure shows BootErrorScreen), so keep the boot skeleton until it answers.
+    if (getToken() && (isAuthenticatedAppPath(location.pathname) || nativeOrDesktop)) {
       return (
         <>
           <TitleBar />

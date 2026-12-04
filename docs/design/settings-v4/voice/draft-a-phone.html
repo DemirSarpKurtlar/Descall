@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><title>Ses ve Görüntü · A (telefon)</title>
+<meta name="viewport" content="width=390">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0}
+:root{
+  --brand:#587af5;--brand-btn:#4a66e8;--brand-hi:#93a8ff;--brand-rgb:88,122,245;
+  --t1:rgba(255,255,255,.95);--t2:rgba(226,231,255,.74);--t3:rgba(226,231,255,.62);
+  --card:rgba(22,25,46,.93);--card-2:rgba(29,33,60,.94);--inset:rgba(255,255,255,.045);
+  --hair:rgba(255,255,255,.08);--hair-2:rgba(255,255,255,.13);
+  --ok:#4fd88a;--ok-bg:rgba(79,216,138,.13);--warn:#f4bd52;--warn-bg:rgba(244,189,82,.13);
+  --danger:#ff7d74;--danger-bg:rgba(255,92,82,.12);
+  --r-card:16px;--r-row:12px;--r-btn:10px;
+}
+body{background:#060716;color:var(--t1);font-family:"Inter",system-ui,"Segoe UI",Roboto,sans-serif;font-size:14px;line-height:1.45;letter-spacing:-.006em;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--brand-hi);outline-offset:2px}
+.i{flex:none;display:block}
+.ekip{display:inline-flex;align-items:center;gap:5px;height:18px;padding:0 6px 0 2px;border-radius:6px;background:rgba(var(--brand-rgb),.18);border:1px solid rgba(var(--brand-rgb),.38);font-size:10.5px;font-weight:700;letter-spacing:.06em;color:#c9d3ff;vertical-align:middle}
+.ekip-m{width:14px;height:14px;border-radius:4px;display:grid;place-items:center;background:linear-gradient(150deg,#86a0ff,#4e6ff2)}
+.card{background:var(--card);border:1px solid var(--hair);border-radius:var(--r-card);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 10px 30px -12px rgba(0,0,0,.55);position:relative}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:34px;padding:0 13px;border-radius:var(--r-btn);background:rgba(255,255,255,.07);border:1px solid var(--hair-2);color:var(--t1);font-size:13px;font-weight:500;white-space:nowrap;flex:none}
+.btn:hover{background:rgba(255,255,255,.11)}
+.btn.primary{background:var(--brand-btn);border-color:rgba(255,255,255,.14);color:#fff;font-weight:600;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 6px 18px -6px rgba(var(--brand-rgb),.7)}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--brand-hi);padding:0 8px}
+.btn.sm{height:30px;padding:0 11px;font-size:12.5px;border-radius:9px}
+.btn .i{width:15px;height:15px}
+.chip{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap;flex:none;background:rgba(255,255,255,.07);color:var(--t2);border:1px solid var(--hair)}
+.chip .i{width:13px;height:13px}
+.chip.ok{background:var(--ok-bg);color:var(--ok);border-color:rgba(79,216,138,.25)}
+.chip.warn{background:var(--warn-bg);color:var(--warn);border-color:rgba(244,189,82,.25)}
+.chip.brand{background:rgba(var(--brand-rgb),.16);color:#c0cbff;border-color:rgba(var(--brand-rgb),.34)}
+.sw{width:44px;height:26px;border-radius:13px;background:rgba(130,136,170,.38);border:0;padding:0;position:relative;flex:none;align-self:center}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.sw.on{background:var(--brand)}
+.sw.on::after{left:21px}
+.tile{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;flex:none;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.tile .i{width:17px;height:17px}
+.c-blue{background:#3E7BFA}.c-brand{background:#587AF6}.c-indigo{background:#5E5CE6}.c-purple{background:#9B5DE5}.c-green{background:#2DAA53}.c-teal{background:#19A2B3}.c-orange{background:#E1780F}.c-yellow{background:#BB8E0A}.c-red{background:#F0453A}.c-pink{background:#E8457A}.c-gray{background:#6B6F80}.c-mint{background:#1FA68D}
+.t-soft{background:rgba(255,255,255,.07);color:var(--t1);box-shadow:inset 0 0 0 1px var(--hair)}
+.t-ok{background:var(--ok-bg);color:var(--ok);box-shadow:inset 0 0 0 1px rgba(79,216,138,.22)}
+.t-warn{background:var(--warn-bg);color:var(--warn);box-shadow:inset 0 0 0 1px rgba(244,189,82,.22)}
+.t-brand{background:rgba(var(--brand-rgb),.18);color:#c0cbff;box-shadow:inset 0 0 0 1px rgba(var(--brand-rgb),.3)}
+.t-danger{background:var(--danger-bg);color:var(--danger);box-shadow:inset 0 0 0 1px rgba(255,110,100,.22)}
+.av{border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:650;flex:none;position:relative;background:linear-gradient(145deg,#8aa0ff 0%,#5a74ee 48%,#3a4bc2 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.dot{border-radius:50%;background:#3ccf73;flex:none;display:inline-block}
+
+/* select-like device picker */
+.dsel{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 12px;border-radius:11px;background:rgba(255,255,255,.05);border:1px solid var(--hair-2);text-align:left;color:var(--t1)}
+.dsel:hover{background:rgba(255,255,255,.08)}
+.dsel b{flex:1;min-width:0;font-weight:500;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dsel .i{color:var(--t2)}
+.dsel .lead{color:var(--brand-hi)}
+
+/* segmented control */
+.seg{display:inline-flex;padding:3px;gap:2px;border-radius:11px;background:rgba(255,255,255,.05);border:1px solid var(--hair);flex:none}
+.seg button{height:30px;padding:0 13px;border-radius:8px;border:0;background:transparent;color:var(--t2);font-size:13px;font-weight:500;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.seg button[aria-checked="true"]{background:var(--brand-btn);color:#fff;font-weight:600;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 4px 12px -4px rgba(var(--brand-rgb),.7)}
+.seg button .i{width:14px;height:14px}
+
+/* range slider */
+.rng{display:flex;align-items:center;gap:12px;width:100%}
+.rng-tr{position:relative;flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.1)}
+.rng-fill{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:linear-gradient(90deg,#6f8cff,var(--brand))}
+.rng-th{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(var(--brand-rgb),.25),0 2px 6px rgba(0,0,0,.4)}
+.rng-v{min-width:44px;white-space:nowrap;text-align:right;font-size:12.5px;font-weight:600;color:var(--t2);font-variant-numeric:tabular-nums;flex:none}
+
+/* level meter: segmented */
+.lvl{display:flex;gap:3px;align-items:center;height:22px;position:relative}
+.lvl span{flex:1;height:100%;border-radius:3px;background:rgba(255,255,255,.08)}
+.lvl span.on{background:var(--ok)}
+.lvl span.on.y{background:#c7d96a}
+.lvl .thr{position:absolute;top:-5px;bottom:-5px;width:2px;border-radius:1px;background:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.12)}
+
+/* keycap */
+.kc{display:inline-flex;align-items:center;gap:4px}
+.kc kbd{display:inline-grid;place-items:center;min-width:28px;height:26px;padding:0 7px;border-radius:7px;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.06));border:1px solid var(--hair-2);border-bottom-width:2px;font:600 12px/1 "Inter",system-ui,sans-serif;color:var(--t1)}
+.kc .plus{color:var(--t3);font-size:12px}
+
+/* camera preview drawn with css */
+.camv{position:relative;border-radius:14px;overflow:hidden;aspect-ratio:16/9;background:
+  radial-gradient(60% 70% at 78% 18%,rgba(255,205,140,.32),transparent 60%),
+  linear-gradient(180deg,#2b3150 0%,#1d2140 58%,#171a32 100%);border:1px solid var(--hair)}
+.camv .shelf{position:absolute;left:8%;top:22%;width:22%;height:36%;border-radius:4px;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));box-shadow:inset 0 -2px 0 rgba(255,255,255,.06),inset 0 -22px 0 -20px rgba(255,255,255,.06)}
+.camv .plant{position:absolute;left:12%;top:12%;width:9%;aspect-ratio:1;border-radius:50% 50% 45% 45%;background:radial-gradient(circle at 40% 35%,#5fb37a,#2d6b45)}
+.camv .lamp{position:absolute;right:12%;top:8%;width:7%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#ffe2b0,#e9a85a 60%,transparent 70%);filter:blur(1px)}
+.camv .person{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:46%;height:86%}
+.camv .person .hd{position:absolute;left:50%;top:6%;transform:translateX(-50%);width:34%;aspect-ratio:.86;border-radius:46% 46% 44% 44%;background:linear-gradient(170deg,#e9b48f 0%,#c98a67 100%)}
+.camv .person .hair{position:absolute;left:50%;top:3%;transform:translateX(-50%);width:37%;height:19%;border-radius:50% 50% 30% 30%;background:linear-gradient(180deg,#2c2230,#3a2c36)}
+.camv .person .bd{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:100%;height:44%;border-radius:48% 48% 0 0;background:linear-gradient(180deg,#4a5ad0,#3443a8)}
+.camv .person .nk{position:absolute;left:50%;bottom:40%;transform:translateX(-50%);width:15%;height:12%;background:#c4876a;border-radius:0 0 40% 40%}
+.camv.blurbg .shelf,.camv.blurbg .plant,.camv.blurbg .lamp{filter:blur(6px)}
+.camv .tag{position:absolute;left:10px;bottom:10px;display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 9px;border-radius:8px;background:rgba(10,12,28,.78);font-size:12.5px;font-weight:600;color:#fff;border:1px solid rgba(255,255,255,.1)}
+.camv .tag .i{width:13px;height:13px;color:var(--ok)}
+.camv .res{position:absolute;right:10px;top:10px;height:22px;padding:0 8px;border-radius:7px;background:rgba(10,12,28,.72);font-size:11.5px;font-weight:600;color:#e6ebff;display:flex;align-items:center;border:1px solid rgba(255,255,255,.1)}
+.camv.speaking{box-shadow:0 0 0 2px var(--ok),0 0 0 6px rgba(79,216,138,.18)}
+
+/* desktop window + sidebar */
+.win{width:1280px;min-height:820px;display:flex;position:relative;overflow:hidden;
+  background:
+    radial-gradient(900px 520px at 78% -8%,rgba(88,122,245,.20),transparent 62%),
+    radial-gradient(700px 600px at 4% 108%,rgba(110,72,220,.14),transparent 60%),
+    linear-gradient(180deg,#0d1030 0%,#0a0c22 55%,#080a1b 100%)}
+.sb{width:288px;flex:none;background:rgba(13,15,33,.86);border-right:1px solid var(--hair);padding:14px 12px 18px;display:flex;flex-direction:column}
+.spc{border-radius:16px;overflow:hidden;background:rgba(26,30,56,.95);border:1px solid var(--hair);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.spc-ban{height:64px;background:
+  radial-gradient(120px 60px at 82% 20%,rgba(255,255,255,.28),transparent 70%),
+  radial-gradient(160px 90px at 20% 110%,rgba(155,93,229,.75),transparent 70%),
+  linear-gradient(120deg,#22307f 0%,#587af5 52%,#8f6cf0 100%)}
+.spc-b{padding:0 14px 14px;position:relative}
+.spc-av{width:60px;height:60px;font-size:24px;margin-top:-30px;box-shadow:0 0 0 4px rgba(26,30,56,1),inset 0 1px 0 rgba(255,255,255,.3)}
+.spc-av .dot{position:absolute;right:-1px;bottom:-1px;width:16px;height:16px;box-shadow:0 0 0 3px rgba(26,30,56,1)}
+.spc-n{display:flex;align-items:center;gap:7px;margin-top:8px;font-size:16.5px;font-weight:650}
+.spc-h{font-size:12.5px;color:var(--t3);margin-top:1px}
+.spc .btn{width:100%;margin-top:12px;height:34px}
+.nav-l{font-size:11px;font-weight:600;letter-spacing:.07em;color:var(--t3);margin:18px 10px 6px}
+.nav-r{display:flex;align-items:center;gap:10px;height:36px;padding:0 8px;border-radius:10px;font-size:14px;color:rgba(235,238,255,.86);border:0;background:transparent;width:100%;text-align:left}
+.nav-r .tile{width:24px;height:24px;border-radius:7px}
+.nav-r .tile .i{width:14px;height:14px}
+.nav-r.sel{background:rgba(var(--brand-rgb),.22);color:#fff;font-weight:550;box-shadow:inset 0 0 0 1px rgba(var(--brand-rgb),.32)}
+.nav-out{margin-top:16px;padding-top:12px;border-top:1px solid var(--hair)}
+.nav-out .nav-r{color:var(--danger)}
+.sb-ver{font-size:11.5px;color:var(--t3);margin:12px 10px 0}
+.pane{flex:1;min-width:0;padding:30px 40px 48px;position:relative}
+.close{position:absolute;top:26px;right:28px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10.5px;font-weight:600;letter-spacing:.06em;color:var(--t3)}
+.close button{width:36px;height:36px;border-radius:50%;border:1px solid var(--hair-2);background:rgba(255,255,255,.05);display:grid;place-items:center;color:var(--t2)}
+.ph{display:flex;align-items:flex-end;gap:16px;margin:0 64px 22px 0}
+.ph h1{margin:0;font-size:26px;font-weight:700;letter-spacing:-.025em;line-height:1.15}
+.ph p{margin:5px 0 0;color:var(--t2);font-size:14px}
+
+/* phone shell */
+.phone{width:390px;min-height:844px;position:relative;overflow:hidden;
+  background:
+    radial-gradient(420px 320px at 85% -6%,rgba(88,122,245,.24),transparent 62%),
+    radial-gradient(380px 420px at 0% 100%,rgba(110,72,220,.14),transparent 60%),
+    linear-gradient(180deg,#0d1030 0%,#0a0c22 55%,#080a1b 100%)}
+.sbar{height:47px;display:flex;align-items:center;justify-content:space-between;padding:0 28px 0 34px;font-size:16px;font-weight:600}
+.sbar .r{display:flex;gap:6px;align-items:center}
+.nb{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:52px;padding:0 8px;background:rgba(10,12,32,.9);border-bottom:1px solid var(--hair)}
+.nb-back{display:inline-flex;align-items:center;gap:0;height:44px;padding:0 6px 0 0;border:0;background:transparent;color:var(--brand-hi);font-size:16px;justify-self:start}
+.nb h1{margin:0;font-size:17px;font-weight:650;letter-spacing:-.01em}
+.nb .nb-r{justify-self:end}
+.ph-body{padding:16px 16px 40px}
+.ph-body .dsel{min-height:48px}
+.ph-body .sw{width:51px;height:31px;border-radius:16px}
+.ph-body .sw::after{width:27px;height:27px;top:2px;left:2px}
+.ph-body .sw.on::after{left:22px}
+.ph-body .seg button{height:38px}
+.ph-body .btn{height:44px;border-radius:12px;font-size:14px}
+.ph-body .btn.sm{height:40px}
+
+.ph .ph-act{margin-left:auto;display:flex;gap:8px}
+.sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.st{padding:14px 14px 13px;display:flex;flex-direction:column;gap:10px;min-height:128px;text-align:left;width:100%;color:var(--t1)}
+.st-t{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--t2);font-weight:500}
+.st-t .chev{margin-left:auto;color:var(--t3)}
+.st-v{font-size:15.5px;font-weight:650;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-f{margin-top:auto;display:flex;align-items:center;gap:8px;min-height:22px}
+.st-f small{font-size:12px;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st .lvl{height:14px;flex:1;gap:2px}
+.st .lvl span{border-radius:2px}
+.st.hi{background:linear-gradient(150deg,rgba(44,56,118,.96),rgba(24,28,56,.95));border-color:rgba(var(--brand-rgb),.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 14px 36px -14px rgba(var(--brand-rgb),.55)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:16px;margin-bottom:16px;align-items:stretch}
+.grid2.eq{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ch{display:flex;align-items:center;gap:10px;padding:16px 18px 0;min-height:46px}
+.ch h3{margin:0;font-size:15px;font-weight:600;letter-spacing:-.01em;flex:1;min-width:0}
+.cb{padding:12px 18px 16px}
+.fld{display:flex;flex-direction:column;gap:7px;margin-bottom:12px}
+.fld>span{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:500;color:var(--t2)}
+.fld>span .i{width:14px;height:14px}
+.sep{height:1px;background:var(--hair);margin:14px 0}
+.out{display:flex;align-items:center;gap:12px}
+.out .rng{flex:1}
+.row{display:flex;align-items:center;gap:12px;padding:12px 0}
+.row+.row{border-top:1px solid var(--hair)}
+.lab{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.lab b{font-size:14px;font-weight:550}
+.lab small{font-size:12.5px;color:var(--t3);line-height:1.4}
+.meterbox{padding:14px;border-radius:12px;background:rgba(0,0,0,.22);border:1px solid var(--hair)}
+.meterbox .lvl{height:28px}
+.mb-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;font-size:12.5px;color:var(--t2)}
+.mb-top b{color:var(--t1);font-weight:600;font-variant-numeric:tabular-nums}
+.mb-leg{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px;color:var(--t3)}
+.mb-leg i{width:2px;height:12px;background:#fff;border-radius:1px;flex:none}
+.hint{font-size:12.5px;color:var(--t3);margin:6px 0 0;line-height:1.45}
+.cfoot{display:flex;align-items:center;gap:10px;padding:0 18px 16px}
+.live{display:inline-flex;align-items:center;gap:6px}
+.live::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(79,216,138,.2)}
+.ns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.nso{display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:13px;background:rgba(255,255,255,.035);border:1px solid var(--hair);text-align:left;color:var(--t1);position:relative}
+.nso b{font-size:14px;font-weight:600}
+.nso small{font-size:12.5px;color:var(--t3);line-height:1.4}
+.nso .rad{position:absolute;right:14px;top:14px;width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.28)}
+.nso[aria-checked="true"]{background:linear-gradient(160deg,rgba(var(--brand-rgb),.24),rgba(var(--brand-rgb),.08));border-color:rgba(var(--brand-rgb),.55);box-shadow:0 10px 26px -14px rgba(var(--brand-rgb),.8)}
+.nso[aria-checked="true"] .rad{border-color:var(--brand);background:radial-gradient(circle,#fff 0 3.5px,var(--brand) 4px)}
+.nsstat{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12.5px;color:var(--t2)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;margin-top:6px}
+.two .row{border-top:1px solid var(--hair)}
+.keysel{display:flex;align-items:center;gap:10px;height:44px;padding:0 12px;border-radius:11px;background:rgba(255,255,255,.05);border:1px solid var(--hair-2);color:var(--t1);width:100%}
+.keysel .grow{flex:1}
+.keysel>.i{color:var(--t2)}
+.dim{opacity:.55}
+.camwrap{padding:12px 18px 0}
+
+.sum{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.st{min-height:118px;padding:13px 12px 12px}
+.st-v{font-size:14.5px}
+.card{margin-bottom:14px}
+.ch{padding:14px 16px 0}
+.cb{padding:10px 16px 14px}
+.cfoot{padding:0 16px 14px}
+.cfoot .btn{flex:1}
+.ns{grid-template-columns:1fr;gap:8px}
+.nso{flex-direction:row;align-items:center;gap:12px;min-height:60px;padding:10px 14px}
+.nso .txt{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.nso .rad{position:static;flex:none}
+.two{grid-template-columns:1fr}
+.out{flex-wrap:wrap}
+.out .btn{width:100%}
+.ios-out{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ios-out button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:72px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--hair);color:var(--t2);font-size:13px;font-weight:500}
+.ios-out button .i{width:20px;height:20px}
+.ios-out button[aria-checked="true"]{background:rgba(var(--brand-rgb),.2);border-color:rgba(var(--brand-rgb),.55);color:#fff;font-weight:600}
+.reset{display:flex;justify-content:center;margin-top:4px}
+.reset .btn{width:100%}
+</style></head>
+<body><div class="phone"><div class="sbar"><span>9:41</span><span class="r"><svg width="18" height="12" viewBox="0 0 18 12" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1" fill="#fff"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="#fff"/><rect x="10" y="3" width="3" height="9" rx="1" fill="#fff"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#fff"/></svg><svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"><path d="M8 2.2c2.4 0 4.6.9 6.2 2.5l1.2-1.2A10.4 10.4 0 008 .5 10.4 10.4 0 00.6 3.5l1.2 1.2A8.8 8.8 0 018 2.2zm0 3.4c1.5 0 2.8.6 3.8 1.5L13 5.9a7 7 0 00-10 0l1.2 1.2c1-.9 2.3-1.5 3.8-1.5zm0 3.4c.6 0 1.2.2 1.6.6L8 11.2 6.4 9.6c.4-.4 1-.6 1.6-.6z" fill="#fff"/></svg><svg width="27" height="13" viewBox="0 0 27 13" aria-hidden="true"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="rgba(255,255,255,.45)"/><rect x="2" y="2" width="17" height="9" rx="2" fill="#fff"/><path d="M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2z" fill="rgba(255,255,255,.45)"/></svg></span></div><header class="nb"><button class="nb-back" aria-label="Ayarlar"><svg class="i " width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5.5L8.5 12l6.5 6.5"/></svg>Ayarlar</button><h1>Ses ve Görüntü</h1><span class="nb-r"><span></span></span></header><div class="ph-body">
+<div class="sum">
+  <button class="card st hi"><span class="st-t"><span class="tile c-green"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0"/><path d="M12 17.5V21"/></svg></span>Mikrofon</span><span class="st-v">iPhone Mikrofonu</span><span class="st-f"><div class="lvl" role="meter" aria-label="Mikrofon düzeyi" aria-valuemin="0" aria-valuemax="100" aria-valuenow="58"><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on y"></span><span class="on y"></span><span class="on y"></span><span class=""></span><span class=""></span><span class=""></span><span class=""></span><span class=""></span></div></span></button>
+  <button class="card st"><span class="st-t"><span class="tile c-blue"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15v-3a8 8 0 0116 0v3"/><rect x="3.5" y="14" width="4.5" height="6.5" rx="1.6"/><rect x="16" y="14" width="4.5" height="6.5" rx="1.6"/></svg></span>Çıkış</span><span class="st-v">AirPods Pro</span><span class="st-f"><span class="chip ok">Bağlı</span></span></button>
+  <button class="card st"><span class="st-t"><span class="tile c-purple"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="13" height="11" rx="2.2"/><path d="M16 10.5l5-3v9l-5-3"/></svg></span>Kamera</span><span class="st-v">Ön kamera</span><span class="st-f"><small>720p · 30 fps</small></span></button>
+  <button class="card st"><span class="st-t"><span class="tile c-teal"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9L12 3.5z"/><path d="M18.5 16.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7.7-1.8z"/></svg></span>Ses temizliği</span><span class="st-v">Güçlü</span><span class="st-f"><span class="chip brand">AI</span></span></button>
+</div>
+<section class="card">
+  <div class="ch"><h3>Cihazlar</h3><button class="btn sm" style="height:36px"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 01-13.1 5"/><path d="M4.5 12a7.5 7.5 0 0113.1-5"/><path d="M17.8 3.5v3.7h-3.7"/><path d="M6.2 20.5v-3.7h3.7"/></svg>Yenile</button></div>
+  <div class="cb">
+    <div class="fld"><span><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0"/><path d="M12 17.5V21"/></svg>Mikrofon</span><button class="dsel" aria-haspopup="listbox" aria-label="Mikrofon: iPhone Mikrofonu"><svg class="i lead" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0"/><path d="M12 17.5V21"/></svg><b>iPhone Mikrofonu</b><svg class="i " width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button></div>
+    <div class="fld"><span><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5l5 4v-13l-5 4H4z"/><path d="M16 9a4.2 4.2 0 010 6"/><path d="M18.6 6.5a7.8 7.8 0 010 11"/></svg>Arama sesi çıkışı</span>
+      <div class="ios-out" role="radiogroup" aria-label="Arama sesi çıkışı">
+        <button role="radio" aria-checked="false"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2.4"/><path d="M10.8 18h2.4"/></svg>Ahize</button>
+        <button role="radio" aria-checked="false"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2.5"/><circle cx="12" cy="14" r="3.2"/><path d="M12 7.5h.01"/></svg>Hoparlör</button>
+        <button role="radio" aria-checked="true"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7.5l10 9-5 4.5V3l5 4.5-10 9"/></svg>AirPods Pro</button>
+      </div></div>
+    <div class="fld" style="margin-bottom:0"><span><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="13" height="11" rx="2.2"/><path d="M16 10.5l5-3v9l-5-3"/></svg>Kamera</span><button class="dsel" aria-haspopup="listbox" aria-label="Kamera: Ön kamera"><svg class="i lead" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="13" height="11" rx="2.2"/><path d="M16 10.5l5-3v9l-5-3"/></svg><b>Ön kamera</b><svg class="i " width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button></div>
+    <div class="sep"></div>
+    <button class="btn" style="width:100%"><svg class="i " width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5L8 5.5z"/></svg>Test sesi çal</button>
+  </div>
+</section>
+
+<section class="card">
+  <div class="ch"><h3>Mikrofon testi</h3><span class="chip ok live">Test sürüyor</span></div>
+  <div class="cb">
+    <div class="meterbox">
+      <div class="mb-top"><span>Giriş düzeyi</span><b>-18 dB</b></div>
+      <div class="lvl" role="meter" aria-label="Mikrofon düzeyi" aria-valuemin="0" aria-valuemax="100" aria-valuenow="63"><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on y"></span><span class="on y"></span><span class="on y"></span><span class=""></span><span class=""></span><span class=""></span><span class=""></span><span class=""></span><span class=""></span><span class=""></span><span class=""></span><span class=""></span><span class=""></span><span class=""></span><i class="thr" style="left:42%" aria-hidden="true"></i></div>
+      <div class="mb-leg"><i></i>Çubuk bu çizgiyi geçince konuşuyor görünürsün.</div>
+    </div>
+    <div class="fld" style="margin:14px 0 0"><span><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5h10M18 6.5h2M4 12h3M11 12h9M4 17.5h12M20 17.5h0"/><circle cx="16" cy="6.5" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="18" cy="17.5" r="2"/></svg>Giriş hassasiyeti</span><div class="rng" role="slider" aria-label="Giriş hassasiyeti" aria-valuemin="0" aria-valuemax="100" aria-valuenow="42" tabindex="0"><div class="rng-tr"><div class="rng-fill" style="width:42%"></div><div class="rng-th" style="left:42%"></div></div><span class="rng-v">%42</span></div></div>
+    <p class="hint">Sessiz konuşmanı kaçırıyorlarsa artır. Arka plan sesi halkayı yakıyorsa azalt.</p>
+    <div class="row" style="margin-top:6px;border-top:1px solid var(--hair)"><span class="tile t-soft"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9.5a5 5 0 0110 0c0 2.6-2 3.6-2.8 5-.7 1.3-.6 2.6-1.4 3.6a2.6 2.6 0 01-4.3-.6"/><path d="M10 10a2 2 0 014 0c0 1-.8 1.4-1.3 2"/></svg></span><span class="lab"><b>Kendini duy</b><small>Test sırasında sesini geri çalar. Kulaklık kullan.</small></span><button class="sw on" role="switch" aria-checked="true" aria-label="Kendini duy"></button></div>
+  </div>
+  <div class="cfoot"><button class="btn"><svg class="i " width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></svg>Testi durdur</button></div>
+</section>
+<section class="card">
+  <div class="ch"><h3>Ses işleme</h3></div>
+  <div class="cb">
+    <div class="ns" role="radiogroup" aria-label="AI gürültü engelleme">
+      <button class="nso" role="radio" aria-checked="false"><span class="tile t-soft"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 9V6a3 3 0 015.8-1"/><path d="M15 10.5V11a3 3 0 01-4.6 2.5"/><path d="M5.5 11a6.5 6.5 0 0010.6 5"/><path d="M18.5 11c0 .8-.1 1.5-.4 2.2"/><path d="M12 17.5V21"/><path d="M4 4l16 16"/></svg></span><span class="txt"><b>Kapalı</b><small>Sesin işlenmeden gider.</small></span><span class="rad"></span></button>
+      <button class="nso" role="radio" aria-checked="false"><span class="tile t-brand"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10.5v3"/></svg></span><span class="txt"><b>Açık</b><small>Klavye ve fan sesini temizler.</small></span><span class="rad"></span></button>
+      <button class="nso" role="radio" aria-checked="true"><span class="tile c-brand"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9L12 3.5z"/><path d="M18.5 16.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7.7-1.8z"/></svg></span><span class="txt"><b>Güçlü</b><small>Kalabalık ortamlar için.</small></span><span class="rad"></span></button>
+    </div>
+    <div class="nsstat"><svg class="i " width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Gürültü engelleme açık</div>
+    <div class="two">
+      <div class="row"><span class="tile t-soft"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12c1.5-3.5 3-3.5 4.5 0s3 3.5 4.5 0 3-3.5 4.5 0 3 3.5 4.5 0"/></svg></span><span class="lab"><b>Yankı engelleme</b><small>Hoparlörden gelen yankıyı siler.</small></span><button class="sw on" role="switch" aria-checked="true" aria-label="Yankı engelleme"></button></div>
+      <div class="row"><span class="tile t-soft"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 17a8 8 0 1115 0"/><path d="M12 13.5l3.5-4"/><circle cx="12" cy="14" r="1.3"/></svg></span><span class="lab"><b>Otomatik ses dengeleme</b><small>Sesini hep aynı düzeyde tutar.</small></span><button class="sw on" role="switch" aria-checked="true" aria-label="Otomatik ses dengeleme"></button></div>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="ch"><h3>Kamera önizlemesi</h3><button class="btn sm"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="13" height="11" rx="2.2"/><path d="M16 10.5l5-3v9l-5-3"/></svg>Önizlemeyi kapat</button></div>
+  <div class="camwrap"><div class="camv "><span class="shelf"></span><span class="plant"></span><span class="lamp"></span><span class="person"><span class="bd"></span><span class="nk"></span><span class="hd"></span><span class="hair"></span></span><span class="res">720p · 30 fps</span><span class="tag"><svg class="i " width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0"/><path d="M12 17.5V21"/></svg>Admin</span></div></div>
+  <div class="cb" style="padding-top:4px">
+    <div class="row"><span class="tile t-soft"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v17" stroke-dasharray="2 2.5"/><path d="M9 7L4 17h5V7z"/><path d="M15 7l5 10h-5V7z"/></svg></span><span class="lab"><b>Ayna görüntü</b><small>Önizlemede kendini ayna gibi görürsün. Diğerleri düz görür.</small></span><button class="sw on" role="switch" aria-checked="true" aria-label="Ayna görüntü"></button></div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="ch"><h3>Katılma sesleri</h3></div>
+  <div class="cb">
+    <div class="row" style="padding-top:4px"><span class="tile t-soft"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4.5h3.5a2 2 0 012 2v11a2 2 0 01-2 2H14"/><path d="M9 8l4 4-4 4"/><path d="M13 12H3.5"/></svg></span><span class="lab"><b>Katılma seslerini çal</b><small>Biri ses kanalına girdiğinde taktığı katılma sesini duyarsın.</small></span><button class="sw on" role="switch" aria-checked="true" aria-label="Katılma seslerini çal"></button></div>
+    <div class="fld" style="margin:4px 0 0"><span><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5l5 4v-13l-5 4H4z"/><path d="M16 9a4.2 4.2 0 010 6"/><path d="M18.6 6.5a7.8 7.8 0 010 11"/></svg>Ses düzeyi</span><div class="out"><div class="rng" role="slider" aria-label="Katılma sesi düzeyi" aria-valuemin="0" aria-valuemax="100" aria-valuenow="65" tabindex="0"><div class="rng-tr"><div class="rng-fill" style="width:65%"></div><div class="rng-th" style="left:65%"></div></div><span class="rng-v">%65</span></div><button class="btn sm"><svg class="i " width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5L8 5.5z"/></svg>Dene</button></div></div>
+    <p class="hint">Katılma sesleri en fazla bu düzeyde çalar, genel ses düzeyini aşmaz.</p>
+  </div>
+</section>
+
+<section class="card">
+  <div class="ch"><h3>Uygulama sesleri</h3></div>
+  <div class="cb">
+    <div class="row" style="padding-top:4px"><span class="tile t-soft"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.2 16.5v-5a5.8 5.8 0 0111.6 0v5l1.7 1.8H4.5l1.7-1.8z"/><path d="M10 20.5a2.2 2.2 0 004 0"/></svg></span><span class="lab"><b>Mesaj sesleri</b><small>Yeni mesaj geldiğinde ses çal.</small></span><button class="sw on" role="switch" aria-checked="true" aria-label="Mesaj sesleri"></button></div>
+    <div class="row"><span class="tile t-soft"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 4h3l1.5 4-2 1.3a10 10 0 005.7 5.7L16 13l4 1.5v3a2 2 0 01-2.2 2A16 16 0 014.5 6.2 2 2 0 016.5 4z"/></svg></span><span class="lab"><b>Arama sesleri</b><small>Zil ve bağlantı sesleri.</small></span><button class="sw on" role="switch" aria-checked="true" aria-label="Arama sesleri"></button></div>
+  </div>
+</section>
+<div class="reset"><button class="btn"><svg class="i " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 107.5-7.5c-2.4 0-4.4 1.1-5.8 2.7"/><path d="M6 3.5v3.7h3.7"/></svg>Varsayılanlara dön</button></div>
+</div></div></body></html>

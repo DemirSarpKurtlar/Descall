@@ -1,15 +1,12 @@
 import { useState, useEffect, useLayoutEffect, useRef, useCallback, forwardRef, useMemo, Suspense, lazy, useSyncExternalStore } from "react";
 import { isDesktopShell } from "../../lib/desktopShell.js";
 import { authedRequest } from "../../api/authedHttp";
-import { readReceiptsSetting, storeReceiptsSetting } from "../../lib/readReceipts";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import { X, Mic, Headphones, Bell, User, LogOut, Moon, Sun, ChevronRight, Palette, Volume2, Camera, Type, Upload, Check, MonitorSpeaker, AlertTriangle, Copy, Image as ImageIcon, RefreshCw, Globe, Shield, FileText, ShoppingBag, Mail, Monitor, CheckCircle2, UserX, KeyRound, Smile, Trash2, AtSign, Lock, Waveform, Ticket, Award, Sparkles, Pencil, Eye, Coins, Gift, Flame } from "../ui/Icon.jsx";
+import { X, Mic, Bell, User, LogOut, Moon, Sun, ChevronRight, Palette, Camera, Type, Upload, Check, MonitorSpeaker, AlertTriangle, Copy, Image as ImageIcon, RefreshCw, Globe, Shield, FileText, ShoppingBag, Mail, Monitor, CheckCircle2, UserX, KeyRound, Smile, Trash2, AtSign, Lock, Ticket, Award, Sparkles, Pencil, Eye, Coins, Gift, Flame } from "../ui/Icon.jsx";
 import { hapticError, hapticSuccess } from "../../lib/fluid/haptics";
 import AppearancePane from "../settings/AppearancePane";
 import DesktopUpdatePane from "../settings/DesktopUpdatePane";
 import VoiceShortcutsPane from "../settings/VoiceShortcutsPane";
-import IosCallOutputField from "../settings/IosCallOutputField";
-import { IOS_NATIVE } from "../../lib/iosCallKit";
 import { nativePlatform } from "../../lib/nativeIntents.js";
 import { hasDesktopUpdater } from "../../lib/desktopUpdateState.js";
 import { S3Glyph, S3Chevron } from "../settings/SettingsV3";
@@ -35,29 +32,6 @@ import { uploadAvatar, uploadFile, uploadAvatarWithCrop, uploadBannerImage } fro
 import { getMe } from "../../api/auth";
 import { useEdgeSwipeBack } from "../../hooks/useEdgeSwipeBack";
 import useModalFocus from "../../hooks/useModalFocus";
-import {
-  hasLiveVoiceCapture,
-  isNativeIosShell,
-  liveVoiceCaptureTrack,
-  micTestPlan,
-  shouldProbeMicForLabels,
-} from "../../lib/voiceCaptureRegistry";
-import {
-  setEmail as apiSetEmail,
-  requestEmailReauth,
-  getTwoFactorStatus,
-  resendEmailCode,
-  verifyEmailCode,
-  enable2fa,
-  disable2fa,
-  getSessions,
-  revokeSession,
-  revokeOtherSessions,
-  requestPasswordResetCode,
-  confirmPasswordResetCode,
-} from "../../api/security";
-import { getBlockedUsers } from "../../api/friends";
-import { setUserBlocked } from "../../lib/blockedUsers";
 import { confirmAction } from "../../lib/glassConfirm";
 import { profileDraftDirty, nestedOverlayOpen, shellClickClosesSettings } from "../../lib/settingsClose";
 import { setSoundEnabled, getAudioSettings } from "../../lib/audioManager";
@@ -65,16 +39,13 @@ import { useMobile } from "../../hooks/useMobile";
 import { useGlassShell } from "./glass/GlassShell";
 import { useGlassDesktop } from "../../hooks/useGlassDesktop";
 import { nativeShellPlatform } from "../../lib/glassDesktop";
-import DataExportCard from "../settings/DataExportCard.jsx";
-import JoinSoundSettings from "../voice/JoinSoundSettings.jsx";
-import TwoFactorCard from "../settings/TwoFactorCard.jsx";
-import PasskeyEntry from "../passkeys/center/PasskeyEntry.jsx";
+import VoiceTab from "../settings/v4/VoiceTab.jsx";
+import AccountTab from "../settings/v4/AccountTab.jsx";
+import SecurityTab, { takePasskeyIntent } from "../settings/v4/SecurityTab.jsx";
 // Draft A "Güvenlik kontrol merkezi": Ayarlar > Güvenlik > Passkey'ler (wide sub-page).
 const PasskeyCenter = lazy(() => import("../passkeys/center/PasskeyCenter.jsx"));
 import { useLocale } from "../../context/LocaleContext";
 import { serverMessage } from "../../i18n/serverText.js";
-import LegalContentModal from "../legal/LazyLegalContentModal";
-import { analyticsBlockedByAge, getCookieConsent, isAnalyticsAllowed, setCookieConsent } from "../../site/analyticsGate";
 import {
   getNativePushPermission,
   isNativeIosPush,
@@ -84,11 +55,11 @@ import {
 import { detectDefaultLocale } from "../../i18n/detect";
 import { getLocaleMeta, PSEUDO_LOCALE } from "../../i18n/registry.js";
 import { displayName, formatDate, formatNumber, upper } from "../../i18n/format.js";
-import DeleteAccountSection from "../settings/DeleteAccountSection";
-import PasswordStrength from "../auth/PasswordStrength";
 import PremiumBadge, { PremiumGlyph } from "../../premium/PremiumBadge.jsx";
 import { ProfileBadgeRow } from "../badges/BadgeVault";
 import SettingsProfileCard from "../settings/SettingsProfileCard";
+import PrivacyTab from "../settings/v4/PrivacyTab";
+import ProfileTab from "../settings/v4/ProfileTab.jsx";
 import { isUserAdmin } from "../../lib/userProfile";
 import ErrorBoundary from "../ErrorBoundary";
 
@@ -110,11 +81,9 @@ import {
   preloadNoiseSuppression,
   setNoiseMode,
 } from "../../lib/noiseSuppression";
-import { PTT_ACCELERATORS, readVoiceProfile, writeVoiceProfile } from "../../lib/voiceProfile";
-import RangeSlider from "../../premium/ui/RangeSlider.jsx";
+import { readVoiceProfile, writeVoiceProfile } from "../../lib/voiceProfile";
 import { useRumView } from "../../lib/perf/useRumTiming.js";
 import { platformHeaders } from "../../plus2/platform.js";
-const ProfileGifNote = lazy(() => import("../../plus2/ProfileGifNote.jsx"));
 
 /** Language name in the current UI language ("de" -> "Almanca" in Turkish), from Intl. */
 function languageLabel(id, uiLocale) {
@@ -185,143 +154,6 @@ function Toggle({ value, onChange, label, disabled = false }) {
   );
 }
 
-/** "Görüldü bilgisi" (messaging phase 4): read receipts on/off, both ways (server-enforced). */
-function ReadReceiptsRow() {
-  const { t } = useLocale();
-  const [on, setOn] = useState(readReceiptsSetting);
-  const [error, setError] = useState("");
-  useEffect(() => {
-    let alive = true;
-    authedRequest("/api/read-receipts")
-      .then((r) => {
-        if (!alive || typeof r?.enabled !== "boolean") return;
-        setOn(r.enabled);
-        storeReceiptsSetting(r.enabled);
-      })
-      .catch(() => {});
-    return () => { alive = false; };
-  }, []);
-  const change = async (next) => {
-    setOn(next);
-    setError("");
-    storeReceiptsSetting(next);
-    try {
-      await authedRequest("/api/read-receipts", { method: "PUT", body: { enabled: next } });
-    } catch {
-      setOn(!next);
-      storeReceiptsSetting(!next);
-      setError(t("msg4.seen.saveError"));
-    }
-  };
-  return (
-    <section className="us-section">
-      <h4 className="us-section-label">{t("msg4.seen.section")}</h4>
-      <div className="us-card">
-        <div className="us-row" data-testid="read-receipts-row">
-          <div className="us-row-text">
-            <span className="us-row-icon" aria-hidden>
-              <Check size={16} />
-            </span>
-            <div className="us-row-copy">
-              <span className="us-row-title">{t("msg4.seen.setting")}</span>
-              <span className="us-row-desc">{error || t("msg4.seen.settingDesc")}</span>
-            </div>
-          </div>
-          <Toggle value={on} onChange={change} label={t("msg4.seen.setting")} />
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function PrivacySettingsSection({ activitySection = null }) {
-  const { t } = useLocale();
-  const [choice, setChoice] = useState(() => getCookieConsent()?.choice || "");
-  const [legal, setLegal] = useState(null);
-  const under16 = analyticsBlockedByAge();
-  const apply = (next) => {
-    setCookieConsent(next);
-    setChoice(next);
-    import("../../site/analytics")
-      .then((m) => {
-        if (isAnalyticsAllowed()) m.initAnalytics();
-        else m.shutdownAnalytics();
-      })
-      .catch(() => {});
-  };
-  const status = choice === "accepted"
-    ? t("Accepted")
-    : choice === "rejected"
-      ? t("Rejected")
-      : t("Not chosen yet");
-  return (
-    <div className="us-tab g-privacy">
-      <p className="us-lead">
-        {under16
-          ? t("Analytics are off because this account is under 16.")
-          : t("Analytics stay off until you accept. You can change this anytime.")}
-      </p>
-      <section className="us-section">
-        <h4 className="us-section-label">{t("Product analytics")}</h4>
-        <div className="us-card">
-          <div className="us-row">
-            <div className="us-row-text">
-              <span className="us-row-icon" aria-hidden>
-                <Lock size={16} />
-              </span>
-              <div className="us-row-copy">
-                <span className="us-row-title">{t("Share product analytics")}</span>
-                <span className="us-row-desc">{status}</span>
-              </div>
-            </div>
-            {under16 ? null : (
-              <Toggle
-                value={choice === "accepted"}
-                onChange={(on) => apply(on ? "accepted" : "rejected")}
-                label={t("Share product analytics")}
-              />
-            )}
-          </div>
-        </div>
-      </section>
-      <ReadReceiptsRow />
-      {activitySection}
-      <section className="us-section">
-        <h4 className="us-section-label">{t("dex.section")}</h4>
-        <DataExportCard />
-      </section>
-      <section className="us-section">
-        <h4 className="us-section-label">{t("Legal")}</h4>
-        <div className="us-card stack">
-          <button type="button" className="us-row g-privacy-link" onClick={() => setLegal("privacy")}>
-            <span className="us-row-text">
-              <span className="us-row-icon" aria-hidden>
-                <Shield size={16} />
-              </span>
-              <span className="us-row-copy">
-                <span className="us-row-title">{t("Privacy Policy")}</span>
-              </span>
-            </span>
-            <ChevronRight size={18} className="g-privacy-chevron" />
-          </button>
-          <button type="button" className="us-row g-privacy-link" onClick={() => setLegal("terms")}>
-            <span className="us-row-text">
-              <span className="us-row-icon" aria-hidden>
-                <FileText size={16} />
-              </span>
-              <span className="us-row-copy">
-                <span className="us-row-title">{t("Terms of Service")}</span>
-              </span>
-            </span>
-            <ChevronRight size={18} className="g-privacy-chevron" />
-          </button>
-        </div>
-      </section>
-      <LegalContentModal open={Boolean(legal)} type={legal || "privacy"} onClose={() => setLegal(null)} />
-    </div>
-  );
-}
-
 function SettingRow({ icon: Icon, title, description, children }) {
   return (
     <div className="us-row">
@@ -368,7 +200,6 @@ const NAV_GROUPS_DEF = [
     labelKey: "settings.media",
     items: [
       { id: "voice", labelKey: "settings.voiceVideo", icon: Mic, hintKey: "settings.voiceHint" },
-      { id: "sound", labelKey: "settings.soundEffects", icon: Volume2, hintKey: "settings.soundHint" },
     ],
   },
   {
@@ -401,7 +232,6 @@ const S3_NAV_TILES = {
   desktop: ["win", "blue"],
   shortcuts: ["bolt", "brand"],
   voice: ["volume", "green"],
-  sound: ["music", "teal"],
   premium: ["sparkle", "purple"],
   shop: ["bag", "purple"],
   wallet: ["coin", "yellow"],
@@ -440,7 +270,6 @@ const TAB_TITLE_KEYS = {
   desktop: "updateToast.settings_title",
   shortcuts: "vsc.navTitle",
   voice: "settings.voiceVideo",
-  sound: "settings.soundEffects",
   shop: "settings.shop",
   wallet: "coinpop.settings.nav",
   streaks: "rg3.streaks.navTitle",
@@ -598,6 +427,10 @@ const UserPanel = forwardRef(function UserPanel({
   const [bio, setBio] = useState(me?.bio || "");
   const [customStatus, setCustomStatus] = useState(me?.customStatus || "");
   const [statusEmojiOpen, setStatusEmojiOpen] = useState(false);
+  // Settings v4 "Profil": the public preview (nav bar "Önizle" on the phone) and the unsaved
+  // links / visibility / timer drafts that live in ProfileTab (the close guard reads them).
+  const [profilePreviewOpen, setProfilePreviewOpen] = useState(false);
+  const [profileExtrasDirty, setProfileExtrasDirty] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState(me?.avatarUrl || me?.avatar_url || "");
   const [bannerUrl, setBannerUrl] = useState(me?.bannerUrl || me?.banner_url || "");
   const [savingProfile, setSavingProfile] = useState(false);
@@ -617,91 +450,10 @@ const UserPanel = forwardRef(function UserPanel({
     const q = readPickerQuery(pickerLocation.search);
     if (q) setMediaPicker(q);
   }, [pickerLocation.search]);
-  const [copiedId, setCopiedId] = useState(false);
   const fileInputRef = useRef(null);
   const bannerInputRef = useRef(null);
   // Photo/banner saves update `me`; keep unsaved text drafts instead of resetting them.
   const keepDraftsRef = useRef(null);
-
-  /* ── Security: email verification, 2FA, sessions, blocked users ── */
-  const [emailDraft, setEmailDraft] = useState(me?.email || "");
-  const [emailVerified, setEmailVerified] = useState(Boolean(me?.emailVerified));
-  const [emailCode, setEmailCode] = useState("");
-  const [emailStage, setEmailStage] = useState(me?.email && !me?.emailVerified ? "code" : "idle");
-  const [emailNotice, setEmailNotice] = useState("");
-  const [emailBusy, setEmailBusy] = useState(false);
-  const [emailPassword, setEmailPassword] = useState("");
-  // Changing a verified address (auth polish): the form opens on demand; accounts
-  // without a password confirm with a code sent to the current address instead.
-  const [emailEditing, setEmailEditing] = useState(false);
-  const [emailReauthCode, setEmailReauthCode] = useState("");
-  const [emailReauthHint, setEmailReauthHint] = useState("");
-  const [hasPassword, setHasPassword] = useState(null); // null = unknown yet
-  const [twoFaNotice, setTwoFaNotice] = useState("");
-  const [twoFactorOn, setTwoFactorOn] = useState(Boolean(me?.twoFactorEnabled));
-  const [disable2faPassword, setDisable2faPassword] = useState("");
-  const [show2faPasswordPrompt, setShow2faPasswordPrompt] = useState(false);
-  const [twoFaBusy, setTwoFaBusy] = useState(false);
-  const [sessions, setSessions] = useState([]);
-  const [sessionsLoading, setSessionsLoading] = useState(false);
-  // A failed load says so with "Tekrar dene" instead of "No active sessions" / "No blocked users".
-  const [sessionsFailed, setSessionsFailed] = useState(false);
-  const [blockedFailed, setBlockedFailed] = useState(false);
-  const [sessionNotice, setSessionNotice] = useState("");
-  const [blockedUsers, setBlockedUsers] = useState([]);
-  const [blockedLoading, setBlockedLoading] = useState(false);
-  const [pwStage, setPwStage] = useState("idle"); // idle | code | done
-  const [pwCode, setPwCode] = useState("");
-  const [pwNew, setPwNew] = useState("");
-  const [pwCurrent, setPwCurrent] = useState("");
-  const [pwConfirm, setPwConfirm] = useState("");
-  const [pwBusy, setPwBusy] = useState(false);
-  const [pwNotice, setPwNotice] = useState("");
-  const [pwHint, setPwHint] = useState("");
-  const [pwSupportEmail, setPwSupportEmail] = useState("support@descall.com");
-  const [pwNoEmail, setPwNoEmail] = useState(false);
-
-  useEffect(() => {
-    setEmailDraft(me?.email || "");
-    setEmailVerified(Boolean(me?.emailVerified));
-    setTwoFactorOn(Boolean(me?.twoFactorEnabled));
-  }, [me?.email, me?.emailVerified, me?.twoFactorEnabled]);
-
-  const loadSessions = useCallback(async () => {
-    setSessionsLoading(true);
-    setSessionsFailed(false);
-    try {
-      const { sessions: list } = await getSessions();
-      setSessions(list || []);
-    } catch {
-      setSessionsFailed(true);
-    } finally {
-      setSessionsLoading(false);
-    }
-  }, []);
-
-  const loadBlocked = useCallback(async () => {
-    setBlockedLoading(true);
-    setBlockedFailed(false);
-    try {
-      const { blocked } = await getBlockedUsers();
-      setBlockedUsers(blocked || []);
-    } catch {
-      setBlockedFailed(true);
-    } finally {
-      setBlockedLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (activeTab === "security") {
-      loadSessions();
-      loadBlocked();
-      getTwoFactorStatus()
-        .then((s) => setHasPassword(typeof s?.hasPassword === "boolean" ? s.hasPassword : null))
-        .catch(() => {});
-    }
-  }, [activeTab, loadSessions, loadBlocked]);
 
   const refreshMeFromServer = useCallback(async () => {
     try {
@@ -715,218 +467,6 @@ const UserPanel = forwardRef(function UserPanel({
       return null;
     }
   }, [onProfileUpdated]);
-
-  const handleSendEmailCode = async () => {
-    setEmailBusy(true);
-    setEmailNotice("");
-    try {
-      const extra = emailStage === "reauth"
-        ? { reauthCode: emailReauthCode.trim() }
-        : emailPassword ? { password: emailPassword } : {};
-      await apiSetEmail(emailDraft.trim(), extra);
-      setEmailStage("code");
-      setEmailReauthCode("");
-      setEmailPassword("");
-      setEmailNotice(t("Verification code sent. Check your inbox."));
-    } catch (err) {
-      if (err?.code === "reauth_required") {
-        // Google / Apple account with a verified address: prove it with a code first.
-        try {
-          const res = await requestEmailReauth();
-          setEmailReauthHint(res?.emailHint || "");
-          setEmailStage("reauth");
-          setEmailNotice(t("Enter the code we sent to {email}", { email: res?.emailHint || me?.email || t("your email") }));
-        } catch (reErr) {
-          setEmailNotice(reErr.message || t("Failed to send verification code."));
-        }
-      } else {
-        setEmailNotice(err.message || t("Failed to send verification code."));
-      }
-    } finally {
-      setEmailBusy(false);
-    }
-  };
-
-  /** Back to typing the address (wrong address, or cancel a change). */
-  const handleEditEmailAddress = () => {
-    setEmailStage("idle");
-    setEmailCode("");
-    setEmailReauthCode("");
-    setEmailNotice("");
-  };
-
-  const handleCancelEmailChange = () => {
-    handleEditEmailAddress();
-    setEmailEditing(false);
-    setEmailDraft(me?.email || "");
-    setEmailPassword("");
-  };
-
-  const handleResendEmailCode = async () => {
-    setEmailBusy(true);
-    setEmailNotice("");
-    try {
-      await resendEmailCode();
-      setEmailNotice(t("Verification code sent. Check your inbox."));
-    } catch (err) {
-      setEmailNotice(err.message || t("Failed to resend code."));
-    } finally {
-      setEmailBusy(false);
-    }
-  };
-
-  const handleVerifyEmailCode = async () => {
-    setEmailBusy(true);
-    setEmailNotice("");
-    try {
-      await verifyEmailCode(emailCode.trim());
-      setEmailVerified(true);
-      setEmailStage("idle");
-      setEmailEditing(false);
-      setEmailCode("");
-      setEmailNotice(t("Email verified!"));
-      await refreshMeFromServer();
-    } catch (err) {
-      setEmailNotice(err.message || t("Incorrect code."));
-    } finally {
-      setEmailBusy(false);
-    }
-  };
-
-  const handleRequestPasswordReset = async () => {
-    setPwBusy(true);
-    setPwNotice("");
-    setPwNoEmail(false);
-    try {
-      const data = await requestPasswordResetCode();
-      if (data?.status === "no_email") {
-        setPwSupportEmail(data.supportEmail || "support@descall.com");
-        setPwNoEmail(true);
-        setPwNotice(
-          serverMessage(data, "message") ||
-            t("This account has no email on file. Contact support@descall.com to recover access.")
-        );
-        return;
-      }
-      setPwHint(data?.emailHint || "");
-      setPwStage("code");
-      setPwNotice(serverMessage(data, "message") || t("We sent a 6-digit code to your email."));
-    } catch (err) {
-      const body = err?.body || {};
-      if (body.status === "no_email") {
-        setPwSupportEmail(body.supportEmail || "support@descall.com");
-        setPwNoEmail(true);
-        setPwNotice(serverMessage(body, "message") || err.message);
-        return;
-      }
-      setPwNotice(err.message || t("Could not send reset code."));
-    } finally {
-      setPwBusy(false);
-    }
-  };
-
-  const handleConfirmPasswordReset = async () => {
-    if (pwNew !== pwConfirm) {
-      setPwNotice(t("Passwords do not match."));
-      return;
-    }
-    if (pwNew.length < 8) {
-      setPwNotice(t("Password must be at least 8 characters."));
-      return;
-    }
-    setPwBusy(true);
-    setPwNotice("");
-    try {
-      await confirmPasswordResetCode(pwCode.trim(), pwNew, pwCurrent);
-      setPwStage("done");
-      setPwCode("");
-      setPwNew("");
-      setPwCurrent("");
-      setPwConfirm("");
-      setPwNotice(t("Password updated successfully."));
-    } catch (err) {
-      setPwNotice(err.message || t("Could not reset password."));
-    } finally {
-      setPwBusy(false);
-    }
-  };
-
-  const handleToggle2fa = async (checked) => {
-    setTwoFaNotice("");
-    if (checked) {
-      setTwoFaBusy(true);
-      try {
-        await enable2fa();
-        setTwoFactorOn(true);
-        await refreshMeFromServer();
-      } catch (err) {
-        setTwoFaNotice(err.message || t("Failed to enable two-factor authentication."));
-      } finally {
-        setTwoFaBusy(false);
-      }
-      return;
-    }
-    setShow2faPasswordPrompt(true);
-    if (hasPassword === false) {
-      // No password on this account: confirm with a code sent to the verified address.
-      setTwoFaBusy(true);
-      try {
-        const res = await requestEmailReauth();
-        setTwoFaNotice(t("authx.tfa.disableCodeLead", { email: res?.emailHint || me?.email || t("your email") }));
-      } catch (err) {
-        setTwoFaNotice(err.message || t("Failed to send verification code."));
-      } finally {
-        setTwoFaBusy(false);
-      }
-    }
-  };
-
-  const confirmDisable2fa = async () => {
-    setTwoFaBusy(true);
-    setTwoFaNotice("");
-    try {
-      if (hasPassword === false) await disable2fa(null, disable2faPassword.trim());
-      else await disable2fa(disable2faPassword);
-      setTwoFactorOn(false);
-      setShow2faPasswordPrompt(false);
-      setDisable2faPassword("");
-      await refreshMeFromServer();
-    } catch (err) {
-      setTwoFaNotice(err.message || (hasPassword === false ? t("Incorrect code.") : t("Incorrect password.")));
-    } finally {
-      setTwoFaBusy(false);
-    }
-  };
-
-  const handleRevokeSession = async (sessionId) => {
-    try {
-      await revokeSession(sessionId);
-      setSessions((prev) => prev.filter((s) => s.id !== sessionId));
-    } catch (err) {
-      // Already gone (ended elsewhere): drop the stale row instead of a dead end.
-      if (err?.status === 404) setSessions((prev) => prev.filter((s) => s.id !== sessionId));
-      setSessionNotice(err.message || t("Failed to end session."));
-    }
-  };
-
-  const handleRevokeOthers = async () => {
-    try {
-      const { sessions: list } = await revokeOtherSessions();
-      setSessions(list || []);
-      setSessionNotice(t("All other sessions were signed out."));
-    } catch (err) {
-      setSessionNotice(err.message || t("Failed to end other sessions."));
-    }
-  };
-
-  const handleUnblock = async (userId) => {
-    try {
-      await setUserBlocked(userId, false);
-      setBlockedUsers((prev) => prev.filter((u) => u.id !== userId));
-    } catch {
-      /* best-effort */
-    }
-  };
 
   /* ── Shop: equipped cosmetics ── */
   const equipped = useMemo(
@@ -1148,22 +688,11 @@ const UserPanel = forwardRef(function UserPanel({
   );
 
   /* ── Voice & Video ── */
-  const [audioInputs, setAudioInputs] = useState([]);
-  const [audioOutputs, setAudioOutputs] = useState([]);
-  const [videoInputs, setVideoInputs] = useState([]);
   const [selectedAudioIn, setSelectedAudioIn] = useState(stored.selectedAudioIn || "");
   const [selectedAudioOut, setSelectedAudioOut] = useState(stored.selectedAudioOut || "");
   const [selectedVideoIn, setSelectedVideoIn] = useState(stored.selectedVideoIn || "");
   const [voiceProfile, setVoiceProfileState] = useState(() => readVoiceProfile());
   const [noiseEngine, setNoiseEngine] = useState(() => getNoiseSuppressionEngine());
-  const [micTestLevel, setMicTestLevel] = useState(0);
-  const [micTesting, setMicTesting] = useState(false);
-  const [hearYourself, setHearYourself] = useState(false);
-  const micAnalyserRef = useRef(null);
-  const micStreamRef = useRef(null);
-  const micTestOwnsSessionRef = useRef(false);
-  const micRafRef = useRef(null);
-  const micCtxRef = useRef(null);
   const electronApp = isDesktopShell();
   // The desktop app and the iOS / Android apps are not "this browser" (copy in Bildirimler and
   // Ses ve Görüntü).
@@ -1240,132 +769,6 @@ const UserPanel = forwardRef(function UserPanel({
       setSoundEnabled("callReject", v);
     } catch { /* audio not ready */ }
   };
-
-  const refreshDevices = useCallback(async () => {
-    try {
-      let devices = await navigator.mediaDevices.enumerateDevices();
-      // Unlock device labels with a throwaway capture only when nothing else is
-      // using the microphone: during a call (and always in the iOS app) a
-      // second capture interrupts the call's mic and the others stop hearing you.
-      if (
-        navigator.mediaDevices?.getUserMedia &&
-        shouldProbeMicForLabels({
-          devices,
-          nativeIos: isNativeIosShell(),
-          liveCapture: hasLiveVoiceCapture(),
-        })
-      ) {
-        try {
-          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          stream.getTracks().forEach((t) => t.stop());
-          devices = await navigator.mediaDevices.enumerateDevices();
-        } catch {
-          /* permission denied or no input device, keep the list we have */
-        }
-      }
-      setAudioInputs(devices.filter((d) => d.kind === "audioinput"));
-      setAudioOutputs(devices.filter((d) => d.kind === "audiooutput"));
-      setVideoInputs(devices.filter((d) => d.kind === "videoinput"));
-    } catch (err) {
-      console.warn("Device enumeration failed:", err?.message || err);
-    }
-  }, []);
-
-  const startMicTest = useCallback(async () => {
-    if (micStreamRef.current) return;
-    try {
-      const { acquireVoiceMicStream, getNoiseSuppressionOutputTrack } = await import(
-        "../../lib/noiseSuppression"
-      );
-      const callTrack = getNoiseSuppressionOutputTrack() || liveVoiceCaptureTrack();
-      const plan = micTestPlan({ callTrack });
-      let stream;
-      if (plan.mode === "clone") {
-        // In a call: meter a copy of the call's own track. Opening a new
-        // capture would replace the call's noise suppression session (and on
-        // iOS interrupt the call's microphone).
-        stream = new MediaStream([callTrack.clone()]);
-      } else {
-        stream = await acquireVoiceMicStream({
-          ...(selectedAudioIn ? { audio: { deviceId: { exact: selectedAudioIn } } } : {}),
-          video: false,
-          applyStoredMute: false,
-          voiceCapture: false,
-        });
-      }
-      micTestOwnsSessionRef.current = plan.ownsSession;
-      micStreamRef.current = stream;
-      setMicTesting(true);
-      setNoiseEngine(getNoiseSuppressionEngine());
-      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      micCtxRef.current = audioCtx;
-      const src = audioCtx.createMediaStreamSource(stream);
-      const analyser = audioCtx.createAnalyser();
-      analyser.fftSize = 64;
-      src.connect(analyser);
-      micAnalyserRef.current = analyser;
-
-      const data = new Uint8Array(analyser.frequencyBinCount);
-      const tick = () => {
-        analyser.getByteFrequencyData(data);
-        const avg = data.reduce((a, b) => a + b, 0) / data.length;
-        setMicTestLevel(avg);
-        micRafRef.current = requestAnimationFrame(tick);
-      };
-      tick();
-    } catch {
-      setMicTesting(false);
-    }
-  }, [selectedAudioIn]);
-
-  const stopMicTest = useCallback(() => {
-    if (micRafRef.current) cancelAnimationFrame(micRafRef.current);
-    const hadTest = Boolean(micStreamRef.current);
-    const ownsSession = micTestOwnsSessionRef.current;
-    micTestOwnsSessionRef.current = false;
-    micStreamRef.current?.getTracks().forEach((t) => t.stop());
-    micStreamRef.current = null;
-    micAnalyserRef.current = null;
-    try { micCtxRef.current?.close(); } catch { /* ignore */ }
-    micCtxRef.current = null;
-    setMicTestLevel(0);
-    setMicTesting(false);
-    // Only tear down the noise suppression session the test itself opened.
-    // Closing Settings or leaving the voice tab used to dispose the call's
-    // session too, and the call went silent.
-    if (!hadTest || !ownsSession) return;
-    import("../../lib/noiseSuppression")
-      .then(({ disposeNoiseSuppressionSession }) => {
-        disposeNoiseSuppressionSession({ stopRaw: true });
-      })
-      .catch(() => {});
-  }, []);
-
-  useEffect(() => () => stopMicTest(), [stopMicTest]);
-
-  useEffect(() => {
-    const ctx = micCtxRef.current;
-    const analyser = micAnalyserRef.current;
-    if (!micTesting || !hearYourself || !ctx || !analyser) return undefined;
-    const gain = ctx.createGain();
-    gain.gain.value = 0.35;
-    analyser.connect(gain);
-    gain.connect(ctx.destination);
-    return () => {
-      try { gain.disconnect(); } catch { /* ignore */ }
-    };
-  }, [hearYourself, micTesting]);
-
-  /* Only probe media devices when the Voice tab is open */
-  useEffect(() => {
-    if (activeTab !== "voice") {
-      stopMicTest();
-      return undefined;
-    }
-    refreshDevices();
-    navigator.mediaDevices?.addEventListener?.("devicechange", refreshDevices);
-    return () => navigator.mediaDevices?.removeEventListener?.("devicechange", refreshDevices);
-  }, [activeTab, refreshDevices, stopMicTest]);
 
   useEffect(() => {
     if (!me) return;
@@ -1635,16 +1038,19 @@ const UserPanel = forwardRef(function UserPanel({
         setProfileSaved(true);
         hapticSuccess();
         setTimeout(() => setProfileSaved(false), 2000);
+        return true;
       } else {
         const data = await res.json().catch(() => ({}));
         hapticError();
         setProfileError(data.error || t("Failed to save profile"));
         setTimeout(() => setProfileError(""), 3000);
+        return false;
       }
     } catch {
       hapticError();
       setProfileError(t("Network error while saving profile"));
       setTimeout(() => setProfileError(""), 3000);
+      return false;
     } finally {
       setSavingProfile(false);
     }
@@ -1732,13 +1138,6 @@ const UserPanel = forwardRef(function UserPanel({
     onLogout?.();
   };
 
-  const copyUserId = async () => {
-    if (!me?.id) return;
-    if (!(await copyText(String(me.id)))) return;
-    setCopiedId(true);
-    setTimeout(() => setCopiedId(false), 1600);
-  };
-
   const openTab = (id) => {
     if (id === "invites") {
       void import("../invites/InviteCenterHost.jsx").then((m) => m.openInviteCenter()).catch(() => {});
@@ -1759,899 +1158,118 @@ const UserPanel = forwardRef(function UserPanel({
   const renderTab = () => {
     switch (activeTab) {
       case "overview":
+        // Settings v4 Hesabım, owner pick draft A (components/settings/v4/AccountTab.jsx).
         return (
-          <div className="us-tab">
-            {/* UI audit #40: the profile card (avatar, name, badges, the one
-                "Profili düzenle") lives once, in the settings sidebar / list
-                header (SettingsProfileCard). Hesabım shows only the account details. */}
-            {profileError && (
-              <div className="us-alert danger">
-                <AlertTriangle size={15} />
-                <span>{profileError}</span>
-              </div>
-            )}
-
-            <section className="us-section">
-              <h4 className="us-section-label">{t("Account details")}</h4>
-              <div className="us-card">
-                <div className="us-info-row">
-                  <span className="us-muted">{t("Username")}</span>
-                  <span className="us-username-value">
-                    {usernameFlash ? (
-                      <span className="us-username-flash">{t("Updated")}</span>
-                    ) : null}
-                    <span className="us-info-value">@{me?.username || "user"}</span>
-                    {renderUsernameAction()}
-                  </span>
-                </div>
-                <div className="us-info-row">
-                  <span className="us-muted">{t("Email")}</span>
-                  <span className="us-info-value">{me?.email || t("Not set")}</span>
-                </div>
-                <div className="us-info-row">
-                  <span className="us-muted">{t("User ID")}</span>
-                  {/* UI audit #40: system font, the ID truncates in the middle of
-                      the row and the action says what it does. */}
-                  <span className="us-username-value us-id-row">
-                    <span className="us-info-value us-id-value" title={me?.id || ""}>{me?.id || "—"}</span>
-                    <button type="button" className="us-copy-btn us-copy-text" onClick={copyUserId} aria-label={t("Copy ID")}>
-                      {copiedId ? <Check size={14} /> : <Copy size={14} />}
-                      <span>{copiedId ? t("Copied") : t("Copy")}</span>
-                    </button>
-                  </span>
-                </div>
-                <div className="us-info-row">
-                  <span className="us-muted">{t("Status")}</span>
-                  <span className="us-online-dot">{t("Online")}</span>
-                </div>
-              </div>
-            </section>
-
-            {isMobile && (
-              <section className="us-section">
-                <button type="button" className="us-danger-btn" onClick={handleLogoutClick}>
-                  <LogOut size={16} />
-                  {t("Log Out")}
-                </button>
-              </section>
-            )}
+          <div className="us-tab us-tab-v4">
+            <AccountTab
+              me={me}
+              myStatus={myStatus}
+              onStatusChange={onStatusChange}
+              usernameLocked={usernameLocked}
+              usernameFlash={usernameFlash}
+              onChangeUsername={() => setUsernameModalOpen(true)}
+              profileError={profileError}
+              isMobile={isMobile}
+              onLogoutClick={handleLogoutClick}
+              onAccountClosed={() => onLogout?.()}
+              openTab={openTab}
+              refreshMeFromServer={refreshMeFromServer}
+            />
           </div>
         );
 
-      case "profile": {
-        const savedDisplayName = me?.displayName || me?.display_name || me?.username || "";
-        const profileDirty =
-          (displayName || "") !== savedDisplayName ||
-          (bio || "") !== (me?.bio || "") ||
-          (customStatus || "") !== (me?.customStatus || me?.custom_status || "");
-        const shopBanner = Boolean(me?.equippedBanner?.asset_url);
-        const hasOwnAvatar = Boolean(avatarUrl || me?.avatarUrl || me?.avatar_url);
+      case "profile":
+        // Settings v4 "Profil" (owner pick draft A): components/settings/v4/ProfileTab.jsx.
         return (
-          <div className="us-tab us-profile-tab">
-            <p className="us-lead">{t("Update how others see you across Descall.")}</p>
-
-            {/* Live profile card, tap the banner or the photo to change them.
-                Photo & banner save immediately (same crop flow as Hesabım). */}
-            <div className="us-pe-card">
-              {glassShell && isMobile && (
-                <h4 className="us-section-label g-pe-banner-kicker">{t("Banner")}</h4>
-              )}
-              <div
-                className={`us-pe-banner${effectiveBannerUrl ? " has-image" : ""}`}
-                style={effectiveBannerUrl ? { backgroundImage: cssUrl(effectiveBannerUrl) } : undefined}
-              >
-                <label
-                  className="us-pe-banner-hit"
-                  onClick={(e) => { e.preventDefault(); if (!bannerUploading) setMediaPicker("banner"); }}
-                  aria-disabled={bannerUploading || undefined}
-                  aria-label={effectiveBannerUrl ? t("Change banner") : t("Add banner")}
-                >
-                  {glassShell && isMobile ? (
-                    <span className="g-pe-banner-label">
-                      {bannerUploading ? <RefreshCw size={15} className="us-spin" /> : <ImageIcon size={16} />}
-                      {t("Change banner")}
-                    </span>
-                  ) : !effectiveBannerUrl ? (
-                    <span className="us-pe-banner-empty">
-                      {bannerUploading ? <RefreshCw size={15} className="us-spin" /> : <ImageIcon size={16} />}
-                      {t("Add banner")}
-                    </span>
-                  ) : null}
-                </label>
-                {!shopBanner && effectiveBannerUrl && (
-                  <div className="us-pe-banner-actions">
-                    {bannerUrl && (
-                      <button
-                        type="button"
-                        className="us-pe-chip icon"
-                        onClick={handleRemoveBanner}
-                        disabled={bannerUploading}
-                        aria-label={t("Remove banner")}
-                        title={t("Remove banner")}
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="us-pe-chip"
-                      onClick={() => !bannerUploading && setMediaPicker("banner")}
-                      disabled={bannerUploading}
-                    >
-                      {bannerUploading ? <RefreshCw size={13} className="us-spin" /> : <Camera size={13} />}
-                      <span>{t("Change banner")}</span>
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              <div className="us-pe-body">
-                <button
-                  type="button"
-                  className="us-pe-avatar"
-                  onClick={() => !avatarUploading && setMediaPicker("avatar")}
-                  disabled={avatarUploading}
-                  aria-label={t("Change avatar")}
-                  title={t("Change avatar")}
-                >
-                  <Avatar
-                    name={(displayName || "").trim() || me?.displayName || me?.display_name || me?.username || "User"}
-                    size={88}
-                    user={{ ...me, avatarUrl: avatarUrl || me?.avatarUrl }}
-                    animate="always"
-                  />
-                  <span className="us-avatar-overlay" aria-hidden="true">
-                    {avatarUploading ? <RefreshCw size={20} className="us-spin" /> : <Camera size={20} />}
-                  </span>
-                  <span className="us-pe-avatar-cam" aria-hidden="true">
-                    {avatarUploading ? <RefreshCw size={13} className="us-spin" /> : <Camera size={13} />}
-                  </span>
-                </button>
-                {glassShell && isMobile && (
-                  <button
-                    type="button"
-                    className="g-pe-avatar-link"
-                    onClick={() => !avatarUploading && setMediaPicker("avatar")}
-                    disabled={avatarUploading}
-                  >
-                    {t("Change avatar")}
-                  </button>
-                )}
-
-                <div className="us-pe-meta">
-                  <h3>
-                    <NameEffectText user={me}>{(displayName || "").trim() || me?.username || "User"}</NameEffectText>
-                    <PremiumBadge user={me} variant="inline" />
-                  </h3>
-                  <span className="us-username-value">
-                    <span className="us-muted">@{me?.username?.toLowerCase() || "user"}</span>
-                    {renderUsernameAction()}
-                  </span>
-                  {/* What others see next to the name: country, shop badge, special badge. */}
-                  <span className="us-pe-badges" style={{ display: "flex", marginTop: 6 }}>
-                    <ProfileBadgeRow user={me} me={me} size={glassShell && isMobile ? "ios" : "md"} />
-                  </span>
-                  {customStatus.trim() && <span className="us-status-pill">{customStatus}</span>}
-                </div>
-
-                {bio.trim() && (
-                  <div className="us-pe-about">
-                    <span>{t("About me")}</span>
-                    <p>{bio}</p>
-                  </div>
-                )}
-
-                <div className="us-pe-photo-row">
-                  <button
-                    type="button"
-                    className="us-btn primary"
-                    onClick={() => !avatarUploading && setMediaPicker("avatar")}
-                    disabled={avatarUploading}
-                  >
-                    <Upload size={14} />
-                    {avatarUploading ? t("Uploading…") : hasOwnAvatar ? t("Change photo") : t("Upload photo")}
-                  </button>
-                  {hasOwnAvatar && (
-                    <button
-                      type="button"
-                      className="us-btn ghost"
-                      onClick={handleRemoveAvatar}
-                      disabled={avatarUploading}
-                    >
-                      <Trash2 size={14} /> {t("Remove photo")}
-                    </button>
-                  )}
-                </div>
-                <span className="us-hint">
-                  {t("JPG, PNG, WebP or GIF, up to 8 MB. GIFs stay animated.")}
-                </span>
-                {/* Descall+ 2.0 moment 4: an animated avatar / banner from before stays (shown once). */}
-                <Suspense fallback={null}><ProfileGifNote avatarUrl={avatarUrl} bannerUrl={bannerUrl} /></Suspense>
-              </div>
-            </div>
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/gif"
-              ref={fileInputRef}
-              className="us-file-proxy"
-              aria-label={t("Change avatar")}
-              onChange={handleAvatarUpload}
-            />
-            <input
-              id="descall-profile-banner"
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/gif"
-              ref={bannerInputRef}
-              className="us-file-proxy"
-              aria-label={t("Change banner")}
-              disabled={bannerUploading}
-              onChange={handleBannerPick}
-            />
-
-            {profileError && (
-              <div className="us-alert danger">
-                <AlertTriangle size={15} />
-                <span>{profileError}</span>
-              </div>
-            )}
-
-            {glassShell && isMobile && (
+          <ProfileTab
+            me={me}
+            avatarUrl={avatarUrl}
+            bannerUrl={bannerUrl}
+            effectiveBannerUrl={effectiveBannerUrl}
+            displayName={displayName}
+            setDisplayName={setDisplayName}
+            bio={bio}
+            setBio={setBio}
+            customStatus={customStatus}
+            setCustomStatus={setCustomStatus}
+            statusEmojiOpen={statusEmojiOpen}
+            setStatusEmojiOpen={setStatusEmojiOpen}
+            avatarUploading={avatarUploading}
+            bannerUploading={bannerUploading}
+            openPicker={setMediaPicker}
+            onRemoveAvatar={handleRemoveAvatar}
+            onRemoveBanner={handleRemoveBanner}
+            onSaveProfile={handleSaveProfile}
+            onCancelProfile={handleCancelProfile}
+            savingProfile={savingProfile}
+            profileError={profileError}
+            usernameLocked={usernameLocked}
+            onChangeUsername={() => setUsernameModalOpen(true)}
+            usernameFlash={usernameFlash}
+            phoneGlass={glassProfileEdit}
+            previewOpen={profilePreviewOpen}
+            onPreviewChange={setProfilePreviewOpen}
+            onExtrasDirtyChange={setProfileExtrasDirty}
+            myStatus={myStatus}
+            isMobile={isMobile}
+            fileInputs={(
               <>
-                <section className="us-section g-pe-glass" style={{ order: 2 }}>
-                  <h4 className="us-section-label">{t("Identity")}</h4>
-                  <div className="us-card us-form">
-                    <label className="us-field">
-                      <span>{t("Display name")}</span>
-                      <input
-                        value={displayName}
-                        onChange={(e) => setDisplayName(e.target.value)}
-                        placeholder={t("Your display name")}
-                        maxLength={32}
-                      />
-                    </label>
-                    <div className="us-field">
-                      <span>{t("Username")}</span>
-                      <em className="g-pe-readonly">@{me?.username || "user"}</em>
-                    </div>
-                  </div>
-                </section>
-                <section className="us-section g-pe-glass" style={{ order: 4 }}>
-                  <h4 className="us-section-label">{t("Bio")}</h4>
-                  <label className="g-pe-bio">
-                    <textarea
-                      value={bio}
-                      onChange={(e) => setBio(e.target.value)}
-                      placeholder={t("Tell others about yourself…")}
-                      rows={3}
-                      maxLength={190}
-                    />
-                  </label>
-                </section>
-                <section className="us-section g-pe-glass" style={{ order: 5 }}>
-                  <h4 className="us-section-label">{t("Custom status")}</h4>
-                  <div className="us-card us-form">
-                    <div className="us-field">
-                      <div className="us-status-edit-row">
-                        <button
-                          type="button"
-                          className="us-status-emoji-btn"
-                          onClick={() => setStatusEmojiOpen((v) => !v)}
-                          aria-label={t("Status Emoji")}
-                          aria-expanded={statusEmojiOpen}
-                        >
-                          {splitStatusEmoji(customStatus).emoji || <Smile size={18} />}
-                        </button>
-                        <input
-                          value={splitStatusEmoji(customStatus).text}
-                          onChange={(e) => {
-                            const { emoji } = splitStatusEmoji(customStatus);
-                            const next = e.target.value;
-                            setCustomStatus(emoji ? `${emoji} ${next}`.trim() : next);
-                          }}
-                          placeholder={t("What's on your mind?")}
-                          maxLength={60}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </section>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  ref={fileInputRef}
+                  className="us-file-proxy"
+                  aria-label={t("Change avatar")}
+                  onChange={handleAvatarUpload}
+                />
+                <input
+                  id="descall-profile-banner"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  ref={bannerInputRef}
+                  className="us-file-proxy"
+                  aria-label={t("Change banner")}
+                  disabled={bannerUploading}
+                  onChange={handleBannerPick}
+                />
               </>
             )}
-
-            <section className={`us-section${glassShell && isMobile ? " g-pe-classic" : ""}`}>
-              <h4 className="us-section-label">{t("Identity")}</h4>
-              <div className="us-card us-form">
-                <label className="us-field">
-                  <span><Type size={13} /> {t("Display name")}</span>
-                  <input
-                    value={displayName}
-                    onChange={(e) => setDisplayName(e.target.value)}
-                    placeholder={t("Your display name")}
-                    maxLength={32}
-                  />
-                </label>
-                <label className="us-field">
-                  <span><User size={13} /> {t("Bio")}</span>
-                  <textarea
-                    value={bio}
-                    onChange={(e) => setBio(e.target.value)}
-                    placeholder={t("Tell others about yourself…")}
-                    rows={3}
-                    maxLength={190}
-                  />
-                  <em className="us-char">{bio.length}/190</em>
-                </label>
-                <div className="us-field">
-                  <span><MonitorSpeaker size={13} /> {t("Custom status")}</span>
-                  <div className="us-status-edit-row">
-                    <button
-                      type="button"
-                      className="us-status-emoji-btn"
-                      onClick={() => setStatusEmojiOpen((v) => !v)}
-                      aria-label={t("Status Emoji")}
-                      aria-expanded={statusEmojiOpen}
-                    >
-                      {splitStatusEmoji(customStatus).emoji || <Smile size={18} />}
-                    </button>
-                    <input
-                      value={splitStatusEmoji(customStatus).text}
-                      onChange={(e) => {
-                        const { emoji } = splitStatusEmoji(customStatus);
-                        const next = e.target.value;
-                        setCustomStatus(emoji ? `${emoji} ${next}`.trim() : next);
-                      }}
-                      placeholder={t("What's on your mind?")}
-                      maxLength={60}
-                    />
-                  </div>
-                  {statusEmojiOpen && (
-                    <div className="us-status-emoji-grid" role="listbox" aria-label={t("Status Emoji")}>
-                      <button
-                        type="button"
-                        className={`us-status-emoji-choice ${!splitStatusEmoji(customStatus).emoji ? "active" : ""}`}
-                        onClick={() => {
-                          setCustomStatus(splitStatusEmoji(customStatus).text);
-                          setStatusEmojiOpen(false);
-                        }}
-                       aria-label={t("None")}>
-                        –
-                      </button>
-                      {STATUS_EMOJIS.map((emoji) => (
-                        <button
-                          key={emoji}
-                          type="button"
-                          className={`us-status-emoji-choice ${splitStatusEmoji(customStatus).emoji === emoji ? "active" : ""}`}
-                          onClick={() => {
-                            const { text } = splitStatusEmoji(customStatus);
-                            setCustomStatus(`${emoji} ${text}`.trim());
-                            setStatusEmojiOpen(false);
-                          }}
-                        >
-                          {emoji}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-            </section>
-
-            {/* UI audit #76: the bar only appears with unsaved edits (or the brief
-                "Kaydedildi" confirmation), so it never covers Biyografi at rest. */}
-            {(profileDirty || profileSaved || savingProfile) && (
-            <div className={`us-pe-savebar${profileDirty ? " dirty" : ""}`}>
-              <span className="us-pe-savebar-text">
-                {profileSaved
-                  ? t("Saved")
-                  : profileDirty
-                    ? t("You have unsaved changes")
-                    : t("All changes saved")}
-              </span>
-              <div className="us-btn-row">
-                {profileDirty && (
-                  <button
-                    type="button"
-                    className="us-btn ghost"
-                    onClick={handleCancelProfile}
-                    disabled={savingProfile}
-                  >
-                    {t("Cancel")}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className={`us-btn primary ${profileSaved ? "success" : ""}`}
-                  onClick={handleSaveProfile}
-                  disabled={savingProfile || (!profileDirty && !profileSaved)}
-                >
-                  <Check size={16} />
-                  {profileSaved ? t("Saved") : savingProfile ? t("Saving…") : t("Save")}
-                </button>
-              </div>
-            </div>
-            )}
-          </div>
+          />
         );
-      }
 
       case "security":
         if (pkCenter) {
           return (
             <div className="us-tab us-tab-pkc">
               <Suspense fallback={<ConversationListSkeleton count={3} label={t("Loading…")} />}>
-                <PasskeyCenter me={me} onBack={() => setPkCenter(false)} onHidden={() => setPkCenter(false)} />
+                <PasskeyCenter me={me} onBack={() => setPkCenter(false)} onHidden={() => setPkCenter(false)} intent={takePasskeyIntent()} />
               </Suspense>
             </div>
           );
         }
+        // Settings v4 Güvenlik, owner pick draft A (components/settings/v4/SecurityTab.jsx).
         return (
-          <div className="us-tab">
-            <p className="us-lead">{t("Protect your account with email verification, password reset, and two-factor sign-in.")}</p>
-            {!emailVerified && (
-              <p className="us-inline-notice">{t("Verify your email to protect this account and to turn on two-factor sign-in.")}</p>
-            )}
-
-            <section className="us-section">
-              <h4 className="us-section-label">{t("Email address")}</h4>
-              <div className="us-card us-form">
-                <SettingRow
-                  icon={Mail}
-                  title={emailVerified && me?.email ? me.email : t("Email address")}
-                  description={
-                    emailVerified && me?.email
-                      ? t("Verified, used for sign-in codes and account alerts.")
-                      : t("Verify your email to enable two-factor authentication.")
-                  }
-                >
-                  {emailVerified && me?.email && (
-                    <div className="us-email-actions">
-                      <span className="us-verified-pill">
-                        <CheckCircle2 size={13} /> {t("Verified")}
-                      </span>
-                      {!emailEditing && (
-                        <button
-                          type="button"
-                          className="us-btn ghost sm"
-                          onClick={() => {
-                            setEmailEditing(true);
-                            setEmailDraft("");
-                            setEmailStage("idle");
-                            setEmailNotice("");
-                          }}
-                        >
-                          {t("authx.email.change")}
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </SettingRow>
-
-                {(!(emailVerified && me?.email) || emailEditing) && (
-                  <div className="us-email-verify-flow">
-                    <input
-                      type="email"
-                      className="us-inline-input"
-                      placeholder={emailEditing ? t("authx.email.newPlaceholder") : t("you@example.com")}
-                      value={emailDraft}
-                      onChange={(e) => setEmailDraft(e.target.value)}
-                      disabled={emailStage !== "idle"}
-                      autoComplete="email"
-                    />
-                    {emailStage === "idle" && hasPassword !== false && (
-                      <input
-                        type="password"
-                        className="us-inline-input"
-                        placeholder={t("Current password")}
-                        value={emailPassword}
-                        onChange={(e) => setEmailPassword(e.target.value)}
-                        autoComplete="current-password"
-                      />
-                    )}
-                    {emailStage === "idle" ? (
-                      <button
-                        type="button"
-                        className="us-btn primary"
-                        onClick={handleSendEmailCode}
-                        disabled={emailBusy || !emailDraft.trim() || (hasPassword === true && !emailPassword)}
-                      >
-                        {emailBusy ? t("Sending…") : t("Send code")}
-                      </button>
-                    ) : emailStage === "reauth" ? (
-                      <>
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          maxLength={6}
-                          className="us-inline-input us-code-input"
-                          placeholder="123456"
-                          aria-label={t("authx.email.reauthLabel", { email: emailReauthHint || me?.email || "" })}
-                          value={emailReauthCode}
-                          onChange={(e) => setEmailReauthCode(e.target.value.replace(/\D/g, ""))}
-                        />
-                        <button
-                          type="button"
-                          className="us-btn primary"
-                          onClick={handleSendEmailCode}
-                          disabled={emailBusy || emailReauthCode.length !== 6}
-                        >
-                          {emailBusy ? t("Sending…") : t("Continue")}
-                        </button>
-                      </>
-                    ) : (
-                      <>
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          maxLength={6}
-                          className="us-inline-input us-code-input"
-                          placeholder="123456"
-                          value={emailCode}
-                          onChange={(e) => setEmailCode(e.target.value.replace(/\D/g, ""))}
-                        />
-                        <button
-                          type="button"
-                          className="us-btn primary"
-                          onClick={handleVerifyEmailCode}
-                          disabled={emailBusy || emailCode.length !== 6}
-                        >
-                          {emailBusy ? t("Verifying…") : t("Verify")}
-                        </button>
-                        <button type="button" className="us-link-btn" onClick={handleResendEmailCode} disabled={emailBusy}>
-                          {t("Resend code")}
-                        </button>
-                      </>
-                    )}
-                    {emailStage !== "idle" && (
-                      <button type="button" className="us-link-btn" onClick={handleEditEmailAddress} disabled={emailBusy}>
-                        {t("authx.email.changeAddress")}
-                      </button>
-                    )}
-                    {emailEditing && (
-                      <button type="button" className="us-link-btn" onClick={handleCancelEmailChange} disabled={emailBusy}>
-                        {t("Cancel")}
-                      </button>
-                    )}
-                  </div>
-                )}
-                {emailNotice && <p className="us-inline-notice">{emailNotice}</p>}
-              </div>
-            </section>
-
-            <section className="us-section">
-              <h4 className="us-section-label">{t("Password")}</h4>
-              <div className="us-card us-form">
-                <SettingRow
-                  icon={KeyRound}
-                  title={t("Reset password")}
-                  description={t("We’ll email a 6-digit code so you can choose a new password securely.")}
-                />
-
-                {pwNoEmail ? (
-                  <div className="us-email-verify-flow" style={{ flexDirection: "column", alignItems: "stretch", gap: 8 }}>
-                    <p className="us-inline-notice">
-                      {t(
-                        "This account doesn’t have an email address, so we can’t send a reset code. Contact support and we’ll help you recover access."
-                      )}
-                    </p>
-                    <a className="us-link-btn" href={`mailto:${pwSupportEmail}`} style={{ width: "fit-content" }}>
-                      {pwSupportEmail}
-                    </a>
-                  </div>
-                ) : pwStage === "idle" || pwStage === "done" ? (
-                  <div className="us-email-verify-flow is-end">
-                    <button
-                      type="button"
-                      className="us-btn primary"
-                      onClick={handleRequestPasswordReset}
-                      disabled={pwBusy}
-                    >
-                      {pwBusy ? t("Sending…") : t("Send reset code")}
-                    </button>
-                  </div>
-                ) : (
-                  <div className="us-email-verify-flow" style={{ flexDirection: "column", alignItems: "stretch", gap: 8 }}>
-                    {pwHint && (
-                      <p className="us-muted" style={{ margin: 0 }}>
-                        {t("Enter the code we sent to {email}", { email: pwHint })}
-                      </p>
-                    )}
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      maxLength={6}
-                      className="us-inline-input us-code-input"
-                      placeholder={t("6-digit code")}
-                      value={pwCode}
-                      onChange={(e) => setPwCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                    />
-                    <input
-                      type="password"
-                      className="us-inline-input"
-                      placeholder={t("Current password")}
-                      value={pwCurrent}
-                      onChange={(e) => setPwCurrent(e.target.value)}
-                      autoComplete="current-password"
-                      maxLength={72}
-                    />
-                    <input
-                      type="password"
-                      className="us-inline-input"
-                      placeholder={t("New password")}
-                      value={pwNew}
-                      onChange={(e) => setPwNew(e.target.value)}
-                      autoComplete="new-password"
-                      maxLength={72}
-                    />
-                    <PasswordStrength password={pwNew} />
-                    <input
-                      type="password"
-                      className="us-inline-input"
-                      placeholder={t("Confirm new password")}
-                      value={pwConfirm}
-                      onChange={(e) => setPwConfirm(e.target.value)}
-                      autoComplete="new-password"
-                      maxLength={72}
-                    />
-                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                      <button
-                        type="button"
-                        className="us-btn primary"
-                        onClick={handleConfirmPasswordReset}
-                        disabled={pwBusy || pwCode.length !== 6 || !pwNew || !pwConfirm}
-                      >
-                        {pwBusy ? t("Please wait...") : t("Reset password")}
-                      </button>
-                      <button type="button" className="us-link-btn" onClick={handleRequestPasswordReset} disabled={pwBusy}>
-                        {t("Resend code")}
-                      </button>
-                      <button
-                        type="button"
-                        className="us-link-btn"
-                        onClick={() => {
-                          setPwStage("idle");
-                          setPwCode("");
-                          setPwNew("");
-                          setPwConfirm("");
-                          setPwNotice("");
-                        }}
-                      >
-                        {t("Cancel")}
-                      </button>
-                    </div>
-                  </div>
-                )}
-                {pwNotice && <p className="us-inline-notice">{pwNotice}</p>}
-              </div>
-            </section>
-
-            <section className="us-section">
-              <h4 className="us-section-label">{t("Two-Factor Authentication")}</h4>
-              <div className="us-card stack">
-                {/* 3.2.0: authenticator app first; the e-mail code stays as the
-                    second option while the app is off. */}
-                <TwoFactorCard
-                  onChanged={refreshMeFromServer}
-                  emailRow={(
-                    <>
-                    <SettingRow
-                      icon={Shield}
-                      title={t("tfa.emailTitle")}
-                      description={
-                        emailVerified
-                          ? t("Get a sign-in code emailed to you on every new login.")
-                          : t("Verify your email above to unlock this.")
-                      }
-                    >
-                      <Toggle
-                        value={twoFactorOn}
-                        onChange={handleToggle2fa}
-                        label={t("tfa.emailTitle")}
-                      />
-                    </SettingRow>
-    
-                    <AnimatePresence>
-                      {show2faPasswordPrompt && (
-                        <motion.div
-                          className="us-email-verify-flow"
-                          initial={{ opacity: 0, height: 0 }}
-                          animate={{ opacity: 1, height: "auto" }}
-                          exit={{ opacity: 0, height: 0 }}
-                          style={{ flexDirection: "column", alignItems: "stretch", gap: 8 }}
-                        >
-                          {hasPassword !== false && (
-                            <p className="us-inline-notice">{t("Enter your password to turn off two-factor authentication.")}</p>
-                          )}
-                          <div style={{ display: "flex", gap: 8 }}>
-                            {hasPassword === false ? (
-                              <input
-                                type="text"
-                                inputMode="numeric"
-                                maxLength={6}
-                                className="us-inline-input us-code-input"
-                                placeholder="123456"
-                                aria-label={t("Verification code")}
-                                value={disable2faPassword}
-                                onChange={(e) => setDisable2faPassword(e.target.value.replace(/\D/g, ""))}
-                              />
-                            ) : (
-                              <input
-                                type="password"
-                                className="us-inline-input"
-                                placeholder={t("Password")}
-                                autoComplete="current-password"
-                                value={disable2faPassword}
-                                onChange={(e) => setDisable2faPassword(e.target.value)}
-                              />
-                            )}
-                            <button
-                              type="button"
-                              className="us-btn primary"
-                              onClick={confirmDisable2fa}
-                              disabled={twoFaBusy || !disable2faPassword || (hasPassword === false && disable2faPassword.length !== 6)}
-                            >
-                              {t("Confirm")}
-                            </button>
-                            <button
-                              type="button"
-                              className="us-link-btn"
-                              onClick={() => { setShow2faPasswordPrompt(false); setDisable2faPassword(""); setTwoFaNotice(""); }}
-                            >
-                              {t("Cancel")}
-                            </button>
-                          </div>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                    {twoFaNotice && <p className="us-inline-notice" role="alert">{twoFaNotice}</p>}
-                    </>
-                  )}
-                />
-              </div>
-            </section>
-
-            {/* Passkeys (owner item 9): an extra way in, the password stays. The row opens
-                the control center (draft A). */}
-            <PasskeyEntry onOpen={() => setPkCenter(true)} />
-
-            <section className="us-section">
-              <div className="us-section-label-row">
-                <h4 className="us-section-label">{t("Active sessions")}</h4>
-                {sessions.length > 1 && (
-                  <button type="button" className="us-link-btn" onClick={handleRevokeOthers}>
-                    <LogOut size={12} /> {t("Sign out all other sessions")}
-                  </button>
-                )}
-              </div>
-              {sessionNotice && <p className="us-inline-notice">{sessionNotice}</p>}
-              <div className="us-card stack">
-                {sessionsLoading ? (
-                  <ConversationListSkeleton count={3} label={t("Loading…")} />
-                ) : sessionsFailed && sessions.length === 0 ? (
-                  <div className="us-list-empty" role="alert">
-                    <span>{t("uset.security.sessionsFailed")}</span>
-                    <button type="button" className="us-btn ghost sm" onClick={loadSessions}>{t("uset.profile.retry")}</button>
-                  </div>
-                ) : sessions.length === 0 ? (
-                  <div className="us-list-empty">{t("No active sessions found.")}</div>
-                ) : (
-                  sessions.map((session) => (
-                    <div className="us-list-row" key={session.id}>
-                      <span className="us-row-icon"><Monitor size={16} /></span>
-                      <div className="us-row-copy" style={{ flex: 1 }}>
-                        <span className="us-row-title">
-                          {session.device}
-                          {session.current && <em className="us-current-tag"> · {t("This device")}</em>}
-                          {session.method === "passkey" && <em className="us-current-tag"> · {t("passkey.settings.sessionMethod")}</em>}
-                        </span>
-                        <span className="us-row-desc">
-                          {session.ip} • {t("Last active")}{" "}
-                          {session.lastActiveAt ? formatDate(session.lastActiveAt, locale, { dateStyle: "medium", timeStyle: "short" }) : ""}
-                        </span>
-                      </div>
-                      {!session.current && (
-                        <button type="button" className="us-btn ghost sm" onClick={() => handleRevokeSession(session.id)}>
-                          {t("End session")}
-                        </button>
-                      )}
-                    </div>
-                  ))
-                )}
-              </div>
-            </section>
-
-            <section className="us-section">
-              <h4 className="us-section-label">{t("Blocked users")}{blockedLoading || blockedFailed ? null : ` (${blockedUsers.length})`}</h4>
-              <div className="us-card stack">
-                {blockedLoading ? (
-                  <ConversationListSkeleton count={3} label={t("Loading…")} />
-                ) : blockedFailed && blockedUsers.length === 0 ? (
-                  <div className="us-list-empty" role="alert">
-                    <span>{t("uset.security.blockedFailed")}</span>
-                    <button type="button" className="us-btn ghost sm" onClick={loadBlocked}>{t("uset.profile.retry")}</button>
-                  </div>
-                ) : blockedUsers.length === 0 ? (
-                  <div className="us-list-empty">{t("No blocked users")}</div>
-                ) : (
-                  blockedUsers.map((user) => (
-                    <div className="us-list-row" key={user.id}>
-                      <Avatar name={user.username} size={32} user={user} />
-                      <span className="us-row-title" style={{ flex: 1 }}>{user.displayName || user.username}</span>
-                      <button type="button" className="us-btn ghost sm" onClick={() => handleUnblock(user.id)}>
-                        <UserX size={13} /> {t("Unblock")}
-                      </button>
-                    </div>
-                  ))
-                )}
-              </div>
-            </section>
-
-            <DeleteAccountSection username={me?.username} hasPassword={hasPassword} onDeleted={() => onLogout?.()} />
+          <div className="us-tab us-tab-v4">
+            <SecurityTab
+              me={me}
+              onOpenPasskeys={() => setPkCenter(true)}
+              onDeleted={() => onLogout?.()}
+              refreshMeFromServer={refreshMeFromServer}
+            />
           </div>
         );
 
       case "privacy":
+        // Settings v4, owner pick draft B (components/settings/v4/PrivacyTab.jsx).
         return (
-          <PrivacySettingsSection
-            activitySection={(
-                <section className="us-section">
-                  <h4 className="us-section-label">{t("Activity Status")}</h4>
-                  <div className="us-card stack">
-                    {activity?.isElectron && (
-                      <>
-                        <SettingRow
-                          icon={Monitor}
-                          title={t("Game activity")}
-                          description={t("Show friends what game you're playing")}
-                        >
-                          <Toggle
-                            value={activity?.settings?.show_game_activity !== false}
-                            onChange={(v) => activity?.updateSettings?.({ show_game_activity: v })}
-                            label={t("Game activity")}
-                          />
-                        </SettingRow>
-                        <SettingRow
-                          icon={MonitorSpeaker}
-                          title={t("App activity")}
-                          description={t("Show friends what apps you have open")}
-                        >
-                          <Toggle
-                            value={activity?.settings?.show_app_activity !== false}
-                            onChange={(v) => activity?.updateSettings?.({ show_app_activity: v })}
-                            label={t("App activity")}
-                          />
-                        </SettingRow>
-                        <SettingRow
-                          icon={Globe}
-                          title={t("Browser activity")}
-                          description={t("Show friends when you're browsing the web")}
-                        >
-                          <Toggle
-                            value={activity?.settings?.show_browser === true}
-                            onChange={(v) => activity?.updateSettings?.({ show_browser: v })}
-                            label={t("Browser activity")}
-                          />
-                        </SettingRow>
-                      </>
-                    )}
-                    <SettingRow
-                      icon={MonitorSpeaker}
-                      title={t("Descall usage time")}
-                      description={t("Track and show time spent in Descall")}
-                    >
-                      <Toggle
-                        value={activity?.settings?.show_descall_time !== false}
-                        onChange={(v) => activity?.updateSettings?.({ show_descall_time: v })}
-                        label={t("Descall usage time")}
-                      />
-                    </SettingRow>
-                  </div>
-                  {!activity?.isElectron && (
-                    <p className="us-row-desc g-activity-footnote">
-                      {t("Install the Descall desktop app to share game and app activity automatically.")}
-                    </p>
-                  )}
-                </section>
-            )}
+          <PrivacyTab
+            me={me}
+            myStatus={myStatus}
+            activity={activity}
+            avatarUrl={avatarUrl}
+            isAdmin={isUserAdmin(me)}
+            openTab={openTab}
+            isMobile={isMobile}
           />
         );
 
@@ -2899,215 +1517,28 @@ const UserPanel = forwardRef(function UserPanel({
         );
 
       case "voice":
+        // Settings v4 "Ses ve Görüntü" (owner pick draft A): components/settings/v4/VoiceTab.jsx.
+        // It owns the device lists, the mic test and the camera preview; `active` is false on the
+        // phone menu so every stream it started stops there too.
         return (
-          <div className="us-tab">
-            <p className="us-lead">{appShell ? t("uset.lead.voiceApp") : t("Pick the devices used for calls on this browser.")}</p>
-            <section className="us-section">
-              <div className="us-card us-form">
-                <label className="us-field">
-                  <span><Mic size={13} /> {t("Microphone")}</span>
-                  <select value={selectedAudioIn} onChange={(e) => setSelectedAudioIn(e.target.value)}>
-                    <option value="">{t("System default")}</option>
-                    {audioInputs.map((d) => (
-                      <option key={d.deviceId} value={d.deviceId}>
-                        {d.label || `Microphone ${d.deviceId.slice(0, 6)}`}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                {IOS_NATIVE ? (
-                  // iPhone app: WKWebView lists no outputs; the native router does (earpiece / speaker / Bluetooth).
-                  <IosCallOutputField />
-                ) : (
-                  <label className="us-field">
-                    <span><Headphones size={13} /> {t("Speaker")}</span>
-                    <select value={selectedAudioOut} onChange={(e) => setSelectedAudioOut(e.target.value)}>
-                      <option value="">{t("System default")}</option>
-                      {audioOutputs.map((d) => (
-                        <option key={d.deviceId} value={d.deviceId}>
-                          {d.label || `Speaker ${d.deviceId.slice(0, 6)}`}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                )}
-                <label className="us-field">
-                  <span><Camera size={13} /> {t("Camera")}</span>
-                  <select value={selectedVideoIn} onChange={(e) => setSelectedVideoIn(e.target.value)}>
-                    <option value="">{t("System default")}</option>
-                    {videoInputs.map((d) => (
-                      <option key={d.deviceId} value={d.deviceId}>
-                        {d.label || `Camera ${d.deviceId.slice(0, 6)}`}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <button type="button" className="us-btn ghost" onClick={refreshDevices}>
-                  <RefreshCw size={14} /> {t("Refresh devices")}
-                </button>
-              </div>
-            </section>
-
-            <section className="us-section">
-              <h4 className="us-section-label">{t("Noise suppression")}</h4>
-              <div className="us-card stack">
-                <SettingRow
-                  icon={Waveform}
-                  title={t("AI noise suppression")}
-                  description={t("Cleans up keyboard, fan and background noise.")}
-                >
-                  <div className="us-btn-row">
-                    {[
-                      ["off", "Noise: off"],
-                      ["on", "Noise: on"],
-                      ["strong", "Noise: strong"],
-                    ].map(([mode, label]) => (
-                      <button
-                        key={mode}
-                        type="button"
-                        className={`us-btn ${voiceProfile.noiseMode === mode ? "primary" : "ghost"}`}
-                        onClick={() => patchVoice({ noiseMode: mode })}
-                      >
-                        {t(label)}
-                      </button>
-                    ))}
-                  </div>
-                </SettingRow>
-                {/* UI audit #38: a plain status line aligned with the row text; the
-                    engine name stays out of the copy (hover title only). */}
-                {voiceProfile.noiseMode !== "off" ? (
-                  <p className="us-row-desc us-row-status" title={noiseEngine || undefined}>
-                    {noiseEngine ? t("Noise suppression is on") : t("Ready")}
-                  </p>
-                ) : null}
-                <SettingRow
-                  icon={Headphones}
-                  title={t("Echo cancellation")}
-                  description={t("Removes echo from speakers. Leave this on unless you are using headphones and the processing sounds hollow.")}
-                >
-                  <Toggle
-                    value={voiceProfile.echoCancellation !== false}
-                    onChange={(value) => patchVoice({ echoCancellation: value })}
-                    label={t("Echo cancellation")}
-                  />
-                </SettingRow>
-                <SettingRow
-                  icon={Volume2}
-                  title={t("Auto gain control")}
-                  description={t("Keeps your voice at an even level.")}
-                >
-                  <Toggle
-                    value={voiceProfile.autoGainControl !== false}
-                    onChange={(value) => patchVoice({ autoGainControl: value })}
-                    label={t("Auto gain control")}
-                  />
-                </SettingRow>
-                <label className="us-field us-field-inset">
-                  <span>{t("Input sensitivity")}</span>
-                  <RangeSlider
-                    min={0}
-                    max={100}
-                    value={Number(voiceProfile.inputSensitivity) || 0}
-                    onChange={(value) => patchVoice({ inputSensitivity: Math.round(value) })}
-                    label={t("Input sensitivity")}
-                    valueText={`${Math.round(Number(voiceProfile.inputSensitivity) || 0)}%`}
-                  />
-                </label>
-                <p className="us-row-desc us-field-inset-hint">
-                  {t("Raise this if people miss quiet speech. Lower it if background noise lights the ring.")}
-                </p>
-              </div>
-            </section>
-
-            <JoinSoundSettings SettingRow={SettingRow} Toggle={Toggle} />
-
-            <section className="us-section">
-              <h4 className="us-section-label">{t("Microphone test")}</h4>
-              <div className="us-card us-mic-test">
-                <div className="us-mic-bar">
-                  <div
-                    className="us-mic-fill"
-                    style={{ width: `${Math.min((micTestLevel * 100) / 255, 100)}%` }}
-                  />
-                </div>
-                <SettingRow
-                  icon={Headphones}
-                  title={t("Hear yourself")}
-                  description={t("Plays your mic back while the test is running. Use headphones.")}
-                >
-                  <Toggle value={hearYourself} onChange={setHearYourself} label={t("Hear yourself")} />
-                </SettingRow>
-                <div className="us-btn-row">
-                  {!micTesting ? (
-                    <button type="button" className="us-btn primary" onClick={startMicTest}>
-                      <Mic size={14} /> {t("Test mic")}
-                    </button>
-                  ) : (
-                    <button type="button" className="us-btn ghost" onClick={stopMicTest}>
-                      {t("Stop")}
-                    </button>
-                  )}
-                </div>
-              </div>
-            </section>
-
-            {electronApp ? (
-              <section className="us-section">
-                <h4 className="us-section-label">{t("Push-to-talk")}</h4>
-                <div className="us-card stack">
-                  <SettingRow
-                    icon={Mic}
-                    title={t("Push-to-talk")}
-                    description={t("Hold the key to talk while Descall is focused.")}
-                  >
-                    <Toggle
-                      value={Boolean(voiceProfile.pushToTalk)}
-                      onChange={(value) => patchVoice({ pushToTalk: value })}
-                      label={t("Push-to-talk")}
-                    />
-                  </SettingRow>
-                  {voiceProfile.pushToTalk ? (
-                    <label className="us-field">
-                      <span>{t("Push-to-talk key")}</span>
-                      <select
-                        value={voiceProfile.pttAccelerator}
-                        onChange={(event) => patchVoice({ pttAccelerator: event.target.value })}
-                      >
-                        {PTT_ACCELERATORS.map((item) => (
-                          <option key={item.id} value={item.id}>{item.label}</option>
-                        ))}
-                      </select>
-                    </label>
-                  ) : null}
-                </div>
-              </section>
-            ) : null}
-          </div>
-        );
-
-      case "sound":
-        return (
-          <div className="us-tab">
-            <p className="us-lead">{t("Choose which in-app sounds play.")}</p>
-            <section className="us-section">
-              <div className="us-card stack">
-                <SettingRow
-                  icon={Bell}
-                  title={t("Message sounds")}
-                  description={t("Play a sound when a new message arrives")}
-                >
-                  <Toggle value={msgSounds} onChange={handleMsgSounds} label={t("Message sounds")} />
-                </SettingRow>
-                <SettingRow
-                  icon={Volume2}
-                  title={t("Call sounds")}
-                  description={t("Ring and call connection sounds")}
-                >
-                  <Toggle value={callSounds} onChange={handleCallSounds} label={t("Call sounds")} />
-                </SettingRow>
-              </div>
-            </section>
-          </div>
+          <VoiceTab
+            active={showDetail}
+            desktopApp={electronApp}
+            displayName={me?.displayName || me?.display_name || me?.username || ""}
+            selectedAudioIn={selectedAudioIn}
+            setSelectedAudioIn={setSelectedAudioIn}
+            selectedAudioOut={selectedAudioOut}
+            setSelectedAudioOut={setSelectedAudioOut}
+            selectedVideoIn={selectedVideoIn}
+            setSelectedVideoIn={setSelectedVideoIn}
+            voiceProfile={voiceProfile}
+            patchVoice={patchVoice}
+            noiseEngine={noiseEngine}
+            msgSounds={msgSounds}
+            callSounds={callSounds}
+            onMsgSounds={handleMsgSounds}
+            onCallSounds={handleCallSounds}
+          />
         );
 
       default:
@@ -3160,7 +1591,7 @@ const UserPanel = forwardRef(function UserPanel({
   // changed elsewhere must not make every close ask).
   const profileVisitedRef = useRef(false);
   if (activeTab === "profile") profileVisitedRef.current = true;
-  const profileDirtyNow = profileVisitedRef.current && profileDraftDirty({ displayName, bio, customStatus }, me);
+  const profileDirtyNow = profileVisitedRef.current && (profileDraftDirty({ displayName, bio, customStatus }, me) || profileExtrasDirty);
   const closeAskingRef = useRef(false);
   const requestClose = useCallback(async () => {
     if (closeAskingRef.current) return;
@@ -3455,11 +1886,7 @@ const UserPanel = forwardRef(function UserPanel({
           </>
         ) : (
         <header className="us-main-header">
-          {glassProfileEdit ? (
-            <button type="button" className="g-profile-cancel" onClick={backToMenu}>
-              {t("Cancel")}
-            </button>
-          ) : isMobile ? (
+          {isMobile ? (
             /* UI audit #46: every subpage uses the same iOS "‹ Ayarlar" text back
                as Görünüm, not a filled circle on some pages. */
             <button type="button" className="s3-back us-text-back" onClick={backToMenu} aria-label={t("Back")}>
@@ -3473,13 +1900,15 @@ const UserPanel = forwardRef(function UserPanel({
           )}
           {isMobile && <h3 className="us-mobile-title">{tabTitles[activeTab]}</h3>}
           {glassProfileEdit ? (
+            /* Settings v4 "Profil" phone (draft-a-phone): "‹ Ayarlar · Profil · Önizle"; saving
+               happens in the tab's save bar. */
             <button
               type="button"
-              className="g-profile-save"
-              onClick={handleSaveProfile}
-              disabled={savingProfile}
+              className="g-profile-save s4p-nav-preview"
+              onClick={() => setProfilePreviewOpen(true)}
+              data-testid="s4p-nav-preview"
             >
-              {savingProfile ? t("Saving…") : profileSaved ? t("Saved") : t("Save")}
+              {t("s4p.previewShort")}
             </button>
           ) : (
             <button type="button" className={`us-icon-btn${glassShell && isMobile ? " g-settings-close" : ""}`} onClick={requestClose} aria-label={t("Close settings")}>
@@ -3494,15 +1923,13 @@ const UserPanel = forwardRef(function UserPanel({
         ) : null}
 
         <div className="us-main-body">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={activeTab}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.16 }}
-              className="us-main-scroll"
-            >
+          {/* The pane never waits for an animation to finish before it shows the tab (owner
+              report Dec 2026: on iPhone, Seri ve görevler / Cüzdan / Mağaza / Descall+ stayed
+              blank). It used AnimatePresence mode="wait" with an opacity exit: while animations
+              were paused (another app's picture in picture, app idle) the old tab's exit never
+              completed, so the new tab never mounted. Now the keyed pane mounts at once and only
+              slides in (transform, no opacity), so a paused animation can never hide it. */}
+          <div key={activeTab} className="us-main-scroll us-pane-in">
               {/* UI audit #40 / #152: Hesabım and Görünüm get the same left-aligned
                   page title as every other desktop settings page. */}
               {!isMobile && !(activeTab === "security" && pkCenter) && (
@@ -3511,8 +1938,7 @@ const UserPanel = forwardRef(function UserPanel({
               <ErrorBoundary scope="pane" resetKey={activeTab}>
                 {renderTab()}
               </ErrorBoundary>
-            </motion.div>
-          </AnimatePresence>
+          </div>
         </div>
       </section>
     </motion.div>

@@ -44,6 +44,9 @@ export function createRemoteAudioKeeper({
   getTracks,
   isActive = () => true,
   isDeafened = () => false,
+  // voiceGain keeps an element muted at 0 % or while its voice plays through the
+  // gain graph (iPhone / iPad lock element.volume): never unmute that one.
+  forceMuted = () => false,
   makeStream = (tracks) => new MediaStream(tracks),
   setTimer = (fn, ms) => setInterval(fn, ms),
   clearTimer = (id) => clearInterval(id),
@@ -81,8 +84,8 @@ export function createRemoteAudioKeeper({
   }
 
   function applyMute(el) {
-    const deaf = Boolean(isDeafened());
-    if (el.muted !== deaf) el.muted = deaf;
+    const mute = Boolean(isDeafened()) || Boolean(forceMuted(el));
+    if (el.muted !== mute) el.muted = mute;
   }
 
   function bindEvents(el) {

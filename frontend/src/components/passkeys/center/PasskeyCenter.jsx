@@ -140,7 +140,7 @@ function MethodChips({ data, t }) {
   );
 }
 
-export default function PasskeyCenter({ onBack, me, onHidden }) {
+export default function PasskeyCenter({ onBack, me, onHidden, intent = null }) {
   const t = useT();
   const { locale } = useLocale();
   const { toast } = useToast();
@@ -224,6 +224,21 @@ export default function PasskeyCenter({ onBack, me, onHidden }) {
     setMode("add");
     if (layout === "narrow") setSheet(true);
   };
+
+  // Ayarlar v4 Güvenlik: "Passkey ekle" opens the add panel, a passkey's "..." selects it.
+  const intentRef = useRef(intent);
+  useEffect(() => {
+    const want = intentRef.current;
+    if (!want || status !== "ready") return;
+    if (want.add && canAdd) {
+      intentRef.current = null;
+      openAdd();
+    } else if (want.id && passkeys.some((p) => p.id === want.id)) {
+      intentRef.current = null;
+      pick(want.id);
+    } else if (!want.add) intentRef.current = null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, canAdd, passkeys]);
 
   const errText = (err) => t(passkeyErrorKey(err) || "passkey.err.server");
 

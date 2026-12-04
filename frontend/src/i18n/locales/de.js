@@ -13,6 +13,10 @@ import { MID_APP_I18N } from "./midApp.i18n.js";
 import { CONV_START_I18N } from "./convStart.i18n.js";
 import { SERVER_TEMPLATE_TOPICS_I18N } from "./serverTemplateTopics.i18n.js";
 import { AMP_DE } from "./profileMediaPicker.de.js";
+import { S4V_DE } from "./voiceTab.de.js";
+import { S4G_DE } from "./privacyTab.de.js";
+import { S4P_DE } from "./settingsProfileV4.de.js";
+import { S4ACC_DE } from "./settingsV4Account.de.js";
 import { MSG4_DE } from "./msg4.de.js";
 import { MSG5_DE } from "./msg5.de.js";
 import { ACT_DE } from "./act.de.js";
@@ -65,6 +69,10 @@ export const nested = {
   passkey: PASSKEY_DE,
   "premiumStory": PREMIUM_STORY_DE,
   "amp": AMP_DE,
+  "s4v": S4V_DE,
+  "s4g": S4G_DE,
+  "s4p": S4P_DE,
+  "s4acc": S4ACC_DE,
   "msg4": MSG4_DE,
   "a11y": {
     "chat": {
@@ -3078,6 +3086,19 @@ export const nested = {
       "slotUsage": "**Slot**\n\nVerwendung: `/slot <betrag>`\nMin. **{min}** · Max. **{max}** · {lines} Gewinnlinien"
     },
     "notify": {
+      "securityNewDeviceTitle": "Neue Anmeldung über {device}",
+      "securityNewDeviceBody": "Wenn du das nicht warst, beende diese Sitzung unter Einstellungen > Sicherheit und ändere dein Passwort.",
+      "securityFailedTitle": "{count} falsche Passwörter hintereinander",
+      "securityFailedBody": "Jemand hat versucht, sich bei deinem Konto anzumelden. Wenn du das nicht warst, aktiviere die Bestätigung in zwei Schritten.",
+      "securityPasswordTitle": "Dein Passwort wurde geändert",
+      "securityPasswordBody": "Deine anderen Sitzungen wurden abgemeldet. Wenn du das nicht warst, wende dich sofort an den Support.",
+      "securityEmailTitle": "E-Mail-Änderung angefordert",
+      "securityEmailBody": "Eine neue E-Mail-Adresse wartet auf ihren Code. Wenn du das nicht warst, ändere dein Passwort.",
+      "securityLinkedTitle": "Anmeldung mit {provider} verknüpft",
+      "securityUnlinkedTitle": "Anmeldung mit {provider} entfernt",
+      "securityProviderBody": "Deine Anmeldemethoden verwaltest du unter Einstellungen > Sicherheit.",
+      "securityReactivatedTitle": "Dein Konto ist wieder aktiv",
+      "securityReactivatedBody": "Du hast dich angemeldet, daher wurde dein eingefrorenes Konto reaktiviert. Dein Profil ist wieder sichtbar.",
       "bugConfirmedTitle": "Du hast einen echten Bug gefunden",
       "bugNewBadgeBody": "Du hast das Abzeichen Bugjäger bekommen",
       "bugLevelUpBody": "Dein Abzeichen ist jetzt Bugjäger {level}",

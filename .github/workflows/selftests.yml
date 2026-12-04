@@ -52,8 +52,8 @@ jobs:
     runs-on: ubuntu-latest
     # 20 e2e steps took 13.5-15 min after the member list and sign-up card e2e were added;
     # 15 cut off a passing run at step 20 (2026-11-28). 25 leaves room without hiding a hang
-    # (each step still has its own script timeouts).
-    timeout-minutes: 25
+    # (each step still has its own script timeouts). Raised to 45 on 2026-12-03: the Settings v4 suites pushed a passing run past 25.
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: frontend
@@ -162,12 +162,47 @@ jobs:
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/settings-card
         run: node e2e/settingsProfileCard.e2e.cjs --dist=dist-e2e
+      - name: Settings tabs open with animations frozen (iPhone menu + desktop sidebar)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+        run: node e2e/settingsPaneFrozen.e2e.cjs --dist=dist-e2e
+      - name: Settings v4 Ses ve Görüntü e2e (desktop, narrow window, desktop app, iPhone; dark + light; fake mic / camera)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/settings-v4-voice
+        run: node e2e/settingsV4Voice.e2e.cjs --dist=dist-e2e
+      - name: Settings v4 Gizlilik e2e (desktop 1280 + 900, iPhone, dark + light)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/settings-v4-privacy
+        run: node e2e/settingsV4Privacy.e2e.cjs --dist=dist-e2e
+      - name: Settings v4 Profil e2e (desktop 1280 + 900, iPhone, dark + light, save / links / preview)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/settings-v4-profile
+        run: node e2e/settingsV4Profile.e2e.cjs --dist=dist-e2e
+      - name: Settings v4 Hesabım + Güvenlik e2e (desktop, narrow window, iPhone, dark + light)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/settings-v4-account
+        run: node e2e/settingsV4Account.e2e.cjs --dist=dist-e2e
       - name: Market 2.0 layout e2e (Settings window, desktop + iPhone, dark + light)
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/shop2-layout
         run: node e2e/shop2Layout.e2e.cjs
+      - name: Aramaya dön e2e (minimised call bar clear of the desktop title bar; DM watching / sharing / share ended, group, web)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/call-return
+        run: node e2e/callReturnBar.e2e.cjs
       - name: Tauri emulation e2e (https://tauri.localhost, shell shims, tauri.conf.json CSP, Mağaza)
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core

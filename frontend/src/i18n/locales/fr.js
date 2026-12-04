@@ -13,6 +13,10 @@ import { MID_APP_I18N } from "./midApp.i18n.js";
 import { CONV_START_I18N } from "./convStart.i18n.js";
 import { SERVER_TEMPLATE_TOPICS_I18N } from "./serverTemplateTopics.i18n.js";
 import { AMP_FR } from "./profileMediaPicker.fr.js";
+import { S4V_FR } from "./voiceTab.fr.js";
+import { S4G_FR } from "./privacyTab.fr.js";
+import { S4P_FR } from "./settingsProfileV4.fr.js";
+import { S4ACC_FR } from "./settingsV4Account.fr.js";
 import { MSG4_FR } from "./msg4.fr.js";
 import { MSG5_FR } from "./msg5.fr.js";
 import { ACT_FR } from "./act.fr.js";
@@ -65,6 +69,10 @@ export const nested = {
   passkey: PASSKEY_FR,
   "premiumStory": PREMIUM_STORY_FR,
   "amp": AMP_FR,
+  "s4v": S4V_FR,
+  "s4g": S4G_FR,
+  "s4p": S4P_FR,
+  "s4acc": S4ACC_FR,
   "msg4": MSG4_FR,
   "a11y": {
     "chat": {
@@ -3078,6 +3086,19 @@ export const nested = {
       "slotUsage": "**Machine à sous**\n\nUtilisation : `/slot <montant>`\nMin **{min}** · Max **{max}** · {lines} lignes de paiement"
     },
     "notify": {
+      "securityNewDeviceTitle": "Nouvelle connexion depuis {device}",
+      "securityNewDeviceBody": "Si ce n'était pas toi, ferme cette session dans Paramètres > Sécurité et change ton mot de passe.",
+      "securityFailedTitle": "{count} mots de passe erronés d'affilée",
+      "securityFailedBody": "Quelqu'un a essayé de se connecter à ton compte. Si ce n'était pas toi, active la validation en deux étapes.",
+      "securityPasswordTitle": "Ton mot de passe a été modifié",
+      "securityPasswordBody": "Tes autres sessions ont été déconnectées. Si ce n'était pas toi, contacte le support tout de suite.",
+      "securityEmailTitle": "Changement d'e-mail demandé",
+      "securityEmailBody": "Une nouvelle adresse e-mail attend son code. Si ce n'était pas toi, change ton mot de passe.",
+      "securityLinkedTitle": "Connexion {provider} associée",
+      "securityUnlinkedTitle": "Connexion {provider} retirée",
+      "securityProviderBody": "Gère tes méthodes de connexion dans Paramètres > Sécurité.",
+      "securityReactivatedTitle": "Ton compte est de nouveau actif",
+      "securityReactivatedBody": "Tu t'es connecté, ton compte gelé a donc été réactivé. Ton profil est de nouveau visible.",
       "bugConfirmedTitle": "Tu as trouvé un vrai bug",
       "bugNewBadgeBody": "Tu as gagné le badge Chasseur de bugs",
       "bugLevelUpBody": "Ton badge est maintenant Chasseur de bugs {level}",

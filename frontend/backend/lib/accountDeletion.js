@@ -154,6 +154,14 @@ async function anonymizeUser(userId) {
   } catch {
     /* column not migrated yet */
   }
+  // Settings v4 "Profil" (20261130p): links, visibility and the status timer go too; the
+  // views table rows cascade with the account. Best effort for the same reason.
+  try {
+    await supabase.from("users").update({ profile_links: [], profile_visibility: {}, custom_status_expires_at: null }).eq("id", userId);
+    await supabase.from("profile_views").delete().eq("profile_id", userId);
+  } catch {
+    /* columns / table not migrated yet */
+  }
 }
 
 async function purgeDueAccounts() {
