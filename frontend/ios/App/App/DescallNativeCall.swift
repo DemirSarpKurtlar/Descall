@@ -145,6 +145,17 @@ final class DescallNativeCall: NSObject {
     /// Returns false when the native path can't run (no session token).
     @discardableResult
     func prepare(_ info: DescallCallManager.CallInfo) -> Bool {
+        if let s = session, s.uuid != info.uuid,
+           DescallNativeCallLogic.sessionIsStale(
+               sessionUuid: s.uuid.uuidString,
+               sessionEnded: s.phase == .ended,
+               liveCallUuids: DescallCallManager.shared.liveCallUuids
+           ) {
+            // 4.2.5: a session whose call CallKit already ended (the app was
+            // suspended before the socket said so) must not block this ring.
+            NSLog("[DescallNativeCall] dropping stale session phase=\(s.phase.rawValue) answered=\(s.answered)")
+            release(s.uuid)
+        }
         if let s = session, s.phase != .ended {
             return s.uuid == info.uuid
         }
@@ -656,6 +667,16 @@ final class DescallNativeCall: NSObject {
     /// CallKit provider reset: drop everything without signalling.
     func reset() {
         guard let s = session else { return }
+        teardown(s, notifyCallKit: nil)
+    }
+
+    /// CallKit no longer has this call (ended elsewhere, by the web app, or
+    /// while the app was suspended): close it whether or not it was answered.
+    func release(_ uuid: UUID) {
+        guard let s = session, s.uuid == uuid else { return }
+        if s.answered {
+            s.socket?.emit("call:end", ["toUserId": s.callerId])
+        }
         teardown(s, notifyCallKit: nil)
     }
 

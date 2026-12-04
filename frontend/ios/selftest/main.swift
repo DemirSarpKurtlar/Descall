@@ -134,5 +134,15 @@ check(pending.count == 10 && (pending.first?["n"] as? Int) == 2, "pending queue 
 // Backoff
 check(L.reconnectDelay(attempt: 0) == 0.5 && L.reconnectDelay(attempt: 99) == 8, "backoff")
 
+// Lock-screen answer route (4.2.5)
+check(L.answerRoute(fromJs: false, appState: "background", protectedDataAvailable: false, nativeReady: true) == .native, "locked + ready = native")
+check(L.answerRoute(fromJs: false, appState: "inactive", protectedDataAvailable: false, nativeReady: true) == .native, "locked but inactive = native")
+check(L.answerRoute(fromJs: false, appState: "background", protectedDataAvailable: true, nativeReady: false) == .awaitUnlock, "hidden without native = unlock hint")
+check(L.answerRoute(fromJs: false, appState: "inactive", protectedDataAvailable: true, nativeReady: true) == .webApp, "ring over the open app = web app")
+check(L.answerRoute(fromJs: true, appState: "background", protectedDataAvailable: false, nativeReady: true) == .webApp, "js answer stays js")
+check(L.sessionIsStale(sessionUuid: "AAA", sessionEnded: false, liveCallUuids: ["bbb"]), "leftover session is stale")
+check(!L.sessionIsStale(sessionUuid: "AAA", sessionEnded: false, liveCallUuids: ["aaa", "bbb"]), "live call session kept")
+check(!L.sessionIsStale(sessionUuid: "AAA", sessionEnded: true, liveCallUuids: []), "ended session not stale")
+
 if failures > 0 { print("NativeCallLogic selftest: \(failures) failure(s)"); exit(1) }
 print("NativeCallLogic selftest ok")
