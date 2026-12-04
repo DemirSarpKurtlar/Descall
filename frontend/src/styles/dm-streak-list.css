@@ -151,3 +151,6 @@ html[data-theme="light"] .dmsx-best {
 }
 html[data-theme="light"] .dmsx-best-k { color: color-mix(in srgb, var(--b) 80%, #000); }
 html.a11y-solid .dmsx-best { background: color-mix(in srgb, var(--b) 22%, var(--bg-1, #15171f)); }
+.dmsx-best-medals { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; flex: none; }
+/* Hover card (UserHoverCard): a section of its own, same inset as .uhc3-sec. */
+.dmsx-best.uhc3-streak { margin: 12px 12px 0; }
