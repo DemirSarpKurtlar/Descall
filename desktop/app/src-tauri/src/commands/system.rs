@@ -129,10 +129,7 @@ async fn fetch_to_downloads<R: Runtime>(app: &AppHandle<R>, url: &str, filename:
     let dir = app.path().download_dir().map_err(|e| e.to_string())?;
     let (_, safe) = download::resolve_download_path(&dir, filename).map_err(str::to_string)?;
     let target = download::unique_path(&dir, &safe, |p| p.exists());
-    if rustls::crypto::CryptoProvider::get_default().is_none() {
-        let _ = rustls::crypto::ring::default_provider().install_default();
-    }
-    let client = reqwest::Client::builder().user_agent(concat!("Descall-Desktop/", env!("CARGO_PKG_VERSION"))).build().map_err(|e| e.to_string())?;
+    let client = crate::tls::client_builder().user_agent(concat!("Descall-Desktop/", env!("CARGO_PKG_VERSION"))).build().map_err(|e| e.to_string())?;
     let res = client.get(url).send().await.map_err(|e| e.to_string())?;
     if !res.status().is_success() {
         return Err(format!("HTTP {}", res.status()));

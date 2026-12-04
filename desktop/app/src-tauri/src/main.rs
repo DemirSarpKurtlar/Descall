@@ -23,6 +23,7 @@ mod secure_store;
 mod snap;
 mod state;
 mod taskbar;
+mod tls;
 mod tray;
 mod tray_menu;
 mod webview;
@@ -95,6 +96,9 @@ fn install_panic_hook() {
 
 fn main() {
     state::mark_main_thread();
+    // Before any HTTP client exists (crash reports, the updater plugin, Descall+): reqwest is
+    // built without a provider and panics if none is installed (crate::tls).
+    tls::install_crypto_provider();
     logging::init();
     errors::init_early();
     // One taskbar button however Descall was started (before any window exists).
