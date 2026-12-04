@@ -42,7 +42,7 @@ export default function StreakRing({ tier = 0, progress = 0, size = 32, stroke =
       </span>
       {risk ? (
         <span className="dms-ring-hg">
-          <HourglassIcon size={Math.max(9, Math.round(size * 0.28))} animate />
+          <HourglassIcon size={size >= 80 ? 20 : Math.max(9, Math.round(size * 0.28))} animate />
         </span>
       ) : null}
     </span>

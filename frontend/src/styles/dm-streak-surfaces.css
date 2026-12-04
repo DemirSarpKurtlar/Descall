@@ -64,6 +64,7 @@
   box-shadow: 0 0 0 1.5px rgba(var(--dms-risk-rgb), 0.7);
 }
 :root[data-theme="light"] .dms-ring-hg { background: #fff4e5; }
+.dms-card-hero .dms-ring-hg { right: 2px; bottom: 2px; width: 34px; height: 34px; box-shadow: 0 0 0 2px rgba(var(--dms-risk-rgb), 0.75), 0 6px 16px rgba(0, 0, 0, 0.3); }
 .dms-ring.is-burnt { filter: saturate(0.2); opacity: 0.85; }
 
 /* ── Header chip (draft C) ─────────────────────────────────────── */
@@ -247,6 +248,10 @@ html.glass-desktop .main-panel.is-floating-header .header-right .dms-poke-btn.is
 .message-bubble.has-poke::before,
 .message-bubble.has-poke::after { display: none !important; }
 .message-bubble.has-poke .message-footer { padding: 0 4px; }
+/* The poke card is not a bubble: its time and ticks use the card ink, never the own-bubble white. */
+:is(html, html.glass-ui .app-root.g-shell, html.glass-desktop .app-root) body .message-bubble.has-poke.has-poke.has-poke.has-poke.has-poke.has-poke.has-poke :is(.message-footer, .message-status, .message-timestamp, .msg-edited) {
+  color: var(--dms-dim) !important;
+}
 
 .dms-pokecard {
   position: relative;
@@ -476,6 +481,8 @@ html.glass-ui .app-root.g-shell.in-conversation .chat-top-chrome > .dms-today {
   right: calc(12px + env(safe-area-inset-right, 0px));
   z-index: 57;
   margin: 0;
+  /* Messages scroll under a fixed card: near-opaque so their text never shows through. */
+  background: var(--dms-sheet);
 }
 html.glass-ui .app-root.g-shell.in-conversation .main-panel:has(.chat-top-chrome .dms-today) .messages-container {
   padding-top: calc(var(--g-conv-top) + 56px + var(--g-conv-gap, 8px)) !important;
@@ -553,21 +560,30 @@ html.glass-ui .app-root.g-shell.in-conversation .main-panel:has(.composer-contai
 .modal-backdrop.dms-scrim { z-index: 12050; padding: 20px; }
 .dms-sheet {
   position: relative;
+  display: flex;
+  flex-direction: column;
   width: min(560px, 100%);
   max-height: min(88vh, 860px);
-  overflow: auto;
-  overscroll-behavior: contain;
-  padding: 26px 24px 22px;
+  overflow: hidden;
+  padding: 0;
   border-radius: 26px;
   background: var(--dms-sheet);
   color: var(--dms-ink);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1px var(--dms-hair), 0 30px 80px rgba(0, 0, 0, 0.45);
   outline: none;
-  scrollbar-width: thin;
   animation: dms-sheet-in 0.26s cubic-bezier(0.2, 0.9, 0.3, 1.1) 1 both;
 }
 .dms-sheet.is-restore { width: min(440px, 100%); }
-.dms-sheet.is-cel { width: min(440px, 100%); overflow: hidden auto; }
+.dms-sheet.is-cel { width: min(440px, 100%); }
+.dms-coll-anchor { scroll-margin-top: 12px; }
+.dms-sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 26px 24px 22px;
+  scrollbar-width: thin;
+}
 @keyframes dms-sheet-in { from { opacity: 0; transform: translateY(12px) scale(0.97); } to { opacity: 1; transform: none; } }
 .dms-sheet-x {
   position: absolute;
@@ -593,10 +609,10 @@ html.glass-ui .app-root.g-shell.in-conversation .main-panel:has(.composer-contai
   .dms-sheet.is-cel {
     width: 100%;
     max-height: 92vh;
-    padding: 24px 16px calc(18px + env(safe-area-inset-bottom, 0px));
     border-radius: 26px 26px 0 0;
     animation-name: dms-sheet-up;
   }
+  .dms-sheet-body { padding: 24px 16px calc(18px + env(safe-area-inset-bottom, 0px)); }
   @keyframes dms-sheet-up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
 }
 

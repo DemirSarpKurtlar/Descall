@@ -1,0 +1,5 @@
+- Seri: arkadaşınla aynı gün ikiniz de yazınca seriniz artar; 3, 7, 14, 30, 50, 100 ... 1000 günde alev değişir ve ikinize de DesCoin gelir. 100, 500, 1000 günde rozet.
+- Dürt: arkadaşına tek tıkla dürtme gönder; seriyi sayar, 5 dakikada bir gönderilir.
+- Seri bitmek üzereyken akşam uyarı ve sohbette turuncu şerit; koparsa 48 saat içinde geri getirilebilir (ayda 1 ücretsiz, sonra 100 DesCoin).
+- Profilde en uzun seri; Ayarlar › Seri ve görevler'de gizleme ve bildirim ayarları.
+- Yönetici paneli: sayfa açılınca yazma alanı kendiliğinden seçilmiyor.

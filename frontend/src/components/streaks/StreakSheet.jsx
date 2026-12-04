@@ -42,7 +42,7 @@ export default function StreakSheet({ open = true, onClose, label, className = "
           <button type="button" className="dms-sheet-x" onClick={onClose} aria-label={closeLabel || t("dms.card.close")} title={closeLabel || t("dms.card.close")}>
             <X size={16} />
           </button>
-          {children}
+          <div className="dms-sheet-body">{children}</div>
         </div>
       </div>
     </OverlayPortal>

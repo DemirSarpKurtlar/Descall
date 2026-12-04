@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocale } from "../../context/LocaleContext";
 import { formatDate, formatNumber, formatTime } from "../../i18n/format";
 import { progressToNext, MILESTONES, MILESTONE_REWARDS, tierFor, nextMilestone, prevMilestone, TIERS } from "../../lib/dmStreakModel";
@@ -38,6 +38,15 @@ export default function StreakCardPanel({
   const { t, locale } = useLocale();
   const [showRules, setShowRules] = useState(false);
   const [showColl, setShowColl] = useState(initialCollection);
+  const collRef = useRef(null);
+  const collOpened = useRef(false);
+  // Opened from the toggle at the bottom of the card: bring the cards into view (the sheet scrolls).
+  useEffect(() => {
+    if (!showColl || !collOpened.current) return;
+    collOpened.current = false;
+    const reduce = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    collRef.current?.scrollIntoView?.({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  }, [showColl]);
   if (!view) return null;
   const peerName = peer ? resolveDisplayName(peer) : "";
   const names = nameVars(peerName, locale);
@@ -197,12 +206,21 @@ export default function StreakCardPanel({
       </div>
       {showRules ? <p className="dms-rules">{t("dms.card.rulesBody")}</p> : null}
 
-      <button type="button" className={`dms-coll-toggle${showColl ? " is-open" : ""}`} onClick={() => setShowColl((v) => !v)} aria-expanded={showColl}>
+      <button type="button" className={`dms-coll-toggle${showColl ? " is-open" : ""}`} onClick={() => {
+          collOpened.current = !showColl;
+          setShowColl((v) => !v);
+        }}
+        aria-expanded={showColl}
+      >
         <span>{t("dms.card.collection")}</span>
         <small>{t("dms.card.collectionCount", { open: MILESTONES.filter((m) => m <= Math.max(count, view.best || 0)).length, total: MILESTONES.length })}</small>
         <ChevronDown size={16} />
       </button>
-      {showColl ? <MilestoneCollection count={count} best={view.best || 0} peerName={peerName} /> : null}
+      {showColl ? (
+        <div ref={collRef} className="dms-coll-anchor">
+          <MilestoneCollection count={count} best={view.best || 0} peerName={peerName} />
+        </div>
+      ) : null}
     </div>
   );
 }
