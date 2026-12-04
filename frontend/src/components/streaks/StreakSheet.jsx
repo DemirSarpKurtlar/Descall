@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useLocale } from "../../context/LocaleContext";
 import OverlayPortal from "../ui/OverlayPortal";
+import useModalFocus from "../../hooks/useModalFocus";
 import { X } from "../ui/Icon.jsx";
 import "../../styles/dm-streak-surfaces.css";
 
@@ -13,9 +14,9 @@ import "../../styles/dm-streak-surfaces.css";
 export default function StreakSheet({ open = true, onClose, label, className = "", children, portal = true, closeLabel }) {
   const { t } = useLocale();
   const cardRef = useRef(null);
+  useModalFocus(open, cardRef, { initialFocus: cardRef, allowTextFocus: false });
   useEffect(() => {
     if (!open) return undefined;
-    const back = typeof document !== "undefined" ? document.activeElement : null;
     const onKey = (e) => {
       if (e.key === "Escape") {
         e.stopPropagation();
@@ -23,16 +24,7 @@ export default function StreakSheet({ open = true, onClose, label, className = "
       }
     };
     window.addEventListener("keydown", onKey, true);
-    const id = requestAnimationFrame(() => cardRef.current?.focus?.({ preventScroll: true }));
-    return () => {
-      window.removeEventListener("keydown", onKey, true);
-      cancelAnimationFrame(id);
-      try {
-        back?.focus?.({ preventScroll: true });
-      } catch {
-        /* ignore */
-      }
-    };
+    return () => window.removeEventListener("keydown", onKey, true);
   }, [open, onClose]);
   if (!open) return null;
   return (

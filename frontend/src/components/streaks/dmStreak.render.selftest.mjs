@@ -236,6 +236,7 @@ const sheet = check(render.sheet({ onClose() {}, label: "Elif ile seri", classNa
 has(sheet, /class="modal-backdrop dms-scrim"/, "window scrim (overlay.css list)");
 has(sheet, /role="dialog"[^>]*aria-modal="true"|aria-modal="true"[^>]*role="dialog"/, "modal dialog");
 has(sheet, /aria-label="Kapat"/, "close button");
+has(sheet, /<div class="dms-sheet-body"><p>body<\/p><\/div>/, "content scrolls in its own body, the close button stays put");
 
 // ---- poke card (draft B + C reply) --------------------------------------------------------------
 const pokeIn = check(render.poke({ message: { id: "m1", mediaType: "poke", from: peer }, isOwn: false, peer, socket: sock }), "poke in");
