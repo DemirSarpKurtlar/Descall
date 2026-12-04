@@ -23,6 +23,7 @@ import {
   byFeedback, errorKey, mixSegments, outcome, previewEntry, reportedEarlier, rootOptions,
 } from "./bhModel.js";
 import "../../../styles/bug-hunter.css";
+import { ADMIN_MODAL_FOCUS } from "../../../lib/focusPolicy.js";
 
 const EMPTY = { installed: true, confirmations: [], leaderboard: [], people: {}, totals: { first: 0, also: 0, critical: 0, paid: 0, fixed: 0, people: 0 }, rules: DEFAULT_RULES };
 
@@ -181,7 +182,7 @@ function Preview({ entry }) {
 /** Right-side panel: everything the confirm needs, with the outcome and the live preview. */
 export function ConfirmSheet({ f, items, data, map, onClose, onConfirm }) {
   const { t, locale } = useLocale();
-  const trap = useModalFocusRef();
+  const trap = useModalFocusRef(ADMIN_MODAL_FOCUS);
   const [severity, setSeverity] = useState(null);
   const [visual, setVisual] = useState(false);
   const [dupMode, setDupMode] = useState(false);
@@ -304,7 +305,7 @@ export function ConfirmSheet({ f, items, data, map, onClose, onConfirm }) {
 /** Reason-required undo (like the other destructive admin actions). */
 export function UndoDialog({ f, c, onClose, onUndo }) {
   const { t } = useLocale();
-  const trap = useModalFocusRef();
+  const trap = useModalFocusRef(ADMIN_MODAL_FOCUS);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -391,7 +392,7 @@ const CONF = { high: "bhunt.confHigh", medium: "bhunt.confMedium", low: "bhunt.c
 /** Past candidates (read-only): who looks like a real bug finder from before this feature. */
 export function CandidatesSheet({ list, onClose, onOpen }) {
   const { t, locale } = useLocale();
-  const trap = useModalFocusRef();
+  const trap = useModalFocusRef(ADMIN_MODAL_FOCUS);
   useEffect(() => {
     const onKey = (e) => { if (e.key === "Escape") { e.stopImmediatePropagation(); onClose(); } };
     window.addEventListener("keydown", onKey, true);

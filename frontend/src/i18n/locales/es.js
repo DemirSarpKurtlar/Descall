@@ -2846,7 +2846,10 @@ export const nested = {
       "v1": "Personas que usaron la versión 1.0.",
       "yapimci": "Personas que crean contenido para Descall.",
       "yil1": "Cuentas que cumplieron un año.",
-      "yilbasi26": "Personas conectadas la noche de fin de año de 2026."
+      "yilbasi26": "Personas conectadas la noche de fin de año de 2026.",
+      "seri100": "Quienes escribieron con un amigo 100 días seguidos.",
+      "seri500": "Quienes escribieron con un amigo 500 días seguidos.",
+      "seri1000": "Quienes escribieron con un amigo 1000 días seguidos."
     },
     "emptyOther": "{name} aún no tiene insignias",
     "emptyOtherBody": "Las insignias especiales se entregan en eventos y con códigos promocionales.",
@@ -2926,7 +2929,10 @@ export const nested = {
       "v1": "v1",
       "yapimci": "Creador",
       "yil1": "Año 1",
-      "yilbasi26": "Año Nuevo '27"
+      "yilbasi26": "Año Nuevo '27",
+      "seri100": "Racha 100",
+      "seri500": "Racha 500",
+      "seri1000": "Racha 1000"
     },
     "navHint": "Tus insignias especiales",
     "navTitle": "Insignias",

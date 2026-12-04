@@ -56,6 +56,7 @@ import {
   roleColor,
 } from "./serverReviewModel.js";
 import "../../styles/admin-server-review.css";
+import { ADMIN_MODAL_FOCUS } from "../../lib/focusPolicy.js";
 
 /**
  * Sunucu inceleme (admin, section serverReview). Mirrors DM inceleme: the
@@ -94,7 +95,7 @@ function Escape({ onClose }) {
 /* ---------- Dialogs ---------- */
 
 function ViewReasonDialog({ target, busy, error, onCancel, onSubmit, t }) {
-  const modalTrapRef = useModalFocusRef();
+  const modalTrapRef = useModalFocusRef(ADMIN_MODAL_FOCUS);
   const [purpose, setPurpose] = useState("report");
   const [reason, setReason] = useState("");
   const ok = canSubmitView(purpose, reason);
@@ -150,7 +151,7 @@ function ViewReasonDialog({ target, busy, error, onCancel, onSubmit, t }) {
 }
 
 function HideDialog({ server, busy, error, onCancel, onSubmit, t }) {
-  const modalTrapRef = useModalFocusRef();
+  const modalTrapRef = useModalFocusRef(ADMIN_MODAL_FOCUS);
   const [note, setNote] = useState("");
   return (
     <OverlayPortal>
@@ -185,7 +186,7 @@ function HideDialog({ server, busy, error, onCancel, onSubmit, t }) {
 }
 
 function DeleteServerDialog({ server, busy, error, onCancel, onSubmit, t }) {
-  const modalTrapRef = useModalFocusRef();
+  const modalTrapRef = useModalFocusRef(ADMIN_MODAL_FOCUS);
   const [typed, setTyped] = useState("");
   const [reason, setReason] = useState("");
   const ok = canConfirmDelete(server.name, typed, reason);
@@ -294,7 +295,7 @@ function ReviewMessage({ m, onDelete, t, locale }) {
 }
 
 function ChannelViewer({ view, onClose, onPage, onDeleteMessage, t, locale }) {
-  const modalTrapRef = useModalFocusRef();
+  const modalTrapRef = useModalFocusRef(ADMIN_MODAL_FOCUS);
   const listRef = useRef(null);
   const lastDirection = useRef("latest");
   useEffect(() => {

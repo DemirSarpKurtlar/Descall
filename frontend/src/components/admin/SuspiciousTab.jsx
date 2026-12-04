@@ -19,6 +19,7 @@ import {
 import "../../styles/maintenance.css";
 import "../../styles/suspicious.css";
 import { CHART, STATUS } from "./adminPalette.js";
+import { ADMIN_MODAL_FOCUS } from "../../lib/focusPolicy.js";
 
 const KPI_COLORS = { review: STATUS.warn, held: STATUS.bad, clusters: CHART[3], watch: STATUS.info };
 const FILTERS = ["", "stopped", "half", "trusted"];
@@ -292,7 +293,7 @@ function timelineText(e, t) {
 }
 
 function Drawer({ id, row, role, flags, mobile, onClose, onChanged, onOpenTool, toast, t, locale }) {
-  const modalTrapRef = useModalFocusRef();
+  const modalTrapRef = useModalFocusRef(ADMIN_MODAL_FOCUS);
   const [base, setBase] = useState(null);
   const [extra, setExtra] = useState(null);
   const [err, setErr] = useState("");

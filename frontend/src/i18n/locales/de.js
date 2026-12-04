@@ -2846,7 +2846,10 @@ export const nested = {
       "v1": "Leute, die Version 1.0 genutzt haben.",
       "yapimci": "Leute, die Inhalte für Descall erstellen.",
       "yil1": "Konten, die ein Jahr alt geworden sind.",
-      "yilbasi26": "Leute, die an Silvester 2026 online waren."
+      "yilbasi26": "Leute, die an Silvester 2026 online waren.",
+      "seri100": "Leute, die 100 Tage am Stück mit einem Freund geschrieben haben.",
+      "seri500": "Leute, die 500 Tage am Stück mit einem Freund geschrieben haben.",
+      "seri1000": "Leute, die 1000 Tage am Stück mit einem Freund geschrieben haben."
     },
     "emptyOther": "{name} hat noch keine Abzeichen",
     "emptyOtherBody": "Sonderabzeichen werden bei Events und mit Promo-Codes vergeben.",
@@ -2926,7 +2929,10 @@ export const nested = {
       "v1": "v1",
       "yapimci": "Creator",
       "yil1": "Jahr 1",
-      "yilbasi26": "Neujahr '27"
+      "yilbasi26": "Neujahr '27",
+      "seri100": "Serie 100",
+      "seri500": "Serie 500",
+      "seri1000": "Serie 1000"
     },
     "navHint": "Deine Sonderabzeichen",
     "navTitle": "Abzeichen",

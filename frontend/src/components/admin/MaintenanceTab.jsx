@@ -15,6 +15,7 @@ import {
 import { MaintenanceScreen, appIconSrc } from "../maintenance/MaintenanceUi";
 import "../../styles/maintenance.css";
 import { CHART, CHART_PAIRS, STATUS } from "./adminPalette.js";
+import { ADMIN_MODAL_FOCUS } from "../../lib/focusPolicy.js";
 
 const pad = (n) => String(n).padStart(2, "0");
 const PLATFORM_ICONS = { web: Globe, electron: Monitor, ios: Smartphone, android: Smartphone };
@@ -88,7 +89,7 @@ function Toggle({ on, onChange, label }) {
 }
 
 function Modal({ children, onClose }) {
-  const modalTrapRef = useModalFocusRef();
+  const modalTrapRef = useModalFocusRef(ADMIN_MODAL_FOCUS);
   useEffect(() => {
     const k = (e) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", k);

@@ -7,6 +7,7 @@ import useModalFocus from "../../hooks/useModalFocus";
 import OverlayPortal from "../ui/OverlayPortal";
 import { livePopupIcon } from "../../lib/livePopupIcons";
 import { sendPopupReceipt } from "../../lib/livePopupClient";
+import { ADMIN_MODAL_FOCUS } from "../../lib/focusPolicy.js";
 
 /**
  * The live popup a member sees (and the admin composer's preview).
@@ -38,7 +39,7 @@ function openCta(url) {
 export function AdminBroadcastPopupCard({ popup, onDismiss, onAck, onCta, preview = false, compact = false }) {
   const t = useT();
   const cardRef = useRef(null);
-  useModalFocus(Boolean(popup) && !preview, cardRef);
+  useModalFocus(Boolean(popup) && !preview, cardRef, ADMIN_MODAL_FOCUS);
   if (!popup) return null;
   const tone = SEVERITY_TONE[popup.severity] || SEVERITY_TONE.info;
   const title = popup.title || (popup.kind === "correction" ? t("livePopup.member.correction") : t("Message from Descall"));

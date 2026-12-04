@@ -26,6 +26,7 @@ import {
   useBugHunter, useCandidates, ConfirmButton, BugBanner, ConfirmSheet, UndoDialog, LeaderCard, CandidatesSheet, AdminBugCard, RowMark,
 } from "./BugHunterPanel.jsx";
 import { onlyConfirmed } from "./bhModel.js";
+import { ADMIN_MODAL_FOCUS } from "../../../lib/focusPolicy.js";
 
 /** The 10 sections the mockup sidebar lists, then "+N more sections". [id, label key, icon]. */
 export const FB3_NAV = [
@@ -336,8 +337,8 @@ function isMacLike() {
 }
 
 export default function AdminFeedbackV3({ socket, layout = "desktop", extraNav = [], onGoto, onClose, onOpenProfile, onUnread, embedded = false }) {
-  const modalTrapRef2 = useModalFocusRef();
-  const modalTrapRef = useModalFocusRef();
+  const modalTrapRef2 = useModalFocusRef(ADMIN_MODAL_FOCUS);
+  const modalTrapRef = useModalFocusRef(ADMIN_MODAL_FOCUS);
   const { t, locale } = useLocale();
   const phone = layout === "phone";
   const ipad = layout === "ipad";

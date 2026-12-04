@@ -11,6 +11,7 @@ import { formatAppDateTime, formatTimeAgo } from "../../lib/datetime";
 import { ConversationListSkeleton, MessageSkeleton } from "../ui/Skeleton";
 import OverlayPortal from "../ui/OverlayPortal.jsx";
 import "../../styles/admin-dm.css";
+import { ADMIN_MODAL_FOCUS } from "../../lib/focusPolicy.js";
 
 /**
  * DM inceleme (3.7.1). The list is metadata only (who, how many, when). The
@@ -27,7 +28,7 @@ export function canSubmitView(purpose, reason) {
 }
 
 function ViewReasonDialog({ conversation, onCancel, onSubmit, busy, error, t }) {
-  const modalTrapRef = useModalFocusRef();
+  const modalTrapRef = useModalFocusRef(ADMIN_MODAL_FOCUS);
   const [purpose, setPurpose] = useState("report");
   const [reason, setReason] = useState("");
   const [left, right] = conversation?.users || [];

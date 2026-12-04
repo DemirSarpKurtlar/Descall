@@ -9,6 +9,7 @@ import {
   RectangleHorizontal, Search, Send, Shield, ShoppingBag, Square, Timer, Trash2, Undo2, Unlock, X, Zap,
 } from "../../ui/Icon.jsx";
 import { ACTION_META, actionLabelParts, joinLabel } from "./agentOpsModel.js";
+import { ADMIN_MODAL_FOCUS } from "../../../lib/focusPolicy.js";
 
 const ICONS = {
   ban: Ban, timer: Timer, logout: LogOut, unlock: Unlock, coin: Coins, badge: CheckCircle, award: Award, gift: Gift,
@@ -107,7 +108,7 @@ export function Check3({ state, onClick, label, disabled = false }) {
 export function Dialog({ open, onClose, title, subtitle, icon, iconTone = "blue", wide = false, children, footer, busy = false, className = "", closeLabel }) {
   const ref = useRef(null);
   const titleId = useId();
-  useModalFocus(open, ref);
+  useModalFocus(open, ref, ADMIN_MODAL_FOCUS);
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (e) => {

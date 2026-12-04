@@ -171,6 +171,9 @@ export const BADGES_EN = {
     facebook: "Facebook",
     kk22: "KK22",
     ilkselam: "First Hello",
+    seri100: "Streak 100",
+    seri500: "Streak 500",
+    seri1000: "Streak 1000",
   },
   desc: {
     no001: "The first account ever on Descall. Only one person can hold it.",
@@ -211,5 +214,8 @@ export const BADGES_EN = {
     facebook: "If you know, you know. Not for sale, not on any code; only given by hand.",
     ilkselam: "People who shared their first Descall message with a real person.",
     kk22: "Only one person can hold it. If you know, you know.",
+    seri100: "People who wrote with a friend for 100 days in a row.",
+    seri500: "People who wrote with a friend for 500 days in a row.",
+    seri1000: "People who wrote with a friend for 1000 days in a row.",
   },
 };

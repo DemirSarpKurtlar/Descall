@@ -87,6 +87,8 @@ function fakeDb(rows) {
 
   // Admin middleware: 2FA required, step-up for changes.
   const mw = require("../middleware/adminSecondFactor");
+  // No passkey on this admin (test/adminStepUpPasskey.unit.test.cjs covers passkeys).
+  mw.__setPasskeyDepsForTests(() => ({ config: { enabled: true }, store: require("./passkeys/store").createMemoryStore() }));
   const { signStepUpToken, signToken } = require("../config/jwt");
   const run = async (fn, req) => { let status = 200; let body = null; let passed = false; const res = { status(c) { status = c; return res; }, json(b) { body = b; return res; }, set() { return res; } }; await fn(req, res, () => { passed = true; }); return { status, body, passed }; };
   const admin = { id: "a1", username: "admin", totp_secret_enc: null, totp_enabled_at: null, totp_recovery_hashes: [] };
@@ -122,7 +124,7 @@ function fakeDb(rows) {
   const auth = fs.readFileSync(path.join(__dirname, "../routes/auth.js"), "utf8");
   assert.equal((auth.match(/await secondFactorGate\(res, user\)/g) || []).length, 3, "password, Google, Apple");
   assert.match(auth, /twoFactor\.verifySecondFactor\(user\.id, code, \{ row: totpRow \}\)/);
-  assert.match(fs.readFileSync(path.join(__dirname, "../routes/admin.js"), "utf8"), /router\.use\(requireAuth, requireAdmin, adminRateLimit, requireAdmin2fa\);[\s\S]*router\.post\("\/step-up", stepUpHandler\);\nrouter\.use\(requireStepUp\);/);
+  assert.match(fs.readFileSync(path.join(__dirname, "../routes/admin.js"), "utf8"), /router\.use\(requireAuth, requireAdmin, adminRateLimit, requireAdmin2fa\);[\s\S]*router\.get\("\/step-up\/methods", stepUpMethodsHandler\);\nrouter\.post\("\/step-up\/passkey\/options", stepUpPasskeyOptionsHandler\);\nrouter\.post\("\/step-up", stepUpHandler\);\nrouter\.use\(requireStepUp\);/);
   for (const f of ["adminAntibot.js", "legacyFeedbackAdmin.js", "errors.js"]) {
     assert.match(fs.readFileSync(path.join(__dirname, "../routes", f), "utf8"), /requireAdmin2fa, requireStepUp/, f);
   }

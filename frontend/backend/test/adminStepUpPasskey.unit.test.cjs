@@ -27,8 +27,8 @@ const C = "33333333-3333-4333-8333-333333333333";
 
 let clock = Date.now();
 const config = readConfig({});
-let store = createMemoryStore();
-let service = createPasskeyService({ store, config, now: () => clock });
+const store = createMemoryStore();
+const service = createPasskeyService({ store, config, now: () => clock });
 let passkeysEnabled = true;
 let storeThrows = false;
 asf.__setPasskeyDepsForTests(() => ({
@@ -114,11 +114,9 @@ async function registerPasskey(soft, userId) {
   const softA = createSoftAuthenticator();
   const credA = await registerPasskey(softA, A);
   passkeysEnabled = false;
-  asf.__setPasskeyDepsForTests(asf.__passkeyDepsFnForTests || (() => ({ config: { ...config, enabled: passkeysEnabled }, store, service })));
   out = await chain(mkReq({ method: "GET", path: "/overview" }));
   assert.equal(out.body?.code, "ADMIN_2FA_REQUIRED", "passkeys off: a passkey does not count");
-  passkeysEnabled = true;
-  asf.__setPasskeyDepsForTests(() => ({ config: { ...config, enabled: passkeysEnabled }, store: storeThrows ? { available: async () => true, listByUser: async () => { throw Object.assign(new Error("db down"), { code: "DB_ERROR" }); } } : store, service }));
+  passkeysEnabled = true; // "false" is never cached, so the passkey counts at once
 
   // ---- passkey-only admin: panel opens, writes need the step-up ----------------------------
   out = await chain(mkReq({ method: "GET", path: "/overview" }));
@@ -230,7 +228,6 @@ async function registerPasskey(soft, userId) {
   // Passkey lookup fails for an admin without TOTP: reads go on, writes 503 (never waved through).
   twoFactor.loadTotp = TOTP_OFF;
   storeThrows = true;
-  asf.__setPasskeyDepsForTests(() => ({ config, store: { available: async () => true, listByUser: async () => { throw Object.assign(new Error("db down"), { code: "DB_ERROR" }); } }, service }));
   out = await chain(mkReq({ method: "PATCH", user: C }));
   assert.equal(out.passed, false);
   assert.equal(out.status, 503);

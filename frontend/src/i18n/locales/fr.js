@@ -2846,7 +2846,10 @@ export const nested = {
       "v1": "Personnes qui ont utilisé la version 1.0.",
       "yapimci": "Personnes qui créent du contenu pour Descall.",
       "yil1": "Comptes qui ont fêté leur premier anniversaire.",
-      "yilbasi26": "Personnes en ligne le soir du Nouvel An 2026."
+      "yilbasi26": "Personnes en ligne le soir du Nouvel An 2026.",
+      "seri100": "Celles et ceux qui ont écrit avec un ami 100 jours d'affilée.",
+      "seri500": "Celles et ceux qui ont écrit avec un ami 500 jours d'affilée.",
+      "seri1000": "Celles et ceux qui ont écrit avec un ami 1000 jours d'affilée."
     },
     "emptyOther": "{name} n'a pas encore de badge",
     "emptyOtherBody": "Les badges spéciaux sont offerts lors d'événements et avec des codes promo.",
@@ -2926,7 +2929,10 @@ export const nested = {
       "v1": "v1",
       "yapimci": "Créateur",
       "yil1": "1 an",
-      "yilbasi26": "Nouvel An 2027"
+      "yilbasi26": "Nouvel An 2027",
+      "seri100": "Série 100",
+      "seri500": "Série 500",
+      "seri1000": "Série 1000"
     },
     "navHint": "Tes badges spéciaux",
     "navTitle": "Badges",

@@ -2846,7 +2846,10 @@ export const nested = {
       "v1": "Quem usou a versão 1.0.",
       "yapimci": "Quem cria conteúdo para o Descall.",
       "yil1": "Contas que completaram um ano.",
-      "yilbasi26": "Quem estava online na véspera de Ano-Novo de 2026."
+      "yilbasi26": "Quem estava online na véspera de Ano-Novo de 2026.",
+      "seri100": "Quem conversou com um amigo por 100 dias seguidos.",
+      "seri500": "Quem conversou com um amigo por 500 dias seguidos.",
+      "seri1000": "Quem conversou com um amigo por 1000 dias seguidos."
     },
     "emptyOther": "{name} ainda não tem insígnias",
     "emptyOtherBody": "Insígnias especiais são dadas em eventos e com códigos promocionais.",
@@ -2926,7 +2929,10 @@ export const nested = {
       "v1": "v1",
       "yapimci": "Criador",
       "yil1": "1 Ano",
-      "yilbasi26": "Ano-Novo '27"
+      "yilbasi26": "Ano-Novo '27",
+      "seri100": "Sequência 100",
+      "seri500": "Sequência 500",
+      "seri1000": "Sequência 1000"
     },
     "navHint": "Suas insígnias especiais",
     "navTitle": "Insígnias",

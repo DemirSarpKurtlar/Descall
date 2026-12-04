@@ -14,6 +14,7 @@ import { copyText } from "../../lib/copyText.js";
 import { AlertTriangle, Check, Copy, RefreshCw, Search, X, Users, EyeOff, RotateCcw } from "../ui/Icon.jsx";
 import OverlayPortal from "../ui/OverlayPortal.jsx";
 import "../../styles/admin-errors.css";
+import { ADMIN_MODAL_FOCUS } from "../../lib/focusPolicy.js";
 
 const RANGES = ["24h", "7d", "30d"];
 const STATUSES = ["open", "resolved", "ignored", "all"];
@@ -59,7 +60,7 @@ function PlatformChips({ platforms, t }) {
 }
 
 function Detail({ fp, t, locale, onClose, onChanged }) {
-  const modalTrapRef = useModalFocusRef();
+  const modalTrapRef = useModalFocusRef(ADMIN_MODAL_FOCUS);
   const [data, setData] = useState(null);
   const [err, setErr] = useState("");
   const [note, setNote] = useState("");

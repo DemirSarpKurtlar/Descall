@@ -10,6 +10,7 @@ import OverlayPortal from "../ui/OverlayPortal.jsx";
 import { useLocale } from "../../context/LocaleContext";
 import { formatAppDateTime } from "../../lib/datetime";
 import "../../styles/admin-lens.css";
+import { ADMIN_MODAL_FOCUS } from "../../lib/focusPolicy.js";
 
 /**
  * Kullanıcının gözünden (3.7.2). Opened from the dossier: what this account can
@@ -100,7 +101,7 @@ function ServerRow({ s, t, locale }) {
 }
 
 export default function UserLens({ userId, onClose }) {
-  const modalTrapRef = useModalFocusRef();
+  const modalTrapRef = useModalFocusRef(ADMIN_MODAL_FOCUS);
   const { t, locale } = useLocale();
   const [data, setData] = useState(null);
   const [err, setErr] = useState("");
