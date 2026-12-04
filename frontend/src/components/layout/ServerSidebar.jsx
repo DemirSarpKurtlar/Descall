@@ -167,6 +167,18 @@ export default function ServerSidebar({
     };
   }, [socket, t]);
 
+  // "İlk gün planı" (Başla page header pill): open the same add-friend sheet as the + button.
+  useEffect(() => {
+    const onOpenAdd = () => {
+      setAddTab("friend");
+      setAddError("");
+      setAddSuccess("");
+      setShowAddModal(true);
+    };
+    window.addEventListener("descall:open-add-friend", onOpenAdd);
+    return () => window.removeEventListener("descall:open-add-friend", onOpenAdd);
+  }, []);
+
   const fetchSuggestions = async () => {
     setSuggestionsLoading(true);
     setSuggestionsError("");
@@ -432,7 +444,7 @@ export default function ServerSidebar({
         {/* Content */}
         <div className="sidebar-content">
           <PullToRefresh enabled={isMobile} onRefresh={refreshList}>
-          {(activeView === "chat" || activeView === "dms") && <OnbListSlot isMobile={isMobile} />}
+          {(activeView === "chat" || activeView === "dms") && <OnbListSlot isMobile={isMobile} homeActive={!activeDmUser && !activeGroup} onHome={() => onDmSelect?.(null)} />}
           {/* Growth 3B "Arkadaştan çağrı": nothing unless a friend has been away a week. */}
           {activeView === "chat" && <WinbackCallCard compact={!isMobile} />}
           {(activeView === "chat" || activeView === "dms") && !(onboarding?.active && friendsLoaded && !filteredDms.length) && (

@@ -100,7 +100,7 @@ const app = rd("../App.jsx");
 const slots = rd("../components/onboarding/slots.jsx");
 assert.match(chat, /<OnbMainSlot isMobile=\{isMobile\} \/>/);
 assert.match(chat, /<OnbJoinedSlot channelId=\{activeChannel\?\.id\} \/>/);
-assert.match(side, /<OnbListSlot isMobile=\{isMobile\} \/>/);
+assert.match(side, /<OnbListSlot isMobile=\{isMobile\}[^\n]*\/>/);
 assert.match(side, /<OnbFriendsSlot isMobile=\{isMobile\} \/>/);
 assert.match(app, /<OnboardingProvider[\s\S]*<AppLayout[\s\S]*<\/AppLayout>\s*<\/OnboardingProvider>/);
 assert.match(slots, /lazy\(\(\) => import\("\.\/StartDashboard"\)\)/);

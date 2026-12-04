@@ -377,4 +377,15 @@ export const API_RU = {
   "This account is already linked to another Descall account.": "Этот аккаунт уже привязан к другому аккаунту Descall.",
   "Keep at least one way to sign in. Set a password or link another account first.": "Оставьте хотя бы один способ входа. Сначала задайте пароль или привяжите другой аккаунт.",
   "This sign-in is not linked.": "Этот способ входа не привязан.",
+  // First-week plan (team link, evening plan), Dec 2026.
+  "Bad code.": "Неверный код.",
+  "This is your own link.": "Это ваша собственная ссылка.",
+  "Only for new accounts.": "Только для новых аккаунтов.",
+  "Another invite brought you in.": "Вас привело другое приглашение.",
+  "Add the inviter first.": "Сначала добавьте того, кто вас пригласил.",
+  "No team link yet.": "Ссылки команды пока нет.",
+  "Add a friend first.": "Сначала добавьте друга.",
+  "Pick 20:00, 21:00 or 22:00.": "Выберите 20:00, 21:00 или 22:00.",
+  "No plan yet.": "Плана пока нет.",
+  "Bad group id.": "Неверный ID группы.",
 };

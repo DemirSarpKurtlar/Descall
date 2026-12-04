@@ -23,8 +23,8 @@ export function OnbMainSlot({ isMobile, fallback = null }) {
   );
 }
 
-/** Chats list: the checklist block (desktop) or the phone dashboard above the conversations. */
-export function OnbListSlot({ isMobile }) {
+/** Chats list: the "Başla" row (desktop) or the phone plan above the conversations. */
+export function OnbListSlot({ isMobile, homeActive = true, onHome }) {
   const o = useOnboarding();
   if (!o?.inWindow || (!o.active && !o.hidden)) return null;
   if (isMobile && o.active) {
@@ -36,7 +36,7 @@ export function OnbListSlot({ isMobile }) {
   }
   return (
     <Suspense fallback={null}>
-      <StartSidebar />
+      <StartSidebar homeActive={homeActive} onHome={onHome} />
     </Suspense>
   );
 }

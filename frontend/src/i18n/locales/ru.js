@@ -24,6 +24,7 @@ import { PLUS2_RU } from "./plus2.ru.js";
 import { DIR_RU, DIR_API_RU } from "./dir.ru.js";
 import { PUBPAGE_RU } from "./pubpage.ru.js";
 import { ONB_RU } from "./onb.ru.js";
+import { FW_RU } from "./fw.ru.js";
 import { BHUNT_RU } from "./bhunt.ru.js";
 import { BAN_RU } from "./ban.ru.js";
 import { IOS_SHARE_RU } from "./iosShare.ru.js";
@@ -98,6 +99,7 @@ export const nested = {
   "dir": DIR_RU,
   "pubpage": PUBPAGE_RU,
   "onb": ONB_RU,
+  "fw": FW_RU,
   "bhunt": BHUNT_RU,
   "ban": BAN_RU,
   "iosShare": IOS_SHARE_RU,
