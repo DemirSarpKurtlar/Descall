@@ -551,5 +551,22 @@ export const PASSKEY_ES = {
     "alreadyConfirmed": "Este aviso ya se respondió: \"Fui yo\".",
     "openApp": "Ir a Descall",
     "changePassword": "Entrar y cambiar la contraseña"
+  },
+  "admin": {
+    "title": "Confirma que eres tú",
+    "lead": "Los cambios de administración necesitan una confirmación rápida con tu llave de acceso.",
+    "waiting": "Esperando tu llave de acceso…",
+    "usePasskey": "Usar mi llave de acceso",
+    "useCode": "Usar un código en su lugar",
+    "retry": "Reintentar",
+    "noPasskeyHere": "En esta app o navegador las llaves de acceso no pueden confirmar cambios de administración. Abre el Panel de administración en un navegador compatible con llaves de acceso o activa la app de autenticación en Ajustes > Seguridad.",
+    "gateTitle": "Añade un segundo paso al Panel de administración",
+    "gateLead": "El Panel de administración necesita una llave de acceso o una app de autenticación antes de abrirse. Configura cualquiera de las dos.",
+    "gatePasskey": "Llave de acceso",
+    "gatePasskeyLead": "Confirma los cambios de administración con tu huella, tu cara o el PIN del dispositivo.",
+    "gateAddPasskey": "Añadir llave de acceso",
+    "gateTotp": "App de autenticación",
+    "gateTotpLead": "Confirma los cambios de administración con un código de 6 dígitos.",
+    "gateUnavailable": "No se puede añadir una llave de acceso en este dispositivo. Usa la app de autenticación o añade una llave desde otro dispositivo."
   }
 };

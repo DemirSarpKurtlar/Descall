@@ -551,5 +551,22 @@ export const PASSKEY_DE = {
     "alreadyConfirmed": "Diese Warnung wurde schon beantwortet: \"Das war ich\".",
     "openApp": "Zu Descall",
     "changePassword": "Anmelden und Passwort ändern"
+  },
+  "admin": {
+    "title": "Bestätige, dass du es bist",
+    "lead": "Admin-Änderungen brauchen eine kurze Bestätigung mit deinem Passkey.",
+    "waiting": "Warte auf deinen Passkey…",
+    "usePasskey": "Mit Passkey bestätigen",
+    "useCode": "Stattdessen einen Code verwenden",
+    "retry": "Erneut versuchen",
+    "noPasskeyHere": "In dieser App oder diesem Browser können Passkeys keine Admin-Änderungen bestätigen. Öffne das Admin-Panel in einem Browser mit Passkey-Unterstützung oder schalte die Authenticator-App unter Einstellungen > Sicherheit ein.",
+    "gateTitle": "Füge dem Admin-Panel einen zweiten Schritt hinzu",
+    "gateLead": "Das Admin-Panel braucht einen Passkey oder eine Authenticator-App, bevor es sich öffnet. Richte eins von beiden ein.",
+    "gatePasskey": "Passkey",
+    "gatePasskeyLead": "Bestätige Admin-Änderungen mit Fingerabdruck, Gesicht oder Geräte-PIN.",
+    "gateAddPasskey": "Passkey hinzufügen",
+    "gateTotp": "Authenticator-App",
+    "gateTotpLead": "Bestätige Admin-Änderungen mit einem 6-stelligen Code.",
+    "gateUnavailable": "Auf diesem Gerät kann kein Passkey hinzugefügt werden. Nutze die Authenticator-App oder füge einen Passkey auf einem anderen Gerät hinzu."
   }
 };

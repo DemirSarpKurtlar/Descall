@@ -51,7 +51,7 @@ export default function PerfQueryBar({ tokens, onChange, onPick, facets, labels,
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) {
           e.preventDefault();
-          inputRef.current?.focus();
+          inputRef.current?.focus(); // focus-ok: the person tapped the field's own box
         }
       }}
       data-testid={testId}

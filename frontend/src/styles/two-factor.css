@@ -178,6 +178,17 @@
 .tfa-gate h2 { margin: 6px 0 0; font-size: 20px; font-weight: 700; color: var(--text-0, #fff); }
 .tfa-gate p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--text-muted, rgba(255,255,255,.65)); }
 .tfa-gate-card { width: 100%; margin-top: 12px; text-align: left; }
+.tfa-gate-option {
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--border-subtle, rgba(255,255,255,.1));
+  background: var(--surface-1, rgba(255,255,255,.04));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tfa-gate-option h3 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 650; color: var(--text-0, #fff); }
+.tfa-gate-option > .us-btn { align-self: flex-start; }
 
 /* The setup / code sheets open from Ayarlar (z 100001) and the admin panel:
    always above them (web's shared Modal sits at 12000). */

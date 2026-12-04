@@ -9,8 +9,8 @@ import "../../styles/dm-streak-list.css";
  * DM serisi capsule for list rows (owner pick B + C, docs/design/dm-streak/): a pill tinted with
  * the flame's colours, the flame and the day count. From draft C a thin ring around the flame
  * fills toward the next milestone (`ring`). Risk (from 20:00 Istanbul, today not done) = orange
- * capsule + small hourglass; broken but restorable = grey burnt flame, struck count and the
- * "Kurtar · 26 sa" hint. Days 1-2 draw the small "kor" flame (tier 0). Rows are buttons, so the
+ * capsule + small hourglass; broken but restorable = grey burnt flame and the "Kurtar · 26 sa"
+ * hint. Days 1-2 draw the small "kor" flame (tier 0). Rows are buttons, so the
  * capsule is a labelled image, never its own control. No emoji; motion = the hourglass turning a
  * few times when the risk starts, nothing at rest.
  */
@@ -80,7 +80,8 @@ export function StreakCapsuleView({ badge, restoreMs = 0, ring = false, size = "
         ) : null}
         <StreakFlame tier={broken ? 0 : tier} size={flamePx} burnt={broken} />
       </span>
-      {broken ? <s className="dmsx-cap-n">{count}</s> : <b className="dmsx-cap-n">{count}</b>}
+      {/* Broken: draft B shows only the burnt flame and the restore hint (the lost count is in the label). */}
+      {broken ? null : <b className="dmsx-cap-n">{count}</b>}
       {risk ? (
         <span className="dmsx-cap-hg" aria-hidden="true">
           <HourglassIcon size={size === "sm" ? 9 : 10} animate />

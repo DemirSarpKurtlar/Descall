@@ -4,8 +4,8 @@
  * poke bubble. The server decides every count (lib/dmStreakModel.js re-reads a view at "now");
  * this file only derives what to draw from a view and the loaded messages.
  */
-import { MILESTONES, nextMilestone, prevMilestone, RISK_HOUR, POKE_GAP_MS } from "../../lib/dmStreakModel";
-import { trAccusative, trDative, trGenitive } from "../../lib/trSuffix";
+import { MILESTONES, nextMilestone, prevMilestone, RISK_HOUR, POKE_GAP_MS } from "../../lib/dmStreakModel.js";
+import { trAccusative, trDative, trGenitive } from "../../lib/trSuffix.js";
 
 const IST_OFFSET_MS = 3 * 3600000;
 const DAY_MS = 86400000;

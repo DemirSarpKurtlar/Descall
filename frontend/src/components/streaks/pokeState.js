@@ -4,8 +4,8 @@
  * Fed by sendPoke() and by the server's POKE_RATE_LIMITED refusal (retryAfterMs).
  */
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { POKE_GAP_MS } from "../../lib/dmStreakModel";
-import { pokeCooldownLeft } from "./streakUi";
+import { POKE_GAP_MS } from "../../lib/dmStreakModel.js";
+import { pokeCooldownLeft } from "./streakUi.js";
 
 const lastAt = new Map();
 const listeners = new Set();

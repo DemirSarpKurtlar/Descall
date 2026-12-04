@@ -70,19 +70,13 @@
 }
 .dmsx-cap.is-sm .dmsx-cap-hg { width: 13px; height: 13px; }
 
-/* Broken but restorable: grey, struck count, brand-blue restore hint. */
+/* Broken but restorable: grey burnt flame and the brand-blue restore hint. */
 .dmsx-cap.is-broken {
   background: color-mix(in srgb, var(--text-0, #fff) 6%, transparent);
   border-color: color-mix(in srgb, var(--text-0, #fff) 14%, transparent);
   box-shadow: none;
   padding-right: 7px;
   gap: 4px;
-}
-.dmsx-cap.is-broken .dmsx-cap-n {
-  color: var(--text-muted, #8a90a8);
-  text-decoration: line-through;
-  text-decoration-thickness: 1.5px;
-  font-weight: 700;
 }
 .dmsx-cap-rx {
   display: inline-flex;
@@ -156,7 +150,7 @@ html.a11y-solid .dmsx-best { background: color-mix(in srgb, var(--b) 22%, var(--
 .dmsx-best.uhc3-streak { margin: 12px 12px 0; }
 /* Profile window (desktop card) and the phone profile sheet. */
 .dmsx-best.user-profile-streak { margin: 0 0 12px; }
-.dmsx-best.pfs-streak { margin: 14px 16px 0; }
+.dmsx-best.pfs-streak { margin: 14px 0 0; }
 
 /* ---- Ayarlar › Seri ve görevler: "DM serisi" card (DmStreakSettingsCard) ------------------- */
 .dmsx-set {

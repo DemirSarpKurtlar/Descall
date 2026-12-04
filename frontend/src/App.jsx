@@ -1,5 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { attachDmStreakSocket, refreshDmStreaks } from "./lib/dmStreakStore";
+import { attachDmStreakSocket, refreshDmStreaks, resetDmStreaks } from "./lib/dmStreakStore";
+import { notePokeRefused, clearPoke, _resetPokeState } from "./components/streaks/pokeState.js";
+import { mmss } from "./components/streaks/streakUi.js";
 import ReengageBridge from "./components/reengage/ReengageBridge.jsx";
 import VoiceStabilityLayer from "./components/voice/VoiceStabilityLayer.jsx";
 import { isDesktopShell } from "./lib/desktopShell.js";
@@ -241,6 +243,7 @@ const AppLayout = memoStableProps(AppLayoutView, "AppLayout");
 const CallTapCard = memoStableProps(CallTapCardView, "CallTapCard");
 const SpecialBadgeHost = memoStableProps(SpecialBadgeHostView, "SpecialBadgeHost");
 const CallCoinSummaryHost = lazy(() => import("./components/descoin/CallCoinSummaryHost.jsx"));
+const StreakCelebrationHost = lazy(() => import("./components/streaks/StreakCelebrationHost.jsx"));
 // Davet Merkezi (growth phase 4, 4A): dashboard host + the /r/<username> invite landing.
 const InviteCenterHost = lazy(() => import("./components/invites/InviteCenterHost.jsx"));
 const FriendInviteLanding = lazy(() => import("./components/invites/FriendInviteLanding.jsx"));
@@ -2378,7 +2381,22 @@ export default function App() {
       setDmHasMore(!!hasMore);
     });
 
-    socket.on("dm:error", ({ message, tempId, toUserId, messageId } = {}) => {
+    socket.on("dm:error", ({ message, tempId, toUserId, messageId, code, poke, retryAfterMs } = {}) => {
+      // DM serisi "Dürt" refusals carry a code and no message (components/streaks/pokeState.js).
+      if (poke) {
+        if (code === "POKE_RATE_LIMITED") {
+          notePokeRefused(toUserId, retryAfterMs);
+          toast(t("dms.poke.errRate", { time: mmss(retryAfterMs) }), "info");
+        } else if (code === "NOT_FRIENDS") {
+          clearPoke(toUserId);
+          toast(t("dms.poke.errFriends"), "error");
+        } else {
+          clearPoke(toUserId);
+          if (message) toast(message, "error");
+          else toast(t("dms.poke.errOffline"), "error");
+        }
+        return;
+      }
       if (tempId && toUserId) {
         setDmByUserId((prev) => {
           const cur = prev[toUserId] ?? [];
@@ -3552,6 +3570,8 @@ export default function App() {
 
   const handleLogout = () => {
     chatCacheLiveRef.current = false;
+    resetDmStreaks();
+    _resetPokeState();
     // Bump epoch so any in-flight getMe/socket reconnect cannot restore the session.
     sessionEpochRef.current += 1;
     const epoch = sessionEpochRef.current;
@@ -6039,6 +6059,12 @@ export default function App() {
         {me?.id && afterBoot ? (
           <Suspense fallback={null}>
             <CallCoinSummaryHost socket={socketApi} meId={me.id} onNavigate={navigate} />
+          </Suspense>
+        ) : null}
+
+        {me?.id && afterBoot ? (
+          <Suspense fallback={null}>
+            <StreakCelebrationHost friends={friends} onNavigate={navigate} />
           </Suspense>
         ) : null}
 

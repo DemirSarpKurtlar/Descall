@@ -218,10 +218,16 @@ struct ConversationRow: View {
                     Spacer(minLength: 2)
                     Text(WatchTime.short(c.at)).font(.system(size: 11)).foregroundStyle(DS.ink2)
                 }
-                Text(c.preview.isEmpty ? " " : c.preview)
-                    .font(.system(size: 12))
-                    .foregroundStyle(DS.ink2)
-                    .lineLimit(1)
+                HStack(spacing: 4) {
+                    Text(c.preview.isEmpty ? " " : c.preview)
+                        .font(.system(size: 12))
+                        .foregroundStyle(DS.ink2)
+                        .lineLimit(1)
+                    if let streak = c.streak {
+                        Spacer(minLength: 2)
+                        StreakChip(streak: streak)
+                    }
+                }
             }
         }
         .padding(.horizontal, 9)
@@ -229,6 +235,28 @@ struct ConversationRow: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .glass(16)
         .contentShape(Rectangle())
+    }
+}
+
+/// DM serisi on a chat row: orange flame + day count; an hourglass while today is still open
+/// after the evening (risk). SF Symbols only, no emoji.
+struct StreakChip: View {
+    var streak: WatchStreak
+
+    var body: some View {
+        HStack(spacing: 2) {
+            Image(systemName: streak.risk ? "hourglass" : "flame.fill")
+                .font(.system(size: 10, weight: .semibold))
+            Text("\(streak.count)")
+                .font(.system(size: 11, weight: .bold))
+                .monospacedDigit()
+        }
+        .foregroundStyle(Color.orange)
+        .padding(.horizontal, 5)
+        .padding(.vertical, 1)
+        .background(Capsule().fill(Color.orange.opacity(streak.risk ? 0.24 : 0.16)))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(streak.risk ? L.streakRisk(streak.count) : L.streakDays(streak.count))
     }
 }
 

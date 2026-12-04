@@ -52,7 +52,7 @@ export default function PokeButton({ socket, peerId, peerName = "", variant = "h
 
   if (variant === "header" && !prominent) {
     return (
-      <button type="button" className={`icon-btn ${cls}`} onClick={poke} disabled={waiting} title={title} aria-label={title}>
+      <button type="button" className={`icon-btn dms-poke-icon${waiting ? " is-wait" : ""}`} onClick={poke} disabled={waiting} title={title} aria-label={title}>
         <PokeHandIcon size={20} />
         {waiting ? <span className="dms-poke-wait-dot" aria-hidden="true" /> : null}
       </button>

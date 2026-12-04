@@ -123,5 +123,9 @@ export function focusInitial(root, opts = {}) {
   return target;
 }
 
-/** hooks/useModalFocus options for admin dialogs: never the keyboard on touch devices. */
-export const ADMIN_MODAL_FOCUS = Object.freeze({ allowTextFocus: () => shouldAutoFocusText() });
+/**
+ * hooks/useModalFocus options for admin dialogs: never the keyboard on touch devices, and the
+ * "first focusable" fallback never picks a text field (a drawer or thread opens on its controls;
+ * a field the person asked for marks itself with autoFocus={autoFocusText()} / data-autofocus).
+ */
+export const ADMIN_MODAL_FOCUS = Object.freeze({ allowTextFocus: () => shouldAutoFocusText(), textFallback: false });

@@ -26,7 +26,7 @@ import { LANG_ROWS, PLACEHOLDERS, campaignSub, rateLabel, openRateTone, splitTok
 import { useModalFocusRef } from "../../../hooks/useModalFocus.js";
 import GlassCheckbox from "../../ui/GlassCheckbox.jsx";
 import "../../../styles/reengage.css";
-import { autoFocusText, ADMIN_MODAL_FOCUS } from "../../../lib/focusPolicy.js";
+import { focusTextField, autoFocusText, ADMIN_MODAL_FOCUS } from "../../../lib/focusPolicy.js";
 
 /** The app name as iOS prints it on a notification (same in every language). */
 const APP_LABEL = "DESCALL";
@@ -44,7 +44,7 @@ export function ReasonDialog({ title, body, confirmLabel, danger = false, needRe
   const ref = useRef(null);
   const trapRef = useModalFocusRef(ADMIN_MODAL_FOCUS);
   useEffect(() => {
-    ref.current?.focus();
+    focusTextField(ref.current);
     const onKey = (e) => e.key === "Escape" && !busy && onClose();
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);

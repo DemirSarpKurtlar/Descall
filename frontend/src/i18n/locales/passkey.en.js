@@ -551,5 +551,22 @@ export const PASSKEY_EN = {
     "alreadyConfirmed": "This alert was already answered: \"It was me\".",
     "openApp": "Go to Descall",
     "changePassword": "Sign in and change your password"
+  },
+  "admin": {
+    "title": "Confirm it is you",
+    "lead": "Admin changes need a quick confirmation with your passkey.",
+    "waiting": "Waiting for your passkey…",
+    "usePasskey": "Use my passkey",
+    "useCode": "Use a code instead",
+    "retry": "Try again",
+    "noPasskeyHere": "Passkeys can't confirm admin changes in this app or browser. Open the Admin Panel in a browser that supports passkeys, or turn on the authenticator app in Settings > Security.",
+    "gateTitle": "Add a second step to the Admin Panel",
+    "gateLead": "The Admin Panel needs a passkey or an authenticator app before it opens. Set up either one.",
+    "gatePasskey": "Passkey",
+    "gatePasskeyLead": "Confirm admin changes with your fingerprint, face or device PIN.",
+    "gateAddPasskey": "Add a passkey",
+    "gateTotp": "Authenticator app",
+    "gateTotpLead": "Confirm admin changes with a 6-digit code.",
+    "gateUnavailable": "Passkeys can't be added on this device. Use the authenticator app, or add a passkey from another device."
   }
 };

@@ -17,5 +17,132 @@ export const DMS_EN = {
     "dawn": "Dawn",
     "prism": "Prism",
     "legend": "Legend"
+  },
+  "days": "{n, plural, one {# day} other {# days}}",
+  "dur": {
+    "hm": "{h} h {m} min",
+    "m": "{m} min"
+  },
+  "chip": {
+    "aria": "Streak with {name}: {n, plural, one {# day} other {# days}}. Open the streak card",
+    "restoreAria": "Your {n}-day streak with {name} went out. Open to restore it",
+    "restore": "Restore · {h} h",
+    "toNext": "{left, plural, one {# day} other {# days}} to {milestone}",
+    "close": "{left, plural, one {# day} other {# days}} to {milestone}!"
+  },
+  "risk": {
+    "title": "Your {n}-day streak with {name} is about to end",
+    "peer": "{name} hasn't written today",
+    "me": "You haven't written today",
+    "both": "Neither of you has written today",
+    "ends": "the day ends at 00:00, {left} left"
+  },
+  "poke": {
+    "label": "Poke",
+    "labelName": "Poke {name}",
+    "again": "Poke back",
+    "wait": "You can poke again in {time}",
+    "stamp": "POKE",
+    "inTitle": "{name} poked you",
+    "outTitle": "You poked {name}",
+    "outTitleAnon": "You sent a poke",
+    "sub": "A poke counts for today's streak",
+    "sent": "You poked {name}",
+    "errFriends": "You can only poke friends",
+    "errRate": "Wait {time} before poking again",
+    "errOffline": "The poke could not be sent. Check your connection.",
+    "preview": "Poke"
+  },
+  "today": {
+    "title": "Today's card",
+    "waitingPeer": "Waiting for {name} to write",
+    "waitingMe": "Your turn: write today",
+    "waitingBoth": "Neither of you has written yet",
+    "you": "You · {time}",
+    "them": "{name} · {time}",
+    "hide": "Hide for today"
+  },
+  "card": {
+    "label": "Streak with {name}",
+    "since": "Since {date}",
+    "left": "{time} left today",
+    "doneToday": "Today is done",
+    "rewardAt": "at {milestone} days",
+    "brokenNote": "Your {n}-day streak with {name} went out. You can still restore it.",
+    "restoreCta": "Restore",
+    "today": "Today",
+    "you": "You",
+    "waiting": "Not yet",
+    "wroteMe": "Wrote at {time}",
+    "wrotePeer": "Wrote at {time}",
+    "wroteMeToday": "Wrote today",
+    "wrotePeerToday": "Wrote today",
+    "bridgeLit": "You both wrote today, the flame is lit",
+    "bridgeWait": "The flame lights up when you both write",
+    "milestones": "Milestones",
+    "countdownLeft": "{left, plural, one {# day} other {# days}} left",
+    "last30": "Last 30 days",
+    "stats": {
+      "started": "Started",
+      "best": "Best",
+      "restores": "Free restores",
+      "reward": "Next reward"
+    },
+    "restoresValue": "{n} left",
+    "rules": "How it works",
+    "rulesBody": "When both of you write at least once on the same day (Istanbul time), the streak grows by one day. A poke counts too.\nFrom 20:00 the day is at risk if one of you has not written yet.\nIf a day is missed the flame goes out. You then have 48 hours to restore it: one free restore a month (3 with Descall+), after that 100 DesCoin.\nEvery milestone pays DesCoin to both of you. 100, 500 and 1000 days also give a badge.",
+    "collection": "Milestone collection",
+    "collectionCount": "{open} / {total}",
+    "close": "Close",
+    "ember": "Days 1 to 2: ember"
+  },
+  "coll": {
+    "sub": "{open} of {total} unlocked with {name}",
+    "dayUnit": "{n, plural, one {day} other {days}}",
+    "unlocked": "Unlocked",
+    "locked": "Locked",
+    "progress": "{n} / {m}"
+  },
+  "cel": {
+    "label": "Streak milestone",
+    "head": "{n} days with {name}!",
+    "tier": "New flame: {tier}",
+    "sub": "You and {name} wrote to each other {n} days in a row.",
+    "coins": "+{coins} DesCoin",
+    "both": "For both of you",
+    "badge": "{milestone} day badge",
+    "badgeSub": "Added to your badges",
+    "equip": "Wear the badge",
+    "back": "Back to the chat",
+    "next": "Next: {milestone} days, the {tier} flame"
+  },
+  "restore": {
+    "label": "Restore the streak",
+    "title": "The flame went out",
+    "body": "Your {n}-day streak with {name} broke on {date}.",
+    "bodyNoDate": "Your {n}-day streak with {name} broke.",
+    "hours": "hours",
+    "minutes": "minutes",
+    "timeLeft": "Time left to restore",
+    "free": "Free restore",
+    "freeTag": "{n} left",
+    "freeSub": "Resets every month",
+    "freeNone": "Used up this month",
+    "coin": "{price} DesCoin",
+    "coinSub": "Restore right away",
+    "balance": "Balance: {balance}",
+    "cta": "Relight the streak · {n, plural, one {# day} other {# days}}",
+    "plus": "Descall+ adds 2 free restores a month",
+    "done": "The streak is back: {n, plural, one {# day} other {# days}}",
+    "err": {
+      "payment_required": "No free restore left this month. Pick DesCoin to restore.",
+      "insufficient_balance": "Not enough DesCoin.",
+      "expired": "The 48 hours are over, this streak can no longer be restored.",
+      "not_restorable": "This streak cannot be restored.",
+      "not_friends": "You can only restore a streak with a friend.",
+      "rate_limited": "Too many tries. Wait a moment and try again.",
+      "wallet_frozen": "Your wallet is frozen, DesCoin cannot be spent.",
+      "failed": "Restoring did not work. Try again."
+    }
   }
 };

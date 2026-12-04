@@ -26,7 +26,7 @@ import {
   useBugHunter, useCandidates, ConfirmButton, BugBanner, ConfirmSheet, UndoDialog, LeaderCard, CandidatesSheet, AdminBugCard, RowMark,
 } from "./BugHunterPanel.jsx";
 import { onlyConfirmed } from "./bhModel.js";
-import { autoFocusText, ADMIN_MODAL_FOCUS } from "../../../lib/focusPolicy.js";
+import { focusTextField, autoFocusText, ADMIN_MODAL_FOCUS } from "../../../lib/focusPolicy.js";
 
 /** The 10 sections the mockup sidebar lists, then "+N more sections". [id, label key, icon]. */
 export const FB3_NAV = [
@@ -238,7 +238,7 @@ function Composer({ onSend, busy }) {
           onClose={() => setMenu(false)}
           items={QUICK_REPLIES.map((key) => {
             const q = t(key);
-            return { key, label: q, onPick: () => { setText(q); ta.current?.focus(); } };
+            return { key, label: q, onPick: () => { setText(q); focusTextField(ta.current); } };
           })}
         />
       ) : null}

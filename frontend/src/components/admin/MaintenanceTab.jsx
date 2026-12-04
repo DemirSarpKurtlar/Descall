@@ -15,7 +15,7 @@ import {
 import { MaintenanceScreen, appIconSrc } from "../maintenance/MaintenanceUi";
 import "../../styles/maintenance.css";
 import { CHART, CHART_PAIRS, STATUS } from "./adminPalette.js";
-import { autoFocusText, ADMIN_MODAL_FOCUS } from "../../lib/focusPolicy.js";
+import { focusTextField, autoFocusText, ADMIN_MODAL_FOCUS } from "../../lib/focusPolicy.js";
 
 const pad = (n) => String(n).padStart(2, "0");
 const PLATFORM_ICONS = { web: Globe, electron: Monitor, ios: Smartphone, android: Smartphone };
@@ -216,7 +216,7 @@ export default function MaintenanceTab({ socket }) {
 
   const focusField = (ref) => {
     formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    setTimeout(() => ref.current?.focus({ preventScroll: true }), 250);
+    setTimeout(() => focusTextField(ref.current), 250);
   };
 
   if (!data && loadErr) {

@@ -551,5 +551,22 @@ export const PASSKEY_PT_BR = {
     "alreadyConfirmed": "Este alerta já foi respondido: \"Fui eu\".",
     "openApp": "Ir para o Descall",
     "changePassword": "Entrar e trocar a senha"
+  },
+  "admin": {
+    "title": "Confirme que é você",
+    "lead": "Mudanças de administração precisam de uma confirmação rápida com sua chave de acesso.",
+    "waiting": "Aguardando sua chave de acesso…",
+    "usePasskey": "Usar minha chave de acesso",
+    "useCode": "Usar um código",
+    "retry": "Tentar de novo",
+    "noPasskeyHere": "Neste app ou navegador, chaves de acesso não podem confirmar mudanças de administração. Abra o Painel de administração em um navegador compatível com chaves de acesso ou ative o app autenticador em Configurações > Segurança.",
+    "gateTitle": "Adicione uma segunda etapa ao Painel de administração",
+    "gateLead": "O Painel de administração precisa de uma chave de acesso ou de um app autenticador antes de abrir. Configure qualquer um dos dois.",
+    "gatePasskey": "Chave de acesso",
+    "gatePasskeyLead": "Confirme mudanças de administração com sua digital, seu rosto ou o PIN do aparelho.",
+    "gateAddPasskey": "Adicionar chave de acesso",
+    "gateTotp": "App autenticador",
+    "gateTotpLead": "Confirme mudanças de administração com um código de 6 dígitos.",
+    "gateUnavailable": "Não é possível adicionar uma chave de acesso neste aparelho. Use o app autenticador ou adicione uma chave em outro aparelho."
   }
 };

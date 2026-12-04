@@ -51,6 +51,9 @@ eq(L.t("maintMessage"), "Kısa bir bakım yapıyoruz. Birazdan geri döneceğiz.
 eq(L.plural("openCount", 1), "1 açık rapor", "tr count")
 eq(L.plural("errorStats", 4, ["count": "12"]), "12 kez · 4 kişi", "tr error stats")
 check(L.isTurkish, "isTurkish")
+// DM serisi on chat rows (accessibility label of the flame chip).
+eq(L.streakDays(12), "Seri: 12 gün", "tr streak")
+eq(L.streakRisk(3), "Seri: 3 gün, bitmek üzere", "tr streak risk")
 // 3.7.33 copy.
 let t0 = Date(timeIntervalSince1970: 1_800_000_000)
 eq(L.updated(t0, now: t0.addingTimeInterval(20)), "Güncellendi · az önce", "tr updated now")
@@ -77,6 +80,8 @@ eq(L.ago(t0, now: t0.addingTimeInterval(86400)), "1 day ago", "en 1 day")
 L.adopt(phoneLocale: "ru")
 eq(L.members(5), "5 участников", "ru many members")
 eq(L.members(3), "3 участника", "ru few members")
+eq(L.streakDays(5), "Серия: 5 дней", "ru many streak")
+eq(L.streakDays(21), "Серия: 21 день", "ru one streak")
 
 L.adopt(phoneLocale: "ru")
 eq(L.plural("hits", 3), "3 блокировки", "ru few")

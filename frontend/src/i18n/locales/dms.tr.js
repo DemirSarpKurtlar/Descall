@@ -17,5 +17,132 @@ export const DMS_TR = {
     "dawn": "Şafak",
     "prism": "Prizma",
     "legend": "Efsane"
+  },
+  "days": "{n} gün",
+  "dur": {
+    "hm": "{h} sa {m} dk",
+    "m": "{m} dk"
+  },
+  "chip": {
+    "aria": "{name} ile seri: {n} gün. Seri kartını aç",
+    "restoreAria": "{name} ile {n} günlük serin söndü. Kurtarmak için aç",
+    "restore": "Kurtar · {h} sa",
+    "toNext": "{milestoneDat} {left} gün",
+    "close": "{milestone} güne {left} gün!"
+  },
+  "risk": {
+    "title": "{name} ile {n} günlük serin bitmek üzere",
+    "peer": "{name} bugün henüz yazmadı",
+    "me": "Bugün henüz yazmadın",
+    "both": "Bugün ikiniz de yazmadınız",
+    "ends": "gün 00:00'da bitiyor, {left} kaldı"
+  },
+  "poke": {
+    "label": "Dürt",
+    "labelName": "{nameAcc} dürt",
+    "again": "Sen de dürt",
+    "wait": "{time} sonra yeniden dürtebilirsin",
+    "stamp": "DÜRT",
+    "inTitle": "{name} seni dürttü",
+    "outTitle": "{nameAcc} dürttün",
+    "outTitleAnon": "Dürttün",
+    "sub": "Dürtmek de bugünün serisine sayılır",
+    "sent": "{nameAcc} dürttün",
+    "errFriends": "Yalnızca arkadaşlarını dürtebilirsin",
+    "errRate": "Yeniden dürtmek için {time} bekle",
+    "errOffline": "Dürtme gönderilemedi. Bağlantını kontrol et.",
+    "preview": "Dürtme"
+  },
+  "today": {
+    "title": "Bugünün kartı",
+    "waitingPeer": "{nameGen} yazması bekleniyor",
+    "waitingMe": "Sıra sende: bugün yaz",
+    "waitingBoth": "İkiniz de henüz yazmadınız",
+    "you": "Sen · {time}",
+    "them": "{name} · {time}",
+    "hide": "Bugün için gizle"
+  },
+  "card": {
+    "label": "{name} ile seri",
+    "since": "{date} tarihinden beri",
+    "left": "Bugün {time} kaldı",
+    "doneToday": "Bugün tamam",
+    "rewardAt": "{milestone}. günde",
+    "brokenNote": "{name} ile {n} günlük serin söndü. Hâlâ kurtarabilirsin.",
+    "restoreCta": "Kurtar",
+    "today": "Bugün",
+    "you": "Sen",
+    "waiting": "Henüz değil",
+    "wroteMe": "{timeLoc} yazdın",
+    "wrotePeer": "{timeLoc} yazdı",
+    "wroteMeToday": "Bugün yazdın",
+    "wrotePeerToday": "Bugün yazdı",
+    "bridgeLit": "İkiniz de bugün yazdınız, alev yandı",
+    "bridgeWait": "İkiniz de yazınca alev yanar",
+    "milestones": "Kilometre taşları",
+    "countdownLeft": "{left} gün kaldı",
+    "last30": "Son 30 gün",
+    "stats": {
+      "started": "Başlangıç",
+      "best": "En iyi",
+      "restores": "Ücretsiz kurtarma",
+      "reward": "Sıradaki ödül"
+    },
+    "restoresValue": "{n} hak",
+    "rules": "Nasıl çalışır",
+    "rulesBody": "İkiniz de aynı gün (İstanbul saati) en az bir kez yazınca seri bir gün uzar. Dürtmek de sayılır.\nSaat 20:00'den sonra biriniz henüz yazmadıysa gün risk altındadır.\nBir gün kaçarsa alev söner. Kurtarmak için 48 saatin olur: ayda bir ücretsiz kurtarma (Descall+ ile 3), sonrası 100 DesCoin.\nHer kilometre taşı ikinize de DesCoin kazandırır. 100, 500 ve 1000. günlerde rozet de var.",
+    "collection": "Kilometre taşı koleksiyonu",
+    "collectionCount": "{open} / {total}",
+    "close": "Kapat",
+    "ember": "1-2. gün: kor"
+  },
+  "coll": {
+    "sub": "{name} ile {total} kartın {open} tanesi açık",
+    "dayUnit": "gün",
+    "unlocked": "Açıldı",
+    "locked": "Kilitli",
+    "progress": "{n} / {m}"
+  },
+  "cel": {
+    "label": "Seri kilometre taşı",
+    "head": "{name} ile {n} gün!",
+    "tier": "Yeni alev: {tier}",
+    "sub": "{name} ile {n} gündür hiç ara vermeden yazışıyorsunuz.",
+    "coins": "+{coins} DesCoin",
+    "both": "İkinize de",
+    "badge": "{milestone} gün rozeti",
+    "badgeSub": "Rozetlerine eklendi",
+    "equip": "Rozeti tak",
+    "back": "Sohbete dön",
+    "next": "Sıradaki: {milestone} gün, {tier} alevi"
+  },
+  "restore": {
+    "label": "Seriyi kurtar",
+    "title": "Alev söndü",
+    "body": "{name} ile {n} günlük serin {date} günü koptu.",
+    "bodyNoDate": "{name} ile {n} günlük serin koptu.",
+    "hours": "saat",
+    "minutes": "dakika",
+    "timeLeft": "Kurtarmak için kalan süre",
+    "free": "Ücretsiz kurtarma",
+    "freeTag": "{n} hak",
+    "freeSub": "Her ay yenilenir",
+    "freeNone": "Bu ayki hakkın bitti",
+    "coin": "{price} DesCoin",
+    "coinSub": "Hemen kurtar",
+    "balance": "Bakiye: {balance}",
+    "cta": "Seriyi geri yak · {n} gün",
+    "plus": "Descall+ ile ayda 2 ücretsiz kurtarma daha",
+    "done": "Seri geri geldi: {n} gün",
+    "err": {
+      "payment_required": "Bu ay ücretsiz kurtarma hakkın kalmadı. Kurtarmak için DesCoin'i seç.",
+      "insufficient_balance": "Yeterli DesCoin yok.",
+      "expired": "48 saat doldu, bu seri artık kurtarılamaz.",
+      "not_restorable": "Bu seri kurtarılamaz.",
+      "not_friends": "Seriyi yalnızca bir arkadaşınla kurtarabilirsin.",
+      "rate_limited": "Çok fazla deneme. Biraz bekleyip yeniden dene.",
+      "wallet_frozen": "Cüzdanın donduruldu, DesCoin harcanamaz.",
+      "failed": "Kurtarma olmadı. Yeniden dene."
+    }
   }
 };

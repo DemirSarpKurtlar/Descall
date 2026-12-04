@@ -131,6 +131,8 @@ enum L {
     static func updated(_ date: Date, now: Date = Date()) -> String { t("updated", ["ago": ago(date, now: now)]) }
     static func showingFrom(_ date: Date, now: Date = Date()) -> String { t("showingFrom", ["ago": ago(date, now: now)]) }
     static func members(_ n: Int) -> String { plural("members", n) }
+    static func streakDays(_ n: Int) -> String { plural("streakDays", n) }
+    static func streakRisk(_ n: Int) -> String { plural("streakRisk", n) }
     static func requestsHeader(_ n: Int) -> String { t("requestsHeader", ["n": "\(n)"]) }
     static func missedHeader(_ n: Int) -> String { t("missedHeader", ["n": "\(n)"]) }
 
@@ -329,5 +331,13 @@ enum L {
         "ago.day.many": ["ru": "{n} дней назад"],
         "members.few": ["ru": "{n} участника"],
         "members.many": ["ru": "{n} участников"],
+        "streakDays.one": ["en": "Streak: {n} day", "tr": "Seri: {n} gün", "de": "Serie: {n} Tag", "es": "Racha: {n} día", "fr": "Série : {n} jour", "pt-BR": "Sequência: {n} dia", "ru": "Серия: {n} день"],
+        "streakDays.other": ["en": "Streak: {n} days", "tr": "Seri: {n} gün", "de": "Serie: {n} Tage", "es": "Racha: {n} días", "fr": "Série : {n} jours", "pt-BR": "Sequência: {n} dias", "ru": "Серия: {n} дня"],
+        "streakDays.few": ["ru": "Серия: {n} дня"],
+        "streakDays.many": ["ru": "Серия: {n} дней"],
+        "streakRisk.one": ["en": "Streak: {n} day, about to end", "tr": "Seri: {n} gün, bitmek üzere", "de": "Serie: {n} Tag, endet bald", "es": "Racha: {n} día, a punto de terminar", "fr": "Série : {n} jour, bientôt terminée", "pt-BR": "Sequência: {n} dia, prestes a acabar", "ru": "Серия: {n} день, скоро прервётся"],
+        "streakRisk.other": ["en": "Streak: {n} days, about to end", "tr": "Seri: {n} gün, bitmek üzere", "de": "Serie: {n} Tage, endet bald", "es": "Racha: {n} días, a punto de terminar", "fr": "Série : {n} jours, bientôt terminée", "pt-BR": "Sequência: {n} dias, prestes a acabar", "ru": "Серия: {n} дня, скоро прервётся"],
+        "streakRisk.few": ["ru": "Серия: {n} дня, скоро прервётся"],
+        "streakRisk.many": ["ru": "Серия: {n} дней, скоро прервётся"],
     ]
 }

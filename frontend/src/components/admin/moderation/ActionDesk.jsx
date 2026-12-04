@@ -31,7 +31,7 @@ import {
   userChip,
   userFacts,
 } from "./modDeskModel.js";
-import { autoFocusText } from "../../../lib/focusPolicy.js";
+import { focusTextField, autoFocusText } from "../../../lib/focusPolicy.js";
 
 const ACTION_ICON = { timeout: Timer, ban: Ban, kick: UserMinus };
 
@@ -361,8 +361,7 @@ export default function ActionDesk({ meta, selected, setSelected, prefill, summa
     const next = `${message.slice(0, start)}${token}${message.slice(end)}`.slice(0, MESSAGE_MAX);
     setMessage(next);
     requestAnimationFrame(() => {
-      el.focus();
-      el.setSelectionRange(start + token.length, start + token.length);
+      if (focusTextField(el)) el.setSelectionRange(start + token.length, start + token.length);
     });
   };
 

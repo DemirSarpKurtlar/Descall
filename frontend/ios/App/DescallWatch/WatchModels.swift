@@ -64,7 +64,7 @@ struct WatchConversation: Decodable, Identifiable, Hashable {
         presence = try c.decodeIfPresent(String.self, forKey: .presence)
         preview = try c.decode(String.self, forKey: .preview)
         at = try c.decodeIfPresent(String.self, forKey: .at)
-        let s = (try? c.decodeIfPresent(WatchStreak.self, forKey: .streak)) ?? nil
+        let s: WatchStreak? = try? c.decodeIfPresent(WatchStreak.self, forKey: .streak)
         streak = (s?.count ?? 0) > 0 ? s : nil
     }
 }
@@ -77,8 +77,8 @@ struct WatchStreak: Decodable, Hashable {
     enum CodingKeys: String, CodingKey { case count, risk }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        count = max(0, (try? c.decodeIfPresent(Int.self, forKey: .count)) ?? 0 ?? 0)
-        risk = ((try? c.decodeIfPresent(Bool.self, forKey: .risk)) ?? nil) ?? false
+        count = max(0, (try? c.decodeIfPresent(Int.self, forKey: .count)) ?? 0)
+        risk = (try? c.decodeIfPresent(Bool.self, forKey: .risk)) ?? false
     }
 }
 

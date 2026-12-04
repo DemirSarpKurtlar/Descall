@@ -17,5 +17,132 @@ export const DMS_DE = {
     "dawn": "Morgenröte",
     "prism": "Prisma",
     "legend": "Legende"
+  },
+  "days": "{n, plural, one {# Tag} other {# Tage}}",
+  "dur": {
+    "hm": "{h} Std. {m} Min.",
+    "m": "{m} Min."
+  },
+  "chip": {
+    "aria": "Serie mit {name}: {n, plural, one {# Tag} other {# Tage}}. Serienkarte öffnen",
+    "restoreAria": "Deine {n}-Tage-Serie mit {name} ist erloschen. Zum Retten öffnen",
+    "restore": "Retten · {h} Std.",
+    "toNext": "Noch {left, plural, one {# Tag} other {# Tage}} bis {milestone}",
+    "close": "Noch {left, plural, one {# Tag} other {# Tage}} bis {milestone}!"
+  },
+  "risk": {
+    "title": "Deine {n}-Tage-Serie mit {name} endet gleich",
+    "peer": "{name} hat heute noch nicht geschrieben",
+    "me": "Du hast heute noch nicht geschrieben",
+    "both": "Ihr habt beide heute noch nicht geschrieben",
+    "ends": "der Tag endet um 00:00, noch {left}"
+  },
+  "poke": {
+    "label": "Anstupsen",
+    "labelName": "{name} anstupsen",
+    "again": "Zurückstupsen",
+    "wait": "Du kannst in {time} wieder anstupsen",
+    "stamp": "STUPS",
+    "inTitle": "{name} hat dich angestupst",
+    "outTitle": "Du hast {name} angestupst",
+    "outTitleAnon": "Du hast angestupst",
+    "sub": "Ein Stups zählt für die heutige Serie",
+    "sent": "Du hast {name} angestupst",
+    "errFriends": "Du kannst nur Freunde anstupsen",
+    "errRate": "Warte {time}, bevor du wieder anstupst",
+    "errOffline": "Der Stups konnte nicht gesendet werden. Prüfe deine Verbindung.",
+    "preview": "Stups"
+  },
+  "today": {
+    "title": "Karte von heute",
+    "waitingPeer": "Warten, bis {name} schreibt",
+    "waitingMe": "Du bist dran: schreib heute",
+    "waitingBoth": "Ihr habt beide noch nicht geschrieben",
+    "you": "Du · {time}",
+    "them": "{name} · {time}",
+    "hide": "Für heute ausblenden"
+  },
+  "card": {
+    "label": "Serie mit {name}",
+    "since": "Seit {date}",
+    "left": "Heute noch {time}",
+    "doneToday": "Heute erledigt",
+    "rewardAt": "an Tag {milestone}",
+    "brokenNote": "Deine {n}-Tage-Serie mit {name} ist erloschen. Du kannst sie noch retten.",
+    "restoreCta": "Retten",
+    "today": "Heute",
+    "you": "Du",
+    "waiting": "Noch nicht",
+    "wroteMe": "Um {time} geschrieben",
+    "wrotePeer": "Um {time} geschrieben",
+    "wroteMeToday": "Heute geschrieben",
+    "wrotePeerToday": "Heute geschrieben",
+    "bridgeLit": "Ihr habt beide heute geschrieben, die Flamme brennt",
+    "bridgeWait": "Die Flamme brennt, wenn ihr beide schreibt",
+    "milestones": "Meilensteine",
+    "countdownLeft": "Noch {left, plural, one {# Tag} other {# Tage}}",
+    "last30": "Letzte 30 Tage",
+    "stats": {
+      "started": "Begonnen",
+      "best": "Bestwert",
+      "restores": "Gratis-Rettungen",
+      "reward": "Nächste Belohnung"
+    },
+    "restoresValue": "Noch {n}",
+    "rules": "So funktioniert es",
+    "rulesBody": "Wenn ihr beide am selben Tag (Istanbuler Zeit) mindestens einmal schreibt, wächst die Serie um einen Tag. Ein Stups zählt auch.\nAb 20:00 ist der Tag in Gefahr, wenn einer von euch noch nicht geschrieben hat.\nWird ein Tag verpasst, erlischt die Flamme. Dann hast du 48 Stunden, um sie zu retten: eine Gratis-Rettung pro Monat (3 mit Descall+), danach 100 DesCoin.\nJeder Meilenstein bringt euch beiden DesCoin. Bei 100, 500 und 1000 Tagen gibt es zusätzlich ein Abzeichen.",
+    "collection": "Meilenstein-Sammlung",
+    "collectionCount": "{open} / {total}",
+    "close": "Schließen",
+    "ember": "Tag 1 bis 2: Glut"
+  },
+  "coll": {
+    "sub": "{open} von {total} mit {name} freigeschaltet",
+    "dayUnit": "{n, plural, one {Tag} other {Tage}}",
+    "unlocked": "Freigeschaltet",
+    "locked": "Gesperrt",
+    "progress": "{n} / {m}"
+  },
+  "cel": {
+    "label": "Serien-Meilenstein",
+    "head": "{n} Tage mit {name}!",
+    "tier": "Neue Flamme: {tier}",
+    "sub": "Du und {name} habt {n} Tage am Stück miteinander geschrieben.",
+    "coins": "+{coins} DesCoin",
+    "both": "Für euch beide",
+    "badge": "{milestone}-Tage-Abzeichen",
+    "badgeSub": "Zu deinen Abzeichen hinzugefügt",
+    "equip": "Abzeichen tragen",
+    "back": "Zurück zum Chat",
+    "next": "Als Nächstes: {milestone} Tage, Flamme {tier}"
+  },
+  "restore": {
+    "label": "Serie retten",
+    "title": "Die Flamme ist erloschen",
+    "body": "Deine {n}-Tage-Serie mit {name} ist am {date} gerissen.",
+    "bodyNoDate": "Deine {n}-Tage-Serie mit {name} ist gerissen.",
+    "hours": "Stunden",
+    "minutes": "Minuten",
+    "timeLeft": "Verbleibende Zeit zum Retten",
+    "free": "Gratis-Rettung",
+    "freeTag": "Noch {n}",
+    "freeSub": "Jeden Monat neu",
+    "freeNone": "Diesen Monat aufgebraucht",
+    "coin": "{price} DesCoin",
+    "coinSub": "Sofort retten",
+    "balance": "Guthaben: {balance}",
+    "cta": "Serie neu entfachen · {n, plural, one {# Tag} other {# Tage}}",
+    "plus": "Descall+ gibt dir 2 Gratis-Rettungen mehr pro Monat",
+    "done": "Die Serie ist zurück: {n, plural, one {# Tag} other {# Tage}}",
+    "err": {
+      "payment_required": "Diesen Monat ist keine Gratis-Rettung mehr übrig. Wähle DesCoin zum Retten.",
+      "insufficient_balance": "Nicht genug DesCoin.",
+      "expired": "Die 48 Stunden sind vorbei, diese Serie kann nicht mehr gerettet werden.",
+      "not_restorable": "Diese Serie kann nicht gerettet werden.",
+      "not_friends": "Du kannst eine Serie nur mit Freunden retten.",
+      "rate_limited": "Zu viele Versuche. Warte kurz und versuch es erneut.",
+      "wallet_frozen": "Deine Brieftasche ist eingefroren, DesCoin kann nicht ausgegeben werden.",
+      "failed": "Das Retten hat nicht geklappt. Versuch es erneut."
+    }
   }
 };

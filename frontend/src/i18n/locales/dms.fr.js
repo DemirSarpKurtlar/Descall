@@ -17,5 +17,132 @@ export const DMS_FR = {
     "dawn": "Aube",
     "prism": "Prisme",
     "legend": "Légende"
+  },
+  "days": "{n, plural, one {# jour} other {# jours}}",
+  "dur": {
+    "hm": "{h} h {m} min",
+    "m": "{m} min"
+  },
+  "chip": {
+    "aria": "Série avec {name} : {n, plural, one {# jour} other {# jours}}. Ouvrir la carte de série",
+    "restoreAria": "Ta série de {n, plural, one {# jour} other {# jours}} avec {name} s'est éteinte. Ouvrir pour la récupérer",
+    "restore": "Récupérer · {h} h",
+    "toNext": "{left, plural, one {# jour} other {# jours}} avant {milestone}",
+    "close": "{left, plural, one {# jour} other {# jours}} avant {milestone} !"
+  },
+  "risk": {
+    "title": "Ta série de {n, plural, one {# jour} other {# jours}} avec {name} va s'arrêter",
+    "peer": "{name} n'a pas encore écrit aujourd'hui",
+    "me": "Tu n'as pas encore écrit aujourd'hui",
+    "both": "Aucun de vous deux n'a écrit aujourd'hui",
+    "ends": "la journée se termine à 00:00, il reste {left}"
+  },
+  "poke": {
+    "label": "Pousser",
+    "labelName": "Pousser {name}",
+    "again": "Pousser en retour",
+    "wait": "Tu pourras pousser de nouveau dans {time}",
+    "stamp": "POUSSE",
+    "inTitle": "{name} t'a poussé",
+    "outTitle": "Tu as poussé {name}",
+    "outTitleAnon": "Tu as envoyé une poussée",
+    "sub": "Une poussée compte pour la série du jour",
+    "sent": "Tu as poussé {name}",
+    "errFriends": "Tu ne peux pousser que tes amis",
+    "errRate": "Attends {time} avant de pousser de nouveau",
+    "errOffline": "La poussée n'a pas pu être envoyée. Vérifie ta connexion.",
+    "preview": "Poussée"
+  },
+  "today": {
+    "title": "Carte du jour",
+    "waitingPeer": "En attente d'un message de {name}",
+    "waitingMe": "À toi : écris aujourd'hui",
+    "waitingBoth": "Aucun de vous deux n'a encore écrit",
+    "you": "Toi · {time}",
+    "them": "{name} · {time}",
+    "hide": "Masquer pour aujourd'hui"
+  },
+  "card": {
+    "label": "Série avec {name}",
+    "since": "Depuis le {date}",
+    "left": "Encore {time} aujourd'hui",
+    "doneToday": "C'est bon pour aujourd'hui",
+    "rewardAt": "au jour {milestone}",
+    "brokenNote": "Ta série de {n, plural, one {# jour} other {# jours}} avec {name} s'est éteinte. Tu peux encore la récupérer.",
+    "restoreCta": "Récupérer",
+    "today": "Aujourd'hui",
+    "you": "Toi",
+    "waiting": "Pas encore",
+    "wroteMe": "Écrit à {time}",
+    "wrotePeer": "Écrit à {time}",
+    "wroteMeToday": "Écrit aujourd'hui",
+    "wrotePeerToday": "Écrit aujourd'hui",
+    "bridgeLit": "Vous avez écrit tous les deux aujourd'hui, la flamme brûle",
+    "bridgeWait": "La flamme s'allume quand vous écrivez tous les deux",
+    "milestones": "Paliers",
+    "countdownLeft": "Encore {left, plural, one {# jour} other {# jours}}",
+    "last30": "30 derniers jours",
+    "stats": {
+      "started": "Début",
+      "best": "Record",
+      "restores": "Récupérations gratuites",
+      "reward": "Prochaine récompense"
+    },
+    "restoresValue": "{n, plural, one {# restante} other {# restantes}}",
+    "rules": "Comment ça marche",
+    "rulesBody": "Quand vous écrivez tous les deux au moins une fois le même jour (heure d'Istanbul), la série grandit d'un jour. Une poussée compte aussi.\nÀ partir de 20:00, la journée est en danger si l'un de vous n'a pas encore écrit.\nSi un jour est manqué, la flamme s'éteint. Tu as alors 48 heures pour la récupérer : une récupération gratuite par mois (3 avec Descall+), ensuite 100 DesCoin.\nChaque palier rapporte des DesCoin à vous deux. Les jours 100, 500 et 1000 donnent aussi un badge.",
+    "collection": "Collection de paliers",
+    "collectionCount": "{open} / {total}",
+    "close": "Fermer",
+    "ember": "Jours 1 à 2 : braise"
+  },
+  "coll": {
+    "sub": "{open} sur {total} débloqués avec {name}",
+    "dayUnit": "{n, plural, one {jour} other {jours}}",
+    "unlocked": "Débloqué",
+    "locked": "Verrouillé",
+    "progress": "{n} / {m}"
+  },
+  "cel": {
+    "label": "Palier de série",
+    "head": "{n} jours avec {name} !",
+    "tier": "Nouvelle flamme : {tier}",
+    "sub": "Toi et {name}, vous vous êtes écrit {n} jours d'affilée.",
+    "coins": "+{coins} DesCoin",
+    "both": "Pour vous deux",
+    "badge": "Badge {milestone} jours",
+    "badgeSub": "Ajouté à tes badges",
+    "equip": "Porter le badge",
+    "back": "Retour à la discussion",
+    "next": "Prochain : {milestone} jours, flamme {tier}"
+  },
+  "restore": {
+    "label": "Récupérer la série",
+    "title": "La flamme s'est éteinte",
+    "body": "Ta série de {n, plural, one {# jour} other {# jours}} avec {name} s'est arrêtée le {date}.",
+    "bodyNoDate": "Ta série de {n, plural, one {# jour} other {# jours}} avec {name} s'est arrêtée.",
+    "hours": "heures",
+    "minutes": "minutes",
+    "timeLeft": "Temps restant pour la récupérer",
+    "free": "Récupération gratuite",
+    "freeTag": "{n, plural, one {# restante} other {# restantes}}",
+    "freeSub": "Renouvelée chaque mois",
+    "freeNone": "Déjà utilisée ce mois-ci",
+    "coin": "{price} DesCoin",
+    "coinSub": "Récupérer tout de suite",
+    "balance": "Solde : {balance}",
+    "cta": "Rallumer la série · {n, plural, one {# jour} other {# jours}}",
+    "plus": "Descall+ ajoute 2 récupérations gratuites par mois",
+    "done": "La série est de retour : {n, plural, one {# jour} other {# jours}}",
+    "err": {
+      "payment_required": "Plus de récupération gratuite ce mois-ci. Choisis DesCoin pour la récupérer.",
+      "insufficient_balance": "Pas assez de DesCoin.",
+      "expired": "Les 48 heures sont passées, cette série ne peut plus être récupérée.",
+      "not_restorable": "Cette série ne peut pas être récupérée.",
+      "not_friends": "Tu ne peux récupérer une série qu'avec un ami.",
+      "rate_limited": "Trop d'essais. Attends un instant et réessaie.",
+      "wallet_frozen": "Ton portefeuille est gelé, les DesCoin ne peuvent pas être dépensés.",
+      "failed": "La récupération n'a pas marché. Réessaie."
+    }
   }
 };
