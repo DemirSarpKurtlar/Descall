@@ -58,6 +58,8 @@ const SPA_PREFIXES = [
   "/s",
   // Davet Merkezi: personal invite landing /r/<username>.
   "/r",
+  // İlk gün planı: team link /d/<handle>-<code>.
+  "/d",
   // Desktop passkey handoff page (components/passkeys/PasskeyDesktopPage.jsx).
   "/passkey/desktop",
   // "Ben degildim" link of passkey security e-mails (components/passkeys/PasskeyReportPage.jsx).

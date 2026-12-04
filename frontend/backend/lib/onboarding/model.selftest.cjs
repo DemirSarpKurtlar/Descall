@@ -25,10 +25,18 @@ assert.equal(m.isQuietHour(Date.parse("2026-11-27T04:59:00Z")), true, "07:59 Ist
 assert.equal(m.isQuietHour(Date.parse("2026-11-27T05:00:00Z")), false, "08:00 Istanbul");
 assert.equal(m.isQuietHour(NOW), false);
 
-// Steps and rewards: 10 + 20 + 50 + 30 + 50 = 160, exactly as drawn.
-assert.deepEqual(m.STEP_IDS, ["interests", "join", "first_message", "voice", "friend"]);
+// "İlk gün planı" (first-week draft A): 50 + 10 + 50 + 30 + 20 = 160, in the drawn order.
+assert.deepEqual(m.STEP_IDS, ["friend", "first_message", "team", "voice", "reach"]);
+assert.deepEqual(m.STEPS.map((s) => s.reward), [50, 10, 50, 30, 20]);
 assert.equal(m.REWARD_TOTAL, 160);
-assert.equal(m.STEPS.find((s) => s.id === "first_message").reward, 50);
+assert.deepEqual(m.LEGACY_STEP_IDS, ["interests", "join"]);
+// Never more than 160 in total, retired steps included.
+assert.equal(m.capReward(50, {}), 50);
+assert.equal(m.capReward(50, { interests: 10, join: 20, first_message: 50, voice: 30 }), 50);
+assert.equal(m.capReward(50, { interests: 10, join: 20, first_message: 50, voice: 30, friend: 50 }), 0);
+assert.equal(m.capReward(30, { friend: 50, first_message: 10, team: 50, interests: 10 }), 30);
+assert.equal(m.capReward(20, { friend: 50, first_message: 50, team: 50 }), 10, "the last 10 only");
+assert.equal(m.capReward(20, { x: "nope" }), 20);
 assert.equal(m.BADGE_ID, "ilkselam");
 
 // Interests: catalog order, known only, deduped, capped.
@@ -132,16 +140,21 @@ assert.equal(hs[16], 1);
 assert.equal(hs.reduce((a, b) => a + b, 0), 2, "older than 18 hours is left out");
 
 // Checklist.
-let cl = m.buildChecklist({ facts: { interests: true }, claimed: { interests: 10 } });
+let cl = m.buildChecklist({ facts: { friend: true }, claimed: { friend: 50 } });
 assert.equal(cl.doneCount, 1);
-assert.equal(cl.next, "join");
-assert.equal(cl.earned, 10);
+assert.equal(cl.next, "first_message");
+assert.equal(cl.earned, 50);
 assert.equal(cl.rewardTotal, 160);
 assert.equal(cl.complete, false);
-cl = m.buildChecklist({ facts: { interests: true, join: true, first_message: true, voice: true, friend: true }, claimed: { interests: 10, join: 20, first_message: 0 } });
+assert.deepEqual(cl.items.map((i) => i.id), ["friend", "first_message", "team", "voice", "reach"]);
+cl = m.buildChecklist({ facts: { friend: true, first_message: true, team: true, voice: true, reach: true }, claimed: { friend: 50, first_message: 0 } });
 assert.equal(cl.complete, true);
 assert.equal(cl.next, null);
-assert.equal(cl.earned, 30, "a capped claim (0) earns nothing");
+assert.equal(cl.earned, 50, "a capped claim (0) earns nothing");
+cl = m.buildChecklist({ facts: { friend: true }, claimed: { interests: 10, join: 20, friend: 50 } });
+assert.equal(cl.earned, 80, "retired steps already earned still count");
+cl = m.buildChecklist({ facts: {}, claimed: { interests: 10, join: 20, first_message: 50, voice: 30, friend: 50, team: 50 } });
+assert.equal(cl.earned, 160, "never shown past the total");
 
 assert.equal(m.dashboardVisible({ inWindow: true, complete: false, hidden: false }), true);
 assert.equal(m.dashboardVisible({ inWindow: true, complete: true, hidden: false }), false);

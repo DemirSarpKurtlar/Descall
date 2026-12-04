@@ -179,6 +179,7 @@ import { OnboardingProvider } from "./components/onboarding/OnboardingContext";
 import { appPathForView, directPath, groupPath, serverPath, isAuthenticatedAppPath, parseAppRoute } from "./lib/appRoutes";
 import { handleShopLookPath, requestShop2Focus } from "./lib/shop2Look.js";
 import { landingUsernameFromPath } from "./lib/inviteShare.js";
+import { teamSlugFromPath } from "./lib/firstWeek.js";
 import { canCommitChannelPayload, canCommitServerDetail } from "./lib/channelSelection";
 import {
   applyPublicFeatures,
@@ -242,6 +243,7 @@ const CallCoinSummaryHost = lazy(() => import("./components/descoin/CallCoinSumm
 // Davet Merkezi (growth phase 4, 4A): dashboard host + the /r/<username> invite landing.
 const InviteCenterHost = lazy(() => import("./components/invites/InviteCenterHost.jsx"));
 const FriendInviteLanding = lazy(() => import("./components/invites/FriendInviteLanding.jsx"));
+const TeamInviteLanding = lazy(() => import("./components/onboarding/TeamInviteLanding.jsx"));
 const PromoHost = lazy(() => import("./components/promo/PromoHost"));
 // Descall+ 2.0 (owner pick 5B): hub, server boosts, checkout, gifts; nothing sells until the admin turns it on.
 const PlusHost = lazy(() => import("./plus2/PlusHost.jsx"));
@@ -5347,12 +5349,16 @@ export default function App() {
   // Davet Merkezi: descall.com/r/<username> (personal invite landing). The sign-up buttons
   // hand off to the normal auth flow with the invite ref already stored (lib/inviteShare.js).
   const friendInviteUser = landingUsernameFromPath(location.pathname);
+  // "İlk gün planı" team link (descall.com/d/<handle>-<code>): the same landing and sign-up,
+  // the team code waits for /team/attach after the sign-up (components/onboarding/TeamInviteLanding).
+  const teamInviteSlug = teamSlugFromPath(location.pathname);
   const [friendInviteAuth, setFriendInviteAuth] = useState(false);
   const openFriendInviteAuth = useCallback(
-    (mode) => {
+    (mode, refUser) => {
       setFriendInviteAuth(true);
       if (!Capacitor.isNativePlatform() && !isDesktopShell()) {
-        const ref = friendInviteUser ? `?ref=${encodeURIComponent(friendInviteUser)}` : "";
+        const refName = refUser || friendInviteUser;
+        const ref = refName ? `?ref=${encodeURIComponent(refName)}` : "";
         navigate(mode === "login" ? "/login" : `/register${ref}`);
       }
     },
@@ -5545,6 +5551,26 @@ export default function App() {
             appleAvailable={!Capacitor.isNativePlatform() || Capacitor.getPlatform() === "ios"}
             onSignup={() => openFriendInviteAuth("register")}
             onLogin={() => openFriendInviteAuth("login")}
+            onDismiss={() => navigate("/", { replace: true })}
+          />
+        </Suspense>
+      </>
+    );
+  }
+
+  if (teamInviteSlug && !(friendInviteAuth && !me)) {
+    return (
+      <>
+        <SeoHead forceNoindex title={t("dvt.land.personal")} description={t("dvt.land.tagline")} />
+        <TitleBar />
+        <Suspense fallback={<AppBootSkeleton />}>
+          <TeamInviteLanding
+            slug={teamInviteSlug}
+            search={location.search}
+            me={me}
+            appleAvailable={!Capacitor.isNativePlatform() || Capacitor.getPlatform() === "ios"}
+            onSignup={(username) => openFriendInviteAuth("register", username)}
+            onLogin={(username) => openFriendInviteAuth("login", username)}
             onDismiss={() => navigate("/", { replace: true })}
           />
         </Suspense>
@@ -6079,6 +6105,27 @@ export default function App() {
           }}
           onJoinedFromDiscover={handleJoinServer}
           onRefreshServers={handleRefreshServers}
+          onCallUser={(user, type) => listStartCall(user, type)}
+          onOpenGroup={(group) => {
+            if (!group?.id) return;
+            const full = myGroupsRef.current.find((g) => String(g.id) === String(group.id)) || group;
+            setMyGroups((prev) => (prev.some((g) => String(g.id) === String(group.id)) ? prev : [...prev, full]));
+            setReplyTo(null);
+            setActiveDmUser(null);
+            setActiveServer(null);
+            setActiveChannel(null);
+            setActiveView("groups");
+            setActiveGroup(full);
+            const nextPath = groupPath(full);
+            if (location.pathname !== nextPath) navigate(nextPath);
+          }}
+          onOpenHome={() => {
+            setActiveView("chat");
+            setActiveDmUser(null);
+            setActiveGroup(null);
+            socketRef.current?.emit("dm:set_active", { withUserId: null });
+            if (location.pathname !== "/direct") navigate("/direct");
+          }}
         >
         <AppLayout
           me={me}

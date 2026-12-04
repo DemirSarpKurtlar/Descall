@@ -1107,4 +1107,15 @@ export const API_TR = {
   "This account is already linked to another Descall account.": "Bu hesap başka bir Descall hesabına bağlı.",
   "Keep at least one way to sign in. Set a password or link another account first.": "En az bir giriş yolu kalmalı. Önce şifre belirle ya da başka bir hesap bağla.",
   "This sign-in is not linked.": "Bu giriş bağlı değil.",
+  // First-week plan (team link, evening plan), Dec 2026.
+  "Bad code.": "Kod geçersiz.",
+  "This is your own link.": "Bu senin kendi bağlantın.",
+  "Only for new accounts.": "Yalnızca yeni hesaplar için.",
+  "Another invite brought you in.": "Seni başka bir davet getirdi.",
+  "Add the inviter first.": "Önce davet edeni ekle.",
+  "No team link yet.": "Henüz ekip bağlantın yok.",
+  "Add a friend first.": "Önce bir arkadaş ekle.",
+  "Pick 20:00, 21:00 or 22:00.": "20:00, 21:00 ya da 22:00 seç.",
+  "No plan yet.": "Henüz bir plan yok.",
+  "Bad group id.": "Grup kimliği geçersiz.",
 };

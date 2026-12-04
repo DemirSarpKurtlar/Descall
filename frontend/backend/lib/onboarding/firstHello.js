@@ -1,7 +1,7 @@
 "use strict";
 
 /**
- * "İlk Selam": the first real message of a new account earns +50 DesCoin and the special
+ * "İlk Selam": the first real message of a new account earns its plan reward (+10 DesCoin, lib/onboarding/model.js) and the special
  * badge "ilkselam", once per account.
  *
  * Called from the socket send paths right after a message is stored (DM and server channel,

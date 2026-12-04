@@ -61,6 +61,8 @@ function isAppBootPath(path) {
   if (path === "/s" || path.startsWith("/s/")) return true;
   // Davet Merkezi: personal invite landing /r/<username>.
   if (path.startsWith("/r/")) return true;
+  // İlk gün planı: team link /d/<handle>-<code>.
+  if (path.startsWith("/d/")) return true;
   return false;
 }
 

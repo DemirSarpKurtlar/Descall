@@ -2,7 +2,7 @@
 // Run: node src/lib/trSuffix.selftest.mjs
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { trDative, trGenitive, trAccusative, trLocativeTime } from "./trSuffix.js";
+import { trDative, trGenitive, trAccusative, trLocative, trLocativeTime } from "./trSuffix.js";
 
 const require = createRequire(import.meta.url);
 const backend = require("../../backend/lib/trSuffix.js");
@@ -38,6 +38,13 @@ const locative = {
   "00:00": "00:00'da", "13:06": "13:06'da", "14:09": "14:09'da", "07:50": "07:50'de",
 };
 for (const [time, want] of Object.entries(locative)) assert.equal(trLocativeTime(time), want, `locative ${time}`);
+const placeLoc = {
+  "Kampüs Ağı": "Kampüs Ağı'nda", Ankara: "Ankara'da", "Lofi ve Sohbet": "Lofi ve Sohbet'te",
+  "Kod Kahvesi": "Kod Kahvesi'nde", "Descall Topluluk": "Descall Topluluk'ta", "Müzik Kulübü": "Müzik Kulübü'nde",
+  "Ders Kampı YKS 2027": "Ders Kampı YKS 2027'de", "İzmir": "İzmir'de", "Oyun Gecesi": "Oyun Gecesi'nde",
+};
+for (const [name, want] of Object.entries(placeLoc)) assert.equal(trLocative(name), want, `place locative ${name}`);
+assert.equal(trLocative(""), "");
 assert.equal(trAccusative(""), "");
 assert.equal(trDative(""), "");
 assert.equal(trGenitive("  "), "");
