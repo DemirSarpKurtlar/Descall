@@ -101,6 +101,7 @@ import {
   staleOfferPlan,
 } from "../lib/meshLinkWatchdog";
 import { createLinkFailureReporter } from "../lib/linkFailureReport";
+import { createMeshIceLog } from "../lib/meshIceReplay";
 import {
   mergeRejoinRoster,
   isNewRemoteSession,
@@ -187,6 +188,9 @@ export function useServerVoice(socket) {
   // ICE that came before its peer connection existed (voice reliability pass, 28 Nov 2026).
   const earlyIceRef = useRef(null);
   if (!earlyIceRef.current) earlyIceRef.current = createEarlyIceBuffer();
+  // Own candidates per link, re-sent after a socket outage (lib/meshIceReplay.js).
+  const meshIceLogRef = useRef(null);
+  if (!meshIceLogRef.current) meshIceLogRef.current = createMeshIceLog();
   // Roster members without a link: when we first saw them (lib/meshLinkWatchdog.js).
   const missingLinkSinceRef = useRef(new Map());
   // calls-02: voice diagnostic snapshot for feedback (useVoiceDiagSnapshot.js).
@@ -784,6 +788,7 @@ export function useServerVoice(socket) {
     safeClosePeer(peer?.pc);
     pcMapRef.current.delete(userId);
     earlyIceRef.current?.drop(userId);
+    meshIceLogRef.current?.drop(userId);
     if (remoteStreamMapRef.current.has(userId)) {
       remoteStreamMapRef.current.delete(userId);
       setRemoteStreamsVersion((v) => v + 1);
@@ -1304,7 +1309,12 @@ export function useServerVoice(socket) {
         // the socket object (edge fallback, re-login) and the candidates of every
         // later ICE restart went to the dead one.
         const sock = socketRef.current;
-        if (e.candidate && sock?.connected) {
+        if (!e.candidate) return;
+        const sent = Boolean(sock?.connected);
+        // Logged even when the socket is down: re-sent on the rejoin, and a link
+        // that lost one restarts ICE at once there (lib/meshIceReplay.js).
+        meshIceLogRef.current?.add(userId, pc, e.candidate, { sent });
+        if (sent) {
           sock.emit("server:voice:ice", {
             channelId,
             toUserId: userId,
@@ -1713,6 +1723,7 @@ export function useServerVoice(socket) {
         await icePromise;
         if (!stillJoining()) return;
         earlyIceRef.current?.clear();
+        meshIceLogRef.current?.clear();
         missingLinkSinceRef.current.clear();
         linkReporterRef.current?.reset();
         socket.emit("server:voice:join", { serverId, channelId: channel.id });
@@ -2803,6 +2814,20 @@ export function useServerVoice(socket) {
             const extra = prev.filter((p) => !keep.has(String(p.id)) && pcMapRef.current.has(p.id));
             return [...merged, ...extra];
           });
+        }
+        // Links still negotiating when the socket dropped lost candidates both
+        // ways (ours were never sent, the server had no socket for theirs): re-send
+        // ours, and restart ICE at once on a link that dropped one, so the peer
+        // gathers and sends again (lib/meshIceReplay.js). The rejoin recovery
+        // below skipped "new" / "connecting" links unless restartPending was set.
+        const replay = meshIceLogRef.current?.replayPlan(
+          [...pcMapRef.current.entries()].map(([peerId, peer]) => [peerId, peer?.pc])
+        ) || [];
+        for (const { peerId, candidates } of replay) {
+          for (const candidate of candidates) socket.emit("server:voice:ice", { channelId, toUserId: peerId, candidate });
+        }
+        for (const [peerId, peer] of pcMapRef.current.entries()) {
+          if (peer?.pc && meshIceLogRef.current?.takeMissed(peerId, peer.pc)) peer.restartPending = true;
         }
         // Links that broke during the outage heal with an ICE restart.
         for (const u of list) recoverPeerRef.current?.(u?.id, "rejoin");
