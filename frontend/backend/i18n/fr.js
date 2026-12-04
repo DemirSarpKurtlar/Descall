@@ -138,6 +138,7 @@ module.exports = {
     nodesBootstrap: "Configuration du PC : les réglages secrets ont été récupérés. Si ce n'était pas toi, révoque tout de suite la clé du nœud.",
     voicePlain: "Message vocal",
     attachmentPlain: "A envoyé une pièce jointe",
+    pokePlain: "T'a donné un petit coup",
     incomingCall: "Appel entrant",
     incomingCallBody: "Quelqu'un t'appelle sur Descall",
     missedCallFrom: "Appel manqué : {name}",

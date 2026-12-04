@@ -1353,8 +1353,19 @@ function registerSocketHandlers(io) {
       }
     });
 
-    socket.on("dm:send", async ({ toUserId, tempId, text, mediaUrl, mediaType, mimeType, size, originalName, duration, replyTo, forwarded, poll: pollInput } = {}) => {
+    socket.on("dm:send", async ({ toUserId, tempId, text, mediaUrl, mediaType, mimeType, size, originalName, duration, replyTo, forwarded, poll: pollInput, poke } = {}) => {
       let pollDraft = null;
+      // "Dürt" (DM serisi): an empty message with media_type "poke", friends only, one per pair per
+      // 5 minutes, counts for the streak, earns no DesCoin (lib/dmStreaks).
+      const isPoke = poke === true;
+      if (isPoke) {
+        text = "";
+        mediaUrl = null;
+        mediaType = null;
+        pollInput = null;
+        replyTo = null;
+        forwarded = null;
+      }
       {
         // Types + Sistem › maxMessageLength (polish messaging-06): DMs had no cap at all.
         const { checkText, maxMessageLength, optionalString } = require("../lib/messageText");
@@ -1373,7 +1384,7 @@ function registerSocketHandlers(io) {
         text = textCheck.text;
         mediaUrl = media;
       }
-      if (mediaType === "poll_v2" || mediaType === "poll_end" || mediaType === "app_card") mediaType = null;
+      if (mediaType === "poll_v2" || mediaType === "poll_end" || mediaType === "app_card" || mediaType === "poke") mediaType = null;
       if (bannedUserIds.has(myId)) {
         appendErrorLog("dm:send", "User is banned", { toUserId }, myId, me.username);
         return socket.emit("dm:error", { message: "You are banned.", tempId: tempId || null, toUserId });
@@ -1463,6 +1474,18 @@ function registerSocketHandlers(io) {
       }
 
       const friendsOk = await isAcceptedFriend(myId, toUserId);
+      if (isPoke) {
+        if (!friendsOk) {
+          return socket.emit("dm:error", { message: "You can only poke your friends.", code: "NOT_FRIENDS", tempId: tempId || null, toUserId });
+        }
+        const dmStreaks = require("../lib/dmStreaks");
+        const gap = dmStreaks.pokeCheck(myId, toUserId);
+        if (!gap.ok) {
+          return socket.emit("dm:error", { message: "You poked a moment ago.", code: "POKE_RATE_LIMITED", retryAfterMs: gap.retryAfterMs, tempId: tempId || null, toUserId });
+        }
+        dmStreaks.notePoke(myId, toUserId);
+        mediaType = "poke";
+      }
       if (planDmSend({ friends: friendsOk }) === "request") {
         const preview = messageRequestPreview({ text, mediaType, mediaUrl });
         const request = await upsertMessageRequest(supabase, {
@@ -1557,7 +1580,7 @@ function registerSocketHandlers(io) {
       // (copy/paste spam bots) earns nothing.
       // Anti-bot monitor (Faz 0): shadow evaluation only, never awaited, never
       // changes whether / how much this message earns.
-      if (!isVoice) {
+      if (!isVoice && !isPoke) {
         void descoinAntibot.observeMessage({
           userId: myId,
           convKey: `dm:${[myId, toUserId].sort().join(":")}`,
@@ -1653,7 +1676,7 @@ function registerSocketHandlers(io) {
             const { sendDmMessagePush, sendMentionPush } = require("../lib/webPush");
             // Voice / attachment / empty previews are catalog text, localized per recipient (lib/webPush.js).
             const literalPreview = isVoice || mediaUrl ? "" : String(storedText || text || "").slice(0, 140);
-            const previewKey = isVoice ? "push.voicePlain" : mediaUrl ? "push.attachmentPlain" : literalPreview ? null : "push.newMessage";
+            const previewKey = isPoke ? "push.pokePlain" : isVoice ? "push.voicePlain" : mediaUrl ? "push.attachmentPlain" : literalPreview ? null : "push.newMessage";
             const preview = literalPreview || bt("en", previewKey);
             const previewKind = isVoice ? "voice" : mediaUrl ? "media" : "text";
             const rawText = isVoice ? "" : String(storedText || text || "").slice(0, 140);

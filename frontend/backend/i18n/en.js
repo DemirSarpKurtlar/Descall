@@ -143,6 +143,7 @@ module.exports = {
     // Web push + FCM (browser and Android notifications)
     voicePlain: "Voice message",
     attachmentPlain: "Sent an attachment",
+    pokePlain: "Poked you",
     incomingCall: "Incoming call",
     incomingCallBody: "Someone is calling you on Descall",
     missedCallFrom: "Missed call: {name}",
