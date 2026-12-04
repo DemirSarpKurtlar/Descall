@@ -181,6 +181,14 @@ def app_info(asc, app_id, meta, apply):
 @step("Age rating")
 def age_rating(asc, info, age, apply):
     d = asc.get(f"/v1/appInfos/{info['id']}/ageRatingDeclaration")["data"]
+    # Same rule as the app info: the live record's declaration is read-only (HTTP 409) until
+    # "App Store version" created the new version and its editable app info. Compare now;
+    # the next apply run writes.
+    state = info["attributes"].get("state") or info["attributes"].get("appStoreState")
+    frozen = apply and state in ("READY_FOR_DISTRIBUTION", "REPLACED_WITH_NEW_INFO", "READY_FOR_SALE")
+    if frozen:
+        log("  only the live app info exists (new version not created yet): comparing, not writing")
+        apply = False
     if apply:
         known = set(d["attributes"].keys())
         attrs = {k: v for k, v in age.items() if k in known or k in ("socialMedia", "socialMediaAgeRestricted", "ageAssurance")}

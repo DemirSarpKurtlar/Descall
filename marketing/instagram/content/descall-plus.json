@@ -44,8 +44,8 @@
         "visual": { "type": "checklist", "items": ["Genel bas-konuş", "Özel kısayollar", "Medya tuşları"] }
       },
       {
-        "lines": ["Her 30 günde", "*5.000 DesCoin hediye*"],
-        "visual": { "type": "stat", "value": "5.000", "label": "DesCoin / 30 gün" }
+        "lines": ["Her 30 günde", "*500 DesCoin hediye*"],
+        "visual": { "type": "stat", "value": "500", "label": "DesCoin / 30 gün" }
       }
     ],
     "caption": "Descall+ ile bilgisayar uygulamasında kısayollar her yerde çalışır: genel sessize alma ile hangi uygulamadaysan tek kısayolla sessize alırsın, genel bas-konuş başka uygulamaları kullanırken de çalışır. Kendi kısayollarını seçebilir, aramalar için klavyendeki medya tuşlarını kullanabilirsin.\n\nDescall+ üyeliğinin her 30 günlük döneminde 5.000 DesCoin hediye edilir. Üyelikler şu an Descall ekibi tarafından veriliyor.",

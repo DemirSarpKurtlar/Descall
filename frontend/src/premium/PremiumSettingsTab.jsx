@@ -104,7 +104,7 @@ function StatusHero({ premium, ios, onCount }) {
   const plan = premium.plan;
   const stateKey = plan ? "active" : premium.status === "expired" || premium.status === "cancelled" ? premium.status : "none";
   const planName = plan === "ultra" ? t("premium.name.ultra") : plan === "plus" ? t("premium.name.plus") : t("premium.name.free");
-  const coin = plan ? PLAN_COIN[plan] : 0;
+  const coin = plan ? (premium.monthlyDescoin || PLAN_COIN[plan]) : 0;
   const days = plan ? daysUntil(premium.nextCoinAt) : null;
   let sub;
   if (premium.loading) sub = t("premium.status.loading");

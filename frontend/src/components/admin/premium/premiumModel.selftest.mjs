@@ -16,7 +16,7 @@ const iso = (ms) => new Date(ms).toISOString();
 
 // Constants follow the contract.
 assert.deepEqual(PLANS, ["plus", "ultra"]);
-assert.deepEqual(MONTHLY_DESCOIN, { plus: 5000, ultra: 15000 });
+assert.deepEqual(MONTHLY_DESCOIN, { plus: 500, ultra: 1500 });
 assert.deepEqual(DURATION_PRESETS, [1, 7, 30, 90, 180, 365]);
 assert.deepEqual(OPS, ["grant", "extend", "change_plan", "cancel", "set_end", "set_unlimited"]);
 assert.equal(EVENT_KINDS.length, 9);

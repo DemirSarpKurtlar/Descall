@@ -3,7 +3,7 @@
 Owner decisions (2026-11-02):
 - Two tiers: `plus` (Descall+) and `ultra` (Descall Ultra). The data model must allow more plans later.
 - Phase 1 has **no payments**. Admins grant memberships, for testing. Real money comes later; users can never buy a tier with DesCoin.
-- On every 30-day renewal cycle, an active membership gifts DesCoin: `plus` 5000, `ultra` 15000. The first gift is paid at the grant. Admin-granted memberships also receive the gift.
+- On every 30-day renewal cycle, an active membership gifts DesCoin: `plus` 500, `ultra` 1500 (lowered from 5000 / 15000 on 4 Dec 2026, owner decision after the revenue analysis; the amount lives in `premium_plans.monthly_descoin`). The first gift is paid at the grant. Admin-granted memberships also receive the gift.
 - No prices are set. Never invent prices or revenue. The finance views state "Odeme altyapisi henuz entegre edilmedi" through i18n, and show estimates only when clearly labelled, never as revenue.
 - The premium UI is visible only on the desktop app and the web. iOS shows only the user's status and badge, with no upsell (App Store guideline 3.1.1).
 

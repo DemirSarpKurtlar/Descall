@@ -33,7 +33,7 @@ test("FEATURES equals the CONTRACT table (keys, order, tier, desktop)", { skip: 
 });
 
 test("PLAN_COIN is the contract gift", () => {
-  assert.deepEqual({ ...PLAN_COIN }, { plus: 5000, ultra: 15000 });
+  assert.deepEqual({ ...PLAN_COIN }, { plus: 500, ultra: 1500 });
 });
 
 test("tierAllows: plus keys on both plans, ultra keys only on ultra, nothing on free", () => {
