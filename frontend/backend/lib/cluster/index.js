@@ -823,6 +823,12 @@ function createCluster({ env = process.env, log = console } = {}) {
     sampleMetricsNow: sampleMetrics,
     beatNow: beat,
     withoutReplication: (fn) => (C.replicator ? C.replicator.withoutReplication(fn) : fn()),
+    /**
+     * A watched shared entry was changed in place (a call seat): publish it now
+     * instead of on the next watch tick (lib/cluster/replica.js `touch`). No-op on
+     * a single node or while the KV is away; an unchanged value sends nothing.
+     */
+    touch: (name, key) => (C.replicator ? C.replicator.touch(name, key) : false),
     DEFAULT_CFG,
     mergeCfg,
     _internals: C,

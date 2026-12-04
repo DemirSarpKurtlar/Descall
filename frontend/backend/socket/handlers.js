@@ -47,7 +47,6 @@ const {
   userSessionStartMs,
   userOnlineAccumMs,
   dmBlockPairs,
-  activeGroupCalls,
   appendAudit,
   appendErrorLog,
 } = require("../runtime/sharedState");
@@ -74,7 +73,7 @@ const { registerPollHandlers } = require("./pollHandlers");
 const { startPollSweeper } = require("../lib/polls");
 const { registerServerVoiceHandlers, startAfkIdleScanner } = require("./serverVoiceHandlers");
 const { scheduleTemporaryMemberCleanup } = require("../lib/serverMemberJoin");
-const { scheduleParticipantDisconnectGrace } = require("./groupCallLifecycle");
+const { groupSeatSocketGone } = require("./groupCallLifecycle");
 const { toUtcIso } = require("../lib/datetime");
 const {
   trackOffer,
@@ -2936,10 +2935,12 @@ function registerSocketHandlers(io) {
       const otherSocketIds = remainingUserSocketIds(remaining, socket.id);
       const hasOtherSockets = otherSocketIds.length > 0;
       // Clustered: still connected on another node = not gone (calls, rings, temp members).
-      if (!hasOtherSockets && !cluster.hasRemoteUser(myId)) {
-        for (const groupId of activeGroupCalls.keys()) {
-          scheduleParticipantDisconnectGrace(io, groupId, myId);
-        }
+      const userGone = !hasOtherSockets && !cluster.hasRemoteUser(myId);
+      // Group calls: a seat belongs to the socket that took it. Its loss starts the
+      // reconnect grace even with another tab open (that tab is not in the call);
+      // another socket going away never touches it (groupCallLifecycle.js).
+      groupSeatSocketGone(io, myId, socket.id, { userGone });
+      if (userGone) {
         // DM: an outgoing ring whose caller vanished is cancelled after a
         // short grace; a connected call is never ended here (WebRTC often
         // outlives the socket) — the peer is only told we are offline.

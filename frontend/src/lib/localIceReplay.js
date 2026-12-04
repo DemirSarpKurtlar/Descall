@@ -90,5 +90,23 @@ export function createLocalIceLog({ max = MAX_LOGGED_CANDIDATES, maxReplays = MA
     return list.slice();
   }
 
-  return { bind, add, takeReplay, _state: () => ({ ufrag, size: list.length, replays }) };
+  /**
+   * Candidate types this side gathered for the pc's current ICE session
+   * (counts only, from onicecandidate, not getStats), or null for another pc.
+   * Chrome lists `local-candidate` stats only for candidates in a pair, so a
+   * side that gathered nothing usable (no pair ever formed) also reported no
+   * remote candidates and looked like "no-remote-cands" (linkFailureReport.js).
+   */
+  function gathered(pc) {
+    if (!pc || pc !== owner) return null;
+    const out = { total: 0, host: 0, srflx: 0, prflx: 0, relay: 0 };
+    for (const c of list) {
+      out.total += 1;
+      const m = /\btyp\s+(host|srflx|prflx|relay)\b/.exec(String(c?.candidate || ""));
+      if (m) out[m[1]] += 1;
+    }
+    return out;
+  }
+
+  return { bind, add, takeReplay, gathered, _state: () => ({ ufrag, size: list.length, replays }) };
 }

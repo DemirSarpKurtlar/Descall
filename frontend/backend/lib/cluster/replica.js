@@ -18,7 +18,8 @@
  *  - "shared": one cluster-wide value per key, last writer wins by a hybrid
  *    logical clock (calls, bans, timeouts, revoked sessions, DM call state).
  *    In-place mutations (`call.participants.add(x)`) are caught by a cheap
- *    dirty check every `watchMs` for structures registered with `watch`.
+ *    dirty check every `watchMs` for structures registered with `watch`, or
+ *    at once (next event-loop turn) for a key passed to `touch(name, key)`.
  *  - "owned": every node owns its own contribution per key and the local Map
  *    is the merge (presence: a user online on two nodes). A node only removes
  *    its own contribution; a dead node's contributions are dropped.
@@ -160,7 +161,7 @@ function createReplicator({ nodeId, kv, log = console, watchMs = 250, now = () =
   let synced = false;
   let suppress = 0;
   let watchTimer = null;
-  const stats = { published: 0, applied: 0, stale: 0, watchFlushes: 0, persisted: 0 };
+  const stats = { published: 0, applied: 0, stale: 0, watchFlushes: 0, touchFlushes: 0, persisted: 0 };
 
   function publish(S, msg) {
     if (!active) return;
@@ -519,25 +520,34 @@ function createReplicator({ nodeId, kv, log = console, watchMs = 250, now = () =
     return S;
   }
 
+  /**
+   * Publish one watched key if its value changed since it was last sent (the
+   * dirty check of the watch tick, for a single key). Unchanged = no message,
+   * no KV write. Returns true when something was published.
+   */
+  function flushKey(S, k, v) {
+    let str;
+    try {
+      str = JSON.stringify(encode(S, v));
+    } catch {
+      return false;
+    }
+    if (S.lastSent.get(k) === str) return false;
+    const t = clock.tick();
+    S.meta.set(k, { t, n: nodeId });
+    S.lastSent.set(k, str);
+    const enc = JSON.parse(str);
+    publish(S, { op: "set", k, t, v: enc });
+    persistSet(S, k, { t, n: nodeId, v: enc });
+    return true;
+  }
+
   function watchTick() {
     if (!active) return;
     for (const S of structs.values()) {
       if (!S.watch) continue;
       for (const [k, v] of S.target) {
-        let str;
-        try {
-          str = JSON.stringify(encode(S, v));
-        } catch {
-          continue;
-        }
-        if (S.lastSent.get(k) === str) continue;
-        stats.watchFlushes += 1;
-        const t = clock.tick();
-        S.meta.set(k, { t, n: nodeId });
-        S.lastSent.set(k, str);
-        const enc = JSON.parse(str);
-        publish(S, { op: "set", k, t, v: enc });
-        persistSet(S, k, { t, n: nodeId, v: enc });
+        if (flushKey(S, k, v)) stats.watchFlushes += 1;
       }
     }
     // Tombstones only need to outlive in-flight messages, once the KV has been resynced.
@@ -546,6 +556,42 @@ function createReplicator({ nodeId, kv, log = console, watchMs = 250, now = () =
     for (const S of structs.values()) {
       for (const [k, m] of S.meta) if (m.del && m.at < cutoff) S.meta.delete(k);
     }
+  }
+
+  // ---- touch: publish an in-place change now (seat writes) ------------------
+  // Call seats are mutated in place (`call.participants.add(id)`), which only the
+  // watch tick (every `watchMs`, 250 ms in production) noticed. A peer on the
+  // other node then relayed signals against a copy without the new seat. A seat
+  // write touches its key: the same single-key dirty check runs on the next turn
+  // of the event loop (several writes of one handler coalesce into one message),
+  // and the watch tick finds nothing left to send. Same messages and KV writes,
+  // only sooner; an unchanged value sends nothing.
+  const touched = new Map();
+  let touchTimer = null;
+  function flushTouched() {
+    touchTimer = null;
+    const batch = [...touched];
+    touched.clear();
+    if (!active) return;
+    for (const [S, keys] of batch) {
+      for (const k of keys) {
+        if (!MapHas.call(S.target, k)) continue;
+        if (flushKey(S, k, MapGet.call(S.target, k))) stats.touchFlushes += 1;
+      }
+    }
+  }
+  function touch(name, k) {
+    if (!active || k === undefined || k === null) return false;
+    const S = structs.get(name);
+    if (!S || !S.watch || S.kind !== "shared") return false;
+    let keys = touched.get(S);
+    if (!keys) {
+      keys = new Set();
+      touched.set(S, keys);
+    }
+    keys.add(k);
+    if (!touchTimer) touchTimer = setImmediate(flushTouched);
+    return true;
   }
 
   // ---- resync (KV up / back) -----------------------------------------------
@@ -683,6 +729,9 @@ function createReplicator({ nodeId, kv, log = console, watchMs = 250, now = () =
   function stop() {
     if (watchTimer) clearInterval(watchTimer);
     watchTimer = null;
+    if (touchTimer) clearImmediate(touchTimer);
+    touchTimer = null;
+    touched.clear();
     if (unlisten) unlisten();
     unlisten = null;
     active = false;
@@ -730,6 +779,7 @@ function createReplicator({ nodeId, kv, log = console, watchMs = 250, now = () =
     ownsLocally,
     remoteNodesOf,
     flushWatch: watchTick,
+    touch,
     structs,
     stats,
     clock,
