@@ -14,6 +14,7 @@ const {
 } = require('./updateDeferral.cjs');
 const log = require('electron-log');
 const { launchUpdateAfterExit } = require('./updateRecover.cjs');
+const { ensureUpdateConfig, guardDownloadPromise } = require('./updateConfig.cjs');
 const { buildElectronCsp, inlineScriptHashes } = require('./cspPolicy.cjs');
 const { keepsOwnCsp: keepsTurnstileCsp } = require('./turnstileFrames.cjs');
 const { bindWindowKeys, devToolsAllowed } = require('./windowKeys.cjs');
@@ -490,6 +491,26 @@ try {
   }
 }
 
+// A damaged install without resources/app-update.yml could check but never download (ENOENT
+// in the download helper, unhandled rejection, stuck on its old version): give the updater
+// the same config from userData (updateConfig.cjs).
+if (app.isPackaged) {
+  try {
+    const cfg = ensureUpdateConfig({
+      resourcesPath: process.resourcesPath,
+      userDataPath: app.getPath('userData'),
+      feedUrl: UPDATE_FEED_URL,
+      fs,
+    });
+    if (cfg.fallback) {
+      if (cfg.path) autoUpdater.updateConfigPath = cfg.path;
+      log.warn('[updater] resources/app-update.yml missing; config', cfg.path ? 'written to userData' : `unavailable (${cfg.error || 'no path'})`);
+    }
+  } catch (err) {
+    log.warn('[updater] update config check failed:', err?.message || err);
+  }
+}
+
 
 function resolveAppIcon() {
   const candidates = [
@@ -848,6 +869,9 @@ function checkForAppUpdates(reason = 'manual') {
       }
       const next = result?.updateInfo?.version;
       if (next) log.info(`[updater] check result: latest=${next}`);
+      // autoDownload starts the download inside the check; electron-updater reports its
+      // failure through 'error' (handled below), the promise itself must not go unhandled.
+      guardDownloadPromise(result, (err) => log.warn('[updater] auto-download failed:', err?.message || err));
       return result;
     })
     .catch((err) => {
