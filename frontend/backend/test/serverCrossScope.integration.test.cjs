@@ -483,8 +483,10 @@ async function socketChecks() {
     erin.handlers.get("server:voice:answer")({ channelId: "cA-voice", toUserId: "u-carol", answer: { sdp: "x" } });
     erin.handlers.get("server:voice:ice")({ channelId: "cA-voice", toUserId: "u-carol", candidate: { c: 1 } });
     assert.equal(emitted.slice(mark).filter((e) => e.room === "user:u-carol").length, 0, "nothing reaches a user outside the call");
-    erin.handlers.get("server:voice:offer")({ channelId: "cA-voice", toUserId: "u-alice", offer: { sdp: "x" } });
+    // Relays run in a per-peer queue (and wait briefly for a replicated seat): await it.
+    await erin.handlers.get("server:voice:offer")({ channelId: "cA-voice", toUserId: "u-alice", offer: { sdp: "x" } });
     assert.equal(emitted.slice(mark).filter((e) => e.room === "user:u-alice" && e.event === "server:voice:offer").length, 1, "peer in call still gets the offer");
+    assert.equal(emitted.slice(mark).filter((e) => e.room === "user:u-carol").length, 0, "nothing reached the user outside the call");
   });
   await check("voice mute/deafen/disconnect/move of a user in another server's voice → refused", async () => {
     const mark = emitted.length;

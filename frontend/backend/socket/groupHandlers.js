@@ -13,7 +13,7 @@ const { normalizeIncomingMediaUrl } = require("../lib/privateMedia");
 const { getCachedPublicUser, getAvatarUrl, pickChatCosmetics, pickVoiceCosmetics, ensureCosmeticsCached } = require("../lib/userProfile");
 const { sendGroupCallPush } = require("../lib/webPush");
 const { assertGroupMember, bothInGroupCall } = require("../lib/groupCallMembership");
-const { createSerialQueue } = require("../lib/signalSerial");
+const { createKeyedSerialQueue, waitForSeat } = require("../lib/signalSerial");
 const descoin = require("../lib/descoin");
 const { shouldCreditMessage } = require("../lib/descoinMessageGuard");
 const descoinAntibot = require("../lib/descoinAntibot");
@@ -882,19 +882,28 @@ function registerGroupHandlers(io, socket, state) {
     void emitBannerUpdate(io, groupId);
   });
 
-  // Send answer
   // Offer / answer / ICE of this socket are relayed in the order it sent them
   // (lib/signalSerial.js): each relay awaits a membership lookup, and without the
   // queue candidates overtook their offer and the link never connected.
-  const signalQueue = createSerialQueue({
+  // One FIFO per target peer (order kept per pair; a relay that waits never holds
+  // up this socket's signals to the other peers). Both people must be in the call
+  // on this node's copy; a joiner whose seat was written on the other node shows
+  // up here a moment after participant-joined, so the relay waits for it instead
+  // of dropping the first offer and candidates (waitForSeat, "no-remote-cands").
+  const signalQueueByPeer = createKeyedSerialQueue({
     onError: (err) => console.warn("[GroupCall] signal relay failed:", err?.message || err),
   });
+  const signalQueue = (fn) => (payload) =>
+    signalQueueByPeer(`${payload?.groupId}|${payload?.toUserId}`, () => fn(payload));
+  const bothInCallSoon = (groupId, toUserId) =>
+    waitForSeat(() => bothInGroupCall(activeGroupCalls, groupId, myId, toUserId));
 
-  socket.on("group:call:answer", (payload) => signalQueue(async () => {
+  // Send answer
+  socket.on("group:call:answer", signalQueue(async (payload) => {
     const { groupId, toUserId, answer } = payload || {};
     if (!groupId || !toUserId || !answer) return;
     if (!(await assertGroupMember(supabase, groupId, myId))) return;
-    if (!bothInGroupCall(activeGroupCalls, groupId, myId, toUserId)) return;
+    if (!(await bothInCallSoon(groupId, toUserId))) return;
 
     io.to(`user:${toUserId}`).emit("group:call:answer", {
       groupId,
@@ -904,11 +913,11 @@ function registerGroupHandlers(io, socket, state) {
   }));
 
   // Send ICE candidate
-  socket.on("group:call:ice", (payload) => signalQueue(async () => {
+  socket.on("group:call:ice", signalQueue(async (payload) => {
     const { groupId, toUserId, candidate } = payload || {};
     if (!groupId || !toUserId || !candidate) return;
     if (!(await assertGroupMember(supabase, groupId, myId))) return;
-    if (!bothInGroupCall(activeGroupCalls, groupId, myId, toUserId)) return;
+    if (!(await bothInCallSoon(groupId, toUserId))) return;
 
     io.to(`user:${toUserId}`).emit("group:call:ice", {
       groupId,
@@ -918,11 +927,11 @@ function registerGroupHandlers(io, socket, state) {
   }));
 
   // Send offer (for renegotiation or camera toggle)
-  socket.on("group:call:offer", (payload) => signalQueue(async () => {
+  socket.on("group:call:offer", signalQueue(async (payload) => {
     const { groupId, toUserId, offer, callType, screen } = payload || {};
     if (!groupId || !toUserId || !offer) return;
     if (!(await assertGroupMember(supabase, groupId, myId))) return;
-    if (!bothInGroupCall(activeGroupCalls, groupId, myId, toUserId)) return;
+    if (!(await bothInCallSoon(groupId, toUserId))) return;
     const { sanitizeScreenAnnouncement } = require("../lib/screenShareSignal");
     const announced = sanitizeScreenAnnouncement(screen);
 
