@@ -29,7 +29,10 @@ const CAPS = {
   reengage_task: { perHour: 75, perDay: 75 },
   voice_activity: { perHour: 30, perDay: 180 },
   screenshare_activity: { perHour: 40, perDay: 220 },
-  message_activity: { perHour: 30, perDay: 60 },
+  // Messages: the hour is the clock hour (14:00-14:59), not a rolling 60 minutes. A rolling
+  // window let one coin back in each time an old one aged out, which looked like a hidden
+  // slowdown after 30; now it is 30 per clock hour, shown in the wallet with its reset time.
+  message_activity: { perHour: 30, perDay: 60, hourBucket: "clock" },
   // "Başla panosu" checklist (lib/onboarding): 160 in total, once per account per step
   // (onboarding_rewards primary key); still bound by the global daily cap.
   onboarding_reward: { perHour: 160, perDay: 160 },
@@ -76,8 +79,32 @@ function withUserQueue(userId, fn) {
   return next;
 }
 
-function hoursAgoIso(h) {
-  return new Date(Date.now() - h * 3600_000).toISOString();
+function clockHourStart(now = Date.now()) {
+  const d = new Date(now);
+  d.setUTCMinutes(0, 0, 0);
+  return d;
+}
+
+function nextClockHourIso(now = Date.now()) {
+  return new Date(clockHourStart(now).getTime() + 3600_000).toISOString();
+}
+
+function nextUtcMidnightIso(now = Date.now()) {
+  const d = new Date(now);
+  d.setUTCHours(24, 0, 0, 0);
+  return d.toISOString();
+}
+
+/** Where this reason's hourly window starts: the clock hour, or 60 minutes ago. */
+function hourWindowStartIso(caps, now = Date.now()) {
+  return caps?.hourBucket === "clock" ? clockHourStart(now).toISOString() : new Date(now - 3600_000).toISOString();
+}
+
+/** When the cap that stopped a credit opens again (null for a rolling hour: it trickles). */
+function capResetAt(caps, capped, now = Date.now()) {
+  if (capped === "hour") return caps?.hourBucket === "clock" ? nextClockHourIso(now) : null;
+  if (capped === "day" || capped === "global") return nextUtcMidnightIso(now);
+  return null;
 }
 
 function todayStartIso() {
@@ -292,7 +319,7 @@ async function creditCapped(userId, amount, reason, meta = {}) {
       return { credited: 0, capped: "frozen", balance: await getBalance(userId) };
     }
     const [hourSum, daySum, globalDaySum] = await Promise.all([
-      sumCreditsSince(userId, hoursAgoIso(1), reason),
+      sumCreditsSince(userId, hourWindowStartIso(caps), reason),
       sumCreditsSince(userId, todayStartIso(), reason),
       sumCreditsSince(userId, todayStartIso()),
     ]);
@@ -304,7 +331,14 @@ async function creditCapped(userId, amount, reason, meta = {}) {
     const room = Math.floor(Math.min(amount, hourRoom, dayRoom, globalRoom));
     if (room <= 0) {
       const capped = hourRoom <= 0 ? "hour" : dayRoom <= 0 ? "day" : "global";
-      return { credited: 0, capped, balance: await getBalance(userId) };
+      return {
+        credited: 0,
+        capped,
+        resetAt: capResetAt(caps, capped),
+        used: capped === "hour" ? hourSum : capped === "day" ? daySum : globalDaySum,
+        limit: capped === "hour" ? caps.perHour : capped === "day" ? caps.perDay : GLOBAL_DAILY_CAP,
+        balance: await getBalance(userId),
+      };
     }
 
     const { balance } = await applyDeltaWithLedger(userId, room, reason, meta);
@@ -418,11 +452,12 @@ async function getDailyStatus(userId) {
     Math.max(0, nextStreak - 1) * DAILY_STREAK_BONUS_PER_DAY
   ));
 
-  const [voiceToday, messageToday, screenshareToday, globalToday] = await Promise.all([
+  const [voiceToday, messageToday, screenshareToday, globalToday, messageHour] = await Promise.all([
     sumCreditsSince(userId, todayStartIso(), "voice_activity"),
     sumCreditsSince(userId, todayStartIso(), "message_activity"),
     sumCreditsSince(userId, todayStartIso(), "screenshare_activity"),
     sumCreditsSince(userId, todayStartIso()),
+    sumCreditsSince(userId, hourWindowStartIso(CAPS.message_activity), "message_activity"),
   ]);
 
   return {
@@ -438,7 +473,14 @@ async function getDailyStatus(userId) {
     ),
     goals: {
       voice: { earned: voiceToday, cap: CAPS.voice_activity.perDay },
-      message: { earned: messageToday, cap: CAPS.message_activity.perDay },
+      message: {
+        earned: messageToday,
+        cap: CAPS.message_activity.perDay,
+        hourEarned: messageHour,
+        hourCap: CAPS.message_activity.perHour,
+        hourResetAt: nextClockHourIso(),
+        resetAt: nextUtcMidnightIso(),
+      },
       screenshare: { earned: screenshareToday, cap: CAPS.screenshare_activity.perDay },
       global: { earned: globalToday, cap: GLOBAL_DAILY_CAP },
     },
@@ -680,6 +722,8 @@ module.exports = {
   credit,
   debit,
   creditCapped,
+  capResetAt,
+  hourWindowStartIso,
   runSerialized: withUserQueue,
   getLedger,
   getUnnotifiedGrants,

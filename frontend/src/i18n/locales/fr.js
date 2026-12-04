@@ -24,6 +24,7 @@ import { PLUS2_FR } from "./plus2.fr.js";
 import { DIR_FR, DIR_API_FR } from "./dir.fr.js";
 import { PUBPAGE_FR } from "./pubpage.fr.js";
 import { ONB_FR } from "./onb.fr.js";
+import { FW_FR } from "./fw.fr.js";
 import { BHUNT_FR } from "./bhunt.fr.js";
 import { BAN_FR } from "./ban.fr.js";
 import { IOS_SHARE_FR } from "./iosShare.fr.js";
@@ -98,6 +99,7 @@ export const nested = {
   "dir": DIR_FR,
   "pubpage": PUBPAGE_FR,
   "onb": ONB_FR,
+  "fw": FW_FR,
   "bhunt": BHUNT_FR,
   "ban": BAN_FR,
   "iosShare": IOS_SHARE_FR,

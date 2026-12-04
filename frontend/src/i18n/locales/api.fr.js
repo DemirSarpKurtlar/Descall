@@ -377,4 +377,15 @@ export const API_FR = {
   "This account is already linked to another Descall account.": "Ce compte est déjà associé à un autre compte Descall.",
   "Keep at least one way to sign in. Set a password or link another account first.": "Garde au moins un moyen de connexion. Définis d'abord un mot de passe ou associe un autre compte.",
   "This sign-in is not linked.": "Cette connexion n'est pas associée.",
+  // First-week plan (team link, evening plan), Dec 2026.
+  "Bad code.": "Code invalide.",
+  "This is your own link.": "C'est ton propre lien.",
+  "Only for new accounts.": "Réservé aux nouveaux comptes.",
+  "Another invite brought you in.": "Une autre invitation t'a fait venir.",
+  "Add the inviter first.": "Ajoute d'abord la personne qui t'a invité.",
+  "No team link yet.": "Pas encore de lien d'équipe.",
+  "Add a friend first.": "Ajoute d'abord un ami.",
+  "Pick 20:00, 21:00 or 22:00.": "Choisis 20:00, 21:00 ou 22:00.",
+  "No plan yet.": "Pas encore de plan.",
+  "Bad group id.": "Identifiant de groupe invalide.",
 };

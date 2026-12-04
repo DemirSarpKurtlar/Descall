@@ -182,7 +182,7 @@ async function releaseClaim(userId, step) {
 /** Account facts: created_at, suspicious flag, inviter. Columns degrade before migrations. */
 async function accountFacts(userId) {
   const tries = [
-    "id, username, display_name, avatar_url, created_at, signup_at, suspicious_signup, referred_by, joined_via_invite_code, is_banned, deleted_at, first_message_at, descoin_balance",
+    "id, username, display_name, avatar_url, created_at, signup_at, suspicious_signup, referred_by, joined_via_invite_code, is_banned, deleted_at, first_message_at, descoin_balance, active_sessions",
     "id, username, display_name, avatar_url, created_at, suspicious_signup, referred_by, is_banned, first_message_at, descoin_balance",
     "id, username, display_name, avatar_url, created_at",
   ];

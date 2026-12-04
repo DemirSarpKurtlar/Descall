@@ -91,4 +91,23 @@ export function trLocativeTime(time) {
   return `${printed}'${d}${a}`;
 }
 
+/**
+ * Locative for a place name: "Kampüs Ağı" -> "Kampüs Ağı'nda", "Ankara" -> "Ankara'da",
+ * "Lofi ve Sohbet" -> "Lofi ve Sohbet'te", "Kod Kahvesi" -> "Kod Kahvesi'nde".
+ * A multi-word name whose last word ends in a possessive i / ı / u / ü (a compound such as
+ * "Topluluğu", "Ağı") takes the buffer n; other vowel endings take none.
+ */
+export function trLocative(name) {
+  const { printed, sound } = soundOf(name);
+  if (!printed) return "";
+  const v = lastVowel(sound);
+  const a = v && BACK.includes(v) ? "a" : "e";
+  const last = sound.slice(-1);
+  const words = printed.split(/\s+/).filter(Boolean);
+  const lastWord = words[words.length - 1] || "";
+  const compound = words.length > 1 && /\p{L}$/u.test(lastWord) && /[ıiuü]/.test(last);
+  if (VOWELS.includes(last)) return `${printed}'${compound ? "n" : ""}d${a}`;
+  return `${printed}'${HARD.includes(last) ? "t" : "d"}${a}`;
+}
+
 export const __test = { soundOf, lastVowel, FRONT };

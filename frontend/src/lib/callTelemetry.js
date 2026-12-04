@@ -26,6 +26,8 @@ export const CALL_TELEMETRY_NUMBER_FIELDS = Object.freeze([
   "iceReplay", "remoteIce",
   // 28 Nov 2026: one summary per failed peer link (result "link-failed"): candidate counts by type, link age in s.
   "localCands", "localRelay", "remoteCands", "remoteRelay", "linkAgeS",
+  // Dec 2026: candidates this side gathered (onicecandidate), next to linkFail "no-local-cands".
+  "localGathered",
 ]);
 
 export const CALL_TELEMETRY_STRING_FIELDS = Object.freeze([

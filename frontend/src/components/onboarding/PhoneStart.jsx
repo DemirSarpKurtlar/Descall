@@ -1,122 +1,111 @@
 /**
- * Phone "Başla" (draft 2A phone 1): on the Chats tab during the first five days. Next step
- * with its reward, interests, live servers to swipe, Rehber in the community. The preview
- * opens as a bottom sheet (PreviewSheet). With conversations already in the list the
- * dashboard sits above them; "Gizle" folds it away (reopen row in the list).
+ * "İlk gün planı" on the phone (first-week draft A, phone frame): on the Chats tab during the
+ * first days. Plan card with the progress bar, the open step as one card (team link, share
+ * tiles, opens), the evening voice row (tap for the hours) and "<pair>'in tanıdıkları" as
+ * three cards. The Windows download row is a desktop-web row and is left out here.
+ * Source of truth: docs/design/first-week/draft-a.html.
  */
 import { useState } from "react";
 import { useT } from "../../context/LocaleContext";
 import { useOnboarding } from "./OnboardingContext";
-import { Avatar, ServerIcon, Spark, Toasts } from "./parts";
-import { InterestChips } from "./StartDashboard";
-import { NextStepCard } from "./StartSidebar";
-import { PreviewSheet } from "./PreviewPanel";
-import { Bot, Volume2, X } from "../ui/Icon.jsx";
+import { Toasts } from "./parts";
+import { FwCheck, FwCoin, HourChips, LinkBox, LiveLine, ShareTiles, stepSubtitle, Tanidiklar } from "./FirstWeekParts";
+import { nowStep, planCounts, rowReward, visibleSteps } from "../../lib/firstWeek";
+import { ChevronRight, MessageCircle, UserPlus } from "../ui/Icon.jsx";
 
-function PhoneCard({ s }) {
+function NowCard({ item }) {
   const t = useT();
   const o = useOnboarding();
-  const on = o.previewTarget && String(o.previewTarget.id) === String(s.id);
-  const open = () => o.openPreview({ id: s.id, name: s.name, iconUrl: s.iconUrl, category: s.category }, { slot: "card" });
   return (
-    <div className={`onb-gl onb-pg onb-pcard${on ? " is-hl" : ""}`} data-server={s.id}>
-      <div className="t">
-        <ServerIcon server={s} size={42} />
-        <div>
-          <b>{s.name}</b>
-          <small>
-            {t("onb.card.members", { n: s.members })} · <em>{t("onb.card.online", { n: s.online })}</em>
-          </small>
+    <section className="fw-glass fw-pnow" data-testid="fw-now" data-step={item.id}>
+      <div className="fw-row">
+        <FwCheck state="now" />
+        <div className="fw-grow">
+          <div className="fw-pt">{t(`fw.step.${item.id}.t`)}</div>
+          <div className="fw-muted fw-small">{stepSubtitle(t, o, item, { phone: true })}</div>
         </div>
+        <FwCoin n={rowReward(item)} />
       </div>
-      <Spark values={s.spark} color="#8FA6FF" label={t("onb.card.sparkAria", { n: s.lastHour })} />
-      <div className="vc">
-        <Volume2 size={14} />
-        {s.voice ? t("onb.card.voiceLine", { name: s.voice.name, n: s.voice.count }) : t("onb.card.perHourLine", { n: s.lastHour })}
-      </div>
-      <div className="bt">
-        <button type="button" className="onb-btn gh" onClick={open}>{t("onb.card.preview")}</button>
-        <button type="button" className="onb-btn pri" onClick={open}>{t("onb.card.join")}</button>
-      </div>
-    </div>
+      {item.id === "team" || item.id === "friend" ? (
+        <>
+          <LinkBox compact />
+          <ShareTiles phone />
+          <LiveLine phone />
+          {item.id === "friend" ? (
+            <button type="button" className="fw-btn ghost" onClick={o.openAddFriend}>
+              <UserPlus size={16} aria-hidden="true" />
+              {t("fw.addFriend")}
+            </button>
+          ) : null}
+        </>
+      ) : null}
+      {item.id === "first_message" && o.pair ? (
+        <button type="button" className="fw-btn" onClick={() => o.openDm?.(o.pair)}>
+          <MessageCircle size={16} aria-hidden="true" />
+          {t("fw.step.first_message.write")}
+        </button>
+      ) : null}
+      {item.id === "voice" ? <HourChips /> : null}
+    </section>
+  );
+}
+
+function VoiceRow({ item }) {
+  const t = useT();
+  const o = useOnboarding();
+  const [open, setOpen] = useState(false);
+  return (
+    <section className="fw-glass fw-prow-wrap" data-testid="fw-voice-row">
+      <button type="button" className="fw-pst" aria-expanded={open} onClick={() => setOpen((x) => !x)}>
+        <FwCheck state={item.done ? "done" : ""} />
+        <span className="fw-grow">
+          <span className="fw-t">{t("fw.step.voice.t")}</span>
+          <span className="fw-d">{stepSubtitle(t, o, item, { phone: true })}</span>
+        </span>
+        <ChevronRight size={16} aria-hidden="true" className={open ? "fw-rot" : undefined} />
+      </button>
+      {open && !item.done ? (
+        <div className="fw-prow-body">
+          <HourChips />
+          <FwCoin n={rowReward(item)} />
+        </div>
+      ) : null}
+    </section>
   );
 }
 
 export default function PhoneStart({ withTitle = true }) {
   const t = useT();
   const o = useOnboarding();
-  const [editing, setEditing] = useState(false);
   if (!o?.active) return null;
-  const d = o.data || {};
-  const c = d.community;
-  const showChips = editing || !o.interests.length;
-  const shownInterests = (d.interestCatalog || []).filter((x) => o.interests.includes(x.id));
+  const cl = o.data?.checklist || { items: [] };
+  const rows = visibleSteps(cl.items, "phone");
+  // The card counts the whole plan (2/5 like the desktop); the download row itself is not shown.
+  const counts = planCounts(visibleSteps(cl.items, "desktop-web"));
+  const current = nowStep(rows);
+  const voice = rows.find((r) => r.id === "voice");
   return (
-    <div className="onb onb-phone" data-testid="onb-phone">
-      {withTitle ? <h1 className="onb-ptl">{t("onb.title")}</h1> : null}
-      <NextStepCard />
-      <div className="onb-psec">
-        {t("onb.interests.label")}
-        <button type="button" className="r" onClick={() => setEditing((v) => !v)} aria-expanded={showChips}>
-          {editing ? t("onb.done") : t("onb.edit")}
-        </button>
-      </div>
-      {showChips ? (
-        <InterestChips size="lg" />
-      ) : (
-        <div className="onb-hs">
-          {shownInterests.map((x) => (
-            <button key={x.id} type="button" className="onb-chip is-on" onClick={() => setEditing(true)}>
-              {t(`onb.interest.${x.id}`)}
-              {x.online > 0 ? <em>{x.online}</em> : null}
-            </button>
-          ))}
+    <div className="fw fw-phone" data-testid="fw-phone">
+      {withTitle ? <h1 className="fw-ptitle">{t("onb.title")}</h1> : null}
+      <section className="fw-glass fw-tint fw-pplan" data-testid="fw-pplan">
+        <div className="fw-row">
+          <div className="fw-grow">
+            <div className="fw-pplan-t">{t("fw.plan.title")}</div>
+            <div className="fw-muted fw-small" style={{ marginTop: 2 }}>
+              {counts.done < counts.total ? t("fw.plan.progress", { done: counts.done, left: counts.total - counts.done }) : t("fw.plan.allDone")}
+            </div>
+          </div>
+          <b className="fw-pplan-n tnum" role="img" aria-label={t("fw.plan.ringAria", { done: counts.done, total: counts.total })}>
+            {counts.done}/{counts.total}
+          </b>
         </div>
-      )}
-      <div className="onb-psec">
-        <span className="onb-live" style={{ fontSize: 13, textTransform: "none", letterSpacing: 0 }}>{t("onb.liveNow")}</span>
-        <button type="button" className="r" onClick={() => o.openDiscover?.()}>{t("onb.all")}</button>
-      </div>
-      {d.suggestions?.length ? (
-        <div className="onb-hs">
-          {d.suggestions.map((s) => <PhoneCard key={s.id} s={s} />)}
+        <div className="fw-prog" aria-hidden="true">
+          <i style={{ width: `${counts.percent}%` }} />
         </div>
-      ) : (
-        <p className="onb-muted" style={{ margin: "0 4px", fontSize: 14, lineHeight: 1.45 }}>{t("onb.empty.body")}</p>
-      )}
-      {c ? (
-        <>
-          <div className="onb-psec">{c.name}</div>
-          <button
-            type="button"
-            className="onb-gl onb-pg"
-            style={{ padding: "12px 14px", display: "flex", gap: 10, textAlign: "left", width: "100%" }}
-            onClick={() => o.openPreview({ id: c.id, name: c.name, iconUrl: c.iconUrl, category: "chat-friends" }, { slot: "community" })}
-          >
-            <span className="onb-si g1" style={{ "--s": "34px", borderRadius: "50%" }} aria-hidden="true"><Bot size={17} /></span>
-            <span style={{ flex: 1, minWidth: 0 }}>
-              <b style={{ fontSize: 14.5 }}>{t("onb.rehber.name")}</b> <span className="onb-bot">{t("onb.rehber.bot")}</span>
-              <span style={{ display: "block", fontSize: 14, color: "var(--onb-t2)", marginTop: 2, lineHeight: 1.4 }}>
-                {t("onb.rehber.greetShort", { name: o.myName, channel: c.introChannel?.name || t("onb.rehber.channel") })}
-              </span>
-            </span>
-          </button>
-        </>
-      ) : null}
-      {d.inviter ? (
-        <button type="button" className="onb-gl onb-pg" style={{ padding: "10px 14px", display: "flex", gap: 10, alignItems: "center", width: "100%", textAlign: "left" }} onClick={() => o.openDm?.(d.inviter)}>
-          <Avatar name={d.inviter.displayName || d.inviter.username} src={d.inviter.avatarUrl} size={34} online={d.inviter.online} toneKey={d.inviter.id} />
-          <span style={{ flex: 1, minWidth: 0 }}>
-            <b style={{ display: "block", fontSize: 14.5 }}>{t("onb.friends.invitedYou", { name: d.inviter.displayName || d.inviter.username })}</b>
-            <span className="onb-muted" style={{ fontSize: 12.5 }}>{t("onb.friends.tapToGreet")}</span>
-          </span>
-        </button>
-      ) : null}
-      <button type="button" className="onb-btn gh" style={{ alignSelf: "center", marginTop: 4 }} onClick={() => void o.setHidden(true)}>
-        <X size={13} />
-        {t("onb.hide")}
-      </button>
-      <PreviewSheet />
+      </section>
+      {current ? <NowCard item={current} /> : null}
+      {voice && current?.id !== "voice" && !voice.done ? <VoiceRow item={voice} /> : null}
+      <Tanidiklar phone />
       <Toasts toasts={o.toasts} />
     </div>
   );

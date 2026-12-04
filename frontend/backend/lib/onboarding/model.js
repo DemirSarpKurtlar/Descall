@@ -6,8 +6,12 @@
  *  - WINDOW_DAYS: the dashboard, checklist and rewards exist for an account's first five
  *    days (day 1 = the sign-up day, Europe/Istanbul calendar). After day 5 or once every
  *    step is done the dashboard steps aside by itself.
- *  - STEPS: the 5-day checklist and its DesCoin (total 160). Rewards are paid by the server
- *    from facts it already tracks; the client never names an amount.
+ *  - STEPS: the "İlk gün planı" (first-week draft A, Dec 2026): five ordered steps and their
+ *    DesCoin (total 160): add a friend, first message, a third person in the team, voice
+ *    tonight, reach (Windows app on desktop web, notifications in the apps). Rewards are paid
+ *    by the server from facts it tracks; the client never names an amount. Accounts that
+ *    earned the retired steps (interests, join) keep them, and everything they ever earned
+ *    here counts against the same 160 (capReward), so nobody can collect more than that.
  *  - INTERESTS: the directory categories (lib/serverDirectory.js) a new account can pick.
  *  - Canlılık sırası: servers are ranked by the last hour's messages, the reply time a
  *    newcomer gets, voice and online people, never by member count, so a small live
@@ -26,14 +30,22 @@ const QUIET_FROM_HOUR = 0;
 const QUIET_TO_HOUR = 8;
 
 const STEPS = Object.freeze([
-  { id: "interests", reward: 10 },
-  { id: "join", reward: 20 },
-  { id: "first_message", reward: 50 },
-  { id: "voice", reward: 30 },
   { id: "friend", reward: 50 },
+  { id: "first_message", reward: 10 },
+  { id: "team", reward: 50 },
+  { id: "voice", reward: 30 },
+  { id: "reach", reward: 20 },
 ]);
 const STEP_IDS = STEPS.map((s) => s.id);
 const REWARD_TOTAL = STEPS.reduce((n, s) => n + s.reward, 0);
+/** Steps of the first Başla panosu (Nov 2026): no longer offered, their claims still count. */
+const LEGACY_STEP_IDS = Object.freeze(["interests", "join"]);
+
+/** What a step may still pay: its reward, never past REWARD_TOTAL across every claim. */
+function capReward(reward, claimed = {}) {
+  const spent = Object.values(claimed || {}).reduce((n, v) => n + (Number(v) || 0), 0);
+  return Math.max(0, Math.min(Number(reward) || 0, REWARD_TOTAL - spent));
+}
 const BADGE_ID = "ilkselam";
 
 const INTERESTS = Object.freeze([
@@ -266,7 +278,9 @@ function buildChecklist({ facts = {}, claimed = {} } = {}) {
   }));
   const doneCount = items.filter((i) => i.done).length;
   const next = items.find((i) => !i.done) || null;
-  const earned = items.reduce((n, i) => n + i.paidAmount, 0);
+  // Retired steps an account already earned count too (never past the total).
+  const legacy = LEGACY_STEP_IDS.reduce((n, id) => n + (claimed[id] != null ? Number(claimed[id]) || 0 : 0), 0);
+  const earned = Math.min(REWARD_TOTAL, items.reduce((n, i) => n + i.paidAmount, 0) + legacy);
   return { items, doneCount, total: items.length, next: next ? next.id : null, earned, rewardTotal: REWARD_TOTAL, complete: doneCount === items.length };
 }
 
@@ -308,7 +322,9 @@ module.exports = {
   HELLO_UNDO_MS,
   STEPS,
   STEP_IDS,
+  LEGACY_STEP_IDS,
   REWARD_TOTAL,
+  capReward,
   BADGE_ID,
   INTERESTS,
   MAX_INTERESTS,

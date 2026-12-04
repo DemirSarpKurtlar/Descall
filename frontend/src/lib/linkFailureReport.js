@@ -9,6 +9,11 @@
  *
  * Reasons, most specific first:
  *   answer-timeout   our offer never got an answer (signaling lost)
+ *   no-local-cands   this side gathered no srflx and no relay candidate at all
+ *                    (onicecandidate log, `gathered`): STUN and TURN both
+ *                    unreachable or expired credentials. Chrome lists
+ *                    candidates in getStats() only once they are in a pair, so
+ *                    such a link used to read as "no-remote-cands".
  *   no-remote-cands  the other side's candidates never arrived (signaling lost)
  *   no-turn          our ICE config had no TURN server (STUN only)
  *   no-relay         TURN was configured but no relay candidate was gathered
@@ -20,6 +25,7 @@
 
 export const LINK_FAIL_REASONS = Object.freeze([
   "answer-timeout",
+  "no-local-cands",
   "no-remote-cands",
   "no-turn",
   "no-relay",
@@ -49,11 +55,22 @@ export function countCandidates(report) {
 }
 
 /**
+ * Did this side fail to gather anything that can leave its network? `gathered`
+ * = `createLocalIceLog().gathered(pc)` ({ total, host, srflx, prflx, relay }),
+ * null / undefined when unknown (then never true).
+ */
+export function localGatheringFailed(gathered) {
+  if (!gathered || typeof gathered !== "object") return false;
+  return !gathered.srflx && !gathered.relay;
+}
+
+/**
  * Pure: the reason token for a failed link.
  * `trigger`: "answer-timeout" | "connect-timeout" | "failed" (pc state) | "lost".
  */
-export function classifyLinkFailure({ trigger = "failed", turnConfigured = false, counts = {} } = {}) {
+export function classifyLinkFailure({ trigger = "failed", turnConfigured = false, counts = {}, gathered = null } = {}) {
   if (trigger === "answer-timeout") return "answer-timeout";
+  if (localGatheringFailed(gathered)) return "no-local-cands";
   const c = counts || {};
   if (!c.remoteCands) return "no-remote-cands";
   if (!turnConfigured) return "no-turn";
@@ -116,9 +133,10 @@ export function createLinkFailureReporter({
   /**
    * Report a failed link once. `pc` is read with getStats() for the counts.
    * `since`: when the trouble (or the link) started, for linkAgeS.
+   * `gathered`: this side's own candidate type counts (localIceReplay), optional.
    * Resolves the summary that was sent, or null.
    */
-  async function report(key, pc, { trigger = "failed", since = null } = {}) {
+  async function report(key, pc, { trigger = "failed", since = null, gathered = null } = {}) {
     const k = String(key);
     if (reported.has(k) || total >= maxPerSession || !pc) return null;
     reported.add(k);
@@ -135,7 +153,7 @@ export function createLinkFailureReporter({
     } catch {
       turnConfigured = false;
     }
-    const linkFail = classifyLinkFailure({ trigger, turnConfigured, counts });
+    const linkFail = classifyLinkFailure({ trigger, turnConfigured, counts, gathered });
     const summary = {
       kind,
       result: "link-failed",
@@ -145,6 +163,7 @@ export function createLinkFailureReporter({
       localRelay: counts.localRelay || 0,
       remoteCands: counts.remoteCands || 0,
       remoteRelay: counts.remoteRelay || 0,
+      ...(gathered && typeof gathered === "object" ? { localGathered: Number(gathered.total) || 0 } : {}),
       ...(since != null ? { linkAgeS: Math.max(0, Math.round((now() - since) / 1000)) } : {}),
       platform: platform(),
     };

@@ -25,6 +25,7 @@ const { screenCompanionIdentity, takeCompanionIssued } = require("../lib/screenC
 const ve = require("../lib/serverVoiceEnforce");
 const callCoinSessions = require("../lib/callCoinSessions");
 const { createKeyedSerialQueue, waitForSeat } = require("../lib/signalSerial");
+const { serverVoiceSeatChanged } = require("../lib/callSeatSync");
 
 /** Channel / user ids are lowercase UUIDs; spelling variants must not open parallel calls (V11). */
 const normId = (v) => ve.normalizeId(v);
@@ -276,6 +277,7 @@ function removeFromVoice(io, channelId, userId, { originSocketId = null, keepCoi
   // Also drop string/uuid key variants if present
   if (call.participants.has(uid)) call.participants.delete(uid);
   if (call.participants.has(userId)) call.participants.delete(userId);
+  if (call.participants.size > 0) serverVoiceSeatChanged(channelId);
   const leavePayload = {
     serverId: call.serverId,
     channelId,
@@ -755,6 +757,7 @@ function registerServerVoiceHandlers(io, socket) {
         ? (keepSeat && previous.afkIdleSince) || Date.now()
         : null;
       setParticipant(call, myUid, mePublic);
+      serverVoiceSeatChanged(channelId); // the other node sees the seat now (signal relays)
       // Same seat taken from another device of this user: that device leaves voice (S-03).
       const heldBySameSeat = seatOwnerOf(channelId, myUid);
       if (heldBySameSeat && socket.id && heldBySameSeat !== socket.id) {
@@ -1012,6 +1015,7 @@ function registerServerVoiceHandlers(io, socket) {
         ve.recomputeSeatLocks(snapshot);
         snapshot.afkIdleSince = snapshot.muted ? Date.now() : null;
         setParticipant(destCall, targetId, snapshot);
+        serverVoiceSeatChanged(destId);
 
         // Put every socket for the user into the destination voice room immediately
         // so signaling works even before the client finishes media rejoin.
@@ -1562,6 +1566,7 @@ async function moveParticipantToChannel(io, serverId, userId, fromChannelId, toC
   snapshot.forceMovedIn = false;
   ve.recomputeSeatLocks(snapshot);
   setParticipant(destCall, targetId, snapshot);
+  serverVoiceSeatChanged(destId);
 
   try {
     io.in(moveTarget).socketsJoin(`server-voice:${destId}`);

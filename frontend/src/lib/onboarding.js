@@ -26,7 +26,8 @@ export const INTEREST_IDS = [
   "chat-friends",
   "gaming-other",
 ];
-export const STEP_IDS = ["interests", "join", "first_message", "voice", "friend"];
+/** The paid plan steps ("İlk gün planı", draft A); interests and join stay as page features. */
+export const STEP_IDS = ["friend", "first_message", "team", "voice", "reach"];
 export const MAX_INTERESTS = 8;
 
 /** Toggle an interest; keeps catalog order and the cap. */

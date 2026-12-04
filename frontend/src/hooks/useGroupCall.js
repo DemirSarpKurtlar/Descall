@@ -40,6 +40,7 @@ import { ensureIceServersForCall, preloadIceServers } from "../lib/iceConfig";
 import { WATCHDOG_TICK_MS, linkWatchdogDecision, staleOfferPlan } from "../lib/meshLinkWatchdog";
 import { createLinkFailureReporter } from "../lib/linkFailureReport";
 import { createMeshIceLog } from "../lib/meshIceReplay";
+import { planGroupResume, RESUME_ANSWER_WAIT_MS } from "../lib/groupCallResume";
 import { useVoiceDiagSnapshot } from "./useVoiceDiagSnapshot";
 import { createPeerConnection, attachLocalTracks, safeClosePeer, commitLocalDescription } from "../lib/webrtcPeerFactory";
 import { applyPlaybackGain, releasePlaybackGain } from "../lib/voiceGain";
@@ -1023,6 +1024,30 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
     return () => clearInterval(timer);
   }, [isInCall]);
 
+  // Links still negotiating when the socket dropped lost candidates both ways
+  // (ours were never sent, the server had no socket for theirs): re-send ours,
+  // and restart ICE at once on a link that dropped one so the peer sends its
+  // candidates again (lib/meshIceReplay.js). Runs on group:call:resumed
+  // { rejoin: true } (seat kept), or after RESUME_ANSWER_WAIT_MS without an
+  // answer (a server that predates it).
+  const replayOwnIce = useCallback(() => {
+    const s = socketRef.current;
+    const groupId = activeGroupIdRef.current;
+    if (!s?.connected || !groupId || !isInCallRef.current) return;
+    const replay = meshIceLogRef.current?.replayPlan(
+      [...pcMapRef.current.entries()].map(([peerId, peerData]) => [peerId, peerData?.pc])
+    ) || [];
+    for (const { peerId, candidates } of replay) {
+      for (const candidate of candidates) s.emit("group:call:ice", { groupId, toUserId: peerId, candidate });
+    }
+    for (const [peerId, peerData] of pcMapRef.current.entries()) {
+      if (peerData?.pc && meshIceLogRef.current?.takeMissed(peerId, peerData.pc)) peerData.recovery?.stalled();
+    }
+  }, []);
+  const replayOwnIceRef = useRef(replayOwnIce);
+  replayOwnIceRef.current = replayOwnIce;
+  const resumeFallbackRef = useRef(null);
+
   // Signaling up/down and network changes drive every peer's recovery.
   useEffect(() => {
     if (!isInCall || !socket) return undefined;
@@ -1031,23 +1056,11 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
         try { fn(peerData.recovery); } catch { /* ignore */ }
       }
     };
+    // Our own candidates gathered while offline are replayed once the server
+    // confirms the seat was kept (group:call:resumed { rejoin: true }, see
+    // replayOwnIce below), not here: a seat lost to the grace has no links left.
     const onUp = () => {
       each((r) => r?.socketChanged(true));
-      // Links still negotiating when the socket dropped lost candidates both ways
-      // (ours were never sent, the server had no socket for theirs): re-send ours,
-      // and restart ICE at once on a link that dropped one so the peer sends its
-      // candidates again (lib/meshIceReplay.js).
-      const groupId = activeGroupIdRef.current;
-      if (!groupId) return;
-      const replay = meshIceLogRef.current?.replayPlan(
-        [...pcMapRef.current.entries()].map(([peerId, peerData]) => [peerId, peerData?.pc])
-      ) || [];
-      for (const { peerId, candidates } of replay) {
-        for (const candidate of candidates) socket.emit("group:call:ice", { groupId, toUserId: peerId, candidate });
-      }
-      for (const [peerId, peerData] of pcMapRef.current.entries()) {
-        if (peerData?.pc && meshIceLogRef.current?.takeMissed(peerId, peerData.pc)) peerData.recovery?.stalled();
-      }
     };
     const onDown = () => each((r) => r?.socketChanged(false));
     socket.on("connect", onUp);
@@ -1747,6 +1760,12 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
     const onConnect = () => {
       if (isInCallRef.current && activeGroupIdRef.current) {
         socket.emit("group:call:resume", { groupId: activeGroupIdRef.current });
+        // The answer (group:call:resumed) replays our ICE; a server without it never answers.
+        clearTimeout(resumeFallbackRef.current);
+        resumeFallbackRef.current = setTimeout(() => {
+          resumeFallbackRef.current = null;
+          replayOwnIceRef.current?.();
+        }, RESUME_ANSWER_WAIT_MS);
       } else if (viewingGroupIdRef.current) {
         // Not in a call ourselves, re-sync in case someone else started or
         // ended one in the group we're currently viewing while we were away.
@@ -1784,6 +1803,8 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
     return () => {
       socket.off("connect", onConnect);
       socket.off("group:call:incoming", onIncoming);
+      clearTimeout(resumeFallbackRef.current);
+      resumeFallbackRef.current = null;
     };
   }, [socket]);
 
@@ -2219,7 +2240,12 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
       if (!userId || userId === myIdRef.current) return;
       if (groupId && activeGroupIdRef.current && groupId !== activeGroupIdRef.current) return;
       audioManager.play("userLeave");
+      dropPeerLink(userId);
+      setParticipants((prev) => prev.filter((p) => p.id !== userId));
+    };
 
+    /** Close one peer's link and its remote media (the tile stays to the caller). */
+    const dropPeerLink = (userId) => {
       const peerData = pcMapRef.current.get(userId);
       peerData?.recovery?.dispose();
       safeClosePeer(peerData?.pc);
@@ -2241,8 +2267,40 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
         releasePlaybackGain(audioEl);
         remoteAudioRefs.current.delete(userId);
       }
+    };
 
-      setParticipants((prev) => prev.filter((p) => p.id !== userId));
+    // Answer to our group:call:resume after a socket drop (lib/groupCallResume.js).
+    const onResumed = (payload = {}) => {
+      if (payload.groupId != null && String(payload.groupId) === String(activeGroupIdRef.current)) {
+        clearTimeout(resumeFallbackRef.current);
+        resumeFallbackRef.current = null;
+      }
+      const plan = planGroupResume({
+        payload,
+        activeGroupId: activeGroupIdRef.current,
+        inCall: isInCallRef.current,
+        myId: myIdRef.current,
+        localPeerIds: [...pcMapRef.current.keys()],
+      });
+      if (plan.action === "ignore") return;
+      if (plan.action === "end") {
+        audioManager.play("channelLeave");
+        cleanup();
+        return;
+      }
+      const roster = new Set((payload.participants || []).map((id) => String(id)));
+      if (plan.action === "keep") {
+        // Seat kept: links stay, no sounds for a reconnect. Who left meanwhile goes.
+        for (const id of plan.drop) onLeft({ groupId: payload.groupId, userId: id });
+        setParticipants((prev) => prev.filter((p) => p.id === myIdRef.current || roster.has(String(p.id))));
+        replayOwnIceRef.current?.();
+        return;
+      }
+      // Seat lost to the grace: the others closed their links when told we left.
+      // Drop ours too; they offer again on participant-joined for the new seat.
+      for (const id of plan.drop) dropPeerLink(id);
+      pendingIceByUserRef.current.clear();
+      setParticipants((prev) => prev.filter((p) => p.id === myIdRef.current || roster.has(String(p.id))));
     };
 
     const onEnded = ({ groupId, summary }) => {
@@ -2542,6 +2600,7 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
     socket.on("group:call:ice", onIce);
     socket.on("group:call:offer", onOffer);
     socket.on("group:call:left", onLeft);
+    socket.on("group:call:resumed", onResumed);
     socket.on("group:call:ended", onEnded);
     socket.on("group:call:declined", onDeclined);
     socket.on("group:call:busy", onBusy);
@@ -2566,6 +2625,7 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
       socket.off("group:call:ice", onIce);
       socket.off("group:call:offer", onOffer);
       socket.off("group:call:left", onLeft);
+      socket.off("group:call:resumed", onResumed);
       socket.off("group:call:ended", onEnded);
       socket.off("group:call:declined", onDeclined);
       socket.off("group:call:busy", onBusy);

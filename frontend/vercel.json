@@ -480,6 +480,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/d/:path*",
+      "destination": "/index.html"
+    },
+    {
       "source": "/s/:path*",
       "destination": "/index.html"
     }

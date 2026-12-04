@@ -99,7 +99,7 @@ import { hapticCallConnected, resetCallHaptic } from "../lib/fluid/haptics";
 import { notifyCallAudioSession } from "../lib/voiceActivity";
 import { createCallRecovery } from "../lib/callConnectionMachine";
 import { CONNECT_TIMEOUT_MS } from "../lib/meshLinkWatchdog";
-import { createLinkFailureReporter } from "../lib/linkFailureReport";
+import { createLinkFailureReporter, localGatheringFailed } from "../lib/linkFailureReport";
 import {
   INCOMING_RING_TIMEOUT_MS,
   createRingChannel,
@@ -349,6 +349,8 @@ export function useCall(socket, callOccupancyRef = null) {
   const takeCrossedOfferRef = useRef(null);
   const negotiationQueuedRef = useRef(false);
   const iceRestartAttemptedRef = useRef(false);
+  // One TURN refresh per call when this side gathered no srflx / relay candidate (no-local-cands).
+  const gatherRefreshTriedRef = useRef(false);
   const iceRecoveryTimerRef = useRef(null);
   const negotiateRef = useRef(null);
   // Codec / resolution / fps of the screen share for the connection card (both directions).
@@ -659,6 +661,7 @@ export function useCall(socket, callOccupancyRef = null) {
     makingOfferRef.current = false;
     negotiationQueuedRef.current = false;
     iceRestartAttemptedRef.current = false;
+    gatherRefreshTriedRef.current = false;
     if (iceRecoveryTimerRef.current) {
       clearTimeout(iceRecoveryTimerRef.current);
       iceRecoveryTimerRef.current = null;
@@ -974,12 +977,28 @@ export function useCall(socket, callOccupancyRef = null) {
     recovery.socketChanged(Boolean(socketRef.current?.connected));
     recoveryRef.current = recovery;
 
+    // A failed / stalled link: one report, and when this side gathered nothing
+    // that can leave its network (no srflx, no relay: STUN / TURN unreachable or
+    // stale credentials) fetch fresh ICE servers once per call (setConfiguration
+    // on this pc, iceConfig.js) and restart ICE right away with them.
+    const reportLinkFailure = (trigger) => {
+      const gathered = localIceLogRef.current?.gathered(pc) || null;
+      void linkReporterRef.current?.report("dm", pc, { trigger, gathered });
+      if (!localGatheringFailed(gathered) || gatherRefreshTriedRef.current) return;
+      gatherRefreshTriedRef.current = true;
+      refreshIceServers()
+        .catch(() => {})
+        .finally(() => {
+          if (pcRef.current === pc) recoveryRef.current?.retryNow?.();
+        });
+    };
+
     const onPcState = () => {
       if (pcRef.current !== pc && pcRef.current) return;
       const conn = pc.connectionState;
       const ice = pc.iceConnectionState;
       if (conn === "connected") linkReporterRef.current?.connected("dm");
-      else if (conn === "failed" || ice === "failed") void linkReporterRef.current?.report("dm", pc, { trigger: "failed" });
+      else if (conn === "failed" || ice === "failed") reportLinkFailure("failed");
       if (ice === "connected" || ice === "completed") setupTimelineRef.current?.mark("ice");
       if ((conn === "disconnected" || conn === "failed") && modeRef.current === "active") {
         setupTimelineRef.current?.count("reconnects");
@@ -1119,7 +1138,7 @@ export function useCall(socket, callOccupancyRef = null) {
         const ice = pc.iceConnectionState;
         if (conn === "connected" || conn === "closed" || conn === "failed" || conn === "disconnected") return;
         if (ice === "connected" || ice === "completed") return;
-        if (recovery.stalled()) void linkReporterRef.current?.report("dm", pc, { trigger: "connect-timeout" });
+        if (recovery.stalled()) reportLinkFailure("connect-timeout");
       }, CONNECT_TIMEOUT_MS);
     };
     pc.onsignalingstatechange = () => {

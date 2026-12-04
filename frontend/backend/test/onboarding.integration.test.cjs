@@ -4,7 +4,7 @@
  * "Başla panosu" (routes/onboarding.js, lib/onboarding/*) over real HTTP with an in-memory
  * database: the five-day window, community auto-join, inviter's corner, live suggestions
  * ranked by interests, checklist rewards paid once, preview privacy, "Katıl ve gönder"
- * tracking, "İlk Selam" (+50 and the badge once, never for an undone message, a lonely
+ * tracking, "İlk Selam" (+10 and the badge once, never for an undone message, a lonely
  * server, a DM to yourself or a suspicious account), hide / reopen, and the admin report.
  */
 
@@ -189,13 +189,18 @@ async function main() {
     assert.equal(s1.inviter.friend, "friend");
     assert.deepEqual(s1.sameInvite.map((p) => p.id).sort(), [KAAN, MERT].sort(), "others with the same invite");
     assert.ok(!s1.sameInvite.some((p) => p.id === ME));
-    assert.deepEqual(s1.newlyPaid, [{ step: "friend", amount: 50 }], "an accepted friend pays the friend step");
-    assert.equal(balanceOf(ME), 50);
+    // The invite's own friendship is done but pays only after a real message (first-week plan).
+    assert.deepEqual(s1.newlyPaid, [], "the inviter's automatic friendship waits for the first message");
+    assert.equal(balanceOf(ME), 0);
     assert.equal(s1.checklist.doneCount, 1);
-    assert.equal(s1.checklist.earned, 50);
+    assert.equal(s1.checklist.earned, 0);
     assert.equal(s1.checklist.rewardTotal, 160);
-    assert.equal(s1.checklist.next, "interests");
-    assert.ok(emitted.some((e) => e.room === `user:${ME}` && e.event === "onboarding:reward" && e.payload.step === "friend"));
+    assert.deepEqual(s1.checklist.items.map((i) => i.id), ["friend", "first_message", "team", "voice", "reach"]);
+    assert.equal(s1.checklist.next, "first_message");
+    assert.equal(s1.plan.pair.id, ZEYNEP, "the inviter is the first-week friend");
+    assert.deepEqual(s1.plan.team.map((x) => x.id), [ME, ZEYNEP]);
+    assert.ok(/^https:\/\/descall\.com\/d\/ece-[a-z2-9]{4}$/.test(s1.plan.teamLink.url), s1.plan.teamLink.url);
+    assert.equal(s1.firstHello.reward, 10);
     assert.ok(s1.suggestions.length >= 1 && s1.suggestions.length <= 3);
     assert.ok(!s1.suggestions.some((x) => x.id === COMM || x.id === PRIV), "never the community or a private server");
     assert.ok(!("memberIds" in s1.suggestions[0]), "no member ids leave the server");
@@ -220,18 +225,18 @@ async function main() {
     r = await call("GET", "/state");
     assert.deepEqual(r.body.newlyPaid, []);
     assert.equal(joins.length, 1);
-    assert.equal(balanceOf(ME), 50);
+    assert.equal(balanceOf(ME), 0);
     const greetCount = greetings().length;
     assert.ok(greetCount <= 2, "one greeting (room + the user), never twice");
 
-    // ---- interests: +10 once
+    // ---- interests: saved, no longer a paid step
     r = await call("PUT", "/interests", { body: { interests: ["study", "nope", "music"] } });
     assert.equal(r.status, 200);
     assert.deepEqual(r.body.interests, ["study", "music"]);
-    assert.deepEqual(r.body.paid, { step: "interests", amount: 10 });
+    assert.equal(r.body.paid, null, "interests are not a plan step");
     r = await call("PUT", "/interests", { body: { interests: ["gaming-minecraft"] } });
-    assert.equal(r.body.paid, null, "changing interests later pays nothing");
-    assert.equal(balanceOf(ME), 60);
+    assert.equal(r.body.paid, null);
+    assert.equal(balanceOf(ME), 0);
     r = await call("PUT", "/interests", { body: { interests: ["study"] } });
 
     live.__resetForTests();
@@ -240,7 +245,6 @@ async function main() {
     assert.equal(r.body.suggestions[0].matched, true);
     assert.equal(r.body.suggestions[0].category, "study");
     assert.ok(r.body.suggestions[0].lastHour >= 3);
-    assert.equal(r.body.checklist.items.find((i) => i.id === "interests").done, true);
 
     // ---- preview: public servers and the community only, public channels only
     r = await call("GET", `/servers/${DK}/preview`);
@@ -282,14 +286,14 @@ async function main() {
     assert.equal(f.paid, false, "not before the undo window");
     f = await firstHello.finalize({ io, userId: ME, now: Date.now() + 13000 });
     assert.equal(f.paid, true, JSON.stringify(f));
-    assert.equal(f.amount, 50);
+    assert.equal(f.amount, 10);
     assert.equal(f.badge.id, "ilkselam");
-    assert.equal(balanceOf(ME), 110);
+    assert.equal(balanceOf(ME), 10);
     assert.ok(onbRow().first_hello_at);
     assert.equal(onbRow().first_hello_ref.slot, "card", "the card that led to it is kept");
     assert.ok(rpcCalls.some((c) => c.name === "special_badge_grant" && c.args.p_badge_id === "ilkselam" && c.args.p_source === "admin"));
     assert.ok(rpcCalls.some((c) => c.name === "special_badge_mark_notified"));
-    assert.ok(emitted.some((e) => e.event === "onboarding:first-hello" && e.payload.amount === 50));
+    assert.ok(emitted.some((e) => e.event === "onboarding:first-hello" && e.payload.amount === 10));
     const helloEv = fake._tables.analytics_events.rows.find((e) => e.event === "onboarding_first_hello");
     assert.equal(helloEv.props.server, DK);
     assert.equal(helloEv.props.slot, "card");
@@ -298,9 +302,16 @@ async function main() {
     assert.equal(f.paid, false);
     n = await firstHello.noteMessage({ io, userId: ME, kind: "server", text: "ikinci mesaj", messageId: U(901), serverId: DK, channelId: CH.dkTan });
     assert.equal(n.skipped, "done");
-    assert.equal(balanceOf(ME), 110);
+    assert.equal(balanceOf(ME), 10);
+    // After the first real message the invite's friendship pays the friend step.
+    r = await call("GET", "/state");
+    assert.deepEqual(r.body.newlyPaid, [{ step: "friend", amount: 50 }]);
+    assert.ok(emitted.some((e) => e.room === `user:${ME}` && e.event === "onboarding:reward" && e.payload.step === "friend"));
+    assert.equal(balanceOf(ME), 60);
+    assert.equal(r.body.checklist.earned, 60);
+    assert.equal(r.body.checklist.next, "team");
     const ledger = fake._tables.descoin_ledger.rows.filter((x) => x.user_id === ME && x.reason === "onboarding_reward");
-    assert.deepEqual(ledger.map((x) => x.amount).sort((a, b) => a - b), [10, 50, 50]);
+    assert.deepEqual(ledger.map((x) => x.amount).sort((a, b) => a - b), [10, 50]);
 
     // ---- tracking: replies and reactions to my message
     fake._tables.server_messages.rows.push(msg(DK, CH.dkTan, ZEYNEP, -1, "Hoş geldin Ece!", { reply_to: { id: hello.id }, created_at: iso(Date.now() + 1000) }));

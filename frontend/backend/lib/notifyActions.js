@@ -363,14 +363,13 @@ function createNotifyActions(deps = {}) {
       });
     } catch { /* shadow only */ }
     try {
-      if (require("./descoinMessageGuard").shouldCreditMessage(myId, text)) {
-        require("./descoin")
-          .creditCapped(myId, 1, "message_activity", { context: "dm", toUserId: peerId })
-          .then((r) => {
-            if (r.credited > 0) emitToUser(io, myId, "descoin:balance", { balance: r.balance, delta: r.credited, reason: "message_activity" });
-          })
-          .catch((err) => log.warn("[DesCoin] notify reply credit failed:", err?.message || err));
-      }
+      void require("./descoinMessageReward").rewardMessage({
+        userId: myId,
+        text,
+        meta: { context: "dm", toUserId: peerId },
+        emit: (ev, payload) => emitToUser(io, myId, ev, payload),
+        warn: (m) => log.warn(m),
+      });
     } catch { /* economy is best effort, as in dm:send */ }
 
     const p = s.presence.get(peerId);

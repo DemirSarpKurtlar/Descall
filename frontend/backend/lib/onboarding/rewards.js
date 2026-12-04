@@ -1,9 +1,9 @@
 "use strict";
 
 /**
- * Pays the "Başla panosu" checklist. Server-authoritative: a step pays only when the server
- * sees the fact (interests saved, a server joined, the first real message, a voice minute,
- * an accepted friend), once per account (onboarding_rewards primary key), through
+ * Pays the "İlk gün planı" (lib/onboarding/model.js STEPS). Server-authoritative: a step pays
+ * only when the server sees the fact (an accepted friend, the first real message, a real third
+ * person in the team, a voice minute, the Windows app or notifications), once per account (onboarding_rewards primary key), through
  * descoin.creditCapped (reason onboarding_reward), so the wallet freeze and the global
  * daily cap still apply. Idempotency: the onboarding_rewards row (user, step) is claimed
  * before the credit, and the ledger meta carries idempotencyKey "onboarding:<user>:<step>".
@@ -43,11 +43,19 @@ async function payStep({ userId, step, io = null, account = null, settings = nul
   const acc = account || (await store.accountFacts(userId));
   const cfg = settings || (await store.getSettings());
   if (!eligible(acc, cfg, now)) return { paid: false, amount: 0, reason: "not_eligible" };
-  const won = await store.claimStep(userId, step, def.reward);
+  // Never past the 160 total, retired steps an account already earned included.
+  const before = await store.claimedSteps(userId, { fresh: true });
+  if (before[step] != null) return { paid: false, amount: 0, reason: "claimed" };
+  const due = model.capReward(def.reward, before);
+  const won = await store.claimStep(userId, step, due);
   if (!won) return { paid: false, amount: 0, reason: "claimed" };
+  if (due <= 0) {
+    emitTo(io, userId, "onboarding:reward", { step, amount: 0, balance: null, capped: "plan_total" });
+    return { paid: false, amount: 0, reason: "total" };
+  }
   let result;
   try {
-    result = await d.descoin.creditCapped(userId, def.reward, "onboarding_reward", { step, idempotencyKey: `onboarding:${userId}:${step}` });
+    result = await d.descoin.creditCapped(userId, due, "onboarding_reward", { step, idempotencyKey: `onboarding:${userId}:${step}` });
   } catch (err) {
     // Nothing was paid: give the claim back so a later refresh can try again.
     await store.releaseClaim(userId, step);
@@ -55,7 +63,7 @@ async function payStep({ userId, step, io = null, account = null, settings = nul
     return { paid: false, amount: 0, reason: "error" };
   }
   const amount = Number(result?.credited) || 0;
-  if (amount !== def.reward) await store.setClaimAmount(userId, step, amount);
+  if (amount !== due) await store.setClaimAmount(userId, step, amount);
   if (amount > 0) {
     emitTo(io, userId, "descoin:balance", { balance: result.balance, delta: amount, reason: "onboarding_reward" });
   }

@@ -7,6 +7,47 @@ const { mapGroupCallRow } = require("../lib/dmCallLog");
 const clock = require("../lib/callClock");
 const { computeGroupCallSummary } = require("../lib/callSummary");
 const callCoinSessions = require("../lib/callCoinSessions");
+const { groupCallSeatChanged } = require("../lib/callSeatSync");
+
+/**
+ * A group call seat belongs to the socket that took it (start / accept / join /
+ * resume), like a server voice seat (V9). When that socket goes away the seat is
+ * kept this long for a reconnect (`group:call:resume`), then dropped. It covers
+ * socket.io's dead-link detection (ping 12 + 10 s) plus reconnect backoff, the
+ * same budget as SEAT_RECONNECT_GRACE_MS in serverVoiceHandlers.js.
+ */
+const GROUP_SEAT_GRACE_MS = 45_000;
+function groupSeatGraceMs() {
+  const v = Number(process.env.GROUP_CALL_SEAT_GRACE_MS);
+  return Number.isFinite(v) && v > 0 ? v : GROUP_SEAT_GRACE_MS;
+}
+
+/**
+ * Seat holder socket ids live on the call (`holders`: userId -> socket id, a
+ * plain object so it replicates with the call): a resume on another node moves
+ * the holder there and the grace timer on the old node sees it.
+ */
+function seatHolderOf(activeCall, userId) {
+  const h = activeCall?.holders;
+  if (!h || typeof h !== "object" || h instanceof Map) return null;
+  return h[String(userId)] || null;
+}
+
+function setSeatHolder(activeCall, userId, socketId) {
+  if (!activeCall || userId == null || !socketId) return;
+  if (!activeCall.holders || typeof activeCall.holders !== "object" || activeCall.holders instanceof Map) {
+    activeCall.holders = {};
+  }
+  activeCall.holders[String(userId)] = String(socketId);
+}
+
+function clearSeatHolder(activeCall, userId) {
+  const h = activeCall?.holders;
+  if (h && typeof h === "object" && !(h instanceof Map)) delete h[String(userId)];
+}
+
+/** `${groupId}|${userId}` -> when the seat's socket went away (node-local, logs only). */
+const seatLostAt = new Map();
 
 async function getGroupMemberIds(groupId) {
   const { data } = await supabase
@@ -181,22 +222,26 @@ async function endGroupCall(io, groupId, endedBy, activeCall) {
   }
 }
 
-async function removeUserFromGroupCall(io, groupId, userId, socket) {
+async function removeUserFromGroupCall(io, groupId, userId, socket, { reason = null } = {}) {
   const activeCall = activeGroupCalls.get(groupId);
   if (!activeCall || !activeCall.participants.has(userId)) return false;
   const graceTimer = activeCall.disconnectGraceByUser?.get(userId);
   if (graceTimer) clearTimeout(graceTimer);
   activeCall.disconnectGraceByUser?.delete(userId);
+  seatLostAt.delete(`${groupId}|${userId}`);
 
   activeCall.participants.delete(userId);
+  clearSeatHolder(activeCall, userId);
+  if (activeCall.participants.size > 0) groupCallSeatChanged(groupId);
   // End-of-call DesCoin summary: on the device that left when it asked, else all devices.
   void callCoinSessions.finish(io, userId, { context: "group", groupId }, { originSocketId: socket?.id || null });
 
   // Tell remaining peers this user left — do NOT broadcast "ended" while anyone remains.
+  const leftPayload = reason ? { groupId, userId, reason } : { groupId, userId };
   if (socket) {
-    socket.to(`group:${groupId}`).emit("group:call:left", { groupId, userId });
+    socket.to(`group:${groupId}`).emit("group:call:left", leftPayload);
   } else {
-    io.to(`group:${groupId}`).emit("group:call:left", { groupId, userId });
+    io.to(`group:${groupId}`).emit("group:call:left", leftPayload);
   }
 
   if (activeCall.dbCallId) {
@@ -219,26 +264,78 @@ async function removeUserFromGroupCall(io, groupId, userId, socket) {
   return true;
 }
 
-function scheduleParticipantDisconnectGrace(io, groupId, userId) {
+/**
+ * Start the reconnect grace of a user's seat. `socketId`: the socket that went
+ * away; a socket that does not hold the seat (another device of the user holds
+ * it) starts nothing. When the grace runs out the seat is dropped only if nobody
+ * took it back meanwhile: a resume anywhere (this node or the other one, the
+ * holder is replicated) changes the holder.
+ */
+function scheduleParticipantDisconnectGrace(io, groupId, userId, { socketId = null } = {}) {
   const activeCall = activeGroupCalls.get(groupId);
   if (!activeCall?.participants?.has(userId)) return;
+  const holderAtDrop = seatHolderOf(activeCall, userId);
+  if (socketId && holderAtDrop && holderAtDrop !== String(socketId)) return;
   if (!activeCall.disconnectGraceByUser) activeCall.disconnectGraceByUser = new Map();
   const previous = activeCall.disconnectGraceByUser.get(userId);
   if (previous) clearTimeout(previous);
+  const lostKey = `${groupId}|${userId}`;
+  if (!seatLostAt.has(lostKey)) seatLostAt.set(lostKey, clock.now());
+  const graceMs = groupSeatGraceMs();
   const timer = setTimeout(() => {
-    removeUserFromGroupCall(io, groupId, userId).catch((error) => {
+    const call = activeGroupCalls.get(groupId);
+    call?.disconnectGraceByUser?.delete(userId);
+    if (!call?.participants?.has(userId)) return;
+    if (seatHolderOf(call, userId) !== holderAtDrop) return; // taken back (resume)
+    console.log(`[GroupSeat] seat dropped after grace graceMs=${graceMs}`);
+    removeUserFromGroupCall(io, groupId, userId, null, { reason: "disconnected" }).catch((error) => {
       console.warn("[GroupCall] delayed disconnect cleanup failed:", error?.message || error);
     });
-  }, 45_000);
+  }, graceMs);
+  timer.unref?.();
   activeCall.disconnectGraceByUser.set(userId, timer);
 }
 
+/**
+ * A socket of `userId` disconnected: start the grace for every group call seat
+ * it holds. A seat with no recorded holder (a call from before holders existed)
+ * keeps the old rule: only when the user has no other socket anywhere.
+ */
+function groupSeatSocketGone(io, userId, socketId, { userGone = false } = {}) {
+  for (const [groupId, call] of activeGroupCalls.entries()) {
+    if (!call?.participants?.has(userId)) continue;
+    const holder = seatHolderOf(call, userId);
+    if (holder ? holder === String(socketId) : userGone) {
+      console.log("[GroupSeat] holder socket lost");
+      scheduleParticipantDisconnectGrace(io, groupId, userId, { socketId: holder || null });
+    }
+  }
+}
+
+/** The socket holds the user's seat from now on (start / accept / join / resume). */
+function takeGroupSeat(activeCall, groupId, userId, socket) {
+  if (!activeCall || !socket?.id) return;
+  setSeatHolder(activeCall, userId, socket.id);
+  groupCallSeatChanged(groupId);
+}
+
+/**
+ * Reconnect within the grace: the seat (and the peers' links) stay, the socket
+ * becomes the holder. False when the seat is gone (grace over, call ended).
+ */
 function resumeParticipantInGroupCall(io, groupId, userId, socket) {
   const activeCall = activeGroupCalls.get(groupId);
   if (!activeCall?.participants?.has(userId)) return false;
   const timer = activeCall.disconnectGraceByUser?.get(userId);
   if (timer) clearTimeout(timer);
   activeCall.disconnectGraceByUser?.delete(userId);
+  const lostKey = `${groupId}|${userId}`;
+  const lostAt = seatLostAt.get(lostKey);
+  if (lostAt) {
+    seatLostAt.delete(lostKey);
+    console.log(`[GroupSeat] seat kept, holder back after ms=${clock.now() - lostAt}`);
+  }
+  takeGroupSeat(activeCall, groupId, userId, socket);
   socket.join(`group:${groupId}`);
   socket.to(`group:${groupId}`).emit("group:call:participant-resumed", { groupId, userId });
   return true;
@@ -259,5 +356,9 @@ module.exports = {
   removeUserFromGroupCall,
   removeUserFromAllGroupCalls,
   scheduleParticipantDisconnectGrace,
+  groupSeatSocketGone,
+  takeGroupSeat,
+  seatHolderOf,
+  groupSeatGraceMs,
   resumeParticipantInGroupCall,
 };

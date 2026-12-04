@@ -3,7 +3,10 @@ import "../../styles/onboarding.css";
 import { useId } from "react";
 import { useT } from "../../context/LocaleContext";
 import { avatarTone, initial, serverInitials, serverTone, sparkArea, sparkPath, splitRich, RICH } from "../../lib/onboarding";
-import { Award, AlertCircle, Coins } from "../ui/Icon.jsx";
+import { Award, AlertCircle, Coins, Users, Calendar, Copy, Sparkles } from "../ui/Icon.jsx";
+
+const PLAN_TOAST = new Set(["friend", "first_message", "team", "voice", "reach"]);
+const INFO_ICON = { team: Users, plan: Calendar, copy: Copy, live: Sparkles };
 
 export function Avatar({ name, src, size = 32, online = false, speaking = false, toneKey }) {
   return (
@@ -76,6 +79,11 @@ export function Toasts({ toasts }) {
             <span className="onb-badge-ico"><Award size={17} /></span>
           ) : x.kind === "error" ? (
             <AlertCircle size={18} />
+          ) : x.kind === "info" ? (
+            (() => {
+              const I = INFO_ICON[x.icon] || Sparkles;
+              return <I size={18} style={{ color: "var(--fw-brand2, #7d97ff)" }} />;
+            })()
           ) : (
             <Coins size={18} style={{ color: "var(--onb-gold-t)" }} />
           )}
@@ -86,12 +94,12 @@ export function Toasts({ toasts }) {
                 <br />
                 <span className="onb-muted">{t("onb.toast.badgeSub", { n: x.amount })}</span>
               </>
-            ) : x.kind === "error" ? (
+            ) : x.kind === "error" || x.kind === "info" ? (
               <span>{x.text}</span>
             ) : x.capped ? (
               <span>{t("onb.toast.capped")}</span>
             ) : (
-              <span>{t(`onb.toast.step.${x.step}`, { n: x.amount })}</span>
+              <span>{t(`${PLAN_TOAST.has(x.step) ? "fw" : "onb"}.toast.step.${x.step}`, { n: x.amount })}</span>
             )}
           </div>
         </div>

@@ -14,11 +14,20 @@ import {
   sendOnboardingEvent,
   setOnboardingHidden,
   undoOnboardingJoin,
+  attachTeam,
+  getTeamQr,
+  setVoicePlan,
+  rememberTeamGroup,
 } from "../../api/onboarding";
 import { joinPublicServer } from "../../api/servers";
 import { sendFriendRequest } from "../../api/friends";
+import { createGroup, createGroupInviteLink } from "../../api/groups";
 import { introSentence, isKnownInactive, rememberInactive, toggleInterest, undoLeft, UNDO_SECONDS } from "../../lib/onboarding";
-import { useT } from "../../context/LocaleContext";
+import { clearTeamCode, hourLabel, peekTeamCode, planPlatform, whatsappShareUrl } from "../../lib/firstWeek";
+import { isDesktopShell } from "../../lib/desktopShell";
+import { trLocativeTime } from "../../lib/trSuffix";
+import { copyText as copyTextToClipboard } from "../../lib/copyText";
+import { useT, useLocale } from "../../context/LocaleContext";
 import { useMobile } from "../../hooks/useMobile";
 
 const OnboardingContext = createContext(null);
@@ -75,11 +84,17 @@ export function OnboardingProvider({
   onJoinedFromDiscover,
   servers = [],
   onRefreshServers,
+  onCallUser,
+  onOpenGroup,
+  onOpenHome,
+  onOpenDownload,
   isMobile: isMobileProp,
+  desktopApp: desktopAppProp,
   api: apiOverride,
   children,
 }) {
   const t = useT();
+  const { locale } = useLocale();
   const mobileInfo = useMobile();
   const isMobile = typeof isMobileProp === "boolean" ? isMobileProp : Boolean(mobileInfo?.isMobile);
   const api = useMemo(
@@ -93,12 +108,20 @@ export function OnboardingProvider({
       undo: undoOnboardingJoin,
       join: joinPublicServer,
       friend: sendFriendRequest,
+      attachTeam,
+      teamQr: getTeamQr,
+      setPlan: setVoicePlan,
+      rememberGroup: rememberTeamGroup,
+      createGroup,
+      groupLink: createGroupInviteLink,
       ...(apiOverride || {}),
     }),
     [apiOverride]
   );
   const meId = me?.id ? String(me.id) : null;
   const myName = me?.displayName || me?.display_name || me?.username || "";
+  const desktopApp = typeof desktopAppProp === "boolean" ? desktopAppProp : isDesktopShell();
+  const platform = planPlatform({ isMobile, desktopApp });
 
   const [data, setData] = useState(null);
   const [status, setStatus] = useState("idle"); // idle | loading | ready | error | off
@@ -490,6 +513,244 @@ export function OnboardingProvider({
     [api, pushToast, socket, t]
   );
 
+  // ---- "İlk gün planı" (first-week draft A) ------------------------------------------
+  const plan = data?.plan || null;
+  const pair = plan?.pair || null;
+  const pairName = pair ? pair.displayName || pair.username || "" : "";
+  const [qr, setQr] = useState(null); // null | { state: "loading" } | { state: "ready", svg, url } | { state: "error" }
+  const [busy, setBusy] = useState({}); // action -> true while it runs
+  const run = useCallback(async (key, fn) => {
+    setBusy((b) => (b[key] ? b : { ...b, [key]: true }));
+    try {
+      return await fn();
+    } finally {
+      setBusy((b) => {
+        const n = { ...b };
+        delete n[key];
+        return n;
+      });
+    }
+  }, []);
+
+  // A sign-up that came through a team link (descall.com/d/...): befriend the pair too, once.
+  const attachTried = useRef(false);
+  useEffect(() => {
+    if (!meId || attachTried.current || status !== "ready") return;
+    const store = safeStorage();
+    const kept = peekTeamCode(store);
+    if (!kept) return;
+    attachTried.current = true;
+    (async () => {
+      try {
+        await api.attachTeam(kept.code);
+        clearTeamCode(store);
+        void load({ quiet: true });
+      } catch (err) {
+        // A refusal (own link, too late, another invite) is final; offline / 503 tries next boot.
+        const s = Number(err?.status) || 0;
+        if (s >= 400 && s < 500 && s !== 429) clearTeamCode(store);
+      }
+    })();
+  }, [api, load, meId, status]);
+
+  // Live team-link and evening-plan events.
+  useEffect(() => {
+    if (!socket?.on || !live) return undefined;
+    const nameOf = (u) => u?.displayName || u?.username || "";
+    const onTeam = (p) => {
+      if (p?.kind === "joined") pushToast({ kind: "info", icon: "team", text: t("fw.toast.joined", { name: nameOf(p.who) }), ms: 6000 });
+      else if (p?.kind === "signing_up") pushToast({ kind: "info", icon: "live", text: t("fw.toast.signingUp") });
+      void load({ quiet: true });
+    };
+    const onPlan = (p) => {
+      const name = nameOf(p?.from);
+      if (p?.plan?.startsAt) pushToast({ kind: "info", icon: "plan", text: t("fw.toast.planFrom", { name, time: hourLabel(p.plan.hour) }) });
+      else pushToast({ kind: "info", icon: "plan", text: t("fw.toast.planCancelled", { name }) });
+      void load({ quiet: true });
+    };
+    const onReminder = (p) => {
+      const time = String(p?.time || "");
+      pushToast({ kind: "info", icon: "plan", text: t("fw.toast.reminder", { name: nameOf(p?.with), time, timeLoc: trLocativeTime(time) }), ms: 9000 });
+    };
+    socket.on("onboarding:team", onTeam);
+    socket.on("onboarding:plan", onPlan);
+    socket.on("onboarding:plan-reminder", onReminder);
+    return () => {
+      socket.off?.("onboarding:team", onTeam);
+      socket.off?.("onboarding:plan", onPlan);
+      socket.off?.("onboarding:plan-reminder", onReminder);
+    };
+  }, [socket, live, load, pushToast, t]);
+
+  const patchPlan = useCallback((fn) => setData((d) => (d?.plan ? { ...d, plan: fn(d.plan) } : d)), []);
+
+  // The one copy path (lib/copyText.js: web API, desktop app IPC, textarea fallback).
+  const copyText = useCallback((text) => copyTextToClipboard(text), []);
+
+  const teamUrl = plan?.teamLink?.url || "";
+  const shareTeam = useCallback(
+    async (channel) => {
+      if (!teamUrl) return;
+      void api.event("onboarding_team_shared", { channel });
+      const text = t("fw.share.text");
+      if (channel === "copy") {
+        const ok = await copyText(teamUrl);
+        pushToast(ok ? { kind: "info", icon: "copy", text: t("fw.toast.copied"), ms: 2600 } : { kind: "error", text: t("fw.err.copy") });
+        return;
+      }
+      if (channel === "wa") {
+        window.open(whatsappShareUrl(text, teamUrl), "_blank", "noopener,noreferrer");
+        return;
+      }
+      if (channel === "ig") {
+        const ok = await copyText(teamUrl);
+        pushToast(ok ? { kind: "info", icon: "copy", text: t("fw.share.igHint"), ms: 4200 } : { kind: "error", text: t("fw.err.copy") });
+        window.open("https://www.instagram.com/direct/inbox/", "_blank", "noopener,noreferrer");
+        return;
+      }
+      if (channel === "qr") {
+        if (qr) {
+          setQr(null);
+          return;
+        }
+        setQr({ state: "loading" });
+        try {
+          const res = await api.teamQr();
+          setQr(res?.svg ? { state: "ready", svg: res.svg, url: res.url } : { state: "error" });
+        } catch {
+          setQr({ state: "error" });
+        }
+        return;
+      }
+      // "Diğer": the system share sheet where there is one, else copy.
+      try {
+        if (navigator?.share) {
+          await navigator.share({ title: "Descall", text, url: teamUrl });
+          return;
+        }
+      } catch (err) {
+        if (err?.name === "AbortError") return;
+      }
+      const ok = await copyText(teamUrl);
+      pushToast(ok ? { kind: "info", icon: "copy", text: t("fw.toast.copied"), ms: 2600 } : { kind: "error", text: t("fw.err.copy") });
+    },
+    [api, copyText, pushToast, qr, t, teamUrl]
+  );
+
+  const setPlanHour = useCallback(
+    (hour) =>
+      run("plan", async () => {
+        if (!pair) {
+          pushToast({ kind: "error", text: t("fw.err.noPair") });
+          return;
+        }
+        const current = plan?.voicePlan?.hour ?? null;
+        const next = current === hour ? null : hour;
+        patchPlan((p) => ({ ...p, voicePlan: next == null ? null : { ...(p.voicePlan || { remind: true, byMe: true }), hour: next } }));
+        try {
+          const res = await api.setPlan({ hour: next });
+          patchPlan((p) => ({ ...p, voicePlan: res?.plan ? { remind: true, ...p.voicePlan, ...res.plan } : null }));
+        } catch {
+          pushToast({ kind: "error", text: t("fw.err.plan") });
+          void load({ quiet: true });
+        }
+      }),
+    [api, load, pair, patchPlan, plan, pushToast, run, t]
+  );
+
+  const toggleRemind = useCallback(
+    () =>
+      run("remind", async () => {
+        const vp = plan?.voicePlan;
+        if (!vp) return;
+        const remind = !vp.remind;
+        patchPlan((p) => ({ ...p, voicePlan: p.voicePlan ? { ...p.voicePlan, remind } : p.voicePlan }));
+        try {
+          await api.setPlan({ remind });
+        } catch {
+          pushToast({ kind: "error", text: t("fw.err.plan") });
+          void load({ quiet: true });
+        }
+      }),
+    [api, load, patchPlan, plan, pushToast, run, t]
+  );
+
+  const createTeamGroup = useCallback(
+    () =>
+      run("group", async () => {
+        if (plan?.groupId) {
+          onOpenGroup?.({ id: plan.groupId });
+          return;
+        }
+        const memberIds = (plan?.team || []).map((p) => String(p.id)).filter((id) => id && id !== meId);
+        if (!memberIds.length) {
+          pushToast({ kind: "error", text: t("fw.err.noPair") });
+          return;
+        }
+        try {
+          const res = await api.createGroup({ name: t("fw.team.name"), memberIds });
+          const group = res?.group || res;
+          if (!group?.id) throw new Error("no group");
+          await api.rememberGroup(group.id).catch(() => null);
+          patchPlan((p) => ({ ...p, groupId: String(group.id) }));
+          pushToast({ kind: "info", icon: "team", text: t("fw.toast.groupCreated") });
+          onOpenGroup?.(group);
+        } catch {
+          pushToast({ kind: "error", text: t("fw.err.group") });
+        }
+      }),
+    [api, meId, onOpenGroup, patchPlan, plan, pushToast, run, t]
+  );
+
+  const copyTeamGroupLink = useCallback(
+    () =>
+      run("groupLink", async () => {
+        if (!plan?.groupId) {
+          await shareTeam("copy");
+          return;
+        }
+        try {
+          const res = await api.groupLink(plan.groupId);
+          const url = res?.invite?.url;
+          if (!url) throw new Error("no url");
+          const ok = await copyText(url);
+          pushToast(ok ? { kind: "info", icon: "copy", text: t("fw.team.groupLinkCopied"), ms: 2600 } : { kind: "error", text: t("fw.err.copy") });
+        } catch {
+          pushToast({ kind: "error", text: t("fw.err.generic") });
+        }
+      }),
+    [api, copyText, plan, pushToast, run, shareTeam, t]
+  );
+
+  const callPair = useCallback(() => {
+    if (!pair?.id) return;
+    void api.event("onboarding_call_pair", { slot: pair.online ? "online" : "offline" });
+    if (pair.online && onCallUser) onCallUser(pair, "voice");
+    else onOpenDm?.(pair);
+  }, [api, onCallUser, onOpenDm, pair]);
+
+  const addKnown = useCallback(
+    (user) => {
+      void api.event("onboarding_fof_added", { slot: user?.viaPair ? "pair" : "server" });
+      return addFriend(user);
+    },
+    [addFriend, api]
+  );
+
+  const openAddFriend = useCallback(() => {
+    try {
+      window.dispatchEvent(new Event("descall:open-add-friend"));
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const openDownload = useCallback(() => {
+    void api.event("onboarding_download", { slot: platform });
+    if (onOpenDownload) onOpenDownload();
+    else window.open("/download", "_blank", "noopener");
+  }, [api, onOpenDownload, platform]);
+
   const value = useMemo(
     () => ({
       data,
@@ -531,11 +792,31 @@ export function OnboardingProvider({
       me,
       myName,
       isMobile,
+      locale,
+      platform,
+      plan,
+      pair,
+      pairName,
+      qr,
+      closeQr: () => setQr(null),
+      busy,
+      shareTeam,
+      setPlanHour,
+      toggleRemind,
+      createTeamGroup,
+      copyTeamGroupLink,
+      callPair,
+      addKnown,
+      openAddFriend,
+      openDownload,
+      openHome: onOpenHome,
     }),
     [
       data, status, interests, chooseInterest, load, previewTarget, preview, previewState, previewChannel, openPreview, closePreview,
       draft, editDraft, draftEdited, send, track, undoSecondsLeft, join, undo, dismissSend, setHidden, addFriend, friendReq, greet,
       toasts, pushToast, api, onOpenChannel, onOpenDm, onLeaveServer, me, myName, isMobile,
+      locale, platform, plan, pair, pairName, qr, busy, shareTeam, setPlanHour, toggleRemind, createTeamGroup, copyTeamGroupLink,
+      callPair, addKnown, openAddFriend, openDownload, onOpenHome,
     ]
   );
 

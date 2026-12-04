@@ -18,6 +18,8 @@ const NUMBER_FIELDS = Object.freeze([
   "iceReplay", "remoteIce",
   // 28 Nov 2026: one summary per failed peer link (result "link-failed"): candidate counts by type, link age in s.
   "localCands", "localRelay", "remoteCands", "remoteRelay", "linkAgeS",
+  // Dec 2026: candidates this side gathered (onicecandidate), next to linkFail "no-local-cands".
+  "localGathered",
 ]);
 const STRING_FIELDS = Object.freeze([
   "kind", "direction", "callType", "result", "platform", "pair", "path", "push", "entry", "media", "tokenError", "dropReason",

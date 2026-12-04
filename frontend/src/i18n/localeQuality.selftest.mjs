@@ -37,6 +37,7 @@ const RU_PEER = new Set([
   "The quick brown fox jumps over the lazy dog",
   "The quick brown fox jumps over the lazy dog.",
   "onb.friends.shareText",
+  "fw.share.text",
   "onb.friends.willSeeTitle",
   "plus2.gif.chatSample",
   "plus2.ck.notePh",

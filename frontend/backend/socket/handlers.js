@@ -47,7 +47,6 @@ const {
   userSessionStartMs,
   userOnlineAccumMs,
   dmBlockPairs,
-  activeGroupCalls,
   appendAudit,
   appendErrorLog,
 } = require("../runtime/sharedState");
@@ -74,7 +73,7 @@ const { registerPollHandlers } = require("./pollHandlers");
 const { startPollSweeper } = require("../lib/polls");
 const { registerServerVoiceHandlers, startAfkIdleScanner } = require("./serverVoiceHandlers");
 const { scheduleTemporaryMemberCleanup } = require("../lib/serverMemberJoin");
-const { scheduleParticipantDisconnectGrace } = require("./groupCallLifecycle");
+const { groupSeatSocketGone } = require("./groupCallLifecycle");
 const { toUtcIso } = require("../lib/datetime");
 const {
   trackOffer,
@@ -117,7 +116,7 @@ const { screenShareSessions } = require("../runtime/sharedState");
 // throttle how often a single socket can even ask for a heartbeat credit,
 // and skip paying out messages that are exact repeats of the sender's last
 // message (classic "spam the same text for coins" bot behavior).
-const { shouldCreditMessage } = require("../lib/descoinMessageGuard");
+const { rewardMessage } = require("../lib/descoinMessageReward");
 // DesCoin anti-bot Faz 0 (monitor only): observes messages / heartbeats /
 // connects and scores risk in the background. It never changes a credit.
 const descoinAntibot = require("../lib/descoinAntibot");
@@ -1566,16 +1565,12 @@ function registerSocketHandlers(io) {
           text: storedText,
         });
       }
-      if (shouldCreditMessage(myId, storedText)) {
-        descoin
-          .creditCapped(myId, 1, "message_activity", { context: "dm", toUserId })
-          .then((result) => {
-            if (result.credited > 0) {
-              socket.emit("descoin:balance", { balance: result.balance, delta: result.credited, reason: "message_activity" });
-            }
-          })
-          .catch((err) => console.warn("[DesCoin] message credit failed:", err?.message || err));
-      }
+      void rewardMessage({
+        userId: myId,
+        text: storedText,
+        meta: { context: "dm", toUserId },
+        emit: (ev, payload) => socket.emit(ev, payload),
+      });
 
       // Unread for recipient — skip if they currently have this DM open
       const recipientSocket = getSocketForUser(io, toUserId);
@@ -2936,10 +2931,12 @@ function registerSocketHandlers(io) {
       const otherSocketIds = remainingUserSocketIds(remaining, socket.id);
       const hasOtherSockets = otherSocketIds.length > 0;
       // Clustered: still connected on another node = not gone (calls, rings, temp members).
-      if (!hasOtherSockets && !cluster.hasRemoteUser(myId)) {
-        for (const groupId of activeGroupCalls.keys()) {
-          scheduleParticipantDisconnectGrace(io, groupId, myId);
-        }
+      const userGone = !hasOtherSockets && !cluster.hasRemoteUser(myId);
+      // Group calls: a seat belongs to the socket that took it. Its loss starts the
+      // reconnect grace even with another tab open (that tab is not in the call);
+      // another socket going away never touches it (groupCallLifecycle.js).
+      groupSeatSocketGone(io, myId, socket.id, { userGone });
+      if (userGone) {
         // DM: an outgoing ring whose caller vanished is cancelled after a
         // short grace; a connected call is never ended here (WebRTC often
         // outlives the socket) — the peer is only told we are offline.

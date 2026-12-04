@@ -8,6 +8,7 @@ import {
   countCandidates,
   createLinkFailureReporter,
   linkPlatformTag,
+  localGatheringFailed,
 } from "./linkFailureReport.js";
 import { sanitizeCallTelemetry } from "./callTelemetry.js";
 
@@ -87,6 +88,49 @@ assert.equal(linkPlatformTag({ navigator: { userAgent: "Mozilla/5.0" } }), "web"
   rep.reset();
   const r2 = await rep.report("x", broken, { trigger: "answer-timeout" });
   assert.equal(r2.linkFail, "answer-timeout");
+}
+
+// Local gathering failed (Dec 2026): no srflx and no relay gathered. Chrome
+// lists candidates in getStats() only in pairs, so such links read as
+// "no-remote-cands" before; the onicecandidate log tells them apart.
+{
+  assert.ok(LINK_FAIL_REASONS.includes("no-local-cands"));
+  assert.equal(localGatheringFailed(null), false, "unknown is never a failure");
+  assert.equal(localGatheringFailed({ total: 0, host: 0, srflx: 0, prflx: 0, relay: 0 }), true);
+  assert.equal(localGatheringFailed({ total: 2, host: 2, srflx: 0, prflx: 0, relay: 0 }), true, "host only");
+  assert.equal(localGatheringFailed({ total: 3, host: 2, srflx: 1, prflx: 0, relay: 0 }), false);
+  assert.equal(localGatheringFailed({ total: 1, host: 0, srflx: 0, prflx: 0, relay: 1 }), false);
+  const hostOnly = { total: 2, host: 2, srflx: 0, prflx: 0, relay: 0 };
+  assert.equal(classifyLinkFailure({ trigger: "connect-timeout", turnConfigured: true, counts: {}, gathered: hostOnly }), "no-local-cands");
+  assert.equal(classifyLinkFailure({ trigger: "failed", turnConfigured: false, counts: { remoteCands: 3 }, gathered: hostOnly }), "no-local-cands");
+  assert.equal(classifyLinkFailure({ trigger: "answer-timeout", gathered: hostOnly }), "answer-timeout", "signaling loss stays first");
+  // With srflx gathered, the old reasons are unchanged.
+  const ok = { total: 4, host: 2, srflx: 1, prflx: 0, relay: 1 };
+  assert.equal(classifyLinkFailure({ trigger: "connect-timeout", turnConfigured: true, counts: {}, gathered: ok }), "no-remote-cands");
+  assert.equal(classifyLinkFailure({ trigger: "connect-timeout", turnConfigured: true, counts: {} }), "no-remote-cands", "no log = old rule");
+
+  const sent = [];
+  const rep = createLinkFailureReporter({ send: (s) => sent.push(s), kind: "dm", platform: () => "web" });
+  const pc = { getStats: async () => stats([]), getConfiguration: () => ({ iceServers: [{ urls: "turn:t.example:3478" }] }) };
+  const r = await rep.report("dm", pc, { trigger: "connect-timeout", gathered: { total: 1, host: 1, srflx: 0, prflx: 0, relay: 0 } });
+  assert.equal(r.linkFail, "no-local-cands");
+  assert.equal(r.localGathered, 1);
+  const clean = sanitizeCallTelemetry(r);
+  assert.equal(clean.linkFail, "no-local-cands", "token passes the whitelist");
+  assert.equal(clean.localGathered, 1, "localGathered is whitelisted");
+  // Without `gathered` the field is left out.
+  rep.reset();
+  const r2 = await rep.report("dm", pc, { trigger: "connect-timeout" });
+  assert.equal("localGathered" in r2, false);
+
+  // useCall: both report sites pass the log, and refresh TURN once per call before restarting.
+  const { readFileSync } = await import("node:fs");
+  const hook = readFileSync(new URL("../hooks/useCall.js", import.meta.url), "utf8");
+  assert.match(hook, /gathered = localIceLogRef\.current\?\.gathered\(pc\)/);
+  assert.match(hook, /reportLinkFailure\("failed"\)/);
+  assert.match(hook, /reportLinkFailure\("connect-timeout"\)/);
+  assert.match(hook, /gatherRefreshTriedRef\.current = true;\s*refreshIceServers\(\)/);
+  assert.ok(!/linkReporterRef\.current\?\.report\("dm", pc, \{ trigger: "/.test(hook), "no report without the local log");
 }
 
 console.log("linkFailureReport.selftest ok");
