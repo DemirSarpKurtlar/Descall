@@ -162,10 +162,7 @@ pub fn on_app_mounted<R: Runtime>(app: &AppHandle<R>) {
 
 /// `GET /api/auth/me` with the imported session, retried until it answers.
 fn http_client() -> Option<reqwest::Client> {
-    if rustls::crypto::CryptoProvider::get_default().is_none() {
-        let _ = rustls::crypto::ring::default_provider().install_default();
-    }
-    reqwest::Client::builder()
+    crate::tls::client_builder()
         .user_agent(concat!("Descall-Desktop/", env!("CARGO_PKG_VERSION")))
         .timeout(std::time::Duration::from_secs(AUTH_TIMEOUT_SECS))
         .build()

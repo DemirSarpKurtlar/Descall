@@ -509,7 +509,7 @@ impl Host {
             return Err(VerifyError::NoToken);
         }
         let base = std::env::var("DESCALL_API_URL").ok().map(|s| s.trim().trim_end_matches('/').to_string()).filter(|s| s.starts_with("https://")).unwrap_or_else(|| DEFAULT_API.into());
-        let client = reqwest::Client::builder().timeout(Duration::from_secs(15)).build().map_err(|_| VerifyError::Network)?;
+        let client = crate::tls::client_builder().timeout(Duration::from_secs(15)).build().map_err(|_| VerifyError::Network)?;
         let mut last = VerifyError::Network;
         for t in tokens {
             match client.get(format!("{base}/api/premium/me")).bearer_auth(&t).header("Accept", "application/json").send().await {
