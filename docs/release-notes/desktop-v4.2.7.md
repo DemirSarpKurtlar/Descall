@@ -1,5 +1,4 @@
-# Descall masaüstü 4.2.7
 
-- Yeni hesaplar için ilk gün planı: arkadaşını ekle, ekibini kur, akşam sese girin; ekip bağlantısıyla gelen kişi otomatik arkadaş olur.
-- Mesaj DesCoin sınırı saat başında sıfırlanıyor; sınıra gelince bildirim çıkıyor.
-- Ayarlar › Cüzdan ve kazanç'ta mesaj ilerlemesi, sıfırlanma saati ve kazanma kuralları.
+- Grup aramasında kısa bir internet kopmasında artık aramadan düşmüyorsun; ses kendiliğinden geri geliyor.
+- Özel aramada bağlantı kurulamadığında arama kendini bir kez daha deniyor.
+- Ses kanalına giren kişi diğerlerine daha hızlı duyuluyor.
