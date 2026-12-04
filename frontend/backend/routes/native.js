@@ -35,8 +35,7 @@ function readQuery(req) {
   return String(req.query?.q || "").slice(0, QUERY_MAX);
 }
 
-function createNativeRouter(deps = {}) {
-  /** DM serisi: an incoming poke reads "Seni dürttü" in the reader's language (glance widgets). */
+/** DM serisi: an incoming poke reads "Seni dürttü" in the reader's language (glance widgets). */
 function glancePoke(msg, req) {
   if (!msg || (msg.mediaType !== "poke" && msg.media_type !== "poke")) return null;
   const lang = String(req?.get?.("accept-language") || "tr").split(/[-,;]/)[0];
@@ -47,7 +46,8 @@ function glancePoke(msg, req) {
   }
 }
 
-const router = express.Router();
+function createNativeRouter(deps = {}) {
+  const router = express.Router();
   // Coarse per-IP burst cap before auth; the per-user READS limit below stays.
   router.use(burstLimit({ name: "native", limit: 600 }));
   const profile = () => deps.userProfile || require("../lib/userProfile");
@@ -97,7 +97,7 @@ const router = express.Router();
   }
 
   /** Last message per unread conversation (top rows only), for the widget bubbles. */
-  async function previewSources(userId, unread, { username, groupsById }) {
+  async function previewSources(userId, unread, { username, groupsById, req = null }) {
     const rows = (unread?.top || []).slice(0, PREVIEW_ROWS);
     const dmLast = {};
     const channelLast = {};
@@ -246,7 +246,7 @@ const router = express.Router();
         const shown = await previewPref().previewEnabled(userId).catch(() => true);
         if (shown) {
           const groupsById = new Map(liveGroups.map((g) => [String(g.id), g]));
-          const src = await previewSources(userId, unread, { username: meRow?.username || req.user.username, groupsById });
+          const src = await previewSources(userId, unread, { username: meRow?.username || req.user.username, groupsById, req });
           unreadOut = glance.attachPreviews(unread, {
             ...src,
             friendsById: new Map(friends.map((f) => [String(f.id), f])),

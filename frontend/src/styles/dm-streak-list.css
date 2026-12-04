@@ -42,14 +42,14 @@
 .dmsx-cap-ring .fg { stroke: var(--a); stroke-linecap: round; }
 
 .dmsx-cap-n {
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 800;
   letter-spacing: -0.01em;
   color: inherit;
   text-decoration: none;
 }
-.dmsx-cap.is-sm .dmsx-cap-n { font-size: 11.5px; }
-.dmsx-cap.is-lg .dmsx-cap-n { font-size: 13px; }
+.dmsx-cap.is-sm .dmsx-cap-n { font-size: var(--fs-12); }
+.dmsx-cap.is-lg .dmsx-cap-n { font-size: var(--fs-13); }
 
 /* Risk: orange capsule, a soft static outline and a small amber hourglass. */
 .dmsx-cap.is-risk {
@@ -82,7 +82,7 @@
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  font-size: 11px;
+  font-size: var(--fs-11);
   font-weight: 700;
   color: var(--g-brand, #6f8cff);
 }
@@ -131,17 +131,17 @@ html.glass-ui .app-root.g-shell .conv-row:not(.has-unread) .conv-row-bottom > .d
 }
 .dmsx-best-tx { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
 .dmsx-best-k {
-  font-size: 10.5px;
+  font-size: var(--fs-11);
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: color-mix(in srgb, var(--a) 70%, var(--text-0, #fff));
 }
-.dmsx-best-v { font-size: 17px; font-weight: 850; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
-.dmsx-best-v small { font-size: 12.5px; font-weight: 700; margin-left: 3px; color: var(--text-2, inherit); }
+.dmsx-best-v { font-size: var(--fs-17); font-weight: 850; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.dmsx-best-v small { font-size: var(--fs-13); font-weight: 700; margin-left: 3px; color: var(--text-2, inherit); }
 .dmsx-best .sb-icon { margin-left: auto; flex: none; }
 .dmsx-best.is-compact { padding: 7px 10px; border-radius: 12px; gap: 8px; }
-.dmsx-best.is-compact .dmsx-best-v { font-size: 15px; }
+.dmsx-best.is-compact .dmsx-best-v { font-size: var(--fs-15); }
 html[data-theme="light"] .dmsx-best {
   background: linear-gradient(135deg, color-mix(in srgb, var(--a) 26%, #fff), color-mix(in srgb, var(--b) 14%, #fff));
   border-color: color-mix(in srgb, var(--b) 40%, transparent);
@@ -176,8 +176,8 @@ html.a11y-solid .dmsx-best { background: color-mix(in srgb, var(--b) 22%, var(--
   box-shadow: inset 0 0 0 0.5px rgba(255, 173, 77, 0.4);
 }
 .dmsx-set-hx { min-width: 0; }
-.dmsx-set-hx h3 { margin: 1px 0 3px; font-size: 15px; font-weight: 800; letter-spacing: -0.01em; color: var(--text-0, #f4f6fb); }
-.dmsx-set-hx p { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--text-muted, rgba(220, 225, 240, 0.62)); }
+.dmsx-set-hx h3 { margin: 1px 0 3px; font-size: var(--fs-15); font-weight: 800; letter-spacing: -0.01em; color: var(--text-0, #f4f6fb); }
+.dmsx-set-hx p { margin: 0; font-size: var(--fs-13); line-height: 1.45; color: var(--text-muted, rgba(220, 225, 240, 0.62)); }
 .dmsx-best.dmsx-set-best { margin-top: 12px; }
 .dmsx-set-none {
   display: flex;
@@ -187,11 +187,11 @@ html.a11y-solid .dmsx-best { background: color-mix(in srgb, var(--b) 22%, var(--
   padding: 10px 12px;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.05);
-  font-size: 13px;
+  font-size: var(--fs-13);
   font-weight: 600;
   color: var(--text-muted, rgba(220, 225, 240, 0.62));
 }
-.dmsx-set-active { margin: 8px 2px 0; font-size: 12.5px; font-weight: 600; color: var(--text-muted, rgba(220, 225, 240, 0.62)); }
+.dmsx-set-active { margin: 8px 2px 0; font-size: var(--fs-13); font-weight: 600; color: var(--text-muted, rgba(220, 225, 240, 0.62)); }
 .dmsx-set-rows { margin-top: 8px; }
 .dmsx-set-row {
   display: flex;
@@ -202,9 +202,9 @@ html.a11y-solid .dmsx-best { background: color-mix(in srgb, var(--b) 22%, var(--
 }
 .dmsx-set-row:first-child { border-top: 0; }
 .dmsx-set-tx { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
-.dmsx-set-tx b { font-size: 13.5px; font-weight: 700; }
-.dmsx-set-tx span { font-size: 12px; line-height: 1.4; color: var(--text-muted, rgba(220, 225, 240, 0.62)); }
-.dmsx-set-note, .dmsx-set-err, .dmsx-set-foot { margin: 6px 0 0; font-size: 12px; line-height: 1.45; }
+.dmsx-set-tx b { font-size: var(--fs-13); font-weight: 700; }
+.dmsx-set-tx span { font-size: var(--fs-12); line-height: 1.4; color: var(--text-muted, rgba(220, 225, 240, 0.62)); }
+.dmsx-set-note, .dmsx-set-err, .dmsx-set-foot { margin: 6px 0 0; font-size: var(--fs-12); line-height: 1.45; }
 .dmsx-set-note, .dmsx-set-foot { color: var(--text-muted, rgba(220, 225, 240, 0.62)); }
 .dmsx-set-err { color: #ff8a8a; font-weight: 600; }
 

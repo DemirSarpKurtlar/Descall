@@ -187,7 +187,7 @@
   flex-direction: column;
   gap: 8px;
 }
-.tfa-gate-option h3 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 650; color: var(--text-0, #fff); }
+.tfa-gate-option h3 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: var(--fs-15); font-weight: 650; color: var(--text-0, #fff); }
 .tfa-gate-option > .us-btn { align-self: flex-start; }
 
 /* The setup / code sheets open from Ayarlar (z 100001) and the admin panel:
