@@ -152,9 +152,15 @@ async function noteMessage({ from, to }, opts = {}) {
   const side = String(from) === k.user_a ? "a" : "b";
   const memo = `${k.key}:${side}:${day}`;
   if (seen.has(memo) && seenDay === day) return null;
+  const client = d.db();
+  // A client without rpc (test doubles, a stripped-down DB shim) cannot run the streak: pause quietly.
+  if (typeof client?.rpc !== "function") {
+    markNotReady(now);
+    return null;
+  }
   let res;
   try {
-    const { data, error } = await d.db().rpc("dm_streak_note", { p_from: String(from), p_to: String(to), p_day: day });
+    const { data, error } = await client.rpc("dm_streak_note", { p_from: String(from), p_to: String(to), p_day: day });
     if (error) {
       if (isMissing(error)) markNotReady(now);
       else d.log.warn("[dm-streak] note failed:", error.message || error);
