@@ -1,0 +1,148 @@
+/** DM serisi ("dms.*", components/streaks). Same keys in every dms.<locale>.js. */
+export const DMS_PT_BR = {
+  "tier": {
+    "ember": "Brasa",
+    "spark": "Faísca",
+    "flame": "Chama",
+    "fire": "Fogo",
+    "crimson": "Carmesim",
+    "rose": "Rosa",
+    "blue": "Azul",
+    "night": "Noite",
+    "amethyst": "Ametista",
+    "glacier": "Geleira",
+    "emerald": "Esmeralda",
+    "gold": "Ouro",
+    "sun": "Sol",
+    "dawn": "Aurora",
+    "prism": "Prisma",
+    "legend": "Lenda"
+  },
+  "days": "{n, plural, one {# dia} other {# dias}}",
+  "dur": {
+    "hm": "{h} h {m} min",
+    "m": "{m} min"
+  },
+  "chip": {
+    "aria": "Sequência com {name}: {n, plural, one {# dia} other {# dias}}. Abrir o cartão da sequência",
+    "restoreAria": "Sua sequência de {n, plural, one {# dia} other {# dias}} com {name} se apagou. Abra para recuperar",
+    "restore": "Recuperar · {h} h",
+    "toNext": "{left, plural, one {# dia} other {# dias}} para {milestone}",
+    "close": "{left, plural, one {# dia} other {# dias}} para {milestone}!"
+  },
+  "risk": {
+    "title": "Sua sequência de {n, plural, one {# dia} other {# dias}} com {name} está quase acabando",
+    "peer": "{name} ainda não escreveu hoje",
+    "me": "Você ainda não escreveu hoje",
+    "both": "Nenhum de vocês escreveu hoje",
+    "ends": "o dia termina às 00:00, faltam {left}"
+  },
+  "poke": {
+    "label": "Cutucar",
+    "labelName": "Cutucar {name}",
+    "again": "Cutucar de volta",
+    "wait": "Você pode cutucar de novo em {time}",
+    "stamp": "CUTUCÃO",
+    "inTitle": "{name} cutucou você",
+    "outTitle": "Você cutucou {name}",
+    "outTitleAnon": "Você mandou um cutucão",
+    "sub": "Um cutucão conta para a sequência de hoje",
+    "sent": "Você cutucou {name}",
+    "errFriends": "Você só pode cutucar amigos",
+    "errRate": "Espere {time} para cutucar de novo",
+    "errOffline": "Não foi possível enviar o cutucão. Verifique sua conexão.",
+    "preview": "Cutucão"
+  },
+  "today": {
+    "title": "Cartão de hoje",
+    "waitingPeer": "Esperando {name} escrever",
+    "waitingMe": "Sua vez: escreva hoje",
+    "waitingBoth": "Nenhum de vocês escreveu ainda",
+    "you": "Você · {time}",
+    "them": "{name} · {time}",
+    "hide": "Ocultar por hoje"
+  },
+  "card": {
+    "label": "Sequência com {name}",
+    "since": "Desde {date}",
+    "left": "Faltam {time} hoje",
+    "doneToday": "Hoje está feito",
+    "rewardAt": "no dia {milestone}",
+    "brokenNote": "Sua sequência de {n, plural, one {# dia} other {# dias}} com {name} se apagou. Você ainda pode recuperá-la.",
+    "restoreCta": "Recuperar",
+    "today": "Hoje",
+    "you": "Você",
+    "waiting": "Ainda não",
+    "wroteMe": "Escreveu às {time}",
+    "wrotePeer": "Escreveu às {time}",
+    "wroteMeToday": "Escreveu hoje",
+    "wrotePeerToday": "Escreveu hoje",
+    "bridgeLit": "Vocês dois escreveram hoje, a chama está acesa",
+    "bridgeWait": "A chama acende quando vocês dois escrevem",
+    "milestones": "Marcos",
+    "countdownLeft": "{left, plural, one {Falta # dia} other {Faltam # dias}}",
+    "last30": "Últimos 30 dias",
+    "stats": {
+      "started": "Início",
+      "best": "Recorde",
+      "restores": "Recuperações grátis",
+      "reward": "Próxima recompensa"
+    },
+    "restoresValue": "{n, plural, one {# restante} other {# restantes}}",
+    "rules": "Como funciona",
+    "rulesBody": "Quando vocês dois escrevem pelo menos uma vez no mesmo dia (horário de Istambul), a sequência cresce um dia. Um cutucão também conta.\nA partir das 20:00 o dia fica em risco se um de vocês ainda não escreveu.\nSe um dia for perdido, a chama se apaga. Aí você tem 48 horas para recuperá-la: uma recuperação grátis por mês (3 com Descall+), depois 100 DesCoin.\nCada marco dá DesCoin para vocês dois. Os dias 100, 500 e 1000 também dão um emblema.",
+    "collection": "Coleção de marcos",
+    "collectionCount": "{open} / {total}",
+    "close": "Fechar",
+    "ember": "Dias 1 a 2: brasa"
+  },
+  "coll": {
+    "sub": "{open} de {total} desbloqueados com {name}",
+    "dayUnit": "{n, plural, one {dia} other {dias}}",
+    "unlocked": "Desbloqueado",
+    "locked": "Bloqueado",
+    "progress": "{n} / {m}"
+  },
+  "cel": {
+    "label": "Marco da sequência",
+    "head": "{n} dias com {name}!",
+    "tier": "Nova chama: {tier}",
+    "sub": "Você e {name} conversaram {n} dias seguidos.",
+    "coins": "+{coins} DesCoin",
+    "both": "Para vocês dois",
+    "badge": "Emblema de {milestone} dias",
+    "badgeSub": "Adicionado aos seus emblemas",
+    "equip": "Usar o emblema",
+    "back": "Voltar para a conversa",
+    "next": "Próximo: {milestone} dias, chama {tier}"
+  },
+  "restore": {
+    "label": "Recuperar a sequência",
+    "title": "A chama se apagou",
+    "body": "Sua sequência de {n, plural, one {# dia} other {# dias}} com {name} quebrou em {date}.",
+    "bodyNoDate": "Sua sequência de {n, plural, one {# dia} other {# dias}} com {name} quebrou.",
+    "hours": "horas",
+    "minutes": "minutos",
+    "timeLeft": "Tempo restante para recuperar",
+    "free": "Recuperação grátis",
+    "freeTag": "{n, plural, one {# restante} other {# restantes}}",
+    "freeSub": "Renova todo mês",
+    "freeNone": "Já usada este mês",
+    "coin": "{price} DesCoin",
+    "coinSub": "Recuperar agora",
+    "balance": "Saldo: {balance}",
+    "cta": "Reacender a sequência · {n, plural, one {# dia} other {# dias}}",
+    "plus": "Descall+ dá 2 recuperações grátis a mais por mês",
+    "done": "A sequência voltou: {n, plural, one {# dia} other {# dias}}",
+    "err": {
+      "payment_required": "Não há mais recuperação grátis este mês. Escolha DesCoin para recuperar.",
+      "insufficient_balance": "DesCoin insuficiente.",
+      "expired": "As 48 horas acabaram, esta sequência não pode mais ser recuperada.",
+      "not_restorable": "Esta sequência não pode ser recuperada.",
+      "not_friends": "Você só pode recuperar uma sequência com um amigo.",
+      "rate_limited": "Muitas tentativas. Espere um pouco e tente de novo.",
+      "wallet_frozen": "Sua carteira está congelada, não é possível gastar DesCoin.",
+      "failed": "Não foi possível recuperar. Tente de novo."
+    }
+  }
+};

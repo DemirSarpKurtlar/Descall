@@ -6,6 +6,7 @@ import { useLocale } from "../../context/LocaleContext";
 import { formatAppDateTime } from "../../lib/datetime";
 import { SkeletonLine } from "../ui/Skeleton";
 import OverlayPortal from "../ui/OverlayPortal";
+import { ADMIN_MODAL_FOCUS } from "../../lib/focusPolicy.js";
 
 function sourceLabel(key, t) {
   if (!key) return t("common.unknown");
@@ -25,7 +26,7 @@ function sourceLabel(key, t) {
 }
 
 export default function AdminUserAnalytics({ userId, onClose }) {
-  const modalTrapRef = useModalFocusRef();
+  const modalTrapRef = useModalFocusRef(ADMIN_MODAL_FOCUS);
   const { t, locale } = useLocale();
   const [payload, setPayload] = useState(null);
   const [error, setError] = useState("");

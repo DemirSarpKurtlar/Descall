@@ -4,6 +4,7 @@ import { Avatar } from "../ui/Avatar";
 import OverlayPortal from "../ui/OverlayPortal.jsx";
 import { adminPromoUsers } from "../../api/promo";
 import { cleanQuery, visibleHits, splitMatch, moveActive, placePopover, DEBOUNCE_MS } from "../../lib/promoPeoplePicker";
+import { focusTextField } from "../../lib/focusPolicy.js";
 
 function Hl({ text, q }) {
   const [a, m, b] = splitMatch(text, q);
@@ -206,7 +207,7 @@ export default function PromoPeoplePicker({ value, onChange, t, search = adminPr
     setHits([]);
     setActive(-1);
     setSaid(t("promo.pickAdded", { name: u.display_name || u.username }));
-    inputRef.current?.focus({ preventScroll: true });
+    focusTextField(inputRef.current);
   };
 
   const remove = (u) => {
@@ -250,7 +251,7 @@ export default function PromoPeoplePicker({ value, onChange, t, search = adminPr
         onMouseDown={(e) => {
           if (e.target === e.currentTarget) {
             e.preventDefault();
-            inputRef.current?.focus();
+            inputRef.current?.focus(); // focus-ok: the person tapped the field's own box
           }
         }}
       >

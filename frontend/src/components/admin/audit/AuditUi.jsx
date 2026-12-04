@@ -10,6 +10,7 @@ import { Bot } from "../../ui/Icon.jsx";
 import { actionInfo, avatarStyle } from "./auditModel.js";
 import { placeContextMenu } from "../../../lib/contextMenuPlacement";
 import { iconFor } from "./auditIcons.js";
+import { focusInitial } from "../../../lib/focusPolicy.js";
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -45,8 +46,7 @@ export function useFocusTrap(open, ref, onClose, { busyRef = null, initial = "[d
     };
     window.addEventListener("keydown", onKey, true);
     const raf = window.requestAnimationFrame?.(() => {
-      const auto = ref.current?.querySelector(initial);
-      (auto || ref.current)?.focus?.({ preventScroll: true });
+      focusInitial(ref.current, { selector: initial });
     });
     return () => {
       window.removeEventListener("keydown", onKey, true);

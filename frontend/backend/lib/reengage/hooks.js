@@ -32,6 +32,7 @@ function onRequest(userId) {
 function onDm(fromId, toId) {
   if (!fromId || !toId || String(fromId) === String(toId)) return;
   later(async () => {
+    await require("../dmStreaks").noteMessage({ from: String(fromId), to: String(toId) });
     await require("./streaks").onDm(String(fromId), String(toId));
     await require("./tracking").noteActive(String(fromId), { kind: "message", detail: { to: String(toId) } });
     await require("./winback").noteActive(String(fromId), { kind: "message" });

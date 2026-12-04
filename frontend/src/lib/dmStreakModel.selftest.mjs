@@ -1,0 +1,138 @@
+// DM serisi client model (lib/dmStreakModel.js) + the chat helpers (components/streaks/streakUi.js,
+// pokeState.js): tiers, progress, the live risk at 20:00 Istanbul, a chain that broke after
+// endsAt, the "100 güne 3 gün" sticker window, Turkish milestone datives and the poke cooldown.
+import assert from "node:assert/strict";
+import {
+  MILESTONES, MILESTONE_REWARDS, TIERS, tierFor, nextMilestone, prevMilestone, progressToNext,
+  liveView, rowBadge, closeToMilestone, istHour, hoursMinutes, msUntil, isPokeMessage, POKE_GAP_MS,
+} from "./dmStreakModel.js";
+import {
+  trMilestoneDative, chipSegments, milestoneWindow, last30Days, firstWritesToday, lastOwnPokeAt,
+  pokeCooldownLeft, mmss, dayFraction, istDayStart, nameVars, todayDismissKey,
+} from "../components/streaks/streakUi.js";
+import { sendPoke, notePokeRefused, clearPoke, lastPokeAt, _resetPokeState } from "../components/streaks/pokeState.js";
+
+const H = 3600000;
+// 2026-12-04 in Istanbul (UTC+3): local hh:mm -> epoch ms.
+const ist = (hh, mm = 0, day = 4) => Date.UTC(2026, 11, day, hh - 3, mm);
+
+// ---- tiers -------------------------------------------------------------------------------
+assert.equal(MILESTONES.length, 15, "15 milestones");
+assert.equal(TIERS.length, 16, "ember + one tier per milestone");
+assert.equal(tierFor(0), 0);
+assert.equal(tierFor(2), 0, "days 1-2 = ember");
+assert.equal(tierFor(3), 1);
+assert.equal(tierFor(13), 2);
+assert.equal(tierFor(14), 3);
+assert.equal(tierFor(100), 6);
+assert.equal(TIERS[tierFor(100)].key, "blue");
+assert.equal(tierFor(5000), 15, "capped at legend");
+for (const [i, m] of MILESTONES.entries()) assert.equal(TIERS[i + 1].d, m, `tier ${i + 1} starts at ${m}`);
+assert.equal(MILESTONE_REWARDS[100], 150);
+
+// ---- progress ------------------------------------------------------------------------------
+assert.equal(nextMilestone(12), 14);
+assert.equal(prevMilestone(12), 7);
+assert.equal(progressToNext(7), 0);
+assert.ok(Math.abs(progressToNext(12) - 5 / 7) < 1e-9, "12 of 7..14");
+assert.equal(progressToNext(1000), 1, "full after the last milestone");
+assert.equal(nextMilestone(1000), null);
+assert.deepEqual(chipSegments({ count: 12, doneToday: false }), { total: 7, lit: 5, pending: true });
+assert.equal(chipSegments({ count: 12, doneToday: true }).pending, false);
+const win = milestoneWindow(12);
+assert.equal(win.length, 6);
+assert.deepEqual(win.filter((s) => s.state === "next").map((s) => s.m), [14], "one next milestone");
+assert.ok(win.some((s) => s.m === 7 && s.state === "done"));
+
+// ---- liveView: risk from 20:00 Istanbul --------------------------------------------------------
+const endsAt = new Date(ist(24)).toISOString(); // midnight at the end of 4 Dec
+const base = { peerId: "p", count: 12, best: 12, tier: 2, status: "alive", doneToday: false, meToday: true, peerToday: false, nextMilestone: 14, toNext: 2, endsAt };
+assert.equal(istHour(ist(19, 59)), 19);
+assert.equal(istHour(ist(20, 0)), 20);
+assert.equal(liveView(base, ist(19, 59)).status, "alive", "19:59 is not risk yet");
+const r = liveView(base, ist(20, 0));
+assert.equal(r.status, "risk", "20:00 Istanbul = risk");
+assert.equal(r.atRisk, true);
+assert.equal(liveView({ ...base, doneToday: true }, ist(22)).status, "alive", "a done day is never at risk");
+assert.equal(liveView({ ...base, status: "risk", atRisk: true }, ist(9, 0, 5)).status, "broken", "the next morning it broke");
+assert.deepEqual(hoursMinutes(msUntil(endsAt, ist(21, 40))), { h: 2, m: 20 }, "2 h 20 min left at 21:40");
+assert.equal(rowBadge(base, ist(21)).risk, true);
+
+// ---- broken after endsAt, restorable for 48 h ------------------------------------------------
+const b = liveView(base, ist(0, 30, 5));
+assert.equal(b.status, "broken");
+assert.equal(b.count, 0);
+assert.equal(b.restore.count, 12, "restore keeps the old count");
+assert.equal(Date.parse(b.restore.until), ist(24) + 48 * H, "48 hours after the end");
+assert.equal(liveView(base, ist(24) + 49 * H), null, "after 48 h nothing is left");
+assert.equal(liveView({ ...base, count: 0 }, ist(1, 0, 5)), null, "a zero chain that ended shows nothing");
+assert.equal(rowBadge(base, ist(1, 0, 5)).broken, true);
+assert.equal(liveView(null), null);
+
+// ---- closeToMilestone (sticker in the last 3 days) ---------------------------------------------
+assert.deepEqual(closeToMilestone({ status: "alive", count: 97, nextMilestone: 100 }), { left: 3, milestone: 100, reward: 150 });
+assert.equal(closeToMilestone({ status: "alive", count: 96, nextMilestone: 100 }), null, "4 days left is not close");
+assert.equal(closeToMilestone({ status: "alive", count: 100, nextMilestone: 100 }), null);
+assert.equal(closeToMilestone({ status: "broken", count: 99, nextMilestone: 100 }), null);
+assert.equal(closeToMilestone({ status: "risk", count: 13, nextMilestone: 14 }).left, 1);
+
+// ---- Turkish milestone dative ("14'e", "100 güne") ------------------------------------------------
+const dat = { 3: "3'e", 7: "7'ye", 14: "14'e", 30: "30'a", 50: "50'ye", 100: "100'e", 200: "200'e", 600: "600'e", 1000: "1000'e", 40: "40'a", 60: "60'a", 90: "90'a", 20: "20'ye", 6: "6'ya", 9: "9'a" };
+for (const [n, want] of Object.entries(dat)) assert.equal(trMilestoneDative(Number(n)), want, `dative of ${n}`);
+const tr = nameVars("Elif", "tr");
+assert.deepEqual([tr.nameAcc, tr.nameDat, tr.nameGen], ["Elif'i", "Elif'e", "Elif'in"]);
+assert.equal(nameVars("Elif", "en").nameAcc, "Elif", "other languages get the plain name");
+
+// ---- today: Istanbul day, first writes, last 30 days ---------------------------------------------
+assert.equal(istDayStart(ist(15)), ist(0));
+assert.ok(Math.abs(dayFraction(ist(20)) - 20 / 24) < 1e-9);
+const msgs = [
+  { id: 1, from: { id: "me" }, timestamp: new Date(ist(23, 50, 3)).toISOString(), text: "yesterday" },
+  { id: 2, from: { id: "p" }, timestamp: new Date(ist(9, 12)).toISOString(), text: "sabah" },
+  { id: 3, from: { id: "me" }, timestamp: new Date(ist(10, 5)).toISOString(), text: "x", failed: true },
+  { id: 4, from: { id: "me" }, timestamp: new Date(ist(11, 30)).toISOString(), mediaType: "poke" },
+  { id: 5, from: { id: "p" }, timestamp: new Date(ist(12)).toISOString(), text: "later" },
+];
+const f = firstWritesToday(msgs, "me", "p", ist(21));
+assert.equal(f.peer, ist(9, 12), "peer's first message today");
+assert.equal(f.me, ist(11, 30), "a failed row does not count, a poke does");
+assert.equal(lastOwnPokeAt(msgs, "me"), ist(11, 30));
+assert.equal(isPokeMessage(msgs[3]), true);
+assert.equal(isPokeMessage({ media_type: "poke" }), true);
+assert.equal(isPokeMessage(msgs[1]), false);
+const cells = last30Days({ ...base, lastDay: "2026-12-03", startedOn: "2026-11-22" }, ist(21));
+assert.equal(cells.length, 30);
+assert.equal(cells[cells.length - 1].s, "today", "today is open");
+assert.equal(cells.filter((c) => c.s === "done").length, 12, "12 done days before today");
+assert.equal(last30Days({ ...base, doneToday: true, lastDay: "2026-12-04" }, ist(21)).at(-1).s, "todayDone");
+assert.ok(todayDismissKey("p", ist(10)) === todayDismissKey("p", ist(23, 59)), "one key per Istanbul day");
+assert.notEqual(todayDismissKey("p", ist(23, 59)), todayDismissKey("p", ist(0, 1, 5)), "a new day shows the card again");
+
+// ---- poke cooldown ------------------------------------------------------------------------------
+assert.equal(POKE_GAP_MS, 5 * 60000);
+assert.equal(pokeCooldownLeft(0, ist(12)), 0);
+assert.equal(pokeCooldownLeft(ist(12), ist(12, 2)), 3 * 60000);
+assert.equal(pokeCooldownLeft(ist(12), ist(12, 6)), 0);
+assert.equal(mmss(3 * 60000 + 4000), "3:04");
+assert.equal(mmss(0), "0:00");
+_resetPokeState();
+const sent = [];
+const sock = { emit: (ev, p) => sent.push([ev, p]) };
+const first = sendPoke(sock, "p", { now: ist(12) });
+assert.equal(first.ok, true);
+assert.equal(sent[0][0], "dm:send");
+assert.equal(sent[0][1].poke, true, "poke flag");
+assert.equal(sent[0][1].toUserId, "p");
+assert.ok(!("text" in sent[0][1]), "no text on a poke");
+const again = sendPoke(sock, "p", { now: ist(12, 1) });
+assert.deepEqual([again.ok, again.reason, again.leftMs], [false, "cooldown", 4 * 60000], "one poke per 5 minutes");
+assert.equal(sent.length, 1, "the second poke is not sent");
+assert.equal(sendPoke(sock, "q", { now: ist(12, 1), seenAt: ist(12) }).reason, "cooldown", "a poke seen in the loaded messages counts");
+assert.equal(sendPoke(null, "z", { now: ist(12) }).reason, "offline");
+clearPoke("p");
+assert.equal(lastPokeAt("p"), 0, "NOT_FRIENDS forgets the stamp");
+notePokeRefused("p", 90000, ist(13));
+assert.equal(pokeCooldownLeft(lastPokeAt("p"), ist(13)), 90000, "server retryAfterMs drives the cooldown");
+_resetPokeState();
+
+console.log("dmStreakModel.selftest ok");

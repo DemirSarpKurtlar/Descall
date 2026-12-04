@@ -54,7 +54,7 @@ const {
 
 const adminAuditStore = require("../lib/adminAuditStore");
 const { adminRateLimit } = require("../middleware/adminRateLimit");
-const { requireAdmin2fa, requireStepUp, stepUpHandler } = require("../middleware/adminSecondFactor");
+const { requireAdmin2fa, requireStepUp, stepUpHandler, stepUpPasskeyOptionsHandler, stepUpMethodsHandler } = require("../middleware/adminSecondFactor");
 const adminPermissions = require("../lib/adminPermissions");
 const { apiError, apiText } = require("../lib/apiError");
 const { selectPaged } = require("../lib/selectPaged");
@@ -66,6 +66,10 @@ router.use(requireAuth, requireAdmin, adminRateLimit, requireAdmin2fa);
 // İşlem kaydı: each audit entry written during this request carries masked IP, user agent, request id, endpoint.
 router.use(require("../lib/auditRuntime").contextMiddleware);
 // Yönetici güvenliği (3.2.0): a fresh code for every change; see middleware/adminSecondFactor.js.
+// Passkey as the step-up (Dec 2026): which methods this admin has, and assertion options
+// for the admin's own passkeys (the assertion itself goes to POST /step-up { passkey }).
+router.get("/step-up/methods", stepUpMethodsHandler);
+router.post("/step-up/passkey/options", stepUpPasskeyOptionsHandler);
 router.post("/step-up", stepUpHandler);
 router.use(requireStepUp);
 // Yetkili yöneticiler (3.3.0): each admin only opens the sections the owner granted.

@@ -371,6 +371,8 @@ function createNotifyActions(deps = {}) {
         warn: (m) => log.warn(m),
       });
     } catch { /* economy is best effort, as in dm:send */ }
+    // DM serisi + Growth 3B tasks, as in dm:send (friends only: checked above).
+    require("./reengage/hooks").onDm(myId, peerId);
 
     const p = s.presence.get(peerId);
     const recipientSocket = p?.socketId ? io?.sockets?.sockets?.get(p.socketId) : null;

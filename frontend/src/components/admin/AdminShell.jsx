@@ -19,6 +19,7 @@ import { isElectronShell } from "../../lib/entryShell.js";
 import { titleBarDoubleClick } from "../../lib/windowDrag.js";
 import logoIcon from "../../assets/admin-logo-icon.png";
 import "../../styles/admin-shell.css";
+import { ADMIN_MODAL_FOCUS } from "../../lib/focusPolicy.js";
 
 function NavList({ tabs, current, onPick, badges, query, t, big = false }) {
   const groups = useMemo(() => groupAdminTabs(tabs, t, query), [tabs, t, query]);
@@ -147,7 +148,7 @@ export default function AdminShell({
   banner = null,
   children,
 }) {
-  const modalTrapRef = useModalFocusRef();
+  const modalTrapRef = useModalFocusRef(ADMIN_MODAL_FOCUS);
   const { t } = useLocale();
   const phone = layout === "phone";
   const [query, setQuery] = useState("");

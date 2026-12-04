@@ -25,6 +25,8 @@ import { DIR_PT_BR, DIR_API_PT_BR } from "./dir.pt-BR.js";
 import { PUBPAGE_PT_BR } from "./pubpage.pt-BR.js";
 import { ONB_PT_BR } from "./onb.pt-BR.js";
 import { FW_PT_BR } from "./fw.pt-BR.js";
+import { DMS_PT_BR } from "./dms.pt-BR.js";
+import { DMSX_PT_BR } from "./dmsx.pt-BR.js";
 import { BHUNT_PT_BR } from "./bhunt.pt-BR.js";
 import { BAN_PT_BR } from "./ban.pt-BR.js";
 import { IOS_SHARE_PT_BR } from "./iosShare.pt-BR.js";
@@ -100,6 +102,8 @@ export const nested = {
   "pubpage": PUBPAGE_PT_BR,
   "onb": ONB_PT_BR,
   "fw": FW_PT_BR,
+  "dms": DMS_PT_BR,
+  "dmsx": DMSX_PT_BR,
   "bhunt": BHUNT_PT_BR,
   "ban": BAN_PT_BR,
   "iosShare": IOS_SHARE_PT_BR,
@@ -2842,7 +2846,10 @@ export const nested = {
       "v1": "Quem usou a versão 1.0.",
       "yapimci": "Quem cria conteúdo para o Descall.",
       "yil1": "Contas que completaram um ano.",
-      "yilbasi26": "Quem estava online na véspera de Ano-Novo de 2026."
+      "yilbasi26": "Quem estava online na véspera de Ano-Novo de 2026.",
+      "seri100": "Quem conversou com um amigo por 100 dias seguidos.",
+      "seri500": "Quem conversou com um amigo por 500 dias seguidos.",
+      "seri1000": "Quem conversou com um amigo por 1000 dias seguidos."
     },
     "emptyOther": "{name} ainda não tem insígnias",
     "emptyOtherBody": "Insígnias especiais são dadas em eventos e com códigos promocionais.",
@@ -2922,7 +2929,10 @@ export const nested = {
       "v1": "v1",
       "yapimci": "Criador",
       "yil1": "1 Ano",
-      "yilbasi26": "Ano-Novo '27"
+      "yilbasi26": "Ano-Novo '27",
+      "seri100": "Sequência 100",
+      "seri500": "Sequência 500",
+      "seri1000": "Sequência 1000"
     },
     "navHint": "Suas insígnias especiais",
     "navTitle": "Insígnias",

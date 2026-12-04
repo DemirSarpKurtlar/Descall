@@ -45,6 +45,7 @@ import {
 } from "./banDialogModel.js";
 import "../../styles/admin-ban.css";
 import "../../styles/admin-ban-bulk.css";
+import { autoFocusText, ADMIN_MODAL_FOCUS } from "../../lib/focusPolicy.js";
 
 function initialForm(defaultCategory, defaultMessage, preset) {
   if (preset) return { ...preset, flags: { ...DEFAULT_FLAGS, ...(preset.flags || {}) } };
@@ -100,7 +101,7 @@ export default function BanDialog({
   const [listOpen, setListOpen] = useState(false);
   const titleId = useId();
   const dialogRef = useRef(null);
-  useModalFocus(Boolean(open), dialogRef);
+  useModalFocus(Boolean(open), dialogRef, ADMIN_MODAL_FOCUS);
   const [meta, setMeta] = useState(metaProp || null);
   const [facts, setFacts] = useState({});
   const [form, setForm] = useState(() => initialForm(defaultCategory, defaultMessage));
@@ -332,7 +333,7 @@ export default function BanDialog({
                     onChange={(e) => set({ otherText: e.target.value })}
                     placeholder={t("banAdmin.otherTextPh")}
                     maxLength={OTHER_TEXT_MAX}
-                    autoFocus
+                    autoFocus={autoFocusText()}
                   />
                 </label>
               ) : null}
@@ -374,7 +375,7 @@ export default function BanDialog({
                 value={form.customMinutes}
                 onChange={(e) => set({ customMinutes: e.target.value })}
                 placeholder="60"
-                autoFocus
+                autoFocus={autoFocusText()}
               />
             </label>
           ) : null}

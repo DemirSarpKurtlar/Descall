@@ -25,6 +25,8 @@ import { DIR_ES, DIR_API_ES } from "./dir.es.js";
 import { PUBPAGE_ES } from "./pubpage.es.js";
 import { ONB_ES } from "./onb.es.js";
 import { FW_ES } from "./fw.es.js";
+import { DMS_ES } from "./dms.es.js";
+import { DMSX_ES } from "./dmsx.es.js";
 import { BHUNT_ES } from "./bhunt.es.js";
 import { BAN_ES } from "./ban.es.js";
 import { IOS_SHARE_ES } from "./iosShare.es.js";
@@ -100,6 +102,8 @@ export const nested = {
   "pubpage": PUBPAGE_ES,
   "onb": ONB_ES,
   "fw": FW_ES,
+  "dms": DMS_ES,
+  "dmsx": DMSX_ES,
   "bhunt": BHUNT_ES,
   "ban": BAN_ES,
   "iosShare": IOS_SHARE_ES,
@@ -2842,7 +2846,10 @@ export const nested = {
       "v1": "Personas que usaron la versión 1.0.",
       "yapimci": "Personas que crean contenido para Descall.",
       "yil1": "Cuentas que cumplieron un año.",
-      "yilbasi26": "Personas conectadas la noche de fin de año de 2026."
+      "yilbasi26": "Personas conectadas la noche de fin de año de 2026.",
+      "seri100": "Quienes escribieron con un amigo 100 días seguidos.",
+      "seri500": "Quienes escribieron con un amigo 500 días seguidos.",
+      "seri1000": "Quienes escribieron con un amigo 1000 días seguidos."
     },
     "emptyOther": "{name} aún no tiene insignias",
     "emptyOtherBody": "Las insignias especiales se entregan en eventos y con códigos promocionales.",
@@ -2922,7 +2929,10 @@ export const nested = {
       "v1": "v1",
       "yapimci": "Creador",
       "yil1": "Año 1",
-      "yilbasi26": "Año Nuevo '27"
+      "yilbasi26": "Año Nuevo '27",
+      "seri100": "Racha 100",
+      "seri500": "Racha 500",
+      "seri1000": "Racha 1000"
     },
     "navHint": "Tus insignias especiales",
     "navTitle": "Insignias",

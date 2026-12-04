@@ -107,7 +107,10 @@ async function run() {
       assert.equal((await call(`/shop2/items/${I(90)}/buy`, { method: "POST", body: {} })).status, 404);
       assert.equal((await call(`/shop2/items/${I(92)}/buy`, { method: "POST", body: {} })).status, 404);
       // Singles sell from today's storefront only (or with direct_sale): the guards run on such cards.
-      const poorCard = (await call("/shop2/storefront", { user: 6 })).body.slots.find((x) => !x.owned && !x.item.set_key);
+      // The storefront is seeded by the day, so some days it holds only set pieces: take a single
+      // when there is one, else any card (the wallet check runs the same way for both).
+      const poorSlots = (await call("/shop2/storefront", { user: 6 })).body.slots;
+      const poorCard = poorSlots.find((x) => !x.owned && !x.item.set_key) || poorSlots.find((x) => !x.owned);
       const poor = await call(`/shop2/items/${poorCard.item.id}/buy`, { method: "POST", body: {}, user: 6 });
       assert.equal(poor.status, 402);
       assert.equal(poor.body.code, "insufficient_balance");

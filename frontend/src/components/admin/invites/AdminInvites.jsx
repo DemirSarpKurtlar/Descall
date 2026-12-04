@@ -21,6 +21,7 @@ import { Brand, Coin, Dc, Ico, PAvatar, Pill, Seg } from "../../invites/ui.jsx";
 import { clockTime, fmtNum, isTr, pctLabel, pctText, relTime } from "../../invites/format.js";
 import { bandTone, deltaText, funnelRows, logText, signalRows } from "./invitesAdminModel.js";
 import "../../../styles/invites.css";
+import { ADMIN_MODAL_FOCUS } from "../../../lib/focusPolicy.js";
 
 const RANGES = ["24h", "7d", "30d"];
 const REASONS = ["same_device", "disposable_email", "fake_activity", "other"];
@@ -450,7 +451,7 @@ function LogList({ lines, t, locale, onUndo }) {
 }
 
 function LogDialog({ t, locale, onClose, onUndo }) {
-  const trap = useModalFocusRef();
+  const trap = useModalFocusRef(ADMIN_MODAL_FOCUS);
   const [items, setItems] = useState(null);
   useEffect(() => {
     api("/invites/log?limit=100").then((d) => setItems(d.items || [])).catch(() => setItems([]));
@@ -572,7 +573,7 @@ function InviterPanel({ panel, t, locale, onClose, onAction, onRelease, onResume
 }
 
 function ActionDialog({ kind, panel, t, locale, onClose, onConfirm }) {
-  const trap = useModalFocusRef();
+  const trap = useModalFocusRef(ADMIN_MODAL_FOCUS);
   const u = panel.user;
   const nv = nameVars(u.displayName || u.username, locale);
   const suggested = panel.suggested?.ids || [];
@@ -676,7 +677,7 @@ const NUM_FIELDS = [
 const SIG_CODES = ["same_device", "same_subnet", "disposable_email", "fast_first_message", "inviter_only"];
 
 function RulesDialog({ rules, t, locale, onClose, onSaved, onUndo }) {
-  const trap = useModalFocusRef();
+  const trap = useModalFocusRef(ADMIN_MODAL_FOCUS);
   const { toast } = useToast();
   const [draft, setDraft] = useState(() => JSON.parse(JSON.stringify(rules)));
   const [note, setNote] = useState("");

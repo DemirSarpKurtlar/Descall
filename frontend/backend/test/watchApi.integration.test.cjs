@@ -95,6 +95,11 @@ async function run() {
       loadRow: async (id) => (id === "u-admin" ? { id, username: "admin", is_admin: true } : { id, is_admin: false }),
       sectionsFor: (user) => (user.username === "admin" ? ["overview", "reports", "feedback"] : []),
     },
+    dmStreaks: { list: async (id) => ({ ready: true, streaks: id === "u-me" ? [
+      { peerId: "u-ayse", count: 12, status: "risk", atRisk: true },
+      { peerId: "u-sn", count: 0, status: "broken", restore: { count: 31 } },
+      { peerId: "u-mert", count: 47, status: "alive" },
+    ] : [] }) },
     state: { presence, bannedUserIds: new Set() },
     presenceFanout: { markPresenceDirty: (id) => dirty.push(id) },
   });
@@ -116,6 +121,15 @@ async function run() {
     assert(JSON.stringify(convs) === JSON.stringify(["group:g-1", "dm:u-ayse", "dm:u-sn"]), `newest first, no empty DM, no removed group (${convs})`);
     const sn = r.body.conversations.find((c) => c.conv === "dm:u-sn");
     assert(sn.preview === "Fotoğraf" && sn.presence === "dnd", `photo label in Turkish, presence kept (${JSON.stringify(sn)})`);
+    const ayseRow = r.body.conversations.find((c) => c.conv === "dm:u-ayse");
+    assert(JSON.stringify(ayseRow.streak) === JSON.stringify({ count: 12, risk: true }), `DM serisi on the row (${JSON.stringify(ayseRow)})`);
+    assert(!("streak" in sn), "a broken chain is not on the watch");
+    assert(!("streak" in r.body.conversations.find((c) => c.conv === "group:g-1")), "groups carry no streak");
+    {
+      const wa = require("../lib/watchApi");
+      assert(wa.previewText("Poked you", "tr") === "Seni dürttü" && wa.previewText("You poked", "en") === "You poked" && wa.previewText("Poke", "de") === "Anstupser", "poke previews in the account language");
+      assert(wa.previewText("Poke me later", "tr") === "Poke me later", "only the whole token is a poke");
+    }
     assert(r.body.me.status === "idle" && r.body.me.initials === "D", `live status wins, initials (${JSON.stringify(r.body.me)})`);
     assert(r.body.adminSections === null, "no admin menu for a normal account");
     assert(!JSON.stringify(r.body).includes("data:image"), "no data: avatars");

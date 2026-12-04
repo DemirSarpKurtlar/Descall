@@ -138,6 +138,7 @@ module.exports = {
     nodesBootstrap: "Настройка ПК: секретные настройки получены. Если это были не вы, сразу отзовите ключ узла.",
     voicePlain: "Голосовое сообщение",
     attachmentPlain: "Отправил(а) вложение",
+    pokePlain: "Толкнул(а) вас",
     incomingCall: "Входящий звонок",
     incomingCallBody: "Вам звонят в Descall",
     missedCallFrom: "Пропущенный звонок: {name}",
@@ -293,6 +294,9 @@ module.exports = {
     file: "Файл",
     poll: "Опрос",
     call: "Звонок",
+    poke: "Толчок",
+    pokeIn: "Вас толкнули",
+    pokeOut: "Вы толкнули",
   },
 
   stats: {

@@ -35,6 +35,17 @@ function readQuery(req) {
   return String(req.query?.q || "").slice(0, QUERY_MAX);
 }
 
+/** DM serisi: an incoming poke reads "Seni dürttü" in the reader's language (glance widgets). */
+function glancePoke(msg, req) {
+  if (!msg || (msg.mediaType !== "poke" && msg.media_type !== "poke")) return null;
+  const lang = String(req?.get?.("accept-language") || "tr").split(/[-,;]/)[0];
+  try {
+    return require("../lib/i18n").bt(lang, "push.pokePlain");
+  } catch {
+    return null;
+  }
+}
+
 function createNativeRouter(deps = {}) {
   const router = express.Router();
   // Coarse per-IP burst cap before auth; the per-user READS limit below stays.
@@ -86,7 +97,7 @@ function createNativeRouter(deps = {}) {
   }
 
   /** Last message per unread conversation (top rows only), for the widget bubbles. */
-  async function previewSources(userId, unread, { username, groupsById }) {
+  async function previewSources(userId, unread, { username, groupsById, req = null }) {
     const rows = (unread?.top || []).slice(0, PREVIEW_ROWS);
     const dmLast = {};
     const channelLast = {};
@@ -97,7 +108,7 @@ function createNativeRouter(deps = {}) {
         if (kind === "dm") {
           const cached = dmLib().getLastDmMessage?.(userId, id);
           if (cached && String(cached.from?.id || cached.from || "") === String(id)) {
-            dmLast[id] = { text: dmLib().formatDmPreview(cached), at: cached.timestamp || cached.created_at || null };
+            dmLast[id] = { text: glancePoke(cached, req) || dmLib().formatDmPreview(cached, userId), at: cached.timestamp || cached.created_at || null };
             return;
           }
           const { data } = await db
@@ -110,7 +121,7 @@ function createNativeRouter(deps = {}) {
             .maybeSingle();
           if (data) {
             dmLast[id] = {
-              text: dmLib().formatDmPreview({ text: data.content, mediaUrl: data.media_url, mediaType: data.media_type }),
+              text: glancePoke(data, req) || dmLib().formatDmPreview({ text: data.content, mediaUrl: data.media_url, mediaType: data.media_type }),
               at: data.created_at,
             };
           }
@@ -235,7 +246,7 @@ function createNativeRouter(deps = {}) {
         const shown = await previewPref().previewEnabled(userId).catch(() => true);
         if (shown) {
           const groupsById = new Map(liveGroups.map((g) => [String(g.id), g]));
-          const src = await previewSources(userId, unread, { username: meRow?.username || req.user.username, groupsById });
+          const src = await previewSources(userId, unread, { username: meRow?.username || req.user.username, groupsById, req });
           unreadOut = glance.attachPreviews(unread, {
             ...src,
             friendsById: new Map(friends.map((f) => [String(f.id), f])),

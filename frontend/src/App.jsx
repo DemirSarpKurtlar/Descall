@@ -1,4 +1,8 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { attachDmStreakSocket, refreshDmStreaks, resetDmStreaks } from "./lib/dmStreakStore";
+import { pokePreviewToken } from "./lib/listPreview";
+import { notePokeRefused, clearPoke, _resetPokeState } from "./components/streaks/pokeState.js";
+import { mmss } from "./components/streaks/streakUi.js";
 import ReengageBridge from "./components/reengage/ReengageBridge.jsx";
 import VoiceStabilityLayer from "./components/voice/VoiceStabilityLayer.jsx";
 import { isDesktopShell } from "./lib/desktopShell.js";
@@ -240,6 +244,7 @@ const AppLayout = memoStableProps(AppLayoutView, "AppLayout");
 const CallTapCard = memoStableProps(CallTapCardView, "CallTapCard");
 const SpecialBadgeHost = memoStableProps(SpecialBadgeHostView, "SpecialBadgeHost");
 const CallCoinSummaryHost = lazy(() => import("./components/descoin/CallCoinSummaryHost.jsx"));
+const StreakCelebrationHost = lazy(() => import("./components/streaks/StreakCelebrationHost.jsx"));
 // Davet Merkezi (growth phase 4, 4A): dashboard host + the /r/<username> invite landing.
 const InviteCenterHost = lazy(() => import("./components/invites/InviteCenterHost.jsx"));
 const FriendInviteLanding = lazy(() => import("./components/invites/FriendInviteLanding.jsx"));
@@ -465,7 +470,12 @@ function normalizeGroupMessage(m) {
   };
 }
 
+// DM serisi: a poke row has no text; the list shows "Seni dürttü" / "Dürttün" (lib/listPreview.js).
+let previewViewerId = null;
+
 function previewMediaBody(msg, t = (k) => k) {
+  const pokeTok = pokePreviewToken(msg, previewViewerId);
+  if (pokeTok) return pokeTok;
   const text = String(msg?.text || "").trim();
   if (msg?.type === "call_summary" || (text.startsWith("{") && text.includes('"call_summary"'))) {
     return t("📞 Call");
@@ -1054,6 +1064,7 @@ export default function App() {
 
   useEffect(() => {
     myIdRef.current = me?.id ?? null;
+    previewViewerId = me?.id ?? null;
     // Drafts are per account (lib/messageDrafts): the list rows read them before any composer mounts.
     if (me?.id) setDraftOwner(me.id);
   }, [me?.id]);
@@ -2377,7 +2388,22 @@ export default function App() {
       setDmHasMore(!!hasMore);
     });
 
-    socket.on("dm:error", ({ message, tempId, toUserId, messageId } = {}) => {
+    socket.on("dm:error", ({ message, tempId, toUserId, messageId, code, poke, retryAfterMs } = {}) => {
+      // DM serisi "Dürt" refusals carry a code and no message (components/streaks/pokeState.js).
+      if (poke) {
+        if (code === "POKE_RATE_LIMITED") {
+          notePokeRefused(toUserId, retryAfterMs);
+          toast(t("dms.poke.errRate", { time: mmss(retryAfterMs) }), "info");
+        } else if (code === "NOT_FRIENDS") {
+          clearPoke(toUserId);
+          toast(t("dms.poke.errFriends"), "error");
+        } else {
+          clearPoke(toUserId);
+          if (message) toast(message, "error");
+          else toast(t("dms.poke.errOffline"), "error");
+        }
+        return;
+      }
       if (tempId && toUserId) {
         setDmByUserId((prev) => {
           const cur = prev[toUserId] ?? [];
@@ -3188,6 +3214,10 @@ export default function App() {
       setMe((prev) => (prev ? { ...prev, descoinBalance: balance } : prev));
     });
 
+    // DM serisi (lib/dmStreakStore.js): views per friend, milestones, restores.
+    attachDmStreakSocket(socket);
+    void refreshDmStreaks({ force: true });
+
     // Message DesCoin cap reached: one notice per window (backend lib/descoinMessageReward.js).
     socket.on("descoin:cap", ({ kind, scope, limit, resetAt } = {}) => {
       if (kind !== "message" || !["hour", "day", "global"].includes(scope)) return;
@@ -3547,6 +3577,8 @@ export default function App() {
 
   const handleLogout = () => {
     chatCacheLiveRef.current = false;
+    resetDmStreaks();
+    _resetPokeState();
     // Bump epoch so any in-flight getMe/socket reconnect cannot restore the session.
     sessionEpochRef.current += 1;
     const epoch = sessionEpochRef.current;
@@ -6034,6 +6066,12 @@ export default function App() {
         {me?.id && afterBoot ? (
           <Suspense fallback={null}>
             <CallCoinSummaryHost socket={socketApi} meId={me.id} onNavigate={navigate} />
+          </Suspense>
+        ) : null}
+
+        {me?.id && afterBoot ? (
+          <Suspense fallback={null}>
+            <StreakCelebrationHost friends={friends} onNavigate={navigate} />
           </Suspense>
         ) : null}
 

@@ -55,4 +55,19 @@ export function adminStepUpRequest(code) {
   return adminFetchOnce("/step-up", { method: "POST", body: JSON.stringify({ code }) });
 }
 
+/** { totp, passkey }: which ways this admin can answer the step-up (never wrapped). */
+export function adminStepUpMethods() {
+  return adminFetchOnce("/step-up/methods", { method: "GET" });
+}
+
+/** WebAuthn assertion options for this admin's own passkeys (never wrapped). */
+export function adminStepUpPasskeyOptions(platform) {
+  return adminFetchOnce("/step-up/passkey/options", { method: "POST", body: JSON.stringify({ platform }) });
+}
+
+/** POST /admin/step-up with a passkey assertion instead of a code (never wrapped). */
+export function adminStepUpPasskey(passkey, platform) {
+  return adminFetchOnce("/step-up", { method: "POST", body: JSON.stringify({ passkey, platform }) });
+}
+
 export { isRetryableAdminError, isTransientAdminStatus } from "./adminHttpRetry";

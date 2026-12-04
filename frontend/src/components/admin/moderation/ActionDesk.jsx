@@ -31,6 +31,7 @@ import {
   userChip,
   userFacts,
 } from "./modDeskModel.js";
+import { focusTextField, autoFocusText } from "../../../lib/focusPolicy.js";
 
 const ACTION_ICON = { timeout: Timer, ban: Ban, kick: UserMinus };
 
@@ -360,8 +361,7 @@ export default function ActionDesk({ meta, selected, setSelected, prefill, summa
     const next = `${message.slice(0, start)}${token}${message.slice(end)}`.slice(0, MESSAGE_MAX);
     setMessage(next);
     requestAnimationFrame(() => {
-      el.focus();
-      el.setSelectionRange(start + token.length, start + token.length);
+      if (focusTextField(el)) el.setSelectionRange(start + token.length, start + token.length);
     });
   };
 
@@ -485,7 +485,7 @@ export default function ActionDesk({ meta, selected, setSelected, prefill, summa
               </button>
               {durationId === CUSTOM ? (
                 <label className="mdk-mini-inp">
-                  <input type="number" min={1} inputMode="numeric" value={customMinutes} onChange={(e) => setCustomMinutes(e.target.value)} placeholder="60" aria-label={t("modDesk.comp.minutes")} autoFocus />
+                  <input type="number" min={1} inputMode="numeric" value={customMinutes} onChange={(e) => setCustomMinutes(e.target.value)} placeholder="60" aria-label={t("modDesk.comp.minutes")} autoFocus={autoFocusText()} />
                   <span>{t("modDesk.comp.minutes")}</span>
                 </label>
               ) : null}

@@ -51,6 +51,7 @@ const UNCAPPED_REASONS = new Set([
   "referral_revoke",
   "daily_claim",
   "streak_bonus",
+  "dm_streak_milestone",
 ]);
 
 /** Base DesCoin for claiming the daily reward. Streak bonus stacks on top. */
@@ -190,6 +191,7 @@ const EXCLUDED_FROM_EARNING_CAP = new Set([
   "referral_milestone",
   "daily_claim",
   "streak_bonus",
+  "dm_streak_milestone",
 ]);
 
 async function sumCreditsSince(userId, sinceIso, reason = null) {

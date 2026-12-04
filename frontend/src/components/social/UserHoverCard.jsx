@@ -8,6 +8,7 @@ import { pickAvatarUrl, resolveDisplayName } from "../../lib/userProfile";
 import { cssUrl } from "../../lib/cssUrl";
 import AdminBadge from "./AdminBadge";
 import ProfileLinks from "./ProfileLinks.jsx";
+import StreakBest from "../streaks/StreakBest.jsx";
 import PremiumBadge from "../../premium/PremiumBadge.jsx";
 import { NameEffectText, CountryBadge } from "../ui/Cosmetics";
 import { artUrl } from "../../lib/stillArt.js";
@@ -307,6 +308,9 @@ export default function UserHoverCard({ user, anchor, onPointerEnter, onPointerL
       ) : userId ? (
         <Suspense fallback={null}><PremiumGameCard userId={userId} /></Suspense>
       ) : null}
+
+      {/* DM serisi: "En uzun seri" (nothing for 0 or when the owner hides it). */}
+      {userId ? <StreakBest userId={userId} self={isSelf} compact className="uhc3-streak" /> : null}
 
       {/* Settings v4 "Profil": the person's links (only the ones they show this viewer). */}
       {model.links.length ? (

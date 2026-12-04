@@ -39,6 +39,7 @@ import {
 } from "./announcementsModel.js";
 import { DesktopPreview, PhonePreview, PushPreview, previewItem } from "./Previews.jsx";
 import { Chip, Dialog, Ic, Label, Menu, Seg, Switch } from "./ui.jsx";
+import { focusTextField } from "../../../lib/focusPolicy.js";
 
 const LANG_KEY = { tr: "tr", en: "en", de: "de", es: "es", fr: "fr", "pt-BR": "ptBR", ru: "ru" };
 const STATE_TONE = { source: "blue", ready: "green", auto: "gold", stale: "gold", missing: "red" };
@@ -277,8 +278,7 @@ export default function Composer({ open, initial, mode = "create", templateLabel
     if (!r) return;
     patch({ content: r.next.slice(0, LIMITS.content) });
     requestAnimationFrame(() => {
-      el?.focus();
-      el?.setSelectionRange?.(r.caret[0], r.caret[1]);
+      if (focusTextField(el)) el.setSelectionRange?.(r.caret[0], r.caret[1]);
     });
   };
 

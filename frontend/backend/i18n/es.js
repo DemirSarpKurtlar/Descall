@@ -141,6 +141,7 @@ module.exports = {
     // Web push + FCM (browser and Android notifications)
     voicePlain: "Mensaje de voz",
     attachmentPlain: "Envió un archivo adjunto",
+    pokePlain: "Te dio un toque",
     incomingCall: "Llamada entrante",
     incomingCallBody: "Alguien te está llamando en Descall",
     missedCallFrom: "Llamada perdida: {name}",
@@ -301,6 +302,9 @@ module.exports = {
     file: "Archivo",
     poll: "Encuesta",
     call: "Llamada",
+    poke: "Toque",
+    pokeIn: "Te dio un toque",
+    pokeOut: "Diste un toque",
   },
 
   // Admin sign-up statistics (lib/signupStats.js).

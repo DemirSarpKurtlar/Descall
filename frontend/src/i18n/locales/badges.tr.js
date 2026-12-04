@@ -171,6 +171,9 @@ export const BADGES_TR = {
     facebook: "Facebook",
     kk22: "KK22",
     ilkselam: "İlk Selam",
+    seri100: "Seri 100",
+    seri500: "Seri 500",
+    seri1000: "Seri 1000",
   },
   desc: {
     no001: "Descall'a ilk kayıt olan hesap. Yalnızca bir kişide olabilir.",
@@ -211,5 +214,8 @@ export const BADGES_TR = {
     facebook: "Bilen bilir. Satılmaz, kodla da çıkmaz; yalnızca elle verilir.",
     ilkselam: "Descall'daki ilk mesajını gerçek biriyle paylaşanlar.",
     kk22: "Yalnızca bir kişide olabilir. Bilen bilir.",
+    seri100: "Bir arkadaşıyla 100 gün aralıksız yazışanlar.",
+    seri500: "Bir arkadaşıyla 500 gün aralıksız yazışanlar.",
+    seri1000: "Bir arkadaşıyla 1000 gün aralıksız yazışanlar.",
   },
 };

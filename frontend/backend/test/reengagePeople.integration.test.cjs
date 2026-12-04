@@ -276,19 +276,14 @@ async function main() {
     const before = balance(ME);
     await streaks.onDm(ME, ECE);
     await streaks.onDm(ECE, ME);
-    r = await call("GET", "/api/streaks");
-    assert.equal(r.body.shared[0].count, 1, "both wrote: day 1");
-    assert.equal(r.body.shared[0].doneToday, true);
-    const bonusRows = t.descoin_ledger.rows.filter((x) => x.reason === "reengage_task" && x.meta?.kind === "shared_bonus");
-    assert.equal(bonusRows.length, 2, "+10 to both");
-    await streaks.onDm(ME, ECE);
-    assert.equal(t.descoin_ledger.rows.filter((x) => x.meta?.kind === "shared_bonus").length, 2, "never twice a day");
+    // The pair streak moves in lib/dmStreaks now (Dec 2026, milestones instead of +10 a day).
+    assert.equal(t.descoin_ledger.rows.filter((x) => x.meta?.kind === "shared_bonus").length, 0, "no daily shared bonus any more");
     // The message task to Ece (the closest friend) paid once.
     const paidMsg = t.daily_tasks.rows.find((x) => x.user_id === ME && x.kind === "message" && x.target_id === ECE);
     assert.ok(paidMsg?.done_at);
     assert.equal(paidMsg.paid_amount, 15);
     assert.equal(t.descoin_ledger.rows.filter((x) => x.user_id === ME && x.meta?.kind === "message").length, 1);
-    assert.ok(balance(ME) >= before + 25);
+    assert.ok(balance(ME) >= before + 15);
     // Voice task: 10 minutes with a friend.
     for (let i = 0; i < 10; i += 1) await streaks.onVoiceMinutes(ME, { minutes: 1, withIds: [ZEYNEP] });
     assert.ok(t.daily_tasks.rows.find((x) => x.user_id === ME && x.kind === "voice").done_at);
@@ -416,11 +411,9 @@ async function main() {
     assert.equal(r.status, 200);
     assert.equal(r.body.console.taskRewards, false);
     const ledgerBefore = t.descoin_ledger.rows.filter((x) => x.reason === "reengage_task").length;
-    const pair = t.shared_streaks.rows[0];
-    Object.assign(pair, { last_day: istDay(clock - D), a_day: istDay(clock - D), b_day: istDay(clock - D), count: 5 });
+    // The pair streak itself is lib/dmStreaks (SQL, test/dmStreaks.db.test.cjs); tasks still run.
     await streaks.onDm(ME, ECE);
     await streaks.onDm(ECE, ME);
-    assert.equal(t.shared_streaks.rows[0].count, 6, "the streak still counts");
     assert.equal(t.descoin_ledger.rows.filter((x) => x.reason === "reengage_task").length, ledgerBefore, "no DesCoin while switched off");
     r = await call("GET", "/api/streaks");
     assert.equal(r.body.rewardsOn, false);

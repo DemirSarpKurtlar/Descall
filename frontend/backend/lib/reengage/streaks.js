@@ -219,9 +219,9 @@ async function stateFor(me, opts = {}) {
       done: Boolean(t.done_at),
       doneAt: t.done_at,
       paid: t.paid_amount,
-      bonus: t.kind === "save_streak" ? R.SHARED_BONUS : 0,
+      bonus: 0,
     })),
-    sharedBonus: R.SHARED_BONUS,
+    sharedBonus: 0,
     rewardsOn: await rewardsOn(),
   };
 }
@@ -286,45 +286,14 @@ async function nudge(me, peer, opts = {}) {
 
 /* ---- facts the server counted ------------------------------------------- */
 
-/** A DM from `from` to `to` was stored. Moves the shared streak and the message tasks. */
+/** A DM from `from` to `to` was stored. Moves the message tasks (the streak: lib/dmStreaks). */
 async function onDm(from, to, opts = {}) {
   const d = deps(opts);
   const now = d.now();
   const day = istDay(now);
   const out = { streak: null, paid: 0 };
-  // Shared streak.
-  const row = await store.getStreak(from, to).catch(() => null);
-  if (row && row.status === "active") {
-    const side = sideOf(row, from);
-    const next = R.streakAdvance(row, side, day);
-    if (!next.repeat || next.completedToday) {
-      const k = R.pairKey(from, to);
-      const patch = { count: next.count, best: next.best, last_day: next.last_day, a_day: next.a_day, b_day: next.b_day };
-      const won = await store.casStreak(k, patch, { count: row.count, last_day: row.last_day ?? null, a_day: row.a_day ?? null, b_day: row.b_day ?? null }).catch(() => null);
-      if (won && next.completedToday) {
-        out.streak = next.count;
-        const pay = await rewardsOn();
-        for (const uid of [from, to]) {
-          if (!pay) {
-            d.emit(uid, "streaks:day", { peerId: String(uid) === String(from) ? String(to) : String(from), count: next.count, rewardsOff: true });
-            continue;
-          }
-          try {
-            const r = await d.descoin.creditCapped(uid, R.SHARED_BONUS, TASK_REASON, {
-              kind: "shared_bonus",
-              peerId: String(uid) === String(from) ? to : from,
-              day,
-              idempotencyKey: `shared:${k.user_a}:${k.user_b}:${day}:${uid}`,
-            });
-            if (r?.credited) d.emit(uid, "descoin:balance", { balance: r.balance, delta: r.credited, reason: TASK_REASON });
-          } catch (e) {
-            d.log.warn("[streaks] shared bonus failed:", e?.message || e);
-          }
-          d.emit(uid, "streaks:day", { peerId: String(uid) === String(from) ? String(to) : String(from), count: next.count });
-        }
-      }
-    }
-  }
+  // The pair streak itself moves in lib/dmStreaks (automatic for friend DMs, milestones
+  // instead of the old +10 a day); only the message tasks move here.
   // Message tasks of the sender.
   const tasks = await store.tasksOf(from, day).catch(() => ({ rows: [] }));
   for (const t of tasks.rows || []) {

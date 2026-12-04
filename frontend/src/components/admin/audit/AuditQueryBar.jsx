@@ -56,7 +56,7 @@ export default function AuditQueryBar({ tokens, onChange, admins, t, inputRef })
     <div className={`alg-qbar${focus ? " is-focus" : ""}`} onMouseDown={(e) => {
       if (e.target === e.currentTarget) {
         e.preventDefault();
-        inputRef.current?.focus();
+        inputRef.current?.focus(); // focus-ok: the person tapped the field's own box
       }
     }}>
       <Search size={20} className="alg-qbar-ic" aria-hidden="true" />

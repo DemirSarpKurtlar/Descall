@@ -1,5 +1,7 @@
 import { useRef, useEffect, useLayoutEffect, useState, useMemo, useCallback, createContext, useContext, useSyncExternalStore, startTransition, lazy, Suspense, Fragment, memo } from "react";
 import { mediaTypeLabel } from "../../lib/listPreview.js";
+import { isPokeMessage } from "../../lib/dmStreakModel";
+import PokeBubble from "../streaks/PokeBubble.jsx";
 import { copyText as writeClipboardText } from "../../lib/copyText.js";
 import { localizedField, textI18n } from "../../i18n/serverText.js";
 import { usePrivateMediaUrl, openFreshMediaUrl, needsRefresh as needsPrivateMediaRefresh } from "../../lib/privateMediaUrls.js";
@@ -823,7 +825,7 @@ function MessageList({
     const kind = String(last.type || "");
     if (!last.from?.id || last.isGameMessage || /^(call_summary|member_removed|member_left|active_call|game_)/.test(kind)) return;
     const who = resolveDisplayName(senderFor(last.from)) || last.from?.username || "";
-    let body = typeof last.text === "string" && last.text.trim()
+    let body = isPokeMessage(last) ? t("dms.poke.preview") : typeof last.text === "string" && last.text.trim()
       ? displayText(plainText(last.text)).replace(/\s+/g, " ").trim()
       : mediaTypeLabel(last.mediaType || last.media_type, t) || "";
     if (body.length > NEWS_MAX) body = `${body.slice(0, NEWS_MAX - 1)}\u2026`;
@@ -1078,6 +1080,7 @@ function MessageList({
                   /* The burst plays when MY reaction lands, on any message (not only my own,
                      and never the author's burst): it is the reactor's cosmetic. */
                   reactionBurstKey={me?.equippedReactionBurst?.effect_key || currentUser?.equippedReactionBurst?.effect_key || null}
+                  pokePeer={conversationType === "dm" && isPokeMessage(msg) ? activeDmUser : null}
                 />
                 {seen && seen.id === msg.id ? <SeenLine seen={seen} t={t} /> : null}
                 </Fragment>
@@ -1244,6 +1247,7 @@ function MessageBubbleView({
   highlight = "",
   chatBubbleKey = null,
   reactionBurstKey = null,
+  pokePeer = null,
 }) {
   countBubbleRender();
   const t = useT();
@@ -1300,6 +1304,8 @@ function MessageBubbleView({
   // A file with no caption: the bubble itself is the file card (no card inside a card).
   const fileOnly = Boolean(rawMediaUrl) && (mediaTypeNorm === "document" || mediaTypeNorm === "file") && !String(message.text || "").trim();
   const isPollV2 = mediaTypeNorm === "poll_v2";
+  // DM serisi "Dürt": a text-less DM row drawn as the poke card (never an empty bubble).
+  const isPoke = mediaTypeNorm === "poke";
   const isPollEnd = mediaTypeNorm === "poll_end";
   const isLegacyPoll = mediaTypeNorm === "poll" || isLegacyPollText(message.text);
   const appCard = message.embed && typeof message.embed === "object" && message.embed.card ? message.embed : null;
@@ -2124,7 +2130,7 @@ function MessageBubbleView({
         onContextMenu={onBubbleContextMenu}
         data-message-id={message?.id || undefined}
         data-editing={isEditTarget ? "1" : undefined}
-        className={`message-bubble is-left ${isOwn ? "own" : ""} ${isCompact ? "compact" : ""} ${menuOpen ? "menu-open" : ""} ${isEditTarget ? "is-editing" : ""} ${mediaOnly ? "has-media-only" : ""} ${fileOnly ? "has-file-only" : ""} ${sticker ? "has-sticker" : ""} ${isVisualMedia ? "has-media" : ""} ${hasSlashEmbed ? "has-slash-embed" : ""} ${hasCard ? "has-card" : ""} ${isPollEnd ? "has-poll-end" : ""} ${reactions.length > 0 ? "has-reactions" : ""} ${isOwn && message.failed ? "is-failed" : ""} ${showStatus ? "has-status" : ""} ${chatBubbleKey ? `cosmetic-chat-bubble bubble-${chatBubbleKey}` : ""}`}
+        className={`message-bubble is-left ${isOwn ? "own" : ""} ${isCompact ? "compact" : ""} ${menuOpen ? "menu-open" : ""} ${isEditTarget ? "is-editing" : ""} ${mediaOnly ? "has-media-only" : ""} ${fileOnly ? "has-file-only" : ""} ${sticker ? "has-sticker" : ""} ${isPoke ? "has-poke" : ""} ${isVisualMedia ? "has-media" : ""} ${hasSlashEmbed ? "has-slash-embed" : ""} ${hasCard ? "has-card" : ""} ${isPollEnd ? "has-poll-end" : ""} ${reactions.length > 0 ? "has-reactions" : ""} ${isOwn && message.failed ? "is-failed" : ""} ${showStatus ? "has-status" : ""} ${chatBubbleKey ? `cosmetic-chat-bubble bubble-${chatBubbleKey}` : ""}`}
         onMouseEnter={glass ? undefined : openMenu}
         onMouseLeave={glass ? undefined : scheduleClose}
         onPointerDown={(e) => {
@@ -2215,6 +2221,8 @@ function MessageBubbleView({
               </button>
             </div>
           </div>
+        ) : isPoke ? (
+          <PokeBubble message={message} isOwn={isOwn} peer={pokePeer} socket={socket} fresh={isFresh} />
         ) : isPollV2 ? (
           <PollCard
             message={message}

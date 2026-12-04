@@ -1,0 +1,264 @@
+/* DM serisi capsule in list rows (components/streaks/StreakCapsule.jsx): DM list, Friends list,
+   iPhone glass chat list. Owner pick B (tinted capsule) + C (progress ring around the flame).
+   Theme aware: the count uses the theme ink, the tint comes from the flame's two colours.
+   No infinite animation: only the hourglass turns a few times (dm-streak.css). */
+
+.dmsx-cap {
+  --a: #ffad4d;
+  --b: #ff5e2a;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex: none;
+  height: 22px;
+  padding: 0 8px 0 4px;
+  border-radius: 999px;
+  box-sizing: border-box;
+  white-space: nowrap;
+  line-height: 1;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--a) 24%, transparent), color-mix(in srgb, var(--b) 16%, transparent));
+  border: 1px solid color-mix(in srgb, var(--a) 42%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  color: var(--text-0, #fff);
+  font-variant-numeric: tabular-nums;
+  vertical-align: middle;
+}
+
+.dmsx-cap.is-sm { height: 20px; padding: 0 7px 0 3px; gap: 2px; }
+.dmsx-cap.is-lg { height: 24px; padding: 0 9px 0 4px; }
+
+.dmsx-cap-fl {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+
+.dmsx-cap.has-ring .dmsx-cap-fl > .dms-flame { position: absolute; }
+.dmsx-cap-ring { display: block; overflow: visible; }
+.dmsx-cap-ring circle { fill: none; stroke-width: 1.5; }
+.dmsx-cap-ring .bg { stroke: color-mix(in srgb, var(--a) 26%, transparent); }
+.dmsx-cap-ring .fg { stroke: var(--a); stroke-linecap: round; }
+
+.dmsx-cap-n {
+  font-size: var(--fs-12);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: inherit;
+  text-decoration: none;
+}
+.dmsx-cap.is-sm .dmsx-cap-n { font-size: var(--fs-12); }
+.dmsx-cap.is-lg .dmsx-cap-n { font-size: var(--fs-13); }
+
+/* Risk: orange capsule, a soft static outline and a small amber hourglass. */
+.dmsx-cap.is-risk {
+  padding-right: 4px;
+  border-color: color-mix(in srgb, var(--a) 70%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--a) 22%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+.dmsx-cap-hg {
+  display: inline-grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  margin-left: 1px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ffd27a, #f0a234);
+  color: #3a2200;
+  flex: none;
+}
+.dmsx-cap.is-sm .dmsx-cap-hg { width: 13px; height: 13px; }
+
+/* Broken but restorable: grey burnt flame and the brand-blue restore hint. */
+.dmsx-cap.is-broken {
+  background: color-mix(in srgb, var(--text-0, #fff) 6%, transparent);
+  border-color: color-mix(in srgb, var(--text-0, #fff) 14%, transparent);
+  box-shadow: none;
+  padding-right: 7px;
+  gap: 4px;
+}
+.dmsx-cap-rx {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: var(--fs-11);
+  font-weight: 700;
+  color: var(--g-brand, #6f8cff);
+}
+html[data-theme="light"] .dmsx-cap-rx { color: #3d5ee0; }
+
+/* Light themes: a little more tint so the pale capsule still reads on white. */
+html[data-theme="light"] .dmsx-cap:not(.is-broken) {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--a) 34%, transparent), color-mix(in srgb, var(--b) 22%, transparent));
+  border-color: color-mix(in srgb, var(--b) 45%, transparent);
+  box-shadow: none;
+}
+html[data-theme="light"] .dmsx-cap.is-risk {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--a) 30%, transparent);
+}
+
+/* Reduced transparency: flat fills. */
+html.a11y-solid .dmsx-cap:not(.is-broken) {
+  background: color-mix(in srgb, var(--b) 30%, var(--bg-1, #15171f));
+}
+
+/* ---- placements ---------------------------------------------------------- */
+
+/* DM list row: the capsule sits at the end of the preview line, before the unread badge
+   (the row's flex gap spaces them). */
+.conv-row-bottom > .dmsx-cap { margin-left: 2px; }
+/* iPhone glass list: the bottom line keeps 36 px free for the absolutely placed unread badge;
+   without a badge the capsule moves into that space and lines up with the time above it. */
+html.glass-ui .app-root.g-shell .conv-row:not(.has-unread) .conv-row-bottom > .dmsx-cap { margin-right: -46px; }
+
+/* Friends list: next to the name. */
+.friend-name > .dmsx-cap { margin-left: 6px; }
+
+/* "En uzun seri" (profile card, hover card, profile sheet, settings). */
+.dmsx-best {
+  --a: #ffad4d;
+  --b: #ff5e2a;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--a) 20%, transparent), color-mix(in srgb, var(--b) 12%, transparent));
+  border: 1px solid color-mix(in srgb, var(--a) 36%, transparent);
+  color: var(--text-0, #fff);
+  min-width: 0;
+}
+.dmsx-best-tx { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+.dmsx-best-k {
+  font-size: var(--fs-11);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--a) 70%, var(--text-0, #fff));
+}
+.dmsx-best-v { font-size: var(--fs-17); font-weight: 850; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.dmsx-best-v small { font-size: var(--fs-13); font-weight: 700; margin-left: 3px; color: var(--text-2, inherit); }
+.dmsx-best .sb-icon { margin-left: auto; flex: none; }
+.dmsx-best.is-compact { padding: 7px 10px; border-radius: 12px; gap: 8px; }
+.dmsx-best.is-compact .dmsx-best-v { font-size: var(--fs-15); }
+html[data-theme="light"] .dmsx-best {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--a) 26%, #fff), color-mix(in srgb, var(--b) 14%, #fff));
+  border-color: color-mix(in srgb, var(--b) 40%, transparent);
+}
+html[data-theme="light"] .dmsx-best-k { color: color-mix(in srgb, var(--b) 80%, #000); }
+html.a11y-solid .dmsx-best { background: color-mix(in srgb, var(--b) 22%, var(--bg-1, #15171f)); }
+.dmsx-best-medals { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; flex: none; }
+/* Hover card (UserHoverCard): a section of its own, same inset as .uhc3-sec. */
+.dmsx-best.uhc3-streak { margin: 12px 12px 0; }
+/* Profile window (desktop card) and the phone profile sheet. */
+.dmsx-best.user-profile-streak { margin: 0 0 12px; }
+.dmsx-best.pfs-streak { margin: 14px 0 0; }
+
+/* ---- Ayarlar › Seri ve görevler: "DM serisi" card (DmStreakSettingsCard) ------------------- */
+.dmsx-set {
+  margin: 0 0 14px;
+  padding: 14px 16px 12px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.03)), rgba(22, 25, 40, 0.72);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.12), 0 10px 30px -18px rgba(0, 0, 0, 0.6);
+  color: var(--text-0, #f4f6fb);
+}
+.dmsx-set-h { display: flex; align-items: flex-start; gap: 10px; }
+.dmsx-set-ic {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: rgba(255, 138, 42, 0.16);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 173, 77, 0.4);
+}
+.dmsx-set-hx { min-width: 0; }
+.dmsx-set-hx h3 { margin: 1px 0 3px; font-size: var(--fs-15); font-weight: 800; letter-spacing: -0.01em; color: var(--text-0, #f4f6fb); }
+.dmsx-set-hx p { margin: 0; font-size: var(--fs-13); line-height: 1.45; color: var(--text-muted, rgba(220, 225, 240, 0.62)); }
+.dmsx-best.dmsx-set-best { margin-top: 12px; }
+.dmsx-set-none {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  font-size: var(--fs-13);
+  font-weight: 600;
+  color: var(--text-muted, rgba(220, 225, 240, 0.62));
+}
+.dmsx-set-active { margin: 8px 2px 0; font-size: var(--fs-13); font-weight: 600; color: var(--text-muted, rgba(220, 225, 240, 0.62)); }
+.dmsx-set-rows { margin-top: 8px; }
+.dmsx-set-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.dmsx-set-row:first-child { border-top: 0; }
+.dmsx-set-tx { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.dmsx-set-tx b { font-size: var(--fs-13); font-weight: 700; }
+.dmsx-set-tx span { font-size: var(--fs-12); line-height: 1.4; color: var(--text-muted, rgba(220, 225, 240, 0.62)); }
+.dmsx-set-note, .dmsx-set-err, .dmsx-set-foot { margin: 6px 0 0; font-size: var(--fs-12); line-height: 1.45; }
+.dmsx-set-note, .dmsx-set-foot { color: var(--text-muted, rgba(220, 225, 240, 0.62)); }
+.dmsx-set-err { color: #ff8a8a; font-weight: 600; }
+
+.dmsx-sw {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 26px;
+  border-radius: 13px;
+  border: 0;
+  padding: 0;
+  background: rgba(130, 136, 170, 0.42);
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+.dmsx-sw::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  transition: transform 0.2s ease;
+}
+.dmsx-sw.is-on { background: var(--g-brand, #587af6); }
+.dmsx-sw.is-on::after { transform: translateX(18px); }
+.dmsx-sw:disabled { opacity: 0.5; cursor: default; }
+.dmsx-sw:focus-visible { outline: 2px solid var(--g-brand, #587af6); outline-offset: 2px; }
+@media (pointer: coarse) {
+  .dmsx-sw::before { content: ""; position: absolute; inset: -9px -2px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dmsx-sw, .dmsx-sw::after { transition: none; }
+}
+
+html[data-theme="light"] .dmsx-set {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.82)), rgba(255, 255, 255, 0.9);
+  box-shadow: inset 0 0 0 0.5px rgba(15, 23, 42, 0.14), 0 10px 30px -22px rgba(15, 23, 42, 0.35);
+  color: #0f172a;
+}
+html[data-theme="light"] .dmsx-set-hx h3,
+html[data-theme="light"] .dmsx-set-tx b { color: #0f172a; }
+html[data-theme="light"] .dmsx-set-hx p,
+html[data-theme="light"] .dmsx-set-tx span,
+html[data-theme="light"] .dmsx-set-active,
+html[data-theme="light"] .dmsx-set-note,
+html[data-theme="light"] .dmsx-set-foot,
+html[data-theme="light"] .dmsx-set-none { color: #5b6475; }
+html[data-theme="light"] .dmsx-set-row { border-top-color: rgba(15, 23, 42, 0.08); }
+html[data-theme="light"] .dmsx-set-none { background: rgba(15, 23, 42, 0.04); }
+html[data-theme="light"] .dmsx-sw:not(.is-on) { background: rgba(100, 110, 140, 0.35); }
+html[data-theme="light"] .dmsx-set-err { color: #c62828; }
+html.a11y-solid .dmsx-set { background: var(--bg-1, #171a29); }
+html.a11y-solid[data-theme="light"] .dmsx-set { background: #fff; }

@@ -46,6 +46,7 @@ import { sourcesCsvPath } from "./sourceSplitModel.js";
 import "../../../styles/admin-signup-stats.css";
 import { titleBarDoubleClick } from "../../../lib/windowDrag.js";
 import { CHART, CHART_PAIRS, STATUS } from "../adminPalette.js";
+import { ADMIN_MODAL_FOCUS } from "../../../lib/focusPolicy.js";
 
 export const STATS_PATH = "/admin/signup-stats";
 const WIN_W = 1240;
@@ -713,7 +714,7 @@ export default function SignupStatsWindow({ layout = "desktop", onClose, standal
   const winRef = useRef(null);
   // As a dialog over the admin panel (not its own window, not embedded in a tab) Tab stays inside.
   const trapRef = useRef(null);
-  useModalFocus(!standalone && !embedded, trapRef);
+  useModalFocus(!standalone && !embedded, trapRef, ADMIN_MODAL_FOCUS);
   const W = useWidth(winRef);
   const [pos, setPos] = useState(null);
   const [max, setMax] = useState(false);

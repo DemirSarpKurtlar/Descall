@@ -551,5 +551,22 @@ export const PASSKEY_TR = {
     "alreadyConfirmed": "Bu uyarı zaten yanıtlandı: \"Bendim\".",
     "openApp": "Descall'a git",
     "changePassword": "Giriş yap ve şifreni değiştir"
+  },
+  "admin": {
+    "title": "Bunun sen olduğunu doğrula",
+    "lead": "Yönetici değişiklikleri için passkey ile kısa bir onay gerekiyor.",
+    "waiting": "Passkey bekleniyor…",
+    "usePasskey": "Passkey ile onayla",
+    "useCode": "Bunun yerine kod kullan",
+    "retry": "Tekrar dene",
+    "noPasskeyHere": "Bu uygulamada veya tarayıcıda yönetici değişiklikleri passkey ile onaylanamıyor. Yönetici Paneli'ni passkey destekleyen bir tarayıcıda aç ya da Ayarlar > Güvenlik'te doğrulama uygulamasını aç.",
+    "gateTitle": "Yönetici Paneli'ne ikinci adım ekle",
+    "gateLead": "Yönetici Paneli açılmadan önce bir passkey ya da doğrulama uygulaması ister. İkisinden birini kur.",
+    "gatePasskey": "Passkey",
+    "gatePasskeyLead": "Yönetici değişikliklerini parmak izin, yüzün ya da cihaz PIN'inle onayla.",
+    "gateAddPasskey": "Passkey ekle",
+    "gateTotp": "Doğrulama uygulaması",
+    "gateTotpLead": "Yönetici değişikliklerini 6 haneli bir kodla onayla.",
+    "gateUnavailable": "Bu cihazda passkey eklenemiyor. Doğrulama uygulamasını kullan ya da başka bir cihazdan passkey ekle."
   }
 };

@@ -551,5 +551,22 @@ export const PASSKEY_FR = {
     "alreadyConfirmed": "Cette alerte a déjà reçu une réponse : \"C'était moi\".",
     "openApp": "Aller sur Descall",
     "changePassword": "Se connecter et changer le mot de passe"
+  },
+  "admin": {
+    "title": "Confirme que c'est bien toi",
+    "lead": "Les modifications d'administration demandent une confirmation rapide avec ta clé d'accès.",
+    "waiting": "En attente de ta clé d'accès…",
+    "usePasskey": "Utiliser ma clé d'accès",
+    "useCode": "Utiliser un code à la place",
+    "retry": "Réessayer",
+    "noPasskeyHere": "Dans cette app ou ce navigateur, les clés d'accès ne peuvent pas confirmer les modifications d'administration. Ouvre le panneau d'administration dans un navigateur qui prend en charge les clés d'accès, ou active l'application d'authentification dans Paramètres > Sécurité.",
+    "gateTitle": "Ajoute une deuxième étape au panneau d'administration",
+    "gateLead": "Le panneau d'administration demande une clé d'accès ou une application d'authentification avant de s'ouvrir. Configure l'une des deux.",
+    "gatePasskey": "Clé d'accès",
+    "gatePasskeyLead": "Confirme les modifications d'administration avec ton empreinte, ton visage ou le code PIN de l'appareil.",
+    "gateAddPasskey": "Ajouter une clé d'accès",
+    "gateTotp": "Application d'authentification",
+    "gateTotpLead": "Confirme les modifications d'administration avec un code à 6 chiffres.",
+    "gateUnavailable": "Impossible d'ajouter une clé d'accès sur cet appareil. Utilise l'application d'authentification ou ajoute une clé depuis un autre appareil."
   }
 };

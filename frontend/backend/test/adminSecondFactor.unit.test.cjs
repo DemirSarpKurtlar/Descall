@@ -8,7 +8,10 @@ process.env.SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY ||
 
 const assert = require("assert");
 const twoFactor = require("../lib/twoFactorService");
-const { requireAdmin2fa, requireStepUp } = require("../middleware/adminSecondFactor");
+const { requireAdmin2fa, requireStepUp, __setPasskeyDepsForTests } = require("../middleware/adminSecondFactor");
+
+// No passkey on this admin (test/adminStepUpPasskey.unit.test.cjs covers passkeys).
+__setPasskeyDepsForTests(() => ({ config: { enabled: true }, store: require("../lib/passkeys/store").createMemoryStore() }));
 
 function res() {
   return {

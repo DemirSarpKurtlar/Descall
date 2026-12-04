@@ -51,9 +51,9 @@ enum WatchDemo {
             return """
             {"me":{"id":"demo-me","name":"Deniz Kaya","initials":"DK","avatarUrl":null,"status":"online"},
              "conversations":[
-              {"conv":"dm:demo-ayse","kind":"dm","title":"Ayşe Yılmaz","initials":"AY","avatarUrl":null,"presence":"online","preview":"Akşam sesli kanala gelir misin?","at":"\(iso(minutesAgo: 2))"},
+              {"conv":"dm:demo-ayse","kind":"dm","title":"Ayşe Yılmaz","initials":"AY","avatarUrl":null,"presence":"online","preview":"Akşam sesli kanala gelir misin?","at":"\(iso(minutesAgo: 2))","streak":{"count":12,"risk":true}},
               {"conv":"group:demo-ekip","kind":"group","title":"Ekip","initials":"E","avatarUrl":null,"presence":null,"preview":"Can: maç 21:00 de","at":"\(iso(minutesAgo: 9))"},
-              {"conv":"dm:demo-mert","kind":"dm","title":"Mert Şahin","initials":"MŞ","avatarUrl":null,"presence":"idle","preview":"Tamam, yarın konuşuruz","at":"\(iso(minutesAgo: 40))"},
+              {"conv":"dm:demo-mert","kind":"dm","title":"Mert Şahin","initials":"MŞ","avatarUrl":null,"presence":"idle","preview":"Tamam, yarın konuşuruz","at":"\(iso(minutesAgo: 40))","streak":{"count":47,"risk":false}},
               {"conv":"dm:demo-sn","kind":"dm","title":"Can Arslan","initials":"CA","avatarUrl":null,"presence":"dnd","preview":"Fotoğraf","at":"\(iso(minutesAgo: 300))"}
              ],"adminSections":["overview","reports","feedback","errors","maintenance","games"]}
             """

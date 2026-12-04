@@ -10,6 +10,7 @@ import OverlayPortal from "../../ui/OverlayPortal.jsx";
 import { useLocale } from "../../../context/LocaleContext";
 import { formatDate, formatNumber } from "../../../i18n/format.js";
 import { DURATION_PRESETS, dateToLocalInput, localInputToDate } from "./premiumModel.js";
+import { ADMIN_MODAL_FOCUS } from "../../../lib/focusPolicy.js";
 
 export function PageHead({ title, sub, children }) {
   return (
@@ -233,7 +234,7 @@ export function DurationField({ value, onChange, t, allowUnlimited = true, allow
 }
 
 export function Modal({ onClose, children, wide = false, label }) {
-  const modalTrapRef = useModalFocusRef();
+  const modalTrapRef = useModalFocusRef(ADMIN_MODAL_FOCUS);
   useEffect(() => {
     const on = (e) => {
       if (e.key === "Escape") {

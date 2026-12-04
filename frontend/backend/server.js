@@ -639,6 +639,9 @@ require("./lib/referrals/engine").startSweeper(io);
 // Growth 3B "Önce insanlar": notification center, shared streaks + tasks, friend win-back.
 app.use("/api/notify-center", require("./routes/notifyCenter"));
 app.use("/api/streaks", require("./routes/streaks"));
+// DM serisi + dürt (Dec 2026): automatic friend-DM streaks, milestones, restores.
+app.use("/api/dm-streaks", require("./routes/dmStreaks"));
+if (process.env.NODE_ENV !== "test") require("./lib/dmStreaks/notify").startSweeper();
 app.use("/api/winback", require("./routes/winback"));
 require("./lib/reengage/io").setIo(app.get("io"));
 if (process.env.NODE_ENV !== "test") require("./lib/reengage").reengage().start();

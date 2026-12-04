@@ -108,7 +108,6 @@ export default function AdminPeople({ selectedUserId, onSelectUser, onRefreshInb
             role="combobox"
             aria-expanded={open && hits.length > 0}
             aria-controls="dsr-search-hits"
-            autoFocus={!selectedUserId}
           />
           <kbd>{isMac ? "Cmd K" : "Ctrl K"}</kbd>
           {open && (hits.length > 0 || searching) ? (

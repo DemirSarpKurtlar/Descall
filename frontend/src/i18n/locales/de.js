@@ -25,6 +25,8 @@ import { DIR_DE, DIR_API_DE } from "./dir.de.js";
 import { PUBPAGE_DE } from "./pubpage.de.js";
 import { ONB_DE } from "./onb.de.js";
 import { FW_DE } from "./fw.de.js";
+import { DMS_DE } from "./dms.de.js";
+import { DMSX_DE } from "./dmsx.de.js";
 import { BHUNT_DE } from "./bhunt.de.js";
 import { BAN_DE } from "./ban.de.js";
 import { IOS_SHARE_DE } from "./iosShare.de.js";
@@ -100,6 +102,8 @@ export const nested = {
   "pubpage": PUBPAGE_DE,
   "onb": ONB_DE,
   "fw": FW_DE,
+  "dms": DMS_DE,
+  "dmsx": DMSX_DE,
   "bhunt": BHUNT_DE,
   "ban": BAN_DE,
   "iosShare": IOS_SHARE_DE,
@@ -2842,7 +2846,10 @@ export const nested = {
       "v1": "Leute, die Version 1.0 genutzt haben.",
       "yapimci": "Leute, die Inhalte für Descall erstellen.",
       "yil1": "Konten, die ein Jahr alt geworden sind.",
-      "yilbasi26": "Leute, die an Silvester 2026 online waren."
+      "yilbasi26": "Leute, die an Silvester 2026 online waren.",
+      "seri100": "Leute, die 100 Tage am Stück mit einem Freund geschrieben haben.",
+      "seri500": "Leute, die 500 Tage am Stück mit einem Freund geschrieben haben.",
+      "seri1000": "Leute, die 1000 Tage am Stück mit einem Freund geschrieben haben."
     },
     "emptyOther": "{name} hat noch keine Abzeichen",
     "emptyOtherBody": "Sonderabzeichen werden bei Events und mit Promo-Codes vergeben.",
@@ -2922,7 +2929,10 @@ export const nested = {
       "v1": "v1",
       "yapimci": "Creator",
       "yil1": "Jahr 1",
-      "yilbasi26": "Neujahr '27"
+      "yilbasi26": "Neujahr '27",
+      "seri100": "Serie 100",
+      "seri500": "Serie 500",
+      "seri1000": "Serie 1000"
     },
     "navHint": "Deine Sonderabzeichen",
     "navTitle": "Abzeichen",

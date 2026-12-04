@@ -139,6 +139,7 @@ module.exports = {
     nodesBootstrap: "PC kurulumu: gizli ayarlar alındı. Sen değilsen düğüm anahtarını hemen iptal et.",
     voicePlain: "Sesli mesaj",
     attachmentPlain: "Dosya gönderdi",
+    pokePlain: "Seni dürttü",
     incomingCall: "Gelen arama",
     incomingCallBody: "Descall'da biri seni arıyor",
     missedCallFrom: "Cevapsız arama: {name}",
@@ -294,6 +295,9 @@ module.exports = {
     file: "Dosya",
     poll: "Anket",
     call: "Arama",
+    poke: "Dürt",
+    pokeIn: "Seni dürttü",
+    pokeOut: "Dürttün",
   },
 
   stats: {

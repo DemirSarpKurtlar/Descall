@@ -15,6 +15,7 @@ import { SkeletonLine } from "../ui/Skeleton";
 import { Check, Globe, Monitor, Network, RefreshCw, Scale, X } from "../ui/Icon.jsx";
 import { APPEAL_STATUSES, appealsFromResponse, appealsQuery, decidePayload, maskEmail } from "./banDialogModel.js";
 import { categoryLabel, loadModerationMeta } from "./moderationMeta.js";
+import { autoFocusText } from "../../lib/focusPolicy.js";
 import "../../styles/admin-ban.css";
 
 const TYPES = [
@@ -116,7 +117,7 @@ function AppealRow({ appeal: a, categories, t, locale, busy, onDecide }) {
                 placeholder={t("banAdmin.appeals.notePh")}
                 maxLength={1000}
                 rows={2}
-                autoFocus
+                autoFocus={autoFocusText()}
               />
             ) : null}
             <div className="apl-acts">

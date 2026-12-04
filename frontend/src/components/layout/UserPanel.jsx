@@ -69,6 +69,7 @@ const WalletSettingsTab = lazy(() => import("../settings/WalletSettingsTab"));
 // Growth 3B "Önce insanlar": notification center (people + servers) and Seri ve görevler.
 const NotifyCenter = lazy(() => import("../reengage/NotifyCenter.jsx"));
 const StreaksPane = lazy(() => import("../reengage/StreaksPane.jsx"));
+const DmStreakSettingsCard = lazy(() => import("../streaks/DmStreakSettingsCard.jsx"));
 const BadgeSettingsTab = lazy(() => import("../badges/BadgeSettingsTab.jsx"));
 // Ayarlar > Descall+ (status, coupon, features, plan comparison; iOS: status only).
 const PremiumSettingsTab = lazy(() => import("../../premium/PremiumSettingsTab.jsx"));
@@ -1302,6 +1303,9 @@ const UserPanel = forwardRef(function UserPanel({
       case "streaks":
         return (
           <div className="us-tab">
+            <Suspense fallback={null}>
+              <DmStreakSettingsCard />
+            </Suspense>
             <Suspense fallback={null}>
               <StreaksPane me={me ? { id: me.id, name: me.display_name || me.displayName || me.username, username: me.username, avatarUrl: me.avatarUrl || me.avatar_url } : null} />
             </Suspense>

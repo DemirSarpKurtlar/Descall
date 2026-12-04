@@ -35,6 +35,7 @@ import { openFeedbackModal } from "../../lib/feedbackNudge";
 import { useLocale, useT } from "../../context/LocaleContext";
 import { displayText } from "../../lib/profanity";
 import { localizeListPreview } from "../../lib/listPreview";
+import StreakCapsule from "../streaks/StreakCapsule.jsx";
 import useConversationDraft from "../../hooks/useConversationDraft";
 import { draftPreview } from "../../lib/messageDrafts";
 import useNotifyLevel from "../../hooks/useNotifyLevel";
@@ -1075,6 +1076,7 @@ function DmRowContent({ dm, unread, timeLabel, presence: rawPresence = null, isO
           <span className={`dm-preview ${unread > 0 ? "unread" : ""}${typing ? " is-typing" : ""}${draft && !typing ? " has-draft" : ""}`}>
             {draft && !typing ? <DraftPreview text={draft} /> : preview}
           </span>
+          {dm.id ? <StreakCapsule peerId={dm.id} variant="dm" size={glass ? "lg" : "md"} /> : null}
           <UnreadBadge count={unread} />
         </div>
       </div>
@@ -2113,6 +2115,7 @@ function FriendsList({ friends, onlineUsers, expanded, onToggle, onFriendSelect,
                         <span className="friend-name-text">{resolveDisplayName(friend)}</span>
                         <AdminBadge user={friend} variant="inline" />
                         <PremiumBadge user={friend} variant="inline" />
+                        <StreakCapsule peerId={friend.id} variant="friend" size={glassShell ? "md" : "sm"} />
                       </span>
                       <span className="g-friend-sub">{friendSub(friend)}</span>
                     </div>
@@ -2142,6 +2145,7 @@ function FriendsList({ friends, onlineUsers, expanded, onToggle, onFriendSelect,
                         <span className="friend-name-text">{resolveDisplayName(friend)}</span>
                         <AdminBadge user={friend} variant="inline" />
                         <PremiumBadge user={friend} variant="inline" />
+                        <StreakCapsule peerId={friend.id} variant="friend" size={glassShell ? "md" : "sm"} />
                       </span>
                       <span className="g-friend-sub is-dim">{friendSub(friend)}</span>
                     </div>
@@ -2406,6 +2410,7 @@ function FriendsList({ friends, onlineUsers, expanded, onToggle, onFriendSelect,
                         <span className="friend-name-text">{resolveDisplayName(friend)}</span>
                         <AdminBadge user={friend} variant="inline" />
                         <PremiumBadge user={friend} variant="inline" />
+                        <StreakCapsule peerId={friend.id} variant="friend" size={glassShell ? "md" : "sm"} />
                       </span>
                       {(friend.customStatus || friend.custom_status) && (
                         <span className="friend-custom-status">
@@ -2442,6 +2447,7 @@ function FriendsList({ friends, onlineUsers, expanded, onToggle, onFriendSelect,
                         <span className="friend-name-text">{resolveDisplayName(friend)}</span>
                         <AdminBadge user={friend} variant="inline" />
                         <PremiumBadge user={friend} variant="inline" />
+                        <StreakCapsule peerId={friend.id} variant="friend" size={glassShell ? "md" : "sm"} />
                       </span>
                       {(friend.customStatus || friend.custom_status) && (
                         <span className="friend-custom-status">

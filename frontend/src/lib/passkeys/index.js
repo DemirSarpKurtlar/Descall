@@ -508,6 +508,48 @@ export async function reauthWithPasskey(o = {}) {
 }
 
 /**
+ * Where an in-app passkey assertion can run for a signed-in check (the admin step-up):
+ * "web" | "ios" | "android" | "tauri", or null (no WebAuthn here, or the Electron / old
+ * Windows path, which only reaches passkeys through the browser handoff).
+ */
+export async function inAppAssertionPath() {
+  const path = await effectivePath();
+  if (!path || path === "handoff") return null;
+  if (path === "ios" || path === "android") {
+    const s = await nativeStatus(path);
+    if (!s.available) return null;
+  }
+  return path;
+}
+
+/**
+ * One passkey assertion for a caller-owned challenge (the admin step-up,
+ * POST /admin/step-up/passkey/options then POST /admin/step-up { passkey }).
+ * @param {object} o { getOptions(platform) -> options JSON, verify(response, platform) -> result,
+ *   prepared: { options, at } fetched ahead of the click (web), signal }
+ */
+export async function assertWithPasskey(o = {}) {
+  const path = await inAppAssertionPath();
+  if (!path) throw new PasskeyClientError("unsupported", "passkeys are not available here");
+  const platform = serverPlatformFor(path, env.win());
+  return exclusive(async () => {
+    const fresh = o.prepared?.options && Date.now() - (o.prepared.at || 0) < PREFETCH_TTL_MS;
+    let options = fresh ? o.prepared.options : null;
+    try {
+      if (!options) options = await o.getOptions(platform);
+    } catch (err) {
+      throw normalizePasskeyError(err);
+    }
+    const response = await ceremony(path, "get", options, { signal: o.signal });
+    try {
+      return await o.verify(response, platform);
+    } catch (err) {
+      throw normalizePasskeyError(err);
+    }
+  });
+}
+
+/**
  * Add a passkey to the signed-in account.
  * @param {string} name optional label ("Work laptop"); the server picks one when empty
  * @param {object} o { reauthToken (required), signal, onHandoff }

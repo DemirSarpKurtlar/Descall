@@ -25,6 +25,8 @@ import { DIR_RU, DIR_API_RU } from "./dir.ru.js";
 import { PUBPAGE_RU } from "./pubpage.ru.js";
 import { ONB_RU } from "./onb.ru.js";
 import { FW_RU } from "./fw.ru.js";
+import { DMS_RU } from "./dms.ru.js";
+import { DMSX_RU } from "./dmsx.ru.js";
 import { BHUNT_RU } from "./bhunt.ru.js";
 import { BAN_RU } from "./ban.ru.js";
 import { IOS_SHARE_RU } from "./iosShare.ru.js";
@@ -100,6 +102,8 @@ export const nested = {
   "pubpage": PUBPAGE_RU,
   "onb": ONB_RU,
   "fw": FW_RU,
+  "dms": DMS_RU,
+  "dmsx": DMSX_RU,
   "bhunt": BHUNT_RU,
   "ban": BAN_RU,
   "iosShare": IOS_SHARE_RU,
@@ -2842,7 +2846,10 @@ export const nested = {
       "v1": "Те, кто пользовался версией 1.0.",
       "yapimci": "Те, кто создаёт контент для Descall.",
       "yil1": "Аккаунты, которым исполнился год.",
-      "yilbasi26": "Те, кто был в сети в новогоднюю ночь 2026 года."
+      "yilbasi26": "Те, кто был в сети в новогоднюю ночь 2026 года.",
+      "seri100": "Те, кто переписывался с другом 100 дней подряд.",
+      "seri500": "Те, кто переписывался с другом 500 дней подряд.",
+      "seri1000": "Те, кто переписывался с другом 1000 дней подряд."
     },
     "emptyOther": "У {name} пока нет значков",
     "emptyOtherBody": "Особые значки выдают на событиях и по промокодам.",
@@ -2922,7 +2929,10 @@ export const nested = {
       "v1": "v1",
       "yapimci": "Автор",
       "yil1": "Первый год",
-      "yilbasi26": "Новый год '27"
+      "yilbasi26": "Новый год '27",
+      "seri100": "Серия 100",
+      "seri500": "Серия 500",
+      "seri1000": "Серия 1000"
     },
     "navHint": "Ваши особые значки",
     "navTitle": "Значки",

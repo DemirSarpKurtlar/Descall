@@ -1,14 +1,19 @@
 "use strict";
 
 /**
- * Yönetici güvenliği (3.2.0, owner request):
- *  - requireAdmin2fa: every admin must have the authenticator app on; otherwise
- *    403 ADMIN_2FA_REQUIRED and the panel shows the setup screen.
+ * Yönetici güvenliği (3.2.0, owner request; passkeys Dec 2026):
+ *  - requireAdmin2fa: every admin must have a second factor: the authenticator app on, or
+ *    at least one registered (not suspended) passkey. With neither: 403 ADMIN_2FA_REQUIRED
+ *    and the panel shows the setup screen (passkey or authenticator).
  *  - requireStepUp: every change (POST/PUT/PATCH/DELETE) needs a step-up token
  *    from a code entered in the last 15 minutes on this session
  *    (X-Admin-Step-Up header); otherwise 403 STEP_UP_REQUIRED and the panel asks
  *    for a code, then retries.
- *  - POST /step-up { code } issues that token.
+ *  - POST /step-up { code } (authenticator or recovery code) or { passkey: <assertion> }
+ *    (answer to POST /step-up/passkey/options: this account's passkeys only, user
+ *    verification required, challenge single use, 5 minutes, bound to the account, the
+ *    session and the "admin_step_up" scope) issues that token.
+ *  - GET /step-up/methods -> { totp, passkey }: which ways this admin can answer.
  *  - Admin Token (dsk_admin_…, lib/adminTokens): owner decision, a token acts directly,
  *    so both checks count as passed for a request authenticated with one.
  * Until supabase/migrations/20261031_totp_two_factor.sql is applied the TOTP
@@ -20,6 +25,7 @@ const { verifyToken, signStepUpToken } = require("../config/jwt");
 const twoFactor = require("../lib/twoFactorService");
 const { recordFailure, peek, rejectIfLimited } = require("../lib/rateLimit");
 const { apiError } = require("../lib/apiError");
+const { createCachedLoader } = require("../lib/dbLoad/cachedLoader");
 
 const STEP_UP_HEADER = "x-admin-step-up";
 const STEP_UP_LIMIT = { windowMs: 15 * 60 * 1000, max: 10 };
@@ -35,7 +41,7 @@ const STEP_UP_LIMIT = { windowMs: 15 * 60 * 1000, max: 10 };
 // discarding a proposal and saved prompts change nothing on the platform either. Approving,
 // pausing, cancelling, undoing and scheduled tasks still need the code (approval a fresh one).
 const STEP_UP_EXEMPT = [
-  /^\/step-up\/?$/, /^\/agent\/chat\/?$/, /^\/agent\/threads\/[^/]+\/?$/,
+  /^\/step-up\/?$/, /^\/step-up\/methods\/?$/, /^\/step-up\/passkey\/options\/?$/, /^\/agent\/chat\/?$/, /^\/agent\/threads\/[^/]+\/?$/,
   /^\/agent\/plans\/[^/]+\/(selection|dry-run|edit|discard)\/?$/, /^\/agent\/prompts(\/[^/]+(\/use)?)?\/?$/,
   // İşlem kaydı: saving / deleting one's own saved view changes nothing on the platform.
   /^\/audit\/views(\/[^/]+)?\/?$/,
@@ -85,6 +91,41 @@ async function totpEnabled(userId) {
   }
 }
 
+/** Scope of the passkey challenges issued for the admin step-up (lib/passkeys/service.js). */
+const PASSKEY_SCOPE = "admin_step_up";
+const PASSKEY_OPTIONS_LIMIT = { windowMs: 15 * 60 * 1000, max: 30 };
+
+/** The passkey service of routes/passkeys.js (same store, config and WebAuthn library). */
+const passkeyDeps = {
+  deps: () => require("../routes/passkeys")._deps(),
+};
+
+/**
+ * true when the account has at least one passkey that is not suspended, false when it has
+ * none (or passkeys are off / their tables are not migrated: then only the authenticator
+ * counts), "error" when the lookup failed. Only "true" is cached (30 s): a passkey added
+ * from the setup screen counts at once, a removed one stops counting within 30 s (its
+ * step-up fails anyway).
+ */
+async function loadPasskeyState(userId) {
+  try {
+    const d = passkeyDeps.deps();
+    if (!d?.config?.enabled) return false;
+    if (!(await d.store.available())) return false;
+    const rows = await d.store.listByUser(userId);
+    return (Array.isArray(rows) ? rows : []).some((r) => r && !r.suspended_at);
+  } catch (err) {
+    if (err?.code === "PASSKEYS_UNAVAILABLE") return false;
+    return "error";
+  }
+}
+const passkeyCache = createCachedLoader({ name: "adminPasskeyState", ttlMs: 30_000, max: 2_000, load: (id) => loadPasskeyState(id), cacheIf: (v) => v === true });
+
+function passkeyState(userId) {
+  if (!userId) return Promise.resolve(false);
+  return passkeyCache.get(userId);
+}
+
 async function requireAdmin2fa(req, res, next) {
   // Admin Token (owner decision): a token counts as an owner who already passed 2FA and
   // step-up; creating one needed the owner's code. requireStepUp lets it through below.
@@ -95,13 +136,29 @@ async function requireAdmin2fa(req, res, next) {
   }
   const on = await totpEnabled(req.user?.id);
   if (on === false) {
+    // No authenticator: a registered passkey is the second factor instead (owner, Dec 2026).
+    const pk = await passkeyState(req.user?.id);
+    if (pk === true) {
+      req.adminTotpKnown = true;
+      req.adminTotpCheckFailed = false;
+      req.adminSecondFactor = "passkey";
+      return next();
+    }
+    if (pk === "error") {
+      // Unknown, not "none": reads go on, writes answer 503 (never waved through).
+      req.adminTotpKnown = false;
+      req.adminTotpCheckFailed = true;
+      return next();
+    }
     return res.status(403).json({
-      error: "The Admin Panel needs an authenticator app. Set it up in Settings > Security.",
+      error: "The Admin Panel needs a passkey or an authenticator app. Add one in Settings > Security.",
       code: "ADMIN_2FA_REQUIRED",
+      methods: ["passkey", "totp"],
     });
   }
   req.adminTotpKnown = on === true;
   req.adminTotpCheckFailed = on === "error";
+  if (on === true) req.adminSecondFactor = "totp";
   return next();
 }
 
@@ -142,9 +199,107 @@ function noteStepUp(req, ok, how) {
   }
 }
 
+function issueStepUp(req, res, via, extra = {}) {
+  res.set("Cache-Control", "no-store");
+  return res.json({ ok: true, token: signStepUpToken({ id: req.user.id, sid: req.user.sid }), expiresInSec: 15 * 60, via, ...extra });
+}
+
+/** Passkeys must be on and migrated; answers 503 and returns false otherwise. */
+async function passkeysReady(res) {
+  let d = null;
+  let ok = false;
+  try {
+    d = passkeyDeps.deps();
+    ok = Boolean(d?.config?.enabled) && (await d.store.available());
+  } catch {
+    ok = false;
+  }
+  if (!ok) {
+    res.status(503).json(apiError("Passkeys are not available right now.", null, { code: "PASSKEYS_UNAVAILABLE" }));
+    return null;
+  }
+  return d;
+}
+
+const PASSKEY_FAIL_TEXT = {
+  CHALLENGE_EXPIRED: "This passkey request expired. Try again.",
+  CHALLENGE_MISMATCH: "This passkey request belongs to another sign-in.",
+  WRONG_ACCOUNT: "This passkey belongs to another account.",
+  UNKNOWN_CREDENTIAL: "This passkey is not registered on Descall. Sign in with your password.",
+  SUSPENDED: "This passkey was turned off because it may have been copied. Sign in with your password and remove it.",
+  CLONED: "This passkey was turned off because it may have been copied. Sign in with your password and remove it.",
+  REPLAY: "This passkey was just used. Try again.",
+  UV_REQUIRED: "Your device did not confirm it is you (PIN, fingerprint or face).",
+};
+
+/** POST /step-up { passkey }: the assertion for a challenge from /step-up/passkey/options. */
+async function passkeyStepUp(req, res, key) {
+  if (req.apiToken) return res.status(403).json(apiError("Passkeys can only be managed from a signed-in device.", null, { code: "SESSION_REQUIRED" }));
+  const d = await passkeysReady(res);
+  if (!d) return undefined;
+  const fail = (code) => {
+    recordFailure(key, STEP_UP_LIMIT);
+    noteStepUp(req, false, "passkey");
+    const text = PASSKEY_FAIL_TEXT[code] || "The passkey could not be verified.";
+    return res.status(400).json(apiError(text, null, { code: code || "VERIFY_FAILED" }));
+  };
+  let result;
+  try {
+    result = await d.service.verifyAuthentication({
+      response: req.body.passkey,
+      purpose: "reauth",
+      scope: PASSKEY_SCOPE,
+      userId: req.user.id,
+      sessionId: req.user.sid || null,
+      platform: req.body?.platform || req.get?.("x-descall-platform") || "web",
+    });
+  } catch (err) {
+    if (err?.code === "PASSKEYS_UNAVAILABLE") return res.status(503).json(apiError("Passkeys are not available right now.", null, { code: "PASSKEYS_UNAVAILABLE" }));
+    const { PasskeyError } = require("../lib/passkeys/service");
+    if (!(err instanceof PasskeyError) || err.status >= 500) {
+      console.error("[admin-step-up] passkey", err?.message || err);
+      return res.status(500).json(apiError("Internal server error.", null, { code: "SERVER_ERROR" }));
+    }
+    if (err.code === "SUSPENDED" || err.code === "CLONED") passkeyCache.invalidate(req.user.id);
+    return fail(err.code);
+  }
+  if (!result?.userVerified || result.userId !== req.user.id) return fail("UV_REQUIRED");
+  noteStepUp(req, true, "passkey");
+  return issueStepUp(req, res, "passkey");
+}
+
+/** POST /step-up/passkey/options: assertion options for this admin's own passkeys. */
+async function stepUpPasskeyOptionsHandler(req, res) {
+  if (req.apiToken) return res.status(403).json(apiError("Passkeys can only be managed from a signed-in device.", null, { code: "SESSION_REQUIRED" }));
+  // Every call stores a challenge row: counted, and refused while code step-up is locked too.
+  const optKey = `admin:stepup:opt:${req.user.id}`;
+  if (rejectIfLimited(res, [peek(`admin:stepup:${req.user.id}`, STEP_UP_LIMIT), peek(optKey, PASSKEY_OPTIONS_LIMIT)])) return undefined;
+  recordFailure(optKey, PASSKEY_OPTIONS_LIMIT);
+  const d = await passkeysReady(res);
+  if (!d) return undefined;
+  try {
+    const options = await d.service.authenticationOptions({ purpose: "reauth", scope: PASSKEY_SCOPE, userId: req.user.id, sessionId: req.user.sid || null });
+    res.set("Cache-Control", "no-store");
+    return res.json(options);
+  } catch (err) {
+    if (err?.code === "NO_PASSKEYS") return res.status(400).json(apiError("This account has no passkey yet.", null, { code: "NO_PASSKEYS" }));
+    if (err?.code === "PASSKEYS_UNAVAILABLE") return res.status(503).json(apiError("Passkeys are not available right now.", null, { code: "PASSKEYS_UNAVAILABLE" }));
+    console.error("[admin-step-up] passkey options", err?.message || err);
+    return res.status(500).json(apiError("Internal server error.", null, { code: "SERVER_ERROR" }));
+  }
+}
+
+/** GET /step-up/methods -> { totp, passkey }: which ways this admin can answer the step-up. */
+async function stepUpMethodsHandler(req, res) {
+  const [totp, pk] = await Promise.all([totpEnabled(req.user?.id), passkeyState(req.user?.id)]);
+  res.set("Cache-Control", "no-store");
+  return res.json({ totp: totp === true, passkey: pk === true });
+}
+
 async function stepUpHandler(req, res) {
   const key = `admin:stepup:${req.user.id}`;
   if (rejectIfLimited(res, [peek(key, STEP_UP_LIMIT)])) return undefined;
+  if (req.body?.passkey && typeof req.body.passkey === "object") return passkeyStepUp(req, res, key);
   const v = await twoFactor.verifySecondFactor(req.user.id, req.body?.code);
   if (!v.ok) {
     recordFailure(key, STEP_UP_LIMIT);
@@ -153,8 +308,28 @@ async function stepUpHandler(req, res) {
     return res.status(400).json({ error: msg, code: v.reason });
   }
   noteStepUp(req, true, v.via);
-  res.set("Cache-Control", "no-store");
-  return res.json({ ok: true, token: signStepUpToken({ id: req.user.id, sid: req.user.sid }), expiresInSec: 15 * 60, via: v.via, recoveryLeft: v.recoveryLeft });
+  return issueStepUp(req, res, v.via, { recoveryLeft: v.recoveryLeft });
 }
 
-module.exports = { requireAdmin2fa, requireStepUp, requireStepUpAlways, stepUpHandler, stepUpValid, stepUpExempt, STEP_UP_HEADER, STEP_UP_EXEMPT, READ_ONLY_POSTS };
+/** Test seam: replace the passkey deps (routes/passkeys.js _deps shape) and clear the cache. */
+function __setPasskeyDepsForTests(fn) {
+  passkeyDeps.deps = fn;
+  passkeyCache.clear();
+}
+
+module.exports = {
+  requireAdmin2fa,
+  requireStepUp,
+  requireStepUpAlways,
+  stepUpHandler,
+  stepUpPasskeyOptionsHandler,
+  stepUpMethodsHandler,
+  stepUpValid,
+  stepUpExempt,
+  passkeyState,
+  STEP_UP_HEADER,
+  STEP_UP_EXEMPT,
+  READ_ONLY_POSTS,
+  PASSKEY_SCOPE,
+  __setPasskeyDepsForTests,
+};

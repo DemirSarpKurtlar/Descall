@@ -138,6 +138,7 @@ module.exports = {
     nodesBootstrap: "Configuração do PC: as configurações secretas foram obtidas. Se não foi você, revogue a chave do nó agora.",
     voicePlain: "Mensagem de voz",
     attachmentPlain: "Enviou um anexo",
+    pokePlain: "Te cutucou",
     incomingCall: "Chamada recebida",
     incomingCallBody: "Alguém está ligando para você no Descall",
     missedCallFrom: "Chamada perdida: {name}",
@@ -293,6 +294,9 @@ module.exports = {
     file: "Arquivo",
     poll: "Enquete",
     call: "Chamada",
+    poke: "Cutucada",
+    pokeIn: "Cutucou você",
+    pokeOut: "Você cutucou",
   },
 
   stats: {

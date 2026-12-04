@@ -3,6 +3,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { parseBlocks, parseInline } from "../agentMarkdown.js";
 import { AgentMark, Ic } from "./agentUi.jsx";
 import { actionLabelParts, diffChips, joinLabel, planCode, toolChips } from "./agentOpsModel.js";
+import { focusTextField } from "../../../lib/focusPolicy.js";
 
 function Inline({ text }) {
   return parseInline(text).map((p, i) =>
@@ -85,7 +86,7 @@ export default function AgentChat({
   const pickPrompt = (p) => {
     setInput(p.prompt);
     onUsePrompt?.(p);
-    inputRef.current?.focus();
+    focusTextField(inputRef.current);
   };
   const actionText = (a, p) => joinLabel(actionLabelParts(a, p, catText).slice(0, 1), t);
 

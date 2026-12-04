@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { isTextEntry } from "../lib/focusPolicy.js";
 
 const FOCUSABLE =
   'a[href], area[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), [contenteditable="true"]';
@@ -69,11 +70,15 @@ function openerNow() {
  * gives focus back to where it was.
  *
  * `ref` is the modal element (role="dialog"). `delay` (ms) postpones the initial focus,
- * e.g. until a presentation spring has started.
+ * e.g. until a presentation spring has started. `allowTextFocus` (boolean or function,
+ * default true) false = the initial focus never lands in a text field; `textFallback` (default
+ * true) false = only an explicit `initialFocus` (or a field's own autoFocus) may be a text field,
+ * the "first focusable" fallback skips them (lib/focusPolicy.js ADMIN_MODAL_FOCUS: no on-screen
+ * keyboard on touch devices, and opening a drawer or thread never focuses its reply box).
  */
-export default function useModalFocus(open, ref, { initialFocus = null, delay = 0, enabled = true } = {}) {
-  const optsRef = useRef({ initialFocus, delay });
-  optsRef.current = { initialFocus, delay };
+export default function useModalFocus(open, ref, { initialFocus = null, delay = 0, enabled = true, allowTextFocus = true, textFallback = true } = {}) {
+  const optsRef = useRef({ initialFocus, delay, allowTextFocus, textFallback });
+  optsRef.current = { initialFocus, delay, allowTextFocus, textFallback };
 
   useEffect(() => {
     if (!open || !enabled || typeof document === "undefined") return undefined;
@@ -88,9 +93,12 @@ export default function useModalFocus(open, ref, { initialFocus = null, delay = 
 
     const focusIn = () => {
       if (el.contains(document.activeElement)) return;
-      const { initialFocus: pick } = optsRef.current;
+      const { initialFocus: pick, allowTextFocus: allow, textFallback } = optsRef.current;
+      const textOk = typeof allow === "function" ? allow() !== false : allow !== false;
+      const ok = (n) => Boolean(n) && (textOk || !isTextEntry(n));
+      const okFallback = (n) => ok(n) && (textFallback !== false || !isTextEntry(n));
       const target = typeof pick === "function" ? pick() : pick?.current;
-      const next = target || focusablesIn(el)[0];
+      const next = (ok(target) ? target : null) || focusablesIn(el).find(okFallback);
       if (next) {
         next.focus({ preventScroll: true });
         return;

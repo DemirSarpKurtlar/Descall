@@ -49,6 +49,7 @@ import GroupInfoSheet from "../groups/GroupInfoSheet";
 import { useGroupActions } from "./ServerSidebar";
 import { groupAvatarUrl } from "../../lib/avatarFile";
 import PinnedMessagesPopover from "./PinnedMessagesPopover";
+import { useDmStreakChat } from "../streaks/DmStreakChat.jsx";
 import { HELLO_STICKER_TOKEN } from "../../lib/descallStickers";
 import { typingFlareKey } from "../../lib/typingFlare.js";
 import {
@@ -463,6 +464,10 @@ export default function ChatPanel({
       && (activeView === "servers" ? isTextLikeChannel(activeChannel) : Boolean(headerDm || headerGroup))
   );
   const chromeRef = useRef(null);
+  // DM serisi + Dürt: 1:1 DMs with a friend only (never groups or server channels).
+  // The loaded rows reach ChatPanel as the MessageList child's props (App.jsx), not as `messages`.
+  const streakRows = messages.length ? messages : isValidElement(children) ? children.props?.messages : null;
+  const streak = useDmStreakChat({ peer: headerDm && !dmBlockedByMe ? headerDm : null, me, friends, messages: streakRows, socket, isMobile });
   const headerConversationKey = headerGroup
     ? `group:${headerGroup.id}`
     : headerDm
@@ -778,9 +783,11 @@ export default function ChatPanel({
             </div>
           </div>
           )}
+          {!isMobile ? streak.chip : null}
         </div>
 
         <div className="header-right">
+          {isMobile ? streak.chip : null}
           <PopOutButton />
           <button
             className={`icon-btn ${showSearch ? "active" : ""}`}
@@ -818,6 +825,7 @@ export default function ChatPanel({
               )}
             </button>
           )}
+          {headerDm && !dmBlockedByMe ? streak.poke : null}
           {(headerGroup || (headerDm && !dmBlockedByMe)) && (
             <>
               {headerDm ? null : <span className="header-actions-sep" aria-hidden="true" />}
@@ -855,7 +863,7 @@ export default function ChatPanel({
           ) : null}
         </div>
       </header>
-
+        {streak.today}
         </div>
         )}
 
@@ -1090,6 +1098,7 @@ export default function ChatPanel({
                 </motion.div>
               )}
             </AnimatePresence>
+            {streak.risk}
             <MessageComposer
               onSend={onSendMessage}
               disabled={composerDisabled}
@@ -1118,6 +1127,7 @@ export default function ChatPanel({
         </>
       )}
     </main>
+    {streak.overlays}
 
     <UserProfileModal
       open={!!profileTarget}

@@ -11,6 +11,7 @@ import { Coins, Gift, Minus, Plus, Zap } from "../../ui/Icon.jsx";
 import { REASON_MAX, buildWalletGrant, canSubmitWallet, parseAmount, walletPreview } from "../dossier/dossierModel.js";
 import { AMOUNT_PRESETS, num } from "./shopDeskModel.js";
 import { ItemPicker, NewTag, UserPicker, errMsg } from "./ui.jsx";
+import { focusTextField } from "../../../lib/focusPolicy.js";
 
 export async function undoGifts(granted) {
   for (const g of granted || []) {
@@ -35,7 +36,7 @@ export default function QuickPanel({ items, focusSignal = 0, onDone, showToast, 
   useEffect(() => {
     if (!focusSignal) return;
     rootRef.current?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
-    setTimeout(() => userInputRef.current?.focus(), 120);
+    setTimeout(() => focusTextField(userInputRef.current), 120);
   }, [focusSignal]);
 
   const balance = user?.balance ?? 0;

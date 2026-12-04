@@ -1,4 +1,4 @@
-// Special badge art (approved mockup 2026-10-26, KK22 added 2026-11-06, İlk Selam 2026-11-27): 38 hand-drawn
+// Special badge art (approved mockup 2026-10-26, KK22 added 2026-11-06, İlk Selam 2026-11-27, Seri 100 / 500 / 1000 2026-12-04): 41 hand-drawn
 // glyphs on a 24 grid inside a tier frame. #11 Bug Hunter keeps its art; its level (I / II / III confirmed-bug
 // tiers, backend/lib/bugHunter/model.js) is a small pip overlay (LEVEL_PIPS). Pure presentation: names, descriptions and holder counts come from the server
 // catalog (GET /api/special-badges/catalog) and the i18n tables in badges.{en,tr}.js.
@@ -13,6 +13,8 @@ export const TIERS = {
 export const TIER_ORDER = ["tekil", "efsanevi", "epik", "nadir"];
 
 const P = (d) => ({ d });
+// The DM serisi flame, small, in the top half of the 24 grid (seri100 / seri500 / seri1000).
+const SERI_FLAME = "M12 2.4c1.2 2.7 4.1 4.2 4.1 7.9 0 2.4-1.8 4-4.1 4s-4.1-1.6-4.1-4c0-2 1.1-3.2 2.1-4.3.2 1.4.8 2.2 1.5 2.5-.3-2-.2-4.1.5-6.1z"
 const T = (text, size = 9.5, extra = {}) => ({ text, size, ...extra });
 
 // glyph: array of {d} stroke paths, {text} (optional y baseline and ls letter spacing),
@@ -61,6 +63,12 @@ export const BADGE_ART = [
   { id: "ilkselam", tier: "nadir", g: [P("M10.2 4.4h8.6a2.1 2.1 0 0 1 2.1 2.1v4.7a2.1 2.1 0 0 1-2.1 2.1h-.6v2.5l-2.9-2.5"), P("M4.6 8.6h9a2.1 2.1 0 0 1 2.1 2.1v5a2.1 2.1 0 0 1-2.1 2.1H9.4l-3.3 2.9v-2.9H4.6a2.1 2.1 0 0 1-2.1-2.1v-5a2.1 2.1 0 0 1 2.1-2.1z"), { dot: [6.4, 13.2, 1.05] }, { dot: [9.1, 13.2, 1.05] }, { dot: [11.8, 13.2, 1.05] }] },
   { id: "ilkarama", tier: "nadir", g: [P("M8.7 4.8l2 4.2-1.8 1.4a10 10 0 0 0 5 5l1.4-1.8 4.2 2-.5 2.7a2 2 0 0 1-2 1.6A14 14 0 0 1 4.4 7.3a2 2 0 0 1 1.6-2z"), P("M15.2 4.4l.7-1.6 M18.2 7.2l1.6-.7 M17.1 5.6l1.3-1.3")] },
   { id: "facebook", tier: "nadir", tint: { core: ["#2f6fe4", "#0e2a6b"], rim: ["#e3eeff", "#4f8cff"], glow: "rgba(96,160,255,.5)" }, g: [{ d: "M11.3 20.2V10.3a4.4 4.4 0 0 1 4.4-4.4h1.2 M7.9 12.1h7.6", w: 2.9 }] }, 
+  // DM serisi milestones (#39-#41, Dec 2026): the streak flame over the day count, like the
+  // StreakMedal in components/streaks/StreakIcons.jsx. 100 keeps the blue Nadir frame (the 100-day
+  // flame is blue), 500 wears the emerald flame's tint, 1000 the legend flame's colours.
+  { id: "seri100", tier: "nadir", g: [P(SERI_FLAME), T("100", 7.6, { y: 21.4 })] },
+  { id: "seri500", tier: "epik", tint: { core: ["#0f4a3a", "#06140f"], rim: ["#d4fff0", "#1fbf8f"], glyph: ["#f0fff8", "#9ff5d4"], glow: "rgba(60,220,160,.42)" }, g: [P(SERI_FLAME), T("500", 7.6, { y: 21.4 })] },
+  { id: "seri1000", tier: "efsanevi", tint: { core: ["#2a1d4a", "#0b0a1c"], rim: ["#8a6bff", "#4fd6ff", "#ffd75a", "#fff3c2"], glyph: ["#ffffff", "#fff1c2"], glow: "rgba(140,170,255,.5)" }, g: [P(SERI_FLAME), T("1000", 6.4, { y: 21.2, ls: "-.5" })] },
 ];
 export const ART_BY_ID = Object.fromEntries(BADGE_ART.map((b) => [b.id, b]));
 

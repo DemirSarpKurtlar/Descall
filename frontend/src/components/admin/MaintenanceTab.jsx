@@ -15,6 +15,7 @@ import {
 import { MaintenanceScreen, appIconSrc } from "../maintenance/MaintenanceUi";
 import "../../styles/maintenance.css";
 import { CHART, CHART_PAIRS, STATUS } from "./adminPalette.js";
+import { focusTextField, autoFocusText, ADMIN_MODAL_FOCUS } from "../../lib/focusPolicy.js";
 
 const pad = (n) => String(n).padStart(2, "0");
 const PLATFORM_ICONS = { web: Globe, electron: Monitor, ios: Smartphone, android: Smartphone };
@@ -88,7 +89,7 @@ function Toggle({ on, onChange, label }) {
 }
 
 function Modal({ children, onClose }) {
-  const modalTrapRef = useModalFocusRef();
+  const modalTrapRef = useModalFocusRef(ADMIN_MODAL_FOCUS);
   useEffect(() => {
     const k = (e) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", k);
@@ -215,7 +216,7 @@ export default function MaintenanceTab({ socket }) {
 
   const focusField = (ref) => {
     formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    setTimeout(() => ref.current?.focus({ preventScroll: true }), 250);
+    setTimeout(() => focusTextField(ref.current), 250);
   };
 
   if (!data && loadErr) {
@@ -466,7 +467,7 @@ export default function MaintenanceTab({ socket }) {
           <p className="mt-muted">{t("maint.cancelBody", { title: win.title, date: formatTrtShort(win.startsAt, locale) })}</p>
           <div className="mt-in"><input type="text" maxLength={300} placeholder={t("maint.cancelReason")} value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} /></div>
           <div className="mt-in confirm">
-            <input type="text" autoFocus autoCapitalize="characters" autoComplete="off" spellCheck={false} aria-label={t("maint.cancelTypeHint")} value={cancelWord} onChange={(e) => setCancelWord(e.target.value)} placeholder={t("maint.cancelWord")} />
+            <input type="text" autoFocus={autoFocusText()} autoCapitalize="characters" autoComplete="off" spellCheck={false} aria-label={t("maint.cancelTypeHint")} value={cancelWord} onChange={(e) => setCancelWord(e.target.value)} placeholder={t("maint.cancelWord")} />
             <span className="mt-muted hint">{t("maint.cancelTypeHint")}</span>
           </div>
           <div className="mt-modal-acts">

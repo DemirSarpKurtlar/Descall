@@ -5,6 +5,7 @@
  */
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { focusInitial } from "../../../lib/focusPolicy.js";
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -42,8 +43,7 @@ function useTrap(open, ref, onClose, busyRef, suspendedRef) {
     };
     window.addEventListener("keydown", onKey, true);
     const raf = window.requestAnimationFrame?.(() => {
-      const auto = ref.current?.querySelector("[data-autofocus]");
-      (auto || ref.current)?.focus?.({ preventScroll: true });
+      focusInitial(ref.current);
     });
     return () => {
       window.removeEventListener("keydown", onKey, true);
@@ -182,7 +182,7 @@ export function Menu({ open, anchorRef, onClose, items, label, width = 290, alig
     };
     document.addEventListener("pointerdown", outside, true);
     document.addEventListener("keydown", key, true);
-    const raf = window.requestAnimationFrame?.(() => ref.current?.querySelector('[role="menuitem"],[role="menuitemcheckbox"],input')?.focus({ preventScroll: true }));
+    const raf = window.requestAnimationFrame?.(() => focusInitial(ref.current, { selector: null, fallbackFocusable: '[role="menuitem"],[role="menuitemcheckbox"],input' }));
     return () => {
       document.removeEventListener("pointerdown", outside, true);
       document.removeEventListener("keydown", key, true);

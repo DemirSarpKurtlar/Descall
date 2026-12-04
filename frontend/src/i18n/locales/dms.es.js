@@ -1,0 +1,148 @@
+/** DM serisi ("dms.*", components/streaks). Same keys in every dms.<locale>.js. */
+export const DMS_ES = {
+  "tier": {
+    "ember": "Brasa",
+    "spark": "Chispa",
+    "flame": "Llama",
+    "fire": "Fuego",
+    "crimson": "Carmesí",
+    "rose": "Rosa",
+    "blue": "Azul",
+    "night": "Noche",
+    "amethyst": "Amatista",
+    "glacier": "Glaciar",
+    "emerald": "Esmeralda",
+    "gold": "Oro",
+    "sun": "Sol",
+    "dawn": "Alba",
+    "prism": "Prisma",
+    "legend": "Leyenda"
+  },
+  "days": "{n, plural, one {# día} other {# días}}",
+  "dur": {
+    "hm": "{h} h {m} min",
+    "m": "{m} min"
+  },
+  "chip": {
+    "aria": "Racha con {name}: {n, plural, one {# día} other {# días}}. Abrir la tarjeta de racha",
+    "restoreAria": "Tu racha de {n, plural, one {# día} other {# días}} con {name} se apagó. Abre para recuperarla",
+    "restore": "Recuperar · {h} h",
+    "toNext": "{left, plural, one {# día} other {# días}} para {milestone}",
+    "close": "¡{left, plural, one {# día} other {# días}} para {milestone}!"
+  },
+  "risk": {
+    "title": "Tu racha de {n, plural, one {# día} other {# días}} con {name} está por terminar",
+    "peer": "{name} aún no ha escrito hoy",
+    "me": "Aún no has escrito hoy",
+    "both": "Ninguno de los dos ha escrito hoy",
+    "ends": "el día termina a las 00:00, quedan {left}"
+  },
+  "poke": {
+    "label": "Toque",
+    "labelName": "Dar un toque a {name}",
+    "again": "Devolver el toque",
+    "wait": "Podrás dar otro toque en {time}",
+    "stamp": "TOQUE",
+    "inTitle": "{name} te dio un toque",
+    "outTitle": "Le diste un toque a {name}",
+    "outTitleAnon": "Diste un toque",
+    "sub": "Un toque cuenta para la racha de hoy",
+    "sent": "Le diste un toque a {name}",
+    "errFriends": "Solo puedes dar toques a tus amigos",
+    "errRate": "Espera {time} para dar otro toque",
+    "errOffline": "No se pudo enviar el toque. Revisa tu conexión.",
+    "preview": "Toque"
+  },
+  "today": {
+    "title": "Tarjeta de hoy",
+    "waitingPeer": "Esperando a que {name} escriba",
+    "waitingMe": "Te toca: escribe hoy",
+    "waitingBoth": "Ninguno de los dos ha escrito todavía",
+    "you": "Tú · {time}",
+    "them": "{name} · {time}",
+    "hide": "Ocultar por hoy"
+  },
+  "card": {
+    "label": "Racha con {name}",
+    "since": "Desde el {date}",
+    "left": "Quedan {time} hoy",
+    "doneToday": "Hoy está hecho",
+    "rewardAt": "en el día {milestone}",
+    "brokenNote": "Tu racha de {n, plural, one {# día} other {# días}} con {name} se apagó. Todavía puedes recuperarla.",
+    "restoreCta": "Recuperar",
+    "today": "Hoy",
+    "you": "Tú",
+    "waiting": "Todavía no",
+    "wroteMe": "Escribiste a las {time}",
+    "wrotePeer": "Escribió a las {time}",
+    "wroteMeToday": "Escribiste hoy",
+    "wrotePeerToday": "Escribió hoy",
+    "bridgeLit": "Los dos escribieron hoy, la llama está encendida",
+    "bridgeWait": "La llama se enciende cuando los dos escriben",
+    "milestones": "Hitos",
+    "countdownLeft": "{left, plural, one {Queda # día} other {Quedan # días}}",
+    "last30": "Últimos 30 días",
+    "stats": {
+      "started": "Inicio",
+      "best": "Récord",
+      "restores": "Recuperaciones gratis",
+      "reward": "Siguiente premio"
+    },
+    "restoresValue": "{n, plural, one {Queda #} other {Quedan #}}",
+    "rules": "Cómo funciona",
+    "rulesBody": "Si los dos escriben al menos una vez el mismo día (hora de Estambul), la racha crece un día. Un toque también cuenta.\nDesde las 20:00 el día está en riesgo si uno de los dos aún no ha escrito.\nSi se pierde un día, la llama se apaga. Tienes 48 horas para recuperarla: una recuperación gratis al mes (3 con Descall+), después 100 DesCoin.\nCada hito da DesCoin a los dos. Los días 100, 500 y 1000 también dan una insignia.",
+    "collection": "Colección de hitos",
+    "collectionCount": "{open} / {total}",
+    "close": "Cerrar",
+    "ember": "Días 1 a 2: brasa"
+  },
+  "coll": {
+    "sub": "{open} de {total} desbloqueados con {name}",
+    "dayUnit": "{n, plural, one {día} other {días}}",
+    "unlocked": "Desbloqueado",
+    "locked": "Bloqueado",
+    "progress": "{n} / {m}"
+  },
+  "cel": {
+    "label": "Hito de racha",
+    "head": "¡{n} días con {name}!",
+    "tier": "Nueva llama: {tier}",
+    "sub": "Tú y {name} se escribieron {n} días seguidos.",
+    "coins": "+{coins} DesCoin",
+    "both": "Para los dos",
+    "badge": "Insignia de {milestone} días",
+    "badgeSub": "Añadida a tus insignias",
+    "equip": "Ponerse la insignia",
+    "back": "Volver al chat",
+    "next": "Siguiente: {milestone} días, llama {tier}"
+  },
+  "restore": {
+    "label": "Recuperar la racha",
+    "title": "La llama se apagó",
+    "body": "Tu racha de {n, plural, one {# día} other {# días}} con {name} se rompió el {date}.",
+    "bodyNoDate": "Tu racha de {n, plural, one {# día} other {# días}} con {name} se rompió.",
+    "hours": "horas",
+    "minutes": "minutos",
+    "timeLeft": "Tiempo para recuperarla",
+    "free": "Recuperación gratis",
+    "freeTag": "{n, plural, one {Queda #} other {Quedan #}}",
+    "freeSub": "Se renueva cada mes",
+    "freeNone": "Ya la usaste este mes",
+    "coin": "{price} DesCoin",
+    "coinSub": "Recuperar ahora",
+    "balance": "Saldo: {balance}",
+    "cta": "Reavivar la racha · {n, plural, one {# día} other {# días}}",
+    "plus": "Descall+ suma 2 recuperaciones gratis al mes",
+    "done": "La racha volvió: {n, plural, one {# día} other {# días}}",
+    "err": {
+      "payment_required": "No te quedan recuperaciones gratis este mes. Elige DesCoin para recuperarla.",
+      "insufficient_balance": "No tienes suficientes DesCoin.",
+      "expired": "Pasaron las 48 horas, esta racha ya no se puede recuperar.",
+      "not_restorable": "Esta racha no se puede recuperar.",
+      "not_friends": "Solo puedes recuperar una racha con un amigo.",
+      "rate_limited": "Demasiados intentos. Espera un momento y vuelve a intentarlo.",
+      "wallet_frozen": "Tu billetera está congelada, no se pueden gastar DesCoin.",
+      "failed": "No se pudo recuperar. Inténtalo de nuevo."
+    }
+  }
+};

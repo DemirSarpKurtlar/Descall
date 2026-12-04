@@ -11,6 +11,7 @@ import { displayName, formatDate, formatNumber } from "../../../i18n/format.js";
 import { Check, Undo2, X } from "../../ui/Icon.jsx";
 import useModalFocus from "../../../hooks/useModalFocus.js";
 import { OTP_LENGTH, cleanOtp, colorOf, initials, sparkPaths, statusKey } from "./tokenModel.js";
+import { ADMIN_MODAL_FOCUS } from "../../../lib/focusPolicy.js";
 
 /** useModalFocus (Tab trap, inert background, focus back to the opener) + Esc for the top sheet. */
 function useSheet(open, ref, onClose, blocked) {
@@ -18,7 +19,7 @@ function useSheet(open, ref, onClose, blocked) {
   closeRef.current = onClose;
   const blockedRef = useRef(blocked);
   blockedRef.current = blocked;
-  useModalFocus(open, ref, { initialFocus: () => ref.current?.querySelector("[data-autofocus]") || null });
+  useModalFocus(open, ref, { ...ADMIN_MODAL_FOCUS, initialFocus: () => ref.current?.querySelector("[data-autofocus]") || null });
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (e) => {

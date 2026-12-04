@@ -5,11 +5,12 @@ import { useT } from "../../context/LocaleContext";
 import CloseButton from "./CloseButton.jsx";
 import useModalFocus from "../../hooks/useModalFocus";
 
-export default function Modal({ open, onClose, title, children, wide, className = "" }) {
+export default function Modal({ open, onClose, title, children, wide, className = "", focusOptions }) {
   const t = useT();
   const cardRef = useRef(null);
   // Tab stays in the dialog, the page behind is inert, focus returns to the opener (WCAG 2.4.3).
-  useModalFocus(open, cardRef);
+  // focusOptions: extra useModalFocus options (admin dialogs pass lib/focusPolicy ADMIN_MODAL_FOCUS).
+  useModalFocus(open, cardRef, focusOptions);
   useEffect(() => {
     if (!open) return;
     const h = (e) => e.key === "Escape" && onClose?.();

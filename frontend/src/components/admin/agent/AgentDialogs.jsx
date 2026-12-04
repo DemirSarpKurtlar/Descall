@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { Dialog, Ic, Switch } from "./agentUi.jsx";
 import { clockToMinutes, minutesToClock, schedulePresets, toLocalInput } from "./agentOpsModel.js";
+import { autoFocusText } from "../../../lib/focusPolicy.js";
 
 const EVERY = ["hourly", "every6h", "daily", "weekly"];
 
@@ -120,7 +121,7 @@ export function SavePlanDialog({ t, open, onClose, initialPrompt, initialTitle, 
       <div className="ago-form">
         <label className="ago-field">
           <span className="ago-lab">{t("agentOps.savePlan.name")}</span>
-          <input className="ago-input" value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} autoFocus />
+          <input className="ago-input" value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} autoFocus={autoFocusText()} />
         </label>
         <label className="ago-field">
           <span className="ago-lab">{t("agentOps.savePlan.prompt")}</span>

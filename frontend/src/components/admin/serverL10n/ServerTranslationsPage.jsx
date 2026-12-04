@@ -34,6 +34,7 @@ import {
   toEditable,
   unknownMentions,
 } from "./serverL10nModel.js";
+import { focusTextField } from "../../../lib/focusPolicy.js";
 import "../../../styles/admin-announcements.css";
 import "../../../styles/admin-server-l10n.css";
 
@@ -104,7 +105,7 @@ function Cell({ it, locale, sourceLocale, channels, editing, onEdit, onCommit, o
   useEffect(() => {
     if (!isEditing) return;
     setValue(toEditable(row?.text || (locale === sourceLocale ? it.original : ""), channels));
-    requestAnimationFrame(() => ref.current?.focus());
+    requestAnimationFrame(() => focusTextField(ref.current));
   }, [isEditing]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!it.original && it.kind === "channel_topic") return <td className="slx-cell is-empty" />;
   const multiline = it.kind === "message" || it.kind === "channel_topic" || it.kind === "server_description";
