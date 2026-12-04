@@ -8,7 +8,7 @@
 
 export const PLANS = Object.freeze(["plus", "ultra"]);
 /** Monthly DesCoin gift per plan (owner decision, CONTRACT.md). */
-export const MONTHLY_DESCOIN = Object.freeze({ plus: 5000, ultra: 15000 });
+export const MONTHLY_DESCOIN = Object.freeze({ plus: 500, ultra: 1500 });
 export const OPS = Object.freeze(["grant", "extend", "change_plan", "cancel", "set_end", "set_unlimited"]);
 export const BULK_OPS = Object.freeze(["grant", "extend", "change_plan", "cancel", "set_end", "set_unlimited"]);
 export const EVENT_KINDS = Object.freeze([

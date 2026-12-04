@@ -14,7 +14,7 @@ export const PLANS = Object.freeze(["plus", "ultra"]);
 export const PLAN_RANK = Object.freeze({ plus: 1, ultra: 2 });
 
 /** DesCoin gifted on every 30-day cycle of an active membership. */
-export const PLAN_COIN = Object.freeze({ plus: 5000, ultra: 15000 });
+export const PLAN_COIN = Object.freeze({ plus: 500, ultra: 1500 });
 
 const f = (tier, desktop) => Object.freeze({ tier, desktop });
 
