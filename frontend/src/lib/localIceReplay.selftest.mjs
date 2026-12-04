@@ -58,6 +58,24 @@ small.add(p3, { candidate: "candidate:2 1 udp 1 1.1.1.2 1 typ host", sdpMid: "0"
 assert.equal(small.add(p3, { candidate: "candidate:3 1 udp 1 1.1.1.3 1 typ host", sdpMid: "0", sdpMLineIndex: 0 }), false, "capped");
 assert.equal(small.takeReplay(p3).length, 2);
 
+// gathered(): candidate types of the current ICE session, counts only.
+{
+  const log = createLocalIceLog();
+  const pa = { iceConnectionState: "checking" };
+  const pb = { iceConnectionState: "checking" };
+  assert.equal(log.gathered(pa), null, "unknown pc");
+  log.bind(pa);
+  assert.deepEqual(log.gathered(pa), { total: 0, host: 0, srflx: 0, prflx: 0, relay: 0 });
+  log.add(pa, { candidate: "candidate:1 1 udp 2122260223 192.0.2.1 5000 typ host ufrag u1", sdpMid: "0", sdpMLineIndex: 0 });
+  log.add(pa, { candidate: "candidate:2 1 udp 1686052607 198.51.100.1 5001 typ srflx raddr 0.0.0.0 rport 0 ufrag u1", sdpMid: "0", sdpMLineIndex: 0 });
+  log.add(pa, { candidate: "candidate:3 1 udp 41885439 203.0.113.1 5002 typ relay raddr 0.0.0.0 rport 0 ufrag u1", sdpMid: "0", sdpMLineIndex: 0 });
+  assert.deepEqual(log.gathered(pa), { total: 3, host: 1, srflx: 1, prflx: 0, relay: 1 });
+  assert.equal(log.gathered(pb), null, "another pc");
+  // ICE restart: the new session starts from zero.
+  log.add(pa, { candidate: "candidate:4 1 udp 2122260223 192.0.2.1 5003 typ host ufrag u2", sdpMid: "0", sdpMLineIndex: 0 });
+  assert.deepEqual(log.gathered(pa), { total: 1, host: 1, srflx: 0, prflx: 0, relay: 0 });
+}
+
 // useCall wiring: every gathered candidate is logged, replayed on the answer
 // and when the peer asks for our state (native iOS engine right after answering).
 const hook = readFileSync(new URL("../hooks/useCall.js", import.meta.url), "utf8");

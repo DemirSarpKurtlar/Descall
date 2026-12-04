@@ -35,6 +35,7 @@ const {
   removeUserFromGroupCall,
   removeUserFromAllGroupCalls,
   resumeParticipantInGroupCall,
+  takeGroupSeat,
 } = require("./groupCallLifecycle");
 
 /** iOS alert push for a group DM message; mentioned members get a mention push. Never throws. */
@@ -690,6 +691,9 @@ function registerGroupHandlers(io, socket, state) {
       connectedAt: null,
       dbCallId: null,
       disconnectGraceByUser: new Map(),
+      // userId -> socket id holding the seat (groupCallLifecycle.js); set with the
+      // call so the first publish already carries it.
+      holders: socket.id ? { [String(myId)]: String(socket.id) } : {},
     });
     callCoinSessions.start(myId, { context: "group", groupId });
 
@@ -761,10 +765,31 @@ function registerGroupHandlers(io, socket, state) {
     void emitBannerUpdate(io, groupId);
   });
 
+  // The client was in the call when its socket dropped and is back (every
+  // `connect`). The answer tells it what happened to the seat:
+  //   rejoin: true   kept within the grace: links stay, ICE is replayed, no join
+  //                  sounds; `participants` is the roster now (people who left or
+  //                  joined meanwhile).
+  //   rejoin: false  the grace ran out and the peers closed their links: a new
+  //                  seat is taken (participant-joined, they offer again); the
+  //                  client drops its old links first. `ended: true` = no call.
   socket.on("group:call:resume", async ({ groupId } = {}) => {
     if (!groupId) return;
     if (!(await assertGroupMember(supabase, groupId, myId))) return;
-    resumeParticipantInGroupCall(io, groupId, myId, socket);
+    const activeCall = activeGroupCalls.get(groupId);
+    if (!activeCall) {
+      socket.emit("group:call:resumed", { groupId, rejoin: false, ended: true });
+      return;
+    }
+    const others = () => Array.from(activeCall.participants).filter((id) => id !== myId);
+    if (resumeParticipantInGroupCall(io, groupId, myId, socket)) {
+      socket.emit("group:call:resumed", { groupId, rejoin: true, participants: others(), callType: activeCall.callType });
+      emitRosterToSelf(activeCall, groupId); // names of people who joined while we were away
+      return;
+    }
+    // Sent before the new seat so the client resets its links before any offer.
+    socket.emit("group:call:resumed", { groupId, rejoin: false, participants: others(), callType: activeCall.callType });
+    joinActiveGroupCall(activeCall, groupId);
   });
 
   // Accept call and send offer
@@ -790,6 +815,7 @@ function registerGroupHandlers(io, socket, state) {
     const activeCall = activeGroupCalls.get(groupId);
     if (activeCall) {
       markGroupParticipantJoined(activeCall, myId, clock.now());
+      takeGroupSeat(activeCall, groupId, myId, socket);
       callCoinSessions.start(myId, { context: "group", groupId });
       if (activeCall.dbCallId) {
         supabase.from("group_call_participants")
@@ -839,13 +865,18 @@ function registerGroupHandlers(io, socket, state) {
       socket.emit("group:call:error", { groupId, message: "No active call in this group" });
       return;
     }
+    joinActiveGroupCall(activeCall, groupId);
+  });
 
+  /** Take a seat in a running call: the peers offer to us on participant-joined. */
+  function joinActiveGroupCall(activeCall, groupId) {
     // Ensure joiner is in the group room for left/ended/screen events
     socket.join(`group:${groupId}`);
 
     // Add participant to tracking (also starts the connected clock once a
     // second person is in the call).
     markGroupParticipantJoined(activeCall, myId, clock.now());
+    takeGroupSeat(activeCall, groupId, myId, socket);
     callCoinSessions.start(myId, { context: "group", groupId });
 
     if (activeCall.dbCallId) {
@@ -866,7 +897,12 @@ function registerGroupHandlers(io, socket, state) {
       fromUser: resolveCallFromUser(socket),
     });
 
-    // Send enriched participant list to the joining user (include cosmetics)
+    emitRosterToSelf(activeCall, groupId);
+    void emitBannerUpdate(io, groupId);
+  }
+
+  /** Enriched participant list (cosmetics, screen share) to this socket. */
+  function emitRosterToSelf(activeCall, groupId) {
     const otherParticipantIds = Array.from(activeCall.participants).filter(id => id !== myId);
     void ensureCosmeticsCached(otherParticipantIds).finally(() => {
       const enrichedParticipants = otherParticipantIds.map((id) => ({
@@ -879,8 +915,7 @@ function registerGroupHandlers(io, socket, state) {
         callType: activeCall.callType,
       });
     });
-    void emitBannerUpdate(io, groupId);
-  });
+  }
 
   // Offer / answer / ICE of this socket are relayed in the order it sent them
   // (lib/signalSerial.js): each relay awaits a membership lookup, and without the
