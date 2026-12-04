@@ -403,6 +403,31 @@ enum DescallNativeCallLogic {
         return String(data: data, encoding: .utf8)
     }
 
+    // MARK: - Lock-screen answer (4.2.5)
+
+    enum AnswerRoute: Equatable { case native, awaitUnlock, webApp }
+
+    /// Who joins a call answered on the CallKit screen. `appState` is
+    /// "active" / "inactive" / "background". A locked phone (protected data
+    /// unavailable) counts as hidden even while the app reads "inactive":
+    /// WKWebView cannot capture the microphone there either way.
+    static func answerRoute(fromJs: Bool, appState: String, protectedDataAvailable: Bool, nativeReady: Bool) -> AnswerRoute {
+        if fromJs { return .webApp }
+        let hidden = appState == "background" || !protectedDataAvailable
+        if !hidden { return .webApp }
+        return nativeReady ? .native : .awaitUnlock
+    }
+
+    /// A native session whose call CallKit no longer has (ended while the app
+    /// was suspended, or ended through the web app). It must not block the
+    /// next ring: before 4.2.5 `prepare` refused every new call while such a
+    /// session lingered, so each later lock-screen answer asked for an unlock.
+    static func sessionIsStale(sessionUuid: String, sessionEnded: Bool, liveCallUuids: [String]) -> Bool {
+        if sessionEnded { return false }
+        let id = sessionUuid.lowercased()
+        return !liveCallUuids.contains { $0.lowercased() == id }
+    }
+
     // MARK: - Reconnect backoff
 
     static func reconnectDelay(attempt: Int) -> TimeInterval {

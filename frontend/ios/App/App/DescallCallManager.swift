@@ -76,6 +76,8 @@ final class DescallCallManager: NSObject {
     /// CXSetHeldCallAction: mute state to restore on resume (native engine calls).
     var heldMuteRestore: [UUID: Bool] = [:]
     private var calls: [UUID: CallInfo] = [:]
+    /// Calls CallKit still has (ringing or in progress), for the native engine's stale-session check.
+    var liveCallUuids: [String] { calls.keys.map { $0.uuidString.lowercased() } }
     /// Actions JS asked for itself ("answer:<uuid>" ...) — fulfilled without echoing an event back.
     private var jsInitiated = Set<String>()
     private var ringTimers: [UUID: DispatchWorkItem] = [:]
@@ -661,7 +663,9 @@ final class DescallCallManager: NSObject {
     /// another device, missed, failed).
     func reportEnded(_ uuid: UUID, reason: CXCallEndedReason) {
         cancelRingTimeout(uuid)
-        DescallNativeCall.shared.cancel(uuid)
+        // 4.2.5: also an answered native session (cancel skipped it, and the
+        // leftover session then refused every later lock-screen ring).
+        DescallNativeCall.shared.release(uuid)
         finishAwaitingJoin(uuid)
         calls.removeValue(forKey: uuid)
         noteEnded(uuid)
@@ -776,10 +780,19 @@ extension DescallCallManager: CXProviderDelegate {
         prepareAudioSessionIfIdle(video: video)
         let fromJs = jsInitiated.remove("answer:\(uuid.uuidString)") != nil
         // .inactive = CallKit's full-screen ring over the open app; only a
-        // backgrounded / locked app can't join by itself.
-        let appBackgrounded = UIApplication.shared.applicationState == .background
+        // backgrounded / locked app can't join by itself. 4.2.5: a locked
+        // phone counts as hidden even when the app reads .inactive.
+        let app = UIApplication.shared
+        let stateName: String = app.applicationState == .active ? "active" : app.applicationState == .inactive ? "inactive" : "background"
         let native = DescallNativeCall.shared
-        if !fromJs && appBackgrounded && native.canAnswer(uuid) {
+        let route = DescallNativeCallLogic.answerRoute(
+            fromJs: fromJs,
+            appState: stateName,
+            protectedDataAvailable: app.isProtectedDataAvailable,
+            nativeReady: native.canAnswer(uuid)
+        )
+        NSLog("[DescallCallManager] answer route=\(route) state=\(stateName) protected=\(app.isProtectedDataAvailable) fromJs=\(fromJs)")
+        if route == .native {
             // 2.10.108: answered on the lock screen / with the app killed or in
             // the background → connect natively, no need to open Descall.
             native.answer(uuid)
@@ -792,7 +805,7 @@ extension DescallCallManager: CXProviderDelegate {
             return
         }
         native.cancel(uuid)
-        if !fromJs && appBackgrounded {
+        if route == .awaitUnlock {
             beginAwaitingJoin(uuid)
         }
         if !fromJs {
