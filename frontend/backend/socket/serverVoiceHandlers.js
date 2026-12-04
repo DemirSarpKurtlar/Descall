@@ -24,6 +24,7 @@ const { errorFields } = require("../lib/apiError");
 const { screenCompanionIdentity, takeCompanionIssued } = require("../lib/screenCompanion");
 const ve = require("../lib/serverVoiceEnforce");
 const callCoinSessions = require("../lib/callCoinSessions");
+const { createKeyedSerialQueue, waitForSeat } = require("../lib/signalSerial");
 
 /** Channel / user ids are lowercase UUIDs; spelling variants must not open parallel calls (V11). */
 const normId = (v) => ve.normalizeId(v);
@@ -1117,49 +1118,54 @@ function registerServerVoiceHandlers(io, socket) {
     serverMuteOrDeafen({ serverId, channelId, userId, value: deafened, kind: "deafen" })
   );
 
-  socket.on("server:voice:offer", ({ channelId, toUserId, offer, screen } = {}) => {
-    if (!channelId || !toUserId || !offer) return;
+  // Mesh signaling relays (offer / answer / ICE). One FIFO per target peer keeps
+  // the order this socket used for that peer, and a relay whose target (or this
+  // user) is not seated in this node's copy of the call yet waits a moment for
+  // the replicated seat instead of dropping the signal (lib/signalSerial.js
+  // waitForSeat: with the PC node live the joiner's seat reached the other node
+  // up to ~250 ms + pub/sub after member-joined, and the first offer and every
+  // candidate of the existing member were dropped, "no-remote-cands").
+  const signalQueue = createKeyedSerialQueue({
+    onError: (err) => console.warn("[ServerVoice] signal relay failed:", err?.message || err),
+  });
+  const relaySignal = (event, { channelId, toUserId }, build) => {
     channelId = normId(channelId);
-    const call = activeServerVoiceCalls.get(channelId);
-    const self = getParticipantEntry(call, myId);
-    if (!self) return;
-    // Relay only to a peer seated in the same call (any user id was accepted before).
-    if (!getParticipantEntry(call, toUserId)) return;
+    return signalQueue(`${channelId}|${normId(toUserId)}`, async () => {
+      const seated = () => {
+        const call = activeServerVoiceCalls.get(channelId);
+        // Relay only to a peer seated in the same call (any user id was accepted before).
+        return Boolean(getParticipantEntry(call, myId) && getParticipantEntry(call, toUserId));
+      };
+      if (!(await waitForSeat(seated))) return;
+      const call = activeServerVoiceCalls.get(channelId);
+      const payload = build(call);
+      if (!payload) return;
+      io.to(seatSignalTarget(io, channelId, toUserId)).emit(event, { channelId, fromUserId: String(myId), ...payload });
+    });
+  };
+
+  socket.on("server:voice:offer", ({ channelId, toUserId, offer, screen } = {}) => {
+    if (!channelId || !toUserId || !offer) return undefined;
     const { sanitizeScreenAnnouncement } = require("../lib/screenShareSignal");
     const announced = sanitizeScreenAnnouncement(screen);
-    io.to(seatSignalTarget(io, channelId, toUserId)).emit("server:voice:offer", {
-      channelId,
-      fromUserId: String(myId),
-      fromUser: self.member || resolvePublicUser(socket),
-      offer,
-      ...(announced ? { screen: announced } : {}),
+    return relaySignal("server:voice:offer", { channelId, toUserId }, (call) => {
+      const self = getParticipantEntry(call, myId);
+      return {
+        fromUser: self?.member || resolvePublicUser(socket),
+        offer,
+        ...(announced ? { screen: announced } : {}),
+      };
     });
   });
 
   socket.on("server:voice:answer", ({ channelId, toUserId, answer } = {}) => {
-    if (!channelId || !toUserId || !answer) return;
-    channelId = normId(channelId);
-    const call = activeServerVoiceCalls.get(channelId);
-    if (!getParticipantEntry(call, myId)) return;
-    if (!getParticipantEntry(call, toUserId)) return;
-    io.to(seatSignalTarget(io, channelId, toUserId)).emit("server:voice:answer", {
-      channelId,
-      fromUserId: String(myId),
-      answer,
-    });
+    if (!channelId || !toUserId || !answer) return undefined;
+    return relaySignal("server:voice:answer", { channelId, toUserId }, () => ({ answer }));
   });
 
   socket.on("server:voice:ice", ({ channelId, toUserId, candidate } = {}) => {
-    if (!channelId || !toUserId || !candidate) return;
-    channelId = normId(channelId);
-    const call = activeServerVoiceCalls.get(channelId);
-    if (!getParticipantEntry(call, myId)) return;
-    if (!getParticipantEntry(call, toUserId)) return;
-    io.to(seatSignalTarget(io, channelId, toUserId)).emit("server:voice:ice", {
-      channelId,
-      fromUserId: String(myId),
-      candidate,
-    });
+    if (!channelId || !toUserId || !candidate) return undefined;
+    return relaySignal("server:voice:ice", { channelId, toUserId }, () => ({ candidate }));
   });
 
   socket.on("server:voice:screen:start", async ({ channelId, screen } = {}) => {

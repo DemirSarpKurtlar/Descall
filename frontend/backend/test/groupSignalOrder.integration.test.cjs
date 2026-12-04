@@ -169,6 +169,23 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const toAlice = alice.events.filter((e) => e.name.startsWith("group:call:")).map((e) => (e.name === "group:call:answer" ? "answer" : e.payload.candidate.candidate));
   assert.deepEqual(toAlice, ["answer", "b1"]);
 
+  // Dec 2026 (no-remote-cands): the joiner's place in the call reaches this node's
+  // copy after participant-joined did (PC node + replication). The offer and the
+  // candidates wait for it instead of being dropped, still in order.
+  bob.events.length = 0;
+  activeGroupCalls.get("g1").participants.delete("bob");
+  const lagged = [
+    alice.emit("group:call:offer", { groupId: "g1", toUserId: "bob", offer: { type: "offer", sdp: "first" }, callType: "voice" }),
+    alice.emit("group:call:ice", { groupId: "g1", toUserId: "bob", candidate: { candidate: "l1" } }),
+    alice.emit("group:call:ice", { groupId: "g1", toUserId: "bob", candidate: { candidate: "l2" } }),
+  ];
+  await sleep(250);
+  assert.equal(bob.events.filter((e) => e.name.startsWith("group:call:")).length, 0, "held while bob is not in this node's copy");
+  activeGroupCalls.get("g1").participants.add("bob");
+  await Promise.all(lagged);
+  const late = bob.events.filter((e) => e.name.startsWith("group:call:")).map((e) => (e.name === "group:call:offer" ? "offer" : e.payload.candidate.candidate));
+  assert.deepEqual(late, ["offer", "l1", "l2"], "delivered once the replicated membership lands");
+
   console.log("groupSignalOrder.integration.test: ok");
   process.exit(0);
 })().catch((err) => {
