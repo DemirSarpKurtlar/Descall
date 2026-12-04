@@ -91,14 +91,14 @@ html[data-theme="light"] .fw {
   color: var(--fw-dim);
 }
 .fw-small {
-  font-size: 11.5px;
+  font-size: var(--fs-12);
 }
 .fw-strong {
-  font-size: 13.5px;
+  font-size: var(--fs-13);
   font-weight: 680;
 }
 .fw-sec-t {
-  font-size: 11px;
+  font-size: var(--fs-11);
   font-weight: 700;
   letter-spacing: 0.09em;
   color: var(--fw-dim);
@@ -163,7 +163,7 @@ html[data-theme="light"] .fw {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 700;
   color: var(--fw-coin-t);
   white-space: nowrap;
@@ -176,7 +176,7 @@ html[data-theme="light"] .fw {
   box-shadow: inset 0 0 0 1.5px rgba(120, 70, 0, 0.35);
 }
 .fw-coin.is-big {
-  font-size: 15px;
+  font-size: var(--fs-15);
 }
 .fw-coin.is-big > i {
   width: 16px;
@@ -213,7 +213,7 @@ html[data-theme="light"] .fw-check:not(.is-done):not(.is-now) {
   height: 36px;
   padding: 0 16px;
   border-radius: 11px;
-  font-size: 13.5px;
+  font-size: var(--fs-13);
   font-weight: 650;
   color: #fff !important;
   border: 0;
@@ -259,7 +259,7 @@ html[data-theme="light"] .fw-btn.ghost {
 .fw-btn.sm {
   height: 30px;
   padding: 0 12px;
-  font-size: 12.5px;
+  font-size: var(--fs-13);
   border-radius: 9px;
 }
 .fw-btn.icon {
@@ -281,7 +281,7 @@ html[data-theme="light"] .fw-btn.ghost {
   height: 28px;
   padding: 0 11px;
   border-radius: 999px;
-  font-size: 12.5px;
+  font-size: var(--fs-13);
   font-weight: 600;
   color: var(--fw-ink);
   background: var(--fw-soft);
@@ -290,7 +290,7 @@ html[data-theme="light"] .fw-btn.ghost {
 }
 .fw-chip.sm {
   height: 24px;
-  font-size: 11.5px;
+  font-size: var(--fs-12);
   padding: 0 9px;
 }
 .fw-chip.is-on {
@@ -347,7 +347,7 @@ html[data-theme="light"] .fw-prog {
   inset: 0;
   display: grid;
   place-items: center;
-  font-size: 19px;
+  font-size: var(--fs-20);
   font-weight: 800;
 }
 
@@ -361,7 +361,7 @@ html[data-theme="light"] .fw-prog {
   padding: 0 6px 0 13px;
   background: var(--fw-well);
   border: 1px solid var(--fw-hair2);
-  font-size: 13.5px;
+  font-size: var(--fs-13);
   font-weight: 600;
   color: var(--fw-ink);
 }
@@ -370,7 +370,7 @@ html[data-theme="light"] .fw-prog {
 }
 .fw-lnk.is-compact {
   height: 40px;
-  font-size: 12.5px;
+  font-size: var(--fs-13);
 }
 .fw-lnk.is-compact .fw-btn {
   height: 28px;
@@ -388,7 +388,7 @@ html[data-theme="light"] .fw-prog {
   align-items: center;
   justify-content: center;
   gap: 5px;
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 650;
   background: var(--fw-soft);
   border: 1px solid var(--fw-hair);
@@ -439,11 +439,11 @@ html[data-theme="light"] .fw-s:hover:not(:disabled) {
 }
 .fw-qr b {
   display: block;
-  font-size: 13.5px;
+  font-size: var(--fs-13);
 }
 .fw-qr small {
   display: block;
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--fw-mut);
   margin-top: 2px;
 }
@@ -468,7 +468,7 @@ html[data-theme="light"] .fw-s:hover:not(:disabled) {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 12.5px;
+  font-size: var(--fs-13);
   color: #c9d2f2;
   padding: 9px 12px;
   border-radius: 11px;
@@ -553,7 +553,7 @@ html[data-theme="light"] .fw-live {
   gap: 8px;
   padding: 0 13px;
   border-radius: 999px;
-  font-size: 13px;
+  font-size: var(--fs-13);
   font-weight: 650;
   color: var(--fw-ink);
   background: rgba(22, 25, 38, 0.75);
@@ -578,13 +578,13 @@ html[data-theme="light"] .fw-pill {
 }
 .fw-hero h2 {
   margin: 0;
-  font-size: 21px;
+  font-size: var(--fs-20);
   font-weight: 760;
   letter-spacing: -0.01em;
 }
 .fw-hero p {
   margin: 4px 0 0;
-  font-size: 13.5px;
+  font-size: var(--fs-13);
   color: var(--fw-mut);
 }
 .fw-hero-r {
@@ -603,11 +603,11 @@ html[data-theme="light"] .fw-pill {
   border-radius: 14px;
 }
 .fw-st .fw-t {
-  font-size: 14.5px;
+  font-size: var(--fs-15);
   font-weight: 680;
 }
 .fw-st .fw-d {
-  font-size: 12.5px;
+  font-size: var(--fs-13);
   color: var(--fw-mut);
   margin-top: 2px;
 }
@@ -632,11 +632,11 @@ html[data-theme="light"] .fw-st.is-done .fw-t {
   padding: 9px 4px;
 }
 .fw-sg .fw-n {
-  font-size: 13.5px;
+  font-size: var(--fs-13);
   font-weight: 680;
 }
 .fw-sg .fw-m {
-  font-size: 11.5px;
+  font-size: var(--fs-12);
   color: var(--fw-dim);
 }
 .fw-clamp2 {
@@ -661,12 +661,12 @@ html[data-theme="light"] .fw-st.is-done .fw-t {
   opacity: 0.5;
 }
 .fw-team-n {
-  font-size: 15px;
+  font-size: var(--fs-15);
   font-weight: 720;
   margin-top: 14px;
 }
 .fw-team-s {
-  font-size: 12.5px;
+  font-size: var(--fs-13);
   margin-top: 3px;
 }
 .fw-cal {
@@ -720,7 +720,7 @@ html[data-theme="light"] .fw-toggle:not(.is-on) {
   height: 38px;
   padding: 0 10px;
   border-radius: 10px;
-  font-size: 13.5px;
+  font-size: var(--fs-13);
   font-weight: 600;
   color: var(--fw-mut);
   background: transparent;
@@ -746,7 +746,7 @@ html[data-theme="light"] .fw-toggle:not(.is-on) {
   padding: 6px 16px 12px;
 }
 .fw-ptitle {
-  font-size: 31px;
+  font-size: var(--fs-28);
   font-weight: 780;
   letter-spacing: -0.02em;
   margin: 4px 4px 0;
@@ -755,14 +755,14 @@ html[data-theme="light"] .fw-toggle:not(.is-on) {
   padding: 14px 16px;
 }
 .fw-pplan-t {
-  font-size: 16px;
+  font-size: var(--fs-17);
   font-weight: 740;
 }
 .fw-pplan .fw-small {
-  font-size: 12.5px;
+  font-size: var(--fs-13);
 }
 .fw-pplan-n {
-  font-size: 20px;
+  font-size: var(--fs-20);
 }
 .fw-pnow {
   padding: 14px;
@@ -772,11 +772,11 @@ html[data-theme="light"] .fw-toggle:not(.is-on) {
   box-shadow: inset 0 0 0 1px rgba(var(--fw-brand-rgb), 0.35), 0 18px 40px -22px rgba(0, 0, 0, 0.8);
 }
 .fw-pt {
-  font-size: 15px;
+  font-size: var(--fs-15);
   font-weight: 700;
 }
 .fw-pnow .fw-small {
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
 .fw-prow-wrap {
   padding: 2px 0;
@@ -794,12 +794,12 @@ html[data-theme="light"] .fw-toggle:not(.is-on) {
 }
 .fw-pst .fw-t {
   display: block;
-  font-size: 14.5px;
+  font-size: var(--fs-15);
   font-weight: 660;
 }
 .fw-pst .fw-d {
   display: block;
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--fw-mut);
 }
 .fw-pst > svg {
@@ -835,7 +835,7 @@ html[data-theme="light"] .fw-toggle:not(.is-on) {
   min-width: 0;
 }
 .fw-fof-c .fw-n {
-  font-size: 13px;
+  font-size: var(--fs-13);
   font-weight: 700;
   max-width: 100%;
   overflow: hidden;
@@ -843,7 +843,7 @@ html[data-theme="light"] .fw-toggle:not(.is-on) {
   white-space: nowrap;
 }
 .fw-fof-c .fw-m {
-  font-size: 10.5px;
+  font-size: var(--fs-11);
   color: var(--fw-dim);
   line-height: 1.25;
   min-height: 2.5em;
@@ -853,7 +853,7 @@ html[data-theme="light"] .fw-toggle:not(.is-on) {
 }
 
 .fw .onb-toast {
-  font-size: 13px;
+  font-size: var(--fs-13);
   color: var(--fw-ink);
 }
 /* Phone plan toasts sit above the tab bar, not inside the list. */
