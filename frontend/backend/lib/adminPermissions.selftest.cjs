@@ -14,6 +14,10 @@ const ok = (name, fn) => {
 ok("paths map to panel sections", () => {
   const cases = {
     "/step-up": null,
+    "/step-up/methods": null,
+    "/step-up/passkey/options": null,
+    "/step-up/passkey": "system",
+    "/step-up/methodsx": "system",
     "/overview": "overview",
     "/me/permissions": "overview",
     "/stats": "overview",

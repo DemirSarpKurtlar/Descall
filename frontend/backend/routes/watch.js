@@ -8,7 +8,7 @@
  * with the signed-in session. Admin screens use the existing /api/admin routes
  * through the same bridge (same permission, 2FA and step-up checks).
  *
- *   GET  /home                 → { me, conversations[], adminSections }
+ *   GET  /home                 → { me, conversations[], adminSections } (DM rows: optional streak { count, risk })
  *   GET  /thread?conv=         → { conv, title, subtitle, messages[] } (last 20)
  *   POST /send   { conv, text }
  *   POST /read   { conv }
@@ -34,6 +34,7 @@ const READS = { windowMs: 60 * 1000, max: 120 };
 const WRITES = { windowMs: 60 * 1000, max: 30 };
 const THREAD_LIMIT = 20;
 const THREAD_TEXT_MAX = 500;
+const STREAK_WAIT_MS = 1500;
 
 function createWatchRouter(deps = {}) {
   const router = express.Router();
@@ -47,6 +48,7 @@ function createWatchRouter(deps = {}) {
   const serverList = () => deps.serverList || require("./servers").buildMyServerList;
   const callLog = () => deps.callLog || require("../lib/dmCallLog").listCallsForUser;
   const io = (req) => deps.io || req.app?.get?.("io") || null;
+  const streakLib = () => deps.dmStreaks || require("../lib/dmStreaks");
 
   router.use(requireAuth);
   router.use((req, res, next) => {
@@ -67,6 +69,19 @@ function createWatchRouter(deps = {}) {
   }
 
   const getDb = deps.getDb || (() => require("../db/supabase"));
+
+  /** DM serisi per friend for the chat rows. Best effort: never fails or slows the home list much. */
+  async function streaksFor(userId) {
+    try {
+      const out = await Promise.race([
+        Promise.resolve(streakLib().list(userId)),
+        new Promise((resolve) => setTimeout(() => resolve(null), STREAK_WAIT_MS).unref?.()),
+      ]);
+      return out?.ready ? watch.streakMap(out.streaks) : {};
+    } catch {
+      return {};
+    }
+  }
 
   /** Friend rows with live presence; names the profile cache does not hold yet come from one query. */
   async function friendEntries(userId) {
@@ -92,12 +107,13 @@ function createWatchRouter(deps = {}) {
   router.get("/home", async (req, res) => {
     const userId = req.user.id;
     try {
-      const [meRow, friends, maps, groups, adminRow] = await Promise.all([
+      const [meRow, friends, maps, groups, adminRow, streaks] = await Promise.all([
         profile().loadUserProfile(userId).catch(() => null),
         friendEntries(userId),
         dmLib().buildDmPreviewMaps(userId).catch(() => ({ dmPreviewsByPeer: {}, dmLastActivityByPeer: {} })),
         groupList().getUserGroups(userId).catch(() => []),
         perms().loadRow(userId).catch(() => null),
+        streaksFor(userId),
       ]);
       const sections = perms().sectionsFor(req.user, adminRow);
       const live = state().presence?.get?.(userId);
@@ -116,6 +132,7 @@ function createWatchRouter(deps = {}) {
         groups,
         adminSections: sections.length ? sections : null,
         lang: requestLang(req, "tr"),
+        streaks,
       }));
     } catch (err) {
       return fail(res, err, "home");

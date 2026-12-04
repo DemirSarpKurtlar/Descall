@@ -312,7 +312,7 @@ function getFriendList(userId) {
     const last = getLastDmMessage(userId, fid);
     out.push({
       ...enrichFriendEntry(fid),
-      lastMessage: formatDmPreview(last),
+      lastMessage: formatDmPreview(last, userId),
       lastActivity: last?.timestamp || last?.created_at || null,
       friendsSince: friendSince.friendSinceFor(userId, fid),
     });

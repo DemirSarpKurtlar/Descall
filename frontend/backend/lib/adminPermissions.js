@@ -69,7 +69,7 @@ const OWNER_WATCH = Object.freeze(["games"]);
  * the more specific rules come first. Anything not listed needs "system".
  */
 const RULES = [
-  [/^\/step-up$/, null],
+  [/^\/step-up(\/methods|\/passkey\/options)?$/, null],
   // Admin Token tab and the OpenAPI document: owner only, checked by routes/adminTokens.js.
   [/^\/(tokens|openapi\.json)(\/|$)/, null],
   // Sunucu Ağı (hybrid server): owner only, checked by routes/adminNodes.js.

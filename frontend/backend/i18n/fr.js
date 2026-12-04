@@ -294,6 +294,9 @@ module.exports = {
     file: "Fichier",
     poll: "Sondage",
     call: "Appel",
+    poke: "Petit coup",
+    pokeIn: "T'a donné un petit coup",
+    pokeOut: "Tu as donné un petit coup",
   },
 
   stats: {

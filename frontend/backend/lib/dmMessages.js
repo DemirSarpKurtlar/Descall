@@ -33,8 +33,22 @@ function convKey(a, b) {
 }
 
 /** Last-message preview text for DM list rows. */
-function formatDmPreview(msg) {
+/** List preview tokens for a "Dürt" (DM serisi poke). Clients translate them (src/lib/listPreview.js
+ *  dmsx.preview.*, watch lib/watchApi.js); direction needs the viewer, else the neutral token. */
+const POKE_PREVIEW = Object.freeze({ in: "Poked you", out: "You poked", any: "Poke" });
+
+function senderIdOf(msg) {
+  const f = msg?.from;
+  return String((f && typeof f === "object" ? f.id : f) || msg?.fromUserId || msg?.from_user_id || "");
+}
+
+function formatDmPreview(msg, viewerId = null) {
   if (!msg) return null;
+  if (msg.mediaType === "poke" || msg.media_type === "poke") {
+    const from = senderIdOf(msg);
+    if (!viewerId || !from) return POKE_PREVIEW.any;
+    return from === String(viewerId) ? POKE_PREVIEW.out : POKE_PREVIEW.in;
+  }
   const raw = String(msg.text || "").trim();
   if (msg.type === "call_summary" || callSummaryType(raw)) return "📞 Call";
   if (raw && !raw.startsWith("__voice__:")) return raw;
@@ -287,7 +301,7 @@ async function isAcceptedFriend(userId, otherUserId) {
 async function lookupLastDmRow(userId, peerId) {
   const { data, error } = await supabase
     .from("dm_messages")
-    .select("content, media_url, media_type, created_at")
+    .select("from_user_id, content, media_url, media_type, created_at")
     .or(
       `and(from_user_id.eq.${userId},to_user_id.eq.${peerId}),and(from_user_id.eq.${peerId},to_user_id.eq.${userId})`,
     )
@@ -298,13 +312,14 @@ async function lookupLastDmRow(userId, peerId) {
   return data || null;
 }
 
-function applyPreviewRow(dmPreviewsByPeer, dmLastActivityByPeer, peerId, row) {
+function applyPreviewRow(dmPreviewsByPeer, dmLastActivityByPeer, peerId, row, viewerId = null) {
   if (!row || !peerId) return;
   const preview = formatDmPreview({
     text: row.content || row.text,
     mediaUrl: row.media_url || row.mediaUrl,
     mediaType: row.media_type || row.mediaType,
-  });
+    from: row.from_user_id || null,
+  }, viewerId);
   if (preview) dmPreviewsByPeer[peerId] = preview;
   const ts = row.created_at || row.timestamp || null;
   if (ts) dmLastActivityByPeer[peerId] = ts;
@@ -330,7 +345,7 @@ async function buildDmPreviewMaps(userId) {
       continue;
     }
     const last = arr[arr.length - 1];
-    const preview = formatDmPreview(last);
+    const preview = formatDmPreview(last, userId);
     if (preview) dmPreviewsByPeer[peerId] = preview;
     const ts = last?.timestamp || last?.created_at || null;
     if (ts) dmLastActivityByPeer[peerId] = ts;
@@ -366,7 +381,7 @@ async function buildDmPreviewMaps(userId) {
       const peerId = row.from_user_id === userId ? row.to_user_id : row.from_user_id;
       if (!remaining.has(peerId)) continue;
       remaining.delete(peerId);
-      applyPreviewRow(dmPreviewsByPeer, dmLastActivityByPeer, peerId, row);
+      applyPreviewRow(dmPreviewsByPeer, dmLastActivityByPeer, peerId, row, userId);
       if (remaining.size === 0) break;
     }
   } catch (error) {
@@ -381,7 +396,7 @@ async function buildDmPreviewMaps(userId) {
     await Promise.all([...remaining].map(async (peerId) => {
       try {
         const data = await lookupLastDmRow(userId, peerId);
-        applyPreviewRow(dmPreviewsByPeer, dmLastActivityByPeer, peerId, data);
+        applyPreviewRow(dmPreviewsByPeer, dmLastActivityByPeer, peerId, data, userId);
       } catch (error) {
         console.warn("[DM] Preview lookup failed:", error?.message || error);
       }
@@ -432,6 +447,7 @@ module.exports = {
   convKey,
   isSafeFilterId,
   formatDmPreview,
+  POKE_PREVIEW,
   getLastDmMessage,
   cacheDmMessages,
   messageSender,

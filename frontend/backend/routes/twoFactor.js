@@ -49,6 +49,17 @@ function isAdminUser(u) {
   return Boolean(u?.is_admin) || u?.username === "admin";
 }
 
+/**
+ * Admins need a second factor for the panel: the authenticator app, or a passkey
+ * (Dec 2026). With a passkey the app is optional, so it may be turned off.
+ * A failed passkey lookup counts as "no passkey" here (the app stays required).
+ */
+async function adminNeedsTotp(user) {
+  if (!isAdminUser(user)) return false;
+  const pk = await require("../middleware/adminSecondFactor").passkeyState(user.id).catch(() => "error");
+  return pk !== true;
+}
+
 router.get("/2fa/status", requireAuth, async (req, res) => {
   try {
     const [user, row] = await Promise.all([userBasics(req.user.id), twoFactor.loadTotp(req.user.id)]);
@@ -61,7 +72,7 @@ router.get("/2fa/status", requireAuth, async (req, res) => {
       enabledAt: row?.totp_enabled_at || null,
       recoveryLeft: Array.isArray(row?.totp_recovery_hashes) ? row.totp_recovery_hashes.length : 0,
       emailAvailable: Boolean(user.email && user.email_confirmed_at),
-      adminRequired: isAdminUser(user),
+      adminRequired: await adminNeedsTotp(user),
       hasPassword: Boolean(user.password_hash),
     });
   } catch (err) {
@@ -112,7 +123,7 @@ router.post("/2fa/totp/disable", requireAuth, async (req, res) => {
     if (limited(res, key)) return;
     const user = await userBasics(req.user.id);
     if (!user) return res.status(404).json({ error: "User not found." });
-    if (isAdminUser(user)) {
+    if (await adminNeedsTotp(user)) {
       return res.status(403).json({ error: "Admins can't turn off the authenticator app.", code: "ADMIN_2FA_REQUIRED" });
     }
     if (user.password_hash) {

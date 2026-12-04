@@ -295,6 +295,9 @@ module.exports = {
     file: "Dosya",
     poll: "Anket",
     call: "Arama",
+    poke: "Dürt",
+    pokeIn: "Seni dürttü",
+    pokeOut: "Dürttün",
   },
 
   stats: {

@@ -294,6 +294,9 @@ module.exports = {
     file: "Arquivo",
     poll: "Enquete",
     call: "Chamada",
+    poke: "Cutucada",
+    pokeIn: "Cutucou você",
+    pokeOut: "Você cutucou",
   },
 
   stats: {

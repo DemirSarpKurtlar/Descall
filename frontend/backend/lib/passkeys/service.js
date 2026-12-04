@@ -144,8 +144,12 @@ function createPasskeyService({ store, config, webauthn, now = () => Date.now(),
     return bytes;
   }
 
-  /** Takes the challenge a response signed (single use) and checks its binding. */
-  async function consumeChallenge(response, purpose, { userId = null, sessionId = null, handoffId = null } = {}) {
+  /**
+   * Takes the challenge a response signed (single use) and checks its binding. `scope` names
+   * a narrower use of the same purpose (the admin step-up is a "reauth" scoped to
+   * "admin_step_up"): a scoped challenge answers only that scope, an unscoped one never does.
+   */
+  async function consumeChallenge(response, purpose, { userId = null, sessionId = null, handoffId = null, scope = null } = {}) {
     const challenge = meta.challengeFromResponse(response);
     if (!challenge) throw new PasskeyError("BAD_RESPONSE", 400, "The passkey response is not valid.");
     const row = await store.takeChallenge(challenge, purpose);
@@ -156,6 +160,7 @@ function createPasskeyService({ store, config, webauthn, now = () => Date.now(),
       throw new PasskeyError("CHALLENGE_MISMATCH", 400, "This passkey request belongs to another sign-in.");
     }
     if ((row.handoff_id || null) !== (handoffId || null)) throw new PasskeyError("CHALLENGE_MISMATCH", 400, "This passkey request belongs to another sign-in.");
+    if ((row.meta?.scope || null) !== (scope || null)) throw new PasskeyError("CHALLENGE_MISMATCH", 400, "This passkey request belongs to another sign-in.");
     return { challenge, row };
   }
 
@@ -239,7 +244,7 @@ function createPasskeyService({ store, config, webauthn, now = () => Date.now(),
     return row;
   }
 
-  async function authenticationOptions({ purpose = "authenticate", userId = null, sessionId = null, handoffId = null } = {}) {
+  async function authenticationOptions({ purpose = "authenticate", userId = null, sessionId = null, handoffId = null, scope = null } = {}) {
     let allowCredentials = [];
     if (purpose === "reauth") {
       if (!userId) throw new PasskeyError("NO_USER", 401, "Sign in first.");
@@ -247,7 +252,13 @@ function createPasskeyService({ store, config, webauthn, now = () => Date.now(),
       if (!mine.length) throw new PasskeyError("NO_PASSKEYS", 404, "This account has no passkey yet.");
       allowCredentials = mine.map((c) => ({ id: c.credential_id, transports: Array.isArray(c.transports) ? c.transports : [] }));
     }
-    const challenge = await newChallenge({ purpose, userId: purpose === "reauth" ? userId : null, sessionId: purpose === "reauth" ? sessionId : null, handoffId });
+    const challenge = await newChallenge({
+      purpose,
+      userId: purpose === "reauth" ? userId : null,
+      sessionId: purpose === "reauth" ? sessionId : null,
+      handoffId,
+      meta: scope ? { scope: String(scope).slice(0, 32) } : {},
+    });
     return lib().generateAuthenticationOptions({
       rpID: config.rpId,
       allowCredentials,
@@ -257,12 +268,13 @@ function createPasskeyService({ store, config, webauthn, now = () => Date.now(),
     });
   }
 
-  async function verifyAuthentication({ response, purpose = "authenticate", userId = null, sessionId = null, handoffId = null, platform = "web" }) {
+  async function verifyAuthentication({ response, purpose = "authenticate", userId = null, sessionId = null, handoffId = null, platform = "web", scope = null }) {
     if (!meta.looksLikeCredentialResponse(response, "authenticate")) throw new PasskeyError("BAD_RESPONSE", 400, "The passkey response is not valid.");
     const { challenge } = await consumeChallenge(response, purpose, {
       userId: purpose === "reauth" ? userId : null,
       sessionId: purpose === "reauth" ? sessionId : undefined,
       handoffId,
+      scope: scope ? String(scope).slice(0, 32) : null,
     });
     const cred = await store.getByCredentialId(response.id);
     if (!cred) {

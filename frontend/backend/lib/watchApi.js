@@ -67,7 +67,11 @@ const PREVIEW_LABELS = [
   ["\u{1F4CE} Attachment", "watch.file"],
 ];
 
+// DM serisi "Dürt" previews (lib/dmMessages.js POKE_PREVIEW): the whole preview is the token.
+const POKE_LABELS = { "Poke": "watch.poke", "Poked you": "watch.pokeIn", "You poked": "watch.pokeOut" };
+
 function localizePreview(text, lang = "tr") {
+  if (Object.prototype.hasOwnProperty.call(POKE_LABELS, String(text || ""))) return bt(lang, POKE_LABELS[text]);
   let out = String(text || "");
   for (const [from, key] of PREVIEW_LABELS) out = out.split(from).join(bt(lang, key));
   return out;
@@ -98,7 +102,21 @@ function toMs(at) {
  * @param {object[]} args.groups      getUserGroups() items
  * @param {string[]|null} args.adminSections sections the account may open, null for non-admins
  */
-function shapeHome({ me, myStatus, friends = [], previews = {}, lastActivity = {}, groups = [], adminSections = null, lang = "tr" }) {
+/**
+ * DM serisi on the watch chat list: { peerId: { count, risk } } from lib/dmStreaks list() views.
+ * Only live chains (count > 0); a broken chain waiting for a restore is left to the phone.
+ */
+function streakMap(views) {
+  const out = {};
+  for (const v of Array.isArray(views) ? views : []) {
+    const count = Math.floor(Number(v?.count) || 0);
+    if (!v?.peerId || v.status === "broken" || count <= 0) continue;
+    out[String(v.peerId)] = { count, risk: v.status === "risk" || v.atRisk === true };
+  }
+  return out;
+}
+
+function shapeHome({ me, myStatus, friends = [], previews = {}, lastActivity = {}, groups = [], adminSections = null, lang = "tr", streaks = {} }) {
   const rows = [];
   for (const f of friends) {
     if (!f?.id) continue;
@@ -115,6 +133,7 @@ function shapeHome({ me, myStatus, friends = [], previews = {}, lastActivity = {
       presence: presenceOf(f.status),
       preview: text,
       at,
+      ...(streaks[f.id] ? { streak: streaks[f.id] } : {}),
     });
   }
   for (const g of groups) {
@@ -295,6 +314,7 @@ module.exports = {
   MAX_CONVERSATIONS,
   initialsOf,
   previewText,
+  streakMap,
   presenceOf,
   safeAvatar,
   shapeHome,

@@ -388,4 +388,5 @@ export const API_FR = {
   "Pick 20:00, 21:00 or 22:00.": "Choisis 20:00, 21:00 ou 22:00.",
   "No plan yet.": "Pas encore de plan.",
   "Bad group id.": "Identifiant de groupe invalide.",
+  "The Admin Panel needs a passkey or an authenticator app. Add one in Settings > Security.": "Le panneau d'administration nécessite une clé d'accès ou une appli d'authentification. Ajoute-en une dans Paramètres > Sécurité.",
 };

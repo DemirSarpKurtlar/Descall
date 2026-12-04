@@ -302,6 +302,9 @@ module.exports = {
     file: "Datei",
     poll: "Umfrage",
     call: "Anruf",
+    poke: "Anstupser",
+    pokeIn: "Hat dich angestupst",
+    pokeOut: "Du hast angestupst",
   },
 
   // Admin sign-up statistics (lib/signupStats.js).

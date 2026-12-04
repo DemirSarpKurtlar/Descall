@@ -1,0 +1,153 @@
+/* DM serisi capsule in list rows (components/streaks/StreakCapsule.jsx): DM list, Friends list,
+   iPhone glass chat list. Owner pick B (tinted capsule) + C (progress ring around the flame).
+   Theme aware: the count uses the theme ink, the tint comes from the flame's two colours.
+   No infinite animation: only the hourglass turns a few times (dm-streak.css). */
+
+.dmsx-cap {
+  --a: #ffad4d;
+  --b: #ff5e2a;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex: none;
+  height: 22px;
+  padding: 0 8px 0 4px;
+  border-radius: 999px;
+  box-sizing: border-box;
+  white-space: nowrap;
+  line-height: 1;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--a) 24%, transparent), color-mix(in srgb, var(--b) 16%, transparent));
+  border: 1px solid color-mix(in srgb, var(--a) 42%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  color: var(--text-0, #fff);
+  font-variant-numeric: tabular-nums;
+  vertical-align: middle;
+}
+
+.dmsx-cap.is-sm { height: 20px; padding: 0 7px 0 3px; gap: 2px; }
+.dmsx-cap.is-lg { height: 24px; padding: 0 9px 0 4px; }
+
+.dmsx-cap-fl {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+
+.dmsx-cap.has-ring .dmsx-cap-fl > .dms-flame { position: absolute; }
+.dmsx-cap-ring { display: block; overflow: visible; }
+.dmsx-cap-ring circle { fill: none; stroke-width: 1.5; }
+.dmsx-cap-ring .bg { stroke: color-mix(in srgb, var(--a) 26%, transparent); }
+.dmsx-cap-ring .fg { stroke: var(--a); stroke-linecap: round; }
+
+.dmsx-cap-n {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: inherit;
+  text-decoration: none;
+}
+.dmsx-cap.is-sm .dmsx-cap-n { font-size: 11.5px; }
+.dmsx-cap.is-lg .dmsx-cap-n { font-size: 13px; }
+
+/* Risk: orange capsule, a soft static outline and a small amber hourglass. */
+.dmsx-cap.is-risk {
+  padding-right: 4px;
+  border-color: color-mix(in srgb, var(--a) 70%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--a) 22%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+.dmsx-cap-hg {
+  display: inline-grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  margin-left: 1px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ffd27a, #f0a234);
+  color: #3a2200;
+  flex: none;
+}
+.dmsx-cap.is-sm .dmsx-cap-hg { width: 13px; height: 13px; }
+
+/* Broken but restorable: grey, struck count, brand-blue restore hint. */
+.dmsx-cap.is-broken {
+  background: color-mix(in srgb, var(--text-0, #fff) 6%, transparent);
+  border-color: color-mix(in srgb, var(--text-0, #fff) 14%, transparent);
+  box-shadow: none;
+  padding-right: 7px;
+  gap: 4px;
+}
+.dmsx-cap.is-broken .dmsx-cap-n {
+  color: var(--text-muted, #8a90a8);
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+  font-weight: 700;
+}
+.dmsx-cap-rx {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--g-brand, #6f8cff);
+}
+html[data-theme="light"] .dmsx-cap-rx { color: #3d5ee0; }
+
+/* Light themes: a little more tint so the pale capsule still reads on white. */
+html[data-theme="light"] .dmsx-cap:not(.is-broken) {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--a) 34%, transparent), color-mix(in srgb, var(--b) 22%, transparent));
+  border-color: color-mix(in srgb, var(--b) 45%, transparent);
+  box-shadow: none;
+}
+html[data-theme="light"] .dmsx-cap.is-risk {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--a) 30%, transparent);
+}
+
+/* Reduced transparency: flat fills. */
+html.a11y-solid .dmsx-cap:not(.is-broken) {
+  background: color-mix(in srgb, var(--b) 30%, var(--bg-1, #15171f));
+}
+
+/* ---- placements ---------------------------------------------------------- */
+
+/* DM list row: the capsule sits at the end of the preview line, before the unread badge
+   (the row's flex gap spaces them). */
+.conv-row-bottom > .dmsx-cap { margin-left: 2px; }
+
+/* Friends list: next to the name. */
+.friend-name > .dmsx-cap { margin-left: 6px; }
+
+/* "En uzun seri" (profile card, hover card, profile sheet, settings). */
+.dmsx-best {
+  --a: #ffad4d;
+  --b: #ff5e2a;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--a) 20%, transparent), color-mix(in srgb, var(--b) 12%, transparent));
+  border: 1px solid color-mix(in srgb, var(--a) 36%, transparent);
+  color: var(--text-0, #fff);
+  min-width: 0;
+}
+.dmsx-best-tx { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+.dmsx-best-k {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--a) 70%, var(--text-0, #fff));
+}
+.dmsx-best-v { font-size: 17px; font-weight: 850; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.dmsx-best-v small { font-size: 12.5px; font-weight: 700; margin-left: 3px; color: var(--text-2, inherit); }
+.dmsx-best .sb-icon { margin-left: auto; flex: none; }
+.dmsx-best.is-compact { padding: 7px 10px; border-radius: 12px; gap: 8px; }
+.dmsx-best.is-compact .dmsx-best-v { font-size: 15px; }
+html[data-theme="light"] .dmsx-best {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--a) 26%, #fff), color-mix(in srgb, var(--b) 14%, #fff));
+  border-color: color-mix(in srgb, var(--b) 40%, transparent);
+}
+html[data-theme="light"] .dmsx-best-k { color: color-mix(in srgb, var(--b) 80%, #000); }
+html.a11y-solid .dmsx-best { background: color-mix(in srgb, var(--b) 22%, var(--bg-1, #15171f)); }

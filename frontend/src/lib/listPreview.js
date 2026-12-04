@@ -13,8 +13,25 @@ export function mediaTypeLabel(mediaType, t = (key) => key) {
   return t("📎 Attachment");
 }
 
+/**
+ * DM serisi "Dürt" (poke) previews: the server stores a direction token (backend
+ * lib/dmMessages.js POKE_PREVIEW); only the whole preview is a token, never a word in a message.
+ */
+export const POKE_PREVIEW = Object.freeze({ in: "Poked you", out: "You poked", any: "Poke" });
+const POKE_KEYS = { "Poked you": "dmsx.preview.pokeIn", "You poked": "dmsx.preview.pokeOut", "Poke": "dmsx.preview.poke" };
+
+/** The list token for a poke message seen by `meId` (null when it is not a poke). */
+export function pokePreviewToken(msg, meId = null) {
+  if (!msg || (msg.mediaType !== "poke" && msg.media_type !== "poke")) return null;
+  const f = msg.from;
+  const from = String((f && typeof f === "object" ? f.id : f) || msg.fromUserId || msg.from_user_id || "");
+  if (!meId || !from) return POKE_PREVIEW.any;
+  return from === String(meId) ? POKE_PREVIEW.out : POKE_PREVIEW.in;
+}
+
 function localizePreviewBody(body, t) {
   if (LIST_PREVIEW_KEYS.includes(body)) return t(body);
+  if (Object.prototype.hasOwnProperty.call(POKE_KEYS, body)) return t(POKE_KEYS[body]);
   // Descall stickers / logo emoji (messaging phase 4) read as words, not tokens.
   return stripPreviewMarkdown(stickerPreviewText(body, t));
 }

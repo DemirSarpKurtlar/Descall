@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { localizeListPreview } from "./listPreview.js";
+import { localizeListPreview, pokePreviewToken } from "./listPreview.js";
 
 const tr = (key) =>
   ({
@@ -22,6 +22,17 @@ assert.equal(localizeListPreview("Call me later", tr), "Call me later");
 assert.equal(localizeListPreview("Attachment theory", tr), "Attachment theory");
 assert.equal(localizeListPreview("", tr), "");
 assert.equal(localizeListPreview(null, tr), "");
+
+// DM serisi "Dürt": the server's direction token reads as words (dmsx.preview.*), never blank.
+const trPoke = (key) => ({ "dmsx.preview.pokeIn": "Seni dürttü", "dmsx.preview.pokeOut": "Dürttün", "dmsx.preview.poke": "Dürt" })[key] || key;
+assert.equal(localizeListPreview("Poked you", trPoke), "Seni dürttü");
+assert.equal(localizeListPreview("You poked", trPoke), "Dürttün");
+assert.equal(localizeListPreview("Poke", trPoke), "Dürt");
+assert.equal(localizeListPreview("Poke me later", trPoke), "Poke me later");
+assert.equal(pokePreviewToken({ mediaType: "poke", from: { id: "me" } }, "me"), "You poked");
+assert.equal(pokePreviewToken({ mediaType: "poke", from: { id: "elif" } }, "me"), "Poked you");
+assert.equal(pokePreviewToken({ mediaType: "poke" }), "Poke");
+assert.equal(pokePreviewToken({ mediaType: "image" }, "me"), null);
 
 const en = (key) => key;
 assert.equal(localizeListPreview("📞 Call", en), "📞 Call");
