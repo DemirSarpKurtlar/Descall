@@ -39,6 +39,7 @@ import {
 import { ensureIceServersForCall, preloadIceServers } from "../lib/iceConfig";
 import { WATCHDOG_TICK_MS, linkWatchdogDecision, staleOfferPlan } from "../lib/meshLinkWatchdog";
 import { createLinkFailureReporter } from "../lib/linkFailureReport";
+import { createMeshIceLog } from "../lib/meshIceReplay";
 import { useVoiceDiagSnapshot } from "./useVoiceDiagSnapshot";
 import { createPeerConnection, attachLocalTracks, safeClosePeer, commitLocalDescription } from "../lib/webrtcPeerFactory";
 import { applyPlaybackGain, releasePlaybackGain } from "../lib/voiceGain";
@@ -172,6 +173,9 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
   // re-sync the "ongoing call" banner on reconnect, see onConnect below.
   const viewingGroupIdRef = useRef(null);
   const pendingIceByUserRef = useRef(new Map()); // userId -> candidate[] before PC exists
+  // Own candidates per link, re-sent after a socket outage (lib/meshIceReplay.js).
+  const meshIceLogRef = useRef(null);
+  if (!meshIceLogRef.current) meshIceLogRef.current = createMeshIceLog();
   const [activeCallBanner, setActiveCallBanner] = useState(null); // { groupId, initiatorId, initiatorUsername, callType, participantCount }
   const [callSummaries, setCallSummaries] = useState({}); // groupId -> summary[]
   // Audio device selection states
@@ -879,7 +883,12 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
     };
 
     pc.onicecandidate = (e) => {
-      if (e.candidate && socketRef.current?.connected) {
+      if (!e.candidate) return;
+      const sent = Boolean(socketRef.current?.connected);
+      // Logged even when the socket is down: re-sent on reconnect, and a link that
+      // lost one restarts ICE at once there (lib/meshIceReplay.js).
+      meshIceLogRef.current?.add(userId, pc, e.candidate, { sent });
+      if (sent) {
         socketRef.current.emit("group:call:ice", {
           groupId,
           toUserId: userId,
@@ -1022,7 +1031,24 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
         try { fn(peerData.recovery); } catch { /* ignore */ }
       }
     };
-    const onUp = () => each((r) => r?.socketChanged(true));
+    const onUp = () => {
+      each((r) => r?.socketChanged(true));
+      // Links still negotiating when the socket dropped lost candidates both ways
+      // (ours were never sent, the server had no socket for theirs): re-send ours,
+      // and restart ICE at once on a link that dropped one so the peer sends its
+      // candidates again (lib/meshIceReplay.js).
+      const groupId = activeGroupIdRef.current;
+      if (!groupId) return;
+      const replay = meshIceLogRef.current?.replayPlan(
+        [...pcMapRef.current.entries()].map(([peerId, peerData]) => [peerId, peerData?.pc])
+      ) || [];
+      for (const { peerId, candidates } of replay) {
+        for (const candidate of candidates) socket.emit("group:call:ice", { groupId, toUserId: peerId, candidate });
+      }
+      for (const [peerId, peerData] of pcMapRef.current.entries()) {
+        if (peerData?.pc && meshIceLogRef.current?.takeMissed(peerId, peerData.pc)) peerData.recovery?.stalled();
+      }
+    };
     const onDown = () => each((r) => r?.socketChanged(false));
     socket.on("connect", onUp);
     socket.on("disconnect", onDown);
@@ -2199,6 +2225,7 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
       safeClosePeer(peerData?.pc);
       pcMapRef.current.delete(userId);
       pendingIceByUserRef.current.delete(userId);
+      meshIceLogRef.current?.drop(userId);
 
       const remoteStream = remoteStreamsRef.current.get(userId);
       if (remoteStream) {
