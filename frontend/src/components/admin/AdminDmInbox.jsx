@@ -11,7 +11,7 @@ import { formatAppDateTime, formatTimeAgo } from "../../lib/datetime";
 import { ConversationListSkeleton, MessageSkeleton } from "../ui/Skeleton";
 import OverlayPortal from "../ui/OverlayPortal.jsx";
 import "../../styles/admin-dm.css";
-import { ADMIN_MODAL_FOCUS } from "../../lib/focusPolicy.js";
+import { autoFocusText, ADMIN_MODAL_FOCUS } from "../../lib/focusPolicy.js";
 
 /**
  * DM inceleme (3.7.1). The list is metadata only (who, how many, when). The
@@ -61,7 +61,7 @@ function ViewReasonDialog({ conversation, onCancel, onSubmit, busy, error, t }) 
             ))}
           </div>
           <label className="adm-dmv-label" htmlFor="adm-dmv-reason">{t("admin.dmViewReason")}</label>
-          <textarea id="adm-dmv-reason" className="admin-input" rows={3} maxLength={300} value={reason} autoFocus onChange={(e) => setReason(e.target.value)} placeholder={t("admin.dmViewReasonPh")} />
+          <textarea id="adm-dmv-reason" className="admin-input" rows={3} maxLength={300} value={reason} autoFocus={autoFocusText()} onChange={(e) => setReason(e.target.value)} placeholder={t("admin.dmViewReasonPh")} />
           <span className="adm-dmv-count">{reason.trim().length < DM_REASON_MIN ? t("admin.dmViewReasonMin", { n: DM_REASON_MIN }) : ""}</span>
           {error ? <p className="admin-inline-error">{error}</p> : null}
           <div className="adm-dmv-actions">

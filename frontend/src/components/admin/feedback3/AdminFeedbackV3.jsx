@@ -26,7 +26,7 @@ import {
   useBugHunter, useCandidates, ConfirmButton, BugBanner, ConfirmSheet, UndoDialog, LeaderCard, CandidatesSheet, AdminBugCard, RowMark,
 } from "./BugHunterPanel.jsx";
 import { onlyConfirmed } from "./bhModel.js";
-import { ADMIN_MODAL_FOCUS } from "../../../lib/focusPolicy.js";
+import { autoFocusText, ADMIN_MODAL_FOCUS } from "../../../lib/focusPolicy.js";
 
 /** The 10 sections the mockup sidebar lists, then "+N more sections". [id, label key, icon]. */
 export const FB3_NAV = [
@@ -595,7 +595,7 @@ export default function AdminFeedbackV3({ socket, layout = "desktop", extraNav =
           <div ref={modalTrapRef} className="fb3-alert fb3-heavy" role="alertdialog" aria-modal="true" aria-labelledby="fb3-del-t">
             <div className="bd">
               <h4 id="fb3-del-t">{t("adminx.fb.deleteTitle")}</h4><p>{deleteMessage(sel, t, locale)}</p>
-              <input className="fb3-reason" autoFocus value={delReason} maxLength={300} aria-label={t("adminx.fb.deleteReason")}
+              <input className="fb3-reason" autoFocus={autoFocusText()} value={delReason} maxLength={300} aria-label={t("adminx.fb.deleteReason")}
                 placeholder={t("adminx.fb.deleteReason")} onChange={(e) => setDelReason(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter" && delReason.trim().length >= 3) { e.preventDefault(); remove(); } }} />
             </div>

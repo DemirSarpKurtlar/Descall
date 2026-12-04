@@ -19,7 +19,7 @@ import {
 import "../../styles/maintenance.css";
 import "../../styles/suspicious.css";
 import { CHART, STATUS } from "./adminPalette.js";
-import { ADMIN_MODAL_FOCUS } from "../../lib/focusPolicy.js";
+import { autoFocusText, ADMIN_MODAL_FOCUS } from "../../lib/focusPolicy.js";
 
 const KPI_COLORS = { review: STATUS.warn, held: STATUS.bad, clusters: CHART[3], watch: STATUS.info };
 const FILTERS = ["", "stopped", "half", "trusted"];
@@ -559,7 +559,7 @@ function RuleAdder({ rules, onAdd, t }) {
             <form className="sx-pop-form" onSubmit={(e) => { e.preventDefault(); const v = Number(n); if (Number.isInteger(v) && v >= 1 && v <= (kind === "risk_above" ? 100 : 10_000_000)) submit(kind, v); }}>
               <span className="mt-muted">{t(`sx.rule.${kind}`, { n: n || "…" })}</span>
               <label className="mt-in"><span className="sr-only">{t("sx.ruleThreshold")}</span>
-                <input type="number" inputMode="numeric" min={1} max={kind === "risk_above" ? 100 : 10_000_000} value={n} onChange={(e) => setN(e.target.value)} autoFocus aria-label={t("sx.ruleThreshold")} />
+                <input type="number" inputMode="numeric" min={1} max={kind === "risk_above" ? 100 : 10_000_000} value={n} onChange={(e) => setN(e.target.value)} autoFocus={autoFocusText()} aria-label={t("sx.ruleThreshold")} />
               </label>
               <button type="submit" className="mt-btn sm primary">{t("sx.ruleAdd")}</button>
             </form>

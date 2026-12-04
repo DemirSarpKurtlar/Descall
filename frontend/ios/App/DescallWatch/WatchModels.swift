@@ -49,7 +49,37 @@ struct WatchConversation: Decodable, Identifiable, Hashable {
     var presence: String?
     var preview: String
     var at: String?
+    /// DM serisi (optional, DM rows only): a bad value is dropped, never the row.
+    var streak: WatchStreak?
     var id: String { conv }
+
+    enum CodingKeys: String, CodingKey { case conv, kind, title, initials, avatarUrl, presence, preview, at, streak }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        conv = try c.decode(String.self, forKey: .conv)
+        kind = try c.decode(String.self, forKey: .kind)
+        title = try c.decode(String.self, forKey: .title)
+        initials = try c.decode(String.self, forKey: .initials)
+        avatarUrl = try c.decodeIfPresent(String.self, forKey: .avatarUrl)
+        presence = try c.decodeIfPresent(String.self, forKey: .presence)
+        preview = try c.decode(String.self, forKey: .preview)
+        at = try c.decodeIfPresent(String.self, forKey: .at)
+        let s = (try? c.decodeIfPresent(WatchStreak.self, forKey: .streak)) ?? nil
+        streak = (s?.count ?? 0) > 0 ? s : nil
+    }
+}
+
+/// "streak": { "count": 12, "risk": true } on a DM row of GET /api/watch/home.
+struct WatchStreak: Decodable, Hashable {
+    var count: Int
+    var risk: Bool
+
+    enum CodingKeys: String, CodingKey { case count, risk }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        count = max(0, (try? c.decodeIfPresent(Int.self, forKey: .count)) ?? 0 ?? 0)
+        risk = ((try? c.decodeIfPresent(Bool.self, forKey: .risk)) ?? nil) ?? false
+    }
 }
 
 struct WatchThread: Decodable {

@@ -6,6 +6,7 @@
  */
 import { useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
+import { focusInitial } from "../../../lib/focusPolicy.js";
 import "../../../styles/admin-dossier.css";
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -61,8 +62,7 @@ export default function DossierDialog({ open, onClose, busy = false, icon: Icon,
     };
     window.addEventListener("keydown", onKey, true);
     const raf = window.requestAnimationFrame?.(() => {
-      const auto = ref.current?.querySelector("[data-autofocus]");
-      (auto || ref.current)?.focus?.({ preventScroll: true });
+      focusInitial(ref.current);
     });
     return () => {
       window.removeEventListener("keydown", onKey, true);

@@ -7,6 +7,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { placeContextMenu } from "../../../lib/contextMenuPlacement";
 import { AnnGlyph } from "../../announcements/AnnGlyph.jsx";
+import { focusInitial } from "../../../lib/focusPolicy.js";
 
 export const Ic = AnnGlyph;
 
@@ -48,8 +49,7 @@ export function useTrap(open, ref, onClose, busyRef) {
     };
     window.addEventListener("keydown", onKey, true);
     const raf = window.requestAnimationFrame?.(() => {
-      const auto = ref.current?.querySelector("[data-autofocus]");
-      (auto || ref.current)?.focus?.({ preventScroll: true });
+      focusInitial(ref.current);
     });
     return () => {
       window.removeEventListener("keydown", onKey, true);

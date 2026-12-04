@@ -8,6 +8,7 @@ import { useLocale } from "../../../context/LocaleContext";
 import GlassCheckbox from "../../ui/GlassCheckbox";
 import { X } from "../../ui/Icon.jsx";
 import { sparkPaths } from "./systemModel.js";
+import { focusInitial } from "../../../lib/focusPolicy.js";
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -49,8 +50,7 @@ export function useModal(open, ref, onClose, busy) {
     };
     window.addEventListener("keydown", onKey, true);
     const raf = window.requestAnimationFrame?.(() => {
-      const auto = ref.current?.querySelector("[data-autofocus]");
-      (auto || ref.current)?.focus?.({ preventScroll: true });
+      focusInitial(ref.current);
     });
     return () => {
       window.removeEventListener("keydown", onKey, true);
@@ -147,8 +147,7 @@ export function Popover({ open, onClose, anchorRef, children, label, align = "en
     document.addEventListener("mousedown", onDown, true);
     window.addEventListener("keydown", onKey, true);
     const raf = window.requestAnimationFrame?.(() => {
-      const first = ref.current?.querySelector("[data-autofocus]") || ref.current?.querySelector(FOCUSABLE);
-      first?.focus?.({ preventScroll: true });
+      focusInitial(ref.current, { fallbackFocusable: FOCUSABLE });
     });
     return () => {
       document.removeEventListener("mousedown", onDown, true);

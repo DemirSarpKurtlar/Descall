@@ -22,6 +22,7 @@ import {
   Zap,
 } from "../../ui/Icon.jsx";
 import { gradientFor, initialOf, isRedSuit, resultChip } from "./gamesModel.js";
+import { focusInitial } from "../../../lib/focusPolicy.js";
 
 export const ICONS = {
   cards: Spade,
@@ -189,8 +190,7 @@ function useModal(open, ref, onClose, busy) {
     };
     window.addEventListener("keydown", onKey, true);
     const raf = window.requestAnimationFrame?.(() => {
-      const auto = ref.current?.querySelector("[data-autofocus]");
-      (auto || ref.current)?.focus?.({ preventScroll: true });
+      focusInitial(ref.current);
     });
     return () => {
       window.removeEventListener("keydown", onKey, true);

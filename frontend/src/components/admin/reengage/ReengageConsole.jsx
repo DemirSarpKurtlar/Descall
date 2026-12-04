@@ -26,7 +26,7 @@ import { LANG_ROWS, PLACEHOLDERS, campaignSub, rateLabel, openRateTone, splitTok
 import { useModalFocusRef } from "../../../hooks/useModalFocus.js";
 import GlassCheckbox from "../../ui/GlassCheckbox.jsx";
 import "../../../styles/reengage.css";
-import { ADMIN_MODAL_FOCUS } from "../../../lib/focusPolicy.js";
+import { autoFocusText, ADMIN_MODAL_FOCUS } from "../../../lib/focusPolicy.js";
 
 /** The app name as iOS prints it on a notification (same in every language). */
 const APP_LABEL = "DESCALL";
@@ -200,9 +200,9 @@ function Editor({ campaign, lang, onSave, t }) {
           <span>{t(label)}</span>
           {focus === k ? (
             k === "emailBody" ? (
-              <textarea ref={(el) => (refs.current[k] = el)} rows={3} maxLength={max} value={draft[k] || ""} autoFocus onChange={(e) => setDraft({ ...draft, [k]: e.target.value })} />
+              <textarea ref={(el) => (refs.current[k] = el)} rows={3} maxLength={max} value={draft[k] || ""} autoFocus={autoFocusText()} onChange={(e) => setDraft({ ...draft, [k]: e.target.value })} />
             ) : (
-              <input ref={(el) => (refs.current[k] = el)} maxLength={max} value={draft[k] || ""} autoFocus onChange={(e) => setDraft({ ...draft, [k]: e.target.value })} />
+              <input ref={(el) => (refs.current[k] = el)} maxLength={max} value={draft[k] || ""} autoFocus={autoFocusText()} onChange={(e) => setDraft({ ...draft, [k]: e.target.value })} />
             )
           ) : (
             // The draft shows the fields as text with {placeholder} chips; a tap edits it.

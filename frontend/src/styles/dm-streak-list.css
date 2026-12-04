@@ -154,3 +154,112 @@ html.a11y-solid .dmsx-best { background: color-mix(in srgb, var(--b) 22%, var(--
 .dmsx-best-medals { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; flex: none; }
 /* Hover card (UserHoverCard): a section of its own, same inset as .uhc3-sec. */
 .dmsx-best.uhc3-streak { margin: 12px 12px 0; }
+/* Profile window (desktop card) and the phone profile sheet. */
+.dmsx-best.user-profile-streak { margin: 0 0 12px; }
+.dmsx-best.pfs-streak { margin: 14px 16px 0; }
+
+/* ---- Ayarlar › Seri ve görevler: "DM serisi" card (DmStreakSettingsCard) ------------------- */
+.dmsx-set {
+  margin: 0 0 14px;
+  padding: 14px 16px 12px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.03)), rgba(22, 25, 40, 0.72);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.12), 0 10px 30px -18px rgba(0, 0, 0, 0.6);
+  color: var(--text-0, #f4f6fb);
+}
+.dmsx-set-h { display: flex; align-items: flex-start; gap: 10px; }
+.dmsx-set-ic {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: rgba(255, 138, 42, 0.16);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 173, 77, 0.4);
+}
+.dmsx-set-hx { min-width: 0; }
+.dmsx-set-hx h3 { margin: 1px 0 3px; font-size: 15px; font-weight: 800; letter-spacing: -0.01em; }
+.dmsx-set-hx p { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--text-muted, rgba(220, 225, 240, 0.62)); }
+.dmsx-best.dmsx-set-best { margin-top: 12px; }
+.dmsx-set-none {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted, rgba(220, 225, 240, 0.62));
+}
+.dmsx-set-active { margin: 8px 2px 0; font-size: 12.5px; font-weight: 600; color: var(--text-muted, rgba(220, 225, 240, 0.62)); }
+.dmsx-set-rows { margin-top: 8px; }
+.dmsx-set-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.dmsx-set-row:first-child { border-top: 0; }
+.dmsx-set-tx { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.dmsx-set-tx b { font-size: 13.5px; font-weight: 700; }
+.dmsx-set-tx span { font-size: 12px; line-height: 1.4; color: var(--text-muted, rgba(220, 225, 240, 0.62)); }
+.dmsx-set-note, .dmsx-set-err, .dmsx-set-foot { margin: 6px 0 0; font-size: 12px; line-height: 1.45; }
+.dmsx-set-note, .dmsx-set-foot { color: var(--text-muted, rgba(220, 225, 240, 0.62)); }
+.dmsx-set-err { color: #ff8a8a; font-weight: 600; }
+
+.dmsx-sw {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 26px;
+  border-radius: 13px;
+  border: 0;
+  padding: 0;
+  background: rgba(130, 136, 170, 0.42);
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+.dmsx-sw::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  transition: transform 0.2s ease;
+}
+.dmsx-sw.is-on { background: var(--g-brand, #587af6); }
+.dmsx-sw.is-on::after { transform: translateX(18px); }
+.dmsx-sw:disabled { opacity: 0.5; cursor: default; }
+.dmsx-sw:focus-visible { outline: 2px solid var(--g-brand, #587af6); outline-offset: 2px; }
+@media (pointer: coarse) {
+  .dmsx-sw::before { content: ""; position: absolute; inset: -9px -2px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dmsx-sw, .dmsx-sw::after { transition: none; }
+}
+
+html[data-theme="light"] .dmsx-set {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.82)), rgba(255, 255, 255, 0.9);
+  box-shadow: inset 0 0 0 0.5px rgba(15, 23, 42, 0.14), 0 10px 30px -22px rgba(15, 23, 42, 0.35);
+  color: #0f172a;
+}
+html[data-theme="light"] .dmsx-set-hx p,
+html[data-theme="light"] .dmsx-set-tx span,
+html[data-theme="light"] .dmsx-set-active,
+html[data-theme="light"] .dmsx-set-note,
+html[data-theme="light"] .dmsx-set-foot,
+html[data-theme="light"] .dmsx-set-none { color: #5b6475; }
+html[data-theme="light"] .dmsx-set-row { border-top-color: rgba(15, 23, 42, 0.08); }
+html[data-theme="light"] .dmsx-set-none { background: rgba(15, 23, 42, 0.04); }
+html[data-theme="light"] .dmsx-sw { background: rgba(100, 110, 140, 0.35); }
+html[data-theme="light"] .dmsx-set-err { color: #c62828; }
+html.a11y-solid .dmsx-set { background: var(--bg-1, #171a29); }
+html.a11y-solid[data-theme="light"] .dmsx-set { background: #fff; }

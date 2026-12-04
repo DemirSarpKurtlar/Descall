@@ -10,6 +10,7 @@ import { localText } from "../../lib/shop2Logic.js";
 import { countryCode, countryName, flagEmoji, searchKey } from "../../lib/countryFlags.js";
 import { fmtNum } from "../../lib/promoCode";
 
+import { autoFocusText } from "../../lib/focusPolicy.js";
 const RARITY_COLOR = { common: "#9aa3b8", rare: "#5ea2ff", epic: "#b98bff", legendary: "#ffb340", mythic: "#ff6fd8" };
 
 /** Item name in the UI language (s2 i18n, Intl country names, then the stored name). */
@@ -130,7 +131,7 @@ export default function PromoItemPicker({ items, value, onChange, t, locale }) {
         {open ? (
           <div className="pi-pop">
             <label className="mt-in pi-search"><Search size={14} className="mt-i" />
-              <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("promo.itemSearch")} aria-label={t("promo.itemSearch")}
+              <input autoFocus={autoFocusText()} value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("promo.itemSearch")} aria-label={t("promo.itemSearch")}
                 role="combobox" aria-expanded="true" aria-controls="pi-listbox" aria-activedescendant={list[active] ? `pi-opt-${list[active].it.id}` : undefined} />
               <span className="mt-muted tnum pi-count">{t("promo.itemCount", { n: fmtNum(list.length) })}</span>
             </label>

@@ -56,7 +56,7 @@ import {
   roleColor,
 } from "./serverReviewModel.js";
 import "../../styles/admin-server-review.css";
-import { ADMIN_MODAL_FOCUS } from "../../lib/focusPolicy.js";
+import { autoFocusText, ADMIN_MODAL_FOCUS } from "../../lib/focusPolicy.js";
 
 /**
  * Sunucu inceleme (admin, section serverReview). Mirrors DM inceleme: the
@@ -132,7 +132,7 @@ function ViewReasonDialog({ target, busy, error, onCancel, onSubmit, t }) {
             rows={3}
             maxLength={300}
             value={reason}
-            autoFocus
+            autoFocus={autoFocusText()}
             onChange={(e) => setReason(e.target.value)}
             placeholder={t("serverReview.viewReasonPh")}
           />
@@ -173,7 +173,7 @@ function HideDialog({ server, busy, error, onCancel, onSubmit, t }) {
           <p className="asr-dialog-who">{server.name}</p>
           <p className="asr-dialog-note">{t("serverReview.hideBody")}</p>
           <label className="asr-label" htmlFor="asr-hide-note">{t("serverReview.hideNoteLabel")}</label>
-          <textarea id="asr-hide-note" className="asr-input" rows={3} maxLength={300} value={note} autoFocus onChange={(e) => setNote(e.target.value)} placeholder={t("serverReview.hideNotePh")} />
+          <textarea id="asr-hide-note" className="asr-input" rows={3} maxLength={300} value={note} autoFocus={autoFocusText()} onChange={(e) => setNote(e.target.value)} placeholder={t("serverReview.hideNotePh")} />
           {error ? <p className="asr-err" role="alert">{error}</p> : null}
           <div className="asr-dialog-actions">
             <button type="button" className="asr-btn" onClick={onCancel}>{t("serverReview.cancel")}</button>
@@ -209,7 +209,7 @@ function DeleteServerDialog({ server, busy, error, onCancel, onSubmit, t }) {
           <h3 id="asr-del-title">{t("serverReview.deleteTitle")}</h3>
           <p className="asr-dialog-note">{t("serverReview.deleteBody", { name: server.name })}</p>
           <label className="asr-label" htmlFor="asr-del-name">{t("serverReview.deleteTypeLabel", { name: server.name })}</label>
-          <input id="asr-del-name" className="asr-input" value={typed} autoFocus autoComplete="off" spellCheck={false} onChange={(e) => setTyped(e.target.value)} />
+          <input id="asr-del-name" className="asr-input" value={typed} autoFocus={autoFocusText()} autoComplete="off" spellCheck={false} onChange={(e) => setTyped(e.target.value)} />
           <label className="asr-label" htmlFor="asr-del-reason">{t("serverReview.deleteReasonLabel")}</label>
           <textarea id="asr-del-reason" className="asr-input" rows={3} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t("serverReview.deleteReasonPh")} />
           {error ? <p className="asr-err" role="alert">{error}</p> : null}

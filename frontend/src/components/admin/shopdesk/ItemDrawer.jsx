@@ -18,6 +18,7 @@ import { Ava, Bars, Empty, ItemThumb, NewTag, Pill, RarityPill, Seg, Skel, Toggl
 import ItemPreview from "./ItemPreview.jsx";
 import { isDesktopShell } from "../../../lib/desktopShell.js";
 import { PUBLIC_SITE_ORIGIN } from "../../../lib/referral.js";
+import { focusInitial } from "../../../lib/focusPolicy.js";
 
 /**
  * "Open in shop" from the admin window. In the desktop apps a relative link resolved to the
@@ -61,7 +62,7 @@ function useTrap(open, ref, onClose, busy) {
       }
     };
     window.addEventListener("keydown", onKey, true);
-    const raf = requestAnimationFrame(() => ref.current?.querySelector("[data-autofocus]")?.focus?.({ preventScroll: true }) || ref.current?.focus?.({ preventScroll: true }));
+    const raf = requestAnimationFrame(() => focusInitial(ref.current));
     return () => {
       window.removeEventListener("keydown", onKey, true);
       cancelAnimationFrame(raf);

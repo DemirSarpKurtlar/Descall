@@ -23,7 +23,7 @@ import {
   byFeedback, errorKey, mixSegments, outcome, previewEntry, reportedEarlier, rootOptions,
 } from "./bhModel.js";
 import "../../../styles/bug-hunter.css";
-import { ADMIN_MODAL_FOCUS } from "../../../lib/focusPolicy.js";
+import { autoFocusText, ADMIN_MODAL_FOCUS } from "../../../lib/focusPolicy.js";
 
 const EMPTY = { installed: true, confirmations: [], leaderboard: [], people: {}, totals: { first: 0, also: 0, critical: 0, paid: 0, fixed: 0, people: 0 }, rules: DEFAULT_RULES };
 
@@ -326,7 +326,7 @@ export function UndoDialog({ f, c, onClose, onUndo }) {
           <h4 id="bh-undo-t">{t("bhunt.undoTitle")}</h4>
           <p>{t("bhunt.undoBody")}</p>
           {c?.reward ? <p className="bh-coin">{t("bhunt.rewardPaid", { amount: formatNumber(c.reward) })}</p> : null}
-          <input className="fb3-reason" autoFocus value={reason} maxLength={300} aria-label={t("bhunt.undoReason")} placeholder={t("bhunt.undoReason")}
+          <input className="fb3-reason" autoFocus={autoFocusText()} value={reason} maxLength={300} aria-label={t("bhunt.undoReason")} placeholder={t("bhunt.undoReason")}
             onChange={(e) => setReason(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); go(); } if (e.key === "Escape") { e.stopPropagation(); onClose(); } }} />
           {err ? <p className="bh-err" role="alert">{err}</p> : null}
         </div>

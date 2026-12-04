@@ -10,6 +10,7 @@ import ShopItemThumb from "../../shop/ShopItemThumb.jsx";
 import GlassCheckbox from "../../ui/GlassCheckbox";
 import { Check, ChevronDown, Search, X } from "../../ui/Icon.jsx";
 import { barHeights, num, sparkPath } from "./shopDeskModel.js";
+import { autoFocusText } from "../../../lib/focusPolicy.js";
 
 /* ------------------------------------------------------------------ thumbnails */
 
@@ -277,7 +278,7 @@ export function UserPicker({ value, onChange, multi = false, placeholder, autoFo
         <input
           ref={inputRef}
           value={q}
-          autoFocus={autoFocus}
+          autoFocus={autoFocus && autoFocusText()}
           placeholder={placeholder || t("shopDesk.userSearchPh")}
           onChange={(e) => {
             setQ(e.target.value);

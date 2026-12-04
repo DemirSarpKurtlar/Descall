@@ -82,9 +82,10 @@ export function StreakBestView({ best, compact = false, className = "", medals =
 
 /**
  * Store / API fed card. self = the signed-in user's own profile (store best, never hidden for
- * them); otherwise the public endpoint decides (hidden = nothing).
+ * them, except in "Profili önizle" = asPublic, which follows the showBest switch); otherwise the
+ * public endpoint decides (hidden = nothing).
  */
-export default function StreakBest({ userId, self = false, compact = false, className = "" }) {
+export default function StreakBest({ userId, self = false, asPublic = false, compact = false, className = "" }) {
   const snap = useDmStreaks();
   const [best, setBest] = useState(() => (self ? null : cachedStreakBest(userId) ?? null));
   useEffect(() => {
@@ -97,7 +98,7 @@ export default function StreakBest({ userId, self = false, compact = false, clas
       alive = false;
     };
   }, [userId, self]);
-  const value = self ? (snap.ready ? snap.best : null) : best;
+  const value = self ? (snap.ready && !(asPublic && snap.settings?.showBest === false) ? snap.best : null) : best;
   if (!value) return null;
   return <StreakBestView best={value} compact={compact} className={className} />;
 }

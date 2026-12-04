@@ -20,6 +20,7 @@ import {
   Users,
   Zap,
 } from "../../ui/Icon.jsx";
+import { focusInitial } from "../../../lib/focusPolicy.js";
 
 export const ICONS = {
   alert: AlertTriangle,
@@ -74,8 +75,7 @@ export function useTrap(open, ref, onClose, { busy = false, suspended = false } 
     };
     window.addEventListener("keydown", onKey, true);
     const raf = window.requestAnimationFrame?.(() => {
-      const auto = ref.current?.querySelector("[data-autofocus]");
-      (auto || ref.current)?.focus?.({ preventScroll: true });
+      focusInitial(ref.current);
     });
     return () => {
       window.removeEventListener("keydown", onKey, true);
@@ -199,8 +199,7 @@ export function Popover({ open, anchorRef, onClose, width = 380, align = "right"
     document.addEventListener("pointerdown", outside, true);
     document.addEventListener("keydown", key, true);
     const raf = window.requestAnimationFrame?.(() => {
-      const auto = ref.current?.querySelector("[data-autofocus]") || ref.current?.querySelector(FOCUSABLE);
-      auto?.focus?.({ preventScroll: true });
+      focusInitial(ref.current, { fallbackFocusable: FOCUSABLE });
     });
     return () => {
       document.removeEventListener("pointerdown", outside, true);
