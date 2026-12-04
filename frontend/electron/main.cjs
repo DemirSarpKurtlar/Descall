@@ -42,6 +42,20 @@ if (smokeLaunch || smokeBoot) {
   app.commandLine.appendSwitch('disable-gpu');
   app.disableHardwareAcceleration();
 }
+// Repeated GPU process crashes turned hardware acceleration off for a while (gpuCrashPolicy.cjs).
+// Must run before ready.
+const gpuPolicy = require('./gpuCrashPolicy.cjs');
+let gpuFallbackActive = smokeLaunch || smokeBoot;
+if (!gpuFallbackActive) {
+  try {
+    const flag = fs.readFileSync(path.join(app.getPath('userData'), gpuPolicy.GPU_FALLBACK_FILE), 'utf8');
+    if (gpuPolicy.fallbackFlagActive(flag, { now: Date.now(), electronVersion: process.versions.electron })) {
+      app.disableHardwareAcceleration();
+      gpuFallbackActive = true;
+      log.warn('[gpu] hardware acceleration off: repeated GPU process crashes on an earlier run');
+    }
+  } catch (_) { /* no flag: hardware acceleration stays on */ }
+}
 const {
   cleanOldDescallSetups,
   isDescallSetupDownloadUrl,
@@ -108,7 +122,53 @@ app.on('child-process-gone', (_event, details = {}) => {
   if (details.reason === 'crashed' || details.reason === 'oom' || details.reason === 'launch-failed') {
     mainErrorRelay.push({ kind: 'child-process-gone', name: String(details.type || 'process'), message: `${details.reason} (exit ${details.exitCode ?? '?'})`, stack: '' });
   }
+  if (gpuPolicy.isGpuCrash(details)) onGpuCrash();
 });
+
+// GPU process crash: repaint every window once Chromium has restarted it (a stale / black
+// frame otherwise stays up); repeated crashes keep hardware acceleration off for the next
+// starts and relaunch now unless a call is live (gpuCrashPolicy.cjs).
+let gpuCrashTimes = [];
+let gpuRelaunching = false;
+function onGpuCrash() {
+  const now = Date.now();
+  let busy = false;
+  try { busy = isBusyWithLiveSession(); } catch (_) { busy = false; }
+  const plan = gpuPolicy.decideGpuRecovery({
+    crashTimes: gpuCrashTimes,
+    now,
+    hardwareAccelerationDisabled: gpuFallbackActive,
+    busy,
+    relaunching: gpuRelaunching,
+  });
+  gpuCrashTimes = plan.crashTimes;
+  if (plan.repaint) {
+    setTimeout(() => {
+      for (const win of BrowserWindow.getAllWindows()) {
+        try { if (!win.isDestroyed()) win.webContents.invalidate(); } catch (_) { /* ignore */ }
+      }
+    }, gpuPolicy.REPAINT_DELAY_MS);
+  }
+  if (plan.persistFallback) {
+    try {
+      fs.writeFileSync(
+        path.join(app.getPath('userData'), gpuPolicy.GPU_FALLBACK_FILE),
+        gpuPolicy.serializeFallbackFlag({ now, electronVersion: process.versions.electron, crashes: plan.crashTimes.length }),
+      );
+      log.warn(`[gpu] ${plan.crashTimes.length} GPU crashes in a row: hardware acceleration off for the next starts`);
+    } catch (err) {
+      log.warn('[gpu] could not save the fallback flag:', err?.message || err);
+      return; // without the flag a relaunch would come back with the same GPU path
+    }
+  }
+  if (plan.relaunch) {
+    gpuRelaunching = true;
+    log.warn('[gpu] relaunching with hardware acceleration off');
+    isQuitting = true;
+    app.relaunch();
+    app.quit();
+  }
+}
 // Windows toast identity for Descall+ quick reply: AUMID = build.appId and a fixed
 // toast activator CLSID, both also written on the NSIS Start Menu shortcut.
 applyToastIdentity(app, { log });
