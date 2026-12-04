@@ -29,6 +29,7 @@ function fail(res, e, label) {
   const status = e?.status || 500;
   if (status >= 500 && e?.code !== "not_ready") console.error(`[dm-streaks] ${label} failed:`, e?.message || e);
   const body = { ok: false, error: status >= 500 && e?.code !== "not_ready" ? "failed" : e?.code || "failed" };
+  body.code = body.error;
   if (e?.price) body.price = e.price;
   return res.status(status).json(body);
 }

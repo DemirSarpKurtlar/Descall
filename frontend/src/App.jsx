@@ -1,4 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { attachDmStreakSocket, refreshDmStreaks } from "./lib/dmStreakStore";
 import ReengageBridge from "./components/reengage/ReengageBridge.jsx";
 import VoiceStabilityLayer from "./components/voice/VoiceStabilityLayer.jsx";
 import { isDesktopShell } from "./lib/desktopShell.js";
@@ -3187,6 +3188,10 @@ export default function App() {
       if (typeof balance !== "number") return;
       setMe((prev) => (prev ? { ...prev, descoinBalance: balance } : prev));
     });
+
+    // DM serisi (lib/dmStreakStore.js): views per friend, milestones, restores.
+    attachDmStreakSocket(socket);
+    void refreshDmStreaks({ force: true });
 
     // Message DesCoin cap reached: one notice per window (backend lib/descoinMessageReward.js).
     socket.on("descoin:cap", ({ kind, scope, limit, resetAt } = {}) => {

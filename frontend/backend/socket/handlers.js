@@ -1476,12 +1476,12 @@ function registerSocketHandlers(io) {
       const friendsOk = await isAcceptedFriend(myId, toUserId);
       if (isPoke) {
         if (!friendsOk) {
-          return socket.emit("dm:error", { message: "You can only poke your friends.", code: "NOT_FRIENDS", tempId: tempId || null, toUserId });
+          return socket.emit("dm:error", { code: "NOT_FRIENDS", poke: true, tempId: tempId || null, toUserId });
         }
         const dmStreaks = require("../lib/dmStreaks");
         const gap = dmStreaks.pokeCheck(myId, toUserId);
         if (!gap.ok) {
-          return socket.emit("dm:error", { message: "You poked a moment ago.", code: "POKE_RATE_LIMITED", retryAfterMs: gap.retryAfterMs, tempId: tempId || null, toUserId });
+          return socket.emit("dm:error", { code: "POKE_RATE_LIMITED", poke: true, retryAfterMs: gap.retryAfterMs, tempId: tempId || null, toUserId });
         }
         dmStreaks.notePoke(myId, toUserId);
         mediaType = "poke";

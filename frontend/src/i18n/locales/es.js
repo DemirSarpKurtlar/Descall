@@ -25,6 +25,8 @@ import { DIR_ES, DIR_API_ES } from "./dir.es.js";
 import { PUBPAGE_ES } from "./pubpage.es.js";
 import { ONB_ES } from "./onb.es.js";
 import { FW_ES } from "./fw.es.js";
+import { DMS_ES } from "./dms.es.js";
+import { DMSX_ES } from "./dmsx.es.js";
 import { BHUNT_ES } from "./bhunt.es.js";
 import { BAN_ES } from "./ban.es.js";
 import { IOS_SHARE_ES } from "./iosShare.es.js";
@@ -100,6 +102,8 @@ export const nested = {
   "pubpage": PUBPAGE_ES,
   "onb": ONB_ES,
   "fw": FW_ES,
+  "dms": DMS_ES,
+  "dmsx": DMSX_ES,
   "bhunt": BHUNT_ES,
   "ban": BAN_ES,
   "iosShare": IOS_SHARE_ES,

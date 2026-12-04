@@ -25,6 +25,8 @@ import { DIR_PT_BR, DIR_API_PT_BR } from "./dir.pt-BR.js";
 import { PUBPAGE_PT_BR } from "./pubpage.pt-BR.js";
 import { ONB_PT_BR } from "./onb.pt-BR.js";
 import { FW_PT_BR } from "./fw.pt-BR.js";
+import { DMS_PT_BR } from "./dms.pt-BR.js";
+import { DMSX_PT_BR } from "./dmsx.pt-BR.js";
 import { BHUNT_PT_BR } from "./bhunt.pt-BR.js";
 import { BAN_PT_BR } from "./ban.pt-BR.js";
 import { IOS_SHARE_PT_BR } from "./iosShare.pt-BR.js";
@@ -100,6 +102,8 @@ export const nested = {
   "pubpage": PUBPAGE_PT_BR,
   "onb": ONB_PT_BR,
   "fw": FW_PT_BR,
+  "dms": DMS_PT_BR,
+  "dmsx": DMSX_PT_BR,
   "bhunt": BHUNT_PT_BR,
   "ban": BAN_PT_BR,
   "iosShare": IOS_SHARE_PT_BR,

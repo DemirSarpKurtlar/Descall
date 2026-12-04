@@ -21,6 +21,8 @@ import { DIR_TR } from "./dir.tr.js";
 import { PUBPAGE_TR } from "./pubpage.tr.js";
 import { ONB_TR } from "./onb.tr.js";
 import { FW_TR } from "./fw.tr.js";
+import { DMS_TR } from "./dms.tr.js";
+import { DMSX_TR } from "./dmsx.tr.js";
 import { BHUNT_TR } from "./bhunt.tr.js";
 import { BAN_TR } from "./ban.tr.js";
 import { IOS_SHARE_TR } from "./iosShare.tr.js";
@@ -127,6 +129,8 @@ export const nested = {
   pubpage: PUBPAGE_TR,
   onb: ONB_TR,
   fw: FW_TR,
+  dms: DMS_TR,
+  dmsx: DMSX_TR,
   bhunt: BHUNT_TR,
   ban: BAN_TR,
   iosShare: IOS_SHARE_TR,
