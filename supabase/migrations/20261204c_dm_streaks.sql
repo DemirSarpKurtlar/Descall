@@ -1,5 +1,5 @@
 -- DM serisi + Dürt (Dec 2026, owner rules). Additive only.
--- Code: frontend/backend/lib/dmStreaks/*.js, routes/streaks.js, socket/handlers.js (dm:send poke).
+-- Code: frontend/backend/lib/dmStreaks/*.js, routes/dmStreaks.js, socket/handlers.js (dm:send poke).
 --
 -- Every pair of friends who DM each other has one row in public.shared_streaks (the table of the
 -- old opt-in "Ortak seri", which had no rows in production). A day counts when both wrote on the
