@@ -12,8 +12,7 @@ const { checkMessageSend, checkChatFrozen, isPlatformAdmin } = require("../lib/p
 const { normalizeIncomingMediaUrl } = require("../lib/privateMedia");
 const { getCachedPublicUser, getAvatarUrl, pickChatCosmetics, ensureCosmeticsCached } = require("../lib/userProfile");
 const { toUtcIso } = require("../lib/datetime");
-const descoin = require("../lib/descoin");
-const { shouldCreditMessage } = require("../lib/descoinMessageGuard");
+const { rewardMessage } = require("../lib/descoinMessageReward");
 const descoinAntibot = require("../lib/descoinAntibot");
 const { recordFirstMessage } = require("../lib/userAnalyticsStore");
 const {
@@ -1641,25 +1640,13 @@ function registerServerChannelHandlers(io, socket) {
 
         // Anti-bot monitor (Faz 0): shadow evaluation only; earning below is unchanged.
         if (trimmedContent) void descoinAntibot.observeMessage({ userId: myId, convKey: `channel:${channelId}`, text: trimmedContent });
-        if (trimmedContent && shouldCreditMessage(myId, trimmedContent)) {
-          descoin
-            .creditCapped(myId, 1, "message_activity", {
-              context: "server_channel",
-              serverId: channel.server_id,
-              channelId,
-            })
-            .then((result) => {
-              if (result.credited > 0) {
-                socket.emit("descoin:balance", {
-                  balance: result.balance,
-                  delta: result.credited,
-                  reason: "message_activity",
-                });
-              }
-            })
-            .catch((err) =>
-              console.warn("[DesCoin] server channel message credit failed:", err?.message || err)
-            );
+        if (trimmedContent) {
+          void rewardMessage({
+            userId: myId,
+            text: trimmedContent,
+            meta: { context: "server_channel", serverId: channel.server_id, channelId },
+            emit: (ev, payload) => socket.emit(ev, payload),
+          });
         }
 
         await ensureCosmeticsCached([myId]).catch(() => {});

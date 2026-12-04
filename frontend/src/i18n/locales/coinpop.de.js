@@ -93,6 +93,11 @@ export const COINPOP_DE = {
     "undo": "Rückgängig",
     "on": "Übersicht nach dem Anruf ist wieder an"
   },
+  "cap": {
+    "hour": "Die Nachrichten-DesCoin dieser Stunde sind erreicht ({n}/{n}). Ab {time} verdienst du wieder; Sprachchat bringt weiterhin DesCoin.",
+    "day": "Das heutige Nachrichten-DesCoin-Limit ist erreicht ({n}/{n}). Es wird um {time} zurückgesetzt; Sprachchat bringt weiterhin DesCoin.",
+    "global": "Das heutige DesCoin-Gesamtlimit ist erreicht ({n}/{n}). Es wird um {time} zurückgesetzt."
+  },
   "wallet": {
     "title": "Wallet-Verlauf",
     "sub": "Deine DesCoin-Bewegungen, neueste zuerst",
@@ -152,7 +157,13 @@ export const COINPOP_DE = {
     "voice": "Sprechen",
     "screen": "Bildschirmfreigabe",
     "total": "Gesamt",
-    "hourly": "Stundenlimit: Sprechen {v}, Bildschirmfreigabe {s}. Die Übersicht sagt dir, wenn du es erreichst.",
+    "hourly": "Stundenlimit: Sprechen {v}, Bildschirmfreigabe {s}, Nachrichten {m}. Du bekommst Bescheid, wenn du es erreichst.",
+    "message": "Nachrichten",
+    "messageHour": "Diese Stunde {n}/{cap} · Neu ab {time}",
+    "rulesTitle": "So bringen Nachrichten DesCoin",
+    "rulePace": "Höchstens alle 15 Sekunden bringt eine Nachricht etwas.",
+    "ruleShort": "Ein einzelner Buchstabe, nur Emoji oder nur ein Sticker bringen nichts.",
+    "ruleRepeat": "Dieselbe Nachricht innerhalb von 60 Sekunden erneut zu senden bringt nichts.",
     "recent": "Letzte Anrufverdienste",
     "all": "Alle",
     "recentEmpty": "Noch kein Verdienst aus Anrufen",

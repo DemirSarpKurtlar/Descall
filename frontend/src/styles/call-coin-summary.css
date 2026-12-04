@@ -1380,6 +1380,56 @@ html[data-theme="light"] .ccset-skel i {
 .ccset-track.is-total i {
   background: linear-gradient(90deg, #ffd76a, #f08a24);
 }
+.ccset-track.is-message i {
+  background: linear-gradient(90deg, #3fb6a8, #7fe0c8);
+}
+.ccset-bar-sub {
+  display: block;
+  margin-top: 4px;
+  font-size: var(--fs-11);
+  color: var(--text-secondary, rgba(235, 238, 255, 0.6));
+}
+.ccset-rules {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: var(--fs-12);
+  color: var(--text-secondary, rgba(235, 238, 255, 0.7));
+}
+.ccset-rules b {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--text-primary, #eef0ff);
+  font-weight: 600;
+}
+.ccset-rules ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 5px;
+}
+.ccset-rules li {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  line-height: 1.4;
+}
+.ccset-rules li svg {
+  flex: none;
+  margin-top: 2px;
+  opacity: 0.75;
+}
+html[data-theme="light"] .ccset-rules {
+  border-top-color: rgba(20, 24, 40, 0.1);
+  color: rgba(20, 24, 40, 0.68);
+}
+html[data-theme="light"] .ccset-rules b {
+  color: #141828;
+}
+html[data-theme="light"] .ccset-bar-sub {
+  color: rgba(20, 24, 40, 0.6);
+}
 .ccset-foot {
   margin: 12px 0 0;
   font-size: var(--fs-12);

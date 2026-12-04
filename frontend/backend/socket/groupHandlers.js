@@ -14,8 +14,7 @@ const { getCachedPublicUser, getAvatarUrl, pickChatCosmetics, pickVoiceCosmetics
 const { sendGroupCallPush } = require("../lib/webPush");
 const { assertGroupMember, bothInGroupCall } = require("../lib/groupCallMembership");
 const { createKeyedSerialQueue, waitForSeat } = require("../lib/signalSerial");
-const descoin = require("../lib/descoin");
-const { shouldCreditMessage } = require("../lib/descoinMessageGuard");
+const { rewardMessage } = require("../lib/descoinMessageReward");
 const descoinAntibot = require("../lib/descoinAntibot");
 const { toUtcIso } = require("../lib/datetime");
 const clock = require("../lib/callClock");
@@ -469,15 +468,13 @@ function registerGroupHandlers(io, socket, state) {
 
     // Anti-bot monitor (Faz 0): shadow evaluation only; earning below is unchanged.
     if (trimmedContent) void descoinAntibot.observeMessage({ userId: myId, convKey: `group:${groupId}`, text: trimmedContent });
-    if (trimmedContent && shouldCreditMessage(myId, trimmedContent)) {
-      descoin
-        .creditCapped(myId, 1, "message_activity", { context: "group", groupId })
-        .then((result) => {
-          if (result.credited > 0) {
-            socket.emit("descoin:balance", { balance: result.balance, delta: result.credited, reason: "message_activity" });
-          }
-        })
-        .catch((err) => console.warn("[DesCoin] group message credit failed:", err?.message || err));
+    if (trimmedContent) {
+      void rewardMessage({
+        userId: myId,
+        text: trimmedContent,
+        meta: { context: "group", groupId },
+        emit: (ev, payload) => socket.emit(ev, payload),
+      });
     }
 
     await ensureCosmeticsCached([myId]).catch(() => {});

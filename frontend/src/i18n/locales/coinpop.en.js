@@ -93,6 +93,11 @@ export const COINPOP_EN = {
     "undo": "Undo",
     "on": "End-of-call summary is on again"
   },
+  "cap": {
+    "hour": "You reached this hour's message DesCoin ({n}/{n}). You earn again from {time}; voice chat still earns.",
+    "day": "You reached today's message DesCoin limit ({n}/{n}). It resets at {time}; voice chat still earns.",
+    "global": "You reached today's total DesCoin limit ({n}/{n}). It resets at {time}."
+  },
   "wallet": {
     "title": "Wallet history",
     "sub": "Your DesCoin activity, newest first",
@@ -152,7 +157,13 @@ export const COINPOP_EN = {
     "voice": "Talking",
     "screen": "Screen sharing",
     "total": "Total",
-    "hourly": "Hourly limit: talking {v}, screen sharing {s}. The summary tells you when you hit it.",
+    "hourly": "Hourly limit: talking {v}, screen sharing {s}, messages {m}. You are told when you hit it.",
+    "message": "Messaging",
+    "messageHour": "This hour {n}/{cap} · Resets at {time}",
+    "rulesTitle": "How messages earn",
+    "rulePace": "At most one message every 15 seconds earns.",
+    "ruleShort": "A single letter, only emoji or only a sticker earns nothing.",
+    "ruleRepeat": "Sending the same message again within 60 seconds earns nothing.",
     "recent": "Recent call earnings",
     "all": "All",
     "recentEmpty": "No call earnings yet",

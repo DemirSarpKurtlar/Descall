@@ -116,7 +116,7 @@ const { screenShareSessions } = require("../runtime/sharedState");
 // throttle how often a single socket can even ask for a heartbeat credit,
 // and skip paying out messages that are exact repeats of the sender's last
 // message (classic "spam the same text for coins" bot behavior).
-const { shouldCreditMessage } = require("../lib/descoinMessageGuard");
+const { rewardMessage } = require("../lib/descoinMessageReward");
 // DesCoin anti-bot Faz 0 (monitor only): observes messages / heartbeats /
 // connects and scores risk in the background. It never changes a credit.
 const descoinAntibot = require("../lib/descoinAntibot");
@@ -1565,16 +1565,12 @@ function registerSocketHandlers(io) {
           text: storedText,
         });
       }
-      if (shouldCreditMessage(myId, storedText)) {
-        descoin
-          .creditCapped(myId, 1, "message_activity", { context: "dm", toUserId })
-          .then((result) => {
-            if (result.credited > 0) {
-              socket.emit("descoin:balance", { balance: result.balance, delta: result.credited, reason: "message_activity" });
-            }
-          })
-          .catch((err) => console.warn("[DesCoin] message credit failed:", err?.message || err));
-      }
+      void rewardMessage({
+        userId: myId,
+        text: storedText,
+        meta: { context: "dm", toUserId },
+        emit: (ev, payload) => socket.emit(ev, payload),
+      });
 
       // Unread for recipient — skip if they currently have this DM open
       const recipientSocket = getSocketForUser(io, toUserId);

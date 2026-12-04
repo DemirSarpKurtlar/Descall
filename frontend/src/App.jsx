@@ -171,8 +171,8 @@ import { useToast } from "./context/ToastContext";
 import { useLocale } from "./context/LocaleContext";
 import SpecialBadgeHostView from "./components/badges/SpecialBadgeHost.jsx";
 import { noteEquipped as noteSpecialBadge } from "./lib/specialBadges";
-import { t as tRuntime } from "./i18n/runtime";
-import { formatDate } from "./i18n/format.js";
+import { t as tRuntime, getLocale as getRuntimeLocale } from "./i18n/runtime";
+import { formatDate, formatTime } from "./i18n/format.js";
 import { resolveInitialLocale } from "./i18n";
 import { liveCallRoute, callUrlTarget } from "./lib/callRouteSync";
 import { OnboardingProvider } from "./components/onboarding/OnboardingContext";
@@ -3184,6 +3184,13 @@ export default function App() {
     socket.on("descoin:balance", ({ balance } = {}) => {
       if (typeof balance !== "number") return;
       setMe((prev) => (prev ? { ...prev, descoinBalance: balance } : prev));
+    });
+
+    // Message DesCoin cap reached: one notice per window (backend lib/descoinMessageReward.js).
+    socket.on("descoin:cap", ({ kind, scope, limit, resetAt } = {}) => {
+      if (kind !== "message" || !["hour", "day", "global"].includes(scope)) return;
+      const time = resetAt ? formatTime(resetAt, getRuntimeLocale()) : "";
+      toast(tRuntime(`coinpop.cap.${scope}`, { n: Number(limit) || 0, time }), "info");
     });
 
     socket.on("descoin:gift", (payload = {}) => {

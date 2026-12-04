@@ -93,6 +93,11 @@ export const COINPOP_FR = {
     "undo": "Annuler",
     "on": "Le récapitulatif est de nouveau activé"
   },
+  "cap": {
+    "hour": "Tu as atteint les DesCoin de messages de cette heure ({n}/{n}). Tu gagnes à nouveau à partir de {time} ; le chat vocal rapporte toujours.",
+    "day": "Tu as atteint la limite quotidienne de DesCoin par messages ({n}/{n}). Remise à zéro à {time} ; le chat vocal rapporte toujours.",
+    "global": "Tu as atteint la limite quotidienne totale de DesCoin ({n}/{n}). Remise à zéro à {time}."
+  },
   "wallet": {
     "title": "Historique du portefeuille",
     "sub": "Tes mouvements de DesCoin, les plus récents en premier",
@@ -152,7 +157,13 @@ export const COINPOP_FR = {
     "voice": "Conversation",
     "screen": "Partage d'écran",
     "total": "Total",
-    "hourly": "Limite horaire : conversation {v}, partage d'écran {s}. Le récapitulatif te prévient quand tu l'atteins.",
+    "hourly": "Limite horaire : conversation {v}, partage d'écran {s}, messages {m}. Tu es prévenu quand tu l'atteins.",
+    "message": "Messages",
+    "messageHour": "Cette heure {n}/{cap} · Remise à zéro à {time}",
+    "rulesTitle": "Comment les messages rapportent",
+    "rulePace": "Au plus un message toutes les 15 secondes rapporte.",
+    "ruleShort": "Une seule lettre, uniquement des emojis ou uniquement un sticker ne rapportent rien.",
+    "ruleRepeat": "Renvoyer le même message dans les 60 secondes ne rapporte rien.",
     "recent": "Gains d'appels récents",
     "all": "Tout",
     "recentEmpty": "Pas encore de gains d'appels",

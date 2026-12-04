@@ -93,6 +93,11 @@ export const COINPOP_TR = {
     "undo": "Geri al",
     "on": "Arama sonu özeti yeniden açık"
   },
+  "cap": {
+    "hour": "Bu saatin mesaj DesCoin'i doldu ({n}/{n}). Saat {time} itibarıyla yeniden kazanırsın; sesli sohbet kazandırmaya devam ediyor.",
+    "day": "Bugünkü mesaj DesCoin sınırı doldu ({n}/{n}). Saat {time} itibarıyla yenilenir; sesli sohbet kazandırmaya devam ediyor.",
+    "global": "Bugünkü toplam DesCoin sınırı doldu ({n}/{n}). Saat {time} itibarıyla yenilenir."
+  },
   "wallet": {
     "title": "Cüzdan geçmişi",
     "sub": "DesCoin hareketlerin, en yenisi üstte",
@@ -152,7 +157,13 @@ export const COINPOP_TR = {
     "voice": "Konuşma",
     "screen": "Ekran paylaşımı",
     "total": "Toplam",
-    "hourly": "Saatlik sınır: konuşma {v}, ekran paylaşımı {s}. Sınıra gelince özet bunu ayrıca belirtir.",
+    "hourly": "Saatlik sınır: konuşma {v}, ekran paylaşımı {s}, mesaj {m}. Sınıra gelince sana ayrıca söylenir.",
+    "message": "Mesajlaşma",
+    "messageHour": "Bu saat {n}/{cap} · Saat {time} itibarıyla yenilenir",
+    "rulesTitle": "Mesajla kazanma kuralları",
+    "rulePace": "En fazla 15 saniyede bir mesaj kazandırır.",
+    "ruleShort": "Tek harf, yalnızca emoji ya da yalnızca çıkartma kazandırmaz.",
+    "ruleRepeat": "Aynı mesajı 60 saniye içinde tekrar göndermek kazandırmaz.",
     "recent": "Son arama kazançları",
     "all": "Tümü",
     "recentEmpty": "Henüz aramalardan kazanç yok",

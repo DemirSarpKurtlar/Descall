@@ -93,6 +93,11 @@ export const COINPOP_ES = {
     "undo": "Deshacer",
     "on": "El resumen vuelve a estar activado"
   },
+  "cap": {
+    "hour": "Llegaste a los DesCoin de mensajes de esta hora ({n}/{n}). Vuelves a ganar a partir de las {time}; el chat de voz sigue dando DesCoin.",
+    "day": "Llegaste al límite diario de DesCoin por mensajes ({n}/{n}). Se renueva a las {time}; el chat de voz sigue dando DesCoin.",
+    "global": "Llegaste al límite diario total de DesCoin ({n}/{n}). Se renueva a las {time}."
+  },
   "wallet": {
     "title": "Historial del monedero",
     "sub": "Tus movimientos de DesCoin, los más recientes primero",
@@ -152,7 +157,13 @@ export const COINPOP_ES = {
     "voice": "Conversación",
     "screen": "Pantalla compartida",
     "total": "Total",
-    "hourly": "Límite por hora: conversación {v}, pantalla compartida {s}. El resumen te avisa cuando lo alcanzas.",
+    "hourly": "Límite por hora: conversación {v}, pantalla compartida {s}, mensajes {m}. Te avisamos cuando lo alcanzas.",
+    "message": "Mensajes",
+    "messageHour": "Esta hora {n}/{cap} · Se renueva a las {time}",
+    "rulesTitle": "Cómo dan DesCoin los mensajes",
+    "rulePace": "Como máximo un mensaje cada 15 segundos da DesCoin.",
+    "ruleShort": "Una sola letra, solo emojis o solo un sticker no dan nada.",
+    "ruleRepeat": "Enviar el mismo mensaje otra vez en 60 segundos no da nada.",
     "recent": "Ganancias recientes de llamadas",
     "all": "Todo",
     "recentEmpty": "Aún no hay ganancias de llamadas",

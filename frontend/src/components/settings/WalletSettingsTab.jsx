@@ -20,7 +20,7 @@ import {
 } from "../../lib/callCoinPrefs.js";
 import "../../styles/call-coin-summary.css";
 
-const HOURLY = { voice: 30, screen: 40 };
+const HOURLY = { voice: 30, screen: 40, message: 30 };
 
 /* The preview frames scale with the width of their column (the settings pane can be
    as narrow as 260px), so the desktop card and the phone never spill out of the card. */
@@ -115,6 +115,23 @@ export default function WalletSettingsTab({ loadDaily, loadLedger, now: frozenNo
     ? [
         { key: "voice", icon: "mic", label: t("coinpop.settings.voice"), earned: goals.voice?.earned, cap: goals.voice?.cap, cls: "is-voice" },
         { key: "screen", icon: "screen", label: t("coinpop.settings.screen"), earned: goals.screenshare?.earned, cap: goals.screenshare?.cap, cls: "is-screen" },
+        ...(goals.message
+          ? [{
+              key: "message",
+              icon: "chat",
+              label: t("coinpop.settings.message"),
+              earned: goals.message.earned,
+              cap: goals.message.cap,
+              cls: "is-message",
+              sub: goals.message.hourCap
+                ? t("coinpop.settings.messageHour", {
+                    n: fmt(goals.message.hourEarned || 0),
+                    cap: fmt(goals.message.hourCap),
+                    time: goals.message.hourResetAt ? formatTime(goals.message.hourResetAt, locale) : "",
+                  })
+                : "",
+            }]
+          : []),
         { key: "total", icon: "trend", label: t("coinpop.settings.total"), earned: goals.global?.earned, cap: goals.global?.cap, cls: "is-total" },
       ]
     : [];
@@ -196,10 +213,19 @@ export default function WalletSettingsTab({ loadDaily, loadLedger, now: frozenNo
                     <b className="num">{fmt(b.earned)}<span className="ccset-muted"> / {fmt(b.cap)}</span></b>
                   </div>
                   <div className={`ccset-track ${b.cls}`}><i style={{ width: `${pct}%` }} /></div>
+                  {b.sub ? <small className="ccset-bar-sub num">{b.sub}</small> : null}
                 </div>
               );
             })}
-            <p className="ccset-foot">{t("coinpop.settings.hourly", { v: fmt(HOURLY.voice), s: fmt(HOURLY.screen) })}</p>
+            <p className="ccset-foot">{t("coinpop.settings.hourly", { v: fmt(HOURLY.voice), s: fmt(HOURLY.screen), m: fmt(HOURLY.message) })}</p>
+            <div className="ccset-rules">
+              <b>{t("coinpop.settings.rulesTitle")}</b>
+              <ul>
+                <li><CcsIcon name="timer" size={12} />{t("coinpop.settings.rulePace")}</li>
+                <li><CcsIcon name="alert" size={12} />{t("coinpop.settings.ruleShort")}</li>
+                <li><CcsIcon name="clock" size={12} />{t("coinpop.settings.ruleRepeat")}</li>
+              </ul>
+            </div>
           </section>
         </div>
 
