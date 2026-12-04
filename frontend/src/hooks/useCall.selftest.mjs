@@ -48,12 +48,10 @@ assert.match(remoteScreenEvents, /socket\.off\("screen:share-stop", onScreenShar
 assert.match(dmRemoteVideo, /const dmRemoteHasVideo = streamHasLiveVideo\(call\?\.remoteStream\);/);
 assert.doesNotMatch(dmRemoteVideo, /dmRemoteHasVideo = .*callType === "video"/);
 assert.match(dmRemoteVideo, /const remoteAudio = isDm \?/);
-assert.match(dmRemoteVideo, /audio\.srcObject !== stream/);
-assert.match(dmRemoteVideo, /hasLiveAudio/);
+assert.match(dmRemoteVideo, /ref=\{call\?\.remoteAudioRef\}/); // srcObject is attached by the DM audio keeper
 
 assert.doesNotMatch(source, /stopAndUpload|voice-recordings|MediaRecorder/, "no call recording or upload");
 
 console.log("useCall media negotiation self-test passed");
 
-assert.match(startCall, /voiceMicErrorCopy/);
-assert.match(startCall, /toast\(tRuntime\(voiceMicErrorCopy/);
+assert.match(startCall, /voiceMicErrorToast\(err, \{ toast, t: tRuntime/);
