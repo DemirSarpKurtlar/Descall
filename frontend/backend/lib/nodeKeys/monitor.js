@@ -205,7 +205,11 @@ function setupSocket(io, socket) {
 function start(io, { tickMs = TICK_MS } = {}) {
   ioRef = io || ioRef;
   if (timer || process.env.NODE_ENV === "test") return;
-  timer = setInterval(() => tick().catch((e) => console.warn("[nodes] tick failed:", e?.message || e)), tickMs);
+  const job = require("../opsJobs").job("nodesMonitor", { everyMs: tickMs, where: "leader" });
+  timer = setInterval(() => {
+    if (!job.gate({ leader: true })) return;
+    job.run(() => tick(), { onError: (e) => console.warn("[nodes] tick failed:", e?.message || e) });
+  }, tickMs);
   timer.unref?.();
 }
 

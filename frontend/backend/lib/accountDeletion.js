@@ -191,7 +191,15 @@ async function purgeDueAccounts() {
 
 function startDeletionSweeper() {
   // Hybrid server: once per cluster, on the leader (lib/cluster/jobs.md).
-  const run = require("./cluster").leaderOnly("accountDeletion", () => purgeDueAccounts().catch((e) => console.warn("[accountDeletion]", e?.message || e)));
+  const run = require("./cluster").leaderOnly(
+    "accountDeletion",
+    () =>
+      purgeDueAccounts().catch((e) => {
+        require("./opsJobs").job("accountDeletion").fail(e);
+        console.warn("[accountDeletion]", e?.message || e);
+      }),
+    { everyMs: 60 * 60 * 1000 }
+  );
   setTimeout(run, 60 * 1000).unref?.();
   setInterval(run, 60 * 60 * 1000).unref?.();
 }

@@ -176,7 +176,7 @@ let timers = null;
 function startReconcileScheduler() {
   if (timers || process.env.DESCOIN_RECONCILE_DISABLED === "1") return;
   // Hybrid server: once per cluster, on the leader (lib/cluster/jobs.md).
-  const run = require("./cluster").leaderOnly("descoinReconcile", () => tick());
+  const run = require("./cluster").leaderOnly("descoinReconcile", () => tick(), { everyMs: CHECK_EVERY_MS });
   const first = setTimeout(run, FIRST_CHECK_DELAY_MS);
   const every = setInterval(run, CHECK_EVERY_MS);
   first.unref?.();

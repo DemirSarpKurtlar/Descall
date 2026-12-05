@@ -160,4 +160,33 @@ function sortGroups(groups, sort = "recent") {
   return list;
 }
 
-module.exports = { PLATFORMS, RANGES, normalizeMessage, topFrame, fingerprint, titleOf, platformOf, groupRows, sortGroups };
+/**
+ * Genel Bakış "errors in the last hour" (Dec 2026): the events of the last `windowMs` that
+ * belong to an issue Hata Kayıtları shows as open (open, or resolved and seen again).
+ * Ignored issues and resolved issues not seen since their resolution are left out, so the
+ * number matches what an admin finds in the Açık tab. Pure.
+ * @returns {{ events: number, issues: number, users: number, top: {fingerprint, title, count}|null }}
+ */
+function recentOpenSummary(rows, states = new Map(), { now = Date.now(), windowMs = 3600e3 } = {}) {
+  const since = now - windowMs;
+  const recent = (rows || []).filter((r) => {
+    const at = Date.parse(r.timestamp || r.created_at || 0) || 0;
+    return at >= since && at <= now + 60e3;
+  });
+  const groups = groupRows(recent, states, { now, range: "24h" }).filter((g) => g.status === "open");
+  const openFps = new Set(groups.map((g) => g.fingerprint));
+  const users = new Set();
+  for (const r of recent) {
+    const fp = r.fingerprint || fingerprint(r.message, r.stack);
+    if (r.user_id && r.user_id !== "anonymous" && openFps.has(fp)) users.add(r.user_id);
+  }
+  const top = groups.slice().sort((a, b) => b.count - a.count)[0] || null;
+  return {
+    events: groups.reduce((n, g) => n + g.count, 0),
+    issues: groups.length,
+    users: users.size,
+    top: top ? { fingerprint: top.fingerprint, title: top.title, count: top.count } : null,
+  };
+}
+
+module.exports = { PLATFORMS, RANGES, normalizeMessage, topFrame, fingerprint, titleOf, platformOf, groupRows, sortGroups, recentOpenSummary };

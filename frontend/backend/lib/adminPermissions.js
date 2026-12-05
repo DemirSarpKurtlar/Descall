@@ -41,6 +41,8 @@ const GRANTABLE_SECTIONS = Object.freeze([
   "livepopup",
   "casino",
   "system",
+  // Operasyon: background jobs, database breaker, rate limits, runtime + Masaüstü geçişi.
+  "ops",
   "security",
   "errors",
   // Performans: real-user metrics, release regressions, Lighthouse CI.
@@ -113,6 +115,8 @@ const RULES = [
   [/^\/antibot(\/|$)/, "suspicious"],
   [/^\/access-bans(\/|$)/, "accessBans"],
   [/^\/error-groups(\/|$)/, "errors"],
+  // Operasyon (system health per node) and its Masaüstü geçişi tab (Electron -> Tauri console).
+  [/^\/(ops|desktop-migration)(\/|$)/, "ops"],
   [/^\/growth\/retention$/, "retention"],
   [/^\/growth\/onboarding(\/|$)/, "retention"],
   [/^\/growth\/economy$/, "economy"],

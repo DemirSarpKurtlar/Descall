@@ -61,6 +61,11 @@ const DEFAULT_CFG = Object.freeze({
 });
 
 const aliveKey = (id) => `dc:node:${id}:alive`;
+// Node reports (Yönetici Paneli › Operasyon): each node writes its own small JSON every
+// REPORT_MS with a TTL, the admin route reads the other nodes' copies.
+const reportKey = (kind, id) => `dc:report:${kind}:${id}`;
+const REPORT_MS = 15_000;
+const REPORT_TTL_MS = 60_000;
 const metricsKey = (id) => `dc:metrics:${id}`;
 
 function clone(v) {
@@ -719,6 +724,7 @@ function createCluster({ env = process.env, log = console } = {}) {
     if (kv.isUp()) void onKvUp({ first: true });
     C.replicator.start();
     every(C.cfg.beatMs, beat);
+    every(REPORT_MS, publishReports);
     return api;
   }
 
@@ -750,13 +756,75 @@ function createCluster({ env = process.env, log = console } = {}) {
     C.started = false;
   }
 
-  function leaderOnly(name, fn) {
+  /**
+   * fn runs only on the leader. Every tick reports to lib/opsJobs.js (Operasyon screen):
+   * a skipped tick as "not_leader", a run with its time and error. opts.everyMs = interval.
+   */
+  function leaderOnly(name, fn, opts = {}) {
+    let job = null;
+    try {
+      job = require("../opsJobs").job(name, { everyMs: opts.everyMs, where: "leader" });
+    } catch {
+      job = null;
+    }
     const wrapped = function leaderOnlyJob(...args) {
-      if (!isLeader()) return undefined;
-      return fn.apply(this, args);
+      if (!isLeader()) {
+        job?.skip("not_leader");
+        return undefined;
+      }
+      if (!job) return fn.apply(this, args);
+      return job.run(() => fn.apply(this, args));
     };
     Object.defineProperty(wrapped, "name", { value: `leaderOnly(${name})` });
     return wrapped;
+  }
+
+  // ---- node reports ------------------------------------------------------------
+  const reporters = new Map(); // kind -> () => object | Promise<object>
+  /** This node publishes getter() under `kind` every 15 s while the KV is up. */
+  function shareReport(kind, getter) {
+    const k = String(kind || "").replace(/[^a-z0-9_-]/gi, "").slice(0, 32);
+    if (!k || typeof getter !== "function") return;
+    reporters.set(k, getter);
+  }
+
+  async function publishReports() {
+    if (!enabled() || !reporters.size) return;
+    for (const [kind, getter] of reporters) {
+      try {
+        const value = await getter();
+        if (value == null) continue;
+        C.kv.fire("set", reportKey(kind, C.cfg.nodeId), JSON.stringify(value), "PX", REPORT_TTL_MS);
+      } catch {
+        /* next round */
+      }
+    }
+  }
+
+  /** The other live nodes' last report of `kind`: { [nodeId]: value }. {} on a single node. */
+  async function readReports(kind) {
+    const k = String(kind || "").replace(/[^a-z0-9_-]/gi, "").slice(0, 32);
+    if (!k || !enabled()) return {};
+    try {
+      const nodes = await readNodes();
+      const out = {};
+      await Promise.all(
+        nodes
+          .filter((n) => n.id !== C.cfg.nodeId && n.state !== "down")
+          .map(async (n) => {
+            const raw = await C.kv.call("get", reportKey(k, n.id)).catch(() => null);
+            if (!raw) return;
+            try {
+              out[n.id] = JSON.parse(raw);
+            } catch {
+              /* skip a broken row */
+            }
+          })
+      );
+      return out;
+    } catch {
+      return {};
+    }
   }
 
   function hasRemoteUser(userId) {
@@ -799,6 +867,11 @@ function createCluster({ env = process.env, log = console } = {}) {
     attachIo,
     socketAdapter,
     leaderOnly,
+    shareReport,
+    readReports,
+    publishReportsNow: publishReports,
+    /** This node's id / role / version / start time (Operasyon report header). */
+    selfInfo: () => ({ id: C.cfg.nodeId, role: C.cfg.role, version: C.cfg.version || null, startedAt: C.startedAt || null }),
     hasRemoteUser,
     onSelfStateChange,
     getSelfState: () => ({ state: C.selfState, reason: C.selfReason }),

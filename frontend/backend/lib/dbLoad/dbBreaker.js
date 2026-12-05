@@ -29,6 +29,9 @@ const OVERLOAD_STATUS = new Set([502, 503, 504, 520, 521, 522, 523, 524]);
 const OVERLOAD_CODES = /^(57014|53300|53400|08\d{3}|57P0[1-3]|PGRST00[0-3])$/;
 const OVERLOAD_TEXT = /statement timeout|canceling statement|too many connections|connection (?:refused|reset|terminated)|timeout acquiring|remaining connection slots/i;
 
+/** Trips (open -> closed) the Operasyon screen lists. */
+const TRIPS_KEPT = 20;
+
 const DEFAULTS = Object.freeze({
   windowMs: 10_000,
   minRequests: 12,
@@ -89,6 +92,10 @@ function createBreaker(opts = {}) {
   let lastOpenedAt = 0;
   let totalOpens = 0;
   let rejected = 0;
+  let lastClosedAt = 0;
+  // Operasyon screen: totals since boot and the last trips (open -> closed), newest last.
+  const counts = { ok: 0, overload: 0, other: 0 };
+  const trips = [];
   // One-second buckets: [{ at, total, fail }]
   const buckets = [];
 
@@ -137,6 +144,15 @@ function createBreaker(opts = {}) {
     const ms = Math.round(cfg.openMinMs + span * grow * (0.6 + 0.4 * rand()));
     lastOpenedAt = now();
     openUntil = lastOpenedAt + Math.min(cfg.openMaxMs, ms);
+    const prev = trips[trips.length - 1];
+    // A failed probe re-opens the same trip (one outage = one row).
+    if (prev && !prev.closedAt && state !== "closed") {
+      prev.reopens += 1;
+      prev.why = String(why || "").slice(0, 120);
+    } else {
+      trips.push({ at: lastOpenedAt, why: String(why || "").slice(0, 120), closedAt: null, reopens: 0 });
+      if (trips.length > TRIPS_KEPT) trips.shift();
+    }
     probesInFlight = 0;
     consecutive = 0;
     buckets.length = 0;
@@ -144,6 +160,9 @@ function createBreaker(opts = {}) {
   }
 
   function close() {
+    lastClosedAt = now();
+    const last = trips[trips.length - 1];
+    if (last && !last.closedAt) last.closedAt = lastClosedAt;
     opens = 0;
     consecutive = 0;
     probesInFlight = 0;
@@ -178,6 +197,7 @@ function createBreaker(opts = {}) {
   /** outcome: "ok" | "overload" | "other" (other = a real answer, counts as healthy). */
   function record(ticket, outcome) {
     const t = now();
+    if (outcome in counts) counts[outcome] += 1;
     if (ticket?.probe) {
       probesInFlight = Math.max(0, probesInFlight - 1);
       if (state !== "half_open") return;
@@ -219,6 +239,13 @@ function createBreaker(opts = {}) {
     consecutive = 0;
     probesInFlight = 0;
     buckets.length = 0;
+    trips.length = 0;
+    counts.ok = 0;
+    counts.overload = 0;
+    counts.other = 0;
+    lastClosedAt = 0;
+    rejected = 0;
+    totalOpens = 0;
   }
 
   return {
@@ -229,7 +256,19 @@ function createBreaker(opts = {}) {
     reset,
     forceOpen: (why = "forced") => open(why),
     state: () => (state === "open" && now() >= openUntil ? "half_open" : state),
-    stats: () => ({ state, openUntil, opens, totalOpens, rejected, lastOpenedAt, window: windowCounts() }),
+    stats: () => ({
+      state: state === "open" && now() >= openUntil ? "half_open" : state,
+      openUntil,
+      opens,
+      totalOpens,
+      rejected,
+      lastOpenedAt,
+      lastClosedAt,
+      counts: { ...counts },
+      trips: trips.map((x) => ({ ...x })),
+      window: windowCounts(),
+      config: { windowMs: cfg.windowMs, minRequests: cfg.minRequests, minFailures: cfg.minFailures, failureRatio: cfg.failureRatio, consecutive: cfg.consecutive, openMinMs: cfg.openMinMs, openMaxMs: cfg.openMaxMs },
+    }),
   };
 }
 

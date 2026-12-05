@@ -291,7 +291,10 @@ async function tick({ now = Date.now(), force = false } = {}) {
         await store.purge({ now });
       }
     } catch (err) {
-      if (err?.code !== "PERF_UNAVAILABLE") console.warn("[perf] job:", err?.message || err);
+      if (err?.code !== "PERF_UNAVAILABLE") {
+        require("./opsJobs").job("perfJobs").fail(err);
+        console.warn("[perf] job:", err?.message || err);
+      }
       out.error = err?.code || "ERROR";
     } finally {
       running = null;
@@ -304,10 +307,12 @@ async function tick({ now = Date.now(), force = false } = {}) {
 function start(io) {
   ioRef = io || ioRef;
   if (timer || process.env.NODE_ENV === "test") return;
-  timer = setInterval(() => tick().catch(() => {}), TICK_MS);
+  const job = require("./opsJobs").job("perfJobs", { everyMs: TICK_MS, where: "every" });
+  const run = () => job.run(() => tick(), { onError: () => {} });
+  timer = setInterval(run, TICK_MS);
   timer.unref?.();
   // First pass shortly after boot (late beacons of the previous hour).
-  setTimeout(() => tick().catch(() => {}), 45e3).unref?.();
+  setTimeout(run, 45e3).unref?.();
 }
 
 function stop() {

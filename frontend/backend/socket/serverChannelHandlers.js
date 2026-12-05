@@ -108,6 +108,7 @@ function allowSocketEvent(socket, bucket, max, windowMs = 10_000) {
   const list = (all.get(bucket) || []).filter((t) => now - t < windowMs);
   if (list.length >= max) {
     all.set(bucket, list);
+    require("../lib/opsRateLimits").hit(`socket:${bucket}`, { code: "RATE_LIMITED" });
     return false;
   }
   list.push(now);

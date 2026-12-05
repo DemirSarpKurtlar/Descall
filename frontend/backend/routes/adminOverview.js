@@ -11,7 +11,6 @@ const {
   lastIstanbulDays,
   bucketSignupsByIstanbulDay,
   rssMb,
-  countSince,
   mergeRecentlyActive,
   queryRows,
   withTimeout,
@@ -217,8 +216,9 @@ router.get("/overview", async (req, res) => {
     const roster = summarizePresence(state.presence, { io });
     const memory = process.memoryUsage();
     const mem = rssMb(memory);
-    const hourAgo = Date.now() - 60 * 60 * 1000;
-    const errorsLastHour = countSince(state.serverErrorLog || [], hourAgo, "at");
+    // Hata Kayıtları is the source: events of open issues in the last hour (lib/errorPulse.js,
+    // cached 30 s). Not this node's in-memory server error list, which a deploy empties.
+    const errorPulsePromise = require("../lib/errorPulse").lastHour(supabase);
 
     const db = await loadOverviewDbCached();
     const { joinedRes, activeRes, signupRes, feedbackRes, inbox, durable, auditRes, dbOnline, settings, feedbackActiveRes, durableAudit } = db;
@@ -260,6 +260,8 @@ router.get("/overview", async (req, res) => {
       limit: ROSTER_LIMIT,
     }).map(publicPerson);
 
+    const errorPulse = await errorPulsePromise;
+    const errorsLastHour = errorPulse ? errorPulse.events : 0;
     const health = deriveHealth({
       maintenance: Boolean(state.systemConfig.maintenanceMode),
       chatFrozen: Boolean(state.systemConfig.chatFrozen),
@@ -312,6 +314,8 @@ router.get("/overview", async (req, res) => {
         chatFrozen: Boolean(state.systemConfig.chatFrozen),
         rssMb: mem,
         errorsLastHour,
+        errorIssuesLastHour: errorPulse ? errorPulse.issues : 0,
+        errorsKnown: Boolean(errorPulse),
         flaggedMessages: state.flaggedMessages?.length || 0,
       },
       newlyJoined,

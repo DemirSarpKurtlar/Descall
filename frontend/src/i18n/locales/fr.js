@@ -50,6 +50,7 @@ import { GAMES_ADMIN_FR } from "./gamesAdmin.fr.js";
 import { SYSX_FR } from "./sysx.fr.js";
 import { ATOK_FR } from "./atok.fr.js";
 import { ANODES_FR } from "./anodes.fr.js";
+import { AOPS_FR } from "./aops.fr.js";
 import { AUDIT_LOG_FR } from "./auditLog.fr.js";
 import { PERF_ADMIN_FR } from "./perfAdmin.fr.js";
 import { LIVE_POPUP_FR } from "./livePopup.fr.js";
@@ -130,6 +131,7 @@ export const nested = {
   "sysx": SYSX_FR,
   "atok": ATOK_FR,
   "anodes": ANODES_FR,
+  "aops": AOPS_FR,
   "auditLog": AUDIT_LOG_FR,
   "perfAdmin": PERF_ADMIN_FR,
   "livePopup": LIVE_POPUP_FR,

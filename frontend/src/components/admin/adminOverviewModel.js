@@ -89,7 +89,7 @@ export function buildTodo(data) {
   const errors = n(system.errorsLastHour);
   items.push(
     errors > 0
-      ? { id: "errors", level: alerts.some((a) => a?.id === "errors") ? "bad" : "warn", title: ["admin.ovTodoErrors", { n: errors }], sub: ["admin.ovTodoErrorsSub"], tab: "system" }
+      ? { id: "errors", level: alerts.some((a) => a?.id === "errors") ? "bad" : "warn", title: ["admin.ovTodoErrors", { n: errors }], sub: ["admin.ovTodoErrorsSub"], tab: "errors" }
       : { id: "errors", level: "ok", title: ["admin.ovTodoNoErrors"], sub: ["admin.ovTodoNoErrorsSub"] },
   );
 

@@ -357,6 +357,11 @@ jobs:
           node src/components/admin/errorIssues.selftest.mjs
           node backend/lib/callQuality/callQuality.selftest.cjs
           node src/components/admin/voiceQuality/voiceQuality.selftest.mjs
+          node backend/lib/opsJobs.selftest.cjs
+          node backend/lib/opsRateLimits.selftest.cjs
+          node backend/test/adminOps.integration.test.cjs
+          node backend/test/desktopMigration.integration.test.cjs
+          node src/components/admin/ops/ops.selftest.mjs
           node src/components/admin/dmReview.selftest.mjs
           node src/components/social/adminBadge.selftest.mjs
           node src/styles/glass/headerPresence.selftest.mjs

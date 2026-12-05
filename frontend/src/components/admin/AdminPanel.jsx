@@ -61,6 +61,8 @@ import AdminPerf from "./perf/AdminPerf.jsx";
 import AdminTokens from "./tokens/AdminTokens.jsx";
 // Sunucu Ağı (owner only, Draft A "Kontrol merkezi"): hybrid server, nodes/AdminNodes.jsx
 import AdminNodes from "./nodes/AdminNodes.jsx";
+// Operasyon (section "ops"): ops/AdminOps.jsx (Sağlık + Masaüstü geçişi)
+import AdminOps from "./ops/AdminOps.jsx";
 import { Gauge, Crown, UsersThree, ScrollText, Landmark, SlidersHorizontal, Gift, Scale } from "../ui/Icon.jsx";
 import { initialTabFromQuery, sectionOfTab, withOwnerTabs } from "./adminNav.js";
 import { KeyRound } from "../ui/Icon.jsx";
@@ -147,6 +149,9 @@ const TABS = [
   { id: "premiumAudit", label: "premiumAdmin.navAudit", icon: ScrollText },
   { id: "premiumPlans", label: "premiumAdmin.navPlans", icon: SlidersHorizontal },
   { id: "system", label: "admin.system", icon: Settings },
+  // Operasyon (Dec 2026, admin gap analysis items 9 + 5): background jobs, DB breaker,
+  // rate-limit refusals, runtime per node, and the desktop migration console.
+  { id: "ops", label: "aops.nav", icon: Cpu },
   // Sunucu Ağı (owner pick Draft A "Kontrol merkezi"): owner only, Render + the owner's PC.
   { id: "nodes", label: "anodes.nav", icon: Network },
   { id: "security", label: "admin.security", icon: Lock },
@@ -977,6 +982,9 @@ export default function AdminPanel({ socket, onClose, onAdminChanged, viewerUser
             }}
           />
         )}
+
+        {/* Operasyon: ops/AdminOps.jsx (jobs, breaker, limits, runtime + desktop migration) */}
+        {tab === "ops" && <AdminOps onGoto={(id) => selectTab(tabs.some((x) => x.id === id) ? id : "overview")} />}
 
         {/* Sunucu Ağı (owner pick Draft A "Kontrol merkezi"): nodes/AdminNodes.jsx */}
         {tab === "nodes" && perm.owner && (

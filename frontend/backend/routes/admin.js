@@ -107,7 +107,9 @@ router.use(require("./adminLivePopup"));
 router.use(require("./adminSecurity"));
 // Sistem (section system, Draft A "Kontrol merkezi"): health, flag rollout, kill switches, safe restart.
 router.use(require("./adminSystem"));
-// Masaüstü geçişi (Electron -> Tauri rollout console); section "system" (unlisted path).
+// Operasyon (section "ops"): jobs, database breaker, rate-limit refusals, runtime per node.
+router.use(require("./adminOps"));
+// Masaüstü geçişi (Electron -> Tauri rollout console): a tab of Operasyon, section "ops".
 router.use(require("./adminDesktopMigration"));
 // Duyurular (section announcements): board, list + inspector, composer, templates, languages, approvals.
 router.use(require("./adminAnnouncements"));

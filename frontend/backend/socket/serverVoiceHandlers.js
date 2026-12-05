@@ -1676,20 +1676,25 @@ let afkScannerTimer = null;
 function startAfkIdleScanner(io) {
   if (afkScannerTimer || !io) return;
   // Hybrid server: the call state is shared, so one scan per cluster (the leader).
-  afkScannerTimer = setInterval(async () => {
-    if (!require("../lib/cluster").isLeader()) return;
-    try {
-      await runAfkScan(io);
-    } catch (err) {
-      console.warn("[ServerVoice] AFK scan failed:", err?.message || err);
-    }
-    // LiveKit sweep: identities in a server voice room without a seat (ghost tokens,
-    // kept JWTs) are removed even when the LiveKit webhook is not configured.
-    try {
-      await ve.reconcileAllLiveKitRooms();
-    } catch (err) {
-      console.warn("[ServerVoice] LiveKit sweep failed:", err?.message || err);
-    }
+  const job = require("../lib/opsJobs").job("voiceAfkScan", { everyMs: 60_000, where: "leader" });
+  afkScannerTimer = setInterval(() => {
+    if (!job.gate({ leader: true })) return;
+    job.run(async () => {
+      try {
+        await runAfkScan(io);
+      } catch (err) {
+        job.fail(err);
+        console.warn("[ServerVoice] AFK scan failed:", err?.message || err);
+      }
+      // LiveKit sweep: identities in a server voice room without a seat (ghost tokens,
+      // kept JWTs) are removed even when the LiveKit webhook is not configured.
+      try {
+        await ve.reconcileAllLiveKitRooms();
+      } catch (err) {
+        job.fail(err);
+        console.warn("[ServerVoice] LiveKit sweep failed:", err?.message || err);
+      }
+    }, { onError: () => {} });
   }, 60_000);
   afkScannerTimer.unref?.();
 }

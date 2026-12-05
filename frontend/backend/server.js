@@ -76,6 +76,8 @@ const httpServer = http.createServer(app);
 const cluster = require("./lib/cluster");
 // p95 latency / error rate for the node metrics (one hrtime per request).
 app.use(cluster.metricsMiddleware);
+// Yönetici Paneli › Operasyon: count every 429 per limiter (memory only, no ids / IPs).
+app.use(require("./lib/opsRateLimits").tap());
 
 const isVercel = Boolean(process.env.VERCEL);
 const { isAllowedOrigin, corsOrigin } = require("./lib/corsOrigins");

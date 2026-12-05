@@ -40,8 +40,10 @@ async function runOnce({ now = Date.now(), force = false } = {}) {
 
 function start() {
   if (timer) return;
+  const job = require("../opsJobs").job("reengageEngine", { everyMs: 5 * 60 * 1000, where: "leader" });
   const run = () => {
-    if (isLeader()) void runOnce();
+    if (!isLeader()) return job.skip("not_leader");
+    void job.run(() => runOnce(), { onError: (e) => console.warn("[reengage] engine tick failed:", e?.message || e) });
   };
   const first = setTimeout(run, 3 * 60 * 1000);
   const every = setInterval(run, 5 * 60 * 1000);

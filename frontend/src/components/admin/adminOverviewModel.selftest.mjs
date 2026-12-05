@@ -52,6 +52,7 @@ assert.equal(busy[0].level, "bad");
 assert.ok(busy.filter((x) => x.level !== "ok").every((x) => x.tab), "every open item links to its section");
 assert.equal(busy.find((x) => x.id === "reports-hot")?.tab, "reports");
 assert.equal(busy.find((x) => x.id === "errors")?.level, "bad", "error alert escalates");
+assert.equal(busy.find((x) => x.id === "errors")?.tab, "errors", "errors open Hata Kayıtları, where the number comes from");
 assert.ok(busy.some((x) => x.id === "memory"));
 assert.equal(busy.filter((x) => x.id === "maintenance").length, 1, "maintenance listed once");
 assert.equal(pendingCount(busy), busy.filter((x) => x.level !== "ok").length);

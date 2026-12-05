@@ -124,14 +124,19 @@ function createMaintenanceService({ supabase, getIo = () => null, now = () => Da
       }
       emitState(false, { local: true });
     } catch (err) {
+      opsJob?.fail(err);
       log.warn?.("[maintenance] tick:", err?.message || err);
     }
   }
 
+  let opsJob = null;
   function start(intervalMs = 5000) {
     if (timer) return;
-    tick();
-    timer = setInterval(tick, intervalMs);
+    // Operasyon screen: every node tells its own sockets; the end notice is the leader's.
+    opsJob = require("./opsJobs").job("maintenanceTicker", { everyMs: intervalMs, where: "every" });
+    const run = () => opsJob.run(() => tick());
+    run();
+    timer = setInterval(run, intervalMs);
     timer.unref?.();
   }
   function stop() {
