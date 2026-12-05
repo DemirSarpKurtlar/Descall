@@ -1,12 +1,32 @@
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocale } from "../../context/LocaleContext";
 import { formatTime } from "../../i18n/format";
 import { X } from "../ui/Icon.jsx";
 import { HourglassIcon } from "./StreakIcons.jsx";
 import PokeButton from "./PokeButton.jsx";
-import { dayFraction, RISK_FRACTION, nameVars } from "./streakUi";
+import { dayFraction, RISK_FRACTION, nameVars, todayLabelLayout } from "./streakUi";
 import "../../styles/dm-streak-surfaces.css";
 
 const IST = { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" };
+const NOMINAL_TRACK_PX = 360; // before the first measure (server render, tests)
+
+const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+/** Width of the day track's label row in px, kept current with a ResizeObserver. */
+function useTrackWidth(ref, on) {
+  const [width, setWidth] = useState(0);
+  useIsoLayoutEffect(() => {
+    const el = ref.current;
+    if (!on || !el) return undefined;
+    const read = () => setWidth(Math.round(el.clientWidth || 0));
+    read();
+    if (typeof ResizeObserver !== "function") return undefined;
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ref, on]);
+  return width;
+}
 
 function initials(name) {
   return String(name || "")
@@ -26,6 +46,8 @@ function initials(name) {
  */
 export default function TodayCard({ view, peerName = "", meName = "", firsts = { me: null, peer: null }, now = Date.now(), timeLeft = "", compact = false, socket = null, peerId = null, pokeSeenAt = 0, onOpen, onHide }) {
   const { t, locale } = useLocale();
+  const lblRef = useRef(null);
+  const trackWidth = useTrackWidth(lblRef, Boolean(view) && !compact);
   if (!view) return null;
   const meDone = Boolean(view.meToday || firsts.me);
   const peerDone = Boolean(view.peerToday || firsts.peer);
@@ -44,7 +66,7 @@ export default function TodayCard({ view, peerName = "", meName = "", firsts = {
             {t("dms.card.left", { time: timeLeft })}
           </small>
         </button>
-        {!peerDone && socket ? <PokeButton socket={socket} peerId={peerId} peerName={peerName} variant="today" prominent seenAt={pokeSeenAt} /> : null}
+        {!peerDone && socket ? <PokeButton socket={socket} peerId={peerId} peerName={peerName} variant="today" prominent short seenAt={pokeSeenAt} /> : null}
         <button type="button" className="dms-today-x" onClick={onHide} aria-label={t("dms.today.hide")} title={t("dms.today.hide")}>
           <X size={14} />
         </button>
@@ -74,15 +96,15 @@ export default function TodayCard({ view, peerName = "", meName = "", firsts = {
           <span className="dms-today-now" style={{ left: `${nowPos * 100}%` }} />
           <span className="dms-today-end" />
         </div>
-        <div className="dms-today-lbl" aria-hidden="true">
-          <span style={{ left: 0 }}>00:00</span>
-          {marks.map((m) => (
-            <span key={m.k} className={`is-${m.k}`} style={{ left: `${Math.min(74, Math.max(10, dayFraction(m.at) * 100))}%` }}>
-              {m.label}
+        <div ref={lblRef} className="dms-today-lbl" aria-hidden="true">
+          {todayLabelLayout(
+            marks.map((m) => ({ k: m.k, pos: dayFraction(m.at), label: m.label })),
+            trackWidth || NOMINAL_TRACK_PX
+          ).map((l) => (
+            <span key={l.k} className={l.cls || undefined} style={{ left: `${l.x}px` }}>
+              {l.text}
             </span>
           ))}
-          <span className="is-risk" style={{ left: `${RISK_FRACTION * 100}%` }}>20:00</span>
-          <span style={{ left: "100%" }}>24:00</span>
         </div>
       </div>
       <button type="button" className="dms-today-x" onClick={onHide} aria-label={t("dms.today.hide")} title={t("dms.today.hide")}>
