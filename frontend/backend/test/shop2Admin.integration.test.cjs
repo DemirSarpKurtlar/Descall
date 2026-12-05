@@ -85,7 +85,14 @@ async function run() {
       const pub = await call("/admin/shop2/sets/kum-saati/publish", { method: "POST", body: {} });
       assert.equal(pub.status, 200, JSON.stringify(pub.body));
       assert.ok(Date.parse(pub.body.undoUntil) - Date.now() <= 10_000);
+      // Set rotation (owner rule): only 2 sets are on sale, so a third published set stays hidden
+      // until the rotation brings it in.
+      assert.equal((await call("/shop2/sets/kum-saati")).status, 404, "a set outside the rotation is hidden");
+      const rot = await call("/admin/shop2/rotation", { method: "PUT", body: { order: ["kum-saati", "gece-limani", "bakir-kervan"], reason: "launch kum-saati" } });
+      assert.equal(rot.status, 200, JSON.stringify(rot.body));
       assert.equal((await call("/shop2/sets/kum-saati")).status, 200);
+      const back = await call("/admin/shop2/rotation", { method: "PUT", body: { order: ["gece-limani", "bakir-kervan", "kum-saati"], reason: "back to the fixture pair" } });
+      assert.deepEqual(back.body.after, ["gece-limani", "bakir-kervan"]);
       const undo = await call("/admin/shop2/sets/kum-saati/publish/undo", { method: "POST", body: {} });
       assert.equal(undo.status, 200, JSON.stringify(undo.body));
       assert.equal(undo.body.set.status, "draft");

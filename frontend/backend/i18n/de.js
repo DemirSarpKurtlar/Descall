@@ -95,6 +95,8 @@ module.exports = {
 
   // Native iOS alert push (lib/iosAlertPush.js) and web push (lib/webPush.js).
   push: {
+    // Yönetici bildirimleri (lib/adminNotify): backend/i18n/adminNotify.js.
+    admn: require("./adminNotify").push("de"),
     bugHuntConfirmed: "Der gemeldete Fehler war ein echter Bug. Details in deinem Feedback.",
     bugHuntLevelUp: "Noch ein echter Bug! Dein Abzeichen ist jetzt Bugjäger {level}.",
     bugHuntAlso: "Deine Fehlermeldung wurde bestätigt, +{amount} DesCoin.",
@@ -135,6 +137,7 @@ module.exports = {
     nodesPcDown: "Der PC-Knoten ist plötzlich ausgefallen; Nutzer wechseln zu Render.",
     nodesKvFull: "Gemeinsamer Speicher (Key Value) ist zu {pct} % voll.",
     nodesKvDown: "Gemeinsamer Speicher (Key Value) ist nicht erreichbar; Einzelserver-Modus aktiv.",
+    nodesKvBack: "Gemeinsamer Speicher (Key Value) ist wieder erreichbar; Hybridmodus läuft wieder.",
     nodesRender90: "Render-Speicher bei {pct} %; PC-Anteil erhöhen oder Last prüfen.",
     nodesTest: "Testbenachrichtigung: Servernetz-Warnungen erreichen dieses Gerät.",
     nodesBootstrap: "PC-Einrichtung: die geheimen Einstellungen wurden abgerufen. Warst du das nicht, widerrufe sofort den Knotenschlüssel.",

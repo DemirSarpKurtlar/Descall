@@ -49,6 +49,8 @@ const STEP_UP_EXEMPT = [
   /^\/watch-games\/scores\/?$/,
   // Performans: saved views, hiding an alert banner and opening its Hata Kayıtları entry.
   /^\/perf\/(views(\/[^/]+)?|alerts\/[^/]+\/(hide|unhide|error-log))\/?$/,
+  // Yönetici bildirimleri: one's own inbox read marks, own preferences, a test to oneself.
+  /^\/notify\/(inbox\/read|prefs|test)\/?$/,
 ];
 /**
  * Live previews the panel computes with POST (the body is too big or structured for a
@@ -196,6 +198,11 @@ function noteStepUp(req, ok, how) {
     require("../lib/securityEvents").note("admin_step_up", { req, userId: req.user?.id, username: req.user?.username, reason: ok ? "ok" : "fail", detail: { ok, how: how ? String(how).slice(0, 20) : null } });
   } catch {
     /* feed optional */
+  }
+  try {
+    require("../lib/adminNotify").noteStepUp(req.user?.id, ok);
+  } catch {
+    /* notifications optional */
   }
 }
 

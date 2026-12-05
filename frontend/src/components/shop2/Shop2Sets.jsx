@@ -23,6 +23,7 @@ import { useShop2Swipe } from "../../hooks/useShop2Swipe.js";
 import { keyStep } from "../../lib/shop2Swipe.js";
 import { Chip, HScroller, Layer, Num, Price, Seg, ShortBy, Sparkline, Toggle, useNow } from "./Shop2Bits.jsx";
 import Shop2Art from "./Shop2Art.jsx";
+import RotationShowcase from "./Shop2Rotation.jsx";
 import Shop2Stage, { StagePicker, useStage } from "./Shop2Stage.jsx";
 import { setGradient } from "./Shop2Vitrin.jsx";
 import {
@@ -103,7 +104,7 @@ function SetSwitcher({ sets, active, onPick }) {
   );
 }
 
-function Hero({ set, pricing }) {
+function Hero({ set, pricing, rotation = null }) {
   const { t, locale } = useLocale();
   const s2 = useS2();
   const banner = set.pieces.find((p) => p.item.category === "banner")?.item;
@@ -118,7 +119,7 @@ function Hero({ set, pricing }) {
         <p>{set.tagline ? s2.itemName({ name: set.tagline }) : t("shop2.banner.desc")}</p>
         <div className="s2-hero-chips">
           <Chip icon={PriceTag}>{t("shop2.sets.discount", { n: pricing.discountPct })}</Chip>
-          {left && !left.done ? <Chip icon={Clock}>{t("shop2.sets.leavesIn", { d: Math.floor(left.h / 24), h: left.h % 24 })}</Chip> : null}
+          {left && !left.done && !rotation ? <Chip icon={Clock}>{t("shop2.sets.leavesIn", { d: Math.floor(left.h / 24), h: left.h % 24 })}</Chip> : null}
           {set.ownersCount ? <Chip icon={Users}>{t("shop2.sets.owners", { n: formatNumber(set.ownersCount, locale) })}</Chip> : null}
           {set.viewersNow ? <Chip icon={Eye}>{t("shop2.sets.viewers", { n: set.viewersNow })}</Chip> : null}
         </div>
@@ -529,7 +530,7 @@ function SaveLookDialog({ onSave, onClose, phone }) {
 // ---------------------------------------------------------------------------
 // Phone (A telefon + C telefon).
 
-function PhoneSet({ set, activeKey, loading = false, sets, pricing, user, me, hidden, setHidden, stage, mode, setMode, onPick, joinItem, onSaveLook }) {
+function PhoneSet({ set, activeKey, loading = false, sets, rotation = null, pricing, user, me, hidden, setHidden, stage, mode, setMode, onPick, joinItem, onSaveLook }) {
   const { t, locale } = useLocale();
   const s2 = useS2();
   const [focus, setFocus] = useState("all");
@@ -554,19 +555,20 @@ function PhoneSet({ set, activeKey, loading = false, sets, pricing, user, me, hi
         <button type="button" className="s2-ibtn" onClick={() => s2.setTab("vitrin")} aria-label={t("shop2.common.back")}><ChevronLeft size={18} /></button>
         <span className="s2-pset-title">
           <b>{s2.setName(sets[idx] || set)}</b>
-          <span className="s2-pdots">
+          {rotation ? null : <span className="s2-pdots">
             <HScroller className="s2-pdots-vp" wrapClassName="s2-pdots-hs" arrows={false} activeKey={curKey}>
               {sets.map((x) => <button key={x.key} type="button" aria-label={s2.setName(x)} aria-current={x.key === curKey ? "true" : undefined} className={x.key === curKey ? "is-on" : ""} style={{ background: x.palette?.[2] }} onClick={() => onPick(x.key)} />)}
             </HScroller>
             <small className="s2-num">{idx + 1} / {sets.length}</small>
-          </span>
+          </span>}
         </span>
         <button type="button" className={`s2-ibtn${wished ? " is-on" : ""}`} onClick={() => set.pieces.filter((p) => !p.owned).forEach((p) => s2.actions.toggleWishlist(p.item, !wished))} aria-label={t("shop2.wishlist.toggle")}><Heart size={18} weight={wished ? "fill" : "regular"} /></button>
         {pricing.complete ? (
           <button type="button" className="s2-ibtn" onClick={() => s2.openShare({ setKey: set.key })} aria-label={t("shop2.sets.share")}><Share2 size={18} /></button>
         ) : null}
       </div>
-      <div
+      {rotation ? <RotationShowcase sets={sets} rotation={rotation} active={curKey} onPick={onPick} /> : null}
+      {rotation ? null : <div
         className="s2-pset-hero"
         style={{ "--set-bg": setGradient(set.palette), ...(art ? { "--set-art": `url("${String(art).replace(/"/g, "%22")}")` } : {}) }}
         {...swipe}
@@ -582,7 +584,7 @@ function PhoneSet({ set, activeKey, loading = false, sets, pricing, user, me, hi
           {left && !left.done ? <Chip icon={Clock}>{t("shop2.sets.daysHours", { d: Math.floor(left.h / 24), h: left.h % 24 })}</Chip> : null}
         </div>
         <p>{set.tagline ? s2.itemName({ name: set.tagline }) : t("shop2.banner.desc")}</p>
-      </div>
+      </div>}
       <div className="s2-pset-cabin">
         <div className="s2-pset-tabs">
           {mode === "stage" ? <StagePicker stage={stage} /> : (
@@ -684,8 +686,11 @@ function PhoneSet({ set, activeKey, loading = false, sets, pricing, user, me, hi
 export default function Shop2Sets({ setKey, onSetKey }) {
   const { t } = useLocale();
   const s2 = useS2();
-  const list = s2.data.sets.length ? s2.data.sets : s2.data.storefront?.featuredSets || [];
-  const key = setKey || list[0]?.key || null;
+  // Set rotation (owner rule): the server lists only this period's sets; a key from elsewhere
+  // (an old link, an off-rotation set) falls back to the first of them.
+  const rotation = s2.data.rotation || null;
+  const list = s2.data.sets.length ? s2.data.sets : rotation ? [] : s2.data.storefront?.featuredSets || [];
+  const key = rotation ? (list.some((x) => x.key === setKey) ? setKey : list[0]?.key || null) : setKey || list[0]?.key || null;
   const loaded = key ? s2.data.setDetails[key] : null;
   // While the picked set loads, the previous one stays on screen (dimmed): swapping the page
   // for a short skeleton collapsed the pane, so the browser scrolled it up, and unmounted the
@@ -743,7 +748,7 @@ export default function Shop2Sets({ setKey, onSetKey }) {
     // set loads; only the page under it waits.
     return (
       <div className="s2-sets">
-        {s2.layout !== "phone" && list.length > 1 ? <SetSwitcher sets={list} active={key} onPick={onSetKey} /> : null}
+        {rotation && list.length ? <RotationShowcase sets={list} rotation={rotation} active={key} onPick={onSetKey} /> : s2.layout !== "phone" && list.length > 1 ? <SetSwitcher sets={list} active={key} onPick={onSetKey} /> : null}
         <div className="s2-skeleton is-sets" aria-busy="true"><i /><i /><i /></div>
       </div>
     );
@@ -760,15 +765,15 @@ export default function Shop2Sets({ setKey, onSetKey }) {
   if (s2.layout === "phone") {
     return (
       <>
-        <PhoneSet set={set} activeKey={key} loading={loading} sets={allSets} pricing={pricing} user={user} me={s2.me} hidden={hidden} setHidden={setHidden} stage={stage} mode={mode} setMode={changeMode} onPick={onSetKey} joinItem={joinItem} onSaveLook={() => setSaving(true)} />
+        <PhoneSet set={set} activeKey={key} loading={loading} sets={allSets} rotation={rotation} pricing={pricing} user={user} me={s2.me} hidden={hidden} setHidden={setHidden} stage={stage} mode={mode} setMode={changeMode} onPick={onSetKey} joinItem={joinItem} onSaveLook={() => setSaving(true)} />
         {saving ? <SaveLookDialog phone onSave={saveLook} onClose={() => setSaving(false)} /> : null}
       </>
     );
   }
   return (
     <div className={`s2-sets${loading ? " is-loading" : ""}`} aria-busy={loading ? "true" : undefined}>
-      <SetSwitcher sets={allSets} active={key} onPick={onSetKey} />
-      <Hero set={set} pricing={pricing} />
+      {rotation ? <RotationShowcase sets={allSets} rotation={rotation} active={key} onPick={onSetKey} /> : <SetSwitcher sets={allSets} active={key} onPick={onSetKey} />}
+      <Hero set={set} pricing={pricing} rotation={rotation} />
       <div className="s2-sets-grid">
         <Pieces set={set} hidden={hidden} setHidden={setHidden} onCurrentLook={() => setHidden(new Set(set.pieces.map((p) => String(p.item.id))))} />
         <Cabin set={set} user={user} me={s2.me} stage={stage} mode={mode} setMode={changeMode} joinItem={joinItem} />

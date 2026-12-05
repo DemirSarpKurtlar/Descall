@@ -69,7 +69,8 @@ function start() {
   E.started = true;
   E.initPromise = init().catch((err) => console.warn("[live-popup] init failed:", err?.message || err));
   if (process.env.NODE_ENV !== "test") {
-    E.timer = setInterval(() => tick().catch((err) => console.warn("[live-popup] tick failed:", err?.message || err)), TICK_MS);
+    const job = require("../opsJobs").job("livePopupEngine", { everyMs: TICK_MS, where: "every" });
+    E.timer = setInterval(() => job.run(() => tick(), { onError: (err) => console.warn("[live-popup] tick failed:", err?.message || err) }), TICK_MS);
     E.timer.unref?.();
   }
 }

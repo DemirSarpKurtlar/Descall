@@ -12,6 +12,15 @@ const TABLE = "maintenance_windows";
 const AUDIT = "maintenance_audit";
 
 /** Hybrid server (lib/cluster); a single node answers enabled() false / isLeader() true. */
+/** Yönetici bildirimleri (lib/adminNotify): fire-and-forget, never breaks the ticker. */
+function adminAlert(kind, payload) {
+  try {
+    require("./adminNotify").emit(kind, payload);
+  } catch {
+    /* optional */
+  }
+}
+
 function clusterApi() {
   try {
     return require("./cluster");
@@ -20,7 +29,19 @@ function clusterApi() {
   }
 }
 
-function createMaintenanceService({ supabase, getIo = () => null, now = () => Date.now(), log = console } = {}) {
+// İşlem kaydı (Dec 2026): every maintenance_audit row is also an admin audit entry, so
+// the console shows it with the request facts; lib/auditSources.js folds the twin.
+const CONSOLE_CODE = {
+  created: "maintenance_window_create",
+  message_edited: "maintenance_window_update",
+  dates_edited: "maintenance_window_update",
+  settings_edited: "maintenance_window_update",
+  extended: "maintenance_window_extend",
+  ended_early: "maintenance_window_end",
+  cancelled: "maintenance_window_cancel",
+};
+
+function createMaintenanceService({ supabase, getIo = () => null, now = () => Date.now(), log = console, appendAudit = null } = {}) {
   let rows = [];
   let loaded = false;
   let lastPublic = null;
@@ -74,6 +95,13 @@ function createMaintenanceService({ supabase, getIo = () => null, now = () => Da
     };
     const { error } = await supabase.from(AUDIT).insert(row);
     if (error) log.warn?.("[maintenance] audit insert failed:", error.message);
+    if (typeof appendAudit === "function" && actor?.id) {
+      try {
+        appendAudit(actor.id, actor.username || null, CONSOLE_CODE[action] || "maintenance_window_update", windowId, { ...details, windowId, change: action });
+      } catch (err) {
+        log.warn?.("[maintenance] console audit failed:", err?.message || err);
+      }
+    }
   }
 
   async function finishIfDue() {
@@ -88,6 +116,20 @@ function createMaintenanceService({ supabase, getIo = () => null, now = () => Da
       await supabase.from(TABLE).update(patch).eq("id", r.id);
       const io = getIo();
       if (io) io.emit("maintenance:ended", { id: r.id, notify: Boolean(r.notify_on_end), title: r.title });
+      adminAlert("maintenanceEnded", { dedupeKey: String(r.id), ref: r.id });
+    }
+  }
+
+  // Yönetici bildirimleri: a window that became active in the last 10 minutes (leader only,
+  // once per window per process; the adminNotify throttle covers a restart in between).
+  const startNotified = new Set();
+  function noteStarts() {
+    const t = now();
+    for (const r of rows) {
+      if (startNotified.has(r.id) || r.cancelled_at || m.statusOf(r, t) !== "active") continue;
+      startNotified.add(r.id);
+      if (t - new Date(r.starts_at).getTime() > 10 * 60_000) continue;
+      adminAlert("maintenanceStarted", { dedupeKey: String(r.id), ref: r.id });
     }
   }
 
@@ -95,17 +137,25 @@ function createMaintenanceService({ supabase, getIo = () => null, now = () => Da
     try {
       await ensure();
       // The end notice and its database mark run once per cluster (the leader).
-      if (clusterApi()?.isLeader() !== false) await finishIfDue();
+      if (clusterApi()?.isLeader() !== false) {
+        await finishIfDue();
+        noteStarts();
+      }
       emitState(false, { local: true });
     } catch (err) {
+      opsJob?.fail(err);
       log.warn?.("[maintenance] tick:", err?.message || err);
     }
   }
 
+  let opsJob = null;
   function start(intervalMs = 5000) {
     if (timer) return;
-    tick();
-    timer = setInterval(tick, intervalMs);
+    // Operasyon screen: every node tells its own sockets; the end notice is the leader's.
+    opsJob = require("./opsJobs").job("maintenanceTicker", { everyMs: intervalMs, where: "every" });
+    const run = () => opsJob.run(() => tick());
+    run();
+    timer = setInterval(run, intervalMs);
     timer.unref?.();
   }
   function stop() {
@@ -243,4 +293,4 @@ function createMaintenanceService({ supabase, getIo = () => null, now = () => Da
   return { reload, reloadQuiet, ensure, publicState, emitState, tick, start, stop, overview, create, update, extend, endNow, cancel, _rows: () => rows };
 }
 
-module.exports = { createMaintenanceService };
+module.exports = { createMaintenanceService, CONSOLE_CODE };

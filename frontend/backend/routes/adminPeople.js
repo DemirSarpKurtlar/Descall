@@ -6,6 +6,7 @@ const state = require("../runtime/sharedState");
 const { kickUser, notifyAdminRoom } = require("../socket/adminHandlers");
 const moderation = require("../lib/moderation");
 const banExperience = require("../lib/banExperience");
+const { banAuditMeta, timeoutAuditMeta } = require("../lib/moderationAuditMeta");
 const descoin = require("../lib/descoin");
 const { listSessions, removeSession } = require("../lib/sessions");
 const { buildDossier } = require("../lib/userDossier");
@@ -241,6 +242,8 @@ router.get("/people/:id/export", requireSection("dmReview"), requireStepUpAlways
   try {
     const { filename, data } = await require("../lib/dataExport").buildExport(id, { requestedBy: `admin:${req.user.username}` });
     audit(req.user, "data_export", id, { username: data.account?.username || null });
+    // KVKK talepleri log (fire-and-forget).
+    require("../lib/privacyRequests").noteExport({ userId: id, by: "admin", actor: { id: req.user.id, username: req.user.username }, username: data.account?.username || null });
     res.set("Cache-Control", "no-store");
     res.set("Content-Disposition", `attachment; filename="${filename}"`);
     res.json(data);
@@ -300,7 +303,9 @@ async function applyFromReport(req, res, kind) {
     const durationSeconds = req.body?.durationSeconds;
     const targetId = row.target_id;
 
+    let escalation = null;
     if (kind === "timeout") {
+      if (targetId === req.user.id) return res.status(400).json(apiError("Cannot timeout yourself."));
       if (await banExperience.targetProtected(targetId)) return res.status(403).json({ ...banExperience.ADMIN_TARGET_PROTECTED });
       const result = await moderation.applyTimeout({
         targetUserId: targetId,
@@ -311,11 +316,17 @@ async function applyFromReport(req, res, kind) {
         durationSeconds,
       });
       io.to(`user:${targetId}`).emit("system:timeout", result);
-      audit(req.user, "timeout", targetId, { fromReport: row.id, category });
+      // Same audit shape as the direct timeout (/users/:id/timeout) plus the report.
+      audit(req.user, "timeout", targetId, timeoutAuditMeta(result, { report: row }));
       notifyAdminRoom(io, { type: "timeout", userId: targetId, ...result });
+      // Kademe kuralları run after a report timeout too (suggestion only, like the direct one).
+      escalation = await require("../lib/moderationDesk")
+        .afterSanction({ io, userId: targetId, category: result.category, actionType: "timeout", appliedSeconds: result.durationSeconds })
+        .catch(() => null);
     } else if (kind === "ban") {
       if (targetId === req.user.id) return res.status(400).json(apiError("Cannot ban yourself."));
       const target = await banExperience.banTarget(targetId);
+      if (!target.found) return res.status(404).json(apiError("User not found."));
       if (target.protected) return res.status(403).json({ ...banExperience.ADMIN_PROTECTED });
       const result = await banExperience.performBan({
         io,
@@ -330,7 +341,8 @@ async function applyFromReport(req, res, kind) {
         durationSeconds,
         ...banExperience.banOptionsFrom(req.body || {}),
       });
-      audit(req.user, "ban", targetId, { fromReport: row.id, category });
+      // Same audit shape as the direct ban (/users/:id/ban) plus the report.
+      audit(req.user, "ban", targetId, banAuditMeta(result, { report: row }));
       notifyAdminRoom(io, { type: "ban", userId: targetId, ...result });
     }
 
@@ -342,7 +354,7 @@ async function applyFromReport(req, res, kind) {
     });
     workflow.noteResolution({ targetId, reportId: row.id, actor: req.user, resolution: kind });
     notifyReporters(io, resolved);
-    res.json({ ok: true, ...resolved });
+    res.json({ ok: true, ...resolved, ...(escalation ? { escalation } : {}) });
   } catch (err) {
     console.error(`[reports] ${kind}:`, err);
     res.status(500).json({ ...errorFields(err), error: err.message || "Action failed." });
@@ -454,6 +466,8 @@ router.post("/reports/target/:targetId/notes", async (req, res) => {
   }
 });
 
+// A sanction from a report needs "moderation" as well as "reports" (lib/adminPermissions
+// EXTRA_RULES, checked by requireAdminSection before these handlers run).
 router.post("/reports/:id/timeout", (req, res) => applyFromReport(req, res, "timeout"));
 router.post("/reports/:id/ban", (req, res) => applyFromReport(req, res, "ban"));
 

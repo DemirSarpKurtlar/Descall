@@ -107,7 +107,7 @@ async function enforceChildClosure(userId) {
   if (!childClosureStarted.has(key)) {
     try {
       const accountDeletion = require("./accountDeletion");
-      const result = await accountDeletion.requestDeletion(userId);
+      const result = await accountDeletion.requestDeletion(userId, { via: "age_gate" });
       sessionIds = result?.sessionIds || [];
       childClosureStarted.add(key);
     } catch (err) {

@@ -126,4 +126,45 @@ assert.ok(csv.includes("kaan"));
 assert.ok(!csv.includes("_req"), "request facts never exported");
 assert.ok(csv.includes(",3,"), "1 + merged + twin");
 
+// one trail: feature audit tables
+const src = require("./auditSources");
+for (const code of src.ALL_CODES) {
+  const c = m.classify(code);
+  assert.ok(c && m.CATEGORIES.includes(c.category) && m.CATALOG[code], "catalogued source code " + code);
+}
+// A feature-table row folds into the admin_audit twin of the same action (one twin per source).
+const ext = (id, sec, action, target, source, extra = {}) => e(id, sec, action, target, { id: `${source}:${id}`, source, external: true, ...extra });
+const twinFold = m.mergeEntries([
+  e("g1", 0, "special_badge_grant", T1, { meta: { badgeId: "ilk100" } }),
+  ext("7", 1.5, "special_badge_grant", T1, "special_badge_audit"),
+  ext("8", 12, "special_badge_grant", T1, "special_badge_audit"),
+]);
+assert.equal(twinFold.filter((r) => r.action === "special_badge_grant").length, 2, "only one twin per source");
+assert.ok(twinFold.find((r) => r.id === "g1").twins.some((t) => t.source === "special_badge_audit"));
+// Out of the 30 s window = its own row.
+assert.equal(m.mergeEntries([e("g2", 0, "special_badge_grant", T1), ext("9", 45, "special_badge_grant", T1, "special_badge_audit")]).length, 2);
+// A feature row without a twin stays.
+assert.equal(m.mergeEntries([ext("1", 0, "promo_code_create", "c1", "promo_audit")])[0].source, "promo_audit");
+
+// system rows (no actor): source=system shows only those; panel hides them
+const sys = ext("s1", 0, "special_badge_auto_grant", T1, "special_badge_audit", { actorId: null, actorUsername: null });
+assert.equal(m.isSystem(sys), true);
+assert.equal(m.isSystem(ban), false);
+const fs_ = m.parseFilter({ source: "system" }, { now: base });
+assert.equal(fs_.source, "system");
+assert.equal(m.matchesFilter(sys, fs_), true);
+assert.equal(m.matchesFilter(ban, fs_), false);
+assert.equal(m.matchesFilter(sys, m.parseFilter({ source: "panel" }, { now: base })), false);
+
+// target filter: an id also finds rows filed under the username, and "<uuid>/..." targets
+const tf = m.parseFilter({ target: T1 }, { now: base });
+assert.equal(m.matchesFilter(e("x", 0, "ban", "kaan"), tf, { targetNames: ["kaan"] }), true);
+assert.equal(m.matchesFilter(e("y", 0, "server_channel_view", `${T1}/c9`), tf), true);
+assert.equal(m.matchesFilter(e("z", 0, "ban", B), tf), false);
+
+// every new code is classified
+for (const code of ["promo_code_create", "maintenance_window_cancel", "server_owner_delete", "premium_plus_config_undo", "error_log_delete", "feedback_view", "agent_task_run", "agent_prompt_delete"]) {
+  assert.ok(m.CATALOG[code], "catalog " + code);
+}
+
 console.log("auditConsoleModel.selftest ok");

@@ -133,6 +133,11 @@ function installDeployDrain({ io, after = null, exit = (code) => process.exit(co
         /* still exit */
       }
       try {
+        await require("../callQuality").store().flush();
+      } catch {
+        /* still exit */
+      }
+      try {
         await require("../systemBoot").finalBeat();
       } catch {
         /* still exit */

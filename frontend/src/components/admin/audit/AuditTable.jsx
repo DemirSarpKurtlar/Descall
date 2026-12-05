@@ -8,11 +8,11 @@
 import { useRef } from "react";
 import { MoreHorizontal, Server, Undo2, Layers } from "../../ui/Icon.jsx";
 import { ActionChip, Av } from "./AuditUi.jsx";
-import { SEV_TONE, clock, handle, mergedCount, targetOf } from "./auditModel.js";
+import { SEV_TONE, clock, handle, isSystemEntry, mergedCount, targetOf } from "./auditModel.js";
 import { detailText, relText, sentenceText } from "./auditText.js";
 import { contextMenuPoint } from "../../../lib/contextMenuPlacement";
 
-export default function AuditTable({ entries, users, servers, loading, err, onRetry, selectedId, onSelect, onOpen, onMenu, anomalySeries, freshIds, undoneMap, now, t, locale, catLabel, onUserClick }) {
+export default function AuditTable({ entries, users, servers, loading, err, onRetry, selectedId, onSelect, onOpen, onMenu, anomalySeries, freshIds, undoneMap, now, t, locale, catLabel, onUserClick, onServerClick }) {
   const bodyRef = useRef(null);
 
   const move = (dir) => {
@@ -74,6 +74,7 @@ export default function AuditTable({ entries, users, servers, loading, err, onRe
           const agent = e.action === "agent_run" || e.action === "agent_tool";
           const cls = ["alg-tr", series ? "is-an" : "", selectedId === e.id ? "is-sel" : "", freshIds?.has(e.id) ? "is-fresh" : ""].filter(Boolean).join(" ");
           const actorUser = e.actorId ? users?.[e.actorId] : null;
+          const system = isSystemEntry(e);
           return (
             <div
               key={e.id}
@@ -118,8 +119,17 @@ export default function AuditTable({ entries, users, servers, loading, err, onRe
                 <b>{relText(e.at, now, t)}</b> <span className="alg-muted tnum">{clock(e.at, locale)}</span>
               </span>
               <span className="alg-cell" role="cell">
-                <Av user={actorUser} name={e.actorUsername || "?"} />
-                <span className="alg-t">{handle(e.actorUsername || "?")}</span>
+                {system ? (
+                  <>
+                    <Av name={t("auditLog.systemActor")} />
+                    <span className="alg-t alg-muted">{t("auditLog.systemActor")}</span>
+                  </>
+                ) : (
+                  <>
+                    <Av user={actorUser} name={e.actorUsername || "?"} />
+                    <span className="alg-t">{handle(e.actorUsername || "?")}</span>
+                  </>
+                )}
               </span>
               <span className="alg-cell" role="cell">
                 <ActionChip action={e.action} category={e.category} t={t} />
@@ -138,15 +148,25 @@ export default function AuditTable({ entries, users, servers, loading, err, onRe
                         if (tgt.userId) onUserClick(tgt.userId);
                       }}
                       tabIndex={-1}
+                      title={t("auditLog.history.open")}
                     >
                       {tgt.label}
                     </button>
                   </>
                 ) : tgt.kind === "server" ? (
-                  <span className="alg-mk">
+                  <button
+                    type="button"
+                    className="alg-mk alg-u is-srv"
+                    onClick={(ev) => {
+                      ev.stopPropagation();
+                      if (tgt.serverId) onServerClick?.(tgt.serverId);
+                    }}
+                    tabIndex={-1}
+                    title={t("auditLog.history.open")}
+                  >
                     <Server size={14} />
                     {tgt.label}
-                  </span>
+                  </button>
                 ) : tgt.label ? (
                   <span className="alg-mk" title={String(e.target)}>
                     {tgt.label}

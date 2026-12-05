@@ -25,7 +25,7 @@ assert.match(panel, /channelTopicText\(activeChannel, t\)/, "header subtitle sho
 assert.match(panel, /" has-lead"/, "identity pill marks an avatar / icon lead");
 
 const stickers = read("lib/descallStickers.js");
-assert.match(stickers, /HELLO_STICKER_TOKEN = ":ds-sticker-hello:"/);
+assert.match(stickers, /HELLO_STICKER_TOKEN = ":ds-sticker-wave:"/);
 assert.match(stickers, /hello: svg\(/, "the hello sticker exists");
 
 const voice = read("components/servers/ServerVoicePanel.jsx");

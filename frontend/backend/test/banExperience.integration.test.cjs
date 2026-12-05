@@ -57,6 +57,8 @@ const ELIF = "00000000-0000-4000-8000-000000000005";
 const TWOFA = "00000000-0000-4000-8000-000000000006";
 const PREBANNED = "00000000-0000-4000-8000-000000000007";
 const ZEYNEP = "00000000-0000-4000-8000-000000000008";
+const REPORTS_ONLY = "00000000-0000-4000-8000-000000000009";
+const ARDA = "00000000-0000-4000-8000-00000000000a";
 
 const missingTables = [];
 const fake = createFakeSupabase(
@@ -69,6 +71,9 @@ const fake = createFakeSupabase(
       user(ELIF, "elif"),
       user(TWOFA, "twofa", { two_factor_enabled: true }),
       user(ZEYNEP, "zeynep"),
+      // Dec 2026 gap analysis item 3: Raporlar only, no Moderasyon.
+      user(REPORTS_ONLY, "raporcu", { is_admin: true, admin_permissions: ["reports"] }),
+      user(ARDA, "arda"),
       user(PREBANNED, "prebanned", {
         is_banned: true,
         ban_category: "harassment",
@@ -79,7 +84,10 @@ const fake = createFakeSupabase(
         ban_expires_at: new Date(Date.now() + 7 * 86400000).toISOString(),
       }),
     ],
-    user_reports: [{ id: "r-1", target_id: ADMIN2, reporter_id: KAAN, reason: "spam", status: "open" }],
+    user_reports: [
+      { id: "r-1", target_id: ADMIN2, reporter_id: KAAN, reason: "spam", status: "open" },
+      { id: "r-2", target_id: ARDA, reporter_id: ELIF, reason: "harassment", status: "open" },
+    ],
     ban_appeals: [],
     access_bans: [],
   },
@@ -93,6 +101,7 @@ const { signToken, signBanTicket } = require("../config/jwt");
 const authRouter = require("../routes/auth");
 const adminRouter = require("../routes/admin");
 const moderation = require("../lib/moderation");
+const state = require("../runtime/sharedState");
 const accessBans = require("../lib/accessBans");
 const { buildKickPayload } = require("../socket/adminHandlers");
 const { withoutBanned } = require("../lib/bannedRecipients");
@@ -250,6 +259,27 @@ async function run() {
     assert(r.status === 403 && r.body.code === "ADMIN_PROTECTED", "report ban of an admin refused " + r.raw);
     assert(!row(ADMIN2).is_banned && !row(OWNER).is_banned && !row(MOD).is_banned, "no admin row was banned");
 
+    /* ---- 4b. a sanction from a report needs Moderasyon as well as Raporlar ---- */
+    const reportsOnly = session(REPORTS_ONLY, "raporcu");
+    r = await call(base, "GET", "/api/admin/reports", { token: reportsOnly });
+    assert(r.status === 200, "reports-only admin still opens the queue " + r.raw);
+    for (const kind of ["ban", "timeout"]) {
+      r = await call(base, "POST", `/api/admin/reports/r-2/${kind}`, { token: reportsOnly, body: { category: "harassment", presetId: "permanent" } });
+      assert(r.status === 403 && r.body.code === "ADMIN_PERMISSION_DENIED" && r.body.section === "moderation", `report ${kind} without Moderasyon refused ` + r.raw);
+    }
+    assert(!row(ARDA).is_banned && !moderation.isBanned(ARDA), "nothing applied for the reports-only admin");
+    assert(fake._tables.user_reports.rows.find((x) => x.id === "r-2").status === "open", "report stays open");
+    r = await call(base, "POST", "/api/admin/reports/r-2/ban", { token: mod, body: { category: "harassment", message: "Rapor uzerine.", presetId: "7d" } });
+    assert(r.status === 200 && r.body.ok, "report ban with both sections " + r.raw);
+    assert(row(ARDA).is_banned, "report ban applied");
+    const reportBanAudit = state.auditLog.find((e) => e.action === "ban" && e.target === ARDA);
+    assert(reportBanAudit, "report ban audited");
+    const m = reportBanAudit.meta || {};
+    for (const k of ["category", "reason", "message", "expiresAt", "sessionsRevoked", "emailed", "accessBan"]) {
+      assert(k in m, `report ban audit has ${k} like a direct ban: ${JSON.stringify(m)}`);
+    }
+    assert(m.fromReport === "r-2" && m.reportCategory === "harassment" && m.category === "harassment" && m.expiresAt, "report link in the audit " + JSON.stringify(m));
+
     /* ---- 5. ban a member: sessions revoked, email, live kick on every socket ---- */
     const kaanOld = session(KAAN, "kaanyilmaz");
     r = await call(base, "GET", "/api/auth/me", { token: kaanOld });
@@ -263,6 +293,13 @@ async function run() {
       body: { category: "harassment", message: note, presetId: "7d" },
     });
     assert(r.status === 200 && r.body.ok, "ban " + r.raw);
+    {
+      // A direct ban and a ban from a report write the same audit fields (lib/moderationAuditMeta).
+      const direct = state.auditLog.find((e) => e.action === "ban" && e.target === KAAN)?.meta || {};
+      const fromReport = state.auditLog.find((e) => e.action === "ban" && e.target === ARDA)?.meta || {};
+      const missing = Object.keys(direct).filter((k) => !(k in fromReport));
+      assert(Object.keys(direct).length > 0 && missing.length === 0, "report ban audit misses " + missing.join(", "));
+    }
     assert(r.body.sessionsRevoked === 1 && r.body.emailed === true, "sessions revoked + emailed by default " + r.raw);
     assert(row(KAAN).is_banned && row(KAAN).active_sessions.length === 0, "row banned, sessions cleared");
     assert(s1.disconnected && s2.disconnected && !other.disconnected, "every socket of the user is closed, nobody else");

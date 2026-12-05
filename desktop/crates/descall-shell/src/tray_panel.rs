@@ -134,6 +134,9 @@ pub fn normalize_app_state(raw: &Value) -> Value {
         "badgeCount": count(get("badgeCount")),
         "micMuted": truthy(get("micMuted")),
         "deafened": truthy(get("deafened")),
+        // Held by the server (moderator mute / deafen): the row says so and cannot toggle.
+        "micLocked": truthy(get("micLocked")),
+        "deafenLocked": truthy(get("deafenLocked")),
         "inCall": truthy(get("inCall")),
         "clipAvailable": truthy(get("clipAvailable")),
         "notificationsMutedUntil": time(get("notificationsMutedUntil")),
@@ -483,6 +486,7 @@ mod tests {
         assert_eq!(s["unreadMessages"], 12);
         assert_eq!(s["friendRequests"], 0);
         assert_eq!(s["micMuted"], true);
+        assert_eq!(s["micLocked"], false, "missing lock flag reads as unlocked");
         assert_eq!(s["hints"]["mute"], "Ctrl+Shift+M");
         assert_eq!(s["hints"]["deafen"], "");
         assert_eq!(s["theme"], "light");

@@ -51,7 +51,7 @@ function NavList({ tabs, current, onPick, badges, query, t, big = false }) {
   ));
 }
 
-function SideHead({ t, onClose, closeLabel }) {
+function SideHead({ t, onClose, closeLabel, extra = null }) {
   return (
     <div className="adm-side-head">
       <span className="adm-logo"><img src={logoIcon} alt="" /></span>
@@ -59,6 +59,7 @@ function SideHead({ t, onClose, closeLabel }) {
         <b>{t("admin.title")}</b>
         <AdminVersionBadge t={t} />
       </div>
+      {extra}
       {onClose ? (
         <button type="button" className="adm-icon-btn" onClick={onClose} aria-label={closeLabel}>
           <X size={17} />
@@ -146,6 +147,7 @@ export default function AdminShell({
   viewer,
   owner = false,
   banner = null,
+  headExtra = null,
   children,
 }) {
   const modalTrapRef = useModalFocusRef(ADMIN_MODAL_FOCUS);
@@ -200,6 +202,7 @@ export default function AdminShell({
             {CurIcon ? <CurIcon size={18} weight="fill" aria-hidden="true" /> : null}
             <span>{cur ? t(cur.label) : t("admin.title")}</span>
           </h1>
+          {headExtra}
           {onClose ? (
             <button type="button" className="adm-icon-btn" onClick={onClose} aria-label={t("Close")}>
               <X size={18} />
@@ -231,7 +234,7 @@ export default function AdminShell({
       {showTitleBar ? <TitleBar t={t} /> : null}
       <div className="adm-frame">
         <aside className="adm-side">
-          <SideHead t={t} onClose={standalone ? null : onClose} closeLabel={t("Close")} />
+          <SideHead t={t} onClose={standalone ? null : onClose} closeLabel={t("Close")} extra={headExtra} />
           <SearchBox value={query} onChange={setQuery} inputRef={searchRef} t={t} hint />
           <nav className="adm-nav" aria-label={t("admin.sections")}>
             <NavList tabs={tabs} current={current} onPick={pick} badges={badges} query={query} t={t} />

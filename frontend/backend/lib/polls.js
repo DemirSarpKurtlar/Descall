@@ -499,11 +499,12 @@ function startPollSweeper(io, { intervalMs = 30000 } = {}) {
         );
       }
     } catch (err) {
+      require("./opsJobs").job("pollSweeper").fail(err);
       console.warn("[polls] sweeper tick failed:", err?.message || err);
     }
   };
   // Hybrid server: expiring polls runs once per cluster, on the leader.
-  sweeper = setInterval(require("./cluster").leaderOnly("pollSweeper", tick), intervalMs);
+  sweeper = setInterval(require("./cluster").leaderOnly("pollSweeper", tick, { everyMs: intervalMs }), intervalMs);
   sweeper.unref?.();
   return sweeper;
 }

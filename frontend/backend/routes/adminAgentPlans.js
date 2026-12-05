@@ -273,6 +273,7 @@ router.post("/agent/prompts", async (req, res) => {
     const prompt = model.clip(req.body?.prompt, 2000);
     if (!title || !prompt) throw err("BAD_TASK", "Title and prompt are required.");
     const row = await store.createPrompt(req.user.id, { title, prompt, shared: req.body?.shared === true });
+    require("../runtime/sharedState").appendAudit(req.user.id, req.user.username, "agent_prompt_create", row?.id || null, { title, shared: req.body?.shared === true });
     res.status(201).json({ prompt: publicPrompt(row, req.user.id) });
   } catch (e) {
     fail(res, e);
@@ -285,6 +286,7 @@ router.post("/agent/prompts/:id/use", async (req, res) => {
     const p = await store.getPrompt(req.params.id);
     if (!p || (!p.shared && String(p.admin_id) !== String(req.user.id))) throw err("NO_PROMPT", "Prompt not found.");
     await store.touchPrompt(p.id, p.use_count || 0);
+    require("../runtime/sharedState").appendAudit(req.user.id, req.user.username, "agent_prompt_use", p.id, { title: p.title || null });
     res.json({ ok: true });
   } catch (e) {
     fail(res, e);
@@ -298,6 +300,7 @@ router.delete("/agent/prompts/:id", async (req, res) => {
     if (!p) throw err("NO_PROMPT", "Prompt not found.");
     if (String(p.admin_id) !== String(req.user.id) && !(await userIsSuperAdmin(req))) throw err("OWNER_ONLY", "Only its author or the owner can delete it.");
     await store.deletePrompt(p.id);
+    require("../runtime/sharedState").appendAudit(req.user.id, req.user.username, "agent_prompt_delete", p.id, { title: p.title || null, author: p.admin_id || null });
     res.json({ ok: true });
   } catch (e) {
     fail(res, e);
@@ -371,6 +374,7 @@ router.patch("/agent/tasks/:id", async (req, res) => {
       Object.assign(patch, n, { next_run_at: model.nextRunAt({ every: n.every, atMinute: n.at_minute, weekday: n.weekday }) });
     }
     const row = await store.updateTask(t.id, patch);
+    require("../runtime/sharedState").appendAudit(req.user.id, req.user.username, "agent_task_update", t.id, { title: row?.title || t.title, changed: Object.keys(patch).filter((k) => !["next_run_at", "session_id", "last_status"].includes(k)) });
     res.json({ task: publicTask(row, req.user.id) });
   } catch (e) {
     fail(res, e);
@@ -394,6 +398,7 @@ router.post("/agent/tasks/:id/run", async (req, res) => {
     // Run now with this admin's current session.
     const row = await store.updateTask(t.id, { session_id: req.user.sid || t.session_id, next_run_at: new Date().toISOString(), enabled: true });
     require("../lib/adminAgent/scheduler").kick();
+    require("../runtime/sharedState").appendAudit(req.user.id, req.user.username, "agent_task_run", t.id, { title: t.title });
     res.json({ task: publicTask(row, req.user.id) });
   } catch (e) {
     fail(res, e);

@@ -114,7 +114,7 @@ function stringifyData(payload) {
  * besides title/body/threadId is copied as top-level custom data.
  */
 function buildApnsBody(payload = {}) {
-  const { threadId, title: rawTitle, body: rawBody, subtitle: rawSubtitle, rich, quiet, ...rest } = payload || {};
+  const { threadId, title: rawTitle, body: rawBody, subtitle: rawSubtitle, rich, quiet, urgent, ...rest } = payload || {};
   const title = rawTitle || "Descall";
   const body = rawBody || "";
   // "friend-call" (growth 3B win-back) is a person calling you back, not a ringing call.
@@ -125,6 +125,8 @@ function buildApnsBody(payload = {}) {
   // Growth 3B: quiet hours for messages, a withdrawn (recalled) card: no sound, passive.
   if (quiet) aps["interruption-level"] = "passive";
   else aps.sound = "default";
+  // A critical admin alert (lib/adminNotify) breaks through a Focus where the app may.
+  if (urgent && !quiet) aps["interruption-level"] = "time-sensitive";
   if (threadId) aps["thread-id"] = String(threadId);
   if (isCall) aps.category = "INCOMING_CALL";
   else if (rich) {
@@ -497,6 +499,26 @@ function describeEvent(event = {}, lang = "tr") {
       data: { type: "admin-perf", version: vars.version, platform: vars.platform, metric: vars.metric },
     };
   }
+  // Yönetici bildirimleri (lib/adminNotify): codes and counts only, copy push.admn.<kind>.*.
+  if (type === "admin-notify") {
+    const R = require("./adminNotify/rules");
+    const kind = String(event.kind || "");
+    if (!R.isKind(kind)) return null;
+    const severity = R.normSeverity(event.severity, R.KINDS[kind].severity);
+    const vars = R.withLabelRefs(R.cleanVars(kind, event.vars || {}), "push.admn");
+    const more = Math.max(0, Math.floor(Number(event.more) || 0));
+    let body = s.t(`admn.${kind}.body`, vars);
+    if (more > 0) body = s.t("admn.withMore", { text: body, count: more });
+    return {
+      ...base,
+      threadId: "admin-notify",
+      collapseId: `admin-notify-${kind}`.slice(0, 64),
+      title: s.t(`admn.${kind}.title`, vars),
+      body,
+      urgent: severity === "critical",
+      data: { type: "admin-notify", kind, severity, tab: R.KINDS[kind].tab },
+    };
+  }
   // Duyurular: the admin wrote the text in this person's language (lib/announcements/service.js).
   if (type === "announcement") {
     return {
@@ -521,6 +543,7 @@ function buildAlertRequest(rawEvent, lang) {
   const body = buildApnsBody({
     ...d.data,
     ...(d.quiet || event.quiet ? { quiet: true } : {}),
+    ...(d.urgent ? { urgent: true } : {}),
     title: clip(d.title, MAX_TITLE),
     subtitle: d.subtitle ? clip(d.subtitle, MAX_TITLE) : undefined,
     body: clip(d.body, MAX_BODY),
@@ -775,7 +798,9 @@ function createIosAlertPusher(deps = {}) {
       const deliver = targets.filter((t) => {
         const m = meta.get(t.userId);
         if (m?.blocksSender) return false;
-        if (!isCall && m?.dnd) return false;
+        // Rahatsız etme silences everything but calls and a critical admin alert.
+        const criticalAdmin = event.type === "admin-notify" && event.severity === "critical";
+        if (!isCall && !criticalAdmin && m?.dnd) return false;
         // DM calls ring through PushKit/CallKit; a banner would duplicate it.
         if (voipUsers.has(t.userId)) return false;
         if (isCall ? context.isForeground(t.token, t.userId, at) : context.isViewing(t.token, t.userId, chatKey, at)) {

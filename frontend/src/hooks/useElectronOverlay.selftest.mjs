@@ -31,5 +31,9 @@ assert.equal(readAppInFront({ visibilityState: "hidden", hasFocus: () => true })
 assert.equal(readAppInFront(null), false);
 assert.match(src, /if \(!overlayShouldShow\(\{ active, auxCovers: auxCoversOverlay\(\), appInFront \}\)\) \{\s*window\.electronAPI\?\.overlayHide\?\.\(\);/, "the card is hidden while Descall is in front");
 assert.match(src, /window\.addEventListener\("focus", sync\);[\s\S]*window\.addEventListener\("blur", sync\);[\s\S]*document\.addEventListener\("visibilitychange", sync\);/);
-assert.match(src, /\[active, title, muted, deafened, applyDeafen, pending, kind, since, avatarUrl, auxState, appInFront\]/);
+assert.match(src, /\[active, title, muted, deafened, micLocked, deafenLocked, applyDeafen, pending, kind, since, avatarUrl, auxState, appInFront\]/);
+// Server lock (Dec 2026): the overlay gets the lock and a refused toggle is re-stated.
+assert.match(src, /micLocked = serverActive && Boolean\(serverVoice\?\.micLocked\)/);
+assert.match(src, /micLocked,\s*deafenLocked,\s*connected: true/);
+assert.match(src, /const resync = \(\) =>/);
 console.log("useElectronOverlay selftest ok");

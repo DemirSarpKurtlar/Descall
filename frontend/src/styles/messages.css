@@ -812,6 +812,10 @@
   color: var(--text-muted);
 }
 
+/* The profile photo viewer opens over the glass profile sheet (.pfs-scrim 100060,
+   report sheet 100070), so it needs a layer above both. */
+.mv-root.mv-over-profile { z-index: 100080; }
+
 /* 2.13.8 image viewer: heavy frosted glass, never see-through. */
 .mv-root {
   position: fixed; inset: 0; z-index: 12000;

@@ -57,6 +57,8 @@
     "micOn": "Réactiver le micro",
     "deafen": "Mettre en sourdine",
     "undeafen": "Réactiver le son",
+    "micLocked": "Rendu muet par le serveur",
+    "deafenLocked": "Mis en sourdine par le serveur",
     "nextCall": "S'applique à ton prochain appel",
     "clip": "Enregistrer un clip instantané",
     "messages": "Messagerie",
@@ -95,6 +97,8 @@
     "unmute": "Réactiver le micro",
     "deafen": "Couper le son",
     "undeafen": "Réactiver le son",
+    "micLocked": "Rendu muet par le serveur. Seul un modérateur peut le lever.",
+    "deafenLocked": "Mis en sourdine par le serveur. Seul un modérateur peut le lever.",
     "leave": "Quitter",
     "end": "Raccrocher"
   },

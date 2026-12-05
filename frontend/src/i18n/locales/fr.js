@@ -26,6 +26,7 @@ import { PUBPAGE_FR } from "./pubpage.fr.js";
 import { ONB_FR } from "./onb.fr.js";
 import { FW_FR } from "./fw.fr.js";
 import { BCEL_FR } from "./bcel.fr.js";
+import { ADMN_FR } from "./admn.fr.js";
 import { DMS_FR } from "./dms.fr.js";
 import { DMSX_FR } from "./dmsx.fr.js";
 import { BHUNT_FR } from "./bhunt.fr.js";
@@ -40,7 +41,10 @@ import { VSTAB_FR } from "./vstab.fr.js";
 import { ADA_FR } from "./ada.fr.js";
 import { BAN_ADMIN_FR } from "./banAdmin.fr.js";
 import { SERVER_REVIEW_FR } from "./serverReview.fr.js";
+import { VOICE_QUALITY_FR } from "./voiceQuality.fr.js";
 import { DOSSIER_FR } from "./dossier.fr.js";
+import { QSLA_FR } from "./qsla.fr.js";
+import { PREQ_FR } from "./preq.fr.js";
 import { SHOP_DESK_FR } from "./shopDesk.fr.js";
 import { SHOP_MERCH_FR } from "./shopMerch.fr.js";
 import { MOD_DESK_FR, MOD_DESK_API_FR } from "./modDesk.fr.js";
@@ -48,6 +52,7 @@ import { GAMES_ADMIN_FR } from "./gamesAdmin.fr.js";
 import { SYSX_FR } from "./sysx.fr.js";
 import { ATOK_FR } from "./atok.fr.js";
 import { ANODES_FR } from "./anodes.fr.js";
+import { AOPS_FR } from "./aops.fr.js";
 import { AUDIT_LOG_FR } from "./auditLog.fr.js";
 import { PERF_ADMIN_FR } from "./perfAdmin.fr.js";
 import { LIVE_POPUP_FR } from "./livePopup.fr.js";
@@ -104,6 +109,7 @@ export const nested = {
   "onb": ONB_FR,
   "fw": FW_FR,
   "bcel": BCEL_FR,
+  "admn": ADMN_FR,
   "dms": DMS_FR,
   "dmsx": DMSX_FR,
   "bhunt": BHUNT_FR,
@@ -118,7 +124,10 @@ export const nested = {
   "ada": ADA_FR,
   "banAdmin": BAN_ADMIN_FR,
   "serverReview": SERVER_REVIEW_FR,
+  "voiceQuality": VOICE_QUALITY_FR,
   "dossier": DOSSIER_FR,
+  "qsla": QSLA_FR,
+  "preq": PREQ_FR,
   "shopDesk": SHOP_DESK_FR,
   "shopMerch": SHOP_MERCH_FR,
   "modDesk": MOD_DESK_FR,
@@ -126,6 +135,7 @@ export const nested = {
   "sysx": SYSX_FR,
   "atok": ATOK_FR,
   "anodes": ANODES_FR,
+  "aops": AOPS_FR,
   "auditLog": AUDIT_LOG_FR,
   "perfAdmin": PERF_ADMIN_FR,
   "livePopup": LIVE_POPUP_FR,
@@ -4004,6 +4014,7 @@ export const nested = {
     }
   },
   "profile": {
+    "viewPhoto": "Ouvrir la photo de profil",
     "about": "À propos",
     "back": "Profil",
     "blockFoot": "Les personnes que tu bloques ne peuvent ni t'écrire ni t'appeler. {nameDat} ne sera pas prévenu.",

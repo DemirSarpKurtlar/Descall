@@ -93,6 +93,8 @@ module.exports = {
   },
 
   push: {
+    // Yönetici bildirimleri (lib/adminNotify): backend/i18n/adminNotify.js.
+    admn: require("./adminNotify").push("pt-BR"),
     bugHuntConfirmed: "O problema que você relatou era um bug real. Veja os detalhes no seu feedback.",
     bugHuntLevelUp: "Mais um bug real! Seu emblema agora é Caçador de Bugs {level}.",
     bugHuntAlso: "Seu relato de bug foi confirmado, +{amount} DesCoin.",
@@ -133,6 +135,7 @@ module.exports = {
     nodesPcDown: "O nó do PC caiu de repente; os usuários estão indo para o Render.",
     nodesKvFull: "A memória compartilhada (Key Value) está {pct}% cheia.",
     nodesKvDown: "A memória compartilhada (Key Value) está inacessível; modo de servidor único.",
+    nodesKvBack: "A memória compartilhada (Key Value) voltou; o modo híbrido foi retomado.",
     nodesRender90: "A memória do Render está em {pct}%; aumente a parte do PC ou verifique a carga.",
     nodesTest: "Notificação de teste: os alertas da rede de servidores chegam a este dispositivo.",
     nodesBootstrap: "Configuração do PC: as configurações secretas foram obtidas. Se não foi você, revogue a chave do nó agora.",

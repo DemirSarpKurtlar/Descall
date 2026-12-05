@@ -37,6 +37,7 @@ async function pruneExpiredInvites(supabase, now = new Date()) {
       removed = new Set(codes).size;
     }
   } catch (err) {
+    require("./opsJobs").job("inviteCleanup").fail(err);
     console.warn("[SERVERS] invite cleanup failed:", err?.message || err);
   }
   return removed;
@@ -46,7 +47,7 @@ let timer = null;
 function startInviteCleanup(supabase) {
   if (timer || process.env.NODE_ENV === "test") return;
   // Hybrid server: once per cluster, on the leader (lib/cluster/jobs.md). Always true on a single node.
-  const run = require("./cluster").leaderOnly("inviteCleanup", () => pruneExpiredInvites(supabase));
+  const run = require("./cluster").leaderOnly("inviteCleanup", () => pruneExpiredInvites(supabase), { everyMs: 6 * HOUR_MS });
   setTimeout(run, 90_000).unref?.();
   timer = setInterval(run, 6 * HOUR_MS);
   timer.unref?.();

@@ -562,7 +562,7 @@ let pruneTimer = null;
 function startRetention() {
   if (pruneTimer || process.env.NODE_ENV === "test") return;
   // Hybrid server: once per cluster, on the leader (lib/cluster/jobs.md).
-  const run = require("./cluster").leaderOnly("signupStatsPrune", () => pruneOldRows());
+  const run = require("./cluster").leaderOnly("signupStatsPrune", () => pruneOldRows(), { everyMs: DAY_MS });
   setTimeout(run, 60_000).unref?.();
   pruneTimer = setInterval(run, DAY_MS);
   pruneTimer.unref?.();

@@ -1,7 +1,7 @@
 "use strict";
 
 /**
- * avatar_effect: 16 set "profile effects" + 24 single effects.
+ * avatar_effect: 24 set "profile effects" + 24 single effects.
  * Text here (tr|en|de|es|fr|pt-BR|ru); the SVG art lives in avatar-art.js.
  * Every effect has its own motif and silhouette (lanterns, orchids, wheat,
  * coral, pearls, gears, comets, snowflakes ...), drawn in the effect box
@@ -130,6 +130,32 @@ const TEXT = [
   { slug: "sarmal-galaksi", rarity: "legendary",
     name: "Sarmal Galaksi|Spiral Galaxy|Spiralgalaxie|Galaxia espiral|Galaxie spirale|Galáxia espiral|Спиральная галактика",
     desc: "Parlak galaksi kolları yıldızlarla birlikte döner.|Bright galactic arms spin together with their stars.|Leuchtende Spiralarme drehen sich mit ihren Sternen.|Brazos galácticos brillantes giran con sus estrellas.|Des bras galactiques tournent avec leurs étoiles.|Braços galácticos brilhantes giram com suas estrelas.|Яркие рукава галактики кружат вместе со звёздами." },
+  // Set themes 17-24 (December 2026). Derin Işıltı and Piksel Kale have a mythic frame, so their
+  // profile effects are mythic too.
+  { slug: "derin-denizanasi", set: "derin-isilti", rarity: "mythic",
+    name: "Denizanası Nabzı|Jellyfish Pulse|Quallenpuls|Pulso de medusa|Pulsation de méduse|Pulso de água-viva|Пульс медузы",
+    desc: "Dört denizanası camgöbeği halkada süzülür, ışıkları nabız gibi atar.|Four jellyfish drift around a cyan ring, their light beating like a pulse.|Vier Quallen treiben um einen cyanfarbenen Ring, ihr Licht schlägt wie ein Puls.|Cuatro medusas flotan por un aro cian y su luz late como un pulso.|Quatre méduses dérivent sur un anneau cyan, leur lumière bat comme un pouls.|Quatro águas-vivas flutuam num anel ciano e sua luz pulsa como um coração.|Четыре медузы плывут по голубому кольцу, их свет бьётся как пульс." },
+  { slug: "kapadokya-balonlar", set: "kapadokya-safagi", rarity: "legendary",
+    name: "Yükselen Balonlar|Rising Balloons|Steigende Ballons|Globos que suben|Montgolfières en vol|Balões subindo|Взлетающие шары",
+    desc: "Çizgili sıcak hava balonları şafak halkasında döner, brülörleri titrer.|Striped hot-air balloons circle a dawn ring with their burners flickering.|Gestreifte Heißluftballons kreisen um einen Morgenring, ihre Brenner flackern.|Globos aerostáticos a rayas giran por un aro de alba con los quemadores encendidos.|Des montgolfières rayées tournent sur un anneau d'aube, leurs brûleurs vacillent.|Balões listrados giram num anel de aurora com os queimadores tremulando.|Полосатые воздушные шары кружат по рассветному кольцу, их горелки мерцают." },
+  { slug: "kar-serpinti", set: "kar-feneri", rarity: "legendary",
+    name: "Kar Serpintisi|Snow Flurry|Schneegestöber|Ráfaga de nieve|Giboulée de neige|Rajada de neve|Снежная пороша",
+    desc: "Fenerli bir çam çelengin çevresinde kar taneleri döner, fener sıcak sıcak titrer.|Snowflakes turn around a pine wreath while its lantern flickers warmly.|Schneeflocken drehen sich um einen Kiefernkranz, seine Laterne flackert warm.|Copos de nieve giran alrededor de una corona de pino mientras su farol titila.|Des flocons tournent autour d'une couronne de sapin, sa lanterne vacille.|Flocos de neve giram em volta de uma guirlanda de pinho e a lanterna tremula.|Снежинки кружат вокруг соснового венка, его фонарь тепло мерцает." },
+  { slug: "kiraz-cicek", set: "kiraz-alacasi", rarity: "legendary",
+    name: "Çiçek Açışı|Blossom Burst|Blütenaufbruch|Floración|Éclosion|Desabrochar|Цветение",
+    desc: "Kiraz çiçekleri erik halkada açar, aralarından pembe yapraklar süzülür.|Cherry blossoms open on a plum ring while pink petals drift between them.|Kirschblüten öffnen sich auf einem Pflaumenring, dazwischen schweben rosa Blätter.|Flores de cerezo se abren en un aro ciruela y pétalos rosas flotan entre ellas.|Des fleurs de cerisier s'ouvrent sur un anneau prune, des pétales roses dérivent.|Flores de cerejeira se abrem num anel ameixa e pétalas rosa flutuam entre elas.|Цветы вишни раскрываются на сливовом кольце, между ними плывут лепестки." },
+  { slug: "lale-sarmal", set: "lale-cini", rarity: "legendary",
+    name: "Lale Sarmalı|Tulip Spiral|Tulpenspirale|Espiral de tulipanes|Spirale de tulipes|Espiral de tulipas|Тюльпановая спираль",
+    desc: "Kırmızı ve krem laleler kobalt çini halkada döner, sırda bir parıltı gezinir.|Red and cream tulips turn on a cobalt tile ring as a gleam travels over the glaze.|Rote und cremefarbene Tulpen drehen sich auf einem Kobaltfliesenring, ein Glanz wandert über die Glasur.|Tulipanes rojos y crema giran en un aro de azulejo cobalto y un brillo recorre el esmalte.|Des tulipes rouges et crème tournent sur un anneau de carreaux cobalt, un reflet parcourt l'émail.|Tulipas vermelhas e creme giram num anel de azulejo cobalto e um brilho percorre o esmalte.|Красные и кремовые тюльпаны кружат по кобальтовому изразцу, по глазури бежит блик." },
+  { slug: "neon-gunes", set: "neon-sahil", rarity: "legendary",
+    name: "Çizgili Güneş|Striped Sun|Streifensonne|Sol a rayas|Soleil rayé|Sol listrado|Полосатое солнце",
+    desc: "Altından pembeye çizgili bir gün batımı halkası, üstünde palmiyeler döner, kenarda turkuaz ışık nefes alır.|A striped gold-to-pink sunset ring with palms turning over it and a teal glow breathing on the edge.|Ein gestreifter Sonnenuntergangsring von Gold bis Rosa, darüber Palmen, am Rand atmet türkises Licht.|Un aro de ocaso a rayas de oro a rosa, con palmeras que giran y una luz turquesa en el borde.|Un anneau de couchant rayé de l'or au rose, des palmiers qui tournent et une lueur turquoise au bord.|Um anel de pôr do sol listrado do dourado ao rosa, com palmeiras girando e luz turquesa na borda.|Полосатое закатное кольцо от золота к розовому, по нему кружат пальмы, по краю дышит бирюзовый свет." },
+  { slug: "piksel-yildizlar", set: "piksel-kale", rarity: "mythic",
+    name: "Piksel Yıldızlar|Pixel Stars|Pixelsterne|Estrellas de píxeles|Étoiles pixel|Estrelas de pixels|Пиксельные звёзды",
+    desc: "Kireç yeşili ve altın piksel yıldızlar mor kale halkasında adım adım döner.|Lime and gold pixel stars step around a violet castle ring.|Limettengrüne und goldene Pixelsterne laufen schrittweise um einen violetten Burgring.|Estrellas de píxeles lima y doradas avanzan a pasos por un aro violeta de castillo.|Des étoiles pixel citron vert et or avancent pas à pas sur un anneau de château violet.|Estrelas de pixels lima e douradas avançam em passos num anel violeta de castelo.|Лаймовые и золотые пиксельные звёзды шагают по фиолетовому кольцу крепости." },
+  { slug: "saat-balans", set: "saat-dislisi", rarity: "legendary",
+    name: "Balans Salınımı|Balance Swing|Unruhschwung|Vaivén del volante|Balancier|Balanço do volante|Качание баланса",
+    desc: "Pirinç bir balans çarkı yeşil pas kadranda sağa sola salınır, içeride bir eşapman dişlisi tıkır tıkır döner.|A brass balance wheel swings on a verdigris dial while an escape wheel ticks round inside.|Eine Messingunruh schwingt auf einem Grünspan-Zifferblatt, innen tickt ein Hemmungsrad.|Un volante de latón oscila sobre una esfera de cardenillo mientras una rueda de escape avanza dentro.|Un balancier de laiton oscille sur un cadran vert-de-gris, une roue d'échappement tourne au tic-tac.|Um volante de latão oscila num mostrador de azinhavre enquanto uma roda de escape avança por dentro.|Латунный баланс качается на патиновом циферблате, внутри тикает спусковое колесо." },
 ];
 
 const AVATAR = TEXT.map((t) => {

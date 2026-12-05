@@ -130,4 +130,13 @@ for (const [name, serverVoice] of Object.entries(cases)) {
   const empty = render({ channel: localized, server, me, serverVoice: { ...base, voiceStatesByServer: {} } });
   assert.match(empty, /class="conv-start-title"[^>]*>Chat Room</, "empty room title uses the localized channel name");
 }
+// The backend gives every seat stageRole "speaker", plain voice rooms too (owner report
+// Dec 2026: "Konusmaci" under every user). The badge belongs to stage channels only.
+{
+  const { readFileSync } = await import("node:fs");
+  const panel = readFileSync(join(here, "ServerVoicePanel.jsx"), "utf8");
+  const side = readFileSync(join(here, "ServersSidebar.jsx"), "utf8");
+  assert.match(panel, /isStage && [^\n]*stageRole === "speaker"|isStage && isSpeaker/, "voice tile speaker badge is stage-only");
+  assert.match(side, /isStage=\{channel\.type === "stage"\}/, "sidebar row learns whether the room is a stage");
+}
 console.log(`ServerVoicePanel.render.selftest ok (${Object.keys(cases).length + 1} states)`);

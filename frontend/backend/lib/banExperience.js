@@ -406,6 +406,12 @@ async function insertAppeal(row) {
     if (isMissingTable(error)) throw appealsUnavailableError();
     throw new Error(error.message || "Could not save the appeal.");
   }
+  // Yönetici bildirimleri: moderation holders hear about a new appeal.
+  try {
+    require("./adminNotify").emit("appealNew", { ref: data?.id || null });
+  } catch {
+    /* never blocks the appeal */
+  }
   return data;
 }
 

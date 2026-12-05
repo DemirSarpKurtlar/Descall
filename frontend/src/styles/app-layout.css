@@ -1412,8 +1412,8 @@ html.gd-lite .rail-tooltip {
 .chat-panel-shell.is-members-docked > .members-panel {
   position: relative;
   inset: auto;
-  flex: 0 0 260px;
-  width: 260px;
+  flex: 0 0 var(--members-panel-w, clamp(264px, 18vw, 320px));
+  width: var(--members-panel-w, clamp(264px, 18vw, 320px));
   height: auto;
   max-height: none;
   align-self: stretch;

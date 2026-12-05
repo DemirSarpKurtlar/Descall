@@ -622,6 +622,459 @@ const SCENES = {
     return { defs, body };
   },
 
+  // ---------- set themes 17-24 (December 2026) ----------
+  bioglow(p, R) {
+    const ex = p.extra || p.light;
+    const defs =
+      lin("s", [[0, mix(p.dark, p.mid, 0.75)], [0.45, mix(p.dark, p.mid, 0.3)], [1, mix(p.dark, "#000000", 0.45)]]) +
+      rad("bc", [[0, "#ffffff", 0.95], [0.3, p.light, 0.9], [0.7, p.accent, 0.75], [1, p.accent, 0.2]], 0.5, 0.3, 0.75) +
+      rad("bm", [[0, "#ffffff", 0.95], [0.3, mix(ex, "#ffffff", 0.5), 0.9], [0.7, ex, 0.75], [1, ex, 0.2]], 0.5, 0.3, 0.75) +
+      rad("gc", [[0, p.accent, 0.45], [1, p.accent, 0]]) +
+      rad("gm", [[0, ex, 0.4], [1, ex, 0]]) +
+      blur("b20", 20) + blur("gl", 1.2);
+    let body = `<rect width="${W}" height="${H}" fill="url(#s)"/>`;
+    body += `<ellipse cx="90" cy="-10" rx="230" ry="80" fill="${p.mid}" opacity=".6" filter="url(#b20)"/><ellipse cx="330" cy="300" rx="160" ry="60" fill="${ex}" opacity=".12" filter="url(#b20)"/>`;
+    // Plankton drifting in three soft streams; the middle stays clear for the face.
+    for (let s = 0; s < 3; s++) {
+      const y0 = [58, 150, 244][s];
+      const amp = [16, 30, 12][s];
+      const ph = R() * 6;
+      for (let i = 0; i < 44; i++) {
+        const t = i / 43;
+        const x = -10 + t * 420;
+        const y = y0 + Math.sin(t * Math.PI * 2.4 + ph) * amp + (R() - 0.5) * 14;
+        const r = 0.5 + R() * 1.5;
+        const c = R() > 0.62 ? ex : p.accent;
+        const op = 0.35 + R() * 0.6;
+        if (Math.abs(x - 200) < 78 && Math.abs(y - 140) < 72) continue;
+        body += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="${c}" opacity="${f(op)}" filter="url(#gl)"/>`;
+      }
+    }
+    // Jellyfish: lit bell, frilled arms, long tentacles.
+    const jelly = (x, y, s, bell, glow, c) => {
+      let g = `<g transform="translate(${x} ${y}) scale(${s})"><circle cy="6" r="38" fill="url(#${glow})"/>`;
+      for (const k of [-15, -8, -1, 6, 13]) g += `<path d="M${k} 7 C${k - 6} 20 ${k + 6} 32 ${k} 46 S${k - 5} 62 ${k + 2} 74" stroke="${c}" stroke-width="1.1" fill="none" opacity=".55" stroke-linecap="round"/>`;
+      g += `<path d="M-5 8 C-9 22 -1 30 -6 44 M4 8 C9 20 1 30 6 42" stroke="${mix(c, "#ffffff", 0.4)}" stroke-width="2.6" fill="none" opacity=".45" stroke-linecap="round"/>`;
+      g += `<path d="M-21 5 C-21 -23 21 -23 21 5 C15 9 7 6 0 9 C-7 6 -15 9 -21 5Z" fill="url(#${bell})"/>`;
+      g += `<path d="M-13 3 C-12 -11 12 -11 13 3" stroke="#ffffff" stroke-opacity=".5" stroke-width="1.1" fill="none"/><path d="M-7 -12 C-4 -16 4 -16 7 -12" stroke="#ffffff" stroke-opacity=".85" stroke-width="1.5" fill="none" stroke-linecap="round"/>`;
+      return g + "</g>";
+    };
+    body += jelly(334, 64, 1.45, "bc", "gc", p.accent) + jelly(60, 186, 1.05, "bm", "gm", ex) + jelly(376, 206, 0.62, "bm", "gm", ex) + jelly(40, 46, 0.5, "bc", "gc", p.accent);
+    // Seabed with glowing tube anemones.
+    body += `<path d="${ridge(276, 8, 1.6, 0.8, R)}" fill="${mix(p.dark, "#000000", 0.5)}"/>`;
+    for (const [x, h, c] of [[104, 30, p.accent], [118, 44, ex], [132, 26, p.accent], [268, 34, ex], [284, 48, p.accent], [300, 28, ex]]) {
+      body += `<path d="M${x} 284 Q${x + 4} ${284 - h / 2} ${x} ${284 - h}" stroke="${mix(c, p.dark, 0.45)}" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="${x}" cy="${284 - h}" r="6" fill="${c}" opacity=".35" filter="url(#gl)"/><circle cx="${x}" cy="${284 - h}" r="2.4" fill="${mix(c, "#ffffff", 0.5)}"/>`;
+    }
+    return { defs, body };
+  },
+
+  dawnballoons(p, R) {
+    const defs =
+      lin("s", [[0, p.dark], [0.4, p.mid], [0.74, mix(p.mid, p.accent, 0.62)], [1, p.light]]) +
+      rad("sun", [[0, "#ffffff"], [0.22, p.light], [0.55, p.accent, 0.55], [1, p.accent, 0]]) +
+      lin("far", [[0, mix(p.mid, p.light, 0.45)], [1, mix(p.mid, p.accent, 0.4)]]) +
+      lin("mid", [[0, mix(p.mid, p.dark, 0.25)], [1, mix(p.dark, p.mid, 0.3)]]) +
+      lin("near", [[0, mix(p.dark, p.mid, 0.2)], [1, mix(p.dark, "#000000", 0.35)]]) +
+      rad("fl", [[0, "#ffffff"], [0.3, "#ffe7a3"], [0.65, p.accent, 0.55], [1, p.accent, 0]]) +
+      blur("b12", 12) + blur("b4", 4);
+    let body = `<rect width="${W}" height="${H}" fill="url(#s)"/>`;
+    body += starField(R, 14, { colors: ["#ffffff"], yMax: 56, maxR: 0.8 });
+    body += `<circle cx="128" cy="232" r="120" fill="url(#sun)"/>`;
+    body += `<ellipse cx="200" cy="206" rx="260" ry="14" fill="${p.light}" opacity=".22" filter="url(#b12)"/>`;
+    // Three layers of rock chimneys in the morning haze.
+    const chim = (x, base, h, w, fill) =>
+      `<path d="M${f(x - w)} ${base} C${f(x - w * 0.85)} ${f(base - h * 0.55)} ${f(x - w * 0.4)} ${f(base - h)} ${f(x)} ${f(base - h)} C${f(x + w * 0.4)} ${f(base - h)} ${f(x + w * 0.85)} ${f(base - h * 0.55)} ${f(x + w)} ${base}Z" fill="${fill}"/>`;
+    body += `<path d="${ridge(222, 6, 2.6, 1.1, R)}" fill="url(#far)" opacity=".8"/>`;
+    for (const [x, h, w] of [[30, 34, 10], [60, 22, 8], [168, 26, 9], [236, 30, 9], [262, 18, 7], [318, 36, 10], [356, 24, 8]]) body += chim(x, 226, h, w, "url(#far)");
+    body += `<path d="${ridge(248, 8, 1.8, 2.2, R)}" fill="url(#mid)"/>`;
+    for (const [x, h, w] of [[16, 70, 20], [92, 44, 14], [304, 52, 16], [384, 82, 22]]) body += chim(x, 256, h, w, "url(#mid)");
+    body += `<path d="${ridge(276, 6, 1.4, 0.2, R)}" fill="url(#near)"/>`;
+    body += `<rect x="12" y="212" width="5" height="8" rx="2.5" fill="${p.light}" opacity=".85"/><rect x="380" y="200" width="5" height="8" rx="2.5" fill="${p.light}" opacity=".8"/><rect x="300" y="230" width="4" height="7" rx="2" fill="${p.light}" opacity=".7"/>`;
+    // Striped balloons; the near ones have their burner lit.
+    const env = (k) => `M0 -26 C${f(16 * k)} -26 ${f(22 * k)} -12 ${f(18 * k)} 0 C${f(15 * k)} 9 ${f(7 * k)} 14 ${f(4 * k)} 20 L${f(-4 * k)} 20 C${f(-7 * k)} 14 ${f(-15 * k)} 9 ${f(-18 * k)} 0 C${f(-22 * k)} -12 ${f(-16 * k)} -26 0 -26Z`;
+    const balloon = (x, y, s, a, b, lit) => {
+      let g = `<g transform="translate(${x} ${y}) scale(${s})">`;
+      if (lit) g += `<circle cy="16" r="20" fill="url(#fl)" opacity=".9"/>`;
+      g += `<path d="${env(1)}" fill="${a}"/><path d="${env(0.68)}" fill="${b}"/><path d="${env(0.34)}" fill="${a}"/>`;
+      g += `<path d="M-19.6 -6 C-8 -2 8 -2 19.6 -6" stroke="${mix(a, p.dark, 0.35)}" stroke-width="1.6" fill="none" opacity=".55"/>`;
+      g += `<path d="M-11 -21 C-6 -25 6 -25 11 -21" stroke="#ffffff" stroke-opacity=".55" stroke-width="1.3" fill="none" stroke-linecap="round"/>`;
+      if (lit) g += `<ellipse cy="14" rx="7" ry="3.4" fill="#ffe7a3" opacity=".55" filter="url(#b4)"/><path d="M0 12 C3 15 2 19 0 21 C-2 19 -3 15 0 12Z" fill="#fff3c8"/>`;
+      g += `<path d="M-4 20 L-3.4 27 M4 20 L3.4 27" stroke="${p.dark}" stroke-width=".8"/><rect x="-4" y="27" width="8" height="6" rx="1.2" fill="${mix(p.dark, p.accent, 0.35)}"/>`;
+      return g + "</g>";
+    };
+    body += balloon(70, 84, 2.2, p.accent, p.light, true) + balloon(318, 58, 1.05, mix(p.mid, p.accent, 0.5), p.light, true) + balloon(366, 128, 0.62, p.light, p.accent, false) + balloon(250, 30, 0.45, p.accent, mix(p.light, "#ffffff", 0.3), false) + balloon(150, 40, 0.34, p.light, mix(p.mid, p.accent, 0.5), false);
+    return { defs, body };
+  },
+
+  winterwindow(p, R) {
+    const ex = p.extra || p.accent;
+    const night = mix(p.dark, "#1d3557", 0.55);
+    const needle = mix(p.mid, "#2f7a5a", 0.45);
+    const defs =
+      lin("s", [[0, p.dark], [0.6, night], [1, mix(night, "#8fb3c8", 0.35)]]) +
+      lin("sn", [[0, "#ffffff"], [1, mix(p.light, "#b8d4e3", 0.5)]]) +
+      rad("lh", [[0, "#fff2c8", 0.95], [0.25, p.accent, 0.6], [1, p.accent, 0]]) +
+      rad("fr", [[0, "#ffffff", 0.55], [0.6, "#e6f4ff", 0.18], [1, "#e6f4ff", 0]]) +
+      lin("wd", [[0, mix(ex, "#000000", 0.15)], [1, mix(ex, "#000000", 0.55)]]) +
+      blur("b10", 10);
+    let body = `<rect width="${W}" height="${H}" fill="url(#s)"/>`;
+    body += starField(R, 30, { colors: ["#ffffff", p.light], yMax: 140, maxR: 1 });
+    body += `<circle cx="322" cy="70" r="16" fill="${p.light}" opacity=".9"/><circle cx="322" cy="70" r="38" fill="${p.light}" opacity=".14" filter="url(#b10)"/>`;
+    body += `<path d="${ridge(214, 10, 1.6, 0.9, R)}" fill="${mix(night, "#ffffff", 0.35)}"/>`;
+    // Snowy pines.
+    const pine = (x, base, h, c) => {
+      let o = `<rect x="${f(x - 2)}" y="${f(base - 6)}" width="4" height="8" fill="${mix(c, "#000000", 0.5)}"/>`;
+      for (let k = 0; k < 3; k++) {
+        const top = base - h + k * h * 0.26;
+        const w = h * (0.2 + k * 0.1);
+        const b = top + h * 0.42;
+        o += `<path d="M${f(x)} ${f(top)} L${f(x + w)} ${f(b)} L${f(x - w)} ${f(b)}Z" fill="${c}"/><path d="M${f(x)} ${f(top)} L${f(x + w * 0.55)} ${f(top + h * 0.22)} Q${f(x)} ${f(top + h * 0.17)} ${f(x - w * 0.55)} ${f(top + h * 0.22)}Z" fill="#ffffff" opacity=".9"/>`;
+      }
+      return o;
+    };
+    for (const [x, b, h] of [[118, 230, 30], [40, 222, 60], [74, 226, 44], [282, 220, 50], [356, 224, 70], [388, 230, 46]]) body += pine(x, b, h, mix(p.mid, p.dark, 0.25));
+    // Cabin with a warm window.
+    body += `<path d="M296 236 L296 212 L314 198 L332 212 L332 236Z" fill="${mix(ex, p.dark, 0.5)}"/><path d="M292 213 L314 194 L336 213" stroke="#ffffff" stroke-width="4" fill="none" stroke-linejoin="round" stroke-linecap="round"/><rect x="307" y="216" width="12" height="10" fill="${p.accent}"/><rect x="307" y="216" width="12" height="10" fill="#fff2c8" opacity=".5"/><circle cx="313" cy="221" r="18" fill="url(#lh)" opacity=".6"/>`;
+    body += `<path d="${ridge(250, 8, 1.2, 2.4, R)}" fill="url(#sn)"/>`;
+    // Frost creeping in from the corners of the pane.
+    body += `<circle cx="0" cy="0" r="110" fill="url(#fr)"/><circle cx="400" cy="0" r="90" fill="url(#fr)"/><circle cx="0" cy="300" r="100" fill="url(#fr)"/><circle cx="400" cy="300" r="120" fill="url(#fr)"/>`;
+    const fern = (x, y, deg, l) => {
+      const a = (deg * Math.PI) / 180;
+      let o = `M${x} ${y} L${f(x + Math.cos(a) * l)} ${f(y + Math.sin(a) * l)}`;
+      for (let k = 1; k < 4; k++) {
+        const t = k / 4;
+        const px = x + Math.cos(a) * l * t;
+        const py = y + Math.sin(a) * l * t;
+        const bl = l * 0.28 * (1 - t * 0.5);
+        for (const s of [-1, 1]) o += ` M${f(px)} ${f(py)} L${f(px + Math.cos(a + s * 0.7) * bl)} ${f(py + Math.sin(a + s * 0.7) * bl)}`;
+      }
+      return o;
+    };
+    body += `<path d="${[fern(0, 0, 30, 70), fern(0, 0, 62, 60), fern(0, 8, 8, 50), fern(400, 0, 150, 60), fern(400, 0, 122, 52), fern(0, 300, -40, 60), fern(400, 300, -140, 70), fern(400, 300, -112, 56)].join(" ")}" stroke="#ffffff" stroke-width="1" fill="none" opacity=".45" stroke-linecap="round"/>`;
+    // Pine garland along the top with berries and a hanging lantern.
+    const q = (a, b, c, t) => [(1 - t) ** 2 * a[0] + 2 * (1 - t) * t * b[0] + t * t * c[0], (1 - t) ** 2 * a[1] + 2 * (1 - t) * t * b[1] + t * t * c[1]];
+    body += `<path d="M-10 10 Q100 40 200 22 Q300 6 410 24" stroke="${mix(p.mid, p.dark, 0.2)}" stroke-width="7" fill="none" stroke-linecap="round"/>`;
+    let ndl = "";
+    let berries = "";
+    let n = 0;
+    for (const [a, b, c] of [[[-10, 10], [100, 40], [200, 22]], [[200, 22], [300, 6], [410, 24]]]) {
+      for (let i = 0; i <= 20; i++) {
+        const [x, y] = q(a, b, c, i / 20);
+        const l = 7 + R() * 4;
+        ndl += `M${f(x)} ${f(y)} l${f(-l * 0.6)} ${f(-l * 0.7)}M${f(x)} ${f(y)} l${f(l * 0.5)} ${f(-l * 0.8)}M${f(x)} ${f(y)} l${f(-l * 0.55)} ${f(l * 0.75)}M${f(x)} ${f(y)} l${f(l * 0.6)} ${f(l * 0.7)}`;
+        n += 1;
+        if (n % 5 === 2) berries += `<circle cx="${f(x - 2)}" cy="${f(y + 3)}" r="2.6" fill="${mix(ex, "#ff4a5a", 0.55)}"/><circle cx="${f(x + 2.4)}" cy="${f(y + 1.6)}" r="2.2" fill="${mix(ex, "#ff4a5a", 0.4)}"/><circle cx="${f(x - 2.8)}" cy="${f(y + 2.2)}" r=".8" fill="#ffffff" opacity=".8"/>`;
+      }
+    }
+    body += `<path d="${ndl}" stroke="${needle}" stroke-width="1.6" stroke-linecap="round"/>${berries}`;
+    body += `<circle cx="44" cy="58" r="48" fill="url(#lh)"/><path d="M44 22 V42" stroke="#d8c7a8" stroke-width="1.2"/><path d="M36 42 H52 L50 46 H38Z" fill="${ex}"/><rect x="37" y="46" width="14" height="20" rx="2" fill="#ffd27a" stroke="${ex}" stroke-width="2"/><path d="M44 46 V66" stroke="${ex}" stroke-width="1.2"/><ellipse cx="44" cy="56" rx="3.2" ry="4.8" fill="#fff6ea"/><path d="M35 66 H53 L51 70 H37Z" fill="${ex}"/>`;
+    // Snowy window sill.
+    body += `<rect x="-10" y="284" width="420" height="20" fill="url(#wd)"/><path d="M-10 286 Q60 279 130 284 T270 283 T410 285 V288 H-10Z" fill="#ffffff" opacity=".9"/>`;
+    return { defs, body };
+  },
+
+  cherrydusk(p, R) {
+    const defs =
+      lin("s", [[0, p.dark], [0.5, mix(p.dark, p.mid, 0.75)], [0.82, mix(p.mid, p.accent, 0.55)], [1, mix(p.accent, p.light, 0.45)]]) +
+      lin("pt", [[0, p.light], [0.55, mix(p.accent, p.light, 0.35)], [1, p.accent]]) +
+      rad("mn", [[0, "#ffffff"], [0.6, p.light], [1, p.light, 0]]) +
+      blur("b12", 12);
+    let body = `<rect width="${W}" height="${H}" fill="url(#s)"/>`;
+    body += starField(R, 26, { colors: ["#ffffff", p.light], yMax: 120, maxR: 0.9 });
+    body += `<circle cx="292" cy="96" r="44" fill="${p.light}" opacity=".16" filter="url(#b12)"/><circle cx="292" cy="96" r="19" fill="url(#mn)"/>`;
+    body += `<path d="${ridge(238, 12, 1.3, 2.0, R)}" fill="${mix(p.mid, p.dark, 0.45)}" opacity=".9"/>`;
+    body += `<ellipse cx="200" cy="246" rx="240" ry="12" fill="${p.accent}" opacity=".16" filter="url(#b12)"/>`;
+    body += `<path d="${ridge(262, 8, 2.2, 0.6, R)}" fill="${mix(p.dark, "#000000", 0.25)}"/>`;
+    // Glow behind the two blossom clusters.
+    body += `<circle cx="84" cy="44" r="60" fill="${p.accent}" opacity=".14" filter="url(#b12)"/><circle cx="346" cy="150" r="56" fill="${p.accent}" opacity=".14" filter="url(#b12)"/>`;
+    // Branches from the top-left corner and the right edge.
+    const bark = mix(p.dark, "#000000", 0.35);
+    for (const [d, w] of [["M-14 40 C34 44 74 32 124 10", 8], ["M40 40 C58 60 80 70 112 74", 4], ["M84 30 C96 16 104 6 116 -6", 3.5], ["M10 42 C14 60 20 72 32 84", 3], ["M414 168 C370 160 336 140 300 118", 8], ["M360 158 C352 180 344 196 330 206", 4], ["M334 140 C340 124 346 112 360 100", 3.5], ["M392 166 C394 182 390 194 398 210", 3]]) {
+      body += `<path d="${d}" stroke="${bark}" stroke-width="${w}" fill="none" stroke-linecap="round"/>`;
+    }
+    const petal = "M0 0 C-4.4 -3 -5.6 -10 0 -13 C5.6 -10 4.4 -3 0 0Z";
+    const bloom = (x, y, s, rot) => {
+      let g = `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})">`;
+      for (let k = 0; k < 5; k++) g += `<path d="${petal}" transform="rotate(${k * 72})" fill="url(#pt)"/>`;
+      g += `<circle r="3" fill="${mix(p.light, "#ffffff", 0.4)}"/>`;
+      for (let k = 0; k < 5; k++) {
+        const a = ((k * 72 + 36) * Math.PI) / 180;
+        g += `<circle cx="${f(Math.cos(a) * 4.6)}" cy="${f(Math.sin(a) * 4.6)}" r=".9" fill="${mix(p.mid, p.accent, 0.3)}"/>`;
+      }
+      return g + "</g>";
+    };
+    const spots = [[112, 14, 1.3], [96, 24, 1], [126, 2, 0.8], [106, 72, 1.1], [86, 62, 0.8], [118, 80, 0.7], [60, 38, 1], [30, 46, 0.9], [34, 86, 1], [20, 70, 0.7], [112, -4, 0.9], [72, 28, 0.7],
+      [300, 118, 1.2], [316, 130, 0.9], [330, 206, 1.1], [346, 190, 0.8], [360, 100, 1], [350, 114, 0.7], [380, 166, 1], [396, 158, 0.8], [338, 146, 0.7], [398, 210, 0.9]];
+    for (const [x, y, s] of spots) body += bloom(x, y, s, Math.round(R() * 72));
+    // Petals drifting down, kept away from the face.
+    let fall = "";
+    for (let i = 0; i < 24; i++) {
+      const x = R() * W;
+      const y = 20 + R() * 260;
+      const s = 0.5 + R() * 0.45;
+      const rot = Math.round(R() * 360);
+      const op = 0.55 + R() * 0.4;
+      if (Math.abs(x - 200) < 80 && Math.abs(y - 140) < 74) continue;
+      fall += `<path d="M0 0 C-3 -2 -3.6 -6.4 0 -8.6 C3.6 -6.4 3 -2 0 0Z" transform="translate(${f(x)} ${f(y)}) rotate(${rot}) scale(${f(s)})" fill="${p.accent}" opacity="${f(op)}"/>`;
+    }
+    body += fall;
+    return { defs, body };
+  },
+
+  tilepanel(p, R) {
+    const ex = p.extra || "#2ab3b0";
+    const cream = p.light;
+    const defs =
+      lin("s", [[0, p.mid], [1, p.dark]], 0, 0, 0.4, 1) +
+      lin("gz", [[0, "#ffffff", 0], [0.5, "#ffffff", 0.16], [1, "#ffffff", 0]], 0, 0, 1, 1) +
+      lin("tr", [[0, mix(p.accent, "#ffffff", 0.25)], [1, mix(p.accent, "#000000", 0.2)]]) +
+      lin("lv", [[0, mix(ex, "#ffffff", 0.2)], [1, mix(ex, "#000000", 0.35)]]);
+    let body = `<rect width="${W}" height="${H}" fill="url(#s)"/>`;
+    // Tile joints.
+    let grid = "";
+    for (let x = 50; x < W; x += 50) grid += `M${x} 0V${H}`;
+    for (let y = 50; y < H; y += 50) grid += `M0 ${y}H${W}`;
+    body += `<path d="${grid}" stroke="${cream}" stroke-width="1" opacity=".14"/>`;
+    // Small cream rosettes at the tile corners, away from the face.
+    for (let x = 50; x < W; x += 100) {
+      for (let y = 50; y < H; y += 100) {
+        if (Math.abs(x - 200) < 90 && Math.abs(y - 150) < 70) continue;
+        body += `<path d="M${x} ${y - 7} L${x + 3} ${y} L${x} ${y + 7} L${x - 3} ${y}Z M${x - 7} ${y} L${x} ${y - 3} L${x + 7} ${y} L${x} ${y + 3}Z" fill="${cream}" opacity=".55"/><circle cx="${x}" cy="${y}" r="1.8" fill="${p.accent}"/>`;
+      }
+    }
+    // Border: a cream band with a red scroll and turquoise dots.
+    body += `<rect x="6" y="6" width="388" height="288" fill="none" stroke="${cream}" stroke-width="12"/><rect x="15" y="15" width="370" height="270" fill="none" stroke="${p.accent}" stroke-width="1.6"/>`;
+    body += `<path d="${waveLine(6, 2.4, 24, 0, 0, 400, 96)} ${waveLine(294, 2.4, 24, 0, 0, 400, 96)}" stroke="${p.accent}" stroke-width="1.4" fill="none"/>`;
+    let side = "";
+    for (const x0 of [6, 394]) {
+      for (let i = 0; i <= 72; i++) {
+        const y = (i / 72) * H;
+        side += `${i ? "L" : "M"}${f(x0 + Math.sin((i / 72) * Math.PI * 18) * 2.4)} ${f(y)}`;
+      }
+    }
+    body += `<path d="${side}" stroke="${p.accent}" stroke-width="1.4" fill="none"/>`;
+    let dots = "";
+    for (let x = 25; x < W; x += 25) dots += `<circle cx="${x}" cy="6" r="1.6" fill="${ex}"/><circle cx="${x}" cy="294" r="1.6" fill="${ex}"/>`;
+    body += dots;
+    // Corner medallions on top.
+    const medal = (cx, cy) => {
+      let o = `<circle cx="${cx}" cy="${cy}" r="44" fill="${cream}"/>`;
+      for (let k = 0; k < 16; k++) {
+        const a = (k / 16) * Math.PI * 2;
+        o += `<circle cx="${f(cx + Math.cos(a) * 38)}" cy="${f(cy + Math.sin(a) * 38)}" r="5.4" fill="${ex}"/>`;
+      }
+      o += `<circle cx="${cx}" cy="${cy}" r="30" fill="${p.accent}"/>`;
+      for (let k = 0; k < 8; k++) o += `<ellipse cx="${cx}" cy="${cy - 17}" rx="4.4" ry="10" fill="${cream}" transform="rotate(${k * 45} ${cx} ${cy})"/>`;
+      return o + `<circle cx="${cx}" cy="${cy}" r="8" fill="${p.dark}"/><circle cx="${cx}" cy="${cy}" r="3.4" fill="${cream}"/>`;
+    };
+    body += medal(0, 0) + medal(400, 0);
+    // Tulip sprays with saz leaves rising from the bottom corners.
+    const tulip = (x, y, s, rot) =>
+      `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})"><path d="M0 0 C-10 -6 -12 -24 -8 -40 C-5 -30 -3 -28 0 -42 C3 -28 5 -30 8 -40 C12 -24 10 -6 0 0Z" fill="url(#tr)"/><path d="M0 -4 C-3 -16 -3 -26 0 -36" stroke="${cream}" stroke-width="1.3" fill="none" opacity=".85"/><path d="M-6 -2 C-3 3 3 3 6 -2 L0 4Z" fill="${ex}"/></g>`;
+    const leaf = (x, y, s, rot) =>
+      `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})"><path d="M0 0 C20 -20 40 -60 34 -110 C26 -70 14 -40 0 0Z" fill="url(#lv)"/><path d="M2 -4 C18 -26 30 -60 32 -100" stroke="${cream}" stroke-width="1" fill="none" opacity=".5"/></g>`;
+    const blossom = (x, y, r) => {
+      let o = "";
+      for (let k = 0; k < 6; k++) o += `<ellipse cx="${x}" cy="${f(y - r * 0.6)}" rx="${f(r * 0.34)}" ry="${f(r * 0.6)}" fill="${cream}" transform="rotate(${k * 60} ${x} ${y})"/>`;
+      return o + `<circle cx="${x}" cy="${y}" r="${f(r * 0.34)}" fill="${p.accent}"/>`;
+    };
+    const spray =
+      `<path d="M8 0 C10 -40 20 -70 36 -104 M14 0 C24 -30 44 -52 72 -70 M4 0 C2 -26 -2 -44 6 -66" stroke="${mix(ex, "#000000", 0.25)}" stroke-width="2.6" fill="none" stroke-linecap="round"/>` +
+      leaf(20, 0, 0.95, 4) + leaf(10, 0, 0.7, -26) +
+      tulip(36, -102, 1.25, 12) + tulip(72, -68, 1.0, 38) + tulip(6, -64, 0.8, -12) +
+      blossom(52, -30, 9) + blossom(84, -22, 6);
+    body += `<g transform="translate(22 288)">${spray}</g><g transform="translate(378 288) scale(-1 1)">${spray}</g>`;
+    // Glaze gleam.
+    body += `<rect width="${W}" height="${H}" fill="url(#gz)"/>`;
+    return { defs, body };
+  },
+
+  coastroad(p, R) {
+    const ex = p.extra || p.light;
+    const hz = 190;
+    const vx = 286;
+    const cy = 150;
+    const sr = 64;
+    let clip = `<rect x="${vx - sr}" y="${cy - sr}" width="${sr * 2}" height="${sr - 4}"/>`;
+    let y = cy - 4;
+    for (let k = 0; y < hz; k++) {
+      const h = Math.max(2, 8 - k * 1.3);
+      y += 2 + k * 1.2;
+      clip += `<rect x="${vx - sr}" y="${f(y)}" width="${sr * 2}" height="${f(h)}"/>`;
+      y += h;
+    }
+    const defs =
+      lin("s", [[0, p.dark], [0.42, mix(p.dark, p.mid, 0.75)], [0.74, p.mid], [0.92, mix(p.mid, p.accent, 0.7)], [1, p.accent]]) +
+      lin("sun", [[0, p.light], [0.5, p.accent], [1, mix(p.accent, p.mid, 0.6)]]) +
+      lin("sea", [[0, mix(p.mid, p.dark, 0.35)], [1, mix(p.dark, "#000000", 0.3)]]) +
+      `<clipPath id="sc">${clip}</clipPath>` + blur("b14", 14) + blur("b3", 3);
+    let body = `<rect width="${W}" height="${hz}" fill="url(#s)"/>`;
+    body += starField(R, 30, { colors: ["#ffffff", p.light], yMax: 100, maxR: 1 });
+    body += `<circle cx="${vx}" cy="${cy}" r="110" fill="${p.accent}" opacity=".32" filter="url(#b14)"/><circle cx="${vx}" cy="${cy}" r="${sr}" fill="url(#sun)" clip-path="url(#sc)"/>`;
+    // Sea on the left, a road to the sun on the right.
+    body += `<path d="M-10 ${hz} H${vx - 3} L160 ${H} H-10Z" fill="url(#sea)"/><path d="M${vx + 3} ${hz} H410 V${H}Z" fill="${mix(p.dark, p.mid, 0.3)}"/>`;
+    for (let i = 0; i < 9; i++) {
+      const yy = hz + 5 + i * i * 1.3;
+      const len = 30 + i * 9;
+      const x0 = 40 + R() * 150 - i * 8;
+      body += `<path d="M${f(x0)} ${f(yy)} h${f(len)}" stroke="${i % 2 ? p.light : p.accent}" stroke-width="${f(1 + i * 0.25)}" opacity="${f(0.55 - i * 0.04)}" stroke-linecap="round"/>`;
+    }
+    body += `<path d="M${vx - 3} ${hz} H${vx + 3} L430 ${H} H160Z" fill="${mix(p.dark, "#000000", 0.25)}"/>`;
+    body += `<path d="M${vx - 3} ${hz} L160 ${H} M${vx + 3} ${hz} L430 ${H}" stroke="${ex}" stroke-width="1.6" opacity=".85"/>`;
+    let dash = "";
+    for (const [a, b] of [[0.06, 0.1], [0.17, 0.24], [0.33, 0.44], [0.56, 0.72], [0.86, 1]]) {
+      dash += `<path d="M${f(vx + 20 * a)} ${f(hz + (H - hz) * a)} L${f(vx + 20 * b)} ${f(hz + (H - hz) * b)}" stroke="${p.light}" stroke-width="${f(1 + b * 4)}" opacity=".8"/>`;
+    }
+    body += dash;
+    body += `<path d="M-10 ${hz}H410" stroke="${ex}" stroke-width="5" opacity=".35" filter="url(#b3)"/><path d="M-10 ${hz}H410" stroke="${ex}" stroke-width="1.2"/>`;
+    // Palm silhouettes at the edges.
+    const ink = mix(p.dark, "#000000", 0.15);
+    const palm = (bx, by, cx, cyy, s) => {
+      let o = `<path d="M${bx} ${by} Q${f((bx + cx) / 2 + 16 * s)} ${f((by + cyy) / 2)} ${cx} ${cyy}" stroke="${ink}" stroke-width="${f(8 * s)}" fill="none" stroke-linecap="round"/>`;
+      for (const deg of [-170, -140, -105, -70, -35, -5, 160, 25]) {
+        const a = (deg * Math.PI) / 180;
+        const l = 62 * s;
+        const tx = cx + Math.cos(a) * l;
+        const ty = cyy + Math.sin(a) * l + l * 0.3;
+        const c1x = cx + Math.cos(a) * l * 0.55;
+        const c1y = cyy + Math.sin(a) * l * 0.55 - l * 0.22;
+        o += `<path d="M${cx} ${cyy} Q${f(c1x)} ${f(c1y)} ${f(tx)} ${f(ty)} Q${f(c1x)} ${f(c1y + 10 * s)} ${cx} ${f(cyy + 4 * s)}Z" fill="${ink}"/>`;
+      }
+      return o;
+    };
+    body += palm(-6, 300, 62, 78, 1) + palm(40, 300, 84, 156, 0.62) + palm(412, 300, 362, 108, 0.86);
+    return { defs, body };
+  },
+
+  pixelcastle(p, R) {
+    const stone = mix(p.mid, p.dark, 0.55);
+    const stoneD = mix(p.dark, "#000000", 0.25);
+    const defs =
+      rad("tg", [[0, p.accent, 0.55], [1, p.accent, 0]]) +
+      rad("mg", [[0, p.light, 0.22], [1, p.light, 0]]) +
+      `<pattern id="dt" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#ffffff"/><rect x="4" y="4" width="4" height="4" fill="#ffffff"/></pattern>`;
+    let px = "";
+    // Stepped night sky with a dither row at every step.
+    for (let i = 0; i < 8; i++) px += `<rect y="${i * 32}" width="${W}" height="${i === 7 ? H - i * 32 : 32}" fill="${mix(p.dark, p.mid, i * 0.075)}"/>`;
+    for (let i = 1; i < 8; i++) px += `<rect y="${i * 32 - 8}" width="${W}" height="8" fill="url(#dt)" opacity=".05"/>`;
+    // Pixel stars.
+    for (let i = 0; i < 22; i++) {
+      const x = Math.floor(R() * 100) * 4;
+      const y = Math.floor(R() * 44) * 4;
+      const big = R() > 0.7;
+      const c = R() > 0.5 ? p.light : p.accent;
+      if (Math.abs(x - 200) < 80 && Math.abs(y - 140) < 70) continue;
+      px += big ? `<path d="M${x} ${y}h4v-4h4v4h4v4h-4v4h-4v-4h-4z" fill="${c}"/>` : `<rect x="${x}" y="${y}" width="4" height="4" fill="${c}" opacity=".8"/>`;
+    }
+    // Pixel moon.
+    let moon = "";
+    for (let dy = -6; dy <= 6; dy++) {
+      const hw = Math.round(Math.sqrt(36.5 - dy * dy));
+      moon += `M${316 - hw * 4} ${56 + dy * 4}h${hw * 8}v4h${-hw * 8}z`;
+    }
+    px += `<path d="${moon}" fill="#fff6d0"/><path d="M300 48h8v8h-8zM320 64h8v8h-8zM312 36h4v4h-4z" fill="#e8d9a8"/>`;
+    // Castle: wall with a gate, two towers, mortar lines.
+    let wall = `M0 232H400V300H0Z`;
+    for (let x = 72; x < 328; x += 24) wall += `M${x} 220h12v12h-12z`;
+    wall += `M0 132h72v100H0zM328 132h72v100h-72z`;
+    for (const x of [0, 28, 56, 328, 356, 384]) wall += `M${x} 120h16v12h-16z`;
+    px += `<path d="${wall}" fill="${stone}"/>`;
+    let mortar = "";
+    for (let yy = 144; yy < 300; yy += 16) {
+      if (yy >= 236) mortar += `M0 ${yy}H400`;
+      else mortar += `M0 ${yy}H72M328 ${yy}H400`;
+      for (let x = (yy / 16) % 2 ? 8 : 24; x < 400; x += 32) if (yy >= 236 || x < 72 || x > 328) mortar += `M${x} ${yy}v-16`;
+    }
+    px += `<path d="${mortar}" stroke="${stoneD}" stroke-width="2" opacity=".55"/>`;
+    px += `<path d="M168 300V256h8v-8h8v-4h32v4h8v8h8v44Z" fill="${stoneD}"/><path d="M180 252V300M192 246V300M204 246V300M216 246V300M228 256V300M168 268H232M168 284H232" stroke="${stone}" stroke-width="2"/>`;
+    px += `<rect x="32" y="156" width="8" height="16" fill="${p.accent}"/><rect x="360" y="156" width="8" height="16" fill="${p.accent}"/>`;
+    // Flags on the towers.
+    px += `<path d="M34 92h4v28h-4zM362 92h4v28h-4z" fill="${stoneD}"/><path d="M38 92h16v4h-4v4h4v4H38zM366 92h16v4h-4v4h4v4h-16z" fill="${p.light}"/>`;
+    // Grass.
+    let grass = `M0 288H400V300H0Z`;
+    for (let x = 0; x < 400; x += 12) grass += `M${x} 284h4v4h-4z`;
+    px += `<path d="${grass}" fill="${mix(p.light, "#000000", 0.35)}"/>`;
+    let body = `<g shape-rendering="crispEdges">${px}</g>`;
+    body += `<circle cx="316" cy="56" r="60" fill="url(#mg)"/>`;
+    // Torches beside the gate and on the towers.
+    const torches = [[148, 238], [252, 238], [20, 196], [380, 196]];
+    for (const [x, yy] of torches) body += `<circle cx="${x + 2}" cy="${yy - 6}" r="30" fill="url(#tg)"/>`;
+    let fl = "";
+    for (const [x, yy] of torches) fl += `<rect x="${x}" y="${yy}" width="4" height="12" fill="#6b4a2a"/><path d="M${x - 2} ${yy - 8}h8v8h-8z" fill="#ff9a2a"/><path d="M${x} ${yy - 12}h4v8h-4z" fill="${p.accent}"/><rect x="${x}" y="${yy - 4}" width="4" height="4" fill="#fff6d0"/>`;
+    body += `<g shape-rendering="crispEdges">${fl}</g>`;
+    return { defs, body };
+  },
+
+  clockwork(p, R) {
+    const jewel = "#c4384a";
+    const hole = mix(p.dark, "#000000", 0.25);
+    const defs =
+      lin("s", [[0, mix(p.dark, p.mid, 0.45)], [0.6, p.dark], [1, mix(p.dark, "#000000", 0.3)]], 0, 0, 1, 1) +
+      lin("br", [[0, p.light], [0.45, p.accent], [1, mix(p.accent, "#000000", 0.45)]], 0, 0, 1, 1) +
+      lin("br2", [[0, mix(p.accent, p.light, 0.3)], [1, mix(p.accent, "#000000", 0.55)]], 0, 0, 1, 1) +
+      rad("dg", [[0.55, p.mid, 0], [0.8, p.mid, 0.24], [1, p.mid, 0]]) + blur("b16", 16);
+    let body = `<rect width="${W}" height="${H}" fill="url(#s)"/>`;
+    body += `<circle cx="200" cy="150" r="190" fill="url(#dg)"/>`;
+    // Dial ring with minute ticks around the avatar.
+    let minor = "";
+    let major = "";
+    for (let i = 0; i < 60; i++) {
+      const a = (i / 60) * Math.PI * 2;
+      const big = i % 5 === 0;
+      const r0 = big ? 118 : 124;
+      const seg = `M${f(200 + Math.cos(a) * r0)} ${f(150 + Math.sin(a) * r0)} L${f(200 + Math.cos(a) * 132)} ${f(150 + Math.sin(a) * 132)}`;
+      if (big) major += seg;
+      else minor += seg;
+    }
+    body += `<circle cx="200" cy="150" r="136" fill="none" stroke="${p.accent}" stroke-width="1.2" opacity=".45"/><circle cx="200" cy="150" r="114" fill="none" stroke="${p.accent}" stroke-width=".8" opacity=".25"/>`;
+    body += `<path d="${minor}" stroke="${p.light}" stroke-width="1" opacity=".35"/><path d="${major}" stroke="${p.accent}" stroke-width="3" opacity=".75"/>`;
+    // Brass gears with spokes and a jewel in the hub.
+    const gear = (cx, cy, r, n, fill, rot) => {
+      const st = (Math.PI * 2) / n;
+      const ro = r + r * 0.12 + 2;
+      let d = "";
+      for (let i = 0; i < n; i++) {
+        const a = i * st + (rot * Math.PI) / 180;
+        const pts = [[r, a - st * 0.28], [ro, a - st * 0.17], [ro, a + st * 0.17], [r, a + st * 0.28]];
+        d += pts.map(([rr, aa], k) => `${i || k ? "L" : "M"}${f(cx + Math.cos(aa) * rr)} ${f(cy + Math.sin(aa) * rr)}`).join("");
+      }
+      const ri = r * 0.78;
+      const rh = r * 0.3;
+      const hw = r * 0.07;
+      let o = `<path d="${d}Z" fill="${fill}"/><circle cx="${cx}" cy="${cy}" r="${f(ri)}" fill="${hole}"/>`;
+      for (let k = 0; k < 5; k++) {
+        const a = (k / 5) * Math.PI * 2 + (rot * Math.PI) / 180;
+        const ah = hw / rh;
+        const ai = hw / ri;
+        o += `<path d="M${f(cx + Math.cos(a - ah) * rh)} ${f(cy + Math.sin(a - ah) * rh)} L${f(cx + Math.cos(a - ai) * (ri + 1))} ${f(cy + Math.sin(a - ai) * (ri + 1))} L${f(cx + Math.cos(a + ai) * (ri + 1))} ${f(cy + Math.sin(a + ai) * (ri + 1))} L${f(cx + Math.cos(a + ah) * rh)} ${f(cy + Math.sin(a + ah) * rh)}Z" fill="${fill}"/>`;
+      }
+      return o + `<circle cx="${cx}" cy="${cy}" r="${f(rh)}" fill="${fill}"/><circle cx="${cx}" cy="${cy}" r="${f(rh * 0.5)}" fill="${hole}"/><circle cx="${cx}" cy="${cy}" r="${f(Math.max(1.6, rh * 0.28))}" fill="${jewel}"/>`;
+    };
+    body += gear(22, 34, 78, 22, "url(#br)", 4) + gear(62, 145, 34, 12, "url(#br2)", 10) + gear(372, 268, 70, 20, "url(#br)", 0) + gear(276, 233, 26, 10, "url(#br2)", 8) + gear(288, 40, 14, 10, "url(#br2)", 0);
+    // Balance wheel with its hairspring.
+    const bx = 342;
+    const by = 92;
+    body += `<circle cx="${bx}" cy="${by}" r="40" fill="${p.accent}" opacity=".18" filter="url(#b16)"/><circle cx="${bx}" cy="${by}" r="34" fill="none" stroke="url(#br)" stroke-width="5"/>`;
+    for (let k = 0; k < 3; k++) {
+      const a = (k / 3) * Math.PI * 2 - Math.PI / 2;
+      body += `<path d="M${bx} ${by} L${f(bx + Math.cos(a) * 32)} ${f(by + Math.sin(a) * 32)}" stroke="url(#br2)" stroke-width="3" stroke-linecap="round"/>`;
+    }
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2;
+      body += `<circle cx="${f(bx + Math.cos(a) * 34)}" cy="${f(by + Math.sin(a) * 34)}" r="2.2" fill="${p.light}"/>`;
+    }
+    let spring = "";
+    for (let i = 0; i <= 70; i++) {
+      const t = (i / 70) * Math.PI * 2 * 3.6;
+      const r = 3 + (t / (Math.PI * 2)) * 4.2;
+      spring += `${i ? "L" : "M"}${f(bx + Math.cos(t) * r)} ${f(by + Math.sin(t) * r)}`;
+    }
+    body += `<path d="${spring}" stroke="${p.light}" stroke-width=".9" fill="none" opacity=".85"/><circle cx="${bx}" cy="${by}" r="3" fill="${jewel}"/>`;
+    // Screws.
+    for (const [x, y] of [[388, 14], [14, 286], [132, 16]]) body += `<circle cx="${x}" cy="${y}" r="5" fill="url(#br2)"/><path d="M${x - 3.4} ${y - 1.2} L${x + 3.4} ${y + 1.2}" stroke="${hole}" stroke-width="1.4"/>`;
+    return { defs, body };
+  },
+
   // ---------- single-item scenes ----------
   ebru(p, R) {
     const defs = lin("s", [[0, p.dark], [1, mix(p.dark, p.mid, 0.25)]]) + blur("b2", 0.6);
@@ -1241,6 +1694,15 @@ export const VOICE_TILE_DESIGNS = {
   "vt-lav-akisi": { scene: "lava", pal: ["#120404", "#5a0e0e", "#ff3d00", "#ffb000"], ring: "#ff6a00", anim: "rise", fx: "embers" },
   "vt-inci-kiyisi": { scene: "pearl", pal: ["#0d1a22", "#3e6f80", "#ffc6d6", "#f6efe7"], ring: "#ffd8e4", anim: "sweep", fx: "sparkle" },
   "vt-yildiz-tozu": { scene: "stardust", pal: ["#05030f", "#2b1f6e", "#c6b7ff", "#ffe9a8", "#ffe9a8"], ring: "#c6b7ff", anim: "twinkle", fx: "sparkle" },
+  // set themes 17-24 (December 2026)
+  "vt-derin-isilti": { scene: "bioglow", pal: ["#04121c", "#0a3d4a", "#2ff5e6", "#b8fff8", "#ff8ae6"], ring: "#2ff5e6", anim: "rise", fx: "motes" },
+  "vt-kapadokya-safagi": { scene: "dawnballoons", pal: ["#2e2142", "#6a3866", "#ffb38a", "#ffe4cc"], ring: "#ffb38a", anim: "drift", fx: "dust" },
+  "vt-kar-feneri": { scene: "winterwindow", pal: ["#0b1a24", "#173d31", "#ffb54a", "#fff6ea", "#7a1c2c"], ring: "#ffb54a", anim: "fall", fx: "snow" },
+  "vt-kiraz-alacasi": { scene: "cherrydusk", pal: ["#1c1a48", "#7a2e62", "#f49ac1", "#fff0e0"], ring: "#f49ac1", anim: "fall", fx: "motes" },
+  "vt-lale-cini": { scene: "tilepanel", pal: ["#0e1d4a", "#1f52b8", "#e2452f", "#fbf5e6", "#2ab3b0"], ring: "#ff7a63", anim: "sweep", fx: null },
+  "vt-neon-sahil": { scene: "coastroad", pal: ["#1c0b33", "#8c1f52", "#ff9a3c", "#ffcf6a", "#4ff0d8"], ring: "#4ff0d8", anim: "sweep", fx: "motes" },
+  "vt-piksel-kale": { scene: "pixelcastle", pal: ["#12133a", "#5b2bb0", "#ffcf4a", "#a6f23a"], ring: "#a6f23a", anim: "rise", fx: "embers" },
+  "vt-saat-dislisi": { scene: "clockwork", pal: ["#0d1415", "#1f6f66", "#d9a441", "#ffe6b0"], ring: "#d9a441", anim: "sweep", fx: "dust" },
   // singles
   "vt-ebru-aksami": { scene: "ebru", pal: ["#0d1b2a", "#1f6f78", "#e07a5f", "#f2cc8f"], ring: "#f2cc8f", anim: "none", fx: null },
   "vt-iznik-cinisi": { scene: "cini", pal: ["#0a1838", "#1d4fa8", "#2ec4b6", "#f4f1e8", "#e4573d"], ring: "#2ec4b6", anim: "sweep", fx: null },

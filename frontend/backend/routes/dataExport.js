@@ -76,6 +76,8 @@ router.post("/data-export", requireAuth, async (req, res) => {
     }
     recordFailure(`export:${id}`, EXPORTS);
     const { filename, data } = await buildExport(id, { requestedBy: "self", lang: requestLang(req, "tr") });
+    // KVKK talepleri log (fire-and-forget).
+    require("../lib/privacyRequests").noteExport({ userId: id, by: "self", username: req.user.username || null });
     res.set("Cache-Control", "no-store");
     res.set("Content-Disposition", `attachment; filename="${filename}"`);
     return res.json(data);

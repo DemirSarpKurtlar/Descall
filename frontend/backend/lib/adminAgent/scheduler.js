@@ -98,9 +98,11 @@ function start({ getIo } = {}) {
   if (timer) return;
   if (typeof getIo === "function") getIoRef = getIo;
   // Hybrid server: plans and scheduled tasks run once per cluster, on the leader.
+  const job = require("../opsJobs").job("adminAgentScheduler", { everyMs: TICK_MS, where: "leader" });
   const leaderTick = () => {
-    if (!require("../cluster").isLeader()) return;
-    tick().catch(() => {});
+    if (!job.gate({ leader: true })) return;
+    if (busy) return job.skip("busy");
+    job.run(() => tick(), { onError: () => {} });
   };
   timer = setInterval(leaderTick, TICK_MS);
   timer.unref?.();

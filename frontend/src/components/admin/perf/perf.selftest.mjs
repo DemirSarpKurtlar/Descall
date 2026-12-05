@@ -97,7 +97,7 @@ const rd = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 const panel = rd("../AdminPanel.jsx");
 assert.match(panel, /\{ id: "perf", label: "perfAdmin\.title", icon: Gauge, badgeTone: "red", newLabel: "perfAdmin\.new" \}/);
 assert.match(panel, /tab === "perf" && <AdminPerf /);
-assert.match(rd("../adminNav.js"), /"errors", "perf", "audit"/, "menu: Hata Kayıtları, Performans, İşlem kaydı (draft order)");
+assert.match(rd("../adminNav.js"), /"errors", (?:"voiceQuality", )?"perf", "audit"/, "menu: Hata Kayıtları, Performans, İşlem kaydı (draft order)");
 assert.match(rd("../../../../backend/lib/adminPermissions.js"), /\[\/\^\\\/perf\(\\\/\|\$\)\/, "perf"\]/);
 const main = rd("./AdminPerf.jsx");
 assert.match(main, /from "\.\.\/audit\/AuditUi\.jsx"/, "İşlem kaydı Konsol kit");

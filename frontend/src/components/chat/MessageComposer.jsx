@@ -37,7 +37,9 @@ import { getComposerInput, registerComposerInput } from "../../lib/composerFocus
 import { composerDeviceClass, maxComposerHeight, composerHeight, shouldSendOnEnter, isImeEnter, shouldSendOnLineBreakInput, heldBoxHeight } from "../../lib/composerGrow";
 import { setActivityFlag } from "../../lib/updateTiming";
 import { EMOJI_CATEGORIES } from "../../lib/emojiCatalog";
-import { DESCALL_EMOJI, DESCALL_STICKERS } from "../../lib/descallStickers";
+import { DESCALL_EMOJI, DESCALL_STICKERS, HELLO_STICKER_TOKEN } from "../../lib/descallStickers";
+
+const waveSticker = DESCALL_STICKERS.find((st) => st.token === HELLO_STICKER_TOKEN) || null;
 import { draftKeyFor, readDraft, writeDraft, setDraftOwner } from "../../lib/messageDrafts";
 import { channelDisplayName } from "../../lib/serverL10n.js";
 import { CHAT_UPLOAD_MAX_MB, checkChatFile, uploadChatFile, uploadErrorKey } from "../../lib/chatUpload";
@@ -117,6 +119,8 @@ function MessageComposer({
   me = null,
   onlineUsers = [],
   recentMessages = [],
+  // Emoji panel "Dürt" quick button: (onSent) => element, only for a 1:1 friend DM (ChatPanel).
+  pokeQuick = null,
 }) {
   const { t, locale } = useLocale();
   const { toast } = useToast();
@@ -1950,6 +1954,16 @@ function MessageComposer({
             <div className="emoji-picker-body">
               {/* Descall logo emoji (inserted as text) and stickers (sent at once), messaging phase 4. */}
               <div className="emoji-category ds-picker" data-testid="ds-picker">
+                {/* Quick row (owner pick B): Dürt (1:1 friend DM only, counts for the streak) and Selam ver. */}
+                <div className={`ds-quick${pokeQuick ? "" : " is-single"}`} data-testid="ds-quick">
+                  {pokeQuick ? pokeQuick(() => setShowEmojiPicker(false)) : null}
+                  {waveSticker ? (
+                    <button type="button" className="ds-quick-btn is-wave" onClick={() => sendSticker(waveSticker)} disabled={disabled || slowmodeBlocked || Boolean(editing)} title={t("msg4.stickers.sayHi")} aria-label={t("msg4.stickers.sayHi")} data-testid="ds-quick-wave">
+                      <img src={waveSticker.src} alt="" draggable={false} />
+                      <span className="ds-quick-l">{t("msg4.stickers.sayHi")}</span>
+                    </button>
+                  ) : null}
+                </div>
                 <span className="emoji-category-name">{t("msg4.stickers.emojiTitle")}</span>
                 <div className="emoji-grid">
                   {DESCALL_EMOJI.map((em) => (

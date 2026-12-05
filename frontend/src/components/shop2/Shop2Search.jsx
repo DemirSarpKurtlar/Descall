@@ -45,7 +45,8 @@ export default function Shop2Search({ onClose }) {
     }
     for (const it of s2.data.wishlist) if (matchItem(it)) push({ key: `i${it.id}`, kind: "wish", item: it, price: it.price_descoin });
     if (n) for (const row of s2.inventory) if (row.item && matchItem(row.item)) push({ key: `i${row.item.id}`, kind: "owned", item: row.item });
-    if (n && catalog) for (const it of catalog) if (!s2.owned.has(it.id) && matchItem(it)) push({ key: `i${it.id}`, kind: "catalog", item: it, price: it.price_descoin });
+    // `onSale === false`: a piece of a set outside this rotation period (not sold anywhere).
+    if (n && catalog) for (const it of catalog) if (!s2.owned.has(it.id) && it.onSale !== false && matchItem(it)) push({ key: `i${it.id}`, kind: "catalog", item: it, price: it.price_descoin });
     return out.slice(0, 14);
   }, [q, s2, t, catalog]);
   // Keyboard: arrows move the active result, Enter opens it (combobox pattern on the input).

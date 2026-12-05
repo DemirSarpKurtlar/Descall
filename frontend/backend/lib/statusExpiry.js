@@ -27,15 +27,11 @@ async function runOnce({ io, getDb, now } = {}) {
 
 function start({ getIo }) {
   if (timer) return;
+  // Leader only, breaker-aware; lib/opsJobs.js records the skips.
+  const job = require("./opsJobs").job("statusExpiry", { everyMs: EVERY_MS, where: "leader" });
   timer = setInterval(() => {
-    try {
-      const cluster = require("./cluster");
-      if (typeof cluster.isLeader === "function" && !cluster.isLeader()) return;
-      if (require("./dbLoad/dbBreaker").breaker.isOpen()) return;
-    } catch {
-      /* single node */
-    }
-    runOnce({ io: getIo?.() }).catch((err) => console.warn("[status-expiry] sweep failed:", err?.message || err));
+    if (!job.gate({ leader: true, breaker: true })) return;
+    job.run(() => runOnce({ io: getIo?.() }), { onError: (err) => console.warn("[status-expiry] sweep failed:", err?.message || err) });
   }, EVERY_MS);
   timer.unref?.();
 }

@@ -97,16 +97,16 @@
   filter: blur(64px); transform: rotate(-8deg); animation: pgl-drift 22s ease-in-out infinite alternate;
 }
 @keyframes pgl-drift { from { transform: rotate(-8deg) translateX(-4%); } to { transform: rotate(-5deg) translateX(4%); } }
-/* Window bar while locked: same height as the app's title bar, one solid colour that does
-   not change with the backdrop, draggable, with working window buttons. */
+/* Window bar while locked: the app title bar's own material, brand and buttons
+   (styles/window-bar.css), draggable, with working window buttons. Never a colour of its own. */
 .pgl-bar {
   position: absolute; top: 0; left: 0; right: 0; z-index: 2;
   height: var(--electron-titlebar-h, 40px); padding: 0 8px 0 12px; box-sizing: border-box;
   display: flex; align-items: center; justify-content: space-between;
-  background: #0a0b14; -webkit-app-region: drag;
+  -webkit-app-region: drag;
 }
-.pgl-bar-brand { display: flex; align-items: center; min-width: 0; font-size: 13px; font-weight: 650; color: #fff; }
-.pgl-bar-controls { display: flex; align-items: center; gap: 2px; -webkit-app-region: no-drag; }
+.pgl-bar-brand { display: flex; align-items: center; min-width: 0; }
+.pgl-bar-controls { display: flex; align-items: center; height: 100%; -webkit-app-region: no-drag; }
 .pgl-winbtn {
   width: 40px; height: 30px; display: grid; place-items: center; border: 0; border-radius: var(--r-sm, 8px);
   background: transparent; color: rgba(255, 255, 255, 0.78); cursor: pointer; -webkit-app-region: no-drag;

@@ -214,6 +214,19 @@ export const SHOP2_PT_BR = {
     "outfit_apply": "Usou um visual salvo",
     "look_apply": "Visual atualizado"
   },
+  "rotation": {
+    "label": "Sets deste período",
+    "cardMeta": "{n, plural, one {# peça} other {# peças}} · {pct}% de desconto de set",
+    "strip": "Período {n} / {total} · os próximos sets são surpresa",
+    "period": "Período {n} de {total}",
+    "nextIn": "Novos sets em {time}",
+    "dhm": "{d} d {h} h {m} min",
+    "arriving": "Novos sets chegando",
+    "complete": "Completo",
+    "ownedOf": "{o}/{n} suas",
+    "inventoryOff": "Fora de venda neste período",
+    "rule": "Há 2 sets à venda por vez. Eles mudam a cada 3 semanas."
+  },
   "sets": {
     "switch": "Sets",
     "changeIn": "Os sets mudam em {d} d {h} h",

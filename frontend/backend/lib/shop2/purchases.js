@@ -20,6 +20,7 @@ const actions = require("./actions");
 const events = require("./events");
 const sets = require("./sets");
 const pricing = require("./pricing");
+const rotationStore = require("./rotationStore");
 const { shopError } = require("./storefrontService");
 const shop = require("../shop");
 const descoin = require("../descoin");
@@ -258,6 +259,9 @@ async function buyItem(userId, itemId, { expectedPrice = null, idempotencyKey = 
   const cat = await catalog.getCatalog();
   const item = cat.byId.get(String(itemId));
   if (!item || !catalog.sellable(item)) throw shopError("not_found", 404);
+  // Owner rule: a piece of a set outside the current 3-week period is not sold by any path
+  // (storefront card, set piece, direct sale), even when it is in today's storefront.
+  if (!(await rotationStore.snapshot(Date.now())).allowed(item)) throw shopError("off_rotation", 410);
   let price = item.price;
   let kind = "item";
   let setKey = null;
@@ -315,6 +319,7 @@ async function buySet(userId, setKey, { pieceIds = null, all = false, holdToken 
   const set = ctx.sets.find((s) => s.key === setKey);
   if (!set || !set.items.length) throw shopError("not_found", 404);
   if (set.status === "recalled") throw shopError("not_available", 410);
+  if (set.inRotation === false) throw shopError("off_rotation", 410);
   const q = sets.quoteFor(set, { userId, owned: ctx.owned, lock: ctx.locks.get(set.key), tests: ctx.tests, limits: ctx.limits });
   if (!q.setRateOpen) throw shopError("not_available", 410);
   if (q.complete) throw shopError("already_owned", 409);

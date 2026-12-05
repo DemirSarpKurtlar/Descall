@@ -22,6 +22,7 @@ import { PUBPAGE_EN } from "./pubpage.en.js";
 import { ONB_EN } from "./onb.en.js";
 import { FW_EN } from "./fw.en.js";
 import { BCEL_EN } from "./bcel.en.js";
+import { ADMN_EN } from "./admn.en.js";
 import { DMS_EN } from "./dms.en.js";
 import { DMSX_EN } from "./dmsx.en.js";
 import { BHUNT_EN } from "./bhunt.en.js";
@@ -36,7 +37,10 @@ import { VSTAB_EN } from "./vstab.en.js";
 import { ADA_EN } from "./ada.en.js";
 import { BAN_ADMIN_EN } from "./banAdmin.en.js";
 import { SERVER_REVIEW_EN } from "./serverReview.en.js";
+import { VOICE_QUALITY_EN } from "./voiceQuality.en.js";
 import { DOSSIER_EN } from "./dossier.en.js";
+import { QSLA_EN } from "./qsla.en.js";
+import { PREQ_EN } from "./preq.en.js";
 import { SHOP_DESK_EN } from "./shopDesk.en.js";
 import { SHOP_MERCH_EN } from "./shopMerch.en.js";
 import { MOD_DESK_EN } from "./modDesk.en.js";
@@ -44,6 +48,7 @@ import { GAMES_ADMIN_EN } from "./gamesAdmin.en.js";
 import { SYSX_EN } from "./sysx.en.js";
 import { ATOK_EN } from "./atok.en.js";
 import { ANODES_EN } from "./anodes.en.js";
+import { AOPS_EN } from "./aops.en.js";
 import { AUDIT_LOG_EN } from "./auditLog.en.js";
 import { PERF_ADMIN_EN } from "./perfAdmin.en.js";
 import { LIVE_POPUP_EN } from "./livePopup.en.js";
@@ -120,6 +125,7 @@ export const nested = {
   onb: ONB_EN,
   fw: FW_EN,
   bcel: BCEL_EN,
+  admn: ADMN_EN,
   dms: DMS_EN,
   dmsx: DMSX_EN,
   bhunt: BHUNT_EN,
@@ -134,7 +140,10 @@ export const nested = {
   ada: ADA_EN,
   banAdmin: BAN_ADMIN_EN,
   serverReview: SERVER_REVIEW_EN,
+  voiceQuality: VOICE_QUALITY_EN,
   dossier: DOSSIER_EN,
+  qsla: QSLA_EN,
+  preq: PREQ_EN,
   shopDesk: SHOP_DESK_EN,
   shopMerch: SHOP_MERCH_EN,
   modDesk: MOD_DESK_EN,
@@ -142,6 +151,7 @@ export const nested = {
   sysx: SYSX_EN,
   atok: ATOK_EN,
   "anodes": ANODES_EN,
+  "aops": AOPS_EN,
   auditLog: AUDIT_LOG_EN,
   perfAdmin: PERF_ADMIN_EN,
   livePopup: LIVE_POPUP_EN,
@@ -1193,6 +1203,7 @@ export const nested = {
     }
   },
   "profile": {
+    "viewPhoto": "Open profile photo",
     "tileMessage": "Message",
     "tileCall": "Call",
     "tileVideo": "Video",

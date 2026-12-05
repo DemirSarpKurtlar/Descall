@@ -22,6 +22,7 @@ import { PUBPAGE_TR } from "./pubpage.tr.js";
 import { ONB_TR } from "./onb.tr.js";
 import { FW_TR } from "./fw.tr.js";
 import { BCEL_TR } from "./bcel.tr.js";
+import { ADMN_TR } from "./admn.tr.js";
 import { DMS_TR } from "./dms.tr.js";
 import { DMSX_TR } from "./dmsx.tr.js";
 import { BHUNT_TR } from "./bhunt.tr.js";
@@ -36,7 +37,10 @@ import { VSTAB_TR } from "./vstab.tr.js";
 import { ADA_TR } from "./ada.tr.js";
 import { BAN_ADMIN_TR } from "./banAdmin.tr.js";
 import { SERVER_REVIEW_TR } from "./serverReview.tr.js";
+import { VOICE_QUALITY_TR } from "./voiceQuality.tr.js";
 import { DOSSIER_TR } from "./dossier.tr.js";
+import { QSLA_TR } from "./qsla.tr.js";
+import { PREQ_TR } from "./preq.tr.js";
 import { SHOP_DESK_TR } from "./shopDesk.tr.js";
 import { SHOP_MERCH_TR } from "./shopMerch.tr.js";
 import { MOD_DESK_TR, MOD_DESK_API_TR } from "./modDesk.tr.js";
@@ -44,6 +48,7 @@ import { GAMES_ADMIN_TR } from "./gamesAdmin.tr.js";
 import { SYSX_TR } from "./sysx.tr.js";
 import { ATOK_TR } from "./atok.tr.js";
 import { ANODES_TR } from "./anodes.tr.js";
+import { AOPS_TR } from "./aops.tr.js";
 import { AUDIT_LOG_TR } from "./auditLog.tr.js";
 import { PERF_ADMIN_TR } from "./perfAdmin.tr.js";
 import { LIVE_POPUP_TR } from "./livePopup.tr.js";
@@ -131,6 +136,7 @@ export const nested = {
   onb: ONB_TR,
   fw: FW_TR,
   bcel: BCEL_TR,
+  admn: ADMN_TR,
   dms: DMS_TR,
   dmsx: DMSX_TR,
   bhunt: BHUNT_TR,
@@ -145,7 +151,10 @@ export const nested = {
   ada: ADA_TR,
   banAdmin: BAN_ADMIN_TR,
   serverReview: SERVER_REVIEW_TR,
+  voiceQuality: VOICE_QUALITY_TR,
   dossier: DOSSIER_TR,
+  qsla: QSLA_TR,
+  preq: PREQ_TR,
   shopDesk: SHOP_DESK_TR,
   shopMerch: SHOP_MERCH_TR,
   modDesk: MOD_DESK_TR,
@@ -153,6 +162,7 @@ export const nested = {
   sysx: SYSX_TR,
   atok: ATOK_TR,
   "anodes": ANODES_TR,
+  "aops": AOPS_TR,
   auditLog: AUDIT_LOG_TR,
   perfAdmin: PERF_ADMIN_TR,
   livePopup: LIVE_POPUP_TR,
@@ -1204,6 +1214,7 @@ export const nested = {
     }
   },
   "profile": {
+    "viewPhoto": "Profil fotoğrafını aç",
     "tileMessage": "Mesaj",
     "tileCall": "Ara",
     "tileVideo": "Görüntülü",

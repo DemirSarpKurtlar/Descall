@@ -9,6 +9,7 @@ import {
   normalizeHistory,
   normalizeItem,
   normalizeNightMarket,
+  normalizeRotation,
   normalizeSet,
   normalizeSetSummary,
   normalizeStorefront,
@@ -83,6 +84,10 @@ export function useShop2({ onBalanceChange } = {}) {
   storefrontRef.current = storefront;
   const [state, setState] = useState("loading"); // loading | ready | offline | error
   const [sets, setSets] = useState([]);
+  // Set rotation (2 sets every 3 weeks): sets = this period's sets, ownedSets = other sets the
+  // user owns pieces of (inventory only), rotation = period facts (null from an older server).
+  const [ownedSets, setOwnedSets] = useState([]);
+  const [rotation, setRotation] = useState(null);
   const [setDetails, setSetDetails] = useState({});
   const setDetailsRef = useRef(setDetails);
   setDetailsRef.current = setDetails;
@@ -128,7 +133,10 @@ export function useShop2({ onBalanceChange } = {}) {
   const loadSets = useCallback(async () => {
     try {
       const res = await shop2Api.sets();
-      if (alive.current) setSets((res?.sets || res || []).map(normalizeSetSummary).filter(Boolean));
+      if (!alive.current) return;
+      setSets((res?.sets || (Array.isArray(res) ? res : [])).map(normalizeSetSummary).filter(Boolean));
+      setOwnedSets((Array.isArray(res?.ownedSets) ? res.ownedSets : []).map(normalizeSetSummary).filter(Boolean));
+      setRotation(normalizeRotation(res?.rotation));
     } catch {
       /* stays empty */
     }
@@ -535,7 +543,7 @@ export function useShop2({ onBalanceChange } = {}) {
     },
   }), [loadAll, loadSet, loadNight, loadGifts, loadStorefront, loadHistory, loadSets, loadWishlist, loadOutfits, loadEquipHistory, applyBalance, afterPurchase]);
 
-  return { state, storefront, sets, setDetails, night, gifts, history, wishlist, outfits, equipHistory, prefs, actions };
+  return { state, storefront, sets, ownedSets, rotation, setDetails, night, gifts, history, wishlist, outfits, equipHistory, prefs, actions };
 }
 
 export default useShop2;

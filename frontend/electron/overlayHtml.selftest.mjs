@@ -111,6 +111,21 @@ assert.ok(els.muteBtn.classList.contains("is-off"), "mute flips instantly (optim
 els.deafenBtn.onclick(); els.leaveBtn.onclick();
 assert.ok(els.deafenBtn.classList.contains("is-off"), "deafen flips instantly");
 assert.deepEqual(actions, ["mute", "deafen", "leave"]);
+// Server lock (moderator mute / deafen, Dec 2026 owner report): the button shows the lock
+// and a click never flips it on screen; the action still goes to the app (it explains).
+update({ muted: true, deafened: true, micLocked: true, deafenLocked: true });
+assert.ok(els.muteBtn.classList.contains("is-locked"));
+assert.equal(els.muteBtn.getAttribute("aria-label"), "Muted by the server. Only a moderator can lift it.");
+assert.equal(els.deafenBtn.getAttribute("aria-label"), "Deafened by the server. Only a moderator can lift it.");
+els.muteBtn.onclick(); els.deafenBtn.onclick();
+assert.ok(els.muteBtn.classList.contains("is-off"), "locked mic stays off after a click");
+assert.ok(els.deafenBtn.classList.contains("is-off"), "locked headphones stay off after a click");
+assert.ok(els.muteBtn.classList.contains("is-locked"));
+assert.deepEqual(actions.slice(-2), ["mute", "deafen"]);
+update({ micLocked: false, deafenLocked: false, muted: false, deafened: false });
+assert.equal(els.muteBtn.classList.contains("is-locked"), false, "lift clears the lock");
+assert.equal(els.muteBtn.getAttribute("aria-label"), "Mute");
+assert.match(html, /\.btn\.is-locked \{/);
 // 2.13.6 root cause: buttons nested in a drag region never got clicks on Windows.
 assert.equal(/\.card \{[^}]*-webkit-app-region:drag/.test(html), false, "card is not a drag region");
 assert.match(html, /\.head \{[^}]*-webkit-app-region:drag/, "only the header drags the window");

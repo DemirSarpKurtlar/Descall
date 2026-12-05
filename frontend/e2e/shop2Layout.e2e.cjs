@@ -5,9 +5,11 @@
  * Supabase seeded with the real catalog/shop2 items, 16 sets), inside the Settings window.
  * Checks, desktop 1280x800 (glass) and iPhone 390x844, plus desktop in the light theme:
  *   - no reload loop: the storefront is fetched once, not again every render;
- *   - Setler: the set switcher is a horizontal scroller inside the pane (wheel moves it,
- *     the next arrow shows on desktop, picking the last set brings it into view);
- *   - iPhone: the set dots scroll and the "1 / 16" counter stays on one line;
+ *   - Setler (rotation, draft C): exactly the 2 sets of this period as big showcase cards
+ *     with banner art and "9 parça · %15 set indirimi", period dots, "Dönem 1 / N · sıradaki
+ *     setler sürpriz", the countdown, card picking + Home, nothing clickable under the 40 px
+ *     desktop title bar, GET /sets names no future set, an off-rotation set has no detail and
+ *     cannot be bought (410 off_rotation), reduced motion (light run) stops the motion;
  *   - a drawer: Escape closes only the drawer (never Settings), Tab stays inside it;
  *   - a toast raised from the celebration window is painted above that window;
  *   - a tab opened from the middle of Vitrin starts at the top;
@@ -38,6 +40,8 @@ const BK = path.join(__dirname, '../backend');
 const DIST = process.env.DESCALL_E2E_DIST || path.join(__dirname, '../dist-e2e');
 const PORT = Number(process.env.DESCALL_E2E_PORT || 5361);
 const SHOTS = process.env.DESCALL_E2E_SHOTS || '';
+// DESCALL_E2E_ROT_DIR=<dir>: full-window PNGs of Setler (rotation-built-<run>.png).
+const ROT_DIR = process.env.DESCALL_E2E_ROT_DIR || '';
 const CHROME = process.env.CHROME_PATH || '/usr/bin/google-chrome';
 const log = (...a) => console.log('[e2e-shop2]', ...a);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -550,7 +554,7 @@ async function run(browser, base, boot0, r, problems) {
     });
     await sleep(300);
     await clickTab(page, 1);
-    await waitFor(page, `${r.name} sets`, () => !!document.querySelector('.s2-switch > button, .s2-pdots-vp > button'));
+    await waitFor(page, `${r.name} sets`, () => document.querySelectorAll('.s2-rot-card').length > 0);
     await sleep(600);
     const top = await page.evaluate(() => {
       const root = document.querySelector('.s2-root').getBoundingClientRect().top;
@@ -560,47 +564,72 @@ async function run(browser, base, boot0, r, problems) {
     check(top.scrolled === 0 || top.root >= top.boxTop, `Setler opens at its top (pane scrollTop ${top.scrolled})`);
     await shot(page, `${r.name}-sets`);
 
-    if (!phone) {
-      const strip = () => page.evaluate(() => {
-        const vp = document.querySelector('.s2-switch');
-        const hs = vp.closest('.s2-hs');
-        const pane = document.querySelector('.s2-body').getBoundingClientRect();
-        const next = hs.querySelector('.s2-hs-arrow.is-next');
-        return { sl: vp.scrollLeft, max: vp.scrollWidth - vp.clientWidth, right: hs.getBoundingClientRect().right, pane: pane.right, next: !!next && !next.hidden && getComputedStyle(next).display !== 'none', overflowX: getComputedStyle(vp).overflowX };
-      });
-      const s0 = await strip();
-      check(s0.max > 0 && /auto|scroll/.test(s0.overflowX), `set switcher is a horizontal scroller (${s0.max}px more)`);
-      check(s0.right <= s0.pane + 1, `set switcher stays inside the pane (${Math.round(s0.right)} <= ${Math.round(s0.pane)})`);
-      check(s0.next, 'next arrow shows on desktop');
-      const box = await (await page.$('.s2-switch')).boundingBox();
-      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-      for (let i = 0; i < 3; i += 1) { await page.mouse.wheel(0, 120); await sleep(50); }
-      await sleep(400);
-      check((await strip()).sl > 100, 'mouse wheel scrolls the switcher sideways');
-      await page.click('.s2-switch-hs .s2-hs-arrow.is-next');
-      const before = (await strip()).sl;
-      await sleep(700);
-      check((await strip()).sl > before + 50, 'next arrow pages the switcher');
-      await page.evaluate(() => { const b = [...document.querySelectorAll('.s2-switch > button')]; b[b.length - 1].click(); });
-      await sleep(1500);
-      const s1 = await strip();
-      check(s1.max - s1.sl < 2, 'picking the last set brings it into view');
-      await page.focus('.s2-switch > button.is-on');
-      await page.keyboard.press('Home');
-      await sleep(900);
-      const first = await page.evaluate(() => { const b = document.querySelectorAll('.s2-switch > button'); return { on: b[0].classList.contains('is-on'), focus: document.activeElement === b[0] }; });
-      check(first.on && first.focus, `Home in the set switcher picks and focuses the first set (${JSON.stringify(first)})`);
-      await page.keyboard.press('ArrowRight');
-      await sleep(600);
-      check(await page.evaluate(() => document.querySelectorAll('.s2-switch > button')[1].classList.contains('is-on')), 'ArrowRight in the set switcher picks the next set');
-    } else {
-      const dots = await page.evaluate(() => {
-        const small = document.querySelector('.s2-pdots small');
-        const vp = document.querySelector('.s2-pdots-vp');
-        return { lines: Math.round(small.getBoundingClientRect().height / parseFloat(getComputedStyle(small).lineHeight || '16')), fits: vp.getBoundingClientRect().right <= document.querySelector('.s2-pset-top').getBoundingClientRect().right, scroll: vp.scrollWidth > vp.clientWidth };
-      });
-      check(dots.lines <= 1, 'set counter "1 / 16" stays on one line');
-      check(dots.fits, 'set dots stay inside the header');
+    // Setler = draft C "Büyük vitrin + sıra göstergesi": only this period's 2 sets (owner rule),
+    // period dots, "Dönem 1 / N · sıradaki setler sürpriz" and the countdown.
+    const rot = await page.evaluate(() => {
+      const root = document.querySelector('[data-testid="s2-rotation"]');
+      const cards = [...document.querySelectorAll('.s2-rot-card')];
+      const pane = document.querySelector('.s2-body').getBoundingClientRect();
+      const rr = root.getBoundingClientRect();
+      return {
+        cards: cards.map((c) => c.dataset.set),
+        on: cards.findIndex((c) => c.classList.contains('is-on')),
+        art: cards.every((c) => !!c.querySelector('.s2-rot-art img')),
+        meta: cards.map((c) => c.querySelector('.s2-rot-sub')?.textContent || ''),
+        strip: document.querySelector('.s2-rot-strip')?.textContent || '',
+        cd: document.querySelector('.s2-rot-cd')?.textContent || '',
+        dots: document.querySelectorAll('.s2-rot-dots i').length,
+        now: document.querySelectorAll('.s2-rot-dots i.is-now').length,
+        inPane: rr.left >= pane.left - 1 && rr.right <= pane.right + 1,
+        oldSwitch: !!document.querySelector('.s2-switch, .s2-pdots'),
+        // Electron: a 40 px title bar (drag region) sits over the window top; nothing of
+        // the showcase may be clickable under it.
+        underTitle: [...root.querySelectorAll('button, [role="tab"]')].filter((b) => b.getBoundingClientRect().top < 40).length,
+      };
+    });
+    check(rot.cards.length === 2, `Setler sells exactly 2 sets this period (${rot.cards.join(', ')})`);
+    check(!rot.oldSwitch, 'the 16-set switcher / dots are gone');
+    check(rot.on === 0, 'the first set of the period is picked');
+    check(rot.art, 'each showcase card shows its banner art');
+    check(rot.meta.every((m) => /^9 parça · %\d+ set indirimi$/.test(m)), `card line "9 parça · %15 set indirimi" (${rot.meta.join(' | ')})`);
+    check(/^Dönem \d+ \/ \d+ · sıradaki setler sürpriz$/.test(rot.strip), `period strip (${rot.strip})`);
+    check(/Yeni setler .*\d+ gün .*sonra/.test(rot.cd), `countdown (${rot.cd})`);
+    check(rot.dots >= 2 && rot.now === 1, `period dots (${rot.dots}, now ${rot.now})`);
+    check(rot.inPane, 'the showcase stays inside the pane');
+    check(rot.underTitle === 0, 'nothing clickable under the 40 px desktop title bar');
+    // The API never names a future set: the list is the current pair only.
+    const setsApi = await api(base, boot0.token, '/api/shop2/sets');
+    const apiKeys = (setsApi.body.sets || []).map((s) => s.key);
+    check(JSON.stringify(apiKeys) === JSON.stringify(rot.cards), `GET /sets = the 2 cards (${apiKeys.join(', ')})`);
+    check(setsApi.body.rotation && !('next' in setsApi.body.rotation) && !('schedule' in setsApi.body.rotation), 'rotation block names no future set');
+    // Picking the second card shows that set below; arrows / Home move between the cards.
+    const title = () => page.evaluate(() => (document.querySelector('.s2-hero h1, .s2-pset-title b')?.textContent || '').trim());
+    const t1 = await title();
+    await page.click('.s2-rot-card:nth-child(2)');
+    await sleep(700);
+    const t2 = await title();
+    check(t2 && t2 !== t1, `second card shows its set (${t1} -> ${t2})`);
+    await page.focus('.s2-rot-card.is-on');
+    await page.keyboard.press('Home');
+    await sleep(600);
+    const home = await page.evaluate(() => { const b = document.querySelectorAll('.s2-rot-card'); return b[0].classList.contains('is-on') && document.activeElement === b[0]; });
+    check(home, 'Home picks and focuses the first card');
+    // A set that is not on sale this period: no detail, a 410 on every buy path.
+    const offKey = (boot0.rows.find((x) => x.set_key && !rot.cards.includes(x.set_key)) || {}).set_key;
+    const off = await api(base, boot0.token, `/api/shop2/sets/${offKey}`);
+    check(off.status === 404, `off-rotation set ${offKey} has no detail (${off.status})`);
+    const buy = await api(base, boot0.token, `/api/shop2/sets/${offKey}/buy`, 'POST', { all: true, holdToken: `e2e-rot-${r.name}-${Date.now()}` });
+    check(buy.status === 410 && buy.body.code === 'off_rotation', `off-rotation set cannot be bought (${buy.status} ${buy.body.code})`);
+    if (ROT_DIR) {
+      fs.mkdirSync(ROT_DIR, { recursive: true });
+      await page.screenshot({ path: path.join(ROT_DIR, `rotation-built-${r.name}.png`) });
+    }
+    if (r.theme === 'light') {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await sleep(200);
+      const anim = await page.evaluate(() => [...document.querySelectorAll('.s2-rot *')].filter((el) => { const s = getComputedStyle(el); return parseFloat(s.transitionDuration) > 0.2 || (s.animationName !== 'none' && parseFloat(s.animationDuration) > 0.01); }).length);
+      check(anim === 0, `reduced motion: no showcase motion (${anim})`);
+      await page.emulateMedia({ reducedMotion: null });
     }
     check((await overflow()) <= 0, 'no horizontal page overflow (Setler)');
 

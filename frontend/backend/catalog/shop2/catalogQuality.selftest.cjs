@@ -43,7 +43,7 @@ for (const it of items) {
 const PIECES = ["avatar_frame", "banner", "profile_aura", "profile_color", "profile_badge", "avatar_effect", "chat_bubble", "voice_tile", "join_sound"].sort();
 const sets = new Map();
 for (const it of items) if (it.set_key) sets.set(it.set_key, [...(sets.get(it.set_key) || []), it.category]);
-assert.equal(sets.size, 16);
+assert.equal(sets.size, 24);
 for (const [key, cats] of sets) assert.deepEqual([...cats].sort(), PIECES, `set ${key}`);
 // 3b. Every set wears a profile aura of its own: exactly one, sold through the set, priced on the
 // set ladder (epic = voice tile + 20, legendary = voice tile + 140, so chat bubble < aura < effect).

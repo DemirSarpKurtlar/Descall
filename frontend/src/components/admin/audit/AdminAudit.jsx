@@ -10,6 +10,8 @@
  * dosyası), relative + local time (UTC in the detail), merged copies, agent
  * bursts as one row, live stream, CSV / JSON export (audited itself), detail
  * drawer with before / after, request facts, notes and undo.
+ * Dec 2026: one trail (the feature audit tables merged in), one target's whole
+ * history (click a user / server, menu, drawer), and the hash chain check.
  * Server: routes/adminAuditConsole.js.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -17,7 +19,7 @@ import { adminFetch } from "../../../api/adminHttp";
 import { useLocale } from "../../../context/LocaleContext";
 import { formatDate } from "../../../i18n/format.js";
 import { copyText } from "../../../lib/copyText.js";
-import { Ban, Bell, ChevronDown, Code, Copy, Download, Eye, FileText, SlidersHorizontal, Target, Undo2, User, Users } from "../../ui/Icon.jsx";
+import { Ban, Bell, ChevronDown, Code, Copy, Download, Eye, FileText, History, ShieldCheck, SlidersHorizontal, Target, Undo2, User, Users } from "../../ui/Icon.jsx";
 import BanDialog from "../BanDialog.jsx";
 import { categoryLabel, loadModerationMeta } from "../moderationMeta.js";
 import { useAdminPerms } from "../dossier/adminPerms.js";
@@ -27,7 +29,8 @@ import AuditDrawer from "./AuditDrawer.jsx";
 import { ActivityChart, AnomalyBanner, KpiRow, Leaderboard, PendingBanner, ViewsRow } from "./AuditOverview.jsx";
 import { AnomalyReviewDialog, FiltersDialog, RulesDialog, SaveViewDialog, UndoDialog } from "./AuditDialogs.jsx";
 import { AuditMenu } from "./AuditUi.jsx";
-import { BUILTIN_VIEWS, entryLink, handle, parseEntryLink, qs, queryToTokens, sameQuery, setToken, targetOf, tokensToQuery } from "./auditModel.js";
+import { ChainDialog, TargetHistory } from "./AuditHistory.jsx";
+import { BUILTIN_VIEWS, entryLink, handle, historyTarget, isSystemEntry, parseEntryLink, qs, queryToTokens, sameQuery, setToken, targetOf, tokensToQuery } from "./auditModel.js";
 import { actionLabel } from "./auditText.js";
 import "../../../styles/admin-audit.css";
 
@@ -70,7 +73,8 @@ export default function AdminAudit({ socket, onGoto, initialQuery = null }) {
   const [drawerKey, setDrawerKey] = useState(0);
   const [menu, setMenu] = useState(null); // { entry, point, anchor }
   const [exportOpen, setExportOpen] = useState(false);
-  const [dialog, setDialog] = useState(null); // review | undo | saveView | rules | filters | ban
+  const [dialog, setDialog] = useState(null); // review | undo | saveView | rules | filters | ban | chain
+  const [history, setHistory] = useState(null); // { id, kind, label }
   const [undoEntry, setUndoEntry] = useState(null);
   const [banCtx, setBanCtx] = useState(null);
   const [reviewIdx, setReviewIdx] = useState(0);
@@ -286,6 +290,15 @@ export default function AdminAudit({ socket, onGoto, initialQuery = null }) {
 
   const setActor = (name) => setTokens((cur) => setToken(cur, { kind: "actor", value: [name] }));
 
+  /** One target's whole history (user, server, promo code, ...). */
+  const openHistory = (e, map = users, servers = page.servers) => {
+    const h = historyTarget(e, map, servers);
+    if (!h) return;
+    const tgt = targetOf(e, map, servers);
+    setHistory({ ...h, label: tgt.label || h.id });
+  };
+  const openHistoryById = (id, kind) => setHistory({ id: String(id), kind, label: kind === "user" ? handle(users[id]?.username || id) : page.servers[id]?.name || String(id) });
+
   const copyLink = async (e) => {
     const ok = await copyText(entryLink(window.location.origin, e.id));
     notify(ok ? t("auditLog.menu.copied") : t("auditLog.err.generic"), ok ? "ok" : "error");
@@ -382,8 +395,9 @@ export default function AdminAudit({ socket, onGoto, initialQuery = null }) {
     const tgt = targetOf(e, users, page.servers);
     const items = [{ id: "open", label: t("auditLog.menu.open"), icon: Eye, kbd: "Enter", onSelect: () => openEntry(e) }];
     if (tgt.label && e.action !== "agent_run") items.push({ id: "related", label: t("auditLog.menu.related", { target: tgt.label }), icon: Target, onSelect: () => filterTarget(e) });
+    if (historyTarget(e, users, page.servers)) items.push({ id: "history", label: t("auditLog.menu.history"), icon: History, onSelect: () => openHistory(e) });
     if (tgt.kind === "user" && tgt.userId && can("people")) items.push({ id: "dossier", label: t("auditLog.menu.dossier"), icon: User, onSelect: () => openDossier(tgt.userId) });
-    items.push({ id: "byActor", label: t("auditLog.menu.byActor", { actor: handle(e.actorUsername || "?") }), icon: Users, onSelect: () => setActor(e.action === "agent_run" ? "agent" : e.actorUsername) });
+    if (!isSystemEntry(e)) items.push({ id: "byActor", label: t("auditLog.menu.byActor", { actor: handle(e.actorUsername || "?") }), icon: Users, onSelect: () => setActor(e.action === "agent_run" ? "agent" : e.actorUsername) });
     const danger = [];
     if ((e.action === "unban" || e.action === "appeal_accept") && tgt.userId && can("moderation")) {
       danger.push({ id: "reban", label: t("auditLog.menu.reban"), sub: t("auditLog.menu.rebanSub"), icon: Ban, danger: true, onSelect: () => startReban(e) });
@@ -411,6 +425,10 @@ export default function AdminAudit({ socket, onGoto, initialQuery = null }) {
             <Download size={18} />
             {t("auditLog.export.button")}
             <ChevronDown size={16} />
+          </button>
+          <button type="button" className="alg-btn" onClick={() => setDialog("chain")} data-testid="audit-chain-btn">
+            <ShieldCheck size={18} />
+            {t("auditLog.chain.button")}
           </button>
           <button type="button" className="alg-btn" onClick={() => setDialog("rules")} data-testid="audit-rules-btn">
             <Bell size={18} />
@@ -512,7 +530,8 @@ export default function AdminAudit({ socket, onGoto, initialQuery = null }) {
         t={t}
         locale={locale}
         catLabel={catLabel}
-        onUserClick={(id) => (can("people") ? openDossier(id) : null)}
+        onUserClick={(id) => openHistoryById(id, "user")}
+        onServerClick={(id) => openHistoryById(id, "server")}
       />
 
       {page.entries.length ? (
@@ -575,8 +594,41 @@ export default function AdminAudit({ socket, onGoto, initialQuery = null }) {
         onReban={(e, map) => startReban(e, map)}
         onDossier={openDossier}
         onFilterTarget={filterTarget}
+        onHistory={(e, map, servers) => {
+          setDrawer(null);
+          openHistory(e, map, servers);
+        }}
         onCopyLink={copyLink}
         onCopyJson={copyJson}
+      />
+
+      <TargetHistory
+        target={history}
+        covered={Boolean(drawer)}
+        onClose={() => setHistory(null)}
+        onOpenEntry={(e) => setDrawer({ id: e.id, preview: e })}
+        onFilter={(id) => {
+          setTokens((cur) => setToken(cur, { kind: "target", value: id }));
+          setHistory(null);
+        }}
+        onDossier={(id) => {
+          setHistory(null);
+          openDossier(id);
+        }}
+        can={can}
+        now={now}
+        t={t}
+        locale={locale}
+      />
+      <ChainDialog
+        open={dialog === "chain"}
+        onClose={() => setDialog(null)}
+        onOpenEntry={(e) => {
+          setDialog(null);
+          setDrawer({ id: e.id, preview: null });
+        }}
+        t={t}
+        locale={locale}
       />
 
       <AnomalyReviewDialog

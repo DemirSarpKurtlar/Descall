@@ -57,6 +57,8 @@
     "micOn": "Mikrofon einschalten",
     "deafen": "Ton aus",
     "undeafen": "Ton an",
+    "micLocked": "Vom Server stummgeschaltet",
+    "deafenLocked": "Vom Server taub geschaltet",
     "nextCall": "Gilt für deinen nächsten Anruf",
     "clip": "Sofortclip speichern",
     "messages": "Nachrichten",
@@ -95,6 +97,8 @@
     "unmute": "Stummschaltung aufheben",
     "deafen": "Ton aus",
     "undeafen": "Ton an",
+    "micLocked": "Vom Server stummgeschaltet. Nur ein Moderator kann das aufheben.",
+    "deafenLocked": "Vom Server taub geschaltet. Nur ein Moderator kann das aufheben.",
     "leave": "Verlassen",
     "end": "Anruf beenden"
   },

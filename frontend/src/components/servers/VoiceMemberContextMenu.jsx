@@ -2,10 +2,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   ArrowRightLeft,
+  Check,
   ChevronLeft,
   ChevronRight,
   Copy,
-  Headphones,
   HeadphoneOff,
   Mic,
   MicOff,
@@ -198,23 +198,27 @@ export default function VoiceMemberContextMenu({
       {canMute && (
         <button
           type="button"
-          role="menuitem"
-          className="server-dropdown-item"
+          role="menuitemcheckbox"
+          aria-checked={Boolean(user.serverMuted)}
+          className={`server-dropdown-item server-voice-menu-check${user.serverMuted ? " is-checked" : ""}`}
           onClick={modAction(() => serverVoice?.serverMute?.(serverId, channelId, user.id, !user.serverMuted))}
         >
           <MicOff size={14} />
-          {user.serverMuted ? t("Server unmute") : t("Server mute")}
+          <span className="server-voice-menu-check-label">{t("Server mute")}</span>
+          {user.serverMuted ? <Check size={14} weight="bold" className="server-voice-menu-tick" aria-hidden /> : null}
         </button>
       )}
       {canDeafen && (
         <button
           type="button"
-          role="menuitem"
-          className="server-dropdown-item"
+          role="menuitemcheckbox"
+          aria-checked={Boolean(user.serverDeafened)}
+          className={`server-dropdown-item server-voice-menu-check${user.serverDeafened ? " is-checked" : ""}`}
           onClick={modAction(() => serverVoice?.serverDeafen?.(serverId, channelId, user.id, !user.serverDeafened))}
         >
-          {user.serverDeafened ? <Headphones size={14} /> : <HeadphoneOff size={14} />}
-          {user.serverDeafened ? t("Undeafen") : t("Server deafen")}
+          <HeadphoneOff size={14} />
+          <span className="server-voice-menu-check-label">{t("Server deafen")}</span>
+          {user.serverDeafened ? <Check size={14} weight="bold" className="server-voice-menu-tick" aria-hidden /> : null}
         </button>
       )}
       {canMove && isStage && (

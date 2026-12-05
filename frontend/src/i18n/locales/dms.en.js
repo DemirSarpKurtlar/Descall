@@ -39,6 +39,7 @@ export const DMS_EN = {
   },
   "poke": {
     "label": "Poke",
+    "counts": "counts for the streak",
     "labelName": "Poke {name}",
     "again": "Poke back",
     "wait": "You can poke again in {time}",

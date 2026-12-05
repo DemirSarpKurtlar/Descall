@@ -31,6 +31,8 @@ export const DIR_FR = {
     "lead": "Des serveurs publics, listés par leurs propriétaires. Choisis un thème, cherche et rejoins en un clic.",
     "all": "Toutes",
     "categories": "Thèmes",
+    "scrollLeft": "Thèmes précédents",
+    "scrollRight": "Plus de thèmes",
     "search": "Rechercher des communautés",
     "sortLabel": "Trier",
     "sortMembers": "Plus de membres",

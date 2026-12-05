@@ -31,6 +31,8 @@ export const DIR_ES = {
     "lead": "Servidores públicos publicados por sus dueños. Elige un tema, busca y únete con un clic.",
     "all": "Todas",
     "categories": "Temas",
+    "scrollLeft": "Temas anteriores",
+    "scrollRight": "Más temas",
     "search": "Buscar comunidades",
     "sortLabel": "Ordenar",
     "sortMembers": "Más miembros",

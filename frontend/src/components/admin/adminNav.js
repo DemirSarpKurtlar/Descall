@@ -9,7 +9,7 @@ import { isDesktopShell, isTauriShell } from "../../lib/desktopShell.js";
 /** Group key → section ids, in menu order. Unknown ids fall into "system". */
 export const ADMIN_NAV_GROUPS = [
   ["general", ["overview", "maintenance", "agent", "analytics", "signupStats", "retention", "reengage", "economy", "invites", "topUsers"]],
-  ["people", ["directory", "people", "reports", "feedback", "moderation", "appeals", "dmReview", "serverReview", "suspicious", "accessBans"]],
+  ["people", ["directory", "people", "reports", "feedback", "moderation", "appeals", "dmReview", "serverReview", "suspicious", "accessBans", "privacyRequests"]],
   // Premium Yönetimi (Descall+ / Ultra, phase 1): nine pages, one grantable section "premium".
   ["premium", [
     "premiumWorkspace", "premiumDashboard", "premiumUsers", "premiumBulk", "premiumHistory", "premiumAnalytics",
@@ -18,7 +18,7 @@ export const ADMIN_NAV_GROUPS = [
   ["content", ["shop", "shop2", "promo", "specialBadges", "announcements", "serverTranslations", "livepopup", "casino"]],
   // Admin Token (owner only) sits under Güvenlik, like the draft's breadcrumb.
   // Sunucu Ağı (owner only) sits right after Sistem.
-  ["system", ["system", "nodes", "security", "adminToken", "errors", "perf", "audit", "staff"]],
+  ["system", ["system", "nodes", "ops", "security", "adminToken", "errors", "voiceQuality", "perf", "audit", "staff"]],
 ];
 
 const GROUP_LABEL = {
@@ -136,10 +136,12 @@ export const ADMIN_PANEL_PATH = "/admin/panel";
  * focuses exactly one). Returns false when the caller should show the in-app panel
  * (web, iOS, Android, or a blocked window.open).
  */
-export function openAdminPanelWindow() {
+export function openAdminPanelWindow(tab = null) {
   if (typeof window === "undefined" || !isDesktopShell()) return false;
   try {
-    const win = window.open(ADMIN_PANEL_PATH, "descall-admin");
+    // Yönetici bildirimleri: a tapped admin notice opens the window on its section (?tab=).
+    const path = typeof tab === "string" && /^[A-Za-z0-9]{2,40}$/.test(tab) ? `${ADMIN_PANEL_PATH}?tab=${tab}` : ADMIN_PANEL_PATH;
+    const win = window.open(path, "descall-admin");
     // Tauri: the shell opens the admin window natively (src-tauri/src/admin.rs) and denies the
     // page's window.open, which then returns null although the window did open.
     if (!win && isTauriShell()) return true;

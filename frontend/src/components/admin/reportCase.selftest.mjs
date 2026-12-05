@@ -3,6 +3,7 @@
 // the in-app admin panel, copy exists in both languages, phone targets 44pt.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { reportSanctionsAllowed } from "./dossier/dossierModel.js";
 
 const rd = (f) => readFileSync(new URL(f, import.meta.url), "utf8");
 const reports = rd("./AdminReports.jsx");
@@ -64,4 +65,21 @@ assert.match(reports, /className="dossier-act/, "AdminReports still uses the sty
 const glass = rd("../../styles/admin-glass.css");
 assert.ok(!/\.report-group-id span \{/.test(glass), "no bare descendant span rule inside the report header");
 assert.match(glass, /\.report-group-id > div > span \{/, "only the count line is restyled");
+// Dec 2026 gap analysis item 3: a ban / timeout from a report needs "moderation" as well
+// as "reports" on the server (lib/adminPermissions EXTRA_RULES); the buttons follow.
+const canOf = (list) => ({ can: (s) => list.includes(s) });
+assert.equal(reportSanctionsAllowed(canOf(["reports", "moderation"])), true);
+assert.equal(reportSanctionsAllowed(canOf(["reports"])), false, "reports alone cannot sanction");
+assert.equal(reportSanctionsAllowed(canOf(["moderation"])), false, "moderation alone does not open reports");
+assert.equal(reportSanctionsAllowed({}), true, "outside AdminPanel everything reads as allowed (server checks)");
+assert.match(reports, /reportSanctionsAllowed\(useAdminPerms\(\)\)/, "Raporlar reads the admin's sections");
+assert.equal((reports.match(/disabled=\{busy \|\| !canSanction\}/g) || []).length, 2, "timeout and ban disabled without moderation");
+assert.match(reports, /open=\{Boolean\(banFor\) && canSanction\}/, "ban dialog never opens without moderation");
+assert.match(reports, /t\("dossier\.err_noAccess"\)/, "disabled buttons explain why");
+assert.match(perms, /EXTRA_RULES = \[\[\/\^\\\/reports\\\/\[\^\/\]\+\\\/\(ban\|timeout\)\$\/, \["moderation"\]\]\]/, "server rule");
+const watch = rd("../../../ios/App/DescallWatch/WatchAdminViews.swift");
+const caseView = watch.slice(watch.indexOf("struct AdminReportCaseView"), watch.indexOf(".confirmationDialog(L.banConfirm", watch.indexOf("struct AdminReportCaseView")) + 400);
+assert.match(caseView, /private var canModerate: Bool \{ store\.home\?\.adminSections\?\.contains\("moderation"\) == true \}/, "Watch case view checks moderation");
+assert.match(caseView, /if canModerate \{\s*AdminActionButton\(title: L\.timeout1h/, "Watch hides timeout / ban without moderation");
+assert.match(caseView, /if let latestId, canModerate \{ act\("POST", "\/reports\/\\\(latestId\)\/ban"/, "the ban confirmation re-checks moderation");
 console.log("reportCase.selftest: ok");

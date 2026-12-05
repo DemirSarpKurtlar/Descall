@@ -51,6 +51,15 @@ function num(v, fallback = 0) {
   return Number.isFinite(n) && n >= 0 ? n : fallback;
 }
 
+/** Yönetici Paneli › Operasyon: count a platform message limit refusal ("message:dm" ...). */
+function noteOpsLimit(kind, code) {
+  try {
+    require("./opsRateLimits").hit(`message:${String(kind || "other").slice(0, 20)}`, { code });
+  } catch {
+    /* counting only */
+  }
+}
+
 function block(code, message, retryAfterMs = 0) {
   const text = message && typeof message === "object" ? message : { message };
   return { ok: false, code, ...text, retryAfterMs: Math.max(0, Math.ceil(retryAfterMs)) };
@@ -76,12 +85,14 @@ function checkMessageSend({ config, userId, isAdmin = false, kind, now = Date.no
     const wait = gapMs - (now - last);
     const code = num(cfg.slowModeSeconds) * 1000 >= num(cfg.rateLimitGlobalMs) ? "SLOW_MODE" : "RATE_LIMITED";
     if (code === "RATE_LIMITED") noteRateLimit(key, kind, cfg, 1);
+    noteOpsLimit(kind, code);
     return block(code, code === "SLOW_MODE" ? MESSAGES.slow(Math.max(1, Math.ceil(wait / 1000))) : MESSAGES.perMinute, wait);
   }
 
   const perMinute = Math.floor(num(cfg.maxMessagesPerMinute));
   if (perMinute > 0 && history.length >= perMinute) {
     noteRateLimit(key, kind, cfg, 1);
+    noteOpsLimit(kind, "RATE_LIMITED");
     return block("RATE_LIMITED", MESSAGES.perMinute, MINUTE_MS - (now - history[0]));
   }
 

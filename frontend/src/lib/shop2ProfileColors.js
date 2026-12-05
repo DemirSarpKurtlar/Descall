@@ -4,7 +4,7 @@
  * Same contract as lib/profileColors.js: the shop item carries the key in
  * `effect_key`, the card reads --pc-a / --pc-b / --pc-accent / --pc-angle, and
  * every body stop keeps white text at AAA. Market 2.0 adds a mid stop (--pc-c),
- * a texture layer and, for the 16 set pieces, a name colour; both live in
+ * a texture layer and, for the 24 set pieces, a name colour; both live in
  * styles/shop2-c2.css under `.pc-<key>` (profileColorClass adds that class).
  *
  * key -> [top, bottom, accent, angle in deg, mid]
@@ -43,6 +43,15 @@ export const SHOP2_PROFILE_COLORS = Object.freeze({
   "s2-set-lav-akisi": ["#5a0e0e", "#120404", "#ff3d00", 180, "#360808"],
   "s2-set-inci-kiyisi": ["#2c3c46", "#0e1418", "#ffd8e4", 180, "#1c282e"],
   "s2-set-yildiz-tozu": ["#2b1f6e", "#05030f", "#ffe9a8", 170, "#160f3c"],
+  // Set themes 17-24 (December 2026)
+  "s2-set-derin-isilti": ["#06323a", "#3a0c4a", "#2ff5e6", 160, "#1a1a42"],
+  "s2-set-kapadokya-safagi": ["#4a3270", "#8a3f5a", "#ffb38a", 160, "#6a3866"],
+  "s2-set-kar-feneri": ["#173d31", "#7a1c2c", "#ffb54a", 160, "#4a2a2e"],
+  "s2-set-kiraz-alacasi": ["#2a2a6a", "#7a2e62", "#f49ac1", 160, "#52286a"],
+  "s2-set-lale-cini": ["#1f52b8", "#0e1d4a", "#e2452f", 155, "#173a82"],
+  "s2-set-neon-sahil": ["#24103f", "#8c1f52", "#4ff0d8", 160, "#561848"],
+  "s2-set-piksel-kale": ["#12133a", "#5b2bb0", "#ffcf4a", 160, "#36207a"],
+  "s2-set-saat-dislisi": ["#121617", "#185c54", "#d9a441", 150, "#15393a"],
 });
 
 export function shop2ProfileColor(key) {

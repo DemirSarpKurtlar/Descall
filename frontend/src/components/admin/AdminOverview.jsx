@@ -9,6 +9,7 @@ import { formatNumber, formatTime } from "../../i18n/format.js";
 import { composeOverviewFromLegacy, mergeOverviewWithDb, overviewHasPeople, isOnlineNow } from "../../lib/adminOverviewFallback";
 import { SkeletonLine } from "../ui/Skeleton";
 import AdminErrorCard from "./AdminErrorCard.jsx";
+import { QueueSlaCard } from "./QueueSla.jsx";
 import { PRIORITIES } from "./feedback3/fbModel.js";
 import {
   auditTargetLabel,
@@ -484,6 +485,8 @@ export default function AdminOverview({ onOpenPerson, onGoto, can = CAN_ALL, ref
                 })}
               </ul>
             </section>
+
+            {data?.queues ? <QueueSlaCard data={data.queues} onGoto={onGoto} can={can} onChanged={() => load().catch(() => {})} /> : null}
 
             <section className="aov-panel aov-glass aov-audit">
               <header className="aov-ph">

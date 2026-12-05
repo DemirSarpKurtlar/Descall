@@ -26,6 +26,7 @@ import { PUBPAGE_PT_BR } from "./pubpage.pt-BR.js";
 import { ONB_PT_BR } from "./onb.pt-BR.js";
 import { FW_PT_BR } from "./fw.pt-BR.js";
 import { BCEL_PT_BR } from "./bcel.pt-BR.js";
+import { ADMN_PT_BR } from "./admn.pt-BR.js";
 import { DMS_PT_BR } from "./dms.pt-BR.js";
 import { DMSX_PT_BR } from "./dmsx.pt-BR.js";
 import { BHUNT_PT_BR } from "./bhunt.pt-BR.js";
@@ -40,7 +41,10 @@ import { VSTAB_PT_BR } from "./vstab.pt-BR.js";
 import { ADA_PT_BR } from "./ada.pt-BR.js";
 import { BAN_ADMIN_PT_BR } from "./banAdmin.pt-BR.js";
 import { SERVER_REVIEW_PT_BR } from "./serverReview.pt-BR.js";
+import { VOICE_QUALITY_PT_BR } from "./voiceQuality.pt-BR.js";
 import { DOSSIER_PT_BR } from "./dossier.pt-BR.js";
+import { QSLA_PT_BR } from "./qsla.pt-BR.js";
+import { PREQ_PT_BR } from "./preq.pt-BR.js";
 import { SHOP_DESK_PT_BR } from "./shopDesk.pt-BR.js";
 import { SHOP_MERCH_PT_BR } from "./shopMerch.pt-BR.js";
 import { MOD_DESK_PT_BR, MOD_DESK_API_PT_BR } from "./modDesk.pt-BR.js";
@@ -48,6 +52,7 @@ import { GAMES_ADMIN_PT_BR } from "./gamesAdmin.pt-BR.js";
 import { SYSX_PT_BR } from "./sysx.pt-BR.js";
 import { ATOK_PT_BR } from "./atok.pt-BR.js";
 import { ANODES_PT_BR } from "./anodes.pt-BR.js";
+import { AOPS_PT_BR } from "./aops.pt-BR.js";
 import { AUDIT_LOG_PT_BR } from "./auditLog.pt-BR.js";
 import { PERF_ADMIN_PT_BR } from "./perfAdmin.pt-BR.js";
 import { LIVE_POPUP_PT_BR } from "./livePopup.pt-BR.js";
@@ -104,6 +109,7 @@ export const nested = {
   "onb": ONB_PT_BR,
   "fw": FW_PT_BR,
   "bcel": BCEL_PT_BR,
+  "admn": ADMN_PT_BR,
   "dms": DMS_PT_BR,
   "dmsx": DMSX_PT_BR,
   "bhunt": BHUNT_PT_BR,
@@ -118,7 +124,10 @@ export const nested = {
   "ada": ADA_PT_BR,
   "banAdmin": BAN_ADMIN_PT_BR,
   "serverReview": SERVER_REVIEW_PT_BR,
+  "voiceQuality": VOICE_QUALITY_PT_BR,
   "dossier": DOSSIER_PT_BR,
+  "qsla": QSLA_PT_BR,
+  "preq": PREQ_PT_BR,
   "shopDesk": SHOP_DESK_PT_BR,
   "shopMerch": SHOP_MERCH_PT_BR,
   "modDesk": MOD_DESK_PT_BR,
@@ -126,6 +135,7 @@ export const nested = {
   "sysx": SYSX_PT_BR,
   "atok": ATOK_PT_BR,
   "anodes": ANODES_PT_BR,
+  "aops": AOPS_PT_BR,
   "auditLog": AUDIT_LOG_PT_BR,
   "perfAdmin": PERF_ADMIN_PT_BR,
   "livePopup": LIVE_POPUP_PT_BR,
@@ -4004,6 +4014,7 @@ export const nested = {
     }
   },
   "profile": {
+    "viewPhoto": "Abrir foto de perfil",
     "about": "Sobre",
     "back": "Perfil",
     "blockFoot": "Pessoas que você bloqueia não podem enviar mensagens nem ligar para você. {nameDat} não será notificado.",

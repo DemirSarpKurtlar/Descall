@@ -5,6 +5,7 @@ export const ADMIN_SHOP2_ES = {
   "view": {
     "pano": "Panel",
     "takvim": "Calendario de publicación",
+    "sira": "Rotación de venta",
     "kayit": "Registro"
   },
   "resetAt": "El escaparate se renueva a las 00:00 ·",
@@ -440,7 +441,8 @@ export const ADMIN_SHOP2_ES = {
       "queue_cancel": "Cambio programado cancelado",
       "event_create": "Evento añadido al calendario",
       "event_delete": "Evento eliminado",
-      "direct_sale": "{on, select, true {Puesto en venta directa en Todos los artículos} other {Quitado de la venta directa en Todos los artículos}} · artículos: {n}"
+      "direct_sale": "{on, select, true {Puesto en venta directa en Todos los artículos} other {Quitado de la venta directa en Todos los artículos}} · artículos: {n}",
+      "rotation_update": "Rotación de sets cambiada · a la venta: {after}"
     }
   },
   "slots": {
@@ -859,6 +861,39 @@ export const ADMIN_SHOP2_ES = {
     "giftsUnfrozen": "Los regalos vuelven a estar abiertos",
     "flagResolved": "Alerta cerrada"
   },
+  "rot": {
+    "title": "Rotación de venta",
+    "subtitle": "Hay {per} sets a la venta a la vez. Los siguientes llegan cada {days} días, el lunes a las 00:00 (Estambul). Los usuarios solo ven los sets que están a la venta ahora; este orden solo lo ven los administradores.",
+    "now": "A la venta ahora",
+    "period": "Periodo {n} / {total}",
+    "until": "hasta el {date}",
+    "daysLeft": "Días restantes: {d}",
+    "order": "Orden",
+    "orderHint": "Los primeros sets de la lista están a la venta ahora. Sube un set para que llegue antes.",
+    "schedule": "Calendario",
+    "preview": "Calendario al guardar",
+    "cycle": "Periodos por vuelta: {n}",
+    "first": "Periodo {n} · desde el {date}",
+    "later": "Más adelante",
+    "pinned": "Cada periodo (fijado)",
+    "skipped": "Omitido, nunca a la venta",
+    "up": "Subir {name}",
+    "down": "Bajar {name}",
+    "pin": "Fijar: a la venta cada periodo",
+    "unpin": "Quitar fijación",
+    "pinMax": "Solo se puede fijar 1 set",
+    "skip": "Omitir: nunca a la venta",
+    "unskip": "Volver a la rotación",
+    "default": "Orden predeterminado",
+    "reset": "Descartar cambios",
+    "save": "Guardar orden",
+    "saved": "Rotación guardada. A la venta ahora: {sets}",
+    "changed": "Cambios sin guardar",
+    "nowChanges": "Al guardar cambia lo que está a la venta ahora: {sets}",
+    "lastBy": "Último cambio: {date}",
+    "never": "Orden predeterminado, nunca cambiado",
+    "empty": "Aún no hay sets para rotar"
+  },
   "err": {
     "generic": "No se pudo hacer. Inténtalo de nuevo en un momento.",
     "stepUp": "Hace falta un código de verificación",
@@ -890,7 +925,9 @@ export const ADMIN_SHOP2_ES = {
     "not_found": "Registro no encontrado",
     "rate_limited": "Demasiado rápido; espera un momento",
     "no_items": "Elige al menos un artículo",
-    "direct_sale_unavailable": "La actualización de la base de datos para la venta directa aún no está aplicada"
+    "direct_sale_unavailable": "La actualización de la base de datos para la venta directa aún no está aplicada",
+    "rotation_too_few": "Deja al menos 2 sets en la rotación",
+    "rotation_too_many_pins": "Solo se puede fijar 1 set"
   },
   "directSale": {
     "open": "Venta directa en Todos los artículos",

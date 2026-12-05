@@ -65,6 +65,15 @@ async function cancelQueueItem(id, { actorId } = {}) {
   return row;
 }
 
+/** Yönetici bildirimleri (lib/adminNotify): fire-and-forget, never breaks the queue. */
+function adminAlert(kind, payload) {
+  try {
+    require("../adminNotify").emit(kind, payload);
+  } catch {
+    /* optional */
+  }
+}
+
 /** Scheduler: run due queue items. */
 async function runDue({ now = Date.now() } = {}) {
   await db.ready();
@@ -83,6 +92,7 @@ async function runDue({ now = Date.now() } = {}) {
         await db.rows(db.from("shop2_sets").update({ status: "live" }).eq("set_key", q.ref).eq("status", "scheduled").select("set_key"));
         catalog.invalidate();
         events.toAll("shop2:storefront", { reason: "set_published", setKey: q.ref });
+        adminAlert("shop2SetLive", { dedupeKey: String(q.ref || "") });
       } else if (q.kind === "recall_finalize") {
         await require("./admin").finalizeRecall(q.ref, { now });
       } else if (q.kind === "limits_undo_close") {
@@ -91,6 +101,7 @@ async function runDue({ now = Date.now() } = {}) {
     } catch (err) {
       status = "failed";
       error = String(err?.message || err).slice(0, 300);
+      adminAlert("jobFailed", { vars: { job: `shop2 ${q.kind}` }, dedupeKey: `shop2:${q.kind}` });
     }
     await db.rows(db.from("shop2_queue").update({ status, error, done_at: time.iso(now) }).eq("id", q.id).select("id"));
     done.push({ id: q.id, kind: q.kind, status });

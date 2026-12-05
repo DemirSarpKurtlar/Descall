@@ -63,4 +63,31 @@ const quiet = eg.groupRows(rows.slice(1), new Map([[g.fingerprint, { status: "re
 assert.strictEqual(quiet.find((x) => x.fingerprint === g.fingerprint).status, "resolved", "no new event → stays resolved");
 const ign = eg.groupRows(rows, new Map([[g.fingerprint, { status: "ignored" }]]), { now });
 assert.strictEqual(ign.find((x) => x.fingerprint === g.fingerprint).status, "ignored");
-console.log("ok - status and regressions\nerrorGroups.selftest: ok");
+console.log("ok - status and regressions");
+
+// Genel Bakış: errors in the last hour = events of open issues only.
+{
+  const at = (min) => new Date(now - min * 60e3).toISOString();
+  const hourRows = [
+    { id: "h1", message: M("aaaa1111"), stack: S1, user_id: "u1", timestamp: at(5) },
+    { id: "h2", message: M("aaaa2222"), stack: S1, user_id: "u2", timestamp: at(50) },
+    { id: "h3", message: "[55555555] Ignored noise", stack: "", user_id: "u3", timestamp: at(10) },
+    { id: "h4", message: "[66666666] Fixed long ago", stack: "", user_id: "u4", timestamp: at(20) },
+    { id: "h5", message: M("aaaa3333"), stack: S1, user_id: "u5", timestamp: at(90) },
+  ];
+  const fpOf = (r) => eg.fingerprint(r.message, r.stack);
+  const st = new Map([
+    [fpOf(hourRows[2]), { status: "ignored" }],
+    [fpOf(hourRows[3]), { status: "resolved", resolved_at: at(30) }],
+  ]);
+  let s1 = eg.recentOpenSummary(hourRows, st, { now });
+  assert.strictEqual(s1.events, 3, "h1 + h2 (same issue) + h4 (regressed); ignored and 90 min old left out");
+  assert.strictEqual(s1.issues, 2);
+  assert.strictEqual(s1.users, 3);
+  assert.strictEqual(s1.top.count, 2);
+  const st2 = new Map([...st, [fpOf(hourRows[3]), { status: "resolved", resolved_at: at(1) }]]);
+  s1 = eg.recentOpenSummary(hourRows, st2, { now });
+  assert.strictEqual(s1.events, 2, "resolved after its last event: not counted");
+  assert.deepStrictEqual(eg.recentOpenSummary([], new Map(), { now }), { events: 0, issues: 0, users: 0, top: null });
+}
+console.log("ok - recent open summary\nerrorGroups.selftest: ok");

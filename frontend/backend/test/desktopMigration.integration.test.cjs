@@ -4,7 +4,7 @@
  * Desktop migration (Electron -> Tauri) over real HTTP with the fake Supabase:
  * OFF by default, the signed plan (Ed25519, a key generated here at runtime: no key is
  * ever committed), allowlist first then percent, kill switch, minimum Windows build,
- * readiness / outcome reports, the admin console (system section, step-up, reason,
+ * readiness / outcome reports, the admin console (ops section, step-up, reason,
  * audit) and the "migration not applied yet" fallback. The bucket test vector is the
  * same as desktop/crates/descall-migrate/src/plan.rs.
  *   node backend/test/desktopMigration.integration.test.cjs
@@ -34,7 +34,7 @@ const user = (uid, username, extra = {}) => ({ id: uid, username, display_name: 
 const fake = createFakeSupabase({
   users: [
     user(OWNER, "admin", { is_admin: true, ...TOTP_ON }),
-    user(SYSADMIN, "demir", { is_admin: true, admin_permissions: ["system"], ...TOTP_ON }),
+    user(SYSADMIN, "demir", { is_admin: true, admin_permissions: ["ops"], ...TOTP_ON }),
     user(REPORTSADMIN, "other", { is_admin: true, admin_permissions: ["reports"], ...TOTP_ON }),
     user(ELIF, "elifk"),
     user(MERT, "mert"),
@@ -199,7 +199,7 @@ async function run() {
     r = await call(base, "GET", A, { token: elif });
     assert(r.status === 403, "users refused");
     r = await call(base, "GET", A, { token: session(REPORTSADMIN, "other") });
-    assert(r.status === 403, "admins without the system section refused");
+    assert(r.status === 403, "admins without the ops section refused");
     r = await call(base, "GET", A, { token: sys });
     assert(r.status === 200 && r.body.config.percent === 0 && r.body.config.allowlist.length === 0 && r.body.signing.configured === false, "overview " + r.raw);
     assert(r.body.persisted === true && r.body.storage.configTable === true && fake._tables.desktop_migration_config.rows.length === 0, "table there, no row yet: defaults");

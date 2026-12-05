@@ -319,6 +319,36 @@
         font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, "Inter Fallback", system-ui, sans-serif !important;
         transition: opacity 0.4s ease, visibility 0.4s ease, transform 0.4s ease;
       }
+      /* Desktop shells (Electron, Tauri): the splash starts under the 40 px title bar and the
+         bar strip carries the title bar's own material (src/styles/window-bar.css). Until the
+         bundle CSS is in, the fallbacks are the default dark palette; then the theme's. React's
+         title bar, once mounted, sits above this strip (same z, earlier host, higher layer). */
+      html.electron-app #boot-splash {
+        top: 40px;
+      }
+      html.electron-app #boot-splash::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: -40px;
+        height: 40px;
+        pointer-events: none;
+        background-color: var(--wb-c-base, #17181F);
+        background-image:
+          linear-gradient(180deg, var(--wb-c-top, rgba(255,255,255,0.13)) 0px, var(--wb-c-bot, rgba(255,255,255,0.06)) 40px),
+          linear-gradient(var(--wb-c-tint, rgba(22,24,36,0.22)), var(--wb-c-tint, rgba(22,24,36,0.22))),
+          var(--wb-c-aurora,
+            radial-gradient(60% 38% at 8% 4%, rgba(88,122,245,0.42), transparent 70%),
+            radial-gradient(55% 34% at 100% 22%, rgba(124,92,255,0.30), transparent 70%),
+            radial-gradient(70% 40% at 20% 70%, rgba(88,122,245,0.16), transparent 70%),
+            radial-gradient(60% 35% at 95% 96%, rgba(124,92,255,0.26), transparent 70%),
+            linear-gradient(170deg, #151724 0%, #17181F 45%, #101118 100%));
+        background-size: 100vw 100vh;
+        background-position: 0 0;
+        background-repeat: no-repeat;
+        filter: saturate(var(--g-saturate, var(--wb-saturate, 190%)));
+      }
       /* Native app: continue the launch screen (app-icon tile on #1E1F22, same
          color as capacitor.config ios/android backgroundColor). */
       html.native-app #boot-splash {

@@ -16,6 +16,8 @@ import { Check, Globe, Monitor, Network, RefreshCw, Scale, X } from "../ui/Icon.
 import { APPEAL_STATUSES, appealsFromResponse, appealsQuery, decidePayload, maskEmail } from "./banDialogModel.js";
 import { categoryLabel, loadModerationMeta } from "./moderationMeta.js";
 import { autoFocusText } from "../../lib/focusPolicy.js";
+import { QueueSlaStrip, SlaAge, SlaSortButton, useQueueSla } from "./QueueSla.jsx";
+import { sortByAge } from "./queueSla.js";
 import "../../styles/admin-ban.css";
 
 const TYPES = [
@@ -38,7 +40,7 @@ function AppealSkeleton() {
   );
 }
 
-function AppealRow({ appeal: a, categories, t, locale, busy, onDecide }) {
+function AppealRow({ appeal: a, categories, t, locale, busy, onDecide, slaHours }) {
   const [noteOpen, setNoteOpen] = useState(false);
   const [note, setNote] = useState("");
   const when = (iso) => (iso ? formatAppDateTime(iso, locale, { second: undefined }) || iso : "");
@@ -79,6 +81,7 @@ function AppealRow({ appeal: a, categories, t, locale, busy, onDecide }) {
               {t("banAdmin.appeals.sent", { when: ago(a.createdAt) })}
             </time>
           ) : null}
+          <SlaAge createdAt={a.createdAt} targetHours={slaHours} open={a.status === "pending"} />
         </div>
         <div className="apl-tags">
           <span className="apl-tag">{isAccess ? t("banAdmin.appeals.typeAccess") : t("banAdmin.appeals.typeAccount")}</span>
@@ -152,6 +155,9 @@ export default function AdminAppeals() {
   const [ok, setOk] = useState("");
   const [busyId, setBusyId] = useState(null);
   const [loading, setLoading] = useState(false);
+  // Kuyruk SLA'ları: counts strip, age badges, "oldest first".
+  const sla = useQueueSla();
+  const [oldestFirst, setOldestFirst] = useState(false);
 
   const load = useCallback(() => {
     setErr("");
@@ -195,6 +201,7 @@ export default function AdminAppeals() {
   };
 
   const showSkeleton = rows == null;
+  const shown = rows && oldestFirst ? sortByAge(rows) : rows;
 
   return (
     <section className="apl" aria-busy={loading || undefined}>
@@ -229,6 +236,11 @@ export default function AdminAppeals() {
         </div>
       </div>
 
+      <div className="qsla-bar">
+        <QueueSlaStrip data={sla.data} queue="appeals" />
+        <SlaSortButton on={oldestFirst} onChange={setOldestFirst} />
+      </div>
+
       {err ? (
         <p className="apl-msg is-err" role="alert">
           {err}
@@ -256,8 +268,8 @@ export default function AdminAppeals() {
         </div>
       ) : (
         <ul className="apl-list">
-          {rows.map((a) => (
-            <AppealRow key={a.id} appeal={a} categories={categories} t={t} locale={locale} busy={busyId === a.id} onDecide={decide} />
+          {shown.map((a) => (
+            <AppealRow key={a.id} appeal={a} categories={categories} t={t} locale={locale} busy={busyId === a.id} onDecide={decide} slaHours={sla.targets.appeals} />
           ))}
         </ul>
       )}

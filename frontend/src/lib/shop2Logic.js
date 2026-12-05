@@ -237,6 +237,8 @@ export function normalizeSetSummary(raw) {
     startsAt: ms(pick(raw, "startsAt", "starts_at")),
     state: raw.state || null,
     onSale: raw.onSale !== false,
+    // Set rotation: false = not one of this period's sets (owned pieces only, never sold).
+    inRotation: raw.inRotation !== false,
     stockLeft: raw.stockLeft ?? null,
     cover: raw.cover && typeof raw.cover === "object" ? normalizeItem(raw.cover) : null,
     complete: Boolean(raw.complete),
@@ -244,6 +246,45 @@ export function normalizeSetSummary(raw) {
     partialPriceUntil: ms(pick(raw, "partialPriceUntil", "partial_price_until")),
     ownersCount: num(pick(raw, "ownersCount", "owners_count"), 0),
   };
+}
+
+/**
+ * Set rotation facts from GET /api/shop2/sets (owner rule: 2 sets every 3 weeks). Null when the
+ * server sends none (older server): the Sets tab then keeps its plain set switcher.
+ * { period, periods, startsAt, endsAt (ms), perPeriod, periodDays }
+ */
+export function normalizeRotation(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const endsAt = ms(pick(raw, "endsAt", "ends_at"));
+  if (endsAt == null) return null;
+  const periods = Math.max(1, Math.round(num(raw.periods, 1)));
+  return {
+    period: Math.min(periods, Math.max(1, Math.round(num(raw.period, 1)))),
+    periods,
+    startsAt: ms(pick(raw, "startsAt", "starts_at")),
+    endsAt,
+    perPeriod: Math.max(1, Math.round(num(raw.perPeriod, 2))),
+    periodDays: Math.max(1, Math.round(num(raw.periodDays, 21))),
+  };
+}
+
+/**
+ * The period indicator dots: one per period of a cycle (capped, so a long cycle stays one
+ * row); `on` = this period. At most `max` dots: a longer cycle shows a window around now.
+ */
+export function rotationDots(rotation, max = 12) {
+  if (!rotation) return [];
+  const n = rotation.periods;
+  const cur = rotation.period - 1;
+  let from = 0;
+  let to = n;
+  if (n > max) {
+    from = Math.min(Math.max(0, cur - Math.floor(max / 2)), n - max);
+    to = from + max;
+  }
+  const out = [];
+  for (let i = from; i < to; i += 1) out.push({ index: i + 1, state: i < cur ? "past" : i === cur ? "now" : "next" });
+  return out;
 }
 
 export function normalizeSet(raw) {

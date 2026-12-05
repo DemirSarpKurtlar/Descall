@@ -31,6 +31,8 @@ export const DIR_DE = {
     "lead": "Öffentliche Server, von ihren Besitzern eingetragen. Wähle ein Thema, suche und tritt mit einem Klick bei.",
     "all": "Alle",
     "categories": "Themen",
+    "scrollLeft": "Vorherige Themen",
+    "scrollRight": "Weitere Themen",
     "search": "Communitys suchen",
     "sortLabel": "Sortieren",
     "sortMembers": "Meiste Mitglieder",

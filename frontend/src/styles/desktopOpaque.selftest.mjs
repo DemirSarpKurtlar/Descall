@@ -77,7 +77,7 @@ function background(css, sel, label) {
   assert.doesNotMatch(opts, /backgroundMaterial/, "Electron main window: no Mica / Acrylic");
   // Transparent + vibrancy only on macOS, transparent only on Linux (both paint the aurora on
   // html / body); Windows gets an opaque colour.
-  assert.match(opts, /process\.platform === 'darwin'\s*\?\s*\{[^}]*transparent: true[^}]*\}\s*:\s*\{\s*backgroundColor: '#0d0e13'\s*\}/, "Electron main window: opaque on Windows");
+  assert.match(opts, /process\.platform === 'darwin'\s*\?\s*\{[^}]*transparent: true[^}]*\}\s*:\s*\{\s*backgroundColor: '#17181f'\s*\}/, "Electron main window: opaque on Windows");
   assert.match(opts, /process\.platform === 'linux' \? \{ transparent: true/, "Electron transparent main window only on Linux");
   assert.equal((opts.match(/transparent: true/g) || []).length, 2, "Electron main window: transparent only in the macOS and Linux branches");
   assert.doesNotMatch(read(fe, "electron", "adminStatsWindow.cjs"), /transparent|backgroundMaterial|vibrancy/, "Electron admin windows: opaque");

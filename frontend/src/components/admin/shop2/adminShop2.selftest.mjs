@@ -253,4 +253,30 @@ for (const f of files) {
   assert.ok(!/fontSize\s*:/.test(src), `${f}: no inline font sizes`);
 }
 
+/* ---- Satış düzeni (set rotation editor) ---- */
+{
+  const R = await import("./rotationModel.js");
+  const data = { order: ["a", "b", "c", "d"], skip: ["d"], pins: [] };
+  const d = R.rotationDraft(data);
+  assert.deepEqual(d.order, ["a", "b", "c", "d"]);
+  assert.ok(d.skip.has("d") && d.pins.size === 0);
+  assert.equal(R.draftDiffers(data, d), false);
+  d.order = R.moveKey(d.order, "c", -1);
+  assert.deepEqual(d.order, ["a", "c", "b", "d"]);
+  assert.equal(R.draftDiffers(data, d), true);
+  assert.deepEqual(R.moveKey(["a", "b"], "a", -1), ["a", "b"], "top stays");
+  assert.deepEqual(R.moveKey(["a", "b"], "b", 1), ["a", "b"], "bottom stays");
+  assert.deepEqual(R.moveKey(["a", "b"], "x", 1), ["a", "b"]);
+  const d2 = R.rotationDraft(data);
+  d2.pins.add("a");
+  assert.equal(R.draftDiffers(data, d2), true, "pin is a change");
+  const sched = [{ number: 1, keys: ["a", "b"] }, { number: 2, keys: ["c", "b"] }];
+  assert.equal(R.firstPeriodOf(sched, "c").number, 2);
+  assert.equal(R.firstPeriodOf(sched, "z"), null);
+  assert.deepEqual(R.rotationDraft(null).order, []);
+  const src = readFileSync(join(here, "RotationView.jsx"), "utf8");
+  assert.ok(/reason/i.test(src), "rotation save asks for a reason (audited)");
+  assert.ok(!/\p{Extended_Pictographic}/u.test(src), "RotationView: no emoji");
+}
+
 console.log("adminShop2.selftest ok");

@@ -183,15 +183,10 @@ async function tick({ now = Date.now() } = {}, opts = {}) {
 let timer = null;
 function startSweeper() {
   if (timer || process.env.NODE_ENV === "test") return;
+  const job = require("../opsJobs").job("dmStreakNotify", { everyMs: 60_000, where: "leader" });
   timer = setInterval(() => {
-    try {
-      const cluster = require("../cluster");
-      if (typeof cluster.isLeader === "function" && !cluster.isLeader()) return;
-      if (require("../dbLoad/dbBreaker").breaker.isOpen()) return;
-    } catch {
-      /* single node */
-    }
-    tick().catch((e) => console.warn("[dm-streak] sweep failed:", e?.message || e));
+    if (!job.gate({ leader: true, breaker: true })) return;
+    job.run(() => tick(), { onError: (e) => console.warn("[dm-streak] sweep failed:", e?.message || e) });
   }, 60_000);
   timer.unref?.();
 }

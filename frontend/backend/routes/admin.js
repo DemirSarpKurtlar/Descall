@@ -6,6 +6,7 @@ const { escapeLike } = require("../lib/usernamePolicy");
 const { requireAuth } = require("../middleware/auth");
 const { requireAdmin, requireSuperAdmin, userIsSuperAdmin } = require("../middleware/requireAdmin");
 const state = require("../runtime/sharedState");
+const { resolveSanctionReason } = require("../lib/sanctionReason");
 const {
   kickUser,
   notifyAdminRoom,
@@ -13,6 +14,7 @@ const {
 } = require("../socket/adminHandlers");
 const moderation = require("../lib/moderation");
 const banExperience = require("../lib/banExperience");
+const { banAuditMeta, timeoutAuditMeta } = require("../lib/moderationAuditMeta");
 const {
   pruneDeadPresence,
   summarizePresence,
@@ -20,14 +22,7 @@ const {
 } = require("../lib/presenceRoster");
 const popupBroadcast = require("../lib/adminBroadcastPopup");
 const { aggregateAttributionStats, isMissingColumnError } = require("../lib/signupAttribution");
-const {
-  googleAdsMetrics,
-  buildLifecycleFunnel,
-  buildUserTimeline,
-  activeUserCounts,
-  headlineSourceCounts,
-  signupWindowCounts,
-} = require("../lib/userAnalytics");
+const { buildUserTimeline } = require("../lib/userAnalytics");
 const {
   mergeRecentlyActive,
   fetchDurableAdminCounts,
@@ -40,7 +35,6 @@ const {
   mergeAuditEntries,
   mapModerationActionToAudit,
   isRecentlySeen,
-  istanbulDayKey,
 } = require("../lib/adminOverview");
 const { loadSystemSettings, persistSystemConfig, applySystemConfigToState } = require("../lib/systemSettings");
 const insights = require("../lib/adminInsightsStore");
@@ -57,7 +51,6 @@ const { adminRateLimit } = require("../middleware/adminRateLimit");
 const { requireAdmin2fa, requireStepUp, stepUpHandler, stepUpPasskeyOptionsHandler, stepUpMethodsHandler } = require("../middleware/adminSecondFactor");
 const adminPermissions = require("../lib/adminPermissions");
 const { apiError, apiText } = require("../lib/apiError");
-const { selectPaged } = require("../lib/selectPaged");
 const router = express.Router();
 
 // Descall+ / Ultra: refused attempts on /premium are logged (before the chain answers 401/403).
@@ -75,6 +68,8 @@ router.use(requireStepUp);
 // Yetkili yöneticiler (3.3.0): each admin only opens the sections the owner granted.
 router.use(adminPermissions.requireAdminSection);
 router.use(require("./adminStaff"));
+// Yönetici bildirimleri: the panel bell inbox and the Bildirimler card (own list / prefs only).
+router.use(require("./adminNotify"));
 // İşlem kaydı (section audit, Draft B "Konsol"): merged list, summary, anomalies, undo, views, rules, export.
 router.use(require("./adminAuditConsole"));
 router.use(require("./adminAccess"));
@@ -89,6 +84,8 @@ router.use(require("./adminServerReview"));
 // Oyunlar / Kredi (section casino): player workspace, ledger, hand history, limits, statistics.
 router.use(require("./adminCasino"));
 router.use(require("./adminGrowth"));
+// Ses kalitesi (section voiceQuality): call telemetry counters, GET /voice-quality.
+router.use(require("./adminVoiceQuality"));
 // Davet ödülleri (growth phase 4, 4A): control board, holds / revokes with undo, rules.
 router.use(require("./adminInvites"));
 // Growth 3B "Yeniden kazanma" console (section "retention").
@@ -98,6 +95,9 @@ router.use("/signup-stats", require("./adminSignupStats"));
 router.use(require("./adminPeople"));
 router.use(require("./adminAgent"));
 router.use(require("./adminOverview"));
+// Kuyruk SLA'ları (counts strip, timings, owner-edited targets) and KVKK talepleri.
+router.use(require("./adminQueues"));
+router.use(require("./adminPrivacyRequests"));
 router.use(require("./adminMaintenance"));
 router.use(require("./adminPromo"));
 // Mağaza (remake): catalog desk, storefront, campaigns, gifts, reconciliation fixes.
@@ -111,7 +111,9 @@ router.use(require("./adminLivePopup"));
 router.use(require("./adminSecurity"));
 // Sistem (section system, Draft A "Kontrol merkezi"): health, flag rollout, kill switches, safe restart.
 router.use(require("./adminSystem"));
-// Masaüstü geçişi (Electron -> Tauri rollout console); section "system" (unlisted path).
+// Operasyon (section "ops"): jobs, database breaker, rate-limit refusals, runtime per node.
+router.use(require("./adminOps"));
+// Masaüstü geçişi (Electron -> Tauri rollout console): a tab of Operasyon, section "ops".
 router.use(require("./adminDesktopMigration"));
 // Duyurular (section announcements): board, list + inspector, composer, templates, languages, approvals.
 router.use(require("./adminAnnouncements"));
@@ -170,69 +172,6 @@ function audit(actor, action, target, meta) {
   return state.appendAudit(actor.id, actor.username, action, target, meta);
 }
 
-function cleanupUserMemory(userId) {
-  state.presence.delete(userId);
-  require("../runtime/presenceFanoutInstance").markPresenceDirty(userId);
-  state.socketToUser.forEach((uid, sid) => {
-    if (uid === userId) state.socketToUser.delete(sid);
-  });
-  state.friends.delete(userId);
-  for (const [, set] of state.friends) {
-    if (set?.has(userId)) set.delete(userId);
-  }
-  state.pendingRequests.delete(userId);
-  for (const [, m] of state.pendingRequests) {
-    if (m?.has(userId)) m.delete(userId);
-  }
-  for (const key of [...state.dmHistory.keys()]) {
-    const parts = key.split("::");
-    if (parts.includes(userId)) state.dmHistory.delete(key);
-  }
-  state.notificationsByUser.delete(userId);
-  state.dmUnreadByUser.delete(userId);
-  state.generalReadAt.delete(userId);
-  state.usernameById.delete(userId);
-  state.userRoles.delete(userId);
-  state.rateLimitGeneral.delete(userId);
-  state.rateLimitDm.delete(userId);
-  state.slowModeLastPost.delete(userId);
-  state.userSessionStartMs.delete(userId);
-  state.generalMessages.splice(
-    0,
-    state.generalMessages.length,
-    ...state.generalMessages.filter((m) => m.userId !== userId),
-  );
-}
-
-router.get("/stats", async (req, res) => {
-  try {
-    const io = getIo(req);
-    pruneDeadPresence(state.presence, io);
-    const roster = summarizePresence(state.presence, { io });
-    const [counts, dbOnline, settings] = await Promise.all([
-      fetchDurableAdminCounts(supabase, { timeoutMs: 5000 }),
-      fetchRecentOnlineRows(supabase, { timeoutMs: 5000 }),
-      loadSystemSettings(supabase, { timeoutMs: 5000 }),
-    ]);
-    applySystemConfigToState(state, settings.config);
-    const online = mergeOnlineSignal({ liveRows: roster.live, dbRows: dbOnline });
-    const uptimeInfo = siteUptimeFromStartedAt(settings.startedAt);
-    res.json(
-      composeAdminStatsPayload({
-        uptime: uptimeInfo.seconds,
-        uptimeSource: uptimeInfo.durable ? "started_at" : "unknown",
-        uptimeDurable: uptimeInfo.durable,
-        online,
-        roster,
-        memory: process.memoryUsage(),
-        counts,
-      })
-    );
-  } catch (error) {
-    res.status(500).json({ error: "Failed to load stats." });
-  }
-});
-
 router.get("/health", (_req, res) => {
   res.json({
     status: "ok",
@@ -241,22 +180,6 @@ router.get("/health", (_req, res) => {
     chatFrozen: state.systemConfig.chatFrozen,
   });
 });
-
-const { aggregateSourceBreakdown } = require("../lib/signupSourceTaxonomy");
-const SOURCE_LEGACY_COLS =
-  "first_touch_source, first_touch_medium, first_touch_campaign, first_touch_gclid, first_touch_referrer, first_touch_landing_page, referred_by, signup_os, signup_device";
-const SOURCE_NEW_COLS = "signup_source_group, signup_source_sub, signup_source_detail, signup_platform";
-
-/** Group -> sub-source breakdown; tolerates the new columns not being migrated. */
-async function loadSourceBreakdown() {
-  const all = (cols) => selectPaged(() => supabase.from("users").select(cols, { count: "exact" }).order("id", { ascending: true }));
-  let res = await withTimeout(all(`${SOURCE_LEGACY_COLS}, ${SOURCE_NEW_COLS}`), 15000, { data: null, error: { message: "timeout" } });
-  if (res?.error && isMissingColumnError(res.error)) {
-    res = await withTimeout(all(SOURCE_LEGACY_COLS), 15000, { data: null, error: { message: "timeout" } });
-  }
-  if (res?.error || !Array.isArray(res?.data)) return null;
-  return aggregateSourceBreakdown(res.data);
-}
 
 router.get("/attribution", async (_req, res) => {
   try {
@@ -287,116 +210,16 @@ router.get("/attribution", async (_req, res) => {
   }
 });
 
+// Analitik (Dec 2026 gap analysis item 7): one users read, visitor rows summed in SQL,
+// single-flight cache of 5 minutes (lib/adminAnalytics.js).
 router.get("/analytics", async (_req, res) => {
   try {
-    // Every row of an ordered select, one timeout for all pages.
-    const pagedRead = (build) => withTimeout(selectPaged(build), 15000, { data: [], error: { message: "timeout" } });
-    const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-    const usersSelect =
-      "id, created_at, signup_at, last_seen, auth_method, first_touch_source, first_touch_medium, first_touch_campaign, first_touch_term, first_touch_gclid, signup_device, signup_country, first_app_opened_at, first_action_at, first_message_at";
-    const breakdownPromise = loadSourceBreakdown().catch(() => null);
-    const [usersRes, visitsRes, startedRes] = await Promise.all([
-      // Paged past the 1000-row cap (polish admin-b-04): 30 days of visitor rows are ~14k.
-      pagedRead(() => supabase.from("users").select(usersSelect, { count: "exact" }).order("id")),
-      pagedRead(() =>
-        supabase.from("analytics_visitor_days").select("visitor_key, day, first_touch_source, has_gclid, country, device", { count: "exact" }).gte("day", since).order("day").order("visitor_key")
-      ),
-      pagedRead(() =>
-        supabase.from("analytics_events").select("id, visitor_key, occurred_at", { count: "exact" }).eq("event", "signup_started").gte("occurred_at", since).order("id")
-      ),
-    ]);
-    if (usersRes?.error?.message === "timeout") {
-      return res.status(503).json({ error: "Analytics timed out. Please try again." });
-    }
-
-    if (usersRes.error && isMissingColumnError(usersRes.error)) {
-      return res.json({ unavailable: true, totalSignups: 0 });
-    }
-    if (usersRes.error) return res.status(500).json({ error: usersRes.error.message });
-
-    const users = usersRes.data || [];
-    const visits = visitsRes.error ? [] : visitsRes.data || [];
-    const started = startedRes.error ? [] : startedRes.data || [];
-    const attr = aggregateAttributionStats(users);
-    const now = new Date();
-    const windows = signupWindowCounts(users, now);
-    // "Bugunku kayitlar" is the Istanbul day, like Genel Bakis (polish admin-b-08); the
-    // daily table stays on UTC days to line up with analytics_visitor_days.
-    const todayKey = istanbulDayKey(now);
-    windows.signupsToday = users.filter((u) => istanbulDayKey(u.signup_at || u.created_at || 0) === todayKey).length;
-    const active = activeUserCounts(users, now);
-    const sources = headlineSourceCounts(attr.bySource);
-    const adsVisits = visits.filter((v) => v.has_gclid || v.first_touch_source === "google_ads").length;
-    const ads = googleAdsMetrics({
-      adsSignups: attr.googleAdsSignups || 0,
-      adsVisits,
-      adsCost: null,
-    });
-    const byDevice = {};
-    const byCountrySignups = {};
-    for (const row of users) {
-      const device = row.signup_device || "unknown";
-      byDevice[device] = (byDevice[device] || 0) + 1;
-      const country = row.signup_country || "unknown";
-      byCountrySignups[country] = (byCountrySignups[country] || 0) + 1;
-    }
-    const byCountryVisitors = {};
-    for (const row of visits) {
-      const country = row.country || "unknown";
-      byCountryVisitors[country] = (byCountryVisitors[country] || 0) + 1;
-    }
-    const countries = [...new Set([...Object.keys(byCountrySignups), ...Object.keys(byCountryVisitors)])]
-      .map((country) => {
-        const signups = byCountrySignups[country] || 0;
-        const visitors = byCountryVisitors[country] || 0;
-        return {
-          country,
-          visitors,
-          signups,
-          conversionRate: visitors > 0 ? signups / visitors : null,
-        };
-      })
-      .sort((a, b) => b.signups - a.signups)
-      .slice(0, 20);
-
-    const daily = [];
-    for (let i = 29; i >= 0; i -= 1) {
-      const d = new Date(now);
-      d.setUTCDate(d.getUTCDate() - i);
-      const key = d.toISOString().slice(0, 10);
-      daily.push({ date: key, signups: attr.byDay[key] || 0, visitors: visits.filter((v) => v.day === key).length });
-    }
-
-    return res.json({
-      totalSignups: attr.totalSignups,
-      ...windows,
-      ...active,
-      firstTimeUsers: users.filter((u) => u.first_app_opened_at).length,
-      bySource: sources,
-      sourceBreakdown: await breakdownPromise,
-      byAuthMethod: attr.byAuthMethod,
-      byDevice,
-      countries,
-      campaigns: Object.entries(attr.byCampaign || {}).map(([campaign, signups]) => ({
-        campaign,
-        clicks: null,
-        signups,
-        conversionRate: null,
-      })),
-      googleAds: ads,
-      funnel: buildLifecycleFunnel({
-        visitors: visits.length,
-        signupStarted: started.length,
-        signupCompleted: attr.totalSignups,
-        appOpened: users.filter((u) => u.first_app_opened_at).length,
-        firstAction: users.filter((u) => u.first_action_at).length,
-        firstMessage: users.filter((u) => u.first_message_at).length,
-      }),
-      daily,
-      costAvailable: false,
-    });
+    res.set("Cache-Control", "no-store");
+    return res.json(await require("../lib/adminAnalytics").getAnalytics());
   } catch (err) {
-    return res.status(500).json({ error: "Failed to load analytics." });
+    if (err?.code === "TIMEOUT") return res.status(503).json(apiError("Analytics timed out. Please try again."));
+    console.error("[admin] analytics:", err?.message || err);
+    return res.status(500).json(apiError("Failed to load analytics."));
   }
 });
 
@@ -642,6 +465,14 @@ async function setAdminFlag(req, userId, makeAdmin) {
   const io = getIo(req);
   io?.to(`user:${userId}`)?.emit("user:updated", { is_admin: makeAdmin });
   notifyAdminRoom(io, { type: "user_admin", id: userId, is_admin: makeAdmin });
+  try {
+    const adminNotify = require("../lib/adminNotify");
+    adminNotify.invalidateAdmins();
+    // A new admin hears about it on their phone; the recipients list reloads first.
+    if (makeAdmin && !target.is_admin) setTimeout(() => adminNotify.emit("staffAdded", { to: [String(userId)], dedupeKey: String(userId) }), 0);
+  } catch {
+    /* notifications never block the role change */
+  }
   return { ok: true, user: res.data };
 }
 
@@ -704,29 +535,23 @@ router.post("/users/:id/ban", async (req, res) => {
     if (!target.found) return res.status(404).json({ error: "User not found." });
     if (target.protected) return res.status(403).json({ ...banExperience.ADMIN_PROTECTED });
     const body = req.body || {};
+    // A reason is required (lib/sanctionReason.js); only the Watch bridge gets "Watch" as default.
+    const why = resolveSanctionReason(req);
+    if (!why.ok) return res.status(400).json(apiError("Choose a reason for the ban.", null, { code: why.code }));
     const result = await banExperience.performBan({
       io: getIo(req),
       actor: req.user,
       targetUserId: id,
       username: target.row?.username || null,
-      category: body.category,
-      otherText: body.otherText || body.reason,
+      category: why.category,
+      otherText: why.otherText,
       message: body.message,
       presetId: body.presetId || "permanent",
       durationSeconds: body.durationSeconds,
       ...banExperience.banOptionsFrom(body),
     });
-    audit(req.user, "ban", id, {
-      category: result.category,
-      reason: result.reason,
-      message: result.message,
-      expiresAt: result.expiresAt,
-      sessionsRevoked: result.sessionsRevoked,
-      emailed: result.emailed,
-      accessBan: result.accessBan ? result.accessBan.added : 0,
-      // İşlem kaydı "Yeniden yasakla": the new ban points at the entry it was opened from.
-      ...(typeof body.auditLink === "string" && /^[A-Za-z0-9:_-]{1,80}$/.test(body.auditLink) ? { linkedTo: body.auditLink } : {}),
-    });
+    // Same audit shape as a ban taken from a report (lib/moderationAuditMeta).
+    audit(req.user, "ban", id, { ...banAuditMeta(result, { auditLink: body.auditLink }), ...(why.defaulted ? { reasonDefaulted: why.defaulted } : {}) });
     notifyAdminRoom(getIo(req), { type: "ban", userId: id, ...result });
     res.json({ ok: true, ...result });
   } catch (e) {
@@ -757,11 +582,13 @@ router.post("/users/:id/timeout", async (req, res) => {
     if (id === req.user.id) return res.status(400).json({ error: "Cannot timeout yourself." });
     if (await banExperience.targetProtected(id)) return res.status(403).json({ ...banExperience.ADMIN_TARGET_PROTECTED });
     const body = req.body || {};
+    const why = resolveSanctionReason(req);
+    if (!why.ok) return res.status(400).json(apiError("Choose a reason for the timeout.", null, { code: why.code }));
     const result = await moderation.applyTimeout({
       targetUserId: id,
       actorUserId: req.user.id,
-      category: body.category,
-      otherText: body.otherText || body.reason,
+      category: why.category,
+      otherText: why.otherText,
       message: body.message,
       presetId: body.presetId,
       durationSeconds: body.durationSeconds,
@@ -784,13 +611,7 @@ router.post("/users/:id/timeout", async (req, res) => {
         /* the notification is best effort; the timeout itself is applied */
       }
     }
-    audit(req.user, "timeout", id, {
-      category: result.category,
-      reason: result.reason,
-      message: result.message,
-      until: result.until,
-      notified: notify,
-    });
+    audit(req.user, "timeout", id, { ...timeoutAuditMeta(result, { notified: notify }), ...(why.defaulted ? { reasonDefaulted: why.defaulted } : {}) });
     notifyAdminRoom(io, { type: "timeout", userId: id, ...result });
     // Kademe kuralları: what the escalation rules say after this timeout (suggestion only for admins).
     const escalation = await require("../lib/moderationDesk")
@@ -882,21 +703,32 @@ router.post("/users/bulk", async (req, res) => {
       return res.status(403).json({ ...banExperience.ADMIN_PROTECTED, userIds: protectedIds });
     }
   }
+  // Ban and kick need a reason like the single routes; it is recorded on every target.
+  let why = { ok: true, category: "other", otherText: null, defaulted: null };
+  if (action === "ban" || action === "kick") {
+    why = resolveSanctionReason(req);
+    if (!why.ok) return res.status(400).json(apiError("Choose a reason for the bulk action.", null, { code: why.code }));
+  }
+  const reasonText = why.otherText || moderation.normalizeCategory(why.category, null).reason;
   const banOptions = banExperience.banOptionsFrom(req.body || {});
+  const done = [];
   let n = 0;
   for (const id of userIds) {
     if (typeof id !== "string" || id === req.user.id) continue;
     if (action === "ban") {
-      await banExperience.performBan({
+      const result = await banExperience.performBan({
         io,
         actor: req.user,
         targetUserId: id,
-        category: "other",
-        otherText: "Bulk ban",
-        message: null,
-        presetId: "permanent",
+        category: why.category,
+        otherText: why.otherText,
+        message: typeof req.body?.message === "string" ? req.body.message : null,
+        presetId: req.body?.presetId || "permanent",
+        durationSeconds: req.body?.durationSeconds,
         ...banOptions,
       });
+      audit(req.user, "ban", id, { category: result.category, reason: result.reason, expiresAt: result.expiresAt, bulk: true, ...(why.defaulted ? { reasonDefaulted: why.defaulted } : {}) });
+      done.push(id);
       n++;
     } else if (action === "unban") {
       await moderation.revokeBan({
@@ -904,13 +736,16 @@ router.post("/users/bulk", async (req, res) => {
         actorUserId: req.user.id,
         note: "Bulk unban",
       });
+      audit(req.user, "unban", id, { bulk: true });
+      done.push(id);
       n++;
     } else if (action === "kick") {
-      kickUser(io, { actorId: req.user.id, actorUsername: req.user.username, targetUserId: id, reason: "Bulk kick", action: "kick" });
+      kickUser(io, { actorId: req.user.id, actorUsername: req.user.username, targetUserId: id, reason: reasonText || "Bulk kick", action: "kick", category: why.category });
+      done.push(id);
       n++;
     }
   }
-  audit(req.user, "bulk", action, { count: n });
+  audit(req.user, "bulk", action, { count: n, userIds: done.slice(0, 50), ...(action === "ban" || action === "kick" ? { category: why.category, reason: reasonText } : {}) });
   res.json({ ok: true, affected: n });
 });
 
@@ -958,89 +793,6 @@ router.get("/activity/leaderboard", async (req, res) => {
     console.error("[ADMIN] leaderboard failed:", e);
     res.status(500).json({ error: e.message || "Failed to load leaderboard." });
   }
-});
-
-router.get("/messages", (req, res) => {
-  const q = String(req.query.q || "").trim().toLowerCase();
-  const userId = req.query.userId;
-  const messages = state.generalMessages || [];
-  let list = [...messages];
-  if (userId) list = list.filter((m) => m.userId === userId);
-  if (q) list = list.filter((m) => (m.text || "").toLowerCase().includes(q));
-  const limit = Math.min(500, parseInt(req.query.limit || "200", 10) || 200);
-  res.json({ messages: list.slice(-limit), total: list.length });
-});
-
-router.delete("/messages/:msgId", (req, res) => {
-  const messages = state.generalMessages || [];
-  const idx = messages.findIndex((m) => m.id === req.params.msgId);
-  if (idx < 0) return res.status(404).json({ error: "Not found." });
-  messages.splice(idx, 1);
-  getIo(req).emit("message:deleted", { msgId: req.params.msgId });
-  audit(req.user, "message_delete", req.params.msgId, {});
-  notifyAdminRoom(getIo(req), { type: "message_delete", msgId: req.params.msgId });
-  res.json({ ok: true });
-});
-
-router.patch("/messages/:msgId", (req, res) => {
-  const text = String(req.body?.text || "").trim();
-  if (!text) return res.status(400).json({ error: "text required." });
-  const m = state.generalMessages.find((x) => x.id === req.params.msgId);
-  if (!m) return res.status(404).json({ error: "Not found." });
-  m.text = text;
-  m.edited = true;
-  m.editedAt = new Date().toISOString();
-  m.adminEdit = true;
-  getIo(req).emit("message:updated", {
-    msgId: m.id,
-    text: m.text,
-    edited: true,
-    editedAt: m.editedAt,
-  });
-  audit(req.user, "message_edit", m.id, {});
-  res.json({ ok: true, message: m });
-});
-
-router.delete("/messages/user/:userId", (req, res) => {
-  const uid = req.params.userId;
-  const before = state.generalMessages.length;
-  const next = state.generalMessages.filter((m) => m.userId !== uid);
-  state.generalMessages.length = 0;
-  state.generalMessages.push(...next);
-  getIo(req).emit("admin:user_messages_removed", { userId: uid });
-  audit(req.user, "purge_user_messages", uid, { removed: before - next.length });
-  res.json({ ok: true, removed: before - next.length });
-});
-
-router.delete("/messages/:msgId/reactions", (req, res) => {
-  const m = state.generalMessages.find((x) => x.id === req.params.msgId);
-  if (!m) return res.status(404).json({ error: "Not found." });
-  m.reactions = {};
-  getIo(req).emit("message:reaction:update", { msgId: m.id, reactions: {} });
-  audit(req.user, "reactions_clear", m.id, {});
-  res.json({ ok: true });
-});
-
-router.post("/messages/:msgId/flag", (req, res) => {
-  const m = state.generalMessages.find((x) => x.id === req.params.msgId);
-  if (!m) return res.status(404).json({ error: "Not found." });
-  state.flaggedMessages.push({
-    msgId: m.id,
-    userId: m.userId,
-    at: new Date().toISOString(),
-    reason: req.body?.reason || "flag",
-  });
-  // Moderasyon İçerik filtreleri: the flag also lands in the durable queue (flagged_messages).
-  require("../lib/contentFilter")
-    .insertFlag({ source: "admin", verdict: null, authorId: m.userId, content: m.text || m.content || "", messageId: m.id, ctx: { convType: "general" }, where: null, reason: req.body?.reason || "flag" })
-    .catch(() => {});
-  audit(req.user, "message_flag", m.id, {});
-  res.json({ ok: true });
-});
-
-router.get("/export/messages", (_req, res) => {
-  res.setHeader("Content-Type", "application/json");
-  res.send(JSON.stringify(state.generalMessages, null, 2));
 });
 
 // DM inceleme (3.7.1, section dmReview). The privacy policy allows reading a
@@ -1168,35 +920,6 @@ router.delete("/dm/:key/messages/:msgId", async (req, res) => {
     const status = e.status || 500;
     res.status(status).json({ error: status === 404 ? "The message is not in this conversation." : status === 400 ? "Invalid conversation." : "Could not delete the message." });
   }
-});
-
-router.post("/dm/block", (req, res) => {
-  const { userIdA, userIdB } = req.body || {};
-  if (typeof userIdA !== "string" || typeof userIdB !== "string") {
-    return res.status(400).json({ error: "userIdA and userIdB required." });
-  }
-  const key = [userIdA, userIdB].sort().join("::");
-  state.dmBlockPairs.add(key);
-  audit(req.user, "dm_block", key, {});
-  res.json({ ok: true });
-});
-
-router.post("/dm/unblock", (req, res) => {
-  const { userIdA, userIdB } = req.body || {};
-  const key = [userIdA, userIdB].sort().join("::");
-  state.dmBlockPairs.delete(key);
-  audit(req.user, "dm_unblock", key, {});
-  res.json({ ok: true });
-});
-
-router.get("/friends/graph", (_req, res) => {
-  const edges = [];
-  for (const [uid, set] of state.friends) {
-    for (const fid of set || []) {
-      edges.push({ a: uid, b: fid });
-    }
-  }
-  res.json({ edges, pending: [...state.pendingRequests.entries()].map(([uid, m]) => ({ uid, pending: [...m.keys()] })) });
 });
 
 router.get("/system", async (_req, res) => {
@@ -1423,94 +1146,6 @@ router.get("/sockets", (_req, res) => {
 
 // GET /audit lives in routes/adminAuditConsole.js (merged, filtered, paged).
 
-// POST /errors - Receive frontend error logs
-router.post("/errors", (req, res) => {
-  try {
-    const errorData = req.body;
-    
-    if (!errorData || typeof errorData !== 'object') {
-      return res.status(400).json({ error: "Invalid error data" });
-    }
-    
-    // Create error log entry
-    const logEntry = {
-      id: `frontend-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-      timestamp: errorData.timestamp || new Date().toISOString(),
-      message: errorData.message || errorData.name || "Unknown error",
-      stack: errorData.stack || "",
-      componentStack: errorData.componentStack || "",
-      source: errorData.source || "frontend",
-      severity: errorData.severity || "error",
-      userId: errorData.userId || req.user?.id || null,
-      username: errorData.username || req.user?.username || null,
-      url: errorData.url || req.headers.referer || null,
-      userAgent: errorData.userAgent || req.headers["user-agent"],
-      platform: errorData.platform || null,
-      category: errorData.category || "UNKNOWN_ERROR",
-    };
-    
-    // Add to server error log
-    if (!state.serverErrorLog) state.serverErrorLog = [];
-    state.serverErrorLog.unshift(logEntry);
-    
-    // Keep only last 1000 errors
-    if (state.serverErrorLog.length > 1000) {
-      state.serverErrorLog = state.serverErrorLog.slice(0, 1000);
-    }
-    
-    console.log("[Admin] Frontend error logged:", logEntry.message);
-    res.json({ ok: true, id: logEntry.id });
-  } catch (e) {
-    console.error("[Admin] Failed to log frontend error:", e);
-    res.status(500).json({ error: "Failed to log error" });
-  }
-});
-
-router.get("/errors", (req, res) => {
-  try {
-    const limit = Math.min(500, parseInt(req.query.limit || "200", 10) || 200);
-    const userId = req.query.userId;
-    const source = req.query.source;
-    const search = String(req.query.search || "").trim().toLowerCase();
-    
-    let errors = [...(state.serverErrorLog || [])];
-    
-    // Filter by userId if provided
-    if (userId) {
-      errors = errors.filter((e) => e.userId === userId);
-    }
-    
-    // Filter by source if provided
-    if (source) {
-      errors = errors.filter((e) => e.source === source);
-    }
-    
-    // Search in message if provided
-    if (search) {
-      errors = errors.filter((e) => 
-        (e.message || "").toLowerCase().includes(search) ||
-        (e.source || "").toLowerCase().includes(search) ||
-        (e.username || "").toLowerCase().includes(search)
-      );
-    }
-    
-    // Get unique sources for filtering
-    const sources = [...new Set(state.serverErrorLog.map((e) => e.source).filter(Boolean))];
-    
-    // Get unique users with errors for filtering
-    const usersWithErrors = [...new Set(state.serverErrorLog.map((e) => e.userId).filter(Boolean))];
-    
-    res.json({ 
-      errors: errors.slice(0, limit),
-      total: errors.length,
-      sources,
-      usersWithErrors,
-    });
-  } catch (e) {
-    res.status(500).json({ error: "Failed to load errors." });
-  }
-});
-
 // Legacy Sistem endpoints with no screen (polish admin-b-15): they changed state with no
 // reason or audit (cache/clear silently lifted admin DM blocks, cleanup trimmed the audit
 // log). Sistem has the safe restart, history and backup now.
@@ -1525,177 +1160,19 @@ router.post("/restart", (_req, res) => {
   res.status(410).json(apiError("Use System > Safe restart.", null, { code: "USE_SAFE_RESTART" }));
 });
 
-router.get("/permissions", (_req, res) => {
-  res.json({
-    roles: ["user", "mod", "admin"],
-    matrix: {
-      user: ["chat", "dm", "friends"],
-      mod: ["chat", "dm", "friends", "moderate_messages"],
-      admin: ["*"],
-    },
-  });
-});
-
 router.get("/snapshot", (req, res) => {
   const io = req.app.get("io");
   if (!io) return res.status(500).json({ error: "IO not ready." });
   res.json(buildSnapshot(io));
 });
 
-// ========== ENHANCED ERROR LOGGING ==========
-
-// Get error logs with advanced filtering
-router.get("/errors", (req, res) => {
-  try {
-    const { severity, source, user, timeRange, q, sort = "timestamp", order = "desc", limit = 500 } = req.query;
-    
-    let logs = state.errorLogs || [];
-    
-    // Filter by severity
-    if (severity && severity !== "all") {
-      logs = logs.filter(l => l.severity === severity);
-    }
-    
-    // Filter by source
-    if (source && source !== "all") {
-      logs = logs.filter(l => l.source === source);
-    }
-    
-    // Filter by user
-    if (user && user !== "all") {
-      logs = logs.filter(l => l.user?.id === user);
-    }
-    
-    // Filter by time range
-    if (timeRange && timeRange !== "all") {
-      const ranges = { "1h": 3600000, "6h": 21600000, "24h": 86400000, "7d": 604800000, "30d": 2592000000 };
-      const cutoff = Date.now() - (ranges[timeRange] || 86400000);
-      logs = logs.filter(l => new Date(l.timestamp).getTime() > cutoff);
-    }
-    
-    // Search query
-    if (q) {
-      const qLower = q.toLowerCase();
-      logs = logs.filter(l => 
-        l.message?.toLowerCase().includes(qLower) ||
-        l.source?.toLowerCase().includes(qLower) ||
-        l.stack?.toLowerCase().includes(qLower)
-      );
-    }
-    
-    // Sort
-    logs.sort((a, b) => {
-      const aVal = sort === "timestamp" ? new Date(a.timestamp) : a[sort];
-      const bVal = sort === "timestamp" ? new Date(b.timestamp) : b[sort];
-      return order === "desc" ? (aVal > bVal ? -1 : 1) : (aVal > bVal ? 1 : -1);
-    });
-    
-    // Get unique sources and users for filters
-    const sources = [...new Set(logs.map(l => l.source))].filter(Boolean);
-    const users = [...new Map(logs.filter(l => l.user).map(l => [l.user.id, l.user])).values()];
-    
-    // Calculate stats
-    const bySeverity = {};
-    logs.forEach(l => {
-      bySeverity[l.severity] = (bySeverity[l.severity] || 0) + 1;
-    });
-    
-    // Limit results
-    const limitedLogs = logs.slice(0, parseInt(limit));
-    
-    res.json({
-      errors: limitedLogs,
-      total: logs.length,
-      sources,
-      users,
-      stats: { bySeverity },
-      archivedCount: state.archivedErrorLogs?.length || 0,
-    });
-  } catch (error) {
-    res.status(500).json({ error: "Failed to load error logs." });
-  }
-});
-
-// Get error statistics
-router.get("/errors/stats", (req, res) => {
-  try {
-    const logs = state.errorLogs || [];
-    const bySeverity = {};
-    const bySource = {};
-    const byHour = {};
-    const trends = {};
-    
-    logs.forEach(l => {
-      bySeverity[l.severity] = (bySeverity[l.severity] || 0) + 1;
-      bySource[l.source] = (bySource[l.source] || 0) + 1;
-      
-      const hour = new Date(l.timestamp).getHours();
-      byHour[hour] = (byHour[hour] || 0) + 1;
-    });
-    
-    // Calculate trends (compare last hour vs previous hour)
-    const now = Date.now();
-    const lastHour = logs.filter(l => new Date(l.timestamp).getTime() > now - 3600000);
-    const prevHour = logs.filter(l => {
-      const t = new Date(l.timestamp).getTime();
-      return t > now - 7200000 && t <= now - 3600000;
-    });
-    
-    ["critical", "error", "warning"].forEach(sev => {
-      const last = lastHour.filter(l => l.severity === sev).length;
-      const prev = prevHour.filter(l => l.severity === sev).length;
-      trends[sev] = prev === 0 ? 0 : Math.round(((last - prev) / prev) * 100);
-    });
-    
-    res.json({
-      total: logs.length,
-      bySeverity,
-      bySource,
-      byHour,
-      trends,
-      last24h: logs.filter(l => new Date(l.timestamp).getTime() > now - 86400000).length,
-    });
-  } catch (error) {
-    res.status(500).json({ error: "Failed to load error stats." });
-  }
-});
-
-// Delete single error
-router.delete("/errors/:id", (req, res) => {
-  try {
-    const { id } = req.params;
-    state.errorLogs = (state.errorLogs || []).filter(l => l.id !== id);
-    res.json({ success: true });
-  } catch (error) {
-    res.status(500).json({ error: "Failed to delete error." });
-  }
-});
-
-// Bulk delete errors
-router.post("/errors/bulk-delete", (req, res) => {
-  try {
-    const { ids } = req.body;
-    if (!Array.isArray(ids)) return res.status(400).json({ error: "Invalid ids." });
-    state.errorLogs = (state.errorLogs || []).filter(l => !ids.includes(l.id));
-    res.json({ deleted: ids.length });
-  } catch (error) {
-    res.status(500).json({ error: "Failed to delete errors." });
-  }
-});
-
-// Archive old errors
-router.post("/errors/archive", (req, res) => {
-  try {
-    const { days = 7 } = req.body;
-    const cutoff = Date.now() - (days * 86400000);
-    const toArchive = (state.errorLogs || []).filter(l => new Date(l.timestamp).getTime() < cutoff);
-    state.archivedErrorLogs = [...(state.archivedErrorLogs || []), ...toArchive];
-    state.errorLogs = (state.errorLogs || []).filter(l => new Date(l.timestamp).getTime() >= cutoff);
-    res.json({ archived: toArchive.length });
-  } catch (error) {
-    res.status(500).json({ error: "Failed to archive errors." });
-  }
-});
+// Removed legacy tools (Dec 2026 admin gap analysis item 6): the whole friendship graph,
+// the in-memory "general chat" messages + export, the in-memory DM block, the old in-memory
+// error log tools (Hata Kayıtları reads /error-groups) and /permissions (retired "mod" role).
+// Old installed admin builds may still call them, so they answer 410 instead of 404.
+router.all(adminPermissions.LEGACY_REMOVED_PATH, (_req, res) =>
+  res.status(410).json(apiError("This admin tool was removed.", null, { errorKey: "This admin tool was removed.", code: "LEGACY_TOOL_REMOVED" }))
+);
 
 // ========== USER FEEDBACK SYSTEM ==========
 // 3.0 Geri Bildirim: one list call carries every row (newest first, capped)
@@ -1805,6 +1282,7 @@ router.post("/feedback/:id/view", async (req, res) => {
     const { error } = await supabase
       .from("user_feedback").update({ viewed: true, viewed_at: new Date().toISOString() }).eq("id", req.params.id);
     if (error) throw error;
+    state.appendAudit(req.user.id, req.user.username, "feedback_view", String(req.params.id).slice(0, 80), { feedbackId: String(req.params.id).slice(0, 80) });
     res.json({ success: true });
   } catch (error) {
     console.error("[Admin] Failed to mark feedback as viewed:", error?.message || error);
@@ -1876,76 +1354,6 @@ router.post("/cache/clear", LEGACY_GONE);
 
 // Archive old logs
 router.post("/logs/archive", LEGACY_GONE);
-
-// Bulk delete error logs
-router.post("/errors/bulk-delete", (req, res) => {
-  try {
-    const { ids } = req.body;
-    if (!Array.isArray(ids) || ids.length === 0) {
-      return res.status(400).json({ error: "No IDs provided." });
-    }
-    
-    const beforeCount = state.errorLogs?.length || 0;
-    state.errorLogs = (state.errorLogs || []).filter(l => !ids.includes(l.id));
-    const deleted = beforeCount - state.errorLogs.length;
-    
-    res.json({ success: true, deleted });
-  } catch (error) {
-    res.status(500).json({ error: "Failed to delete logs." });
-  }
-});
-
-// Bulk archive error logs
-router.post("/errors/bulk-archive", (req, res) => {
-  try {
-    const { ids } = req.body;
-    if (!Array.isArray(ids) || ids.length === 0) {
-      return res.status(400).json({ error: "No IDs provided." });
-    }
-    
-    const toArchive = (state.errorLogs || []).filter(l => ids.includes(l.id));
-    if (toArchive.length > 0) {
-      state.archivedErrorLogs = [...(state.archivedErrorLogs || []), ...toArchive];
-      state.errorLogs = (state.errorLogs || []).filter(l => !ids.includes(l.id));
-    }
-    
-    res.json({ success: true, archived: toArchive.length });
-  } catch (error) {
-    res.status(500).json({ error: "Failed to archive logs." });
-  }
-});
-
-// Export error logs
-router.get("/errors/export", (req, res) => {
-  try {
-    const { format = "json" } = req.query;
-    const logs = state.errorLogs || [];
-    
-    if (format === "csv") {
-      const headers = ["id", "timestamp", "severity", "source", "message", "userId", "username"].join(",");
-      const rows = logs.map(l => [
-        l.id,
-        l.timestamp,
-        l.severity,
-        l.source,
-        `"${(l.message || "").replace(/"/g, "\"")}"`,
-        l.user?.id || "",
-        l.user?.username || ""
-      ].join(","));
-      
-      const csv = [headers, ...rows].join("\n");
-      res.setHeader("Content-Type", "text/csv");
-      res.setHeader("Content-Disposition", "attachment; filename=error-logs.csv");
-      res.send(csv);
-    } else {
-      res.setHeader("Content-Type", "application/json");
-      res.setHeader("Content-Disposition", "attachment; filename=error-logs.json");
-      res.json(logs);
-    }
-  } catch (error) {
-    res.status(500).json({ error: "Failed to export logs." });
-  }
-});
 
 // ==========================================
 // CASINO / CREDITS MANAGEMENT API

@@ -57,6 +57,8 @@
     "micOn": "Ativar microfone",
     "deafen": "Ensurdecer",
     "undeafen": "Reativar áudio",
+    "micLocked": "Silenciado pelo servidor",
+    "deafenLocked": "Ensurdecido pelo servidor",
     "nextCall": "Vale para a sua próxima chamada",
     "clip": "Salvar clipe instantâneo",
     "messages": "Mensagens",
@@ -95,6 +97,8 @@
     "unmute": "Ativar microfone",
     "deafen": "Desativar áudio",
     "undeafen": "Ativar áudio",
+    "micLocked": "Silenciado pelo servidor. Só um moderador pode remover.",
+    "deafenLocked": "Ensurdecido pelo servidor. Só um moderador pode remover.",
     "leave": "Sair",
     "end": "Encerrar chamada"
   },

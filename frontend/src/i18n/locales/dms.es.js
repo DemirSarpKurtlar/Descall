@@ -39,6 +39,7 @@ export const DMS_ES = {
   },
   "poke": {
     "label": "Toque",
+    "counts": "cuenta para la racha",
     "labelName": "Dar un toque a {name}",
     "again": "Devolver el toque",
     "wait": "Podrás dar otro toque en {time}",

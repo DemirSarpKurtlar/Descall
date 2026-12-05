@@ -74,8 +74,9 @@ export function VoiceMemberMenu({ mode, menu, presence, channels, canMute, canDe
       onProfile ? { t: s.vProfile, i: "user", onClick: () => { onProfile(); onClose(); } } : null,
       !isSelf && onMessage ? { t: s.vMessage, i: "msg", onClick: () => { onMessage(); onClose(); } } : null,
       canMute || canDeafen || canMove ? "-" : null,
-      canMute ? { t: user?.serverMuted ? s.vServerUnmute : s.vServerMute, i: "micoff", onClick: () => { onServerMute?.(); onClose(); } } : null,
-      canDeafen ? { t: user?.serverDeafened ? s.vUndeafen : s.vDeafen, i: "headoff", onClick: () => { onDeafen?.(); onClose(); } } : null,
+      // Checked while the server lock is on (Discord: "Server Mute" with a tick).
+      canMute ? { t: user?.serverMuted ? s.vServerUnmute : s.vServerMute, i: "micoff", check: Boolean(user?.serverMuted), onClick: () => { onServerMute?.(); onClose(); } } : null,
+      canDeafen ? { t: user?.serverDeafened ? s.vUndeafen : s.vDeafen, i: "headoff", check: Boolean(user?.serverDeafened), onClick: () => { onDeafen?.(); onClose(); } } : null,
       canMove && current?.type === "stage" ? { t: user?.stageRole === "speaker" ? s.vAudience : s.vSpeak, i: "mega", onClick: () => { onStage?.(); onClose(); } } : null,
       canMove && others.length ? { t: s.vMove, i: "move", sub: others.map((c) => c.name).join(" · "), onClick: () => setMoving(true) } : null,
       canMove ? "-" : null,

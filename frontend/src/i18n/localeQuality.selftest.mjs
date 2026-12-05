@@ -25,7 +25,7 @@ const englishOf = (k) => getByPath(en.nested, k) ?? en.phrases[k] ?? k;
 const values = (locale) => keys.map((k) => [k, lookup(catalogs[locale], en, k)]).filter(([, v]) => typeof v === "string" && v);
 
 // Admin screens are staff tools; their address is checked separately (they may use either form).
-const ADMIN = /^(admin|adminx|adminShop2|agentOps|agentx|anodes|atok|auditLog|banAdmin|dossier|gamesAdmin\.(?!bot\.)|modDesk|perfAdmin|premiumAdmin|secCenter|serverReview|shopDesk|sysx|annc\.(?!u\.)|livePopup|maint|bhunt\.cand)/;
+const ADMIN = /^(admin|adminx|adminShop2|agentOps|agentx|anodes|atok|auditLog|banAdmin|dossier|gamesAdmin\.(?!bot\.)|modDesk|perfAdmin|premiumAdmin|secCenter|serverReview|voiceQuality|shopDesk|sysx|annc\.(?!u\.)|livePopup|maint|bhunt\.cand)/;
 
 // ---- 1. Russian "вы" --------------------------------------------------------------------
 const RU_TY = /(^|[^\p{L}])(ты|тебя|тебе|тобой|твой|твоя|твоё|твое|твои|твоего|твоей|твоих|твоему|твоим|твою)(?=[^\p{L}]|$)/iu;

@@ -2256,6 +2256,8 @@ function registerSocketHandlers(io) {
       console.log("[CallTelemetry]", JSON.stringify(pick));
       // A DM whose media never connected → one grouped warning in Hata Kayıtları.
       if (callDiag.isSetupFailure(pick)) void callDiag.recordCallSetupFailure(pick);
+      // Ses kalitesi: hourly counters in memory, flushed once a minute (lib/callQuality).
+      require("../lib/callQuality").note(pick);
     });
 
     // Native iOS after a VoIP wake / CallKit answer: replay still-ringing offers

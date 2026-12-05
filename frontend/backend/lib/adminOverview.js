@@ -197,7 +197,7 @@ function deriveHealth({
   if (chatFrozen) alerts.push({ id: "chat_frozen", level: "high", tab: "maintenance" });
   if (Number(hotTargets) > 0) alerts.push({ id: "hot_reports", level: "high", tab: "reports" });
   else if (Number(openReports) > 0) alerts.push({ id: "open_reports", level: "watch", tab: "reports" });
-  if (Number(errorsLastHour) >= ERRORS_WATCH) alerts.push({ id: "errors", level: "watch", tab: "system" });
+  if (Number(errorsLastHour) >= ERRORS_WATCH) alerts.push({ id: "errors", level: "watch", tab: "errors" });
   if (Number(mem) >= MEMORY_WATCH_MB) alerts.push({ id: "memory", level: "watch", tab: "system" });
 
   const rank = { ok: 0, watch: 1, high: 2, critical: 3 };

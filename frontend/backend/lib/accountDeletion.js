@@ -51,7 +51,20 @@ const ATTRIBUTION_COLUMNS = [
   "signup_os", "signup_country", "signup_visitor_key",
 ];
 
-async function requestDeletion(userId) {
+/** KVKK talepleri log (fire-and-forget, never throws into the deletion flow). */
+function privacyLog() {
+  try {
+    return require("./privacyRequests");
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * @param {string} userId
+ * @param {{ via?: "self"|"ban_screen"|"age_gate" }} [opts]  who closed the account (KVKK log only)
+ */
+async function requestDeletion(userId, opts = {}) {
   const now = new Date().toISOString();
   const { data: row } = await supabase.from("users").select("active_sessions").eq("id", userId).maybeSingle();
   const sessionIds = (Array.isArray(row?.active_sessions) ? row.active_sessions : [])
@@ -63,7 +76,9 @@ async function requestDeletion(userId) {
     .eq("id", userId);
   if (error) throw error;
   await supabase.from("device_push_tokens").delete().eq("user_id", userId);
-  return { requestedAt: now, purgeAfter: new Date(Date.now() + GRACE_DAYS * 86400000).toISOString(), sessionIds };
+  const purgeAfter = new Date(Date.now() + GRACE_DAYS * 86400000).toISOString();
+  privacyLog()?.noteDeletionRequested({ userId, via: opts?.via || "self", requestedAt: now, purgeAfter });
+  return { requestedAt: now, purgeAfter, sessionIds };
 }
 
 /**
@@ -72,13 +87,13 @@ async function requestDeletion(userId) {
  * is one (App Review), then requestDeletion. `user` = { id, apple_refresh_token }.
  * The caller revokes the returned sessionIds and disconnects their sockets.
  */
-async function closeAccountNow(user) {
+async function closeAccountNow(user, opts = {}) {
   if (user.apple_refresh_token) {
     const appleAuth = require("./appleAuth");
     const revoked = await appleAuth.revokeRefreshToken(user.apple_refresh_token);
     if (revoked) await supabase.from("users").update({ apple_refresh_token: null }).eq("id", user.id);
   }
-  return requestDeletion(user.id);
+  return requestDeletion(user.id, opts);
 }
 
 /** Called after a successful sign-in. Returns true when a pending deletion was cancelled. */
@@ -90,6 +105,7 @@ async function cancelDeletionIfPending(userId) {
     .maybeSingle();
   if (!data?.deletion_requested_at || data.deleted_at) return false;
   await supabase.from("users").update({ deletion_requested_at: null }).eq("id", userId);
+  privacyLog()?.noteDeletionCancelled({ userId });
   return true;
 }
 
@@ -162,6 +178,8 @@ async function anonymizeUser(userId) {
   } catch {
     /* columns / table not migrated yet */
   }
+  // KVKK talepleri: the deletion request is completed and the log forgets the name.
+  privacyLog()?.noteDeletionCompleted({ userId, anonymizedUsername: patch.username });
 }
 
 async function purgeDueAccounts() {
@@ -191,7 +209,15 @@ async function purgeDueAccounts() {
 
 function startDeletionSweeper() {
   // Hybrid server: once per cluster, on the leader (lib/cluster/jobs.md).
-  const run = require("./cluster").leaderOnly("accountDeletion", () => purgeDueAccounts().catch((e) => console.warn("[accountDeletion]", e?.message || e)));
+  const run = require("./cluster").leaderOnly(
+    "accountDeletion",
+    () =>
+      purgeDueAccounts().catch((e) => {
+        require("./opsJobs").job("accountDeletion").fail(e);
+        console.warn("[accountDeletion]", e?.message || e);
+      }),
+    { everyMs: 60 * 60 * 1000 }
+  );
   setTimeout(run, 60 * 1000).unref?.();
   setInterval(run, 60 * 60 * 1000).unref?.();
 }

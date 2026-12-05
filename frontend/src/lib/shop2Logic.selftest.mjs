@@ -41,6 +41,8 @@ import {
   SET_PIECE_ORDER,
   SHOP2_REFUND_MS,
   SHOP2_RECALL_MS,
+  normalizeRotation,
+  rotationDots,
 } from "./shop2Logic.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -444,6 +446,13 @@ console.log(`shop2Logic.selftest ok (${enKeys.length} strings x ${LOCALES.length
   assert.deepEqual(combo, V.randomCombo({ ownedByCat, current: worn, locks: ["banner"], rng: V.seededRandom(7) }), "same seed, same combo");
   assert.ok(Object.entries(combo).some(([c, id]) => worn[c] !== id), "a different look");
   assert.deepEqual(V.randomCombo({ ownedByCat, locks: ["avatar_frame", "avatar_effect", "banner"] }), {}, "everything locked");
+  // Never lands back on the worn look either (a shuffle there leaves nothing pending): many seeds.
+  for (let seed = 1; seed <= 200; seed += 1) {
+    const cur = V.randomCombo({ ownedByCat, current: worn, locks: ["banner"], rng: V.seededRandom(seed) });
+    const next = V.randomCombo({ ownedByCat, current: cur, locks: ["banner"], avoid: [worn], rng: V.seededRandom(seed + 1000) });
+    const same = (a, b) => ["avatar_frame", "avatar_effect"].every((c) => String(a[c] ?? "") === String(b[c] ?? ""));
+    assert.ok(!same(next, cur) && !same(next, worn), `seed ${seed}: differs from the current and the worn look`);
+  }
 
   // Set progress + missing piece hint ("vitrinde 450 D").
   const prog = V.setProgressList([{ key: "a", ownedCount: 8, pieceCount: 9 }, { key: "b", ownedCount: 0, pieceCount: 9 }, { key: "c", ownedCount: 9, pieceCount: 9 }, { key: "d", ownedCount: 4, pieceCount: 9 }]);
@@ -527,4 +536,24 @@ console.log(`shop2Logic.selftest ok (${enKeys.length} strings x ${LOCALES.length
     assert.ok(Number.isFinite(r.tile) && r.tile >= 44 && Number.isFinite(r.k) && r.cols >= 1, `safe default ${JSON.stringify(bad)}`);
   }
   console.log("slotStripFit ok");
+}
+
+// Setler rotation (2 sets every 3 weeks): the GET /api/shop2/sets `rotation` block.
+{
+  assert.equal(normalizeRotation(null), null);
+  assert.equal(normalizeRotation({ period: 1 }), null, "no endsAt = no indicator");
+  const r = normalizeRotation({ period: 3, periods: 12, endsAt: "2027-01-31T21:00:00.000Z", startsAt: "2027-01-10T21:00:00.000Z" });
+  assert.deepEqual([r.period, r.periods, r.perPeriod, r.periodDays], [3, 12, 2, 21]);
+  assert.equal(r.endsAt, Date.parse("2027-01-31T21:00:00.000Z"));
+  assert.equal(normalizeRotation({ period: 99, periods: 4, endsAt: 1 }).period, 4, "period clamped to the cycle");
+  assert.equal(normalizeRotation({ period: -2, periods: 0, endsAt: 1 }).period, 1);
+  const dots = rotationDots(r);
+  assert.equal(dots.length, 12);
+  assert.deepEqual(dots.slice(0, 4).map((d) => d.state), ["past", "past", "now", "next"]);
+  const long = rotationDots({ period: 20, periods: 30 }, 12);
+  assert.equal(long.length, 12, "a long cycle shows a window");
+  assert.ok(long.some((d) => d.state === "now" && d.index === 20));
+  assert.ok(long[long.length - 1].index <= 30);
+  assert.deepEqual(rotationDots(null), []);
+  console.log("shop2 rotation ok");
 }
