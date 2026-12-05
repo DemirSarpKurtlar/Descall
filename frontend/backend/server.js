@@ -827,6 +827,8 @@ app.use(require("./routes/announcements"));
 require("./lib/announcements/service").start(io);
 // Performans: hourly / daily p75 rollups, release regression alerts, retention (leader only).
 require("./lib/perfJobs").start(io);
+// Yönetici bildirimleri (lib/adminNotify): socket for admin:notify + optional sources of other modules.
+require("./lib/adminNotify").start(io);
 
 // Admin role changes and the user list live in routes/admin.js (owner-only make/remove-admin,
 // section permissions); the old duplicates here were shadowed by that router and are gone.

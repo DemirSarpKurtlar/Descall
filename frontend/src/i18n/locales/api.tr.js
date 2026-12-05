@@ -1124,4 +1124,11 @@ export const API_TR = {
   "Bad group id.": "Grup kimliği geçersiz.",
   "The Admin Panel needs a passkey or an authenticator app. Add one in Settings > Security.": "Yönetici Paneli için bir passkey ya da doğrulama uygulaması gerekiyor. Ayarlar > Güvenlik'ten ekle.",
   "Could not load voice quality.": "Ses kalitesi yüklenemedi.",
+  // Yönetici bildirimleri (routes/adminNotify.js)
+  "Nothing to mark.": "İşaretlenecek bir şey yok.",
+  "Invalid notification settings.": "Bildirim ayarları geçersiz.",
+  "Nothing to save.": "Kaydedilecek bir şey yok.",
+  "Notification settings are not set up yet.": "Bildirim ayarları henüz kurulmadı.",
+  "Admin notifications are off.": "Yönetici bildirimleri kapalı.",
+  "Wait a few seconds.": "Birkaç saniye bekle.",
 };

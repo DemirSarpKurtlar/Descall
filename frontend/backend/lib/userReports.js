@@ -398,6 +398,12 @@ async function createReport({
   } catch (alertErr) {
     console.warn("[reports] alert schedule failed:", alertErr?.message || alertErr);
   }
+  // Yönetici bildirimleri: reports holders (urgent reasons page them, 3+ open = hot account).
+  try {
+    require("./adminNotify").reportCreated({ reason: report.reason, openCount, targetId });
+  } catch {
+    /* notifications never block a report */
+  }
   return {
     report,
     openCount,

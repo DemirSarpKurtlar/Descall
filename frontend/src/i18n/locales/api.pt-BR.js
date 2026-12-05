@@ -394,4 +394,12 @@ export const API_PT_BR = {
   "Bad group id.": "ID de grupo inválido.",
   "The Admin Panel needs a passkey or an authenticator app. Add one in Settings > Security.": "O Painel de admin precisa de uma chave de acesso ou de um app autenticador. Adicione um em Configurações > Segurança.",
   "Could not load voice quality.": "Não foi possível carregar a qualidade de voz.",
+  // Yönetici bildirimleri (routes/adminNotify.js)
+  "Nothing to mark.": "Nada para marcar.",
+  "Invalid notification settings.": "Configurações de notificação inválidas.",
+  "Nothing to save.": "Nada para salvar.",
+  "Notification settings are not set up yet.": "As configurações de notificação ainda não foram configuradas.",
+  "Admin notifications are off.": "As notificações de admin estão desativadas.",
+  "Wait a few seconds.": "Aguarde alguns segundos.",
+  "Could not save notification settings.": "Não foi possível salvar as configurações de notificação.",
 };

@@ -12,6 +12,15 @@ const TABLE = "maintenance_windows";
 const AUDIT = "maintenance_audit";
 
 /** Hybrid server (lib/cluster); a single node answers enabled() false / isLeader() true. */
+/** Yönetici bildirimleri (lib/adminNotify): fire-and-forget, never breaks the ticker. */
+function adminAlert(kind, payload) {
+  try {
+    require("./adminNotify").emit(kind, payload);
+  } catch {
+    /* optional */
+  }
+}
+
 function clusterApi() {
   try {
     return require("./cluster");
@@ -88,6 +97,20 @@ function createMaintenanceService({ supabase, getIo = () => null, now = () => Da
       await supabase.from(TABLE).update(patch).eq("id", r.id);
       const io = getIo();
       if (io) io.emit("maintenance:ended", { id: r.id, notify: Boolean(r.notify_on_end), title: r.title });
+      adminAlert("maintenanceEnded", { dedupeKey: String(r.id), ref: r.id });
+    }
+  }
+
+  // Yönetici bildirimleri: a window that became active in the last 10 minutes (leader only,
+  // once per window per process; the adminNotify throttle covers a restart in between).
+  const startNotified = new Set();
+  function noteStarts() {
+    const t = now();
+    for (const r of rows) {
+      if (startNotified.has(r.id) || r.cancelled_at || m.statusOf(r, t) !== "active") continue;
+      startNotified.add(r.id);
+      if (t - new Date(r.starts_at).getTime() > 10 * 60_000) continue;
+      adminAlert("maintenanceStarted", { dedupeKey: String(r.id), ref: r.id });
     }
   }
 
@@ -95,7 +118,10 @@ function createMaintenanceService({ supabase, getIo = () => null, now = () => Da
     try {
       await ensure();
       // The end notice and its database mark run once per cluster (the leader).
-      if (clusterApi()?.isLeader() !== false) await finishIfDue();
+      if (clusterApi()?.isLeader() !== false) {
+        await finishIfDue();
+        noteStarts();
+      }
       emitState(false, { local: true });
     } catch (err) {
       log.warn?.("[maintenance] tick:", err?.message || err);

@@ -394,4 +394,12 @@ export const API_DE = {
   "Bad group id.": "Ungültige Gruppen-ID.",
   "The Admin Panel needs a passkey or an authenticator app. Add one in Settings > Security.": "Für das Admin-Panel ist ein Passkey oder eine Authenticator-App nötig. Füge eins unter Einstellungen > Sicherheit hinzu.",
   "Could not load voice quality.": "Sprachqualität konnte nicht geladen werden.",
+  // Yönetici bildirimleri (routes/adminNotify.js)
+  "Nothing to mark.": "Nichts zu markieren.",
+  "Invalid notification settings.": "Ungültige Benachrichtigungseinstellungen.",
+  "Nothing to save.": "Nichts zu speichern.",
+  "Notification settings are not set up yet.": "Benachrichtigungseinstellungen sind noch nicht eingerichtet.",
+  "Admin notifications are off.": "Admin-Benachrichtigungen sind aus.",
+  "Wait a few seconds.": "Warte ein paar Sekunden.",
+  "Could not save notification settings.": "Benachrichtigungseinstellungen konnten nicht gespeichert werden.",
 };

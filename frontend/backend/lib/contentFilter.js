@@ -282,6 +282,12 @@ async function insertFlag({ source, verdict, authorId, content, messageId, ctx, 
     if (!isMissingTable(error)) console.warn("[contentFilter] flag:", error.message);
     return null;
   }
+  // Yönetici bildirimleri: moderation holders (one per 15 min, "+N more" after).
+  try {
+    require("./adminNotify").emit("flaggedContent", { ref: data?.id || null });
+  } catch {
+    /* never blocks the message */
+  }
   return data?.id || null;
 }
 

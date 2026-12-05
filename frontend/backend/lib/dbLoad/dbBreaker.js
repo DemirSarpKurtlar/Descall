@@ -339,6 +339,12 @@ const shared = createBreaker({
   onChange: ({ from, to, why, openUntil }) => {
     const left = to === "open" ? ` for ${Math.max(0, Math.round((openUntil - Date.now()) / 1000))} s` : "";
     console.warn(`[db-breaker] ${from} -> ${to}${left} (${why})`);
+    // Yönetici bildirimleri: system holders hear "under load" once, then the recovery.
+    try {
+      require("../adminNotify").noteBreaker({ from, to });
+    } catch {
+      /* optional */
+    }
   },
 });
 

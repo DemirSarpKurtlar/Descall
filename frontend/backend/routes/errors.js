@@ -89,6 +89,13 @@ router.post("/", async (req, res) => {
 
     if (error) throw error;
 
+    // Yönetici bildirimleri: error spikes and resolved issues that came back (counters only).
+    try {
+      require("../lib/adminNotify").noteClientError({ fingerprint: grouped.fingerprint, platform: grouped.platform });
+    } catch {
+      /* optional */
+    }
+
     // Also store in enhanced in-memory error logs
     state.appendErrorLog(source, message, {
       severity,

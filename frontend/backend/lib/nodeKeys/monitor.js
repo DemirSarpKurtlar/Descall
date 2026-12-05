@@ -90,6 +90,13 @@ async function defaultSend(userIds, alert) {
 
 async function fireAlert(alert, cfg) {
   await service.logEvent(`alert_${alert.kind}`, { reason: alert.reason, ...alert.vars });
+  // Yönetici bildirimleri: the owner's bell (the push below stays this module's own).
+  try {
+    const node = alert.kind === "kvFull" && alert.reason === "down" ? "kvDown" : alert.kind;
+    require("../adminNotify").emit("nodesAlert", { vars: { node }, dedupeKey: String(node || "") });
+  } catch {
+    /* optional */
+  }
   try {
     ioRef?.to?.(ROOM)?.emit?.("admin:nodes-alert", { ...alert, at: new Date().toISOString() });
   } catch {

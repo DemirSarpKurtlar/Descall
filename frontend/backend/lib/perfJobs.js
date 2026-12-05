@@ -165,6 +165,16 @@ async function notify(row, rule) {
   const channels = new Set(rule.channels || []);
   const notified = { ...(row.notified || {}) };
   const payload = alertPayload(row);
+  // Yönetici bildirimleri: every "perf" holder's bell + phone; the owner push below stays.
+  try {
+    require("./adminNotify").emit("perfRegression", {
+      vars: { metric: String(row.metric || "").toUpperCase(), platform: row.platform, pct: Math.round(Number(row.delta_pct) || 0) },
+      dedupeKey: String(row.alert_key || row.id || ""),
+      ref: row.id,
+    });
+  } catch {
+    /* optional */
+  }
   if (channels.has("adminRoom") && ioRef) {
     try {
       ioRef.to("admin").emit("admin:perf-alert", { ...payload, at: new Date().toISOString() });

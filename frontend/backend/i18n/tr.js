@@ -94,6 +94,8 @@ module.exports = {
   },
 
   push: {
+    // Yönetici bildirimleri (lib/adminNotify): backend/i18n/adminNotify.js.
+    admn: require("./adminNotify").push("tr"),
     bugHuntConfirmed: "Bildirdiğin hata gerçek bir bugmış. Ayrıntılar geri bildiriminde.",
     bugHuntLevelUp: "Gerçek bir bug daha! Rozetin artık Bug Hunter {level}.",
     bugHuntAlso: "Hata bildirimin doğrulandı, +{amount} DesCoin.",

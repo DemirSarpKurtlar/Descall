@@ -93,6 +93,8 @@ module.exports = {
   },
 
   push: {
+    // Yönetici bildirimleri (lib/adminNotify): backend/i18n/adminNotify.js.
+    admn: require("./adminNotify").push("pt-BR"),
     bugHuntConfirmed: "O problema que você relatou era um bug real. Veja os detalhes no seu feedback.",
     bugHuntLevelUp: "Mais um bug real! Seu emblema agora é Caçador de Bugs {level}.",
     bugHuntAlso: "Seu relato de bug foi confirmado, +{amount} DesCoin.",

@@ -354,6 +354,12 @@ function notifyOwner(row, alert) {
   } catch {
     /* no sockets */
   }
+  // Yönetici bildirimleri: the owner's phone (critical: passes quiet hours and Rahatsız etme).
+  try {
+    require("../adminNotify").emit("tokenAlert", { vars: { token: alert.kind }, dedupeKey: `${row.id}:${alert.kind}`, ref: row.id });
+  } catch {
+    /* optional */
+  }
   const now = Date.now();
   if (now - (lastEmail.get(row.id) || 0) < EMAIL_EVERY_MS) return;
   lastEmail.set(row.id, now);

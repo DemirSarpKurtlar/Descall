@@ -118,6 +118,12 @@ function persist(entry, { now = Date.now() } = {}) {
   } catch {
     /* io not ready */
   }
+  // Yönetici bildirimleri: large grants and unusual admin activity (İşlem kaydı rules).
+  try {
+    require("./adminNotify").noteAudit(entry);
+  } catch {
+    /* optional */
+  }
   if (now < pausedUntil) return Promise.resolve(false);
   let query;
   try {

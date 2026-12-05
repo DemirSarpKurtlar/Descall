@@ -67,6 +67,8 @@ router.use(requireStepUp);
 // Yetkili yöneticiler (3.3.0): each admin only opens the sections the owner granted.
 router.use(adminPermissions.requireAdminSection);
 router.use(require("./adminStaff"));
+// Yönetici bildirimleri: the panel bell inbox and the Bildirimler card (own list / prefs only).
+router.use(require("./adminNotify"));
 // İşlem kaydı (section audit, Draft B "Konsol"): merged list, summary, anomalies, undo, views, rules, export.
 router.use(require("./adminAuditConsole"));
 router.use(require("./adminAccess"));
@@ -457,6 +459,14 @@ async function setAdminFlag(req, userId, makeAdmin) {
   const io = getIo(req);
   io?.to(`user:${userId}`)?.emit("user:updated", { is_admin: makeAdmin });
   notifyAdminRoom(io, { type: "user_admin", id: userId, is_admin: makeAdmin });
+  try {
+    const adminNotify = require("../lib/adminNotify");
+    adminNotify.invalidateAdmins();
+    // A new admin hears about it on their phone; the recipients list reloads first.
+    if (makeAdmin && !target.is_admin) setTimeout(() => adminNotify.emit("staffAdded", { to: [String(userId)], dedupeKey: String(userId) }), 0);
+  } catch {
+    /* notifications never block the role change */
+  }
   return { ok: true, user: res.data };
 }
 

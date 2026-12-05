@@ -262,6 +262,7 @@ const AdaCallHost = lazy(() => import("./components/calls/AdaCallHost"));
 import CallTapCardView from "./components/voice/CallTapCard";
 import { isCallTap, resolveCallTap } from "./lib/callTap";
 import { openAdminPanelWindow } from "./components/admin/adminNav.js";
+import { isAdminPushType, tabForNotification } from "./components/admin/notify/adminNotifyModel.js";
 import { setDraftOwner } from "./lib/messageDrafts";
 import { typingIndicatorEnabled } from "./lib/privacyPrefs";
 import ChatSheetsHost from "./components/chat/ChatSheetsHost";
@@ -731,6 +732,8 @@ export default function App() {
   const [loadingOlderDm, setLoadingOlderDm] = useState(false);
   const [reconnectState, setReconnectState] = useState("idle");
   const [adminOpen, setAdminOpen] = useState(false);
+  // Yönetici bildirimleri: the section a tapped admin notice asked for ({ tab, nonce }).
+  const [adminTabRequest, setAdminTabRequest] = useState(null);
   // 3.3.0: no moderator role; the panel is for admins, sections per admin come from /admin/me/permissions.
   const isFullAdmin = Boolean(me?.is_admin || me?.username === "admin");
   const [adminChanged, setAdminChanged] = useState(false);
@@ -4681,6 +4684,18 @@ export default function App() {
         return;
       }
 
+      // Yönetici bildirimleri: an admin push (iPhone, web, desktop) or in-app notice opens the
+      // Yönetici Paneli on its section; the desktop app opens its own admin window.
+      if (isAdminPushType(type) || type === "admin_notify") {
+        const tab = tabForNotification(data);
+        if (!tab) return;
+        if (!openAdminPanelWindow(tab)) {
+          setAdminTabRequest({ tab, nonce: Date.now() });
+          setAdminOpen(true);
+        }
+        return;
+      }
+
       if (type === "feedback-reply" && data.feedbackId) {
         openFeedbackModal({ feedbackId: data.feedbackId, source: "push" });
         return;
@@ -6053,7 +6068,7 @@ export default function App() {
         </Suspense>
         {isFullAdmin && adminOpen && (
           <Suspense fallback={null}>
-            <AdminPanel socket={socketApi} viewerUsername={me?.username} onClose={() => setAdminOpen(false)} onAdminChanged={() => setAdminChanged(true)} />
+            <AdminPanel socket={socketApi} viewerUsername={me?.username} requestTab={adminTabRequest} onClose={() => { setAdminOpen(false); setAdminTabRequest(null); }} onAdminChanged={() => setAdminChanged(true)} />
           </Suspense>
         )}
 

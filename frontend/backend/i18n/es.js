@@ -95,6 +95,8 @@ module.exports = {
 
   // Native iOS alert push (lib/iosAlertPush.js) and web push (lib/webPush.js).
   push: {
+    // Yönetici bildirimleri (lib/adminNotify): backend/i18n/adminNotify.js.
+    admn: require("./adminNotify").push("es"),
     bugHuntConfirmed: "El fallo que reportaste era un bug real. Mira los detalles en tus comentarios.",
     bugHuntLevelUp: "¡Otro bug real! Tu insignia ahora es Cazador de bugs {level}.",
     bugHuntAlso: "Tu reporte de bug se confirmó, +{amount} DesCoin.",

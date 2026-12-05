@@ -153,6 +153,8 @@ async function groupByLanguage(userIds) {
 async function withoutDndRecipients(userIds, payload = {}) {
   const ids = [...new Set((userIds || []).filter(Boolean))];
   if (!ids.length || String(payload?.type || "").includes("call")) return ids;
+  // A critical admin alert (lib/adminNotify) reaches an admin in Rahatsız etme too.
+  if (payload?.type === "admin-notify" && payload?.severity === "critical") return ids;
   try {
     const { data, error } = await supabase.from("users").select("id, presence_status").in("id", ids);
     if (error || !Array.isArray(data)) return ids;
@@ -731,7 +733,39 @@ async function sendAdminPerfPush(userIds, alert = {}) {
   await deliverPush(userIds, web, { type: "admin-perf", ...vars });
 }
 
+/**
+ * Yönetici bildirimleri (lib/adminNotify): one admin event to the admins' phones and
+ * browsers (web push, Android, iOS). Codes and counts only (push.admn.<kind>.* in every
+ * live locale, label vars as refs); the tap opens the panel at the event's section.
+ * A critical event passes Rahatsız etme; quiet hours are decided by adminNotify itself.
+ */
+async function sendAdminNotifyPush(userIds, n = {}) {
+  const R = require("./adminNotify/rules");
+  const kind = String(n.kind || "");
+  if (!R.isKind(kind) || !Array.isArray(userIds) || !userIds.length) return;
+  const severity = R.normSeverity(n.severity, R.KINDS[kind].severity);
+  const tab = R.KINDS[kind].tab;
+  const vars = R.withLabelRefs(R.cleanVars(kind, n.vars || {}), "push.admn");
+  const more = Math.max(0, Math.round(Number(n.more) || 0));
+  const bodyRef = ref(`push.admn.${kind}.body`, vars);
+  const web = {
+    type: "admin-notify",
+    tag: `admin-notify-${kind}`,
+    deepLink: R.deepLinkFor(kind),
+    kind,
+    tab,
+    severity,
+    requireInteraction: severity === "critical",
+    i18n: {
+      title: ref(`push.admn.${kind}.title`, vars),
+      body: more > 0 ? ref("push.admn.withMore", { text: bodyRef, count: more }) : bodyRef,
+    },
+  };
+  await deliverPush(userIds, web, { type: "admin-notify", kind, severity, tab, vars: R.cleanVars(kind, n.vars || {}), more });
+}
+
 module.exports = {
+  sendAdminNotifyPush,
   withoutDndRecipients,
   sendAdminNodesPush,
   sendAdminPerfPush,

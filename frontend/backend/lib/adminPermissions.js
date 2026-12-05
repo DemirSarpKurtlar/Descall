@@ -88,6 +88,8 @@ const RULES = [
   // Sunucu Ağı (hybrid server): owner only, checked by routes/adminNodes.js.
   [/^\/nodes(\/|$)/, null],
   [/^\/(overview|stats|health|me\/permissions)(\/|$)/, "overview"],
+  // Yönetici bildirimleri: every admin reads and sets only their own bell and preferences.
+  [/^\/notify(\/|$)/, "overview"],
   // Apple Watch games: owner only (section "games", never grantable).
   [/^\/watch-games(\/|$)/, "games"],
   [/^\/staff(\/|$)/, "staff"],

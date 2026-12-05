@@ -24,6 +24,7 @@ import AdminFeedbackV3 from "./feedback3/AdminFeedbackV3.jsx";
 import SignupStatsWindow from "./signupStats/SignupStatsWindow.jsx";
 import { adminRawFetch } from "../../lib/adminStepUp";
 import AdminShell from "./AdminShell.jsx";
+import AdminNotifyBell from "./notify/AdminNotifyBell.jsx";
 import { AdminStepUpHost, Admin2faGate, useAdmin2faGate } from "./AdminStepUpHost.jsx";
 import { isTabletLayout } from "../../lib/appearancePrefs";
 // Mağaza (remake, Draft A + B): catalog desk, storefront, campaigns, gifts, reconciliation.
@@ -209,7 +210,7 @@ function useAdminLayout() {
   return layout;
 }
 
-export default function AdminPanel({ socket, onClose, onAdminChanged, viewerUsername, standalone = false }) {
+export default function AdminPanel({ socket, onClose, onAdminChanged, viewerUsername, standalone = false, requestTab = null }) {
   const { t, locale } = useLocale();
   // "El bağlantısını kopyala" (Oyunlar / Kredi) links open the panel on that page: #games/<user>/<hand>.
   // ?tab=<id> opens a page directly (the Descall Node tray app opens ?tab=nodes); a page this
@@ -232,6 +233,12 @@ export default function AdminPanel({ socket, onClose, onAdminChanged, viewerUser
   const adminLayout = useAdminLayout();
   /** Every section switch goes through here (Kayıt İstatistikleri is a section since 3.1). */
   const selectTab = useCallback((id) => setTab(id), []);
+  // Yönetici bildirimleri: a tapped admin push / in-app notice asks for its section
+  // ({ tab, nonce }); a section this viewer may not open falls back to Genel Bakış above.
+  useEffect(() => {
+    const want = requestTab?.tab;
+    if (typeof want === "string" && /^[A-Za-z0-9]{2,40}$/.test(want)) setTab(want);
+  }, [requestTab?.tab, requestTab?.nonce]);
   // Admin Token › "İşlem kaydında gör" opens İşlem kaydı filtered by the token's name.
   const [auditQuery, setAuditQuery] = useState(null);
   useEffect(() => {
@@ -733,6 +740,7 @@ export default function AdminPanel({ socket, onClose, onAdminChanged, viewerUser
       viewer={viewerUsername}
       owner={perm.owner}
       banner={banner}
+      headExtra={<AdminNotifyBell socket={socket} tabs={tabs} onOpenTab={selectTab} />}
     >
       <AdminStepUpHost />
       <AdminPermsContext.Provider value={permsValue}>

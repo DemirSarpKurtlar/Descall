@@ -394,4 +394,12 @@ export const API_RU = {
   "Bad group id.": "Неверный ID группы.",
   "The Admin Panel needs a passkey or an authenticator app. Add one in Settings > Security.": "Для панели администратора нужен ключ доступа или приложение-аутентификатор. Добавьте его в Настройки > Безопасность.",
   "Could not load voice quality.": "Не удалось загрузить качество голоса.",
+  // Yönetici bildirimleri (routes/adminNotify.js)
+  "Nothing to mark.": "Нечего отмечать.",
+  "Invalid notification settings.": "Недопустимые настройки уведомлений.",
+  "Nothing to save.": "Нечего сохранять.",
+  "Notification settings are not set up yet.": "Настройки уведомлений ещё не настроены.",
+  "Admin notifications are off.": "Уведомления администратора выключены.",
+  "Wait a few seconds.": "Подождите несколько секунд.",
+  "Could not save notification settings.": "Не удалось сохранить настройки уведомлений.",
 };

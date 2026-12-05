@@ -93,6 +93,8 @@ module.exports = {
   },
 
   push: {
+    // Yönetici bildirimleri (lib/adminNotify): backend/i18n/adminNotify.js.
+    admn: require("./adminNotify").push("ru"),
     bugHuntConfirmed: "Ошибка, о которой ты сообщил, оказалась настоящим багом. Подробности в твоём отзыве.",
     bugHuntLevelUp: "Ещё один настоящий баг! Теперь твой значок «Охотник за багами {level}».",
     bugHuntAlso: "Твоё сообщение о баге подтверждено, +{amount} DesCoin.",

@@ -136,10 +136,12 @@ export const ADMIN_PANEL_PATH = "/admin/panel";
  * focuses exactly one). Returns false when the caller should show the in-app panel
  * (web, iOS, Android, or a blocked window.open).
  */
-export function openAdminPanelWindow() {
+export function openAdminPanelWindow(tab = null) {
   if (typeof window === "undefined" || !isDesktopShell()) return false;
   try {
-    const win = window.open(ADMIN_PANEL_PATH, "descall-admin");
+    // Yönetici bildirimleri: a tapped admin notice opens the window on its section (?tab=).
+    const path = typeof tab === "string" && /^[A-Za-z0-9]{2,40}$/.test(tab) ? `${ADMIN_PANEL_PATH}?tab=${tab}` : ADMIN_PANEL_PATH;
+    const win = window.open(path, "descall-admin");
     // Tauri: the shell opens the admin window natively (src-tauri/src/admin.rs) and denies the
     // page's window.open, which then returns null although the window did open.
     if (!win && isTauriShell()) return true;
