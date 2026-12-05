@@ -8583,7 +8583,7 @@ export const phrases = {
   "Icon must be 8 MB or smaller.": "O ícone precisa ter até 8 MB.",
   "Icon must be JPG, PNG, WebP, or GIF.": "O ícone precisa ser JPG, PNG, WebP ou GIF.",
   "Icon ready, tap Save to apply.": "Ícone pronto, toque em Salvar para aplicar.",
-  "Icons: Lucide, ISC licence.": "Ícones: Lucide, licença ISC.",
+  "Icons: Phosphor Icons, MIT licence.": "Ícones: Phosphor Icons, licença MIT.",
   "Identity": "Identidade",
   "Idle": "Ausente",
   "If an account with a confirmed email exists, a reset code is on the way.": "Se existir uma conta com e-mail confirmado, um código de redefinição está a caminho.",

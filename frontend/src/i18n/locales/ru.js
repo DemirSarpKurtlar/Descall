@@ -8583,7 +8583,7 @@ export const phrases = {
   "Icon must be 8 MB or smaller.": "Значок должен быть не больше 8 МБ.",
   "Icon must be JPG, PNG, WebP, or GIF.": "Значок должен быть в формате JPG, PNG, WebP или GIF.",
   "Icon ready, tap Save to apply.": "Значок готов, нажмите «Сохранить», чтобы применить.",
-  "Icons: Lucide, ISC licence.": "Значки интерфейса: Lucide, лицензия ISC.",
+  "Icons: Phosphor Icons, MIT licence.": "Значки интерфейса: Phosphor Icons, лицензия MIT.",
   "Identity": "Личность",
   "Idle": "Неактивен",
   "If an account with a confirmed email exists, a reset code is on the way.": "Если существует аккаунт с подтверждённым e-mail, код для сброса уже отправлен.",

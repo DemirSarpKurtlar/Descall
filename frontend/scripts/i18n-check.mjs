@@ -228,7 +228,7 @@ const ENGLISH_UI = [
 ];
 
 // Names and tokens that stay the same in every language.
-const UNTRANSLATED_TOKENS = new Set(["Descall", "DesCoin", "GIF", "GIPHY", "Giphy", "Discord", "Windows", "iOS", "macOS", "Android", "iPhone", "iPad", "Apple", "Google", "Steam", "Spotify", "YouTube", "Twitch", "Xbox", "PlayStation", "Inter", "Lucide", "OK", "ID", "URL", "API", "PIN", "2FA", "QR", "HD", "FPS", "VS", "Beta", "BETA", "Pro", "PRO"]);
+const UNTRANSLATED_TOKENS = new Set(["Descall", "DesCoin", "GIF", "GIPHY", "Giphy", "Discord", "Windows", "iOS", "macOS", "Android", "iPhone", "iPad", "Apple", "Google", "Steam", "Spotify", "YouTube", "Twitch", "Xbox", "PlayStation", "Inter", "Lucide", "Phosphor", "OK", "ID", "URL", "API", "PIN", "2FA", "QR", "HD", "FPS", "VS", "Beta", "BETA", "Pro", "PRO"]);
 
 function isJsxCopy(m) {
   const body = m.slice(1, -1).trim();
