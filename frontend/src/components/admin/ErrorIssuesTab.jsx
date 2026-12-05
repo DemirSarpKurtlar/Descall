@@ -6,7 +6,7 @@
  * Server: routes/adminErrors.js.
  */
 import { useModalFocusRef } from "../../hooks/useModalFocus";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { adminFetch } from "../../api/adminHttp";
 import { useLocale } from "../../context/LocaleContext";
 import { formatAppDateTime } from "../../lib/datetime";
@@ -112,7 +112,7 @@ function Detail({ fp, t, locale, onClose, onChanged }) {
         <aside ref={modalTrapRef} className="aer-drawer" role="dialog" aria-modal="true" aria-label={t("admin.errDetail")} onClick={(e) => e.stopPropagation()}>
           <header className="aer-dhead">
             <span className={`aer-dot is-${g?.status || "open"}`} aria-hidden="true" />
-            <h2>{g?.title || t("Loading...")}</h2>
+            <h2>{g?.title || (err ? t("admin.errDetail") : t("Loading..."))}</h2>
             <button type="button" className="aer-icon" onClick={onClose} aria-label={t("Close")}>
               <X size={16} />
             </button>
@@ -191,14 +191,22 @@ export default function ErrorIssuesTab() {
   const [err, setErr] = useState("");
   const [open, setOpen] = useState(null);
 
+  // Filters change faster than the server answers: only the newest request may fill the list
+  // (an older "30 gün" answer used to land after the "24 saat" one and show the wrong range).
+  const loadSeq = useRef(0);
   const load = useCallback(() => {
+    const seq = ++loadSeq.current;
     setErr("");
     const p = new URLSearchParams({ range, status, sort });
     if (platform) p.set("platform", platform);
     if (q.trim()) p.set("q", q.trim());
     adminFetch(`/error-groups?${p.toString()}`)
-      .then(setData)
-      .catch((e) => setErr(e?.message || t("admin.errLoadFailed")));
+      .then((d) => {
+        if (seq === loadSeq.current) setData(d);
+      })
+      .catch((e) => {
+        if (seq === loadSeq.current) setErr(e?.message || t("admin.errLoadFailed"));
+      });
   }, [range, status, sort, platform, q, t]);
 
   useEffect(() => {
@@ -257,7 +265,7 @@ export default function ErrorIssuesTab() {
       {err ? <p className="aer-err" role="alert"><AlertTriangle size={14} /> {err}</p> : null}
       {s?.truncated ? <p className="aer-muted">{t("admin.errTruncated")}</p> : null}
       {!data && !err ? <p className="aer-muted">{t("Loading...")}</p> : null}
-      {data && !data.groups.length ? (
+      {data && !(data.groups || []).length ? (
         <div className="aer-empty">
           <b>{t("admin.errEmpty")}</b>
           <span>{t("admin.errEmptyBody")}</span>

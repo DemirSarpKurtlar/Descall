@@ -50,4 +50,13 @@ for (const f of ["../../hooks/useCall.js", "../../hooks/useGroupCall.js"]) {
   assert.match(s, /if \(!md \|\| typeof md\.addEventListener !== "function"\) return undefined;/, f);
   assert.ok(!/navigator\.mediaDevices\.addEventListener/.test(s), `${f} uses the guarded reference`);
 }
+// Night bug hunt (Dec 2026): switching range / status / platform quickly let an older
+// answer land after the newest one, so the list showed the previous filter. Only the
+// newest request fills the list or the error line.
+assert.match(tab, /const seq = \+\+loadSeq\.current;/, "every list load takes a sequence number");
+assert.match(tab, /if \(seq === loadSeq\.current\) setData\(d\);/, "an older answer never replaces the list");
+assert.match(tab, /if \(seq === loadSeq\.current\) setErr\(/, "an older failure never shows over a newer list");
+// A failed detail load kept "Loading..." as the drawer title forever.
+assert.match(tab, /g\?\.title \|\| \(err \? t\("admin\.errDetail"\) : t\("Loading\.\.\."\)\)/, "drawer title stops loading on error");
+assert.ok(!/!data\.groups\.length/.test(tab), "an answer without groups does not crash the empty state");
 console.log("errorIssues.selftest: ok");
