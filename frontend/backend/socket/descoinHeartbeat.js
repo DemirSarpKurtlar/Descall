@@ -113,6 +113,8 @@ async function handleHeartbeat({ socket, userId, payload = {}, dmScreenSharingUs
   if (type === "voice" && !speaking) return null; // only pay for actual talking, not idle presence
   const ok = await validateHeartbeat({ userId, socketId: socket?.id || null, payload, dmScreenSharingUsers });
   if (!ok) return null;
+  // "Gece Vardiyası" automatic badge: a verified voice moment at 03:xx Istanbul (pure hour check first).
+  require("../lib/autoBadges").noteVoiceBeat(userId).catch(() => {});
   // Growth 3B: a verified speaking minute (voice task, return tracking, friend-call reward).
   if (type === "voice") require("../lib/reengage/hooks").onVoiceSpeaking(userId, ok.others, { serverId: ok.meta?.serverId || null, channelName: ok.meta?.channelName || null });
 

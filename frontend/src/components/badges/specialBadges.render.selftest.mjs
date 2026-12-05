@@ -56,12 +56,16 @@ await build({
           export const getSpecialBadgeCatalog = api("catalog");
           export const getUserSpecialBadges = api("user");
           export const setEquippedSpecialBadge = api("equip");
+          export const getEnabledAutoBadges = api("autoEnabled");
           export const adminSpecialBadgesOverview = api("overview");
           export const adminSpecialBadgeHolders = api("holders");
           export const adminSpecialBadgeAudit = api("audit");
           export const adminGrantSpecialBadge = api("grant");
           export const adminRevokeSpecialBadge = api("revoke");
-          export const adminSearchPeople = api("people");`,
+          export const adminSearchPeople = api("people");
+          export const adminAutoBadgeRules = api("autoRules");
+          export const adminSetAutoBadgeRule = api("autoSet");
+          export const adminRunAutoBadgeRule = api("autoRun");`,
       }));
     },
   }],
@@ -124,6 +128,9 @@ globalThis.__sbApi = {
   grant: async () => ({ ok: true, serial: 3 }),
   revoke: async () => ({ ok: true }),
   people: async () => ({ users: [] }),
+  autoRules: async () => ({ ready: true, rules: [], skipped: [] }),
+  autoSet: async () => ({ ok: true }),
+  autoRun: async () => ({ ok: true, granted: 0, remaining: 0 }),
 };
 
 // ---- catalog shape

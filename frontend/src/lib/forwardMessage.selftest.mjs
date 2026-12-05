@@ -42,6 +42,15 @@ assert.equal(data.content, "__voice__:7", "voice notes keep the duration marker"
 assert.equal(data.mediaType, "voice");
 assert.equal(data.serverId, "s1");
 
+// A plain share (the badge card token) is a normal message: no "İletildi" mark.
+const plainShare = { id: "badge-ekim29", text: ":ds-badge-ekim29-7:", plain: true };
+assert.equal(canForward(plainShare), true);
+assert.deepEqual(forwardPayload(plainShare), { text: ":ds-badge-ekim29-7:", plain: true });
+[ev, data] = forwardEmit({ kind: "dm", id: "u3" }, forwardPayload(plainShare), "tp");
+assert.deepEqual(data, { toUserId: "u3", tempId: "tp", text: ":ds-badge-ekim29-7:" });
+[ev, data] = forwardEmit({ kind: "group", id: "g1" }, forwardPayload(plainShare), "tq");
+assert.equal("forwarded" in data, false);
+
 // A plan: forward then the note, per target, capped at five targets.
 let n = 0;
 const ids = () => `id${(n += 1)}`;

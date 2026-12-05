@@ -620,6 +620,8 @@ export const AUDIT_LOG_PT_BR = {
     "premium_plan_update": "Editou o plano",
     "special_badge_grant": "Deu selo",
     "special_badge_revoke": "Retirou selo",
+    "special_badge_auto_toggle": "Ativou ou desativou um selo automático",
+    "special_badge_auto_run": "Executou um selo automático",
     "system_config": "Mudou configurações",
     "chat_freeze": "Congelou o chat",
     "slowmode": "Definiu modo lento",

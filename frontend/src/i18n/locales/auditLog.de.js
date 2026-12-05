@@ -620,6 +620,8 @@ export const AUDIT_LOG_DE = {
     "premium_plan_update": "Tarif bearbeitet",
     "special_badge_grant": "Abzeichen vergeben",
     "special_badge_revoke": "Abzeichen zurückgenommen",
+    "special_badge_auto_toggle": "Automatisches Abzeichen ein- oder ausgeschaltet",
+    "special_badge_auto_run": "Automatisches Abzeichen ausgeführt",
     "system_config": "Einstellungen geändert",
     "chat_freeze": "Chat eingefroren",
     "slowmode": "Langsammodus gesetzt",

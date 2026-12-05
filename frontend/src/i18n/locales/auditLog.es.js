@@ -620,6 +620,8 @@ export const AUDIT_LOG_ES = {
     "premium_plan_update": "Editó el plan",
     "special_badge_grant": "Dio una insignia",
     "special_badge_revoke": "Retiró una insignia",
+    "special_badge_auto_toggle": "Activó o desactivó una insignia automática",
+    "special_badge_auto_run": "Ejecutó una insignia automática",
     "system_config": "Cambió ajustes",
     "chat_freeze": "Congeló el chat",
     "slowmode": "Ajustó el modo lento",

@@ -15,6 +15,7 @@ import ForwardGlyph from "./ForwardGlyph.jsx";
 import { previewUrlOf } from "../../lib/linkPreview";
 import { isLookText } from "../../lib/shop2Look.js";
 import { stickerOf } from "../../lib/descallStickers";
+import { parseBadgeShare } from "../../lib/badgeShare.js";
 import { dmSeen, groupSeenBy, namesSummary } from "../../lib/readReceipts";
 import { useGroupReads, useReceiptsSetting } from "../../hooks/useReadReceipts";
 
@@ -22,6 +23,7 @@ import { useGroupReads, useReceiptsSetting } from "../../hooks/useReadReceipts";
 const LinkPreviewCard = lazy(() => import("./LinkPreviewCard.jsx"));
 // Market 2.0 "Arkadaşlarına göster": a look link renders the look card instead of a link preview.
 const Shop2LookCard = lazy(() => import("../shop2/LookCard.jsx"));
+const BadgeShareMessage = lazy(() => import("../badges/BadgeShareMessage.jsx"));
 import { Avatar } from "../ui/Avatar";
 import CallSummaryBubble from "./CallSummaryBubble";
 import { resolveCallSummary } from "../../lib/callSummary";
@@ -1300,6 +1302,8 @@ function MessageBubbleView({
   const isGif = Boolean(mediaPreview?.isGif);
   // A Descall sticker (messaging phase 4): the whole text is one sticker token, drawn large without a bubble.
   const sticker = !message.mediaUrl && !message.media_url ? stickerOf(message.text) : null;
+  // A shared badge card (Rozet kazandın › Sohbete gönder): drawn only when the sender owns that badge.
+  const badgeShare = !sticker && !message.mediaUrl && !message.media_url ? parseBadgeShare(message.text) : null;
   const mediaOnly = (isVisualMedia && !String(message.text || "").trim()) || Boolean(sticker);
   // A file with no caption: the bubble itself is the file card (no card inside a card).
   const fileOnly = Boolean(rawMediaUrl) && (mediaTypeNorm === "document" || mediaTypeNorm === "file") && !String(message.text || "").trim();
@@ -2264,7 +2268,17 @@ function MessageBubbleView({
                   fallback={<MessageContent text={localizedField(withServerDisplayVars(message, serverNameOriginal, serverNameShown), "text")} highlight={highlight} />}
                 />
               ) : (
-                <MessageContent text={localizedField(message, "text")} highlight={highlight} trailing={editedMark} />
+                badgeShare ? (
+                  <Suspense fallback={<MessageContent text={message.text} highlight={highlight} trailing={editedMark} />}>
+                    <BadgeShareMessage
+                      text={message.text}
+                      authorId={message.from?.id || message.sender_id || message.userId || message.user_id || null}
+                      fallback={<MessageContent text={message.text} highlight={highlight} trailing={editedMark} />}
+                    />
+                  </Suspense>
+                ) : (
+                  <MessageContent text={localizedField(message, "text")} highlight={highlight} trailing={editedMark} />
+                )
               )}
               {serverL10n ? editedMark : null}
               <InviteLinkEmbedList text={message.text} />

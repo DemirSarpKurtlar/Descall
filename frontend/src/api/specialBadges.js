@@ -5,6 +5,8 @@ import { adminFetch } from "./adminHttp";
 export const getSpecialBadgeCatalog = () => authedRequest("/api/special-badges/catalog");
 export const getUserSpecialBadges = (userId) =>
   authedRequest(`/api/special-badges/users/${encodeURIComponent(userId || "me")}`);
+/** Automatic rules that are on (the celebration's locked "Sıradaki" card). */
+export const getEnabledAutoBadges = () => authedRequest("/api/special-badges/auto");
 export const setEquippedSpecialBadge = (badgeId) =>
   authedRequest("/api/special-badges/me/equipped", { method: "PUT", body: { badgeId: badgeId || null } });
 
@@ -17,3 +19,11 @@ export const adminGrantSpecialBadge = (badgeId, { userId, note } = {}) =>
 export const adminRevokeSpecialBadge = (badgeId, { userId, reason } = {}) =>
   adminFetch(`/special-badges/${encodeURIComponent(badgeId)}/revoke`, { method: "POST", body: JSON.stringify({ userId, reason: reason || "" }) });
 export const adminSearchPeople = (q) => adminFetch(`/people/search?q=${encodeURIComponent(q)}`);
+
+/** Automatic badge rules (lib/autoBadges): switches, dry-run counts, run now. */
+export const adminAutoBadgeRules = ({ counts = false, fresh = false } = {}) =>
+  adminFetch(`/special-badges/auto${counts ? `?counts=1${fresh ? "&fresh=1" : ""}` : ""}`);
+export const adminSetAutoBadgeRule = (badgeId, enabled) =>
+  adminFetch(`/special-badges/auto/${encodeURIComponent(badgeId)}`, { method: "PUT", body: JSON.stringify({ enabled: Boolean(enabled) }) });
+export const adminRunAutoBadgeRule = (badgeId) =>
+  adminFetch(`/special-badges/auto/${encodeURIComponent(badgeId)}/run`, { method: "POST", body: JSON.stringify({}) });

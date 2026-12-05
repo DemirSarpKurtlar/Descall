@@ -6080,7 +6080,14 @@ export default function App() {
           </Suspense>
         )}
 
-        <SpecialBadgeHost socket={socketApi} meId={me?.id || null} />
+        <SpecialBadgeHost
+          socket={socketApi}
+          meId={me?.id || null}
+          meUsername={me?.username || null}
+          meDisplayName={me?.displayName || me?.display_name || null}
+          meCreatedAt={me?.createdAt || me?.created_at || null}
+          meAvatarUrl={me?.avatarUrl || me?.avatar_url || null}
+        />
 
         {me?.id && afterBoot ? (
           <Suspense fallback={null}>

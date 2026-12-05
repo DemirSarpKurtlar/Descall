@@ -10,6 +10,8 @@ const ACCENTS = ["#587AF6", "#8E6CF6", "#30B05A", "#14B8A6", "#EC4899", "#F5A524
 const FONT_STEPS = 4;
 /** End-of-call DesCoin summary (Nov 2026): on / off and the minimum DesCoin earned to show it. */
 const CALL_COIN_THRESHOLDS = [1, 5, 10, 25, 50];
+/** "Rozet kazandın" celebration switches (frontend/src/lib/badgeCelebration.js BADGE_PREF_KEYS). */
+const BADGE_CELEBRATION_KEYS = ["badgeCelebrate", "badgeEffects", "badgeSound", "badgeDesktop"];
 
 function sanitizeAppearance(raw) {
   const src = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
@@ -26,7 +28,9 @@ function sanitizeAppearance(raw) {
   if (Number.isInteger(src.callCoinThreshold) && CALL_COIN_THRESHOLDS.includes(src.callCoinThreshold)) {
     out.callCoinThreshold = src.callCoinThreshold;
   }
+  // Badge celebration (Settings › Rozetler, Dec 2026): popup, effects, sound, desktop notice.
+  for (const key of BADGE_CELEBRATION_KEYS) if (typeof src[key] === "boolean") out[key] = src[key];
   return out;
 }
 
-module.exports = { sanitizeAppearance, THEME_MODES, ACCENTS, FONT_STEPS, CALL_COIN_THRESHOLDS };
+module.exports = { sanitizeAppearance, THEME_MODES, ACCENTS, FONT_STEPS, CALL_COIN_THRESHOLDS, BADGE_CELEBRATION_KEYS };

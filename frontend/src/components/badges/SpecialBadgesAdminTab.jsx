@@ -1,5 +1,6 @@
 // Yönetici Paneli → Özel Rozetler (mockup 04-admin): KPIs, catalog, detail with direct grant,
-// holders with take-back, audit log. Never sold; promo codes and admins are the only sources.
+// holders with take-back, audit log, automatic rules (AutoBadgeRules). Never sold: promo codes,
+// admins and the automatic rules of lib/autoBadges are the only sources.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Award, Search, History, Gift, UserMinus, Check, X, RefreshCw, Lock } from "../ui/Icon.jsx";
 import { Avatar } from "../ui/Avatar";
@@ -16,6 +17,7 @@ import { formatDate, formatTime, lower } from "../../i18n/format";
 import "../../styles/maintenance.css";
 import "../../styles/promo.css";
 import { CHART, STATUS } from "../admin/adminPalette.js";
+import AutoBadgeRules from "./AutoBadgeRules.jsx";
 
 const errKey = (err) => {
   const code = String(err?.message || "");
@@ -243,7 +245,7 @@ function Detail({ row, onChanged, me }) {
               <Avatar name={h.displayName || h.username} size={28} user={{ id: h.userId, username: h.username, avatarUrl: h.avatarUrl }} animate="none" />
               <div className="pc-uses-who">
                 <b>{h.displayName || h.username}</b>
-                <span><span className="bp-mono">{formatSerial(h.serial)}</span> · {h.via === "promo" ? t("badges.viaCode") : t("badges.viaAdmin")} · {trtDay(h.grantedAt, locale)}</span>
+                <span><span className="bp-mono">{formatSerial(h.serial)}</span> · {h.via === "promo" ? t("badges.viaCode") : h.via === "auto" ? t("badges.viaAuto") : t("badges.viaAdmin")} · {trtDay(h.grantedAt, locale)}</span>
               </div>
               {h.equipped ? <span className="sb-eq">{t("badges.wearing")}</span> : null}
               {revoking === h.userId ? (
@@ -283,7 +285,8 @@ function AuditList({ entries }) {
           const text = e.action === "revoke" ? t("badges.auditRevoke", { user, badge })
             : e.action === "release" ? t("badges.auditRelease", { user, badge })
               : e.source === "promo" ? t("badges.auditGrantPromo", { user, badge })
-                : t("badges.auditGrant", { user, badge });
+                : e.source === "auto" ? t("badges.auditGrantAuto", { user, badge })
+                  : t("badges.auditGrant", { user, badge });
           const actor = e.actor?.username || t("badges.system");
           return (
             <li key={e.id}>
@@ -348,6 +351,7 @@ export default function SpecialBadgesAdminTab({ me }) {
       ) : (
         <>
           <Catalog rows={rows} sel={null} onSel={setSel} narrow={narrow} />
+          <AutoBadgeRules onChanged={load} />
           <div className="mt-card sb-audit-all"><AuditList entries={audit} /></div>
         </>
       )}

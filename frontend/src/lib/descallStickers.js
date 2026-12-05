@@ -12,6 +12,7 @@
  * nothing and work offline, in Electron and on iOS.
  */
 
+import { badgeSharePreview, parseBadgeShare } from "./badgeShare.js";
 const BLUE = "#587AF5";
 const DEEP = "#3E5BD8";
 const LIGHT = "#8FA7FF";
@@ -157,6 +158,16 @@ export function splitLogoEmoji(text) {
 /** Text for previews / notifications: a sticker is "Çıkartma", logo emoji a short name. */
 export function stickerPreviewText(text, t = (k) => k) {
   if (stickerOf(text)) return t("msg4.stickers.preview");
+  // A shared badge card (lib/badgeShare.js) reads "Rozet: 29 Ekim", never the token.
+  if (parseBadgeShare(text)) {
+    return badgeSharePreview(text, {
+      t,
+      nameOf: (id) => {
+        const v = t(`badges.names.${id}`);
+        return v && v !== `badges.names.${id}` ? v : id;
+      },
+    });
+  }
   if (typeof text !== "string" || !text.includes(":d")) return text;
   return text.replace(EMOJI_TOKEN_RE, (tok) => t(EMOJI_BY_TOKEN.get(tok)?.label || tok));
 }

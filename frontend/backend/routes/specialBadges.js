@@ -5,6 +5,7 @@
  *   GET  /api/special-badges/catalog          36 badges with live holder counts
  *   GET  /api/special-badges/users/:userId    someone's badges (read-only for others)
  *   PUT  /api/special-badges/me/equipped      { badgeId | null } wear one or none
+ *   GET  /api/special-badges/auto             ids of the automatic rules that are on (lib/autoBadges)
  * There is no purchase route on purpose: special badges cannot be bought with DesCoin.
  */
 
@@ -31,6 +32,19 @@ router.get("/catalog", async (req, res) => {
     res.json({ badges: rows.map((row) => specialBadges.publicCatalogRow(row)) });
   } catch (err) {
     sendError(res, err, "catalog");
+  }
+});
+
+// Automatic rules that are on right now (the "Sıradaki" card of the badge celebration).
+// Read from the engine's 60 s switch cache: no extra query per request.
+router.get("/auto", async (req, res) => {
+  try {
+    const s = await require("../lib/autoBadges").loadSwitches();
+    const enabled = s.ready ? [...s.rows.values()].filter((r) => r.enabled === true).map((r) => String(r.badge_id)) : [];
+    res.set("Cache-Control", "private, max-age=60");
+    res.json({ enabled });
+  } catch {
+    res.json({ enabled: [] });
   }
 });
 
