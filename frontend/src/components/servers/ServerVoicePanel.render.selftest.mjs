@@ -112,4 +112,11 @@ for (const [name, serverVoice] of Object.entries(cases)) {
   assert.match(joined, /class="server-voice-dock"/);
   assert.equal(/conv-start is-voice/.test(joined), false);
 }
+// Localized server content (Dec 2026): the empty room shows the channel name in the
+// reader's language, like the channel list and the chat header (channelDisplayName).
+{
+  const localized = { ...channel, name: "Sohbet Odası", nameLocalized: "Chat Room", l10n: { name: { source: "Sohbet Odası", locale: "en", translated: true } } };
+  const empty = render({ channel: localized, server, me, serverVoice: { ...base, voiceStatesByServer: {} } });
+  assert.match(empty, /class="conv-start-title"[^>]*>Chat Room</, "empty room title uses the localized channel name");
+}
 console.log(`ServerVoicePanel.render.selftest ok (${Object.keys(cases).length + 1} states)`);
