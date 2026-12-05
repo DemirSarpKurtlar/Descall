@@ -37,7 +37,7 @@ for (const id of ['"share"', '"copy"', '"nickname"', '"report"', '"block"']) {
   assert.ok(modal.includes(`id: ${id}`), `⋯ menu item ${id}`);
 }
 // Escape: the report sheet / ⋯ menu close first, the profile only when it is on top.
-assert.ok(modal.includes("if (reportOpen || moreOpen) return;"), "profile Escape yields to the top layer");
+assert.ok(modal.includes("if (reportOpen || moreOpen || photoOpen) return;"), "profile Escape yields to the top layer (report sheet, menu, photo viewer)");
 
 // Report flow (mockup #30): 8 reasons, done sheet, then the block offer.
 for (const r of ["harassment", "hate_speech", "threats", "spam", "impersonation", "nsfw", "doxxing", "other"]) {
