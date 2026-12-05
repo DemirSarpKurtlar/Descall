@@ -1,1 +1,2 @@
 - Dürt kartı düzeldi: DÜRT damgası kartın içinde ve düz, çizgiler kenardan taşmıyor.
+- Mağazada ürün panelinin kapat düğmesi artık pencere düğmelerinin altında kalmıyor.

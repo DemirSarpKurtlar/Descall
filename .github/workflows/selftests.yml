@@ -262,6 +262,7 @@ jobs:
         run: |
           set -euo pipefail
           node src/lib/callHistoryCache.selftest.mjs
+          node src/styles/shop2Titlebar.selftest.mjs
           node src/components/admin/adminTabOrder.selftest.mjs
           node src/lib/antibotTab.selftest.mjs
           node electron/peArch.selftest.mjs
