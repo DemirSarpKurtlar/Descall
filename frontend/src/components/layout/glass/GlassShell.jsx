@@ -20,6 +20,7 @@ import { usePressFeedback } from "../../../hooks/usePressFeedback";
 import { useTabBarDrag } from "../../../hooks/useTabBarDrag";
 import { TabBarGlyph } from "../tabBarIcons";
 import { useT } from "../../../context/LocaleContext";
+import { isOutsideToolbarMenu, TOOLBAR_MENU_ANCHOR } from "../../../lib/glassToolbarMenu";
 
 /** null = glass shell off (render the classic tree). */
 export const GlassShellContext = createContext(null);
@@ -165,6 +166,7 @@ export function GlassListHeader({
             title={plus.label}
             disabled={plus.disabled}
             aria-haspopup={plus.menu ? "menu" : undefined}
+            aria-expanded={plus.menu ? Boolean(plus.expanded) : undefined}
             onClick={plus.onClick}
           >
             <PlusIcon size={20} strokeWidth={1.9} />
@@ -199,12 +201,12 @@ export function GlassListHeader({
 }
 
 /** Small glass pull-down menu anchored under a toolbar button (e.g. Servers +). */
-export function GlassToolbarMenu({ open, onClose, items }) {
+export function GlassToolbarMenu({ open, onClose, items, anchorSelector = TOOLBAR_MENU_ANCHOR }) {
   const ref = useRef(null);
   useEffect(() => {
     if (!open) return undefined;
     const onDoc = (e) => {
-      if (ref.current?.contains(e.target)) return;
+      if (!isOutsideToolbarMenu(e.target, ref.current, anchorSelector)) return;
       onClose?.();
     };
     const onKey = (e) => {
@@ -222,7 +224,7 @@ export function GlassToolbarMenu({ open, onClose, items }) {
       document.removeEventListener("touchstart", onDoc);
       document.removeEventListener("keydown", onKey);
     };
-  }, [open, onClose]);
+  }, [open, onClose, anchorSelector]);
   if (!open) return null;
   return (
     <div ref={ref} className="g-menu g-glass g-heavy g-toolbar-menu" role="menu">
