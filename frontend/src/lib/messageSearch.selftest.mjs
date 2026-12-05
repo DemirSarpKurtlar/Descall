@@ -60,4 +60,13 @@ const css = rd("../styles/message-search.css");
 assert.match(css, /@media \(max-width: 720px\)[\s\S]*height: 44px/);
 const glass = rd("../styles/glass/chat.css");
 assert.match(glass, /html\.glass-ui \.app-root\.g-shell\.in-conversation \.msr \{\s*position: fixed;\s*top: calc\(var\(--g-conv-top\) \+ 44px \+ 8px\);/);
+// The result count is plural-aware in English too: "1 results" was shown for one hit.
+{
+  const { formatMessage } = await import("../i18n/message.js");
+  const en = (await import("../i18n/locales/en.js")).default.nested.search;
+  assert.equal(formatMessage(en.count, { n: 1 }, "en"), "1 result");
+  assert.equal(formatMessage(en.count, { n: 3 }, "en"), "3 results");
+  assert.equal(formatMessage(en.countMore, { n: 1 }, "en"), "First result");
+  assert.equal(formatMessage(en.countMore, { n: 20 }, "en"), "First 20 results");
+}
 console.log("messageSearch.selftest: ok");
