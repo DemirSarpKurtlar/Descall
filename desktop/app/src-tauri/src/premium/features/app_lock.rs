@@ -7,6 +7,7 @@
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::Mutex;
 
+use descall_shell::app_lock;
 use serde_json::{json, Value};
 use tauri::Manager;
 
@@ -18,20 +19,45 @@ use crate::premium::{arg, lock, now_ms, ok, platform, wins, Bus, Caller, Feature
 /// Windows hidden by the lock, shown again on unlock.
 static HIDDEN: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
-/// Electron's hideOtherWindows: pop-outs and account windows hide until the PIN is entered;
-/// the main window draws the lock screen itself.
-fn hide_others(h: &Host) {
+/// The locked flag (lock screen, notification filter). A static so window creation in
+/// `wins::track` / `wins::show` can read it without the feature instance.
+static LOCKED: AtomicBool = AtomicBool::new(false);
+
+fn remember_hidden(label: &str) {
     let mut hidden = lock(&HIDDEN);
+    if !hidden.iter().any(|l| l == label) {
+        hidden.push(label.to_string());
+    }
+}
+
+/// Electron's hideOtherWindows: pop-outs and account windows hide until the PIN is entered;
+/// the main window draws the lock screen itself. The visibility reads wait for the event loop,
+/// so they are taken before the hidden list is locked (lock_scope.rs).
+fn hide_others(h: &Host) {
     for (label, e) in wins::list(h, None) {
-        if !matches!(e.kind.as_str(), "popout" | "account") {
+        if !app_lock::covers(&label, &e.kind) {
             continue;
         }
         if let Some(w) = h.app.get_webview_window(&label) {
             if w.is_visible().unwrap_or(false) && w.hide().is_ok() {
-                hidden.push(label);
+                remember_hidden(&label);
             }
         }
     }
+}
+
+/// A window opened (or about to be shown) while locked: session restore, a pop-out, an extra
+/// account from the tray menu (Electron hid them on did-finish-load). Kept hidden and shown
+/// again on unlock. Returns true when the window is held.
+pub(crate) fn hold_if_locked(h: &Host, label: &str, kind: &str) -> bool {
+    if !app_lock::hold_while_locked(LOCKED.load(Ordering::Relaxed), label, kind) {
+        return false;
+    }
+    if let Some(w) = h.app.get_webview_window(label) {
+        let _ = w.hide();
+    }
+    remember_hidden(label);
+    true
 }
 
 fn restore_others(h: &Host) {
@@ -71,7 +97,6 @@ impl Config {
 
 #[derive(Default)]
 pub struct F {
-    locked: AtomicBool,
     failures: AtomicU32,
     blocked_until: AtomicU64,
     config: Mutex<Config>,
@@ -103,7 +128,7 @@ impl F {
     /// Sets the flag (also for the notification filter) and hides / restores the other app
     /// windows on a change. Returns the previous value.
     fn set_locked(&self, h: &Host, v: bool) -> bool {
-        let was = self.locked.swap(v, Ordering::Relaxed);
+        let was = LOCKED.swap(v, Ordering::Relaxed);
         if v && !was {
             hide_others(h);
         } else if !v && was {
@@ -125,7 +150,7 @@ impl F {
         ok(json!({
             "hasPin": self.record().is_some(),
             "pinLength": self.pin_length(),
-            "locked": self.locked.load(Ordering::Relaxed),
+            "locked": LOCKED.load(Ordering::Relaxed),
             "config": lock(&self.config).json(),
             "encrypted": self.encrypted.load(Ordering::Relaxed),
             "retryInMs": self.blocked_until.load(Ordering::Relaxed).saturating_sub(now_ms()),
@@ -171,8 +196,15 @@ impl Feature for F {
         c.on_system_lock = saved.get("onSystemLock") != Some(&Value::Bool(false));
         c.enabled = truthy(saved.get("enabled")) && rec.is_some();
         *lock(&self.record) = rec;
+        let launch = app_lock::locks_at_launch(c.enabled, self.record().is_some());
         *lock(&self.config) = c;
         self.arm(h);
+        // A restart must not open the app unlocked (Electron app_lock.cjs lock('launch')): the
+        // renderer's first premium:app_lock:status read then says locked, even if it subscribes
+        // after the event.
+        if launch {
+            self.do_lock(h, "launch");
+        }
     }
     fn stop(&self, h: &Host) {
         self.idle.stop();
@@ -276,7 +308,7 @@ impl Feature for F {
             return;
         }
         match ev {
-            Bus::Tick { key: "app_lock", tag: "idle", .. } if !self.locked.load(Ordering::Relaxed) && c.idle_minutes > 0 => {
+            Bus::Tick { key: "app_lock", tag: "idle", .. } if !LOCKED.load(Ordering::Relaxed) && c.idle_minutes > 0 => {
                 if platform::idle_seconds() >= c.idle_minutes * 60 {
                     self.do_lock(h, "idle");
                 }
@@ -293,7 +325,7 @@ impl Feature for F {
     /// While locked, a capsule or toast shows nothing personal (Electron app_lock.cjs
     /// notificationFilter with appLockRedact.cjs; the Tauri shell showed sender and text).
     fn notify_filter(&self, h: &Host, payload: Value) -> Option<Value> {
-        if !self.locked.load(Ordering::Relaxed) {
+        if !LOCKED.load(Ordering::Relaxed) {
             return Some(payload);
         }
         Some(redact_locked(&payload, &crate::state::et(&h.app, "notif.locked", &[])))

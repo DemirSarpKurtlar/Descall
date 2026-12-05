@@ -289,7 +289,7 @@ const codeOnly = (src) => src.split("\n").filter((l) => !l.trim().startsWith("//
   const filter = mod.slice(mod.indexOf("pub fn notify_filter"), mod.indexOf("pub fn show_quick_reply"));
   assert.ok(filter.indexOf("quick_reply::filter") >= 0 && filter.indexOf("quick_reply::filter") < filter.indexOf("f.notify_filter(h, p)?"), "final filters run after quick reply");
   const lockRs = codeOnly(read("desktop/app/src-tauri/src/premium/features/app_lock.rs"));
-  assert.match(lockRs, /fn notify_filter\(&self, h: &Host, payload: Value\) -> Option<Value> \{\s*if !self\.locked\.load/, "only while locked");
+  assert.match(lockRs, /fn notify_filter\(&self, h: &Host, payload: Value\) -> Option<Value> \{\s*if !(?:self\.locked|LOCKED)\.load/, "only while locked");
   assert.match(lockRs, /redact_locked\(&payload, &crate::state::et\(&h\.app, "notif\.locked"/, "Electron's text (shell catalogs)");
   const notify = codeOnly(read("desktop/app/src-tauri/src/commands/notify.rs"));
   const show = notify.slice(notify.search(/pub (?:async )?fn notification_show\b/), notify.indexOf("fn flash_taskbar"));
@@ -462,5 +462,27 @@ const codeOnly = (src) => src.split("\n").filter((l) => !l.trim().startsWith("//
 }
 
 // The capsule's "time left" on resume is clamped to a capsule's lifetime in the shell.
-assert.match(readFileSync(new URL("../src-tauri/src/commands/notify.rs", import.meta.url), "utf8"), /c\.remaining_ms = ms\.clamp\(0\.0, notif::DEFAULT_DURATION_MS as f64\) as u64;/, "resume time left is clamped");
+assert.match(readFileSync(new URL("../src-tauri/src/commands/notify.rs", import.meta.url), "utf8"), /c\.remaining_ms = notif::resume_remaining\(ms, c\.duration_ms\);/, "resume time left is clamped (to the capsule\'s own duration)");
+
+// Descall Ultra extra-account windows (acct-*) notify on their own, and a click / Accept /
+// Decline goes back to that window (main.cjs only skipped pop-outs). A grouped update keeps the
+// app icon, and "update ready" stays 8 s (main.cjs update-downloaded).
+{
+  const notifyRs = readFileSync(new URL("../src-tauri/src/commands/notify.rs", import.meta.url), "utf8");
+  const show = notifyRs.slice(notifyRs.indexOf("pub async fn notification_show"), notifyRs.indexOf("fn flash_taskbar"));
+  assert.match(show, /if !notif::notifies_from\(&source\) \{\s*return;\s*\}/, "main and acct-* windows notify");
+  assert.doesNotMatch(show, /window\.label\(\) != state::MAIN/, "not the main window only");
+  assert.match(show, /show_capsule_from\(&app, &source,/, "the capsule remembers its window");
+  assert.match(show, /if !call && from_main \{/, "quick reply answers from the main session only");
+  const dismiss = notifyRs.slice(notifyRs.indexOf("fn dismiss"), notifyRs.indexOf("fn reveal"));
+  assert.match(dismiss, /app\.emit_to\(c\.source\.as_str\(\), event, payload\)/, "click / accept / decline go to that window");
+  assert.doesNotMatch(dismiss, /to_main\(/, "never to the main window by default");
+  assert.match(dismiss, /"tag": c\.page_tag/, "the page gets its own tag back");
+  const close = notifyRs.slice(notifyRs.indexOf("pub async fn notification_close"), notifyRs.indexOf("pub async fn notif_action"));
+  assert.match(close, /notif::scoped_tag\(&source, t\)/, "a window closes its own capsules only");
+  assert.match(notifyRs, /"notif:update", json!\(\{[^}]*"appIcon": app_icon/, "notif:update carries appIcon");
+  assert.match(readFileSync(new URL("./shell-notif.js", import.meta.url), "utf8"), /notif:update[\s\S]{0,200}appIcon: p\.appIcon/, "and the capsule page reads it");
+  const updatesRs = readFileSync(new URL("../src-tauri/src/commands/updates.rs", import.meta.url), "utf8");
+  assert.match(updatesRs, /show_capsule_timed\(app, "Descall", &options, descall_shell::notif::UPDATE_READY_DURATION_MS\)/, "update ready stays 8 s");
+}
 console.log("shell-notif.test: ok");

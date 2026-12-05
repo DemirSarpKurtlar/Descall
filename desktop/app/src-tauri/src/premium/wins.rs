@@ -90,8 +90,11 @@ pub fn set_opacity(w: &WebviewWindow, alpha: f64) {
 }
 
 /// Track a Descall+ window; `_feature` names the owner (logs, readability).
+/// A window opened while the app lock is on stays hidden until the PIN is entered (checked
+/// here, on the creating thread, so it never waits for the bus).
 pub fn track(h: &Host, label: &str, kind: &str, _feature: &str, meta: Value) {
     lock(&h.windows).insert(label.to_string(), AuxEntry { kind: kind.into(), meta });
+    super::features::app_lock::hold_if_locked(h, label, kind);
     h.bus(Bus::WindowOpened { label: label.into(), kind: kind.into() });
 }
 
@@ -146,12 +149,17 @@ pub fn apply_behaviour(h: &Host, label: &str, kind: &str) {
 
 /// Show a Descall+ window. tao rewrites GWL_EXSTYLE when the visibility changes, so an
 /// opacity set while the window was hidden (a new pop-out, the auto-hidden sidebar, windows
-/// hidden by app_lock) is gone once it shows: set it again behind the show.
-pub fn show(h: &Host, w: &WebviewWindow, kind: &str) {
+/// hidden by app_lock) is gone once it shows: set it again behind the show. While the app lock
+/// is on, a pop-out / account window stays hidden (shown on unlock): returns false then.
+pub fn show(h: &Host, w: &WebviewWindow, kind: &str) -> bool {
+    if super::features::app_lock::hold_if_locked(h, w.label(), kind) {
+        return false;
+    }
     let _ = w.show();
     if matches!(kind, "call" | "sidebar" | "popout") {
         set_opacity(w, opacity_for(h, kind));
     }
+    true
 }
 
 /// Main window plus every tracked app window, as (label, kind).

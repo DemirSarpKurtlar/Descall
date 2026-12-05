@@ -53,6 +53,58 @@ pub enum BackgroundMode {
     Minimized,
 }
 
+/// Why the app relaunches; decides how it comes back (the one-shot relaunch marker).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Relaunch {
+    /// An install the deferral started on its own (deferral::is_quiet_install): main.cjs
+    /// installQuietly brought the app back minimized when the window was on screen, else in
+    /// the tray. Never in front: the user is in a game or another app, or away.
+    Quiet,
+    /// The cold-start gate installed while the app was still starting: back the way this start
+    /// meant to open (`start`, from [`start_mode`]) unless the window is already on screen.
+    Prelaunch { start: Option<BackgroundMode> },
+    /// The user asked (Restart now, Update and quit, Settings > Restart): as the window was left.
+    AsLeft,
+}
+
+/// The marker's mode: None = shown, else how the relaunched window starts.
+pub fn relaunch_mode(kind: Relaunch, visible: bool, minimized: bool) -> Option<BackgroundMode> {
+    let as_left = if !visible {
+        Some(BackgroundMode::Hidden)
+    } else if minimized {
+        Some(BackgroundMode::Minimized)
+    } else {
+        None
+    };
+    match kind {
+        Relaunch::Quiet if visible => Some(BackgroundMode::Minimized),
+        Relaunch::Quiet => Some(BackgroundMode::Hidden),
+        Relaunch::Prelaunch { start } if !visible => start,
+        Relaunch::Prelaunch { .. } | Relaunch::AsLeft => as_left,
+    }
+}
+
+/// How the app comes back after installing an update for `reason` (the install reasons of
+/// deferral::decide plus the explicit ones: "ipc", "tray", "user-confirmed").
+pub fn install_relaunch(reason: &str, start: Option<BackgroundMode>) -> Relaunch {
+    if reason == "prelaunch" {
+        Relaunch::Prelaunch { start }
+    } else if crate::deferral::is_quiet_install(reason) {
+        Relaunch::Quiet
+    } else {
+        Relaunch::AsLeft
+    }
+}
+
+/// The visibility a cold start chose, as a relaunch mode (None = shown).
+pub fn start_mode(action: StartAction) -> Option<BackgroundMode> {
+    match action {
+        StartAction::Show => None,
+        StartAction::Hide => Some(BackgroundMode::Hidden),
+        StartAction::Minimize => Some(BackgroundMode::Minimized),
+    }
+}
+
 /// True for an argument that is a URI (`descall:dm/x`, `descall://...`, `https://...`): what a
 /// web page or a document can make Windows start the app with. Drive paths (`C:\x`) are not.
 pub fn is_uri_arg(arg: &str) -> bool {
@@ -254,6 +306,40 @@ mod tests {
         // No (or a stale) marker: a real login start stays in the tray.
         assert_eq!(decide_cold_start(&argv, None, false).action, StartAction::Hide);
         assert_eq!(decide_cold_start(&argv, Some(BackgroundMode::Minimized), false).action, StartAction::Hide);
+    }
+
+    /// A quiet install never relaunches in front (main.cjs installQuietly): a window that was
+    /// on screen, even focused, comes back minimized; one in the tray stays there.
+    #[test]
+    fn quiet_installs_come_back_out_of_the_way() {
+        assert_eq!(relaunch_mode(Relaunch::Quiet, true, false), Some(BackgroundMode::Minimized));
+        assert_eq!(relaunch_mode(Relaunch::Quiet, true, true), Some(BackgroundMode::Minimized));
+        assert_eq!(relaunch_mode(Relaunch::Quiet, false, false), Some(BackgroundMode::Hidden));
+        // And the cold start then never shows / focuses it.
+        for (v, m) in [(true, false), (false, false)] {
+            let mode = relaunch_mode(Relaunch::Quiet, v, m);
+            assert_ne!(decide_cold_start(&[EXE], mode, true).action, StartAction::Show);
+        }
+        // Restart now / Update and quit: as the window was left.
+        assert_eq!(relaunch_mode(Relaunch::AsLeft, true, false), None);
+        assert_eq!(relaunch_mode(Relaunch::AsLeft, true, true), Some(BackgroundMode::Minimized));
+        assert_eq!(relaunch_mode(Relaunch::AsLeft, false, false), Some(BackgroundMode::Hidden));
+        // Cold-start gate: the window may not be up yet; a manual start still comes back shown,
+        // a login start stays in the tray, a window already on screen stays as it is.
+        let manual = Relaunch::Prelaunch { start: start_mode(StartAction::Show) };
+        let login = Relaunch::Prelaunch { start: start_mode(StartAction::Hide) };
+        assert_eq!(relaunch_mode(manual, false, false), None);
+        assert_eq!(relaunch_mode(login, false, false), Some(BackgroundMode::Hidden));
+        assert_eq!(relaunch_mode(login, true, false), None, "opened from the tray meanwhile");
+        assert_eq!(relaunch_mode(Relaunch::Prelaunch { start: start_mode(StartAction::Minimize) }, false, false), Some(BackgroundMode::Minimized));
+        // Install reasons.
+        for r in ["background-quiet", "system-idle", "session-locked", "call-grace-elapsed"] {
+            assert_eq!(install_relaunch(r, None), Relaunch::Quiet, "{r}");
+        }
+        for r in ["ipc", "tray", "user-confirmed"] {
+            assert_eq!(install_relaunch(r, Some(BackgroundMode::Hidden)), Relaunch::AsLeft, "{r}");
+        }
+        assert_eq!(install_relaunch("prelaunch", Some(BackgroundMode::Hidden)), Relaunch::Prelaunch { start: Some(BackgroundMode::Hidden) });
     }
 
     #[test]

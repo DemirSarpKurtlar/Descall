@@ -14,6 +14,8 @@ pub const SHADOW_PAD: f64 = 28.0;
 pub const NOTIF_MARGIN: f64 = 10.0;
 pub const NOTIF_GAP: f64 = 12.0;
 pub const DEFAULT_DURATION_MS: u64 = 5000;
+/// main.cjs update-downloaded: "Update ready" stays a little longer than a message.
+pub const UPDATE_READY_DURATION_MS: u64 = 8000;
 pub const SAFETY_GRACE_MS: u64 = 1500;
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
@@ -100,6 +102,41 @@ pub fn skip_in_front(main_in_front: bool, call: bool, require_interaction: bool)
     main_in_front && (call || !require_interaction)
 }
 
+/// How long a capsule stays: calls and "requireInteraction" until closed (0); otherwise the
+/// shell's own `duration` (update ready) or the default. The page cannot pick a duration
+/// (main.cjs showAppNotification computed it too).
+pub fn duration_ms(call: bool, require_interaction: bool, shell_duration: Option<u64>) -> u64 {
+    if call || require_interaction {
+        0
+    } else {
+        shell_duration.unwrap_or(DEFAULT_DURATION_MS)
+    }
+}
+
+/// "Time left" a capsule page reports on resume, kept within the capsule's own duration.
+pub fn resume_remaining(reported_ms: f64, duration_ms: u64) -> u64 {
+    let cap = if duration_ms == 0 { DEFAULT_DURATION_MS } else { duration_ms };
+    reported_ms.clamp(0.0, cap as f64) as u64
+}
+
+/// Windows whose page may show notifications: the main window and Descall Ultra's extra
+/// account windows (`acct-<id>`, each running its own account, as Electron's
+/// isAccountWebContents). Pop-outs, admin windows and shell pages never notify.
+pub fn notifies_from(label: &str) -> bool {
+    label == "main" || label.strip_prefix("acct-").is_some_and(|id| !id.is_empty())
+}
+
+/// Capsule grouping key: the page's tag in the window that sent it. Two accounts can use the
+/// same tag (a DM with the same person, "descall-incoming-call"); their capsules, clicks and
+/// closes stay apart. The main window keeps the plain tag.
+pub fn scoped_tag(label: &str, tag: &str) -> String {
+    if label == "main" {
+        tag.to_string()
+    } else {
+        format!("{label}|{tag}")
+    }
+}
+
 /// Mentions, DMs and calls flash the taskbar button while Descall is not in front.
 pub fn flashes_taskbar(data_type: &str) -> bool {
     matches!(data_type, "mention" | "dm" | "call" | "group-call")
@@ -164,6 +201,33 @@ pub fn evictions(entries: &[Entry], max: usize) -> Vec<Entry> {
 mod tests {
     //! notificationCallCard.selftest.mjs sections 6 and 7.
     use super::*;
+
+    #[test]
+    fn durations_follow_main_cjs() {
+        assert_eq!(duration_ms(false, false, None), 5000);
+        assert_eq!(duration_ms(false, false, Some(UPDATE_READY_DURATION_MS)), 8000);
+        assert_eq!(duration_ms(true, false, Some(8000)), 0);
+        assert_eq!(duration_ms(false, true, None), 0);
+        assert_eq!(resume_remaining(7000.0, 8000), 7000);
+        assert_eq!(resume_remaining(1e12, 8000), 8000);
+        assert_eq!(resume_remaining(1e12, 5000), 5000);
+        assert_eq!(resume_remaining(-3.0, 5000), 0);
+        assert_eq!(resume_remaining(1e12, 0), DEFAULT_DURATION_MS);
+    }
+
+    #[test]
+    fn account_windows_notify_on_their_own() {
+        for l in ["main", "acct-0123456789ab", "acct-u1"] {
+            assert!(notifies_from(l), "{l}");
+        }
+        for l in ["acct-", "popout-1", "admin", "signup-stats", "notif-1", "overlay-2", "pip", "sidebar", "", "Main", "mainx"] {
+            assert!(!notifies_from(l), "{l}");
+        }
+        assert_eq!(scoped_tag("main", "dm-a"), "dm-a");
+        assert_eq!(scoped_tag("acct-u1", "dm-a"), "acct-u1|dm-a");
+        assert_ne!(scoped_tag("acct-u1", "descall-incoming-call"), scoped_tag("main", "descall-incoming-call"));
+        assert_ne!(scoped_tag("acct-u1", "x"), scoped_tag("acct-u2", "x"));
+    }
 
     #[test]
     fn stack_top_centre_calls_first_whole_dips() {

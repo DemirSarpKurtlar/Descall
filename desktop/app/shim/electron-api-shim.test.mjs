@@ -46,6 +46,16 @@ function loadPreload(file) {
 }
 const electronMain = loadPreload("preload.cjs");
 const electronAdmin = loadPreload("adminPreload.cjs");
+// Electron-only members the Rust shell leaves out ON PURPOSE: there is no taskbar jump list in
+// the shell, and the page hides Settings > Kisayollar when setJumpList is missing. They must
+// still exist in the preloads (else this list is stale) and are dropped from the parity checks.
+const TAURI_ABSENT = ["setJumpList", "takeJumpListAction", "onJumpListAction"];
+for (const pre of [electronMain, electronAdmin]) {
+  for (const k of TAURI_ABSENT) {
+    assert.equal(typeof pre.api[k], "function", `${k} is still an Electron preload member`);
+    delete pre.api[k];
+  }
+}
 
 // ---- the shim with a fake Tauri bridge -----------------------------------------------------------
 function loadShim({ boot = {}, responses = {}, fail = [], realOrder = false, consoleImpl = null, label = boot.mode === "admin" ? "admin" : "main", session = null, local = null } = {}) {
@@ -128,6 +138,19 @@ for (const [label, shim, ref] of [["main", mainShim, electronMain], ["admin", ad
   deq(Object.keys(shim.api.zoom).sort(), Object.keys(ref.api.zoom).sort());
   assert.equal(shim.api.isElectron, true);
   assert.equal(shim.api.platform, "win32");
+}
+for (const k of TAURI_ABSENT) {
+  assert.equal(mainShim.api[k], undefined, `main: ${k} is left undefined (no shell jump list, Settings hides the section)`);
+  assert.equal(adminShim.api[k], undefined, `admin: ${k} is left undefined`);
+}
+// ...and the jump list an Electron install left under the same AUMID (stale tasks, recent DM
+// names) is removed at start-up of an installed build (src-tauri/src/jump_list.rs).
+{
+  const jl = readFileSync(join(here, "..", "src-tauri", "src", "jump_list.rs"), "utf8");
+  const mainRs = readFileSync(join(here, "..", "src-tauri", "src", "main.rs"), "utf8");
+  assert.match(jl, /APP_USER_MODEL_ID: &str = "com\.descall\.app"/);
+  assert.match(jl, /\.DeleteList\(&HSTRING::from\(APP_USER_MODEL_ID\)\)/, "ICustomDestinationList::DeleteList for the AUMID");
+  assert.ok(mainRs.indexOf("jump_list::clear_stale()") > mainRs.indexOf("if !state::is_dev() {"), "main.rs clears it in installed builds");
 }
 assert.ok(mainShim.premium && typeof mainShim.premium.invoke === "function", "descallPremium in the main window");
 assert.equal(Boolean(adminShim.premium), Boolean(electronAdmin.premium), "no descallPremium in admin windows, as Electron");
@@ -340,13 +363,29 @@ for (const [path, args, cmd, expected] of CASES) {
   deq(seen, [["pagehide", false], ["beforeunload", undefined]], "pagehide (not persisted, so voice is left) then beforeunload");
   s.emit("app:will-quit", null);
   assert.equal(seen.length, 2, "once");
+  // The installer did not start after all: the next quit unloads again.
+  s.emit("app:quit-cancelled", null);
+  s.emit("app:will-quit", null);
+  assert.equal(seen.length, 4, "again after a cancelled quit");
   const pop = loadShim({ label: "popout-1" });
   assert.equal((pop.listeners.get("app:will-quit") || []).length, 0, "pop-outs close with the app, no extra handlers");
+  // An extra-account window is its own running account (voice seat, drafts): it unloads too.
+  const acct = loadShim({ label: "acct-0123456789ab" });
+  const acctSeen = [];
+  acct.ctx.Event = s.ctx.Event;
+  acct.ctx.PageTransitionEvent = s.ctx.PageTransitionEvent;
+  acct.window.dispatchEvent = (ev) => { acctSeen.push(ev.type); return true; };
+  acct.emit("app:will-quit", null, "acct-0123456789ab");
+  deq(acctSeen, ["pagehide", "beforeunload"], "account windows run their unload handlers");
   const stateRs = readFileSync(join(here, "..", "src-tauri", "src", "state.rs"), "utf8");
   const trayRs = readFileSync(join(here, "..", "src-tauri", "src", "tray.rs"), "utf8");
-  assert.match(stateRs, /to_main\(app, "app:will-quit", \(\)\);[\s\S]{0,200}QUIT_UNLOAD_GRACE_MS[\s\S]{0,80}app\.exit\(0\)/, "the shell waits before it exits");
+  const updatesRs = readFileSync(join(here, "..", "src-tauri", "src", "commands", "updates.rs"), "utf8");
+  assert.match(stateRs, /pub fn after_unload[\s\S]{0,800}unloads_on_quit[\s\S]{0,300}"app:will-quit"[\s\S]{0,300}QUIT_UNLOAD_GRACE_MS[\s\S]{0,40}\.await;\s*then\(app\);/, "the shell waits before it ends the process");
+  assert.match(stateRs, /pub fn exit_after_unload<R: Runtime>\(app: &AppHandle<R>\) \{\s*after_unload\(app, \|app\| app\.exit\(0\)\);/, "quit goes through it");
   assert.match(trayRs, /pub fn quit[\s\S]*?state::exit_after_unload\(app\);\s*\}/, "tray Quit goes through it");
   assert.doesNotMatch(trayRs.slice(trayRs.indexOf("pub fn quit")), /^\s*app\.exit\(0\);/m);
+  // Update installs (Restart now, quiet installs, Update and quit) unload first as well.
+  assert.match(updatesRs, /state::after_unload\(app, move \|app\| \{\s*run_install\(&app, update, bytes\);/, "installs wait for the unload");
 }
 
 // Every restart records how the window was left first: app.restart() reuses this run's
@@ -356,7 +395,7 @@ for (const [path, args, cmd, expected] of CASES) {
   for (const f of ["commands/updates.rs", "webview.rs", "main.rs", "tray.rs", "boot.rs", "commands/app.rs", "commands/window.rs"]) {
     assert.doesNotMatch(src(f), /app\.restart\(\)/, `${f}: restarts go through state::restart`);
   }
-  assert.match(src("state.rs"), /pub fn restart<R: Runtime>\(app: &AppHandle<R>\) -> ! \{\s*set_quitting\(app\);\s*crate::boot::write_relaunch_marker\(app\);\s*app\.restart\(\)/);
+  assert.match(src("state.rs"), /pub fn restart<R: Runtime>\(app: &AppHandle<R>\) \{\s*set_quitting\(app\);\s*crate::boot::write_relaunch_marker\(app\);\s*after_unload\(app, \|app\| \{\s*app\.restart\(\);/, "restart: marker, then the pages unload, then restart");
   const launchRs = readFileSync(join(repo, "desktop", "crates", "descall-shell", "src", "launch.rs"), "utf8");
   const rule = launchRs.slice(launchRs.indexOf("pub fn decide_cold_start"));
   assert.ok(rule.indexOf("if updater_relaunch") < rule.indexOf("if is_autostart_launch(argv)"), "the fresh marker decides before the login flags");
@@ -480,6 +519,46 @@ for (const [path, args, cmd, expected] of CASES) {
   s.premium.on("premium:settings-changed", () => {});
   await tick();
   assert.ok((s.listeners.get("premium:settings-changed") || []).length === 1, "premium on() listens with the real order");
+}
+{
+  // Instant-clip WebCodecs fallback (native clip recorder unavailable): it captures through
+  // the native lane's clip entry (captureForClip, which refuses while a call share runs and
+  // never opens a picker), not through the call share's select + getDisplayMedia; a call
+  // share that later takes the host's capture slot is reported as a recorder error.
+  const s = loadShim({ responses: { premium_invoke: (a) => (a.channel === "premium:instant_clip:native-start" ? { ok: false, error: "helper missing" } : null) } });
+  const clipCalls = [];
+  const listeners = {};
+  const track = { addEventListener: (t, f) => { listeners[t] = f; } };
+  s.window.__descallNativeShare = {
+    select: () => { throw new Error("the call share's pick must not be used for a clip"); },
+    captureForClip: (id, c) => { clipCalls.push([id, c]); return Promise.resolve({ getVideoTracks: () => [track] }); },
+  };
+  let fallbackOpts = null;
+  class Fallback {
+    constructor(o) { fallbackOpts = o; }
+    async start() {
+      this.stream = await this.opts().capture({ audio: false, video: { mandatory: { chromeMediaSource: "desktop", chromeMediaSourceId: "window:42:0", maxWidth: 1280, maxHeight: 720, maxFrameRate: 30 } } });
+      this.track = this.stream.getVideoTracks()[0];
+      return { running: true };
+    }
+    opts() { return fallbackOpts; }
+    stop() {}
+  }
+  const errors = [];
+  const warn = console.warn; console.warn = () => {};
+  try {
+    const rec = new s.window.__descallNativeClip.ClipRecorder({ sourceId: "window:42:0", fallback: Fallback, onError: (e) => errors.push(e.message) });
+    await rec.start();
+    assert.equal(typeof fallbackOpts.capture, "function", "the fallback gets the native clip capture");
+    deq(clipCalls, [["window:42:0", { video: { width: { max: 1280 }, height: { max: 720 }, frameRate: { ideal: 30, max: 30 } }, audio: false }]]);
+    listeners.ended();
+    deq(errors, ["capture_ended"], "a call share that replaced the clip capture is reported");
+    rec.stop();
+    listeners.ended();
+    deq(errors, ["capture_ended"], "no report after the recorder was stopped");
+  } finally {
+    console.warn = warn;
+  }
 }
 {
   // Descall+ state pushes made before the shell's own membership check passed ("locked")
@@ -763,7 +842,6 @@ const LISTENERS = {
   onOverlayAction: "descall:overlay:action",
   onMainError: "app:main-error",
   onTrayAction: "tray:action",
-  onJumpListAction: "jumplist:action",
 };
 // Same channel names as the Electron preload subscribes to.
 for (const [k, channel] of Object.entries(LISTENERS)) {
@@ -1521,7 +1599,7 @@ assert.match(mainRs, /\{SHIM\}\\n\{NATIVE_SHARE\}/, "the native lane loads with 
   assert.match(winsRs, /run_on_main_thread\(move \|\| platform::set_opacity\(hw, alpha\)\)/, "opacity is queued behind tao's style changes");
   // tao rewrites the extended style on every visibility change: pop-outs (built hidden), the
   // auto-hidden sidebar and windows hidden by app_lock get their opacity again after show().
-  assert.match(winsRs, /pub fn show\([^)]*\) \{\s*let _ = w\.show\(\);[\s\S]{0,120}set_opacity\(w, opacity_for\(h, kind\)\)/, "wins::show re-applies the opacity");
+  assert.match(winsRs, /pub fn show\([^)]*\)[^{]*\{[\s\S]{0,200}?let _ = w\.show\(\);[\s\S]{0,120}set_opacity\(w, opacity_for\(h, kind\)\)/, "wins::show re-applies the opacity");
   for (const f of ["multi_window.rs", "desktop_sidebar.rs", "app_lock.rs"]) {
     const src = readFileSync(join(srcDir, "premium", "features", f), "utf8");
     assert.doesNotMatch(src, /\bw\.show\(\)/, `${f}: shows windows through wins::show (opacity)`);
@@ -1550,7 +1628,8 @@ assert.match(mainRs, /\{SHIM\}\\n\{NATIVE_SHARE\}/, "the native lane loads with 
   assert.match(notifyRs, /let title = filtered\.get\("title"\)/, "the capsule shows the filtered title");
   assert.doesNotMatch(notifyRs, /show_capsule\(&app, &payload\.title/, "not the sender's name while locked");
   const lockRs = readFileSync(join(srcDir, "premium", "features", "app_lock.rs"), "utf8");
-  assert.match(lockRs, /matches!\(e\.kind\.as_str\(\), "popout" \| "account"\)/, "the lock hides pop-outs and account windows");
+  assert.match(lockRs, /app_lock::covers\(&label, &e\.kind\)/, "the lock hides pop-outs and account windows");
+  assert.match(readFileSync(join(here, "..", "..", "crates", "descall-shell", "src", "app_lock.rs"), "utf8"), /HIDDEN_KINDS: &\[&str\] = &\["popout", "account"\]/, "covers = pop-outs and account windows");
   assert.doesNotMatch(lockRs, /self\.locked\.store\(/, "every lock change goes through set_locked");
   const platRs = readFileSync(join(srcDir, "premium", "platform.rs"), "utf8");
   assert.equal((platRs.match(/pub fn mouse_button_down\(\) -> bool/g) || []).length, 2, "mouse_button_down on Windows and the stub");
@@ -1635,6 +1714,26 @@ assert.match(mainRs, /\{SHIM\}\\n\{NATIVE_SHARE\}/, "the native lane loads with 
   const admin = loadShim({ boot: { mode: "admin", token: "snap.tok" }, local: local3 });
   assert.equal(admin.api.secureToken.get(), "snap.tok");
   assert.ok(!admin.startup.some(([c]) => c === "token_set"));
+}
+
+// A renderer crash that ends at the dialog takes the mini call card with it (main.cjs
+// resetVoiceBusyFromLifecycle hid it on render-process-gone): left up, it had dead buttons and,
+// counted as a live call, held every quiet update.
+{
+  const web = readFileSync(join(here, "..", "src-tauri", "src", "webview.rs"), "utf8");
+  const gone = web.slice(web.indexOf("pub fn on_process_failed"), web.indexOf("static HANG"));
+  assert.match(gone, /if action != RendererGone::ReportOnly \{[\s\S]*?reset_voice\(&app\);[\s\S]*?crate::commands::overlay::hide\(&a\)[\s\S]*?\}\s*crate::errors::report/, "the overlay goes with the page");
+}
+
+// The taskbar badge carries the "{count} unread" text for screen readers (main.cjs
+// setOverlayIcon(img, et('tray.unread'))).
+{
+  const tb = readFileSync(join(here, "..", "src-tauri", "src", "taskbar.rs"), "utf8");
+  assert.match(tb, /crate::state::et\(app, "tray\.unread", &\[\("count", &n\.to_string\(\)\)\]\)/, "localized description");
+  assert.match(tb, /SetOverlayIcon\(hwnd, icon, &HSTRING::from\(description\)\)/, "passed to ITaskbarList3");
+  assert.doesNotMatch(tb, /\.set_overlay_icon\(/, "not Tauri's call without a description");
+  const en = JSON.parse(readFileSync(join(repo, "frontend", "electron", "i18n", "en.json"), "utf8"));
+  assert.match(en.tray.unread, /\{count\}/);
 }
 
 console.log("electron-api-shim.test: ok");

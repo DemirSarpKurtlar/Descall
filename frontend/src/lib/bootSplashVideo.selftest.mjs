@@ -104,4 +104,20 @@ assert.match(html, /html:not\(\.boot-mobile\) #boot-splash \.boot-card \{\s*top:
 assert.match(html, /html:not\(\.boot-mobile\) #boot-splash \.boot-wordmark \{[^}]*boot-card-in [^;]* backwards;/, "wordmark animation fills backwards only");
 assert.match(html, /<img class="boot-symbol" src="\/brand\/descall-symbol-gradient\.svg"/, "static fallback tile draws the SVG symbol");
 
+// --- The one-shot boot hold: Electron skips it (its own splash window plays the animation),
+// the Tauri shell must not (its electronAPI shim reports isElectron too, but the in-page
+// splash is its only one; skipping the hold cut the animation to its first frames).
+{
+  const fn = html.slice(html.indexOf("(function bootLogoAnimation()"), html.indexOf("function make(name, loop)"));
+  assert.ok(fn.includes("__descallHoldBootSplash()"), "bootLogoAnimation holds the splash");
+  const m = /var electronSplashWindow = ([^;]+);/.exec(fn);
+  assert.ok(m, "hold decision names the Electron splash window");
+  const decide = new Function("api", "ua", `return ${m[1]};`);
+  assert.equal(decide({ isElectron: true }, "Mozilla/5.0 Chrome/156 Electron/45.2.3"), true, "Electron skips the hold");
+  assert.equal(decide({ isElectron: true }, "Mozilla/5.0 Chrome/156"), true, "Electron (UA without the token) skips the hold");
+  assert.equal(decide({ isElectron: true, isTauri: true }, "Mozilla/5.0 Chrome/146 Edg/146"), false, "Tauri holds like an app-shell boot");
+  assert.equal(decide(undefined, "Mozilla/5.0 Chrome/146"), false, "web holds");
+  assert.match(fn, /data-app-shell"\) === "1" && !electronSplashWindow && typeof window\.__descallHoldBootSplash === "function"/);
+}
+
 console.log("bootSplashVideo.selftest.mjs: ok");

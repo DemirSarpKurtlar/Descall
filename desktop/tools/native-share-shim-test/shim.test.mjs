@@ -229,14 +229,113 @@ test("lane L4: audio kept only when restrictOwnAudio is really applied", async (
   assert.equal(s.getAudioTracks().length, 1);
 });
 
-test("a failing native start falls back to L4 for the same call", async () => {
+/** invoke with a fresh share id per start (two sessions at once), and a start failure switch. */
+function multiInvoke(p, { failStarts = 0 } = {}) {
+  let next = 10;
+  let failures = failStarts;
+  p.window.__TAURI__.core.invoke = async (cmd, args) => {
+    p.calls.push([cmd, args]);
+    if (cmd === "screen_share_start") {
+      if (failures > 0) { failures -= 1; throw new Error("WGC unsupported"); }
+      const info = { ...START, id: next++, audio: Boolean(args.req.audio) };
+      setTimeout(() => p.webview.dispatchEvent({ type: "sharedbufferreceived", additionalData: { descallShare: info.id }, getBuffer: () => p.ring.buf }), 5);
+      return info;
+    }
+    if (cmd === "screen_share_stats") return { blackStreak: 0 };
+    return null;
+  };
+}
+const quiet = async (fn) => { const warn = console.warn; console.warn = () => {}; try { return await fn(); } finally { console.warn = warn; } };
+const starts = (p) => p.calls.filter((c) => c[0] === "screen_share_start").length;
+
+test("a failed native start never opens WebView2's picker after the user picked", async () => {
   const p = fakePage({ startInfo: START });
-  p.window.__TAURI__.core.invoke = async (cmd) => { if (cmd === "screen_share_start") throw new Error("WGC unsupported"); return null; };
+  multiInvoke(p, { failStarts: 99 });
+  const md = p.ctx.navigator.mediaDevices;
+  await p.window.__descallNativeShare.select("window:77:0");
+  const err = await quiet(() => md.getDisplayMedia({ video: true, audio: { restrictOwnAudio: true } }).then(() => null, (e) => e));
+  assert.ok(err, "rejects");
+  assert.equal(err.name, "NotReadableError", "typed error the page toasts (not a cancel)");
+  assert.equal(starts(p), 2, "retried once with the same pick");
+  // webrtcScreenShare.js getDisplayMediaStream then tries its other constraint sets
+  // without a new pick, and finally the desktop-source fallback (premium-shim.js: select +
+  // getDisplayMedia): every one fails at once, none starts the dead source again.
+  for (const c of [{ video: true, audio: true }, { video: true, audio: false }]) {
+    const e2 = await quiet(() => md.getDisplayMedia(c).then(() => null, (e) => e));
+    assert.equal(e2 && e2.name, "NotReadableError");
+  }
+  await p.window.__descallNativeShare.select("window:77:0");
+  const e3 = await quiet(() => md.getDisplayMedia({ video: true, audio: false }).then(() => null, (e) => e));
+  assert.equal(e3 && e3.name, "NotReadableError");
+  assert.equal(starts(p), 2, "no further native starts for the failed pick");
+  assert.ok(!p.calls.some((c) => c[0] === "original"), "WebView2's own picker never opened");
+});
+
+test("a native start that fails once succeeds on the retry with the same pick", async () => {
+  const p = fakePage({ startInfo: START });
+  multiInvoke(p, { failStarts: 1 });
   await p.window.__descallNativeShare.select("screen:0:0");
-  const warn = console.warn; console.warn = () => {};
-  try { await p.ctx.navigator.mediaDevices.getDisplayMedia({ video: true, audio: false }); } finally { console.warn = warn; }
+  const stream = await quiet(() => p.ctx.navigator.mediaDevices.getDisplayMedia({ video: true, audio: false }));
+  assert.equal(stream.getVideoTracks().length, 1);
+  assert.equal(starts(p), 2);
+  assert.deepEqual(p.calls.filter((c) => c[0] === "screen_share_start").map((c) => c[1].req.sourceId), ["screen:0:0", "screen:0:0"]);
+  assert.ok(!p.calls.some((c) => c[0] === "original"));
+  stream.getTracks().forEach((t) => t.stop());
+});
+
+test("no pick (pop-out or plain web flow): WebView2's getDisplayMedia as before", async () => {
+  const p = fakePage({ startInfo: START });
+  await p.ctx.navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
   assert.ok(p.calls.some((c) => c[0] === "original"));
   assert.equal(p.window.__descallNativeShare.lane, "L4");
+});
+
+test("instant-clip capture never takes the slot of a running call share", async () => {
+  const p = fakePage({ startInfo: START });
+  multiInvoke(p);
+  const api = p.window.__descallNativeShare;
+  await api.select("screen:0:0");
+  const call = await p.ctx.navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+  assert.equal(api.shareActive(), true);
+  const err = await api.captureForClip("window:5:0", { video: { frameRate: { max: 30 } }, audio: false }).then(() => null, (e) => e);
+  assert.equal(err && err.name, "NotReadableError", "refused while the call share runs");
+  assert.equal(starts(p), 1, "the clip did not start (it would have replaced the call share)");
+  assert.equal(call.getVideoTracks()[0].readyState, "live");
+  assert.ok(!p.calls.some((c) => c[0] === "original"), "no WebView2 picker for a clip");
+  // Once the call share ends, the clip may start; video only, no lane announcement.
+  call.getTracks().forEach((t) => t.stop());
+  assert.equal(api.shareActive(), false);
+  const lane = api.lane;
+  const clip = await api.captureForClip("window:5:0", { video: { frameRate: { max: 30 } }, audio: true });
+  assert.equal(clip.getAudioTracks().length, 0);
+  assert.equal(p.calls.filter((c) => c[0] === "screen_share_start").pop()[1].req.audio, false);
+  assert.equal(api.lane, lane, "the call's lane state is untouched by a clip");
+  assert.equal(api.shareActive(), false, "a clip is not a call share");
+  // A call share that starts later replaces the clip in the host: the clip's track ends.
+  let ended = 0;
+  clip.getVideoTracks()[0].addEventListener("ended", () => { ended += 1; });
+  await api.select("screen:0:0");
+  const next = await p.ctx.navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+  const clipId = 11;
+  p.webview.dispatchEvent({ type: "message", data: `descall-share:${clipId}:end:replaced` });
+  assert.equal(ended, 1);
+  assert.equal(api.shareActive(), true);
+  next.getTracks().forEach((t) => t.stop());
+  assert.equal(api.shareActive(), false);
+});
+
+test("instant-clip capture without the native lane fails without a picker", async () => {
+  const w = new FakeTarget();
+  let original = 0;
+  Object.assign(w, {
+    __TAURI__: { core: { invoke: async () => null } }, chrome: { webview: new FakeTarget() }, VideoFrame: class {},
+    __TAURI_INTERNALS__: { metadata: { currentWebview: { label: "popout-2" } } },
+  });
+  w.top = w;
+  load({ window: w, document: { documentElement: {}, images: [] }, navigator: { mediaDevices: { getDisplayMedia: async () => { original += 1; return null; } } } });
+  const err = await w.__descallNativeShare.captureForClip("screen:0:0", {}).then(() => null, (e) => e);
+  assert.equal(err && err.name, "NotSupportedError");
+  assert.equal(original, 0);
 });
 
 test("the native lane is the main window's only (pop-outs and account windows use WebView2's picker)", () => {

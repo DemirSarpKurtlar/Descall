@@ -42,13 +42,18 @@ pub fn decrypt_v10(key: &[u8], blob: &[u8]) -> Result<String> {
     String::from_utf8(plain).map_err(|_| MigrateError::OsCrypt("not UTF-8".into()))
 }
 
+/// Windows: read Local State and unwrap Electron's key with DPAPI (once per import).
+#[cfg(windows)]
+pub fn electron_key(user_data_dir: &std::path::Path) -> Result<zeroize::Zeroizing<Vec<u8>>> {
+    let local_state = std::fs::read_to_string(user_data_dir.join("Local State"))?;
+    let wrapped = wrapped_key_from_local_state(&local_state)?;
+    Ok(zeroize::Zeroizing::new(crate::win::dpapi::unprotect(&wrapped, None)?))
+}
+
 /// Windows: read Local State, unwrap the key with DPAPI, decrypt `blob`.
 #[cfg(windows)]
 pub fn decrypt_electron_file(user_data_dir: &std::path::Path, blob: &[u8]) -> Result<String> {
-    let local_state = std::fs::read_to_string(user_data_dir.join("Local State"))?;
-    let wrapped = wrapped_key_from_local_state(&local_state)?;
-    let key = zeroize::Zeroizing::new(crate::win::dpapi::unprotect(&wrapped, None)?);
-    decrypt_v10(&key, blob)
+    decrypt_v10(&electron_key(user_data_dir)?, blob)
 }
 
 #[cfg(test)]

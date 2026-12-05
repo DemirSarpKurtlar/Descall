@@ -2808,8 +2808,13 @@
           if (!alphaOk) mark.classList.add("boot-mark--mp4");
           // App boot: keep the splash up until the one-shot has played (cap 4.5 s),
           // or the app paints in under a second and the animation is never seen.
+          // Electron plays it in its own splash window first, so it skips the hold.
+          // The Tauri shell also reports isElectron (its electronAPI shim) but has no
+          // splash window: this in-page splash is its only one, so it holds too.
           var release = null;
-          if (root.getAttribute("data-app-shell") === "1" && !(window.electronAPI && window.electronAPI.isElectron) && !/Electron/i.test(ua) && typeof window.__descallHoldBootSplash === "function") {
+          var api = window.electronAPI;
+          var electronSplashWindow = (api && api.isElectron && !api.isTauri) || /Electron/i.test(ua);
+          if (root.getAttribute("data-app-shell") === "1" && !electronSplashWindow && typeof window.__descallHoldBootSplash === "function") {
             release = window.__descallHoldBootSplash();
             setTimeout(function () { if (release) { release(); release = null; } }, 4500);
           }

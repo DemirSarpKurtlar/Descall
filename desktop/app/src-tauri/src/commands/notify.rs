@@ -13,7 +13,7 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 use tauri::{AppHandle, Manager, PhysicalPosition, Runtime, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
-use crate::state::{self, main_in_front, show_main, to_main};
+use crate::state::{self, window_in_front};
 
 #[derive(Deserialize, Default)]
 pub struct ShowPayload {
@@ -26,7 +26,13 @@ pub struct ShowPayload {
 struct Capsule {
     id: u64,
     label: String,
+    /// Grouping key (notif::scoped_tag of `source` and `page_tag`).
     tag: String,
+    /// The tag the page gave, sent back with a click.
+    page_tag: String,
+    /// The app window that asked for it (main or an extra-account window): clicks, Accept and
+    /// Decline go back to that window's page.
+    source: String,
     call: bool,
     height: f64,
     count: u32,
@@ -161,22 +167,27 @@ fn dismiss<R: Runtime>(app: &AppHandle<R>, id: u64, action: &str) {
     }
     reposition_all(app);
     let data = c.data.clone();
+    // The window that asked: an extra account's call is answered in that account's window.
+    let to_source = |event: &str, payload: Value| {
+        use tauri::Emitter;
+        let _ = app.emit_to(c.source.as_str(), event, payload);
+    };
     match action {
         "click" => {
-            show_main(app);
+            state::show_window(app, &c.source);
             // "Mesaj" on "Mert çevrimiçi" opens that DM (clickData in main.cjs).
             let click_data = if str_of(&data, "type") == "friend-online" && !str_of(&data, "userId").is_empty() {
                 json!({ "type": "dm", "conversationId": data["userId"], "fromId": data["userId"], "from": str_of(&data, "username") })
             } else {
                 data
             };
-            to_main(app, "notification:click", json!({ "title": c.title, "body": c.body, "tag": c.tag, "data": click_data }));
+            to_source("notification:click", json!({ "title": c.title, "body": c.body, "tag": c.page_tag, "data": click_data }));
         }
         "accept" => {
-            show_main(app);
-            to_main(app, "notification:call-accept", data);
+            state::show_window(app, &c.source);
+            to_source("notification:call-accept", data);
         }
-        "decline" => to_main(app, "notification:call-decline", data),
+        "decline" => to_source("notification:call-decline", data),
         _ => {}
     }
 }
@@ -201,22 +212,37 @@ fn reveal<R: Runtime>(app: &AppHandle<R>, id: u64) {
     arm_timer(app, id);
 }
 
-/// One capsule. Returns its id, or None when nothing was shown.
+/// One capsule for the main window. Returns its id, or None when nothing was shown.
 pub fn show_capsule<R: Runtime>(app: &AppHandle<R>, title: &str, options: &Value) -> Option<u64> {
+    show_capsule_from(app, state::MAIN, title, options, None)
+}
+
+/// A shell notice that stays `duration_ms` (update ready: notif::UPDATE_READY_DURATION_MS).
+pub fn show_capsule_timed<R: Runtime>(app: &AppHandle<R>, title: &str, options: &Value, duration_ms: u64) -> Option<u64> {
+    show_capsule_from(app, state::MAIN, title, options, Some(duration_ms))
+}
+
+/// One capsule for the page in window `source` (main or an extra-account window).
+/// `shell_duration` only from the shell's own notices; the page never picks one.
+fn show_capsule_from<R: Runtime>(app: &AppHandle<R>, source: &str, title: &str, options: &Value, shell_duration: Option<u64>) -> Option<u64> {
     let data = options.get("data").cloned().unwrap_or(Value::Object(Default::default()));
     let data_type = str_of(&data, "type").to_string();
-    let tag = options.get("tag").and_then(Value::as_str).unwrap_or("descall").to_string();
+    let page_tag = options.get("tag").and_then(Value::as_str).unwrap_or("descall").to_string();
+    let tag = notif::scoped_tag(source, &page_tag);
     let body = str_of(options, "body").to_string();
     let require_interaction = options.get("requireInteraction").and_then(Value::as_bool).unwrap_or(false);
     let avatar_url = options.get("avatarUrl").and_then(Value::as_str).map(str::to_string);
     let call = notif::is_call(&data_type);
+    const APP_KINDS: [&str; 2] = ["friend-online", "announcement"];
+    let app_icon = avatar_url.is_none() && (data_type.is_empty() || APP_KINDS.contains(&data_type.as_str()));
 
     // Descall in front: the in-app UI already shows this.
-    if main_in_front(app) && (call || !require_interaction) {
+    if window_in_front(app, source) && (call || !require_interaction) {
         return None;
     }
-    // Descall+ profiles: "toast" style uses the OS notification instead of a capsule.
-    if options.get("style").and_then(Value::as_str) == Some("toast") && !call {
+    // Descall+ profiles: "toast" style uses the OS notification instead of a capsule. Its click
+    // opens the main window, so an extra account's notice stays a capsule.
+    if options.get("style").and_then(Value::as_str) == Some("toast") && !call && source == state::MAIN {
         use tauri_plugin_notification::NotificationExt;
         let from = str_of(&data, "from");
         let preview = str_of(&data, "preview");
@@ -258,7 +284,9 @@ pub fn show_capsule<R: Runtime>(app: &AppHandle<R>, title: &str, options: &Value
             };
             if let Some((label, count)) = label {
                 use tauri::Emitter;
-                let _ = app.emit_to(label.as_str(), "notif:update", json!({ "title": title, "body": body, "data": data, "avatarUrl": avatar_url, "count": count }));
+                // appIcon too (main.cjs): a grouped notice kept its Descall icon only until the
+                // second one replaced the card.
+                let _ = app.emit_to(label.as_str(), "notif:update", json!({ "title": title, "body": body, "data": data, "avatarUrl": avatar_url, "appIcon": app_icon, "count": count }));
                 arm_timer(app, eid);
                 return Some(eid);
             }
@@ -283,16 +311,14 @@ pub fn show_capsule<R: Runtime>(app: &AppHandle<R>, title: &str, options: &Value
         *next
     };
     let label = format!("notif-{id}");
-    let duration_ms = if call || require_interaction { 0 } else { notif::DEFAULT_DURATION_MS };
-    const APP_KINDS: [&str; 2] = ["friend-online", "announcement"];
-    let app_icon = avatar_url.is_none() && (data_type.is_empty() || APP_KINDS.contains(&data_type.as_str()));
+    let duration_ms = notif::duration_ms(call, require_interaction, shell_duration);
     let from = data.get("from").or_else(|| data.get("username")).cloned().unwrap_or(Value::Null);
     let input = json!({
         "locale": state::locale(app),
         "title": title,
         "body": body,
         "data": data,
-        "type": if call { "call" } else if tag.starts_with("mention") { "mention" } else { "default" },
+        "type": if call { "call" } else if page_tag.starts_with("mention") { "mention" } else { "default" },
         "avatarUrl": avatar_url,
         "appIcon": app_icon,
         "from": from,
@@ -310,6 +336,8 @@ pub fn show_capsule<R: Runtime>(app: &AppHandle<R>, title: &str, options: &Value
         id,
         label: label.clone(),
         tag: tag.clone(),
+        page_tag,
+        source: source.to_string(),
         call,
         height,
         count: 1,
@@ -402,10 +430,13 @@ pub fn show_capsule<R: Runtime>(app: &AppHandle<R>, title: &str, options: &Value
 /// (WebviewWindowBuilder::build docs), e.g. on an incoming call's ring capsule.
 #[tauri::command]
 pub async fn notification_show<R: Runtime>(app: AppHandle<R>, window: WebviewWindow<R>, payload: ShowPayload) {
-    // Descall+ pop-outs and admin windows never notify; the main window does.
-    if window.label() != state::MAIN {
+    // The main window and Descall Ultra's extra-account windows (acct-*) notify, each for its
+    // own account (main.cjs: only pop-outs return early). Pop-outs and admin windows never do.
+    let source = window.label().to_string();
+    if !notif::notifies_from(&source) {
         return;
     }
+    let from_main = source == state::MAIN;
     // Tray panel "Mute notifications": nothing but calls until the snooze ends.
     if crate::tray_menu::suppress_notification(&app, &payload.options) {
         return;
@@ -413,7 +444,13 @@ pub async fn notification_show<R: Runtime>(app: AppHandle<R>, window: WebviewWin
     // Descall+ notification hooks (notifyHooks.cjs): focus mode may drop it, quick reply may
     // turn a DM into a native reply toast.
     let Some(filtered) = crate::premium::notify_filter(serde_json::json!({ "title": payload.title, "options": payload.options })) else { return };
-    let options = filtered.get("options").cloned().unwrap_or(Value::Null);
+    let mut options = filtered.get("options").cloned().unwrap_or(Value::Null);
+    if !from_main {
+        // The OS toast's click opens the main window: an extra account gets its capsule.
+        if let Some(o) = options.as_object_mut() {
+            o.remove("style");
+        }
+    }
     // The filtered title: app_lock replaces the sender with "Descall" while locked.
     let title = filtered.get("title").and_then(Value::as_str).unwrap_or(payload.title.as_str()).to_string();
     let data = options.get("data").cloned().unwrap_or(Value::Null);
@@ -422,13 +459,14 @@ pub async fn notification_show<R: Runtime>(app: AppHandle<R>, window: WebviewWin
     let require_interaction = options.get("requireInteraction").and_then(Value::as_bool).unwrap_or(false);
     // Same order as main.cjs showAppNotification: with Descall in front the app shows it
     // already, so no reply toast, no capsule and no taskbar flash.
-    if notif::skip_in_front(main_in_front(&app), call, require_interaction) {
+    if notif::skip_in_front(window_in_front(&app, &source), call, require_interaction) {
         return;
     }
-    flash_taskbar(&app, data_type);
+    flash_taskbar(&window, data_type);
     // Quick reply never takes a call. The toast reads like Electron's: data.from /
-    // data.preview first (a group toast names the sender, not the group).
-    if !call {
+    // data.preview first (a group toast names the sender, not the group). It answers from
+    // the main window's session, so never for an extra account.
+    if !call && from_main {
         if let Some(conv) = filtered.get("quickReply").and_then(|q| q.get("conv")).and_then(Value::as_str) {
             let body = options.get("body").and_then(Value::as_str).unwrap_or_default();
             let (toast_title, toast_body) = notif::reply_toast_text(&title, body, &data);
@@ -437,16 +475,15 @@ pub async fn notification_show<R: Runtime>(app: AppHandle<R>, window: WebviewWin
             }
         }
     }
-    let _ = show_capsule(&app, &title, &options);
+    let _ = show_capsule_from(&app, &source, &title, &options, None);
 }
 
 /// The taskbar button flashes a few times for a mention, a DM or a call while Descall is
 /// open but not in front (Electron never flashed). Hidden to the tray there is no button.
-fn flash_taskbar<R: Runtime>(app: &AppHandle<R>, data_type: &str) {
+fn flash_taskbar<R: Runtime>(w: &WebviewWindow<R>, data_type: &str) {
     if !notif::flashes_taskbar(data_type) {
         return;
     }
-    let Some(w) = state::main_window(app) else { return };
     if !w.is_visible().unwrap_or(false) {
         return;
     }
@@ -458,10 +495,13 @@ fn flash_taskbar<R: Runtime>(app: &AppHandle<R>, data_type: &str) {
 /// capsule windows, which stays off the UI thread's WebView2 callbacks (Tauri's own window
 /// destroy / close commands are async for the same reason).
 #[tauri::command]
-pub async fn notification_close<R: Runtime>(app: AppHandle<R>, payload: Value) {
+pub async fn notification_close<R: Runtime>(app: AppHandle<R>, window: WebviewWindow<R>, payload: Value) {
+    // A window closes its own capsules only (an extra account's ring ending must not close the
+    // main account's call card with the same tag).
+    let source = window.label().to_string();
     let tags: Vec<String> = match payload.get("tags").and_then(Value::as_array) {
-        Some(a) => a.iter().filter_map(|t| t.as_str().map(str::to_string)).collect(),
-        None => payload.get("tag").and_then(Value::as_str).map(|t| vec![t.to_string()]).unwrap_or_default(),
+        Some(a) => a.iter().filter_map(|t| t.as_str().map(|t| notif::scoped_tag(&source, t))).collect(),
+        None => payload.get("tag").and_then(Value::as_str).map(|t| vec![notif::scoped_tag(&source, t)]).unwrap_or_default(),
     };
     for tag in tags {
         let id = app.state::<Notifications>().by_tag.lock().unwrap().get(&tag).copied();
@@ -498,7 +538,7 @@ pub async fn notif_action<R: Runtime>(app: AppHandle<R>, window: WebviewWindow<R
                     // Never longer than a capsule lives (a capsule page cannot pin itself on
                     // screen with a huge "time left").
                     if let Some(ms) = remaining.filter(|m| m.is_finite()) {
-                        c.remaining_ms = ms.clamp(0.0, notif::DEFAULT_DURATION_MS as f64) as u64;
+                        c.remaining_ms = notif::resume_remaining(ms, c.duration_ms);
                     }
                 }
             }

@@ -263,8 +263,23 @@
       const Fallback = this.opts.fallback;
       if (typeof Fallback !== "function") throw new Error((r && r.error) || "start");
       console.warn("[instant clip] native recorder unavailable, using WebCodecs:", r && r.error);
-      this.fallback = new Fallback(this.opts);
-      return this.fallback.start();
+      // The WebCodecs recorder captures through its own path (clipCapture), never through the
+      // call share's: the native host has one capture slot, and taking it ended a running call
+      // share for its viewers (Electron records the clip with an independent stream).
+      const capture = clipCapture();
+      this.fallback = new Fallback(capture ? { ...this.opts, capture } : this.opts);
+      const info = await this.fallback.start();
+      // A call share that starts later takes the slot over: the clip's track ends. Report it
+      // like any recorder failure instead of leaving a ring that silently stopped filling.
+      const track = this.fallback.track;
+      if (capture && track && typeof track.addEventListener === "function") {
+        const fallback = this.fallback;
+        track.addEventListener("ended", () => {
+          if (this.fallback !== fallback || this.stopped) return;
+          if (typeof this.opts.onError === "function") this.opts.onError(new Error("capture_ended"));
+        });
+      }
+      return info;
     }
 
     poll() {
@@ -313,6 +328,7 @@
     }
 
     stop() {
+      this.stopped = true;
       if (this.timer) clearInterval(this.timer);
       this.timer = 0;
       if (this.fallback) { this.fallback.stop(); return; }
@@ -334,7 +350,28 @@
     });
   }
 
-  // instant_clip fallback: desktop-source getUserMedia (Electron chromeMediaSource) -> native lane.
+  /**
+   * Capture for the WebCodecs clip fallback: the desktop-source constraints it would give
+   * Electron's getUserMedia, served by the native lane's clip entry
+   * (native-screen-share.js captureForClip). That entry refuses while a call share runs and
+   * never opens WebView2's picker. Null when the page has no native lane at all (the
+   * recorder's plain getUserMedia then fails without a picker either).
+   */
+  function clipCapture() {
+    const share = window.__descallNativeShare;
+    if (!share || typeof share.captureForClip !== "function") return null;
+    return (constraints) => {
+      const m = (constraints && constraints.video && constraints.video.mandatory) || {};
+      return share.captureForClip(String(m.chromeMediaSourceId || ""), {
+        video: { width: { max: m.maxWidth }, height: { max: m.maxHeight }, frameRate: { ideal: m.maxFrameRate, max: m.maxFrameRate } },
+        audio: false,
+      });
+    };
+  }
+
+  // Desktop-source getUserMedia (Electron chromeMediaSource; webrtcScreenShare.js's
+  // video-only fallback after a picked source) -> native lane. Instant clips do not come
+  // through here any more (clipCapture above).
   const md = navigator.mediaDevices;
   if (md && typeof md.getUserMedia === "function") {
     const origGum = md.getUserMedia.bind(md);

@@ -1,0 +1,5 @@
+- Uygulama kilidi açılışta PIN soruyor; kilitliyken açılan pencereler gizli kalıyor.
+- Güncelleme ve yeniden başlatma öncesi ses koltuğu ve taslaklar kaydediliyor; sessiz güncelleme sonrası pencere öne fırlamıyor.
+- Ek hesap pencereleri bildirim gösteriyor; güncelleme kontrolü açılışta hemen yapılıyor.
+- Görev çubuğundaki eski atlama listesi temizlendi; elle kurulumda hesaplar, kilit ve Descall+ ayarları taşınıyor.
+- Paylaşım başarısız olunca ikinci seçici açılmıyor; klip açık paylaşımı kesmiyor.

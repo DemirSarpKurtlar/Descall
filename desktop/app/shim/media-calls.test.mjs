@@ -131,7 +131,7 @@ function windowBuilders(direct = /\bWebview(?:Window)?Builder::new\b/) {
     return at >= 0 && /\bWebviewWindowBuilder::new\b/.test(fn.body.slice(at));
   };
   assert.ok(creators.has("overlay::ensure") || offThread("overlay", "ensure"), "overlay::ensure builds the overlay window");
-  assert.ok(creators.has("notify::show_capsule") || offThread("notify", "show_capsule"), "notify::show_capsule builds a capsule window");
+  assert.ok(creators.has("notify::show_capsule") || offThread("notify", "show_capsule") || offThread("notify", "show_capsule_from"), "notify::show_capsule builds a capsule window");
   const bad = [];
   let commands = 0;
   for (const f of files) {

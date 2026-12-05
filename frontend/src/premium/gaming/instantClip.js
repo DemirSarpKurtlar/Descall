@@ -47,8 +47,11 @@ async function pickCodec(width, height, fps) {
 }
 
 class BrowserClipRecorder {
-  constructor({ sourceId, windowSec = DEFAULTS.windowSec, height = DEFAULTS.height, fps = DEFAULTS.fps, onError } = {}) {
+  constructor({ sourceId, windowSec = DEFAULTS.windowSec, height = DEFAULTS.height, fps = DEFAULTS.fps, onError, capture } = {}) {
     this.sourceId = sourceId;
+    // A desktop shell may serve the desktop-source capture itself (Tauri: its native lane,
+    // which must not take a running call screen share's capture). Electron: getUserMedia.
+    this.capture = typeof capture === "function" ? capture : null;
     this.windowSec = windowSec;
     this.height = height;
     this.fps = fps;
@@ -68,10 +71,11 @@ class BrowserClipRecorder {
     if (!clipSupported()) throw new Error("unsupported");
     const maxH = this.height;
     const maxW = Math.round((maxH * 16) / 9);
-    this.stream = await navigator.mediaDevices.getUserMedia({
+    const constraints = {
       audio: false,
       video: { mandatory: { chromeMediaSource: "desktop", chromeMediaSourceId: this.sourceId, maxWidth: maxW, maxHeight: maxH, maxFrameRate: this.fps } },
-    });
+    };
+    this.stream = await (this.capture ? this.capture(constraints) : navigator.mediaDevices.getUserMedia(constraints));
     const track = this.stream.getVideoTracks()[0];
     const s = track.getSettings ? track.getSettings() : {};
     // Scale down to the target height, keep the aspect ratio, even sizes for the encoder.

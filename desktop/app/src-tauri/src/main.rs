@@ -12,6 +12,7 @@ mod assets;
 mod boot;
 mod commands;
 mod errors;
+mod jump_list;
 mod logging;
 mod migration;
 mod platform;
@@ -286,10 +287,13 @@ fn main() {
                     let electron = handle.path().data_dir().ok().map(|d| d.join(descall_migrate::paths::ELECTRON_USER_DATA));
                     platform::ensure_autostart(&dir, electron.as_deref(), migration::migration_id().is_some());
                 }
+                // No shell jump list: drop the one an Electron install left under the same
+                // AUMID (stale tasks, recent DM names). Background thread, best effort.
+                jump_list::clear_stale();
             }
             migration::cleanup_on_start(&handle);
             boot::watch_reduced_transparency(&handle);
-            commands::updates::schedule_background_checks(&handle);
+            commands::updates::schedule_background_checks(&handle, launch);
             Ok(())
         })
         .invoke_handler(guarded(tauri::generate_handler![
