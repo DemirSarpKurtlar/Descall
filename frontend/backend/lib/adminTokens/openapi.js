@@ -110,6 +110,7 @@ const TAG_NAMES = {
   reports: "Admin: Reports",
   moderation: "Admin: Moderation",
   accessBans: "Admin: Moderation",
+  privacyRequests: "Admin: Privacy requests",
   dmReview: "Admin: Messages",
   serverReview: "Admin: Servers",
   suspicious: "Admin: Anti-bot",

@@ -16,7 +16,7 @@ const css = rd("../../styles/admin-access.css");
 
 assert.match(panel, /\{ id: "accessBans", label: "admin\.accessBans", icon: Ban \}/);
 assert.match(panel, /tab === "accessBans" && <AccessBansTab \/>/);
-assert.match(nav, /"suspicious", "accessBans"\]/);
+assert.match(nav, /"suspicious", "accessBans"[,\]]/);
 assert.match(perms, /"accessBans",/);
 assert.match(perms, /\[\/\^\\\/access-bans\(\\\/\|\$\)\/, "accessBans"\]/);
 

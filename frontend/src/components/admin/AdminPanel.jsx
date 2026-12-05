@@ -47,6 +47,7 @@ import RetentionTab from "./growth/RetentionTab.jsx";
 import EconomyTab from "./growth/EconomyTab.jsx";
 import AdminStaff from "./AdminStaff.jsx";
 import AccessBansTab from "./AccessBansTab.jsx";
+import PrivacyRequestsTab from "./privacy/PrivacyRequestsTab.jsx";
 import AdminAppeals from "./AdminAppeals.jsx";
 import ErrorIssuesTab from "./ErrorIssuesTab.jsx";
 import AdminTopUsers from "./AdminTopUsers.jsx";
@@ -136,6 +137,8 @@ const TABS = [
   { id: "serverReview", label: "serverReview.nav", icon: Server },
   { id: "suspicious", label: "sx.tab", icon: ShieldWarning },
   { id: "accessBans", label: "admin.accessBans", icon: Ban },
+  // KVKK talepleri: data subject requests (exports, deletions, manual ones); owner grants it.
+  { id: "privacyRequests", label: "preq.nav", icon: Database },
   // Premium Yönetimi (phase 1): nine pages under the one "premium" section.
   // Descall+ 2.0 workspace (owner pick 5B section 4): list + person + plans, payments, funnel.
   { id: "premiumWorkspace", label: "premiumAdmin.navWorkspace", icon: Gauge },
@@ -805,6 +808,7 @@ export default function AdminPanel({ socket, onClose, onAdminChanged, viewerUser
         {tab === "staff" && perm.owner && <AdminStaff tabs={TABS} />}
 
         {tab === "accessBans" && <AccessBansTab />}
+        {tab === "privacyRequests" && <PrivacyRequestsTab />}
         {tab === "appeals" && <AdminAppeals />}
 
         {tab === "errors" && (

@@ -95,6 +95,9 @@ router.use("/signup-stats", require("./adminSignupStats"));
 router.use(require("./adminPeople"));
 router.use(require("./adminAgent"));
 router.use(require("./adminOverview"));
+// Kuyruk SLA'ları (counts strip, timings, owner-edited targets) and KVKK talepleri.
+router.use(require("./adminQueues"));
+router.use(require("./adminPrivacyRequests"));
 router.use(require("./adminMaintenance"));
 router.use(require("./adminPromo"));
 // Mağaza (remake): catalog desk, storefront, campaigns, gifts, reconciliation fixes.

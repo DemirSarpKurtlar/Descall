@@ -242,6 +242,8 @@ router.get("/people/:id/export", requireSection("dmReview"), requireStepUpAlways
   try {
     const { filename, data } = await require("../lib/dataExport").buildExport(id, { requestedBy: `admin:${req.user.username}` });
     audit(req.user, "data_export", id, { username: data.account?.username || null });
+    // KVKK talepleri log (fire-and-forget).
+    require("../lib/privacyRequests").noteExport({ userId: id, by: "admin", actor: { id: req.user.id, username: req.user.username }, username: data.account?.username || null });
     res.set("Cache-Control", "no-store");
     res.set("Content-Disposition", `attachment; filename="${filename}"`);
     res.json(data);

@@ -248,6 +248,8 @@ const PREFIXES = [
   ["profanity_", "content", "low"],
   ["feedback_", "content", "low"],
   ["user_note", "account", "low"],
+  // KVKK talepleri: manual data subject requests (create / update / note / close).
+  ["privacy_request_", "account", "medium"],
   ["user_", "account", "medium"],
   ["2fa_", "account", "medium"],
   ["admin_", "account", "high"],
@@ -256,6 +258,8 @@ const PREFIXES = [
   ["security_", "system", "high"],
   ["error_", "system", "low"],
   ["maintenance", "system", "high"],
+  // Kuyruk SLA'ları: the owner changed the queue targets.
+  ["queue_sla", "system", "medium"],
   ["system_", "system", "high"],
 ];
 
@@ -294,6 +298,10 @@ const ACTION_SECTION = Object.freeze({
   group_view: "dmReview",
   server_channel_view: "serverReview",
   access_ban: "accessBans",
+  privacy_request_create: "privacyRequests",
+  privacy_request_update: "privacyRequests",
+  privacy_request_note: "privacyRequests",
+  privacy_request_close: "privacyRequests",
 });
 
 function classify(code) {

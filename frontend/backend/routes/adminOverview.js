@@ -25,6 +25,8 @@ const {
 } = require("../lib/adminOverview");
 const { loadSystemSettings, applySystemConfigToState } = require("../lib/systemSettings");
 const { createCachedLoader } = require("../lib/dbLoad/cachedLoader");
+const queueSla = require("../lib/queueSla");
+const queueSlaStore = require("../lib/queueSlaStore");
 
 const ROSTER_LIMIT = 20;
 const QUERY_MS = 5000;
@@ -220,6 +222,9 @@ router.get("/overview", async (req, res) => {
     // cached 30 s). Not this node's in-memory server error list, which a deploy empties.
     const errorPulsePromise = require("../lib/errorPulse").lastHour(supabase);
 
+    // Kuyruk SLA'ları strip for Yapılacaklar (counts only, cached 30 s, never fails the overview).
+    const queueTargets = queueSla.targetsFromConfig(state.systemConfig);
+    const queuesPromise = withTimeout(queueSlaStore.counts(queueTargets).catch(() => null), QUERY_MS + 500, null);
     const db = await loadOverviewDbCached();
     const { joinedRes, activeRes, signupRes, feedbackRes, inbox, durable, auditRes, dbOnline, settings, feedbackActiveRes, durableAudit } = db;
     applySystemConfigToState(state, settings.config);
@@ -274,8 +279,10 @@ router.get("/overview", async (req, res) => {
     // Genel Bakis is open to every admin: blocks from sections this admin cannot open
     // are left out (polish admin-b-06). Counts stay; names, excerpts and actions do not.
     const canSee = (section) => !Array.isArray(req.adminSections) || req.adminSections.includes(section);
+    const queues = await queuesPromise;
     res.json(withoutClosedSections({
       generatedAt: new Date().toISOString(),
+      queues: queues ? { targets: queueTargets, ...queues } : null,
       health,
       live: {
         connected: online.connectedCount,

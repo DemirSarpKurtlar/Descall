@@ -257,10 +257,12 @@ const PREFIX = [
   ["report_", "flag", "gray", "report"],
   ["appeal_", "scale", "blue", "appeal"],
   ["user_note", "note", "gray", "note"],
+  ["privacy_request_", "scroll", "blue", "privacy"],
   ["user_", "user", "blue", "user"],
   ["2fa_", "key", "blue", "twofa"],
   ["audit_", "scroll", "cyan", "audit"],
   ["security_", "shield", "cyan", "security"],
+  ["queue_sla", "gear", "cyan", "queueSla"],
   ["system_", "gear", "cyan", "system"],
   ["error_", "bug", "gray", "error"],
 ];

@@ -43,6 +43,8 @@ import { BAN_ADMIN_DE } from "./banAdmin.de.js";
 import { SERVER_REVIEW_DE } from "./serverReview.de.js";
 import { VOICE_QUALITY_DE } from "./voiceQuality.de.js";
 import { DOSSIER_DE } from "./dossier.de.js";
+import { QSLA_DE } from "./qsla.de.js";
+import { PREQ_DE } from "./preq.de.js";
 import { SHOP_DESK_DE } from "./shopDesk.de.js";
 import { SHOP_MERCH_DE } from "./shopMerch.de.js";
 import { MOD_DESK_DE, MOD_DESK_API_DE } from "./modDesk.de.js";
@@ -124,6 +126,8 @@ export const nested = {
   "serverReview": SERVER_REVIEW_DE,
   "voiceQuality": VOICE_QUALITY_DE,
   "dossier": DOSSIER_DE,
+  "qsla": QSLA_DE,
+  "preq": PREQ_DE,
   "shopDesk": SHOP_DESK_DE,
   "shopMerch": SHOP_MERCH_DE,
   "modDesk": MOD_DESK_DE,

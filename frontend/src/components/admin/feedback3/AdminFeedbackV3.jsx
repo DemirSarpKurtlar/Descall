@@ -21,6 +21,7 @@ import {
   isUnread, replyCount, counts as countAll, applyFilters, fileName, formatBytes,
 } from "./fbModel.js";
 import "../../../styles/admin-feedback-v3.css";
+import { QueueSlaStrip, SlaAge, useQueueSla } from "../QueueSla.jsx";
 import { STATUS } from "../adminPalette.js";
 import {
   useBugHunter, useCandidates, ConfirmButton, BugBanner, ConfirmSheet, UndoDialog, LeaderCard, CandidatesSheet, AdminBugCard, RowMark,
@@ -303,7 +304,7 @@ function Detail({ f, now, phone, onPatch, onDelete, onReply, onCopyId, onProfile
   );
 }
 
-function Row({ f, sel, now, onOpen, bug }) {
+function Row({ f, sel, now, onOpen, bug, slaHours }) {
   const { t, locale } = useLocale();
   const att = f.attachments.length;
   const rep = replyCount(f);
@@ -322,6 +323,7 @@ function Row({ f, sel, now, onOpen, bug }) {
           <Tag map={TYPES} k={f.category} />
           <Tag map={PRIORITIES} k={f.priority} dot />
           <Tag map={STATUSES} k={f.status} dot />
+          <SlaAge createdAt={f.created_at} targetHours={slaHours} open={f.status === "new" || f.status === "in_progress"} now={now} />
           <span className="meta">
             {att ? <span><I name="img" size={12} stroke={2} />{att}</span> : null}
             {rep ? <span><I name="msg" size={12} stroke={2} />{rep}</span> : null}
@@ -348,6 +350,8 @@ export default function AdminFeedbackV3({ socket, layout = "desktop", extraNav =
   const [loadErr, setLoadErr] = useState(false);
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("all");
+  // Kuyruk SLA'ları: counts strip + age badges (the "Oldest" sort is the age order).
+  const sla = useQueueSla();
   const [type, setType] = useState("all");
   const [priority, setPriority] = useState("all");
   const [sort, setSort] = useState("newest");
@@ -528,6 +532,9 @@ export default function AdminFeedbackV3({ socket, layout = "desktop", extraNav =
           <button key={k} type="button" role="tab" aria-selected={status === k} className={status === k ? "on" : ""} onClick={() => setStatus(k)}>{t(l)}<i>{all.byStatus[k] || 0}</i></button>
         ))}
       </div>
+      <div className="fb3-sla">
+        <QueueSlaStrip data={sla.data} queue="feedback" compact />
+      </div>
       <div className="fb3-chips">
         <button type="button" className={`fb3-chip${type !== "all" && !QUICK_TYPES.includes(type) ? " on" : ""}`} aria-haspopup="menu" onClick={() => setMenu("type")}>
           <I name="filter" size={13} stroke={2} />{t("adminx.fb.chipType", { value: type === "all" ? allLabel : t(TYPES[type][0]) })} <I name="down" size={12} stroke={2.4} />
@@ -561,7 +568,7 @@ export default function AdminFeedbackV3({ socket, layout = "desktop", extraNav =
           onPickUser={(r) => { setQ(r.username || ""); setBugOnly(true); }}
         />
       ) : null}
-      {list.map((f) => <Row key={f.id} f={f} now={now} sel={!phone && sel?.id === f.id} onOpen={open} bug={bh.map.get(f.id)} />)}
+      {list.map((f) => <Row key={f.id} f={f} now={now} sel={!phone && sel?.id === f.id} onOpen={open} bug={bh.map.get(f.id)} slaHours={sla.targets.feedback} />)}
       {loaded && !list.length ? (
         <div className="fb3-empty">{loadErr ? t("adminx.fb.loadError") : items.length ? t("adminx.fb.emptyFiltered") : t("adminx.fb.emptyNone")}</div>
       ) : null}

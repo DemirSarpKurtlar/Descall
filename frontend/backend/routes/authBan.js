@@ -283,6 +283,8 @@ router.post("/ban/export", requireBanTicket, async (req, res) => {
     recordFailure(key, EXPORTS);
     const { buildExport } = require("../lib/dataExport");
     const { filename, data } = await buildExport(user.id, { requestedBy: "self", lang: requestLang(req, "tr") });
+    // KVKK talepleri log (fire-and-forget).
+    require("../lib/privacyRequests").noteExport({ userId: user.id, by: "self", via: "ban_screen", username: user.username || null });
     res.set("Cache-Control", "no-store");
     res.set("Content-Disposition", `attachment; filename="${filename}"`);
     return res.json(data);
@@ -301,7 +303,7 @@ router.post("/ban/delete", requireBanTicket, async (req, res) => {
   }
   try {
     if (!(await confirmOwner(req, res, user))) return undefined;
-    const result = await accountDeletion.closeAccountNow(user);
+    const result = await accountDeletion.closeAccountNow(user, { via: "ban_screen" });
     for (const sid of result.sessionIds || []) revokedSessionIds.add(sid);
     return res.json(
       // Signing in to a banned account only reaches the ban screen, so it does not

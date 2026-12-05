@@ -32,6 +32,8 @@ const GRANTABLE_SECTIONS = Object.freeze([
   "serverReview",
   "suspicious",
   "accessBans",
+  // KVKK talepleri (Dec 2026): data subject requests (export, deletion, manual ones).
+  "privacyRequests",
   // Premium Yönetimi (Descall+ / Ultra): every /admin/premium/* page and route.
   "premium",
   "shop",
@@ -60,7 +62,8 @@ const ALWAYS = Object.freeze(["overview"]);
 // section" default; the owner grants it to an admin explicitly.
 // Descall+ / Ultra (memberships mint DesCoin gifts): also granted explicitly, never by the legacy default.
 // Sunucu inceleme reads server channel content: same rule as DM inceleme.
-const SENSITIVE_SECTIONS = Object.freeze(["dmReview", "serverReview", "premium"]);
+// KVKK talepleri lists who asked for their data or for deletion: personal data, owner grants it.
+const SENSITIVE_SECTIONS = Object.freeze(["dmReview", "serverReview", "premium", "privacyRequests"]);
 const LEGACY_SECTIONS = Object.freeze(GRANTABLE_SECTIONS.filter((s) => !SENSITIVE_SECTIONS.includes(s)));
 const OWNER_ONLY = Object.freeze(["staff"]);
 // Apple Watch games (owner request, Nov 2026): the owner account only, never granted. The
@@ -92,6 +95,10 @@ const RULES = [
   [/^\/(overview|stats|health|me\/permissions)(\/|$)/, "overview"],
   // Yönetici bildirimleri: every admin reads and sets only their own bell and preferences.
   [/^\/notify(\/|$)/, "overview"],
+  // Kuyruk SLA'ları: counts strip + timings for every admin (counts only, like Genel Bakış);
+  // changing the targets is owner-only inside routes/adminQueues.js.
+  [/^\/queues(\/|$)/, "overview"],
+  [/^\/privacy-requests(\/|$)/, "privacyRequests"],
   // Apple Watch games: owner only (section "games", never grantable).
   [/^\/watch-games(\/|$)/, "games"],
   [/^\/staff(\/|$)/, "staff"],

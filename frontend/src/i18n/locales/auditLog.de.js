@@ -478,6 +478,7 @@ export const AUDIT_LOG_DE = {
     "serverReview": "Serverprüfung",
     "suspicious": "Verdächtige Konten",
     "accessBans": "Zugriffssperren",
+    "privacyRequests": "Datenschutzanfragen",
     "premium": "Descall+",
     "shop": "Shop",
     "casino": "Spiele / Credits",
@@ -523,7 +524,9 @@ export const AUDIT_LOG_DE = {
     "audit": "Protokollaktion",
     "error": "Fehlerprotokollaktion",
     "security": "Sicherheitsaktion",
-    "system": "Systemaktion"
+    "system": "Systemaktion",
+    "privacy": "Datenschutzanfrage-Aktion",
+    "queueSla": "Änderung der Warteschlangenziele"
   },
   "act": {
     "promo_code_create": "Aktionscode erstellt",

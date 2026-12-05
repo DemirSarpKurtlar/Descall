@@ -478,6 +478,7 @@ export const AUDIT_LOG_TR = {
     "serverReview": "Sunucu inceleme",
     "suspicious": "Şüpheli hesaplar",
     "accessBans": "Erişim yasakları",
+    "privacyRequests": "KVKK talepleri",
     "premium": "Descall+",
     "shop": "Mağaza",
     "casino": "Oyunlar / Kredi",
@@ -523,7 +524,9 @@ export const AUDIT_LOG_TR = {
     "audit": "İşlem kaydı işlemi",
     "error": "Hata kaydı işlemi",
     "security": "Güvenlik işlemi",
-    "system": "Sistem işlemi"
+    "system": "Sistem işlemi",
+    "privacy": "KVKK talebi işlemi",
+    "queueSla": "Kuyruk hedefi değişikliği"
   },
   "act": {
     "promo_code_create": "Promosyon kodu oluşturdu",

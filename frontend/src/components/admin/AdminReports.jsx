@@ -10,6 +10,8 @@ import { AssigneeButton, CaseTimeline } from "./ReportCase.jsx";
 import BanDialog from "./BanDialog.jsx";
 import { useAdminPerms } from "./dossier/adminPerms.js";
 import { reportSanctionsAllowed } from "./dossier/dossierModel.js";
+import { QueueSlaStrip, SlaAge, SlaSortButton, useQueueSla } from "./QueueSla.jsx";
+import { oldestOpenAt, sortByAge } from "./queueSla.js";
 import "../../styles/report-case.css";
 
 /** Report states the server stores (lib/userReports.js); each has an admin.reportStatus.* label. */
@@ -31,6 +33,9 @@ export default function AdminReports({ onOpenDossier, selectedUserId, onSelectUs
   const [autoOpened, setAutoOpened] = useState(null);
   // Ban from a report opens the shared ban dialog (draft 5-admin) instead of a one-click permanent ban.
   const [banFor, setBanFor] = useState(null);
+  // Kuyruk SLA'ları: counts strip + "oldest first" (the SLA order).
+  const sla = useQueueSla();
+  const [oldestFirst, setOldestFirst] = useState(false);
 
   const load = useCallback(async () => {
     setBusy(true);
@@ -74,8 +79,10 @@ export default function AdminReports({ onOpenDossier, selectedUserId, onSelectUs
     }
   };
 
-  const groups = payload?.groups || [];
+  const rawGroups = payload?.groups || [];
+  const groups = oldestFirst ? sortByAge(rawGroups, oldestOpenAt) : rawGroups;
   const hot = payload?.autoOpenUserId;
+  const reportTarget = sla.targets.reports;
 
   return (
     <section className="admin-section admin-section-full reports-suite">
@@ -110,6 +117,11 @@ export default function AdminReports({ onOpenDossier, selectedUserId, onSelectUs
             {t(key)}
           </button>
         ))}
+      </div>
+
+      <div className="qsla-bar">
+        <QueueSlaStrip data={sla.data} queue="reports" />
+        <SlaSortButton on={oldestFirst} onChange={setOldestFirst} />
       </div>
 
       {error ? (
@@ -151,6 +163,7 @@ export default function AdminReports({ onOpenDossier, selectedUserId, onSelectUs
                       </span>
                     </div>
                   </button>
+                  <SlaAge createdAt={oldestOpenAt(g)} targetHours={reportTarget} open={g.openCount > 0} />
                   <button
                     type="button"
                     className="dossier-act slate"
@@ -174,6 +187,7 @@ export default function AdminReports({ onOpenDossier, selectedUserId, onSelectUs
                         <strong>@{r.reporterUsername || "?"}</strong>
                         <span>{r.reasonLabel}</span>
                         <time>{formatAppDateTime(r.createdAt, locale) || r.createdAt}</time>
+                        <SlaAge createdAt={r.createdAt} targetHours={reportTarget} open={r.status === "open"} />
                       </div>
                       {r.snippet ? <blockquote>“{r.snippet}”</blockquote> : null}
                       {r.note ? <p className="muted">{r.note}</p> : null}

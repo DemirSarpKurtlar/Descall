@@ -478,6 +478,7 @@ export const AUDIT_LOG_FR = {
     "serverReview": "Examen des serveurs",
     "suspicious": "Comptes suspects",
     "accessBans": "Blocages d'accès",
+    "privacyRequests": "Demandes de confidentialité",
     "premium": "Descall+",
     "shop": "Boutique",
     "casino": "Jeux / Crédits",
@@ -523,7 +524,9 @@ export const AUDIT_LOG_FR = {
     "audit": "Action du journal",
     "error": "Action du journal d'erreurs",
     "security": "Action de sécurité",
-    "system": "Action système"
+    "system": "Action système",
+    "privacy": "Action sur une demande de confidentialité",
+    "queueSla": "Changement des objectifs de file"
   },
   "act": {
     "promo_code_create": "A créé un code promo",

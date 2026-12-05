@@ -2491,7 +2491,7 @@ router.post("/birth-date", requireAuth, async (req, res) => {
     if (group === "child") {
       let sessionIds = [];
       try {
-        const result = await accountDeletion.requestDeletion(req.user.id);
+        const result = await accountDeletion.requestDeletion(req.user.id, { via: "age_gate" });
         sessionIds = result?.sessionIds || [];
         ageGate.noteChildClosure(req.user.id);
       } catch (closeErr) {
@@ -2616,7 +2616,7 @@ async function rejectIfChildAccount(req, res, user) {
   if (age == null || age >= ageGate.MIN_AGE) return false;
   let sessionIds = [];
   try {
-    const result = await accountDeletion.requestDeletion(user.id);
+    const result = await accountDeletion.requestDeletion(user.id, { via: "age_gate" });
     sessionIds = result?.sessionIds || [];
     ageGate.noteChildClosure(user.id);
   } catch (err) {

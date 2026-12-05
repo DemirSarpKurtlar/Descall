@@ -478,6 +478,7 @@ export const AUDIT_LOG_RU = {
     "serverReview": "Проверка серверов",
     "suspicious": "Подозрительные аккаунты",
     "accessBans": "Блокировки доступа",
+    "privacyRequests": "Запросы о данных",
     "premium": "Descall+",
     "shop": "Магазин",
     "casino": "Игры / Кредиты",
@@ -523,7 +524,9 @@ export const AUDIT_LOG_RU = {
     "audit": "Действие журнала",
     "error": "Действие журнала ошибок",
     "security": "Действие безопасности",
-    "system": "Системное действие"
+    "system": "Системное действие",
+    "privacy": "Действие с запросом о данных",
+    "queueSla": "Изменение целей очередей"
   },
   "act": {
     "promo_code_create": "Создал промокод",

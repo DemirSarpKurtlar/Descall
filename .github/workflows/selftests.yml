@@ -357,6 +357,12 @@ jobs:
           node backend/lib/clientIp.selftest.cjs
           node backend/lib/accessBans.selftest.cjs
           node src/components/admin/accessBans.selftest.mjs
+          node backend/lib/queueSla.selftest.cjs
+          node src/components/admin/queueSla.selftest.mjs
+          node backend/test/queueSla.integration.test.cjs
+          node backend/lib/privacyRequests/model.selftest.cjs
+          node src/components/admin/privacy/privacyRequests.selftest.mjs
+          node backend/test/privacyRequests.integration.test.cjs
           node backend/lib/dataExport.selftest.cjs
           node src/components/settings/dataExport.selftest.mjs
           node backend/lib/errorGroups.selftest.cjs
