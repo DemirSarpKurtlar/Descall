@@ -4004,6 +4004,7 @@ export const nested = {
     }
   },
   "profile": {
+    "viewPhoto": "Abrir foto de perfil",
     "about": "Sobre",
     "back": "Perfil",
     "blockFoot": "Pessoas que você bloqueia não podem enviar mensagens nem ligar para você. {nameDat} não será notificado.",

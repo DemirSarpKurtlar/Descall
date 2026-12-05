@@ -46,6 +46,9 @@ import { useToast } from "../../context/ToastContext";
 import { profileColorClass, profileColorStyle } from "../../lib/profileColors";
 import { formatDate } from "../../i18n/format";
 import "./ProfileSheet.css";
+
+// Full-size profile photo (owner, Dec 2026): the chat image viewer (zoom, pan, download).
+const MediaLightbox = lazy(() => import("../chat/MessageMediaLightbox"));
 import { MIX, MIMore, MIShare, MICopy, MIPen, MIFlag, MIBan, MIMsg, MIPhone, MICam, MIUserPlus, MICheck, MIChevL, MIBell } from "./ProfileSheetIcons.jsx";
 import { openNotifyOptions } from "../../lib/notifyPrefs";
 import useModalFocus from "../../hooks/useModalFocus";
@@ -164,6 +167,8 @@ function UserProfileModal({
   const trapRef = useRef(null);
   useModalFocus(open, trapRef);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [photoFor, setPhotoFor] = useState(null);
+  const photoOpen = Boolean(open && photoFor && sameUserId(photoFor, userId));
   const [blockError, setBlockError] = useState("");
   const blockedByMe = useIsBlocked(userId);
 
@@ -329,11 +334,11 @@ function UserProfileModal({
   useEffect(() => {
     if (!open) return;
     // The report sheet and the ⋯ menu handle their own Escape (top layer first).
-    if (reportOpen || moreOpen) return;
+    if (reportOpen || moreOpen || photoOpen) return;
     const handler = (e) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [open, onClose, reportOpen, moreOpen]);
+  }, [open, onClose, reportOpen, moreOpen, photoOpen]);
 
   const noteFriendError = (forId, message) => {
     setFriendError({ userId: forId, message });
@@ -444,6 +449,18 @@ function UserProfileModal({
   const displayName =
     nickname || viewUser?.displayName || viewUser?.display_name || displayNameProp || displayUsername;
   const displayAvatar = viewUser?.avatarUrl ?? avatarUrl ?? null;
+  // Tap / click the photo: full size in the chat image viewer. Events from the portaled viewer
+  // bubble through this React tree, so the wrapper keeps them from closing the profile under it.
+  const canOpenPhoto = Boolean(displayAvatar) && !String(displayAvatar).startsWith("data:");
+  const openPhoto = canOpenPhoto ? (e) => { e?.stopPropagation?.(); hapticImpactLight(); setPhotoFor(userId); } : undefined;
+  const stopBubble = (e) => e.stopPropagation();
+  const photoViewer = photoOpen ? (
+    <span style={{ display: "contents" }} onClick={stopBubble} onPointerDown={stopBubble} onMouseDown={stopBubble} onTouchStart={stopBubble} onKeyDown={stopBubble}>
+      <Suspense fallback={null}>
+        <MediaLightbox open src={displayAvatar} alt={displayName} sender={displayName} avatar={displayAvatar} onClose={() => setPhotoFor(null)} />
+      </Suspense>
+    </span>
+  ) : null;
   // Still art under reduced motion / lite material (lib/stillArt.js: SMIL cannot be paused by CSS).
   const equippedBannerUrl = artUrl(fetched?.equippedBanner?.asset_url || fetched?.bannerUrl || fetched?.banner_url || null);
   const equippedBackgroundUrl = fetched?.equippedBackground?.asset_url || null;
@@ -557,7 +574,13 @@ function UserProfileModal({
         <div className="pfs-scroll" style={{ paddingTop: 0 }}>
           <div className="pfs-hero" style={heroStyle} onPointerDown={startDrag}>
             <div className="pfs-av">
-              <Avatar key={userId || "profile"} name={displayName} size={92} user={viewUser} />
+              {canOpenPhoto ? (
+                <button type="button" className="profile-photo-open" onClick={openPhoto} aria-label={t("profile.viewPhoto")} title={t("profile.viewPhoto")} data-testid="profile-photo-open">
+                  <Avatar key={userId || "profile"} name={displayName} size={92} user={viewUser} />
+                </button>
+              ) : (
+                <Avatar key={userId || "profile"} name={displayName} size={92} user={viewUser} />
+              )}
               <i className={`pfs-av-dot ${statusKey}`} aria-hidden="true" />
             </div>
           </div>
@@ -722,6 +745,7 @@ function UserProfileModal({
           contextType="profile"
           onBlocked={() => setFriendOverride({ userId, state: "none" })}
         />
+        {photoViewer}
         {!isSelf ? (
           <GlassActionMenu
             open={open && moreOpen}
@@ -839,12 +863,13 @@ function UserProfileModal({
                   left: 16,
                 }}
               >
-                <Avatar
-                  key={userId || "profile"}
-                  name={displayName}
-                  size={glassDesktop ? 104 : 72}
-                  user={viewUser}
-                />
+                {canOpenPhoto ? (
+                  <button type="button" className="profile-photo-open" onClick={openPhoto} aria-label={t("profile.viewPhoto")} title={t("profile.viewPhoto")} data-testid="profile-photo-open">
+                    <Avatar key={userId || "profile"} name={displayName} size={glassDesktop ? 104 : 72} user={viewUser} />
+                  </button>
+                ) : (
+                  <Avatar key={userId || "profile"} name={displayName} size={glassDesktop ? 104 : 72} user={viewUser} />
+                )}
                 {/* No presence-flare on the corner dot, its glow skews the avatar ring. */}
                 <StatusBadge status={status} />
               </div>
@@ -1165,6 +1190,7 @@ function UserProfileModal({
         onBlocked={() => setFriendOverride({ userId, state: "none" })}
       />
     </AnimatePresence>
+      {photoViewer}
       {!isSelf ? (
         <GlassActionMenu
           open={open && moreOpen}

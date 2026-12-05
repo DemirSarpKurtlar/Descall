@@ -627,3 +627,21 @@ html[data-theme="light"] .pfs-load-err {
   background: rgba(255, 255, 255, 0.98);
   box-shadow: 0 8px 24px rgba(16, 18, 28, 0.14), inset 0 0 0 1px rgba(16, 18, 28, 0.08);
 }
+
+/* Profile photo opens full size (owner, Dec 2026): the avatar is a plain button, zoom cursor,
+   a soft lift on hover, the ring keeps its own look. */
+.profile-photo-open {
+  display: block;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  border-radius: 50%;
+  cursor: zoom-in;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.18s;
+}
+.profile-photo-open:hover { filter: brightness(1.06); }
+.profile-photo-open:active { transform: scale(0.97); }
+.profile-photo-open:focus-visible { outline: 2px solid var(--primary, #587af5); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .profile-photo-open { transition: none; } .profile-photo-open:active { transform: none; } }

@@ -1193,6 +1193,7 @@ export const nested = {
     }
   },
   "profile": {
+    "viewPhoto": "Open profile photo",
     "tileMessage": "Message",
     "tileCall": "Call",
     "tileVideo": "Video",

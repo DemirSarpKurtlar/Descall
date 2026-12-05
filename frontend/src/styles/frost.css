@@ -36,7 +36,7 @@
 :root:root:root:root :is(
   .g-menu, .grp-menu, .gd-row-menu, .g-call-menu, .g-toolbar-menu, .g-status-menu, .g-react-bar,
   .call-device-menu, .server-voice-device-menu, .server-voice-member-menu,
-  .server-member-menu, .server-member-role-submenu, .server-folder-move-menu, .server-channel-menu,
+  .server-member-menu, .server-folder-move-menu, .server-channel-menu,
   .server-dropdown, .attachment-menu, .slash-command-menu, .emoji-picker, .giphy-panel,
   .status-picker, .message-inline-picker, .activity-privacy-menu,
   .ssq-pop, .ssq-sheet, .screen-quality-panel, .pinned-popover, .profile-popover, .user-hover-card,
@@ -58,7 +58,7 @@
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   :root:root:root:root :is(.g-menu, .grp-menu, .gd-row-menu, .g-call-menu, .g-toolbar-menu, .g-status-menu, .g-react-bar,
     .call-device-menu, .server-voice-device-menu, .server-voice-member-menu, .server-member-menu,
-    .server-member-role-submenu, .server-folder-move-menu, .server-channel-menu, .server-dropdown,
+    .server-folder-move-menu, .server-channel-menu, .server-dropdown,
     .attachment-menu, .slash-command-menu, .emoji-picker, .giphy-panel, .status-picker,
     .message-inline-picker, .activity-privacy-menu, .ssq-pop, .ssq-sheet,
     .screen-quality-panel, .pinned-popover, .profile-popover, .user-hover-card, .g-call-sheet,
@@ -70,7 +70,7 @@
 }
 :root:root:root:root:is(.a11y-solid, .gd-lite) :is(.g-menu, .grp-menu, .gd-row-menu, .g-call-menu, .g-toolbar-menu,
   .g-status-menu, .g-react-bar, .call-device-menu, .server-voice-device-menu, .server-voice-member-menu,
-  .server-member-menu, .server-member-role-submenu, .server-folder-move-menu, .server-channel-menu,
+  .server-member-menu, .server-folder-move-menu, .server-channel-menu,
   .server-dropdown, .attachment-menu, .slash-command-menu, .emoji-picker, .giphy-panel, .status-picker,
   .message-inline-picker, .activity-privacy-menu, .ssq-pop, .ssq-sheet,
   .screen-quality-panel, .pinned-popover, .profile-popover, .user-hover-card, .g-call-sheet, .gs-sheet,
@@ -84,7 +84,7 @@
 @media (prefers-reduced-transparency: reduce) {
   :root:root:root:root :is(.g-menu, .grp-menu, .gd-row-menu, .g-call-menu, .g-toolbar-menu, .g-status-menu, .g-react-bar,
     .call-device-menu, .server-voice-device-menu, .server-voice-member-menu, .server-member-menu,
-    .server-member-role-submenu, .server-folder-move-menu, .server-channel-menu, .server-dropdown,
+    .server-folder-move-menu, .server-channel-menu, .server-dropdown,
     .attachment-menu, .slash-command-menu, .emoji-picker, .giphy-panel, .status-picker,
     .message-inline-picker, .activity-privacy-menu, .ssq-pop, .ssq-sheet,
     .screen-quality-panel, .pinned-popover, .profile-popover, .user-hover-card, .g-call-sheet,

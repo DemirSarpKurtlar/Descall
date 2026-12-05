@@ -1204,6 +1204,7 @@ export const nested = {
     }
   },
   "profile": {
+    "viewPhoto": "Profil fotoğrafını aç",
     "tileMessage": "Mesaj",
     "tileCall": "Ara",
     "tileVideo": "Görüntülü",

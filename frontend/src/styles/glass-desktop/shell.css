@@ -127,11 +127,14 @@ html.glass-desktop .sidebar-secondary {
   box-shadow: 0 18px 48px rgba(0, 0, 0, 0.40), 0 2px 8px rgba(0, 0, 0, 0.22);
 }
 
+/* Owner (Dec 2026): as roomy as Discord's member list; grows with the window, names stop
+   cutting at a few letters. 1280 px -> 264, 1600 -> 288, 1920 and up -> 320. */
 html.glass-desktop .members-panel,
 html.glass-desktop .chat-panel-shell.is-members-docked > .members-panel {
-  flex-basis: 256px;
-  width: 256px;
+  flex-basis: var(--members-panel-w);
+  width: var(--members-panel-w);
 }
+html.glass-desktop { --members-panel-w: clamp(264px, 18vw, 320px); }
 
 @media (max-width: 1024px) {
   html.glass-desktop {
