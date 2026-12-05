@@ -24,7 +24,6 @@ const ALLOW = {
   // admin.js
   "admin.js POST /step-up/passkey/options": { reason: "issues a WebAuthn challenge for the step-up itself; no platform change" },
   "admin.js POST /step-up": { reason: "issues the step-up token itself (the code check); no platform change" },
-  "admin.js POST /errors": { reason: "log sink: the admin client's own front-end error report, not an action on the platform" },
   "adminCasino.js POST /credits/players/:id/reset": { via: "adjustCredits", auditedIn: "routes/adminCasino.js" },
   "adminInvites.js POST /invites/alerts/:id": { via: "engine.handleAlert", auditedIn: "lib/referrals/engine.js" },
   "admin.js POST /users": { reason: GONE },
@@ -91,6 +90,11 @@ const ALLOW = {
   "adminPerf.js POST /perf/alerts/:id/unhide": { via: "setAlertStatus", auditedIn: "routes/adminPerf.js" },
   // security / system settings (settings history + audit entry in one place)
   "adminSecurity.js PATCH /security/settings": { via: "applySettingsChange", auditedIn: "lib/systemSettingsChange.js" },
+  "adminQueues.js PUT /queues/sla/targets": { via: "applySettingsChange", auditedIn: "lib/systemSettingsChange.js" },
+  // Yönetici bildirimleri: each admin's own bell and preferences, not an action on the platform.
+  "adminNotify.js POST /notify/inbox/read": { reason: "marks the admin's own alerts read; no platform change" },
+  "adminNotify.js PUT /notify/prefs": { reason: "the admin's own alert preferences; no platform change" },
+  "adminNotify.js POST /notify/test": { reason: "sends a test alert to the admin who pressed it; no platform change" },
   "adminSecurity.js POST /security/locks": { via: "locks.startLocks", auditedIn: "lib/systemSettingsChange.js" },
   "adminSecurity.js POST /security/locks/lift": { via: "locks.liftLocks", auditedIn: "lib/systemSettingsChange.js" },
   "adminSecurity.js POST /security/locks/extend": { via: "locks.extendLock", auditedIn: "lib/systemSettingsChange.js" },

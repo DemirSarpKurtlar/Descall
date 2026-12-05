@@ -38,10 +38,17 @@ function browserTz() {
 
 function Switch({ checked, onChange, disabled, label }) {
   return (
-    <label className={`anf-switch${disabled ? " is-disabled" : ""}`}>
-      <input type="checkbox" checked={Boolean(checked)} disabled={disabled} onChange={(e) => onChange(e.target.checked)} aria-label={label} />
+    <button
+      type="button"
+      role="switch"
+      aria-checked={Boolean(checked)}
+      aria-label={label}
+      disabled={disabled}
+      className={`anf-switch${checked ? " is-on" : ""}${disabled ? " is-disabled" : ""}`}
+      onClick={() => onChange(!checked)}
+    >
       <span aria-hidden="true" />
-    </label>
+    </button>
   );
 }
 

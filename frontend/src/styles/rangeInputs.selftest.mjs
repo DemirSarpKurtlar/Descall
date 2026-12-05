@@ -8,7 +8,7 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const root = new URL("..", import.meta.url).pathname;
-const STYLED_CONTAINERS = ["img-crop-zoom", "amp-zoom"];
+const STYLED_CONTAINERS = ["img-crop-zoom", "amp-zoom", "aop-range"];
 
 function walk(dir, out = []) {
   for (const name of readdirSync(dir)) {

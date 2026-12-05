@@ -18,7 +18,7 @@ export const ADMIN_NAV_GROUPS = [
   ["content", ["shop", "shop2", "promo", "specialBadges", "announcements", "serverTranslations", "livepopup", "casino"]],
   // Admin Token (owner only) sits under Güvenlik, like the draft's breadcrumb.
   // Sunucu Ağı (owner only) sits right after Sistem.
-  ["system", ["system", "ops", "nodes", "security", "adminToken", "errors", "voiceQuality", "perf", "audit", "staff"]],
+  ["system", ["system", "nodes", "ops", "security", "adminToken", "errors", "voiceQuality", "perf", "audit", "staff"]],
 ];
 
 const GROUP_LABEL = {

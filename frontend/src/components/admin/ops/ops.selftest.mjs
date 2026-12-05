@@ -153,7 +153,8 @@ for (const f of opsFiles) {
   const system = groups.find((g) => (Array.isArray(g) ? g[0] : g.id) === "system");
   const ids = Array.isArray(system) ? system[1] : system.ids || system.tabs;
   assert.ok(ids.includes("ops"), "ops sits in the Sistem group");
-  assert.equal(ids.indexOf("ops"), ids.indexOf("system") + 1, "ops comes right after Sistem");
+  // Sunucu Ağı (owner only) keeps the slot right after Sistem (adminNodes.selftest); Operasyon follows it.
+  assert.equal(ids.indexOf("ops"), ids.indexOf("nodes") + 1, "ops comes right after Sistem and Sunucu Ağı");
   const perms = read(path.join(backend, "lib/adminPermissions.js"));
   assert.match(perms, /"ops"/, "ops is a grantable section");
 }

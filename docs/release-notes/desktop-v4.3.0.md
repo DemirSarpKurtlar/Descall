@@ -6,3 +6,6 @@
 - Ses kanalı satırı yenilendi (taslak C): kanal satırında içerideki kişilerin avatarları, konuşanın yanında ses dalgası, mikrofon / kulaklık / kamera durumları yuvarlak rozetlerde, CANLI etiketi ve üstüne gelince işlem düğmesi.
 - Mağaza › Setler: 8 yeni set geldi (Derin Işıltı, Kapadokya Şafağı, Kar Feneri, Kiraz Alacası, Lale Çini, Neon Sahil, Piksel Kale, Saat Dişlisi; her biri 9 parça).
 - Mağaza › Setler: aynı anda 2 set satışta, setler 3 haftada bir değişiyor. Kartta kalan süre ve dönem göstergesi var; sıradaki setler sürpriz.
+- Ses odası: yazı kanalından ses kanalına geçerken çıkan koyu blok, video kenarlarındaki beyaz çizgiler ve sol kenardaki açık şerit giderildi.
+- Mağaza envanterinde "Rastgele kombin" artık her basışta farklı bir kombin getiriyor.
+- Yönetici paneli: ses kalitesi, operasyon, yönetici bildirimleri, kuyruk süre hedefleri, KVKK talepleri ve yenilenen işlem kaydı (yalnızca yöneticiler).
