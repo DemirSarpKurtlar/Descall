@@ -4,3 +4,5 @@
 - Sunucuda bir yetkili seni susturunca ya da sağırlaştırınca mikrofon ve kulaklık düğmeleri kilitli (kırmızı, kilit simgeli) görünüyor ve tıklayınca durum değişmiyor; kilit kalkınca mikrofonun eski haline dönüyor. Kendi susturma / sağırlaştırma düğmen kilidin üstünde çalışmaya devam ediyor.
 - Başlık çubuğu artık her ekranda aynı renkte (giriş, açılış, bakım, uygulama kilidi, hata ekranı dahil); pencere arka planı da temayla aynı lacivert.
 - Ses kanalı satırı yenilendi (taslak C): kanal satırında içerideki kişilerin avatarları, konuşanın yanında ses dalgası, mikrofon / kulaklık / kamera durumları yuvarlak rozetlerde, CANLI etiketi ve üstüne gelince işlem düğmesi.
+- Mağaza › Setler: 8 yeni set geldi (Derin Işıltı, Kapadokya Şafağı, Kar Feneri, Kiraz Alacası, Lale Çini, Neon Sahil, Piksel Kale, Saat Dişlisi; her biri 9 parça).
+- Mağaza › Setler: aynı anda 2 set satışta, setler 3 haftada bir değişiyor. Kartta kalan süre ve dönem göstergesi var; sıradaki setler sürpriz.
