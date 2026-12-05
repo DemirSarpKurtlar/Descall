@@ -81,8 +81,8 @@ const KINDS = Object.freeze({
   // İşlem kaydı
   auditAnomaly: { section: "audit", severity: "critical", windowMs: 30 * MIN, push: true, tab: "audit", vars: ["rule", "count"] },
   auditChainBroken: { section: "audit", severity: "critical", windowMs: HOUR, push: true, tab: "audit", vars: [] },
-  // Kişiler / KVKK
-  kvkkRequest: { section: "people", severity: "warning", windowMs: 10 * MIN, push: true, tab: "people", vars: [] },
+  // KVKK talepleri (lib/privacyRequests: an account deletion request)
+  kvkkRequest: { section: "privacyRequests", severity: "warning", windowMs: 10 * MIN, push: true, tab: "privacyRequests", vars: [] },
   // Yöneticiler: the admin whose access changed (sent by name, never by section).
   staffChanged: { section: "overview", audience: "target", severity: "info", windowMs: MIN, push: true, tab: "overview", vars: [] },
   staffAdded: { section: "overview", audience: "target", severity: "info", windowMs: MIN, push: true, tab: "overview", vars: [] },

@@ -352,6 +352,7 @@ jobs:
           node backend/lib/userFeedback.selftest.cjs
           node src/components/admin/reportCase.selftest.mjs
           node backend/lib/adminNotify/rules.selftest.cjs
+          node backend/lib/adminNotify/sweep.selftest.cjs
           node backend/test/adminNotify.integration.test.cjs
           node src/components/admin/notify/adminNotifyModel.selftest.mjs
           node backend/lib/clientIp.selftest.cjs

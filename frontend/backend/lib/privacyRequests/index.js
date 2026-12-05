@@ -54,7 +54,16 @@ function noteExport(args) {
 }
 
 function noteDeletionRequested(args) {
-  run("deletion requested", () => store().recordDeletionRequested(args || {}));
+  run("deletion requested", async () => {
+    const res = await store().recordDeletionRequested(args || {});
+    // KVKK talepleri holders get "new privacy request" (adminNotify kvkkRequest, no names).
+    try {
+      require("../adminNotify").emit("kvkkRequest", {});
+    } catch {
+      /* alerts are best effort */
+    }
+    return res;
+  });
 }
 
 function noteDeletionCancelled(args) {

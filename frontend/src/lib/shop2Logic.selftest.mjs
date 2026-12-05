@@ -446,6 +446,13 @@ console.log(`shop2Logic.selftest ok (${enKeys.length} strings x ${LOCALES.length
   assert.deepEqual(combo, V.randomCombo({ ownedByCat, current: worn, locks: ["banner"], rng: V.seededRandom(7) }), "same seed, same combo");
   assert.ok(Object.entries(combo).some(([c, id]) => worn[c] !== id), "a different look");
   assert.deepEqual(V.randomCombo({ ownedByCat, locks: ["avatar_frame", "avatar_effect", "banner"] }), {}, "everything locked");
+  // Never lands back on the worn look either (a shuffle there leaves nothing pending): many seeds.
+  for (let seed = 1; seed <= 200; seed += 1) {
+    const cur = V.randomCombo({ ownedByCat, current: worn, locks: ["banner"], rng: V.seededRandom(seed) });
+    const next = V.randomCombo({ ownedByCat, current: cur, locks: ["banner"], avoid: [worn], rng: V.seededRandom(seed + 1000) });
+    const same = (a, b) => ["avatar_frame", "avatar_effect"].every((c) => String(a[c] ?? "") === String(b[c] ?? ""));
+    assert.ok(!same(next, cur) && !same(next, worn), `seed ${seed}: differs from the current and the worn look`);
+  }
 
   // Set progress + missing piece hint ("vitrinde 450 D").
   const prog = V.setProgressList([{ key: "a", ownedCount: 8, pieceCount: 9 }, { key: "b", ownedCount: 0, pieceCount: 9 }, { key: "c", ownedCount: 9, pieceCount: 9 }, { key: "d", ownedCount: 4, pieceCount: 9 }]);

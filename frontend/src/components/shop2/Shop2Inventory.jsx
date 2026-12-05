@@ -326,7 +326,7 @@ export default function Shop2Inventory() {
     change((p) => setPending(p, equipped, report.suggestion.category, String(report.suggestion.item.id)), "palette");
   };
   const shuffle = () => {
-    const combo = randomCombo({ ownedByCat, current: effective, locks });
+    const combo = randomCombo({ ownedByCat, current: effective, locks, avoid: [equipped] });
     if (!Object.keys(combo).length) {
       s2.toast(t("shop2.inv.shuffleNone"), { tone: "info" });
       return;

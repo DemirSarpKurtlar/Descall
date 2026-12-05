@@ -503,12 +503,107 @@ function attachOptionalSources(requireFn = require) {
   return attached;
 }
 
+/* ---------------- sweep (sources that are state, not streams) ---------------- */
+
+const SWEEP_MS = 10 * 60 * 1000;
+const CHAIN_EVERY_MS = 60 * 60 * 1000;
+const JOB_FAIL_STREAK = 3;
+let lastChainCheck = 0;
+const jobAlerted = new Map(); // job name -> failure count already alerted
+
+function isLeaderNode() {
+  try {
+    const cluster = require("../cluster");
+    return typeof cluster.isLeader === "function" ? cluster.isLeader() !== false : true;
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Leader-only, every 10 min: overdue queue items (queueOverdue), background jobs failing
+ * JOB_FAIL_STREAK times in a row (jobFailed, once per streak), and once an hour the last
+ * 200 rows of the audit hash chain (auditChainBroken). Every read is best effort.
+ */
+async function sweep({ at = now(), deps: inj = {} } = {}) {
+  if (!enabled() || !isLeaderNode()) return [];
+  const fired = [];
+  const fire = (kind, payload) => {
+    if (emit(kind, payload)) fired.push(kind);
+  };
+  try {
+    const queueSla = inj.queueSla || require("../queueSla");
+    const store = inj.queueSlaStore || require("../queueSlaStore");
+    const cfg = inj.systemConfig || require("../../runtime/sharedState").systemConfig;
+    const res = await store.counts(queueSla.targetsFromConfig(cfg));
+    const overdue = Object.values(res?.queues || {}).reduce((sum, q) => sum + (Number(q?.overdue) || 0), 0);
+    if (overdue > 0) fire("queueOverdue", { count: overdue });
+  } catch {
+    /* queues unreadable: no alert */
+  }
+  try {
+    const ops = inj.opsJobs || require("../opsJobs");
+    for (const job of ops.list({ at })) {
+      const streak = Number(job.consecutiveFailures) || 0;
+      if (streak < JOB_FAIL_STREAK) {
+        jobAlerted.delete(job.name);
+        continue;
+      }
+      if (jobAlerted.get(job.name) === job.failures) continue;
+      jobAlerted.set(job.name, job.failures);
+      fire("jobFailed", { job: String(job.name).slice(0, 60) });
+    }
+  } catch {
+    /* no job registry */
+  }
+  if (at - lastChainCheck >= CHAIN_EVERY_MS) {
+    lastChainCheck = at;
+    try {
+      // Ses kalitesi: link success of the last 2 hours 10+ points under the 24 hours before.
+      const cq = inj.callQuality || require("../callQuality");
+      const res = await cq.store().load({ sinceIso: new Date(at - 26 * 3600e3).toISOString() });
+      if (res?.ready && voiceQualityDropped(res.rows, at, cq.model)) fire("voiceQualityDrop", {});
+    } catch {
+      /* no voice data: no alert */
+    }
+    try {
+      const store = inj.adminAuditStore || require("../adminAuditStore");
+      const chain = await store.verifyChain({ limit: 200 });
+      if (chain?.ready && chain.started && chain.brokenCount > 0) fire("auditChainBroken", {});
+    } catch {
+      /* chain unreadable: no alert */
+    }
+  }
+  return fired;
+}
+
+const VQ_MIN_ATTEMPTS = 30;
+const VQ_DROP_POINTS = 10;
+function voiceQualityDropped(rows, at, model) {
+  const cut = at - 2 * 3600e3;
+  const ms = (r) => Date.parse(r?.hour || "") || 0;
+  const recent = (rows || []).filter((r) => ms(r) >= cut);
+  const base = (rows || []).filter((r) => ms(r) < cut);
+  const a = model.kpisOf(recent);
+  const b = model.kpisOf(base);
+  if (!(a.linkAttempts >= VQ_MIN_ATTEMPTS) || !(b.linkAttempts >= VQ_MIN_ATTEMPTS)) return false;
+  if (a.linkSuccess == null || b.linkSuccess == null) return false;
+  return b.linkSuccess - a.linkSuccess >= VQ_DROP_POINTS;
+}
+
 let started = false;
+let sweepTimer = null;
 function start(ioInstance) {
   if (ioInstance) ioRef = ioInstance;
   if (started) return;
   started = true;
   attachOptionalSources();
+  if (process.env.NODE_ENV !== "test") {
+    sweepTimer = setInterval(() => {
+      sweep().catch(() => {});
+    }, SWEEP_MS);
+    sweepTimer.unref?.();
+  }
 }
 
 function setIo(ioInstance) {
@@ -516,6 +611,11 @@ function setIo(ioInstance) {
 }
 
 /* ---------------- tests ---------------- */
+
+function __resetSweepForTests() {
+  lastChainCheck = 0;
+  jobAlerted.clear();
+}
 
 function __enableForTests(next = {}) {
   forced = true;
@@ -559,7 +659,10 @@ module.exports = {
   noteBreaker,
   attachOptionalSources,
   OPTIONAL_SOURCES,
+  sweep,
+  voiceQualityDropped,
   enabled,
   __enableForTests,
   __disableForTests,
+  __resetSweepForTests,
 };
