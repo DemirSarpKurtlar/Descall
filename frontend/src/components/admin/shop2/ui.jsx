@@ -13,6 +13,7 @@ import { Award, Music, Volume2, X } from "../../ui/Icon.jsx";
 import { RARITY_COLOR, avatarTint, nameOf, sparkPath } from "./shop2Model.js";
 import { placeContextMenu } from "../../../lib/contextMenuPlacement";
 import { focusInitial } from "../../../lib/focusPolicy.js";
+import { initialLetter } from "../../../lib/initials.js";
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -329,7 +330,7 @@ export function Coin({ value, strike = null, size = "md", compact = false }) {
 }
 
 export function UserAv({ name, size = 28, src }) {
-  const letter = String(name || "?").replace(/^@/, "").charAt(0).toLocaleUpperCase("tr-TR") || "?";
+  const letter = initialLetter(name);
   if (src) return <img className="as2-uav" src={src} alt="" style={{ width: size, height: size }} />;
   return (
     <i className="as2-uav" style={{ width: size, height: size, background: avatarTint(name) }} aria-hidden="true">

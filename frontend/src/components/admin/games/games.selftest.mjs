@@ -140,7 +140,7 @@ assert.equal(M.flagDot({ risk: "high" }), "red");
 assert.equal(M.flagDot({ risk: null, frozen: true }), "violet");
 assert.equal(M.anomalyView({ type: "multiTransfer", severity: "high" }).sev, "red");
 assert.equal(M.gradientFor("x"), M.gradientFor("x"));
-assert.equal(M.initialOf({ username: "iremsu" }), "İ");
+assert.equal(M.initialOf({ username: "iremsu" }), "I", "UI locale upper case (English in Node), not Turkish");
 
 /* ---- locales: same keys + placeholders in 7 languages ---- */
 const locDir = join(here, "..", "..", "..", "i18n", "locales");

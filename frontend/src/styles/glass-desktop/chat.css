@@ -257,6 +257,17 @@ html.glass-desktop .composer-send-btn {
   border-color: transparent !important;
 }
 
+/* Friends / DM empty-state CTA on the default themes: white on the logo-blue CTA gradient
+   measured 3.3:1. The brand deepened toward navy keeps white ink >= 4.9:1 (custom accents too). */
+html.glass-desktop[data-theme="dark"] .empty-cta.primary,
+html.glass-desktop[data-theme="light"] .empty-cta.primary,
+html.glass-desktop:not([data-theme]) .empty-cta.primary {
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--g-brand, #587AF6) 80%, #0c1640),
+    color-mix(in srgb, var(--g-brand, #587AF6) 68%, #0c1640)) !important;
+  color: #fff !important;
+}
+
 html.glass-desktop .empty-cta:not(.primary) {
   background: var(--gd-glass-fill) !important;
   color: var(--g-t1) !important;

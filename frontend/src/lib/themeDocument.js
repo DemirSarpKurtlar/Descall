@@ -94,6 +94,31 @@ export function applyInlineAccent(root, accentColor, theme) {
   for (const [prop, value] of Object.entries(glassAccentTokens(accentColor, { light: theme === "light" }))) root.style.setProperty(prop, value);
 }
 
+/**
+ * Whether the active theme paints a light palette. "light" always does; a catalog or shop
+ * theme does when its stylesheet declares `color-scheme: light` on <html>. Components read
+ * the result as `html.theme-light` (set by syncThemePalette), so a light shop theme gets
+ * the same dark ink as the built-in light theme without listing every theme key.
+ */
+export function isLightPalette(theme, root = null, getStyle = typeof getComputedStyle === "function" ? getComputedStyle : null) {
+  if (theme === "light") return true;
+  if (!theme || theme === "dark" || !root || !getStyle) return false;
+  try {
+    return String(getStyle(root)?.colorScheme || "").trim().split(/\s+/)[0] === "light";
+  } catch {
+    return false;
+  }
+}
+
+/** Mirrors the active palette on <html>: class `theme-light` + data-palette="light|dark". */
+export function syncThemePalette(root, theme = root?.getAttribute?.("data-theme")) {
+  if (!root?.classList) return false;
+  const light = isLightPalette(theme, root);
+  root.classList.toggle("theme-light", light);
+  root.setAttribute?.("data-palette", light ? "light" : "dark");
+  return light;
+}
+
 /** Sets data-theme and the accent mode together. Call this everywhere a theme is applied. */
 export function applyDocumentTheme(root, theme, { accentColor } = {}) {
   if (!root) return theme || "dark";
@@ -101,5 +126,6 @@ export function applyDocumentTheme(root, theme, { accentColor } = {}) {
   if (themeAccentAction(next, accentColor) === "clear") clearInlineAccent(root);
   else applyInlineAccent(root, accentColor, next);
   root.setAttribute("data-theme", next);
+  syncThemePalette(root, next);
   return next;
 }

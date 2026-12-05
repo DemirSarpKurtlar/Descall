@@ -1,5 +1,6 @@
 /* Plan row evidence (Taslak B1): the link graph to related accounts and "why this action". */
 import { useId } from "react";
+import { initialLetter } from "../../../lib/initials.js";
 
 const TONE = {
   hot: { line: "rgba(242,63,67,.65)", dash: null, fill: "#3a1d22", stroke: "#f23f43", text: "#ff9a9c", label: "rgba(255,154,156,.92)" },
@@ -8,7 +9,7 @@ const TONE = {
 };
 
 function initial(name) {
-  return String(name || "?").replace(/^@/, "").charAt(0).toLocaleUpperCase("tr-TR") || "?";
+  return initialLetter(name);
 }
 
 export function LinkGraph({ center, links }) {

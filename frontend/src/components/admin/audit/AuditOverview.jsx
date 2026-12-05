@@ -136,7 +136,7 @@ function seriesLabel(key, users, t) {
   return handle(key);
 }
 
-export function ActivityChart({ chart, loading, users, t, locale, onPickHour }) {
+export function ActivityChart({ chart, loading, error = "", users, t, locale, onPickHour }) {
   const buckets = chart?.buckets || [];
   const series = chart?.series || [];
   const max = chartScale(buckets);
@@ -155,7 +155,9 @@ export function ActivityChart({ chart, loading, users, t, locale, onPickHour }) 
     if (i === 23) return { right: 0 };
     return { left: `${((i + 0.5) / 24) * 100}%`, transform: "translateX(-50%)" };
   };
-  const empty = !loading && buckets.every((b) => (b.counts || []).every((x) => !x) && !b.other);
+  // A failed summary is not an empty day: say it could not load instead of "no actions".
+  const failed = !loading && !chart && Boolean(error);
+  const empty = !loading && !failed && buckets.every((b) => (b.counts || []).every((x) => !x) && !b.other);
   return (
     <section className="alg-card alg-chart-card" aria-labelledby="alg-chart-h">
       <h3 id="alg-chart-h">
@@ -176,6 +178,8 @@ export function ActivityChart({ chart, loading, users, t, locale, onPickHour }) 
             <span key={i} className="alg-skel" style={{ height: `${20 + ((i * 37) % 60)}%` }} />
           ))}
         </div>
+      ) : failed ? (
+        <p className="alg-empty-s is-error" role="alert">{t("auditLog.kpi.failed")}</p>
       ) : empty ? (
         <p className="alg-empty-s">{t("auditLog.chart.empty")}</p>
       ) : (

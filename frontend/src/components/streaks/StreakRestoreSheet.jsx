@@ -23,7 +23,7 @@ function nextDay(ymd) {
  * 100 DesCoin, and "Seriyi geri yak · 31 gün". The server decides: free first, then a paid
  * retry only when the person picked DesCoin (restoreDmStreak(peerId, { pay })).
  */
-export default function StreakRestoreSheet({ view, peerName = "", peerId, freeLeft = null, balance = null, now = Date.now(), onDone, restore = restoreDmStreak }) {
+export default function StreakRestoreSheet({ view, peerName = "", peerId, freeLeft = null, plus = false, balance = null, now = Date.now(), onDone, restore = restoreDmStreak }) {
   const { t, locale } = useLocale();
   const hasFree = freeLeft == null || freeLeft > 0;
   const [choice, setChoice] = useState(hasFree ? "free" : "coin");
@@ -117,10 +117,13 @@ export default function StreakRestoreSheet({ view, peerName = "", peerId, freeLe
         <StreakFlame tier={tierFor(n)} size={18} />
         {t("dms.restore.cta", { n })}
       </button>
-      <p className="dms-restore-plus">
-        <Sparkles size={13} />
-        {t("dms.restore.plus")}
-      </p>
+      {/* Members already have the extra restores: no upsell for them. */}
+      {!plus ? (
+        <p className="dms-restore-plus">
+          <Sparkles size={13} />
+          {t("dms.restore.plus")}
+        </p>
+      ) : null}
     </div>
   );
 }

@@ -18,6 +18,7 @@ import { hapticError, hapticSelection, hapticSuccess, hapticWarning } from "../.
 import { framerSpring, REDUCED_MOTION_FADE, SPRINGS } from "../../lib/fluid/springs";
 import { project } from "../../lib/fluid/physics";
 import { trDative, trGenitive } from "../../lib/trSuffix";
+import { confirmMatches } from "../../lib/confirmFold";
 
 /**
  * O3 ownership transfer UI (2.12.2, approved mockup
@@ -188,7 +189,7 @@ export function OwnershipTransferModal({ server, leaveAfter = false, onClose, on
 
   const selected = candidates.find((m) => String(m.userId) === String(selectedId)) || null;
   const targetName = selected ? memberName(selected) : "";
-  const nameMatches = confirmName.trim().toLocaleLowerCase("tr") === serverName.trim().toLocaleLowerCase("tr") && serverName.length > 0;
+  const nameMatches = confirmMatches(confirmName, serverName);
   const canSubmit = Boolean(selected) && nameMatches && (!passwordRequired || password.length > 0) && !busy;
 
   const chipsFor = (m) => {

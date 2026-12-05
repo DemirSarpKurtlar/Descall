@@ -3065,7 +3065,7 @@ export const nested = {
       "coinUsageSide": "**Cara ou coroa**\n\nUso: `/cf 100 cara` · `/cf 100 h` · `/cf 100 coroa` · `/cf 100 t`",
       "dailyAlready": "**Bônus diário** já resgatado hoje.\n\nVolte em cerca de **{hours} h**.\nSaldo: **{balance}**",
       "dailyAlreadyShort": "**Bônus diário** já resgatado hoje.\n\nSaldo: **{balance}**",
-      "dailyAnnounce": "🎁 **@{username}** resgatou o bônus diário!\n\n+**{bonus}** créditos\nSaldo: **{balance}**",
+      "dailyAnnounce": "**@{username}** resgatou o bônus diário!\n\n+**{bonus}** créditos\nSaldo: **{balance}**",
       "dailyClaimed": "**Bônus diário** resgatado!\n\n+**{bonus}** créditos\nSaldo: **{balance}**\n\nVolte amanhã para ganhar mais.",
       "doubleNotEnough": "Créditos insuficientes para dobrar (faltam **{extra}**).",
       "err": {
@@ -3082,7 +3082,7 @@ export const nested = {
         "stand": "STAND não está disponível agora.",
         "unknownAction": "Ação desconhecida."
       },
-      "errorLine": "❌ {error}",
+      "errorLine": "{error}",
       "help": "**Ajuda do Cassino**\n\n{hasUnknown, select, yes {Comando desconhecido: `/{command}`\n\n} other {}}Saldo: **{balance}**\n\n**Jogar**\n`/bj <valor>` — dar as cartas\n`/hit` · `/stand` · `/double`\n`/slot <valor>` — 5 rolos, 10 linhas\n`/cf <valor> [cara|coroa|heads|tails|h|t]` ou `/coinflip`\n`/pay @usuário <valor>` — enviar créditos (`/gonder`, `/send`, `/tip`)\n\n**Info**\n`/credits` · `/top` · `/daily` · `/help`\n\n**Regras**\n• Vença o dealer sem estourar (21)\n• O dealer compra no soft 17\n• Blackjack paga 3:2\n• Slot: o wild substitui símbolos · o scatter paga em qualquer posição e libera giros grátis\n• A moeda paga 1:1 — escolha cara, coroa, heads, h, tails ou t\n• Outras pessoas podem assistir à mesa ao vivo; só você pode jogar nela\n• Bônus diário: **{bonus}** créditos uma vez por dia\n• Saldo inicial: {starting} créditos",
       "insufficient": "Saldo insuficiente.\nVocê tem **{have}** · precisa de **{need}**",
       "jbHint": "Você quis dizer **/bj**?\n\nComece uma mão: `/bj 100`\nTodos os comandos: `/help`",
@@ -3159,10 +3159,10 @@ export const nested = {
       "userDesc": "@usuário, nome de usuário ou ID."
     },
     "poll": {
-      "ended": "📊 A enquete “{question}” terminou",
-      "endedNoVotes": "📊 A enquete “{question}” terminou · Ninguém votou",
-      "endedTie": "📊 A enquete “{question}” terminou · Empate: {winners} ({percent}%)",
-      "endedWinner": "📊 A enquete “{question}” terminou · Vencedora: {winner} ({percent}%)",
+      "ended": "A enquete “{question}” terminou",
+      "endedNoVotes": "A enquete “{question}” terminou · Ninguém votou",
+      "endedTie": "A enquete “{question}” terminou · Empate: {winners} ({percent}%)",
+      "endedWinner": "A enquete “{question}” terminou · Vencedora: {winner} ({percent}%)",
       "err": {
         "BAD_POLL": "Faltam os detalhes da enquete.",
         "BAD_QUESTION": "Escreva uma pergunta.",
@@ -3170,7 +3170,7 @@ export const nested = {
         "TOO_FEW_OPTIONS": "Adicione pelo menos 2 opções.",
         "TOO_MANY_OPTIONS": "Você pode adicionar até 10 opções."
       },
-      "fallbackTitle": "📊 Enquete: {question}",
+      "fallbackTitle": "Enquete: {question}",
       "updateToVote": "Atualize o Descall para votar"
     },
     "report": {
@@ -4477,11 +4477,11 @@ export const nested = {
         "ae": "Bora pra call hoje à noite, quem topa?",
         "bgAbout": "Coruja noturna. Na call quase toda noite, sessão de filme nos fins de semana.",
         "bub1": "Sessão de filme hoje?",
-        "bub2": "Sim! Entra na call às nove 🎬",
+        "bub2": "Sim! Entra na call às nove",
         "bub3": "A pipoca é por minha conta.",
         "name": "Filme às nove, não esquece.",
-        "rx": "Aquela cena final foi lendária, todo mundo de pé 👏",
-        "theme1": "Vi o tema novo, ficou lindo 😍",
+        "rx": "Aquela cena final foi lendária, todo mundo de pé",
+        "theme1": "Vi o tema novo, ficou lindo",
         "theme2": "Tema novo! Ele flutua devagar no fundo",
         "theme3": "Acho que vou pegar também",
         "ty1": "Qual filme a gente vai colocar?",
@@ -8068,6 +8068,7 @@ export const phrases = {
   "Enter your username or email. We’ll send a 6-digit code to the email on your account.": "Digite seu nome de usuário ou e-mail. Vamos enviar um código de 6 dígitos para o e-mail da sua conta.",
   "Equip": "Equipar",
   "Equip now": "Equipar agora",
+  "Could not equip the gift. You can equip it later from the Shop.": "Não foi possível equipar o presente. Você pode equipá-lo depois pela Loja.",
   "Equipped": "Equipado",
   "Error": "Erro",
   "Error Details": "Detalhes do erro",

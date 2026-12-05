@@ -1,7 +1,8 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { attachDmStreakSocket, refreshDmStreaks, resetDmStreaks } from "./lib/dmStreakStore";
 import { pokePreviewToken } from "./lib/listPreview";
-import { notePokeRefused, clearPoke, _resetPokeState } from "./components/streaks/pokeState.js";
+import { notePokeRefused, clearPoke, confirmPoke, pendingPokePeer, _resetPokeState } from "./components/streaks/pokeState.js";
+import { syncThemePalette } from "./lib/themeDocument";
 import { mmss } from "./components/streaks/streakUi.js";
 import ReengageBridge from "./components/reengage/ReengageBridge.jsx";
 import VoiceStabilityLayer from "./components/voice/VoiceStabilityLayer.jsx";
@@ -1408,7 +1409,10 @@ export default function App() {
         window.setTimeout(() => root.classList.remove("theme-crossfade"), 320);
       }
     } catch {
-      if (themeKey) document.documentElement.setAttribute("data-theme", themeKey);
+      if (themeKey) {
+        document.documentElement.setAttribute("data-theme", themeKey);
+        syncThemePalette(document.documentElement, themeKey);
+      }
     }
   }, [me, me?.equippedTheme?.theme_key]);
 
@@ -2390,7 +2394,10 @@ export default function App() {
 
     socket.on("dm:error", ({ message, tempId, toUserId, messageId, code, poke, retryAfterMs } = {}) => {
       // DM serisi "Dürt" refusals carry a code and no message (components/streaks/pokeState.js).
-      if (poke) {
+      // A refusal for a pending poke's tempId counts too (an older server may omit poke: true);
+      // only POKE_RATE_LIMITED starts the 5 minute cooldown.
+      if (poke || pendingPokePeer(tempId)) {
+        toUserId = toUserId || pendingPokePeer(tempId);
         if (code === "POKE_RATE_LIMITED") {
           notePokeRefused(toUserId, retryAfterMs);
           toast(t("dms.poke.errRate", { time: mmss(retryAfterMs) }), "info");
@@ -2489,6 +2496,12 @@ export default function App() {
           }
         : message;
       const ts = normalizedMsg.timestamp || new Date().toISOString();
+      // My poke was stored: only now does the 5 minute "Dürt" cooldown start.
+      if (normalizedMsg.mediaType === "poke" || normalizedMsg.media_type === "poke") {
+        const f = normalizedMsg.from;
+        const fromId = String((f && typeof f === "object" ? f.id : f) || normalizedMsg.fromUserId || "");
+        if (fromId && fromId === String(myIdRef.current || "")) confirmPoke(convWith, Date.parse(ts) || Date.now());
+      }
       const previewText = previewMediaBody(normalizedMsg, t);
       setDmLastActivity((prev) => ({ ...prev, [convWith]: ts }));
       if (previewText) setDmPreviews((prev) => ({ ...prev, [convWith]: previewText }));

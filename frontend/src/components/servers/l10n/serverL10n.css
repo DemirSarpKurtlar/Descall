@@ -19,7 +19,14 @@
   user-select: none;
 }
 .sl10n-mark svg { flex: none; opacity: 0.9; }
-.sl10n-mark.is-subtle { background: transparent; border-color: rgba(185, 198, 255, 0.28); color: rgba(220, 228, 255, 0.72); }
+.sl10n-mark.is-subtle { background: transparent; border-color: rgba(185, 198, 255, 0.28); color: rgba(220, 228, 255, 0.84); }
+/* Light palettes: the pale chip ink (#b9c6ff) fell to 4.18:1 and below on light surfaces.
+   Deep blue ink on the same tint is >= 7:1; the subtle variant >= 8:1. */
+:is(html[data-theme="light"], html.theme-light) .sl10n-mark { color: #2440B8; border-color: rgba(36, 64, 184, 0.36); background: rgba(88, 122, 245, 0.12); }
+:is(html[data-theme="light"], html.theme-light) .sl10n-mark.is-subtle { color: #3C4C7E; border-color: rgba(60, 76, 126, 0.3); background: transparent; }
+:is(html[data-theme="light"], html.theme-light) .sl10n-mark-btn:hover { color: #1B3399; background: rgba(88, 122, 245, 0.2); }
+:is(html[data-theme="light"], html.theme-light) .sl10n-toggle { color: #2440B8; }
+:is(html[data-theme="light"], html.theme-light) .sl10n-toggle:hover { color: #1B3399; }
 
 .sl10n-toggle {
   appearance: none;

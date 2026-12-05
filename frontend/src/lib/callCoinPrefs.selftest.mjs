@@ -26,6 +26,8 @@ import {
   splitDuration,
   activeMinutes,
   countdownParts,
+  shouldCloseSheet,
+  sheetDragOffset,
   absoluteAssetUrl,
   groupWalletEntries,
   requestShopFocus,
@@ -235,6 +237,20 @@ assert.match(css, /\.ccset-lab \{[^}]*flex-wrap: wrap/);
 // No emoji anywhere in the new UI source.
 for (const f of ["components/descoin/CallCoinSummary.jsx", "components/descoin/CallCoinSummaryHost.jsx", "components/descoin/WalletHistoryDrawer.jsx", "components/descoin/callCoinIcons.jsx", "components/settings/WalletSettingsTab.jsx", "lib/callCoinPrefs.js", "styles/call-coin-summary.css"]) {
   assert.doesNotMatch(read(f), EMOJI, `${f}: emoji`);
+}
+
+// Bottom sheet drag-to-close: 80 px down, or a fast flick; up never closes.
+assert.equal(shouldCloseSheet(80, 0), true);
+assert.equal(shouldCloseSheet(79, 0), false);
+assert.equal(shouldCloseSheet(30, 0.8), true);
+assert.equal(shouldCloseSheet(10, 2), false, "a tap-sized move is not a flick");
+assert.equal(shouldCloseSheet(-200, 3), false);
+assert.equal(sheetDragOffset(50), 50);
+assert.ok(sheetDragOffset(-400) >= -24 && sheetDragOffset(-400) < 0, "upward drag is capped");
+{
+  const src = read("components/descoin/CallCoinSummary.jsx");
+  assert.match(src, /onPointerDown=\{onGrabDown\}/, "the sheet handle starts the drag");
+  assert.match(src, /shouldCloseSheet\(/, "release uses the shared rule");
 }
 
 console.log("callCoinPrefs.selftest ok");

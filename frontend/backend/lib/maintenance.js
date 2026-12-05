@@ -213,7 +213,18 @@ function buildSummary(rows, { now = Date.now(), recentlyActiveUsers = null } = {
   return out;
 }
 
+/**
+ * The typed cancel confirmation: "İPTAL" (Turkish UI) or "CANCEL" (other
+ * languages), in any case and with or without the dotted / dotless I
+ * ("IPTAL", "iptal", "ıptal" all count). Mirror of src/lib/maintenance.js.
+ */
+function isCancelConfirm(word) {
+  const w = String(word ?? "").normalize("NFC").trim().replace(/[İIı]/g, "i").toLowerCase().replace(/̇/g, "");
+  return w === "iptal" || w === "cancel";
+}
+
 module.exports = {
+  isCancelConfirm,
   PLATFORMS,
   KINDS,
   ANNOUNCE_OPTIONS,

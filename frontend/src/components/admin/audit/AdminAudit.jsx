@@ -458,6 +458,7 @@ export default function AdminAudit({ socket, onGoto, initialQuery = null }) {
         <ActivityChart
           chart={sum?.chart}
           loading={summary.loading}
+          error={summary.err || (!summary.loading && !sum ? t("auditLog.kpi.failed") : "")}
           users={users}
           t={t}
           locale={locale}

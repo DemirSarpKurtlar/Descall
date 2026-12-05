@@ -17,6 +17,7 @@
  */
 
 import { nativePlatform, safeAvatarUrl } from "./nativeIntents.js";
+import { upperForLocale } from "./initials.js";
 
 export const WIDGET_KINDS = Object.freeze(["friends", "unread", "voice", "call"]);
 export const MAX_FAVORITES = 8;
@@ -52,7 +53,7 @@ export function initialsOf(name) {
     .filter(Boolean);
   if (!parts.length) return "?";
   const out = parts[0][0] + (parts.length > 1 ? parts[1][0] : "");
-  return out.toLocaleUpperCase("tr-TR");
+  return upperForLocale(out);
 }
 
 function personOf(u) {

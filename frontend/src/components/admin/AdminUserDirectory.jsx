@@ -111,7 +111,11 @@ export default function AdminUserDirectory({ onOpenPerson }) {
     return () => clearTimeout(handle);
   }, [draft]);
 
+  // Only the latest request may write: a slow answer for an older search
+  // ("al") must not replace the list of a newer one ("ali").
+  const loadSeqRef = useRef(0);
   const load = useCallback(async () => {
+    const seq = ++loadSeqRef.current;
     setLoading(true);
     setError("");
     try {
@@ -123,11 +127,13 @@ export default function AdminUserDirectory({ onOpenPerson }) {
       });
       if (query) params.set("q", query);
       const next = await adminFetch(`/directory?${params.toString()}`);
+      if (seq !== loadSeqRef.current) return;
       setData(next);
     } catch (err) {
+      if (seq !== loadSeqRef.current) return;
       setError(err?.message || t("admin.directoryLoadError"));
     } finally {
-      setLoading(false);
+      if (seq === loadSeqRef.current) setLoading(false);
     }
   }, [page, sort, filter, query, t]);
 

@@ -19,7 +19,7 @@ assert(/\.mt-banner\{[^}]*rgba\(74,56,30,\.95\)/.test(css), "banner keeps its op
 assert(/@media \(max-width:640px\)\{[\s\S]*\.mt-two\{grid-template-columns:1fr/.test(css), "date fields stack on phones");
 assert(/@media \(max-width:640px\)\{[\s\S]*\.mt-in\{height:44px;font-size:16px/.test(css), "44pt touch fields, 16px text (no iOS zoom)");
 assert(/@media \(max-width:900px\)\{\s*\.mt-grid\{grid-template-columns:1fr/.test(css), "single column below 900px");
-assert(/toLocaleUpperCase\("tr-TR"\) !== "İPTAL"/.test(tab), "cancel button waits for İPTAL");
+assert(/!isCancelConfirm\(cancelWord\)/.test(tab), "cancel button waits for İPTAL (IPTAL / iptal accepted, lib/maintenance isCancelConfirm)");
 assert(/maint\.cancelReason/.test(tab), "optional reason field");
 assert(/s\.nextStartsAt \?/.test(tab) && /s\.monthDowntimeMs \?/.test(tab) && /s\.recentlyActiveUsers \?/.test(tab), "cards only with data");
 for (const src of [tab, ui, gate]) assert(!/status\.descall/i.test(src), "no fake status page");

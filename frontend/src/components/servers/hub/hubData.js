@@ -1,6 +1,7 @@
 /* Pure helpers for the server sheets (no React). Tested by serverHub.selftest.mjs.
  * Text helpers take `f(key, vars)` from useSvh() (catalog keys svh.<key>). */
 import { formatDate } from "../../../i18n/format.js";
+import { confirmMatches } from "../../../lib/confirmFold.js";
 
 export const ROLE_SWATCHES = ["#ff6b6b", "#f5b942", "#5ad19a", "#1AA6B7", "#5b8cff", "#9B5DE5", "#E8457A"];
 
@@ -300,8 +301,7 @@ export function vanityValid(slug) {
   return /^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/.test(String(slug || ""));
 }
 
-/** Same rule as the backend's confirmName check (cleanName + toLowerCase), so the green tick never lies. */
+/** Same rule as the backend's confirmName check (lib/confirmFold), so the green tick never lies. */
 export function confirmNameMatches(typed, name) {
-  const c = (v) => String(v || "").trim().replace(/\s+/g, " ").toLowerCase();
-  return c(typed).length > 0 && c(typed) === c(name);
+  return confirmMatches(typed, name);
 }

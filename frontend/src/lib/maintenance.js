@@ -12,6 +12,15 @@ export const TRT_OFFSET_MS = 3 * 3600_000;
 export const TRT_TIME_ZONE = "Europe/Istanbul";
 export const PLATFORMS = ["web", "electron", "ios", "android"];
 
+/**
+ * The typed cancel confirmation: "İPTAL" or "CANCEL", any case, dotted or
+ * dotless I ("IPTAL", "iptal", "ıptal"). Same rule as backend isCancelConfirm.
+ */
+export function isCancelConfirm(word) {
+  const w = String(word ?? "").normalize("NFC").trim().replace(/[İIı]/g, "i").toLowerCase().replace(/̇/g, "");
+  return w === "iptal" || w === "cancel";
+}
+
 const pad = (n) => String(n).padStart(2, "0");
 
 function trtParts(value) {

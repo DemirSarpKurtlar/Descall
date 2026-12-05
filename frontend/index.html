@@ -9,8 +9,15 @@
         try {
           var raw = localStorage.getItem("descall_user_settings") || localStorage.getItem("descall_settings") || "{}";
           var settings = JSON.parse(raw);
-          var theme = settings.premiumThemeKey || (settings.darkMode === false ? "light" : "dark");
+          /* themeMode "auto" follows the system (same rule as appearancePrefs resolveBaseTheme). */
+          var mode = settings.themeMode;
+          var base = mode === "light" ? "light" : mode === "dark" ? "dark" : mode === "auto"
+            ? (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark")
+            : (settings.darkMode === false ? "light" : "dark");
+          var theme = settings.premiumThemeKey || base;
           if (theme) document.documentElement.setAttribute("data-theme", theme);
+          /* Palette marker (lib/themeDocument syncThemePalette refines it once the CSS is in). */
+          if (theme === "light") document.documentElement.classList.add("theme-light");
           var accent = settings.accentColor;
           if (accent && !settings.premiumThemeKey && /^#[0-9A-Fa-f]{6}$/.test(String(accent)) && !/^#587AF[56]$/i.test(String(accent))) {
             var root = document.documentElement.style;

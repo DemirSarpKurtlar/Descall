@@ -10,6 +10,7 @@ import {
 } from "../../ui/Icon.jsx";
 import { ACTION_META, actionLabelParts, joinLabel } from "./agentOpsModel.js";
 import { ADMIN_MODAL_FOCUS } from "../../../lib/focusPolicy.js";
+import { initialLetter } from "../../../lib/initials.js";
 
 const ICONS = {
   ban: Ban, timer: Timer, logout: LogOut, unlock: Unlock, coin: Coins, badge: CheckCircle, award: Award, gift: Gift,
@@ -42,7 +43,7 @@ function hash(s) {
 
 /** Rounded-square avatar: the photo when there is one, else the initial on a gradient. */
 export function AgoAvatar({ name, url, size = "sm", seed }) {
-  const letter = String(name || "?").replace(/^@/, "").charAt(0).toLocaleUpperCase("tr-TR") || "?";
+  const letter = initialLetter(name);
   const style = url ? undefined : { background: GRADIENTS[hash(seed || name) % GRADIENTS.length] };
   return (
     <span className={`ago-ava is-${size}`} style={style} aria-hidden="true">

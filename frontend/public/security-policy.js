@@ -21,7 +21,7 @@ export const PC_NODE_WS_ORIGIN = "wss://pc.descall.com";
  */
 export const INLINE_SCRIPT_HASHES = [
   // @csp-hashes-start
-  "sha256-hW6e7vZQr0DeTAluM4bI22reVfsLuMGI8T/B5r6aEGY=",
+  "sha256-n7ju6wg+WUmrQe+PHW77lwYvwcR7RvS37SwMceKqWoI=",
   "sha256-UyceTnsM/vydDNIbzHC01J8sc4AbqopRyDBIyt8XrQw=",
   "sha256-KaoFSX3TCKiHgad1CVsr8xoDclCAffaQrQtErU7iRqc=",
   "sha256-Ouaw00UycW8t8qgZ+bBrFICwR2jx13+mxHhoPZ24Gy0=",
