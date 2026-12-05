@@ -112,6 +112,17 @@ for (const [name, serverVoice] of Object.entries(cases)) {
   assert.match(joined, /class="server-voice-dock"/);
   assert.equal(/conv-start is-voice/.test(joined), false);
 }
+// Connected to a stage elsewhere, looking at an empty voice room: the room is still a
+// voice room (no "in stage" count, no audience hint, voice icon).
+{
+  const inStage = { ...base, voiceStatesByServer: {}, isInVoice: true, activeChannelId: "c-stage", channelType: "stage", stageRole: "audience" };
+  const html = render({ channel, server, me, serverVoice: inStage });
+  assert.match(html, /Join to talk, no ringing, drop in anytime\./, "voice room keeps the voice hint while you are on a stage");
+  assert.equal(/Join as audience/.test(html), false, "no stage hint on a voice room");
+  // In the stage itself the stage hint stays.
+  const stageHtml = render({ channel: { id: "c-stage", name: "Stage", type: "stage" }, server, me, serverVoice: { ...base, voiceStatesByServer: {} } });
+  assert.match(stageHtml, /Join as audience, then request to speak\./);
+}
 // Localized server content (Dec 2026): the empty room shows the channel name in the
 // reader's language, like the channel list and the chat header (channelDisplayName).
 {

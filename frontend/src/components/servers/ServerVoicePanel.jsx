@@ -753,7 +753,9 @@ export default function ServerVoicePanel({
   const inThis =
     serverVoice?.isInVoice &&
     serverVoice.activeChannelId === channel?.id;
-  const isStage = channel?.type === "stage" || serverVoice?.channelType === "stage";
+  // serverVoice.channelType is the channel you are connected to: it only speaks for this
+  // view while you are in it (connected to a stage and looking at a voice room = voice).
+  const isStage = channel?.type === "stage" || Boolean(inThis && serverVoice?.channelType === "stage");
   const isStageSpeaker = !isStage || serverVoice?.stageRole === "speaker";
   const state =
     serverVoice?.voiceStatesByServer?.[server?.id]?.[channel?.id] || null;
