@@ -33,4 +33,16 @@ assert.match(
   /html\.glass-desktop \.conv-row-top \.dm-name,\s*html\.glass-desktop \.conv-row-top \.group-name\s*\{[^}]*min-width:\s*0;[^}]*text-overflow:\s*ellipsis;[^}]*white-space:\s*nowrap/
 );
 
+// Time column (night bug hunt): it grows with longer labels ("Yesterday", "21 de nov.",
+// "Gestern") instead of a fixed 44 / 52px box that cut them to "Yesterd".
+for (const rule of [
+  css.match(/\n\.conv-row-meta \{[^}]*\}/)?.[0] || "",
+  css.match(/html\.glass-desktop \.conv-row-meta \{[^}]*\}/)?.[0] || "",
+]) {
+  assert.ok(rule, "conv-row-meta rule present");
+  assert.doesNotMatch(rule, /(?:^|[\s;{])width:\s*\d+px/, `fixed width: ${rule}`);
+  const max = Number((rule.match(/max-width:\s*(\d+)px/) || [])[1]);
+  assert.ok(max >= 80, `time column can grow to fit "Yesterday" (${max}px)`);
+}
+
 console.log("conv-rows.selftest ok");

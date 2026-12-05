@@ -112,6 +112,38 @@ async function run() {
   h = harness(fakeDb({ rpc: { dm_streak_note: async () => ({ data: { ...noted, milestone: 3, count: 3 }, error: null }) } }), { opts: { rewardsOn: async () => false } });
   await S.noteMessage({ from: A, to: B }, h.opts);
   assert.strictEqual(h.credits.length, 0);
+  {
+    const cel = h.emits.filter((e) => e.ev === "dm:streak:milestone");
+    assert.strictEqual(cel.length, 2, "the milestone is still celebrated");
+    assert.ok(cel.every((e) => !e.p.reward && !e.p.plannedReward), "rewards off: the celebration shows no DesCoin");
+  }
+  // Paid milestone: the celebration carries the reward.
+  S._reset();
+  h = harness(fakeDb({ rpc: { dm_streak_note: async () => ({ data: { ...noted, milestone: 3, count: 3 }, error: null }) } }));
+  await S.noteMessage({ from: A, to: B }, h.opts);
+  assert.deepStrictEqual(h.emits.filter((e) => e.ev === "dm:streak:milestone").map((e) => [e.p.reward, e.p.plannedReward]), [[10, 10], [10, 10]]);
+  // A frozen wallet gets no coins and the celebration says none; the friend still gets theirs.
+  S._reset();
+  h = harness(fakeDb({ rpc: { dm_streak_note: async () => ({ data: { ...noted, milestone: 3, count: 3 }, error: null }) } }));
+  h.opts.descoin = {
+    ...h.opts.descoin,
+    creditIdempotent: async (uid, amount) => {
+      if (uid === A) throw Object.assign(new Error("WALLET_FROZEN"), { code: "WALLET_FROZEN" });
+      return { credited: amount, balance: 1000 };
+    },
+  };
+  await S.noteMessage({ from: A, to: B }, h.opts);
+  {
+    const byUser = Object.fromEntries(h.emits.filter((e) => e.ev === "dm:streak:milestone").map((e) => [e.uid, e.p]));
+    assert.deepStrictEqual([byUser[A].reward, byUser[A].plannedReward], [0, 0], "frozen: no +10 DesCoin shown");
+    assert.deepStrictEqual([byUser[B].reward, byUser[B].plannedReward], [10, 10]);
+  }
+  // Idempotent replay (already paid before): credited 0, the reward is still the one they got.
+  S._reset();
+  h = harness(fakeDb({ rpc: { dm_streak_note: async () => ({ data: { ...noted, milestone: 3, count: 3 }, error: null }) } }));
+  h.opts.descoin = { ...h.opts.descoin, creditIdempotent: async () => ({ credited: 0, balance: 1000 }) };
+  await S.noteMessage({ from: A, to: B }, h.opts);
+  assert.ok(h.emits.filter((e) => e.ev === "dm:streak:milestone").every((e) => e.p.reward === 0 && e.p.plannedReward === 10));
 
   // Poke gap.
   S._reset();

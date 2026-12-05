@@ -220,8 +220,10 @@ html.descall-popout .app-main-slot { grid-column: 1 / -1; width: 100%; max-width
 .pp-tile:active { transform: scale(0.98); }
 .pp-tile:focus-visible { outline: 2px solid rgba(88, 122, 246, 0.8); outline-offset: 2px; }
 .pp-tile-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
-.pp-tile-name { font-size: var(--fs-15); font-weight: 650; }
-.pp-tile-desc { font-size: var(--fs-12); opacity: 0.62; line-height: 1.35; }
+.pp-tile { min-width: 0; }
+/* One long word (German "Benachrichtigungen", "Benachrichtigungsprofile") is wider than a 160 px phone tile: hyphenate (html lang follows the UI language), else break. */
+.pp-tile-name { font-size: var(--fs-15); font-weight: 650; overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto; }
+.pp-tile-desc { font-size: var(--fs-12); opacity: 0.62; line-height: 1.35; overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto; }
 .pp-tile-foot { margin-top: auto; padding-top: 10px; display: flex; flex-direction: column; gap: 6px; font-size: var(--fs-12); }
 .pp-tile-foot > .tnum, .pp-tile-why { opacity: 0.82; }
 .pp-tile-why { display: flex; align-items: flex-start; gap: 5px; line-height: 1.35; }

@@ -211,7 +211,8 @@ export const SHOP2_DE = {
     "wishlist_remove": "{name} von der Wunschliste entfernt",
     "lock": "{name} im Schaufenster gesperrt",
     "unlock": "{name} entsperrt",
-    "outfit_apply": "Gespeicherten Look angelegt"
+    "outfit_apply": "Gespeicherten Look angelegt",
+    "look_apply": "Look aktualisiert"
   },
   "sets": {
     "switch": "Sets",

@@ -28,6 +28,14 @@ const REASONS = new Set([
   "bug_bounty_revoke",
   "promo",
   "premium_gift",
+  "referral_milestone",
+  "referral_revoke",
+  "reengage_task",
+  "winback_gift",
+  "winback_call",
+  "dm_streak_milestone",
+  "dm_streak_restore",
+  "reconcile_adjust",
 ]);
 
 export default function WalletHistoryDrawer({ open, receipt = null, sessionId = null, onClose, load, entries: given }) {

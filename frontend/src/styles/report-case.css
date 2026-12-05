@@ -73,11 +73,40 @@
 .rc-muted { margin: 0; font-size: 12px; color: var(--adm-t3, rgba(244, 246, 251, 0.5)); }
 .rc-err { font-size: 12px; color: #fca5a5; }
 
+/* Raporlar buttons (Reddet / Sustur / Yasakla / Dosyayı aç) and the success line: .dossier-act and
+   .dossier-ok lost every rule in the dossier remake (Nov 2026), so they rendered as bare text. */
+.reports-suite .dossier-act {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  font-size: var(--fs-12);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  color: var(--adm-t1, #f4f6fb);
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+.reports-suite .dossier-act:hover:not(:disabled) { background: rgba(255, 255, 255, 0.11); }
+.reports-suite .dossier-act.amber { color: #fcd34d; background: rgba(251, 191, 36, 0.1); box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.25); }
+.reports-suite .dossier-act.red { color: #fca5a5; background: rgba(242, 63, 67, 0.12); box-shadow: inset 0 0 0 1px rgba(242, 63, 67, 0.3); }
+.reports-suite .dossier-act:disabled { opacity: 0.5; cursor: default; }
+.reports-suite .dossier-act:focus-visible { outline: 2px solid rgba(var(--adm-brand, 99, 102, 241), 0.8); outline-offset: 2px; }
+.reports-suite .report-group header .dossier-act { flex: none; }
+.reports-suite .dossier-ok { margin: 0 0 10px; padding: 9px 12px; border-radius: 10px; font-size: var(--fs-13); color: #6ee7b7; background: rgba(52, 211, 153, 0.1); box-shadow: inset 0 0 0 1px rgba(52, 211, 153, 0.25); }
+html.a11y-solid .reports-suite .dossier-act { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22); }
+
 @media (max-width: 720px) {
   .rc-seg,
   .rc-chip,
   .rc-tl-toggle,
-  .rc-btn { min-height: 44px; }
+  .rc-btn,
+  .reports-suite .dossier-act { min-height: 44px; }
   .rc-filter { display: flex; width: auto; align-self: stretch; }
   .rc-seg { flex: 1; padding: 0 6px; font-size: 12px; }
 }

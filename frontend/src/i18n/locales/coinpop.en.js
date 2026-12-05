@@ -128,6 +128,14 @@ export const COINPOP_EN = {
       "bug_bounty_revoke": "Bug bounty taken back",
       "promo": "Promo code",
       "premium_gift": "Descall+ gift",
+      "referral_milestone": "Invite milestone reward",
+      "referral_revoke": "Invite reward taken back",
+      "reengage_task": "Daily task",
+      "winback_gift": "Welcome back gift",
+      "winback_call": "Reunion call reward",
+      "dm_streak_milestone": "DM streak reward",
+      "dm_streak_restore": "Streak restore",
+      "reconcile_adjust": "Balance correction",
       "other": "Other"
     },
     "shop2": {

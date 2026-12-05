@@ -15,6 +15,7 @@ import { CountryBadge } from "../shop/CountryFlag";
 import { getPresenceStatus, STATUS_META, isVisiblyOnline } from "../../lib/presence";
 import { resolveDisplayName } from "../../lib/userProfile";
 import { useT } from "../../context/LocaleContext";
+import { foldTr } from "../../lib/friendFilter.js";
 import { useToast } from "../../context/ToastContext";
 import {
   getServerMembers,
@@ -223,7 +224,7 @@ export default function ServerMembersPanel({
   }, [menu]);
 
   const decorated = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = foldTr(query.trim().replace(/^@/, ""));
     return (members || [])
       .map((m) => {
         const user = {
@@ -253,8 +254,8 @@ export default function ServerMembersPanel({
       .filter((m) => {
         if (!q) return true;
         return (
-          m._name.toLowerCase().includes(q) ||
-          String(m.username || "").toLowerCase().includes(q)
+          foldTr(m._name).includes(q) ||
+          foldTr(m.username).includes(q)
         );
       });
   }, [members, onlineUsers, query, roles]);

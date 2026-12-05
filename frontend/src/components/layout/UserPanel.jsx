@@ -1476,8 +1476,8 @@ const UserPanel = forwardRef(function UserPanel({
                   {t("Interface font: Inter, SIL Open Font License 1.1.")}
                 </div>
                 <div className="licenses-item">
-                  <strong>Lucide</strong>
-                  {t("Icons: Lucide, ISC licence.")}
+                  <strong>Phosphor</strong>
+                  {t("Icons: Phosphor Icons, MIT licence.")}
                 </div>
               </div>
             </section>

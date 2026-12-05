@@ -76,3 +76,38 @@ html.glass-ui[data-theme="light"] .g-invite-btn:not(.is-primary) {
   box-shadow: none;
   color: #3D5BD9;
 }
+
+/* Etkinlik tab: the status card, the "visible to" chip and the Friends /
+   History segment were white 6-14% fills, invisible on the light frost (no
+   card, no track, no selected pill). Same light card / fill tokens as the
+   rest of the light scheme. */
+html.glass-ui[data-theme="light"] .app-root.g-shell[data-view="activity"] .g-activity-status,
+html.glass-ui[data-theme="light"] .app-root.g-shell[data-view="activity"] .activity-current-card {
+  background: var(--g-chip-bg);
+  box-shadow: inset 0 0 0 0.5px var(--g-hair), 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+
+html.glass-ui[data-theme="light"] .app-root.g-shell[data-view="activity"] .g-activity-vis,
+html.glass-ui[data-theme="light"] .app-root.g-shell[data-view="activity"] .g-activity-seg {
+  background: var(--g-fill);
+  box-shadow: inset 0 0 0 0.5px var(--g-fill-hair);
+}
+
+html.glass-ui[data-theme="light"] .app-root.g-shell[data-view="activity"] .g-activity-seg button.on {
+  background: var(--g-solid-heavy);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.10), inset 0 0 0 0.5px var(--g-hair);
+  color: var(--g-t1);
+}
+
+/* Aramalar: unselected filter chips and the quick dial / row call buttons
+   kept the dark white 7-8% fill and read as bare text / bare icons. */
+html.glass-ui[data-theme="light"] .g-call-chips .calls-filter-chip:not(.active) {
+  background: var(--g-fill);
+  box-shadow: inset 0 0 0 0.5px var(--g-fill-hair);
+}
+
+html.glass-ui[data-theme="light"] .g-calls .calls-icon-btn,
+html.glass-ui[data-theme="light"] .g-calls .calls-icon-btn.is-video {
+  background: rgba(118, 118, 128, 0.12);
+  box-shadow: none;
+}

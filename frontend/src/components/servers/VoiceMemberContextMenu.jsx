@@ -16,6 +16,7 @@ import {
   Volume2,
 } from "../ui/Icon.jsx";
 import { useT } from "../../context/LocaleContext";
+import { channelDisplayName } from "../../lib/serverL10n.js";
 import { useToast } from "../../context/ToastContext";
 import { resolveDisplayName } from "../../lib/userProfile";
 import { userTextLang } from "../../lib/userTextLang";
@@ -271,7 +272,7 @@ export default function VoiceMemberContextMenu({
       {currentChannel ? (
         <div className="server-voice-move-current" aria-disabled="true">
           <Volume2 size={13} aria-hidden />
-          <span className="server-voice-menu-grow">{currentChannel.name}</span>
+          <span className="server-voice-menu-grow">{channelDisplayName(currentChannel)}</span>
           <small>{t("svoice.currentChannel")}</small>
         </div>
       ) : null}
@@ -288,7 +289,7 @@ export default function VoiceMemberContextMenu({
               onClick={modAction(() => serverVoice?.moveMember?.(serverId, user.id, channelId, c.id))}
             >
               {c.type === "stage" ? <Radio size={14} /> : <Volume2 size={14} />}
-              <span className="server-voice-menu-grow">{c.name}</span>
+              <span className="server-voice-menu-grow">{channelDisplayName(c)}</span>
             </button>
           ))
         )}

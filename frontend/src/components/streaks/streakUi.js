@@ -43,6 +43,54 @@ export function dayFraction(ms) {
 /** Where the risk zone starts on the day track (20:00 = 0.8333). */
 export const RISK_FRACTION = RISK_HOUR / 24;
 
+/** Rough rendered width (px) of a day-track label (--fs-11, tabular digits); a little generous. */
+export function trackLabelWidth(text) {
+  return Math.ceil(Array.from(String(text || "")).length * 6.4) + 4;
+}
+
+/**
+ * The ruler under the today card's day track, laid out in pixels so nothing overlaps: the
+ * first-write labels ("Elif · 09:10") win, two that would touch merge into one
+ * ("Elif · 09:10 / Sen · 09:12"), every label stays inside the track, and a fixed 00:00 / 20:00 /
+ * 24:00 that would collide with them is left out. `marks` = [{ k, pos (0..1), label }],
+ * `width` = track width in px. Returns [{ k, text, x (left edge, px), cls }] in paint order.
+ */
+export function todayLabelLayout(marks, width, { gap = 8, measure = trackLabelWidth } = {}) {
+  const W = Math.max(1, Number(width) || 0);
+  const place = (text, center) => {
+    const w = Math.min(W, measure(text));
+    return { w, x: Math.max(0, Math.min(W - w, center - w / 2)) };
+  };
+  const people = (Array.isArray(marks) ? marks : [])
+    .filter((m) => m && m.label)
+    .map((m) => ({ k: m.k, text: m.label, pos: Math.max(0, Math.min(1, Number(m.pos) || 0)), cls: `is-${m.k}` }))
+    .sort((a, b) => a.pos - b.pos);
+  let placed = people.map((p) => ({ ...p, ...place(p.text, p.pos * W) }));
+  for (let i = 0; i + 1 < placed.length; i += 1) {
+    const a = placed[i];
+    const b = placed[i + 1];
+    if (a.x + a.w + gap > b.x) {
+      const text = `${a.text} / ${b.text}`;
+      const merged = { k: "both", text, pos: (a.pos + b.pos) / 2, cls: "is-both", ...place(text, ((a.pos + b.pos) / 2) * W) };
+      placed = [...placed.slice(0, i), merged, ...placed.slice(i + 2)];
+      i -= 1;
+    }
+  }
+  const hits = (x, w) => placed.some((p) => x < p.x + p.w + gap && p.x < x + w + gap);
+  const fixed = [];
+  for (const f of [
+    { k: "start", text: "00:00", at: () => 0 },
+    { k: "risk", text: `${String(RISK_HOUR).padStart(2, "0")}:00`, cls: "is-risk", at: (w) => RISK_FRACTION * W - w / 2 },
+    { k: "end", text: "24:00", at: (w) => W - w },
+  ]) {
+    const w = Math.min(W, measure(f.text));
+    const x = Math.max(0, Math.min(W - w, f.at(w)));
+    const clear = !hits(x, w) && !fixed.some((o) => x < o.x + o.w + 4 && o.x < x + w + 4);
+    if (clear) fixed.push({ k: f.k, text: f.text, x, w, cls: f.cls || "" });
+  }
+  return [...fixed, ...placed].map(({ k, text, x, cls }) => ({ k, text, x: Math.round(x), cls }));
+}
+
 function msgTime(m) {
   const t = Date.parse(m?.timestamp || m?.created_at || m?.createdAt || "");
   return Number.isFinite(t) ? t : NaN;

@@ -279,6 +279,25 @@ for (const l of LOCALES) {
   }
 }
 
+// ---------- action log: every kind the server logs reads as words ----------
+// ActionLog prints t(`shop2.log.${kind}`); a kind without a string showed the raw key
+// ("shop2.log.look_apply" after trying on a look in Envanter).
+{
+  const bk = join(src, "../backend/lib/shop2");
+  const logged = new Set();
+  for (const f of readdirSync(bk).filter((x) => /\.js$/.test(x) && !/selftest/.test(x))) {
+    const s = readFileSync(join(bk, f), "utf8");
+    for (const m of s.matchAll(/actions\.log\(\s*\w+\s*,\s*([^,]+),/g)) {
+      for (const k of m[1].matchAll(/"([a-z_]+)"/g)) logged.add(k[1]);
+    }
+  }
+  assert.ok(logged.has("look_apply") && logged.has("purchase") && logged.has("lock"), `scan found the logged kinds: ${[...logged]}`);
+  for (const kind of logged) {
+    const [e] = normalizeHistory({ entries: [{ id: "k", kind, at: new Date(T0).toISOString(), payload: {} }] });
+    for (const l of LOCALES) assert.ok(catalogs[l][`log.${e.kind}`], `${l}: shop2.log.${e.kind} (server kind ${kind})`);
+  }
+}
+
 // ---------- UI source: no emoji, every t("shop2.*") key exists ----------
 const uiFiles = readdirSync(join(src, "components/shop2")).filter((f) => /\.jsx?$/.test(f) && !/selftest/.test(f));
 const keys = new Set(enKeys.map((k) => `shop2.${k}`));

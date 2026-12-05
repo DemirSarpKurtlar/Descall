@@ -58,6 +58,7 @@ import { mergeVoiceRoster } from "../../lib/voiceRoster";
 import { VOICE_GRID_FIT_FROM, avatarSizeFor, fitVoiceGrid, gridBand, sameVoiceGridFit } from "../../lib/voiceGridLayout";
 import { contextMenuPoint } from "../../lib/contextMenuPlacement";
 import { useRumView } from "../../lib/perf/useRumTiming.js";
+import { channelDisplayName, serverDisplayName } from "../../lib/serverL10n.js";
 
 /**
  * 10+ people: measure the room and pick equal tiles that fill it
@@ -559,7 +560,7 @@ function ServerScreenShareStage({
   const labelFor = (sharer) =>
     sharer?.isLocal
       ? t("Your Screen")
-      : t("{name}'s Screen", { name: sharer?.username || "Member" });
+      : t("{name}'s Screen", { name: sharer?.username || t("Member") });
   const volumeFor = (sharer) => {
     const stored = volumes?.[String(sharer?.id)];
     return stored == null ? 100 : stored;
@@ -752,7 +753,9 @@ export default function ServerVoicePanel({
   const inThis =
     serverVoice?.isInVoice &&
     serverVoice.activeChannelId === channel?.id;
-  const isStage = channel?.type === "stage" || serverVoice?.channelType === "stage";
+  // serverVoice.channelType is the channel you are connected to: it only speaks for this
+  // view while you are in it (connected to a stage and looking at a voice room = voice).
+  const isStage = channel?.type === "stage" || Boolean(inThis && serverVoice?.channelType === "stage");
   const isStageSpeaker = !isStage || serverVoice?.stageRole === "speaker";
   const state =
     serverVoice?.voiceStatesByServer?.[server?.id]?.[channel?.id] || null;
@@ -857,7 +860,7 @@ export default function ServerVoicePanel({
       id,
       stream,
       label: tile?.sharing
-        ? t("{name}'s Screen", { name: tile.label || "Member" })
+        ? t("{name}'s Screen", { name: tile.label || t("Member") })
         : tile?.label || "",
     });
   }, [t]);
@@ -1041,7 +1044,7 @@ export default function ServerVoicePanel({
         <World3DStage
           kind="voice"
           roomId={channel?.id}
-          title={channel?.name || t("Voice channel")}
+          title={channelDisplayName(channel) || t("Voice channel")}
           me={me}
           members={tiles.map((tile) => ({
             id: String(tile.id === "local" ? me?.id : tile.id),
@@ -1169,7 +1172,7 @@ export default function ServerVoicePanel({
             <ConversationStart
               variant="voice"
               media={<VoiceSeats icon={isStage ? Radio : Volume2} />}
-              title={channel?.name || t("Voice channel")}
+              title={channelDisplayName(channel) || t("Voice channel")}
               handle={t("Nobody here yet")}
               body={isStage
                 ? t("Join as audience, then request to speak.")
@@ -1309,7 +1312,7 @@ export default function ServerVoicePanel({
                   }}
                   onRestartWithQuality={serverVoice.restartScreenShareWithQuality}
                   serverId={server?.id || null}
-                  serverName={server?.name || ""}
+                  serverName={serverDisplayName(server)}
                 />
               ) : null}
               </span>

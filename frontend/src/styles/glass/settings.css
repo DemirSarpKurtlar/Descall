@@ -415,6 +415,44 @@ html.glass-ui .user-settings.is-mobile.g-settings .us-main-header .us-mobile-tit
   font-size: clamp(13px, 4.2vw, 17px);
 }
 
+/* "‹ Einstellungen" / "‹ Configurações" are wider than the 104 px the absolute title left
+   free, so the back label and the page title ran into each other on a 390 px phone in de, es,
+   fr, pt-BR and ru ("EinstellungenBenachrichtigungen"). The bar is a 1fr · title · 1fr grid
+   (like Görünüm's s3-nav): the title stays centred at its full width when it fits, the back
+   label gets the rest of its side and ends in "..." instead of sliding under the title. */
+html.glass-ui .user-settings.is-mobile.g-settings .us-main-header:not(.s3-nav) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, max-content) minmax(0, 1fr);
+  align-items: center;
+}
+
+html.glass-ui .user-settings.is-mobile.g-settings .us-main-header:not(.s3-nav) > .us-text-back {
+  grid-column: 1;
+  justify-self: start;
+  min-width: 0;
+  max-width: 100%;
+}
+
+html.glass-ui .user-settings.is-mobile.g-settings .us-main-header .s3-back > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html.glass-ui .user-settings.is-mobile.g-settings .us-main-header:not(.s3-nav) .us-mobile-title {
+  position: static;
+  grid-column: 2;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html.glass-ui .user-settings.is-mobile.g-settings .us-main-header:not(.s3-nav) > .us-mobile-title ~ * {
+  grid-column: 3;
+  justify-self: end;
+}
+
 html.glass-ui .user-settings.is-mobile.g-settings .us-main-header .us-icon-btn {
   width: 48px;
   height: 48px;

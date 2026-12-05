@@ -211,7 +211,8 @@ export const SHOP2_TR = {
     "wishlist_remove": "{name} istek listesinden çıkarıldı",
     "lock": "{name} vitrinde kilitlendi",
     "unlock": "{name} kilidi açıldı",
-    "outfit_apply": "Kayıtlı görünüm kuşanıldı"
+    "outfit_apply": "Kayıtlı görünüm kuşanıldı",
+    "look_apply": "Görünüm güncellendi"
   },
   "sets": {
     "switch": "Setler",

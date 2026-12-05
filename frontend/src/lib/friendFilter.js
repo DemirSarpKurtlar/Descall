@@ -34,3 +34,15 @@ export function foldIncludes(label, query) {
   if (!q) return true;
   return foldTr(label).includes(q);
 }
+
+/**
+ * True when a search hides every row of a list that has rows: the list shows
+ * "No results" then, never its first-run empty state ("No conversations yet /
+ * Add friend"), which read as if the chats were gone.
+ */
+export function searchHidesAll(query, all, shown) {
+  if (!String(query || "").trim()) return false;
+  const total = Array.isArray(all) ? all.length : 0;
+  const left = Array.isArray(shown) ? shown.length : 0;
+  return total > 0 && left === 0;
+}

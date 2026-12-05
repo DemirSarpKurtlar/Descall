@@ -128,6 +128,14 @@ export const COINPOP_RU = {
       "bug_bounty_revoke": "Награда за баг отозвана",
       "promo": "Промокод",
       "premium_gift": "Подарок Descall+",
+      "referral_milestone": "Награда за цель по приглашениям",
+      "referral_revoke": "Награда за приглашение отозвана",
+      "reengage_task": "Ежедневное задание",
+      "winback_gift": "Подарок за возвращение",
+      "winback_call": "Награда за звонок после перерыва",
+      "dm_streak_milestone": "Награда за серию в ЛС",
+      "dm_streak_restore": "Восстановление серии",
+      "reconcile_adjust": "Корректировка баланса",
       "other": "Другое"
     },
     "shop2": {

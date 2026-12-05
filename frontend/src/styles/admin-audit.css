@@ -100,6 +100,8 @@ html.glass-desktop :is(.alg, .alg-scrim, .alg-drawer-wrap, .alg-menu) :is(button
 .alg-qbar-in { flex: 1; min-width: 120px; height: 30px; padding: 0 !important; border: 0 !important; outline: none !important; box-shadow: none !important; border-radius: 0 !important; background: transparent !important; color: var(--alg-t1); font: inherit; font-size: var(--fs-13); font-weight: 550; caret-color: #8da2ff; }
 .alg-qbar-in::placeholder { color: rgba(235, 238, 255, 0.4); }
 .alg-kbd { margin-left: auto; font-size: var(--fs-11); font-weight: 600; padding: 2px 7px; border-radius: 6px; border: 0; background: rgba(255, 255, 255, 0.08); color: rgba(235, 238, 255, 0.6); font-family: inherit !important; }
+/* A keyboard shortcut hint means nothing on a phone / tablet (it also ate the placeholder at 390 px). */
+@media (hover: none), (pointer: coarse), (max-width: 560px) { .alg-kbd { display: none; } }
 .alg-filters-btn { height: auto; min-height: 46px; border-radius: 14px; padding: 0 18px; }
 .alg-sugg {
   position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 30; padding: 6px; border-radius: 14px; max-height: 360px; overflow-y: auto;
@@ -121,6 +123,8 @@ html.glass-desktop :is(.alg, .alg-scrim, .alg-drawer-wrap, .alg-menu) :is(button
 
 /* ── KPI tiles ── */
 .alg-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.alg-kpis-err { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.alg-kpis-err > span { flex: 1; min-width: 0; }
 .alg-kpi { position: relative; display: block; text-align: left; padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.04) !important; box-shadow: inset 0 0 0 1px var(--alg-hair); min-width: 0; transition: background 0.15s ease, box-shadow 0.15s ease; }
 .alg-kpi:hover { background: rgba(255, 255, 255, 0.06) !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
 .alg-kpi-l { display: block; font-size: var(--fs-12); color: rgba(235, 238, 255, 0.55); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 64px; }

@@ -43,4 +43,12 @@ assert.match(panel, /--g-shop-header-h/);
 assert.match(panel, /className="g-shop-chrome"/);
 assert.match(readFileSync(join(here, "../components/settings/ShopPanel.jsx"), "utf8"), /g-shop-chrome/);
 
+// Invite card buttons (iPhone glass shop) wrap to a second row instead of breaking their
+// labels onto two cramped lines inside a 40px button (de "Link kopieren" / "Einladungszentrale").
+{
+  const block = (css.match(/\.g-invite-link-actions \{[^}]*\}/) || [""])[0];
+  assert.match(block, /flex-wrap: wrap/, "invite actions wrap");
+  const btn = (css.match(/\.g-invite-link-actions (?:> )?(?:button|\.[\w-]+) \{[^}]*\}/) || [""])[0];
+  assert.match(btn, /white-space: nowrap/, "invite buttons keep their label on one line");
+}
 console.log("shopChrome.selftest ok");

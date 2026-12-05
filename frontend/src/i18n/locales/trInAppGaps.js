@@ -153,7 +153,7 @@ export const TR_INAPP_GAPS = {
   "Flag graphics: Twemoji, © Twitter, Inc. and other contributors, licensed under CC-BY 4.0.": "Bayrak grafikleri: Twemoji, © Twitter, Inc. ve katkıda bulunanlar, CC-BY 4.0 lisansıyla.",
   "Flag font subset: country-flag-emoji-polyfill, MIT licence.": "Bayrak yazı tipi alt kümesi: country-flag-emoji-polyfill, MIT lisansı.",
   "Interface font: Inter, SIL Open Font License 1.1.": "Arayüz yazı tipi: Inter, SIL Open Font License 1.1.",
-  "Icons: Lucide, ISC licence.": "Simgeler: Lucide, ISC lisansı.",
+  "Icons: Phosphor Icons, MIT licence.": "Simgeler: Phosphor Icons, MIT lisansı.",
   "Asia": "Asya",
   "Africa": "Afrika",
   "South America": "Güney Amerika",

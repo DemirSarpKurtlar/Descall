@@ -818,6 +818,13 @@ html.glass-ui .g-toolbar-menu {
   z-index: 70;
 }
 
+/* The shared .g-menu is a fixed 250px (chat.css, loaded later), which cut
+   "Sunucuları yeniden sırala" / longer labels in other languages. The
+   toolbar menu sizes to its longest label, up to the screen width. */
+html.glass-ui .g-menu.g-toolbar-menu {
+  width: max-content;
+}
+
 html.glass-ui .g-toolbar-menu .g-mi span {
   white-space: nowrap;
   overflow: hidden;

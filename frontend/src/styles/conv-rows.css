@@ -47,11 +47,13 @@ button.server-channel-row {
   gap: 6px;
 }
 
+/* The time column grows with its label ("Yesterday", "28 de set.", "Gestern")
+   up to 84px; a fixed 44/52px column cut them to "Yesterd". */
 .conv-row-meta {
-  flex: 0 0 52px;
-  width: 52px;
+  flex: 0 0 auto;
+  width: auto;
   min-width: 52px;
-  max-width: 52px;
+  max-width: 84px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -62,6 +64,9 @@ button.server-channel-row {
 
 .conv-row-meta .conv-time,
 .conv-row-meta .conv-row-flags {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   position: static;
   top: auto;
   right: auto;
@@ -333,12 +338,13 @@ html.glass-desktop .server-list-row-wrap:has(> .server-list-item.active) > .serv
   }
 }
 
-/* Time/pin column: 44px fits "28 Eyl" and "Dün" and leaves the name room. */
+/* Time/pin column: at least 44px ("28 Eyl", "Dün"), wider only for longer
+   labels so the name keeps its room. */
 html.glass-desktop .conv-row-meta {
-  flex-basis: 44px;
-  width: 44px;
+  flex-basis: auto;
+  width: auto;
   min-width: 44px;
-  max-width: 44px;
+  max-width: 84px;
 }
 
 /* Server channels on a touch tablet in the desktop layout: holding a channel

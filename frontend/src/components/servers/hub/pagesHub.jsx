@@ -5,7 +5,7 @@ import { PageFrame, useHub } from "./hubCore";
 import { serverHasPermission, serverIsOwner } from "../../../lib/serverPermissions";
 import { channelIcon, channelLabel, countServerChannels, inviteActive, memberName, presenceOf, rulesList } from "./hubData";
 import { getServerMute } from "./serverMute";
-import { channelDisplayName, channelMatches } from "../../../lib/serverL10n.js";
+import { channelDisplayName, channelMatches, serverDisplayName } from "../../../lib/serverL10n.js";
 
 export function usePerms(server) {
   return useMemo(() => {
@@ -50,7 +50,7 @@ export function HubHero({ size = 76 }) {
   return (
     <div className="svh-hero">
       <Sq server={server} s={size} />
-      <div className="n">{server?.name}</div>
+      <div className="n">{serverDisplayName(server)}</div>
       <div className="m">{online == null ? f("heroMetaNoOnline", { members, voice }) : f("heroMeta", { members, online, voice })}</div>
     </div>
   );
