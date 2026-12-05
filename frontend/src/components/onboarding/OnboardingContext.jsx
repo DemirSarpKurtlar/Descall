@@ -150,29 +150,46 @@ export function OnboardingProvider({
   }, []);
 
   // ---- state
+  // `load` must keep one identity per account: App passes a new onRefreshServers on every
+  // render, and a `load` that followed it re-ran the mount effect below on every App render
+  // (one /onboarding/state per render, ~19 a minute per user; DB incident 4-5 Dec 2026).
+  const refreshServersRef = useRef(onRefreshServers);
+  refreshServersRef.current = onRefreshServers;
+  const loadFlight = useRef(null);
   const load = useCallback(
     async ({ quiet = false } = {}) => {
       if (!meId) return null;
       if (!quiet) setStatus((s) => (s === "ready" ? s : "loading"));
+      if (loadFlight.current) return loadFlight.current;
+      const run = loadState();
+      loadFlight.current = run;
       try {
-        const res = await api.getState();
-        if (!res?.inWindow && res?.inWindow !== undefined) {
-          const store = safeStorage();
-          if (store) rememberInactive(store, meId);
-        }
-        setData(res);
-        setInterests(Array.isArray(res?.interests) ? res.interests : []);
-        setStatus(res?.inWindow === false ? "off" : "ready");
-        if (res?.community?.joinedNow) onRefreshServers?.();
-        for (const p of res?.newlyPaid || []) pushToast({ kind: "reward", step: p.step, amount: p.amount });
-        return res;
-      } catch (err) {
-        setStatus((s) => (s === "ready" ? s : "error"));
-        return null;
+        return await run;
+      } finally {
+        if (loadFlight.current === run) loadFlight.current = null;
       }
     },
-    [api, meId, onRefreshServers, pushToast]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [api, meId]
   );
+  async function loadState() {
+    try {
+      const res = await api.getState();
+      if (!res?.inWindow && res?.inWindow !== undefined) {
+        const store = safeStorage();
+        if (store) rememberInactive(store, meId);
+      }
+      setData(res);
+      setInterests(Array.isArray(res?.interests) ? res.interests : []);
+      setStatus(res?.inWindow === false ? "off" : "ready");
+      if (res?.community?.joinedNow) refreshServersRef.current?.();
+      for (const p of res?.newlyPaid || []) pushToast({ kind: "reward", step: p.step, amount: p.amount });
+      return res;
+    } catch (err) {
+      setStatus((s) => (s === "ready" ? s : "error"));
+      return null;
+    }
+  }
 
   useEffect(() => {
     if (!meId) return undefined;

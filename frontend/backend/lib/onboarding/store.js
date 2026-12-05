@@ -75,7 +75,33 @@ async function saveSettings(patch, actorId) {
 }
 
 /** The user's onboarding row (created on first read). null before the migration. */
+// Row reads served from memory while the row generation is unchanged (every write here
+// bumps it) and the copy is younger than ROW_TTL_MS: the dashboard polls every minute and
+// was ~9k user_onboarding reads an hour at peak (DB incident 4-5 Dec 2026). Another node's
+// write shows up within the TTL.
+const ROW_TTL_MS = 60_000;
+const rowCache = new Map(); // userId -> { at, gen, row }
+const rowCacheOn = process.env.NODE_ENV !== "test";
+
 async function getRow(userId, { create = true } = {}) {
+  const key = String(userId);
+  if (rowCacheOn) {
+    const hit = rowCache.get(key);
+    if (hit && hit.gen === rowGen(key) && Date.now() - hit.at < ROW_TTL_MS && (hit.row || !create)) {
+      return hit.row ? { ...hit.row } : null;
+    }
+  }
+  const gen = rowGen(key);
+  const row = await readRow(userId, { create });
+  if (rowCacheOn && row && gen === rowGen(key)) {
+    rowCache.delete(key);
+    rowCache.set(key, { at: Date.now(), gen, row: { ...row } });
+    if (rowCache.size > 20_000) rowCache.delete(rowCache.keys().next().value);
+  }
+  return row;
+}
+
+async function readRow(userId, { create = true } = {}) {
   try {
     const { data, error } = await db().from("user_onboarding").select("*").eq("user_id", userId).maybeSingle();
     if (error) return isMissing(error) ? null : null;
@@ -271,6 +297,7 @@ module.exports = {
   envCommunityId,
   forgetClaimed,
   rowGen,
+  bumpRowGen,
   __resetSettings: () => {
     settingsCache = { at: 0, value: null };
   },

@@ -354,6 +354,14 @@ const cornerCache = createCachedLoader({
  *  and a second tab land together; they also raced to claim the same reward). */
 const stateInflight = new Map(); // key -> Promise<{ status, body }>
 
+/** A finished build answers repeat polls of the same row generation for STATE_REUSE_MS
+ *  (DB incident 4-5 Dec 2026: clients up to 4.2.9 re-fetched /state on every App render,
+ *  ~19 builds a minute per new account). Rewards, team and plan events bump the generation,
+ *  so they always get a fresh build. Off under NODE_ENV=test. */
+const STATE_REUSE_MS = Number(process.env.ONBOARDING_STATE_REUSE_MS || 0) || 20_000;
+const stateReuseOn = process.env.NODE_ENV !== "test" || Boolean(process.env.ONBOARDING_STATE_REUSE_MS);
+const stateRecent = new Map(); // userId -> { key, at, body }
+
 /** Accounts past their five days stay past them: no reads for their (rare) polls. */
 const pastWindow = new Map(); // userId -> created
 function rememberPastWindow(userId, created) {
@@ -376,6 +384,12 @@ router.get("/state", requireAuth, async (req, res) => {
     }
     // A write to the row (interests, hide, undo, ...) starts a new build: never a stale shared one.
     const key = `${userId}:${store.rowGen(userId)}`;
+    if (stateReuseOn) {
+      const recent = stateRecent.get(userId);
+      if (recent && recent.key === key && Date.now() - recent.at < STATE_REUSE_MS) {
+        return res.status(200).json(recent.body);
+      }
+    }
     let pending = stateInflight.get(key);
     const joined = Boolean(pending);
     if (!pending) {
@@ -385,6 +399,11 @@ router.get("/state", requireAuth, async (req, res) => {
       stateInflight.set(key, pending);
     }
     const out = await pending;
+    if (stateReuseOn && !joined && out.status === 200 && out.body && typeof out.body === "object") {
+      stateRecent.delete(userId);
+      stateRecent.set(userId, { key, at: Date.now(), body: { ...out.body, newlyPaid: [] } });
+      if (stateRecent.size > 20_000) stateRecent.delete(stateRecent.keys().next().value);
+    }
     // A reward toast belongs to one answer, not to every request that waited on it.
     if (joined && out.status === 200 && Array.isArray(out.body?.newlyPaid) && out.body.newlyPaid.length) {
       return res.status(200).json({ ...out.body, newlyPaid: [] });
@@ -850,6 +869,7 @@ router.post("/team/open", async (req, res) => {
     if (fresh) {
       firstWeekBlock.forget(l.row.inviter_id);
       try {
+        store.bumpRowGen(String(l.row.inviter_id));
         io(req)?.to(`user:${l.row.inviter_id}`).emit("onboarding:team", { kind: "open" });
       } catch {
         /* best effort */
@@ -873,6 +893,7 @@ router.post("/team/started", async (req, res) => {
       await fwStore().markSignupStarted(l.row.code);
       firstWeekBlock.forget(l.row.inviter_id);
       try {
+        store.bumpRowGen(String(l.row.inviter_id));
         io(req)?.to(`user:${l.row.inviter_id}`).emit("onboarding:team", { kind: "signing_up" });
       } catch {
         /* best effort */
@@ -1055,6 +1076,7 @@ router.put("/plan", requireAuth, async (req, res) => {
       : null;
     if ("hour" in body) {
       try {
+        store.bumpRowGen(String(pairId));
         io(req)?.to(`user:${pairId}`).emit("onboarding:plan", { from: brief(account), plan: out ? { hour: out.hour, startsAt: out.startsAt } : null });
       } catch {
         /* best effort */

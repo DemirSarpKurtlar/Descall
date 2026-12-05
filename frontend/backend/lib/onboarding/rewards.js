@@ -49,6 +49,7 @@ async function payStep({ userId, step, io = null, account = null, settings = nul
   const due = model.capReward(def.reward, before);
   const won = await store.claimStep(userId, step, due);
   if (!won) return { paid: false, amount: 0, reason: "claimed" };
+  store.bumpRowGen(userId); // the next /state is a fresh build, never the reused one
   if (due <= 0) {
     emitTo(io, userId, "onboarding:reward", { step, amount: 0, balance: null, capped: "plan_total" });
     return { paid: false, amount: 0, reason: "total" };

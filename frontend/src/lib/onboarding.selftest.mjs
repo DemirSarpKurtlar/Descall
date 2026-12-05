@@ -94,6 +94,16 @@ assert.equal(m.stepSub(tr, { id: "first_message" }), "İlk Selam rozeti de var")
 
 // App shell wiring: one slot per surface, the dashboard stays lazy.
 const rd = (f) => readFileSync(new URL(f, import.meta.url), "utf8");
+
+// DB incident 4-5 Dec 2026: `load` followed App's per-render onRefreshServers, so the mount
+// effect fetched /onboarding/state on every App render. It must depend on the account only.
+{
+  const ctx = rd("../components/onboarding/OnboardingContext.jsx");
+  const m = ctx.match(/const load = useCallback\([\s\S]*?\n    \[([^\]]*)\]\n  \);/);
+  assert.ok(m, "load useCallback found");
+  assert.deepEqual(m[1].split(",").map((x) => x.trim()).sort(), ["api", "meId"], "load depends on api + meId only");
+  assert.match(ctx, /loadFlight\.current/, "loads are single flight");
+}
 const chat = rd("../components/layout/ChatPanel.jsx");
 const side = rd("../components/layout/ServerSidebar.jsx");
 const app = rd("../App.jsx");
