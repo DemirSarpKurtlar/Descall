@@ -2,8 +2,10 @@
 "use strict";
 // Market 2.0 catalog seed builder (C4 glue).
 //
-//   node frontend/backend/catalog/shop2/seed.js            -> writes the migration
-//   node frontend/backend/catalog/shop2/seed.js --stdout   -> prints it
+//   node frontend/backend/catalog/shop2/seed.js                       -> writes the additive migrations
+//   node frontend/backend/catalog/shop2/seed.js --full                -> rewrites the full seed (below)
+//   node frontend/backend/catalog/shop2/seed.js --stdout              -> prints the full seed
+//   node frontend/backend/catalog/shop2/seed.js --additive --stdout   -> prints the additive migrations
 //
 // Reads every catalog file in this folder that exports `items` (c1-*.js, c2-*.js, ...),
 // and generates supabase/migrations/20261116_shop2_catalog_seed.sql:
@@ -15,6 +17,12 @@
 //      active = false and retired_at = now(). Rows are never deleted and user_inventory /
 //      equipped columns are never touched, so owners keep (and can still wear) them.
 // The output is a generated file: the coordinator reviews and applies it.
+//
+// 20261116 is applied, so it is never rewritten by default. Sets added later ship in an
+// ADDITIVE migration (list below): it inserts only those sets' rows, ON CONFLICT (sku) DO
+// NOTHING, and never updates, retires or deletes anything. The boot seeder
+// (lib/shop2/catalogSeed.js) inserts the same rows on deploy; the migration is the
+// SQL-console route for the same data.
 
 const fs = require("fs");
 const path = require("path");
@@ -32,6 +40,17 @@ const KNOWN_CATEGORIES = [
   "voice_tile", "join_sound",
 ];
 const RARITIES = new Set(["common", "rare", "epic", "legendary", "mythic"]);
+
+/** Later sets, each shipped as its own additive migration (insert only, never update). */
+const ADDITIVE = [
+  {
+    file: "20261206f_shop2_new_sets.sql",
+    title: "Market 2.0 set themes 17-24 (December 2026)",
+    setKeys: ["derin-isilti", "kapadokya-safagi", "kar-feneri", "kiraz-alacasi", "lale-cini", "neon-sahil", "piksel-kale", "saat-dislisi"],
+  },
+];
+const MIGRATIONS = path.join(DIR, "..", "..", "..", "..", "supabase", "migrations");
+const ADDITIVE_SET_KEYS = new Set(ADDITIVE.flatMap((a) => a.setKeys));
 
 /** Every item exported by a catalog file in `dir` (files without `items` are helpers). */
 function collectItems(dir = DIR) {
@@ -196,17 +215,100 @@ function buildSql(items, { sources = [] } = {}) {
   return lines.join("\n");
 }
 
+/**
+ * Insert-only migration for the items of `setKeys`: the same staging rows as buildSql, then
+ * INSERT ... ON CONFLICT (sku) DO NOTHING. Never updates, retires, deletes or alters schema.
+ */
+function buildAdditiveSql(items, { setKeys, title = "Market 2.0 additions" } = {}) {
+  const keys = new Set(setKeys || []);
+  const picked = items.filter((it) => it.set_key && keys.has(it.set_key));
+  const missing = [...keys].filter((k) => !picked.some((it) => it.set_key === k));
+  if (!keys.size || missing.length) throw new Error(`additive seed: no items for ${missing.join(", ") || "(no set keys)"}`);
+  const errors = validateItems(picked);
+  if (errors.length) throw new Error(`catalog seed invalid:\n  ${errors.slice(0, 40).join("\n  ")}`);
+  const byCat = {};
+  for (const it of picked) byCat[it.category] = (byCat[it.category] || 0) + 1;
+  const lines = [];
+  lines.push("-- GENERATED FILE. Do not edit by hand.");
+  lines.push("-- Source: frontend/backend/catalog/shop2/*.js, built by frontend/backend/catalog/shop2/seed.js (ADDITIVE).");
+  lines.push(`-- ${title}: insert the new s2- items by sku. Additive only: ON CONFLICT (sku) DO NOTHING,`);
+  lines.push("-- so a row the boot seeder (lib/shop2/catalogSeed.js) already inserted, or an admin changed,");
+  lines.push("-- stays as it is. Nothing is updated, retired or deleted. Needs 20261115_shop2.sql and");
+  lines.push("-- 20261116_shop2_catalog_seed.sql (columns set_key / i18n / tags / meta, voice_tile + join_sound).");
+  lines.push(`-- Sets: ${[...keys].join(", ")}`);
+  lines.push(`-- Items: ${picked.length} (${Object.entries(byCat).map(([k, v]) => `${k} ${v}`).join(", ")})`);
+  lines.push("");
+  lines.push("BEGIN;");
+  lines.push("");
+  lines.push("CREATE TEMP TABLE _shop2_add (");
+  lines.push("  sku TEXT PRIMARY KEY, name TEXT NOT NULL, description TEXT, category TEXT NOT NULL,");
+  lines.push("  asset_url TEXT NOT NULL, preview_url TEXT, price_descoin INTEGER NOT NULL, theme_key TEXT,");
+  lines.push("  badge_icon TEXT, effect_key TEXT, rarity TEXT NOT NULL, sort_order INTEGER NOT NULL,");
+  lines.push("  set_key TEXT, i18n JSONB, tags JSONB, meta JSONB");
+  lines.push(") ON COMMIT DROP;");
+  lines.push("");
+  const CHUNK = 40;
+  for (let i = 0; i < picked.length; i += CHUNK) {
+    lines.push("INSERT INTO _shop2_add (sku, name, description, category, asset_url, preview_url, price_descoin, theme_key, badge_icon, effect_key, rarity, sort_order, set_key, i18n, tags, meta) VALUES");
+    lines.push(picked.slice(i, i + CHUNK).map(rowSql).join(",\n") + ";");
+    lines.push("");
+  }
+  lines.push("DO $add$");
+  lines.push("DECLARE");
+  lines.push("  tags_expr TEXT := 's.tags';");
+  lines.push("BEGIN");
+  lines.push("  IF (SELECT data_type FROM information_schema.columns");
+  lines.push("      WHERE table_schema = 'public' AND table_name = 'shop_items' AND column_name = 'tags') = 'ARRAY' THEN");
+  lines.push("    tags_expr := 'ARRAY(SELECT jsonb_array_elements_text(s.tags))';");
+  lines.push("  END IF;");
+  lines.push("  EXECUTE format($q$");
+  lines.push("    INSERT INTO public.shop_items");
+  lines.push("      (sku, name, description, category, asset_url, preview_url, price_cents, price_descoin, theme_key,");
+  lines.push("       badge_icon, effect_key, rarity, sort_order, active, set_key, i18n, tags, meta, retired_at)");
+  lines.push("    SELECT s.sku, s.name, s.description, s.category, s.asset_url, s.preview_url, 0, s.price_descoin, s.theme_key,");
+  lines.push("           s.badge_icon, s.effect_key, s.rarity, s.sort_order, TRUE, s.set_key, s.i18n, %s, s.meta, NULL");
+  lines.push("    FROM _shop2_add s");
+  lines.push("    ON CONFLICT (sku) DO NOTHING");
+  lines.push("  $q$, tags_expr);");
+  lines.push("END");
+  lines.push("$add$;");
+  lines.push("");
+  lines.push("COMMIT;");
+  lines.push("");
+  return lines.join("\n");
+}
+
+/** Items of the full seed: everything except sets that ship in an additive migration. */
+function fullSeedItems(items) {
+  return items.filter((it) => !(it.set_key && ADDITIVE_SET_KEYS.has(it.set_key)));
+}
+
 function main(argv = process.argv.slice(2)) {
   const { items, sources } = collectItems();
-  const sql = buildSql(items, { sources });
+  const full = argv.includes("--full") || (argv.includes("--stdout") && !argv.includes("--additive"));
+  if (!full) {
+    for (const add of ADDITIVE) {
+      const sql = buildAdditiveSql(items, add);
+      if (argv.includes("--stdout")) {
+        process.stdout.write(sql);
+        continue;
+      }
+      const out = path.join(MIGRATIONS, add.file);
+      fs.writeFileSync(out, sql);
+      console.log(`[shop2 seed] additive: ${add.setKeys.length} sets -> ${path.relative(process.cwd(), out)}`);
+    }
+    return;
+  }
+  const rows = fullSeedItems(items);
+  const sql = buildSql(rows, { sources });
   if (argv.includes("--stdout")) {
     process.stdout.write(sql);
     return;
   }
   fs.writeFileSync(OUT, sql);
-  console.log(`[shop2 seed] ${items.length} items from ${sources.map((s) => s.file).join(", ")} -> ${path.relative(process.cwd(), OUT)}`);
+  console.log(`[shop2 seed] ${rows.length} items from ${sources.map((s) => s.file).join(", ")} -> ${path.relative(process.cwd(), OUT)}`);
 }
 
 if (require.main === module) main();
 
-module.exports = { collectItems, validateItems, buildSql, KNOWN_CATEGORIES, LOCALES, OUT };
+module.exports = { collectItems, validateItems, buildSql, buildAdditiveSql, fullSeedItems, ADDITIVE, MIGRATIONS, KNOWN_CATEGORIES, LOCALES, OUT };

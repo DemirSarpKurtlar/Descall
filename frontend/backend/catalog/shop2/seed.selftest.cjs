@@ -2,7 +2,8 @@
 "use strict";
 const assert = require("assert/strict");
 const fs = require("fs");
-const { collectItems, validateItems, buildSql, LOCALES, OUT } = require("./seed");
+const path = require("path");
+const { collectItems, validateItems, buildSql, buildAdditiveSql, fullSeedItems, ADDITIVE, MIGRATIONS, LOCALES, OUT } = require("./seed");
 
 const { items, sources } = collectItems();
 assert.ok(sources.some((s) => s.file === "c4-voice.js"), "reads c4-voice.js");
@@ -66,11 +67,44 @@ assert.ok(validateItems([{ ...tricky, sku: "voice-old" }]).length > 0, "sku must
 assert.ok(validateItems([{ ...tricky, category: "join_sound", sku: "s2-join_sound-x" }]).some((e) => e.includes("recipe")));
 assert.throws(() => buildSql([{ ...tricky, rarity: "ultra" }]), /bad rarity/);
 
-// The committed migration is the generated output of the current catalog.
+// The committed full seed (applied; never rewritten by default) leaves out the additive sets.
 if (fs.existsSync(OUT)) {
   const committed = fs.readFileSync(OUT, "utf8");
   assert.match(committed, /^-- GENERATED FILE/);
-  if (committed !== sql) console.warn("seed.selftest: note: migration is older than the catalog files; run node backend/catalog/shop2/seed.js");
+  if (committed !== buildSql(fullSeedItems(items), { sources })) console.warn("seed.selftest: note: the applied full seed is older than the catalog files (later rows ship through the boot seeder and additive migrations)");
+  for (const add of ADDITIVE) for (const key of add.setKeys) assert.ok(!committed.includes(`', '${key}', '{`), `${key} is not in the applied full seed`);
 }
+
+// Additive migrations: insert only the listed sets, never update / retire / delete.
+const seenAdd = new Set();
+for (const add of ADDITIVE) {
+  assert.match(add.file, /^\d{8}[a-z]?_[a-z0-9_]+\.sql$/);
+  const addSql = buildAdditiveSql(items, add);
+  // Statements only: comments and the staged data rows (item text may say "drop") left out.
+  const addCode = addSql.split("\n").filter((l) => !l.startsWith("--") && !l.startsWith("('")).join("\n");
+  assert.match(addSql, /^-- GENERATED FILE/);
+  assert.match(addSql, /\nBEGIN;\n/);
+  assert.match(addSql, /\nCOMMIT;\n$/);
+  assert.match(addCode, /ON CONFLICT \(sku\) DO NOTHING/);
+  assert.ok(!/DO UPDATE|\bUPDATE\s+public\.|\bDELETE\b|\bTRUNCATE\b|\bDROP\s+(TABLE|COLUMN|CONSTRAINT|INDEX|FUNCTION)\b|\bALTER\b|retired_at = COALESCE|user_inventory/i.test(addCode), `${add.file}: insert only`);
+  const picked = items.filter((it) => add.setKeys.includes(it.set_key));
+  assert.equal(picked.length, add.setKeys.length * 9, `${add.file}: 9 pieces per set`);
+  for (const key of add.setKeys) {
+    const cats = new Set(picked.filter((it) => it.set_key === key).map((it) => it.category));
+    assert.equal(cats.size, 9, `${key}: one piece in each of the 9 categories`);
+  }
+  for (const it of picked) {
+    assert.equal(addSql.split(`'${it.sku}'`).length - 1, 1, `${it.sku} staged once in ${add.file}`);
+    assert.ok(!seenAdd.has(it.sku), `${it.sku} in one additive migration only`);
+    seenAdd.add(it.sku);
+  }
+  const others = items.filter((it) => !add.setKeys.includes(it.set_key));
+  for (const it of others.slice(0, 200)) assert.ok(!addSql.includes(`'${it.sku}'`), `${add.file} leaves ${it.sku} alone`);
+  // The committed file is exactly the generated output.
+  const file = path.join(MIGRATIONS, add.file);
+  assert.ok(fs.existsSync(file), `${add.file} is committed (run node backend/catalog/shop2/seed.js)`);
+  assert.equal(fs.readFileSync(file, "utf8"), addSql, `${add.file} matches the catalog (run node backend/catalog/shop2/seed.js)`);
+}
+assert.throws(() => buildAdditiveSql(items, { setKeys: ["no-such-set"] }), /no items/);
 
 console.log(`seed.selftest: ok (${items.length} items from ${sources.length} files)`);

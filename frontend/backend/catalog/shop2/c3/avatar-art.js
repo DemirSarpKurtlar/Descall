@@ -195,6 +195,78 @@ const ART = {
     extra: { doc: doc(cometTail(R_MID, 90, "#ffe9a8", "#fffbe9", 2.6)), anim: spin(5) },
   }),
 
+  /* ── Sets 17-24 (December 2026) ──────────────────────────────── */
+  "derin-denizanasi": () => {
+    // Bell outward, tentacles inward into the gap (never past the avatar edge).
+    const jelly = `<path d='M-3.6 0.8C-3.6 -3.6 3.6 -3.6 3.6 0.8C2.2 1.4 -2.2 1.4 -3.6 0.8Z' fill='url(#jb)'/><path d='M-2.2 -0.4C-1.8 -2 1.8 -2 2.2 -0.4' stroke='#e6fffc' stroke-width='0.45' fill='none'/><path d='M-2.4 1.2C-3 2.4 -1.8 3.2 -2.2 4.2M-0.8 1.4C-0.3 2.6 -1.2 3.4 -0.7 4.4M0.8 1.4C1.3 2.4 0.4 3.2 0.9 4.2M2.4 1.2C2.9 2.2 2 3 2.3 3.8' stroke='#ff8ae6' stroke-width='0.5' fill='none' stroke-linecap='round'/>`;
+    return {
+      glow: ["#2ff5e6", 0.46],
+      base: doc(`${band("url(#m)", { light: "#2ff5e6", la: 0.55 }).body}${around(24, R_MID, (i) => shape.dot(i % 3 ? 0.4 : 0.7, i % 2 ? "#2ff5e6" : "#ff8ae6"), { start: 7 })}<circle r='${R_GAP + 0.9}' fill='none' stroke='#ff3fd8' stroke-opacity='0.45' stroke-width='0.5'/>`, lg("m", [[0, "#0e4f5a"], [0.5, "#04222a"], [1, "#0b3a44"]], [0, 0, 1, 1])),
+      spin: { doc: doc(around(4, R_OBJ - 0.6, jelly, { start: 20 }), lg("jb", [[0, "#e6fffc"], [0.5, "#66fff2"], [1, "#2ff5e6", 0.75]])), anim: spin(30) },
+      extra: { doc: doc(around(4, R_OBJ - 1.2, `<circle r='6' fill='url(#h)'/>`, { start: 20 }), rg("h", [[0, "#b8fff8", 0.75], [0.5, "#2ff5e6", 0.3], [1, "#2ff5e6", 0]])), anim: `${spin(30)}, s2fx-breathe 2.8s ease-in-out infinite` },
+    };
+  },
+  "kapadokya-balonlar": () => {
+    // Envelope outward, basket toward the avatar; two stripe colours alternate.
+    const balloon = (a, b) => `<path d='M0 -4.8C3.2 -4.8 4.4 -2.2 3.6 0.2C3 1.8 1.6 2.4 1 3.2H-1C-1.6 2.4 -3 1.8 -3.6 0.2C-4.4 -2.2 -3.2 -4.8 0 -4.8Z' fill='${a}'/><path d='M0 -4.8C1.3 -4.8 1.6 -2.2 1.4 0.2C1.2 1.8 0.6 2.4 0.4 3.2H-0.4C-0.6 2.4 -1.2 1.8 -1.4 0.2C-1.6 -2.2 -1.3 -4.8 0 -4.8Z' fill='${b}'/><path d='M-1 3.2L-0.8 4M1 3.2L0.8 4' stroke='#2e2142' stroke-width='0.35'/><rect x='-0.9' y='4' width='1.8' height='1.1' rx='0.25' fill='#5a3a4a'/>`;
+    return {
+      glow: ["#ffb38a", 0.38],
+      base: doc(`${band("url(#m)", { light: "#ffe4cc", la: 0.6 }).body}${around(20, R_MID, (i) => shape.dot(i % 4 ? 0.35 : 0.6, "#ffe4cc"), { start: 9 })}${GLOSS}`, lg("m", [[0, "#ffb38a"], [0.45, "#c0607a"], [1, "#2e2142"]], [0, 0, 0.4, 1]) + glossDefs),
+      spin: { doc: doc(around(5, R_OBJ - 0.4, (i) => (i % 2 ? balloon("#c0607a", "#ffe4cc") : balloon("#e8806a", "#ffd9b8")))), anim: spin(34) },
+      extra: { doc: doc(around(5, R_OBJ - 1.6, `<circle r='1.6' fill='url(#h)'/>`), rg("h", [[0, "#fff1c8", 0.95], [1, "#ffb38a", 0]])), anim: `${spin(34)}, s2fx-flicker 1.9s linear infinite` },
+    };
+  },
+  "kar-serpinti": () => ({
+    glow: ["#ffb54a", 0.34],
+    base: doc(`<path d='${BAND}' fill='#0f2a22' fill-rule='evenodd'/>${around(26, R_MID, (i) => shape.leaf(1.6, 4.4, i % 2 ? "#1f5a44" : "#2f7a5a", "#0f2a22"), { rot: 70 })}${around(8, R_MID - 0.4, shape.dot(0.8, "#b3263a"), { start: 22 })}${at(180, R_OBJ - 0.6, `<g transform='scale(1.25)'>${lantern("url(#lb)", "#ffb54a")}</g>`, 180)}`, lg("lb", [[0, "#fff6ea"], [0.5, "#ffd27a"], [1, "#ffb54a"]])),
+    spin: { doc: doc(around(10, R_OBJ - 0.2, (i) => (i % 2 ? shape.snowflake(1.5, "#fff6ea", 0.45) : shape.dot(0.55, "#fff6ea")), { start: 12 })), anim: rev(46) },
+    extra: { doc: doc(at(180, R_OBJ - 0.8, `<circle r='7' fill='url(#h)'/>`), rg("h", [[0, "#ffe6a8", 0.85], [0.5, "#ffb54a", 0.3], [1, "#ffb54a", 0]])), anim: "s2fx-flicker 2.2s linear infinite" },
+  }),
+  "kiraz-cicek": () => {
+    const blossom = `${[0, 72, 144, 216, 288].map((a) => `<path d='M0 0C-1.3 -0.9 -1.6 -2.8 0 -3.8C1.6 -2.8 1.3 -0.9 0 0Z' transform='rotate(${a})' fill='url(#p)'/>`).join("")}<circle r='0.85' fill='#fff0e0'/><circle r='0.4' fill='#c2508a'/>`;
+    return {
+      glow: ["#f49ac1", 0.38],
+      base: doc(`${band("url(#m)", { light: "#ffd0e2", la: 0.45 }).body}<path d='${waveRing(R_MID, 1.3, 9)}' stroke='#4a2238' stroke-width='0.9' fill='none'/>`, lg("m", [[0, "#7a2e62"], [0.5, "#3a1640"], [1, "#2a2a6a"]], [0, 0, 1, 1])),
+      spin: { doc: doc(around(6, R_MID, blossom, { start: 10 }), lg("p", [[0, "#fff0e0"], [0.55, "#f8b4d0"], [1, "#e078a8"]])), anim: spin(40) },
+      extra: { doc: doc(around(9, R_GAP - 1.6, (i) => `<path d='M0 0C-0.9 -0.6 -1.1 -1.9 0 -2.6C1.1 -1.9 0.9 -0.6 0 0Z' transform='rotate(${i * 47})' fill='${i % 2 ? "#ffd0e2" : "#f49ac1"}'/>`, { start: 30 })), anim: "s2fx-spin 24s linear infinite reverse, s2fx-twinkle 2.8s ease-in-out infinite" },
+    };
+  },
+  "lale-sarmal": () => {
+    const tulip = (cup) => `<path d='M0 4.6V0.6' stroke='#2ab3b0' stroke-width='0.6'/><path d='M0 3.6C-1.8 3.4 -2.6 2.2 -2.8 1C-1.4 1.2 -0.4 2 0 3.6Z' fill='#2ab3b0'/><path d='M-2 -3.6C-2 -0.6 -1 0.8 0 0.8S2 -0.6 2 -3.6L1 -2.4L0 -4.6L-1 -2.4Z' fill='${cup}'/>`;
+    return {
+      glow: ["#2ab3b0", 0.34],
+      base: doc(`${band("url(#m)", { light: "#fbf5e6", la: 0.55 }).body}${around(24, R_MID, shape.diamond(0.6, 1, "#fbf5e6"), { start: 7.5 })}${GLOSS}`, metal("m", "#2a63d0", "#1f52b8", "#0e1d4a") + glossDefs),
+      spin: { doc: doc(around(8, R_OBJ - 0.4, (i) => tulip(i % 2 ? "#fbf5e6" : "#e2452f"))), anim: spin(32) },
+      extra: { doc: (() => { const w = wedge(12, "#fbf5e6", { peak: 0.7 }); return doc(w.body, w.defs); })(), anim: "s2fx-spin 7s cubic-bezier(.6,0,.4,1) infinite" },
+    };
+  },
+  "neon-gunes": () => {
+    // Sunset band (gold on top to pink at the bottom) cut by dark stripes, like the badge sun.
+    const stripes = [8, 16, 23, 29, 34, 38.5, 42.5, 46].map((y, i) => `<rect x='-50' y='${y - 0.9 - i * 0.08}' width='100' height='${f(1.2 + i * 0.2)}' fill='#1c0b33'/>`).join("");
+    const palm = `<path d='M0 4.4C0 2 0.3 0 1 -1.8' stroke='#1c0b33' stroke-width='0.8' fill='none' stroke-linecap='round'/><path d='M1 -1.8Q-1.6 -3.4 -3.8 -1.6M1 -1.8Q0 -4.6 -1.4 -5.2M1 -1.8Q3 -4.2 4.6 -3.4M1 -1.8Q3.6 -1.8 4.4 0.2' stroke='#1c0b33' stroke-width='1' fill='none' stroke-linecap='round'/>`;
+    return {
+      glow: ["#e8407a", 0.44],
+      base: doc(`<g clip-path='url(#c)'><rect x='-50' y='-50' width='100' height='100' fill='url(#m)'/>${stripes}</g><circle r='${R_OUT - 0.35}' fill='none' stroke='#ffe6b0' stroke-opacity='0.5' stroke-width='0.7'/>`, `<clipPath id='c'><path d='${BAND}' fill-rule='evenodd' clip-rule='evenodd'/></clipPath>${lg("m", [[0, "#ffcf6a"], [0.4, "#ff9a3c"], [0.7, "#e8407a"], [1, "#6a1c62"]])}`),
+      spin: { doc: doc(around(3, R_OBJ - 0.4, palm, { start: 60 })), anim: spin(26) },
+      extra: { doc: doc(`<circle r='${R_OUT - 0.5}' fill='none' stroke='#4ff0d8' stroke-opacity='0.55' stroke-width='1.6'/><circle r='${R_GAP + 0.3}' fill='none' stroke='#b8fff4' stroke-opacity='0.7' stroke-width='0.5'/>`), anim: "s2fx-breathe 3.4s ease-in-out infinite" },
+    };
+  },
+  "piksel-yildizlar": () => {
+    const px = (c) => `<path d='M-0.7 -2.1H0.7V-0.7H2.1V0.7H0.7V2.1H-0.7V0.7H-2.1V-0.7H-0.7Z' fill='${c}'/><rect x='-0.35' y='-0.35' width='0.7' height='0.7' fill='#ffffff'/>`;
+    return {
+      glow: ["#a6f23a", 0.42],
+      base: doc(`<g shape-rendering='crispEdges'>${around(36, R_MID, (i) => `<rect x='-2.3' y='-2.6' width='4.6' height='5.2' fill='${["#3a1f7a", "#5b2bb0", "#24185a"][i % 3]}'/>`)}${around(36, R_OUT - 0.8, (i) => (i % 3 === 0 ? `<rect x='-0.6' y='-0.6' width='1.2' height='1.2' fill='#a6f23a'/>` : ""), { start: 5 })}</g>`),
+      spin: { doc: doc(`<g shape-rendering='crispEdges'>${around(8, R_OBJ - 0.4, (i) => px(i % 2 ? "#ffcf4a" : "#a6f23a"), { start: 22.5 })}</g>`), anim: "s2fx-spin 16s steps(32) infinite" },
+      extra: { doc: doc(`<g shape-rendering='crispEdges'>${around(12, R_GAP - 1.6, (i) => `<rect x='-0.55' y='-0.55' width='1.1' height='1.1' fill='${i % 2 ? "#ffcf4a" : "#f4f0ff"}'/>`, { start: 15 })}</g>`), anim: "s2fx-spin 36s steps(24) infinite reverse, s2fx-twinkle 1.6s steps(2, end) infinite" },
+    };
+  },
+  "saat-balans": () => ({
+    glow: ["#d9a441", 0.3],
+    base: doc(`${band("url(#m)", { light: "#ffe6b0", la: 0.4 }).body}<circle r='${R_OUT - 0.5}' fill='none' stroke='#d9a441' stroke-width='0.9'/><circle r='${R_GAP + 0.5}' fill='none' stroke='#d9a441' stroke-width='0.7'/>${around(12, R_MID, (i) => `<path d='M0 ${i % 3 ? 0.9 : 1.6}V${i % 3 ? -0.9 : -1.6}' stroke='#ffe6b0' stroke-width='${i % 3 ? 0.5 : 0.9}'/>`)}${around(4, R_MID, `<circle r='0.9' fill='#c22a3a'/><circle cx='-0.3' cy='-0.3' r='0.3' fill='#ffd0d0'/>`, { start: 45 })}`, lg("m", [[0, "#1f6f66"], [0.5, "#15393a"], [1, "#121617"]], [0, 0, 1, 1])),
+    spin: { doc: doc(`<circle r='${R_GAP - 1.4}' fill='none' stroke='#d9a441' stroke-width='0.7'/>${around(30, R_GAP - 1.4, `<path d='M-0.5 0L0.2 -1.5L0.9 -1.5L0.5 0Z' fill='#d9a441'/>`)}`), anim: "s2fx-spin 30s steps(30) infinite" },
+    extra: { doc: doc(`<path d='${arc(R_MID, -34, 34)}' stroke='#ffe6b0' stroke-width='1.2' fill='none' stroke-linecap='round'/><path d='${arc(R_MID, 146, 214)}' stroke='#ffe6b0' stroke-width='1.2' fill='none' stroke-linecap='round'/>${at(0, R_MID, `<circle r='1.9' fill='url(#w)'/>`)}${at(180, R_MID, `<circle r='1.9' fill='url(#w)'/>`)}`, rg("w", [[0, "#fff6d8"], [0.6, "#d9a441"], [1, "#8a6420"]], { fx: "35%", fy: "30%" })), anim: "s2fx-sway 1.4s ease-in-out infinite alternate" },
+  }),
+
   /* ── Singles ─────────────────────────────────────────────────── */
   "kuyruklu-yildiz": () => ({
     glow: ["#78dcff", 0.3],

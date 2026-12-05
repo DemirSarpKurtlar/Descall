@@ -22,14 +22,14 @@ execFileSync(process.execPath, [join(here, "build-css.mjs"), "--check"], { stdio
 // Counts per category (SHOP2-PLAN.md, group C3).
 const count = (c, pred = () => true) => items.filter((i) => i.category === c && pred(i)).length;
 assert.equal(count("profile_aura", (i) => !i.set_key), 30);
-assert.equal(count("profile_aura", (i) => i.set_key), 16);
+assert.equal(count("profile_aura", (i) => i.set_key), 24);
 assert.equal(count("avatar_effect", (i) => !i.set_key), 24);
-assert.equal(count("avatar_effect", (i) => i.set_key), 16);
+assert.equal(count("avatar_effect", (i) => i.set_key), 24);
 assert.equal(count("presence_flare"), 30);
 assert.equal(count("reaction_burst"), 16);
 assert.equal(count("call_overlay"), 16);
 assert.equal(count("theme"), 38);
-assert.equal(items.length, 186);
+assert.equal(items.length, 202);
 
 // One profile effect and one profile aura per set, every set covered.
 const setPieces = items.filter((i) => i.set_key);

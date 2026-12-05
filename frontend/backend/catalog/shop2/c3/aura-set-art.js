@@ -1,7 +1,7 @@
 "use strict";
 
 /**
- * Corner ornaments of the 16 set auras (./aura-set.js). Same contract as
+ * Corner ornaments of the 24 set auras (./aura-set.js). Same contract as
  * ./aura-art.js: viewBox 0 0 100 100, drawn for the `native` corner (default
  * tl), copied into the `at` corners by build-css.mjs (mirrored copies), used
  * as both the paint and the mask of the rim layer. Static art; the motion is
@@ -293,13 +293,115 @@ const SET_ORN = {
         rg("gx", [[0, "#c6b7ff", 0.55], [0.6, "#7c5cff", 0.2], [1, "#2b1f6e", 0]]),
       ),
   },
+  /* ── Set themes 17-24 (December 2026) ── */
+  "derin-plankton": {
+    at: "tl br",
+    doc: () => {
+      const jelly = (x, y, s, c) => `<g transform='translate(${x} ${y}) scale(${s})'><circle cy='2' r='15' fill='url(#jg)'/><path d='M-10 2C-10-10 10-10 10 2C6 4-6 4-10 2Z' fill='${c}' fill-opacity='.85'/><path d='M-6 0C-5-5 5-5 6 0' stroke='#e6fffc' stroke-width='1.2' fill='none'/><path d='M-6 4C-8 10-4 14-6 20M-2 4C0 11-3 15-1 22M2 4C4 10 0 15 3 21M6 4C8 9 5 13 7 18' stroke='${c}' stroke-width='1.1' fill='none' stroke-linecap='round'/></g>`;
+      return d(
+        jelly(26, 22, 1.25, "#66fff2") + jelly(56, 12, 0.6, "#ff8ae6") +
+          [[48, 40, 1.6, "#2ff5e6"], [14, 56, 1.4, "#ff8ae6"], [62, 30, 1.1, "#b8fff8"], [38, 58, 1, "#2ff5e6"], [72, 6, 1.2, "#ff8ae6"], [8, 70, 1, "#2ff5e6"]].map(([x, y, r, c]) => dot(x, y, r, c)).join(""),
+        rg("jg", [[0, "#2ff5e6", 0.45], [1, "#2ff5e6", 0]]),
+      );
+    },
+  },
+  "kapadokya-pus": {
+    native: "tr",
+    at: "tr",
+    doc: () => {
+      const balloon = (x, y, s, a, b) => `<g transform='translate(${x} ${y}) scale(${s})'><path d='M0-12C8-12 11-5 9 1C7 6 3 8 2 11H-2C-3 8-7 6-9 1C-11-5-8-12 0-12Z' fill='${a}'/><path d='M0-12C3-12 4-5 3.4 1C3 6 1.4 8 1 11H-1C-1.4 8-3 6-3.4 1C-4-5-3-12 0-12Z' fill='${b}'/><path d='M-2 11L-1.6 14M2 11L1.6 14' stroke='#2e2142' stroke-width='.8'/><rect x='-2.2' y='14' width='4.4' height='3' rx='.6' fill='#5a3a4a'/></g>`;
+      return d(
+        `<circle cx='78' cy='20' r='30' fill='url(#sg)'/><circle cx='78' cy='20' r='11' fill='url(#sn)'/>` +
+          balloon(60, 34, 1.4, "#e8806a", "#ffe4cc") + balloon(88, 54, 0.8, "#c0607a", "#ffb38a") + balloon(38, 16, 0.55, "#ffb38a", "#ffe4cc"),
+        rg("sg", [[0, "#ffe4cc", 0.55], [1, "#ffb38a", 0]]) + rg("sn", [[0, "#fff6ea"], [0.7, "#ffd9b8"], [1, "#ffb38a"]]),
+      );
+    },
+  },
+  "kar-fener-halesi": {
+    at: "tl tr",
+    doc: () =>
+      d(
+        `<circle cx='34' cy='44' r='24' fill='url(#lh)'/>` +
+          `<path d='M0 8C14 12 26 10 40 4' stroke='#1f5a44' stroke-width='2.4' fill='none' stroke-linecap='round'/>` +
+          [[6, 9, -60], [14, 11, -110], [22, 11, -70], [30, 9, -115], [10, 9, 70], [20, 11, 110], [28, 10, 64]].map(([x, y, a]) => leaf(x, y, a, 9, "#2f7a5a")).join("") +
+          [[18, 12], [24, 13], [21, 16]].map(([x, y]) => dot(x, y, 2, "#b3263a")).join("") +
+          `<path d='M34 9V28' stroke='#d8c7a8' stroke-width='1'/><path d='M28 28H40L38.6 31H29.4Z' fill='#b3263a'/><rect x='29' y='31' width='10' height='15' rx='1.6' fill='#ffd27a' stroke='#b3263a' stroke-width='1.6'/><path d='M34 31V46' stroke='#b3263a' stroke-width='1'/><ellipse cx='34' cy='38.5' rx='2.4' ry='3.6' fill='#fff6ea'/><path d='M27.6 46H40.4L38.6 49H29.4Z' fill='#b3263a'/>` +
+          [[56, 22], [62, 46], [12, 58], [48, 64], [70, 10]].map(([x, y]) => dot(x, y, 1.3, "#fff6ea", 0.85)).join(""),
+        rg("lh", [[0, "#ffd27a", 0.6], [0.5, "#ffb54a", 0.2], [1, "#ffb54a", 0]]),
+      ),
+  },
+  "kiraz-yagmuru": {
+    at: "tl br",
+    doc: () => {
+      const bloom5 = (x, y, s) => `<g transform='translate(${x} ${y}) scale(${s})'>${[0, 72, 144, 216, 288].map((a) => `<path d='M0 0C-3-2-3.6-6.4 0-8.6 3.6-6.4 3-2 0 0Z' transform='rotate(${a})' fill='url(#pt)'/>`).join("")}<circle r='2' fill='#fff0e0'/><circle r='.9' fill='#c2508a'/></g>`;
+      return d(
+        `<path d='M0 30C16 26 26 18 34 4M18 24C24 30 34 34 46 34' stroke='#4a2238' stroke-width='2.6' fill='none' stroke-linecap='round'/>` +
+          bloom5(24, 16, 1.3) + bloom5(40, 33, 1) + bloom5(10, 28, 0.8) + bloom5(32, 6, 0.7) +
+          [[56, 18, 40], [20, 50, -20], [48, 56, 70]].map(([x, y, a]) => `<path d='M0 0C-2.4-1.6-2.8-5 0-6.8 2.8-5 2.4-1.6 0 0Z' transform='translate(${x} ${y}) rotate(${a})' fill='#f49ac1' opacity='.85'/>`).join(""),
+        lg("pt", [[0, "#fff0e0"], [0.6, "#f8b4d0"], [1, "#e078a8"]]),
+      );
+    },
+  },
+  "lale-sir": {
+    at: "tl br",
+    doc: () =>
+      d(
+        `<path d='M4 4H50L4 50Z' fill='url(#tb)'/><path d='M4 4H50L4 50Z' fill='none' stroke='#fbf5e6' stroke-width='1.4' stroke-linejoin='round'/>` +
+          `<path d='M24 40C22 30 18 24 14 20' stroke='#2ab3b0' stroke-width='1.6' fill='none'/><path d='M22 34C14 34 10 30 8 24C14 25 19 28 22 34Z' fill='#2ab3b0'/>` +
+          `<path d='M8 12C8 20 11 24 15 24S22 20 22 12L19 16 15 7 11 16Z' fill='#e2452f' transform='rotate(-40 15 16)'/>` +
+          `<path d='M30 10L34 6L38 10L34 14Z' fill='#fbf5e6'/><path d='M10 30L14 26L18 30L14 34Z' fill='#fbf5e6' opacity='.8'/>${dot(42, 18, 1.6, "#2ab3b0")}${dot(18, 42, 1.6, "#2ab3b0")}`,
+        lg("tb", [[0, "#2a63d0"], [1, "#0e1d4a"]], [0, 0, 1, 1]),
+      ),
+  },
+  "neon-gunbatimi": {
+    native: "bl",
+    at: "bl",
+    doc: () =>
+      d(
+        `<circle cx='34' cy='80' r='34' fill='url(#sh)'/><path d='M8 100A26 26 0 0 1 60 100Z' fill='url(#sn)'/>` +
+          [0, 1, 2, 3].map((i) => `<path d='M4 ${82 + i * 5}H64' stroke='#1c0b33' stroke-width='${1.4 + i * 0.5}'/>`).join("") +
+          `<path d='M18 100C18 84 20 70 26 58' stroke='#1c0b33' stroke-width='2.6' fill='none' stroke-linecap='round'/>` +
+          [[-150, 16], [-110, 14], [-70, 16], [-30, 14], [-190, 12]].map(([a, l]) => `<path d='M26 58Q${f(26 + Math.cos((a * Math.PI) / 180) * l * 0.6)} ${f(58 + Math.sin((a * Math.PI) / 180) * l * 0.6 - 4)} ${f(26 + Math.cos((a * Math.PI) / 180) * l)} ${f(58 + Math.sin((a * Math.PI) / 180) * l + 3)}' stroke='#1c0b33' stroke-width='3' fill='none' stroke-linecap='round'/>`).join("") +
+          `<path d='M0 100H70' stroke='#4ff0d8' stroke-width='1.4' opacity='.85'/>`,
+        rg("sh", [[0, "#ff9a3c", 0.5], [1, "#e8407a", 0]]) + lg("sn", [[0, "#ffcf6a"], [0.5, "#ff9a3c"], [1, "#e8407a"]]),
+      ),
+  },
+  "piksel-mesale": {
+    at: "tl tr",
+    doc: () =>
+      d(
+        `<circle cx='20' cy='20' r='20' fill='url(#tg)'/>` +
+          `<g shape-rendering='crispEdges'><path d='M17 26h6v20h-6z' fill='#6b4a2a'/><path d='M15 24h10v4H15z' fill='#4a3018'/><path d='M17 12h6v12h-6zM15 16h2v8h-2zM23 16h2v8h-2z' fill='#ff9a2a'/><path d='M19 8h2v4h-2zM19 14h2v8h-2z' fill='#ffcf4a'/><path d='M19 18h2v4h-2z' fill='#fff6d0'/></g>` +
+          `<g shape-rendering='crispEdges'>${[[36, 10, "#a6f23a"], [44, 22, "#ffcf4a"], [8, 40, "#a6f23a"], [30, 34, "#ffcf4a"], [52, 6, "#ffcf4a"]].map(([x, y, c]) => `<rect x='${x}' y='${y}' width='3' height='3' fill='${c}'/>`).join("")}</g>`,
+        rg("tg", [[0, "#ffcf4a", 0.5], [1, "#ff9a2a", 0]]),
+      ),
+  },
+  "saat-cark": {
+    native: "tr",
+    at: "tr bl",
+    doc: () => {
+      const gear = (cx, cy, r, n, c) => {
+        let p = "";
+        for (let i = 0; i < n; i += 1) {
+          const a = (i / n) * 360;
+          const [x1, y1] = P(cx, cy, r, a - 360 / n / 4);
+          const [x2, y2] = P(cx, cy, r + 3.4, a - 360 / n / 6);
+          const [x3, y3] = P(cx, cy, r + 3.4, a + 360 / n / 6);
+          const [x4, y4] = P(cx, cy, r, a + 360 / n / 4);
+          p += `${i ? "L" : "M"}${x1} ${y1}L${x2} ${y2}L${x3} ${y3}L${x4} ${y4}`;
+        }
+        return `<path d='${p}Z' fill='${c}'/><circle cx='${cx}' cy='${cy}' r='${r1(r * 0.62)}' fill='#152224'/><circle cx='${cx}' cy='${cy}' r='${r1(r * 0.48)}' fill='none' stroke='${c}' stroke-width='1.2'/><circle cx='${cx}' cy='${cy}' r='${r1(r * 0.16)}' fill='#ffe6b0'/>`;
+      };
+      return d(`<circle cx='76' cy='24' r='28' fill='url(#bg)'/>${gear(76, 22, 15, 12, "url(#br)")}${gear(52, 44, 8.4, 8, "#d9a441")}${gear(92, 52, 6, 7, "#b88a30")}`, rg("bg", [[0, "#d9a441", 0.4], [1, "#1f6f66", 0]]) + lg("br", [[0, "#ffe6b0"], [0.5, "#d9a441"], [1, "#8a6420"]], [0, 0, 1, 1]));
+    },
+  },
 };
 
 /**
  * Ornaments that grow from a lower corner sit over the card text (the rim layer is above the
  * content), so they are drawn smaller, hugging their corner: scale k about the native corner.
  */
-const HUG = { "gece-limani-isiklar": 0.78, "kor-bahcesi-sarmasik": 0.8, "altin-hasat-ruzgar": 0.74, "zumrut-orman-egrelti": 0.8, "firtina-simsek-agi": 0.86, "lav-akisi-volkan-nefesi": 0.62 };
+const HUG = { "gece-limani-isiklar": 0.78, "kor-bahcesi-sarmasik": 0.8, "altin-hasat-ruzgar": 0.74, "zumrut-orman-egrelti": 0.8, "firtina-simsek-agi": 0.86, "lav-akisi-volkan-nefesi": 0.62, "neon-gunbatimi": 0.72 };
 for (const [slug, k] of Object.entries(HUG)) {
   const o = SET_ORN[slug];
   const nat = o.native || "tl";

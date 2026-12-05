@@ -242,7 +242,7 @@ function fromSetRow(row) {
 }
 
 /**
- * Every set (defaults for the 16 themes + admin rows) with its pieces resolved from the pool.
+ * Every set (defaults for the 24 themes + admin rows) with its pieces resolved from the pool.
  * pieces: [{ category, item|null }] in SET_PIECE_CATEGORIES order. Each set also carries
  * `inRotation` / `rotationEndsAt` (lib/shop2/rotationStore.js) for the moment of the call.
  */

@@ -19,7 +19,7 @@ assert.equal(noteFreq(123), 123);
 
 // Every catalog recipe is valid and short.
 const keys = Object.keys(RECIPES);
-assert.equal(keys.length, 32);
+assert.equal(keys.length, 40);
 for (const k of keys) {
   const v = validateRecipe(RECIPES[k]);
   assert.ok(v.ok, `${k}: ${v.errors.join(", ")}`);
@@ -27,8 +27,8 @@ for (const k of keys) {
   if (RECIPES[k].echo) assert.ok(RECIPES[k].echo.fb < 0.7, `${k} echo cannot run away`);
 }
 const sounds = items.filter((i) => i.category === "join_sound");
-assert.equal(sounds.length, 32);
-assert.equal(sounds.filter((i) => i.set_key).length, 16);
+assert.equal(sounds.length, 40);
+assert.equal(sounds.filter((i) => i.set_key).length, 24);
 for (const it of sounds) assert.deepEqual(it.recipe, RECIPES[it.effect_key], `${it.sku} carries its recipe`);
 
 // Rejections.
