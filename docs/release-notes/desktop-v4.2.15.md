@@ -1,0 +1,1 @@
+- Dürt kartı düzeldi: DÜRT damgası kartın içinde ve düz, çizgiler kenardan taşmıyor.
