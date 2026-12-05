@@ -1,4 +1,4 @@
-// Owner rule: no emoji in the UI. Settings › Görünüm's live preview chat used "🎮" and "👍" in
+// Owner rule: no emoji in the UI. Settings › Görünüm's live preview chat used a game-controller emoji and a thumbs-up emoji in
 // de, es, fr, pt-BR and ru (tr / en were clean), so five languages showed emoji in Settings.
 // Checks every settings string family that has its own catalog files plus the preview lines.
 import { readFileSync, readdirSync } from "node:fs";

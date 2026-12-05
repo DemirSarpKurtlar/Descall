@@ -1,0 +1,6 @@
+- Gece hata avında bulunan 52 hata düzeltildi.
+- Sohbet listesinde saat etiketleri kesilmiyor; aramada sonuç yoksa "Sonuç yok" çıkıyor; arama sonuçları düz metin.
+- Çevrilmiş sunucularda kanal ve sunucu adları her yerde okurun dilinde; Türkçe harfli adlar aramada bulunuyor.
+- Mağaza ve cüzdan geçmişinde ham anahtar ve "Diğer" satırları düzeldi.
+- Yönetici paneli: hesap değişiminde eski bilgi görünmüyor, yüklenemeyen sayfalar hata ve "Tekrar dene" gösteriyor.
+- DM serisi: gece yarısı sonrası durum, açık tema ve kutlama tutarı düzeldi.
