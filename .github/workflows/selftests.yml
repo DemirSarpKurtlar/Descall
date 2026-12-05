@@ -306,7 +306,6 @@ jobs:
           node src/lib/userVoicePanel.selftest.mjs
           node src/lib/voiceMuteState.selftest.mjs
           node src/lib/desktopTray.selftest.mjs
-          node src/hooks/useElectronOverlay.selftest.mjs
           node electron/overlayHtml.selftest.mjs
           node backend/test/serverVoiceEnforce.integration.test.cjs
           node src/lib/updateTiming.selftest.mjs

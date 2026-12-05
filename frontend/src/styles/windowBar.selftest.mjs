@@ -118,7 +118,7 @@ assert.match(electronMain, /backgroundColor: '#17181f'/);
 const tauri = join(front, "..", "desktop", "app", "src-tauri", "src");
 if (existsSync(tauri)) {
   for (const f of ["main.rs", "premium/features/multi_account.rs", "premium/features/multi_window.rs"]) {
-    assert.match(read(tauri, f), /background_color\(tauri::window::Color\(0x17, 0x18, 0x1f, 255\)\)/, `${f} window colour`);
+    assert.match(read(tauri, f), /background_color\(tauri::window::Color\(23, 24, 31, 255\)\)/, `${f} window colour`);
   }
 }
 
