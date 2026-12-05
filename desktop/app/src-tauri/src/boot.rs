@@ -97,11 +97,21 @@ fn import_from_electron_once(app: &AppHandle) -> Option<Imported> {
             }
         }
         if result.is_none() {
-            // Fallback: decrypt Electron's safeStorage file directly (oscrypt.rs). Settings in
-            // localStorage are not recovered on this path (they default; the server profile
-            // still has the account settings).
-            if let Some(token) = electron_user_data(app).and_then(|ud| descall_migrate::import::electron_token_fallback(&ud)) {
-                crate::secure_store::set(app, crate::secure_store::TOKEN, &token.0);
+            // Fallback (website installer, missing or refused handoff): read Electron's own
+            // files (descall_migrate::import::fallback_handoff, OSCrypt v10 / plain) into the
+            // same handoff shape and apply it like the bridge's: main token, extra accounts,
+            // app lock PIN record and the Descall+ settings files. localStorage (main window
+            // and account partitions), window position and locale are not recovered here
+            // (they default; the server profile still has the account settings).
+            if let Some(h) = electron_user_data(app).and_then(|ud| descall_migrate::import::electron_fallback(&ud, now)) {
+                log::info!(
+                    "[migration] fallback import: session={} accounts={} appLock={} premiumFiles={}",
+                    h.token.is_some(),
+                    h.accounts.len(),
+                    h.app_lock_record.is_some(),
+                    h.premium_files.len()
+                );
+                apply_handoff(app, &h);
             }
         }
     }

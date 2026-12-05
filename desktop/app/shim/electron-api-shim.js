@@ -376,12 +376,12 @@
     setTrayState: ADMIN ? noop : (state) => fire("tray_set_state", { state: state && typeof state === "object" ? state : {} }),
     onTrayAction: ADMIN ? () => noop : (cb) => on("tray:action", cb, (p) => p || {}),
 
-    // Taskbar jump list (src/lib/jumpList.js). The Rust shell has no jump list yet: setting it
-    // is a no-op and there is never a pending action, but the listener subscribes to the same
-    // channel as preload.cjs so a future shell jump list only has to emit "jumplist:action".
-    setJumpList: noop,
-    takeJumpListAction: () => Promise.resolve(null),
-    onJumpListAction: ADMIN ? () => noop : (cb) => on("jumplist:action", cb, (p) => p || {}),
+    // Taskbar jump list (preload.cjs setJumpList / takeJumpListAction / onJumpListAction) is
+    // left out ON PURPOSE: the Rust shell has no jump list. The page treats a missing
+    // setJumpList as "no jump list" (useNativeIntents.js, VoiceShortcutsPane.jsx, UserPanel.jsx
+    // hide Settings > Kisayollar on desktop), so it never advertises entries that do not exist.
+    // The list an Electron install left under the same AUMID is cleared at start-up
+    // (src-tauri/src/jump_list.rs). Add the three members back only with a real shell list.
   };
 
   // Shell-only extras the Electron preload did not have (the page probes them optionally).

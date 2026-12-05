@@ -46,6 +46,16 @@ function loadPreload(file) {
 }
 const electronMain = loadPreload("preload.cjs");
 const electronAdmin = loadPreload("adminPreload.cjs");
+// Electron-only members the Rust shell leaves out ON PURPOSE: there is no taskbar jump list in
+// the shell, and the page hides Settings > Kisayollar when setJumpList is missing. They must
+// still exist in the preloads (else this list is stale) and are dropped from the parity checks.
+const TAURI_ABSENT = ["setJumpList", "takeJumpListAction", "onJumpListAction"];
+for (const pre of [electronMain, electronAdmin]) {
+  for (const k of TAURI_ABSENT) {
+    assert.equal(typeof pre.api[k], "function", `${k} is still an Electron preload member`);
+    delete pre.api[k];
+  }
+}
 
 // ---- the shim with a fake Tauri bridge -----------------------------------------------------------
 function loadShim({ boot = {}, responses = {}, fail = [], realOrder = false, consoleImpl = null, label = boot.mode === "admin" ? "admin" : "main", session = null, local = null } = {}) {
@@ -128,6 +138,19 @@ for (const [label, shim, ref] of [["main", mainShim, electronMain], ["admin", ad
   deq(Object.keys(shim.api.zoom).sort(), Object.keys(ref.api.zoom).sort());
   assert.equal(shim.api.isElectron, true);
   assert.equal(shim.api.platform, "win32");
+}
+for (const k of TAURI_ABSENT) {
+  assert.equal(mainShim.api[k], undefined, `main: ${k} is left undefined (no shell jump list, Settings hides the section)`);
+  assert.equal(adminShim.api[k], undefined, `admin: ${k} is left undefined`);
+}
+// ...and the jump list an Electron install left under the same AUMID (stale tasks, recent DM
+// names) is removed at start-up of an installed build (src-tauri/src/jump_list.rs).
+{
+  const jl = readFileSync(join(here, "..", "src-tauri", "src", "jump_list.rs"), "utf8");
+  const mainRs = readFileSync(join(here, "..", "src-tauri", "src", "main.rs"), "utf8");
+  assert.match(jl, /APP_USER_MODEL_ID: &str = "com\.descall\.app"/);
+  assert.match(jl, /\.DeleteList\(&HSTRING::from\(APP_USER_MODEL_ID\)\)/, "ICustomDestinationList::DeleteList for the AUMID");
+  assert.ok(mainRs.indexOf("jump_list::clear_stale()") > mainRs.indexOf("if !state::is_dev() {"), "main.rs clears it in installed builds");
 }
 assert.ok(mainShim.premium && typeof mainShim.premium.invoke === "function", "descallPremium in the main window");
 assert.equal(Boolean(adminShim.premium), Boolean(electronAdmin.premium), "no descallPremium in admin windows, as Electron");
@@ -763,7 +786,6 @@ const LISTENERS = {
   onOverlayAction: "descall:overlay:action",
   onMainError: "app:main-error",
   onTrayAction: "tray:action",
-  onJumpListAction: "jumplist:action",
 };
 // Same channel names as the Electron preload subscribes to.
 for (const [k, channel] of Object.entries(LISTENERS)) {
