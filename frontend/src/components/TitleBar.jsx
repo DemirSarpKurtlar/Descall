@@ -3,6 +3,7 @@ import { hasDesktopBridge } from "../lib/desktopShell.js";
 import { createPortal } from "react-dom";
 import { Minus, Square, X } from "./ui/Icon.jsx";
 import { useT } from "../context/LocaleContext";
+import { t as runtimeT } from "../i18n/runtime";
 import DescallBrand from "./brand/DescallBrand";
 import { ELECTRON_TITLEBAR_H, electronContentBox } from "../lib/electronViewport";
 
@@ -29,7 +30,13 @@ function titleBarHost() {
  * Adds `body.electron-app` so layout offsets below this bar (no overlap).
  */
 export default function TitleBar() {
-  const t = useT();
+  const ctxT = useT();
+  // Outside the LocaleProvider (root crash screen) the context t is the identity: use the
+  // runtime translator there so the window button labels stay in the app language.
+  const t = (key) => {
+    const v = ctxT(key);
+    return v && v !== key ? v : runtimeT(key);
+  };
   const [isMaximized, setIsMaximized] = useState(false);
   const isElectron = hasDesktopBridge();
 

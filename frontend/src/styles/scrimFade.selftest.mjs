@@ -31,7 +31,8 @@ assert.ok(blurDurations.length > 0 && blurDurations.every((d) => d === "0s"), "t
 // Title bar dim: always present and transitioned, so it cannot vanish in one
 // frame when the scrim unmounts; no second dim over the glass scrim.
 assert.match(overlay, /^\.titlebar::after \{[^}]*opacity:\s*0;[^}]*transition:\s*opacity/m, "title bar dim fades out");
-assert.match(overlay, /html\.glass-desktop:not\(\.gd-lite\):not\(\.a11y-solid\) \.titlebar::after \{ background: transparent; \}/);
+// The bar is opaque in every mode (window-bar.css), so its dim is never switched off.
+assert.doesNotMatch(overlay, /\.titlebar::after \{ background: transparent; \}/);
 assert.doesNotMatch(overlay, /\.titlebar::after \{[^}]*animation:/, "no CSS animation that ends the moment :has() stops matching");
 // The always-present layer must never block the window buttons (3.7.44 regression:
 // minimize / maximize / close did nothing): hidden at rest, buttons always on top.

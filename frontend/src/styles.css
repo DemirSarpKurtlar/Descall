@@ -27,6 +27,8 @@
 @import './styles/ui-polish.css';
 @import './styles/voice-speaking.css';
 @import './styles/titlebar.css';
+@import './styles/window-bar.css';
+@import './styles/window-bar-themes.css';
 @import './styles/voice-message.css';
 @import './styles/shop.css';
 @import './styles/countries.css';

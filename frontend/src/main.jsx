@@ -278,6 +278,8 @@ async function bootApp() {
       import("./components/boot/AppBootSkeleton.jsx"),
       import("./lib/appRouter.js"),
       import("./components/ErrorBoundary"),
+      // Desktop title bar for the boot placeholder and the root crash screen (App draws its own).
+      import("./components/DesktopTitleBarSlot.jsx"),
       // Framer Motion follows the system / in-app "reduce motion" (same chunk as the app's motion).
       import("./components/a11y/ReducedMotionConfig.jsx"),
       // Same cascade order as before: app styles, then the skeleton's.
@@ -318,8 +320,12 @@ async function bootApp() {
     { default: AppBootSkeleton },
     { BrowserRouter, HashRouter },
     { default: ErrorBoundary },
+    { default: DesktopTitleBarSlot },
     { default: ReducedMotionConfig },
   ] = await wave;
+  // The main desktop window keeps its title bar on every screen; the admin / stats / share
+  // windows draw their own bar.
+  const desktopBar = isElectronDesktop && !isAdminWindow;
 
   const Router = window.location.protocol === "file:" ? HashRouter : BrowserRouter;
   const RootApp = isSharePage
@@ -336,7 +342,7 @@ async function bootApp() {
 
   ReactDOM.createRoot(document.getElementById("root")).render(
     <React.StrictMode>
-      <ErrorBoundary>
+      <ErrorBoundary desktopBar={desktopBar}>
         <ToastProvider>
           <LocaleProvider>
             {/* react-router 7 wraps router updates in React.startTransition by
@@ -344,7 +350,7 @@ async function bootApp() {
                 route change paints before the next click (same UX as before the upgrade). */}
             <Router useTransitions={false}>
               <ReducedMotionConfig>
-                <Suspense fallback={<AppBootSkeleton />}>
+                <Suspense fallback={<>{desktopBar ? <DesktopTitleBarSlot /> : null}<AppBootSkeleton /></>}>
                   <RootApp />
                 </Suspense>
                 <IosPwaInstallBanner />

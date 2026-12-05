@@ -109,6 +109,8 @@ fn open(h: &Host, id: &str) -> Value {
         .inner_size(1200.0, 800.0)
         .min_inner_size(900.0, 600.0)
         .decorations(false)
+        // Same base as the main window (the aurora base #17181F): no white flash before the paint.
+        .background_color(tauri::window::Color(0x17, 0x18, 0x1f, 255))
         .data_directory(dir(h, id).join("webview"))
         .use_https_scheme(true)
         // Its own user data folder, but the same arguments as the main window (autoplay,
