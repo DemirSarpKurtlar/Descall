@@ -46,10 +46,12 @@ assert.match(shell, /background:\s*var\(--gd-main-fill\)/);
 assert.match(shell, /html\.glass-desktop\.electron-app[\s\S]*var\(--gd-aurora\)/);
 assert.match(shell, /electron-app\.gd-lite \.sidebar-secondary,\nhtml\.glass-desktop\.electron-app\.gd-lite \.app-main-slot/);
 assert.match(shell, /electron-app\.gd-lite \.main-panel,/);
-assert.match(shell, /electron-app\.gd-lite \.titlebar \{/);
+// The title bar is not a gd-lite surface: one opaque material in every state (window-bar.css,
+// windowBar.selftest.mjs). It used to be navy only on gd-lite launches, transparent otherwise.
+assert.equal(/gd-lite \.titlebar/.test(shell), false, "no gd-lite-only title bar");
 assert.match(shell, /electron-app\.gd-lite \.search-input,/);
 assert.equal(/html\.glass-desktop\.electron-app \.search-input/.test(shell), false, "a normal Electron window keeps the website search blur");
-assert.equal(/html\.glass-desktop\.electron-app \.titlebar/.test(shell), false, "a normal Electron window keeps the website title bar blur");
+assert.equal(/\.titlebar/.test(shell), false, "the title bar material lives in window-bar.css only");
 assert.match(shell, /html\.glass-desktop body \.nav-rail \.rail-btn \{[\s\S]*var\(--gd-glass-fill\)/);
 assert.match(shell, /html\.glass-desktop \.group-icon \{[\s\S]*var\(--gd-glass-fill\) !important/);
 assert.equal(/electron-app \.conv-more-btn/.test(shell), false, "more buttons keep the shared glass tint");

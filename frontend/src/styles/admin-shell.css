@@ -53,8 +53,9 @@
     #1b1d26;
 }
 
+/* Material, height and ink: styles/window-bar.css (same band as the app title bar). */
 .adm-titlebar {
-  height: 36px;
+  height: 40px;
   flex: none;
   display: flex;
   align-items: center;
@@ -62,9 +63,6 @@
   padding-left: 14px;
   font-size: 12.5px;
   font-weight: 600;
-  color: var(--adm-t2);
-  border-bottom: 1px solid var(--adm-hair);
-  background: rgba(10, 11, 16, 0.5);
   -webkit-app-region: drag;
   user-select: none;
 }
@@ -75,7 +73,7 @@
 .adm-wc {
   -webkit-app-region: no-drag;
   width: 46px;
-  height: 36px;
+  height: 40px;
   border: 0;
   display: grid;
   place-items: center;

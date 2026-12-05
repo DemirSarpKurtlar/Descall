@@ -152,11 +152,8 @@ html:has(:is(.modal-backdrop,.user-profile-scrim,.add-modal-backdrop,.feedback-o
   visibility: visible;
   transition: opacity 180ms ease-out;
 }
-/* Desktop glass: the title bar is transparent over the full-window scrim,
-   which already dims that strip in step with the modal. A second dim here
-   doubled it, and outlived the scrim on close. Keep only the blur (it softens
-   the title); the dim is the scrim's own. */
-html.glass-desktop:not(.gd-lite):not(.a11y-solid) .titlebar::after { background: transparent; }
+/* The title bar is opaque in every mode (styles/window-bar.css), so it always
+   carries its own dim: the scrim under it cannot reach it. */
 html:has(:is(.modal-backdrop,.user-profile-scrim,.add-modal-backdrop,.feedback-overlay,.server-modal-overlay,.legal-modal-backdrop,.activity-modal-backdrop,.invite-modal-overlay,.conv-confirm-overlay,.g-alert-scrim,.img-crop-overlay,.amp-scrim,.report-modal-overlay,.o3-scrim,.gs-scrim,.group-info-scrim,.g-profile-scrim,.un-overlay,.server-rules-overlay,.dsx-scrim,.age-gate-backdrop,.voice-modal-overlay,.shop-gift-backdrop,.login-modal-overlay,.admin-user-analytics-overlay,.admin-broadcast-backdrop,.settings-overlay,.user-panel-backdrop,.voice-effects-panel-overlay,.electron-screen-picker-overlay,.mobile-sheet-backdrop,.giphy-overlay,.message-media-lightbox,.spm-scrim,.bcel-scrim):not(.g-server-menu-scrim), .user-settings-shell.is-desktop) .titlebar { border-bottom-color: transparent; }
 /* Window buttons always sit above the title bar dim layer. */
 .titlebar-controls { position: relative; z-index: 2; }

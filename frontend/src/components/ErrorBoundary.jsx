@@ -50,6 +50,7 @@ import RouteLoadingScreen from "./boot/RouteLoadingScreen";
 import { isModuleLoadError, recoverFromModuleLoadError } from "../lib/moduleLoadError";
 import { reportReactError } from "../lib/sentry";
 import { errorReportsEnabled } from "../lib/privacyPrefs";
+import DesktopTitleBarSlot from "./DesktopTitleBarSlot.jsx";
 
 export default class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -331,8 +332,11 @@ export default class ErrorBoundary extends React.Component {
   };
 
   render() {
+    // Root boundary in the desktop app: the crash / recovery screen replaces App and with it
+    // App's title bar, so it brings the bar back (window buttons and drag region keep working).
+    const bar = this.props.desktopBar && this.props.scope !== "pane" ? <DesktopTitleBarSlot /> : null;
     if (this.state.recovering && !this.state.hasError) {
-      return <RouteLoadingScreen label={t("Loading")} />;
+      return <>{bar}<RouteLoadingScreen label={t("Loading")} /></>;
     }
 
     if (!this.state.hasError) return this.props.children;
@@ -345,6 +349,8 @@ export default class ErrorBoundary extends React.Component {
     const pane = this.props.scope === "pane";
 
     return (
+      <>
+      {bar}
       <main className={pane ? "crash-screen crash-pane" : "crash-screen"}>
         <section className="crash-card" role="alert">
           <p className="crash-kicker">Descall</p>
@@ -381,6 +387,7 @@ export default class ErrorBoundary extends React.Component {
           ) : null}
         </section>
       </main>
+      </>
     );
   }
 }
