@@ -128,6 +128,14 @@ export const COINPOP_TR = {
       "bug_bounty_revoke": "Bug ödülü geri alındı",
       "promo": "Promosyon kodu",
       "premium_gift": "Descall+ hediyesi",
+      "referral_milestone": "Davet hedefi ödülü",
+      "referral_revoke": "Davet ödülü geri alındı",
+      "reengage_task": "Günlük görev",
+      "winback_gift": "Tekrar hoş geldin hediyesi",
+      "winback_call": "Yeniden buluşma araması",
+      "dm_streak_milestone": "DM serisi ödülü",
+      "dm_streak_restore": "Seri kurtarma",
+      "reconcile_adjust": "Bakiye düzeltmesi",
       "other": "Diğer"
     },
     "shop2": {
