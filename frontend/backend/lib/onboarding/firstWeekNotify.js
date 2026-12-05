@@ -53,7 +53,10 @@ async function push(userIds, p) {
 async function notifyJoined({ io, invitee, inviterId, pairId }) {
   const who = { id: String(invitee.id), username: invitee.username || null, displayName: invitee.display_name || null, avatarUrl: invitee.avatar_url || null };
   const to = [inviterId, pairId].filter(Boolean).map(String);
-  for (const id of to) emit(io, id, "onboarding:team", { kind: "joined", who });
+  for (const id of to) {
+    require("./store").bumpRowGen(id);
+    emit(io, id, "onboarding:team", { kind: "joined", who });
+  }
   if (!to.length) return;
   const name = nameOf(invitee);
   await push(to, {

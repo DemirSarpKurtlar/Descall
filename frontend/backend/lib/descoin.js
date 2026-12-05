@@ -124,7 +124,27 @@ async function getBalance(userId) {
   return data?.descoin_balance ?? 0;
 }
 
+// Freeze flags change only through setWalletFrozen (admin), so a short memory saves a users
+// read on every earning tick. Another node's change shows up within FROZEN_TTL_MS.
+const FROZEN_TTL_MS = 30_000;
+const frozenCache = new Map(); // userId -> { at, frozen }
+const frozenCacheOn = process.env.NODE_ENV !== "test";
+
 async function isWalletFrozen(userId) {
+  const key = String(userId);
+  if (frozenCacheOn) {
+    const hit = frozenCache.get(key);
+    if (hit && Date.now() - hit.at < FROZEN_TTL_MS) return hit.frozen;
+  }
+  const frozen = await readWalletFrozen(userId);
+  if (frozenCacheOn) {
+    frozenCache.set(key, { at: Date.now(), frozen });
+    if (frozenCache.size > 20_000) frozenCache.delete(frozenCache.keys().next().value);
+  }
+  return frozen;
+}
+
+async function readWalletFrozen(userId) {
   const { data, error } = await supabase
     .from("users")
     .select("descoin_frozen")
@@ -148,6 +168,7 @@ async function setWalletFrozen(userId, frozen) {
     .select("id, descoin_frozen, descoin_balance")
     .maybeSingle();
   if (error) throw error;
+  frozenCache.delete(String(userId));
   return {
     frozen: Boolean(data?.descoin_frozen),
     balance: data?.descoin_balance ?? 0,
@@ -194,7 +215,36 @@ const EXCLUDED_FROM_EARNING_CAP = new Set([
   "dm_streak_milestone",
 ]);
 
+// Today's positive rows per user, kept for a minute (see lib/descoinTodayCache.js).
+// Off under NODE_ENV=test unless DESCOIN_TODAY_CACHE=on: integration tests write the
+// ledger directly and expect the next read to see it.
+const todayCacheOn =
+  process.env.DESCOIN_TODAY_CACHE === "on" ||
+  (process.env.NODE_ENV !== "test" && process.env.DESCOIN_TODAY_CACHE !== "off");
+const todayCache = require("./descoinTodayCache").createTodayCache({
+  load: async (userId, sinceIso) => {
+    const { data, error } = await supabase
+      .from("descoin_ledger")
+      .select("amount, reason, created_at")
+      .eq("user_id", userId)
+      .gt("amount", 0)
+      .gte("created_at", sinceIso)
+      .limit(5000);
+    if (error) throw error;
+    return data || [];
+  },
+});
+
+function sumFilter(reason) {
+  if (reason) return (r) => r === reason;
+  return (r) => ACTIVITY_REASONS.includes(r) && !EXCLUDED_FROM_EARNING_CAP.has(r);
+}
+
 async function sumCreditsSince(userId, sinceIso, reason = null) {
+  if (todayCacheOn) {
+    const cached = await todayCache.sumSince(userId, sinceIso, sumFilter(reason));
+    if (cached != null) return cached;
+  }
   let query = supabase
     .from("descoin_ledger")
     .select(reason ? "amount" : "amount, reason")
@@ -270,6 +320,7 @@ async function applyDeltaWithLedger(userId, delta, reason, meta, message = null)
   let ledgerId = null;
   try {
     ledgerId = await writeLedger(userId, delta, reason, meta, balance, message);
+    if (todayCacheOn && delta > 0) todayCache.note(userId, delta, reason);
   } catch (ledgerError) {
     try {
       await applyDelta(userId, -delta);
