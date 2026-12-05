@@ -958,3 +958,44 @@ html.glass-desktop.a11y-solid .main-panel .server-voice-tile,
 html.glass-desktop.gd-lite:not(.electron-app) .main-panel .server-voice-tile { background: var(--gd-solid-heavy); }
 html.glass-desktop.a11y-solid .main-panel .server-voice-tile-meta,
 html.glass-desktop.gd-lite:not(.electron-app) .main-panel .server-voice-tile-meta { background: rgba(0, 0, 0, 0.6); }
+/* Video tiles (Dec 2026, owner report "thin white lines flicker on the left and right of
+   a camera / screen tile"). The glass tile paints a white sheen gradient, a brand glow,
+   two white inset rings and a 40 px backdrop blur UNDER the video. Tile widths come from
+   container-query maths (fractional px), and the <video> is its own compositor layer
+   (tile-video-layer: will-change: opacity), snapped to device pixels while the rounded
+   clip is not: on most frames a sub-pixel column of that bright glass showed at the left
+   / right edge, so it flickered. With a picture on: dark opaque base and no blur under
+   the video, the video 1 px over every edge (the clip hides it), the edge ring and the
+   speaking ring drawn ABOVE the video (::after), and no layer hint at rest. */
+html.glass-desktop .main-panel .server-voice-tile.has-video {
+  background: #090a0c;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  isolation: isolate;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.32);
+}
+html.glass-desktop .main-panel .server-voice-tile.has-video.is-speaking {
+  box-shadow: 0 0 28px color-mix(in srgb, var(--speaking) 44%, transparent);
+}
+html.glass-desktop .main-panel .server-voice-tile.has-video > .server-voice-tile-video {
+  inset: -1px;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+  background: #090a0c;
+}
+html.glass-desktop .main-panel .server-voice-tile.has-video > .tile-video-layer.is-shown {
+  will-change: auto;
+}
+html.glass-desktop .main-panel .server-voice-tile.has-video::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  pointer-events: none;
+  /* Dark, never white: nothing light may sit on a video edge. */
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.24);
+}
+html.glass-desktop .main-panel .server-voice-tile.has-video.is-speaking::after {
+  box-shadow: inset 0 0 0 3px var(--speaking);
+}

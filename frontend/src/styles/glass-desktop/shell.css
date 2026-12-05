@@ -235,6 +235,33 @@ html.glass-desktop .members-panel > * {
   z-index: 1;
 }
 
+/* Voice room fix (Dec 2026, owner report "the room fills only the top 3/4, a dark slab
+   under it"). The rule above makes .members-panel position: relative for its rim and
+   sheen. Docked, that is right (a flex row item). But when the shell stops being docked
+   while the panel is still mounted (its framer exit fade, e.g. text channel with the
+   list open -> voice room, which keeps its own local choice), the shell is a column
+   flex box again and a relative panel became a 264 px row UNDER the main panel: the
+   room shrank to ~72 % of the height and the slot showed through below it as a darker
+   slab with a hard edge, the fading list itself nearly invisible. Undocked the panel
+   is an overlay again (the base app-layout rule), so it fades out in place. The phone
+   sheet keeps mobile.css (position: fixed !important). voiceRoomLayout.selftest.mjs */
+html.glass-desktop .chat-panel-shell:not(.is-members-docked) > .members-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  height: auto;
+}
+
+/* Voice room fix (Dec 2026): the slot's inner sheen (::after above, inset 10px 12px
+   24px -16px white) lights the left and top inner edge. Over chat it hides in the
+   content, but the voice room is one even surface, so it read as a lighter vertical
+   strip along the panel's left edge. The room keeps the rim (::before), not the sheen.
+   A docked shell already drops both. voiceRoomLayout.selftest.mjs */
+html.glass-desktop .app-main-slot:has(.server-voice-room)::after {
+  content: none;
+}
+
 html.glass-desktop .app-main-slot:has(.chat-panel-shell.is-members-docked) {
   background: transparent !important;
   box-shadow: none !important;
