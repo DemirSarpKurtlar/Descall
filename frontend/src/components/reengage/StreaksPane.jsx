@@ -288,7 +288,10 @@ export default function StreaksPane({ me = null, onOpenDm = null }) {
       ) : (
         <p className="rg-empty">{load === "not_ready" ? t("rg3.errors.notReady") : t("rg3.streaks.tasksEmpty")}</p>
       )}
-      <p className="rg-foot">{t("rg3.streaks.tasksFoot", { bonus: state?.sharedBonus || 10 })}</p>
+      <p className="rg-foot">
+        {/* The server sends sharedBonus 0 since the +10 shared-streak bonus was removed: no bonus promise then. */}
+        {Number(state?.sharedBonus) > 0 ? t("rg3.streaks.tasksFoot", { bonus: state.sharedBonus }) : t("rg3.streaks.tasksFootPlain")}
+      </p>
     </div>
   );
 

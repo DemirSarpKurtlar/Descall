@@ -62,6 +62,19 @@ assert.equal(taskTitle({ kind: "save_streak", target: { name: "Kaan" } }, t, "tr
 assert.equal(taskTitle({ kind: "message", target: { name: "Ece" } }, en, "en"), "Message Ece");
 assert.equal(taskTitle({ kind: "voice", goal: 10 }, t, "tr"), "Bir arkadaşınla 10 dk seste");
 assert.equal(taskSub({ kind: "save_streak", bonus: 10 }, t, "tr"), "Ortak seri +10 bonus");
+// The server sends bonus 0 since the shared-streak +10 was removed: no invented "+10".
+assert.equal(taskSub({ kind: "save_streak", bonus: 0 }, t, "tr"), "Kısa bir selam yeter");
+assert.equal(taskSub({ kind: "save_streak" }, en, "en"), RG3.en.tasks.messageSub);
+for (const lang of Object.keys(RG3)) {
+  assert.ok(!/\+\s*10\b/.test(RG3[lang].streaks.sharedEmpty), `${lang}: sharedEmpty still promises +10`);
+  assert.ok(RG3[lang].streaks.tasksFootPlain && !/\{bonus\}|\+/.test(RG3[lang].streaks.tasksFootPlain), `${lang}: tasksFootPlain`);
+}
+{
+  const { readFileSync } = await import("node:fs");
+  const pane = readFileSync(new URL("./StreaksPane.jsx", import.meta.url), "utf8");
+  assert.ok(!/sharedBonus \|\| 10/.test(pane), "StreaksPane must not fall back to a +10 bonus the server no longer pays");
+  assert.match(pane, /rg3\.streaks\.tasksFootPlain/);
+}
 assert.equal(taskSub({ kind: "voice", target: { name: "Ece" } }, t, "tr"), "Ece şu an seste");
 assert.equal(sharedSub({ doneToday: true, count: 12 }, t), "İkiniz de bugün yazdınız");
 assert.equal(sharedSub({ peerToday: true, meToday: false, count: 4, peer: { name: "Kaan" } }, t), "Kaan yazdı, seni bekliyor");

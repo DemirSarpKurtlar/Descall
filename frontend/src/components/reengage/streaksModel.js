@@ -18,7 +18,9 @@ export function taskTitle(task, t, locale) {
 /** Second line: done time, the bonus, voice progress / who is in voice now. */
 export function taskSub(task, t, locale) {
   if (task?.done && task.doneAt) return new Intl.DateTimeFormat(locale || "tr", { hour: "2-digit", minute: "2-digit" }).format(new Date(task.doneAt));
-  if (task?.kind === "save_streak") return t("rg3.tasks.bonus", { bonus: task.bonus || 10 });
+  // The +10 shared-streak bonus is gone (backend lib/reengage/streaks.js sends bonus: 0): name it only
+  // when the server still pays one, never a made-up "+10".
+  if (task?.kind === "save_streak") return Number(task.bonus) > 0 ? t("rg3.tasks.bonus", { bonus: task.bonus }) : t("rg3.tasks.messageSub");
   if (task?.kind === "voice") {
     if (task.target?.name) return t("rg3.tasks.inVoiceNow", { name: task.target.name });
     return t("rg3.tasks.voiceProgress", { done: task.progress || 0, goal: task.goal || 10 });
