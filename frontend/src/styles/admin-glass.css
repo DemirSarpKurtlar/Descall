@@ -2673,7 +2673,9 @@
   text-align: left;
 }
 
-.report-group-id span {
+/* Only the "n açık · n toplam" line: a bare descendant selector also hit the avatar's initials
+   (.ui-avatar-letter) and drew them small and grey in the top-left corner of the circle. */
+.report-group-id > div > span {
   display: block;
   font-size: 12px;
   color: rgba(244, 246, 251, 0.55);
