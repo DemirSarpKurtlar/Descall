@@ -98,7 +98,7 @@ html :is(.titlebar, .pgl-bar, .adm-titlebar, .st3-page .st-tb)::before {
 html .titlebar .titlebar-title,
 html :is(.titlebar, .pgl-bar) .descall-brand {
   font-family: -apple-system, "SF Pro Text", "SF Pro Display", Inter, "Segoe UI Variable", system-ui, sans-serif;
-  font-size: 13px;
+  font-size: var(--fs-13);
   font-weight: 650;
   letter-spacing: -0.01em;
   color: var(--wb-ink);

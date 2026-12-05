@@ -2,3 +2,4 @@
 - Mağazada ürün panelinin kapat düğmesi artık pencere düğmelerinin altında kalmıyor.
 - Ekran paylaşma artık beklemiyor: seçim penceresi hemen açılıyor, önizlemeler sırayla doluyor ve paylaşım hazırlığı sen seçerken arka planda yapılıyor (eskiden yaklaşık 10 saniye bekletiyordu).
 - Sunucuda bir yetkili seni susturunca ya da sağırlaştırınca mikrofon ve kulaklık düğmeleri kilitli (kırmızı, kilit simgeli) görünüyor ve tıklayınca durum değişmiyor; kilit kalkınca mikrofonun eski haline dönüyor. Kendi susturma / sağırlaştırma düğmen kilidin üstünde çalışmaya devam ediyor.
+- Başlık çubuğu artık her ekranda aynı renkte (giriş, açılış, bakım, uygulama kilidi, hata ekranı dahil); pencere arka planı da temayla aynı lacivert.

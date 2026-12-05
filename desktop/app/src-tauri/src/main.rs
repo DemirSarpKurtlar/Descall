@@ -182,7 +182,7 @@ fn main() {
                 .visible(false)
                 // The aurora base (#17181F, the title bar and window base in the page): what a
                 // reload, a crash reload, the watchdog show and a resize show before the paint.
-                .background_color(tauri::window::Color(0x17, 0x18, 0x1f, 255))
+                .background_color(tauri::window::Color(23, 24, 31, 255))
                 .use_https_scheme(true) // origin https://tauri.localhost: in the backend CORS list
                 // HTML5 drag and drop (files into a chat, avatar / banner pickers, server and
                 // folder reordering) like Electron. Tauri's own handler swallows every drop
