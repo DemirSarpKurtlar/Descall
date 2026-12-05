@@ -447,6 +447,8 @@ export default function ChatPanel({
   const headerGroupIconSize = 40;
   const glassServerChannel = Boolean(glass && activeView === "servers" && activeChannel);
   const glassConv = Boolean(glass && (headerDm || headerGroup || glassServerChannel));
+  // Phone DM header: search, pin, poke, voice call only (video + block live in the profile sheet).
+  const phoneDmBar = Boolean(isMobile && headerDm);
   const glassHash = glassServerChannel && activeChannel?.type !== "voice" && activeChannel?.type !== "stage";
   // Desktop layout with nothing open (Electron, Tauri, web, iPad landscape):
   // the list column right next to this pane already carries the same title
@@ -838,6 +840,7 @@ export default function ChatPanel({
               >
                 <Phone size={20} />
               </button>
+              {phoneDmBar ? null : (
               <button 
                 className="icon-btn" 
                 title={t("Video Call")}
@@ -847,11 +850,14 @@ export default function ChatPanel({
               >
                 <Video size={20} />
               </button>
+              )}
             </>
           )}
           {/* Mockup #29/#30: DM actions are one pill — search, pin, call, video, block.
-              Profile (avatar/title) carries share, nickname, report; the DM list carries pin/mute chat. */}
-          {headerDm?.id && headerDm.id !== me?.id ? (
+              Profile (avatar/title) carries share, nickname, report; the DM list carries pin/mute chat.
+              Phone DM bar (owner, Dec 2026): video and block leave the bar so the name has room;
+              both stay one tap away in the profile sheet (header avatar / name). */}
+          {headerDm?.id && headerDm.id !== me?.id && !phoneDmBar ? (
             <BlockUserButton
               userId={headerDm.id}
               username={headerDm.username}

@@ -1,0 +1,1 @@
+- Telefon DM üst barında isim genişledi (masaüstü değişmedi).

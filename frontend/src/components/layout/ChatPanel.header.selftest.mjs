@@ -110,4 +110,12 @@ assert(
   "server modal must clip horizontal overflow",
 );
 
+// Phone DM bar (owner, Dec 2026): no video and no block button, so the peer name has room.
+{
+  const panelSrc = readFileSync(new URL("./ChatPanel.jsx", import.meta.url), "utf8");
+  assert(/const phoneDmBar = Boolean\(isMobile && headerDm\)/.test(panelSrc), "phoneDmBar must be the phone DM header");
+  assert(/\{phoneDmBar \? null : \(\s*<button[\s\S]{0,120}title=\{t\("Video Call"\)\}/.test(panelSrc), "phone DM bar must hide the video button");
+  assert(/headerDm\.id !== me\?\.id && !phoneDmBar \? \(\s*<BlockUserButton/.test(panelSrc), "phone DM bar must hide the block button");
+}
+
 console.log("ChatPanel.header.selftest.mjs: ok");
