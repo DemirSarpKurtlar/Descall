@@ -14,6 +14,14 @@ pub fn sets_ui_locale(label: &str) -> bool {
     matches!(label, "main" | "admin" | "signup-stats")
 }
 
+/// Windows that hear `app:will-quit` before the process ends (quit, update install, restart):
+/// the main window and the extra-account windows (`acct-<id>`), each a running app with its own
+/// voice seat, drafts and app time. Electron's app.quit() closed all of them, so each page ran
+/// its pagehide / beforeunload. Pop-outs belong to the main window's page.
+pub fn unloads_on_quit(label: &str) -> bool {
+    label == "main" || label.strip_prefix("acct-").is_some_and(|id| !id.is_empty())
+}
+
 /// The `window.__DESCALL_BOOT__` initialization script (boot.rs, Descall+ app windows), top
 /// frame only. WebView2 runs initialization scripts in every subframe as well, and the shim
 /// (which takes the token off `window`) returns early in an iframe, so before this the session
@@ -113,6 +121,16 @@ mod tests {
         }
         assert!(sets_ui_locale("main") && sets_ui_locale("admin") && sets_ui_locale("signup-stats"));
         assert!(!sets_ui_locale("popout-1") && !sets_ui_locale("acct-1") && !sets_ui_locale("notif-1"));
+    }
+
+    #[test]
+    fn quit_unload_reaches_every_running_account() {
+        for l in ["main", "acct-12", "acct-0123456789ab"] {
+            assert!(unloads_on_quit(l), "{l}");
+        }
+        for l in ["acct-", "popout-1", "admin", "signup-stats", "notif-1", "overlay-1", "pip", "sidebar", "tray-menu", ""] {
+            assert!(!unloads_on_quit(l), "{l}");
+        }
     }
 
     /// WebView2 runs every initialization script in subframes too (wry: "scripts are always

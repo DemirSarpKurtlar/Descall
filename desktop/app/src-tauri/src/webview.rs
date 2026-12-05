@@ -279,6 +279,12 @@ pub fn on_process_failed<R: Runtime>(window: &WebviewWindow<R>, kind: i32) {
         // survive this (the update deferral treats it as "call ended").
         crate::errors::detach();
         crate::commands::updates::reset_voice(&app);
+        // The mini call card goes with the call (main.cjs resetVoiceBusyFromLifecycle hid it on
+        // render-process-gone). Left up after a crash that ends at the dialog, its dead buttons
+        // stayed on top of everything and, counted as a live call, held every quiet update.
+        // Off this WebView2 callback: destroying a webview inside one can deadlock.
+        let a = app.clone();
+        tauri::async_runtime::spawn(async move { crate::commands::overlay::hide(&a) });
     }
     crate::errors::report(descall_shell::main_errors::summary("render-process-gone", name, &format!("WebView2 process failed (kind {kind})")));
     match action {

@@ -65,7 +65,25 @@ pub fn main_window<R: Runtime>(app: &AppHandle<R>) -> Option<WebviewWindow<R>> {
 
 /// The page the user is looking at: main window visible, not minimized, focused.
 pub fn main_in_front<R: Runtime>(app: &AppHandle<R>) -> bool {
-    main_window(app).is_some_and(|w| w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false) && w.is_focused().unwrap_or(false))
+    window_in_front(app, MAIN)
+}
+
+/// The same for any app window (an extra-account window's own notifications).
+pub fn window_in_front<R: Runtime>(app: &AppHandle<R>, label: &str) -> bool {
+    app.get_webview_window(label).is_some_and(|w| w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false) && w.is_focused().unwrap_or(false))
+}
+
+/// Bring an app window up: the main window (show_main), or an extra-account window whose
+/// notification was clicked (multi_account open: unminimize, show, focus behind them).
+pub fn show_window<R: Runtime>(app: &AppHandle<R>, label: &str) {
+    if label == MAIN {
+        show_main(app);
+        return;
+    }
+    let Some(w) = app.get_webview_window(label) else { return };
+    let _ = w.unminimize();
+    let _ = w.show();
+    crate::commands::window::focus_soon(&w);
 }
 
 /// main.cjs isAppInBackground: no window, hidden, minimized or not focused.
@@ -193,37 +211,61 @@ pub fn set_quitting<R: Runtime>(app: &AppHandle<R>) {
     shell(app).quitting.store(true, Ordering::Release);
 }
 
-/// Restart (Settings > Desktop app "Restart", Retry after the WebView2 browser process died).
-/// app.restart() starts the new process with this run's arguments, and a session that began at
-/// Windows login carries --autostart --hidden: the window the user was looking at came back
-/// hidden in the tray. The one-shot relaunch marker (boot::write_relaunch_marker) records how
-/// the window was left, and the cold-start rule follows it first (launch::decide_cold_start).
-pub fn restart<R: Runtime>(app: &AppHandle<R>) -> ! {
+/// Restart (Settings > Desktop app "Restart", Restart with no update staged, Retry after the
+/// WebView2 browser process died). app.restart() starts the new process with this run's
+/// arguments, and a session that began at Windows login carries --autostart --hidden: the
+/// window the user was looking at came back hidden in the tray. The one-shot relaunch marker
+/// (boot::write_relaunch_marker) records how the window was left, and the cold-start rule
+/// follows it first (launch::decide_cold_start). The pages get their unload moment first
+/// (after_unload), as Electron's app.relaunch() + app.quit() closed the windows.
+pub fn restart<R: Runtime>(app: &AppHandle<R>) {
     set_quitting(app);
     crate::boot::write_relaunch_marker(app);
-    app.restart()
+    after_unload(app, |app| {
+        app.restart();
+    });
 }
 
 /// Time the page gets for its pagehide / beforeunload work (a socket emit to leave voice,
 /// the app-time flush) before the process goes.
 pub const QUIT_UNLOAD_GRACE_MS: u64 = 400;
 
-/// Quit like Electron's app.quit(): that closed the window, so the page ran its pagehide /
-/// beforeunload handlers (unsent draft saved, voice channel left at once instead of after the
-/// server's reconnect grace, app time flushed). app.exit() tears WebView2 down without them:
-/// tell the page (app:will-quit, the shim runs those handlers), wait a moment, then exit.
-pub fn exit_after_unload<R: Runtime>(app: &AppHandle<R>) {
+/// Every way the process ends on purpose (quit, update install, restart) goes through here.
+/// Electron's app.quit() closed the windows, so each page ran its pagehide / beforeunload
+/// handlers (unsent draft saved, voice channel left at once instead of after the server's
+/// reconnect grace, app time flushed). app.exit(), app.restart() and the updater's install
+/// tear WebView2 down without them: tell the pages (app:will-quit to the main window and the
+/// extra-account windows, descall_shell::bridge::unloads_on_quit; the shim runs those
+/// handlers), wait a moment, then run `then` (exit, restart, start the installer).
+pub fn after_unload<R: Runtime>(app: &AppHandle<R>, then: impl FnOnce(AppHandle<R>) + Send + 'static) {
     set_quitting(app);
-    if main_window(app).is_none() {
-        app.exit(0);
+    let pages: Vec<String> = app.webview_windows().into_keys().filter(|l| descall_shell::bridge::unloads_on_quit(l)).collect();
+    if pages.is_empty() {
+        then(app.clone());
         return;
     }
-    to_main(app, "app:will-quit", ());
+    for label in &pages {
+        let _ = app.emit_to(label.as_str(), "app:will-quit", ());
+    }
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(std::time::Duration::from_millis(QUIT_UNLOAD_GRACE_MS)).await;
-        app.exit(0);
+        then(app);
     });
+}
+
+/// The process did not end after all (the update installer failed to start): close goes back
+/// to hiding the window, and the pages may run their unload handlers again on the next quit.
+pub fn quit_cancelled<R: Runtime>(app: &AppHandle<R>) {
+    shell(app).quitting.store(false, Ordering::Release);
+    for label in app.webview_windows().into_keys().filter(|l| descall_shell::bridge::unloads_on_quit(l)) {
+        let _ = app.emit_to(label.as_str(), "app:quit-cancelled", ());
+    }
+}
+
+/// Quit like Electron's app.quit() (tray Quit): the pages unload first (after_unload).
+pub fn exit_after_unload<R: Runtime>(app: &AppHandle<R>) {
+    after_unload(app, |app| app.exit(0));
 }
 
 pub fn is_dev() -> bool {

@@ -371,19 +371,24 @@ fn save_window_state_soon<R: Runtime>(w: &WebviewWindow<R>) {
 
 const RELAUNCH_MARKER: &str = "updater-relaunch.json";
 
-/// Written right before a quiet update install: the relaunched app comes back the way the
-/// user left it (tray or minimized), once, within 15 minutes.
+/// Written right before a restart the user asked for: the relaunched app comes back the way
+/// the user left it (shown, tray or minimized), once, within 15 minutes.
 pub fn write_relaunch_marker<R: Runtime>(app: &AppHandle<R>) {
+    write_relaunch_marker_as(app, descall_shell::launch::Relaunch::AsLeft);
+}
+
+/// Written right before an update install: a quiet one (the deferral's own choice) comes back
+/// minimized or in the tray, never in front (main.cjs installQuietly); see
+/// descall_shell::launch::relaunch_mode.
+pub fn write_relaunch_marker_as<R: Runtime>(app: &AppHandle<R>, kind: descall_shell::launch::Relaunch) {
+    use descall_shell::launch::{relaunch_mode, BackgroundMode};
     let Some(dir) = crate::state::data_dir(app) else { return };
-    let mode = crate::state::main_window(app).map(|w| {
-        if !w.is_visible().unwrap_or(true) {
-            "hidden"
-        } else if w.is_minimized().unwrap_or(false) {
-            "minimized"
-        } else {
-            "shown"
-        }
-    });
+    let (visible, minimized) = crate::state::main_window(app).map(|w| (w.is_visible().unwrap_or(true), w.is_minimized().unwrap_or(false))).unwrap_or((true, false));
+    let mode = match relaunch_mode(kind, visible, minimized) {
+        Some(BackgroundMode::Hidden) => "hidden",
+        Some(BackgroundMode::Minimized) => "minimized",
+        None => "shown",
+    };
     let _ = std::fs::write(dir.join(RELAUNCH_MARKER), json!({ "mode": mode, "at": crate::state::now_ms() }).to_string());
 }
 
@@ -584,6 +589,8 @@ fn on_main_window_event<R: Runtime>(win: &WebviewWindow<R>, e: &WindowEvent) {
                     let _ = win.minimize();
                 }
                 visibility(&win, true);
+                // mainWindow 'hide' / 'minimize': check for an update (tryBackgroundCheck).
+                crate::commands::updates::on_window_away(app, descall_shell::deferral::AwayTrigger::Hide);
             }
             WindowEvent::Resized(_) => {
                 let maximized = win.is_maximized().unwrap_or(false);
@@ -605,6 +612,7 @@ fn on_main_window_event<R: Runtime>(win: &WebviewWindow<R>, e: &WindowEvent) {
                 if minimized {
                     if !was_minimized {
                         visibility(&win, true); // mainWindow 'minimize'
+                        crate::commands::updates::on_window_away(app, descall_shell::deferral::AwayTrigger::Minimize);
                     }
                 } else {
                     // mainWindow 'restore' sent app:visibility false on its own, focus or not:
@@ -629,6 +637,8 @@ fn on_main_window_event<R: Runtime>(win: &WebviewWindow<R>, e: &WindowEvent) {
                 // Shown again from the tray: a new taskbar button, without the overlay badge.
                 crate::taskbar::refresh(app, true);
             }
+            // mainWindow 'blur': an update check, at most every 15 minutes.
+            WindowEvent::Focused(false) => crate::commands::updates::on_window_away(app, descall_shell::deferral::AwayTrigger::Blur),
             WindowEvent::ScaleFactorChanged { .. } => {
                 publish_content_box(&win);
                 crate::taskbar::refresh(app, false); // badge redrawn at the new scale factor

@@ -293,7 +293,7 @@ fn main() {
             }
             migration::cleanup_on_start(&handle);
             boot::watch_reduced_transparency(&handle);
-            commands::updates::schedule_background_checks(&handle);
+            commands::updates::schedule_background_checks(&handle, launch);
             Ok(())
         })
         .invoke_handler(guarded(tauri::generate_handler![

@@ -32,6 +32,14 @@ struct Inner {
     install_started: bool,
     poll_running: bool,
     last_hold: Option<&'static str>,
+    /// End of the cold-start gate (deferral::PRELAUNCH_GATE_MS): an update staged before then
+    /// installs at once, as main.cjs runPrelaunchUpdateGate did from the splash.
+    prelaunch_until: Option<u64>,
+    /// How this run started (None = shown): a gate install comes back the same way.
+    start_mode: Option<descall_shell::launch::BackgroundMode>,
+    /// Last check on blur / on minimize or hide (deferral::away_check_due).
+    last_blur_check: Option<u64>,
+    last_away_check: Option<u64>,
 }
 
 /// The updater is usable only once a real minisign public key is configured.
@@ -73,12 +81,16 @@ fn read_signals<R: Runtime>(app: &AppHandle<R>) -> deferral::Readings {
         app_in_background: state::app_in_background(app),
         system_idle_ms: crate::platform::system_idle_ms(),
         session_locked: crate::platform::session_locked(),
+        // Folded in under the lock (fold_signals), from the gate kept in Inner.
+        prelaunch: false,
     }
 }
 
 /// syncDeferralSignals, part 2: fold readings taken before the lock into the state.
 fn fold_signals(inner: &mut Inner, r: deferral::Readings) {
-    inner.deferral = deferral::sync_readings(&inner.deferral, r, now_ms());
+    let now = now_ms();
+    let r = deferral::Readings { prelaunch: deferral::in_prelaunch(inner.prelaunch_until, now), ..r };
+    inner.deferral = deferral::sync_readings(&inner.deferral, r, now);
 }
 
 /// voice:set-busy / activity:set-busy from the page.
@@ -107,12 +119,18 @@ pub fn reset_voice<R: Runtime>(app: &AppHandle<R>) {
 /// Install the staged update now. The plugin starts the NSIS installer (quiet: `/S /UPDATE /R`,
 /// no setup window; tauri.conf.json plugins.updater.windows.installMode) and exits. A manual
 /// install (the setup run without switches) keeps its full setup screen.
+///
+/// Electron's quitAndInstall / app.quit() closed the windows first, so every page ran its
+/// pagehide / beforeunload (voice channel left at once instead of after the server's 45 s seat
+/// grace, unsent draft saved, app time flushed). update.install() ends the process with
+/// std::process::exit, so the pages get app:will-quit and a moment first
+/// (state::after_unload). On quit that already happened (exit_after_unload): install at once.
 fn install<R: Runtime>(app: &AppHandle<R>, reason: &str, allow_during_call: bool) -> bool {
     if !allow_during_call && live_busy(app) {
         log::info!("[updater] install blocked, voice session active ({reason})");
         return false;
     }
-    let (update, bytes, version) = {
+    let (update, bytes, version, start_mode) = {
         let u = app.state::<Updates>();
         let mut i = u.inner.lock().unwrap();
         if i.install_started {
@@ -120,16 +138,32 @@ fn install<R: Runtime>(app: &AppHandle<R>, reason: &str, allow_during_call: bool
         }
         let Some((update, bytes)) = i.staged.take() else { return false };
         i.install_started = true;
-        (update, bytes, i.version.clone())
+        (update, bytes, i.version.clone(), i.start_mode)
     };
     log::info!("[updater] install ({reason}) -> v{}", version.clone().unwrap_or_default());
     to_main(app, "update:installing", json!({ "version": version }));
     let relaunch = relaunch_after_install(reason);
     if relaunch {
-        crate::boot::write_relaunch_marker(app);
+        // A quiet install comes back minimized / in the tray, never in front (installQuietly).
+        crate::boot::write_relaunch_marker_as(app, descall_shell::launch::install_relaunch(reason, start_mode));
     }
-    state::set_quitting(app);
     let update = update.restart_after_install(relaunch);
+    if !unloads_before_install(reason) {
+        state::set_quitting(app);
+        return run_install(app, update, bytes);
+    }
+    state::after_unload(app, move |app| {
+        run_install(&app, update, bytes);
+    });
+    true
+}
+
+/// The quit path (tray Quit, ExitRequested) already gave the pages their unload moment.
+fn unloads_before_install(reason: &str) -> bool {
+    reason != "quit"
+}
+
+fn run_install<R: Runtime>(app: &AppHandle<R>, update: tauri_plugin_updater::Update, bytes: Vec<u8>) -> bool {
     match update.install(&bytes) {
         Ok(()) => {
             app.exit(0);
@@ -142,7 +176,8 @@ fn install<R: Runtime>(app: &AppHandle<R>, reason: &str, allow_during_call: bool
             let mut i = u.inner.lock().unwrap();
             i.install_started = false;
             i.staged = Some((update.restart_after_install(true), bytes));
-            shell(app).quitting.store(false, Ordering::Release);
+            drop(i);
+            state::quit_cancelled(app);
             to_main(app, "update:error", error_payload(&e.to_string(), "install"));
             false
         }
@@ -347,42 +382,93 @@ async fn check_and_stage<R: Runtime>(app: &AppHandle<R>) -> Result<Option<String
         .map_err(|e| ("download", e.to_string()))?;
     let busy = live_busy(app);
     let signals = read_signals(app);
-    {
+    let starting = {
         let u = app.state::<Updates>();
         let mut i = u.inner.lock().unwrap();
         fold_signals(&mut i, signals);
         i.deferral = deferral::apply(&i.deferral, Event::UpdateReady, now_ms());
         i.version = Some(version.clone());
         i.staged = Some((update, bytes));
-    }
+        i.deferral.prelaunch
+    };
     log::info!("[updater] update downloaded: {version}");
     to_main(app, "update:ready", json!({ "version": version, "deferred": busy }));
     to_main(app, "update-downloaded", json!({ "version": version }));
     crate::tray::rebuild(app);
-    let key = if busy { "update.downloadedDeferred" } else { "update.downloaded" };
-    let body = state::et(app, key, &[("version", &version)]);
-    let _ = crate::commands::notify::show_capsule(app, "Descall", &json!({ "body": body, "tag": "descall-update", "data": { "type": "announcement" } }));
+    // Still starting: it installs in a moment (main.cjs showed no notice from the splash either).
+    if !starting || busy {
+        let key = if busy { "update.downloadedDeferred" } else { "update.downloaded" };
+        let body = state::et(app, key, &[("version", &version)]);
+        // 8 s, as main.cjs update-downloaded (a message capsule stays 5 s).
+        let options = json!({ "body": body, "tag": "descall-update", "data": { "type": "announcement" } });
+        let _ = crate::commands::notify::show_capsule_timed(app, "Descall", &options, descall_shell::notif::UPDATE_READY_DURATION_MS);
+    }
     start_poll(app);
     evaluate(app, "staged");
     Ok(Some(version))
 }
 
-/// Background checks: 45 s after start, then every 5 minutes (incl. tray), as main.cjs.
-pub fn schedule_background_checks<R: Runtime>(app: &AppHandle<R>) {
+/// Background checks, as main.cjs: on a cold start at once (runPrelaunchUpdateGate checked
+/// from the splash; an update staged within deferral::PRELAUNCH_GATE_MS installs right away),
+/// 45 s after an updater relaunch, then every 5 minutes (incl. tray), and when the window
+/// goes out of sight (on_window_away).
+pub fn schedule_background_checks<R: Runtime>(app: &AppHandle<R>, launch: descall_shell::launch::ColdStart) {
     if !enabled(app) {
         log::info!("[updater] background checks off (debug build or no updater key)");
         return;
     }
+    let relaunch = launch.reason == descall_shell::launch::StartReason::UpdaterRelaunch;
+    {
+        let u = app.state::<Updates>();
+        let mut i = u.inner.lock().unwrap();
+        i.prelaunch_until = deferral::prelaunch_until(now_ms(), relaunch);
+        i.start_mode = descall_shell::launch::start_mode(launch.action);
+    }
+    let prune = app.clone();
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(Duration::from_millis(deferral::RELAUNCH_FIRST_CHECK_MS)).await;
+        // By now the installer that relaunched us has finished.
+        let name = prune.package_info().name.clone();
+        let _ = tauri::async_runtime::spawn_blocking(move || prune_old_installers(&std::env::temp_dir(), &name)).await;
+    });
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
-        tokio::time::sleep(Duration::from_secs(45)).await;
-        // By now the installer that relaunched us has finished.
-        let name = app.package_info().name.clone();
-        let _ = tauri::async_runtime::spawn_blocking(move || prune_old_installers(&std::env::temp_dir(), &name)).await;
+        tokio::time::sleep(Duration::from_millis(deferral::first_check_delay_ms(relaunch))).await;
+        let mut reason = if relaunch { "interval" } else { "startup" };
         loop {
-            let _ = check(app.clone(), "interval").await;
+            let _ = check(app.clone(), reason).await;
+            reason = "interval";
             tokio::time::sleep(Duration::from_millis(deferral::UPDATE_CHECK_INTERVAL_MS)).await;
         }
+    });
+}
+
+/// The main window was minimized, hidden to the tray or lost the focus (main.cjs
+/// tryBackgroundCheck): look for a release now, so the quiet install moment that just began is
+/// not missed until the next 5-minute tick. Blur at most every 15 minutes.
+pub fn on_window_away<R: Runtime>(app: &AppHandle<R>, trigger: deferral::AwayTrigger) {
+    use deferral::AwayTrigger;
+    if !enabled(app) {
+        return;
+    }
+    {
+        let u = app.state::<Updates>();
+        let mut i = u.inner.lock().unwrap();
+        let now = now_ms();
+        let last = if trigger == AwayTrigger::Blur { &mut i.last_blur_check } else { &mut i.last_away_check };
+        if !deferral::away_check_due(trigger, *last, now) {
+            return;
+        }
+        *last = Some(now);
+    }
+    let reason = match trigger {
+        AwayTrigger::Minimize => "minimize",
+        AwayTrigger::Hide => "hide",
+        AwayTrigger::Blur => "blur",
+    };
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let _ = check(app, reason).await;
     });
 }
 
@@ -406,6 +492,7 @@ fn prune_old_installers(temp: &std::path::Path, app_name: &str) -> usize {
 pub fn request_explicit_install<R: Runtime>(app: &AppHandle<R>, reason: &str) -> Value {
     if !is_ready(app) {
         state::restart(app);
+        return json!({ "installing": false, "relaunch": true });
     }
     if live_busy(app) {
         state::show_main(app);
@@ -439,6 +526,7 @@ pub fn updates_restart<R: Runtime>(app: AppHandle<R>, confirmed: bool) -> Value 
     }
     if !is_ready(&app) {
         state::restart(&app);
+        return json!({ "installing": false, "relaunch": true });
     }
     // The user explicitly chose to end the call and restart.
     let ok = {
@@ -467,6 +555,23 @@ mod tests {
         }
         let src = include_str!("updates.rs");
         assert!(src.contains("install(app, \"quit\", true)"), "install_on_quit passes the quit reason");
+    }
+
+    /// Restart now / a quiet install / Update and quit: the pages run their unload handlers
+    /// (voice left at once, draft saved) before the installer ends the process. Quit already
+    /// did that in exit_after_unload.
+    #[test]
+    fn installs_unload_the_pages_first() {
+        assert!(!unloads_before_install("quit"));
+        for reason in ["ipc", "tray", "user-confirmed", "system-idle", "background-quiet", "session-locked", "call-grace-elapsed", "prelaunch"] {
+            assert!(unloads_before_install(reason), "{reason}");
+        }
+        let src = include_str!("updates.rs");
+        let body = &src[src.find("fn install<R").unwrap()..src.find("fn unloads_before_install").unwrap()];
+        assert!(body.contains("state::after_unload(app, move |app|"), "installs wait for the unload");
+        assert!(!body.contains("update.install(&bytes)"), "no install without the unload step");
+        // A restart without a staged update goes through state::restart (after_unload as well).
+        assert!(!src.contains(concat!("app.", "restart()")));
     }
 
     #[test]

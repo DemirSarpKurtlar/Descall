@@ -19,6 +19,20 @@ pub const BACKGROUND_SETTLE_MS: u64 = 12 * 1000;
 /// main.cjs UPDATE_CHECK_INTERVAL_MS and UPDATE_INSTALL_POLL_MS.
 pub const UPDATE_CHECK_INTERVAL_MS: u64 = 5 * 60 * 1000;
 pub const UPDATE_INSTALL_POLL_MS: u64 = 5 * 1000;
+/// main.cjs runPrelaunchUpdateGate checked, downloaded and installed from the splash before the
+/// main window opened, so a cold start came up on the new version. The Rust shell has no splash
+/// window of its own: it checks at once on a cold start, and an update staged within this long
+/// after the process started installs at once (reason "prelaunch") instead of waiting for a
+/// quiet moment. Later ones follow the normal deferral.
+pub const PRELAUNCH_GATE_MS: u64 = 10 * 1000;
+/// First check after an updater relaunch: the installer that started us finishes meanwhile
+/// (and the version was checked a moment ago by the run that installed it).
+pub const RELAUNCH_FIRST_CHECK_MS: u64 = 45 * 1000;
+/// main.cjs: a check when the window loses the focus, at most one per 15 minutes.
+pub const BLUR_CHECK_GAP_MS: u64 = 15 * 60 * 1000;
+/// Minimize / hide to the tray check every time in main.cjs; one per minute here is plenty and
+/// keeps a user who minimizes often from hitting the update endpoint each time.
+pub const AWAY_CHECK_GAP_MS: u64 = 60 * 1000;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -132,6 +146,8 @@ pub struct Readings {
     pub app_in_background: bool,
     pub system_idle_ms: u64,
     pub session_locked: bool,
+    /// Still inside the cold-start gate ([`in_prelaunch`]).
+    pub prelaunch: bool,
 }
 
 /// Fold one set of [`Readings`] into the state (busy edges first, then presence).
@@ -143,7 +159,49 @@ pub fn sync_readings(state: &State, r: Readings, now: u64) -> State {
     if r.user_busy != next.user_busy {
         next = apply(&next, Event::UserBusy(r.user_busy), now);
     }
-    apply(&next, Event::Presence { app_in_background: r.app_in_background, system_idle_ms: r.system_idle_ms, session_locked: r.session_locked, prelaunch: false }, now)
+    apply(&next, Event::Presence { app_in_background: r.app_in_background, system_idle_ms: r.system_idle_ms, session_locked: r.session_locked, prelaunch: r.prelaunch }, now)
+}
+
+/// End of the cold-start gate ([`PRELAUNCH_GATE_MS`] after `started_ms`); none after an updater
+/// relaunch (that run was itself the install).
+pub fn prelaunch_until(started_ms: u64, updater_relaunch: bool) -> Option<u64> {
+    (!updater_relaunch).then(|| started_ms + PRELAUNCH_GATE_MS)
+}
+
+pub fn in_prelaunch(until: Option<u64>, now: u64) -> bool {
+    until.is_some_and(|u| now < u)
+}
+
+/// Delay of the first background check: at once on a cold start (main.cjs checked from the
+/// splash), [`RELAUNCH_FIRST_CHECK_MS`] after an updater relaunch.
+pub fn first_check_delay_ms(updater_relaunch: bool) -> u64 {
+    if updater_relaunch {
+        RELAUNCH_FIRST_CHECK_MS
+    } else {
+        0
+    }
+}
+
+/// The window left the user's sight (main.cjs tryBackgroundCheck): minimized, hidden to the
+/// tray, or blurred.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AwayTrigger {
+    Minimize,
+    Hide,
+    Blur,
+}
+
+/// Whether this away event checks for an update now. `last` is the previous check of the same
+/// family (blur, or minimize / hide).
+pub fn away_check_due(trigger: AwayTrigger, last: Option<u64>, now: u64) -> bool {
+    let gap = if trigger == AwayTrigger::Blur { BLUR_CHECK_GAP_MS } else { AWAY_CHECK_GAP_MS };
+    last.is_none_or(|t| now.saturating_sub(t) >= gap)
+}
+
+/// Reasons the deferral installs on its own, without the user asking ([`decide`]): the app
+/// relaunches out of the way (main.cjs installQuietly), never in front.
+pub fn is_quiet_install(reason: &str) -> bool {
+    matches!(reason, "call-grace-elapsed" | "session-locked" | "system-idle" | "background-quiet")
 }
 
 /// `explicit_confirm`: the user confirmed "restart now" in the page.
@@ -220,7 +278,7 @@ mod tests {
     #[test]
     fn readings_fold_like_the_old_sync() {
         let ready = apply(&State::default(), Event::UpdateReady, 0);
-        let r = Readings { voice_busy: true, user_busy: false, app_in_background: false, system_idle_ms: 5, session_locked: false };
+        let r = Readings { voice_busy: true, user_busy: false, app_in_background: false, system_idle_ms: 5, session_locked: false, prelaunch: false };
         let s = sync_readings(&ready, r, 10);
         let by_hand = apply(&apply(&ready, Event::VoiceBusy(true), 10), presence(false, 5, false, false), 10);
         assert_eq!(s, by_hand);
@@ -400,6 +458,63 @@ mod tests {
         assert_eq!(decide(&s, 1_000_000_000, true).action, Action::Install);
         s = apply(&s, Event::UserBusy(false), 1);
         assert!(!s.user_busy);
+    }
+
+    #[test]
+    fn cold_start_gate() {
+        assert_eq!(prelaunch_until(1_000, true), None, "an updater relaunch has no gate");
+        let until = prelaunch_until(1_000, false);
+        assert_eq!(until, Some(1_000 + PRELAUNCH_GATE_MS));
+        assert!(in_prelaunch(until, 1_000) && in_prelaunch(until, until.unwrap() - 1));
+        assert!(!in_prelaunch(until, until.unwrap()) && !in_prelaunch(None, 0));
+        assert_eq!(first_check_delay_ms(false), 0, "a cold start checks at once");
+        assert_eq!(first_check_delay_ms(true), RELAUNCH_FIRST_CHECK_MS);
+        // Staged inside the gate: installs at once, focused window or not, but never over a
+        // call or unsent text.
+        let ready = apply(&State::default(), Event::UpdateReady, 0);
+        let r = Readings { prelaunch: true, ..Readings::default() };
+        assert_eq!(decide(&sync_readings(&ready, r, 1), 1, false), install("prelaunch"));
+        assert_eq!(decide(&sync_readings(&ready, Readings { voice_busy: true, ..r }, 1), 1, false).reason, "voice-busy");
+        assert_eq!(decide(&sync_readings(&ready, Readings { user_busy: true, ..r }, 1), 1, false).reason, "user-busy");
+        assert_eq!(decide(&sync_readings(&ready, Readings::default(), 1), 1, false).reason, "foreground-active");
+    }
+
+    #[test]
+    fn away_checks_are_throttled() {
+        assert!(away_check_due(AwayTrigger::Blur, None, 5));
+        assert!(!away_check_due(AwayTrigger::Blur, Some(0), BLUR_CHECK_GAP_MS - 1));
+        assert!(away_check_due(AwayTrigger::Blur, Some(0), BLUR_CHECK_GAP_MS));
+        for t in [AwayTrigger::Minimize, AwayTrigger::Hide] {
+            assert!(away_check_due(t, None, 0));
+            assert!(!away_check_due(t, Some(10), 10 + AWAY_CHECK_GAP_MS - 1));
+            assert!(away_check_due(t, Some(10), 10 + AWAY_CHECK_GAP_MS));
+        }
+        assert_eq!(BLUR_CHECK_GAP_MS, 15 * 60 * 1000);
+    }
+
+    #[test]
+    fn quiet_installs_are_the_automatic_ones() {
+        for r in ["call-grace-elapsed", "session-locked", "system-idle", "background-quiet"] {
+            assert!(is_quiet_install(r), "{r}");
+        }
+        for r in ["user-confirmed", "ipc", "tray", "quit", "prelaunch", ""] {
+            assert!(!is_quiet_install(r), "{r}");
+        }
+        // Every automatic install reason decide() can return is quiet, except the cold-start gate.
+        let base = apply(&State::default(), Event::UpdateReady, 0);
+        for s in [
+            with(&base, |s| s.session_locked = true),
+            with(&base, |s| s.system_idle_ms = SYSTEM_IDLE_THRESHOLD_MS),
+            with(&base, |s| {
+                s.app_in_background = true;
+                s.background_since = Some(0);
+            }),
+            with(&base, |s| s.grace_until = Some(0)),
+        ] {
+            let d = decide(&s, BACKGROUND_SETTLE_MS, false);
+            assert_eq!(d.action, Action::Install);
+            assert!(is_quiet_install(d.reason), "{}", d.reason);
+        }
     }
 
     #[test]
