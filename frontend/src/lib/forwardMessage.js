@@ -40,6 +40,8 @@ export function forwardPayload(message) {
   const mediaUrl = message.mediaUrl || message.media_url || null;
   const mediaType = message.mediaType || message.media_type || null;
   const out = { text: typeof message.text === "string" ? message.text : "" };
+  // A "plain" share (the badge card token) goes as a normal message, without the "İletildi" mark.
+  if (message.plain === true) out.plain = true;
   if (mediaUrl) {
     out.mediaUrl = mediaUrl;
     out.mediaType = mediaType;
@@ -60,6 +62,7 @@ const VOICE_PREFIX = "__voice__:";
 export function forwardEmit(target, payload, tempId) {
   const isVoice = payload.mediaType === "voice" || payload.mediaType === "audio";
   const content = isVoice ? `${VOICE_PREFIX}${Math.max(1, Math.round(Number(payload.duration) || 1))}` : payload.text || "";
+  const mark = payload.plain ? {} : { forwarded: true };
   const media = payload.mediaUrl
     ? { mediaUrl: payload.mediaUrl, mediaType: isVoice ? "voice" : payload.mediaType, duration: payload.duration }
     : {};
@@ -70,14 +73,14 @@ export function forwardEmit(target, payload, tempId) {
       text: content,
       ...media,
       ...(payload.mediaUrl ? { mimeType: payload.mimeType, size: payload.size, originalName: payload.originalName } : {}),
-      forwarded: true,
+      ...mark,
     }];
   }
   if (target.kind === "group") {
-    return ["group:message", { groupId: target.id, tempId, content, ...media, forwarded: true }];
+    return ["group:message", { groupId: target.id, tempId, content, ...media, ...mark }];
   }
   if (target.kind === "channel") {
-    return ["server:channel:message", { serverId: target.serverId, channelId: target.id, tempId, content, ...media, forwarded: true }];
+    return ["server:channel:message", { serverId: target.serverId, channelId: target.id, tempId, content, ...media, ...mark }];
   }
   return null;
 }

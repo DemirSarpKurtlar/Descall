@@ -620,6 +620,8 @@ export const AUDIT_LOG_RU = {
     "premium_plan_update": "Изменил(а) тариф",
     "special_badge_grant": "Выдал(а) значок",
     "special_badge_revoke": "Забрал(а) значок",
+    "special_badge_auto_toggle": "Включил(а) или выключил(а) автоматический значок",
+    "special_badge_auto_run": "Запустил(а) автоматический значок",
     "system_config": "Изменил(а) настройки",
     "chat_freeze": "Заморозил(а) чат",
     "slowmode": "Включил(а) медленный режим",

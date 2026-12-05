@@ -22,6 +22,13 @@ import {
   sanitizeCallCoinPatch,
   writeCallCoinPrefs,
 } from "./callCoinPrefs.js";
+import {
+  BADGE_PREFS_EVENT,
+  badgeSyncFields,
+  readBadgePrefs,
+  sanitizeBadgePatch,
+  writeBadgePrefs,
+} from "./badgeCelebration.js";
 
 const FONT_STEP_MAX = FONT_STEPS.length - 1;
 let premiumThemeKey = null;
@@ -157,7 +164,8 @@ function emit(prefs) {
 function pickSync(prefs) {
   const p = normalizeAppearance(prefs);
   // The end-of-call DesCoin summary setting rides on the same account copy.
-  return { ...Object.fromEntries(SYNC_KEYS.map((k) => [k, p[k]])), ...callCoinSyncFields(readCallCoinPrefs()) };
+  // So do the "Rozet kazandın" switches (Settings › Rozetler, lib/badgeCelebration.js).
+  return { ...Object.fromEntries(SYNC_KEYS.map((k) => [k, p[k]])), ...callCoinSyncFields(readCallCoinPrefs()), ...badgeSyncFields(readBadgePrefs()) };
 }
 
 function emitCallCoin(prefs) {
@@ -172,6 +180,25 @@ function emitCallCoin(prefs) {
 export function updateCallCoinPrefs(patch) {
   const next = writeCallCoinPrefs(patch, { updatedAt: new Date().toISOString() });
   emitCallCoin(next);
+  if (typeof window !== "undefined") {
+    window.clearTimeout(pushTimer);
+    pushTimer = window.setTimeout(pushNow, 600);
+  }
+  return next;
+}
+
+function emitBadgePrefs(prefs) {
+  try {
+    window.dispatchEvent(new CustomEvent(BADGE_PREFS_EVENT, { detail: prefs }));
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Settings › Rozetler (kutlama, efektler, ses, masaüstü bildirimi): cache, tell open views, push. */
+export function updateBadgePrefs(patch) {
+  const next = writeBadgePrefs(patch, { updatedAt: new Date().toISOString() });
+  emitBadgePrefs(next);
   if (typeof window !== "undefined") {
     window.clearTimeout(pushTimer);
     pushTimer = window.setTimeout(pushNow, 600);
@@ -215,6 +242,8 @@ export async function pullAccountAppearance() {
       writeAppearance(next, { updatedAt: res.updatedAt });
       const coin = sanitizeCallCoinPatch(res.appearance);
       if (Object.keys(coin).length) emitCallCoin(writeCallCoinPrefs(coin));
+      const badge = sanitizeBadgePatch(res.appearance);
+      if (Object.keys(badge).length) emitBadgePrefs(writeBadgePrefs(badge));
       applyNow(next);
       emit(next);
       return next;

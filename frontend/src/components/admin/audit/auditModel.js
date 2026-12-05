@@ -123,6 +123,8 @@ const ACT = {
   premium_plan_update: ["star", "green"],
   special_badge_grant: ["award", "green"],
   special_badge_revoke: ["award", "amber"],
+  special_badge_auto_toggle: ["award", "cyan"],
+  special_badge_auto_run: ["award", "green"],
   system_config: ["gear", "cyan"],
   chat_freeze: ["snow", "red"],
   slowmode: ["clock", "cyan"],

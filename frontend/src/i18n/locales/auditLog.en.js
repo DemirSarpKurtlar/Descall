@@ -620,6 +620,8 @@ export const AUDIT_LOG_EN = {
     "premium_plan_update": "Edited plan",
     "special_badge_grant": "Gave badge",
     "special_badge_revoke": "Took badge back",
+    "special_badge_auto_toggle": "Turned automatic badge on or off",
+    "special_badge_auto_run": "Ran automatic badge",
     "system_config": "Changed settings",
     "chat_freeze": "Froze chat",
     "slowmode": "Set slow mode",

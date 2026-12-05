@@ -25,6 +25,7 @@ import { DIR_PT_BR, DIR_API_PT_BR } from "./dir.pt-BR.js";
 import { PUBPAGE_PT_BR } from "./pubpage.pt-BR.js";
 import { ONB_PT_BR } from "./onb.pt-BR.js";
 import { FW_PT_BR } from "./fw.pt-BR.js";
+import { BCEL_PT_BR } from "./bcel.pt-BR.js";
 import { DMS_PT_BR } from "./dms.pt-BR.js";
 import { DMSX_PT_BR } from "./dmsx.pt-BR.js";
 import { BHUNT_PT_BR } from "./bhunt.pt-BR.js";
@@ -102,6 +103,7 @@ export const nested = {
   "pubpage": PUBPAGE_PT_BR,
   "onb": ONB_PT_BR,
   "fw": FW_PT_BR,
+  "bcel": BCEL_PT_BR,
   "dms": DMS_PT_BR,
   "dmsx": DMSX_PT_BR,
   "bhunt": BHUNT_PT_BR,
@@ -2784,6 +2786,46 @@ export const nested = {
     "welcomeBack": "Que bom te ver de novo"
   },
   "badges": {
+    "autoTitle": "Selos automáticos",
+    "autoSub": "O servidor dá a todos que cumprem a condição · toda regra começa desligada",
+    "autoColBadge": "Selo",
+    "autoColRule": "Condição",
+    "autoColEligible": "Receberiam",
+    "autoColHolding": "Já têm",
+    "autoColOn": "Ligado",
+    "autoRun": "Executar",
+    "autoRunAria": "Executar {name} agora",
+    "autoToggleAria": "Dar {name} automaticamente",
+    "autoRanOk": "{name} · dados: {n}",
+    "autoRanMore": "{name} · dados: {n} · na fila: {left}",
+    "autoOnOk": "{name} agora é dado automaticamente",
+    "autoOffOk": "{name} não é mais dado automaticamente",
+    "autoNotReady": "Os selos automáticos ainda não foram configurados no banco de dados.",
+    "autoErrDisabled": "Ligue a regra primeiro.",
+    "autoCounting": "Contando",
+    "autoRevoked": "Retirados: {n} (nunca dados de novo)",
+    "autoLast": "Última execução {when} · dados: {n}",
+    "autoNever": "Ainda não executado",
+    "autoRefresh": "Contar de novo",
+    "autoSkippedTitle": "Não automatizados",
+    "autoSkip_no_data_2025": "Não há registros de 2025",
+    "autoSkip_no_data_listening": "Ouvir sem falar não é registrado",
+    "autoSkip_no_window": "Não há datas de temporada definidas",
+    "autoSkip_no_data_beta": "Não há registros do beta aberto",
+    "autoSkip_already_auto": "Já é dado automaticamente em outro lugar",
+    "viaAuto": "Automático",
+    "auditGrantAuto": "{user} recebeu {badge} automaticamente",
+    "auto": {
+      "ekim29": "Você estava no Descall em 29 de outubro de {year}.",
+      "yilbasi26": "Você recebeu {year} no Descall.",
+      "yil1": "Sua conta completou um ano.",
+      "ilkarama": "Você fez sua primeira chamada de voz.",
+      "hergun": "Você pegou sua recompensa diária {days} dias seguidos.",
+      "dost": "Pelo menos {count} amigos entraram no Descall pelo seu convite.",
+      "ilk100": "Você é uma das 100 primeiras pessoas no Descall: número {rank}.",
+      "saat1000": "Você chegou a {hours} horas de chat de voz.",
+      "gece": "Você estava em um chat de voz às 3 da manhã.",
+    },
     "adminOnly": "Dada só manualmente",
     "adminTab": "Insígnias especiais",
     "all": "Todas",

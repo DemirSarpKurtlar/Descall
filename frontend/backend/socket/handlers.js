@@ -708,6 +708,15 @@ function registerSocketHandlers(io) {
       if (typeof ack === "function") ack(Date.now());
     });
 
+    // "Rozet kazandın" was opened on one device: the user's other sockets drop the same card
+    // (frontend/src/lib/badgeCelebration.js). Ids only, to the sender's own room, no DB.
+    socket.on("special-badge:celebrated", (payload = {}) => {
+      const ids = Array.isArray(payload?.ids) ? payload.ids : [];
+      const clean = [...new Set(ids.filter((id) => typeof id === "string" && /^[a-z0-9]{2,32}$/.test(id)))].slice(0, 20);
+      if (!clean.length) return;
+      socket.to(`user:${myId}`).emit("special-badge:celebrated", { ids: clean });
+    });
+
     // Sistem page: rollout rules resolved for this account and platform (lib/featureRollout.js).
     socket.emit("features:updated", publicFeatureFlags(systemConfig.featureFlags, { userId: myId, platform: require("../lib/edgeRealtime").clientPlatform(socket) }));
     try {
@@ -883,6 +892,8 @@ function registerSocketHandlers(io) {
           require("../lib/specialBadgeNotify")
             .deliverPending(io, myId, { socket })
             .catch((err) => console.warn("[special-badges] failed to deliver pending:", err.message));
+          // Automatic badges whose date window is open right now (lib/autoBadges).
+          require("../lib/autoBadges").noteActive(myId, { io }).catch(() => {});
 
           // Same deferred-delivery pattern for admin DesCoin grants that carried
           // a message (the recipient was offline when the admin sent it).
@@ -2094,6 +2105,8 @@ function registerSocketHandlers(io) {
       if (isActiveDmCall(myId, toUserId)) {
         callCoinSessions.start(myId, { context: "dm", peerId: toUserId });
         callCoinSessions.start(toUserId, { context: "dm", peerId: myId });
+        // "İlk Arama" automatic badge (off unless the admin switch is on).
+        require("../lib/autoBadges").noteCallAnswered([myId, toUserId], { io }).catch(() => {});
       }
       // Crossed calls (both pressed call): this answer settles it. Our own
       // ring to the caller ends quietly on every device of theirs (their

@@ -620,6 +620,8 @@ export const AUDIT_LOG_TR = {
     "premium_plan_update": "Planı düzenledi",
     "special_badge_grant": "Rozet verdi",
     "special_badge_revoke": "Rozeti geri aldı",
+    "special_badge_auto_toggle": "Otomatik rozeti açtı ya da kapattı",
+    "special_badge_auto_run": "Otomatik rozeti çalıştırdı",
     "system_config": "Ayarları değiştirdi",
     "chat_freeze": "Sohbeti dondurdu",
     "slowmode": "Yavaş modu ayarladı",

@@ -642,6 +642,9 @@ app.use("/api/streaks", require("./routes/streaks"));
 // DM serisi + dürt (Dec 2026): automatic friend-DM streaks, milestones, restores.
 app.use("/api/dm-streaks", require("./routes/dmStreaks"));
 if (process.env.NODE_ENV !== "test") require("./lib/dmStreaks/notify").startSweeper();
+// Automatic special badges (lib/autoBadges): every rule is off until an admin turns it on;
+// the sweeper does nothing under NODE_ENV=test and skips while the DB breaker is open.
+require("./lib/autoBadges").start(io);
 app.use("/api/winback", require("./routes/winback"));
 require("./lib/reengage/io").setIo(app.get("io"));
 if (process.env.NODE_ENV !== "test") require("./lib/reengage").reengage().start();

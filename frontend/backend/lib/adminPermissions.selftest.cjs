@@ -33,6 +33,8 @@ ok("paths map to panel sections", () => {
     "/reports/1/ban": "reports",
     "/promo-codes/x/redemptions": "promo",
     "/special-badges/a/grant": "specialBadges",
+    "/special-badges/auto": "specialBadges",
+    "/special-badges/auto/ekim29/run": "specialBadges",
     "/announcements/5": "announcements",
     "/popup/recent": "livepopup",
     "/broadcast": "livepopup",

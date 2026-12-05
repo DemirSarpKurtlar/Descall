@@ -66,7 +66,9 @@ export default function ForwardSheet({ open, message, friends = [], groups = [],
     onClose?.();
   };
 
-  const preview = message
+  const preview = message?.sheetPreview
+    ? String(message.sheetPreview).slice(0, 90)
+    : message
     ? (message.text ? displayText(String(message.text)).replace(/\s+/g, " ").slice(0, 90) : mediaTypeLabel(message.mediaType || message.media_type, t))
     : "";
 
@@ -116,7 +118,7 @@ export default function ForwardSheet({ open, message, friends = [], groups = [],
     <GroupSheet
       open={open}
       onClose={busy ? undefined : onClose}
-      title={t("msg4.forward.title")}
+      title={message?.sheetTitle || t("msg4.forward.title")}
       subtitle={preview}
       testId="forward-sheet"
       closeLabel={t("Close")}

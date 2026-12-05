@@ -1,7 +1,7 @@
 // Ayarlar → Rozetler (mockup 03-equip, adapted to "next to": the country badge always shows,
 // you pick which one special badge sits beside it, or none).
 import { useEffect, useRef, useState } from "react";
-import { Check, Gift } from "../ui/Icon.jsx";
+import { Award, Bell, Check, Gift, Sparkles, Volume2 } from "../ui/Icon.jsx";
 import { Avatar } from "../ui/Avatar";
 import { CountryFlag } from "../shop/CountryFlag";
 import { SpecialBadgeIcon, ART_BY_ID } from "./specialBadgeArt.jsx";
@@ -12,6 +12,68 @@ import { hapticSelection, hapticSuccess } from "../../lib/fluid/haptics";
 import { openPromoRedeem } from "../../lib/promoBus";
 import { formatTime } from "../../i18n/format";
 import { countryName as localCountryName } from "../../lib/countryFlags";
+import { isNativeAndroid, isNativeIOS } from "../../lib/platform";
+import { BADGE_PREFS_EVENT, badgeSyncFields, readBadgePrefs } from "../../lib/badgeCelebration.js";
+import { updateBadgePrefs } from "../../lib/appearanceSync.js";
+
+function PrefRow({ icon: Icon, title, sub, value, onChange, disabled = false }) {
+  return (
+    <div className="us-row">
+      <div className="us-row-text">
+        <span className="us-row-icon" aria-hidden><Icon size={16} /></span>
+        <div className="us-row-copy">
+          <span className="us-row-title">{title}</span>
+          <span className="us-row-desc">{sub}</span>
+        </div>
+      </div>
+      <div className="us-row-control">
+        <button
+          type="button"
+          role="switch"
+          aria-checked={value}
+          aria-label={title}
+          disabled={disabled}
+          className={`us-toggle ${value ? "active" : ""}`}
+          style={disabled ? { opacity: 0.5, cursor: "default" } : undefined}
+          onClick={() => onChange(!value)}
+        >
+          <span className="us-toggle-knob" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** "Rozet kazandın" popup switches, stored with the appearance prefs (synced per account). */
+function CelebrationPrefs() {
+  const { t } = useBadgeCopy();
+  const [prefs, setPrefs] = useState(() => readBadgePrefs());
+  useEffect(() => {
+    const on = (e) => setPrefs(e?.detail && typeof e.detail === "object" ? e.detail : readBadgePrefs());
+    window.addEventListener(BADGE_PREFS_EVENT, on);
+    return () => window.removeEventListener(BADGE_PREFS_EVENT, on);
+  }, []);
+  const set = (patch) => {
+    hapticSelection();
+    setPrefs((p) => ({ ...p, ...patch }));
+    updateBadgePrefs(badgeSyncFields({ ...readBadgePrefs(), ...patch }));
+  };
+  // No desktop notification on the phone apps (they get pushes).
+  const desktop = !isNativeIOS() && !isNativeAndroid();
+  return (
+    <section className="us-section" data-testid="badge-celebration-prefs">
+      <h4 className="us-section-label">{t("bcel.settings.section")}</h4>
+      <div className="us-card stack">
+        <PrefRow icon={Award} title={t("bcel.settings.celebrate")} sub={t("bcel.settings.celebrateSub")} value={prefs.celebrate} onChange={(v) => set({ celebrate: v })} />
+        <PrefRow icon={Sparkles} title={t("bcel.settings.effects")} sub={t("bcel.settings.effectsSub")} value={prefs.effects} disabled={!prefs.celebrate} onChange={(v) => set({ effects: v })} />
+        <PrefRow icon={Volume2} title={t("bcel.settings.sound")} sub={t("bcel.settings.soundSub")} value={prefs.sound} disabled={!prefs.celebrate} onChange={(v) => set({ sound: v })} />
+        {desktop ? (
+          <PrefRow icon={Bell} title={t("bcel.settings.desktop")} sub={t("bcel.settings.desktopSub")} value={prefs.desktop} disabled={!prefs.celebrate} onChange={(v) => set({ desktop: v })} />
+        ) : null}
+      </div>
+    </section>
+  );
+}
 
 export default function BadgeSettingsTab({ me }) {
   const { t, locale, name, tierLabel, num } = useBadgeCopy();
@@ -138,6 +200,7 @@ export default function BadgeSettingsTab({ me }) {
         {/* The empty state already says how badges are earned; show the note only when the list has badges. */}
         {owned.length ? <p className="us-row-desc ps-hint">{t("badges.settingsHint")}</p> : null}
       </section>
+      <CelebrationPrefs />
     </div>
   );
 }

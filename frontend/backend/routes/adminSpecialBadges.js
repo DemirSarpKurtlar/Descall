@@ -7,12 +7,16 @@
  *   GET  /api/admin/special-badges/:badgeId/holders holders by serial
  *   POST /api/admin/special-badges/:badgeId/grant   { userId, note? }
  *   POST /api/admin/special-badges/:badgeId/revoke  { userId, reason? }
+ *   GET  /api/admin/special-badges/auto             automatic rules (?counts=1 adds the dry run)
+ *   PUT  /api/admin/special-badges/auto/:badgeId    { enabled } turn one rule on / off
+ *   POST /api/admin/special-badges/auto/:badgeId/run run one enabled rule now
  */
 
 const express = require("express");
 const state = require("../runtime/sharedState");
 const specialBadges = require("../lib/specialBadges");
 const { deliverPending, broadcastProfile } = require("../lib/specialBadgeNotify");
+const autoBadges = require("../lib/autoBadges");
 
 const router = express.Router();
 
@@ -50,6 +54,51 @@ router.get("/special-badges/audit", async (req, res) => {
     res.json({ entries: await specialBadges.auditLog({ limit, badgeId }) });
   } catch (err) {
     sendError(res, err, "audit");
+  }
+});
+
+// ---- automatic rules (lib/autoBadges). Registered before /:badgeId so "auto" is never a badge id.
+const AUTO_STATUS = { rule_not_found: 404, rule_disabled: 409, not_ready: 503 };
+
+router.get("/special-badges/auto", async (req, res) => {
+  try {
+    const counts = req.query.counts === "1" || req.query.counts === "true";
+    const fresh = req.query.fresh === "1";
+    res.set("Cache-Control", "no-store");
+    res.json(await autoBadges.listRules({ counts, fresh }));
+  } catch (err) {
+    console.error("[admin special-badges] auto list:", err?.message || err);
+    res.status(500).json({ error: "server_error" });
+  }
+});
+
+router.put("/special-badges/auto/:badgeId", async (req, res) => {
+  const badgeId = String(req.params.badgeId || "");
+  if (typeof req.body?.enabled !== "boolean") return res.status(400).json({ error: "invalid_input" });
+  try {
+    const row = await autoBadges.setEnabled(badgeId, req.body.enabled, req.user.id);
+    audit(req.user, "special_badge_auto_toggle", badgeId, { badgeId, enabled: req.body.enabled });
+    res.json({ ok: true, id: badgeId, enabled: Boolean(row?.enabled) });
+  } catch (err) {
+    const status = AUTO_STATUS[err?.code];
+    if (status) return res.status(status).json({ error: err.code });
+    console.error("[admin special-badges] auto toggle:", err?.cause?.message || err?.message || err);
+    res.status(500).json({ error: "server_error" });
+  }
+});
+
+router.post("/special-badges/auto/:badgeId/run", async (req, res) => {
+  const badgeId = String(req.params.badgeId || "");
+  try {
+    const result = await autoBadges.runRule(badgeId, { io: req.app.get("io") });
+    if (!result.ok) return res.status(AUTO_STATUS[result.error] || 400).json({ error: result.error });
+    audit(req.user, "special_badge_auto_run", badgeId, {
+      badgeId, granted: result.granted, eligible: result.eligible, remaining: result.remaining, stopped: result.stopped || null,
+    });
+    res.json(result);
+  } catch (err) {
+    console.error("[admin special-badges] auto run:", err?.message || err);
+    res.status(500).json({ error: "server_error" });
   }
 });
 

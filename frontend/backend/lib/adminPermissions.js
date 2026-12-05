@@ -88,6 +88,8 @@ const RULES = [
   [/^\/people\//, "people"],
   [/^\/reports(\/|$)/, "reports"],
   [/^\/promo-codes(\/|$)/, "promo"],
+  // Automatic badge rules (lib/autoBadges): same permission as the special badges tab.
+  [/^\/special-badges\/auto(\/|$)/, "specialBadges"],
   [/^\/special-badges(\/|$)/, "specialBadges"],
   [/^\/announcements(\/|$)/, "announcements"],
   // Topluluk çevirileri (localized server content) follows the announcement languages.

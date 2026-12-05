@@ -135,6 +135,8 @@ router.post("/daily/claim", requireAuth, async (req, res) => {
   try {
     const result = await descoin.claimDaily(req.user.id);
     res.json(result);
+    // "Her Gün" automatic badge at a 100-day claim streak (off unless the admin switch is on).
+    if (result?.claimed) require("../lib/autoBadges").noteDailyClaim(req.user.id, result.streak, { io: req.app.get("io") }).catch(() => {});
   } catch (err) {
     console.error("[shop] daily claim error:", err.message);
     res.status(500).json({ error: "Failed to claim daily DesCoin." });

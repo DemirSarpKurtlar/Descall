@@ -539,6 +539,8 @@ jobs:
           node test/specialBadges.db.test.cjs | tee /tmp/sb.log
           grep -q "specialBadges.db.test.cjs: ok" /tmp/sb.log
           node test/specialBadges.integration.test.cjs
+          node test/autoBadges.db.test.cjs | tee /tmp/ab.log
+          grep -q "autoBadges.db.test.cjs: ok" /tmp/ab.log
           node test/adminAudit.db.test.cjs | tee /tmp/aa.log
           grep -q "adminAudit.db.test.cjs: ok" /tmp/aa.log
           node test/bugHunter.db.test.cjs | tee /tmp/bh.log

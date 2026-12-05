@@ -814,6 +814,10 @@ function registerGroupHandlers(io, socket, state) {
       markGroupParticipantJoined(activeCall, myId, clock.now());
       takeGroupSeat(activeCall, groupId, myId, socket);
       callCoinSessions.start(myId, { context: "group", groupId });
+      // "İlk Arama" automatic badge: the call now has 2+ people (off unless the admin switch is on).
+      if (activeCall.participants?.size >= 2) {
+        require("../lib/autoBadges").noteCallAnswered([...activeCall.participants], { io }).catch(() => {});
+      }
       if (activeCall.dbCallId) {
         supabase.from("group_call_participants")
           .insert({ call_id: activeCall.dbCallId, user_id: myId })

@@ -25,6 +25,7 @@ import { DIR_ES, DIR_API_ES } from "./dir.es.js";
 import { PUBPAGE_ES } from "./pubpage.es.js";
 import { ONB_ES } from "./onb.es.js";
 import { FW_ES } from "./fw.es.js";
+import { BCEL_ES } from "./bcel.es.js";
 import { DMS_ES } from "./dms.es.js";
 import { DMSX_ES } from "./dmsx.es.js";
 import { BHUNT_ES } from "./bhunt.es.js";
@@ -102,6 +103,7 @@ export const nested = {
   "pubpage": PUBPAGE_ES,
   "onb": ONB_ES,
   "fw": FW_ES,
+  "bcel": BCEL_ES,
   "dms": DMS_ES,
   "dmsx": DMSX_ES,
   "bhunt": BHUNT_ES,
@@ -2784,6 +2786,46 @@ export const nested = {
     "welcomeBack": "Hola de nuevo"
   },
   "badges": {
+    "autoTitle": "Insignias automáticas",
+    "autoSub": "El servidor las da a quien cumple la condición · cada regla empieza apagada",
+    "autoColBadge": "Insignia",
+    "autoColRule": "Condición",
+    "autoColEligible": "La recibirían",
+    "autoColHolding": "La tienen",
+    "autoColOn": "Activa",
+    "autoRun": "Ejecutar",
+    "autoRunAria": "Ejecutar {name} ahora",
+    "autoToggleAria": "Dar {name} automáticamente",
+    "autoRanOk": "{name} · entregadas: {n}",
+    "autoRanMore": "{name} · entregadas: {n} · en espera: {left}",
+    "autoOnOk": "{name} ahora se entrega automáticamente",
+    "autoOffOk": "{name} ya no se entrega automáticamente",
+    "autoNotReady": "Las insignias automáticas aún no están configuradas en la base de datos.",
+    "autoErrDisabled": "Primero activa la regla.",
+    "autoCounting": "Contando",
+    "autoRevoked": "Retiradas: {n} (nunca se vuelven a dar)",
+    "autoLast": "Última ejecución {when} · entregadas: {n}",
+    "autoNever": "Aún no se ha ejecutado",
+    "autoRefresh": "Volver a contar",
+    "autoSkippedTitle": "No automatizadas",
+    "autoSkip_no_data_2025": "No hay registros de 2025",
+    "autoSkip_no_data_listening": "No se registra quién escucha sin hablar",
+    "autoSkip_no_window": "No hay fechas de temporada definidas",
+    "autoSkip_no_data_beta": "No hay registros de la beta abierta",
+    "autoSkip_already_auto": "Ya se entrega automáticamente en otro lugar",
+    "viaAuto": "Automática",
+    "auditGrantAuto": "{user} recibió {badge} automáticamente",
+    "auto": {
+      "ekim29": "Estuviste en Descall el 29 de octubre de {year}.",
+      "yilbasi26": "Recibiste {year} en Descall.",
+      "yil1": "Tu cuenta cumplió un año.",
+      "ilkarama": "Hiciste tu primera llamada de voz.",
+      "hergun": "Reclamaste tu recompensa diaria {days} días seguidos.",
+      "dost": "Al menos {count} amigos se unieron a Descall con tu invitación.",
+      "ilk100": "Eres una de las primeras 100 personas en Descall: la número {rank}.",
+      "saat1000": "Llegaste a {hours} horas de chat de voz.",
+      "gece": "Estabas en un chat de voz a las 3 de la madrugada.",
+    },
     "adminOnly": "Solo se entrega manualmente",
     "adminTab": "Insignias especiales",
     "all": "Todas",

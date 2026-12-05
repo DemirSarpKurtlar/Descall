@@ -25,6 +25,7 @@ import { DIR_DE, DIR_API_DE } from "./dir.de.js";
 import { PUBPAGE_DE } from "./pubpage.de.js";
 import { ONB_DE } from "./onb.de.js";
 import { FW_DE } from "./fw.de.js";
+import { BCEL_DE } from "./bcel.de.js";
 import { DMS_DE } from "./dms.de.js";
 import { DMSX_DE } from "./dmsx.de.js";
 import { BHUNT_DE } from "./bhunt.de.js";
@@ -102,6 +103,7 @@ export const nested = {
   "pubpage": PUBPAGE_DE,
   "onb": ONB_DE,
   "fw": FW_DE,
+  "bcel": BCEL_DE,
   "dms": DMS_DE,
   "dmsx": DMSX_DE,
   "bhunt": BHUNT_DE,
@@ -2784,6 +2786,46 @@ export const nested = {
     "welcomeBack": "Willkommen zurück"
   },
   "badges": {
+    "autoTitle": "Automatische Abzeichen",
+    "autoSub": "Der Server vergibt sie an alle, die die Bedingung erfüllen · jede Regel startet ausgeschaltet",
+    "autoColBadge": "Abzeichen",
+    "autoColRule": "Bedingung",
+    "autoColEligible": "Würden es bekommen",
+    "autoColHolding": "Besitzer",
+    "autoColOn": "An",
+    "autoRun": "Ausführen",
+    "autoRunAria": "{name} jetzt ausführen",
+    "autoToggleAria": "{name} automatisch vergeben",
+    "autoRanOk": "{name} · vergeben: {n}",
+    "autoRanMore": "{name} · vergeben: {n} · wartend: {left}",
+    "autoOnOk": "{name} wird jetzt automatisch vergeben",
+    "autoOffOk": "{name} wird nicht mehr automatisch vergeben",
+    "autoNotReady": "Automatische Abzeichen sind in der Datenbank noch nicht eingerichtet.",
+    "autoErrDisabled": "Schalte die Regel zuerst ein.",
+    "autoCounting": "Wird gezählt",
+    "autoRevoked": "Entzogen: {n} (nie wieder vergeben)",
+    "autoLast": "Zuletzt ausgeführt {when} · vergeben: {n}",
+    "autoNever": "Noch nicht ausgeführt",
+    "autoRefresh": "Neu zählen",
+    "autoSkippedTitle": "Nicht automatisiert",
+    "autoSkip_no_data_2025": "Keine Daten aus 2025",
+    "autoSkip_no_data_listening": "Zuhören ohne Sprechen wird nicht erfasst",
+    "autoSkip_no_window": "Keine Saisondaten festgelegt",
+    "autoSkip_no_data_beta": "Keine Daten zur offenen Beta",
+    "autoSkip_already_auto": "Wird schon an anderer Stelle automatisch vergeben",
+    "viaAuto": "Automatisch",
+    "auditGrantAuto": "{user} hat {badge} automatisch erhalten",
+    "auto": {
+      "ekim29": "Du warst am 29. Oktober {year} auf Descall.",
+      "yilbasi26": "Du hast das Jahr {year} auf Descall begrüßt.",
+      "yil1": "Dein Konto ist ein Jahr alt geworden.",
+      "ilkarama": "Du hast deinen ersten Sprachanruf geführt.",
+      "hergun": "Du hast deine tägliche Belohnung {days} Tage in Folge abgeholt.",
+      "dost": "Mindestens {count} Freunde sind über deine Einladung zu Descall gekommen.",
+      "ilk100": "Du gehörst zu den ersten 100 Personen auf Descall: Nummer {rank}.",
+      "saat1000": "Du hast {hours} Stunden Sprachchat erreicht.",
+      "gece": "Du warst um 3 Uhr nachts im Sprachchat.",
+    },
     "adminOnly": "Wird nur manuell vergeben",
     "adminTab": "Sonderabzeichen",
     "all": "Alle",

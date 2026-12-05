@@ -25,6 +25,7 @@ import { DIR_RU, DIR_API_RU } from "./dir.ru.js";
 import { PUBPAGE_RU } from "./pubpage.ru.js";
 import { ONB_RU } from "./onb.ru.js";
 import { FW_RU } from "./fw.ru.js";
+import { BCEL_RU } from "./bcel.ru.js";
 import { DMS_RU } from "./dms.ru.js";
 import { DMSX_RU } from "./dmsx.ru.js";
 import { BHUNT_RU } from "./bhunt.ru.js";
@@ -102,6 +103,7 @@ export const nested = {
   "pubpage": PUBPAGE_RU,
   "onb": ONB_RU,
   "fw": FW_RU,
+  "bcel": BCEL_RU,
   "dms": DMS_RU,
   "dmsx": DMSX_RU,
   "bhunt": BHUNT_RU,
@@ -2784,6 +2786,46 @@ export const nested = {
     "welcomeBack": "С возвращением"
   },
   "badges": {
+    "autoTitle": "Автоматические значки",
+    "autoSub": "Сервер выдаёт их всем, кто выполнил условие · каждое правило сначала выключено",
+    "autoColBadge": "Значок",
+    "autoColRule": "Условие",
+    "autoColEligible": "Получат",
+    "autoColHolding": "Уже есть",
+    "autoColOn": "Вкл.",
+    "autoRun": "Запустить",
+    "autoRunAria": "Запустить {name} сейчас",
+    "autoToggleAria": "Выдавать {name} автоматически",
+    "autoRanOk": "{name} · выдано: {n}",
+    "autoRanMore": "{name} · выдано: {n} · в очереди: {left}",
+    "autoOnOk": "{name} теперь выдаётся автоматически",
+    "autoOffOk": "{name} больше не выдаётся автоматически",
+    "autoNotReady": "Автоматические значки ещё не настроены в базе данных.",
+    "autoErrDisabled": "Сначала включите правило.",
+    "autoCounting": "Подсчёт",
+    "autoRevoked": "Забрано: {n} (повторно не выдаётся)",
+    "autoLast": "Последний запуск {when} · выдано: {n}",
+    "autoNever": "Ещё не запускалось",
+    "autoRefresh": "Пересчитать",
+    "autoSkippedTitle": "Не автоматизировано",
+    "autoSkip_no_data_2025": "Нет данных за 2025 год",
+    "autoSkip_no_data_listening": "Прослушивание без разговора не записывается",
+    "autoSkip_no_window": "Даты сезона не заданы",
+    "autoSkip_no_data_beta": "Нет данных об открытой бете",
+    "autoSkip_already_auto": "Уже выдаётся автоматически в другом месте",
+    "viaAuto": "Автоматически",
+    "auditGrantAuto": "{user} автоматически получил(а) {badge}",
+    "auto": {
+      "ekim29": "Вы были в Descall 29 октября {year} года.",
+      "yilbasi26": "Вы встретили {year} год в Descall.",
+      "yil1": "Вашему аккаунту исполнился год.",
+      "ilkarama": "Вы совершили свой первый голосовой звонок.",
+      "hergun": "Вы забирали ежедневную награду {days} дней подряд.",
+      "dost": "По вашему приглашению в Descall пришли не меньше {count} друзей.",
+      "ilk100": "Вы среди первых 100 человек в Descall: номер {rank}.",
+      "saat1000": "Вы набрали {hours} часов голосового чата.",
+      "gece": "Вы были в голосовом чате в 3 часа ночи.",
+    },
     "adminOnly": "Выдаётся только вручную",
     "adminTab": "Особые значки",
     "all": "Все",

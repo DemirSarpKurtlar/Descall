@@ -139,6 +139,8 @@ module.exports = {
     voicePlain: "Голосовое сообщение",
     attachmentPlain: "Отправил(а) вложение",
     pokePlain: "Толкнул(а) вас",
+    badgeCardPlain: "Поделился(-ась) карточкой значка",
+    stickerPlain: "Отправил(а) стикер",
     incomingCall: "Входящий звонок",
     incomingCallBody: "Вам звонят в Descall",
     missedCallFrom: "Пропущенный звонок: {name}",

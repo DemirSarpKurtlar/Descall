@@ -25,6 +25,7 @@ import { DIR_FR, DIR_API_FR } from "./dir.fr.js";
 import { PUBPAGE_FR } from "./pubpage.fr.js";
 import { ONB_FR } from "./onb.fr.js";
 import { FW_FR } from "./fw.fr.js";
+import { BCEL_FR } from "./bcel.fr.js";
 import { DMS_FR } from "./dms.fr.js";
 import { DMSX_FR } from "./dmsx.fr.js";
 import { BHUNT_FR } from "./bhunt.fr.js";
@@ -102,6 +103,7 @@ export const nested = {
   "pubpage": PUBPAGE_FR,
   "onb": ONB_FR,
   "fw": FW_FR,
+  "bcel": BCEL_FR,
   "dms": DMS_FR,
   "dmsx": DMSX_FR,
   "bhunt": BHUNT_FR,
@@ -2784,6 +2786,46 @@ export const nested = {
     "welcomeBack": "Bon retour parmi nous"
   },
   "badges": {
+    "autoTitle": "Badges automatiques",
+    "autoSub": "Le serveur les donne à toute personne qui remplit la condition · chaque règle démarre désactivée",
+    "autoColBadge": "Badge",
+    "autoColRule": "Condition",
+    "autoColEligible": "L'obtiendraient",
+    "autoColHolding": "Le possèdent",
+    "autoColOn": "Actif",
+    "autoRun": "Lancer",
+    "autoRunAria": "Lancer {name} maintenant",
+    "autoToggleAria": "Donner {name} automatiquement",
+    "autoRanOk": "{name} · donnés : {n}",
+    "autoRanMore": "{name} · donnés : {n} · en attente : {left}",
+    "autoOnOk": "{name} est maintenant donné automatiquement",
+    "autoOffOk": "{name} n'est plus donné automatiquement",
+    "autoNotReady": "Les badges automatiques ne sont pas encore configurés dans la base de données.",
+    "autoErrDisabled": "Active d'abord la règle.",
+    "autoCounting": "Comptage",
+    "autoRevoked": "Retirés : {n} (jamais redonnés)",
+    "autoLast": "Dernier lancement {when} · donnés : {n}",
+    "autoNever": "Jamais lancé",
+    "autoRefresh": "Recompter",
+    "autoSkippedTitle": "Non automatisés",
+    "autoSkip_no_data_2025": "Aucune donnée de 2025",
+    "autoSkip_no_data_listening": "L'écoute sans parler n'est pas enregistrée",
+    "autoSkip_no_window": "Aucune date de saison définie",
+    "autoSkip_no_data_beta": "Aucune donnée sur la bêta ouverte",
+    "autoSkip_already_auto": "Déjà donné automatiquement ailleurs",
+    "viaAuto": "Automatique",
+    "auditGrantAuto": "{user} a reçu {badge} automatiquement",
+    "auto": {
+      "ekim29": "Tu étais sur Descall le 29 octobre {year}.",
+      "yilbasi26": "Tu as accueilli {year} sur Descall.",
+      "yil1": "Ton compte a fêté son premier anniversaire.",
+      "ilkarama": "Tu as passé ton premier appel vocal.",
+      "hergun": "Tu as récupéré ta récompense quotidienne {days} jours de suite.",
+      "dost": "Au moins {count} amis ont rejoint Descall grâce à ton invitation.",
+      "ilk100": "Tu fais partie des 100 premières personnes sur Descall : numéro {rank}.",
+      "saat1000": "Tu as atteint {hours} heures de chat vocal.",
+      "gece": "Tu étais en chat vocal à 3 h du matin.",
+    },
     "adminOnly": "Attribué uniquement à la main",
     "adminTab": "Badges spéciaux",
     "all": "Tous",
