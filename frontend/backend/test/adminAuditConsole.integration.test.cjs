@@ -123,7 +123,7 @@ async function startServer() {
   return { server, base: `http://127.0.0.1:${server.address().port}` };
 }
 
-async function call(base, method, path, { body, token, stepUp, ua } = {}) {
+async function call(base, method, path, { body, token, stepUp, ua, headers = {} } = {}) {
   const res = await fetch(base + path, {
     method,
     headers: {
@@ -131,6 +131,7 @@ async function call(base, method, path, { body, token, stepUp, ua } = {}) {
       ...(ua ? { "User-Agent": ua } : {}),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(stepUp ? { "X-Admin-Step-Up": stepUp } : {}),
+      ...headers,
     },
     body: body ? JSON.stringify(body) : undefined,
   });
@@ -260,6 +261,77 @@ async function run() {
 
     /* ---- 8. live stream ping ---- */
     assert(emitted.some((x) => x.room === "admin" && x.event === "admin:audit" && x.payload.action === "audit_export"), "live ping to the admin room");
+
+    /* ---- 9. one trail: the feature audit tables ---- */
+    const T = fake._tables;
+    const tbl = (name) => (T[name] = T[name] || { rows: [] }).rows;
+    tbl("promo_audit").push({ id: 1, admin_id: AUDITOR, action: "create", code_id: id(800), detail: { rewardType: "descoin", rewardAmount: 100 }, created_at: ago(500) });
+    tbl("special_badge_audit").push(
+      { id: 7, at: ago(400), action: "grant", badge_id: "ilk100", user_id: MERT, actor_id: AUDITOR, serial: 4, source: "admin", promo_code_id: null, note: null },
+      { id: 8, at: ago(300), action: "grant", badge_id: "ekim29", user_id: KAAN, actor_id: null, serial: 12, source: "auto", promo_code_id: null, note: null }
+    );
+    tbl("admin_audit").push(auditRow(AUDITOR, "denetci", "special_badge_grant", MERT, 399.5, { badgeId: "ilk100", serial: 4 }));
+    tbl("maintenance_audit").push({ id: 3, window_id: id(801), action: "created", actor_id: OWNER, actor_username: "admin", details: { kind: "planned" }, created_at: ago(200) });
+    tbl("server_deletion_log").push({ id: id(802), server_id: id(702), server_name: "Eski Sunucu", owner_id: KAAN, actor_id: KAAN, via: "delete", member_count: 3, channel_count: 2, message_count: 40, private_media_removed: 0, created_at: ago(100) });
+    tbl("premium_offer_config_history").push({ id: 5, version: 3, changed: ["price"], actor_id: OWNER, note: null, undo_of: null, created_at: ago(50) });
+
+    r = await call(base, "GET", "/api/admin/audit?limit=200", { token: tok });
+    const byAction = (a) => r.body.entries.filter((e) => e.action === a);
+    const promoE = byAction("promo_code_create")[0];
+    assert(promoE && promoE.id === "promo_audit:1" && promoE.source === "promo_audit" && promoE.actorUsername === "denetci" && promoE.category === "economy", "promo_audit row in the trail " + JSON.stringify(promoE));
+    const grants = byAction("special_badge_grant").filter((e) => e.target === MERT);
+    assert(grants.length === 1 && grants[0].source === "admin_audit" && grants[0].twins.some((t) => t.source === "special_badge_audit"), "badge grant folded into its admin_audit twin " + JSON.stringify(grants));
+    const auto = byAction("special_badge_auto_grant")[0];
+    assert(auto && auto.target === KAAN && !auto.actorId && auto.meta.badgeId === "ekim29", "automatic grant listed without an actor");
+    assert(byAction("maintenance_window_create")[0]?.actorUsername === "admin", "maintenance_audit row");
+    const owned = byAction("server_owner_delete")[0];
+    assert(owned && owned.target === id(702) && owned.meta.serverName === "Eski Sunucu" && owned.actorUsername === "kaan", "owner server deletion " + JSON.stringify(owned));
+    assert(byAction("premium_plus_config")[0]?.target === "offer", "Descall+ offer history");
+    assert(r.body.sources && r.body.sources.promo_audit === true, "source status");
+    r = await call(base, "GET", "/api/admin/audit?source=system", { token: tok });
+    assert(r.body.entries.length >= 1 && r.body.entries.every((e) => !e.actorId && !e.actorUsername), "system filter " + r.body.entries.map((e) => e.action));
+    r = await call(base, "GET", "/api/admin/audit?actor=@denetci&cat=economy", { token: tok });
+    assert(r.body.entries.some((e) => e.action === "promo_code_create") && r.body.entries.every((e) => e.category === "economy"), "actor + category filter reach the feature tables");
+    r = await call(base, "GET", "/api/admin/audit?action=promo_code_create&range=1h", { token: tok });
+    assert(r.body.entries.length === 1, "date range + action");
+    r = await call(base, "GET", "/api/admin/audit/entry/" + encodeURIComponent("promo_audit:1"), { token: tok });
+    assert(r.status === 200 && r.body.entry.source === "promo_audit", "detail of a feature table row " + r.raw.slice(0, 200));
+
+    /* ---- 10. one target's history ---- */
+    r = await call(base, "GET", `/api/admin/audit/target?id=${KAAN}`, { token: tok });
+    assert(r.status === 200 && r.body.subject.kind === "user" && r.body.subject.user.username === "kaan", "subject " + r.raw.slice(0, 200));
+    assert(r.body.entries.some((e) => e.action === "ban") && r.body.entries.some((e) => e.action === "special_badge_auto_grant"), "every action about kaan");
+    assert(r.body.entries.every((e) => e.target === KAAN), "only kaan");
+    assert(r.body.stats.byCategory.sanctions >= 1 && r.body.stats.byCategory.economy >= 1 && r.body.stats.first && r.body.stats.last, "stats " + JSON.stringify(r.body.stats));
+    r = await call(base, "GET", `/api/admin/audit/target?id=${id(702)}`, { token: tok });
+    assert(r.body.subject.kind === "server" && r.body.subject.server.deleted === true && r.body.subject.server.name === "Eski Sunucu", "deleted server named from the log " + JSON.stringify(r.body.subject));
+    r = await call(base, "GET", "/api/admin/audit/target?id=%20", { token: tok });
+    assert(r.status === 400 && r.body.code === "TARGET_REQUIRED", "target required");
+
+    /* ---- 11. hash chain ---- */
+    r = await call(base, "GET", "/api/admin/audit/chain?n=500", { token: tok });
+    assert(r.status === 200 && r.body.ready === true && r.body.ok === true && r.body.chained >= 3, "chain intact " + r.raw.slice(0, 300));
+    const chainedRow = T.admin_audit.rows.filter((x) => x.row_hash).at(-2);
+    chainedRow.meta = { ...chainedRow.meta, edited: true };
+    r = await call(base, "GET", "/api/admin/audit/chain?n=500&fresh=1", { token: tok });
+    assert(r.body.ok === false && r.body.broken.some((b) => b.id === chainedRow.id && b.kind === "hash") && r.body.broken[0].position >= 1, "edited row found " + r.raw.slice(0, 300));
+
+    /* ---- 12. bans and timeouts need a reason (the Watch gets "Watch") ---- */
+    const NEW = id(300);
+    T.users.rows.push(user(NEW, "yeni.hesap"));
+    const MOD_TOK = session(AUDITOR, "denetci");
+    r = await call(base, "POST", `/api/admin/users/${NEW}/timeout`, { token: MOD_TOK, stepUp: step, body: { presetId: "1h" } });
+    assert(r.status === 400 && r.body.code === "REASON_REQUIRED", "timeout without a reason " + r.raw);
+    r = await call(base, "POST", `/api/admin/users/${NEW}/timeout`, { token: MOD_TOK, stepUp: step, body: { presetId: "1h", category: "other", otherText: "ab" } });
+    assert(r.status === 400 && r.body.code === "REASON_REQUIRED", "too short other text");
+    r = await call(base, "POST", `/api/admin/users/${NEW}/ban`, { token: MOD_TOK, stepUp: step, body: { presetId: "permanent", category: "other" } });
+    assert(r.status === 400 && r.body.code === "REASON_REQUIRED", "ban without a reason " + r.raw);
+    r = await call(base, "POST", `/api/admin/users/${NEW}/ban`, { token: MOD_TOK, stepUp: step, body: { presetId: "permanent" }, headers: { "X-Descall-Client": "watch" } });
+    assert(r.status === 200, "Watch ban keeps working " + r.raw.slice(0, 300));
+    const watchBan = audits("ban").find((e) => e.target === NEW);
+    assert(watchBan && watchBan.meta.reasonDefaulted === "watch" && watchBan.meta.category === "other" && watchBan.meta.reason === "Watch", "Watch default recorded " + JSON.stringify(watchBan?.meta));
+    r = await call(base, "POST", "/api/admin/users/bulk", { token: MOD_TOK, stepUp: step, body: { action: "ban", userIds: [id(301)] } });
+    assert(r.status === 400 && r.body.code === "REASON_REQUIRED", "bulk ban needs a reason");
 
     console.log("adminAuditConsole integration test ok");
   } finally {

@@ -29,7 +29,19 @@ function clusterApi() {
   }
 }
 
-function createMaintenanceService({ supabase, getIo = () => null, now = () => Date.now(), log = console } = {}) {
+// İşlem kaydı (Dec 2026): every maintenance_audit row is also an admin audit entry, so
+// the console shows it with the request facts; lib/auditSources.js folds the twin.
+const CONSOLE_CODE = {
+  created: "maintenance_window_create",
+  message_edited: "maintenance_window_update",
+  dates_edited: "maintenance_window_update",
+  settings_edited: "maintenance_window_update",
+  extended: "maintenance_window_extend",
+  ended_early: "maintenance_window_end",
+  cancelled: "maintenance_window_cancel",
+};
+
+function createMaintenanceService({ supabase, getIo = () => null, now = () => Date.now(), log = console, appendAudit = null } = {}) {
   let rows = [];
   let loaded = false;
   let lastPublic = null;
@@ -83,6 +95,13 @@ function createMaintenanceService({ supabase, getIo = () => null, now = () => Da
     };
     const { error } = await supabase.from(AUDIT).insert(row);
     if (error) log.warn?.("[maintenance] audit insert failed:", error.message);
+    if (typeof appendAudit === "function" && actor?.id) {
+      try {
+        appendAudit(actor.id, actor.username || null, CONSOLE_CODE[action] || "maintenance_window_update", windowId, { ...details, windowId, change: action });
+      } catch (err) {
+        log.warn?.("[maintenance] console audit failed:", err?.message || err);
+      }
+    }
   }
 
   async function finishIfDue() {
@@ -274,4 +293,4 @@ function createMaintenanceService({ supabase, getIo = () => null, now = () => Da
   return { reload, reloadQuiet, ensure, publicState, emitState, tick, start, stop, overview, create, update, extend, endNow, cancel, _rows: () => rows };
 }
 
-module.exports = { createMaintenanceService };
+module.exports = { createMaintenanceService, CONSOLE_CODE };

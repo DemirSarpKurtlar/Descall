@@ -6,6 +6,7 @@ const { escapeLike } = require("../lib/usernamePolicy");
 const { requireAuth } = require("../middleware/auth");
 const { requireAdmin, requireSuperAdmin, userIsSuperAdmin } = require("../middleware/requireAdmin");
 const state = require("../runtime/sharedState");
+const { resolveSanctionReason } = require("../lib/sanctionReason");
 const {
   kickUser,
   notifyAdminRoom,
@@ -531,20 +532,23 @@ router.post("/users/:id/ban", async (req, res) => {
     if (!target.found) return res.status(404).json({ error: "User not found." });
     if (target.protected) return res.status(403).json({ ...banExperience.ADMIN_PROTECTED });
     const body = req.body || {};
+    // A reason is required (lib/sanctionReason.js); only the Watch bridge gets "Watch" as default.
+    const why = resolveSanctionReason(req);
+    if (!why.ok) return res.status(400).json(apiError("Choose a reason for the ban.", null, { code: why.code }));
     const result = await banExperience.performBan({
       io: getIo(req),
       actor: req.user,
       targetUserId: id,
       username: target.row?.username || null,
-      category: body.category,
-      otherText: body.otherText || body.reason,
+      category: why.category,
+      otherText: why.otherText,
       message: body.message,
       presetId: body.presetId || "permanent",
       durationSeconds: body.durationSeconds,
       ...banExperience.banOptionsFrom(body),
     });
     // Same audit shape as a ban taken from a report (lib/moderationAuditMeta).
-    audit(req.user, "ban", id, banAuditMeta(result, { auditLink: body.auditLink }));
+    audit(req.user, "ban", id, { ...banAuditMeta(result, { auditLink: body.auditLink }), ...(why.defaulted ? { reasonDefaulted: why.defaulted } : {}) });
     notifyAdminRoom(getIo(req), { type: "ban", userId: id, ...result });
     res.json({ ok: true, ...result });
   } catch (e) {
@@ -575,11 +579,13 @@ router.post("/users/:id/timeout", async (req, res) => {
     if (id === req.user.id) return res.status(400).json({ error: "Cannot timeout yourself." });
     if (await banExperience.targetProtected(id)) return res.status(403).json({ ...banExperience.ADMIN_TARGET_PROTECTED });
     const body = req.body || {};
+    const why = resolveSanctionReason(req);
+    if (!why.ok) return res.status(400).json(apiError("Choose a reason for the timeout.", null, { code: why.code }));
     const result = await moderation.applyTimeout({
       targetUserId: id,
       actorUserId: req.user.id,
-      category: body.category,
-      otherText: body.otherText || body.reason,
+      category: why.category,
+      otherText: why.otherText,
       message: body.message,
       presetId: body.presetId,
       durationSeconds: body.durationSeconds,
@@ -602,7 +608,7 @@ router.post("/users/:id/timeout", async (req, res) => {
         /* the notification is best effort; the timeout itself is applied */
       }
     }
-    audit(req.user, "timeout", id, timeoutAuditMeta(result, { notified: notify }));
+    audit(req.user, "timeout", id, { ...timeoutAuditMeta(result, { notified: notify }), ...(why.defaulted ? { reasonDefaulted: why.defaulted } : {}) });
     notifyAdminRoom(io, { type: "timeout", userId: id, ...result });
     // Kademe kuralları: what the escalation rules say after this timeout (suggestion only for admins).
     const escalation = await require("../lib/moderationDesk")
@@ -694,21 +700,32 @@ router.post("/users/bulk", async (req, res) => {
       return res.status(403).json({ ...banExperience.ADMIN_PROTECTED, userIds: protectedIds });
     }
   }
+  // Ban and kick need a reason like the single routes; it is recorded on every target.
+  let why = { ok: true, category: "other", otherText: null, defaulted: null };
+  if (action === "ban" || action === "kick") {
+    why = resolveSanctionReason(req);
+    if (!why.ok) return res.status(400).json(apiError("Choose a reason for the bulk action.", null, { code: why.code }));
+  }
+  const reasonText = why.otherText || moderation.normalizeCategory(why.category, null).reason;
   const banOptions = banExperience.banOptionsFrom(req.body || {});
+  const done = [];
   let n = 0;
   for (const id of userIds) {
     if (typeof id !== "string" || id === req.user.id) continue;
     if (action === "ban") {
-      await banExperience.performBan({
+      const result = await banExperience.performBan({
         io,
         actor: req.user,
         targetUserId: id,
-        category: "other",
-        otherText: "Bulk ban",
-        message: null,
-        presetId: "permanent",
+        category: why.category,
+        otherText: why.otherText,
+        message: typeof req.body?.message === "string" ? req.body.message : null,
+        presetId: req.body?.presetId || "permanent",
+        durationSeconds: req.body?.durationSeconds,
         ...banOptions,
       });
+      audit(req.user, "ban", id, { category: result.category, reason: result.reason, expiresAt: result.expiresAt, bulk: true, ...(why.defaulted ? { reasonDefaulted: why.defaulted } : {}) });
+      done.push(id);
       n++;
     } else if (action === "unban") {
       await moderation.revokeBan({
@@ -716,13 +733,16 @@ router.post("/users/bulk", async (req, res) => {
         actorUserId: req.user.id,
         note: "Bulk unban",
       });
+      audit(req.user, "unban", id, { bulk: true });
+      done.push(id);
       n++;
     } else if (action === "kick") {
-      kickUser(io, { actorId: req.user.id, actorUsername: req.user.username, targetUserId: id, reason: "Bulk kick", action: "kick" });
+      kickUser(io, { actorId: req.user.id, actorUsername: req.user.username, targetUserId: id, reason: reasonText || "Bulk kick", action: "kick", category: why.category });
+      done.push(id);
       n++;
     }
   }
-  audit(req.user, "bulk", action, { count: n });
+  audit(req.user, "bulk", action, { count: n, userIds: done.slice(0, 50), ...(action === "ban" || action === "kick" ? { category: why.category, reason: reasonText } : {}) });
   res.json({ ok: true, affected: n });
 });
 
@@ -1259,6 +1279,7 @@ router.post("/feedback/:id/view", async (req, res) => {
     const { error } = await supabase
       .from("user_feedback").update({ viewed: true, viewed_at: new Date().toISOString() }).eq("id", req.params.id);
     if (error) throw error;
+    state.appendAudit(req.user.id, req.user.username, "feedback_view", String(req.params.id).slice(0, 80), { feedbackId: String(req.params.id).slice(0, 80) });
     res.json({ success: true });
   } catch (error) {
     console.error("[Admin] Failed to mark feedback as viewed:", error?.message || error);

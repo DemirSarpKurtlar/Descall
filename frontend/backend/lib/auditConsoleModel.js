@@ -186,6 +186,31 @@ const CATALOG = {
   game_limits_set: ["economy", "medium"],
   shop2_direct_sale: ["economy", "medium"],
   shop2_rotation_update: ["economy", "medium"],
+  // Tek iz (Dec 2026): codes of the audit tables read by lib/auditSources.js, and the
+  // admin routes that now write the same codes through appendAudit.
+  promo_code_create: ["economy", "medium"],
+  promo_code_update: ["economy", "medium"],
+  maintenance_window_create: ["system", "high"],
+  maintenance_window_update: ["system", "medium"],
+  maintenance_window_extend: ["system", "high"],
+  maintenance_window_end: ["system", "high"],
+  maintenance_window_cancel: ["system", "high"],
+  special_badge_auto_grant: ["economy", "low"],
+  special_badge_promo_grant: ["economy", "low"],
+  special_badge_release: ["economy", "low"],
+  server_owner_delete: ["content", "medium"],
+  premium_plus_config: ["economy", "high"],
+  premium_plus_config_undo: ["economy", "high"],
+  error_log_delete: ["system", "medium"],
+  error_log_archive: ["system", "low"],
+  error_log_resolve: ["system", "low"],
+  feedback_view: ["content", "low"],
+  agent_thread_delete: ["agent", "low"],
+  agent_prompt_create: ["agent", "low"],
+  agent_prompt_use: ["agent", "low"],
+  agent_prompt_delete: ["agent", "low"],
+  agent_task_update: ["agent", "medium"],
+  agent_task_run: ["agent", "medium"],
 };
 
 // Prefix rules for codes built at runtime (premium_${kind}, antibot_${action}, error_${status}, ...).
@@ -355,7 +380,7 @@ function parseFilter(query = {}, { now = Date.now() } = {}) {
     to,
     after: isoOrNull(q.after),
     q: String(q.q || "").trim().slice(0, 120),
-    source: ["agent", "panel"].includes(String(q.source || "")) ? String(q.source) : null,
+    source: ["agent", "panel", "system"].includes(String(q.source || "")) ? String(q.source) : null,
     undone: String(q.undo || "") === "1",
     range,
     merge: String(q.merge ?? "1") !== "0",
@@ -368,6 +393,11 @@ function fold(s) {
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
     .replace(/ı/g, "i");
+}
+
+/** No person behind it: automatic grants, account deletion clean-up, system jobs. */
+function isSystem(entry) {
+  return !entry?.actorId && !entry?.actorUsername;
 }
 
 function isAgent(entry) {
@@ -400,11 +430,24 @@ function matchesFilter(entry, f, resolved = {}) {
   if (f.severities.length && !f.severities.includes(severityOf(entry))) return false;
   if (f.undone && !(entry.meta && entry.meta.undoOf)) return false;
   if (f.source === "agent" && !isAgent(entry)) return false;
-  if (f.source === "panel" && isAgent(entry)) return false;
+  if (f.source === "panel" && (isAgent(entry) || isSystem(entry))) return false;
+  if (f.source === "system" && !isSystem(entry)) return false;
   if (f.target) {
     const t = String(entry.target ?? "");
+    const tl = t.toLowerCase();
     const ids = resolved.targetIds || [];
-    if (!(t === f.target || t.toLowerCase() === f.target.toLowerCase() || ids.includes(t) || (entry.targetUserId && ids.includes(String(entry.targetUserId))))) return false;
+    const names = (resolved.targetNames || []).map((n) => String(n).toLowerCase());
+    if (
+      !(
+        t === f.target ||
+        tl === f.target.toLowerCase() ||
+        ids.includes(t) ||
+        names.includes(tl) ||
+        (UUID_RE.test(f.target) && tl.startsWith(`${f.target.toLowerCase()}/`)) ||
+        (entry.targetUserId && ids.includes(String(entry.targetUserId)))
+      )
+    )
+      return false;
   }
   if (f.q) {
     const hay = fold(
@@ -492,6 +535,7 @@ function sameActor(a, b) {
 function mergeEntries(entries, opts = {}) {
   const mergeWindow = opts.mergeWindowMs ?? 2000;
   const twinWindow = opts.twinWindowMs ?? 5000;
+  const externalTwinWindow = opts.externalTwinWindowMs ?? 30 * 1000;
   const agentGap = opts.agentGapMs ?? 90 * 1000;
   const doMerge = opts.merge !== false;
 
@@ -503,21 +547,52 @@ function mergeEntries(entries, opts = {}) {
   }
   let rows = [...byId.values()].sort((a, b) => ms(b) - ms(a));
 
-  // 2. moderation_actions rows folded into their admin_audit twin
-  const audits = rows.filter((r) => r.source !== "moderation_actions");
+  // 2. moderation_actions rows and rows of the other audit tables (lib/auditSources.js)
+  //    folded into their admin_audit twin: one action, one line.
+  const audits = rows.filter((r) => r.source === "admin_audit" || r.source === "memory");
+  // Feature-table rows take at most one twin per source, so pair them by the closest time
+  // first (newest-first order would let a later copy take the slot of the real twin).
+  const extTwin = new Map();
+  {
+    const pairs = [];
+    for (const r of rows) {
+      if (!r.external) continue;
+      for (const a of audits) {
+        const d = Math.abs(ms(a) - ms(r));
+        if (
+          d <= externalTwinWindow &&
+          a.action === r.action &&
+          String(a.target || "") === String(r.target || "") &&
+          (!r.actorId || !a.actorId || String(a.actorId) === String(r.actorId))
+        )
+          pairs.push({ r, a, d });
+      }
+    }
+    pairs.sort((x, y) => x.d - y.d);
+    const taken = new Set();
+    for (const { r, a } of pairs) {
+      const slot = `${a.id}\u0000${r.source}`;
+      if (extTwin.has(r) || taken.has(slot)) continue;
+      extTwin.set(r, a);
+      taken.add(slot);
+    }
+  }
   const out = [];
   for (const r of rows) {
-    if (r.source !== "moderation_actions") {
+    const mod = r.source === "moderation_actions";
+    if (!mod && !r.external) {
       out.push(r);
       continue;
     }
-    const twin = audits.find(
-      (a) =>
-        MOD_TWIN[r.action] === a.action &&
-        String(a.target || "") === String(r.target || "") &&
-        (!r.actorId || !a.actorId || String(a.actorId) === String(r.actorId)) &&
-        Math.abs(ms(a) - ms(r)) <= twinWindow
-    );
+    const twin = mod
+      ? audits.find(
+          (a) =>
+            MOD_TWIN[r.action] === a.action &&
+            String(a.target || "") === String(r.target || "") &&
+            (!r.actorId || !a.actorId || String(a.actorId) === String(r.actorId)) &&
+            Math.abs(ms(a) - ms(r)) <= twinWindow
+        )
+      : extTwin.get(r);
     if (twin) {
       twin.twins.push({ id: r.id, source: r.source, at: r.at });
       for (const [k, v] of Object.entries(r.meta || {})) if (twin.meta[k] == null && v != null) twin.meta = { ...twin.meta, [k]: v };
@@ -894,6 +969,7 @@ module.exports = {
   toCsv,
   stripPrivate,
   isAgent,
+  isSystem,
   startOfIstanbulDay,
   fold,
 };

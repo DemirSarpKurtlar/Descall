@@ -21,6 +21,8 @@
  *   GET    /audit/rules                   anomaly rules (defaults over stored settings)
  *   PUT    /audit/rules                   { rules: [{ key, enabled, limit, windowSec }] }
  *   GET    /audit/export?format=csv|json  file content; the export is audited itself
+ *   GET    /audit/target?id=&cursor=      every action about one user / server / item (newest first)
+ *   GET    /audit/chain?n=200             "Zincir doğrulama": recompute the newest n admin_audit hashes
  */
 
 const express = require("express");
@@ -30,6 +32,7 @@ const undo = require("../lib/auditUndo");
 const perms = require("../lib/adminPermissions");
 const state = require("../runtime/sharedState");
 const { apiError } = require("../lib/apiError");
+const auditStore = require("../lib/adminAuditStore");
 
 const router = express.Router();
 const DAY = 86400e3;
@@ -163,6 +166,7 @@ router.get("/audit", async (req, res) => {
       durable: page.durable,
       users: page.users,
       servers: page.servers,
+      sources: page.sources || {},
     });
   } catch (err) {
     console.error("[audit-console] list", err?.message || err);
@@ -210,6 +214,80 @@ router.get("/audit/summary", async (req, res) => {
   } catch (err) {
     console.error("[audit-console] summary", err?.message || err);
     res.status(500).json(apiError("Could not load the audit summary."));
+  }
+});
+
+/* ------------------------------------------------------------------ */
+/* one target's history                                                */
+/* ------------------------------------------------------------------ */
+
+const TARGET_RE = /^[A-Za-z0-9._:@/-]{1,200}$/;
+
+router.get("/audit/target", async (req, res) => {
+  const raw = String(req.query.id || "").trim().replace(/^@/, "");
+  if (!raw || !TARGET_RE.test(raw)) return res.status(400).json(apiError("Pick a target.", null, { code: "TARGET_REQUIRED" }));
+  try {
+    const limit = Math.min(200, Math.max(1, parseInt(req.query.limit || "80", 10) || 80));
+    const cursor = req.query.cursor ? new Date(Date.parse(String(req.query.cursor)) || Date.now()).toISOString() : null;
+    const f = model.parseFilter({ target: raw, merge: req.query.merge });
+    const page = await store.queryPage(f, { cursor, limit });
+    const subject = await store.describeTarget(raw, page);
+    const byCategory = {};
+    const byActor = {};
+    for (const e of page.entries) {
+      byCategory[e.category] = (byCategory[e.category] || 0) + 1;
+      const who = e.actorUsername || (e.actorId ? String(e.actorId) : "");
+      if (who) byActor[who] = (byActor[who] || 0) + 1;
+    }
+    const times = page.entries.map((e) => Date.parse(e.at || "")).filter(Number.isFinite);
+    res.set("Cache-Control", "no-store");
+    return res.json({
+      target: raw,
+      subject,
+      entries: page.entries,
+      nextCursor: page.nextCursor,
+      durable: page.durable,
+      users: page.users,
+      servers: { ...page.servers, ...(subject.server ? { [subject.server.id]: subject.server } : {}) },
+      stats: {
+        count: page.entries.length,
+        more: Boolean(page.nextCursor),
+        byCategory,
+        actors: Object.entries(byActor)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 6)
+          .map(([name, n]) => ({ name, n })),
+        first: times.length ? new Date(Math.min(...times)).toISOString() : null,
+        last: times.length ? new Date(Math.max(...times)).toISOString() : null,
+      },
+    });
+  } catch (err) {
+    console.error("[audit-console] target", err?.message || err);
+    return res.status(500).json(apiError("Could not load the history."));
+  }
+});
+
+/* ------------------------------------------------------------------ */
+/* hash chain                                                          */
+/* ------------------------------------------------------------------ */
+
+let chainCache = null; // { at, n, result }
+
+router.get("/audit/chain", async (req, res) => {
+  const n = Math.min(1000, Math.max(10, parseInt(req.query.n || "200", 10) || 200));
+  try {
+    const fresh = req.query.fresh === "1";
+    if (!fresh && chainCache && chainCache.n === n && Date.now() - chainCache.at < 10_000) {
+      res.set("Cache-Control", "no-store");
+      return res.json(chainCache.result);
+    }
+    const result = await auditStore.verifyChain({ limit: n });
+    chainCache = { at: Date.now(), n, result };
+    res.set("Cache-Control", "no-store");
+    return res.json(result);
+  } catch (err) {
+    console.error("[audit-console] chain", err?.message || err);
+    return res.status(500).json(apiError("Could not check the chain."));
   }
 });
 

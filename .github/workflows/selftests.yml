@@ -333,6 +333,12 @@ jobs:
           node backend/lib/nodeKeys/monitorKv.selftest.cjs
           node backend/lib/platformPolicy.selftest.cjs
           node backend/lib/adminAuditStore.selftest.cjs
+          # İşlem kaydı (Dec 2026): one trail, hash chain, every admin write audited, sanctions need a reason.
+          node backend/lib/auditConsoleModel.selftest.cjs
+          node backend/lib/adminAuditCoverage.selftest.cjs
+          node backend/lib/sanctionReason.selftest.cjs
+          node backend/test/adminAuditConsole.integration.test.cjs
+          node src/components/admin/audit/audit.selftest.mjs
           node backend/middleware/adminRateLimit.selftest.cjs
           node backend/lib/totp.selftest.cjs
           node backend/lib/twoFactorService.selftest.cjs

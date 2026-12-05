@@ -176,7 +176,7 @@ const dynamic = [
   ...M.SEVERITIES.map((s) => `sev.${s}`),
   ...[...M.RANGES, "custom"].map((r) => `range.${r}`),
   ...M.TOKEN_KINDS.map((k) => `token.${k}`),
-  ...["agent", "panel"].map((s) => `source.${s}`),
+  ...M.SOURCE_FILTERS.map((s) => `source.${s}`),
   ...M.BUILTIN_VIEWS.map((v) => `views.${v.id}`),
   ...["total", "critical", "agent", "denied", "undone"].map((k) => `kpi.${k}`),
   ...backendModel.DEFAULT_RULES.flatMap((r) => [`rules.${r.key}`, `rules.${r.key}Desc`, `review.title.${r.key}`, `anomaly.${r.key}`]),
@@ -184,7 +184,8 @@ const dynamic = [
   ...["ALREADY_UNDONE", "ALREADY_REVERSED", "SUPERSEDED", "NO_PERMISSION", "NOT_UNDOABLE"].map((c) => `drawer.undoBlocked.${c}`),
   ...["open", "ALREADY_REVERSED", "ALREADY_UNDONE", "SUPERSEDED", "NO_PERMISSION", "closed"].map((c) => `review.state.${c}`),
   ...["summary", "change", "request", "related", "raw"].map((c) => `drawer.tabs.${c}`),
-  ...["admin_audit", "memory", "moderation_actions"].map((c) => `drawer.src.${c}`),
+  ...["admin_audit", "memory", "moderation_actions", ...M.EXTERNAL_SOURCES].map((c) => `drawer.src.${c}`),
+  ...["user", "server", "other"].map((c) => `history.kind.${c}`),
   ...["status", "banEnd", "muteEnd", "reason", "sessions", "accessBan", "wallet", "sections", "value", "active", "banned", "muted", "none", "added", "open", "frozen", "allSections", "unknown"].map((c) => `diff.${c}`),
   ...["permanent", "days", "hours", "minutes"].flatMap((c) => [`dur.${c}`, `durS.${c}`]),
   ...["unknown", "now", "min", "hour", "yesterday", "days"].map((c) => `rel.${c}`),
@@ -239,6 +240,69 @@ assert.ok(codes.size > 80, `found ${codes.size} audit codes`);
   assert.match(overview, /if \(!loading && !kpis && error\) \{[\s\S]*?role="alert"[\s\S]*?auditLog\.kpi\.failed/, "failed summary is reported");
   assert.match(page, /<KpiRow[\s\S]*?error=\{summary\.err[\s\S]*?onRetry=/, "AdminAudit passes the summary error and a retry");
   assert.match(auditCss, /@media \(hover: none\), \(pointer: coarse\), \(max-width: 560px\) \{ \.alg-kbd \{ display: none; \} \}/, "no shortcut hint on touch");
+}
+
+/* ---- one trail (Dec 2026): feature audit tables, system rows, target history, hash chain ---- */
+{
+  const sources = require(join(backend, "lib", "auditSources.js"));
+  assert.deepEqual([...M.EXTERNAL_SOURCES].sort(), [...sources.SOURCE_KEYS].sort(), "frontend EXTERNAL_SOURCES = backend SOURCE_KEYS");
+  // Codes that never pass through the literal scan above (built from maps / table rows) still get their own label.
+  const maint = require(join(backend, "lib", "maintenanceService.js"));
+  for (const c of [...sources.ALL_CODES, ...Object.values(maint.CONSOLE_CODE)]) {
+    assert.ok(M.actionInfo(c).known, `own label for ${c}`);
+    assert.notEqual(backendModel.classify(c).category, "other", `category for ${c}`);
+  }
+  // System rows: "Sistem" instead of "?".
+  const sys = { id: "special_badge_audit:8", at, actorId: null, actorUsername: null, action: "special_badge_auto_grant", target: KAAN, targetUserId: KAAN, source: "special_badge_audit", external: true, meta: { badgeId: "ekim29" } };
+  assert.equal(M.isSystemEntry(sys), true);
+  assert.equal(M.isSystemEntry(ban), false);
+  assert.equal(M.isSystemEntry({ action: "agent_run" }), false);
+  assert.equal(sentenceText(sys, users, {}, t, "tr"), "Sistem, @kaan'a otomatik olarak özel rozet verdi");
+  assert.equal(sentenceText(sys, users, {}, en, "en"), "System gave @kaan a special badge automatically");
+  // Deleted server named from the deletion log; promo code by its name.
+  const SRV = "00000000-0000-4000-8000-000000000702";
+  const gone = { id: "server_deletion_log:x", at, actorUsername: "kaan", action: "server_owner_delete", target: SRV, meta: { serverName: "Eski Sunucu" } };
+  assert.deepEqual(M.targetOf(gone, {}, {}), { kind: "server", label: "Eski Sunucu", serverId: SRV });
+  assert.equal(sentenceText(gone, {}, {}, t, "tr"), "@kaan, kendi sunucusunu sildi: Eski Sunucu");
+  assert.equal(sentenceText({ id: "p", at, actorUsername: "ece", action: "promo_code_create", target: "c1", meta: { promoName: "YILBASI" } }, {}, {}, en, "en"), "@ece created a promo code: YILBASI");
+  assert.equal(sentenceText({ id: "m", at, actorUsername: "admin", action: "maintenance_window_extend", target: "w1" }, {}, {}, t, "tr"), "@admin, bakımı uzattı");
+  // Target history: users, servers (channel views belong to the server), plain ids; never agent runs or switches.
+  assert.deepEqual(M.historyTarget(ban, users, {}), { id: KAAN, kind: "user" });
+  assert.deepEqual(M.historyTarget(gone, {}, {}), { id: SRV, kind: "server" });
+  assert.deepEqual(M.historyTarget({ action: "server_channel_view", target: `${SRV}/c9` }, {}, {}), { id: SRV, kind: "server" });
+  assert.deepEqual(M.historyTarget({ action: "promo_code_update", target: "code-1" }, {}, {}), { id: "code-1", kind: "text" });
+  assert.equal(M.historyTarget({ action: "agent_run", target: "x" }), null);
+  assert.equal(M.historyTarget({ action: "chat_freeze", target: "true" }), null);
+  assert.equal(M.historyTarget({ action: "ban", target: "" }), null);
+  assert.deepEqual(M.historyCategories({ sanctions: 2, economy: 5, bogus: 9 }), [{ id: "economy", n: 5 }, { id: "sanctions", n: 2 }]);
+  // Chain panel states.
+  assert.equal(M.chainView({ ready: false, reason: "not_ready" }).state, "notReady");
+  assert.equal(M.chainView({ ready: false, reason: "unavailable" }).state, "unavailable");
+  assert.equal(M.chainView({ ready: true, started: false, checked: 40, chained: 0 }).state, "notStarted");
+  const ok = M.chainView({ ready: true, started: true, checked: 200, chained: 180, ok: true, unchainedRecent: 0 });
+  assert.equal(ok.state, "ok");
+  assert.equal(ok.tone, "green");
+  assert.equal(t(ok.key, ok.vars), "Zincir sağlam · 180 kayıt doğrulandı");
+  assert.equal(M.chainView({ ready: true, started: true, chained: 5, ok: true, unchainedRecent: 2 }).tone, "amber");
+  const br = M.chainView({ ready: true, started: true, chained: 9, ok: false, brokenCount: 2, broken: [{ position: 3, id: "a", kind: "hash" }, { position: 7, id: "b", kind: "missing_prev" }] });
+  assert.equal(br.state, "broken");
+  assert.equal(en(br.key, br.vars), "Chain broken · 2 problems, the first at position 3");
+  // The UI wires it: chain button + dialog, history from the table / menu / drawer, through OverlayPortal.
+  const hist = readFileSync(join(here, "AuditHistory.jsx"), "utf8");
+  const page = readFileSync(join(here, "AdminAudit.jsx"), "utf8");
+  const table = readFileSync(join(here, "AuditTable.jsx"), "utf8");
+  const drawer = readFileSync(join(here, "AuditDrawer.jsx"), "utf8");
+  assert.match(hist, /<OverlayPortal>/, "history drawer renders through OverlayPortal");
+  assert.match(hist, /\/audit\/target/);
+  assert.match(hist, /\/audit\/chain/);
+  assert.match(page, /<ChainDialog/);
+  assert.match(page, /<TargetHistory/);
+  assert.match(page, /data-testid="audit-chain-btn"/);
+  assert.match(page, /onServerClick=/);
+  assert.match(table, /onServerClick\?\.\(tgt\.serverId\)/);
+  assert.match(drawer, /audit-drawer-history/);
+  const dialogs = readFileSync(join(here, "AuditDialogs.jsx"), "utf8");
+  assert.match(dialogs, /SOURCE_FILTERS\.map/, "the filters dialog offers the system source");
 }
 
 console.log(`audit.selftest: ok (${codes.size} server codes covered)`);

@@ -13,10 +13,18 @@ const { requireAuth } = require("../middleware/auth");
 const { requireAdmin } = require("../middleware/requireAdmin");
 const { requireAdmin2fa, requireStepUp } = require("../middleware/adminSecondFactor");
 const { requireSection } = require("../lib/adminPermissions");
+const { adminRateLimit } = require("../middleware/adminRateLimit");
+const { contextMiddleware: auditContext } = require("../lib/auditRuntime");
+const state = require("../runtime/sharedState");
 
 const router = express.Router();
 
-router.use(requireAuth, requireAdmin, requireAdmin2fa, requireStepUp, requireSection("feedback"));
+// Same chain as /api/admin: rate limit and İşlem kaydı request facts too (Dec 2026).
+router.use(requireAuth, requireAdmin, adminRateLimit, requireAdmin2fa, auditContext, requireStepUp, requireSection("feedback"));
+
+function audit(req, action, id, meta = {}) {
+  state.appendAudit(req.user.id, req.user.username, action, String(id).slice(0, 80), { feedbackId: String(id).slice(0, 80), via: "legacy_api", ...meta });
+}
 
 function fail(res, tag, err) {
   console.error(`[FEEDBACK] ${tag} failed:`, err?.message || err);
@@ -46,6 +54,7 @@ router.post("/:id/view", async (req, res) => {
       .select()
       .single();
     if (error) return fail(res, "view", error);
+    audit(req, "feedback_view", id);
     return res.status(200).json({ success: true, feedback: data });
   } catch (err) {
     return fail(res, "view", err);
@@ -82,6 +91,7 @@ router.post("/:id/reply", async (req, res) => {
       .select()
       .single();
     if (error) return fail(res, "reply", error);
+    audit(req, "feedback_reply", id, { length: message.trim().length });
     return res.status(200).json({ success: true, feedback: data });
   } catch (err) {
     return fail(res, "reply", err);
@@ -93,6 +103,7 @@ router.delete("/:id", async (req, res) => {
     const { id } = req.params;
     const { error } = await supabase.from("user_feedback").delete().eq("id", id);
     if (error) return fail(res, "delete", error);
+    audit(req, "feedback_delete", id);
     return res.status(200).json({ success: true, message: "Feedback deleted" });
   } catch (err) {
     return fail(res, "delete", err);

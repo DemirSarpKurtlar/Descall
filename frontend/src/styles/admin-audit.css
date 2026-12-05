@@ -395,6 +395,38 @@ html.glass-desktop .alg .alg-tr:focus-visible { outline: none; box-shadow: inset
 .alg-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 100013; padding: 11px 18px; border-radius: 12px; font-size: var(--fs-13); font-weight: 600; color: #fff; background: #1b1c28; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.1); animation: alg-pop 0.18s ease-out; max-width: min(560px, 90vw); }
 .alg-toast.is-error { box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(var(--alg-red), 0.5); color: #ffc2c3; }
 
+/* ── one target's history (AuditHistory.jsx TargetHistory) ── */
+.alg-drawer-wrap.alg-hist-wrap { z-index: 100004; }
+.alg-hist-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.alg-hist-stat { padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.04); box-shadow: inset 0 0 0 1px var(--alg-hair); min-width: 0; }
+.alg-hist-stat b { display: block; font-size: var(--fs-17); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.alg-hist-stat small { display: block; margin-top: 2px; font-size: var(--fs-12); color: rgba(235, 238, 255, 0.55); }
+.alg-hist-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.alg-hist-chips .alg-mk b { font-weight: 800; }
+.alg-hist-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.alg-hist-row { width: 100%; display: grid !important; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 7px 9px !important; border-radius: 10px; background: rgba(255, 255, 255, 0.03) !important; font-size: var(--fs-13); text-align: left; }
+.alg-hist-row:hover { background: rgba(255, 255, 255, 0.07) !important; }
+.alg-hist-row .alg-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.alg-hist-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.alg-mk.is-red { background: rgba(var(--alg-red), 0.16); color: #ff9a9c; }
+.alg-mk.is-amber { background: rgba(var(--alg-amber), 0.16); color: #ffc773; }
+.alg-mk.is-orange { background: rgba(var(--alg-orange), 0.16); color: #ffb36b; }
+.alg-mk.is-cyan { background: rgba(var(--alg-cyan), 0.16); color: #8fe3ef; }
+.alg-u.is-srv { display: inline-flex; align-items: center; gap: 5px; }
+
+/* ── hash chain check (AuditHistory.jsx ChainDialog) ── */
+.alg-chainp-res { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.04); box-shadow: inset 0 0 0 1px var(--alg-hair); font-size: var(--fs-13); }
+.alg-chainp-res b { font-size: var(--fs-15); }
+.alg-chainp-res small { color: rgba(235, 238, 255, 0.62); line-height: 1.45; }
+.alg-chainp-res.is-green { background: rgba(var(--alg-green), 0.1); box-shadow: inset 0 0 0 1px rgba(var(--alg-green), 0.32); }
+.alg-chainp-res.is-green b { color: #7be6ab; }
+.alg-chainp-res.is-red { background: rgba(var(--alg-red), 0.1); box-shadow: inset 0 0 0 1px rgba(var(--alg-red), 0.36); }
+.alg-chainp-res.is-red b { color: #ff9a9c; }
+.alg-chainp-res.is-amber { background: rgba(var(--alg-amber), 0.1); box-shadow: inset 0 0 0 1px rgba(var(--alg-amber), 0.3); }
+.alg-chainp-res.is-amber b { color: #ffd9a1; }
+.alg-chainp-warn { color: #ffd9a1 !important; }
+@container alg (max-width: 640px) { .alg-hist-stats { grid-template-columns: 1fr 1fr; } }
+
 @media (prefers-reduced-motion: reduce) {
   .alg-scrim, .alg-dlg, .alg-menu, .alg-drawer, .alg-dim, .alg-toast, .alg-tr.is-fresh, .alg-live.is-on .alg-pulse, .alg-skel { animation: none; }
 }

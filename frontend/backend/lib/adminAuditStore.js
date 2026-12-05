@@ -101,6 +101,160 @@ function fromRow(row) {
   return out;
 }
 
+// ---------------------------------------------------------------------------
+// Hash chain (Dec 2026, 20261206b_audit_chain.sql). Every row this process writes
+// carries prev_hash (the row_hash of the row it wrote before) and
+// row_hash = sha256(prev_hash + "\n" + canonical row). Writes are serialized so the
+// chain is linear per process; several nodes fork it, which verification accepts
+// (every prev_hash must be a stored row_hash). Missing columns = no chain, retried
+// every PAUSE_MS so a migration applied while running is picked up.
+// ---------------------------------------------------------------------------
+const CHAIN_COLS = "prev_hash, row_hash";
+const WRITE_TIMEOUT_MS = 10_000;
+const HEX64 = /^[0-9a-f]{64}$/;
+let chainColumns = null; // null = unknown, true, false = missing
+let chainMissingAt = 0;
+let tip = { loaded: false, hash: null };
+let writeQueue = Promise.resolve();
+
+/** Same value for the row we insert and the row PostgREST hands back. */
+function canonicalValue(v) {
+  if (Array.isArray(v)) return v.map(canonicalValue);
+  if (v && typeof v === "object") {
+    const out = {};
+    for (const k of Object.keys(v).sort()) {
+      if (v[k] === undefined) continue;
+      out[k] = canonicalValue(v[k]);
+    }
+    return out;
+  }
+  return v;
+}
+
+function isoAt(at) {
+  const t = Date.parse(at);
+  return Number.isFinite(t) ? new Date(t).toISOString() : String(at ?? "");
+}
+
+/** Fixed field order; meta keys sorted; request columns null when absent. */
+function canonicalRow(row) {
+  let meta = {};
+  try {
+    meta = canonicalValue(JSON.parse(JSON.stringify(row.meta ?? {})));
+  } catch {
+    meta = {};
+  }
+  const step = row.step_up;
+  return JSON.stringify([
+    String(row.id ?? ""),
+    isoAt(row.at),
+    row.actor_id ?? null,
+    row.actor_username ?? null,
+    String(row.action ?? ""),
+    row.target ?? null,
+    meta,
+    row.ip_masked ?? null,
+    row.user_agent ?? null,
+    row.request_id ?? null,
+    row.endpoint ?? null,
+    step === undefined || step === null ? null : Boolean(step),
+  ]);
+}
+
+function chainHash(prevHash, row) {
+  return require("crypto").createHash("sha256").update(`${prevHash || ""}\n${canonicalRow(row)}`).digest("hex");
+}
+
+function mentionsChain(err) {
+  return /prev_hash|row_hash/.test(String(err?.message || err?.details || err?.hint || ""));
+}
+
+function chainEnabled(now) {
+  if (chainColumns === false && now - chainMissingAt > PAUSE_MS) chainColumns = null;
+  return chainColumns !== false;
+}
+
+/** The newest stored row_hash (once per process; the in-process tip moves after that). */
+async function loadTip() {
+  if (tip.loaded) return tip.hash;
+  try {
+    const res = await db().from("admin_audit").select("row_hash, at").order("at", { ascending: false }).limit(20);
+    if (res?.error) {
+      if (isMissingColumn(res.error) && mentionsChain(res.error)) {
+        chainColumns = false;
+        chainMissingAt = Date.now();
+      }
+      return null;
+    }
+    const hit = (res?.data || []).find((r) => typeof r.row_hash === "string" && HEX64.test(r.row_hash));
+    tip = { loaded: true, hash: hit ? hit.row_hash : null };
+    return tip.hash;
+  } catch {
+    return null;
+  }
+}
+
+function withTimeout(promise, ms) {
+  let timer;
+  return Promise.race([
+    promise,
+    new Promise((resolve) => {
+      timer = setTimeout(() => resolve({ error: { code: "TIMEOUT", message: "admin_audit_write_timeout" } }), ms);
+      timer.unref?.();
+    }),
+  ]).finally(() => clearTimeout(timer));
+}
+
+async function writeEntry(entry, now) {
+  let useReq = reqColumns !== false;
+  let useChain = chainEnabled(now);
+  const prev = useChain ? await loadTip() : null;
+  if (chainColumns === false) useChain = false;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const row = toRow(entry, { columns: useReq });
+    if (useChain) {
+      row.prev_hash = prev;
+      row.row_hash = chainHash(prev, row);
+    }
+    let res;
+    try {
+      res = await withTimeout(Promise.resolve(db().from("admin_audit").insert(row)), WRITE_TIMEOUT_MS);
+    } catch {
+      return false;
+    }
+    if (!res?.error) {
+      if (entry.request && useReq && reqColumns === null) reqColumns = true;
+      if (useChain) {
+        chainColumns = true;
+        tip = { loaded: true, hash: row.row_hash };
+      }
+      return true;
+    }
+    if (isMissingColumn(res.error)) {
+      if (useChain && mentionsChain(res.error)) {
+        chainColumns = false;
+        chainMissingAt = now;
+        useChain = false;
+        continue;
+      }
+      if (entry.request && useReq) {
+        reqColumns = false;
+        useReq = false;
+        continue;
+      }
+    }
+    if (isMissingTable(res.error)) {
+      pausedUntil = now + PAUSE_MS;
+      if (!warned) {
+        warned = true;
+        console.warn("[admin-audit] table admin_audit missing; apply supabase/migrations/20261030_admin_audit.sql");
+      }
+    }
+    return false;
+  }
+  return false;
+}
+
 /** Fire-and-forget write. Returns the promise so tests can await it. */
 function persist(entry, { now = Date.now() } = {}) {
   if (!entry) return Promise.resolve(false);
@@ -125,33 +279,89 @@ function persist(entry, { now = Date.now() } = {}) {
     /* optional */
   }
   if (now < pausedUntil) return Promise.resolve(false);
-  let query;
+  // One write at a time, so prev_hash is always the row written just before.
+  const run = writeQueue.then(() => writeEntry(entry, now)).catch(() => false);
+  writeQueue = run.then(() => undefined, () => undefined);
+  return run;
+}
+
+/**
+ * "Zincir doğrulama": recompute the newest `limit` rows. ready:false = columns missing
+ * (migration not applied) or the table is unreadable. broken[] lists each problem with
+ * its position (1 = newest): "hash" = the row changed after it was written,
+ * "missing_prev" = the row it follows is gone.
+ */
+async function verifyChain({ limit = 200 } = {}) {
+  const n = Math.min(2000, Math.max(1, Number(limit) || 200));
+  const checkedAt = new Date().toISOString();
   try {
-    query = db().from("admin_audit").insert(toRow(entry));
+    const run = (cols) => db().from("admin_audit").select(`${cols}, ${CHAIN_COLS}`).order("at", { ascending: false }).limit(n);
+    let res = await run(reqColumns === false ? BASE_COLS : EXT_COLS);
+    if (res?.error && isMissingColumn(res.error) && !mentionsChain(res.error) && reqColumns !== false) {
+      reqColumns = false;
+      res = await run(BASE_COLS);
+    }
+    if (res?.error) {
+      if (isMissingColumn(res.error) || isMissingTable(res.error)) return { ready: false, reason: "not_ready", checkedAt };
+      return { ready: false, reason: "unavailable", checkedAt };
+    }
+    const rows = res.data || [];
+    const known = new Set(rows.filter((r) => r.row_hash).map((r) => r.row_hash));
+    const broken = [];
+    let chained = 0;
+    let unchained = 0;
+    let starts = 0;
+    let oldestChained = -1;
+    rows.forEach((r, i) => {
+      if (r.row_hash) oldestChained = i;
+    });
+    let unchainedRecent = 0;
+    const needPrev = new Map();
+    rows.forEach((r, i) => {
+      const position = i + 1;
+      if (!r.row_hash) {
+        unchained += 1;
+        if (i < oldestChained) unchainedRecent += 1;
+        return;
+      }
+      chained += 1;
+      if (chainHash(r.prev_hash, r) !== r.row_hash) broken.push({ position, id: r.id, at: r.at, action: r.action, kind: "hash" });
+      if (!r.prev_hash) starts += 1;
+      else if (!known.has(r.prev_hash)) needPrev.set(r.prev_hash, { position, id: r.id, at: r.at, action: r.action });
+    });
+    // The oldest rows of the window follow rows outside it: one bounded lookup.
+    if (needPrev.size) {
+      const hashes = [...needPrev.keys()].filter((h) => HEX64.test(h)).slice(0, 200);
+      const found = new Set();
+      if (hashes.length) {
+        const look = await db().from("admin_audit").select("row_hash").in("row_hash", hashes).limit(hashes.length);
+        if (look?.error) return { ready: false, reason: "unavailable", checkedAt };
+        for (const r of look.data || []) found.add(r.row_hash);
+      }
+      for (const [h, info] of needPrev) if (!found.has(h)) broken.push({ ...info, kind: "missing_prev" });
+    }
+    broken.sort((a, b) => a.position - b.position);
+    return {
+      ready: true,
+      started: chained > 0,
+      checkedAt,
+      checked: rows.length,
+      chained,
+      unchained,
+      unchainedRecent,
+      starts,
+      ok: broken.length === 0,
+      broken: broken.slice(0, 50),
+      brokenCount: broken.length,
+    };
   } catch {
-    return Promise.resolve(false);
+    return { ready: false, reason: "unavailable", checkedAt };
   }
-  return Promise.resolve(query)
-    .then(async (res) => {
-      if (!res?.error) {
-        if (entry.request && reqColumns === null) reqColumns = true;
-        return true;
-      }
-      if (entry.request && reqColumns !== false && isMissingColumn(res.error)) {
-        reqColumns = false;
-        const retry = await db().from("admin_audit").insert(toRow(entry, { columns: false }));
-        return !retry?.error;
-      }
-      if (isMissingTable(res.error)) {
-        pausedUntil = now + PAUSE_MS;
-        if (!warned) {
-          warned = true;
-          console.warn("[admin-audit] table admin_audit missing; apply supabase/migrations/20261030_admin_audit.sql");
-        }
-      }
-      return false;
-    })
-    .catch(() => false);
+}
+
+/** Chain state for the console without a read: true / false (missing) / null (unknown). */
+function chainState() {
+  return chainColumns;
 }
 
 /** Newest first. Missing table / error → null (caller falls back to memory). */
@@ -182,6 +392,10 @@ function __setClientForTests(client) {
   pausedUntil = 0;
   warned = false;
   reqColumns = null;
+  chainColumns = null;
+  chainMissingAt = 0;
+  tip = { loaded: false, hash: null };
+  writeQueue = Promise.resolve();
 }
 
 /** Request columns state for the console: true / false (missing) / null (not known yet). */
@@ -196,6 +410,10 @@ function setRequestColumns(v) {
 module.exports = {
   persist,
   list,
+  verifyChain,
+  chainState,
+  canonicalRow,
+  chainHash,
   cleanMeta,
   toRow,
   fromRow,

@@ -14,7 +14,7 @@ import { AlertTriangle, Bell, Bookmark, Check, Link, SlidersHorizontal, Undo2, U
 import { formatDate } from "../../../i18n/format.js";
 import { trGenitive } from "../../../lib/trSuffix.js";
 import { AuditDialog, Av } from "./AuditUi.jsx";
-import { CATEGORIES, RANGES, SEVERITIES, clock, durationOf, errorKey, handle, secondsOf, targetOf, timelineDots, tokenText, undoFamily } from "./auditModel.js";
+import { CATEGORIES, RANGES, SEVERITIES, SOURCE_FILTERS, clock, durationOf, errorKey, handle, secondsOf, targetOf, timelineDots, tokenText, undoFamily } from "./auditModel.js";
 import { relText, sentenceText } from "./auditText.js";
 
 function errText(e, t) {
@@ -627,7 +627,7 @@ export function FiltersDialog({ open, tokens, merge, admins, onClose, onApply, t
           <div className="alg-lab">{t("auditLog.filters.source")}</div>
           <div className="alg-pills">
             {pill(!draft.source, t("auditLog.filters.anySource"), () => setDraft((d) => ({ ...d, source: "" })), "any")}
-            {["panel", "agent"].map((s) => pill(draft.source === s, t(`auditLog.source.${s}`), () => setDraft((d) => ({ ...d, source: s })), s))}
+            {SOURCE_FILTERS.map((s) => pill(draft.source === s, t(`auditLog.source.${s}`), () => setDraft((d) => ({ ...d, source: s })), s))}
           </div>
         </div>
       </div>
