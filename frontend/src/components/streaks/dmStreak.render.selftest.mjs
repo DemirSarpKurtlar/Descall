@@ -290,6 +290,11 @@ for (const [i, html] of all.entries()) noEmoji(html, `render ${i}`);
 const css = readFileSync(join(src, "styles/dm-streak-surfaces.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 assert.ok(!/infinite/.test(css), "no infinite animation in dm-streak-surfaces.css");
 assert.ok(/prefers-reduced-motion/.test(css), "reduced motion handled");
+// Owner report "kart yamuluyo": the poke card stays straight, the stamp sits in the grid and the burst stays inside.
+const stampRule = css.match(/\.dms-stamp \{[^}]*\}/)?.[0] || "";
+assert.ok(stampRule && !/rotate|position:\s*absolute/.test(stampRule), "poke stamp is upright and in flow");
+assert.ok(/\.dms-pokecard-burst \{[^}]*left:\s*100%/.test(css), "poke burst opens into the gap, not past the card edge");
+assert.ok(!/\.dms-pokecard(?!-burst)[^{]*\{[^}]*(rotate|skew)/.test(css), "no poke card part is tilted (burst rays excepted)");
 assert.ok(/html\.a11y-solid/.test(css) && /prefers-reduced-transparency/.test(css), "opaque fallbacks");
 for (const f of ["StreakSheet.jsx"]) assert.ok(/OverlayPortal/.test(readFileSync(join(here, f), "utf8")), `${f} renders through the portal`);
 
