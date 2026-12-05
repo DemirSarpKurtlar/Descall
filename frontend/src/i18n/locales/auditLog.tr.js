@@ -151,7 +151,8 @@ export const AUDIT_LOG_TR = {
     "pct": "{n}%",
     "delta": "{n}",
     "none": "yok",
-    "filter": "{label} kayıtlarını göster"
+    "filter": "{label} kayıtlarını göster",
+    "failed": "Özet yüklenemedi."
   },
   "chart": {
     "title": "Yönetici etkinliği · son 24 saat",

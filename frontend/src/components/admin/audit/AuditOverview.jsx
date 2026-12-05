@@ -82,7 +82,21 @@ export function ViewsRow({ builtins, saved, counts, activeId, onPick, onSave, on
   );
 }
 
-export function KpiRow({ kpis, loading, t, locale, onDrill }) {
+export function KpiRow({ kpis, loading, error = "", t, locale, onDrill, onRetry }) {
+  // A failed summary used to leave the five tiles shimmering (aria-busy) for good.
+  if (!loading && !kpis && error) {
+    return (
+      <div className="alg-err alg-kpis-err" role="alert">
+        <AlertTriangle size={15} aria-hidden="true" />
+        <span>{t("auditLog.kpi.failed")}</span>
+        {onRetry ? (
+          <button type="button" className="alg-btn is-ghost" onClick={onRetry}>
+            {t("auditLog.retry")}
+          </button>
+        ) : null}
+      </div>
+    );
+  }
   if (loading || !kpis) {
     return (
       <div className="alg-kpis" aria-busy="true">

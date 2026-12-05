@@ -151,7 +151,8 @@ export const AUDIT_LOG_FR = {
     "pct": "{n} %",
     "delta": "{n}",
     "none": "aucune",
-    "filter": "Afficher les entrées {label}"
+    "filter": "Afficher les entrées {label}",
+    "failed": "Impossible de charger le résumé."
   },
   "chart": {
     "title": "Activité des admins · dernières 24 heures",

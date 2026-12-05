@@ -230,4 +230,15 @@ const unlabeled = [...codes].filter((c) => !M.actionInfo(c).known && !M.actionIn
 assert.deepEqual(unlabeled, [], `audit codes without a label: ${unlabeled.join(", ")}`);
 assert.ok(codes.size > 80, `found ${codes.size} audit codes`);
 
+// Night bug hunt (Dec 2026): a failed /audit/summary left the KPI tiles shimmering (aria-busy) for
+// good with no message; the row now says so and offers a retry. No "Ctrl K" hint on touch screens.
+{
+  const overview = readFileSync(join(here, "AuditOverview.jsx"), "utf8");
+  const page = readFileSync(join(here, "AdminAudit.jsx"), "utf8");
+  const auditCss = readFileSync(join(here, "..", "..", "..", "styles", "admin-audit.css"), "utf8");
+  assert.match(overview, /if \(!loading && !kpis && error\) \{[\s\S]*?role="alert"[\s\S]*?auditLog\.kpi\.failed/, "failed summary is reported");
+  assert.match(page, /<KpiRow[\s\S]*?error=\{summary\.err[\s\S]*?onRetry=/, "AdminAudit passes the summary error and a retry");
+  assert.match(auditCss, /@media \(hover: none\), \(pointer: coarse\), \(max-width: 560px\) \{ \.alg-kbd \{ display: none; \} \}/, "no shortcut hint on touch");
+}
+
 console.log(`audit.selftest: ok (${codes.size} server codes covered)`);
