@@ -82,6 +82,8 @@ function normalizeAppState(raw) {
     badgeCount: count(r.badgeCount),
     micMuted: Boolean(r.micMuted),
     deafened: Boolean(r.deafened),
+    micLocked: Boolean(r.micLocked),
+    deafenLocked: Boolean(r.deafenLocked),
     inCall: Boolean(r.inCall),
     clipAvailable: Boolean(r.clipAvailable),
     notificationsMutedUntil: time(r.notificationsMutedUntil),

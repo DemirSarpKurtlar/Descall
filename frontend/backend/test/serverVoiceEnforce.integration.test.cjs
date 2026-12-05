@@ -286,6 +286,71 @@ async function check(name, fn) {
     assert.equal(seat("ch-voice", "u-bob").serverMuted, false, "undeafen does not leave a mute behind");
   });
 
+  // ---- Owner report (Dec 2026): a member cannot undo a moderator's mute / deafen with
+  // their own buttons; self mute / deafen stay independent; the lift is announced live.
+  await check("Self toggles never lift a server mute / deafen; the lift reaches the member", async () => {
+    await bob.fire("server:voice:join", { serverId: "srv-1", channelId: "ch-voice" });
+    await bob.fire("server:voice:media-state", { channelId: "ch-voice", muted: false, deafened: false });
+    assert.equal(seat("ch-voice", "u-bob").muted, false, "talking before the moderator steps in");
+
+    events.length = 0;
+    await alice.fire("server:voice:server-mute", { serverId: "srv-1", channelId: "ch-voice", userId: "u-bob", muted: true });
+    const forced = lastEvent("user:u-bob", "server:voice:force-mute");
+    assert.equal(forced?.muted, true);
+    assert.equal(forced?.modMuted, true, "the member is told a moderator holds it (locked button tooltip)");
+    assert.equal(forced?.byUserId, "u-alice");
+    assert.equal(seat("ch-voice", "u-bob").muted, true);
+
+    // Self unmute (button, push to talk, overlay, tray): refused and the lock re-stated.
+    events.length = 0;
+    await bob.fire("server:voice:media-state", { channelId: "ch-voice", muted: false });
+    assert.equal(seat("ch-voice", "u-bob").muted, true, "self-unmute cannot lift a server mute");
+    assert.equal(seat("ch-voice", "u-bob").serverMuted, true);
+    const restated = lastEvent("sock:u-bob", "server:voice:force-mute");
+    assert.equal(restated?.muted, true, "the refusal re-states the lock");
+    assert.equal(restated?.refused, true);
+    assert.equal(restated?.modMuted, true);
+    assert.equal(lastEvent("server-voice:ch-voice", "server:voice:media-state"), undefined, "a refused unmute is not relayed to the room");
+
+    // Self deafen stays the member's own, under the lock.
+    await bob.fire("server:voice:media-state", { channelId: "ch-voice", muted: true, deafened: true });
+    assert.equal(seat("ch-voice", "u-bob").deafened, true);
+    assert.equal(seat("ch-voice", "u-bob").serverMuted, true, "self deafen leaves the server mute in place");
+    await bob.fire("server:voice:media-state", { channelId: "ch-voice", muted: true, deafened: false });
+    assert.equal(seat("ch-voice", "u-bob").deafened, false);
+
+    // Server deafen on top: the mic refusal now answers with the deafen.
+    await alice.fire("server:voice:server-deafen", { serverId: "srv-1", channelId: "ch-voice", userId: "u-bob", deafened: true });
+    assert.equal(lastEvent("user:u-bob", "server:voice:force-deafen")?.modDeafened, true);
+    events.length = 0;
+    await bob.fire("server:voice:media-state", { channelId: "ch-voice", muted: false });
+    assert.equal(seat("ch-voice", "u-bob").muted, true);
+    assert.equal(lastEvent("sock:u-bob", "server:voice:force-deafen")?.deafened, true, "unmute under a server deafen re-states the deafen");
+    const lkPerm = ve.liveKitPermissionForSeat(seat("ch-voice", "u-bob"));
+    assert.equal(lkPerm.canPublish, false);
+    assert.equal(lkPerm.canSubscribe, false);
+
+    // Moderator lifts the deafen: the mute is still there.
+    events.length = 0;
+    await alice.fire("server:voice:server-deafen", { serverId: "srv-1", channelId: "ch-voice", userId: "u-bob", deafened: false });
+    assert.equal(lastEvent("user:u-bob", "server:voice:force-deafen")?.deafened, false, "deafen lift reaches the member live");
+    assert.equal(seat("ch-voice", "u-bob").serverMuted, true, "moderator mute outlives the deafen");
+    await bob.fire("server:voice:media-state", { channelId: "ch-voice", muted: false });
+    assert.equal(seat("ch-voice", "u-bob").muted, true);
+
+    // Moderator lifts the mute: live event, then the member's own unmute is accepted.
+    events.length = 0;
+    await alice.fire("server:voice:server-mute", { serverId: "srv-1", channelId: "ch-voice", userId: "u-bob", muted: false });
+    const lifted = lastEvent("user:u-bob", "server:voice:force-mute");
+    assert.equal(lifted?.muted, false, "mute lift reaches the member live");
+    assert.equal(lifted?.modMuted, false);
+    const roomState = lastEvent("server-voice:ch-voice", "server:voice:media-state");
+    assert.equal(roomState?.serverMuted, false, "the room sees the lock gone (receivers play the member again)");
+    await bob.fire("server:voice:media-state", { channelId: "ch-voice", muted: false });
+    assert.equal(seat("ch-voice", "u-bob").muted, false, "own unmute works once the lock is gone");
+    await bob.fire("server:voice:media-state", { channelId: "ch-voice", muted: true });
+  });
+
   // ---- V2 / M2 / SK-3: eviction removes and revokes everywhere (ghosts and companions too)
   await check("M2 evictFromServerVoice removes + revokes in every voice room", async () => {
     lk.length = 0;

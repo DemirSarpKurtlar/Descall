@@ -151,6 +151,10 @@ export function useElectronOverlay({ call, groupCall, serverVoice } = {}) {
     ? Boolean(serverVoice?.deafened)
     : false;
 
+  // Server voice only: a moderator's mute / deafen holds the button (lib/voiceMuteState.js).
+  const micLocked = serverActive && Boolean(serverVoice?.micLocked);
+  const deafenLocked = serverActive && Boolean(serverVoice?.deafenLocked);
+
   const kind = dmActive ? "dm" : groupActive ? "group" : serverActive ? "server" : "";
   const pending = dmActive && call?.mode === "outgoing";
   const avatarUrl = dmActive ? overlayAvatarUrl(call?.peer) : "";
@@ -172,8 +176,8 @@ export function useElectronOverlay({ call, groupCall, serverVoice } = {}) {
 
   // Keep the latest handlers reachable from the stable IPC listener below.
   useEffect(() => {
-    ctxRef.current = { active, muted, toggleMute, toggleDeafen, leave };
-  }, [active, muted, toggleMute, toggleDeafen, leave]);
+    ctxRef.current = { active, muted, deafened, micLocked, deafenLocked, toggleMute, toggleDeafen, leave };
+  }, [active, muted, deafened, micLocked, deafenLocked, toggleMute, toggleDeafen, leave]);
 
   const applyDeafen = useCallback((next) => {
     deafenedRef.current = next;
@@ -205,13 +209,28 @@ export function useElectronOverlay({ call, groupCall, serverVoice } = {}) {
     (action) => {
       const ctx = ctxRef.current;
       if (!ctx?.active) return;
+      // The overlay flips its button at once; a refused toggle (server lock, no SPEAK)
+      // changes nothing here, so the effect never re-sends. Re-state the truth shortly.
+      const resync = () =>
+        window.setTimeout(() => {
+          const c = ctxRef.current;
+          if (!c?.active) return;
+          window.electronAPI?.overlayUpdate?.({
+            muted: Boolean(c.muted),
+            deafened: Boolean(c.deafened || deafenedRef.current),
+            micLocked: Boolean(c.micLocked),
+            deafenLocked: Boolean(c.deafenLocked),
+          });
+        }, 350);
       if (action === "mute") {
         ctx.toggleMute?.();
+        resync();
       } else if (action === "leave") {
         ctx.leave?.();
       } else if (action === "deafen") {
         if (ctx.toggleDeafen) {
           ctx.toggleDeafen();
+          resync();
           return;
         }
         const next = !deafenedRef.current;
@@ -272,6 +291,8 @@ export function useElectronOverlay({ call, groupCall, serverVoice } = {}) {
       title,
       muted,
       deafened: deafened || deafenedRef.current,
+      micLocked,
+      deafenLocked,
       connected: true,
       pending,
       kind,
@@ -280,7 +301,7 @@ export function useElectronOverlay({ call, groupCall, serverVoice } = {}) {
       brandRgb: readOverlayBrandRgb(),
       lang: overlayLang(),
     });
-  }, [active, title, muted, deafened, applyDeafen, pending, kind, since, avatarUrl, auxState, appInFront]);
+  }, [active, title, muted, deafened, micLocked, deafenLocked, applyDeafen, pending, kind, since, avatarUrl, auxState, appInFront]);
 
   // Equipping another theme mid-call re-tints the overlay.
   useEffect(() => {

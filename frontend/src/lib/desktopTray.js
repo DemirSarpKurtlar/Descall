@@ -54,6 +54,9 @@ export function buildTrayState({ app = {}, voice = null, call = null, clip = nul
     badgeCount: num(app.badgeCount), // taskbar / dock badge, 0 = none (lib/taskbarBadgePref.js)
     micMuted: Boolean(v.micMuted),
     deafened: Boolean(v.deafened),
+    // Held by the server (moderator mute / deafen, AFK, no SPEAK): the row says so, no toggle.
+    micLocked: Boolean(v.inCall && v.micLocked),
+    deafenLocked: Boolean(v.inCall && v.deafenLocked),
     inCall: Boolean(v.inCall),
     clipAvailable: Boolean(clip?.available),
     notificationsMutedUntil: 0, // the shell owns the snooze

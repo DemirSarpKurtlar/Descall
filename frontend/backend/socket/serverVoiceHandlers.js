@@ -803,6 +803,9 @@ function registerServerVoiceHandlers(io, socket) {
         requestedToSpeak: Boolean(mePublic.requestedToSpeak),
         serverMuted: Boolean(mePublic.serverMuted),
         serverDeafened: Boolean(mePublic.serverDeafened),
+        // Why the mic is locked (moderator vs AFK vs no SPEAK) for the locked button tooltip.
+        modMuted: Boolean(mePublic.modMuted),
+        modDeafened: Boolean(mePublic.modDeafened),
         afkChannel: Boolean(mePublic.afkLocked),
         // Same seat taken again (socket reconnect, media retry): clients keep their
         // roster / media and skip the join sounds.
@@ -1433,19 +1436,27 @@ function registerServerVoiceHandlers(io, socket) {
       // Server mute, server deafen, AFK lock, no SPEAK or a stage audience role lock
       // the mic (V10): only an unmute is refused, muting is always fine.
       if (!muted && !ve.canPublishSeat(me)) {
+        // The answer re-states the lock so a client that drifted shows it again.
         if (me.serverDeafened) {
           socket.emit("server:voice:force-deafen", {
             serverId: call.serverId,
             channelId,
             deafened: true,
+            modDeafened: Boolean(me.modDeafened),
             byUserId: null,
+            refused: true,
           });
         } else {
           socket.emit("server:voice:force-mute", {
             serverId: call.serverId,
             channelId,
             muted: true,
+            canSpeak: ve.canSpeakPermissionOf(me),
+            modMuted: Boolean(me.modMuted),
+            modDeafened: Boolean(me.modDeafened),
+            afkLocked: Boolean(me.afkLocked),
             byUserId: null,
+            refused: true,
           });
         }
         return;

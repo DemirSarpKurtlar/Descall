@@ -883,6 +883,8 @@ html.glass-desktop .main-panel .server-voice-dock-group {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 0 0 0.5px var(--gd-hair, rgba(255, 255, 255, 0.14)), 0 10px 28px rgba(0, 0, 0, 0.28);
 }
 html.glass-desktop .main-panel .server-voice-dock-btn { border-radius: 999px; color: var(--gd-t1); }
+/* Server lock (moderator mute / deafen): the theme ink would hide that it is held. */
+html.glass-desktop .main-panel .server-voice-dock-btn.is-locked { color: var(--danger-text); }
 @media (hover: hover) {
   html.glass-desktop .main-panel .server-voice-dock-btn:hover:not(:disabled) { background: var(--gd-chip-hover, rgba(255, 255, 255, 0.1)); }
 }

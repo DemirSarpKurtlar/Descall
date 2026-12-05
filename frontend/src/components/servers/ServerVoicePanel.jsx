@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import {
   HeadphoneOff,
   Headphones,
+  Lock,
   LogIn,
   LogOut,
   Mic,
@@ -320,9 +321,9 @@ const VoiceTile = memo(function VoiceTile({
           {tile.deafened ? (
             <span
               role="img"
-              className="server-voice-flag is-deaf"
-              title={tile.member?.serverDeafened ? t("Server deafen") : t("Deafened")}
-              aria-label={tile.member?.serverDeafened ? t("Server deafen") : t("Deafened")}
+              className={`server-voice-flag is-deaf${tile.member?.serverDeafened ? " is-server" : ""}`}
+              title={tile.member?.serverDeafened ? t("svoice.serverDeafened") : t("Deafened")}
+              aria-label={tile.member?.serverDeafened ? t("svoice.serverDeafened") : t("Deafened")}
             >
               <HeadphoneOff size={13} aria-hidden />
             </span>
@@ -1201,20 +1202,33 @@ export default function ServerVoicePanel({
               >
                 <button
                   type="button"
-                  className={`server-voice-dock-btn${serverVoice.muted ? " is-off" : ""}`}
+                  className={`server-voice-dock-btn${serverVoice.muted ? " is-off" : ""}${serverVoice.micLocked ? " is-locked" : ""}`}
                   onClick={() => serverVoice.toggleMute?.()}
-                  disabled={!serverVoice.canSpeak}
+                  disabled={!serverVoice.canSpeak && !serverVoice.micLocked}
                   aria-pressed={Boolean(serverVoice.muted)}
-                  aria-label={serverVoice.muted ? t("Unmute") : t("Mute")}
-                  title={
-                    !serverVoice.canSpeak
-                      ? t("You need to be invited to speak first.")
+                  aria-label={
+                    serverVoice.micLocked && serverVoice.micLockTipKey
+                      ? t(serverVoice.micLockTipKey)
                       : serverVoice.muted
                         ? t("Unmute")
                         : t("Mute")
                   }
+                  title={
+                    serverVoice.micLocked && serverVoice.micLockTipKey
+                      ? t(serverVoice.micLockTipKey)
+                      : !serverVoice.canSpeak
+                        ? t("You need to be invited to speak first.")
+                        : serverVoice.muted
+                          ? t("Unmute")
+                          : t("Mute")
+                  }
                 >
                   {serverVoice.muted ? <MicOff size={18} /> : <Mic size={18} />}
+                  {serverVoice.micLocked ? (
+                    <span className="server-voice-dock-lock" aria-hidden="true">
+                      <Lock size={10} weight="fill" />
+                    </span>
+                  ) : null}
                 </button>
               </DockDeviceSlot>
               <DockDeviceSlot
@@ -1224,13 +1238,30 @@ export default function ServerVoicePanel({
               >
                 <button
                   type="button"
-                  className={`server-voice-dock-btn${serverVoice.deafened ? " is-off" : ""}`}
+                  className={`server-voice-dock-btn${serverVoice.deafened ? " is-off" : ""}${serverVoice.deafenLocked ? " is-locked" : ""}`}
                   onClick={() => serverVoice.toggleDeafen?.()}
                   aria-pressed={Boolean(serverVoice.deafened)}
-                  aria-label={serverVoice.deafened ? t("Undeafen") : t("Deafen")}
-                  title={serverVoice.deafened ? t("Undeafen") : t("Deafen")}
+                  aria-label={
+                    serverVoice.deafenLocked && serverVoice.deafenLockTipKey
+                      ? t(serverVoice.deafenLockTipKey)
+                      : serverVoice.deafened
+                        ? t("Undeafen")
+                        : t("Deafen")
+                  }
+                  title={
+                    serverVoice.deafenLocked && serverVoice.deafenLockTipKey
+                      ? t(serverVoice.deafenLockTipKey)
+                      : serverVoice.deafened
+                        ? t("Undeafen")
+                        : t("Deafen")
+                  }
                 >
                   {serverVoice.deafened ? <HeadphoneOff size={18} /> : <Headphones size={18} />}
+                  {serverVoice.deafenLocked ? (
+                    <span className="server-voice-dock-lock" aria-hidden="true">
+                      <Lock size={10} weight="fill" />
+                    </span>
+                  ) : null}
                 </button>
               </DockDeviceSlot>
               {isNoiseSuppressionEnabled() ? (
