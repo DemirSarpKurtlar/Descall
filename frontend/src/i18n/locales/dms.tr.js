@@ -39,6 +39,7 @@ export const DMS_TR = {
   },
   "poke": {
     "label": "Dürt",
+    "counts": "seriye sayılır",
     "labelName": "{nameAcc} dürt",
     "again": "Sen de dürt",
     "wait": "{time} sonra yeniden dürtebilirsin",

@@ -39,6 +39,7 @@ export const DMS_PT_BR = {
   },
   "poke": {
     "label": "Cutucar",
+    "counts": "conta para a sequência",
     "labelName": "Cutucar {name}",
     "again": "Cutucar de volta",
     "wait": "Você pode cutucar de novo em {time}",

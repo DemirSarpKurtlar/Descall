@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  DESCALL_EMOJI, DESCALL_STICKERS, MARK_PATH, stickerOf, splitLogoEmoji, stickerPreviewText, stickerSvg,
+  DESCALL_EMOJI, DESCALL_STICKERS, HELLO_STICKER_TOKEN, MARK_PATH, POKE_ART, POKE_SRC, stickerOf, splitLogoEmoji, stickerPreviewText, stickerSvg,
 } from "./descallStickers.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -17,7 +17,13 @@ assert.ok(symbol.includes('fill="#587AF5"'));
 
 // The set: 6 logo emoji, 8 stickers, unique ids and tokens, every image a self-contained SVG.
 assert.equal(DESCALL_EMOJI.length, 6);
-assert.equal(DESCALL_STICKERS.length, 8);
+assert.equal(DESCALL_STICKERS.length, 9);
+// Wave first (owner pick 1.A), and "Selam ver" sends it; the old hello token still draws.
+assert.equal(DESCALL_STICKERS[0].id, "wave");
+assert.equal(HELLO_STICKER_TOKEN, ":ds-sticker-wave:");
+assert.equal(stickerOf(":ds-sticker-hello:").id, "hello");
+assert.ok(POKE_ART.startsWith('<svg xmlns="http://www.w3.org/2000/svg"') && POKE_SRC.startsWith("data:image/svg+xml"));
+for (const c of POKE_ART.match(/#[0-9A-Fa-f]{6}/g) || []) assert.ok(["#587AF5", "#3E5BD8", "#8FA7FF", "#DCE4FF", "#FFFFFF"].includes(c.toUpperCase()), `poke: ${c}`);
 const tokens = [...DESCALL_EMOJI, ...DESCALL_STICKERS].map((x) => x.token);
 assert.equal(new Set(tokens).size, tokens.length);
 for (const item of [...DESCALL_EMOJI, ...DESCALL_STICKERS]) {
@@ -64,3 +70,10 @@ const css = readFileSync(join(here, "../styles/messaging-phase4.css"), "utf8");
 assert.ok(css.includes(":is(html, html.glass-ui .app-root.g-shell, html.glass-desktop .app-root) .message-bubble.has-sticker.has-sticker.has-sticker.has-sticker"), "the sticker bubble beats the glass bubble fill");
 
 console.log("descallStickers selftest OK");
+
+// Emoji panel quick row (owner pick B): Dürt only through the 1:1 friend DM hook, Selam ver = wave.
+assert.ok(composer.includes('data-testid="ds-quick"') && composer.includes("pokeQuick ? pokeQuick(") && composer.includes('data-testid="ds-quick-wave"'));
+const chatPanel = readFileSync(join(here, "../components/layout/ChatPanel.jsx"), "utf8");
+assert.ok(chatPanel.includes("pokeQuick={streak.pokePicker}"));
+const streakChat = readFileSync(join(here, "../components/streaks/DmStreakChat.jsx"), "utf8");
+assert.ok(streakChat.includes('pokePicker: null') && streakChat.includes('variant="picker"'), "no friend, no poke button");

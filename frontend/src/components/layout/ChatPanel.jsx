@@ -1127,6 +1127,7 @@ export default function ChatPanel({
               onlineUsers={onlineUsers}
               friends={friends}
               recentMessages={messages}
+              pokeQuick={streak.pokePicker}
             />
           </div>
           )}

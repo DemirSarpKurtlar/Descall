@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { useLocale } from "../../context/LocaleContext";
 import { useToast } from "../../context/ToastContext";
 import { PokeHandIcon } from "./StreakIcons.jsx";
+import { POKE_SRC } from "../../lib/descallStickers.js";
 import { isPokePending, sendPoke, usePokeCooldown } from "./pokeState";
 import { mmss, nameVars } from "./streakUi";
 import "../../styles/dm-streak-surfaces.css";
@@ -56,6 +57,16 @@ export default function PokeButton({ socket, peerId, peerName = "", variant = "h
     shake != null && !waiting ? `shake-${shake % 2 ? "a" : "b"}` : "",
   ].filter(Boolean).join(" ");
 
+  // Emoji panel quick button (draft B): the poke picture, "Dürt" and "seriye sayılır".
+  if (variant === "picker") {
+    return (
+      <button type="button" className={`ds-quick-btn is-poke${waiting ? " is-wait" : ""}`} onClick={poke} disabled={waiting} title={title} aria-label={title} data-testid="ds-quick-poke">
+        <img src={POKE_SRC} alt="" draggable={false} />
+        <span className="ds-quick-l">{left > 0 ? mmss(left) : t("dms.poke.label")}</span>
+        <small className="ds-quick-s">{t("dms.poke.counts")}</small>
+      </button>
+    );
+  }
   if (variant === "header" && !prominent) {
     return (
       <button type="button" className={`icon-btn dms-poke-icon${waiting ? " is-wait" : ""}`} onClick={poke} disabled={waiting} title={title} aria-label={title}>
