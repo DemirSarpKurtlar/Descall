@@ -30,7 +30,9 @@
 //! | `secrets`           | (new) tokens out of main.log / reports  | (new)                                 |
 //! | `durable`           | (new) token file replace / remove       | locked target never leaves a stale token |
 //! | `taskbar_badge`     | taskbarBadge.cjs (unread overlay raster)| taskbarBadge.selftest.mjs (checksums) |
+//! | `app_lock`          | premium/features/app_lock.cjs (windows) | launch lock, windows opened while locked |
 
+pub mod app_lock;
 pub mod bridge;
 pub mod clipboard;
 pub mod crash;

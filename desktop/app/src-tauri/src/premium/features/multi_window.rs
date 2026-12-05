@@ -40,8 +40,9 @@ fn open(h: &Host, route: &Value, bounds: Option<Rect>) -> Value {
     if let Some((label, _)) = popouts(h).into_iter().find(|(_, e)| e.meta.get("route").and_then(Value::as_str) == Some(r.as_str())) {
         if let Some(w) = h.app.get_webview_window(&label) {
             let _ = w.unminimize();
-            wins::show(h, &w, "popout");
-            crate::commands::window::focus_soon(&w);
+            if wins::show(h, &w, "popout") {
+                crate::commands::window::focus_soon(&w);
+            }
         }
         return ok(json!({ "reused": true }));
     }

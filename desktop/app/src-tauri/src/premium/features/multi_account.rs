@@ -90,9 +90,12 @@ fn open(h: &Host, id: &str) -> Value {
     let Some(acct) = accounts(h).into_iter().find(|a| s(a, "id") == id) else { return json!({ "ok": false, "error": "missing" }) };
     let label = window_label(id);
     if let Some(w) = h.app.get_webview_window(&label) {
-        let _ = w.unminimize();
-        let _ = w.show();
-        crate::commands::window::focus_soon(&w);
+        // Hidden by the app lock: it comes back on unlock, not from the tray menu.
+        if !super::app_lock::hold_if_locked(h, &label, "account") {
+            let _ = w.unminimize();
+            let _ = w.show();
+            crate::commands::window::focus_soon(&w);
+        }
         return ok(json!({ "id": id }));
     }
     let Some(url) = super::multi_window::app_url(h, "/") else { return json!({ "ok": false, "error": "no-main" }) };
