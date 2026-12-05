@@ -298,6 +298,12 @@ html.glass-desktop .server-list-row-wrap:has(> .server-list-item.active) > .serv
   .conv-group-wrap.is-desktop:is(:hover, :focus-within, .menu-open) .conv-row-meta {
     visibility: hidden;
   }
+
+  /* The centred ⋯ also covers the end of the preview line: the DM serisi capsule and the
+     unread badge move left of it instead of sitting under the button. */
+  .conv-group-wrap.is-desktop:is(:hover, :focus-within, .menu-open) .conv-row-bottom {
+    padding-right: 30px;
+  }
 }
 
 /* Touch tablets in the desktop layout (iPad, Android tablet): the rows look
@@ -335,6 +341,10 @@ html.glass-desktop .server-list-row-wrap:has(> .server-list-item.active) > .serv
 
   .conv-group-wrap.is-desktop:is(.is-active-row, .menu-open) .conv-row-meta {
     visibility: hidden;
+  }
+
+  .conv-group-wrap.is-desktop:is(.is-active-row, .menu-open) .conv-row-bottom {
+    padding-right: 30px;
   }
 }
 
