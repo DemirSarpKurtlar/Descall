@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
 import { Ban, ScrollText, UserCheck, RefreshCw, X, Search } from "../ui/Icon.jsx";
 import { useT } from "../../context/LocaleContext";
+import { foldTr } from "../../lib/friendFilter.js";
 import { useToast } from "../../context/ToastContext";
 import { Avatar } from "../ui/Avatar";
 import EmptyState from "../ui/EmptyState";
@@ -155,15 +156,13 @@ export default function ServerModerationModal({
   }, [logs]);
 
   const filteredLogs = useMemo(() => {
-    const q = auditSearch.trim().toLowerCase();
+    const q = foldTr(auditSearch.trim().replace(/^@/, ""));
     return (logs || []).filter((log) => {
       if (auditActionFilter !== "all" && log.action !== auditActionFilter) return false;
       if (!q) return true;
-      const actorName = String(
-        log.actorDisplayName || log.actorUsername || log.actorId || ""
-      ).toLowerCase();
-      const targetName = String(auditTargetLabel(log, server) || log.targetId || "").toLowerCase();
-      const reason = String(log.reason || "").toLowerCase();
+      const actorName = foldTr(log.actorDisplayName || log.actorUsername || log.actorId || "");
+      const targetName = foldTr(auditTargetLabel(log, server) || log.targetId || "");
+      const reason = foldTr(log.reason || "");
       return actorName.includes(q) || targetName.includes(q) || reason.includes(q);
     });
   }, [logs, auditActionFilter, auditSearch]);
