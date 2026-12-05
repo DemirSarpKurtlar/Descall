@@ -1,0 +1,3 @@
+- Bazı özel rozetler koşulu sağlayana otomatik veriliyor (yönetici panelinden kural kural açılıyor).
+- Yeni "Rozet kazandın" kutlama penceresi: hemen tak, paylaş, sohbete gönder.
+- Rozet kartı ve çıkartma bildirimlerinde ham kod yerine okunur metin.
