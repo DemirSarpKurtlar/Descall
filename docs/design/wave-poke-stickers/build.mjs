@@ -45,28 +45,29 @@ const WAVE = {
     + `<path d="M84 26c4 3 7 7 8 12M80 34c3 2 4 4 5 7" fill="none" stroke="${PALE}" stroke-width="4.5" stroke-linecap="round"/>`),
 };
 
-// Poke sticker: a fist with the index finger pointing right, the thumb resting over the curled
-// fingers, an impact burst at the fingertip.
+// Poke sticker: the index finger points straight up (TikTok-style poke), the other fingers are
+// curled knuckles beside it, the thumb folds across the fist, tap lines above the fingertip.
 function pokeHand(fill, edge = DEEP) {
-  const palm = "M24 56q0-12 12-12h14q12 0 12 12v24q0 14-14 14h-10q-14 0-14-14Z";
-  const index = "M54 52L94 52";
-  const curls = ["M60 65L70 65", "M59 76L68 76", "M55 87L63 87"];
-  const thumb = "M34 74L53 61";
-  const all = [index, ...curls].join("");
-  return `<g transform="rotate(-6 60 60)">`
-    + `<path d="${all} ${thumb}" stroke="${WHITE}" stroke-width="31" stroke-linecap="round"/><path d="${palm}" fill="${WHITE}" stroke="${WHITE}" stroke-width="20" stroke-linejoin="round"/>`
-    + `<path d="${all}" stroke="${edge}" stroke-width="14" stroke-linecap="round"/><path d="${palm}" fill="${edge}" stroke="${edge}" stroke-width="3"/>`
-    + `<path d="${index}" stroke="${fill}" stroke-width="11" stroke-linecap="round"/>` + curls.map((c) => `<path d="${c}" stroke="${fill}" stroke-width="11" stroke-linecap="round"/>`).join("")
-    + `<path d="${palm}" fill="${fill}"/>`
-    + `<path d="M32 76q12 0 22-15" fill="none" stroke="${edge}" stroke-width="3" stroke-linecap="round"/><path d="M33 73q10-1 18-12" fill="none" stroke="${WHITE}" stroke-opacity=".3" stroke-width="2.4" stroke-linecap="round"/>`
-    + `<path d="M62 48h24" stroke="${WHITE}" stroke-opacity=".4" stroke-width="2.6" stroke-linecap="round"/><path d="M28 58q0-8 8-9" fill="none" stroke="${WHITE}" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/></g>`;
+  const fist = "M33 74q0-12 12-12h31q11 0 11 12v14q0 18-18 18h-18q-16 0-16-18Z";
+  const index = "M46 66L46 30";
+  const knuckles = ["M59 68L59 57", "M70.5 69L70.5 59.5", "M81 72L81 64"];
+  const thumb = "M38 87Q51 90 61 78";
+  const all = [index, ...knuckles].join("");
+  return `<g transform="translate(60 66) scale(.94) translate(-60 -66)">`
+    + `<path d="${all}${thumb}" stroke="${WHITE}" stroke-width="33" stroke-linecap="round" fill="none"/><path d="${fist}" fill="${WHITE}" stroke="${WHITE}" stroke-width="20" stroke-linejoin="round"/>`
+    + `<path d="${all}" stroke="${edge}" stroke-width="16" stroke-linecap="round"/><path d="${fist}" fill="${edge}" stroke="${edge}" stroke-width="3" stroke-linejoin="round"/>`
+    + `<path d="${index}" stroke="${fill}" stroke-width="13.5" stroke-linecap="round"/>` + knuckles.map((k) => `<path d="${k}" stroke="${fill}" stroke-width="11.5" stroke-linecap="round"/>`).join("")
+    + `<path d="${fist}" fill="${fill}"/>`
+    + `<path d="${thumb}" fill="none" stroke="${edge}" stroke-width="14" stroke-linecap="round"/><path d="${thumb}" fill="none" stroke="${LIGHT}" stroke-width="10.5" stroke-linecap="round"/><path d="M42 86.5Q50 88 56 82" fill="none" stroke="${WHITE}" stroke-opacity=".45" stroke-width="2.4" stroke-linecap="round"/>`
+    + `<path d="M42.5 60V36" stroke="${WHITE}" stroke-opacity=".4" stroke-width="2.6" stroke-linecap="round"/><path d="M37 74q0-7 7-8" fill="none" stroke="${WHITE}" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/>`
+    + `<circle cx="46" cy="31" r="1.7" fill="${WHITE}" fill-opacity=".5"/></g>`;
 }
-const burst = (x, y) => [[-40, 14], [0, 16], [40, 14]].map(([a, l]) => {
-  const r = (a * Math.PI) / 180, x2 = x + l * Math.cos(r), y2 = y + l * Math.sin(r), x1 = x + 5 * Math.cos(r), y1 = y + 5 * Math.sin(r);
+const burst = (x, y) => [[-145, 11], [-90, 12], [-35, 11]].map(([a, l]) => {
+  const r = (a * Math.PI) / 180, x2 = x + l * Math.cos(r), y2 = y + l * Math.sin(r), x1 = x + 4 * Math.cos(r), y1 = y + 4 * Math.sin(r);
   const d = `M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}`;
-  return `<path d="${d}" stroke="${WHITE}" stroke-width="10" stroke-linecap="round"/><path d="${d}" stroke="${LIGHT}" stroke-width="4.5" stroke-linecap="round"/>`;
+  return `<path d="${d}" stroke="${WHITE}" stroke-width="9.5" stroke-linecap="round"/><path d="${d}" stroke="${LIGHT}" stroke-width="4.2" stroke-linecap="round"/>`;
 }).join("");
-const POKE = svg(grad("pk") + pokeHand("url(#pk)") + burst(100, 47) + sparkle(18, 22, 7, WHITE) + sparkle(18, 22, 4.6, LIGHT));
+const POKE = svg(grad("pk") + pokeHand("url(#pk)") + burst(47, 20) + sparkle(96, 30, 7, WHITE) + sparkle(96, 30, 4.6, LIGHT));
 
 const uri = (s) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(s)}`;
 const existing = DESCALL_STICKERS.filter((s) => s.id !== "hello").slice(0, 6);
@@ -106,7 +107,7 @@ ${sec("A", "Mavi el", "Gradyan mavi el, avucunda küçük Descall logosu, iki ya
 ${sec("B", "Logo selam veriyor", "Descall logosu karakter gibi, üstünden açık mavi bir el sallıyor.", `<div class="big"><img src="${uri(WAVE.B)}"><img class="light" src="${uri(WAVE.B)}"></div>${chat(WAVE.B)}`)}
 ${sec("C", "Rozet", "Mavi yuvarlak rozet içinde beyaz el; listedeki \"Tamam\" çıkartmasının kardeşi.", `<div class="big"><img src="${uri(WAVE.C)}"><img class="light" src="${uri(WAVE.C)}"></div>${chat(WAVE.C)}`)}
 </div>
-<h2>2. Dürt çıkartması</h2><div class="card"><div class="big"><img src="${uri(POKE)}"><img class="light" src="${uri(POKE)}"><p class="note" style="max-width:520px">Parmağıyla dürten mavi el ve çarpma çizgileri. Panelden seçilince sohbete normal dürtme kartı düşer (dürt düğmesiyle aynı: arkadaşa bildirim, seriye sayılır, 5 dakikada bir).</p></div></div>
+<h2>2. Dürt çıkartması</h2><div class="card"><div class="big"><img src="${uri(POKE)}"><img class="light" src="${uri(POKE)}"><p class="note" style="max-width:520px">İşaret parmağı yukarıyı gösteren mavi el, parmak ucunda dokunma çizgileri. Panelden seçilince sohbete normal dürtme kartı düşer (dürt düğmesiyle aynı: arkadaşa bildirim, seriye sayılır, 5 dakikada bir).</p></div></div>
 <h2>3. Dürt'ün emoji panelindeki yeri</h2><div class="row3">
 ${sec("A", "Çıkartmaların başında", "Çıkartmalar ızgarasının ilk kutusu, turuncu çerçeveli \"Dürt\".", picker("A", WAVE.A))}
 ${sec("B", "Üstte hızlı düğmeler", "Panelin en üstünde iki büyük düğme: Dürt (seriye sayılır) ve Selam ver.", picker("B", WAVE.A))}
