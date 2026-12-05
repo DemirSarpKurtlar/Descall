@@ -36,7 +36,8 @@ const app = readFileSync(join(here, "../App.jsx"), "utf8");
 assert.ok(app.includes("FAILED_ACTION_EVENT") && app.includes("retryEmit(") && app.includes("dmPeerId(event?.detail?.conversationId"), "App resends a failed message to the peer");
 
 // Polish messaging-15: a message request keeps the bubble, marked as a request.
-assert.ok(app.includes("requestPending: true"), "dm:request:sent keeps the row");
+const requestThread = readFileSync(join(here, "messageRequestThread.js"), "utf8");
+assert.ok(requestThread.includes("requestPending: true") && app.includes("markRequestRow(cur, tempId"), "dm:request:sent keeps the row");
 assert.ok(list.includes('data-testid="msg-request-pending"'), "the row says it is a message request");
 
 console.log("failedMessage selftest OK");

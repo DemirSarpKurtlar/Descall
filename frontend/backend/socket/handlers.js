@@ -104,6 +104,8 @@ const {
   upsertMessageRequest,
   listMessageRequests,
   deleteMessageRequest,
+  dropPendingRequestMessages,
+  countPendingUnread,
   messageRequestPreview,
 } = require("../lib/messageRequestStore");
 const shop = require("../lib/shop");
@@ -1206,7 +1208,10 @@ function registerSocketHandlers(io) {
       }
       // A request that outlived a block (either way) is dropped, never accepted.
       if (await isBlockedEitherWay(myId, fromId)) {
-        await deleteMessageRequest(supabase, fromId, myId);
+        const stale = await deleteMessageRequest(supabase, fromId, myId);
+        if (stale && !(await isAcceptedFriend(myId, fromId))) {
+          await dropPendingRequestMessages(supabase, { fromUserId: fromId, toUserId: myId, since: stale.createdAt });
+        }
         socket.emit("dm:request:error", { ...apiText("message", "Message request not found."), fromUserId: fromId });
         socket.emit("dm:requests", await listMessageRequests(supabase, myId));
         return;
@@ -1241,6 +1246,30 @@ function registerSocketHandlers(io) {
       emitToUser(io, myId, "friend:accepted", { by: { id: fromId, username: removed.username } });
       emitToUser(io, fromId, "dm:request:accepted", { byUserId: myId, username: me.username });
       emitToUser(io, fromId, "friend:list", getFriendList(fromId));
+      // The messages written while the request was pending are in dm_messages: hand both
+      // sides the thread now (the recipient had nothing loaded, the sender only local rows)
+      // and give the recipient the unread badge they would have had as a friend.
+      try {
+        const key = convKey(myId, fromId);
+        dmHistory.delete(key);
+        cluster.invalidate("dmConv", key);
+        const [mine, theirs] = await Promise.all([
+          loadDmMessages(myId, fromId),
+          loadDmMessages(fromId, myId),
+        ]);
+        const unread = countPendingUnread(mine.messages, { fromUserId: fromId, since: removed.createdAt });
+        if (unread > 0) {
+          const unreadMap = ensureDmUnreadMap(myId);
+          const count = Math.max(unreadMap.get(fromId) || 0, unread);
+          unreadMap.set(fromId, count);
+          cluster.invalidate("dmUnread", myId, { peer: fromId, count });
+        }
+        emitToUser(io, myId, "dm:history", { withUserId: fromId, messages: mine.messages });
+        emitToUser(io, fromId, "dm:history", { withUserId: myId, messages: theirs.messages });
+        if (unread > 0) emitToUser(io, myId, "dm:unread:sync", { peerId: fromId, count: ensureDmUnreadMap(myId).get(fromId) || unread });
+      } catch (err) {
+        console.warn("[DM request] thread after accept failed:", err?.message || err);
+      }
       emitSyncState(io, myId);
       emitSyncState(io, fromId);
     });
@@ -1248,7 +1277,12 @@ function registerSocketHandlers(io) {
     socket.on("dm:request:decline", async ({ fromUserId } = {}) => {
       const fromId = String(fromUserId || "").trim();
       if (!fromId) return;
-      await deleteMessageRequest(supabase, fromId, myId);
+      const declined = await deleteMessageRequest(supabase, fromId, myId);
+      // A declined request takes its stored messages with it, unless the two became
+      // friends some other way meanwhile (then the thread is already theirs).
+      if (declined && !(await isAcceptedFriend(myId, fromId))) {
+        await dropPendingRequestMessages(supabase, { fromUserId: fromId, toUserId: myId, since: declined.createdAt });
+      }
       emitToUser(io, myId, "dm:requests", await listMessageRequests(supabase, myId));
       emitToUser(io, fromId, "dm:request:declined", { byUserId: myId });
     });
@@ -1489,6 +1523,26 @@ function registerSocketHandlers(io) {
         dmStreaks.notePoke(myId, toUserId);
         mediaType = "poke";
       }
+      // Messaging phase 4: a forward carries { forwarded: true } in reply_to and never quotes.
+      // The quote is read from the database (this conversation only), never taken from the client.
+      const replyMeta = forwardedReplyMeta(forwarded) || await resolveDmReplyMeta(supabase, replyTo, myId, toUserId).catch(() => null);
+      const isVoice = mediaType === "voice" || mediaType === "audio";
+      const voiceDuration = isVoice ? Math.max(0, Math.round(Number(duration) || 0)) : null;
+      const storedText = isVoice
+        ? (String(text || "").startsWith("__voice__:") ? text : `__voice__:${voiceDuration || 1}`)
+        : (text || "");
+      const dmRow = {
+        from_user_id: myId,
+        to_user_id: toUserId,
+        content: storedText,
+        media_url: mediaUrl || null,
+        media_type: isVoice ? "voice" : (mediaType || null),
+        mime_type: mimeType || null,
+        file_size: size ?? null,
+        original_name: originalName || null,
+        duration: voiceDuration,
+        reply_to: replyMeta,
+      };
       if (planDmSend({ friends: friendsOk }) === "request") {
         const preview = messageRequestPreview({ text, mediaType, mediaUrl });
         const request = await upsertMessageRequest(supabase, {
@@ -1498,7 +1552,26 @@ function registerSocketHandlers(io) {
           avatarUrl: me.avatar_url || socket.user?.avatar_url || null,
           preview,
         });
-        socket.emit("dm:request:sent", { toUserId, tempId: tempId || null, request });
+        // The message itself is stored too (after the request row, so it falls inside the
+        // request's window): it only had the 140-character preview, and accepting the
+        // request opened an empty conversation. dm:history / dm:fetch, previews and unread
+        // counts are friends only, so nothing shows before the accept; a decline or a
+        // block deletes these rows (dropPendingRequestMessages).
+        const { data: requestRow, error: requestRowError } = await supabase
+          .from("dm_messages")
+          .insert(dmRow)
+          .select("id, created_at")
+          .single();
+        if (requestRowError || !requestRow) {
+          console.warn("[DM request] message not stored:", requestRowError?.message || "No row returned");
+        }
+        socket.emit("dm:request:sent", {
+          toUserId,
+          tempId: tempId || null,
+          request,
+          messageId: requestRow?.id || null,
+          timestamp: requestRow ? (toUtcIso(requestRow.created_at) || requestRow.created_at) : null,
+        });
         emitToUser(io, toUserId, "dm:request:incoming", { request });
         emitToUser(io, toUserId, "dm:requests", await listMessageRequests(supabase, toUserId));
         pushNotification(io, toUserId, {
@@ -1523,28 +1596,9 @@ function registerSocketHandlers(io) {
       socket.data.activeDmPeer = toUserId;
       await ensureCosmeticsCached([myId]).catch(() => {});
       const sender = messageSender(myId, me.username, me.avatar_url || socket.user?.avatar_url);
-      // Messaging phase 4: a forward carries { forwarded: true } in reply_to and never quotes.
-      // The quote is read from the database (this conversation only), never taken from the client.
-      const replyMeta = forwardedReplyMeta(forwarded) || await resolveDmReplyMeta(supabase, replyTo, myId, toUserId).catch(() => null);
-      const isVoice = mediaType === "voice" || mediaType === "audio";
-      const voiceDuration = isVoice ? Math.max(0, Math.round(Number(duration) || 0)) : null;
-      const storedText = isVoice
-        ? (String(text || "").startsWith("__voice__:") ? text : `__voice__:${voiceDuration || 1}`)
-        : (text || "");
       const { data: row, error: persistError } = await supabase
         .from("dm_messages")
-        .insert({
-          from_user_id: myId,
-          to_user_id: toUserId,
-          content: storedText,
-          media_url: mediaUrl || null,
-          media_type: isVoice ? "voice" : (mediaType || null),
-          mime_type: mimeType || null,
-          file_size: size ?? null,
-          original_name: originalName || null,
-          duration: voiceDuration,
-          reply_to: replyMeta,
-        })
+        .insert(dmRow)
         .select("id, created_at")
         .single();
       if (persistError || !row) {

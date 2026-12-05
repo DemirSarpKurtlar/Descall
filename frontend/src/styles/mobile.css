@@ -968,8 +968,30 @@
 }
 
 .mobile-tab {
+  position: relative;
   white-space: nowrap;
   letter-spacing: -0.045em;
+}
+
+/* Red count on a classic tab (lib/navBadges.js), same look as the rail pip. */
+.mobile-tab-badge {
+  position: absolute;
+  top: 2px;
+  left: calc(50% + 6px);
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: var(--r-pill);
+  background: #ff3b30;
+  color: #fff;
+  font-size: var(--fs-11);
+  font-weight: 700;
+  line-height: 18px;
+  letter-spacing: -0.03em;
+  text-align: center;
+  box-shadow: 0 0 0 2px var(--surface-0, #12141c);
+  pointer-events: none;
+  z-index: 2;
 }
 
 /* iOS Safari auto-zooms focused inputs under 16px, keep editables at 16px.

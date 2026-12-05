@@ -159,13 +159,18 @@ function dmRows() {
 
   const beforeStranger = dmRows().length;
   await cara.emit("dm:send", { toUserId: "bob", tempId: "t-req", text: "can we talk" });
-  assert(dmRows().length === beforeStranger, "stranger DM is not stored");
+  // Dec 2026: a request message is stored (so accepting shows it) but never delivered as a DM;
+  // dm:history stays empty until the two are friends.
+  assert(dmRows().length === beforeStranger + 1 && dmRows().some((row) => row.from_user_id === "cara" && row.content === "can we talk"), "stranger DM is stored as a pending request message");
   assert(alice.events.filter((event) => event.name === "dm:message").length >= 1, "friend delivery still happened");
   assert(!bob.events.some((event) => event.name === "dm:message" && event.payload?.text === "can we talk"), "stranger text is not a DM");
   assert(cara.events.some((event) => event.name === "dm:request:sent" && event.payload?.tempId === "t-req"), "sender hears request sent");
   assert(bob.events.some((event) => event.name === "dm:request:incoming"), "recipient gets the request");
   const inbox = bob.events.filter((event) => event.name === "dm:requests").pop();
   assert(inbox && inbox.payload.some((row) => row.id === "cara" && row.preview === "can we talk"), "inbox lists the request");
+  await bob.emit("dm:history", { withUserId: "cara" });
+  const hidden = bob.events.filter((event) => event.name === "dm:history").pop();
+  assert(hidden && hidden.payload.messages.length === 0, "a pending request is not in the recipient's history");
 
   const beforeBlocked = dmRows().length;
   await dave.emit("dm:send", { toUserId: "bob", tempId: "t-block", text: "nope" });
@@ -186,6 +191,8 @@ function dmRows() {
   await waitFor(bob.events, "friend:list");
   assert(friends.get("bob")?.has("cara"), "accept adds the sender as a friend");
   assert(friends.get("cara")?.has("bob"), "accept adds the recipient as a friend");
+  const handed = await waitFor(bob.events, "dm:history");
+  assert(handed.payload.withUserId === "cara" && handed.payload.messages.some((m) => m.text === "can we talk"), "accepting shows the request message");
 
   await cara.emit("dm:send", { toUserId: "bob", tempId: "t-after", text: "now friends" });
   assert(dmRows().some((row) => row.content === "now friends"), "accepted request unlocks DMs");
