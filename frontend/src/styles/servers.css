@@ -2635,7 +2635,7 @@ button.member-row.server-member-row {
 .server-member-sub-toggle.is-open { background: rgba(255, 255, 255, 0.06); }
 .server-member-menu .server-member-sub-item {
   min-height: 32px;
-  font-size: 13px;
+  font-size: var(--fs-13);
   font-weight: 500;
 }
 .server-member-sub-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
