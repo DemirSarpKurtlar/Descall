@@ -9,7 +9,7 @@ import { VOICE_TILE_DESIGNS, VOICE_TILE_KEYS, voiceTileSvg, voiceTileFxSvg, voic
 const require = createRequire(import.meta.url);
 const { items } = require("../../backend/catalog/shop2/c4-voice.js");
 
-assert.equal(VOICE_TILE_KEYS.length, 40, "16 set + 24 single designs");
+assert.equal(VOICE_TILE_KEYS.length, 48, "24 set + 24 single designs");
 const seen = new Set();
 for (const key of VOICE_TILE_KEYS) {
   const d = VOICE_TILE_DESIGNS[key];
@@ -34,14 +34,14 @@ for (const key of VOICE_TILE_KEYS) {
   assert.ok(skin.style["--vt-bg"].startsWith('url("data:image/svg+xml'));
   assert.equal(voiceTileSkin(key), skin, "skin cached per key");
 }
-// Scenes: every design uses its own scene, so the 40 tiles are 40 different pictures.
+// Scenes: every design uses its own scene, so the 48 tiles are 48 different pictures.
 const scenes = VOICE_TILE_KEYS.map((k) => VOICE_TILE_DESIGNS[k].scene);
 assert.equal(new Set(scenes).size, scenes.length, "one scene per design");
 
 // Catalog <-> renderer.
 const tiles = items.filter((i) => i.category === "voice_tile");
-assert.equal(tiles.length, 40);
-assert.equal(tiles.filter((i) => i.set_key).length, 16);
+assert.equal(tiles.length, 48);
+assert.equal(tiles.filter((i) => i.set_key).length, 24);
 for (const it of tiles) assert.ok(VOICE_TILE_DESIGNS[it.effect_key], `${it.sku}: design exists`);
 assert.deepEqual(new Set(tiles.map((i) => i.effect_key)), new Set(VOICE_TILE_KEYS));
 

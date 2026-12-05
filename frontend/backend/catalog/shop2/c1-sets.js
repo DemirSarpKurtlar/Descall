@@ -1,5 +1,5 @@
 "use strict";
-// Market 2.0 C1: the frame, banner and badge pieces of the 16 shared set themes
+// Market 2.0 C1: the frame, banner and badge pieces of the 24 shared set themes
 // (lib/shop2/themes.js). Each piece uses its set palette [deep, mid, bright, light] and the
 // set's mood, so the 9 pieces of a set (with C2/C3/C4, the aura from C3) read as one outfit.
 const L = require("./c1-lib");
@@ -508,6 +508,14 @@ const breathe = (dur = 3, n = 3, lo = ".45") => pulse("opacity", `1;${lo};1`, du
     N("Yıldız Kümesi", "Star Cluster", "Sternhaufen", "Cúmulo estelar", "Amas d'étoiles", "Aglomerado estelar", "Звёздное скопление"),
     N("Gece moru yıldız biçiminde altın bir yıldız kümesi.", "A golden star cluster on a night violet star.", "Ein goldener Sternhaufen auf nachtviolettem Stern.", "Un cúmulo de estrellas doradas sobre una estrella violeta noche.", "Un amas d'étoiles dorées sur une étoile violet nuit.", "Um aglomerado de estrelas douradas em uma estrela violeta-noite.", "Золотое звёздное скопление на ночной фиолетовой звезде."),
     () => badgeArt("star", ["#c6b7ff", "#2b1f6e", "#05030f"], null, "#fff", { ring: "#ffe9a8", glyphSvg: `<path d='${sparkle(3.4)}' transform='translate(12 13)' fill='#ffe9a8'/><path d='${sparkle(1.8)}' transform='translate(9.4 10.4)' fill='#fff'/><path d='${sparkle(1.6)}' transform='translate(14.8 15.4)' fill='#fff'/>` }));
+}
+
+// ================================================================ 17-24. Sets added in December 2026
+// Derin Işıltı, Kapadokya Şafağı, Kar Feneri, Kiraz Alacası, Lale Çini, Neon Sahil, Piksel Kale,
+// Saat Dişlisi: art (and piksel-kale's pixel-grid helpers) lives in c1-sets-v2/<key>.js. Appended
+// last, so the sort order of the first 16 sets stays put.
+for (const set of require("./c1-sets-v2").SETS) {
+  for (const p of set.pieces) piece(set.key, p.category, p.rarity, p.price, p.name, p.desc, p.art);
 }
 
 module.exports = { SET_PIECES, piece, sky, glow, breathe };
