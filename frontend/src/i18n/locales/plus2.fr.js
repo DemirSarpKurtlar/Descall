@@ -5,7 +5,7 @@ export const PLUS2_FR = {
   "per": { "month": "/mois", "year": "/an" },
   "plan": { "free": "Gratuit", "plus": "Descall+", "ultra": "Ultra" },
   "provider": { "apple": "App Store", "google": "Google Play", "paddle": "Paddle", "iyzico": "iyzico", "revenuecat": "RevenueCat", "internal": "Descall" },
-  "cta": { "trial": "Essayer {days} jours gratuits", "trialThen": "{days} jours gratuits, puis", "buyPlus": "Prendre Descall+", "upgrade": "Passer à Ultra", "chooseUltra": "Choisir Ultra", "boost": "Booster", "boostLeft": "Booster · encore {n}", "gift": "Offrir", "giftShort": "Offrir" },
+  "cta": { "trial": "{days, plural, one {Essayer # jour gratuit} other {Essayer # jours gratuits}}", "trialThen": "{days, plural, one {# jour gratuit, puis} other {# jours gratuits, puis}}", "buyPlus": "Prendre Descall+", "upgrade": "Passer à Ultra", "chooseUltra": "Choisir Ultra", "boost": "Booster", "boostLeft": "Booster · encore {n}", "gift": "Offrir", "giftShort": "Offrir" },
   "hub": {
     "title": "Descall+", "plans": "Formules", "plansSub": "Le même contenu partout, seules les quantités changent.",
     "freeLine": "Profil fixe, écran {h}, émojis de serveur dans leur serveur.", "soon": "Bientôt", "yourPlan": "Ta formule",
@@ -77,7 +77,7 @@ export const PLUS2_FR = {
     "bannerNote": "Voici la bannière sur ta carte de profil.", "titleAvatar": "Les avatars animés viennent avec Descall+", "titleBanner": "Les bannières animées viennent avec Descall+",
     "body": "Essaie Descall+ pour le publier, ou demande-le en cadeau à un ami. Sinon, utilise la première image comme image fixe.",
     "compact": "Les profils animés viennent avec Descall+. Tu peux utiliser la première image comme image fixe tout de suite.",
-    "try": "Essayer {days} jours gratuits", "ask": "Demander un cadeau", "asked": "Demande envoyée", "askWho": "À qui ?", "askSend": "Demander",
+    "try": "{days, plural, one {Essayer # jour gratuit} other {Essayer # jours gratuits}}", "ask": "Demander un cadeau", "asked": "Demande envoyée", "askWho": "À qui ?", "askSend": "Demander",
     "askRule": "Tu peux envoyer une demande par semaine ; ton ami peut désactiver les demandes.",
     "still": "Utiliser la première image comme image fixe", "stillSave": "Enregistrer avec la première image", "stillError": "La première image n'a pas pu être préparée. Essaie une autre image.",
     "serverRefused": "Les avatars et bannières animés viennent avec Descall+. Utilise la première image comme image fixe, ou essaie Descall+."
