@@ -244,7 +244,7 @@ export const API_RU = {
   "Write a title.": "Напишите заголовок.",
   "Choose at least one item.": "Выберите хотя бы один товар.",
   "Direct sale needs the 20261116_shop_direct_sale.sql migration.": "Для прямой продажи нужно обновление 20261116_shop_direct_sale.sql.",
-  "Keep at least 2 sets in the rotation.": "Оставь в ротации хотя бы 2 набора.",
+  "Keep at least 2 sets in the rotation.": "Оставьте в ротации хотя бы 2 набора.",
   "Only 1 set can be pinned.": "Закрепить можно только 1 набор.",
   "You already used today's refresh.": "Вы уже использовали сегодняшнее обновление.",
   "You can only lock a card from today's storefront.": "Заблокировать можно только карточку из сегодняшней витрины.",
