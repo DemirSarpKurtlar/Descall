@@ -155,7 +155,7 @@ async function grantFor(ruleId, items, { io = ioRef } = {}) {
     const { data, error } = await deps.db().rpc("special_badge_auto_grant", { p_badge_id: ruleId, p_items: chunk });
     if (error) {
       out.stopped = isMissing(error) ? "not_ready" : "server_error";
-      if (!isMissing(error)) deps.log.warn?.(`[auto-badges] ${ruleId} grant failed:`, error.message || error);
+      if (!isMissing(error)) deps.log.warn?.(`[auto-badges] ${rule.id} grant failed:`, error.message || error);
       break;
     }
     if (!data?.ok) {
