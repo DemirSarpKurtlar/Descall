@@ -30,7 +30,7 @@ export const INLINE_SCRIPT_HASHES = [
   "sha256-J29WWJ9gW37XLrJy1kUJ5liUM4EpnRuD6JWk2L5GXQQ=",
   "sha256-SSsQ7hhTKGBM6kp8P1IW1UA5wVO4JqLxey5trJ+qpkA=",
   "sha256-/Klya6xNTxAqERBzgqp2O3T0Na/gBdvbu0OUya8IKUw=",
-  "sha256-eWK7gQ15KEzlqKgGh/awdDXh3n3rfRTqjrkyEUcAHBg=",
+  "sha256-OuTpawxXVSHXg4/3D2H7L/2R3EoBZ+jvJFC7DiO4IhQ=",
   "sha256-uTUWQ7h7HJ1YJi/9oCc8AwDTUAvj+dsZ7s0p5cNMUcs=",
   // @csp-hashes-end
 ];

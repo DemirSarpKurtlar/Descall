@@ -179,6 +179,24 @@
       "pt-BR": "O áudio do sistema foi desligado para evitar eco; só a imagem está sendo compartilhada.",
       ru: "Системный звук отключён, чтобы не было эха; транслируется только изображение.",
     },
+    clipBusy: {
+      tr: "Aramada ekran paylaşırken anlık klip kaydı başlatılamaz. Paylaşımı bitirdikten sonra anlık klibi yeniden açın.",
+      en: "Instant clips cannot record while you share your screen in a call. Turn instant clips on again after the share ends.",
+      de: "Sofort-Clips können nicht aufnehmen, während du in einem Anruf deinen Bildschirm teilst. Schalte Sofort-Clips nach dem Teilen wieder ein.",
+      es: "Los clips instantáneos no pueden grabar mientras compartes pantalla en una llamada. Vuelve a activarlos cuando termines de compartir.",
+      fr: "Les clips instantanés ne peuvent pas enregistrer pendant que vous partagez votre écran dans un appel. Réactivez-les une fois le partage terminé.",
+      "pt-BR": "Os clipes instantâneos não podem gravar enquanto você compartilha a tela em uma chamada. Ative-os de novo quando o compartilhamento terminar.",
+      ru: "Мгновенные клипы не записываются, пока вы показываете экран в звонке. Включите их снова после окончания показа.",
+    },
+    clipStopped: {
+      tr: "Ekran paylaşımı başladığı için anlık klip kaydı durdu. Paylaşımı bitirdikten sonra anlık klibi yeniden açın.",
+      en: "Instant clips stopped because a screen share started. Turn instant clips on again after the share ends.",
+      de: "Sofort-Clips wurden beendet, weil eine Bildschirmfreigabe begonnen hat. Schalte Sofort-Clips nach dem Teilen wieder ein.",
+      es: "Los clips instantáneos se detuvieron porque empezó una pantalla compartida. Vuelve a activarlos cuando termines de compartir.",
+      fr: "Les clips instantanés se sont arrêtés car un partage d'écran a commencé. Réactivez-les une fois le partage terminé.",
+      "pt-BR": "Os clipes instantâneos pararam porque um compartilhamento de tela começou. Ative-os de novo quando o compartilhamento terminar.",
+      ru: "Мгновенные клипы остановлены, потому что начался показ экрана. Включите их снова после окончания показа.",
+    },
   };
   /** Notice text for a page language ("pt", "pt-BR", "de-AT" ...), English otherwise. */
   function noticeText(key, lang) {
@@ -202,10 +220,17 @@
   const invoke = (c, a) => T.core.invoke(c, a);
   const originalGetDisplayMedia = md.getDisplayMedia.bind(md);
   const PENDING_TTL_MS = 15000; // same as electron/displayMediaGrant.cjs
+  // After the native lane failed for a pick, the page's own constraint retries
+  // (webrtcScreenShare.js getDisplayMediaStream, then its desktop-source fallback through
+  // premium-shim.js) arrive within milliseconds: answer them with the same error instead of
+  // starting the failed source again or opening WebView2's picker. A new attempt by the user
+  // a few seconds later gets a fresh start.
+  const FAILED_PICK_MS = 2000;
   const wv = window.chrome && window.chrome.webview;
   const hasMstg = typeof window.MediaStreamTrackGenerator === "function";
   const hasVideoFrame = typeof window.VideoFrame === "function";
   let pending = null;
+  let failedPick = null; // { id, at, err } after the native lane could not start a pick
   const waiting = new Map(); // share id -> { resolve, reject }
   const early = new Map(); // share id -> ArrayBuffer that arrived before invoke() returned
   const sessions = new Map(); // share id -> Session
@@ -388,6 +413,7 @@
       this.video = null;
       this.audio = null;
       this.hintTimer = null;
+      this.purpose = "share"; // "share" (call screen share) or "clip" (instant-clip fallback)
     }
 
     pumpVideo(seq) {
@@ -437,6 +463,11 @@
           try { t.dispatchEvent(new Event("ended")); } catch (_) { /* ignore */ }
         }
       }
+      if (this.purpose === "clip") {
+        // The host runs one capture at a time: a call share that starts replaces the clip.
+        if (reason === "replaced") notice("clipStopped");
+        return;
+      }
       announce(api.lane, { ended: reason });
     }
   }
@@ -481,13 +512,14 @@
     });
   }
 
-  async function startNative(sourceId, constraints) {
+  async function startNative(sourceId, constraints, purpose = "share") {
     const req = buildRequest(sourceId, constraints);
     const info = await invoke("screen_share_start", { req });
     let s;
     try {
       const buffer = await waitBuffer(info.id);
       s = new Session(info.id, buffer, info);
+      s.purpose = purpose;
       const lane = pickLane({ nativeOk: true, hasMstg, wantsAudio: req.audio, audioOk: Boolean(info.audio) });
       if (lane === "L3") {
         s.video = await workerVideoSink().catch(() => canvasVideoSink(info.fps));
@@ -501,6 +533,8 @@
       if (s.audio) decorate(s, s.audio.track, req, "audio");
       sessions.set(info.id, s);
       s.pumpVideo(0);
+      // An instant clip is not the call's share: no lane announcement, no share notices.
+      if (purpose === "clip") return new MediaStream(s.tracks);
       // Exclusive-fullscreen games show up black with WGC: suggest the fix after ~2 s.
       let hinted = false;
       s.hintTimer = setInterval(() => {
@@ -548,6 +582,19 @@
     return stream;
   }
 
+  function captureError(message, name) {
+    if (typeof DOMException === "function") return new DOMException(message, name);
+    const err = new Error(message);
+    err.name = name;
+    return err;
+  }
+
+  /** A native call share (not an instant clip) is running. */
+  function callShareActive() {
+    for (const s of sessions.values()) if (!s.ended && s.purpose !== "clip") return true;
+    return false;
+  }
+
   const api = {
     // screen_share_start serves the main window only (commands/screen.rs). Descall+ pop-outs
     // and account windows carry this script too: there the lane is off, so the page opens
@@ -568,6 +615,25 @@
     stats: () => invoke("screen_share_stats").catch(() => null),
     setCursor: (on) => invoke("screen_share_update", { req: { cursor: Boolean(on) } }).catch(() => false),
     stop: () => invoke("screen_share_stop").catch(() => {}),
+    /** A call screen share is running on the native lane (the host captures one at a time). */
+    shareActive: () => callShareActive(),
+    /**
+     * Descall+ instant-clip fallback (premium-shim.js, when the native clip recorder cannot
+     * start). Electron records it with its own desktopCapturer stream next to a call share;
+     * here the host has ONE capture slot, so a clip never takes it from a running call share
+     * (that ended the share for viewers) and never opens WebView2's picker. Video only.
+     */
+    async captureForClip(sourceId, constraints) {
+      if (typeof sourceId !== "string" || !/^(screen|window):[\w:.-]+$/.test(sourceId)) {
+        throw captureError("Invalid clip source", "NotFoundError");
+      }
+      if (!api.supported) throw captureError("Native capture unavailable for clips", "NotSupportedError");
+      if (callShareActive()) {
+        notice("clipBusy");
+        throw captureError("A call screen share is running", "NotReadableError");
+      }
+      return startNative(sourceId, { ...(constraints || {}), audio: false }, "clip");
+    },
   };
 
   /*
@@ -595,7 +661,7 @@
         if (!t) continue;
         if (!t.alive) {
           // The window closed while the picker is open: dim the tile and take it out of the
-          // picker (a dead source would fail to start and drop to WebView2's own picker).
+          // picker (a dead source would fail to start, and the share with it).
           img.style.opacity = "0.35";
           const tile = img.closest ? img.closest("button") : null;
           if (tile) { tile.disabled = true; tile.setAttribute("aria-disabled", "true"); }
@@ -616,12 +682,30 @@
   md.getDisplayMedia = async function getDisplayMedia(constraints) {
     const p = pending;
     pending = null;
-    if (p && Date.now() - p.at <= PENDING_TTL_MS && api.supported) {
-      try {
-        return await startNative(p.id, constraints);
-      } catch (err) {
-        console.warn("[ScreenShare] native lane failed, falling back to WebView2 getDisplayMedia:", err);
+    const now = Date.now();
+    if (p && now - p.at <= PENDING_TTL_MS && api.supported) {
+      // The user already picked a source in the glass picker. Like Electron, the share
+      // starts from that pick or fails; WebView2's own picker never opens on top of it.
+      if (failedPick && failedPick.id === p.id && now - failedPick.at <= FAILED_PICK_MS) {
+        failedPick.at = now;
+        pending = { id: p.id, at: p.at }; // the page's next constraint retry is answered the same way
+        throw failedPick.err;
       }
+      let lastErr = null;
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        try {
+          const stream = await startNative(p.id, constraints);
+          failedPick = null;
+          return stream;
+        } catch (err) {
+          lastErr = err;
+          console.warn(`[ScreenShare] native lane failed (attempt ${attempt + 1}):`, err);
+        }
+      }
+      const err = captureError(`Could not start the native screen share: ${(lastErr && lastErr.message) || lastErr}`, "NotReadableError");
+      failedPick = { id: p.id, at: Date.now(), err };
+      pending = { id: p.id, at: p.at };
+      throw err;
     }
     return webviewGetDisplayMedia(constraints);
   };

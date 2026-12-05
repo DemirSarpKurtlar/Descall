@@ -505,6 +505,46 @@ for (const [path, args, cmd, expected] of CASES) {
   assert.ok((s.listeners.get("premium:settings-changed") || []).length === 1, "premium on() listens with the real order");
 }
 {
+  // Instant-clip WebCodecs fallback (native clip recorder unavailable): it captures through
+  // the native lane's clip entry (captureForClip, which refuses while a call share runs and
+  // never opens a picker), not through the call share's select + getDisplayMedia; a call
+  // share that later takes the host's capture slot is reported as a recorder error.
+  const s = loadShim({ responses: { premium_invoke: (a) => (a.channel === "premium:instant_clip:native-start" ? { ok: false, error: "helper missing" } : null) } });
+  const clipCalls = [];
+  const listeners = {};
+  const track = { addEventListener: (t, f) => { listeners[t] = f; } };
+  s.window.__descallNativeShare = {
+    select: () => { throw new Error("the call share's pick must not be used for a clip"); },
+    captureForClip: (id, c) => { clipCalls.push([id, c]); return Promise.resolve({ getVideoTracks: () => [track] }); },
+  };
+  let fallbackOpts = null;
+  class Fallback {
+    constructor(o) { fallbackOpts = o; }
+    async start() {
+      this.stream = await this.opts().capture({ audio: false, video: { mandatory: { chromeMediaSource: "desktop", chromeMediaSourceId: "window:42:0", maxWidth: 1280, maxHeight: 720, maxFrameRate: 30 } } });
+      this.track = this.stream.getVideoTracks()[0];
+      return { running: true };
+    }
+    opts() { return fallbackOpts; }
+    stop() {}
+  }
+  const errors = [];
+  const warn = console.warn; console.warn = () => {};
+  try {
+    const rec = new s.window.__descallNativeClip.ClipRecorder({ sourceId: "window:42:0", fallback: Fallback, onError: (e) => errors.push(e.message) });
+    await rec.start();
+    assert.equal(typeof fallbackOpts.capture, "function", "the fallback gets the native clip capture");
+    deq(clipCalls, [["window:42:0", { video: { width: { max: 1280 }, height: { max: 720 }, frameRate: { ideal: 30, max: 30 } }, audio: false }]]);
+    listeners.ended();
+    deq(errors, ["capture_ended"], "a call share that replaced the clip capture is reported");
+    rec.stop();
+    listeners.ended();
+    deq(errors, ["capture_ended"], "no report after the recorder was stopped");
+  } finally {
+    console.warn = warn;
+  }
+}
+{
   // Descall+ state pushes made before the shell's own membership check passed ("locked")
   // are sent again once the feature runs (command center / workspace hotkeys stayed dead).
   let running = [];
