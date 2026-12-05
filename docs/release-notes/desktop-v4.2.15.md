@@ -1,2 +1,3 @@
 - Dürt kartı düzeldi: DÜRT damgası kartın içinde ve düz, çizgiler kenardan taşmıyor.
 - Mağazada ürün panelinin kapat düğmesi artık pencere düğmelerinin altında kalmıyor.
+- Ekran paylaşma artık beklemiyor: seçim penceresi hemen açılıyor, önizlemeler sırayla doluyor ve paylaşım hazırlığı sen seçerken arka planda yapılıyor (eskiden yaklaşık 10 saniye bekletiyordu).
