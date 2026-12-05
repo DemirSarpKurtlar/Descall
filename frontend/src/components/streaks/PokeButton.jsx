@@ -11,8 +11,10 @@ import "../../styles/dm-streak-surfaces.css";
  * shaking button of the risk strip), "card" (streak card, full width), "reply" ("Sen de dürt"
  * on an incoming poke). While the 5 minute gap runs it shows the time left and is disabled.
  * `shake` = the minute parity (restarts B's nudge once a minute, a few runs, never infinite).
+ * `short` = the bare "Dürt" (phone today card / risk strip, drafts B + C): the name lives in the
+ * card already and a long one squeezed the text next to it; the accessible name keeps it.
  */
-export default function PokeButton({ socket, peerId, peerName = "", variant = "header", prominent = false, seenAt = 0, shake = null, onSent }) {
+export default function PokeButton({ socket, peerId, peerName = "", variant = "header", prominent = false, seenAt = 0, shake = null, short = false, onSent }) {
   const { t, locale } = useLocale();
   const { toast } = useToast();
   const left = usePokeCooldown(peerId, seenAt);
@@ -38,10 +40,10 @@ export default function PokeButton({ socket, peerId, peerName = "", variant = "h
   const label =
     variant === "reply"
       ? t("dms.poke.again")
-      : variant === "header" && !prominent
+      : short || (variant === "header" && !prominent)
         ? t("dms.poke.label")
         : t("dms.poke.labelName", names);
-  const title = waiting ? t("dms.poke.wait", { time: mmss(left) }) : label;
+  const title = waiting ? t("dms.poke.wait", { time: mmss(left) }) : short && peerName ? t("dms.poke.labelName", names) : label;
   const cls = [
     "dms-poke-btn",
     `is-${variant}`,

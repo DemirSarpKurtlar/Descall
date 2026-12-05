@@ -4,11 +4,11 @@
 import assert from "node:assert/strict";
 import {
   MILESTONES, MILESTONE_REWARDS, TIERS, tierFor, nextMilestone, prevMilestone, progressToNext,
-  liveView, rowBadge, closeToMilestone, istHour, hoursMinutes, msUntil, isPokeMessage, POKE_GAP_MS,
+  liveView, rowBadge, closeToMilestone, istHour, istYmd, hoursMinutes, msUntil, isPokeMessage, POKE_GAP_MS,
 } from "./dmStreakModel.js";
 import {
   trMilestoneDative, chipSegments, milestoneWindow, last30Days, firstWritesToday, lastOwnPokeAt,
-  pokeCooldownLeft, mmss, dayFraction, istDayStart, nameVars, todayDismissKey,
+  pokeCooldownLeft, mmss, dayFraction, istDayStart, nameVars, todayDismissKey, todayLabelLayout, trackLabelWidth,
 } from "../components/streaks/streakUi.js";
 import { sendPoke, notePokeRefused, clearPoke, lastPokeAt, _resetPokeState } from "../components/streaks/pokeState.js";
 
@@ -107,6 +107,44 @@ assert.equal(cells.filter((c) => c.s === "done").length, 12, "12 done days befor
 assert.equal(last30Days({ ...base, doneToday: true, lastDay: "2026-12-04" }, ist(21)).at(-1).s, "todayDone");
 assert.ok(todayDismissKey("p", ist(10)) === todayDismissKey("p", ist(23, 59)), "one key per Istanbul day");
 assert.notEqual(todayDismissKey("p", ist(23, 59)), todayDismissKey("p", ist(0, 1, 5)), "a new day shows the card again");
+
+// ---- today card ruler: no label ever overlaps another, all inside the track ------------------------
+{
+  const overlaps = (ls) => ls.some((a, i) => ls.some((b, j) => i < j && a.x < b.x + trackLabelWidth(b.text) && b.x < a.x + trackLabelWidth(a.text)));
+  const inside = (ls, W) => ls.every((l) => l.x >= 0 && l.x + Math.min(W, trackLabelWidth(l.text)) <= W);
+  const plain = todayLabelLayout([], 520);
+  assert.deepEqual(plain.map((l) => l.text), ["00:00", "20:00", "24:00"], "empty day: the three fixed marks");
+  assert.equal(plain.find((l) => l.k === "risk").cls, "is-risk");
+  const early = todayLabelLayout([{ k: "peer", pos: 78 / 1440, label: "Maximiliane · 01:18" }], 520);
+  assert.ok(!early.some((l) => l.text === "00:00"), "a write at 01:18 hides 00:00 instead of covering it");
+  assert.ok(early.some((l) => l.text === "Maximiliane · 01:18"));
+  const close = todayLabelLayout([{ k: "me", pos: 0.5, label: "Sen · 12:00" }, { k: "peer", pos: 0.505, label: "Elif · 12:07" }], 520);
+  assert.ok(close.some((l) => l.k === "both" && l.text === "Sen · 12:00 / Elif · 12:07" && l.cls === "is-both"), "two writes minutes apart merge");
+  const late = todayLabelLayout([{ k: "peer", pos: 21.5 / 24, label: "Elif · 21:30" }], 520);
+  assert.ok(!late.some((l) => l.text === "20:00"), "a write after 20:00 takes the 20:00 slot");
+  for (const W of [180, 260, 360, 520, 900]) {
+    for (const ps of [[0.01], [0.3, 0.32], [0.05, 0.95], [0.8, 0.84], [0.99]]) {
+      const ls = todayLabelLayout(ps.map((p, i) => ({ k: i ? "peer" : "me", pos: p, label: i ? "Konstantinopolis · 21:59" : "Sen · 09:00" })), W);
+      assert.ok(!overlaps(ls), `no overlap at ${W}px ${ps}`);
+      assert.ok(inside(ls, W), `inside the track at ${W}px ${ps}`);
+    }
+  }
+}
+
+// ---- day rollover: a view loaded last night after both wrote is open again today -------------
+assert.equal(istYmd(ist(23, 59)), "2026-12-04");
+assert.equal(istYmd(ist(0, 1, 5)), "2026-12-05", "Istanbul midnight, not UTC");
+{
+  const doneLastNight = { peerId: "p", count: 12, tier: 2, status: "alive", doneToday: true, meToday: true, peerToday: true, lastDay: "2026-12-04", nextMilestone: 14, endsAt: new Date(Date.UTC(2026, 11, 5, 21)).toISOString() };
+  const same = liveView(doneLastNight, ist(23, 30));
+  assert.equal(same.doneToday, true, "same day: still done");
+  const morning = liveView(doneLastNight, ist(9, 0, 5));
+  assert.deepEqual([morning.status, morning.doneToday, morning.meToday, morning.peerToday, morning.count], ["alive", false, false, false, 12], "next morning: today open, chain alive");
+  const evening = liveView(doneLastNight, ist(20, 30, 5));
+  assert.deepEqual([evening.status, evening.atRisk], ["risk", true], "next evening: hourglass from 20:00");
+  assert.equal(rowBadge(doneLastNight, ist(20, 30, 5)).risk, true, "list capsule turns orange too");
+  assert.equal(liveView(doneLastNight, ist(0, 1, 6)).status, "broken", "a whole day without writing still breaks it");
+}
 
 // ---- poke cooldown ------------------------------------------------------------------------------
 assert.equal(POKE_GAP_MS, 5 * 60000);

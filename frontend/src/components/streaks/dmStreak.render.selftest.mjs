@@ -149,8 +149,10 @@ has(check(render.risk({ view: risk, peerName: "Elif", timeLeft: "2 h 20 min", so
 has(check(render.risk({ view: risk, peerName: "Elif", timeLeft: "2 ч 20 мин", socket: sock, peerId: "p1" }, "ru"), "risk ru"), /12 дней/, "Russian plural");
 
 // ---- Bugünün kartı (draft C) -------------------------------------------------------------------
-const firsts = { me: null, peer: now - 3 * H };
-const today = check(render.today({ view: alive, peerName: "Elif", meName: "Deniz", firsts, now, timeLeft: "5 sa", socket: sock, peerId: "p1" }), "today");
+// Fixed clock (13:00 Istanbul, peer wrote at 10:00) so the ruler layout does not depend on when the test runs.
+const noonIst = Date.UTC(2026, 11, 4, 10);
+const firsts = { me: null, peer: noonIst - 3 * H };
+const today = check(render.today({ view: alive, peerName: "Elif", meName: "Deniz", firsts, now: noonIst, timeLeft: "5 sa", socket: sock, peerId: "p1" }), "today");
 has(today, /Bugünün kartı/, "title");
 has(today, /Sıra sende: bugün yaz/, "my turn");
 has(today, /00:00/, "day start");
@@ -159,10 +161,24 @@ has(today, /24:00/, "day end");
 has(today, /dms-today-zone/, "risk zone");
 has(today, /dms-today-mk is-peer/, "peer mark");
 has(today, /Bugün için gizle/, "hide for today");
+has(today, /Elif · 10:00/, "peer's first write on the ruler");
+assert.ok(!/translateX/.test(today), "ruler labels are placed in px, no centring transform");
+// Early writes (01:18) used to sit on top of "00:00": the clashing fixed label is left out.
+const early = check(render.today({ view: alive, peerName: "Elif", meName: "Deniz", firsts: { me: null, peer: Date.UTC(2026, 11, 3, 22, 18) }, now: noonIst, socket: sock, peerId: "p1" }), "today early");
+has(early, /Elif · 01:18/, "early write label");
+hasNot(early, />00:00</, "00:00 dropped under an early write");
+has(early, />24:00</, "24:00 kept");
 const todayPhone = check(render.today({ view: risk, peerName: "Elif", firsts: { me: null, peer: null }, now, timeLeft: "2 sa 20 dk", compact: true, socket: sock, peerId: "p1" }), "today phone");
 has(todayPhone, /is-compact/, "one line on phones");
 has(todayPhone, /Bugün 2 sa 20 dk kaldı/, "time left");
-has(todayPhone, /Elif'i dürt/, "Dürt while the friend has not written");
+has(todayPhone, /aria-label="Elif(&#x27;|')i dürt"/, "Dürt while the friend has not written (named for screen readers)");
+has(todayPhone, /dms-poke-btn-l">Dürt</, "phone today card: the bare Dürt, a long name squeezed the text");
+const stripPhone = check(render.risk({ view: risk, peerName: "Maximiliane", timeLeft: "2 sa 20 dk", socket: sock, peerId: "p1", minute: 3, compact: true }), "risk strip phone");
+has(stripPhone, /dms-risk[^"]*is-compact/, "compact strip");
+has(stripPhone, /Bugün 2 sa 20 dk kaldı/, "phone strip: the time left is the whole line (draft B)");
+hasNot(stripPhone, /00:00'da bitiyor/, "no long desktop line that was cut before the time on phones");
+has(stripPhone, /dms-poke-btn-l">Dürt</, "phone strip: bare Dürt");
+has(stripPhone, /aria-label="Maximiliane(&#x27;|')yi dürt"/, "accessible name keeps the friend");
 
 // ---- streak card (draft C dashboard) -------------------------------------------------------------
 const card = check(render.card({ view: { ...alive, meToday: true, peerToday: true, doneToday: true }, peer, me, firsts: { me: now - 2 * H, peer: now - 3 * H }, freeRestoresLeft: 1, socket: sock, now }), "card");
@@ -265,7 +281,8 @@ const live = check(render.glue({ peer, me, friends, messages: [], socket: sock }
 has(live, /dms-hchip/, "chip from the store");
 has(live, /dms-today/, "today card while today is open");
 assert.equal(render.glue({ peer: null, me, friends, messages: [], socket: sock }).includes("dms-"), false, "groups / channels pass no peer");
-store.setStreakView("p1", { ...alive, doneToday: true, meToday: true, peerToday: true });
+// Done today = lastDay is today (Istanbul); a view whose lastDay is yesterday is open again (liveView rollover).
+store.setStreakView("p1", { ...alive, doneToday: true, meToday: true, peerToday: true, lastDay: new Date(now + 3 * H).toISOString().slice(0, 10) });
 hasNot(render.glue({ peer, me, friends, messages: [], socket: sock }), /dms-today/, "no today card once today is done");
 
 // ---- no emoji anywhere, no infinite animation ----------------------------------------------------

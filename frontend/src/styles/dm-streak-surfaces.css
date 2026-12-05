@@ -100,7 +100,8 @@
   border-radius: 2px;
   background: rgba(255, 255, 255, 0.14);
 }
-:root[data-theme="light"] .dms-seg i { background: rgba(20, 24, 50, 0.12); }
+/* Unlit days only: a bare `.dms-seg i` here out-ranked `.is-lit` / `.is-today` in light themes. */
+:root[data-theme="light"] .dms-seg i:not(.is-lit):not(.is-today) { background: rgba(20, 24, 50, 0.12); }
 .dms-seg i.is-lit { background: linear-gradient(180deg, #ffc46a, #ff6a2a); }
 .dms-seg i.is-today { background: transparent; box-shadow: inset 0 0 0 1px rgba(255, 170, 70, 0.75); }
 .dms-hchip.is-risk { border-color: rgba(var(--dms-risk-rgb), 0.55); background: linear-gradient(90deg, rgba(var(--dms-risk-rgb), 0.22), var(--dms-glass)); }
@@ -422,11 +423,11 @@ html.glass-desktop .main-panel.is-floating-header .header-right .dms-poke-btn.is
 .dms-today-mk.is-me { background: var(--dms-brand); }
 .dms-today-mk.is-peer { background: #ff7a3d; }
 .dms-today-lbl { position: absolute; left: 0; right: 0; bottom: 0; height: 12px; font-size: var(--fs-11); color: var(--dms-faint); }
-.dms-today-lbl span { position: absolute; top: 0; white-space: nowrap; transform: translateX(-50%); font-variant-numeric: tabular-nums; }
-.dms-today-lbl span:first-child { transform: none; }
-.dms-today-lbl span:last-child { transform: translateX(-100%); }
+/* Positions come in px from todayLabelLayout (streakUi.js): left edges, no overlap, no transform. */
+.dms-today-lbl span { position: absolute; top: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .dms-today-lbl span.is-me { color: #aebfff; }
 .dms-today-lbl span.is-peer { color: #ffb27a; }
+.dms-today-lbl span.is-both { color: var(--dms-dim); }
 .dms-today-lbl span.is-risk { color: rgba(var(--dms-risk-rgb), 0.95); font-weight: 700; }
 :root[data-theme="light"] .dms-today-lbl span.is-me { color: #3352d4; }
 :root[data-theme="light"] .dms-today-lbl span.is-peer { color: #c2540f; }
