@@ -3262,7 +3262,7 @@ export const phrases = {
   "user": "user",
   "File": "File",
   "Group chat": "Group chat",
-  "{count} members": "{count} members",
+  "{count} members": "{count, plural, one {# member} other {# members}}",
   "Creating link…": "Creating link…",
   "Generate new link": "Generate new link",
   "Could not create invite": "Could not create invite",

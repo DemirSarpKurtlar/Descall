@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
 import { Check, Minus, Shield, UserPlus, X, Trash2 } from "../ui/Icon.jsx";
 import { useT } from "../../context/LocaleContext";
+import { channelDisplayName } from "../../lib/serverL10n.js";
 import { overridesView } from "../../lib/channelOverridesView";
 import { resolveDisplayName } from "../../lib/userProfile";
 import {
@@ -260,7 +261,7 @@ export default function ChannelPermissionsModal({ server, channel, onClose }) {
           <div>
             <h2>{t("Channel access")}</h2>
             <p className="server-modal-sub">
-              {channel?.type === "category" ? channel?.name : `#${channel?.name}`} · {t("Role or member overrides")}
+              {channel?.type === "category" ? channelDisplayName(channel) : `#${channelDisplayName(channel)}`} · {t("Role or member overrides")}
             </p>
           </div>
           <button type="button" className="icon-btn" onClick={onClose} aria-label={t("Close")}>

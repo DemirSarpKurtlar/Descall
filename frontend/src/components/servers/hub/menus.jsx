@@ -1,5 +1,6 @@
 /* 14 voice member menu, 23 folder long-press menu, 24 server long-press menu. */
 import { useLayoutEffect, useRef, useState } from "react";
+import { serverDisplayName } from "../../../lib/serverL10n.js";
 import { motion } from "framer-motion";
 import { Av, Dim, I, Layer, MenuBox, MenuItems, PRESENCE_DOT, Sheet, Sq } from "./kit";
 import { useSvh } from "./useSvh";
@@ -198,13 +199,13 @@ export function ServerLongPressMenu({ rect, server, unread, online, folders, can
     <div style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", minWidth: 0 }}>
       <Sq server={server} s={40} />
       <div style={{ minWidth: 0 }}>
-        <div style={{ fontWeight: 650, fontSize: 16, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{server?.name}</div>
+        <div style={{ fontWeight: 650, fontSize: 16, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{serverDisplayName(server)}</div>
         <div style={{ fontSize: 13, color: "var(--svh-t3)" }}>{online == null ? f("listMetaNoOnline", { members: server?.memberCount || 1 }) : f("listMeta", { members: server?.memberCount || 1, online })}</div>
       </div>
       {unread ? <span className="svh-badge" style={{ marginLeft: "auto", background: "#FF453A", color: "#fff" }}>{unread > 99 ? "99+" : unread}</span> : null}
     </div>
   );
-  return <LiftMenu rect={rect} lift={lift} items={items} onClose={onClose} label={server?.name} />;
+  return <LiftMenu rect={rect} lift={lift} items={items} onClose={onClose} label={serverDisplayName(server)} />;
 }
 
 export function FolderLongPressMenu({ rect, folder, count, allMuted, anyUnread, onClose, onRename, onColor, onMarkAllRead, onMuteAll, onUnmuteAll, onUngroup, onDelete }) {

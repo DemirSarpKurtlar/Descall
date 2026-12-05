@@ -12,6 +12,7 @@ import {
   Users,
 } from "../ui/Icon.jsx";
 import { useT } from "../../context/LocaleContext";
+import { foldTr } from "../../lib/friendFilter.js";
 import { Avatar } from "../ui/Avatar";
 import { canActOnServerMember } from "../../lib/serverPermissions";
 import { getUser } from "../../lib/storage";
@@ -59,12 +60,12 @@ export default function ServerMemberRoleAssign({
     canActOnServerMember(server, member, meId) || Boolean(meId && member && String(member.userId) === String(meId));
 
   const sortedMembers = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = foldTr(query.trim().replace(/^@/, ""));
     return [...(members || [])]
       .filter((m) => {
         if (roleFilter !== "all" && !(m.roleIds || []).includes(roleFilter)) return false;
         if (!q) return true;
-        const hay = `${m.displayName || ""} ${m.username || ""} ${m.nickname || ""}`.toLowerCase();
+        const hay = foldTr(`${m.displayName || ""} ${m.username || ""} ${m.nickname || ""}`);
         return hay.includes(q);
       })
       .sort((a, b) => {
@@ -88,12 +89,12 @@ export default function ServerMemberRoleAssign({
 
   const addCandidates = useMemo(() => {
     if (!selectedRole) return [];
-    const q = addQuery.trim().toLowerCase();
+    const q = foldTr(addQuery.trim().replace(/^@/, ""));
     return [...(members || [])]
       .filter((m) => canManageMember(m) && !(m.roleIds || []).includes(selectedRole.id))
       .filter((m) => {
         if (!q) return true;
-        const hay = `${m.displayName || ""} ${m.username || ""}`.toLowerCase();
+        const hay = foldTr(`${m.displayName || ""} ${m.username || ""}`);
         return hay.includes(q);
       })
       .slice(0, 8);

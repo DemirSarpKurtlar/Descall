@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { Camera, ImagePlus, Trash2, X } from "../ui/Icon.jsx";
 import { useT } from "../../context/LocaleContext";
+import { channelDisplayName } from "../../lib/serverL10n.js";
 import { useToast } from "../../context/ToastContext";
 import { updateServer } from "../../api/servers";
 import { hapticError, hapticSuccess } from "../../lib/fluid/haptics";
@@ -328,7 +329,7 @@ export default function ServerSettingsModal({ server, onClose, onServerUpdated, 
                   <option value="">{t("None")}</option>
                   {voiceChannels.map((ch) => (
                     <option key={ch.id} value={ch.id}>
-                      {ch.name}
+                      {channelDisplayName(ch)}
                     </option>
                   ))}
                 </select>
@@ -359,7 +360,7 @@ export default function ServerSettingsModal({ server, onClose, onServerUpdated, 
                   <option value="">{t("None")}</option>
                   {textChannels.map((ch) => (
                     <option key={ch.id} value={ch.id}>
-                      #{ch.name}
+                      #{channelDisplayName(ch)}
                     </option>
                   ))}
                 </select>
@@ -374,7 +375,7 @@ export default function ServerSettingsModal({ server, onClose, onServerUpdated, 
                   <option value="">{t("None")}</option>
                   {textChannels.map((ch) => (
                     <option key={ch.id} value={ch.id}>
-                      #{ch.name}
+                      #{channelDisplayName(ch)}
                     </option>
                   ))}
                 </select>

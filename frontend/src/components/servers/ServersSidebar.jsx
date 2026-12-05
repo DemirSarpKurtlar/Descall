@@ -14,6 +14,7 @@ import { useToast } from "../../context/ToastContext";
 import { resolveDisplayName } from "../../lib/userProfile";
 import { userTextLang } from "../../lib/userTextLang";
 import { channelDisplayName, serverDisplayName, serverNameLocale } from "../../lib/serverL10n.js";
+import { foldTr } from "../../lib/friendFilter.js";
 import { L10nMarker } from "./l10n/ServerL10nBits.jsx";
 import useEscapeClose from "../../hooks/useEscapeClose";
 import VoiceMemberContextMenu from "./VoiceMemberContextMenu";
@@ -489,10 +490,10 @@ export default function ServersSidebar({
       (serverFolders || []).map((f) => [String(f.id), { ...f, servers: [] }])
     );
     const unfiled = [];
-    const q = serverQuery.trim().toLocaleLowerCase("tr");
+    const q = foldTr(serverQuery.trim());
     for (const server of servers || []) {
       // Localized servers (draft C) are found by the original and the shown name.
-      if (q && !`${server?.name || ""} ${serverDisplayName(server)}`.toLocaleLowerCase("tr").includes(q)) continue;
+      if (q && !foldTr(`${server?.name || ""} ${serverDisplayName(server)}`).includes(q)) continue;
       const fid = server.folderId ? String(server.folderId) : null;
       if (fid && folderMap.has(fid)) {
         folderMap.get(fid).servers.push(server);
@@ -686,7 +687,7 @@ export default function ServersSidebar({
         x={serverMenu.x}
         y={serverMenu.y}
         anchorRect={serverMenu.anchorRect}
-        title={server.name}
+        title={serverDisplayName(server)}
         onClose={() => setServerMenu(null)}
       >
         <button
@@ -814,7 +815,7 @@ export default function ServersSidebar({
         x={catMenu.x}
         y={catMenu.y}
         anchorRect={catMenu.anchorRect}
-        title={node.name}
+        title={channelDisplayName(node)}
         onClose={() => setCatMenu(null)}
       >
         {canManageChannels ? (
@@ -912,7 +913,7 @@ export default function ServersSidebar({
         ) : confirm ? (
           <ConfirmLeaveDialog
             key="confirm-leave"
-            serverName={confirm.server.name}
+            serverName={serverDisplayName(confirm.server)}
             onCancel={() => setConfirm(null)}
             onConfirm={async () => {
               const server = confirm.server;
@@ -2930,7 +2931,7 @@ function ChannelFormModal({ mode, channel, defaultType = "text", parentId = null
                 .filter((c) => !isEdit || c.id !== channel?.id)
                 .map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.name}
+                    {channelDisplayName(c)}
                   </option>
                 ))}
             </select>
@@ -3043,8 +3044,8 @@ function ConfirmDeleteChannelDialog({ channel, onConfirm, onCancel }) {
   const isCategory = channel.type === "category";
   const title = isCategory ? t("Delete category") : t("Delete channel");
   const message = isCategory
-    ? t("Delete {name}? Channels inside stay, but leave this category.", { name: channel.name })
-    : t("Delete #{name}? This cannot be undone.", { name: channel.name });
+    ? t("Delete {name}? Channels inside stay, but leave this category.", { name: channelDisplayName(channel) })
+    : t("Delete #{name}? This cannot be undone.", { name: channelDisplayName(channel) });
   const confirm = async () => {
     setBusy(true);
     setError("");

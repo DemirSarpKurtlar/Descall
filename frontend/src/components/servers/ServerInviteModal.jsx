@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
 import { Link2, Copy, Check, Trash2, RefreshCw, Globe } from "../ui/Icon.jsx";
 import { useT } from "../../context/LocaleContext";
+import { serverDisplayName } from "../../lib/serverL10n.js";
 import { formatDate } from "../../i18n/format.js";
 import { getLocale } from "../../i18n/runtime.js";
 import { toPublicShareUrl } from "../../lib/referral";
@@ -158,7 +159,7 @@ export default function ServerInviteModal({ server, onClose, onServerUpdated }) 
       >
         <h3>{t("Invite people")}</h3>
         <p className="server-modal-lead">
-          {t("Share a link so friends can join {name}.", { name: server?.name || t("this server") })}
+          {t("Share a link so friends can join {name}.", { name: serverDisplayName(server) || t("this server") })}
         </p>
 
         {canInvite ? (
