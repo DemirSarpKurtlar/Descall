@@ -65,10 +65,21 @@ const OWNER_ONLY = Object.freeze(["staff"]);
 const OWNER_WATCH = Object.freeze(["games"]);
 
 /**
+ * Legacy in-memory tools removed in the Dec 2026 admin gap analysis (item 6): the whole
+ * friendship graph, the in-memory "general chat" messages and their unaudited export, the
+ * in-memory DM block, the old in-memory error log tools (Hata Kayıtları reads
+ * /error-groups) and /permissions with the retired "mod" role. They answer 410 to any admin
+ * (routes/admin.js), so no section is needed and an old client never writes an
+ * access_denied audit row for them.
+ */
+const LEGACY_REMOVED_PATH = /^\/(?:messages|export\/messages|friends\/graph|permissions|errors)(?:\/.*)?$|^\/dm\/(?:block|unblock)$/;
+
+/**
  * Path (relative to /admin or /api/admin) → section. First match wins, so
  * the more specific rules come first. Anything not listed needs "system".
  */
 const RULES = [
+  [LEGACY_REMOVED_PATH, null],
   [/^\/step-up(\/methods|\/passkey\/options)?$/, null],
   // Admin Token tab and the OpenAPI document: owner only, checked by routes/adminTokens.js.
   [/^\/(tokens|openapi\.json)(\/|$)/, null],
@@ -105,7 +116,7 @@ const RULES = [
   [/^\/feedback(\/|$)/, "feedback"],
   [/^\/perf(\/|$)/, "perf"],
   [/^\/(audit)(\/|$)/, "audit"],
-  [/^\/(errors|security-logs)(\/|$)/, "security"],
+  [/^\/security-logs(\/|$)/, "security"],
   [/^\/security(\/|$)/, "security"],
   [/^\/(credits|descoin)(\/|$)/, "casino"],
   [/^\/shop\/gifts?(\/|$)/, "casino"],
@@ -116,17 +127,40 @@ const RULES = [
   [/^\/appeals(\/|$)/, "moderation"],
   [/^\/dm(\/|$)/, "dmReview"],
   [/^\/server-review(\/|$)/, "serverReview"],
-  [/^\/(messages|export\/messages)(\/|$)/, "moderation"],
   [/^\/activity\/leaderboard$/, "topUsers"],
   [/^\/users\/[^/]+\/analytics$/, "analytics"],
   [/^\/(analytics|attribution)(\/|$)/, "analytics"],
   [/^\/(directory|users|member-pulse|activity|friends)(\/|$)/, "directory"],
 ];
 
+function cleanPath(path) {
+  return String(path || "/").split("?")[0].replace(/\/+$/, "") || "/";
+}
+
 function sectionForPath(path) {
-  const p = String(path || "/").split("?")[0].replace(/\/+$/, "") || "/";
+  const p = cleanPath(path);
   for (const [re, section] of RULES) if (re.test(p)) return section;
   return "system";
+}
+
+/**
+ * Sections needed ON TOP of sectionForPath (every one must be open). A ban or timeout
+ * taken from a report is the same sanction as the direct one (/users/:id/ban, section
+ * "moderation"), so it needs "moderation" as well as "reports" (Dec 2026 gap analysis
+ * item 3: a "reports"-only admin could ban for good, the Watch included).
+ */
+const EXTRA_RULES = [[/^\/reports\/[^/]+\/(ban|timeout)$/, ["moderation"]]];
+
+/** Every section a path needs, primary first; [] = none (step-up, owner-checked routes). */
+function sectionsForPath(path) {
+  const p = cleanPath(path);
+  const primary = sectionForPath(p);
+  const out = primary == null ? [] : [primary];
+  for (const [re, extra] of EXTRA_RULES) {
+    if (!re.test(p)) continue;
+    for (const s of extra) if (!out.includes(s)) out.push(s);
+  }
+  return out;
 }
 
 function isOwner(user, row) {
@@ -211,12 +245,13 @@ const invalidate = require("./cluster").linkInvalidate("adminPerms", invalidateL
 
 /** Express middleware for the admin router (after requireAdmin). */
 async function requireAdminSection(req, res, next) {
-  const section = sectionForPath(req.path);
-  if (section == null) return next();
+  const needed = sectionsForPath(req.path);
+  if (needed.length === 0) return next();
   try {
     const row = await loadRow(req.user.id);
     req.adminSections = sectionsFor(req.user, row);
-    if (req.adminSections.includes(section)) return next();
+    const section = needed.find((s) => !req.adminSections.includes(s));
+    if (!section) return next();
     // İşlem kaydı "Reddedilen erişim": one access_denied entry per admin + section per 10 minutes.
     try {
       require("./auditRuntime").noteDenied(req.user, section, req);
@@ -246,7 +281,9 @@ module.exports = {
   ALWAYS,
   OWNER_ONLY,
   OWNER_WATCH,
+  LEGACY_REMOVED_PATH,
   sectionForPath,
+  sectionsForPath,
   sectionsFor,
   canOpen,
   isOwner,

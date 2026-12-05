@@ -838,6 +838,7 @@ export const API_TR = {
   "Use System > Safe restart.": "Sistem > Güvenli yeniden başlat'ı kullan.",
   "Send popups to everyone from Live popup.": "Herkese popup göndermek için Canlı popup sayfasını kullan.",
   "This tool moved to System.": "Bu araç Sistem sayfasına taşındı.",
+  "This admin tool was removed.": "Bu yönetici aracı kaldırıldı.",
   "Failed to load overview.": "Genel bakış yüklenemedi.",
   "Could not check your verification code status. Try again.": "Doğrulama kodu durumun kontrol edilemedi. Tekrar dene.",
   "Write a reason (at least 3 characters).": "Bir sebep yaz (en az 3 karakter).",

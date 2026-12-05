@@ -73,6 +73,7 @@ export const API_DE = {
   "Use System > Safe restart.": "Nutze System > Sicherer Neustart.",
   "Send popups to everyone from Live popup.": "Popups an alle sendest du über Live-Popup.",
   "This tool moved to System.": "Dieses Werkzeug ist jetzt unter System.",
+  "This admin tool was removed.": "Dieses Verwaltungswerkzeug wurde entfernt.",
   "Failed to load overview.": "Die Übersicht konnte nicht geladen werden.",
   "Could not check your verification code status. Try again.": "Dein Bestätigungscode-Status konnte nicht geprüft werden. Versuche es erneut.",
   "Write a reason (at least 3 characters).": "Gib einen Grund an (mindestens 3 Zeichen).",

@@ -81,7 +81,6 @@ import {
   parseAppDate,
   formatAppDateTime,
   istanbulDayKey,
-  istanbulHour,
 } from "../../lib/datetime";
 
 function presenceStatusLabel(status, t) {
@@ -276,26 +275,8 @@ export default function AdminPanel({ socket, onClose, onAdminChanged, viewerUser
   const [userDetails, setUserDetails] = useState(null);
   const [userSessions, setUserSessions] = useState([]);
   const [userActivity, setUserActivity] = useState([]);
-  const [messages, setMessages] = useState([]);
-  const [msgQ, setMsgQ] = useState("");
   const [system, setSystem] = useState(null);
   const [snapshot, setSnapshot] = useState(null);
-  
-  // Enhanced Error Log States
-  const [errorLogs, setErrorLogs] = useState([]);
-  const [errorQ, setErrorQ] = useState("");
-  const [errorSourceFilter, setErrorSourceFilter] = useState("all");
-  const [errorUserFilter, setErrorUserFilter] = useState("all");
-  const [errorSeverityFilter, setErrorSeverityFilter] = useState("all");
-  const [errorTimeRange, setErrorTimeRange] = useState("24h");
-  const [errorSources, setErrorSources] = useState([]);
-  const [errorUsers, setErrorUsers] = useState([]);
-  const [expandedError, setExpandedError] = useState(null);
-  const [realtimeErrors, setRealtimeErrors] = useState(true);
-  const [errorStats, setErrorStats] = useState(null);
-  const [selectedErrors, setSelectedErrors] = useState(new Set());
-  const [autoRefreshErrors, setAutoRefreshErrors] = useState(true);
-  const errorLogEndRef = useRef(null);
   
   // Duyurular: live count for the menu badge (reported by AnnouncementsPage).
   const [announcementsLive, setAnnouncementsLive] = useState(0);
@@ -401,12 +382,6 @@ export default function AdminPanel({ socket, onClose, onAdminChanged, viewerUser
   const [memberPulseInvisibleCount, setMemberPulseInvisibleCount] = useState(0);
   const [memberPulseStatusCounts, setMemberPulseStatusCounts] = useState(null);
   
-  // Engagement States - User interaction stats
-  const [engagementStats, setEngagementStats] = useState(null);
-  const [engagementLoading, setEngagementLoading] = useState(false);
-  const [engagementLastUpdated, setEngagementLastUpdated] = useState(null);
-  const [engagementSubTab, setEngagementSubTab] = useState("overview"); // "overview" | "messages" | "calls"
-  
   // Growth States - User growth analytics
   const [growthData, setGrowthData] = useState([]);
   const [growthLoading, setGrowthLoading] = useState(false);
@@ -458,23 +433,9 @@ export default function AdminPanel({ socket, onClose, onAdminChanged, viewerUser
     }
   }, []);
 
-  const loadMessages = useCallback(async () => {
-    const q = msgQ ? `?q=${encodeURIComponent(msgQ)}` : "";
-    const d = await adminFetch(`/messages${q}`);
-    setMessages(d.messages || []);
-  }, [msgQ]);
-
   const loadSystem = useCallback(async () => {
     const d = await adminFetch("/system");
     setSystem(d);
-  }, []);
-
-  const loadErrors = useCallback(async () => {
-    const d = await adminFetch("/errors");
-    const logs = Array.isArray(d) ? d : Array.isArray(d?.errors) ? d.errors : [];
-    setErrorLogs(logs);
-    setErrorSources(d?.sources || []);
-    setErrorUsers(d?.usersWithErrors || []);
   }, []);
 
   const loadMemberPulse = useCallback(async () => {
@@ -538,63 +499,6 @@ export default function AdminPanel({ socket, onClose, onAdminChanged, viewerUser
       setActivityLoading(false);
     }
   }, [loadMemberPulse]);
-
-  // Load engagement stats - user interactions
-  const loadEngagement = useCallback(async () => {
-    setEngagementLoading(true);
-    try {
-      // Fetch messages for stats
-      const messagesRes = await adminFetch("/messages");
-      const allMessages = messagesRes.messages || [];
-      
-      // Fetch users for activity data
-      const usersRes = await adminFetch("/users?limit=500");
-      const allUsers = usersRes.users || [];
-      
-      // Calculate engagement stats
-      const totalMessages = allMessages.length;
-      const messagesLast24h = allMessages.filter(m => {
-        const msgDate = parseAppDate(m.timestamp);
-        return msgDate && msgDate >= new Date(Date.now() - 24 * 60 * 60 * 1000);
-      }).length;
-      
-      const messagesLast7d = allMessages.filter(m => {
-        const msgDate = parseAppDate(m.timestamp);
-        return msgDate && msgDate >= new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-      }).length;
-      
-      // Active users (sent at least one message)
-      const activeUserIds = new Set(allMessages.map(m => m.user_id || m.from));
-      const activeUsers = activeUserIds.size;
-      
-      // Most active hours
-      const hourCounts = {};
-      allMessages.forEach(m => {
-        const hour = istanbulHour(m.timestamp);
-        if (hour == null) return;
-        hourCounts[hour] = (hourCounts[hour] || 0) + 1;
-      });
-      const peakHours = Object.entries(hourCounts)
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 5)
-        .map(([hour, count]) => ({ hour: parseInt(hour), count }));
-      
-      setEngagementStats({
-        totalMessages,
-        messagesLast24h,
-        messagesLast7d,
-        activeUsers,
-        totalUsers: allUsers.length,
-        peakHours,
-        avgMessagesPerUser: allUsers.length > 0 ? (totalMessages / allUsers.length).toFixed(1) : 0
-      });
-      setEngagementLastUpdated(new Date());
-    } catch (e) {
-      console.error("[ADMIN] Failed to load engagement:", e);
-    } finally {
-      setEngagementLoading(false);
-    }
-  }, []);
 
   // Load growth data - user registration trends
   const loadGrowth = useCallback(async () => {

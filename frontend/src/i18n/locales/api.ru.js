@@ -73,6 +73,7 @@ export const API_RU = {
   "Use System > Safe restart.": "Используйте Система > Безопасный перезапуск.",
   "Send popups to everyone from Live popup.": "Всплывающие окна для всех отправляются из раздела «Живой попап».",
   "This tool moved to System.": "Этот инструмент перенесён в Систему.",
+  "This admin tool was removed.": "Этот инструмент администрирования удалён.",
   "Failed to load overview.": "Не удалось загрузить обзор.",
   "Could not check your verification code status. Try again.": "Не удалось проверить статус кода подтверждения. Попробуйте ещё раз.",
   "Write a reason (at least 3 characters).": "Укажите причину (не менее 3 символов).",

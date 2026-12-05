@@ -8,6 +8,8 @@ import { formatAppDateTime } from "../../lib/datetime";
 import AdminUserDossier from "./AdminUserDossier";
 import { AssigneeButton, CaseTimeline } from "./ReportCase.jsx";
 import BanDialog from "./BanDialog.jsx";
+import { useAdminPerms } from "./dossier/adminPerms.js";
+import { reportSanctionsAllowed } from "./dossier/dossierModel.js";
 import "../../styles/report-case.css";
 
 /** Report states the server stores (lib/userReports.js); each has an admin.reportStatus.* label. */
@@ -15,6 +17,10 @@ const REPORT_STATUSES = ["open", "actioned", "dismissed"];
 
 export default function AdminReports({ onOpenDossier, selectedUserId, onSelectUser }) {
   const { t, locale } = useLocale();
+  // A ban or timeout from a report needs "moderation" as well as "reports" (server rule,
+  // lib/adminPermissions EXTRA_RULES): without it the buttons stay visible but disabled.
+  const canSanction = reportSanctionsAllowed(useAdminPerms());
+  const noAccess = canSanction ? undefined : t("dossier.err_noAccess");
   const [status, setStatus] = useState("open");
   // 3.4.0: "" = everyone's, "me" = assigned to me, "none" = nobody works it yet.
   const [assignee, setAssignee] = useState("");
@@ -189,7 +195,8 @@ export default function AdminReports({ onOpenDossier, selectedUserId, onSelectUs
                           <button
                             type="button"
                             className="dossier-act amber"
-                            disabled={busy}
+                            disabled={busy || !canSanction}
+                            title={noAccess}
                             onClick={() =>
                               act(
                                 () => adminFetch(`/reports/${r.id}/timeout`, { method: "POST", body: JSON.stringify({ presetId: "1h" }) }),
@@ -202,7 +209,8 @@ export default function AdminReports({ onOpenDossier, selectedUserId, onSelectUs
                           <button
                             type="button"
                             className="dossier-act red"
-                            disabled={busy}
+                            disabled={busy || !canSanction}
+                            title={noAccess}
                             onClick={() => setBanFor({ group: g, report: r })}
                           >
                             <Ban size={13} /> {t("Ban")}
@@ -225,7 +233,7 @@ export default function AdminReports({ onOpenDossier, selectedUserId, onSelectUs
       )}
 
       <BanDialog
-        open={Boolean(banFor)}
+        open={Boolean(banFor) && canSanction}
         target={
           banFor
             ? {

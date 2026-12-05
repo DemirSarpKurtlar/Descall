@@ -52,7 +52,6 @@ const SUMMARIES = {
   "POST /admin/dm/{key}/view": "Read one private conversation. Body: { purpose: report|security|legal, reason (10+ chars) }. Audited.",
   "GET /admin/dm/groups": "Group chats (name, members, counts). No message text.",
   "POST /admin/dm/groups/{groupId}/view": "Read one group chat. Same rules as the DM reader.",
-  "GET /admin/messages": "Recent public channel messages (moderation view).",
   "GET /admin/server-review/servers": "Servers with metadata, filters and sorting.",
   "GET /admin/server-review/servers/{serverId}": "One server's metadata.",
   "GET /admin/server-review/servers/{serverId}/members": "Members of one server.",

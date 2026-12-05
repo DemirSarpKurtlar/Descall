@@ -55,7 +55,7 @@ enum WatchDemo {
               {"conv":"group:demo-ekip","kind":"group","title":"Ekip","initials":"E","avatarUrl":null,"presence":null,"preview":"Can: maç 21:00 de","at":"\(iso(minutesAgo: 9))"},
               {"conv":"dm:demo-mert","kind":"dm","title":"Mert Şahin","initials":"MŞ","avatarUrl":null,"presence":"idle","preview":"Tamam, yarın konuşuruz","at":"\(iso(minutesAgo: 40))","streak":{"count":47,"risk":false}},
               {"conv":"dm:demo-sn","kind":"dm","title":"Can Arslan","initials":"CA","avatarUrl":null,"presence":"dnd","preview":"Fotoğraf","at":"\(iso(minutesAgo: 300))"}
-             ],"adminSections":["overview","reports","feedback","errors","maintenance","games"]}
+             ],"adminSections":["overview","reports","moderation","feedback","errors","maintenance","games"]}
             """
         }
         if path.hasPrefix("/api/watch/thread") {

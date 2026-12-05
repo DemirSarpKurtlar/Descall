@@ -25,6 +25,7 @@ const {
   isRecentlySeen,
 } = require("../lib/adminOverview");
 const { loadSystemSettings, applySystemConfigToState } = require("../lib/systemSettings");
+const { createCachedLoader } = require("../lib/dbLoad/cachedLoader");
 
 const ROSTER_LIMIT = 20;
 const QUERY_MS = 5000;
@@ -96,6 +97,111 @@ function enrichDbRow(u, liveIds, onlineById) {
   };
 }
 
+/**
+ * The database part of Genel Bakış (14 reads). The panel refreshes it every 20 s and on
+ * presence changes, so many admins / tabs share ONE build for OVERVIEW_TTL_MS (single
+ * flight, Dec 2026 gap analysis item 7); live presence, memory and the error counter are
+ * read per request. Off under NODE_ENV=test like the other caches.
+ */
+async function loadOverviewDb() {
+  const since = new Date(Date.now() - 8 * 24 * 3600_000).toISOString();
+  const emptyInbox = { openCount: 0, uniqueTargets: 0, autoOpenUserId: null, hotTargets: [] };
+  const emptyAudit = { data: [], error: { message: "timeout" } };
+  let [joinedRes, activeRes, signupRes, feedbackRes, inbox, durable, auditRes, dbOnline, settings, feedbackActiveRes] = await Promise.all([
+    withTimeout(
+      supabase.from("users").select(JOINED_COLS).order("created_at", { ascending: false }).limit(ROSTER_LIMIT),
+      QUERY_MS,
+      { error: { message: "timeout" } }
+    ),
+    withTimeout(
+      supabase.from("users").select(ACTIVE_COLS).not("last_seen", "is", null).order("last_seen", { ascending: false }).limit(ROSTER_LIMIT),
+      QUERY_MS,
+      { error: { message: "timeout" } }
+    ),
+    withTimeout(
+      supabase.from("users").select("created_at, signup_at").gte("created_at", since),
+      QUERY_MS,
+      { error: { message: "timeout" } }
+    ),
+    withTimeout(
+      supabase.from("user_feedback").select("id", { count: "exact", head: true }).eq("status", "new"),
+      QUERY_MS,
+      { count: 0, error: { message: "timeout" } }
+    ),
+    withTimeout(reports.summarizeInbox().catch(() => emptyInbox), QUERY_MS, emptyInbox),
+    fetchDurableAdminCounts(supabase, { timeoutMs: QUERY_MS }),
+    withTimeout(
+      supabase
+        .from("moderation_actions")
+        .select("id, action_type, target_user_id, actor_user_id, created_at")
+        .order("created_at", { ascending: false })
+        .limit(8),
+      QUERY_MS,
+      emptyAudit
+    ),
+    fetchRecentOnlineRows(supabase, { timeoutMs: QUERY_MS }),
+    loadSystemSettings(supabase, { timeoutMs: QUERY_MS }),
+    // Genel Bakış › Yapılacaklar: the feedback an admin is working on (3.1).
+    withTimeout(
+      supabase
+        .from("user_feedback")
+        .select("id, username, category, priority, message", { count: "exact" })
+        .eq("status", "in_progress")
+        .order("updated_at", { ascending: false })
+        .limit(1),
+      QUERY_MS,
+      { data: [], count: 0, error: { message: "timeout" } }
+    ),
+  ]);
+  const durableAudit = await withTimeout(adminAuditStore.list({ limit: 8 }), QUERY_MS, null);
+
+  if (joinedRes.error && isMissingColumnError(joinedRes.error)) {
+    joinedRes = await withTimeout(
+      supabase.from("users").select(JOINED_COLS_BASE).order("created_at", { ascending: false }).limit(ROSTER_LIMIT),
+      QUERY_MS,
+      { error: { message: "timeout" } }
+    );
+  }
+  if (joinedRes.error && isMissingColumnError(joinedRes.error)) {
+    joinedRes = await withTimeout(
+      supabase
+        .from("users")
+        .select(JOINED_COLS_FALLBACK)
+        .order("created_at", { ascending: false })
+        .limit(ROSTER_LIMIT),
+      QUERY_MS,
+      { error: { message: "timeout" } }
+    );
+  }
+  const out = { joinedRes, activeRes, signupRes, feedbackRes, inbox, durable, auditRes, dbOnline, settings, feedbackActiveRes, durableAudit };
+  // Every core read failed (database down or the breaker open): do not keep this for the
+  // TTL; a copy from the last few minutes answers instead when there is one.
+  if (joinedRes.error && activeRes.error && signupRes.error) {
+    const err = new Error("overview reads failed");
+    err.partial = out;
+    throw err;
+  }
+  return out;
+}
+
+const OVERVIEW_TTL_MS = process.env.NODE_ENV === "test" ? 0 : 25 * 1000;
+const overviewCache = createCachedLoader({
+  name: "adminOverview",
+  ttlMs: OVERVIEW_TTL_MS,
+  staleMs: process.env.NODE_ENV === "test" ? 0 : 5 * 60 * 1000,
+  max: 2,
+  load: () => loadOverviewDb(),
+});
+
+async function loadOverviewDbCached() {
+  try {
+    return await overviewCache.get("all");
+  } catch (err) {
+    if (err?.partial) return err.partial;
+    throw err;
+  }
+}
+
 /** Drop per-person / per-entry details of sections the viewer cannot open. */
 function withoutClosedSections(body, canSee) {
   if (!canSee("reports")) body.safety = { ...body.safety, hotTargets: [], autoOpenUserId: null };
@@ -114,77 +220,11 @@ router.get("/overview", async (req, res) => {
     const hourAgo = Date.now() - 60 * 60 * 1000;
     const errorsLastHour = countSince(state.serverErrorLog || [], hourAgo, "at");
 
-    const since = new Date(Date.now() - 8 * 24 * 3600_000).toISOString();
-    const nowIso = new Date().toISOString();
-    const emptyInbox = { openCount: 0, uniqueTargets: 0, autoOpenUserId: null, hotTargets: [] };
-    const emptyAudit = { data: [], error: { message: "timeout" } };
-    let [joinedRes, activeRes, signupRes, feedbackRes, inbox, durable, auditRes, dbOnline, settings, feedbackActiveRes] = await Promise.all([
-      withTimeout(
-        supabase.from("users").select(JOINED_COLS).order("created_at", { ascending: false }).limit(ROSTER_LIMIT),
-        QUERY_MS,
-        { error: { message: "timeout" } }
-      ),
-      withTimeout(
-        supabase.from("users").select(ACTIVE_COLS).not("last_seen", "is", null).order("last_seen", { ascending: false }).limit(ROSTER_LIMIT),
-        QUERY_MS,
-        { error: { message: "timeout" } }
-      ),
-      withTimeout(
-        supabase.from("users").select("created_at, signup_at").gte("created_at", since),
-        QUERY_MS,
-        { error: { message: "timeout" } }
-      ),
-      withTimeout(
-        supabase.from("user_feedback").select("id", { count: "exact", head: true }).eq("status", "new"),
-        QUERY_MS,
-        { count: 0, error: { message: "timeout" } }
-      ),
-      withTimeout(reports.summarizeInbox().catch(() => emptyInbox), QUERY_MS, emptyInbox),
-      fetchDurableAdminCounts(supabase, { timeoutMs: QUERY_MS }),
-      withTimeout(
-        supabase
-          .from("moderation_actions")
-          .select("id, action_type, target_user_id, actor_user_id, created_at")
-          .order("created_at", { ascending: false })
-          .limit(8),
-        QUERY_MS,
-        emptyAudit
-      ),
-      fetchRecentOnlineRows(supabase, { timeoutMs: QUERY_MS }),
-      loadSystemSettings(supabase, { timeoutMs: QUERY_MS }),
-      // Genel Bakış › Yapılacaklar: the feedback an admin is working on (3.1).
-      withTimeout(
-        supabase
-          .from("user_feedback")
-          .select("id, username, category, priority, message", { count: "exact" })
-          .eq("status", "in_progress")
-          .order("updated_at", { ascending: false })
-          .limit(1),
-        QUERY_MS,
-        { data: [], count: 0, error: { message: "timeout" } }
-      ),
-    ]);
+    const db = await loadOverviewDbCached();
+    const { joinedRes, activeRes, signupRes, feedbackRes, inbox, durable, auditRes, dbOnline, settings, feedbackActiveRes, durableAudit } = db;
     applySystemConfigToState(state, settings.config);
-    const durableAudit = await withTimeout(adminAuditStore.list({ limit: 8 }), QUERY_MS, null);
+    const nowIso = new Date().toISOString();
 
-    if (joinedRes.error && isMissingColumnError(joinedRes.error)) {
-      joinedRes = await withTimeout(
-        supabase.from("users").select(JOINED_COLS_BASE).order("created_at", { ascending: false }).limit(ROSTER_LIMIT),
-        QUERY_MS,
-        { error: { message: "timeout" } }
-      );
-    }
-    if (joinedRes.error && isMissingColumnError(joinedRes.error)) {
-      joinedRes = await withTimeout(
-        supabase
-          .from("users")
-          .select(JOINED_COLS_FALLBACK)
-          .order("created_at", { ascending: false })
-          .limit(ROSTER_LIMIT),
-        QUERY_MS,
-        { error: { message: "timeout" } }
-      );
-    }
     const joinedRows = queryRows(joinedRes, "newly-joined");
     const activeRows = queryRows(activeRes, "recently-active");
 
@@ -302,3 +342,6 @@ router.get("/overview", async (req, res) => {
 });
 
 module.exports = router;
+module.exports.loadOverviewDb = loadOverviewDb;
+module.exports.overviewCache = overviewCache;
+module.exports.OVERVIEW_TTL_MS = OVERVIEW_TTL_MS;
