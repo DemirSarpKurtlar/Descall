@@ -211,7 +211,8 @@ export const SHOP2_ES = {
     "wishlist_remove": "Quitaste {name} de la lista de deseos",
     "lock": "Bloqueaste {name} en el escaparate",
     "unlock": "Desbloqueaste {name}",
-    "outfit_apply": "Te pusiste un look guardado"
+    "outfit_apply": "Te pusiste un look guardado",
+    "look_apply": "Actualizaste tu look"
   },
   "sets": {
     "switch": "Sets",
