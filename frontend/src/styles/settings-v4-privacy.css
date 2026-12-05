@@ -797,8 +797,10 @@
   margin: 0 16px 14px;
 }
 
+/* Segments grow from their label width (basis auto, not 0): equal thirds cut "Servermitglied" /
+   "Участник сервера" to "Servermitgl..." on a 390 px phone while "Freund" had room to spare. */
 .s4g-pv-seg button {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
   padding: 0 6px;
   overflow: hidden;

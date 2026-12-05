@@ -255,6 +255,11 @@ html[data-theme="light"] .s4v-t-soft { background: rgba(20, 30, 80, 0.05); }
   overflow: hidden;
 }
 .s4v-st-f .s4v-lvl { flex: 1; min-width: 0; }
+/* The tile foot text keeps at least 64 px next to its status chip; when the chip is long
+   ("Nicht gefunden", "Не найдено") the chip drops under it instead of squeezing the text to
+   45 px, where "Lautstärke 100 %" was cut mid-word to "Lautstär". */
+.s4v-st-f { flex-wrap: wrap; row-gap: 4px; }
+.s4v-st-f small { flex: 1 1 64px; }
 
 /* ── Cards ── */
 .s4v-grid {
