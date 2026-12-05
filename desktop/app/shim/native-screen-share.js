@@ -207,7 +207,28 @@
     return set[id] || set.en;
   }
 
-  const internals = { RingReader, buildRequest, pickLane, parseWake, noticeText, NOTICES, OFF, RING_MAGIC, RING_VERSION, FLAG_AUDIO, FLAG_HDR };
+  /*
+   * Picker tiles (4.2.15). The source list comes without thumbnails so the picker opens at
+   * once (capturing every window first took seconds); each tile starts with a blank picture
+   * that names its source, and the live refresh below fills the tiles the picker shows,
+   * first ones first.
+   */
+  const THUMB_GROUP = 4; // descall-capture picker::THUMB_WORKERS: one group = one parallel round
+  const PLACEHOLDER_PREFIX = "data:image/svg+xml;charset=utf-8,";
+  /** Blank 16:10 picture whose URL is unique to the source (identifies the tile's <img>). */
+  function placeholderFor(id) {
+    const safe = String(id).replace(/[^\w:.-]/g, "");
+    return `${PLACEHOLDER_PREFIX}${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" data-source="${safe}"/>`)}`;
+  }
+  const isPlaceholder = (url) => typeof url === "string" && url.startsWith(PLACEHOLDER_PREFIX);
+  /** Ids in groups of `size`, the order the tiles appear in. */
+  function thumbGroups(ids, size = THUMB_GROUP) {
+    const out = [];
+    for (let i = 0; i < ids.length; i += size) out.push(ids.slice(i, i + size));
+    return out;
+  }
+
+  const internals = { RingReader, buildRequest, pickLane, parseWake, noticeText, placeholderFor, isPlaceholder, thumbGroups, NOTICES, OFF, RING_MAGIC, RING_VERSION, FLAG_AUDIO, FLAG_HDR, THUMB_GROUP };
   try { globalThis.__descallNativeShareInternals = internals; } catch (_) { /* ignore */ }
   if (typeof module === "object" && module && module.exports) module.exports = internals;
 
@@ -602,9 +623,18 @@
     supported: Boolean(wv) && hasVideoFrame && isMainWebview(),
     lane: null,
     async getSources() {
-      const list = await invoke("screen_sources", { thumbnails: true }).catch(() => []);
-      live.track(list);
-      return list;
+      // No thumbnails here: the picker opens now and live fills its tiles (see `live`).
+      const list = await invoke("screen_sources", { thumbnails: false }).catch(() => []);
+      const used = new Set();
+      const out = (Array.isArray(list) ? list : []).map((src) => {
+        if (!src || typeof src.id !== "string") return src;
+        let url = src.thumbnailDataURL || live.latest.get(src.id) || "";
+        if (!url || used.has(url)) url = placeholderFor(src.id);
+        used.add(url);
+        return { ...src, thumbnailDataURL: url };
+      });
+      live.track(out);
+      return out;
     },
     select(id) {
       if (typeof id !== "string" || !/^(screen|window):[\w:.-]+$/.test(id)) return Promise.resolve(false);
@@ -637,27 +667,49 @@
   };
 
   /*
-   * Live thumbnails without touching the picker: while an <img> showing one of our
-   * thumbnails is in the document, refresh those tiles about once a second and swap the
-   * src in place. Stops by itself when the picker closes.
+   * Live thumbnails without touching the picker: while an <img> showing one of our tile
+   * pictures is in the document, fill and refresh those tiles and swap the src in place.
+   * The first round runs right after the list returns (the picker renders in the same task),
+   * tiles that have no picture yet go first in groups of THUMB_GROUP so they appear as they
+   * are captured, then every tile refreshes about once a second. Stops by itself when the
+   * picker closes.
    */
   const live = {
-    byUrl: new Map(), // data URL -> source id
+    ids: new Map(), // tile picture URL (placeholder or thumbnail) -> source id
+    latest: new Map(), // source id -> newest thumbnail URL
     timer: null,
+    running: false,
+    again: false,
+    waits: 0, // rounds without a tile in the document (the picker is about to render)
+    rounds: 0, // rounds since the list arrived
     track(list) {
-      this.byUrl.clear();
-      for (const s of list || []) if (s && s.thumbnailDataURL) this.byUrl.set(s.thumbnailDataURL, s.id);
-      if (!this.timer && this.byUrl.size) this.timer = setTimeout(() => this.tick(), 1000);
+      const keep = new Set();
+      for (const s of list || []) {
+        if (!s || typeof s.id !== "string") continue;
+        keep.add(s.id);
+        if (s.thumbnailDataURL) {
+          this.ids.set(s.thumbnailDataURL, s.id);
+          if (!isPlaceholder(s.thumbnailDataURL)) this.latest.set(s.id, s.thumbnailDataURL);
+        }
+      }
+      for (const id of [...this.latest.keys()]) if (!keep.has(id)) this.latest.delete(id);
+      this.waits = 0;
+      this.rounds = 0;
+      this.schedule(0);
     },
-    async tick() {
-      this.timer = null;
-      const imgs = Array.from(document.images).filter((i) => this.byUrl.has(i.src));
-      if (!imgs.length) { this.byUrl.clear(); return; }
-      const ids = [...new Set(imgs.map((i) => this.byUrl.get(i.src)))];
-      const fresh = await invoke("screen_thumbnails", { ids }).catch(() => []);
-      const byId = new Map((fresh || []).map((t) => [t.id, t]));
-      for (const img of imgs) {
-        const t = byId.get(this.byUrl.get(img.src));
+    schedule(ms) {
+      if (this.running) { this.again = true; return; }
+      if (this.timer) { if (ms > 0) return; clearTimeout(this.timer); }
+      this.timer = setTimeout(() => this.tick(), ms);
+    },
+    tiles() {
+      return Array.from(document.images).filter((i) => this.ids.has(i.src));
+    },
+    apply(list) {
+      const byId = new Map((list || []).map((t) => [t.id, t]));
+      for (const img of this.tiles()) {
+        const id = this.ids.get(img.src);
+        const t = byId.get(id);
         if (!t) continue;
         if (!t.alive) {
           // The window closed while the picker is open: dim the tile and take it out of the
@@ -667,13 +719,51 @@
           if (tile) { tile.disabled = true; tile.setAttribute("aria-disabled", "true"); }
           continue;
         }
-        if (t.thumbnailDataURL && t.thumbnailDataURL !== img.src) {
-          this.byUrl.set(t.thumbnailDataURL, t.id);
-          this.byUrl.delete(img.src);
-          img.src = t.thumbnailDataURL;
+        const url = t.thumbnailDataURL;
+        if (!url) continue; // not answering this round: keep what the tile shows
+        this.latest.set(id, url);
+        if (url !== img.src) {
+          const old = img.src;
+          this.ids.set(url, id);
+          img.src = url;
+          if (!isPlaceholder(old)) this.ids.delete(old);
         }
       }
-      if (document.images.length) this.timer = setTimeout(() => this.tick(), 1000);
+    },
+    async tick() {
+      this.timer = null;
+      const imgs = this.tiles();
+      if (!imgs.length) {
+        if (this.ids.size && this.waits < 10) { this.waits += 1; this.timer = setTimeout(() => this.tick(), 100); return; }
+        this.ids.clear();
+        return;
+      }
+      this.waits = 0;
+      this.running = true;
+      try {
+        // A tile re-rendered with its placeholder (tab switch, refresh): newest picture now.
+        for (const img of imgs) {
+          const id = this.ids.get(img.src);
+          const have = this.latest.get(id);
+          if (have && have !== img.src && isPlaceholder(img.src)) { this.ids.set(have, id); img.src = have; }
+        }
+        const ids = [...new Set(this.tiles().map((i) => this.ids.get(i.src)))];
+        const empty = ids.filter((id) => !this.latest.has(id));
+        const rest = ids.filter((id) => this.latest.has(id));
+        for (const group of thumbGroups(empty)) {
+          this.apply(await invoke("screen_thumbnails", { ids: group }).catch(() => []));
+        }
+        if (rest.length) this.apply(await invoke("screen_thumbnails", { ids: rest }).catch(() => []));
+      } finally {
+        this.running = false;
+      }
+      if (!document.images.length && !this.again) return;
+      // Tiles still blank (a window that did not answer yet): ask again soon, for a while.
+      this.rounds += 1;
+      const waiting = this.rounds < 8 && this.tiles().some((i) => isPlaceholder(i.src));
+      const next = this.again ? 0 : waiting ? 250 : 1000;
+      this.again = false;
+      this.timer = setTimeout(() => this.tick(), next);
     },
   };
 

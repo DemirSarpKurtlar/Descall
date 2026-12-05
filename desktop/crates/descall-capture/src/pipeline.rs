@@ -141,9 +141,31 @@ struct Gpu {
     fixed: Option<(u32, u32)>,
 }
 
+/// A device created ahead of the share (capture helper, while it waits for its job).
+static WARM_DEVICE: std::sync::OnceLock<Mutex<Option<D3d>>> = std::sync::OnceLock::new();
+
+/// Create the D3D device for the next share on a background thread. Device creation loads
+/// the GPU driver's user-mode DLLs (hundreds of ms on a cold process); the capture helper
+/// calls this while it waits for its job.
+pub fn prewarm_device() {
+    let _ = std::thread::Builder::new().name("descall-d3d-warm".into()).spawn(|| {
+        crate::imaging::ensure_com();
+        WARM_DEVICE.get_or_init(|| Mutex::new(D3d::new().ok()));
+    });
+}
+
+/// The pre-created device (waits if its creation is still running), else a new one.
+fn take_device() -> crate::Result<D3d> {
+    let warm = WARM_DEVICE.get_or_init(|| Mutex::new(None)).lock().ok().and_then(|mut g| g.take());
+    match warm {
+        Some(d) => Ok(d),
+        None => D3d::new(),
+    }
+}
+
 /// Start a share. `ring`'s box must be at least the request's quality box.
 pub fn start(req: ShareRequest, ring: Arc<Mutex<RingWriter>>, sink: Arc<dyn Sink>) -> crate::Result<Share> {
-    let d3d = Arc::new(D3d::new()?);
+    let d3d = Arc::new(take_device()?);
     let adapter = d3d.adapter.clone();
     // Monitor: HDR if that monitor is. Window: FP16 whenever any monitor is HDR, with the
     // curve following the monitor the window is on (passthrough on SDR monitors).

@@ -19,7 +19,7 @@
 //! Never whole-system loopback: that is the 3.7.33 echo (viewers hear the call back). If
 //! the process loopback cannot start, the share is video-only (lane L2).
 //!
-//! Portable modules (presets, ring, tonemap, audio, stats, bridge, encode, proctree, caps)
+//! Portable modules (presets, ring, tonemap, audio, stats, bridge, encode, proctree, caps, picker)
 //! build and unit-test on any host; everything touching Windows is `cfg(windows)`.
 //! [`host::ShareHost`] is the whole lifecycle behind a small sink trait, so the Tauri
 //! commands are thin wrappers and the bench drives exactly the production code.
@@ -31,6 +31,7 @@ pub mod encode;
 pub mod ending;
 pub mod helper_proto;
 pub mod pacer;
+pub mod picker;
 pub mod presets;
 pub mod proctree;
 pub mod ring;

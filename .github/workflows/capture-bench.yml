@@ -18,6 +18,7 @@ on:
       - "desktop/crates/descall-capture/**"
       - "desktop/tools/**"
       - "desktop/app/shim/native-screen-share.js"
+      - "desktop/app/src-tauri/src/commands/screen.rs"
       - ".github/workflows/capture-bench.yml"
 
 permissions:
