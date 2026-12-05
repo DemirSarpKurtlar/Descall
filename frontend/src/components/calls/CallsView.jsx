@@ -24,6 +24,7 @@ import { resolveDisplayName } from "../../lib/userProfile";
 import { intlLocaleTag } from "../../lib/datetime";
 import { getLocale } from "../../i18n/runtime";
 import { getPresenceStatus } from "../../lib/presence";
+import { quickDialFriends } from "../../lib/callsQuickDial";
 import { useT } from "../../context/LocaleContext";
 import { ConversationListSkeleton } from "../ui/Skeleton";
 import EmptyState from "../ui/EmptyState";
@@ -255,15 +256,12 @@ export default function CallsView({
     return () => socket.off("calls:updated", onUpdated);
   }, [socket, meId, friends, groups, refresh]);
 
-  const onlineFriends = useMemo(() => {
-    const list = Array.isArray(friends) ? friends : [];
-    return list
-      .filter((f) => {
-        const st = getPresenceStatus(onlineUsers, f.id);
-        return st && st !== "offline" && st !== "invisible";
-      })
-      .slice(0, 12);
-  }, [friends, onlineUsers]);
+  // The strip shows at most QUICK_DIAL_MAX cards; the "{count} online" label
+  // is the real number of friends online (it read "12 online" with 200 up).
+  const { onlineFriends, onlineCount } = useMemo(
+    () => quickDialFriends(friends, (id) => getPresenceStatus(onlineUsers, id)),
+    [friends, onlineUsers]
+  );
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -335,7 +333,7 @@ export default function CallsView({
           <div className="calls-section-head">
             <Users size={14} />
             <span>{t("Quick dial")}</span>
-            <em>{t("{count} online", { count: onlineFriends.length })}</em>
+            <em>{t("{count} online", { count: onlineCount })}</em>
           </div>
           <div className="calls-quick-dial">
             {onlineFriends.map((friend) => {
