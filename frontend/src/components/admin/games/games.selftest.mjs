@@ -213,4 +213,7 @@ for (const s of sources) {
   assert.ok(!emoji.test(s.replace(/[♠-♧]/g, "")), "no emoji");
 }
 
+// Night bug hunt (Dec 2026): the "Ctrl K" hint showed on phones and tablets, where it does nothing.
+assert.match(css, /@media \(hover: none\), \(pointer: coarse\), \(max-width: 560px\) \{ \.agm-search kbd \{ display: none; \} \}/, "no shortcut hint on touch");
+
 console.log("games selftest ok");

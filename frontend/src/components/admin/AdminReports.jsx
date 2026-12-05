@@ -10,6 +10,9 @@ import { AssigneeButton, CaseTimeline } from "./ReportCase.jsx";
 import BanDialog from "./BanDialog.jsx";
 import "../../styles/report-case.css";
 
+/** Report states the server stores (lib/userReports.js); each has an admin.reportStatus.* label. */
+const REPORT_STATUSES = ["open", "actioned", "dismissed"];
+
 export default function AdminReports({ onOpenDossier, selectedUserId, onSelectUser }) {
   const { t, locale } = useLocale();
   const [status, setStatus] = useState("open");
@@ -206,7 +209,7 @@ export default function AdminReports({ onOpenDossier, selectedUserId, onSelectUs
                           </button>
                         </div>
                       ) : (
-                        <span className={`st ${r.status}`}>{r.status}</span>
+                        <span className={`st ${r.status}`}>{REPORT_STATUSES.includes(r.status) ? t(`admin.reportStatus.${r.status}`) : r.status}</span>
                       )}
                     </li>
                   ))}

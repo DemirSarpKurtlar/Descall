@@ -441,7 +441,18 @@ export default function AdminAudit({ socket, onGoto, initialQuery = null }) {
         me={me?.id}
       />
 
-      <KpiRow kpis={kpis} loading={summary.loading} t={t} locale={locale} onDrill={drill} />
+      <KpiRow
+        kpis={kpis}
+        loading={summary.loading}
+        error={summary.err || (!summary.loading && !kpis ? t("auditLog.kpi.failed") : "")}
+        t={t}
+        locale={locale}
+        onDrill={drill}
+        onRetry={() => {
+          setSummary((s) => ({ ...s, loading: !s.data, err: "" }));
+          loadSummary(true);
+        }}
+      />
 
       <div className="alg-bgrid">
         <ActivityChart

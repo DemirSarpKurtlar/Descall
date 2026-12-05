@@ -109,26 +109,37 @@ export default function AdminUserDossier({ userId, onRefreshInbox, highlightRepo
   }, []);
   useEffect(() => () => clearTimeout(toastTimer.current), []);
 
+  // Only the newest request may fill the page: switching from one account to another while the
+  // first summary is still loading must never show (and act on) the first account under the
+  // second one's selection, because every action targets identity.id of the loaded summary.
+  const loadSeq = useRef(0);
   const load = useCallback(async () => {
     if (!userId) return;
+    const seq = ++loadSeq.current;
     setLoading(true);
     setError("");
     try {
       const data = await adminFetch(`/people/${enc(userId)}/dossier`);
+      if (seq !== loadSeq.current) return;
       setDossier(data);
       setNotes((n) => ({ ...n, ready: data?.notes?.ready ?? null, list: data?.notes?.ready === false ? [] : n.list.length && n.userId === userId ? n.list : data?.notes?.latest || [], userId }));
     } catch (err) {
+      if (seq !== loadSeq.current) return;
       setError(err.message || t("admin.dossierLoadError"));
       setDossier(null);
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
   }, [userId, t]);
 
   useEffect(() => {
     setTab("overview");
     setAction(null);
+    setLensOpen(false);
+    setMoreOpen(false);
     setNotes({ ready: null, list: [], error: "" });
+    // The previous account's summary is not this account's: show the skeleton until it loads.
+    setDossier(null);
     load().catch(() => {});
   }, [userId]); // eslint-disable-line react-hooks/exhaustive-deps
 

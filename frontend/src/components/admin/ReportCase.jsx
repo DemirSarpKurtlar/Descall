@@ -10,6 +10,7 @@ import { adminFetch } from "../../api/adminHttp";
 import GlassActionMenu from "../ui/GlassActionMenu";
 import { MessageSquare, UserCheck, UserMinus, Users, ChevronDown, RefreshCw } from "../ui/Icon.jsx";
 import { formatAppDateTime } from "../../lib/datetime";
+import { getUser } from "../../lib/storage";
 
 let assigneesCache = null;
 async function loadAssignees() {
@@ -42,9 +43,12 @@ export function AssigneeButton({ group, t, onChanged }) {
     }
   };
 
-  const others = list.filter((a) => a.id !== group.assigneeId);
+  const meId = getUser()?.id || null;
+  const mine = Boolean(meId && group.assigneeId === meId);
+  // "Bana ata" only when the case is not already mine; the list never repeats me either.
+  const others = list.filter((a) => a.id !== group.assigneeId && a.id !== meId);
   const sections = [
-    [{ id: "me", label: t("admin.caseAssignMe"), icon: UserCheck, onSelect: () => assign("me") }],
+    mine ? [] : [{ id: "me", label: t("admin.caseAssignMe"), icon: UserCheck, onSelect: () => assign("me") }],
     others.map((a) => ({ id: a.id, label: a.displayName ? `${a.displayName} (@${a.username})` : `@${a.username}`, icon: Users, onSelect: () => assign(a.id) })),
     group.assigneeId ? [{ id: "none", label: t("admin.caseUnassign"), icon: UserMinus, danger: true, onSelect: () => assign(null) }] : [],
   ].filter((s) => s.length);
@@ -76,11 +80,15 @@ export function CaseTimeline({ targetId, latestReportId, t, locale }) {
   const [data, setData] = useState(null);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
+  const sending = useRef(false);
   const [err, setErr] = useState("");
 
   const load = useCallback(() => {
     adminFetch(`/reports/target/${encodeURIComponent(targetId)}/notes`)
-      .then((d) => setData({ notes: d?.notes || [], available: d?.available !== false }))
+      .then((d) => {
+        setErr("");
+        setData({ notes: d?.notes || [], available: d?.available !== false });
+      })
       .catch((e) => setErr(e?.message || t("admin.caseNotesFailed")));
   }, [targetId, t]);
 
@@ -90,7 +98,9 @@ export function CaseTimeline({ targetId, latestReportId, t, locale }) {
 
   const add = async () => {
     const body = draft.trim();
-    if (!body) return;
+    // Ctrl / Cmd + Enter reaches add() while the button is disabled: one note per send.
+    if (!body || sending.current) return;
+    sending.current = true;
     setBusy(true);
     setErr("");
     try {
@@ -103,6 +113,7 @@ export function CaseTimeline({ targetId, latestReportId, t, locale }) {
     } catch (e) {
       setErr(e?.message || t("admin.caseNoteFailed"));
     } finally {
+      sending.current = false;
       setBusy(false);
     }
   };

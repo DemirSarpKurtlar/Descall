@@ -313,5 +313,15 @@ assert.match(css, /html\.glass-desktop \.dsr-dlg:focus-visible \{ outline: none;
 assert.match(css, /html\.glass-desktop :is\(\.dsr, \.dsr-page, \.dsr-scrim, \.dsr-menu\) :is\(button, input, textarea, select, a\):focus-visible/, "brand focus ring wins over the glass-desktop default");
 assert.match(css, /@media \(max-width: 560px\)[\s\S]*min-height: 44px/, "phone touch targets");
 assert.ok(!/\.dossier-/.test(rd("../../../styles/admin-glass.css")), "old dossier rules removed");
+// Night bug hunt (Dec 2026): opening account B while A's summary was still loading kept A on
+// screen (A's late answer even replaced B's), and every action of that page targets
+// identity.id of the loaded summary, so "Yasakla" could hit A under B's selection.
+{
+  const load = page.slice(page.indexOf("const load = useCallback"), page.indexOf("const refresh = useCallback"));
+  assert.match(load, /const seq = \+\+loadSeq\.current;/, "each summary request is numbered");
+  assert.match(load, /if \(seq !== loadSeq\.current\) return;\s*setDossier\(data\)/, "a stale answer never fills the page");
+  assert.match(load, /\}, \[userId\]\);/, "the summary reloads when the account changes");
+  assert.match(load, /setDossier\(null\);\s*load\(\)/, "the previous account's summary is cleared on switch");
+}
 
 console.log("dossier.selftest: ok");

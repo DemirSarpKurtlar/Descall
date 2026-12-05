@@ -1066,7 +1066,13 @@ export default function AdminServerReview({ canBan = false, onOpenPerson, initia
         {kpis.map(([key, value, Icon, tone]) => (
           <div key={key} className={`asr-kpi ${tone}`}>
             <span><Icon size={13} /> {t(`serverReview.${key}`)}</span>
-            {value == null ? <span className="asr-skel asr-skel-num" /> : <b className="tnum">{formatNumber(value, locale)}</b>}
+            {value != null ? (
+              <b className="tnum">{formatNumber(value, locale)}</b>
+            ) : loading ? (
+              <span className="asr-skel asr-skel-num" />
+            ) : (
+              <b className="tnum" aria-hidden="true">–</b>
+            )}
           </div>
         ))}
       </div>
@@ -1104,7 +1110,7 @@ export default function AdminServerReview({ canBan = false, onOpenPerson, initia
         <div className="asr-list-pane">
           {loading && !data ? (
             <ListSkeleton count={7} />
-          ) : servers.length === 0 ? (
+          ) : !data && error ? null : servers.length === 0 ? (
             <div className="asr-empty">
               <Server size={28} />
               <strong>{t("serverReview.emptyTitle")}</strong>
