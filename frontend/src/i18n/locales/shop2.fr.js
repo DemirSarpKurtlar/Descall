@@ -211,7 +211,8 @@ export const SHOP2_FR = {
     "wishlist_remove": "{name} retiré de la liste d'envies",
     "lock": "{name} verrouillé dans la vitrine",
     "unlock": "{name} déverrouillé",
-    "outfit_apply": "Look enregistré porté"
+    "outfit_apply": "Look enregistré porté",
+    "look_apply": "Look mis à jour"
   },
   "sets": {
     "switch": "Sets",

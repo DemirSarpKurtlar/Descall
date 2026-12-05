@@ -177,13 +177,19 @@ html.glass-ui .user-settings.is-mobile.g-settings .g-invite-link-field {
   white-space: nowrap;
 }
 
+/* Long labels (de "Link kopieren" + "Einladungszentrale", tr "Linki kopyala" + "Davet Merkezi")
+   used to squeeze into three equal 40px boxes and break onto two cramped lines; the buttons
+   keep one line and the row wraps instead. */
 html.glass-ui .user-settings.is-mobile.g-settings .g-invite-link-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 html.glass-ui .user-settings.is-mobile.g-settings .g-invite-link-actions button {
-  flex: 1;
+  flex: 1 1 auto;
+  white-space: nowrap;
+  min-width: 0;
   height: 40px;
   border: 0;
   border-radius: var(--r-md);

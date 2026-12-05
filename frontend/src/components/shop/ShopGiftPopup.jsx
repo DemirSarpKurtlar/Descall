@@ -9,24 +9,19 @@ import { countryCode, countryName, flagEmoji, isCountryItem } from "../../lib/co
 import OverlayPortal from "../ui/OverlayPortal";
 import useModalFocus from "../../hooks/useModalFocus";
 
-const CATEGORY_LABEL = {
-  banner: "Profile Banner",
-  avatar_frame: "Avatar Frame",
-  profile_background: "Profile Background",
-  theme: "Premium Theme",
-  profile_title: "Profile Title",
-  countries: "Country",
-  name_effect: "Name Effect",
-  avatar_effect: "Avatar Effect",
-  chat_bubble: "Chat Bubble Skin",
-  presence_flare: "Presence Flare",
-  profile_aura: "Profile Aura",
-  sound_pack: "Sound Pack",
-  typing_flare: "Typing Flare",
-  reaction_burst: "Reaction Burst",
-  call_overlay: "Call Overlay",
-  profile_color: "Card Color",
-};
+/* Category names come from shop2.cat.* (7 languages). The old English phrase map had no
+   translation for Country, Name Effect, Avatar Effect and Chat Bubble Skin, and knew nothing of
+   the Market 2.0 voice tiles and join sounds, so those gifts read in English or as "Item". */
+export function giftCategoryKey(category) {
+  const c = String(category || "");
+  return /^[a-z_]+$/.test(c) && c ? `shop2.cat.${c}` : "shop2.cat.other";
+}
+
+function categoryLabel(t, category) {
+  const key = giftCategoryKey(category);
+  const label = t(key);
+  return label && label !== key ? label : t("shop2.cat.other");
+}
 
 /**
  * Full-screen celebratory popup shown when an admin gifts a user a shop
@@ -115,7 +110,7 @@ export default function ShopGiftPopup({ gift, onDismiss, onEquipped }) {
           )}
 
           <div className="shop-gift-item-name">{itemName}</div>
-          <div className="shop-gift-item-category">{t(CATEGORY_LABEL[item?.category] || "Item")}</div>
+          <div className="shop-gift-item-category">{categoryLabel(t, item?.category)}</div>
 
           {message && <p className="shop-gift-message">“{message}”</p>}
 

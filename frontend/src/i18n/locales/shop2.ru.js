@@ -211,7 +211,8 @@ export const SHOP2_RU = {
     "wishlist_remove": "{name} убран из списка желаний",
     "lock": "{name} закреплён на витрине",
     "unlock": "{name} откреплён",
-    "outfit_apply": "Надет сохранённый образ"
+    "outfit_apply": "Надет сохранённый образ",
+    "look_apply": "Образ обновлён"
   },
   "sets": {
     "switch": "Наборы",

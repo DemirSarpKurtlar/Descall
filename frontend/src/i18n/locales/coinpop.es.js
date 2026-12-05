@@ -128,6 +128,14 @@ export const COINPOP_ES = {
       "bug_bounty_revoke": "Recompensa por bug retirada",
       "promo": "Código promocional",
       "premium_gift": "Regalo de Descall+",
+      "referral_milestone": "Recompensa por meta de invitaciones",
+      "referral_revoke": "Recompensa por invitación retirada",
+      "reengage_task": "Tarea diaria",
+      "winback_gift": "Regalo de bienvenida de vuelta",
+      "winback_call": "Recompensa por llamada de reencuentro",
+      "dm_streak_milestone": "Recompensa por racha de MD",
+      "dm_streak_restore": "Racha recuperada",
+      "reconcile_adjust": "Ajuste de saldo",
       "other": "Otros"
     },
     "shop2": {

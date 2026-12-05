@@ -208,6 +208,30 @@ for (const lang of ["de", "es", "fr", "pt-BR", "ru"]) {
   assert.equal(render.drawer({ open: false, entries }, "tr"), "");
 }
 
+// ---- every reason the ledger can hold has its own label (never "Other")
+// The DM streak, invite milestone, daily task, win-back and reconcile rows all read
+// "Diğer" / "Other" before; the list comes from the ledger CHECK migration plus the
+// *_REASON constants of backend/lib.
+{
+  const { readFileSync, readdirSync, statSync } = await import("node:fs");
+  const mig = readFileSync(join(src, "../../supabase/migrations/20261125f_descoin_ledger_reasons.sql"), "utf8");
+  const reasons = new Set([...mig.slice(mig.indexOf("UNION SELECT unnest(ARRAY[")).split("])")[0].matchAll(/'([a-z_]+)'/g)].map((m) => m[1]));
+  const walk = (d) => readdirSync(d).flatMap((f) => {
+    const p = join(d, f);
+    return statSync(p).isDirectory() ? walk(p) : /\.c?js$/.test(f) && !/selftest|\.test\./.test(f) ? [p] : [];
+  });
+  for (const f of walk(join(src, "../backend/lib"))) {
+    for (const m of readFileSync(f, "utf8").matchAll(/_REASON(?:_[A-Z]+)?\s*=\s*"([a-z_]+)"/g)) reasons.add(m[1]);
+  }
+  assert.ok(reasons.has("dm_streak_milestone") && reasons.has("winback_call") && reasons.has("referral_milestone"), `reasons found: ${[...reasons]}`);
+  const entries = [...reasons].map((reason, i) => ({ id: i + 10, amount: 5, reason, created_at: "2026-11-15T18:00:00Z", balance_after: 100 }));
+  for (const [lang, other] of [["tr", "Diğer"], ["en", "Other"], ["de", null], ["ru", null]]) {
+    const html = text(render.drawer({ open: true, entries }, lang));
+    if (other) assert.equal(html.includes(other), false, `${lang}: no reason falls back to "${other}"`);
+    assert.doesNotMatch(html, /coinpop\.wallet\.reason/, `${lang}: no raw keys`);
+  }
+}
+
 // ---- settings tab
 {
   const html = render.settings({ now: NOW, loadDaily: async () => ({}), loadLedger: async () => ({ entries: [] }) }, "tr");
