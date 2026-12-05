@@ -12,6 +12,8 @@ import { adminFetch } from "../../../api/adminHttp";
 import { useLocale } from "../../../context/LocaleContext";
 import { formatRelativeTime } from "../../../i18n/format.js";
 import OverlayPortal from "../../ui/OverlayPortal.jsx";
+import useModalFocus from "../../../hooks/useModalFocus.js";
+import { ADMIN_MODAL_FOCUS } from "../../../lib/focusPolicy.js";
 import { AlertCircle, AlertTriangle, Bell, Check, Info, Send, Settings, X } from "../../ui/Icon.jsx";
 import {
   groupKinds,
@@ -196,6 +198,8 @@ export default function AdminNotifyBell({ socket, tabs = [], onOpenTab }) {
   const [status, setStatus] = useState("");
   const [pulse, setPulse] = useState(false);
   const btnRef = useRef(null);
+  const drawerRef = useRef(null);
+  useModalFocus(open, drawerRef, ADMIN_MODAL_FOCUS);
   const unread = unreadCount(items);
 
   const loadInbox = useCallback(async () => {
@@ -331,7 +335,7 @@ export default function AdminNotifyBell({ socket, tabs = [], onOpenTab }) {
       {open ? (
         <OverlayPortal>
           <div className="anf-scrim" onMouseDown={(e) => e.target === e.currentTarget && close()}>
-            <aside className="anf-drawer" role="dialog" aria-modal="true" aria-label={t("admn.ui.bell")}>
+            <aside ref={drawerRef} className="anf-drawer" role="dialog" aria-modal="true" aria-label={t("admn.ui.bell")}>
               <header className="anf-head">
                 <h2>{t("admn.ui.bell")}</h2>
                 <button type="button" className="adm-icon-btn" onClick={close} aria-label={t("admn.ui.close")}>

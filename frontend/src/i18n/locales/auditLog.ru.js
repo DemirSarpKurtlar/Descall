@@ -469,6 +469,7 @@ export const AUDIT_LOG_RU = {
     "invites": "Награды за приглашения",
     "adminToken": "Admin Token",
     "nodes": "Сеть серверов",
+    "ops": "Эксплуатация",
     "overview": "Обзор",
     "directory": "Пользователи",
     "people": "Досье пользователя",

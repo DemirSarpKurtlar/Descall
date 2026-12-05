@@ -109,7 +109,7 @@ export const ADMN_TR = {
     "tokenAlert": {
       "name": "Admin Token",
       "title": "Admin Token uyarısı",
-      "body": "Admin token: {token}."
+      "body": "Yönetici anahtarı uyarısı: {token}."
     },
     "accessBanSpike": {
       "name": "Erişim yasağı denemeleri",

@@ -469,6 +469,7 @@ export const AUDIT_LOG_FR = {
     "invites": "Récompenses d'invitation",
     "adminToken": "Admin Token",
     "nodes": "Réseau de serveurs",
+    "ops": "Opérations",
     "overview": "Vue d'ensemble",
     "directory": "Utilisateurs",
     "people": "Dossier utilisateur",

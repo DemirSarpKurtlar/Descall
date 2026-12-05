@@ -469,6 +469,7 @@ export const AUDIT_LOG_TR = {
     "invites": "Davet ödülleri",
     "adminToken": "Admin Token",
     "nodes": "Sunucu Ağı",
+    "ops": "Operasyon",
     "overview": "Genel bakış",
     "directory": "Kullanıcılar",
     "people": "Kullanıcı dosyası",

@@ -114,7 +114,8 @@ const delta = (table, before) => (calls[table] || 0) - (before[table] || 0);
     ]);
     assert(many.every((r) => r.status === 200), `overview: ${many.map((r) => r.status)}`);
     const feedbackPerBuild = delta("user_feedback", before);
-    assert(feedbackPerBuild === 2, `one build for four parallel requests (user_feedback reads ${feedbackPerBuild})`);
+    // 2 overview reads + the Kuyruk SLA'ları strip for the feedback queue (3 head counts + the oldest row).
+    assert(feedbackPerBuild === 6, `one build for four parallel requests (user_feedback reads ${feedbackPerBuild})`);
     const ownerBody = many[0].body;
     const limitedBody = many[2].body;
     assert(ownerBody.product?.feedbackFocus?.id === "f1", "owner sees the feedback excerpt " + JSON.stringify(ownerBody.product));

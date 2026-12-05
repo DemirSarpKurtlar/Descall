@@ -108,6 +108,10 @@ async function loadOverviewDb() {
   const since = new Date(Date.now() - 8 * 24 * 3600_000).toISOString();
   const emptyInbox = { openCount: 0, uniqueTargets: 0, autoOpenUserId: null, hotTargets: [] };
   const emptyAudit = { data: [], error: { message: "timeout" } };
+  // Kuyruk SLA'ları strip for Yapılacaklar (counts only, never fails the overview); part of
+  // the shared build so parallel viewers count the queues once.
+  const queueTargets = queueSla.targetsFromConfig(state.systemConfig);
+  const queuesPromise = withTimeout(queueSlaStore.counts(queueTargets).catch(() => null), QUERY_MS + 500, null);
   let [joinedRes, activeRes, signupRes, feedbackRes, inbox, durable, auditRes, dbOnline, settings, feedbackActiveRes] = await Promise.all([
     withTimeout(
       supabase.from("users").select(JOINED_COLS).order("created_at", { ascending: false }).limit(ROSTER_LIMIT),
@@ -155,6 +159,8 @@ async function loadOverviewDb() {
     ),
   ]);
   const durableAudit = await withTimeout(adminAuditStore.list({ limit: 8 }), QUERY_MS, null);
+  const queuesRes = await queuesPromise;
+  const queues = queuesRes ? { targets: queueTargets, ...queuesRes } : null;
 
   if (joinedRes.error && isMissingColumnError(joinedRes.error)) {
     joinedRes = await withTimeout(
@@ -174,7 +180,7 @@ async function loadOverviewDb() {
       { error: { message: "timeout" } }
     );
   }
-  const out = { joinedRes, activeRes, signupRes, feedbackRes, inbox, durable, auditRes, dbOnline, settings, feedbackActiveRes, durableAudit };
+  const out = { joinedRes, activeRes, signupRes, feedbackRes, inbox, durable, auditRes, dbOnline, settings, feedbackActiveRes, durableAudit, queues };
   // Every core read failed (database down or the breaker open): do not keep this for the
   // TTL; a copy from the last few minutes answers instead when there is one.
   if (joinedRes.error && activeRes.error && signupRes.error) {
@@ -222,11 +228,8 @@ router.get("/overview", async (req, res) => {
     // cached 30 s). Not this node's in-memory server error list, which a deploy empties.
     const errorPulsePromise = require("../lib/errorPulse").lastHour(supabase);
 
-    // Kuyruk SLA'ları strip for Yapılacaklar (counts only, cached 30 s, never fails the overview).
-    const queueTargets = queueSla.targetsFromConfig(state.systemConfig);
-    const queuesPromise = withTimeout(queueSlaStore.counts(queueTargets).catch(() => null), QUERY_MS + 500, null);
     const db = await loadOverviewDbCached();
-    const { joinedRes, activeRes, signupRes, feedbackRes, inbox, durable, auditRes, dbOnline, settings, feedbackActiveRes, durableAudit } = db;
+    const { joinedRes, activeRes, signupRes, feedbackRes, inbox, durable, auditRes, dbOnline, settings, feedbackActiveRes, durableAudit, queues } = db;
     applySystemConfigToState(state, settings.config);
     const nowIso = new Date().toISOString();
 
@@ -279,10 +282,9 @@ router.get("/overview", async (req, res) => {
     // Genel Bakis is open to every admin: blocks from sections this admin cannot open
     // are left out (polish admin-b-06). Counts stay; names, excerpts and actions do not.
     const canSee = (section) => !Array.isArray(req.adminSections) || req.adminSections.includes(section);
-    const queues = await queuesPromise;
     res.json(withoutClosedSections({
       generatedAt: new Date().toISOString(),
-      queues: queues ? { targets: queueTargets, ...queues } : null,
+      queues: queues || null,
       health,
       live: {
         connected: online.connectedCount,
