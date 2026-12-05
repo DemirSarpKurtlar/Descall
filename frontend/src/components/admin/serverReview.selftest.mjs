@@ -153,4 +153,8 @@ assert.ok(!/font-size\s*:\s*\d+(\.\d+)?px/.test(css.replace(/\/\*[\s\S]*?\*\//g,
 assert.match(css, /z-index: 100040/);
 assert.match(css, /@media \(max-width: 720px\)[\s\S]*min-height: 44px/);
 assert.match(css, /html\[data-theme="light"\] \.asr-scrim/);
+// Night bug hunt (Dec 2026): a failed list kept five shimmering KPI skeletons for good and said
+// "Sunucu bulunamadı / Aramayı veya filtreyi değiştir" under the error.
+assert.match(ui, /value != null \? \([\s\S]*?\) : loading \? \([\s\S]*?asr-skel-num[\s\S]*?\) : \(/, "KPI skeleton only while loading");
+assert.match(ui, /: !data && error \? null : servers\.length === 0 \?/, "no 'not found' state for a failed list");
 console.log("serverReview.selftest: ok");
