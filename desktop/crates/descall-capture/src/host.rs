@@ -10,7 +10,7 @@
 //!     HOST.start(plan, base as *mut u8, len, Arc::new(TauriSink { app }))   // -> StartInfo
 //! screen_share_stop()          -> HOST.stop("stopped")
 //! screen_share_update(req)     -> HOST.update(&req)
-//! screen_sources({thumbnails}) -> HOST.thumbs.sources(thumbnails)
+//! screen_sources({thumbnails}) -> HOST.warm(); HOST.thumbs.sources(thumbnails)
 //! screen_thumbnails({ids})     -> HOST.thumbs.get(&ids, 800 ms)
 //! screen_share_stats()         -> HOST.stats()
 //! TauriSink::wake  -> PostWebMessageAsString(bridge::wake_message(..)) on the UI thread
@@ -211,6 +211,21 @@ impl ShareHost {
         &self.mode
     }
 
+    /// The picker opened: get the next share's slow parts going while the user chooses
+    /// (a helper process with its D3D device and borderless access, or in-process the
+    /// borderless access request). Returns at once.
+    pub fn warm(&self) {
+        match &self.mode {
+            CaptureMode::Helper(spawn) => crate::helper::prewarm(spawn),
+            CaptureMode::InProcess => {
+                let _ = std::thread::Builder::new().name("descall-share-warm".into()).spawn(|| {
+                    crate::imaging::ensure_com();
+                    let _ = crate::wgc::request_borderless();
+                });
+            }
+        }
+    }
+
     /// Validate the request and size the ring. Cheap; no capture starts.
     pub fn plan(&self, req: &StartRequest) -> crate::Result<Plan> {
         let source = req.source().ok_or_else(|| crate::CaptureError::BadSourceId(req.source_id.clone()))?;
@@ -241,7 +256,9 @@ impl ShareHost {
             return Err(crate::CaptureError::NotRunning);
         }
         let ring = Arc::new(Mutex::new(unsafe { RingWriter::new(base, len, plan.layout, crate::audio::SAMPLE_RATE, crate::audio::CHANNELS as u32) }));
+        let t0 = std::time::Instant::now();
         let echo = if plan.audio { crate::echo_guard::audit().ok() } else { None };
+        let audit_ms = t0.elapsed().as_millis();
         let echo_risk = echo.as_ref().map(|a| !a.safe()).unwrap_or(false);
         if echo_risk {
             log::warn!("echo guard: WebView2 audio outside our process tree, sharing video only: {:?}", echo.as_ref().map(|a| &a.webview_outside_tree));
@@ -251,10 +268,12 @@ impl ShareHost {
         // outside our tree went out in the share. Untrusted loopback = video only (lane L2).
         let system_audio = share_system_audio(plan.audio, echo_risk);
         let req = ShareRequest { target: plan.target, quality: plan.quality, cursor: plan.cursor, system_audio, exclude_pid: None, fixed_output: false };
+        let t1 = std::time::Instant::now();
         let started = match &self.mode {
             CaptureMode::InProcess => pipeline::start(req, ring.clone(), psink).map(Running::InProcess),
             CaptureMode::Helper(spawn) => HelperShare::start(spawn.clone(), &req, plan.layout, ring.clone(), psink).map(Running::Helper),
         };
+        log::info!("screen share {} start: echo audit {} ms, capture start {} ms ({})", plan.id, audit_ms, t1.elapsed().as_millis(), if matches!(self.mode, CaptureMode::Helper(_)) { "helper" } else { "in-process" });
         let share = match started {
             Ok(s) => s,
             Err(e) => {

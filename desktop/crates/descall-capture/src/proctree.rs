@@ -17,19 +17,32 @@ pub struct ProcEntry {
 
 /// `root` and all of its descendants.
 pub fn descendants(root: u32, procs: &[ProcEntry]) -> HashSet<u32> {
+    let created: HashMap<u32, u64> = procs.iter().map(|p| (p.pid, p.created)).collect();
+    descendants_by(root, procs, |pid| created.get(&pid).copied().unwrap_or(0))
+}
+
+/// [`descendants`] with creation times asked only for the processes the walk meets (`root`
+/// and the children of tree members), at most once each. Opening every process on the
+/// machine for its creation time (hundreds) was most of the echo guard's cost at share start.
+pub fn descendants_by(root: u32, procs: &[ProcEntry], mut created: impl FnMut(u32) -> u64) -> HashSet<u32> {
     let mut children: HashMap<u32, Vec<&ProcEntry>> = HashMap::new();
     for p in procs {
         if p.pid != p.ppid {
             children.entry(p.ppid).or_default().push(p);
         }
     }
-    let created: HashMap<u32, u64> = procs.iter().map(|p| (p.pid, p.created)).collect();
+    let mut known: HashMap<u32, u64> = HashMap::new();
+    let mut time = |pid: u32| *known.entry(pid).or_insert_with(|| created(pid));
     let mut out = HashSet::from([root]);
     let mut stack = vec![root];
     while let Some(pid) = stack.pop() {
-        let parent_created = created.get(&pid).copied().unwrap_or(0);
-        for c in children.get(&pid).map(|v| v.as_slice()).unwrap_or(&[]) {
-            if c.created >= parent_created && out.insert(c.pid) {
+        let kids = children.get(&pid).map(|v| v.as_slice()).unwrap_or(&[]);
+        if kids.is_empty() {
+            continue;
+        }
+        let parent_created = time(pid);
+        for c in kids {
+            if !out.contains(&c.pid) && time(c.pid) >= parent_created && out.insert(c.pid) {
                 stack.push(c.pid);
             }
         }
@@ -85,6 +98,23 @@ mod tests {
         let d = descendants(100, &procs);
         assert_eq!(d, HashSet::from([100, 200]));
         assert_eq!(descendants(7, &procs), HashSet::from([7]));
+    }
+
+    #[test]
+    fn creation_times_are_asked_only_along_the_walk() {
+        // A machine with 300 unrelated processes: only root and its children are looked up.
+        let mut procs = vec![p(100, 4, 10), p(200, 100, 20), p(300, 200, 30), p(900, 100, 5)];
+        procs.extend((1000..1300).map(|pid| p(pid, 4, 1)));
+        let created: HashMap<u32, u64> = procs.iter().map(|x| (x.pid, x.created)).collect();
+        let mut asked = Vec::new();
+        let d = descendants_by(100, &procs, |pid| {
+            asked.push(pid);
+            created[&pid]
+        });
+        assert_eq!(d, HashSet::from([100, 200, 300]), "same answer as descendants (pid reuse kept out)");
+        assert_eq!(d, descendants(100, &procs));
+        asked.sort_unstable();
+        assert_eq!(asked, vec![100, 200, 300, 900], "each once, none of the unrelated ones");
     }
 
     #[test]

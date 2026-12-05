@@ -168,37 +168,129 @@ struct Inner {
     stats: Mutex<StatsSnapshot>,
 }
 
-impl Inner {
-    /// Start a helper on the mapping and wait for "ready".
-    fn launch(&self) -> crate::Result<(Running, HelperReady)> {
-        let mut child = std::process::Command::new(&self.spawn.exe)
-            .args(&self.spawn.args)
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::inherit())
-            .creation_flags(CREATE_NO_WINDOW)
-            .spawn()
-            .map_err(|e| crate::CaptureError::Helper(format!("spawn {}: {e}", self.spawn.exe.display())))?;
-        if let Some(j) = job() {
-            unsafe {
-                let _ = AssignProcessToJobObject(j, HANDLE(child.as_raw_handle()));
-            }
+/// A started helper process that has not been given a job yet: it waits for its first
+/// stdin line. Spawning one while the picker is open ([`prewarm`]) takes process start-up,
+/// COM, the Windows 11 borderless-capture access request and the D3D device creation out of
+/// the time between the pick and the first frame.
+struct Spawned {
+    child: Child,
+    stdin: ChildStdin,
+    rx: Receiver<Msg>,
+    spawn: HelperSpawn,
+    at: Instant,
+}
+
+/// How long a pre-started helper waits for a share before it is closed (the picker was
+/// cancelled, or the user is still choosing).
+pub const SPARE_TTL: Duration = Duration::from_secs(90);
+
+static SPARE: Mutex<Option<Spawned>> = Mutex::new(None);
+static SPARE_GEN: AtomicU64 = AtomicU64::new(0);
+static SPARE_STARTING: AtomicBool = AtomicBool::new(false);
+
+fn spawn_process(spawn: &HelperSpawn) -> crate::Result<Spawned> {
+    let mut child = std::process::Command::new(&spawn.exe)
+        .args(&spawn.args)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::inherit())
+        .creation_flags(CREATE_NO_WINDOW)
+        .spawn()
+        .map_err(|e| crate::CaptureError::Helper(format!("spawn {}: {e}", spawn.exe.display())))?;
+    if let Some(j) = job() {
+        unsafe {
+            let _ = AssignProcessToJobObject(j, HANDLE(child.as_raw_handle()));
         }
-        self.child_pid.store(child.id() as u64, Ordering::Release);
-        let mut stdin = child.stdin.take().ok_or_else(|| crate::CaptureError::Helper("no stdin".into()))?;
-        let stdout = child.stdout.take().ok_or_else(|| crate::CaptureError::Helper("no stdout".into()))?;
-        let (tx, rx) = mpsc::channel();
-        let _ = std::thread::Builder::new().name("descall-helper-reader".into()).spawn(move || {
-            for line in BufReader::new(stdout).lines() {
-                let Ok(line) = line else { break };
-                if let Some(e) = Event::parse(&line) {
-                    if tx.send(Msg::Ev(e)).is_err() {
-                        return;
-                    }
+    }
+    let stdin = child.stdin.take().ok_or_else(|| crate::CaptureError::Helper("no stdin".into()))?;
+    let stdout = child.stdout.take().ok_or_else(|| crate::CaptureError::Helper("no stdout".into()))?;
+    let (tx, rx) = mpsc::channel();
+    let _ = std::thread::Builder::new().name("descall-helper-reader".into()).spawn(move || {
+        for line in BufReader::new(stdout).lines() {
+            let Ok(line) = line else { break };
+            if let Some(e) = Event::parse(&line) {
+                if tx.send(Msg::Ev(e)).is_err() {
+                    return;
                 }
             }
-            let _ = tx.send(Msg::Eof);
-        });
+        }
+        let _ = tx.send(Msg::Eof);
+    });
+    Ok(Spawned { child, stdin, rx, spawn: spawn.clone(), at: Instant::now() })
+}
+
+fn kill_spawned(mut s: Spawned) {
+    let _ = s.child.kill();
+    let _ = s.child.wait();
+}
+
+/// Start one idle helper for the next share (no-op when one is already waiting). Returns
+/// at once; the process starts on a background thread and is closed after [`SPARE_TTL`] if
+/// no share takes it.
+pub fn prewarm(spawn: &HelperSpawn) {
+    if SPARE.lock().map(|g| g.as_ref().is_some_and(|s| &s.spawn == spawn && s.at.elapsed() < SPARE_TTL)).unwrap_or(true) {
+        return;
+    }
+    if SPARE_STARTING.swap(true, Ordering::AcqRel) {
+        return; // one is starting right now
+    }
+    let spawn = spawn.clone();
+    let started = std::thread::Builder::new().name("descall-helper-prewarm".into()).spawn(move || {
+        let s = spawn_process(&spawn);
+        SPARE_STARTING.store(false, Ordering::Release);
+        let Ok(s) = s else { return };
+        let gen = SPARE_GEN.fetch_add(1, Ordering::AcqRel) + 1;
+        let old = SPARE.lock().ok().and_then(|mut g| g.replace(s));
+        if let Some(old) = old {
+            kill_spawned(old);
+        }
+        std::thread::sleep(SPARE_TTL);
+        if SPARE_GEN.load(Ordering::Acquire) == gen {
+            let stale = SPARE.lock().ok().and_then(|mut g| g.take());
+            if let Some(s) = stale {
+                kill_spawned(s);
+            }
+        }
+    });
+    if started.is_err() {
+        SPARE_STARTING.store(false, Ordering::Release);
+    }
+}
+
+/// The waiting helper for `spawn`, if it is still alive and fresh.
+fn take_spare(spawn: &HelperSpawn) -> Option<Spawned> {
+    let mut s = SPARE.lock().ok()?.take()?;
+    SPARE_GEN.fetch_add(1, Ordering::AcqRel); // the reaper of this one stands down
+    let alive = matches!(s.child.try_wait(), Ok(None));
+    if &s.spawn == spawn && alive && s.at.elapsed() < SPARE_TTL {
+        Some(s)
+    } else {
+        kill_spawned(s);
+        None
+    }
+}
+
+impl Inner {
+    /// Start a helper on the mapping and wait for "ready": the pre-started one when there
+    /// is one (a fresh process if that one fails to start the job), else a fresh process.
+    fn launch(&self) -> crate::Result<(Running, HelperReady)> {
+        if let Some(spare) = take_spare(&self.spawn) {
+            let waited = spare.at.elapsed();
+            match self.start_job(spare) {
+                Ok(r) => {
+                    log::info!("capture helper: pre-started helper took the share (idle {} ms)", waited.as_millis());
+                    return Ok(r);
+                }
+                Err(e) => log::warn!("capture helper: pre-started helper failed ({e}); starting a fresh one"),
+            }
+        }
+        self.start_job(spawn_process(&self.spawn)?)
+    }
+
+    /// Hand the job to a started helper and wait for "ready".
+    fn start_job(&self, p: Spawned) -> crate::Result<(Running, HelperReady)> {
+        let Spawned { mut child, mut stdin, rx, .. } = p;
+        self.child_pid.store(child.id() as u64, Ordering::Release);
         let start = Command::Start(Box::new(self.job.clone())).line();
         if writeln!(stdin, "{start}").and_then(|_| stdin.flush()).is_err() {
             let _ = child.kill();
@@ -210,6 +302,7 @@ impl Inner {
             let left = READY_TIMEOUT.saturating_sub(t0.elapsed());
             match rx.recv_timeout(left) {
                 Ok(Msg::Ev(Event::Ready(r))) => {
+                    log::info!("capture helper ready in {} ms (audio {}, hdr {})", t0.elapsed().as_millis(), r.audio, r.hdr);
                     if let Ok(mut s) = self.stdin.lock() {
                         *s = Some(stdin);
                     }
@@ -529,6 +622,14 @@ impl pipeline::Sink for HelperSink {
 /// Entry point of the capture helper process. Returns the exit code.
 pub fn host_main() -> i32 {
     crate::imaging::ensure_com();
+    // Idle until the app sends the job (a pre-started helper waits for the user's pick):
+    // meanwhile ask for borderless capture (a WinRT access request, once per process) and
+    // create the D3D device, so neither runs between "start" and "ready".
+    let _ = std::thread::Builder::new().name("descall-host-warm".into()).spawn(|| {
+        crate::imaging::ensure_com();
+        let _ = crate::wgc::request_borderless();
+    });
+    crate::pipeline::prewarm_device();
     let (tx, rx) = mpsc::channel::<HostMsg>();
     {
         let tx = tx.clone();

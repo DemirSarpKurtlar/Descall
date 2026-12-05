@@ -1,8 +1,11 @@
 //! Live picker thumbnails and app icons.
 //!
-//! The picker asks for the visible tiles about once a second while it is open
-//! (`screen_thumbnails`); each call re-captures every tile older than `max_age`, so the
-//! tiles are live without a capture session per tile. Capture is GDI, like Chromium's
+//! The picker list itself carries no thumbnails (`sources(false)`: names, sizes, icons), so
+//! the picker opens at once; the page then asks for the tiles it shows (`screen_thumbnails`)
+//! right away and about once a second while it is open. Each call re-captures every tile
+//! older than `max_age`, in parallel (picker::par_map), so the tiles are live without a
+//! capture session per tile. Windows that do not answer within picker::RESPOND_TIMEOUT_MS are
+//! skipped for that round (PrintWindow would wait for them without a timeout). Capture is GDI, like Chromium's
 //! desktopCapturer thumbnails: monitors with StretchBlt from the screen DC, windows with
 //! PrintWindow(PW_RENDERFULLCONTENT) (works for DirectComposition / GPU windows on
 //! Windows 8.1+). GDI never draws the yellow WGC border, which matters on Windows 10 where a
@@ -104,6 +107,9 @@ pub fn capture_rect(rc: RECT, box_w: u32, box_h: u32) -> Option<(u32, u32, Vec<u
 
 /// Window -> BGRA thumbnail, rendered by the window itself (works when covered/offscreen).
 pub fn capture_window(hwnd: isize, box_w: u32, box_h: u32) -> Option<(u32, u32, Vec<u8>)> {
+    if !crate::sources::window_responding(hwnd, crate::picker::RESPOND_TIMEOUT_MS) {
+        return None;
+    }
     let h = HWND(hwnd as *mut _);
     let mut wr = RECT::default();
     unsafe { GetWindowRect(h, &mut wr).ok()? };
@@ -122,9 +128,14 @@ pub fn capture_window(hwnd: isize, box_w: u32, box_h: u32) -> Option<(u32, u32, 
 }
 
 pub fn thumbnail_jpeg(id: SourceId, box_w: u32, box_h: u32) -> Option<String> {
+    thumbnail_jpeg_in(id, &crate::sources::list_monitors_basic(), box_w, box_h)
+}
+
+/// [`thumbnail_jpeg`] against a monitor list the caller already has (one per round).
+fn thumbnail_jpeg_in(id: SourceId, monitors: &[crate::sources::Source], box_w: u32, box_h: u32) -> Option<String> {
     let (w, h, px) = match id {
-        SourceId::Screen(_) => {
-            let s = crate::sources::resolve(id).ok()?;
+        SourceId::Screen(n) => {
+            let s = monitors.get(n)?;
             capture_rect(RECT { left: s.left, top: s.top, right: s.left + s.width, bottom: s.top + s.height }, box_w, box_h)?
         }
         SourceId::Window(hwnd) => capture_window(hwnd, box_w, box_h)?,
@@ -171,38 +182,50 @@ impl ThumbnailHub {
     }
 
     pub fn get(&self, ids: &[String], max_age: Duration) -> Vec<ThumbnailInfo> {
-        let now = Instant::now();
-        let mut out = Vec::with_capacity(ids.len());
-        for raw in ids.iter().take(64) {
-            let Some(id) = SourceId::parse(raw) else {
-                out.push(ThumbnailInfo { id: raw.clone(), thumbnail_data_url: None, alive: false });
-                continue;
-            };
-            let alive = match id {
-                SourceId::Window(h) => crate::sources::window_alive(h),
-                SourceId::Screen(n) => n < crate::sources::list_monitors().len(),
-            };
-            if !alive {
-                if let Ok(mut m) = self.thumbs.lock() {
-                    m.remove(raw);
-                }
-                out.push(ThumbnailInfo { id: raw.clone(), thumbnail_data_url: None, alive: false });
-                continue;
-            }
-            let cached = self.thumbs.lock().ok().and_then(|m| m.get(raw).filter(|(t, _)| now.duration_since(*t) < max_age).map(|(_, u)| u.clone()));
-            let url = match cached {
-                Some(u) => u,
-                None => {
-                    let u = thumbnail_jpeg(id, THUMB_W, THUMB_H);
-                    if let Ok(mut m) = self.thumbs.lock() {
-                        m.insert(raw.clone(), (now, u.clone()));
-                    }
-                    u
-                }
-            };
-            out.push(ThumbnailInfo { id: raw.clone(), thumbnail_data_url: url, alive: true });
+        let t0 = Instant::now();
+        let monitors = crate::sources::list_monitors_basic();
+        let ids: Vec<&String> = ids.iter().take(64).collect();
+        let out = crate::picker::par_map(&ids, crate::picker::THUMB_WORKERS, |raw| self.one(raw, &monitors, max_age));
+        if let Some(n) = crate::picker::slow_note("thumbnails", out.len(), t0.elapsed()) {
+            log::info!("{n}");
         }
         out
+    }
+
+    /// One tile: cached when younger than `max_age`, else captured now (on a worker thread).
+    fn one(&self, raw: &str, monitors: &[crate::sources::Source], max_age: Duration) -> ThumbnailInfo {
+        let Some(id) = SourceId::parse(raw) else {
+            return ThumbnailInfo { id: raw.to_string(), thumbnail_data_url: None, alive: false };
+        };
+        let alive = match id {
+            SourceId::Window(h) => crate::sources::window_alive(h),
+            SourceId::Screen(n) => n < monitors.len(),
+        };
+        if !alive {
+            if let Ok(mut m) = self.thumbs.lock() {
+                m.remove(raw);
+            }
+            return ThumbnailInfo { id: raw.to_string(), thumbnail_data_url: None, alive: false };
+        }
+        let cached = self.thumbs.lock().ok().and_then(|m| m.get(raw).filter(|(t, _)| t.elapsed() < max_age).map(|(_, u)| u.clone()));
+        let url = match cached {
+            Some(u) => u,
+            None => {
+                let u = thumbnail_jpeg_in(id, monitors, THUMB_W, THUMB_H);
+                if let Ok(mut m) = self.thumbs.lock() {
+                    match &u {
+                        Some(_) => {
+                            m.insert(raw.to_string(), (Instant::now(), u.clone()));
+                        }
+                        // Not answering this round (busy / hung window): keep the last good
+                        // tile, try again next round.
+                        None => return ThumbnailInfo { id: raw.to_string(), thumbnail_data_url: m.get(raw).and_then(|(_, u)| u.clone()), alive: true },
+                    }
+                }
+                u
+            }
+        };
+        ThumbnailInfo { id: raw.to_string(), thumbnail_data_url: url, alive: true }
     }
 
     pub fn icon(&self, hwnd: isize) -> Option<String> {
@@ -216,20 +239,30 @@ impl ThumbnailHub {
         v
     }
 
-    /// The full picker list: sources with a first thumbnail and app icons.
+    /// The picker list with app icons. `with_thumbnails`: also a first thumbnail per source
+    /// (captured in parallel); the Tauri picker asks without them and fills the tiles it
+    /// shows through [`ThumbnailHub::get`], so it opens before any capture ran.
     pub fn sources(&self, with_thumbnails: bool) -> Vec<crate::bridge::SourceInfo> {
-        crate::sources::list_all()
-            .into_iter()
-            .map(|s| {
-                let mut info = s.info();
-                if with_thumbnails {
-                    info.thumbnail_data_url = self.get(std::slice::from_ref(&info.id), Duration::from_millis(500)).pop().and_then(|t| t.thumbnail_data_url);
-                }
-                if s.is_window() {
-                    info.app_icon_data_url = self.icon(s.handle);
-                }
-                info
-            })
-            .collect()
+        let t0 = Instant::now();
+        let list = crate::sources::list_all();
+        // Icons ask each window (WM_GETICON, up to 50 ms for a busy one): in parallel too.
+        let mut infos = crate::picker::par_map(&list, crate::picker::THUMB_WORKERS, |s| {
+            let mut info = s.info();
+            if s.is_window() {
+                info.app_icon_data_url = self.icon(s.handle);
+            }
+            info
+        });
+        if with_thumbnails {
+            let ids: Vec<String> = infos.iter().map(|i| i.id.clone()).collect();
+            let thumbs: Vec<ThumbnailInfo> = ids.chunks(64).flat_map(|c| self.get(c, Duration::from_millis(500))).collect();
+            for (info, t) in infos.iter_mut().zip(thumbs) {
+                info.thumbnail_data_url = t.thumbnail_data_url;
+            }
+        }
+        if let Some(n) = crate::picker::slow_note(if with_thumbnails { "list with thumbnails" } else { "list" }, infos.len(), t0.elapsed()) {
+            log::info!("{n}");
+        }
+        infos
     }
 }
