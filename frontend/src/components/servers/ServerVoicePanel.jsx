@@ -159,6 +159,7 @@ function presentScreenFullscreen(root, onFallback) {
 function sameTile(prev, next) {
   if (
     prev.compact !== next.compact ||
+    prev.isStage !== next.isStage ||
     prev.count !== next.count ||
     prev.youLabel !== next.youLabel ||
     prev.avatarSize !== next.avatarSize ||
@@ -193,6 +194,7 @@ const VoiceTile = memo(function VoiceTile({
   count = 1,
   avatarSize = 0,
   youLabel = "",
+  isStage = false,
   onOpenMenu,
   onExpandShare,
 }) {
@@ -285,10 +287,10 @@ const VoiceTile = memo(function VoiceTile({
         <VoiceActivityMeter level={vad.level} muted={Boolean(tile.muted)} />
         <span className="server-voice-tile-name">{name}</span>
         {tile.isLocal ? <span className="server-voice-you">{youLabel}</span> : null}
-        {tile.member?.stageRole === "speaker" ? (
+        {isStage && tile.member?.stageRole === "speaker" ? (
           <span className="server-stage-speaker-badge">{t("Speaker")}</span>
         ) : null}
-        {tile.member?.requestedToSpeak ? (
+        {isStage && tile.member?.requestedToSpeak ? (
           <span className="server-stage-request-badge">{t("Requested")}</span>
         ) : null}
         <span className="server-voice-tile-flags">
@@ -1158,6 +1160,7 @@ export default function ServerVoicePanel({
                   count={tiles.length}
                   avatarSize={fittedAvatar}
                   youLabel={t("You")}
+                  isStage={isStage}
                   onOpenMenu={openMemberMenu}
                   onExpandShare={expandShare}
                 />

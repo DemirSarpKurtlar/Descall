@@ -2268,7 +2268,7 @@ function resolveMemberVoiceStream(member, { joinedHere, myUserId, localStream, p
   return member.stream || null;
 }
 
-function ServerVoiceUserRow({ member, stream = null, size = 22, linkQuality = "", onContextMenu, pressProps = null }) {
+function ServerVoiceUserRow({ member, stream = null, size = 22, linkQuality = "", onContextMenu, pressProps = null, isStage = false }) {
   const t = useT();
   const [rowEl, setRowEl] = useState(null);
   const name = resolveDisplayName(member) || member?.username || "User";
@@ -2307,10 +2307,12 @@ function ServerVoiceUserRow({ member, stream = null, size = 22, linkQuality = ""
         />
       </div>
       <span className="server-voice-user-name">{name}</span>
-      {member?.stageRole === "speaker" ? (
+      {/* Everyone in a plain voice channel is a "speaker" on the server; the label means
+          something only on a stage (owner report: "Konuşmacı" next to every voice user). */}
+      {isStage && member?.stageRole === "speaker" ? (
         <span className="server-stage-speaker-badge">{t("Speaker")}</span>
       ) : null}
-      {member?.requestedToSpeak ? (
+      {isStage && member?.requestedToSpeak ? (
         <span className="server-stage-request-badge">{t("Requested")}</span>
       ) : null}
       {isPrioritySpeaker ? (
@@ -2642,6 +2644,7 @@ function ChannelRow({
               <ServerVoiceUserRow
                 key={m.id}
                 member={m}
+                isStage={channel.type === "stage"}
                 stream={stream}
                 linkQuality={joinedHere ? serverVoice?.linkQualityByUser?.[String(m.id)] || "" : ""}
                 pressProps={voicePress ? voicePress(m, channel.id) : null}
