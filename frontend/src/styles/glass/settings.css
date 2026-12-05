@@ -415,6 +415,43 @@ html.glass-ui .user-settings.is-mobile.g-settings .us-main-header .us-mobile-tit
   font-size: clamp(13px, 4.2vw, 17px);
 }
 
+/* The title sat between fixed 104 px gutters, so a long back label and title ran into each
+   other ("‹ Einstellungen" under "Serien und Aufgaben", "Benachrichtigungen"). A three-column
+   grid keeps the title centred while it fits; the back label and then the title ellipsize
+   instead of overlapping. Görünüm's own .s3-nav bar already uses a grid. */
+html.glass-ui .user-settings.is-mobile.g-settings .us-main-header:not(.s3-nav) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, max-content) minmax(0, 1fr);
+  align-items: center;
+}
+
+html.glass-ui .user-settings.is-mobile.g-settings .us-main-header:not(.s3-nav) > .us-text-back {
+  grid-column: 1;
+  justify-self: start;
+  min-width: 0;
+  max-width: 100%;
+}
+
+html.glass-ui .user-settings.is-mobile.g-settings .us-main-header:not(.s3-nav) > .us-text-back > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html.glass-ui .user-settings.is-mobile.g-settings .us-main-header:not(.s3-nav) > .us-mobile-title {
+  position: static;
+  grid-column: 2;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html.glass-ui .user-settings.is-mobile.g-settings .us-main-header:not(.s3-nav) > .us-mobile-title ~ * {
+  grid-column: 3;
+  justify-self: end;
+}
+
 html.glass-ui .user-settings.is-mobile.g-settings .us-main-header .us-icon-btn {
   width: 48px;
   height: 48px;
