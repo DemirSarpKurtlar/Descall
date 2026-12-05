@@ -139,6 +139,9 @@ export default function AccountTab({
       </div>
     </div>
   );
+  // No join date (older payload): the "since" line is left out instead of "since Invalid Date" / "since ".
+  const memberSince = me?.createdAt || me?.created_at || overview?.account?.createdAt || null;
+  const memberSinceDate = memberSince && Number.isFinite(Date.parse(memberSince)) ? longDate(memberSince, locale) : "";
   const kpi = (icon, tone, title, value, sub, testId) => {
     const I = icon;
     return (
@@ -149,7 +152,7 @@ export default function AccountTab({
         </div>
         <div>
           <div className="s4a-kpi-v">{value}</div>
-          <div className="s4a-kpi-s">{sub}</div>
+          {sub ? <div className="s4a-kpi-s">{sub}</div> : null}
         </div>
       </div>
     );
@@ -379,7 +382,7 @@ export default function AccountTab({
       <div className="s4a-kpis">
         {kpiSecurity}
         {kpi(Monitor, "blue", t("s4acc.acc.kpiSessions"), t("s4acc.acc.devices", { count: sessions.length }), lastIn ? t("s4acc.acc.lastSignIn", { when: formatRelativeTime(lastIn, locale) }) : "", "s4a-kpi-sessions")}
-        {kpi(Calendar, "purple", t("s4acc.acc.kpiMember"), membershipText(t, me?.createdAt || me?.created_at || overview?.account?.createdAt), t("s4acc.acc.since", { date: longDate(me?.createdAt || me?.created_at || overview?.account?.createdAt, locale) }), "s4a-kpi-member")}
+        {kpi(Calendar, "purple", t("s4acc.acc.kpiMember"), membershipText(t, memberSince), memberSinceDate ? t("s4acc.acc.since", { date: memberSinceDate }) : null, "s4a-kpi-member")}
         {phone ? null : kpi(ShieldCheck, "green", t("Status"), <span className="s4a-st"><StatusDot status={status} size={10} />{statusLabel(t, status)}</span>, custom || t("s4acc.acc.noCustomStatus"), "s4a-kpi-status")}
       </div>
 

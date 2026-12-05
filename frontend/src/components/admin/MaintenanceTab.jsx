@@ -10,7 +10,7 @@ import { useLocale } from "../../context/LocaleContext";
 import { formatNumber } from "../../i18n/format.js";
 import {
   countdownParts, formatTrtShort, formatTrtTime, formatDuration, approxHours, progress,
-  toTrtInputs, fromTrtInputs, dottedDate, isSameTrtDay, formatTrtLongDate,
+  toTrtInputs, fromTrtInputs, dottedDate, isSameTrtDay, formatTrtLongDate, isCancelConfirm,
 } from "../../lib/maintenance";
 import { MaintenanceScreen, appIconSrc } from "../maintenance/MaintenanceUi";
 import "../../styles/maintenance.css";
@@ -472,7 +472,7 @@ export default function MaintenanceTab({ socket }) {
           </div>
           <div className="mt-modal-acts">
             <button type="button" className="mt-btn" onClick={() => setModal(null)}>{t("maint.keep")}</button>
-            <button type="button" className="mt-btn dangerfill" disabled={busy || cancelWord.trim().toLocaleUpperCase("tr-TR") !== "İPTAL"} onClick={() => action("cancel", { confirm: cancelWord.trim(), reason: cancelReason })}>{t("maint.cancel")}</button>
+            <button type="button" className="mt-btn dangerfill" disabled={busy || !isCancelConfirm(cancelWord)} onClick={() => action("cancel", { confirm: cancelWord.trim(), reason: cancelReason })}>{t("maint.cancel")}</button>
           </div>
         </Modal>
       )}

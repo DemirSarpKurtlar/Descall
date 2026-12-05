@@ -849,13 +849,14 @@ html.glass-desktop body.electron-app .toast-stack {
 .empty-cta:active { transform: scale(0.97); }
 
 .empty-cta.primary {
-  background: #587AF6;
+  /* #587AF6 under white was 3.8:1; the deeper logo blue is 5.1:1. */
+  background: #3F63E6;
   border-color: transparent;
   color: #fff;
 }
 
 .empty-cta.primary:hover {
-  background: #4D6EE8;
+  background: #3557D8;
 }
 
 .empty-state.compact .empty-cta { min-height: 32px; padding: 6px 14px; font-size: var(--fs-13); }

@@ -25,6 +25,8 @@ import {
   activeMinutes,
   countdownParts,
   ringFractions,
+  sheetDragOffset,
+  shouldCloseSheet,
   splitDuration,
 } from "../../lib/callCoinPrefs.js";
 import { CcsIcon, CoinArt, MiniCoin } from "./callCoinIcons.jsx";
@@ -268,6 +270,56 @@ export default function CallCoinSummary({
     window.setTimeout(() => onClose?.(), 180);
   }, [onClose, preview, still]);
 
+  // Bottom sheet: drag the handle down to close (80 px or a fast flick), else it springs back.
+  // The offset is written straight to the card's style, so a drag never re-renders.
+  // Reduced motion: no slide, the sheet closes or snaps back at once.
+  const dragRef = useRef(null);
+  const setSheetY = (y, ms = 0) => {
+    const el = cardRef.current;
+    if (!el) return;
+    // The entry animation fills "both" and would win over an inline transform.
+    el.style.animation = "none";
+    el.style.transition = ms && !still ? `transform ${ms}ms cubic-bezier(0.32, 0.72, 0, 1)` : "none";
+    el.style.transform = y ? `translateY(${y}px)` : "";
+  };
+  const onGrabDown = (e) => {
+    if (preview || !sheet || (e.button != null && e.button !== 0)) return;
+    dragRef.current = { id: e.pointerId, y0: e.clientY, last: e.clientY, t: performance.now(), v: 0 };
+    try {
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+    } catch {
+      /* capture is optional */
+    }
+    setSheetY(0);
+  };
+  const onGrabMove = (e) => {
+    const d = dragRef.current;
+    if (!d || d.id !== e.pointerId) return;
+    const now = performance.now();
+    const dt = Math.max(1, now - d.t);
+    d.v = (e.clientY - d.last) / dt;
+    d.last = e.clientY;
+    d.t = now;
+    setSheetY(sheetDragOffset(e.clientY - d.y0));
+  };
+  const onGrabUp = (e) => {
+    const d = dragRef.current;
+    if (!d || d.id !== e.pointerId) return;
+    dragRef.current = null;
+    const dy = e.clientY - d.y0;
+    if (e.type !== "pointercancel" && shouldCloseSheet(dy, d.v)) {
+      if (still) {
+        onClose?.();
+        return;
+      }
+      const h = cardRef.current?.offsetHeight || 600;
+      setSheetY(h + 40, 200);
+      window.setTimeout(() => onClose?.(), 200);
+      return;
+    }
+    setSheetY(0, 260);
+  };
+
   // Escape closes; focus moves into the dialog and stays there (live popup only).
   useEffect(() => {
     if (preview) return undefined;
@@ -401,7 +453,18 @@ export default function CallCoinSummary({
       lang={locale}
       data-context={s.context}
     >
-      {sheet ? <div className="ccs-grab" aria-hidden="true" /> : null}
+      {sheet ? (
+        <div
+          className="ccs-grab-zone"
+          aria-hidden="true"
+          onPointerDown={onGrabDown}
+          onPointerMove={onGrabMove}
+          onPointerUp={onGrabUp}
+          onPointerCancel={onGrabUp}
+        >
+          <div className="ccs-grab" />
+        </div>
+      ) : null}
       {!sheet ? (
         <button type="button" className="ccs-x" onClick={close} aria-label={t("coinpop.close")}>
           <CcsIcon name="x" size={15} />

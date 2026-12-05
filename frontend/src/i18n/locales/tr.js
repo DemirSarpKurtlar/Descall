@@ -4040,6 +4040,7 @@ export const phrases = {
   "Descall staff": "Descall ekibi",
   "Equipped": "Kullanılıyor",
   "Equip now": "Şimdi kullan",
+  "Could not equip the gift. You can equip it later from the Shop.": "Hediye kullanılamadı. Daha sonra Mağaza'dan kullanabilirsin.",
   "Item": "Ürün",
   "Profile Banner": "Profil Bannerı",
   "Avatar Frame": "Avatar Çerçevesi",

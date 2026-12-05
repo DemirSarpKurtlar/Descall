@@ -4,7 +4,8 @@ import { formatTime } from "../../i18n/format";
 import { X } from "../ui/Icon.jsx";
 import { HourglassIcon } from "./StreakIcons.jsx";
 import PokeButton from "./PokeButton.jsx";
-import { dayFraction, RISK_FRACTION, nameVars, todayLabelLayout } from "./streakUi";
+import { dayFraction, RISK_FRACTION, nameVars, todayLabelLayout, todayMarkLayout } from "./streakUi";
+import { initials as initialsFor } from "../../lib/initials.js";
 import "../../styles/dm-streak-surfaces.css";
 
 const IST = { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" };
@@ -29,13 +30,7 @@ function useTrackWidth(ref, on) {
 }
 
 function initials(name) {
-  return String(name || "")
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((w) => Array.from(w)[0] || "")
-    .join("")
-    .toLocaleUpperCase();
+  return initialsFor(name, { fallback: "" });
 }
 
 /**
@@ -77,6 +72,8 @@ export default function TodayCard({ view, peerName = "", meName = "", firsts = {
   const marks = [];
   if (firsts.me) marks.push({ k: "me", at: firsts.me, label: t("dms.today.you", { time: formatTime(firsts.me, locale, IST) }), who: meName });
   if (firsts.peer) marks.push({ k: "peer", at: firsts.peer, label: t("dms.today.them", { name: peerName, time: formatTime(firsts.peer, locale, IST) }), who: peerName });
+  // Two writes minutes apart: the dots are spread so they never sit on top of each other.
+  const markPos = todayMarkLayout(marks.map((m) => ({ k: m.k, pos: dayFraction(m.at) })), trackWidth || NOMINAL_TRACK_PX);
 
   return (
     <div className={`dms-today${risk ? " is-risk" : ""}`} role="group" aria-label={t("dms.today.title")}>
@@ -88,8 +85,8 @@ export default function TodayCard({ view, peerName = "", meName = "", firsts = {
         <div className="dms-today-bar">
           <span className="dms-today-zone" style={{ left: `${RISK_FRACTION * 100}%` }} />
           <span className="dms-today-fill" style={{ width: `${nowPos * 100}%` }} />
-          {marks.map((m) => (
-            <span key={m.k} className={`dms-today-mk is-${m.k}`} style={{ left: `${dayFraction(m.at) * 100}%` }} title={m.label}>
+          {marks.map((m, i) => (
+            <span key={m.k} className={`dms-today-mk is-${m.k}`} style={{ left: `${markPos[i].pos * 100}%` }} title={m.label}>
               {initials(m.who)}
             </span>
           ))}

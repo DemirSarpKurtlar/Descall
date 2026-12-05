@@ -39,6 +39,7 @@ import {
   parseCenterState,
 } from "./notifyCenterModel.js";
 import { useModalFocusRef } from "../../hooks/useModalFocus.js";
+import { upperForLocale } from "../../lib/initials.js";
 import "../../styles/reengage.css";
 
 /** The app name as iOS prints it on a notification (same in every language). */
@@ -122,12 +123,12 @@ function ServerBadge({ level, t }) {
 }
 
 function ServerIcon({ server, size = 34 }) {
-  const initials = String(server?.name || "?")
+  const initials = upperForLocale(String(server?.name || "?")
     .split(/\s+/)
     .map((w) => w[0])
     .join("")
     .slice(0, 2)
-    .toLocaleUpperCase("tr");
+  );
   return server?.iconUrl ? (
     <img className="rg-srv" src={server.iconUrl} alt="" width={size} height={size} style={{ width: size, height: size }} />
   ) : (

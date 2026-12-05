@@ -17,6 +17,7 @@ import { copyText } from "../../lib/copyText";
 import { readFileAsDataUrl } from "../../lib/cropImage";
 import { AVATAR_ACCEPT, needsCrop, validateAvatarFile } from "../../lib/avatarFile";
 import { foldTr } from "../../lib/slashCommands";
+import { initials } from "../../lib/initials.js";
 import { framerSpring, SPRINGS } from "../../lib/fluid/springs";
 import "../../styles/new-create.css";
 
@@ -38,8 +39,7 @@ export function filterFriends(friends, query) {
 }
 
 function initialsOf(name) {
-  const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
-  return parts.slice(0, 2).map((p) => p.charAt(0)).join("").toLocaleUpperCase("tr");
+  return initials(name, { fallback: "" });
 }
 
 /**

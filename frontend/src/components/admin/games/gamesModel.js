@@ -5,6 +5,7 @@
  * Game credits are points only (never money, never DesCoin, never convertible).
  */
 import { CHART_PAIRS } from "../adminPalette.js";
+import { initialLetter } from "../../../lib/initials.js";
 
 export const GLOBAL_MIN_BET = 10;
 export const GLOBAL_MAX_BET = 25000;
@@ -45,7 +46,7 @@ export function gradientFor(id) {
 
 export function initialOf(user) {
   const name = String(user?.username || user?.displayName || "?").replace(/^@/, "");
-  return (name[0] || "?").toLocaleUpperCase("tr");
+  return initialLetter(name);
 }
 
 /** Game label keys (short = ledger / drawer, long = per-game card). */

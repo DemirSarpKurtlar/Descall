@@ -110,7 +110,8 @@ export default function WalletSettingsTab({ loadDaily, loadLedger, now: frozenNo
     setPrefs(updateCallCoinPrefs(patch));
   };
 
-  const goals = daily?.goals || null;
+  // A daily payload without goals (older server, partial response) shows the retry line, never a crash.
+  const goals = daily?.goals && typeof daily.goals === "object" ? daily.goals : null;
   const bars = goals
     ? [
         { key: "voice", icon: "mic", label: t("coinpop.settings.voice"), earned: goals.voice?.earned, cap: goals.voice?.cap, cls: "is-voice" },
@@ -198,7 +199,7 @@ export default function WalletSettingsTab({ loadDaily, loadLedger, now: frozenNo
                 <i /><i /><i />
               </div>
             ) : null}
-            {loadState.daily === "error" && !bars.length ? (
+            {(loadState.daily === "error" || loadState.daily === "ready") && !bars.length ? (
               <div className="ccset-err" role="status">
                 <span>{t("coinpop.wallet.error")}</span>
                 <button type="button" className="ccs-link" onClick={load}>{t("coinpop.wallet.retry")}</button>

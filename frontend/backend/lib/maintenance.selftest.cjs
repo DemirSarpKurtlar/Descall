@@ -44,4 +44,7 @@ assert.equal(m.buildSummary([row()], { now: now + 2 * H }).systemStatus, "mainte
 // overlap
 assert(m.findOverlap([row()], { starts_at: new Date(now + 2 * H).toISOString(), ends_at: new Date(now + 5 * H).toISOString() }, { now }));
 assert(!m.findOverlap([row({ cancelled_at: "x" })], { starts_at: new Date(now + 2 * H).toISOString(), ends_at: new Date(now + 5 * H).toISOString() }, { now }));
+// cancel confirmation: İPTAL / IPTAL / iptal / ıptal / CANCEL, nothing else
+for (const w of ["İPTAL", "IPTAL", "iptal", "ıptal", " İptal ", "Iptal", "CANCEL", "cancel", "İPTAL"]) assert.equal(m.isCancelConfirm(w), true, w);
+for (const w of ["", "IPTA", "iptal et", "cancelled", null, undefined]) assert.equal(m.isCancelConfirm(w), false, String(w));
 console.log("maintenance.selftest.cjs: ok");

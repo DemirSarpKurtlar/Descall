@@ -11,6 +11,7 @@ import GlassCheckbox from "../../ui/GlassCheckbox";
 import { Check, ChevronDown, Search, X } from "../../ui/Icon.jsx";
 import { barHeights, num, sparkPath } from "./shopDeskModel.js";
 import { autoFocusText } from "../../../lib/focusPolicy.js";
+import { initialLetter } from "../../../lib/initials.js";
 
 /* ------------------------------------------------------------------ thumbnails */
 
@@ -184,7 +185,7 @@ export function Ava({ user, size = 32 }) {
   const bg = AV_TONES[h % AV_TONES.length];
   return (
     <span className="sdk-ava" style={{ width: size, height: size, "--ava": bg, fontSize: Math.round(size * 0.42) }} aria-hidden="true">
-      {user?.avatarUrl ? <img src={user.avatarUrl} alt="" draggable={false} /> : Array.from(name)[0]?.toLocaleUpperCase("tr")}
+      {user?.avatarUrl ? <img src={user.avatarUrl} alt="" draggable={false} /> : initialLetter(name, { fallback: "" })}
     </span>
   );
 }

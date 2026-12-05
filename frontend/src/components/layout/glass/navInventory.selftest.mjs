@@ -55,7 +55,11 @@ match(shell, /<GlassMeButton \/>/, "every list header has the me-btn");
 match(rail, /glass && isAdmin \?[\s\S]*?onAdminClick\?\.\(\)/, "admin panel reachable without the rail logo");
 
 /* 5. Classic list-header actions all exist in the glass headers. */
-for (const id of ["search", "announcements", "feedback", "invite"]) match(sidebar, new RegExp(`id: "${id}"`), `Chats/Groups/Friends: ${id}`);
+for (const id of ["search", "announcements", "feedback"]) match(sidebar, new RegExp(`id: "${id}"`), `Chats/Groups/Friends: ${id}`);
+// The invite link left the header (no separate "invite" button any more): the + opens
+// Yeni Oluştur, whose invite link card copies / shares the same friend invite URL.
+assert.ok(!/id: "invite"/.test(sidebar), "Chats/Groups/Friends: invite lives in the + sheet, not the header");
+match(read("../../friends/NewCreateModal.jsx"), /toPublicShareUrl\(buildFriendInviteUrl\(handle\)\)/, "+ sheet: invite link card");
 match(sidebar, /setShowAnnouncements\(!showAnnouncements\)/, "announcements toggles the modal");
 // UI audit #93: Calls has no manual Refresh button (classic or glass); the list
 // refreshes itself and by pull-to-refresh.

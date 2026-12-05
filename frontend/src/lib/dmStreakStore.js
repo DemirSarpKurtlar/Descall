@@ -13,6 +13,7 @@ const state = {
   byPeer: Object.create(null),
   best: 0,
   freeRestoresLeft: null,
+  plus: false,
   settings: { showBest: true, notifyRisk: true, notifyBreak: true },
   tick: 0,
   celebrations: [], // { id, peerId, milestone, count, reward, badge }
@@ -66,6 +67,7 @@ export async function refreshDmStreaks({ force = false } = {}) {
       for (const v of out?.streaks || []) if (v?.peerId) state.byPeer[String(v.peerId)] = v;
       state.best = Number(out?.best) || 0;
       state.freeRestoresLeft = out?.freeRestoresLeft ?? null;
+      state.plus = Boolean(out?.plus);
       if (out?.settings) state.settings = { ...state.settings, ...out.settings };
       publish();
       return snapshot;

@@ -12,11 +12,12 @@ import { profileColorStyle } from "../../../lib/profileColors";
 import { CountryBadge } from "../../shop/CountryFlag";
 import ShopMerchTags, { ShopPriceTag } from "../../shop/ShopMerchTags.jsx";
 import { ItemThumb, RarityPill } from "./ui.jsx";
+import { initialLetter } from "../../../lib/initials.js";
 
 function MemberRow({ item, me, highlight = false, name }) {
   const c = item?.category;
   const k = item?.effect_key;
-  const letter = Array.from(name || "D")[0]?.toLocaleUpperCase("tr");
+  const letter = initialLetter(name || "D", { fallback: "D" });
   return (
     <div className={`sdk-pv-mem${highlight ? " is-hl" : ""}`} style={highlight && c === "profile_color" ? profileColorStyle(item) || undefined : undefined}>
       <span className="sdk-pv-av">

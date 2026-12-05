@@ -3713,6 +3713,7 @@ export const phrases = {
   "Descall staff": "Descall staff",
   "Equipped": "Equipped",
   "Equip now": "Equip now",
+  "Could not equip the gift. You can equip it later from the Shop.": "Could not equip the gift. You can equip it later from the Shop.",
   "Item": "Item",
   "Profile Banner": "Profile Banner",
   "Avatar Frame": "Avatar Frame",

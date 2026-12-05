@@ -61,6 +61,7 @@ import { isServerMuted, subscribeServerMutes } from "./hub/serverMute";
 import { VOICE_LIST_COLLAPSED, visibleVoiceMembers } from "../../lib/voiceMemberList";
 import { getChannelOverrides as getChannelOverridesForMove } from "../../api/servers";
 import { moveNeedsSyncChoice } from "../../lib/channelOverridesView";
+import { confirmMatches } from "../../lib/confirmFold";
 const BoostGoalBar = lazy(() => import("../../plus2/PlusBits.jsx").then((m) => ({ default: m.BoostGoalBar })));
 const ServerLevelChip = lazy(() => import("../../plus2/PlusBits.jsx").then((m) => ({ default: m.ServerLevelChip })));
 
@@ -3474,7 +3475,7 @@ function ConfirmNameDialog({ mode, serverName, serverId, onConfirm, onCancel }) 
   const [passwordRequired, setPasswordRequired] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const match = value.trim().toLowerCase() === String(serverName || "").toLowerCase();
+  const match = confirmMatches(value, serverName);
   useEffect(() => {
     if (!serverId) return undefined;
     let alive = true;

@@ -1,0 +1,5 @@
+- Giriş ekranında takılmaya yol açan veritabanı yükü düzeltildi: Başla panosu artık gereksiz istek atmıyor.
+- Sunucu silme ve sahiplik devri onayında Türkçe harf ve büyük-küçük harf farkı hata vermiyor.
+- Reddedilen dürtme bekleme başlatmıyor; Descall+ üyelerine kurtarma reklamı gösterilmiyor.
+- Hediye takma hatası bildirim gösteriyor; baş harf avatarları ve okunurluk düzeltildi.
+- Otomatik tema açılışta sistem temasını izliyor.
