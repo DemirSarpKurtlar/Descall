@@ -1583,7 +1583,7 @@ assert.match(mainRs, /\{SHIM\}\\n\{NATIVE_SHARE\}/, "the native lane loads with 
   assert.match(winsRs, /run_on_main_thread\(move \|\| platform::set_opacity\(hw, alpha\)\)/, "opacity is queued behind tao's style changes");
   // tao rewrites the extended style on every visibility change: pop-outs (built hidden), the
   // auto-hidden sidebar and windows hidden by app_lock get their opacity again after show().
-  assert.match(winsRs, /pub fn show\([^)]*\) \{\s*let _ = w\.show\(\);[\s\S]{0,120}set_opacity\(w, opacity_for\(h, kind\)\)/, "wins::show re-applies the opacity");
+  assert.match(winsRs, /pub fn show\([^)]*\)[^{]*\{[\s\S]{0,200}?let _ = w\.show\(\);[\s\S]{0,120}set_opacity\(w, opacity_for\(h, kind\)\)/, "wins::show re-applies the opacity");
   for (const f of ["multi_window.rs", "desktop_sidebar.rs", "app_lock.rs"]) {
     const src = readFileSync(join(srcDir, "premium", "features", f), "utf8");
     assert.doesNotMatch(src, /\bw\.show\(\)/, `${f}: shows windows through wins::show (opacity)`);
@@ -1612,7 +1612,8 @@ assert.match(mainRs, /\{SHIM\}\\n\{NATIVE_SHARE\}/, "the native lane loads with 
   assert.match(notifyRs, /let title = filtered\.get\("title"\)/, "the capsule shows the filtered title");
   assert.doesNotMatch(notifyRs, /show_capsule\(&app, &payload\.title/, "not the sender's name while locked");
   const lockRs = readFileSync(join(srcDir, "premium", "features", "app_lock.rs"), "utf8");
-  assert.match(lockRs, /matches!\(e\.kind\.as_str\(\), "popout" \| "account"\)/, "the lock hides pop-outs and account windows");
+  assert.match(lockRs, /app_lock::covers\(&label, &e\.kind\)/, "the lock hides pop-outs and account windows");
+  assert.match(readFileSync(join(here, "..", "..", "crates", "descall-shell", "src", "app_lock.rs"), "utf8"), /HIDDEN_KINDS: &\[&str\] = &\["popout", "account"\]/, "covers = pop-outs and account windows");
   assert.doesNotMatch(lockRs, /self\.locked\.store\(/, "every lock change goes through set_locked");
   const platRs = readFileSync(join(srcDir, "premium", "platform.rs"), "utf8");
   assert.equal((platRs.match(/pub fn mouse_button_down\(\) -> bool/g) || []).length, 2, "mouse_button_down on Windows and the stub");

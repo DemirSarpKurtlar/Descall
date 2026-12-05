@@ -289,7 +289,7 @@ const codeOnly = (src) => src.split("\n").filter((l) => !l.trim().startsWith("//
   const filter = mod.slice(mod.indexOf("pub fn notify_filter"), mod.indexOf("pub fn show_quick_reply"));
   assert.ok(filter.indexOf("quick_reply::filter") >= 0 && filter.indexOf("quick_reply::filter") < filter.indexOf("f.notify_filter(h, p)?"), "final filters run after quick reply");
   const lockRs = codeOnly(read("desktop/app/src-tauri/src/premium/features/app_lock.rs"));
-  assert.match(lockRs, /fn notify_filter\(&self, h: &Host, payload: Value\) -> Option<Value> \{\s*if !self\.locked\.load/, "only while locked");
+  assert.match(lockRs, /fn notify_filter\(&self, h: &Host, payload: Value\) -> Option<Value> \{\s*if !(?:self\.locked|LOCKED)\.load/, "only while locked");
   assert.match(lockRs, /redact_locked\(&payload, &crate::state::et\(&h\.app, "notif\.locked"/, "Electron's text (shell catalogs)");
   const notify = codeOnly(read("desktop/app/src-tauri/src/commands/notify.rs"));
   const show = notify.slice(notify.search(/pub (?:async )?fn notification_show\b/), notify.indexOf("fn flash_taskbar"));
