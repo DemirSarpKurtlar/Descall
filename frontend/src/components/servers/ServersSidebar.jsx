@@ -814,7 +814,7 @@ export default function ServersSidebar({
         x={catMenu.x}
         y={catMenu.y}
         anchorRect={catMenu.anchorRect}
-        title={node.name}
+        title={channelDisplayName(node)}
         onClose={() => setCatMenu(null)}
       >
         {canManageChannels ? (
@@ -2930,7 +2930,7 @@ function ChannelFormModal({ mode, channel, defaultType = "text", parentId = null
                 .filter((c) => !isEdit || c.id !== channel?.id)
                 .map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.name}
+                    {channelDisplayName(c)}
                   </option>
                 ))}
             </select>
@@ -3043,8 +3043,8 @@ function ConfirmDeleteChannelDialog({ channel, onConfirm, onCancel }) {
   const isCategory = channel.type === "category";
   const title = isCategory ? t("Delete category") : t("Delete channel");
   const message = isCategory
-    ? t("Delete {name}? Channels inside stay, but leave this category.", { name: channel.name })
-    : t("Delete #{name}? This cannot be undone.", { name: channel.name });
+    ? t("Delete {name}? Channels inside stay, but leave this category.", { name: channelDisplayName(channel) })
+    : t("Delete #{name}? This cannot be undone.", { name: channelDisplayName(channel) });
   const confirm = async () => {
     setBusy(true);
     setError("");

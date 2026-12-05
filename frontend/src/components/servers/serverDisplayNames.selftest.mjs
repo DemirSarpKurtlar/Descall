@@ -29,6 +29,16 @@ const voice = read("ServerVoicePanel.jsx");
 assert.equal(/title=\{channel\?\.name/.test(voice), false, "voice room titles use channelDisplayName");
 assert.match(voice, /serverName=\{serverDisplayName\(server\)\}/, "screen share quality panel gets the localized server name");
 
+// Channel names: voice "Move to" menu, category menu title, delete confirm, create-channel
+// category select, server settings channel pickers, channel permissions header.
+for (const f of ["VoiceMemberContextMenu.jsx", "ServerSettingsModal.jsx", "ChannelPermissionsModal.jsx"]) {
+  const src = read(f);
+  const bad = src.match(/\{(c|ch|currentChannel|channel\?)\.name\}/g);
+  assert.equal(bad, null, `${f}: shows a raw channel name ${JSON.stringify(bad)}; use channelDisplayName`);
+}
+assert.match(sidebar, /title=\{channelDisplayName\(node\)\}/, "category menu title is localized");
+assert.match(sidebar, /Delete #\{name\}\? This cannot be undone\.", \{ name: channelDisplayName\(channel\) \}/, "channel delete confirm is localized");
+
 // 3. Phone / iPad server hub: header, long-press menu, welcome / leave / owner sheets.
 const hub = (f) => read(join("hub", f));
 assert.match(hub("pagesHub.jsx"), /<div className="n">\{serverDisplayName\(server\)\}<\/div>/, "hub header name is localized");
