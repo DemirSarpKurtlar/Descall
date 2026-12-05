@@ -6,7 +6,9 @@
 //! audio packet from the mapping into the WebView2 shared buffer. If the helper dies
 //! (device removed, a crash inside GraphicsCapture.dll) it is restarted on the same mapping
 //! and the share goes on; after too many restarts the share ends with "device-lost" or
-//! "capture-failed".
+//! "capture-failed". A source that is gone when its helper exits (or when a restart cannot
+//! start) always ends the share with "source-closed", even if the device went down with the
+//! window ([`after_exit`]); a removed-device report counts only for the helper that sent it.
 //!
 //! Helper side ([`host_main`]): runs the normal in-process pipeline (pipeline.rs) into the
 //! mapping and reports over stdout.
@@ -29,7 +31,7 @@ use windows::Win32::System::Memory::*;
 
 use crate::bridge::UpdateRequest;
 pub use crate::helper_proto::HOST_ARG;
-use crate::helper_proto::{end_reason_after_exit, Command, DeviceLost, Event, HelperJob, HelperReady, RestartPolicy, EXIT_DEVICE_LOST};
+use crate::helper_proto::{after_exit, after_failed_restart, AfterExit, Command, DeviceLost, Event, HelperJob, HelperReady, RestartPolicy, EXIT_DEVICE_LOST};
 use crate::pipeline::{self, ShareRequest};
 use crate::ring::{FrameTimes, Layout, RingReader, RingWriter, VideoMeta};
 use crate::stats::StatsSnapshot;
@@ -382,6 +384,10 @@ impl Inner {
         let mut policy = RestartPolicy::default();
         let mut last_audio = 0u64;
         let mut last_end: Option<String> = None;
+        // This helper (not an earlier, restarted one) reported a removed device. Only the
+        // end of the share turns it into "device-lost": a device report from a helper that
+        // was restarted, or one that came with the window closing, must not.
+        let mut lost = false;
         loop {
             match cur.rx.recv() {
                 Ok(Msg::Ev(Event::Video(s))) => self.forward_video(s),
@@ -392,7 +398,7 @@ impl Inner {
                     }
                 }
                 Ok(Msg::Ev(Event::Lost(d))) => {
-                    self.device_lost.store(true, Ordering::Release);
+                    lost = true;
                     crate::d3d::record_device_lost(*d);
                 }
                 Ok(Msg::Ev(Event::End(r))) => last_end = Some(r),
@@ -403,47 +409,40 @@ impl Inner {
                         return;
                     }
                     let target = if self.job.target_kind == "monitor" { Target::Monitor(self.job.handle) } else { Target::Window(self.job.handle) };
-                    if !crate::wgc::source_alive(target) {
-                        // The window closed (or the monitor went away) and took the helper
-                        // with it: that is the end of the share, not a reason to restart.
-                        last_end = Some("source-closed".into());
-                    }
-                    if let Some(reason) = end_reason_after_exit(last_end.as_deref()) {
-                        if reason == "source-closed" {
-                            self.closed.store(true, Ordering::Release);
-                        }
-                        self.sink.source_closed();
-                        return;
-                    }
-                    if last_end.is_none() && code != EXIT_DEVICE_LOST {
+                    let alive = crate::wgc::source_alive(target);
+                    if last_end.is_none() && code != EXIT_DEVICE_LOST && alive {
                         // Died without a word: most likely GraphicsCapture threw on a removed
                         // device before our watchdog saw it. Keep a record for the report.
                         crate::d3d::record_device_lost(DeviceLost { reason: format!("helper exit 0x{:08X}", code as u32), seen_in: "helper exit".into(), ..Default::default() });
                     }
-                    if !policy.allow(Instant::now()) {
-                        if last_end.as_deref() == Some("device-lost") || code == EXIT_DEVICE_LOST {
-                            self.device_lost.store(true, Ordering::Release);
-                        } else {
-                            self.failed.store(true, Ordering::Release);
+                    let decision = after_exit(alive, last_end.as_deref(), lost, code, || policy.allow(Instant::now()));
+                    let decision = if decision == AfterExit::Restart {
+                        self.restarts.fetch_add(1, Ordering::AcqRel);
+                        log::warn!("capture helper exited (0x{:08X}, {:?}); restarting", code as u32, last_end);
+                        match self.launch() {
+                            Ok((next, _)) => {
+                                cur = next;
+                                last_audio = 0;
+                                last_end = None;
+                                lost = false;
+                                continue;
+                            }
+                            Err(e) => {
+                                log::error!("capture helper restart failed: {e}");
+                                after_failed_restart(crate::wgc::source_alive(target), lost || last_end.as_deref() == Some("device-lost") || code == EXIT_DEVICE_LOST)
+                            }
                         }
-                        self.sink.source_closed();
-                        return;
+                    } else {
+                        decision
+                    };
+                    match decision {
+                        AfterExit::End("source-closed") => self.closed.store(true, Ordering::Release),
+                        AfterExit::DeviceLost => self.device_lost.store(true, Ordering::Release),
+                        AfterExit::Failed => self.failed.store(true, Ordering::Release),
+                        AfterExit::End(_) | AfterExit::Restart => {}
                     }
-                    self.restarts.fetch_add(1, Ordering::AcqRel);
-                    log::warn!("capture helper exited (0x{:08X}, {:?}); restarting", code as u32, last_end);
-                    match self.launch() {
-                        Ok((next, _)) => {
-                            cur = next;
-                            last_audio = 0;
-                            last_end = None;
-                        }
-                        Err(e) => {
-                            log::error!("capture helper restart failed: {e}");
-                            self.failed.store(true, Ordering::Release);
-                            self.sink.source_closed();
-                            return;
-                        }
-                    }
+                    self.sink.source_closed();
+                    return;
                 }
             }
         }
