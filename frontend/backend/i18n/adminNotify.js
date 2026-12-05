@@ -118,7 +118,7 @@ const KINDS = Object.freeze({
   tokenAlert: Object.freeze({
     name: L("Admin Token", "Admin token", "Admin-Token", "Token de admin", "Jeton admin", "Token de admin", "Токен администратора"),
     title: L("Admin Token uyarısı", "Admin token alert", "Admin-Token-Warnung", "Alerta de token de admin", "Alerte de jeton admin", "Alerta de token de admin", "Предупреждение о токене администратора"),
-    body: L("Admin token: {token}.", "Admin token: {token}.", "Admin-Token: {token}.", "Token de admin: {token}.", "Jeton admin : {token}.", "Token de admin: {token}.", "Токен администратора: {token}."),
+    body: L("Admin token: {token}.", "Yönetici anahtarı uyarısı: {token}.", "Admin-Token: {token}.", "Token de admin: {token}.", "Jeton admin : {token}.", "Token de admin: {token}.", "Токен администратора: {token}."),
   }),
   accessBanSpike: Object.freeze({
     name: L("Erişim yasağı denemeleri", "Access ban hits", "Zugriffssperren-Treffer", "Bloqueos de acceso", "Blocages d'accès", "Bloqueios de acesso", "Срабатывания запретов доступа"),
