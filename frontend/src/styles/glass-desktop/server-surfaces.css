@@ -210,3 +210,11 @@ html.glass-desktop.gd-lite:not(.electron-app) .invite-landing-card {
   backdrop-filter: none;
   background: var(--gd-solid-heavy);
 }
+
+/* Voice channel rows, draft C: theme ink and hairlines on the glass sidebar. */
+html.glass-desktop .server-voice-stack .server-voice-stack-avatar {
+  box-shadow: 0 0 0 2px var(--gd-glass-fill, #262a3d);
+}
+html.glass-desktop .server-voice-user { color: var(--gd-t2); }
+html.glass-desktop .server-voice-dot { background: var(--gd-chip); color: var(--gd-t2); }
+html.glass-desktop .server-voice-user .server-voice-user-more { background: var(--gd-chip); color: var(--gd-t1); }

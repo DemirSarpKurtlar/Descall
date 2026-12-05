@@ -2268,7 +2268,10 @@ function resolveMemberVoiceStream(member, { joinedHere, myUserId, localStream, p
   return member.stream || null;
 }
 
-function ServerVoiceUserRow({ member, stream = null, size = 22, linkQuality = "", onContextMenu, pressProps = null, isStage = false }) {
+/* Faces shown on a voice channel row before "+N" (draft C). */
+const VOICE_STACK_MAX = 4;
+
+function ServerVoiceUserRow({ member, stream = null, size = 24, linkQuality = "", onContextMenu, pressProps = null, isStage = false }) {
   const t = useT();
   const [rowEl, setRowEl] = useState(null);
   const name = resolveDisplayName(member) || member?.username || "User";
@@ -2320,19 +2323,34 @@ function ServerVoiceUserRow({ member, stream = null, size = 22, linkQuality = ""
           {t("Priority")}
         </span>
       ) : null}
-      {member?.isScreenSharing ? (
-        <span className="server-voice-user-live" role="img" title={t("svoice.sharingScreen")} aria-label={t("svoice.sharingScreen")}>
-          {t("Live")}
+      {/* Draft C (Dec 2026, owner pick): the speaker gets a three-bar wave, states are
+          round dots (camera, server or self mute / deafen) and a live pill. */}
+      {speaking ? (
+        <span className="server-voice-eq" aria-hidden="true"><i /><i /><i /></span>
+      ) : null}
+      {member?.cameraOn || memberDeafened || memberMuted || member?.isScreenSharing ? (
+        <span className="server-voice-dots">
+          {member?.cameraOn ? (
+            <span className="server-voice-dot">
+              <Video size={11} className="server-voice-user-cam" aria-label={t("svoice.cameraOn")} />
+            </span>
+          ) : null}
+          {memberDeafened ? (
+            <span className="server-voice-dot is-off">
+              <HeadphoneOff size={11} className="server-voice-user-deafen" aria-label={t("Deafened")} />
+            </span>
+          ) : null}
+          {memberMuted && !memberDeafened ? (
+            <span className="server-voice-dot is-off">
+              <MicOff size={11} className="server-voice-user-mic" aria-label={t("Muted")} />
+            </span>
+          ) : null}
+          {member?.isScreenSharing ? (
+            <span className="server-voice-user-live" role="img" title={t("svoice.sharingScreen")} aria-label={t("svoice.sharingScreen")}>
+              {t("Live")}
+            </span>
+          ) : null}
         </span>
-      ) : null}
-      {member?.cameraOn ? (
-        <Video size={12} className="server-voice-user-cam" aria-label={t("svoice.cameraOn")} />
-      ) : null}
-      {memberDeafened ? (
-        <HeadphoneOff size={12} className="server-voice-user-deafen" aria-label={t("Deafened")} />
-      ) : null}
-      {memberMuted ? (
-        <MicOff size={12} className="server-voice-user-mic" aria-label={t("Muted")} />
       ) : null}
       {onContextMenu ? (
         <button
@@ -2564,9 +2582,22 @@ function ChannelRow({
           </span>
         ) : null}
         {muted ? <BellOff size={12} className="server-channel-mute-icon" aria-hidden /> : null}
-        {isVoiceLike && voiceMembers.length > 0 && (
-          <span className="server-voice-count" aria-hidden="true">{voiceMembers.length}</span>
-        )}
+        {isVoiceLike && voiceMembers.length > 0 ? (
+          <span className="server-voice-stack" aria-hidden="true">
+            {voiceMembers.slice(0, VOICE_STACK_MAX).map((m) => (
+              <Avatar
+                key={m.id}
+                name={resolveDisplayName(m) || m?.username || "User"}
+                size={20}
+                user={m}
+                className="server-voice-stack-avatar"
+              />
+            ))}
+            {voiceMembers.length > VOICE_STACK_MAX ? (
+              <span className="server-voice-count">+{voiceMembers.length - VOICE_STACK_MAX}</span>
+            ) : null}
+          </span>
+        ) : null}
         {(channel.type === "text" || channel.type === "announcement") && unreadCount > 0 ? (
           <ServerUnreadBadge count={unreadCount} />
         ) : null}

@@ -3,3 +3,4 @@
 - Ekran paylaşma artık beklemiyor: seçim penceresi hemen açılıyor, önizlemeler sırayla doluyor ve paylaşım hazırlığı sen seçerken arka planda yapılıyor (eskiden yaklaşık 10 saniye bekletiyordu).
 - Sunucuda bir yetkili seni susturunca ya da sağırlaştırınca mikrofon ve kulaklık düğmeleri kilitli (kırmızı, kilit simgeli) görünüyor ve tıklayınca durum değişmiyor; kilit kalkınca mikrofonun eski haline dönüyor. Kendi susturma / sağırlaştırma düğmen kilidin üstünde çalışmaya devam ediyor.
 - Başlık çubuğu artık her ekranda aynı renkte (giriş, açılış, bakım, uygulama kilidi, hata ekranı dahil); pencere arka planı da temayla aynı lacivert.
+- Ses kanalı satırı yenilendi (taslak C): kanal satırında içerideki kişilerin avatarları, konuşanın yanında ses dalgası, mikrofon / kulaklık / kamera durumları yuvarlak rozetlerde, CANLI etiketi ve üstüne gelince işlem düğmesi.
