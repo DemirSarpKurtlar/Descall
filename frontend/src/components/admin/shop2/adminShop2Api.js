@@ -588,10 +588,10 @@ function auditRow(e) {
     action,
     reason: meta.reason || meta.note || null,
     // "Tüm ürünlerde satış" stores on / off as its target: the title says it instead.
-    target: action === "direct_sale" ? null : e.target || null,
+    target: action === "direct_sale" || action === "rotation_update" ? null : e.target || null,
     setKey: action.startsWith("set_") || action.startsWith("ab_") ? e.target : null,
     targetUserId: action === "free_refresh" || action === "storefront_regenerate" ? e.target : null,
-    vars: { v: meta.version ?? e.target ?? "", n: Number(meta.count) || 0, on: String(meta.allowed ?? e.target) === "true" ? "true" : "false" },
+    vars: { v: meta.version ?? e.target ?? "", n: Number(meta.count) || 0, on: String(meta.allowed ?? e.target) === "true" ? "true" : "false", after: arr(meta.after).join(", ") },
     undoable: Boolean(win),
     undoUntil: win ? new Date(Date.parse(e.at) + win * 60000).toISOString() : null,
     meta,
@@ -744,6 +744,12 @@ export const shop2Api = {
   giftFlags: async () => arr((await adminFetch(`${BASE}/gifts/flags`))?.flags),
   resolveFlag: (id, action, reason) => adminFetch(`${BASE}/gifts/flags/${enc(id)}/resolve`, json("POST", { action, reason })),
 
+  /** Set rotation (2 sets every 3 weeks): current period, editable order, full schedule. */
+  rotation: () => adminFetch(`${BASE}/rotation`),
+  /** body: { order, skip, pins } -> { schedule } (changes nothing, no step-up code). */
+  previewRotation: (body) => adminFetch(`${BASE}/rotation/preview`, json("POST", body)),
+  saveRotation: (body, reason) => adminFetch(`${BASE}/rotation`, json("PUT", { ...body, reason })),
+
   timeline: (from, days = 14) => timelineFor(from, days),
   cancelQueued: (id) => adminFetch(`${BASE}/queue/${enc(id)}/cancel`, json("POST", {})),
 
@@ -798,7 +804,7 @@ async function syncAbTest(key, body) {
 const CODES = [
   "reason_required", "bad_set_key", "set_exists", "bad_time", "bad_window", "bad_option", "bad_replace", "set_recalled", "not_draft",
   "ab_running", "ab_same_price", "not_scheduled", "night_open", "night_started", "title_required", "undo_expired", "undo_unsupported", "not_found", "rate_limited",
-  "no_items", "direct_sale_unavailable",
+  "no_items", "direct_sale_unavailable", "rotation_too_few", "rotation_too_many_pins",
 ];
 const UPPER = { STEP_UP_REQUIRED: "stepUp", ADMIN_PERMISSION_DENIED: "permission", ADMIN_2FA_REQUIRED: "stepUp" };
 

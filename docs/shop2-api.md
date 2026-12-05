@@ -27,7 +27,7 @@ migration is applied every endpoint still works: the `shop2_*` state lives in pr
 
 | event | to | payload |
 |---|---|---|
-| `shop2:storefront` | `user:<id>` or everyone | `{ reason, day?, setKey?, nightId?, version?, at }`; reasons: `refresh`, `purchase`, `refund`, `gift`, `regenerated` (own), `daily` (00:00), `rules`, `night_open`, `night_closed`, `set_published`, `set_recalled`, `set_restored` (everyone). Refetch `GET /storefront`. |
+| `shop2:storefront` | `user:<id>` or everyone | `{ reason, day?, setKey?, nightId?, version?, at }`; reasons: `refresh`, `purchase`, `refund`, `gift`, `regenerated` (own), `daily` (00:00), `rules`, `night_open`, `night_closed`, `set_published`, `set_recalled`, `set_restored`, `rotation` (the 3-week set period changed or an admin saved the order; everyone). Refetch `GET /storefront`. |
 | `shop2:gift` | recipient / sender | `{ kind: "received", gift }` to the recipient on delivery; `{ kind: "opened" \| "equipped" \| "thanked", giftId }` to the sender; `{ kind: "recalled", giftId }` to the recipient. |
 | `shop2:night_reminder` | `user:<id>` | `{ nightId, startsAt, minutes, title, body, at }` 10 minutes before a night opens, only to users who turned the reminder on (title / body already in the user's language; an in-app notification `type: "shop2_night"` and a web push go out too). |
 | `shop2:admin:sale` | `admin` room | `{ sale: { id, kind, userId, setKey, itemIds, amount, listAmount, ownedDeducted, source, gift, at } }` (refund: `kind: "refund"`, negative amount); `{ flag: { kind: "gift_ring", giftId, users } }` on a ring. |
@@ -59,7 +59,17 @@ migration is applied every endpoint still works: the `shop2_*` state lives in pr
   "ended"|"recalled"|"draft"|"archived", onSale, startsAt, endsAt, stockLimit, stockLeft, pieceCount,
   topRarity, cover: item, sum, setPrice, discountPct, yourPrice, owned, total, complete,
   partialPriceUntil }`.
-- `GET /sets` -> `{ sets: [setCard + completedTitle] }`.
+- Rotation (owner rule, Dec 2026): only 2 sets are on sale at a time; they change every 21 days at
+  00:00 Istanbul, periods counted from Monday 7 Dec 2026 (`lib/shop2/rotation.js`, pure; order /
+  pins / skips stored in `shop2_settings` key `set_rotation`, `lib/shop2/rotationStore.js`). A set
+  outside the current period is not listed and cannot be bought on any path (set, piece, storefront
+  card, night market deck, gift, classic `/api/shop/purchase`): 410 `off_rotation`. Owned pieces stay
+  in the inventory and stay equippable; gifts already scheduled still deliver. setCard adds
+  `inRotation`, and `endsAt` is never later than the period end.
+- `GET /sets` -> `{ sets: [setCard + completedTitle] (this period only, in order), ownedSets:
+  [setCard] (off-rotation sets the user owns pieces of, for the inventory), rotation: { period,
+  periods, startsAt, endsAt, perPeriod: 2, periodDays: 21 } }`. Future sets are never named.
+  `GET /sets/:key` of an off-rotation set is 404 unless the user owns pieces of it.
 - `GET /sets/:key` -> setCard + `{ pieces: [{ category, item, price, owned, priceNow, mode:
   "pieces"|"partial"|"set", wishlisted }] (8, in order avatar_frame, banner, profile_color,
   profile_badge, avatar_effect, chat_bubble, voice_tile, join_sound), groups: [{ key: "look"|"name"|
@@ -261,12 +271,19 @@ Destructive actions require `reason` (>= 3 chars, 400 `reason_required`). Audite
   lead, enoughData } }] }` · `POST /ab-tests { setKey, discountA, discountB, split?, startsAt?, endsAt? }`
   (users in arm B see discountB on the set page, stable per user) · `POST /ab-tests/:id/stop { winner?:
   "A"|"B" }` (winner becomes the set discount).
+- Satış düzeni (set rotation): `GET /rotation` -> `{ perPeriod, periodDays, anchorDay, current: {
+  number, count, startsAt, endsAt, keys }, order, skip, pins, defaultOrder, schedule: [{ number,
+  startsAt, endsAt, keys, sets }] (one full cycle), sets, stored, version, updatedAt, updatedBy, reason }`
+  · `POST /rotation/preview { order, skip?, pins? }` -> `{ schedule }` (no step-up, nothing saved) ·
+  `PUT /rotation { order, skip?, pins? (max 1), reason }` -> `{ before, after, config, version }`, audited
+  `shop2_rotation_update`, emits `shop2:storefront rotation`. 400 `rotation_too_few` (fewer than 2
+  sets left) / `rotation_too_many_pins`. Saving keeps the current period number.
 - `GET /audit?limit=&before=` -> `{ entries: [{ id, at, actorId, actorUsername, action: "shop2_*",
   target, meta }] }`.
 
 ## Error codes (user)
 
-`not_found`, `not_available`, `not_in_storefront`, `sold_out`, `already_owned`, `price_changed`, `insufficient_balance`,
+`not_found`, `not_available`, `off_rotation`, `not_in_storefront`, `sold_out`, `already_owned`, `price_changed`, `insufficient_balance`,
 `wallet_frozen`, `refresh_used`, `lock_not_in_storefront`, `lock_disabled`, `hold_token_required`,
 `new_account_set`, `already_refunded`, `refund_gift`, `refund_window_closed`, `refund_equipped`,
 `refund_not_purchase`, `outfit_limit`, `outfit_name_required`, `look_not_owned`, `item_required`, `wishlist_full`,

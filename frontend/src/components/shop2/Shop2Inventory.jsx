@@ -125,10 +125,11 @@ export default function Shop2Inventory() {
   const setsByKey = useMemo(() => {
     const o = {};
     for (const s of s2.data.sets || []) o[s.key] = s;
+    for (const s of s2.data.ownedSets || []) if (!o[s.key]) o[s.key] = s;
     for (const s of s2.data.storefront?.featuredSets || []) if (!o[s.key]) o[s.key] = s;
     for (const [k, s] of Object.entries(s2.data.setDetails || {})) o[k] = { ...(o[k] || {}), ...s };
     return o;
-  }, [s2.data.sets, s2.data.setDetails, s2.data.storefront]);
+  }, [s2.data.sets, s2.data.ownedSets, s2.data.setDetails, s2.data.storefront]);
   const setNameOf = useCallback((key) => (setsByKey[key] ? s2.setName(setsByKey[key]) : ""), [setsByKey, s2]);
 
   // What is worn now (server truth, from the signed-in user).
@@ -334,8 +335,10 @@ export default function Shop2Inventory() {
     if (phone) previewRef.current?.scrollIntoView?.({ block: "start", behavior: "smooth" });
   };
   const toggleLock = (c) => setPref({ invLocks: locks.includes(c) ? locks.filter((x) => x !== c) : [...locks, c] });
-  const progress = setProgressList(s2.data.sets || []);
-  const hintSet = progress.find((s) => s.left > 0) || null;
+  // Sets of this period plus other sets the user owns pieces of (set rotation: those are not
+  // sold, so they never open the Sets tab or get a "missing piece" hint).
+  const progress = setProgressList([...(s2.data.sets || []), ...(s2.data.ownedSets || [])]);
+  const hintSet = progress.find((s) => s.left > 0 && s.inRotation) || null;
   const hintDetail = hintSet ? s2.data.setDetails?.[hintSet.key] : null;
   useEffect(() => {
     if (hintSet && !hintDetail) s2.actions.loadSet?.(hintSet.key);

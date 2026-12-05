@@ -243,7 +243,8 @@ function fromSetRow(row) {
 
 /**
  * Every set (defaults for the 16 themes + admin rows) with its pieces resolved from the pool.
- * pieces: [{ category, item|null }] in SET_PIECE_CATEGORIES order.
+ * pieces: [{ category, item|null }] in SET_PIECE_CATEGORIES order. Each set also carries
+ * `inRotation` / `rotationEndsAt` (lib/shop2/rotationStore.js) for the moment of the call.
  */
 async function getSets() {
   await db.ready();
@@ -269,6 +270,9 @@ async function getSets() {
   }
   const order = new Map(THEMES.map((t, i) => [t.key, i]));
   out.sort((a, b) => (order.get(a.key) ?? 99) - (order.get(b.key) ?? 99) || (a.key < b.key ? -1 : 1));
+  // Owner rule (Dec 2026): only the 2 sets of the current 3-week period are on sale.
+  const rotationStore = require("./rotationStore");
+  rotationStore.annotate(out, await rotationStore.getConfig(), Date.now());
   return out;
 }
 

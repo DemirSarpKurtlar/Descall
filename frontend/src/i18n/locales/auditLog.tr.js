@@ -691,7 +691,8 @@ export const AUDIT_LOG_TR = {
     "credit_transfers_off": "Kredi transferini kapattı",
     "credit_transfers_on": "Kredi transferini açtı",
     "game_limits_set": "Oyun sınırlarını ayarladı",
-    "shop2_direct_sale": "Doğrudan satışı değiştirdi"
+    "shop2_direct_sale": "Doğrudan satışı değiştirdi",
+    "shop2_rotation_update": "Set satış düzenini değiştirdi"
   },
   "s": {
     "_generic": "{actor}: {label}{has, select, yes { · {target}} other {}}",

@@ -314,7 +314,8 @@ export function setProgressList(sets, { limit = 4 } = {}) {
     .map((s) => {
       const total = Number(s.pieceCount) || arr(s.pieces).length || 9;
       const owned = Math.min(total, Number(s.ownedCount) || 0);
-      return { key: s.key, name: s.name, palette: arr(s.palette), owned, total, left: total - owned, pct: total ? owned / total : 0 };
+      // inRotation false = a set outside this period (pieces stay yours, the set is not sold).
+      return { key: s.key, name: s.name, palette: arr(s.palette), owned, total, left: total - owned, pct: total ? owned / total : 0, inRotation: s.inRotation !== false };
     })
     .filter((s) => s.owned > 0)
     .sort((a, b) => Number(a.left === 0) - Number(b.left === 0) || b.pct - a.pct || b.owned - a.owned)

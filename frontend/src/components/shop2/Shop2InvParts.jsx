@@ -390,12 +390,19 @@ export function SetBars({ list, nameOf, hint, onOpen, onHint }) {
   if (!list.length) return <p className="s2-iv-sp-miss">{t("shop2.inv.noSets")}</p>;
   return (
     <>
-      {list.map((s) => (
+      {list.map((s) => (s.inRotation === false ? (
+        // A set outside this rotation period: progress only, nothing to open or buy.
+        <div key={s.key} className="s2-iv-sp is-off" style={{ "--c": s.palette[2] || s.palette[0] || "#587af5", "--p": `${Math.round(s.pct * 100)}%` }}>
+          <span className="s2-iv-sp-t"><b>{nameOf(s)}</b><em className="s2-num">{s.owned}/{s.total}</em></span>
+          <i />
+          <small className="s2-iv-sp-off">{t("shop2.rotation.inventoryOff")}</small>
+        </div>
+      ) : (
         <button type="button" key={s.key} className="s2-iv-sp" onClick={() => onOpen(s.key)} style={{ "--c": s.palette[2] || s.palette[0] || "#587af5", "--p": `${Math.round(s.pct * 100)}%` }}>
           <span className="s2-iv-sp-t"><b>{nameOf(s)}</b><em className="s2-num">{s.owned}/{s.total}</em></span>
           <i />
         </button>
-      ))}
+      )))}
       {hint ? (
         <button type="button" className="s2-iv-sp-miss is-link" onClick={onHint}>
           {t(hint.inStorefront ? "shop2.inv.missingStore" : "shop2.inv.missingSet", { set: hint.setName, n: hint.left, item: hint.itemName, price: formatNumber(hint.price, locale) })}

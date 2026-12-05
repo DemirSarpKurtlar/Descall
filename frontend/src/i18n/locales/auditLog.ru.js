@@ -691,7 +691,8 @@ export const AUDIT_LOG_RU = {
     "credit_transfers_off": "Отключил(а) переводы кредитов",
     "credit_transfers_on": "Включил(а) переводы кредитов",
     "game_limits_set": "Установил(а) игровые лимиты",
-    "shop2_direct_sale": "Изменил(а) прямую продажу"
+    "shop2_direct_sale": "Изменил(а) прямую продажу",
+    "shop2_rotation_update": "Изменил(а) ротацию наборов"
   },
   "s": {
     "_generic": "{actor}: {label}{has, select, yes { · {target}} other {}}",

@@ -18,11 +18,12 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale } from "../../../context/LocaleContext";
-import { Calendar, Eye, Gift, History, LayoutDashboard, Layers, Moon, Plus, Search, ShoppingBag, Store, Wallet } from "../../ui/Icon.jsx";
+import { Calendar, Eye, Gift, History, LayoutDashboard, Layers, Layers2, Moon, Plus, Search, ShoppingBag, Store, Wallet } from "../../ui/Icon.jsx";
 import { errKey, setApiLocale, shop2Api } from "./adminShop2Api.js";
 import Dashboard from "./Dashboard.jsx";
 import TimelineView from "./TimelineView.jsx";
 import AuditView from "./AuditView.jsx";
+import RotationView from "./RotationView.jsx";
 import SetBuilder from "./SetBuilder.jsx";
 import UserStorefrontDrawer from "./UserStorefrontDrawer.jsx";
 import NightMarketDrawer from "./NightMarketDrawer.jsx";
@@ -269,6 +270,7 @@ export default function AdminShop2({ socket, onGoto, onOpenUser }) {
           options={[
             { id: "pano", label: (<><LayoutDashboard size={14} />{t("adminShop2.view.pano")}</>) },
             { id: "takvim", label: (<><Calendar size={14} />{t("adminShop2.view.takvim")}</>) },
+            { id: "sira", label: (<><Layers2 size={14} />{t("adminShop2.view.sira")}</>) },
             { id: "kayit", label: (<><History size={14} />{t("adminShop2.view.kayit")}</>) },
           ]}
         />
@@ -329,6 +331,8 @@ export default function AdminShop2({ socket, onGoto, onOpenUser }) {
           notify={notify}
           fail={fail}
         />
+      ) : view === "sira" ? (
+        <RotationView now={now} notify={notify} fail={fail} onChanged={reloadSoon} />
       ) : (
         <AuditView now={now} filter={auditFilter} onFilter={setAuditFilter} notify={notify} fail={fail} onChanged={reloadSoon} onOpenSet={openSet} onOpenUser={openUser} />
       )}

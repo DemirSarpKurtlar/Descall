@@ -15,8 +15,9 @@ const { RARITY_RANK } = require("./rules");
 
 const ON_SALE = new Set(["live", "last24h"]);
 
+/** On sale = live / last 24 h, has pieces and is one of the current period's sets (rotation). */
 function onSale(set, now = Date.now()) {
-  return ON_SALE.has(setLifecycle(set, now)) && set.items.length > 0;
+  return ON_SALE.has(setLifecycle(set, now)) && set.items.length > 0 && set.inRotation !== false;
 }
 
 async function liveAbTests(now = Date.now()) {
@@ -66,7 +67,8 @@ function quoteFor(set, { userId, owned, lock, tests, limits, now = Date.now() })
     pieces: set.items.map((it) => ({ id: it.id, price: it.price })),
     ownedIds: owned,
     discountPct: d.pct,
-    lock: lock || null,
+    // A set outside the current period is not sold at all, not even at an open partial price.
+    lock: set.inRotation === false ? null : lock || null,
     onSale: onSale(set, now),
     now,
   });
@@ -116,7 +118,15 @@ function topRarity(set) {
   return best;
 }
 
-/** Card payload for lists (storefront banner, sets tab). */
+function earliest(a, b) {
+  const ta = time.ms(a);
+  const tb = time.ms(b);
+  if (ta == null) return b || null;
+  if (tb == null) return a || null;
+  return ta <= tb ? a : b;
+}
+
+/** Card payload for lists (storefront banner, sets tab). endsAt = set end or period end. */
 function setCard(set, q, { base = "", now = Date.now() } = {}) {
   const state = setLifecycle(set, now);
   return {
@@ -126,7 +136,8 @@ function setCard(set, q, { base = "", now = Date.now() } = {}) {
     state,
     onSale: onSale(set, now),
     startsAt: set.startsAt,
-    endsAt: set.endsAt,
+    endsAt: earliest(set.endsAt, set.rotationEndsAt),
+    inRotation: set.inRotation !== false,
     stockLimit: set.stockLimit,
     stockLeft: set.stockLimit == null ? null : Math.max(0, set.stockLimit - set.stockSold),
     pieceCount: set.items.length,

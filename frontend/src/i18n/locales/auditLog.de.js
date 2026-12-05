@@ -691,7 +691,8 @@ export const AUDIT_LOG_DE = {
     "credit_transfers_off": "Credit-Transfers ausgeschaltet",
     "credit_transfers_on": "Credit-Transfers eingeschaltet",
     "game_limits_set": "Spiellimits gesetzt",
-    "shop2_direct_sale": "Direktverkauf geändert"
+    "shop2_direct_sale": "Direktverkauf geändert",
+    "shop2_rotation_update": "Set-Rotation geändert"
   },
   "s": {
     "_generic": "{actor}: {label}{has, select, yes { · {target}} other {}}",

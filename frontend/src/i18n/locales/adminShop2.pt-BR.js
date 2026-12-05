@@ -5,6 +5,7 @@ export const ADMIN_SHOP2_PT_BR = {
   "view": {
     "pano": "Painel",
     "takvim": "Calendário de publicação",
+    "sira": "Rodízio de vendas",
     "kayit": "Registro"
   },
   "resetAt": "A vitrine renova às 00:00 ·",
@@ -440,7 +441,8 @@ export const ADMIN_SHOP2_PT_BR = {
       "queue_cancel": "Mudança agendada cancelada",
       "event_create": "Evento adicionado ao calendário",
       "event_delete": "Evento excluído",
-      "direct_sale": "{on, select, true {Colocado em venda direta em Todos os itens} other {Tirado da venda direta em Todos os itens}} · itens: {n}"
+      "direct_sale": "{on, select, true {Colocado em venda direta em Todos os itens} other {Tirado da venda direta em Todos os itens}} · itens: {n}",
+      "rotation_update": "Rodízio de sets alterado · à venda: {after}"
     }
   },
   "slots": {
@@ -859,6 +861,39 @@ export const ADMIN_SHOP2_PT_BR = {
     "giftsUnfrozen": "Presentes liberados de novo",
     "flagResolved": "Alerta fechado"
   },
+  "rot": {
+    "title": "Rodízio de vendas",
+    "subtitle": "Há {per} sets à venda por vez. Os próximos chegam a cada {days} dias, na segunda-feira às 00:00 (Istambul). Os usuários só veem os sets à venda agora; esta ordem só é visível para admins.",
+    "now": "À venda agora",
+    "period": "Período {n} / {total}",
+    "until": "até {date}",
+    "daysLeft": "Dias restantes: {d}",
+    "order": "Ordem",
+    "orderHint": "Os primeiros sets da lista estão à venda agora. Suba um set para ele chegar antes.",
+    "schedule": "Calendário",
+    "preview": "Calendário ao salvar",
+    "cycle": "Períodos por volta: {n}",
+    "first": "Período {n} · a partir de {date}",
+    "later": "Mais tarde",
+    "pinned": "Todo período (fixado)",
+    "skipped": "Pulado, nunca à venda",
+    "up": "Subir {name}",
+    "down": "Descer {name}",
+    "pin": "Fixar: à venda em todo período",
+    "unpin": "Desafixar",
+    "pinMax": "Só 1 set pode ser fixado",
+    "skip": "Pular: nunca à venda",
+    "unskip": "Voltar ao rodízio",
+    "default": "Ordem padrão",
+    "reset": "Descartar alterações",
+    "save": "Salvar ordem",
+    "saved": "Rodízio salvo. À venda agora: {sets}",
+    "changed": "Alterações não salvas",
+    "nowChanges": "Salvar muda o que está à venda agora: {sets}",
+    "lastBy": "Última alteração {date}",
+    "never": "Ordem padrão, nunca alterada",
+    "empty": "Ainda não há sets para o rodízio"
+  },
   "err": {
     "generic": "Não deu certo. Tente de novo daqui a pouco.",
     "stepUp": "É preciso um código de verificação",
@@ -890,7 +925,9 @@ export const ADMIN_SHOP2_PT_BR = {
     "not_found": "Registro não encontrado",
     "rate_limited": "Rápido demais; espere um pouco",
     "no_items": "Escolha pelo menos um item",
-    "direct_sale_unavailable": "A atualização do banco de dados para venda direta ainda não foi aplicada"
+    "direct_sale_unavailable": "A atualização do banco de dados para venda direta ainda não foi aplicada",
+    "rotation_too_few": "Mantenha pelo menos 2 sets no rodízio",
+    "rotation_too_many_pins": "Só 1 set pode ser fixado"
   },
   "directSale": {
     "open": "Venda direta em Todos os itens",

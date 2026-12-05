@@ -52,12 +52,13 @@ function lastShownFrom(rows) {
 
 /** Facts the algorithm needs about the user (owned, wishlist, partial sets, new account). */
 async function userFacts(userId, now = Date.now()) {
-  const [owned, user, wishlist, cat, rules] = await Promise.all([
+  const [owned, user, wishlist, cat, rules, rot] = await Promise.all([
     people.ownedIds(userId),
     people.getUser(userId),
     db.rows(db.from("shop2_wishlist").select("item_id").eq("user_id", userId)).catch(() => []),
     catalog.getCatalog(),
     config.activeRules(now),
+    require("./rotationStore").snapshot(now),
   ]);
   const setCounts = new Map();
   for (const it of cat.items) {
@@ -70,7 +71,9 @@ async function userFacts(userId, now = Date.now()) {
   const partialSets = [...setCounts.entries()].filter(([, c]) => c.owned > 0 && c.owned < c.total).map(([k]) => k);
   const created = time.ms(user?.created_at);
   const newAccount = created != null && now - created < rules.rules.toggles.newAccountDays * time.DAY_MS;
-  return { owned, user, wishlist: new Set(wishlist.map((w) => String(w.item_id))), partialSets, newAccount, catalog: cat, rules, setCounts };
+  // Owner rule (Dec 2026): pieces of sets outside the current 3-week period are not dealt.
+  const pool = cat.items.filter((it) => rot.allowed(it));
+  return { owned, user, wishlist: new Set(wishlist.map((w) => String(w.item_id))), partialSets, newAccount, catalog: cat, pool, rules, setCounts };
 }
 
 function compute(userId, day, facts, { refreshCount = 0, regen = 0, lock = null, shownToday = [], lastShown, rules = null, now }) {
@@ -81,7 +84,7 @@ function compute(userId, day, facts, { refreshCount = 0, regen = 0, lock = null,
     ruleVersion: rv.version,
     refreshCount,
     regen,
-    pool: facts.catalog.items,
+    pool: facts.pool || facts.catalog.items,
     owned: facts.owned,
     lastShown,
     shownToday,
