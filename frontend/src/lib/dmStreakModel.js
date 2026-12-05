@@ -76,6 +76,11 @@ export function istHour(now = Date.now()) {
   return new Date(now + IST_OFFSET_MS).getUTCHours();
 }
 
+/** Istanbul calendar day "YYYY-MM-DD" of a timestamp (same as the server's istDay). */
+export function istYmd(now = Date.now()) {
+  return new Date(now + IST_OFFSET_MS).toISOString().slice(0, 10);
+}
+
 /** Milliseconds until `iso`, never negative. */
 export function msUntil(iso, now = Date.now()) {
   const t = Date.parse(iso || "");
@@ -95,6 +100,13 @@ export function hoursMinutes(ms) {
 export function liveView(view, now = Date.now()) {
   if (!view) return null;
   const v = { ...view };
+  // A view loaded yesterday after both wrote still says doneToday: once the Istanbul day rolled
+  // over, today is open again (no "Bugün tamam", today card and hourglass come back).
+  if (v.status !== "broken" && v.doneToday && v.lastDay && String(v.lastDay).slice(0, 10) < istYmd(now)) {
+    v.doneToday = false;
+    v.meToday = false;
+    v.peerToday = false;
+  }
   if (v.status !== "broken" && v.endsAt && msUntil(v.endsAt, now) === 0) {
     v.restore = v.count > 0 ? { count: v.count, until: new Date(Date.parse(v.endsAt) + 48 * 3600000).toISOString(), price: RESTORE_PRICE, freeLeft: v.restore?.freeLeft ?? null } : null;
     v.count = 0;

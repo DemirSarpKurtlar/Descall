@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import {
   MILESTONES, MILESTONE_REWARDS, TIERS, tierFor, nextMilestone, prevMilestone, progressToNext,
-  liveView, rowBadge, closeToMilestone, istHour, hoursMinutes, msUntil, isPokeMessage, POKE_GAP_MS,
+  liveView, rowBadge, closeToMilestone, istHour, istYmd, hoursMinutes, msUntil, isPokeMessage, POKE_GAP_MS,
 } from "./dmStreakModel.js";
 import {
   trMilestoneDative, chipSegments, milestoneWindow, last30Days, firstWritesToday, lastOwnPokeAt,
@@ -107,6 +107,21 @@ assert.equal(cells.filter((c) => c.s === "done").length, 12, "12 done days befor
 assert.equal(last30Days({ ...base, doneToday: true, lastDay: "2026-12-04" }, ist(21)).at(-1).s, "todayDone");
 assert.ok(todayDismissKey("p", ist(10)) === todayDismissKey("p", ist(23, 59)), "one key per Istanbul day");
 assert.notEqual(todayDismissKey("p", ist(23, 59)), todayDismissKey("p", ist(0, 1, 5)), "a new day shows the card again");
+
+// ---- day rollover: a view loaded last night after both wrote is open again today -------------
+assert.equal(istYmd(ist(23, 59)), "2026-12-04");
+assert.equal(istYmd(ist(0, 1, 5)), "2026-12-05", "Istanbul midnight, not UTC");
+{
+  const doneLastNight = { peerId: "p", count: 12, tier: 2, status: "alive", doneToday: true, meToday: true, peerToday: true, lastDay: "2026-12-04", nextMilestone: 14, endsAt: new Date(Date.UTC(2026, 11, 5, 21)).toISOString() };
+  const same = liveView(doneLastNight, ist(23, 30));
+  assert.equal(same.doneToday, true, "same day: still done");
+  const morning = liveView(doneLastNight, ist(9, 0, 5));
+  assert.deepEqual([morning.status, morning.doneToday, morning.meToday, morning.peerToday, morning.count], ["alive", false, false, false, 12], "next morning: today open, chain alive");
+  const evening = liveView(doneLastNight, ist(20, 30, 5));
+  assert.deepEqual([evening.status, evening.atRisk], ["risk", true], "next evening: hourglass from 20:00");
+  assert.equal(rowBadge(doneLastNight, ist(20, 30, 5)).risk, true, "list capsule turns orange too");
+  assert.equal(liveView(doneLastNight, ist(0, 1, 6)).status, "broken", "a whole day without writing still breaks it");
+}
 
 // ---- poke cooldown ------------------------------------------------------------------------------
 assert.equal(POKE_GAP_MS, 5 * 60000);
