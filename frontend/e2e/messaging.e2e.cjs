@@ -639,10 +639,18 @@ async function runDevice(browser, base, dev, opts = {}) {
       blockColor: (() => { const e = right.querySelector('.header-block-btn'); const s = right.querySelector('button'); return e && s ? [getComputedStyle(e).color, getComputedStyle(s).color] : null; })(),
     };
   });
-  check(hp && JSON.stringify(hp.labels) === JSON.stringify(['Ara', 'Sabitlenmiş mesajlar', 'Dürt', 'Sesli Arama', 'Görüntülü Arama', 'Engelle']), `header pill is search, pin, poke, call, video, block (${JSON.stringify(hp && hp.labels)})`);
+  // Phone DM bar (owner, Dec 2026): video + block live in the profile sheet so the name fits.
+  const wantLabels = dev === 'iphone'
+    ? ['Ara', 'Sabitlenmiş mesajlar', 'Dürt', 'Sesli Arama']
+    : ['Ara', 'Sabitlenmiş mesajlar', 'Dürt', 'Sesli Arama', 'Görüntülü Arama', 'Engelle'];
+  check(hp && JSON.stringify(hp.labels) === JSON.stringify(wantLabels), `header pill is ${wantLabels.join(', ')} (${JSON.stringify(hp && hp.labels)})`);
+  if (dev === 'iphone') {
+    const nm = await page.evaluate(() => { const e = [...document.querySelectorAll('.g-peer-name-text')].find((x) => x.getBoundingClientRect().width > 0); return e ? { sw: e.scrollWidth, cw: e.clientWidth } : null; });
+    check(nm && nm.sw <= nm.cw + 1, `phone DM header shows the whole peer name (${JSON.stringify(nm)})`);
+  }
   check(hp && hp.rows === 1 && hp.seps === 0, `header pill is one row with no separators (rows ${hp && hp.rows}, seps ${hp && hp.seps})`);
   check(hp && !hp.more, 'no separate ⋯ button in the DM header');
-  check(hp && hp.blockColor && hp.blockColor[0] === hp.blockColor[1], `block icon has the same tone as the others (${JSON.stringify(hp && hp.blockColor)})`);
+  if (dev !== 'iphone') check(hp && hp.blockColor && hp.blockColor[0] === hp.blockColor[1], `block icon has the same tone as the others (${JSON.stringify(hp && hp.blockColor)})`);
   await shot(page, `${dev}-06-header`);
   if (await tapSel('.header-right button[aria-label="Sabitlenmiş mesajlar"]')) {
     await sleep(500);
