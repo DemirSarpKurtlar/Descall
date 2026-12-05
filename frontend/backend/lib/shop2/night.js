@@ -117,7 +117,9 @@ async function deck(userId, night) {
       .map((r) => String(r.item_id))
       .filter((id) => !flippedIds.has(id))
   );
-  const d = deckFor({ userId, night, pool: cat.items, owned: ownedBefore });
+  // Pieces of sets outside the rotation period the night opened in are not dealt (owner rule).
+  const rot = await require("./rotationStore").snapshot(startMs == null ? Date.now() : startMs);
+  const d = deckFor({ userId, night, pool: cat.items.filter((it) => rot.allowed(it)), owned: ownedBefore });
   const byIndex = new Map(flips.map((f) => [Number(f.card_index), f]));
   const cards = d.cards.map((c) => {
     const f = byIndex.get(c.index);
@@ -241,6 +243,8 @@ async function revealedCard(userId, cardIndex, { now = Date.now() } = {}) {
   if (f.bought_at) throw shopError("card_bought", 409);
   const item = d.cat.byId.get(String(card.itemId));
   if (!item || !catalog.sellable(item)) throw shopError("not_available", 410);
+  // A night that runs past a rotation change: the card of a set that just left is not sold.
+  if (!(await require("./rotationStore").snapshot(now)).allowed(item)) throw shopError("off_rotation", 410);
   return { night: open, card, item, flip: f };
 }
 

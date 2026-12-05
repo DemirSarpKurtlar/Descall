@@ -5,6 +5,7 @@ export const ADMIN_SHOP2_TR = {
   "view": {
     "pano": "Pano",
     "takvim": "Yayın takvimi",
+    "sira": "Satış düzeni",
     "kayit": "İşlem kaydı"
   },
   "resetAt": "Vitrin 00:00'da yenilenir ·",
@@ -440,7 +441,8 @@ export const ADMIN_SHOP2_TR = {
       "queue_cancel": "Planlı değişiklik iptal edildi",
       "event_create": "Takvime etkinlik eklendi",
       "event_delete": "Etkinlik silindi",
-      "direct_sale": "{on, select, true {Tüm ürünlerde satışa açıldı} other {Tüm ürünlerde satıştan kaldırıldı}} · {n} ürün"
+      "direct_sale": "{on, select, true {Tüm ürünlerde satışa açıldı} other {Tüm ürünlerde satıştan kaldırıldı}} · {n} ürün",
+      "rotation_update": "Set satış düzeni değişti · satışta: {after}"
     }
   },
   "slots": {
@@ -859,6 +861,39 @@ export const ADMIN_SHOP2_TR = {
     "giftsUnfrozen": "Hediyeler yeniden açık",
     "flagResolved": "Uyarı kapatıldı"
   },
+  "rot": {
+    "title": "Satış düzeni",
+    "subtitle": "Aynı anda {per} set satılır. Sıradakiler {days} günde bir, pazartesi 00:00'da (İstanbul) gelir. Kullanıcılar yalnızca şu an satıştaki setleri görür; bu sıra yalnızca yöneticilere görünür.",
+    "now": "Şu an satışta",
+    "period": "Dönem {n} / {total}",
+    "until": "{date} tarihine kadar",
+    "daysLeft": "Kalan gün: {d}",
+    "order": "Sıra",
+    "orderHint": "Listenin ilk setleri şu an satışta. Bir seti daha erken getirmek için yukarı taşı.",
+    "schedule": "Takvim",
+    "preview": "Kaydedince takvim",
+    "cycle": "Bir turdaki dönem: {n}",
+    "first": "Dönem {n} · {date} itibarıyla",
+    "later": "Daha sonra",
+    "pinned": "Her dönem (sabit)",
+    "skipped": "Atlandı, satışa çıkmaz",
+    "up": "{name} yukarı taşı",
+    "down": "{name} aşağı taşı",
+    "pin": "Sabitle: her dönem satışta",
+    "unpin": "Sabitlemeyi kaldır",
+    "pinMax": "Yalnızca 1 set sabitlenebilir",
+    "skip": "Atla: satışa çıkmaz",
+    "unskip": "Sıraya geri al",
+    "default": "Varsayılan sıra",
+    "reset": "Değişiklikleri at",
+    "save": "Sırayı kaydet",
+    "saved": "Satış düzeni kaydedildi. Şu an satışta: {sets}",
+    "changed": "Kaydedilmemiş değişiklik",
+    "nowChanges": "Kaydedince şu an satıştakiler değişir: {sets}",
+    "lastBy": "Son değişiklik {date}",
+    "never": "Varsayılan sıra, hiç değiştirilmedi",
+    "empty": "Sıraya girecek set yok"
+  },
   "err": {
     "generic": "İşlem yapılamadı. Biraz sonra tekrar dene.",
     "stepUp": "Doğrulama kodu gerekli",
@@ -890,7 +925,9 @@ export const ADMIN_SHOP2_TR = {
     "not_found": "Kayıt bulunamadı",
     "rate_limited": "Çok hızlı; biraz bekle",
     "no_items": "En az bir ürün seç",
-    "direct_sale_unavailable": "Doğrudan satış için veritabanı güncellemesi henüz uygulanmadı"
+    "direct_sale_unavailable": "Doğrudan satış için veritabanı güncellemesi henüz uygulanmadı",
+    "rotation_too_few": "Sırada en az 2 set kalmalı",
+    "rotation_too_many_pins": "Yalnızca 1 set sabitlenebilir"
   },
   "directSale": {
     "open": "Tüm ürünlerde satış",

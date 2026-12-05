@@ -191,7 +191,7 @@ jobs:
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/settings-v4-account
         run: node e2e/settingsV4Account.e2e.cjs --dist=dist-e2e
-      - name: Market 2.0 layout e2e (Settings window, desktop + iPhone, dark + light)
+      - name: Market 2.0 layout e2e (Settings window, desktop + iPhone, dark + light; Setler rotation 2 sets / 3 weeks, off-rotation 410)
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome

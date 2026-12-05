@@ -19,6 +19,7 @@ const TICK_MS = 30_000;
 let timer = null;
 let lastDay = null;
 let lastNight = undefined;
+let lastPeriod = undefined;
 let running = false;
 
 /**
@@ -40,7 +41,7 @@ async function claimOnce(key, now) {
 async function tick({ getIo = null, now = Date.now() } = {}) {
   if (running) return null;
   running = true;
-  const out = { delivered: 0, queue: [], daily: false, night: null };
+  const out = { delivered: 0, queue: [], daily: false, night: null, rotation: null };
   try {
     if (getIo) events.bind(getIo());
     out.delivered = await require("./gifts").deliverDue({ now }).catch((e) => (console.warn("[shop2] gift delivery:", e?.message || e), 0));
@@ -52,6 +53,14 @@ async function tick({ getIo = null, now = Date.now() } = {}) {
       out.daily = true;
     }
     lastDay = day;
+    // Set rotation (owner rule, Dec 2026): a new 3-week period brings the next 2 sets, so open
+    // shops reload their Sets tab at once (the client countdown also refetches at its zero).
+    const period = require("./rotation").periodIndex(now);
+    if (lastPeriod !== undefined && period !== lastPeriod && (await claimOnce(`announce:rotation:${period}`, now))) {
+      events.toAll("shop2:storefront", { reason: "rotation", period });
+      out.rotation = period;
+    }
+    lastPeriod = period;
     try {
       const { open } = await require("./night").current(now);
       const id = open ? open.id : null;

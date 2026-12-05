@@ -172,6 +172,12 @@ router.post("/purchase", requireAuth, async (req, res) => {
       return res.status(403).json(apiError("This item is sold in the storefront and in sets, not directly.", null, { code: "not_direct_sale" }));
     }
 
+    // Market 2.0 set rotation (owner rule, Dec 2026): pieces of a set outside the current
+    // 3-week period are not sold here either.
+    if (!(await require("../lib/shop2/rotationStore").snapshot(Date.now())).allowed(String(item.id))) {
+      return res.status(410).json(apiError(require("../lib/shop2/messages").MESSAGES.off_rotation, null, { code: "off_rotation" }));
+    }
+
     if (item.category === "theme") {
       const { themeEquipAllowed } = require("../lib/glassThemeCatalog");
       if (!themeEquipAllowed(item.theme_key, req.body?.themeEngine)) {

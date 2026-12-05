@@ -194,6 +194,7 @@ const ACT = {
   credit_transfers_on: ["coin", "green"],
   game_limits_set: ["coin", "green"],
   shop2_direct_sale: ["bag", "green"],
+  shop2_rotation_update: ["bag", "violet"],
 };
 
 /** Every code with its own label (tests check each has a label in every language). */

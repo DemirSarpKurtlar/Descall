@@ -5,6 +5,7 @@ export const ADMIN_SHOP2_DE = {
   "view": {
     "pano": "Übersicht",
     "takvim": "Veröffentlichungskalender",
+    "sira": "Verkaufsrotation",
     "kayit": "Protokoll"
   },
   "resetAt": "Schaufenster erneuert sich um 00:00 ·",
@@ -440,7 +441,8 @@ export const ADMIN_SHOP2_DE = {
       "queue_cancel": "Geplante Änderung abgebrochen",
       "event_create": "Aktion im Kalender hinzugefügt",
       "event_delete": "Aktion gelöscht",
-      "direct_sale": "{on, select, true {In Alle Artikel in den Direktverkauf genommen} other {In Alle Artikel aus dem Direktverkauf genommen}} · {n} Artikel"
+      "direct_sale": "{on, select, true {In Alle Artikel in den Direktverkauf genommen} other {In Alle Artikel aus dem Direktverkauf genommen}} · {n} Artikel",
+      "rotation_update": "Set-Rotation geändert · im Angebot: {after}"
     }
   },
   "slots": {
@@ -859,6 +861,39 @@ export const ADMIN_SHOP2_DE = {
     "giftsUnfrozen": "Geschenke wieder offen",
     "flagResolved": "Warnung geschlossen"
   },
+  "rot": {
+    "title": "Verkaufsrotation",
+    "subtitle": "Es sind immer {per} Sets im Angebot. Die nächsten kommen alle {days} Tage, montags um 00:00 Uhr (Istanbul). Nutzer sehen nur die Sets, die gerade im Angebot sind; diese Reihenfolge sehen nur Admins.",
+    "now": "Jetzt im Angebot",
+    "period": "Zeitraum {n} / {total}",
+    "until": "bis {date}",
+    "daysLeft": "Verbleibende Tage: {d}",
+    "order": "Reihenfolge",
+    "orderHint": "Die ersten Sets der Liste sind jetzt im Angebot. Schiebe ein Set nach oben, damit es früher kommt.",
+    "schedule": "Zeitplan",
+    "preview": "Zeitplan nach dem Speichern",
+    "cycle": "Zeiträume pro Durchlauf: {n}",
+    "first": "Zeitraum {n} · ab {date}",
+    "later": "Später",
+    "pinned": "Jeden Zeitraum (angeheftet)",
+    "skipped": "Übersprungen, nie im Angebot",
+    "up": "{name} nach oben",
+    "down": "{name} nach unten",
+    "pin": "Anheften: jeden Zeitraum im Angebot",
+    "unpin": "Lösen",
+    "pinMax": "Nur 1 Set kann angeheftet werden",
+    "skip": "Überspringen: nie im Angebot",
+    "unskip": "Wieder in die Rotation",
+    "default": "Standardreihenfolge",
+    "reset": "Änderungen verwerfen",
+    "save": "Reihenfolge speichern",
+    "saved": "Rotation gespeichert. Jetzt im Angebot: {sets}",
+    "changed": "Ungespeicherte Änderungen",
+    "nowChanges": "Speichern ändert, was jetzt im Angebot ist: {sets}",
+    "lastBy": "Zuletzt geändert {date}",
+    "never": "Standardreihenfolge, nie geändert",
+    "empty": "Noch keine Sets für die Rotation"
+  },
   "err": {
     "generic": "Das hat nicht geklappt. Versuche es gleich noch einmal.",
     "stepUp": "Ein Bestätigungscode ist nötig",
@@ -890,7 +925,9 @@ export const ADMIN_SHOP2_DE = {
     "not_found": "Eintrag nicht gefunden",
     "rate_limited": "Zu schnell; kurz warten",
     "no_items": "Wähle mindestens einen Artikel",
-    "direct_sale_unavailable": "Das Datenbank-Update für den Direktverkauf ist noch nicht eingespielt"
+    "direct_sale_unavailable": "Das Datenbank-Update für den Direktverkauf ist noch nicht eingespielt",
+    "rotation_too_few": "Behalte mindestens 2 Sets in der Rotation",
+    "rotation_too_many_pins": "Nur 1 Set kann angeheftet werden"
   },
   "directSale": {
     "open": "Direktverkauf in Alle Artikel",

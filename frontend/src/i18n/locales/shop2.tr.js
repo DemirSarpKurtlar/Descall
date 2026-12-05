@@ -214,6 +214,19 @@ export const SHOP2_TR = {
     "outfit_apply": "Kayıtlı görünüm kuşanıldı",
     "look_apply": "Görünüm güncellendi"
   },
+  "rotation": {
+    "label": "Bu dönemin setleri",
+    "cardMeta": "{n} parça · %{pct} set indirimi",
+    "strip": "Dönem {n} / {total} · sıradaki setler sürpriz",
+    "period": "Dönem {n} / {total}",
+    "nextIn": "Yeni setler {time} sonra",
+    "dhm": "{d} gün {h} sa {m} dk",
+    "arriving": "Yeni setler geliyor",
+    "complete": "Tamamlandı",
+    "ownedOf": "{o}/{n} sende",
+    "inventoryOff": "Bu dönem satışta değil",
+    "rule": "Aynı anda 2 set satılır, setler 3 haftada bir değişir."
+  },
   "sets": {
     "switch": "Setler",
     "changeIn": "Setler {d} gün {h} sa sonra değişir",
