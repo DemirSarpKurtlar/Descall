@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 const rd = (f) => readFileSync(new URL(f, import.meta.url), "utf8");
 const lib = rd("./messageSearch.js");
 const src = lib.slice(lib.indexOf("export const SEARCH_MIN"), lib.indexOf("export function searchMessages"))
-  + "\n" + lib.slice(lib.indexOf("/** Split a snippet"), lib.indexOf("/** Scroll to a loaded"));
+  + "\n" + lib.slice(lib.indexOf("// Private-use marks around"), lib.indexOf("/** Scroll to a loaded"));
 const m = await import(`data:text/javascript,${encodeURIComponent(src)}`);
 
 const dm = m.searchParams({ kind: "dm", withUserId: "p1" }, " oyun ");
@@ -24,6 +24,19 @@ assert.equal(m.searchParams({ kind: "server", serverId: "s1" }, "x"), null, "a c
 assert.equal(m.searchParams(null, "x"), null);
 assert.deepEqual(m.snippetParts({ text: "Bu akşam oyun gecesi", start: 9, end: 13 }), ["Bu akşam ", "oyun", " gecesi"]);
 assert.deepEqual(m.snippetParts({ text: "abc", start: -1, end: -1 }), ["abc", "", ""]);
+// Night bug hunt: results showed raw markdown ("**kalin** ve `kod` ```"); with plainText the
+// parts read like the bubble, the match still highlighted.
+const { plainText } = await import("./messageMarkdown.js");
+const md = "Satir1 **kalin** ve `kod` ```\nconst x = 1;\n```";
+const at = md.indexOf("kal");
+assert.deepEqual(m.snippetParts({ text: md, start: at, end: at + 3 }, plainText), ["Satir1 ", "kal", "in ve kod const x = 1;"]);
+const at2 = md.indexOf("const");
+assert.deepEqual(m.snippetParts({ text: md, start: at2, end: at2 + 5 }, plainText), ["Satir1 kalin ve kod ", "const", " x = 1;"]);
+assert.deepEqual(m.snippetParts({ text: "**ab**", start: -1, end: -1 }, plainText), ["ab", "", ""]);
+assert.deepEqual(m.snippetParts({ text: "x", start: 0, end: 1 }, () => { throw new Error("boom"); }), ["", "x", ""], "falls back to raw");
+// Both result views render through plainText.
+assert.match(rd("../components/chat/search/SearchResults.jsx"), /snippetParts\(r\.snippet, plainText\)/);
+assert.match(rd("../components/chat/search/MessageContextSheet.jsx"), /highlight\(plainText\(/);
 
 // ChatPanel shows server results and no longer filters the loaded page.
 const panel = rd("../components/layout/ChatPanel.jsx");

@@ -4,6 +4,7 @@ import { Avatar } from "../../ui/Avatar";
 import { useLocale } from "../../../context/LocaleContext";
 import { formatAppDateTime } from "../../../lib/datetime";
 import { SEARCH_MIN, searchMessages, snippetParts, jumpToLoadedMessage } from "../../../lib/messageSearch";
+import { plainText } from "../../../lib/messageMarkdown";
 import MessageContextSheet from "./MessageContextSheet.jsx";
 import "../../../styles/message-search.css";
 
@@ -82,7 +83,7 @@ export default function SearchResults({ conversationKey, query, onClose }) {
           <p className="msr-count">{state.nextBefore ? t("search.countMore", { n: state.results.length }) : t("search.count", { n: state.results.length })}</p>
           <ul className="msr-list">
             {state.results.map((r) => {
-              const [a, m, b] = snippetParts(r.snippet);
+              const [a, m, b] = snippetParts(r.snippet, plainText);
               const name = r.author?.displayName || r.author?.username || t("Unknown");
               return (
                 <li key={r.id}>
