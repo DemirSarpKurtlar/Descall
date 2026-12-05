@@ -93,7 +93,7 @@ export function useDmStreakChat({ peer, me, friends, messages, socket, isMobile 
     ) : null;
   const risk =
     view?.status === "risk" ? (
-      <StreakRiskStrip view={view} peerName={peerName} timeLeft={timeLeft} firsts={firsts} socket={socket} peerId={peerId} pokeSeenAt={pokeSeenAt} minute={minute} onOpen={open} />
+      <StreakRiskStrip view={view} peerName={peerName} timeLeft={timeLeft} firsts={firsts} socket={socket} peerId={peerId} pokeSeenAt={pokeSeenAt} minute={minute} compact={isMobile} onOpen={open} />
     ) : null;
   const overlays =
     panel === "card" && view ? (
