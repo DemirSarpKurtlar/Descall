@@ -27,11 +27,11 @@ const HDR = "html.glass-ui .user-settings.is-mobile.g-settings .us-main-header:n
 const hdr = rule(glass, HDR);
 assert.match(hdr, /display:\s*grid/, "header is a grid");
 assert.match(hdr, /grid-template-columns:\s*minmax\(0,\s*1fr\)\s+minmax\(0,\s*max-content\)\s+minmax\(0,\s*1fr\)/, "title column between two equal sides");
-const title = rule(glass, `${HDR} > .us-mobile-title`);
+const title = rule(glass, `${HDR} .us-mobile-title`);
 assert.match(title, /position:\s*static/, "title no longer absolutely placed over the back label");
 assert.match(title, /min-width:\s*0/);
 assert.match(title, /text-overflow:\s*ellipsis/);
-const backLabel = rule(glass, `${HDR} > .us-text-back > span`);
+const backLabel = rule(glass, "html.glass-ui .user-settings.is-mobile.g-settings .us-main-header .s3-back > span");
 assert.match(backLabel, /text-overflow:\s*ellipsis/, "back label ellipsizes");
 assert.match(backLabel, /white-space:\s*nowrap/);
 assert.match(rule(glass, `${HDR} > .us-text-back`), /min-width:\s*0/);
@@ -41,7 +41,7 @@ const rg = read("reengage.css");
 assert.match(rule(rg, ".rg-state-card"), /flex-wrap:\s*wrap/, "retry button wraps under the text");
 const body = rule(rg, ".rg-state-card > div");
 assert.match(body, /min-width:\s*0/);
-assert.match(body, /overflow-wrap:\s*break-word/);
+assert.match(body, /overflow-wrap:\s*(?:break-word|anywhere)/);
 assert.match(rule(rg, ".rg-state-card > svg"), /flex:\s*none/, "icon keeps its size");
 
 // 3. Descall+ tiles
@@ -49,7 +49,7 @@ const premium = readFileSync(join(here, "../premium/premium.css"), "utf8").repla
 assert.match(premium, /\.pp-tile\s*\{\s*min-width:\s*0;?\s*\}/, "tile can shrink in its grid cell");
 for (const sel of [".pp-tile-name", ".pp-tile-desc"]) {
   const r = rule(premium, sel);
-  assert.match(r, /overflow-wrap:\s*break-word/, `${sel} breaks a long word`);
+  assert.match(r, /overflow-wrap:\s*(?:break-word|anywhere)/, `${sel} breaks a long word`);
   assert.match(r, /(^|[;\s])hyphens:\s*auto/, `${sel} hyphenates`);
 }
 

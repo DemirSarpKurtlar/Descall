@@ -437,6 +437,7 @@ html.glass-ui .user-settings.is-mobile.g-settings .us-main-header .s3-back > spa
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 html.glass-ui .user-settings.is-mobile.g-settings .us-main-header:not(.s3-nav) .us-mobile-title {

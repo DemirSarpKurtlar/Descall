@@ -112,7 +112,7 @@
 @keyframes rg-shimmer { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .rg-skel, .rg-spin, .rg-livedot { animation: none !important; } .rg-switch i { transition: none; } }
 .rg-state-card { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 14px; background: var(--rg-glass); box-shadow: inset 0 0 0 0.5px var(--rg-line2); margin-bottom: 12px; }
-.rg-state-card > div { flex: 1 1 12em; min-width: 0; overflow-wrap: break-word; display: flex; flex-direction: column; gap: 2px; }
+.rg-state-card > div { flex: 1 1 12em; min-width: 0; overflow-wrap: anywhere; display: flex; flex-direction: column; gap: 2px; }
 /* The retry button wraps under the text on a phone instead of running off the card (German
    "Benachrichtigungseinstellungen" is one word wider than the text column at 390 px). */
 .rg-state-card { flex-wrap: wrap; }
