@@ -73,4 +73,13 @@ for (const piece of [
   assert.ok(css.includes(piece), `ProfileSheet.css missing ${piece}`);
 }
 
+// The photo viewer must sit above the glass profile sheet (it was painted under it).
+{
+  const msgCss = readFileSync(join(root, "styles/messages.css"), "utf8");
+  assert.match(modal, /<MediaLightbox open className="mv-over-profile"/, "profile photo viewer is tagged");
+  const z = Number(/\.mv-root\.mv-over-profile\s*\{\s*z-index:\s*(\d+)/.exec(msgCss)?.[1] || 0);
+  const scrimZ = Number(/\.pfs-scrim[^{]*\{[^}]*z-index:\s*(\d+)/.exec(css)?.[1] || 0);
+  assert.ok(scrimZ > 0 && z > scrimZ, `viewer z ${z} must beat the profile scrim ${scrimZ}`);
+}
+
 console.log("profileSheet.selftest ok");

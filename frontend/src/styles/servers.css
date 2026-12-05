@@ -2638,6 +2638,12 @@ button.member-row.server-member-row {
   font-size: var(--fs-13);
   font-weight: 500;
 }
+/* The glass menu button rule (community.css) outranks the plain sub-item rule. */
+html.glass-desktop .server-member-menu button.server-member-sub-item {
+  min-height: 32px;
+  font-size: var(--fs-13);
+  font-weight: 500;
+}
 .server-member-sub-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .server-member-sub-check {
   flex: none;

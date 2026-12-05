@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><title>Ses kanalı kullanıcı satırı · taslaklar</title>
+<style>
+:root{--brand:#587af5;--brand-rgb:88,122,245;--t1:#f2f4fb;--t2:rgba(235,238,250,.72);--t3:rgba(220,226,245,.5);--ok:#3ecf8e;--bad:#f2555a;--live:#ef4b57}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:14px/1.3 "Inter",system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--t1);
+ background:radial-gradient(1200px 700px at 15% 0%,#2a2f63 0%,transparent 60%),radial-gradient(900px 700px at 100% 100%,#3a2160 0%,transparent 60%),#14151d;min-height:100vh;padding:36px 40px 44px}
+h1{font-size:22px;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:12px;margin-bottom:6px}
+h1 svg{width:30px;height:30px}
+.sub{color:var(--t2);margin-bottom:26px;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:22px}
+.col h2{font-size:15px;font-weight:700;margin-bottom:4px}
+.col p.d{color:var(--t3);font-size:12.5px;margin-bottom:12px;min-height:34px}
+.panel{width:100%;border-radius:18px;padding:10px 0 14px;background:linear-gradient(180deg,rgba(40,43,62,.86),rgba(30,32,46,.9));
+ box-shadow:inset 0 0 0 .5px rgba(255,255,255,.12),inset 0 1px 0 rgba(255,255,255,.08),0 18px 40px rgba(0,0,0,.35);backdrop-filter:blur(40px)}
+.cat{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--t3);text-transform:uppercase;padding:10px 18px 6px}
+.ch{display:flex;align-items:center;gap:8px;height:34px;margin:1px 8px;padding:0 10px;border-radius:10px;color:var(--t2);font-weight:600}
+.ch svg{width:17px;height:17px;flex:none;opacity:.8}
+.ch.on{background:rgba(var(--brand-rgb),.16);color:var(--t1);box-shadow:inset 0 0 0 .5px rgba(var(--brand-rgb),.35)}
+.ch .cnt{margin-left:auto;font-size:11.5px;color:var(--t3);font-weight:600}
+.av{border-radius:50%;flex:none;display:grid;place-items:center;font-weight:700;color:#fff;position:relative}
+.ico{width:14px;height:14px;flex:none}
+/* old (current) */
+.old .u{display:flex;align-items:center;gap:8px;min-height:36px;margin:1px 8px;padding:6px 18px;border-radius:12px}
+.old .u .av{width:22px;height:22px;font-size:10px}
+.old .u .n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.old .badge{font-size:10px;font-weight:700;padding:1px 6px;border-radius:99px;background:rgba(var(--brand-rgb),.22);color:#c9d4ff}
+.old .live{font-size:10px;font-weight:800;padding:1px 5px;border-radius:4px;background:var(--live);color:#fff}
+.old .ico{color:var(--bad)}
+.old .tag{position:absolute;margin-top:-30px;right:16px}
+/* A */
+.A .list{position:relative;margin:2px 8px 4px 26px;padding-left:10px}
+.A .list:before{content:"";position:absolute;left:0;top:4px;bottom:4px;width:1.5px;border-radius:2px;background:rgba(255,255,255,.1)}
+.A .u{display:flex;align-items:center;gap:9px;height:32px;padding:0 8px;border-radius:9px}
+.A .u:hover,.A .u.hov{background:rgba(255,255,255,.06)}
+.A .av{width:24px;height:24px;font-size:10.5px}
+.A .u.sp .av{box-shadow:0 0 0 2px #1c1e2b,0 0 0 3.5px var(--ok)}
+.A .n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;color:var(--t2);font-size:13.5px}
+.A .u.sp .n{color:var(--t1)}
+.A .st{display:flex;gap:5px;align-items:center;color:var(--t3)}
+.A .st .ico{width:14px;height:14px}
+.A .st .r{color:var(--bad)}
+.A .lv{font-size:9.5px;font-weight:800;letter-spacing:.04em;padding:2px 5px;border-radius:5px;background:var(--live);color:#fff}
+.A .more{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;color:var(--t3);background:rgba(255,255,255,.08)}
+/* B */
+.B .list{display:flex;flex-direction:column;gap:4px;margin:4px 10px 6px 18px}
+.B .u{display:flex;align-items:center;gap:10px;padding:6px 8px 6px 6px;border-radius:12px;background:rgba(255,255,255,.045);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.07)}
+.B .u.sp{background:rgba(62,207,142,.1);box-shadow:inset 0 0 0 .5px rgba(62,207,142,.35)}
+.B .av{width:30px;height:30px;font-size:12px}
+.B .u.sp .av{box-shadow:0 0 0 2px #1c1e2b,0 0 0 3.5px var(--ok)}
+.B .tx{flex:1;min-width:0}
+.B .n{font-weight:650;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.B .s{font-size:11.5px;color:var(--t3);display:flex;align-items:center;gap:4px;margin-top:1px;white-space:nowrap}
+.B .s .ico{width:12px;height:12px}
+.B .u.sp .s{color:#7fe3b3}
+.B .s.red{color:#ff8b8f}
+.B .s.live{color:#ff8b93}
+.B .tiles{display:flex;gap:4px}
+.B .tile{width:24px;height:24px;border-radius:8px;display:grid;place-items:center;background:rgba(255,255,255,.07);color:var(--t2)}
+.B .tile.r{background:rgba(242,85,90,.16);color:#ff8b8f}
+.B .tile .ico{width:13px;height:13px}
+/* C */
+.C .ch.on{flex-wrap:wrap;height:auto;padding:8px 10px}
+.C .stack{display:flex;margin-left:auto}
+.C .stack .av{width:20px;height:20px;font-size:9px;margin-left:-6px;box-shadow:0 0 0 2px #262a3d}
+.C .list{margin:2px 8px 4px 8px}
+.C .u{display:flex;align-items:center;gap:10px;height:34px;padding:0 10px 0 30px;border-radius:10px;position:relative}
+.C .u.hov{background:rgba(255,255,255,.06)}
+.C .av{width:24px;height:24px;font-size:10.5px}
+.C .n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;font-size:13.5px;color:var(--t2)}
+.C .u.sp .n{color:var(--t1)}
+.C .eq{display:flex;gap:2px;align-items:flex-end;height:12px;width:14px}
+.C .eq i{display:block;width:3px;border-radius:2px;background:var(--ok)}
+.C .eq i:nth-child(1){height:6px}.C .eq i:nth-child(2){height:12px}.C .eq i:nth-child(3){height:8px}
+.C .dots{display:flex;gap:4px;align-items:center}
+.C .dot{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.08);color:var(--t2)}
+.C .dot.r{background:rgba(242,85,90,.18);color:#ff8b8f}
+.C .dot.l{width:auto;padding:0 6px;border-radius:99px;background:var(--live);color:#fff;font-size:9.5px;font-weight:800;letter-spacing:.04em}
+.C .dot .ico{width:11px;height:11px}
+.C .hint{position:absolute;right:8px;top:50%;transform:translateY(-50%);display:flex;gap:4px}
+.C .hint span{width:24px;height:24px;border-radius:8px;display:grid;place-items:center;background:rgba(255,255,255,.1);color:var(--t1)}
+.lbl{font-size:11px;color:var(--t3);padding:10px 18px 2px}
+.foot{margin-top:22px;color:var(--t3);font-size:12px}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="vol" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M11 5 6 9H3v6h3l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></symbol>
+<symbol id="hash" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M5 9h14M5 15h14M10 3 8 21M16 3l-2 18"/></symbol>
+<symbol id="micoff" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M9 9v3a3 3 0 0 0 5.1 2.1M15 9.3V5a3 3 0 0 0-5.9-.7M19 11a7 7 0 0 1-1.2 3.9M5 11a7 7 0 0 0 11.1 5.7M12 18v3"/></g></symbol>
+<symbol id="hpoff" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M21 14v-2a9 9 0 0 0-13.4-7.9M3 12v6a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3.3M21 17.5V18a2 2 0 0 1-2 2h-1"/></g></symbol>
+<symbol id="cam" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="14" height="12" rx="2.5"/><path d="m16 10.5 6-3.5v10l-6-3.5"/></g></symbol>
+<symbol id="scr" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2.5"/><path d="M8 21h8M12 17v4"/></g></symbol>
+<symbol id="more" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></g></symbol>
+<symbol id="star" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></symbol>
+<symbol id="speak" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M12 3v18M8 7v10M4 10v4M16 7v10M20 10v4"/></symbol>
+</defs></svg>
+
+<h1><svg viewBox="0 0 1024 1024"><rect width="1024" height="1024" rx="230" fill="#393C4D"/><path transform="translate(87.07 87.07) scale(8.5)" fill="#587AF5" d="M67.58 62.5A27.25 27.25 0 1 1 37.5 32.42A5.75 5.75 0 0 1 38.76 43.85A15.75 15.75 0 1 0 56.15 61.24A5.75 5.75 0 0 1 67.58 62.5ZM32.42 37.5A27.25 27.25 0 1 1 62.5 67.58A5.75 5.75 0 0 1 61.24 56.15A15.75 15.75 0 1 0 43.85 38.76A5.75 5.75 0 0 1 32.42 37.5ZM44.25 50a5.75 5.75 0 1 0 11.5 0a5.75 5.75 0 1 0 -11.5 0Z"/></svg>Ses kanalı kullanıcı satırı</h1>
+<div class="sub">Aynı oda, aynı 4 kişi: Demir konuşuyor, Ece mikrofonu kapalı, Mert sağırlaştırılmış, Zeynep ekran paylaşıyor ve kamerası açık.</div>
+
+<div class="grid">
+
+<div class="col old"><h2>Şimdiki hali</h2><p class="d">Herkeste "Konuşmacı" yazıyor (bu düzeltildi), satırlar sıkışık, ikonlar dağınık.</p>
+<div class="panel">
+ <div class="cat">Ses kanalları</div>
+ <div class="ch on"><svg><use href="#vol"/></svg>Sohbet Odası</div>
+ <div class="u"><div class="av" style="background:#587af5">D</div><span class="n">Demir</span><span class="badge">Konuşmacı</span></div>
+ <div class="u"><div class="av" style="background:#c25bd6">E</div><span class="n">Ece</span><span class="badge">Konuşmacı</span><svg class="ico"><use href="#micoff"/></svg></div>
+ <div class="u"><div class="av" style="background:#e08a3a">M</div><span class="n">Mert Yıldız</span><span class="badge">Konuşmacı</span><svg class="ico"><use href="#hpoff"/></svg><svg class="ico"><use href="#micoff"/></svg></div>
+ <div class="u"><div class="av" style="background:#2fb39b">Z</div><span class="n">Zeynep</span><span class="badge">Konuşmacı</span><span class="live">CANLI</span><svg class="ico" style="color:var(--t2)"><use href="#cam"/></svg></div>
+ <div class="ch"><svg><use href="#vol"/></svg>Oyun</div>
+</div></div>
+
+<div class="col A"><h2>A · Sade liste</h2><p class="d">Kanalın altında ince bir kılavuz çizgi, tek satır, durumlar sağda küçük ikon. Konuşan yeşil halka.</p>
+<div class="panel">
+ <div class="cat">Ses kanalları</div>
+ <div class="ch on"><svg><use href="#vol"/></svg>Sohbet Odası<span class="cnt">4</span></div>
+ <div class="list">
+  <div class="u sp"><div class="av" style="background:#587af5">D</div><span class="n">Demir</span></div>
+  <div class="u"><div class="av" style="background:#c25bd6">E</div><span class="n">Ece</span><span class="st"><svg class="ico r"><use href="#micoff"/></svg></span></div>
+  <div class="u hov"><div class="av" style="background:#e08a3a">M</div><span class="n">Mert Yıldız</span><span class="st"><svg class="ico r"><use href="#hpoff"/></svg><span class="more"><svg class="ico" style="width:13px"><use href="#more"/></svg></span></span></div>
+  <div class="u"><div class="av" style="background:#2fb39b">Z</div><span class="n">Zeynep</span><span class="st"><svg class="ico"><use href="#cam"/></svg><span class="lv">CANLI</span></span></div>
+ </div>
+ <div class="ch"><svg><use href="#vol"/></svg>Oyun<span class="cnt"></span></div>
+</div></div>
+
+<div class="col B"><h2>B · Kapsül kart</h2><p class="d">Her kişi küçük bir cam kart, adın altında durum yazısı, sağda renkli ikon kutuları.</p>
+<div class="panel">
+ <div class="cat">Ses kanalları</div>
+ <div class="ch on"><svg><use href="#vol"/></svg>Sohbet Odası<span class="cnt">4</span></div>
+ <div class="list">
+  <div class="u sp"><div class="av" style="background:#587af5">D</div><div class="tx"><div class="n">Demir</div><div class="s"><svg class="ico"><use href="#speak"/></svg>Konuşuyor</div></div></div>
+  <div class="u"><div class="av" style="background:#c25bd6">E</div><div class="tx"><div class="n">Ece</div><div class="s red">Mikrofon kapalı</div></div><div class="tiles"><span class="tile r"><svg class="ico"><use href="#micoff"/></svg></span></div></div>
+  <div class="u"><div class="av" style="background:#e08a3a">M</div><div class="tx"><div class="n">Mert Yıldız</div><div class="s red">Sağırlaştırıldı</div></div><div class="tiles"><span class="tile r"><svg class="ico"><use href="#hpoff"/></svg></span></div></div>
+  <div class="u"><div class="av" style="background:#2fb39b">Z</div><div class="tx"><div class="n">Zeynep</div><div class="s live"><svg class="ico"><use href="#scr"/></svg>Ekran paylaşıyor</div></div><div class="tiles"><span class="tile"><svg class="ico"><use href="#cam"/></svg></span></div></div>
+ </div>
+ <div class="ch"><svg><use href="#vol"/></svg>Oyun</div>
+</div></div>
+
+<div class="col C"><h2>C · Kanal özeti + liste</h2><p class="d">Kanal satırında avatar yığını, altta liste. Konuşana ses dalgası, durumlar yuvarlak rozet, üstüne gelince işlemler.</p>
+<div class="panel">
+ <div class="cat">Ses kanalları</div>
+ <div class="ch on"><svg><use href="#vol"/></svg>Sohbet Odası<span class="stack"><span class="av" style="background:#587af5">D</span><span class="av" style="background:#c25bd6">E</span><span class="av" style="background:#e08a3a">M</span><span class="av" style="background:#2fb39b">Z</span></span></div>
+ <div class="list">
+  <div class="u sp"><div class="av" style="background:#587af5">D</div><span class="n">Demir</span><span class="eq"><i></i><i></i><i></i></span></div>
+  <div class="u"><div class="av" style="background:#c25bd6">E</div><span class="n">Ece</span><span class="dots"><span class="dot r"><svg class="ico"><use href="#micoff"/></svg></span></span></div>
+  <div class="u hov"><div class="av" style="background:#e08a3a">M</div><span class="n">Mert Yıldız</span><span class="hint"><span><svg class="ico" style="width:13px"><use href="#micoff"/></svg></span><span><svg class="ico" style="width:13px"><use href="#more"/></svg></span></span></div>
+  <div class="u"><div class="av" style="background:#2fb39b">Z</div><span class="n">Zeynep</span><span class="dots"><span class="dot"><svg class="ico"><use href="#cam"/></svg></span><span class="dot l">CANLI</span></span></div>
+ </div>
+ <div class="ch"><svg><use href="#vol"/></svg>Oyun</div>
+</div></div>
+
+</div>
+<div class="foot">"Konuşmacı" etiketi artık yalnızca Sahne kanallarında görünüyor; üç taslakta da yok.</div>
+</body></html>

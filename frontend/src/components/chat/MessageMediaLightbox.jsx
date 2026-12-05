@@ -29,7 +29,7 @@ async function toPngBlob(blob) {
  * + velocity), gallery arrows / swipe / ←→, download / copy / open original,
  * sender + time header, Esc. `items` = [{ id, raw, name, sender, avatar, at }].
  */
-export default function MessageMediaLightbox({ open, src, alt = "", onClose, items = null, startId = null, sender = "", avatar = "", at = null }) {
+export default function MessageMediaLightbox({ open, src, alt = "", onClose, items = null, startId = null, sender = "", avatar = "", at = null, className = "" }) {
   const t = useT();
   const { locale } = useLocale();
   const reduce = useReducedMotion();
@@ -220,7 +220,7 @@ export default function MessageMediaLightbox({ open, src, alt = "", onClose, ite
       {open && (item?.raw || src) ? (
         <motion.div
           ref={dialogRef}
-          className="message-media-lightbox mv-root"
+          className={`message-media-lightbox mv-root${className ? ` ${className}` : ""}`}
           role="dialog"
           aria-modal="true"
           aria-label={item?.name || alt || t("Image")}

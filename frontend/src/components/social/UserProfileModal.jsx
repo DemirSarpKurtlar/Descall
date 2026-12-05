@@ -457,7 +457,7 @@ function UserProfileModal({
   const photoViewer = photoOpen ? (
     <span style={{ display: "contents" }} onClick={stopBubble} onPointerDown={stopBubble} onMouseDown={stopBubble} onTouchStart={stopBubble} onKeyDown={stopBubble}>
       <Suspense fallback={null}>
-        <MediaLightbox open src={displayAvatar} alt={displayName} sender={displayName} avatar={displayAvatar} onClose={() => setPhotoFor(null)} />
+        <MediaLightbox open className="mv-over-profile" src={displayAvatar} alt={displayName} sender={displayName} avatar={displayAvatar} onClose={() => setPhotoFor(null)} />
       </Suspense>
     </span>
   ) : null;

@@ -761,7 +761,7 @@ export default function ServerMembersPanel({
                       <button
                         key={role.id}
                         type="button"
-                        className={`server-dropdown-item server-member-sub-item${has ? " is-active" : ""}`}
+                        className={`server-dropdown-item server-member-sub-item${has ? " is-checked" : ""}`}
                         role="menuitemcheckbox"
                         aria-checked={has}
                         disabled={busy}
