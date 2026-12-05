@@ -393,4 +393,5 @@ export const API_DE = {
   "No plan yet.": "Noch kein Plan.",
   "Bad group id.": "Ungültige Gruppen-ID.",
   "The Admin Panel needs a passkey or an authenticator app. Add one in Settings > Security.": "Für das Admin-Panel ist ein Passkey oder eine Authenticator-App nötig. Füge eins unter Einstellungen > Sicherheit hinzu.",
+  "Could not load voice quality.": "Sprachqualität konnte nicht geladen werden.",
 };

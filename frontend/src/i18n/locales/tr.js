@@ -36,6 +36,7 @@ import { VSTAB_TR } from "./vstab.tr.js";
 import { ADA_TR } from "./ada.tr.js";
 import { BAN_ADMIN_TR } from "./banAdmin.tr.js";
 import { SERVER_REVIEW_TR } from "./serverReview.tr.js";
+import { VOICE_QUALITY_TR } from "./voiceQuality.tr.js";
 import { DOSSIER_TR } from "./dossier.tr.js";
 import { SHOP_DESK_TR } from "./shopDesk.tr.js";
 import { SHOP_MERCH_TR } from "./shopMerch.tr.js";
@@ -145,6 +146,7 @@ export const nested = {
   ada: ADA_TR,
   banAdmin: BAN_ADMIN_TR,
   serverReview: SERVER_REVIEW_TR,
+  voiceQuality: VOICE_QUALITY_TR,
   dossier: DOSSIER_TR,
   shopDesk: SHOP_DESK_TR,
   shopMerch: SHOP_MERCH_TR,

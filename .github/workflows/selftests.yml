@@ -352,6 +352,8 @@ jobs:
           node src/components/settings/dataExport.selftest.mjs
           node backend/lib/errorGroups.selftest.cjs
           node src/components/admin/errorIssues.selftest.mjs
+          node backend/lib/callQuality/callQuality.selftest.cjs
+          node src/components/admin/voiceQuality/voiceQuality.selftest.mjs
           node src/components/admin/dmReview.selftest.mjs
           node src/components/social/adminBadge.selftest.mjs
           node src/styles/glass/headerPresence.selftest.mjs
@@ -551,6 +553,8 @@ jobs:
           node test/specialBadges.integration.test.cjs
           node test/autoBadges.db.test.cjs | tee /tmp/ab.log
           grep -q "autoBadges.db.test.cjs: ok" /tmp/ab.log
+          node test/callQuality.db.test.cjs | tee /tmp/cq.log
+          grep -q "callQuality.db.test.cjs: ok" /tmp/cq.log
           node test/adminAudit.db.test.cjs | tee /tmp/aa.log
           grep -q "adminAudit.db.test.cjs: ok" /tmp/aa.log
           node test/adminAnalytics.db.test.cjs | tee /tmp/an.log

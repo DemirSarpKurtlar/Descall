@@ -38,7 +38,9 @@ import {
 } from "../lib/webrtcNegotiation";
 import { ensureIceServersForCall, preloadIceServers } from "../lib/iceConfig";
 import { WATCHDOG_TICK_MS, linkWatchdogDecision, staleOfferPlan } from "../lib/meshLinkWatchdog";
-import { createLinkFailureReporter } from "../lib/linkFailureReport";
+import { createLinkFailureReporter, linkPlatformTag } from "../lib/linkFailureReport";
+import { getLastVoiceDiagnostics } from "../lib/voiceDiagnostics";
+import { voiceQualityFields } from "../lib/voiceQualityTelemetry";
 import { createMeshIceLog } from "../lib/meshIceReplay";
 import { planGroupResume, RESUME_ANSWER_WAIT_MS } from "../lib/groupCallResume";
 import { useVoiceDiagSnapshot } from "./useVoiceDiagSnapshot";
@@ -321,7 +323,8 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
     const sender = createCallTelemetrySender({ getSocket: () => socketRef.current });
     groupTelemetryRef.current = createGroupCallTelemetry({
       send: (summary) => sender.send(summary),
-      context: () => ({ platform: IOS_NATIVE ? "ios-app" : "web" }),
+      // Ses kalitesi splits by platform: web, electron, tauri, ios-app, android-app.
+      context: () => ({ platform: IOS_NATIVE ? "ios-app" : linkPlatformTag() }),
     });
     linkReporterRef.current = createLinkFailureReporter({ send: (summary) => sender.send(summary), kind: "group" });
   }
@@ -551,13 +554,24 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
     return () => md.removeEventListener('devicechange', getDevices);
   }, []);
 
+  // Ses kalitesi: talk time of the group session (first moment in the call -> cleanup).
+  const callStartedAtRef = useRef(null);
   useEffect(() => {
     if (!isInCall) return;
     setDurationStartedAt((prev) => prev ?? Date.now());
+    if (callStartedAtRef.current == null) callStartedAtRef.current = Date.now();
   }, [isInCall]);
 
   const cleanup = useCallback(() => {
-    groupTelemetryRef.current?.finish("ended");
+    const sessionTelemetry = groupTelemetryRef.current;
+    if (sessionTelemetry) {
+      const startedAt = callStartedAtRef.current;
+      const sessionS = startedAt ? Math.round((Date.now() - startedAt) / 1000) : null;
+      if (sessionS != null) sessionTelemetry.set("sessionS", sessionS);
+      for (const [k, v] of Object.entries(voiceQualityFields(getLastVoiceDiagnostics(), { kind: "group", sessionS }))) sessionTelemetry.set(k, v);
+      sessionTelemetry.finish("ended");
+    }
+    callStartedAtRef.current = null;
     setDurationStartedAt(null);
 
     pcMapRef.current.forEach((peerData) => {

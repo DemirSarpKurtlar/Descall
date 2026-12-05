@@ -81,6 +81,8 @@ router.use(require("./adminServerReview"));
 // Oyunlar / Kredi (section casino): player workspace, ledger, hand history, limits, statistics.
 router.use(require("./adminCasino"));
 router.use(require("./adminGrowth"));
+// Ses kalitesi (section voiceQuality): call telemetry counters, GET /voice-quality.
+router.use(require("./adminVoiceQuality"));
 // Davet ödülleri (growth phase 4, 4A): control board, holds / revokes with undo, rules.
 router.use(require("./adminInvites"));
 // Growth 3B "Yeniden kazanma" console (section "retention").

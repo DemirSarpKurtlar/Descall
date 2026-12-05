@@ -478,6 +478,7 @@ export const AUDIT_LOG_TR = {
     "system": "Sistem",
     "security": "Güvenlik",
     "errors": "Hatalar",
+    "voiceQuality": "Ses kalitesi",
     "perf": "Performans",
     "audit": "İşlem kaydı",
     "agent": "Yönetim ajanı",

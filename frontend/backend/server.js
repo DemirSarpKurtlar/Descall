@@ -596,6 +596,8 @@ app.use("/api/me", require("./routes/dataExport"));
 // Settings v4 "Profil": links, field visibility, status timer, weekly views (routes/profileExtras.js).
 app.use("/api/me/profile", require("./routes/profileExtras"));
 if (process.env.NODE_ENV !== "test") require("./lib/statusExpiry").start({ getIo: () => app.get("io") });
+// Ses kalitesi: call telemetry counters, one upsert per minute per node (lib/callQuality).
+if (process.env.NODE_ENV !== "test") require("./lib/callQuality").store().start();
 if (process.env.NODE_ENV !== "test") require("./lib/onboarding/firstWeekNotify").startReminderSweeper({ getIo: () => app.get("io") });
 // Kayıt İstatistikleri: ~400 day retention for user_active_days / signup_attempts.
 require("./lib/signupStats").startRetention();

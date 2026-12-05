@@ -45,6 +45,8 @@ const GRANTABLE_SECTIONS = Object.freeze([
   "errors",
   // Performans: real-user metrics, release regressions, Lighthouse CI.
   "perf",
+  // Ses kalitesi: call / voice link health from the aggregate call telemetry (counts only).
+  "voiceQuality",
   "audit",
   // Admin agent (phase 1): the Claude assistant. It only sees what the asking admin's
   // own sections allow (its tools call the same routes with the admin's session).
@@ -115,6 +117,7 @@ const RULES = [
   [/^\/invites(\/|$)/, "invites"],
   [/^\/feedback(\/|$)/, "feedback"],
   [/^\/perf(\/|$)/, "perf"],
+  [/^\/voice-quality(\/|$)/, "voiceQuality"],
   [/^\/(audit)(\/|$)/, "audit"],
   [/^\/security-logs(\/|$)/, "security"],
   [/^\/security(\/|$)/, "security"],

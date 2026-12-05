@@ -393,4 +393,5 @@ export const API_RU = {
   "No plan yet.": "Плана пока нет.",
   "Bad group id.": "Неверный ID группы.",
   "The Admin Panel needs a passkey or an authenticator app. Add one in Settings > Security.": "Для панели администратора нужен ключ доступа или приложение-аутентификатор. Добавьте его в Настройки > Безопасность.",
+  "Could not load voice quality.": "Не удалось загрузить качество голоса.",
 };

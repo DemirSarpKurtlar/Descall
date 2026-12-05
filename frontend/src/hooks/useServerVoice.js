@@ -100,7 +100,9 @@ import {
   missingLinkPeers,
   staleOfferPlan,
 } from "../lib/meshLinkWatchdog";
-import { createLinkFailureReporter } from "../lib/linkFailureReport";
+import { createLinkFailureReporter, linkPlatformTag } from "../lib/linkFailureReport";
+import { getLastVoiceDiagnostics } from "../lib/voiceDiagnostics";
+import { voiceQualityFields } from "../lib/voiceQualityTelemetry";
 import { createMeshIceLog } from "../lib/meshIceReplay";
 import {
   mergeRejoinRoster,
@@ -677,7 +679,8 @@ export function useServerVoice(socket) {
     const sender = createCallTelemetrySender({ getSocket: () => socketRef.current });
     voiceTelemetryRef.current = createGroupCallTelemetry({
       send: (summary) => sender.send(summary),
-      context: () => ({ platform: IOS_NATIVE ? "ios-app" : "web" }),
+      // Ses kalitesi splits by platform: web, electron, tauri, ios-app, android-app.
+      context: () => ({ platform: IOS_NATIVE ? "ios-app" : linkPlatformTag() }),
     });
     linkReporterRef.current = createLinkFailureReporter({ send: (summary) => sender.send(summary), kind: "server" });
   }
@@ -1153,8 +1156,11 @@ export function useServerVoice(socket) {
       telemetry.set("pcFailed", stats.pcFailed);
       telemetry.set("iceRestarts", stats.iceRestarts);
       telemetry.set("rebuilds", stats.rebuilds);
-      if (stats.startedAt) telemetry.set("sessionS", Math.round((Date.now() - stats.startedAt) / 1000));
+      const sessionS = stats.startedAt ? Math.round((Date.now() - stats.startedAt) / 1000) : null;
+      if (sessionS != null) telemetry.set("sessionS", sessionS);
       if (reason) telemetry.set("dropReason", dropReasonToken(reason));
+      // Ses kalitesi: audio health of the session (noise suppression, RTT, loss, pair).
+      for (const [k, v] of Object.entries(voiceQualityFields(getLastVoiceDiagnostics(), { kind: "server", sessionS }))) telemetry.set(k, v);
       telemetry.finish(result);
     }
     linkStatsRef.current = { sockDrops: 0, pcFailed: 0, iceRestarts: 0, rebuilds: 0, startedAt: 0 };

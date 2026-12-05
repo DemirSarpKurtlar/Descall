@@ -64,6 +64,9 @@ import { Gauge, Crown, UsersThree, ScrollText, Landmark, SlidersHorizontal, Gift
 import { initialTabFromQuery, sectionOfTab, withOwnerTabs } from "./adminNav.js";
 import { KeyRound } from "../ui/Icon.jsx";
 import { Globe } from "../ui/Icon.jsx";
+import { Headphones } from "../ui/Icon.jsx";
+// Ses kalitesi (gap analysis item 10, voice half): voiceQuality/VoiceQualityTab.jsx
+import VoiceQualityTab from "./voiceQuality/VoiceQualityTab.jsx";
 import { AdminPermsContext } from "./dossier/adminPerms.js";
 // Premium Yönetimi (Descall+ / Ultra): its own chunk, loaded when a premium page opens.
 const PremiumAdmin = lazy(() => import("./premium/PremiumAdmin.jsx"));
@@ -149,6 +152,8 @@ const TABS = [
   // Admin Token (owner pick Draft B "Liste ve çalışma alanı"): owner only, bot tokens + MCP.
   { id: "adminToken", label: "atok.nav", icon: KeyRound },
   { id: "errors", label: "admin.errors", icon: Bug },
+  // Ses kalitesi: link success, drops per talk hour, TURN share, failure reasons (call telemetry counters).
+  { id: "voiceQuality", label: "voiceQuality.nav", icon: Headphones },
   // Performans (Draft A "Konsol"): real-user metrics, release regressions, Lighthouse CI.
   { id: "perf", label: "perfAdmin.title", icon: Gauge, badgeTone: "red", newLabel: "perfAdmin.new" },
   { id: "audit", label: "admin.audit", icon: FileText },
@@ -231,6 +236,11 @@ export default function AdminPanel({ socket, onClose, onAdminChanged, viewerUser
   const [auditQuery, setAuditQuery] = useState(null);
   useEffect(() => {
     if (tab !== "audit") setAuditQuery(null);
+  }, [tab]);
+  // Ses kalitesi › "Hata Kayıtları'nda gör" opens Hata Kayıtları filtered to the link failures.
+  const [errorsNav, setErrorsNav] = useState(null);
+  useEffect(() => {
+    if (tab !== "errors") setErrorsNav(null);
   }, [tab]);
   // Sistem › "Küfür filtresi Moderasyon'a taşındı" opens Moderasyon on İçerik filtreleri.
   const [moderationTab, setModerationTab] = useState(null);
@@ -784,7 +794,25 @@ export default function AdminPanel({ socket, onClose, onAdminChanged, viewerUser
         {tab === "accessBans" && <AccessBansTab />}
         {tab === "appeals" && <AdminAppeals />}
 
-        {tab === "errors" && <ErrorIssuesTab />}
+        {tab === "errors" && (
+          <ErrorIssuesTab
+            key={errorsNav ? errorsNav.at : "errors"}
+            initialQuery={errorsNav?.query || ""}
+            initialRange={errorsNav?.range || ""}
+          />
+        )}
+        {tab === "voiceQuality" && (
+          <VoiceQualityTab
+            onOpenErrors={
+              can("errors")
+                ? (query, range) => {
+                    setErrorsNav({ query, range, at: Date.now() });
+                    setTab("errors");
+                  }
+                : undefined
+            }
+          />
+        )}
         {tab === "retention" && <RetentionTab />}
         {tab === "reengage" && (
           <Suspense fallback={null}>

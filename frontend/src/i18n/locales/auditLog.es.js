@@ -478,6 +478,7 @@ export const AUDIT_LOG_ES = {
     "system": "Sistema",
     "security": "Seguridad",
     "errors": "Errores",
+    "voiceQuality": "Calidad de voz",
     "perf": "Rendimiento",
     "audit": "Registro de acciones",
     "agent": "Agente de administración",

@@ -1123,4 +1123,5 @@ export const API_TR = {
   "No plan yet.": "Henüz bir plan yok.",
   "Bad group id.": "Grup kimliği geçersiz.",
   "The Admin Panel needs a passkey or an authenticator app. Add one in Settings > Security.": "Yönetici Paneli için bir passkey ya da doğrulama uygulaması gerekiyor. Ayarlar > Güvenlik'ten ekle.",
+  "Could not load voice quality.": "Ses kalitesi yüklenemedi.",
 };

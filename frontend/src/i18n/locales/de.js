@@ -40,6 +40,7 @@ import { VSTAB_DE } from "./vstab.de.js";
 import { ADA_DE } from "./ada.de.js";
 import { BAN_ADMIN_DE } from "./banAdmin.de.js";
 import { SERVER_REVIEW_DE } from "./serverReview.de.js";
+import { VOICE_QUALITY_DE } from "./voiceQuality.de.js";
 import { DOSSIER_DE } from "./dossier.de.js";
 import { SHOP_DESK_DE } from "./shopDesk.de.js";
 import { SHOP_MERCH_DE } from "./shopMerch.de.js";
@@ -118,6 +119,7 @@ export const nested = {
   "ada": ADA_DE,
   "banAdmin": BAN_ADMIN_DE,
   "serverReview": SERVER_REVIEW_DE,
+  "voiceQuality": VOICE_QUALITY_DE,
   "dossier": DOSSIER_DE,
   "shopDesk": SHOP_DESK_DE,
   "shopMerch": SHOP_MERCH_DE,
