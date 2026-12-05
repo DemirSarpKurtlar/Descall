@@ -193,10 +193,15 @@ async function payMilestones({ userA, userB, milestones, count }, d) {
     for (const uid of [userA, userB]) {
       const peerId = uid === userA ? userB : userA;
       let credited = 0;
+      // What the celebration may show: the reward only when it really reached this wallet now or
+      // on an earlier try (idempotent replay = 0 credited, no error). Rewards switched off, a
+      // frozen wallet or a failed credit show no "+N DesCoin".
+      let paid = false;
       if (pay && reward > 0) {
         try {
           const r = await d.descoin.creditIdempotent(uid, reward, MILESTONE_REASON, `dmstreak:${userA}:${userB}:${m}:${uid}`, { peerId, milestone: m });
           credited = Number(r?.credited) || 0;
+          paid = true;
           if (credited > 0) d.emit(uid, "descoin:balance", { balance: r.balance, delta: credited, reason: MILESTONE_REASON });
         } catch (e) {
           if (e?.code !== "WALLET_FROZEN") d.log.warn("[dm-streak] milestone credit failed:", e?.message || e);
@@ -213,7 +218,7 @@ async function payMilestones({ userA, userB, milestones, count }, d) {
           if (e?.code !== "owned") d.log.warn("[dm-streak] badge grant failed:", e?.code || e?.message || e);
         }
       }
-      d.emit(uid, "dm:streak:milestone", { peerId, milestone: m, count: count || m, reward: credited || (pay ? 0 : 0), plannedReward: reward, badge });
+      d.emit(uid, "dm:streak:milestone", { peerId, milestone: m, count: count || m, reward: credited, plannedReward: paid ? reward : 0, badge });
     }
   }
 }
