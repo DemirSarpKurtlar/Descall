@@ -226,6 +226,12 @@ for (const m of css.matchAll(/font-size:\s*([^;]+);/g)) {
 }
 assert.match(css, /prefers-reduced-motion: reduce/);
 assert.match(css, /html\.glass-desktop \.ccs-card :focus-visible/);
+// "42 / 180": only the label row's direct span is a flex row; the " / cap" span inside <b>
+// must keep its leading space (a descendant selector turned it into "42/ 180").
+assert.match(css, /\.ccset-bar-t > span \{/);
+assert.doesNotMatch(css, /\.ccset-bar-t span \{/);
+// Section label + preview switch wrap instead of colliding in long locales (ru).
+assert.match(css, /\.ccset-lab \{[^}]*flex-wrap: wrap/);
 // No emoji anywhere in the new UI source.
 for (const f of ["components/descoin/CallCoinSummary.jsx", "components/descoin/CallCoinSummaryHost.jsx", "components/descoin/WalletHistoryDrawer.jsx", "components/descoin/callCoinIcons.jsx", "components/settings/WalletSettingsTab.jsx", "lib/callCoinPrefs.js", "styles/call-coin-summary.css"]) {
   assert.doesNotMatch(read(f), EMOJI, `${f}: emoji`);
