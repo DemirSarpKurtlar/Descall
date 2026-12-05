@@ -31,7 +31,9 @@ assert.deepEqual(mainIds, ["chat", "groups", "servers", "friends", "activity", "
 match(rail, /filterMainNavItems\(buildMainNavItems\(t\)\)/, "rail items");
 match(layout, /filterMainNavItems\(buildMainNavItems\(t\)\)/, "glass tab bar items = rail items, no Play tab");
 match(layout, /<GlassTabBar[\s\S]*?items=\{glassTabItems\}[\s\S]*?onSelect=\{handleViewChange\}/, "tabs navigate like the rail");
-match(layout, /\.\.\.navBadges/, "tab badges reuse the rail badges");
+// One map for the rail and the tabs, friend requests included (lib/navBadges.js).
+match(layout, /<GlassTabBar[\s\S]*?badges=\{navBadges\}/, "tab badges reuse the rail badges");
+match(layout, /<NavigationRail[\s\S]*?badges=\{navBadges\}/, "the rail gets the same badges");
 
 /* 2. Rail tool actions: exactly add + settings (a new rail tool must get a glass equivalent here). */
 const toolActions = [...navConfig.matchAll(/action: "([a-z]+)"/g)].map((m) => m[1]);

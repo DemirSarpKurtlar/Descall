@@ -619,6 +619,9 @@ function createNotifyActions(deps = {}) {
     const header = { conv: `${c.type}:${c.id}`, type: c.type, title: "", subtitle: "", memberCount: null };
     if (c.type === "dm") {
       await assertDmAllowed(userId, c.id);
+      // Same rule as the DM history: friends only. Messages of a pending message request are
+      // stored in dm_messages too, and must not be readable here before the request is accepted.
+      if (!(await dm().isAcceptedFriend(String(userId), String(c.id)))) throw new NotifyActionError(403, "not_friends");
       const { data } = await db
         .from("dm_messages")
         .select("id, from_user_id, to_user_id, content, media_url, media_type, mime_type, created_at")

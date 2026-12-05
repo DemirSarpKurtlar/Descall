@@ -33,6 +33,7 @@ import CookieConsentBanner from "../../site/CookieConsentBanner";
 import LegalContentModal from "../legal/LazyLegalContentModal";
 import { HoverCardContext } from "../social/HoverCardContext";
 import { useNativeGlassTabBar } from "../../lib/nativeGlassTabBar";
+import { badgeLabel, buildNavBadges, pendingFriendBadge } from "../../lib/navBadges";
 import { PHONE_LAYOUT_QUERY, bottomTabBarFits, screenShortSide } from "../../lib/bottomTabBar";
 import ConnectionPill from "./ConnectionPill";
 
@@ -489,18 +490,13 @@ export default function AppLayout({
     }
   };
 
-  const navBadges = useMemo(() => {
-    const total = (map) =>
-      Object.values(map || {}).reduce((sum, value) => {
-        const count = Number(value) || 0;
-        return count > 0 ? sum + count : sum;
-      }, 0);
-    return {
-      chat: total(dmUnread),
-      groups: total(groupUnread),
-      servers: total(channelUnread),
-    };
-  }, [dmUnread, groupUnread, channelUnread]);
+  // One badge map for the desktop rail, the glass / native tab bars and the classic
+  // mobile tab bar (lib/navBadges.js): friends = incoming friend + message requests.
+  const pendingFriendCount = pendingFriendBadge({ friendRequests, messageRequests });
+  const navBadges = useMemo(
+    () => buildNavBadges({ dmUnread, groupUnread, channelUnread, pendingFriends: pendingFriendCount }),
+    [dmUnread, groupUnread, channelUnread, pendingFriendCount]
+  );
 
   const glassTabItems = useMemo(
     () => (glassShell ? filterMainNavItems(buildMainNavItems(t)) : []),
@@ -533,19 +529,13 @@ export default function AppLayout({
       else if (item.id !== activeView) handleViewChange(item.id);
     },
   });
-  const pendingFriendCount = (Array.isArray(friendRequests) ? friendRequests.length : 0)
-    + (Array.isArray(messageRequests) ? messageRequests.length : 0);
-  const glassTabBadges = useMemo(
-    () => ({ ...navBadges, friends: pendingFriendCount }),
-    [navBadges, pendingFriendCount]
-  );
   // iOS 26 app: Apple's Liquid Glass UITabBar over the WebView. True only
   // while the native bar is confirmed on screen; otherwise the web bar shows.
   const nativeTabBarActive = useNativeGlassTabBar({
     enabled: glassShell && showMobileTabBar,
     items: glassTabItems,
     activeId: userPanelOpen ? null : activeView,
-    badges: glassTabBadges,
+    badges: navBadges,
     onSelect: handleViewChange,
   });
   // Desktop hover profile card (design C, 3.7.13): live activity, voice, DM.
@@ -933,7 +923,7 @@ export default function AppLayout({
               items={glassTabItems}
               activeId={userPanelOpen ? null : activeView}
               onSelect={handleViewChange}
-              badges={glassTabBadges}
+              badges={navBadges}
               nativeActive={nativeTabBarActive}
             />
           </>
@@ -944,6 +934,7 @@ export default function AppLayout({
           <span ref={classicLensRef} className="mobile-tab-lens" aria-hidden="true" />
           {classicTabItems.map((item, index) => {
             const on = item.settings ? false : activeView === item.id;
+            const badge = item.settings ? "" : badgeLabel(navBadges[item.id]);
             return (
               <button
                 key={item.id}
@@ -951,10 +942,12 @@ export default function AppLayout({
                 data-tab-index={index}
                 className={`mobile-tab${on ? " active" : ""}`}
                 aria-current={on ? "page" : undefined}
+                aria-label={badge ? `${item.label} ${badge}` : undefined}
                 onClick={() => (item.settings ? openUserPanel() : handleViewChange(item.id))}
               >
                 <TabBarGlyph id={item.id} />
                 <span>{item.label}</span>
+                {badge ? <span className="mobile-tab-badge" aria-hidden="true">{badge}</span> : null}
               </button>
             );
           })}

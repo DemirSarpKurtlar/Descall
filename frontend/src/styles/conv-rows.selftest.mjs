@@ -46,3 +46,9 @@ for (const rule of [
 }
 
 console.log("conv-rows.selftest ok");
+
+// The hover / active ⋯ sits over the end of the preview line: the DM serisi capsule and the
+// unread badge must move left of it (owner report: the capsule hid under the button).
+assert.match(css, /:is\(:hover, :focus-within, \.menu-open\) \.conv-row-bottom \{\s*padding-right: 30px;/);
+assert.match(css, /:is\(\.is-active-row, \.menu-open\) \.conv-row-bottom \{\s*padding-right: 30px;/);
+console.log("conv-rows hover padding ok");

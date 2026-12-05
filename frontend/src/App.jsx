@@ -268,6 +268,7 @@ import ChatSheetsHost from "./components/chat/ChatSheetsHost";
 import { allowNotify } from "./lib/notifyPrefs";
 import { applyPeerRead } from "./lib/readReceipts";
 import { FAILED_ACTION_EVENT, dmPeerId, newTempId as newFailedTempId, retryEmit } from "./lib/failedMessage";
+import { markRequestRow, clearRequestPending } from "./lib/messageRequestThread";
 import { applyPopupClose, applyPopupRecall, sendPopupReceipt } from "./lib/livePopupClient";
 // Performans: app start = the signed-in chat list on screen (lib/perf/rum.js).
 import { markAppStart } from "./lib/perf/rum.js";
@@ -2319,24 +2320,29 @@ export default function App() {
         preview: normalized.preview,
       });
     });
-    socket.on("dm:request:sent", ({ toUserId, tempId } = {}) => {
+    socket.on("dm:request:sent", ({ toUserId, tempId, messageId, timestamp } = {}) => {
       if (tempId && toUserId) {
         // Keep what I wrote in the chat, marked as a message request (polish
-        // messaging-15): it used to vanish. Local only; the request carries a preview.
+        // messaging-15): it used to vanish. The server stores it and sends the id,
+        // so the thread it hands over after the accept merges into this row.
         const peer = activeDmRef.current?.id === toUserId ? activeDmRef.current : null;
         const requestName = peer?.displayName || peer?.display_name || peer?.username || "";
         setDmByUserId((prev) => {
           const cur = prev[toUserId] ?? [];
-          if (!cur.some((row) => row.id === tempId)) return prev;
-          return {
-            ...prev,
-            [toUserId]: cur.map((row) => (row.id === tempId ? { ...row, sending: false, requestPending: true, requestName } : row)),
-          };
+          const next = markRequestRow(cur, tempId, { messageId, timestamp, requestName });
+          return next === cur ? prev : { ...prev, [toUserId]: next };
         });
       }
       toast(t("Message request sent"), "info");
     });
-    socket.on("dm:request:accepted", () => {
+    socket.on("dm:request:accepted", ({ byUserId } = {}) => {
+      if (byUserId) {
+        setDmByUserId((prev) => {
+          const cur = prev[byUserId];
+          const next = clearRequestPending(cur);
+          return !cur || next === cur ? prev : { ...prev, [byUserId]: next };
+        });
+      }
       toast(t("Message request accepted"), "success");
       socket.emit("friend:list");
     });

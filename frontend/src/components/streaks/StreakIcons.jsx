@@ -68,7 +68,11 @@ export function StreakFlame({ tier = 0, size = 20, dim = false, burnt = false, a
           <circle cx="58" cy="40" r="2.2" fill={T.core} />
         </g>
       ) : null}
-      <g className="dms-fl-body" transform={tier === 0 || burnt ? "translate(32 58) scale(.82) translate(-32 -58)" : undefined}>
+      {/* The ember scale sits on its own group: .dms-fl-body carries a CSS transform-origin (for the
+          flicker), and a CSS origin also shifts an SVG transform attribute, which pushed the small
+          flame right and down inside its ring. */}
+      <g transform={tier === 0 || burnt ? "translate(32 32) scale(.82) translate(-32 -32)" : undefined}>
+      <g className="dms-fl-body">
         {T.tongues ? (
           <>
             <path d={TL} fill={`url(#${id}g)`} opacity=".9" />
@@ -84,6 +88,7 @@ export function StreakFlame({ tier = 0, size = 20, dim = false, burnt = false, a
             <path d={SYM_PATH} fill="#5b6cf0" />
           </g>
         ) : null}
+      </g>
       </g>
       {burnt ? (
         <g className="dms-fl-smoke" fill="none" stroke="#8a90a8" strokeWidth="2.2" strokeLinecap="round" opacity=".6">

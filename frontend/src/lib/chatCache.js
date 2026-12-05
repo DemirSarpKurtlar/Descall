@@ -23,7 +23,9 @@ function sortMessages(messages) {
 
 export function isOptimistic(message) {
   if (!message) return false;
-  if (message.sending || message.failed || message.isGameMessage) return true;
+  // A message request carries its stored id but stays local until the accept: the
+  // sender's history is empty until then (lib/messageRequestThread.js).
+  if (message.sending || message.failed || message.isGameMessage || message.requestPending) return true;
   const id = String(message.id || "");
   return id.startsWith("temp-") || id.startsWith("casino-") || id.startsWith("active-call");
 }
@@ -88,7 +90,11 @@ export function reconcileHistoryWindow(existing, incoming, { incremental = false
   if (incremental || next.length === 0 && incremental) {
     const byId = new Map(prev.filter((message) => message?.id).map((message) => [message.id, message]));
     for (const message of next) {
-      const prior = byId.get(message.id);
+      let prior = byId.get(message.id);
+      if (prior?.requestPending) {
+        const { requestPending: _pending, requestName: _name, ...rest } = prior;
+        prior = rest;
+      }
       byId.set(message.id, prior ? { ...prior, ...message, sending: prior.sending, failed: prior.failed } : message);
     }
     return keepMessageIdentity(prev, sortMessages([...byId.values()]));
@@ -114,6 +120,10 @@ export function reconcileHistoryWindow(existing, incoming, { incremental = false
     const prior = byId.get(message.id);
     if (prior?.sending || prior?.failed) {
       byId.set(message.id, { ...message, ...prior });
+    } else if (prior?.requestPending) {
+      // History is friends only: a request row the server returns was accepted.
+      const { requestPending: _pending, requestName: _name, ...rest } = prior;
+      byId.set(message.id, { ...rest, ...message });
     } else if (prior) {
       const reactions = message.reactions?.length ? message.reactions : prior.reactions;
       byId.set(message.id, { ...prior, ...message, reactions: reactions || [] });

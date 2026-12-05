@@ -73,6 +73,9 @@ async function blockUser(userId, targetId) {
   }
   blockedSetCache.set(userId, set);
 
+  // Read before the friendship goes: a friend's messages are history, not a pending request.
+  const wereFriends = await require("./dmMessages").isAcceptedFriend(userId, targetId).catch(() => true);
+
   // Blocking severs any existing friendship and pending requests immediately.
   friends.get(userId)?.delete(targetId);
   friends.get(targetId)?.delete(userId);
@@ -99,9 +102,14 @@ async function blockUser(userId, targetId) {
   // Pending message requests go too, both ways: accepting one used to restore the
   // friendship the block had just removed (security audit 28 Nov 2026).
   try {
-    const { deleteMessageRequest } = require("./messageRequestStore");
-    await deleteMessageRequest(supabase, userId, targetId);
-    await deleteMessageRequest(supabase, targetId, userId);
+    const { deleteMessageRequest, dropPendingRequestMessages } = require("./messageRequestStore");
+    // Their stored messages go with them: never accepted, so never seen.
+    const mine = await deleteMessageRequest(supabase, userId, targetId);
+    const theirs = await deleteMessageRequest(supabase, targetId, userId);
+    if (!wereFriends) {
+      if (mine) await dropPendingRequestMessages(supabase, { fromUserId: userId, toUserId: targetId, since: mine.createdAt });
+      if (theirs) await dropPendingRequestMessages(supabase, { fromUserId: targetId, toUserId: userId, since: theirs.createdAt });
+    }
   } catch {
     /* best-effort cleanup; the accept paths also check the block */
   }
