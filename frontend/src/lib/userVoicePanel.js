@@ -1,4 +1,5 @@
 import { gameNameFromActivity } from "./gameActivity.js";
+import { voiceMuteState } from "./voiceMuteState.js";
 /**
  * Bottom-left user + voice panel (2.10.115, web + Electron only).
  * Pure helpers so the state machine is testable without React:
@@ -46,6 +47,33 @@ function findById(list, id) {
  * the order only decides which one the panel controls if two overlap).
  * phase: "idle" | "connecting" | "connected".
  */
+/**
+ * Server voice mic / deafen for the panel, tray and shortcuts: the effective state
+ * plus the server lock (moderator mute / deafen, AFK, no SPEAK), lib/voiceMuteState.js.
+ * A locked button shows the lock and never flips.
+ */
+function serverMuteFields(sv) {
+  const selfDeafened = sv.selfDeafened !== undefined ? Boolean(sv.selfDeafened) : Boolean(sv.deafened) && !sv.serverDeafened;
+  const view = voiceMuteState({
+    selfMuted: Boolean(sv.muted),
+    selfDeafened,
+    serverMuted: Boolean(sv.serverMuted),
+    serverDeafened: Boolean(sv.serverDeafened),
+    modMuted: sv.micLockedBy === "moderator",
+    afkChannel: sv.micLockedBy === "afk",
+    canSpeak: sv.micLockedBy === "permission" ? false : sv.canSpeak,
+  });
+  return {
+    muted: view.micMuted,
+    deafened: view.deafened,
+    selfDeafened,
+    micLocked: view.micLocked,
+    deafenLocked: view.deafenLocked,
+    micLockTipKey: sv.micLockTipKey || view.micTipKey,
+    deafenLockTipKey: sv.deafenLockTipKey || view.deafenTipKey,
+  };
+}
+
 export function deriveVoiceSession({ call, groupCall, serverVoice, groups, servers } = {}) {
   const sv = serverVoice || null;
   if (sv && (sv.isInVoice || sv.connecting)) {
@@ -60,8 +88,7 @@ export function deriveVoiceSession({ call, groupCall, serverVoice, groups, serve
           : "connected",
       title: nameOf(server),
       subtitle: String(sv.channelName || "").trim(),
-      muted: Boolean(sv.muted),
-      deafened: Boolean(sv.deafened),
+      ...serverMuteFields(sv),
       screenSharing: Boolean(sv.isScreenSharing),
       canScreenShare: sv.canStream !== false,
       mediaRtt: null,

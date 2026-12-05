@@ -57,6 +57,8 @@
     "micOn": "Unmute microphone",
     "deafen": "Deafen",
     "undeafen": "Undeafen",
+    "micLocked": "Muted by the server",
+    "deafenLocked": "Deafened by the server",
     "nextCall": "Applies to your next call",
     "clip": "Save instant clip",
     "messages": "Messages",
@@ -95,6 +97,8 @@
     "unmute": "Unmute",
     "deafen": "Deafen",
     "undeafen": "Undeafen",
+    "micLocked": "Muted by the server. Only a moderator can lift it.",
+    "deafenLocked": "Deafened by the server. Only a moderator can lift it.",
     "leave": "Leave",
     "end": "End call"
   },

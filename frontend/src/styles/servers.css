@@ -5571,3 +5571,38 @@ html.glass-ui .app-root.g-shell.in-conversation .server-voice-room-head .server-
   margin-left: 0;
   justify-content: center;
 }
+
+/* Server lock on the dock mic / headphones (moderator mute / deafen, AFK, no SPEAK):
+   stronger red + a lock badge; the button never flips while it is held. */
+.server-voice-dock-btn.is-locked {
+  position: relative;
+  background: color-mix(in srgb, var(--danger) 30%, transparent);
+  color: var(--danger-text);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger) 55%, transparent);
+  cursor: not-allowed;
+}
+.server-voice-dock-lock {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  width: 15px;
+  height: 15px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--danger);
+  color: #fff;
+  pointer-events: none;
+}
+.server-voice-dock-lock svg { color: #fff; }
+.server-voice-flag.is-deaf.is-server {
+  padding: 1px 3px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--danger) 24%, transparent);
+  color: var(--danger-text);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--danger) 45%, transparent);
+}
+
+/* Voice member menu: Server mute / Server deafen are check items (ticked while on). */
+.server-voice-menu-check-label { flex: 1 1 auto; min-width: 0; text-align: start; }
+.server-voice-menu-tick { flex: none; margin-inline-start: auto; color: var(--danger-text); }

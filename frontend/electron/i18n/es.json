@@ -57,6 +57,8 @@
     "micOn": "Activar micrófono",
     "deafen": "Ensordecer",
     "undeafen": "Dejar de ensordecer",
+    "micLocked": "Silenciado por el servidor",
+    "deafenLocked": "Ensordecido por el servidor",
     "nextCall": "Se aplica en tu próxima llamada",
     "clip": "Guardar clip instantáneo",
     "messages": "Mensajes",
@@ -95,6 +97,8 @@
     "unmute": "Activar micrófono",
     "deafen": "Ensordecer",
     "undeafen": "Dejar de ensordecer",
+    "micLocked": "Silenciado por el servidor. Solo un moderador puede quitarlo.",
+    "deafenLocked": "Ensordecido por el servidor. Solo un moderador puede quitarlo.",
     "leave": "Salir",
     "end": "Colgar"
   },

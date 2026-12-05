@@ -116,6 +116,7 @@ import {
   unmuteDeniedKey,
 } from "../lib/serverVoiceRecovery";
 import { cleanServerScreenQuality, readServerScreenQuality, writeServerScreenQuality } from "../lib/serverScreenQuality";
+import { voiceMuteState, lockedNoticeKey, micOnAfterLift, remoteVoiceSilenced } from "../lib/voiceMuteState";
 import { setScreenCeiling } from "../plus2/screenCeiling.js";
 import { platformHeaders } from "../plus2/platform.js";
 import {
@@ -287,6 +288,15 @@ export function useServerVoice(socket) {
   /** Seat facts the unmute refusal toast names (AFK channel, moderator mute). */
   const afkChannelRef = useRef(false);
   const modMutedRef = useRef(false);
+  /** Same facts as state, for the locked button tooltip (lib/voiceMuteState.js). */
+  const [lockFacts, setLockFacts] = useState({ modMuted: false, afkChannel: false });
+  /**
+   * Mic state the user had when a server lock engaged (true = muted). A lifted lock
+   * returns to it instead of leaving everyone muted (owner report, Dec 2026).
+   */
+  const preLockMutedRef = useRef(true);
+  /** Members the server locked (mesh): their audio is not played, whatever arrives. */
+  const remoteSilencedRef = useRef(new Set());
   const toggleDeafenRef = useRef(null);
   const liveKitRecoverRef = useRef({ attempts: [], timer: null });
   /** Per-session link counters for the drop telemetry (voice-drops-05). */
@@ -553,7 +563,8 @@ export function useServerVoice(socket) {
 
   const applyVoiceElement = useCallback((userId, el) => {
     if (!el) return;
-    const earsOff = Boolean(serverDeafenedRef.current || deafenedRef.current);
+    const earsOff =
+      Boolean(serverDeafenedRef.current || deafenedRef.current) || remoteSilencedRef.current.has(String(userId));
     el.muted = earsOff;
     applyPlaybackGain(el, earsOff ? 0 : voiceVolumeFor(userId));
     const sinkId = audioOutputIdRef.current;
@@ -608,7 +619,19 @@ export function useServerVoice(socket) {
     });
   }, [applyVoiceElement]);
 
+  /**
+   * A server lock (mute or deafen) is about to take the mic: remember what the user
+   * had, once per lock. The track is the truth; a mic that is off only because the
+   * user deafened themselves counts as on (it comes back with the undeafen).
+   */
+  const engageMicLock = useCallback(() => {
+    if (serverMutedRef.current || serverDeafenedRef.current) return;
+    const track = localStreamRef.current?.getAudioTracks?.()[0] || null;
+    preLockMutedRef.current = track ? !track.enabled && !mutedByDeafenRef.current : Boolean(mutedRef.current);
+  }, []);
+
   const applyRemoteDeafen = useCallback((deafened) => {
+    if (deafened) engageMicLock();
     serverDeafenedRef.current = Boolean(deafened);
     setServerDeafened(Boolean(deafened));
     for (const [userId, el] of remoteAudioRefs.current.entries()) {
@@ -617,9 +640,10 @@ export function useServerVoice(socket) {
     if (deafened) {
       const track = localStreamRef.current?.getAudioTracks()?.[0];
       if (track) track.enabled = false;
+      setNoiseSuppressedTrackEnabled(false);
       setMuted(true);
     }
-  }, [applyVoiceElement]);
+  }, [applyVoiceElement, engageMicLock]);
 
   const updateRemoteParticipant = useCallback((userId, patch) => {
     if (!userId) return;
@@ -1185,6 +1209,10 @@ export function useServerVoice(socket) {
     serverMutedRef.current = false;
     setServerDeafened(false);
     serverDeafenedRef.current = false;
+    modMutedRef.current = false;
+    afkChannelRef.current = false;
+    preLockMutedRef.current = true;
+    setLockFacts({ modMuted: false, afkChannel: false });
     setDeafened(false);
     deafenedRef.current = false;
     mutedByDeafenRef.current = false;
@@ -1830,7 +1858,7 @@ export function useServerVoice(socket) {
   );
 
   const setMicEnabled = useCallback((enabled, { persist = false, sound = true, ptt = false } = {}) => {
-    if ((deafenedRef.current || serverMutedRef.current) && enabled) return;
+    if ((deafenedRef.current || serverMutedRef.current || serverDeafenedRef.current) && enabled) return;
     const track = localStreamRef.current?.getAudioTracks()?.[0];
     if (!track || track.enabled === enabled) return;
     track.enabled = enabled;
@@ -1858,13 +1886,19 @@ export function useServerVoice(socket) {
   setMicEnabledRef.current = setMicEnabled;
 
   const toggleMute = useCallback(async () => {
-    if (serverMutedRef.current) {
-      // Say why the mic stays off (server-voice-11): AFK channel, no SPEAK, or a moderator.
-      const key = unmuteDeniedKey({
-        afkChannel: afkChannelRef.current,
-        canSpeak: canSpeakRef.current,
-        modMuted: modMutedRef.current,
-      });
+    if (serverMutedRef.current || serverDeafenedRef.current) {
+      // Locked by the server: the button does not flip, it says why (server-voice-11:
+      // AFK channel, no SPEAK, a moderator's mute or deafen) and that only a moderator
+      // can lift it. The self choice from before the lock is kept for the lift.
+      const key =
+        lockedNoticeKey("mic", {
+          serverMuted: serverMutedRef.current,
+          serverDeafened: serverDeafenedRef.current,
+          modMuted: modMutedRef.current,
+          afkChannel: afkChannelRef.current,
+          canSpeak: canSpeakRef.current,
+        }) ||
+        unmuteDeniedKey({ afkChannel: afkChannelRef.current, canSpeak: canSpeakRef.current, modMuted: modMutedRef.current });
       toastRef.current?.(tRuntime(key), "info");
       return;
     }
@@ -1920,6 +1954,12 @@ export function useServerVoice(socket) {
   }, []);
 
   const toggleDeafen = useCallback(() => {
+    if (serverDeafenedRef.current) {
+      // A moderator deafened us: the headphones stay off and the button does not flip
+      // (it used to toggle the self deafen on screen while nothing changed).
+      toastRef.current?.(tRuntime(lockedNoticeKey("deafen", { serverDeafened: true })), "info");
+      return;
+    }
     const next = !deafenedRef.current;
     deafenedRef.current = next;
     setDeafened(next);
@@ -1930,13 +1970,18 @@ export function useServerVoice(socket) {
     if (next) {
       if (track?.enabled) {
         track.enabled = false;
+        setNoiseSuppressedTrackEnabled(false);
         setMuted(true);
+        mutedByDeafenRef.current = true;
+      } else if (serverMutedRef.current && !preLockMutedRef.current) {
+        // Mic held by a server mute but on underneath: the undeafen after the lift brings it back.
         mutedByDeafenRef.current = true;
       }
       audioManager.play("deafen");
     } else {
-      if (mutedByDeafenRef.current && track && !serverMutedRef.current) {
+      if (mutedByDeafenRef.current && track && !serverMutedRef.current && canPublishVoice()) {
         track.enabled = true;
+        setNoiseSuppressedTrackEnabled(true);
         setMuted(false);
         mutedByDeafenRef.current = false;
       }
@@ -1953,18 +1998,45 @@ export function useServerVoice(socket) {
         cameraOn: cameraStreamRef.current?.getVideoTracks?.()[0]?.readyState === "live",
       });
     }
-  }, [applyVoiceElement, socket]);
+  }, [applyVoiceElement, canPublishVoice, socket]);
   toggleDeafenRef.current = toggleDeafen;
 
   const applyLocalMute = useCallback((nextMuted, { forced = false } = {}) => {
+    if (forced) engageMicLock();
     const track = localStreamRef.current?.getAudioTracks()?.[0];
     if (track) track.enabled = !nextMuted;
+    setNoiseSuppressedTrackEnabled(!nextMuted);
     setMuted(Boolean(nextMuted));
     if (forced) {
       setServerMuted(true);
       serverMutedRef.current = true;
     }
-  }, []);
+  }, [engageMicLock]);
+
+  /**
+   * A server lock was lifted (moderator unmute / undeafen, AFK or SPEAK back): the mic
+   * returns to what the user had before it (lib/voiceMuteState.js micOnAfterLift).
+   * Self-deafened: it comes back with the undeafen instead.
+   */
+  const restoreMicAfterLift = useCallback(() => {
+    const stillLocked = serverMutedRef.current || serverDeafenedRef.current;
+    if (stillLocked) return;
+    if (deafenedRef.current) {
+      if (!preLockMutedRef.current) mutedByDeafenRef.current = true;
+      return;
+    }
+    if (
+      micOnAfterLift({
+        preLockMuted: preLockMutedRef.current,
+        selfDeafened: deafenedRef.current,
+        canPublish: canPublishVoice(),
+        stillLocked,
+      })
+    ) {
+      setMicEnabledRef.current?.(true, { sound: false });
+    }
+    preLockMutedRef.current = true;
+  }, [canPublishVoice]);
 
   const disconnectMember = useCallback(
     (serverId, channelId, userId) => {
@@ -2750,6 +2822,7 @@ export function useServerVoice(socket) {
       requestedToSpeak: requested,
       serverMuted: forcedMute,
       serverDeafened: forcedDeafen,
+      modMuted: joinedModMuted,
       afkChannel,
       livekit,
       rejoin,
@@ -2774,8 +2847,17 @@ export function useServerVoice(socket) {
           .map((u) => [String(u.id), sanitizeVideoDecode(u.videoDecode)])
       );
       afkChannelRef.current = Boolean(afkChannel);
-      modMutedRef.current = Boolean(forcedMute) && !afkChannel;
+      // Servers from Dec 2026 say whether a moderator holds the mute; older ones only
+      // say "server muted" (then AFK is the only other reason we can tell apart).
+      modMutedRef.current =
+        joinedModMuted !== undefined ? Boolean(joinedModMuted) : Boolean(forcedMute) && !afkChannel;
+      setLockFacts({ modMuted: modMutedRef.current, afkChannel: Boolean(afkChannel) });
       if (forcedDeafen) applyRemoteDeafen(true);
+      else if (serverDeafenedRef.current) {
+        // Re-join after a lift we missed while offline.
+        applyRemoteDeafen(false);
+        setServerDeafened(false);
+      }
       setActiveServerId(serverId || null);
       if (name) setChannelName(name);
       if (type) {
@@ -2845,6 +2927,11 @@ export function useServerVoice(socket) {
         if (ch && socket?.connected) {
           socket.emit("server:voice:media-state", { channelId: ch, muted: true, cameraOn: false, deafened: deafenedRef.current });
         }
+      } else if (serverMutedRef.current && !forcedMute) {
+        // The seat came back without the lock (lifted while the socket was away).
+        setServerMuted(false);
+        serverMutedRef.current = false;
+        restoreMicAfterLift();
       }
     };
 
@@ -3075,32 +3162,64 @@ export function useServerVoice(socket) {
       }, 120);
     };
 
-    const onForceMute = ({ channelId, muted: isMuted, canSpeak: speakPerm } = {}) => {
+    const onForceMute = ({
+      channelId,
+      muted: isMuted,
+      canSpeak: speakPerm,
+      modMuted: byMod,
+      afkLocked,
+      byUserId,
+      refused,
+    } = {}) => {
       if (!channelId || channelId !== activeChannelIdRef.current) return;
-      modMutedRef.current = Boolean(isMuted);
+      const wasLocked = serverMutedRef.current;
+      const wasModMuted = modMutedRef.current;
+      // Older servers send no modMuted: any server mute counted as the moderator's.
+      modMutedRef.current = byMod !== undefined ? Boolean(byMod) && Boolean(isMuted) : Boolean(isMuted);
+      if (afkLocked !== undefined) afkChannelRef.current = Boolean(afkLocked);
+      setLockFacts({ modMuted: modMutedRef.current, afkChannel: afkChannelRef.current });
+      if (speakPerm !== undefined) {
+        canSpeakRef.current = Boolean(speakPerm);
+        setCanSpeak(Boolean(speakPerm));
+      }
       if (isMuted) {
         applyLocalMute(true, { forced: true });
+        // A moderator's new mute says so once (a refused unmute is the answer to a
+        // click, the click already showed the toast).
+        if (!refused && byUserId && modMutedRef.current && !wasModMuted) {
+          toastRef.current?.(tRuntime("svoice.unmuteServerMuted"), "info");
+        }
       } else {
         setServerMuted(false);
         serverMutedRef.current = false;
-        if (speakPerm !== undefined) {
-          canSpeakRef.current = Boolean(speakPerm);
-          setCanSpeak(Boolean(speakPerm));
-        }
         void restoreLiveKitRights({ publish: true });
+        if (wasLocked) {
+          restoreMicAfterLift();
+          if (byUserId && wasModMuted && !serverDeafenedRef.current) {
+            toastRef.current?.(tRuntime("svoice.muteLifted"), "success");
+          }
+        }
       }
     };
 
-    const onForceDeafen = ({ channelId, deafened } = {}) => {
+    const onForceDeafen = ({ channelId, deafened, byUserId, refused } = {}) => {
       if (!channelId || channelId !== activeChannelIdRef.current) return;
+      const wasDeafened = serverDeafenedRef.current;
       if (deafened) {
         applyLocalMute(true, { forced: true });
         applyRemoteDeafen(true);
+        if (!refused && byUserId && !wasDeafened) {
+          toastRef.current?.(tRuntime("svoice.undeafenServerDeafened"), "info");
+        }
       } else {
         setServerDeafened(false);
         serverDeafenedRef.current = false;
         applyRemoteDeafen(false);
         void restoreLiveKitRights({ subscribe: true, publish: !serverMutedRef.current });
+        if (wasDeafened) {
+          restoreMicAfterLift();
+          if (byUserId) toastRef.current?.(tRuntime("svoice.deafenLifted"), "success");
+        }
       }
     };
 
@@ -3355,6 +3474,7 @@ export function useServerVoice(socket) {
       canSpeakRef.current = nextCanSpeak;
       setCanSpeak(nextCanSpeak);
       // A server mute stays in place across a promotion (servers from 2026-11-15 say so).
+      if (stillMuted) engageMicLock();
       setServerMuted(Boolean(stillMuted));
       serverMutedRef.current = Boolean(stillMuted);
       if (!nextCanSpeak) {
@@ -3423,6 +3543,7 @@ export function useServerVoice(socket) {
   }, [
     applyLocalMute,
     applyRemoteDeafen,
+    engageMicLock,
     cleanupAll,
     cleanupPeer,
     connectLiveKitRoom,
@@ -3431,9 +3552,27 @@ export function useServerVoice(socket) {
     offerToPeer,
     removeUserFromVoiceStates,
     restoreLiveKitRights,
+    restoreMicAfterLift,
     setupPc,
     socket,
   ]);
+
+  // Mesh: a member the server locked (moderator mute / deafen, AFK, no SPEAK) is not
+  // played here whatever their client sends, so a patched client cannot talk through
+  // a server mute (lib/voiceMuteState.js remoteVoiceSilenced).
+  useEffect(() => {
+    const next = new Set();
+    for (const p of participants || []) {
+      if (p?.id != null && String(p.id) !== String(myIdRef.current) && remoteVoiceSilenced(p)) next.add(String(p.id));
+    }
+    const prev = remoteSilencedRef.current;
+    const changed = new Set([...prev, ...next].filter((id) => prev.has(id) !== next.has(id)));
+    if (!changed.size) return;
+    remoteSilencedRef.current = next;
+    for (const [userId, el] of remoteAudioRefs.current.entries()) {
+      if (changed.has(String(userId))) applyVoiceElement(userId, el);
+    }
+  }, [participants, applyVoiceElement]);
 
   useEffect(() => {
     joinRef.current = join;
@@ -3491,6 +3630,22 @@ export function useServerVoice(socket) {
   }, [inVoiceForRoute]);
   const iosRouteHook = useIosAudioRoute(inVoiceForRoute);
 
+  // What every mic / deafen button shows: the effective state (self OR server lock),
+  // plus whether the server holds it and why (lib/voiceMuteState.js).
+  const muteView = useMemo(
+    () =>
+      voiceMuteState({
+        selfMuted: muted,
+        selfDeafened: deafened,
+        serverMuted,
+        serverDeafened,
+        modMuted: lockFacts.modMuted,
+        afkChannel: lockFacts.afkChannel,
+        canSpeak,
+      }),
+    [muted, deafened, serverMuted, serverDeafened, lockFacts, canSpeak]
+  );
+
   return {
     iosAudioRoute: iosRouteHook.iosAudioRoute,
     selectIosRoute: iosRouteHook.selectIosRoute,
@@ -3499,10 +3654,20 @@ export function useServerVoice(socket) {
     activeServerId,
     channelName,
     participants,
-    muted,
-    deafened,
+    /** Effective: mic off for any reason (self, self deafen, server lock). */
+    muted: muteView.micMuted,
+    /** Effective: hearing nobody (self deafen or a moderator's server deafen). */
+    deafened: muteView.deafened,
+    /** The user's own deafen choice (preference writes, Discord "unmute undeafens"). */
+    selfDeafened: deafened,
     serverMuted,
     serverDeafened,
+    micLocked: muteView.micLocked,
+    deafenLocked: muteView.deafenLocked,
+    micLockedBy: muteView.micLockedBy,
+    deafenLockedBy: muteView.deafenLockedBy,
+    micLockTipKey: muteView.micTipKey,
+    deafenLockTipKey: muteView.deafenTipKey,
     connecting,
     liveKitLink,
     error,

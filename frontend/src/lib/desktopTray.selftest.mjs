@@ -160,7 +160,7 @@ assert.equal(parseTrayAction(null), null);
   assert.match(hook, /setTrayHandler\("mute", \(\) => runCallAction\("mute"\), \{ fallback: true \}\)/);
   const uvp = src("components/layout/UserVoicePanel.jsx");
   assert.match(uvp, /setTrayHandler\("mute", toggleMute\), setTrayHandler\("deafen", toggleDeafen\)/, "the panel's own toggles (idle preference included)");
-  assert.match(uvp, /publishTray\("voice", \{ inCall: live, micMuted: muted, deafened \}\)/);
+  assert.match(uvp, /publishTray\("voice", \{ inCall: live, micMuted: muted, deafened, micLocked, deafenLocked \}\)/);
   const host = src("premium/gaming/PremiumGamingHost.jsx");
   assert.match(host, /setTrayHandler\("clip", \(\) => saveClip\(\)\)/, "instant clip saves through clipController");
   const preload = readFileSync(join(here, "..", "..", "electron", "preload.cjs"), "utf8");

@@ -479,8 +479,11 @@ export default function AdaPill({ model, face, layout, route, actions }) {
     hapticSelection();
     const wasMuted = Boolean(model.muted);
     actionsRef.current.toggleMute();
+    // Held by the server: nothing changed (the hook's toast says why), so no
+    // "unmuted / undo" bubble that would claim otherwise.
+    if (model.micLocked) return;
     pushEvent({ kind: wasMuted ? "unmuted" : "muted", ms: ADA.UNDO_MS }, { replace: true });
-  }, [model.muted, pushEvent]);
+  }, [model.muted, model.micLocked, pushEvent]);
 
   const onPointerDown = (event) => {
     if (event.button != null && event.button !== 0) return;

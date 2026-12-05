@@ -154,28 +154,32 @@
 
     if (app.signedIn) {
       rows.push({ kind: "separator" });
+      // A server lock (moderator mute / deafen) is shown as such and cannot be toggled
+      // here; a shell without the string keeps the plain row (the app explains the lock).
+      var micLockLabel = app.inCall && app.micLocked ? tr(S, "micLocked") : "";
+      var deafenLockLabel = app.inCall && app.deafenLocked ? tr(S, "deafenLocked") : "";
       rows.push({
         kind: "check",
         id: "mute",
-        label: app.micMuted ? tr(S, "micOn") : tr(S, "micOff"),
+        label: micLockLabel || (app.micMuted ? tr(S, "micOn") : tr(S, "micOff")),
         icon: app.micMuted ? "micOff" : "mic",
-        hint: hints.mute || "",
+        hint: micLockLabel ? "" : hints.mute || "",
         dim: !app.inCall,
         alert: Boolean(app.micMuted),
         checked: Boolean(app.micMuted),
-        enabled: true,
+        enabled: !micLockLabel,
         action: { action: "mute" },
       });
       rows.push({
         kind: "check",
         id: "deafen",
-        label: app.deafened ? tr(S, "undeafen") : tr(S, "deafen"),
+        label: deafenLockLabel || (app.deafened ? tr(S, "undeafen") : tr(S, "deafen")),
         icon: app.deafened ? "headphonesOff" : "headphones",
-        hint: hints.deafen || "",
+        hint: deafenLockLabel ? "" : hints.deafen || "",
         dim: !app.inCall,
         alert: Boolean(app.deafened),
         checked: Boolean(app.deafened),
-        enabled: true,
+        enabled: !deafenLockLabel,
         action: { action: "deafen" },
       });
       // Out of a call the two toggles change the preference the next call starts with.
