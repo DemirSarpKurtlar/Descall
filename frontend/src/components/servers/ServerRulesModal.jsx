@@ -2,6 +2,7 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
 import { useT } from "../../context/LocaleContext";
+import { serverDisplayName } from "../../lib/serverL10n.js";
 import { useToast } from "../../context/ToastContext";
 import { acceptServerRules } from "../../api/servers";
 import GlassCheckbox from "../ui/GlassCheckbox";
@@ -60,7 +61,7 @@ export default function ServerRulesModal({ server, onClose, onAccepted }) {
         <div className="server-rules-body">
           {/* UI audit #125: same content model as the phone sheet (welcome title,
               numbered rules, accept and join, "not now"). */}
-          <h3>{t("Welcome to {name}", { name: server?.name || t("this server") })}</h3>
+          <h3>{t("Welcome to {name}", { name: serverDisplayName(server) || t("this server") })}</h3>
           <p className="server-modal-lead">{t("Read and accept the rules before you start chatting.")}</p>
           <ol className="server-rules-text server-rules-list">
             {rulesList(server?.rulesText).map((line, i) => (

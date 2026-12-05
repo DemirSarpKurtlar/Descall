@@ -1,5 +1,6 @@
 /* Standalone server sheets: 01 create, 02 join, 17 rules gate, 20 leave alert, 21 delete, 22 owner leave. */
 import { useEffect, useMemo, useRef, useState } from "react";
+import { serverDisplayName } from "../../../lib/serverL10n.js";
 import { AnimatePresence } from "framer-motion";
 import { ActionSheet, AlertBox, Av, Btn, Field, Foot, FormPanel, Group, I, Large, Nav, NavText, PageStack, Row, Scroll, Sec, Sheet, Sq, Spinner } from "./kit";
 import { Rich } from "./hubCore";
@@ -347,7 +348,7 @@ export function RulesGateSheet({ mode, server, onAccepted, onClose }) {
       <Scroll form={tablet}>
         <div className="svh-hero" style={{ paddingTop: 8 }}>
           <Sq server={server} s={70} />
-          <div className="n" style={{ textAlign: "center" }}>{f("welcomeTo", { server: server?.name || "", serverDat: dat(server?.name || "") })}</div>
+          <div className="n" style={{ textAlign: "center" }}>{f("welcomeTo", { server: serverDisplayName(server), serverDat: dat(serverDisplayName(server)) })}</div>
           <div className="m" style={{ textAlign: "center", maxWidth: 300 }}>{s.gateMsg}</div>
         </div>
         <Sec>{s.serverRules}</Sec>
@@ -380,7 +381,7 @@ export function LeaveAlert({ server, onCancel, onConfirm }) {
   const { s, f, abl } = useSvh();
   const [busy, setBusy] = useState(false);
   return (
-    <AlertBox title={f("leaveTitle", { server: server?.name || "", serverAbl: abl(server?.name || "") })} msg={s.leaveMsg} cancel={s.giveUp} confirm={s.leaveBtn} busy={busy}
+    <AlertBox title={f("leaveTitle", { server: serverDisplayName(server), serverAbl: abl(serverDisplayName(server)) })} msg={s.leaveMsg} cancel={s.giveUp} confirm={s.leaveBtn} busy={busy}
       onCancel={onCancel}
       onConfirm={async () => { if (busy) return; setBusy(true); try { await onConfirm?.(); } finally { setBusy(false); } }} />
   );
@@ -389,7 +390,7 @@ export function LeaveAlert({ server, onCancel, onConfirm }) {
 export function OwnerLeaveSheet({ server, onCancel, onTransfer, onDelete }) {
   const { s, f, gen } = useSvh();
   return (
-    <ActionSheet title={f("ownerSheetTitle", { server: server?.name || "", serverGen: gen(server?.name || "") })} sub={s.ownerSheetSub} cancel={s.giveUp} onCancel={onCancel}
+    <ActionSheet title={f("ownerSheetTitle", { server: serverDisplayName(server), serverGen: gen(serverDisplayName(server)) })} sub={s.ownerSheetSub} cancel={s.giveUp} onCancel={onCancel}
       actions={[{ t: s.delTransferFirst, onClick: onTransfer }, { t: s.ownerDelLeave, color: "#FF453A", onClick: onDelete }]} />
   );
 }

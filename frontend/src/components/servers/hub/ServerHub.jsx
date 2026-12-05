@@ -1,6 +1,7 @@
 /* Descall 3.0.0 server hub (mockups 03–22): one iOS sheet with a page stack on iPhone,
  * a split form (hub list | page) on iPad. Desktop keeps the old modals. */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { serverDisplayName } from "../../../lib/serverL10n.js";
 import { Back, FormPanel, NavText, PageStack, Sheet } from "./kit";
 import { HubCtx, routeKey } from "./hubCore";
 import { useSvh } from "./useSvh";
@@ -91,7 +92,7 @@ export default function ServerHub({ server, mode, initial, onClose, deps }) {
     const medium = def.medium ? def.medium(top) : null;
     return (
       <HubCtx.Provider value={ctx}>
-        <Sheet onClose={onClose} label={titleOf(top) || server?.name} medium={Boolean(medium)} h={medium || undefined}>
+        <Sheet onClose={onClose} label={titleOf(top) || serverDisplayName(server)} medium={Boolean(medium)} h={medium || undefined}>
           <PageStack pages={pages} dir={dir} keepMounted />
         </Sheet>
       </HubCtx.Provider>
@@ -108,7 +109,7 @@ export default function ServerHub({ server, mode, initial, onClose, deps }) {
   const noSide = typeof def.noSide === "function" ? def.noSide(top) : def.noSide;
   return (
     <HubCtx.Provider value={ctx}>
-      <FormPanel onClose={closeOrPop} w={size.w} h={size.h} label={titleOf(top) || server?.name}
+      <FormPanel onClose={closeOrPop} w={size.w} h={size.h} label={titleOf(top) || serverDisplayName(server)}
         side={noSide ? null : split ? <split.Side route={top} /> : <HubSide sel={sectionOf(stack, top)} />}>
         <PageStack pages={[{ key: top.key, node: <C route={top} /> }]} dir={dir} />
       </FormPanel>

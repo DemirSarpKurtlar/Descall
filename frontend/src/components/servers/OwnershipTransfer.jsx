@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { Check, Crown, Search, Trash2, X } from "../ui/Icon.jsx";
 import { useT } from "../../context/LocaleContext";
+import { serverDisplayName } from "../../lib/serverL10n.js";
 import { useToast } from "../../context/ToastContext";
 import {
   getOwnershipTransferInfo,
@@ -482,7 +483,7 @@ export function OwnerLeaveSheet({ server, onTransferFirst, onDeleteAndLeave, onC
       >
         {narrow ? <div className="o3-grab" aria-hidden /> : null}
         <h2 id="o3-leave-title">{t("o3.leaveTitle")}</h2>
-        <p className="o3-sub">{t("o3.leaveSub", { name: server?.name || "" })}</p>
+        <p className="o3-sub">{t("o3.leaveSub", { name: serverDisplayName(server) })}</p>
         <PressButton className="o3-opt is-primary" onClick={onTransferFirst}>
           <span className="o3-opt-ic" aria-hidden><Crown size={18} /></span>
           <span className="o3-opt-copy">

@@ -17,7 +17,7 @@ import { serverHasPermission } from "../../lib/serverPermissions";
 import { formatDate } from "../../i18n/format.js";
 import { getLocale } from "../../i18n/runtime.js";
 import useEscapeClose from "../../hooks/useEscapeClose";
-import { channelDisplayName } from "../../lib/serverL10n.js";
+import { channelDisplayName, serverDisplayName } from "../../lib/serverL10n.js";
 
 const ACTION_LABELS = {
   SERVER_CREATE: "Server created",
@@ -218,7 +218,7 @@ export default function ServerModerationModal({
         </div>
         <p className="server-modal-lead">
           {t("Manage bans and review recent activity for {name}.", {
-            name: server?.name || t("this server"),
+            name: serverDisplayName(server) || t("this server"),
           })}
         </p>
 

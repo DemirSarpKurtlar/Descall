@@ -686,7 +686,7 @@ export default function ServersSidebar({
         x={serverMenu.x}
         y={serverMenu.y}
         anchorRect={serverMenu.anchorRect}
-        title={server.name}
+        title={serverDisplayName(server)}
         onClose={() => setServerMenu(null)}
       >
         <button
@@ -912,7 +912,7 @@ export default function ServersSidebar({
         ) : confirm ? (
           <ConfirmLeaveDialog
             key="confirm-leave"
-            serverName={confirm.server.name}
+            serverName={serverDisplayName(confirm.server)}
             onCancel={() => setConfirm(null)}
             onConfirm={async () => {
               const server = confirm.server;
