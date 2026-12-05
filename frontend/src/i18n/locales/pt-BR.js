@@ -7308,6 +7308,7 @@ export const phrases = {
   "Call notifications": "Notificações de chamadas",
   "Call sounds": "Sons de chamada",
   "Call your friends quickly or go back to your recent calls.": "Ligue rápido para seus amigos ou volte às suas chamadas recentes.",
+  "Quick dial and recent calls": "Discagem rápida e chamadas recentes",
   "Called": "Ligou",
   "Calling...": "Chamando...",
   "Calling…": "Chamando…",

@@ -346,7 +346,9 @@ export default function ServerSidebar({
                         ? t("onb.title")
                         : t("Chats")
             }
-            sub={activeView === "calls" ? t("Call your friends quickly or go back to your recent calls.") : ""}
+            // One-line subtitle (the chips below sit at a fixed offset): the long
+            // desktop hero sentence was cut with an ellipsis in de / es / pt-BR / ru.
+            sub={activeView === "calls" ? t("Quick dial and recent calls") : ""}
             searchCollapsible={activeView === "calls"}
             buttons={
               activeView === "calls"
