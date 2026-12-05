@@ -112,11 +112,11 @@
 @keyframes rg-shimmer { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .rg-skel, .rg-spin, .rg-livedot { animation: none !important; } .rg-switch i { transition: none; } }
 .rg-state-card { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 14px; background: var(--rg-glass); box-shadow: inset 0 0 0 0.5px var(--rg-line2); margin-bottom: 12px; }
-.rg-state-card > div { flex: 1; display: flex; flex-direction: column; gap: 2px; }
-/* German / Russian titles are one long word ("Benachrichtigungseinstellungen"): the text may shrink
-   and break, and the retry button wraps under it instead of running off a 390 px screen. */
+.rg-state-card > div { flex: 1 1 12em; min-width: 0; overflow-wrap: break-word; display: flex; flex-direction: column; gap: 2px; }
+/* The retry button wraps under the text on a phone instead of running off the card (German
+   "Benachrichtigungseinstellungen" is one word wider than the text column at 390 px). */
 .rg-state-card { flex-wrap: wrap; }
-.rg-state-card > div { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
+.rg-state-card > svg { flex: none; }
 .rg-state-card > .rg-btn { flex: none; margin-left: auto; }
 .rg-state-card small { color: var(--rg-t3); font-size: var(--fs-12); }
 .rg-state-card.warn { box-shadow: inset 0 0 0 0.5px rgba(245, 197, 90, 0.5); color: var(--rg-t1); }

@@ -5,7 +5,7 @@ export const PLUS2_ES = {
   "per": { "month": "/mes", "year": "/año" },
   "plan": { "free": "Gratis", "plus": "Descall+", "ultra": "Ultra" },
   "provider": { "apple": "App Store", "google": "Google Play", "paddle": "Paddle", "iyzico": "iyzico", "revenuecat": "RevenueCat", "internal": "Descall" },
-  "cta": { "trial": "Prueba {days} días gratis", "trialThen": "{days} días gratis, luego", "buyPlus": "Obtener Descall+", "upgrade": "Pasar a Ultra", "chooseUltra": "Elegir Ultra", "boost": "Impulsar", "boostLeft": "Impulsar · faltan {n}", "gift": "Regalar", "giftShort": "Regalar" },
+  "cta": { "trial": "{days, plural, one {Prueba # día gratis} other {Prueba # días gratis}}", "trialThen": "{days, plural, one {# día gratis, luego} other {# días gratis, luego}}", "buyPlus": "Obtener Descall+", "upgrade": "Pasar a Ultra", "chooseUltra": "Elegir Ultra", "boost": "Impulsar", "boostLeft": "Impulsar · faltan {n}", "gift": "Regalar", "giftShort": "Regalar" },
   "hub": {
     "title": "Descall+", "plans": "Planes", "plansSub": "Lo mismo en todos; solo cambian las cantidades.",
     "freeLine": "Perfil fijo, pantalla {h}, emojis de servidor solo en su servidor.", "soon": "Pronto", "yourPlan": "Tu plan",
@@ -77,7 +77,7 @@ export const PLUS2_ES = {
     "bannerNote": "Así se ve el banner en tu tarjeta de perfil.", "titleAvatar": "Los avatares animados vienen con Descall+", "titleBanner": "Los banners animados vienen con Descall+",
     "body": "Prueba Descall+ para publicarlo o pide un regalo a un amigo. Si prefieres no hacerlo, usa el primer fotograma como imagen fija.",
     "compact": "Los perfiles animados vienen con Descall+. Puedes usar el primer fotograma como imagen fija ahora mismo.",
-    "try": "Prueba {days} días gratis", "ask": "Pedir un regalo", "asked": "Petición enviada", "askWho": "¿A quién?", "askSend": "Pedir",
+    "try": "{days, plural, one {Prueba # día gratis} other {Prueba # días gratis}}", "ask": "Pedir un regalo", "asked": "Petición enviada", "askWho": "¿A quién?", "askSend": "Pedir",
     "askRule": "Puedes enviar una petición por semana; tu amigo puede desactivar las peticiones.",
     "still": "Usar el primer fotograma como imagen fija", "stillSave": "Guardar con el primer fotograma", "stillError": "No se pudo preparar el primer fotograma. Prueba otra imagen.",
     "serverRefused": "Los avatares y banners animados vienen con Descall+. Usa el primer fotograma como imagen fija o prueba Descall+."

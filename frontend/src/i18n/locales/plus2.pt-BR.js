@@ -5,7 +5,7 @@ export const PLUS2_PT_BR = {
   "per": { "month": "/mês", "year": "/ano" },
   "plan": { "free": "Grátis", "plus": "Descall+", "ultra": "Ultra" },
   "provider": { "apple": "App Store", "google": "Google Play", "paddle": "Paddle", "iyzico": "iyzico", "revenuecat": "RevenueCat", "internal": "Descall" },
-  "cta": { "trial": "Teste {days} dias grátis", "trialThen": "{days} dias grátis, depois", "buyPlus": "Assinar Descall+", "upgrade": "Mudar para Ultra", "chooseUltra": "Escolher Ultra", "boost": "Impulsionar", "boostLeft": "Impulsionar · faltam {n}", "gift": "Presentear", "giftShort": "Presentear" },
+  "cta": { "trial": "{days, plural, one {Teste # dia grátis} other {Teste # dias grátis}}", "trialThen": "{days, plural, one {# dia grátis, depois} other {# dias grátis, depois}}", "buyPlus": "Assinar Descall+", "upgrade": "Mudar para Ultra", "chooseUltra": "Escolher Ultra", "boost": "Impulsionar", "boostLeft": "Impulsionar · faltam {n}", "gift": "Presentear", "giftShort": "Presentear" },
   "hub": {
     "title": "Descall+", "plans": "Planos", "plansSub": "O mesmo em todos; só as quantidades mudam.",
     "freeLine": "Perfil estático, tela {h}, emojis do servidor só no próprio servidor.", "soon": "Em breve", "yourPlan": "Seu plano",
@@ -77,7 +77,7 @@ export const PLUS2_PT_BR = {
     "bannerNote": "É assim que o banner aparece no seu cartão de perfil.", "titleAvatar": "Avatares animados vêm com o Descall+", "titleBanner": "Banners animados vêm com o Descall+",
     "body": "Teste o Descall+ para publicar, ou peça de presente a um amigo. Se preferir, use o primeiro quadro como imagem fixa.",
     "compact": "Perfis animados vêm com o Descall+. Você pode usar o primeiro quadro como imagem fixa agora.",
-    "try": "Teste {days} dias grátis", "ask": "Pedir de presente", "asked": "Pedido enviado", "askWho": "Para quem?", "askSend": "Pedir",
+    "try": "{days, plural, one {Teste # dia grátis} other {Teste # dias grátis}}", "ask": "Pedir de presente", "asked": "Pedido enviado", "askWho": "Para quem?", "askSend": "Pedir",
     "askRule": "Você pode enviar um pedido por semana; seu amigo pode desligar os pedidos.",
     "still": "Usar o primeiro quadro como imagem fixa", "stillSave": "Salvar com o primeiro quadro", "stillError": "Não foi possível preparar o primeiro quadro. Tente outra imagem.",
     "serverRefused": "Avatares e banners animados vêm com o Descall+. Use o primeiro quadro como imagem fixa ou teste o Descall+."

@@ -5,7 +5,7 @@ export const PLUS2_RU = {
   "per": { "month": "/мес.", "year": "/год" },
   "plan": { "free": "Бесплатно", "plus": "Descall+", "ultra": "Ultra" },
   "provider": { "apple": "App Store", "google": "Google Play", "paddle": "Paddle", "iyzico": "iyzico", "revenuecat": "RevenueCat", "internal": "Descall" },
-  "cta": { "trial": "{days} дня бесплатно", "trialThen": "{days} дня бесплатно, затем", "buyPlus": "Оформить Descall+", "upgrade": "Перейти на Ultra", "chooseUltra": "Выбрать Ultra", "boost": "Бустить", "boostLeft": "Бустить · осталось {n}", "gift": "Подарить", "giftShort": "Подарить" },
+  "cta": { "trial": "{days, plural, one {# день бесплатно} few {# дня бесплатно} many {# дней бесплатно} other {# дня бесплатно}}", "trialThen": "{days, plural, one {# день бесплатно, затем} few {# дня бесплатно, затем} many {# дней бесплатно, затем} other {# дня бесплатно, затем}}", "buyPlus": "Оформить Descall+", "upgrade": "Перейти на Ultra", "chooseUltra": "Выбрать Ultra", "boost": "Бустить", "boostLeft": "Бустить · осталось {n}", "gift": "Подарить", "giftShort": "Подарить" },
   "hub": {
     "title": "Descall+", "plans": "Тарифы", "plansSub": "Везде одно и то же, отличается только количество.",
     "freeLine": "Статичный профиль, экран {h}, эмодзи сервера только на своём сервере.", "soon": "Скоро", "yourPlan": "Ваш тариф",
@@ -25,7 +25,7 @@ export const PLUS2_RU = {
   "add": { "animatedIcon": "Анимированный значок сервера", "banner": "Баннер сервера", "vanity": "Свой адрес /s/{vanity}", "emoji": "{n} слотов эмодзи", "emojiStickers": "{n} эмодзи и стикеров", "upload": "{n} МБ для всех", "screen": "{h}p {fps} для всех", "hdAudio": "HD-звук в каналах" },
   "everyone": { "animatedIcon": "Анимированный значок сервера", "banner": "Баннер сервера", "vanity": "Свой адрес /s/{vanity}", "emoji": "{n} слотов эмодзи", "emojiStickers": "{n} эмодзи и стикеров", "upload": "{n} МБ для всех", "screen": "{h}p {fps} для всех", "hdAudio": "HD-звук в каналах" },
   "srv": {
-    "title": "Уровень сервера", "meta": "{members} участников · {online} в сети · бустов: {count}", "mine": "{n, plural, one {# ваш} few {# ваших} many {# ваших} other {# ваших}}",
+    "title": "Уровень сервера", "meta": "{members, plural, one {# участник} few {# участника} many {# участников} other {# участника}} · {online} в сети · бустов: {count}", "mine": "{n, plural, one {# ваш} few {# ваших} many {# ваших} other {# ваших}}",
     "toLevel": "{missing} до Ур {level}", "goal": "Цель владельца: Уровень {level} · {days} дн.", "goalShort": "цель Ур {level}",
     "level": "Уровень бустов", "fromPeople": "бустов: {count} · от {people} чел.", "locked": "Ур {level}: {what}", "wall": "Стена благодарностей",
     "ownerGoal": "Цель владельца: Уровень {level} к {date}", "goalLeft": "{n, plural, one {остался # буст} few {осталось # буста} many {осталось # бустов} other {осталось # буста}} · {days} дн.",
@@ -77,7 +77,7 @@ export const PLUS2_RU = {
     "bannerNote": "Так баннер выглядит на карточке профиля.", "titleAvatar": "Анимированный аватар входит в Descall+", "titleBanner": "Анимированный баннер входит в Descall+",
     "body": "Попробуйте Descall+, чтобы опубликовать его, или попросите подарок у друга. Если не хотите, используйте первый кадр как статичную картинку.",
     "compact": "Анимированный профиль входит в Descall+. Первый кадр можно сразу использовать как статичную картинку.",
-    "try": "{days} дня бесплатно", "ask": "Попросить подарок", "asked": "Просьба отправлена", "askWho": "У кого?", "askSend": "Попросить",
+    "try": "{days, plural, one {# день бесплатно} few {# дня бесплатно} many {# дней бесплатно} other {# дня бесплатно}}", "ask": "Попросить подарок", "asked": "Просьба отправлена", "askWho": "У кого?", "askSend": "Попросить",
     "askRule": "Можно отправлять одну просьбу в неделю; друг может отключить просьбы.",
     "still": "Использовать первый кадр как статичную картинку", "stillSave": "Сохранить с первым кадром", "stillError": "Не удалось подготовить первый кадр. Попробуйте другое изображение.",
     "serverRefused": "Анимированные аватары и баннеры входят в Descall+. Используйте первый кадр как статичную картинку или попробуйте Descall+."

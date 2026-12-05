@@ -114,7 +114,7 @@ export default function InviteBoard({ url, copied, shareBusy, onCopy, onShare, o
         <div className={`ib-chips${bump ? " is-bump" : ""}`} aria-live="polite">
           <div className="ib-chip" data-testid="invite-board-active">
             <b className={v.loaded ? "" : "is-wait"}>{compactCount(active, locale)}</b>
-            <i>{t("dvt.board.active")}</i>
+            <i>{t("dvt.board.active", { n: active })}</i>
           </div>
           <div className="ib-chip" data-testid="invite-board-earned">
             <b className={v.loaded ? "" : "is-wait"}><Coins size={13} aria-hidden />{compactCount(earned, locale)}</b>

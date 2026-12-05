@@ -18,6 +18,7 @@ import { LocaleProvider } from ${JSON.stringify(join(src, "context/LocaleContext
 import { loadI18nCatalogs } from ${JSON.stringify(join(src, "i18n/index.js"))};
 import InviteBoard from ${JSON.stringify(join(here, "InviteBoard.jsx"))};
 export { loadI18nCatalogs };
+export { ensureLocaleLoaded } from ${JSON.stringify(join(src, "i18n/index.js"))};
 export const render = (props, lang) => renderToString(h(LocaleProvider, { meLanguage: lang || "tr" }, h(InviteBoard, props)));
 `;
 const file = join(out, "bundle.mjs");
@@ -58,6 +59,7 @@ for (const k of ["CustomEvent", "Event"]) globalThis[k] ??= class {};
 
 const m = await import(pathToFileURL(file).href);
 await m.loadI18nCatalogs?.();
+for (const l of ["de", "ru"]) await m.ensureLocaleLoaded?.(l);
 const text = (html) => html.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ").trim();
 
 const data = {
@@ -105,4 +107,27 @@ const keys = Object.keys(INVITES_I18N.tr.board);
 for (const [lang, pack] of Object.entries(INVITES_I18N)) {
   for (const k of keys) assert.ok(typeof pack.board?.[k] === "string" && pack.board[k].length > 0, `${lang}: dvt.board.${k}`);
 }
+// The "active invites" label agrees with its count (night pass, Dec 2026): Russian "1 активных
+// приглашений" and German "1 aktive Einladungen" read wrong under a single invite.
+const one = { ...data, milestones: { count: 1, next: 3, list: [{ at: 1, reached: true }, { at: 3, reached: false }] } };
+const five = { ...data, milestones: { count: 5, next: 10, list: [{ at: 5, reached: true }, { at: 10, reached: false }] } };
+const two = { ...data, milestones: { count: 2, next: 3, list: [{ at: 1, reached: true }, { at: 3, reached: false }] } };
+const chip = (html) => text((/data-testid="invite-board-active">([\s\S]*?)<\/div>/.exec(html) || [])[1] || "");
+assert.equal(chip(m.render({ ...base, initialData: one }, "en")), "1 active invite");
+assert.equal(chip(m.render({ ...base, initialData: data }, "en")), "4 active invites");
+assert.equal(chip(m.render({ ...base, initialData: one }, "de")), "1 aktive Einladung");
+assert.equal(chip(m.render({ ...base, initialData: one }, "ru")), "1 активное приглашение");
+assert.equal(chip(m.render({ ...base, initialData: two }, "ru")), "2 активных приглашения");
+assert.equal(chip(m.render({ ...base, initialData: five }, "ru")), "5 активных приглашений");
+assert.equal(chip(m.render({ ...base, initialData: one }, "tr")), "1 aktif davet");
+
+// The labels wrap instead of ellipsizing in the 250 px desktop sidebar ("aktive Einladun...",
+// "Erste Einladu...").
+const { readFileSync } = await import("node:fs");
+const css = readFileSync(join(src, "styles/invite-board.css"), "utf8");
+const rule = (sel) => (new RegExp(`(^|\\n)${sel.replace(/\./g, "\\.")} \\{([^}]*)\\}`).exec(css) || [])[2] || "";
+assert.ok(rule(".ib-chip i"), "chip label rule exists");
+assert.doesNotMatch(rule(".ib-chip i"), /white-space:\s*nowrap|text-overflow/, "chip label wraps");
+assert.doesNotMatch(rule(".ib-pending"), /white-space:\s*nowrap/, "pending / first-invite line wraps");
+assert.match(rule(".ib-pending"), /line-clamp:\s*2/, "pending line is capped at two lines");
 console.log("inviteBoard.render.selftest: ok");
