@@ -1,0 +1,3 @@
+- Mesaj isteği kabul edilince istekle gönderilen mesajlar sohbette görünüyor.
+- Gelen arkadaşlık istekleri sol menüde Arkadaşlar simgesinde kırmızı sayı olarak görünüyor.
+- DM serisi alevi ortalandı; "..." düğmesi seri kapsülünün üstüne binmiyor.
