@@ -218,3 +218,9 @@ html.glass-desktop .server-voice-stack .server-voice-stack-avatar {
 html.glass-desktop .server-voice-user { color: var(--gd-t2); }
 html.glass-desktop .server-voice-dot { background: var(--gd-chip); color: var(--gd-t2); }
 html.glass-desktop .server-voice-user .server-voice-user-more { background: var(--gd-chip); color: var(--gd-t1); }
+html.glass-desktop .server-voice-dot.is-off {
+  background: color-mix(in srgb, var(--danger, #f2555a) 18%, transparent);
+  color: var(--danger-text, #ff8b8f);
+}
+html.glass-desktop[data-theme="light"] .server-voice-dot.is-off { color: #d0343a; }
+html.glass-desktop[data-theme="light"] .server-voice-stack .server-voice-stack-avatar { box-shadow: 0 0 0 2px #fff; }

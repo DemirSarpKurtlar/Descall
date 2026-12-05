@@ -5709,8 +5709,17 @@ html.glass-ui .app-root.g-shell.in-conversation .server-voice-room-head .server-
   border-radius: var(--r-pill, 999px);
 }
 
-/* More: a rounded square that shows on hover / focus (draft C). */
+.server-voice-user .server-voice-eq,
+.server-voice-user .server-voice-dots { margin-left: auto; }
+
+/* More: a rounded square that shows on hover / focus (draft C), over the right edge
+   where the state dots were, so the dots keep that edge at rest. */
 .server-voice-user .server-voice-user-more {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  margin: 0;
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.1);
   color: var(--text-1);
