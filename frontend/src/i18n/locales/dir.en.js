@@ -31,6 +31,8 @@ export const DIR_EN = {
     "lead": "Public servers listed by their owners. Pick a topic, search and join in one click.",
     "all": "All",
     "categories": "Topics",
+    "scrollLeft": "Previous topics",
+    "scrollRight": "More topics",
     "search": "Search communities",
     "sortLabel": "Sort",
     "sortMembers": "Most members",

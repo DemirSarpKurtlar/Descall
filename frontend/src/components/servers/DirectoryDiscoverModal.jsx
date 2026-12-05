@@ -4,7 +4,7 @@ import useModalFocus from "../../hooks/useModalFocus";
 import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
 import {
-  BookOpen, Box, Check, Compass, Cpu, Crosshair, ExternalLink, Gamepad2, Globe, LayoutGrid, MessageCircle,
+  BookOpen, Box, Check, ChevronLeft, ChevronRight, Compass, Cpu, Crosshair, ExternalLink, Gamepad2, Globe, LayoutGrid, MessageCircle,
   MoreHorizontal, Music, Palette, Plus, Search, Sparkles, Swords, Target, Trophy, Users, X,
 } from "../ui/Icon.jsx";
 import { useLocale, useT } from "../../context/LocaleContext";
@@ -37,19 +37,80 @@ const CATEGORY_ICONS = {
   other: MoreHorizontal,
 };
 
-/** Wheel over the topic row scrolls it sideways (it has no visible scrollbar). */
-function useSidewaysWheel(ref) {
+/**
+ * The topic row scrolls sideways: mouse wheel, trackpad, drag with the mouse, and arrow
+ * buttons at the edges that show only while there is more to see (owner report: "burada
+ * kaydırma yok"). Takes the element itself (callback ref), so it attaches whenever the row mounts.
+ */
+function useSidewaysScroll(el) {
+  const [edges, setEdges] = useState({ left: false, right: false });
   useEffect(() => {
-    const el = ref.current;
     if (!el) return undefined;
+    const update = () => {
+      const max = el.scrollWidth - el.clientWidth;
+      setEdges((prev) => {
+        const next = { left: el.scrollLeft > 2, right: max - el.scrollLeft > 2 };
+        return prev.left === next.left && prev.right === next.right ? prev : next;
+      });
+    };
     const onWheel = (e) => {
       if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || el.scrollWidth <= el.clientWidth) return;
       e.preventDefault();
       el.scrollLeft += e.deltaY;
     };
+    // Drag to scroll with a mouse (touch and pens already pan natively); a real drag
+    // swallows the click that follows so it does not pick a topic.
+    let drag = null;
+    const onDown = (e) => {
+      if (e.pointerType !== "mouse" || e.button !== 0) return;
+      drag = { x: e.clientX, left: el.scrollLeft, moved: false, id: e.pointerId };
+    };
+    const onMove = (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dx = e.clientX - drag.x;
+      if (!drag.moved && Math.abs(dx) < 5) return;
+      if (!drag.moved) {
+        drag.moved = true;
+        el.setPointerCapture?.(e.pointerId);
+        el.classList.add("is-dragging");
+      }
+      el.scrollLeft = drag.left - dx;
+    };
+    const onUp = (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      if (drag.moved) {
+        const swallow = (ev) => { ev.stopPropagation(); ev.preventDefault(); };
+        el.addEventListener("click", swallow, { capture: true, once: true });
+        setTimeout(() => el.removeEventListener("click", swallow, { capture: true }), 0);
+      }
+      el.classList.remove("is-dragging");
+      drag = null;
+    };
+    update();
+    el.addEventListener("scroll", update, { passive: true });
     el.addEventListener("wheel", onWheel, { passive: false });
-    return () => el.removeEventListener("wheel", onWheel);
-  }, [ref]);
+    el.addEventListener("pointerdown", onDown);
+    el.addEventListener("pointermove", onMove);
+    el.addEventListener("pointerup", onUp);
+    el.addEventListener("pointercancel", onUp);
+    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(update) : null;
+    ro?.observe(el);
+    return () => {
+      el.removeEventListener("scroll", update);
+      el.removeEventListener("wheel", onWheel);
+      el.removeEventListener("pointerdown", onDown);
+      el.removeEventListener("pointermove", onMove);
+      el.removeEventListener("pointerup", onUp);
+      el.removeEventListener("pointercancel", onUp);
+      ro?.disconnect();
+    };
+  }, [el]);
+  const step = useCallback((dir) => {
+    if (!el) return;
+    const reduce = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    el.scrollBy({ left: dir * Math.max(160, el.clientWidth * 0.7), behavior: reduce ? "auto" : "smooth" });
+  }, [el]);
+  return { edges, step };
 }
 
 function DiscoverCardSkeleton() {
@@ -106,8 +167,8 @@ export default function DirectoryDiscoverModal({ onClose, onJoined, onListServer
   const [busyId, setBusyId] = useState(null);
   const [reload, setReload] = useState(0);
   const searchRef = useRef(null);
-  const chipsRef = useRef(null);
-  useSidewaysWheel(chipsRef);
+  const [chipsEl, setChipsEl] = useState(null);
+  const chips = useSidewaysScroll(chipsEl);
 
   const mine = useMemo(() => new Map((myServers || []).map((s) => [String(s.id), s])), [myServers]);
 
@@ -232,7 +293,13 @@ export default function DirectoryDiscoverModal({ onClose, onJoined, onListServer
           </div>
         </div>
 
-        <div className="dir-chips" ref={chipsRef} role="tablist" aria-label={t("dir.discover.categories")}>
+        <div className={`dir-chips-wrap${chips.edges.left ? " has-left" : ""}${chips.edges.right ? " has-right" : ""}`}>
+        {chips.edges.left ? (
+          <button type="button" className="dir-chips-arrow is-left" onClick={() => chips.step(-1)} aria-label={t("dir.discover.scrollLeft")} tabIndex={-1}>
+            <ChevronLeft size={16} aria-hidden="true" />
+          </button>
+        ) : null}
+        <div className="dir-chips" ref={setChipsEl} role="tablist" aria-label={t("dir.discover.categories")}>
           <button type="button" role="tab" aria-selected={category === null} className={`dir-chip${category === null ? " is-on" : ""}`} onClick={() => setCategory(null)}>
             <LayoutGrid size={15} aria-hidden="true" />
             {t("dir.discover.all")}
@@ -246,6 +313,12 @@ export default function DirectoryDiscoverModal({ onClose, onJoined, onListServer
               </button>
             );
           })}
+        </div>
+        {chips.edges.right ? (
+          <button type="button" className="dir-chips-arrow is-right" onClick={() => chips.step(1)} aria-label={t("dir.discover.scrollRight")} tabIndex={-1}>
+            <ChevronRight size={16} aria-hidden="true" />
+          </button>
+        ) : null}
         </div>
 
         <div className="dir-list" aria-busy={loading}>

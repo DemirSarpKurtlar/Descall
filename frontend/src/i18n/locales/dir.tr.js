@@ -31,6 +31,8 @@ export const DIR_TR = {
     "lead": "Sahiplerinin listelediği herkese açık sunucular. Bir konu seç, ara ve tek tıkla katıl.",
     "all": "Tümü",
     "categories": "Konular",
+    "scrollLeft": "Önceki konular",
+    "scrollRight": "Sonraki konular",
     "search": "Topluluk ara",
     "sortLabel": "Sırala",
     "sortMembers": "En çok üye",

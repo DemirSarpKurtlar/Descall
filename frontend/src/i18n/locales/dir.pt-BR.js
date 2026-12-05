@@ -31,6 +31,8 @@ export const DIR_PT_BR = {
     "lead": "Servidores públicos listados pelos donos. Escolha um tema, pesquise e entre com um clique.",
     "all": "Todas",
     "categories": "Temas",
+    "scrollLeft": "Temas anteriores",
+    "scrollRight": "Mais temas",
     "search": "Pesquisar comunidades",
     "sortLabel": "Ordenar",
     "sortMembers": "Mais membros",
