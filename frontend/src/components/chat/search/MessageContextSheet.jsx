@@ -6,6 +6,7 @@ import OverlayPortal from "../../ui/OverlayPortal.jsx";
 import { useLocale } from "../../../context/LocaleContext";
 import { formatAppDateTime } from "../../../lib/datetime";
 import { messageContext } from "../../../lib/messageSearch";
+import { plainText } from "../../../lib/messageMarkdown";
 
 /**
  * An older search result with its neighbours (3.7.7). The chat only keeps the
@@ -76,7 +77,7 @@ export default function MessageContextSheet({ conversationKey, hit, query, onClo
                     ) : m.kind !== "text" ? (
                       <span className="msr-kind"><Paperclip size={13} /> {t("search.kindFile")}</span>
                     ) : (
-                      <p>{m.hit ? highlight(m.text, query) : m.text}</p>
+                      <p>{m.hit ? highlight(plainText(m.text || ""), query) : plainText(m.text || "")}</p>
                     )}
                   </div>
                 </li>

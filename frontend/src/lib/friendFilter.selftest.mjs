@@ -1,6 +1,6 @@
 // node src/lib/friendFilter.selftest.mjs
 import assert from "node:assert/strict";
-import { friendMatcher, foldIncludes } from "./friendFilter.js";
+import { friendMatcher, foldIncludes, searchHidesAll } from "./friendFilter.js";
 
 const people = [
   { id: 1, username: "ilker", displayName: "İlker" },
@@ -23,4 +23,10 @@ assert.deepEqual(names("zzz"), [], "no match");
 assert.equal(foldIncludes("Oyun Gecesi", "GEC"), true);
 assert.equal(foldIncludes("Şirket", "sir"), true);
 assert.equal(foldIncludes("Kampüs", ""), true);
+// Chats / groups search: a query that hides every row is "No results", not the empty state.
+assert.equal(searchHidesAll("sa", [1, 2], []), true, "rows hidden by the query");
+assert.equal(searchHidesAll("  ", [1, 2], []), false, "blank query never counts");
+assert.equal(searchHidesAll("sa", [], []), false, "no chats at all keeps the empty state");
+assert.equal(searchHidesAll("sa", [1], [1]), false, "a match is shown");
+assert.equal(searchHidesAll("sa", null, undefined), false, "missing lists");
 console.log("friendFilter.selftest: ok");
