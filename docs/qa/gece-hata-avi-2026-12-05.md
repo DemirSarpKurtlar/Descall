@@ -439,3 +439,13 @@
 - **Boot script ignores themeMode "auto"** (`frontend/index.html boot inline script`): Inline betiği değiştirmek CSP hash senkronunu gerektiriyor ve açılış akışına dokunuyor. React tarafı temayı sonradan düzeltiyor; risk/fayda oranı bu gece için uygun değildi.
 
 Not: "Ayarlar telefon başlığı uzun dillerde çakışıyor" bulgusu mağaza ajanı tarafından bırakılmıştı, Ayarlar ve tema ajanları düzeltti. Sohbet ajanının "testler doğrulanmadı" notu birleştirme sonrası tam paket çalıştırılarak kapatıldı.
+
+## Yayın
+
+- PR: [DemirSarpKurtlar/Descall#481](https://github.com/DemirSarpKurtlar/Descall/pull/481), CI yeşil, squash-merge edildi.
+- Sürüm 4.2.9 (05:00 İstanbul civarı):
+  - Windows Electron yayınlandı.
+  - Windows Tauri yayınlandı.
+  - iOS TestFlight'a yüklendi.
+  - Android Play iç test kanalına taslak olarak gönderildi.
+- App Store'a gönderim yapılmadı. İncelemedeki sürüm 4.2.7.
