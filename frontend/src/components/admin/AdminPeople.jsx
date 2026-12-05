@@ -17,21 +17,27 @@ export default function AdminPeople({ selectedUserId, onSelectUser, onRefreshInb
   const inputRef = useRef(null);
   const boxRef = useRef(null);
 
+  // Only the latest search may write: a slow answer for "al" must not replace "ali".
+  const searchSeqRef = useRef(0);
   const search = useCallback(async (q) => {
+    const seq = ++searchSeqRef.current;
     const text = String(q || "").trim();
     if (text.length < 1) {
       setHits([]);
+      setSearching(false);
       return;
     }
     setSearching(true);
     try {
       const data = await adminFetch(`/people/search?q=${encodeURIComponent(text)}`);
+      if (seq !== searchSeqRef.current) return;
       setHits(data.users || []);
       setHi(0);
     } catch {
+      if (seq !== searchSeqRef.current) return;
       setHits([]);
     } finally {
-      setSearching(false);
+      if (seq === searchSeqRef.current) setSearching(false);
     }
   }, []);
 

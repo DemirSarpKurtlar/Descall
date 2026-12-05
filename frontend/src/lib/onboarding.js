@@ -10,6 +10,8 @@
  * Tests: src/lib/onboarding.selftest.mjs.
  */
 
+import { upperForLocale } from "./initials.js";
+
 export const UNDO_SECONDS = 10;
 export const WINDOW_DAYS = 5;
 export const INTEREST_IDS = [
@@ -107,11 +109,11 @@ export function serverInitials(name) {
   const words = String(name || "").trim().split(/\s+/).filter(Boolean);
   if (!words.length) return "?";
   const pick = words.length > 1 ? words[0][0] + words[1][0] : words[0].slice(0, 2);
-  return pick.toLocaleUpperCase("tr");
+  return upperForLocale(pick);
 }
 
 export function initial(name) {
-  return (String(name || "?").trim()[0] || "?").toLocaleUpperCase("tr");
+  return upperForLocale(String(name || "?").trim()[0] || "?");
 }
 
 /** Seconds left of the undo window (0 when over). */

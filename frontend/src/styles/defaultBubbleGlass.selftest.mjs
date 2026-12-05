@@ -52,7 +52,21 @@ for (const m of css.matchAll(/--dbub-(in|own)-solid:([^;]+);/g)) assert.doesNotM
 assert.match(css, /html\[data-theme="light"\]\s*\{[^}]*--dbub-in:[^}]*--dbub-in-ink:\s*#2E3338/);
 assert.match(css, /--dbub-own-ink:\s*#FFFFFF/);
 // Own bubble: logo blue from the theme brand token.
-assert.match(css, /--dbub-own:\s*linear-gradient\(160deg,\s*rgba\(var\(--g-brand-rgb, 79, 124, 255\), 0\.94\)/);
+assert.match(css, /--dbub-own:\s*linear-gradient\(160deg,\s*color-mix\(in srgb, rgb\(var\(--g-brand-rgb, 79, 124, 255\)\) 78%, #0c1640\)/);
+// Contrast (>= 4.5:1) on the lightest own stop for the default logo blue: white text and the meta ink.
+{
+  const lin = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  const lum = ([r, g, b]) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const pct = Number(css.match(/--dbub-own:\s*linear-gradient\(160deg,\s*color-mix\([^)]*\)\) (\d+)%/)[1]) / 100;
+  const brand = [88, 122, 245];
+  const navy = [12, 22, 64];
+  const top = brand.map((v, i) => v * pct + navy[i] * (1 - pct));
+  assert.ok(ratio([255, 255, 255], top) >= 4.5, `own text ${ratio([255, 255, 255], top).toFixed(2)}`);
+  const a = Number(css.match(/--dbub-own-ink-2:\s*rgba\(255, 255, 255, ([\d.]+)\)/)[1]);
+  const meta = top.map((v) => 255 * a + v * (1 - a));
+  assert.ok(ratio(meta, top) >= 4.5, `own meta ${ratio(meta, top).toFixed(2)}`);
+}
 
 // Reduce Transparency paths.
 assert.match(css, /html:is\(\.a11y-solid, \.gd-lite\):is\(\.glass-desktop, \.glass-ui\)[^{]*\{\s*background: var\(--dbub-in-solid\) !important;/);

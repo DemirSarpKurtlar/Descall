@@ -9,6 +9,7 @@ const express = require("express");
 const supabase = require("../db/supabase");
 const { service } = require("../runtime/maintenanceInstance");
 const { requestLang } = require("../lib/i18n");
+const { isCancelConfirm } = require("../lib/maintenance");
 
 const router = express.Router();
 
@@ -73,8 +74,9 @@ router.post("/maintenance/windows/:id/end", async (req, res) => {
 router.post("/maintenance/windows/:id/cancel", async (req, res) => {
   try {
     // The typed "İPTAL" confirmation is enforced here too, not only in the modal.
-    // The confirm word the admin types: "İPTAL" (Turkish UI) or "CANCEL" (other languages).
-    if (!["İPTAL", "CANCEL"].includes(String(req.body?.confirm || "").trim().toLocaleUpperCase("tr-TR")))
+    // The confirm word the admin types: "İPTAL" (Turkish UI) or "CANCEL" (other languages),
+    // any case, dotted or dotless I ("IPTAL", "iptal" count too).
+    if (!isCancelConfirm(req.body?.confirm))
       return res.status(400).json({ error: "confirm_required", code: "confirm_required" });
     res.json({ window: await service.cancel(String(req.params.id), req.body?.reason, req.user) });
   } catch (err) {

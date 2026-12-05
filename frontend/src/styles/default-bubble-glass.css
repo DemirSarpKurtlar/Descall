@@ -13,12 +13,15 @@
   --dbub-in: linear-gradient(180deg, rgba(50, 56, 74, 0.94), rgba(40, 44, 58, 0.94));
   --dbub-in-solid: #2E3242;
   --dbub-in-ink: #F2F3F5;
+  /* Contrast: the logo blue alone is 3.8:1 under white text (meta at 0.88 was 4.29:1 on
+     iPhone). Both stops are the brand deepened toward navy, opaque, so white text is
+     >= 5.2:1 and the 0.92 meta >= 4.6:1 on the lightest point. */
   --dbub-own: linear-gradient(160deg,
-    rgba(var(--g-brand-rgb, 79, 124, 255), 0.94),
-    color-mix(in srgb, rgb(var(--g-brand-rgb, 79, 124, 255)) 80%, #0c1640) 100%);
-  --dbub-own-solid: color-mix(in srgb, rgb(var(--g-brand-rgb, 79, 124, 255)) 88%, #0c1640);
+    color-mix(in srgb, rgb(var(--g-brand-rgb, 79, 124, 255)) 78%, #0c1640),
+    color-mix(in srgb, rgb(var(--g-brand-rgb, 79, 124, 255)) 66%, #0c1640) 100%);
+  --dbub-own-solid: color-mix(in srgb, rgb(var(--g-brand-rgb, 79, 124, 255)) 74%, #0c1640);
   --dbub-own-ink: #FFFFFF;
-  --dbub-own-ink-2: rgba(255, 255, 255, 0.88);
+  --dbub-own-ink-2: rgba(255, 255, 255, 0.92);
   --dbub-edge: rgba(var(--g-brand-rgb, 79, 124, 255), 0.22);
   --dbub-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(0, 0, 0, 0.14);
   --dbub-own-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.24), inset 0 -1px 0 rgba(0, 0, 0, 0.14);

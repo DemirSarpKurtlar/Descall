@@ -9,6 +9,7 @@ import GlassCheckbox from "../../ui/GlassCheckbox";
 import { X } from "../../ui/Icon.jsx";
 import { sparkPaths } from "./systemModel.js";
 import { focusInitial } from "../../../lib/focusPolicy.js";
+import { initialLetter } from "../../../lib/initials.js";
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -208,7 +209,7 @@ export function Check({ checked, onChange, children, disabled, testId }) {
 }
 
 export function Avatar({ name, color, size = 20 }) {
-  const letter = String(name || "?").replace(/^@/, "").charAt(0).toLocaleUpperCase("tr-TR") || "?";
+  const letter = initialLetter(name);
   return (
     <i className="asx-av" style={{ background: color, width: size, height: size }} aria-hidden="true">
       {letter}

@@ -3065,7 +3065,7 @@ export const nested = {
       "coinUsageSide": "**Монетка**\n\nИспользование: `/cf 100 heads` · `/cf 100 h` · `/cf 100 tails` · `/cf 100 t`",
       "dailyAlready": "**Ежедневный бонус** сегодня уже получен.\n\nВозвращайтесь примерно через **{hours} ч**.\nБаланс: **{balance}**",
       "dailyAlreadyShort": "**Ежедневный бонус** сегодня уже получен.\n\nБаланс: **{balance}**",
-      "dailyAnnounce": "🎁 **@{username}** получает ежедневный бонус!\n\n+**{bonus}** {bonus, plural, one {кредит} few {кредита} many {кредитов} other {кредита}}\nБаланс: **{balance}**",
+      "dailyAnnounce": "**@{username}** получает ежедневный бонус!\n\n+**{bonus}** {bonus, plural, one {кредит} few {кредита} many {кредитов} other {кредита}}\nБаланс: **{balance}**",
       "dailyClaimed": "**Ежедневный бонус** получен!\n\n+**{bonus}** {bonus, plural, one {кредит} few {кредита} many {кредитов} other {кредита}}\nБаланс: **{balance}**\n\nВозвращайтесь завтра за новым.",
       "doubleNotEnough": "Недостаточно кредитов для удвоения (нужно ещё **{extra}**).",
       "err": {
@@ -3082,7 +3082,7 @@ export const nested = {
         "stand": "STAND сейчас недоступен.",
         "unknownAction": "Неизвестное действие."
       },
-      "errorLine": "❌ {error}",
+      "errorLine": "{error}",
       "help": "**Помощь по казино**\n\n{hasUnknown, select, yes {Неизвестная команда: `/{command}`\n\n} other {}}Баланс: **{balance}**\n\n**Игры**\n`/bj <сумма>` — раздать карты\n`/hit` · `/stand` · `/double`\n`/slot <сумма>` — 5 барабанов, 10 линий\n`/cf <сумма> [орёл|решка|yazı|tura|heads|tails|h|t]` или `/coinflip`\n`/pay @user <сумма>` — отправить кредиты (`/gonder`, `/send`, `/tip`)\n\n**Информация**\n`/credits` · `/top` · `/daily` · `/help`\n\n**Правила**\n• Обыграйте дилера, не набрав больше 21\n• Дилер берёт карту на мягких 17\n• Блэкджек оплачивается 3:2\n• Слот: wild заменяет символы · scatter платит в любом месте и открывает бесплатные вращения\n• Монетка платит 1:1 — выберите орёл, решка, yazı, tura, heads, h, tails или t\n• Другие могут смотреть за игровым полем; действовать можете только вы\n• Ежедневный бонус: **{bonus}** {bonus, plural, one {кредит} few {кредита} many {кредитов} other {кредита}} раз в день\n• Стартовый банк: {starting, plural, one {# кредит} few {# кредита} many {# кредитов} other {# кредита}}",
       "insufficient": "Недостаточно средств.\nУ вас **{have}** · нужно **{need}**",
       "jbHint": "Возможно, вы имели в виду **/bj**?\n\nНачать раздачу: `/bj 100`\nВсе команды: `/help`",
@@ -3159,10 +3159,10 @@ export const nested = {
       "userDesc": "@user, имя пользователя или ID."
     },
     "poll": {
-      "ended": "📊 Опрос «{question}» завершён",
-      "endedNoVotes": "📊 Опрос «{question}» завершён · Никто не проголосовал",
-      "endedTie": "📊 Опрос «{question}» завершён · Ничья: {winners} ({percent}%)",
-      "endedWinner": "📊 Опрос «{question}» завершён · Победитель: {winner} ({percent}%)",
+      "ended": "Опрос «{question}» завершён",
+      "endedNoVotes": "Опрос «{question}» завершён · Никто не проголосовал",
+      "endedTie": "Опрос «{question}» завершён · Ничья: {winners} ({percent}%)",
+      "endedWinner": "Опрос «{question}» завершён · Победитель: {winner} ({percent}%)",
       "err": {
         "BAD_POLL": "Не хватает данных опроса.",
         "BAD_QUESTION": "Напишите вопрос.",
@@ -3170,7 +3170,7 @@ export const nested = {
         "TOO_FEW_OPTIONS": "Добавьте хотя бы 2 варианта.",
         "TOO_MANY_OPTIONS": "Можно добавить не больше 10 вариантов."
       },
-      "fallbackTitle": "📊 Опрос: {question}",
+      "fallbackTitle": "Опрос: {question}",
       "updateToVote": "Обновите Descall, чтобы проголосовать"
     },
     "report": {
@@ -4477,11 +4477,11 @@ export const nested = {
         "ae": "Сегодня вечером в голосовом, кто со мной?",
         "bgAbout": "Сова. Почти каждый вечер в голосовом, по выходным — киновечер.",
         "bub1": "Киновечер сегодня?",
-        "bub2": "Да! Заходите в голосовой в девять 🎬",
+        "bub2": "Да! Заходите в голосовой в девять",
         "bub3": "Попкорн с меня.",
         "name": "Фильм в девять, не забудьте.",
-        "rx": "Финальная сцена — просто легенда, все аплодируют стоя 👏",
-        "theme1": "Видел новую тему, выглядит отлично 😍",
+        "rx": "Финальная сцена — просто легенда, все аплодируют стоя",
+        "theme1": "Видел новую тему, выглядит отлично",
         "theme2": "Новая тема! Она медленно плывёт на фоне",
         "theme3": "Пожалуй, тоже возьму",
         "ty1": "Какой фильм включаем?",
@@ -8068,6 +8068,7 @@ export const phrases = {
   "Enter your username or email. We’ll send a 6-digit code to the email on your account.": "Введите имя пользователя или e-mail. Мы отправим 6-значный код на почту, привязанную к аккаунту.",
   "Equip": "Надеть",
   "Equip now": "Надеть сейчас",
+  "Could not equip the gift. You can equip it later from the Shop.": "Не удалось надеть подарок. Вы можете надеть его позже в Магазине.",
   "Equipped": "Надето",
   "Error": "Ошибка",
   "Error Details": "Подробности ошибки",

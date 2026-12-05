@@ -24,6 +24,7 @@ import { resolveDisplayName } from "../../lib/userProfile";
 import { intlLocaleTag } from "../../lib/datetime";
 import { getLocale } from "../../i18n/runtime";
 import { getPresenceStatus } from "../../lib/presence";
+import { initials } from "../../lib/initials.js";
 import { quickDialFriends } from "../../lib/callsQuickDial";
 import { useT } from "../../context/LocaleContext";
 import { ConversationListSkeleton } from "../ui/Skeleton";
@@ -70,9 +71,7 @@ function glassDuration(seconds) {
 }
 
 function groupInitials(name) {
-  const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return "G";
-  return parts.slice(0, 2).map((p) => p[0]).join("").toLocaleUpperCase("tr");
+  return initials(name, { fallback: "G" });
 }
 
 function callTitle(call, t) {

@@ -168,6 +168,24 @@ export function activeMinutes(sec) {
   return n <= 0 ? 0 : Math.max(1, Math.round(n / 60));
 }
 
+/** Bottom sheet drag: how far down (px) and how fast (px/ms) closes it. */
+export const SHEET_CLOSE_DISTANCE = 80;
+export const SHEET_CLOSE_VELOCITY = 0.5;
+
+/** Sheet drag offset: down follows the finger, up is rubber-banded and capped. */
+export function sheetDragOffset(dy) {
+  const d = Number(dy) || 0;
+  return d >= 0 ? d : -Math.min(24, Math.sqrt(-d) * 2);
+}
+
+/** Release of a sheet drag: close after 80 px down, or a fast downward flick past 16 px. */
+export function shouldCloseSheet(dy, velocity) {
+  const d = Number(dy) || 0;
+  const v = Number(velocity) || 0;
+  if (d >= SHEET_CLOSE_DISTANCE) return true;
+  return d > 16 && v >= SHEET_CLOSE_VELOCITY;
+}
+
 /** Countdown parts until `endsAt` ("05:12:44"); null when over or missing. */
 export function countdownParts(endsAt, now = Date.now()) {
   const t = Date.parse(endsAt || "");

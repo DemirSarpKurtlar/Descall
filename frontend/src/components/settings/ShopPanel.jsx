@@ -648,15 +648,15 @@ export default function ShopPanel({ equipped, onEquippedChange, balance = 0, me 
             <div className="descoin-goals">
               <div className="descoin-goal">
                 <span>{t("Talk")}</span>
-                <b>{daily.goals.voice.earned}/{daily.goals.voice.cap}</b>
+                <b>{daily.goals.voice?.earned ?? 0}/{daily.goals.voice?.cap ?? 0}</b>
               </div>
               <div className="descoin-goal">
                 <span>{glassShell ? t("shop.goals.messages") : t("Messages")}</span>
-                <b>{daily.goals.message.earned}/{daily.goals.message.cap}</b>
+                <b>{daily.goals.message?.earned ?? 0}/{daily.goals.message?.cap ?? 0}</b>
               </div>
               <div className="descoin-goal">
                 <span>{glassShell ? t("shop.goals.screen") : t("Screenshare")}</span>
-                <b>{daily.goals.screenshare.earned}/{daily.goals.screenshare.cap}</b>
+                <b>{daily.goals.screenshare?.earned ?? 0}/{daily.goals.screenshare?.cap ?? 0}</b>
               </div>
             </div>
           )}

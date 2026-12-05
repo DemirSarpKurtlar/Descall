@@ -2,7 +2,7 @@ import { useCallback } from "react";
 import { useLocale } from "../../context/LocaleContext";
 import { useToast } from "../../context/ToastContext";
 import { PokeHandIcon } from "./StreakIcons.jsx";
-import { sendPoke, usePokeCooldown } from "./pokeState";
+import { isPokePending, sendPoke, usePokeCooldown } from "./pokeState";
 import { mmss, nameVars } from "./streakUi";
 import "../../styles/dm-streak-surfaces.css";
 
@@ -19,7 +19,9 @@ export default function PokeButton({ socket, peerId, peerName = "", variant = "h
   const { toast } = useToast();
   const left = usePokeCooldown(peerId, seenAt);
   const names = nameVars(peerName, locale);
-  const waiting = left > 0;
+  // Pending = sent, the server has not answered yet: disabled, no countdown.
+  const pending = !left && isPokePending(peerId);
+  const waiting = left > 0 || pending;
 
   const poke = useCallback(
     (e) => {
@@ -28,6 +30,8 @@ export default function PokeButton({ socket, peerId, peerName = "", variant = "h
       if (out.ok) {
         toast?.(t("dms.poke.sent", names), "success");
         onSent?.();
+      } else if (out.reason === "pending") {
+        /* the first tap is still on its way */
       } else if (out.reason === "cooldown") {
         toast?.(t("dms.poke.wait", { time: mmss(out.leftMs) }), "info");
       } else {
@@ -43,7 +47,7 @@ export default function PokeButton({ socket, peerId, peerName = "", variant = "h
       : short || (variant === "header" && !prominent)
         ? t("dms.poke.label")
         : t("dms.poke.labelName", names);
-  const title = waiting ? t("dms.poke.wait", { time: mmss(left) }) : short && peerName ? t("dms.poke.labelName", names) : label;
+  const title = left > 0 ? t("dms.poke.wait", { time: mmss(left) }) : short && peerName ? t("dms.poke.labelName", names) : label;
   const cls = [
     "dms-poke-btn",
     `is-${variant}`,
@@ -63,7 +67,7 @@ export default function PokeButton({ socket, peerId, peerName = "", variant = "h
   return (
     <button type="button" className={cls} onClick={poke} disabled={waiting} title={title} aria-label={title}>
       <PokeHandIcon size={variant === "reply" ? 15 : variant === "strip" ? 20 : 18} animate={!waiting && variant !== "reply"} />
-      <span className="dms-poke-btn-l">{waiting ? mmss(left) : label}</span>
+      <span className="dms-poke-btn-l">{left > 0 ? mmss(left) : label}</span>
     </button>
   );
 }

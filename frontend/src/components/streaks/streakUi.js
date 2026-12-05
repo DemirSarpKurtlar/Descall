@@ -91,6 +91,28 @@ export function todayLabelLayout(marks, width, { gap = 8, measure = trackLabelWi
   return [...fixed, ...placed].map(({ k, text, x, cls }) => ({ k, text, x: Math.round(x), cls }));
 }
 
+/**
+ * Day bar dots (20 px circles): two writes minutes apart sat on top of each other. Dots closer
+ * than `size + gap` px are spread around their midpoint to exactly that distance, kept inside
+ * the track. `marks` = [{ k, pos (0..1) }], `width` = track width in px. Returns
+ * [{ k, pos }] with the adjusted fractions, in the input order.
+ */
+export function todayMarkLayout(marks, width, { size = 20, gap = 4 } = {}) {
+  const W = Math.max(1, Number(width) || 0);
+  const list = (Array.isArray(marks) ? marks : []).map((m, i) => ({ i, k: m?.k, pos: Math.max(0, Math.min(1, Number(m?.pos) || 0)) }));
+  if (list.length !== 2) return list.map(({ k, pos }) => ({ k, pos }));
+  const minPx = size + gap;
+  const [a, b] = [...list].sort((x, y) => x.pos - y.pos);
+  if ((b.pos - a.pos) * W >= minPx || W < minPx + size) return list.map(({ k, pos }) => ({ k, pos }));
+  const lo = size / 2;
+  const hi = W - size / 2;
+  let mid = ((a.pos + b.pos) / 2) * W;
+  mid = Math.max(lo + minPx / 2, Math.min(hi - minPx / 2, mid));
+  a.pos = (mid - minPx / 2) / W;
+  b.pos = (mid + minPx / 2) / W;
+  return list.sort((x, y) => x.i - y.i).map(({ k, pos }) => ({ k, pos }));
+}
+
 function msgTime(m) {
   const t = Date.parse(m?.timestamp || m?.created_at || m?.createdAt || "");
   return Number.isFinite(t) ? t : NaN;

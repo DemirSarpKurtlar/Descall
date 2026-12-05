@@ -1358,6 +1358,9 @@ function registerSocketHandlers(io) {
       // "Dürt" (DM serisi): an empty message with media_type "poke", friends only, one per pair per
       // 5 minutes, counts for the streak, earns no DesCoin (lib/dmStreaks).
       const isPoke = poke === true;
+      // Every refusal of a poke says so (poke: true), so the client never starts the 5 minute
+      // cooldown for a poke the server refused (ban, timeout, filter, rate limit...).
+      const emitDmError = (payload) => socket.emit("dm:error", isPoke ? { ...payload, poke: true } : payload);
       if (isPoke) {
         text = "";
         mediaUrl = null;
@@ -1374,7 +1377,7 @@ function registerSocketHandlers(io) {
         const textCheck = checkText(text, { max: maxMessageLength(systemConfig) });
         const media = optionalString(mediaUrl);
         if (!textCheck.ok || media === false || tid === false || optionalString(mediaType, 32) === false) {
-          return socket.emit("dm:error", {
+          return emitDmError({
             message: textCheck.ok ? "Invalid message." : textCheck.message,
             code: textCheck.ok ? "BAD_TEXT" : textCheck.code,
             tempId,
@@ -1387,13 +1390,13 @@ function registerSocketHandlers(io) {
       if (mediaType === "poll_v2" || mediaType === "poll_end" || mediaType === "app_card" || mediaType === "poke") mediaType = null;
       if (bannedUserIds.has(myId)) {
         appendErrorLog("dm:send", "User is banned", { toUserId }, myId, me.username);
-        return socket.emit("dm:error", { message: "You are banned.", tempId: tempId || null, toUserId });
+        return emitDmError({ message: "You are banned.", tempId: tempId || null, toUserId });
       }
       {
         const { getActiveTimeout } = require("../lib/moderation");
         const to = getActiveTimeout(myId);
         if (to) {
-          return socket.emit("dm:error", {
+          return emitDmError({
             message: to.message || "You are timed out and cannot send messages.",
             code: "TIMED_OUT",
             timeout: to,
@@ -1406,35 +1409,35 @@ function registerSocketHandlers(io) {
       const dmFilterCtx = { convType: "dm", peerId: typeof toUserId === "string" ? toUserId : null };
       const dmFiltered = require("../lib/contentFilter").gate({ io, userId: myId, text, ctx: dmFilterCtx });
       if (dmFiltered.blocked) {
-        return socket.emit("dm:error", { ...require("../lib/contentFilter").blockedPayload(), tempId: tempId || null, toUserId });
+        return emitDmError({ ...require("../lib/contentFilter").blockedPayload(), tempId: tempId || null, toUserId });
       }
       if (dmBlockPairs.has(convKey(myId, toUserId))) {
         appendErrorLog("dm:send", "Conversation blocked", { toUserId }, myId, me.username);
-        return socket.emit("dm:error", { message: "Conversation blocked.", tempId: tempId || null, toUserId });
+        return emitDmError({ message: "Conversation blocked.", tempId: tempId || null, toUserId });
       }
       if (await isBlockedEitherWay(myId, toUserId)) {
-        return socket.emit("dm:error", { message: "You can't message this user.", tempId: tempId || null, toUserId });
+        return emitDmError({ message: "You can't message this user.", tempId: tempId || null, toUserId });
       }
       if (typeof toUserId !== "string" || !toUserId || toUserId === myId) {
-        return socket.emit("dm:error", { message: "You can't message this user.", tempId: tempId || null, toUserId });
+        return emitDmError({ message: "You can't message this user.", tempId: tempId || null, toUserId });
       }
       const now = Date.now();
       const last = rateLimitDm.get(myId) || 0;
       if (now - last < systemConfig.dmRateLimitMs) {
         appendErrorLog("dm:send", "Rate limited", { toUserId }, myId, me.username);
-        return socket.emit("dm:error", { message: "Rate limited.", tempId: tempId || null, toUserId });
+        return emitDmError({ message: "Rate limited.", tempId: tempId || null, toUserId });
       }
       rateLimitDm.set(myId, now);
       {
         // Güvenlik Merkezi: minimum account age before the first DMs (0 = off, admins exempt).
         const young = await require("../lib/securityCenter").dmAccountAgeBlock({ config: systemConfig, userId: myId, isAdmin: Boolean(me.is_admin) || me.username === "admin", now });
-        if (young) return socket.emit("dm:error", { ...young, tempId: tempId || null, toUserId });
+        if (young) return emitDmError({ ...young, tempId: tempId || null, toUserId });
       }
       {
         // Yönetici Paneli switches (3.1.3): freeze, DMs off, slow mode, per-minute cap.
         const verdict = checkMessageSend({ config: systemConfig, userId: myId, isAdmin: Boolean(me.is_admin) || me.username === "admin", kind: "dm", now });
         if (!verdict.ok) {
-          return socket.emit("dm:error", { message: verdict.message, messageKey: verdict.messageKey, messageVars: verdict.messageVars, code: verdict.code, retryAfterMs: verdict.retryAfterMs, tempId: tempId || null, toUserId });
+          return emitDmError({ message: verdict.message, messageKey: verdict.messageKey, messageVars: verdict.messageVars, code: verdict.code, retryAfterMs: verdict.retryAfterMs, tempId: tempId || null, toUserId });
         }
       }
 
@@ -1443,7 +1446,7 @@ function registerSocketHandlers(io) {
         const original = mediaUrl;
         mediaUrl = await normalizeIncomingMediaUrl(supabase, myId, mediaUrl);
         if (!mediaUrl && original && !(typeof text === "string" && text.trim())) {
-          return socket.emit("dm:error", { message: "Attachment unavailable.", tempId: tempId || null, toUserId });
+          return emitDmError({ message: "Attachment unavailable.", tempId: tempId || null, toUserId });
         }
       }
 
@@ -1460,11 +1463,11 @@ function registerSocketHandlers(io) {
         const { normalizePollInput, pollFallbackText } = require("../lib/pollCore");
         const normalized = normalizePollInput(pollInput);
         if (!normalized.ok) {
-          return socket.emit("dm:error", { message: normalized.message, code: normalized.code, tempId: tempId || null, toUserId });
+          return emitDmError({ message: normalized.message, code: normalized.code, tempId: tempId || null, toUserId });
         }
         // Polls never travel as a message request: friends only.
         if (!(await isAcceptedFriend(myId, toUserId))) {
-          return socket.emit("dm:error", { message: "You can only send polls to your friends.", code: "NOT_FRIENDS", tempId: tempId || null, toUserId });
+          return emitDmError({ message: "You can only send polls to your friends.", code: "NOT_FRIENDS", tempId: tempId || null, toUserId });
         }
         pollDraft = normalized.poll;
         text = pollFallbackText(pollDraft);
@@ -1476,12 +1479,12 @@ function registerSocketHandlers(io) {
       const friendsOk = await isAcceptedFriend(myId, toUserId);
       if (isPoke) {
         if (!friendsOk) {
-          return socket.emit("dm:error", { code: "NOT_FRIENDS", poke: true, tempId: tempId || null, toUserId });
+          return emitDmError({ code: "NOT_FRIENDS", poke: true, tempId: tempId || null, toUserId });
         }
         const dmStreaks = require("../lib/dmStreaks");
         const gap = dmStreaks.pokeCheck(myId, toUserId);
         if (!gap.ok) {
-          return socket.emit("dm:error", { code: "POKE_RATE_LIMITED", poke: true, retryAfterMs: gap.retryAfterMs, tempId: tempId || null, toUserId });
+          return emitDmError({ code: "POKE_RATE_LIMITED", poke: true, retryAfterMs: gap.retryAfterMs, tempId: tempId || null, toUserId });
         }
         dmStreaks.notePoke(myId, toUserId);
         mediaType = "poke";
@@ -1546,7 +1549,7 @@ function registerSocketHandlers(io) {
         .single();
       if (persistError || !row) {
         console.error("[DM] Database insert failed:", persistError?.message || "No row returned");
-        return socket.emit("dm:error", {
+        return emitDmError({
           message: "Failed to send message. Please try again.",
           tempId: tempId || null,
           toUserId,
@@ -1565,7 +1568,7 @@ function registerSocketHandlers(io) {
         } catch (pollErr) {
           console.error("[DM] poll create failed:", pollErr?.message || pollErr);
           await supabase.from("dm_messages").delete().eq("id", messageId).eq("from_user_id", myId);
-          return socket.emit("dm:error", { message: "Could not create the poll. Try again.", tempId: tempId || null, toUserId });
+          return emitDmError({ message: "Could not create the poll. Try again.", tempId: tempId || null, toUserId });
         }
       }
       void recordFirstMessage(myId);

@@ -46,4 +46,17 @@ assert.equal(m.shouldShowBanner(w, { platform: "ios", now: now + 1 }), false, "s
 assert.equal(m.detectPlatform({ electronAPI: {} }), "electron");
 assert.equal(m.detectPlatform({ Capacitor: { isNativePlatform: () => true, getPlatform: () => "ios" } }), "ios");
 assert.equal(m.detectPlatform({}), "web");
+// cancel confirmation, same rule as backend/lib/maintenance.js isCancelConfirm
+{
+  const { createRequire } = await import("node:module");
+  const backend = createRequire(import.meta.url)("../../backend/lib/maintenance.js");
+  for (const w of ["İPTAL", "IPTAL", "iptal", "ıptal", " Iptal ", "CANCEL", "cancel"]) {
+    assert.equal(m.isCancelConfirm(w), true, w);
+    assert.equal(backend.isCancelConfirm(w), true, `backend ${w}`);
+  }
+  for (const w of ["", "IPTA", "iptal et", null]) {
+    assert.equal(m.isCancelConfirm(w), false, String(w));
+    assert.equal(backend.isCancelConfirm(w), false, `backend ${w}`);
+  }
+}
 console.log("maintenance.selftest.mjs: ok");

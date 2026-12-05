@@ -257,6 +257,8 @@ async function list(me, opts = {}) {
     streaks,
     best: Number(urow?.best) || 0,
     freeRestoresLeft: freeLeft,
+    // Descall+ members already have the extra restores: the client hides the upsell line.
+    plus: Boolean(plus),
     settings: settingsOf(urow),
   };
 }

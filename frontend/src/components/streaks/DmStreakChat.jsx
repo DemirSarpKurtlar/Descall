@@ -118,6 +118,7 @@ export function useDmStreakChat({ peer, me, friends, messages, socket, isMobile 
           peerName={peerName}
           peerId={peerId}
           freeLeft={snap.freeRestoresLeft}
+          plus={Boolean(snap.plus)}
           balance={typeof me?.descoinBalance === "number" ? me.descoinBalance : null}
           now={now}
           onDone={(out) => {

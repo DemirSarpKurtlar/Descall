@@ -10,6 +10,7 @@
 const express = require("express");
 const supabase = require("../db/supabase");
 const { escapeLike } = require("../lib/usernamePolicy");
+const { confirmMatches } = require("../lib/confirmFold");
 const { requireAuth } = require("../middleware/auth");
 const {
   EVERYONE_DEFAULT,
@@ -3072,7 +3073,7 @@ router.delete("/:id", requireAuth, async (req, res) => {
     if (!sameId(server.owner_id, req.user.id)) {
       return res.status(403).json({ error: "Only the owner can delete this server." });
     }
-    if (!confirmName || confirmName.toLowerCase() !== String(server.name).toLowerCase()) {
+    if (!confirmMatches(confirmName, server.name)) {
       return res.status(400).json({
         error: "Type the server name to confirm deletion.",
         code: "CONFIRM_NAME_REQUIRED",
@@ -3183,7 +3184,7 @@ router.post("/:id/ownership/transfer", requireAuth, async (req, res) => {
     if (sameId(targetId, actorId)) {
       return res.status(400).json({ error: "You already own this server.", code: "TARGET_IS_OWNER" });
     }
-    if (!confirmName || confirmName.toLowerCase() !== String(server.name).toLowerCase()) {
+    if (!confirmMatches(confirmName, server.name)) {
       return res.status(400).json({ error: "Type the server name to confirm.", code: "CONFIRM_NAME_REQUIRED" });
     }
 
@@ -3319,7 +3320,7 @@ router.post("/:id/leave", requireAuth, async (req, res) => {
     if (!server) return res.status(404).json({ error: "Server not found." });
 
     if (sameId(server.owner_id, userId)) {
-      if (!confirmName || confirmName.toLowerCase() !== String(server.name).toLowerCase()) {
+      if (!confirmMatches(confirmName, server.name)) {
         return res.status(400).json({
           error: "Owner leave deletes the server. Type the server name to confirm.",
           code: "CONFIRM_NAME_REQUIRED",

@@ -86,15 +86,15 @@
   font-weight: 700;
   color: var(--g-brand, #6f8cff);
 }
-html[data-theme="light"] .dmsx-cap-rx { color: #3d5ee0; }
+html:is([data-theme="light"], .theme-light) .dmsx-cap-rx { color: #3d5ee0; }
 
 /* Light themes: a little more tint so the pale capsule still reads on white. */
-html[data-theme="light"] .dmsx-cap:not(.is-broken) {
+html:is([data-theme="light"], .theme-light) .dmsx-cap:not(.is-broken) {
   background: linear-gradient(135deg, color-mix(in srgb, var(--a) 34%, transparent), color-mix(in srgb, var(--b) 22%, transparent));
   border-color: color-mix(in srgb, var(--b) 45%, transparent);
   box-shadow: none;
 }
-html[data-theme="light"] .dmsx-cap.is-risk {
+html:is([data-theme="light"], .theme-light) .dmsx-cap.is-risk {
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--a) 30%, transparent);
 }
 
@@ -142,11 +142,11 @@ html.glass-ui .app-root.g-shell .conv-row:not(.has-unread) .conv-row-bottom > .d
 .dmsx-best .sb-icon { margin-left: auto; flex: none; }
 .dmsx-best.is-compact { padding: 7px 10px; border-radius: 12px; gap: 8px; }
 .dmsx-best.is-compact .dmsx-best-v { font-size: var(--fs-15); }
-html[data-theme="light"] .dmsx-best {
+html:is([data-theme="light"], .theme-light) .dmsx-best {
   background: linear-gradient(135deg, color-mix(in srgb, var(--a) 26%, #fff), color-mix(in srgb, var(--b) 14%, #fff));
   border-color: color-mix(in srgb, var(--b) 40%, transparent);
 }
-html[data-theme="light"] .dmsx-best-k { color: color-mix(in srgb, var(--b) 80%, #000); }
+html:is([data-theme="light"], .theme-light) .dmsx-best-k { color: color-mix(in srgb, var(--b) 80%, #000); }
 html.a11y-solid .dmsx-best { background: color-mix(in srgb, var(--b) 22%, var(--bg-1, #15171f)); }
 .dmsx-best-medals { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; flex: none; }
 /* Hover card (UserHoverCard): a section of its own, same inset as .uhc3-sec. */
@@ -243,22 +243,22 @@ html.a11y-solid .dmsx-best { background: color-mix(in srgb, var(--b) 22%, var(--
   .dmsx-sw, .dmsx-sw::after { transition: none; }
 }
 
-html[data-theme="light"] .dmsx-set {
+html:is([data-theme="light"], .theme-light) .dmsx-set {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.82)), rgba(255, 255, 255, 0.9);
   box-shadow: inset 0 0 0 0.5px rgba(15, 23, 42, 0.14), 0 10px 30px -22px rgba(15, 23, 42, 0.35);
   color: #0f172a;
 }
-html[data-theme="light"] .dmsx-set-hx h3,
-html[data-theme="light"] .dmsx-set-tx b { color: #0f172a; }
-html[data-theme="light"] .dmsx-set-hx p,
-html[data-theme="light"] .dmsx-set-tx span,
-html[data-theme="light"] .dmsx-set-active,
-html[data-theme="light"] .dmsx-set-note,
-html[data-theme="light"] .dmsx-set-foot,
-html[data-theme="light"] .dmsx-set-none { color: #5b6475; }
-html[data-theme="light"] .dmsx-set-row { border-top-color: rgba(15, 23, 42, 0.08); }
-html[data-theme="light"] .dmsx-set-none { background: rgba(15, 23, 42, 0.04); }
-html[data-theme="light"] .dmsx-sw:not(.is-on) { background: rgba(100, 110, 140, 0.35); }
-html[data-theme="light"] .dmsx-set-err { color: #c62828; }
+html:is([data-theme="light"], .theme-light) .dmsx-set-hx h3,
+html:is([data-theme="light"], .theme-light) .dmsx-set-tx b { color: #0f172a; }
+html:is([data-theme="light"], .theme-light) .dmsx-set-hx p,
+html:is([data-theme="light"], .theme-light) .dmsx-set-tx span,
+html:is([data-theme="light"], .theme-light) .dmsx-set-active,
+html:is([data-theme="light"], .theme-light) .dmsx-set-note,
+html:is([data-theme="light"], .theme-light) .dmsx-set-foot,
+html:is([data-theme="light"], .theme-light) .dmsx-set-none { color: #5b6475; }
+html:is([data-theme="light"], .theme-light) .dmsx-set-row { border-top-color: rgba(15, 23, 42, 0.08); }
+html:is([data-theme="light"], .theme-light) .dmsx-set-none { background: rgba(15, 23, 42, 0.04); }
+html:is([data-theme="light"], .theme-light) .dmsx-sw:not(.is-on) { background: rgba(100, 110, 140, 0.35); }
+html:is([data-theme="light"], .theme-light) .dmsx-set-err { color: #c62828; }
 html.a11y-solid .dmsx-set { background: var(--bg-1, #171a29); }
-html.a11y-solid[data-theme="light"] .dmsx-set { background: #fff; }
+html.a11y-solid:is([data-theme="light"], .theme-light) .dmsx-set { background: #fff; }

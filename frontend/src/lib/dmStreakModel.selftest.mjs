@@ -8,9 +8,9 @@ import {
 } from "./dmStreakModel.js";
 import {
   trMilestoneDative, chipSegments, milestoneWindow, last30Days, firstWritesToday, lastOwnPokeAt,
-  pokeCooldownLeft, mmss, dayFraction, istDayStart, nameVars, todayDismissKey, todayLabelLayout, trackLabelWidth,
+  pokeCooldownLeft, mmss, dayFraction, istDayStart, nameVars, todayDismissKey, todayLabelLayout, todayMarkLayout, trackLabelWidth,
 } from "../components/streaks/streakUi.js";
-import { sendPoke, notePokeRefused, clearPoke, lastPokeAt, _resetPokeState } from "../components/streaks/pokeState.js";
+import { sendPoke, notePokeRefused, clearPoke, confirmPoke, isPokePending, pendingPokePeer, lastPokeAt, _resetPokeState } from "../components/streaks/pokeState.js";
 
 const H = 3600000;
 // 2026-12-04 in Istanbul (UTC+3): local hh:mm -> epoch ms.
@@ -162,15 +162,40 @@ assert.equal(sent[0][0], "dm:send");
 assert.equal(sent[0][1].poke, true, "poke flag");
 assert.equal(sent[0][1].toUserId, "p");
 assert.ok(!("text" in sent[0][1]), "no text on a poke");
+assert.equal(lastPokeAt("p"), 0, "no cooldown before the server answers");
+assert.equal(isPokePending("p", ist(12)), true);
+assert.equal(pendingPokePeer(first.tempId), "p");
+assert.equal(sendPoke(sock, "p", { now: ist(12) }).reason, "pending", "no second send while the first waits");
+confirmPoke("p", ist(12));
+assert.equal(isPokePending("p", ist(12)), false);
 const again = sendPoke(sock, "p", { now: ist(12, 1) });
 assert.deepEqual([again.ok, again.reason, again.leftMs], [false, "cooldown", 4 * 60000], "one poke per 5 minutes");
 assert.equal(sent.length, 1, "the second poke is not sent");
 assert.equal(sendPoke(sock, "q", { now: ist(12, 1), seenAt: ist(12) }).reason, "cooldown", "a poke seen in the loaded messages counts");
 assert.equal(sendPoke(null, "z", { now: ist(12) }).reason, "offline");
-clearPoke("p");
-assert.equal(lastPokeAt("p"), 0, "NOT_FRIENDS forgets the stamp");
+// A refused poke (not friends, banned, timed out) starts no cooldown and can be sent again.
+assert.equal(sendPoke(sock, "r", { now: ist(12) }).ok, true);
+clearPoke("r");
+assert.equal(lastPokeAt("r"), 0, "a refusal never starts the 5 minute cooldown");
+assert.equal(sendPoke(sock, "r", { now: ist(12) }).ok, true, "the button is free again");
+clearPoke("r");
 notePokeRefused("p", 90000, ist(13));
 assert.equal(pokeCooldownLeft(lastPokeAt("p"), ist(13)), 90000, "server retryAfterMs drives the cooldown");
 _resetPokeState();
+
+// Day bar dots: two writes minutes apart never overlap (20 px dots, 4 px gap).
+{
+  const W = 360;
+  const near = todayMarkLayout([{ k: "me", pos: 0.5 }, { k: "peer", pos: 0.502 }], W);
+  assert.deepEqual(near.map((m) => m.k), ["me", "peer"], "input order kept");
+  assert.ok(Math.abs(near[1].pos - near[0].pos) * W >= 24 - 1e-9, "spread to the minimum distance");
+  assert.ok(Math.abs((near[0].pos + near[1].pos) / 2 - 0.501) < 1e-9, "around their midpoint");
+  const far = todayMarkLayout([{ k: "me", pos: 0.2 }, { k: "peer", pos: 0.8 }], W);
+  assert.deepEqual(far.map((m) => m.pos), [0.2, 0.8], "far apart: untouched");
+  const edge = todayMarkLayout([{ k: "peer", pos: 0 }, { k: "me", pos: 0.001 }], W);
+  assert.ok(Math.min(edge[0].pos, edge[1].pos) * W >= 10 - 1e-9, "kept inside the track");
+  assert.ok(Math.abs(edge[1].pos - edge[0].pos) * W >= 24 - 1e-9);
+  assert.equal(todayMarkLayout([{ k: "me", pos: 0.3 }], W)[0].pos, 0.3);
+}
 
 console.log("dmStreakModel.selftest ok");

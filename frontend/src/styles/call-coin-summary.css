@@ -692,13 +692,28 @@ html.glass-desktop .ccs-card :focus-visible {
 .ccs-card.is-sheet .ccs-scroll {
   padding: 0 16px;
 }
+/* Drag handle: a 44 px tall strip on top of the sheet; drag down to close. */
+.ccs-grab-zone {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 27px;
+  padding: 10px 0 12px;
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.ccs-grab-zone:active {
+  cursor: grabbing;
+}
 .ccs-grab {
   flex: none;
   width: 38px;
   height: 5px;
   border-radius: 3px;
   background: rgba(255, 255, 255, 0.22);
-  margin: 10px auto 12px;
 }
 .ccs-card.is-sheet .ccs-top {
   flex-direction: column;

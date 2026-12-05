@@ -8,6 +8,7 @@ import { localizedShopItemName } from "../../lib/shopItemI18n.js";
 import { countryCode, countryName, flagEmoji, isCountryItem } from "../../lib/countryFlags";
 import OverlayPortal from "../ui/OverlayPortal";
 import useModalFocus from "../../hooks/useModalFocus";
+import { useToast } from "../../context/ToastContext";
 
 /* Category names come from shop2.cat.* (7 languages). The old English phrase map had no
    translation for Country, Name Effect, Avatar Effect and Chat Bubble Skin, and knew nothing of
@@ -31,6 +32,7 @@ function categoryLabel(t, category) {
 export default function ShopGiftPopup({ gift, onDismiss, onEquipped }) {
   const t = useT();
   const { locale } = useLocale();
+  const { toast } = useToast();
   const [equipping, setEquipping] = useState(false);
   const [equipped, setEquipped] = useState(false);
   const titleId = useId();
@@ -64,7 +66,8 @@ export default function ShopGiftPopup({ gift, onDismiss, onEquipped }) {
       setEquipped(true);
       onEquipped?.(item);
     } catch (_) {
-      // best-effort, user can equip later from the Shop tab
+      // The item stays in the inventory; say so instead of failing silently.
+      toast(t("Could not equip the gift. You can equip it later from the Shop."), "error");
     } finally {
       setEquipping(false);
     }

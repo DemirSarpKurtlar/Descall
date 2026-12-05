@@ -16,6 +16,7 @@ import { t } from "../../../i18n/runtime.js";
 import "./svh.css";
 import { cssUrl } from "../../../lib/cssUrl";
 import { userTextLang } from "../../../lib/userTextLang";
+import { initialLetter } from "../../../lib/initials.js";
 
 export function I({ n, s = 18, w = 2, style, className }) {
   return (
@@ -90,7 +91,7 @@ export const PRESENCE_DOT = { online: "#30D158", idle: "#FFD60A", dnd: "#FF453A"
 /** Round avatar: photo when the user has one, else the kit's letter colour. */
 export function Av({ user, name, s = 36, dot, img, style }) {
   const n = name || user?.displayName || user?.username || "?";
-  const L = (Array.from(String(n))[0] || "?").toLocaleUpperCase("tr");
+  const L = initialLetter(String(n));
   const url = img || (user ? resolveAvatarUrl(user) : null);
   const st = { width: s, height: s, fontSize: s * 0.42, ...(url ? { backgroundImage: cssUrl(url) } : { background: avatarColor(avatarKey(user, n)), color: "#E8ECF8" }), ...style };
   return (

@@ -6,6 +6,7 @@
  * Tested by adminTokens.selftest.mjs.
  */
 import { CHART } from "../adminPalette.js";
+import { upperForLocale } from "../../../lib/initials.js";
 
 export const STATUSES = Object.freeze(["active", "paused", "expired", "revoked"]);
 export const EXPIRY_OPTIONS = Object.freeze(["1h", "1d", "7d", "30d", "90d", "never"]);
@@ -69,7 +70,7 @@ export function initials(name) {
   const words = String(name || "").trim().split(/\s+/).filter(Boolean);
   if (!words.length) return "?";
   const letters = words.length === 1 ? [...words[0]].slice(0, 2) : words.slice(0, 2).map((w) => [...w][0]);
-  return letters.join("").toLocaleUpperCase("tr");
+  return upperForLocale(letters.join(""));
 }
 
 /** Stable colour per token id (the list icon, the hero icon, the chart bars). */
