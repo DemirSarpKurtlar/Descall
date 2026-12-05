@@ -58,7 +58,7 @@ import useGlassUi from "../../hooks/useGlassUi";
 import { requestChatPrefetch } from "../../lib/chatPrefetch";
 import { isContextMenuKey, menuArrowKeys, useKeyboardMenuFocus } from "../../lib/menuKeys";
 import { contextMenuAnchor, placeContextMenu } from "../../lib/contextMenuPlacement";
-import { friendMatcher, foldIncludes } from "../../lib/friendFilter";
+import { friendMatcher, foldIncludes, searchHidesAll } from "../../lib/friendFilter";
 import WinbackCallCard from "../reengage/WinbackCallCard.jsx";
 import { progressiveSlice, useProgressiveLimit } from "../../hooks/useProgressiveLimit.js";
 
@@ -461,6 +461,7 @@ export default function ServerSidebar({
               loading={!friendsLoaded}
               onAddFriend={() => { setAddTab("friend"); setShowAddModal(true); }}
               onPrefAction={onDmPrefAction}
+              noMatch={searchHidesAll(searchQuery, dms, filteredDms)}
             />
           )}
 
@@ -480,6 +481,7 @@ export default function ServerSidebar({
               unreadById={groupUnread}
               loading={!groupsLoaded}
               onCreateGroup={() => { setAddTab("group"); setShowAddModal(true); }}
+              noMatch={searchHidesAll(searchQuery, groups, filteredGroups)}
             />
           )}
 
@@ -735,7 +737,7 @@ function ConvMoreButton({ buttonRef, open, label, onToggle }) {
   );
 }
 
-function DMList({ dms, activeDmUser, onlineUsers, expanded, onToggle, onDmSelect, isMobile, unreadById = {}, loading = false, onAddFriend, onPrefAction }) {
+function DMList({ dms, activeDmUser, onlineUsers, expanded, onToggle, onDmSelect, isMobile, unreadById = {}, loading = false, onAddFriend, onPrefAction, noMatch = false }) {
   const t = useT();
   const { locale } = useLocale();
   const safeDms = Array.isArray(dms) ? dms : [];
@@ -876,6 +878,8 @@ function DMList({ dms, activeDmUser, onlineUsers, expanded, onToggle, onDmSelect
         <SidebarSectionContent expanded={expanded}>
           {loading && safeDms.length === 0 ? (
             <ConversationListSkeleton count={7} label={t("Loading conversations")} />
+          ) : noMatch ? (
+            <p className="friends-search-empty">{t("No results")}</p>
           ) : safeDms.length === 0 ? (
             <EmptyState
               compact
@@ -1633,7 +1637,7 @@ export function useGroupActions({ friends, onGroupLeft, onGroupRenamed, onGroupA
   return { run, element, actionError: "", groupPhoto };
 }
 
-function GroupList({ groups, friends, activeGroup, expanded, onToggle, onGroupSelect, onGroupLeft, onGroupRenamed, onGroupMemberAdded, onGroupAvatarChanged, isMobile, unreadById = {}, loading = false, onCreateGroup }) {
+function GroupList({ groups, friends, activeGroup, expanded, onToggle, onGroupSelect, onGroupLeft, onGroupRenamed, onGroupMemberAdded, onGroupAvatarChanged, isMobile, unreadById = {}, loading = false, onCreateGroup, noMatch = false }) {
   const t = useT();
   const { locale } = useLocale();
   const safeGroups = Array.isArray(groups) ? groups : [];
@@ -1683,6 +1687,8 @@ function GroupList({ groups, friends, activeGroup, expanded, onToggle, onGroupSe
         <SidebarSectionContent expanded={expanded}>
               {loading && safeGroups.length === 0 ? (
                 <ConversationListSkeleton count={6} label={t("Loading groups")} />
+              ) : noMatch ? (
+                <p className="friends-search-empty">{t("No results")}</p>
               ) : safeGroups.length === 0 ? (
                 <EmptyState
                   compact
