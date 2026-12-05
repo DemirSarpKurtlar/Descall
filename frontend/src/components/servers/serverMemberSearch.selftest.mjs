@@ -20,4 +20,9 @@ for (const f of ["ServerMembersPanel.jsx", "ServerMemberRoleAssign.jsx", "Server
   assert.equal(/(query|addQuery|auditSearch)\.trim\(\)\.toLowerCase\(\)/.test(src), false, `${f}: search query still uses toLowerCase()`);
   assert.equal(/\.toLowerCase\(\)\.includes\(q\)/.test(src), false, `${f}: search field still uses toLowerCase()`);
 }
+// Server list search (iPhone large-title search): tr lowercasing turned "DISCORD" into
+// "dıscord", so an English query missed it.
+assert.equal("DISCORD".toLocaleLowerCase("tr").includes("discord"), false);
+assert.ok(foldTr("DISCORD Fans").includes(foldTr("discord")));
+assert.match(readFileSync(join(here, "ServersSidebar.jsx"), "utf8"), /const q = foldTr\(serverQuery\.trim\(\)\);/, "server list search folds with foldTr");
 console.log("serverMemberSearch.selftest ok");

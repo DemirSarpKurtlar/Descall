@@ -14,6 +14,7 @@ import { useToast } from "../../context/ToastContext";
 import { resolveDisplayName } from "../../lib/userProfile";
 import { userTextLang } from "../../lib/userTextLang";
 import { channelDisplayName, serverDisplayName, serverNameLocale } from "../../lib/serverL10n.js";
+import { foldTr } from "../../lib/friendFilter.js";
 import { L10nMarker } from "./l10n/ServerL10nBits.jsx";
 import useEscapeClose from "../../hooks/useEscapeClose";
 import VoiceMemberContextMenu from "./VoiceMemberContextMenu";
@@ -489,10 +490,10 @@ export default function ServersSidebar({
       (serverFolders || []).map((f) => [String(f.id), { ...f, servers: [] }])
     );
     const unfiled = [];
-    const q = serverQuery.trim().toLocaleLowerCase("tr");
+    const q = foldTr(serverQuery.trim());
     for (const server of servers || []) {
       // Localized servers (draft C) are found by the original and the shown name.
-      if (q && !`${server?.name || ""} ${serverDisplayName(server)}`.toLocaleLowerCase("tr").includes(q)) continue;
+      if (q && !foldTr(`${server?.name || ""} ${serverDisplayName(server)}`).includes(q)) continue;
       const fid = server.folderId ? String(server.folderId) : null;
       if (fid && folderMap.has(fid)) {
         folderMap.get(fid).servers.push(server);
