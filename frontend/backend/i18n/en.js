@@ -137,6 +137,7 @@ module.exports = {
     nodesPcDown: "The PC node dropped suddenly; users are moving to Render.",
     nodesKvFull: "Shared memory (Key Value) is {pct}% full.",
     nodesKvDown: "Shared memory (Key Value) is unreachable; running in single-server mode.",
+    nodesKvBack: "Shared memory (Key Value) is back; hybrid mode resumed.",
     nodesRender90: "Render memory is at {pct}%; raise the PC share or check the load.",
     nodesTest: "Test notification: server network alerts reach this device.",
     nodesBootstrap: "PC setup: the secret settings were fetched. If this was not you, revoke the node key now.",

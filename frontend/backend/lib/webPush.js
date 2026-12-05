@@ -685,7 +685,7 @@ async function sendGrowthPush(userIds, p = {}) {
 }
 
 /** Sunucu Ağı alert kinds -> push.* body key (lib/nodeKeys/monitor.js). */
-const NODE_ALERT_BODY = Object.freeze({ pcDown: "push.nodesPcDown", kvFull: "push.nodesKvFull", kvDown: "push.nodesKvDown", render90: "push.nodesRender90", test: "push.nodesTest", bootstrap: "push.nodesBootstrap" });
+const NODE_ALERT_BODY = Object.freeze({ pcDown: "push.nodesPcDown", kvFull: "push.nodesKvFull", kvDown: "push.nodesKvDown", kvBack: "push.nodesKvBack", render90: "push.nodesRender90", test: "push.nodesTest", bootstrap: "push.nodesBootstrap" });
 
 /**
  * Sunucu Ağı (hybrid server) alert to the owner's phones: PC dropped, Key Value full or
@@ -693,7 +693,7 @@ const NODE_ALERT_BODY = Object.freeze({ pcDown: "push.nodesPcDown", kvFull: "pus
  * percent only, the tap opens the admin panel.
  */
 async function sendAdminNodesPush(userIds, alert = {}) {
-  const kind = alert.kind === "kvFull" && alert.reason === "down" ? "kvDown" : String(alert.kind || "");
+  const kind = alert.kind === "kvFull" && alert.reason === "down" ? "kvDown" : alert.kind === "kvFull" && alert.reason === "back" ? "kvBack" : String(alert.kind || "");
   const bodyKey = NODE_ALERT_BODY[kind];
   if (!bodyKey) return;
   const pct = Math.max(0, Math.min(100, Math.round(Number(alert.vars?.pct) || 0)));

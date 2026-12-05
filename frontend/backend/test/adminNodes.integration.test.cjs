@@ -492,9 +492,13 @@ const audited = (action) => state.auditLog.filter((e) => e.action === action);
     await monitor.tick(Date.now() + 11000);
     fc.kv = { ok: false, usedMb: 0, maxMb: 25 };
     t = await monitor.tick(Date.now() + 12000);
+    assert(!t.fired.some((a) => a.reason === "down"), `one failed tick (a Render restart) is quiet: ${JSON.stringify(t)}`);
+    t = await monitor.tick(Date.now() + 12500);
     assert(t.fired.some((a) => a.kind === "kvFull" && a.reason === "down" && a.pushed === true), `kv down: ${JSON.stringify(t)}`);
-    delete process.env.REDIS_URL;
     fc.kv = { ok: true, usedMb: 3.2, maxMb: 25 };
+    t = await monitor.tick(Date.now() + 13000);
+    assert(t.fired.some((a) => a.kind === "kvFull" && a.reason === "back" && a.pushed === true), `kv back: ${JSON.stringify(t)}`);
+    delete process.env.REDIS_URL;
     // Saved-cost ledger: an active PC adds GB-hours.
     const led = await store.loadLedger();
     assert(led.gbHours > 0 && led.pcHours > 0, `ledger: ${JSON.stringify(led)}`);

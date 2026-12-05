@@ -324,6 +324,7 @@ jobs:
           node backend/lib/dmSlashCommands.selftest.cjs
           node src/lib/slashCommands.selftest.mjs
           node backend/lib/presenceFanout.selftest.cjs
+          node backend/lib/nodeKeys/monitorKv.selftest.cjs
           node backend/lib/platformPolicy.selftest.cjs
           node backend/lib/adminAuditStore.selftest.cjs
           node backend/middleware/adminRateLimit.selftest.cjs

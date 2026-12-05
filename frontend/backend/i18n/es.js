@@ -135,6 +135,7 @@ module.exports = {
     nodesPcDown: "El nodo del PC se cayó de repente; los usuarios pasan a Render.",
     nodesKvFull: "La memoria compartida (Key Value) está al {pct} %.",
     nodesKvDown: "No se puede acceder a la memoria compartida (Key Value); modo de un solo servidor.",
+    nodesKvBack: "La memoria compartida (Key Value) vuelve a estar disponible; modo híbrido reanudado.",
     nodesRender90: "La memoria de Render está al {pct} %; aumenta la parte del PC o revisa la carga.",
     nodesTest: "Notificación de prueba: las alertas de la red de servidores llegan a este dispositivo.",
     nodesBootstrap: "Configuración del PC: se obtuvieron los ajustes secretos. Si no fuiste tú, revoca ya la clave del nodo.",
