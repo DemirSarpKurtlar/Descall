@@ -6,6 +6,7 @@ export const TR_UI_AUDIT_LOW = {
   "Accept and join": "Kabul et ve katıl",
   "Block {name}?": "{name} engellensin mi?",
   "Call your friends quickly or go back to your recent calls.": "Arkadaşlarını hızlıca ara ya da son aramalarına dön.",
+  "Quick dial and recent calls": "Hızlı arama ve son aramalar",
   "Casino / Credits Management": "Oyunlar / Kredi",
   "Custom invite link": "Özel davet bağlantısı",
   "Descall is developed by Demir Sarp Kurtlar.": "Descall’ı Demir Sarp Kurtlar geliştiriyor.",

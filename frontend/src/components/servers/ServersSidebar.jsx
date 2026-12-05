@@ -1006,6 +1006,7 @@ export default function ServersSidebar({
         plus={{
           label: t("Add"),
           menu: true,
+          expanded: glassAddMenuOpen,
           onClick: () => setGlassAddMenuOpen((v) => !v),
         }}
       />
