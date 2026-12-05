@@ -139,6 +139,8 @@ module.exports = {
     voicePlain: "Mensagem de voz",
     attachmentPlain: "Enviou um anexo",
     pokePlain: "Te cutucou",
+    badgeCardPlain: "Compartilhou um cartão de emblema",
+    stickerPlain: "Enviou uma figurinha",
     incomingCall: "Chamada recebida",
     incomingCallBody: "Alguém está ligando para você no Descall",
     missedCallFrom: "Chamada perdida: {name}",

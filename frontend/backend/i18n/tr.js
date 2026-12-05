@@ -140,6 +140,8 @@ module.exports = {
     voicePlain: "Sesli mesaj",
     attachmentPlain: "Dosya gönderdi",
     pokePlain: "Seni dürttü",
+    badgeCardPlain: "Bir rozet kartı paylaştı",
+    stickerPlain: "Bir çıkartma gönderdi",
     incomingCall: "Gelen arama",
     incomingCallBody: "Descall'da biri seni arıyor",
     missedCallFrom: "Cevapsız arama: {name}",

@@ -78,6 +78,33 @@ function ref(key, vars) {
 }
 
 /** payload.i18n refs, plus `defaults` for the props the caller left empty. */
+/**
+ * Descall chat tokens (`:ds-badge-<id>-<serial>:` badge cards, `:ds-sticker-...:` / `:ds-...:`
+ * stickers and logo emoji) are rendered by the app; a push would show them raw. A message that is
+ * only a token becomes a catalog line (localized per recipient), mixed text loses the tokens.
+ */
+const DS_TOKEN_RE = /:ds-[a-z0-9-]+:/gi;
+function tokenPreviewKey(text) {
+  const t = String(text || "").trim();
+  if (!t || t.replace(DS_TOKEN_RE, "").trim()) return null;
+  return /^:ds-badge-/i.test(t) ? "push.badgeCardPlain" : "push.stickerPlain";
+}
+function withTokenPreview(payload = {}) {
+  const src = payload.body || payload.text || payload.rawText || "";
+  if (!DS_TOKEN_RE.test(String(src))) return payload;
+  DS_TOKEN_RE.lastIndex = 0;
+  const key = tokenPreviewKey(src);
+  const clean = (v) => (typeof v === "string" ? v.replace(DS_TOKEN_RE, " ").replace(/\s+/g, " ").trim() : v);
+  const out = { ...payload, body: clean(payload.body), text: clean(payload.text), rawText: clean(payload.rawText) };
+  if (key) {
+    out.body = "";
+    out.text = bt("en", key);
+    out.rawText = "";
+    out.i18n = { ...(payload.i18n || {}), body: { key } };
+  }
+  return out;
+}
+
 function withDefaults(payload = {}, defaults = {}) {
   const i18n = { ...(payload.i18n || {}) };
   for (const [prop, r] of Object.entries(defaults)) {
@@ -298,6 +325,7 @@ async function withTypeOn(userIds, typeKey) {
 
 /** Direct message while recipient is backgrounded / offline. */
 function sendDmMessagePush(userIds, payload = {}) {
+  payload = withTokenPreview(payload);
   return withPreviewSplit(userIds, payload, (ids, p) => withQuietSplit(ids, p, deliverDmMessagePush));
 }
 
@@ -329,6 +357,7 @@ async function deliverDmMessagePush(userIds, payload = {}) {
 
 /** @mention in a server channel or DM. */
 async function sendMentionPush(userIds, payload = {}) {
+  payload = withTokenPreview(payload);
   const ids = await withTypeOn(userIds, "mentions");
   if (!ids.length) return;
   return withPreviewSplit(ids, payload, (list, p) => withQuietSplit(list, p, deliverMentionPush));
@@ -384,6 +413,7 @@ async function deliverMentionPush(userIds, payload = {}) {
 
 /** New group DM message. Mentioned members get sendIosGroupMentionPush instead. */
 function sendGroupMessagePush(userIds, payload = {}) {
+  payload = withTokenPreview(payload);
   return withPreviewSplit(userIds, payload, (ids, p) => withQuietSplit(ids, p, deliverGroupMessagePush));
 }
 
@@ -403,6 +433,7 @@ function deliverGroupMessagePush(userIds, payload = {}) {
 
 /** @mention inside a group DM. */
 function sendIosGroupMentionPush(userIds, payload = {}) {
+  payload = withTokenPreview(payload);
   return withPreviewSplit(userIds, payload, deliverIosGroupMentionPush);
 }
 
@@ -421,6 +452,7 @@ function deliverIosGroupMentionPush(userIds, payload = {}) {
 
 /** New server text channel message for members whose notification level is "all". */
 async function sendServerMessagePush(userIds, payload = {}) {
+  payload = withTokenPreview(payload);
   const ids = await withTypeOn(userIds, "unread");
   if (!ids.length) return;
   return withPreviewSplit(ids, payload, (list, p) => withQuietSplit(list, p, deliverServerMessagePush));
@@ -713,6 +745,7 @@ module.exports = {
   sendGroupMessagePush,
   sendIosGroupMentionPush,
   sendServerMessagePush,
+  withTokenPreview,
   sendFriendRequestPush,
   sendFriendWavePush,
   sendFriendVoicePush,
