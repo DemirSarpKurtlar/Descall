@@ -56,6 +56,113 @@ export const OVERLOAD_UNDERRUNS = 4;
 export const OVERLOAD_WINDOW_MS = 10000;
 
 /**
+ * Dec 2026 (raw-fallback in 9 of 22 noise-suppressed sessions): the meters
+ * read one 21 ms snapshot per tick, so every key press, mouse click or desk
+ * tap louder than the room counted as "speech", and a healthy suppressor
+ * takes those 60-70 dB down (GTCRN -40..-47 dB, then the gate floor), so
+ * each one counted as "speech swallowed". 30 s of typing without talking
+ * swapped the call to the raw mic (e2e/voice-crackle/quiet.mjs, live.mjs).
+ *
+ * Meters now hand over the whole tick as 20 ms frame levels (METER_SAMPLES
+ * per read, ~341 ms at 48 kHz). A tick is speech-like only when the raw mic
+ * is active in at least half of its frames (a click is 1-2 frames) and moves
+ * like speech (>= 6 dB between its loudest and quietest frame; a fan or
+ * vacuum that just switched on is flat). Swallowed = processed energy of the
+ * whole tick > 40 dB under the raw energy (lag tolerant).
+ */
+export const METER_SAMPLES = 16384;
+export const FRAME_S = 0.02;
+export const MIN_ACTIVE_FRAC = 0.5;
+export const MIN_SPREAD = 2; // 6 dB between the loudest and the quietest frame
+/**
+ * A worklet that died (processorerror, WASM that never finished loading)
+ * outputs exact zeros. A live suppressor never does: GTCRN leaves noise
+ * ~40-47 dB down (-48 dBFS in → ~-90 dBFS out, -110 in → -137 out), so an
+ * output under DEAD_OUT_MAX with an input over DEAD_IN_MIN for DEAD_MS is a
+ * dead stage, not suppression.
+ */
+export const DEAD_OUT_MAX = 1e-9;
+export const DEAD_IN_MIN = 1e-5;
+export const DEAD_MS = 1000;
+// Frames at or under this (-120 dBFS) are digital silence: the meter still
+// filling after start / a stage swap, or a muted capture. They never move the
+// noise floor: a floor pulled to 0 there rose 2 % a tick (~12 s to reach a
+// -70 dBFS room), and meanwhile the room itself read as "6 dB over the
+// floor", so room + key clicks counted as speech (live harness: GTCRN stepped
+// down to RNNoise with nobody talking).
+export const SILENT_FRAME = 1e-6;
+
+/** RMS of each `frame`-sample slice of `buf` (the tail that does not fill a frame is dropped). */
+export function frameLevels(buf, frame = 960) {
+  if (!buf || !buf.length) return [];
+  const size = Math.max(1, Math.floor(frame));
+  const n = Math.floor(buf.length / size);
+  if (!n) return [rms(buf)];
+  const out = new Array(n);
+  for (let f = 0; f < n; f += 1) {
+    let sum = 0;
+    for (let i = f * size; i < (f + 1) * size; i += 1) sum += buf[i] * buf[i];
+    out[f] = Math.sqrt(sum / size);
+  }
+  return out;
+}
+
+/** Number or frame list → frame list (old callers pass one RMS number). */
+function asFrames(v) {
+  if (Array.isArray(v)) return v.map((x) => Number(x) || 0);
+  if (v && typeof v.length === "number" && typeof v !== "string") return Array.from(v, (x) => Number(x) || 0);
+  return [Number(v) || 0];
+}
+
+function energyRms(frames) {
+  if (!frames.length) return 0;
+  let s = 0;
+  for (const f of frames) s += f * f;
+  return Math.sqrt(s / frames.length);
+}
+
+/**
+ * Pure: is this tick speech-like, given its raw frame levels and the slow
+ * noise floor? A single level (old callers, < 4 frames) keeps the 3.7.28 rule.
+ */
+export function speechLikeTick(frames, floor, {
+  rawAbsMin = RAW_ABS_MIN,
+  rawLoud = RAW_LOUD,
+  speechOverFloor = SPEECH_OVER_FLOOR,
+  minActiveFrac = MIN_ACTIVE_FRAC,
+  minSpread = MIN_SPREAD,
+} = {}) {
+  const list = asFrames(frames);
+  const f0 = Number(floor) || 0;
+  const active = (x) => x >= rawAbsMin && (x >= rawLoud || x >= f0 * speechOverFloor);
+  if (list.length < 4) return active(energyRms(list));
+  let n = 0;
+  let hi = 0;
+  let lo = Infinity;
+  for (const x of list) {
+    if (active(x)) n += 1;
+    if (x > hi) hi = x;
+    if (x < lo) lo = x;
+  }
+  if (n / list.length < minActiveFrac) return false;
+  return hi >= Math.max(lo, 1e-9) * minSpread;
+}
+
+/**
+ * Next suppressor when the current one has to go. "overload" / "dead" walk
+ * the in-place ladder GTCRN → RNNoise → DSP (no neural stage); a stage that
+ * swallows speech ("processed-silent") gets one in-place step (GTCRN →
+ * RNNoise), then the raw mic with the browser's own noise suppression
+ * (null = no in-place step left).
+ */
+export function stepDownEngine(engine, reason = "dead") {
+  if (engine === "gtcrn") return "rnnoise";
+  if (reason === "processed-silent") return null;
+  if (engine === "rnnoise" || engine === "speex") return "dsp";
+  return null;
+}
+
+/**
  * Suppressor order for this device. Firefox runs GTCRN far slower than
  * Chromium, so it starts at RNNoise; a device that measured overload before
  * starts at its saved cap ("rnnoise" or "dsp" = no neural stage).
@@ -90,6 +197,9 @@ export function createSilenceWatchdog({
   readUnderrunEvents = null,
   onUnderrun = () => {},
   onOverload = () => {},
+  readStages = null,
+  onStageDead = () => {},
+  deadMs = DEAD_MS,
   now = () => Date.now(),
   setTimer = (fn, ms) => setInterval(fn, ms),
   clearTimer = (id) => clearInterval(id),
@@ -112,16 +222,58 @@ export function createSilenceWatchdog({
   let clockRef = null; // { wall, audio }
   let lastUnderrunEvents = null;
   let runningSince = null;
+  const deadFor = new Map();
+  let stagesFrom = null;
   let last = { raw: 0, out: 0, state: "running", floor: 0, underruns: 0 };
 
+  /**
+   * `onFallback` returning true = the caller fixed it in place (stepped the
+   * suppressor down): start counting again. Anything else = given up, stop.
+   */
   function fire(reason) {
     if (fired) return;
-    fired = true;
-    stop();
+    let keep = false;
     try {
-      onFallback(reason);
+      keep = onFallback(reason) === true;
     } catch {
       /* the caller logs */
+    }
+    if (keep) {
+      silentMs = 0;
+      suspendedSince = null;
+      return;
+    }
+    fired = true;
+    stop();
+  }
+
+  /** Worklet stages that output exact zeros while fed (processor died / never loaded). */
+  function checkStages(dt, t) {
+    if (!readStages) return;
+    // A worklet compiles its WASM after it is created and outputs zeros until
+    // then: no verdict during the warm-up (also after each stage swap, rearm()).
+    if (stagesFrom == null) stagesFrom = t + WARMUP_MS;
+    if (t < stagesFrom) return;
+    let stages = [];
+    try {
+      stages = readStages() || [];
+    } catch {
+      return;
+    }
+    for (const st of stages) {
+      if (!st || !st.name) continue;
+      const dead = Number(st.inRms) >= DEAD_IN_MIN && !(Number(st.outRms) > DEAD_OUT_MAX);
+      const ms = dead ? (deadFor.get(st.name) || 0) + dt : 0;
+      deadFor.set(st.name, ms);
+      if (ms >= deadMs) {
+        deadFor.set(st.name, 0);
+        stagesFrom = t + WARMUP_MS;
+        try {
+          onStageDead(st.name);
+        } catch {
+          /* the caller logs */
+        }
+      }
     }
   }
 
@@ -206,16 +358,25 @@ export function createSilenceWatchdog({
     checkUnderrunEvents(t);
     if (!isEnabled()) {
       silentMs = 0;
+      deadFor.clear();
       return last;
     }
-    const raw = Number(readRaw()) || 0;
-    const out = Number(readOut()) || 0;
-    // Slow noise floor: falls at once, rises ~2 % per tick.
-    if (floor == null || raw < floor) floor = raw;
-    else floor += (raw - floor) * 0.02;
-    const speechLike = raw >= rawAbsMin && (raw >= rawLoud || raw >= floor * speechOverFloor);
+    checkStages(dt, t);
+    if (fired) return null;
+    const rawFrames = asFrames(readRaw());
+    const outFrames = asFrames(readOut());
+    const raw = energyRms(rawFrames);
+    const out = energyRms(outFrames);
+    // Slow noise floor from the quiet end of the tick: falls at once, rises ~2 % per tick.
+    const sorted = rawFrames.filter((x) => x > SILENT_FRAME).sort((a, b) => a - b);
+    if (sorted.length) {
+      const quiet = sorted[Math.floor((sorted.length - 1) * 0.1)];
+      if (floor == null || quiet < floor) floor = quiet;
+      else floor += (quiet - floor) * 0.02;
+    }
+    const speechLike = speechLikeTick(rawFrames, floor || 0, { rawAbsMin, rawLoud, speechOverFloor });
     const swallowed = out < raw * outBelowRaw;
-    last = { raw, out, state, floor, underruns };
+    last = { raw, out, state, floor: floor || 0, underruns };
     if (speechLike && swallowed) {
       silentMs += dt;
       if (silentMs >= windowMs) fire("processed-silent");
@@ -236,7 +397,14 @@ export function createSilenceWatchdog({
     timer = null;
   }
 
-  return { start, stop, step, get fired() { return fired; }, get underruns() { return underruns; }, last: () => ({ ...last }) };
+  /** A stage was swapped (engine step-down, gate removed): fresh counts and warm-up. */
+  function rearm() {
+    silentMs = 0;
+    deadFor.clear();
+    stagesFrom = null;
+  }
+
+  return { start, stop, step, rearm, get fired() { return fired; }, get underruns() { return underruns; }, last: () => ({ ...last }) };
 }
 
 /**

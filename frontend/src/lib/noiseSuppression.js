@@ -35,7 +35,17 @@ import { primeVoiceActivity } from "./voiceActivity";
 import { onAudioSettings, premiumMicChain } from "../premium/audio/premiumAudioRuntime.js";
 import { registerSinkContext } from "./callAudioDevices.js";
 import { getLivePeerConnections } from "./iceConfig.js";
-import { createSilenceWatchdog, pickSuppressorOrder, rms, swapToRawTrack } from "./micFailsafe.js";
+import {
+  createSilenceWatchdog,
+  FRAME_S,
+  frameLevels,
+  METER_SAMPLES,
+  pickSuppressorOrder,
+  rms,
+  stepDownEngine,
+  swapToRawTrack,
+} from "./micFailsafe.js";
+import { createCompressor, createHighpass, linkVoiceChain } from "./voiceChain.js";
 import {
   agcCompressorSettings,
   applyStoredMute,
@@ -239,26 +249,6 @@ async function ensureContext() {
   return sharedCtx;
 }
 
-function buildDspFallback(ctx, { agc }) {
-  const highpass = ctx.createBiquadFilter();
-  highpass.type = "highpass";
-  highpass.frequency.value = 80;
-  highpass.Q.value = 0.7;
-
-  let compressor = null;
-  if (agc) {
-    const settings = agcCompressorSettings();
-    compressor = ctx.createDynamicsCompressor();
-    compressor.threshold.value = settings.threshold;
-    compressor.knee.value = settings.knee;
-    compressor.ratio.value = settings.ratio;
-    compressor.attack.value = settings.attack;
-    compressor.release.value = settings.release;
-  }
-
-  return { highpass, compressor, engine: "dsp" };
-}
-
 const SUPPRESSORS = {
   gtcrn: (ctx, a) => a.gtcrnWasm && new GtcrnWorkletNode(ctx, { wasmBinary: a.gtcrnWasm, maxChannels: 1 }),
   rnnoise: (ctx, a) => a.rnnoiseWasm && new RnnoiseWorkletNode(ctx, { wasmBinary: a.rnnoiseWasm, maxChannels: 1 }),
@@ -356,7 +346,8 @@ async function wrapInto(rawStream) {
     inputGain = ctx.createGain();
     inputGain.gain.value = premium.gain;
   }
-  const { highpass, compressor } = buildDspFallback(ctx, { agc: prefs.autoGainControl !== false });
+  const highpass = createHighpass(ctx);
+  const compressor = prefs.autoGainControl !== false ? createCompressor(ctx, agcCompressorSettings()) : null;
 
   // Noise suppression switched off (chain kept for Descall+ gain / gate /
   // monitor): no suppressor, plain DSP chain.
@@ -368,27 +359,27 @@ async function wrapInto(rawStream) {
   // Descall+ noise_gate: the user's threshold instead of the built-in one.
   const gate = createGateNode(ctx, premium.gate || gateSettings(prefs.noiseMode));
 
-  // mic → (Descall+ gain) → highpass → neural/speex → mild gate → compressor → destination
-  if (inputGain) {
-    source.connect(inputGain);
-    inputGain.connect(highpass);
-  } else {
-    source.connect(highpass);
-  }
-  let node = highpass;
-  if (suppressor) {
-    node.connect(suppressor);
-    node = suppressor;
-  }
-  if (gate) {
-    node.connect(gate);
-    node = gate;
-  }
-  if (compressor) {
-    node.connect(compressor);
-    node = compressor;
-  }
-  node.connect(destination);
+  // Level meters for the failsafe: raw mic, each worklet stage, and what
+  // actually leaves the chain. Each read covers the whole watchdog tick.
+  const meters = {
+    raw: makeMeter(ctx),
+    suppressed: makeMeter(ctx),
+    gated: makeMeter(ctx),
+    out: makeMeter(ctx),
+  };
+  // mic → (Descall+ gain) → highpass → neural/speex → soft gate → compressor → destination
+  const graph = {
+    source,
+    inputGain,
+    highpass,
+    suppressor,
+    gate,
+    compressor,
+    destination,
+    meters: Object.fromEntries(Object.entries(meters).filter(([, m]) => m).map(([k, m]) => [k, m.node])),
+    monitor: null,
+  };
+  const tail = linkVoiceChain(graph);
 
   const processedStream = destination.stream;
   // Preserve mute/enable state from raw track
@@ -409,33 +400,26 @@ async function wrapInto(rawStream) {
     ...rawStream.getVideoTracks(),
   ]);
 
-  // Level meters for the failsafe: raw mic vs what actually leaves the chain.
-  const rawMeter = makeMeter(ctx, source);
-  const outMeter = makeMeter(ctx, node);
-
   activeSession = {
     rawStream,
     processedStream: out,
     processedTrack: outTrack || null,
-    nodes: [source, inputGain, highpass, suppressor, gate, compressor, destination, rawMeter?.node, outMeter?.node].filter(Boolean),
+    graph,
+    meters,
     engine,
     engineReason,
     underruns: 0,
-    suppressor,
-    gateNode: gate,
-    chainIn: highpass,
-    chainOut: gate || compressor || destination,
     ctx,
-    readRaw: rawMeter ? rawMeter.read : () => 0,
-    readOut: outMeter ? outMeter.read : () => 0,
+    readRaw: meters.raw ? meters.raw.level : () => 0,
+    readOut: meters.out ? meters.out.level : () => 0,
     fallback: null,
     // Descall+ live controls
-    inputGain,
-    afterGate: compressor || destination,
-    tail: node,
+    tail,
     monitor: null,
     gateKey: JSON.stringify(premium.gate || null),
   };
+  watchWorklet(activeSession, suppressor, "suppressor");
+  watchWorklet(activeSession, gate, "gate");
   lastFallbackReason = null;
 
   // The tap is over by now. If the context still does not run, the processed
@@ -459,18 +443,32 @@ async function wrapInto(rawStream) {
   return out;
 }
 
-function makeMeter(ctx, from) {
+/** Every AudioNode of the session's graph (stages + meters), for teardown. */
+function graphNodes(session) {
+  const g = session?.graph;
+  if (!g) return [];
+  return [g.source, g.inputGain, g.highpass, g.suppressor, g.gate, g.compressor, g.destination, ...Object.values(g.meters || {})].filter(Boolean);
+}
+
+/**
+ * Analyser that reads the last METER_SAMPLES (~341 ms at 48 kHz, one whole
+ * watchdog tick): `frames()` = 20 ms frame levels (speech vs clicks),
+ * `level()` = RMS of the window (diagnostics, dead-stage check).
+ */
+function makeMeter(ctx) {
   try {
     const node = ctx.createAnalyser();
-    node.fftSize = 1024;
-    from.connect(node);
+    node.fftSize = METER_SAMPLES;
     const buf = new Float32Array(node.fftSize);
+    const frame = Math.max(64, Math.round((ctx.sampleRate || 48000) * FRAME_S));
+    const read = () => {
+      node.getFloatTimeDomainData(buf);
+      return buf;
+    };
     return {
       node,
-      read: () => {
-        node.getFloatTimeDomainData(buf);
-        return rms(buf);
-      },
+      frames: () => frameLevels(read(), frame),
+      level: () => rms(read()),
     };
   } catch {
     return null;
@@ -478,25 +476,68 @@ function makeMeter(ctx, from) {
 }
 
 /**
+ * A worklet whose process() throws is silent for good (processorerror). The
+ * suppressor steps down in place at once, a dead gate is taken out.
+ */
+function watchWorklet(session, node, kind) {
+  if (!node || typeof node.addEventListener !== "function") return;
+  const onError = () => {
+    if (activeSession !== session || session.fallback) return;
+    console.warn(`[NoiseSuppression] ${kind} worklet failed (processorerror)`);
+    if (kind === "gate") dropGate(session, node);
+    else if (session.graph?.suppressor === node) void downgradeEngine(session, { reason: "processor-error" });
+  };
+  try {
+    node.addEventListener("processorerror", onError);
+  } catch {
+    /* the dead-stage check still sees it */
+  }
+}
+
+/**
+ * Stages to check for exact-zero output (dead worklet): the suppressor fed by
+ * the raw mic, the gate fed by the suppressor (or the highpass).
+ */
+function stageLevels(session) {
+  const { meters, graph } = session;
+  if (!meters || !graph) return [];
+  const out = [];
+  const raw = meters.raw ? meters.raw.level() : 0;
+  const supp = graph.suppressor && meters.suppressed ? meters.suppressed.level() : null;
+  if (supp != null) out.push({ name: "suppressor", inRms: raw, outRms: supp });
+  if (graph.gate && meters.gated) out.push({ name: "gate", inRms: supp != null ? supp : raw, outRms: meters.gated.level() });
+  return out;
+}
+
+/**
  * statechange (suspended / interrupted mid-call: device change, OS audio
- * interruption, sleep) → resume; if the context does not come back, or the
- * processed output stays silent while the raw mic has signal, switch every
- * sender to the raw mic (watchdog in micFailsafe.js).
+ * interruption, sleep) → resume; if the context does not come back, switch
+ * every sender to the raw mic. A dead worklet stage (processorerror, WASM
+ * that never loaded) is replaced in place; speech swallowed for 3 s first
+ * steps GTCRN down to RNNoise in place, then goes to the raw mic (watchdog in
+ * micFailsafe.js).
  */
 function armFailsafe(session) {
   const { ctx } = session;
   const watchdog = createSilenceWatchdog({
-    readRaw: session.readRaw,
-    readOut: session.readOut,
+    readRaw: session.meters?.raw ? session.meters.raw.frames : () => 0,
+    readOut: session.meters?.out ? session.meters.out.frames : () => 0,
     isEnabled: () => Boolean(session.processedTrack?.enabled),
     getCtxState: () => ctx.state,
     tryResume: () => { void resumeContext(ctx, 800); },
-    onFallback: (reason) => { void fallbackToRawMic(reason); },
+    onFallback: (reason) => onWatchdogFallback(session, reason),
     readClock: () => ctx.currentTime,
     // Chromium: real output glitches (the clock check misses them there).
     readUnderrunEvents: ctx.playbackStats ? () => ctx.playbackStats.underrunEvents : null,
     onUnderrun: (count) => { session.underruns = count; },
     onOverload: () => { void downgradeEngine(session); },
+    readStages: () => stageLevels(session),
+    onStageDead: (name) => {
+      if (activeSession !== session || session.fallback) return;
+      console.warn(`[NoiseSuppression] ${name} outputs nothing while fed, replacing it`);
+      if (name === "gate") dropGate(session, session.graph?.gate);
+      else void downgradeEngine(session, { reason: "dead" });
+    },
   });
   session.watchdog = watchdog;
   session.onState = () => {
@@ -512,6 +553,24 @@ function armFailsafe(session) {
     /* the watchdog still sees the state */
   }
   watchdog.start();
+}
+
+/**
+ * Watchdog verdict. "processed-silent" with a suppressor that can step down
+ * in place (GTCRN → RNNoise): no track swap, keep watching (true). Anything
+ * else (or nothing left to step down to): the raw mic.
+ */
+function onWatchdogFallback(session, reason) {
+  if (activeSession !== session || session.fallback) return false;
+  if (reason === "processed-silent" && session.graph?.suppressor) {
+    const next = stepDownEngine(session.engine, reason);
+    if (next) {
+      void downgradeEngine(session, { reason: "silent", to: next, persist: false });
+      return true;
+    }
+  }
+  void fallbackToRawMic(reason);
+  return false;
 }
 
 /**
@@ -534,28 +593,29 @@ export async function fallbackToRawMic(reason = "manual") {
   } catch {
     /* ignore */
   }
-  // 3.7.28: the raw capture was opened with browser noise suppression OFF (our
+  // Dec 2026: the capture we already hold goes out at once (echo cancellation
+  // and AGC on, only our suppression gone), so the far end hears the voice
+  // again without waiting for a new getUserMedia; the graph stops burning CPU.
+  const peers = getLivePeerConnections();
+  let switched = await swapToRawTrack({ stream: session.processedStream, processedTrack, rawTrack: oldRaw, peers });
+  if (activeSession !== session) return false;
+  teardownGraph(session);
+  try { processedTrack.stop(); } catch { /* ignore */ }
+  session.engine = "raw-fallback";
+  session.engineReason = reason;
+  // 3.7.28: that capture was opened with browser noise suppression OFF (our
   // pipeline did it): sent as is it hisses. Re-open it with the browser's own
-  // NS / echo cancellation / AGC; keep the old one if that fails.
+  // NS / echo cancellation / AGC and swap again; keep the old one if that fails.
   const rawTrack = await reacquireProcessedRawTrack(oldRaw);
-  const switched = await swapToRawTrack({
-    stream: session.processedStream,
-    processedTrack,
-    rawTrack,
-    peers: getLivePeerConnections(),
-  });
   if (activeSession !== session) {
     if (rawTrack !== oldRaw) try { rawTrack.stop(); } catch { /* ignore */ }
     return false;
   }
   if (rawTrack !== oldRaw) {
+    switched = Math.max(switched, await swapToRawTrack({ stream: session.processedStream, processedTrack: oldRaw, rawTrack, peers: getLivePeerConnections() }));
     session.rawStream = new MediaStream([rawTrack, ...(session.rawStream?.getVideoTracks?.() || [])]);
     try { oldRaw.stop(); } catch { /* ignore */ }
   }
-  // The processed graph (and its neural worklet) must not keep burning CPU.
-  teardownGraph(session);
-  try { processedTrack.stop(); } catch { /* ignore */ }
-  session.engine = "raw-fallback";
   console.warn(`[NoiseSuppression] ${reason}: switched ${switched} sender(s) to the raw mic`);
   try {
     window.dispatchEvent(new CustomEvent(MIC_FALLBACK_EVENT, { detail: { reason, switched } }));
@@ -606,50 +666,79 @@ function teardownGraph(session) {
     try { session.monitor.unregister?.(); } catch { /* ignore */ }
     session.monitor = null;
   }
-  for (const node of session.nodes || []) {
+  for (const node of graphNodes(session)) {
     try { node.disconnect?.(); } catch { /* ignore */ }
     try { node.destroy?.(); } catch { /* ignore */ }
   }
-  session.nodes = [];
+  session.graph = null;
+  session.meters = null;
   session.readRaw = () => 0;
   session.readOut = () => 0;
 }
 
 /**
- * Measured overload (render clock falling behind, see micFailsafe.js): step
- * down GTCRN → RNNoise → DSP for this session and remember it on this device.
+ * Replace the suppressor in place (same processed track, no sender swap):
+ *   - "overload" (render clock falling behind, micFailsafe.js): GTCRN →
+ *     RNNoise → DSP, remembered on this device;
+ *   - "processor-error" / "dead" (the worklet died or its WASM never loaded,
+ *     exact-zero output): next engine of the same ladder, remembered;
+ *   - "silent" (speech swallowed for 3 s): GTCRN → RNNoise, this session only.
  */
-async function downgradeEngine(session) {
-  if (activeSession !== session || session.fallback) return false;
-  const next = session.engine === "gtcrn" ? "rnnoise" : session.engine === "dsp" ? null : "dsp";
+async function downgradeEngine(session, { reason = "overload", to = undefined, persist = reason !== "silent" } = {}) {
+  if (activeSession !== session || session.fallback || !session.graph) return false;
+  if (session.switching) return false;
+  const next = to !== undefined ? to : stepDownEngine(session.engine, reason);
   if (!next) return false;
-  writeEngineCap(next);
-  console.warn(`[NoiseSuppression] ${session.engine} cannot keep up (${session.underruns} underruns), switching to ${next}`);
-  const assets = await ensureWasm().catch(() => ({}));
-  if (activeSession !== session || session.fallback || !session.chainIn || !session.chainOut) return false;
-  const { suppressor, engine } = next === "dsp" ? { suppressor: null, engine: "dsp" } : createSuppressor(session.ctx, assets, [next]);
+  session.switching = true;
   try {
-    if (session.suppressor) {
-      session.chainIn.disconnect(session.suppressor);
-      session.suppressor.disconnect();
-      session.suppressor.destroy?.();
-      session.nodes = session.nodes.filter((n) => n !== session.suppressor);
+    if (persist) writeEngineCap(next);
+    console.warn(`[NoiseSuppression] ${session.engine} → ${next} (${reason}${reason === "overload" ? `, ${session.underruns} underruns` : ""})`);
+    const assets = next === "dsp" ? {} : await ensureWasm().catch(() => ({}));
+    const g = session.graph;
+    if (activeSession !== session || session.fallback || !g) return false;
+    const { suppressor, engine } = next === "dsp" ? { suppressor: null, engine: "dsp" } : createSuppressor(session.ctx, assets, [next]);
+    const old = g.suppressor;
+    g.suppressor = suppressor;
+    try {
+      session.tail = linkVoiceChain(g);
+    } catch (err) {
+      console.warn("[NoiseSuppression] engine switch failed:", err?.message || err);
+      g.suppressor = old;
+      try { session.tail = linkVoiceChain(g); } catch { /* ignore */ }
+      try { suppressor?.disconnect(); } catch { /* ignore */ }
+      try { suppressor?.destroy?.(); } catch { /* ignore */ }
+      return false;
     }
-    if (suppressor) {
-      session.chainIn.connect(suppressor);
-      suppressor.connect(session.chainOut);
-      session.nodes.push(suppressor);
-    } else {
-      session.chainIn.connect(session.chainOut);
+    if (old) {
+      try { old.disconnect(); } catch { /* ignore */ }
+      try { old.destroy?.(); } catch { /* ignore */ }
     }
+    watchWorklet(session, suppressor, "suppressor");
+    session.watchdog?.rearm?.();
+    session.engine = engine;
+    session.engineReason = reason;
+    try { localStorage.setItem(ENGINE_KEY, engine); } catch { /* ignore */ }
+    return true;
+  } finally {
+    session.switching = false;
+  }
+}
+
+/** Take a dead soft gate out of the chain (the compressor still levels the voice). */
+function dropGate(session, gate) {
+  const g = session?.graph;
+  if (!g || !gate || g.gate !== gate || session.fallback) return false;
+  g.gate = null;
+  try {
+    session.tail = linkVoiceChain(g);
   } catch (err) {
-    console.warn("[NoiseSuppression] engine switch failed:", err?.message || err);
+    console.warn("[NoiseSuppression] gate removal failed:", err?.message || err);
     return false;
   }
-  session.suppressor = suppressor;
-  session.engine = engine;
-  session.engineReason = "overload";
-  try { localStorage.setItem(ENGINE_KEY, engine); } catch { /* ignore */ }
+  try { gate.disconnect(); } catch { /* ignore */ }
+  try { gate.destroy?.(); } catch { /* ignore */ }
+  session.gateDropped = true;
+  session.watchdog?.rearm?.();
   return true;
 }
 
@@ -752,7 +841,8 @@ export function getNoiseSuppressionRawTrack() {
 export function disposeNoiseSuppressionSession({ stopRaw = true, keepContext = false } = {}) {
   if (!activeSession) return;
   applyMonitor({ on: false });
-  const { rawStream, nodes } = activeSession;
+  const { rawStream } = activeSession;
+  const nodes = graphNodes(activeSession);
   try {
     activeSession.watchdog?.stop();
     if (activeSession.onState) activeSession.ctx?.removeEventListener?.("statechange", activeSession.onState);
@@ -856,6 +946,7 @@ function applyMonitor(monitor) {
       try { session.monitor.node.disconnect(); } catch { /* ignore */ }
       try { session.monitor.unregister?.(); } catch { /* ignore */ }
       session.monitor = null;
+      if (session.graph) session.graph.monitor = null;
     }
     return;
   }
@@ -871,6 +962,7 @@ function applyMonitor(monitor) {
     let unregister = null;
     try { unregister = registerSinkContext(session.ctx); } catch { /* ignore */ }
     session.monitor = { node, unregister };
+    if (session.graph) session.graph.monitor = node;
   }
   const vol = Math.max(0, Math.min(1, Number(monitor.volume) || 0));
   try {
@@ -883,47 +975,39 @@ function applyMonitor(monitor) {
 /** Swap the gate node in place when the Descall+ threshold changes mid-call. */
 function retuneGate(params) {
   const session = activeSession;
-  if (!session?.ctx || session.fallback || !session.gateNode || !session.afterGate) return;
-  // The gate's input is whatever feeds it now (the suppressor can change on an
-  // engine downgrade).
-  const beforeGate = session.suppressor || session.chainIn;
-  if (!beforeGate) return;
+  const g = session?.graph;
+  if (!session?.ctx || session.fallback || !g || !g.gate) return;
   const key = JSON.stringify(params || null);
   if (key === session.gateKey) return;
   const next = createGateNode(session.ctx, params || gateSettings(readVoiceProfile().noiseMode));
   if (!next) return;
-  const old = session.gateNode;
+  const old = g.gate;
+  g.gate = next;
   try {
-    beforeGate.connect(next);
-    next.connect(session.afterGate);
-    beforeGate.disconnect(old);
-    old.disconnect();
-    old.destroy?.();
+    session.tail = linkVoiceChain(g);
   } catch {
+    g.gate = old;
+    try { session.tail = linkVoiceChain(g); } catch { /* ignore */ }
     try { next.disconnect(); } catch { /* ignore */ }
     return;
   }
-  session.gateNode = next;
-  if (session.chainOut === old) session.chainOut = next;
+  try { old.disconnect(); } catch { /* ignore */ }
+  try { old.destroy?.(); } catch { /* ignore */ }
+  watchWorklet(session, next, "gate");
+  session.watchdog?.rearm?.();
   session.gateKey = key;
-  session.nodes = session.nodes.map((n) => (n === old ? next : n));
-  if (session.tail === old) {
-    session.tail = next;
-    if (session.monitor) {
-      try { next.connect(session.monitor.node); } catch { /* ignore */ }
-    }
-  }
 }
 
 export function applyPremiumMicSettings() {
   const session = activeSession;
   if (!session) return;
   const premium = currentPremiumChain();
-  if (session.inputGain) {
+  const inputGain = session.graph?.inputGain;
+  if (inputGain) {
     try {
-      session.inputGain.gain.setTargetAtTime(premium.gain, session.ctx.currentTime, 0.03);
+      inputGain.gain.setTargetAtTime(premium.gain, session.ctx.currentTime, 0.03);
     } catch {
-      session.inputGain.gain.value = premium.gain;
+      inputGain.gain.value = premium.gain;
     }
   }
   retuneGate(premium.gate);
