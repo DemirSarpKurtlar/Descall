@@ -353,6 +353,10 @@ jobs:
           node src/components/admin/reportCase.selftest.mjs
           node backend/lib/adminNotify/rules.selftest.cjs
           node backend/lib/adminNotify/sweep.selftest.cjs
+          node src/styles/stickerPickerFit.selftest.mjs
+          node src/styles/friendsInviteGap.selftest.mjs
+          node src/lib/logoutPush.selftest.mjs
+          node backend/test/logoutPushTokens.integration.test.cjs
           node backend/test/adminNotify.integration.test.cjs
           node src/components/admin/notify/adminNotifyModel.selftest.mjs
           node backend/lib/clientIp.selftest.cjs
