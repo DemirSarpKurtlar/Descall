@@ -62,8 +62,10 @@ export default function PokeButton({ socket, peerId, peerName = "", variant = "h
     return (
       <button type="button" className={`ds-quick-btn is-poke${waiting ? " is-wait" : ""}`} onClick={poke} disabled={waiting} title={title} aria-label={title} data-testid="ds-quick-poke">
         <img src={POKE_SRC} alt="" draggable={false} />
-        <span className="ds-quick-l">{left > 0 ? mmss(left) : t("dms.poke.label")}</span>
-        <small className="ds-quick-s">{t("dms.poke.counts")}</small>
+        <span className="ds-quick-t">
+          <span className="ds-quick-l">{left > 0 ? mmss(left) : t("dms.poke.label")}</span>
+          <small className="ds-quick-s">{t("dms.poke.counts")}</small>
+        </span>
       </button>
     );
   }

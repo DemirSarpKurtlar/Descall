@@ -135,14 +135,20 @@ function categorizeError(error) {
   return { type: 'unknown', severity: 'error' };
 }
 
-/** Desktop app version (Electron preload), or null on web. */
+/**
+ * App version for error reports: a shell-provided string when there is one, else the version
+ * this bundle was built as (the desktop apps ship their own bundle, so that is the installed
+ * version). The preload only has the async getVersion(), so every report used to arrive with
+ * app_version null and old installs could not be told apart from current ones.
+ */
 function appVersion() {
   try {
     const v = window.electronAPI?.appVersion ?? window.electronAPI?.version ?? null;
-    return typeof v === 'string' ? v.slice(0, 32) : null;
+    if (typeof v === 'string' && v) return v.slice(0, 32);
   } catch {
-    return null;
+    /* fall through */
   }
+  return typeof __DESCALL_VERSION__ !== 'undefined' && __DESCALL_VERSION__ ? String(__DESCALL_VERSION__).slice(0, 32) : null;
 }
 
 /**

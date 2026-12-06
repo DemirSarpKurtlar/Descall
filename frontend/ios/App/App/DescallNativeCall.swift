@@ -76,6 +76,9 @@ final class DescallNativeCall: NSObject {
         var inboundLogged = false
         /// fail(reason) for telemetry; nil = a normal hang up.
         var failure: String?
+        /// Background TURN fetches still allowed (the first fetch timed out or came back STUN only).
+        var turnRetriesLeft = DescallNativeCallLogic.turnRetryDelays.count
+        var turnRetry: DispatchWorkItem?
 
         init(info: DescallCallManager.CallInfo, apiBase: String) {
             uuid = info.uuid
@@ -212,7 +215,9 @@ final class DescallNativeCall: NSObject {
             s.iceServers = DescallNativeCallLogic.defaultIceServers
             return
         }
-        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 6)
+        // A lock-screen answer wakes the radio: 6 s was too short (Dec 2026, a call fell back to
+        // STUN only at exactly 6.0 s and dropped a minute later with no relay to move to).
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: DescallNativeCallLogic.iceFetchTimeout)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         URLSession.shared.dataTask(with: request) { [weak self, weak s] data, response, _ in
@@ -230,8 +235,63 @@ final class DescallNativeCall: NSObject {
                 s.timeline.mark("ice", at: Date().timeIntervalSince1970)
                 NSLog("[DescallNativeCall] ice servers=\(s.iceServers?.count ?? 0) turn=\(DescallNativeCallLogic.hasTurn(s.iceServers ?? []))")
                 self.buildPeerIfReady(s)
+                // The call never waits for TURN, but it keeps trying to get it in the background.
+                if !DescallNativeCallLogic.hasTurn(s.iceServers ?? []) { self.scheduleTurnRetry(s, token: token) }
             }
         }.resume()
+    }
+
+    /// Fetch TURN again after `turnRetryDelays[i]`. Once it arrives the live peer connection gets
+    /// the relay servers (setConfiguration), so the next ICE restart the caller drives (or the
+    /// continual gathering) can move the call onto a relay when the direct path breaks.
+    private func scheduleTurnRetry(_ s: Session, token: String, now: Bool = false) {
+        guard s.phase != .ended, s.turnRetry == nil, s.turnRetriesLeft > 0 else { return }
+        let index = DescallNativeCallLogic.turnRetryDelays.count - s.turnRetriesLeft
+        s.turnRetriesLeft -= 1
+        let delay = now ? 0 : DescallNativeCallLogic.turnRetryDelays[index]
+        let work = DispatchWorkItem { [weak self, weak s] in
+            guard let self = self, let s = s, self.session === s, s.phase != .ended else { return }
+            guard let url = URL(string: s.apiBase + "/api/webrtc/ice-config") else { s.turnRetry = nil; return }
+            var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: DescallNativeCallLogic.iceFetchTimeout)
+            request.setValue("application/json", forHTTPHeaderField: "Accept")
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            URLSession.shared.dataTask(with: request) { [weak self, weak s] data, response, _ in
+                let ok = (response as? HTTPURLResponse)?.statusCode == 200
+                let servers = ok ? data.map { DescallNativeCallLogic.iceServers(fromJSON: $0) } ?? [] : []
+                let validFor = DescallNativeCallLogic.iceCacheValidity(fromJSON: ok ? data : nil, fallback: Self.iceCacheTTL)
+                DispatchQueue.main.async {
+                    guard let self = self, let s = s, self.session === s, s.phase != .ended else { return }
+                    s.turnRetry = nil
+                    guard DescallNativeCallLogic.hasTurn(servers) else {
+                        self.scheduleTurnRetry(s, token: token)
+                        return
+                    }
+                    s.iceServers = servers
+                    self.iceCache = (Date(), servers, validFor)
+                    s.timeline.mark("turnLate", at: Date().timeIntervalSince1970)
+                    if let pc = s.pc {
+                        let config = pc.configuration
+                        config.iceServers = servers.map { RTCIceServer(urlStrings: $0.urls, username: $0.username, credential: $0.credential) }
+                        let applied = pc.setConfiguration(config)
+                        NSLog("[DescallNativeCall] late TURN applied=\(applied)")
+                    }
+                }
+            }.resume()
+        }
+        s.turnRetry = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
+    }
+
+    /// ICE went down on an answered call: get a relay if the call has none (now, not on the
+    /// timer) and make sure signaling is up, so the caller's ICE restart offer can reach us.
+    private func recoverLink(_ s: Session) {
+        if !DescallNativeCallLogic.hasTurn(s.iceServers ?? []), let token = KeychainStore.read(service: Self.tokenService, account: Self.tokenAccount), !token.isEmpty {
+            s.turnRetry?.cancel()
+            s.turnRetry = nil
+            if s.turnRetriesLeft == 0 { s.turnRetriesLeft = 1 }
+            scheduleTurnRetry(s, token: token, now: true)
+        }
+        if let socket = s.socket, !socket.connected { socket.reconnectNow() }
     }
 
     // MARK: - Signaling
@@ -724,6 +784,8 @@ final class DescallNativeCall: NSObject {
         s.phase = .ended
         s.failTimer?.cancel()
         s.offerTimer?.cancel()
+        s.turnRetry?.cancel()
+        s.turnRetry = nil
         s.nudgeTimers.forEach { $0.cancel() }
         s.nudgeTimers.removeAll()
         s.statsTimer?.invalidate()
@@ -951,9 +1013,11 @@ extension DescallNativeCall: RTCPeerConnectionDelegate {
             case .disconnected:
                 if s.phase == .connected { s.phase = .reconnecting }
                 self.armFailTimer(s, after: Self.reconnectTimeout, reason: "lost")
+                self.recoverLink(s)
             case .failed:
                 s.phase = .reconnecting
                 self.armFailTimer(s, after: Self.reconnectTimeout, reason: "lost")
+                self.recoverLink(s)
             default:
                 break
             }

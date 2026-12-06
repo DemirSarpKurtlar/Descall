@@ -134,6 +134,11 @@ enum DescallNativeCallLogic {
         now.timeIntervalSince(cachedAt) < validFor
     }
 
+    /// ice-config request timeout. A lock-screen answer wakes the radio; 6 s timed out in production.
+    static let iceFetchTimeout: TimeInterval = 10
+    /// Background TURN fetches after a first fetch without TURN (seconds after the previous try).
+    static let turnRetryDelays: [TimeInterval] = [3, 8, 20]
+
     static func hasTurn(_ servers: [IceServer]) -> Bool {
         servers.contains { $0.urls.contains { $0.lowercased().hasPrefix("turn") } }
     }
