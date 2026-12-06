@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { resolveAvatarUrl, resolveDisplayName } from "../../lib/userProfile";
 import { getStaticAvatarFrame, isAnimatedAvatarUrl } from "../../lib/gifAvatar";
@@ -11,6 +11,23 @@ import { avifSiblingUrl, preferAvif } from "../../lib/avifImage.js";
 function imgIsReady(img) {
   return Boolean(img && img.complete && img.naturalWidth > 0);
 }
+
+// Pictures this page already painted once. A row that mounts again (DM list, chat
+// switch, tab change) draws the photo in its first frame instead of initials while the
+// fresh <img> decodes (Dec 2026 owner report: initials first on every platform).
+const PAINTED_MAX = 600;
+const painted = new Set();
+export function rememberPaintedAvatar(src) {
+  if (!src || typeof src !== "string" || src.startsWith("data:")) return;
+  if (painted.has(src)) return;
+  painted.add(src);
+  if (painted.size > PAINTED_MAX) painted.delete(painted.values().next().value);
+}
+export function wasAvatarPainted(src) {
+  return Boolean(src) && painted.has(src);
+}
+// Layout effects run before paint, so a cached picture never shows the letter for a frame.
+const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 /**
  * Discord-like avatar.
@@ -92,6 +109,8 @@ export function Avatar({
     return activeUrl;
   }, [identityKey, activeUrl, animated, shouldAnimate, staticFrame, stickySrc]);
 
+  const knownPainted = wasAvatarPainted(displaySrc);
+
   useEffect(() => {
     setFailed(false);
     setUseBareUrl(false);
@@ -120,6 +139,7 @@ export function Avatar({
       return;
     }
     stickyIdentityRef.current = identityKey;
+    rememberPaintedAvatar(src);
     setStickySrc(src);
   }, [resolvedUrl, activeUrl, identityKey]);
 
@@ -143,7 +163,7 @@ export function Avatar({
     [syncLoadedFromEl]
   );
 
-  useEffect(() => {
+  useBeforePaint(() => {
     stickyIdentityRef.current = null;
     setStickySrc(null);
     setStaticFrame(null);
@@ -155,7 +175,7 @@ export function Avatar({
 
   // Critical: cached images often skip onLoad after React updates.
   // Re-read img.complete whenever src changes so we never stick on the letter.
-  useEffect(() => {
+  useBeforePaint(() => {
     const el = imgRef.current;
     if (!el || !displaySrc) {
       setLoaded(false);
@@ -171,13 +191,14 @@ export function Avatar({
     return () => cancelAnimationFrame(id);
   }, [displaySrc, noteGoodSrc, syncLoadedFromEl]);
 
-  const eager =
-    loadingProp === "eager" ||
-    loadingProp === true ||
-    animate === "always" ||
-    size >= 56;
+  // Avatars are small (AVIF copies ~10 KB): fetch at once. Lazy loading waited for layout
+  // and the viewport check, so list rows painted initials first. A caller can still ask
+  // for "lazy" (very long lists).
+  const eager = loadingProp !== "lazy" && loadingProp !== false;
 
   const showImage = Boolean(displaySrc) && !failed;
+  // Painted before on this page: show it now; the load / error handlers still correct it.
+  const visible = loaded || (showImage && knownPainted);
   // Frames from before 2.10.114 stay removed; only Market 2.0 ("s2-") frames are painted.
   const frameSrc = frame ? shop2FrameSrc(user, size) : null;
   const effectClass = avatarEffectClass(user);
@@ -242,7 +263,7 @@ export function Avatar({
         />
       )}
       <div className="ui-avatar-inner">
-        {!(showImage && loaded) ? (
+        {!(showImage && visible) ? (
           <span className={`ui-avatar-letter${letter.length > 1 ? " is-two" : ""}`}>{letter}</span>
         ) : null}
         {showImage ? (
@@ -250,10 +271,10 @@ export function Avatar({
             key={identityKey}
             ref={setImgNode}
             src={displaySrc}
-            alt={loaded ? displayName || "Descall" : ""}
+            alt={visible ? displayName || "Descall" : ""}
             className="ui-avatar-img"
             loading={eager ? "eager" : "lazy"}
-            decoding="async"
+            decoding={knownPainted ? "sync" : "async"}
             referrerPolicy="no-referrer"
             draggable={false}
             onLoad={(e) => {
@@ -285,10 +306,10 @@ export function Avatar({
               setLoaded(false);
             }}
             style={{
-              position: loaded ? "relative" : "absolute",
-              inset: loaded ? undefined : 0,
-              opacity: loaded || (imgRef.current && imgIsReady(imgRef.current)) ? 1 : 0,
-              transition: "opacity 0.12s ease",
+              position: visible ? "relative" : "absolute",
+              inset: visible ? undefined : 0,
+              opacity: visible || (imgRef.current && imgIsReady(imgRef.current)) ? 1 : 0,
+              transition: knownPainted ? "none" : "opacity 0.12s ease",
             }}
           />
         ) : null}

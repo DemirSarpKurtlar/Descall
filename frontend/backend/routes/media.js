@@ -195,6 +195,9 @@ async function uploadPrivate(file, folder, { name } = {}) {
   return { ref: privateMedia.refForPath(filePath), url: privateMedia.signedUrlForPath(filePath), path: filePath };
 }
 
+/** Cache lifetime for public media (unique names, never overwritten). */
+const PUBLIC_CACHE_SECONDS = "31536000";
+
 async function uploadToSupabase(file, folder = "files", { name } = {}) {
   const ext = safeExtension(file.originalname);
   const filename = name || `${Date.now()}-${Math.random().toString(36).slice(2, 9)}.${ext}`;
@@ -205,6 +208,10 @@ async function uploadToSupabase(file, folder = "files", { name } = {}) {
     .upload(filePath, file.buffer, {
       contentType: file.mimetype,
       upsert: true,
+      // Every public name is unique (time + random, imageVariants.uploadName), so the file
+      // never changes under its URL: browsers and the desktop apps may keep it for a year
+      // instead of revalidating every hour (avatars painted initials first on each launch).
+      cacheControl: PUBLIC_CACHE_SECONDS,
     });
 
   if (error) throw error;
@@ -231,7 +238,7 @@ async function uploadPublicImage(file, folder, profile) {
   const siblingPath = `${folder}/${imageVariants.avifSiblingPath(name)}`;
   const { error } = await supabase.storage
     .from(privateMedia.PUBLIC_BUCKET)
-    .upload(siblingPath, avif.buffer, { contentType: imageVariants.AVIF_MIME, upsert: false });
+    .upload(siblingPath, avif.buffer, { contentType: imageVariants.AVIF_MIME, upsert: false, cacheControl: PUBLIC_CACHE_SECONDS });
   if (error) {
     console.warn("[MEDIA] AVIF sibling upload failed:", error.message || error);
     return uploadToSupabase(file, folder);

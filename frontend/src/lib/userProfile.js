@@ -47,12 +47,25 @@ export function normalizeUser(user) {
   };
 }
 
+const IMMUTABLE_AVATAR_RE =
+  /^https:\/\/(?:[^/?#]+\/storage\/v1\/object\/public\/media\/(?:avatars|banners|images)\/\d{10,}-[a-z0-9]{1,16}(?:-av1)?\.[a-z0-9]{2,5}|lh\d\.googleusercontent\.com\/)/i;
+
+/** True for avatar URLs that never change content (unique upload name, Google photo). */
+export function isImmutableAvatarUrl(url) {
+  return typeof url === "string" && IMMUTABLE_AVATAR_RE.test(url.trim());
+}
+
 export function resolveAvatarUrl(user) {
   if (!user) return null;
   const url = user.avatarUrl || user.avatar_url || user.initiatorAvatarUrl;
   if (!url || typeof url !== "string") return null;
   const trimmed = url.trim();
   if (!trimmed) return null;
+  // A unique upload name or a Google photo URL changes whenever the picture does, so it
+  // needs no cache-buster. Adding one from updated_at gave the same picture a different URL
+  // per payload (DM list, message, presence) and after every profile edit: a new download
+  // each time, initials painted meanwhile (Dec 2026 owner report).
+  if (isImmutableAvatarUrl(trimmed)) return trimmed;
 
   const version =
     user.avatarVersion ??
