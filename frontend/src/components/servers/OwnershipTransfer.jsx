@@ -182,10 +182,13 @@ export function OwnershipTransferModal({ server, leaveAfter = false, onClose, on
   const visible = useMemo(() => {
     const q = lowerTr(query.trim());
     if (!q) return candidates;
+    // The picked member stays listed while filtering, so the button's name always has
+    // its row (audit Dec 2026: "no match" next to "Transfer to Ayşe").
     return candidates.filter((m) =>
+      String(m.userId) === String(selectedId) ||
       [m.nickname, m.displayName, m.username].some((v) => v && lowerTr(v).includes(q))
     );
-  }, [candidates, query]);
+  }, [candidates, query, selectedId]);
 
   const selected = candidates.find((m) => String(m.userId) === String(selectedId)) || null;
   const targetName = selected ? memberName(selected) : "";

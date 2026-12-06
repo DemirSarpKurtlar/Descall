@@ -7,7 +7,7 @@ import {
   UserPlus, Plus, Crown, Pin, Timer, ImagePlus, ShieldCheck, Smile,
 } from "../ui/Icon.jsx";
 import ServerExpressionsPanel, { ServerExpressionsSheet } from "../servers/expressions/ServerExpressionsPanel.jsx";
-import { OPEN_PANEL_EVENT } from "../../lib/serverExpressionsPanel";
+import { OPEN_PANEL_EVENT, takePendingOpen } from "../../lib/serverExpressionsPanel";
 import { useGroupMemberMenu, GroupRemovedBanner } from "../groups/GroupMemberRemoval";
 import { groupRoleOf } from "../../lib/groupMembers";
 import { Avatar } from "../ui/Avatar";
@@ -186,14 +186,19 @@ export default function ChatPanel({
   const showExpr = exprOpen && exprAvailable;
   useEffect(() => { setExprOpen(false); }, [activeServer?.id]);
   useEffect(() => {
+    // A request made before this chat could show the panel (phone: tapped in Server
+    // Settings from the channel list) is taken once a text channel of that server is open.
+    if (exprAvailable && takePendingOpen(activeServer?.id)) setExprOpen(true);
     const onOpen = (event) => {
       const sid = event.detail?.serverId;
       if (sid && String(sid) !== String(activeServer?.id || "")) return;
+      if (!exprAvailable) return;
+      takePendingOpen(activeServer?.id);
       setExprOpen(true);
     };
     window.addEventListener(OPEN_PANEL_EVENT, onOpen);
     return () => window.removeEventListener(OPEN_PANEL_EVENT, onOpen);
-  }, [activeServer?.id]);
+  }, [activeServer?.id, exprAvailable]);
   const reduceMotion = useReducedMotion();
   const [pinnedMessages, setPinnedMessages] = useState([]);
   const [profileTarget, setProfileTarget] = useState(null);

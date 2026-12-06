@@ -177,7 +177,9 @@ export default function ServerRolesModal({ server, onClose, onRolesChanged }) {
 
   useEffect(() => {
     if (!selected) {
-      setDraft(null);
+      // "Rol oluştur" clears the selection and sets a new draft in the same click: keep it
+      // (the first click used to land on "Select a role").
+      setDraft((d) => (d?.isNew ? d : null));
       return;
     }
     setDraft(draftOfRole(selected, editableKeys));
@@ -517,6 +519,7 @@ export default function ServerRolesModal({ server, onClose, onRolesChanged }) {
                     />
                   </label>
 
+                  {selected?.isEveryone && !draft.isNew ? null : (<>
                   <div className="server-field">
                     <span>{t("Color")}</span>
                     <div className="server-role-colors">
@@ -527,6 +530,7 @@ export default function ServerRolesModal({ server, onClose, onRolesChanged }) {
                           className={`server-role-color ${draft.color === c ? "active" : ""}`}
                           style={{ background: colorToHex(c) }}
                           onClick={() => setDraft((d) => ({ ...d, color: c }))}
+                          disabled={!selectedEditable}
                           aria-label={colorToHex(c)}
                         />
                       ))}
@@ -534,6 +538,7 @@ export default function ServerRolesModal({ server, onClose, onRolesChanged }) {
                         type="color"
                         value={colorToHex(draft.color)}
                         onChange={(e) => setDraft((d) => ({ ...d, color: hexToColor(e.target.value) }))}
+                        disabled={!selectedEditable}
                         title={t("Custom color")}
                       />
                     </div>
@@ -542,6 +547,7 @@ export default function ServerRolesModal({ server, onClose, onRolesChanged }) {
                   <label className="server-check">
                     <GlassCheckbox
                       checked={draft.hoist}
+                      disabled={!selectedEditable}
                       onChange={(e) => setDraft((d) => ({ ...d, hoist: e.target.checked }))}
                     />
                     <span>{t("Display role members separately")}</span>
@@ -549,10 +555,12 @@ export default function ServerRolesModal({ server, onClose, onRolesChanged }) {
                   <label className="server-check">
                     <GlassCheckbox
                       checked={draft.mentionable}
+                      disabled={!selectedEditable}
                       onChange={(e) => setDraft((d) => ({ ...d, mentionable: e.target.checked }))}
                     />
                     <span>{t("Allow anyone to @mention this role")}</span>
                   </label>
+                  </>)}
 
                   <div className="server-field">
                     <span>{t("Permissions")}</span>

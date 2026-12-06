@@ -5734,3 +5734,23 @@ html.glass-ui .app-root.g-shell.in-conversation .server-voice-room-head .server-
 html[data-theme="light"] .server-voice-dot { background: rgba(0, 0, 0, 0.06); }
 html[data-theme="light"] .server-voice-user .server-voice-user-more { background: rgba(0, 0, 0, 0.07); }
 html[data-theme="light"] .server-voice-stack .server-voice-stack-avatar { box-shadow: 0 0 0 2px #fff; }
+
+/* ---- Server menu audit (Dec 2026) ---- */
+/* Boost section ("Takviye ve seviye") keeps the 22 px inset of the other settings fields. */
+.server-settings-body > .p2 { margin: 8px 22px; }
+/* Add-member search in "Role göre": the toolbar's 220 px flex basis became a height here. */
+.sra-add-box .sra-search { flex: 0 0 auto; }
+/* Long role names: ellipsis in the list, never a sideways scroll. */
+.server-roles-list { overflow-x: hidden; }
+.server-role-item > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.server-role-dot { flex: 0 0 auto; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18); }
+html[data-theme="light"] .server-role-dot { box-shadow: 0 0 0 1px rgba(20, 22, 30, 0.22); }
+.sra-detail-head h4 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.server-role-chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.server-role-color:disabled,
+.server-roles-editor input[type="color"]:disabled { opacity: 0.45; cursor: not-allowed; }

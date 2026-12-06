@@ -15,6 +15,12 @@ import {
 
 const prettyUrl = (url) => String(toPublicShareUrl(url) || "").replace(/^https?:\/\//i, "");
 const shareUrl = (url) => toPublicShareUrl(url);
+/** "descall.com/servers/join/" then the code: a narrow card breaks the line before the code, never inside it. */
+const splitLink = (text) => {
+  const i = text.lastIndexOf("/");
+  if (i <= 0 || i === text.length - 1) return text;
+  return <>{text.slice(0, i + 1)}<wbr /><span style={{ whiteSpace: "nowrap" }}>{text.slice(i + 1)}</span></>;
+};
 const lower = (v) => String(v || "").toLocaleLowerCase("tr");
 
 function creatorName(hub, inv) {
@@ -97,8 +103,8 @@ export function InvitePage({ route }) {
         <>
           <div className="svh-group" style={{ padding: "20px 18px", textAlign: "center", marginTop: 4 }}>
             <div style={{ fontSize: 13, color: "var(--svh-t4)" }}>{s.yourLink}</div>
-            <div style={{ fontSize: 21, fontWeight: 650, margin: "6px 0 14px", letterSpacing: "-.02em", overflowWrap: "anywhere", minHeight: 26 }}>
-              {link ? prettyUrl(link.url) : err ? <span className="svh-err" style={{ margin: 0 }}>{err}</span> : <Spinner />}
+            <div style={{ fontSize: 19, fontWeight: 650, margin: "6px 0 14px", letterSpacing: "-.02em", overflowWrap: "anywhere", minHeight: 26 }}>
+              {link ? splitLink(prettyUrl(link.url)) : err ? <span className="svh-err" style={{ margin: 0 }}>{err}</span> : <Spinner />}
             </div>
             <div style={{ display: "flex", gap: 10 }}>
               <Btn style={{ flex: 1, height: 44, fontSize: 16 }} onClick={share} disabled={!link}><I n="share" s={18} /> {s.share}</Btn>

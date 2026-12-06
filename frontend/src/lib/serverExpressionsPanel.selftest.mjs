@@ -129,7 +129,11 @@ assert.ok(chatPanel.includes('data-testid="sxp-open"') && chatPanel.includes("<S
 assert.ok(chatPanel.includes("window.addEventListener(OPEN_PANEL_EVENT"), "Server Settings opens the panel through the window event");
 assert.equal(OPEN_PANEL_EVENT, "descall:open-server-expressions");
 const hub = read("../components/servers/hub/pagesHub.jsx");
-assert.ok(hub.includes('key="ex"') && hub.includes("OPEN_PANEL_EVENT"), "Server Settings row");
+assert.ok(hub.includes('key="ex"') && hub.includes("requestOpenPanel(sid)"), "Server Settings row");
+// Phone (Dec 2026 audit): the row is tapped from the channel list where no chat is mounted;
+// the request waits, the hub opens the first text channel and the chat takes it.
+assert.ok(hub.includes("hasPendingOpen(sid)") && hub.includes("isTextLikeChannel(c)"), "hub falls back to the first text channel");
+assert.ok(chatPanel.includes("takePendingOpen(activeServer?.id)"), "chat takes a waiting request");
 const list = read("../components/chat/MessageList.jsx");
 assert.ok(list.includes("CHAT_IMAGE_MIME") && list.includes("resolveStickerAnywhere"), "chat images drag to the panel; stickers of other servers draw");
 assert.ok(list.includes("emojiServerId={emojiServerId}"), "reactions know the server");
@@ -153,3 +157,14 @@ for (const f of ["../components/chat/expressions/ExpressionPicker.jsx", "../comp
 }
 
 console.log("serverExpressionsPanel selftest ok");
+
+{
+  const { requestOpenPanel, takePendingOpen, hasPendingOpen } = await import("./serverExpressionsPanel.js");
+  requestOpenPanel("s1", 1000);
+  assert.equal(hasPendingOpen("s1", 1500), true);
+  assert.equal(takePendingOpen("s2", 1500), false, "other server");
+  assert.equal(takePendingOpen("s1", 1500), true);
+  assert.equal(takePendingOpen("s1", 1600), false, "taken once");
+  requestOpenPanel("s1", 1000);
+  assert.equal(takePendingOpen("s1", 20000), false, "expired");
+}

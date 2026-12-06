@@ -8,7 +8,9 @@
   position: fixed;
   top: 16px;
   right: 16px;
-  z-index: 100000;
+  /* Above every modal scrim (server settings 100050, sheets, the call pill at 100400):
+     at 100000 a failed save's toast sat under the open dialog's blur (Dec 2026 audit). */
+  z-index: 100500;
   display: flex;
   flex-direction: column;
   gap: 8px;

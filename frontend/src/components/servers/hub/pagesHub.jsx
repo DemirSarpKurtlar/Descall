@@ -6,7 +6,8 @@ import { serverHasPermission, serverIsOwner } from "../../../lib/serverPermissio
 import { channelIcon, channelLabel, countServerChannels, inviteActive, memberName, presenceOf, rulesList } from "./hubData";
 import { getServerMute } from "./serverMute";
 import { useT } from "../../../context/LocaleContext";
-import { OPEN_PANEL_EVENT } from "../../../lib/serverExpressionsPanel";
+import { isTextLikeChannel } from "../../../lib/channelPermissions";
+import { hasPendingOpen, requestOpenPanel } from "../../../lib/serverExpressionsPanel";
 import { channelDisplayName, channelMatches, serverDisplayName } from "../../../lib/serverL10n.js";
 
 export function usePerms(server) {
@@ -87,7 +88,15 @@ export function HubRows({ sel, compact, firstSec = true }) {
   const openExpressions = () => {
     const sid = server?.id;
     hub.close?.();
-    if (sid && typeof window !== "undefined") window.dispatchEvent(new CustomEvent(OPEN_PANEL_EVENT, { detail: { serverId: String(sid) } }));
+    if (!sid) return;
+    requestOpenPanel(sid);
+    // Nobody took it (phone channel list, a voice channel open): open the first text
+    // channel; its chat takes the request when it mounts.
+    window.setTimeout(() => {
+      if (!hasPendingOpen(sid)) return;
+      const first = (server?.channels || []).find((c) => isTextLikeChannel(c));
+      if (first) deps.onSelectChannel?.(first);
+    }, 60);
   };
 
   const serverRows = [

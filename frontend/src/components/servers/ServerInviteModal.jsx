@@ -18,6 +18,7 @@ import {
 import { BlockListSkeleton } from "../ui/Skeleton";
 import { S3Toggle } from "../settings/SettingsV3";
 import useEscapeClose from "../../hooks/useEscapeClose";
+import { confirmAction } from "../../lib/glassConfirm";
 
 const AGE_OPTIONS = [
   { value: 60 * 60, labelKey: "1 hour" },
@@ -49,12 +50,13 @@ export default function ServerInviteModal({ server, onClose, onServerUpdated }) 
       server?.myPermissions?.flags?.ADMINISTRATOR
   );
 
-  const load = async () => {
+  // A refresh keeps the list on screen (the skeleton only for the first load).
+  const load = async ({ silent = false } = {}) => {
     if (!server?.id || !canInvite) {
       setLoading(false);
       return;
     }
-    setLoading(true);
+    if (!silent) setLoading(true);
     try {
       const data = await listServerInvites(server.id);
       setInvites(data?.invites || []);
@@ -85,7 +87,7 @@ export default function ServerInviteModal({ server, onClose, onServerUpdated }) 
         setLatestUrl(toPublicShareUrl(invite.url));
         setInvites((prev) => [invite, ...prev.filter((i) => i.code !== invite.code)]);
         if (await copyText(toPublicShareUrl(invite.url))) {
-          setCopied(true);
+          setCopied("latest");
           setTimeout(() => setCopied(false), 1600);
           toast(t("Invite copied"), "success");
         } else {
@@ -99,10 +101,11 @@ export default function ServerInviteModal({ server, onClose, onServerUpdated }) 
     }
   };
 
-  const copy = async (text) => {
+  // `copied` names what was copied: a list row no longer flips the link box's button.
+  const copy = async (text, key = "latest") => {
     if (await copyText(text)) {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1600);
+      setCopied(key);
+      setTimeout(() => setCopied((c) => (c === key ? false : c)), 1600);
       toast(t("Copied"), "success");
     } else {
       toast(t("Could not copy to clipboard"), "error");
@@ -110,7 +113,9 @@ export default function ServerInviteModal({ server, onClose, onServerUpdated }) 
   };
 
   const revoke = async (code) => {
-    if (!server?.id) return;
+    if (!server?.id || busy) return;
+    const ok = await confirmAction({ title: t("Revoke link"), message: code, confirmLabel: t("Revoke"), cancelLabel: t("Cancel"), danger: true });
+    if (!ok) return;
     setBusy(true);
     try {
       await revokeServerInvite(server.id, code);
@@ -183,9 +188,11 @@ export default function ServerInviteModal({ server, onClose, onServerUpdated }) 
                 <input
                   type="number"
                   min={0}
+                  step={1}
+                  inputMode="numeric"
                   placeholder={t("Unlimited")}
                   value={maxUses}
-                  onChange={(e) => setMaxUses(e.target.value)}
+                  onChange={(e) => setMaxUses(String(e.target.value).replace(/[^0-9]/g, "").slice(0, 6))}
                 />
               </label>
             </div>
@@ -214,15 +221,15 @@ export default function ServerInviteModal({ server, onClose, onServerUpdated }) 
               <div className="server-invite-link-box">
                 <input readOnly value={latestUrl} onFocus={(e) => e.target.select()} />
                 <button type="button" className="server-ghost-btn" onClick={() => copy(latestUrl)}>
-                  {copied ? <Check size={16} /> : <Copy size={16} />}
-                  {copied ? t("Copied") : t("Copy")}
+                  {copied === "latest" ? <Check size={16} /> : <Copy size={16} />}
+                  {copied === "latest" ? t("Copied") : t("Copy")}
                 </button>
               </div>
             )}
 
             <div className="server-invite-list-head">
               <span>{t("Active invites")}</span>
-              <button type="button" className="icon-btn" onClick={load} title={t("Refresh")} aria-label={t("Refresh")}>
+              <button type="button" className="icon-btn" onClick={() => load({ silent: true })} title={t("Refresh")} aria-label={t("Refresh")}>
                 <RefreshCw size={14} />
               </button>
             </div>
@@ -240,15 +247,15 @@ export default function ServerInviteModal({ server, onClose, onServerUpdated }) 
                         {inv.uses || 0}
                         {inv.maxUses != null ? ` / ${inv.maxUses}` : ""} {t("counts.uses", { n: inv.maxUses ?? inv.uses ?? 0 })}
                         {inv.expiresAt
-                          ? ` · ${t("expires {date}", { date: formatDate(inv.expiresAt, getLocale()) })}`
+                          ? ` · ${t("expires {date}", { date: formatDate(inv.expiresAt, getLocale(), { dateStyle: "medium", timeStyle: "short" }) })}`
                           : ` · ${t("Never expires")}`}
                       </span>
                     </div>
                     <div className="server-invite-item-actions">
-                      <button type="button" className="icon-btn" onClick={() => copy(toPublicShareUrl(inv.url) || inv.code)} aria-label={t("Copy")}>
-                        <Copy size={14} />
+                      <button type="button" className="icon-btn" onClick={() => copy(toPublicShareUrl(inv.url) || inv.code, inv.code)} aria-label={t("Copy")}>
+                        {copied === inv.code ? <Check size={14} /> : <Copy size={14} />}
                       </button>
-                      <button type="button" className="icon-btn danger" onClick={() => revoke(inv.code)} aria-label={t("Revoke")}>
+                      <button type="button" className="icon-btn danger" onClick={() => revoke(inv.code)} disabled={busy} aria-label={t("Revoke")}>
                         <Trash2 size={14} />
                       </button>
                     </div>
