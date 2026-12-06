@@ -46,6 +46,8 @@ async function makeFakeMic() {
   const d = buf.getChannelData(0);
   const k = Math.pow(10, DBFS / 20) / level;
   if (!SPEECH_OFF) for (let i = 0; i < len; i += 1) d[i] = sp[i] * k;
+  // Noise-free copy: speech frames are picked from it, never from the noisy mic.
+  const clean = d.slice();
   if (NOISE != null) {
     const a = Math.pow(10, NOISE / 20) * Math.sqrt(3);
     for (let i = 0; i < len; i += 1) d[i] += (Math.random() * 2 - 1) * a;
@@ -62,7 +64,7 @@ async function makeFakeMic() {
   const dest = ctx.createMediaStreamDestination();
   src.connect(dest);
   src.start();
-  return { ctx, track: dest.stream.getAudioTracks()[0] };
+  return { ctx, track: dest.stream.getAudioTracks()[0], clean };
 }
 navigator.mediaDevices.getUserMedia = async () => {
   if (!fake) fake = await makeFakeMic();
@@ -123,10 +125,28 @@ async function run() {
   }
   const lagF = Math.round(best / 2);
   const level = Math.pow(10, DBFS / 20);
+  // Where the recording sits in the looped clean speech: best envelope match.
+  // Speech frames come from that clean copy: with noise 14 dB under the speech
+  // the noisy mic puts pause frames within 20 dB of the speech level, and the
+  // suppressor removing that noise read as "speech cut" (Dec 2026: ~11 % for
+  // GTCRN, 96-99 % of those frames were pauses).
+  const fC = frameRms(fake.clean, 960);
+  const L = fC.length;
+  let off = 0;
+  if (!SPEECH_OFF && L) {
+    let bestOff = -Infinity;
+    const span = Math.min(fR.length, 1500);
+    for (let o = 0; o < L; o += 1) {
+      let sc = 0;
+      for (let i = 50; i < span; i += 1) sc += fR[i] * fC[(i + o) % L];
+      if (sc > bestOff) { bestOff = sc; off = o; }
+    }
+  }
+  const isSpeech = (f) => !SPEECH_OFF && L > 0 && fC[(f + off) % L] >= level * 0.1;
   const gains = []; let cut20 = 0; let cut40 = 0;
   const muted = (f) => { const t = f * 0.02; for (let i = 0; i < MUTE_AT.length; i += 2) if (t >= MUTE_AT[i] - 0.2 && t <= MUTE_AT[i + 1] + 0.5) return true; return false; };
   for (let f = 50; f + lagF < fO.length; f += 1) {
-    if (fR[f] < level * 0.1 || muted(f)) continue;
+    if (!isSpeech(f) || muted(f)) continue;
     const g = db(fO[f + lagF]) - db(fR[f]);
     gains.push(g);
     if (g < -20) cut20 += 1;
@@ -137,7 +157,7 @@ async function run() {
   // Longest run of speech frames cut > 40 dB (what the other side hears as a cut-out).
   let run = 0; let longest = 0;
   for (let f = 50; f + lagF < fO.length; f += 1) {
-    if (fR[f] < level * 0.1 || muted(f)) continue;
+    if (!isSpeech(f) || muted(f)) continue;
     if (db(fO[f + lagF]) - db(fR[f]) < -40) { run += 1; longest = Math.max(longest, run); } else run = 0;
   }
   disposeNoiseSuppressionSession();
