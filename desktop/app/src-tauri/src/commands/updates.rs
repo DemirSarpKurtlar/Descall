@@ -32,8 +32,9 @@ struct Inner {
     install_started: bool,
     poll_running: bool,
     last_hold: Option<&'static str>,
-    /// End of the cold-start gate (deferral::PRELAUNCH_GATE_MS): an update staged before then
-    /// installs at once, as main.cjs runPrelaunchUpdateGate did from the splash.
+    /// End of the cold-start gate (deferral::PRELAUNCH_CHECK_TIMEOUT_MS, extended for the
+    /// download by deferral::prelaunch_found): an update staged before then installs at once,
+    /// as main.cjs runPrelaunchUpdateGate did from the splash.
     prelaunch_until: Option<u64>,
     /// How this run started (None = shown): a gate install comes back the same way.
     start_mode: Option<descall_shell::launch::BackgroundMode>,
@@ -358,7 +359,14 @@ async fn check_and_stage<R: Runtime>(app: &AppHandle<R>) -> Result<Option<String
     let updater = updater_for(app).map_err(|e| ("check", e.to_string()))?;
     let Some(update) = updater.check().await.map_err(|e| ("check", e.to_string()))? else { return Ok(None) };
     let version = update.version.clone();
-    app.state::<Updates>().inner.lock().unwrap().downloading = Some(version.clone());
+    {
+        let u = app.state::<Updates>();
+        let mut i = u.inner.lock().unwrap();
+        i.downloading = Some(version.clone());
+        // Found by the startup check: keep the gate open for the download, as Electron's
+        // splash waited for it (deferral::prelaunch_found).
+        i.prelaunch_until = deferral::prelaunch_found(i.prelaunch_until, now_ms());
+    }
     to_main(app, "update:downloading", json!({ "version": version }));
     let app_p = app.clone();
     let (mut got, mut last_emit, started) = (0u64, 0u64, now_ms());
@@ -409,7 +417,8 @@ async fn check_and_stage<R: Runtime>(app: &AppHandle<R>) -> Result<Option<String
 }
 
 /// Background checks, as main.cjs: on a cold start at once (runPrelaunchUpdateGate checked
-/// from the splash; an update staged within deferral::PRELAUNCH_GATE_MS installs right away),
+/// from the splash; an update found within deferral::PRELAUNCH_CHECK_TIMEOUT_MS and downloaded
+/// within deferral::PRELAUNCH_DOWNLOAD_TIMEOUT_MS installs right away),
 /// 45 s after an updater relaunch, then every 5 minutes (incl. tray), and when the window
 /// goes out of sight (on_window_away).
 pub fn schedule_background_checks<R: Runtime>(app: &AppHandle<R>, launch: descall_shell::launch::ColdStart) {

@@ -589,6 +589,8 @@ app.use("/api/app", appReleaseRoutes);
 app.use("/api/desktop/migration", require("./routes/desktopMigration"));
 // Tauri updater feed: desktop-latest/latest.json with a cache; 204 = up to date, 503 = try GitHub.
 app.use("/api/desktop/tauri", require("./routes/desktopTauriUpdates"));
+// DescallSetup manifest + signature: desktop-latest bytes as one cached pair (was a 404).
+app.use("/api/desktop/setup", require("./routes/desktopSetupManifest"));
 app.use("/api/calls", callsRoutes);
 app.use("/api/web-push", webPushRoutes);
 app.use("/api/dm", dmPrefsRoutes);

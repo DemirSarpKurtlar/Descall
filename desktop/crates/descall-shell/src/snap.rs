@@ -16,9 +16,11 @@
 /// First Windows 11 build: Windows 10 has no snap layout flyout, so no input sink there.
 pub const WINDOWS_11_BUILD: u32 = 22000;
 
-/// Support kill switch in the app data folder (like devtools-enabled): with this file the
-/// maximize button is plain page content again.
-pub const DISABLE_FILE: &str = "snap-layouts-disabled";
+/// Opt-in file in the app data folder (like devtools-enabled). Electron has no Snap layouts
+/// flyout on its maximize button and the owner's rule for the Rust shell is "behave exactly
+/// like Electron": the sink is OFF by default (the button keeps its own tooltip, as in
+/// Electron) and only this file turns it on. The code stays for a later decision.
+pub const ENABLE_FILE: &str = "snap-layouts-enabled";
 
 /// Largest sink the shell accepts, in physical pixels. A caption button is 46 x 32 CSS px; at
 /// 200 % zoom on a 300 % screen that is 276 x 192. Anything bigger is not a maximize button
@@ -76,9 +78,9 @@ pub fn to_physical(r: &CssRect, client_w: i32, client_h: i32) -> Option<PxRect> 
     Some(px)
 }
 
-/// The sink is used on Windows 11 unless support turned it off.
-pub fn sink_enabled(windows_build: Option<u32>, disabled_file: bool) -> bool {
-    !disabled_file && windows_build.is_some_and(|b| b >= WINDOWS_11_BUILD)
+/// The sink is used on Windows 11 only with the [`ENABLE_FILE`] opt-in (Electron: no flyout).
+pub fn sink_enabled(windows_build: Option<u32>, enable_file: bool) -> bool {
+    enable_file && windows_build.is_some_and(|b| b >= WINDOWS_11_BUILD)
 }
 
 /// "CurrentBuildNumber" from HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion.
@@ -225,12 +227,13 @@ mod tests {
     }
 
     #[test]
-    fn only_windows_11_and_not_when_turned_off() {
-        assert!(sink_enabled(Some(22000), false));
-        assert!(sink_enabled(Some(26100), false));
-        assert!(!sink_enabled(Some(19045), false), "Windows 10 has no flyout");
-        assert!(!sink_enabled(None, false), "unknown build: leave the button to the page");
-        assert!(!sink_enabled(Some(26100), true), "support kill switch");
+    fn off_by_default_like_electron_and_windows_11_only() {
+        assert!(!sink_enabled(Some(22000), false), "Electron has no Snap flyout: off by default");
+        assert!(!sink_enabled(Some(26100), false));
+        assert!(sink_enabled(Some(22000), true), "opt-in file");
+        assert!(sink_enabled(Some(26100), true));
+        assert!(!sink_enabled(Some(19045), true), "Windows 10 has no flyout");
+        assert!(!sink_enabled(None, true), "unknown build: leave the button to the page");
         assert_eq!(parse_build(" 26100 "), Some(26100));
         assert_eq!(parse_build("x"), None);
     }

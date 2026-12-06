@@ -60,6 +60,10 @@ async function request(app, path) {
   const noSig = manifest("4.2.0");
   noSig.platforms["windows-x86_64"] = { url: noSig.platforms["windows-x86_64"].url, signature: "" };
   assert.strictEqual(validManifest(noSig), null);
+  // the download must be an asset of desktop-v<version> (the tag tauri-release.yml publishes)
+  assert.strictEqual(validManifest(manifest("4.2.0", "https://github.com/DemirSarpKurtlar/Descall/releases/download/desktop-v4.1.0/Descall-Desktop-4.1.0-x64-setup.exe")), null);
+  assert.strictEqual(validManifest(manifest("4.2.0", "https://github.com/DemirSarpKurtlar/Descall/releases/download/v4.2.0/Descall-Setup.exe")), null, "an Electron tag is not a desktop release");
+  assert.strictEqual(validManifest(manifest("4.2.0", "https://objects.githubusercontent.com/x/desktop-v4.2.0/a.exe")), null);
 
   // newer -> 200 with the manifest; same or older -> 204 (the plugin stops there)
   let t = 0;
@@ -106,8 +110,8 @@ async function request(app, path) {
   await Promise.all([1, 2, 3].map(() => answer(feed, { target: "windows", arch: "x86_64", currentVersion: "4.1.0" }, {})));
   assert.strictEqual(f.calls.length, 1);
 
-  // operator brake
-  assert.strictEqual((await answer(feed, { target: "windows", arch: "x86_64", currentVersion: "4.1.0" }, { DESKTOP_TAURI_UPDATES_PAUSED: "1" })).status, 204);
+  // no remote stop switch (Electron has none): the old env var no longer holds clients back
+  assert.strictEqual((await answer(feed, { target: "windows", arch: "x86_64", currentVersion: "4.1.0" }, { DESKTOP_TAURI_UPDATES_PAUSED: "1" })).status, 200);
 
   // HTTP: the exact URL tauri.conf.json builds
   f = fakeFetch([{ status: 200, body: manifest("4.2.0") }]);

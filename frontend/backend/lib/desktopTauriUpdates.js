@@ -13,16 +13,17 @@
  * tauri-plugin-updater semantics (2.14, updater.rs Updater::check):
  *  - 204 No Content = "no update", and the client does NOT try the next endpoint;
  *  - any other non-2xx (or a body that is not a release) = try the next endpoint (GitHub).
- * So 204 is only answered when we KNOW the client is current (or updates are paused on
- * purpose); every failure is a 503 so the client falls through to GitHub.
+ * So 204 is only answered when we KNOW the client is current; every failure is a 503 so
+ * the client falls through to GitHub.
  *
  * The manifest is not trusted for safety: the client verifies the installer's minisign
  * signature against the public key compiled into the app, and only accepts a higher version.
  * We still validate the shape (and that the download URL is on GitHub) before serving it.
  *
- * DESKTOP_TAURI_UPDATES_PAUSED=1 holds every client on its current version (204) without a
- * new release: the operator's brake when a promoted build turns out bad. GitHub's channel
- * file is not affected by it, but the client never reaches GitHub after our 204.
+ * There is no remote stop switch (owner decision, Dec 2026: behave like Electron, whose
+ * electron-updater feed has none). A bad build is stopped by publishing a newer one, and
+ * the app itself rolls back a build that never boots (desktop/crates/descall-shell
+ * rollback.rs).
  */
 
 const FRESH_MS = 5 * 60 * 1000;
@@ -82,6 +83,23 @@ function isGithubDownload(url) {
   }
 }
 
+/**
+ * The installer must be an asset of the release tag tauri-release.yml publishes for this
+ * version (`desktop-v<version>`): a latest.json that names one version but points at another
+ * release (a half-moved channel, a hand edit) is refused, so the client falls through to
+ * GitHub instead of downloading a build that does not match the version it was told about.
+ */
+function releaseTagMatches(url, version) {
+  try {
+    const u = new URL(url);
+    if (u.hostname !== "github.com") return false;
+    const v = String(version).trim().replace(/^v/, "");
+    return u.pathname.includes(`/releases/download/desktop-v${v}/`);
+  } catch {
+    return false;
+  }
+}
+
 /** The latest.json shape the plugin needs; null when it is not usable. */
 function validManifest(m) {
   if (!m || typeof m !== "object" || Array.isArray(m)) return null;
@@ -93,6 +111,7 @@ function validManifest(m) {
   for (const k of keys) {
     const p = platforms[k];
     if (!p || typeof p.signature !== "string" || !p.signature.trim() || !isGithubDownload(p.url)) return null;
+    if (!releaseTagMatches(p.url, m.version)) return null;
   }
   return m;
 }
@@ -155,7 +174,6 @@ function createFeed({ fetchImpl = globalThis.fetch, now = Date.now, url = defaul
  */
 async function answer(feed, { target, arch, currentVersion }, env = process.env) {
   if (!TARGETS.has(target) || !ARCHES.has(arch) || !parseVersion(currentVersion)) return { status: 400 };
-  if (env.DESKTOP_TAURI_UPDATES_PAUSED === "1" || env.DESKTOP_TAURI_UPDATES_PAUSED === "true") return { status: 204 };
   const manifest = await feed.latest();
   if (!manifest) return { status: 503 };
   const cmp = compareVersions(manifest.version, currentVersion);
@@ -163,4 +181,4 @@ async function answer(feed, { target, arch, currentVersion }, env = process.env)
   return { status: 200, body: manifest };
 }
 
-module.exports = { createFeed, answer, compareVersions, validManifest, defaultManifestUrl, FRESH_MS, STALE_MS };
+module.exports = { createFeed, answer, compareVersions, validManifest, releaseTagMatches, parseVersion, defaultManifestUrl, FRESH_MS, STALE_MS };

@@ -150,10 +150,54 @@ impl HangWatch {
     }
 }
 
+/// The hung-page dialog, exactly as main.cjs 'unresponsive' (owner: "like Electron"): title
+/// "Descall", message `dialog.unresponsive`, detail `dialog.unresponsiveDetail`, buttons
+/// `dialog.wait` (default, also Esc / close) and `dialog.reload`. Before, the Rust shell showed
+/// the system Retry / Cancel box.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HangChoice {
+    Wait,
+    Reload,
+}
+
+/// Task dialog button ids (>= 100 so they never collide with IDOK / IDCANCEL).
+pub const HANG_WAIT_ID: i32 = 100;
+pub const HANG_RELOAD_ID: i32 = 101;
+
+/// Buttons in Electron's order (`buttons: [wait, reload]`, defaultId 0): id and i18n key.
+pub const HANG_BUTTONS: [(i32, &str); 2] = [(HANG_WAIT_ID, "dialog.wait"), (HANG_RELOAD_ID, "dialog.reload")];
+pub const HANG_DEFAULT_ID: i32 = HANG_WAIT_ID;
+
+/// What the pressed button means. Anything but Reload (Esc, the close box, a failed dialog)
+/// is Wait (Electron cancelId 0): a hung page is never reloaded without the user asking.
+pub fn hang_choice(pressed: i32) -> HangChoice {
+    if pressed == HANG_RELOAD_ID {
+        HangChoice::Reload
+    } else {
+        HangChoice::Wait
+    }
+}
+
 #[cfg(test)]
 mod tests {
     //! bootWatchdog.selftest.mjs and paintWatchdog.selftest.mjs (logic parts).
     use super::*;
+
+    #[test]
+    fn hang_dialog_is_wait_or_reload_like_electron() {
+        assert_eq!(HANG_BUTTONS[0].1, "dialog.wait");
+        assert_eq!(HANG_BUTTONS[1].1, "dialog.reload");
+        assert_eq!(HANG_DEFAULT_ID, HANG_BUTTONS[0].0);
+        assert_eq!(hang_choice(HANG_RELOAD_ID), HangChoice::Reload);
+        assert_eq!(hang_choice(HANG_WAIT_ID), HangChoice::Wait);
+        // IDCANCEL (2, Esc / close), 0 (dialog failed): wait.
+        assert_eq!(hang_choice(2), HangChoice::Wait);
+        assert_eq!(hang_choice(0), HangChoice::Wait);
+        // Every key exists in the Electron catalogs the shell reads.
+        for (_, key) in HANG_BUTTONS {
+            assert!(!crate::i18n::et_for("tr", key, &[]).contains("dialog."), "{key}");
+        }
+    }
 
     #[test]
     fn one_ask_per_hang() {
