@@ -182,6 +182,9 @@ async function taken(browser) {
   await goCat(page, 'desktop_tools');
   await openCard(page, 'command_center');
   const hint = page.locator('[data-s="command_center.clash"]');
+  // The hint renders after the shell's { ok: false } reaches the panel state; on a busy
+  // runner that can land after openCard returns (release run 47698418823 counted 0).
+  await hint.first().waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
   check(await hint.count() === 1, 'command center panel says the shortcut is not registered');
   const text = (await hint.count()) ? await hint.innerText() : '';
   check(/Ctrl\+Shift\+K/.test(text) && /kaydedilemedi/.test(text), `hint text (${text.slice(0, 140)})`);
