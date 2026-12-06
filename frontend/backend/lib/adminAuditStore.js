@@ -41,6 +41,7 @@ function cleanMeta(meta) {
   if (!meta || typeof meta !== "object") return {};
   const out = {};
   for (const [k, v] of Object.entries(meta)) {
+    if (k === "__proto__" || k === "constructor" || k === "prototype") continue;
     // Admin Token tag (token_id / token_name are ids and labels, never the secret).
     if (SECRET_KEY.test(k) && !TOKEN_TAG_KEYS.has(k)) continue;
     if (v === undefined || typeof v === "function") continue;
