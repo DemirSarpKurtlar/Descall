@@ -311,11 +311,25 @@ fn ask<R: Runtime>(window: &WebviewWindow<R>, kind: i32) {
     let win = window.clone();
     tauri::async_runtime::spawn(async move {
         let hung = kind == 2;
-        let (title, detail) = if hung {
-            (crate::state::et(&app, "dialog.unresponsive", &[]), crate::state::et(&app, "dialog.unresponsiveDetail", &[]))
-        } else {
-            (crate::state::et(&app, "dialog.openFailed", &[]), crate::state::et(&app, "dialog.openFailedDetail", &[]))
-        };
+        if hung {
+            // main.cjs 'unresponsive': "Descall", Wait (default) / Reload.
+            let message = crate::state::et(&app, "dialog.unresponsive", &[]);
+            let detail = crate::state::et(&app, "dialog.unresponsiveDetail", &[]);
+            let labels: Vec<(i32, String)> = descall_shell::watchdog::HANG_BUTTONS.iter().map(|(id, key)| (*id, crate::state::et(&app, key, &[]))).collect();
+            // Modal to the main window, as Electron's showMessageBox(mainWindow, ...).
+            #[cfg(windows)]
+            let parent = win.hwnd().map(|h| h.0 as isize).unwrap_or(0);
+            #[cfg(not(windows))]
+            let parent = 0isize;
+            let pressed = tauri::async_runtime::spawn_blocking(move || ask_hang(parent, &message, &detail, &labels)).await.unwrap_or(0);
+            ASKING.store(false, Ordering::Release);
+            if descall_shell::watchdog::hang_choice(pressed) == descall_shell::watchdog::HangChoice::Reload {
+                log::warn!("[main] user reloaded the unresponsive page");
+                reload(&win);
+            }
+            return;
+        }
+        let (title, detail) = (crate::state::et(&app, "dialog.openFailed", &[]), crate::state::et(&app, "dialog.openFailedDetail", &[]));
         let retry = tauri::async_runtime::spawn_blocking(move || ask_retry(&title, &detail)).await.unwrap_or(false);
         ASKING.store(false, Ordering::Release);
         match (kind, retry) {
@@ -328,7 +342,7 @@ fn ask<R: Runtime>(window: &WebviewWindow<R>, kind: i32) {
                 app.exit(0);
             }
             (_, true) => reload(&win),
-            // Wait (hung) or keep the window as it is.
+            // Keep the window as it is.
             (_, false) => {}
         }
     });
@@ -356,6 +370,51 @@ pub fn install_process_failed_handler<R: Runtime>(window: &WebviewWindow<R>) {
     #[cfg(not(windows))]
     {
         let _ = window;
+    }
+}
+
+/// The hung-page dialog with Electron's own buttons (main.cjs 'unresponsive': title "Descall",
+/// message + detail, Wait / Reload, Wait the default). A task dialog, since MessageBox has no
+/// custom labels; TaskDialogIndirect is looked up at run time (comctl32 v6, which Tauri's
+/// manifest selects), and a missing one answers Wait. Returns the pressed button id.
+/// Blocking; call off the UI thread.
+pub fn ask_hang(parent: isize, message: &str, detail: &str, buttons: &[(i32, String)]) -> i32 {
+    #[cfg(windows)]
+    unsafe {
+        use windows::core::{BOOL, HRESULT, PCSTR, PCWSTR};
+        use windows::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryW};
+        use windows::Win32::UI::Controls::{TASKDIALOGCONFIG, TASKDIALOG_BUTTON, TDF_ALLOW_DIALOG_CANCELLATION, TDF_POSITION_RELATIVE_TO_WINDOW, TD_WARNING_ICON};
+        type TaskDialogIndirectFn = unsafe extern "system" fn(*const TASKDIALOGCONFIG, *mut i32, *mut i32, *mut BOOL) -> HRESULT;
+        let wide = |s: &str| s.encode_utf16().chain(std::iter::once(0)).collect::<Vec<u16>>();
+        let Ok(lib) = LoadLibraryW(windows::core::w!("comctl32.dll")) else { return descall_shell::watchdog::HANG_WAIT_ID };
+        let Some(proc) = GetProcAddress(lib, PCSTR(c"TaskDialogIndirect".as_ptr().cast())) else { return descall_shell::watchdog::HANG_WAIT_ID };
+        let task_dialog: TaskDialogIndirectFn = std::mem::transmute(proc);
+        let (title, main, content) = (wide("Descall"), wide(message), wide(detail));
+        let labels: Vec<Vec<u16>> = buttons.iter().map(|(_, l)| wide(l)).collect();
+        let items: Vec<TASKDIALOG_BUTTON> = buttons.iter().zip(&labels).map(|((id, _), l)| TASKDIALOG_BUTTON { nButtonID: *id, pszButtonText: PCWSTR(l.as_ptr()) }).collect();
+        let mut config = TASKDIALOGCONFIG {
+            cbSize: std::mem::size_of::<TASKDIALOGCONFIG>() as u32,
+            hwndParent: windows::Win32::Foundation::HWND(parent as *mut core::ffi::c_void),
+            dwFlags: TDF_ALLOW_DIALOG_CANCELLATION | TDF_POSITION_RELATIVE_TO_WINDOW,
+            pszWindowTitle: PCWSTR(title.as_ptr()),
+            pszMainInstruction: PCWSTR(main.as_ptr()),
+            pszContent: PCWSTR(content.as_ptr()),
+            cButtons: items.len() as u32,
+            pButtons: items.as_ptr(),
+            nDefaultButton: descall_shell::watchdog::HANG_DEFAULT_ID,
+            ..Default::default()
+        };
+        config.Anonymous1.pszMainIcon = TD_WARNING_ICON;
+        let mut pressed = 0i32;
+        if task_dialog(&config, &mut pressed, std::ptr::null_mut(), std::ptr::null_mut()).is_err() {
+            return descall_shell::watchdog::HANG_WAIT_ID;
+        }
+        pressed
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (parent, message, detail, buttons);
+        descall_shell::watchdog::HANG_WAIT_ID
     }
 }
 
@@ -426,6 +485,44 @@ pub fn update_main_memory<R: Runtime>(app: &tauri::AppHandle<R>) {
             });
         }
     }
+}
+
+/// An admin window (admin.rs) was minimized, restored, focused or blurred: re-evaluate its
+/// memory target (descall_shell::memory_target::wanted_secondary). Same timing as the main
+/// window: Low only after LOW_AFTER_MS out of use, Normal again at once on focus. `target` is
+/// that window's own state (the event handler keeps it).
+pub fn update_secondary_memory<R: Runtime>(w: &WebviewWindow<R>, target: &std::sync::Arc<std::sync::Mutex<descall_shell::memory_target::Target>>) {
+    use descall_shell::memory_target::{Level, Step};
+    let level = secondary_memory_level(w);
+    let step = target.lock().unwrap_or_else(|e| e.into_inner()).want(level);
+    match step {
+        Step::Keep => {}
+        Step::NormalNow => {
+            log::info!("[memory] {} target normal", w.label());
+            set_memory_low(w, false);
+        }
+        Step::LowLater { gen, ms } => {
+            let w = w.clone();
+            let target = target.clone();
+            tauri::async_runtime::spawn(async move {
+                tokio::time::sleep(std::time::Duration::from_millis(ms)).await;
+                // Closed in the meantime: the getters fail and nothing is set.
+                if w.is_visible().is_err() {
+                    return;
+                }
+                let still = secondary_memory_level(&w);
+                let due = target.lock().unwrap_or_else(|e| e.into_inner()).due(gen, still);
+                if due && still == Level::Low {
+                    log::info!("[memory] {} out of use: target low", w.label());
+                    set_memory_low(&w, true);
+                }
+            });
+        }
+    }
+}
+
+fn secondary_memory_level<R: Runtime>(w: &WebviewWindow<R>) -> descall_shell::memory_target::Level {
+    descall_shell::memory_target::wanted_secondary(w.is_focused().unwrap_or(true), w.is_visible().unwrap_or(true), w.is_minimized().unwrap_or(false))
 }
 
 fn main_memory_level<R: Runtime>(app: &tauri::AppHandle<R>, w: &WebviewWindow<R>) -> descall_shell::memory_target::Level {

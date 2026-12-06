@@ -16,6 +16,8 @@ mod jump_list;
 mod logging;
 mod migration;
 mod platform;
+mod plugin_guard;
+mod power;
 mod premium;
 mod premium_hooks;
 #[cfg(windows)]
@@ -27,6 +29,7 @@ mod taskbar;
 mod tls;
 mod tray;
 mod tray_menu;
+mod update_watch;
 mod webview;
 
 use std::sync::OnceLock;
@@ -37,7 +40,11 @@ use tauri::{AppHandle, Manager, RunEvent, WebviewUrl, WebviewWindowBuilder};
 /// Electron main.cjs appendSwitch list, as WebView2 browser arguments. Tauri's own defaults
 /// (msWebOOUI,msPdfOOUI,msSmartScreenProtection) must be repeated when overriding, and every
 /// window must pass the same string (one WebView2 environment).
-pub const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,CalculateNativeWinOcclusion \
+/// SpareRendererForSitePerProcess (RAM, not in Electron): Chromium keeps one idle renderer
+/// process warm for the next new window; the app is one origin with a handful of windows, so
+/// that process (tens of MB) mostly waits. A new window (notification card, admin panel) starts
+/// its renderer when it opens instead.
+pub const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,CalculateNativeWinOcclusion,SpareRendererForSitePerProcess \
 --autoplay-policy=no-user-gesture-required --disable-renderer-backgrounding \
 --disable-background-timer-throttling --disable-backgrounding-occluded-windows";
 
@@ -97,6 +104,14 @@ fn install_panic_hook() {
 
 fn main() {
     state::mark_main_thread();
+    let argv: Vec<String> = std::env::args().collect();
+    // The update roll back watcher (update_watch.rs): a copy of the previous build that only
+    // watches the install, never a second app (no Tauri, no single-instance, no window).
+    if let Some(pending) = descall_shell::rollback::watch_arg(&argv) {
+        logging::init();
+        update_watch::run_watch(&pending);
+        return;
+    }
     // Before any HTTP client exists (crash reports, the updater plugin, Descall+): reqwest is
     // built without a provider and panics if none is installed (crate::tls).
     tls::install_crypto_provider();
@@ -107,7 +122,6 @@ fn main() {
     install_panic_hook();
     // Native crashes (no panic) leave the same crash file and a main.log line (errors.rs).
     errors::install_native_crash_filter();
-    let argv: Vec<String> = std::env::args().collect();
     // Started by DescallMigrator (--migrated --migration-id <id>): health "started".
     migration::begin(&argv);
 
@@ -118,14 +132,15 @@ fn main() {
             if let Some(url) = descall_shell::deep_link::from_args(&argv) {
                 state::deliver_deep_link(app, url);
             }
+            jump_list::deliver(app, &argv); // taskbar jump list entry
             state::request_show(app);
         }))
-        .plugin(tauri_plugin_deep_link::init())
-        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
-        .plugin(tauri_plugin_notification::init())
-        .plugin(tauri_plugin_clipboard_manager::init())
-        .plugin(tauri_plugin_updater::Builder::new().build())
-        .plugin(tauri_plugin_opener::init())
+        .plugin(plugin_guard::Guarded(tauri_plugin_deep_link::init()))
+        .plugin(plugin_guard::Guarded(tauri_plugin_global_shortcut::Builder::new().build()))
+        .plugin(plugin_guard::Guarded(tauri_plugin_notification::init()))
+        .plugin(plugin_guard::Guarded(tauri_plugin_clipboard_manager::init()))
+        .plugin(plugin_guard::Guarded(tauri_plugin_updater::Builder::new().build()))
+        .plugin(plugin_guard::Guarded(tauri_plugin_opener::init()))
         // Descall+ (src/premium): after the import plugin, so its settings store opens on the
         // files the one-time Electron import just wrote.
         .plugin(boot::import_plugin())
@@ -157,6 +172,8 @@ fn main() {
             if let Some(url) = descall_shell::deep_link::from_args(&argv) {
                 *state::shell(&handle).deep_link.lock().unwrap() = Some(url);
             }
+            // Started from a taskbar jump list entry: the page takes the task once it runs.
+            jump_list::note_cold_start(&argv);
             state::init_locale(&handle);
             tray_menu::load_snooze(&handle);
 
@@ -226,6 +243,9 @@ fn main() {
                         boot::arm_paint_watchdog(&w);
                     }
                     PageLoadEvent::Finished => {
+                        // This build is up (Electron's boot-ok, here once the page loaded): the
+                        // update watcher of the install that started it stands down.
+                        update_watch::write_boot_ok(&load_app);
                         if !state::shell(&load_app).boot.lock().unwrap().mounted && launch.action == descall_shell::launch::StartAction::Show && !w.is_visible().unwrap_or(false) {
                             state::show_main(&load_app);
                         }
@@ -289,13 +309,14 @@ fn main() {
                     let electron = handle.path().data_dir().ok().map(|d| d.join(descall_migrate::paths::ELECTRON_USER_DATA));
                     platform::ensure_autostart(&dir, electron.as_deref(), migration::migration_id().is_some());
                 }
-                // No shell jump list: drop the one an Electron install left under the same
-                // AUMID (stale tasks, recent DM names). Background thread, best effort.
-                jump_list::clear_stale();
             }
             migration::cleanup_on_start(&handle);
+            update_watch::cleanup_on_start(&handle);
             boot::watch_reduced_transparency(&handle);
             commands::updates::schedule_background_checks(&handle, launch);
+            // Wake / unlock update checks, lock = install moment, shutdown = page unload
+            // (Electron powerMonitor + session-end).
+            power::start(&handle);
             Ok(())
         })
         .invoke_handler(guarded(tauri::generate_handler![
@@ -352,6 +373,8 @@ fn main() {
             tray_menu::tray_set_state,
             tray_menu::tray_menu_state,
             tray_menu::tray_menu_act,
+            jump_list::jumplist_set,
+            jump_list::jumplist_take,
         ]))
         .build(assets::with_nested_routes(tauri::generate_context!()))
         .expect("Descall failed to start");

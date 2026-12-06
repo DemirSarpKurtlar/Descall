@@ -14,6 +14,8 @@ tauri-build = { version = "2.7", features = [] }
 
 [dependencies]
 tauri = { version = "2.12", features = ["tray-icon", "image-png", "devtools"] } # devtools: support opt-in only (webview::devtools_allowed)
+# InitializationScript for plugin_guard.rs (the Plugin trait names it; tauri does not re-export it).
+tauri-runtime = "2.12"
 tauri-plugin-single-instance = "2.5"
 tauri-plugin-deep-link = "2.6"
 tauri-plugin-global-shortcut = "2.4"
@@ -71,6 +73,10 @@ windows = { workspace = true, features = [
   "Win32_UI_Notifications",
   "Win32_Media_MediaFoundation",
   "Win32_System_Variant",
+  # Taskbar jump list (jump_list.rs): PKEY_Title, PROPVARIANT, IPropertyStore.
+  "Win32_Storage_EnhancedStorage",
+  "Win32_System_Com_StructuredStorage",
+  "Win32_UI_Shell_PropertiesSystem",
   "Win32_Graphics_Dxgi_Common",
 ] }
 windows-core.workspace = true

@@ -108,6 +108,25 @@ pub fn allowed(label: &str, command: &str) -> bool {
     commands_for(class_of(label)).is_none_or(|list| list.contains(&command))
 }
 
+/// Second check for the commands of the plugins the app registers (app/src-tauri/src/
+/// plugin_guard.rs wraps them): Tauri checks plugin commands against the capabilities only
+/// (window label + "local origin", which ignores the port), never through the app's own
+/// guard. This is the same grant as capabilities/default.json, per window class: the app and
+/// admin windows may use web notifications and open links (opener `open_url`); the shell's
+/// pages and unknown windows none; nobody reaches the clipboard, global shortcut, updater or
+/// deep link plugins from a page (the shell drives those natively). Tauri's core plugins
+/// (events, window buttons, dragging) are built in and cannot be wrapped: capabilities only.
+pub fn plugin_allowed(label: &str, plugin: &str, command: &str) -> bool {
+    match class_of(label) {
+        WindowClass::App | WindowClass::Admin => match plugin {
+            "notification" => true,
+            "opener" => command == "open_url",
+            _ => false,
+        },
+        _ => false,
+    }
+}
+
 /// Navigation guard of the shell's own pages (notification capsules, voice overlay): they
 /// never leave descall-shell (a link in a notification must not load a web page in an
 /// always-on-top, frameless window).
@@ -374,7 +393,7 @@ mod tests {
         // Admin mode of electron-api-shim.js: every command it can still reach is allowed.
         let shim = include_str!("../../../app/shim/electron-api-shim.js");
         for cmd in invoked(shim) {
-            if !["clipboard_read_image", "updates_check", "updates_restart", "download_file", "screen_sources", "processes_scan", "overlay_show", "overlay_hide", "overlay_update", "tray_set_state", "screen_share_stop", "deep_link_take", "passkey_available", "passkey_create", "passkey_get", "passkey_cancel"].contains(&cmd.as_str()) {
+            if !["clipboard_read_image", "updates_check", "updates_restart", "download_file", "screen_sources", "processes_scan", "overlay_show", "overlay_hide", "overlay_update", "tray_set_state", "screen_share_stop", "deep_link_take", "jumplist_set", "jumplist_take", "passkey_available", "passkey_create", "passkey_get", "passkey_cancel"].contains(&cmd.as_str()) {
                 assert!(allowed("admin", &cmd), "admin shim calls {cmd}");
             }
         }
@@ -539,6 +558,46 @@ mod capability_tests {
         }
     }
 
+    /// The app's own second check on plugin commands (plugin_guard.rs) grants exactly what the
+    /// capabilities grant for the wrappable plugins, and every plugin with commands is wrapped.
+    #[test]
+    fn plugin_guard_matches_the_capabilities() {
+        use super::plugin_allowed;
+        let labels = ["main", "popout-1", "acct-u1", "pip", "sidebar", "admin", "signup-stats", "notif-1", "overlay", "overlay-2", "hud-voice_hud", "widget-cpu", "launcher", "tray-menu", "devtools", "evil"];
+        let cases: [(&str, &str); 9] = [
+            ("notification", "notify"),
+            ("notification", "is_permission_granted"),
+            ("opener", "open_url"),
+            ("opener", "open_path"),
+            ("opener", "reveal_item_in_dir"),
+            ("clipboard-manager", "read_text"),
+            ("global-shortcut", "register"),
+            ("updater", "check"),
+            ("deep-link", "get_current"),
+        ];
+        for label in labels {
+            let g = granted(label);
+            for (plugin, cmd) in cases {
+                let caps_allow = match plugin {
+                    // notification:default = the plugin's whole default set.
+                    "notification" => g.iter().any(|p| p == "notification:default"),
+                    _ => g.contains(&permission_for(plugin, cmd)),
+                };
+                assert_eq!(plugin_allowed(label, plugin, cmd), caps_allow, "{label}: plugin:{plugin}|{cmd}");
+            }
+        }
+        let main = include_str!("../../../app/src-tauri/src/main.rs");
+        for p in ["tauri_plugin_notification::init()", "tauri_plugin_opener::init()", "tauri_plugin_clipboard_manager::init()", "tauri_plugin_global_shortcut::Builder::new().build()", "tauri_plugin_updater::Builder::new().build()", "tauri_plugin_deep_link::init()"] {
+            assert!(main.contains(&format!("plugin_guard::Guarded({p})")), "{p} goes through plugin_guard::Guarded");
+        }
+        let guard = include_str!("../../../app/src-tauri/src/plugin_guard.rs");
+        let ext = &guard[guard.find("fn extend_api").expect("extend_api")..];
+        let check = ext.find("plugin_allowed(").expect("policy check");
+        let origin = ext.find("origin_allows_ipc(").expect("origin check");
+        let inner = ext.find("self.0.extend_api(invoke)").expect("inner handler");
+        assert!(check < inner && origin < inner, "both checks run before the plugin");
+    }
+
     /// Every window that runs the app (main, admin, pop-outs, account windows) gets the native
     /// browser guards (no WebView2 menu, no Reload / Back / Print / Save accelerators).
     #[test]
@@ -600,6 +659,12 @@ mod capability_tests {
         }
         for keep in ["msWebOOUI", "msPdfOOUI", "msSmartScreenProtection"] {
             assert!(args.contains(keep), "Tauri's default --disable-features={keep} is repeated");
+        }
+        // RAM: no idle spare renderer kept warm, no occlusion tracking (one --disable-features
+        // switch: a second one would replace the first).
+        assert_eq!(args.matches("--disable-features=").count(), 1);
+        for off in ["CalculateNativeWinOcclusion", "SpareRendererForSitePerProcess"] {
+            assert!(args.contains(off), "--disable-features carries {off}");
         }
         for (file, src) in [
             ("main.rs", main),

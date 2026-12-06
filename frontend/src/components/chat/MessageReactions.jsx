@@ -1,12 +1,38 @@
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useState, useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import ReactionBurstPop, { BURST_LIFETIME_MS, burstChipClass } from "./ReactionBurstPop.jsx";
 import { Smile, X } from "../ui/Icon.jsx";
 import { useT } from "../../context/LocaleContext";
 import ReactionEmoji from "./expressions/ReactionEmoji.jsx";
 import { ServerEmojiSections } from "./expressions/ExpressionPicker.jsx";
+import OverlayPortal from "../ui/OverlayPortal.jsx";
+import { placeReactionPicker } from "../../lib/reactionPickerPlacement.js";
 
 const COMMON_EMOJIS = ["👍", "❤️", "😂", "😮", "😢", "🎉", "🔥", "👏", "🤔", "👎"];
+
+/** Visible area of the message list around `el` (its scroll container), or the window. */
+function visibleColumn(el) {
+  const win = { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
+  for (let n = el?.parentElement; n && n !== document.body; n = n.parentElement) {
+    if (/(auto|scroll)/.test(getComputedStyle(n).overflowY) && n.scrollHeight > n.clientHeight) {
+      const r = n.getBoundingClientRect();
+      return {
+        left: Math.max(r.left, 0),
+        top: Math.max(r.top, 0),
+        right: Math.min(r.right, win.right),
+        bottom: Math.min(r.bottom, win.bottom),
+      };
+    }
+  }
+  return win;
+}
+
+/** What covers the top of the chat: the floating header pills and the desktop title bar. */
+function headerObstacles() {
+  return [...document.querySelectorAll(".chat-top-chrome .header-left, .chat-top-chrome .header-right, .titlebar")]
+    .map((n) => n.getBoundingClientRect())
+    .filter((r) => r.width > 0 && r.height > 0);
+}
 
 
 export default function MessageReactions({
@@ -28,10 +54,45 @@ export default function MessageReactions({
   const [showPicker, setShowPicker] = useState(false);
   const [localReactions, setLocalReactions] = useState(reactions);
   const [burst, setBurst] = useState(null);
+  const addBtnRef = useRef(null);
+  const pickerRef = useRef(null);
+  const [pickerPos, setPickerPos] = useState(null);
 
   useEffect(() => {
     setLocalReactions(reactions);
   }, [reactions]);
+
+  // The picker is a portal on <body> (never under the conversation header): placed next to
+  // the smiley, re-placed while the window resizes or the list scrolls.
+  useLayoutEffect(() => {
+    if (!showPicker) {
+      setPickerPos(null);
+      return undefined;
+    }
+    const place = () => {
+      const btn = addBtnRef.current;
+      const picker = pickerRef.current;
+      if (!btn || !picker) return;
+      const a = btn.getBoundingClientRect();
+      setPickerPos(placeReactionPicker({
+        anchor: a,
+        size: { width: picker.offsetWidth, height: picker.offsetHeight },
+        clip: visibleColumn(btn),
+        obstacles: headerObstacles(),
+      }));
+    };
+    place();
+    // Server emoji sections load after the picker opens and make it taller.
+    const ro = typeof ResizeObserver === "function" && pickerRef.current ? new ResizeObserver(place) : null;
+    if (ro) ro.observe(pickerRef.current);
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [showPicker]);
 
   const source = typeof onToggle === "function" ? reactions : localReactions;
   const groupedReactions = (Array.isArray(source) ? source : []).reduce((acc, reaction) => {
@@ -153,8 +214,9 @@ export default function MessageReactions({
         ))}
       </div>
 
-      <div className="reaction-add-wrapper">
+      <div className={`reaction-add-wrapper${showPicker ? " is-picker-open" : ""}`}>
         <motion.button
+          ref={addBtnRef}
           className="reaction-add-btn"
           onClick={() => setShowPicker(!showPicker)}
           whileHover={{ scale: 1.1 }}
@@ -164,21 +226,27 @@ export default function MessageReactions({
           <Smile size={16} />
         </motion.button>
 
+        <OverlayPortal>
         <AnimatePresence>
           {showPicker && (
             <>
               <motion.div
-                className="reaction-picker-backdrop"
+                className="reaction-picker-backdrop is-portaled"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 onClick={() => setShowPicker(false)}
               />
               <motion.div
-                className="reaction-picker"
-                initial={{ opacity: 0, scale: 0.8, y: 10 }}
+                ref={pickerRef}
+                className="reaction-picker is-portaled"
+                data-side={pickerPos?.side || "above"}
+                style={pickerPos
+                  ? { left: pickerPos.left, top: pickerPos.top, transformOrigin: pickerPos.side === "below" ? "top left" : "bottom left" }
+                  : { left: 0, top: 0, visibility: "hidden" }}
+                initial={{ opacity: 0, scale: 0.8, y: pickerPos?.side === "below" ? -10 : 10 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.8, y: 10 }}
+                exit={{ opacity: 0, scale: 0.8, y: pickerPos?.side === "below" ? -10 : 10 }}
               >
                 <div className="reaction-picker-header">
                   <span>{t("Add Reaction")}</span>
@@ -204,6 +272,7 @@ export default function MessageReactions({
             </>
           )}
         </AnimatePresence>
+        </OverlayPortal>
       </div>
     </div>
   );

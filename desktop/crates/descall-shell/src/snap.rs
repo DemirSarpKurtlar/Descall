@@ -16,9 +16,11 @@
 /// First Windows 11 build: Windows 10 has no snap layout flyout, so no input sink there.
 pub const WINDOWS_11_BUILD: u32 = 22000;
 
-/// Support kill switch in the app data folder (like devtools-enabled): with this file the
-/// maximize button is plain page content again.
-pub const DISABLE_FILE: &str = "snap-layouts-disabled";
+/// Opt-in file in the app data folder (like devtools-enabled). Electron has no Snap layouts
+/// flyout on its maximize button and the owner's rule for the Rust shell is "behave exactly
+/// like Electron": the sink is OFF by default (the button keeps its own tooltip, as in
+/// Electron) and only this file turns it on. The code stays for a later decision.
+pub const ENABLE_FILE: &str = "snap-layouts-enabled";
 
 /// Largest sink the shell accepts, in physical pixels. A caption button is 46 x 32 CSS px; at
 /// 200 % zoom on a 300 % screen that is 276 x 192. Anything bigger is not a maximize button
@@ -76,9 +78,9 @@ pub fn to_physical(r: &CssRect, client_w: i32, client_h: i32) -> Option<PxRect> 
     Some(px)
 }
 
-/// The sink is used on Windows 11 unless support turned it off.
-pub fn sink_enabled(windows_build: Option<u32>, disabled_file: bool) -> bool {
-    !disabled_file && windows_build.is_some_and(|b| b >= WINDOWS_11_BUILD)
+/// The sink is used on Windows 11 only with the [`ENABLE_FILE`] opt-in (Electron: no flyout).
+pub fn sink_enabled(windows_build: Option<u32>, enable_file: bool) -> bool {
+    enable_file && windows_build.is_some_and(|b| b >= WINDOWS_11_BUILD)
 }
 
 /// "CurrentBuildNumber" from HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion.
@@ -183,6 +185,25 @@ pub fn step(visual: Visual, ev: Pointer) -> (Visual, Option<Action>) {
     }
 }
 
+/// Window state for a snapped window (Electron windowState.cjs saved `getNormalBounds()`).
+///
+/// A window docked with Snap (Win+Left, drag to an edge, a snap layout) is "normal" to the
+/// shell, so the window's current rectangle is the docked one, and the next start opened at
+/// half the screen. Windows keeps the size before the snap as the placement's normal rect
+/// (GetWindowPlacement rcNormalPosition), which is what Electron's getNormalBounds returned.
+/// That rect is in workspace coordinates (relative to the monitor's work area, so a taskbar on
+/// the left or at the top shifts it): `work_offset` = work area minus monitor origin.
+/// `frame` = outer size minus inner size (the saved width / height are the inner size).
+/// Returns (x, y, inner width, inner height) in physical screen pixels, None for an empty rect.
+pub fn normal_bounds(normal: (i32, i32, i32, i32), work_offset: (i32, i32), frame: (i32, i32)) -> Option<(i32, i32, u32, u32)> {
+    let (l, t, r, b) = normal;
+    let (w, h) = (r - l - frame.0, b - t - frame.1);
+    if w <= 0 || h <= 0 {
+        return None;
+    }
+    Some((l + work_offset.0, t + work_offset.1, w as u32, h as u32))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -225,12 +246,13 @@ mod tests {
     }
 
     #[test]
-    fn only_windows_11_and_not_when_turned_off() {
-        assert!(sink_enabled(Some(22000), false));
-        assert!(sink_enabled(Some(26100), false));
-        assert!(!sink_enabled(Some(19045), false), "Windows 10 has no flyout");
-        assert!(!sink_enabled(None, false), "unknown build: leave the button to the page");
-        assert!(!sink_enabled(Some(26100), true), "support kill switch");
+    fn off_by_default_like_electron_and_windows_11_only() {
+        assert!(!sink_enabled(Some(22000), false), "Electron has no Snap flyout: off by default");
+        assert!(!sink_enabled(Some(26100), false));
+        assert!(sink_enabled(Some(22000), true), "opt-in file");
+        assert!(sink_enabled(Some(26100), true));
+        assert!(!sink_enabled(Some(19045), true), "Windows 10 has no flyout");
+        assert!(!sink_enabled(None, true), "unknown build: leave the button to the page");
         assert_eq!(parse_build(" 26100 "), Some(26100));
         assert_eq!(parse_build("x"), None);
     }
@@ -289,5 +311,16 @@ mod tests {
         let closed: Vec<MenuItem> = menu_items_closed().iter().map(|(i, _)| *i).collect();
         let opened: Vec<MenuItem> = menu_items_open(false).iter().map(|(i, _)| *i).collect();
         assert_eq!(closed, opened, "every item the open menu sets is reset");
+    }
+
+    #[test]
+    fn snapped_window_saves_the_size_before_the_snap() {
+        // Taskbar at the bottom: workspace = screen.
+        assert_eq!(normal_bounds((100, 80, 1380, 880), (0, 0), (0, 0)), Some((100, 80, 1280, 800)));
+        // Taskbar on the left (48 px): rcNormalPosition is relative to the work area.
+        assert_eq!(normal_bounds((100, 80, 1380, 880), (48, 0), (0, 0)), Some((148, 80, 1280, 800)));
+        // Outer frame (resize borders) is not part of the saved inner size.
+        assert_eq!(normal_bounds((0, 0, 1296, 808), (0, 0), (16, 8)), Some((0, 0, 1280, 800)));
+        assert_eq!(normal_bounds((10, 10, 10, 50), (0, 0), (0, 0)), None);
     }
 }

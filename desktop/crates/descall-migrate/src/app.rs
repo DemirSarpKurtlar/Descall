@@ -190,7 +190,8 @@ fn clean_local_storage(mut m: std::collections::BTreeMap<String, String>) -> std
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AuthCheck {
     Ok,
-    /// The server refused the token: the user would be signed out, so roll back.
+    /// The server refused the token (401 / 403): the app finishes the move signed out (owner
+    /// decision, 22 Nov report: never a rollback loop for a dead session; the user signs in).
     Rejected,
     /// No answer or a server error: try again until the migrator's timeout decides.
     Retry,

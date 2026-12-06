@@ -8,6 +8,7 @@
  *   openSettings -> /settings, mute / deafen -> the call's own toggles.
  * Only desktop shells have electronAPI.setTrayState; everywhere else this does nothing.
  */
+import { premiumBridge } from "../lib/desktopShell.js";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { resolveDisplayName } from "../lib/userProfile.js";
 import { isMacPlatform } from "../lib/shortcuts.js";
@@ -51,7 +52,7 @@ function useGlobalMuteBindings() {
       return undefined;
     }
     let live = true;
-    window.descallPremium?.invoke?.("premium:global_mute:status")
+    premiumBridge()?.invoke?.("premium:global_mute:status")
       .then((r) => { if (live) setBindings(r?.hotkeys?.bindings || {}); })
       .catch(() => {});
     return () => { live = false; };

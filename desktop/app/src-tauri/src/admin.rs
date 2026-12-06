@@ -163,11 +163,19 @@ fn open<R: Runtime>(app: &AppHandle<R>, url: &tauri::Url) {
             // No browser menu / Reload / Back / Print in the admin windows either (main.rs).
             crate::webview::install_browser_guards(&win);
             let w2 = win.clone();
-            win.on_window_event(move |e| {
-                if let tauri::WindowEvent::Resized(_) = e {
+            // WebView2 memory target: Low after 30 s minimized or out of focus, Normal on focus
+            // (webview::update_secondary_memory). The page keeps running either way.
+            let memory = std::sync::Arc::new(std::sync::Mutex::new(descall_shell::memory_target::Target::default()));
+            win.on_window_event(move |e| match e {
+                tauri::WindowEvent::Resized(_) => {
                     use tauri::Emitter;
                     let _ = w2.emit_to(w2.label(), "window:maximized", w2.is_maximized().unwrap_or(false));
+                    // Minimize / restore arrive as a resize.
+                    crate::webview::update_secondary_memory(&w2, &memory);
                 }
+                tauri::WindowEvent::Focused(_) => crate::webview::update_secondary_memory(&w2, &memory),
+                tauri::WindowEvent::Destroyed => log::info!("[admin] {} closed: its webview is released", w2.label()),
+                _ => {}
             });
         }
         Err(e) => log::error!("[admin] could not open {label}: {e}"),
@@ -185,6 +193,18 @@ mod tests {
         assert_eq!(spec("/admin/signup-stats").map(|s| s.0), Some("signup-stats"));
         assert_eq!(spec("/admin").map(|s| s.0), None);
         assert_eq!(spec("/").map(|s| s.0), None);
+    }
+
+    #[test]
+    fn admin_windows_trim_out_of_use_and_free_on_close() {
+        let admin = include_str!("admin.rs");
+        let ev = &admin[admin.find("win.on_window_event(move |e| match e {").expect("admin window events")..];
+        let ev = &ev[..ev.find("});").unwrap()];
+        assert!(ev.contains("WindowEvent::Focused(_) => crate::webview::update_secondary_memory(&w2, &memory)"), "focus / blur re-evaluate the memory target");
+        assert!(ev[..ev.find("WindowEvent::Focused").unwrap()].contains("update_secondary_memory(&w2, &memory)"), "minimize / restore (a resize) too");
+        let close = include_str!("commands/window.rs");
+        let close = &close[close.find("pub async fn window_close").unwrap()..];
+        assert!(close[..300].contains("\"admin\" | \"signup-stats\"") && close[..300].contains("window.destroy()"), "the admin windows are destroyed on close");
     }
 
     #[test]

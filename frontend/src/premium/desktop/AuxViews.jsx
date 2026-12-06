@@ -3,6 +3,7 @@
  * (picture-in-picture) window and the desktop sidebar. Call state and actions come from
  * desktopBus (useElectronOverlay publishes them), app lists from usePremiumAppSnapshot.
  */
+import { premiumBridge } from "../../lib/desktopShell.js";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useT } from "../../context/LocaleContext";
 import { Mic, MicOff, Headphones, HeadphoneOff, PhoneOff, X, Pin, PinOff, ExternalLink } from "../../components/ui/Icon.jsx";
@@ -10,7 +11,7 @@ import { DescallMark } from "../../components/social/AdminBadge.jsx";
 import { appAction, appSlot, callSlot, runCallAction } from "./desktopBus.js";
 import { hasPremiumFeature } from "../premiumStore.js";
 
-const bridge = () => (typeof window !== "undefined" ? window.descallPremium : null);
+const bridge = () => premiumBridge();
 
 export function useCall() {
   return useSyncExternalStore(callSlot.subscribe, callSlot.get, callSlot.get);

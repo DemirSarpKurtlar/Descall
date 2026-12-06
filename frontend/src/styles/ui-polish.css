@@ -201,6 +201,15 @@ html.glass-desktop body.electron-app .toast-stack {
   box-shadow: var(--shadow-xl);
 }
 
+/* Rendered on <body> (MessageReactions, lib/reactionPickerPlacement.js): placed next to the
+   smiley with inline left / top, never under the conversation header. */
+.reaction-picker-backdrop.is-portaled { z-index: calc(var(--z-popover, 12000) - 1); }
+.reaction-picker.is-portaled {
+  position: fixed;
+  bottom: auto;
+  z-index: var(--z-popover, 12000);
+}
+
 .reaction-picker-header {
   display: flex;
   align-items: center;

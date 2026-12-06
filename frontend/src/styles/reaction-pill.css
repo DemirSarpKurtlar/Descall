@@ -98,7 +98,7 @@
 }
 
 @media (hover: hover) {
-  :root:root:root .message-bubble:not(:hover):not(.menu-open) > .message-reactions .reaction-add-wrapper:not(:has(.reaction-picker)) {
+  :root:root:root .message-bubble:not(:hover):not(.menu-open) > .message-reactions .reaction-add-wrapper:not(:has(.reaction-picker)):not(.is-picker-open) {
     display: none;
   }
 }

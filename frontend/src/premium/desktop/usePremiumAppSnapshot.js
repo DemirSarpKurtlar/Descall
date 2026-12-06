@@ -4,12 +4,13 @@
  * actions the windows and the tray may run. Electron only; a no-op elsewhere.
  * Cheap on purpose: the work runs only when its inputs change, lists are capped at 40.
  */
+import { premiumBridge } from "../../lib/desktopShell.js";
 import { useEffect, useMemo } from "react";
 import { getPresenceStatus } from "../../lib/presence.js";
 import { resolveAvatarUrl, resolveDisplayName } from "../../lib/userProfile.js";
 import { publishAppState, setAppActions } from "./desktopBus.js";
 
-const isElectron = typeof window !== "undefined" && Boolean(window.descallPremium);
+const isElectron = Boolean(premiumBridge());
 const CAP = 40;
 
 function sum(map) {

@@ -478,8 +478,8 @@ pub async fn notification_show<R: Runtime>(app: AppHandle<R>, window: WebviewWin
     let _ = show_capsule_from(&app, &source, &title, &options, None);
 }
 
-/// The taskbar button flashes a few times for a mention, a DM or a call while Descall is
-/// open but not in front (Electron never flashed). Hidden to the tray there is no button.
+/// Taskbar flash, off for every type like Electron (descall_shell::notif::flashes_taskbar).
+/// Hidden to the tray there is no button anyway.
 fn flash_taskbar<R: Runtime>(w: &WebviewWindow<R>, data_type: &str) {
     if !notif::flashes_taskbar(data_type) {
         return;

@@ -187,7 +187,10 @@ const deferred = () => { let resolve; const promise = new Promise((r) => { resol
   assert.match(boot, /let _ = win\.hide\(\);\s*background_notice_once\(app\);/);
   assert.match(boot, /const BACKGROUND_NOTICE: &str = "background-notice-shown";/);
   // Window state: the physical corner is saved and wins on restore.
-  assert.match(boot, /v\["px"\] = json!\(p\.x\);\s*v\["py"\] = json!\(p\.y\);/);
+  assert.match(boot, /v\["px"\] = json!\(px\);\s*v\["py"\] = json!\(py\);/);
+  // A window docked with Snap saves the size before the snap (Electron getNormalBounds).
+  assert.match(boot, /let bounds = normal_placement\(w\)\.or_else\(/);
+  assert.match(boot, /GetWindowPlacement\(hwnd, &mut wp\)/);
   assert.match(main, /if let Some\(\(x, y\)\) = ws\.physical \{\s*let _ = w\.set_position\(tauri::PhysicalPosition::new\(x, y\)\);/);
   // Admin windows: browser guards, links to the default browser, fitted and centred.
   assert.match(admin, /crate::webview::install_browser_guards\(&win\);/, "admin windows have no browser menu / reload keys");

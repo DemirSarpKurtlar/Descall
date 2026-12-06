@@ -1,3 +1,4 @@
+import { premiumBridge } from "../../lib/desktopShell.js";
 import { useFeatureSettings } from "../featureSettings.js";
 import { useT } from "../../context/localeContextInstance";
 import { isDesktopApp } from "../ui/PremiumAudioKit.jsx";
@@ -18,7 +19,7 @@ export function Panel() {
   const accel = custom?.bindings?.quick_launcher ?? DEFAULT_BINDINGS.quick_launcher;
   usePublish("quick_launcher.accel", accel);
   if (!isDesktopApp()) return <DesktopOnlyHint t={t} />;
-  const open = () => window.descallPremium?.invoke("premium:launcher:open").catch(() => {});
+  const open = () => premiumBridge()?.invoke("premium:launcher:open").catch(() => {});
   return (
     <Group title={t("premiumAudio.launcher.title")}>
       <Note ds={ds("hint")}>{t("premiumAudio.launcher.hint")}</Note>

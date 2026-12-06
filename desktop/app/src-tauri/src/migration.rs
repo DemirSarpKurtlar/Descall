@@ -189,7 +189,15 @@ async fn check_session<R: Runtime>(app: AppHandle<R>, key: String) {
         let status = client.get(AUTH_ME_URL).bearer_auth(token).send().await.map(|r| r.status().as_u16()).unwrap_or(0);
         match descall_migrate::app::auth_check(status) {
             AuthCheck::Ok => return ready(&app, false),
-            AuthCheck::Rejected => return fail(codes::AUTH_REJECTED),
+            // The server refused the imported session (expired, revoked): Electron has no such
+            // case, and the owner chose the conservative end: the move finishes signed out (the
+            // page's own boot check signs out on the same 401 / 403 and shows the sign-in), so
+            // the user just signs in again. Rolling back to Electron with the same dead token
+            // would only repeat the move on the next attempt.
+            AuthCheck::Rejected => {
+                log::warn!("[migration] auth check: {status}, the session was refused; finishing signed out");
+                return ready(&app, true);
+            }
             AuthCheck::Retry => log::info!("[migration] auth check: {status}, retrying"),
         }
         tokio::time::sleep(std::time::Duration::from_secs(AUTH_RETRY_SECS)).await;
@@ -409,6 +417,18 @@ mod tests {
         let missing = &missing[..missing.find("seen = true;").unwrap()];
         assert!(missing.find("if seen {").unwrap() < missing.find("return ready(&app, true);").unwrap());
         assert!(missing.contains("fail(codes::AUTH_REJECTED);"), "never there: the import failed");
+    }
+
+    /// 401 / 403 for the imported session finishes the move signed out (owner decision), never
+    /// a rollback to Electron.
+    #[test]
+    fn refused_session_finishes_signed_out() {
+        let src = include_str!("migration.rs");
+        let body = &src[src.find("async fn check_session").unwrap()..src.find("// ---- outcome reports").unwrap()];
+        let arm = &body[body.find("AuthCheck::Rejected =>").unwrap()..];
+        let arm = &arm[..arm.find("AuthCheck::Retry").unwrap()];
+        assert!(arm.contains("return ready(&app, true);"), "{arm}");
+        assert!(!arm.contains("fail("), "no rollback for a refused session");
     }
 
     #[test]
