@@ -1,3 +1,4 @@
+import { premiumBridge } from "../../lib/desktopShell.js";
 import { useCallback, useEffect, useState } from "react";
 import { useFeatureSettings } from "../featureSettings.js";
 import { useT } from "../../context/localeContextInstance";
@@ -14,7 +15,7 @@ const ds = (s) => `${key}.${s}`;
 const ICON = { toggle_mute: "micOff", toggle_deafen: "head", push_to_talk: "mouse", quick_launcher: "command", volume_up: "vol", volume_down: "volOff" };
 
 function bridge() {
-  return typeof window !== "undefined" ? window.descallPremium : null;
+  return premiumBridge();
 }
 
 export function Panel() {

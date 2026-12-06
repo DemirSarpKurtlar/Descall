@@ -12,6 +12,7 @@
  *
  * With no membership every listener is a no-op and nothing polls.
  */
+import { premiumBridge } from "../lib/desktopShell.js";
 import { useEffect, useRef } from "react";
 import { t } from "../i18n/runtime.js";
 import { authedRequest } from "../api/authedHttp";
@@ -31,7 +32,7 @@ import { mirrorFocusToMain, premiumSoundAllowed, setDeferredFlusher, setFocus, s
 const CALL_CUES = CALL_OUTPUT_TYPES;
 
 function bridge() {
-  return typeof window !== "undefined" ? window.descallPremium || null : null;
+  return premiumBridge();
 }
 
 /** Apply a mic preset (built-in or saved): capture settings + gain. */

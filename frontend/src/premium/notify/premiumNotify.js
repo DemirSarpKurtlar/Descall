@@ -8,6 +8,7 @@
  * Works on web and desktop; game detection (smart game notifications) exists
  * only in the desktop app (activity scan), so that part is desktop-only.
  */
+import { premiumBridge } from "../../lib/desktopShell.js";
 import { getFeatureSettings, onFeatureSettings, setFeatureSettings } from "../featureSettings.js";
 import { hasPremiumFeature } from "../premiumStore.js";
 import { categoryOf, currentActivity, decide, focusActive, resolveProfile, summarizeDeferred } from "./notifyRules.js";
@@ -116,7 +117,7 @@ export async function setFocus(minutes) {
 
 export function mirrorFocusToMain(until = notifySettings("focus_mode").until) {
   try {
-    const b = typeof window !== "undefined" ? window.descallPremium : null;
+    const b = premiumBridge();
     if (b && hasPremiumFeature("focus_mode")) b.invoke("premium:focus_mode:state", { until: Number(until) || 0 }).catch(() => {});
   } catch { /* ignore */ }
 }

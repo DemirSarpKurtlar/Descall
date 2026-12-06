@@ -9,6 +9,7 @@
  * Nothing opens without the entitlement: the host checks hasPremiumFeature and main
  * checks its own gate before it lets window.open through.
  */
+import { premiumBridge } from "../../lib/desktopShell.js";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { useT } from "../../context/LocaleContext";
 import AuxWindow from "./AuxWindow.jsx";
@@ -20,7 +21,7 @@ export const AUX_FEATURE = Object.freeze({ call: "pip_call", sidebar: "desktop_s
 const VIEWS = { call: CallView, sidebar: SidebarView };
 const TITLES = { mini: "premium.win.mini", call: "premium.win.call", sidebar: "premium.win.sidebar" };
 
-const bridge = () => (typeof window !== "undefined" ? window.descallPremium : null);
+const bridge = () => premiumBridge();
 
 export default function PremiumDesktopHost() {
   const t = useT();

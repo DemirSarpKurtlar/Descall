@@ -6,7 +6,7 @@ import { syncThemePalette } from "./lib/themeDocument";
 import { mmss } from "./components/streaks/streakUi.js";
 import ReengageBridge from "./components/reengage/ReengageBridge.jsx";
 import VoiceStabilityLayer from "./components/voice/VoiceStabilityLayer.jsx";
-import { isDesktopShell } from "./lib/desktopShell.js";
+import { isDesktopShell, premiumBridge } from "./lib/desktopShell.js";
 import { invalidateProfile, clearProfileCache } from "./lib/profileCache.js";
 import { textI18n, localizeDeep, serverMessage } from "./i18n/serverText.js";
 import { notificationNames, rememberServerList } from "./lib/serverL10n.js";
@@ -235,7 +235,7 @@ const HeardAboutPrompt = lazy(() => import("./components/HeardAboutPrompt"));
 const PremiumDesktopHost = lazy(() => import("./premium/desktop/PremiumDesktopHost.jsx"));
 // Descall+ pop-out window (Electron multi_window): conversation-only chrome, set before first render.
 applyPopoutMode();
-const premiumDesktopHost = typeof window !== "undefined" && Boolean(window.descallPremium) && !isPopoutWindow();
+const premiumDesktopHost = typeof window !== "undefined" && Boolean(premiumBridge()) && !isPopoutWindow();
 const AdminPanel = lazy(() => import("./components/admin/AdminPanel"));
 const ServerRestartStrip = lazy(() => import("./components/system/ServerRestartStrip.jsx"));
 const MaintenanceGate = lazy(() => import("./components/maintenance/MaintenanceGate"));

@@ -4,6 +4,7 @@
  * Everything is off until the user turns it on: no timers, windows, capture or listeners
  * run for a feature that is disabled or not in the plan.
  */
+import { premiumBridge } from "../../lib/desktopShell.js";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useT } from "../../context/LocaleContext";
 import { usePremium } from "../usePremium.js";
@@ -58,7 +59,7 @@ export default function PremiumGamingHost({
 }) {
   const t = useT();
   const { has, plan } = usePremium();
-  const desktop = typeof window !== "undefined" && Boolean(window.descallPremium);
+  const desktop = Boolean(premiumBridge());
 
   const [voiceHud] = useFeatureSettings("voice_hud", DEFAULTS.voice_hud);
   const [gamingHud] = useFeatureSettings("gaming_hud", DEFAULTS.gaming_hud);
