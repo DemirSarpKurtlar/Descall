@@ -219,6 +219,8 @@ router.post("/people/:id/revoke-sessions", async (req, res) => {
       if (s?.id) state.revokedSessionIds.add(s.id);
     }
     await supabase.from("users").update({ active_sessions: [] }).eq("id", id);
+    // Signed-out devices stop getting this account's notifications (lib/pushSessionTokens.js).
+    require("../lib/pushSessionTokens").dropForSessionsLater(id, sessions.map((s) => s?.id).filter(Boolean));
     kickUser(getIo(req), {
       actorId: req.user.id,
       actorUsername: req.user.username,

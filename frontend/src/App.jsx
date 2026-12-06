@@ -112,7 +112,8 @@ import { useCall } from "./hooks/useCall";
 import { useStableHandler } from "./hooks/useStableHandler";
 import { afterFirstScreen } from "./lib/afterFirstScreen.js";
 import { useIosCallKitBridge } from "./hooks/useIosCallKitBridge";
-import { IOS_NATIVE, unregisterIosVoipToken } from "./lib/iosCallKit";
+import { IOS_NATIVE, getIosVoipToken, unregisterIosVoipToken } from "./lib/iosCallKit";
+import { signOutDevicePush } from "./lib/logoutPush";
 import { hasHeardAboutPendingFlag, markHeardAboutPending } from "./lib/heardAbout";
 import { useGroupCall } from "./hooks/useGroupCall";
 import { useServerVoice } from "./hooks/useServerVoice";
@@ -162,9 +163,10 @@ import { GlassConfirmHost } from "./components/ui/GlassConfirm";
 import { isCapacitorNativeShell } from "./lib/entryShell";
 import BirthDateGate from "./components/auth/BirthDateGate";
 import { isChannelMuted } from "./lib/serverChannelMutes";
-import { listenForPushSubscriptionChange, subscribeWebPush } from "./lib/webPushSubscription";
+import { listenForPushSubscriptionChange, subscribeWebPush, unsubscribeWebPushForLogout } from "./lib/webPushSubscription";
 import {
   getIosAlertToken,
+  getNativePushToken,
   initNativePush,
   isNativePushPlatform,
   requestNativePushPermission,
@@ -3605,17 +3607,28 @@ export default function App() {
     sessionEpochRef.current += 1;
     const epoch = sessionEpochRef.current;
     const token = getToken();
-    if (token && IOS_NATIVE) {
-      // Drop this iPhone's VoIP + alert push tokens before the session is revoked.
-      Promise.allSettled([unregisterIosVoipToken(token), unregisterNativePushToken(token)])
-        .finally(() => logoutRequest(token).catch(() => {}));
-    } else if (token && isNativePushPlatform()) {
-      unregisterNativePushToken(token)
-        .catch(() => {})
-        .finally(() => logoutRequest(token).catch(() => {}));
-    } else if (token) {
-      logoutRequest(token).catch(() => {});
-    }
+    // This device stops getting the account's notifications before the session ends
+    // (lib/logoutPush.js): APNs alert / FCM, PushKit VoIP and web push are removed
+    // with the session token still valid, then POST /auth/logout carries the same list
+    // so the server drops them (and every row this session registered) itself.
+    const nativePush = isNativePushPlatform();
+    let markLogoutSent = () => {};
+    const logoutSent = new Promise((resolve) => {
+      markLogoutSent = resolve;
+    });
+    signOutDevicePush(token, {
+      collect: async () => ({
+        tokens: [nativePush ? getNativePushToken() : "", IOS_NATIVE ? getIosVoipToken() : ""],
+        endpoints: nativePush ? [] : [await unsubscribeWebPushForLogout()],
+      }),
+      unregister: (auth) =>
+        Promise.allSettled([
+          IOS_NATIVE ? unregisterIosVoipToken(auth) : null,
+          nativePush ? unregisterNativePushToken(auth) : null,
+        ]),
+      logout: (auth, body) => logoutRequest(auth, body),
+      onSent: () => markLogoutSent(),
+    }).finally(() => markLogoutSent());
     try {
       call.cleanup();
     } catch {
@@ -3649,11 +3662,16 @@ export default function App() {
     // index.html and paints a blank white screen. Soft-clear like native.
     if (!Capacitor.isNativePlatform() && !isElectronDesktop) {
       const home = resolveInitialLocale() === "tr" ? "/tr" : "/";
-      try {
-        window.location.replace(home);
-      } catch {
-        window.location.href = home;
-      }
+      // Leave once the logout request (with this browser's push endpoint) is on the
+      // wire: it is keepalive, so the navigation cannot cancel it. Bounded wait.
+      const leave = () => {
+        try {
+          window.location.replace(home);
+        } catch {
+          window.location.href = home;
+        }
+      };
+      Promise.race([logoutSent, new Promise((resolve) => setTimeout(resolve, 1500))]).then(leave, leave);
       return;
     }
     setMe(null);

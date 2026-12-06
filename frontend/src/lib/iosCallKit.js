@@ -188,11 +188,23 @@ export async function cleanupStaleVoipToken() {
   storeToken("");
 }
 
+/**
+ * This iPhone's PushKit token: the live one, else the one last registered (kept in
+ * localStorage). Logout used to read only the live one, so a sign-out before
+ * CallKit init (or with CallKit off) left the VoIP token on the server and the
+ * signed-out account kept ringing this phone.
+ */
+export function getIosVoipToken() {
+  if (!IOS_NATIVE) return "";
+  return voipToken || storedToken();
+}
+
 /** On logout: stop ringing this iPhone for the account being signed out. */
 export async function unregisterIosVoipToken(authToken) {
-  if (!IOS_NATIVE || !voipToken) return;
+  const token = getIosVoipToken();
   uploadedFor = "";
-  await deleteVoipToken(authToken, voipToken);
+  if (!token) return;
+  await deleteVoipToken(authToken, token);
 }
 
 export function newCallUuid() {

@@ -180,10 +180,14 @@ export function confirmPasswordReset({ usernameOrEmail, code, newPassword }) {
 }
 
 /** End the current session server-side (best-effort). Client always clears local auth. */
-export function logout(token) {
+export function logout(token, pushBody = null) {
   return httpRequest(API_ROUTES.logout, {
     method: "POST",
     headers: token ? { Authorization: `Bearer ${token}` } : {},
+    // This device's push tokens (lib/logoutPush.js): the server drops them with the session.
+    ...(pushBody ? { body: JSON.stringify(pushBody) } : {}),
+    // Web sign-out navigates away right after; keepalive lets the request finish.
+    keepalive: true,
   });
 }
 

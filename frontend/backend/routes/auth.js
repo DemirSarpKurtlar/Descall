@@ -2445,8 +2445,17 @@ router.post("/username", requireAuth, async (req, res) => {
 router.post("/logout", requireAuth, async (req, res) => {
   try {
     const sessionId = req.user?.sid;
+    // This device stops getting the account's notifications before the session ends:
+    // the APNs / VoIP / FCM tokens and web push endpoints the client sends (works
+    // before migration 20261206g), then every push row this session registered.
+    // A client that never got here is covered by lib/sessions.js on any later revoke.
+    try {
+      await require("../lib/pushSessionTokens").dropForLogout(req.user.id, sessionId, req.body);
+    } catch (pushErr) {
+      console.warn("[AUTH] /logout push cleanup failed:", pushErr?.message || pushErr);
+    }
     if (sessionId) {
-      await removeSession(req.user.id, sessionId);
+      await removeSession(req.user.id, sessionId, { pushHandled: true });
       revokedSessionIds.add(sessionId);
       disconnectSocketsForSession(req, req.user.id, sessionId);
     }
