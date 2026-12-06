@@ -24,7 +24,8 @@
  */
 
 import { forcedIceTransportPolicy, getIceServers, normalizeIceServers, trackPeerConnection } from "./iceConfig.js";
-import { opusOptionsForSenders, preferVoiceCodecs, tuneAudioReceiver, tuneOpusSdp } from "./voiceProfile.js";
+import { preferVoiceCodecs, tuneAudioReceiver } from "./voiceProfile.js";
+import { tuneLocalDescriptionSdp } from "./opusSdpPlan.js";
 
 export function createPeerConnection({
   iceServers,
@@ -94,6 +95,14 @@ export function attachLocalTracks(pc, stream) {
   return senders;
 }
 
+/**
+ * setLocalDescription with the Opus settings of every audio m-line
+ * (lib/opusSdpPlan.js): voice on the mic line, stereo music on screen-audio
+ * lines. The fmtp of MY description is what the other side encodes TO ME, so
+ * this runs for every offer and answer (first offers, renegotiations, ICE
+ * restarts, glare answers) and callers send pc.localDescription, never the
+ * untuned createOffer / createAnswer result.
+ */
 export async function commitLocalDescription(pc, description) {
   if (!pc || !description) return;
   if (!description.sdp) {
@@ -102,7 +111,7 @@ export async function commitLocalDescription(pc, description) {
   }
   const tuned = {
     type: description.type,
-    sdp: tuneOpusSdp(description.sdp, opusOptionsForSenders(pc.getSenders?.() || [])),
+    sdp: tuneLocalDescriptionSdp(pc, description.sdp),
   };
   await pc.setLocalDescription(tuned);
 }

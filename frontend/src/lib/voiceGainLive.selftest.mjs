@@ -55,10 +55,13 @@ class FakeAudioContext {
     for (const fn of this.listeners.get("statechange") || []) fn();
   }
   createMediaElementSource(el) {
-    // Chromium / Firefox: the element's output moves into the graph.
-    // WebKit (locked platform): a MediaStream element gives Web Audio nothing.
-    if (!LOCKED) el.captured = true;
-    const node = new FakeNode(this, "element-source", { element: LOCKED ? null : el });
+    // A MediaStream element gives Web Audio nothing: WebKit (locked platform)
+    // and Chromium alike (measured, e2e/voice-codec/boost.html: peak 0.000 in
+    // the graph vs 0.457 through createMediaStreamSource). A URL source moves
+    // the element's output into the graph.
+    const stream = Boolean(el.srcObject?.getAudioTracks);
+    if (!LOCKED && !stream) el.captured = true;
+    const node = new FakeNode(this, "element-source", { element: LOCKED || stream ? null : el });
     this.sources.push(node);
     return node;
   }
@@ -307,26 +310,61 @@ __setPlaybackVolumeLocked(true);
   releasePlaybackGain(el);
 }
 
-// 7. Desktop / Android / Electron / Tauri (volume settable): unchanged and live.
+// 7. Desktop / Android / Electron / Tauri (volume settable): element volume up
+// to 100 %, and a boost that is really heard (it was 100 % at best: the
+// element-source graph of a MediaStream element is silent in Chromium).
 __setPlaybackVolumeLocked(false);
 LOCKED = false;
 {
+  const before = contexts.length;
   const t = track();
   const el = element();
   el.srcObject = new FakeStream([t]);
   applyPlaybackGain(el, 0.3);
   assert.equal(audible(el, t), 0.3);
+  assert.equal(contexts.length, before, "no AudioContext up to 100 %");
   applyPlaybackGain(el, 0);
   assert.equal(audible(el, t), 0);
   const t2 = track();
   el.srcObject = new FakeStream([t2]);
   assert.equal(audible(el, t2), 0, "element volume survives a new track");
   applyPlaybackGain(el, 1.5);
-  assert.equal(audible(el, t2), 1.5);
+  assert.equal(audible(el, t2), 1.5, "boost heard, not doubled");
+  assert.ok(!contexts.some((c) => c.sources.some((n) => n.kind === "element-source")), "never a silent element-source graph");
+  const t3 = track();
+  el.srcObject = new FakeStream([t3]);
+  assert.equal(audible(el, t3), 1.5, "boost follows a new track (rebuilt link, LiveKit reconnect)");
+  el.muted = true; applyPlaybackGain(el, 0); // deafen
+  assert.equal(audible(el, t3), 0, "deafen while boosted");
+  el.muted = false; applyPlaybackGain(el, 1.5); // undeafen
+  assert.equal(audible(el, t3), 1.5);
   applyPlaybackGain(el, 0.2);
-  assert.equal(audible(el, t2), 0.2);
-  assert.equal(playbackMutesElement(el), false, "desktop never takes over `muted`");
+  assert.equal(audible(el, t3), 0.2);
+  assert.equal(playbackMutesElement(el), false, "back to the element below 100 %");
+  const ctx = contexts[contexts.length - 1];
+  assert.equal(ctx.closed, 1, "context closed when nobody is boosted");
   releasePlaybackGain(el);
+
+  // Two boosted friends share one context; a suspended context gives the voice back to the element.
+  const a = element();
+  const b = element();
+  const ta = track();
+  const tb = track();
+  a.srcObject = new FakeStream([ta]);
+  b.srcObject = new FakeStream([tb]);
+  const n = contexts.length;
+  applyPlaybackGain(a, 1.4);
+  applyPlaybackGain(b, 2);
+  assert.equal(contexts.length, n + 1, "one context for every boost");
+  const shared = contexts[contexts.length - 1];
+  shared.setState("suspended");
+  assert.equal(audible(a, ta), 1, "suspended (autoplay): element plays, never silence");
+  shared.setState("running");
+  assert.equal(audible(a, ta), 1.4);
+  assert.equal(audible(b, tb), 2);
+  releasePlaybackGain(a);
+  releasePlaybackGain(b);
+  assert.equal(shared.closed, 1);
 }
 
 // 8. Platform detection.
