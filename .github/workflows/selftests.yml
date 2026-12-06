@@ -144,6 +144,12 @@ jobs:
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/typing-strip
         run: node e2e/typingStrip.e2e.cjs --dist=dist-e2e
+      - name: Voice message record, preview, send e2e (desktop + iPhone, dark + light)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/voice-message
+        run: node e2e/voiceMessage.e2e.cjs --dist=dist-e2e
       - name: Community server in the reader's language e2e (pt-BR / en / tr, show original, admin editor; desktop + iPhone)
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core

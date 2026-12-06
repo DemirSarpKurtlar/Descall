@@ -1,3 +1,7 @@
+- Sesli mesaj yenilendi: kaydı durdurunca önce dinleyip sonra gönderiyorsun; devam edebilir ya da silebilirsin, yüklenemeyen kayıt kaybolmuyor, gerçek ses dalgası ve 1x / 1.5x / 2x hız.
+- Sunucu ve gruplarda yazanların küçük profil fotoğrafları üst üste görünüyor.
+- Sunuculara özel emoji ve çıkartma: yan panel, sürükleyerek ekleme, favoriler, 7 gün geri alma, istekler.
+- Çıkış yapınca o hesabın bildirimleri artık gelmiyor.
 - Dürt kartı düzeldi: DÜRT damgası kartın içinde ve düz, çizgiler kenardan taşmıyor.
 - Mağazada ürün panelinin kapat düğmesi artık pencere düğmelerinin altında kalmıyor.
 - Ekran paylaşma artık beklemiyor: seçim penceresi hemen açılıyor, önizlemeler sırayla doluyor ve paylaşım hazırlığı sen seçerken arka planda yapılıyor (eskiden yaklaşık 10 saniye bekletiyordu).
