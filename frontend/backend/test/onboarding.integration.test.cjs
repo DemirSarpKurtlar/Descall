@@ -359,11 +359,11 @@ async function main() {
     assert.equal(r.body.inWindow, false);
     assert.equal(r.body.day, 10);
 
-    // a suspicious account sees the dashboard but earns nothing and is not auto-joined
+    // a suspicious account sees the dashboard and joins the community, but earns nothing
     const joinsBefore = joins.length;
     r = await call("GET", "/state", { as: [SUS, "sus"] });
     assert.equal(r.body.active, true);
-    assert.equal(joins.length, joinsBefore);
+    assert.equal(joins.length, joinsBefore + 1, "a suspicious sign-up still joins the community");
     r = await call("PUT", "/interests", { body: { interests: ["music"] }, as: [SUS, "sus"] });
     assert.equal(r.body.paid, null);
     assert.equal(balanceOf(SUS), 0);

@@ -437,11 +437,13 @@ async function buildState(req, userId) {
     }
     if (row && (await firstHello.finalizeIfDue({ io: io(req), userId, row }))) touched = true;
 
-    // Official community server: join once, never again after the user left it.
+    // Official community server: join once, never again after the user left it. A suspicious
+    // sign-up (second account from the same browser) joins too (owner, Dec 2026: most of them
+    // were real people left out of the community); the flag still blocks every reward.
     const communityId = settings.communityServerId;
     let memberships = await store.serverIdsOf(userId);
     let communityJoinedNow = false;
-    if (row && communityId && settings.autoJoin && !row.community_joined_at && !row.community_left_at && !account.suspicious_signup) {
+    if (row && communityId && settings.autoJoin && !row.community_joined_at && !row.community_left_at) {
       const already = memberships.some((m) => m.serverId === String(communityId));
       const servers = require("./servers");
       const r = already ? { ok: true } : await servers.joinServerForUser(req, communityId, userId, { via: "onboarding_community" });
