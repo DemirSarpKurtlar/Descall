@@ -31,6 +31,8 @@
 //! | `durable`           | (new) token file replace / remove       | locked target never leaves a stale token |
 //! | `taskbar_badge`     | taskbarBadge.cjs (unread overlay raster)| taskbarBadge.selftest.mjs (checksums) |
 //! | `app_lock`          | premium/features/app_lock.cjs (windows) | launch lock, windows opened while locked |
+//! | `rollback`          | updateRecover.cjs + boot-ok marker      | bad release goes back to the previous build |
+//! | `power`             | main.cjs powerMonitor resume / lock / unlock, session-end | wake + unlock checks, shutdown unload |
 
 pub mod app_lock;
 pub mod bridge;
@@ -52,7 +54,9 @@ pub mod memory_target;
 pub mod notif;
 pub mod occlusion;
 pub mod pages;
+pub mod power;
 pub mod processes;
+pub mod rollback;
 pub mod secrets;
 pub mod snap;
 pub mod taskbar_badge;

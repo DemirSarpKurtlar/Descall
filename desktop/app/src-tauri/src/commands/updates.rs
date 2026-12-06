@@ -147,6 +147,11 @@ fn install<R: Runtime>(app: &AppHandle<R>, reason: &str, allow_during_call: bool
     if relaunch {
         // A quiet install comes back minimized / in the tray, never in front (installQuietly).
         crate::boot::write_relaunch_marker_as(app, descall_shell::launch::install_relaunch(reason, start_mode));
+        // Bad-release safety net (update_watch.rs): if the new build never loads its page,
+        // the previous one comes back and this version is not offered again.
+        if let Some(v) = version.as_deref() {
+            crate::update_watch::prepare(app, v);
+        }
     }
     let update = update.restart_after_install(relaunch);
     if !unloads_before_install(reason) {
@@ -173,6 +178,7 @@ fn run_install<R: Runtime>(app: &AppHandle<R>, update: tauri_plugin_updater::Upd
         Err(e) => {
             log::error!("[updater] install failed: {e}");
             crate::boot::clear_relaunch_marker(app);
+            crate::update_watch::disarm(app);
             let u = app.state::<Updates>();
             let mut i = u.inner.lock().unwrap();
             i.install_started = false;
@@ -359,6 +365,11 @@ async fn check_and_stage<R: Runtime>(app: &AppHandle<R>) -> Result<Option<String
     let updater = updater_for(app).map_err(|e| ("check", e.to_string()))?;
     let Some(update) = updater.check().await.map_err(|e| ("check", e.to_string()))? else { return Ok(None) };
     let version = update.version.clone();
+    if crate::update_watch::is_blocked(app, &version) {
+        // Rolled back from this version once (update_watch.rs): wait for a newer release.
+        log::info!("[updater] v{version} was rolled back on this device, skipped");
+        return Ok(None);
+    }
     {
         let u = app.state::<Updates>();
         let mut i = u.inner.lock().unwrap();

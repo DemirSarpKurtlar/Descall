@@ -369,7 +369,7 @@ fn save_window_state_soon<R: Runtime>(w: &WebviewWindow<R>) {
 
 // ---- cold start (launchVisibility.cjs) --------------------------------------------------------
 
-const RELAUNCH_MARKER: &str = "updater-relaunch.json";
+pub(crate) const RELAUNCH_MARKER: &str = "updater-relaunch.json";
 
 /// Written right before a restart the user asked for: the relaunched app comes back the way
 /// the user left it (shown, tray or minimized), once, within 15 minutes.

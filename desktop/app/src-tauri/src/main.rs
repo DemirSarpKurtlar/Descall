@@ -16,6 +16,7 @@ mod jump_list;
 mod logging;
 mod migration;
 mod platform;
+mod power;
 mod premium;
 mod premium_hooks;
 #[cfg(windows)]
@@ -27,6 +28,7 @@ mod taskbar;
 mod tls;
 mod tray;
 mod tray_menu;
+mod update_watch;
 mod webview;
 
 use std::sync::OnceLock;
@@ -96,6 +98,14 @@ fn install_panic_hook() {
 }
 
 fn main() {
+    let argv: Vec<String> = std::env::args().collect();
+    // The update roll back watcher (update_watch.rs): a copy of the previous build that only
+    // watches the install, never a second app (no Tauri, no single-instance, no window).
+    if let Some(pending) = descall_shell::rollback::watch_arg(&argv) {
+        logging::init();
+        update_watch::run_watch(&pending);
+        return;
+    }
     state::mark_main_thread();
     // Before any HTTP client exists (crash reports, the updater plugin, Descall+): reqwest is
     // built without a provider and panics if none is installed (crate::tls).
@@ -107,7 +117,6 @@ fn main() {
     install_panic_hook();
     // Native crashes (no panic) leave the same crash file and a main.log line (errors.rs).
     errors::install_native_crash_filter();
-    let argv: Vec<String> = std::env::args().collect();
     // Started by DescallMigrator (--migrated --migration-id <id>): health "started".
     migration::begin(&argv);
 
@@ -226,6 +235,9 @@ fn main() {
                         boot::arm_paint_watchdog(&w);
                     }
                     PageLoadEvent::Finished => {
+                        // This build is up (Electron's boot-ok, here once the page loaded): the
+                        // update watcher of the install that started it stands down.
+                        update_watch::write_boot_ok(&load_app);
                         if !state::shell(&load_app).boot.lock().unwrap().mounted && launch.action == descall_shell::launch::StartAction::Show && !w.is_visible().unwrap_or(false) {
                             state::show_main(&load_app);
                         }
@@ -294,8 +306,12 @@ fn main() {
                 jump_list::clear_stale();
             }
             migration::cleanup_on_start(&handle);
+            update_watch::cleanup_on_start(&handle);
             boot::watch_reduced_transparency(&handle);
             commands::updates::schedule_background_checks(&handle, launch);
+            // Wake / unlock update checks, lock = install moment, shutdown = page unload
+            // (Electron powerMonitor + session-end).
+            power::start(&handle);
             Ok(())
         })
         .invoke_handler(guarded(tauri::generate_handler![
