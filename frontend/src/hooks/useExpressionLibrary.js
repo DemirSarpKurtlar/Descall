@@ -4,7 +4,7 @@
  *     loaded once per session, toggled optimistically;
  *   - mine: emoji / stickers of the account's other servers with `plus`
  *     (GET /api/servers/expressions/mine), cached for a minute.
- * Before the 20261206g migration favourites read `ready: false` and the star stays hidden.
+ * Before the 20261206i migration favourites read `ready: false` and the star stays hidden.
  */
 import { useEffect, useSyncExternalStore } from "react";
 import { getExpressionFavorites, getMyServerExpressions, setExpressionFavorite } from "../api/servers";

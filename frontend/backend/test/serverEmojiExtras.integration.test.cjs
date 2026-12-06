@@ -2,7 +2,7 @@
 
 /**
  * Server emoji and stickers, draft C extras (routes/serverExpressions.js,
- * lib/serverExpressions/extras*.js, migration 20261206g_server_expressions_extras.sql).
+ * lib/serverExpressions/extras*.js, migration 20261206i_server_expressions_extras.sql).
  * Alice owns S1 (#genel, #emoji-istekleri), Bob owns S2; Alice and Pam are members of S2 too.
  * Pam has Descall+, Alice does not. Carol is a plain member of S1, Dave is not a member.
  * Covers: before the extras migration (archive / favourites / requests empty, writes 503,

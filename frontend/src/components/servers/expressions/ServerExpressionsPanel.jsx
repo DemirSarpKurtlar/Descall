@@ -8,7 +8,7 @@
  *   - 7-day archive banners with Geri al;
  *   - requests from #emoji-istekleri with votes, Ekle / dismiss.
  * Writes need MANAGE_EMOJIS_AND_STICKERS (the server checks; `limits.canManage` hides them).
- * Before the 20261206g migration archive / requests read empty and the drop card still works
+ * Before the 20261206i migration archive / requests read empty and the drop card still works
  * for files.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";

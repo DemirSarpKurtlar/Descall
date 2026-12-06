@@ -2,7 +2,7 @@
 
 /**
  * Server emoji and stickers, draft C extras: data access
- * (supabase/migrations/20261206g_server_expressions_extras.sql, service role only).
+ * (supabase/migrations/20261206i_server_expressions_extras.sql, service role only).
  *
  * Every read and write is scoped: archive rows by server_id, favourites by the account and a
  * server the account is a member of, requests by server + channel. Before the migration every

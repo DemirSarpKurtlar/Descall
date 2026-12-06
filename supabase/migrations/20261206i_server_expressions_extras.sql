@@ -1,6 +1,6 @@
 -- Server emoji and stickers, draft C extras (docs/design/server-emoji/draft-c.*).
 -- Additive only: two new columns with defaults, three new tables, one function. Nothing is
--- dropped or rewritten; 20261204a_server_expressions.sql must run first.
+-- dropped or rewritten; 20261206h_server_expressions.sql must run first.
 --   server_emojis.use_count / server_stickers.use_count   "64 kullanım" / "23 gönderim" in the panel
 --   server_expression_archive    a deleted emoji / sticker kept 7 days so "Geri al" can restore it
 --                                (same id, same image; lib/serverExpressions/extras.js purges it)

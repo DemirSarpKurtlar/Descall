@@ -25,7 +25,7 @@
  * (lib/serverExpressions/model.js slotLimits). Every change writes server_audit_logs and emits
  * server:emojis:updated to the server room (members only).
  * Before the migrations: lists answer ready:false and writes 503 not_ready; before the extras
- * migration (20261206g) delete is a hard delete, archive / favourites / requests read empty.
+ * migration (20261206i) delete is a hard delete, archive / favourites / requests read empty.
  */
 
 const crypto = require("crypto");

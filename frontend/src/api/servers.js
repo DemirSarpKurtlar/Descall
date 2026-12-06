@@ -454,7 +454,7 @@ export function deleteServerExpression(serverId, kind, id) {
 }
 
 /* Draft C extras (routes/serverExpressions.js). Archive / favourites / requests read empty
- * (ready: false) and writes answer 503 not_ready before the 20261206g migration. */
+ * (ready: false) and writes answer 503 not_ready before the 20261206i migration. */
 
 /** Restorable deleted items: { ready, items: [{ id, name, url, daysLeft, ... }], days }. */
 export function getServerExpressionArchive(serverId, kind) {

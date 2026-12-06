@@ -2,7 +2,7 @@
 
 /**
  * Server emoji and stickers: tables public.server_emojis / public.server_stickers
- * (supabase/migrations/20261204a_server_expressions.sql, service role only) and the
+ * (supabase/migrations/20261206h_server_expressions.sql, service role only) and the
  * images under media/server-expressions/<serverId>/<kind>/<id>.<ext>.
  *
  * Runs before the migration: list answers ready:false with nothing in it, the routes
