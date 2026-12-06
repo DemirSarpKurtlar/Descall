@@ -33,6 +33,16 @@ function ok(v, msg) {
   if (!v) throw new Error(`FAIL: ${msg}`);
 }
 
+// Restores compare against the real clock (restore_until <= now()), so the chain is dated
+// relative to today in Istanbul; fixed dates expired the free-restore window after 7 Dec 2026.
+function istanbulToday() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+}
+function nextMonth(month) {
+  const [y, m] = month.split("-").map(Number);
+  return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
+}
+
 function addDays(day, n) {
   const t = Date.parse(`${day}T00:00:00Z`) + n * 86400000;
   return new Date(t).toISOString().slice(0, 10);
@@ -56,7 +66,7 @@ async function run() {
     const row = () => pg.json(url, `SELECT to_jsonb(s) FROM shared_streaks s WHERE user_a = '${A}' AND user_b = '${B}'`);
 
     // Day 1: one side alone does not count; both on the same day -> 1.
-    const d1 = "2026-12-01";
+    const d1 = addDays(istanbulToday(), -4); // "today" below = the real Istanbul day
     let r = await note(A, B, d1);
     eq([r.ok, r.completed, r.count], [true, false, 0], "one side alone");
     r = await note(A, B, d1);
@@ -107,12 +117,12 @@ async function run() {
     // Restore crossing milestones pays each once (7 here, 3 was paid before).
     pg.q(url, `UPDATE shared_streaks SET count = 0, broken_count = 6, broken_last_day = '${addDays(today, 3)}', broken_started_on = '${d1}', restore_until = now() + interval '1 day', last_day = '${addDays(today, 3)}', started_on = '${addDays(today, 5)}' WHERE user_a = '${A}'`);
     pg.q(url, `UPDATE shared_streaks SET count = 2, last_day = '${addDays(today, 6)}' WHERE user_a = '${A}'`);
-    r = await pg.rpc(url, "dm_streak_restore", { p_user: B, p_peer: A, p_today: addDays(today, 6), p_month: "2027-01", p_free_limit: 3, p_paid: false });
+    r = await pg.rpc(url, "dm_streak_restore", { p_user: B, p_peer: A, p_today: addDays(today, 6), p_month: nextMonth(month), p_free_limit: 3, p_paid: false });
     eq([r.ok, r.count, r.milestones], [true, 8, [7]], "6 + 2 = 8 crosses 7 once");
 
     // Expired restore window.
     pg.q(url, `UPDATE shared_streaks SET broken_count = 9, restore_until = now() - interval '1 minute' WHERE user_a = '${A}'`);
-    r = await pg.rpc(url, "dm_streak_restore", { p_user: A, p_peer: B, p_today: addDays(today, 6), p_month: "2027-01", p_free_limit: 3, p_paid: false });
+    r = await pg.rpc(url, "dm_streak_restore", { p_user: A, p_peer: B, p_today: addDays(today, 6), p_month: nextMonth(month), p_free_limit: 3, p_paid: false });
     eq(r.error, "expired", "expired window");
 
     // Best per person.
