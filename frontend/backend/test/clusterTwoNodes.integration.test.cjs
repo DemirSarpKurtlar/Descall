@@ -240,7 +240,7 @@ async function run() {
     kvServer.restart({ flush: true });
     await waitFor(() => {
       const d = kvServer.dump();
-      return Boolean(d[`dc:groupcall:${GROUP}`] && d["dc:presence:render"]?.[USERS.alice.id] && d["dc:presence:pc-test"]?.[USERS.bob.id] && d["dc:leader"]);
+      return Boolean(d[`dc:groupcall:${GROUP}`] && d["dc:presence:render"]?.[USERS.alice.id] && d["dc:presence:pc-test"]?.[USERS.bob.id] && d["dc:leader"] && (d[`dc:sockets:${USERS.alice.id}`] || []).length === 1);
     }, 8000, "state rewritten into the KV");
     assert(true, "calls, presence of both nodes and the leader lock are back in the KV");
     assert((kvServer.dump()[`dc:sockets:${USERS.alice.id}`] || []).length === 1, "the user -> sockets index is rebuilt");
