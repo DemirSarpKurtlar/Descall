@@ -180,13 +180,14 @@ function Detail({ fp, t, locale, onClose, onChanged }) {
   );
 }
 
-export default function ErrorIssuesTab() {
+/** `initialQuery` / `initialRange`: Ses kalitesi opens this page filtered to the peer link failures. */
+export default function ErrorIssuesTab({ initialQuery = "", initialRange = "" } = {}) {
   const { t, locale } = useLocale();
-  const [range, setRange] = useState("7d");
-  const [status, setStatus] = useState("open");
+  const [range, setRange] = useState(() => (RANGES.includes(initialRange) ? initialRange : "7d"));
+  const [status, setStatus] = useState(() => (initialQuery ? "all" : "open"));
   const [platform, setPlatform] = useState("");
   const [sort, setSort] = useState("recent");
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(() => String(initialQuery || ""));
   const [data, setData] = useState(null);
   const [err, setErr] = useState("");
   const [open, setOpen] = useState(null);

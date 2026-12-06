@@ -220,10 +220,25 @@ async function fulfil(ev, { cfg } = {}) {
   try {
     const out = await applyEvent(ev, cfg);
     await finishEvent(ev, out.status, { error: out.error || null, userId: out.userId || null });
+    paymentAlert(ev, out.status);
     return out;
   } catch (err) {
     await finishEvent(ev, "failed", { error: err?.code || "error" }).catch(() => {});
+    paymentAlert(ev, "failed");
     throw err;
+  }
+}
+
+/** Yönetici bildirimleri (lib/adminNotify): premium holders. No user id or amount leaves here. */
+function paymentAlert(ev, status) {
+  try {
+    const adminNotify = require("../../adminNotify");
+    const ref = String(ev.eventId || "").slice(0, 80);
+    if (status === "failed") adminNotify.emit("premiumWebhookFailed", { dedupeKey: String(ev.provider || ""), ref });
+    else if (ev.type === "refund") adminNotify.emit("premiumRefund", { ref });
+    else if (ev.type === "payment_failed") adminNotify.emit("premiumPaymentFailed", { ref });
+  } catch {
+    /* optional */
   }
 }
 

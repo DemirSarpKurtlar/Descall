@@ -26,7 +26,11 @@ const analytics = adminRoutes.slice(
   adminRoutes.indexOf('router.get("/analytics"'),
   adminRoutes.indexOf('router.get("/analytics"') + 1800,
 );
-assert.match(analytics, /withTimeout\(/, "analytics reads are bounded");
+// Dec 2026 gap analysis item 7: the route answers from the cached builder (lib/adminAnalytics.js).
+const analyticsLib = readFileSync(new URL("../../../backend/lib/adminAnalytics.js", import.meta.url), "utf8");
+assert.match(analytics, /getAnalytics\(\)/, "analytics comes from the cached builder");
+assert.match(analyticsLib, /withTimeout\(/, "analytics reads are bounded");
+assert.match(analyticsLib, /createCachedLoader\(/, "analytics is cached (single flight)");
 assert.match(analytics, /Analytics timed out\. Please try again\./, "analytics timeout is a static English phrase (translated by the app)");
 
 console.log("adminOverviewUi.selftest ok");

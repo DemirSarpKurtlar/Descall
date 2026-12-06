@@ -94,6 +94,8 @@ module.exports = {
   },
 
   push: {
+    // Yönetici bildirimleri (lib/adminNotify): backend/i18n/adminNotify.js.
+    admn: require("./adminNotify").push("tr"),
     bugHuntConfirmed: "Bildirdiğin hata gerçek bir bugmış. Ayrıntılar geri bildiriminde.",
     bugHuntLevelUp: "Gerçek bir bug daha! Rozetin artık Bug Hunter {level}.",
     bugHuntAlso: "Hata bildirimin doğrulandı, +{amount} DesCoin.",
@@ -134,6 +136,7 @@ module.exports = {
     nodesPcDown: "PC düğümü aniden düştü; kullanıcılar Render'a geçiyor.",
     nodesKvFull: "Ortak bellek (Key Value) %{pct} dolu.",
     nodesKvDown: "Ortak belleğe (Key Value) ulaşılamıyor; tek sunucu moduna geçildi.",
+    nodesKvBack: "Ortak bellek (Key Value) yeniden bağlandı; hibrit mod geri döndü.",
     nodesRender90: "Render belleği %{pct}; PC payını artır ya da yükü kontrol et.",
     nodesTest: "Deneme bildirimi: Sunucu Ağı uyarıları bu cihaza geliyor.",
     nodesBootstrap: "PC kurulumu: gizli ayarlar alındı. Sen değilsen düğüm anahtarını hemen iptal et.",

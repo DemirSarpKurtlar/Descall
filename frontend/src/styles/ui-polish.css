@@ -1907,21 +1907,6 @@ html.a11y-solid .call-summary-card.is-missed .call-summary-icon {
   border-radius: var(--r-md);
   background: var(--primary-soft);
 }
-.composer-waveform {
-  display: flex;
-  align-items: flex-end;
-  gap: 2px;
-  height: 28px;
-  flex: 1;
-}
-.composer-waveform span {
-  width: 3px;
-  border-radius: 2px;
-  background: var(--danger);
-  opacity: 0.85;
-  transition: height 0.08s linear;
-}
-.recording-bar.recording-wave { gap: 10px; }
 
 /* ── GIPHY picker (portal) ── */
 .giphy-overlay {

@@ -39,6 +39,11 @@ const DEFAULT_SYSTEM_CONFIG = {
   edgeRealtimePercent: 0,
   edgeRealtimePlatforms: ["web"],
   edgeRealtimeAllowUserIds: [],
+  // Kuyruk SLA'ları (lib/queueSla.js): target hours per admin queue.
+  slaReportsHours: 24,
+  slaAppealsHours: 48,
+  slaFlaggedHours: 24,
+  slaFeedbackHours: 72,
 };
 
 function clampInt(value, fallback, min, max) {
@@ -138,6 +143,8 @@ function pickConfig(input) {
   Object.assign(out, require("./edgeRealtime").pickEdgeRealtimeConfig(input));
   // Güvenlik Merkezi: DM account age, disposable email block, emergency locks.
   Object.assign(out, require("./securitySettings").pickSecurityConfig(input));
+  // Kuyruk SLA'ları: target hours per admin queue (flat keys, lib/queueSla.js).
+  Object.assign(out, require("./queueSla").pickSlaConfig(input));
   if (input.themeForce !== undefined) {
     out.themeForce = input.themeForce == null || input.themeForce === "" ? null : String(input.themeForce).slice(0, 32);
   }

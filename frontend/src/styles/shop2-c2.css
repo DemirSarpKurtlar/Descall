@@ -1643,7 +1643,7 @@ html[data-theme="light"] .cosmetic-chat-bubble[class*="bubble-s2-"] {
   animation: s2c2-uv 2.2s ease-in-out infinite;
 }
 
-/* ───────────────────────────── Bubbles: the 16 set pieces ───────────────────────────── */
+/* ───────────────────────────── Bubbles: the 16 set pieces (themes 1-16) ───────────────────────────── */
 
 @keyframes s2c2-beam { 0%, 100% { opacity: 0.25; } 40% { opacity: 1; } 60% { opacity: 0.85; } }
 @keyframes s2c2-buoy { 0%, 100% { box-shadow: 0 0 0 2px rgba(53, 208, 224, 0.5), 0 0 6px 1px rgba(53, 208, 224, 0.6); } 50% { box-shadow: 0 0 0 3px rgba(53, 208, 224, 0.35), 0 0 14px 4px rgba(53, 208, 224, 0.75); } }
@@ -2142,6 +2142,262 @@ html[data-theme="light"] .cosmetic-chat-bubble[class*="bubble-s2-"] {
   height: 18px;
   background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'><path d='M9 0l1.4 7.6L18 9l-7.6 1.4L9 18l-1.4-7.6L0 9l7.6-1.4z' fill='%23ffe9a8'/><circle cx='9' cy='9' r='1.6' fill='%23fff'/></svg>") center / contain no-repeat;
   filter: drop-shadow(0 0 4px rgba(255, 233, 168, 0.85));
+}
+
+/* ───────────────────────────── Bubbles: set themes 17-24 (December 2026) ───────────────────────────── */
+
+@keyframes s2c2-shore { from { background-position: -60% 100%, 0 0; } to { background-position: 160% 100%, 0 0; } }
+
+/* Derin Işıltı: abyss dark, a glowing cyan rim, specks of light drifting up, a small jellyfish. */
+.cosmetic-chat-bubble.bubble-s2-set-derin-isilti {
+  --s2-ink: #e6fffc;
+  --s2-ink-2: rgba(200, 250, 244, 0.74);
+  --s2-link: #7ffaf0;
+  --s2-edge: rgba(47, 245, 230, 0.42);
+  --s2-glow: rgba(47, 245, 230, 0.34);
+  --s2-quote: rgba(1, 10, 12, 0.45);
+  --s2-inset: inset 0 -10px 18px -10px rgba(255, 63, 216, 0.35);
+  --s2-bg:
+    radial-gradient(70% 60% at 100% 0%, rgba(47, 245, 230, 0.22), transparent 70%),
+    radial-gradient(60% 70% at 0% 100%, rgba(255, 63, 216, 0.18), transparent 70%),
+    linear-gradient(170deg, #0e4f5a 0%, #073039 45%, #04222a 100%);
+}
+.cosmetic-chat-bubble.bubble-s2-set-derin-isilti::before {
+  content: "";
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='60' height='60'><g fill='%232ff5e6'><circle cx='8' cy='12' r='1'/><circle cx='34' cy='40' r='.8'/><circle cx='50' cy='18' r='1.1'/><circle cx='20' cy='52' r='.7'/></g></svg>") 0 0 / 60px 60px,
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='90' height='90'><g fill='%23ff8ae6'><circle cx='14' cy='30' r='.8'/><circle cx='62' cy='70' r='1'/><circle cx='78' cy='12' r='.7'/></g></svg>") 0 0 / 90px 90px;
+  -webkit-mask: linear-gradient(0deg, transparent 4%, #000 40%, #000 70%, transparent 100%);
+  mask: linear-gradient(0deg, transparent 4%, #000 40%, #000 70%, transparent 100%);
+  animation: s2c2-petals 9s linear infinite;
+}
+.cosmetic-chat-bubble.bubble-s2-set-derin-isilti::after {
+  content: "";
+  top: -10px;
+  right: -7px;
+  width: 18px;
+  height: 22px;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 22'><path d='M1 9C1 3 17 3 17 9c-3 1.4-13 1.4-16 0z' fill='%2366fff2' fill-opacity='.85'/><path d='M3 8.5C4 5 14 5 15 8.5' stroke='%23e6fffc' stroke-width='.7' fill='none'/><path d='M4 10c-1 4 1 7 0 11M8 10.5c1 4-1 6 0 10M11 10.5c-1 3 1 6 0 9M14 10c1 3-1 5 0 8' stroke='%23ff8ae6' stroke-width='.8' fill='none' stroke-linecap='round'/></svg>") center / contain no-repeat;
+  filter: drop-shadow(0 0 4px rgba(47, 245, 230, 0.9));
+  animation: s2c2-pulse 3.4s ease-in-out infinite;
+}
+
+/* Kapadokya Şafağı: a peach-pink morning sky, small balloons rising, a warm burner glow. */
+.cosmetic-chat-bubble.bubble-s2-set-kapadokya-safagi {
+  --s2-ink: #2e2142;
+  --s2-ink-2: rgba(46, 33, 66, 0.72);
+  --s2-link: #7a2d5a;
+  --s2-edge: rgba(192, 96, 122, 0.45);
+  --s2-glow: rgba(255, 179, 138, 0.4);
+  --s2-quote: rgba(255, 255, 255, 0.4);
+  --s2-bg:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='14' preserveAspectRatio='none'><path d='M0 14V9c6-1 8-7 12-7s5 6 9 6 6-4 10-4 4 5 9 5 8-6 12-6 6 6 10 6 6-3 10-3 5 4 9 4 6-5 10-5 5 6 9 6 6-2 10-2v11z' fill='%23c0607a' fill-opacity='.35'/></svg>") left bottom / 120px 12px repeat-x,
+    radial-gradient(60% 70% at 100% 0%, rgba(255, 244, 232, 0.85), transparent 70%),
+    linear-gradient(165deg, #ffd9bb 0%, #ffc1a8 50%, #f2a0a8 100%);
+}
+html[data-theme="light"] .cosmetic-chat-bubble.bubble-s2-set-kapadokya-safagi { --s2-edge: rgba(192, 96, 122, 0.6); }
+.cosmetic-chat-bubble.bubble-s2-set-kapadokya-safagi::before {
+  content: "";
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='60' height='60'><g transform='translate(14 42)'><path d='M0-6c3 0 4 2.6 3.4 4.4C2.8 0 1.4 1 1 2H-1c-.4-1-1.8-2-2.4-3.6C-4-3.4-3-6 0-6z' fill='%23c0607a' fill-opacity='.55'/><rect x='-.9' y='2.4' width='1.8' height='1.3' fill='%232e2142' fill-opacity='.45'/></g></svg>") 0 0 / 60px 60px,
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='90' height='90'><g transform='translate(66 24)'><path d='M0-8c4 0 5.4 3.4 4.6 5.8C3.8 0 2 1.4 1.4 2.8H-1.4C-2 1.4-3.8 0-4.6-2.2-5.4-4.6-4-8 0-8z' fill='%23ffb38a' fill-opacity='.8'/><path d='M0-8c1.6 0 2 3.4 1.6 5.8-.3 2-.9 3.4-1 5H-.6c-.1-1.6-.7-3-1-5C-2-4.6-1.6-8 0-8z' fill='%23fff1e2' fill-opacity='.7'/><rect x='-1.2' y='3.4' width='2.4' height='1.6' fill='%232e2142' fill-opacity='.45'/></g></svg>") 0 0 / 90px 90px;
+  -webkit-mask: linear-gradient(0deg, transparent 6%, #000 36%, #000 80%, transparent 100%);
+  mask: linear-gradient(0deg, transparent 6%, #000 36%, #000 80%, transparent 100%);
+  animation: s2c2-petals 16s linear infinite;
+}
+.cosmetic-chat-bubble.bubble-s2-set-kapadokya-safagi::after {
+  content: "";
+  top: -12px;
+  right: -6px;
+  width: 16px;
+  height: 22px;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 22'><path d='M8 1c6 0 8 5 7 8.4-1 3-3.4 4.6-4.4 6.6H5.4C4.4 14 2 12.4 1 9.4 0 6 2 1 8 1z' fill='%23e8806a'/><path d='M8 1c2.6 0 3.2 5 2.6 8.4-.4 2.6-1.2 4.6-1.4 6.6H6.8c-.2-2-1-4-1.4-6.6C4.8 6 5.4 1 8 1z' fill='%23fff1e2'/><path d='M5.4 16l.8 2.4M10.6 16l-.8 2.4' stroke='%232e2142' stroke-width='.6'/><rect x='5.6' y='18.2' width='4.8' height='3' rx='.6' fill='%235a3a4a'/><circle cx='8' cy='16.6' r='1.1' fill='%23ffd27a'/></svg>") center / contain no-repeat;
+  filter: drop-shadow(0 1px 2px rgba(46, 33, 66, 0.4)) drop-shadow(0 0 4px rgba(255, 179, 138, 0.8));
+}
+
+/* Kar Feneri: pine green, warm lantern light on the rim, snow falling slowly. */
+.cosmetic-chat-bubble.bubble-s2-set-kar-feneri {
+  --s2-ink: #fff6ea;
+  --s2-ink-2: rgba(255, 238, 214, 0.76);
+  --s2-link: #ffcf7a;
+  --s2-edge: rgba(255, 181, 74, 0.42);
+  --s2-glow: rgba(255, 181, 74, 0.3);
+  --s2-quote: rgba(4, 14, 10, 0.42);
+  --s2-bg:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='60' height='22' preserveAspectRatio='none'><path d='M0 22l6-10 6 10zM9 22l8-16 8 16zM22 22l5-8 5 8zM29 22l9-18 9 18zM44 22l6-11 6 11z' fill='%23071a14' fill-opacity='.55'/></svg>") left bottom / 60px 22px repeat-x,
+    radial-gradient(55% 70% at 100% 100%, rgba(255, 181, 74, 0.38), transparent 70%),
+    radial-gradient(40% 50% at 0% 0%, rgba(179, 38, 58, 0.3), transparent 70%),
+    linear-gradient(170deg, #1f4a3a 0%, #163a2d 55%, #0f2a22 100%);
+}
+.cosmetic-chat-bubble.bubble-s2-set-kar-feneri::before {
+  content: "";
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='60' height='60'><g fill='%23fff6ea' opacity='.85'><circle cx='6' cy='8' r='1.1'/><circle cx='30' cy='24' r='.8'/><circle cx='50' cy='6' r='1.2'/><circle cx='18' cy='44' r='1'/><circle cx='44' cy='40' r='.8'/></g></svg>") 0 0 / 60px 60px,
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='90' height='90'><g fill='%23fff6ea' opacity='.5'><circle cx='12' cy='30' r='.7'/><circle cx='42' cy='10' r='.6'/><circle cx='72' cy='44' r='.8'/><circle cx='30' cy='72' r='.6'/><circle cx='80' cy='80' r='.7'/></g></svg>") 0 0 / 90px 90px,
+    linear-gradient(transparent, transparent);
+  animation: s2c2-fall 12s linear infinite;
+}
+.cosmetic-chat-bubble.bubble-s2-set-kar-feneri::after {
+  content: "";
+  top: -12px;
+  right: -5px;
+  width: 14px;
+  height: 22px;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 22'><path d='M7 0v3' stroke='%23d8c7a8' stroke-width='.9'/><circle cx='7' cy='3.6' r='1.2' fill='none' stroke='%23d8c7a8' stroke-width='.8'/><path d='M3 5h8l-1 1.6H4z' fill='%23b3263a'/><rect x='3.4' y='6.6' width='7.2' height='10' rx='1' fill='%23ffd27a'/><rect x='3.4' y='6.6' width='7.2' height='10' rx='1' fill='none' stroke='%23b3263a' stroke-width='1'/><path d='M7 6.6v10' stroke='%23b3263a' stroke-width='.7'/><ellipse cx='7' cy='12' rx='1.4' ry='2.2' fill='%23fff6ea'/><path d='M2.6 16.6h8.8l-1.2 1.8H3.8z' fill='%23b3263a'/></svg>") center / contain no-repeat;
+  filter: drop-shadow(0 0 5px rgba(255, 181, 74, 0.9));
+  animation: s2c2-candle 2.6s ease-in-out infinite;
+}
+
+/* Kiraz Alacası: dusk plum, a pink rim and cherry petals drifting down. */
+.cosmetic-chat-bubble.bubble-s2-set-kiraz-alacasi {
+  --s2-ink: #fff6f0;
+  --s2-ink-2: rgba(255, 228, 236, 0.78);
+  --s2-link: #ffc6dc;
+  --s2-edge: rgba(255, 208, 226, 0.48);
+  --s2-glow: rgba(244, 154, 193, 0.34);
+  --s2-quote: rgba(30, 8, 30, 0.38);
+  --s2-bg:
+    radial-gradient(60% 60% at 0% 0%, rgba(255, 240, 224, 0.22), transparent 70%),
+    radial-gradient(70% 60% at 100% 100%, rgba(244, 154, 193, 0.3), transparent 70%),
+    linear-gradient(150deg, #5a2456 0%, #8a3672 55%, #b04a84 100%);
+}
+.cosmetic-chat-bubble.bubble-s2-set-kiraz-alacasi::before {
+  content: "";
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='60' height='60'><g fill='%23ffd0e2'><path d='M8 10c3-2 6 0 5 3-3 1-5-1-5-3z'/><path d='M40 36c2-3 6-2 6 1-2 2-5 2-6-1z' fill='%23f49ac1'/></g></svg>") 0 0 / 60px 60px,
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='90' height='90'><g fill='%23fff0e0' opacity='.8'><path d='M20 60c3-2 6 0 5 3-3 1-5-1-5-3z'/><path d='M70 20c2-3 6-2 6 1-2 2-5 2-6-1z'/></g></svg>") 0 0 / 90px 90px,
+    linear-gradient(transparent, transparent);
+  animation: s2c2-fall 14s linear infinite;
+}
+.cosmetic-chat-bubble.bubble-s2-set-kiraz-alacasi::after {
+  content: "";
+  top: -10px;
+  right: -8px;
+  width: 20px;
+  height: 20px;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-10 -10 20 20'><g fill='%23f8b4d0'><path d='M0 0C-3-2-3.6-6.4 0-8.6 3.6-6.4 3-2 0 0z'/><path d='M0 0C-3-2-3.6-6.4 0-8.6 3.6-6.4 3-2 0 0z' transform='rotate(72)'/><path d='M0 0C-3-2-3.6-6.4 0-8.6 3.6-6.4 3-2 0 0z' transform='rotate(144)'/><path d='M0 0C-3-2-3.6-6.4 0-8.6 3.6-6.4 3-2 0 0z' transform='rotate(216)'/><path d='M0 0C-3-2-3.6-6.4 0-8.6 3.6-6.4 3-2 0 0z' transform='rotate(288)'/></g><circle r='2.2' fill='%23fff0e0'/><circle r='1' fill='%23c2508a'/></svg>") center / contain no-repeat;
+  filter: drop-shadow(0 0 4px rgba(244, 154, 193, 0.85));
+}
+
+/* Lale Çini: cobalt glaze, a turquoise rim, a glaze glint passing and a red tulip in the corner. */
+.cosmetic-chat-bubble.bubble-s2-set-lale-cini {
+  --s2-ink: #fbf5e6;
+  --s2-ink-2: rgba(240, 232, 214, 0.78);
+  --s2-link: #8fe6e2;
+  --s2-edge: rgba(42, 179, 176, 0.62);
+  --s2-glow: rgba(42, 179, 176, 0.3);
+  --s2-quote: rgba(4, 10, 32, 0.4);
+  --s2-inset: inset 0 0 0 2px rgba(251, 245, 230, 0.12);
+  --s2-bg:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28'><path d='M14 3l3 8 8 3-8 3-3 8-3-8-8-3 8-3z' fill='none' stroke='%23fbf5e6' stroke-opacity='.08' stroke-width='1'/></svg>") 0 0 / 28px 28px,
+    radial-gradient(80% 70% at 0% 0%, rgba(42, 99, 208, 0.9), transparent 70%),
+    linear-gradient(160deg, #2a63d0 0%, #1a3d96 50%, #0e1d4a 100%);
+}
+.cosmetic-chat-bubble.bubble-s2-set-lale-cini::before {
+  content: "";
+  background: linear-gradient(110deg, transparent 40%, rgba(251, 245, 230, 0.32) 50%, transparent 60%) 0 0 / 250% 100% no-repeat;
+  animation: s2c2-sweep 8s ease-in-out infinite;
+}
+.cosmetic-chat-bubble.bubble-s2-set-lale-cini::after {
+  content: "";
+  top: -12px;
+  right: -6px;
+  width: 16px;
+  height: 22px;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 22'><path d='M8 22V11' stroke='%232ab3b0' stroke-width='1.3'/><path d='M8 18C4 17 2 14 2 11c3 1 5 3 6 7zM8 16c3-1 5-3 6-6-3 0-5 2-6 6z' fill='%232ab3b0'/><path d='M3 4c0 4 2 7 5 7s5-3 5-7L10.6 6 8 1 5.4 6z' fill='%23e2452f'/><path d='M8 1l-1.4 6L8 10l1.4-3z' fill='%23fbf5e6' fill-opacity='.7'/></svg>") center / contain no-repeat;
+  filter: drop-shadow(0 0 1px #0e1d4a) drop-shadow(0 0 4px rgba(226, 69, 47, 0.6));
+}
+
+/* Neon Sahil: violet evening, a striped pink sunset rising behind the text, a glowing teal rim. */
+.cosmetic-chat-bubble.bubble-s2-set-neon-sahil {
+  --s2-ink: #fff4ec;
+  --s2-ink-2: rgba(255, 230, 220, 0.78);
+  --s2-link: #7ff6e4;
+  --s2-edge: rgba(79, 240, 216, 0.58);
+  --s2-glow: rgba(79, 240, 216, 0.34);
+  --s2-quote: rgba(20, 4, 30, 0.42);
+  --s2-bg:
+    repeating-linear-gradient(180deg, transparent 0 6px, rgba(28, 11, 51, 0.55) 6px 8px) 0 0 / 100% 100%,
+    radial-gradient(30% 70% at 86% 132%, rgba(255, 207, 106, 0.9) 0%, rgba(255, 154, 60, 0.85) 34%, rgba(232, 64, 122, 0.8) 66%, transparent 68%),
+    radial-gradient(60% 70% at 86% 120%, rgba(232, 64, 122, 0.45), transparent 75%),
+    linear-gradient(180deg, #3a1258 0%, #6a1c62 60%, #b02a66 100%);
+}
+.cosmetic-chat-bubble.bubble-s2-set-neon-sahil::before {
+  content: "";
+  background:
+    linear-gradient(90deg, transparent, rgba(79, 240, 216, 0.55) 50%, transparent) 0 100% / 40% 2px no-repeat,
+    linear-gradient(transparent, transparent);
+  animation: s2c2-shore 6s linear infinite;
+}
+.cosmetic-chat-bubble.bubble-s2-set-neon-sahil::after {
+  content: "";
+  top: -14px;
+  right: -6px;
+  width: 18px;
+  height: 24px;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 24'><path d='M10 24c0-6-1-11-2-15' stroke='%231c0b33' stroke-width='1.6' fill='none' stroke-linecap='round'/><g fill='%231c0b33'><path d='M8 9C5 6 2 6 0 8c3-.4 5 0 8 1z'/><path d='M8 9c1-4 4-6 8-5-3 1-6 2-8 5z'/><path d='M8 9c3-2 7-2 10 1-4-1-7-1-10-1z'/><path d='M8 9C6 5 7 2 9 0c-1 3-1 6-1 9z'/></g></svg>") center / contain no-repeat;
+  filter: drop-shadow(0 0 3px rgba(79, 240, 216, 0.95));
+}
+
+.message-bubble.cosmetic-chat-bubble.bubble-s2-set-neon-sahil .message-text {
+  text-shadow: 0 1px 2px rgba(28, 11, 51, 0.7);
+}
+
+/* Piksel Kale: violet night, a stepped pixel rim, lime and gold pixels blinking. */
+.cosmetic-chat-bubble.bubble-s2-set-piksel-kale {
+  --s2-ink: #f4f0ff;
+  --s2-ink-2: rgba(228, 220, 255, 0.76);
+  --s2-link: #c4f77a;
+  --s2-edge: rgba(166, 242, 58, 0.52);
+  --s2-glow: rgba(166, 242, 58, 0.26);
+  --s2-quote: rgba(6, 6, 24, 0.45);
+  --s2-inset: inset 0 0 0 2px rgba(21, 22, 63, 0.9);
+  --s2-bg:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='12' shape-rendering='crispEdges'><path d='M0 8h4v4H0zM8 4h4v8H8zM16 8h4v4h-4z' fill='%2315163f'/></svg>") left bottom / 24px 12px repeat-x,
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='30' shape-rendering='crispEdges'><g fill='%23f4f0ff' opacity='.5'><rect x='6' y='4' width='1.5' height='1.5'/><rect x='30' y='10' width='1.5' height='1.5'/><rect x='18' y='20' width='1' height='1'/></g></svg>") 0 0 / 40px 30px,
+    linear-gradient(170deg, #3a1f7a 0%, #24185a 55%, #15163f 100%);
+}
+.cosmetic-chat-bubble.bubble-s2-set-piksel-kale::before {
+  content: "";
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='70' height='44' shape-rendering='crispEdges'><g fill='%23a6f23a'><rect x='8' y='10' width='2' height='2'/><rect x='50' y='30' width='2' height='2'/></g><g fill='%23ffcf4a'><rect x='34' y='6' width='2' height='2'/><rect x='62' y='18' width='2' height='2'/><rect x='22' y='34' width='2' height='2'/></g></svg>") 0 0 / 70px 44px;
+  animation: s2c2-blink 2.4s steps(2, end) infinite;
+}
+.cosmetic-chat-bubble.bubble-s2-set-piksel-kale::after {
+  content: "";
+  top: -12px;
+  right: -6px;
+  width: 18px;
+  height: 16px;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 8' shape-rendering='crispEdges'><path d='M0 1h1v1h1v1h1V1h1V0h1v1h1v2h1V2h1V1h1v7H0z' fill='%23ffcf4a'/><path d='M0 7h9v1H0z' fill='%23c8901a'/><path d='M2 5h1v1H2zM6 5h1v1H6z' fill='%235b2bb0'/><path d='M4 4h1v2H4z' fill='%23a6f23a'/></svg>") center / contain no-repeat;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 0 1px #15163f) drop-shadow(0 0 4px rgba(255, 207, 74, 0.7));
+}
+
+/* Saat Dişlisi: verdigris green, a brass rim with hour ticks, a gear turning slowly in the corner. */
+.cosmetic-chat-bubble.bubble-s2-set-saat-dislisi {
+  --s2-ink: #fff3d6;
+  --s2-ink-2: rgba(255, 236, 196, 0.76);
+  --s2-link: #ffd88a;
+  --s2-edge: rgba(217, 164, 65, 0.6);
+  --s2-glow: rgba(217, 164, 65, 0.26);
+  --s2-quote: rgba(6, 10, 10, 0.45);
+  --s2-inset: inset 0 0 0 1px rgba(10, 16, 16, 0.6), inset 0 0 0 2px rgba(255, 230, 176, 0.14);
+  --s2-bg:
+    repeating-linear-gradient(90deg, transparent 0 13px, rgba(217, 164, 65, 0.42) 13px 14px) left top / 100% 3px no-repeat,
+    repeating-linear-gradient(90deg, transparent 0 13px, rgba(217, 164, 65, 0.42) 13px 14px) left bottom / 100% 3px no-repeat,
+    radial-gradient(70% 80% at 100% 100%, rgba(217, 164, 65, 0.2), transparent 70%),
+    linear-gradient(160deg, #1f6f66 0%, #1a4a45 50%, #152224 100%);
+}
+.cosmetic-chat-bubble.bubble-s2-set-saat-dislisi::after {
+  content: "";
+  top: -9px;
+  right: -9px;
+  width: 20px;
+  height: 20px;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-10 -10 20 20'><g fill='%23d9a441'><circle r='6.6'/><rect x='-1.5' y='-9.4' width='3' height='3.6' rx='.5'/><rect x='-1.5' y='-9.4' width='3' height='3.6' rx='.5' transform='rotate(45)'/><rect x='-1.5' y='-9.4' width='3' height='3.6' rx='.5' transform='rotate(90)'/><rect x='-1.5' y='-9.4' width='3' height='3.6' rx='.5' transform='rotate(135)'/><rect x='-1.5' y='-9.4' width='3' height='3.6' rx='.5' transform='rotate(180)'/><rect x='-1.5' y='-9.4' width='3' height='3.6' rx='.5' transform='rotate(225)'/><rect x='-1.5' y='-9.4' width='3' height='3.6' rx='.5' transform='rotate(270)'/><rect x='-1.5' y='-9.4' width='3' height='3.6' rx='.5' transform='rotate(315)'/></g><circle r='4.2' fill='%23152224'/><circle r='3.2' fill='none' stroke='%23ffe6b0' stroke-width='.8'/><circle r='1.2' fill='%23ffe6b0'/></svg>") center / contain no-repeat;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 3px rgba(217, 164, 65, 0.6));
+  animation: s2c2-spin 14s linear infinite;
 }
 
 /* ───────────────────────────── Bubble motion policy ───────────────────────────── */
@@ -2723,7 +2979,7 @@ html:is(.reduce-motion, .gd-lite) .cosmetic-typing-flare[class*="typing-s2-"] .t
 /* ───────────────────────────── Card colours (profile_color) ─────────────────────────────
    lib/profileColors.js gives Market 2.0 colours `has-pcolor pcolor-s2 pc-<key>` and a
    mid stop (--pc-c). Each key adds a quiet texture (--pc-art) under the card's text;
-   the 16 set pieces also colour the display name on the card (--pc-name) unless the
+   the 24 set pieces also colour the display name on the card (--pc-name) unless the
    person wears a name effect, which always wins. Specificity is one :root above
    styles/profile-color.css so this layer paints on top of it. */
 
@@ -2781,6 +3037,14 @@ html:is(.reduce-motion, .gd-lite) .cosmetic-typing-flare[class*="typing-s2-"] .t
 .pc-s2-set-lav-akisi { --pc-name: linear-gradient(100deg, #ffb000, #ff3d00); --pc-art: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='60' viewBox='0 0 200 60' preserveAspectRatio='none'><path d='M0 46l18-4 10 6 16-10 8 4M180 0l-6 12 8 8-10 10 6 8M120 60l6-10 14-2 6-8' stroke='%23ff3d00' stroke-opacity='.3' stroke-width='1.6' fill='none'/></svg>") 0 0 / 100% 100% no-repeat; }
 .pc-s2-set-inci-kiyisi { --pc-name: linear-gradient(100deg, #f1e9e1, #ffd8e4 50%, #c8dcea); --pc-art: linear-gradient(120deg, rgba(255, 216, 228, 0.1), transparent 35%, rgba(190, 220, 240, 0.08) 60%, transparent 85%); }
 .pc-s2-set-yildiz-tozu { --pc-name: linear-gradient(100deg, #c6b7ff, #ffe9a8); --pc-art: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='70' height='40'><g fill='%23c6b7ff' opacity='.45'><circle cx='4' cy='30' r='.6'/><circle cx='34' cy='16' r='.7'/><circle cx='64' cy='4' r='.6'/></g><g fill='%23ffe9a8' opacity='.5'><circle cx='12' cy='26' r='.5'/><circle cx='42' cy='13' r='.6'/></g></svg>") 0 0 / 70px 40px, linear-gradient(155deg, transparent 30%, rgba(198, 183, 255, 0.07) 50%, transparent 70%); }
+.pc-s2-set-derin-isilti { --pc-name: linear-gradient(100deg, #2ff5e6, #ff8ae6); --pc-art: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='60' height='60'><g fill='%232ff5e6' opacity='.4'><circle cx='8' cy='12' r='.8'/><circle cx='34' cy='40' r='.7'/><circle cx='50' cy='18' r='.9'/></g><circle cx='20' cy='52' r='.7' fill='%23ff8ae6' opacity='.4'/></svg>") 0 0 / 60px 60px, radial-gradient(60% 40% at 100% 0%, rgba(47, 245, 230, 0.16), transparent 70%); }
+.pc-s2-set-kapadokya-safagi { --pc-name: linear-gradient(100deg, #ffb38a, #ffe4cc); --pc-art: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='16' preserveAspectRatio='none'><path d='M0 16V10c6-1 8-8 12-8s5 7 9 7 6-5 10-5 4 6 9 6 8-7 12-7 6 7 10 7 6-4 10-4 5 5 9 5 6-6 10-6 5 7 9 7 6-2 10-2v12z' fill='%23000' fill-opacity='.22'/></svg>") left bottom / 120px 16px repeat-x, radial-gradient(50% 35% at 85% 0%, rgba(255, 179, 138, 0.22), transparent 70%); }
+.pc-s2-set-kar-feneri { --pc-name: linear-gradient(100deg, #ffb54a, #fff6ea); --pc-art: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='50' height='50'><g fill='%23fff6ea' opacity='.35'><circle cx='6' cy='8' r='.9'/><circle cx='30' cy='22' r='.7'/><circle cx='44' cy='40' r='.8'/><circle cx='16' cy='38' r='.6'/></g></svg>") 0 0 / 50px 50px, radial-gradient(50% 35% at 100% 100%, rgba(255, 181, 74, 0.22), transparent 70%); }
+.pc-s2-set-kiraz-alacasi { --pc-name: linear-gradient(100deg, #f49ac1, #fff0e0); --pc-art: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='70' height='60'><g fill='%23f49ac1' opacity='.28'><path d='M8 10c3-2 6 0 5 3-3 1-5-1-5-3z'/><path d='M50 40c2-3 6-2 6 1-2 2-5 2-6-1z'/></g></svg>") 0 0 / 70px 60px, radial-gradient(60% 40% at 0% 0%, rgba(255, 240, 224, 0.1), transparent 70%); }
+.pc-s2-set-lale-cini { --pc-name: linear-gradient(100deg, #fbf5e6, #ff7a63); --pc-art: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'><path d='M16 3l3.4 9.6L29 16l-9.6 3.4L16 29l-3.4-9.6L3 16l9.6-3.4z' fill='none' stroke='%23fbf5e6' stroke-opacity='.07' stroke-width='1'/></svg>") 0 0 / 32px 32px, radial-gradient(50% 35% at 100% 0%, rgba(42, 179, 176, 0.16), transparent 70%); }
+.pc-s2-set-neon-sahil { --pc-name: linear-gradient(100deg, #4ff0d8, #ff7aa8); --pc-art: repeating-linear-gradient(180deg, transparent 0 7px, rgba(28, 11, 51, 0.25) 7px 9px), radial-gradient(40% 30% at 85% 105%, rgba(255, 154, 60, 0.28), transparent 70%); }
+.pc-s2-set-piksel-kale { --pc-name: linear-gradient(100deg, #a6f23a, #ffcf4a); --pc-art: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='12' shape-rendering='crispEdges'><path d='M0 8h4v4H0zM8 4h4v8H8zM16 8h4v4h-4z' fill='%23000' fill-opacity='.25'/></svg>") left bottom / 24px 12px repeat-x, url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='60' height='40' shape-rendering='crispEdges'><rect x='8' y='8' width='2' height='2' fill='%23a6f23a' opacity='.35'/><rect x='44' y='24' width='2' height='2' fill='%23ffcf4a' opacity='.35'/></svg>") 0 0 / 60px 40px; }
+.pc-s2-set-saat-dislisi { --pc-name: linear-gradient(100deg, #d9a441, #ffe6b0); --pc-art: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='80' height='80'><g fill='none' stroke='%23d9a441' stroke-opacity='.14'><circle cx='70' cy='10' r='22' stroke-width='5' stroke-dasharray='4 3.4'/><circle cx='70' cy='10' r='13' stroke-width='1'/></g></svg>") right top / 80px 80px no-repeat, radial-gradient(60% 40% at 0% 100%, rgba(217, 164, 65, 0.12), transparent 70%); }
 
 /* Set name colour everywhere a name renders (chat author, member and voice names, call tiles):
    components/ui/Cosmetics.jsx NameEffectText wraps the name in .s2-name-colour.pc-<key> when the
@@ -2821,6 +3085,14 @@ html[data-theme="light"] .has-pcolor .s2-name-colour {
 .pc-s2-set-lav-akisi { --pc-name-l: linear-gradient(100deg, #b82e00, #a30e0e); }
 .pc-s2-set-inci-kiyisi { --pc-name-l: linear-gradient(100deg, #4e6a7a, #a04a6c); }
 .pc-s2-set-yildiz-tozu { --pc-name-l: linear-gradient(100deg, #4b3aa0, #7a5c0e); }
+.pc-s2-set-derin-isilti { --pc-name-l: linear-gradient(100deg, #0a6670, #a8207e); }
+.pc-s2-set-kapadokya-safagi { --pc-name-l: linear-gradient(100deg, #8a3f5a, #a0461f); }
+.pc-s2-set-kar-feneri { --pc-name-l: linear-gradient(100deg, #7a1c2c, #1f5a44); }
+.pc-s2-set-kiraz-alacasi { --pc-name-l: linear-gradient(100deg, #7a2e62, #a82a64); }
+.pc-s2-set-lale-cini { --pc-name-l: linear-gradient(100deg, #1f52b8, #b02e1a); }
+.pc-s2-set-neon-sahil { --pc-name-l: linear-gradient(100deg, #8c1f52, #07706a); }
+.pc-s2-set-piksel-kale { --pc-name-l: linear-gradient(100deg, #5b2bb0, #3e6a0a); }
+.pc-s2-set-saat-dislisi { --pc-name-l: linear-gradient(100deg, #1f6f66, #7a5a12); }
 
 /* Davet ödülleri, 25 active friends (exclusive, never on sale): "Halka Parıltısı". The brand
    blue, teal and violet of the "Halka" banner flow through the name with a soft glow. */

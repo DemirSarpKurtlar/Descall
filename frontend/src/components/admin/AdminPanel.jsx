@@ -24,6 +24,7 @@ import AdminFeedbackV3 from "./feedback3/AdminFeedbackV3.jsx";
 import SignupStatsWindow from "./signupStats/SignupStatsWindow.jsx";
 import { adminRawFetch } from "../../lib/adminStepUp";
 import AdminShell from "./AdminShell.jsx";
+import AdminNotifyBell from "./notify/AdminNotifyBell.jsx";
 import { AdminStepUpHost, Admin2faGate, useAdmin2faGate } from "./AdminStepUpHost.jsx";
 import { isTabletLayout } from "../../lib/appearancePrefs";
 // Mağaza (remake, Draft A + B): catalog desk, storefront, campaigns, gifts, reconciliation.
@@ -46,6 +47,7 @@ import RetentionTab from "./growth/RetentionTab.jsx";
 import EconomyTab from "./growth/EconomyTab.jsx";
 import AdminStaff from "./AdminStaff.jsx";
 import AccessBansTab from "./AccessBansTab.jsx";
+import PrivacyRequestsTab from "./privacy/PrivacyRequestsTab.jsx";
 import AdminAppeals from "./AdminAppeals.jsx";
 import ErrorIssuesTab from "./ErrorIssuesTab.jsx";
 import AdminTopUsers from "./AdminTopUsers.jsx";
@@ -60,10 +62,15 @@ import AdminPerf from "./perf/AdminPerf.jsx";
 import AdminTokens from "./tokens/AdminTokens.jsx";
 // Sunucu Ağı (owner only, Draft A "Kontrol merkezi"): hybrid server, nodes/AdminNodes.jsx
 import AdminNodes from "./nodes/AdminNodes.jsx";
+// Operasyon (section "ops"): ops/AdminOps.jsx (Sağlık + Masaüstü geçişi)
+import AdminOps from "./ops/AdminOps.jsx";
 import { Gauge, Crown, UsersThree, ScrollText, Landmark, SlidersHorizontal, Gift, Scale } from "../ui/Icon.jsx";
 import { initialTabFromQuery, sectionOfTab, withOwnerTabs } from "./adminNav.js";
 import { KeyRound } from "../ui/Icon.jsx";
 import { Globe } from "../ui/Icon.jsx";
+import { Headphones } from "../ui/Icon.jsx";
+// Ses kalitesi (gap analysis item 10, voice half): voiceQuality/VoiceQualityTab.jsx
+import VoiceQualityTab from "./voiceQuality/VoiceQualityTab.jsx";
 import { AdminPermsContext } from "./dossier/adminPerms.js";
 // Premium Yönetimi (Descall+ / Ultra): its own chunk, loaded when a premium page opens.
 const PremiumAdmin = lazy(() => import("./premium/PremiumAdmin.jsx"));
@@ -81,7 +88,6 @@ import {
   parseAppDate,
   formatAppDateTime,
   istanbulDayKey,
-  istanbulHour,
 } from "../../lib/datetime";
 
 function presenceStatusLabel(status, t) {
@@ -131,6 +137,8 @@ const TABS = [
   { id: "serverReview", label: "serverReview.nav", icon: Server },
   { id: "suspicious", label: "sx.tab", icon: ShieldWarning },
   { id: "accessBans", label: "admin.accessBans", icon: Ban },
+  // KVKK talepleri: data subject requests (exports, deletions, manual ones); owner grants it.
+  { id: "privacyRequests", label: "preq.nav", icon: Database },
   // Premium Yönetimi (phase 1): nine pages under the one "premium" section.
   // Descall+ 2.0 workspace (owner pick 5B section 4): list + person + plans, payments, funnel.
   { id: "premiumWorkspace", label: "premiumAdmin.navWorkspace", icon: Gauge },
@@ -144,12 +152,17 @@ const TABS = [
   { id: "premiumAudit", label: "premiumAdmin.navAudit", icon: ScrollText },
   { id: "premiumPlans", label: "premiumAdmin.navPlans", icon: SlidersHorizontal },
   { id: "system", label: "admin.system", icon: Settings },
+  // Operasyon (Dec 2026, admin gap analysis items 9 + 5): background jobs, DB breaker,
+  // rate-limit refusals, runtime per node, and the desktop migration console.
+  { id: "ops", label: "aops.nav", icon: Cpu },
   // Sunucu Ağı (owner pick Draft A "Kontrol merkezi"): owner only, Render + the owner's PC.
   { id: "nodes", label: "anodes.nav", icon: Network },
   { id: "security", label: "admin.security", icon: Lock },
   // Admin Token (owner pick Draft B "Liste ve çalışma alanı"): owner only, bot tokens + MCP.
   { id: "adminToken", label: "atok.nav", icon: KeyRound },
   { id: "errors", label: "admin.errors", icon: Bug },
+  // Ses kalitesi: link success, drops per talk hour, TURN share, failure reasons (call telemetry counters).
+  { id: "voiceQuality", label: "voiceQuality.nav", icon: Headphones },
   // Performans (Draft A "Konsol"): real-user metrics, release regressions, Lighthouse CI.
   { id: "perf", label: "perfAdmin.title", icon: Gauge, badgeTone: "red", newLabel: "perfAdmin.new" },
   { id: "audit", label: "admin.audit", icon: FileText },
@@ -205,7 +218,7 @@ function useAdminLayout() {
   return layout;
 }
 
-export default function AdminPanel({ socket, onClose, onAdminChanged, viewerUsername, standalone = false }) {
+export default function AdminPanel({ socket, onClose, onAdminChanged, viewerUsername, standalone = false, requestTab = null }) {
   const { t, locale } = useLocale();
   // "El bağlantısını kopyala" (Oyunlar / Kredi) links open the panel on that page: #games/<user>/<hand>.
   // ?tab=<id> opens a page directly (the Descall Node tray app opens ?tab=nodes); a page this
@@ -228,10 +241,21 @@ export default function AdminPanel({ socket, onClose, onAdminChanged, viewerUser
   const adminLayout = useAdminLayout();
   /** Every section switch goes through here (Kayıt İstatistikleri is a section since 3.1). */
   const selectTab = useCallback((id) => setTab(id), []);
+  // Yönetici bildirimleri: a tapped admin push / in-app notice asks for its section
+  // ({ tab, nonce }); a section this viewer may not open falls back to Genel Bakış above.
+  useEffect(() => {
+    const want = requestTab?.tab;
+    if (typeof want === "string" && /^[A-Za-z0-9]{2,40}$/.test(want)) setTab(want);
+  }, [requestTab?.tab, requestTab?.nonce]);
   // Admin Token › "İşlem kaydında gör" opens İşlem kaydı filtered by the token's name.
   const [auditQuery, setAuditQuery] = useState(null);
   useEffect(() => {
     if (tab !== "audit") setAuditQuery(null);
+  }, [tab]);
+  // Ses kalitesi › "Hata Kayıtları'nda gör" opens Hata Kayıtları filtered to the link failures.
+  const [errorsNav, setErrorsNav] = useState(null);
+  useEffect(() => {
+    if (tab !== "errors") setErrorsNav(null);
   }, [tab]);
   // Sistem › "Küfür filtresi Moderasyon'a taşındı" opens Moderasyon on İçerik filtreleri.
   const [moderationTab, setModerationTab] = useState(null);
@@ -276,26 +300,8 @@ export default function AdminPanel({ socket, onClose, onAdminChanged, viewerUser
   const [userDetails, setUserDetails] = useState(null);
   const [userSessions, setUserSessions] = useState([]);
   const [userActivity, setUserActivity] = useState([]);
-  const [messages, setMessages] = useState([]);
-  const [msgQ, setMsgQ] = useState("");
   const [system, setSystem] = useState(null);
   const [snapshot, setSnapshot] = useState(null);
-  
-  // Enhanced Error Log States
-  const [errorLogs, setErrorLogs] = useState([]);
-  const [errorQ, setErrorQ] = useState("");
-  const [errorSourceFilter, setErrorSourceFilter] = useState("all");
-  const [errorUserFilter, setErrorUserFilter] = useState("all");
-  const [errorSeverityFilter, setErrorSeverityFilter] = useState("all");
-  const [errorTimeRange, setErrorTimeRange] = useState("24h");
-  const [errorSources, setErrorSources] = useState([]);
-  const [errorUsers, setErrorUsers] = useState([]);
-  const [expandedError, setExpandedError] = useState(null);
-  const [realtimeErrors, setRealtimeErrors] = useState(true);
-  const [errorStats, setErrorStats] = useState(null);
-  const [selectedErrors, setSelectedErrors] = useState(new Set());
-  const [autoRefreshErrors, setAutoRefreshErrors] = useState(true);
-  const errorLogEndRef = useRef(null);
   
   // Duyurular: live count for the menu badge (reported by AnnouncementsPage).
   const [announcementsLive, setAnnouncementsLive] = useState(0);
@@ -401,12 +407,6 @@ export default function AdminPanel({ socket, onClose, onAdminChanged, viewerUser
   const [memberPulseInvisibleCount, setMemberPulseInvisibleCount] = useState(0);
   const [memberPulseStatusCounts, setMemberPulseStatusCounts] = useState(null);
   
-  // Engagement States - User interaction stats
-  const [engagementStats, setEngagementStats] = useState(null);
-  const [engagementLoading, setEngagementLoading] = useState(false);
-  const [engagementLastUpdated, setEngagementLastUpdated] = useState(null);
-  const [engagementSubTab, setEngagementSubTab] = useState("overview"); // "overview" | "messages" | "calls"
-  
   // Growth States - User growth analytics
   const [growthData, setGrowthData] = useState([]);
   const [growthLoading, setGrowthLoading] = useState(false);
@@ -458,23 +458,9 @@ export default function AdminPanel({ socket, onClose, onAdminChanged, viewerUser
     }
   }, []);
 
-  const loadMessages = useCallback(async () => {
-    const q = msgQ ? `?q=${encodeURIComponent(msgQ)}` : "";
-    const d = await adminFetch(`/messages${q}`);
-    setMessages(d.messages || []);
-  }, [msgQ]);
-
   const loadSystem = useCallback(async () => {
     const d = await adminFetch("/system");
     setSystem(d);
-  }, []);
-
-  const loadErrors = useCallback(async () => {
-    const d = await adminFetch("/errors");
-    const logs = Array.isArray(d) ? d : Array.isArray(d?.errors) ? d.errors : [];
-    setErrorLogs(logs);
-    setErrorSources(d?.sources || []);
-    setErrorUsers(d?.usersWithErrors || []);
   }, []);
 
   const loadMemberPulse = useCallback(async () => {
@@ -538,63 +524,6 @@ export default function AdminPanel({ socket, onClose, onAdminChanged, viewerUser
       setActivityLoading(false);
     }
   }, [loadMemberPulse]);
-
-  // Load engagement stats - user interactions
-  const loadEngagement = useCallback(async () => {
-    setEngagementLoading(true);
-    try {
-      // Fetch messages for stats
-      const messagesRes = await adminFetch("/messages");
-      const allMessages = messagesRes.messages || [];
-      
-      // Fetch users for activity data
-      const usersRes = await adminFetch("/users?limit=500");
-      const allUsers = usersRes.users || [];
-      
-      // Calculate engagement stats
-      const totalMessages = allMessages.length;
-      const messagesLast24h = allMessages.filter(m => {
-        const msgDate = parseAppDate(m.timestamp);
-        return msgDate && msgDate >= new Date(Date.now() - 24 * 60 * 60 * 1000);
-      }).length;
-      
-      const messagesLast7d = allMessages.filter(m => {
-        const msgDate = parseAppDate(m.timestamp);
-        return msgDate && msgDate >= new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-      }).length;
-      
-      // Active users (sent at least one message)
-      const activeUserIds = new Set(allMessages.map(m => m.user_id || m.from));
-      const activeUsers = activeUserIds.size;
-      
-      // Most active hours
-      const hourCounts = {};
-      allMessages.forEach(m => {
-        const hour = istanbulHour(m.timestamp);
-        if (hour == null) return;
-        hourCounts[hour] = (hourCounts[hour] || 0) + 1;
-      });
-      const peakHours = Object.entries(hourCounts)
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 5)
-        .map(([hour, count]) => ({ hour: parseInt(hour), count }));
-      
-      setEngagementStats({
-        totalMessages,
-        messagesLast24h,
-        messagesLast7d,
-        activeUsers,
-        totalUsers: allUsers.length,
-        peakHours,
-        avgMessagesPerUser: allUsers.length > 0 ? (totalMessages / allUsers.length).toFixed(1) : 0
-      });
-      setEngagementLastUpdated(new Date());
-    } catch (e) {
-      console.error("[ADMIN] Failed to load engagement:", e);
-    } finally {
-      setEngagementLoading(false);
-    }
-  }, []);
 
   // Load growth data - user registration trends
   const loadGrowth = useCallback(async () => {
@@ -819,6 +748,7 @@ export default function AdminPanel({ socket, onClose, onAdminChanged, viewerUser
       viewer={viewerUsername}
       owner={perm.owner}
       banner={banner}
+      headExtra={<AdminNotifyBell socket={socket} tabs={tabs} onOpenTab={selectTab} />}
     >
       <AdminStepUpHost />
       <AdminPermsContext.Provider value={permsValue}>
@@ -878,9 +808,28 @@ export default function AdminPanel({ socket, onClose, onAdminChanged, viewerUser
         {tab === "staff" && perm.owner && <AdminStaff tabs={TABS} />}
 
         {tab === "accessBans" && <AccessBansTab />}
+        {tab === "privacyRequests" && <PrivacyRequestsTab />}
         {tab === "appeals" && <AdminAppeals />}
 
-        {tab === "errors" && <ErrorIssuesTab />}
+        {tab === "errors" && (
+          <ErrorIssuesTab
+            key={errorsNav ? errorsNav.at : "errors"}
+            initialQuery={errorsNav?.query || ""}
+            initialRange={errorsNav?.range || ""}
+          />
+        )}
+        {tab === "voiceQuality" && (
+          <VoiceQualityTab
+            onOpenErrors={
+              can("errors")
+                ? (query, range) => {
+                    setErrorsNav({ query, range, at: Date.now() });
+                    setTab("errors");
+                  }
+                : undefined
+            }
+          />
+        )}
         {tab === "retention" && <RetentionTab />}
         {tab === "reengage" && (
           <Suspense fallback={null}>
@@ -1037,6 +986,9 @@ export default function AdminPanel({ socket, onClose, onAdminChanged, viewerUser
             }}
           />
         )}
+
+        {/* Operasyon: ops/AdminOps.jsx (jobs, breaker, limits, runtime + desktop migration) */}
+        {tab === "ops" && <AdminOps onGoto={(id) => selectTab(tabs.some((x) => x.id === id) ? id : "overview")} />}
 
         {/* Sunucu Ağı (owner pick Draft A "Kontrol merkezi"): nodes/AdminNodes.jsx */}
         {tab === "nodes" && perm.owner && (

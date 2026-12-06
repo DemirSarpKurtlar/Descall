@@ -41,7 +41,7 @@ ok("paths map to panel sections", () => {
     "/antibot/feed": "suspicious",
     "/feedback/1/reply": "feedback",
     "/audit": "audit",
-    "/errors/stats": "security",
+    "/security-logs": "security",
     "/security-logs": "security",
     "/credits/update": "casino",
     "/descoin/grant": "casino",
@@ -62,8 +62,10 @@ ok("paths map to panel sections", () => {
     "/activity/leaderboard": "topUsers",
     "/growth/retention": "retention",
     "/growth/economy": "economy",
+    "/voice-quality": "voiceQuality",
+    "/voice-quality?days=7": "voiceQuality",
+    "/voice-qualityx": "system",
     "/activity/recent": "directory",
-    "/messages/m1": "moderation",
     "/users/u1/analytics": "analytics",
     "/analytics": "analytics",
     "/users": "directory",
@@ -71,6 +73,12 @@ ok("paths map to panel sections", () => {
     "/directory": "directory",
     "/member-pulse": "directory",
     "/system": "system",
+    "/ops": "ops",
+    "/opsx": "system",
+    "/desktop-migration": "ops",
+    "/desktop-migration/kill": "ops",
+    "/desktop-migration/allowlist": "ops",
+    "/desktop-migration/preview": "ops",
     "/chat/freeze": "system",
     "/restart": "system",
     "/something-new": "system",
@@ -82,6 +90,54 @@ ok("paths map to panel sections", () => {
     "/premiumx": "system",
   };
   for (const [path, want] of Object.entries(cases)) assert.strictEqual(perms.sectionForPath(path), want, path);
+});
+
+ok("removed legacy tools need no section (they answer 410 to any admin)", () => {
+  for (const p of [
+    "/messages",
+    "/messages/m1",
+    "/messages/user/u1",
+    "/messages/m1/reactions",
+    "/export/messages",
+    "/friends/graph",
+    "/permissions",
+    "/errors",
+    "/errors/stats",
+    "/errors/e1",
+    "/errors/bulk-delete",
+    "/errors/export",
+    "/dm/block",
+    "/dm/unblock",
+  ]) {
+    assert.strictEqual(perms.sectionForPath(p), null, p);
+    assert.ok(perms.LEGACY_REMOVED_PATH.test(p), `410 handler matches ${p}`);
+    assert.deepStrictEqual(perms.sectionsForPath(p), [], p);
+  }
+  // Neighbours keep their sections.
+  for (const [p, want] of [
+    ["/error-groups", "errors"],
+    ["/error-groups/abc/status", "errors"],
+    ["/me/permissions", "overview"],
+    ["/dm/conversations", "dmReview"],
+    ["/dm/a::b/view", "dmReview"],
+    ["/dm/blocked", "dmReview"],
+    ["/friendsx", "system"],
+    ["/messagesx", "system"],
+  ]) {
+    assert.strictEqual(perms.sectionForPath(p), want, p);
+    assert.ok(!perms.LEGACY_REMOVED_PATH.test(p), `410 handler leaves ${p}`);
+  }
+});
+
+ok("a ban / timeout from a report needs moderation as well as reports", () => {
+  assert.deepStrictEqual(perms.sectionsForPath("/reports/r1/ban"), ["reports", "moderation"]);
+  assert.deepStrictEqual(perms.sectionsForPath("/reports/r1/timeout"), ["reports", "moderation"]);
+  assert.deepStrictEqual(perms.sectionsForPath("/reports/r1/ban/"), ["reports", "moderation"], "trailing slash");
+  assert.deepStrictEqual(perms.sectionsForPath("/reports/r1/dismiss"), ["reports"]);
+  assert.deepStrictEqual(perms.sectionsForPath("/reports/target/u1/notes"), ["reports"]);
+  assert.deepStrictEqual(perms.sectionsForPath("/reports"), ["reports"]);
+  assert.deepStrictEqual(perms.sectionsForPath("/users/u1/ban"), ["moderation"], "direct ban unchanged");
+  assert.deepStrictEqual(perms.sectionsForPath("/step-up"), []);
 });
 
 ok("owner sees everything incl. staff; nobody else gets staff", () => {
@@ -154,6 +210,22 @@ async function main() {
   assert.strictEqual(await run({ id: "a", username: "alice" }, "/step-up"), 200);
   assert.strictEqual(await run({ id: "b", username: "bob" }, "/overview"), 403);
   assert.strictEqual(await run({ id: "owner", username: "admin" }, "/staff"), 200);
+  // Report sanctions: "reports" alone opens the queue but not the ban / timeout.
+  assert.strictEqual(await run({ id: "a", username: "alice" }, "/reports/r1/dismiss"), 200);
+  assert.strictEqual(await run({ id: "a", username: "alice" }, "/reports/r1/ban"), 403);
+  assert.strictEqual(await run({ id: "a", username: "alice" }, "/reports/r1/timeout"), 403);
+  // Removed legacy tools reach their 410 handler for any admin.
+  assert.strictEqual(await run({ id: "a", username: "alice" }, "/errors"), 200);
+  assert.strictEqual(await run({ id: "a", username: "alice" }, "/friends/graph"), 200);
+  rows.a.admin_permissions = ["reports", "moderation"];
+  perms.invalidate("a");
+  assert.strictEqual(await run({ id: "a", username: "alice" }, "/reports/r1/ban"), 200, "both sections: allowed");
+  rows.a.admin_permissions = ["moderation"];
+  perms.invalidate("a");
+  assert.strictEqual(await run({ id: "a", username: "alice" }, "/reports/r1/ban"), 403, "moderation alone does not open reports");
+  rows.a.admin_permissions = ["reports"];
+  perms.invalidate("a");
+  assert.strictEqual(await run({ id: "a", username: "alice" }, "/reports"), 200, "cache warmed with reports only");
   rows.a.admin_permissions = ["system"];
   assert.strictEqual(await run({ id: "a", username: "alice" }, "/system"), 403, "cached for a moment");
   perms.invalidate("a");

@@ -192,9 +192,52 @@ html.glass-desktop .server-modal.dir-modal .dir-search input {
   scrollbar-width: none;
   padding: 2px;
   margin: -2px;
-  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent);
-  mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent);
+  scroll-behavior: auto;
+  overscroll-behavior-x: contain;
+  cursor: grab;
 }
+/* Edge fades and arrows only on the side that has more (dir-chips-wrap state classes). */
+.dir-modal .dir-chips-wrap { position: relative; flex: none; min-width: 0; }
+.dir-modal .dir-chips-wrap.has-right .dir-chips {
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 64px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 64px), transparent);
+}
+.dir-modal .dir-chips-wrap.has-left .dir-chips {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 64px);
+  mask-image: linear-gradient(90deg, transparent, #000 64px);
+}
+.dir-modal .dir-chips-wrap.has-left.has-right .dir-chips {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 64px, #000 calc(100% - 64px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 64px, #000 calc(100% - 64px), transparent);
+}
+.dir-modal .dir-chips.is-dragging { cursor: grabbing; user-select: none; }
+.dir-modal .dir-chips.is-dragging .dir-chip { pointer-events: none; }
+.dir-modal .dir-chips-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  width: 32px;
+  height: 32px;
+  margin-top: -16px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--dir-fill-2);
+  box-shadow: inset 0 0 0 1px var(--dir-line), 0 4px 14px rgba(0, 0, 0, 0.35);
+  color: var(--dir-ink);
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  transition: background-color 140ms ease, transform 140ms ease;
+}
+.dir-modal .dir-chips-arrow.is-left { left: 0; }
+.dir-modal .dir-chips-arrow.is-right { right: 0; }
+.dir-modal .dir-chips-arrow:hover { background: var(--dir-fill); transform: scale(1.06); }
+.dir-modal .dir-chips-arrow:active { transform: scale(0.96); }
+@media (hover: none) { .dir-modal .dir-chips-arrow { display: none; } }
+@media (prefers-reduced-motion: reduce) { .dir-modal .dir-chips-arrow { transition: none; } }
 .dir-modal .dir-chips::-webkit-scrollbar {
   display: none;
 }

@@ -406,3 +406,92 @@ export function acceptServerRules(serverId) {
     body: {},
   });
 }
+
+/** Server emoji: { ready, emojis, limits } (members; uploader only for managers). */
+export function getServerEmojis(serverId) {
+  return serversRequest(`/api/servers/${serverId}/emojis`);
+}
+
+/** Server stickers: { ready, stickers, limits }. */
+export function getServerStickers(serverId) {
+  return serversRequest(`/api/servers/${serverId}/stickers`);
+}
+
+const expressionPath = (serverId, kind) => `/api/servers/${serverId}/${kind === "sticker" ? "stickers" : "emojis"}`;
+
+/**
+ * Upload a server emoji / sticker (multipart: file + name, stickers also description).
+ * kind: "emoji" | "sticker". Errors carry `code` (too_large, bad_type, slots_full, ...).
+ */
+export async function uploadServerExpression(serverId, kind, file, { name, description } = {}) {
+  const form = new FormData();
+  form.append("file", file);
+  if (name) form.append("name", name);
+  if (kind === "sticker" && description) form.append("description", description);
+  const token = getToken();
+  const res = await fetch(`${apiBase()}${expressionPath(serverId, kind)}`, {
+    method: "POST",
+    headers: { ...uiLanguageHeaders(), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: form,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = httpError(data, res.status);
+    err.code = data?.code || null;
+    err.body = data;
+    throw err;
+  }
+  return data;
+}
+
+/** Rename (and for stickers re-describe): patch { name?, description? }. */
+export function updateServerExpression(serverId, kind, id, patch = {}) {
+  return serversRequest(`${expressionPath(serverId, kind)}/${id}`, { method: "PATCH", body: patch });
+}
+
+export function deleteServerExpression(serverId, kind, id) {
+  return serversRequest(`${expressionPath(serverId, kind)}/${id}`, { method: "DELETE" });
+}
+
+/* Draft C extras (routes/serverExpressions.js). Archive / favourites / requests read empty
+ * (ready: false) and writes answer 503 not_ready before the 20261206i migration. */
+
+/** Restorable deleted items: { ready, items: [{ id, name, url, daysLeft, ... }], days }. */
+export function getServerExpressionArchive(serverId, kind) {
+  return serversRequest(`${expressionPath(serverId, kind)}/archive`);
+}
+
+export function restoreServerExpression(serverId, kind, id) {
+  return serversRequest(`${expressionPath(serverId, kind)}/archive/${id}/restore`, { method: "POST", body: {} });
+}
+
+/** Drop to create: an image already sent in a channel of this server. */
+export function createServerExpressionFromMessage(serverId, kind, { channelId, messageId, name, description, fromRequest = false }) {
+  return serversRequest(`${expressionPath(serverId, kind)}/from-message`, {
+    method: "POST",
+    body: { channelId, messageId, name, ...(description ? { description } : {}), ...(fromRequest ? { fromRequest: true } : {}) },
+  });
+}
+
+/** #emoji-istekleri: { ready, channel: { id, name } | null, items: [{ messageId, name, imageUrl, votes, author }], canManage }. */
+export function getServerEmojiRequests(serverId) {
+  return serversRequest(`/api/servers/${serverId}/emojis/requests`);
+}
+
+export function dismissServerEmojiRequest(serverId, messageId) {
+  return serversRequest(`/api/servers/${serverId}/emojis/requests/${messageId}/dismiss`, { method: "POST", body: {} });
+}
+
+/** Picker: emoji / stickers of the account's other servers: { ready, plus, servers: [...] }. */
+export function getMyServerExpressions(exceptServerId = null) {
+  return serversRequest(`/api/servers/expressions/mine${exceptServerId ? `?except=${encodeURIComponent(exceptServerId)}` : ""}`);
+}
+
+/** Pinned emoji / starred stickers: { ready, items: [{ kind, id, serverId }], max }. */
+export function getExpressionFavorites() {
+  return serversRequest("/api/servers/expressions/favorites");
+}
+
+export function setExpressionFavorite(kind, id, on) {
+  return serversRequest("/api/servers/expressions/favorites", { method: "PUT", body: { kind, id, on: Boolean(on) } });
+}

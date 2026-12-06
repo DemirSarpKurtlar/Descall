@@ -199,6 +199,48 @@ pub fn end_reason_after_exit(last_end: Option<&str>) -> Option<&'static str> {
     }
 }
 
+/// What the host does when the helper process went away.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AfterExit {
+    /// The share is over for this reason ("source-closed" or "stopped").
+    End(&'static str),
+    /// Start a new helper on the same mapping.
+    Restart,
+    /// No more restarts (or the restart failed) and the device was lost: "device-lost".
+    DeviceLost,
+    /// No more restarts (or the restart failed) for any other reason: "capture-failed".
+    Failed,
+}
+
+/// Decide the end of a helper. `source_alive` is read after the exit; `lost` = this helper
+/// (not an earlier one) reported a removed device; `may_restart` is asked last (it records
+/// the restart). A source that is gone always wins: closing the shared window can take the
+/// device down with it (seen on WARP), and that share ended because the window closed.
+pub fn after_exit(source_alive: bool, last_end: Option<&str>, lost: bool, code: i32, may_restart: impl FnOnce() -> bool) -> AfterExit {
+    if !source_alive {
+        return AfterExit::End("source-closed");
+    }
+    if let Some(r) = end_reason_after_exit(last_end) {
+        return AfterExit::End(r);
+    }
+    if may_restart() {
+        return AfterExit::Restart;
+    }
+    after_failed_restart(true, lost || last_end == Some("device-lost") || code == EXIT_DEVICE_LOST)
+}
+
+/// A restart that could not start: the source may have gone away meanwhile (the window was
+/// closing while its helper exited), which is a normal end, not a failure.
+pub fn after_failed_restart(source_alive: bool, lost: bool) -> AfterExit {
+    if !source_alive {
+        AfterExit::End("source-closed")
+    } else if lost {
+        AfterExit::DeviceLost
+    } else {
+        AfterExit::Failed
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -258,5 +300,27 @@ mod tests {
         assert_eq!(end_reason_after_exit(Some("stopped")), Some("stopped"));
         assert_eq!(end_reason_after_exit(Some("device-lost")), None);
         assert_eq!(end_reason_after_exit(None), None);
+    }
+
+    #[test]
+    fn after_exit_decisions() {
+        let never = || -> bool { panic!("restart asked although the share is over") };
+        // CI (WARP): the window closes, the helper reports a removed device and exits.
+        assert_eq!(after_exit(false, Some("device-lost"), true, EXIT_DEVICE_LOST, never), AfterExit::End("source-closed"));
+        assert_eq!(after_exit(false, None, false, -1, never), AfterExit::End("source-closed"));
+        assert_eq!(after_exit(true, Some("stopped"), false, 0, never), AfterExit::End("stopped"));
+        assert_eq!(after_exit(true, Some("source-closed"), false, 0, never), AfterExit::End("source-closed"));
+        // Source still there: restart while the policy allows it.
+        assert_eq!(after_exit(true, Some("device-lost"), true, EXIT_DEVICE_LOST, || true), AfterExit::Restart);
+        assert_eq!(after_exit(true, None, false, -1, || true), AfterExit::Restart);
+        // Out of restarts.
+        assert_eq!(after_exit(true, Some("device-lost"), false, 0, || false), AfterExit::DeviceLost);
+        assert_eq!(after_exit(true, None, false, EXIT_DEVICE_LOST, || false), AfterExit::DeviceLost);
+        assert_eq!(after_exit(true, None, true, -1, || false), AfterExit::DeviceLost);
+        assert_eq!(after_exit(true, None, false, -1, || false), AfterExit::Failed);
+        // The restart did not start because the window closed meanwhile.
+        assert_eq!(after_failed_restart(false, true), AfterExit::End("source-closed"));
+        assert_eq!(after_failed_restart(true, true), AfterExit::DeviceLost);
+        assert_eq!(after_failed_restart(true, false), AfterExit::Failed);
     }
 }

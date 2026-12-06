@@ -104,6 +104,13 @@ router.put("/staff/:id/sections", async (req, res) => {
     });
     const io = req.app?.get?.("io");
     io?.to(`user:${id}`)?.emit("admin:permissions", { sections: perms.sectionsFor(target, { ...target, admin_permissions: next }) });
+    try {
+      const adminNotify = require("../lib/adminNotify");
+      adminNotify.invalidateAdmins();
+      adminNotify.emit("staffChanged", { to: [id], dedupeKey: id });
+    } catch {
+      /* notifications never block the change */
+    }
     return res.json({ ok: true, sections: next });
   } catch (err) {
     console.error("[adminStaff] sections", err?.message || err);

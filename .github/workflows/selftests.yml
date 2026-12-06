@@ -138,12 +138,30 @@ jobs:
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/server-members-panel
         run: node e2e/serverMembersPanel.e2e.cjs --dist=dist-e2e
+      - name: Typing strip with photos e2e (desktop glass dark + light, classic, iPhone)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/typing-strip
+        run: node e2e/typingStrip.e2e.cjs --dist=dist-e2e
+      - name: Voice message record, preview, send e2e (desktop + iPhone, dark + light)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/voice-message
+        run: node e2e/voiceMessage.e2e.cjs --dist=dist-e2e
       - name: Community server in the reader's language e2e (pt-BR / en / tr, show original, admin editor; desktop + iPhone)
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/server-l10n
         run: node e2e/serverL10n.e2e.cjs --dist=dist-e2e --out=${{ runner.temp }}/e2e-msg-shots/server-l10n
+      - name: Server emoji and stickers e2e (draft C panel, archive undo, drop from chat, picker; desktop dark + light, iPhone)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/server-emoji
+        run: node e2e/serverEmoji.e2e.cjs --dist=dist-e2e
       - name: Server and voice polish e2e (LIVE pill, role counts, kick reason, audit labels, iPhone voice room)
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
@@ -191,7 +209,7 @@ jobs:
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/settings-v4-account
         run: node e2e/settingsV4Account.e2e.cjs --dist=dist-e2e
-      - name: Market 2.0 layout e2e (Settings window, desktop + iPhone, dark + light)
+      - name: Market 2.0 layout e2e (Settings window, desktop + iPhone, dark + light; Setler rotation 2 sets / 3 weeks, off-rotation 410)
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
@@ -262,6 +280,7 @@ jobs:
         run: |
           set -euo pipefail
           node src/lib/callHistoryCache.selftest.mjs
+          node src/styles/shop2Titlebar.selftest.mjs
           node src/components/admin/adminTabOrder.selftest.mjs
           node src/lib/antibotTab.selftest.mjs
           node electron/peArch.selftest.mjs
@@ -303,6 +322,10 @@ jobs:
           node src/lib/remoteAudioKeeper.selftest.mjs
           node src/lib/callDeviceMenus.selftest.mjs
           node src/lib/userVoicePanel.selftest.mjs
+          node src/lib/voiceMuteState.selftest.mjs
+          node src/lib/desktopTray.selftest.mjs
+          node electron/overlayHtml.selftest.mjs
+          node backend/test/serverVoiceEnforce.integration.test.cjs
           node src/lib/updateTiming.selftest.mjs
           node electron/updateDeferral.selftest.mjs
           node src/lib/callRouteSync.selftest.mjs
@@ -314,6 +337,7 @@ jobs:
           node src/styles/headerTitle.selftest.mjs
           node src/styles/glass-desktop/glass-desktop-scope.selftest.mjs
           node src/styles/glass-desktop/themeTint.selftest.mjs
+          node src/styles/windowBar.selftest.mjs
           node src/styles/glass/glass-scope.selftest.mjs
           node src/lib/themeDocument.selftest.mjs
           node src/lib/casinoCommands.selftest.mjs
@@ -324,24 +348,57 @@ jobs:
           node backend/lib/dmSlashCommands.selftest.cjs
           node src/lib/slashCommands.selftest.mjs
           node backend/lib/presenceFanout.selftest.cjs
+          node backend/lib/nodeKeys/monitorKv.selftest.cjs
           node backend/lib/platformPolicy.selftest.cjs
           node backend/lib/adminAuditStore.selftest.cjs
+          # İşlem kaydı (Dec 2026): one trail, hash chain, every admin write audited, sanctions need a reason.
+          node backend/lib/auditConsoleModel.selftest.cjs
+          node backend/lib/adminAuditCoverage.selftest.cjs
+          node backend/lib/sanctionReason.selftest.cjs
+          node backend/test/adminAuditConsole.integration.test.cjs
+          node src/components/admin/audit/audit.selftest.mjs
           node backend/middleware/adminRateLimit.selftest.cjs
           node backend/lib/totp.selftest.cjs
           node backend/lib/twoFactorService.selftest.cjs
           node src/lib/adminStepUp.selftest.mjs
           node backend/lib/adminPermissions.selftest.cjs
+          node backend/lib/adminAnalytics.selftest.cjs
+          node backend/test/adminCaches.integration.test.cjs
+          node backend/test/banExperience.integration.test.cjs
           node src/components/admin/adminStaff.selftest.mjs
           node backend/lib/reportWorkflow.selftest.cjs
           node backend/lib/userFeedback.selftest.cjs
           node src/components/admin/reportCase.selftest.mjs
+          node backend/lib/adminNotify/rules.selftest.cjs
+          node backend/lib/adminNotify/sweep.selftest.cjs
+          node src/styles/stickerPickerFit.selftest.mjs
+          node src/styles/friendsInviteGap.selftest.mjs
+          node src/lib/logoutPush.selftest.mjs
+          node backend/lib/typingUser.selftest.cjs
+          node src/lib/typingPeople.selftest.mjs
+          node backend/test/logoutPushTokens.integration.test.cjs
+          node backend/test/adminNotify.integration.test.cjs
+          node src/components/admin/notify/adminNotifyModel.selftest.mjs
           node backend/lib/clientIp.selftest.cjs
           node backend/lib/accessBans.selftest.cjs
           node src/components/admin/accessBans.selftest.mjs
+          node backend/lib/queueSla.selftest.cjs
+          node src/components/admin/queueSla.selftest.mjs
+          node backend/test/queueSla.integration.test.cjs
+          node backend/lib/privacyRequests/model.selftest.cjs
+          node src/components/admin/privacy/privacyRequests.selftest.mjs
+          node backend/test/privacyRequests.integration.test.cjs
           node backend/lib/dataExport.selftest.cjs
           node src/components/settings/dataExport.selftest.mjs
           node backend/lib/errorGroups.selftest.cjs
           node src/components/admin/errorIssues.selftest.mjs
+          node backend/lib/callQuality/callQuality.selftest.cjs
+          node src/components/admin/voiceQuality/voiceQuality.selftest.mjs
+          node backend/lib/opsJobs.selftest.cjs
+          node backend/lib/opsRateLimits.selftest.cjs
+          node backend/test/adminOps.integration.test.cjs
+          node backend/test/desktopMigration.integration.test.cjs
+          node src/components/admin/ops/ops.selftest.mjs
           node src/components/admin/dmReview.selftest.mjs
           node src/components/social/adminBadge.selftest.mjs
           node src/styles/glass/headerPresence.selftest.mjs
@@ -419,6 +476,7 @@ jobs:
           node src/lib/feedbackForm.selftest.mjs
           node src/styles/glass-desktop/voiceRoomTheme.selftest.mjs
           node src/styles/glass-desktop/serverSurfaces.selftest.mjs
+          node src/styles/glass-desktop/voiceRoomLayout.selftest.mjs
           node src/lib/signupEmail.selftest.mjs
           node src/lib/appVisibility.selftest.mjs
           node src/lib/hoverToolbarPlacement.selftest.mjs
@@ -541,8 +599,12 @@ jobs:
           node test/specialBadges.integration.test.cjs
           node test/autoBadges.db.test.cjs | tee /tmp/ab.log
           grep -q "autoBadges.db.test.cjs: ok" /tmp/ab.log
+          node test/callQuality.db.test.cjs | tee /tmp/cq.log
+          grep -q "callQuality.db.test.cjs: ok" /tmp/cq.log
           node test/adminAudit.db.test.cjs | tee /tmp/aa.log
           grep -q "adminAudit.db.test.cjs: ok" /tmp/aa.log
+          node test/adminAnalytics.db.test.cjs | tee /tmp/an.log
+          grep -q "adminAnalytics.db.test.cjs: ok" /tmp/an.log
           node test/bugHunter.db.test.cjs | tee /tmp/bh.log
           grep -q "bugHunter.db.test.cjs: ok" /tmp/bh.log
           node test/dmStreaks.db.test.cjs | tee /tmp/ds.log

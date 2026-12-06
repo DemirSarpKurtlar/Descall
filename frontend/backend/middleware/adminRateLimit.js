@@ -25,6 +25,8 @@ function adminRateLimit(req, res, next) {
   const verdict = recordFailure(key, LIMITS[kind]);
   if (verdict.ok) return next();
   res.set("Retry-After", String(Math.max(1, verdict.retryAfterSec || 60)));
+  // Yönetici Paneli › Operasyon counts the refusal under this name (lib/opsRateLimits.js tap).
+  if (res.locals) res.locals.opsLimiter = `admin:${kind}`;
   return res.status(429).json({ error: MESSAGE, code: "ADMIN_RATE_LIMITED" });
 }
 

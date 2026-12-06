@@ -52,21 +52,53 @@ assert.equal(busy[0].level, "bad");
 assert.ok(busy.filter((x) => x.level !== "ok").every((x) => x.tab), "every open item links to its section");
 assert.equal(busy.find((x) => x.id === "reports-hot")?.tab, "reports");
 assert.equal(busy.find((x) => x.id === "errors")?.level, "bad", "error alert escalates");
+assert.equal(busy.find((x) => x.id === "errors")?.tab, "errors", "errors open Hata Kayıtları, where the number comes from");
 assert.ok(busy.some((x) => x.id === "memory"));
 assert.equal(busy.filter((x) => x.id === "maintenance").length, 1, "maintenance listed once");
 assert.equal(pendingCount(busy), busy.filter((x) => x.level !== "ok").length);
 assert.deepEqual(busy.find((x) => x.id === "feedback-active").sub, { focus: { username: "a", excerpt: "x" } });
 
-// Every todo key exists in both locales.
+// Kuyruk SLA'ları: overdue queue = bad row, due-soon queue = warn row, quiet / unready queues none.
+const sla = buildTodo({
+  product: {},
+  safety: {},
+  system: {},
+  queues: {
+    targets: { reports: 24, appeals: 48, flagged: 24, feedback: 72 },
+    queues: {
+      reports: { ready: true, open: 5, ok: 1, soon: 1, overdue: 3, targetHours: 24 },
+      appeals: { ready: true, open: 2, ok: 0, soon: 2, overdue: 0, targetHours: 48 },
+      flagged: { ready: false, open: 0, ok: 0, soon: 0, overdue: 0 },
+      feedback: { ready: true, open: 4, ok: 4, soon: 0, overdue: 0, targetHours: 72 },
+    },
+  },
+});
+assert.deepEqual(sla.find((x) => x.id === "sla-reports"), { id: "sla-reports", level: "bad", title: ["qsla.todo.reports.overdue", { n: 3 }], sub: ["qsla.todo.sub", { n: 24 }], tab: "reports" });
+assert.equal(sla.find((x) => x.id === "sla-appeals")?.level, "warn");
+assert.equal(sla.find((x) => x.id === "sla-appeals")?.tab, "appeals");
+assert.ok(!sla.some((x) => x.id === "sla-flagged" || x.id === "sla-feedback"));
+assert.equal(sla[0].id, "sla-reports", "overdue queue sorts with the bad rows");
+
+// Every todo key exists in both locales (namespaced keys in their own catalog file).
 const here = dirname(fileURLToPath(import.meta.url));
 const tr = readFileSync(join(here, "../../i18n/locales/tr.js"), "utf8");
 const en = readFileSync(join(here, "../../i18n/locales/en.js"), "utf8");
 const keys = new Set();
-for (const item of [...calm, ...busy, ...buildTodo({ safety: { openReports: 2 }, system: { chatFrozen: true } })]) {
+for (const item of [...calm, ...busy, ...sla, ...buildTodo({ safety: { openReports: 2 }, system: { chatFrozen: true } })]) {
   keys.add(item.title[0]);
   if (Array.isArray(item.sub)) keys.add(item.sub[0]);
 }
+const nsMods = {};
+for (const loc of ["tr", "en"]) nsMods[loc] = (await import(`../../i18n/locales/qsla.${loc}.js`))[`QSLA_${loc.toUpperCase()}`];
 for (const k of keys) {
+  if (k.startsWith("qsla.")) {
+    const path = k.slice(5).split(".");
+    for (const loc of ["tr", "en"]) {
+      const v = path.reduce((o, p) => (o == null ? o : o[p]), nsMods[loc]);
+      assert.equal(typeof v, "string", `locale key ${k} (${loc})`);
+    }
+    continue;
+  }
   const leaf = k.split(".").pop();
   assert.ok(tr.includes(`"${leaf}":`) && en.includes(`"${leaf}":`), `locale key ${k}`);
 }

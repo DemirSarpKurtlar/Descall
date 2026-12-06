@@ -10,6 +10,8 @@ import { adminFetch } from "../../../api/adminHttp";
 import { useLocale } from "../../../context/LocaleContext";
 import { Flag, Filter, Check, Trash2, Timer, Ban, MessageSquare } from "../../ui/Icon.jsx";
 import DossierMenu from "../dossier/DossierMenu.jsx";
+import { QueueSlaStrip, SlaAge, SlaSortButton, useQueueSla } from "../QueueSla.jsx";
+import { sortByAge } from "../queueSla.js";
 import { ModAvatar, Chip, Select, Highlighted, categoryText, durationText } from "./ModParts.jsx";
 import { RULE_ACTIONS, RULE_KINDS, SEVERITIES, detectKind, highlightSegments, languageTabs, oldestParts, sevTone, sparkHeights } from "./modDeskModel.js";
 
@@ -36,7 +38,7 @@ function sourceChip(item, t, cats) {
   return { tone: item.severity === "low" ? "gold" : "red", text: `${t("modDesk.flag.src.filter")} · ${t(`modDesk.sev.${item.severity || "medium"}`)}` };
 }
 
-function FlagCard({ item, t, locale, cats, autoContext, onDecide, onTimeout, onBan, busy }) {
+function FlagCard({ item, t, locale, cats, autoContext, onDecide, onTimeout, onBan, busy, slaHours }) {
   const [ctx, setCtx] = useState(null); // null | "loading" | [] | messages
   const [ctxErr, setCtxErr] = useState("");
   const chip = sourceChip(item, t, cats);
@@ -68,6 +70,7 @@ function FlagCard({ item, t, locale, cats, autoContext, onDecide, onTimeout, onB
         <b>@{item.author?.username || "?"}</b>
         <small>{whereLine(item, t, locale)}</small>
         <span className="mdk-mh-chips">
+          <SlaAge createdAt={item.createdAt} targetHours={slaHours} open={!decided} />
           {item.blocked ? <Chip tone="gray">{t("modDesk.flag.blocked")}</Chip> : null}
           <Chip tone={chip.tone}>{chip.text}</Chip>
         </span>
@@ -127,6 +130,9 @@ function FlaggedQueue({ t, locale, meta, epoch, summary, onChanged, onToast, onT
   const [err, setErr] = useState("");
   const [busyId, setBusyId] = useState(null);
   const cats = meta?.categories || [];
+  // Kuyruk SLA'ları: counts strip, age badges, "oldest first".
+  const sla = useQueueSla();
+  const [oldestFirst, setOldestFirst] = useState(false);
 
   const load = useCallback(() => {
     const f = QUEUE_FILTERS.find((x) => x.id === filter) || QUEUE_FILTERS[0];
@@ -162,7 +168,7 @@ function FlaggedQueue({ t, locale, meta, epoch, summary, onChanged, onToast, onT
 
   const pending = summary?.flaggedPending ?? null;
   const oldest = oldestParts(summary?.flaggedOldestAt);
-  const items = data?.items || [];
+  const items = oldestFirst ? sortByAge(data?.items || []) : data?.items || [];
   const firstWithContext = items.find((i) => i.canContext && i.status === "pending")?.id;
 
   return (
@@ -183,6 +189,10 @@ function FlaggedQueue({ t, locale, meta, epoch, summary, onChanged, onToast, onT
             {t(`modDesk.flag.f.${f.id}`)}
           </button>
         ))}
+      </div>
+      <div className="qsla-bar">
+        <QueueSlaStrip data={sla.data} queue="flagged" compact />
+        <SlaSortButton on={oldestFirst} onChange={setOldestFirst} />
       </div>
       {data && data.ready === false ? <p className="mdk-note">{t("modDesk.flag.notReady")}</p> : null}
       {err ? (
@@ -205,6 +215,7 @@ function FlaggedQueue({ t, locale, meta, epoch, summary, onChanged, onToast, onT
               cats={cats}
               busy={busyId === item.id}
               autoContext={item.id === firstWithContext}
+              slaHours={sla.targets.flagged}
               onDecide={decide}
               onTimeout={(it) => onTimeout(it.author, { category: it.category, flaggedId: it.id })}
               onBan={(it) => onBan([it.author], { category: it.category, flaggedId: it.id })}

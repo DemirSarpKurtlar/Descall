@@ -115,12 +115,8 @@ async function createSession(userId, { userAgent, ip, deviceId, method, passkeyI
 
   await supabase.from("users").update({ active_sessions: next }).eq("id", userId);
 
-  try {
-    const { noteDroppedSessions } = require("./sessionGuard");
-    noteDroppedSessions(userId, droppedIds);
-  } catch {
-    /* session guard is best-effort on top of the row update */
-  }
+  // Oldest sessions pushed out by this sign-in: guard + their push tokens.
+  rememberDropped(userId, droppedIds);
 
   return { session, sessions: next, droppedIds };
 }
@@ -134,20 +130,31 @@ async function listSessions(userId) {
   return Array.isArray(data?.active_sessions) ? data.active_sessions : [];
 }
 
-function rememberDropped(userId, ids) {
+/**
+ * A session that ends also stops this device's notifications: its push tokens and
+ * web push subscriptions are deleted (lib/pushSessionTokens.js, not awaited).
+ * `pushHandled`: the caller already did it (POST /auth/logout awaits it).
+ */
+function rememberDropped(userId, ids, { pushHandled = false } = {}) {
   try {
     const { noteDroppedSessions } = require("./sessionGuard");
     noteDroppedSessions(userId, ids);
   } catch {
     /* session guard is best-effort on top of the row update */
   }
+  if (pushHandled) return;
+  try {
+    require("./pushSessionTokens").dropForSessionsLater(userId, ids);
+  } catch {
+    /* push cleanup is best-effort on top of the row update */
+  }
 }
 
-async function removeSession(userId, sessionId) {
+async function removeSession(userId, sessionId, opts = {}) {
   const sessions = await listSessions(userId);
   const next = sessions.filter((s) => s.id !== sessionId);
   await supabase.from("users").update({ active_sessions: next }).eq("id", userId);
-  rememberDropped(userId, [sessionId]);
+  rememberDropped(userId, [sessionId], opts);
   return next;
 }
 

@@ -103,6 +103,12 @@ const CSS = `
   .btn:focus-visible { outline:none; box-shadow:0 0 0 2px rgba(var(--ov-brand), .95), inset 0 0 0 .5px rgba(255,255,255,.2); }
   .btn.is-off { color:#ff8a86; background:linear-gradient(180deg, rgba(255,69,58,.22), rgba(255,69,58,.14)); box-shadow:inset 0 1px 0 rgba(255,160,150,.16), inset 0 0 0 .5px rgba(255,105,97,.35); }
   .btn.is-off:hover { background:linear-gradient(180deg, rgba(255,69,58,.30), rgba(255,69,58,.20)); }
+  /* Held by the server (moderator mute / deafen): stronger red, a lock dot, no flip on click. */
+  .btn.is-locked { position:relative; cursor:not-allowed; background:linear-gradient(180deg, rgba(255,69,58,.34), rgba(255,69,58,.24)); box-shadow:inset 0 0 0 1px rgba(255,105,97,.55); }
+  .btn.is-locked::after {
+    content:""; position:absolute; right:7px; bottom:6px; width:9px; height:9px; border-radius:50%;
+    background:#ff453a; box-shadow:0 0 0 1.5px rgba(22,24,34,1);
+  }
   .btn.leave { color:#ffb1ad; background:linear-gradient(180deg, rgba(255,69,58,.40), rgba(255,59,48,.28)); box-shadow:inset 0 1px 0 rgba(255,170,160,.20), inset 0 0 0 .5px rgba(255,105,97,.40); }
   .btn.leave:hover { color:#fff; background:linear-gradient(180deg, rgba(255,69,58,.92), rgba(230,50,42,.88)); }
   @media (prefers-reduced-motion: reduce) {
@@ -126,7 +132,7 @@ const SCRIPT = `
     var $ = function (id) { return document.getElementById(id); };
     var card = $('card'), titleEl = $('title'), statusEl = $('status'), avInit = $('avInit'), avImg = $('avImg');
     var muteBtn = $('muteBtn'), deafenBtn = $('deafenBtn'), leaveBtn = $('leaveBtn');
-    var state = { title: '', muted: false, deafened: false, connected: false, pending: false, kind: 'dm', since: 0, lang: __LANG__, avatarUrl: '', brandRgb: '' };
+    var state = { title: '', muted: false, deafened: false, micLocked: false, deafenLocked: false, connected: false, pending: false, kind: 'dm', since: 0, lang: __LANG__, avatarUrl: '', brandRgb: '' };
     var timer = null;
     // Registered id, else the same base language ("pt" -> "pt-BR"), else English.
     function pickLang(l) {
@@ -150,11 +156,12 @@ const SCRIPT = `
       return state.since ? label + ' · ' + fmt(Date.now() - state.since) : label;
     }
     function tick() { statusEl.textContent = statusText(); }
-    function setBtn(btn, off, onIcon, offIcon, onLabel, offLabel) {
+    function setBtn(btn, off, onIcon, offIcon, onLabel, offLabel, lockedLabel) {
       btn.classList.toggle('is-off', off);
+      btn.classList.toggle('is-locked', !!lockedLabel);
       btn.setAttribute('aria-pressed', off ? 'true' : 'false');
       btn.innerHTML = off ? offIcon : onIcon;
-      var label = off ? offLabel : onLabel;
+      var label = lockedLabel || (off ? offLabel : onLabel);
       btn.setAttribute('aria-label', label);
       btn.title = label;
     }
@@ -176,8 +183,8 @@ const SCRIPT = `
         if (state.kind === 'dm') avInit.textContent = (state.title || 'D').trim().charAt(0).toUpperCase();
         else avInit.innerHTML = state.kind === 'server' ? ICONS.volume : ICONS.users;
       }
-      setBtn(muteBtn, !!state.muted, ICONS.mic, ICONS.micOff, l.mute, l.unmute);
-      setBtn(deafenBtn, !!state.deafened, ICONS.headphones, ICONS.headphonesOff, l.deafen, l.undeafen);
+      setBtn(muteBtn, !!state.muted, ICONS.mic, ICONS.micOff, l.mute, l.unmute, state.micLocked ? l.micLocked || l.unmute : '');
+      setBtn(deafenBtn, !!state.deafened, ICONS.headphones, ICONS.headphonesOff, l.deafen, l.undeafen, state.deafenLocked ? l.deafenLocked || l.undeafen : '');
       leaveBtn.innerHTML = ICONS.phoneOff;
       var leaveLabel = state.kind === 'dm' ? l.end : l.leave;
       leaveBtn.setAttribute('aria-label', leaveLabel); leaveBtn.title = leaveLabel;
@@ -189,7 +196,7 @@ const SCRIPT = `
     window.__overlayUpdate = function (payload) {
       payload = payload || {};
       ['title', 'kind', 'lang', 'avatarUrl', 'brandRgb'].forEach(function (k) { if (typeof payload[k] === 'string') state[k] = payload[k]; });
-      ['muted', 'deafened', 'connected', 'pending'].forEach(function (k) { if (typeof payload[k] === 'boolean') state[k] = payload[k]; });
+      ['muted', 'deafened', 'micLocked', 'deafenLocked', 'connected', 'pending'].forEach(function (k) { if (typeof payload[k] === 'boolean') state[k] = payload[k]; });
       if (typeof payload.since === 'number') state.since = payload.since;
       state.lang = pickLang(state.lang);
       render();
@@ -206,8 +213,13 @@ const SCRIPT = `
         send(type);
       };
     }
-    wire(muteBtn, 'mute', function () { state.muted = !state.muted; });
-    wire(deafenBtn, 'deafen', function () { state.deafened = !state.deafened; if (state.deafened) state.muted = true; });
+    // A button the server holds never flips: the app explains the lock (toast).
+    wire(muteBtn, 'mute', function () { if (!state.micLocked) state.muted = !state.muted; });
+    wire(deafenBtn, 'deafen', function () {
+      if (state.deafenLocked) return;
+      state.deafened = !state.deafened;
+      if (state.deafened) state.muted = true;
+    });
     wire(leaveBtn, 'leave', null);
     render();
   })();

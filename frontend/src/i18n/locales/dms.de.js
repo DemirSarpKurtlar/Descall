@@ -39,6 +39,7 @@ export const DMS_DE = {
   },
   "poke": {
     "label": "Anstupsen",
+    "counts": "zählt für die Serie",
     "labelName": "{name} anstupsen",
     "again": "Zurückstupsen",
     "wait": "Du kannst in {time} wieder anstupsen",

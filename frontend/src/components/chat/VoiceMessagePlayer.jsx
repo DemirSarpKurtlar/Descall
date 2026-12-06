@@ -1,8 +1,28 @@
-import { useState, useRef, useCallback, useEffect, useMemo } from "react";
+import { useState, useRef, useCallback, useEffect, useSyncExternalStore } from "react";
 import { Play, Pause } from "../ui/Icon.jsx";
-import { waveformFromSeed } from "../../lib/voiceMessage";
-import { useT } from "../../context/LocaleContext";
+import { useLocale } from "../../context/LocaleContext";
+import { formatNumber } from "../../i18n/format";
 import { needsVoiceCompat, fetchVoiceCompatUrl } from "../../lib/voiceCompat";
+import { getCachedPeaks, subscribePeaks, peaksForUrl, peaksKeyOf } from "../../lib/voiceAudio";
+import { VOICE_PEAK_BARS } from "../../lib/voiceRecorderModel";
+
+/** Playback speeds of the chip (draft A): 1x -> 1.5x -> 2x -> 1x. The last pick is kept. */
+export const VOICE_RATES = [1, 1.5, 2];
+const RATE_KEY = "descall:voiceRate";
+function readRate() {
+  try {
+    const n = Number(localStorage.getItem(RATE_KEY));
+    return VOICE_RATES.includes(n) ? n : 1;
+  } catch {
+    return 1;
+  }
+}
+export function nextVoiceRate(rate) {
+  const i = VOICE_RATES.indexOf(rate);
+  return VOICE_RATES[(i + 1) % VOICE_RATES.length];
+}
+/** Until a note has been played once its real shape is unknown: a flat, quiet row. */
+const FLAT_BARS = Array(VOICE_PEAK_BARS).fill(0.18);
 
 /** Only one voice note plays at a time across the app */
 const stopBus = typeof window !== "undefined" ? new EventTarget() : null;
@@ -85,7 +105,7 @@ function resolveAudioDuration(audio) {
 }
 
 export default function VoiceMessagePlayer({ audioUrl: originalUrl, duration: durationProp = 0, isOwn = false }) {
-  const t = useT();
+  const { t, locale } = useLocale();
   // Playable source: the original, or an AAC/M4A copy when this platform (iOS/Safari)
   // cannot decode a WebM/Opus note recorded on Electron/Chromium.
   const [compatUrl, setCompatUrl] = useState(null);
@@ -99,7 +119,17 @@ export default function VoiceMessagePlayer({ audioUrl: originalUrl, duration: du
   const [error, setError] = useState("");
   const audioRef = useRef(null);
   const idRef = useRef(`vm-${Math.random().toString(36).slice(2)}`);
-  const bars = useMemo(() => waveformFromSeed(originalUrl || idRef.current), [originalUrl]);
+  // Real peaks: the sender's own notes carry the ones measured while recording
+  // (lib/voiceOutbox.js remembers them per stored file); everybody else's are
+  // decoded once on the first play and cached on this device (lib/voiceAudio.js).
+  const peaksKey = peaksKeyOf(originalUrl);
+  const peaks = useSyncExternalStore(
+    subscribePeaks,
+    () => (peaksKey ? getCachedPeaks(originalUrl) : null),
+    () => null,
+  );
+  const bars = peaks || FLAT_BARS;
+  const [rate, setRate] = useState(readRate);
 
   const switchToCompat = useCallback(async () => {
     if (compatTriedRef.current || !originalUrl) return null;
@@ -200,6 +230,25 @@ export default function VoiceMessagePlayer({ audioUrl: originalUrl, duration: du
     };
   }, [audioUrl, originalUrl, duration, t, switchToCompat]);
 
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    try {
+      audio.playbackRate = rate;
+      audio.defaultPlaybackRate = rate;
+      // Keep voices natural at 1.5x / 2x.
+      if ("preservesPitch" in audio) audio.preservesPitch = true;
+    } catch { /* ignore */ }
+  }, [rate, audioUrl]);
+
+  const cycleRate = useCallback(() => {
+    setRate((cur) => {
+      const next = nextVoiceRate(cur);
+      try { localStorage.setItem(RATE_KEY, String(next)); } catch { /* ignore */ }
+      return next;
+    });
+  }, []);
+
   // Stop when another voice note starts
   useEffect(() => {
     if (!stopBus) return undefined;
@@ -226,6 +275,7 @@ export default function VoiceMessagePlayer({ audioUrl: originalUrl, duration: du
     }
 
     stopBus?.dispatchEvent(new CustomEvent("descall-voice-stop", { detail: idRef.current }));
+    if (!peaks && audioUrl) peaksForUrl(audioUrl);
 
     try {
       if (!Number.isFinite(audio.duration) || audio.duration === Infinity || audio.duration <= 0) {
@@ -239,7 +289,7 @@ export default function VoiceMessagePlayer({ audioUrl: originalUrl, duration: du
       setIsPlaying(false);
       setError(t("Tap again to play"));
     }
-  }, [audioUrl, t]);
+  }, [audioUrl, peaks, t]);
 
   const seekFromClick = useCallback(
     (e) => {
@@ -269,7 +319,7 @@ export default function VoiceMessagePlayer({ audioUrl: originalUrl, duration: du
   }
 
   return (
-    <div className={`voice-message-bubble ${isOwn ? "own" : "other"}${error ? " has-error" : ""}`}>
+    <div className={`voice-message-bubble ${isOwn ? "own" : "other"}${error ? " has-error" : ""}${peaks ? " has-peaks" : ""}`}>
       <audio ref={audioRef} src={audioUrl} preload="metadata" playsInline />
 
       <button
@@ -293,14 +343,27 @@ export default function VoiceMessagePlayer({ audioUrl: originalUrl, duration: du
             <span
               key={index}
               className={`voice-bar${index < playedBars ? " played" : ""}`}
-              style={{ height: `${Math.round(height * 100)}%` }}
+              style={{ height: `${Math.round(14 + height * 86)}%` }}
             />
           ))}
         </div>
         <div className="voice-progress" style={{ width: `${progressPercent}%` }} />
       </button>
 
-      <span className="voice-duration">{error || displayTime}</span>
+      <span className="voice-side">
+        {error ? null : (
+          <button
+            type="button"
+            className="voice-speed"
+            onClick={cycleRate}
+            aria-label={t("vrec.speedLabel", { rate: formatNumber(rate, locale, { maximumFractionDigits: 1 }) })}
+            data-testid="voice-speed"
+          >
+            {formatNumber(rate, locale, { maximumFractionDigits: 1 })}x
+          </button>
+        )}
+        <span className="voice-duration">{error || displayTime}</span>
+      </span>
     </div>
   );
 }

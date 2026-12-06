@@ -46,6 +46,8 @@ const ADMIN_MESSAGES = {
   title_required: "Write a title.",
   no_items: "Choose at least one item.",
   direct_sale_unavailable: "Direct sale needs the 20261116_shop_direct_sale.sql migration.",
+  rotation_too_few: "Keep at least 2 sets in the rotation.",
+  rotation_too_many_pins: "Only 1 set can be pinned.",
 };
 
 function base(req) {
@@ -390,6 +392,38 @@ routes.put("/direct-sale", handle(async (req) => {
   return { ok: true, allowed, changedIds, count: changedIds.length };
 }));
 
+/* ---------------------------------------------------------------- set rotation */
+
+// Owner rule (Dec 2026): 2 sets on sale at a time, the next 2 every 3 weeks. Only admins see
+// the future schedule; GET /api/shop2/sets never names the next sets.
+const rotationAdmin = require("../lib/shop2/rotationAdmin");
+
+routes.get("/rotation", handle(() => rotationAdmin.overview()));
+routes.post("/rotation/preview", handle((req) => rotationAdmin.preview(req.body || {})));
+
+routes.put("/rotation", handle(async (req) => {
+  const reason = reasonOf(req);
+  const out = await rotationAdmin.update(req.body || {}, { ...actor(req), reason });
+  audit(req, "shop2_rotation_update", "set_rotation", {
+    reason,
+    before: out.before,
+    after: out.after,
+    order: out.config.order,
+    skip: out.config.skip,
+    pins: out.config.pins,
+    version: out.version,
+  });
+  // Open shops reload the Sets tab (the current pair may have changed).
+  events.toAll("shop2:storefront", { reason: "rotation" });
+  try {
+    const io = req.app.get("io");
+    if (io) require("../socket/adminHandlers").notifyAdminRoom(io, { type: "shop2_rotation", before: out.before, after: out.after });
+  } catch {
+    /* admin room optional */
+  }
+  return { ok: true, before: out.before, after: out.after, version: out.version, rotation: await rotationAdmin.overview() };
+}));
+
 /* ---------------------------------------------------------------- audit */
 
 routes.get("/audit", handle((req) => ops.audit({ limit: Number(req.query.limit) || 100, before: typeof req.query.before === "string" ? req.query.before : null })));
@@ -399,7 +433,7 @@ routes.use((req, res) => res.status(404).json({ error: MESSAGES.not_found, code:
 /* ---------------------------------------------------------------- mounted router */
 
 // Reads sent as POST: they change nothing, so no step-up code.
-const STEP_UP_FREE = [/^\/rules\/simulate\/?$/, /^\/limits\/impact\/?$/, /^\/night-markets\/preview\/?$/];
+const STEP_UP_FREE = [/^\/rules\/simulate\/?$/, /^\/limits\/impact\/?$/, /^\/night-markets\/preview\/?$/, /^\/rotation\/preview\/?$/];
 
 function stepUp(req, res, next) {
   if (STEP_UP_FREE.some((re) => re.test(req.path || ""))) return next();

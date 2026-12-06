@@ -1,0 +1,577 @@
+/* Voice note recorder + outbox (draft A "Dokun, kaydet, dinle, gönder", Dec 2026,
+   docs/design/voice-message/draft-a.png). Replaces the old red recording slab.
+
+   .vrec-bar   the composer while a note is recorded (is-rec) or previewed
+               (is-preview): Sil · dot + timer · live wave · Durdur · Gönder,
+               then play · scrub wave · time · Devam et · Gönder.
+   .vob-*      notes on their way, at the bottom of their own chat
+               (uploading with a progress ring, failed with Tekrar dene / Sil).
+
+   Dark heavy glass with the brand blue, a light-theme set, and an opaque fill
+   under Reduce Transparency (a11y-solid / gd-lite / prefers-reduced-transparency).
+   The red dot pulses only while recording (.is-live); nothing else loops. */
+
+:root {
+  --vr-brand-rgb: var(--g-brand-rgb, 88, 122, 245);
+  --vr-brand-hi: #7d97ff;
+  --vr-rec-rgb: 242, 84, 91;
+  --vr-rec: rgb(var(--vr-rec-rgb));
+  --vr-rec-ink: #ff9ba0;
+  --vr-warn: #f0b44c;
+  --vr-field: rgba(34, 38, 58, 0.86);
+  --vr-field-solid: #22263a;
+  --vr-hair: rgba(255, 255, 255, 0.14);
+  --vr-ink: #eef1fb;
+  --vr-mut: #a2aac2;
+  --vr-dim: #8d95b0;
+  --vr-wave-idle: rgba(238, 241, 251, 0.3);
+  --vr-chip: rgba(255, 255, 255, 0.07);
+  --vr-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 14px 34px -18px rgba(0, 0, 0, 0.85);
+  --vr-cta: linear-gradient(180deg,
+    color-mix(in srgb, rgb(var(--vr-brand-rgb)) 88%, #ffffff),
+    color-mix(in srgb, rgb(var(--vr-brand-rgb)) 92%, #0c1640));
+  --vr-fail: linear-gradient(180deg, rgba(60, 40, 52, 0.96), rgba(48, 34, 44, 0.96));
+  --vr-fail-solid: #3a2a34;
+}
+
+html[data-theme="light"] {
+  --vr-brand-hi: rgb(var(--vr-brand-rgb));
+  --vr-rec-rgb: 214, 52, 61;
+  --vr-rec-ink: #b4232c;
+  --vr-warn: #9a5b00;
+  --vr-field: rgba(255, 255, 255, 0.94);
+  --vr-field-solid: #ffffff;
+  --vr-hair: rgba(20, 30, 60, 0.12);
+  --vr-ink: #1d2233;
+  --vr-mut: #4f5770;
+  --vr-dim: #5f6780;
+  --vr-wave-idle: rgba(29, 34, 51, 0.22);
+  --vr-chip: rgba(20, 30, 60, 0.05);
+  --vr-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 10px 26px -16px rgba(20, 30, 60, 0.35);
+  --vr-fail: linear-gradient(180deg, rgba(255, 241, 242, 0.98), rgba(253, 232, 234, 0.98));
+  --vr-fail-solid: #fdecee;
+}
+
+/* ── Composer while a note is open ───────────────────────────────────── */
+
+/* Narrow layouts are picked by the row's width (container query below). */
+.message-composer.is-voice .composer-row {
+  container-type: inline-size;
+  container-name: vrec;
+}
+/* + stays visible but dimmed (draft A); it sits on the capsule's line, not on the key hints. */
+.message-composer.is-voice .composer-left {
+  align-self: flex-start;
+  opacity: 0.4;
+}
+html.glass-desktop .message-composer.is-voice .composer-row > .vrec-bar {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.vrec-bar {
+  --vr-h: 52px;
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: var(--vr-h) auto;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 7px;
+  color: var(--vr-ink);
+  outline: none;
+}
+/* The bar takes focus itself (the text field is gone) so Esc / Space / Enter work;
+   that is not a control, so no ring around the whole box. Its buttons keep theirs. */
+.message-composer .vrec-bar:focus,
+.message-composer .vrec-bar:focus-visible,
+html.glass-desktop .message-composer .vrec-bar:focus-visible {
+  outline: none;
+}
+
+/* The capsule: a grid item of its own under Sil, the field and Gönder. */
+.vrec-bar::before {
+  content: "";
+  grid-row: 1;
+  grid-column: 1 / -1;
+  align-self: stretch;
+  border-radius: calc(var(--vr-h) / 2);
+  background: var(--vr-field);
+  border: 1px solid var(--vr-hair);
+  box-shadow: var(--vr-shadow);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
+}
+.vrec-bar.is-rec::before {
+  background: linear-gradient(90deg, rgba(var(--vr-rec-rgb), 0.1), transparent 40%), var(--vr-field);
+  border-color: rgba(var(--vr-rec-rgb), 0.28);
+}
+.vrec-bar.is-preview::before {
+  background: linear-gradient(90deg, rgba(var(--vr-brand-rgb), 0.13), transparent 45%), var(--vr-field);
+  border-color: rgba(var(--vr-brand-rgb), 0.38);
+}
+
+.vrec-del,
+.vrec-field,
+.vrec-send {
+  grid-row: 1;
+  position: relative;
+  z-index: 1;
+}
+
+.vrec-bar button {
+  font: inherit;
+  cursor: pointer;
+  border: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+.vrec-bar button:focus-visible,
+.vrec-wave-preview:focus-visible {
+  outline: 2px solid rgba(var(--vr-brand-rgb), 0.85);
+  outline-offset: 2px;
+}
+
+.vrec-del {
+  grid-column: 1;
+  margin-left: 8px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--vr-rec-ink);
+  background: rgba(var(--vr-rec-rgb), 0.12) !important;
+  box-shadow: inset 0 0 0 1px rgba(var(--vr-rec-rgb), 0.25);
+  transition: background-color 0.15s ease, transform 0.12s ease;
+}
+.vrec-del:hover { background: rgba(var(--vr-rec-rgb), 0.2) !important; }
+.vrec-del:active { transform: scale(0.94); }
+
+.vrec-field {
+  grid-column: 2;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.vrec-dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--vr-rec);
+  box-shadow: 0 0 0 4px rgba(var(--vr-rec-rgb), 0.18);
+}
+/* Waiting for the microphone: a hollow dot, no motion. */
+.vrec-bar.is-starting .vrec-dot {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--vr-rec);
+}
+.vrec-dot.is-live {
+  animation: vrec-dot 1.6s ease-in-out infinite;
+}
+@keyframes vrec-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+.vrec-time {
+  flex: none;
+  font-size: var(--fs-13);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.vrec-time b { font-weight: inherit; }
+.vrec-of { color: var(--vr-dim); font-weight: 500; }
+.vrec-time.is-warn b { color: var(--vr-warn); }
+
+.vrec-wave {
+  flex: 1 1 auto;
+  min-width: 24px;
+  height: 30px;
+}
+.vrec-wave-live {
+  display: block;
+  width: 100%;
+  /* The canvas draws its bars in this colour. */
+  color: var(--vr-rec);
+}
+.vrec-wave-preview {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+  cursor: pointer;
+  touch-action: none;
+  border-radius: 6px;
+}
+.vrec-wave-preview i {
+  display: block;
+  flex: 0 1 3px;
+  min-width: 1.5px;
+  border-radius: 2px;
+  background: var(--vr-wave-idle);
+}
+.vrec-wave-preview i.p { background: var(--vr-brand-hi); }
+.vrec-knob {
+  position: absolute;
+  top: 50%;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #fff;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45), 0 0 0 3px rgba(var(--vr-brand-rgb), 0.4);
+  pointer-events: none;
+}
+
+.vrec-play {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: var(--vr-cta) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 8px 20px -8px rgba(var(--vr-brand-rgb), 0.9);
+}
+.vrec-play:active { transform: scale(0.94); }
+
+.vrec-pill {
+  flex: none;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-13) !important;
+  font-weight: 650 !important;
+  white-space: nowrap;
+  color: var(--vr-ink);
+  background: var(--vr-chip) !important;
+  box-shadow: inset 0 0 0 1px var(--vr-hair);
+  transition: background-color 0.15s ease, transform 0.12s ease;
+}
+.vrec-pill:hover { background: rgba(var(--vr-brand-rgb), 0.16) !important; }
+.vrec-pill:active { transform: scale(0.96); }
+.vrec-pill:disabled { opacity: 0.5; cursor: default; }
+.vrec-continue svg { color: var(--vr-rec); }
+
+.vrec-send {
+  grid-column: 3;
+  margin-right: 6px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: var(--vr-cta) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 8px 20px -8px rgba(var(--vr-brand-rgb), 0.9);
+  transition: transform 0.12s ease, filter 0.15s ease;
+}
+.vrec-send:hover { filter: brightness(1.06); }
+.vrec-send:active { transform: scale(0.94); }
+.vrec-send:disabled {
+  cursor: not-allowed;
+  color: var(--vr-dim);
+  background: var(--vr-chip) !important;
+  box-shadow: none;
+  filter: none;
+}
+
+/* Key hints (desktop with a mouse only). */
+.vrec-keys {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  justify-self: center;
+  display: none;
+  gap: 12px;
+  font-size: var(--fs-12);
+  color: var(--vr-dim);
+}
+@media (hover: hover) and (pointer: fine) {
+  .vrec-keys { display: flex; }
+}
+.vrec-keys span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.vrec-keys kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 5px;
+  font-family: inherit;
+  font-size: var(--fs-11);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--vr-mut);
+  background: var(--vr-chip);
+  border: 1px solid var(--vr-hair);
+  border-bottom-width: 2px;
+}
+
+.vrec-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Narrow (phones, a narrow window): Sil and Gönder leave the capsule, the
+   pills are icon only, the timer shows the elapsed time alone (draft A, iPhone). */
+@container vrec (max-width: 560px) {
+  .vrec-bar {
+    --vr-h: 46px;
+    column-gap: 8px;
+  }
+  .vrec-bar::before { grid-column: 2; }
+  .vrec-del {
+    margin-left: 0;
+    width: 40px;
+    height: 40px;
+  }
+  .vrec-send { margin-right: 0; }
+  .vrec-field {
+    padding: 0 5px 0 12px;
+    gap: 8px;
+  }
+  .vrec-bar.is-preview .vrec-field { padding-left: 5px; }
+  .vrec-pill {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    justify-content: center;
+  }
+  .vrec-pill-label,
+  .vrec-of { display: none; }
+  .vrec-keys { display: none; }
+}
+
+/* iPhone glass shell: no + while a note is open (Sil takes its place). */
+html.glass-ui .app-root.g-shell .message-composer.is-voice .composer-left { display: none; }
+
+/* Opaque where transparency is off on purpose. */
+html.a11y-solid .vrec-bar::before,
+html.gd-lite .vrec-bar::before {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--vr-field-solid);
+}
+html.a11y-solid .vrec-bar.is-rec::before,
+html.gd-lite .vrec-bar.is-rec::before {
+  background: linear-gradient(90deg, rgba(var(--vr-rec-rgb), 0.12), transparent 40%), var(--vr-field-solid);
+}
+html.a11y-solid .vrec-bar.is-preview::before,
+html.gd-lite .vrec-bar.is-preview::before {
+  background: linear-gradient(90deg, rgba(var(--vr-brand-rgb), 0.15), transparent 45%), var(--vr-field-solid);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .vrec-bar::before {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--vr-field-solid) !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vrec-dot.is-live { animation: none; }
+}
+
+/* ── Outbox: notes on their way ──────────────────────────────────────── */
+
+.vob-list {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 6px 16px 4px;
+}
+.vob-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  max-width: 100%;
+}
+.vob-bubble {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(330px, 78vw);
+  padding: 8px 12px 8px 8px;
+  border-radius: 22px;
+  color: #fff;
+  background: var(--dbub-own, linear-gradient(180deg, #6683fa, #4d6cef));
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 10px 24px -14px rgba(var(--vr-brand-rgb), 0.8);
+}
+.vob-row.is-up .vob-bubble { opacity: 0.92; }
+.vob-row.is-fail .vob-bubble {
+  color: var(--vr-ink);
+  background: var(--vr-fail);
+  border-color: rgba(var(--vr-rec-rgb), 0.35);
+  box-shadow: none;
+}
+
+.vob-ring {
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.95);
+}
+.vob-ring svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.vob-ring-track,
+.vob-ring-fill {
+  fill: none;
+  stroke-width: 3;
+}
+.vob-ring-track { stroke: rgba(var(--vr-brand-rgb), 0.18); }
+.vob-ring-fill {
+  stroke: color-mix(in srgb, rgb(var(--vr-brand-rgb)) 88%, #0c1640);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.2s linear;
+}
+.vob-cancel {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  cursor: pointer;
+  color: color-mix(in srgb, rgb(var(--vr-brand-rgb)) 88%, #0c1640);
+  background: transparent;
+}
+.vob-cancel:focus-visible,
+.vob-retry:focus-visible,
+.vob-del:focus-visible {
+  outline: 2px solid rgba(var(--vr-brand-rgb), 0.85);
+  outline-offset: 2px;
+}
+.vob-alert {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--vr-rec-ink);
+  background: rgba(var(--vr-rec-rgb), 0.18);
+}
+
+.vob-wave {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+}
+.vob-wave i {
+  display: block;
+  flex: 0 1 3px;
+  min-width: 1.5px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.4);
+}
+.vob-row.is-fail .vob-wave i { background: var(--vr-wave-idle); }
+
+.vob-side {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.vob-dur { font-size: var(--fs-12); font-weight: 650; }
+.vob-row.is-fail .vob-dur { color: var(--vr-rec-ink); }
+.vob-pct { font-size: var(--fs-11); opacity: 0.78; }
+
+.vob-failrow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: var(--fs-13);
+  color: var(--vr-rec-ink);
+}
+.vob-retry,
+.vob-del {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: inherit;
+  font-size: var(--fs-13);
+  font-weight: 650;
+  cursor: pointer;
+  border: 0;
+}
+.vob-retry {
+  color: #fff;
+  background: var(--vr-cta);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 18px -6px rgba(var(--vr-brand-rgb), 0.75);
+}
+.vob-del {
+  color: var(--vr-rec-ink);
+  background: rgba(var(--vr-rec-rgb), 0.12);
+  box-shadow: inset 0 0 0 1px rgba(var(--vr-rec-rgb), 0.28);
+}
+.vob-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 4px;
+  font-size: var(--fs-12);
+  color: var(--vr-dim);
+}
+
+html.glass-ui .app-root.g-shell .vob-list { padding: 6px 12px 4px; }
+html.glass-ui .app-root.g-shell .vob-del {
+  width: 30px;
+  padding: 0;
+  justify-content: center;
+}
+html.glass-ui .app-root.g-shell .vob-del-label { display: none; }
+
+html.a11y-solid .vob-bubble,
+html.gd-lite .vob-bubble { background: var(--dbub-own-solid, #4d6cef); }
+html.a11y-solid .vob-row.is-fail .vob-bubble,
+html.gd-lite .vob-row.is-fail .vob-bubble { background: var(--vr-fail-solid); }
+
+@media (prefers-reduced-motion: reduce) {
+  .vob-ring-fill { transition: none; }
+}

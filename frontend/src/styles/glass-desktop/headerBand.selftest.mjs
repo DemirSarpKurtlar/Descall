@@ -172,7 +172,7 @@ function shadowsAreInsetOnly(value) {
   return splitTop(value, ",").every((part) => part === "none" || part.startsWith("inset"));
 }
 
-const files = ["chat.css", "shell.css", "surfaces.css", "community.css", "light.css", "themes.css", "a11y.css", "menus.css", "calls.css", "social.css", "titlebar.css", "auth.css", "material.css", "palette.css", "tokens.css"];
+const files = ["chat.css", "shell.css", "surfaces.css", "community.css", "light.css", "themes.css", "a11y.css", "menus.css", "calls.css", "social.css", "auth.css", "material.css", "palette.css", "tokens.css"];
 const failures = [];
 for (const file of files) {
   for (const rule of rulesOf(css(file))) {

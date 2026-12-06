@@ -4,8 +4,10 @@ import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
   Phone, Video, Users, Hash,
   Search, MessageSquare, X, ChevronDown, ChevronRight, Menu, ChevronLeft,
-  UserPlus, Plus, Crown, Pin, Timer, ImagePlus, ShieldCheck,
+  UserPlus, Plus, Crown, Pin, Timer, ImagePlus, ShieldCheck, Smile,
 } from "../ui/Icon.jsx";
+import ServerExpressionsPanel, { ServerExpressionsSheet } from "../servers/expressions/ServerExpressionsPanel.jsx";
+import { OPEN_PANEL_EVENT } from "../../lib/serverExpressionsPanel";
 import { useGroupMemberMenu, GroupRemovedBanner } from "../groups/GroupMemberRemoval";
 import { groupRoleOf } from "../../lib/groupMembers";
 import { Avatar } from "../ui/Avatar";
@@ -26,6 +28,9 @@ import { apiBase } from "../../lib/nodeRouting";
 import SearchResults from "../chat/search/SearchResults.jsx";
 import { getPresenceStatus, STATUS_META, isVisiblyOnline } from "../../lib/presence";
 import { resolveDisplayName } from "../../lib/userProfile";
+import { getNickname } from "../../lib/friendNicknames.js";
+import { typingPeople } from "../../lib/typingPeople.js";
+import { serverMembersOf, serverNicknameOf } from "../../lib/serverMemberDirectory.js";
 import { mediaTypeLabel } from "../../lib/listPreview.js";
 import { useLocale } from "../../context/LocaleContext";
 import { formatDate, upper } from "../../i18n/format";
@@ -174,6 +179,21 @@ export default function ChatPanel({
   const groupPhoto = groupActions.groupPhoto;
   const [groupInfoOpen, setGroupInfoOpen] = useState(false);
   useEffect(() => { setGroupInfoOpen(false); }, [activeGroup?.id]);
+  // Sunucu ifadeleri (server emoji draft C): beside a server text channel, in the members slot
+  // on desktop, a sheet on phones. Opened from the header smiley or Server Settings (window event).
+  const [exprOpen, setExprOpen] = useState(false);
+  const exprAvailable = activeView === "servers" && Boolean(activeServer?.id) && isTextLikeChannel(activeChannel);
+  const showExpr = exprOpen && exprAvailable;
+  useEffect(() => { setExprOpen(false); }, [activeServer?.id]);
+  useEffect(() => {
+    const onOpen = (event) => {
+      const sid = event.detail?.serverId;
+      if (sid && String(sid) !== String(activeServer?.id || "")) return;
+      setExprOpen(true);
+    };
+    window.addEventListener(OPEN_PANEL_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_PANEL_EVENT, onOpen);
+  }, [activeServer?.id]);
   const reduceMotion = useReducedMotion();
   const [pinnedMessages, setPinnedMessages] = useState([]);
   const [profileTarget, setProfileTarget] = useState(null);
@@ -378,28 +398,47 @@ export default function ChatPanel({
     }
   };
 
-  const typingNames = useMemo(() => {
-    if (activeDmUser) return typingDmUser ? [resolveDisplayName(typingDmUser)] : [];
-    if (activeGroup) {
+  // Typing strip (draft A): who is typing, with a photo and a name each
+  // (lib/typingPeople.js). typing:update carries the typer's display name and an
+  // https photo; anything missing comes from what this panel already holds:
+  // recent message senders, group members, the server member list, the DM peer,
+  // friends. Nothing found = the Avatar's initials circle.
+  const typingPeopleList = useMemo(() => {
+    let typers = [];
+    let serverId = null;
+    if (activeDmUser) typers = typingDmUser ? [typingDmUser] : [];
+    else if (activeGroup) {
       const groupMap = typingGroupUsers?.[activeGroup.id];
-      if (!(groupMap instanceof Map)) return [];
-      return Array.from(groupMap.values()).map((u) => resolveDisplayName(u));
-    }
-    if (activeView === "servers" && isTextLikeChannel(activeChannel) && activeChannel?.id) {
+      typers = groupMap instanceof Map ? Array.from(groupMap.values()) : [];
+    } else if (activeView === "servers" && isTextLikeChannel(activeChannel) && activeChannel?.id) {
       const channelMap = typingChannelUsers?.[activeChannel.id];
-      if (!(channelMap instanceof Map)) return [];
-      return Array.from(channelMap.values()).map((u) => resolveDisplayName(u));
+      typers = channelMap instanceof Map ? Array.from(channelMap.values()) : [];
+      serverId = activeServer?.id || activeChannel?.server_id || activeChannel?.serverId || null;
     }
-    return [];
+    if (!typers.length) return [];
+    const recent = Array.isArray(messages) ? messages.slice(-200) : [];
+    const serverMembers = serverId ? serverMembersOf(serverId) : [];
+    return typingPeople(typers, {
+      sources: [
+        recent,
+        Array.isArray(activeGroup?.members) ? activeGroup.members : [],
+        serverMembers,
+        activeDmUser ? [activeDmUser] : [],
+        Array.isArray(friends) ? friends : [],
+      ],
+      override: (id) => getNickname(id) || (serverId ? serverNicknameOf(serverId, id) : ""),
+    });
   }, [
     activeDmUser,
     activeGroup,
     activeView,
-    activeChannel?.id,
-    activeChannel?.type,
+    activeChannel,
+    activeServer?.id,
     typingDmUser,
     typingGroupUsers,
     typingChannelUsers,
+    messages,
+    friends,
   ]);
 
   // The typing person's flare (not the viewer's own): lib/typingFlare.js.
@@ -655,7 +694,7 @@ export default function ChatPanel({
   }, [floatingHeader, headerConversationKey, activeDmUser?.id, activeGroup?.id, activeChannel?.id, groupRemoved, showComposer, activeView]);
 
   return (
-    <div className={`chat-panel-shell${showMembers && !headerDm && !isMobile ? " is-members-docked" : ""}`}>
+    <div className={`chat-panel-shell${(showMembers || showExpr) && !headerDm && !isMobile ? " is-members-docked" : ""}${showExpr && !isMobile ? " is-expr-docked" : ""}`}>
       <main ref={mainRef} className={floatingHeader ? "main-panel is-floating-header" : "main-panel"}>
         {floatingHeader ? <div className="chat-panel-bg" aria-hidden="true" /> : null}
         {activeTimeout?.timedOut && (
@@ -806,11 +845,23 @@ export default function ChatPanel({
               title={t("Members")}
               aria-label={t("Members")}
               aria-pressed={showMembers}
-              onClick={() => { setShowMembers(!showMembers); setShowSearch(false); }}
+              onClick={() => { if (showExpr) { setExprOpen(false); setShowMembers(true); } else setShowMembers(!showMembers); setShowSearch(false); }}
             >
               <Users size={20} />
             </button>
           )}
+          {exprAvailable ? (
+            <button
+              className={`icon-btn sxp-head-btn ${showExpr ? "active" : ""}`}
+              title={t("sxp.open")}
+              aria-label={t("sxp.open")}
+              aria-pressed={showExpr}
+              onClick={() => { setExprOpen(!showExpr); setShowSearch(false); }}
+              data-testid="sxp-open"
+            >
+              <Smile size={20} />
+            </button>
+          ) : null}
           {(headerDm || headerGroup || (activeView === "servers" && isTextLikeChannel(activeChannel))) && (
             <button
               ref={pinButtonRef}
@@ -1084,27 +1135,30 @@ export default function ChatPanel({
                 online) sits in the typing pill's slot above the composer; the
                 phone shows it under the header (AppLayout). */}
             {!isMobile ? <ConnectionPill connected={socketConnected} className="in-composer" /> : null}
-            {/* Typing pill rides on the composer (absolute, bottom: 100%), so it
-                always sits just above it, even when the composer is
-                position: fixed (iOS glass capsule, keyboard lift, safe area). */}
-            <AnimatePresence>
-              {typingNames.length > 0 && (
+            {streak.risk}
+            {/* Typing strip (draft A "Yığın ve balon", styles/typing-strip.css):
+                its own row inside the composer container, right above the
+                composer and aligned with the + button. It takes space instead
+                of floating, so it never covers a message (the list re-pins to
+                the bottom through lib/stickToBottom.js / --composer-float-h).
+                It opens at once; photo, bubble and names fade in by CSS; the
+                exit is a 160 ms fade of the whole strip. */}
+            <AnimatePresence initial={false}>
+              {typingPeopleList.length > 0 && (
                 <motion.div
                   key="typing-bar"
                   className="chat-typing-bar"
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 6 }}
-                  transition={{ duration: 0.18 }}
+                  initial={{ opacity: 1 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0, transition: { duration: 0.16, ease: "easeOut" } }}
                 >
                   <TypingIndicator
-                    names={typingNames}
+                    people={typingPeopleList}
                     flareKey={typingFlare}
                   />
                 </motion.div>
               )}
             </AnimatePresence>
-            {streak.risk}
             <MessageComposer
               onSend={onSendMessage}
               disabled={composerDisabled}
@@ -1127,6 +1181,7 @@ export default function ChatPanel({
               onlineUsers={onlineUsers}
               friends={friends}
               recentMessages={messages}
+              pokeQuick={streak.pokePicker}
             />
           </div>
           )}
@@ -1150,9 +1205,30 @@ export default function ChatPanel({
       onStartCall={onStartCall}
     />
 
+    {/* Sunucu ifadeleri */}
+    <AnimatePresence>
+      {showExpr && !isMobile ? (
+        <motion.aside
+          key="expr-panel"
+          className="members-panel sxp-dock"
+          role="complementary"
+          aria-label={t("sxp.title")}
+          initial={{ x: 24, opacity: 0 }}
+          animate={{ x: 0, opacity: 1 }}
+          exit={{ x: 24, opacity: 0 }}
+          transition={{ duration: 0.2, ease: [0.32, 0.72, 0, 1] }}
+        >
+          <ServerExpressionsPanel server={activeServer} socket={socket} onClose={() => setExprOpen(false)} />
+        </motion.aside>
+      ) : null}
+      {showExpr && isMobile ? (
+        <ServerExpressionsSheet key="expr-sheet" server={activeServer} socket={socket} onClose={() => setExprOpen(false)} />
+      ) : null}
+    </AnimatePresence>
+
     {/* Members Panel */}
     <AnimatePresence>
-      {showMembers && !headerDm && (
+      {!showExpr && showMembers && !headerDm && (
         <>
           {isMobile ? (
             <motion.div

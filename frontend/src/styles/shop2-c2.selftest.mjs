@@ -17,12 +17,12 @@ const { items, SET_KEYS } = require("../../backend/catalog/shop2/c2-chat.js");
 // Counts per the Market 2.0 plan.
 const count = (cat, set) => items.filter((i) => i.category === cat && Boolean(i.set_key) === set).length;
 assert.equal(count("chat_bubble", false), 64);
-assert.equal(count("chat_bubble", true), 16);
+assert.equal(count("chat_bubble", true), 24);
 assert.equal(count("name_effect", false), 54);
 assert.equal(count("profile_color", false), 15);
-assert.equal(count("profile_color", true), 16);
+assert.equal(count("profile_color", true), 24);
 assert.equal(count("typing_flare", false), 16);
-assert.equal(SET_KEYS.length, 16);
+assert.equal(SET_KEYS.length, 24);
 
 const BANDS = { common: [150, 300], rare: [300, 550], epic: [550, 900], legendary: [900, 1500] };
 const emoji = /\p{Extended_Pictographic}/u;

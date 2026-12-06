@@ -6,6 +6,7 @@ const { requireAuth } = require("../middleware/auth");
 const supabase = require("../db/supabase");
 const fcm = require("../lib/fcm");
 const { isAllowedPushEndpoint } = require("../lib/pushEndpoint");
+const pushSessions = require("../lib/pushSessionTokens");
 
 const router = express.Router();
 
@@ -26,18 +27,18 @@ router.post("/subscription", requireAuth, async (req, res) => {
     return res.status(400).json({ error: "Invalid push subscription." });
   }
 
-  const { error } = await supabase
-    .from("web_push_subscriptions")
-    .upsert(
-      {
-        user_id: req.user.id,
-        endpoint: subscription.endpoint,
-        p256dh: subscription.keys.p256dh,
-        auth: subscription.keys.auth,
-        last_seen: new Date().toISOString(),
-      },
-      { onConflict: "endpoint" }
-    );
+  // Tagged with the session so logout / a revoked session drops it (lib/pushSessionTokens.js).
+  const { error } = await pushSessions.saveWithSession(
+    {
+      user_id: req.user.id,
+      endpoint: subscription.endpoint,
+      p256dh: subscription.keys.p256dh,
+      auth: subscription.keys.auth,
+      last_seen: new Date().toISOString(),
+    },
+    req.user.sid,
+    (row) => supabase.from("web_push_subscriptions").upsert(row, { onConflict: "endpoint" })
+  );
   if (error) {
     console.error("[WebPush] Subscription save failed:", error.message);
     return res.status(500).json({ error: "Could not save push subscription." });
@@ -82,7 +83,7 @@ router.post("/fcm-token", requireAuth, async (req, res) => {
   const rawLocale = typeof req.body?.locale === "string" ? req.body.locale.trim() : "";
   const locale = platform === fcm.IOS_ALERT_PLATFORM ? normalizeLocale(rawLocale) : null;
   try {
-    await fcm.upsertDeviceToken(req.user.id, token, platform, locale);
+    await fcm.upsertDeviceToken(req.user.id, token, platform, locale, req.user.sid || null);
     return res.status(204).end();
   } catch (err) {
     console.error("[FCM] token save failed:", err.message);

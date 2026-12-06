@@ -264,7 +264,8 @@ html.glass-desktop .main-panel.is-floating-header .header-right .dms-poke-btn.is
 .dms-pokecard {
   position: relative;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  /* hand | text | stamp: every part sits inside the card, nothing tilted or hanging off an edge. */
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 4px 12px;
   width: max-content;
@@ -301,16 +302,16 @@ html.glass-desktop .main-panel.is-floating-header .header-right .dms-poke-btn.is
   color: var(--dms-poke-ink);
   box-shadow: 0 6px 16px rgba(255, 154, 60, 0.35);
 }
-.dms-pokecard-burst { position: absolute; left: -2px; top: 50%; width: 0; height: 0; }
+.dms-pokecard-burst { position: absolute; left: 100%; top: 50%; width: 0; height: 0; }
 .dms-pokecard-burst i {
   position: absolute;
   left: 0;
   top: 0;
   width: 2.5px;
-  height: 9px;
+  height: 6px;
   border-radius: 2px;
   background: var(--dms-poke-a);
-  transform: rotate(calc(var(--r) - 90deg)) translateY(-14px);
+  transform: rotate(calc(var(--r) + 90deg)) translateY(-9px);
   transform-origin: 0 0;
   opacity: 0.85;
 }
@@ -320,13 +321,11 @@ html.glass-desktop .main-panel.is-floating-header .header-right .dms-poke-btn.is
   30% { opacity: 1; }
   100% { opacity: 0.85; }
 }
-.dms-pokecard-tx { display: grid; gap: 3px; min-width: 0; padding-right: 30px; }
+.dms-pokecard-tx { display: grid; gap: 3px; min-width: 0; }
 .dms-pokecard-tx b { font-size: var(--fs-13); font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
 .dms-pokecard-tx small { font-size: var(--fs-12); color: var(--dms-dim); }
 .dms-stamp {
-  position: absolute;
-  top: -9px;
-  right: 12px;
+  align-self: start;
   padding: 2px 7px;
   border: 2px solid var(--dms-poke-a);
   border-radius: 6px;
@@ -335,7 +334,7 @@ html.glass-desktop .main-panel.is-floating-header .header-right .dms-poke-btn.is
   font-size: var(--fs-11);
   font-weight: 900;
   letter-spacing: 0.12em;
-  transform: rotate(9deg);
+  line-height: 1.3;
 }
 :root:is([data-theme="light"], .theme-light) .dms-stamp { background: #fff7e8; color: #b0600a; border-color: #e09a2c; }
 .dms-pokecard-act { grid-column: 1 / -1; display: flex; padding-top: 6px; }
@@ -561,7 +560,7 @@ html.glass-ui .app-root.g-shell.in-conversation .main-panel:has(.chat-search-bar
 }
 html.glass-ui .app-root.g-shell .composer-container > .dms-risk { margin: 0 0 8px; }
 html.glass-ui .app-root.g-shell.in-conversation .main-panel:has(.composer-container > .dms-risk) .messages-container {
-  padding-bottom: calc(var(--g-bar-bottom) + 78px + 64px + var(--composer-grow, 0px)) !important;
+  padding-bottom: calc(var(--g-bar-bottom) + 78px + 64px + var(--composer-grow, 0px) + var(--typing-strip-h, 0px)) !important;
 }
 
 /* ── Sheets (card, restore, celebration) ───────────────────────── */

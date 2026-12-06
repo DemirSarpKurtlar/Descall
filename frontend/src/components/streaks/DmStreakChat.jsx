@@ -53,7 +53,7 @@ export function useDmStreakChat({ peer, me, friends, messages, socket, isMobile 
   }, [view?.status]);
   const close = useCallback(() => setPanel(null), []);
 
-  if (!isFriend) return { active: false, view: null, chip: null, poke: null, today: null, risk: null, overlays: null };
+  if (!isFriend) return { active: false, view: null, chip: null, poke: null, pokePicker: null, today: null, risk: null, overlays: null };
 
   const left = view?.endsAt ? hoursMinutes(msUntil(view.endsAt, now)) : null;
   const timeLeft = left ? (left.h ? t("dms.dur.hm", left) : t("dms.dur.m", left)) : "";
@@ -74,6 +74,8 @@ export function useDmStreakChat({ peer, me, friends, messages, socket, isMobile 
 
   const chip = view ? <StreakHeaderChip view={view} peerName={peerName} compact={isMobile} onOpen={open} now={now} /> : null;
   const poke = socket ? <PokeButton socket={socket} peerId={peerId} peerName={peerName} variant="header" prominent={prominent && !isMobile} seenAt={pokeSeenAt} /> : null;
+  // Emoji panel quick button (owner pick B): the same poke, closes the panel once sent.
+  const pokePicker = socket ? (onSent) => <PokeButton socket={socket} peerId={peerId} peerName={peerName} variant="picker" seenAt={pokeSeenAt} onSent={onSent} /> : null;
   const today =
     alive && !view.doneToday && !hiddenToday ? (
       <TodayCard
@@ -129,5 +131,5 @@ export function useDmStreakChat({ peer, me, friends, messages, socket, isMobile 
       </StreakSheet>
     ) : null;
 
-  return { active: true, view, chip, poke, today, risk, overlays };
+  return { active: true, view, chip, poke, pokePicker, today, risk, overlays };
 }

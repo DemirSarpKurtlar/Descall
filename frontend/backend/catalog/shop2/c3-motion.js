@@ -1,10 +1,10 @@
 "use strict";
 
 /**
- * Market 2.0 catalog group C3 (motion): profile_aura (30 single + 16 set
- * auras), avatar_effect (24 single + 16 set "profile effects"),
+ * Market 2.0 catalog group C3 (motion): profile_aura (30 single + 24 set
+ * auras), avatar_effect (24 single + 24 set "profile effects"),
  * presence_flare (30), reaction_burst (16), call_overlay (16), theme (38)
- * = 186 items.
+ * = 202 items.
  *
  * Render specs live in ./c3/*.js; ./c3/build-css.mjs turns them into
  * src/styles/shop2-c3.css (new "s2-" effect / theme keys only, the old

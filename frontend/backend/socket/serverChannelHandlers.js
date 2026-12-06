@@ -36,6 +36,7 @@ const { needsRulesAcceptance } = require("../lib/serverRulesGate");
 const { normalizePollInput, pollFallbackText, buildPollSnapshot } = require("../lib/pollCore");
 const { apiError, apiText } = require("../lib/apiError");
 const serverMentions = require("../lib/serverMentions");
+const serverExpressions = require("../lib/serverExpressions/store");
 const { updateServerMessageWithHistory } = require("../lib/serverMessageHistory");
 const { errorFields } = require("../lib/apiError");
 
@@ -108,6 +109,7 @@ function allowSocketEvent(socket, bucket, max, windowMs = 10_000) {
   const list = (all.get(bucket) || []).filter((t) => now - t < windowMs);
   if (list.length >= max) {
     all.set(bucket, list);
+    require("../lib/opsRateLimits").hit(`socket:${bucket}`, { code: "RATE_LIMITED" });
     return false;
   }
   list.push(now);
@@ -972,7 +974,7 @@ function registerServerChannelHandlers(io, socket) {
       });
     };
     if (!channelId || !messageId || typeof newText !== "string") return fail("Failed to edit message.");
-    const trimmed = newText.trim();
+    let trimmed = newText.trim();
     if (!trimmed) return fail("Message cannot be empty.");
     if (trimmed.length > maxMessageLength()) return fail("Message is too long.", "TOO_LONG", { maxLength: maxMessageLength() });
     if (!allowSocketEvent(socket, "edit", 10)) return fail(RATE_LIMITED_TEXT, "RATE_LIMITED");
@@ -993,6 +995,8 @@ function registerServerChannelHandlers(io, socket) {
       if (!row) return fail("Message not found.");
       if (row.sender_id !== myId) return fail("You can only edit your own messages.", "MISSING_PERMISSION");
       if (["poll_v2", "poll_end", "app_card"].includes(row.media_type)) return fail("This message can't be edited as text.", "NOT_EDITABLE");
+      // Server emoji / stickers: only this server's (others become ":name:" text).
+      trimmed = await serverExpressions.sanitizeServerMessage(channel.server_id, trimmed, { senderId: myId });
       const filterCtx = { io, ctx: { convType: "server", serverId: channel.server_id, channelId } };
       const textCheck = checkOutgoingText({ text: trimmed, channelBits, resolved, userId: myId, filterCtx });
       if (textCheck.error) {
@@ -1431,10 +1435,8 @@ function registerServerChannelHandlers(io, socket) {
         const isVoice = Boolean(mediaUrl) && (mediaType === "voice" || mediaType === "audio");
         let trimmedContent = content.trim() || null;
         if (isVoice) {
-          const dur = Math.max(0, Math.round(Number(duration) || 0));
-          if (!trimmedContent || !trimmedContent.startsWith("__voice__:")) {
-            trimmedContent = `__voice__:${dur || 1}`;
-          }
+          // Canonical "__voice__:N" (1..360 s) from lib/voiceNote, never the client's text.
+          trimmedContent = require("../lib/voiceNote").voiceNoteContent({ duration, text: trimmedContent });
         }
 
         // Voice notes need SEND_VOICE_MESSAGES; an audio file is a file (ATTACH_FILES).
@@ -1456,6 +1458,12 @@ function registerServerChannelHandlers(io, socket) {
             code: "MISSING_PERMISSION",
           });
           return;
+        }
+
+        // Server emoji / stickers (<:name:id>, <sticker:name:id>): only this server's are
+        // kept, any other token becomes ":name:" text (lib/serverExpressions/store.js).
+        if (trimmedContent && !isVoice) {
+          trimmedContent = (await serverExpressions.sanitizeServerMessage(channel.server_id, trimmedContent, { senderId: myId })) || null;
         }
 
         // Moderasyon kelime filtresi (lib/contentFilter.js), EMBED_LINKS and the
@@ -1608,6 +1616,8 @@ function registerServerChannelHandlers(io, socket) {
           return;
         }
         require("../lib/contentFilter").after(filtered?.verdict, { io, userId: myId, text: trimmedContent, messageId: row.id, ctx: filterCtx });
+        // "64 kullanım" in the emoji panel (fire-and-forget, no-op before the extras migration).
+        if (trimmedContent && !isVoice) require("../lib/serverExpressions/extrasStore").bumpUsage(trimmedContent);
         let pollSnapshot = null;
         if (pollDraft) {
           try {
@@ -1660,14 +1670,7 @@ function registerServerChannelHandlers(io, socket) {
           media_url: mediaUrl,
           media_type: isVoice ? "voice" : mediaType,
           duration: isVoice
-            ? Math.max(
-                0,
-                Math.round(
-                  Number(duration) ||
-                    Number(String(trimmedContent || "").replace(/^__voice__:/, "")) ||
-                    0
-                )
-              )
+            ? require("../lib/voiceNote").voiceNoteSeconds({ duration, text: trimmedContent })
             : null,
           created_at: toUtcIso(row?.created_at) || new Date().toISOString(),
           reply_to: replyMeta,
@@ -1725,9 +1728,9 @@ function registerServerChannelHandlers(io, socket) {
             console.warn("[ServerChannel] role mention lookup failed:", pingErr?.message || pingErr);
           }
         }
-        const notifyText = trimmedContent && massPing.roles?.length
+        const notifyText = require("../lib/serverExpressions/model").plainText(trimmedContent && massPing.roles?.length
           ? serverMentions.roleTokensToText(trimmedContent, massPing.roles)
-          : trimmedContent;
+          : trimmedContent) || trimmedContent;
         const pingedIds = new Set(massPing.userIds || []);
 
         bumpChannelUnreadForMembers(channel.server_id, channelId, myId, {

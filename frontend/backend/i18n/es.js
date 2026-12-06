@@ -95,6 +95,8 @@ module.exports = {
 
   // Native iOS alert push (lib/iosAlertPush.js) and web push (lib/webPush.js).
   push: {
+    // Yönetici bildirimleri (lib/adminNotify): backend/i18n/adminNotify.js.
+    admn: require("./adminNotify").push("es"),
     bugHuntConfirmed: "El fallo que reportaste era un bug real. Mira los detalles en tus comentarios.",
     bugHuntLevelUp: "¡Otro bug real! Tu insignia ahora es Cazador de bugs {level}.",
     bugHuntAlso: "Tu reporte de bug se confirmó, +{amount} DesCoin.",
@@ -135,6 +137,7 @@ module.exports = {
     nodesPcDown: "El nodo del PC se cayó de repente; los usuarios pasan a Render.",
     nodesKvFull: "La memoria compartida (Key Value) está al {pct} %.",
     nodesKvDown: "No se puede acceder a la memoria compartida (Key Value); modo de un solo servidor.",
+    nodesKvBack: "La memoria compartida (Key Value) vuelve a estar disponible; modo híbrido reanudado.",
     nodesRender90: "La memoria de Render está al {pct} %; aumenta la parte del PC o revisa la carga.",
     nodesTest: "Notificación de prueba: las alertas de la red de servidores llegan a este dispositivo.",
     nodesBootstrap: "Configuración del PC: se obtuvieron los ajustes secretos. Si no fuiste tú, revoca ya la clave del nodo.",

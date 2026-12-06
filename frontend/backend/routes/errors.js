@@ -10,6 +10,12 @@ const { verifyToken } = require("../config/jwt");
 const { sessionAllowed } = require("../lib/sessionGuard");
 const { recordFailure, rejectIfLimited } = require("../lib/rateLimit");
 const errorGroups = require("../lib/errorGroups");
+const { adminRateLimit } = require("../middleware/adminRateLimit");
+const { contextMiddleware: auditContext } = require("../lib/auditRuntime");
+
+// Admin chain of the legacy /api/errors admin paths: same limits and İşlem kaydı request
+// facts as /api/admin (Dec 2026).
+const adminChain = [requireAuth, requireAdmin, adminRateLimit, requireAdmin2fa, auditContext, requireStepUp, requireSection("security")];
 
 console.log("[ERRORS-JS] File loaded! Routes being registered...");
 
@@ -89,6 +95,13 @@ router.post("/", async (req, res) => {
 
     if (error) throw error;
 
+    // Yönetici bildirimleri: error spikes and resolved issues that came back (counters only).
+    try {
+      require("../lib/adminNotify").noteClientError({ fingerprint: grouped.fingerprint, platform: grouped.platform });
+    } catch {
+      /* optional */
+    }
+
     // Also store in enhanced in-memory error logs
     state.appendErrorLog(source, message, {
       severity,
@@ -121,7 +134,7 @@ router.post("/", async (req, res) => {
 });
 
 // Get all errors (admin only)
-router.get("/", requireAuth, requireAdmin, requireAdmin2fa, requireStepUp, requireSection("security"), async (req, res) => {
+router.get("/", ...adminChain, async (req, res) => {
   try {
     const { data, error } = await supabase
       .from("error_logs")
@@ -139,7 +152,7 @@ router.get("/", requireAuth, requireAdmin, requireAdmin2fa, requireStepUp, requi
 });
 
 // Mark error as resolved
-router.patch("/:id/resolve", requireAuth, requireAdmin, requireAdmin2fa, requireStepUp, requireSection("security"), async (req, res) => {
+router.patch("/:id/resolve", ...adminChain, async (req, res) => {
   try {
     const { error } = await supabase
       .from("error_logs")
@@ -147,6 +160,7 @@ router.patch("/:id/resolve", requireAuth, requireAdmin, requireAdmin2fa, require
       .eq("id", req.params.id);
 
     if (error) throw error;
+    state.appendAudit(req.user.id, req.user.username, "error_log_resolve", String(req.params.id).slice(0, 80), { store: "error_logs" });
 
     res.json({ success: true });
   } catch (error) {
@@ -156,7 +170,7 @@ router.patch("/:id/resolve", requireAuth, requireAdmin, requireAdmin2fa, require
 });
 
 // Delete error
-router.delete("/:id", requireAuth, requireAdmin, requireAdmin2fa, requireStepUp, requireSection("security"), async (req, res) => {
+router.delete("/:id", ...adminChain, async (req, res) => {
   try {
     const { error } = await supabase
       .from("error_logs")
@@ -164,6 +178,7 @@ router.delete("/:id", requireAuth, requireAdmin, requireAdmin2fa, requireStepUp,
       .eq("id", req.params.id);
 
     if (error) throw error;
+    state.appendAudit(req.user.id, req.user.username, "error_log_delete", String(req.params.id).slice(0, 80), { count: 1, store: "error_logs" });
 
     res.json({ success: true });
   } catch (error) {

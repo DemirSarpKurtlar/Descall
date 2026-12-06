@@ -576,10 +576,20 @@ function announceSeatChange(io, { serverId, channelId, call, seat, before = {} }
   try {
     const byUserId = before.byUserId || null;
     if (before.serverMuted !== seat.serverMuted) {
-      io.to(`user:${uid}`).emit("server:voice:force-mute", { serverId: sid, channelId, muted: Boolean(seat.serverMuted), canSpeak: canSpeakPermissionOf(seat), byUserId });
+      // modMuted / modDeafened / afkLocked say why (the client's locked mic tooltip).
+      io.to(`user:${uid}`).emit("server:voice:force-mute", {
+        serverId: sid,
+        channelId,
+        muted: Boolean(seat.serverMuted),
+        canSpeak: canSpeakPermissionOf(seat),
+        modMuted: Boolean(seat.modMuted),
+        modDeafened: Boolean(seat.modDeafened),
+        afkLocked: Boolean(seat.afkLocked),
+        byUserId,
+      });
     }
     if (before.serverDeafened !== seat.serverDeafened) {
-      io.to(`user:${uid}`).emit("server:voice:force-deafen", { serverId: sid, channelId, deafened: Boolean(seat.serverDeafened), byUserId });
+      io.to(`user:${uid}`).emit("server:voice:force-deafen", { serverId: sid, channelId, deafened: Boolean(seat.serverDeafened), modDeafened: Boolean(seat.modDeafened), byUserId });
     }
     if (before.stageRole !== undefined && before.stageRole !== seat.stageRole && seat.channelType === "stage") {
       io.to(`user:${uid}`).emit("server:voice:stage-role", { serverId: sid, channelId, stageRole: seat.stageRole, byUserId: null });

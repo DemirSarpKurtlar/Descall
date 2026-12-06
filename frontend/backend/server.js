@@ -76,6 +76,8 @@ const httpServer = http.createServer(app);
 const cluster = require("./lib/cluster");
 // p95 latency / error rate for the node metrics (one hrtime per request).
 app.use(cluster.metricsMiddleware);
+// Yönetici Paneli › Operasyon: count every 429 per limiter (memory only, no ids / IPs).
+app.use(require("./lib/opsRateLimits").tap());
 
 const isVercel = Boolean(process.env.VERCEL);
 const { isAllowedOrigin, corsOrigin } = require("./lib/corsOrigins");
@@ -596,6 +598,8 @@ app.use("/api/me", require("./routes/dataExport"));
 // Settings v4 "Profil": links, field visibility, status timer, weekly views (routes/profileExtras.js).
 app.use("/api/me/profile", require("./routes/profileExtras"));
 if (process.env.NODE_ENV !== "test") require("./lib/statusExpiry").start({ getIo: () => app.get("io") });
+// Ses kalitesi: call telemetry counters, one upsert per minute per node (lib/callQuality).
+if (process.env.NODE_ENV !== "test") require("./lib/callQuality").store().start();
 if (process.env.NODE_ENV !== "test") require("./lib/onboarding/firstWeekNotify").startReminderSweeper({ getIo: () => app.get("io") });
 // Kayıt İstatistikleri: ~400 day retention for user_active_days / signup_attempts.
 require("./lib/signupStats").startRetention();
@@ -825,6 +829,8 @@ app.use(require("./routes/announcements"));
 require("./lib/announcements/service").start(io);
 // Performans: hourly / daily p75 rollups, release regression alerts, retention (leader only).
 require("./lib/perfJobs").start(io);
+// Yönetici bildirimleri (lib/adminNotify): socket for admin:notify + optional sources of other modules.
+require("./lib/adminNotify").start(io);
 
 // Admin role changes and the user list live in routes/admin.js (owner-only make/remove-admin,
 // section permissions); the old duplicates here were shadowed by that router and are gone.

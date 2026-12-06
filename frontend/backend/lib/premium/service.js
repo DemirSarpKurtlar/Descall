@@ -763,15 +763,20 @@ function startPremiumScheduler({ io = null, intervalMs = SCHEDULE_MS } = {}) {
   if (timer || process.env.PREMIUM_SCHEDULER === "off" || process.env.NODE_ENV === "test") return null;
   let warned = false;
   // Hybrid server: once per cluster, on the leader (the advisory lock stays as a second guard).
+  const job = require("../opsJobs").job("premiumScheduler", { everyMs: intervalMs, where: "leader" });
   const tick = () =>
-    !require("../cluster").isLeader() || require("../dbLoad/dbBreaker").breaker.isOpen() ? Promise.resolve() : runScheduledOnce({ io }).catch((err) => {
-      if (err?.code === "premium_unavailable") {
-        if (!warned) console.warn("[premium] scheduler: functions missing; apply supabase/migrations/20261106_premium_memberships.sql");
-        warned = true;
-        return;
-      }
-      console.warn("[premium] scheduler tick failed:", err?.code || err?.message || "error");
-    });
+    !job.gate({ leader: true, breaker: true })
+      ? Promise.resolve()
+      : job.run(() => runScheduledOnce({ io }), {
+          onError: (err) => {
+            if (err?.code === "premium_unavailable") {
+              if (!warned) console.warn("[premium] scheduler: functions missing; apply supabase/migrations/20261106_premium_memberships.sql");
+              warned = true;
+              return;
+            }
+            console.warn("[premium] scheduler tick failed:", err?.code || err?.message || "error");
+          },
+        });
   const first = setTimeout(tick, 30 * 1000);
   timer = setInterval(tick, intervalMs);
   first.unref?.();

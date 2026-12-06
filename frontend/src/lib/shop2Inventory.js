@@ -272,9 +272,10 @@ export function seededRandom(seed = 1) {
  * A combo from owned items for every unlocked slot that has one: an anchor set is picked
  * (weighted by owned pieces) and its pieces are preferred, so the result usually fits one
  * palette. Returns { category: itemId } for unlocked slots only; differs from `current` in
- * at least one slot when possible.
+ * at least one slot when possible, and from every look in `avoid` (the worn one: a shuffle
+ * that lands back on it would leave nothing pending) when possible too.
  */
-export function randomCombo({ ownedByCat = {}, current = {}, locks = [], rng = Math.random, slots = INV_SLOTS } = {}) {
+export function randomCombo({ ownedByCat = {}, current = {}, locks = [], avoid = [], rng = Math.random, slots = INV_SLOTS } = {}) {
   const locked = new Set(arr(locks));
   const open = slots.filter((c) => !locked.has(c) && arr(ownedByCat[c]).length);
   if (!open.length) return {};
@@ -290,8 +291,11 @@ export function randomCombo({ ownedByCat = {}, current = {}, locks = [], rng = M
     }
     return [...setCount.keys()].pop();
   };
+  const looks = [current, ...arr(avoid)].filter(Boolean);
+  const differs = (o, look) => open.some((c) => String(look?.[c] ?? "") !== o[c]);
   let out = {};
-  for (let attempt = 0; attempt < 6; attempt += 1) {
+  let fallback = null;
+  for (let attempt = 0; attempt < 12; attempt += 1) {
     const anchor = pickSet();
     out = {};
     for (const c of open) {
@@ -300,9 +304,10 @@ export function randomCombo({ ownedByCat = {}, current = {}, locks = [], rng = M
       const pool = inSet.length && rng() < 0.8 ? inSet : list;
       out[c] = String(pool[Math.floor(rng() * pool.length) % pool.length].id);
     }
-    if (open.some((c) => String(current?.[c] ?? "") !== out[c])) break;
+    if (looks.every((look) => differs(out, look))) return out;
+    if (!fallback && differs(out, current)) fallback = out;
   }
-  return out;
+  return fallback || out;
 }
 
 // ---------------------------------------------------------------------------
@@ -314,7 +319,8 @@ export function setProgressList(sets, { limit = 4 } = {}) {
     .map((s) => {
       const total = Number(s.pieceCount) || arr(s.pieces).length || 9;
       const owned = Math.min(total, Number(s.ownedCount) || 0);
-      return { key: s.key, name: s.name, palette: arr(s.palette), owned, total, left: total - owned, pct: total ? owned / total : 0 };
+      // inRotation false = a set outside this period (pieces stay yours, the set is not sold).
+      return { key: s.key, name: s.name, palette: arr(s.palette), owned, total, left: total - owned, pct: total ? owned / total : 0, inRotation: s.inRotation !== false };
     })
     .filter((s) => s.owned > 0)
     .sort((a, b) => Number(a.left === 0) - Number(b.left === 0) || b.pct - a.pct || b.owned - a.owned)

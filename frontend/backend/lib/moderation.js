@@ -625,8 +625,13 @@ async function loadModerationStateFromDb() {
 async function startModerationSync({ intervalMs = SYNC_INTERVAL_MS } = {}) {
   const ok = await loadModerationStateFromDb();
   if (!sync.timer) {
+    const job = require("./opsJobs").job("moderationSync", { everyMs: intervalMs, where: "every" });
     sync.timer = setInterval(() => {
-      loadModerationStateFromDb();
+      if (!job.gate({ breaker: true })) return;
+      job.run(async () => {
+        const ok = await loadModerationStateFromDb();
+        if (ok === false) job.fail(new Error("moderation state could not be loaded"));
+      }, { onError: () => {} });
     }, intervalMs);
     sync.timer.unref?.();
   }

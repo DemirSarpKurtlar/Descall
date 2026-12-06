@@ -6,8 +6,10 @@
  *
  * Sources: public.admin_audit (durable, request columns from
  * 20261115_audit_console.sql when applied), the in-memory state.auditLog (gap
- * filler) and public.moderation_actions (folded into their audit twin by
- * auditConsoleModel.mergeEntries).
+ * filler), public.moderation_actions and the feature audit tables of
+ * lib/auditSources.js (promo_audit, maintenance_audit, special_badge_audit,
+ * server_deletion_log, premium_offer_config_history); rows of the last two kinds
+ * are folded into their admin_audit twin by auditConsoleModel.mergeEntries.
  * Console tables (same migration): admin_audit_views (saved views),
  * admin_audit_rules (anomaly rule settings), admin_audit_reviews (anomaly
  * decisions, owner approvals) and admin_audit_notes (notes on one entry).
@@ -15,6 +17,7 @@
 
 const model = require("./auditConsoleModel");
 const auditStore = require("./adminAuditStore");
+const auditSources = require("./auditSources");
 const { escapeLike } = require("./usernamePolicy");
 
 let dbOverride = null;
@@ -50,7 +53,7 @@ function orSafe(s) {
 
 /** Usernames / ids in the filter -> user ids (actors, target, free text). */
 async function resolveFilterNames(f) {
-  const out = { actorIds: [], targetIds: [], qIds: [] };
+  const out = { actorIds: [], targetIds: [], targetNames: [], qIds: [] };
   const names = new Set();
   for (const a of f.actors) if (!model.UUID_RE.test(a) && !["agent", "ajan"].includes(a.toLowerCase())) names.add(a);
   if (f.target && !model.UUID_RE.test(f.target)) names.add(f.target);
@@ -65,6 +68,11 @@ async function resolveFilterNames(f) {
         if (f.actors.some((a) => a.toLowerCase() === lower)) out.actorIds.push(u.id);
         if (f.target && f.target.toLowerCase() === lower) out.targetIds.push(u.id);
       }
+    }
+    // A user id also finds the entries that name the person by username (2fa_, access_ban, ...).
+    if (f.target && model.UUID_RE.test(f.target)) {
+      const res = await withTimeout(db().from("users").select("id, username").eq("id", f.target).maybeSingle(), 4000, { data: null });
+      if (res?.data?.username) out.targetNames.push(String(res.data.username));
     }
     if (qWord.length >= 3) {
       const res = await withTimeout(db().from("users").select("id, username").ilike("username", `${escapeLike(qWord)}%`).limit(20), 4000, { data: [] });
@@ -186,9 +194,14 @@ async function auditRows(f, resolved, { before = null, limit = 200 } = {}) {
       const ids = [...new Set(resolved.targetIds)];
       const parts = [`target.eq.${orSafe(f.target)}`];
       if (ids.length) parts.push(`target.in.(${ids.join(",")})`);
+      const names = (resolved.targetNames || []).map(orSafe).filter(Boolean);
+      if (names.length) parts.push(`target.in.(${names.join(",")})`);
+      // Server targets: "<serverId>/<channelId>" (channel views, message deletes) belong to the server.
+      if (model.UUID_RE.test(f.target)) parts.push(`target.like.${f.target}/*`);
       q = q.or(parts.join(","));
     }
     if (f.source === "agent") q = q.or("action.eq.agent_tool,meta->>via.eq.agent");
+    if (f.source === "system") q = q.is("actor_id", null).is("actor_username", null);
     if (f.undone) q = q.not("meta->>undoOf", "is", null);
     const word = f.q ? orSafe(f.q.split(/\s+/)[0].replace(/^@/, "")) : "";
     if (word) {
@@ -214,7 +227,7 @@ async function auditRows(f, resolved, { before = null, limit = 200 } = {}) {
 }
 
 async function modRows(f, resolved, { before = null, limit = 200 } = {}) {
-  if (f.source === "agent" || f.undone) return { rows: [], full: false };
+  if (f.source === "agent" || f.source === "system" || f.undone) return { rows: [], full: false };
   if (f.categories.length && !f.categories.includes("sanctions")) return { rows: [], full: false };
   const modCodes = ["ban", "unban", "timeout", "untimeout", "kick", "ban_extend", "timeout_extend"];
   const wanted = f.actions.length ? f.actions.filter((a) => modCodes.includes(a)) : modCodes;
@@ -261,14 +274,16 @@ function memoryRows(f, resolved, { before = null } = {}) {
 async function queryPage(f, { cursor = null, limit = 60 } = {}) {
   const resolved = await resolveFilterNames(f);
   const rawLimit = Math.min(1000, Math.max(50, Math.ceil(limit * 2.5)));
-  const [audit, mod] = await Promise.all([
+  const [audit, mod, ext] = await Promise.all([
     auditRows(f, resolved, { before: cursor, limit: rawLimit }),
     modRows(f, resolved, { before: cursor, limit: rawLimit }),
+    auditSources.externalRows(db, f, resolved, model, { before: cursor, limit: rawLimit }),
   ]);
   const mem = memoryRows(f, resolved, { before: cursor });
-  const cut = model.pageCutoff([{ rows: audit.rows, full: audit.full }, { rows: mod.rows, full: mod.full }]);
+  const cut = model.pageCutoff([{ rows: audit.rows, full: audit.full }, { rows: mod.rows, full: mod.full }, ...ext.map((x) => ({ rows: x.rows, full: x.full }))]);
   const cutMs = cut ? Date.parse(cut) : -Infinity;
-  const all = audit.rows.concat(mem, mod.rows).filter((e) => Date.parse(e.at || "") >= cutMs);
+  const extRows = ext.flatMap((x) => x.rows);
+  const all = audit.rows.concat(mem, mod.rows, extRows).filter((e) => Date.parse(e.at || "") >= cutMs);
   const refs = await resolveRefs(all);
   // Free text also matches the target's username (resolveRefs filled targetUsername).
   const filtered = all.filter((e) => model.matchesFilter(e, f, resolved));
@@ -285,7 +300,14 @@ async function queryPage(f, { cursor = null, limit = 60 } = {}) {
   for (const e of entries) {
     if (e.targetUserId && refs.users[e.targetUserId]) e.targetUsername = refs.users[e.targetUserId].username;
   }
-  return { entries, nextCursor, durable: audit.ok, users: refs.users, servers: refs.servers };
+  return { entries, nextCursor, durable: audit.ok, users: refs.users, servers: refs.servers, sources: sourceStatus(ext) };
+}
+
+/** Which feature audit tables answered (the console names the ones that did not). */
+function sourceStatus(ext) {
+  const out = {};
+  for (const x of ext || []) out[x.key] = x.ok !== false;
+  return out;
 }
 
 /**
@@ -294,7 +316,7 @@ async function queryPage(f, { cursor = null, limit = 60 } = {}) {
  */
 async function loadWindow(fromIso, { max = 6000, f = null } = {}) {
   const filter = f || model.parseFilter({});
-  const resolved = f ? await resolveFilterNames(filter) : { actorIds: [], targetIds: [], qIds: [] };
+  const resolved = f ? await resolveFilterNames(filter) : { actorIds: [], targetIds: [], targetNames: [], qIds: [] };
   const rows = [];
   let before = null;
   let ok = true;
@@ -308,9 +330,13 @@ async function loadWindow(fromIso, { max = 6000, f = null } = {}) {
     if (!page.full || !page.rows.length) break;
     before = page.rows[page.rows.length - 1].at;
   }
-  const mod = await modRows({ ...filter, from: fromIso }, resolved, { limit: 2000 });
-  const mem = memoryRows({ ...filter, from: fromIso }, resolved);
-  const all = rows.concat(mem, mod.rows).filter((e) => model.matchesFilter(e, { ...filter, from: fromIso }, resolved));
+  const windowFilter = { ...filter, from: fromIso && (!filter.from || filter.from < fromIso) ? fromIso : filter.from };
+  const [mod, ext] = await Promise.all([
+    modRows(windowFilter, resolved, { limit: 2000 }),
+    auditSources.externalRows(db, windowFilter, resolved, model, { limit: 2000 }),
+  ]);
+  const mem = memoryRows(windowFilter, resolved);
+  const all = rows.concat(mem, mod.rows, ext.flatMap((x) => x.rows)).filter((e) => model.matchesFilter(e, windowFilter, resolved));
   return { raw: all, durable: ok };
 }
 
@@ -334,6 +360,7 @@ async function findEntry(id) {
     const mem = (state().auditLog || []).find((e) => String(e.id) === sid);
     if (mem) row = model.normalize(mem, "memory");
   }
+  if (!row && /^[a-z_]+:/.test(sid)) row = await auditSources.findExternal(db, sid);
   if (!row && model.UUID_RE.test(sid)) {
     try {
       const res = await withTimeout(db().from("moderation_actions").select("*").eq("id", sid).maybeSingle(), 5000, { data: null });
@@ -351,6 +378,41 @@ async function findEntry(id) {
     near.entries.find((e) => e.id === String(id) || e.id === sid || e.id === `agentrun:${sid}`) ||
     near.entries.find((e) => (e.merged || []).some((m) => m.id === sid) || (e.twins || []).some((m) => m.id === sid) || (e.tools || []).some((m) => m.id === sid));
   return { entry: hit || model.mergeEntries([row])[0], users: near.users, servers: near.servers, raw: row };
+}
+
+/**
+ * What a target id stands for (target history header): a user (by id or username),
+ * a server (live, or deleted with the name from the deletion log), or something else.
+ */
+async function describeTarget(target, page = {}) {
+  const t = String(target || "");
+  const out = { kind: "other", id: t, user: null, server: null };
+  try {
+    if (model.UUID_RE.test(t)) {
+      let u = page.users?.[t] || null;
+      if (!u) {
+        const res = await withTimeout(db().from("users").select("id, username, display_name, avatar_url, is_admin, is_banned").eq("id", t).maybeSingle(), 4000, { data: null });
+        if (res?.data) u = publicUser(res.data);
+      }
+      if (u) return { ...out, kind: "user", user: u };
+      let s = page.servers?.[t] || null;
+      if (!s) {
+        const res = await withTimeout(db().from("servers").select("id, name, icon_url").eq("id", t).maybeSingle(), 4000, { data: null });
+        if (res?.data) s = { id: res.data.id, name: res.data.name || null, iconUrl: res.data.icon_url || null };
+      }
+      if (s) return { ...out, kind: "server", server: s };
+      const gone = (page.entries || []).find((e) => /^server_/.test(e.action || "") && (e.meta?.serverName || e.meta?.name));
+      if (gone) return { ...out, kind: "server", server: { id: t, name: gone.meta.serverName || gone.meta.name, iconUrl: null, deleted: true } };
+      return out;
+    }
+    if (/^[A-Za-z0-9._-]{2,32}$/.test(t)) {
+      const res = await withTimeout(db().from("users").select("id, username, display_name, avatar_url, is_admin, is_banned").eq("username", t).maybeSingle(), 4000, { data: null });
+      if (res?.data) return { ...out, kind: "user", user: publicUser(res.data) };
+    }
+  } catch {
+    /* header stays generic */
+  }
+  return out;
 }
 
 /** Later entries about the same target (undo state, related list). */
@@ -564,6 +626,7 @@ module.exports = {
   loadWindow,
   findEntry,
   sameTarget,
+  describeTarget,
   listViews,
   createView,
   deleteView,

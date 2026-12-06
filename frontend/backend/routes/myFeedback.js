@@ -22,6 +22,15 @@ const { requireAuth } = require("../middleware/auth");
 const { recordFailure, peek, rejectIfLimited } = require("../lib/rateLimit");
 const uf = require("../lib/userFeedback");
 
+/** Yönetici bildirimleri (lib/adminNotify): feedback holders; never blocks the user. */
+function adminAlert(kind, payload) {
+  try {
+    require("../lib/adminNotify").emit(kind, payload);
+  } catch {
+    /* optional */
+  }
+}
+
 const router = express.Router();
 const HOUR = 60 * 60 * 1000;
 const SUBMIT = { windowMs: HOUR, max: 8 };
@@ -126,6 +135,7 @@ router.post("/:id/reply", requireAuth, async (req, res) => {
     if (error) throw error;
     notifyAdmins(req, "feedback:user_reply", { feedbackId: row.id });
     notifyAdmins(req, "feedback:new", { id: row.id });
+    adminAlert("feedbackReply", { dedupeKey: String(row.id), ref: row.id });
     const next = { ...row, ...out.update };
     res.json({ item: { ...uf.shapeForUser(next), unread: 0 } });
   } catch (err) {
@@ -167,6 +177,7 @@ function submitHandler({ sendFeedbackEmail } = {}) {
       }
       if (error) throw error;
       notifyAdmins(req, "feedback:new", { id: data.id });
+      adminAlert("feedbackNew", { ref: data.id });
       let emailSent = false;
       if (typeof sendFeedbackEmail === "function") {
         try {

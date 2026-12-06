@@ -136,6 +136,12 @@ async function recordHit(ban, { action, ip, userId = null }) {
     lastHitAt.set(k, now);
     if (lastHitAt.size > 5000) lastHitAt.clear();
   }
+  // Yönetici bildirimleri: a spike of blocked attempts (counter only, no IP leaves here).
+  try {
+    require("./adminNotify").noteAccessBanHit();
+  } catch {
+    /* optional */
+  }
   try {
     await db().from("access_ban_hits").insert({ ban_id: ban.id, action, ip_masked: maskIp(ip), user_id: userId });
     await db().rpc?.("access_ban_touch", { p_ban: ban.id });

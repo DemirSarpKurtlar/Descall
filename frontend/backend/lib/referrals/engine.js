@@ -552,6 +552,7 @@ async function sweep({ io = null, now = Date.now(), limit = 400 } = {}) {
     }
     return { paid, expired };
   } catch (err) {
+    require("../opsJobs").job("referralSweep").fail(err);
     console.warn("[referrals] sweep failed:", err?.message || err);
     return { paid, expired, error: true };
   } finally {
@@ -563,9 +564,11 @@ let timer = null;
 function startSweeper(io, { everyMs = 5 * 60 * 1000 } = {}) {
   setIo(io);
   if (timer || process.env.NODE_ENV === "test") return;
-  timer = setInterval(() => void sweep({ io }), everyMs);
+  const job = require("../opsJobs").job("referralSweep", { everyMs, where: "every" });
+  const run = () => void job.run(() => sweep({ io }), { onError: () => {} });
+  timer = setInterval(run, everyMs);
   timer.unref?.();
-  setTimeout(() => void sweep({ io }), 30_000).unref?.();
+  setTimeout(run, 30_000).unref?.();
 }
 
 // ---------------------------------------------------------------- admin actions

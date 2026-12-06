@@ -1,105 +1,106 @@
-import { motion, AnimatePresence } from "framer-motion";
-import { useT } from "../../context/LocaleContext";
+import { useRef } from "react";
+import { motion, useReducedMotion } from "framer-motion";
+import { useLocale } from "../../context/LocaleContext";
+import { Avatar } from "../ui/Avatar";
+import { formatNumber } from "../../i18n/format.js";
+import { typingLabelParts, typingStack } from "../../lib/typingPeople.js";
 
-const DOT_VARIANTS = {
+/*
+ * Typing strip, draft A "Yığın ve balon" (docs/design/typing-avatars/draft-a.*):
+ * overlapping photos (max 3, then a "+N" chip), a small bubble with three dots,
+ * then the names ("Ayşe ve Mert yazıyor"). ChatPanel mounts it in its own strip
+ * above the composer (styles/typing-strip.css), so it never covers a message.
+ * Motion is CSS, transform / opacity only: photo at 90 ms, bubble + names at
+ * 180 ms, a newcomer slides into the stack, the exit fade is the strip's.
+ */
+
+// Typing flares (shop typing_flare) animate background / shadow / filter on the
+// dots with their own CSS and leave the bounce to these framer values, as before.
+const FLARE_DOT = {
   animate: (i) => ({
-    y: [0, -5, 0],
-    opacity: [0.4, 1, 0.4],
-    scale: [1, 1.25, 1],
-    transition: {
-      duration: 0.9,
-      repeat: Infinity,
-      delay: i * 0.18,
-      ease: "easeInOut",
-    },
+    y: [0, -3, 0],
+    opacity: [0.45, 1, 0.45],
+    transition: { duration: 1.05, repeat: Infinity, delay: i * 0.15, ease: "easeInOut" },
   }),
 };
-
-const DOT_STYLE = {
-  display: "inline-block",
-  width: 6,
-  height: 6,
-  borderRadius: "50%",
-  background: "var(--primary, #587af5)",
-  boxShadow: "0 0 6px var(--primary, #587af5)",
-};
+const FLARE_DOT_STYLE = { display: "inline-block", width: 5, height: 5, borderRadius: "50%" };
 
 function TypingDots({ flareKey }) {
-  // Plain dots: the same bounce as DOT_VARIANTS as a CSS keyframe animation
-  // (styles.css .typing-dot-css), transform + opacity only, so it runs on the
-  // compositor instead of a framer-motion rAF loop writing three inline styles
-  // every frame for as long as someone types (Android main-thread cost).
-  // Flares keep framer: their CSS animations are layered on its inline values.
+  const reduce = useReducedMotion();
   if (!flareKey) {
     return (
-      <span aria-hidden style={{ display: "inline-flex", alignItems: "center", gap: 3, marginRight: 6 }}>
-        {[0, 1, 2].map((i) => (
-          <span key={i} className="typing-dot typing-dot-css" style={DOT_STYLE} />
-        ))}
+      <span className="tya-dots" aria-hidden>
+        <i className="typing-dot tya-dot" />
+        <i className="typing-dot tya-dot" />
+        <i className="typing-dot tya-dot" />
       </span>
     );
   }
   return (
-    <span
-      aria-hidden
-      className={flareKey ? `cosmetic-typing-flare typing-${flareKey}` : undefined}
-      style={{ display: "inline-flex", alignItems: "center", gap: 3, marginRight: 6 }}
-    >
+    <span className={`tya-dots cosmetic-typing-flare typing-${flareKey}`} aria-hidden>
       {[0, 1, 2].map((i) => (
         <motion.span
           key={i}
           custom={i}
-          variants={DOT_VARIANTS}
-          animate="animate"
+          variants={FLARE_DOT}
+          animate={reduce ? undefined : "animate"}
           className="typing-dot"
-          style={{
-            display: "inline-block",
-            width: 6,
-            height: 6,
-            borderRadius: "50%",
-            background: flareKey ? undefined : "var(--primary, #587af5)",
-            boxShadow: flareKey ? undefined : "0 0 6px var(--primary, #587af5)",
-          }}
+          style={FLARE_DOT_STYLE}
         />
       ))}
     </span>
   );
 }
 
-export default function TypingIndicator({ names = [], flareKey = null }) {
-  const t = useT();
-  if (!names.length) return null;
+/**
+ * @param {{ people?: { id: string, name: string, avatarUrl: string|null }[], flareKey?: string|null }} props
+ *   people in the order they started typing (lib/typingPeople.js).
+ */
+export default function TypingIndicator({ people = [], flareKey = null }) {
+  const { t, locale } = useLocale();
+  // Photos on screen when the strip opened enter with the 90 ms delay; anyone
+  // who joins later slides in at once.
+  const openedWith = useRef(null);
+  if (openedWith.current === null) openedWith.current = new Set(people.map((p) => p.id));
+  if (!people.length) return null;
 
-  const label =
-    names.length === 1
-      ? t("{name} is typing", { name: names[0] })
-      : names.length === 2
-      ? t("{name1} and {name2} are typing", { name1: names[0], name2: names[1] })
-      : t("{names} and {count} more are typing", {
-          names: names.slice(0, 2).join(", "),
-          count: names.length - 2,
-        });
+  const { shown, extra } = typingStack(people);
+  const { text, parts } = typingLabelParts(t, people);
+  const bubbleClass = flareKey
+    ? `tya-bubble typing-indicator-shell typing-shell-${flareKey}`
+    : "tya-bubble";
 
   return (
-    <AnimatePresence>
-      <motion.div
-        key="typing-indicator"
-        initial={{ opacity: 0, y: 8, scale: 0.96 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        exit={{ opacity: 0, y: 8, scale: 0.96 }}
-        transition={{ type: "spring", stiffness: 380, damping: 28 }}
-        className={[
-          flareKey ? `typing-indicator-shell typing-shell-${flareKey}` : "typing-indicator-shell",
-          flareKey ? "has-flare" : "",
-        ]
-          .filter(Boolean)
-          .join(" ")}
-      >
-        {/* Shell and label look: .typing-indicator-shell in messages.css (heavy
-            frosted pill, never see-through over the messages behind it). */}
+    <div className="tya" role="status" aria-live="polite" aria-label={text} data-count={people.length}>
+      <span className="tya-stack" aria-hidden>
+        {shown.map((p, i) => (
+          <span
+            key={p.id}
+            className={`tya-av${openedWith.current.has(p.id) ? " is-first" : ""}`}
+            style={{ zIndex: shown.length - i + 1 }}
+          >
+            <Avatar
+              user={{ id: p.id, username: p.name, displayName: p.name, avatarUrl: p.avatarUrl || undefined }}
+              name={p.name}
+              size={22}
+              animate="never"
+              frame={false}
+              loading="eager"
+            />
+          </span>
+        ))}
+        {extra > 0 ? (
+          <span key="more" className="tya-more">
+            +{formatNumber(extra, locale)}
+          </span>
+        ) : null}
+      </span>
+      <span className={bubbleClass} aria-hidden>
         <TypingDots flareKey={flareKey} />
-        <span className="typing-indicator-label">{label}</span>
-      </motion.div>
-    </AnimatePresence>
+      </span>
+      <span className="tya-label" aria-hidden>
+        {parts.map((part, i) => (part.name ? <b key={i}>{part.text}</b> : <span key={i}>{part.text}</span>))}
+      </span>
+    </div>
   );
 }

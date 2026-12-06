@@ -93,6 +93,8 @@ module.exports = {
   },
 
   push: {
+    // Yönetici bildirimleri (lib/adminNotify): backend/i18n/adminNotify.js.
+    admn: require("./adminNotify").push("fr"),
     bugHuntConfirmed: "Le problème que tu as signalé était un vrai bug. Les détails sont dans ton retour.",
     bugHuntLevelUp: "Encore un vrai bug ! Ton badge est maintenant Chasseur de bugs {level}.",
     bugHuntAlso: "Ton signalement de bug est confirmé, +{amount} DesCoin.",
@@ -133,6 +135,7 @@ module.exports = {
     nodesPcDown: "Le nœud PC est tombé soudainement ; les utilisateurs passent sur Render.",
     nodesKvFull: "La mémoire partagée (Key Value) est pleine à {pct} %.",
     nodesKvDown: "La mémoire partagée (Key Value) est injoignable ; mode serveur unique.",
+    nodesKvBack: "La mémoire partagée (Key Value) est de retour ; le mode hybride a repris.",
     nodesRender90: "La mémoire de Render est à {pct} % ; augmentez la part du PC ou vérifiez la charge.",
     nodesTest: "Notification de test : les alertes du réseau de serveurs arrivent sur cet appareil.",
     nodesBootstrap: "Configuration du PC : les réglages secrets ont été récupérés. Si ce n'était pas toi, révoque tout de suite la clé du nœud.",

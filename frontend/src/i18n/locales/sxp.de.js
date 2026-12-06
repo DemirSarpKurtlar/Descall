@@ -1,0 +1,97 @@
+/** Server-Emojis und Sticker, Entwurf C ("sxp.*"). Same keys in every sxp.<locale>.js. */
+export const SXP_DE = {
+  "title": "Server-Ausdrücke",
+  "manager": "Verwaltung",
+  "close": "Schließen",
+  "open": "Server-Emojis und Sticker",
+  "sheetLabel": "Emojis und Sticker von {server}",
+  "notReady": "Server-Emojis sind noch nicht verfügbar. Versuch es später noch einmal.",
+  "hubRow": "Emojis und Sticker",
+  "hubRowSub": "Öffnet das Panel neben dem Chat",
+  "ladder": {
+    "head": "{n, plural, one {# Boost} other {# Boosts}} · Stufe {level}",
+    "headNone": "Noch keine Boosts",
+    "used": "{used} / {slots} Emojis",
+    "free": "Kostenlos",
+    "boosts": "{n, plural, one {# Boost} other {# Boosts}}",
+    "left": "{n, plural, one {# Emoji-Platz frei} other {# Emoji-Plätze frei}}",
+    "full": "Keine Emoji-Plätze mehr frei",
+    "stickers": "Sticker {used} / {slots}",
+    "stickersLocked": "Sticker ab {n} Boosts"
+  },
+  "drop": {
+    "idleTitle": "Bild hier ablegen",
+    "idleHint": "Zieh ein Bild aus dem Chat oder eine PNG-, GIF- oder WebP-Datei hierher.",
+    "pick": "Datei wählen",
+    "fromChat": "Aus dem Chat abgelegtes Bild",
+    "fromFile": "Neues Bild",
+    "name": "Name",
+    "namePh": "name",
+    "kind": "Hinzufügen als",
+    "stickersLocked": "Sticker gibt es ab Boost-Stufe 3",
+    "cancel": "Abbrechen",
+    "add": "Hinzufügen",
+    "added": ":{name}: wurde hinzugefügt",
+    "addedSticker": "Sticker {name} wurde hinzugefügt"
+  },
+  "recent": {
+    "title": "Zuletzt hinzugefügt",
+    "allTitle": "Alle ({n})",
+    "all": "Alle verwalten",
+    "seeAll": "Alle ansehen",
+    "less": "Weniger anzeigen",
+    "search": "Nach Namen suchen",
+    "uses": "{n, plural, one {# Nutzung} other {# Nutzungen}}",
+    "sends": "{n, plural, one {# Mal gesendet} other {# Mal gesendet}}",
+    "rename": "Umbenennen",
+    "del": "Löschen",
+    "save": "Speichern",
+    "empty": "Dieser Server hat noch keine eigenen Emojis oder Sticker.",
+    "emptyManage": "Noch keine eigenen Emojis oder Sticker. Leg oben ein Bild ab, um das erste hinzuzufügen."
+  },
+  "arch": {
+    "line": "gelöscht · noch {n, plural, one {# Tag} other {# Tage}} wiederherstellbar",
+    "undo": "Rückgängig",
+    "restored": ":{name}: ist zurück"
+  },
+  "req": {
+    "title": "Wünsche · {n}",
+    "votes": "{n, plural, one {# Stimme} other {# Stimmen}}",
+    "dismiss": "Wunsch ablehnen",
+    "empty": "Noch keine Wünsche. Mitglieder posten in {channel} ein Bild mit einem Namen.",
+    "noChannel": "Erstelle einen Kanal {channel}, dann können Mitglieder dort Emojis wünschen."
+  },
+  "picker": {
+    "emoji": "Emoji",
+    "sticker": "Sticker",
+    "gif": "GIF",
+    "search": "Emojis suchen: dieser Server, deine anderen Server, Standard",
+    "searchSticker": "Sticker suchen",
+    "favorites": "Favoriten",
+    "plusBadge": "Descall+",
+    "plusShort": "D+",
+    "plusOnly": "Mit Descall+ kannst du Emojis und Sticker deiner anderen Server auch hier nutzen.",
+    "fav": "Zu Favoriten",
+    "unfav": "In Favoriten",
+    "empty": "Hier ist noch nichts"
+  },
+  "err": {
+    "slots_full": "Keine freien Plätze mehr. Mehr Boosts schalten mehr Plätze frei.",
+    "name_taken": "Dieser Name wird auf diesem Server schon verwendet.",
+    "invalid_name": "Verwende 2 bis 32 Buchstaben, Ziffern oder Unterstriche.",
+    "too_large": "Die Datei ist zu groß.",
+    "bad_type": "Nur PNG-, GIF- und WebP-Bilder sind möglich.",
+    "bad_image": "Dieses Bild konnte nicht gelesen werden.",
+    "too_many_frames": "Diese Animation hat zu viele Einzelbilder.",
+    "stickers_locked": "Sticker gibt es ab Boost-Stufe 3.",
+    "not_ready": "Server-Emojis sind noch nicht verfügbar. Versuch es später noch einmal.",
+    "no_image": "Diese Nachricht enthält kein Bild.",
+    "not_found": "Das gibt es nicht mehr.",
+    "MISSING_PERMISSION": "Du brauchst die Berechtigung „Emojis und Sticker verwalten“.",
+    "TIMED_OUT": "Du bist auf diesem Server stummgeschaltet.",
+    "favorites_full": "Deine Favoriten sind voll. Entferne zuerst einen.",
+    "rate_limited": "Zu viele Änderungen. Warte einen Moment.",
+    "otherServer": "Dieses Bild stammt von einem anderen Server.",
+    "generic": "Etwas ist schiefgelaufen. Versuch es noch einmal."
+  }
+};

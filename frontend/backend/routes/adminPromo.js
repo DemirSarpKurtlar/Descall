@@ -11,6 +11,18 @@ const supabase = require("../db/supabase");
 const promo = require("../lib/promo");
 const userSearch = require("../lib/promoUserSearch");
 const rateLimit = require("../lib/rateLimit");
+const state = require("../runtime/sharedState");
+
+/** Readable promo facts for the audit entry (never the targets list itself). */
+function promoAuditMeta(body, extra = {}) {
+  const b = body && typeof body === "object" ? body : {};
+  const out = { ...extra };
+  for (const k of ["rewardType", "rewardAmount", "rewardRef", "maxUses", "expiresAt", "active", "audience", "popupAudience", "minAccountAgeDays", "note"]) {
+    if (b[k] !== undefined && b[k] !== null && typeof b[k] !== "object") out[k] = typeof b[k] === "string" ? b[k].slice(0, 200) : b[k];
+  }
+  if (Array.isArray(b.targets)) out.targets = b.targets.length;
+  return out;
+}
 
 const router = express.Router();
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -126,6 +138,8 @@ router.get("/promo-codes/users", async (req, res) => {
 router.post("/promo-codes", async (req, res) => {
   try {
     const created = await promo.adminCreate(req.user.id, req.body || {});
+    // İşlem kaydı twin of the promo_audit row the database function wrote.
+    state.appendAudit(req.user.id, req.user.username, "promo_code_create", created.id, promoAuditMeta(req.body, { promoName: created.code }));
     promo.nudgePopup(req.app.get("io"), created);
     res.status(201).json({ id: created.id, code: created.code });
   } catch (err) {
@@ -137,6 +151,7 @@ router.patch("/promo-codes/:id", async (req, res) => {
   try {
     if (!UUID.test(req.params.id)) throw new promo.PromoError("not_found", 404);
     await promo.adminUpdate(req.user.id, req.params.id, req.body || {});
+    state.appendAudit(req.user.id, req.user.username, "promo_code_update", req.params.id, promoAuditMeta(req.body, { changed: Object.keys(req.body || {}).slice(0, 20) }));
     res.json({ ok: true });
   } catch (err) {
     send(res, err);

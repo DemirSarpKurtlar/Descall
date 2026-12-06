@@ -22,6 +22,7 @@ const path = require("path");
 
 const SHARED = Object.freeze([
   "ACCESS_BAN_HASH_SECRET",
+  "ADMIN_NOTIFY",
   "ANDROID_CERT_SHA256",
   "ANTHROPIC_API_KEY",
   "APNS_BUNDLE_ID",

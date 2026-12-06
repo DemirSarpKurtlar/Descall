@@ -8,13 +8,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { adminFetch } from "../../../api/adminHttp";
-import { Ban, ChevronRight, Code, Copy, Undo2, User, X } from "../../ui/Icon.jsx";
+import { Ban, ChevronRight, Code, Copy, History, Undo2, User, X } from "../../ui/Icon.jsx";
 import { formatDate } from "../../../i18n/format.js";
 import { ActionIcon, ActionChip, Av, useFocusTrap } from "./AuditUi.jsx";
-import { clock, deviceOf, diffRows, fullLocal, handle, targetOf, utcStamp } from "./auditModel.js";
+import { EXTERNAL_SOURCES, clock, deviceOf, diffRows, fullLocal, handle, historyTarget, isSystemEntry, targetOf, utcStamp } from "./auditModel.js";
 import { relText, sentenceText } from "./auditText.js";
 
 const TABS = ["summary", "change", "request", "related", "raw"];
+const SOURCE_KEYS_ALL = ["admin_audit", "memory", "moderation_actions", ...EXTERNAL_SOURCES];
 
 function Cell({ v, t, locale, catLabel }) {
   if (!v) return "—";
@@ -25,7 +26,7 @@ function Cell({ v, t, locale, catLabel }) {
   return v.text ?? "—";
 }
 
-export default function AuditDrawer({ entryId, preview, onClose, users: listUsers, servers: listServers, now, t, locale, catLabel, can, onUndo, onReban, onDossier, onFilterTarget, onCopyLink, onCopyJson, notify, reloadKey }) {
+export default function AuditDrawer({ entryId, preview, onClose, users: listUsers, servers: listServers, now, t, locale, catLabel, can, onUndo, onReban, onDossier, onFilterTarget, onHistory, onCopyLink, onCopyJson, notify, reloadKey }) {
   const open = Boolean(entryId);
   const [tab, setTab] = useState("summary");
   const [state, setState] = useState({ loading: false, data: null, err: "" });
@@ -132,6 +133,13 @@ export default function AuditDrawer({ entryId, preview, onClose, users: listUser
                 </div>
               ) : null}
 
+              {section("summary") && onHistory && historyTarget(entry, users, servers) ? (
+                <button type="button" className="alg-btn is-ghost" onClick={() => onHistory(entry, users, servers)} data-testid="audit-drawer-history">
+                  <History size={18} />
+                  {t("auditLog.history.allAbout", { target: tgt.label || String(entry.target) })}
+                </button>
+              ) : null}
+
               {section("summary") && entry.action === "agent_run" ? (
                 <div>
                   <div className="alg-lab">{t("auditLog.drawer.tools")}</div>
@@ -158,7 +166,13 @@ export default function AuditDrawer({ entryId, preview, onClose, users: listUser
                       <ActionChip action={entry.action} category={entry.category} t={t} compact /> <span className="alg-muted alg-mono">{entry.action}</span>
                     </dd>
                     <dt>{t("auditLog.table.actor")}</dt>
-                    <dd>{handle(entry.actorUsername || "?")}</dd>
+                    <dd>{isSystemEntry(entry) ? t("auditLog.systemActor") : handle(entry.actorUsername || "?")}</dd>
+                    {entry.external ? (
+                      <>
+                        <dt>{t("auditLog.drawer.sourceTable")}</dt>
+                        <dd>{t(`auditLog.drawer.src.${entry.source}`)}</dd>
+                      </>
+                    ) : null}
                     <dt>{t("auditLog.filters.cat")}</dt>
                     <dd>{t(`auditLog.cat.${entry.category || "other"}`)} · {t(`auditLog.sev.${entry.severity || "low"}`)}</dd>
                     {Object.entries(entry.meta || {})
@@ -232,7 +246,7 @@ export default function AuditDrawer({ entryId, preview, onClose, users: listUser
                     {copies.map((c) => (
                       <div key={`${c.source}-${c.id}`}>
                         <span>
-                          {t(`auditLog.drawer.src.${c.source === "moderation_actions" ? "moderation_actions" : c.source === "memory" ? "memory" : "admin_audit"}`)} <span className="alg-mono alg-muted">{c.source || "admin_audit"}</span>
+                          {t(`auditLog.drawer.src.${SOURCE_KEYS_ALL.includes(c.source) ? c.source : "admin_audit"}`)} <span className="alg-mono alg-muted">{c.source || "admin_audit"}</span>
                         </span>
                         <span className="alg-mono">{clock(c.at, locale)}.{String(Date.parse(c.at) % 1000).padStart(3, "0")}</span>
                       </div>

@@ -200,6 +200,13 @@ async function getActiveCatalog() {
     } catch (err) {
       console.warn("[shop] direct sale column unavailable:", err?.message || err);
     }
+    // Market 2.0 set rotation: a piece of a set outside the current period is never on direct sale.
+    try {
+      const rot = await require("./shop2/rotationStore").snapshot(Date.now());
+      items = items.map((it) => (it.direct_sale && !rot.allowed(String(it.id)) ? { ...it, direct_sale: false } : it));
+    } catch (err) {
+      console.warn("[shop] set rotation unavailable:", err?.message || err);
+    }
     const assetsById = new Map();
     for (const item of items) {
       if (!IMAGE_ASSET_CATEGORIES.has(item.category)) continue;

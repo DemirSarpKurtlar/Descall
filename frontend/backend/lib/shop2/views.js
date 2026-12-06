@@ -11,6 +11,7 @@ const events = require("./events");
 const sets = require("./sets");
 const pricing = require("./pricing");
 const sfs = require("./storefrontService");
+const rotationStore = require("./rotationStore");
 const night = require("./night");
 const { PIECE_GROUPS } = require("./themes");
 const { hash01 } = require("./rng");
@@ -81,10 +82,13 @@ async function storefront(userId, { base = "", now = Date.now() } = {}) {
   const wished = new Set(wish.map((w) => String(w.item_id)));
   const refresh = await sfs.refreshQuote(userId, row, limits);
   const setByKey = new Map(ctx.sets.map((s) => [s.key, s]));
+  // Pieces of a set outside the current rotation period are not sold, even from an older card.
+  const rot = await rotationStore.snapshot(now, ctx.sets);
+  const onSaleNow = (it) => Boolean(it && catalog.sellable(it) && rot.allowed(it));
   // A lock on a card the user has since bought (or that left the shop) does nothing at the
   // refresh, so it is not reported as locked.
   const lockItem = row.lock_item_id ? cat.byId.get(String(row.lock_item_id)) : null;
-  const lockId = lockItem && catalog.sellable(lockItem) && !owned.has(String(lockItem.id)) && (row.slots || []).some((s) => String(s.itemId) === String(lockItem.id)) ? String(lockItem.id) : null;
+  const lockId = lockItem && onSaleNow(lockItem) && !owned.has(String(lockItem.id)) && (row.slots || []).some((s) => String(s.itemId) === String(lockItem.id)) ? String(lockItem.id) : null;
   const slots = (row.slots || []).map((s) => {
     const item = cat.byId.get(String(s.itemId));
     const set = item?.setKey ? setByKey.get(item.setKey) : null;
@@ -94,7 +98,7 @@ async function storefront(userId, { base = "", now = Date.now() } = {}) {
       item: item ? catalog.publicItem(item, base) : null,
       price: item ? slotPrice(item, set, ctx, userId, now) : null,
       owned: item ? owned.has(String(item.id)) : false,
-      available: Boolean(item && catalog.sellable(item) && set?.status !== "recalled"),
+      available: Boolean(onSaleNow(item) && set?.status !== "recalled"),
       locked: lockId != null && lockId === String(s.itemId),
       wishlisted: wished.has(String(s.itemId)),
       badges: slotBadges(s.reasons),
@@ -107,7 +111,7 @@ async function storefront(userId, { base = "", now = Date.now() } = {}) {
   const yesterdayRow = await sfs.readRow(userId, time.addDays(row.day, -1)).catch(() => null);
   const yesterday = (yesterdayRow?.slots || []).map((s) => {
     const it = cat.byId.get(String(s.itemId));
-    return it ? { slot: s.slot, item: catalog.publicItem(it, base), owned: owned.has(String(it.id)), available: catalog.sellable(it), wishlisted: wished.has(String(it.id)) } : null;
+    return it ? { slot: s.slot, item: catalog.publicItem(it, base), owned: owned.has(String(it.id)), available: onSaleNow(it), wishlisted: wished.has(String(it.id)) } : null;
   }).filter(Boolean);
   const wishlistHits = slots.filter((s) => s.wishlisted && !s.owned).map((s) => s.item?.id);
   return {
@@ -128,17 +132,45 @@ async function storefront(userId, { base = "", now = Date.now() } = {}) {
   };
 }
 
+/**
+ * Sets tab. Owner rule (Dec 2026): `sets` holds only the current rotation period's sets (in
+ * order); `ownedSets` lists other sets the user owns pieces of, for the inventory only (never
+ * sold); `rotation` says which period this is and when it ends, never which sets come next.
+ */
 async function setsList(userId, { base = "", now = Date.now() } = {}) {
   const ctx = await sets.contextFor(userId, now);
+  const period = rotationStore.scheduleFor(ctx.sets, await rotationStore.getConfig(), now);
+  const rank = new Map(period.keys.map((k, i) => [k, i]));
   const out = [];
+  const ownedOff = [];
   for (const s of ctx.sets) {
     const q = sets.quoteFor(s, { userId, owned: ctx.owned, lock: ctx.locks.get(s.key), tests: ctx.tests, limits: ctx.limits, now });
     const card = sets.setCard(s, q, { base, now });
-    if (!USER_VISIBLE.has(card.state) && !q.partialPriceUntil && !q.ownedCount) continue;
-    out.push(card);
+    if (rank.has(s.key)) {
+      if (!USER_VISIBLE.has(card.state) && !q.ownedCount) continue;
+      out.push(card);
+    } else if (q.ownedCount > 0) ownedOff.push(card);
   }
+  out.sort((a, b) => rank.get(a.key) - rank.get(b.key));
   const done = new Set((await sets.completions(userId)).map((r) => r.set_key));
-  return { sets: out.map((c) => ({ ...c, completedTitle: done.has(c.key) })) };
+  const withTitle = (c) => ({ ...c, completedTitle: done.has(c.key) });
+  return {
+    sets: out.map(withTitle),
+    ownedSets: ownedOff.map(withTitle),
+    rotation: publicRotation(period),
+  };
+}
+
+/** What users may know about the rotation: this period's place and end, not the next sets. */
+function publicRotation(period) {
+  return {
+    period: period.number,
+    periods: period.count,
+    startsAt: period.startsAt,
+    endsAt: period.endsAt,
+    perPeriod: rotationStore.PER_PERIOD,
+    periodDays: rotationStore.PERIOD_DAYS,
+  };
 }
 
 async function ownersCount(setKey) {
@@ -154,6 +186,8 @@ async function setDetail(userId, key, { base = "", now = Date.now() } = {}) {
   const ctx = await sets.contextFor(userId, now);
   const set = ctx.sets.find((s) => s.key === key);
   if (!set || set.status === "draft" || set.status === "archived") return null;
+  // A set outside the current period is hidden; people who own pieces still see it (inventory).
+  if (set.inRotation === false && !set.items.some((it) => ctx.owned.has(String(it.id)))) return null;
   events.sawSet(key, userId, now);
   const lock = ctx.locks.get(set.key);
   const q = sets.quoteFor(set, { userId, owned: ctx.owned, lock, tests: ctx.tests, limits: ctx.limits, now });
@@ -212,10 +246,13 @@ async function setDetail(userId, key, { base = "", now = Date.now() } = {}) {
 /** Live s2 catalog for try-on / tabs, with owned flags. */
 async function catalogView(userId, { base = "", category = null } = {}) {
   const [cat, owned] = await Promise.all([catalog.getCatalog(), people.ownedIds(userId)]);
+  const rot = await rotationStore.snapshot(Date.now());
+  // Try-on keeps every piece (a friend's look may wear one); `onSale: false` marks pieces of
+  // sets outside the current rotation period so search never offers them.
   const items = cat.items
     .filter((it) => catalog.sellable(it) && (!category || it.category === category))
     .sort((a, b) => a.sortOrder - b.sortOrder)
-    .map((it) => catalog.publicItem(it, base, { owned: owned.has(String(it.id)) }));
+    .map((it) => catalog.publicItem(it, base, { owned: owned.has(String(it.id)), onSale: rot.allowed(it) }));
   return { items, legacyPool: cat.legacyPool };
 }
 

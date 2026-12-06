@@ -12,7 +12,7 @@ use windows::Win32::System::Com::{CoCreateInstance, CLSCTX_ALL};
 use windows::Win32::System::Diagnostics::ToolHelp::{CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS};
 use windows::Win32::System::Threading::{GetCurrentProcessId, GetProcessTimes, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION};
 
-use crate::proctree::{descendants, is_webview_exe, ProcEntry};
+use crate::proctree::{descendants_by, is_webview_exe, ProcEntry};
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -54,6 +54,15 @@ fn creation_time(pid: u32) -> u64 {
 
 /// Every process (pid, parent, creation time, exe name).
 pub fn snapshot() -> Vec<ProcEntry> {
+    let mut out = snapshot_light();
+    for p in out.iter_mut() {
+        p.created = creation_time(p.pid);
+    }
+    out
+}
+
+/// Every process without creation times (`created` 0): use with proctree::descendants_by.
+fn snapshot_light() -> Vec<ProcEntry> {
     let mut out = Vec::new();
     unsafe {
         let Ok(snap) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else { return out };
@@ -61,7 +70,7 @@ pub fn snapshot() -> Vec<ProcEntry> {
         let mut ok = Process32FirstW(snap, &mut e).is_ok();
         while ok {
             let n = e.szExeFile.iter().position(|&c| c == 0).unwrap_or(e.szExeFile.len());
-            out.push(ProcEntry { pid: e.th32ProcessID, ppid: e.th32ParentProcessID, created: creation_time(e.th32ProcessID), exe: String::from_utf16_lossy(&e.szExeFile[..n]) });
+            out.push(ProcEntry { pid: e.th32ProcessID, ppid: e.th32ParentProcessID, created: 0, exe: String::from_utf16_lossy(&e.szExeFile[..n]) });
             ok = Process32NextW(snap, &mut e).is_ok();
         }
         let _ = CloseHandle(snap);
@@ -71,7 +80,7 @@ pub fn snapshot() -> Vec<ProcEntry> {
 
 /// Our process tree right now.
 pub fn our_tree() -> std::collections::HashSet<u32> {
-    descendants(unsafe { GetCurrentProcessId() }, &snapshot())
+    descendants_by(unsafe { GetCurrentProcessId() }, &snapshot_light(), creation_time)
 }
 
 /// Audio sessions on the default output device, with their owning process.
@@ -97,9 +106,9 @@ pub fn audio_sessions() -> crate::Result<Vec<(u32, bool)>> {
 }
 
 pub fn audit() -> crate::Result<EchoAudit> {
-    let procs = snapshot();
+    let procs = snapshot_light();
     let me = unsafe { GetCurrentProcessId() };
-    let tree = descendants(me, &procs);
+    let tree = descendants_by(me, &procs, creation_time);
     let exe_of = |pid: u32| procs.iter().find(|p| p.pid == pid).map(|p| p.exe.clone()).unwrap_or_default();
     let sessions: Vec<AudioSession> = audio_sessions()?.into_iter().map(|(pid, active)| AudioSession { pid, exe: exe_of(pid), in_our_tree: tree.contains(&pid), active }).collect();
     // Other apps' WebView2 (Teams, widgets) are legitimately captured, so an outside WebView2

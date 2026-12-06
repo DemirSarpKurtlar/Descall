@@ -12,10 +12,10 @@ body.electron-app {
   --electron-titlebar-h: 40px;
 }
 
+/* Background, border, ink and window buttons: one material for every desktop bar in
+   every state, styles/window-bar.css. Never give the bar a transparent or per-mode fill. */
 .titlebar {
   height: var(--electron-titlebar-h, 40px);
-  background: var(--surface-0, #1a1b1e);
-  border-bottom: 1px solid var(--border-2, #2f3136);
   display: flex;
   align-items: center;
   justify-content: space-between;

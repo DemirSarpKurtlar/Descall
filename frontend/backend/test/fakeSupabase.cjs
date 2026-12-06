@@ -378,6 +378,12 @@ function createFakeSupabase(seed = {}, opts = {}) {
           bucket(opts.destinationBucket || id).set(to, { ...src });
           return { data: { path: to }, error: null };
         },
+        async download(path) {
+          const obj = bucket(id).get(path);
+          if (!obj) return { data: null, error: { message: "Object not found" } };
+          const buf = Buffer.isBuffer(obj.body) ? obj.body : Buffer.from(obj.body || "");
+          return { data: { arrayBuffer: async () => buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length) }, error: null };
+        },
         async remove(paths) {
           const gone = [];
           for (const p of paths || []) if (bucket(id).delete(p)) gone.push({ name: p });

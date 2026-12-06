@@ -458,8 +458,10 @@ let timer = null;
 function start(io) {
   setIo(io);
   if (timer || process.env.NODE_ENV === "test") return;
+  // Every node grants open date windows to its own connected people; the leader runs backfills.
+  const job = require("../opsJobs").job("autoBadges", { everyMs: SWEEP_MS, where: "every" });
   timer = setInterval(() => {
-    tick().catch((e) => deps.log.warn?.("[auto-badges] sweep failed:", e?.message || e));
+    job.run(() => tick(), { onError: (e) => deps.log.warn?.("[auto-badges] sweep failed:", e?.message || e) });
   }, SWEEP_MS);
   timer.unref?.();
 }

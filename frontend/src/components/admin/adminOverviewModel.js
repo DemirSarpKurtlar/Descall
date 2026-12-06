@@ -4,6 +4,8 @@
  * feedbackFocus). Tested by adminOverviewModel.selftest.mjs.
  */
 
+import { overdueTodo } from "./queueSla.js";
+
 const n = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
 /** Online bar segments in a fixed order; zero segments are dropped. */
@@ -89,7 +91,7 @@ export function buildTodo(data) {
   const errors = n(system.errorsLastHour);
   items.push(
     errors > 0
-      ? { id: "errors", level: alerts.some((a) => a?.id === "errors") ? "bad" : "warn", title: ["admin.ovTodoErrors", { n: errors }], sub: ["admin.ovTodoErrorsSub"], tab: "system" }
+      ? { id: "errors", level: alerts.some((a) => a?.id === "errors") ? "bad" : "warn", title: ["admin.ovTodoErrors", { n: errors }], sub: ["admin.ovTodoErrorsSub"], tab: "errors" }
       : { id: "errors", level: "ok", title: ["admin.ovTodoNoErrors"], sub: ["admin.ovTodoNoErrorsSub"] },
   );
 
@@ -104,6 +106,18 @@ export function buildTodo(data) {
   }
   if (alerts.some((a) => a?.id === "memory")) {
     items.push({ id: "memory", level: "warn", title: ["admin.ovTodoMemory"], sub: ["admin.ovTodoMemorySub", { mb: n(system.rssMb) }], tab: "system" });
+  }
+
+  // Kuyruk SLA'ları: a queue with overdue work is "bad", one with items due soon "warn".
+  for (const row of overdueTodo(data?.queues?.queues)) {
+    const hours = n(data?.queues?.queues?.[row.queue]?.targetHours) || n(data?.queues?.targets?.[row.queue]);
+    items.push({
+      id: `sla-${row.queue}`,
+      level: row.level,
+      title: [`qsla.todo.${row.queue}.${row.level === "bad" ? "overdue" : "soon"}`, { n: row.n }],
+      sub: ["qsla.todo.sub", { n: hours }],
+      tab: row.tab,
+    });
   }
 
   return items

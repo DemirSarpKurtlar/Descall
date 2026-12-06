@@ -1,0 +1,238 @@
+/* Typing strip, draft A "Yığın ve balon" (docs/design/typing-avatars/draft-a.*,
+   components/chat/TypingIndicator.jsx, model lib/typingPeople.js).
+
+   A row of its own inside .composer-container, right above the composer and
+   aligned with its + button: overlapping photos (max 3, ring in the panel
+   colour, then "+N"), a small bubble with three dots, the names. It is in flow,
+   so it takes space instead of covering messages: the classic list shrinks
+   (lib/stickToBottom.js re-pins), the floating desktop composer grows
+   (--composer-float-h), the fixed iPhone capsule adds --typing-strip-h to the
+   list padding below.
+
+   Motion is transform / opacity only: photo at 90 ms, bubble + names at 180 ms,
+   a newcomer slides into the stack; the exit is ChatPanel's 160 ms fade. The
+   dots move only while the strip exists (someone is typing) and pause under
+   html.app-idle / app-backgrounded / app-hidden (styles/app-backgrounded.css,
+   repeated below so this file states it). Reduced motion = still; Reduce
+   Transparency = solid bubble. */
+
+.composer-container > .chat-typing-bar {
+  --tya-ring: var(--surface-0, #111214);
+  --tya-ink: var(--text-1, #f2f3f5);
+  --tya-mut: var(--text-3, #b5bac1);
+  --tya-hair: rgba(255, 255, 255, 0.12);
+  --tya-bubble: var(--surface-2, #2b2d31);
+  --tya-chip: color-mix(in srgb, var(--primary, #587af5) 26%, var(--tya-ring));
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  height: 28px;
+  margin: 0 0 8px;
+  /* Classic: the + button sits inside .message-composer's 16 px padding. */
+  padding-left: 16px;
+  min-width: 0;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+html[data-theme="light"] .composer-container > .chat-typing-bar {
+  --tya-hair: rgba(20, 24, 40, 0.1);
+}
+
+/* Desktop glass (web + Electron): + sits 16 px inside the container padding. */
+html.glass-desktop .composer-container > .chat-typing-bar {
+  --tya-ring: var(--g-ring, #15161d);
+  --tya-ink: var(--gd-t1, var(--g-t1, #fff));
+  --tya-mut: var(--gd-t3, var(--g-t3, rgba(235, 238, 255, 0.62)));
+  --tya-bubble: var(--dbub-in, rgba(46, 50, 66, 0.94));
+  --tya-chip: color-mix(in srgb, rgb(var(--g-brand-rgb, 88, 122, 245)) 26%, var(--tya-ring));
+  margin-left: 18px;
+  padding-left: 0;
+}
+html.glass-desktop .main-panel.is-floating-header > .composer-container > .chat-typing-bar {
+  /* The floating composer lets its children take clicks; this strip never does. */
+  pointer-events: none;
+}
+
+/* iPhone glass: the capsule row is the container itself (fixed, safe area,
+   keyboard lift), so the strip rides with it. */
+html.glass-ui .app-root.g-shell .composer-container > .chat-typing-bar {
+  --tya-ring: var(--g-ring, #15161d);
+  --tya-ink: var(--g-t1, #fff);
+  --tya-mut: var(--g-t3, rgba(235, 238, 255, 0.62));
+  --tya-bubble: var(--dbub-in, rgba(46, 50, 66, 0.94));
+  --tya-chip: color-mix(in srgb, rgb(var(--g-brand-rgb, 88, 122, 245)) 26%, var(--tya-ring));
+  margin: 0 0 8px 4px;
+  padding-left: 0;
+}
+html.glass-ui .app-root.g-shell.in-conversation .main-panel:has(> .composer-container > .chat-typing-bar) {
+  --typing-strip-h: 36px;
+}
+
+/* ── The row ── */
+.tya {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  min-width: 0;
+  max-width: 100%;
+  white-space: nowrap;
+}
+.tya-stack {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+.tya-av {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--tya-ring);
+  animation: tya-pop 220ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.tya-av.is-first {
+  animation-delay: 90ms;
+}
+.tya-av + .tya-av,
+.tya-av + .tya-more {
+  margin-left: -8px;
+}
+.tya-av .ui-avatar {
+  border-radius: 50%;
+}
+.tya-more {
+  position: relative;
+  z-index: 0;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  height: 22px;
+  min-width: 22px;
+  /* The last photo overlaps the chip by 8 px: keep "+N" clear of it. */
+  padding: 0 5px 0 10px;
+  box-sizing: border-box;
+  border-radius: var(--r-pill, 999px);
+  background: var(--tya-chip);
+  box-shadow: 0 0 0 2px var(--tya-ring);
+  color: var(--tya-ink);
+  font-size: var(--fs-11);
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  animation: tya-pop 220ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+/* Bubble with the dots: a tiny incoming message. */
+.tya-bubble {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  height: 24px;
+  padding: 0 9px;
+  box-sizing: border-box;
+  border-radius: 12px 12px 12px 4px;
+  background: var(--tya-bubble);
+  border: 0.5px solid var(--tya-hair);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  animation: tya-fade 200ms ease-out 180ms backwards;
+}
+html[data-theme="light"] .tya-bubble {
+  box-shadow: 0 1px 2px rgba(20, 24, 40, 0.08);
+}
+/* A typing flare tints the bubble (shop2-c2.css / cosmetics-premium.css read
+   .typing-indicator-shell.typing-shell-<key>); keep the bubble's shape. */
+.tya-bubble.typing-indicator-shell {
+  min-height: 0;
+  max-width: none;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 12px 12px 12px 4px;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.tya-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--tya-mut);
+}
+.tya-dot {
+  display: block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.45;
+  animation: tya-dot 1.05s ease-in-out infinite;
+}
+.tya-dot:nth-child(2) { animation-delay: 0.15s; }
+.tya-dot:nth-child(3) { animation-delay: 0.3s; }
+
+.tya-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--fs-13);
+  font-weight: 500;
+  letter-spacing: 0.005em;
+  color: var(--tya-mut);
+  animation: tya-fade 200ms ease-out 180ms backwards;
+}
+.tya-label b {
+  color: var(--tya-ink);
+  font-weight: 650;
+}
+html.glass-ui .app-root.g-shell .tya-label {
+  font-size: var(--fs-12);
+}
+
+@keyframes tya-pop {
+  from { opacity: 0; transform: translateX(-6px) scale(0.6); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes tya-fade {
+  from { opacity: 0; transform: translateX(-4px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes tya-dot {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.45; }
+  30% { transform: translateY(-3px); opacity: 1; }
+}
+
+/* Idle / background: the dots hold still (app-backgrounded.css pauses every loop). */
+html.app-idle .tya-dot,
+html.app-backgrounded .tya-dot,
+html.app-hidden .tya-dot {
+  animation-play-state: paused;
+}
+
+/* Reduced motion: everything still, the dots as a quiet row. */
+@media (prefers-reduced-motion: reduce) {
+  .tya-av, .tya-more, .tya-bubble, .tya-label, .tya-dot { animation: none; }
+  .tya-dot { opacity: 0.75; }
+}
+html.reduce-motion .tya-av,
+html.reduce-motion .tya-more,
+html.reduce-motion .tya-bubble,
+html.reduce-motion .tya-label,
+html.reduce-motion .tya-dot {
+  animation: none;
+}
+html.reduce-motion .tya-dot { opacity: 0.75; }
+
+/* Reduce Transparency / lite: a solid bubble, no sheen. */
+html.a11y-solid .tya-bubble,
+html.reduce-transparency .tya-bubble,
+html.gd-lite .tya-bubble {
+  background: var(--dbub-in-solid, var(--surface-2, #2b2d31));
+  box-shadow: none;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .tya-bubble {
+    background: var(--dbub-in-solid, var(--surface-2, #2b2d31));
+    box-shadow: none;
+  }
+}

@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Taslak A · Yığın ve balon</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
+<style>*{box-sizing:border-box;margin:0;padding:0}
+:root{--brand:#587af5;--brand2:#7d97ff;--brand-rgb:88,122,245;
+ font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI Variable",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{background:#07080f;color:#eef1fb}
+/* theme tokens (dark default, .light overrides) */
+.dk,.crop,.phone,.pcrop{--ink:#eef1fb;--mut:#a2aac2;--dim:#6f7792;--hair:rgba(255,255,255,.08);--hair2:rgba(255,255,255,.14);
+ --glass:rgba(24,27,41,.74);--glass2:rgba(34,38,56,.78);--panel:#151827;
+ --bubIn:linear-gradient(180deg,rgba(50,56,74,.94),rgba(40,44,58,.94));--bubInSolid:#30354a;
+ --pill:rgba(30,32,46,.9);--pillSolid:#1e202e;--ring:var(--panel);
+ --scene:radial-gradient(700px 480px at 12% 8%,rgba(88,122,245,.30),transparent 62%),radial-gradient(640px 520px at 92% 30%,rgba(124,92,245,.20),transparent 60%),radial-gradient(700px 520px at 40% 110%,rgba(64,140,245,.16),transparent 60%),#0a0c17;
+ color:var(--ink)}
+.light{--ink:#1b1f2e;--mut:#5d6580;--dim:#8a91a8;--hair:rgba(20,24,40,.08);--hair2:rgba(20,24,40,.12);
+ --glass:rgba(255,255,255,.74);--glass2:rgba(255,255,255,.86);--panel:#f3f5fb;
+ --bubIn:linear-gradient(180deg,#ffffff,#f4f7ff);--bubInSolid:#fff;
+ --pill:rgba(250,250,252,.94);--pillSolid:#fafafc;
+ --scene:radial-gradient(700px 480px at 12% 8%,rgba(88,122,245,.22),transparent 62%),radial-gradient(640px 520px at 92% 30%,rgba(150,120,245,.16),transparent 60%),#e8ecf6}
+
+.page{width:1720px;padding:44px 56px 64px;background:radial-gradient(900px 620px at 6% 0%,rgba(88,122,245,.20),transparent 60%),radial-gradient(900px 700px at 96% 40%,rgba(122,88,245,.12),transparent 60%),#07080f}
+.page-h{display:flex;align-items:baseline;gap:14px;margin-bottom:8px}
+.page-h b{font-size:13px;letter-spacing:.14em;color:var(--brand2);font-weight:700}
+.page-h h1{font-size:28px;font-weight:740;letter-spacing:-.015em}
+.page-sub{color:#a2aac2;font-size:14.5px;line-height:1.5;max-width:1100px}
+.sl{font-size:12.5px;color:#6f7792;margin:36px 0 12px 2px;letter-spacing:.03em}
+.sl b{color:#8d96b4;font-weight:700}
+.ic{flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
+.mk{width:100%;height:100%;display:block}
+figure{margin:0}
+figcaption{font-size:12px;color:#7d86a3;margin:0 0 8px 2px;font-weight:600}
+
+/* avatars + stack */
+.av{--h:220;--s:34px;width:var(--s);height:var(--s);border-radius:50%;flex:none;display:inline-grid;place-items:center;position:relative;
+ font-size:calc(var(--s)*.38);font-weight:700;color:#fff;letter-spacing:.01em;line-height:1;
+ background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.28),transparent 46%),linear-gradient(145deg,hsl(var(--h) 72% 63%),hsl(calc(var(--h) + 30) 58% 40%));
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+.stk{display:inline-flex;align-items:center;flex:none}
+.stk .sv{position:relative}
+.stk .sv+.sv{margin-left:calc(var(--s) * -0.36)}
+.stk .sv:nth-child(1){z-index:4}.stk .sv:nth-child(2){z-index:3}.stk .sv:nth-child(3){z-index:2}.stk .sv:nth-child(4){z-index:1}
+.stk.ringed .sv{box-shadow:0 0 0 2px var(--ring),inset 0 1px 0 rgba(255,255,255,.22)}
+.stk.inpill .sv{box-shadow:0 0 0 2px var(--pillSolid),inset 0 1px 0 rgba(255,255,255,.22)}
+.more{height:var(--s);min-width:var(--s);padding:0 5px;border-radius:999px;display:inline-grid;place-items:center;font-size:10.5px;font-weight:700;color:var(--ink);
+ background:color-mix(in srgb,var(--brand) 26%,var(--pillSolid));font-variant-numeric:tabular-nums}
+.stk.ringed .more{background:color-mix(in srgb,var(--brand) 26%,var(--panel))}
+.stk.vert{flex-direction:column}
+
+/* dots */
+.dots{display:inline-flex;align-items:center;gap:3px;color:var(--mut)}
+.dots i{width:5px;height:5px;border-radius:50%;background:currentColor;display:block;animation:tdot 1.05s ease-in-out infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+.dots.lg{gap:4px}.dots.lg i{width:7px;height:7px}
+.dots.sm i{width:4.5px;height:4.5px}
+@keyframes tdot{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-3px);opacity:1}}
+@media (prefers-reduced-motion:reduce){.dots i{animation:none;opacity:.75}}
+html.shot .dots i{animation:none}
+html.shot .dots i:nth-child(1){opacity:.55;transform:translateY(-1px)}
+html.shot .dots i:nth-child(2){opacity:1;transform:translateY(-3px)}
+html.shot .dots i:nth-child(3){opacity:.45}
+
+/* bubbles */
+.bub{display:inline-block;max-width:520px;padding:8px 13px;font-size:14.5px;line-height:1.42;border-radius:18px 18px 18px 6px;position:relative}
+.bub.in{background:var(--bubIn);color:var(--ink);border:.5px solid var(--hair2);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 4px 14px -8px rgba(0,0,0,.5)}
+.light .bub.in{box-shadow:0 1px 2px rgba(20,24,40,.06),0 6px 16px -10px rgba(20,24,40,.25)}
+.bub.own{background:linear-gradient(180deg,#6a88f8,#4e6ff2);color:#fff;border-radius:18px 18px 6px 18px;border:.5px solid rgba(160,180,255,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 8px 20px -10px rgba(var(--brand-rgb),.7)}
+.bub .tm{font-size:10.5px;color:rgba(255,255,255,.74);margin-left:8px}
+
+/* ---------------- desktop frame */
+.r1{display:flex;gap:28px;align-items:flex-start}
+.dk{width:1100px;height:720px;border-radius:14px;overflow:hidden;position:relative;background:var(--scene);border:1px solid rgba(255,255,255,.07);box-shadow:0 40px 90px -40px rgba(0,0,0,.9);display:flex;flex-direction:column}
+.tb{height:40px;flex:none;display:flex;align-items:center;gap:9px;padding:0 0 0 14px;background:rgba(23,24,31,.86);border-bottom:.5px solid var(--hair);position:relative}
+.tb::before{content:"";position:absolute;inset:0;background:var(--scene);opacity:.35;pointer-events:none}
+.tb>*{position:relative}
+.tb-mark{width:18px;height:18px;color:var(--brand)}
+.tb-t{font-size:12.5px;font-weight:650;color:var(--mut)}
+.tb-sp{flex:1}
+.tb-w{display:flex;height:40px}
+.tb-w i{width:46px;display:grid;place-items:center;position:relative}
+.tb-w i::after{content:"";width:10px;height:1.2px;background:var(--mut)}
+.tb-w i:nth-child(2)::after{height:9px;width:9px;background:none;border:1.2px solid var(--mut)}
+.tb-w i:nth-child(3)::after{width:12px;height:1.2px;transform:rotate(45deg);box-shadow:0 0 0 0 var(--mut)}
+.tb-w i:nth-child(3)::before{content:"";position:absolute;width:12px;height:1.2px;background:var(--mut);transform:rotate(-45deg)}
+.dk-body{flex:1;display:flex;min-height:0;padding:0 8px 8px 0}
+.rail{width:72px;flex:none;display:flex;flex-direction:column;align-items:center;gap:10px;padding-top:12px}
+.rl{width:46px;height:46px;border-radius:16px;display:grid;place-items:center;font-size:14px;font-weight:700;color:#fff;
+ background:linear-gradient(145deg,hsl(var(--h) 60% 52%),hsl(calc(var(--h) + 30) 55% 34%));position:relative;box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+.rl.home{background:#393c4d;color:var(--brand);padding:9px}
+.rl.on::before{content:"";position:absolute;left:-13px;top:9px;bottom:9px;width:4px;border-radius:0 4px 4px 0;background:#fff}
+.rl.add{background:var(--glass2);color:#5fd49a;border:.5px solid var(--hair)}
+.rl-sep{width:30px;height:2px;border-radius:2px;background:var(--hair2)}
+.side{width:248px;flex:none;margin-right:8px;border-radius:16px;background:var(--glass);border:.5px solid var(--hair);backdrop-filter:blur(30px);display:flex;flex-direction:column;padding:6px 8px 8px;position:relative;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.side-h{display:flex;align-items:center;justify-content:space-between;height:44px;padding:0 8px;font-size:15px;border-bottom:.5px solid var(--hair);margin-bottom:8px;color:var(--ink)}
+.side-h .ic{color:var(--mut)}
+.side-cat{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--dim);margin:12px 8px 6px}
+.ch{display:flex;align-items:center;gap:8px;height:34px;padding:0 10px;border-radius:10px;font-size:14px;color:var(--mut)}
+.ch .ic{color:var(--dim)}
+.ch.on{background:rgba(var(--brand-rgb),.18);color:var(--ink);box-shadow:inset 0 0 0 .5px rgba(var(--brand-rgb),.35)}
+.ch.on .ic{color:var(--brand2)}
+.ch.unread{color:var(--ink);font-weight:600}
+.ch em{margin-left:auto;font-style:normal;font-size:11px;font-weight:700;background:var(--brand);color:#fff;border-radius:999px;padding:1px 7px}
+.vc{display:flex;align-items:center;gap:8px;padding:3px 10px 3px 32px;font-size:13px;color:var(--mut)}
+.uvp{margin-top:auto;display:flex;align-items:center;gap:9px;padding:8px;border-radius:14px;background:var(--glass2);border:.5px solid var(--hair)}
+.uvp b{display:block;font-size:13.5px}.uvp div span{font-size:11.5px;color:#5fd49a}
+.uvp-ic{margin-left:auto;display:flex;gap:9px;color:var(--mut)}
+.uvp-ic .ic{width:16px;height:16px}
+.main{flex:1;position:relative;border-radius:16px;background:var(--glass);border:.5px solid var(--hair);overflow:hidden;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.hdr{position:absolute;top:12px;left:14px;right:14px;display:flex;gap:10px;z-index:5}
+.pill{display:flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:999px;background:var(--pill);border:.5px solid var(--hair2);backdrop-filter:blur(24px);box-shadow:0 8px 20px -10px rgba(0,0,0,.6),inset 0 .5px 0 rgba(255,255,255,.12);font-size:14.5px}
+.pill .ic{color:var(--mut)}
+.pill .sep{width:1px;height:16px;background:var(--hair2)}
+.pill .topic{color:var(--mut);font-size:13px}
+.pill.ics{gap:16px}
+.sp{flex:1}
+.list{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:64px 24px 92px;overflow:hidden;
+ -webkit-mask-image:linear-gradient(180deg,transparent 40px,#000 110px);mask-image:linear-gradient(180deg,transparent 40px,#000 110px)}
+.row{display:flex;gap:12px;margin-top:14px;align-items:flex-start}
+.row-av{width:38px;flex:none}
+.row-body{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
+.row-h{display:flex;align-items:baseline;gap:8px;font-size:14px;margin-left:2px}
+.row-h .nm{font-weight:650}
+.tm2{font-size:11.5px;color:var(--dim)}
+.row.me{justify-content:flex-end}
+.row.me .row-body{align-items:flex-end}
+.cmpwrap{position:absolute;left:0;right:0;bottom:0;padding:0 20px 18px;z-index:6}
+.cmp{display:flex;align-items:center;gap:10px}
+.cmp-plus{width:46px;height:46px;flex:none;border-radius:50%;display:grid;place-items:center;color:var(--mut);background:var(--pill);border:.5px solid var(--hair2);backdrop-filter:blur(18px);box-shadow:inset 0 .5px 0 rgba(255,255,255,.14)}
+.cmp-field{flex:1;min-width:0;height:52px;border-radius:26px;display:flex;align-items:center;padding:0 6px 0 18px;gap:12px;background:var(--pill);border:.5px solid var(--hair2);backdrop-filter:blur(18px);box-shadow:0 10px 26px -14px rgba(0,0,0,.7),inset 0 .5px 0 rgba(255,255,255,.14)}
+.cmp-field .ph{flex:1;min-width:0;color:var(--dim);font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmp-ic{display:flex;gap:14px;color:var(--mut)}
+.cmp-send{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(180deg,#6a88f8,#4e6ff2);flex:none;box-shadow:0 6px 14px -6px rgba(var(--brand-rgb),.8)}
+.slot{position:absolute;display:flex;z-index:7;pointer-events:none}
+.fx{display:inline-block;position:relative}
+
+/* states column (desktop crops) */
+.states{width:480px;display:flex;flex-direction:column;gap:18px}
+.crop{position:relative;height:140px;border-radius:14px;overflow:hidden;background:var(--scene);border:1px solid rgba(255,255,255,.07)}
+.crop::before{content:"";position:absolute;inset:0;background:var(--glass)}
+.crop .list{padding:0 20px 92px;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 34px);mask-image:linear-gradient(180deg,transparent 0,#000 34px)}
+.crop.wide{width:900px}
+.crop.tall{height:330px;width:720px}
+
+/* ---------------- phone */
+.r2{display:flex;gap:60px;padding-left:20px}
+.phone{width:410px;height:864px;border-radius:60px;padding:10px;background:#0b0c12;box-shadow:0 0 0 1.5px #2a2d3a,0 40px 80px -30px rgba(0,0,0,.9),inset 0 0 0 1px rgba(255,255,255,.05);flex:none}
+.phone.light{background:#d9dce4;box-shadow:0 0 0 1.5px #b9bdc9,0 40px 80px -30px rgba(0,0,0,.6)}
+.scr{width:390px;height:844px;border-radius:50px;overflow:hidden;position:relative;background:var(--scene)}
+.sb{height:50px;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0 34px;font-size:16px;position:relative;z-index:6}
+.sb-r{display:flex;gap:6px;align-items:center}
+.sb-r i{display:block;background:var(--ink);border-radius:2px}
+.sig{width:17px;height:11px;clip-path:polygon(0 100%,100% 0,100% 100%)}
+.wifi{width:15px;height:11px;border-radius:50% 50% 2px 2px!important;clip-path:polygon(50% 100%,0 20%,10% 0,90% 0,100% 20%)}
+.bat{width:25px;height:12px;border-radius:4px!important;box-shadow:inset 0 0 0 1.5px var(--ink);background:linear-gradient(90deg,var(--ink) 70%,transparent 70%)!important;opacity:.9}
+.scr::before{content:"";position:absolute;top:11px;left:50%;width:124px;height:36px;margin-left:-62px;border-radius:20px;background:#000;z-index:7}
+.phdr{position:absolute;top:54px;left:12px;right:12px;height:50px;display:flex;align-items:center;gap:8px;z-index:5}
+.cb{width:46px;height:46px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--pill);border:.5px solid var(--hair2);backdrop-filter:blur(24px);color:var(--ink);box-shadow:0 8px 18px -10px rgba(0,0,0,.6),inset 0 .5px 0 rgba(255,255,255,.14)}
+.phdr-mid{flex:1;min-width:0;height:46px;border-radius:23px;display:flex;align-items:center;gap:9px;padding:0 14px 0 8px;background:var(--pill);border:.5px solid var(--hair2);backdrop-filter:blur(24px);box-shadow:0 8px 18px -10px rgba(0,0,0,.6),inset 0 .5px 0 rgba(255,255,255,.14)}
+.pt{min-width:0;display:flex;flex-direction:column;line-height:1.15}
+.pt b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pt span{font-size:11.5px;color:var(--mut)}
+.gav{position:relative;width:32px;height:32px;flex:none}
+.gav .g1{position:absolute;left:0;top:0}.gav .g2{position:absolute;right:0;bottom:0;box-shadow:0 0 0 2px var(--pillSolid)}
+.sav{width:32px;height:32px;border-radius:11px;flex:none;display:grid;place-items:center;font-size:11.5px;font-weight:700;color:#fff;background:linear-gradient(145deg,hsl(var(--h) 60% 52%),hsl(calc(var(--h) + 30) 55% 34%))}
+.plist{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:110px 12px 104px;overflow:hidden;
+ -webkit-mask-image:linear-gradient(180deg,transparent 100px,#000 150px);mask-image:linear-gradient(180deg,transparent 100px,#000 150px)}
+.pmsg{display:flex;gap:8px;align-items:flex-end;margin-top:10px}
+.pmsg>div{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}
+.pmsg-av{width:30px;flex:none;display:flex;justify-content:center}
+.pnm{font-size:11.5px;color:var(--mut);margin:0 0 1px 12px;font-weight:600}
+.pmsg .bub{max-width:262px;font-size:15.5px;padding:8px 13px}
+.pmsg.me{justify-content:flex-end}
+.pmsg.me{flex-direction:column;align-items:flex-end;gap:3px}
+.pcwrap{position:absolute;left:12px;right:12px;bottom:34px;z-index:6}
+.pcmp{display:flex;align-items:center;gap:8px}
+.pcmp-plus,.pcmp-mic{width:46px;height:46px;flex:none;border-radius:50%;display:grid;place-items:center;color:var(--ink);background:var(--pill);border:.5px solid var(--hair2);backdrop-filter:blur(18px);box-shadow:inset 0 .5px 0 rgba(255,255,255,.14),0 10px 22px -12px rgba(0,0,0,.6)}
+.pcmp-field{flex:1;height:46px;border-radius:23px;display:flex;align-items:center;padding:0 14px 0 16px;background:var(--pill);border:.5px solid var(--hair2);backdrop-filter:blur(18px);box-shadow:inset 0 .5px 0 rgba(255,255,255,.14),0 10px 22px -12px rgba(0,0,0,.6)}
+.pcmp-field .ph{flex:1;color:var(--dim);font-size:16px}
+.pcmp-ic{color:var(--mut)}
+.hi{position:absolute;bottom:8px;left:50%;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:var(--ink);opacity:.85;z-index:8}
+.pslot{position:absolute;display:flex;z-index:7;pointer-events:none}
+
+/* phone crops */
+.r3{display:flex;gap:16px}
+.r3 .st{width:390px}
+.pcrop{position:relative;width:390px;height:220px;border-radius:24px;overflow:hidden;background:var(--scene);border:1px solid rgba(255,255,255,.07)}
+.pcrop .plist{padding:0 12px 104px;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 50px);mask-image:linear-gradient(180deg,transparent 0,#000 50px)}
+
+/* motion strip */
+.r4{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 18px}
+.mf{display:flex;flex-direction:column-reverse}
+.mf-in .crop{height:140px}
+.hov-row{display:flex}
+.r5{display:flex}
+
+/* =============================== Draft A: stack + bubble, reserved strip */
+.draft-a .slot{left:22px;bottom:calc(100% + 8px)}
+.draft-a .list{padding-bottom:122px}
+.draft-a .crop .list{padding-bottom:122px}
+.draft-a .pslot{left:4px;bottom:calc(100% + 9px)}
+.draft-a .plist{padding-bottom:136px}
+.tA{display:inline-flex;align-items:center;gap:8px;height:28px;white-space:nowrap}
+.tA-b{height:24px;padding:0 9px;border-radius:12px 12px 12px 4px;display:inline-flex;align-items:center;background:var(--bubIn);border:.5px solid var(--hair2);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.tA-b .dots{color:var(--mut)}
+.tA-l{font-size:12.5px;color:var(--mut);letter-spacing:.005em}
+.tA-l b{color:var(--ink);font-weight:650}
+.tA.is-ph .tA-l{font-size:12.5px}
+.light .tA-b{box-shadow:0 1px 2px rgba(20,24,40,.08)}
+
+/* =============================== Draft B: pseudo-message in the list */
+.draft-b .crop{height:196px}
+.draft-b .crop .list{padding-bottom:84px}
+.draft-b .list{padding-bottom:86px}
+.draft-b .states{gap:16px}
+.tB .row-h{font-size:13px}
+.tB-names{color:var(--mut)}
+.tB-names b{color:var(--ink);font-weight:650}
+.tB-bub{padding:11px 14px!important;display:inline-flex!important;align-items:center;min-height:38px}
+.tB-bub .dots{color:var(--mut)}
+.bcl{position:relative;width:var(--s);height:var(--s);display:block}
+.bcl.one{width:auto;height:auto}
+.bcl .b1{position:absolute;left:0;top:0}
+.bcl .b0{position:absolute;right:0;bottom:0;box-shadow:0 0 0 2px var(--ring),inset 0 1px 0 rgba(255,255,255,.22)}
+.bmore{position:absolute;right:-6px;top:-5px;height:17px;min-width:17px;padding:0 4px;border-radius:999px;display:grid;place-items:center;font-size:9.5px;font-weight:750;color:#fff;background:var(--brand);box-shadow:0 0 0 2px var(--ring);z-index:2;font-variant-numeric:tabular-nums}
+.phone .bcl .b0,.pcrop .bcl .b0{box-shadow:0 0 0 2px #10131f}
+.phone .bmore,.pcrop .bmore{box-shadow:0 0 0 2px #10131f}
+.phone.light .bcl .b0,.phone.light .bmore{box-shadow:0 0 0 2px #eef1f8}
+.tBp-l{font-size:11.5px;color:var(--mut);margin:1px 0 0 10px}
+.tBp-l b{color:var(--ink);font-weight:650}
+.draft-b .pcrop{height:250px}
+.draft-b .mf-in .crop{height:196px}
+.draft-a .mf-in .crop{height:140px}
+
+/* =============================== Draft C: pill on the composer top edge */
+.draft-c .slot{left:0;right:0;justify-content:center;bottom:calc(100% - 8px)}
+.draft-c .crop{height:156px}
+.draft-c .mf-in .crop{height:156px}
+.draft-c .pslot{left:0;right:0;justify-content:center;bottom:calc(100% - 7px)}
+.draft-c .list{padding-bottom:104px}
+.draft-c .crop .list{padding-bottom:112px}
+.draft-c .plist{padding-bottom:116px}
+.tC{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 13px 0 5px;border-radius:999px;white-space:nowrap;
+ background:var(--pill);border:.5px solid var(--hair2);backdrop-filter:blur(24px) saturate(1.6);
+ box-shadow:0 10px 24px -8px rgba(0,0,0,.55),inset 0 .5px 0 rgba(255,255,255,.16)}
+.light .tC{box-shadow:0 8px 20px -8px rgba(20,24,40,.25),inset 0 .5px 0 #fff}
+.tC-l{font-size:12.5px;color:var(--mut)}
+.tC-l b{color:var(--ink);font-weight:650}
+.tC .dots{color:var(--brand2)}
+.light .tC .dots{color:var(--brand)}
+.tC-pop{position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);width:250px;padding:8px;border-radius:16px;
+ background:rgba(28,31,46,.95);border:.5px solid var(--hair2);backdrop-filter:blur(28px);box-shadow:0 20px 40px -16px rgba(0,0,0,.8),inset 0 .5px 0 rgba(255,255,255,.14)}
+.tC-pi{display:flex;align-items:center;gap:10px;height:36px;padding:0 8px;border-radius:10px;font-size:13.5px}
+.tC-pi span:not(.av){flex:1;white-space:nowrap}
+.tC-pi .dots{color:var(--brand2)}
+.tC-pi:first-child{background:rgba(255,255,255,.05)}
+.draft-c .crop.tall .list{padding-bottom:110px}
+.draft-c .crop.tall{height:340px}
+</style></head>
+<body class="draft-a"><div class="page">
+<div class="page-h"><b>TASLAK A</b><h1>Yığın ve balon</h1></div>
+<div class="page-sub">Instagram gibi: üst üste binen küçük profil fotoğrafları, hemen yanında üç noktalı bir yazma balonu, sonra isimler. Satır, yazan biri varken açılan ayrılmış bir şeritte durur (mesajların üstüne binmez), + düğmesiyle aynı hizada.</div>
+
+<div class="sl"><b>Masaüstü</b> · sunucu kanalı, koyu tema, 3 kişi yazıyor</div>
+<div class="r1">
+  <div class="dk ">
+  <div class="tb"><span class="tb-mark"><svg viewBox="0 0 100 100" class="mk"><path fill="currentColor" d="M67.58 62.5A27.25 27.25 0 1 1 37.5 32.42A5.75 5.75 0 0 1 38.76 43.85A15.75 15.75 0 1 0 56.15 61.24A5.75 5.75 0 0 1 67.58 62.5ZM32.42 37.5A27.25 27.25 0 1 1 62.5 67.58A5.75 5.75 0 0 1 61.24 56.15A15.75 15.75 0 1 0 43.85 38.76A5.75 5.75 0 0 1 32.42 37.5ZM44.25 50a5.75 5.75 0 1 0 11.5 0a5.75 5.75 0 1 0 -11.5 0Z"/></svg></span><span class="tb-t">Descall</span><span class="tb-sp"></span><span class="tb-w"><i></i><i></i><i></i></span></div>
+  <div class="dk-body">
+    <div class="rail">
+      <span class="rl home"><svg viewBox="0 0 100 100" class="mk"><path fill="currentColor" d="M67.58 62.5A27.25 27.25 0 1 1 37.5 32.42A5.75 5.75 0 0 1 38.76 43.85A15.75 15.75 0 1 0 56.15 61.24A5.75 5.75 0 0 1 67.58 62.5ZM32.42 37.5A27.25 27.25 0 1 1 62.5 67.58A5.75 5.75 0 0 1 61.24 56.15A15.75 15.75 0 1 0 43.85 38.76A5.75 5.75 0 0 1 32.42 37.5ZM44.25 50a5.75 5.75 0 1 0 11.5 0a5.75 5.75 0 1 0 -11.5 0Z"/></svg></span><span class="rl-sep"></span>
+      <span class="rl on" style="--h:226">GE</span><span class="rl" style="--h:20">KO</span><span class="rl" style="--h:150">OY</span><span class="rl" style="--h:290">TA</span><span class="rl add"><svg class="ic" width="20" height="20" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>
+    </div>
+    <div class="side">
+      <div class="side-h"><b>Gece Ekibi</b><svg class="ic" width="14" height="14" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></div>
+      <div class="side-cat">METİN KANALLARI</div>
+      <div class="ch on"><svg class="ic" width="16" height="16" viewBox="0 0 24 24"><path d="M9 4 7 20M17 4l-2 16M4.5 9h16M3.5 15h16"/></svg><span>genel</span></div>
+      <div class="ch"><svg class="ic" width="16" height="16" viewBox="0 0 24 24"><path d="M9 4 7 20M17 4l-2 16M4.5 9h16M3.5 15h16"/></svg><span>duyurular</span></div>
+      <div class="ch unread"><svg class="ic" width="16" height="16" viewBox="0 0 24 24"><path d="M9 4 7 20M17 4l-2 16M4.5 9h16M3.5 15h16"/></svg><span>oyun-sohbeti</span><em>3</em></div>
+      <div class="ch"><svg class="ic" width="16" height="16" viewBox="0 0 24 24"><path d="M9 4 7 20M17 4l-2 16M4.5 9h16M3.5 15h16"/></svg><span>ekran-görüntüleri</span></div>
+      <div class="side-cat">SES KANALLARI</div>
+      <div class="ch"><svg class="ic" width="16" height="16" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>Oda 1</span></div>
+      <div class="vc"><span class="av " style="--h:186;--s:22px">B</span><span>Burak Yıldız</span></div>
+      <div class="vc"><span class="av " style="--h:300;--s:22px">S</span><span>Selin Aydın</span></div>
+      <div class="ch"><svg class="ic" width="16" height="16" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>Oda 2</span></div>
+      <div class="uvp"><span class="av " style="--h:226;--s:34px">DE</span><div><b>Deniz</b><span>Çevrimiçi</span></div><span class="uvp-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/></svg><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3.5" y="14" width="4" height="6" rx="1.5"/><rect x="16.5" y="14" width="4" height="6" rx="1.5"/></svg><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg></span></div>
+    </div>
+    <div class="main">
+      <div class="hdr"><span class="pill ttl"><svg class="ic" width="16" height="16" viewBox="0 0 24 24"><path d="M9 4 7 20M17 4l-2 16M4.5 9h16M3.5 15h16"/></svg><b>genel</b><span class="sep"></span><span class="topic">Akşam planları ve sohbet</span></span><span class="sp"></span><span class="pill ics"><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 1.5h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><path d="M9 4h6l-1 5 3 3v2H7v-2l3-3z"/><path d="M12 14v6"/></svg><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 19.5c.6-3.2 3.3-5 6.5-5s5.9 1.8 6.5 5"/><path d="M16 5.2a3.4 3.4 0 0 1 0 6.6M18 14.6c2 .6 3.3 2.3 3.6 4.9"/></svg><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg></span></div>
+      <div class="list"><div class="row"><div class="row-av"><span class="av " style="--h:206;--s:38px">MK</span></div><div class="row-body"><div class="row-h"><span class="nm">Mert Kaya</span><span class="tm2">Bugün 21:02</span></div><div class="bub in">Bu akşam kim var? Saat 22'de sesliye girelim.</div></div></div><div class="row"><div class="row-av"><span class="av " style="--h:24;--s:38px">ZA</span></div><div class="row-body"><div class="row-h"><span class="nm">Zeynep Arslan</span><span class="tm2">Bugün 21:03</span></div><div class="bub in">Ben varım, on dakika gecikebilirim.</div><div class="bub in">Yeni haritayı da deneriz bence.</div></div></div><div class="row me"><div class="row-body"><div class="bub own">Tamamdır, odayı ben açarım.<span class="tm">21:05</span></div></div></div><div class="row"><div class="row-av"><span class="av " style="--h:150;--s:38px">CÖ</span></div><div class="row-body"><div class="row-h"><span class="nm">Can Öztürk</span><span class="tm2">Bugün 21:06</span></div><div class="bub in">Kulaklığım şarjda, birazdan geliyorum.</div></div></div><div class="row"><div class="row-av"><span class="av " style="--h:334;--s:38px">AD</span></div><div class="row-body"><div class="row-h"><span class="nm">Ayşe Demir</span><span class="tm2">Bugün 21:07</span></div><div class="bub in">Ekran paylaşımıyla haritayı gösterebilirim, kurallara da bakarız.</div></div></div></div>
+      <div class="cmpwrap"><div class="slot"><div class="tA "><span class="stk ringed" style="--s:22px"><span class="av sv" style="--h:334;--s:22px">A</span><span class="av sv" style="--h:206;--s:22px">M</span><span class="av sv" style="--h:24;--s:22px">Z</span></span><span class="tA-b"><span class="dots "><i></i><i></i><i></i></span></span><span class="tA-l"><b>Ayşe</b>, <b>Mert</b> ve <b>Zeynep</b> yazıyor</span></div></div><div class="cmp"><span class="cmp-plus"><svg class="ic" width="20" height="20" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><div class="cmp-field"><span class="ph">#genel kanalına mesaj gönder</span><span class="cmp-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M9.5 10H8a1.5 1.5 0 0 0-1.5 1.5v1A1.5 1.5 0 0 0 8 14h1.5v-1.6M12.5 10v4M15.5 14v-4h2.3M15.5 12h1.8"/></svg><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.3 2.2 2 3.5 2s2.5-.7 3.5-2"/><circle cx="9" cy="10" r=".6" fill="currentColor"/><circle cx="15" cy="10" r=".6" fill="currentColor"/></svg></span><span class="cmp-send"><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span></div></div></div>
+    </div>
+  </div>
+</div>
+  <div class="states"><figure class="st"><figcaption>1 kişi</figcaption><div class="crop  "><div class="list crop-list"><div class="row ghost"><div class="row-av"><span class="av " style="--h:150;--s:38px">CÖ</span></div><div class="row-body"><div class="bub in">Kulaklığım şarjda, birazdan geliyorum.</div></div></div></div><div class="cmpwrap"><div class="slot"><div class="fx"><div class="tA "><span class="stk ringed" style="--s:22px"><span class="av sv" style="--h:334;--s:22px">A</span></span><span class="tA-b"><span class="dots "><i></i><i></i><i></i></span></span><span class="tA-l"><b>Ayşe</b> yazıyor</span></div></div></div><div class="cmp"><span class="cmp-plus"><svg class="ic" width="20" height="20" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><div class="cmp-field"><span class="ph">#genel kanalına mesaj gönder</span><span class="cmp-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M9.5 10H8a1.5 1.5 0 0 0-1.5 1.5v1A1.5 1.5 0 0 0 8 14h1.5v-1.6M12.5 10v4M15.5 14v-4h2.3M15.5 12h1.8"/></svg><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.3 2.2 2 3.5 2s2.5-.7 3.5-2"/><circle cx="9" cy="10" r=".6" fill="currentColor"/><circle cx="15" cy="10" r=".6" fill="currentColor"/></svg></span><span class="cmp-send"><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span></div></div></div></div></figure><figure class="st"><figcaption>2 kişi</figcaption><div class="crop  "><div class="list crop-list"><div class="row ghost"><div class="row-av"><span class="av " style="--h:150;--s:38px">CÖ</span></div><div class="row-body"><div class="bub in">Kulaklığım şarjda, birazdan geliyorum.</div></div></div></div><div class="cmpwrap"><div class="slot"><div class="fx"><div class="tA "><span class="stk ringed" style="--s:22px"><span class="av sv" style="--h:334;--s:22px">A</span><span class="av sv" style="--h:206;--s:22px">M</span></span><span class="tA-b"><span class="dots "><i></i><i></i><i></i></span></span><span class="tA-l"><b>Ayşe</b> ve <b>Mert</b> yazıyor</span></div></div></div><div class="cmp"><span class="cmp-plus"><svg class="ic" width="20" height="20" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><div class="cmp-field"><span class="ph">#genel kanalına mesaj gönder</span><span class="cmp-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M9.5 10H8a1.5 1.5 0 0 0-1.5 1.5v1A1.5 1.5 0 0 0 8 14h1.5v-1.6M12.5 10v4M15.5 14v-4h2.3M15.5 12h1.8"/></svg><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.3 2.2 2 3.5 2s2.5-.7 3.5-2"/><circle cx="9" cy="10" r=".6" fill="currentColor"/><circle cx="15" cy="10" r=".6" fill="currentColor"/></svg></span><span class="cmp-send"><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span></div></div></div></div></figure><figure class="st"><figcaption>3 kişi</figcaption><div class="crop  "><div class="list crop-list"><div class="row ghost"><div class="row-av"><span class="av " style="--h:150;--s:38px">CÖ</span></div><div class="row-body"><div class="bub in">Kulaklığım şarjda, birazdan geliyorum.</div></div></div></div><div class="cmpwrap"><div class="slot"><div class="fx"><div class="tA "><span class="stk ringed" style="--s:22px"><span class="av sv" style="--h:334;--s:22px">A</span><span class="av sv" style="--h:206;--s:22px">M</span><span class="av sv" style="--h:24;--s:22px">Z</span></span><span class="tA-b"><span class="dots "><i></i><i></i><i></i></span></span><span class="tA-l"><b>Ayşe</b>, <b>Mert</b> ve <b>Zeynep</b> yazıyor</span></div></div></div><div class="cmp"><span class="cmp-plus"><svg class="ic" width="20" height="20" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><div class="cmp-field"><span class="ph">#genel kanalına mesaj gönder</span><span class="cmp-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M9.5 10H8a1.5 1.5 0 0 0-1.5 1.5v1A1.5 1.5 0 0 0 8 14h1.5v-1.6M12.5 10v4M15.5 14v-4h2.3M15.5 12h1.8"/></svg><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.3 2.2 2 3.5 2s2.5-.7 3.5-2"/><circle cx="9" cy="10" r=".6" fill="currentColor"/><circle cx="15" cy="10" r=".6" fill="currentColor"/></svg></span><span class="cmp-send"><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span></div></div></div></div></figure><figure class="st"><figcaption>5 kişi</figcaption><div class="crop  "><div class="list crop-list"><div class="row ghost"><div class="row-av"><span class="av " style="--h:150;--s:38px">CÖ</span></div><div class="row-body"><div class="bub in">Kulaklığım şarjda, birazdan geliyorum.</div></div></div></div><div class="cmpwrap"><div class="slot"><div class="fx"><div class="tA "><span class="stk ringed" style="--s:22px"><span class="av sv" style="--h:334;--s:22px">A</span><span class="av sv" style="--h:206;--s:22px">M</span><span class="av sv" style="--h:24;--s:22px">Z</span><span class="more sv">+2</span></span><span class="tA-b"><span class="dots "><i></i><i></i><i></i></span></span><span class="tA-l"><b>Ayşe</b>, <b>Mert</b> ve 3 kişi daha yazıyor</span></div></div></div><div class="cmp"><span class="cmp-plus"><svg class="ic" width="20" height="20" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><div class="cmp-field"><span class="ph">#genel kanalına mesaj gönder</span><span class="cmp-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M9.5 10H8a1.5 1.5 0 0 0-1.5 1.5v1A1.5 1.5 0 0 0 8 14h1.5v-1.6M12.5 10v4M15.5 14v-4h2.3M15.5 12h1.8"/></svg><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.3 2.2 2 3.5 2s2.5-.7 3.5-2"/><circle cx="9" cy="10" r=".6" fill="currentColor"/><circle cx="15" cy="10" r=".6" fill="currentColor"/></svg></span><span class="cmp-send"><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span></div></div></div></div></figure></div>
+</div>
+
+<div class="sl"><b>iPhone</b> · grup (2 kişi), sunucu kanalı (5 kişi), açık tema (1 kişi)</div>
+<div class="r2">
+  <div class="phone "><div class="scr">
+  <div class="sb"><b>21:08</b><span class="sb-r"><i class="sig"></i><i class="wifi"></i><i class="bat"></i></span></div>
+  <div class="phdr"><span class="cb"><svg class="ic" width="20" height="20" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></span><div class="phdr-mid"><span class="gav"><span class="av g1" style="--h:24;--s:22px">Z</span><span class="av g2" style="--h:206;--s:22px">M</span></span><div class="pt"><b>Hafta sonu planı</b><span>6 üye</span></div></div><span class="cb"><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><path d="M6.5 4h3l1.5 4-2 1.2a10 10 0 0 0 5.8 5.8L16 13l4 1.5v3a2 2 0 0 1-2 2A15.5 15.5 0 0 1 4.5 6a2 2 0 0 1 2-2z"/></svg></span></div>
+  <div class="plist"><div class="pmsg"><span class="pmsg-av"><span class="av " style="--h:24;--s:28px">ZA</span></span><div><div class="pnm">Zeynep</div><div class="bub in">Cumartesi kahvaltı mı yapıyoruz?</div></div></div><div class="pmsg"><span class="pmsg-av"><span class="av " style="--h:206;--s:28px">MK</span></span><div><div class="pnm">Mert</div><div class="bub in">Bence evet, 11 gibi olur mu?</div><div class="bub in">Yer önerisi olan?</div></div></div><div class="pmsg me"><div class="bub own">Moda'daki yer güzeldi, orayı ayırtabilirim.</div></div><div class="pmsg"><span class="pmsg-av"><span class="av " style="--h:334;--s:28px">AD</span></span><div><div class="pnm">Ayşe</div><div class="bub in">Olur, ben de Can'a haber vereyim.</div></div></div></div>
+  <div class="pcwrap"><div class="pslot"><div class="tA is-ph"><span class="stk ringed" style="--s:22px"><span class="av sv" style="--h:334;--s:22px">A</span><span class="av sv" style="--h:206;--s:22px">M</span></span><span class="tA-b"><span class="dots "><i></i><i></i><i></i></span></span><span class="tA-l"><b>Ayşe</b> ve <b>Mert</b> yazıyor</span></div></div><div class="pcmp"><span class="pcmp-plus"><svg class="ic" width="20" height="20" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><div class="pcmp-field"><span class="ph">Mesaj</span><span class="pcmp-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.3 2.2 2 3.5 2s2.5-.7 3.5-2"/><circle cx="9" cy="10" r=".6" fill="currentColor"/><circle cx="15" cy="10" r=".6" fill="currentColor"/></svg></span></div><span class="pcmp-mic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/></svg></span></div></div>
+  <div class="hi"></div>
+</div></div>
+  <div class="phone "><div class="scr">
+  <div class="sb"><b>21:08</b><span class="sb-r"><i class="sig"></i><i class="wifi"></i><i class="bat"></i></span></div>
+  <div class="phdr"><span class="cb"><svg class="ic" width="20" height="20" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></span><div class="phdr-mid"><span class="sav" style="--h:226">GE</span><div class="pt"><b># genel</b><span>Gece Ekibi</span></div></div><span class="cb"><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 19.5c.6-3.2 3.3-5 6.5-5s5.9 1.8 6.5 5"/><path d="M16 5.2a3.4 3.4 0 0 1 0 6.6M18 14.6c2 .6 3.3 2.3 3.6 4.9"/></svg></span></div>
+  <div class="plist"><div class="pmsg"><span class="pmsg-av"><span class="av " style="--h:206;--s:28px">MK</span></span><div><div class="pnm">Mert</div><div class="bub in">Bu akşam kim var? 22'de sesliye girelim.</div></div></div><div class="pmsg"><span class="pmsg-av"><span class="av " style="--h:24;--s:28px">ZA</span></span><div><div class="pnm">Zeynep</div><div class="bub in">Ben varım, biraz gecikebilirim.</div></div></div><div class="pmsg me"><div class="bub own">Odayı ben açarım.</div></div><div class="pmsg"><span class="pmsg-av"><span class="av " style="--h:150;--s:28px">CÖ</span></span><div><div class="pnm">Can</div><div class="bub in">Kulaklığım şarjda, geliyorum.</div></div></div></div>
+  <div class="pcwrap"><div class="pslot"><div class="tA is-ph"><span class="stk ringed" style="--s:22px"><span class="av sv" style="--h:334;--s:22px">A</span><span class="av sv" style="--h:206;--s:22px">M</span><span class="av sv" style="--h:24;--s:22px">Z</span><span class="more sv">+2</span></span><span class="tA-b"><span class="dots "><i></i><i></i><i></i></span></span><span class="tA-l"><b>Ayşe</b>, <b>Mert</b> ve 3 kişi daha yazıyor</span></div></div><div class="pcmp"><span class="pcmp-plus"><svg class="ic" width="20" height="20" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><div class="pcmp-field"><span class="ph">Mesaj</span><span class="pcmp-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.3 2.2 2 3.5 2s2.5-.7 3.5-2"/><circle cx="9" cy="10" r=".6" fill="currentColor"/><circle cx="15" cy="10" r=".6" fill="currentColor"/></svg></span></div><span class="pcmp-mic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/></svg></span></div></div>
+  <div class="hi"></div>
+</div></div>
+  <div class="phone light"><div class="scr">
+  <div class="sb"><b>21:08</b><span class="sb-r"><i class="sig"></i><i class="wifi"></i><i class="bat"></i></span></div>
+  <div class="phdr"><span class="cb"><svg class="ic" width="20" height="20" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></span><div class="phdr-mid"><span class="gav"><span class="av g1" style="--h:24;--s:22px">Z</span><span class="av g2" style="--h:206;--s:22px">M</span></span><div class="pt"><b>Hafta sonu planı</b><span>6 üye</span></div></div><span class="cb"><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><path d="M6.5 4h3l1.5 4-2 1.2a10 10 0 0 0 5.8 5.8L16 13l4 1.5v3a2 2 0 0 1-2 2A15.5 15.5 0 0 1 4.5 6a2 2 0 0 1 2-2z"/></svg></span></div>
+  <div class="plist"><div class="pmsg"><span class="pmsg-av"><span class="av " style="--h:24;--s:28px">ZA</span></span><div><div class="pnm">Zeynep</div><div class="bub in">Cumartesi kahvaltı mı yapıyoruz?</div></div></div><div class="pmsg"><span class="pmsg-av"><span class="av " style="--h:206;--s:28px">MK</span></span><div><div class="pnm">Mert</div><div class="bub in">Bence evet, 11 gibi olur mu?</div><div class="bub in">Yer önerisi olan?</div></div></div><div class="pmsg me"><div class="bub own">Moda'daki yer güzeldi, orayı ayırtabilirim.</div></div><div class="pmsg"><span class="pmsg-av"><span class="av " style="--h:334;--s:28px">AD</span></span><div><div class="pnm">Ayşe</div><div class="bub in">Olur, ben de Can'a haber vereyim.</div></div></div></div>
+  <div class="pcwrap"><div class="pslot"><div class="tA is-ph"><span class="stk ringed" style="--s:22px"><span class="av sv" style="--h:334;--s:22px">A</span></span><span class="tA-b"><span class="dots "><i></i><i></i><i></i></span></span><span class="tA-l"><b>Ayşe</b> yazıyor</span></div></div><div class="pcmp"><span class="pcmp-plus"><svg class="ic" width="20" height="20" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><div class="pcmp-field"><span class="ph">Mesaj</span><span class="pcmp-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.3 2.2 2 3.5 2s2.5-.7 3.5-2"/><circle cx="9" cy="10" r=".6" fill="currentColor"/><circle cx="15" cy="10" r=".6" fill="currentColor"/></svg></span></div><span class="pcmp-mic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/></svg></span></div></div>
+  <div class="hi"></div>
+</div></div>
+</div>
+
+<div class="sl"><b>iPhone</b> · kompozer bölgesi, 1 / 2 / 3 / 5 kişi</div>
+<div class="r3"><figure class="st"><figcaption>1 kişi</figcaption><div class="pcrop"><div class="plist"><div class="pmsg"><span class="pmsg-av"><span class="av " style="--h:150;--s:28px">CÖ</span></span><div><div class="pnm">Can</div><div class="bub in">Kulaklığım şarjda, geliyorum.</div></div></div></div><div class="pcwrap"><div class="pslot"><div class="tA is-ph"><span class="stk ringed" style="--s:22px"><span class="av sv" style="--h:334;--s:22px">A</span></span><span class="tA-b"><span class="dots "><i></i><i></i><i></i></span></span><span class="tA-l"><b>Ayşe</b> yazıyor</span></div></div><div class="pcmp"><span class="pcmp-plus"><svg class="ic" width="20" height="20" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><div class="pcmp-field"><span class="ph">Mesaj</span><span class="pcmp-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.3 2.2 2 3.5 2s2.5-.7 3.5-2"/><circle cx="9" cy="10" r=".6" fill="currentColor"/><circle cx="15" cy="10" r=".6" fill="currentColor"/></svg></span></div><span class="pcmp-mic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/></svg></span></div></div><div class="hi"></div></div></figure><figure class="st"><figcaption>2 kişi</figcaption><div class="pcrop"><div class="plist"><div class="pmsg"><span class="pmsg-av"><span class="av " style="--h:150;--s:28px">CÖ</span></span><div><div class="pnm">Can</div><div class="bub in">Kulaklığım şarjda, geliyorum.</div></div></div></div><div class="pcwrap"><div class="pslot"><div class="tA is-ph"><span class="stk ringed" style="--s:22px"><span class="av sv" style="--h:334;--s:22px">A</span><span class="av sv" style="--h:206;--s:22px">M</span></span><span class="tA-b"><span class="dots "><i></i><i></i><i></i></span></span><span class="tA-l"><b>Ayşe</b> ve <b>Mert</b> yazıyor</span></div></div><div class="pcmp"><span class="pcmp-plus"><svg class="ic" width="20" height="20" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><div class="pcmp-field"><span class="ph">Mesaj</span><span class="pcmp-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.3 2.2 2 3.5 2s2.5-.7 3.5-2"/><circle cx="9" cy="10" r=".6" fill="currentColor"/><circle cx="15" cy="10" r=".6" fill="currentColor"/></svg></span></div><span class="pcmp-mic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/></svg></span></div></div><div class="hi"></div></div></figure><figure class="st"><figcaption>3 kişi</figcaption><div class="pcrop"><div class="plist"><div class="pmsg"><span class="pmsg-av"><span class="av " style="--h:150;--s:28px">CÖ</span></span><div><div class="pnm">Can</div><div class="bub in">Kulaklığım şarjda, geliyorum.</div></div></div></div><div class="pcwrap"><div class="pslot"><div class="tA is-ph"><span class="stk ringed" style="--s:22px"><span class="av sv" style="--h:334;--s:22px">A</span><span class="av sv" style="--h:206;--s:22px">M</span><span class="av sv" style="--h:24;--s:22px">Z</span></span><span class="tA-b"><span class="dots "><i></i><i></i><i></i></span></span><span class="tA-l"><b>Ayşe</b>, <b>Mert</b> ve <b>Zeynep</b> yazıyor</span></div></div><div class="pcmp"><span class="pcmp-plus"><svg class="ic" width="20" height="20" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><div class="pcmp-field"><span class="ph">Mesaj</span><span class="pcmp-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.3 2.2 2 3.5 2s2.5-.7 3.5-2"/><circle cx="9" cy="10" r=".6" fill="currentColor"/><circle cx="15" cy="10" r=".6" fill="currentColor"/></svg></span></div><span class="pcmp-mic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/></svg></span></div></div><div class="hi"></div></div></figure><figure class="st"><figcaption>5 kişi</figcaption><div class="pcrop"><div class="plist"><div class="pmsg"><span class="pmsg-av"><span class="av " style="--h:150;--s:28px">CÖ</span></span><div><div class="pnm">Can</div><div class="bub in">Kulaklığım şarjda, geliyorum.</div></div></div></div><div class="pcwrap"><div class="pslot"><div class="tA is-ph"><span class="stk ringed" style="--s:22px"><span class="av sv" style="--h:334;--s:22px">A</span><span class="av sv" style="--h:206;--s:22px">M</span><span class="av sv" style="--h:24;--s:22px">Z</span><span class="more sv">+2</span></span><span class="tA-b"><span class="dots "><i></i><i></i><i></i></span></span><span class="tA-l"><b>Ayşe</b>, <b>Mert</b> ve 3 kişi daha yazıyor</span></div></div><div class="pcmp"><span class="pcmp-plus"><svg class="ic" width="20" height="20" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><div class="pcmp-field"><span class="ph">Mesaj</span><span class="pcmp-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.3 2.2 2 3.5 2s2.5-.7 3.5-2"/><circle cx="9" cy="10" r=".6" fill="currentColor"/><circle cx="15" cy="10" r=".6" fill="currentColor"/></svg></span></div><span class="pcmp-mic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/></svg></span></div></div><div class="hi"></div></div></figure></div>
+
+<div class="sl"><b>Hareket</b> · giriş, yeni katılan, çıkış (yalnızca transform ve opacity; noktalar yalnızca biri yazarken döner)</div>
+<div class="r4"><figure class="mf"><div class="mf-in"><div class="crop  "><div class="list crop-list"><div class="row ghost"><div class="row-av"><span class="av " style="--h:150;--s:38px">CÖ</span></div><div class="row-body"><div class="bub in">Kulaklığım şarjda, birazdan geliyorum.</div></div></div></div><div class="cmpwrap"><div class="slot"><div class="fx" style="opacity:1"><div class="tA"><span class="stk ringed" style="--s:22px"><span class="av sv" style="--h:334;--s:22px;opacity:0;transform:scale(.4)">A</span></span><span class="tA-b" style="opacity:0;transform:scale(.5)"><span class="dots "><i></i><i></i><i></i></span></span><span class="tA-l" style="opacity:0"><b>Ayşe</b> yazıyor</span></div></div></div><div class="cmp"><span class="cmp-plus"><svg class="ic" width="20" height="20" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><div class="cmp-field"><span class="ph">#genel kanalına mesaj gönder</span><span class="cmp-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M9.5 10H8a1.5 1.5 0 0 0-1.5 1.5v1A1.5 1.5 0 0 0 8 14h1.5v-1.6M12.5 10v4M15.5 14v-4h2.3M15.5 12h1.8"/></svg><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.3 2.2 2 3.5 2s2.5-.7 3.5-2"/><circle cx="9" cy="10" r=".6" fill="currentColor"/><circle cx="15" cy="10" r=".6" fill="currentColor"/></svg></span><span class="cmp-send"><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span></div></div></div></div></div><figcaption>0 ms · şerit açılır</figcaption></figure><figure class="mf"><div class="mf-in"><div class="crop  "><div class="list crop-list"><div class="row ghost"><div class="row-av"><span class="av " style="--h:150;--s:38px">CÖ</span></div><div class="row-body"><div class="bub in">Kulaklığım şarjda, birazdan geliyorum.</div></div></div></div><div class="cmpwrap"><div class="slot"><div class="fx"><div class="tA"><span class="stk ringed" style="--s:22px"><span class="av sv" style="--h:334;--s:22px;opacity:.8;transform:scale(.85)">A</span></span><span class="tA-b" style="opacity:.3;transform:scale(.7) "><span class="dots "><i></i><i></i><i></i></span></span><span class="tA-l" style="opacity:0"><b>Ayşe</b> yazıyor</span></div></div></div><div class="cmp"><span class="cmp-plus"><svg class="ic" width="20" height="20" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><div class="cmp-field"><span class="ph">#genel kanalına mesaj gönder</span><span class="cmp-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M9.5 10H8a1.5 1.5 0 0 0-1.5 1.5v1A1.5 1.5 0 0 0 8 14h1.5v-1.6M12.5 10v4M15.5 14v-4h2.3M15.5 12h1.8"/></svg><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.3 2.2 2 3.5 2s2.5-.7 3.5-2"/><circle cx="9" cy="10" r=".6" fill="currentColor"/><circle cx="15" cy="10" r=".6" fill="currentColor"/></svg></span><span class="cmp-send"><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span></div></div></div></div></div><figcaption>90 ms · avatar belirir</figcaption></figure><figure class="mf"><div class="mf-in"><div class="crop  "><div class="list crop-list"><div class="row ghost"><div class="row-av"><span class="av " style="--h:150;--s:38px">CÖ</span></div><div class="row-body"><div class="bub in">Kulaklığım şarjda, birazdan geliyorum.</div></div></div></div><div class="cmpwrap"><div class="slot"><div class="fx"><div class="tA"><span class="stk ringed" style="--s:22px"><span class="av sv" style="--h:334;--s:22px;">A</span></span><span class="tA-b" style="opacity:1"><span class="dots "><i></i><i></i><i></i></span></span><span class="tA-l" style="opacity:.7;transform:translateX(-4px)"><b>Ayşe</b> yazıyor</span></div></div></div><div class="cmp"><span class="cmp-plus"><svg class="ic" width="20" height="20" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><div class="cmp-field"><span class="ph">#genel kanalına mesaj gönder</span><span class="cmp-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M9.5 10H8a1.5 1.5 0 0 0-1.5 1.5v1A1.5 1.5 0 0 0 8 14h1.5v-1.6M12.5 10v4M15.5 14v-4h2.3M15.5 12h1.8"/></svg><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.3 2.2 2 3.5 2s2.5-.7 3.5-2"/><circle cx="9" cy="10" r=".6" fill="currentColor"/><circle cx="15" cy="10" r=".6" fill="currentColor"/></svg></span><span class="cmp-send"><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span></div></div></div></div></div><figcaption>180 ms · balon ve isim</figcaption></figure><figure class="mf"><div class="mf-in"><div class="crop  "><div class="list crop-list"><div class="row ghost"><div class="row-av"><span class="av " style="--h:150;--s:38px">CÖ</span></div><div class="row-body"><div class="bub in">Kulaklığım şarjda, birazdan geliyorum.</div></div></div></div><div class="cmpwrap"><div class="slot"><div class="fx"><div class="tA"><span class="stk ringed" style="--s:22px"><span class="av sv" style="--h:334;--s:22px;">A</span><span class="av sv" style="--h:206;--s:22px;opacity:.6;transform:translateX(10px) scale(.7)">M</span></span><span class="tA-b" style=""><span class="dots "><i></i><i></i><i></i></span></span><span class="tA-l" style=""><b>Ayşe</b> ve <b>Mert</b> yazıyor</span></div></div></div><div class="cmp"><span class="cmp-plus"><svg class="ic" width="20" height="20" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><div class="cmp-field"><span class="ph">#genel kanalına mesaj gönder</span><span class="cmp-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M9.5 10H8a1.5 1.5 0 0 0-1.5 1.5v1A1.5 1.5 0 0 0 8 14h1.5v-1.6M12.5 10v4M15.5 14v-4h2.3M15.5 12h1.8"/></svg><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.3 2.2 2 3.5 2s2.5-.7 3.5-2"/><circle cx="9" cy="10" r=".6" fill="currentColor"/><circle cx="15" cy="10" r=".6" fill="currentColor"/></svg></span><span class="cmp-send"><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span></div></div></div></div></div><figcaption>Mert katılır · yığına girer</figcaption></figure><figure class="mf"><div class="mf-in"><div class="crop  "><div class="list crop-list"><div class="row ghost"><div class="row-av"><span class="av " style="--h:150;--s:38px">CÖ</span></div><div class="row-body"><div class="bub in">Kulaklığım şarjda, birazdan geliyorum.</div></div></div></div><div class="cmpwrap"><div class="slot"><div class="fx"><div class="tA"><span class="stk ringed" style="--s:22px"><span class="av sv" style="--h:334;--s:22px;opacity:.35">A</span><span class="av sv" style="--h:206;--s:22px;opacity:.35">M</span></span><span class="tA-b" style="opacity:.35;transform:scale(.9)"><span class="dots "><i></i><i></i><i></i></span></span><span class="tA-l" style="opacity:.3"><b>Ayşe</b> ve <b>Mert</b> yazıyor</span></div></div></div><div class="cmp"><span class="cmp-plus"><svg class="ic" width="20" height="20" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><div class="cmp-field"><span class="ph">#genel kanalına mesaj gönder</span><span class="cmp-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M9.5 10H8a1.5 1.5 0 0 0-1.5 1.5v1A1.5 1.5 0 0 0 8 14h1.5v-1.6M12.5 10v4M15.5 14v-4h2.3M15.5 12h1.8"/></svg><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.3 2.2 2 3.5 2s2.5-.7 3.5-2"/><circle cx="9" cy="10" r=".6" fill="currentColor"/><circle cx="15" cy="10" r=".6" fill="currentColor"/></svg></span><span class="cmp-send"><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span></div></div></div></div></div><figcaption>Çıkış · 160 ms solar</figcaption></figure></div>
+
+<div class="sl"><b>Açık tema</b> · masaüstü kompozer, 2 kişi</div>
+<div class="r5"><div class="crop light wide"><div class="list crop-list"><div class="row ghost"><div class="row-av"><span class="av " style="--h:150;--s:38px">CÖ</span></div><div class="row-body"><div class="bub in">Kulaklığım şarjda, birazdan geliyorum.</div></div></div></div><div class="cmpwrap"><div class="slot"><div class="fx"><div class="tA "><span class="stk ringed" style="--s:22px"><span class="av sv" style="--h:334;--s:22px">A</span><span class="av sv" style="--h:206;--s:22px">M</span></span><span class="tA-b"><span class="dots "><i></i><i></i><i></i></span></span><span class="tA-l"><b>Ayşe</b> ve <b>Mert</b> yazıyor</span></div></div></div><div class="cmp"><span class="cmp-plus"><svg class="ic" width="20" height="20" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><div class="cmp-field"><span class="ph">#genel kanalına mesaj gönder</span><span class="cmp-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M9.5 10H8a1.5 1.5 0 0 0-1.5 1.5v1A1.5 1.5 0 0 0 8 14h1.5v-1.6M12.5 10v4M15.5 14v-4h2.3M15.5 12h1.8"/></svg><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.3 2.2 2 3.5 2s2.5-.7 3.5-2"/><circle cx="9" cy="10" r=".6" fill="currentColor"/><circle cx="15" cy="10" r=".6" fill="currentColor"/></svg></span><span class="cmp-send"><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span></div></div></div></div></div>
+</div></body></html>

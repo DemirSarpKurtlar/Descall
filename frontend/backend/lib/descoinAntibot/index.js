@@ -755,14 +755,17 @@ function startAntibotScheduler() {
     warmRiskCache().catch(() => {});
     if (isLeader()) runRetention().catch(() => {});
   }, 20_000);
+  const ops = require("../opsJobs");
+  const riskJob = ops.job("antibotRisk", { everyMs: 10 * 60_000, where: "every" });
+  const retJob = ops.job("antibotRetention", { everyMs: DAY_MS, where: "leader" });
   const riskEvery = setInterval(() => {
-    store
-      .flush()
-      .then(() => (isLeader() ? runRiskJob() : null))
-      .catch((e) => console.warn("[antibot] job:", String(e?.message || e).slice(0, 200)));
+    riskJob.run(() => store.flush().then(() => (isLeader() ? runRiskJob() : null)), {
+      onError: (e) => console.warn("[antibot] job:", String(e?.message || e).slice(0, 200)),
+    });
   }, 10 * 60_000);
   const retEvery = setInterval(() => {
-    if (isLeader()) runRetention().catch(() => {});
+    if (!retJob.gate({ leader: true })) return;
+    retJob.run(() => runRetention(), { onError: () => {} });
   }, DAY_MS);
   for (const t of [boot, riskEvery, retEvery]) t.unref?.();
   timers = { boot, riskEvery, retEvery };

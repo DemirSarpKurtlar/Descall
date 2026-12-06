@@ -55,6 +55,9 @@ assert(hot.level === "high" && hot.alerts.some((a) => a.id === "hot_reports"), "
 const maint = deriveHealth({ maintenance: true, openReports: 1 });
 assert(maint.level === "critical", "maintenance is critical");
 
+const errs = deriveHealth({ errorsLastHour: 500 });
+assert(errs.alerts.some((a) => a.id === "errors" && a.tab === "errors"), "error alert opens Hata Kayıtları");
+
 assert(countSince([{ at: new Date().toISOString() }, { at: "2020-01-01T00:00:00Z" }], Date.now() - 3600_000) === 1, "hour window");
 assert(queryRows({ data: [{ id: 1 }] }).length === 1, "query rows pass through");
 assert(queryRows({ error: { message: "Not found" } }).length === 0, "query error becomes empty, not throw");

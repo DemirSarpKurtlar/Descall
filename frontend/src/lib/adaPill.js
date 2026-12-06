@@ -199,6 +199,8 @@ export function adaFromServerVoice(sv, extra = {}) {
     count: remote.length + 1,
     muted: Boolean(sv.muted),
     deafened: Boolean(sv.deafened),
+    // A moderator's server mute / deafen (lib/voiceMuteState.js): a swipe does not flip it.
+    micLocked: Boolean(sv.micLocked),
     video: remote.some((p) => p.raw?.isCameraOn === true),
     screen: sharer ? { id: sharer.id, name: sharer.name, stream: sharer.raw?.screenStream || null } : null,
     startedAt: Number(extra.startedAt) || null,

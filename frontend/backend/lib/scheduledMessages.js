@@ -365,13 +365,15 @@ function createScheduledMessages(deps = {}) {
   let running = false;
   function start({ getIo = () => null, intervalMs = TICK_MS } = {}) {
     if (timer) return stop;
+    // Operasyon screen (lib/opsJobs.js): runs, time, errors, skipped ticks.
+    const job = require("./opsJobs").job("scheduledMessages", { everyMs: intervalMs, where: "leader" });
     const run = async () => {
       // Hybrid server: scheduled messages are sent once, by the leader (lib/cluster/jobs.md).
-      if (!require("./cluster").isLeader()) return;
-      if (running) return;
+      if (!job.gate({ leader: true })) return;
+      if (running) return job.skip("busy");
       running = true;
       try {
-        await tick(getIo());
+        await job.run(() => tick(getIo()));
       } catch (err) {
         log.warn?.("[scheduled] tick failed:", err?.message || err);
       } finally {

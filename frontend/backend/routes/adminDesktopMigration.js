@@ -2,8 +2,8 @@
 
 /**
  * Yönetici Paneli › Masaüstü geçişi (Electron -> Tauri). Mounted inside routes/admin.js:
- * requireAuth + requireAdmin + admin 2FA + step-up on every write + section "system"
- * (lib/adminPermissions: an unlisted path needs "system"; the owner always has it).
+ * requireAuth + requireAdmin + admin 2FA + step-up on every write + section "ops"
+ * (lib/adminPermissions; the screen is the "Masaüstü geçişi" tab of Operasyon).
  *
  *   GET   /desktop-migration                    config, signing key status, live counters,
  *                                               funnel, failure reasons, recent reports

@@ -375,12 +375,14 @@ function registerGroupHandlers(io, socket, state) {
     }
     const isVoice = mediaType === "voice" || mediaType === "audio";
     let trimmedContent = content?.trim() || null;
+    // Server emoji / stickers in a group: only Descall+ members keep those of servers they are in.
+    if (trimmedContent && trimmedContent.includes("<") && !(mediaType === "voice" || mediaType === "audio")) {
+      trimmedContent = (await require("../lib/serverExpressions/extrasStore").sanitizeForSender(trimmedContent, { senderId: myId })) || null;
+    }
     if (isVoice && mediaUrl) {
-      const dur = Math.max(0, Math.round(Number(duration) || 0));
-      // Persist duration in content so it survives page reload (no DB column needed)
-      if (!trimmedContent || !trimmedContent.startsWith("__voice__:")) {
-        trimmedContent = `__voice__:${dur || 1}`;
-      }
+      // Persist duration in content so it survives page reload (no DB column needed):
+      // canonical "__voice__:N" (1..360 s) from lib/voiceNote, never the client's text.
+      trimmedContent = require("../lib/voiceNote").voiceNoteContent({ duration, text: trimmedContent });
     }
 
     // Slash commands: casino delegates to gameHandlers; app commands use the registry.
@@ -486,7 +488,7 @@ function registerGroupHandlers(io, socket, state) {
       media_url: mediaUrl,
       media_type: isVoice ? "voice" : mediaType,
       duration: isVoice
-        ? Math.max(0, Math.round(Number(duration) || Number(String(trimmedContent || "").replace(/^__voice__:/, "")) || 0))
+        ? require("../lib/voiceNote").voiceNoteSeconds({ duration, text: trimmedContent })
         : null,
       created_at: toUtcIso(row?.created_at) || new Date().toISOString(),
       reply_to: replyMeta,

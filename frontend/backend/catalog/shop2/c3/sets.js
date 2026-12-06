@@ -1,6 +1,6 @@
 "use strict";
 
-/** The 16 Market 2.0 set themes (shared by every catalog agent). */
+/** The 24 Market 2.0 set themes (shared by every catalog agent). */
 const SETS = [
   { key: "gece-limani", palette: ["#0b1b3a", "#1e4b8f", "#35d0e0", "#e8f6ff"] },
   { key: "bakir-kervan", palette: ["#2a140a", "#b5622b", "#f0a443", "#ffe2b0"] },
@@ -18,6 +18,15 @@ const SETS = [
   { key: "lav-akisi", palette: ["#120404", "#5a0e0e", "#ff3d00", "#ffb000"] },
   { key: "inci-kiyisi", palette: ["#0e1418", "#6b8a9a", "#f1e9e1", "#ffd8e4"] },
   { key: "yildiz-tozu", palette: ["#05030f", "#2b1f6e", "#c6b7ff", "#ffe9a8"] },
+  // Set themes 17-24 (December 2026, docs/design/shop-sets-v2/)
+  { key: "derin-isilti", palette: ["#02100f", "#0e4f5a", "#2ff5e6", "#ff3fd8"] },
+  { key: "kapadokya-safagi", palette: ["#2e2142", "#c0607a", "#ffb38a", "#ffe4cc"] },
+  { key: "kar-feneri", palette: ["#0f2a22", "#b3263a", "#ffb54a", "#fff6ea"] },
+  { key: "kiraz-alacasi", palette: ["#1e0d24", "#7a2e62", "#f49ac1", "#fff0e0"] },
+  { key: "lale-cini", palette: ["#0e1d4a", "#1f52b8", "#e2452f", "#fbf5e6"] },
+  { key: "neon-sahil", palette: ["#1c0b33", "#e8407a", "#ff9a3c", "#4ff0d8"] },
+  { key: "piksel-kale", palette: ["#0f1033", "#5b2bb0", "#a6f23a", "#ffcf4a"] },
+  { key: "saat-dislisi", palette: ["#121617", "#1f6f66", "#d9a441", "#ffe6b0"] },
 ];
 
 const SET_KEYS = SETS.map((s) => s.key);

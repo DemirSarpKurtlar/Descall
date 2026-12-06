@@ -508,3 +508,36 @@ html:not(.glass-desktop) .uvp {
   border-radius: var(--r-lg) var(--r-lg) 0 0;
   border-bottom: 0;
 }
+
+/* ── Server lock (moderator mute / deafen, AFK, no SPEAK) ─────────────────
+   The button shows the effective state and a small lock: it never flips while the
+   server holds it, a click says why (lib/voiceMuteState.js). */
+.uvp-split-main,
+.uvp-pill { position: relative; }
+.uvp-lock {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 13px;
+  height: 13px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--uvp-red);
+  color: #fff;
+  box-shadow: 0 0 0 1.5px var(--uvp-bg, rgba(0, 0, 0, 0.55));
+  pointer-events: none;
+}
+.uvp-lock svg { width: 8px; height: 8px; color: #fff !important; }
+.uvp-lock.is-inline { position: static; flex: none; box-shadow: none; }
+.uvp-split.is-locked {
+  background: rgba(255, 69, 58, 0.24);
+  border-color: rgba(255, 69, 58, 0.48);
+}
+.uvp-split.is-locked .uvp-split-main { cursor: not-allowed; }
+.uvp-pill.is-locked {
+  background: rgba(255, 69, 58, 0.16);
+  border-color: rgba(255, 69, 58, 0.4);
+  color: var(--uvp-red);
+  cursor: not-allowed;
+}

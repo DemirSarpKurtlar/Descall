@@ -370,9 +370,12 @@ test("picker tiles refresh live; a window that closed is dimmed and disabled", a
   const win = tile("data:w0");
   p.ctx.document.images.push(screen, win);
   try {
-    await new Promise((r) => setTimeout(r, 1100));
+    // The first round runs right away (the picker renders in the same task as the list).
+    await new Promise((r) => setTimeout(r, 120));
     assert.deepEqual([...p.calls.find((c) => c[0] === "screen_thumbnails")[1].ids].sort(), ["screen:0:0", "window:9:0"]);
     assert.equal(screen.src, "data:s1", "fresh thumbnail swapped in place");
+    await new Promise((r) => setTimeout(r, 1000));
+    assert.equal(screen.src, "data:s2", "and refreshed about once a second");
     assert.equal(screen.btn.disabled, false);
     assert.equal(win.style.opacity, "0.35");
     assert.equal(win.btn.disabled, true, "a closed window cannot be picked");
@@ -381,4 +384,66 @@ test("picker tiles refresh live; a window that closed is dimmed and disabled", a
     p.ctx.document.images.length = 0; // picker closed: the refresh stops by itself
     await new Promise((r) => setTimeout(r, 1100));
   }
+});
+
+test("the picker list comes without thumbnails; tiles fill right away, blank ones first in groups", async () => {
+  const p = fakePage({ startInfo: START });
+  const ids = ["screen:0:0", ...Array.from({ length: 9 }, (_, i) => `window:${100 + i}:0`)];
+  const shots = [];
+  p.window.__TAURI__.core.invoke = async (cmd, args) => {
+    p.calls.push([cmd, args]);
+    if (cmd === "screen_sources") return ids.map((id) => ({ id, name: id, thumbnailDataURL: null, appIconDataURL: null }));
+    if (cmd === "screen_thumbnails") {
+      shots.push([...args.ids]);
+      await new Promise((r) => setTimeout(r, 20)); // a capture round takes a moment
+      return args.ids.map((id) => ({ id, alive: true, thumbnailDataURL: `data:image/jpeg;base64,${id}#${shots.length}` }));
+    }
+    return null;
+  };
+  const api = p.window.__descallNativeShare;
+  const t0 = Date.now();
+  const list = await api.getSources();
+  assert.ok(Date.now() - t0 < 50, "no capture before the picker opens");
+  assert.deepEqual({ ...p.calls.find((c) => c[0] === "screen_sources")[1] }, { thumbnails: false });
+  const { isPlaceholder } = p.ctx.__descallNativeShareInternals;
+  assert.ok(list.every((s) => isPlaceholder(s.thumbnailDataURL)), "every tile starts blank");
+  assert.equal(new Set(list.map((s) => s.thumbnailDataURL)).size, ids.length, "each blank picture names its own source");
+  // The picker renders its tiles (one <img> per source, in list order).
+  const imgs = list.map((s) => ({ src: s.thumbnailDataURL, style: {}, closest: () => null }));
+  p.ctx.document.images.push(...imgs);
+  try {
+    await new Promise((r) => setTimeout(r, 30));
+    assert.deepEqual(shots[0], ids.slice(0, 4), "first group = the first four tiles");
+    assert.ok(imgs[0].src.startsWith("data:image/jpeg"), "first tiles show before the rest are captured");
+    assert.ok(isPlaceholder(imgs[9].src), "later tiles still blank at that moment");
+    await new Promise((r) => setTimeout(r, 120));
+    assert.deepEqual(shots.slice(0, 3), [ids.slice(0, 4), ids.slice(4, 8), ids.slice(8)]);
+    assert.ok(imgs.every((i) => i.src.startsWith("data:image/jpeg")), "every tile filled");
+    // Refresh (picker's button): the new list carries the pictures already captured.
+    const again = await api.getSources();
+    assert.ok(again.every((s) => s.thumbnailDataURL.startsWith("data:image/jpeg")));
+  } finally {
+    p.ctx.document.images.length = 0;
+    await new Promise((r) => setTimeout(r, 1300));
+  }
+});
+
+test("tile placeholders: pure helpers", () => {
+  const { placeholderFor, isPlaceholder, thumbGroups, THUMB_GROUP } = load().__descallNativeShareInternals;
+  const a = placeholderFor("window:123:0");
+  assert.ok(isPlaceholder(a));
+  assert.notEqual(a, placeholderFor("window:124:0"));
+  assert.ok(!isPlaceholder("data:image/jpeg;base64,AAAA"));
+  assert.ok(!decodeURIComponent(a).includes("<script"), "ids are reduced to [\\w:.-]");
+  assert.ok(!decodeURIComponent(placeholderFor('window:1"><script>')).includes("<script"));
+  assert.equal(THUMB_GROUP, 4);
+  assert.equal(JSON.stringify(thumbGroups([1, 2, 3, 4, 5, 6, 7, 8, 9])), "[[1,2,3,4],[5,6,7,8],[9]]");
+  assert.equal(thumbGroups([]).length, 0);
+});
+
+test("THUMB_GROUP matches descall-capture picker::THUMB_WORKERS", () => {
+  const rs = readFileSync(here("../../crates/descall-capture/src/picker.rs"), "utf8");
+  const m = rs.match(/pub const THUMB_WORKERS: usize = (\d+);/);
+  assert.ok(m);
+  assert.equal(load().__descallNativeShareInternals.THUMB_GROUP, Number(m[1]));
 });

@@ -332,9 +332,10 @@ function start(io) {
   if (io) S.io = io;
   if (S.timer || process.env.NODE_ENV === "test") return;
   // Hybrid server: publishing / ending rows runs once per cluster, on the leader.
+  const job = require("../opsJobs").job("announcements", { everyMs: TICK_MS, where: "leader" });
   S.timer = setInterval(() => {
-    if (!require("../cluster").isLeader()) return;
-    tick().catch((err) => console.warn("[announcements] tick failed:", err?.message || err));
+    if (!job.gate({ leader: true })) return;
+    job.run(() => tick(), { onError: (err) => console.warn("[announcements] tick failed:", err?.message || err) });
   }, TICK_MS);
   S.timer.unref?.();
 }

@@ -5,6 +5,7 @@ const { apiText } = require("../lib/apiError");
 const { forwardedReplyMeta } = require("../lib/forwardedMessage");
 const { resolveDmReplyMeta } = require("../lib/replyMeta");
 const { bothShare: bothShareReceipts } = require("../lib/readReceipts");
+const { typingFromUser } = require("../lib/typingUser");
 const notifyPrefs = require("../lib/notifyPrefs");
 const { checkMessageSend } = require("../lib/platformPolicy");
 const { fanoutDmMessage } = require("../lib/messageFanout");
@@ -1342,7 +1343,9 @@ function registerSocketHandlers(io) {
       const gate = require("../lib/privacySettings").typingEnabled(myId);
       socket.data.typingGate = gate;
       if (!(await gate)) return;
-      const fromUser = { id: myId, username: me.username };
+      // Photo + display name for the typing strip (lib/typingUser.js): read from the profile
+      // this socket loaded at connect, never a DB read per burst; https avatars only.
+      const fromUser = typingFromUser(me);
       if (context === "dm" && typeof toUserId === "string") {
         // Friends only and never across a block (polish messaging-14).
         if (!friends.get(myId)?.has(toUserId) || dmBlockPairs.has(convKey(myId, toUserId))) return;
@@ -1431,6 +1434,11 @@ function registerSocketHandlers(io) {
         }
         text = textCheck.text;
         mediaUrl = media;
+      }
+      // Server emoji / stickers in a DM: only Descall+ members keep those of servers they are in
+      // (others become ":name:" text, lib/serverExpressions/extrasStore.js).
+      if (typeof text === "string" && text.includes("<")) {
+        text = await require("../lib/serverExpressions/extrasStore").sanitizeForSender(text, { senderId: myId });
       }
       if (mediaType === "poll_v2" || mediaType === "poll_end" || mediaType === "app_card" || mediaType === "poke") mediaType = null;
       if (bannedUserIds.has(myId)) {
@@ -1538,10 +1546,10 @@ function registerSocketHandlers(io) {
       // The quote is read from the database (this conversation only), never taken from the client.
       const replyMeta = forwardedReplyMeta(forwarded) || await resolveDmReplyMeta(supabase, replyTo, myId, toUserId).catch(() => null);
       const isVoice = mediaType === "voice" || mediaType === "audio";
-      const voiceDuration = isVoice ? Math.max(0, Math.round(Number(duration) || 0)) : null;
-      const storedText = isVoice
-        ? (String(text || "").startsWith("__voice__:") ? text : `__voice__:${voiceDuration || 1}`)
-        : (text || "");
+      // Voice notes: canonical "__voice__:N" (1..360 s) from lib/voiceNote, never the client's text.
+      const { voiceNoteSeconds, voiceNoteContent } = require("../lib/voiceNote");
+      const voiceDuration = isVoice ? voiceNoteSeconds({ duration, text }) : null;
+      const storedText = isVoice ? voiceNoteContent({ duration, text }) : (text || "");
       const dmRow = {
         from_user_id: myId,
         to_user_id: toUserId,
@@ -2256,6 +2264,8 @@ function registerSocketHandlers(io) {
       console.log("[CallTelemetry]", JSON.stringify(pick));
       // A DM whose media never connected → one grouped warning in Hata Kayıtları.
       if (callDiag.isSetupFailure(pick)) void callDiag.recordCallSetupFailure(pick);
+      // Ses kalitesi: hourly counters in memory, flushed once a minute (lib/callQuality).
+      require("../lib/callQuality").note(pick);
     });
 
     // Native iOS after a VoIP wake / CallKit answer: replay still-ringing offers
@@ -2373,6 +2383,7 @@ function registerSocketHandlers(io) {
       if (!require("./serverChannelHandlers").allowSocketEvent(socket, "reaction", 20)) return refuse("rate_limited");
       
       // Verify user is part of this conversation
+      let reactionServerId = null;
       let otherId = null;
       let dmKey = conversationId;
       if (conversationType === "dm") {
@@ -2453,6 +2464,7 @@ function registerSocketHandlers(io) {
           if (!hasPermission(permissions, Permissions.READ_MESSAGE_HISTORY)) {
             return refuse("rejected");
           }
+          reactionServerId = channel.server_id;
           // Timed-out members (server or site-wide) are refused inside
           // assertTextChannelAccess(ADD_REACTIONS); removing your own reaction stays allowed.
           // A stored message (uuid id) must live in that channel; a foreign
@@ -2477,6 +2489,17 @@ function registerSocketHandlers(io) {
         }
       } else {
         return refuse("rejected");
+      }
+
+      // A server emoji reaction (<:name:id>): that server's own emoji in its channels, and with
+      // Descall+ emoji of servers the reactor is a member of anywhere (same rule as messages).
+      if (require("../lib/reactionEmoji").serverEmojiOfReaction(emoji)) {
+        try {
+          const kept = await require("../lib/serverExpressions/extrasStore").sanitizeForSender(emoji, { serverId: reactionServerId, senderId: myId });
+          if (kept !== emoji) return refuse("rejected");
+        } catch {
+          return refuse("rejected");
+        }
       }
 
       try {
@@ -2644,6 +2667,7 @@ function registerSocketHandlers(io) {
       if (!textCheck.ok) return fail(textCheck.message, { code: textCheck.code });
       newText = textCheck.text.trim();
       if (!newText) return fail("Message cannot be empty.");
+      if (newText.includes("<")) newText = await require("../lib/serverExpressions/extrasStore").sanitizeForSender(newText, { senderId: myId });
       {
         const { getActiveTimeout } = require("../lib/moderation");
         const to = getActiveTimeout(myId);
@@ -2833,9 +2857,10 @@ function registerSocketHandlers(io) {
         code: "EDIT_FAILED",
       });
       if (!messageId || typeof newText !== "string" || !groupId) return fail("Failed to edit message.");
-      const trimmed = newText.trim();
+      let trimmed = newText.trim();
       if (!trimmed) return fail("Message cannot be empty.");
       if (trimmed.length > (Number(systemConfig.maxMessageLength) || 2000)) return fail("Message is too long.");
+      if (trimmed.includes("<")) trimmed = await require("../lib/serverExpressions/extrasStore").sanitizeForSender(trimmed, { senderId: myId });
 
       {
         // Same gate as sending (polish messaging-04): timeout + Moderasyon word filter.

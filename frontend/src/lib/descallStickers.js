@@ -11,7 +11,7 @@
  * Images are inline SVG data: URIs (CSP img-src allows data:), so they load
  * nothing and work offline, in Electron and on iOS.
  */
-
+import { plainExpressionText, stickerOfText as serverStickerToken } from "./serverEmojis.js";
 import { badgeSharePreview, parseBadgeShare } from "./badgeShare.js";
 const BLUE = "#587AF5";
 const DEEP = "#3E5BD8";
@@ -61,9 +61,59 @@ const EMOJI_ART = {
   "ds-call": svg("0 0 36 36", cut(18, 18, 22, 2.6) + mark(18, 18, 22) + `<path d="M5 11.5a14 14 0 0 0 0 13M31 11.5a14 14 0 0 1 0 13M8.6 14a8.6 8.6 0 0 0 0 8M27.4 14a8.6 8.6 0 0 1 0 8" fill="none" stroke="${WHITE}" stroke-width="4.6" stroke-linecap="round"/><path d="M5 11.5a14 14 0 0 0 0 13M31 11.5a14 14 0 0 1 0 13M8.6 14a8.6 8.6 0 0 0 0 8M27.4 14a8.6 8.6 0 0 1 0 8" fill="none" stroke="${LIGHT}" stroke-width="2.4" stroke-linecap="round"/>`),
 };
 
+
+// ---- hand stickers (owner picks: wave 1.A "Mavi el", poke with the index finger up) ---------
+
+const handGrad = (id) => `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${LIGHT}"/><stop offset="1" stop-color="${DEEP}"/></linearGradient></defs>`;
+const FINGERS = [[46, 60, 41, 27], [56.5, 57, 55, 18], [67, 58, 69.5, 22], [77, 63, 83.5, 36]];
+const THUMB = [44, 80, 26, 64];
+const PALM = "M40 64q0-10 10-10h22q11 0 11 11v13q0 19-21 19h-2q-20 0-20-19Z";
+const seg = ([x1, y1, x2, y2]) => `M${x1} ${y1}L${x2} ${y2}`;
+/** An open hand waving: white die-cut, deep edge, gradient fill, tilted. */
+function waveHand(fill, inner = "") {
+  const f = FINGERS.map(seg).join("") + seg(THUMB);
+  return `<g transform="rotate(-14 60 60)">`
+    + `<path d="${f}" stroke="${WHITE}" stroke-width="30.5" stroke-linecap="round"/><path d="${PALM}" fill="${WHITE}" stroke="${WHITE}" stroke-width="20" stroke-linejoin="round"/>`
+    + `<path d="${f}" stroke="${DEEP}" stroke-width="13.5" stroke-linecap="round"/><path d="${PALM}" fill="${DEEP}" stroke="${DEEP}" stroke-width="3" stroke-linejoin="round"/>`
+    + FINGERS.map((g) => `<path d="${seg(g)}" stroke="${fill}" stroke-width="10.5" stroke-linecap="round"/>`).join("")
+    + `<path d="${PALM}" fill="${fill}"/><path d="${seg(THUMB)}" stroke="${fill}" stroke-width="10.5" stroke-linecap="round"/>`
+    + `<path d="M43 64q0-7 8-7" fill="none" stroke="${WHITE}" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/>`
+    + FINGERS.map(([, , x2, y2]) => `<circle cx="${x2}" cy="${y2 + 3}" r="1.6" fill="${WHITE}" fill-opacity=".45"/>`).join("")
+    + inner + `</g>`;
+}
+const swing = (d) => `<path d="${d}" fill="none" stroke="${WHITE}" stroke-width="11" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${LIGHT}" stroke-width="5" stroke-linecap="round"/>`;
+/** A fist with the index finger pointing up, tap lines over the fingertip. */
+function pokeHand(fill) {
+  const fist = "M33 74q0-12 12-12h31q11 0 11 12v14q0 18-18 18h-18q-16 0-16-18Z";
+  const index = "M46 66L46 30";
+  const knuckles = ["M59 68L59 57", "M70.5 69L70.5 59.5", "M81 72L81 64"];
+  const thumb = "M38 87Q51 90 61 78";
+  const all = [index, ...knuckles].join("");
+  return `<g transform="translate(60 66) scale(.94) translate(-60 -66)">`
+    + `<path d="${all}${thumb}" stroke="${WHITE}" stroke-width="33" stroke-linecap="round" fill="none"/><path d="${fist}" fill="${WHITE}" stroke="${WHITE}" stroke-width="20" stroke-linejoin="round"/>`
+    + `<path d="${all}" stroke="${DEEP}" stroke-width="16" stroke-linecap="round"/><path d="${fist}" fill="${DEEP}" stroke="${DEEP}" stroke-width="3" stroke-linejoin="round"/>`
+    + `<path d="${index}" stroke="${fill}" stroke-width="13.5" stroke-linecap="round"/>` + knuckles.map((k) => `<path d="${k}" stroke="${fill}" stroke-width="11.5" stroke-linecap="round"/>`).join("")
+    + `<path d="${fist}" fill="${fill}"/>`
+    + `<path d="${thumb}" fill="none" stroke="${DEEP}" stroke-width="14" stroke-linecap="round"/><path d="${thumb}" fill="none" stroke="${LIGHT}" stroke-width="10.5" stroke-linecap="round"/><path d="M42 86.5Q50 88 56 82" fill="none" stroke="${WHITE}" stroke-opacity=".45" stroke-width="2.4" stroke-linecap="round"/>`
+    + `<path d="M42.5 60V36" stroke="${WHITE}" stroke-opacity=".4" stroke-width="2.6" stroke-linecap="round"/><path d="M37 74q0-7 7-8" fill="none" stroke="${WHITE}" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/>`
+    + `<circle cx="46" cy="31" r="1.7" fill="${WHITE}" fill-opacity=".5"/></g>`;
+}
+const taps = (x, y) => [[-145, 11], [-90, 12], [-35, 11]].map(([a, l]) => {
+  const r = (a * Math.PI) / 180;
+  const d = `M${(x + 4 * Math.cos(r)).toFixed(1)} ${(y + 4 * Math.sin(r)).toFixed(1)}L${(x + l * Math.cos(r)).toFixed(1)} ${(y + l * Math.sin(r)).toFixed(1)}`;
+  return `<path d="${d}" stroke="${WHITE}" stroke-width="9.5" stroke-linecap="round"/><path d="${d}" stroke="${LIGHT}" stroke-width="4.2" stroke-linecap="round"/>`;
+}).join("");
+
+/** The poke picture (emoji panel "Dürt" quick button); a poke is sent as a poke, never as a sticker. */
+export const POKE_ART = svg("0 0 120 120", handGrad("dspk") + pokeHand("url(#dspk)") + taps(47, 20) + sparkle(96, 30, 7, WHITE) + sparkle(96, 30, 4.6, LIGHT));
+
 // ---- stickers (120×120, white die-cut edge so they read on any background) -----------
 
 const STICKER_ART = {
+  wave: svg("0 0 120 120",
+    handGrad("dswa") + waveHand("url(#dswa)", mark(62, 76, 22, WHITE))
+    + swing("M94 20c6 4 10 10 11 17M88 30c4 3 6 6 7 10") + swing("M22 30c-6 4-10 10-11 17M28 40c-4 3-6 6-7 10")
+    + sparkle(20, 92, 8, WHITE) + sparkle(20, 92, 5.5, LIGHT)),
   hello: svg("0 0 120 120",
     cut(54, 64, 78, 9) + mark(54, 64, 78)
     + `<path d="M92 20c6 4 10 10 11 17M86 30c4 3 6 6 7 10" fill="none" stroke="${WHITE}" stroke-width="11" stroke-linecap="round"/>`
@@ -127,8 +177,10 @@ export const DESCALL_STICKERS = Object.freeze(Object.keys(STICKER_ART).map((id) 
   src: dataUri(STICKER_ART[id]),
 })));
 
-/** The hello sticker: the "Say hi" action on an empty conversation sends it. */
-export const HELLO_STICKER_TOKEN = ":ds-sticker-hello:";
+/** The wave sticker: "Selam ver" (empty conversation, emoji panel) sends it. The older
+ *  ":ds-sticker-hello:" stays a valid sticker so earlier messages still draw. */
+export const HELLO_STICKER_TOKEN = ":ds-sticker-wave:";
+export const POKE_SRC = dataUri(POKE_ART);
 
 const EMOJI_BY_TOKEN = new Map(DESCALL_EMOJI.map((e) => [e.token, e]));
 const STICKER_BY_TOKEN = new Map(DESCALL_STICKERS.map((s) => [s.token, s]));
@@ -157,7 +209,7 @@ export function splitLogoEmoji(text) {
 
 /** Text for previews / notifications: a sticker is "Çıkartma", logo emoji a short name. */
 export function stickerPreviewText(text, t = (k) => k) {
-  if (stickerOf(text)) return t("msg4.stickers.preview");
+  if (stickerOf(text) || serverStickerToken(text)) return t("msg4.stickers.preview");
   // A shared badge card (lib/badgeShare.js) reads "Rozet: 29 Ekim", never the token.
   if (parseBadgeShare(text)) {
     return badgeSharePreview(text, {
@@ -168,6 +220,8 @@ export function stickerPreviewText(text, t = (k) => k) {
       },
     });
   }
+  // Server emoji `<:name:id>` read as `:name:` (lib/serverEmojis.js).
+  if (typeof text === "string" && text.includes("<")) text = plainExpressionText(text);
   if (typeof text !== "string" || !text.includes(":d")) return text;
   return text.replace(EMOJI_TOKEN_RE, (tok) => t(EMOJI_BY_TOKEN.get(tok)?.label || tok));
 }

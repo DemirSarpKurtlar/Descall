@@ -26,6 +26,9 @@ const { Permissions, EVERYONE_DEFAULT, toPgBigint } = require("../lib/serverPerm
 
 const MSG_SECRET = crypto.randomUUID();
 const MSG_A = crypto.randomUUID();
+const EMOJI_B = crypto.randomUUID();
+const STICKER_B = crypto.randomUUID();
+const EMOJI_ARCH_B = crypto.randomUUID();
 const users = ["alice", "bob", "carol", "dave", "erin"].map((u) => ({ id: `u-${u}`, username: u, active_sessions: [{ id: `s-${u}` }] }));
 const fake = createFakeSupabase({
   users,
@@ -67,6 +70,8 @@ const fake = createFakeSupabase({
   ],
   reactions: [{ id: "rx1", message_id: MSG_SECRET, conversation_type: "server", conversation_id: "cB-secret", user_id: "u-bob", emoji: "🔥" }],
   group_members: [{ group_id: "g1", user_id: "u-bob" }],
+  server_emojis: [{ id: EMOJI_B, server_id: "srv-B", name: "bobface", storage_path: `server-expressions/srv-B/emoji/${EMOJI_B}.webp`, animated: false, created_by: "u-bob" }],
+  server_stickers: [{ id: STICKER_B, server_id: "srv-B", name: "bobwave", storage_path: `server-expressions/srv-B/sticker/${STICKER_B}.webp`, animated: false, description: null, created_by: "u-bob" }],
   polls: [
     { id: "poll-secret", scope: "server", server_id: "srv-B", channel_id: "cB-secret", server_message_id: MSG_SECRET, creator_id: "u-bob", question: "Staff?", allow_multiselect: false, anonymous: false, ends_at: new Date(Date.now() + 3600e3).toISOString(), closed_at: null, version: 0 },
     { id: "poll-a", scope: "server", server_id: "srv-A", channel_id: "cA-text", server_message_id: MSG_A, creator_id: "u-alice", question: "A?", allow_multiselect: false, anonymous: false, ends_at: new Date(Date.now() + 3600e3).toISOString(), closed_at: null, version: 0 },
@@ -308,6 +313,41 @@ async function run() {
       assert.equal((await call("dave", "GET", "/reactions/conversation/whatever/cB-secret")).status, 400);
     });
 
+    // ---- Server emoji / stickers (routes/serverExpressions.js)
+    await check("emoji / sticker of another server via own server → 404, untouched, no audit", async () => {
+      assert.equal((await call("alice", "PATCH", `/servers/srv-A/emojis/${EMOJI_B}`, { name: "pwned" })).status, 404);
+      assert.equal((await call("alice", "DELETE", `/servers/srv-A/emojis/${EMOJI_B}`)).status, 404);
+      assert.equal((await call("alice", "PATCH", `/servers/srv-A/stickers/${STICKER_B}`, { name: "pwned" })).status, 404);
+      assert.equal((await call("alice", "DELETE", `/servers/srv-A/stickers/${STICKER_B}`)).status, 404);
+      assert.equal(rows("server_emojis").find((e) => e.id === EMOJI_B).name, "bobface");
+      assert.ok(rows("server_stickers").some((e) => e.id === STICKER_B));
+      assert.equal(rows("server_audit_logs").filter((r) => r.target_id === EMOJI_B || r.target_id === STICKER_B).length, 0);
+    });
+    await check("emoji extras: archive / chat image / request / favourite of another server → refused, untouched", async () => {
+      fake._tables.server_expression_archive = { rows: [{ id: EMOJI_ARCH_B, kind: "emoji", server_id: "srv-B", name: "gone", storage_path: `server-expressions/srv-B/emoji/${EMOJI_ARCH_B}.webp`, animated: false, deleted_at: new Date().toISOString(), purge_after: new Date(Date.now() + 86400e3).toISOString() }] };
+      assert.equal((await call("alice", "POST", `/servers/srv-A/emojis/archive/${EMOJI_ARCH_B}/restore`)).status, 404);
+      assert.ok(!(await call("alice", "GET", "/servers/srv-A/emojis/archive")).body.items.some((i) => i.id === EMOJI_ARCH_B));
+      assert.ok(rows("server_expression_archive").some((a) => a.id === EMOJI_ARCH_B), "archive row untouched");
+      const before = rows("server_emojis").length;
+      const fm = await call("alice", "POST", "/servers/srv-A/emojis/from-message", { channelId: "cB-secret", messageId: MSG_SECRET, name: "stolen" });
+      assert.ok([400, 404].includes(fm.status), `from-message of B's message via A refused (${fm.status})`);
+      assert.equal(rows("server_emojis").length, before, "nothing created");
+      assert.equal((await call("alice", "POST", `/servers/srv-A/emojis/requests/${MSG_SECRET}/dismiss`)).status, 404);
+      assert.equal((await call("dave", "PUT", "/servers/expressions/favorites", { kind: "emoji", id: EMOJI_B, on: true })).status, 404, "favourite of a server you are not in");
+      assert.ok(!rows("server_expression_favorites").some((f) => f.item_id === EMOJI_B));
+    });
+    await check("emoji list of own server never shows another server's", async () => {
+      const r = await call("alice", "GET", "/servers/srv-A/emojis");
+      assert.equal(r.status, 200);
+      assert.ok(!r.body.emojis.some((e) => e.id === EMOJI_B));
+      assert.equal((await call("dave", "GET", "/servers/srv-B/emojis")).status, 403, "non-member (banned) cannot list");
+    });
+    await check("emoji / sticker change on B without MANAGE_EMOJIS_AND_STICKERS → 403", async () => {
+      assert.equal((await call("alice", "DELETE", `/servers/srv-B/emojis/${EMOJI_B}`)).status, 403);
+      assert.equal((await call("alice", "PATCH", `/servers/srv-B/stickers/${STICKER_B}`, { name: "pwned" })).status, 403);
+      assert.ok(rows("server_emojis").some((e) => e.id === EMOJI_B));
+    });
+
     // ---- Permission resolver
     await check("resolveChannelPermissions on a channel of another server grants nothing", async () => {
       const owner = await resolveChannelPermissions(fake, "srv-A", "u-alice", "cB-secret");
@@ -475,6 +515,14 @@ async function socketChecks() {
     const r3 = await ask(alice, "server:app:share", { serverId: "srv-B", channelId: "cB-secret", messageId: "share-z" });
     assert.equal(r3.ok, false, "a reply cannot be moved to another channel");
     assert.equal(rows("server_messages").length, before);
+  });
+
+  await check("server message with another server's emoji / sticker token → stored as :name: text", async () => {
+    const before = rows("server_messages").length;
+    await alice.handlers.get("server:channel:message")({ serverId: "srv-A", channelId: "cA-text", tempId: "t-emoji", content: `hi <:bobface:${EMOJI_B}>` });
+    await alice.handlers.get("server:channel:message")({ serverId: "srv-A", channelId: "cA-text", tempId: "t-sticker", content: `<sticker:bobwave:${STICKER_B}>` });
+    const added = rows("server_messages").slice(before).map((m) => m.content);
+    assert.deepEqual(added, ["hi :bobface:", ":bobwave:"]);
   });
 
   await check("voice offer/answer/ice only relay to a peer in the same call", async () => {

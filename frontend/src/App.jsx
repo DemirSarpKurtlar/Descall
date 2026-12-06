@@ -112,7 +112,8 @@ import { useCall } from "./hooks/useCall";
 import { useStableHandler } from "./hooks/useStableHandler";
 import { afterFirstScreen } from "./lib/afterFirstScreen.js";
 import { useIosCallKitBridge } from "./hooks/useIosCallKitBridge";
-import { IOS_NATIVE, unregisterIosVoipToken } from "./lib/iosCallKit";
+import { IOS_NATIVE, getIosVoipToken, unregisterIosVoipToken } from "./lib/iosCallKit";
+import { signOutDevicePush } from "./lib/logoutPush";
 import { hasHeardAboutPendingFlag, markHeardAboutPending } from "./lib/heardAbout";
 import { useGroupCall } from "./hooks/useGroupCall";
 import { useServerVoice } from "./hooks/useServerVoice";
@@ -162,9 +163,10 @@ import { GlassConfirmHost } from "./components/ui/GlassConfirm";
 import { isCapacitorNativeShell } from "./lib/entryShell";
 import BirthDateGate from "./components/auth/BirthDateGate";
 import { isChannelMuted } from "./lib/serverChannelMutes";
-import { listenForPushSubscriptionChange, subscribeWebPush } from "./lib/webPushSubscription";
+import { listenForPushSubscriptionChange, subscribeWebPush, unsubscribeWebPushForLogout } from "./lib/webPushSubscription";
 import {
   getIosAlertToken,
+  getNativePushToken,
   initNativePush,
   isNativePushPlatform,
   requestNativePushPermission,
@@ -262,6 +264,7 @@ const AdaCallHost = lazy(() => import("./components/calls/AdaCallHost"));
 import CallTapCardView from "./components/voice/CallTapCard";
 import { isCallTap, resolveCallTap } from "./lib/callTap";
 import { openAdminPanelWindow } from "./components/admin/adminNav.js";
+import { isAdminPushType, tabForNotification } from "./components/admin/notify/adminNotifyModel.js";
 import { setDraftOwner } from "./lib/messageDrafts";
 import { typingIndicatorEnabled } from "./lib/privacyPrefs";
 import ChatSheetsHost from "./components/chat/ChatSheetsHost";
@@ -731,6 +734,8 @@ export default function App() {
   const [loadingOlderDm, setLoadingOlderDm] = useState(false);
   const [reconnectState, setReconnectState] = useState("idle");
   const [adminOpen, setAdminOpen] = useState(false);
+  // Yönetici bildirimleri: the section a tapped admin notice asked for ({ tab, nonce }).
+  const [adminTabRequest, setAdminTabRequest] = useState(null);
   // 3.3.0: no moderator role; the panel is for admins, sections per admin come from /admin/me/permissions.
   const isFullAdmin = Boolean(me?.is_admin || me?.username === "admin");
   const [adminChanged, setAdminChanged] = useState(false);
@@ -3602,17 +3607,28 @@ export default function App() {
     sessionEpochRef.current += 1;
     const epoch = sessionEpochRef.current;
     const token = getToken();
-    if (token && IOS_NATIVE) {
-      // Drop this iPhone's VoIP + alert push tokens before the session is revoked.
-      Promise.allSettled([unregisterIosVoipToken(token), unregisterNativePushToken(token)])
-        .finally(() => logoutRequest(token).catch(() => {}));
-    } else if (token && isNativePushPlatform()) {
-      unregisterNativePushToken(token)
-        .catch(() => {})
-        .finally(() => logoutRequest(token).catch(() => {}));
-    } else if (token) {
-      logoutRequest(token).catch(() => {});
-    }
+    // This device stops getting the account's notifications before the session ends
+    // (lib/logoutPush.js): APNs alert / FCM, PushKit VoIP and web push are removed
+    // with the session token still valid, then POST /auth/logout carries the same list
+    // so the server drops them (and every row this session registered) itself.
+    const nativePush = isNativePushPlatform();
+    let markLogoutSent = () => {};
+    const logoutSent = new Promise((resolve) => {
+      markLogoutSent = resolve;
+    });
+    signOutDevicePush(token, {
+      collect: async () => ({
+        tokens: [nativePush ? getNativePushToken() : "", IOS_NATIVE ? getIosVoipToken() : ""],
+        endpoints: nativePush ? [] : [await unsubscribeWebPushForLogout()],
+      }),
+      unregister: (auth) =>
+        Promise.allSettled([
+          IOS_NATIVE ? unregisterIosVoipToken(auth) : null,
+          nativePush ? unregisterNativePushToken(auth) : null,
+        ]),
+      logout: (auth, body) => logoutRequest(auth, body),
+      onSent: () => markLogoutSent(),
+    }).finally(() => markLogoutSent());
     try {
       call.cleanup();
     } catch {
@@ -3646,11 +3662,16 @@ export default function App() {
     // index.html and paints a blank white screen. Soft-clear like native.
     if (!Capacitor.isNativePlatform() && !isElectronDesktop) {
       const home = resolveInitialLocale() === "tr" ? "/tr" : "/";
-      try {
-        window.location.replace(home);
-      } catch {
-        window.location.href = home;
-      }
+      // Leave once the logout request (with this browser's push endpoint) is on the
+      // wire: it is keepalive, so the navigation cannot cancel it. Bounded wait.
+      const leave = () => {
+        try {
+          window.location.replace(home);
+        } catch {
+          window.location.href = home;
+        }
+      };
+      Promise.race([logoutSent, new Promise((resolve) => setTimeout(resolve, 1500))]).then(leave, leave);
       return;
     }
     setMe(null);
@@ -4677,6 +4698,18 @@ export default function App() {
               groupCallRef.current?.joinActiveCall?.(banner);
             }
           }, 400);
+        }
+        return;
+      }
+
+      // Yönetici bildirimleri: an admin push (iPhone, web, desktop) or in-app notice opens the
+      // Yönetici Paneli on its section; the desktop app opens its own admin window.
+      if (isAdminPushType(type) || type === "admin_notify") {
+        const tab = tabForNotification(data);
+        if (!tab) return;
+        if (!openAdminPanelWindow(tab)) {
+          setAdminTabRequest({ tab, nonce: Date.now() });
+          setAdminOpen(true);
         }
         return;
       }
@@ -6053,7 +6086,7 @@ export default function App() {
         </Suspense>
         {isFullAdmin && adminOpen && (
           <Suspense fallback={null}>
-            <AdminPanel socket={socketApi} viewerUsername={me?.username} onClose={() => setAdminOpen(false)} onAdminChanged={() => setAdminChanged(true)} />
+            <AdminPanel socket={socketApi} viewerUsername={me?.username} requestTab={adminTabRequest} onClose={() => { setAdminOpen(false); setAdminTabRequest(null); }} onAdminChanged={() => setAdminChanged(true)} />
           </Suspense>
         )}
 
@@ -6479,6 +6512,91 @@ export default function App() {
               return;
             }
 
+            // Voice note (draft A): the outbox (lib/voiceOutbox.js) sends a note to
+            // the chat it was recorded in, which may no longer be the open one when
+            // the upload finishes. The composer already cleared the reply and gave
+            // the haptic when Gönder was tapped, so the sends below leave the reply
+            // the person may have picked since then alone.
+            const voiceTgt = isMediaObject && msg.target && typeof msg.target === "object" ? msg.target : null;
+            const voiceTgtOpen = !voiceTgt || (
+              (voiceTgt.kind === "dm" && activeDmUser && String(activeDmUser.id) === String(voiceTgt.id)) ||
+              (voiceTgt.kind === "group" && !activeDmUser && activeGroup && String(activeGroup.id) === String(voiceTgt.id)) ||
+              (voiceTgt.kind === "channel" && !activeDmUser && !activeGroup && activeView === "servers" &&
+                activeChannel && String(activeChannel.id) === String(voiceTgt.id))
+            );
+            if (voiceTgt && !voiceTgtOpen) {
+              const tempId = `temp-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+              const timestamp = new Date().toISOString();
+              const voiceContent = encodeVoiceContent(msg.duration || 0);
+              const optimistic = {
+                id: tempId,
+                from: normalizeUser({
+                  id: me?.id,
+                  username: me?.username,
+                  displayName: me?.displayName || me?.display_name,
+                  avatarUrl: me?.avatarUrl || me?.avatar_url,
+                  updated_at: me?.updated_at || me?.avatarVersion,
+                }),
+                text: voiceContent,
+                mediaUrl: msg.mediaUrl,
+                mediaType: "voice",
+                originalName: msg.originalName,
+                size: msg.size,
+                duration: msg.duration,
+                replyTo: replyMeta || undefined,
+                timestamp,
+                sending: true,
+              };
+              // Only append to a history that is already loaded: an empty key must
+              // still load its history when the chat is opened (the echo fills it).
+              const appendTo = (setter, id) => setter((prev) => (
+                Array.isArray(prev[id]) ? { ...prev, [id]: [...prev[id], optimistic] } : prev
+              ));
+              if (voiceTgt.kind === "dm") {
+                optimistic.to = { id: voiceTgt.id };
+                appendTo(setDmByUserId, voiceTgt.id);
+                setDmLastActivity((prev) => ({ ...prev, [voiceTgt.id]: timestamp }));
+                setDmPreviews((prev) => ({ ...prev, [voiceTgt.id]: previewMediaBody({ ...optimistic, text: "" }, t) }));
+                socketRef.current?.emit("dm:send", {
+                  toUserId: voiceTgt.id,
+                  tempId,
+                  text: voiceContent,
+                  mediaUrl: msg.mediaUrl,
+                  mediaType: "voice",
+                  mimeType: msg.mimeType,
+                  size: msg.size,
+                  originalName: msg.originalName,
+                  duration: msg.duration,
+                  replyTo: replyMeta || undefined,
+                });
+              } else if (voiceTgt.kind === "group") {
+                appendTo(setGroupMessagesById, voiceTgt.id);
+                setGroupLastActivity((prev) => ({ ...prev, [voiceTgt.id]: timestamp }));
+                socketRef.current?.emit("group:message", {
+                  groupId: voiceTgt.id,
+                  tempId,
+                  content: voiceContent,
+                  mediaUrl: msg.mediaUrl,
+                  mediaType: "voice",
+                  duration: msg.duration,
+                  replyTo: replyMeta || undefined,
+                });
+              } else if (voiceTgt.kind === "channel" && voiceTgt.serverId) {
+                appendTo(setChannelMessagesById, voiceTgt.id);
+                socketRef.current?.emit("server:channel:message", {
+                  serverId: voiceTgt.serverId,
+                  channelId: voiceTgt.id,
+                  tempId,
+                  content: voiceContent,
+                  mediaUrl: msg.mediaUrl,
+                  mediaType: "voice",
+                  duration: msg.duration,
+                  replyTo: replyMeta || undefined,
+                });
+              }
+              return;
+            }
+
             if (activeDmUser) {
               // Slash commands in a DM (games, /help, /user, /avatar, /poll): the
               // server answers with game/app cards, so no optimistic chat row.
@@ -6551,8 +6669,10 @@ export default function App() {
                   replyTo: replyMeta || undefined,
                 });
               }
-              hapticSuccess();
-              setReplyTo(null);
+              if (!voiceTgt) {
+                hapticSuccess();
+                setReplyTo(null);
+              }
             } else if (activeGroup) {
               const tempId = `temp-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
               const textStr = isMediaObject ? "" : String(textPayload || "");
@@ -6621,8 +6741,10 @@ export default function App() {
                   replyTo: replyMeta || undefined,
                 });
               }
-              hapticSuccess();
-              setReplyTo(null);
+              if (!voiceTgt) {
+                hapticSuccess();
+                setReplyTo(null);
+              }
             } else if (activeView === "servers" && isTextLikeChannel(activeChannel) && activeServer?.id) {
               const tempId = `temp-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
               const textStr = isMediaObject ? "" : String(textPayload || "");
@@ -6677,8 +6799,10 @@ export default function App() {
                   replyTo: replyMeta || undefined,
                 });
               }
-              hapticSuccess();
-              setReplyTo(null);
+              if (!voiceTgt) {
+                hapticSuccess();
+                setReplyTo(null);
+              }
             }
           }}
           onVoiceCall={() => {

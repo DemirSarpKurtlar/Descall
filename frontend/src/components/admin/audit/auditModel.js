@@ -194,7 +194,38 @@ const ACT = {
   credit_transfers_on: ["coin", "green"],
   game_limits_set: ["coin", "green"],
   shop2_direct_sale: ["bag", "green"],
+  shop2_rotation_update: ["bag", "violet"],
+  // One trail (Dec 2026): codes of the feature audit tables (backend lib/auditSources.js)
+  // and of admin writes that had no audit entry before.
+  promo_code_create: ["gift", "green"],
+  promo_code_update: ["gift", "green"],
+  maintenance_window_create: ["wrench", "cyan"],
+  maintenance_window_update: ["wrench", "cyan"],
+  maintenance_window_extend: ["wrench", "amber"],
+  maintenance_window_end: ["wrench", "blue"],
+  maintenance_window_cancel: ["wrench", "gray"],
+  special_badge_auto_grant: ["award", "green"],
+  special_badge_promo_grant: ["award", "green"],
+  special_badge_release: ["award", "gray"],
+  server_owner_delete: ["trash", "violet"],
+  premium_plus_config: ["star", "green"],
+  premium_plus_config_undo: ["undo", "amber"],
+  error_log_delete: ["trash", "gray"],
+  error_log_archive: ["bug", "gray"],
+  error_log_resolve: ["check", "blue"],
+  feedback_view: ["eye", "gray"],
+  agent_thread_delete: ["bot", "violet"],
+  agent_prompt_create: ["bot", "violet"],
+  agent_prompt_use: ["bot", "violet"],
+  agent_prompt_delete: ["bot", "violet"],
+  agent_task_update: ["bot", "violet"],
+  agent_task_run: ["bot", "violet"],
 };
+
+/** Feature audit tables shown in the console (backend lib/auditSources.js SOURCE_KEYS). */
+export const EXTERNAL_SOURCES = ["promo_audit", "maintenance_audit", "special_badge_audit", "server_deletion_log", "premium_offer_config_history"];
+/** Values of the "source" filter. */
+export const SOURCE_FILTERS = ["panel", "agent", "system"];
 
 /** Every code with its own label (tests check each has a label in every language). */
 export const ACTION_CODES = Object.keys(ACT);
@@ -226,10 +257,12 @@ const PREFIX = [
   ["report_", "flag", "gray", "report"],
   ["appeal_", "scale", "blue", "appeal"],
   ["user_note", "note", "gray", "note"],
+  ["privacy_request_", "scroll", "blue", "privacy"],
   ["user_", "user", "blue", "user"],
   ["2fa_", "key", "blue", "twofa"],
   ["audit_", "scroll", "cyan", "audit"],
   ["security_", "shield", "cyan", "security"],
+  ["queue_sla", "gear", "cyan", "queueSla"],
   ["system_", "gear", "cyan", "system"],
   ["error_", "bug", "gray", "error"],
 ];
@@ -249,6 +282,9 @@ export const SENTENCE = new Set([
   "audit_export", "audit_review", "audit_suspend_request", "audit_rules_update",
   "agent_run", "agent_tool", "agent_plan_approve", "agent_plan_run", "agent_plan_undo",
   "shop2_direct_sale",
+  "promo_code_create", "promo_code_update", "maintenance_window_create", "maintenance_window_update", "maintenance_window_extend",
+  "maintenance_window_end", "maintenance_window_cancel", "special_badge_auto_grant", "special_badge_promo_grant", "server_owner_delete",
+  "premium_plus_config", "premium_plus_config_undo",
 ]);
 
 /**
@@ -304,9 +340,15 @@ export function secondsOf(entry) {
 
 /** Who did it, as shown: "@demir", or the agent. */
 export function actorName(entry, systemLabel = null) {
-  if (systemLabel && !entry?.actorId && entry?.actorUsername === "system") return systemLabel;
+  if (systemLabel && isSystemEntry(entry)) return systemLabel;
   if (entry?.action === "agent_run" || entry?.action === "agent_tool") return handle(entry.actorUsername || "?");
   return entry?.actorUsername ? handle(entry.actorUsername) : "?";
+}
+
+/** Written by the app itself (automatic badge, scheduler): no admin behind it. */
+export function isSystemEntry(entry) {
+  if (!entry || entry.action === "agent_run" || entry.action === "agent_tool") return false;
+  return !entry.actorId && (!entry.actorUsername || entry.actorUsername === "system");
 }
 
 /**
@@ -320,6 +362,9 @@ export function targetOf(entry, users = {}, servers = {}) {
   if (uid && users[uid]) return { kind: "user", label: handle(users[uid].username), userId: uid };
   const sid = t.split("/")[0];
   if (/^server_/.test(entry.action || "") && servers[sid]) return { kind: "server", label: servers[sid].name || sid, serverId: sid };
+  // A deleted server keeps its name in the deletion log.
+  if (/^server_/.test(entry.action || "") && entry.meta?.serverName && /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(sid)) return { kind: "server", label: String(entry.meta.serverName), serverId: sid };
+  if (/^promo_code_/.test(entry.action || "") && entry.meta?.promoName) return { kind: "text", label: String(entry.meta.promoName) };
   if (entry.targetUsername) return { kind: "user", label: handle(entry.targetUsername), userId: uid || null };
   if (/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(t)) return { kind: "text", label: `${t.slice(0, 8)}…` };
   return { kind: "text", label: t.length > 48 ? `${t.slice(0, 47)}…` : t };
@@ -332,7 +377,7 @@ export const TR_CASE = {
   purge_user_messages: "gen", user_delete: "gen", remove_admin: "gen", admin_permissions: "gen", user_lens: "gen", data_export: "gen",
   revoke_sessions: "gen", revoke_session: "gen", wallet_freeze: "gen", wallet_unfreeze: "gen", credits_update: "gen", credits_reset: "gen",
   premium_extend: "gen", premium_cancel: "gen", special_badge_revoke: "gen", appeal_accept: "gen", appeal_reject: "gen", audit_suspend_request: "gen",
-  descoin_grant: "dat", shop_gift: "dat", shop_gift_undo: "dat", premium_grant: "dat", special_badge_grant: "dat",
+  descoin_grant: "dat", shop_gift: "dat", shop_gift_undo: "dat", premium_grant: "dat", special_badge_grant: "dat", special_badge_auto_grant: "dat",
 };
 
 /**
@@ -790,4 +835,61 @@ export function reviewChoices(anomaly, { canUndo = true } = {}) {
   if (canUndo && ["ban", "timeout", "wallet_freeze", "access_ban", "premium_grant", "special_badge_grant"].includes(anomaly?.action)) out.push({ id: "undo" });
   if (anomaly?.section && anomaly?.actor && !anomaly.actor.owner) out.push({ id: "suspend" });
   return out;
+}
+
+/* ------------------------------------------------------------------ */
+/* one target's history + hash chain (Dec 2026)                        */
+/* ------------------------------------------------------------------ */
+
+const HISTORY_TARGET_RE = /^[A-Za-z0-9._:@/-]{1,200}$/;
+
+/**
+ * What "Tüm geçmiş" opens for an entry: the user id, the server id, or the plain target
+ * (a promo code id, a maintenance window id). Agent runs and empty targets have none.
+ * @returns {{id: string, kind: "user"|"server"|"text"}|null}
+ */
+export function historyTarget(entry, users = {}, servers = {}) {
+  if (!entry || entry.action === "agent_run" || entry.action === "agent_tool") return null;
+  const tgt = targetOf(entry, users, servers);
+  if (tgt.kind === "user" && tgt.userId) return { id: String(tgt.userId), kind: "user" };
+  if (tgt.kind === "server" && tgt.serverId) return { id: String(tgt.serverId), kind: "server" };
+  const raw = String(entry.target ?? "").trim();
+  if (!raw || raw === "true" || raw === "false" || !HISTORY_TARGET_RE.test(raw)) return null;
+  // "<serverId>/<channelId>" belongs to the server.
+  const head = raw.split("/")[0];
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(head)) return { id: head, kind: /^server_/.test(entry.action || "") ? "server" : "text" };
+  return { id: raw, kind: "text" };
+}
+
+/** Category chips of the history header, biggest first (only categories that occur). */
+export function historyCategories(byCategory = {}) {
+  return CATEGORIES.map((c) => ({ id: c, n: Number(byCategory?.[c]) || 0 }))
+    .filter((x) => x.n > 0)
+    .sort((a, b) => b.n - a.n);
+}
+
+/**
+ * The "Zincir doğrulama" result as a tone + message key.
+ * Server shape: backend lib/adminAuditStore.js verifyChain().
+ * @returns {{state: "notReady"|"unavailable"|"notStarted"|"ok"|"broken", tone: string, key: string, vars: object, warnUnchained: boolean}}
+ */
+export function chainView(result) {
+  const r = result || {};
+  if (r.ready === false) {
+    const unavailable = r.reason === "unavailable";
+    return { state: unavailable ? "unavailable" : "notReady", tone: unavailable ? "amber" : "gray", key: unavailable ? "auditLog.chain.unavailable" : "auditLog.chain.notReady", vars: {}, warnUnchained: false };
+  }
+  const checked = Number(r.checked) || 0;
+  const chained = Number(r.chained) || 0;
+  const warnUnchained = Number(r.unchainedRecent) > 0;
+  if (!r.started || !chained) return { state: "notStarted", tone: "gray", key: "auditLog.chain.notStarted", vars: { n: checked }, warnUnchained: false };
+  if (r.ok) return { state: "ok", tone: warnUnchained ? "amber" : "green", key: "auditLog.chain.ok", vars: { n: chained }, warnUnchained };
+  const first = (r.broken || [])[0] || {};
+  return {
+    state: "broken",
+    tone: "red",
+    key: "auditLog.chain.broken",
+    vars: { n: Number(r.brokenCount) || (r.broken || []).length || 1, position: Number(first.position) || 0 },
+    warnUnchained,
+  };
 }

@@ -1,13 +1,13 @@
 "use strict";
 
 /**
- * profile_aura set pieces: one card atmosphere per Market 2.0 set (16), so a
+ * profile_aura set pieces: one card atmosphere per Market 2.0 set (24), so a
  * set also dresses the profile card, not only the avatar. Same render spec as
  * ./aura.js (bloom, inner, rim, fx; the corner art is in ./aura-set-art.js),
  * drawn from the set palette [deep, mid, bright, light] and the set's motif.
  *
- * Rarity follows the set: epic in the legendary sets, legendary in the four
- * mythic sets (Kuzey Işığı, Fırtına Çekirdeği, Lav Akışı, Yıldız Tozu).
+ * Rarity follows the set: epic in the legendary sets, legendary in the six
+ * mythic sets (Kuzey Işığı, Fırtına Çekirdeği, Lav Akışı, Yıldız Tozu, Derin Işıltı, Piksel Kale).
  * Price (set piece rule, catalogQuality.selftest.cjs): an epic aura costs the
  * set's voice tile + 20, a legendary one the voice tile + 140, so it always
  * sits between the set's chat bubble and its profile effect and inside
@@ -149,6 +149,72 @@ const SET_AURA = [
     bloom: bloom("#c6b7ff", "#2b1f6e", 1.08), inner: inner.all("#2b1f6e", 0.4),
     rim: rim.conic("#2b1f6e, #c6b7ff 14%, #ffe9a8 20%, #c6b7ff 26%, #2b1f6e 48%, #c6b7ff 70%, #ffe9a8 76%, #2b1f6e 90%"), rimW: 2,
     fx: { kind: "sheen", bg: `radial-gradient(circle at 90% 18%, #ffffff 0 1.6px, ${rgba("#ffe9a8", 0.95)} 2.6px, ${rgba("#ffe9a8", 0.3)} 6px, transparent 12px), radial-gradient(52% 3% at 52% 18%, ${rgba("#ffe9a8", 0.55)}, ${rgba("#c6b7ff", 0.16)} 62%, transparent 100%), radial-gradient(44% 9% at 56% 19%, ${rgba("#c6b7ff", 0.16)}, transparent 70%), ${spots([[30, 22, 0.8, "#ffe9a8"], [46, 15, 0.7, "#e6dcff"], [62, 24, 0.8, "#ffe9a8"]])}`, anim: "s2au-sheen 7s cubic-bezier(.4,0,.2,1) infinite" },
+  },
+  // Set themes 17-24 (December 2026). Derin Işıltı and Piksel Kale have a mythic frame, so their
+  // auras are legendary (voice tile + 140); the rest are epic (voice tile + 20).
+  {
+    slug: "derin-plankton", set: "derin-isilti", rarity: "legendary", price: 830,
+    name: "Plankton Bulutu|Plankton Cloud|Planktonwolke|Nube de plancton|Nuage de plancton|Nuvem de plâncton|Облако планктона",
+    desc: "Köşelerde denizanaları süzülür, kartın içinde camgöbeği ve pembe plankton yanıp söner.|Jellyfish drift in the corners while cyan and pink plankton blink through the card.|In den Ecken treiben Quallen, cyanfarbenes und rosa Plankton blinkt durch die Karte.|Medusas flotan en las esquinas y plancton cian y rosa parpadea por la tarjeta.|Des méduses dérivent aux coins, un plancton cyan et rose clignote dans la carte.|Águas-vivas flutuam nos cantos e plâncton ciano e rosa pisca pelo cartão.|В углах плывут медузы, по карточке мигает голубой и розовый планктон.",
+    bloom: bloom("#2ff5e6", "#ff3fd8", 1.06), inner: inner.all("#0e4f5a", 0.42),
+    rim: rim.conic("#0e4f5a, #2ff5e6 12%, #b8fff8 20%, #2ff5e6 28%, #0e4f5a 44%, #ff3fd8 58%, #ffb8f0 64%, #ff3fd8 70%, #0e4f5a 86%"), rimW: 2, rimAnim: "s2fx-breathe 4.6s ease-in-out infinite",
+    fx: fx.motes(spots([[20, 10, 1.4, "#2ff5e6"], [36, 6, 0.9, "#b8fff8"], [62, 12, 1.2, "#ff8ae6"], [94, 34, 1.3, "#2ff5e6"], [96, 58, 1, "#ff8ae6"], [5, 46, 1.2, "#2ff5e6"], [4, 72, 0.9, "#ff8ae6"], [28, 92, 1.4, "#2ff5e6"], [52, 96, 1, "#b8fff8"], [72, 92, 1.3, "#ff8ae6"], [16, 30, 0.8, "#b8fff8"], [84, 76, 0.9, "#2ff5e6"], [46, 24, 0.7, "#ff8ae6"]]), 3.2),
+  },
+  {
+    slug: "kapadokya-pus", set: "kapadokya-safagi", rarity: "epic", price: 680,
+    name: "Şafak Pusu|Dawn Haze|Morgendunst|Bruma del alba|Brume de l'aube|Névoa da aurora|Рассветная дымка",
+    desc: "Köşede balonlar sabah güneşine yükselir, şeftali bir pus kartın üstünde nefes alır.|Balloons rise toward the morning sun in the corner while a peach haze breathes over the card.|In der Ecke steigen Ballons zur Morgensonne, ein Pfirsichdunst atmet über der Karte.|Globos suben hacia el sol de la mañana y una bruma melocotón respira sobre la tarjeta.|Des montgolfières montent vers le soleil du matin, une brume pêche respire sur la carte.|Balões sobem rumo ao sol da manhã e uma névoa pêssego respira sobre o cartão.|В углу шары поднимаются к утреннему солнцу, над карточкой дышит персиковая дымка.",
+    bloom: bloom("#ffb38a", "#c0607a"), inner: inner.top("#ffb38a", 0.32),
+    rim: rim.conic("#c0607a, #ffe4cc 14%, #ffb38a 26%, #c0607a 46%, #ffb38a 64%, #ffe4cc 78%, #c0607a 92%"),
+    fx: fx.corner(`radial-gradient(52% 40% at 86% 10%, ${rgba("#ffe4cc", 0.34)}, ${rgba("#ffb38a", 0.14)} 50%, transparent 76%), radial-gradient(90% 26% at 50% 104%, ${rgba("#c0607a", 0.2)}, transparent 70%)`, "86% 10%", 6),
+  },
+  {
+    slug: "kar-fener-halesi", set: "kar-feneri", rarity: "epic", price: 670,
+    name: "Fener Hâlesi|Lantern Halo|Laternenhof|Halo de farol|Halo de lanterne|Halo de lanterna|Ореол фонаря",
+    desc: "Çam dalından sıcak bir fener sarkar, ışığı kartın köşesine yayılır; çevrede kar pırıltıları yanar.|A warm lantern hangs from a pine sprig and its light spreads over the corner while snow glints around it.|An einem Kiefernzweig hängt eine warme Laterne, ihr Licht füllt die Ecke, ringsum glitzert Schnee.|Un farol cálido cuelga de una rama de pino, su luz llena la esquina y la nieve destella alrededor.|Une lanterne chaude pend d'une branche de sapin, sa lumière gagne le coin et la neige scintille.|Uma lanterna quente pende de um ramo de pinheiro, a luz enche o canto e a neve cintila ao redor.|С сосновой ветки свисает тёплый фонарь, свет заливает угол, вокруг искрится снег.",
+    bloom: bloom("#ffb54a", "#b3263a"), inner: inner.top("#ffb54a", 0.28),
+    rim: rim.conic("#0f2a22, #ffb54a 10%, #fff6ea 18%, #ffb54a 26%, #1f5a44 42%, #b3263a 58%, #ffb54a 72%, #1f5a44 88%, #0f2a22"),
+    fx: fx.corner(`radial-gradient(40% 34% at 14% 22%, ${rgba("#ffd27a", 0.4)}, ${rgba("#ffb54a", 0.14)} 50%, transparent 76%), radial-gradient(40% 34% at 86% 22%, ${rgba("#ffd27a", 0.32)}, transparent 72%), ${spots([[40, 40, 0.8, "#fff6ea"], [60, 54, 0.7, "#fff6ea"], [30, 70, 0.8, "#fff6ea"], [76, 66, 0.7, "#fff6ea"]])}`, "14% 22%", 3.8),
+  },
+  {
+    slug: "kiraz-yagmuru", set: "kiraz-alacasi", rarity: "epic", price: 700,
+    name: "Kiraz Yağmuru|Cherry Rain|Kirschregen|Lluvia de cerezos|Pluie de cerisiers|Chuva de cerejeira|Вишнёвый дождь",
+    desc: "Köşelerden çiçekli kiraz dalları uzanır, kartın içinde pembe yapraklar parlayıp söner.|Blossoming cherry branches reach in from the corners and pink petals glow and fade across the card.|Aus den Ecken ragen blühende Kirschzweige, rosa Blütenblätter leuchten auf und verblassen.|Ramas de cerezo en flor asoman por las esquinas y pétalos rosas brillan y se apagan.|Des branches de cerisier en fleur sortent des coins, des pétales roses brillent puis s'éteignent.|Galhos de cerejeira em flor surgem nos cantos e pétalas rosa brilham e se apagam.|Из углов тянутся цветущие ветви вишни, по карточке мерцают розовые лепестки.",
+    bloom: bloom("#f49ac1", "#7a2e62"), inner: inner.top("#f49ac1", 0.26),
+    rim: rim.conic("#7a2e62, #fff0e0 12%, #f49ac1 24%, #7a2e62 44%, #f49ac1 64%, #fff0e0 76%, #7a2e62 92%"),
+    fx: fx.motes(spots([[30, 8, 1.6, "#ffd0e2"], [48, 14, 1.1, "#fff0e0"], [64, 6, 1.4, "#f49ac1"], [92, 26, 1.3, "#ffd0e2"], [8, 40, 1.4, "#f49ac1"], [94, 70, 1.6, "#ffd0e2"], [76, 88, 1.2, "#fff0e0"], [56, 94, 1.4, "#f49ac1"], [20, 62, 1, "#fff0e0"], [70, 46, 0.9, "#ffd0e2"]]), 3),
+  },
+  {
+    slug: "lale-sir", set: "lale-cini", rarity: "epic", price: 690,
+    name: "Sır Işıltısı|Glaze Gleam|Glasurschimmer|Brillo de esmalte|Reflet d'émail|Brilho de esmalte|Блеск глазури",
+    desc: "Köşelerde kırmızı laleli çini motifleri durur, kartın üstünden kobalt sırrın parıltısı geçer.|Tile motifs with red tulips sit in the corners while the gleam of a cobalt glaze passes over the card.|In den Ecken stehen Fliesenmotive mit roten Tulpen, der Glanz einer Kobaltglasur zieht über die Karte.|En las esquinas hay motivos de azulejo con tulipanes rojos y el brillo de un esmalte cobalto cruza la tarjeta.|Des motifs de carreaux aux tulipes rouges ornent les coins, le reflet d'un émail cobalt traverse la carte.|Motivos de azulejo com tulipas vermelhas ficam nos cantos e o brilho de um esmalte cobalto cruza o cartão.|В углах изразцы с красными тюльпанами, по карточке скользит блеск кобальтовой глазури.",
+    bloom: bloom("#2ab3b0", "#1f52b8"), inner: inner.all("#1f52b8", 0.32),
+    rim: rim.conic("#0e1d4a, #1f52b8 10%, #fbf5e6 18%, #2ab3b0 26%, #1f52b8 40%, #e2452f 50%, #1f52b8 60%, #fbf5e6 74%, #2ab3b0 84%, #0e1d4a"), rimW: 2,
+    fx: { kind: "sheen", bg: `linear-gradient(104deg, transparent 0%, ${rgba("#fbf5e6", 0)} 30%, ${rgba("#d8ecff", 0.14)} 44%, ${rgba("#fbf5e6", 0.22)} 50%, ${rgba("#d8ecff", 0.14)} 56%, ${rgba("#fbf5e6", 0)} 70%, transparent)`, anim: "s2au-sheen 8s cubic-bezier(.4,0,.2,1) infinite" },
+  },
+  {
+    slug: "neon-gunbatimi", set: "neon-sahil", rarity: "epic", price: 720,
+    name: "Gün Batımı Pusu|Sunset Haze|Abenddunst|Bruma del ocaso|Brume du couchant|Névoa do pôr do sol|Закатная дымка",
+    desc: "Köşede çizgili bir güneş palmiyenin ardında batar, kartın altında pembe turuncu bir pus nefes alır.|A striped sun sets behind a palm in the corner while a pink and orange haze breathes along the bottom.|In der Ecke geht hinter einer Palme eine gestreifte Sonne unter, unten atmet ein rosa-oranger Dunst.|Un sol a rayas se pone tras una palmera y abajo respira una bruma rosa y naranja.|Un soleil rayé se couche derrière un palmier, une brume rose et orange respire en bas.|Um sol listrado se põe atrás de uma palmeira e uma névoa rosa e laranja respira embaixo.|В углу за пальмой садится полосатое солнце, внизу дышит розово-оранжевая дымка.",
+    bloom: [`0 0 0 1px ${rgba("#4ff0d8", 0.5)}`, `0 0 22px -2px ${rgba("#e8407a", 0.48)}`, `0 26px 70px -22px ${rgba("#ff9a3c", 0.56)}`, `-18px -14px 48px -24px ${rgba("#4ff0d8", 0.4)}`, DEPTH], inner: inner.bottom("#ff9a3c", 0.38),
+    rim: rim.conic("#1c0b33, #e8407a 12%, #ff9a3c 22%, #ffcf6a 28%, #e8407a 40%, #1c0b33 52%, #4ff0d8 66%, #b8fff4 72%, #4ff0d8 78%, #1c0b33 92%"), rimW: 2,
+    fx: fx.corner(`radial-gradient(60% 36% at 20% 104%, ${rgba("#ff9a3c", 0.4)}, ${rgba("#e8407a", 0.18)} 50%, transparent 76%), radial-gradient(90% 20% at 50% 106%, ${rgba("#e8407a", 0.26)}, transparent 70%)`, "20% 100%", 5.4),
+  },
+  {
+    slug: "piksel-mesale", set: "piksel-kale", rarity: "legendary", price: 820,
+    name: "Meşale Işıltısı|Torch Glow|Fackelschein|Brillo de antorcha|Lueur de torche|Brilho de tocha|Свет факела",
+    desc: "Köşelerde piksel meşaleler yanar, kenar boyunca kireç yeşili ve altın pikseller kıvılcım gibi yanıp söner.|Pixel torches burn in the corners while lime and gold pixels spark on and off along the edge.|In den Ecken brennen Pixelfackeln, limettengrüne und goldene Pixel funken an der Kante.|Antorchas de píxeles arden en las esquinas y píxeles lima y dorados chispean en el borde.|Des torches pixel brûlent aux coins, des pixels citron vert et or crépitent le long du bord.|Tochas de pixels queimam nos cantos e pixels lima e dourados faíscam na borda.|В углах горят пиксельные факелы, по краю вспыхивают лаймовые и золотые пиксели.",
+    bloom: bloom("#a6f23a", "#5b2bb0", 1.06), inner: inner.all("#5b2bb0", 0.36),
+    rim: rim.conic("#5b2bb0 0 10%, #ffcf4a 10% 14%, #5b2bb0 14% 30%, #a6f23a 30% 34%, #3a1f7a 34% 52%, #ffcf4a 52% 56%, #5b2bb0 56% 72%, #a6f23a 72% 76%, #3a1f7a 76% 100%"), rimW: 2, rimAnim: "s2fx-flicker 6.5s linear infinite",
+    fx: { kind: "fill", bg: ["8% 30%", "26% 6%", "48% 94%", "70% 8%", "94% 44%", "88% 90%", "6% 74%", "56% 22%", "34% 80%"].map((p, i) => `radial-gradient(circle at ${p}, ${rgba(i % 2 ? "#ffcf4a" : "#a6f23a", 0.95)} 0 1.6px, transparent 1.7px)`).join(", "), anim: "s2fx-twinkle 1.8s steps(2, end) infinite" },
+  },
+  {
+    slug: "saat-cark", set: "saat-dislisi", rarity: "epic", price: 680,
+    name: "Çark Işığı|Gear Light|Zahnradlicht|Luz de engranaje|Lumière d'engrenage|Luz de engrenagem|Свет шестерён",
+    desc: "Köşelerde pirinç çarklar birbirine geçer, kartın üstünden sıcak bir pirinç parıltısı geçer.|Brass gears mesh in the corners while a warm brass gleam passes over the card.|In den Ecken greifen Messingzahnräder ineinander, ein warmer Messingglanz zieht über die Karte.|Engranajes de latón encajan en las esquinas y un brillo cálido de latón cruza la tarjeta.|Des engrenages de laiton s'emboîtent aux coins, un reflet de laiton chaud traverse la carte.|Engrenagens de latão se encaixam nos cantos e um brilho quente de latão cruza o cartão.|В углах сцепляются латунные шестерни, по карточке скользит тёплый латунный блеск.",
+    bloom: bloom("#d9a441", "#1f6f66"), inner: inner.bottom("#1f6f66", 0.34),
+    rim: rim.conic("#1f6f66, #ffe6b0 10%, #d9a441 22%, #6b4a14 40%, #d9a441 58%, #ffe6b0 70%, #1f6f66 86%"), rimW: 2,
+    fx: fx.sheen("#d9a441", 9, 0.16),
   },
 ];
 

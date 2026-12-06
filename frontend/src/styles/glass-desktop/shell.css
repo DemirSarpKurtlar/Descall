@@ -127,11 +127,14 @@ html.glass-desktop .sidebar-secondary {
   box-shadow: 0 18px 48px rgba(0, 0, 0, 0.40), 0 2px 8px rgba(0, 0, 0, 0.22);
 }
 
+/* Owner (Dec 2026): as roomy as Discord's member list; grows with the window, names stop
+   cutting at a few letters. 1280 px -> 264, 1600 -> 288, 1920 and up -> 320. */
 html.glass-desktop .members-panel,
 html.glass-desktop .chat-panel-shell.is-members-docked > .members-panel {
-  flex-basis: 256px;
-  width: 256px;
+  flex-basis: var(--members-panel-w);
+  width: var(--members-panel-w);
 }
+html.glass-desktop { --members-panel-w: clamp(264px, 18vw, 320px); }
 
 @media (max-width: 1024px) {
   html.glass-desktop {
@@ -232,6 +235,33 @@ html.glass-desktop .members-panel > * {
   z-index: 1;
 }
 
+/* Voice room fix (Dec 2026, owner report "the room fills only the top 3/4, a dark slab
+   under it"). The rule above makes .members-panel position: relative for its rim and
+   sheen. Docked, that is right (a flex row item). But when the shell stops being docked
+   while the panel is still mounted (its framer exit fade, e.g. text channel with the
+   list open -> voice room, which keeps its own local choice), the shell is a column
+   flex box again and a relative panel became a 264 px row UNDER the main panel: the
+   room shrank to ~72 % of the height and the slot showed through below it as a darker
+   slab with a hard edge, the fading list itself nearly invisible. Undocked the panel
+   is an overlay again (the base app-layout rule), so it fades out in place. The phone
+   sheet keeps mobile.css (position: fixed !important). voiceRoomLayout.selftest.mjs */
+html.glass-desktop .chat-panel-shell:not(.is-members-docked) > .members-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  height: auto;
+}
+
+/* Voice room fix (Dec 2026): the slot's inner sheen (::after above, inset 10px 12px
+   24px -16px white) lights the left and top inner edge. Over chat it hides in the
+   content, but the voice room is one even surface, so it read as a lighter vertical
+   strip along the panel's left edge. The room keeps the rim (::before), not the sheen.
+   A docked shell already drops both. voiceRoomLayout.selftest.mjs */
+html.glass-desktop .app-main-slot:has(.server-voice-room)::after {
+  content: none;
+}
+
 html.glass-desktop .app-main-slot:has(.chat-panel-shell.is-members-docked) {
   background: transparent !important;
   box-shadow: none !important;
@@ -291,11 +321,12 @@ html.glass-desktop.electron-app .panel-header {
 }
 
 /* Lite Electron only. A normal window uses the shared website rules:
-   panels at --gd-blur-panel, search at 16px, the title bar at --gd-blur.
+   panels at --gd-blur-panel, search at 16px.
    Header pills stay a rounded fill with no backdrop-filter. Putting the
    conversation pills in this list painted the DM header as a square band.
    gd-lite paints --gd-solid and clears the filter, which turned the panels
-   flat grey, so the frost is forced back on the panels and the title bar. */
+   flat grey, so the frost is forced back on the panels. The title bar is not
+   here: it has one opaque material in every state (styles/window-bar.css). */
 html.glass-desktop.electron-app.gd-lite .nav-rail,
 html.glass-desktop.electron-app.gd-lite .sidebar-secondary,
 html.glass-desktop.electron-app.gd-lite .app-main-slot,
@@ -305,8 +336,7 @@ html.glass-desktop.electron-app.gd-lite .members-panel,
 html.glass-desktop.electron-app.gd-lite .search-input,
 html.glass-desktop.electron-app.gd-lite .sidebar-search input,
 html.glass-desktop.electron-app.gd-lite .composer-input,
-html.glass-desktop.electron-app.gd-lite .composer-left .composer-action-btn,
-html.glass-desktop.electron-app.gd-lite .titlebar {
+html.glass-desktop.electron-app.gd-lite .composer-left .composer-action-btn {
   background: var(--gd-glass-fill) !important;
   background-color: transparent !important;
   -webkit-backdrop-filter: blur(var(--gd-blur-panel)) saturate(var(--gd-saturate)) !important;

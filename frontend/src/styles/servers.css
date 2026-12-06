@@ -2610,16 +2610,61 @@ button.member-row.server-member-row {
   box-shadow: var(--shadow-xl, 0 12px 40px rgba(0, 0, 0, 0.35));
 }
 
+/* Roles / Timeout open inline inside the member menu: a plain indented group of rows (never
+   a second glass box: the menu is the only surface), aligned with the parent's label. */
 .server-member-role-submenu {
-  margin: 2px 0 4px 8px;
-  padding: 4px;
-  border-left: 2px solid var(--border-2);
+  margin: 0 0 4px;
+  padding: 0 0 0 14px;
   display: flex;
   flex-direction: column;
   gap: 1px;
-  max-height: 180px;
+  max-height: 220px;
   overflow-y: auto;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  overscroll-behavior: contain;
 }
+.server-member-sub-toggle { position: relative; }
+.server-member-sub-caret {
+  margin-left: auto;
+  opacity: 0.6;
+  transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.server-member-sub-toggle.is-open .server-member-sub-caret { transform: rotate(180deg); }
+.server-member-sub-toggle.is-open { background: rgba(255, 255, 255, 0.06); }
+.server-member-menu .server-member-sub-item {
+  min-height: 32px;
+  font-size: var(--fs-13);
+  font-weight: 500;
+}
+/* The glass menu button rule (community.css) outranks the plain sub-item rule. */
+html.glass-desktop .server-member-menu button.server-member-sub-item {
+  min-height: 32px;
+  font-size: var(--fs-13);
+  font-weight: 500;
+}
+.server-member-sub-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.server-member-sub-check {
+  flex: none;
+  margin-left: auto;
+  width: 18px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.22);
+}
+.server-member-sub-check.is-on {
+  background: var(--primary, #587af5);
+  box-shadow: none;
+  color: #fff;
+}
+.server-member-menu button:focus:not(:focus-visible) { outline: none; box-shadow: none; }
+html[data-theme="light"] .server-member-sub-toggle.is-open { background: rgba(0, 0, 0, 0.05); }
+html[data-theme="light"] .server-member-sub-check { box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, 0.22); }
+@media (prefers-reduced-motion: reduce) { .server-member-sub-caret { transition: none; } }
 
 .server-nickname-modal {
   width: min(440px, 100%);
@@ -5526,3 +5571,166 @@ html.glass-ui .app-root.g-shell.in-conversation .server-voice-room-head .server-
   margin-left: 0;
   justify-content: center;
 }
+
+/* Server lock on the dock mic / headphones (moderator mute / deafen, AFK, no SPEAK):
+   stronger red + a lock badge; the button never flips while it is held. */
+.server-voice-dock-btn.is-locked {
+  position: relative;
+  background: color-mix(in srgb, var(--danger) 30%, transparent);
+  color: var(--danger-text);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger) 55%, transparent);
+  cursor: not-allowed;
+}
+.server-voice-dock-lock {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  width: 15px;
+  height: 15px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--danger);
+  color: #fff;
+  pointer-events: none;
+}
+.server-voice-dock-lock svg { color: #fff; }
+.server-voice-flag.is-deaf.is-server {
+  padding: 1px 3px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--danger) 24%, transparent);
+  color: var(--danger-text);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--danger) 45%, transparent);
+}
+
+/* Voice member menu: Server mute / Server deafen are check items (ticked while on). */
+.server-voice-menu-check-label { flex: 1 1 auto; min-width: 0; text-align: start; }
+.server-voice-menu-tick { flex: none; margin-inline-start: auto; color: var(--danger-text); }
+
+/* ---- Voice channel rows, draft C (Dec 2026, owner pick: docs/design/voice-row) ----
+   The channel row carries the faces in the room; each member row is avatar, name, then a
+   wave for the speaker or round state dots, and the more button on hover. */
+.server-channel-row .server-voice-stack {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  padding-left: 6px;
+}
+.server-voice-stack .server-voice-stack-avatar {
+  margin-left: -6px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--surface-1, #1e2029);
+}
+.server-voice-stack .server-voice-stack-avatar:first-child { margin-left: 0; }
+.server-voice-stack .server-voice-count {
+  margin-left: 4px;
+  padding: 1px 6px;
+}
+
+.server-voice-user-list { padding-left: 22px; }
+.server-voice-user {
+  min-height: 34px;
+  gap: 10px;
+  padding: 0 8px;
+  border-radius: var(--r-md, 10px);
+}
+.server-voice-user .server-voice-user-avatar-shell {
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  margin: 0;
+}
+.server-voice-user-name { font-weight: 600; }
+.server-voice-user.is-speaking { background: transparent; }
+
+/* The wave replaces the avatar ring in the list. */
+.server-voice-user .server-voice-speak-ring { display: none; }
+.server-voice-user.is-speaking .ui-avatar-inner { box-shadow: none; }
+
+.server-voice-eq {
+  flex: none;
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  width: 14px;
+  height: 12px;
+}
+.server-voice-eq i {
+  display: block;
+  width: 3px;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--speaking, #3ecf8e);
+  transform-origin: bottom;
+  animation: server-voice-eq 0.9s ease-in-out infinite;
+}
+.server-voice-eq i:nth-child(1) { transform: scaleY(0.5); animation-delay: -0.3s; }
+.server-voice-eq i:nth-child(2) { animation-delay: -0.6s; }
+.server-voice-eq i:nth-child(3) { transform: scaleY(0.66); }
+.server-voice-user.is-priority-speaker .server-voice-eq i { background: var(--warning, #f0b232); }
+@keyframes server-voice-eq {
+  0%, 100% { transform: scaleY(0.45); }
+  50% { transform: scaleY(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .server-voice-eq i { animation: none; }
+}
+
+.server-voice-dots {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.server-voice-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-2, rgba(235, 238, 250, 0.72));
+}
+.server-voice-dot.is-off {
+  background: color-mix(in srgb, var(--danger, #f2555a) 18%, transparent);
+  color: var(--danger-text, #ff8b8f);
+}
+.server-voice-dot .server-voice-user-mic,
+.server-voice-dot .server-voice-user-deafen,
+.server-voice-dot .server-voice-user-cam {
+  color: inherit;
+  opacity: 1;
+}
+.server-voice-dots .server-voice-user-live {
+  padding: 0 6px;
+  line-height: 20px;
+  height: 20px;
+  border-radius: var(--r-pill, 999px);
+}
+
+.server-voice-user .server-voice-eq,
+.server-voice-user .server-voice-dots { margin-left: auto; }
+
+/* More: a rounded square that shows on hover / focus (draft C), over the right edge
+   where the state dots were, so the dots keep that edge at rest. */
+.server-voice-user .server-voice-user-more {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  margin: 0;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text-1);
+}
+.server-voice-user:hover .server-voice-dots,
+.server-voice-user:focus-within .server-voice-dots,
+.server-voice-user:hover .server-voice-eq,
+.server-voice-user:focus-within .server-voice-eq {
+  display: none;
+}
+
+html[data-theme="light"] .server-voice-dot { background: rgba(0, 0, 0, 0.06); }
+html[data-theme="light"] .server-voice-user .server-voice-user-more { background: rgba(0, 0, 0, 0.07); }
+html[data-theme="light"] .server-voice-stack .server-voice-stack-avatar { box-shadow: 0 0 0 2px #fff; }

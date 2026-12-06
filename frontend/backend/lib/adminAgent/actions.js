@@ -221,6 +221,7 @@ const HANDLERS = {
     for (const s of sessions) if (s?.id) state.revokedSessionIds.add(s.id);
     const { error } = await d.db.from("users").update({ active_sessions: [] }).eq("id", id);
     if (error) throw error;
+    require("../pushSessionTokens").dropForSessionsLater(id, sessions.map((s) => s?.id).filter(Boolean));
     await d.adminSockets.kickUser(ctx.io, {
       actorId: ctx.actor.id,
       actorUsername: ctx.actor.username,

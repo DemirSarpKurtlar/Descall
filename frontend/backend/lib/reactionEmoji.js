@@ -7,9 +7,11 @@
  * refused; they used to be stored and broadcast as "reactions".
  */
 
-const MAX_REACTION_LENGTH = 64;
+const MAX_REACTION_LENGTH = 80;
 const MAX_DISTINCT_REACTIONS = 20;
-const CUSTOM_RE = /^<a?:[A-Za-z0-9_]{1,32}:\d{1,25}>$/;
+// Server emoji ids are uuids (lib/serverExpressions); the digit form stays for old rows.
+const CUSTOM_RE = /^<a?:[A-Za-z0-9_]{1,32}:(?:\d{1,25}|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})>$/;
+const SERVER_EMOJI_RE = /^<(a?):([A-Za-z0-9_]{2,32}):([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})>$/;
 const EMOJI_PART_RE = /\p{Extended_Pictographic}|\p{Regional_Indicator}|⃣/u;
 const ALLOWED_CHARS_RE = /^(?:\p{Extended_Pictographic}|\p{Emoji_Component}|\p{Emoji_Modifier}|\p{Emoji_Presentation}|[‍︎️⃣\u{E0020}-\u{E007F}])+$/u;
 
@@ -33,4 +35,10 @@ function isValidReactionEmoji(value) {
   return graphemeCount(value) === 1;
 }
 
-module.exports = { isValidReactionEmoji, MAX_REACTION_LENGTH, MAX_DISTINCT_REACTIONS };
+/** { animated, name, id } when the reaction is a server emoji token, else null. */
+function serverEmojiOfReaction(value) {
+  const m = typeof value === "string" ? SERVER_EMOJI_RE.exec(value) : null;
+  return m ? { animated: m[1] === "a", name: m[2], id: m[3].toLowerCase() } : null;
+}
+
+module.exports = { isValidReactionEmoji, serverEmojiOfReaction, MAX_REACTION_LENGTH, MAX_DISTINCT_REACTIONS };

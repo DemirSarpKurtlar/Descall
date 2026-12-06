@@ -291,6 +291,15 @@ export function actionAllowed(id, { can = () => true, owner = false } = {}) {
 }
 
 /**
+ * Raporlar: ban / timeout from a report. The server asks for "reports" (to open the
+ * queue) AND "moderation" (the same section as a direct ban), so the buttons follow both.
+ */
+export function reportSanctionsAllowed(ctx = {}) {
+  const can = typeof ctx.can === "function" ? ctx.can : () => true;
+  return Boolean(can("reports")) && actionAllowed("ban", ctx) && actionAllowed("timeout", ctx);
+}
+
+/**
  * "Daha fazla" menu, in order; sections separated by "sep".
  * @param {{can?: (s: string) => boolean, owner?: boolean, identity?: object, moderation?: object}} ctx
  */

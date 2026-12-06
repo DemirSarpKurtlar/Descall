@@ -60,13 +60,20 @@ impl<R: Runtime> descall_capture::host::HostSink for TauriSink<R> {
     }
 }
 
-/// get-screen-sources: `SourceInfo[]` (Electron id shape, thumbnails and app icons).
+/// get-screen-sources: `SourceInfo[]` (Electron id shape, app icons; thumbnails only when
+/// asked). The page's picker asks without thumbnails and fills its tiles through
+/// screen_thumbnails, so it opens at once. The picker opening also starts the next share's
+/// slow parts (ShareHost::warm: capture helper, D3D device, borderless access).
 #[tauri::command]
 pub async fn screen_sources<R: Runtime>(app: AppHandle<R>, thumbnails: Option<bool>) -> Result<Value, String> {
     #[cfg(windows)]
     {
         let with_thumbs = thumbnails.unwrap_or(false);
-        let list = with_host(&app, move |h| h.thumbs.sources(with_thumbs)).await?;
+        let list = with_host(&app, move |h| {
+            h.warm();
+            h.thumbs.sources(with_thumbs)
+        })
+        .await?;
         serde_json::to_value(list).map_err(|e| e.to_string())
     }
     #[cfg(not(windows))]

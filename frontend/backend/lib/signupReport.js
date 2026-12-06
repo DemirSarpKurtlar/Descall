@@ -556,7 +556,13 @@ async function notifyTeamNewSignup(opts = {}) {
     const context =
       opts.context ||
       (await loadSignupContext({ userId: opts.user?.id, ip: clientIp(opts.req), visitorKey: opts.visitorKey }).catch(() => ({})));
-    const { subject, text, html } = buildSignupReport({ ...opts, context });
+    const { subject, text, html, model } = buildSignupReport({ ...opts, context });
+    // Yönetici bildirimleri: a sign-up with a "bad" signal, and the hourly surge counter.
+    try {
+      require("./adminNotify").noteSignup(model);
+    } catch {
+      /* optional */
+    }
     const result = await sendEmail({ to, subject, text, html, replyTo: SUPPORT_EMAIL });
     if (result?.providerId) console.log("[AUTH] signup team report sent", result.providerId);
     return result;

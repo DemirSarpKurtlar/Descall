@@ -45,7 +45,8 @@ const promoRouter = require("../routes/promo");
 const emitted = [];
 const io = {
   emit: (event, payload) => emitted.push({ room: "*", event, payload }),
-  to: (room) => ({ emit: (event, payload) => emitted.push({ room, event, payload }) }),
+  // İşlem kaydı live pings (admin room) are not promo nudges.
+  to: (room) => ({ emit: (event, payload) => (event === "admin:audit" ? null : emitted.push({ room, event, payload })) }),
 };
 
 function assert(c, msg) {
@@ -104,6 +105,8 @@ async function run() {
     assert(sent.args.p.rewardAmount === 250 && sent.args.p.maxUses === 250 && sent.args.p.message === "2.14 için teşekkürler!", "cleaned input");
     const nudge = emitted.find((e) => e.event === "promo:popup");
     assert(nudge && nudge.room === "*" && JSON.stringify(nudge.payload) === JSON.stringify({ id: CODE_ID }), "broadcast nudge has no code");
+    const promoAudit = require("../runtime/sharedState").auditLog.find((e) => e.action === "promo_code_create");
+    assert(promoAudit && promoAudit.target === CODE_ID && promoAudit.meta.rewardType === "descoin", "create is in İşlem kaydı: " + JSON.stringify(promoAudit));
 
     emitted.length = 0;
     r = await call(base, "POST", "/api/admin/promo-codes", { token: admin, body: {

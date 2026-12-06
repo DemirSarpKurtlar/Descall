@@ -6,6 +6,7 @@ import { EMOJI_CATEGORIES, loadRecentEmojis, pushRecentEmoji, searchEmojis } fro
 import { framerSpring, REDUCED_MOTION_FADE, SPRINGS } from "../../lib/fluid/springs";
 import { hapticImpactLight } from "../../lib/fluid/haptics";
 import useModalFocus from "../../hooks/useModalFocus";
+import { ServerEmojiSections } from "./expressions/ExpressionPicker.jsx";
 import "./EmojiPickerSheet.css";
 
 /** Dismiss when dragged past this share of the sheet, or flicked faster than this. */
@@ -24,7 +25,7 @@ export function shouldDismissSheet(offsetY, velocityY, height) {
  * finger's velocity to the sheet spring (apple-design.md §4–5). Reduced motion
  * cross-fades instead.
  */
-export default function EmojiPickerSheet({ onPick, onClose, t = (s) => s, title }) {
+export default function EmojiPickerSheet({ onPick, onClose, t = (s) => s, title, serverId = null, serverExpressions = false }) {
   const reduce = useReducedMotion();
   const [query, setQuery] = useState("");
   const [recent, setRecent] = useState(() => loadRecentEmojis());
@@ -175,6 +176,13 @@ export default function EmojiPickerSheet({ onPick, onClose, t = (s) => s, title 
           ))}
         </div>
         <div ref={bodyRef} className="emoji-sheet-body" onScroll={onScroll}>
+          {serverExpressions ? (
+            <ServerEmojiSections
+              serverId={serverId}
+              query={query}
+              onPick={(it) => { hapticImpactLight(); onPick?.(it.token); close(); }}
+            />
+          ) : null}
           {results ? (
             <section>
               <h3 className="emoji-sheet-cat">{t("Search results")}</h3>

@@ -5,6 +5,7 @@ export const ADMIN_SHOP2_EN = {
   "view": {
     "pano": "Dashboard",
     "takvim": "Publishing calendar",
+    "sira": "Sales rotation",
     "kayit": "Audit trail"
   },
   "resetAt": "Storefront resets at 00:00 ·",
@@ -440,7 +441,8 @@ export const ADMIN_SHOP2_EN = {
       "queue_cancel": "Scheduled change cancelled",
       "event_create": "Event added to the calendar",
       "event_delete": "Event deleted",
-      "direct_sale": "{on, select, true {Put on direct sale in All items} other {Taken off direct sale in All items}} · items: {n}"
+      "direct_sale": "{on, select, true {Put on direct sale in All items} other {Taken off direct sale in All items}} · items: {n}",
+      "rotation_update": "Set rotation changed · on sale: {after}"
     }
   },
   "slots": {
@@ -859,6 +861,39 @@ export const ADMIN_SHOP2_EN = {
     "giftsUnfrozen": "Gifts are open again",
     "flagResolved": "Alert closed"
   },
+  "rot": {
+    "title": "Sales rotation",
+    "subtitle": "{per} sets are on sale at a time. The next ones come every {days} days, on Monday at 00:00 (Istanbul). Users only see the sets on sale now; this order is visible to admins only.",
+    "now": "On sale now",
+    "period": "Period {n} / {total}",
+    "until": "until {date}",
+    "daysLeft": "Days left: {d}",
+    "order": "Order",
+    "orderHint": "The first sets of the list are on sale now. Move a set up to bring it sooner.",
+    "schedule": "Schedule",
+    "preview": "Schedule after saving",
+    "cycle": "Periods in one cycle: {n}",
+    "first": "Period {n} · from {date}",
+    "later": "Later",
+    "pinned": "Every period (pinned)",
+    "skipped": "Skipped, never on sale",
+    "up": "Move {name} up",
+    "down": "Move {name} down",
+    "pin": "Pin: on sale every period",
+    "unpin": "Unpin",
+    "pinMax": "Only 1 set can be pinned",
+    "skip": "Skip: never on sale",
+    "unskip": "Put back in the rotation",
+    "default": "Default order",
+    "reset": "Discard changes",
+    "save": "Save order",
+    "saved": "Rotation saved. On sale now: {sets}",
+    "changed": "Unsaved changes",
+    "nowChanges": "Saving changes what is on sale right now: {sets}",
+    "lastBy": "Last changed {date}",
+    "never": "Default order, never changed",
+    "empty": "No sets to rotate yet"
+  },
   "err": {
     "generic": "That did not work. Try again in a moment.",
     "stepUp": "A verification code is needed",
@@ -890,7 +925,9 @@ export const ADMIN_SHOP2_EN = {
     "not_found": "Entry not found",
     "rate_limited": "Too fast; wait a moment",
     "no_items": "Choose at least one item",
-    "direct_sale_unavailable": "The database update for direct sale is not applied yet"
+    "direct_sale_unavailable": "The database update for direct sale is not applied yet",
+    "rotation_too_few": "Keep at least 2 sets in the rotation",
+    "rotation_too_many_pins": "Only 1 set can be pinned"
   },
   "directSale": {
     "open": "Direct sale in All items",

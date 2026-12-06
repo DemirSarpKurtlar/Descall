@@ -1563,7 +1563,9 @@ function createMainWindow() {
     // skips that inset and paints across the taskbar.
     ...(process.platform === 'darwin'
       ? { titleBarStyle: 'hidden', transparent: true, vibrancy: 'under-window', visualEffectState: 'active', backgroundColor: '#00000000' }
-      : { backgroundColor: '#0d0e13' }),
+      // Window base = the aurora base (#17181F, --gd-aurora-base-1 / --wb-base-1): the colour
+      // a reload, a crash reload or a resize shows before the page paints.
+      : { backgroundColor: '#17181f' }),
     ...(process.platform === 'linux' ? { transparent: true, backgroundColor: '#00000000' } : {}),
     // Do not set thickFrame:false. Electron 41 indents a maximized frameless
     // client out of the taskbar only while the window stays maximized AND

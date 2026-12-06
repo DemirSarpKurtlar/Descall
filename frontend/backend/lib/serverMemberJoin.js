@@ -183,7 +183,15 @@ async function sweepTemporaryMembers(io) {
 function startTemporaryMemberSweeper(io, { intervalMs = 5 * 60 * 1000 } = {}) {
   if (sweepTimer || !io) return;
   // Hybrid server: once per cluster, on the leader (lib/cluster/jobs.md).
-  const run = require("./cluster").leaderOnly("tempMemberSweep", () => sweepTemporaryMembers(io).catch((err) => console.warn("[ServerJoin] temp sweep error:", err?.message || err)));
+  const run = require("./cluster").leaderOnly(
+    "tempMemberSweep",
+    () =>
+      sweepTemporaryMembers(io).catch((err) => {
+        require("./opsJobs").job("tempMemberSweep").fail(err);
+        console.warn("[ServerJoin] temp sweep error:", err?.message || err);
+      }),
+    { everyMs: intervalMs }
+  );
   setTimeout(run, 30_000).unref?.();
   sweepTimer = setInterval(run, intervalMs);
   sweepTimer.unref?.();

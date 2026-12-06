@@ -502,6 +502,10 @@ struct AdminReportCaseView: View {
     @State private var busy = false
     @State private var confirmBan = false
 
+    // A ban or timeout from a report needs "moderation" as well as "reports" (server rule,
+    // lib/adminPermissions EXTRA_RULES); without it only assign and dismiss are offered.
+    private var canModerate: Bool { store.home?.adminSections?.contains("moderation") == true }
+
     private var openReports: [AdminReport] { (group.reports ?? []).filter { ($0.status ?? "open") == "open" } }
     private var latestId: String? { openReports.first?.id ?? group.reports?.first?.id }
 
@@ -536,13 +540,15 @@ struct AdminReportCaseView: View {
                     AdminActionButton(title: L.assignMe, icon: "person.fill.checkmark") {
                         act("POST", "/reports/target/\(group.targetId)/assign", ["assigneeId": "me"], close: false)
                     }
-                    AdminActionButton(title: L.timeout1h, icon: "clock.fill") {
-                        act("POST", "/reports/\(latestId)/timeout", ["presetId": "1h"])
+                    if canModerate {
+                        AdminActionButton(title: L.timeout1h, icon: "clock.fill") {
+                            act("POST", "/reports/\(latestId)/timeout", ["presetId": "1h"])
+                        }
+                        AdminActionButton(title: L.timeout24h, icon: "clock.badge.exclamationmark.fill") {
+                            act("POST", "/reports/\(latestId)/timeout", ["presetId": "24h"])
+                        }
+                        AdminActionButton(title: L.ban, icon: "nosign", destructive: true) { confirmBan = true }
                     }
-                    AdminActionButton(title: L.timeout24h, icon: "clock.badge.exclamationmark.fill") {
-                        act("POST", "/reports/\(latestId)/timeout", ["presetId": "24h"])
-                    }
-                    AdminActionButton(title: L.ban, icon: "nosign", destructive: true) { confirmBan = true }
                     AdminActionButton(title: L.dismiss, icon: "xmark.circle") { dismissAll() }
                 }
                 if busy { ProgressView() }
@@ -555,7 +561,7 @@ struct AdminReportCaseView: View {
         .disabled(busy)
         .confirmationDialog(L.banConfirm, isPresented: $confirmBan) {
             Button(L.ban, role: .destructive) {
-                if let latestId { act("POST", "/reports/\(latestId)/ban", ["presetId": "permanent"]) }
+                if let latestId, canModerate { act("POST", "/reports/\(latestId)/ban", ["presetId": "permanent"]) }
             }
             Button(L.cancel, role: .cancel) {}
         }

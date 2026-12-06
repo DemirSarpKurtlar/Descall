@@ -352,6 +352,12 @@ export async function unregisterNativePushToken(authToken) {
   await deleteServerToken(authToken, token);
 }
 
+/** This device's native push token (APNs alert on iOS, FCM on Android), for logout. */
+export function getNativePushToken() {
+  if (!pushAllowedHere()) return "";
+  return lastToken || (IS_IOS ? readStoredIosToken() : "");
+}
+
 /** This iPhone's APNs alert token (empty until registered). */
 export function getIosAlertToken() {
   if (!IS_IOS) return "";

@@ -20,10 +20,13 @@ const NUMBER_FIELDS = Object.freeze([
   "localCands", "localRelay", "remoteCands", "remoteRelay", "linkAgeS",
   // Dec 2026: candidates this side gathered (onicecandidate), next to linkFail "no-local-cands".
   "localGathered",
+  // Ses kalitesi (Dec 2026): end-of-session audio health from the last voice diagnostic
+  // snapshot: noise-suppression render underruns, round trip, uplink loss per mille.
+  "nsUnderruns", "rttMs", "lossPm",
 ]);
 const STRING_FIELDS = Object.freeze([
   "kind", "direction", "callType", "result", "platform", "pair", "path", "push", "entry", "media", "tokenError", "dropReason",
-  "linkFail",
+  "linkFail", "nsEngine", "nsEngineReason",
 ]);
 const BOOL_FIELDS = Object.freeze(["turn", "queued", "urlProbeSkipped"]);
 const TOKEN_RE = /^[a-z][a-z_-]{0,31}$/;

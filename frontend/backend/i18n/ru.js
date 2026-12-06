@@ -93,6 +93,8 @@ module.exports = {
   },
 
   push: {
+    // Yönetici bildirimleri (lib/adminNotify): backend/i18n/adminNotify.js.
+    admn: require("./adminNotify").push("ru"),
     bugHuntConfirmed: "Ошибка, о которой ты сообщил, оказалась настоящим багом. Подробности в твоём отзыве.",
     bugHuntLevelUp: "Ещё один настоящий баг! Теперь твой значок «Охотник за багами {level}».",
     bugHuntAlso: "Твоё сообщение о баге подтверждено, +{amount} DesCoin.",
@@ -133,6 +135,7 @@ module.exports = {
     nodesPcDown: "Узел ПК внезапно отключился; пользователи переходят на Render.",
     nodesKvFull: "Общая память (Key Value) заполнена на {pct} %.",
     nodesKvDown: "Общая память (Key Value) недоступна; работает один сервер.",
+    nodesKvBack: "Общая память (Key Value) снова доступна; гибридный режим восстановлен.",
     nodesRender90: "Память Render заполнена на {pct} %; увеличьте долю ПК или проверьте нагрузку.",
     nodesTest: "Тестовое уведомление: оповещения сети серверов приходят на это устройство.",
     nodesBootstrap: "Настройка ПК: секретные настройки получены. Если это были не вы, сразу отзовите ключ узла.",

@@ -57,6 +57,8 @@
     "micOn": "Mikrofonu aç",
     "deafen": "Sesi kapat",
     "undeafen": "Sesi aç",
+    "micLocked": "Sunucu tarafından susturuldun",
+    "deafenLocked": "Sunucu tarafından sağırlaştırıldın",
     "nextCall": "Sonraki aramada geçerli",
     "clip": "Anlık klip kaydet",
     "messages": "Mesajlar",
@@ -95,6 +97,8 @@
     "unmute": "Mikrofonu aç",
     "deafen": "Sağırlaştır",
     "undeafen": "Sağırlaştırmayı kapat",
+    "micLocked": "Sunucu tarafından susturuldun. Bunu sadece bir yetkili kaldırabilir.",
+    "deafenLocked": "Sunucu tarafından sağırlaştırıldın. Bunu sadece bir yetkili kaldırabilir.",
     "leave": "Ayrıl",
     "end": "Aramayı bitir"
   },

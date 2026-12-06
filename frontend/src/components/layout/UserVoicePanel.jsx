@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import { ChevronUp, Gamepad2, Headphones, HeadphoneOff, Mic, MicOff, MonitorUp, PhoneOff, Settings } from "../ui/Icon.jsx";
+import { ChevronUp, Gamepad2, Headphones, HeadphoneOff, Lock, Mic, MicOff, MonitorUp, PhoneOff, Settings } from "../ui/Icon.jsx";
 import { Avatar } from "../ui/Avatar";
 import { CallDeviceMenu } from "../call/DevicePicker";
 import { STATUS_META } from "../../lib/presence";
@@ -130,11 +130,30 @@ function SignalBars({ tone, connecting }) {
   );
 }
 
-function SplitControl({ off, open, icon, label, menuLabel, onToggle, onMenu, anchorRef, shortcut }) {
+/** Small lock on a mic / deafen button the server holds (moderator mute / deafen, AFK, no SPEAK). */
+export function VoiceLockBadge({ className = "uvp-lock" }) {
   return (
-    <div ref={anchorRef} className={`uvp-split${off ? " is-off" : ""}${open ? " is-open" : ""}`}>
-      <button type="button" className="uvp-split-main" aria-pressed={off} aria-label={label} title={shortcut ? `${label} (${shortcut})` : label} onClick={onToggle}>
+    <span className={className} aria-hidden="true">
+      <Lock size={9} weight="fill" />
+    </span>
+  );
+}
+
+function SplitControl({ off, locked = false, lockTip = "", open, icon, label, menuLabel, onToggle, onMenu, anchorRef, shortcut }) {
+  // Locked by the server: the tooltip says why and that only a moderator can lift it.
+  const tip = locked && lockTip ? lockTip : shortcut ? `${label} (${shortcut})` : label;
+  return (
+    <div ref={anchorRef} className={`uvp-split${off ? " is-off" : ""}${locked ? " is-locked" : ""}${open ? " is-open" : ""}`}>
+      <button
+        type="button"
+        className="uvp-split-main"
+        aria-pressed={off}
+        aria-label={locked && lockTip ? `${label}. ${lockTip}` : label}
+        title={tip}
+        onClick={onToggle}
+      >
         {icon}
+        {locked ? <VoiceLockBadge /> : null}
       </button>
       <button
         type="button"
@@ -179,6 +198,12 @@ export default function UserVoicePanel({
   const [idleDeafened, setIdleDeafened] = useState(() => readDeafenPref());
   const muted = live ? session.muted : idleMuted || idleDeafened;
   const deafened = live ? session.deafened : idleDeafened;
+  // The user's own deafen choice (a server deafen is not theirs to save or undo).
+  const selfDeafened = live ? Boolean(session.selfDeafened ?? session.deafened) : idleDeafened;
+  const micLocked = live && Boolean(session.micLocked);
+  const deafenLocked = live && Boolean(session.deafenLocked);
+  const micLockTip = micLocked && session.micLockTipKey ? t(session.micLockTipKey) : "";
+  const deafenLockTip = deafenLocked && session.deafenLockTipKey ? t(session.deafenLockTipKey) : "";
 
   // Apply an idle deafen choice once per session start.
   const appliedRef = useRef("");
@@ -190,8 +215,8 @@ export default function UserVoicePanel({
     }
     if (appliedRef.current === sessionKey) return;
     appliedRef.current = sessionKey;
-    if (readDeafenPref() && !session.deafened) hook?.toggleDeafen?.();
-  }, [live, session.phase, sessionKey, session.deafened, hook]);
+    if (readDeafenPref() && !selfDeafened && !deafenLocked) hook?.toggleDeafen?.();
+  }, [live, session.phase, sessionKey, selfDeafened, deafenLocked, hook]);
 
   const socketPing = useSocketPing(socket, live && session.phase === "connected");
   const ping = session.mediaRtt ?? socketPing;
@@ -206,8 +231,10 @@ export default function UserVoicePanel({
 
   const toggleMute = useCallback(() => {
     if (live) {
+      // Locked by the server: the hook says why and nothing flips.
+      if (micLocked) hook?.toggleMute?.();
       // Deafened + unmute: undeafen first (Discord behaviour), mic follows.
-      if (session.deafened) hook?.toggleDeafen?.();
+      else if (selfDeafened) hook?.toggleDeafen?.();
       else hook?.toggleMute?.();
       return;
     }
@@ -221,18 +248,19 @@ export default function UserVoicePanel({
     const next = !idleMuted;
     setIdleMuted(next);
     writeLocalMute(next);
-  }, [live, session.deafened, hook, idleDeafened, idleMuted]);
+  }, [live, micLocked, selfDeafened, hook, idleDeafened, idleMuted]);
 
   const toggleDeafen = useCallback(() => {
     if (live) {
       hook?.toggleDeafen?.();
-      writeDeafenPref(!session.deafened);
+      // A server deafen refuses the click (toast in the hook): the saved choice stays.
+      if (!deafenLocked) writeDeafenPref(!selfDeafened);
       return;
     }
     const next = !idleDeafened;
     setIdleDeafened(next);
     writeDeafenPref(next);
-  }, [live, hook, session.deafened, idleDeafened]);
+  }, [live, hook, deafenLocked, selfDeafened, idleDeafened]);
 
   const toggleScreen = useCallback(async () => {
     if (!hook || !session.canScreenShare) return;
@@ -277,8 +305,8 @@ export default function UserVoicePanel({
   // Desktop tray panel: the same mic / deafen state and toggles as this panel (in a call
   // or as the preference for the next one).
   useEffect(() => {
-    publishTray("voice", { inCall: live, micMuted: muted, deafened });
-  }, [live, muted, deafened]);
+    publishTray("voice", { inCall: live, micMuted: muted, deafened, micLocked, deafenLocked });
+  }, [live, muted, deafened, micLocked, deafenLocked]);
   useEffect(() => () => publishTray("voice", null), []);
   useEffect(() => {
     const offs = [setTrayHandler("mute", toggleMute), setTrayHandler("deafen", toggleDeafen)];
@@ -356,13 +384,27 @@ export default function UserVoicePanel({
                   <MonitorUp size={16} strokeWidth={2} />
                   <span>{session.screenSharing ? t("uvp.stopShare") : narrow ? t("uvp.shareShort") : t("uvp.share")}</span>
                 </button>
-                <button type="button" className={`uvp-pill${muted ? " is-off" : ""}`} onClick={toggleMute} aria-pressed={muted}>
+                <button
+                  type="button"
+                  className={`uvp-pill${muted ? " is-off" : ""}${micLocked ? " is-locked" : ""}`}
+                  onClick={toggleMute}
+                  aria-pressed={muted}
+                  title={micLockTip || undefined}
+                >
                   {micIcon}
-                  <span>{muted ? t("uvp.muted") : t("Microphone")}</span>
+                  <span>{micLocked ? t("svoice.serverMuted") : muted ? t("uvp.muted") : t("Microphone")}</span>
+                  {micLocked ? <VoiceLockBadge className="uvp-lock is-inline" /> : null}
                 </button>
-                <button type="button" className={`uvp-pill${deafened ? " is-off" : ""}`} onClick={toggleDeafen} aria-pressed={deafened}>
+                <button
+                  type="button"
+                  className={`uvp-pill${deafened ? " is-off" : ""}${deafenLocked ? " is-locked" : ""}`}
+                  onClick={toggleDeafen}
+                  aria-pressed={deafened}
+                  title={deafenLockTip || undefined}
+                >
                   {outIcon}
-                  <span>{deafened ? t("uvp.deafened") : t("Deafen")}</span>
+                  <span>{deafenLocked ? t("svoice.serverDeafened") : deafened ? t("uvp.deafened") : t("Deafen")}</span>
+                  {deafenLocked ? <VoiceLockBadge className="uvp-lock is-inline" /> : null}
                 </button>
               </div>
             </div>
@@ -407,6 +449,8 @@ export default function UserVoicePanel({
         <SplitControl
           anchorRef={micRef}
           off={muted}
+          locked={micLocked}
+          lockTip={micLockTip}
           open={menu === "in"}
           icon={micIcon}
           label={muted ? t("Unmute") : t("Mute")}
@@ -418,6 +462,8 @@ export default function UserVoicePanel({
         <SplitControl
           anchorRef={outRef}
           off={deafened}
+          locked={deafenLocked}
+          lockTip={deafenLockTip}
           open={menu === "out"}
           icon={outIcon}
           label={deafened ? t("Undeafen") : t("Deafen")}

@@ -1,7 +1,7 @@
 "use strict";
 
 /**
- * The 16 Market 2.0 set themes (shared with the catalog agents: every set has exactly one piece
+ * The 24 Market 2.0 set themes (shared with the catalog agents: every set has exactly one piece
  * in each of the 9 SET_PIECE_CATEGORIES, matched by `set_key`; the profile aura joined the
  * original 8 in Nov 2026). These are the defaults a set
  * starts from; admins can rename, reschedule, re-price or restock a set in shop2_sets.
@@ -47,6 +47,15 @@ const THEMES = [
   { key: "lav-akisi", palette: ["#120404", "#5a0e0e", "#ff3d00", "#ffb000"], name: NAMES["lav-akisi"] },
   { key: "inci-kiyisi", palette: ["#0e1418", "#6b8a9a", "#f1e9e1", "#ffd8e4"], name: NAMES["inci-kiyisi"] },
   { key: "yildiz-tozu", palette: ["#05030f", "#2b1f6e", "#c6b7ff", "#ffe9a8"], name: NAMES["yildiz-tozu"] },
+  // Set themes 17-24 (December 2026).
+  { key: "derin-isilti", palette: ["#04121c", "#0a3d4a", "#2ff5e6", "#ff8ae6"], name: NAMES["derin-isilti"] },
+  { key: "kapadokya-safagi", palette: ["#2e2142", "#6a3866", "#ffb38a", "#ffe4cc"], name: NAMES["kapadokya-safagi"] },
+  { key: "kar-feneri", palette: ["#0b1a24", "#173d31", "#ffb54a", "#fff6ea"], name: NAMES["kar-feneri"] },
+  { key: "kiraz-alacasi", palette: ["#1c1a48", "#7a2e62", "#f49ac1", "#fff0e0"], name: NAMES["kiraz-alacasi"] },
+  { key: "lale-cini", palette: ["#0e1d4a", "#1f52b8", "#e2452f", "#fbf5e6"], name: NAMES["lale-cini"] },
+  { key: "neon-sahil", palette: ["#1c0b33", "#8c1f52", "#4ff0d8", "#ff9a3c"], name: NAMES["neon-sahil"] },
+  { key: "piksel-kale", palette: ["#12133a", "#5b2bb0", "#a6f23a", "#ffcf4a"], name: NAMES["piksel-kale"] },
+  { key: "saat-dislisi", palette: ["#0d1415", "#1f6f66", "#d9a441", "#ffe6b0"], name: NAMES["saat-dislisi"] },
 ];
 
 const THEME_BY_KEY = new Map(THEMES.map((t) => [t.key, t]));

@@ -112,6 +112,12 @@ function rejectIfLimited(res, results) {
   if (!blocked) return false;
   res.set("Retry-After", String(Math.max(1, blocked.retryAfterSec || 1)));
   res.status(429).json({ error: TOO_MANY_TR });
+  // Yönetici bildirimleri: a rate-limit storm (counter only).
+  try {
+    require("./adminNotify").noteRateLimited();
+  } catch {
+    /* optional */
+  }
   return true;
 }
 

@@ -3158,6 +3158,216 @@ button.s2-strip:hover {
   color: var(--s2-mute);
   white-space: nowrap;
 }
+/* ---------- Set rotation, draft C "Büyük vitrin + sıra göstergesi" (owner rule, Dec 2026) ----------
+   2 sets on sale at a time, the next 2 every 3 weeks. One big card per set (banner art over a
+   dark meta band), then the period dots, "Dönem 1 / N · sıradaki setler sürpriz" and the
+   countdown pill. Heavy dark glass like the rest of the market; the cards pick the set below. */
+.s2-rot {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.022)), rgba(20, 21, 32, 0.86);
+  box-shadow: inset 0 0 0 1px var(--s2-line2), inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 18px 44px rgba(0, 0, 0, 0.26);
+  animation: s2-fade 400ms ease both;
+}
+.s2-rot-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 20px;
+}
+.s2-rot-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.s2-rot-cards.is-n1 {
+  grid-template-columns: minmax(0, 1fr);
+}
+.s2-rot-cards.is-n3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.s2-rot-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  text-align: left;
+  color: var(--s2-ink);
+  background: var(--set-bg);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  cursor: pointer;
+  transition: box-shadow 200ms ease, transform 200ms ease;
+}
+.s2-rot-card:hover {
+  transform: translateY(-1px);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18), 0 10px 26px rgba(0, 0, 0, 0.3);
+}
+.s2-rot-card:active {
+  transform: scale(0.99);
+}
+.s2-rot-card.is-on {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--set-accent, #587af5) 78%, transparent), 0 12px 30px color-mix(in srgb, var(--set-accent, #587af5) 24%, transparent);
+}
+.s2-rot-card:focus-visible {
+  outline: 2px solid var(--s2-brand-ink);
+  outline-offset: 2px;
+}
+.s2-rot-art {
+  display: block;
+  height: 150px;
+  background: var(--set-bg);
+}
+.s2-rot-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.s2-rot-meta {
+  display: grid;
+  gap: 2px;
+  padding: 9px 12px 11px;
+  background: rgba(15, 16, 25, 0.9);
+  font-size: var(--fs-12);
+}
+.s2-rot-meta b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-15);
+  font-weight: 700;
+}
+.s2-rot-sub {
+  color: #a9aecb;
+}
+.s2-rot-own {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: var(--fs-11);
+  color: var(--s2-mute);
+}
+.s2-rot-own .s2-bar {
+  flex: 1;
+  max-width: 120px;
+}
+.s2-rot-own.is-done {
+  gap: 5px;
+  color: var(--s2-green);
+}
+.s2-rot-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 14px;
+  font-size: var(--fs-12);
+  color: #a9aecb;
+}
+.s2-rot-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.s2-rot-dots > i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+}
+.s2-rot-dots > i.is-past {
+  background: rgba(255, 255, 255, 0.34);
+}
+.s2-rot-dots > i.is-now {
+  background: var(--s2-brand);
+  box-shadow: 0 0 0 3px rgba(88, 122, 245, 0.22);
+}
+.s2-rot-cd {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(88, 122, 245, 0.22);
+  color: #c9d4ff;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.s2-rot-cd.is-done {
+  background: rgba(111, 224, 163, 0.16);
+  color: var(--s2-green);
+}
+/* Phone: the cards scroll sideways (snap), a bit of the next one shows. */
+.s2-root.is-phone .s2-rot {
+  padding: 12px;
+  gap: 10px;
+}
+.s2-root.is-phone .s2-rot-cards {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-columns: none;
+  grid-auto-columns: 84%;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  margin: -4px -12px;
+  padding: 4px 12px;
+  scroll-padding: 0 12px;
+}
+.s2-root.is-phone .s2-rot-cards::-webkit-scrollbar {
+  display: none;
+}
+.s2-root.is-phone .s2-rot-card {
+  scroll-snap-align: start;
+}
+.s2-root.is-phone .s2-rot-card:hover {
+  transform: none;
+}
+.s2-root.is-phone .s2-rot-art {
+  height: 112px;
+}
+.s2-root.is-phone .s2-rot-foot {
+  justify-content: flex-start;
+}
+/* Reduce transparency / low-performance glass: an opaque panel. */
+html:is(.gd-lite, .a11y-solid) .s2-rot {
+  background: #171824;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .s2-rot {
+    background: #171824;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .s2-rot,
+  .s2-rot-card {
+    animation: none;
+    transition: none;
+  }
+  .s2-rot-card:hover,
+  .s2-rot-card:active {
+    transform: none;
+  }
+}
+html.reduce-motion .s2-rot,
+html.reduce-motion .s2-rot-card {
+  animation: none;
+  transition: none;
+}
+html.reduce-motion .s2-rot-card:hover,
+html.reduce-motion .s2-rot-card:active {
+  transform: none;
+}
 .s2-hero {
   position: relative;
   display: flex;
@@ -5986,6 +6196,12 @@ button.s2-strip:hover {
   animation: s2-drawer 280ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
   overflow: hidden;
 }
+/* Desktop app (Electron + Tauri): the title bar (window buttons, drag region) sits above every
+   layer, so a drawer or dialog that started at the window top put its close button under the
+   window's own close button (owner report, Dec 2026). Layers start under the title bar. */
+body.electron-app .s2-layer[role="presentation"] {
+  top: var(--electron-titlebar-h, 40px);
+}
 .s2-layer.is-sheet {
   place-items: end center;
   padding: 0;
@@ -8595,6 +8811,19 @@ html[data-theme="light"] :is(.s2-root, .s2-layer) :is(h1, h2, h3, h4) {
   margin-top: 4px;
   border-radius: 4px;
   background: linear-gradient(90deg, var(--c) var(--p), rgba(255, 255, 255, 0.08) 0);
+}
+/* A set outside the current rotation period: progress only (not a button). */
+.s2-iv-sp.is-off .s2-iv-sp-t b {
+  color: var(--s2-mute);
+}
+.s2-iv-sp.is-off > i {
+  opacity: 0.6;
+}
+.s2-iv-sp-off {
+  display: block;
+  margin-top: 3px;
+  font-size: var(--fs-11);
+  color: var(--s2-faint);
 }
 .s2-iv-sp-miss {
   margin-top: 2px;

@@ -2445,8 +2445,17 @@ router.post("/username", requireAuth, async (req, res) => {
 router.post("/logout", requireAuth, async (req, res) => {
   try {
     const sessionId = req.user?.sid;
+    // This device stops getting the account's notifications before the session ends:
+    // the APNs / VoIP / FCM tokens and web push endpoints the client sends (works
+    // before migration 20261206g), then every push row this session registered.
+    // A client that never got here is covered by lib/sessions.js on any later revoke.
+    try {
+      await require("../lib/pushSessionTokens").dropForLogout(req.user.id, sessionId, req.body);
+    } catch (pushErr) {
+      console.warn("[AUTH] /logout push cleanup failed:", pushErr?.message || pushErr);
+    }
     if (sessionId) {
-      await removeSession(req.user.id, sessionId);
+      await removeSession(req.user.id, sessionId, { pushHandled: true });
       revokedSessionIds.add(sessionId);
       disconnectSocketsForSession(req, req.user.id, sessionId);
     }
@@ -2491,7 +2500,7 @@ router.post("/birth-date", requireAuth, async (req, res) => {
     if (group === "child") {
       let sessionIds = [];
       try {
-        const result = await accountDeletion.requestDeletion(req.user.id);
+        const result = await accountDeletion.requestDeletion(req.user.id, { via: "age_gate" });
         sessionIds = result?.sessionIds || [];
         ageGate.noteChildClosure(req.user.id);
       } catch (closeErr) {
@@ -2616,7 +2625,7 @@ async function rejectIfChildAccount(req, res, user) {
   if (age == null || age >= ageGate.MIN_AGE) return false;
   let sessionIds = [];
   try {
-    const result = await accountDeletion.requestDeletion(user.id);
+    const result = await accountDeletion.requestDeletion(user.id, { via: "age_gate" });
     sessionIds = result?.sessionIds || [];
     ageGate.noteChildClosure(user.id);
   } catch (err) {

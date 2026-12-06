@@ -6,7 +6,7 @@
 //! top-to-bottom. `screen:<n>` is resolved against the same order when the share starts.
 
 use windows::core::BOOL;
-use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM, RECT};
+use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM, RECT, WPARAM};
 use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED, DWMWA_EXTENDED_FRAME_BOUNDS};
 use windows::Win32::Graphics::Gdi::{EnumDisplayMonitors, GetMonitorInfoW, MonitorFromWindow, HDC, HMONITOR, MONITORINFO, MONITORINFOEXW, MONITOR_DEFAULTTONEAREST};
 use windows::Win32::System::Threading::{GetCurrentProcessId, OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION};
@@ -52,7 +52,19 @@ impl Source {
     }
 }
 
+/// Every monitor with its HDR state (one DXGI walk per monitor: share start, bench).
 pub fn list_monitors() -> Vec<Source> {
+    let mut out = list_monitors_basic();
+    for s in out.iter_mut() {
+        s.hdr = crate::hdr::monitor_hdr(s.handle).hdr;
+    }
+    out
+}
+
+/// Monitors in picker order without the HDR probe (`hdr` false): the picker list and its
+/// thumbnails only need ids and rectangles, and creating a DXGI factory per monitor on
+/// every thumbnail round was most of a screen tile's cost.
+pub fn list_monitors_basic() -> Vec<Source> {
     unsafe extern "system" fn cb(hmon: HMONITOR, _hdc: HDC, _rc: *mut RECT, data: LPARAM) -> BOOL {
         let out = unsafe { &mut *(data.0 as *mut Vec<Source>) };
         let mut info = MONITORINFOEXW::default();
@@ -83,7 +95,6 @@ pub fn list_monitors() -> Vec<Source> {
     out.sort_by_key(|s| (!s.primary, s.left, s.top));
     for (i, s) in out.iter_mut().enumerate() {
         s.id = SourceId::Screen(i);
-        s.hdr = crate::hdr::monitor_hdr(s.handle).hdr;
         // "\\.\DISPLAY1" is meaningless to people: "Ekran 1 (2560x1440)" is built by the picker.
         s.name = format!("Screen {}", i + 1);
     }
@@ -177,6 +188,14 @@ pub fn window_bounds(hwnd: HWND) -> RECT {
     rc
 }
 
+/// The window's thread answers messages within `timeout_ms` (a hung or busy app does not).
+/// PrintWindow waits for that thread without a timeout, so the picker asks first.
+pub fn window_responding(hwnd: isize, timeout_ms: u32) -> bool {
+    let mut res: usize = 0;
+    let r = unsafe { SendMessageTimeoutW(HWND(hwnd as *mut _), WM_NULL, WPARAM(0), LPARAM(0), SMTO_ABORTIFHUNG | SMTO_BLOCK, timeout_ms, Some(&mut res)) };
+    r.0 != 0
+}
+
 pub fn window_alive(hwnd: isize) -> bool {
     unsafe { IsWindow(Some(HWND(hwnd as *mut _))).as_bool() }
 }
@@ -206,10 +225,11 @@ pub fn exe_path(pid: u32) -> Option<String> {
     }
 }
 
-/// Resolve a picker id to a capture target, re-validating it now.
+/// Resolve a picker id to a capture target, re-validating it now. `hdr` is not probed
+/// (callers ask hdr::monitor_hdr for the handle when they need it).
 pub fn resolve(id: SourceId) -> crate::Result<Source> {
     match id {
-        SourceId::Screen(n) => list_monitors().into_iter().nth(n).ok_or_else(|| crate::CaptureError::SourceNotFound(id.format())),
+        SourceId::Screen(n) => list_monitors_basic().into_iter().nth(n).ok_or_else(|| crate::CaptureError::SourceNotFound(id.format())),
         SourceId::Window(h) => describe_window(HWND(h as *mut _), false).ok_or_else(|| crate::CaptureError::SourceNotFound(id.format())),
     }
 }

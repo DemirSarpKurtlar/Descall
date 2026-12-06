@@ -803,6 +803,9 @@ function registerServerVoiceHandlers(io, socket) {
         requestedToSpeak: Boolean(mePublic.requestedToSpeak),
         serverMuted: Boolean(mePublic.serverMuted),
         serverDeafened: Boolean(mePublic.serverDeafened),
+        // Why the mic is locked (moderator vs AFK vs no SPEAK) for the locked button tooltip.
+        modMuted: Boolean(mePublic.modMuted),
+        modDeafened: Boolean(mePublic.modDeafened),
         afkChannel: Boolean(mePublic.afkLocked),
         // Same seat taken again (socket reconnect, media retry): clients keep their
         // roster / media and skip the join sounds.
@@ -1433,19 +1436,27 @@ function registerServerVoiceHandlers(io, socket) {
       // Server mute, server deafen, AFK lock, no SPEAK or a stage audience role lock
       // the mic (V10): only an unmute is refused, muting is always fine.
       if (!muted && !ve.canPublishSeat(me)) {
+        // The answer re-states the lock so a client that drifted shows it again.
         if (me.serverDeafened) {
           socket.emit("server:voice:force-deafen", {
             serverId: call.serverId,
             channelId,
             deafened: true,
+            modDeafened: Boolean(me.modDeafened),
             byUserId: null,
+            refused: true,
           });
         } else {
           socket.emit("server:voice:force-mute", {
             serverId: call.serverId,
             channelId,
             muted: true,
+            canSpeak: ve.canSpeakPermissionOf(me),
+            modMuted: Boolean(me.modMuted),
+            modDeafened: Boolean(me.modDeafened),
+            afkLocked: Boolean(me.afkLocked),
             byUserId: null,
+            refused: true,
           });
         }
         return;
@@ -1665,20 +1676,25 @@ let afkScannerTimer = null;
 function startAfkIdleScanner(io) {
   if (afkScannerTimer || !io) return;
   // Hybrid server: the call state is shared, so one scan per cluster (the leader).
-  afkScannerTimer = setInterval(async () => {
-    if (!require("../lib/cluster").isLeader()) return;
-    try {
-      await runAfkScan(io);
-    } catch (err) {
-      console.warn("[ServerVoice] AFK scan failed:", err?.message || err);
-    }
-    // LiveKit sweep: identities in a server voice room without a seat (ghost tokens,
-    // kept JWTs) are removed even when the LiveKit webhook is not configured.
-    try {
-      await ve.reconcileAllLiveKitRooms();
-    } catch (err) {
-      console.warn("[ServerVoice] LiveKit sweep failed:", err?.message || err);
-    }
+  const job = require("../lib/opsJobs").job("voiceAfkScan", { everyMs: 60_000, where: "leader" });
+  afkScannerTimer = setInterval(() => {
+    if (!job.gate({ leader: true })) return;
+    job.run(async () => {
+      try {
+        await runAfkScan(io);
+      } catch (err) {
+        job.fail(err);
+        console.warn("[ServerVoice] AFK scan failed:", err?.message || err);
+      }
+      // LiveKit sweep: identities in a server voice room without a seat (ghost tokens,
+      // kept JWTs) are removed even when the LiveKit webhook is not configured.
+      try {
+        await ve.reconcileAllLiveKitRooms();
+      } catch (err) {
+        job.fail(err);
+        console.warn("[ServerVoice] LiveKit sweep failed:", err?.message || err);
+      }
+    }, { onError: () => {} });
   }, 60_000);
   afkScannerTimer.unref?.();
 }

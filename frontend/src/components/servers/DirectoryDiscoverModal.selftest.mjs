@@ -66,7 +66,13 @@ assert.doesNotMatch(jsx, /<select/);
 // The topic row scrolls sideways without a visible scrollbar.
 assert.match(css, /\.dir-modal \.dir-chips \{[^}]*scrollbar-width: none/);
 assert.match(css, /\.dir-modal \.dir-chips::-webkit-scrollbar \{\s*display: none/);
-assert.match(jsx, /useSidewaysWheel\(chipsRef\)/);
+// The row attaches through a callback ref (it used to miss a row mounted after the hook ran),
+// scrolls with wheel / drag, and shows edge arrows only while there is more to see.
+assert.match(jsx, /useSidewaysScroll\(chipsEl\)/);
+assert.match(jsx, /ref=\{setChipsEl\}/);
+assert.match(jsx, /dir-chips-arrow is-left/);
+assert.match(jsx, /dir-chips-arrow is-right/);
+assert.match(css, /\.dir-modal \.dir-chips-arrow \{/);
 
 // Modal rules are scoped: the admin user directory reuses .dir-tools / .dir-chip / .dir-list.
 for (const cls of [".dir-tools", ".dir-chip", ".dir-list", ".dir-search", ".dir-sort", ".dir-empty"]) {

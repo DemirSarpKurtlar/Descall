@@ -131,6 +131,7 @@ router.delete("/agent/threads/:id", async (req, res) => {
   try {
     const ok = await store.deleteThread(req.params.id, req.user.id);
     if (!ok) return fail(res, 404, "NO_THREAD");
+    require("../runtime/sharedState").appendAudit(req.user.id, req.user.username, "agent_thread_delete", req.params.id, {});
     res.json({ ok: true });
   } catch (e) {
     fail(res, 500, "DELETE_FAILED");

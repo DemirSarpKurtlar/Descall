@@ -80,6 +80,12 @@ async function processCrossings(rows, deps = {}) {
 
   pending.count += fresh.length;
   pending.topScore = Math.max(pending.topScore, ...fresh.map((r) => r.score));
+  // Yönetici bildirimleri: the bell of "suspicious" holders (this module pushes the digest itself).
+  try {
+    require("../adminNotify").emit("antibotAlert", { vars: { count: fresh.length } });
+  } catch {
+    /* optional */
+  }
 
   let emailed = false;
   let pushed = false;

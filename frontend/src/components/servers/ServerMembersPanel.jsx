@@ -4,7 +4,7 @@ import { copyText } from "../../lib/copyText";
 import { runOptimistic, removeMemberOptimistic, patchMemberOptimistic } from "../../lib/optimisticMembers";
 import { hapticError, hapticSuccess } from "../../lib/fluid/haptics";
 import { createPortal } from "react-dom";
-import { Crown, MoreHorizontal, MessageSquare, User, Users, Copy, Shield, UserX, Ban, Search, X, Pencil, Timer, CircleSlash, Flag } from "../ui/Icon.jsx";
+import { Crown, MoreHorizontal, MessageSquare, User, Users, Copy, Shield, UserX, Ban, Search, X, Pencil, Timer, CircleSlash, Flag, Check, ChevronDown } from "../ui/Icon.jsx";
 import EmptyState from "../ui/EmptyState";
 import { Avatar } from "../ui/Avatar";
 import StatusBadge from "../ui/StatusBadge";
@@ -38,6 +38,7 @@ import useContextMenuPlacement from "../../hooks/useContextMenuPlacement";
 import { contextMenuAnchor } from "../../lib/contextMenuPlacement";
 import { getLocale } from "../../i18n/runtime.js";
 import { formatNumber } from "../../i18n/format.js";
+import { noteServerMembers } from "../../lib/serverMemberDirectory.js";
 
 function colorToHex(color) {
   const n = Math.max(0, Math.min(0xffffff, Number(color) || 0));
@@ -111,6 +112,8 @@ export default function ServerMembersPanel({
           : getServerRoles(server.id).catch(() => ({ roles: server?.roles || [] })),
       ]);
       setMembers(membersData?.members || []);
+      // Typing strip photos / server nicknames (lib/serverMemberDirectory.js).
+      noteServerMembers(server.id, membersData?.members || []);
       setRoles(rolesData?.roles || server?.roles || []);
     } catch {
       setLoadFailed(true);
@@ -528,12 +531,27 @@ export default function ServerMembersPanel({
     }
   };
 
+  // Like Discord: a left click opens the profile, a right click the menu. A finger tap keeps
+  // opening the menu (it carries "View profile" and the moderation rows; phones have no right click).
+  const lastPointerRef = useRef("mouse");
+  const onRowClick = (e, m) => {
+    if (lastPointerRef.current !== "touch" && onOpenProfile) {
+      e.preventDefault();
+      setMenu(null);
+      setRoleSubmenu(false);
+      setTimeoutSubmenu(false);
+      onOpenProfile(m.user);
+      return;
+    }
+    openMenu(e, m);
+  };
   const renderRow = (m) => (
     <button
       key={m.userId}
       type="button"
       className={`member-row server-member-row${m._online ? "" : " is-offline"}`}
-      onClick={(e) => openMenu(e, m)}
+      onPointerDown={(e) => { lastPointerRef.current = e.pointerType || "mouse"; }}
+      onClick={(e) => onRowClick(e, m)}
       onContextMenu={(e) => openMenu(e, m)}
     >
       <div className="member-avatar-wrap">
@@ -730,11 +748,13 @@ export default function ServerMembersPanel({
             <>
               <button
                 type="button"
-                className="server-dropdown-item"
+                className={`server-dropdown-item server-member-sub-toggle${roleSubmenu ? " is-open" : ""}`}
+                aria-expanded={roleSubmenu}
                 onClick={() => setRoleSubmenu((v) => !v)}
               >
                 <Shield size={14} />
                 {t("Roles")}
+                <ChevronDown size={13} className="server-member-sub-caret" aria-hidden="true" />
               </button>
               {roleSubmenu && (
                 <div className="server-member-role-submenu">
@@ -744,7 +764,9 @@ export default function ServerMembersPanel({
                       <button
                         key={role.id}
                         type="button"
-                        className={`server-dropdown-item ${has ? "active" : ""}`}
+                        className={`server-dropdown-item server-member-sub-item${has ? " is-checked" : ""}`}
+                        role="menuitemcheckbox"
+                        aria-checked={has}
                         disabled={busy}
                         onClick={() => toggleRole(menuMember, role.id, has)}
                       >
@@ -752,7 +774,8 @@ export default function ServerMembersPanel({
                           className="server-role-dot"
                           style={{ background: colorToHex(role.color) || "var(--text-muted)" }}
                         />
-                        {role.name}
+                        <span className="server-member-sub-label">{role.name}</span>
+                        <span className={`server-member-sub-check${has ? " is-on" : ""}`} aria-hidden="true">{has ? <Check size={12} /> : null}</span>
                       </button>
                     );
                   })}
@@ -764,11 +787,13 @@ export default function ServerMembersPanel({
             <>
               <button
                 type="button"
-                className="server-dropdown-item"
+                className={`server-dropdown-item server-member-sub-toggle${timeoutSubmenu ? " is-open" : ""}`}
+                aria-expanded={timeoutSubmenu}
                 onClick={() => setTimeoutSubmenu((v) => !v)}
               >
                 <Timer size={14} />
                 {t("Timeout")}
+                <ChevronDown size={13} className="server-member-sub-caret" aria-hidden="true" />
               </button>
               {timeoutSubmenu && (
                 <div className="server-member-role-submenu">
@@ -782,18 +807,18 @@ export default function ServerMembersPanel({
                     <button
                       key={seconds}
                       type="button"
-                      className="server-dropdown-item"
+                      className="server-dropdown-item server-member-sub-item"
                       disabled={busy}
                       onClick={() => timeoutMember(menuMember, seconds)}
                     >
                       {label}
                     </button>
                   ))}
-                  <button type="button" className="server-dropdown-item" disabled={busy} onClick={() => timeoutCustom(menuMember)}>
+                  <button type="button" className="server-dropdown-item server-member-sub-item" disabled={busy} onClick={() => timeoutCustom(menuMember)}>
                     {t("Custom…")}
                   </button>
                   {menuMember.timeoutUntil && (
-                    <button type="button" className="server-dropdown-item" disabled={busy} onClick={() => removeTimeout(menuMember)}>
+                    <button type="button" className="server-dropdown-item server-member-sub-item" disabled={busy} onClick={() => removeTimeout(menuMember)}>
                       {t("Remove timeout")}
                     </button>
                   )}

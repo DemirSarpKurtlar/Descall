@@ -92,6 +92,7 @@ async function resolveGift(senderId, toUserId, { itemId, setKey, nightCardIndex 
     const ctx = await sets.contextFor(senderId);
     const set = ctx.sets.find((s) => s.key === setKey);
     if (!set || !set.items.length) throw shopError("not_found", 404);
+    if (set.inRotation === false) throw shopError("off_rotation", 410);
     const live = sets.discountFor(set, senderId, ctx.tests, ctx.limits);
     const q = pricing.setQuote({ pieces: set.items.map((it) => ({ id: it.id, price: it.price })), ownedIds: recipientOwned, discountPct: live.pct, onSale: sets.onSale(set) });
     if (!q.setRateOpen) throw shopError("not_available", 410);
@@ -101,6 +102,8 @@ async function resolveGift(senderId, toUserId, { itemId, setKey, nightCardIndex 
   }
   const item = cat.byId.get(String(itemId));
   if (!item || !catalog.sellable(item)) throw shopError("not_found", 404);
+  // A piece of a set outside the current rotation period cannot be bought as a gift either.
+  if (!(await require("./rotationStore").snapshot(Date.now())).allowed(item)) throw shopError("off_rotation", 410);
   if (recipientOwned.has(String(item.id))) throw shopError("recipient_owns", 409);
   return { kind: "item", items: [item], price: item.price, list: item.price, setKey: item.setKey || null, meta: {} };
 }

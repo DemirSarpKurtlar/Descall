@@ -1,0 +1,97 @@
+/** Server emoji and stickers, draft C ("sxp.*"): side panel, composer picker, reactions. Same keys in every sxp.<locale>.js. */
+export const SXP_EN = {
+  "title": "Server expressions",
+  "manager": "Manager",
+  "close": "Close",
+  "open": "Server emoji and stickers",
+  "sheetLabel": "Emoji and stickers of {server}",
+  "notReady": "Server emoji are not available yet. Try again later.",
+  "hubRow": "Emoji and stickers",
+  "hubRowSub": "Opens the panel next to the chat",
+  "ladder": {
+    "head": "{n, plural, one {# boost} other {# boosts}} · Level {level}",
+    "headNone": "No boosts yet",
+    "used": "{used} / {slots} emoji",
+    "free": "Free",
+    "boosts": "{n, plural, one {# boost} other {# boosts}}",
+    "left": "{n, plural, one {# emoji slot left} other {# emoji slots left}}",
+    "full": "No emoji slots left",
+    "stickers": "stickers {used} / {slots}",
+    "stickersLocked": "stickers from {n} boosts"
+  },
+  "drop": {
+    "idleTitle": "Drop an image here",
+    "idleHint": "Drag an image from the chat or a PNG, GIF or WebP file.",
+    "pick": "Choose file",
+    "fromChat": "Image dropped from the chat",
+    "fromFile": "New image",
+    "name": "Name",
+    "namePh": "name",
+    "kind": "Add as",
+    "stickersLocked": "Stickers open at boost level 3",
+    "cancel": "Cancel",
+    "add": "Add",
+    "added": ":{name}: was added",
+    "addedSticker": "Sticker {name} was added"
+  },
+  "recent": {
+    "title": "Recently added",
+    "allTitle": "All ({n})",
+    "all": "Manage all",
+    "seeAll": "See all",
+    "less": "Show fewer",
+    "search": "Search by name",
+    "uses": "{n, plural, one {# use} other {# uses}}",
+    "sends": "{n, plural, one {# send} other {# sends}}",
+    "rename": "Rename",
+    "del": "Delete",
+    "save": "Save",
+    "empty": "This server has no custom emoji or stickers yet.",
+    "emptyManage": "No custom emoji or stickers yet. Drop an image above to add the first one."
+  },
+  "arch": {
+    "line": "deleted · can be restored for {n, plural, one {# more day} other {# more days}}",
+    "undo": "Undo",
+    "restored": ":{name}: is back"
+  },
+  "req": {
+    "title": "Requests · {n}",
+    "votes": "{n, plural, one {# vote} other {# votes}}",
+    "dismiss": "Dismiss request",
+    "empty": "No requests yet. Members post an image with a name in {channel}.",
+    "noChannel": "Create a {channel} channel and members can post emoji requests there."
+  },
+  "picker": {
+    "emoji": "Emoji",
+    "sticker": "Sticker",
+    "gif": "GIF",
+    "search": "Search emoji: this server, your other servers, standard",
+    "searchSticker": "Search stickers",
+    "favorites": "Favorites",
+    "plusBadge": "Descall+",
+    "plusShort": "D+",
+    "plusOnly": "With Descall+ you can use emoji and stickers of your other servers here.",
+    "fav": "Add to favorites",
+    "unfav": "In favorites",
+    "empty": "Nothing here yet"
+  },
+  "err": {
+    "slots_full": "No free slots left. More boosts open more slots.",
+    "name_taken": "That name is already used on this server.",
+    "invalid_name": "Use 2 to 32 letters, numbers or underscores.",
+    "too_large": "The file is too large.",
+    "bad_type": "Only PNG, GIF and WebP images can be used.",
+    "bad_image": "This image could not be read.",
+    "too_many_frames": "This animation has too many frames.",
+    "stickers_locked": "Stickers open at boost level 3.",
+    "not_ready": "Server emoji are not available yet. Try again later.",
+    "no_image": "That message has no image.",
+    "not_found": "It is no longer there.",
+    "MISSING_PERMISSION": "You need the Manage emoji and stickers permission.",
+    "TIMED_OUT": "You are timed out on this server.",
+    "favorites_full": "Your favorites are full. Remove one first.",
+    "rate_limited": "Too many changes. Wait a moment.",
+    "otherServer": "That image is from another server.",
+    "generic": "Something went wrong. Try again."
+  }
+};

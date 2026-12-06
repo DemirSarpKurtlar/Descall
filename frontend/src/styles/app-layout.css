@@ -1412,8 +1412,8 @@ html.gd-lite .rail-tooltip {
 .chat-panel-shell.is-members-docked > .members-panel {
   position: relative;
   inset: auto;
-  flex: 0 0 260px;
-  width: 260px;
+  flex: 0 0 var(--members-panel-w, clamp(264px, 18vw, 320px));
+  width: var(--members-panel-w, clamp(264px, 18vw, 320px));
   height: auto;
   max-height: none;
   align-self: stretch;
@@ -2565,35 +2565,7 @@ button.header-avatar {
   background: var(--surface-2);
 }
 
-/* ─── Recording Bar ─── */
-.recording-bar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 14px;
-  background: rgba(242, 63, 67, 0.08);
-  border-radius: var(--r-lg);
-  flex: 1;
-}
-
-.recording-pulse {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--danger);
-  animation: recordingPulse 1.2s infinite;
-}
-
-@keyframes recordingPulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.5; transform: scale(1.3); }
-}
-
-.recording-label {
-  font-size: 14px;
-  color: var(--danger-text);
-  font-weight: 500;
-}
+/* Voice note recording / preview bar: styles/voice-recorder.css (draft A). */
 
 /* ─── Attachment Menu ─── */
 .slash-command-menu {

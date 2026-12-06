@@ -116,7 +116,9 @@ export const MSG4_TR = {
       "ds-gg": "Descall GG",
       "ds-call": "Descall ses",
     },
+    sayHi: "Selam ver",
     sticker: {
+      wave: "El salla",
       hello: "Merhaba",
       love: "Sevgi",
       party: "Kutlama",

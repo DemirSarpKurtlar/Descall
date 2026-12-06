@@ -27,7 +27,10 @@
 @import './styles/ui-polish.css';
 @import './styles/voice-speaking.css';
 @import './styles/titlebar.css';
+@import './styles/window-bar.css';
+@import './styles/window-bar-themes.css';
 @import './styles/voice-message.css';
+@import './styles/voice-recorder.css';
 @import './styles/shop.css';
 @import './styles/countries.css';
 @import './styles/store-purchase-modal.css';
@@ -82,6 +85,7 @@
 @import './styles/conversation-start.css';
 @import './styles/android-motion.css';
 @import './styles/desktop-opaque.css';
+@import './styles/typing-strip.css';
 @import './styles/overlay.css';
 @import './styles/frost.css';
 
@@ -89,53 +93,10 @@
    cssWatchdog) reads it to tell "app CSS applied" from a raw-HTML page and reloads once. */
 :root { --descall-app-css: 1; }
 
-/* Typing indicator: anchored to the composer's top edge on every platform.
-   Before 2.13.6 it was a sibling in normal flow under the messages list; on
-   iOS the glass composer is position: fixed, so the pill landed at the very
-   bottom, behind the composer / home indicator. */
+/* Typing strip above the composer: styles/typing-strip.css (draft A, in flow,
+   never over the messages). The composer container is its positioning box and
+   the anchor of the in-composer connection pill. */
 .composer-container { position: relative; }
-/* Typing dots without a flare (components/chat/TypingIndicator.jsx): the
-   framer keyframes y 0/-5/0, opacity .4/1/.4, scale 1/1.25/1 over 0.9s,
-   staggered 0.18s, as a compositor-only CSS animation. */
-.typing-dot-css {
-  opacity: 0.4;
-  animation: typing-dot-bounce 0.9s ease-in-out infinite;
-}
-.typing-dot-css:nth-child(2) { animation-delay: 0.18s; }
-.typing-dot-css:nth-child(3) { animation-delay: 0.36s; }
-@keyframes typing-dot-bounce {
-  0%, 100% { transform: translateY(0) scale(1); opacity: 0.4; }
-  50% { transform: translateY(-5px) scale(1.25); opacity: 1; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .typing-dot-css { animation: none; opacity: 0.7; }
-}
-.composer-container > .chat-typing-bar {
-  position: absolute;
-  left: 16px;
-  right: 16px;
-  bottom: calc(100% + 4px);
-  z-index: 2;
-  pointer-events: none;
-  display: flex;
-  justify-content: flex-start;
-}
-/* The pill lines up with the composer's + button (desktop: the floating
-   composer's row starts 36px in, 20px panel gutter + 16px composer padding,
-   and its capsules start 20px below the container top; phone: the capsule
-   container is the row). */
-html.glass-desktop .main-panel.is-floating-header > .composer-container > .chat-typing-bar {
-  left: 36px;
-  right: 36px;
-  bottom: calc(100% - 12px);
-  /* The floating composer lets its children take clicks; this slot never does. */
-  pointer-events: none;
-}
-html.glass-ui .app-root.g-shell .composer-container > .chat-typing-bar {
-  left: 2px;
-  right: 2px;
-  bottom: calc(100% + 8px);
-}
 /* Heavy frosted pill like the jump-to-newest button: a message scrolling
    behind it never reads through. Cosmetic typing flares tint it (!important
    rules in shop2-c2.css / cosmetics-premium.css). */

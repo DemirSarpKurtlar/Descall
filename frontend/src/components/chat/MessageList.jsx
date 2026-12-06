@@ -16,6 +16,10 @@ import { previewUrlOf } from "../../lib/linkPreview";
 import { isLookText } from "../../lib/shop2Look.js";
 import { stickerOf } from "../../lib/descallStickers";
 import { parseBadgeShare } from "../../lib/badgeShare.js";
+import { resolveStickerAnywhere, serverStickerOf, serverExpressionsVersion, subscribeServerExpressions } from "../../lib/serverEmojis";
+import { ensureServerExpressionBase } from "../../lib/serverExpressionBase";
+import { CHAT_IMAGE_MIME, chatImageDragData } from "../../lib/serverExpressionsPanel";
+import { useServerExpressions } from "../../hooks/useServerExpressions";
 import { dmSeen, groupSeenBy, namesSummary } from "../../lib/readReceipts";
 import { useGroupReads, useReceiptsSetting } from "../../hooks/useReadReceipts";
 
@@ -28,6 +32,8 @@ import { Avatar } from "../ui/Avatar";
 import CallSummaryBubble from "./CallSummaryBubble";
 import { resolveCallSummary } from "../../lib/callSummary";
 import VoiceMessagePlayer from "./VoiceMessagePlayer";
+import VoiceOutbox from "./VoiceOutbox.jsx";
+import { draftKeyFor } from "../../lib/messageDrafts";
 import ActiveCallBanner from "../ActiveCallBanner";
 import UserProfileModal from "../social/UserProfileModal";
 import ReportUserModal from "../social/ReportUserModal";
@@ -36,6 +42,7 @@ import { useMessageListTiming } from "../../lib/perf/useRumTiming.js";
 import GameMessageBubble from "./GameMessageBubble";
 import MessageReactions from "./MessageReactions";
 import EmojiPickerSheet from "./EmojiPickerSheet";
+import { ServerEmojiSections } from "./expressions/ExpressionPicker.jsx";
 import MessageContent from "./MessageContent";
 import { plainText } from "../../lib/messageMarkdown";
 import { decodeRoleMentions, encodeRoleMentions } from "../../lib/roleMentions";
@@ -451,6 +458,8 @@ function MessageList({
     || activeGroup?.id
     || dmConversationId(currentUser?.id || me?.id, activeDmUser?.id);
   const serverId = activeServer?.id || activeChannel?.serverId || null;
+  // Server emoji / stickers (docs/design/server-emoji/): loaded once per server, live over the socket.
+  useServerExpressions(conversationType === "server" ? serverId : null, socket);
   // Draft C: the localized server block (stable until the list is refetched) and its name.
   const serverL10nBlock = conversationType === "server" && activeServer?.l10n?.enabled ? activeServer.l10n : null;
   const serverNameOriginal = serverL10nBlock ? activeServer?.name || "" : "";
@@ -860,6 +869,15 @@ function MessageList({
     );
   }
 
+  // Voice notes of this chat that are still uploading or failed (draft A): under
+  // the last message, also on an empty chat's start block.
+  const voiceOutboxKey = isSearching ? null : draftKeyFor({
+    dmUserId: activeDmUser?.id,
+    groupId: activeGroup?.id,
+    channelId: activeChannel?.id,
+  });
+  const voiceOutbox = voiceOutboxKey ? <VoiceOutbox convKey={voiceOutboxKey} /> : null;
+
   // UI audit #144 / 2026-11 owner request: an empty text channel, DM or group opens
   // on its start block (ConversationStart), centred in the free space of the list.
   if (activeChannel?.id && !isSearching && groupedMessages.length === 0) {
@@ -873,6 +891,7 @@ function MessageList({
           title={t("Welcome to #{channel}", { channel: channelName })}
           body={<TopicWithToggle channel={activeChannel} sourceLocale={activeServer?.l10n?.sourceLocale} fallback={startFallback} />}
         />
+        {voiceOutbox}
       </div>
     );
   }
@@ -900,6 +919,7 @@ function MessageList({
               start.onProfile ? { id: "profile", label: t("View profile"), icon: User, onClick: start.onProfile } : null,
             ]}
           />
+          {voiceOutbox}
         </div>
       );
     }
@@ -919,6 +939,7 @@ function MessageList({
             call,
           ]}
         />
+        {voiceOutbox}
       </div>
     );
   }
@@ -1092,6 +1113,7 @@ function MessageList({
           </div>
         );
       })}
+      {voiceOutbox}
       <div ref={messagesEndRef} />
 
       {/* Jump to the first unread (messaging phase 4): on the chat panel, just under the header. */}
@@ -1302,9 +1324,17 @@ function MessageBubbleView({
   const isGif = Boolean(mediaPreview?.isGif);
   // A Descall sticker (messaging phase 4): the whole text is one sticker token, drawn large without a bubble.
   const sticker = !message.mediaUrl && !message.media_url ? stickerOf(message.text) : null;
+  // A server sticker `<sticker:name:id>`: drawn only in a channel of its own server; an unknown or
+  // deleted one falls through to text (MessageContent shows `:name:`).
+  const emojiServerId = conversationType === "server" ? serverId : null;
+  useSyncExternalStore(subscribeServerExpressions, serverExpressionsVersion, serverExpressionsVersion);
+  // Descall+ senders may post stickers of their other servers (also in DMs and groups).
+  if (!sticker && !message.mediaUrl && !message.media_url && String(message.text || "").startsWith("<sticker:")) ensureServerExpressionBase();
+  const serverStickerHit = !sticker && !message.mediaUrl && !message.media_url ? serverStickerOf(message.text, emojiServerId, resolveStickerAnywhere) : null;
+  const serverSticker = serverStickerHit?.sticker || null;
   // A shared badge card (Rozet kazandın › Sohbete gönder): drawn only when the sender owns that badge.
-  const badgeShare = !sticker && !message.mediaUrl && !message.media_url ? parseBadgeShare(message.text) : null;
-  const mediaOnly = (isVisualMedia && !String(message.text || "").trim()) || Boolean(sticker);
+  const badgeShare = !sticker && !serverSticker && !message.mediaUrl && !message.media_url ? parseBadgeShare(message.text) : null;
+  const mediaOnly = (isVisualMedia && !String(message.text || "").trim()) || Boolean(sticker) || Boolean(serverSticker);
   // A file with no caption: the bubble itself is the file card (no card inside a card).
   const fileOnly = Boolean(rawMediaUrl) && (mediaTypeNorm === "document" || mediaTypeNorm === "file") && !String(message.text || "").trim();
   const isPollV2 = mediaTypeNorm === "poll_v2";
@@ -2134,7 +2164,7 @@ function MessageBubbleView({
         onContextMenu={onBubbleContextMenu}
         data-message-id={message?.id || undefined}
         data-editing={isEditTarget ? "1" : undefined}
-        className={`message-bubble is-left ${isOwn ? "own" : ""} ${isCompact ? "compact" : ""} ${menuOpen ? "menu-open" : ""} ${isEditTarget ? "is-editing" : ""} ${mediaOnly ? "has-media-only" : ""} ${fileOnly ? "has-file-only" : ""} ${sticker ? "has-sticker" : ""} ${isPoke ? "has-poke" : ""} ${isVisualMedia ? "has-media" : ""} ${hasSlashEmbed ? "has-slash-embed" : ""} ${hasCard ? "has-card" : ""} ${isPollEnd ? "has-poll-end" : ""} ${reactions.length > 0 ? "has-reactions" : ""} ${isOwn && message.failed ? "is-failed" : ""} ${showStatus ? "has-status" : ""} ${chatBubbleKey ? `cosmetic-chat-bubble bubble-${chatBubbleKey}` : ""}`}
+        className={`message-bubble is-left ${isOwn ? "own" : ""} ${isCompact ? "compact" : ""} ${menuOpen ? "menu-open" : ""} ${isEditTarget ? "is-editing" : ""} ${mediaOnly ? "has-media-only" : ""} ${fileOnly ? "has-file-only" : ""} ${sticker ? "has-sticker" : ""} ${serverSticker ? "has-sticker has-server-sticker" : ""} ${isPoke ? "has-poke" : ""} ${isVisualMedia ? "has-media" : ""} ${hasSlashEmbed ? "has-slash-embed" : ""} ${hasCard ? "has-card" : ""} ${isPollEnd ? "has-poll-end" : ""} ${reactions.length > 0 ? "has-reactions" : ""} ${isOwn && message.failed ? "is-failed" : ""} ${showStatus ? "has-status" : ""} ${chatBubbleKey ? `cosmetic-chat-bubble bubble-${chatBubbleKey}` : ""}`}
         onMouseEnter={glass ? undefined : openMenu}
         onMouseLeave={glass ? undefined : scheduleClose}
         onPointerDown={(e) => {
@@ -2256,6 +2286,8 @@ function MessageBubbleView({
           <LegacyPollCard text={message.text} />
         ) : sticker ? (
           <MessageMediaImage kind="sticker" fixed className="msg-sticker" imgClassName="msg-sticker-img" src={sticker.src} alt={t(sticker.label)} title={t(sticker.label)} loading="eager" data-testid="msg-sticker" />
+        ) : serverSticker ? (
+          <MessageMediaImage kind="sticker" fixed className="msg-sticker msg-server-sticker" imgClassName="msg-sticker-img" src={serverSticker.url} alt={`:${serverSticker.name}:`} title={serverSticker.description || `:${serverSticker.name}:`} loading="lazy" data-testid="msg-server-sticker" data-sticker-id={serverSticker.id} />
         ) : (
           message.text && (
             <>
@@ -2265,19 +2297,19 @@ function MessageBubbleView({
                   message={message}
                   serverL10n={serverL10n}
                   highlight={highlight}
-                  fallback={<MessageContent text={localizedField(withServerDisplayVars(message, serverNameOriginal, serverNameShown), "text")} highlight={highlight} />}
+                  fallback={<MessageContent text={localizedField(withServerDisplayVars(message, serverNameOriginal, serverNameShown), "text")} highlight={highlight} emojiServerId={emojiServerId} />}
                 />
               ) : (
                 badgeShare ? (
-                  <Suspense fallback={<MessageContent text={message.text} highlight={highlight} trailing={editedMark} />}>
+                  <Suspense fallback={<MessageContent text={message.text} highlight={highlight} trailing={editedMark} emojiServerId={emojiServerId} />}>
                     <BadgeShareMessage
                       text={message.text}
                       authorId={message.from?.id || message.sender_id || message.userId || message.user_id || null}
-                      fallback={<MessageContent text={message.text} highlight={highlight} trailing={editedMark} />}
+                      fallback={<MessageContent text={message.text} highlight={highlight} trailing={editedMark} emojiServerId={emojiServerId} />}
                     />
                   </Suspense>
                 ) : (
-                  <MessageContent text={localizedField(message, "text")} highlight={highlight} trailing={editedMark} />
+                  <MessageContent text={localizedField(message, "text")} highlight={highlight} trailing={editedMark} emojiServerId={emojiServerId} />
                 )
               )}
               {serverL10n ? editedMark : null}
@@ -2302,6 +2334,14 @@ function MessageBubbleView({
               <button
                 type="button"
                 className="message-media-trigger"
+                // Drop to create (server emoji draft C): drag a channel image onto the Sunucu ifadeleri panel.
+                draggable={conversationType === "server" && Boolean(serverId) && Boolean(message.id) && !message.pending ? true : undefined}
+                onDragStart={conversationType === "server" && serverId ? (e) => {
+                  try {
+                    e.dataTransfer.setData(CHAT_IMAGE_MIME, chatImageDragData({ serverId: String(serverId), channelId: String(conversationId), messageId: String(message.id), url: mediaUrl || "", name: message.originalName || "" }));
+                    e.dataTransfer.effectAllowed = "copy";
+                  } catch { /* ignore */ }
+                } : undefined}
                 onPointerDown={(e) => {
                   e.stopPropagation();
                   beginMenuPress(e, { fromMedia: true });
@@ -2427,6 +2467,7 @@ function MessageBubbleView({
             currentUserId={currentUserId}
             socket={socket}
             burstKey={reactionBurstKey}
+            emojiServerId={emojiServerId}
           />
         )}
 
@@ -2588,6 +2629,7 @@ function MessageBubbleView({
                         <X size={12} />
                       </button>
                     </div>
+                    <ServerEmojiSections serverId={emojiServerId} onPick={(it) => { emitReact(it.token); setPickerOpen(false); }} />
                     <div className="message-inline-picker-grid">
                       {PICKER_EMOJIS.map((e) => (
                         <button key={e} type="button" onClick={() => { emitReact(e); setPickerOpen(false); }}>
@@ -2643,6 +2685,8 @@ function MessageBubbleView({
         {emojiSheetOpen && (
           <EmojiPickerSheet
             t={t}
+            serverId={emojiServerId}
+            serverExpressions
             onPick={emitReact}
             onClose={() => setEmojiSheetOpen(false)}
           />

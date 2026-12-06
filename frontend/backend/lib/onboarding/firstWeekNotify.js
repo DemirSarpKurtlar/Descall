@@ -113,15 +113,10 @@ let timer = null;
 /** Start the minute sweeper (server.js, never under NODE_ENV=test). Leader only, breaker-aware. */
 function startReminderSweeper({ getIo }) {
   if (timer || process.env.NODE_ENV === "test") return;
+  const job = require("../opsJobs").job("firstWeekReminders", { everyMs: 60_000, where: "leader" });
   timer = setInterval(() => {
-    try {
-      const cluster = require("../cluster");
-      if (typeof cluster.isLeader === "function" && !cluster.isLeader()) return;
-      if (require("../dbLoad/dbBreaker").breaker.isOpen()) return;
-    } catch {
-      /* single node */
-    }
-    sweepReminders({ io: getIo?.() }).catch((err) => console.warn("[first-week] sweep failed:", err?.message || err));
+    if (!job.gate({ leader: true, breaker: true })) return;
+    job.run(() => sweepReminders({ io: getIo?.() }), { onError: (err) => console.warn("[first-week] sweep failed:", err?.message || err) });
   }, 60_000);
   timer.unref?.();
 }

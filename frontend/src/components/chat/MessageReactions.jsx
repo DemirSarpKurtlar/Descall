@@ -3,6 +3,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import ReactionBurstPop, { BURST_LIFETIME_MS, burstChipClass } from "./ReactionBurstPop.jsx";
 import { Smile, X } from "../ui/Icon.jsx";
 import { useT } from "../../context/LocaleContext";
+import ReactionEmoji from "./expressions/ReactionEmoji.jsx";
+import { ServerEmojiSections } from "./expressions/ExpressionPicker.jsx";
 
 const COMMON_EMOJIS = ["👍", "❤️", "😂", "😮", "😢", "🎉", "🔥", "👏", "🤔", "👎"];
 
@@ -19,6 +21,8 @@ export default function MessageReactions({
    *  carries my pending taps and the parent owns ack / rollback / toast. */
   onToggle = null,
   burstKey = null,
+  /** Server of the conversation: its custom emoji draw as images and can be picked (draft C). */
+  emojiServerId = null,
 }) {
   const t = useT();
   const [showPicker, setShowPicker] = useState(false);
@@ -143,7 +147,7 @@ export default function MessageReactions({
             whileTap={{ scale: 0.95 }}
             title={t("chatx.reactions", { count: data.count })}
           >
-            <span className="reaction-emoji">{emoji}</span>
+            <span className="reaction-emoji"><ReactionEmoji value={emoji} serverId={emojiServerId} /></span>
             <span className="reaction-count">{data.count}</span>
           </motion.button>
         ))}
@@ -182,6 +186,7 @@ export default function MessageReactions({
                     <X size={14} />
                   </button>
                 </div>
+                <ServerEmojiSections serverId={emojiServerId} onPick={(it) => handleAddReaction(it.token)} />
                 <div className="reaction-picker-grid">
                   {COMMON_EMOJIS.map((emoji) => (
                     <motion.button

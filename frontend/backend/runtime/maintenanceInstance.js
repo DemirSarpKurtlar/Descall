@@ -5,7 +5,12 @@ const supabase = require("../db/supabase");
 const { createMaintenanceService } = require("../lib/maintenanceService");
 
 let ioRef = null;
-const service = createMaintenanceService({ supabase, getIo: () => ioRef });
+const service = createMaintenanceService({
+  supabase,
+  getIo: () => ioRef,
+  // Same entry in İşlem kaydı (lazy: sharedState loads after this module in some boots).
+  appendAudit: (...args) => require("./sharedState").appendAudit(...args),
+});
 
 function attachIo(io) {
   ioRef = io;

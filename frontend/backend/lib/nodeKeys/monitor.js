@@ -27,7 +27,11 @@ let ioRef = null;
 let timer = null;
 let pushTimer = null;
 let lastTick = 0;
-let armed = { pcDown: null, kvFull: null, render90: null, pcWasActive: false, kvWasOk: null };
+let armed = { pcDown: null, kvFull: null, render90: null, pcWasActive: false, kvWasOk: null, kvDownTicks: 0, kvDownSent: false };
+// Render restarts the Key Value for a few seconds now and then (5 Dec 2026, 18:08): the node
+// reconnects on its own, so "unreachable" is only sent after this many failed ticks in a row
+// (30 s apart), and a "back" notice follows a sent "unreachable".
+const KV_DOWN_TICKS = 2;
 let sender = null;
 
 /**
@@ -60,11 +64,22 @@ function evaluate(prev, { nodes = [], kv = {}, kvConfigured = false, now = Date.
   if (kv?.ok && kvPct >= 0.9 && !prev.kvFull) {
     fire.push({ kind: "kvFull", reason: "full", vars: { pct: Math.round(kvPct * 100) } });
     next.kvFull = now;
-  } else if (kvConfigured && !kv?.ok && prev.kvWasOk === true && !prev.kvFull) {
-    fire.push({ kind: "kvFull", reason: "down", vars: {} });
-    next.kvFull = now;
   } else if (kv?.ok && kvPct < 0.8) next.kvFull = null;
-  if (kvConfigured) next.kvWasOk = Boolean(kv?.ok);
+  if (kvConfigured) {
+    if (!kv?.ok) {
+      // Counts only after the KV was seen up once, so a node that never connected stays quiet.
+      next.kvDownTicks = prev.kvWasOk === true || (prev.kvDownTicks || 0) > 0 ? (prev.kvDownTicks || 0) + 1 : 0;
+      if (next.kvDownTicks >= KV_DOWN_TICKS && !prev.kvDownSent) {
+        fire.push({ kind: "kvFull", reason: "down", vars: {} });
+        next.kvDownSent = true;
+      }
+    } else {
+      if (prev.kvDownSent) fire.push({ kind: "kvFull", reason: "back", vars: {} });
+      next.kvDownTicks = 0;
+      next.kvDownSent = false;
+    }
+    next.kvWasOk = Boolean(kv?.ok);
+  }
   return { next, fire };
 }
 
@@ -75,6 +90,13 @@ async function defaultSend(userIds, alert) {
 
 async function fireAlert(alert, cfg) {
   await service.logEvent(`alert_${alert.kind}`, { reason: alert.reason, ...alert.vars });
+  // Yönetici bildirimleri: the owner's bell (the push below stays this module's own).
+  try {
+    const node = alert.kind === "kvFull" && alert.reason === "down" ? "kvDown" : alert.kind;
+    require("../adminNotify").emit("nodesAlert", { vars: { node }, dedupeKey: String(node || "") });
+  } catch {
+    /* optional */
+  }
   try {
     ioRef?.to?.(ROOM)?.emit?.("admin:nodes-alert", { ...alert, at: new Date().toISOString() });
   } catch {
@@ -183,7 +205,11 @@ function setupSocket(io, socket) {
 function start(io, { tickMs = TICK_MS } = {}) {
   ioRef = io || ioRef;
   if (timer || process.env.NODE_ENV === "test") return;
-  timer = setInterval(() => tick().catch((e) => console.warn("[nodes] tick failed:", e?.message || e)), tickMs);
+  const job = require("../opsJobs").job("nodesMonitor", { everyMs: tickMs, where: "leader" });
+  timer = setInterval(() => {
+    if (!job.gate({ leader: true })) return;
+    job.run(() => tick(), { onError: (e) => console.warn("[nodes] tick failed:", e?.message || e) });
+  }, tickMs);
   timer.unref?.();
 }
 
@@ -202,7 +228,7 @@ function __setForTests({ io, send } = {}) {
 function __resetForTests() {
   stop();
   lastTick = 0;
-  armed = { pcDown: null, kvFull: null, render90: null, pcWasActive: false, kvWasOk: null };
+  armed = { pcDown: null, kvFull: null, render90: null, pcWasActive: false, kvWasOk: null, kvDownTicks: 0, kvDownSent: false };
 }
 
-module.exports = { ROOM, PUSH_MS, evaluate, tick, pushNow, setupSocket, start, stop, isOwnerSocket, __setForTests, __resetForTests };
+module.exports = { KV_DOWN_TICKS, ROOM, PUSH_MS, evaluate, tick, pushNow, setupSocket, start, stop, isOwnerSocket, __setForTests, __resetForTests };

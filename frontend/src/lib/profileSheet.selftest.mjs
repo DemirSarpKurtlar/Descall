@@ -37,7 +37,7 @@ for (const id of ['"share"', '"copy"', '"nickname"', '"report"', '"block"']) {
   assert.ok(modal.includes(`id: ${id}`), `⋯ menu item ${id}`);
 }
 // Escape: the report sheet / ⋯ menu close first, the profile only when it is on top.
-assert.ok(modal.includes("if (reportOpen || moreOpen) return;"), "profile Escape yields to the top layer");
+assert.ok(modal.includes("if (reportOpen || moreOpen || photoOpen) return;"), "profile Escape yields to the top layer (report sheet, menu, photo viewer)");
 
 // Report flow (mockup #30): 8 reasons, done sheet, then the block offer.
 for (const r of ["harassment", "hate_speech", "threats", "spam", "impersonation", "nsfw", "doxxing", "other"]) {
@@ -71,6 +71,15 @@ for (const piece of [
   "text-overflow: ellipsis",
 ]) {
   assert.ok(css.includes(piece), `ProfileSheet.css missing ${piece}`);
+}
+
+// The photo viewer must sit above the glass profile sheet (it was painted under it).
+{
+  const msgCss = readFileSync(join(root, "styles/messages.css"), "utf8");
+  assert.match(modal, /<MediaLightbox open className="mv-over-profile"/, "profile photo viewer is tagged");
+  const z = Number(/\.mv-root\.mv-over-profile\s*\{\s*z-index:\s*(\d+)/.exec(msgCss)?.[1] || 0);
+  const scrimZ = Number(/\.pfs-scrim[^{]*\{[^}]*z-index:\s*(\d+)/.exec(css)?.[1] || 0);
+  assert.ok(scrimZ > 0 && z > scrimZ, `viewer z ${z} must beat the profile scrim ${scrimZ}`);
 }
 
 console.log("profileSheet.selftest ok");

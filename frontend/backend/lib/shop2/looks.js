@@ -78,6 +78,7 @@ async function apply(userId, look, { source = "inventory", themeEngine = null, i
 async function logSingle(userId, category, fromId, toId) {
   try {
     if (sameId(fromId, toId)) return null;
+    if (typeof category !== "string" || !/^[a-z_]{1,40}$/.test(category) || category === "__proto__") return null;
     const limits = await config.getLimits();
     return await actions.log(userId, "look_apply", { applied: { [category]: toId || null }, before: { [category]: fromId || null }, source: "single" }, { undo: { type: "restore_look", look: { [category]: fromId || null } }, undoMinutes: Math.max(10, limits.purchases.actionUndoMinutes) });
   } catch (err) {

@@ -48,22 +48,29 @@ function getMessaging() {
  * Save a device token. `locale` (a registered UI locale id, see lib/locales.js) is optional and only kept for
  * iOS alert tokens (localized push text). If the locale column is missing
  * (migration not applied yet) the row is saved without it.
+ * `sessionId` (the JWT session that registered it) lets logout / a revoked session
+ * drop the token (lib/pushSessionTokens.js); without the column it is left out.
  */
-async function upsertDeviceToken(userId, token, platform = "android", locale = null) {
+async function upsertDeviceToken(userId, token, platform = "android", locale = null, sessionId = null) {
   if (!userId || !token) return;
-  const row = {
+  const base = {
     user_id: userId,
     token: String(token),
     platform: String(platform || "android"),
     last_seen: new Date().toISOString(),
   };
   const normalizedLocale = normalizeLocale(locale);
-  if (normalizedLocale) row.locale = normalizedLocale;
-  let { error } = await supabase.from("device_push_tokens").upsert(row, { onConflict: "token" });
-  if (error && row.locale && /locale/i.test(String(error.message || ""))) {
-    delete row.locale;
-    ({ error } = await supabase.from("device_push_tokens").upsert(row, { onConflict: "token" }));
-  }
+  if (normalizedLocale) base.locale = normalizedLocale;
+  const upsert = async (input) => {
+    const row = { ...input };
+    let res = await supabase.from("device_push_tokens").upsert(row, { onConflict: "token" });
+    if (res.error && row.locale && /locale/i.test(String(res.error.message || ""))) {
+      delete row.locale;
+      res = await supabase.from("device_push_tokens").upsert(row, { onConflict: "token" });
+    }
+    return res;
+  };
+  const { error } = await require("./pushSessionTokens").saveWithSession(base, sessionId, upsert);
   if (error) throw error;
 }
 

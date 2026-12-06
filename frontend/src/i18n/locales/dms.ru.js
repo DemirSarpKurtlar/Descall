@@ -39,6 +39,7 @@ export const DMS_RU = {
   },
   "poke": {
     "label": "Пнуть",
+    "counts": "засчитывается в серию",
     "labelName": "Пнуть: {name}",
     "again": "Пнуть в ответ",
     "wait": "Снова пнуть можно через {time}",

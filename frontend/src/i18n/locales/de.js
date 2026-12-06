@@ -26,6 +26,9 @@ import { PUBPAGE_DE } from "./pubpage.de.js";
 import { ONB_DE } from "./onb.de.js";
 import { FW_DE } from "./fw.de.js";
 import { BCEL_DE } from "./bcel.de.js";
+import { SXP_DE } from "./sxp.de.js";
+import { ADMN_DE } from "./admn.de.js";
+import { TYA_DE } from "./tya.de.js";
 import { DMS_DE } from "./dms.de.js";
 import { DMSX_DE } from "./dmsx.de.js";
 import { BHUNT_DE } from "./bhunt.de.js";
@@ -40,7 +43,10 @@ import { VSTAB_DE } from "./vstab.de.js";
 import { ADA_DE } from "./ada.de.js";
 import { BAN_ADMIN_DE } from "./banAdmin.de.js";
 import { SERVER_REVIEW_DE } from "./serverReview.de.js";
+import { VOICE_QUALITY_DE } from "./voiceQuality.de.js";
 import { DOSSIER_DE } from "./dossier.de.js";
+import { QSLA_DE } from "./qsla.de.js";
+import { PREQ_DE } from "./preq.de.js";
 import { SHOP_DESK_DE } from "./shopDesk.de.js";
 import { SHOP_MERCH_DE } from "./shopMerch.de.js";
 import { MOD_DESK_DE, MOD_DESK_API_DE } from "./modDesk.de.js";
@@ -48,6 +54,7 @@ import { GAMES_ADMIN_DE } from "./gamesAdmin.de.js";
 import { SYSX_DE } from "./sysx.de.js";
 import { ATOK_DE } from "./atok.de.js";
 import { ANODES_DE } from "./anodes.de.js";
+import { AOPS_DE } from "./aops.de.js";
 import { AUDIT_LOG_DE } from "./auditLog.de.js";
 import { PERF_ADMIN_DE } from "./perfAdmin.de.js";
 import { LIVE_POPUP_DE } from "./livePopup.de.js";
@@ -59,6 +66,7 @@ import { SHOP2_DE } from "./shop2.de.js";
 import { ADMIN_SHOP2_DE } from "./adminShop2.de.js";
 import { SHOP_VOICE_DE } from "./shopVoice.de.js";
 import { CHPERM_DE } from "./chperm.de.js";
+import { VREC_DE } from "./vrec.de.js";
 import { SEC_CENTER_DE } from "./secCenter.de.js";
 import { AGENTX_DE } from "./agentx.de.js";
 import { AGENT_OPS_DE } from "./agentOps.de.js";
@@ -104,6 +112,9 @@ export const nested = {
   "onb": ONB_DE,
   "fw": FW_DE,
   "bcel": BCEL_DE,
+  "sxp": SXP_DE,
+  "admn": ADMN_DE,
+  "tya": TYA_DE,
   "dms": DMS_DE,
   "dmsx": DMSX_DE,
   "bhunt": BHUNT_DE,
@@ -118,7 +129,10 @@ export const nested = {
   "ada": ADA_DE,
   "banAdmin": BAN_ADMIN_DE,
   "serverReview": SERVER_REVIEW_DE,
+  "voiceQuality": VOICE_QUALITY_DE,
   "dossier": DOSSIER_DE,
+  "qsla": QSLA_DE,
+  "preq": PREQ_DE,
   "shopDesk": SHOP_DESK_DE,
   "shopMerch": SHOP_MERCH_DE,
   "modDesk": MOD_DESK_DE,
@@ -126,6 +140,7 @@ export const nested = {
   "sysx": SYSX_DE,
   "atok": ATOK_DE,
   "anodes": ANODES_DE,
+  "aops": AOPS_DE,
   "auditLog": AUDIT_LOG_DE,
   "perfAdmin": PERF_ADMIN_DE,
   "livePopup": LIVE_POPUP_DE,
@@ -137,6 +152,7 @@ export const nested = {
   "adminShop2": ADMIN_SHOP2_DE,
   "shopVoice": SHOP_VOICE_DE,
   "chperm": CHPERM_DE,
+  "vrec": VREC_DE,
   "secCenter": SEC_CENTER_DE,
   "agentx": AGENTX_DE,
   "agentOps": AGENT_OPS_DE,
@@ -4004,6 +4020,7 @@ export const nested = {
     }
   },
   "profile": {
+    "viewPhoto": "Profilbild öffnen",
     "about": "Info",
     "back": "Profil",
     "blockFoot": "Blockierte Personen können dir keine Nachrichten schreiben und dich nicht anrufen. {nameDat} wird nicht benachrichtigt.",

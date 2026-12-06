@@ -66,6 +66,8 @@ fn open(h: &Host, route: &Value, bounds: Option<Rect>) -> Value {
         .min_inner_size(420.0, 360.0)
         .inner_size(860.0, 680.0)
         .visible(false)
+        // Same base as the main window (the aurora base #17181F): no white flash before the paint.
+        .background_color(tauri::window::Color(23, 24, 31, 255))
         .always_on_top(wins::on_top_for(h, "popout"))
         .use_https_scheme(true)
         // Same WebView2 browser arguments as the main window (shared user data folder; other

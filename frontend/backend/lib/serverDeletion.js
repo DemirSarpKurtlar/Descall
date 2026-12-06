@@ -141,6 +141,12 @@ async function deleteServerFully(io, server, { actorId = null, via = "delete" } 
   } catch (err) {
     console.warn("[serverDeletion] private media cleanup failed:", err?.message || err);
   }
+  // Server emoji / sticker images (their rows went with the FK cascade).
+  try {
+    await require("./serverExpressions/store").removeServerObjects(serverId);
+  } catch (err) {
+    console.warn("[serverDeletion] emoji cleanup failed:", err?.message || err);
+  }
 
   await writeDeletionLog({
     server_id: serverId,
