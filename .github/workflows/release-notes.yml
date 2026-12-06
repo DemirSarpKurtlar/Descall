@@ -1,0 +1,35 @@
+# Replaces the body of an existing GitHub release with docs/release-notes/<tag>.md.
+# Manual trigger only. Use it when a release was published before its notes file was committed
+# (release.yml / tauri-release.yml read the file only when they create the release).
+# Assets, tag and prerelease / latest flags are left untouched.
+
+name: Release notes
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag, e.g. v4.3.2 or desktop-v4.3.2 (notes = docs/release-notes/<tag>.md)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  notes:
+    name: Update release notes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Edit release body
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^(desktop-)?v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::bad tag '$TAG'"; exit 1; }
+          notes="docs/release-notes/${TAG}.md"
+          [ -f "$notes" ] || { echo "::error::$notes not found"; exit 1; }
+          gh release view "$TAG" >/dev/null
+          gh release edit "$TAG" --notes-file "$notes"
+          echo "Updated $TAG from $notes"
