@@ -42,11 +42,11 @@ const TR_FOLD = { ç: "c", Ç: "C", ğ: "g", Ğ: "G", ı: "i", İ: "I", ö: "o",
  * or null when nothing usable is left. Turkish letters fold to ASCII.
  */
 function suggestName(input) {
-  let s = String(input || "").replace(/\.[A-Za-z0-9]{1,5}$/, "");
+  let s = String(input || "").slice(0, 200).replace(/\.[A-Za-z0-9]{1,5}$/, "");
   s = s.replace(/[çÇğĞıİöÖşŞüÜâÂîÎûÛ]/g, (c) => TR_FOLD[c] || c);
   s = s.normalize("NFKD").replace(/[̀-ͯ]/g, "");
-  s = s.replace(/[\s\-.]+/g, "_").replace(/[^A-Za-z0-9_]/g, "").replace(/_+/g, "_").replace(/^_+|_+$/g, "");
-  if (s.length > 32) s = s.slice(0, 32).replace(/_+$/, "");
+  s = s.replace(/[\s\-.]+/g, "_").replace(/[^A-Za-z0-9_]/g, "").replace(/_+/g, "_").replace(/^_|_$/g, "");
+  if (s.length > 32) s = s.slice(0, 32).replace(/_$/, "");
   if (s.length === 1) s = `${s}_`;
   return isValidName(s) ? s : null;
 }
