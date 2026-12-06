@@ -560,7 +560,7 @@ html.glass-ui .app-root.g-shell.in-conversation .main-panel:has(.chat-search-bar
 }
 html.glass-ui .app-root.g-shell .composer-container > .dms-risk { margin: 0 0 8px; }
 html.glass-ui .app-root.g-shell.in-conversation .main-panel:has(.composer-container > .dms-risk) .messages-container {
-  padding-bottom: calc(var(--g-bar-bottom) + 78px + 64px + var(--composer-grow, 0px)) !important;
+  padding-bottom: calc(var(--g-bar-bottom) + 78px + 64px + var(--composer-grow, 0px) + var(--typing-strip-h, 0px)) !important;
 }
 
 /* ── Sheets (card, restore, celebration) ───────────────────────── */

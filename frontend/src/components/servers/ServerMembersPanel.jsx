@@ -38,6 +38,7 @@ import useContextMenuPlacement from "../../hooks/useContextMenuPlacement";
 import { contextMenuAnchor } from "../../lib/contextMenuPlacement";
 import { getLocale } from "../../i18n/runtime.js";
 import { formatNumber } from "../../i18n/format.js";
+import { noteServerMembers } from "../../lib/serverMemberDirectory.js";
 
 function colorToHex(color) {
   const n = Math.max(0, Math.min(0xffffff, Number(color) || 0));
@@ -111,6 +112,8 @@ export default function ServerMembersPanel({
           : getServerRoles(server.id).catch(() => ({ roles: server?.roles || [] })),
       ]);
       setMembers(membersData?.members || []);
+      // Typing strip photos / server nicknames (lib/serverMemberDirectory.js).
+      noteServerMembers(server.id, membersData?.members || []);
       setRoles(rolesData?.roles || server?.roles || []);
     } catch {
       setLoadFailed(true);

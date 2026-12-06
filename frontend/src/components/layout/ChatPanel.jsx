@@ -26,6 +26,9 @@ import { apiBase } from "../../lib/nodeRouting";
 import SearchResults from "../chat/search/SearchResults.jsx";
 import { getPresenceStatus, STATUS_META, isVisiblyOnline } from "../../lib/presence";
 import { resolveDisplayName } from "../../lib/userProfile";
+import { getNickname } from "../../lib/friendNicknames.js";
+import { typingPeople } from "../../lib/typingPeople.js";
+import { serverMembersOf, serverNicknameOf } from "../../lib/serverMemberDirectory.js";
 import { mediaTypeLabel } from "../../lib/listPreview.js";
 import { useLocale } from "../../context/LocaleContext";
 import { formatDate, upper } from "../../i18n/format";
@@ -378,28 +381,47 @@ export default function ChatPanel({
     }
   };
 
-  const typingNames = useMemo(() => {
-    if (activeDmUser) return typingDmUser ? [resolveDisplayName(typingDmUser)] : [];
-    if (activeGroup) {
+  // Typing strip (draft A): who is typing, with a photo and a name each
+  // (lib/typingPeople.js). typing:update carries the typer's display name and an
+  // https photo; anything missing comes from what this panel already holds:
+  // recent message senders, group members, the server member list, the DM peer,
+  // friends. Nothing found = the Avatar's initials circle.
+  const typingPeopleList = useMemo(() => {
+    let typers = [];
+    let serverId = null;
+    if (activeDmUser) typers = typingDmUser ? [typingDmUser] : [];
+    else if (activeGroup) {
       const groupMap = typingGroupUsers?.[activeGroup.id];
-      if (!(groupMap instanceof Map)) return [];
-      return Array.from(groupMap.values()).map((u) => resolveDisplayName(u));
-    }
-    if (activeView === "servers" && isTextLikeChannel(activeChannel) && activeChannel?.id) {
+      typers = groupMap instanceof Map ? Array.from(groupMap.values()) : [];
+    } else if (activeView === "servers" && isTextLikeChannel(activeChannel) && activeChannel?.id) {
       const channelMap = typingChannelUsers?.[activeChannel.id];
-      if (!(channelMap instanceof Map)) return [];
-      return Array.from(channelMap.values()).map((u) => resolveDisplayName(u));
+      typers = channelMap instanceof Map ? Array.from(channelMap.values()) : [];
+      serverId = activeServer?.id || activeChannel?.server_id || activeChannel?.serverId || null;
     }
-    return [];
+    if (!typers.length) return [];
+    const recent = Array.isArray(messages) ? messages.slice(-200) : [];
+    const serverMembers = serverId ? serverMembersOf(serverId) : [];
+    return typingPeople(typers, {
+      sources: [
+        recent,
+        Array.isArray(activeGroup?.members) ? activeGroup.members : [],
+        serverMembers,
+        activeDmUser ? [activeDmUser] : [],
+        Array.isArray(friends) ? friends : [],
+      ],
+      override: (id) => getNickname(id) || (serverId ? serverNicknameOf(serverId, id) : ""),
+    });
   }, [
     activeDmUser,
     activeGroup,
     activeView,
-    activeChannel?.id,
-    activeChannel?.type,
+    activeChannel,
+    activeServer?.id,
     typingDmUser,
     typingGroupUsers,
     typingChannelUsers,
+    messages,
+    friends,
   ]);
 
   // The typing person's flare (not the viewer's own): lib/typingFlare.js.
@@ -1084,27 +1106,30 @@ export default function ChatPanel({
                 online) sits in the typing pill's slot above the composer; the
                 phone shows it under the header (AppLayout). */}
             {!isMobile ? <ConnectionPill connected={socketConnected} className="in-composer" /> : null}
-            {/* Typing pill rides on the composer (absolute, bottom: 100%), so it
-                always sits just above it, even when the composer is
-                position: fixed (iOS glass capsule, keyboard lift, safe area). */}
-            <AnimatePresence>
-              {typingNames.length > 0 && (
+            {streak.risk}
+            {/* Typing strip (draft A "Yığın ve balon", styles/typing-strip.css):
+                its own row inside the composer container, right above the
+                composer and aligned with the + button. It takes space instead
+                of floating, so it never covers a message (the list re-pins to
+                the bottom through lib/stickToBottom.js / --composer-float-h).
+                It opens at once; photo, bubble and names fade in by CSS; the
+                exit is a 160 ms fade of the whole strip. */}
+            <AnimatePresence initial={false}>
+              {typingPeopleList.length > 0 && (
                 <motion.div
                   key="typing-bar"
                   className="chat-typing-bar"
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 6 }}
-                  transition={{ duration: 0.18 }}
+                  initial={{ opacity: 1 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0, transition: { duration: 0.16, ease: "easeOut" } }}
                 >
                   <TypingIndicator
-                    names={typingNames}
+                    people={typingPeopleList}
                     flareKey={typingFlare}
                   />
                 </motion.div>
               )}
             </AnimatePresence>
-            {streak.risk}
             <MessageComposer
               onSend={onSendMessage}
               disabled={composerDisabled}

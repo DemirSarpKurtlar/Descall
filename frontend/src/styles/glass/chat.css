@@ -792,7 +792,7 @@ html.glass-ui.glass-lite .app-root.g-shell.in-conversation .msr {
 
 /* ── Messages (03) ── */
 html.glass-ui .app-root.g-shell.in-conversation .messages-container {
-  padding: var(--g-conv-top) calc(14px + env(safe-area-inset-right, 0px)) calc(var(--g-bar-bottom) + 78px + var(--composer-grow, 0px)) calc(14px + env(safe-area-inset-left, 0px)) !important;
+  padding: var(--g-conv-top) calc(14px + env(safe-area-inset-right, 0px)) calc(var(--g-bar-bottom) + 78px + var(--composer-grow, 0px) + var(--typing-strip-h, 0px)) calc(14px + env(safe-area-inset-left, 0px)) !important;
   background-color: transparent !important;
 }
 
@@ -800,7 +800,7 @@ html.glass-ui .app-root.g-shell.in-conversation .messages-container {
 html.glass-ui .app-root.g-shell.in-conversation .main-panel:has(.composer-reply-bar) .messages-container,
 html.glass-ui .app-root.g-shell.in-conversation .main-panel:has(.composer-attach-preview) .messages-container,
 html.glass-ui .app-root.g-shell.in-conversation .main-panel:has(.composer-slowmode-hint) .messages-container {
-  padding-bottom: calc(var(--g-bar-bottom) + 142px + var(--composer-grow, 0px)) !important;
+  padding-bottom: calc(var(--g-bar-bottom) + 142px + var(--composer-grow, 0px) + var(--typing-strip-h, 0px)) !important;
 }
 
 html.glass-ui .app-root.g-shell.in-conversation .main-panel:has(.chat-search-bar) .messages-container {

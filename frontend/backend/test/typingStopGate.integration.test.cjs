@@ -4,6 +4,8 @@
  * Regression (security audit 28 Nov 2026): typing:stop was relayed into any group room,
  * also from a socket that is not in it (typing:start already required the room).
  * Same room gate as typing:start; the DM branch stays friends-only.
+ * Typing strip (draft A, Dec 2026): typing:start carries the typer's display name and an
+ * https-only photo from the profile loaded at connect (lib/typingUser.js), nothing more.
  * Run: node test/typingStopGate.integration.test.cjs
  */
 
@@ -23,8 +25,12 @@ const USERS = {
 };
 const GROUP_ID = "g-typing";
 
+const PROFILE = {
+  [USERS.alice.id]: { display_name: "Alice Demir", avatar_url: "https://cdn.example.com/alice.png", email: "alice@example.com" },
+  [USERS.bob.id]: { display_name: "Bob", avatar_url: "http://insecure.example.com/bob.png" },
+};
 const fakeSupabase = createFakeSupabase({
-  users: Object.values(USERS).map((u) => ({ ...u, blocked_users: [] })),
+  users: Object.values(USERS).map((u) => ({ ...u, ...(PROFILE[u.id] || {}), blocked_users: [] })),
   friendships: [{ id: "f1", user_id: USERS.alice.id, friend_id: USERS.bob.id, status: "accepted" }],
   groups: [{ id: GROUP_ID, name: "Squad", avatar_url: null }],
   group_members: [
@@ -137,6 +143,26 @@ async function main() {
     got = waitFor(alice, "typing:update", (p) => p?.context === "dm");
     carol.emit("typing:stop", { context: "dm", toUserId: USERS.alice.id });
     assert((await got) === null, "a stranger's DM typing:stop is not relayed");
+
+    // typing:start: display name + https photo from the loaded profile, no other fields.
+    await sleep(100);
+    got = waitFor(bob, "typing:update", (p) => p?.context === "group" && p.typing === true);
+    alice.emit("typing:start", { context: "group", groupId: GROUP_ID });
+    const start = await got;
+    assert(start?.fromUser?.id === USERS.alice.id, "a member's typing:start reaches the group");
+    assert(start.fromUser.displayName === "Alice Demir", "typing:start carries the display name");
+    assert(start.fromUser.avatarUrl === "https://cdn.example.com/alice.png", "typing:start carries the https photo");
+    assert(
+      Object.keys(start.fromUser).sort().join(",") === "avatarUrl,displayName,id,username",
+      "typing:start carries nothing else (no e-mail, cosmetics, status)"
+    );
+
+    // An http photo is never relayed.
+    got = waitFor(alice, "typing:update", (p) => p?.context === "dm" && p.typing === true);
+    bob.emit("typing:start", { context: "dm", toUserId: USERS.alice.id });
+    const dmStart = await got;
+    assert(dmStart?.fromUser?.id === USERS.bob.id, "a friend's DM typing:start is relayed");
+    assert(!("avatarUrl" in dmStart.fromUser), "an http photo is left out");
 
     console.log("typingStopGate integration: ok");
   } finally {

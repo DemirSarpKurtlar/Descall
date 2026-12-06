@@ -27,6 +27,7 @@ import { ONB_DE } from "./onb.de.js";
 import { FW_DE } from "./fw.de.js";
 import { BCEL_DE } from "./bcel.de.js";
 import { ADMN_DE } from "./admn.de.js";
+import { TYA_DE } from "./tya.de.js";
 import { DMS_DE } from "./dms.de.js";
 import { DMSX_DE } from "./dmsx.de.js";
 import { BHUNT_DE } from "./bhunt.de.js";
@@ -110,6 +111,7 @@ export const nested = {
   "fw": FW_DE,
   "bcel": BCEL_DE,
   "admn": ADMN_DE,
+  "tya": TYA_DE,
   "dms": DMS_DE,
   "dmsx": DMSX_DE,
   "bhunt": BHUNT_DE,

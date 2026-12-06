@@ -5,6 +5,7 @@ const { apiText } = require("../lib/apiError");
 const { forwardedReplyMeta } = require("../lib/forwardedMessage");
 const { resolveDmReplyMeta } = require("../lib/replyMeta");
 const { bothShare: bothShareReceipts } = require("../lib/readReceipts");
+const { typingFromUser } = require("../lib/typingUser");
 const notifyPrefs = require("../lib/notifyPrefs");
 const { checkMessageSend } = require("../lib/platformPolicy");
 const { fanoutDmMessage } = require("../lib/messageFanout");
@@ -1342,7 +1343,9 @@ function registerSocketHandlers(io) {
       const gate = require("../lib/privacySettings").typingEnabled(myId);
       socket.data.typingGate = gate;
       if (!(await gate)) return;
-      const fromUser = { id: myId, username: me.username };
+      // Photo + display name for the typing strip (lib/typingUser.js): read from the profile
+      // this socket loaded at connect, never a DB read per burst; https avatars only.
+      const fromUser = typingFromUser(me);
       if (context === "dm" && typeof toUserId === "string") {
         // Friends only and never across a block (polish messaging-14).
         if (!friends.get(myId)?.has(toUserId) || dmBlockPairs.has(convKey(myId, toUserId))) return;
