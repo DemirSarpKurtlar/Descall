@@ -371,7 +371,11 @@ export default function ServersSidebar({
       return;
     }
     if (file.type === "image/gif") {
-      await saveServerIconCrop(file);
+      try {
+        await saveServerIconCrop(file);
+      } catch (err) {
+        toast(err?.message || t("Failed to update server icon."), "error");
+      }
       return;
     }
     try {
@@ -394,7 +398,9 @@ export default function ServersSidebar({
       setServerIconCropSrc("");
       toast(t("Server icon updated"), "success");
     } catch (err) {
-      toast(err?.message || t("Failed to update server icon."), "error");
+      // Thrown back to the crop dialog, which shows it in its own error line (the toast
+      // alone was easy to miss behind the dialog; Dec 2026 audit).
+      throw new Error(err?.message || t("Failed to update server icon."));
     } finally {
       setServerIconBusy(false);
     }
@@ -917,9 +923,11 @@ export default function ServersSidebar({
             serverName={serverDisplayName(confirm.server)}
             onCancel={() => setConfirm(null)}
             onConfirm={async () => {
+              // Close only once the server agreed: a failed leave stays in the dialog with
+              // its error (it closed first and failed silently; Dec 2026 audit).
               const server = confirm.server;
-              setConfirm(null);
               await onLeaveServer?.(server.id);
+              setConfirm(null);
             }}
           />
         ) : null}
@@ -1787,7 +1795,7 @@ export default function ServersSidebar({
                   else if (key === "roles") setShowRoles(true);
                   else if (key === "invites") setShowInvite(true);
                   else if (key === "bans" || key === "audit") setShowModeration(key);
-                  else if (key === "rules") setShowCommunity(true);
+                  else if (key === "rules" || key === "community") setShowCommunity(true);
                 }}
               />
             </Suspense>
@@ -1877,8 +1885,8 @@ export default function ServersSidebar({
               cropShape="rect"
               title={t("Adjust server icon")}
               confirmLabel={serverIconBusy ? t("Please wait...") : t("Save icon")}
-              outputMimeType="image/jpeg"
-              outputFileName="server-icon.jpg"
+              outputMimeType="image/png"
+              outputFileName="server-icon.png"
               maxOutputSize={512}
               onCancel={() => !serverIconBusy && setServerIconCropSrc("")}
               onConfirm={saveServerIconCrop}
@@ -2136,8 +2144,8 @@ export default function ServersSidebar({
             cropShape="rect"
             title={t("Adjust server icon")}
             confirmLabel={serverIconBusy ? t("Please wait...") : t("Save icon")}
-            outputMimeType="image/jpeg"
-            outputFileName="server-icon.jpg"
+            outputMimeType="image/png"
+            outputFileName="server-icon.png"
             maxOutputSize={512}
             onCancel={() => !serverIconBusy && setServerIconCropSrc("")}
             onConfirm={saveServerIconCrop}
@@ -2884,6 +2892,10 @@ function ChannelFormModal({ mode, channel, defaultType = "text", parentId = null
       : t("Create channel");
 
   useEscapeClose(onClose, { enabled: !busy });
+  // A real dialog (Dec 2026 audit): focus moves in, Tab stays inside, a scrim click while
+  // saving does nothing.
+  const formRef = useRef(null);
+  useModalFocus(true, formRef);
 
   if (typeof document === "undefined") return null;
 
@@ -2893,17 +2905,21 @@ function ChannelFormModal({ mode, channel, defaultType = "text", parentId = null
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      onClick={onClose}
+      onClick={() => { if (!busy) onClose?.(); }}
     >
       <motion.form
+        ref={formRef}
         className="server-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="server-channel-form-title"
         initial={{ scale: 0.94, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.94, opacity: 0 }}
         onClick={(e) => e.stopPropagation()}
         onSubmit={submit}
       >
-        <h3>{title}</h3>
+        <h3 id="server-channel-form-title">{title}</h3>
         <p className="server-modal-lead">
           {type === "category"
             ? t("Categories group channels in the sidebar.")
@@ -2940,7 +2956,7 @@ function ChannelFormModal({ mode, channel, defaultType = "text", parentId = null
           <span>{type === "category" ? t("Category name") : t("Channel name")}</span>
           <input
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => { setName(e.target.value); if (error) setError(""); }}
             maxLength={100}
             placeholder={
               type === "text" || type === "announcement"
@@ -3082,7 +3098,7 @@ function ConfirmDeleteChannelDialog({ channel, onConfirm, onCancel }) {
   const message = isCategory
     ? t("Delete {name}? Channels inside stay, but leave this category.", { name: channelDisplayName(channel) })
     : t("Delete #{name}? This cannot be undone.", { name: channelDisplayName(channel) });
-  const confirm = async () => {
+  const runConfirm = async () => {
     setBusy(true);
     setError("");
     try {
@@ -3092,6 +3108,13 @@ function ConfirmDeleteChannelDialog({ channel, onConfirm, onCancel }) {
       setBusy(false);
     }
   };
+  const canSubmit = match && (!passwordRequired || Boolean(password)) && !busy;
+  const submitOnEnter = (e) => {
+    if (e.key !== "Enter" || e.nativeEvent?.isComposing) return;
+    e.preventDefault();
+    if (canSubmit) runConfirm();
+  };
+
   if (typeof document === "undefined") return null;
   return (
     <GlassConfirm
@@ -3102,7 +3125,7 @@ function ConfirmDeleteChannelDialog({ channel, onConfirm, onCancel }) {
       danger
       busy={busy}
       error={error}
-      onConfirm={confirm}
+      onConfirm={runConfirm}
       onCancel={onCancel}
     />
   );
@@ -3457,8 +3480,8 @@ function CreateServerModal({ onClose, onCreate, canCreate, maxOwned }) {
             cropShape="rect"
             title={t("Adjust server icon")}
             confirmLabel={t("Use photo")}
-            outputMimeType="image/jpeg"
-            outputFileName="server-icon.jpg"
+            outputMimeType="image/png"
+            outputFileName="server-icon.png"
             maxOutputSize={512}
             onCancel={() => setIconCropSrc("")}
             onConfirm={onCropIconConfirm}
@@ -3474,7 +3497,7 @@ function ConfirmLeaveDialog({ serverName, onConfirm, onCancel }) {
   const t = useT();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const confirm = async () => {
+  const runConfirm = async () => {
     setBusy(true);
     setError("");
     try {
@@ -3494,7 +3517,7 @@ function ConfirmLeaveDialog({ serverName, onConfirm, onCancel }) {
       danger
       busy={busy}
       error={error}
-      onConfirm={confirm}
+      onConfirm={runConfirm}
       onCancel={onCancel}
     />
   );
@@ -3509,6 +3532,7 @@ function ConfirmNameDialog({ mode, serverName, serverId, onConfirm, onCancel }) 
   const [passwordRequired, setPasswordRequired] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const passwordRef = useRef(null);
   const match = confirmMatches(value, serverName);
   useEffect(() => {
     if (!serverId) return undefined;
@@ -3519,7 +3543,9 @@ function ConfirmNameDialog({ mode, serverName, serverId, onConfirm, onCancel }) 
     return () => { alive = false; };
   }, [serverId]);
 
-  const title = mode === "delete" ? t("Delete server") : t("Leave server");
+  // Leaving as owner deletes the server: say so on the title and the button (it read
+  // "Leave server" while it deleted the server for everyone; Dec 2026 audit).
+  const title = mode === "delete" ? t("Delete server") : t("o3.leaveDelete");
   const message =
     mode === "delete"
       ? t("This will permanently delete {name} for everyone. Type the server name to confirm.", {
@@ -3529,16 +3555,29 @@ function ConfirmNameDialog({ mode, serverName, serverId, onConfirm, onCancel }) 
           name: serverName,
         });
 
-  const confirm = async () => {
+  const runConfirm = async () => {
     setBusy(true);
     setError("");
     try {
       await onConfirm(value.trim(), passwordRequired ? password : undefined);
     } catch (err) {
-      if (err?.code === "PASSWORD_REQUIRED") setPassword("");
+      // Keep what was typed and put the caret back in the password field.
       setError(err?.message || t("Something went wrong."));
       setBusy(false);
+      if (passwordRequired) {
+        window.setTimeout(() => {
+          const el = passwordRef.current;
+          if (el) { el.focus(); el.select?.(); }
+        }, 0);
+      }
     }
+  };
+
+  const canSubmit = match && (!passwordRequired || Boolean(password)) && !busy;
+  const submitOnEnter = (e) => {
+    if (e.key !== "Enter" || e.nativeEvent?.isComposing) return;
+    e.preventDefault();
+    if (canSubmit) runConfirm();
   };
 
   if (typeof document === "undefined") return null;
@@ -3552,7 +3591,7 @@ function ConfirmNameDialog({ mode, serverName, serverId, onConfirm, onCancel }) 
       busy={busy}
       error={error}
       confirmDisabled={!match || (passwordRequired && !password)}
-      onConfirm={confirm}
+      onConfirm={runConfirm}
       onCancel={onCancel}
       className="g-alert-form"
     >
@@ -3562,17 +3601,22 @@ function ConfirmNameDialog({ mode, serverName, serverId, onConfirm, onCancel }) 
           value={value}
           onChange={(e) => setValue(e.target.value)}
           placeholder={serverName}
+          title={serverName}
           autoFocus
+          onKeyDown={submitOnEnter}
         />
       </label>
       {passwordRequired ? (
         <label className="g-alert-field">
           <span>{t("o3.password")}</span>
           <input
+            ref={passwordRef}
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             autoComplete="current-password"
+            aria-invalid={error ? true : undefined}
+            onKeyDown={submitOnEnter}
           />
         </label>
       ) : null}

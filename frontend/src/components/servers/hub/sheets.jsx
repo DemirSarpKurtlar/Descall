@@ -9,6 +9,7 @@ import { useHubMode } from "./useHubMode";
 import Cropper from "./Cropper";
 import { confirmNameMatches, countServerChannels, inviteCodeFromInput, rulesList } from "./hubData";
 import { useToast } from "../../../context/ToastContext";
+import { useT } from "../../../context/LocaleContext";
 import { formatNumber } from "../../../i18n/format.js";
 import { uploadFile } from "../../../api/media";
 import { readFileAsDataUrl } from "../../../lib/cropImage";
@@ -379,11 +380,14 @@ export function RulesGateSheet({ mode, server, onAccepted, onClose }) {
 /* ───────────────────────── 20 / 22 Ayrıl ───────────────────────── */
 export function LeaveAlert({ server, onCancel, onConfirm }) {
   const { s, f, abl } = useSvh();
+  const { toast } = useToast();
+  const t = useT();
   const [busy, setBusy] = useState(false);
+  // A failed leave keeps the alert open and says why (it was an uncaught error before).
   return (
     <AlertBox title={f("leaveTitle", { server: serverDisplayName(server), serverAbl: abl(serverDisplayName(server)) })} msg={s.leaveMsg} cancel={s.giveUp} confirm={s.leaveBtn} busy={busy}
       onCancel={onCancel}
-      onConfirm={async () => { if (busy) return; setBusy(true); try { await onConfirm?.(); } finally { setBusy(false); } }} />
+      onConfirm={async () => { if (busy) return; setBusy(true); try { await onConfirm?.(); } catch (err) { toast(err?.message || t("Something went wrong."), "error"); } finally { setBusy(false); } }} />
   );
 }
 
@@ -450,7 +454,7 @@ export function DeleteServerSheet({ mode, server, onCancel, onConfirm, onTransfe
       </Scroll>
     </>
   );
-  return <Shell mode={mode} onClose={onCancel} phone={{ medium: 540 }} pad={{ w: 540, h: 540 }} label={f("delTitle", { server: server?.name || "" })}>{body}</Shell>;
+  return <Shell mode={mode} onClose={onCancel} phone={{}} pad={{ w: 540, h: 540 }} label={f("delTitle", { server: server?.name || "" })}>{body}</Shell>;
 }
 
 export { useHubMode };

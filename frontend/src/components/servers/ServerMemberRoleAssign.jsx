@@ -22,6 +22,31 @@ function colorToHex(color) {
   return `#${n.toString(16).padStart(6, "0")}`;
 }
 
+/** Relative luminance (0 dark .. 1 light) of a role colour. */
+function roleLuma(color) {
+  const n = Math.max(0, Math.min(0xffffff, Number(color) || 0));
+  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+}
+
+/** Swatch / badge fill: colour 0 means "no colour" (neutral), never black. */
+function roleFill(color) {
+  return Number(color) > 0 ? colorToHex(color) : "var(--text-muted, rgba(235, 238, 255, 0.45))";
+}
+
+/**
+ * Text colour of a role, or undefined for the theme ink: no colour, and colours too dark
+ * or too light to read on either theme (#101010, #ffffff) fall back to the ink.
+ */
+function roleInk(color) {
+  if (!(Number(color) > 0)) return undefined;
+  const l = roleLuma(color);
+  return l < 0.06 || l > 0.85 ? undefined : colorToHex(color);
+}
+
 function memberLabel(member, t) {
   return member?.displayName || member?.username || member?.userId || t("Unknown");
 }
@@ -129,7 +154,10 @@ export default function ServerMemberRoleAssign({
       <div className="sra-empty">
         <Shield size={28} strokeWidth={1.5} />
         <h4>{t("No assignable roles yet")}</h4>
-        <p>{t("Create a role first, then assign it to members.")}</p>
+        {/* Roles exist but all sit at or above the actor: creating one would not help. */}
+        <p>{allRoles.some((r) => r && !r.isEveryone && !r.managed)
+          ? t("You can only assign roles below your own. No role is below yours right now.")
+          : t("Create a role first, then assign it to members.")}</p>
       </div>
     );
   }
@@ -223,7 +251,7 @@ export default function ServerMemberRoleAssign({
                     <div className="sra-member-meta">
                       <strong
                         style={{
-                          color: assigned[0] ? colorToHex(assigned[0].color) : undefined,
+                          color: assigned[0] ? roleInk(assigned[0].color) : undefined,
                         }}
                       >
                         {memberLabel(member, t)}
@@ -253,7 +281,7 @@ export default function ServerMemberRoleAssign({
                     {assignableRoles.map((role) => {
                       const has = (member.roleIds || []).includes(role.id);
                       const pending = pendingId === `${member.userId}:${role.id}`;
-                      const hex = colorToHex(role.color);
+                      const hex = roleInk(role.color) || "var(--text-1)";
                       return (
                         <button
                           key={role.id}
@@ -296,7 +324,7 @@ export default function ServerMemberRoleAssign({
           <div className="sra-list sra-role-side">
             {assignableRoles.map((role) => {
               const active = selectedRole?.id === role.id;
-              const hex = colorToHex(role.color);
+              const hex = roleFill(role.color);
               return (
                 <button
                   key={role.id}
@@ -329,12 +357,12 @@ export default function ServerMemberRoleAssign({
                 <div className="sra-detail-head">
                   <span
                     className="sra-role-badge-lg"
-                    style={{ background: colorToHex(selectedRole.color) }}
+                    style={{ background: roleFill(selectedRole.color) }}
                   >
-                    <Shield size={22} color="#0b0c10" />
+                    <Shield size={22} color={Number(selectedRole.color) > 0 && roleLuma(selectedRole.color) < 0.3 ? "#ffffff" : "#0b0c10"} />
                   </span>
                   <div>
-                    <h4 style={{ color: colorToHex(selectedRole.color) }}>{selectedRole.name}</h4>
+                    <h4 style={{ color: roleInk(selectedRole.color) }} title={selectedRole.name}>{selectedRole.name}</h4>
                     <p>
                       {roleCounts.get(selectedRole.id) || 0} {t("members with this role")}
                     </p>
@@ -381,6 +409,8 @@ export default function ServerMemberRoleAssign({
                         </li>
                       ))}
                     </ul>
+                  ) : addQuery.trim() ? (
+                    <p className="sra-add-empty">{t("No results")}</p>
                   ) : null}
                 </div>
 

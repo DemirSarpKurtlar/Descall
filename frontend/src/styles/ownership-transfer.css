@@ -135,6 +135,10 @@ html.glass-ui .o3-zone-wrap {
 }
 .o3-search input::-webkit-search-cancel-button { display: none; }
 .o3-search:focus-within { box-shadow: inset 0 0 0 1.5px rgba(var(--o3-brand), 0.75); }
+/* The well's ring is the focus indicator; the glass a11y outline on the bare input drew a
+   second, square ring inside it. */
+.o3-transfer .o3-search input:focus-visible,
+.o3-leave-sheet .o3-search input:focus-visible { outline: none; }
 
 .o3-list {
   max-height: 236px;
@@ -445,6 +449,10 @@ html.glass-ui .o3-zone-wrap {
 }
 .o3-opt.is-primary .o3-opt-ic { color: var(--g-gold, #ffc94d); }
 .o3-opt.is-red .o3-opt-ic { color: #ff6961; }
+/* Light theme: the pale gold / coral on a white tile was barely visible (Dec 2026 audit). */
+:root[data-theme="light"] .o3-opt-ic { background: rgba(255, 255, 255, 0.85); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08); }
+:root[data-theme="light"] .o3-opt.is-primary .o3-opt-ic { color: #9a6a00; }
+:root[data-theme="light"] .o3-opt.is-red .o3-opt-ic { color: #c4271d; }
 .o3-opt-copy { flex: 1; min-width: 0; }
 .o3-opt-copy strong { display: block; font-size: 15px; font-weight: 600; }
 .o3-opt-copy small {
@@ -485,3 +493,9 @@ html.glass-ui .o3-zone-wrap {
 }
 html.a11y-contrast .o3-transfer,
 html.a11y-contrast .o3-leave-sheet { border-color: rgba(255, 255, 255, 0.45); }
+
+/* 16px inputs only matter for iOS zoom; with a mouse they read larger than the text around. */
+@media (hover: hover) and (pointer: fine) {
+  .o3-search input,
+  .o3-field input { font-size: var(--fs-13); }
+}

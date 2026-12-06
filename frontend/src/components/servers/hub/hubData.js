@@ -45,7 +45,7 @@ export function channelIcon(ch) {
 export function normalizeChannelName(raw, type) {
   const s = String(raw || "");
   if (type === "voice" || type === "stage" || type === "category") return s.replace(/\s+/g, " ").slice(0, 100);
-  return s.toLocaleLowerCase("tr").replace(/\s+/g, "-").replace(/-{2,}/g, "-").slice(0, 100);
+  return s.replace(/İ/g, "i").toLowerCase().normalize("NFC").replace(/\s+/g, "-").replace(/[^\p{L}\p{N}_-]/gu, "").replace(/-{2,}/g, "-").slice(0, 100);
 }
 
 export function rulesList(text) {
@@ -174,12 +174,19 @@ export function auditRow(log, ctx) {
   const raw = String(log?.action || "");
   // Backend writes MEMBER_NICKNAME_UPDATE (someone else) / MEMBER_NICKNAME_SELF (own nickname).
   const action = raw === "MEMBER_NICKNAME_UPDATE" ? "MEMBER_NICKNAME" : raw;
-  const actor = log?.actorDisplayName || log?.actorUsername || names?.get(String(log?.actorId)) || f("someone");
-  const targetName = names?.get(String(log?.targetId)) || ch.username || ch.displayName || f("aMember");
+  // No actor = the system (desktop says the same); names the API sends win over the member
+  // map, which no longer holds people who were banned or left (Dec 2026 audit).
+  const actor = log?.actorDisplayName || log?.actorUsername || names?.get(String(log?.actorId)) || (log?.actorId ? f("someone") : f("system"));
+  const knownTarget = log?.targetDisplayName || log?.targetUsername || names?.get(String(log?.targetId)) || ch.username || ch.displayName || "";
+  const targetName = knownTarget || f("aMember");
   const role = ch.roleName || ch.name || ctx.roleName?.(ch.roleId || log?.targetId) || f("aRole");
   const channel = ch.name || ctx.channelName?.(log?.targetId) || f("aChannel");
   const vars = {
-    target: targetName, targetAcc: cases.acc(targetName), targetDat: cases.dat(targetName), targetGen: cases.gen(targetName),
+    target: targetName,
+    // "bir üye" is a common noun: its cases come pre-inflected, never with an apostrophe.
+    targetAcc: knownTarget ? cases.acc(targetName) : f("aMemberAcc"),
+    targetDat: knownTarget ? cases.dat(targetName) : f("aMemberDat"),
+    targetGen: knownTarget ? cases.gen(targetName) : f("aMemberGen"),
     role, channel: String(channel).replace(/^#\s*/, ""), name: ch.name || "",
     dur: ch.until && log?.createdAt ? durationLabel((new Date(ch.until) - new Date(log.createdAt)) / 1000, f) : "",
   };

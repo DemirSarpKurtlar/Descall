@@ -6094,6 +6094,9 @@ export const nested = {
   },
   "svh": {
     "aMember": "un miembro",
+    "aMemberAcc": "un miembro",
+    "aMemberDat": "un miembro",
+    "aMemberGen": "un miembro",
     "aRole": "rol",
     "acceptJoin": "Aceptar y unirme",
     "accessLimited": "Roles seleccionados",
@@ -9329,6 +9332,7 @@ export const phrases = {
   "No reason": "Sin motivo",
   "No recent activity yet": "Todavía no hay actividad reciente",
   "No reconciliation run yet.": "Todavía no se ejecutó ninguna conciliación.",
+  "You can only assign roles below your own. No role is below yours right now.": "Solo puedes asignar roles por debajo del tuyo. Ahora mismo no hay ninguno por debajo.",
   "No results": "Sin resultados",
   "No security logs": "No hay registros de seguridad",
   "No servers yet": "Aún no hay servidores",

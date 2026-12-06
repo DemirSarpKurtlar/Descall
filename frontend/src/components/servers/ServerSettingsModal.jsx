@@ -424,8 +424,8 @@ export default function ServerSettingsModal({ server, onClose, onServerUpdated, 
             cropShape="rect"
             title={cropKindState === "banner" ? t("Adjust banner") : t("Adjust server icon")}
             confirmLabel={uploading ? t("Please wait...") : t("Use photo")}
-            outputMimeType="image/jpeg"
-            outputFileName={cropKindState === "banner" ? "server-banner.jpg" : "server-icon.jpg"}
+            outputMimeType={cropKindState === "banner" ? "image/jpeg" : "image/png"}
+            outputFileName={cropKindState === "banner" ? "server-banner.jpg" : "server-icon.png"}
             maxOutputSize={cropKindState === "banner" ? 1280 : 512}
             onCancel={() => {
               if (!uploading) {

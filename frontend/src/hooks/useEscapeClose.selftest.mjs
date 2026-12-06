@@ -20,7 +20,7 @@ const wired = {
   "ServerRolesModal.jsx": /useEscapeClose\(onClose, \{ enabled: !busy \}\)/,
   "ServerSettingsModal.jsx": /useEscapeClose\(onClose, \{ enabled: !busy && !uploading && !cropSrc && !stacked \}\)/,
   "ServerInviteModal.jsx": /useEscapeClose\(onClose\)/,
-  "ServerCommunityModal.jsx": /useEscapeClose\(onClose, \{ enabled: !busy \}\)/,
+  "ServerCommunityModal.jsx": /useEscapeClose\(requestClose, \{ enabled: !busy \}\)/,
   "ServerModerationModal.jsx": /useEscapeClose\(onClose\)/,
   "JoinServerModal.jsx": /useEscapeClose\(onClose, \{ enabled: !busy \}\)/,
   "ServerRulesModal.jsx": /useEscapeClose\(onClose, \{ enabled: !busy \}\)/,

@@ -93,14 +93,49 @@ html.glass-desktop .sra-search {
   background: var(--gd-field-bg);
   box-shadow: var(--gd-field-shadow);
 }
+/* Selects draw their own chevron (none showed: "Süre dolumu", "Tüm roller"; Dec 2026 audit). */
+html.glass-desktop .server-field select,
+html.glass-desktop .server-modal select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 34px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%239aa0b4' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center / 12px 12px, var(--gd-field-bg);
+}
+/* The role filter is one well: its select stays bare (it drew a box inside the box). */
+html.glass-desktop .sra-filter select {
+  padding: 0 16px 0 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%239aa0b4' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 0 center / 10px 10px !important;
+  box-shadow: none !important;
+}
 /* The search well already is the field: its inner input stays bare. */
 html.glass-desktop .sra-search input,
 html.glass-desktop .server-audit-search input {
   background: transparent !important;
   box-shadow: none !important;
 }
+/* The open list of a native select: Chromium paints it with the page's dark colour
+   scheme, so the old dark-only text (#111) read black on black (owner report, Dec 2026,
+   invite "Süre dolumu"). Give the options their own solid colours in both themes. */
 html.glass-desktop .server-modal select option,
-html.glass-desktop .server-field select option { color: #111; }
+html.glass-desktop .server-field select option {
+  background-color: #1d1f29;
+  color: #eceef5;
+}
+html.glass-desktop .server-modal select option:checked,
+html.glass-desktop .server-field select option:checked {
+  background-color: #2f3750;
+  color: #ffffff;
+}
+html.glass-desktop[data-theme="light"] .server-modal select option,
+html.glass-desktop[data-theme="light"] .server-field select option {
+  background-color: #ffffff;
+  color: #14161d;
+}
+html.glass-desktop[data-theme="light"] .server-modal select option:checked,
+html.glass-desktop[data-theme="light"] .server-field select option:checked {
+  background-color: #e6ebff;
+  color: #14161d;
+}
 
 html.glass-desktop .server-ghost-btn {
   border: 0;
@@ -162,7 +197,7 @@ html.glass-desktop .server-perm-tri.is-inherit {
 html.glass-desktop .server-type-btn:hover,
 html.glass-desktop .server-create-path:hover,
 html.glass-desktop .server-template-card:hover,
-html.glass-desktop .server-slowmode-presets button:hover,
+html.glass-desktop .server-slowmode-presets button:not(.active):hover,
 html.glass-desktop .server-roles-tab:hover,
 html.glass-desktop .server-community-option:hover,
 html.glass-desktop .server-channel-perms-add:hover { background: var(--gd-chip-hover); }

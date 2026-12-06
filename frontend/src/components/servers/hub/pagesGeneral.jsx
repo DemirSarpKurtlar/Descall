@@ -104,7 +104,7 @@ export function OverviewPage({ route }) {
       <input ref={bannerRef} type="file" accept={IMAGE_TYPES.join(",")} hidden onChange={(e) => onFile(e, "banner")} />
       <div className="svh-group" style={{ overflow: "hidden" }}>
         <div style={{ height: tablet ? 150 : 118, position: "relative", background: d.bannerUrl ? `${cssUrl(d.bannerUrl)} center/cover` : "linear-gradient(120deg,#26315f,#4b3a8c 55%,#1e5a74)" }}>
-          <Chip style={{ position: "absolute", right: 10, top: 10, background: "rgba(0,0,0,.35)" }} onClick={() => tapImage("banner")}>
+          <Chip style={{ position: "absolute", right: 10, top: 10, background: "rgba(0,0,0,.45)", color: "#fff" }} onClick={() => tapImage("banner")}>
             <I n="img" s={14} /> {uploading === "banner" ? s.uploading : s.changeBanner}
           </Chip>
         </div>

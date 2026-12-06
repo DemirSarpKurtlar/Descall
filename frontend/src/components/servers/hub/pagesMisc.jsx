@@ -5,6 +5,7 @@ import { DoneBtn, PageFrame, useHub, useRouteDraft, useRun } from "./hubCore";
 import { usePerms } from "./pagesHub";
 import { useToast } from "../../../context/ToastContext";
 import { copyText } from "../../../lib/copyText";
+import { confirmAction } from "../../../lib/glassConfirm.js";
 import { toPublicShareUrl } from "../../../lib/referral";
 import { hapticSelection } from "../../../lib/fluid/haptics";
 import { createServerInvite, revokeServerInvite, unbanServerMember } from "../../../api/servers";
@@ -15,6 +16,12 @@ import {
 
 const prettyUrl = (url) => String(toPublicShareUrl(url) || "").replace(/^https?:\/\//i, "");
 const shareUrl = (url) => toPublicShareUrl(url);
+/** "descall.com/servers/join/" then the code: a narrow card breaks the line before the code, never inside it. */
+const splitLink = (text) => {
+  const i = text.lastIndexOf("/");
+  if (i <= 0 || i === text.length - 1) return text;
+  return <>{text.slice(0, i + 1)}<wbr /><span style={{ whiteSpace: "nowrap" }}>{text.slice(i + 1)}</span></>;
+};
 const lower = (v) => String(v || "").toLocaleLowerCase("tr");
 
 function creatorName(hub, inv) {
@@ -97,8 +104,8 @@ export function InvitePage({ route }) {
         <>
           <div className="svh-group" style={{ padding: "20px 18px", textAlign: "center", marginTop: 4 }}>
             <div style={{ fontSize: 13, color: "var(--svh-t4)" }}>{s.yourLink}</div>
-            <div style={{ fontSize: 21, fontWeight: 650, margin: "6px 0 14px", letterSpacing: "-.02em", overflowWrap: "anywhere", minHeight: 26 }}>
-              {link ? prettyUrl(link.url) : err ? <span className="svh-err" style={{ margin: 0 }}>{err}</span> : <Spinner />}
+            <div style={{ fontSize: 19, fontWeight: 650, margin: "6px 0 14px", letterSpacing: "-.02em", overflowWrap: "anywhere", minHeight: 26 }}>
+              {link ? splitLink(prettyUrl(link.url)) : err ? <span className="svh-err" style={{ margin: 0 }}>{err}</span> : <Spinner />}
             </div>
             <div style={{ display: "flex", gap: 10 }}>
               <Btn style={{ flex: 1, height: 44, fontSize: 16 }} onClick={share} disabled={!link}><I n="share" s={18} /> {s.share}</Btn>
@@ -205,6 +212,11 @@ function BansTab() {
   const needle = lower(q.trim());
   const list = (data.bans || []).filter((b) => !needle || [b.username, b.displayName, b.reason].some((x) => x && lower(x).includes(needle)));
   const unban = async (b) => {
+    // One tap used to lift the ban at once; the reason is shown in full here too
+    // (the row ellipsizes it on phones). Dec 2026 audit.
+    const who = b.displayName || b.username || "";
+    const ok = await confirmAction({ title: who ? `${s.unban}: ${who}` : s.unban, message: b.reason || "", confirmLabel: s.unban, cancelLabel: s.cancel });
+    if (!ok) return;
     setBusyId(b.userId);
     try {
       await unbanServerMember(server.id, b.userId);

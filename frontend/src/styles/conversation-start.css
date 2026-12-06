@@ -155,9 +155,12 @@ html[data-theme="light"] .conv-start-tile {
 .conv-start-title {
   max-width: 100%;
   margin: 0;
+  /* Long channel names wrap (up to 3 lines) instead of "#mzik-sohbeti-ay-kesi kanalın…". */
   overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow-wrap: anywhere;
   font-size: var(--fs-28);
   font-weight: 700;
   line-height: 1.3;

@@ -271,6 +271,7 @@ export const API_FR = {
   "Status must be {max} characters or fewer.": "Le statut peut contenir au maximum {max} caractères.",
   "That display name is not allowed.": "Ce nom affiché n'est pas autorisé.",
   "Invalid profile value.": "Valeur de profil non valide.",
+  "This image must be uploaded to Descall.": "Cette image doit être envoyée sur Descall.",
   "{field} must be an image uploaded to Descall.": "{field} doit être une image envoyée sur Descall.",
   "Could not load the activity history.": "Impossible de charger l'historique d'activité.",
   "Could not load the activity.": "Impossible de charger l'activité.",

@@ -2919,8 +2919,11 @@ html[data-theme="light"] .server-member-sub-check { box-shadow: inset 0 0 0 1.5p
 }
 
 /* ── Moderation / audit (Step 9) ── */
+/* Dec 2026 audit: 480 px wide with a 360 px list read as a thin, cramped column, and the
+   height jumped between tabs and searches. Wider, one fixed height, the list fills it. */
 .server-moderation-modal {
-  width: min(480px, 100%);
+  width: min(600px, 100%);
+  height: min(86vh, 720px);
   max-height: min(86vh, 720px);
   display: flex;
   flex-direction: column;
@@ -2948,8 +2951,7 @@ html[data-theme="light"] .server-member-sub-check { box-shadow: inset 0 0 0 1.5p
 
 .server-moderation-body {
   flex: 1;
-  min-height: 160px;
-  max-height: 360px;
+  min-height: 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -2983,6 +2985,8 @@ html[data-theme="light"] .server-member-sub-check { box-shadow: inset 0 0 0 1.5p
 .server-moderation-meta span {
   font-size: var(--fs-11);
   color: var(--text-muted);
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .server-ghost-btn.sm {
@@ -5734,3 +5738,82 @@ html.glass-ui .app-root.g-shell.in-conversation .server-voice-room-head .server-
 html[data-theme="light"] .server-voice-dot { background: rgba(0, 0, 0, 0.06); }
 html[data-theme="light"] .server-voice-user .server-voice-user-more { background: rgba(0, 0, 0, 0.07); }
 html[data-theme="light"] .server-voice-stack .server-voice-stack-avatar { box-shadow: 0 0 0 2px #fff; }
+
+/* ---- Server menu audit (Dec 2026) ---- */
+/* Boost section ("Takviye ve seviye") keeps the 22 px inset of the other settings fields. */
+.server-settings-body > .p2 { margin: 8px 22px; }
+/* Add-member search in "Role göre": the toolbar's 220 px flex basis became a height here. */
+.sra-add-box .sra-search { flex: 0 0 auto; }
+/* Long role names: ellipsis in the list, never a sideways scroll. */
+.server-roles-list { overflow-x: hidden; }
+.server-role-item > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.server-role-dot { flex: 0 0 auto; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18); }
+html[data-theme="light"] .server-role-dot { box-shadow: 0 0 0 1px rgba(20, 22, 30, 0.22); }
+.sra-detail-head h4 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.server-role-chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.server-role-color:disabled,
+.server-roles-editor input[type="color"]:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* Every server dialog fits the window and scrolls inside (the Community modal was 1500 px
+   tall at 800x520 with its title off screen, no way to reach it). :where keeps it under
+   the dialogs that set their own height (roles, moderation, create wizard). */
+:where(.server-modal) {
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+body.electron-app :where(.server-modal) {
+  max-height: calc(100dvh - var(--electron-titlebar-h, 40px) - 32px);
+}
+.server-modal-overlay { overflow-y: auto; }
+/* Community and discovery: a wide dialog, not a 420 px column of 1500 px. */
+.server-modal.server-community-modal { width: min(640px, 100%); }
+.server-community-modal .server-modal-actions + * { margin-top: 16px; }
+
+/* Placeholders read as hints, not as typed values. */
+.server-modal :is(input, textarea)::placeholder,
+.server-field :is(input, textarea)::placeholder {
+  color: var(--text-muted);
+  opacity: 0.55;
+  font-weight: 400;
+}
+/* Focused field is visible on glass (border 0 + the same shadow hid it). */
+html.glass-desktop .server-modal .server-field :is(input, textarea, select):focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(var(--g-brand-rgb, 88, 122, 246), 0.55) !important;
+}
+
+/* Header menu: a visible thin scrollbar when it is taller than the window (the
+   moderation and leave / delete rows looked missing at 900x640). */
+.server-dropdown.is-portaled {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(var(--g-brand-rgb, 88, 122, 246), 0.55) transparent;
+}
+.server-dropdown.is-portaled::-webkit-scrollbar { width: 6px; }
+.server-dropdown.is-portaled::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: rgba(var(--g-brand-rgb, 88, 122, 246), 0.55);
+}
+
+/* Classic (non-glass) selects get the same chevron. */
+html:not(.glass-desktop) .server-field select,
+html:not(.glass-desktop) .server-modal select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 34px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%239aa0b4' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 12px 12px;
+}
+html:not(.glass-desktop) .sra-filter select { padding: 0 16px 0 0; background-position: right 0 center; background-size: 10px 10px; }
+
+/* Roles modal keeps one width on both tabs (it jumped 820 -> 980 px on "Üyeler"). */
+.server-roles-modal,
+.server-roles-modal.is-members { width: min(980px, 100%); }
+.sra-add-empty { margin: 8px 4px 2px; font-size: var(--fs-12); color: var(--text-muted); }

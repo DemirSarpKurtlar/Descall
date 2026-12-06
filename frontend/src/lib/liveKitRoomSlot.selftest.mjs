@@ -157,7 +157,7 @@ function session() {
 //    superseded connect never disconnects the newer session's room.
 {
   const src = readFileSync(join(here, "../hooks/useServerVoice.js"), "utf8");
-  const connect = src.slice(src.indexOf("const connectLiveKitRoom = useCallback("), src.indexOf("const restoreLiveKitRights"));
+  const connect = src.slice(src.indexOf("const connectLiveKitRoom = useCallback("), src.indexOf("const restoreLiveKitRights = useCallback"));
   assert.match(connect, /trackPendingRoom\(liveKitPendingRef\.current, new Room\(/, "a new room is tracked as pending");
   assert.match(connect, /adoptConnectedRoom\(\{ slot: liveKitRoomRef, pending: liveKitPendingRef\.current, room, wanted: activeChannelIdRef\.current === channelId \}\)/);
   assert.doesNotMatch(connect, /liveKitRoomRef\.current = room/, "the room is adopted only through adoptConnectedRoom");

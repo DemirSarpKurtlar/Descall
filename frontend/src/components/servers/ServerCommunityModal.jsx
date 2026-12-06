@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
 import { useT } from "../../context/LocaleContext";
@@ -7,6 +7,8 @@ import { updateServer } from "../../api/servers";
 import { serverHasPermission } from "../../lib/serverPermissions";
 import ServerDirectorySettings from "./ServerDirectorySettings";
 import useEscapeClose from "../../hooks/useEscapeClose";
+import { confirmAction } from "../../lib/glassConfirm.js";
+import useModalFocus from "../../hooks/useModalFocus";
 
 const VERIFICATION_LEVELS = [
   { value: "none", label: "None" },
@@ -48,7 +50,27 @@ export default function ServerCommunityModal({ server, onClose, onServerUpdated,
   const [verificationLevel, setVerificationLevel] = useState(server?.verificationLevel || "none");
   const [isPublic, setIsPublic] = useState(Boolean(server?.isPublic));
   const [vanitySlug, setVanitySlug] = useState(server?.vanitySlug || "");
-  useEscapeClose(onClose, { enabled: !busy });
+  // Scrim click and Esc ask before dropping edits (they closed silently; Dec 2026 audit).
+  const dirty = Boolean(server) && (
+    communityEnabled !== Boolean(server.communityEnabled)
+    || rulesText !== (server.rulesText || "")
+    || splashUrl !== (server.splashUrl || "")
+    || verificationLevel !== (server.verificationLevel || "none")
+    || isPublic !== Boolean(server.isPublic)
+    || vanitySlug !== (server.vanitySlug || "")
+  );
+  const requestClose = async () => {
+    if (busy) return;
+    if (dirty) {
+      const ok = await confirmAction({ title: t("pubpage.unsaved"), message: "", confirmLabel: t("pubpage.discard"), cancelLabel: t("pubpage.disable.cancel"), danger: true });
+      if (!ok) return;
+    }
+    onClose?.();
+  };
+  useEscapeClose(requestClose, { enabled: !busy });
+  // Focus moves in and Tab stays inside (it walked out into the rail; Dec 2026 audit).
+  const dialogRef = useRef(null);
+  useModalFocus(true, dialogRef);
 
   const vanityPreviewUrl = vanitySlug
     ? `https://descall.com/s/${String(vanitySlug).toLowerCase()}`
@@ -104,16 +126,20 @@ export default function ServerCommunityModal({ server, onClose, onServerUpdated,
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      onClick={onClose}
+      onClick={requestClose}
     >
       <motion.div
+        ref={dialogRef}
         className="server-modal server-community-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="server-community-title"
         initial={{ scale: 0.94, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.94, opacity: 0 }}
         onClick={(e) => e.stopPropagation()}
       >
-        <h3>{t("Community & Discovery")}</h3>
+        <h3 id="server-community-title">{t("Community & Discovery")}</h3>
         <p className="server-modal-lead">
           {t("Enable community features, public discovery, and a rules screen for new members.")}
         </p>

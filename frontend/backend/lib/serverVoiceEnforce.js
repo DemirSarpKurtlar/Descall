@@ -261,14 +261,15 @@ function canPublishSeat(seat) {
 const VOICE_EARN_WINDOW_MS = 20_000;
 
 function seatCanEarn(seat, type, now = Date.now()) {
-  if (!seat || !canPublishSeat(seat)) return false;
+  if (!seat) return false;
+  if (type === "screenshare") return canStreamSeat(seat) && seat.isScreenSharing === true;
+  if (!canPublishSeat(seat)) return false;
   if (type === "voice") {
     // Self-deafened hears nobody (server-voice-11); the client also mutes, belt and braces.
     if (seat.deafened) return false;
     if (!seat.muted) return true;
     return Boolean(seat.ptt) && Number.isFinite(seat.lastUnmutedAt) && now - seat.lastUnmutedAt < VOICE_EARN_WINDOW_MS;
   }
-  if (type === "screenshare") return canStreamSeat(seat) && seat.isScreenSharing === true;
   return false;
 }
 
@@ -278,19 +279,30 @@ function canSpeakPermissionOf(seat) {
   return seat.channelType !== "stage" || seat.stageRole === "speaker";
 }
 
+/**
+ * Camera / screen share. A moderator's server mute or deafen only locks the microphone
+ * (and hearing), like Discord: the member's camera and screen share keep running (owner
+ * report Dec 2026: muting or deafening someone ended their share). SPEAK, the stage
+ * speaker role, STREAM and the AFK lock still decide.
+ */
 function canStreamSeat(seat) {
-  return canPublishSeat(seat) && Boolean(seat.canStream);
+  if (!seat || !seat.canSpeakPermission || !seat.canStream) return false;
+  if (seat.afkLocked) return false;
+  if (seat.channelType === "stage" && seat.stageRole !== "speaker") return false;
+  return true;
 }
 
 /** LiveKit permission for a seat (token grant and updateParticipant use the same rules). */
 function liveKitPermissionForSeat(seat) {
   const sources = trackSources();
-  const canPublish = canPublishSeat(seat);
+  const mic = canPublishSeat(seat);
+  const video = canStreamSeat(seat);
+  const allowed = video ? sources.all.filter((s) => mic || s !== sources.mic) : mic ? [sources.mic] : [];
   return {
     canSubscribe: !(seat?.serverDeafened || seat?.modDeafened),
-    canPublish,
+    canPublish: allowed.length > 0,
     canPublishData: false,
-    canPublishSources: canPublish ? (canStreamSeat(seat) ? sources.all : [sources.mic]) : [],
+    canPublishSources: allowed,
     canUpdateMetadata: false,
   };
 }
@@ -349,6 +361,8 @@ async function mintVoiceToken({ userId, channelId, seat, platform = null }) {
     token: await token.toJwt(),
     ttlSeconds: VOICE_TOKEN_TTL_SECONDS,
     canPublish: permission.canPublish,
+    // The microphone alone: a server-muted member may still publish camera / screen.
+    canPublishMic: canPublishSeat(seat),
     canSubscribe: permission.canSubscribe,
     // Permission to speak (SPEAK + stage speaker) regardless of a server mute; the
     // client keeps the mute lock separate so an unmute does not need a new token.

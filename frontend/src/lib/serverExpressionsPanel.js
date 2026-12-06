@@ -10,6 +10,39 @@ import { emojiToken, isValidExpressionName, stickerToken } from "./serverEmojis.
 export const CHAT_IMAGE_MIME = "application/x-descall-chat-image";
 /** Window event that opens the panel (Server Settings row, header button). */
 export const OPEN_PANEL_EVENT = "descall:open-server-expressions";
+
+/*
+ * An open request is remembered for a few seconds: on phones the Server Settings row is
+ * tapped from the channel list, where no chat (and so no panel host) is mounted yet. The
+ * hub then opens the first text channel and the chat takes the request when it mounts
+ * (Dec 2026 audit: the row closed the hub and nothing opened).
+ */
+const PENDING_MS = 8000;
+let pendingOpen = null;
+
+/** Ask for the panel of `serverId`: fires the event and keeps the request until taken. */
+export function requestOpenPanel(serverId, now = Date.now()) {
+  if (!serverId) return;
+  pendingOpen = { serverId: String(serverId), at: now };
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(OPEN_PANEL_EVENT, { detail: { serverId: String(serverId) } }));
+}
+
+/** True (once) when a recent request for this server is waiting; clears it. */
+export function takePendingOpen(serverId, now = Date.now()) {
+  if (!pendingOpen || !serverId) return false;
+  if (now - pendingOpen.at > PENDING_MS) {
+    pendingOpen = null;
+    return false;
+  }
+  if (pendingOpen.serverId !== String(serverId)) return false;
+  pendingOpen = null;
+  return true;
+}
+
+/** Whether a request is still waiting (nobody could show the panel yet). */
+export function hasPendingOpen(serverId, now = Date.now()) {
+  return Boolean(pendingOpen && pendingOpen.serverId === String(serverId) && now - pendingOpen.at <= PENDING_MS);
+}
 export const RECENT_ROWS = 3;
 export const BASE_EMOJI_SLOTS = 50;
 

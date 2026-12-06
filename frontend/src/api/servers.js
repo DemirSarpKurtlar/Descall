@@ -100,8 +100,10 @@ export function getServerMembers(serverId) {
 /** Create text | voice | category channel (owner only for now). */
 export function createChannel(
   serverId,
-  { name, type = "text", parentId, topic, position, slowmodeSeconds, nsfw } = {}
+  { name, type = "text", parentId, topic, position, slowmodeSeconds, nsfw, userLimit, private: isPrivate } = {}
 ) {
+  // userLimit and private used to be dropped here, so "Özel kanal" made a channel every
+  // member could see and a voice limit was saved as none (Dec 2026 audit).
   return serversRequest(`/api/servers/${serverId}/channels`, {
     method: "POST",
     body: {
@@ -112,6 +114,8 @@ export function createChannel(
       position,
       ...(slowmodeSeconds !== undefined ? { slowmodeSeconds } : {}),
       ...(nsfw !== undefined ? { nsfw: Boolean(nsfw) } : {}),
+      ...(Number(userLimit) > 0 ? { userLimit: Number(userLimit) } : {}),
+      ...(isPrivate ? { private: true } : {}),
     },
   });
 }
