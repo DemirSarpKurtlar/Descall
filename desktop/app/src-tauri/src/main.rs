@@ -40,7 +40,11 @@ use tauri::{AppHandle, Manager, RunEvent, WebviewUrl, WebviewWindowBuilder};
 /// Electron main.cjs appendSwitch list, as WebView2 browser arguments. Tauri's own defaults
 /// (msWebOOUI,msPdfOOUI,msSmartScreenProtection) must be repeated when overriding, and every
 /// window must pass the same string (one WebView2 environment).
-pub const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,CalculateNativeWinOcclusion \
+/// SpareRendererForSitePerProcess (RAM, not in Electron): Chromium keeps one idle renderer
+/// process warm for the next new window; the app is one origin with a handful of windows, so
+/// that process (tens of MB) mostly waits. A new window (notification card, admin panel) starts
+/// its renderer when it opens instead.
+pub const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,CalculateNativeWinOcclusion,SpareRendererForSitePerProcess \
 --autoplay-policy=no-user-gesture-required --disable-renderer-backgrounding \
 --disable-background-timer-throttling --disable-backgrounding-occluded-windows";
 

@@ -42,7 +42,7 @@ const RUST = {
   "app/src-tauri/src/update_watch.rs": [2, "only in the separate update watcher process during an install (ends with it, 10 min at most before the install): 1 s poll of boot-ok, copy retries (20 x 500 ms) on a roll back"],
   "app/src-tauri/src/state.rs": [1, "quit: page unload grace 400 ms before exit (one-shot)"],
   "app/src-tauri/src/tray_menu.rs": [2, "tray panel destroyed after it stayed hidden (one-shot); show delay (one-shot)"],
-  "app/src-tauri/src/webview.rs": [2, "memory target low after 30 s in the tray (one-shot per hide); hung page asked once 10 s into a hang (one-shot per hang)"],
+  "app/src-tauri/src/webview.rs": [3, "memory target low after 30 s in the tray (one-shot per hide); same for an admin window out of use (one-shot per blur / minimize); hung page asked once 10 s into a hang (one-shot per hang)"],
   "app/src-tauri/src/migration.rs": [3, "first run after the Electron migration only: auth retries (bounded tries), commit wait (bounded), legacy cleanup after 30 s"],
   "app/src-tauri/src/commands/notify.rs": [3, "capsule slide (8 x 15 ms per move), capsule expiry (one-shot per capsule), focus-check delay (one-shot)"],
   "app/src-tauri/src/commands/updates.rs": [4, "update check every 5 min (Electron UPDATE_CHECK_INTERVAL_MS), the first at once on a cold start (45 s after an updater relaunch); old installer cleanup once, 45 s after start; install poll only while an update is staged"],
@@ -129,6 +129,10 @@ for (const f of walk(join(DESKTOP, "app/shim"), ".js")) {
   assert.match(wv, /SetMemoryUsageTargetLevel\(level\)/);
   assert.match(wv, /let level = main_memory_level\(app, &w\);\s*let step = crate::state::shell\(app\)\.memory\.lock\(\)/, "the window is read before the lock is taken");
   assert.match(wv, /voice_busy\.load\([^)]*\) \|\| crate::commands::overlay::is_visible\(app\)/, "busy = call / ring / server voice / share, or the in-call card");
+  // The admin windows (Yönetici Paneli, Kayıt İstatistikleri): Low after the same delay out of
+  // use (minimized, hidden or not focused), Normal on focus; destroyed on close.
+  assert.match(wv, /pub fn update_secondary_memory[\s\S]*?wanted_secondary\(w\.is_focused\(\)/, "admin windows: target from focus / visibility / minimize");
+  assert.match(code(read("app/src-tauri/src/admin.rs")), /WindowEvent::Focused\(_\) => crate::webview::update_secondary_memory/, "admin windows re-evaluate on focus / blur");
   for (const f of rustFiles) assert.doesNotMatch(code(read(f)), /TrySuspend/, `${f}: never suspend a webview (sockets, sounds and calls run in the tray)`);
   const mt = read("crates/descall-shell/src/memory_target.rs");
   const after = Number((/pub const LOW_AFTER_MS: u64 = ([\d_]+);/.exec(mt) || [])[1]?.replace(/_/g, ""));

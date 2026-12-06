@@ -660,6 +660,12 @@ mod capability_tests {
         for keep in ["msWebOOUI", "msPdfOOUI", "msSmartScreenProtection"] {
             assert!(args.contains(keep), "Tauri's default --disable-features={keep} is repeated");
         }
+        // RAM: no idle spare renderer kept warm, no occlusion tracking (one --disable-features
+        // switch: a second one would replace the first).
+        assert_eq!(args.matches("--disable-features=").count(), 1);
+        for off in ["CalculateNativeWinOcclusion", "SpareRendererForSitePerProcess"] {
+            assert!(args.contains(off), "--disable-features carries {off}");
+        }
         for (file, src) in [
             ("main.rs", main),
             ("admin.rs", include_str!("../../../app/src-tauri/src/admin.rs")),

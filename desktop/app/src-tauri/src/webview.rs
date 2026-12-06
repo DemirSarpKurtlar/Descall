@@ -487,6 +487,44 @@ pub fn update_main_memory<R: Runtime>(app: &tauri::AppHandle<R>) {
     }
 }
 
+/// An admin window (admin.rs) was minimized, restored, focused or blurred: re-evaluate its
+/// memory target (descall_shell::memory_target::wanted_secondary). Same timing as the main
+/// window: Low only after LOW_AFTER_MS out of use, Normal again at once on focus. `target` is
+/// that window's own state (the event handler keeps it).
+pub fn update_secondary_memory<R: Runtime>(w: &WebviewWindow<R>, target: &std::sync::Arc<std::sync::Mutex<descall_shell::memory_target::Target>>) {
+    use descall_shell::memory_target::{Level, Step};
+    let level = secondary_memory_level(w);
+    let step = target.lock().unwrap_or_else(|e| e.into_inner()).want(level);
+    match step {
+        Step::Keep => {}
+        Step::NormalNow => {
+            log::info!("[memory] {} target normal", w.label());
+            set_memory_low(w, false);
+        }
+        Step::LowLater { gen, ms } => {
+            let w = w.clone();
+            let target = target.clone();
+            tauri::async_runtime::spawn(async move {
+                tokio::time::sleep(std::time::Duration::from_millis(ms)).await;
+                // Closed in the meantime: the getters fail and nothing is set.
+                if w.is_visible().is_err() {
+                    return;
+                }
+                let still = secondary_memory_level(&w);
+                let due = target.lock().unwrap_or_else(|e| e.into_inner()).due(gen, still);
+                if due && still == Level::Low {
+                    log::info!("[memory] {} out of use: target low", w.label());
+                    set_memory_low(&w, true);
+                }
+            });
+        }
+    }
+}
+
+fn secondary_memory_level<R: Runtime>(w: &WebviewWindow<R>) -> descall_shell::memory_target::Level {
+    descall_shell::memory_target::wanted_secondary(w.is_focused().unwrap_or(true), w.is_visible().unwrap_or(true), w.is_minimized().unwrap_or(false))
+}
+
 fn main_memory_level<R: Runtime>(app: &tauri::AppHandle<R>, w: &WebviewWindow<R>) -> descall_shell::memory_target::Level {
     let backgrounded = !w.is_visible().unwrap_or(true) || w.is_minimized().unwrap_or(false);
     let busy = crate::state::shell(app).voice_busy.load(std::sync::atomic::Ordering::Acquire) || crate::commands::overlay::is_visible(app);
