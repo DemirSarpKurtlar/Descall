@@ -200,7 +200,7 @@ export default function HubHost({ mode, b, servers, activeServer, serverFolders,
     const sv = byId(c.server.id) || c.server;
     const cancel = () => b.setConfirm(null);
     if (c.mode === "leave" && !sv.isOwner) {
-      return <LeaveAlert key="leave" server={sv} onCancel={cancel} onConfirm={async () => { b.setConfirm(null); setHub(null); await cb.onLeaveServer?.(sv.id); }} />;
+      return <LeaveAlert key="leave" server={sv} onCancel={cancel} onConfirm={async () => { await cb.onLeaveServer?.(sv.id); b.setConfirm(null); setHub(null); }} />;
     }
     if (c.mode === "leave" && sv.isOwner) {
       if (!phone) return null; // handled by the effect above

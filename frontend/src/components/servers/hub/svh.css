@@ -254,3 +254,5 @@ html[data-theme="light"] .svh-root{--svh-link:#3D5BD9;--svh-ok:#1F8F43;--svh-err
 :root:is(.a11y-solid,.gd-lite) .svh-heavy{background:rgba(24,25,36,.97)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 @media (prefers-reduced-transparency: reduce){.svh-heavy{background:rgba(24,25,36,.97)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){.svh-heavy{background:rgba(24,25,36,.97)!important}}
+/* Hero tiles (delete sheet 64 px): the 18 px row-icon size made the trash icon tiny. */
+.svh-hero .svh-ico svg{width:30px;height:30px}

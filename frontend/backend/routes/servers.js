@@ -376,7 +376,7 @@ function cleanServerImageUrl(raw, field) {
   // our upload URLs; they let a value break out of CSS url() and load a second image
   // from another host (DF-3).
   if (/["'()\\\s<>`]|[\u0000-\u001f\u007f]/.test(value)) {
-    throw templatedError("{field} must be an image uploaded to Descall.", { field }, { status: 400, code: "INVALID_IMAGE_URL" });
+    throw templatedError("This image must be uploaded to Descall.", {}, { status: 400, code: "INVALID_IMAGE_URL" });
   }
   let url;
   try {
@@ -400,7 +400,7 @@ function cleanServerImageUrl(raw, field) {
     // archives live under files/, SC-9).
     (!supabaseHost || url.pathname.startsWith(SERVER_IMAGE_PATH));
   if (!ok) {
-    throw templatedError("{field} must be an image uploaded to Descall.", { field }, { status: 400, code: "INVALID_IMAGE_URL" });
+    throw templatedError("This image must be uploaded to Descall.", {}, { status: 400, code: "INVALID_IMAGE_URL" });
   }
   return url.href;
 }
@@ -417,7 +417,7 @@ async function assertServerImageUpload(href, field) {
     const row = Array.isArray(data) ? data[0] : data;
     if (!row) return; // legacy upload without a row: the images/ folder already means "image"
     if ((row.media_type && row.media_type !== "image") || Number(row.file_size) > SERVER_IMAGE_MAX_BYTES) {
-      throw templatedError("{field} must be an image uploaded to Descall.", { field }, { status: 400, code: "INVALID_IMAGE_URL" });
+      throw templatedError("This image must be uploaded to Descall.", {}, { status: 400, code: "INVALID_IMAGE_URL" });
     }
   } catch (err) {
     if (err?.code === "INVALID_IMAGE_URL") throw err;
@@ -550,10 +550,15 @@ function isMissingColumn(error, column) {
 function cleanChannelName(raw, type) {
   let name = String(raw || "").trim();
   if (type === "text" || type === "announcement") {
+    // Letters of every alphabet stay (Discord does the same): "müzik-çay" used to be saved
+    // as "mzik-ay" and an all-Turkish name like "Ğüş" was refused (Dec 2026 audit). "İ" goes
+    // to a plain "i" (toLowerCase would leave a combining dot).
     name = name
+      .replace(/İ/g, "i")
       .toLowerCase()
+      .normalize("NFC")
       .replace(/\s+/g, "-")
-      .replace(/[^a-z0-9-_]/g, "")
+      .replace(/[^\p{L}\p{N}_-]/gu, "")
       .replace(/-+/g, "-")
       .replace(/^-+|-+$/g, "");
   } else {

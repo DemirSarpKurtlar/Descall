@@ -6094,6 +6094,9 @@ export const nested = {
   },
   "svh": {
     "aMember": "un membre",
+    "aMemberAcc": "un membre",
+    "aMemberDat": "un membre",
+    "aMemberGen": "un membre",
     "aRole": "rôle",
     "acceptJoin": "Accepter et rejoindre",
     "accessLimited": "Rôles sélectionnés",

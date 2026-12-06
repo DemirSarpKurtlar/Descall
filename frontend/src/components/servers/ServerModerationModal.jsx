@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
 import { Ban, ScrollText, UserCheck, RefreshCw, X, Search } from "../ui/Icon.jsx";
@@ -18,6 +18,7 @@ import { serverHasPermission } from "../../lib/serverPermissions";
 import { formatDate } from "../../i18n/format.js";
 import { getLocale } from "../../i18n/runtime.js";
 import useEscapeClose from "../../hooks/useEscapeClose";
+import useModalFocus from "../../hooks/useModalFocus";
 import { channelDisplayName, serverDisplayName } from "../../lib/serverL10n.js";
 
 const ACTION_LABELS = {
@@ -115,6 +116,9 @@ export default function ServerModerationModal({
   const [bans, setBans] = useState([]);
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
+  // A real dialog: focus moves in and Tab stays inside (it reached the app behind).
+  const dialogRef = useRef(null);
+  useModalFocus(true, dialogRef, { allowTextFocus: false });
   const [busyId, setBusyId] = useState(null);
   const [auditActionFilter, setAuditActionFilter] = useState("all");
   const [auditSearch, setAuditSearch] = useState("");
@@ -132,9 +136,10 @@ export default function ServerModerationModal({
     setLogs(data?.logs || []);
   };
 
-  const load = async () => {
+  // A refresh keeps the rows (and the scroll) on screen; the skeleton is for the first load.
+  const load = async ({ silent = false } = {}) => {
     if (!server?.id) return;
-    setLoading(true);
+    if (!silent) setLoading(true);
     try {
       if (tab === "bans" && canBan) await loadBans();
       if (tab === "audit" && canAudit) await loadLogs();
@@ -199,16 +204,20 @@ export default function ServerModerationModal({
       onClick={onClose}
     >
       <motion.div
+        ref={dialogRef}
         className="server-modal server-moderation-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="server-moderation-title"
         initial={{ scale: 0.94, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.94, opacity: 0 }}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="server-moderation-head">
-          <h3>{t("Server moderation")}</h3>
+          <h3 id="server-moderation-title">{t("Server moderation")}</h3>
           {/* UI audit #122: refresh sits in the title row, not alone under the tabs. */}
-          <button type="button" className="icon-btn" onClick={load} title={t("Refresh")} aria-label={t("Refresh")}>
+          <button type="button" className="icon-btn" onClick={() => load({ silent: true })} title={t("Refresh")} aria-label={t("Refresh")}>
             <RefreshCw size={14} />
           </button>
           <button type="button" className="icon-btn" onClick={onClose} aria-label={t("Close")}>

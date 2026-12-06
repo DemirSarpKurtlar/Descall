@@ -189,6 +189,15 @@ export default function PublicPageDesk({ server, mode = "window", onClose, onNav
     }
     onClose?.();
   };
+  // The settings nav leaves this page too: same unsaved-changes question as closing
+  // (it dropped edits silently; "Topluluk ve Keşif" did nothing; Dec 2026 audit).
+  const navigateTo = async (key) => {
+    if (dirty) {
+      const ok = await confirmAction({ title: t("pubpage.unsaved"), message: "", confirmLabel: t("pubpage.discard"), cancelLabel: t("pubpage.disable.cancel"), danger: true });
+      if (!ok) return;
+    }
+    onNavigate?.(key);
+  };
   useEffect(() => {
     if (mode !== "window") return undefined;
     const onKey = (e) => {
@@ -557,7 +566,7 @@ export default function PublicPageDesk({ server, mode = "window", onClose, onNav
       {navItems.map((g) => (
         <div key={g.title}>
           <h6>{g.title}</h6>
-          {g.items.map((it) => <SnavItem key={it.key} tile={it.tile} icon={it.icon} label={it.label} on={it.key === "community"} onClick={() => (it.key === "community" ? null : onNavigate?.(it.key))} />)}
+          {g.items.map((it) => <SnavItem key={it.key} tile={it.tile} icon={it.icon} label={it.label} on={it.key === "community"} onClick={() => navigateTo(it.key)} />)}
         </div>
       ))}
     </nav>

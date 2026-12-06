@@ -271,6 +271,7 @@ export const API_RU = {
   "Status must be {max} characters or fewer.": "Статус может содержать не более {max} символов.",
   "That display name is not allowed.": "Это отображаемое имя использовать нельзя.",
   "Invalid profile value.": "Недопустимое значение профиля.",
+  "This image must be uploaded to Descall.": "Это изображение должно быть загружено в Descall.",
   "{field} must be an image uploaded to Descall.": "{field} должно быть изображением, загруженным в Descall.",
   "Could not load the activity history.": "Не удалось загрузить историю активности.",
   "Could not load the activity.": "Не удалось загрузить активность.",

@@ -165,3 +165,11 @@ html.glass-desktop[data-theme="light"] .sidebar-search input::placeholder,
 html.glass-desktop[data-theme="light"] .chat-search-field input::placeholder {
   color: var(--g-t3);
 }
+
+/* Server menu audit (Dec 2026): white-on-white hover in the header and row menus. */
+html.glass-desktop[data-theme="light"] .server-dropdown-item:hover,
+html.glass-desktop[data-theme="light"] .server-channel-menu button:hover,
+html.glass-desktop[data-theme="light"] .server-member-menu button:hover,
+html.glass-desktop[data-theme="light"] .server-voice-member-menu button:hover {
+  background: rgba(20, 24, 40, 0.07);
+}

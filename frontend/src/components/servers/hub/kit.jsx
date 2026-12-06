@@ -27,7 +27,7 @@ export function I({ n, s = 18, w = 2, style, className }) {
 export function Chev({ menu }) {
   return (
     <svg className="chev" viewBox="0 0 8 13" aria-hidden="true" style={menu ? { opacity: 0.5, width: 7 } : undefined}>
-      <path d="M1.5 1.5 6.5 6.5 1.5 11.5" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M1.5 1.5 6.5 6.5 1.5 11.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }

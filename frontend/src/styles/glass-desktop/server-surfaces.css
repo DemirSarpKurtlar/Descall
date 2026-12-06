@@ -183,7 +183,7 @@ html.glass-desktop .server-perm-tri.is-inherit {
 html.glass-desktop .server-type-btn:hover,
 html.glass-desktop .server-create-path:hover,
 html.glass-desktop .server-template-card:hover,
-html.glass-desktop .server-slowmode-presets button:hover,
+html.glass-desktop .server-slowmode-presets button:not(.active):hover,
 html.glass-desktop .server-roles-tab:hover,
 html.glass-desktop .server-community-option:hover,
 html.glass-desktop .server-channel-perms-add:hover { background: var(--gd-chip-hover); }

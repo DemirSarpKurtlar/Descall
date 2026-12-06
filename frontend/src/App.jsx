@@ -5949,7 +5949,7 @@ export default function App() {
     if (location.pathname !== nextPath) navigate(nextPath);
   };
 
-  const handleCreateChannel = async ({ name, type, parentId, topic, slowmodeSeconds, userLimit, beforeOpen, private: isPrivate }) => {
+  const handleCreateChannel = async ({ name, type, parentId, topic, slowmodeSeconds, userLimit, nsfw, beforeOpen, private: isPrivate }) => {
     if (!activeServer?.id) return;
     // isPrivate: the server writes the private rules in the same request (audit P3 / CA-3).
     const { channel } = await createChannel(activeServer.id, {
@@ -5961,6 +5961,7 @@ export default function App() {
       // Voice / stage user limit (0 = none, server audit V12).
       ...(Number(userLimit) > 0 ? { userLimit: Number(userLimit) } : {}),
       ...(isPrivate ? { private: true } : {}),
+      ...(nsfw ? { nsfw: true } : {}),
     });
     if (!channel) return;
     patchServerChannels(activeServer.id, (channels) => [...channels, channel]);

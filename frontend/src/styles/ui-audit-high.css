@@ -430,8 +430,12 @@ html[data-theme="light"] .activity-web-notice strong {
 }
 .server-type-toggle.is-segmented .server-type-btn > span {
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* Long labels wrap to two lines ("Ankündigung", "Объявление" were cut to "Ankündig…"). */
+  white-space: normal;
+  line-height: 1.15;
+  text-align: center;
+  hyphens: auto;
+  overflow-wrap: anywhere;
 }
 .server-type-toggle.is-segmented .server-type-btn:hover {
   color: var(--gd-t1, var(--text-0));
