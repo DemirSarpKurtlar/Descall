@@ -66,6 +66,16 @@ export function setCommandCenterHotkeyResult(accel, r) {
   }
 }
 
+// The Tauri bridge sends a call the shell answered "locked" again once its feature runs; that
+// answer arrives here instead of through the original invoke (desktop/app/shim/premium-shim.js).
+if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+  window.addEventListener("descall:premium:replayed", (e) => {
+    const d = e && e.detail;
+    if (!d || d.channel !== "premium:command_center:hotkey" || !Array.isArray(d.args)) return;
+    setCommandCenterHotkeyResult(typeof d.args[0] === "string" ? d.args[0] : "", d.result);
+  });
+}
+
 export function commandCenterHotkeyResult() {
   return ccResult;
 }
