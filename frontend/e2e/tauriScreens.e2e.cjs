@@ -540,6 +540,9 @@ async function main() {
         // Escape handler swallowed the key that React bubbles out of the viewer's portal).
         for (let i = 0; i < 10 && await has('.mv-close'); i++) await sleep(150); // exit animation
         if (await has('.mv-close')) { problems.push('image-viewer: Escape did not close the viewer'); await realClick('.mv-close').catch(() => {}); }
+        // The bubble ignores presses for LIGHTBOX_CLOSE_GUARD_MS (700) after the viewer closes,
+        // so the closing tap cannot reopen it; the next mode's open must come after that.
+        await sleep(800);
       },
     });
     await screen('pinned', { open: (click) => click('.icon-btn[aria-label="Sabitlenmiş mesajlar"]'), marker: 'text:Sabitlenmiş mesajlar' });
