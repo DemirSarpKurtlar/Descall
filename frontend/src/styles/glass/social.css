@@ -27,6 +27,15 @@ html.glass-ui .g-invite {
   font-family: var(--g-font);
 }
 
+/* The friends list invite board (InviteBoard.jsx, .ib-card) has no margin of its
+   own, and every section header here starts at margin-top 0 (.g-sect:first-of-type
+   matches the first header of each .friend-category), so "GÖNDERİLEN, 3" touched the
+   card (owner report, Dec 2026). 16 px = the gap a header gets under a friend row
+   (12 px row padding + the category's 4 px bottom margin). */
+html.glass-ui .app-root.g-shell .g-friends .section-content > .ib-card {
+  margin: 0 0 16px;
+}
+
 html.glass-ui .g-invite-mark {
   width: 48px;
   height: 48px;
