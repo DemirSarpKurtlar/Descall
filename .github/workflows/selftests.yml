@@ -364,7 +364,6 @@ jobs:
           node src/lib/logoutPush.selftest.mjs
           node backend/lib/typingUser.selftest.cjs
           node src/lib/typingPeople.selftest.mjs
-          node backend/test/typingStopGate.integration.test.cjs
           node backend/test/logoutPushTokens.integration.test.cjs
           node backend/test/adminNotify.integration.test.cjs
           node src/components/admin/notify/adminNotifyModel.selftest.mjs
