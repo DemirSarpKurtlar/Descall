@@ -98,6 +98,7 @@ fn install_panic_hook() {
 }
 
 fn main() {
+    state::mark_main_thread();
     let argv: Vec<String> = std::env::args().collect();
     // The update roll back watcher (update_watch.rs): a copy of the previous build that only
     // watches the install, never a second app (no Tauri, no single-instance, no window).
@@ -106,7 +107,6 @@ fn main() {
         update_watch::run_watch(&pending);
         return;
     }
-    state::mark_main_thread();
     // Before any HTTP client exists (crash reports, the updater plugin, Descall+): reqwest is
     // built without a provider and panics if none is installed (crate::tls).
     tls::install_crypto_provider();
@@ -127,6 +127,7 @@ fn main() {
             if let Some(url) = descall_shell::deep_link::from_args(&argv) {
                 state::deliver_deep_link(app, url);
             }
+            jump_list::deliver(app, &argv); // taskbar jump list entry
             state::request_show(app);
         }))
         .plugin(tauri_plugin_deep_link::init())
@@ -166,6 +167,8 @@ fn main() {
             if let Some(url) = descall_shell::deep_link::from_args(&argv) {
                 *state::shell(&handle).deep_link.lock().unwrap() = Some(url);
             }
+            // Started from a taskbar jump list entry: the page takes the task once it runs.
+            jump_list::note_cold_start(&argv);
             state::init_locale(&handle);
             tray_menu::load_snooze(&handle);
 
@@ -301,9 +304,6 @@ fn main() {
                     let electron = handle.path().data_dir().ok().map(|d| d.join(descall_migrate::paths::ELECTRON_USER_DATA));
                     platform::ensure_autostart(&dir, electron.as_deref(), migration::migration_id().is_some());
                 }
-                // No shell jump list: drop the one an Electron install left under the same
-                // AUMID (stale tasks, recent DM names). Background thread, best effort.
-                jump_list::clear_stale();
             }
             migration::cleanup_on_start(&handle);
             update_watch::cleanup_on_start(&handle);
@@ -368,6 +368,8 @@ fn main() {
             tray_menu::tray_set_state,
             tray_menu::tray_menu_state,
             tray_menu::tray_menu_act,
+            jump_list::jumplist_set,
+            jump_list::jumplist_take,
         ]))
         .build(assets::with_nested_routes(tauri::generate_context!()))
         .expect("Descall failed to start");

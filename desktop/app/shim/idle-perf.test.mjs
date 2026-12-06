@@ -38,6 +38,8 @@ const RUST = {
   "app/src-tauri/src/boot.rs": [4, "window-state save debounce 400 ms (one-shot); paint watchdog every 2 s until the first paint of a document; tell_page_if_away checks twice (2 s, 6 s) after a load in the tray, then stops; transparency watcher waits on RegNotifyChangeKeyValue, 3 s only if that call fails"],
   "app/src-tauri/src/main.rs": [1, "ready fallback, one-shot after start"],
   "app/src-tauri/src/errors.rs": [1, "main-thread hang watch: one empty run_on_main_thread ping every 5 s for the whole run, never a second while one is unanswered (a deadlocked event loop leaves no crash file otherwise: errors.rs start_hang_watch)"],
+  "app/src-tauri/src/power.rs": [2, "event-driven (WM_POWERBROADCAST / WM_WTSSESSION_CHANGE / WM_ENDSESSION): one update check 5 s after a wake or an unlock (Electron powerMonitor), page unload grace on shutdown (one-shot, the process ends)"],
+  "app/src-tauri/src/update_watch.rs": [2, "only in the separate update watcher process during an install (ends with it, 10 min at most before the install): 1 s poll of boot-ok, copy retries (20 x 500 ms) on a roll back"],
   "app/src-tauri/src/state.rs": [1, "quit: page unload grace 400 ms before exit (one-shot)"],
   "app/src-tauri/src/tray_menu.rs": [2, "tray panel destroyed after it stayed hidden (one-shot); show delay (one-shot)"],
   "app/src-tauri/src/webview.rs": [2, "memory target low after 30 s in the tray (one-shot per hide); hung page asked once 10 s into a hang (one-shot per hang)"],

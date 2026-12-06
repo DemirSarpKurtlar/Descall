@@ -71,6 +71,10 @@ windows = { workspace = true, features = [
   "Win32_UI_Notifications",
   "Win32_Media_MediaFoundation",
   "Win32_System_Variant",
+  # Taskbar jump list (jump_list.rs): PKEY_Title, PROPVARIANT, IPropertyStore.
+  "Win32_Storage_EnhancedStorage",
+  "Win32_System_Com_StructuredStorage",
+  "Win32_UI_Shell_PropertiesSystem",
   "Win32_Graphics_Dxgi_Common",
 ] }
 windows-core.workspace = true

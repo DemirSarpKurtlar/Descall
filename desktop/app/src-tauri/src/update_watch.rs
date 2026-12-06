@@ -69,15 +69,19 @@ pub fn disarm<R: Runtime>(app: &AppHandle<R>) {
 
 fn prepare_inner<R: Runtime>(app: &AppHandle<R>, to: &str) -> Result<(), String> {
     let data = crate::state::data_dir(app).ok_or("no data folder")?;
-    if std::fs::remove_file(data.join(rollback::PENDING_FILE)).is_ok() {
-        // A watcher from an install that never started: let it see that and exit, so its
-        // exe is free to be replaced.
-        std::thread::sleep(Duration::from_millis(rollback::POLL_MS + 500));
-    }
+    // A watcher from an install that never started leaves at its next poll once its record
+    // is gone; its exe may still be locked, so every install saves into a folder of its own
+    // (never a wait here: install() can run on the UI thread).
+    let _ = std::fs::remove_file(data.join(rollback::PENDING_FILE));
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let exe_dir = exe.parent().ok_or("exe has no folder")?.to_path_buf();
-    let backup = data.join(rollback::BACKUP_DIR);
-    let _ = std::fs::remove_dir_all(&backup);
+    let root = data.join(rollback::BACKUP_DIR);
+    if let Ok(old) = std::fs::read_dir(&root) {
+        for e in old.flatten() {
+            let _ = std::fs::remove_dir_all(e.path());
+        }
+    }
+    let backup = root.join(format!("{}-{}", rollback::BACKUP_DIR, now_ms()));
     std::fs::create_dir_all(&backup).map_err(|e| e.to_string())?;
     let watch_exe = backup.join(rollback::WATCH_EXE);
     std::fs::copy(&exe, &watch_exe).map_err(|e| format!("copy exe: {e}"))?;

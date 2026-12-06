@@ -29,6 +29,7 @@
  *  scanProcesses                     invoke scan-processes              processes_scan
  *  overlayShow / Hide / Update       send descall:overlay:*             overlay_show / overlay_hide / overlay_update
  *  setTrayState                      send tray:set-state                tray_set_state
+ *  setJumpList / takeJumpListAction  send jumplist:set / invoke take    jumplist_set / jumplist_take
  *  secureToken.get / set / clear     sendSync secure-token:*            boot snapshot + cache / token_set / token_clear
  *  on* listeners                     ipcRenderer.on(channel)            event.listen(same channel name)
  */
@@ -379,12 +380,18 @@
     setTrayState: ADMIN ? noop : (state) => fire("tray_set_state", { state: state && typeof state === "object" ? state : {} }),
     onTrayAction: ADMIN ? () => noop : (cb) => on("tray:action", cb, (p) => p || {}),
 
-    // Taskbar jump list (preload.cjs setJumpList / takeJumpListAction / onJumpListAction) is
-    // left out ON PURPOSE: the Rust shell has no jump list. The page treats a missing
-    // setJumpList as "no jump list" (useNativeIntents.js, VoiceShortcutsPane.jsx, UserPanel.jsx
-    // hide Settings > Kisayollar on desktop), so it never advertises entries that do not exist.
-    // The list an Electron install left under the same AUMID is cleared at start-up
-    // (src-tauri/src/jump_list.rs). Add the three members back only with a real shell list.
+    // Taskbar jump list (preload.cjs 4.2, src-tauri/src/jump_list.rs): the page's recent DMs and
+    // labels; the task an entry started ({ action, arg?, path? }). The shell announces a task
+    // with jumplist:action and the page takes it (jumplist_take), so it runs exactly once.
+    // Admin windows answer the empty value locally, like adminPreload.cjs.
+    setJumpList: ADMIN ? noop : (state) => fire("jumplist_set", { state: state && typeof state === "object" ? state : {} }),
+    takeJumpListAction: ADMIN ? () => Promise.resolve(null) : () => invoke("jumplist_take").then((t) => (t && typeof t === "object" ? t : null), () => null),
+    onJumpListAction: ADMIN ? () => noop : (cb) => {
+      if (typeof cb !== "function") return noop;
+      return on("jumplist:action", () => {
+        invoke("jumplist_take").then((t) => { if (t && typeof t === "object") cb(t); }, noop);
+      });
+    },
   };
 
   // Shell-only extras the Electron preload did not have (the page probes them optionally).
