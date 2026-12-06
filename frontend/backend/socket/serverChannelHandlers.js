@@ -1435,10 +1435,8 @@ function registerServerChannelHandlers(io, socket) {
         const isVoice = Boolean(mediaUrl) && (mediaType === "voice" || mediaType === "audio");
         let trimmedContent = content.trim() || null;
         if (isVoice) {
-          const dur = Math.max(0, Math.round(Number(duration) || 0));
-          if (!trimmedContent || !trimmedContent.startsWith("__voice__:")) {
-            trimmedContent = `__voice__:${dur || 1}`;
-          }
+          // Canonical "__voice__:N" (1..360 s) from lib/voiceNote, never the client's text.
+          trimmedContent = require("../lib/voiceNote").voiceNoteContent({ duration, text: trimmedContent });
         }
 
         // Voice notes need SEND_VOICE_MESSAGES; an audio file is a file (ATTACH_FILES).
@@ -1672,14 +1670,7 @@ function registerServerChannelHandlers(io, socket) {
           media_url: mediaUrl,
           media_type: isVoice ? "voice" : mediaType,
           duration: isVoice
-            ? Math.max(
-                0,
-                Math.round(
-                  Number(duration) ||
-                    Number(String(trimmedContent || "").replace(/^__voice__:/, "")) ||
-                    0
-                )
-              )
+            ? require("../lib/voiceNote").voiceNoteSeconds({ duration, text: trimmedContent })
             : null,
           created_at: toUtcIso(row?.created_at) || new Date().toISOString(),
           reply_to: replyMeta,

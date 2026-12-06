@@ -6512,6 +6512,91 @@ export default function App() {
               return;
             }
 
+            // Voice note (draft A): the outbox (lib/voiceOutbox.js) sends a note to
+            // the chat it was recorded in, which may no longer be the open one when
+            // the upload finishes. The composer already cleared the reply and gave
+            // the haptic when Gönder was tapped, so the sends below leave the reply
+            // the person may have picked since then alone.
+            const voiceTgt = isMediaObject && msg.target && typeof msg.target === "object" ? msg.target : null;
+            const voiceTgtOpen = !voiceTgt || (
+              (voiceTgt.kind === "dm" && activeDmUser && String(activeDmUser.id) === String(voiceTgt.id)) ||
+              (voiceTgt.kind === "group" && !activeDmUser && activeGroup && String(activeGroup.id) === String(voiceTgt.id)) ||
+              (voiceTgt.kind === "channel" && !activeDmUser && !activeGroup && activeView === "servers" &&
+                activeChannel && String(activeChannel.id) === String(voiceTgt.id))
+            );
+            if (voiceTgt && !voiceTgtOpen) {
+              const tempId = `temp-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+              const timestamp = new Date().toISOString();
+              const voiceContent = encodeVoiceContent(msg.duration || 0);
+              const optimistic = {
+                id: tempId,
+                from: normalizeUser({
+                  id: me?.id,
+                  username: me?.username,
+                  displayName: me?.displayName || me?.display_name,
+                  avatarUrl: me?.avatarUrl || me?.avatar_url,
+                  updated_at: me?.updated_at || me?.avatarVersion,
+                }),
+                text: voiceContent,
+                mediaUrl: msg.mediaUrl,
+                mediaType: "voice",
+                originalName: msg.originalName,
+                size: msg.size,
+                duration: msg.duration,
+                replyTo: replyMeta || undefined,
+                timestamp,
+                sending: true,
+              };
+              // Only append to a history that is already loaded: an empty key must
+              // still load its history when the chat is opened (the echo fills it).
+              const appendTo = (setter, id) => setter((prev) => (
+                Array.isArray(prev[id]) ? { ...prev, [id]: [...prev[id], optimistic] } : prev
+              ));
+              if (voiceTgt.kind === "dm") {
+                optimistic.to = { id: voiceTgt.id };
+                appendTo(setDmByUserId, voiceTgt.id);
+                setDmLastActivity((prev) => ({ ...prev, [voiceTgt.id]: timestamp }));
+                setDmPreviews((prev) => ({ ...prev, [voiceTgt.id]: previewMediaBody({ ...optimistic, text: "" }, t) }));
+                socketRef.current?.emit("dm:send", {
+                  toUserId: voiceTgt.id,
+                  tempId,
+                  text: voiceContent,
+                  mediaUrl: msg.mediaUrl,
+                  mediaType: "voice",
+                  mimeType: msg.mimeType,
+                  size: msg.size,
+                  originalName: msg.originalName,
+                  duration: msg.duration,
+                  replyTo: replyMeta || undefined,
+                });
+              } else if (voiceTgt.kind === "group") {
+                appendTo(setGroupMessagesById, voiceTgt.id);
+                setGroupLastActivity((prev) => ({ ...prev, [voiceTgt.id]: timestamp }));
+                socketRef.current?.emit("group:message", {
+                  groupId: voiceTgt.id,
+                  tempId,
+                  content: voiceContent,
+                  mediaUrl: msg.mediaUrl,
+                  mediaType: "voice",
+                  duration: msg.duration,
+                  replyTo: replyMeta || undefined,
+                });
+              } else if (voiceTgt.kind === "channel" && voiceTgt.serverId) {
+                appendTo(setChannelMessagesById, voiceTgt.id);
+                socketRef.current?.emit("server:channel:message", {
+                  serverId: voiceTgt.serverId,
+                  channelId: voiceTgt.id,
+                  tempId,
+                  content: voiceContent,
+                  mediaUrl: msg.mediaUrl,
+                  mediaType: "voice",
+                  duration: msg.duration,
+                  replyTo: replyMeta || undefined,
+                });
+              }
+              return;
+            }
+
             if (activeDmUser) {
               // Slash commands in a DM (games, /help, /user, /avatar, /poll): the
               // server answers with game/app cards, so no optimistic chat row.
@@ -6584,8 +6669,10 @@ export default function App() {
                   replyTo: replyMeta || undefined,
                 });
               }
-              hapticSuccess();
-              setReplyTo(null);
+              if (!voiceTgt) {
+                hapticSuccess();
+                setReplyTo(null);
+              }
             } else if (activeGroup) {
               const tempId = `temp-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
               const textStr = isMediaObject ? "" : String(textPayload || "");
@@ -6654,8 +6741,10 @@ export default function App() {
                   replyTo: replyMeta || undefined,
                 });
               }
-              hapticSuccess();
-              setReplyTo(null);
+              if (!voiceTgt) {
+                hapticSuccess();
+                setReplyTo(null);
+              }
             } else if (activeView === "servers" && isTextLikeChannel(activeChannel) && activeServer?.id) {
               const tempId = `temp-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
               const textStr = isMediaObject ? "" : String(textPayload || "");
@@ -6710,8 +6799,10 @@ export default function App() {
                   replyTo: replyMeta || undefined,
                 });
               }
-              hapticSuccess();
-              setReplyTo(null);
+              if (!voiceTgt) {
+                hapticSuccess();
+                setReplyTo(null);
+              }
             }
           }}
           onVoiceCall={() => {

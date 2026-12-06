@@ -4,7 +4,7 @@ import { pastedImageFile } from "../../lib/clipboardImage";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
   Send, Check, Mic, Smile,
-  Plus, ImagePlus, Paperclip, Image, FileText, X, StopCircle, Loader2, Reply,
+  Plus, ImagePlus, Paperclip, Image, FileText, X, Loader2, Reply,
   Pencil, Timer, CircleHelp, Clock, AlertCircle,
 } from "../ui/Icon.jsx";
 import { SLASH_ICONS } from "../polls/slashIconsMap";
@@ -16,7 +16,10 @@ import { getPresenceStatus } from "../../lib/presence";
 import GiphyPicker from "./GiphyPicker";
 import { getToken } from "../../lib/storage";
 import { apiBase } from "../../lib/nodeRouting";
-import { encodeVoiceContent, pickRecorderMime, extensionForMime } from "../../lib/voiceMessage";
+import useVoiceRecorder from "../../hooks/useVoiceRecorder";
+import VoiceRecorderBar from "./VoiceRecorderBar";
+import { canContinue as voiceCanContinue, voiceTarget } from "../../lib/voiceRecorderModel";
+import { setVoiceSender, loadVoiceOutbox } from "../../lib/voiceOutbox";
 import { isVoiceMicError, voiceMicErrorCopy, voiceMicErrorToast } from "../../lib/voiceMicError";
 import { useToast } from "../../context/ToastContext";
 import { useLocale } from "../../context/LocaleContext";
@@ -137,7 +140,6 @@ function MessageComposer({
     event.preventDefault();
   };
   const [message, setMessage] = useState("");
-  const [isRecording, setIsRecording] = useState(false);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   // Picker tabs (server emoji draft C): Emoji / Çıkartma, one search field, hovered item footer.
   const [pickerTab, setPickerTab] = useState("emoji");
@@ -154,8 +156,6 @@ function MessageComposer({
   const [showGiphy, setShowGiphy] = useState(false);
   const [slashIndex, setSlashIndex] = useState(0);
   const slashMenuRef = useRef(null);
-  const [recordingTime, setRecordingTime] = useState(0);
-  const [waveBars, setWaveBars] = useState(() => Array(24).fill(0.15));
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
   const [pendingAttach, setPendingAttach] = useState(null);
@@ -163,13 +163,25 @@ function MessageComposer({
   const [uploadInfo, setUploadInfo] = useState(null);
   const uploadAbortRef = useRef(null);
   const uploadErrorTimerRef = useRef(0);
-  const discardRecordingRef = useRef(false);
   const [dragOver, setDragOver] = useState(false);
   // Whole-chat drop zone (polish messaging-13): the open chat's rect while files are dragged over it.
   const [panelDrop, setPanelDrop] = useState(null);
   // Smart update timing (2.11.0): unsent text, a recording or an upload holds any restart/reload.
   const activityKeyRef = useRef(`composer:${Math.random().toString(36).slice(2, 9)}`);
-  const composerBusy = Boolean(message.trim()) || uploading || isRecording || Boolean(pendingAttach);
+  // Voice note (draft A): lib/voiceRecorderModel.js + hooks/useVoiceRecorder.js. A take is
+  // kept per chat (and per account) when the chat changes; the outbox sends it.
+  const voiceStashKey = (() => {
+    const key = draftKeyFor({ dmUserId: activeDmUser?.id, groupId: activeGroup?.id, channelId: activeChannel?.id });
+    return key ? `${me?.id || "anon"}|${key}` : null;
+  })();
+  const onVoiceMicErrorRef = useRef(null);
+  const voice = useVoiceRecorder({
+    stashKey: voiceStashKey,
+    onMicError: (err, opts) => onVoiceMicErrorRef.current?.(err, opts),
+  });
+  const voicePhase = voice.state.phase;
+  const voiceOn = voicePhase !== "idle";
+  const composerBusy = Boolean(message.trim()) || uploading || voiceOn || Boolean(pendingAttach);
   useEffect(() => {
     setActivityFlag(activityKeyRef.current, composerBusy);
   }, [composerBusy]);
@@ -197,10 +209,6 @@ function MessageComposer({
   const editIdRef = useRef(null);
   const fileInputRef = useRef(null);
   const imageInputRef = useRef(null);
-  const mediaRecorderRef = useRef(null);
-  const audioChunksRef = useRef([]);
-  const recordingTimeRef = useRef(0);
-  const timerRef = useRef(null);
   const typingTimerRef = useRef(null);
   const isTypingRef = useRef(false);
   const attachBtnRef = useRef(null);
@@ -212,9 +220,6 @@ function MessageComposer({
   const emojiPopupId = `${popupIds}-emoji`;
   const attachPopupId = `${popupIds}-attach`;
   const suggestId = `${popupIds}-suggest`;
-  const analyserRef = useRef(null);
-  const rafRef = useRef(null);
-  const audioCtxRef = useRef(null);
   const sendingRef = useRef(false);
 
   messageRef.current = message;
@@ -245,13 +250,8 @@ function MessageComposer({
     setUploadInfo(null);
     clearTimeout(uploadErrorTimerRef.current);
     setUploadError("");
-    // A voice note being recorded is dropped, never sent to the chat we left.
-    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
-      discardRecordingRef.current = true;
-      try { mediaRecorderRef.current.stop(); } catch { /* ignore */ }
-      if (timerRef.current) { clearInterval(timerRef.current); timerRef.current = null; }
-      setIsRecording(false);
-    }
+    // A voice note being recorded or previewed stays with the chat we left
+    // (useVoiceRecorder parks it); it is never sent to the next chat.
   };
   const showUploadError = (text) => {
     clearTimeout(uploadErrorTimerRef.current);
@@ -633,8 +633,6 @@ function MessageComposer({
     return () => {
       clearTimeout(typingTimerRef.current);
       emitTypingStop();
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
-      try { audioCtxRef.current?.close(); } catch { /* ignore */ }
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeDmUser?.id, activeGroup?.id, activeChannel?.id]);
@@ -1331,201 +1329,97 @@ function MessageComposer({
     if (file) await stageFile(file);
   };
 
-  const startWaveform = (stream) => {
-    try {
-      const ctx = new (window.AudioContext || window.webkitAudioContext)();
-      audioCtxRef.current = ctx;
-      const source = ctx.createMediaStreamSource(stream);
-      const analyser = ctx.createAnalyser();
-      analyser.fftSize = 64;
-      source.connect(analyser);
-      analyserRef.current = analyser;
-      const data = new Uint8Array(analyser.frequencyBinCount);
+  // ── Voice note (draft A "Dokun, kaydet, dinle, gönder") ──
+  // Stopping never sends; Gönder is always a tap (or Enter). The outbox uploads it.
+  const replyToRef = useRef(replyTo);
+  replyToRef.current = replyTo;
+  const onClearReplyRef = useRef(onClearReply);
+  onClearReplyRef.current = onClearReply;
+  useEffect(() => { setVoiceSender(onSend); });
+  useEffect(() => { if (me?.id) loadVoiceOutbox(me.id); }, [me?.id]);
 
-      const tick = () => {
-        analyser.getByteFrequencyData(data);
-        const step = Math.max(1, Math.floor(data.length / 24));
-        const bars = [];
-        for (let i = 0; i < 24; i += 1) {
-          bars.push(Math.max(0.12, (data[i * step] || 0) / 255));
-        }
-        setWaveBars(bars);
-        rafRef.current = requestAnimationFrame(tick);
-      };
-      tick();
-    } catch {
-      /* ignore */
-    }
-  };
-
-  const stopWaveform = () => {
-    if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    rafRef.current = null;
-    try { audioCtxRef.current?.close(); } catch { /* ignore */ }
-    audioCtxRef.current = null;
-    analyserRef.current = null;
-    setWaveBars(Array(24).fill(0.15));
-  };
-
-  const startRecording = useCallback(async () => {
-    discardRecordingRef.current = false;
-    let stream;
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-          channelCount: 1,
-        },
-      });
-    } catch (err) {
-      console.error("Recording failed:", err?.name || err);
-      // A refused microphone: "Allow" asks again and starts recording (iOS: Open
-      // Settings). Other capture errors say what is wrong with the device.
-      if (isVoiceMicError(err) || err?.name === "OverconstrainedError") {
-        if (err?.name === "NotAllowedError" || err?.name === "PermissionDeniedError") {
-          voiceMicErrorToast(err, { toast, t, askMessage: "Microphone permission required", retry: () => startRecordingRef.current?.() });
-        } else {
-          showUploadError(t(voiceMicErrorCopy(err)));
-        }
-      } else {
-        showUploadError(t("Could not access the microphone."));
-      }
+  onVoiceMicErrorRef.current = (err, opts) => {
+    if (opts?.recorder) {
+      // The microphone was granted: this is the recorder, not a permission problem.
+      console.error("Recording failed:", err);
+      showUploadError(t("Recording failed."));
       return;
     }
-    try {
-      const mimeType = pickRecorderMime();
-      const recorder = mimeType
-        ? new MediaRecorder(stream, { mimeType })
-        : new MediaRecorder(stream);
-      const actualMime = recorder.mimeType || mimeType || "audio/webm";
-      audioChunksRef.current = [];
-      recordingTimeRef.current = 0;
-      recorder.ondataavailable = (e) => {
-        if (e.data && e.data.size > 0) audioChunksRef.current.push(e.data);
-      };
-      recorder.onstop = async () => {
-        stopWaveform();
-        stream.getTracks().forEach((t) => t.stop());
-        if (timerRef.current) {
-          clearInterval(timerRef.current);
-          timerRef.current = null;
-        }
-        if (discardRecordingRef.current) {
-          // Stopped by a chat switch: the note belongs to the chat we left.
-          discardRecordingRef.current = false;
-          return;
-        }
-        const blob = new Blob(audioChunksRef.current, { type: actualMime });
-        if (!blob.size) {
-          showUploadError(t("Empty recording, try again."));
-          return;
-        }
-        const durationSec = Math.max(1, recordingTimeRef.current || 1);
-        const key = draftKeyRef.current;
-        const ctrl = new AbortController();
-        uploadAbortRef.current = ctrl;
-        setUploading(true);
-        setUploadInfo({ name: t("Voice Message"), progress: 0 });
-        try {
-          const ext = extensionForMime(actualMime);
-          const data = await uploadChatFile(blob, {
-            base: apiBase(),
-            token: getToken(),
-            signal: ctrl.signal,
-            filename: `voice-${Date.now()}.${ext}`,
-            onProgress: (progress) => {
-              if (uploadAbortRef.current === ctrl) setUploadInfo((cur) => (cur ? { ...cur, progress } : cur));
-            },
-          });
-          if (ctrl.signal.aborted || draftKeyRef.current !== key) return;
-          onSend?.(withReply({
-            type: "media",
-            mediaUrl: data.url,
-            mediaType: "voice",
-            // The server stores voice notes as AAC/M4A; report what was stored.
-            mimeType: data.mimeType || actualMime,
-            originalName: data.originalName || `voice.${ext}`,
-            size: data.size || blob.size,
-            duration: durationSec,
-            text: encodeVoiceContent(durationSec),
-          }));
-          onClearReply?.();
-        } catch (err) {
-          if (err?.code === "ABORTED" || ctrl.signal.aborted) return;
-          showUploadError(t(uploadErrorKey(err?.code), { max: CHAT_UPLOAD_MAX_MB }));
-        } finally {
-          if (uploadAbortRef.current === ctrl) {
-            uploadAbortRef.current = null;
-            setUploading(false);
-            setUploadInfo(null);
-          }
-        }
-      };
-      recorder.onerror = () => {
-        stopWaveform();
-        stream.getTracks().forEach((t) => t.stop());
-        if (timerRef.current) clearInterval(timerRef.current);
-        setIsRecording(false);
-        showUploadError(t("Recording failed."));
-      };
-      // timeslice helps finalize duration metadata on some browsers
-      recorder.start(250);
-      mediaRecorderRef.current = recorder;
-      setIsRecording(true);
-      setRecordingTime(0);
-      startWaveform(stream);
-      timerRef.current = setInterval(() => {
-        setRecordingTime((t) => {
-          const next = t + 1;
-          recordingTimeRef.current = next;
-          if (next >= 120) {
-            // auto-stop at 2 minutes
-            try {
-              mediaRecorderRef.current?.state === "recording" && mediaRecorderRef.current.stop();
-            } catch {
-              /* ignore */
-            }
-            setIsRecording(false);
-            if (timerRef.current) clearInterval(timerRef.current);
-          }
-          return next;
-        });
-      }, 1000);
-    } catch (err) {
-      // The microphone was granted: this is the recorder, not a permission problem.
-      // Every failure used to be reported as a denied microphone, so people who
-      // had just allowed it kept allowing it. The capture is released too.
-      console.error("Recording failed:", err);
-      try { stream.getTracks().forEach((tr) => tr.stop()); } catch { /* ignore */ }
-      stopWaveform();
-      showUploadError(t("Recording failed."));
+    console.error("Recording failed:", err?.name || err);
+    // A refused microphone: "Allow" asks again and starts recording (iOS: Open
+    // Settings). Other capture errors say what is wrong with the device.
+    if (isVoiceMicError(err) || err?.name === "OverconstrainedError") {
+      if (err?.name === "NotAllowedError" || err?.name === "PermissionDeniedError") {
+        voiceMicErrorToast(err, { toast, t, askMessage: "Microphone permission required", retry: () => startRecordingRef.current?.() });
+      } else {
+        showUploadError(t(voiceMicErrorCopy(err)));
+      }
+    } else {
+      showUploadError(t("Could not access the microphone."));
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [onSend, replyTo, onClearReply]);
+  };
+
+  const voiceGate = () => ({
+    allowed: canVoiceHere,
+    disabled,
+    editing: Boolean(glass && editingMessage),
+    uploading,
+    slowmode: slowmodeBlocked,
+  });
+  // Called from the Mic button's tap (and the permission toast's retry): the
+  // capture and the AudioContext start inside that gesture.
+  const startRecording = () => {
+    if (voice.start(voiceGate())) hapticImpactLight();
+  };
   const startRecordingRef = useRef(startRecording);
   startRecordingRef.current = startRecording;
+  const continueRecording = () => {
+    voice.continueRecording(voiceGate());
+  };
 
-  const stopRecording = useCallback(() => {
-    if (timerRef.current) {
-      clearInterval(timerRef.current);
-      timerRef.current = null;
-    }
-    const rec = mediaRecorderRef.current;
-    if (rec && rec.state !== "inactive") {
-      try {
-        rec.requestData?.();
-      } catch {
-        /* ignore */
-      }
-      try {
-        rec.stop();
-      } catch {
-        /* ignore */
-      }
-    }
-    setIsRecording(false);
-  }, []);
+  const sendVoice = () => {
+    voice.send({
+      ctx: { slowmode: slowmodeBlocked },
+      convKey: draftKeyRef.current,
+      target: voiceTarget({
+        dmUserId: activeDmUser?.id,
+        groupId: activeGroup?.id,
+        channelId: activeChannel?.id,
+        serverId: activeServer?.id,
+      }),
+      ownerId: me?.id,
+      // Read when Gönder is tapped (the reply can change while recording).
+      getReply: () => {
+        const r = replyToRef.current;
+        return r ? { id: r.id, text: r.text || "", mediaType: r.mediaType, from: r.from || { username: r.username } } : null;
+      },
+      onQueued: () => {
+        onClearReplyRef.current?.();
+        armLocalSlowmode();
+        hapticImpactLight();
+      },
+    });
+  };
+
+  // Notices from the recorder (too short, limit, refused gate) use the composer's error chip.
+  useEffect(() => {
+    const n = voice.state.notice;
+    if (!n) return;
+    const text = {
+      tooShort: t("vrec.tooShort"),
+      limitSoon: t("vrec.limitSoon"),
+      limitReached: t("vrec.limitReached"),
+      recorderFailed: t("vrec.recorderFailed"),
+      cannotContinue: t("vrec.cannotContinue"),
+      noPermission: t("chperm.noVoiceMessages"),
+      uploading: t("vrec.waitUpload"),
+      editing: t("vrec.finishEdit"),
+      slowmode: t("Slowmode: wait {time}", { time: formatSlowmode(Math.max(1, slowmodeRemaining), locale) }),
+    }[n];
+    if (text) showUploadError(text);
+    voice.clearNotice();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [voice.state.notice]);
 
   const insertEmoji = (emoji) => {
     const el = inputRef.current;
@@ -1548,7 +1442,6 @@ function MessageComposer({
     onClearReply?.();
   };
 
-  const formatTime = (s) => `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, "0")}`;
   const editing = Boolean(glass && editingMessage);
   const editOriginal = String(editingMessage?.text || "").trim();
   const canSaveEdit = editing && Boolean(message.trim()) && message.trim() !== editOriginal;
@@ -1558,7 +1451,7 @@ function MessageComposer({
 
   return (
     <div
-      className={`message-composer${dragOver ? " is-dragover" : ""}${sendFlash ? " is-sending" : ""}`}
+      className={`message-composer${dragOver ? " is-dragover" : ""}${sendFlash ? " is-sending" : ""}${voiceOn ? " is-voice" : ""}`}
       onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
       onDragLeave={() => setDragOver(false)}
       onDrop={onDrop}
@@ -2053,6 +1946,7 @@ function MessageComposer({
         <motion.button
           ref={attachBtnRef}
           className={`composer-action-btn${glass && showAttachmentMenu ? " is-open" : ""}`}
+          disabled={voiceOn}
           onClick={(e) => {
             if (!showAttachmentMenu) {
               hapticImpactLight();
@@ -2073,18 +1967,20 @@ function MessageComposer({
         </motion.button>
       </div>
 
+      {voiceOn ? (
+        <VoiceRecorderBar
+          voice={voice}
+          canSend={!slowmodeBlocked && !disabled}
+          canContinue={voiceCanContinue(voice.state)}
+          sendHint={slowmodeBlocked ? t("Slowmode: wait {time}", { time: formatSlowmode(slowmodeRemaining, locale) }) : ""}
+          onDelete={voice.remove}
+          onStop={voice.stop}
+          onContinue={continueRecording}
+          onSend={sendVoice}
+        />
+      ) : (
+      <>
       <div className="composer-input-wrapper">
-        {isRecording ? (
-          <div className="recording-bar recording-wave">
-            <div className="recording-pulse" />
-            <div className="composer-waveform" aria-hidden="true">
-              {waveBars.map((v, i) => (
-                <span key={i} style={{ height: `${Math.round(8 + v * 22)}px` }} />
-              ))}
-            </div>
-            <span className="recording-label">{formatTime(recordingTime)}</span>
-          </div>
-        ) : (
           <textarea
             ref={setInputEl}
             onPaste={onPaste}
@@ -2112,7 +2008,6 @@ function MessageComposer({
             rows={1}
             style={{ minHeight: "44px", resize: "none" }}
           />
-        )}
       </div>
 
       <div className="composer-right">
@@ -2127,13 +2022,9 @@ function MessageComposer({
           <Smile size={24} />
         </motion.button>
 
-        {isRecording ? (
-          <motion.button className="composer-action-btn recording" onClick={stopRecording} whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} title={t("Stop Recording")} aria-label={t("Stop Recording")}>
-            <StopCircle size={24} color="#f23f43" />
-          </motion.button>
-        ) : (
           <motion.button
-            className={`composer-action-btn${canVoiceHere ? "" : " is-disabled"}`}
+            className={`composer-action-btn${canVoiceHere && !uploading && !slowmodeBlocked ? "" : " is-disabled"}`}
+            data-testid="composer-mic"
             onClick={() => {
               if (!canVoiceHere) {
                 showUploadError(t("chperm.noVoiceMessages"));
@@ -2141,7 +2032,7 @@ function MessageComposer({
               }
               startRecording();
             }}
-            aria-disabled={canVoiceHere ? undefined : true}
+            aria-disabled={canVoiceHere && !uploading && !slowmodeBlocked ? undefined : true}
             whileHover={{ scale: 1.1 }}
             whileTap={{ scale: 0.9 }}
             title={canVoiceHere ? t("Voice Message") : t("chperm.noVoiceMessages")}
@@ -2149,7 +2040,6 @@ function MessageComposer({
           >
             <Mic size={24} />
           </motion.button>
-        )}
 
         <motion.button
           className={`composer-send-btn ${canSend ? "active" : ""}${sendFlash ? " is-flashing" : ""}`}
@@ -2187,6 +2077,8 @@ function MessageComposer({
           {editing ? <Check size={20} /> : <Send size={20} />}
         </motion.button>
       </div>
+      </>
+      )}
       </div>
     </div>
   );

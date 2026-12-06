@@ -62,6 +62,7 @@ import { SHOP2_TR } from "./shop2.tr.js";
 import { ADMIN_SHOP2_TR } from "./adminShop2.tr.js";
 import { SHOP_VOICE_TR } from "./shopVoice.tr.js";
 import { CHPERM_TR } from "./chperm.tr.js";
+import { VREC_TR } from "./vrec.tr.js";
 import { SEC_CENTER_TR } from "./secCenter.tr.js";
 import { AGENTX_TR } from "./agentx.tr.js";
 import { AGENT_OPS_TR } from "./agentOps.tr.js";
@@ -178,6 +179,7 @@ export const nested = {
   adminShop2: ADMIN_SHOP2_TR,
   shopVoice: SHOP_VOICE_TR,
   chperm: CHPERM_TR,
+  vrec: VREC_TR,
   secCenter: SEC_CENTER_TR,
   agentx: AGENTX_TR,
   agentOps: AGENT_OPS_TR,

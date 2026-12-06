@@ -633,11 +633,6 @@
   color: var(--text-1);
 }
 
-.composer-action-btn.recording {
-  background: var(--danger);
-  color: white;
-}
-
 .composer-send-btn {
   width: 40px;
   height: 40px;
@@ -666,14 +661,6 @@
 .composer-send-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
-}
-
-.recording-indicator {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: white;
-  animation: pulse 1s infinite;
 }
 
 @keyframes pulse {

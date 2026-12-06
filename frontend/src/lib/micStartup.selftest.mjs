@@ -39,10 +39,10 @@ const CAPTURE = /getUserMedia\s*(\?\.)?\s*\(|getUserMedia:\s*async/;
 
 // file -> the user action that captures there.
 const ALLOWED = {
-  "components/chat/MessageComposer.jsx": "voice note: the Mic button (startRecording) and its retry",
   "components/settings/v4/VoiceTab.jsx": "Settings > Voice: the mic test button, the camera preview button; device labels on the web only while the Voice tab is open",
   "hooks/useCall.js": "DM call: start / answer / camera / device switch",
   "hooks/useGroupCall.js": "group call: start / answer / join / camera / device switch",
+  "hooks/useVoiceRecorder.js": "voice note (draft A): start() from the composer's Mic button / its retry, continueRecording() from Devam et",
   "hooks/useServerVoice.js": "server voice: join / unmute / camera / device switch",
   "lib/cameraFacing.js": "camera flip in a call (getUserMedia is injected)",
   "lib/iosCallMic.js": "iOS call microphone recovery during a call (injected)",
@@ -76,11 +76,23 @@ for (const f of STARTUP) {
 }
 assert.ok(STARTUP.some((f) => f.startsWith("components/onboarding/")), "onboarding (Başla panosu) files are covered");
 
-// Voice note: only the Mic button (and the toast's retry) starts a recording.
+// Voice note: only the Mic button (and the toast's retry) starts a recording, and
+// only Devam et adds to one. The composer never captures itself (useVoiceRecorder does).
 const composer = code(join(src, "components/chat/MessageComposer.jsx"));
+assert.ok(!CAPTURE.test(composer), "MessageComposer does not call getUserMedia itself");
 const starts = composer.match(/startRecording(Ref\.current\?\.)?\(\)/g) || [];
 assert.equal(starts.length, 2, "startRecording(): the Mic button's onClick and the Allow retry");
 assert.match(composer, /onClick=\{\(\) => \{\s*if \(!canVoiceHere\) \{[\s\S]*?startRecording\(\);/, "the Mic button");
+assert.equal((composer.match(/voice\.start\(/g) || []).length, 1, "voice.start(): only inside startRecording");
+assert.equal((composer.match(/voice\.continueRecording\(/g) || []).length, 1, "voice.continueRecording(): only inside continueRecording");
+assert.match(composer, /onContinue=\{continueRecording\}/, "Devam et is the only caller of continueRecording");
+const recorder = code(join(src, "hooks/useVoiceRecorder.js"));
+assert.equal((recorder.match(/getUserMedia\s*\(/g) || []).length, 1, "one capture: beginSegment");
+assert.match(recorder, /const beginSegment = useCallback\(async \(seq\) => \{[\s\S]*?getUserMedia\(/, "getUserMedia lives in beginSegment");
+assert.equal((recorder.match(/beginSegment\(/g) || []).length, 2, "beginSegment(): from start() and continueRecording() only");
+assert.match(recorder, /const start = useCallback\(\(ctx\) => \{[\s\S]*?beginSegment\(next\.seq\)/);
+assert.match(recorder, /const continueRecording = useCallback\(\(ctx\) => \{[\s\S]*?beginSegment\(next\.seq\)/);
+assert.ok(!/useEffect\([^)]*beginSegment/.test(recorder), "no effect starts a capture");
 
 // Voice settings (components/settings/v4/VoiceTab.jsx, rendered only for the "voice" case of
 // UserPanel): devices are listed only while the tab is shown, the mic test only on its button,

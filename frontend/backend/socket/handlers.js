@@ -1546,10 +1546,10 @@ function registerSocketHandlers(io) {
       // The quote is read from the database (this conversation only), never taken from the client.
       const replyMeta = forwardedReplyMeta(forwarded) || await resolveDmReplyMeta(supabase, replyTo, myId, toUserId).catch(() => null);
       const isVoice = mediaType === "voice" || mediaType === "audio";
-      const voiceDuration = isVoice ? Math.max(0, Math.round(Number(duration) || 0)) : null;
-      const storedText = isVoice
-        ? (String(text || "").startsWith("__voice__:") ? text : `__voice__:${voiceDuration || 1}`)
-        : (text || "");
+      // Voice notes: canonical "__voice__:N" (1..360 s) from lib/voiceNote, never the client's text.
+      const { voiceNoteSeconds, voiceNoteContent } = require("../lib/voiceNote");
+      const voiceDuration = isVoice ? voiceNoteSeconds({ duration, text }) : null;
+      const storedText = isVoice ? voiceNoteContent({ duration, text }) : (text || "");
       const dmRow = {
         from_user_id: myId,
         to_user_id: toUserId,

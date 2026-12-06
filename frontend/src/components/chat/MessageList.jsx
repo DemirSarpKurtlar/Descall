@@ -32,6 +32,8 @@ import { Avatar } from "../ui/Avatar";
 import CallSummaryBubble from "./CallSummaryBubble";
 import { resolveCallSummary } from "../../lib/callSummary";
 import VoiceMessagePlayer from "./VoiceMessagePlayer";
+import VoiceOutbox from "./VoiceOutbox.jsx";
+import { draftKeyFor } from "../../lib/messageDrafts";
 import ActiveCallBanner from "../ActiveCallBanner";
 import UserProfileModal from "../social/UserProfileModal";
 import ReportUserModal from "../social/ReportUserModal";
@@ -867,6 +869,15 @@ function MessageList({
     );
   }
 
+  // Voice notes of this chat that are still uploading or failed (draft A): under
+  // the last message, also on an empty chat's start block.
+  const voiceOutboxKey = isSearching ? null : draftKeyFor({
+    dmUserId: activeDmUser?.id,
+    groupId: activeGroup?.id,
+    channelId: activeChannel?.id,
+  });
+  const voiceOutbox = voiceOutboxKey ? <VoiceOutbox convKey={voiceOutboxKey} /> : null;
+
   // UI audit #144 / 2026-11 owner request: an empty text channel, DM or group opens
   // on its start block (ConversationStart), centred in the free space of the list.
   if (activeChannel?.id && !isSearching && groupedMessages.length === 0) {
@@ -880,6 +891,7 @@ function MessageList({
           title={t("Welcome to #{channel}", { channel: channelName })}
           body={<TopicWithToggle channel={activeChannel} sourceLocale={activeServer?.l10n?.sourceLocale} fallback={startFallback} />}
         />
+        {voiceOutbox}
       </div>
     );
   }
@@ -907,6 +919,7 @@ function MessageList({
               start.onProfile ? { id: "profile", label: t("View profile"), icon: User, onClick: start.onProfile } : null,
             ]}
           />
+          {voiceOutbox}
         </div>
       );
     }
@@ -926,6 +939,7 @@ function MessageList({
             call,
           ]}
         />
+        {voiceOutbox}
       </div>
     );
   }
@@ -1099,6 +1113,7 @@ function MessageList({
           </div>
         );
       })}
+      {voiceOutbox}
       <div ref={messagesEndRef} />
 
       {/* Jump to the first unread (messaging phase 4): on the chat panel, just under the header. */}
