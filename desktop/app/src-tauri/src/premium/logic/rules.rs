@@ -72,6 +72,12 @@ pub fn valid_settings_key(k: &str) -> bool {
     (2..=41).contains(&b.len()) && b[0].is_ascii_lowercase() && b[1..].iter().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == b'_')
 }
 
+/// Core channels only the main window may call (Electron premium/index.cjs: registered
+/// without `{ from: 'app' }`). The host refuses them for any other window before they run.
+/// `status`, `settings:get` and `focus-main` are `from: 'app'` there and stay open to the
+/// Descall+ windows.
+pub const CORE_MAIN_ONLY: [&str; 5] = ["premium:entitlements", "premium:verify", "premium:settings:set", "premium:call-state", "premium:app-state"];
+
 /// Channel allow-list of the bridge: `premium:` + up to 64 of [a-z0-9:_-] (any case).
 pub fn valid_channel(c: &str) -> bool {
     let Some(rest) = c.strip_prefix("premium:") else { return false };
@@ -495,6 +501,34 @@ pub fn looks_like_jwt(t: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn core_main_only_channels_match_electron() {
+        // Every core channel of Electron's premium host without `{ from: 'app' }` is main-only.
+        let src = include_str!("../../../../../../frontend/electron/premium/index.cjs");
+        let mut main_only = Vec::new();
+        let mut rest = src;
+        while let Some(i) = rest.find("registerChannel('core', '") {
+            let tail = &rest[i + "registerChannel('core', '".len()..];
+            let name = &tail[..tail.find('\'').unwrap()];
+            // The registration ends at the next registerChannel (or the end of the block).
+            let end = tail.find("registerChannel(").unwrap_or(tail.len());
+            if !tail[..end].contains("from: 'app'") {
+                main_only.push(name.to_string());
+            }
+            rest = tail;
+        }
+        main_only.sort();
+        let mut ours: Vec<String> = CORE_MAIN_ONLY.iter().map(|s| s.to_string()).collect();
+        ours.sort();
+        assert_eq!(ours, main_only);
+        // The host refuses them before the match runs any side effect.
+        let host = include_str!("../mod.rs");
+        let core = &host[host.find("fn core(").unwrap()..];
+        let guard = core.find("rules::CORE_MAIN_ONLY.contains(&channel)").expect("main-only check in core()");
+        assert!(guard < core.find("Some(match channel").unwrap(), "checked first");
+        assert!(!core[..core.find("\n    }\n}").unwrap_or(core.len())].contains("main_only("), "no check after the fact");
+    }
 
     #[test]
     fn toast_click_carries_the_chat_for_a_cold_start() {

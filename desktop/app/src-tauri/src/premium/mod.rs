@@ -609,13 +609,15 @@ impl Host {
     }
 
     fn core(self: &Arc<Self>, channel: &str, args: &[Value], caller: &Caller) -> Option<Result<Value, String>> {
-        let main_only = |r: Value| if caller.kind == "main" { Ok(r) } else { Ok(fail("forbidden")) };
+        // Main-window-only core channels (Electron premium/index.cjs registerChannel default
+        // `from: 'main'`) are refused BEFORE anything runs: a popup must not move the call /
+        // app state, the token or the settings even for the length of a refused call.
+        if rules::CORE_MAIN_ONLY.contains(&channel) && caller.kind != "main" {
+            return Some(Ok(fail("forbidden")));
+        }
         let a0 = arg(args, 0);
         Some(match channel {
             "premium:entitlements" => {
-                if caller.kind != "main" {
-                    return Some(Ok(fail("forbidden")));
-                }
                 let plan = a0.get("plan").and_then(Value::as_str).filter(|p| !p.is_empty()).map(str::to_string);
                 let token = a0.get("token").and_then(Value::as_str).filter(|t| plan.is_some() && t.len() < 4096).unwrap_or("").to_string();
                 *lock(&self.renderer_token) = token;
@@ -631,9 +633,6 @@ impl Host {
                 Ok(ok(self.snapshot()))
             }
             "premium:verify" => {
-                if caller.kind != "main" {
-                    return Some(Ok(fail("forbidden")));
-                }
                 {
                     let mut g = lock(&self.gate);
                     if g.verifying {
@@ -673,9 +672,6 @@ impl Host {
                 Ok(ok(json!({ "settings": Value::Object(self.feature_settings(&k)) })))
             }
             "premium:settings:set" => {
-                if caller.kind != "main" {
-                    return Some(Ok(fail("forbidden")));
-                }
                 let k = a0.as_str().unwrap_or("").to_string();
                 if !rules::valid_settings_key(&k) || !logic::tiers::is_contract_key(&k) {
                     return Some(Ok(fail("bad-key")));
@@ -694,12 +690,12 @@ impl Host {
                 self.show_main();
                 Ok(ok(json!({})))
             }
-            "premium:call-state" => main_only({
+            "premium:call-state" => {
                 *lock(&self.call_state) = rules::call_state(&a0);
                 self.bus(Bus::Call);
-                ok(json!({}))
-            }),
-            "premium:app-state" => main_only({
+                Ok(ok(json!({})))
+            }
+            "premium:app-state" => {
                 *lock(&self.app_state) = rules::app_state(&a0);
                 // The shim adds the UI language (Electron learns it from app:locale).
                 if let Some(l) = a0.get("__lang").and_then(Value::as_str).and_then(logic::i18n::match_locale) {
@@ -714,8 +710,8 @@ impl Host {
                 // A toast clicked while Descall was closed opens its chat once the page is up
                 // (whether or not quick_reply runs: the "toast" style is another feature).
                 features::quick_reply::flush_clicks();
-                ok(json!({}))
-            }),
+                Ok(ok(json!({})))
+            }
             _ => return None,
         })
     }
