@@ -481,6 +481,7 @@ jobs:
           node src/lib/signupEmail.selftest.mjs
           node src/lib/appVisibility.selftest.mjs
           node src/lib/hoverToolbarPlacement.selftest.mjs
+          node src/lib/reactionPickerPlacement.selftest.mjs
           node src/lib/singleActiveHover.selftest.mjs
           node src/styles/admin-liquid.selftest.mjs
           node electron/adminStatsWindow.selftest.mjs

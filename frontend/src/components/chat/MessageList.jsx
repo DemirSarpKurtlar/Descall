@@ -79,6 +79,7 @@ import { enrichSender, senderAvatarUrl, senderName } from "../../lib/mediaViewer
 import { useT } from "../../context/LocaleContext";
 import { messageHoverToolbar, HOVER_TOOLBAR_GRACE_MS, installHoverTrail } from "../../lib/singleActiveHover";
 import { placeHoverToolbar } from "../../lib/hoverToolbarPlacement";
+import { ceilingOver } from "../../lib/reactionPickerPlacement.js";
 import { isContextMenuKey, menuArrowKeys } from "../../lib/menuKeys";
 import { contextMenuAnchor } from "../../lib/contextMenuPlacement";
 import useContextMenuPlacement from "../../hooks/useContextMenuPlacement";
@@ -1740,13 +1741,21 @@ function MessageBubbleView({
     if (!bar || !list) return;
     const b = bar.getBoundingClientRect();
     const l = list.getBoundingClientRect();
+    // The list runs under the floating conversation header (and the desktop title bar), so
+    // its own top is not the ceiling: on the top message (an image message above all) the
+    // pill used to open up under the header pills.
+    const covers = [...document.querySelectorAll(".chat-top-chrome .header-left, .chat-top-chrome .header-right, .titlebar")]
+      .map((n) => n.getBoundingClientRect())
+      .filter((r) => r.width > 0 && r.height > 0 && r.top < b.top);
     if (!fullPicker) {
       // Reaction pill sits above the bar; below it only when the top would clip.
-      setPickerFlip(b.top - 64 < Math.max(l.top, 0));
+      const ceiling = ceilingOver(covers, b.right - 340, b.right, Math.max(l.top, 0));
+      setPickerFlip(b.top - 64 < ceiling);
       return;
     }
     const need = 160;
-    setPickerFlip(b.bottom + need > l.bottom && b.top - need >= l.top - 4);
+    const ceiling = ceilingOver(covers, b.right - 240, b.right, l.top);
+    setPickerFlip(b.bottom + need > l.bottom && b.top - need >= ceiling - 4);
   }, [pickerOpen, fullPicker]);
 
   // A locked toolbar (reaction pill, full picker or "⋯" menu open) ignores hover-out, so a
