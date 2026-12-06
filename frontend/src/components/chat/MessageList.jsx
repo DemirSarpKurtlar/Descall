@@ -16,7 +16,9 @@ import { previewUrlOf } from "../../lib/linkPreview";
 import { isLookText } from "../../lib/shop2Look.js";
 import { stickerOf } from "../../lib/descallStickers";
 import { parseBadgeShare } from "../../lib/badgeShare.js";
-import { serverStickerOf, serverExpressionsVersion, subscribeServerExpressions } from "../../lib/serverEmojis";
+import { resolveStickerAnywhere, serverStickerOf, serverExpressionsVersion, subscribeServerExpressions } from "../../lib/serverEmojis";
+import { ensureServerExpressionBase } from "../../lib/serverExpressionBase";
+import { CHAT_IMAGE_MIME, chatImageDragData } from "../../lib/serverExpressionsPanel";
 import { useServerExpressions } from "../../hooks/useServerExpressions";
 import { dmSeen, groupSeenBy, namesSummary } from "../../lib/readReceipts";
 import { useGroupReads, useReceiptsSetting } from "../../hooks/useReadReceipts";
@@ -38,6 +40,7 @@ import { useMessageListTiming } from "../../lib/perf/useRumTiming.js";
 import GameMessageBubble from "./GameMessageBubble";
 import MessageReactions from "./MessageReactions";
 import EmojiPickerSheet from "./EmojiPickerSheet";
+import { ServerEmojiSections } from "./expressions/ExpressionPicker.jsx";
 import MessageContent from "./MessageContent";
 import { plainText } from "../../lib/messageMarkdown";
 import { decodeRoleMentions, encodeRoleMentions } from "../../lib/roleMentions";
@@ -1310,7 +1313,9 @@ function MessageBubbleView({
   // deleted one falls through to text (MessageContent shows `:name:`).
   const emojiServerId = conversationType === "server" ? serverId : null;
   useSyncExternalStore(subscribeServerExpressions, serverExpressionsVersion, serverExpressionsVersion);
-  const serverStickerHit = !sticker && !message.mediaUrl && !message.media_url ? serverStickerOf(message.text, emojiServerId) : null;
+  // Descall+ senders may post stickers of their other servers (also in DMs and groups).
+  if (!sticker && !message.mediaUrl && !message.media_url && String(message.text || "").startsWith("<sticker:")) ensureServerExpressionBase();
+  const serverStickerHit = !sticker && !message.mediaUrl && !message.media_url ? serverStickerOf(message.text, emojiServerId, resolveStickerAnywhere) : null;
   const serverSticker = serverStickerHit?.sticker || null;
   // A shared badge card (Rozet kazandın › Sohbete gönder): drawn only when the sender owns that badge.
   const badgeShare = !sticker && !serverSticker && !message.mediaUrl && !message.media_url ? parseBadgeShare(message.text) : null;
@@ -2314,6 +2319,14 @@ function MessageBubbleView({
               <button
                 type="button"
                 className="message-media-trigger"
+                // Drop to create (server emoji draft C): drag a channel image onto the Sunucu ifadeleri panel.
+                draggable={conversationType === "server" && Boolean(serverId) && Boolean(message.id) && !message.pending ? true : undefined}
+                onDragStart={conversationType === "server" && serverId ? (e) => {
+                  try {
+                    e.dataTransfer.setData(CHAT_IMAGE_MIME, chatImageDragData({ serverId: String(serverId), channelId: String(conversationId), messageId: String(message.id), url: mediaUrl || "", name: message.originalName || "" }));
+                    e.dataTransfer.effectAllowed = "copy";
+                  } catch { /* ignore */ }
+                } : undefined}
                 onPointerDown={(e) => {
                   e.stopPropagation();
                   beginMenuPress(e, { fromMedia: true });
@@ -2439,6 +2452,7 @@ function MessageBubbleView({
             currentUserId={currentUserId}
             socket={socket}
             burstKey={reactionBurstKey}
+            emojiServerId={emojiServerId}
           />
         )}
 
@@ -2600,6 +2614,7 @@ function MessageBubbleView({
                         <X size={12} />
                       </button>
                     </div>
+                    <ServerEmojiSections serverId={emojiServerId} onPick={(it) => { emitReact(it.token); setPickerOpen(false); }} />
                     <div className="message-inline-picker-grid">
                       {PICKER_EMOJIS.map((e) => (
                         <button key={e} type="button" onClick={() => { emitReact(e); setPickerOpen(false); }}>
@@ -2655,6 +2670,8 @@ function MessageBubbleView({
         {emojiSheetOpen && (
           <EmojiPickerSheet
             t={t}
+            serverId={emojiServerId}
+            serverExpressions
             onPick={emitReact}
             onClose={() => setEmojiSheetOpen(false)}
           />

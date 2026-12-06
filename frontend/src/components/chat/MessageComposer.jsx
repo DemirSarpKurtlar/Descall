@@ -36,12 +36,13 @@ import { hapticImpactLight } from "../../lib/fluid/haptics";
 import { getComposerInput, registerComposerInput } from "../../lib/composerFocus";
 import { composerDeviceClass, maxComposerHeight, composerHeight, shouldSendOnEnter, isImeEnter, shouldSendOnLineBreakInput, heldBoxHeight } from "../../lib/composerGrow";
 import { setActivityFlag } from "../../lib/updateTiming";
-import { EMOJI_CATEGORIES } from "../../lib/emojiCatalog";
+import { EMOJI_CATEGORIES, searchEmojis } from "../../lib/emojiCatalog";
+import { ExpressionSearch, ExpressionTabs, PickerFooter, ServerEmojiSections, StickerPacks } from "./expressions/ExpressionPicker";
 import { DESCALL_EMOJI, DESCALL_STICKERS, HELLO_STICKER_TOKEN } from "../../lib/descallStickers";
 
 const waveSticker = DESCALL_STICKERS.find((st) => st.token === HELLO_STICKER_TOKEN) || null;
 import { draftKeyFor, readDraft, writeDraft, setDraftOwner } from "../../lib/messageDrafts";
-import { channelDisplayName } from "../../lib/serverL10n.js";
+import { channelDisplayName, serverDisplayName } from "../../lib/serverL10n.js";
 import { CHAT_UPLOAD_MAX_MB, checkChatFile, uploadChatFile, uploadErrorKey } from "../../lib/chatUpload";
 import { decodeRoleMentions, encodeRoleMentions, registerRoles, roleSuggestions } from "../../lib/roleMentions";
 import {
@@ -138,6 +139,17 @@ function MessageComposer({
   const [message, setMessage] = useState("");
   const [isRecording, setIsRecording] = useState(false);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  // Picker tabs (server emoji draft C): Emoji / Çıkartma, one search field, hovered item footer.
+  const [pickerTab, setPickerTab] = useState("emoji");
+  const [pickerQuery, setPickerQuery] = useState("");
+  const [pickerHover, setPickerHover] = useState(null);
+  useEffect(() => {
+    if (showEmojiPicker) return;
+    setPickerQuery("");
+    setPickerHover(null);
+  }, [showEmojiPicker]);
+  const exprServerId = activeChannel?.id ? activeServer?.id || activeChannel?.serverId || null : null;
+  const exprServerName = exprServerId && activeServer ? serverDisplayName(activeServer) : "";
   const [showAttachmentMenu, setShowAttachmentMenu] = useState(false);
   const [showGiphy, setShowGiphy] = useState(false);
   const [slashIndex, setSlashIndex] = useState(0);
@@ -1947,11 +1959,44 @@ function MessageComposer({
             aria-label={t("Emojis")}
             onKeyDown={onEmojiPickerKeyDown}
           >
-            <div className="emoji-picker-header">
-              <span>{t("Emojis")}</span>
-              <button type="button" className="emoji-picker-close" onClick={closeEmojiPicker} aria-label={t("Close")}><X size={14} /></button>
-            </div>
+            <ExpressionTabs
+              tab={pickerTab}
+              onTab={(next) => { setPickerTab(next); setPickerHover(null); }}
+              onGif={editing ? null : () => { setShowEmojiPicker(false); setShowGiphy(true); }}
+              onClose={closeEmojiPicker}
+            />
+            <ExpressionSearch kind={pickerTab} value={pickerQuery} onChange={setPickerQuery} />
+            {pickerTab === "sticker" ? (
+              <div className="emoji-picker-body sxp-sticker-body">
+                <StickerPacks
+                  serverId={exprServerId}
+                  serverName={exprServerName}
+                  query={pickerQuery}
+                  builtin={DESCALL_STICKERS}
+                  disabled={disabled || slowmodeBlocked || Boolean(editing)}
+                  onSend={(token) => sendSticker({ token })}
+                  onHover={setPickerHover}
+                />
+              </div>
+            ) : (
             <div className="emoji-picker-body">
+              <ServerEmojiSections
+                serverId={exprServerId}
+                serverName={exprServerName}
+                query={pickerQuery}
+                onPick={(it) => insertEmoji(`${it.token} `)}
+                onHover={setPickerHover}
+              />
+              {pickerQuery.trim() ? (
+                <div className="emoji-category">
+                  <div className="emoji-grid">
+                    {searchEmojis(pickerQuery).map((em) => (
+                      <button key={em} type="button" className="emoji-btn" onClick={() => insertEmoji(em)}>{em}</button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+              <>
               {/* Descall logo emoji (inserted as text) and stickers (sent at once), messaging phase 4. */}
               <div className="emoji-category ds-picker" data-testid="ds-picker">
                 {/* Quick row (owner pick B): Dürt (1:1 friend DM only, counts for the streak) and Selam ver. */}
@@ -1991,7 +2036,11 @@ function MessageComposer({
                   </div>
                 </div>
               ))}
+              </>
+              )}
             </div>
+            )}
+            <PickerFooter item={pickerHover} kind={pickerTab === "sticker" ? "sticker" : "emoji"} />
           </motion.div>
         )}
       </AnimatePresence>

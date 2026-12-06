@@ -452,3 +452,46 @@ export function updateServerExpression(serverId, kind, id, patch = {}) {
 export function deleteServerExpression(serverId, kind, id) {
   return serversRequest(`${expressionPath(serverId, kind)}/${id}`, { method: "DELETE" });
 }
+
+/* Draft C extras (routes/serverExpressions.js). Archive / favourites / requests read empty
+ * (ready: false) and writes answer 503 not_ready before the 20261206g migration. */
+
+/** Restorable deleted items: { ready, items: [{ id, name, url, daysLeft, ... }], days }. */
+export function getServerExpressionArchive(serverId, kind) {
+  return serversRequest(`${expressionPath(serverId, kind)}/archive`);
+}
+
+export function restoreServerExpression(serverId, kind, id) {
+  return serversRequest(`${expressionPath(serverId, kind)}/archive/${id}/restore`, { method: "POST", body: {} });
+}
+
+/** Drop to create: an image already sent in a channel of this server. */
+export function createServerExpressionFromMessage(serverId, kind, { channelId, messageId, name, description, fromRequest = false }) {
+  return serversRequest(`${expressionPath(serverId, kind)}/from-message`, {
+    method: "POST",
+    body: { channelId, messageId, name, ...(description ? { description } : {}), ...(fromRequest ? { fromRequest: true } : {}) },
+  });
+}
+
+/** #emoji-istekleri: { ready, channel: { id, name } | null, items: [{ messageId, name, imageUrl, votes, author }], canManage }. */
+export function getServerEmojiRequests(serverId) {
+  return serversRequest(`/api/servers/${serverId}/emojis/requests`);
+}
+
+export function dismissServerEmojiRequest(serverId, messageId) {
+  return serversRequest(`/api/servers/${serverId}/emojis/requests/${messageId}/dismiss`, { method: "POST", body: {} });
+}
+
+/** Picker: emoji / stickers of the account's other servers: { ready, plus, servers: [...] }. */
+export function getMyServerExpressions(exceptServerId = null) {
+  return serversRequest(`/api/servers/expressions/mine${exceptServerId ? `?except=${encodeURIComponent(exceptServerId)}` : ""}`);
+}
+
+/** Pinned emoji / starred stickers: { ready, items: [{ kind, id, serverId }], max }. */
+export function getExpressionFavorites() {
+  return serversRequest("/api/servers/expressions/favorites");
+}
+
+export function setExpressionFavorite(kind, id, on) {
+  return serversRequest("/api/servers/expressions/favorites", { method: "PUT", body: { kind, id, on: Boolean(on) } });
+}

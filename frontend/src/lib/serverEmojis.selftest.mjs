@@ -97,6 +97,27 @@ t("splitServerEmoji and stickers", () => {
   assert.equal(se.serverStickerOf("selam", S1), null);
 });
 
+t("Descall+ elsewhere: known, then remote image route", () => {
+  se.__resetServerExpressions();
+  se.registerServerExpressions(S2, "emoji", [{ id: A, serverId: S2, name: "kedi", url: "https://x/a.webp" }]);
+  // No image base yet: an unknown token stays text.
+  assert.equal(se.resolveEmojiAnywhere(B, null, { name: "dans", animated: true }), null);
+  assert.equal(se.resolveEmojiAnywhere(A, S1).url, "https://x/a.webp", "a loaded emoji of another server draws");
+  se.setServerExpressionImageBase("https://api.example/");
+  const remote = se.resolveEmojiAnywhere(B, null, { name: "dans", animated: true });
+  assert.equal(remote.url, `https://api.example/api/servers/expressions/emoji/${B}/image`);
+  assert.equal(remote.remote, true);
+  assert.equal(remote.animated, true);
+  const parts = se.splitServerEmoji(`<:kedi:${A}> <a:dans:${B}>`, null, se.resolveEmojiAnywhere);
+  assert.deepEqual(parts.filter((p) => p.emoji).map((p) => p.emoji.name), ["kedi", "dans"], "DMs draw tokens the server kept");
+  const st = se.serverStickerOf(`<sticker:selam:${C}>`, null, se.resolveStickerAnywhere);
+  assert.equal(st.sticker.url, `https://api.example/api/servers/expressions/sticker/${C}/image`);
+  assert.equal(st.name, "selam");
+  assert.equal(se.allLoadedExpressions("emoji").length, 1);
+  se.__resetServerExpressions();
+  assert.equal(se.remoteExpressionUrl("emoji", A), null, "reset clears the base");
+});
+
 t("MessageContent and MessageList are wired", () => {
   const dir = fileURLToPath(new URL("../components/chat/", import.meta.url));
   const content = readFileSync(`${dir}MessageContent.jsx`, "utf8");

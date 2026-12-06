@@ -4,8 +4,10 @@ import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
   Phone, Video, Users, Hash,
   Search, MessageSquare, X, ChevronDown, ChevronRight, Menu, ChevronLeft,
-  UserPlus, Plus, Crown, Pin, Timer, ImagePlus, ShieldCheck,
+  UserPlus, Plus, Crown, Pin, Timer, ImagePlus, ShieldCheck, Smile,
 } from "../ui/Icon.jsx";
+import ServerExpressionsPanel, { ServerExpressionsSheet } from "../servers/expressions/ServerExpressionsPanel.jsx";
+import { OPEN_PANEL_EVENT } from "../../lib/serverExpressionsPanel";
 import { useGroupMemberMenu, GroupRemovedBanner } from "../groups/GroupMemberRemoval";
 import { groupRoleOf } from "../../lib/groupMembers";
 import { Avatar } from "../ui/Avatar";
@@ -177,6 +179,21 @@ export default function ChatPanel({
   const groupPhoto = groupActions.groupPhoto;
   const [groupInfoOpen, setGroupInfoOpen] = useState(false);
   useEffect(() => { setGroupInfoOpen(false); }, [activeGroup?.id]);
+  // Sunucu ifadeleri (server emoji draft C): beside a server text channel, in the members slot
+  // on desktop, a sheet on phones. Opened from the header smiley or Server Settings (window event).
+  const [exprOpen, setExprOpen] = useState(false);
+  const exprAvailable = activeView === "servers" && Boolean(activeServer?.id) && isTextLikeChannel(activeChannel);
+  const showExpr = exprOpen && exprAvailable;
+  useEffect(() => { setExprOpen(false); }, [activeServer?.id]);
+  useEffect(() => {
+    const onOpen = (event) => {
+      const sid = event.detail?.serverId;
+      if (sid && String(sid) !== String(activeServer?.id || "")) return;
+      setExprOpen(true);
+    };
+    window.addEventListener(OPEN_PANEL_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_PANEL_EVENT, onOpen);
+  }, [activeServer?.id]);
   const reduceMotion = useReducedMotion();
   const [pinnedMessages, setPinnedMessages] = useState([]);
   const [profileTarget, setProfileTarget] = useState(null);
@@ -677,7 +694,7 @@ export default function ChatPanel({
   }, [floatingHeader, headerConversationKey, activeDmUser?.id, activeGroup?.id, activeChannel?.id, groupRemoved, showComposer, activeView]);
 
   return (
-    <div className={`chat-panel-shell${showMembers && !headerDm && !isMobile ? " is-members-docked" : ""}`}>
+    <div className={`chat-panel-shell${(showMembers || showExpr) && !headerDm && !isMobile ? " is-members-docked" : ""}${showExpr && !isMobile ? " is-expr-docked" : ""}`}>
       <main ref={mainRef} className={floatingHeader ? "main-panel is-floating-header" : "main-panel"}>
         {floatingHeader ? <div className="chat-panel-bg" aria-hidden="true" /> : null}
         {activeTimeout?.timedOut && (
@@ -828,11 +845,23 @@ export default function ChatPanel({
               title={t("Members")}
               aria-label={t("Members")}
               aria-pressed={showMembers}
-              onClick={() => { setShowMembers(!showMembers); setShowSearch(false); }}
+              onClick={() => { if (showExpr) { setExprOpen(false); setShowMembers(true); } else setShowMembers(!showMembers); setShowSearch(false); }}
             >
               <Users size={20} />
             </button>
           )}
+          {exprAvailable ? (
+            <button
+              className={`icon-btn sxp-head-btn ${showExpr ? "active" : ""}`}
+              title={t("sxp.open")}
+              aria-label={t("sxp.open")}
+              aria-pressed={showExpr}
+              onClick={() => { setExprOpen(!showExpr); setShowSearch(false); }}
+              data-testid="sxp-open"
+            >
+              <Smile size={20} />
+            </button>
+          ) : null}
           {(headerDm || headerGroup || (activeView === "servers" && isTextLikeChannel(activeChannel))) && (
             <button
               ref={pinButtonRef}
@@ -1176,9 +1205,30 @@ export default function ChatPanel({
       onStartCall={onStartCall}
     />
 
+    {/* Sunucu ifadeleri */}
+    <AnimatePresence>
+      {showExpr && !isMobile ? (
+        <motion.aside
+          key="expr-panel"
+          className="members-panel sxp-dock"
+          role="complementary"
+          aria-label={t("sxp.title")}
+          initial={{ x: 24, opacity: 0 }}
+          animate={{ x: 0, opacity: 1 }}
+          exit={{ x: 24, opacity: 0 }}
+          transition={{ duration: 0.2, ease: [0.32, 0.72, 0, 1] }}
+        >
+          <ServerExpressionsPanel server={activeServer} socket={socket} onClose={() => setExprOpen(false)} />
+        </motion.aside>
+      ) : null}
+      {showExpr && isMobile ? (
+        <ServerExpressionsSheet key="expr-sheet" server={activeServer} socket={socket} onClose={() => setExprOpen(false)} />
+      ) : null}
+    </AnimatePresence>
+
     {/* Members Panel */}
     <AnimatePresence>
-      {showMembers && !headerDm && (
+      {!showExpr && showMembers && !headerDm && (
         <>
           {isMobile ? (
             <motion.div

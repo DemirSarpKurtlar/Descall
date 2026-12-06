@@ -115,6 +115,7 @@ import {
   Gear as PGear,
   GearSix as PGearSix,
   Ghost as PGhost,
+  Gif as PGif,
   Gift as PGift,
   GitBranch as PGitBranch,
   GithubLogo as PGithubLogo,
@@ -227,6 +228,7 @@ import {
   Square as PSquare,
   SquaresFour as PSquaresFour,
   Stack as PStack,
+  Sticker as PSticker,
   Star as PStar,
   StopCircle as PStopCircle,
   Storefront as PStorefront,
@@ -592,6 +594,8 @@ export const Wind = make(PWind, "Wind");
 export const Waveform = make(PWaveform, "Waveform");
 export const MaskHappy = make(PMaskHappy, "MaskHappy");
 export const UsersThree = make(PUsersThree, "UsersThree");
+export const Sticker = make(PSticker, "Sticker");
+export const GifIcon = make(PGif, "GifIcon");
 
 const BY_NAME = {
   X,
@@ -869,6 +873,8 @@ const BY_NAME = {
   Wind,
   Waveform,
   MaskHappy,
+  Sticker,
+  GifIcon,
   Power,
   Cloud,
   ToggleLeft,

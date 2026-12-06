@@ -28,6 +28,7 @@ const MSG_SECRET = crypto.randomUUID();
 const MSG_A = crypto.randomUUID();
 const EMOJI_B = crypto.randomUUID();
 const STICKER_B = crypto.randomUUID();
+const EMOJI_ARCH_B = crypto.randomUUID();
 const users = ["alice", "bob", "carol", "dave", "erin"].map((u) => ({ id: `u-${u}`, username: u, active_sessions: [{ id: `s-${u}` }] }));
 const fake = createFakeSupabase({
   users,
@@ -321,6 +322,19 @@ async function run() {
       assert.equal(rows("server_emojis").find((e) => e.id === EMOJI_B).name, "bobface");
       assert.ok(rows("server_stickers").some((e) => e.id === STICKER_B));
       assert.equal(rows("server_audit_logs").filter((r) => r.target_id === EMOJI_B || r.target_id === STICKER_B).length, 0);
+    });
+    await check("emoji extras: archive / chat image / request / favourite of another server → refused, untouched", async () => {
+      fake._tables.server_expression_archive = { rows: [{ id: EMOJI_ARCH_B, kind: "emoji", server_id: "srv-B", name: "gone", storage_path: `server-expressions/srv-B/emoji/${EMOJI_ARCH_B}.webp`, animated: false, deleted_at: new Date().toISOString(), purge_after: new Date(Date.now() + 86400e3).toISOString() }] };
+      assert.equal((await call("alice", "POST", `/servers/srv-A/emojis/archive/${EMOJI_ARCH_B}/restore`)).status, 404);
+      assert.ok(!(await call("alice", "GET", "/servers/srv-A/emojis/archive")).body.items.some((i) => i.id === EMOJI_ARCH_B));
+      assert.ok(rows("server_expression_archive").some((a) => a.id === EMOJI_ARCH_B), "archive row untouched");
+      const before = rows("server_emojis").length;
+      const fm = await call("alice", "POST", "/servers/srv-A/emojis/from-message", { channelId: "cB-secret", messageId: MSG_SECRET, name: "stolen" });
+      assert.ok([400, 404].includes(fm.status), `from-message of B's message via A refused (${fm.status})`);
+      assert.equal(rows("server_emojis").length, before, "nothing created");
+      assert.equal((await call("alice", "POST", `/servers/srv-A/emojis/requests/${MSG_SECRET}/dismiss`)).status, 404);
+      assert.equal((await call("dave", "PUT", "/servers/expressions/favorites", { kind: "emoji", id: EMOJI_B, on: true })).status, 404, "favourite of a server you are not in");
+      assert.ok(!rows("server_expression_favorites").some((f) => f.item_id === EMOJI_B));
     });
     await check("emoji list of own server never shows another server's", async () => {
       const r = await call("alice", "GET", "/servers/srv-A/emojis");

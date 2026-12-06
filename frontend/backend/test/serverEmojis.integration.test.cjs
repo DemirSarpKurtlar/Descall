@@ -350,13 +350,16 @@ async function run() {
       assert.equal((await call("alice", "DELETE", `/servers/${S1}/stickers/${kediId}`)).status, 404);
     });
 
-    await check("delete → 200, image removed, audit, live event", async () => {
+    await check("delete → 200, archived 7 days (image kept), audit, live event", async () => {
       const row = rows("server_emojis").find((e) => e.id === danceId);
       const mark = emitted.length;
       const r = await call("alice", "DELETE", `/servers/${S1}/emojis/${danceId}`);
       assert.equal(r.status, 200, JSON.stringify(r.body));
+      assert.equal(r.body.archived, true);
+      assert.equal(r.body.archivedItem.daysLeft, 7);
       assert.ok(!rows("server_emojis").some((e) => e.id === danceId));
-      assert.ok(!bucket().has(row.storage_path), "image removed");
+      assert.ok(bucket().has(row.storage_path), "image kept for undo");
+      assert.ok(rows("server_expression_archive").some((a) => a.id === danceId && a.server_id === S1 && a.kind === "emoji"));
       assert.equal(audits("EMOJI_DELETE").at(-1).changes.name, "dans");
       const ev = emitted.slice(mark).find((e) => e.event === "server:emojis:updated");
       assert.deepEqual([ev.payload.action, ev.payload.id, ev.payload.kind], ["delete", danceId, "emoji"]);

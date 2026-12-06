@@ -133,7 +133,7 @@ async function limitsForServer(serverId) {
       boostCount = 0;
     }
   }
-  return model.slotLimits({ levels, boostCount });
+  return { ...model.slotLimits({ levels, boostCount }), levels };
 }
 
 async function uploadObject(path, buffer, mime) {
@@ -197,20 +197,14 @@ async function knownForMessage(serverId, text) {
 }
 
 /**
- * Outgoing server message text with only this server's expressions kept (others become
- * `:name:`). A lookup error drops the tokens too (fail closed); the message still sends.
+ * Outgoing server message text with only the expressions the sender may use here: this
+ * server's for everyone, and with Descall+ also those of servers the sender is a member of
+ * (lib/serverExpressions/extrasStore.js sanitizeForSender). Others become `:name:`.
+ * A lookup error drops the tokens too (fail closed); the message still sends.
  */
-async function sanitizeServerMessage(serverId, text) {
+async function sanitizeServerMessage(serverId, text, { senderId = null } = {}) {
   if (typeof text !== "string" || !text.includes("<")) return text;
-  const { emojiIds, stickerIds } = model.referencedIds(text);
-  if (!emojiIds.length && !stickerIds.length) return text;
-  let known = { emojis: new Map(), stickers: new Map() };
-  try {
-    known = await knownForMessage(serverId, text);
-  } catch (err) {
-    console.warn("[serverExpressions] token lookup failed:", err?.message || err);
-  }
-  return model.rewriteForServer(text, known).text;
+  return require("./extrasStore").sanitizeForSender(text, { serverId, senderId });
 }
 
 /** Live update to the server's members (server:<id> room: members only, server:subscribe). */

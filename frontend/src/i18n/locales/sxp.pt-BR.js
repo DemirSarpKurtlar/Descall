@@ -1,0 +1,97 @@
+/** Emojis e figurinhas do servidor, rascunho C ("sxp.*"). Same keys in every sxp.<locale>.js. */
+export const SXP_PT_BR = {
+  "title": "Expressões do servidor",
+  "manager": "Gestão",
+  "close": "Fechar",
+  "open": "Emojis e figurinhas do servidor",
+  "sheetLabel": "Emojis e figurinhas de {server}",
+  "notReady": "Os emojis do servidor ainda não estão disponíveis. Tente mais tarde.",
+  "hubRow": "Emojis e figurinhas",
+  "hubRowSub": "Abre o painel ao lado do chat",
+  "ladder": {
+    "head": "{n, plural, one {# impulso} other {# impulsos}} · Nível {level}",
+    "headNone": "Ainda sem impulsos",
+    "used": "{used} / {slots} emojis",
+    "free": "Grátis",
+    "boosts": "{n, plural, one {# impulso} other {# impulsos}}",
+    "left": "{n, plural, one {Resta # vaga de emoji} other {Restam # vagas de emoji}}",
+    "full": "Não há mais vagas de emoji",
+    "stickers": "figurinhas {used} / {slots}",
+    "stickersLocked": "figurinhas a partir de {n} impulsos"
+  },
+  "drop": {
+    "idleTitle": "Solte uma imagem aqui",
+    "idleHint": "Arraste uma imagem do chat ou um arquivo PNG, GIF ou WebP.",
+    "pick": "Escolher arquivo",
+    "fromChat": "Imagem solta do chat",
+    "fromFile": "Nova imagem",
+    "name": "Nome",
+    "namePh": "nome",
+    "kind": "Adicionar como",
+    "stickersLocked": "Figurinhas liberam no nível de impulso 3",
+    "cancel": "Cancelar",
+    "add": "Adicionar",
+    "added": ":{name}: foi adicionado",
+    "addedSticker": "A figurinha {name} foi adicionada"
+  },
+  "recent": {
+    "title": "Adicionados recentemente",
+    "allTitle": "Todos ({n})",
+    "all": "Gerenciar todos",
+    "seeAll": "Ver todos",
+    "less": "Mostrar menos",
+    "search": "Buscar pelo nome",
+    "uses": "{n, plural, one {# uso} other {# usos}}",
+    "sends": "{n, plural, one {# envio} other {# envios}}",
+    "rename": "Renomear",
+    "del": "Excluir",
+    "save": "Salvar",
+    "empty": "Este servidor ainda não tem emojis nem figurinhas próprios.",
+    "emptyManage": "Ainda não há emojis nem figurinhas próprios. Solte uma imagem acima para adicionar o primeiro."
+  },
+  "arch": {
+    "line": "excluído · pode ser restaurado por mais {n, plural, one {# dia} other {# dias}}",
+    "undo": "Desfazer",
+    "restored": ":{name}: voltou"
+  },
+  "req": {
+    "title": "Pedidos · {n}",
+    "votes": "{n, plural, one {# voto} other {# votos}}",
+    "dismiss": "Descartar pedido",
+    "empty": "Ainda não há pedidos. Os membros postam uma imagem com um nome em {channel}.",
+    "noChannel": "Crie um canal {channel} e os membros poderão pedir emojis lá."
+  },
+  "picker": {
+    "emoji": "Emoji",
+    "sticker": "Figurinha",
+    "gif": "GIF",
+    "search": "Buscar emoji: este servidor, seus outros servidores, padrão",
+    "searchSticker": "Buscar figurinhas",
+    "favorites": "Favoritos",
+    "plusBadge": "Descall+",
+    "plusShort": "D+",
+    "plusOnly": "Com o Descall+ você pode usar aqui os emojis e figurinhas dos seus outros servidores.",
+    "fav": "Adicionar aos favoritos",
+    "unfav": "Nos favoritos",
+    "empty": "Ainda não há nada aqui"
+  },
+  "err": {
+    "slots_full": "Não há mais vagas livres. Mais impulsos abrem mais vagas.",
+    "name_taken": "Esse nome já é usado neste servidor.",
+    "invalid_name": "Use de 2 a 32 letras, números ou sublinhados.",
+    "too_large": "O arquivo é grande demais.",
+    "bad_type": "Só imagens PNG, GIF e WebP podem ser usadas.",
+    "bad_image": "Não foi possível ler esta imagem.",
+    "too_many_frames": "Esta animação tem quadros demais.",
+    "stickers_locked": "Figurinhas liberam no nível de impulso 3.",
+    "not_ready": "Os emojis do servidor ainda não estão disponíveis. Tente mais tarde.",
+    "no_image": "Essa mensagem não tem imagem.",
+    "not_found": "Isso não está mais aqui.",
+    "MISSING_PERMISSION": "Você precisa da permissão Gerenciar emojis e figurinhas.",
+    "TIMED_OUT": "Você está silenciado temporariamente neste servidor.",
+    "favorites_full": "Seus favoritos estão cheios. Remova um primeiro.",
+    "rate_limited": "Alterações demais. Aguarde um momento.",
+    "otherServer": "Essa imagem é de outro servidor.",
+    "generic": "Algo deu errado. Tente de novo."
+  }
+};

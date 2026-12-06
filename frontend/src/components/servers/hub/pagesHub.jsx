@@ -5,6 +5,8 @@ import { PageFrame, useHub } from "./hubCore";
 import { serverHasPermission, serverIsOwner } from "../../../lib/serverPermissions";
 import { channelIcon, channelLabel, countServerChannels, inviteActive, memberName, presenceOf, rulesList } from "./hubData";
 import { getServerMute } from "./serverMute";
+import { useT } from "../../../context/LocaleContext";
+import { OPEN_PANEL_EVENT } from "../../../lib/serverExpressionsPanel";
 import { channelDisplayName, channelMatches, serverDisplayName } from "../../../lib/serverL10n.js";
 
 export function usePerms(server) {
@@ -80,12 +82,20 @@ export function HubRows({ sel, compact, firstSec = true }) {
   const folder = (deps.serverFolders || []).find((x) => String(x.id) === String(server?.folderId));
   const level = server?.notificationLevel || "all";
   const muted = getServerMute(server?.id);
+  const t = useT();
+  // Sunucu ifadeleri (server emoji draft C): the panel lives beside the chat; this row opens it.
+  const openExpressions = () => {
+    const sid = server?.id;
+    hub.close?.();
+    if (sid && typeof window !== "undefined") window.dispatchEvent(new CustomEvent(OPEN_PANEL_EVENT, { detail: { serverId: String(sid) } }));
+  };
 
   const serverRows = [
     p.guild && <Row key="ov" ico="gear" c="gray" t={s.rOverview} sub={compact ? null : s.rOverviewSub} chev sel={S("ov")} onClick={() => open("ov")} />,
     p.channels && <Row key="ch" ico="hash" c="brand" t={s.rChannels} val={String(countServerChannels(server))} chev sel={S("ch")} onClick={() => open("ch")} />,
     p.guild && <Row key="cm" ico="globe" c="green" t={s.rCommunity} val={server?.isPublic ? s.on : s.off} chev sel={S("cm")} onClick={() => open("cm")} />,
     p.guild && <Row key="ru" ico="book" c="teal" t={s.rRules} val={rules ? f("rRulesVal", { n: rules }) : s.none} chev sel={S("ru")} onClick={() => open("ru")} />,
+    <Row key="ex" ico="smile" c="yellow" t={t("sxp.hubRow")} sub={compact ? null : t("sxp.hubRowSub")} chev onClick={openExpressions} />,
   ].filter(Boolean);
   const memberRows = [
     <Row key="mb" ico="users" c="orange" t={s.rMembers} val={String(server?.memberCount || data.members?.length || 1)} chev sel={S("mb")} onClick={() => open("mb")} />,

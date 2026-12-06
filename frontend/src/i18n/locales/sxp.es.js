@@ -1,0 +1,97 @@
+/** Emojis y stickers del servidor, borrador C ("sxp.*"). Same keys in every sxp.<locale>.js. */
+export const SXP_ES = {
+  "title": "Expresiones del servidor",
+  "manager": "Gestión",
+  "close": "Cerrar",
+  "open": "Emojis y stickers del servidor",
+  "sheetLabel": "Emojis y stickers de {server}",
+  "notReady": "Los emojis del servidor aún no están disponibles. Inténtalo más tarde.",
+  "hubRow": "Emojis y stickers",
+  "hubRowSub": "Abre el panel junto al chat",
+  "ladder": {
+    "head": "{n, plural, one {# mejora} other {# mejoras}} · Nivel {level}",
+    "headNone": "Aún no hay mejoras",
+    "used": "{used} / {slots} emojis",
+    "free": "Gratis",
+    "boosts": "{n, plural, one {# mejora} other {# mejoras}}",
+    "left": "{n, plural, one {Queda # espacio de emoji} other {Quedan # espacios de emoji}}",
+    "full": "No quedan espacios de emoji",
+    "stickers": "stickers {used} / {slots}",
+    "stickersLocked": "stickers desde {n} mejoras"
+  },
+  "drop": {
+    "idleTitle": "Suelta una imagen aquí",
+    "idleHint": "Arrastra una imagen del chat o un archivo PNG, GIF o WebP.",
+    "pick": "Elegir archivo",
+    "fromChat": "Imagen soltada desde el chat",
+    "fromFile": "Imagen nueva",
+    "name": "Nombre",
+    "namePh": "nombre",
+    "kind": "Añadir como",
+    "stickersLocked": "Los stickers se desbloquean en el nivel de mejora 3",
+    "cancel": "Cancelar",
+    "add": "Añadir",
+    "added": "Se añadió :{name}:",
+    "addedSticker": "Se añadió el sticker {name}"
+  },
+  "recent": {
+    "title": "Añadidos recientemente",
+    "allTitle": "Todos ({n})",
+    "all": "Gestionar todos",
+    "seeAll": "Ver todos",
+    "less": "Mostrar menos",
+    "search": "Buscar por nombre",
+    "uses": "{n, plural, one {# uso} other {# usos}}",
+    "sends": "{n, plural, one {# envío} other {# envíos}}",
+    "rename": "Renombrar",
+    "del": "Eliminar",
+    "save": "Guardar",
+    "empty": "Este servidor aún no tiene emojis ni stickers propios.",
+    "emptyManage": "Aún no hay emojis ni stickers propios. Suelta una imagen arriba para añadir el primero."
+  },
+  "arch": {
+    "line": "eliminado · se puede recuperar durante {n, plural, one {# día más} other {# días más}}",
+    "undo": "Deshacer",
+    "restored": ":{name}: ha vuelto"
+  },
+  "req": {
+    "title": "Solicitudes · {n}",
+    "votes": "{n, plural, one {# voto} other {# votos}}",
+    "dismiss": "Descartar solicitud",
+    "empty": "Aún no hay solicitudes. Los miembros publican una imagen con un nombre en {channel}.",
+    "noChannel": "Crea un canal {channel} y los miembros podrán pedir emojis allí."
+  },
+  "picker": {
+    "emoji": "Emoji",
+    "sticker": "Sticker",
+    "gif": "GIF",
+    "search": "Buscar emojis: este servidor, tus otros servidores, estándar",
+    "searchSticker": "Buscar stickers",
+    "favorites": "Favoritos",
+    "plusBadge": "Descall+",
+    "plusShort": "D+",
+    "plusOnly": "Con Descall+ puedes usar aquí los emojis y stickers de tus otros servidores.",
+    "fav": "Añadir a favoritos",
+    "unfav": "En favoritos",
+    "empty": "Aún no hay nada aquí"
+  },
+  "err": {
+    "slots_full": "No quedan espacios libres. Más mejoras abren más espacios.",
+    "name_taken": "Ese nombre ya se usa en este servidor.",
+    "invalid_name": "Usa de 2 a 32 letras, números o guiones bajos.",
+    "too_large": "El archivo es demasiado grande.",
+    "bad_type": "Solo se pueden usar imágenes PNG, GIF y WebP.",
+    "bad_image": "No se pudo leer esta imagen.",
+    "too_many_frames": "Esta animación tiene demasiados fotogramas.",
+    "stickers_locked": "Los stickers se desbloquean en el nivel de mejora 3.",
+    "not_ready": "Los emojis del servidor aún no están disponibles. Inténtalo más tarde.",
+    "no_image": "Ese mensaje no tiene imagen.",
+    "not_found": "Ya no está aquí.",
+    "MISSING_PERMISSION": "Necesitas el permiso Gestionar emojis y stickers.",
+    "TIMED_OUT": "Estás silenciado temporalmente en este servidor.",
+    "favorites_full": "Tus favoritos están llenos. Quita uno primero.",
+    "rate_limited": "Demasiados cambios. Espera un momento.",
+    "otherServer": "Esa imagen es de otro servidor.",
+    "generic": "Algo salió mal. Inténtalo de nuevo."
+  }
+};

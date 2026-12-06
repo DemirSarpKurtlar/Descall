@@ -996,7 +996,7 @@ function registerServerChannelHandlers(io, socket) {
       if (row.sender_id !== myId) return fail("You can only edit your own messages.", "MISSING_PERMISSION");
       if (["poll_v2", "poll_end", "app_card"].includes(row.media_type)) return fail("This message can't be edited as text.", "NOT_EDITABLE");
       // Server emoji / stickers: only this server's (others become ":name:" text).
-      trimmed = await serverExpressions.sanitizeServerMessage(channel.server_id, trimmed);
+      trimmed = await serverExpressions.sanitizeServerMessage(channel.server_id, trimmed, { senderId: myId });
       const filterCtx = { io, ctx: { convType: "server", serverId: channel.server_id, channelId } };
       const textCheck = checkOutgoingText({ text: trimmed, channelBits, resolved, userId: myId, filterCtx });
       if (textCheck.error) {
@@ -1465,7 +1465,7 @@ function registerServerChannelHandlers(io, socket) {
         // Server emoji / stickers (<:name:id>, <sticker:name:id>): only this server's are
         // kept, any other token becomes ":name:" text (lib/serverExpressions/store.js).
         if (trimmedContent && !isVoice) {
-          trimmedContent = (await serverExpressions.sanitizeServerMessage(channel.server_id, trimmedContent)) || null;
+          trimmedContent = (await serverExpressions.sanitizeServerMessage(channel.server_id, trimmedContent, { senderId: myId })) || null;
         }
 
         // Moderasyon kelime filtresi (lib/contentFilter.js), EMBED_LINKS and the
@@ -1618,6 +1618,8 @@ function registerServerChannelHandlers(io, socket) {
           return;
         }
         require("../lib/contentFilter").after(filtered?.verdict, { io, userId: myId, text: trimmedContent, messageId: row.id, ctx: filterCtx });
+        // "64 kullanım" in the emoji panel (fire-and-forget, no-op before the extras migration).
+        if (trimmedContent && !isVoice) require("../lib/serverExpressions/extrasStore").bumpUsage(trimmedContent);
         let pollSnapshot = null;
         if (pollDraft) {
           try {

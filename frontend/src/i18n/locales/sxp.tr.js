@@ -1,0 +1,97 @@
+/** Sunucu emojileri ve çıkartmalar, taslak C ("sxp.*"). Same keys in every sxp.<locale>.js. */
+export const SXP_TR = {
+  "title": "Sunucu ifadeleri",
+  "manager": "Yönetici",
+  "close": "Kapat",
+  "open": "Sunucu emojileri ve çıkartmaları",
+  "sheetLabel": "{server} emojileri ve çıkartmaları",
+  "notReady": "Sunucu emojileri henüz kullanılamıyor. Daha sonra tekrar dene.",
+  "hubRow": "Emoji ve çıkartmalar",
+  "hubRowSub": "Sohbetin yanındaki paneli açar",
+  "ladder": {
+    "head": "{n} takviye · Seviye {level}",
+    "headNone": "Henüz takviye yok",
+    "used": "{used} / {slots} emoji",
+    "free": "Ücretsiz",
+    "boosts": "{n} takviye",
+    "left": "{n} emoji yeri kaldı",
+    "full": "Emoji yeri kalmadı",
+    "stickers": "çıkartmalar {used} / {slots}",
+    "stickersLocked": "çıkartmalar {n} takviyede açılır"
+  },
+  "drop": {
+    "idleTitle": "Görseli buraya bırak",
+    "idleHint": "Sohbetten bir görsel ya da PNG, GIF veya WebP dosyası sürükle.",
+    "pick": "Dosya seç",
+    "fromChat": "Sohbetten bırakılan görsel",
+    "fromFile": "Yeni görsel",
+    "name": "Ad",
+    "namePh": "ad",
+    "kind": "Şu olarak ekle",
+    "stickersLocked": "Çıkartmalar 3. takviye seviyesinde açılır",
+    "cancel": "Vazgeç",
+    "add": "Ekle",
+    "added": ":{name}: eklendi",
+    "addedSticker": "{name} çıkartması eklendi"
+  },
+  "recent": {
+    "title": "Son eklenenler",
+    "allTitle": "Tümü ({n})",
+    "all": "Tümünü yönet",
+    "seeAll": "Tümünü gör",
+    "less": "Daha az göster",
+    "search": "Ada göre ara",
+    "uses": "{n} kullanım",
+    "sends": "{n} gönderim",
+    "rename": "Yeniden adlandır",
+    "del": "Sil",
+    "save": "Kaydet",
+    "empty": "Bu sunucunun henüz özel emojisi ya da çıkartması yok.",
+    "emptyManage": "Henüz özel emoji ya da çıkartma yok. İlkini eklemek için yukarıya bir görsel bırak."
+  },
+  "arch": {
+    "line": "silindi · {n} gün içinde geri alınabilir",
+    "undo": "Geri al",
+    "restored": ":{name}: geri geldi"
+  },
+  "req": {
+    "title": "İstekler · {n}",
+    "votes": "{n} oy",
+    "dismiss": "İsteği kaldır",
+    "empty": "Henüz istek yok. Üyeler {channel} kanalına adıyla birlikte bir görsel gönderir.",
+    "noChannel": "Bir {channel} kanalı aç, üyeler emoji isteklerini oraya göndersin."
+  },
+  "picker": {
+    "emoji": "Emoji",
+    "sticker": "Çıkartma",
+    "gif": "GIF",
+    "search": "Emoji ara: bu sunucu, diğer sunucuların, standart",
+    "searchSticker": "Çıkartma ara",
+    "favorites": "Favoriler",
+    "plusBadge": "Descall+",
+    "plusShort": "D+",
+    "plusOnly": "Descall+ ile diğer sunucularının emoji ve çıkartmalarını burada da kullanabilirsin.",
+    "fav": "Favoriye ekle",
+    "unfav": "Favoride",
+    "empty": "Burada henüz bir şey yok"
+  },
+  "err": {
+    "slots_full": "Boş yer kalmadı. Daha fazla takviye daha fazla yer açar.",
+    "name_taken": "Bu ad bu sunucuda zaten kullanılıyor.",
+    "invalid_name": "2 ile 32 arasında harf, rakam ya da alt çizgi kullan.",
+    "too_large": "Dosya çok büyük.",
+    "bad_type": "Yalnızca PNG, GIF ve WebP görseller kullanılabilir.",
+    "bad_image": "Bu görsel okunamadı.",
+    "too_many_frames": "Bu animasyonda çok fazla kare var.",
+    "stickers_locked": "Çıkartmalar 3. takviye seviyesinde açılır.",
+    "not_ready": "Sunucu emojileri henüz kullanılamıyor. Daha sonra tekrar dene.",
+    "no_image": "Bu mesajda görsel yok.",
+    "not_found": "Artık burada değil.",
+    "MISSING_PERMISSION": "Emoji ve çıkartmaları yönet izni gerekiyor.",
+    "TIMED_OUT": "Bu sunucuda susturuldun.",
+    "favorites_full": "Favorilerin dolu. Önce birini çıkar.",
+    "rate_limited": "Çok fazla değişiklik. Biraz bekle.",
+    "otherServer": "Bu görsel başka bir sunucudan.",
+    "generic": "Bir şeyler ters gitti. Tekrar dene."
+  }
+};

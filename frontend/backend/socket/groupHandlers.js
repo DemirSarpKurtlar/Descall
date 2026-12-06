@@ -375,6 +375,10 @@ function registerGroupHandlers(io, socket, state) {
     }
     const isVoice = mediaType === "voice" || mediaType === "audio";
     let trimmedContent = content?.trim() || null;
+    // Server emoji / stickers in a group: only Descall+ members keep those of servers they are in.
+    if (trimmedContent && trimmedContent.includes("<") && !(mediaType === "voice" || mediaType === "audio")) {
+      trimmedContent = (await require("../lib/serverExpressions/extrasStore").sanitizeForSender(trimmedContent, { senderId: myId })) || null;
+    }
     if (isVoice && mediaUrl) {
       const dur = Math.max(0, Math.round(Number(duration) || 0));
       // Persist duration in content so it survives page reload (no DB column needed)

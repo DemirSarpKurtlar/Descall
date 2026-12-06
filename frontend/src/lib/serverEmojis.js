@@ -135,6 +135,54 @@ export function resolveServerSticker(id, serverId) {
   return s && s.serverId === String(serverId) ? s : null;
 }
 
+/*
+ * Expressions used outside their own server (Descall+, draft C extra 5). The server keeps such
+ * a token only when the sender has Descall+ and is a member of the emoji's server
+ * (backend lib/serverExpressions/extrasStore.js sanitizeForSender), so a stored token that does
+ * not resolve locally is drawn from the public image route; a deleted one fails to load and the
+ * renderer falls back to `:name:`.
+ */
+let remoteBase = null;
+
+/** Base URL of the API for remote expression images (lib/nodeRouting.js primaryApiBase()). */
+export function setServerExpressionImageBase(base) {
+  remoteBase = typeof base === "string" ? base.replace(/\/+$/, "") : null;
+}
+
+export function remoteExpressionUrl(kind, id) {
+  if (remoteBase === null) return null;
+  const k = kind === "sticker" ? "sticker" : "emoji";
+  return `${remoteBase}/api/servers/expressions/${k}/${String(id || "").toLowerCase()}/image`;
+}
+
+/** Message renderer: this server's emoji, else any loaded one, else the remote image. */
+export function resolveEmojiAnywhere(id, serverId, token = null) {
+  const local = resolveServerEmoji(id, serverId);
+  if (local) return local;
+  const key = String(id || "").toLowerCase();
+  const known = emojis.get(key);
+  if (known) return known;
+  const url = remoteExpressionUrl("emoji", key);
+  if (!url) return null;
+  return { id: key, serverId: null, kind: "emoji", name: String(token?.name || ""), url, animated: Boolean(token?.animated), remote: true };
+}
+
+export function resolveStickerAnywhere(id, serverId, token = null) {
+  const local = resolveServerSticker(id, serverId);
+  if (local) return local;
+  const key = String(id || "").toLowerCase();
+  const known = stickers.get(key);
+  if (known) return known;
+  const url = remoteExpressionUrl("sticker", key);
+  if (!url) return null;
+  return { id: key, serverId: null, kind: "sticker", name: String(token?.name || ""), url, animated: false, description: null, remote: true };
+}
+
+/** Every loaded expression of a kind (picker search over this and other servers). */
+export function allLoadedExpressions(kind = "emoji") {
+  return [...(kind === "sticker" ? stickers : emojis).values()];
+}
+
 /** A server's expressions of a kind, in upload order. */
 export function expressionsOfServer(serverId, kind = "emoji") {
   const map = kind === "sticker" ? stickers : emojis;
@@ -165,7 +213,7 @@ export function splitServerEmoji(text, serverId, resolve = resolveServerEmoji) {
   let pending = "";
   for (const t of parseEmojiTokens(s)) {
     pending += s.slice(last, t.index);
-    const emoji = resolve(t.id, serverId);
+    const emoji = resolve(t.id, serverId, t);
     if (emoji) {
       if (pending) out.push({ text: pending });
       pending = "";
@@ -184,7 +232,7 @@ export function splitServerEmoji(text, serverId, resolve = resolveServerEmoji) {
 export function serverStickerOf(text, serverId, resolve = resolveServerSticker) {
   const tok = stickerOfText(text);
   if (!tok) return null;
-  const sticker = resolve(tok.id, serverId);
+  const sticker = resolve(tok.id, serverId, tok);
   return sticker ? { sticker, name: sticker.name } : { sticker: null, name: tok.name };
 }
 
@@ -194,4 +242,5 @@ export function __resetServerExpressions() {
   stickers.clear();
   loaded.clear();
   version = 0;
+  remoteBase = null;
 }

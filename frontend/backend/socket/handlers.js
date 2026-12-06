@@ -1435,6 +1435,11 @@ function registerSocketHandlers(io) {
         text = textCheck.text;
         mediaUrl = media;
       }
+      // Server emoji / stickers in a DM: only Descall+ members keep those of servers they are in
+      // (others become ":name:" text, lib/serverExpressions/extrasStore.js).
+      if (typeof text === "string" && text.includes("<")) {
+        text = await require("../lib/serverExpressions/extrasStore").sanitizeForSender(text, { senderId: myId });
+      }
       if (mediaType === "poll_v2" || mediaType === "poll_end" || mediaType === "app_card" || mediaType === "poke") mediaType = null;
       if (bannedUserIds.has(myId)) {
         appendErrorLog("dm:send", "User is banned", { toUserId }, myId, me.username);
@@ -2378,6 +2383,7 @@ function registerSocketHandlers(io) {
       if (!require("./serverChannelHandlers").allowSocketEvent(socket, "reaction", 20)) return refuse("rate_limited");
       
       // Verify user is part of this conversation
+      let reactionServerId = null;
       let otherId = null;
       let dmKey = conversationId;
       if (conversationType === "dm") {
@@ -2458,6 +2464,7 @@ function registerSocketHandlers(io) {
           if (!hasPermission(permissions, Permissions.READ_MESSAGE_HISTORY)) {
             return refuse("rejected");
           }
+          reactionServerId = channel.server_id;
           // Timed-out members (server or site-wide) are refused inside
           // assertTextChannelAccess(ADD_REACTIONS); removing your own reaction stays allowed.
           // A stored message (uuid id) must live in that channel; a foreign
@@ -2482,6 +2489,17 @@ function registerSocketHandlers(io) {
         }
       } else {
         return refuse("rejected");
+      }
+
+      // A server emoji reaction (<:name:id>): that server's own emoji in its channels, and with
+      // Descall+ emoji of servers the reactor is a member of anywhere (same rule as messages).
+      if (require("../lib/reactionEmoji").serverEmojiOfReaction(emoji)) {
+        try {
+          const kept = await require("../lib/serverExpressions/extrasStore").sanitizeForSender(emoji, { serverId: reactionServerId, senderId: myId });
+          if (kept !== emoji) return refuse("rejected");
+        } catch {
+          return refuse("rejected");
+        }
       }
 
       try {
@@ -2649,6 +2667,7 @@ function registerSocketHandlers(io) {
       if (!textCheck.ok) return fail(textCheck.message, { code: textCheck.code });
       newText = textCheck.text.trim();
       if (!newText) return fail("Message cannot be empty.");
+      if (newText.includes("<")) newText = await require("../lib/serverExpressions/extrasStore").sanitizeForSender(newText, { senderId: myId });
       {
         const { getActiveTimeout } = require("../lib/moderation");
         const to = getActiveTimeout(myId);
@@ -2838,9 +2857,10 @@ function registerSocketHandlers(io) {
         code: "EDIT_FAILED",
       });
       if (!messageId || typeof newText !== "string" || !groupId) return fail("Failed to edit message.");
-      const trimmed = newText.trim();
+      let trimmed = newText.trim();
       if (!trimmed) return fail("Message cannot be empty.");
       if (trimmed.length > (Number(systemConfig.maxMessageLength) || 2000)) return fail("Message is too long.");
+      if (trimmed.includes("<")) trimmed = await require("../lib/serverExpressions/extrasStore").sanitizeForSender(trimmed, { senderId: myId });
 
       {
         // Same gate as sending (polish messaging-04): timeout + Moderasyon word filter.

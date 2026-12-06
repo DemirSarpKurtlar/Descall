@@ -10,7 +10,8 @@ import { splitHighlightRanges } from "../../lib/textHighlight";
 import { splitBlocks, tokenizeInline } from "../../lib/messageMarkdown";
 import { displayText } from "../../lib/profanity";
 import { splitLogoEmoji } from "../../lib/descallStickers";
-import { serverExpressionsVersion, splitServerEmoji, subscribeServerExpressions } from "../../lib/serverEmojis";
+import { resolveEmojiAnywhere, serverExpressionsVersion, splitServerEmoji, subscribeServerExpressions } from "../../lib/serverEmojis";
+import { ensureServerExpressionBase } from "../../lib/serverExpressionBase";
 import { isDescallInviteUrl, parseDescallInviteUrl, isVanityServerInvite, vanitySlugFromInviteCode } from "../../lib/inviteLinks";
 
 const URL_RE =
@@ -80,32 +81,47 @@ function RoleMentionPill({ id }) {
   );
 }
 
+/** One server emoji image; a remote one that fails to load (deleted) reads `:name:`. */
+function ServerEmojiImg({ emoji, jumbo }) {
+  // The URL that failed, not a flag: a deleted emoji read through the remote route fails, and
+  // once it is restored the same element gets its own image back.
+  const [failedUrl, setFailedUrl] = useState(null);
+  if (failedUrl === emoji.url) return <span>{`:${emoji.name}:`}</span>;
+  return (
+    <img
+      className={jumbo ? "msg-server-emoji is-jumbo" : "msg-server-emoji"}
+      src={emoji.url}
+      alt={`:${emoji.name}:`}
+      title={`:${emoji.name}:`}
+      data-emoji-id={emoji.id}
+      data-remote={emoji.remote ? "1" : undefined}
+      draggable={false}
+      loading="lazy"
+      decoding="async"
+      onError={() => setFailedUrl(emoji.url)}
+    />
+  );
+}
+
 /**
- * Plain text with this server's custom emoji (`<:name:id>`) drawn inline. Outside a server
- * (DM, group) or for an unknown / deleted emoji the token reads `:name:`.
+ * Plain text with server custom emoji (`<:name:id>`) drawn inline: this server's from the
+ * registry, others (kept by the server only for Descall+ senders, also in DMs and groups) from
+ * the public image route. An unknown / deleted emoji reads `:name:`.
  */
 function ServerEmojiText({ value, highlight, keyPrefix, serverId, whole = false }) {
   useSyncExternalStore(subscribeServerExpressions, serverExpressionsVersion, serverExpressionsVersion);
-  const parts = splitServerEmoji(value, serverId);
+  ensureServerExpressionBase();
+  const parts = splitServerEmoji(value, serverId, resolveEmojiAnywhere);
   // A message that is only server emoji (up to 6, spaces allowed) draws them larger.
   const emojiCount = parts.filter((p) => p.emoji).length;
   const jumbo = whole && emojiCount > 0 && emojiCount <= 6 && parts.every((p) => p.emoji || !p.text.trim());
   return parts.map((part, i) => (part.emoji ? (
-    <img
-      key={`${keyPrefix}-se${i}`}
-      className={jumbo ? "msg-server-emoji is-jumbo" : "msg-server-emoji"}
-      src={part.emoji.url}
-      alt={`:${part.emoji.name}:`}
-      title={`:${part.emoji.name}:`}
-      data-emoji-id={part.emoji.id}
-      draggable={false}
-      loading="lazy"
-      decoding="async"
-    />
+    <ServerEmojiImg key={`${keyPrefix}-se${i}-${part.emoji.id}`} emoji={part.emoji} jumbo={jumbo} />
   ) : (
     <span key={`${keyPrefix}-st${i}`}>{withLogoEmoji(part.text, highlight, `${keyPrefix}-st${i}`)}</span>
   )));
 }
+
 
 function renderTokens(tokens, keyPrefix, highlight, emojiServerId = null) {
   return tokens.map((token, i) => {

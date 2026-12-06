@@ -22,6 +22,7 @@ import { PUBPAGE_EN } from "./pubpage.en.js";
 import { ONB_EN } from "./onb.en.js";
 import { FW_EN } from "./fw.en.js";
 import { BCEL_EN } from "./bcel.en.js";
+import { SXP_EN } from "./sxp.en.js";
 import { ADMN_EN } from "./admn.en.js";
 import { TYA_EN } from "./tya.en.js";
 import { DMS_EN } from "./dms.en.js";
@@ -126,6 +127,7 @@ export const nested = {
   onb: ONB_EN,
   fw: FW_EN,
   bcel: BCEL_EN,
+  sxp: SXP_EN,
   admn: ADMN_EN,
   tya: TYA_EN,
   dms: DMS_EN,
