@@ -185,6 +185,25 @@ pub fn step(visual: Visual, ev: Pointer) -> (Visual, Option<Action>) {
     }
 }
 
+/// Window state for a snapped window (Electron windowState.cjs saved `getNormalBounds()`).
+///
+/// A window docked with Snap (Win+Left, drag to an edge, a snap layout) is "normal" to the
+/// shell, so the window's current rectangle is the docked one, and the next start opened at
+/// half the screen. Windows keeps the size before the snap as the placement's normal rect
+/// (GetWindowPlacement rcNormalPosition), which is what Electron's getNormalBounds returned.
+/// That rect is in workspace coordinates (relative to the monitor's work area, so a taskbar on
+/// the left or at the top shifts it): `work_offset` = work area minus monitor origin.
+/// `frame` = outer size minus inner size (the saved width / height are the inner size).
+/// Returns (x, y, inner width, inner height) in physical screen pixels, None for an empty rect.
+pub fn normal_bounds(normal: (i32, i32, i32, i32), work_offset: (i32, i32), frame: (i32, i32)) -> Option<(i32, i32, u32, u32)> {
+    let (l, t, r, b) = normal;
+    let (w, h) = (r - l - frame.0, b - t - frame.1);
+    if w <= 0 || h <= 0 {
+        return None;
+    }
+    Some((l + work_offset.0, t + work_offset.1, w as u32, h as u32))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -292,5 +311,16 @@ mod tests {
         let closed: Vec<MenuItem> = menu_items_closed().iter().map(|(i, _)| *i).collect();
         let opened: Vec<MenuItem> = menu_items_open(false).iter().map(|(i, _)| *i).collect();
         assert_eq!(closed, opened, "every item the open menu sets is reset");
+    }
+
+    #[test]
+    fn snapped_window_saves_the_size_before_the_snap() {
+        // Taskbar at the bottom: workspace = screen.
+        assert_eq!(normal_bounds((100, 80, 1380, 880), (0, 0), (0, 0)), Some((100, 80, 1280, 800)));
+        // Taskbar on the left (48 px): rcNormalPosition is relative to the work area.
+        assert_eq!(normal_bounds((100, 80, 1380, 880), (48, 0), (0, 0)), Some((148, 80, 1280, 800)));
+        // Outer frame (resize borders) is not part of the saved inner size.
+        assert_eq!(normal_bounds((0, 0, 1296, 808), (0, 0), (16, 8)), Some((0, 0, 1280, 800)));
+        assert_eq!(normal_bounds((10, 10, 10, 50), (0, 0), (0, 0)), None);
     }
 }
