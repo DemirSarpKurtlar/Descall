@@ -1350,6 +1350,20 @@ html.glass-ui .app-root.g-shell .composer-send-btn svg {
   height: 19px;
 }
 
+/* Emoji / sticker popover on the phone: never wider than the capsule row
+   (16 px in from both ends, the capsule already keeps the safe-area inset),
+   and nothing in it may scroll sideways. */
+html.glass-ui .app-root.g-shell .emoji-picker {
+  width: min(320px, calc(100% - 32px));
+  max-width: calc(100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+  min-width: 0;
+}
+
+html.glass-ui .app-root.g-shell .emoji-picker-body {
+  overflow-x: hidden;
+  min-width: 0;
+}
+
 /* Popovers anchor to the capsule. Lift them above a reply strip. */
 html.glass-ui .app-root.g-shell .message-composer:has(.composer-reply-bar) .emoji-picker,
 html.glass-ui .app-root.g-shell .message-composer:has(.composer-reply-bar) .slash-command-menu {
