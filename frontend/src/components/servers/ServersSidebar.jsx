@@ -2956,7 +2956,7 @@ function ChannelFormModal({ mode, channel, defaultType = "text", parentId = null
           <span>{type === "category" ? t("Category name") : t("Channel name")}</span>
           <input
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => { setName(e.target.value); if (error) setError(""); }}
             maxLength={100}
             placeholder={
               type === "text" || type === "announcement"

@@ -3000,6 +3000,7 @@ export const phrases = {
   "Page": "Sayfa",
   "of": "/",
   "Results": "Sonuçlar",
+  "You can only assign roles below your own. No role is below yours right now.": "Sadece senin rolünün altındaki rolleri atayabilirsin. Şu an senden düşük bir rol yok.",
   "No results": "Sonuç yok",
   "Try a different search": "Farklı bir arama dene",
   "Load more": "Daha fazla yükle",

@@ -7,6 +7,7 @@ import { updateServer } from "../../api/servers";
 import { serverHasPermission } from "../../lib/serverPermissions";
 import ServerDirectorySettings from "./ServerDirectorySettings";
 import useEscapeClose from "../../hooks/useEscapeClose";
+import { confirmAction } from "../../lib/glassConfirm.js";
 import useModalFocus from "../../hooks/useModalFocus";
 
 const VERIFICATION_LEVELS = [
@@ -49,7 +50,24 @@ export default function ServerCommunityModal({ server, onClose, onServerUpdated,
   const [verificationLevel, setVerificationLevel] = useState(server?.verificationLevel || "none");
   const [isPublic, setIsPublic] = useState(Boolean(server?.isPublic));
   const [vanitySlug, setVanitySlug] = useState(server?.vanitySlug || "");
-  useEscapeClose(onClose, { enabled: !busy });
+  // Scrim click and Esc ask before dropping edits (they closed silently; Dec 2026 audit).
+  const dirty = Boolean(server) && (
+    communityEnabled !== Boolean(server.communityEnabled)
+    || rulesText !== (server.rulesText || "")
+    || splashUrl !== (server.splashUrl || "")
+    || verificationLevel !== (server.verificationLevel || "none")
+    || isPublic !== Boolean(server.isPublic)
+    || vanitySlug !== (server.vanitySlug || "")
+  );
+  const requestClose = async () => {
+    if (busy) return;
+    if (dirty) {
+      const ok = await confirmAction({ title: t("pubpage.unsaved"), message: "", confirmLabel: t("pubpage.discard"), cancelLabel: t("pubpage.disable.cancel"), danger: true });
+      if (!ok) return;
+    }
+    onClose?.();
+  };
+  useEscapeClose(requestClose, { enabled: !busy });
   // Focus moves in and Tab stays inside (it walked out into the rail; Dec 2026 audit).
   const dialogRef = useRef(null);
   useModalFocus(true, dialogRef);
@@ -108,7 +126,7 @@ export default function ServerCommunityModal({ server, onClose, onServerUpdated,
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      onClick={() => { if (!busy) onClose?.(); }}
+      onClick={requestClose}
     >
       <motion.div
         ref={dialogRef}

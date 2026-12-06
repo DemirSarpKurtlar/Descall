@@ -129,9 +129,16 @@ export default function ServerInviteModal({ server, onClose, onServerUpdated }) 
     }
   };
 
+  // Same rule as PATCH /servers/:id: owner or ADMINISTRATOR (the toggle was owner-only).
+  const canTogglePublic = Boolean(server?.isOwner || server?.myPermissions?.flags?.ADMINISTRATOR);
   const togglePublic = async () => {
-    if (!server?.isOwner || !server?.id) return;
+    if (!canTogglePublic || !server?.id || busy) return;
     const next = !isPublic;
+    // Listing the server for everyone is asked first; making it private again is not.
+    if (next) {
+      const ok = await confirmAction({ title: t("List in public discovery"), message: serverDisplayName(server) || "", confirmLabel: t("Confirm"), cancelLabel: t("Cancel") });
+      if (!ok) return;
+    }
     setBusy(true);
     try {
       const data = await updateServer(server.id, { isPublic: next });
@@ -268,7 +275,7 @@ export default function ServerInviteModal({ server, onClose, onServerUpdated }) 
           <p className="server-empty-hint">{t("You don't have permission to create invites.")}</p>
         )}
 
-        {server?.isOwner && (
+        {canTogglePublic && (
           <div className="server-public-toggle server-toggle-row is-card">
             <Globe size={16} aria-hidden="true" />
             <span>{t("List in public discovery")}</span>

@@ -9332,6 +9332,7 @@ export const phrases = {
   "No reason": "Без причины",
   "No recent activity yet": "Недавней активности пока нет",
   "No reconciliation run yet.": "Сверка ещё не запускалась.",
+  "You can only assign roles below your own. No role is below yours right now.": "Можно назначать только роли ниже своей. Сейчас ниже вашей роли нет ни одной.",
   "No results": "Ничего не найдено",
   "No security logs": "Нет журналов безопасности",
   "No servers yet": "Серверов пока нет",

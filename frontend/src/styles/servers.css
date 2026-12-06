@@ -5799,3 +5799,21 @@ html.glass-desktop .server-modal .server-field :is(input, textarea, select):focu
   border-radius: 3px;
   background: rgba(var(--g-brand-rgb, 88, 122, 246), 0.55);
 }
+
+/* Classic (non-glass) selects get the same chevron. */
+html:not(.glass-desktop) .server-field select,
+html:not(.glass-desktop) .server-modal select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 34px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%239aa0b4' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 12px 12px;
+}
+html:not(.glass-desktop) .sra-filter select { padding: 0 16px 0 0; background-position: right 0 center; background-size: 10px 10px; }
+
+/* Roles modal keeps one width on both tabs (it jumped 820 -> 980 px on "Üyeler"). */
+.server-roles-modal,
+.server-roles-modal.is-members { width: min(980px, 100%); }
+.sra-add-empty { margin: 8px 4px 2px; font-size: var(--fs-12); color: var(--text-muted); }

@@ -454,7 +454,7 @@ export function DeleteServerSheet({ mode, server, onCancel, onConfirm, onTransfe
       </Scroll>
     </>
   );
-  return <Shell mode={mode} onClose={onCancel} phone={{ medium: 540 }} pad={{ w: 540, h: 540 }} label={f("delTitle", { server: server?.name || "" })}>{body}</Shell>;
+  return <Shell mode={mode} onClose={onCancel} phone={{}} pad={{ w: 540, h: 540 }} label={f("delTitle", { server: server?.name || "" })}>{body}</Shell>;
 }
 
 export { useHubMode };

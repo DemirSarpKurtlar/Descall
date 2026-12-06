@@ -154,7 +154,10 @@ export default function ServerMemberRoleAssign({
       <div className="sra-empty">
         <Shield size={28} strokeWidth={1.5} />
         <h4>{t("No assignable roles yet")}</h4>
-        <p>{t("Create a role first, then assign it to members.")}</p>
+        {/* Roles exist but all sit at or above the actor: creating one would not help. */}
+        <p>{allRoles.some((r) => r && !r.isEveryone && !r.managed)
+          ? t("You can only assign roles below your own. No role is below yours right now.")
+          : t("Create a role first, then assign it to members.")}</p>
       </div>
     );
   }
@@ -406,6 +409,8 @@ export default function ServerMemberRoleAssign({
                         </li>
                       ))}
                     </ul>
+                  ) : addQuery.trim() ? (
+                    <p className="sra-add-empty">{t("No results")}</p>
                   ) : null}
                 </div>
 

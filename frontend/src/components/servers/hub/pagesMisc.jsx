@@ -5,6 +5,7 @@ import { DoneBtn, PageFrame, useHub, useRouteDraft, useRun } from "./hubCore";
 import { usePerms } from "./pagesHub";
 import { useToast } from "../../../context/ToastContext";
 import { copyText } from "../../../lib/copyText";
+import { confirmAction } from "../../../lib/glassConfirm.js";
 import { toPublicShareUrl } from "../../../lib/referral";
 import { hapticSelection } from "../../../lib/fluid/haptics";
 import { createServerInvite, revokeServerInvite, unbanServerMember } from "../../../api/servers";
@@ -211,6 +212,11 @@ function BansTab() {
   const needle = lower(q.trim());
   const list = (data.bans || []).filter((b) => !needle || [b.username, b.displayName, b.reason].some((x) => x && lower(x).includes(needle)));
   const unban = async (b) => {
+    // One tap used to lift the ban at once; the reason is shown in full here too
+    // (the row ellipsizes it on phones). Dec 2026 audit.
+    const who = b.displayName || b.username || "";
+    const ok = await confirmAction({ title: who ? `${s.unban}: ${who}` : s.unban, message: b.reason || "", confirmLabel: s.unban, cancelLabel: s.cancel });
+    if (!ok) return;
     setBusyId(b.userId);
     try {
       await unbanServerMember(server.id, b.userId);

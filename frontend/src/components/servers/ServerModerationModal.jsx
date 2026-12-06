@@ -19,6 +19,7 @@ import { formatDate } from "../../i18n/format.js";
 import { getLocale } from "../../i18n/runtime.js";
 import useEscapeClose from "../../hooks/useEscapeClose";
 import useModalFocus from "../../hooks/useModalFocus";
+import { confirmAction } from "../../lib/glassConfirm.js";
 import { channelDisplayName, serverDisplayName } from "../../lib/serverL10n.js";
 
 const ACTION_LABELS = {
@@ -174,6 +175,9 @@ export default function ServerModerationModal({
 
   const unban = async (ban) => {
     if (!server?.id) return;
+    const who = ban.displayName || ban.username || "";
+    const ok = await confirmAction({ title: who ? `${t("Unban")}: ${who}` : t("Unban"), message: ban.reason || "", confirmLabel: t("Unban"), cancelLabel: t("Cancel") });
+    if (!ok) return;
     setBusyId(ban.userId);
     try {
       await unbanServerMember(server.id, ban.userId);
