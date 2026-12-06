@@ -167,10 +167,12 @@ export function CallDeviceMenu({ open, anchorRef, alignRef, title, groups = [], 
   const vw = typeof window !== "undefined" ? window.innerWidth : 1024;
   const vh = typeof window !== "undefined" ? window.innerHeight : 768;
   const w = Math.min(size.w || 260, DEVICE_MENU_MAX_W, vw - EDGE * 2);
-  // alignRef (user panel): open right above the button that opened it, its right edge
-  // flush with the button and kept inside the panel, instead of at the panel's left edge.
+  // alignRef (user panel): open right above the button that opened it, starting at the
+  // button's left edge like Discord. It used to be right-aligned to the button and clamped
+  // to the panel's left edge, so a wide device list sat far left of the mic / headphones
+  // (owner report, Dec 2026). Past the window edge it slides back, never off screen.
   let left = rect ? rect.left + rect.width / 2 - w / 2 : EDGE;
-  if (alignRef && alignRect && rect) left = Math.max(alignRect.left, rect.right - w);
+  if (alignRef && alignRect && rect) left = rect.left;
   left = Math.max(EDGE, Math.min(left, vw - w - EDGE));
   const above = rect ? rect.top - (alignRef ? 8 : MENU_GAP) : vh / 2;
   const fitsAbove = !rect || above - (size.h || 0) >= EDGE;
