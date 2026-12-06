@@ -497,5 +497,5 @@ html.a11y-contrast .o3-leave-sheet { border-color: rgba(255, 255, 255, 0.45); }
 /* 16px inputs only matter for iOS zoom; with a mouse they read larger than the text around. */
 @media (hover: hover) and (pointer: fine) {
   .o3-search input,
-  .o3-field input { font-size: 14px; }
+  .o3-field input { font-size: var(--fs-13); }
 }

@@ -3098,7 +3098,7 @@ function ConfirmDeleteChannelDialog({ channel, onConfirm, onCancel }) {
   const message = isCategory
     ? t("Delete {name}? Channels inside stay, but leave this category.", { name: channelDisplayName(channel) })
     : t("Delete #{name}? This cannot be undone.", { name: channelDisplayName(channel) });
-  const confirm = async () => {
+  const runConfirm = async () => {
     setBusy(true);
     setError("");
     try {
@@ -3112,7 +3112,7 @@ function ConfirmDeleteChannelDialog({ channel, onConfirm, onCancel }) {
   const submitOnEnter = (e) => {
     if (e.key !== "Enter" || e.nativeEvent?.isComposing) return;
     e.preventDefault();
-    if (canSubmit) confirm();
+    if (canSubmit) runConfirm();
   };
 
   if (typeof document === "undefined") return null;
@@ -3125,7 +3125,7 @@ function ConfirmDeleteChannelDialog({ channel, onConfirm, onCancel }) {
       danger
       busy={busy}
       error={error}
-      onConfirm={confirm}
+      onConfirm={runConfirm}
       onCancel={onCancel}
     />
   );
@@ -3497,7 +3497,7 @@ function ConfirmLeaveDialog({ serverName, onConfirm, onCancel }) {
   const t = useT();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const confirm = async () => {
+  const runConfirm = async () => {
     setBusy(true);
     setError("");
     try {
@@ -3517,7 +3517,7 @@ function ConfirmLeaveDialog({ serverName, onConfirm, onCancel }) {
       danger
       busy={busy}
       error={error}
-      onConfirm={confirm}
+      onConfirm={runConfirm}
       onCancel={onCancel}
     />
   );
@@ -3555,7 +3555,7 @@ function ConfirmNameDialog({ mode, serverName, serverId, onConfirm, onCancel }) 
           name: serverName,
         });
 
-  const confirm = async () => {
+  const runConfirm = async () => {
     setBusy(true);
     setError("");
     try {
@@ -3577,7 +3577,7 @@ function ConfirmNameDialog({ mode, serverName, serverId, onConfirm, onCancel }) 
   const submitOnEnter = (e) => {
     if (e.key !== "Enter" || e.nativeEvent?.isComposing) return;
     e.preventDefault();
-    if (canSubmit) confirm();
+    if (canSubmit) runConfirm();
   };
 
   if (typeof document === "undefined") return null;
@@ -3591,7 +3591,7 @@ function ConfirmNameDialog({ mode, serverName, serverId, onConfirm, onCancel }) 
       busy={busy}
       error={error}
       confirmDisabled={!match || (passwordRequired && !password)}
-      onConfirm={confirm}
+      onConfirm={runConfirm}
       onCancel={onCancel}
       className="g-alert-form"
     >
