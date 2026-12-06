@@ -39,7 +39,7 @@ for (const piece of [
   "text-overflow: ellipsis;",
   "white-space: nowrap;",
   ".composer-reply-bar .composer-reply-clear",
-  "padding-bottom: calc(var(--g-bar-bottom) + 142px + var(--composer-grow, 0px))",
+  "padding-bottom: calc(var(--g-bar-bottom) + 142px + var(--composer-grow, 0px) + var(--typing-strip-h, 0px))",
 ]) {
   assert.ok(chat.includes(piece), `glass chat.css missing ${piece.split("\n")[0]}`);
 }
