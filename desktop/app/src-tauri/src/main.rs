@@ -16,6 +16,7 @@ mod jump_list;
 mod logging;
 mod migration;
 mod platform;
+mod plugin_guard;
 mod power;
 mod premium;
 mod premium_hooks;
@@ -130,12 +131,12 @@ fn main() {
             jump_list::deliver(app, &argv); // taskbar jump list entry
             state::request_show(app);
         }))
-        .plugin(tauri_plugin_deep_link::init())
-        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
-        .plugin(tauri_plugin_notification::init())
-        .plugin(tauri_plugin_clipboard_manager::init())
-        .plugin(tauri_plugin_updater::Builder::new().build())
-        .plugin(tauri_plugin_opener::init())
+        .plugin(plugin_guard::Guarded(tauri_plugin_deep_link::init()))
+        .plugin(plugin_guard::Guarded(tauri_plugin_global_shortcut::Builder::new().build()))
+        .plugin(plugin_guard::Guarded(tauri_plugin_notification::init()))
+        .plugin(plugin_guard::Guarded(tauri_plugin_clipboard_manager::init()))
+        .plugin(plugin_guard::Guarded(tauri_plugin_updater::Builder::new().build()))
+        .plugin(plugin_guard::Guarded(tauri_plugin_opener::init()))
         // Descall+ (src/premium): after the import plugin, so its settings store opens on the
         // files the one-time Electron import just wrote.
         .plugin(boot::import_plugin())
