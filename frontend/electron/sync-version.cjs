@@ -45,8 +45,13 @@ if (fs.existsSync(pbxproj)) {
 // Cargo.toml or descall-setup Cargo.toml (and Cargo.lock) disagree with the requested version.
 const desktop = path.join(__dirname, "..", "..", "desktop");
 const rewrite = (file, fn) => {
-  if (!fs.existsSync(file)) return;
-  const src = fs.readFileSync(file, "utf8");
+  let src;
+  try {
+    src = fs.readFileSync(file, "utf8");
+  } catch (err) {
+    if (err && err.code === "ENOENT") return; // no desktop/ tree in this checkout
+    throw err;
+  }
   const next = fn(src);
   if (next !== src) {
     fs.writeFileSync(file, next, "utf8");
