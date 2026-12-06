@@ -43,6 +43,8 @@ check(servers[1].urls == ["turn:turn.cloudflare.com:3478?transport=udp", "turns:
 check(servers[1].username == "u" && servers[1].credential == "c", "credentials kept")
 check(L.hasTurn(servers), "has turn")
 check(!L.hasTurn(L.defaultIceServers), "default has no turn")
+check(L.iceFetchTimeout >= 10, "ice-config timeout covers a radio waking up")
+check(L.turnRetryDelays.count >= 2 && L.turnRetryDelays.allSatisfy { $0 > 0 }, "TURN is retried in the background")
 check(L.iceServers(fromJSON: Data("nope".utf8)).isEmpty, "bad json")
 // 2.11.2: short-lived per-user TURN, cache honours ttlSeconds (half, capped, >= 60 s)
 check(L.iceCacheValidity(fromJSON: Data("{\"ttlSeconds\":14400}".utf8), fallback: 5400) == 5400, "ttl 4h capped at 90 min")

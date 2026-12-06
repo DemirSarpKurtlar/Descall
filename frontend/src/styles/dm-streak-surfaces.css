@@ -279,7 +279,8 @@ html.glass-desktop .main-panel.is-floating-header .header-right .dms-poke-btn.is
   text-align: left;
 }
 .dms-pokecard.is-own {
-  margin-left: auto;
+  /* Every row is left-aligned (avatar, name, then the content): an own card starts at the content
+     edge like the text bubbles, never pushed right (owner report, Dec 2026). */
   background: linear-gradient(135deg, rgba(var(--dms-brand-rgb), 0.42), rgba(var(--dms-brand-rgb), 0.16) 60%, rgba(26, 28, 44, 0.94)), rgba(26, 28, 44, 0.94);
   box-shadow: inset 0 0 0 1px rgba(var(--dms-brand-rgb), 0.55), 0 10px 26px rgba(0, 0, 0, 0.22);
 }
