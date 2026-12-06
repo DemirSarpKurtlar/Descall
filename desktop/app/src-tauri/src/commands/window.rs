@@ -33,10 +33,17 @@ pub async fn window_toggle_devtools<R: Runtime>(window: WebviewWindow<R>) {
 }
 
 /// window:close: the main window hides to the tray (CloseRequested in boot.rs); other
-/// windows close.
+/// windows close. The admin windows are destroyed outright (nothing of theirs runs on close):
+/// the window, its WebView2 controller and its renderer process go, nothing stays hidden in
+/// memory (Electron's adminStatsWindow.cjs closed them the same way); reopening builds a fresh
+/// one.
 #[tauri::command]
 pub async fn window_close<R: Runtime>(window: WebviewWindow<R>) {
-    let _ = window.close();
+    if matches!(window.label(), "admin" | "signup-stats") {
+        let _ = window.destroy();
+    } else {
+        let _ = window.close();
+    }
 }
 
 /// Focus a window from any thread. tao queues show / unminimize from a thread other than the

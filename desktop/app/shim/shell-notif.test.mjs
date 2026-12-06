@@ -371,7 +371,7 @@ const codeOnly = (src) => src.split("\n").filter((l) => !l.trim().startsWith("//
   // The page sends that state as soon as the Descall+ host mounts, for every desktop user.
   const host = read("frontend/src/premium/desktop/PremiumDesktopHost.jsx");
   assert.match(host, /b\.invoke\("premium:app-state"/);
-  assert.match(app, /const premiumDesktopHost = typeof window !== "undefined" && Boolean\(window\.descallPremium\) && !isPopoutWindow\(\);/);
+  assert.match(app, /const premiumDesktopHost = typeof window !== "undefined" && Boolean\(premiumBridge\(\)\) && !isPopoutWindow\(\);/, "lib/desktopShell.js premiumBridge = window.descallPremium");
   // JS mirror of the Rust rules (same inputs as the Rust test) to show the shape end to end.
   const ok = (v) => v.length >= 1 && v.length <= 64 && /^[A-Za-z0-9._:-]+$/.test(v);
   const args = (id, data) => [`descall-n|${id}`, ...list.flatMap((k) => (typeof data[k] === "string" || typeof data[k] === "number") && ok(String(data[k])) ? [`${k}=${data[k]}`] : [])].join("|");

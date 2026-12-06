@@ -109,4 +109,18 @@ assert(offenders.length === 0, `direct electronAPI.isElectron / isTauri reads ou
 // The guard itself still sees a direct read.
 assert(DIRECT.test("if (window.electronAPI?.isElectron) x();") && DIRECT.test("w.electronAPI && w.electronAPI.isTauri"), "guard pattern");
 
+// Descall+ bridge: every reader asks premiumBridge() (about 18 files read window.descallPremium
+// directly after round 2). The dev audio harness installs a fake bridge, so it writes it.
+const PREMIUM_ALLOW = new Set(["lib/desktopShell.js", "premium/dev/audioHarness.jsx"]);
+const PREMIUM_DIRECT = /\b(window|globalThis)\s*(\?\.|\.)\s*descallPremium\b|\[\s*["']descallPremium["']\s*\]/;
+const premiumOffenders = [];
+for (const file of walk(src)) {
+  const rel = file.slice(src.length + 1).split("\\").join("/");
+  if (PREMIUM_ALLOW.has(rel)) continue;
+  const text = readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
+  text.split("\n").forEach((line, i) => { if (PREMIUM_DIRECT.test(line)) premiumOffenders.push(`${rel}:${i + 1}: ${line.trim()}`); });
+}
+assert(premiumOffenders.length === 0, `direct window.descallPremium reads outside lib/desktopShell.js:\n${premiumOffenders.join("\n")}`);
+assert(PREMIUM_DIRECT.test("const b = window.descallPremium;") && PREMIUM_DIRECT.test("window?.descallPremium?.invoke()"), "premium guard pattern");
+
 console.log("desktopShell.selftest: ok");

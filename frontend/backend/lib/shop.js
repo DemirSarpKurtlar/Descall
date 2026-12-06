@@ -593,25 +593,43 @@ async function getUserInventory(userId) {
  * 2.13.0). Those rows stay in the table but are never shown or equipped; the
  * Envanter view only mentions how many there were.
  */
+// A big inventory (an account that owns the whole catalogue, ~900 rows) put every item id
+// in one `id=in.(...)` URL (~33 KB): the request failed and the Envanter view read as empty
+// (owner report, Dec 2026). Ids go in chunks, rows are read page by page past PostgREST's
+// 1000-row cap.
+const INVENTORY_ID_CHUNK = 150;
+const INVENTORY_PAGE = 1000;
+
 async function getUserInventoryWithRetired(userId) {
-  const { data, error } = await supabase
-    .from("user_inventory")
-    .select("id, item_id, acquired_via, gifted_by, gift_message, acquired_at")
-    .eq("user_id", userId)
-    .order("acquired_at", { ascending: false });
-  if (error) throw error;
-  const rows = data || [];
+  const rows = [];
+  for (let from = 0; ; from += INVENTORY_PAGE) {
+    const { data, error } = await supabase
+      .from("user_inventory")
+      .select("id, item_id, acquired_via, gifted_by, gift_message, acquired_at")
+      .eq("user_id", userId)
+      .order("acquired_at", { ascending: false })
+      .order("id", { ascending: true })
+      .range(from, from + INVENTORY_PAGE - 1);
+    if (error) throw error;
+    const page = data || [];
+    rows.push(...page);
+    if (page.length < INVENTORY_PAGE) break;
+  }
   if (!rows.length) return { inventory: [], retiredTitles: 0 };
 
   // Two-step fetch (instead of a Postgrest embed) keeps this portable across
   // both the real supabase-js client and the lightweight fake used in tests.
   const itemIds = [...new Set(rows.map((r) => r.item_id))];
-  const { data: items, error: itemsError } = await supabase
-    .from("shop_items")
-    .select(ITEM_COLUMNS)
-    .in("id", itemIds);
-  if (itemsError) throw itemsError;
-  let normalizedItems = (items || []).map(normalizeItem);
+  const items = [];
+  for (let i = 0; i < itemIds.length; i += INVENTORY_ID_CHUNK) {
+    const { data: part, error: itemsError } = await supabase
+      .from("shop_items")
+      .select(ITEM_COLUMNS)
+      .in("id", itemIds.slice(i, i + INVENTORY_ID_CHUNK));
+    if (itemsError) throw itemsError;
+    items.push(...(part || []));
+  }
+  let normalizedItems = items.map(normalizeItem);
   // Market 2.0 rows carry their name / description in 7 languages (shop_items.i18n), so the
   // inventory, the owned-theme list and the equip toasts are not English in every language.
   if (normalizedItems.some((i) => isShop2Sku(i.sku))) {

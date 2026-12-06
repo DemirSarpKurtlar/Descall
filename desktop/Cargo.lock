@@ -930,7 +930,7 @@ dependencies = [
 
 [[package]]
 name = "descall-desktop"
-version = "4.3.1"
+version = "4.3.2"
 dependencies = [
  "base64 0.22.1",
  "descall-capture",
@@ -954,6 +954,7 @@ dependencies = [
  "tauri-plugin-opener",
  "tauri-plugin-single-instance",
  "tauri-plugin-updater",
+ "tauri-runtime",
  "tokio",
  "webview2-com",
  "windows",
@@ -1041,7 +1042,7 @@ dependencies = [
 
 [[package]]
 name = "descall-setup"
-version = "4.3.1"
+version = "4.3.2"
 dependencies = [
  "embed-resource",
  "flate2",

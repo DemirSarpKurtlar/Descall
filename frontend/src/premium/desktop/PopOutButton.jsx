@@ -3,6 +3,7 @@
  * its own window. Renders nothing outside Electron, without the entitlement, or inside a
  * pop-out window.
  */
+import { premiumBridge } from "../../lib/desktopShell.js";
 import { useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useT } from "../../context/LocaleContext";
@@ -15,7 +16,7 @@ export default function PopOutButton() {
   const { has } = usePremium();
   const location = useLocation();
   const [note, setNote] = useState("");
-  const bridge = typeof window !== "undefined" ? window.descallPremium : null;
+  const bridge = premiumBridge();
   const route = popoutRouteFor(location.pathname);
   if (!bridge || !route || isPopoutWindow() || !has("multi_window")) return null;
   const label = note || t("premium.win.popOut");

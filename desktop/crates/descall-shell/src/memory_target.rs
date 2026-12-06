@@ -1,4 +1,5 @@
-//! WebView2 memory target of the main window while it sits in the tray.
+//! WebView2 memory target of the main window while it sits in the tray, and of the admin
+//! windows while they are out of use ([`wanted_secondary`]).
 //!
 //! Electron keeps a hidden or minimized window at full memory (backgroundThrottling is off so
 //! the socket, sounds and calls keep running). WebView2 can do better without stopping
@@ -31,6 +32,19 @@ pub fn wanted(backgrounded: bool, busy: bool) -> Level {
         Level::Low
     } else {
         Level::Normal
+    }
+}
+
+/// The admin windows (Yönetici Paneli, Kayıt İstatistikleri): Low once the window stayed
+/// out of use for [`LOW_AFTER_MS`]: minimized, hidden or simply not focused (the owner works in
+/// the main window while the panel sits on the other screen). Normal again when it gets the
+/// focus. They hold no call, so nothing keeps them busy; the page keeps running at Low (live
+/// admin updates, the socket), only its working set is trimmed.
+pub fn wanted_secondary(focused: bool, visible: bool, minimized: bool) -> Level {
+    if focused && visible && !minimized {
+        Level::Normal
+    } else {
+        Level::Low
     }
 }
 
@@ -141,6 +155,23 @@ mod tests {
         assert_eq!(t.want(Level::Low), Step::Keep, "hide after minimize: same timer");
         assert!(t.due(gen, Level::Low));
         assert_eq!(t.want(Level::Low), Step::Keep, "already low");
+    }
+
+    #[test]
+    fn admin_windows_drop_when_out_of_use_and_come_back_on_focus() {
+        assert_eq!(wanted_secondary(true, true, false), Level::Normal, "in use");
+        assert_eq!(wanted_secondary(false, true, false), Level::Low, "on screen but not focused");
+        assert_eq!(wanted_secondary(false, true, true), Level::Low, "minimized");
+        assert_eq!(wanted_secondary(false, false, false), Level::Low, "hidden");
+        // Same timing as the main window: a quick look elsewhere changes nothing.
+        let mut t = Target::default();
+        let Step::LowLater { gen, ms } = t.want(wanted_secondary(false, true, false)) else { panic!() };
+        assert_eq!(ms, LOW_AFTER_MS);
+        assert_eq!(t.want(wanted_secondary(true, true, false)), Step::Keep, "focused again before the delay");
+        assert!(!t.due(gen, Level::Low));
+        let Step::LowLater { gen, .. } = t.want(Level::Low) else { panic!() };
+        assert!(t.due(gen, wanted_secondary(false, true, true)));
+        assert_eq!(t.want(wanted_secondary(true, true, false)), Step::NormalNow, "focus brings Normal back at once");
     }
 
     #[test]

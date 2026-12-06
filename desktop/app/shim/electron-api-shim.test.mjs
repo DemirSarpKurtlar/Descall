@@ -46,16 +46,6 @@ function loadPreload(file) {
 }
 const electronMain = loadPreload("preload.cjs");
 const electronAdmin = loadPreload("adminPreload.cjs");
-// Electron-only members the Rust shell leaves out ON PURPOSE: there is no taskbar jump list in
-// the shell, and the page hides Settings > Kisayollar when setJumpList is missing. They must
-// still exist in the preloads (else this list is stale) and are dropped from the parity checks.
-const TAURI_ABSENT = ["setJumpList", "takeJumpListAction", "onJumpListAction"];
-for (const pre of [electronMain, electronAdmin]) {
-  for (const k of TAURI_ABSENT) {
-    assert.equal(typeof pre.api[k], "function", `${k} is still an Electron preload member`);
-    delete pre.api[k];
-  }
-}
 
 // ---- the shim with a fake Tauri bridge -----------------------------------------------------------
 function loadShim({ boot = {}, responses = {}, fail = [], realOrder = false, consoleImpl = null, label = boot.mode === "admin" ? "admin" : "main", session = null, local = null } = {}) {
@@ -139,18 +129,42 @@ for (const [label, shim, ref] of [["main", mainShim, electronMain], ["admin", ad
   assert.equal(shim.api.isElectron, true);
   assert.equal(shim.api.platform, "win32");
 }
-for (const k of TAURI_ABSENT) {
-  assert.equal(mainShim.api[k], undefined, `main: ${k} is left undefined (no shell jump list, Settings hides the section)`);
-  assert.equal(adminShim.api[k], undefined, `admin: ${k} is left undefined`);
-}
-// ...and the jump list an Electron install left under the same AUMID (stale tasks, recent DM
-// names) is removed at start-up of an installed build (src-tauri/src/jump_list.rs).
+// Taskbar jump list, as Electron 4.2 (src-tauri/src/jump_list.rs): the page's state goes to
+// jumplist_set, a task is announced with jumplist:action and taken once with jumplist_take.
 {
+  const s = loadShim({ responses: { jumplist_take: { action: "status", arg: "dnd" } } });
+  s.api.setJumpList({ signedIn: true, recent: [], labels: {} });
+  deq(s.invokes.at(-1), ["jumplist_set", { state: { signedIn: true, recent: [], labels: {} } }]);
+  s.api.setJumpList(null);
+  deq(s.invokes.at(-1), ["jumplist_set", { state: {} }], "a missing state is an empty object, like preload.cjs");
+  deq(await s.api.takeJumpListAction(), { action: "status", arg: "dnd" });
+  const got = [];
+  const off = s.api.onJumpListAction((t) => got.push(t));
+  await tick();
+  s.emit("jumplist:action", null);
+  await tick();
+  await tick();
+  deq(got, [{ action: "status", arg: "dnd" }], "the announced task is taken, then handed to the page");
+  off();
+  assert.ok(s.unlistened.includes("jumplist:action"));
+  const none = loadShim({ responses: { jumplist_take: null } });
+  assert.equal(await none.api.takeJumpListAction(), null);
+  const got2 = [];
+  none.api.onJumpListAction((t) => got2.push(t));
+  await tick();
+  none.emit("jumplist:action", null);
+  await tick();
+  await tick();
+  deq(got2, [], "already taken elsewhere: nothing runs twice");
+  // Admin windows: the empty answers adminPreload.cjs gives, no shell call.
+  const a = loadShim({ boot: { mode: "admin" } });
+  a.api.setJumpList({ signedIn: true });
+  assert.equal(await a.api.takeJumpListAction(), null);
+  assert.equal(typeof a.api.onJumpListAction(() => {}), "function");
+  assert.ok(!a.invokes.some(([c]) => c.startsWith("jumplist_")), "admin windows never touch the jump list");
   const jl = readFileSync(join(here, "..", "src-tauri", "src", "jump_list.rs"), "utf8");
-  const mainRs = readFileSync(join(here, "..", "src-tauri", "src", "main.rs"), "utf8");
-  assert.match(jl, /APP_USER_MODEL_ID: &str = "com\.descall\.app"/);
-  assert.match(jl, /\.DeleteList\(&HSTRING::from\(APP_USER_MODEL_ID\)\)/, "ICustomDestinationList::DeleteList for the AUMID");
-  assert.ok(mainRs.indexOf("jump_list::clear_stale()") > mainRs.indexOf("if !state::is_dev() {"), "main.rs clears it in installed builds");
+  assert.match(jl, /APP_USER_MODEL_ID: &str = "com\.descall\.app"/, "same AUMID as Electron's app.setJumpList");
+  assert.ok(mainRs.includes("jump_list::jumplist_set,") && mainRs.includes("jump_list::jumplist_take,"));
 }
 assert.ok(mainShim.premium && typeof mainShim.premium.invoke === "function", "descallPremium in the main window");
 assert.equal(Boolean(adminShim.premium), Boolean(electronAdmin.premium), "no descallPremium in admin windows, as Electron");
@@ -850,7 +864,14 @@ for (const [k, channel] of Object.entries(LISTENERS)) {
   const subscribed = electronMain.ipcCalls.slice(before).filter((c) => c[0] === "on").map((c) => c[1]);
   deq(subscribed, [channel], `Electron ${k} listens to ${channel}`);
 }
-deq(Object.keys(LISTENERS).sort(), Object.keys(electronMain.api).filter((k) => /^on[A-Z]/.test(k)).sort(), "every on* member is covered");
+// onJumpListAction: same Electron channel, but the shell sends a bare signal and the shim takes
+// the task (checked with the jump list above), so it is not a plain pass-through listener.
+{
+  const before = electronMain.ipcCalls.length;
+  electronMain.api.onJumpListAction(() => {});
+  deq(electronMain.ipcCalls.slice(before).filter((c) => c[0] === "on").map((c) => c[1]), ["jumplist:action"]);
+}
+deq([...Object.keys(LISTENERS), "onJumpListAction"].sort(), Object.keys(electronMain.api).filter((k) => /^on[A-Z]/.test(k)).sort(), "every on* member is covered");
 for (const [k, channel] of Object.entries(LISTENERS)) {
   const s = loadShim();
   const got = [];

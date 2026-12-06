@@ -1,4 +1,5 @@
 /** Small building blocks for the Descall+ feature panels (src/premium/settings/*.jsx). */
+import { premiumBridge as desktopPremiumBridge } from "../lib/desktopShell.js";
 import { S3Toggle } from "../components/settings/SettingsV3.jsx";
 import RangeSlider from "./ui/RangeSlider.jsx";
 
@@ -39,5 +40,5 @@ export function SegRow({ label, value, options, onChange }) {
 }
 
 export function premiumBridge() {
-  return typeof window !== "undefined" ? window.descallPremium || null : null;
+  return desktopPremiumBridge();
 }

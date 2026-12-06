@@ -189,7 +189,7 @@ async function taken(browser) {
 }
 
 (async () => {
-  const browser = await pw.chromium.launch({ proxy: { server: 'http://127.0.0.1:9' }, args: ['--no-sandbox', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE tauri.localhost'] });
+  const browser = await pw.chromium.launch({ ...(process.env.CHROME_PATH && require('fs').existsSync(process.env.CHROME_PATH) ? { executablePath: process.env.CHROME_PATH } : {}), proxy: { server: 'http://127.0.0.1:9' }, args: ['--no-sandbox', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE tauri.localhost'] });
   const only = process.env.ONLY || '';
   try {
     if (!only || only === 'features') await features(browser);

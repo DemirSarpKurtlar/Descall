@@ -9,6 +9,7 @@
  * wired in App.jsx) and pushes the list to Electron main over "premium:entitlements".
  * A missing endpoint means free. UX gate only: the server and Electron main check again.
  */
+import { premiumBridge as desktopPremiumBridge } from "../lib/desktopShell.js";
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { authedRequest } from "../api/authedHttp.js";
 import { getToken } from "../lib/storage.js";
@@ -29,8 +30,7 @@ configurePremiumFetch((path) => authedRequest(path));
 
 /** The single Electron bridge (preload), or null on web / iOS / Android. */
 export function premiumBridge() {
-  if (typeof window === "undefined") return null;
-  return window.descallPremium || null;
+  return desktopPremiumBridge();
 }
 
 onPremiumEntitlements((keys, plan) => {

@@ -32,8 +32,9 @@ struct Inner {
     install_started: bool,
     poll_running: bool,
     last_hold: Option<&'static str>,
-    /// End of the cold-start gate (deferral::PRELAUNCH_GATE_MS): an update staged before then
-    /// installs at once, as main.cjs runPrelaunchUpdateGate did from the splash.
+    /// End of the cold-start gate (deferral::PRELAUNCH_CHECK_TIMEOUT_MS, extended for the
+    /// download by deferral::prelaunch_found): an update staged before then installs at once,
+    /// as main.cjs runPrelaunchUpdateGate did from the splash.
     prelaunch_until: Option<u64>,
     /// How this run started (None = shown): a gate install comes back the same way.
     start_mode: Option<descall_shell::launch::BackgroundMode>,
@@ -146,6 +147,11 @@ fn install<R: Runtime>(app: &AppHandle<R>, reason: &str, allow_during_call: bool
     if relaunch {
         // A quiet install comes back minimized / in the tray, never in front (installQuietly).
         crate::boot::write_relaunch_marker_as(app, descall_shell::launch::install_relaunch(reason, start_mode));
+        // Bad-release safety net (update_watch.rs): if the new build never loads its page,
+        // the previous one comes back and this version is not offered again.
+        if let Some(v) = version.as_deref() {
+            crate::update_watch::prepare(app, v);
+        }
     }
     let update = update.restart_after_install(relaunch);
     if !unloads_before_install(reason) {
@@ -172,6 +178,7 @@ fn run_install<R: Runtime>(app: &AppHandle<R>, update: tauri_plugin_updater::Upd
         Err(e) => {
             log::error!("[updater] install failed: {e}");
             crate::boot::clear_relaunch_marker(app);
+            crate::update_watch::disarm(app);
             let u = app.state::<Updates>();
             let mut i = u.inner.lock().unwrap();
             i.install_started = false;
@@ -358,7 +365,19 @@ async fn check_and_stage<R: Runtime>(app: &AppHandle<R>) -> Result<Option<String
     let updater = updater_for(app).map_err(|e| ("check", e.to_string()))?;
     let Some(update) = updater.check().await.map_err(|e| ("check", e.to_string()))? else { return Ok(None) };
     let version = update.version.clone();
-    app.state::<Updates>().inner.lock().unwrap().downloading = Some(version.clone());
+    if crate::update_watch::is_blocked(app, &version) {
+        // Rolled back from this version once (update_watch.rs): wait for a newer release.
+        log::info!("[updater] v{version} was rolled back on this device, skipped");
+        return Ok(None);
+    }
+    {
+        let u = app.state::<Updates>();
+        let mut i = u.inner.lock().unwrap();
+        i.downloading = Some(version.clone());
+        // Found by the startup check: keep the gate open for the download, as Electron's
+        // splash waited for it (deferral::prelaunch_found).
+        i.prelaunch_until = deferral::prelaunch_found(i.prelaunch_until, now_ms());
+    }
     to_main(app, "update:downloading", json!({ "version": version }));
     let app_p = app.clone();
     let (mut got, mut last_emit, started) = (0u64, 0u64, now_ms());
@@ -409,7 +428,8 @@ async fn check_and_stage<R: Runtime>(app: &AppHandle<R>) -> Result<Option<String
 }
 
 /// Background checks, as main.cjs: on a cold start at once (runPrelaunchUpdateGate checked
-/// from the splash; an update staged within deferral::PRELAUNCH_GATE_MS installs right away),
+/// from the splash; an update found within deferral::PRELAUNCH_CHECK_TIMEOUT_MS and downloaded
+/// within deferral::PRELAUNCH_DOWNLOAD_TIMEOUT_MS installs right away),
 /// 45 s after an updater relaunch, then every 5 minutes (incl. tray), and when the window
 /// goes out of sight (on_window_away).
 pub fn schedule_background_checks<R: Runtime>(app: &AppHandle<R>, launch: descall_shell::launch::ColdStart) {

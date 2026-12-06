@@ -137,9 +137,14 @@ pub fn scoped_tag(label: &str, tag: &str) -> String {
     }
 }
 
-/// Mentions, DMs and calls flash the taskbar button while Descall is not in front.
+/// Whether a notification flashes the taskbar button. Electron never flashed it (no
+/// flashFrame anywhere in main.cjs), and the owner's answer to "flash for group messages?"
+/// and "keep the flash as a missed-call mark?" was "exactly like Electron": nothing flashes
+/// (the unread badge and the notification itself are the signals). The call site stays, so
+/// turning one type back on is a one-line change here.
 pub fn flashes_taskbar(data_type: &str) -> bool {
-    matches!(data_type, "mention" | "dm" | "call" | "group-call")
+    let _ = data_type;
+    false
 }
 
 /// Title and text of a quick reply toast (main.cjs: data.from || title, data.preview || body).
@@ -269,8 +274,10 @@ mod tests {
         assert!(skip_in_front(true, true, true), "a call while in front: the in-app card");
         assert!(!skip_in_front(true, false, true), "a mention asks for interaction: capsule");
         assert!(!skip_in_front(false, false, false));
-        assert!(flashes_taskbar("mention") && flashes_taskbar("dm") && flashes_taskbar("call") && flashes_taskbar("group-call"));
-        assert!(!flashes_taskbar("friend-online") && !flashes_taskbar("group") && !flashes_taskbar(""));
+        // Like Electron: no type flashes the taskbar button (no missed-call flash either).
+        for t in ["mention", "dm", "call", "group-call", "group", "friend-online", ""] {
+            assert!(!flashes_taskbar(t), "{t}");
+        }
         let data = serde_json::json!({ "from": "Mert", "preview": "kaleci kim?" });
         assert_eq!(reply_toast_text("Hafta Sonu Ekibi", "Mert: kaleci kim?", &data), ("Mert".to_string(), "kaleci kim?".to_string()));
         let bare = serde_json::json!({ "from": "" });

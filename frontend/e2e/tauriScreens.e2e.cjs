@@ -513,7 +513,7 @@ async function main() {
     const textEl = (t) => `xpath=//*[normalize-space(text())="${t}"]`;
     await openDm();
     await screen('dm', { open: async (click) => { await click('.dm-item.active'); }, marker: '.message-bubble', close: async () => {} });
-    await screen('emoji-picker', { open: (click) => click('.composer-action-btn[aria-label="Emoji"]'), marker: 'text:Emojiler' });
+    await screen('emoji-picker', { open: (click) => click('.composer-action-btn[aria-label="Emoji"]'), marker: '[data-testid="sxp-tab-emoji"]' });
     await screen('attach-menu', {
       open: (click) => click('.composer-action-btn[aria-label="Ek Ekle"]'),
       marker: '.attachment-item',
@@ -540,6 +540,9 @@ async function main() {
         // Escape handler swallowed the key that React bubbles out of the viewer's portal).
         for (let i = 0; i < 10 && await has('.mv-close'); i++) await sleep(150); // exit animation
         if (await has('.mv-close')) { problems.push('image-viewer: Escape did not close the viewer'); await realClick('.mv-close').catch(() => {}); }
+        // The bubble ignores presses for LIGHTBOX_CLOSE_GUARD_MS (700) after the viewer closes,
+        // so the closing tap cannot reopen it; the next mode's open must come after that.
+        await sleep(800);
       },
     });
     await screen('pinned', { open: (click) => click('.icon-btn[aria-label="Sabitlenmiş mesajlar"]'), marker: 'text:Sabitlenmiş mesajlar' });
@@ -689,6 +692,12 @@ async function main() {
           else log(`ok - ${tag}`);
         } catch (err) { problems.push(`${tag}: ${String(err.message).split('\n')[0]}`); }
         await setPause(null);
+        // A row that opens a window over Settings (Davet Merkezi) is closed before the next row.
+        // Its own close button: Escape would close Settings as well.
+        if (await page.evaluate(() => !!document.querySelector('.dvt-layer'))) {
+          await realClick('.dvt-layer .dvt-ph1 .dvt-btn.ic').catch(() => {});
+          await waitFor('invites closed', () => !document.querySelector('.dvt-layer'), undefined, 5000).catch(() => {});
+        }
       }
       covered.push(`settings:${nav}`);
     }
@@ -723,14 +732,16 @@ async function main() {
     await escape();
     await escape();
 
-    // ---- signed out: login and signup ----
+    // ---- signed out: the sign-in / sign-up card ----
     if (!ONLY.length || ONLY.includes('auth')) {
       await ctx.close();
       ctx = await makeContext(false);
       page = await ctx.newPage();
       page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
       await page.goto(`${ORIGIN}/index.html`, { waitUntil: 'domcontentloaded', timeout: 60000 }).catch((e) => problems.push(`auth goto: ${e.message}`));
-      for (const [name, prep] of [['login', null], ['signup', async (click) => click('xpath=(//*[self::button or @role="tab" or self::a][normalize-space(.)="Kayıt ol" or normalize-space(.)="Kayıt Ol"])[1]')]]) {
+      // One adaptive card for sign-in and sign-up (no "Kayıt ol" tab any more); its sign-up
+      // steps run against a mock API in e2e/adaptiveSignup.e2e.cjs.
+      for (const [name, prep] of [['login', null]]) {
         for (const mode of [null, 'backgrounded', 'idle']) {
           const tag = `${name}${mode ? `[${mode}]` : ''}`;
           try {

@@ -334,19 +334,53 @@ fn save_window_state<R: Runtime>(w: &WebviewWindow<R>) {
     let mut v = std::fs::read_to_string(&path).ok().and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok()).unwrap_or(json!({}));
     if !maximized {
         let s = w.scale_factor().unwrap_or(1.0);
-        if let (Ok(p), Ok(sz)) = (w.outer_position(), w.inner_size()) {
-            v["x"] = json!((p.x as f64 / s).round());
-            v["y"] = json!((p.y as f64 / s).round());
-            v["width"] = json!((sz.width as f64 / s).round());
-            v["height"] = json!((sz.height as f64 / s).round());
-            v["px"] = json!(p.x);
-            v["py"] = json!(p.y);
+        // The size before a Snap (Electron getNormalBounds); the live rect elsewhere.
+        let bounds = normal_placement(w).or_else(|| match (w.outer_position(), w.inner_size()) {
+            (Ok(p), Ok(sz)) => Some((p.x, p.y, sz.width, sz.height)),
+            _ => None,
+        });
+        if let Some((px, py, width, height)) = bounds {
+            v["x"] = json!((px as f64 / s).round());
+            v["y"] = json!((py as f64 / s).round());
+            v["width"] = json!((width as f64 / s).round());
+            v["height"] = json!((height as f64 / s).round());
+            v["px"] = json!(px);
+            v["py"] = json!(py);
         }
     }
     v["maximized"] = json!(maximized);
     // Flushed temp file + rename: a crash or power cut during the write left a truncated
     // window-state.json and the window came back at the default size and place.
     let _ = descall_shell::durable::replace(&path, v.to_string().as_bytes());
+}
+
+/// The window's normal rectangle from its placement (physical screen px, inner size): for a
+/// window docked with Snap this is the size it had before, as Electron's getNormalBounds
+/// (descall_shell::snap::normal_bounds). None off Windows or when Windows does not answer.
+fn normal_placement<R: Runtime>(w: &WebviewWindow<R>) -> Option<(i32, i32, u32, u32)> {
+    #[cfg(windows)]
+    {
+        use windows::Win32::Foundation::HWND;
+        use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MonitorFromRect, MONITORINFO, MONITOR_DEFAULTTONEAREST};
+        use windows::Win32::UI::WindowsAndMessaging::{GetWindowPlacement, WINDOWPLACEMENT};
+        let hwnd = HWND(w.hwnd().ok()?.0 as *mut core::ffi::c_void);
+        let mut wp = WINDOWPLACEMENT { length: std::mem::size_of::<WINDOWPLACEMENT>() as u32, ..Default::default() };
+        unsafe { GetWindowPlacement(hwnd, &mut wp).ok()? };
+        let r = wp.rcNormalPosition;
+        let mut mi = MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32, ..Default::default() };
+        if !unsafe { GetMonitorInfoW(MonitorFromRect(&r, MONITOR_DEFAULTTONEAREST), &mut mi) }.as_bool() {
+            return None;
+        }
+        let offset = (mi.rcWork.left - mi.rcMonitor.left, mi.rcWork.top - mi.rcMonitor.top);
+        let (outer, inner) = (w.outer_size().ok()?, w.inner_size().ok()?);
+        let frame = (outer.width as i32 - inner.width as i32, outer.height as i32 - inner.height as i32);
+        descall_shell::snap::normal_bounds((r.left, r.top, r.right, r.bottom), offset, frame)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = w;
+        None
+    }
 }
 
 /// main.cjs saveWindowStateSoon: a drag or a resize fires Moved / Resized many times a second;
@@ -369,7 +403,7 @@ fn save_window_state_soon<R: Runtime>(w: &WebviewWindow<R>) {
 
 // ---- cold start (launchVisibility.cjs) --------------------------------------------------------
 
-const RELAUNCH_MARKER: &str = "updater-relaunch.json";
+pub(crate) const RELAUNCH_MARKER: &str = "updater-relaunch.json";
 
 /// Written right before a restart the user asked for: the relaunched app comes back the way
 /// the user left it (shown, tray or minimized), once, within 15 minutes.

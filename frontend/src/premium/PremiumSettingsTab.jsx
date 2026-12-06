@@ -16,6 +16,7 @@
  * defaultEnabled. Panel props: { settings, update(patch), enabled, desktop, has(key) }.
  * iOS (Capacitor) shows the membership card only: no upsell, no plan page (App Store 3.1.1).
  */
+import { premiumBridge } from "../lib/desktopShell.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale } from "../context/LocaleContext";
 import { formatDate, formatNumber } from "../i18n/format.js";
@@ -331,7 +332,7 @@ function DesktopGateNotice({ premium }) {
 
   const read = useCallback(async (channel) => {
     try {
-      const r = await window.descallPremium.invoke(channel);
+      const r = await premiumBridge().invoke(channel);
       if (r && typeof r === "object" && Array.isArray(r.keys)) setSnap(r);
       return r;
     } catch {
@@ -340,7 +341,7 @@ function DesktopGateNotice({ premium }) {
   }, []);
 
   useEffect(() => {
-    if (!wanted || !window.descallPremium) return undefined;
+    if (!wanted || !premiumBridge()) return undefined;
     let stop = false;
     let timer = null;
     const tick = async () => {

@@ -20,6 +20,7 @@ Sürüm: masaüstü 4.1.1
 - Rust kodunun tamamı Windows için derlendi; hata ve uyarı yok. Platformdan bağımsız Rust testlerinin (372) hepsi geçiyor.
 - Web testleri (767 dosya; önceden bekletmeye alınmış 7 dosya dışında hepsi), masaüstü testleri ve Tauri benzetim testleri geçiyor. Web derlemesi sorunsuz.
 - Gerçek Windows'ta denenmedi. Aşağıdaki "Senin denemen gerekenler" bölümü bunun için.
+- **6 Aralık 2026:** bütün kararlar "Electron gibi" uygulandı ve açık kalanlar kapatıldı. Ayrıntılar aşağıdaki "Senin kararların" ve "Açık kalanlar" bölümlerinde. Yeni denenecekler en sonda.
 
 ## Kritik
 
@@ -119,7 +120,7 @@ Sürüm: masaüstü 4.1.1
    4. Mesaj kutusuna bir şey yaz, tepsiden "Çık" de, yeniden aç. Taslak durmalı. Ses kanalındaysan hemen çıkmış görünmelisin.
 6. **Bildirim:** Descall kapalıyken Bildirim Merkezi'ndeki bir mesaj bildirimine tıkla. O sohbet açılmalı.
 7. **Pencere (Windows 11):**
-   1. Büyüt düğmesinin üzerinde bekle. Snap düzenleri çıkmalı.
+   1. Büyüt düğmesinin üzerinde bekle. İpucu görünmeli. Snap menüsü artık varsayılan kapalı (aşağıda 4. karar).
    2. Alt+Boşluk ile Windows menüsü açılmalı.
 8. **Arama ve paylaşım:**
    1. Farklı ölçekli iki monitörde mini arama kartı doğru köşede çıkmalı.
@@ -129,61 +130,165 @@ Sürüm: masaüstü 4.1.1
    1. Ctrl+Shift+K: komut merkezi ve hızlı başlatıcı ikisi de açıksa uyarı görünmeli.
    2. Büyük bir dosyayı hızlı bırakmaya at. Gönderilemezse uyarı çıkmalı.
    3. Widget'ları sürükle.
-10. **Arka plandan dönüş:** uygulamayı boşta bırak ya da küçült, sonra mağazayı ve profil menüsünü aç. Görünür olmalılar.
+10. **Arka plandan dönüş:** uygulamayı boşta bırak ya da küçült, sonra mağazayı ve profil menüsünü aç. Görünür olmalılar. (CI'daki yeni ekran taraması bunu Chrome'da da deniyor.)
 11. **DescallSetup ile kurulu bilgisayar:** güncellemeden sonra `%LOCALAPPDATA%\Descall` altında ikinci bir kopya olmamalı.
 12. **Sorun olursa log:** `%LOCALAPPDATA%\com.descall.app\logs\main.log` dosyasını gönder.
 
-## Senin kararın gerekenler
+## Senin kararların (6 Aralık 2026: hepsi "Electron gibi")
+
+Kararın: her açık soruda Rust uygulaması bugünkü Electron uygulaması gibi davransın.
+
+- Electron, web, iOS ve Android'in davranışı değişmedi.
+- Yalnızca Tauri uygulaması (`desktop/**`) değişti.
+- Tek istisna: ortak web kodundaki iki düzen hatası. Bunlar her yerde düzeltildi (aşağıda "Açık kalanlar").
 
 1. **Güncellemeler:**
-   - Kurulum sessiz mi olsun, yoksa ilerleme penceresi mi görünsün?
-   - Electron gibi açılışta da güncelleme yapılsın mı?
-   - Beta kanalı olsun mu?
-   - Güncellemeleri uzaktan durdurma ayarı Render'a eklensin mi?
-   - DescallSetup ve standart kurulum, iki yol da kalsın mı?
-   - Pencere görünür ama bir oyunun arkasındayken sessiz güncelleme olursa pencere odak almadan mı gösterilsin?
+   - **Kurulum sessiz mi?** Electron gibi: sessiz.
+     - Electron `quitAndInstall(true, true)` ile sessiz kuruyor.
+     - Tauri zaten sessiz kuruyordu (`tauri.conf.json` `installMode: "quiet"`). Değişiklik yok.
+   - **Açılışta güncelleme?** Electron gibi: evet.
+     - Electron açılışta en fazla 25 saniye güncelleme arıyor. Bulursa indirmeyi en fazla 10 dakika bekliyor ve kuruyor.
+     - Tauri artık aynı iki süreyi kullanıyor (`descall_shell::deferral` `PRELAUNCH_CHECK_TIMEOUT_MS`, `PRELAUNCH_DOWNLOAD_TIMEOUT_MS`, `prelaunch_found`; `commands/updates.rs`). Commit 27e34dab.
+   - **Beta kanalı?** Electron gibi: yok. Değişiklik yok.
+   - **Uzaktan durdurma?** Electron gibi: yok. Sunucudaki durdurma anahtarı kaldırıldı (`frontend/backend/lib/desktopTauriUpdates.js`). Commit 27e34dab.
+   - **DescallSetup ve standart kurulum:**
+     - Standart kurulum (NSIS) varsayılan kalıyor.
+     - DescallSetup silinmedi. Onunla kurulmuş bilgisayarlar güncellemelerini onun bilgi dosyasından alıyor, kaldırıcıları da o.
+     - Bilgi dosyasının adresi artık çalışıyor (aşağıda "Güncelleme bilgileri").
+   - **Pencere bir oyunun arkasındayken sessiz güncelleme:** Electron gibi.
+     - Pencere odak almadan, küçültülmüş geri gelir; tepsideyse tepside kalır (`descall_shell::launch` `relaunch_mode`).
+     - Değişiklik yok.
 2. **Kısayollar:**
-   - Komut merkezi ile hızlı başlatıcının ortak varsayılanı (Ctrl+Shift+K): biri değişsin mi?
-   - Electron'daki özel kısayol mesajı da düzeltilsin mi?
+   - **Ctrl+Shift+K ortak varsayılanı:** Electron gibi: ikisinin de varsayılanı Ctrl+Shift+K. İkisi de açıksa iki panel de uyarıyor (Electron'da da). Değişiklik yok.
+   - **Electron'daki özel kısayol mesajı:** Electron'a dokunulmadı.
 3. **Bildirimler ve görev çubuğu:**
-   - Windows Odak Yardımı açıkken bildirim kartları gizlensin mi?
-   - Grup mesajlarında görev çubuğu yanıp sönsün mü?
-   - Görev çubuğu simgesine sağ tıklama listesi eklensin mi?
-   - Descall+ olmadan da rozet ya da tepsi ipucunda okunmamış sayısı görünsün mü?
-   - Sessize alınmış sohbetler rozete sayılsın mı?
-   - Arayan aramayı iptal edince görev çubuğunun yanıp sönmesi "cevapsız arama" işareti olarak kalsın mı?
+   - **Odak Yardımı:** Electron gibi: kartlar gösteriliyor. Electron'un kartları da kendi penceresi; Windows Odak Yardımı'na bakmıyor. Değişiklik yok.
+   - **Görev çubuğu yanıp sönmesi (grup mesajı, cevapsız arama):** Electron gibi: hiçbir bildirimde yanıp sönmüyor.
+     - Electron görev çubuğunu hiç yanıp söndürmüyordu.
+     - Tauri'de `descall_shell::notif::flashes_taskbar` artık her türde `false`. Commit 27e34dab.
+   - **Sağ tıklama listesi (jump list):** Electron gibi: eklendi.
+     - Electron 4.2'deki liste: son DM'ler ve durum görevleri.
+     - Çıkış yapılmışsa Windows'un kendi listesi görünüyor.
+     - Listeden seçilen iş, uygulama kapalıyken de açıkken de bir kez çalışıyor.
+     - Ayarlar > Kısayollar'daki liste bölümü artık masaüstü uygulamasında da görünüyor.
+     - Dosyalar: `desktop/app/src-tauri/src/jump_list.rs`, `descall_shell::jump_list`, `desktop/app/shim/electron-api-shim.js`. Commit 0805736b.
+   - **Okunmamış rozeti (Descall+ olmadan):** Electron gibi: herkes için açık. Rozet Electron'la aynı pikselleri çiziyor (`descall_shell::taskbar_badge`). Değişiklik yok.
+   - **Sessize alınmış sohbetler rozette:** Electron gibi. Sayı iki uygulamada da sayfadan geliyor (`badgeCount`). Değişiklik yok.
+   - **Cevapsız arama işareti:** Electron gibi: görev çubuğu yanıp sönmüyor (yukarıda).
 4. **Pencere:**
-   - Snap düzenleri Windows 11'de varsayılan açık kalsın mı? (Açıkken büyüt düğmesinin ipucu görünmüyor.)
-   - Yayın tam ekranı yalnızca pencereyi mi doldursun (Electron gibi), gerçek tam ekran mı olsun?
-   - Kalite değişince paylaşım seçicisinin yeniden açılması (Electron'da da böyle) kalsın mı?
+   - **Snap düzenleri:** Electron gibi: varsayılan kapalı. Electron'da bu menü yok.
+     - Kod duruyor; yalnızca `snap-layouts-enabled` dosyası varsa açılıyor (`desktop/app/src-tauri/src/snap.rs`, `descall_shell::snap`).
+     - Büyüt düğmesinin ipucu yeniden görünüyor.
+     - Commit 27e34dab.
+   - **Yayın tam ekranı:** Electron gibi: yalnızca pencereyi dolduruyor. Değişiklik yok.
+   - **Kalite değişince seçicinin yeniden açılması:** Electron gibi: kalıyor. Değişiklik yok.
 5. **Görünüm ve performans:**
-   - "Açılıp kaybolan pencere" düzeltmesi Electron, web ve mobilde de açılsın mı?
-   - Fare hareket edince arka plan durumu kalksın mı? (Şu an dönen göstergeler tıklayana kadar duruyor.)
-   - Arka planda yavaşlatma kapalı kalsın mı? (Öneri: kalsın.)
-   - Tepside bellek azaltma için 30 saniye uygun mu?
-   - Kullanım istatistiklerinde Rust uygulaması "electron" olarak görünüyor. Ayrı "tauri" etiketi olsun mu?
-6. **Donma penceresi:** düğmeler "Yeniden dene / İptal" mi kalsın, "Bekle / Yenile" mi olsun?
-7. **Electron'dan geçiş:** geçiş sırasında sunucu oturumu reddederse (401/403) "çıkış yapılmış" olarak tamamlansın mı, yoksa geri mi alınsın?
+   - **"Açılıp kaybolan pencere" düzeltmesi:** başka platformlara açılmadı.
+   - **Fare hareketi ve arka plan durumu:** Electron gibi. Değişiklik yok.
+     - Fare hareketi yalnızca boşta durumunu kaldırıyor.
+     - Tıklama ya da tuş arka plan durumunu da kaldırıyor (ortak kod, `src/lib/appVisibility.js`).
+   - **Arka planda yavaşlatma:** Electron gibi: kapalı. Değişiklik yok.
+   - **Tepside bellek azaltma (30 saniye):** kalıyor. Bu tek bilinçli istisna: Electron'da yok, sen kalmasını istedin.
+     - Admin ve Kayıt İstatistikleri pencereleri de aynı düşük bellek hedefine geçiyor: küçültülünce, gizlenince ya da odak kaybedince, 30 saniye sonra. Odak alınca normale dönüyorlar (`descall_shell::memory_target::wanted_secondary`, `webview.rs` `update_secondary_memory`, `admin.rs`).
+     - Admin pencereleri kapanınca gizlenmiyor, tamamen yok ediliyor (`commands/window.rs` `window_close`, Electron'daki gibi).
+     - Boşta bekleyen yedek renderer süreci kapatıldı (`main.rs` `--disable-features=...,SpareRendererForSitePerProcess`).
+     - Ana pencere tepsideyken düşük bellek hedefine zaten geçiyordu.
+     - Kazanç ölçülmedi, tahmin:
+       - yedek renderer: onlarca MB;
+       - admin penceresi açıkken düşük hedef çalışma kümesini küçültür;
+       - admin penceresi kapanınca renderer'ı tamamen gider.
+     - Commit c2b88fe8.
+   - **Kullanım istatistiği etiketi:** Electron gibi: "electron" kalıyor. Değişiklik yok.
+6. **Donma penceresi:** Electron gibi: "Bekle / Yeniden yükle".
+   - Düğmeler Electron'daki "yanıt vermiyor" penceresindekilerle aynı (`descall_shell::watchdog`, `desktop/app/src-tauri/src/webview.rs`).
+   - Commit 27e34dab.
+7. **Electron'dan geçiş, oturum reddedilirse (401/403):** Electron'da karşılığı yok, güvenli seçenek seçildi.
+   - Geçiş "çıkış yapılmış" olarak tamamlanıyor; kişi yeniden giriş yapıyor.
+   - Geri alma döngüsü yok.
+   - Dosyalar: `desktop/app/src-tauri/src/migration.rs`, `desktop/crates/descall-migrate/src/app.rs`. Commit 27e34dab.
 8. **Güvenlik:**
-   - Üçüncü taraf ölçüm betikleri (Google Analytics, Tag Manager, PostHog) ana pencerede tam yetkiyle çalışıyor (Electron'da da). Masaüstünde kapatılsın mı?
-   - Geçiş aracı imza denetimi olmadan yönetici olarak çalışıyor. Bunun için kod imzalama sertifikası gerekiyor.
-   - İndirilen dosyalara artık "internetten indirildi" işareti konuyor. İmzasız kurulum dosyaları bu yüzden SmartScreen uyarısı gösterecek.
+   - **Ölçüm betikleri (Google Analytics, Tag Manager, PostHog):** Electron gibi: kalıyor. Değişiklik yok.
+   - **Geçiş aracının imzası ve "internetten indirildi" işareti:** olduğu gibi bırakıldı.
+     - **Senin işin:** kod imzalama sertifikası almak.
+     - Sertifika gelene kadar geçiş aracı imza denetimi olmadan yönetici olarak çalışıyor.
+     - İmzasız kurulum dosyaları SmartScreen uyarısı gösteriyor.
 
-## Açık kalanlar
+## Açık kalanlar (6 Aralık 2026 durumu)
 
-- **Uygulamanın kendi Rust testleri (27 adet):** Windows için derlendi ama burada çalıştırılamadı (Windows yok, Windows benzetimi bu ortamda çalışmıyor). CI'daki Windows adımı çalıştıracak.
-- **Hatalı sürümü geri alma:** Electron'daki "açılış başarılı" işareti Rust uygulamasında yok; bozuk bir sürüm otomatik geri alınmıyor.
-- **Güncelleme bilgileri:** sunucudaki sürüm bilgisi ile GitHub'daki birbirinden ayrışabilir. `api.descall.com/api/desktop/setup` hâlâ 404 (yalnızca yerel derlemeler kullanıyor).
-- **Sayfanın kapanış işleri:** sessiz güncelleme kurulurken ve Windows kapanırken hâlâ atlanıyor.
-- **Uyanma ve kilit açma:** bunlardan sonra güncelleme denetimi yapılmıyor.
-- **Snap ile yapıştırılmış pencere:** yeniden açılınca yapıştırılmış boyutta açılıyor (Electron normal boyutu saklıyordu).
-- **Kurulum arayüzü:** başlık çubuğu olduğu gibi bırakıldı.
-- **Tek başına admin penceresi:** çekmeceler başlık çubuğunu örtebilir.
-- **Tepki balonu:** en üstteki resimli mesajda sohbet başlığının altında kalıyor (bütün platformlarda).
-- **Görev çubuğu rozeti:** ekran okuyucu açıklaması yok.
-- **Descall+ ana pencere komutları:** bir yan etkisi açılır pencereden de tetiklenebiliyor.
-- **Bildirim kapatma:** her pencereden kabul ediliyor (düşük risk).
-- **Tauri'nin kendi eklenti komutları:** ikinci yetki denetiminden geçmiyor (Tauri'deki bir sorun).
-- **Electron HUD avatarı:** aynı görünüm açığı Electron'da da var; tek satırlık düzeltme yapılmadı.
-- **Kodda kalan iş:** yaklaşık 18 dosya Descall+ köprüsünü ortak yardımcı yerine doğrudan okuyor.
-- **CI'da olmayan uzun testler:** ekran taraması (yaklaşık 60 ekran, 20-25 dakika), bildirim, boşta kalma, Snap ve Descall+ masaüstü testleri şimdilik yalnızca elle çalıştırılıyor.
+- **Uygulamanın kendi Rust testleri:** burada çalıştırılamadı (Windows yok).
+  - Windows için derlendi ve test programı oluşturuldu (`cargo test -p descall-desktop --no-run --target x86_64-pc-windows-gnu`).
+  - CI'daki Windows adımı çalıştırıyor.
+- **Hatalı sürümü geri alma: yapıldı.** Electron'daki "açılış başarılı" (`boot-ok`) işaretinin karşılığı:
+  1. Kendini yeniden başlatan bir kurulumdan önce uygulama kendi dosyalarını (`Descall.exe`, `descall-capture-host.exe`) `update-rollback` klasörüne kopyalıyor ve bir bekçi kopyası başlatıyor.
+  2. Yeni sürüm ana sayfası açılınca `boot-ok` dosyasına sürümünü yazıyor.
+  3. Kurulumdan sonra 75 saniye içinde bu işaret gelmezse:
+     - eski dosyalar geri konuyor;
+     - o sürüm bu bilgisayar için engelleniyor (kur / geri al döngüsü yok; daha yeni bir sürüm yine öneriliyor);
+     - eski sürüm açılıyor.
+  4. Eski sürüm de açılmazsa indirme sayfası açılıyor (Electron'un son adımı).
+  - Uygulamadan çıkarken yapılan kurulumda geri alma yok (Electron'da da yok).
+  - Dosyalar: `desktop/app/src-tauri/src/update_watch.rs`, `descall_shell::rollback`. Commit b6c7a245.
+- **Güncelleme bilgileri: yapıldı.** Sunucu artık GitHub'daki `desktop-vX.Y.Z` sürümüyle tutarlı.
+  - `latest.json` kendi `desktop-v<sürüm>` sürümünü göstermiyorsa reddediliyor.
+  - `/api/desktop/setup/win-x64/manifest.json` ve `.minisig` artık 404 değil; GitHub'daki `desktop-latest` çiftini veriyor.
+  - Electron adresleri değişmedi.
+  - Dosyalar: `frontend/backend/lib/desktopSetupManifest.js`, `frontend/backend/routes/desktopSetupManifest.js`, `frontend/backend/lib/desktopTauriUpdates.js`. Commit 27e34dab.
+- **Sayfanın kapanış işleri: yapıldı.** Windows kapanırken ya da oturum kapanırken sayfa artık düzgün kapatılıyor: ses kanalından hemen çıkılıyor, taslak kaydediliyor.
+  - Sessiz kurulumdan önce de sayfanın kapanış işleri çalışıyor.
+  - Dosyalar: `desktop/app/src-tauri/src/power.rs`, `descall_shell::power`. Commit b6c7a245.
+- **Uyanma ve kilit açma: yapıldı.** Electron gibi:
+  - uyandıktan ve kilit açıldıktan 5 saniye sonra güncelleme denetimi;
+  - kilitlenince kurulum kararı (`power.rs`).
+  - Commit b6c7a245.
+- **Snap ile yapıştırılmış pencere: yapıldı.** Pencere artık normal boyutuyla saklanıyor ve yeniden açılınca normal boyutta açılıyor (Electron gibi; `descall_shell::snap::normal_bounds`, `boot.rs`). Commit 800db9c0.
+- **Kurulum arayüzü:** olduğu gibi bırakıldı. Electron'un NSIS kurulumunda da aynı standart başlık çubuğu var.
+- **Tek başına admin penceresi: yapıldı.**
+  - Çekmeceler ve pencereler artık başlık çubuğunu örtmüyor.
+  - Açık bir pencere varken başlık çubuğu da karartılıyor.
+  - Değişiklik yalnızca `html.adm-window` için (`frontend/src/styles/admin-shell.css`).
+  - Test: `node frontend/src/styles/adminWindowBar.selftest.mjs`. Commit 89d58bfb.
+- **Tepki balonu: yapıldı.** Bu bir düzen hatası olduğu için bütün platformlarda düzeltildi.
+  - Tepki seçici artık `body` üzerinde açılıyor; sohbet başlığının altında kalmıyor.
+  - Üstte yer yoksa mesajın altında açılıyor.
+  - Dosyalar: `frontend/src/lib/reactionPickerPlacement.js`, `MessageReactions.jsx`, `MessageList.jsx`.
+  - Test: `node frontend/src/lib/reactionPickerPlacement.selftest.mjs`. Commit c2c07c1d.
+- **Görev çubuğu rozetinin ekran okuyucu açıklaması:** zaten vardı; "okunmamış" metni rozetle birlikte veriliyor (`taskbar.rs`). Değişiklik yok.
+- **Descall+ ana pencere komutları: yapıldı.**
+  - Electron'da 5 komut yalnızca ana pencereden kabul ediliyor: `premium:entitlements`, `premium:verify`, `premium:settings:set`, `premium:call-state`, `premium:app-state`. Tauri'de de artık öyle.
+  - Bir test bu listeyi Electron'un koduyla karşılaştırıyor (`premium/logic/rules.rs` `CORE_MAIN_ONLY`, `premium/mod.rs`).
+  - Commit 7b3baff8.
+- **Bildirim kapatma:** zaten pencere başına sınırlı. Yalnızca ana ve admin pencereleri kapatabiliyor, o da yalnızca kendi bildirimlerini. Değişiklik yok.
+- **Tauri'nin kendi eklenti komutları: yapıldı.**
+  - Her eklenti bir koruyucuyla sarıldı: deep link, kısayol, bildirim, pano, güncelleyici, dış bağlantı.
+  - Her komut yetki listesine ve sayfanın adresine göre ikinci kez denetleniyor (`desktop/app/src-tauri/src/plugin_guard.rs`, `descall_shell::ipc_policy::plugin_allowed`).
+  - Tauri'nin çekirdek eklentileri (pencere, olay) sarılamıyor; onları yalnızca yetki listesi koruyor.
+  - Commit 43b07cdb.
+- **Electron HUD avatarı:** bu kod yalnızca Electron'da; kural gereği dokunulmadı.
+- **Descall+ köprüsünü doğrudan okuyan dosyalar: yapıldı.**
+  - 15 dosya artık ortak `premiumBridge()` yardımcısını kullanıyor.
+  - Yeni bir doğrudan okuma eklenirse test hata veriyor (`frontend/src/lib/desktopShell.selftest.mjs`).
+  - Commit 3b18e803.
+- **CI'da olmayan uzun testler: eklendi.**
+  - Yeni CI işi "Desktop (Tauri) page e2e": boşta kalma, bildirim, Snap, Descall+ masaüstü ve ekran taraması.
+  - Linux'ta Chrome ile çalışıyor, Windows gerekmiyor. Ekran taraması yaklaşık 6 dakika.
+  - Ekran taramasındaki iki eski test hatası düzeltildi:
+    - emoji seçici artık sekmeli bir seçici;
+    - Davet Merkezi bir sonraki ayar satırını örtüyordu.
+
+## Gerçek Windows'ta denenmesi gereken yeni şeyler
+
+1. **Geri alma:** bilerek açılmayan bir test sürümüyle güncelle.
+   - 75 saniye sonra eski sürüm açılmalı.
+   - Aynı sürüm bir daha önerilmemeli.
+2. **Jump list:** görev çubuğundaki Descall simgesine sağ tıkla.
+   - Son DM'ler ve durum görevleri görünmeli.
+   - Birine tıkla. Uygulama kapalıyken de çalışmalı.
+3. **Uyanma:** bilgisayarı uyut, sonra uyandır. Bekleyen bir güncelleme varsa birkaç saniye içinde denetlenmeli.
+4. **Kapanış:** ses kanalındayken Windows'tan çıkış yap. Kanaldan hemen çıkmış görünmelisin.
+5. **Snap:**
+   1. Pencereyi Win+Sol ile yapıştır, kapat, yeniden aç. Normal boyutunda açılmalı.
+   2. Büyüt düğmesinin üzerinde bekle. İpucu görünmeli, Snap menüsü çıkmamalı.
+6. **Donma:** donma penceresinde "Bekle" ve "Yeniden yükle" düğmeleri görünmeli.
+7. **Bellek:**
+   1. Admin panelini aç, küçült, 40 saniye bekle. Görev Yöneticisi'nde bellek düşmeli.
+   2. Admin panelini kapat. Ona ait süreç gitmeli.

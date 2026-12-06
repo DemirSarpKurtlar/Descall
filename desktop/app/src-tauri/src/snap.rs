@@ -9,8 +9,9 @@
 //! work: a click maximizes or restores (WM_SYSCOMMAND, like the native caption button),
 //! right-click opens the window menu, and hover / press go back to the page as
 //! `window:snap-state` for the button's look. Same design as the drag bar input sink of
-//! Windows Terminal. Windows 10 (no flyout) and the support kill switch leave the button to
-//! the page as before.
+//! Windows Terminal. Off by default, like Electron (no flyout there): only the opt-in file
+//! descall_shell::snap::ENABLE_FILE turns it on (Windows 11); otherwise the button is page
+//! content with its own tooltip.
 
 use descall_shell::snap::CssRect;
 #[cfg(windows)]
@@ -71,7 +72,8 @@ mod win {
         border: i32,
     }
 
-    /// Windows 11 and no kill switch (descall_shell::snap::sink_enabled), decided once.
+    /// Windows 11 and the opt-in file (descall_shell::snap::sink_enabled; off by default, as in
+    /// Electron), decided once.
     pub fn enabled<R: Runtime>(app: &AppHandle<R>) -> bool {
         static ON: OnceLock<bool> = OnceLock::new();
         *ON.get_or_init(|| {
@@ -80,8 +82,8 @@ mod win {
                 .and_then(|k| k.get_string("CurrentBuildNumber"))
                 .ok()
                 .and_then(|s| snap::parse_build(&s));
-            let off = crate::state::data_dir(app).is_some_and(|d| d.join(snap::DISABLE_FILE).exists());
-            let on = snap::sink_enabled(build, off);
+            let opt_in = crate::state::data_dir(app).is_some_and(|d| d.join(snap::ENABLE_FILE).exists());
+            let on = snap::sink_enabled(build, opt_in);
             log::info!("[snap] layouts sink {} (build {build:?})", if on { "on" } else { "off" });
             on
         })

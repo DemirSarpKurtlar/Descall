@@ -20,11 +20,17 @@ pub const BACKGROUND_SETTLE_MS: u64 = 12 * 1000;
 pub const UPDATE_CHECK_INTERVAL_MS: u64 = 5 * 60 * 1000;
 pub const UPDATE_INSTALL_POLL_MS: u64 = 5 * 1000;
 /// main.cjs runPrelaunchUpdateGate checked, downloaded and installed from the splash before the
-/// main window opened, so a cold start came up on the new version. The Rust shell has no splash
-/// window of its own: it checks at once on a cold start, and an update staged within this long
-/// after the process started installs at once (reason "prelaunch") instead of waiting for a
-/// quiet moment. Later ones follow the normal deferral.
-pub const PRELAUNCH_GATE_MS: u64 = 10 * 1000;
+/// main window opened, so a cold start came up on the new version (owner: "update on start, like
+/// Electron"). The Rust shell has no splash window of its own: it checks at once on a cold
+/// start with Electron's two limits. A check that finds a release within
+/// [`PRELAUNCH_CHECK_TIMEOUT_MS`] of the start keeps the gate open until its download ends, at
+/// most [`PRELAUNCH_DOWNLOAD_TIMEOUT_MS`] later ([`prelaunch_found`]); an update staged inside
+/// the gate installs at once (reason "prelaunch") unless a call or unsent text holds it. Later
+/// ones follow the normal deferral.
+pub const PRELAUNCH_CHECK_TIMEOUT_MS: u64 = 25 * 1000;
+pub const PRELAUNCH_DOWNLOAD_TIMEOUT_MS: u64 = 10 * 60 * 1000;
+/// The gate before any release is found (the check timeout).
+pub const PRELAUNCH_GATE_MS: u64 = PRELAUNCH_CHECK_TIMEOUT_MS;
 /// First check after an updater relaunch: the installer that started us finishes meanwhile
 /// (and the version was checked a moment ago by the run that installed it).
 pub const RELAUNCH_FIRST_CHECK_MS: u64 = 45 * 1000;
@@ -166,6 +172,16 @@ pub fn sync_readings(state: &State, r: Readings, now: u64) -> State {
 /// relaunch (that run was itself the install).
 pub fn prelaunch_until(started_ms: u64, updater_relaunch: bool) -> Option<u64> {
     (!updater_relaunch).then(|| started_ms + PRELAUNCH_GATE_MS)
+}
+
+/// The startup check found a release at `now`: inside the gate, the gate stays open for its
+/// download (main.cjs PRELAUNCH_DOWNLOAD_TIMEOUT_MS); otherwise unchanged.
+pub fn prelaunch_found(until: Option<u64>, now: u64) -> Option<u64> {
+    if in_prelaunch(until, now) {
+        Some(now + PRELAUNCH_DOWNLOAD_TIMEOUT_MS)
+    } else {
+        until
+    }
 }
 
 pub fn in_prelaunch(until: Option<u64>, now: u64) -> bool {
@@ -464,7 +480,13 @@ mod tests {
     fn cold_start_gate() {
         assert_eq!(prelaunch_until(1_000, true), None, "an updater relaunch has no gate");
         let until = prelaunch_until(1_000, false);
-        assert_eq!(until, Some(1_000 + PRELAUNCH_GATE_MS));
+        assert_eq!(until, Some(1_000 + PRELAUNCH_CHECK_TIMEOUT_MS), "main.cjs PRELAUNCH_CHECK_TIMEOUT_MS");
+        assert_eq!(PRELAUNCH_CHECK_TIMEOUT_MS, 25_000);
+        assert_eq!(PRELAUNCH_DOWNLOAD_TIMEOUT_MS, 600_000);
+        // Found inside the gate: open for the download (10 min); found later: no change.
+        assert_eq!(prelaunch_found(until, 20_000), Some(20_000 + PRELAUNCH_DOWNLOAD_TIMEOUT_MS));
+        assert_eq!(prelaunch_found(until, 30_000), until);
+        assert_eq!(prelaunch_found(None, 5), None, "an updater relaunch never gets a gate");
         assert!(in_prelaunch(until, 1_000) && in_prelaunch(until, until.unwrap() - 1));
         assert!(!in_prelaunch(until, until.unwrap()) && !in_prelaunch(None, 0));
         assert_eq!(first_check_delay_ms(false), 0, "a cold start checks at once");
