@@ -28,6 +28,8 @@ export const CALL_TELEMETRY_NUMBER_FIELDS = Object.freeze([
   "localCands", "localRelay", "remoteCands", "remoteRelay", "linkAgeS",
   // Dec 2026: candidates this side gathered (onicecandidate), next to linkFail "no-local-cands".
   "localGathered",
+  // Dec 2026: the other side's candidates this side added (mesh), next to linkFail "no-remote-cands".
+  "remoteAdded",
   // Ses kalitesi (Dec 2026): end-of-session audio health from the last voice diagnostic
   // snapshot: noise-suppression render underruns, round trip, uplink loss per mille.
   "nsUnderruns", "rttMs", "lossPm",

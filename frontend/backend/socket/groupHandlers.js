@@ -12,7 +12,7 @@ const { normalizePollInput, pollFallbackText, buildPollSnapshot } = require("../
 const { normalizeIncomingMediaUrl } = require("../lib/privateMedia");
 const { getCachedPublicUser, getAvatarUrl, pickChatCosmetics, pickVoiceCosmetics, ensureCosmeticsCached } = require("../lib/userProfile");
 const { sendGroupCallPush } = require("../lib/webPush");
-const { assertGroupMember, bothInGroupCall } = require("../lib/groupCallMembership");
+const { assertGroupMember, bothInGroupCall, knownNonGroupMember, refreshGroupMember } = require("../lib/groupCallMembership");
 const { createKeyedSerialQueue, waitForSeat } = require("../lib/signalSerial");
 const { rewardMessage } = require("../lib/descoinMessageReward");
 const descoinAntibot = require("../lib/descoinAntibot");
@@ -921,8 +921,8 @@ function registerGroupHandlers(io, socket, state) {
   }
 
   // Offer / answer / ICE of this socket are relayed in the order it sent them
-  // (lib/signalSerial.js): each relay awaits a membership lookup, and without the
-  // queue candidates overtook their offer and the link never connected.
+  // (lib/signalSerial.js): a relay can wait for a seat, and without the queue
+  // candidates overtook their offer and the link never connected.
   // One FIFO per target peer (order kept per pair; a relay that waits never holds
   // up this socket's signals to the other peers). Both people must be in the call
   // on this node's copy; a joiner whose seat was written on the other node shows
@@ -935,13 +935,22 @@ function registerGroupHandlers(io, socket, state) {
     signalQueueByPeer(`${payload?.groupId}|${payload?.toUserId}`, () => fn(payload));
   const bothInCallSoon = (groupId, toUserId) =>
     waitForSeat(() => bothInGroupCall(activeGroupCalls, groupId, myId, toUserId));
+  // The seat is the membership proof (taken only after assertGroupMember, dropped
+  // on removal); no database round trip per signal, so an overloaded database no
+  // longer drops the offer / answer / candidates of seated people (Dec 2026).
+  // A sender the last lookup found not to be a member is still refused.
+  const mayRelay = async (groupId, toUserId) => {
+    refreshGroupMember(supabase, groupId, myId);
+    if (knownNonGroupMember(groupId, myId)) return false;
+    if (!(await bothInCallSoon(groupId, toUserId))) return false;
+    return !knownNonGroupMember(groupId, myId);
+  };
 
   // Send answer
   socket.on("group:call:answer", signalQueue(async (payload) => {
     const { groupId, toUserId, answer } = payload || {};
     if (!groupId || !toUserId || !answer) return;
-    if (!(await assertGroupMember(supabase, groupId, myId))) return;
-    if (!(await bothInCallSoon(groupId, toUserId))) return;
+    if (!(await mayRelay(groupId, toUserId))) return;
 
     io.to(`user:${toUserId}`).emit("group:call:answer", {
       groupId,
@@ -954,8 +963,7 @@ function registerGroupHandlers(io, socket, state) {
   socket.on("group:call:ice", signalQueue(async (payload) => {
     const { groupId, toUserId, candidate } = payload || {};
     if (!groupId || !toUserId || !candidate) return;
-    if (!(await assertGroupMember(supabase, groupId, myId))) return;
-    if (!(await bothInCallSoon(groupId, toUserId))) return;
+    if (!(await mayRelay(groupId, toUserId))) return;
 
     io.to(`user:${toUserId}`).emit("group:call:ice", {
       groupId,
@@ -968,8 +976,7 @@ function registerGroupHandlers(io, socket, state) {
   socket.on("group:call:offer", signalQueue(async (payload) => {
     const { groupId, toUserId, offer, callType, screen } = payload || {};
     if (!groupId || !toUserId || !offer) return;
-    if (!(await assertGroupMember(supabase, groupId, myId))) return;
-    if (!(await bothInCallSoon(groupId, toUserId))) return;
+    if (!(await mayRelay(groupId, toUserId))) return;
     const { sanitizeScreenAnnouncement } = require("../lib/screenShareSignal");
     const announced = sanitizeScreenAnnouncement(screen);
 

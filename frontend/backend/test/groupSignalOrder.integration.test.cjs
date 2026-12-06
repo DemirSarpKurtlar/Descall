@@ -19,6 +19,8 @@ const assert = require("node:assert/strict");
 // group_members lookups answer after a scripted delay: the first one slowest.
 let lookups = 0;
 const delays = [];
+// Dec 2026: the database is overloaded (breaker open, 5xx): every lookup errors.
+let failLookups = false;
 function membersQuery() {
   const query = {
     select() { return query; },
@@ -32,7 +34,10 @@ function membersQuery() {
     then(resolve, reject) {
       lookups += 1;
       const ms = delays.length ? delays.shift() : 0;
-      return new Promise((r) => setTimeout(r, ms)).then(() => ({ data: { user_id: "x" }, error: null })).then(resolve, reject);
+      const answer = failLookups
+        ? { data: null, error: { code: "DB_CIRCUIT_OPEN", message: "database circuit open" } }
+        : { data: { user_id: "x" }, error: null };
+      return new Promise((r) => setTimeout(r, ms)).then(() => answer).then(resolve, reject);
     },
   };
   return query;
@@ -185,6 +190,44 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await Promise.all(lagged);
   const late = bob.events.filter((e) => e.name.startsWith("group:call:")).map((e) => (e.name === "group:call:offer" ? "offer" : e.payload.candidate.candidate));
   assert.deepEqual(late, ["offer", "l1", "l2"], "delivered once the replicated membership lands");
+
+  // Dec 2026 (answer-timeout / no-remote-cands during the DB incident): both
+  // people hold a seat in this call, so the relay must not depend on a database
+  // lookup per signal. With the breaker open every lookup failed closed and the
+  // offer, the answer and every candidate were dropped without a trace.
+  bob.events.length = 0;
+  alice.events.length = 0;
+  resetGroupMemberCache();
+  failLookups = true;
+  await alice.emit("group:call:offer", { groupId: "g1", toUserId: "bob", offer: { type: "offer", sdp: "db-down" }, callType: "voice" });
+  await alice.emit("group:call:ice", { groupId: "g1", toUserId: "bob", candidate: { candidate: "d1" } });
+  await bob.emit("group:call:answer", { groupId: "g1", toUserId: "alice", answer: { type: "answer", sdp: "db-down" } });
+  await bob.emit("group:call:ice", { groupId: "g1", toUserId: "alice", candidate: { candidate: "d2" } });
+  const dbDownBob = bob.events.filter((e) => e.name.startsWith("group:call:")).map((e) => (e.name === "group:call:offer" ? "offer" : e.payload.candidate.candidate));
+  const dbDownAlice = alice.events.filter((e) => e.name.startsWith("group:call:")).map((e) => (e.name === "group:call:answer" ? "answer" : e.payload.candidate.candidate));
+  assert.deepEqual(dbDownBob, ["offer", "d1"], "seated peers keep signaling while the database is down");
+  assert.deepEqual(dbDownAlice, ["answer", "d2"]);
+  failLookups = false;
+
+  // Same call rule unchanged: no seat, no relay (database up or down).
+  bob.events.length = 0;
+  activeGroupCalls.get("g1").participants.delete("bob");
+  const t0 = Date.now();
+  await alice.emit("group:call:ice", { groupId: "g1", toUserId: "bob", candidate: { candidate: "x1" } });
+  assert.ok(Date.now() - t0 >= 1500, "waited for the seat before giving up");
+  assert.equal(bob.events.filter((e) => e.name.startsWith("group:call:")).length, 0, "not relayed to someone outside the call");
+  activeGroupCalls.get("g1").participants.add("bob");
+
+  // A lookup that answered "not a member" (removed from the group) still refuses.
+  resetGroupMemberCache();
+  activeGroupCalls.set("g2", { participants: new Set(["alice", "bob"]), allParticipants: new Set(["alice", "bob"]) });
+  bob.events.length = 0;
+  {
+    const { markNotGroupMember } = require("../lib/groupCallMembership");
+    markNotGroupMember("g2", "alice");
+  }
+  await alice.emit("group:call:ice", { groupId: "g2", toUserId: "bob", candidate: { candidate: "r1" } });
+  assert.equal(bob.events.filter((e) => e.name.startsWith("group:call:")).length, 0, "a known non-member is never relayed");
 
   console.log("groupSignalOrder.integration.test: ok");
   process.exit(0);

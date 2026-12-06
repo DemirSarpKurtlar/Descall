@@ -98,6 +98,12 @@ async function insertMemberEvent({ groupId, type, actorId, actorName, targetId, 
 
 /** Take a user out of the live group: call, socket room. */
 function detachFromGroupLive(io, groupId, userId) {
+  try {
+    // Call signaling relays do not wait for a lookup: refuse this user's signals here at once.
+    require("../lib/groupCallMembership").markNotGroupMember(groupId, userId);
+  } catch {
+    /* ignore */
+  }
   if (!io) return;
   try {
     const { removeUserFromGroupCall } = require("../socket/groupCallLifecycle");

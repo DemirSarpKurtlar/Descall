@@ -14,7 +14,13 @@
  *                    unreachable or expired credentials. Chrome lists
  *                    candidates in getStats() only once they are in a pair, so
  *                    such a link used to read as "no-remote-cands".
- *   no-remote-cands  the other side's candidates never arrived (signaling lost)
+ *   no-remote-cands  the other side's candidates never arrived (signaling lost).
+ *                    Mesh links pass `remote` (lib/meshRemoteIce.js: what this
+ *                    side really added): Chrome drops every candidate pair once
+ *                    a connection failed, so getStats() alone said "no remote
+ *                    candidates" for nearly every failed or timed out link
+ *                    (Dec 2026). With `remote`, this reason means the candidates
+ *                    never reached the ICE agent.
  *   no-turn          our ICE config had no TURN server (STUN only)
  *   no-relay         TURN was configured but no relay candidate was gathered
  *                    (TURN blocked on this network, or expired credentials)
@@ -68,14 +74,16 @@ export function localGatheringFailed(gathered) {
  * Pure: the reason token for a failed link.
  * `trigger`: "answer-timeout" | "connect-timeout" | "failed" (pc state) | "lost".
  */
-export function classifyLinkFailure({ trigger = "failed", turnConfigured = false, counts = {}, gathered = null } = {}) {
+export function classifyLinkFailure({ trigger = "failed", turnConfigured = false, counts = {}, gathered = null, remote = null } = {}) {
   if (trigger === "answer-timeout") return "answer-timeout";
   if (localGatheringFailed(gathered)) return "no-local-cands";
   const c = counts || {};
-  if (!c.remoteCands) return "no-remote-cands";
+  const r = remote && typeof remote === "object" ? remote : null;
+  const g = gathered && typeof gathered === "object" ? gathered : null;
+  if (!c.remoteCands && !(r && r.total)) return "no-remote-cands";
   if (!turnConfigured) return "no-turn";
-  if (!c.localRelay) return "no-relay";
-  if (!c.remoteRelay) return "remote-no-relay";
+  if (!c.localRelay && !(g && g.relay)) return "no-relay";
+  if (!c.remoteRelay && !(r && r.relay)) return "remote-no-relay";
   if (trigger === "connect-timeout") return "connect-timeout";
   return "ice-failed";
 }
@@ -134,9 +142,10 @@ export function createLinkFailureReporter({
    * Report a failed link once. `pc` is read with getStats() for the counts.
    * `since`: when the trouble (or the link) started, for linkAgeS.
    * `gathered`: this side's own candidate type counts (localIceReplay), optional.
+   * `remote`: the other side's candidates this side added (meshRemoteIce), optional.
    * Resolves the summary that was sent, or null.
    */
-  async function report(key, pc, { trigger = "failed", since = null, gathered = null } = {}) {
+  async function report(key, pc, { trigger = "failed", since = null, gathered = null, remote = null } = {}) {
     const k = String(key);
     if (reported.has(k) || total >= maxPerSession || !pc) return null;
     reported.add(k);
@@ -153,7 +162,7 @@ export function createLinkFailureReporter({
     } catch {
       turnConfigured = false;
     }
-    const linkFail = classifyLinkFailure({ trigger, turnConfigured, counts, gathered });
+    const linkFail = classifyLinkFailure({ trigger, turnConfigured, counts, gathered, remote });
     const summary = {
       kind,
       result: "link-failed",
@@ -164,6 +173,7 @@ export function createLinkFailureReporter({
       remoteCands: counts.remoteCands || 0,
       remoteRelay: counts.remoteRelay || 0,
       ...(gathered && typeof gathered === "object" ? { localGathered: Number(gathered.total) || 0 } : {}),
+      ...(remote && typeof remote === "object" ? { remoteAdded: Number(remote.total) || 0 } : {}),
       ...(since != null ? { linkAgeS: Math.max(0, Math.round((now() - since) / 1000)) } : {}),
       platform: platform(),
     };
