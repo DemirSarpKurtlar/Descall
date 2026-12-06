@@ -99,8 +99,29 @@ html.glass-desktop .server-audit-search input {
   background: transparent !important;
   box-shadow: none !important;
 }
+/* The open list of a native select: Chromium paints it with the page's dark colour
+   scheme, so the old dark-only text (#111) read black on black (owner report, Dec 2026,
+   invite "Süre dolumu"). Give the options their own solid colours in both themes. */
 html.glass-desktop .server-modal select option,
-html.glass-desktop .server-field select option { color: #111; }
+html.glass-desktop .server-field select option {
+  background-color: #1d1f29;
+  color: #eceef5;
+}
+html.glass-desktop .server-modal select option:checked,
+html.glass-desktop .server-field select option:checked {
+  background-color: #2f3750;
+  color: #ffffff;
+}
+html.glass-desktop[data-theme="light"] .server-modal select option,
+html.glass-desktop[data-theme="light"] .server-field select option {
+  background-color: #ffffff;
+  color: #14161d;
+}
+html.glass-desktop[data-theme="light"] .server-modal select option:checked,
+html.glass-desktop[data-theme="light"] .server-field select option:checked {
+  background-color: #e6ebff;
+  color: #14161d;
+}
 
 html.glass-desktop .server-ghost-btn {
   border: 0;

@@ -237,6 +237,7 @@ export function useServerVoice(socket) {
   const [screenVolumes, setScreenVolumes] = useState({});
   const [serverMuted, setServerMuted] = useState(false);
   const serverMutedRef = useRef(false);
+  const restoreLiveKitRightsRef = useRef(null);
   const [serverDeafened, setServerDeafened] = useState(false);
   const serverDeafenedRef = useRef(false);
   const [deafened, setDeafened] = useState(false);
@@ -968,6 +969,16 @@ export function useServerVoice(socket) {
         if (liveKitRoomRef.current !== room) return;
         setLiveKitLink("connected");
       });
+      // The server pushes rights with updateParticipant after the socket event, so a
+      // lifted mute / deafen can reach us before LiveKit allows the microphone again:
+      // put it back once LiveKit says so.
+      room.on(RoomEvent.ParticipantPermissionsChanged, (_prev, participant) => {
+        if (liveKitRoomRef.current !== room) return;
+        if (participant && participant !== room.localParticipant) return;
+        if (serverMutedRef.current || serverDeafenedRef.current) return;
+        const perms = room.localParticipant?.permissions;
+        void restoreLiveKitRightsRef.current?.({ publish: true, subscribe: Boolean(perms?.canSubscribe) });
+      });
       room.on(RoomEvent.Disconnected, (reason) => {
         if (liveKitRoomRef.current !== room) return;
         setLiveKitLink("disconnected");
@@ -1000,7 +1011,10 @@ export function useServerVoice(socket) {
       setMediaMode("sfu");
       const audioTrack = stream?.getAudioTracks?.()[0] || null;
       // A server mute / AFK lock gives a token without publish rights: do not publish.
-      if (audioTrack && canPublishVoice() && tokenData.canPublish !== false) {
+      // Servers from Dec 2026 send canPublishMic: a server-muted member may still publish
+      // camera / screen (canPublish true), but not the microphone.
+      const micAllowed = tokenData.canPublishMic !== undefined ? tokenData.canPublishMic !== false : tokenData.canPublish !== false;
+      if (audioTrack && canPublishVoice() && micAllowed) {
         await room.localParticipant.publishTrack(audioTrack, liveKitMicPublishOptions(Track.Source.Microphone));
         voiceTelemetryRef.current?.mark("published");
       }
@@ -1036,6 +1050,7 @@ export function useServerVoice(socket) {
       console.warn("[ServerVoice] LiveKit rights restore failed:", err?.message || err);
     }
   }, [canPublishVoice]);
+  restoreLiveKitRightsRef.current = restoreLiveKitRights;
 
   /**
    * LiveKit room lost while we still hold the seat (server-voice-06). The server's

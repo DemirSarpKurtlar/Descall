@@ -369,6 +369,39 @@ async function check(name, fn) {
     assert.ok(lk.some((x) => x.op === "remove" && x.identity === "u-carol" && x.room === "server-voice-ch-voice2" && x.revoke));
   });
 
+  // ---- Owner report (Dec 2026): a moderator mute / deafen locks the microphone only;
+  // the member's camera and screen share keep running (LiveKit keeps those sources).
+  await check("Server mute / deafen keep the member's screen share and camera", async () => {
+    await carol.fire("server:voice:join", { serverId: "srv-1", channelId: "ch-voice2" });
+    await carol.fire("server:voice:camera:start", { channelId: "ch-voice2" });
+    seat("ch-voice2", "u-carol").isScreenSharing = true;
+    lk.length = 0;
+    await alice.fire("server:voice:server-mute", { serverId: "srv-1", channelId: "ch-voice2", userId: "u-carol", muted: true });
+    await flush();
+    let s = seat("ch-voice2", "u-carol");
+    assert.equal(s.serverMuted, true);
+    assert.equal(s.cameraOn, true, "camera kept");
+    assert.equal(s.isScreenSharing, true, "screen share kept");
+    let upd = lk.filter((x) => x.op === "update" && x.identity === "u-carol").pop();
+    assert.equal(upd?.permission?.canPublish, true);
+    assert.ok(!upd.permission.canPublishSources.some((x) => String(x).toLowerCase().includes("microphone") || x === 2), "no microphone");
+    assert.ok(upd.permission.canPublishSources.length >= 3, "camera + screen sources kept");
+    const r = await getToken("u-carol", "ch-voice2");
+    assert.equal(r.body.canPublishMic, false);
+    assert.equal(r.body.canStream, true);
+    await alice.fire("server:voice:server-deafen", { serverId: "srv-1", channelId: "ch-voice2", userId: "u-carol", deafened: true });
+    await flush();
+    s = seat("ch-voice2", "u-carol");
+    assert.equal(s.isScreenSharing, true, "screen share kept while deafened");
+    assert.equal(s.cameraOn, true, "camera kept while deafened");
+    await alice.fire("server:voice:server-deafen", { serverId: "srv-1", channelId: "ch-voice2", userId: "u-carol", deafened: false });
+    await alice.fire("server:voice:server-mute", { serverId: "srv-1", channelId: "ch-voice2", userId: "u-carol", muted: false });
+    await flush();
+    upd = lk.filter((x) => x.op === "update" && x.identity === "u-carol").pop();
+    assert.equal(upd.permission.canPublishSources.length, 4, "microphone back after the lift");
+    await carol.fire("server:voice:leave", { channelId: "ch-voice2" });
+  });
+
   // ---- V6 / SC-2 / R3: access change re-checks seats
   await check("SC-2/R3 losing VIEW/CONNECT removes the seat on access change", async () => {
     await carol.fire("server:voice:join", { serverId: "srv-1", channelId: "ch-voice2" });

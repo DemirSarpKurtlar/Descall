@@ -97,6 +97,17 @@ function hexToColor(hex) {
 /**
  * Owner roles manager, list / create / edit / delete + member assign.
  */
+/** Editor draft of a role (also set right on click, see pickRole). */
+function draftOfRole(role, editableKeys) {
+  return {
+    name: role.name,
+    color: role.color ?? 0,
+    hoist: Boolean(role.hoist),
+    mentionable: Boolean(role.mentionable),
+    flags: permissionsToFlagMap(role.permissions, editableKeys),
+  };
+}
+
 export default function ServerRolesModal({ server, onClose, onRolesChanged }) {
   const t = useT();
   const [roles, setRoles] = useState(server?.roles || []);
@@ -155,18 +166,21 @@ export default function ServerRolesModal({ server, onClose, onRolesChanged }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [server?.id]);
 
+  // The new role's draft goes in with the selection: clearing it first painted the
+  // "Select a role" empty state for a frame on every click (owner report, Dec 2026:
+  // flicker when picking a role).
+  const pickRole = (role) => {
+    if (!role) return;
+    setSelectedId(role.id);
+    setDraft(draftOfRole(role, editableKeys));
+  };
+
   useEffect(() => {
     if (!selected) {
       setDraft(null);
       return;
     }
-    setDraft({
-      name: selected.name,
-      color: selected.color ?? 0,
-      hoist: Boolean(selected.hoist),
-      mentionable: Boolean(selected.mentionable),
-      flags: permissionsToFlagMap(selected.permissions, editableKeys),
-    });
+    setDraft(draftOfRole(selected, editableKeys));
   }, [selected?.id, selected?.permissions, selected?.name, selected?.color, editableKeys]);
 
   const startCreate = () => {
@@ -444,10 +458,7 @@ export default function ServerRolesModal({ server, onClose, onRolesChanged }) {
                     <button
                       type="button"
                       className={`server-role-item ${selectedId === role.id && !draft?.isNew ? "active" : ""}`}
-                      onClick={() => {
-                        setSelectedId(role.id);
-                        setDraft(null);
-                      }}
+                      onClick={() => pickRole(role)}
                     >
                       <span className="server-role-dot" style={{ background: roleDotColor(role.color) }} />
                       <span>{role.name}</span>
@@ -459,10 +470,7 @@ export default function ServerRolesModal({ server, onClose, onRolesChanged }) {
                     <button
                       type="button"
                       className={`server-role-item ${selectedId === everyoneRole.id && !draft?.isNew ? "active" : ""}`}
-                      onClick={() => {
-                        setSelectedId(everyoneRole.id);
-                        setDraft(null);
-                      }}
+                      onClick={() => pickRole(everyoneRole)}
                     >
                       <span className="server-role-dot" style={{ background: roleDotColor(everyoneRole.color) }} />
                       <span>{everyoneRole.name}</span>
