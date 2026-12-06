@@ -260,6 +260,76 @@ jobs:
           path: ${{ runner.temp }}/e2e-msg-shots
           if-no-files-found: ignore
 
+  tauri-desktop-e2e:
+    # The Tauri desktop app's page checks that need no Windows runner: the ELECTRON_BUILD served
+    # at https://tauri.localhost with the shell's shims and the shipped CSP in system Chrome.
+    # Idle CPU / background states, notifications, Snap layouts, the Descall+ desktop
+    # bridge and every screen in its idle / backgrounded / hidden states (tauriScreens is the
+    # long one, about 6-10 min). Real WebView2 / Windows behaviour still needs a Windows machine.
+    name: Desktop (Tauri) page e2e (idle, notifications, snap, Descall+, screens)
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            frontend/backend/package-lock.json
+      - name: Install frontend deps (lockfile)
+        run: npm ci --no-audit --no-fund --ignore-scripts
+      - name: Install backend deps (lockfile, for socket.io)
+        working-directory: frontend/backend
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/backend-npm-ci.sh"
+      - name: Install playwright-core (driver only, system Chrome)
+        run: npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/pw" playwright-core@1.64.1
+      - name: Desktop build (ELECTRON_BUILD=1, the bundle the Tauri app ships)
+        env:
+          ELECTRON_BUILD: "1"
+        run: npx vite build --outDir dist-tauri-e2e
+      - name: Idle CPU, tray and background states
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_DIST: dist-tauri-e2e
+        run: node e2e/tauriIdle.e2e.cjs
+      - name: Notifications, tray and taskbar (page side)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_DIST: dist-tauri-e2e
+        run: node e2e/tauriNotif.e2e.cjs
+      - name: Windows 11 Snap layouts (maximize button reported to the shell)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_DIST: dist-tauri-e2e
+        run: node e2e/tauriSnapLayout.e2e.cjs
+      - name: Settings > Descall+ desktop features over the premium bridge
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+        run: node e2e/tauriPremium/tauriPremiumDesktop.e2e.cjs --dist=dist-tauri-e2e
+      - name: Every screen (idle, backgrounded, hidden)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_DIST: dist-tauri-e2e
+          DESCALL_E2E_SHOTS: ${{ runner.temp }}/tauri-e2e-shots/screens
+        run: node e2e/tauriScreens.e2e.cjs
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tauri-desktop-e2e-shots
+          path: ${{ runner.temp }}/tauri-e2e-shots
+          if-no-files-found: ignore
+
   selftests:
     runs-on: ubuntu-latest
     defaults:
