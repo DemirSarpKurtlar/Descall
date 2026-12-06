@@ -555,7 +555,7 @@ export default function ServerMembersPanel({
       onContextMenu={(e) => openMenu(e, m)}
     >
       <div className="member-avatar-wrap">
-        <Avatar name={m._name} size={36} user={m.user} />
+        <Avatar name={m._name} size={36} user={m.user} loading="lazy" />
         <StatusBadge status={m._status} />
       </div>
       <div className="member-meta">
