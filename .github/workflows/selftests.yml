@@ -138,6 +138,12 @@ jobs:
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/server-members-panel
         run: node e2e/serverMembersPanel.e2e.cjs --dist=dist-e2e
+      - name: Typing strip with photos e2e (desktop glass dark + light, classic, iPhone)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/typing-strip
+        run: node e2e/typingStrip.e2e.cjs --dist=dist-e2e
       - name: Community server in the reader's language e2e (pt-BR / en / tr, show original, admin editor; desktop + iPhone)
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
@@ -356,6 +362,9 @@ jobs:
           node src/styles/stickerPickerFit.selftest.mjs
           node src/styles/friendsInviteGap.selftest.mjs
           node src/lib/logoutPush.selftest.mjs
+          node backend/lib/typingUser.selftest.cjs
+          node src/lib/typingPeople.selftest.mjs
+          node backend/test/typingStopGate.integration.test.cjs
           node backend/test/logoutPushTokens.integration.test.cjs
           node backend/test/adminNotify.integration.test.cjs
           node src/components/admin/notify/adminNotifyModel.selftest.mjs
