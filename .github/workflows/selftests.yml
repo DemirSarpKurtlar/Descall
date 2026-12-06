@@ -338,6 +338,7 @@ jobs:
           node src/styles/glass-desktop/glass-desktop-scope.selftest.mjs
           node src/styles/glass-desktop/themeTint.selftest.mjs
           node src/styles/windowBar.selftest.mjs
+          node src/styles/adminWindowBar.selftest.mjs
           node src/styles/glass/glass-scope.selftest.mjs
           node src/lib/themeDocument.selftest.mjs
           node src/lib/casinoCommands.selftest.mjs

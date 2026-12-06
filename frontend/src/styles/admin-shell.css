@@ -433,3 +433,34 @@ html.tauri-app .adm-state * {
   -webkit-app-region: no-drag;
   app-region: no-drag;
 }
+
+/* Separate admin window (Electron and Tauri, html.adm-window): the title bar stays above the
+   panel's own dialogs, drawers and menus (portals on <body> at z 100000+), like the app title
+   bar (overlay.css --z-titlebar), so the window buttons and the drag strip keep working while
+   one is open; the dialogs used to cover it and the window could not be moved or closed.
+   position: fixed is always a stacking context, so the standalone panel is absolute over the
+   whole window here (same box) and the bar can rise above the portals; .adm-frame keeps the
+   panel's own z-indexes in one context, as .adm did before. A dialog dims the bar like the
+   app one; the dim is hidden at rest (an always-present layer once made the buttons dead). */
+html.adm-window .adm.is-standalone { position: absolute; }
+html.adm-window .adm.is-standalone > .adm-frame { isolation: isolate; }
+html.adm-window .adm.is-standalone > .adm-titlebar { z-index: var(--z-titlebar, 2147483000); }
+html.adm-window .adm.is-standalone > .adm-titlebar::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 -1px 0;
+  z-index: 1;
+  pointer-events: none;
+  background: var(--overlay-dim, rgba(6, 8, 14, 0.62));
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 160ms ease-out, visibility 0s linear 160ms;
+}
+html.adm-window:has(body > :is(.an-scrim, .alg-scrim, .alg-drawer-wrap, .admin-broadcast-backdrop, .adm-dmv-scrim, .dsr-scrim, .aer-scrim, .agm-scrim, .admin-user-analytics-overlay, .ulx-scrim, .lp-scrim, .anf-scrim, .prq-scrim, .sc-scrim, .asr-scrim, .sdk-drawer-scrim, .as2-scrim, .asx-scrim, .atk-scrim, .bad-scrim, .modal-backdrop, .g-alert-scrim)) .adm.is-standalone > .adm-titlebar::after {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 180ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  html.adm-window .adm.is-standalone > .adm-titlebar::after { transition: none; }
+}
