@@ -174,16 +174,18 @@ async function overlays(browser) {
   await ctx.close();
 }
 
-async function taken(browser) {
-  console.log('scenario: the shell could not register the command center shortcut');
-  const { ctx, page } = await open(browser, { ccTaken: true });
+async function taken(browser, late = false) {
+  console.log(`scenario: the shell could not register the command center shortcut${late ? ' (verified late: the answer comes from the resend)' : ''}`);
+  const { ctx, page } = await open(browser, late ? { ccTaken: true, verifyDelayMs: 1500 } : { ccTaken: true });
+  if (late) await sleep(3000);
   const calls = await premiumCalls(page);
-  check(calls.some(([ch, , r]) => ch === 'premium:command_center:hotkey' && r && r.ok === false), 'command_center:hotkey answered { ok: false }');
+  check(calls.some(([ch, , r]) => ch === 'premium:command_center:hotkey' && r && r.ok === false && r.error !== 'locked'), 'command_center:hotkey answered { ok: false }');
   await goCat(page, 'desktop_tools');
   await openCard(page, 'command_center');
   const hint = page.locator('[data-s="command_center.clash"]');
-  // The hint renders after the shell's { ok: false } reaches the panel state; on a busy
-  // runner that can land after openCard returns (release run 47698418823 counted 0).
+  // The hint renders after the shell's { ok: false } reaches the panel state. When the shell's
+  // membership check finishes after the first push (busy runner: release run 47698418823), that
+  // answer comes from the bridge's resend ("descall:premium:replayed"), not the first invoke.
   await hint.first().waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
   check(await hint.count() === 1, 'command center panel says the shortcut is not registered');
   const text = (await hint.count()) ? await hint.innerText() : '';
@@ -198,6 +200,7 @@ async function taken(browser) {
     if (!only || only === 'features') await features(browser);
     if (!only || only === 'clash') await clash(browser);
     if (!only || only === 'taken') await taken(browser);
+    if (!only || only === 'taken') await taken(browser, true);
     if (!only || only === 'overlays') await overlays(browser);
     if (!only || only === 'slow') await slow(browser);
   } finally { await browser.close(); }

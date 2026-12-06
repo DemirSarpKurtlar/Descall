@@ -130,6 +130,14 @@
   let pollUntil = 0;
   let pollDelay = 0;
 
+  // The renderer saw only the first "locked" answer of a replayed call; the real answer of the
+  // resend is announced on the window (the command center reads it to show "not registered").
+  function replayed(channel, args, result) {
+    try {
+      window.dispatchEvent(new CustomEvent("descall:premium:replayed", { detail: { channel, args, result } }));
+    } catch (_) { /* no DOM */ }
+  }
+
   async function poll() {
     pollTimer = 0;
     if (!pending.size) return;
@@ -143,7 +151,10 @@
       const args = latest.get(channel);
       try {
         const r = await invoke("premium_invoke", { channel, args });
-        if (!isLocked(r) && latest.get(channel) === args) pending.delete(channel);
+        if (!isLocked(r) && latest.get(channel) === args) {
+          pending.delete(channel);
+          replayed(channel, args, r);
+        }
       } catch (_) { pending.delete(channel); }
     }
     schedulePoll(false);
