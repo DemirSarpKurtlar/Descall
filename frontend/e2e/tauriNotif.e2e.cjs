@@ -33,6 +33,8 @@
  */
 
 const fs = require('fs');
+// CI runs on the system Chrome (no bundled Chromium is installed there).
+const CHROME = process.env.CHROME_PATH || '';
 const path = require('path');
 const http = require('http');
 
@@ -136,7 +138,7 @@ async function main() {
   }
   const b = await boot();
   const pw = require(process.env.PLAYWRIGHT_CORE || 'playwright');
-  const browser = await pw.chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage', '--lang=tr-TR'] });
+  const browser = await pw.chromium.launch({ ...(CHROME && fs.existsSync(CHROME) ? { executablePath: CHROME } : {}), headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage', '--lang=tr-TR'] });
   const problems = [];
   const check = (cond, msg) => { if (!cond) problems.push(msg); else log(`ok - ${msg}`); };
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1, locale: 'tr-TR', timezoneId: 'Europe/Istanbul', colorScheme: 'dark' });
