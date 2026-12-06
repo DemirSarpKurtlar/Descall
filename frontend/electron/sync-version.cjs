@@ -40,3 +40,28 @@ if (fs.existsSync(pbxproj)) {
     console.log(`[sync-version] ${pbxproj} MARKETING_VERSION → ${version}`);
   }
 }
+
+// Rust desktop app (Tauri): tauri-release.yml refuses a release whose tauri.conf.json, app
+// Cargo.toml or descall-setup Cargo.toml (and Cargo.lock) disagree with the requested version.
+const desktop = path.join(__dirname, "..", "..", "desktop");
+const rewrite = (file, fn) => {
+  let src;
+  try {
+    src = fs.readFileSync(file, "utf8");
+  } catch (err) {
+    if (err && err.code === "ENOENT") return; // no desktop/ tree in this checkout
+    throw err;
+  }
+  const next = fn(src);
+  if (next !== src) {
+    fs.writeFileSync(file, next, "utf8");
+    console.log(`[sync-version] ${file} → ${version}`);
+  }
+};
+rewrite(path.join(desktop, "app", "src-tauri", "tauri.conf.json"), (s) => s.replace(/("version":\s*")[^"]+(")/, `$1${version}$2`));
+for (const crate of [path.join(desktop, "app", "src-tauri", "Cargo.toml"), path.join(desktop, "crates", "descall-setup", "Cargo.toml")]) {
+  rewrite(crate, (s) => s.replace(/^(version\s*=\s*")[^"]+(")/m, `$1${version}$2`));
+}
+rewrite(path.join(desktop, "Cargo.lock"), (s) =>
+  s.replace(/(name = "(?:descall-desktop|descall-setup)"\nversion = ")[^"]+(")/g, `$1${version}$2`)
+);
