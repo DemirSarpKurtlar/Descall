@@ -98,6 +98,11 @@ assert.equal(model.deltaOf(null, T0), null);
   assert.deepEqual(model.deltaOf({ kind: "group", result: "exploded" }, T0).delta.maps.results, { other: 1 });
   assert.equal(model.deltaOf({ kind: "server", result: "ended", nsEngine: "raw-fallback" }, T0).delta.ns_bad_sessions, 1);
   assert.equal(model.deltaOf({ kind: "server", result: "ended", nsEngine: "rnnoise", nsEngineReason: "overload" }, T0).delta.ns_bad_sessions, 1);
+  // Dec 2026: an in-place step-down (dead / crashed worklet, swallowed speech) is a struggle too.
+  for (const why of ["dead", "processor-error", "silent"]) {
+    assert.equal(model.deltaOf({ kind: "server", result: "ended", nsEngine: "rnnoise", nsEngineReason: why }, T0).delta.ns_bad_sessions, 1, why);
+  }
+  assert.equal(model.deltaOf({ kind: "server", result: "ended", nsEngine: "gtcrn", nsEngineReason: "default" }, T0).delta.ns_bad_sessions, undefined);
 }
 
 // --- aggregator ---

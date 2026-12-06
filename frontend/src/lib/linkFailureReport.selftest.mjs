@@ -133,4 +133,47 @@ assert.equal(linkPlatformTag({ navigator: { userAgent: "Mozilla/5.0" } }), "web"
   assert.ok(!/linkReporterRef\.current\?\.report\("dm", pc, \{ trigger: "/.test(hook), "no report without the local log");
 }
 
+// Dec 2026: Chrome drops every candidate pair (and with them the
+// remote-candidate stats) once a connection failed, so a failed or timed out
+// mesh link always read remoteCands 0 and was reported as "no-remote-cands".
+// Measured in Chromium: a link with one remote candidate listed rr=1 pairs=1
+// until ~13 s, then rr=0 pairs=0 once it went "failed". Mesh links pass what
+// this side really added (meshRemoteIce) and gathered (meshIceReplay).
+{
+  const pruned = { localCands: 0, localRelay: 0, localSrflx: 0, remoteCands: 0, remoteRelay: 0 };
+  const gathered = { total: 5, host: 2, srflx: 1, prflx: 0, relay: 2 };
+  const remote = { total: 4, host: 2, srflx: 1, prflx: 0, relay: 1 };
+  assert.equal(classifyLinkFailure({ trigger: "failed", turnConfigured: true, counts: pruned }), "no-remote-cands", "stats alone: the old label");
+  assert.equal(classifyLinkFailure({ trigger: "failed", turnConfigured: true, counts: pruned, gathered, remote }), "ice-failed");
+  assert.equal(classifyLinkFailure({ trigger: "connect-timeout", turnConfigured: true, counts: pruned, gathered, remote }), "connect-timeout");
+  assert.equal(classifyLinkFailure({ trigger: "failed", turnConfigured: true, counts: pruned, gathered, remote: { ...remote, relay: 0 } }), "remote-no-relay");
+  assert.equal(classifyLinkFailure({ trigger: "failed", turnConfigured: true, counts: pruned, gathered: { ...gathered, relay: 0 }, remote }), "no-relay");
+  assert.equal(classifyLinkFailure({ trigger: "failed", turnConfigured: false, counts: pruned, gathered, remote }), "no-turn");
+  // Nothing of the other side reached the ICE agent: still "no-remote-cands".
+  const none = { total: 0, host: 0, srflx: 0, prflx: 0, relay: 0 };
+  assert.equal(classifyLinkFailure({ trigger: "connect-timeout", turnConfigured: true, counts: pruned, gathered, remote: none }), "no-remote-cands");
+
+  const sent = [];
+  const rep = createLinkFailureReporter({ send: (s) => sent.push(s), kind: "group", platform: () => "electron" });
+  const pc = { getStats: async () => stats([]), getConfiguration: () => ({ iceServers: [{ urls: "turn:t.example:3478" }] }) };
+  const r = await rep.report("peer", pc, { trigger: "failed", gathered, remote });
+  assert.equal(r.linkFail, "ice-failed");
+  assert.equal(r.remoteAdded, 4);
+  assert.equal(sanitizeCallTelemetry(r).remoteAdded, 4, "remoteAdded is whitelisted");
+  rep.reset();
+  const r2 = await rep.report("peer", pc, { trigger: "failed" });
+  assert.equal("remoteAdded" in r2, false, "left out without a tally");
+
+  // Both mesh hooks pass this side's evidence on every report.
+  const { readFileSync } = await import("node:fs");
+  for (const file of ["useGroupCall.js", "useServerVoice.js"]) {
+    const src = readFileSync(new URL(`../hooks/${file}`, import.meta.url), "utf8");
+    const calls = src.match(/linkReporterRef\.current\?\.report\([^;]*;/g) || [];
+    assert.ok(calls.length >= 2, `${file}: report sites found`);
+    for (const call of calls) assert.match(call, /\.\.\.linkEvidence\(/, `${file}: every report passes gathered + remote`);
+    assert.match(src, /gathered: meshIceLogRef\.current\?\.gathered\(/, `${file}: gathered from the mesh log`);
+    assert.match(src, /remote: remoteIceTallyRef\.current\?\.counts\(/, `${file}: remote from the tally`);
+  }
+}
+
 console.log("linkFailureReport.selftest ok");

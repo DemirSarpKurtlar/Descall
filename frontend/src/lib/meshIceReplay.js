@@ -74,6 +74,20 @@ export function createMeshIceLog({ makeLog = () => createLocalIceLog() } = {}) {
     return !isIceUp(pc);
   }
 
+  /**
+   * Candidate types this side gathered for the link's current ICE session
+   * (lib/localIceReplay.js `gathered`), for the link failure report. No log for
+   * this pc yet and gathering complete = nothing gathered at all (zeros); a log
+   * of another pc, or gathering still running = unknown (null).
+   */
+  function gathered(peerId, pc) {
+    if (peerId == null || !pc) return null;
+    const e = byPeer.get(String(peerId));
+    if (e && e.pc === pc) return e.log.gathered(pc);
+    if (!e && pc.iceGatheringState === "complete") return { total: 0, host: 0, srflx: 0, prflx: 0, relay: 0 };
+    return null;
+  }
+
   function drop(peerId) {
     if (peerId != null) byPeer.delete(String(peerId));
   }
@@ -82,5 +96,5 @@ export function createMeshIceLog({ makeLog = () => createLocalIceLog() } = {}) {
     byPeer.clear();
   }
 
-  return { add, replayPlan, takeMissed, drop, clear, size: () => byPeer.size };
+  return { add, replayPlan, takeMissed, gathered, drop, clear, size: () => byPeer.size };
 }

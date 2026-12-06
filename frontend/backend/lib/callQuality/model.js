@@ -58,6 +58,9 @@ const TOKEN_RE = /^[a-z][a-z_-]{0,31}$/;
 const MAX_MAP_KEYS = 24;
 // lib/noiseSuppression.js steps the engine down after 4 underruns in 10 s.
 const NS_BAD_UNDERRUNS = 4;
+// Engine changes that mean the suppressor struggled (src/lib/noiseSuppression.js
+// engineReason): render overload, a dead / crashed worklet, speech swallowed.
+const NS_BAD_REASONS = Object.freeze(["overload", "dead", "processor-error", "silent"]);
 // A failed DM setup (lib/callDiag.js): kept here so the model stays pure.
 const DM_FAILED_RESULTS = new Set(["connect-timeout", "lost", "auth", "pc", "remote-sdp", "answer", "local-sdp", "no-audio"]);
 
@@ -193,7 +196,7 @@ function deltaOf(summary, nowMs) {
     add("ns_sessions");
     const under = nonNeg(summary.nsUnderruns);
     if (under) add("ns_underruns", under);
-    if (under >= NS_BAD_UNDERRUNS || summary.nsEngineReason === "overload" || summary.nsEngine === "raw-fallback") add("ns_bad_sessions");
+    if (under >= NS_BAD_UNDERRUNS || NS_BAD_REASONS.includes(summary.nsEngineReason) || summary.nsEngine === "raw-fallback") add("ns_bad_sessions");
     if (typeof summary.nsEngine === "string") addMap("ns_engines", token(summary.nsEngine, NS_ENGINES));
   }
   if (summary.rttMs != null) {

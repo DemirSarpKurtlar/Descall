@@ -11,6 +11,11 @@ export function isPolitePeer(localUserId, remoteUserId) {
 
 /**
  * Apply a remote SDP offer, resolving glare when we also have a local offer in flight.
+ * `rolledBack`: our own offer gave way (rolled back, or superseded while it was
+ * still being created): the caller sends what it carried again after answering.
+ * Only "have-local-offer" can be rolled back: while we are still inside
+ * createOffer the pc is "stable", and a rollback there throws (Dec 2026: the
+ * whole apply rejected and the other side never got an answer).
  * @returns {{ accepted: boolean, rolledBack: boolean }}
  */
 export async function applyRemoteOffer(pc, offer, { polite, makingOffer }) {
@@ -21,19 +26,24 @@ export async function applyRemoteOffer(pc, offer, { polite, makingOffer }) {
       ? offer
       : new RTCSessionDescription(offer);
 
-  const collision =
-    Boolean(makingOffer) || pc.signalingState !== "stable";
+  const state = pc.signalingState;
+  const collision = Boolean(makingOffer) || state !== "stable";
 
   if (collision) {
     if (!polite) {
       // Impolite peer keeps its own offer; remote side will roll back / answer later.
       return { accepted: false, rolledBack: false };
     }
+    if (state === "stable") {
+      // Our offer is not set yet: take theirs; ours then fails to commit.
+      await pc.setRemoteDescription(desc);
+      return { accepted: true, rolledBack: Boolean(makingOffer) };
+    }
     await Promise.all([
       pc.setLocalDescription({ type: "rollback" }),
       pc.setRemoteDescription(desc),
     ]);
-    return { accepted: true, rolledBack: true };
+    return { accepted: true, rolledBack: state === "have-local-offer" || Boolean(makingOffer) };
   }
 
   await pc.setRemoteDescription(desc);

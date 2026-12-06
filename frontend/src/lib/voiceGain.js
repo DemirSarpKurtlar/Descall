@@ -36,7 +36,19 @@
  * never pass a level above 0 while deafened, so a positive level may lift a
  * mute this module set; playbackMutesElement(el) tells the DM keeper not to
  * unmute such an element. Desktop, Android, Electron and Tauri keep the
- * element volume path unchanged.
+ * element volume path for 0-100 %.
+ *
+ * Boost on Chromium (codec audit, Dec 2026, "ses kalitesi çok kötü"): every
+ * call voice is a MediaStream srcObject, and Chromium (Electron, Chrome,
+ * WebView2, Android WebView) gives createMediaElementSource on such an element
+ * no audio: measured with e2e/voice-codec/boost.html, the graph carried silence
+ * (peak 0.000 vs 0.457 through createMediaStreamSource) in the headless shell,
+ * full Chromium and Chrome 158. A friend set to 101-200 % never got louder (and
+ * each boosted friend kept an AudioContext running on silence). A MediaStream
+ * element above 100 % now uses the same stream graph as the iPhone (shared
+ * context, element muted only while the graph plays); at 100 % or less it goes
+ * back to plain element volume and the graph is dropped. Elements with a URL
+ * source keep createMediaElementSource.
  */
 
 import { registerSinkContext, registerSinkElement } from "./callAudioDevices.js";
@@ -65,7 +77,7 @@ function followMaster() {
   });
 }
 
-/** Elements whose `muted` this module set (volume-locked platforms only). */
+/** Elements whose `muted` this module set (volume-locked platforms, stream boosts). */
 const ownedMute = new WeakSet();
 let lockedOverride = null;
 
@@ -135,6 +147,7 @@ export function applyPlaybackGain(el, gain) {
 function setElementLevel(el, level) {
   if (playbackVolumeLocked()) return applyLockedGain(el, level);
   const existing = graphs.get(el);
+  if (existing?.mode === "stream" || (!existing && isStreamElement(el))) return applyStreamBoost(el, level, existing);
   if (!existing && level <= 1) {
     el.volume = level;
     return level;
@@ -177,6 +190,46 @@ function setElementLevel(el, level) {
     graph.ctx.resume().catch(() => {});
   }
   return level;
+}
+
+/** The element plays a MediaStream (every call / voice / screen-audio element). */
+function isStreamElement(el) {
+  return Boolean(el?.srcObject && typeof el.srcObject.getAudioTracks === "function");
+}
+
+/**
+ * Volume settable (Chromium, Firefox, macOS WebKit), MediaStream element:
+ * element volume up to 100 %, the shared stream graph above it.
+ */
+function applyStreamBoost(el, level, existing) {
+  if (level <= 1) {
+    if (existing) dropGraph(el, existing);
+    el.volume = level;
+    return level;
+  }
+  el.volume = 1;
+  let graph = existing;
+  if (!graph) {
+    graph = buildLockedGraph(el);
+    if (!graph) return 1; // no Web Audio: 100 % is the most the element can do
+    graphs.set(el, graph);
+  }
+  graph.level = level;
+  graph.gain.gain.value = level;
+  syncStreamSource(el, graph);
+  if (graph.ctx.state === "suspended") {
+    const p = graph.ctx.resume?.();
+    if (p && typeof p.catch === "function") p.catch(() => {});
+  }
+  refreshLockedMute(el, graph);
+  return level;
+}
+
+/** Back to the element's own output: graph nodes gone, our mute lifted. */
+function dropGraph(el, graph) {
+  graphs.delete(el);
+  try { graph.unregister?.(); } catch { /* ignore */ }
+  setOwnedMute(el, false);
 }
 
 // ── Volume-locked platforms (iOS / iPadOS WebKit) ──────────────────────────
@@ -258,8 +311,8 @@ function syncStreamSource(el, graph, force = false) {
 
 /**
  * One AudioContext for every lowered / boosted voice on a volume-locked
- * platform (a phone in a busy voice room would otherwise run one audio render
- * unit per friend). It exists only while one of them does: the last
+ * platform, and for every boosted MediaStream voice elsewhere (a busy voice
+ * room would otherwise run one audio render unit per friend). It exists only while one of them does: the last
  * releasePlaybackGain closes it, so nothing stays awake after the session.
  */
 const shared = { ctx: null, members: new Map(), wasRunning: false, unregister: null };

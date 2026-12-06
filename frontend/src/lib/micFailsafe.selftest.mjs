@@ -83,7 +83,7 @@ assert.ok(acquire.indexOf("primeNoiseSuppressionContext()") > -1 && acquire.inde
 assert.match(src, /if \(!\(await resumeContext\(ctx, 400\)\)\)[\s\S]{0,300}return rawStream;/, "a context that does not run → raw mic");
 assert.match(src, /addEventListener\?\.\("statechange"/, "statechange handler");
 assert.match(src, /getLivePeerConnections\(\)/, "fallback reaches every live sender");
-assert.doesNotMatch(src.slice(src.indexOf("async function ensureContext"), src.indexOf("function buildDspFallback")), /catch \{\s*\/\* ignore \*\/\s*\}/, "resume failure no longer swallowed");
+assert.doesNotMatch(src.slice(src.indexOf("async function ensureContext"), src.indexOf("const SUPPRESSORS = {")), /catch \{\s*\/\* ignore \*\/\s*\}/, "resume failure no longer swallowed");
 
 // Noise gate safe for quiet mics.
 const { gateSettings } = await import("./voiceProfile.js");
@@ -187,3 +187,139 @@ console.log("micFailsafe.selftest ok");
   assert.equal(wd.underruns, before);
 }
 console.log("micFailsafe.selftest underrun events ok");
+
+// Dec 2026: raw-fallback ended 9 of 22 noise-suppressed sessions. The watchdog
+// read one 21 ms snapshot per 250 ms tick, so key presses / clicks / a fan
+// switching on counted as "speech swallowed" (a healthy suppressor removes
+// them 60-70 dB). Offline, real GTCRN chain (e2e/voice-crackle/quiet.mjs):
+// typing without talking → processed-silent at 19 s before, quiet now; real
+// speech at -26..-54 dBFS passes (median -0.6 dB at -48 dBFS).
+{
+  const { frameLevels, speechLikeTick, stepDownEngine, DEAD_MS, DEAD_OUT_MAX, DEAD_IN_MIN } = await import("./micFailsafe.js");
+  // frameLevels: 20 ms frames, tail dropped, a short buffer = one level.
+  const buf = new Float32Array(960 * 3 + 10);
+  buf.fill(0.5, 960, 1920);
+  assert.deepEqual(frameLevels(buf, 960).map((x) => +x.toFixed(3)), [0, 0.5, 0]);
+  assert.equal(frameLevels(new Float32Array([0.5, -0.5]), 960).length, 1);
+  assert.deepEqual(frameLevels(null), []);
+
+  const FR = 17; // 20 ms frames per meter read (16384 samples at 48 kHz)
+  const quietRoom = 0.0003; // -70 dBFS
+  const clickTick = () => Array.from({ length: FR }, (_, i) => (i === 7 ? 0.03 : quietRoom));
+  const flatNoise = (lvl) => Array.from({ length: FR }, (_, i) => lvl * (1 + 0.05 * Math.sin(i)));
+  const speechTick = (lvl) => Array.from({ length: FR }, (_, i) => lvl * (0.25 + 0.75 * Math.abs(Math.sin(i * 0.7))));
+
+  // speechLikeTick: a click (1 of 17 frames) is not speech, a flat new noise
+  // is not speech, a syllable pattern is; a single number keeps the old rule.
+  assert.equal(speechLikeTick(clickTick(), quietRoom), false, "a click is not speech");
+  assert.equal(speechLikeTick(flatNoise(0.01), quietRoom), false, "a fan / vacuum that just switched on is flat");
+  assert.equal(speechLikeTick(speechTick(0.004), quietRoom), true, "quiet speech (-48 dBFS) is speech");
+  assert.equal(speechLikeTick(speechTick(0.004), 0.004), false, "under its own floor: not speech");
+  assert.equal(speechLikeTick(0.02, 0.001), true, "single level: 3.7.28 rule");
+  assert.equal(speechLikeTick(0.0002, 0), false, "single level under the absolute floor");
+
+  const driveFrames = (opts, ticks) => {
+    let t = 0;
+    const reasons = [];
+    const dead = [];
+    const wd = createSilenceWatchdog({
+      now: () => t,
+      onFallback: (x) => { reasons.push(x); return opts.keep ? opts.keep(x) : undefined; },
+      onStageDead: (x) => dead.push(x),
+      setTimer: () => 1,
+      clearTimer: () => {},
+      ...opts,
+    });
+    for (let i = 0; i < ticks; i += 1) { t += TICK_MS; wd.step(); }
+    return { reasons, dead, wd };
+  };
+  // A minute of typing while silent, every click removed by the suppressor → never.
+  let q = driveFrames({ readRaw: clickTick, readOut: () => Array(FR).fill(1e-7) }, 240);
+  assert.deepEqual(q.reasons, [], "typing without talking never swaps the mic");
+  // The same clicks seen as one snapshot each (the pre-Dec-2026 meter) counted.
+  q = drive({ readRaw: () => 0.03, readOut: () => 1e-7 }, 240);
+  assert.deepEqual(q.reasons, ["processed-silent"], "a snapshot that caught a click counted as speech");
+  // The meter starts empty (zeros for the first reads): those frames never pull
+  // the floor down, so a -70 dBFS room + key clicks right after start is not
+  // speech either (live harness, Chromium: GTCRN stepped down with nobody talking).
+  {
+    const roomClicks = () => Array.from({ length: FR }, (_, i) => (i === 3 || i === 11 ? 0.0033 : 0.00031 * (1 + 0.04 * Math.sin(i * 2.1))));
+    let k = 0;
+    q = driveFrames({ readRaw: () => (k++ < 2 ? Array(FR).fill(0) : roomClicks()), readOut: () => Array(FR).fill(2e-6) }, 240);
+    assert.deepEqual(q.reasons, [], "startup zeros + quiet room + clicks never read as swallowed speech");
+    assert.ok(q.wd.last().floor > 0.0002, "floor = the room, not the empty meter");
+  }
+  // A fan switching on (flat, 30 dB over the room) removed by the suppressor → never.
+  q = driveFrames({ readRaw: () => flatNoise(0.01), readOut: () => Array(FR).fill(1e-6) }, 240);
+  assert.deepEqual(q.reasons, []);
+  // Quiet speech really swallowed → processed-silent after the window.
+  q = driveFrames({ readRaw: () => speechTick(0.004), readOut: () => Array(FR).fill(0) }, n(SILENCE_WINDOW_MS) + 2);
+  assert.deepEqual(q.reasons, ["processed-silent"]);
+  // Quiet speech passing (suppressor -1 dB) → never.
+  q = driveFrames({ readRaw: () => speechTick(0.004), readOut: () => speechTick(0.0036) }, 240);
+  assert.deepEqual(q.reasons, []);
+  // onFallback true = fixed in place (stepped down): keeps watching, can fire again.
+  q = driveFrames({ readRaw: () => speechTick(0.004), readOut: () => Array(FR).fill(0), keep: () => true }, 3 * n(SILENCE_WINDOW_MS));
+  assert.ok(q.reasons.length >= 2 && !q.wd.fired, "stepped down in place, still watching");
+  // Anything else = given up: once, then stopped.
+  q = driveFrames({ readRaw: () => speechTick(0.004), readOut: () => Array(FR).fill(0), keep: () => false }, 3 * n(SILENCE_WINDOW_MS));
+  assert.deepEqual(q.reasons, ["processed-silent"]);
+  assert.ok(q.wd.fired);
+
+  // Dead stage: exact-zero output while fed, judged only after the worklet warm-up.
+  const stage = (inRms, outRms) => () => [{ name: "suppressor", inRms, outRms }];
+  const warmTicks = Math.ceil(WARMUP_MS / TICK_MS);
+  const deadTicks = Math.ceil(DEAD_MS / TICK_MS);
+  const roomOnly = { readRaw: () => 0.0005, readOut: () => 0 };
+  q = driveFrames({ ...roomOnly, readStages: stage(0.004, 0) }, warmTicks + deadTicks - 1);
+  assert.deepEqual(q.dead, [], "no verdict during the worklet warm-up (WASM still compiling)");
+  q = driveFrames({ ...roomOnly, readStages: stage(0.004, 0) }, warmTicks + deadTicks + 1);
+  assert.deepEqual(q.dead, ["suppressor"], "dead suppressor found 1 s after the warm-up, no talking needed");
+  assert.deepEqual(q.reasons, [], "the room alone never reads as swallowed speech");
+  // One verdict per swap: a new warm-up starts after it.
+  q = driveFrames({ ...roomOnly, readStages: stage(0.004, 0) }, warmTicks + deadTicks + 3);
+  assert.deepEqual(q.dead, ["suppressor"]);
+  // A live suppressor leaves room noise far down, never exact zero (-110 dBFS in → ~-137 out).
+  assert.ok(1.4e-7 > DEAD_OUT_MAX);
+  q = driveFrames({ ...roomOnly, readStages: stage(0.004, 1.4e-7) }, 200);
+  assert.deepEqual(q.dead, [], "deep suppression is not death");
+  // No input (digital silence, unplugged) → no verdict.
+  assert.ok(0.000003 < DEAD_IN_MIN);
+  q = driveFrames({ ...roomOnly, readStages: stage(0.000003, 0) }, 200);
+  assert.deepEqual(q.dead, []);
+  // Muted → never.
+  q = driveFrames({ readRaw: () => 0.01, readOut: () => 0, isEnabled: () => false, readStages: stage(0.01, 0) }, 200);
+  assert.deepEqual(q.dead, []);
+  assert.deepEqual(q.reasons, []);
+  // rearm() (a stage was swapped) restarts the warm-up.
+  {
+    let t = 0;
+    const dead = [];
+    const wd = createSilenceWatchdog({ now: () => t, ...roomOnly, readStages: stage(0.004, 0), onStageDead: (x) => dead.push(x), setTimer: () => 1, clearTimer: () => {} });
+    for (let i = 0; i < warmTicks + deadTicks - 1; i += 1) { t += TICK_MS; wd.step(); }
+    wd.rearm();
+    for (let i = 0; i < warmTicks + deadTicks - 1; i += 1) { t += TICK_MS; wd.step(); }
+    assert.deepEqual(dead, [], "rearm restarts the warm-up");
+  }
+
+  // Ladder: dead / overload / processorerror walk GTCRN → RNNoise → DSP in
+  // place; swallowed speech gets one in-place step, then the raw mic.
+  assert.equal(stepDownEngine("gtcrn", "dead"), "rnnoise");
+  assert.equal(stepDownEngine("rnnoise", "dead"), "dsp");
+  assert.equal(stepDownEngine("speex", "overload"), "dsp");
+  assert.equal(stepDownEngine("rnnoise", "processor-error"), "dsp");
+  assert.equal(stepDownEngine("dsp", "dead"), null);
+  assert.equal(stepDownEngine("gtcrn", "processed-silent"), "rnnoise");
+  assert.equal(stepDownEngine("rnnoise", "processed-silent"), null);
+
+  // Wiring in noiseSuppression.js.
+  assert.match(src, /addEventListener\("processorerror"/, "processorerror is handled at once");
+  assert.match(src, /readStages: \(\) => stageLevels\(session\)/, "dead-stage check wired");
+  assert.match(src, /fftSize = METER_SAMPLES/, "meters read the whole tick, not a 21 ms snapshot");
+  assert.match(src, /linkVoiceChain\(graph\)/, "the live chain is wired by voiceChain.js (same code as the harness)");
+  const verdict = src.slice(src.indexOf("function onWatchdogFallback"), src.indexOf("export async function fallbackToRawMic"));
+  assert.ok(verdict.includes("downgradeEngine") && verdict.indexOf("downgradeEngine") < verdict.indexOf("fallbackToRawMic"), "steps down in place before the raw mic");
+  const fb2 = src.slice(src.indexOf("export async function fallbackToRawMic"), src.indexOf("async function reacquireProcessedRawTrack"));
+  assert.ok(fb2.indexOf("rawTrack: oldRaw") > -1 && fb2.indexOf("rawTrack: oldRaw") < fb2.indexOf("reacquireProcessedRawTrack(oldRaw)"), "the held capture goes out before the slow re-capture");
+  console.log("micFailsafe.selftest Dec 2026 (clicks, dead stages, ladder) ok");
+}

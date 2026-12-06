@@ -15,6 +15,7 @@ import { isNativeAndroid } from "../lib/platform";
 import { useVoiceDiagSnapshot } from "./useVoiceDiagSnapshot";
 import { subscribeNetworkChange } from "../lib/networkChange";
 import { createPeerConnection, attachLocalTracks, safeClosePeer, commitLocalDescription } from "../lib/webrtcPeerFactory";
+import { applyRemoteOffer } from "../lib/webrtcNegotiation";
 import { applyPlaybackGain, releasePlaybackGain } from "../lib/voiceGain";
 import { onVoiceWake, playVoiceElement } from "../lib/voicePlayback";
 import { installCriticalTimers } from "../lib/workerTimers";
@@ -104,6 +105,7 @@ import { createLinkFailureReporter, linkPlatformTag } from "../lib/linkFailureRe
 import { getLastVoiceDiagnostics } from "../lib/voiceDiagnostics";
 import { voiceQualityFields } from "../lib/voiceQualityTelemetry";
 import { createMeshIceLog } from "../lib/meshIceReplay";
+import { createRemoteIceTally, flushPendingIce } from "../lib/meshRemoteIce";
 import {
   mergeRejoinRoster,
   isNewRemoteSession,
@@ -194,6 +196,15 @@ export function useServerVoice(socket) {
   // Own candidates per link, re-sent after a socket outage (lib/meshIceReplay.js).
   const meshIceLogRef = useRef(null);
   if (!meshIceLogRef.current) meshIceLogRef.current = createMeshIceLog();
+  // The other side's candidates each link really added (lib/meshRemoteIce.js):
+  // getStats() forgets them once a link failed, the failure report must not.
+  const remoteIceTallyRef = useRef(null);
+  if (!remoteIceTallyRef.current) remoteIceTallyRef.current = createRemoteIceTally();
+  /** Both sides' candidates of a link, for the failure report (counts only). */
+  const linkEvidence = (userId, pc) => ({
+    gathered: meshIceLogRef.current?.gathered(userId, pc) ?? null,
+    remote: remoteIceTallyRef.current?.counts(userId, pc) ?? null,
+  });
   // Roster members without a link: when we first saw them (lib/meshLinkWatchdog.js).
   const missingLinkSinceRef = useRef(new Map());
   // calls-02: voice diagnostic snapshot for feedback (useVoiceDiagSnapshot.js).
@@ -373,7 +384,7 @@ export function useServerVoice(socket) {
       const now = Date.now();
       for (const [userId, peer] of [...pcMapRef.current.entries()]) {
         const pc = peer?.pc;
-        if (!pc) continue;
+        if (!pc || peer.makingOffer) continue;
         const polite = isPoliteSide(myIdRef.current, userId);
         const decision = linkWatchdogDecision({
           signalingState: pc.signalingState,
@@ -401,7 +412,7 @@ export function useServerVoice(socket) {
           })();
           continue;
         }
-        void linkReporterRef.current?.report(userId, pc, { trigger: decision.reason, since: peer.createdAt ?? null });
+        void linkReporterRef.current?.report(userId, pc, { trigger: decision.reason, since: peer.createdAt ?? null, ...linkEvidence(userId, pc) });
         recoverPeerRef.current?.(userId, "watchdog");
       }
       if (!localStreamRef.current) return;
@@ -817,6 +828,7 @@ export function useServerVoice(socket) {
     pcMapRef.current.delete(userId);
     earlyIceRef.current?.drop(userId);
     meshIceLogRef.current?.drop(userId);
+    remoteIceTallyRef.current?.drop(userId);
     if (remoteStreamMapRef.current.has(userId)) {
       remoteStreamMapRef.current.delete(userId);
       setRemoteStreamsVersion((v) => v + 1);
@@ -1246,19 +1258,18 @@ export function useServerVoice(socket) {
     setConnecting(false);
   }, [cleanupPeer, disconnectLiveKit, emitVoiceLeave, removeUserFromVoiceStates]);
 
+  // Candidates parked before the remote description was set, plus the early
+  // buffer. Refused ones stay parked for the next description (an ICE restart
+  // offer still being applied) instead of being dropped (lib/meshRemoteIce.js).
   const flushIce = async (pc, userId) => {
     const peer = pcMapRef.current.get(userId);
-    if (!peer) return;
+    if (!peer || peer.pc !== pc) return;
     const early = earlyIceRef.current?.take(userId) || [];
-    const list = [...(peer.pendingIce || []), ...early];
-    peer.pendingIce = [];
-    for (const c of list) {
-      try {
-        await pc.addIceCandidate(new RTCIceCandidate(c));
-      } catch {
-        /* a candidate of an older ICE session */
-      }
-    }
+    if (early.length) peer.pendingIce = [...(peer.pendingIce || []), ...early];
+    await flushPendingIce(pc, peer, {
+      makeCandidate: (candidate) => new RTCIceCandidate(candidate),
+      onAdded: (candidate) => remoteIceTallyRef.current?.added(userId, pc, candidate),
+    });
   };
 
   const setupPc = useCallback(
@@ -1406,6 +1417,8 @@ export function useServerVoice(socket) {
       if (peerData.pc.signalingState !== "stable") return;
       const channelId = activeChannelIdRef.current;
       if (!channelId) return;
+      // Glare detection (onOffer): our offer is being made, the pc still reads "stable".
+      peerData.makingOffer = true;
       try {
         const offer = await peerData.pc.createOffer();
         await commitLocalDescription(peerData.pc, offer);
@@ -1427,6 +1440,8 @@ export function useServerVoice(socket) {
         });
       } catch (err) {
         console.warn("[ServerVoice] renegotiate failed:", err);
+      } finally {
+        peerData.makingOffer = false;
       }
     },
     []
@@ -1452,6 +1467,8 @@ export function useServerVoice(socket) {
         }
         return [...prev, { ...user, hasAudio: true }];
       });
+      // Glare detection (onOffer): our offer is being made, the pc still reads "stable".
+      peer.makingOffer = true;
       try {
         const offer = await pc.createOffer();
         await commitLocalDescription(pc, offer);
@@ -1466,8 +1483,16 @@ export function useServerVoice(socket) {
           ...(screen ? { screen } : {}),
         });
       } catch (err) {
-        console.warn("[ServerVoice] offer failed:", err);
-        cleanupPeer(user.id);
+        // The peer's offer won the race (polite side): this pc now carries their
+        // offer and our answer. Closing it here left them waiting for an answer
+        // that never came (Dec 2026, answer-timeout). Only a link nobody else
+        // uses is dropped.
+        if (pcMapRef.current.get(user.id) === peer && !pc.remoteDescription) {
+          console.warn("[ServerVoice] offer failed:", err);
+          cleanupPeer(user.id);
+        }
+      } finally {
+        peer.makingOffer = false;
       }
     },
     [cleanupPeer, setupPc]
@@ -1614,7 +1639,7 @@ export function useServerVoice(socket) {
       if (state !== "disconnected" && state !== "failed") return;
       if (state === "failed") {
         linkStatsRef.current.pcFailed += 1;
-        void linkReporterRef.current?.report(userId, peer.pc, { trigger: "failed", since: peer.troubleSince ?? peer.createdAt ?? null });
+        void linkReporterRef.current?.report(userId, peer.pc, { trigger: "failed", since: peer.troubleSince ?? peer.createdAt ?? null, ...linkEvidence(userId, peer.pc) });
       }
       if (peer.troubleSince == null) {
         peer.troubleSince = Date.now();
@@ -1773,6 +1798,7 @@ export function useServerVoice(socket) {
         if (!stillJoining()) return;
         earlyIceRef.current?.clear();
         meshIceLogRef.current?.clear();
+        remoteIceTallyRef.current?.clear();
         missingLinkSinceRef.current.clear();
         linkReporterRef.current?.reset();
         socket.emit("server:voice:join", { serverId, channelId: channel.id });
@@ -3015,15 +3041,13 @@ export function useServerVoice(socket) {
         cleanupPeer(fromUserId);
         peer = null;
       }
-      // Glare (both sides restarted at once): the polite side rolls back its own
-      // offer, the impolite side keeps its offer and ignores this one.
-      if (peer && peer.pc.signalingState === "have-local-offer") {
+      // Glare (both sides offered at once, also while our offer is still being
+      // created): the impolite side keeps its offer and ignores this one, the
+      // polite side takes it (rolling its own back when it was already set).
+      // Only "have-local-offer" used to count, so an offer racing our createOffer
+      // was answered and then our own offer failed (Dec 2026, answer-timeout).
+      if (peer && (peer.makingOffer || peer.pc.signalingState === "have-local-offer")) {
         if (!isPoliteSide(myIdRef.current, fromUserId)) return;
-        try {
-          await peer.pc.setLocalDescription({ type: "rollback" });
-        } catch {
-          /* engines without rollback: setRemoteDescription below rolls back implicitly */
-        }
       }
       if (!peer) {
         // Synchronous on purpose (candidates right behind this offer must find the pc);
@@ -3059,7 +3083,11 @@ export function useServerVoice(socket) {
         return [...prev, created.isScreenSharing ? adoptLateScreenShare(created) : created];
       });
       try {
-        await peer.pc.setRemoteDescription(new RTCSessionDescription(offer));
+        const { accepted } = await applyRemoteOffer(peer.pc, offer, {
+          polite: isPoliteSide(myIdRef.current, fromUserId),
+          makingOffer: Boolean(peer.makingOffer),
+        });
+        if (!accepted) return;
         await flushIce(peer.pc, fromUserId);
         const answer = await peer.pc.createAnswer();
         await commitLocalDescription(peer.pc, answer);
@@ -3100,6 +3128,7 @@ export function useServerVoice(socket) {
       }
       try {
         await peer.pc.addIceCandidate(new RTCIceCandidate(candidate));
+        remoteIceTallyRef.current?.added(fromUserId, peer.pc, candidate);
       } catch {
         // Refused now (it belongs to the ICE session of an offer still being
         // applied, e.g. during a glare rollback): retried with the next description.

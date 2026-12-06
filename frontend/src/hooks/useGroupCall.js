@@ -42,6 +42,7 @@ import { createLinkFailureReporter, linkPlatformTag } from "../lib/linkFailureRe
 import { getLastVoiceDiagnostics } from "../lib/voiceDiagnostics";
 import { voiceQualityFields } from "../lib/voiceQualityTelemetry";
 import { createMeshIceLog } from "../lib/meshIceReplay";
+import { createRemoteIceTally, flushPendingIce } from "../lib/meshRemoteIce";
 import { planGroupResume, RESUME_ANSWER_WAIT_MS } from "../lib/groupCallResume";
 import { useVoiceDiagSnapshot } from "./useVoiceDiagSnapshot";
 import { createPeerConnection, attachLocalTracks, safeClosePeer, commitLocalDescription } from "../lib/webrtcPeerFactory";
@@ -179,6 +180,15 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
   // Own candidates per link, re-sent after a socket outage (lib/meshIceReplay.js).
   const meshIceLogRef = useRef(null);
   if (!meshIceLogRef.current) meshIceLogRef.current = createMeshIceLog();
+  // The other side's candidates each link really added (lib/meshRemoteIce.js):
+  // getStats() forgets them once a link failed, the failure report must not.
+  const remoteIceTallyRef = useRef(null);
+  if (!remoteIceTallyRef.current) remoteIceTallyRef.current = createRemoteIceTally();
+  /** Both sides' candidates of a link, for the failure report (counts only). */
+  const linkEvidence = (userId, pc) => ({
+    gathered: meshIceLogRef.current?.gathered(userId, pc) ?? null,
+    remote: remoteIceTallyRef.current?.counts(userId, pc) ?? null,
+  });
   const [activeCallBanner, setActiveCallBanner] = useState(null); // { groupId, initiatorId, initiatorUsername, callType, participantCount }
   const [callSummaries, setCallSummaries] = useState({}); // groupId -> summary[]
   // Audio device selection states
@@ -488,6 +498,7 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
         safeClosePeer(peerData.pc);
       });
       pcMapRef.current.clear();
+      remoteIceTallyRef.current?.clear();
       
       // Clear remote streams
       remoteStreamsRef.current.forEach(stream => {
@@ -579,6 +590,7 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
       safeClosePeer(peerData.pc);
     });
     pcMapRef.current.clear();
+    remoteIceTallyRef.current?.clear();
 
     if (localStreamRef.current) {
       localStreamRef.current.getTracks().forEach((t) => t.stop());
@@ -977,7 +989,7 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
       if (pc.connectionState === "connected") linkReporterRef.current?.connected(userId);
       else if (pc.connectionState === "failed" || pc.iceConnectionState === "failed") {
         const current = pcMapRef.current.get(userId);
-        if (current?.pc === pc) void linkReporterRef.current?.report(userId, pc, { trigger: "failed", since: current.negotiatedAt ?? null });
+        if (current?.pc === pc) void linkReporterRef.current?.report(userId, pc, { trigger: "failed", since: current.negotiatedAt ?? null, ...linkEvidence(userId, pc) });
       }
       if (pc.connectionState === "closed") {
         recovery.dispose();
@@ -1031,7 +1043,7 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
           continue;
         }
         if (peerData.recovery?.stalled()) {
-          void linkReporterRef.current?.report(userId, pc, { trigger: decision.reason, since: peerData.negotiatedAt ?? null });
+          void linkReporterRef.current?.report(userId, pc, { trigger: decision.reason, since: peerData.negotiatedAt ?? null, ...linkEvidence(userId, pc) });
         }
       }
     }, WATCHDOG_TICK_MS);
@@ -1085,28 +1097,16 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
     };
   }, [isInCall, socket]);
 
+  // Candidates parked before the remote description was set. Also the ones
+  // parked while this runs: the old loop replaced the list with its refusals
+  // and lost them (lib/meshRemoteIce.js).
   const flushIce = async (pc, userId) => {
     const peerData = pcMapRef.current.get(userId);
-    if (!peerData || !peerData.pendingIce?.length) return;
-    
-    
-    const failedCandidates = [];
-    
-    for (const candidate of peerData.pendingIce) {
-      try {
-        await pc.addIceCandidate(new RTCIceCandidate(candidate));
-      } catch (err) {
-        failedCandidates.push(candidate);
-      }
-    }
-    
-    // Keep failed candidates if connection still viable
-    peerData.pendingIce = failedCandidates;
-    
-    // Clear if connection failed
-    if (failedCandidates.length > 0 && pc.connectionState === 'failed') {
-      peerData.pendingIce = [];
-    }
+    if (!peerData || peerData.pc !== pc) return;
+    await flushPendingIce(pc, peerData, {
+      makeCandidate: (candidate) => new RTCIceCandidate(candidate),
+      onAdded: (candidate) => remoteIceTallyRef.current?.added(userId, pc, candidate),
+    });
   };
 
   const startGroupCall = useCallback(async (groupId, type, memberIds = [], options = {}) => {
@@ -1907,6 +1907,7 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
         }
 
         peerData.offering = true;
+        peerData.makingOffer = true;
         try {
           const offer = await pc.createOffer();
           await commitLocalDescription(pc, offer);
@@ -1923,6 +1924,7 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
             ...(screen ? { screen } : {}),
           });
         } finally {
+          peerData.makingOffer = false;
           peerData.offering = false;
         }
 
@@ -2171,6 +2173,12 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
           return;
         }
 
+        // Candidates that arrived while the offer was being applied were parked
+        // (no remote description yet). A joiner's links are pre-created, so every
+        // offer from the people already in the call takes this path; without the
+        // flush the joiner never had their candidates (Dec 2026, no-remote-cands).
+        await flushIce(peerData.pc, fromUserId);
+
         const answer = await peerData.pc.createAnswer();
         await commitLocalDescription(peerData.pc, answer);
         
@@ -2240,6 +2248,7 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
 
       try {
         await peerData.pc.addIceCandidate(new RTCIceCandidate(candidate));
+        remoteIceTallyRef.current?.added(fromUserId, peerData.pc, candidate);
       } catch (err) {
         // Refused now: it belongs to the ICE session of an offer still being
         // applied (restart, glare rollback). Retried with the next description.
@@ -2266,6 +2275,7 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
       pcMapRef.current.delete(userId);
       pendingIceByUserRef.current.delete(userId);
       meshIceLogRef.current?.drop(userId);
+      remoteIceTallyRef.current?.drop(userId);
 
       const remoteStream = remoteStreamsRef.current.get(userId);
       if (remoteStream) {
