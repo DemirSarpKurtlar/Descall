@@ -36,6 +36,7 @@ import {
   langForRequest,
   renderServerPage,
 } from "./server-page.js";
+import { handleSupport, isSupportHost } from "./support-site.js";
 
 const SPA_PREFIXES = [
   "/direct",
@@ -77,6 +78,11 @@ const PERMANENT_REDIRECTS = {
   "/kurucu": "/descall-sahibi",
   "/sahip": "/descall-sahibi",
   "/tr/who-owns-descall": "/descall-sahibi",
+  // Help center lives on its own host (support-site.js); the page shell is not served here.
+  "/support": "https://support.descall.com/",
+  "/support.html": "https://support.descall.com/",
+  "/help": "https://support.descall.com/",
+  "/yardim": "https://support.descall.com/",
   // Merged pages (SEO audit, Nov 2026), source: src/site/seo/mergedPages.js.
   "/blog/discord-vs-descall": "/compare/discord",
   "/blog/apps-like-discord": "/apps-like-discord",
@@ -331,6 +337,20 @@ async function serverSitemapResponse(env) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+
+    // Help center (support-site.js): same Pages project, its own host and page shell.
+    if (isSupportHost(url.hostname)) {
+      const res = await handleSupport(request, env, url, {
+        readAsset: (p) => readAsset(env, request, p),
+        applySecurityHeaders,
+        cache: edgeCache(),
+        waitUntil: ctx && typeof ctx.waitUntil === "function" ? (p) => ctx.waitUntil(p) : null,
+      });
+      if (res) return res;
+      const asset = await env.ASSETS.fetch(request);
+      return withSecurity(asset, { immutable: isHashedAsset(url.pathname) });
+    }
+
     const dest = canonicalRedirect(url);
     if (dest) {
       const headers = new Headers();

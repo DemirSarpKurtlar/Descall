@@ -158,7 +158,8 @@ router.get("/articles/:slug", limitIp("read"), async (req, res) => {
     const lang = langOf(req);
     const out = await store.getArticle(slug, lang);
     if (!out.article) return res.status(404).json(body("not_found", { ready: out.ready }));
-    store.recordView(out.article.id);
+    // The Pages worker reads the article for the server-rendered first paint (view=0): only the page counts.
+    if (req.query.view !== "0") store.recordView(out.article.id);
     publicCache(res);
     res.json({ ready: out.ready, lang, article: out.article });
   } catch (err) {
@@ -488,18 +489,22 @@ router.get("/sitemap.xml", limitIp("read"), async (_req, res) => {
   try {
     const base = String(process.env.SUPPORT_PUBLIC_URL || "https://support.descall.com").replace(/\/+$/, "");
     const all = await store.loadCatalog();
-    const pages = ["", "/status", "/releases", "/request", ...model.CATEGORIES.map((c) => `/c/${c}`)];
+    const pages = ["", "/status", "/releases", ...model.CATEGORIES.map((c) => `/c/${c}`)];
     const urls = [];
-    const alt = (path) => model.LOCALES.map((l) => `<xhtml:link rel="alternate" hreflang="${l}" href="${base}/${model.urlSegment(l)}${path}"/>`).join("")
-      + `<xhtml:link rel="alternate" hreflang="x-default" href="${base}/en${path}"/>`;
+    const alt = (path, langs = model.LOCALES) => {
+      const def = langs.includes("en") ? "en" : langs[0];
+      return langs.map((l) => `<xhtml:link rel="alternate" hreflang="${l}" href="${base}/${model.urlSegment(l)}${path}"/>`).join("")
+        + `<xhtml:link rel="alternate" hreflang="x-default" href="${base}/${model.urlSegment(def)}${path}"/>`;
+    };
     for (const l of model.LOCALES) {
       for (const p of pages) urls.push(`<url><loc>${base}/${model.urlSegment(l)}${p}</loc>${alt(p)}</url>`);
     }
     for (const a of all.articles.filter((x) => x.status === "published")) {
       const p = `/articles/${a.slug}`;
       const last = String(a.updated_at || "").slice(0, 10);
-      for (const l of model.LOCALES.filter((x) => a.t[x])) {
-        urls.push(`<url><loc>${base}/${model.urlSegment(l)}${p}</loc>${last ? `<lastmod>${last}</lastmod>` : ""}${alt(p)}</url>`);
+      const langs = model.LOCALES.filter((x) => a.t[x]);
+      for (const l of langs) {
+        urls.push(`<url><loc>${base}/${model.urlSegment(l)}${p}</loc>${last ? `<lastmod>${last}</lastmod>` : ""}${alt(p, langs)}</url>`);
       }
     }
     res.type("application/xml");
