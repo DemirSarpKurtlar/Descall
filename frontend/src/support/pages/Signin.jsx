@@ -5,17 +5,11 @@ import { useEffect, useRef, useState } from "react";
 import Icon from "../Icon.jsx";
 import { useRouter } from "../router.jsx";
 import { tx, activeLocale } from "../i18n.js";
-import { pathFor } from "../routes.mjs";
+import { codeFromHash, pathFor } from "../routes.mjs";
 import { api } from "../api.js";
 import { useSession, appSigninUrl } from "../session.jsx";
 import { Loading } from "../ui.jsx";
 import { SignInChoice } from "./Request.jsx";
-
-/** The code in "#code=..." (letters, digits, JWT punctuation), else null. Pure. */
-export function codeFromHash(hash) {
-  const m = /(?:^#|&)code=([A-Za-z0-9._-]{20,2048})(?:&|$)/.exec(String(hash || ""));
-  return m ? m[1] : null;
-}
 
 export default function SigninPage() {
   const locale = activeLocale();

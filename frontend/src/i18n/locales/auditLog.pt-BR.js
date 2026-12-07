@@ -466,6 +466,7 @@ export const AUDIT_LOG_PT_BR = {
     "unknown": "?"
   },
   "sec": {
+    "helpCenter": "Central de ajuda",
     "invites": "Recompensas de convite",
     "adminToken": "Admin Token",
     "nodes": "Rede de servidores",

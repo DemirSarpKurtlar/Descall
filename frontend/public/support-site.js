@@ -166,7 +166,9 @@ export function articleSsrHtml(article, route) {
   if (!article) return "";
   const c = HEAD_COPY[route.locale] || HEAD_COPY.en;
   const cat = (c.cat[article.category] || [])[0] || "";
-  return `<main class="sup-ssr"><article lang="${escapeHtml(article.locale || route.locale)}"><p>${escapeHtml(cat)}</p><h1>${escapeHtml(article.title)}</h1>${article.summary ? `<p>${escapeHtml(article.summary)}</p>` : ""}${typeof article.html === "string" ? article.html : ""}</article></main>`;
+  const body = typeof article.html === "string" ? article.html : "";
+  // Like the page: a body that opens with a paragraph is its own lead, so the summary is not repeated.
+  return `<main class="sup-ssr"><article lang="${escapeHtml(article.locale || route.locale)}"><p>${escapeHtml(cat)}</p><h1>${escapeHtml(article.title)}</h1>${article.summary && !/^\s*<p[\s>]/.test(body) ? `<p>${escapeHtml(article.summary)}</p>` : ""}${body}</article></main>`;
 }
 
 /** Put head + body into support.html. */

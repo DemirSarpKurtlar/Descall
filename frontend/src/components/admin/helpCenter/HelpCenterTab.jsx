@@ -29,6 +29,8 @@ import {
   ThumbsUp,
   Trash2,
 } from "../../ui/Icon.jsx";
+import GlassCheckbox from "../../ui/GlassCheckbox.jsx";
+import { confirmAction } from "../../../lib/glassConfirm";
 import DossierDialog, { DialogActions, DialogError, Field, Pills } from "../dossier/DossierDialog.jsx";
 import {
   CATEGORIES,
@@ -69,13 +71,14 @@ function errText(e, t) {
 
 function LocaleDots({ article, t }) {
   return (
-    <span className="hlpa-dots" aria-label={t("hlpa.langs")}>
+    <span className="hlpa-dots" role="group" aria-label={t("hlpa.langs")}>
       {LOCALES.map((l) => {
         const s = article.locales?.[l];
         const state = !s?.present ? "missing" : s.stale ? "stale" : "ok";
         return (
           <span key={l} className={`hlpa-dot is-${state}`} title={`${l} · ${t(`hlpa.lstate.${state}`)}`}>
             {l === "pt-BR" ? "pt" : l}
+            <span className="hlpa-sr">{` ${t(`hlpa.lstate.${state}`)}`}</span>
           </span>
         );
       })}
@@ -279,9 +282,9 @@ function ArticleEditor({ id, all, onBack, onChanged }) {
   const parsed = textBody(form);
   const fieldErr = (k) => (touched && parsed.errors[k] ? t(parsed.errors[k]) : null);
 
-  const switchLang = (l) => {
+  const switchLang = async (l) => {
     if (l === lang) return;
-    if (dirty && !window.confirm(t("hlpa.discard"))) return;
+    if (dirty && !(await confirmAction({ title: t("hlpa.discard"), confirmLabel: t("hlpa.discardOk"), cancelLabel: t("hlpa.cancel") }))) return;
     setLang(l);
     setTouched(false);
     setNotice(null);
@@ -392,7 +395,7 @@ function ArticleEditor({ id, all, onBack, onChanged }) {
           <div className="hlpa-related-list">
             {others.map((o) => (
               <label key={o.id}>
-                <input type="checkbox" checked={meta.related.includes(o.id)} onChange={() => toggleRelated(o.id)} />
+                <GlassCheckbox checked={meta.related.includes(o.id)} onChange={() => toggleRelated(o.id)} />
                 <span>{o.title}</span>
               </label>
             ))}

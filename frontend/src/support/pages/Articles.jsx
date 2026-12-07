@@ -26,7 +26,13 @@ function Inline({ nodes }) {
   });
 }
 
-export function Blocks({ blocks }) {
+/** The summary is shown as the lead only when the body does not open with a paragraph of its own. */
+export function opensWithText(blocks) {
+  return Array.isArray(blocks) && blocks[0]?.t === "p";
+}
+
+/** `lead`: an opening paragraph is the article's lead (design: the body opens with it). */
+export function Blocks({ blocks, lead = false }) {
   return (blocks || []).map((b, i) => {
     switch (b.t) {
       case "h2": return <h2 key={i} id={b.id}><Inline nodes={b.c} /></h2>;
@@ -60,7 +66,7 @@ export function Blocks({ blocks }) {
             {b.alt ? <figcaption>{b.alt}</figcaption> : null}
           </figure>
         );
-      default: return <p key={i}><Inline nodes={b.c} /></p>;
+      default: return <p key={i} className={lead && i === 0 ? "sup-lead" : undefined}><Inline nodes={b.c} /></p>;
     }
   });
 }
@@ -198,8 +204,8 @@ export function ArticlePage({ slug }) {
               <p>{tx("art.fallback", { lang: NATIVE_NAMES[a.locale] || a.locale })}</p>
             </div>
           ) : null}
-          {a.summary ? <p className="sup-lead">{a.summary}</p> : null}
-          <Blocks blocks={a.blocks} />
+          {a.summary && !opensWithText(a.blocks) ? <p className="sup-lead">{a.summary}</p> : null}
+          <Blocks blocks={a.blocks} lead />
           <div lang={locale}>
             <Vote slug={a.slug} />
           </div>

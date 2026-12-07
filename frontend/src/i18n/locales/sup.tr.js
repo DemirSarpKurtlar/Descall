@@ -157,6 +157,7 @@ export default {
   "req.signedInAs": "Giriş yapılan hesap",
   "req.signedInHint": "Ekip hesabını görür, yanıtı sen burada ve uygulamada görürsün.",
   "req.guestAs": "Doğrulanan e-posta",
+  "req.verified": "Doğrulandı",
   "req.topic": "Konu",
   "req.topicPick": "Bir konu seç",
   "req.subject": "Başlık",

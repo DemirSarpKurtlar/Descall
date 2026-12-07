@@ -157,6 +157,7 @@ export default {
   "req.signedInAs": "Sesión iniciada como",
   "req.signedInHint": "El equipo ve tu cuenta y tú ves la respuesta aquí y en la app.",
   "req.guestAs": "Correo verificado",
+  "req.verified": "Verificado",
   "req.topic": "Tema",
   "req.topicPick": "Elige un tema",
   "req.subject": "Asunto",

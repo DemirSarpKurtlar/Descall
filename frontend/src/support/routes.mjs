@@ -73,3 +73,9 @@ export function switchLocalePath(route, locale, query = "") {
   if (route.page === "search") return pathFor(locale, "search", query || null);
   return pathFor(locale, route.page, route.param);
 }
+
+/** The code in "#code=..." of the sign-in return (letters, digits, JWT punctuation), else null. */
+export function codeFromHash(hash) {
+  const m = /(?:^#|&)code=([A-Za-z0-9._-]{20,2048})(?:&|$)/.exec(String(hash || ""));
+  return m ? m[1] : null;
+}

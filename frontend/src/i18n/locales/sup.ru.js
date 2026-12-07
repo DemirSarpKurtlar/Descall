@@ -157,6 +157,7 @@ export default {
   "req.signedInAs": "Вы вошли как",
   "req.signedInHint": "Команда видит ваш аккаунт, а ответ вы увидите здесь и в приложении.",
   "req.guestAs": "Подтверждённая почта",
+  "req.verified": "Подтверждено",
   "req.topic": "Тема",
   "req.topicPick": "Выберите тему",
   "req.subject": "Заголовок",

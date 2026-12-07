@@ -97,6 +97,7 @@ function AccountButton() {
 
 function Header() {
   const { route } = useRouter();
+  const { me, signOut } = useSession();
   const locale = activeLocale();
   const [open, setOpen] = useState(false);
   const panel = useRef(null);
@@ -144,6 +145,12 @@ function Header() {
             <Icon name="Plus" size={16} />
             <span>{tx("nav.newRequest")}</span>
           </Link>
+          {me ? (
+            <button type="button" className="sup-ghost sup-btn-full" onClick={signOut}>
+              <Icon name="SignOut" size={16} />
+              <span>{tx("nav.signOut")}</span>
+            </button>
+          ) : null}
         </div>
       ) : null}
     </header>

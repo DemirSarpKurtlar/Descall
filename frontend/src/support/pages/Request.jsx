@@ -363,7 +363,7 @@ function RequestForm({ me, onSent }) {
         </div>
         <span className="sup-chip sup-chip-ok">
           <Icon name="CheckCircle" size={14} />
-          {me.kind === "user" ? "Descall" : tx("guest.step.verify")}
+          {me.kind === "user" ? "Descall" : tx("req.verified")}
         </span>
       </div>
       {me.kind === "user" ? <p className="sup-help">{tx("req.signedInHint")}</p> : null}
@@ -422,11 +422,18 @@ function RequestForm({ me, onSent }) {
       </div>
 
       <div className="sup-dev">
-        <label className="sup-dev-h">
+        <div className="sup-dev-h">
           <Icon name="DesktopTower" size={18} />
-          <span className="sup-dev-t">{tx("req.device")}</span>
-          <input type="checkbox" role="switch" className="sup-sw" checked={withDevice} onChange={(e) => setWithDevice(e.target.checked)} />
-        </label>
+          <span className="sup-dev-t" id="sup-dev-t">{tx("req.device")}</span>
+          <button
+            type="button"
+            role="switch"
+            className="sup-sw"
+            aria-checked={withDevice}
+            aria-labelledby="sup-dev-t"
+            onClick={() => setWithDevice((v) => !v)}
+          />
+        </div>
         <p className="sup-help">{tx("req.deviceHelp")}</p>
         {withDevice ? (
           <div className="sup-dev-c">

@@ -157,6 +157,7 @@ export default {
   "req.signedInAs": "Conectado como",
   "req.signedInHint": "A equipe vê sua conta, e você vê a resposta aqui e no app.",
   "req.guestAs": "E-mail verificado",
+  "req.verified": "Verificado",
   "req.topic": "Tema",
   "req.topicPick": "Escolha um tema",
   "req.subject": "Assunto",

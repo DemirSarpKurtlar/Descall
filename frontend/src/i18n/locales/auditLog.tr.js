@@ -466,6 +466,7 @@ export const AUDIT_LOG_TR = {
     "unknown": "?"
   },
   "sec": {
+    "helpCenter": "Yardım merkezi",
     "invites": "Davet ödülleri",
     "adminToken": "Admin Token",
     "nodes": "Sunucu Ağı",
