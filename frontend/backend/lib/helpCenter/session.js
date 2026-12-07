@@ -103,13 +103,23 @@ async function readAuth(req) {
 }
 
 /** Express middleware: req.support = auth or 401. */
+// English fallback per code; the help site shows its own text per code.
+const DENY = Object.freeze({
+  SESSION_CHECK_FAILED: "Could not verify your session. Try again.",
+  SUPPORT_AUTH_REQUIRED: "Sign in to continue.",
+});
+
+function deny(res, status, code) {
+  return res.status(status).json({ error: DENY[code], code });
+}
+
 function requireSupportAuth(req, res, next) {
   readAuth(req).then(({ auth, unavailable }) => {
-    if (unavailable) return res.status(503).json({ error: "Could not verify your session. Try again.", code: "SESSION_CHECK_FAILED" });
-    if (!auth) return res.status(401).json({ error: "Sign in to continue.", code: "SUPPORT_AUTH_REQUIRED" });
+    if (unavailable) return deny(res, 503, "SESSION_CHECK_FAILED");
+    if (!auth) return deny(res, 401, "SUPPORT_AUTH_REQUIRED");
     req.support = auth;
     return next();
-  }).catch(() => res.status(401).json({ error: "Sign in to continue.", code: "SUPPORT_AUTH_REQUIRED" }));
+  }).catch(() => deny(res, 401, "SUPPORT_AUTH_REQUIRED"));
 }
 
 /** Guest step 1: code + challenge. The code goes only into the e-mail. */

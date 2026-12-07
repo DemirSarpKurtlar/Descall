@@ -13,7 +13,7 @@ const MAX_QUERY = 100;
 
 function foldChar(ch) {
   const lower = ch.toLocaleLowerCase("tr");
-  if (lower === "ı") return "i";
+  if (lower === "\u0131") return "i"; // dotless i
   return lower.normalize("NFD").replace(/[̀-ͯ]/g, "");
 }
 

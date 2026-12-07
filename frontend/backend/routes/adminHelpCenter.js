@@ -35,7 +35,7 @@ function audit(req, action, target, meta = {}) {
 function fail(res, err, what) {
   if (err && err.name === "StoreError") return res.status(err.status || 400).json({ error: err.message, code: err.message });
   console.error(`[admin/help-center] ${what} failed:`, err?.message || err);
-  return res.status(500).json({ error: "Something went wrong.", code: "SERVER_ERROR" });
+  return res.status(500).json({ error: "server_error", code: "SERVER_ERROR" });
 }
 
 function validId(id) {

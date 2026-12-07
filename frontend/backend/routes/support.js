@@ -48,6 +48,43 @@ const L = {
 };
 const LIST_COLS = "id, user_id, kind, category, status, subject, message, rating, details, attachments, platform, app_version, admin_replies, user_last_read_at, created_at, updated_at";
 
+/** English fallback per code (API consumers); the help site shows its own text per code (sup.err.*). */
+const ERR = Object.freeze({
+  CHALLENGE_INVALID: "Ask for a new code.",
+  CHALLENGE_USED: "Ask for a new code.",
+  CODE_WRONG: "The code is not right.",
+  EMAIL_FAILED: "We could not send the code. Try again.",
+  EMAIL_INVALID: "Enter a valid email address.",
+  EMAIL_UNAVAILABLE: "Email is not available right now. Try again later.",
+  FEEDBACK_CLOSED: "This request was closed. You can open a new one.",
+  HANDOFF_INVALID: "This sign-in link is not valid any more. Try again.",
+  HANDOFF_USED: "This sign-in link was already used. Try again.",
+  SERVER_ERROR: "Something went wrong. Try again.",
+  SESSION_CHECK_FAILED: "Could not verify your session. Try again.",
+  SESSION_REQUIRED: "Sign in again.",
+  SESSION_REVOKED: "This session was signed out. Sign in again.",
+  SUPPORT_AUTH_REQUIRED: "Sign in to continue.",
+  TOO_MANY_TRIES: "Too many wrong codes. Ask for a new code.",
+  bad_file: "The image must be a PNG, JPEG or WebP under 5 MB.",
+  bad_shot: "Upload the screenshots here first.",
+  bad_topic: "Pick a topic.",
+  bad_vote: "Answer yes or no.",
+  description_long: "The description is too long.",
+  description_short: "Describe the problem in a few more words.",
+  empty: "The reply can't be empty.",
+  not_found: "Not found.",
+  not_ready: "This is not available yet.",
+  status_unavailable: "Status is not available right now.",
+  subject_long: "The subject is too long.",
+  subject_short: "The subject is too short.",
+  too_many_shots: "Add at most 3 screenshots.",
+  upload_failed: "The image could not be uploaded.",
+});
+
+function body(code, extra = {}) {
+  return { error: ERR[code] || String(code || "error"), code, ...extra };
+}
+
 function ipOf(req) {
   return String(req.ip || req.socket?.remoteAddress || "unknown");
 }
@@ -69,9 +106,9 @@ function limitIp(name) {
 }
 
 function storeError(res, err, what) {
-  if (err && err.name === "StoreError") return res.status(err.status || 400).json({ error: err.message, code: err.message });
+  if (err && err.name === "StoreError") return res.status(err.status || 400).json(body(err.message));
   console.error(`[support] ${what} failed:`, err?.message || err);
-  return res.status(500).json({ error: "Something went wrong. Try again.", code: "SERVER_ERROR" });
+  return res.status(500).json(body("SERVER_ERROR"));
 }
 
 function noStore(res) {
@@ -116,11 +153,11 @@ router.get("/articles", limitIp("read"), async (req, res) => {
 
 router.get("/articles/:slug", limitIp("read"), async (req, res) => {
   const slug = String(req.params.slug || "");
-  if (!model.SLUG_RE.test(slug)) return res.status(404).json({ error: "Not found.", code: "not_found" });
+  if (!model.SLUG_RE.test(slug)) return res.status(404).json(body("not_found"));
   try {
     const lang = langOf(req);
     const out = await store.getArticle(slug, lang);
-    if (!out.article) return res.status(404).json({ error: "Not found.", code: "not_found", ready: out.ready });
+    if (!out.article) return res.status(404).json(body("not_found", { ready: out.ready }));
     store.recordView(out.article.id);
     publicCache(res);
     res.json({ ready: out.ready, lang, article: out.article });
@@ -148,12 +185,12 @@ function voterKey(req, auth) {
 
 router.post("/articles/:slug/vote", limitIp("vote"), async (req, res) => {
   const slug = String(req.params.slug || "");
-  if (!model.SLUG_RE.test(slug)) return res.status(404).json({ error: "Not found.", code: "not_found" });
-  if (typeof req.body?.helpful !== "boolean") return res.status(400).json({ error: "Answer yes or no.", code: "bad_vote" });
+  if (!model.SLUG_RE.test(slug)) return res.status(404).json(body("not_found"));
+  if (typeof req.body?.helpful !== "boolean") return res.status(400).json(body("bad_vote"));
   try {
     const { auth } = await session.readAuth(req);
     const out = await store.getArticle(slug, "tr");
-    if (!out.article) return res.status(404).json({ error: "Not found.", code: "not_found" });
+    if (!out.article) return res.status(404).json(body("not_found"));
     const r = await store.vote(out.article.id, voterKey(req, auth), req.body.helpful);
     noStore(res);
     res.json({ ok: true, ...r });
@@ -210,7 +247,7 @@ router.get("/status", limitIp("read"), async (req, res) => {
     res.json(payload);
   } catch (err) {
     console.error("[support] status failed:", err?.message || err);
-    res.status(503).json({ error: "Status is not available right now.", code: "status_unavailable" });
+    res.status(503).json(body("status_unavailable"));
   }
 });
 
@@ -220,7 +257,7 @@ router.post("/handoff", requireAuth, (req, res) => {
   const key = `support:handoff:${req.user.id}`;
   if (rejectIfLimited(res, [recordFailure(key, L.handoff)])) return;
   const out = session.issueHandoff(req.user);
-  if (!out) return res.status(401).json({ error: "Sign in to continue.", code: "SUPPORT_AUTH_REQUIRED" });
+  if (!out) return res.status(401).json(body("SUPPORT_AUTH_REQUIRED"));
   noStore(res);
   res.json(out);
 });
@@ -235,13 +272,13 @@ async function profileOf(userId) {
 router.post("/session", limitIp("session"), async (req, res) => {
   try {
     const out = await session.exchangeHandoff(req.body?.code);
-    if (!out.ok) return res.status(out.status).json({ error: "This sign-in link is not valid any more. Try again.", code: out.code });
+    if (!out.ok) return res.status(out.status).json(body(out.code));
     const me = await profileOf(out.userId).catch(() => ({ id: out.userId }));
     noStore(res);
     res.json({ token: out.token, me: { kind: "user", ...me } });
   } catch (err) {
     console.error("[support] session failed:", err?.message || err);
-    res.status(500).json({ error: "Something went wrong. Try again.", code: "SERVER_ERROR" });
+    res.status(500).json(body("SERVER_ERROR"));
   }
 });
 
@@ -254,7 +291,7 @@ router.get("/me", session.requireSupportAuth, async (req, res) => {
 
 router.post("/guest/code", async (req, res) => {
   const email = model.normalizeEmail(req.body?.email);
-  if (!email) return res.status(400).json({ error: "Enter a valid email address.", code: "EMAIL_INVALID" });
+  if (!email) return res.status(400).json(body("EMAIL_INVALID"));
   const ip = ipOf(req);
   const ipKey = `support:code:ip:${ip}`;
   const mailKey = `support:code:mail:${model.guestKey(email)}`;
@@ -267,11 +304,11 @@ router.post("/guest/code", async (req, res) => {
     const delivery = await mail.sendGuestCode(email, start.code, langOf(req));
     if (!delivery?.sent && !delivery?.skipped) throw new Error(delivery?.error || "send failed");
     if (delivery?.skipped && process.env.NODE_ENV === "production") {
-      return res.status(503).json({ error: "Email is not available right now. Try again later.", code: "EMAIL_UNAVAILABLE" });
+      return res.status(503).json(body("EMAIL_UNAVAILABLE"));
     }
   } catch (err) {
     console.error("[support] guest code mail failed:", err?.message || err);
-    return res.status(502).json({ error: "We could not send the code. Try again.", code: "EMAIL_FAILED" });
+    return res.status(502).json(body("EMAIL_FAILED"));
   }
   noStore(res);
   res.json({ challenge: start.challenge, expiresInSec: start.expiresInSec, email: model.maskEmail(email) });
@@ -284,7 +321,7 @@ router.post("/guest/verify", limitIp("verifyIp"), (req, res) => {
     if (rejectIfLimited(res, [peek(key, L.verifyEmail)])) return;
     if (!out.ok) recordFailure(key, L.verifyEmail);
   }
-  if (!out.ok) return res.status(out.status).json({ error: out.code === "CODE_WRONG" ? "The code is not right." : "Ask for a new code.", code: out.code, left: out.left });
+  if (!out.ok) return res.status(out.status).json(body(out.code, { left: out.left }));
   noStore(res);
   res.json({ token: out.token, me: { kind: "guest", email: model.maskEmail(out.email) } });
 });
@@ -320,13 +357,13 @@ router.post("/upload", session.requireSupportAuth, (req, res, next) => {
   const key = `support:upload:${ownerOf(req.support)}`;
   if (rejectIfLimited(res, [recordFailure(key, L.upload)])) return;
   upload.single("file")(req, res, (err) => {
-    if (err) return res.status(400).json({ error: "The image must be a PNG, JPEG or WebP under 5 MB.", code: "bad_file" });
+    if (err) return res.status(400).json(body("bad_file"));
     return next();
   });
 }, async (req, res) => {
   const f = req.file;
   const type = f ? require("../lib/imageVariants").sniffImageType(f.buffer) : null;
-  if (!f || !type || !SHOT_EXT[type]) return res.status(400).json({ error: "The image must be a PNG, JPEG or WebP under 5 MB.", code: "bad_file" });
+  if (!f || !type || !SHOT_EXT[type]) return res.status(400).json(body("bad_file"));
   try {
     const month = new Date().toISOString().slice(0, 7);
     const path = `support/${month}/${Date.now()}-${crypto.randomBytes(8).toString("hex")}.${SHOT_EXT[type]}`;
@@ -337,7 +374,7 @@ router.post("/upload", session.requireSupportAuth, (req, res, next) => {
     res.json({ url: data.publicUrl });
   } catch (err) {
     console.error("[support] upload failed:", err?.message || err);
-    res.status(500).json({ error: "The image could not be uploaded.", code: "upload_failed" });
+    res.status(500).json(body("upload_failed"));
   }
 });
 
@@ -355,7 +392,7 @@ router.post("/requests", session.requireSupportAuth, async (req, res) => {
   if (rejectIfLimited(res, checks)) return;
   const lang = langOf(req);
   const v = model.validateRequest(req.body, { lang, userAgent: req.get("user-agent") || "" });
-  if (v.error) return res.status(400).json({ error: "Check the form.", code: v.error, field: v.field });
+  if (v.error) return res.status(400).json(body(v.error, { field: v.field }));
   recordFailure(key, L.create);
   if (auth.kind === "guest") recordFailure(ipKey, L.createGuestIp);
   const now = new Date().toISOString();
@@ -380,7 +417,7 @@ router.post("/requests", session.requireSupportAuth, async (req, res) => {
     const { data, error } = await supabase.from("user_feedback").insert(row).select().single();
     if (error) {
       if (/details|kind|user_last_read_at/.test(error.message || "")) {
-        return res.status(503).json({ error: "Requests are not available yet.", code: "not_ready" });
+        return res.status(503).json(body("not_ready"));
       }
       throw error;
     }
@@ -389,7 +426,7 @@ router.post("/requests", session.requireSupportAuth, async (req, res) => {
     res.json({ item: shape(data, true) });
   } catch (err) {
     console.error("[support] create failed:", err?.message || err);
-    res.status(500).json({ error: "Your request could not be sent. Try again.", code: "SERVER_ERROR" });
+    res.status(500).json(body("SERVER_ERROR"));
   }
 });
 
@@ -401,7 +438,7 @@ router.get("/requests", session.requireSupportAuth, async (req, res) => {
     res.json({ items, unread: items.reduce((n, i) => n + i.unread, 0) });
   } catch (err) {
     console.error("[support] list failed:", err?.message || err);
-    res.status(500).json({ error: "Could not load your requests.", code: "SERVER_ERROR" });
+    res.status(500).json(body("SERVER_ERROR"));
   }
 });
 
@@ -410,29 +447,29 @@ function validId(id) {
 }
 
 router.get("/requests/:id", session.requireSupportAuth, async (req, res) => {
-  if (!validId(req.params.id)) return res.status(404).json({ error: "Not found.", code: "not_found" });
+  if (!validId(req.params.id)) return res.status(404).json(body("not_found"));
   try {
     const row = await selectOwn(req.support, { id: req.params.id });
-    if (!row) return res.status(404).json({ error: "Not found.", code: "not_found" });
+    if (!row) return res.status(404).json(body("not_found"));
     await supabase.from("user_feedback").update({ user_last_read_at: new Date().toISOString() }).eq("id", row.id).eq("user_id", ownerOf(req.support));
     noStore(res);
     res.json({ item: { ...shape(row, true), unread: 0 } });
   } catch (err) {
     console.error("[support] get failed:", err?.message || err);
-    res.status(500).json({ error: "Could not load the request.", code: "SERVER_ERROR" });
+    res.status(500).json(body("SERVER_ERROR"));
   }
 });
 
 router.post("/requests/:id/reply", session.requireSupportAuth, async (req, res) => {
-  if (!validId(req.params.id)) return res.status(404).json({ error: "Not found.", code: "not_found" });
+  if (!validId(req.params.id)) return res.status(404).json(body("not_found"));
   const key = `support:reply:${ownerOf(req.support)}`;
   if (rejectIfLimited(res, [peek(key, L.reply)])) return;
   try {
     const row = await selectOwn(req.support, { id: req.params.id });
-    if (!row) return res.status(404).json({ error: "Not found.", code: "not_found" });
+    if (!row) return res.status(404).json(body("not_found"));
     const out = uf.appendUserReply(row, req.body?.text, req.body?.attachments);
-    if (out.error === "closed") return res.status(409).json({ error: "This request was closed. You can open a new one.", code: "FEEDBACK_CLOSED" });
-    if (out.error) return res.status(400).json({ error: "The reply can't be empty.", code: "empty" });
+    if (out.error === "closed") return res.status(409).json(body("FEEDBACK_CLOSED"));
+    if (out.error) return res.status(400).json(body("empty"));
     recordFailure(key, L.reply);
     const { error } = await supabase.from("user_feedback").update(out.update).eq("id", row.id).eq("user_id", ownerOf(req.support));
     if (error) throw error;
@@ -441,7 +478,7 @@ router.post("/requests/:id/reply", session.requireSupportAuth, async (req, res) 
     res.json({ item: { ...shape({ ...row, ...out.update }, true), unread: 0 } });
   } catch (err) {
     console.error("[support] reply failed:", err?.message || err);
-    res.status(500).json({ error: "Could not send the reply.", code: "SERVER_ERROR" });
+    res.status(500).json(body("SERVER_ERROR"));
   }
 });
 
