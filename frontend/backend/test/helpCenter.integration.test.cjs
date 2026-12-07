@@ -30,7 +30,8 @@ const fake = createFakeSupabase({
   user_feedback: [],
   system_boots: [
     { started_at: new Date(Date.now() - 30 * 86400000).toISOString(), downtime_sec: 0, cause: "first" },
-    { started_at: new Date(Date.now() - 4 * 86400000).toISOString(), downtime_sec: 45 * 60, cause: "deploy" },
+    // 12:00 Istanbul four days ago, so the 45 minutes never straddle a day boundary.
+    { started_at: new Date(new Date(Date.now() - 4 * 86400000).setUTCHours(9, 0, 0, 0)).toISOString(), downtime_sec: 45 * 60, cause: "deploy" },
   ],
   maintenance_windows: [],
 }, opts);
