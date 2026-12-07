@@ -232,7 +232,7 @@ off();
   assert.equal(bars[2].h.let, 0.5);
   assert.equal(H.humanBars(null).bars.length, 0);
   const rows = H.humanActionRows(hc);
-  assert.deepEqual(rows.map((r) => r.action), ["register", "social_signup", "password_reset", "login"]);
+  assert.deepEqual(rows.map((r) => r.action), ["register", "social_signup", "password_reset", "login", "support_guest"]);
   assert.deepEqual([rows[0].pass, rows[0].refused, rows[0].let], [30, 5, 4]);
   assert.deepEqual([rows[3].let, rows[3].challenged], [1, 6]);
   assert.equal(rows[1].pass, 0, "no data reads as zero");

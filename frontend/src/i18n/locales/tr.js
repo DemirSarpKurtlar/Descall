@@ -43,6 +43,7 @@ import { VOICE_QUALITY_TR } from "./voiceQuality.tr.js";
 import { DOSSIER_TR } from "./dossier.tr.js";
 import { QSLA_TR } from "./qsla.tr.js";
 import { PREQ_TR } from "./preq.tr.js";
+import { HLPA_TR } from "./hlpa.tr.js";
 import { SHOP_DESK_TR } from "./shopDesk.tr.js";
 import { SHOP_MERCH_TR } from "./shopMerch.tr.js";
 import { MOD_DESK_TR, MOD_DESK_API_TR } from "./modDesk.tr.js";
@@ -160,6 +161,7 @@ export const nested = {
   dossier: DOSSIER_TR,
   qsla: QSLA_TR,
   preq: PREQ_TR,
+  hlpa: HLPA_TR,
   shopDesk: SHOP_DESK_TR,
   shopMerch: SHOP_MERCH_TR,
   modDesk: MOD_DESK_TR,

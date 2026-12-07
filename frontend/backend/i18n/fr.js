@@ -50,6 +50,15 @@ module.exports = {
       preheader: "Ton code de réinitialisation : {code} · valable {minutes, plural, one {# minute} other {# minutes}}",
       ignore: "Si tu n'as pas demandé à réinitialiser ton mot de passe, tu peux ignorer cet e-mail ; ton mot de passe reste le même.",
     },
+    support_guest: {
+      subject: "{code} est ton code du Centre d'aide Descall",
+      eyebrow: "Centre d'aide",
+      codeLabel: "Ton code de vérification",
+      title: "Code pour ta demande d'assistance",
+      intro: "Saisis ce code sur support.descall.com pour confirmer ton adresse e-mail.",
+      preheader: "Ton code de vérification : {code} · valable {minutes, plural, one {# minute} other {# minutes}}",
+      ignore: "Si tu n'as rien demandé, tu peux ignorer cet e-mail. Sans le code, personne ne peut ouvrir de demande à ton nom.",
+    },
     common: {
       hi: "Salut {name},",
       codeLabel: "Ton code",

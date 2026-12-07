@@ -95,6 +95,27 @@ function signPasskeyReauthToken({ id, sid }) {
   return sign({ sub: id, sid: sid || null, scope: "passkey_reauth" }, "5m");
 }
 
+/**
+ * Yardım merkezi (support.descall.com, lib/helpCenter/session.js). Every one carries a
+ * scope, so requireAuth and socket auth refuse them; they only open /api/support/*.
+ *   support_handoff          one-time code the signed-in app hands to the support site (2 min)
+ *   support                  the support site's session for that account, bound to the app session (7 days)
+ *   support_guest_challenge  a guest's e-mail code challenge: e-mail + keyed hash of the code (10 min)
+ *   support_guest            a guest who proved the e-mail address (24 hours)
+ */
+function signSupportHandoff({ id, sid, nonce }) {
+  return sign({ sub: id, sid: sid || null, nonce, scope: "support_handoff" }, "2m");
+}
+function signSupportToken({ id, sid }) {
+  return sign({ sub: id, sid: sid || null, scope: "support" }, "7d");
+}
+function signSupportGuestChallenge({ email, codeHash, nonce }) {
+  return sign({ email, ch: codeHash, nonce, scope: "support_guest_challenge" }, "10m");
+}
+function signSupportGuestToken({ email }) {
+  return sign({ email, scope: "support_guest" }, "24h");
+}
+
 function headerAlg(token) {
   try {
     const head = JSON.parse(Buffer.from(String(token).split(".")[0] || "", "base64url").toString("utf8"));
@@ -123,6 +144,10 @@ module.exports = {
   signStepUpToken,
   signBanTicket,
   signPasskeyReauthToken,
+  signSupportHandoff,
+  signSupportToken,
+  signSupportGuestChallenge,
+  signSupportGuestToken,
   verifyToken,
   publicJwks,
   signAlg,

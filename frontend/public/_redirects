@@ -29,6 +29,12 @@
 /sahip /descall-sahibi 301
 /tr/who-owns-descall /descall-sahibi 301
 
+# Help center on its own host (public/support-site.js, kept in sync with vercel.json and _worker.js).
+/support https://support.descall.com/ 301
+/support.html https://support.descall.com/ 301
+/help https://support.descall.com/ 301
+/yardim https://support.descall.com/ 301
+
 # Merged pages (SEO audit, Nov 2026): the weaker URL of each same-intent pair
 # 301s to the page that was kept, in every language. Source: src/site/seo/mergedPages.js
 /blog/discord-vs-descall /compare/discord 301

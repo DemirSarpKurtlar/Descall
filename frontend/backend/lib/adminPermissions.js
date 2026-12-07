@@ -40,6 +40,8 @@ const GRANTABLE_SECTIONS = Object.freeze([
   "promo",
   "specialBadges",
   "announcements",
+  // Yardım Merkezi (support.descall.com): help articles, translations, status incidents.
+  "helpCenter",
   "livepopup",
   "casino",
   "system",
@@ -63,7 +65,8 @@ const ALWAYS = Object.freeze(["overview"]);
 // Descall+ / Ultra (memberships mint DesCoin gifts): also granted explicitly, never by the legacy default.
 // Sunucu inceleme reads server channel content: same rule as DM inceleme.
 // KVKK talepleri lists who asked for their data or for deletion: personal data, owner grants it.
-const SENSITIVE_SECTIONS = Object.freeze(["dmReview", "serverReview", "premium", "privacyRequests"]);
+// Yardım Merkezi publishes public text on support.descall.com: owner grants it explicitly too.
+const SENSITIVE_SECTIONS = Object.freeze(["dmReview", "serverReview", "premium", "privacyRequests", "helpCenter"]);
 const LEGACY_SECTIONS = Object.freeze(GRANTABLE_SECTIONS.filter((s) => !SENSITIVE_SECTIONS.includes(s)));
 const OWNER_ONLY = Object.freeze(["staff"]);
 // Apple Watch games (owner request, Nov 2026): the owner account only, never granted. The
@@ -116,6 +119,7 @@ const RULES = [
   [/^\/special-badges\/auto(\/|$)/, "specialBadges"],
   [/^\/special-badges(\/|$)/, "specialBadges"],
   [/^\/announcements(\/|$)/, "announcements"],
+  [/^\/help-center(\/|$)/, "helpCenter"],
   // Topluluk çevirileri (localized server content) follows the announcement languages.
   [/^\/server-translations(\/|$)/, "announcements"],
   [/^\/(popup|broadcast)(\/|$)/, "livepopup"],

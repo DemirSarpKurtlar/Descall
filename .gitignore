@@ -54,6 +54,7 @@ yarn-error.log*
 frontend/.vercel/
 frontend/dist-e2e/
 frontend/dist-tauri-e2e/
+frontend/dist-support-e2e/
 .shots/
 .claude/worktrees/
 

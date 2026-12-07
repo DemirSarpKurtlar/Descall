@@ -47,6 +47,7 @@ import { VOICE_QUALITY_RU } from "./voiceQuality.ru.js";
 import { DOSSIER_RU } from "./dossier.ru.js";
 import { QSLA_RU } from "./qsla.ru.js";
 import { PREQ_RU } from "./preq.ru.js";
+import { HLPA_RU } from "./hlpa.ru.js";
 import { SHOP_DESK_RU } from "./shopDesk.ru.js";
 import { SHOP_MERCH_RU } from "./shopMerch.ru.js";
 import { MOD_DESK_RU, MOD_DESK_API_RU } from "./modDesk.ru.js";
@@ -133,6 +134,7 @@ export const nested = {
   "dossier": DOSSIER_RU,
   "qsla": QSLA_RU,
   "preq": PREQ_RU,
+  "hlpa": HLPA_RU,
   "shopDesk": SHOP_DESK_RU,
   "shopMerch": SHOP_MERCH_RU,
   "modDesk": MOD_DESK_RU,
@@ -3609,6 +3611,7 @@ export const nested = {
     "team": "Команда Descall",
     "teamBadge": "КОМАНДА",
     "teamPrefix": "Команда Descall:",
+    "supportSource": "Отправлено из справочного центра",
     "title": "Отзыв",
     "tooShort": "Напишите не меньше 5 символов.",
     "waiting": "Команда ещё не ответила.",

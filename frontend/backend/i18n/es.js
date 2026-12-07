@@ -50,6 +50,15 @@ module.exports = {
       preheader: "Tu código de restablecimiento: {code} · válido durante {minutes, plural, one {# minuto} other {# minutos}}",
       ignore: "Si no pediste restablecer tu contraseña, puedes ignorar este correo; tu contraseña sigue igual.",
     },
+    support_guest: {
+      subject: "{code} es tu código del Centro de ayuda de Descall",
+      eyebrow: "Centro de ayuda",
+      codeLabel: "Tu código de verificación",
+      title: "Código para tu solicitud de soporte",
+      intro: "Introduce este código en support.descall.com para confirmar tu correo electrónico.",
+      preheader: "Tu código de verificación: {code} · válido durante {minutes, plural, one {# minuto} other {# minutos}}",
+      ignore: "Si no lo has pedido tú, puedes ignorar este correo. Sin el código nadie puede abrir una solicitud en tu nombre.",
+    },
     common: {
       hi: "Hola, {name}:",
       codeLabel: "Tu código",

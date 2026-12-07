@@ -50,6 +50,15 @@ module.exports = {
       preheader: "Seu código de redefinição: {code} · válido por {minutes, plural, one {# minuto} other {# minutos}}",
       ignore: "Se você não pediu para redefinir sua senha, pode ignorar este e-mail; sua senha continua a mesma.",
     },
+    support_guest: {
+      subject: "{code} é seu código da Central de Ajuda do Descall",
+      eyebrow: "Central de Ajuda",
+      codeLabel: "Seu código de verificação",
+      title: "Código para sua solicitação de suporte",
+      intro: "Digite este código em support.descall.com para confirmar seu e-mail.",
+      preheader: "Seu código de verificação: {code} · válido por {minutes, plural, one {# minuto} other {# minutos}}",
+      ignore: "Se você não pediu isso, pode ignorar este e-mail. Sem o código ninguém consegue abrir uma solicitação em seu nome.",
+    },
     common: {
       hi: "Olá, {name},",
       codeLabel: "Seu código",

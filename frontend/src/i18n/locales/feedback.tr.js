@@ -68,6 +68,7 @@ export const FBK_TR = {
   teamBadge: "EKİP",
   you: "Sen",
   teamPrefix: "Descall Ekibi:",
+  supportSource: "Yardım merkezinden gönderildi",
   youPrefix: "Sen:",
   waiting: "Ekip henüz yanıt vermedi.",
   statusLine: "Descall Ekibi durumu {status} yaptı",

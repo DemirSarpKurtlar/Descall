@@ -4,7 +4,7 @@ import BugHuntCard from "./BugHuntCard.jsx";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
-  Bug, CheckCircle2, ChevronLeft, Clock, Heart, ImagePlus, Lightbulb, Loader2,
+  Bug, CheckCircle2, ChevronLeft, Clock, Heart, HelpCircle, ImagePlus, Lightbulb, Loader2,
   MessageSquare, Monitor, PenLine, RefreshCw, Send, Star, X,
 } from "../ui/Icon.jsx";
 import { DescallMark } from "../social/AdminBadge.jsx";
@@ -495,6 +495,7 @@ export default function QuickFeedbackModal({
           </div>
           <div className="fbk-kv">
             <span><KIcon size={12} weight="fill" /> {t(kind.label)}</span>
+            {it.details?.source === "support" ? <span><HelpCircle size={12} /> {t("fbk.supportSource")}</span> : null}
             {it.details?.area ? <span>{t(AREA_LABEL[it.details.area])}</span> : null}
             {it.details?.frequency ? <span>{t(FREQ_LABEL[it.details.frequency])}</span> : null}
             {it.rating ? <span><Star size={12} weight="fill" /> {it.rating}/5</span> : null}

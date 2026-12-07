@@ -51,6 +51,7 @@ const LAYOUT = {
   "2fa_login": { warn: true, codeLabel: true },
   email_reauth: { warn: true, codeLabel: true },
   password_reset: { codeLabel: true },
+  support_guest: { codeLabel: true },
 };
 
 /** Copy for one purpose in one language, rendered from the catalog. */
@@ -94,7 +95,7 @@ function copyFor(lang, purpose, { code, username, minutes }) {
   return { P, common };
 }
 
-const PURPOSES = Object.freeze(["email_verify_signup", "email_verify", "2fa_login", "email_reauth", "password_reset"]);
+const PURPOSES = Object.freeze(["email_verify_signup", "email_verify", "2fa_login", "email_reauth", "password_reset", "support_guest"]);
 
 function codeBlock(code, common, minutes, label) {
   // No space inside the code: a copied "603 167" would not paste into the 6 boxes.

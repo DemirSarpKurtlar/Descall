@@ -285,7 +285,8 @@ function textNodeIsName(text) {
 }
 
 function expressionHasName(expr) {
-  if (/\bt\s*\(/.test(expr) || /\bchildren\b/.test(expr)) return true;
+  // t(...) in the app, tx(...) in the help center (src/support).
+  if (/\btx?\s*\(/.test(expr) || /\bchildren\b/.test(expr)) return true;
   if (hasVisibleName(expr)) return true;
   const strings = [...expr.matchAll(/["'`]([^"'`]*)["'`]/g)].map((m) => m[1]);
   if (strings.some((s) => /[A-Za-zÀ-ÿ]{2,}/.test(s) && !/^[a-z0-9_:/.[\]#-]+$/.test(s))) return true;
