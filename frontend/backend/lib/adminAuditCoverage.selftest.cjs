@@ -24,6 +24,7 @@ const ALLOW = {
   // admin.js
   "admin.js POST /step-up/passkey/options": { reason: "issues a WebAuthn challenge for the step-up itself; no platform change" },
   "admin.js POST /step-up": { reason: "issues the step-up token itself (the code check); no platform change" },
+  "adminHelpCenter.js POST /help-center/preview": { reason: "renders markdown to HTML for the editor preview; stores nothing" },
   "adminCasino.js POST /credits/players/:id/reset": { via: "adjustCredits", auditedIn: "routes/adminCasino.js" },
   "adminInvites.js POST /invites/alerts/:id": { via: "engine.handleAlert", auditedIn: "lib/referrals/engine.js" },
   "admin.js POST /users": { reason: GONE },

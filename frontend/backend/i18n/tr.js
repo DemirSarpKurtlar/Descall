@@ -51,6 +51,15 @@ module.exports = {
       preheader: "Şifre sıfırlama kodun: {code} · {minutes} dakika geçerli",
       ignore: "Şifre sıfırlamayı sen istemediysen bu e-postayı yok sayabilirsin; şifren değişmez.",
     },
+    support_guest: {
+      subject: "{code} – Descall Yardım Merkezi kodun",
+      eyebrow: "Yardım Merkezi",
+      codeLabel: "Doğrulama kodun",
+      title: "Destek talebin için kod",
+      intro: "support.descall.com adresinde e-posta adresini doğrulamak için bu kodu gir.",
+      preheader: "Doğrulama kodun: {code} · {minutes} dakika geçerli",
+      ignore: "Bu kodu sen istemediysen bu e-postayı yok sayabilirsin. Kod olmadan senin adına talep açılamaz.",
+    },
     common: {
       hi: "Merhaba {name},",
       codeLabel: "Doğrulama kodun",

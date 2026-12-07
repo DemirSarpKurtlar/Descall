@@ -52,11 +52,12 @@ const CONFIG_TTL_MS = 60 * 1000;
 const HOUR_MS = 60 * 60 * 1000;
 const STEPUP_WINDOW_MS = 15 * 60 * 1000;
 const MODES = Object.freeze(["enforce", "monitor", "off"]);
-const ACTIONS = Object.freeze(["register", "login", "password_reset", "social_signup"]);
+const ACTIONS = Object.freeze(["register", "login", "password_reset", "social_signup", "support_guest"]);
 /** Web hostnames the widget runs on, plus the API hosts that serve the in-app bridge page. */
 const DEFAULT_HOSTNAMES = Object.freeze([
   "descall.com",
   "www.descall.com",
+  "support.descall.com",
   "des-call.onrender.com",
   "api.descall.com",
   "des-call-staging.onrender.com",
@@ -209,7 +210,7 @@ async function publicConfig() {
     enabled,
     siteKey: enabled ? keys.siteKey : null,
     mode: enabled ? mode : "off",
-    actions: enabled ? { register: "always", social_signup: "always", password_reset: "always", login: "stepUp" } : {},
+    actions: enabled ? { register: "always", social_signup: "always", password_reset: "always", login: "stepUp", support_guest: "always" } : {},
     bridgeUrl: `${bridgeOrigin()}/api/turnstile/frame`,
   };
 }

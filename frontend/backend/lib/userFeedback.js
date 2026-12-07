@@ -246,7 +246,10 @@ function shapeForUser(row, { withThread = true } = {}) {
       area: AREAS.includes(row.details.area) ? row.details.area : null,
       frequency: FREQUENCIES.includes(row.details.frequency) ? row.details.frequency : null,
       likes: Array.isArray(row.details.likes) ? row.details.likes.filter((x) => LIKES.includes(x)) : [],
-    } : { area: null, frequency: null, likes: [] },
+      // Help center requests (support.descall.com) carry their own source and topic.
+      source: row.details.source === "support" ? "support" : null,
+      topic: row.details.source === "support" && /^[a-z]{2,12}$/.test(String(row.details.topic || "")) ? row.details.topic : null,
+    } : { area: null, frequency: null, likes: [], source: null, topic: null },
     attachments: Array.isArray(row.attachments) ? row.attachments.filter((a) => isOwnMediaUrl(a)) : [],
     device: row.platform === "hidden" ? null : deviceLabel(row.platform, row.app_version),
     created_at: row.created_at,

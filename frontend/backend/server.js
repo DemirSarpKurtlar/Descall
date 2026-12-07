@@ -267,6 +267,8 @@ app.use("/api/turnstile", require("./routes/turnstile"));
 // Performans: real-user samples (sendBeacon, text/plain, rate limited; routes/perfBeacon.js).
 app.use("/api/perf", require("./routes/perfBeacon"));
 app.use("/api/maintenance", require("./routes/maintenanceStatus"));
+// Help center (support.descall.com): articles, status, sign-in handoff, support requests.
+app.use("/api/support", require("./routes/support"));
 app.use("/maintenance", require("./routes/maintenanceStatus"));
 // Hybrid server (Render + PC node): /api/node/assign, /health, /register, /drain-done.
 // Single-node mode (no REDIS_URL) answers this node, so nothing changes without the env.

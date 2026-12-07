@@ -137,6 +137,7 @@ function shapeFeedback(f, users = new Map(), counts = new Map()) {
     id: f.id,
     user: {
       id: f.user_id,
+      guest: String(f.user_id || "").startsWith("guest:"),
       username: u.username || f.username || "?",
       displayName: u.display_name || null,
       avatarUrl: u.avatar_url || null,
@@ -160,6 +161,10 @@ function shapeFeedback(f, users = new Map(), counts = new Map()) {
       area: typeof f.details.area === "string" ? clip(f.details.area, 20) : null,
       frequency: typeof f.details.frequency === "string" ? clip(f.details.frequency, 20) : null,
       likes: Array.isArray(f.details.likes) ? f.details.likes.filter((x) => typeof x === "string").slice(0, 8) : [],
+      // Help center (support.descall.com): where it came from, the topic, a masked guest address.
+      source: f.details.source === "support" ? "support" : null,
+      topic: f.details.source === "support" && typeof f.details.topic === "string" ? clip(f.details.topic, 20) : null,
+      guestEmail: f.details.source === "support" && f.details.guestEmail ? require("./helpCenter/model").maskEmail(f.details.guestEmail) : null,
     } : null,
     meta: {
       platform: meta.platform,

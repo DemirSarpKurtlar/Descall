@@ -17,6 +17,8 @@
 const ALLOWED_ORIGINS = new Set([
   "https://descall.com",
   "https://www.descall.com",
+  // Help center (support.descall.com, same Pages project, routes/support.js).
+  "https://support.descall.com",
   "http://localhost:5173",
   "http://localhost:3000",
   "http://127.0.0.1:5173",
