@@ -102,6 +102,9 @@ assert.equal(codeFromHash(""), null);
   const latest = latestSummary(releases, 3);
   assert.ok(latest && latest.items.length <= 3);
   assert.equal(parseReleaseFile("notes.md", "nothing"), null);
+  // A lead-in line ("... vardı:") keeps its sub-items, so the home card never shows it cut off.
+  const lead = parseReleaseFile("v9.9.8.md", "## Avatarlar\n- Üç neden vardı:\n  - Birinci neden.\n  - İkinci neden.\n- Sonraki madde.\n");
+  assert.deepEqual(lead.sections[0].items, ["Üç neden vardı: Birinci neden. İkinci neden.", "Sonraki madde."]);
   const one = parseReleaseFile("v9.9.9.md", "# x\n## Düzeltmeler\n- Ses kesilmesi giderildi\n  - Nerede: Windows, iPhone\n");
   assert.equal(one.version, "9.9.9");
   assert.deepEqual(one.sections[0].platforms, ["windows", "iphone"]);

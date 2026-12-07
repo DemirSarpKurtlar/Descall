@@ -65,10 +65,12 @@ export function parseReleaseFile(name, text) {
   const sections = [];
   let cur = null;
   let skip = false;
+  let lead = -1; // index of the item a following sub-list belongs to
   const open = (title) => {
     skip = SKIP_SECTION.test(title.trim());
     cur = { title: clean(title), tag: tagOf(title), platforms: [], items: [] };
     if (!skip) sections.push(cur);
+    lead = -1;
   };
   for (const raw of String(text || "").replace(/\r\n?/g, "\n").split("\n")) {
     if (/^#\s/.test(raw)) continue;
@@ -82,14 +84,19 @@ export function parseReleaseFile(name, text) {
     const body = clean((top || sub)[1]);
     if (sub) {
       if (/^nerede\s*:/i.test(body)) cur.platforms = [...new Set([...cur.platforms, ...platformsOf(body)])];
+      // A line ending with ":" introduces its sub-items ("Üç neden vardı:"): they join it, so the
+      // line never reads cut off (the home card used to show only the lead-in).
+      else if (lead >= 0 && !META_LINE.test(body)) cur.items[lead] = `${cur.items[lead]} ${body}`.slice(0, 600);
       continue;
     }
+    lead = -1;
     if (META_LINE.test(body)) {
       if (/^nerede\s*:/i.test(body)) cur.platforms = [...new Set([...cur.platforms, ...platformsOf(body)])];
       continue;
     }
     if (RETIRED.test(body)) continue;
     cur.items.push(body.slice(0, 600));
+    if (/:$/.test(body)) lead = cur.items.length - 1;
   }
   for (const s of sections) {
     if (!s.platforms.length) {
