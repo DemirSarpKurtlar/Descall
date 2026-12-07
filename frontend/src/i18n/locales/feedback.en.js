@@ -68,6 +68,7 @@ export const FBK_EN = {
   teamBadge: "TEAM",
   you: "You",
   teamPrefix: "Descall Team:",
+  supportSource: "Sent from the help center",
   youPrefix: "You:",
   waiting: "The team has not replied yet.",
   statusLine: "Descall Team set the status to {status}",

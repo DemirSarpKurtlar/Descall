@@ -48,6 +48,7 @@ import EconomyTab from "./growth/EconomyTab.jsx";
 import AdminStaff from "./AdminStaff.jsx";
 import AccessBansTab from "./AccessBansTab.jsx";
 import PrivacyRequestsTab from "./privacy/PrivacyRequestsTab.jsx";
+import HelpCenterTab from "./helpCenter/HelpCenterTab.jsx";
 import AdminAppeals from "./AdminAppeals.jsx";
 import ErrorIssuesTab from "./ErrorIssuesTab.jsx";
 import AdminTopUsers from "./AdminTopUsers.jsx";
@@ -69,6 +70,7 @@ import { initialTabFromQuery, sectionOfTab, withOwnerTabs } from "./adminNav.js"
 import { KeyRound } from "../ui/Icon.jsx";
 import { Globe } from "../ui/Icon.jsx";
 import { Headphones } from "../ui/Icon.jsx";
+import { HelpCircle } from "../ui/Icon.jsx";
 // Ses kalitesi (gap analysis item 10, voice half): voiceQuality/VoiceQualityTab.jsx
 import VoiceQualityTab from "./voiceQuality/VoiceQualityTab.jsx";
 import { AdminPermsContext } from "./dossier/adminPerms.js";
@@ -126,6 +128,8 @@ const TABS = [
   { id: "announcements", label: "admin.announcements", icon: Megaphone },
   // Topluluk çevirileri (draft C): localized server content, follows the announcements permission.
   { id: "serverTranslations", label: "srvLoc.nav", icon: Globe },
+  // Yardım Merkezi: support.descall.com articles, translations, status incidents; owner grants it.
+  { id: "helpCenter", label: "hlpa.nav", icon: HelpCircle },
   { id: "livepopup", label: "admin.livePopup", icon: BellRing },
   { id: "casino", label: "admin.casino", icon: Coins },
   { id: "moderation", label: "admin.moderation", icon: Shield },
@@ -809,6 +813,7 @@ export default function AdminPanel({ socket, onClose, onAdminChanged, viewerUser
 
         {tab === "accessBans" && <AccessBansTab />}
         {tab === "privacyRequests" && <PrivacyRequestsTab />}
+        {tab === "helpCenter" && <HelpCenterTab />}
         {tab === "appeals" && <AdminAppeals />}
 
         {tab === "errors" && (

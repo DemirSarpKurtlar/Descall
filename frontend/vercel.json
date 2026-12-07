@@ -94,6 +94,26 @@
       "statusCode": 301
     },
     {
+      "source": "/support",
+      "destination": "https://support.descall.com/",
+      "statusCode": 301
+    },
+    {
+      "source": "/support.html",
+      "destination": "https://support.descall.com/",
+      "statusCode": 301
+    },
+    {
+      "source": "/help",
+      "destination": "https://support.descall.com/",
+      "statusCode": 301
+    },
+    {
+      "source": "/yardim",
+      "destination": "https://support.descall.com/",
+      "statusCode": 301
+    },
+    {
       "source": "/blog/discord-vs-descall",
       "destination": "/compare/discord",
       "statusCode": 301

@@ -52,6 +52,15 @@ module.exports = {
       preheader: "Your reset code: {code} · valid for {minutes, plural, one {# minute} other {# minutes}}",
       ignore: "If you didn't ask to reset your password, you can ignore this email; your password stays the same.",
     },
+    support_guest: {
+      subject: "{code} is your Descall Help Center code",
+      eyebrow: "Help Center",
+      codeLabel: "Your verification code",
+      title: "Your support request code",
+      intro: "Enter this code on support.descall.com to confirm your email address.",
+      preheader: "Your verification code: {code} · valid for {minutes, plural, one {# minute} other {# minutes}}",
+      ignore: "If you didn't ask for this, you can ignore this email. No request can be opened in your name without the code.",
+    },
     common: {
       hi: "Hi {name},",
       codeLabel: "Your code",

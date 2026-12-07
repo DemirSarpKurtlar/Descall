@@ -95,21 +95,45 @@ function signPasskeyReauthToken({ id, sid }) {
   return sign({ sub: id, sid: sid || null, scope: "passkey_reauth" }, "5m");
 }
 
-function headerAlg(token) {
-  try {
-    const head = JSON.parse(Buffer.from(String(token).split(".")[0] || "", "base64url").toString("utf8"));
-    return head && typeof head.alg === "string" ? head.alg : null;
-  } catch {
-    return null;
-  }
+/**
+ * Yardım merkezi (support.descall.com, lib/helpCenter/session.js). Every one carries a
+ * scope, so requireAuth and socket auth refuse them; they only open /api/support/*.
+ *   support_handoff          one-time code the signed-in app hands to the support site (2 min)
+ *   support                  the support site's session for that account, bound to the app session (7 days)
+ *   support_guest_challenge  a guest's e-mail code challenge: e-mail + keyed hash of the code (10 min)
+ *   support_guest            a guest who proved the e-mail address (24 hours)
+ */
+function signSupportHandoff({ id, sid, nonce }) {
+  return sign({ sub: id, sid: sid || null, nonce, scope: "support_handoff" }, "2m");
+}
+function signSupportToken({ id, sid }) {
+  return sign({ sub: id, sid: sid || null, scope: "support" }, "7d");
+}
+function signSupportGuestChallenge({ email, codeHash, nonce }) {
+  return sign({ email, ch: codeHash, nonce, scope: "support_guest_challenge" }, "10m");
+}
+function signSupportGuestToken({ email }) {
+  return sign({ email, scope: "support_guest" }, "24h");
 }
 
+// Each key accepts exactly one algorithm (no alg confusion). The token's own header is never
+// used to pick the key: a key whose algorithm does not match fails with "invalid algorithm"
+// before any other check, and only then is the next key tried; every other error (expired,
+// bad signature, malformed) is thrown as is.
 function verifyToken(token) {
-  if (headerAlg(token) === "ES256") {
-    if (!es256) throw new jwt.JsonWebTokenError("invalid algorithm");
-    return jwt.verify(token, es256.publicKey, { algorithms: ["ES256"] });
+  const keys = es256
+    ? [[es256.publicKey, "ES256"], [JWT_SECRET, "HS256"]]
+    : [[JWT_SECRET, "HS256"]];
+  let last = null;
+  for (const [key, alg] of keys) {
+    try {
+      return jwt.verify(token, key, { algorithms: [alg] });
+    } catch (err) {
+      if (!(err instanceof jwt.JsonWebTokenError) || err.message !== "invalid algorithm") throw err;
+      last = err;
+    }
   }
-  return jwt.verify(token, JWT_SECRET, { algorithms: ["HS256"] });
+  throw last || new jwt.JsonWebTokenError("invalid algorithm");
 }
 
 /** Public keys for /.well-known/jwks.json (empty until a key is configured). */
@@ -123,6 +147,10 @@ module.exports = {
   signStepUpToken,
   signBanTicket,
   signPasskeyReauthToken,
+  signSupportHandoff,
+  signSupportToken,
+  signSupportGuestChallenge,
+  signSupportGuestToken,
   verifyToken,
   publicJwks,
   signAlg,

@@ -43,6 +43,7 @@ import { VOICE_QUALITY_EN } from "./voiceQuality.en.js";
 import { DOSSIER_EN } from "./dossier.en.js";
 import { QSLA_EN } from "./qsla.en.js";
 import { PREQ_EN } from "./preq.en.js";
+import { HLPA_EN } from "./hlpa.en.js";
 import { SHOP_DESK_EN } from "./shopDesk.en.js";
 import { SHOP_MERCH_EN } from "./shopMerch.en.js";
 import { MOD_DESK_EN } from "./modDesk.en.js";
@@ -149,6 +150,7 @@ export const nested = {
   dossier: DOSSIER_EN,
   qsla: QSLA_EN,
   preq: PREQ_EN,
+  hlpa: HLPA_EN,
   shopDesk: SHOP_DESK_EN,
   shopMerch: SHOP_MERCH_EN,
   modDesk: MOD_DESK_EN,

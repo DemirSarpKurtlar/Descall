@@ -37,6 +37,7 @@ import {
   inviteLandingChannel,
 } from "./lib/serverInviteRoute";
 import { mergeFetchedServers, rememberLocalJoin } from "./lib/serverListMerge.js";
+import { parseSupportSignin, rememberSupportSignin, takeSupportSignin, runSupportHandoff } from "./lib/supportHandoff.js";
 // Logged-out web only: the native app and signed-in boots never render it, so the
 // marketing layout (JS + .mkt CSS) stays out of the App chunk's static graph.
 const MarketingApp = lazy(() => import("./site/MarketingApp"));
@@ -5245,6 +5246,22 @@ export default function App() {
       setServerVanityAuthOpen(false);
     }
   }, [location.pathname]);
+
+  // Help center sign-in (support.descall.com -> /app/support-signin): keep the request
+  // across a sign-in, then hand a one-time code to the help site (lib/supportHandoff.js).
+  useEffect(() => {
+    const hit = parseSupportSignin(location.pathname, location.search);
+    if (hit) rememberSupportSignin(hit.lang);
+  }, [location.pathname, location.search]);
+
+  useEffect(() => {
+    if (!me?.id) return;
+    const pending = takeSupportSignin();
+    if (!pending) return;
+    runSupportHandoff(pending).then((left) => {
+      if (!left) navigate("/direct", { replace: true });
+    });
+  }, [me?.id, location.pathname]);
 
   // After login, resume a pending group invite or server vanity link
   useEffect(() => {

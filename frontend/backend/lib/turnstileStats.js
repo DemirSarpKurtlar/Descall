@@ -31,7 +31,7 @@ const FLUSH_MS = 60 * 1000;
 const RETENTION_DAYS = 30;
 const PAUSE_MS = 10 * 60 * 1000;
 
-const ACTIONS = Object.freeze(["register", "login", "password_reset", "social_signup"]);
+const ACTIONS = Object.freeze(["register", "login", "password_reset", "social_signup", "support_guest"]);
 const OUTCOMES = Object.freeze(["pass", "fail", "blocked", "fallback", "failOpen", "monitor", "challenged"]);
 
 const NODE = `${String(process.env.RENDER_INSTANCE_ID || os.hostname() || "node").slice(0, 40)}:${crypto.randomBytes(4).toString("hex")}`;

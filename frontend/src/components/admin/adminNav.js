@@ -15,7 +15,7 @@ export const ADMIN_NAV_GROUPS = [
     "premiumWorkspace", "premiumDashboard", "premiumUsers", "premiumBulk", "premiumHistory", "premiumAnalytics",
     "premiumFinance", "premiumCampaigns", "premiumAudit", "premiumPlans",
   ]],
-  ["content", ["shop", "shop2", "promo", "specialBadges", "announcements", "serverTranslations", "livepopup", "casino"]],
+  ["content", ["shop", "shop2", "promo", "specialBadges", "announcements", "serverTranslations", "helpCenter", "livepopup", "casino"]],
   // Admin Token (owner only) sits under Güvenlik, like the draft's breadcrumb.
   // Sunucu Ağı (owner only) sits right after Sistem.
   ["system", ["system", "nodes", "ops", "security", "adminToken", "errors", "voiceQuality", "perf", "audit", "staff"]],

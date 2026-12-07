@@ -2,6 +2,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { phosphorWeightsPlugin } from "./scripts/phosphor-weights-lib.mjs";
 import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
 
 // Web needs absolute asset URLs so deep marketing routes (/faq, /download, …)
 // resolve /assets/* correctly. Electron loadFile() still needs relative "./".
@@ -71,8 +72,56 @@ function electronClassicScriptPlugin() {
 
 const appVersion = require("./package.json").version;
 
+/**
+ * Yardim Merkezi (support.descall.com): its own small entry, support.html + src/support/main.jsx
+ * (web builds only; the desktop apps never ship it).
+ *   - virtual:support-releases = docs/release-notes/*.md parsed at build time (src/support/releaseNotes.mjs),
+ *     loaded lazily by the release notes page only.
+ *   - dev server: /__support/<path> serves support.html (the Pages worker routes by host in production;
+ *     locally open http://localhost:5173/__support/tr). See docs/support-site.md.
+ */
+function supportSitePlugin() {
+  const VIRTUAL = "virtual:support-releases";
+  const LATEST = "virtual:support-latest";
+  const RESOLVED = "\0" + VIRTUAL;
+  const RESOLVED_LATEST = "\0" + LATEST;
+  return {
+    name: "descall-support-site",
+    resolveId(id) {
+      if (id === VIRTUAL) return RESOLVED;
+      if (id === LATEST) return RESOLVED_LATEST;
+      return null;
+    },
+    async load(id) {
+      if (id !== RESOLVED && id !== RESOLVED_LATEST) return null;
+      const fs = await import("node:fs");
+      const path = await import("node:path");
+      const { buildReleases, latestSummary } = await import("./src/support/releaseNotes.mjs");
+      const dir = fileURLToPath(new URL("../docs/release-notes", import.meta.url));
+      let files = [];
+      try {
+        files = fs.readdirSync(dir).filter((n) => n.endsWith(".md")).map((name) => ({ name, text: fs.readFileSync(path.join(dir, name), "utf8") }));
+        for (const f of files) this.addWatchFile(path.join(dir, f.name));
+      } catch {
+        files = [];
+      }
+      const releases = buildReleases(files, { limit: 40 });
+      // The home page card needs only the newest version: a few hundred bytes, not the whole list.
+      if (id === RESOLVED_LATEST) return `export default ${JSON.stringify(latestSummary(releases, 3))};`;
+      return `export default ${JSON.stringify(releases)};`;
+    },
+    configureServer(server) {
+      server.middlewares.use((req, _res, next) => {
+        const url = String(req.url || "");
+        if (url === "/__support" || url.startsWith("/__support/") || url.startsWith("/__support?")) req.url = "/support.html";
+        next();
+      });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [phosphorWeightsPlugin(), react(), descallHtmlSeoPlugin(), electronClassicScriptPlugin()].filter(Boolean),
+  plugins: [phosphorWeightsPlugin(), react(), descallHtmlSeoPlugin(), electronClassicScriptPlugin(), supportSitePlugin()].filter(Boolean),
   // Sentry release tag (descall@<version>), kept in sync by electron/sync-version.cjs.
   define: {
     __DESCALL_VERSION__: JSON.stringify(appVersion),
@@ -104,6 +153,9 @@ export default defineConfig({
     // Electron's file:// loader historically used IIFE; web builds benefit from
     // ES modules + manual chunks so marketing pages do not download voice WASM first.
     rollupOptions: {
+      // Help center entry (support.descall.com) next to the app: web builds only. The key
+      // "index" keeps the app entry's file name (assets/index-*.js) as before.
+      ...(electronBase ? {} : { input: { index: fileURLToPath(new URL("./index.html", import.meta.url)), support: fileURLToPath(new URL("./support.html", import.meta.url)) } }),
       output: electronBase
         ? { format: "iife" }
         : {

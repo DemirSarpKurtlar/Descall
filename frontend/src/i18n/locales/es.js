@@ -47,6 +47,7 @@ import { VOICE_QUALITY_ES } from "./voiceQuality.es.js";
 import { DOSSIER_ES } from "./dossier.es.js";
 import { QSLA_ES } from "./qsla.es.js";
 import { PREQ_ES } from "./preq.es.js";
+import { HLPA_ES } from "./hlpa.es.js";
 import { SHOP_DESK_ES } from "./shopDesk.es.js";
 import { SHOP_MERCH_ES } from "./shopMerch.es.js";
 import { MOD_DESK_ES, MOD_DESK_API_ES } from "./modDesk.es.js";
@@ -133,6 +134,7 @@ export const nested = {
   "dossier": DOSSIER_ES,
   "qsla": QSLA_ES,
   "preq": PREQ_ES,
+  "hlpa": HLPA_ES,
   "shopDesk": SHOP_DESK_ES,
   "shopMerch": SHOP_MERCH_ES,
   "modDesk": MOD_DESK_ES,
@@ -3609,6 +3611,7 @@ export const nested = {
     "team": "Equipo de Descall",
     "teamBadge": "EQUIPO",
     "teamPrefix": "Equipo de Descall:",
+    "supportSource": "Enviada desde el centro de ayuda",
     "title": "Comentarios",
     "tooShort": "Escribe al menos 5 caracteres.",
     "waiting": "El equipo aún no ha respondido.",

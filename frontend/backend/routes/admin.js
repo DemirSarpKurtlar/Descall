@@ -99,6 +99,8 @@ router.use(require("./adminOverview"));
 router.use(require("./adminQueues"));
 router.use(require("./adminPrivacyRequests"));
 router.use(require("./adminMaintenance"));
+// Yardım Merkezi (section helpCenter, owner grants it): support.descall.com articles, translations, status incidents.
+router.use(require("./adminHelpCenter"));
 router.use(require("./adminPromo"));
 // Mağaza (remake): catalog desk, storefront, campaigns, gifts, reconciliation fixes.
 router.use(require("./adminShopDesk"));
@@ -1181,12 +1183,16 @@ router.all(adminPermissions.LEGACY_REMOVED_PATH, (_req, res) =>
 
 async function loadFeedbackUsers(rows) {
   const ids = [...new Set(rows.map((f) => String(f.user_id || "")).filter(Boolean))];
+  // Help center guests (support.descall.com) have a keyed "guest:<hash>" owner, not an account.
+  const accountIds = ids.filter((id) => !require("../lib/helpCenter/model").isGuestOwner(id));
   const users = new Map();
   const counts = new Map();
   if (!ids.length) return { users, counts };
   try {
-    const { data } = await supabase.from("users").select("id, username, display_name, avatar_url, created_at").in("id", ids);
-    for (const u of data || []) users.set(String(u.id), u);
+    if (accountIds.length) {
+      const { data } = await supabase.from("users").select("id, username, display_name, avatar_url, created_at").in("id", accountIds);
+      for (const u of data || []) users.set(String(u.id), u);
+    }
   } catch { /* card falls back to the stored username */ }
   try {
     const { data } = await supabase.from("user_feedback").select("user_id").in("user_id", ids);
@@ -1254,10 +1260,16 @@ router.patch("/feedback/:id", async (req, res) => {
     // A confirmed bug marked resolved: the sender gets "Düzeltildi" (and linked duplicates too)
     // from lib/bugHunter instead of the generic status notification. An unconfirmed bug report
     // marked resolved earns its sender the Bug Hunter badge (fixed.award) next to the generic one.
-    const fixed = patch.status === "resolved" && patch.status !== before.status
+    const guest = require("../lib/helpCenter/model").isGuestOwner(before.userId);
+    const fixed = patch.status === "resolved" && patch.status !== before.status && !guest
       ? await require("../lib/bugHunter/service").onResolved({ feedbackId: before.id, actor: req.user, io: getIo(req) }).catch(() => ({ handled: false }))
       : { handled: false };
-    if (patch.status && patch.status !== before.status && before.userId && !fixed.handled) {
+    if (patch.status && patch.status !== before.status && guest) {
+      // Help center guest: no account to notify, the update goes by e-mail.
+      supabase.from("user_feedback").select("id, subject, details").eq("id", before.id).maybeSingle()
+        .then(({ data }) => data && require("../lib/helpCenter/mail").sendGuestStatus(data, patch.status))
+        .catch((err) => console.warn("[Admin] guest status mail failed:", err?.message || err));
+    } else if (patch.status && patch.status !== before.status && before.userId && !fixed.handled) {
       require("../lib/feedbackNotify").notifyFeedbackStatus(getIo(req), before.userId, { feedbackId: before.id, status: patch.status });
     }
     // İşlem kaydı: one entry per change (status first), never the feedback text.
@@ -1297,7 +1309,7 @@ router.post("/feedback/:id/reply", async (req, res) => {
     const internal = req.body?.internal === true;
     if (!text) return res.status(400).json({ error: "The reply can't be empty." });
     const { data: cur, error: getError } = await supabase
-      .from("user_feedback").select("id, user_id, status, subject, admin_replies").eq("id", req.params.id).maybeSingle();
+      .from("user_feedback").select("id, user_id, status, subject, details, admin_replies").eq("id", req.params.id).maybeSingle();
     if (getError) throw getError;
     if (!cur) return res.status(404).json({ error: "Feedback not found." });
     const reply = {
@@ -1311,7 +1323,11 @@ router.post("/feedback/:id/reply", async (req, res) => {
     if (!internal && cur.status === "new") update.status = "in_progress";
     const { error } = await supabase.from("user_feedback").update(update).eq("id", req.params.id);
     if (error) throw error;
-    if (!internal && cur.user_id) {
+    if (!internal && require("../lib/helpCenter/model").isGuestOwner(cur.user_id)) {
+      // Help center guest (support.descall.com): the reply goes by e-mail, never awaited.
+      require("../lib/helpCenter/mail").sendGuestReply(cur, text)
+        .catch((err) => console.warn("[Admin] guest reply mail failed:", err?.message || err));
+    } else if (!internal && cur.user_id) {
       // 3.7.14: live event + in-app notification + iOS push (lib/feedbackNotify.js).
       require("../lib/feedbackNotify").notifyFeedbackReply(getIo(req), cur.user_id, { feedbackId: cur.id, text, subject: cur.subject });
     }
