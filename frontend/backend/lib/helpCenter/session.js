@@ -83,10 +83,10 @@ async function exchangeHandoff(code, { now = Date.now() } = {}) {
 
 /** Bearer token of a help center request -> { kind: "user", userId } | { kind: "guest", email } | null. */
 async function readAuth(req) {
-  const h = String(req.get?.("authorization") || req.headers?.authorization || "");
-  const m = h.match(/^Bearer\s+(.+)$/i);
+  const h = String(req.get?.("authorization") || req.headers?.authorization || "").slice(0, 8192);
+  const m = /^Bearer[ \t]+([^\s]+)[ \t]*$/i.exec(h);
   if (!m) return { auth: null };
-  const d = verify(m[1].trim());
+  const d = verify(m[1]);
   if (!d) return { auth: null, invalid: true };
   if (d.scope === "support" && d.sub) {
     const s = await sessionAllowed({ sub: d.sub, sid: d.sid || null });

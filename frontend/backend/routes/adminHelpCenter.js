@@ -186,7 +186,7 @@ function cleanLangText(obj, max) {
   const out = {};
   if (obj && typeof obj === "object") {
     for (const l of model.LOCALES) {
-      const v = String(obj[l] || "").replace(/\s+$/g, "").trim().slice(0, max);
+      const v = String(obj[l] || "").trim().slice(0, max);
       if (v) out[l] = v;
     }
   }

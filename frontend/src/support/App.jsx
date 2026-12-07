@@ -50,9 +50,15 @@ function LanguageSelect() {
   const { route, query } = useRouter();
   const locale = activeLocale();
   const go = (e) => {
-    const target = e.target.value;
+    // Only a known locale id is used; the path is built by switchLocalePath (query encoded),
+    // so nothing read from the page reaches the address as markup or another origin.
+    const target = LOCALES.find((l) => l === e.target.value);
+    if (!target) return;
+    const prefix = window.location.pathname.startsWith("/__support") ? "/__support" : "";
+    const path = switchLocalePath(route, target, query.get("q") || "");
+    if (!/^\/[^/\\]/.test(path)) return;
     // A full load: the new catalog, <html lang> and the head follow the URL.
-    window.location.assign(`${window.location.pathname.startsWith("/__support") ? "/__support" : ""}${switchLocalePath(route, target, query.get("q") || "")}`);
+    window.location.assign(new URL(`${prefix}${path}`, window.location.origin).href);
   };
   return (
     <label className="sup-lang">
