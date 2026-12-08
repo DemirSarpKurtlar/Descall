@@ -30,8 +30,9 @@
 /tr/who-owns-descall /descall-sahibi 301
 
 # Help center on its own host (public/support-site.js, kept in sync with vercel.json and _worker.js).
-/support https://support.descall.com/ 301
-/support.html https://support.descall.com/ 301
+# Never list /support or /support.html here: the support host reads its page shell with
+# ASSETS.fetch("/support.html") -> /support, and Pages applies this file to that read too, so a
+# rule here served the app shell on support.descall.com. _worker.js redirects them for descall.com.
 /help https://support.descall.com/ 301
 /yardim https://support.descall.com/ 301
 
