@@ -279,8 +279,13 @@ assert.match(robots, /Sitemap: https:\/\/support\.descall\.com\/sitemap\.xml/);
   assert.match(worker, /isSupportHost\(url\.hostname\)/);
   for (const p of ["/support", "/help", "/yardim"]) {
     assert.ok(worker.includes(`"${p}": "https://support.descall.com/"`), `_worker.js ${p}`);
-    assert.ok(redirects.includes(`${p} https://support.descall.com/ 301`), `_redirects ${p}`);
+    if (p !== "/support") assert.ok(redirects.includes(`${p} https://support.descall.com/ 301`), `_redirects ${p}`);
     assert.ok(vercel.redirects.some((r) => r.source === p && r.destination === "https://support.descall.com/"), `vercel.json ${p}`);
+  }
+  // The support host reads its shell through ASSETS.fetch("/support.html") -> "/support", and Pages
+  // applies _redirects to that read: a rule for either path served the app shell on support.descall.com.
+  for (const line of redirects.split("\n")) {
+    assert.ok(!/^\/support(\.html)?\s/.test(line.trim()), `_redirects must not redirect ${line.trim()}`);
   }
 }
 
