@@ -1,12 +1,25 @@
 import { useState, useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import ReactionBurstPop, { BURST_LIFETIME_MS, burstChipClass } from "./ReactionBurstPop.jsx";
+import { SPRINGS, framerSpring } from "../../lib/fluid/springs";
 import { Smile, X } from "../ui/Icon.jsx";
 import { useT } from "../../context/LocaleContext";
 import ReactionEmoji from "./expressions/ReactionEmoji.jsx";
 import { ServerEmojiSections } from "./expressions/ExpressionPicker.jsx";
 import OverlayPortal from "../ui/OverlayPortal.jsx";
 import { placeReactionPicker } from "../../lib/reactionPickerPlacement.js";
+
+// A chip pops in / out (motion phase 3): spring scale from the chip's centre,
+// reduced motion leaves only the fade (ReducedMotionConfig). The count ticks.
+const CHIP_IN = { opacity: 0, scale: 0.4 };
+const CHIP_SHOWN = { opacity: 1, scale: 1 };
+const CHIP_OUT = { opacity: 0, scale: 0.4, transition: { duration: 0.14, ease: "easeIn" } };
+const CHIP_SPRING = framerSpring({ dampingRatio: 0.62, response: 0.32 });
+const COUNT_IN = { opacity: 0, y: 5 };
+const COUNT_SHOWN = { opacity: 1, y: 0 };
+const COUNT_TRANSITION = framerSpring(SPRINGS.press);
+const ROW_OUT = { opacity: 0, scale: 0.4, transition: { duration: 0.14, ease: "easeIn" } };
+const ROW_STYLE = { transformOrigin: "12px 50%" };
 
 const COMMON_EMOJIS = ["👍", "❤️", "😂", "😮", "😢", "🎉", "🔥", "👏", "🤔", "👎"];
 
@@ -49,6 +62,8 @@ export default function MessageReactions({
   burstKey = null,
   /** Server of the conversation: its custom emoji draw as images and can be picked (draft C). */
   emojiServerId = null,
+  /** The bubble was already on screen when this row appeared: its first chip pops in. */
+  animateMount = false,
 }) {
   const t = useT();
   const [showPicker, setShowPicker] = useState(false);
@@ -193,25 +208,44 @@ export default function MessageReactions({
   };
 
   return (
-    <div className={`message-reactions${burstKey ? ` cosmetic-reaction-burst burst-${burstKey}` : ""}`}>
+    <motion.div
+      className={`message-reactions${burstKey ? ` cosmetic-reaction-burst burst-${burstKey}` : ""}`}
+      initial={false}
+      exit={ROW_OUT}
+      style={ROW_STYLE}
+    >
       <ReactionBurstPop burst={burst} />
 
       <div className="reactions-list">
-        {Object.entries(groupedReactions).map(([emoji, data]) => (
-          <motion.button
-            key={emoji}
-            className={`reaction-chip ${data.hasMine ? "reaction-mine" : ""}${
-              data.hasMine && burstKey && burst?.emoji === emoji ? ` ${burstChipClass(burstKey)}` : ""
-            }`}
-            onClick={() => handleReactionClick(emoji)}
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            title={t("chatx.reactions", { count: data.count })}
-          >
-            <span className="reaction-emoji"><ReactionEmoji value={emoji} serverId={emojiServerId} /></span>
-            <span className="reaction-count">{data.count}</span>
-          </motion.button>
-        ))}
+        <AnimatePresence initial={animateMount} mode="popLayout">
+          {Object.entries(groupedReactions).map(([emoji, data]) => (
+            <motion.button
+              key={emoji}
+              className={`reaction-chip ${data.hasMine ? "reaction-mine" : ""}${
+                data.hasMine && burstKey && burst?.emoji === emoji ? ` ${burstChipClass(burstKey)}` : ""
+              }`}
+              onClick={() => handleReactionClick(emoji)}
+              initial={CHIP_IN}
+              animate={CHIP_SHOWN}
+              exit={CHIP_OUT}
+              transition={CHIP_SPRING}
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              title={t("chatx.reactions", { count: data.count })}
+            >
+              <span className="reaction-emoji"><ReactionEmoji value={emoji} serverId={emojiServerId} /></span>
+              <motion.span
+                key={data.count}
+                className="reaction-count"
+                initial={COUNT_IN}
+                animate={COUNT_SHOWN}
+                transition={COUNT_TRANSITION}
+              >
+                {data.count}
+              </motion.span>
+            </motion.button>
+          ))}
+        </AnimatePresence>
       </div>
 
       <div className={`reaction-add-wrapper${showPicker ? " is-picker-open" : ""}`}>
@@ -274,6 +308,6 @@ export default function MessageReactions({
         </AnimatePresence>
         </OverlayPortal>
       </div>
-    </div>
+    </motion.div>
   );
 }

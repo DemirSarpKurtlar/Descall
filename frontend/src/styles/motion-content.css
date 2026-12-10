@@ -1,0 +1,15 @@
+/* Motion phase 3 (Dec 2026, owner: "almost no animations in the app"):
+   content motion that is pure CSS. Transform / opacity only, one-shot, no
+   loop at rest; reduce motion (html.reduce-motion and the system setting)
+   lands every animation here in its end state (settings-v3.css). The list and
+   message choreography itself is JS (hooks/useListMotion, lib/listMotion). */
+
+@keyframes mc-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* "(edited)" fades in when a message is edited while on screen. */
+.msg-edited.is-new {
+  animation: mc-fade-in 0.28s ease-out both;
+}
