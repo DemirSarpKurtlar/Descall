@@ -475,7 +475,9 @@ function renderFrame(s, x) {
 }
 
 function teardown(s, { keepSurfaceHidden = false } = {}) {
-  if (!s) return;
+  // Once only: a push can end a back navigation that is still waiting to settle.
+  if (!s || s.tornDown) return;
+  s.tornDown = true;
   unfreezeScrollers(s.frozen);
   s.frozen = null;
   s.scrim.remove();
@@ -609,6 +611,7 @@ function finish(s, decision) {
     console.error("[swipe-back] back handler failed", error);
   }
   whenSettled(s, () => {
+    if (s.tornDown) return;
     if (session === s) session = null;
     if (props.persistUntilUnmount) {
       // The surface plays an exit animation (AnimatePresence), keep it hidden until it unmounts.
@@ -951,7 +954,15 @@ function playBack(entry) {
  * off to the right. Any finger can catch it mid-way (interruptible).
  */
 function playPush(entry) {
-  if (!entryReady(entry) || session) return false;
+  if (!entryReady(entry)) return false;
+  if (session) {
+    // A back navigation of this screen that has landed but not settled yet
+    // (the next chat opened in the same frame): end it now and push.
+    if (session.entry !== entry || !session.finishing || entry.props.current.persistUntilUnmount) return false;
+    const done = session;
+    session = null;
+    teardown(done);
+  }
   const surface = entrySurface(entry);
   if (!surface || !isVisible(surface)) return false;
   const s = beginSession(entry, surface, null);
