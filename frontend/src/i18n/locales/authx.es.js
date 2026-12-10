@@ -21,5 +21,24 @@ export const AUTHX_ES = {
   },
   "ban": {
     "appealFineNoEmail": "Un administrador revisa las apelaciones en 3 días hábiles. Verás el resultado en esta pantalla al iniciar sesión."
+  },
+  "pwchange": {
+    "title": "Elige tu nueva contraseña",
+    "lead": "El equipo de Descall te dio una contraseña temporal. Elige tu propia contraseña para continuar.",
+    "newLabel": "Nueva contraseña",
+    "repeatLabel": "Nueva contraseña (otra vez)",
+    "hint": "Al menos {min} caracteres. Elige una que no uses en otro sitio.",
+    "tooShort": "La contraseña debe tener al menos {min} caracteres.",
+    "mismatch": "Las dos contraseñas no coinciden.",
+    "submit": "Guardar contraseña e iniciar sesión",
+    "working": "Espera…",
+    "cancel": "Cancelar",
+    "show": "Mostrar contraseña",
+    "hide": "Ocultar contraseña",
+    "failed": "No se pudo cambiar la contraseña. Inténtalo de nuevo.",
+    "codeTitle": "Código de verificación",
+    "codeLead": "Tu contraseña cambió. Introduce tu código de verificación para terminar de iniciar sesión.",
+    "codePh": "Código de verificación",
+    "verify": "Verificar"
   }
 };

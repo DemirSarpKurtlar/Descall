@@ -10,7 +10,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  AlertTriangle, Award, Ban, Coins, Crown, Download, Eye, Gamepad2, Gift, Globe, History, Lock, LogOut, Megaphone,
+  AlertTriangle, Award, Ban, Coins, Crown, Download, Eye, Gamepad2, Gift, Globe, History, KeyRound, Lock, LogOut, Megaphone,
   MessageCircle, MoreHorizontal, RefreshCw, ScrollText, Server, ShieldCheck, Timer, UserGear, UserX, X,
 } from "../ui/Icon.jsx";
 import UserLens from "./UserLens.jsx";
@@ -268,6 +268,7 @@ export default function AdminUserDossier({ userId, onRefreshInbox, highlightRepo
       audit: { icon: ScrollText, sub: t("dossier.m_auditSub") },
       untimeout: { icon: Timer, sub: t("dossier.m_untimeoutSub") },
       unban: { icon: ShieldCheck, sub: t("dossier.m_unbanSub") },
+      manageAccount: { icon: KeyRound, sub: t("dossier.m_manageAccountSub") },
       makeAdmin: { icon: UserGear, sub: identity.isAdmin ? t("dossier.m_removeAdminSub") : t("dossier.m_makeAdminSub"), danger: identity.isAdmin },
     };
     return moreMenuItems({ ...perms, identity, moderation: mod })

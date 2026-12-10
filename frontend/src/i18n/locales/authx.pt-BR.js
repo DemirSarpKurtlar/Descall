@@ -21,5 +21,24 @@ export const AUTHX_PT_BR = {
   },
   "ban": {
     "appealFineNoEmail": "Um administrador analisa os recursos em até 3 dias úteis. O resultado aparece nesta tela quando você entrar."
+  },
+  "pwchange": {
+    "title": "Defina sua nova senha",
+    "lead": "A equipe do Descall deu a você uma senha temporária. Escolha sua própria senha para continuar.",
+    "newLabel": "Nova senha",
+    "repeatLabel": "Nova senha (de novo)",
+    "hint": "Pelo menos {min} caracteres. Escolha uma que você não usa em outro lugar.",
+    "tooShort": "A senha precisa ter pelo menos {min} caracteres.",
+    "mismatch": "As duas senhas não são iguais.",
+    "submit": "Salvar senha e entrar",
+    "working": "Aguarde…",
+    "cancel": "Cancelar",
+    "show": "Mostrar senha",
+    "hide": "Ocultar senha",
+    "failed": "Não foi possível trocar a senha. Tente de novo.",
+    "codeTitle": "Código de verificação",
+    "codeLead": "Sua senha foi trocada. Digite seu código de verificação para terminar de entrar.",
+    "codePh": "Código de verificação",
+    "verify": "Verificar"
   }
 };

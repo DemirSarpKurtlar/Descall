@@ -21,5 +21,24 @@ export const AUTHX_TR = {
   },
   "ban": {
     "appealFineNoEmail": "İtirazlar 3 iş günü içinde bir yönetici tarafından incelenir. Sonucu giriş yaptığında bu ekranda görürsün."
+  },
+  "pwchange": {
+    "title": "Yeni şifreni belirle",
+    "lead": "Descall ekibi sana geçici bir şifre verdi. Devam etmek için kendi şifreni seç.",
+    "newLabel": "Yeni şifre",
+    "repeatLabel": "Yeni şifre (tekrar)",
+    "hint": "En az {min} karakter. Başka yerde kullanmadığın bir şifre seç.",
+    "tooShort": "Şifre en az {min} karakter olmalı.",
+    "mismatch": "İki şifre aynı değil.",
+    "submit": "Şifreyi kaydet ve giriş yap",
+    "working": "Bekle…",
+    "cancel": "Vazgeç",
+    "show": "Şifreyi göster",
+    "hide": "Şifreyi gizle",
+    "failed": "Şifre değiştirilemedi. Tekrar dene.",
+    "codeTitle": "Doğrulama kodu",
+    "codeLead": "Şifren değişti. Girişi bitirmek için doğrulama kodunu gir.",
+    "codePh": "Doğrulama kodu",
+    "verify": "Doğrula"
   }
 };
