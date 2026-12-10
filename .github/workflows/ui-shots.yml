@@ -1,0 +1,142 @@
+name: UI shots
+
+# Before / after screenshots of the app for reports (no checks, never fails on a scene).
+#
+# The harness (this workflow + frontend/e2e/shots/capture.e2e.cjs + the e2e mock backend)
+# always comes from the commit that triggered the run; the APP that is photographed is
+# built from another ref:
+#   push to shots/**   -> the ref named on the first line of frontend/e2e/shots/ref.txt
+#                         in the pushed commit (a branch, tag or full commit SHA);
+#                         "main" when the file is missing or empty. An optional line
+#                         "scenes=a,b" picks scenes (default: all).
+#   workflow_dispatch  -> the `ref` input (and the optional `scenes` input).
+# The PNGs (plus manifest.json and, when ffmpeg is there, GIFs) are uploaded as the
+# artifact ui-shots-<ref>-<short sha>. See HOWTO-SHOTS.md at the repo root.
+
+on:
+  push:
+    branches:
+      - 'shots/**'
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or full SHA of the app to photograph
+        required: true
+        default: main
+      scenes:
+        description: Comma-separated scene names (empty = all)
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ui-shots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shots:
+    name: UI shots (iPhone app emulation + desktop, real Chrome)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out the harness
+        uses: actions/checkout@v4
+        with:
+          path: harness
+
+      - name: Pick the app ref
+        id: pick
+        env:
+          INPUT_REF: ${{ github.event.inputs.ref }}
+          INPUT_SCENES: ${{ github.event.inputs.scenes }}
+        run: |
+          ref="${INPUT_REF:-}"
+          scenes="${INPUT_SCENES:-}"
+          f="harness/frontend/e2e/shots/ref.txt"
+          if [ -z "$ref" ] && [ -f "$f" ]; then
+            ref="$(grep -v '^\s*#' "$f" | grep -v '^\s*scenes=' | sed 's/\s//g' | grep -m1 . || true)"
+            [ -z "$scenes" ] && scenes="$(grep -m1 '^\s*scenes=' "$f" | sed 's/^\s*scenes=//; s/\s//g' || true)"
+          fi
+          [ -z "$ref" ] && ref=main
+          # Only branch / tag / SHA characters.
+          if ! printf '%s' "$ref" | grep -Eq '^[A-Za-z0-9._/-]+$'; then echo "bad ref: $ref"; exit 1; fi
+          if ! printf '%s' "$scenes" | grep -Eq '^[A-Za-z0-9,_-]*$'; then echo "bad scenes: $scenes"; exit 1; fi
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "scenes=$scenes" >> "$GITHUB_OUTPUT"
+          echo "App ref: $ref  scenes: ${scenes:-all}"
+
+      - name: Check out the app
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.pick.outputs.ref }}
+          path: app
+
+      - name: Name the artifact
+        id: name
+        env:
+          REF: ${{ steps.pick.outputs.ref }}
+        run: |
+          sha="$(git -C app rev-parse --short=7 HEAD)"
+          safe="$(printf '%s' "$REF" | tr '/' '-' | tr -c 'A-Za-z0-9._-' '-')"
+          case "$safe" in *"$sha"*) name="ui-shots-$safe" ;; *) name="ui-shots-$safe-$sha" ;; esac
+          echo "artifact=$name" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git -C app rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "Artifact: $name"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            app/frontend/package-lock.json
+            harness/frontend/backend/package-lock.json
+
+      - name: Install app frontend deps (lockfile)
+        working-directory: app/frontend
+        run: npm ci --no-audit --no-fund --ignore-scripts
+
+      - name: Install harness backend deps (socket.io for the mock)
+        working-directory: harness/frontend/backend
+        run: bash "$GITHUB_WORKSPACE/harness/.github/scripts/backend-npm-ci.sh"
+
+      - name: Install playwright-core (driver only, system Chrome)
+        run: npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/pw" playwright-core@1.64.1
+
+      - name: Build the app against the local mock
+        working-directory: app/frontend
+        env:
+          VITE_API_BASE_URL: http://127.0.0.1:5361
+          VITE_SOCKET_URL: http://127.0.0.1:5361
+        run: npx vite build --outDir dist-e2e --logLevel error
+
+      - name: Capture
+        working-directory: harness/frontend
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          SHOTS_REF: ${{ steps.pick.outputs.ref }}
+          SHOTS_SHA: ${{ steps.name.outputs.sha }}
+          SHOTS_SCENES: ${{ steps.pick.outputs.scenes }}
+        run: node e2e/shots/capture.e2e.cjs --dist="$GITHUB_WORKSPACE/app/frontend/dist-e2e" --out="$RUNNER_TEMP/ui-shots"
+
+      - name: GIFs of the motion frames (optional, system ffmpeg)
+        continue-on-error: true
+        run: |
+          command -v ffmpeg >/dev/null || { echo "no ffmpeg on this runner, skipping GIFs"; exit 0; }
+          cd "$RUNNER_TEMP/ui-shots"
+          for seq in $(ls | sed -n 's/^\(.*-seq-[a-z]*\)-[0-9][0-9]\.png$/\1/p' | sort -u); do
+            ffmpeg -loglevel error -y -framerate 8 -i "$seq-%02d.png" \
+              -vf "scale=393:-1:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer" \
+              -loop 0 "$seq.gif" && echo "made $seq.gif"
+          done
+
+      - name: Upload shots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.name.outputs.artifact }}
+          path: ${{ runner.temp }}/ui-shots
+          if-no-files-found: warn
+          retention-days: 30

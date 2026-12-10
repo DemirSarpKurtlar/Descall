@@ -1,0 +1,4 @@
+# App ref photographed by .github/workflows/ui-shots.yml on a push to shots/**:
+# first non-comment line = branch, tag or full commit SHA (default main).
+# Optional: scenes=signup-phone,chat-phone-keyboard
+main

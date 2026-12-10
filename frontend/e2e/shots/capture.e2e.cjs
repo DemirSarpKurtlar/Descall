@@ -1,0 +1,664 @@
+'use strict';
+
+/**
+ * UI shots for reports (before / after a fix). Not a test: every scene is tried, a scene
+ * that cannot reach its state saves what it sees plus a debug note, and the run exits 0.
+ * Real built app against the local mock backend (e2e/perf/mockBackend.cjs); every other
+ * URL is aborted, synthetic data only. Workflow: .github/workflows/ui-shots.yml.
+ *
+ * Phone = the iPhone app emulation the other e2e use (Capacitor iOS shell stub, iOS 26
+ * app UA, touch, safe areas 59/34), iPhone 15 Pro size 393 x 852 at 3x. Desktop = 1440 x 900.
+ * Keyboard (headless Chrome has none): as iosKeyboardLayout.e2e.cjs, the Swift bridge call
+ * window.__descallNativeKeyboard(overlap, viewHeight) plus the viewport shrinking by the
+ * keyboard (iOS 26 resizes-content).
+ *
+ * Scenes (--scenes=a,b or SHOTS_SCENES; default all):
+ *   signup-phone, apple-link-dialog-phone, server-menu-desktop, server-menu-phone,
+ *   chat-phone-keyboard, admin-agent-phone, chat-transition-phone, desktop-chat,
+ *   phone-chat-list
+ *
+ *   VITE_API_BASE_URL=http://127.0.0.1:5361 VITE_SOCKET_URL=http://127.0.0.1:5361 npx vite build --outDir dist-e2e
+ *   node e2e/shots/capture.e2e.cjs --dist=dist-e2e --out=/tmp/ui-shots [--scenes=signup-phone]
+ */
+
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const mock = require('../perf/mockBackend.cjs');
+
+const args = Object.fromEntries(process.argv.slice(2).map((a) => { const [k, ...v] = a.replace(/^--/, '').split('='); return [k, v.length ? v.join('=') : true]; }));
+const pw = require(process.env.PLAYWRIGHT_CORE || 'playwright-core');
+const DIST = path.resolve(args.dist || path.join(__dirname, '../../dist-e2e'));
+const OUT = path.resolve(args.out || process.env.DESCALL_E2E_SHOTS || '/tmp/descall-ui-shots');
+const PORT = Number(args.port || 5361);
+const ONLY = String(args.scenes || process.env.SHOTS_SCENES || '').split(',').map((s) => s.trim()).filter(Boolean);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const IOS_APP_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
+const PHONE = { W: 393, H: 852, DPR: 3, KB: 336, insets: { top: 59, bottom: 34, left: 0, right: 0 } };
+const DESKTOP = { W: 1440, H: 900 };
+const BREACHED = 'galatasaray1905';
+const BREACHED_HASH = crypto.createHash('sha1').update(BREACHED).digest('hex').toUpperCase();
+
+const ago = (ms) => new Date(Date.now() - ms).toISOString();
+const D = 86400000;
+
+/* ---------- mock answers on top of perf/mockBackend.cjs ---------- */
+const SERVER = mock.SERVERS[1];
+const MEMBERS = [mock.ME, ...mock.FRIENDS.slice(0, 30)].map((u, i) => ({
+  userId: u.id, username: u.username, displayName: u.displayName, nickname: null, avatarUrl: null,
+  roleIds: [], isOwner: i === 0, joinedAt: '2025-03-01T10:00:00.000Z',
+}));
+
+function securityOverview() {
+  return {
+    ready: true,
+    prefs: { newDevice: true, failedAttempts: true, channel: 'both' },
+    account: { createdAt: '2025-10-12T09:00:00.000Z', emailVerifiedAt: '2025-10-12T09:05:00.000Z', hasPassword: true, passwordChangedAt: ago(90 * D) },
+    twoFactor: { method: 'totp', totpAvailable: true, totpEnabled: false, enabledAt: null, recoveryLeft: 0, emailOn: false, adminRequired: false },
+    providers: { google: { linked: false, available: true }, apple: { linked: false, available: true } },
+    trusted: { ready: true, currentAvailable: true, current: false, devices: [] },
+  };
+}
+
+function extraApi(p) {
+  if (/\/auth\/security\/overview$/.test(p)) return securityOverview();
+  if (/\/auth\/sessions$/.test(p)) return { sessions: [{ id: 's-cur', device: 'Descall iPhone', userAgent: IOS_APP_UA, ip: '85.105.12.34', place: { country: 'TR', city: 'İzmir' }, createdAt: ago(5 * D), lastActiveAt: ago(60000), current: true, method: 'password' }] };
+  if (/\/auth\/2fa\/status$/.test(p)) return { method: 'totp', totpAvailable: true, totpEnabled: false, recoveryLeft: 0, emailAvailable: true, adminRequired: false, hasPassword: true };
+  if (/\/auth\/passkeys\/config$/.test(p)) return { enabled: true, ready: true, rpId: '127.0.0.1', android: false };
+  if (/\/auth\/passkeys\/center$/.test(p)) return { passkeys: [], summary: { score: { value: 60, level: 'ok', methods: 1, checks: [] }, mix: { total: 0 } }, alerts: [], max: 20 };
+  if (/\/friends\/blocked$/.test(p)) return { blocked: [] };
+  if (p.endsWith(`/api/servers/${SERVER.id}/members`)) return { members: MEMBERS };
+  if (p.endsWith(`/api/servers/${SERVER.id}/roles`)) return { roles: SERVER.roles };
+  // Yönetici Paneli > Ajan (agentApi.js): switched on, a key, some budget left.
+  if (/\/admin\/agent\/status$/.test(p)) return { ready: true, enabled: true, keyConfigured: true, tablesMissing: false, spentUsd: 1.42, budgetUsd: 20, owner: true, model: 'claude', scopes: {} };
+  if (/\/admin\/agent\/threads$/.test(p)) return { threads: [] };
+  if (/\/admin\/agent\/(prompts|tasks)$/.test(p)) return { prompts: [], tasks: [] };
+  if (/\/admin\/agent\/plans$/.test(p)) return { plans: [], items: [] };
+  return undefined;
+}
+
+/* ---------- browser helpers ---------- */
+function installNativeShell(platform) {
+  window.CapacitorCustomPlatform = { name: platform };
+  window.Capacitor = {
+    getPlatform: () => platform,
+    isNativePlatform: () => true,
+    PluginHeaders: [],
+    nativePromise() { return Promise.reject(new Error('not implemented')); },
+    nativeCallback() { return String(Math.random()); },
+  };
+}
+
+let browser;
+let base;
+const manifest = { ref: process.env.SHOTS_REF || '', sha: process.env.SHOTS_SHA || '', at: new Date().toISOString(), scenes: {} };
+
+async function routeCtx(ctx) {
+  await ctx.route('**/*', async (r) => {
+    const req = r.request();
+    const url = req.url();
+    if (/^(data|blob):/.test(url)) return r.continue();
+    if (!url.startsWith(base)) return r.abort();
+    const p = new URL(url).pathname;
+    const json = (status, body) => r.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
+    if (req.resourceType() !== 'document') {
+      if (p === '/api/public-pages/live') return json(200, { servers: [], platform: { online: 87, joinedToday: 31, countries: ['TR'] }, builtAt: new Date().toISOString() });
+      if (/\/auth\/identify$/.test(p)) return json(200, { status: 'new' });
+      const range = p.match(/\/auth\/password\/range\/([0-9A-Fa-f]{5})$/);
+      if (range) {
+        const text = range[1].toUpperCase() === BREACHED_HASH.slice(0, 5) ? `${BREACHED_HASH.slice(5)}:48312\n${'A'.repeat(35)}:2` : `${'B'.repeat(35)}:7`;
+        return r.fulfill({ status: 200, contentType: 'text/plain', headers: { 'access-control-allow-origin': '*' }, body: text });
+      }
+      if (/\/auth\/username\/ideas$/.test(p)) {
+        let body = {};
+        try { body = JSON.parse(req.postData() || '{}'); } catch { /* ignore */ }
+        return json(200, { free: (body.candidates || []).slice(0, 4) });
+      }
+      if (/\/auth\/username\/check$/.test(p)) return json(200, { available: true });
+      if (/\/auth\/google\/config$/.test(p)) return json(200, { clientId: '' });
+      if (/\/api\/analytics\/collect$/.test(p)) return r.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*' }, body: '' });
+    }
+    return r.continue();
+  });
+}
+
+async function newPhone({ signedIn = true, me = mock.ME } = {}) {
+  const ctx = await browser.newContext({
+    viewport: { width: PHONE.W, height: PHONE.H }, screen: { width: PHONE.W, height: PHONE.H }, deviceScaleFactor: PHONE.DPR,
+    isMobile: true, hasTouch: true, userAgent: IOS_APP_UA, locale: 'tr-TR', timezoneId: 'Europe/Istanbul', colorScheme: 'dark',
+  });
+  await routeCtx(ctx);
+  await ctx.addInitScript(installNativeShell, 'ios');
+  await ctx.addInitScript(([api, me, signedIn]) => {
+    window.__DESCALL_API_URL__ = api; window.__DESCALL_SOCKET_URL__ = api;
+    localStorage.setItem('descall_language', 'tr');
+    localStorage.setItem('descall:ios-pwa-install-dismissed', '1');
+    localStorage.setItem('descall:cookie_consent_v1', JSON.stringify({ choice: 'rejected', at: new Date().toISOString() }));
+    if (signedIn) {
+      localStorage.setItem('descall_token', 'e2e.fake.token');
+      localStorage.setItem('descall_user', JSON.stringify(me));
+    }
+  }, [base, me, signedIn]);
+  const page = await ctx.newPage();
+  const cdp = await ctx.newCDPSession(page);
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: PHONE.insets }).catch(() => {});
+  return { ctx, page, cdp, errors: watchErrors(page) };
+}
+
+async function newDesktop({ me = mock.ME } = {}) {
+  const ctx = await browser.newContext({ viewport: { width: DESKTOP.W, height: DESKTOP.H }, deviceScaleFactor: 1, locale: 'tr-TR', timezoneId: 'Europe/Istanbul', colorScheme: 'dark' });
+  await routeCtx(ctx);
+  await ctx.addInitScript(([api, me]) => {
+    window.__DESCALL_API_URL__ = api; window.__DESCALL_SOCKET_URL__ = api;
+    localStorage.setItem('descall_language', 'tr');
+    localStorage.setItem('descall:ios-pwa-install-dismissed', '1');
+    localStorage.setItem('descall:cookie_consent_v1', JSON.stringify({ choice: 'rejected', at: new Date().toISOString() }));
+    localStorage.setItem('descall_token', 'e2e.fake.token');
+    localStorage.setItem('descall_user', JSON.stringify(me));
+  }, [base, me]);
+  const page = await ctx.newPage();
+  return { ctx, page, errors: watchErrors(page) };
+}
+
+function watchErrors(page) {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e.message || e).slice(0, 300)));
+  return errors;
+}
+
+async function waitFor(page, fn, arg, { timeout = 20000, step = 150 } = {}) {
+  const end = Date.now() + timeout;
+  while (Date.now() < end) {
+    if (await page.evaluate(fn, arg).catch(() => false)) return true;
+    await sleep(step);
+  }
+  return false;
+}
+
+const noSplash = (page) => waitFor(page, () => !document.querySelector('#boot-splash, .boot-splash, [data-boot-splash]'), null, { timeout: 20000 });
+
+/** Point of the first visible element matching sel whose label/text matches re. */
+function pointOf(page, sel, re = '.') {
+  return page.evaluate(([sel, re]) => {
+    const e = [...document.querySelectorAll(sel)].find((x) => {
+      const b = x.getBoundingClientRect();
+      return b.width > 0 && b.height > 0 && b.bottom > 0 && b.top < innerHeight && new RegExp(re).test(`${x.getAttribute('aria-label') || ''} ${x.textContent}`);
+    });
+    if (!e) return null;
+    const b = e.getBoundingClientRect();
+    return { x: b.left + b.width / 2, y: b.top + b.height / 2 };
+  }, [sel, re]);
+}
+
+async function tap(page, sel, re) {
+  const pt = await pointOf(page, sel, re);
+  if (pt) await page.touchscreen.tap(pt.x, pt.y);
+  return Boolean(pt);
+}
+
+async function longPress(cdp, pt, ms = 700) {
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: pt.x, y: pt.y }] });
+  await sleep(ms);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+}
+
+async function keyboardOpen(page, focusSel) {
+  if (focusSel) await page.focus(focusSel).catch(() => {});
+  await page.evaluate(([kb, h]) => window.__descallNativeKeyboard?.(kb, h), [PHONE.KB, PHONE.H]);
+  await sleep(60);
+  await page.setViewportSize({ width: PHONE.W, height: PHONE.H - PHONE.KB });
+  await page.evaluate(([kb, h]) => window.__descallNativeKeyboard?.(kb, h), [PHONE.KB, PHONE.H]);
+  await sleep(800);
+}
+
+async function keyboardClose(page) {
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.evaluate((h) => window.__descallNativeKeyboard?.(0, h), PHONE.H);
+  await page.setViewportSize({ width: PHONE.W, height: PHONE.H });
+  await sleep(900);
+}
+
+/**
+ * A full-phone picture with the keyboard drawn in: the page is PHONE.H - KB tall while the
+ * keyboard is "up", so paint a grey keyboard block under it (a separate tiny page composes
+ * the two) to show where the keys would be.
+ */
+async function shotWithKeyboard(page, file) {
+  const buf = await page.screenshot();
+  const b64 = buf.toString('base64');
+  const comp = await browser.newPage({ viewport: { width: PHONE.W, height: PHONE.H }, deviceScaleFactor: PHONE.DPR });
+  await comp.setContent(`<html><body style="margin:0;background:#000;width:${PHONE.W}px;height:${PHONE.H}px;overflow:hidden">
+    <img src="data:image/png;base64,${b64}" style="display:block;width:${PHONE.W}px;height:${PHONE.H - PHONE.KB}px">
+    <div style="height:${PHONE.KB}px;background:linear-gradient(#3a3b40,#2b2c30);display:flex;align-items:center;justify-content:center;color:#9a9ba3;font:600 15px -apple-system,system-ui,sans-serif;letter-spacing:.04em">simulated keyboard ${PHONE.KB} pt</div>
+  </body></html>`);
+  await comp.waitForTimeout(150);
+  await comp.screenshot({ path: file });
+  await comp.close();
+}
+
+/* ---------- scene bookkeeping ---------- */
+function sceneRec(name) {
+  const rec = { files: [], notes: [], ok: true };
+  manifest.scenes[name] = rec;
+  return {
+    rec,
+    file: (n, desc) => { const f = path.join(OUT, `${name}-${n}.png`); rec.files.push({ file: path.basename(f), desc }); return f; },
+    note: (msg) => { rec.notes.push(msg); console.log(`  [${name}] ${msg}`); },
+    miss: (msg) => { rec.ok = false; rec.notes.push(`MISSING: ${msg}`); console.log(`  [${name}] MISSING: ${msg}`); },
+  };
+}
+
+/** Classes on <html> and a few visible landmarks, for a debug note when a step fails. */
+async function domHint(page) {
+  return page.evaluate(() => {
+    const vis = (e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0; };
+    const cls = new Map();
+    for (const e of document.querySelectorAll('body *')) {
+      if (!vis(e)) continue;
+      for (const c of e.classList) if (c.length > 3 && !/^(css-|sc-)/.test(c)) cls.set(c, (cls.get(c) || 0) + 1);
+    }
+    return {
+      url: location.pathname,
+      html: document.documentElement.className,
+      testids: [...document.querySelectorAll('[data-testid]')].filter(vis).map((e) => e.dataset.testid).slice(0, 40),
+      classes: [...cls.entries()].sort((a, b) => b[1] - a[1]).slice(0, 60).map(([c]) => c),
+      buttons: [...document.querySelectorAll('button, [role="tab"]')].filter(vis).map((e) => (e.getAttribute('aria-label') || e.textContent || '').trim().slice(0, 30)).filter(Boolean).slice(0, 40),
+    };
+  }).catch((e) => ({ error: String(e) }));
+}
+
+async function openDmPhone(page) {
+  await waitFor(page, () => document.querySelectorAll('.dm-item, .conv-row').length > 0 && !document.getElementById('boot-splash'), null, { timeout: 45000 });
+  for (let attempt = 0; attempt < 6; attempt++) {
+    await page.evaluate(() => { const el = [...document.querySelectorAll('.dm-item')].find((e) => e.getBoundingClientRect().width > 0); el?.click(); });
+    const ok = await waitFor(page, () => {
+      const r = document.querySelector('.composer-input')?.getBoundingClientRect();
+      return document.querySelectorAll('.message-bubble[data-message-id]').length > 5 && r && r.width > 0 && r.bottom <= innerHeight;
+    }, null, { timeout: 6000 });
+    if (ok) { await sleep(1000); return true; }
+  }
+  return false;
+}
+
+/* ---------- scenes ---------- */
+const SCENES = {};
+
+// 1. Sign-up card on the phone, scrolled to the bottom: terms box, the "sıfır tolerans"
+//    note and the bottom button; then the Şifresiz tab of the password fix panel.
+SCENES['signup-phone'] = async (s) => {
+  const { ctx, page, errors } = await newPhone({ signedIn: false });
+  try {
+    await page.goto(`${base}/`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    await noSplash(page);
+    const card = await waitFor(page, () => Boolean(document.querySelector('.asu-card #asu-identifier')), null, { timeout: 30000 });
+    if (!card) { s.miss('sign-in card'); s.note(JSON.stringify(await domHint(page))); await page.screenshot({ path: s.file('0-start', 'what the signed-out app shows') }); return; }
+    await sleep(600);
+    await page.screenshot({ path: s.file('0-start', 'signed-out start card (iPhone app)') });
+    await page.fill('#asu-identifier', 'demir.kaya@gmail.com');
+    await page.locator('.asu-card button[type=submit]').first().click();
+    const reg = await waitFor(page, () => Boolean(document.querySelector('.asu-card[data-step="register"]')), null, { timeout: 12000 });
+    if (!reg) { s.miss('register step'); s.note(JSON.stringify(await domHint(page))); return; }
+    await page.fill('#asu-username', 'demirkaya').catch(() => {});
+    await page.evaluate(() => document.activeElement?.blur());
+    await sleep(700);
+    await page.screenshot({ path: s.file('1-top', '"Hesabını oluştur" card, top') });
+    const toBottom = () => page.evaluate(() => {
+      for (const e of document.querySelectorAll('*')) {
+        if (e.scrollHeight > e.clientHeight + 2 && /(auto|scroll)/.test(getComputedStyle(e).overflowY)) e.scrollTop = e.scrollHeight;
+      }
+      window.scrollTo(0, document.documentElement.scrollHeight);
+      document.querySelector('.asu-card .asu-sticky')?.scrollIntoView({ block: 'end' });
+    });
+    await toBottom();
+    await sleep(600);
+    await page.screenshot({ path: s.file('2-bottom', 'scrolled to the bottom: terms box, zero-tolerance note, "Hesabımı aç" button') });
+    // Terms ticked.
+    await page.locator('label[for="asu-terms"]').click({ position: { x: 4, y: 6 } }).catch(() => {});
+    if (!(await page.isChecked('#asu-terms').catch(() => true))) await page.check('#asu-terms', { force: true }).catch(() => {});
+    await toBottom();
+    await sleep(400);
+    await page.screenshot({ path: s.file('3-bottom-terms-ticked', 'same, terms box ticked') });
+    // Breached password -> fix panel -> Şifresiz tab.
+    await page.fill('#asu-password', BREACHED).catch(() => {});
+    const fix = await waitFor(page, () => Boolean(document.querySelector('#asu-fix-tab-passwordless')), null, { timeout: 10000 });
+    if (!fix) { s.miss('password fix panel (Şifresiz tab)'); return; }
+    await page.evaluate(() => document.activeElement?.blur());
+    await page.locator('#asu-fix-tab-passwordless').click().catch(() => {});
+    await sleep(700);
+    await page.locator('#asu-fix-panel').scrollIntoViewIfNeeded().catch(() => {});
+    await sleep(300);
+    await page.screenshot({ path: s.file('4-passwordless-tab', 'Şifresiz tab of the password fix panel') });
+    await toBottom();
+    await sleep(500);
+    await page.screenshot({ path: s.file('5-passwordless-bottom', 'Şifresiz tab selected, scrolled to the bottom (terms, note, button area)') });
+    await page.screenshot({ path: s.file('6-passwordless-full', 'Şifresiz tab, full page'), fullPage: true });
+  } finally {
+    if (errors.length) s.note(`page errors: ${errors.slice(0, 3).join(' | ')}`);
+    await ctx.close();
+  }
+};
+
+// 2. Settings > Hesabım (iPhone app): Apple "Bağla" row and the link dialog (İptal / Devam).
+SCENES['apple-link-dialog-phone'] = async (s) => {
+  Object.assign(mock.ME, { email: 'demir@example.com', emailVerified: true, createdAt: '2025-10-12T09:00:00.000Z' });
+  const { ctx, page, errors } = await newPhone();
+  try {
+    let found = false;
+    for (const [route, nav, root] of [['/settings/overview', 'overview', 's4a-root'], ['/settings/security', 'security', 's4s-root']]) {
+      await page.goto(`${base}${route}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+      await noSplash(page);
+      await sleep(1500);
+      if (!(await page.locator(`[data-testid="${root}"]`).isVisible().catch(() => false))) {
+        await page.locator(`[data-nav="${nav}"]`).first().click({ timeout: 8000 }).catch(() => {});
+        await sleep(1200);
+      }
+      found = await waitFor(page, () => Boolean(document.querySelector('[data-testid="s4-link-apple"]')), null, { timeout: 10000 });
+      if (found) { s.note(`Apple row on ${route}`); break; }
+      s.note(`no Apple "Bağla" on ${route}: ${JSON.stringify(await domHint(page))}`);
+      await page.screenshot({ path: s.file(`debug-${nav}`, `what ${route} shows (no Apple link button)`) });
+    }
+    if (!found) { s.miss('Apple Bağla button'); return; }
+    await page.locator('[data-testid="s4-provider-apple"]').scrollIntoViewIfNeeded().catch(() => {});
+    await page.evaluate(() => document.querySelector('[data-testid="s4-provider-apple"]')?.scrollIntoView({ block: 'center' }));
+    await sleep(500);
+    await page.screenshot({ path: s.file('1-row', 'Google / Apple rows with the Apple "Bağla" button') });
+    await page.locator('[data-testid="s4-link-apple"]').click();
+    const dlg = await waitFor(page, () => Boolean(document.querySelector('[data-testid="s4s-link-dialog"]')), null, { timeout: 8000 });
+    if (!dlg) { s.miss('link dialog'); return; }
+    await sleep(900);
+    await page.screenshot({ path: s.file('2-dialog', '"Apple bağla" dialog open, İptal / Devam') });
+    const input = page.locator('[data-testid="s4s-link-dialog"] input').first();
+    if (await input.count()) {
+      await input.fill('ornek-sifre-123').catch(() => {});
+      await sleep(300);
+      await keyboardOpen(page, '[data-testid="s4s-link-dialog"] input');
+      await shotWithKeyboard(page, s.file('3-dialog-keyboard', 'dialog with the password typed and the keyboard up'));
+      await keyboardClose(page);
+      await page.screenshot({ path: s.file('4-dialog-filled', 'dialog with the password typed, keyboard down (Devam enabled)') });
+    } else s.note('dialog has no input (step-up not needed)');
+  } finally {
+    if (errors.length) s.note(`page errors: ${errors.slice(0, 3).join(' | ')}`);
+    await ctx.close();
+  }
+};
+
+// 3a. Desktop: right-click on a server row in the servers list.
+SCENES['server-menu-desktop'] = async (s) => {
+  const { ctx, page, errors } = await newDesktop();
+  try {
+    await page.goto(`${base}/servers`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    await noSplash(page);
+    let ok = await waitFor(page, () => [...document.querySelectorAll('.server-list-item')].some((e) => e.getBoundingClientRect().width > 0), null, { timeout: 25000 });
+    if (!ok) {
+      await page.locator('[aria-label="Sunucular"], [data-view="servers"]').first().click({ timeout: 4000 }).catch(() => {});
+      ok = await waitFor(page, () => [...document.querySelectorAll('.server-list-item')].some((e) => e.getBoundingClientRect().width > 0), null, { timeout: 10000 });
+    }
+    if (!ok) { s.miss('server list rows'); s.note(JSON.stringify(await domHint(page))); await page.screenshot({ path: s.file('debug', 'what /servers shows') }); return; }
+    await sleep(800);
+    await page.screenshot({ path: s.file('1-list', 'servers list') });
+    const pt = await page.evaluate(() => {
+      const rows = [...document.querySelectorAll('.server-list-item')].filter((e) => e.getBoundingClientRect().width > 0);
+      const e = rows[Math.min(2, rows.length - 1)];
+      const b = e.getBoundingClientRect();
+      return { x: b.left + Math.min(120, b.width / 2), y: b.top + b.height / 2 };
+    });
+    await page.mouse.move(pt.x, pt.y);
+    await page.mouse.click(pt.x, pt.y, { button: 'right' });
+    await sleep(700);
+    const menu = await page.evaluate(() => Boolean([...document.querySelectorAll('[role="menu"], .server-dropdown')].find((e) => e.getBoundingClientRect().width > 4)));
+    if (!menu) s.miss('context menu after right-click');
+    await page.screenshot({ path: s.file('2-menu', 'right-click on the 3rd server row: context menu') });
+    // A row near the bottom of the window too.
+    await page.keyboard.press('Escape');
+    await sleep(400);
+    const low = await page.evaluate(() => {
+      const rows = [...document.querySelectorAll('.server-list-item')].filter((e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.bottom < innerHeight - 4; });
+      const e = rows[rows.length - 1];
+      if (!e) return null;
+      const b = e.getBoundingClientRect();
+      return { x: b.left + Math.min(120, b.width / 2), y: b.top + b.height / 2 };
+    });
+    if (low) {
+      await page.mouse.click(low.x, low.y, { button: 'right' });
+      await sleep(700);
+      await page.screenshot({ path: s.file('3-menu-low', 'right-click on the lowest visible server row: menu placement near the bottom edge') });
+    }
+  } finally {
+    if (errors.length) s.note(`page errors: ${errors.slice(0, 3).join(' | ')}`);
+    await ctx.close();
+  }
+};
+
+// 3b. Phone: long-press on a server row.
+SCENES['server-menu-phone'] = async (s) => {
+  const { ctx, page, cdp, errors } = await newPhone();
+  try {
+    await page.goto(`${base}/servers`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    await noSplash(page);
+    let ok = await waitFor(page, () => [...document.querySelectorAll('.server-list-item')].some((e) => e.getBoundingClientRect().width > 0), null, { timeout: 20000 });
+    if (!ok) {
+      await tap(page, '.g-tab, .g-tabbar button', 'Sunucu');
+      ok = await waitFor(page, () => [...document.querySelectorAll('.server-list-item')].some((e) => e.getBoundingClientRect().width > 0), null, { timeout: 10000 });
+    }
+    if (!ok) { s.miss('server list rows'); s.note(JSON.stringify(await domHint(page))); await page.screenshot({ path: s.file('debug', 'what the phone shows') }); return; }
+    await sleep(900);
+    await page.screenshot({ path: s.file('1-list', 'servers list (iPhone app)') });
+    const pt = await pointOf(page, '.server-list-item');
+    const all = await page.evaluate(() => {
+      const rows = [...document.querySelectorAll('.server-list-item')].filter((e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.top > 120 && b.bottom < innerHeight - 120; });
+      const e = rows[Math.min(2, rows.length - 1)];
+      if (!e) return null;
+      const b = e.getBoundingClientRect();
+      return { x: b.left + b.width / 2, y: b.top + b.height / 2 };
+    });
+    await longPress(cdp, all || pt, 750);
+    await sleep(800);
+    const menu = await page.evaluate(() => Boolean([...document.querySelectorAll('[role="menu"], .server-dropdown')].find((e) => e.getBoundingClientRect().width > 4)));
+    if (!menu) s.miss('menu after long-press');
+    await page.screenshot({ path: s.file('2-longpress-menu', 'long-press on a server row: row menu') });
+  } finally {
+    if (errors.length) s.note(`page errors: ${errors.slice(0, 3).join(' | ')}`);
+    await ctx.close();
+  }
+};
+
+// 4. DM chat on the phone: at rest, keyboard up (composer focused), keyboard closed.
+SCENES['chat-phone-keyboard'] = async (s) => {
+  const { ctx, page, errors } = await newPhone();
+  try {
+    await page.goto(`${base}/`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    if (!(await openDmPhone(page))) { s.miss('DM chat'); s.note(JSON.stringify(await domHint(page))); await page.screenshot({ path: s.file('debug', 'what the phone shows') }); return; }
+    await page.screenshot({ path: s.file('1-rest', 'DM chat, keyboard down') });
+    await page.locator('.composer-input').first().click().catch(() => {});
+    await keyboardOpen(page, '.composer-input');
+    await page.keyboard.type('Akşam 9 gibi giriyorum', { delay: 10 }).catch(() => {});
+    await sleep(500);
+    await shotWithKeyboard(page, s.file('2-keyboard-open', 'composer focused, text typed, simulated keyboard up (iOS 26 resize)'));
+    await page.screenshot({ path: s.file('2b-keyboard-open-viewport', 'same, only the visible web view above the keyboard') });
+    await keyboardClose(page);
+    await page.screenshot({ path: s.file('3-keyboard-closed', 'after the keyboard closes') });
+  } finally {
+    if (errors.length) s.note(`page errors: ${errors.slice(0, 3).join(' | ')}`);
+    await ctx.close();
+  }
+};
+
+// 5. Yönetici Paneli > Ajan on the phone, keyboard up then down.
+SCENES['admin-agent-phone'] = async (s) => {
+  const saved = { ...mock.ME };
+  Object.assign(mock.ME, { is_admin: true, isAdmin: true, username: 'admin' });
+  const { ctx, page, errors } = await newPhone({ me: { ...mock.ME } });
+  try {
+    await page.goto(`${base}/admin/panel`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    await noSplash(page);
+    const adm = await waitFor(page, () => Boolean(document.querySelector('.adm')), null, { timeout: 30000 });
+    if (!adm) { s.miss('admin panel'); s.note(JSON.stringify(await domHint(page))); await page.screenshot({ path: s.file('debug', 'what /admin/panel shows') }); return; }
+    await sleep(800);
+    const menuBtn = page.locator('.adm-topbar .adm-icon-btn').first();
+    if (await menuBtn.isVisible().catch(() => false)) { await menuBtn.click().catch(() => {}); await sleep(600); }
+    await page.locator('.adm-nav-item[data-tab="agent"]:visible').first().click({ timeout: 10000 }).catch(() => {});
+    const chat = await waitFor(page, () => Boolean([...document.querySelectorAll('.ago-chat textarea, .ago textarea, textarea')].find((e) => e.getBoundingClientRect().width > 0)), null, { timeout: 15000 });
+    await sleep(1000);
+    if (!chat) { s.miss('Ajan chat box'); s.note(JSON.stringify(await domHint(page))); await page.screenshot({ path: s.file('debug', 'what Ajan shows') }); return; }
+    await page.screenshot({ path: s.file('1-rest', 'Ajan screen, keyboard down') });
+    const sel = '.ago-chat textarea';
+    await page.locator(sel).first().click().catch(() => {});
+    await keyboardOpen(page, sel);
+    await page.keyboard.type('Bugün kaç yeni kayıt var?', { delay: 10 }).catch(() => {});
+    await sleep(500);
+    await shotWithKeyboard(page, s.file('2-keyboard-open', 'Ajan chat box focused, simulated keyboard up'));
+    await page.screenshot({ path: s.file('2b-keyboard-open-viewport', 'same, only the visible web view above the keyboard') });
+    await keyboardClose(page);
+    await page.screenshot({ path: s.file('3-keyboard-closed', 'after the keyboard closes') });
+  } finally {
+    if (errors.length) s.note(`page errors: ${errors.slice(0, 3).join(' | ')}`);
+    await ctx.close();
+    for (const k of Object.keys(mock.ME)) delete mock.ME[k];
+    Object.assign(mock.ME, saved);
+  }
+};
+
+/**
+ * Frames of a transition: a CDP screencast runs while `act` happens; afterwards the newest
+ * painted frame at each 60 ms tick (0..660 ms after the act) is saved as <prefix>-NN.png,
+ * plus a filmstrip of all of them.
+ */
+async function recordTransition(page, cdp, s, prefix, desc, act, { ticks = 12, every = 60 } = {}) {
+  const frames = [];
+  const onFrame = (f) => {
+    frames.push({ t: f.metadata && f.metadata.timestamp ? f.metadata.timestamp * 1000 : Date.now(), data: f.data });
+    cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {});
+  };
+  cdp.on('Page.screencastFrame', onFrame);
+  await cdp.send('Page.startScreencast', { format: 'png', maxWidth: PHONE.W * PHONE.DPR, maxHeight: PHONE.H * PHONE.DPR, everyNthFrame: 1 });
+  await sleep(300);
+  const t0 = Date.now();
+  await act();
+  await sleep(ticks * every + 500);
+  await cdp.send('Page.stopScreencast').catch(() => {});
+  cdp.off('Page.screencastFrame', onFrame);
+  s.note(`${prefix}: ${frames.length} screencast frames`);
+  if (!frames.length) return [];
+  const picked = [];
+  for (let i = 0; i < ticks; i++) {
+    const at = t0 + i * every;
+    let f = frames[0];
+    for (const x of frames) if (x.t <= at + 8) f = x;
+    picked.push(f);
+  }
+  const files = [];
+  picked.forEach((f, i) => {
+    const name = `${prefix}-${String(i + 1).padStart(2, '0')}`;
+    const file = s.file(name, `${desc}, +${i * every} ms`);
+    fs.writeFileSync(file, Buffer.from(f.data, 'base64'));
+    files.push(file);
+  });
+  // Filmstrip: two rows of six, each frame labelled with its time.
+  const comp = await browser.newPage({ viewport: { width: 1800, height: 900 }, deviceScaleFactor: 1 });
+  const cells = picked.map((f, i) => `<figure style="margin:0;display:flex;flex-direction:column;align-items:center;gap:4px">
+    <img src="data:image/png;base64,${f.data}" style="width:280px;height:auto;border-radius:10px;border:1px solid #333">
+    <figcaption style="color:#ddd;font:600 14px system-ui">+${i * every} ms</figcaption></figure>`).join('');
+  await comp.setContent(`<html><body style="margin:0;background:#111;padding:12px;display:grid;grid-template-columns:repeat(6,280px);gap:12px">${cells}</body></html>`);
+  await comp.waitForTimeout(300);
+  await comp.screenshot({ path: s.file(prefix.replace(/^seq-/, 'strip-'), `${desc}: filmstrip of ${ticks} frames, ${every} ms apart`), fullPage: true });
+  await comp.close();
+  return files;
+}
+
+// 6. Opening a chat from the list and going back with ‹ (motion frames).
+SCENES['chat-transition-phone'] = async (s) => {
+  const { ctx, page, cdp, errors } = await newPhone();
+  try {
+    await page.goto(`${base}/`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    const list = await waitFor(page, () => document.querySelectorAll('.dm-item').length > 0 && !document.getElementById('boot-splash'), null, { timeout: 45000 });
+    if (!list) { s.miss('chat list'); s.note(JSON.stringify(await domHint(page))); return; }
+    // Warm the DM once (first open loads the messages; the recorded open is the usual one).
+    await openDmPhone(page);
+    await page.locator('.mobile-nav-btn[data-mobile-back="1"]').first().click().catch(() => {});
+    await waitFor(page, () => !document.querySelector('.app-root.in-conversation'), null, { timeout: 6000 });
+    await sleep(1500);
+    const row = await pointOf(page, '.dm-item');
+    if (!row) { s.miss('DM row'); return; }
+    await recordTransition(page, cdp, s, 'seq-open', 'open a chat from the list', () => page.touchscreen.tap(row.x, row.y));
+    await sleep(800);
+    const inConv = await page.evaluate(() => Boolean(document.querySelector('.app-root.in-conversation')));
+    if (!inConv) { s.miss('chat did not open'); return; }
+    const back = await pointOf(page, '.mobile-nav-btn[data-mobile-back="1"], .app-root.in-conversation .mobile-nav-btn');
+    if (!back) { s.miss('‹ back button'); s.note(JSON.stringify(await domHint(page))); return; }
+    await recordTransition(page, cdp, s, 'seq-back', 'press ‹ back to the list', () => page.touchscreen.tap(back.x, back.y));
+  } finally {
+    if (errors.length) s.note(`page errors: ${errors.slice(0, 3).join(' | ')}`);
+    await ctx.close();
+  }
+};
+
+// 7a. Desktop chat (README).
+SCENES['desktop-chat'] = async (s) => {
+  const { ctx, page, errors } = await newDesktop();
+  try {
+    await page.goto(`${base}/`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    await noSplash(page);
+    const list = await waitFor(page, () => [...document.querySelectorAll('.dm-item')].some((e) => e.getBoundingClientRect().width > 0), null, { timeout: 45000 });
+    if (!list) { s.miss('DM list'); s.note(JSON.stringify(await domHint(page))); await page.screenshot({ path: s.file('debug', 'what desktop shows') }); return; }
+    await page.evaluate(() => [...document.querySelectorAll('.dm-item')].find((e) => e.getBoundingClientRect().width > 0)?.click());
+    const ok = await waitFor(page, () => document.querySelectorAll('.message-bubble[data-message-id]').length > 5, null, { timeout: 15000 });
+    if (!ok) s.miss('messages');
+    await sleep(1500);
+    await page.screenshot({ path: s.file('1', 'desktop 1440x900, DM chat open') });
+  } finally {
+    if (errors.length) s.note(`page errors: ${errors.slice(0, 3).join(' | ')}`);
+    await ctx.close();
+  }
+};
+
+// 7b. Phone chat list (README).
+SCENES['phone-chat-list'] = async (s) => {
+  const { ctx, page, errors } = await newPhone();
+  try {
+    await page.goto(`${base}/`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    const list = await waitFor(page, () => document.querySelectorAll('.dm-item, .conv-row').length > 0 && !document.getElementById('boot-splash'), null, { timeout: 45000 });
+    if (!list) { s.miss('chat list'); s.note(JSON.stringify(await domHint(page))); }
+    await sleep(1500);
+    await page.screenshot({ path: s.file('1', 'iPhone app, chat list') });
+  } finally {
+    if (errors.length) s.note(`page errors: ${errors.slice(0, 3).join(' | ')}`);
+    await ctx.close();
+  }
+};
+
+async function main() {
+  if (!fs.existsSync(path.join(DIST, 'index.html'))) { console.error(`[shots] no ${DIST}/index.html`); process.exit(2); }
+  fs.mkdirSync(OUT, { recursive: true });
+  const srv = await mock.start({ dist: DIST, port: PORT, extraApi });
+  base = `http://127.0.0.1:${srv.port}`;
+  browser = await pw.chromium.launch({ headless: true, executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox'] });
+  manifest.browser = browser.version();
+  const names = Object.keys(SCENES).filter((n) => !ONLY.length || ONLY.includes(n));
+  for (const n of names) {
+    console.log(`[shots] ${n}`);
+    const s = sceneRec(n);
+    const t = Date.now();
+    try {
+      await Promise.race([SCENES[n](s), sleep(150000).then(() => { throw new Error('scene timed out (150 s)'); })]);
+    } catch (e) {
+      s.miss(`crashed: ${String(e && e.stack || e).split('\n').slice(0, 3).join(' / ')}`);
+    }
+    s.rec.ms = Date.now() - t;
+  }
+  await browser.close().catch(() => {});
+  srv.close();
+  fs.writeFileSync(path.join(OUT, 'manifest.json'), JSON.stringify(manifest, null, 2));
+  const lines = [`# UI shots: ${manifest.ref} ${manifest.sha}`, '', `Chrome ${manifest.browser}, ${manifest.at}`, ''];
+  for (const [n, r] of Object.entries(manifest.scenes)) {
+    lines.push(`## ${n} ${r.ok ? '' : '(incomplete)'}`.trim());
+    for (const f of r.files) lines.push(`- ${f.file}: ${f.desc}`);
+    for (const x of r.notes) lines.push(`- note: ${x.slice(0, 1500)}`);
+    lines.push('');
+  }
+  fs.writeFileSync(path.join(OUT, 'INDEX.md'), lines.join('\n'));
+  console.log(lines.join('\n'));
+  process.exit(0);
+}
+
+main().catch((e) => { console.error(e); process.exit(1); });
