@@ -15,8 +15,9 @@ scene: a scene that cannot reach its state saves what it sees and writes a note.
   SHA does not work). Empty or missing file = `main`.
   An optional line `scenes=signup-phone,chat-phone-keyboard` limits the scenes, and an
   optional line `keyboard=auto|shrink|inset` picks the keyboard simulation (below).
-- `workflow_dispatch` with inputs `ref`, `scenes` and `keyboard` (only once the workflow file
-  is on `main`).
+- There is no manual (`workflow_dispatch`) run: pushing a `shots/**` branch is the only way in,
+  so only people who can push to this repository pick what gets built. Pull request refs
+  (`pull/N/head`) are refused.
 
 ## Keyboard simulation (`keyboard=`)
 
