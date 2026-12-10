@@ -83,6 +83,11 @@ assert.match(css, /\.asu-root\.asu-page\.is-phone\.is-kb \{[^}]*position: fixed;
 assert.match(css, /\.asu-page\.is-phone\.is-kb \.asu-card \{[^}]*margin-top: auto/, "keyboard: the card sits on the keyboard");
 assert.doesNotMatch(css, /:has\(\.asu-card\[data-typing\]\)/, "focus alone no longer swaps the layout (that was the jump)");
 assert.match(css, /\.asu-page\.is-phone::-webkit-scrollbar \{\s*display: none;/, "no scroll indicator on the right edge");
+// The submit row under the terms note: no sticky band (its scroller is the overflow-hidden
+// card, so sticky only slid it over "... sıfır tolerans vardır." with a dark gradient).
+assert.doesNotMatch(css, /\.asu-sticky \{[^}]*position: sticky/, "the sign-up submit row is not sticky");
+assert.doesNotMatch(css, /\.asu-sticky \{[^}]*background:/, "the sign-up submit row paints no band over the card");
+assert.match(card, /<TermsConsent[^\n]*\/>\s*<\/div>\s*\{alert\}\s*<div className="asu-sticky">/, "the submit row follows the terms note in the flow");
 assert.doesNotMatch(card, /One card, no steps/, "no designer note under the card title");
 for (const dir of [join(src, "i18n", "locales"), ...["de", "es", "fr", "pt-BR", "ru"].map((l) => join(src, "site", "i18n", l))]) {
   for (const f of readdirSync(dir).filter((n) => /\.js$/.test(n))) {

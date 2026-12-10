@@ -1173,4 +1173,8 @@ export const API_TR = {
   "The subject is too short.": "Başlık çok kısa.",
   "Add at most 3 screenshots.": "En fazla 3 ekran görüntüsü ekle.",
   "The image could not be uploaded.": "Görsel yüklenemedi.",
+  "The account could not be opened. Try again.": "Hesap açılamadı. Tekrar dene.",
+  "Not available with an API token.": "API token ile kullanılamaz.",
+  "This account can't be closed this way.": "Bu hesap bu şekilde kapatılamaz.",
+  "This account already has a way to sign in.": "Bu hesabın zaten bir giriş yolu var.",
 };

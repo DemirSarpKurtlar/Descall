@@ -2076,18 +2076,13 @@ a.asu-snip:hover {
   }
 }
 
-.asu-page.is-phone .asu-sticky {
-  position: sticky;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
-  z-index: 3;
-  padding-top: 16px;
-  margin-top: -8px;
-  background: linear-gradient(180deg, transparent, rgba(20, 22, 32, 0.92) 46%);
-}
-
-[data-theme="light"] .asu-page.is-phone .asu-sticky {
-  background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.95) 46%);
-}
+/* The phone sign-up's submit row (.asu-sticky) stays in the card's flow, with no band of
+   its own. It used to be position: sticky with bottom: safe-area + 8px and a near-opaque
+   gradient, but its scroll container is the card itself (.asu-card has overflow: hidden),
+   so it never stuck to the screen: with the iPhone's 34px home-indicator inset (42 > the
+   card's 20px bottom padding) it only slid ~22px up over the terms note
+   ("... sıfır tolerans vardır.") and painted a dark band across it that did not match the
+   glass card. */
 
 /* Browser and phone: the page fills the screen even when #root is shorter. The desktop
    apps pad the body for their title bar and size #root to the rest (titlebar.css), so

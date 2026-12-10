@@ -42,6 +42,7 @@ import { usernameIssue } from "../../../lib/signupRules";
 import { trackCardEvent } from "../../../lib/adaptiveSignup/cardEvents.js";
 import { suggestPassphrase } from "../../../lib/adaptiveSignup/passphrase.js";
 import { loadCardDraft, saveCardDraft, clearCardDraft } from "../../../lib/adaptiveSignup/cardDraft.js";
+import { PASSKEY_SIGNUP_CANCELLED } from "../../../lib/passwordlessSignupFlow.js";
 // Davet Merkezi: the email typed on the invite page (/r/<user>) prefills the card.
 import { peekInviteEmail } from "../../../lib/inviteShare.js";
 import useBreachCheck from "./useBreachCheck.js";
@@ -496,8 +497,19 @@ export default function AdaptiveAuthCard({
     return suggestionUsed && suggestionUsed === password ? "suggested" : "own";
   };
 
-  // After a passwordless account: the passkey step waits for the person's click.
+  // After a passwordless account: the passkey step waits for the person's click. It ends
+  // with the key (resolve) or without it (reject: cancelled, failed, the card closed), and
+  // without the key App.handleRegister closes the account again (lib/passwordlessSignupFlow.js).
   const pkWait = useRef(null);
+  // The reason shown on the form when the step ends without a key.
+  const pkFailNote = useRef("");
+  const endPasskeyStep = (err) => {
+    const w = pkWait.current;
+    pkWait.current = null;
+    if (!w) return;
+    if (err) w.reject(err);
+    else w.resolve();
+  };
   const [pkState, setPkState] = useState({ busy: false, error: "", prepared: null });
 
   const runRegister = async ({ passwordless = false } = {}) => {
@@ -551,8 +563,8 @@ export default function AdaptiveAuthCard({
           prepareRegister(undefined)
             .then((prepared) => setPkState((s) => ({ ...s, prepared })))
             .catch(() => {});
-          await new Promise((resolve) => {
-            pkWait.current = resolve;
+          await new Promise((resolve, reject) => {
+            pkWait.current = { resolve, reject };
           });
           return;
         }
@@ -569,6 +581,12 @@ export default function AdaptiveAuthCard({
         setAccount({ kind: "email", value: email, hint: "" });
         setStep("login");
         setInfo(t("This email already has an account, so the card turned into sign-in."));
+        onDismissError?.();
+      } else if (code === PASSKEY_SIGNUP_CANCELLED) {
+        // No passkey, so no account (owner rule): back to the form, nothing was kept.
+        setStep("register");
+        setFormError(pkFailNote.current || t("The passkey was not created, so no account was opened. You can try again or pick a password."));
+        pkFailNote.current = "";
         onDismissError?.();
       } else if (code === "pwned" || code === "password_breached") {
         setServerBreached(password);
@@ -587,25 +605,28 @@ export default function AdaptiveAuthCard({
     setPkState((s) => ({ ...s, busy: true, error: "" }));
     try {
       await registerPasskey(undefined, { prepared: pkState.prepared || undefined });
-      const done = pkWait.current;
-      pkWait.current = null;
-      done?.();
+      endPasskeyStep(null);
     } catch (err) {
+      // Cancelled or failed: no account stays (no "skip": it left an account with no way in).
       const e = normalizePasskeyError(err);
       const key = isSilentPasskeyError(e) ? null : passkeyErrorKey(e);
-      setPkState((s) => ({ ...s, busy: false, error: key ? t(key) : t("The key was not created. Try again, or skip for now.") }));
+      pkFailNote.current = key
+        ? `${t(key)} ${t("No account was opened. You can try again or pick a password.")}`
+        : t("The passkey was not created, so no account was opened. You can try again or pick a password.");
+      endPasskeyStep(e);
     }
   };
 
-  const skipPasskey = () => {
-    const done = pkWait.current;
-    pkWait.current = null;
-    done?.();
+  const cancelPasskey = () => {
+    pkFailNote.current = t("No account was opened. You can try again or pick a password.");
+    endPasskeyStep(new Error("cancelled"));
   };
 
   useEffect(() => () => {
-    // Leaving the card while the passkey step waits: let the sign-up finish.
-    pkWait.current?.();
+    // Leaving the card while the passkey step waits ends it without a key (the account is
+    // closed again); it never lets the sign-up finish without one.
+    endPasskeyStep(new Error("card closed"));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // ---- login ------------------------------------------------------------------------
@@ -1398,7 +1419,7 @@ export default function AdaptiveAuthCard({
             <KeyRound size={26} aria-hidden="true" />
           </span>
           <div className="asu-title" style={{ justifyContent: "center" }}>
-            <h2>{t("Your account is open")}</h2>
+            <h2>{t("One last step: your key")}</h2>
           </div>
           <p>{t("Last step: create your sign-in key with {method}. No password, nothing to leak.", { method: methodName })}</p>
         </div>
@@ -1412,12 +1433,12 @@ export default function AdaptiveAuthCard({
           {pkState.busy ? <span className="asu-spin" aria-hidden="true" /> : <KeyRound size={17} aria-hidden="true" />}
           <span>{t("Create the key with {method}", { method: methodName })}</span>
         </button>
-        <button type="button" className="asu-btn is-glass is-sm" onClick={skipPasskey} disabled={pkState.busy}>
-          <span>{t("Skip for now")}</span>
+        <button type="button" className="asu-btn is-glass is-sm" onClick={cancelPasskey} disabled={pkState.busy} data-testid="asu-pk-cancel">
+          <span>{t("Cancel")}</span>
         </button>
         <p className="asu-fh">
           <Info size={13} aria-hidden="true" />
-          <span>{t("You can add a key or a password later in Settings > Security.")}</span>
+          <span>{t("The account opens once the key is created. Cancel and nothing is kept.")}</span>
         </p>
       </div>
     );

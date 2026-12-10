@@ -22,8 +22,10 @@
   padding: 0;
 }
 
+/* Tokens: the dialog, the sheet and the Server Settings danger zone (its .o3-btn). */
 .o3-transfer,
-.o3-leave-sheet {
+.o3-leave-sheet,
+.o3-zone-wrap {
   --o3-t1: var(--g-t1, var(--text-1, #f2f3f5));
   --o3-t2: var(--g-t2, var(--text-3, #b5bac1));
   --o3-t3: var(--g-t3, var(--text-muted, #8e9297));
@@ -31,6 +33,9 @@
   --o3-well: rgba(0, 0, 0, 0.22);
   --o3-ring: rgba(255, 255, 255, 0.12);
   --o3-fill: rgba(255, 255, 255, 0.06);
+}
+.o3-transfer,
+.o3-leave-sheet {
   position: relative;
   box-sizing: border-box;
   color: var(--o3-t1);

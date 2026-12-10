@@ -17,5 +17,9 @@ assert.doesNotMatch(main, /const \[\{ default: AppBootSkeleton \}\] = await/, "n
 
 // Phone apps and desktop shells start on "/": with a stored token they keep the boot skeleton
 // until /auth/me answers, never the sign-in screen (the native launch splash faded onto it).
-assert.match(app, /getToken\(\) && \(isAuthenticatedAppPath\(location\.pathname\) \|\| nativeOrDesktop\)/, "token on a phone or desktop shell keeps the skeleton, not AuthView");
+// The one exception: the sign-up card's last step (the passkey of a passwordless account)
+// runs with the new token stored, and must stay on screen until it ends (4.3.5 bug).
+assert.match(app, /getToken\(\) && !signupStepOpen && \(isAuthenticatedAppPath\(location\.pathname\) \|\| nativeOrDesktop\)/, "token on a phone or desktop shell keeps the skeleton, not AuthView");
+assert.match(app, /setSignupStepOpen\(true\);\s*setToken\(reg\.token\)/, "the sign-up step flag is set before the token is stored");
+assert.match(app, /finally \{\s*setSignupStepOpen\(false\);/, "and always cleared when the sign-up ends");
 console.log("bootSession selftest ok");

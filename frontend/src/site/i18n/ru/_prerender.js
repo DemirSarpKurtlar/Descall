@@ -36,12 +36,16 @@ export default {
   "Servers & channels": "Серверы и каналы",
   "Servers & channels, text, voice, and stage with categories": "Серверы и каналы: текстовые и голосовые каналы, трибуны и категории",
   "Sign in to your account": "Войдите в свой аккаунт",
+  "Skip for now": "Пропустить",
   "Text, voice, and stage with categories": "Текстовые и голосовые каналы, трибуны и категории",
+  "The key was not created. Try again, or skip for now.": "Ключ не создан. Попробуйте ещё раз или пропустите пока.",
   "Voice & screen share": "Голос и демонстрация экрана",
   "Voice, video & screen share, WebRTC calls with quality presets": "Голос, видео и демонстрация экрана: звонки на WebRTC с пресетами качества",
   "Voice, video, and screen share without Nitro paywalls on core communication": "Голос, видео и демонстрация экрана без платной стены Nitro для основного общения",
   "WebRTC calls with quality presets": "Звонки на WebRTC с пресетами качества",
   "Why teams switch": "Почему команды переходят",
+  "You can add a key or a password later in Settings > Security.": "Ключ или пароль можно добавить позже в Настройки > Безопасность.",
+  "Your account is open": "Ваш аккаунт открыт",
   "iPhone, Windows desktop, Android, and full web app": "iPhone, приложение для Windows, Android и полноценная веб-версия",
   "or with your email": "или по email"
 };

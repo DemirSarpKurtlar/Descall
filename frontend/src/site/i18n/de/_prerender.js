@@ -36,12 +36,16 @@ export default {
   "Servers & channels": "Server & Kanäle",
   "Servers & channels, text, voice, and stage with categories": "Server & Kanäle: Text, Sprache und Bühne mit Kategorien",
   "Sign in to your account": "Melde dich bei deinem Konto an",
+  "Skip for now": "Jetzt überspringen",
   "Text, voice, and stage with categories": "Text, Sprache und Bühne mit Kategorien",
+  "The key was not created. Try again, or skip for now.": "Der Schlüssel wurde nicht erstellt. Versuch es erneut oder überspring es vorerst.",
   "Voice & screen share": "Sprache & Bildschirmübertragung",
   "Voice, video & screen share, WebRTC calls with quality presets": "Sprache, Video & Bildschirmübertragung: WebRTC-Anrufe mit Qualitätsvorgaben",
   "Voice, video, and screen share without Nitro paywalls on core communication": "Sprache, Video und Bildschirmübertragung ohne Nitro-Bezahlschranken bei der Kernkommunikation",
   "WebRTC calls with quality presets": "WebRTC-Anrufe mit Qualitätsvorgaben",
   "Why teams switch": "Warum Teams wechseln",
+  "You can add a key or a password later in Settings > Security.": "Einen Schlüssel oder ein Passwort kannst du später unter Einstellungen > Sicherheit hinzufügen.",
+  "Your account is open": "Dein Konto ist eröffnet",
   "iPhone, Windows desktop, Android, and full web app": "iPhone, Windows-Desktop, Android und vollständige Web-App",
   "or with your email": "oder mit deiner E-Mail"
 };

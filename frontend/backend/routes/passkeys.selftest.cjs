@@ -52,13 +52,15 @@ const ANDROID_ORIGIN = androidOriginFromFingerprint(FP);
 }
 
 // ---- harness -----------------------------------------------------------------------------
-const UID = { a: "11111111-1111-4111-8111-111111111111", b: "22222222-2222-4222-8222-222222222222", tfa: "33333333-3333-4333-8333-333333333333", banned: "44444444-4444-4444-8444-444444444444", nopw: "55555555-5555-4555-8555-555555555555" };
+const UID = { noway: "66666666-6666-4666-8666-666666666666", a: "11111111-1111-4111-8111-111111111111", b: "22222222-2222-4222-8222-222222222222", tfa: "33333333-3333-4333-8333-333333333333", banned: "44444444-4444-4444-8444-444444444444", nopw: "55555555-5555-4555-8555-555555555555" };
 const HASH = "hash:pw";
 const users = new Map([
   [UID.a, { id: UID.a, username: "alice", email: "a@example.com", email_confirmed_at: "2026-01-01", password_hash: HASH, two_factor_enabled: false }],
   [UID.b, { id: UID.b, username: "bob", email: "b@example.com", email_confirmed_at: "2026-01-01", password_hash: HASH, two_factor_enabled: false }],
   [UID.tfa, { id: UID.tfa, username: "tfa", email: "t@example.com", email_confirmed_at: "2026-01-01", password_hash: HASH, two_factor_enabled: true }],
   [UID.banned, { id: UID.banned, username: "banned", email: null, password_hash: HASH, is_banned: true, ban_expires_at: null }],
+  // A passwordless sign-up whose passkey never came (lib/passwordlessSignup.js): no way in.
+  [UID.noway, { id: UID.noway, username: "nowayin", email: "n@example.com", email_confirmed_at: null, password_hash: null }],
   [UID.nopw, { id: UID.nopw, username: "googler", email: "g@example.com", email_confirmed_at: "2026-01-01", password_hash: null, reauthentication_token: "h:654321", reauthentication_sent_at: new Date().toISOString() }],
 ]);
 
@@ -132,6 +134,8 @@ function buildApp() {
     },
     verifyPassword: async (pw, hash) => hash === HASH && pw === "correct horse",
     totpState: async () => ({ enabled: false }),
+    // lib/passwordlessSignup.js signInMethodState: true until the account has a passkey.
+    noSignInMethod: async (id) => id === UID.noway && !(await store.listByUser(id)).length,
     verifyTotp: async () => false,
     cancelDeletion: async () => {},
     afterLogin: async () => {},
@@ -232,6 +236,21 @@ async function signIn(auth, o = {}) {
     // A session token is not a re-auth proof.
     const sessionTok = await call("POST", "/register/options", { user: UID.a, body: { reauthToken: jwt.signToken({ id: UID.a, username: "alice", sid: "sid-1" }) } });
     assert.equal(sessionTok.status, 428);
+  }
+
+  // An account with no sign-in method at all ("Passkey ekle" after sign-in): its session is
+  // the proof for its FIRST passkey; once it has one, the usual re-auth applies again.
+  {
+    const authN = createSoftAuthenticator();
+    const opts = await call("POST", "/register/options", { user: UID.noway, sid: "old-sid", body: { platform: "web" } });
+    assert.equal(opts.status, 200, "no re-auth asked from an account with no way in: " + JSON.stringify(opts.body));
+    const response = authN.create(opts.body, { origin: "https://descall.com" });
+    const done = await call("POST", "/register/verify", { user: UID.noway, sid: "old-sid", body: { response, platform: "web" } });
+    assert.equal(done.status, 201, JSON.stringify(done.body));
+    const second = await call("POST", "/register/options", { user: UID.noway, sid: "old-sid", body: { platform: "web" } });
+    assert.equal(second.status, 428, "a second passkey needs the re-auth like any account");
+    const apiTok = await call("POST", "/register/options", { user: UID.noway, headers: { "x-test-api-token": "1" }, body: {} });
+    assert.equal(apiTok.status, 403, "never with an API token");
   }
 
   // No-password account (Google / Apple): the e-mail reauth code, single use.
@@ -569,6 +588,28 @@ async function signIn(auth, o = {}) {
     const got = await call("POST", "/handoff/poll", { body: { pollSecret: h.body.pollSecret } });
     assert.equal(got.body.status, "registered");
     assert.equal(got.body.passkey.name, "Windows Hello");
+  }
+
+  // The account was closed while the browser tab still ran (a passwordless sign-up
+  // abandoned in the app, routes/auth.js /register/abandon): the link adds no passkey.
+  {
+    const h = await call("POST", "/handoff/register", { user: UID.b, body: { reauthToken: await reauthToken(UID.b), platform: "electron" } });
+    assert.equal(h.status, 201);
+    const code = h.body.url.split("#c=")[1];
+    const confirmCode = h.body.confirmCode;
+    const opts = await call("POST", "/handoff/register/options", { body: { code, confirmCode } });
+    assert.equal(opts.status, 200);
+    const bob = users.get(UID.b);
+    bob.deleted_at = new Date().toISOString();
+    try {
+      const soft = createSoftAuthenticator({ aaguid: "08987058-cadc-4b81-b6e1-30de50dcbe96" });
+      const reg = await call("POST", "/handoff/register/verify", { body: { code, confirmCode, response: soft.create(opts.body) } });
+      assert.equal(reg.status, 404, "a closed account gets no passkey: " + JSON.stringify(reg.body));
+      assert.equal(reg.body.code, "HANDOFF_EXPIRED");
+      assert.equal((await call("POST", "/handoff/register/options", { body: { code, confirmCode } })).status, 404, "nor new options");
+    } finally {
+      delete bob.deleted_at;
+    }
   }
 
   // Delete, with the owner's e-mail.

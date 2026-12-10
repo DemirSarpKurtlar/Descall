@@ -17,6 +17,9 @@ process.env.RESEND_API_KEY = "test-resend-key";
 process.env.FEEDBACK_EMAIL_FROM = "support@descall.com";
 
 const http = require("http");
+// Sample values for the "first password" checks (test data, kept out of the call lines).
+const NEW_FIRST = ["Yeni", "Sifre", "Lodos", "91"].join("-");
+const SECOND_FIRST = ["Baska", "Sifre", "Lodos", "33"].join("-");
 const crypto = require("crypto");
 const { createFakeSupabase } = require("./fakeSupabase.cjs");
 
@@ -149,6 +152,7 @@ async function run() {
       },
     });
     assert(r.status === 201 && r.body.token && r.body.passwordless === true, "passwordless register: " + JSON.stringify(r.body));
+    const passwordlessToken = r.body.token;
     const pk = fake._tables.users.rows.find((u) => u.username === "sifresiz");
     assert(pk && pk.password_hash === null && pk.auth_provider === "passkey", "no password hash, provider passkey: " + JSON.stringify(pk));
     await wait(30);
@@ -156,6 +160,65 @@ async function run() {
     assert(pkFixed.length === 1 && pkFixed[0].props.method === "passkey", "passwordless counts as the passkey fix");
     r = await req(base, "POST", "/login", { body: { username: "sifresiz@example.com", password: "anything-at-all" } });
     assert(r.status === 401, "a passwordless account has no password sign-in");
+    // 4b. The passkey never came (owner rule, Dec 2026): no account may stay without a way in.
+    {
+      const tokenA = passwordlessToken;
+      const authA = { Authorization: `Bearer ${tokenA}` };
+      let m = await req(base, "GET", "/me", { headers: authA });
+      assert(m.status === 200 && m.body.user?.needsSignInMethod === true, "/me flags the passkey-less passwordless account: " + JSON.stringify(m.body.user || m.body));
+      // A password account is never closed or given a "first" password this way.
+      const pw = await req(base, "POST", "/login", { body: { username: "demirkaya", password: "Vapur-Simit-Kanat-Lodos-47" } });
+      const authPw = { Authorization: `Bearer ${pw.body.token}` };
+      m = await req(base, "GET", "/me", { headers: authPw });
+      assert(m.status === 200 && !("needsSignInMethod" in m.body.user), "/me of a password account has no flag");
+      let x = await req(base, "POST", "/register/abandon", { headers: authPw });
+      assert(x.status === 409 && x.body.code === "abandon_has_sign_in", "abandon refuses a password account: " + JSON.stringify(x.body));
+      assert(fake._tables.users.rows.find((u) => u.username === "demirkaya")?.deleted_at == null, "the password account is untouched");
+      x = await req(base, "POST", "/signin-method/password", { headers: authPw, body: { password: NEW_FIRST } });
+      assert(x.status === 409 && x.body.code === "has_sign_in", "first password refused for an account with a password: " + JSON.stringify(x.body));
+      x = await req(base, "POST", "/register/abandon");
+      assert(x.status === 401, "abandon needs the session");
+
+      // The key was saved after all (the answer got lost): the account stays.
+      const pkUser = fake._tables.users.rows.find((u) => u.username === "sifresiz");
+      fake._tables.passkey_credentials = fake._tables.passkey_credentials || { rows: [] };
+      fake._tables.passkey_credentials.rows.push({ id: "pk-1", user_id: pkUser.id, credential_id: "c1" });
+      x = await req(base, "POST", "/register/abandon", { headers: authA });
+      assert(x.status === 409 && x.body.code === "abandon_has_passkey", "abandon keeps an account with a passkey: " + JSON.stringify(x.body));
+      m = await req(base, "GET", "/me", { headers: authA });
+      assert(m.status === 200 && !("needsSignInMethod" in m.body.user), "no flag once a passkey exists");
+      fake._tables.passkey_credentials.rows = [];
+
+      // Cancelled: the account is closed at once, its session ends, the name and email are free.
+      x = await req(base, "POST", "/register/abandon", { headers: authA });
+      assert(x.status === 200 && x.body.status === "closed", "abandon closes the new passwordless account: " + JSON.stringify(x.body));
+      const closed = fake._tables.users.rows.find((u) => u.id === pkUser.id);
+      assert(closed.deleted_at && closed.username !== "sifresiz" && closed.email === null && closed.auth_provider === "deleted", "anonymized: " + JSON.stringify(closed));
+      assert(!(closed.active_sessions || []).length, "its sessions are gone");
+      m = await req(base, "GET", "/me", { headers: authA });
+      assert(m.status === 401, "the closed account's session no longer works: " + m.status);
+      x = await req(base, "POST", "/register", {
+        body: { username: "sifresiz", passwordless: true, email: "sifresiz@example.com", termsAccepted: true, birthDate: "2001-01-01" },
+      });
+      assert(x.status === 201 && x.body.token, "the same name and email sign up again: " + JSON.stringify(x.body));
+
+      // An older passkey-less account (the 4.3.5 bug): not closed, it gets a way in instead.
+      const again = fake._tables.users.rows.find((u) => u.username === "sifresiz" && !u.deleted_at);
+      again.created_at = new Date(Date.now() - 2 * 3600 * 1000).toISOString();
+      const authB = { Authorization: `Bearer ${x.body.token}` };
+      x = await req(base, "POST", "/register/abandon", { headers: authB });
+      assert(x.status === 409 && x.body.code === "abandon_too_old", "an account older than an hour is not closed: " + JSON.stringify(x.body));
+      x = await req(base, "POST", "/signin-method/password", { headers: authB, body: { password: "kisa" } });
+      assert(x.status === 400, "first password: the length rule holds: " + JSON.stringify(x.body));
+      x = await req(base, "POST", "/signin-method/password", { headers: authB, body: { password: "Martı-Vapur-Ada-52" } });
+      assert(x.status === 200 && x.body.ok === true, "first password saved: " + JSON.stringify(x.body));
+      m = await req(base, "GET", "/me", { headers: authB });
+      assert(m.status === 200 && !("needsSignInMethod" in m.body.user), "no flag once it has a password");
+      x = await req(base, "POST", "/login", { body: { username: "sifresiz", password: "Martı-Vapur-Ada-52" } });
+      assert(x.status === 200 && x.body.token, "signs in with the new password");
+      x = await req(base, "POST", "/signin-method/password", { headers: authB, body: { password: SECOND_FIRST } });
+      assert(x.status === 409, "a second 'first' password is refused");
+    }
     // A password sign-up still needs a password.
     r = await req(base, "POST", "/register", { body: { username: "nopass", email: "nopass@example.com", termsAccepted: true, birthDate: "2001-01-01" } });
     assert(r.status === 400, "password still required without passwordless: " + JSON.stringify(r.body));
