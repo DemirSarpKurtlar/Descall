@@ -500,20 +500,22 @@ SCENES['server-menu-phone'] = async (s) => {
     await sleep(900);
     s.note(`menu while the finger is still down: ${await menuUp()}`);
     await s.shot(page, '2-longpress-holding', 'long-press on a server row, finger still down (0.9 s)');
+    const holding = await menuUp();
+    if (!holding) s.miss('menu while holding the long-press');
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await sleep(900);
-    let menu = await menuUp();
-    s.note(`menu after the finger lifts: ${menu}`);
-    if (!menu) {
-      // Fallback so the menu itself is in the report: a contextmenu event on the row opens the
-      // same hub menu (openServerMenuTouch); real iOS has no contextmenu, so say so.
-      await page.mouse.click(at.x, at.y, { button: 'right' });
+    s.note(`menu still open after the finger lifts (touchend): ${await menuUp()}`);
+    await s.shot(page, '3-after-release', 'after the finger lifts (touchend; Chrome then sends a tap/click at that point)');
+    // Same long-press released with touchcancel (no tap/click at the release point), to tell a
+    // menu that closes on its own from one closed by the emulated release tap.
+    if (!(await menuUp())) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: at.x, y: at.y }] });
       await sleep(900);
-      menu = await menuUp();
-      s.note(`long-press left no menu open; contextmenu fallback opened it: ${menu}`);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+      await sleep(900);
+      s.note(`menu open after a long-press released with touchcancel (no click): ${await menuUp()}`);
+      await s.shot(page, '4-after-release-no-click', 'long-press released with touchcancel (no click at the release point)');
     }
-    if (!menu) s.miss('menu after long-press');
-    await s.shot(page, '3-longpress-menu', 'server row menu after the long-press (see notes if the contextmenu fallback was needed)');
   } finally {
     if (errors.length) s.note(`page errors: ${errors.slice(0, 3).join(' | ')}`);
     await ctx.close();
