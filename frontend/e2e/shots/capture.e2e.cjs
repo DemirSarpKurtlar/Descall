@@ -14,7 +14,8 @@
  *            by the keyboard (iOS 26 resizes-content, the app before the Swift-driven fix).
  *   inset  = the Swift-driven keyboard: WebKit keeps the layout full height, only
  *            window.__descallNativeKeyboard(overlap, viewHeight, durationMs) is sent.
- *   auto   = inset when the app's __descallNativeKeyboard takes 3 arguments, else shrink.
+ *   auto   = inset when the app's __descallNativeKeyboard takes 3 arguments, else shrink
+ *            (probed once per run on the signed-in phone app, then used for every scene).
  *
  * Scenes (--scenes=a,b or SHOTS_SCENES; default all):
  *   signup-phone, apple-link-dialog-phone, server-menu-desktop, server-menu-phone,
@@ -205,24 +206,37 @@ async function tap(page, sel, re) {
   return Boolean(pt);
 }
 
-/** Which keyboard simulation this page gets (see the header); remembered per page. */
-const kbModeOf = new WeakMap();
-async function keyboardMode(page) {
-  if (kbModeOf.has(page)) return kbModeOf.get(page);
-  let mode = KB_MODE;
-  if (mode === 'auto') {
-    const arity = await page.evaluate(() => (typeof window.__descallNativeKeyboard === 'function' ? window.__descallNativeKeyboard.length : -1)).catch(() => -1);
-    mode = arity >= 3 ? 'inset' : 'shrink';
+/**
+ * The keyboard simulation for the whole run (see the header). auto is settled once, before
+ * the scenes, on the signed-in phone app: some screens (the admin panel) never load the hook
+ * that defines __descallNativeKeyboard, but WebKit's resize behaviour belongs to the app
+ * build, not to the screen.
+ */
+let kbMode = KB_MODE === 'auto' ? null : KB_MODE;
+async function resolveKeyboardMode() {
+  if (kbMode) return;
+  const { ctx, page } = await newPhone();
+  let arity = -1;
+  try {
+    await page.goto(`${base}/`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    await waitFor(page, () => typeof window.__descallNativeKeyboard === 'function', null, { timeout: 30000 });
+    arity = await page.evaluate(() => (typeof window.__descallNativeKeyboard === 'function' ? window.__descallNativeKeyboard.length : -1)).catch(() => -1);
+  } catch { /* falls back to shrink */ } finally {
+    await ctx.close().catch(() => {});
   }
-  kbModeOf.set(page, mode);
-  manifest.keyboard = manifest.keyboard || {};
-  manifest.keyboard[mode] = (manifest.keyboard[mode] || 0) + 1;
-  return mode;
+  kbMode = arity >= 3 ? 'inset' : 'shrink';
+  manifest.keyboardProbe = `__descallNativeKeyboard parameters: ${arity < 0 ? 'not found' : arity}`;
+  console.log(`[shots] keyboard simulation: ${kbMode} (${manifest.keyboardProbe})`);
+}
+async function keyboardMode() {
+  if (!kbMode) await resolveKeyboardMode();
+  manifest.keyboard = kbMode;
+  return kbMode;
 }
 
 async function keyboardOpen(page, focusSel) {
   if (focusSel) await page.focus(focusSel).catch(() => {});
-  const mode = await keyboardMode(page);
+  const mode = await keyboardMode();
   if (mode === 'inset') {
     // Swift-driven keyboard: the web view keeps its full height, only the inset is reported.
     await page.evaluate(([kb, h, ms]) => window.__descallNativeKeyboard?.(kb, h, ms), [PHONE.KB, PHONE.H, KB_ANIM_MS]);
@@ -238,7 +252,7 @@ async function keyboardOpen(page, focusSel) {
 }
 
 async function keyboardClose(page) {
-  const mode = await keyboardMode(page);
+  const mode = await keyboardMode();
   await page.evaluate(() => document.activeElement?.blur());
   if (mode === 'inset') {
     await page.evaluate(([h, ms]) => window.__descallNativeKeyboard?.(0, h, ms), [PHONE.H, KB_ANIM_MS]);
@@ -257,7 +271,7 @@ async function keyboardClose(page) {
  * bottom KB points, so the block is painted over that part.
  */
 async function shotWithKeyboard(page, file) {
-  const inset = (await keyboardMode(page)) === 'inset';
+  const inset = (await keyboardMode()) === 'inset';
   const buf = await page.screenshot();
   const b64 = buf.toString('base64');
   const comp = await browser.newPage({ viewport: { width: PHONE.W, height: PHONE.H }, deviceScaleFactor: PHONE.DPR });
@@ -289,7 +303,7 @@ function sceneRec(name) {
       const facts = await screenFacts(page, this.watch);
       if (kb) await shotWithKeyboard(page, f);
       // The part of the web view the keys leave visible (inset mode: the top H - KB points).
-      else if (aboveKeyboard && (await keyboardMode(page)) === 'inset') await page.screenshot({ path: f, clip: { x: 0, y: 0, width: PHONE.W, height: PHONE.H - PHONE.KB } });
+      else if (aboveKeyboard && (await keyboardMode()) === 'inset') await page.screenshot({ path: f, clip: { x: 0, y: 0, width: PHONE.W, height: PHONE.H - PHONE.KB } });
       else await page.screenshot({ path: f, fullPage });
       rec.files.push({ file: path.basename(f), desc, facts });
     },
@@ -844,6 +858,8 @@ async function main() {
   browser = await pw.chromium.launch({ headless: true, executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox'] });
   manifest.browser = browser.version();
   const names = Object.keys(SCENES).filter((n) => !ONLY.length || ONLY.includes(n));
+  const KB_SCENES = ['apple-link-dialog-phone', 'chat-phone-keyboard', 'admin-agent-phone'];
+  if (names.some((n) => KB_SCENES.includes(n))) await keyboardMode().catch((e) => console.log(`[shots] keyboard probe failed: ${e}`));
   for (const n of names) {
     console.log(`[shots] ${n}`);
     const s = sceneRec(n);
@@ -858,8 +874,8 @@ async function main() {
   await browser.close().catch(() => {});
   srv.close();
   fs.writeFileSync(path.join(OUT, 'manifest.json'), JSON.stringify(manifest, null, 2));
-  const kbUsed = Object.keys(manifest.keyboard || {}).join(', ') || 'not used';
-  const lines = [`# UI shots: ${manifest.ref} ${manifest.sha}`, '', `Chrome ${manifest.browser}, ${manifest.at}`, `Keyboard simulation: ${kbUsed} (--keyboard=${KB_MODE})`, ''];
+  const kbUsed = manifest.keyboard ? `${manifest.keyboard} (--keyboard=${KB_MODE}${manifest.keyboardProbe ? `; ${manifest.keyboardProbe}` : ''})` : 'not used';
+  const lines = [`# UI shots: ${manifest.ref} ${manifest.sha}`, '', `Chrome ${manifest.browser}, ${manifest.at}`, `Keyboard simulation: ${kbUsed}`, ''];
   for (const [n, r] of Object.entries(manifest.scenes)) {
     lines.push(`## ${n} ${r.ok ? '' : '(incomplete)'}`.trim());
     for (const f of r.files) { lines.push(`- ${f.file}: ${f.desc}`); if (f.facts) lines.push(`  facts: ${JSON.stringify(f.facts)}`); }

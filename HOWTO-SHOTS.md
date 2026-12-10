@@ -30,7 +30,8 @@ Headless Chrome has no on-screen keyboard, so the phone scenes fake the iOS one:
   `__descallNativeKeyboard(336, 852, 250)` is sent. `*-keyboard-open.png` then paints the
   grey keys over the bottom 336 pt, `*-viewport.png` is the top 516 pt.
 - `auto` (default): `inset` when the built app's `window.__descallNativeKeyboard` takes 3
-  parameters (`.length >= 3`), else `shrink`. The mode used is printed at the top of
+  parameters (`.length >= 3`), else `shrink`. Probed once per run on the signed-in phone app
+  (the admin panel never defines the hook) and then used for every scene. The mode used is printed at the top of
   `INDEX.md` ("Keyboard simulation: ...") and stored in `manifest.json`.
 
 So "before" (main) and "after" (a fix branch) need no extra line; force one only to compare a
