@@ -90,6 +90,8 @@ const ACT = {
   revoke_sessions: ["logout", "blue"],
   user_note_add: ["note", "gray"],
   user_note_delete: ["note", "gray"],
+  admin_account_update: ["edit", "orange"],
+  admin_account_temp_password: ["key", "orange"],
   feedback_status: ["check", "blue"],
   feedback_priority: ["flag", "gray"],
   feedback_reply: ["edit", "gray"],

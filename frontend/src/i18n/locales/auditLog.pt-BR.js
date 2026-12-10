@@ -623,6 +623,8 @@ export const AUDIT_LOG_PT_BR = {
     "revoke_session": "Encerrou sessão",
     "revoke_sessions": "Encerrou sessões",
     "user_note_add": "Adicionou nota",
+    "admin_account_update": "Alterou os dados da conta",
+    "admin_account_temp_password": "Criou uma senha temporária",
     "user_note_delete": "Excluiu nota",
     "feedback_status": "Mudou o status de um feedback",
     "feedback_priority": "Mudou a prioridade de um feedback",
