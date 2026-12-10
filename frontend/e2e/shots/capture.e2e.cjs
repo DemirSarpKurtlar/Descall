@@ -163,7 +163,7 @@ async function newDesktop({ me = mock.ME } = {}) {
 
 function watchErrors(page) {
   const errors = [];
-  page.on('pageerror', (e) => errors.push(String(e.message || e).slice(0, 300)));
+  page.on('pageerror', (e) => { const m = String(e.message || e); if (!/plugin is not implemented/.test(m)) errors.push(m.slice(0, 300)); });
   return errors;
 }
 
@@ -243,10 +243,45 @@ function sceneRec(name) {
   manifest.scenes[name] = rec;
   return {
     rec,
+    name,
     file: (n, desc) => { const f = path.join(OUT, `${name}-${n}.png`); rec.files.push({ file: path.basename(f), desc }); return f; },
     note: (msg) => { rec.notes.push(msg); console.log(`  [${name}] ${msg}`); },
     miss: (msg) => { rec.ok = false; rec.notes.push(`MISSING: ${msg}`); console.log(`  [${name}] MISSING: ${msg}`); },
+    /** Selectors whose box / text go into every shot's facts (set per scene). */
+    watch: [],
+    /** Screenshot (kb: with the simulated keyboard drawn in) plus what is on screen, in words. */
+    async shot(page, n, desc, { fullPage = false, kb = false } = {}) {
+      const f = path.join(OUT, `${name}-${n}.png`);
+      const facts = await screenFacts(page, this.watch);
+      if (kb) await shotWithKeyboard(page, f);
+      else await page.screenshot({ path: f, fullPage });
+      rec.files.push({ file: path.basename(f), desc, facts });
+    },
   };
+}
+
+/** What a shot shows, in words: overlays with their buttons, headings, focus, watched boxes. */
+function screenFacts(page, watch) {
+  return page.evaluate((watch) => {
+    const W = innerWidth; const H = innerHeight;
+    const vis = (e) => { if (!e) return null; const b = e.getBoundingClientRect(); const cs = getComputedStyle(e); return b.width > 0 && b.height > 0 && cs.visibility !== 'hidden' && Number(cs.opacity) > 0.05 ? b : null; };
+    const box = (b) => `${Math.round(b.left)},${Math.round(b.top)} ${Math.round(b.width)}x${Math.round(b.height)}${b.bottom > H + 1 || b.top < -1 || b.right > W + 1 || b.left < -1 ? ' (partly off-screen)' : ''}`;
+    const txt = (e, n = 60) => (e.getAttribute('aria-label') || e.innerText || e.value || '').replace(/\s+/g, ' ').trim().slice(0, n);
+    const out = { vp: `${W}x${H}`, html: document.documentElement.className.split(/\s+/).filter((c) => /glass|native|kb-|mobile|theme|tabbar/.test(c)).join(' ') };
+    out.headings = [...document.querySelectorAll('h1, h2, h3, [role="heading"]')].filter(vis).map((e) => txt(e, 50)).filter(Boolean).slice(0, 6);
+    out.overlays = [...document.querySelectorAll('[role="dialog"], [role="menu"], [role="alertdialog"], .svh-menu, .server-dropdown, .gs-sheet, .modal, .s4s-modal')]
+      .filter((e) => vis(e) && !e.parentElement?.closest('[role="dialog"], [role="menu"], .svh-menu'))
+      .map((e) => ({ el: `${e.tagName.toLowerCase()}.${[...e.classList].slice(0, 2).join('.')}`, box: box(e.getBoundingClientRect()), buttons: [...e.querySelectorAll('button, [role="menuitem"]')].filter(vis).map((b) => `${txt(b, 28)}${b.disabled || b.getAttribute('aria-disabled') === 'true' ? ' (disabled)' : ''} @${box(b.getBoundingClientRect())}`).slice(0, 14) }))
+      .slice(0, 4);
+    const a = document.activeElement;
+    out.focus = a && a !== document.body ? `${a.tagName.toLowerCase()}${a.id ? '#' + a.id : ''}.${[...a.classList].slice(0, 2).join('.')}` : null;
+    out.watch = {};
+    for (const sel of watch) {
+      const els = [...document.querySelectorAll(sel)].filter(vis);
+      out.watch[sel] = els.length ? els.slice(0, 2).map((e) => `${box(e.getBoundingClientRect())} "${txt(e, 70)}"`) : 'not visible';
+    }
+    return out;
+  }, watch).catch((e) => ({ error: String(e).slice(0, 200) }));
 }
 
 /** Classes on <html> and a few visible landmarks, for a debug note when a step fails. */
@@ -287,14 +322,15 @@ const SCENES = {};
 // 1. Sign-up card on the phone, scrolled to the bottom: terms box, the "sıfır tolerans"
 //    note and the bottom button; then the Şifresiz tab of the password fix panel.
 SCENES['signup-phone'] = async (s) => {
+  s.watch = ['.asu-card', '.asu-title h2', '.legal-consent', '.legal-consent-note', '.asu-sticky', '.asu-sticky .asu-btn', '#asu-fix-tab-passwordless', '#asu-fix-panel', '.asu-pfoot'];
   const { ctx, page, errors } = await newPhone({ signedIn: false });
   try {
     await page.goto(`${base}/`, { waitUntil: 'domcontentloaded', timeout: 60000 });
     await noSplash(page);
     const card = await waitFor(page, () => Boolean(document.querySelector('.asu-card #asu-identifier')), null, { timeout: 30000 });
-    if (!card) { s.miss('sign-in card'); s.note(JSON.stringify(await domHint(page))); await page.screenshot({ path: s.file('0-start', 'what the signed-out app shows') }); return; }
+    if (!card) { s.miss('sign-in card'); s.note(JSON.stringify(await domHint(page))); await s.shot(page, '0-start', 'what the signed-out app shows'); return; }
     await sleep(600);
-    await page.screenshot({ path: s.file('0-start', 'signed-out start card (iPhone app)') });
+    await s.shot(page, '0-start', 'signed-out start card (iPhone app)');
     await page.fill('#asu-identifier', 'demir.kaya@gmail.com');
     await page.locator('.asu-card button[type=submit]').first().click();
     const reg = await waitFor(page, () => Boolean(document.querySelector('.asu-card[data-step="register"]')), null, { timeout: 12000 });
@@ -302,7 +338,7 @@ SCENES['signup-phone'] = async (s) => {
     await page.fill('#asu-username', 'demirkaya').catch(() => {});
     await page.evaluate(() => document.activeElement?.blur());
     await sleep(700);
-    await page.screenshot({ path: s.file('1-top', '"Hesabını oluştur" card, top') });
+    await s.shot(page, '1-top', '"Hesabını oluştur" card, top');
     const toBottom = () => page.evaluate(() => {
       for (const e of document.querySelectorAll('*')) {
         if (e.scrollHeight > e.clientHeight + 2 && /(auto|scroll)/.test(getComputedStyle(e).overflowY)) e.scrollTop = e.scrollHeight;
@@ -312,13 +348,13 @@ SCENES['signup-phone'] = async (s) => {
     });
     await toBottom();
     await sleep(600);
-    await page.screenshot({ path: s.file('2-bottom', 'scrolled to the bottom: terms box, zero-tolerance note, "Hesabımı aç" button') });
+    await s.shot(page, '2-bottom', 'scrolled to the bottom: terms box, zero-tolerance note, "Hesabımı aç" button');
     // Terms ticked.
     await page.locator('label[for="asu-terms"]').click({ position: { x: 4, y: 6 } }).catch(() => {});
     if (!(await page.isChecked('#asu-terms').catch(() => true))) await page.check('#asu-terms', { force: true }).catch(() => {});
     await toBottom();
     await sleep(400);
-    await page.screenshot({ path: s.file('3-bottom-terms-ticked', 'same, terms box ticked') });
+    await s.shot(page, '3-bottom-terms-ticked', 'same, terms box ticked');
     // Breached password -> fix panel -> Şifresiz tab.
     await page.fill('#asu-password', BREACHED).catch(() => {});
     const fix = await waitFor(page, () => Boolean(document.querySelector('#asu-fix-tab-passwordless')), null, { timeout: 10000 });
@@ -328,11 +364,11 @@ SCENES['signup-phone'] = async (s) => {
     await sleep(700);
     await page.locator('#asu-fix-panel').scrollIntoViewIfNeeded().catch(() => {});
     await sleep(300);
-    await page.screenshot({ path: s.file('4-passwordless-tab', 'Şifresiz tab of the password fix panel') });
+    await s.shot(page, '4-passwordless-tab', 'Şifresiz tab of the password fix panel');
     await toBottom();
     await sleep(500);
-    await page.screenshot({ path: s.file('5-passwordless-bottom', 'Şifresiz tab selected, scrolled to the bottom (terms, note, button area)') });
-    await page.screenshot({ path: s.file('6-passwordless-full', 'Şifresiz tab, full page'), fullPage: true });
+    await s.shot(page, '5-passwordless-bottom', 'Şifresiz tab selected, scrolled to the bottom (terms, note, button area)');
+    await s.shot(page, '6-passwordless-full', 'Şifresiz tab, full page', { fullPage: true });
   } finally {
     if (errors.length) s.note(`page errors: ${errors.slice(0, 3).join(' | ')}`);
     await ctx.close();
@@ -341,6 +377,7 @@ SCENES['signup-phone'] = async (s) => {
 
 // 2. Settings > Hesabım (iPhone app): Apple "Bağla" row and the link dialog (İptal / Devam).
 SCENES['apple-link-dialog-phone'] = async (s) => {
+  s.watch = ['[data-testid="s4-provider-apple"]', '[data-testid="s4-link-apple"]', '[data-testid="s4s-link-dialog"]', '[data-testid="s4s-link-dialog"] input', '.s4s-dlg-ft', '.s4s-dlg-ft button'];
   Object.assign(mock.ME, { email: 'demir@example.com', emailVerified: true, createdAt: '2025-10-12T09:00:00.000Z' });
   const { ctx, page, errors } = await newPhone();
   try {
@@ -356,26 +393,26 @@ SCENES['apple-link-dialog-phone'] = async (s) => {
       found = await waitFor(page, () => Boolean(document.querySelector('[data-testid="s4-link-apple"]')), null, { timeout: 10000 });
       if (found) { s.note(`Apple row on ${route}`); break; }
       s.note(`no Apple "Bağla" on ${route}: ${JSON.stringify(await domHint(page))}`);
-      await page.screenshot({ path: s.file(`debug-${nav}`, `what ${route} shows (no Apple link button)`) });
+      await s.shot(page, `debug-${nav}`, `what ${route} shows (no Apple link button)`);
     }
     if (!found) { s.miss('Apple Bağla button'); return; }
     await page.locator('[data-testid="s4-provider-apple"]').scrollIntoViewIfNeeded().catch(() => {});
     await page.evaluate(() => document.querySelector('[data-testid="s4-provider-apple"]')?.scrollIntoView({ block: 'center' }));
     await sleep(500);
-    await page.screenshot({ path: s.file('1-row', 'Google / Apple rows with the Apple "Bağla" button') });
+    await s.shot(page, '1-row', 'Google / Apple rows with the Apple "Bağla" button');
     await page.locator('[data-testid="s4-link-apple"]').click();
     const dlg = await waitFor(page, () => Boolean(document.querySelector('[data-testid="s4s-link-dialog"]')), null, { timeout: 8000 });
     if (!dlg) { s.miss('link dialog'); return; }
     await sleep(900);
-    await page.screenshot({ path: s.file('2-dialog', '"Apple bağla" dialog open, İptal / Devam') });
+    await s.shot(page, '2-dialog', '"Apple bağla" dialog open, İptal / Devam');
     const input = page.locator('[data-testid="s4s-link-dialog"] input').first();
     if (await input.count()) {
       await input.fill('ornek-sifre-123').catch(() => {});
       await sleep(300);
       await keyboardOpen(page, '[data-testid="s4s-link-dialog"] input');
-      await shotWithKeyboard(page, s.file('3-dialog-keyboard', 'dialog with the password typed and the keyboard up'));
+      await s.shot(page, '3-dialog-keyboard', 'dialog with the password typed and the keyboard up', { kb: true });
       await keyboardClose(page);
-      await page.screenshot({ path: s.file('4-dialog-filled', 'dialog with the password typed, keyboard down (Devam enabled)') });
+      await s.shot(page, '4-dialog-filled', 'dialog with the password typed, keyboard down (Devam enabled)');
     } else s.note('dialog has no input (step-up not needed)');
   } finally {
     if (errors.length) s.note(`page errors: ${errors.slice(0, 3).join(' | ')}`);
@@ -385,6 +422,7 @@ SCENES['apple-link-dialog-phone'] = async (s) => {
 
 // 3a. Desktop: right-click on a server row in the servers list.
 SCENES['server-menu-desktop'] = async (s) => {
+  s.watch = ['.server-list-item'];
   const { ctx, page, errors } = await newDesktop();
   try {
     await page.goto(`${base}/servers`, { waitUntil: 'domcontentloaded', timeout: 60000 });
@@ -394,9 +432,9 @@ SCENES['server-menu-desktop'] = async (s) => {
       await page.locator('[aria-label="Sunucular"], [data-view="servers"]').first().click({ timeout: 4000 }).catch(() => {});
       ok = await waitFor(page, () => [...document.querySelectorAll('.server-list-item')].some((e) => e.getBoundingClientRect().width > 0), null, { timeout: 10000 });
     }
-    if (!ok) { s.miss('server list rows'); s.note(JSON.stringify(await domHint(page))); await page.screenshot({ path: s.file('debug', 'what /servers shows') }); return; }
+    if (!ok) { s.miss('server list rows'); s.note(JSON.stringify(await domHint(page))); await s.shot(page, 'debug', 'what /servers shows'); return; }
     await sleep(800);
-    await page.screenshot({ path: s.file('1-list', 'servers list') });
+    await s.shot(page, '1-list', 'servers list');
     const pt = await page.evaluate(() => {
       const rows = [...document.querySelectorAll('.server-list-item')].filter((e) => e.getBoundingClientRect().width > 0);
       const e = rows[Math.min(2, rows.length - 1)];
@@ -406,9 +444,9 @@ SCENES['server-menu-desktop'] = async (s) => {
     await page.mouse.move(pt.x, pt.y);
     await page.mouse.click(pt.x, pt.y, { button: 'right' });
     await sleep(700);
-    const menu = await page.evaluate(() => Boolean([...document.querySelectorAll('[role="menu"], .server-dropdown')].find((e) => e.getBoundingClientRect().width > 4)));
+    const menu = await page.evaluate(() => Boolean([...document.querySelectorAll('[role="menu"], .server-dropdown, .svh-menu')].find((e) => e.getBoundingClientRect().width > 4)));
     if (!menu) s.miss('context menu after right-click');
-    await page.screenshot({ path: s.file('2-menu', 'right-click on the 3rd server row: context menu') });
+    await s.shot(page, '2-menu', 'right-click on the 3rd server row: context menu');
     // A row near the bottom of the window too.
     await page.keyboard.press('Escape');
     await sleep(400);
@@ -422,7 +460,7 @@ SCENES['server-menu-desktop'] = async (s) => {
     if (low) {
       await page.mouse.click(low.x, low.y, { button: 'right' });
       await sleep(700);
-      await page.screenshot({ path: s.file('3-menu-low', 'right-click on the lowest visible server row: menu placement near the bottom edge') });
+      await s.shot(page, '3-menu-low', 'right-click on the lowest visible server row: menu placement near the bottom edge');
     }
   } finally {
     if (errors.length) s.note(`page errors: ${errors.slice(0, 3).join(' | ')}`);
@@ -432,6 +470,7 @@ SCENES['server-menu-desktop'] = async (s) => {
 
 // 3b. Phone: long-press on a server row.
 SCENES['server-menu-phone'] = async (s) => {
+  s.watch = ['.svh-menu', '.server-list-item'];
   const { ctx, page, cdp, errors } = await newPhone();
   try {
     await page.goto(`${base}/servers`, { waitUntil: 'domcontentloaded', timeout: 60000 });
@@ -441,9 +480,9 @@ SCENES['server-menu-phone'] = async (s) => {
       await tap(page, '.g-tab, .g-tabbar button', 'Sunucu');
       ok = await waitFor(page, () => [...document.querySelectorAll('.server-list-item')].some((e) => e.getBoundingClientRect().width > 0), null, { timeout: 10000 });
     }
-    if (!ok) { s.miss('server list rows'); s.note(JSON.stringify(await domHint(page))); await page.screenshot({ path: s.file('debug', 'what the phone shows') }); return; }
+    if (!ok) { s.miss('server list rows'); s.note(JSON.stringify(await domHint(page))); await s.shot(page, 'debug', 'what the phone shows'); return; }
     await sleep(900);
-    await page.screenshot({ path: s.file('1-list', 'servers list (iPhone app)') });
+    await s.shot(page, '1-list', 'servers list (iPhone app)');
     const pt = await pointOf(page, '.server-list-item');
     const all = await page.evaluate(() => {
       const rows = [...document.querySelectorAll('.server-list-item')].filter((e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.top > 120 && b.bottom < innerHeight - 120; });
@@ -454,9 +493,9 @@ SCENES['server-menu-phone'] = async (s) => {
     });
     await longPress(cdp, all || pt, 750);
     await sleep(800);
-    const menu = await page.evaluate(() => Boolean([...document.querySelectorAll('[role="menu"], .server-dropdown')].find((e) => e.getBoundingClientRect().width > 4)));
+    const menu = await page.evaluate(() => Boolean([...document.querySelectorAll('[role="menu"], .server-dropdown, .svh-menu')].find((e) => e.getBoundingClientRect().width > 4)));
     if (!menu) s.miss('menu after long-press');
-    await page.screenshot({ path: s.file('2-longpress-menu', 'long-press on a server row: row menu') });
+    await s.shot(page, '2-longpress-menu', 'long-press on a server row: row menu');
   } finally {
     if (errors.length) s.note(`page errors: ${errors.slice(0, 3).join(' | ')}`);
     await ctx.close();
@@ -465,19 +504,20 @@ SCENES['server-menu-phone'] = async (s) => {
 
 // 4. DM chat on the phone: at rest, keyboard up (composer focused), keyboard closed.
 SCENES['chat-phone-keyboard'] = async (s) => {
+  s.watch = ['.composer-container', '.composer-input', '.messages-container', '.g-tabbar'];
   const { ctx, page, errors } = await newPhone();
   try {
     await page.goto(`${base}/`, { waitUntil: 'domcontentloaded', timeout: 60000 });
-    if (!(await openDmPhone(page))) { s.miss('DM chat'); s.note(JSON.stringify(await domHint(page))); await page.screenshot({ path: s.file('debug', 'what the phone shows') }); return; }
-    await page.screenshot({ path: s.file('1-rest', 'DM chat, keyboard down') });
+    if (!(await openDmPhone(page))) { s.miss('DM chat'); s.note(JSON.stringify(await domHint(page))); await s.shot(page, 'debug', 'what the phone shows'); return; }
+    await s.shot(page, '1-rest', 'DM chat, keyboard down');
     await page.locator('.composer-input').first().click().catch(() => {});
     await keyboardOpen(page, '.composer-input');
     await page.keyboard.type('Akşam 9 gibi giriyorum', { delay: 10 }).catch(() => {});
     await sleep(500);
-    await shotWithKeyboard(page, s.file('2-keyboard-open', 'composer focused, text typed, simulated keyboard up (iOS 26 resize)'));
-    await page.screenshot({ path: s.file('2b-keyboard-open-viewport', 'same, only the visible web view above the keyboard') });
+    await s.shot(page, '2-keyboard-open', 'composer focused, text typed, simulated keyboard up (iOS 26 resize)', { kb: true });
+    await s.shot(page, '2b-keyboard-open-viewport', 'same, only the visible web view above the keyboard');
     await keyboardClose(page);
-    await page.screenshot({ path: s.file('3-keyboard-closed', 'after the keyboard closes') });
+    await s.shot(page, '3-keyboard-closed', 'after the keyboard closes');
   } finally {
     if (errors.length) s.note(`page errors: ${errors.slice(0, 3).join(' | ')}`);
     await ctx.close();
@@ -486,6 +526,7 @@ SCENES['chat-phone-keyboard'] = async (s) => {
 
 // 5. Yönetici Paneli > Ajan on the phone, keyboard up then down.
 SCENES['admin-agent-phone'] = async (s) => {
+  s.watch = ['.adm-topbar', '.ago-chat', '.ago-chat textarea', '.ago-chat-list', '.ago-right'];
   const saved = { ...mock.ME };
   Object.assign(mock.ME, { is_admin: true, isAdmin: true, username: 'admin' });
   const { ctx, page, errors } = await newPhone({ me: { ...mock.ME } });
@@ -493,24 +534,24 @@ SCENES['admin-agent-phone'] = async (s) => {
     await page.goto(`${base}/admin/panel`, { waitUntil: 'domcontentloaded', timeout: 60000 });
     await noSplash(page);
     const adm = await waitFor(page, () => Boolean(document.querySelector('.adm')), null, { timeout: 30000 });
-    if (!adm) { s.miss('admin panel'); s.note(JSON.stringify(await domHint(page))); await page.screenshot({ path: s.file('debug', 'what /admin/panel shows') }); return; }
+    if (!adm) { s.miss('admin panel'); s.note(JSON.stringify(await domHint(page))); await s.shot(page, 'debug', 'what /admin/panel shows'); return; }
     await sleep(800);
     const menuBtn = page.locator('.adm-topbar .adm-icon-btn').first();
     if (await menuBtn.isVisible().catch(() => false)) { await menuBtn.click().catch(() => {}); await sleep(600); }
     await page.locator('.adm-nav-item[data-tab="agent"]:visible').first().click({ timeout: 10000 }).catch(() => {});
     const chat = await waitFor(page, () => Boolean([...document.querySelectorAll('.ago-chat textarea, .ago textarea, textarea')].find((e) => e.getBoundingClientRect().width > 0)), null, { timeout: 15000 });
     await sleep(1000);
-    if (!chat) { s.miss('Ajan chat box'); s.note(JSON.stringify(await domHint(page))); await page.screenshot({ path: s.file('debug', 'what Ajan shows') }); return; }
-    await page.screenshot({ path: s.file('1-rest', 'Ajan screen, keyboard down') });
+    if (!chat) { s.miss('Ajan chat box'); s.note(JSON.stringify(await domHint(page))); await s.shot(page, 'debug', 'what Ajan shows'); return; }
+    await s.shot(page, '1-rest', 'Ajan screen, keyboard down');
     const sel = '.ago-chat textarea';
     await page.locator(sel).first().click().catch(() => {});
     await keyboardOpen(page, sel);
     await page.keyboard.type('Bugün kaç yeni kayıt var?', { delay: 10 }).catch(() => {});
     await sleep(500);
-    await shotWithKeyboard(page, s.file('2-keyboard-open', 'Ajan chat box focused, simulated keyboard up'));
-    await page.screenshot({ path: s.file('2b-keyboard-open-viewport', 'same, only the visible web view above the keyboard') });
+    await s.shot(page, '2-keyboard-open', 'Ajan chat box focused, simulated keyboard up', { kb: true });
+    await s.shot(page, '2b-keyboard-open-viewport', 'same, only the visible web view above the keyboard');
     await keyboardClose(page);
-    await page.screenshot({ path: s.file('3-keyboard-closed', 'after the keyboard closes') });
+    await s.shot(page, '3-keyboard-closed', 'after the keyboard closes');
   } finally {
     if (errors.length) s.note(`page errors: ${errors.slice(0, 3).join(' | ')}`);
     await ctx.close();
@@ -518,6 +559,87 @@ SCENES['admin-agent-phone'] = async (s) => {
     Object.assign(mock.ME, saved);
   }
 };
+
+/**
+ * Animated GIF from PNG frames (base64), no dependency: a page decodes and scales each frame
+ * on a canvas, then a small encoder in the page (one 256-colour palette built from all
+ * frames, LZW) writes the GIF89a. Played at `delayCs` hundredths of a second per frame; the
+ * first and last frame hold 0.6 s so the loop reads.
+ */
+async function makeGif(framesB64, file, { width = PHONE.W, height = PHONE.H, delayCs = 12 } = {}) {
+  const page = await browser.newPage({ viewport: { width: 200, height: 200 }, deviceScaleFactor: 1 });
+  try {
+    const b64 = await page.evaluate(async ([frames, W, H, delay]) => {
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      const cx = cv.getContext('2d', { willReadFrequently: true });
+      cx.imageSmoothingQuality = 'high';
+      const pix = [];
+      for (const f of frames) {
+        const img = new Image();
+        img.src = `data:image/png;base64,${f}`;
+        await img.decode();
+        cx.drawImage(img, 0, 0, W, H);
+        pix.push(cx.getImageData(0, 0, W, H).data);
+      }
+      // Palette: the 256 most used 15-bit colours (averaged), nearest-colour cache per key.
+      const cnt = new Uint32Array(32768); const sr = new Float64Array(32768); const sg = new Float64Array(32768); const sb = new Float64Array(32768);
+      for (const d of pix) for (let i = 0; i < d.length; i += 4) { const k = ((d[i] >> 3) << 10) | ((d[i + 1] >> 3) << 5) | (d[i + 2] >> 3); cnt[k]++; sr[k] += d[i]; sg[k] += d[i + 1]; sb[k] += d[i + 2]; }
+      const keys = [...cnt.keys()].filter((k) => cnt[k]).sort((a, b) => cnt[b] - cnt[a]).slice(0, 256);
+      const pal = keys.map((k) => [Math.round(sr[k] / cnt[k]), Math.round(sg[k] / cnt[k]), Math.round(sb[k] / cnt[k])]);
+      while (pal.length < 256) pal.push([0, 0, 0]);
+      const near = new Int16Array(32768).fill(-1);
+      const idxOf = (r, g, b) => {
+        const k = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+        if (near[k] >= 0) return near[k];
+        let best = 0; let bd = Infinity;
+        for (let j = 0; j < 256; j++) { const p = pal[j]; const dd = (p[0] - r) ** 2 * 3 + (p[1] - g) ** 2 * 4 + (p[2] - b) ** 2 * 2; if (dd < bd) { bd = dd; best = j; } }
+        near[k] = best; return best;
+      };
+      const out = [];
+      const u8 = (...a) => { for (const x of a) out.push(x & 255); };
+      const u16 = (v) => u8(v, v >> 8);
+      for (const ch of 'GIF89a') out.push(ch.charCodeAt(0));
+      u16(W); u16(H); u8(0xf7, 0, 0);
+      for (const p of pal) u8(p[0], p[1], p[2]);
+      u8(0x21, 0xff, 11); for (const ch of 'NETSCAPE2.0') out.push(ch.charCodeAt(0)); u8(3, 1, 0, 0, 0);
+      pix.forEach((d, fi) => {
+        const hold = fi === 0 || fi === pix.length - 1 ? 60 : delay;
+        u8(0x21, 0xf9, 4, 0x04); u16(hold); u8(0, 0);
+        u8(0x2c); u16(0); u16(0); u16(W); u16(H); u8(0);
+        const n = W * H; const ix = new Uint8Array(n);
+        for (let i = 0, j = 0; j < n; i += 4, j++) ix[j] = idxOf(d[i], d[i + 1], d[i + 2]);
+        // LZW (min code size 8), as omggif's GifWriterOutputLZWCodeStream.
+        const min = 8; const clear = 256; const eoi = 257;
+        let size = min + 1; let next = eoi + 1; let table = new Map();
+        const bytes = []; let cur = 0; let bits = 0;
+        const emit = (c) => { cur |= c << bits; bits += size; while (bits >= 8) { bytes.push(cur & 255); cur >>>= 8; bits -= 8; } };
+        emit(clear);
+        let code = ix[0];
+        for (let i = 1; i < n; i++) {
+          const k = ix[i]; const key = (code << 8) | k; const hit = table.get(key);
+          if (hit !== undefined) { code = hit; continue; }
+          emit(code);
+          if (next === 4096) { emit(clear); next = eoi + 1; size = min + 1; table = new Map(); }
+          else { if (next >= (1 << size)) size++; table.set(key, next++); }
+          code = k;
+        }
+        emit(code); emit(eoi);
+        if (bits > 0) bytes.push(cur & 255);
+        u8(min);
+        for (let i = 0; i < bytes.length; i += 255) { const part = bytes.slice(i, i + 255); u8(part.length); for (const x of part) out.push(x); }
+        u8(0);
+      });
+      u8(0x3b);
+      let str = ''; const a = new Uint8Array(out);
+      for (let i = 0; i < a.length; i += 0x8000) str += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000));
+      return btoa(str);
+    }, [framesB64, width, height, delayCs]);
+    fs.writeFileSync(file, Buffer.from(b64, 'base64'));
+    return true;
+  } finally {
+    await page.close();
+  }
+}
 
 /**
  * Frames of a transition: a CDP screencast runs while `act` happens; afterwards the newest
@@ -563,6 +685,13 @@ async function recordTransition(page, cdp, s, prefix, desc, act, { ticks = 12, e
   await comp.waitForTimeout(300);
   await comp.screenshot({ path: s.file(prefix.replace(/^seq-/, 'strip-'), `${desc}: filmstrip of ${ticks} frames, ${every} ms apart`), fullPage: true });
   await comp.close();
+  try {
+    const gif = path.join(OUT, `${s.name}-${prefix.replace(/^seq-/, 'anim-')}.gif`);
+    await makeGif(picked.map((f) => f.data), gif, { delayCs: 12 });
+    s.rec.files.push({ file: path.basename(gif), desc: `${desc}: animated GIF of the ${ticks} frames (played at half speed, 120 ms per frame)` });
+  } catch (e) {
+    s.note(`GIF failed: ${String(e).slice(0, 200)}`);
+  }
   return files;
 }
 
@@ -595,17 +724,18 @@ SCENES['chat-transition-phone'] = async (s) => {
 
 // 7a. Desktop chat (README).
 SCENES['desktop-chat'] = async (s) => {
+  s.watch = ['.composer-container', '.message-bubble[data-message-id]'];
   const { ctx, page, errors } = await newDesktop();
   try {
     await page.goto(`${base}/`, { waitUntil: 'domcontentloaded', timeout: 60000 });
     await noSplash(page);
     const list = await waitFor(page, () => [...document.querySelectorAll('.dm-item')].some((e) => e.getBoundingClientRect().width > 0), null, { timeout: 45000 });
-    if (!list) { s.miss('DM list'); s.note(JSON.stringify(await domHint(page))); await page.screenshot({ path: s.file('debug', 'what desktop shows') }); return; }
+    if (!list) { s.miss('DM list'); s.note(JSON.stringify(await domHint(page))); await s.shot(page, 'debug', 'what desktop shows'); return; }
     await page.evaluate(() => [...document.querySelectorAll('.dm-item')].find((e) => e.getBoundingClientRect().width > 0)?.click());
     const ok = await waitFor(page, () => document.querySelectorAll('.message-bubble[data-message-id]').length > 5, null, { timeout: 15000 });
     if (!ok) s.miss('messages');
     await sleep(1500);
-    await page.screenshot({ path: s.file('1', 'desktop 1440x900, DM chat open') });
+    await s.shot(page, '1', 'desktop 1440x900, DM chat open');
   } finally {
     if (errors.length) s.note(`page errors: ${errors.slice(0, 3).join(' | ')}`);
     await ctx.close();
@@ -614,13 +744,14 @@ SCENES['desktop-chat'] = async (s) => {
 
 // 7b. Phone chat list (README).
 SCENES['phone-chat-list'] = async (s) => {
+  s.watch = ['.dm-item', '.g-tabbar'];
   const { ctx, page, errors } = await newPhone();
   try {
     await page.goto(`${base}/`, { waitUntil: 'domcontentloaded', timeout: 60000 });
     const list = await waitFor(page, () => document.querySelectorAll('.dm-item, .conv-row').length > 0 && !document.getElementById('boot-splash'), null, { timeout: 45000 });
     if (!list) { s.miss('chat list'); s.note(JSON.stringify(await domHint(page))); }
     await sleep(1500);
-    await page.screenshot({ path: s.file('1', 'iPhone app, chat list') });
+    await s.shot(page, '1', 'iPhone app, chat list');
   } finally {
     if (errors.length) s.note(`page errors: ${errors.slice(0, 3).join(' | ')}`);
     await ctx.close();
@@ -652,7 +783,7 @@ async function main() {
   const lines = [`# UI shots: ${manifest.ref} ${manifest.sha}`, '', `Chrome ${manifest.browser}, ${manifest.at}`, ''];
   for (const [n, r] of Object.entries(manifest.scenes)) {
     lines.push(`## ${n} ${r.ok ? '' : '(incomplete)'}`.trim());
-    for (const f of r.files) lines.push(`- ${f.file}: ${f.desc}`);
+    for (const f of r.files) { lines.push(`- ${f.file}: ${f.desc}`); if (f.facts) lines.push(`  facts: ${JSON.stringify(f.facts)}`); }
     for (const x of r.notes) lines.push(`- note: ${x.slice(0, 1500)}`);
     lines.push('');
   }
