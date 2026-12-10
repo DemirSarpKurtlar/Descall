@@ -72,7 +72,15 @@ const KB_NATIVE_ANIM_MS = 250;
  */
 function followsKeyboard(active) {
   if (!active || typeof active.closest !== "function") return false;
-  return Boolean(active.closest(".composer-container"));
+  const bar = active.closest(".composer-container");
+  if (!bar) return false;
+  // Only the floating glass capsule (iPhone) is fixed and slides by itself; an
+  // in-flow composer (iPad, classic layout) needs the shell to shrink at once.
+  try {
+    return window.getComputedStyle(bar).position === "fixed";
+  } catch {
+    return false;
+  }
 }
 
 /**
