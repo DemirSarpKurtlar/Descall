@@ -113,7 +113,6 @@ class DescallBridgeViewController: CAPBridgeViewController {
     /// the part of the overlap that is still inside that layout, so the
     /// keyboard is never taken off twice (src/lib/mobileViewport.js).
     private func observeKeyboardInset() {
-        detachWebKitKeyboardHandling()
         let names: [Notification.Name] = [
             UIResponder.keyboardWillChangeFrameNotification,
             UIResponder.keyboardWillShowNotification,
@@ -129,24 +128,30 @@ class DescallBridgeViewController: CAPBridgeViewController {
         }
     }
 
-    /// WebKit's own keyboard handling shrinks the layout viewport (iOS 26) or
-    /// pans the page, and some iOS 26 builds never give the height back after
-    /// the keyboard goes away (WebKit bug 301857): the app stayed at the
-    /// keyboard-open height with an empty dark block under it (owner report,
-    /// Dec 2026, Ajan screen and most other text fields). The web app already
-    /// places the shell and the composer from __descallNativeKeyboard, so the
-    /// web view keeps its full size and WebKit's observers come off, the same
-    /// thing @capacitor/keyboard does in every Capacitor app.
-    private func detachWebKitKeyboardHandling() {
+    /// Some iOS 26 builds never give the layout viewport back after the
+    /// keyboard goes away (WebKit bug 301857): innerHeight stays at the
+    /// keyboard-open height and every full-screen layer (the app shell, the
+    /// admin panel, sheets) ends there with an empty dark block under it (owner
+    /// report, Dec 2026, Ajan screen). WebKit's own keyboard handling stays on
+    /// (fixed layers above the keys depend on it); once the keys are gone, if
+    /// the page is still shorter than the web view, a one-point frame change
+    /// makes WebKit lay the page out again at full height.
+    private func restoreLayoutIfKeyboardLeftItShort() {
         guard let webView else { return }
-        let center = NotificationCenter.default
-        for name in [
-            UIResponder.keyboardWillHideNotification,
-            UIResponder.keyboardWillShowNotification,
-            UIResponder.keyboardWillChangeFrameNotification,
-            UIResponder.keyboardDidChangeFrameNotification,
-        ] {
-            center.removeObserver(webView, name: name, object: nil)
+        webView.evaluateJavaScript("window.innerHeight") { [weak self] value, _ in
+            guard let self, let webView = self.webView else { return }
+            guard let inner = (value as? NSNumber)?.doubleValue else { return }
+            let full = Double(webView.bounds.height)
+            guard full > 0, inner < full - 2 else { return }
+            let frame = webView.frame
+            webView.frame = CGRect(x: frame.minX, y: frame.minY, width: frame.width, height: frame.height - 1)
+            webView.layoutIfNeeded()
+            webView.frame = frame
+            webView.setNeedsLayout()
+            webView.layoutIfNeeded()
+            if webView.scrollView.contentOffset != .zero {
+                webView.scrollView.setContentOffset(.zero, animated: false)
+            }
         }
     }
 
@@ -156,9 +161,12 @@ class DescallBridgeViewController: CAPBridgeViewController {
         let px = Int(overlap.rounded())
         let viewHeight = Int(webView.bounds.height.rounded())
         if note.name == UIResponder.keyboardDidHideNotification {
-            // Nothing may stay panned once the keys are gone.
+            // Nothing may stay panned or short once the keys are gone.
             if webView.scrollView.contentOffset != .zero {
                 webView.scrollView.setContentOffset(.zero, animated: false)
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { [weak self] in
+                self?.restoreLayoutIfKeyboardLeftItShort()
             }
         }
         if let last = lastKeyboardReport, last.px == px, last.viewHeight == viewHeight { return }

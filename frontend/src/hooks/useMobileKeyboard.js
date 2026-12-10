@@ -131,7 +131,6 @@ export function useMobileKeyboard(enabled = true) {
     // composer slides up with the keyboard (see followsKeyboard).
     let holdHeightUntil = 0;
     let holdTimer = 0;
-    let revealTimer = 0;
     let lastAnimMs = 0;
 
     const apply = () => {
@@ -163,10 +162,8 @@ export function useMobileKeyboard(enabled = true) {
         nativeFullHeight: nativeViewHeight,
       });
       const open = box.open;
-      // iOS app: WebKit no longer reacts to the keyboard (Swift takes its
-      // observers off), every position comes from the native report. The
-      // composer slides on transform with UIKit's own timing; the shell height
-      // never animates (a height transition re-laid out the whole message list
+      // iOS app: the composer slides with UIKit's own timing (the native
+      // report carries it); the shell height never animates (a height transition re-laid out the whole message list
       // every frame, the lag when the keyboard went away).
       const native = nativeViewHeight > 0;
       const animMs = native ? nativeKeyboardDurationMs || KB_NATIVE_ANIM_MS : KB_CLOSE_ANIM_MS;
@@ -224,22 +221,6 @@ export function useMobileKeyboard(enabled = true) {
           root.classList.remove("kb-closing");
           window.clearTimeout(closeAnimTimer);
           resetScroll();
-          // WebKit no longer scrolls the focused field into view in the iOS
-          // app (it does not know about the keyboard). Do it once the shell
-          // has its keyboard height; the composer is already above the keys.
-          const active = document.activeElement;
-          if (native && active && !followsKeyboard(active) && typeof active.scrollIntoView === "function") {
-            window.clearTimeout(revealTimer);
-            revealTimer = window.setTimeout(() => {
-              if (document.activeElement !== active) return;
-              try {
-                active.scrollIntoView({ block: "nearest", inline: "nearest" });
-              } catch {
-                /* ignore */
-              }
-              resetScroll();
-            }, animMs + 32);
-          }
         }
       } else if (
         !open &&
@@ -304,7 +285,6 @@ export function useMobileKeyboard(enabled = true) {
       cancelAnimationFrame(raf);
       window.clearTimeout(closeAnimTimer);
       window.clearTimeout(holdTimer);
-      window.clearTimeout(revealTimer);
       if (vv) {
         vv.removeEventListener("resize", schedule);
         vv.removeEventListener("scroll", schedule);
