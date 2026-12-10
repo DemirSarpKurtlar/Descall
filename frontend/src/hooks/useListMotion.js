@@ -158,7 +158,9 @@ export function useListMotion(containerRef, keys, {
       try {
         let i = 0;
         const vh = viewportHeight();
-        for (const el of visibleRows(container, null)) {
+        for (const el of visibleRows(container, nested)) {
+          // A section that holds rows: its rows come in one by one instead.
+          if (nested && !el.matches?.(nested) && el.querySelector?.(nested)) continue;
           if (!rectVisible(el.getBoundingClientRect(), vh, 0)) continue;
           animateEnter(el, { delay: staggerDelay(i) });
           i += 1;

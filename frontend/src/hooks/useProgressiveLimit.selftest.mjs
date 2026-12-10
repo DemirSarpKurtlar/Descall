@@ -41,8 +41,11 @@ assert.match(src, /count === 0\) return undefined/, "an empty (still loading) li
 
 // Wiring: the long sidebar lists use it.
 const sidebar = fs.readFileSync(path.join(here, "../components/layout/ServerSidebar.jsx"), "utf8");
-assert.match(sidebar, /progressiveSlice\(safeDms, rowLimit\)\.map\(/, "DM list");
-assert.match(sidebar, /progressiveSlice\(safeGroups, groupLimit\)\.map\(/, "group list");
+// The sliced rows are named once (list motion keys use the same slice) and then mapped.
+assert.match(sidebar, /const shownDms = progressiveSlice\(safeDms, rowLimit\);/, "DM list");
+assert.match(sidebar, /shownDms\.map\(/, "DM list rows");
+assert.match(sidebar, /const shownGroups = progressiveSlice\(safeGroups, groupLimit\);/, "group list");
+assert.match(sidebar, /shownGroups\.map\(/, "group list rows");
 assert.equal((sidebar.match(/\{onlineRows\.map\(/g) || []).length, 2, "friends, online (both layouts)");
 assert.equal((sidebar.match(/\{offlineRows\.map\(/g) || []).length, 2, "friends, offline (both layouts)");
 assert.match(sidebar, /t\("Offline, \{count\}", \{ count: offlineShown\.length \}\)/, "section counts stay the full ones");
