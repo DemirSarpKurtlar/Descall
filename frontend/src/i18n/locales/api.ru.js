@@ -444,4 +444,8 @@ export const API_RU = {
   "The subject is too short.": "Тема слишком короткая.",
   "Add at most 3 screenshots.": "Добавьте не больше 3 скриншотов.",
   "The image could not be uploaded.": "Не удалось загрузить изображение.",
+  "The account could not be opened. Try again.": "Не удалось открыть аккаунт. Попробуйте снова.",
+  "Not available with an API token.": "Недоступно с API-токеном.",
+  "This account can't be closed this way.": "Этот аккаунт нельзя закрыть таким способом.",
+  "This account already has a way to sign in.": "У этого аккаунта уже есть способ входа.",
 };

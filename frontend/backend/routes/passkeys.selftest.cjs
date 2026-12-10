@@ -590,6 +590,28 @@ async function signIn(auth, o = {}) {
     assert.equal(got.body.passkey.name, "Windows Hello");
   }
 
+  // The account was closed while the browser tab still ran (a passwordless sign-up
+  // abandoned in the app, routes/auth.js /register/abandon): the link adds no passkey.
+  {
+    const h = await call("POST", "/handoff/register", { user: UID.b, body: { reauthToken: await reauthToken(UID.b), platform: "electron" } });
+    assert.equal(h.status, 201);
+    const code = h.body.url.split("#c=")[1];
+    const confirmCode = h.body.confirmCode;
+    const opts = await call("POST", "/handoff/register/options", { body: { code, confirmCode } });
+    assert.equal(opts.status, 200);
+    const bob = users.get(UID.b);
+    bob.deleted_at = new Date().toISOString();
+    try {
+      const soft = createSoftAuthenticator({ aaguid: "08987058-cadc-4b81-b6e1-30de50dcbe96" });
+      const reg = await call("POST", "/handoff/register/verify", { body: { code, confirmCode, response: soft.create(opts.body) } });
+      assert.equal(reg.status, 404, "a closed account gets no passkey: " + JSON.stringify(reg.body));
+      assert.equal(reg.body.code, "HANDOFF_EXPIRED");
+      assert.equal((await call("POST", "/handoff/register/options", { body: { code, confirmCode } })).status, 404, "nor new options");
+    } finally {
+      delete bob.deleted_at;
+    }
+  }
+
   // Delete, with the owner's e-mail.
   {
     const del = await call("DELETE", `/${passkeyA.id}`, { user: UID.a });

@@ -444,4 +444,8 @@ export const API_ES = {
   "The subject is too short.": "El asunto es demasiado corto.",
   "Add at most 3 screenshots.": "Añade como máximo 3 capturas.",
   "The image could not be uploaded.": "No se pudo subir la imagen.",
+  "The account could not be opened. Try again.": "No se pudo abrir la cuenta. Inténtalo de nuevo.",
+  "Not available with an API token.": "No disponible con un token de API.",
+  "This account can't be closed this way.": "Esta cuenta no se puede cerrar de esta forma.",
+  "This account already has a way to sign in.": "Esta cuenta ya tiene una forma de iniciar sesión.",
 };

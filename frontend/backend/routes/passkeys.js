@@ -64,7 +64,7 @@ const { apiError, apiText } = require("../lib/apiError");
 const LOGIN_USER_COLS =
   "id, username, password_hash, avatar_url, display_name, bio, custom_status, banner_url, updated_at, auth_provider, email, email_confirmed_at, two_factor_enabled, is_admin, descoin_balance, birth_date, is_banned, ban_category, ban_reason, ban_message, banned_at, ban_expires_at";
 const BASIC_USER_COLS =
-  "id, username, display_name, email, email_confirmed_at, password_hash, two_factor_enabled, is_admin, reauthentication_token, reauthentication_sent_at";
+  "id, username, display_name, email, email_confirmed_at, password_hash, two_factor_enabled, is_admin, reauthentication_token, reauthentication_sent_at, deleted_at";
 
 const LIMITS = {
   // Every call stores a challenge row; generous for shared addresses (schools, carriers):
@@ -1124,7 +1124,9 @@ function createPasskeyRouter(overrides = {}) {
       if (!h) return;
       if (!countCall(res, `pkreg:acct:${h.user_id}`, LIMITS.register)) return;
       const user = await d().loadBasicUser(h.user_id);
-      if (!user) return res.status(404).json(apiError("This link expired. Start again in the Descall app.", null, { code: "HANDOFF_EXPIRED" }));
+      // A closed account (e.g. a passwordless sign-up abandoned in the app while this
+      // browser tab still ran, routes/auth.js /register/abandon) gets no passkey.
+      if (!user || user.deleted_at) return res.status(404).json(apiError("This link expired. Start again in the Descall app.", null, { code: "HANDOFF_EXPIRED" }));
       const options = await d().service.registrationOptions({ user, sessionId: h.session_id || null, platform: h.platform, handoffId: h.id });
       noStore(res);
       return res.json(options);
@@ -1139,7 +1141,9 @@ function createPasskeyRouter(overrides = {}) {
       const h = await handoffFromBody(req, res, "register", { confirm: true });
       if (!h) return;
       const user = await d().loadBasicUser(h.user_id);
-      if (!user) return res.status(404).json(apiError("This link expired. Start again in the Descall app.", null, { code: "HANDOFF_EXPIRED" }));
+      // A closed account (e.g. a passwordless sign-up abandoned in the app while this
+      // browser tab still ran, routes/auth.js /register/abandon) gets no passkey.
+      if (!user || user.deleted_at) return res.status(404).json(apiError("This link expired. Start again in the Descall app.", null, { code: "HANDOFF_EXPIRED" }));
       const row = await d().service.verifyRegistration({
         user,
         sessionId: h.session_id || null,

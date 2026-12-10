@@ -372,7 +372,7 @@
   flex-direction: column;
   gap: 6px;
   text-align: left;
-  font-size: 12.5px;
+  font-size: var(--fs-13);
   font-weight: 600;
   color: var(--text-muted, #9da5b5);
 }
@@ -385,7 +385,7 @@
   background: var(--bg-input, rgba(255, 255, 255, 0.05));
   color: var(--text, #e8ebf2);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--fs-15);
   font-weight: 400;
 }
 
@@ -398,12 +398,12 @@
 .signin-method-hint {
   margin: -6px 0 0;
   text-align: left;
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--text-muted, #9da5b5);
 }
 
 .age-gate-secondary.signin-method-logout {
   min-height: 40px;
   border-color: transparent;
-  font-size: 14px;
+  font-size: var(--fs-13);
 }
