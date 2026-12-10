@@ -8,9 +8,13 @@
  *
  * Phone = the iPhone app emulation the other e2e use (Capacitor iOS shell stub, iOS 26
  * app UA, touch, safe areas 59/34), iPhone 15 Pro size 393 x 852 at 3x. Desktop = 1440 x 900.
- * Keyboard (headless Chrome has none): as iosKeyboardLayout.e2e.cjs, the Swift bridge call
- * window.__descallNativeKeyboard(overlap, viewHeight) plus the viewport shrinking by the
- * keyboard (iOS 26 resizes-content).
+ * Keyboard (headless Chrome has none), --keyboard=auto|shrink|inset (or SHOTS_KEYBOARD):
+ *   shrink = as iosKeyboardLayout.e2e.cjs on main: the Swift bridge call
+ *            window.__descallNativeKeyboard(overlap, viewHeight) plus the viewport shrinking
+ *            by the keyboard (iOS 26 resizes-content, the app before the Swift-driven fix).
+ *   inset  = the Swift-driven keyboard: WebKit keeps the layout full height, only
+ *            window.__descallNativeKeyboard(overlap, viewHeight, durationMs) is sent.
+ *   auto   = inset when the app's __descallNativeKeyboard takes 3 arguments, else shrink.
  *
  * Scenes (--scenes=a,b or SHOTS_SCENES; default all):
  *   signup-phone, apple-link-dialog-phone, server-menu-desktop, server-menu-phone,
@@ -18,7 +22,7 @@
  *   phone-chat-list
  *
  *   VITE_API_BASE_URL=http://127.0.0.1:5361 VITE_SOCKET_URL=http://127.0.0.1:5361 npx vite build --outDir dist-e2e
- *   node e2e/shots/capture.e2e.cjs --dist=dist-e2e --out=/tmp/ui-shots [--scenes=signup-phone]
+ *   node e2e/shots/capture.e2e.cjs --dist=dist-e2e --out=/tmp/ui-shots [--scenes=signup-phone] [--keyboard=auto]
  */
 
 const fs = require('fs');
@@ -32,6 +36,10 @@ const DIST = path.resolve(args.dist || path.join(__dirname, '../../dist-e2e'));
 const OUT = path.resolve(args.out || process.env.DESCALL_E2E_SHOTS || '/tmp/descall-ui-shots');
 const PORT = Number(args.port || 5361);
 const ONLY = String(args.scenes || process.env.SHOTS_SCENES || '').split(',').map((s) => s.trim()).filter(Boolean);
+const KB_MODE = String(args.keyboard || process.env.SHOTS_KEYBOARD || 'auto').trim().toLowerCase();
+if (!['auto', 'shrink', 'inset'].includes(KB_MODE)) { console.error(`[shots] bad --keyboard=${KB_MODE} (auto|shrink|inset)`); process.exit(2); }
+/** UIKit's usual keyboard slide, passed as the third argument in inset mode. */
+const KB_ANIM_MS = 250;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const IOS_APP_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
@@ -92,7 +100,7 @@ function installNativeShell(platform) {
 
 let browser;
 let base;
-const manifest = { ref: process.env.SHOTS_REF || '', sha: process.env.SHOTS_SHA || '', at: new Date().toISOString(), scenes: {} };
+const manifest = { ref: process.env.SHOTS_REF || '', sha: process.env.SHOTS_SHA || '', at: new Date().toISOString(), keyboardArg: KB_MODE, scenes: {} };
 
 async function routeCtx(ctx) {
   await ctx.route('**/*', async (r) => {
@@ -197,34 +205,66 @@ async function tap(page, sel, re) {
   return Boolean(pt);
 }
 
+/** Which keyboard simulation this page gets (see the header); remembered per page. */
+const kbModeOf = new WeakMap();
+async function keyboardMode(page) {
+  if (kbModeOf.has(page)) return kbModeOf.get(page);
+  let mode = KB_MODE;
+  if (mode === 'auto') {
+    const arity = await page.evaluate(() => (typeof window.__descallNativeKeyboard === 'function' ? window.__descallNativeKeyboard.length : -1)).catch(() => -1);
+    mode = arity >= 3 ? 'inset' : 'shrink';
+  }
+  kbModeOf.set(page, mode);
+  manifest.keyboard = manifest.keyboard || {};
+  manifest.keyboard[mode] = (manifest.keyboard[mode] || 0) + 1;
+  return mode;
+}
+
 async function keyboardOpen(page, focusSel) {
   if (focusSel) await page.focus(focusSel).catch(() => {});
+  const mode = await keyboardMode(page);
+  if (mode === 'inset') {
+    // Swift-driven keyboard: the web view keeps its full height, only the inset is reported.
+    await page.evaluate(([kb, h, ms]) => window.__descallNativeKeyboard?.(kb, h, ms), [PHONE.KB, PHONE.H, KB_ANIM_MS]);
+    await sleep(900);
+    return mode;
+  }
   await page.evaluate(([kb, h]) => window.__descallNativeKeyboard?.(kb, h), [PHONE.KB, PHONE.H]);
   await sleep(60);
   await page.setViewportSize({ width: PHONE.W, height: PHONE.H - PHONE.KB });
   await page.evaluate(([kb, h]) => window.__descallNativeKeyboard?.(kb, h), [PHONE.KB, PHONE.H]);
   await sleep(800);
+  return mode;
 }
 
 async function keyboardClose(page) {
+  const mode = await keyboardMode(page);
   await page.evaluate(() => document.activeElement?.blur());
+  if (mode === 'inset') {
+    await page.evaluate(([h, ms]) => window.__descallNativeKeyboard?.(0, h, ms), [PHONE.H, KB_ANIM_MS]);
+    await sleep(900);
+    return;
+  }
   await page.evaluate((h) => window.__descallNativeKeyboard?.(0, h), PHONE.H);
   await page.setViewportSize({ width: PHONE.W, height: PHONE.H });
   await sleep(900);
 }
 
 /**
- * A full-phone picture with the keyboard drawn in: the page is PHONE.H - KB tall while the
- * keyboard is "up", so paint a grey keyboard block under it (a separate tiny page composes
- * the two) to show where the keys would be.
+ * A full-phone picture with the keyboard drawn in, composed on a separate tiny page.
+ * shrink: the page is PHONE.H - KB tall while the keyboard is "up", so the grey keyboard
+ * block goes under it. inset: the page stays PHONE.H tall and the keys would cover its
+ * bottom KB points, so the block is painted over that part.
  */
 async function shotWithKeyboard(page, file) {
+  const inset = (await keyboardMode(page)) === 'inset';
   const buf = await page.screenshot();
   const b64 = buf.toString('base64');
   const comp = await browser.newPage({ viewport: { width: PHONE.W, height: PHONE.H }, deviceScaleFactor: PHONE.DPR });
-  await comp.setContent(`<html><body style="margin:0;background:#000;width:${PHONE.W}px;height:${PHONE.H}px;overflow:hidden">
-    <img src="data:image/png;base64,${b64}" style="display:block;width:${PHONE.W}px;height:${PHONE.H - PHONE.KB}px">
-    <div style="height:${PHONE.KB}px;background:linear-gradient(#3a3b40,#2b2c30);display:flex;align-items:center;justify-content:center;color:#9a9ba3;font:600 15px -apple-system,system-ui,sans-serif;letter-spacing:.04em">simulated keyboard ${PHONE.KB} pt</div>
+  const keys = `<div style="${inset ? 'position:absolute;left:0;right:0;bottom:0;' : ''}height:${PHONE.KB}px;background:linear-gradient(#3a3b40,#2b2c30);display:flex;align-items:center;justify-content:center;color:#9a9ba3;font:600 15px -apple-system,system-ui,sans-serif;letter-spacing:.04em">simulated keyboard ${PHONE.KB} pt</div>`;
+  await comp.setContent(`<html><body style="margin:0;background:#000;width:${PHONE.W}px;height:${PHONE.H}px;overflow:hidden;position:relative">
+    <img src="data:image/png;base64,${b64}" style="display:block;width:${PHONE.W}px;height:${inset ? PHONE.H : PHONE.H - PHONE.KB}px">
+    ${keys}
   </body></html>`);
   await comp.waitForTimeout(150);
   await comp.screenshot({ path: file });
@@ -244,10 +284,12 @@ function sceneRec(name) {
     /** Selectors whose box / text go into every shot's facts (set per scene). */
     watch: [],
     /** Screenshot (kb: with the simulated keyboard drawn in) plus what is on screen, in words. */
-    async shot(page, n, desc, { fullPage = false, kb = false } = {}) {
+    async shot(page, n, desc, { fullPage = false, kb = false, aboveKeyboard = false } = {}) {
       const f = path.join(OUT, `${name}-${n}.png`);
       const facts = await screenFacts(page, this.watch);
       if (kb) await shotWithKeyboard(page, f);
+      // The part of the web view the keys leave visible (inset mode: the top H - KB points).
+      else if (aboveKeyboard && (await keyboardMode(page)) === 'inset') await page.screenshot({ path: f, clip: { x: 0, y: 0, width: PHONE.W, height: PHONE.H - PHONE.KB } });
       else await page.screenshot({ path: f, fullPage });
       rec.files.push({ file: path.basename(f), desc, facts });
     },
@@ -534,8 +576,8 @@ SCENES['chat-phone-keyboard'] = async (s) => {
     await keyboardOpen(page, '.composer-input');
     await page.keyboard.type('Akşam 9 gibi giriyorum', { delay: 10 }).catch(() => {});
     await sleep(500);
-    await s.shot(page, '2-keyboard-open', 'composer focused, text typed, simulated keyboard up (iOS 26 resize)', { kb: true });
-    await s.shot(page, '2b-keyboard-open-viewport', 'same, only the visible web view above the keyboard');
+    await s.shot(page, '2-keyboard-open', 'composer focused, text typed, simulated keyboard up', { kb: true });
+    await s.shot(page, '2b-keyboard-open-viewport', 'same, only the visible web view above the keyboard', { aboveKeyboard: true });
     await keyboardClose(page);
     await s.shot(page, '3-keyboard-closed', 'after the keyboard closes');
   } finally {
@@ -569,7 +611,7 @@ SCENES['admin-agent-phone'] = async (s) => {
     await page.keyboard.type('Bugün kaç yeni kayıt var?', { delay: 10 }).catch(() => {});
     await sleep(500);
     await s.shot(page, '2-keyboard-open', 'Ajan chat box focused, simulated keyboard up', { kb: true });
-    await s.shot(page, '2b-keyboard-open-viewport', 'same, only the visible web view above the keyboard');
+    await s.shot(page, '2b-keyboard-open-viewport', 'same, only the visible web view above the keyboard', { aboveKeyboard: true });
     await keyboardClose(page);
     await s.shot(page, '3-keyboard-closed', 'after the keyboard closes');
   } finally {
@@ -816,7 +858,8 @@ async function main() {
   await browser.close().catch(() => {});
   srv.close();
   fs.writeFileSync(path.join(OUT, 'manifest.json'), JSON.stringify(manifest, null, 2));
-  const lines = [`# UI shots: ${manifest.ref} ${manifest.sha}`, '', `Chrome ${manifest.browser}, ${manifest.at}`, ''];
+  const kbUsed = Object.keys(manifest.keyboard || {}).join(', ') || 'not used';
+  const lines = [`# UI shots: ${manifest.ref} ${manifest.sha}`, '', `Chrome ${manifest.browser}, ${manifest.at}`, `Keyboard simulation: ${kbUsed} (--keyboard=${KB_MODE})`, ''];
   for (const [n, r] of Object.entries(manifest.scenes)) {
     lines.push(`## ${n} ${r.ok ? '' : '(incomplete)'}`.trim());
     for (const f of r.files) { lines.push(`- ${f.file}: ${f.desc}`); if (f.facts) lines.push(`  facts: ${JSON.stringify(f.facts)}`); }

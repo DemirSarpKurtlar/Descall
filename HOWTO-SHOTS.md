@@ -13,9 +13,28 @@ scene: a scene that cannot reach its state saves what it sees and writes a note.
 - Push to any branch named `shots/**`: the first non-comment line of
   `frontend/e2e/shots/ref.txt` in that commit (branch, tag or full 40-character SHA; a short
   SHA does not work). Empty or missing file = `main`.
-  An optional line `scenes=signup-phone,chat-phone-keyboard` limits the scenes.
-- `workflow_dispatch` with inputs `ref` and `scenes` (only once the workflow file is on
-  `main`).
+  An optional line `scenes=signup-phone,chat-phone-keyboard` limits the scenes, and an
+  optional line `keyboard=auto|shrink|inset` picks the keyboard simulation (below).
+- `workflow_dispatch` with inputs `ref`, `scenes` and `keyboard` (only once the workflow file
+  is on `main`).
+
+## Keyboard simulation (`keyboard=`)
+
+Headless Chrome has no on-screen keyboard, so the phone scenes fake the iOS one:
+
+- `shrink`: what `main` @ 7177294 expects (iOS 26 resizes-content, as
+  `iosKeyboardLayout.e2e.cjs`): `__descallNativeKeyboard(336, 852)` and the viewport shrinks
+  to 852 - 336.
+- `inset`: the Swift-driven keyboard (branch `claude/ios-keyboard-motion-p1` and anything on
+  top of it): WebKit no longer shrinks the layout, so the viewport stays 852 tall and only
+  `__descallNativeKeyboard(336, 852, 250)` is sent. `*-keyboard-open.png` then paints the
+  grey keys over the bottom 336 pt, `*-viewport.png` is the top 516 pt.
+- `auto` (default): `inset` when the built app's `window.__descallNativeKeyboard` takes 3
+  parameters (`.length >= 3`), else `shrink`. The mode used is printed at the top of
+  `INDEX.md` ("Keyboard simulation: ...") and stored in `manifest.json`.
+
+So "before" (main) and "after" (a fix branch) need no extra line; force one only to compare a
+branch under the old behaviour (`keyboard=shrink`).
 
 ## Capture "after" for a branch (copy-paste)
 
@@ -27,6 +46,7 @@ git fetch origin claude/shots claude/FIX-BRANCH
 git switch -c shots/after-NAME origin/claude/shots    # the harness (or origin/main once merged)
 printf '%s\n' 'claude/FIX-BRANCH' > frontend/e2e/shots/ref.txt
 # optional, fewer scenes:  printf 'scenes=%s\n' 'signup-phone,apple-link-dialog-phone' >> frontend/e2e/shots/ref.txt
+# optional, force the keyboard mode:  printf 'keyboard=%s\n' 'inset' >> frontend/e2e/shots/ref.txt
 git commit -am "shots: after claude/FIX-BRANCH"
 git push -u origin shots/after-NAME
 ```
@@ -45,9 +65,11 @@ gh api "repos/$R/actions/artifacts/$ART/zip" > /tmp/shots.zip
 unzip -o /tmp/shots.zip -d /mnt/project-files/descall-report/fixes/after/NAME
 ```
 
-The artifact download redirects to `*.blob.core.windows.net` (GitHub's artifact storage). If
-that host is not reachable from where you run `gh`, download the zip from the run page in a
-browser (Summary > Artifacts). Even without the zip, the run log's "Capture" step prints
+The artifact download redirects to `productionresultssa<N>.blob.core.windows.net` (GitHub's
+artifact storage). From the Claude cloud sandbox that host is refused by the agent proxy
+(HTTP 403, "no rule or network setting allows this host"), so `gh api .../zip` writes an empty
+file there: the owner has to allow that host for the session, or download the zip from the run
+page in a browser (Summary > Artifacts) and drop it in the project files. Even without the zip, the run log's "Capture" step prints
 `INDEX.md`: every file with a one-line description and its on-screen facts (overlays with
 their buttons and boxes, headings, focus, watched elements), so a scene can be checked from
 the log alone:
@@ -63,7 +85,7 @@ branch. Run locally (needs a Chrome):
 ```bash
 cd frontend
 VITE_API_BASE_URL=http://127.0.0.1:5361 VITE_SOCKET_URL=http://127.0.0.1:5361 npx vite build --outDir dist-e2e
-node e2e/shots/capture.e2e.cjs --dist=dist-e2e --out=/tmp/ui-shots [--scenes=signup-phone]
+node e2e/shots/capture.e2e.cjs --dist=dist-e2e --out=/tmp/ui-shots [--scenes=signup-phone] [--keyboard=auto]
 ```
 
 Delete `shots/*` branches when done (`git push origin --delete shots/after-NAME`).
@@ -71,9 +93,9 @@ Delete `shots/*` branches when done (`git push origin --delete shots/after-NAME`
 ## What is in the artifact (`ui-shots-<ref>[-<sha7>]`)
 
 Phone = iPhone app emulation (Capacitor iOS stub, iOS 26 app UA, touch, safe areas 59/34),
-393 x 852 at 3x. Desktop = 1440 x 900. Keyboard = simulated (`__descallNativeKeyboard` +
-viewport shrink, as `iosKeyboardLayout.e2e.cjs`); `*-keyboard-open.png` draws a grey block
-where the keys would be, `*-viewport.png` is the web view alone.
+393 x 852 at 3x. Desktop = 1440 x 900. Keyboard = simulated (see above);
+`*-keyboard-open.png` draws a grey block where the keys would be, `*-viewport.png` is the
+part of the web view above the keys.
 
 | Scene | Files |
 | --- | --- |

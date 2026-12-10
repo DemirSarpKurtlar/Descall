@@ -7,9 +7,10 @@ name: UI shots
 # built from another ref:
 #   push to shots/**   -> the ref named on the first line of frontend/e2e/shots/ref.txt
 #                         in the pushed commit (a branch, tag or full commit SHA);
-#                         "main" when the file is missing or empty. An optional line
-#                         "scenes=a,b" picks scenes (default: all).
-#   workflow_dispatch  -> the `ref` input (and the optional `scenes` input).
+#                         "main" when the file is missing or empty. Optional lines
+#                         "scenes=a,b" (default: all) and "keyboard=auto|shrink|inset"
+#                         (default auto; see capture.e2e.cjs).
+#   workflow_dispatch  -> the `ref` input (and the optional `scenes` / `keyboard` inputs).
 # The PNGs (plus manifest.json and, when ffmpeg is there, GIFs) are uploaded as the
 # artifact ui-shots-<ref>-<short sha>. See HOWTO-SHOTS.md at the repo root.
 
@@ -27,6 +28,10 @@ on:
         description: Comma-separated scene names (empty = all)
         required: false
         default: ''
+      keyboard:
+        description: Keyboard simulation auto | shrink (main before the Swift keyboard) | inset (Swift-driven keyboard)
+        required: false
+        default: auto
 
 permissions:
   contents: read
@@ -51,21 +56,27 @@ jobs:
         env:
           INPUT_REF: ${{ github.event.inputs.ref }}
           INPUT_SCENES: ${{ github.event.inputs.scenes }}
+          INPUT_KEYBOARD: ${{ github.event.inputs.keyboard }}
         run: |
           ref="${INPUT_REF:-}"
           scenes="${INPUT_SCENES:-}"
+          keyboard="${INPUT_KEYBOARD:-}"
           f="harness/frontend/e2e/shots/ref.txt"
           if [ -z "$ref" ] && [ -f "$f" ]; then
-            ref="$(grep -v '^\s*#' "$f" | grep -v '^\s*scenes=' | sed 's/\s//g' | grep -m1 . || true)"
+            ref="$(grep -v '^\s*#' "$f" | grep -Ev '^\s*[a-z]+=' | sed 's/\s//g' | grep -m1 . || true)"
             [ -z "$scenes" ] && scenes="$(grep -m1 '^\s*scenes=' "$f" | sed 's/^\s*scenes=//; s/\s//g' || true)"
+            [ -z "$keyboard" ] && keyboard="$(grep -m1 '^\s*keyboard=' "$f" | sed 's/^\s*keyboard=//; s/\s//g' || true)"
           fi
           [ -z "$ref" ] && ref=main
+          [ -z "$keyboard" ] && keyboard=auto
           # Only branch / tag / SHA characters.
           if ! printf '%s' "$ref" | grep -Eq '^[A-Za-z0-9._/-]+$'; then echo "bad ref: $ref"; exit 1; fi
           if [ -n "$scenes" ] && ! printf '%s' "$scenes" | grep -Eq '^[A-Za-z0-9,_-]+$'; then echo "bad scenes: $scenes"; exit 1; fi
+          case "$keyboard" in auto|shrink|inset) ;; *) echo "bad keyboard: $keyboard"; exit 1 ;; esac
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
           echo "scenes=$scenes" >> "$GITHUB_OUTPUT"
-          echo "App ref: $ref  scenes: ${scenes:-all}"
+          echo "keyboard=$keyboard" >> "$GITHUB_OUTPUT"
+          echo "App ref: $ref  scenes: ${scenes:-all}  keyboard: $keyboard"
 
       - name: Check out the app
         uses: actions/checkout@v4
@@ -119,6 +130,7 @@ jobs:
           SHOTS_REF: ${{ steps.pick.outputs.ref }}
           SHOTS_SHA: ${{ steps.name.outputs.sha }}
           SHOTS_SCENES: ${{ steps.pick.outputs.scenes }}
+          SHOTS_KEYBOARD: ${{ steps.pick.outputs.keyboard }}
         run: node e2e/shots/capture.e2e.cjs --dist="$GITHUB_WORKSPACE/app/frontend/dist-e2e" --out="$RUNNER_TEMP/ui-shots"
 
       - name: GIFs of the motion frames (optional, system ffmpeg)
