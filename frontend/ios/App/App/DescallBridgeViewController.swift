@@ -172,6 +172,8 @@ class DescallBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(DescallWidgetsPlugin())
         bridge?.registerPluginInstance(DescallIntentsPlugin())
         bridge?.registerPluginInstance(DescallPasskeyPlugin())
+        // "Google ile devam et" through descall.com in ASWebAuthenticationSession (Dec 2026).
+        bridge?.registerPluginInstance(DescallGoogleSignInPlugin())
         // After Capacitor set its notification delegate (3.0.0, A4).
         DescallNotificationDelegateProxy.install()
     }

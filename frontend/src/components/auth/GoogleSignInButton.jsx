@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { getGoogleAuthConfig } from "../../api/auth";
 import { useT } from "../../context/LocaleContext";
-import { isGoogleSignInOffered } from "../../lib/googleSignInOffer";
+import { isGoogleSignInOffered, isGoogleAppHandoffOffered } from "../../lib/googleSignInOffer";
+import GoogleAppHandoffButton from "./GoogleAppHandoffButton";
 
 const GIS_SRC = "https://accounts.google.com/gsi/client";
 
@@ -158,8 +159,13 @@ function GoogleSignInButtonInner({ onCredential, onUnavailable, hideWhenUnavaila
   );
 }
 
-/** Web and Android. iOS uses Sign in with Apple. Electron's descall:// origin cannot load GIS. */
+/**
+ * Web and Android: Google Identity Services. The iPhone app: the same face, signed in through
+ * Safari (GoogleAppHandoffButton, lib/googleAppHandoff.js). Electron's descall:// origin cannot
+ * load GIS.
+ */
 export default function GoogleSignInButton(props) {
-  if (!isGoogleSignInOffered()) return null;
-  return <GoogleSignInButtonInner {...props} />;
+  if (isGoogleSignInOffered()) return <GoogleSignInButtonInner {...props} />;
+  if (isGoogleAppHandoffOffered()) return <GoogleAppHandoffButton {...props} />;
+  return null;
 }

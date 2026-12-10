@@ -22,12 +22,15 @@ require.cache[supabasePath] = { id: supabasePath, filename: supabasePath, loaded
 class OAuth2ClientMock {
   async verifyIdToken({ idToken, audience }) {
     if (audience !== process.env.GOOGLE_CLIENT_ID) throw new Error("wrong audience");
+    // "tok-existing|<nonce>": the page asked Google with that nonce (the app's challenge).
+    const [name, nonce] = String(idToken).split("|");
     const map = {
       "tok-existing": { sub: "g-existing", email: "old@example.com", email_verified: true },
       "tok-new": { sub: "g-new", email: "fresh@example.com", email_verified: true, name: "Fresh" },
     };
-    const payload = map[idToken];
-    if (!payload) throw new Error("bad token");
+    const base = map[name];
+    if (!base) throw new Error("bad token");
+    const payload = nonce ? { ...base, nonce } : base;
     return { getPayload: () => payload };
   }
 }
@@ -68,8 +71,15 @@ async function main() {
     r = await post("/google/handoff", { credential: "tok-bad", challenge });
     assert(r.status === 401, `a credential Google refuses gets no code: ${r.status}`);
 
-    // Page side: a code.
+    // Page side: the ID token must carry the challenge as its nonce.
     r = await post("/google/handoff", { credential: "tok-existing", challenge });
+    assert(r.status === 400 && r.body.code === "HANDOFF_INVALID", `no nonce, no code: ${r.status}`);
+    r = await post("/google/handoff", { credential: `tok-existing|${handoff.challengeOf("other-verifier-other-verifier-other-verifier")}`, challenge });
+    assert(r.status === 400 && r.body.code === "HANDOFF_INVALID", `another session's nonce, no code: ${r.status}`);
+
+    // Page side: a code.
+    const cred = `tok-existing|${challenge}`;
+    r = await post("/google/handoff", { credential: cred, challenge });
     assert(r.status === 200 && /^g1\./.test(r.body.code) && r.body.expiresInSec === 120, `code issued: ${r.status} ${JSON.stringify(r.body).slice(0, 120)}`);
     assert(/no-store/.test(r.cache || ""), "not cached");
     const code = r.body.code;
@@ -78,7 +88,7 @@ async function main() {
     r = await post("/google/handoff/exchange", { code, verifier: crypto.randomBytes(32).toString("base64url") });
     assert(r.status === 400 && r.body.code === "HANDOFF_INVALID", `wrong verifier: ${r.status}`);
     r = await post("/google/handoff/exchange", { code, verifier });
-    assert(r.status === 200 && r.body.credential === "tok-existing", `exchange: ${r.status} ${JSON.stringify(r.body)}`);
+    assert(r.status === 200 && r.body.credential === cred, `exchange: ${r.status} ${JSON.stringify(r.body)}`);
     r = await post("/google/handoff/exchange", { code, verifier });
     assert(r.status === 410 && r.body.code === "HANDOFF_USED", `single use: ${r.status} ${JSON.stringify(r.body)}`);
 
@@ -88,13 +98,13 @@ async function main() {
     assert(r.status === 410 && r.body.code === "HANDOFF_EXPIRED", `expired: ${r.status}`);
 
     // The credential signs in through the usual route: existing account.
-    r = await post("/google", { credential: "tok-existing" });
+    r = await post("/google", { credential: cred });
     assert(r.status === 200 && r.body.token, `existing account signs in: ${r.status} ${JSON.stringify(r.body).slice(0, 160)}`);
 
     // A new account keeps the sign-up gate (Terms + date of birth first).
-    r = await post("/google/handoff", { credential: "tok-new", challenge });
+    r = await post("/google/handoff", { credential: `tok-new|${challenge}`, challenge });
     const x = await post("/google/handoff/exchange", { code: r.body.code, verifier });
-    assert(x.status === 200 && x.body.credential === "tok-new", "new account credential handed back");
+    assert(x.status === 200 && x.body.credential === `tok-new|${challenge}`, "new account credential handed back");
     r = await post("/google", { credential: x.body.credential });
     assert(r.status === 428 && r.body.code === "google_signup_required", `sign-up gate kept: ${r.status}`);
   } finally {

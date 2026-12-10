@@ -40,5 +40,16 @@ export const AUTHX_FR = {
     "codeLead": "Ton mot de passe a été changé. Saisis ton code de vérification pour terminer la connexion.",
     "codePh": "Code de vérification",
     "verify": "Vérifier"
+  },
+  "gapp": {
+    "title": "Continuer avec Google",
+    "opening": "Ouverture de Google…",
+    "continue": "Aller sur Google",
+    "working": "Connexion en cours…",
+    "returning": "Retour à l'application…",
+    "failed": "La connexion avec Google n'a pas abouti. Réessaie.",
+    "backToApp": "Revenir à l'application",
+    "notInApp": "Cette page sert à la connexion Google dans l'application Descall pour iPhone. Touche \"Continuer avec Google\" dans l'application.",
+    "unavailable": "La connexion avec Google n'est pas disponible pour le moment. Tu peux te connecter autrement."
   }
 };

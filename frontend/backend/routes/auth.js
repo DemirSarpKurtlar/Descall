@@ -1538,7 +1538,8 @@ router.post("/google", async (req, res) => {
 
 /**
  * "Google ile giriş" in the iPhone app through the browser (lib/googleHandoff.js).
- *   POST /google/handoff          { credential, challenge } (descall.com/app/google-signin)
+ *   POST /google/handoff          { credential, challenge } (descall.com/app/google-signin;
+ *                                 the ID token's nonce must be the challenge)
  *                                 -> { code, expiresInSec }  2 minutes, single use
  *   POST /google/handoff/exchange { code, verifier }         (the app, PKCE S256)
  *                                 -> { credential }          then the usual POST /google
@@ -1573,6 +1574,11 @@ router.post("/google/handoff", async (req, res) => {
       payload = null;
     }
     if (!payload?.sub) return res.status(401).json({ error: "Invalid Google token." });
+    // The page asks Google with nonce = the app's PKCE challenge, so the ID token was minted
+    // for this one app session: a credential taken from anywhere else gets no code.
+    if (typeof payload.nonce !== "string" || payload.nonce !== challenge) {
+      return res.status(400).json({ error: HANDOFF_ERR.HANDOFF_INVALID, code: "HANDOFF_INVALID" });
+    }
     const out = googleHandoff.issueCode(credential, challenge);
     if (!out) return res.status(400).json({ error: HANDOFF_ERR.HANDOFF_INVALID, code: "HANDOFF_INVALID" });
     res.set("Cache-Control", "no-store");

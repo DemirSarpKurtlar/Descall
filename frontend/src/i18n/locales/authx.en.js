@@ -40,5 +40,16 @@ export const AUTHX_EN = {
     "codeLead": "Your password was changed. Enter your verification code to finish signing in.",
     "codePh": "Verification code",
     "verify": "Verify"
+  },
+  "gapp": {
+    "title": "Continue with Google",
+    "opening": "Opening Google…",
+    "continue": "Go to Google",
+    "working": "Signing you in…",
+    "returning": "Returning to the app…",
+    "failed": "Google sign-in did not finish. Try again.",
+    "backToApp": "Back to the app",
+    "notInApp": "This page is for Google sign-in in the Descall iPhone app. Tap \"Continue with Google\" in the app.",
+    "unavailable": "Google sign-in isn't available right now. You can sign in another way."
   }
 };

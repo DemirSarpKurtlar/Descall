@@ -40,5 +40,16 @@ export const AUTHX_PT_BR = {
     "codeLead": "Sua senha foi trocada. Digite seu código de verificação para terminar de entrar.",
     "codePh": "Código de verificação",
     "verify": "Verificar"
+  },
+  "gapp": {
+    "title": "Continuar com o Google",
+    "opening": "Abrindo o Google…",
+    "continue": "Ir para o Google",
+    "working": "Entrando…",
+    "returning": "Voltando para o app…",
+    "failed": "O login com o Google não foi concluído. Tente de novo.",
+    "backToApp": "Voltar para o app",
+    "notInApp": "Esta página é para o login com o Google no app Descall para iPhone. Toque em \"Continuar com o Google\" no app.",
+    "unavailable": "O login com o Google não está disponível agora. Você pode entrar de outro jeito."
   }
 };

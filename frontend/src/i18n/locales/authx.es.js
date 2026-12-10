@@ -40,5 +40,16 @@ export const AUTHX_ES = {
     "codeLead": "Tu contraseña cambió. Introduce tu código de verificación para terminar de iniciar sesión.",
     "codePh": "Código de verificación",
     "verify": "Verificar"
+  },
+  "gapp": {
+    "title": "Continuar con Google",
+    "opening": "Abriendo Google…",
+    "continue": "Ir a Google",
+    "working": "Iniciando sesión…",
+    "returning": "Volviendo a la app…",
+    "failed": "El inicio de sesión con Google no terminó. Inténtalo de nuevo.",
+    "backToApp": "Volver a la app",
+    "notInApp": "Esta página es para iniciar sesión con Google en la app de Descall para iPhone. Toca \"Continuar con Google\" en la app.",
+    "unavailable": "El inicio de sesión con Google no está disponible ahora. Puedes iniciar sesión de otra forma."
   }
 };

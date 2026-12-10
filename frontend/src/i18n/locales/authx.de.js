@@ -40,5 +40,16 @@ export const AUTHX_DE = {
     "codeLead": "Dein Passwort wurde geändert. Gib deinen Bestätigungscode ein, um die Anmeldung abzuschließen.",
     "codePh": "Bestätigungscode",
     "verify": "Bestätigen"
+  },
+  "gapp": {
+    "title": "Weiter mit Google",
+    "opening": "Google wird geöffnet…",
+    "continue": "Zu Google",
+    "working": "Du wirst angemeldet…",
+    "returning": "Zurück zur App…",
+    "failed": "Die Google-Anmeldung wurde nicht abgeschlossen. Versuch es noch einmal.",
+    "backToApp": "Zurück zur App",
+    "notInApp": "Diese Seite ist für die Google-Anmeldung in der Descall-iPhone-App. Tippe in der App auf \"Weiter mit Google\".",
+    "unavailable": "Die Google-Anmeldung ist gerade nicht verfügbar. Du kannst dich anders anmelden."
   }
 };

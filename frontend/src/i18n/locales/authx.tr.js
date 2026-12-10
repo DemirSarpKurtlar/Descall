@@ -40,5 +40,16 @@ export const AUTHX_TR = {
     "codeLead": "Şifren değişti. Girişi bitirmek için doğrulama kodunu gir.",
     "codePh": "Doğrulama kodu",
     "verify": "Doğrula"
+  },
+  "gapp": {
+    "title": "Google ile devam et",
+    "opening": "Google açılıyor…",
+    "continue": "Google'a git",
+    "working": "Giriş yapılıyor…",
+    "returning": "Uygulamaya dönülüyor…",
+    "failed": "Google ile giriş tamamlanamadı. Tekrar dene.",
+    "backToApp": "Uygulamaya dön",
+    "notInApp": "Bu sayfa Descall iPhone uygulamasındaki Google ile giriş içindir. Uygulamada \"Google ile devam et\"e dokun.",
+    "unavailable": "Google ile giriş şu an kullanılamıyor. Başka bir yolla giriş yapabilirsin."
   }
 };
