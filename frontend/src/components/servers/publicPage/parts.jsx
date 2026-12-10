@@ -5,6 +5,7 @@ import { renderServerPage, pageMeta } from "../../../../public/server-page.js";
 import { axis, linePoints, serpText, sourceShares, agoParts, auditFields } from "../../../lib/publicPage.js";
 import { formatNumber } from "../../../i18n/format.js";
 import { useModalFocusRef } from "../../../hooks/useModalFocus";
+import { useSegmentGlide } from "../../../hooks/useSegmentGlide";
 
 export const SOURCE_COLORS = {
   google: "#587AF5", bing: "#00A4EF", yandex: "#FC3F1D", duckduckgo: "#DE5833", whatsapp: "#25D366", telegram: "#2AABEE", x: "#8b98a5",
@@ -13,8 +14,10 @@ export const SOURCE_COLORS = {
 };
 
 export function Seg({ value, options, onChange, label }) {
+  const ref = useRef(null);
+  useSegmentGlide(ref, value);
   return (
-    <div className="ppd-seg" role="radiogroup" aria-label={label}>
+    <div ref={ref} className="ppd-seg" role="radiogroup" aria-label={label}>
       {options.map((o) => (
         <button key={o.v} type="button" role="radio" aria-checked={value === o.v} className={value === o.v ? "on" : ""} onClick={() => onChange(o.v)}>
           {o.icon ? <I n={o.icon} s={13} /> : null}

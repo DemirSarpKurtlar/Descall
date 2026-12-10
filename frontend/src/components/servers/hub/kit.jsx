@@ -17,6 +17,7 @@ import "./svh.css";
 import { cssUrl } from "../../../lib/cssUrl";
 import { userTextLang } from "../../../lib/userTextLang";
 import { initialLetter } from "../../../lib/initials.js";
+import { useSegmentGlide } from "../../../hooks/useSegmentGlide";
 
 export function I({ n, s = 18, w = 2, style, className }) {
   return (
@@ -144,8 +145,10 @@ export function Toggle({ on, onChange, disabled, label }) {
 }
 
 export function Seg({ options, value, onChange, style }) {
+  const ref = useRef(null);
+  useSegmentGlide(ref, value);
   return (
-    <div className="svh-seg" role="tablist" style={style}>
+    <div ref={ref} className="svh-seg" role="tablist" style={style}>
       {options.map((o) => (
         <button key={o.id} type="button" role="tab" aria-selected={value === o.id} className={value === o.id ? "on" : ""} data-press-scale="1" onClick={() => onChange(o.id)}>{o.label}</button>
       ))}
