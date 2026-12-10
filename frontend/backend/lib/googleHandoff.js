@@ -36,7 +36,7 @@ const MAX_CREDENTIAL = 4096;
 const spent = new Map(); // keyed hash of the nonce -> expiresAt
 
 function baseSecret() {
-  const s = String(process.env.GOOGLE_HANDOFF_SECRET || process.env.JWT_SECRET || "").trim();
+  const s = String(process.env.JWT_SECRET || "").trim();
   if (s.length < 16) throw new Error("JWT_SECRET is required for the Google app handoff");
   return s;
 }
