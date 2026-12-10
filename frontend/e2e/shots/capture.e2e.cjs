@@ -197,12 +197,6 @@ async function tap(page, sel, re) {
   return Boolean(pt);
 }
 
-async function longPress(cdp, pt, ms = 700) {
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: pt.x, y: pt.y }] });
-  await sleep(ms);
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-}
-
 async function keyboardOpen(page, focusSel) {
   if (focusSel) await page.focus(focusSel).catch(() => {});
   await page.evaluate(([kb, h]) => window.__descallNativeKeyboard?.(kb, h), [PHONE.KB, PHONE.H]);
@@ -450,8 +444,15 @@ SCENES['server-menu-desktop'] = async (s) => {
     // A row near the bottom of the window too.
     await page.keyboard.press('Escape');
     await sleep(400);
+    await page.keyboard.press('Escape');
+    await sleep(500);
     const low = await page.evaluate(() => {
-      const rows = [...document.querySelectorAll('.server-list-item')].filter((e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.bottom < innerHeight - 4; });
+      const rows = [...document.querySelectorAll('.server-list-item')].filter((e) => {
+        const b = e.getBoundingClientRect();
+        if (!(b.width > 0 && b.bottom < innerHeight - 4)) return false;
+        const hit = document.elementFromPoint(b.left + Math.min(120, b.width / 2), b.top + b.height / 2);
+        return Boolean(hit && e.contains(hit));
+      });
       const e = rows[rows.length - 1];
       if (!e) return null;
       const b = e.getBoundingClientRect();
@@ -460,6 +461,8 @@ SCENES['server-menu-desktop'] = async (s) => {
     if (low) {
       await page.mouse.click(low.x, low.y, { button: 'right' });
       await sleep(700);
+      const up = await page.evaluate(() => Boolean([...document.querySelectorAll('[role="menu"], .server-dropdown, .server-channel-menu')].find((e) => e.getBoundingClientRect().width > 4)));
+      if (!up) s.miss(`no menu after right-click on the lowest row (${Math.round(low.x)},${Math.round(low.y)})`);
       await s.shot(page, '3-menu-low', 'right-click on the lowest visible server row: menu placement near the bottom edge');
     }
   } finally {
@@ -491,11 +494,26 @@ SCENES['server-menu-phone'] = async (s) => {
       const b = e.getBoundingClientRect();
       return { x: b.left + b.width / 2, y: b.top + b.height / 2 };
     });
-    await longPress(cdp, all || pt, 750);
-    await sleep(800);
-    const menu = await page.evaluate(() => Boolean([...document.querySelectorAll('[role="menu"], .server-dropdown, .svh-menu')].find((e) => e.getBoundingClientRect().width > 4)));
+    const at = all || pt;
+    const menuUp = () => page.evaluate(() => Boolean([...document.querySelectorAll('[role="menu"], .server-dropdown, .svh-menu')].find((e) => e.getBoundingClientRect().width > 4)));
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: at.x, y: at.y }] });
+    await sleep(900);
+    s.note(`menu while the finger is still down: ${await menuUp()}`);
+    await s.shot(page, '2-longpress-holding', 'long-press on a server row, finger still down (0.9 s)');
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await sleep(900);
+    let menu = await menuUp();
+    s.note(`menu after the finger lifts: ${menu}`);
+    if (!menu) {
+      // Fallback so the menu itself is in the report: a contextmenu event on the row opens the
+      // same hub menu (openServerMenuTouch); real iOS has no contextmenu, so say so.
+      await page.mouse.click(at.x, at.y, { button: 'right' });
+      await sleep(900);
+      menu = await menuUp();
+      s.note(`long-press left no menu open; contextmenu fallback opened it: ${menu}`);
+    }
     if (!menu) s.miss('menu after long-press');
-    await s.shot(page, '2-longpress-menu', 'long-press on a server row: row menu');
+    await s.shot(page, '3-longpress-menu', 'server row menu after the long-press (see notes if the contextmenu fallback was needed)');
   } finally {
     if (errors.length) s.note(`page errors: ${errors.slice(0, 3).join(' | ')}`);
     await ctx.close();
@@ -656,8 +674,23 @@ async function recordTransition(page, cdp, s, prefix, desc, act, { ticks = 12, e
   await cdp.send('Page.startScreencast', { format: 'png', maxWidth: PHONE.W * PHONE.DPR, maxHeight: PHONE.H * PHONE.DPR, everyNthFrame: 1 });
   await sleep(300);
   const t0 = Date.now();
+  const samples = [];
+  let sampling = true;
+  const sampler = (async () => {
+    while (sampling) {
+      const v = await page.evaluate(() => {
+        const one = (sel) => { const e = [...document.querySelectorAll(sel)].find((x) => x.getBoundingClientRect().width > 0); if (!e) return '-'; const b = e.getBoundingClientRect(); return `x${Math.round(b.left)} o${Number(getComputedStyle(e).opacity).toFixed(2)}`; };
+        return { conv: Boolean(document.querySelector('.app-root.in-conversation')), composer: one('.composer-container'), row: one('.dm-item') };
+      }).catch(() => null);
+      if (v) samples.push({ t: Date.now() - t0, ...v });
+      await sleep(25);
+    }
+  })();
   await act();
   await sleep(ticks * every + 500);
+  sampling = false;
+  await sampler;
+  s.note(`${prefix} DOM samples (ms: in-conversation, composer, first list row): ${samples.filter((x, i, a) => i === 0 || JSON.stringify({ ...x, t: 0 }) !== JSON.stringify({ ...a[i - 1], t: 0 })).map((x) => `${x.t}: ${x.conv ? 'chat' : 'list'} c[${x.composer}] r[${x.row}]`).join(' | ').slice(0, 1400)}`);
   await cdp.send('Page.stopScreencast').catch(() => {});
   cdp.off('Page.screencastFrame', onFrame);
   s.note(`${prefix}: ${frames.length} screencast frames`);
@@ -669,6 +702,7 @@ async function recordTransition(page, cdp, s, prefix, desc, act, { ticks = 12, e
     for (const x of frames) if (x.t <= at + 8) f = x;
     picked.push(f);
   }
+  s.note(`${prefix} frame sizes (bytes, equal sizes = same picture): ${picked.map((f) => f.data.length).join(' ')}`);
   const files = [];
   picked.forEach((f, i) => {
     const name = `${prefix}-${String(i + 1).padStart(2, '0')}`;
