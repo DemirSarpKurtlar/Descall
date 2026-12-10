@@ -83,6 +83,7 @@ jobs:
         with:
           ref: ${{ steps.pick.outputs.ref }}
           path: app
+          persist-credentials: false
 
       - name: Name the artifact
         id: name
@@ -96,13 +97,11 @@ jobs:
           echo "sha=$(git -C app rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           echo "Artifact: $name"
 
+      # No dependency cache: the app checked out above can be any ref, and a cache
+      # written from it must never be restored into a default-branch run.
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
-          cache-dependency-path: |
-            app/frontend/package-lock.json
-            harness/frontend/backend/package-lock.json
 
       - name: Install app frontend deps (lockfile)
         working-directory: app/frontend
