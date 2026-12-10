@@ -197,7 +197,7 @@ export default function ServerMembersPanel({
   // so it flips at the window edges and scrolls inside when taller than the window. It
   // used to hang under the row with a guessed 420 px height, so near the bottom of the
   // list it opened far above the pointer (owner report, Nov 2026).
-  useContextMenuPlacement(menuRef, menu?.anchor, { enabled: Boolean(menu), deps: [menu?.member?.userId, roleSubmenu, timeoutSubmenu] });
+  useContextMenuPlacement(menuRef, menu?.anchor, { enabled: Boolean(menu), pop: true, deps: [menu?.member?.userId, roleSubmenu, timeoutSubmenu] });
   useLayoutEffect(() => {
     if (!menu || !(roleSubmenu || timeoutSubmenu)) return;
     menuRef.current?.querySelector(".server-member-role-submenu")?.scrollIntoView?.({ block: "nearest" });

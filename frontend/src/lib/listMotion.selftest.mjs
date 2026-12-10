@@ -13,6 +13,15 @@ import {
   flipDelta,
   keysSignature,
   motionReduced,
+  GLIDE_MS,
+  glideFrom,
+  glideKeyframes,
+  hasPillPaint,
+  originFromPoint,
+  popIn,
+  popInKeyframes,
+  POP_MS,
+  POP_SCALE,
   risePlan,
   RISE_BUBBLE_MAX_PX,
   rectVisible,
@@ -119,5 +128,59 @@ assert.match(hook, /motionReduced\(\)/);
 assert.match(src, /setAttribute\("aria-hidden", "true"\)/);
 assert.match(src, /setAttribute\("inert", ""\)/);
 assert.match(src, /pointerEvents = "none"/);
+
+// Menus open from the anchor corner: scale + fade, fade only when reduced.
+{
+  const k = popInKeyframes({ origin: "right bottom" });
+  assert.equal(k.length, 2);
+  assert.deepEqual(k[0], { opacity: 0, transform: `scale(${POP_SCALE})`, transformOrigin: "right bottom" });
+  assert.deepEqual(k[1], { opacity: 1, transform: "none", transformOrigin: "right bottom" });
+  assert.deepEqual(popInKeyframes({ reduced: true }), [{ opacity: 0 }, { opacity: 1 }]);
+  assert.equal(popInKeyframes({ origin: "url(x)" })[0].transformOrigin, "left top", "junk origin falls back");
+  assert.equal(popInKeyframes({ origin: "12px 40px" })[0].transformOrigin, "12px 40px");
+  assert.equal(popInKeyframes({ scale: 7 })[0].transform, `scale(${POP_SCALE})`);
+  assert.ok(POP_MS >= 150 && POP_MS <= 250, "iOS-like small-thing timing");
+  assert.equal(originFromPoint(110, 220, 100, 200, 50, 80), "10px 20px");
+  assert.equal(originFromPoint(500, -10, 100, 200, 50, 80), "50px 0px", "clamped inside the box");
+  assert.equal(originFromPoint(NaN, NaN, 0, 0, 10, 10), "0px 0px");
+  // DOM: one WAAPI animation on the element, no layout property.
+  const calls = [];
+  const el = { animate: (frames, opts) => { calls.push({ frames, opts }); return { cancel() {} }; } };
+  popIn(el, { origin: "left bottom", reduced: false });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].opts.duration, POP_MS);
+  assert.equal(calls[0].frames[0].transformOrigin, "left bottom");
+  popIn(el, { reduced: true });
+  assert.deepEqual(calls[1].frames, [{ opacity: 0 }, { opacity: 1 }]);
+  assert.equal(popIn(null), null);
+  assert.equal(popIn({}), null);
+}
+
+// Segmented controls: the selected pill glides from the old choice (FLIP).
+{
+  const a = { left: 0, top: 0, width: 80, height: 30 };
+  const b = { left: 80, top: 0, width: 100, height: 30 };
+  assert.deepEqual(glideFrom(a, b), { dx: -80, dy: 0, sx: 0.8, sy: 1 });
+  assert.equal(glideFrom(a, a), null, "same place: nothing to glide");
+  assert.equal(glideFrom(null, b), null);
+  assert.equal(glideFrom(a, { left: 0, top: 0, width: 0, height: 30 }), null, "a collapsed target never divides by zero");
+  assert.deepEqual(glideKeyframes({ dx: -80, dy: 0, sx: 0.8, sy: 1 }), [{ transform: "translate(-80px, 0px) scale(0.8, 1)" }, { transform: "none" }]);
+  assert.deepEqual(glideKeyframes({ dx: 40, dy: 0, sx: 1, sy: 1 }), [{ transform: "translate(40px, 0px)" }, { transform: "none" }], "equal widths: no scale");
+  assert.equal(glideKeyframes(null), null);
+  assert.ok(GLIDE_MS >= 200 && GLIDE_MS <= 300);
+  assert.equal(hasPillPaint({ backgroundColor: "rgba(0, 0, 0, 0)", backgroundImage: "none" }), false);
+  assert.equal(hasPillPaint({ backgroundColor: "transparent", backgroundImage: "none" }), false);
+  assert.equal(hasPillPaint({ backgroundColor: "rgba(255, 255, 255, 0.2)", backgroundImage: "none" }), true);
+  assert.equal(hasPillPaint({ backgroundColor: "rgba(0, 0, 0, 0)", backgroundImage: "linear-gradient(red, blue)" }), true);
+  assert.equal(hasPillPaint({ backgroundColor: "rgb(88, 122, 245)" }), true);
+  assert.equal(hasPillPaint(null), false);
+  const glide = readFileSync(join(here, "../hooks/useSegmentGlide.js"), "utf8");
+  // The copy sits under the labels and never takes a click; reduced motion switches at once.
+  assert.match(glide, /pointerEvents = "none"/);
+  assert.match(glide, /zIndex = "-1"/);
+  assert.match(glide, /isolation = "isolate"/);
+  assert.match(glide, /motionReduced\(\)/);
+  assert.doesNotMatch(glide, /\.animate\([^)]*(left|top|width|height)/);
+}
 
 console.log("listMotion.selftest: ok");

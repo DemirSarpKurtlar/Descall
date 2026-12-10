@@ -156,6 +156,64 @@ export function motionReduced(win = typeof window !== "undefined" ? window : nul
   }
 }
 
+/**
+ * Menus and popovers placed by hand (context menus) open from the corner
+ * nearest their anchor: a short scale + fade, iOS-like ~0.2 s. Reduced
+ * motion keeps the fade only.
+ */
+export const POP_MS = 200;
+export const POP_SCALE = 0.92;
+const ORIGIN_WORDS = /^(left|right|center|top|bottom|-?\d+(\.\d+)?(px|%))( (left|right|center|top|bottom|-?\d+(\.\d+)?(px|%)))?$/;
+export function popInKeyframes({ origin = "left top", reduced = false, scale = POP_SCALE } = {}) {
+  const o = typeof origin === "string" && ORIGIN_WORDS.test(origin.trim()) ? origin.trim() : "left top";
+  if (reduced) return [{ opacity: 0 }, { opacity: 1 }];
+  const sc = Number.isFinite(scale) && scale > 0 && scale <= 1 ? scale : POP_SCALE;
+  return [
+    { opacity: 0, transform: `scale(${sc})`, transformOrigin: o },
+    { opacity: 1, transform: "none", transformOrigin: o },
+  ];
+}
+
+/** transform-origin of a box at (left, top, w, h) opened from point (x, y), clamped inside it. */
+export function originFromPoint(x, y, left, top, w, h) {
+  const n = (v) => (Number.isFinite(v) ? v : 0);
+  const ox = Math.max(0, Math.min(n(w), n(x) - n(left)));
+  const oy = Math.max(0, Math.min(n(h), n(y) - n(top)));
+  return `${Math.round(ox)}px ${Math.round(oy)}px`;
+}
+
+/**
+ * Segmented controls / tabs: the selected pill glides from the old choice to
+ * the new one (iOS segmented control). `glideFrom` is the FLIP of the pill:
+ * where it starts relative to where it lands (origin top left), or null when
+ * there is nothing to glide (same place, no rects).
+ */
+export const GLIDE_MS = 260;
+export function glideFrom(prevRect, nextRect) {
+  if (!prevRect || !nextRect) return null;
+  const ok = (r) => [r.left, r.top, r.width, r.height].every(Number.isFinite) && r.width > 0 && r.height > 0;
+  if (!ok(prevRect) || !ok(nextRect)) return null;
+  const dx = Math.round((prevRect.left - nextRect.left) * 100) / 100;
+  const dy = Math.round((prevRect.top - nextRect.top) * 100) / 100;
+  const sx = Math.round((prevRect.width / nextRect.width) * 1000) / 1000;
+  const sy = Math.round((prevRect.height / nextRect.height) * 1000) / 1000;
+  if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 && Math.abs(sx - 1) < 0.01 && Math.abs(sy - 1) < 0.01) return null;
+  return { dx, dy, sx, sy };
+}
+export function glideKeyframes(from) {
+  if (!from) return null;
+  const scale = Math.abs(from.sx - 1) < 0.01 && Math.abs(from.sy - 1) < 0.01 ? "" : ` scale(${from.sx}, ${from.sy})`;
+  return [{ transform: `translate(${from.dx}px, ${from.dy}px)${scale}` }, { transform: "none" }];
+}
+/** A pill worth copying: some fill, gradient or shadow (not a pseudo-element highlight). */
+export function hasPillPaint(cs) {
+  if (!cs) return false;
+  const bg = String(cs.backgroundColor || "").replace(/\s+/g, "");
+  const transparent = !bg || bg === "transparent" || /^rgba\([^)]*,0(\.0+)?\)$/.test(bg);
+  const image = cs.backgroundImage && cs.backgroundImage !== "none";
+  return !transparent || Boolean(image);
+}
+
 /* ───────────────────────── DOM helpers (browser only) ───────────────────────── */
 
 const animations = typeof WeakMap !== "undefined" ? new WeakMap() : null;
@@ -263,4 +321,18 @@ export function ghostOut(el, rect, parent, { duration = EXIT_MS, scale = 0.96 } 
   // A hidden tab never runs the animation to its end.
   setTimeout(drop, duration + 400);
   return wrap;
+}
+
+/** Open a menu / popover from `origin` (see popInKeyframes); one shot, compositor only. */
+export function popIn(el, { origin, duration = POP_MS, reduced } = {}) {
+  if (!canAnimate(el)) return null;
+  const r = reduced == null ? motionReduced() : reduced;
+  try {
+    return track(el, el.animate(popInKeyframes({ origin, reduced: r }), {
+      duration: r ? 150 : duration,
+      easing: LIST_EASE,
+    }));
+  } catch {
+    return null;
+  }
 }
