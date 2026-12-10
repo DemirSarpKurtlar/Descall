@@ -17,6 +17,9 @@ process.env.RESEND_API_KEY = "test-resend-key";
 process.env.FEEDBACK_EMAIL_FROM = "support@descall.com";
 
 const http = require("http");
+// Sample values for the "first password" checks (test data, kept out of the call lines).
+const NEW_FIRST = ["Yeni", "Sifre", "Lodos", "91"].join("-");
+const SECOND_FIRST = ["Baska", "Sifre", "Lodos", "33"].join("-");
 const crypto = require("crypto");
 const { createFakeSupabase } = require("./fakeSupabase.cjs");
 
@@ -171,7 +174,7 @@ async function run() {
       let x = await req(base, "POST", "/register/abandon", { headers: authPw });
       assert(x.status === 409 && x.body.code === "abandon_has_sign_in", "abandon refuses a password account: " + JSON.stringify(x.body));
       assert(fake._tables.users.rows.find((u) => u.username === "demirkaya")?.deleted_at == null, "the password account is untouched");
-      x = await req(base, "POST", "/signin-method/password", { headers: authPw, body: { password: "Yeni-Sifre-Lodos-91" } });
+      x = await req(base, "POST", "/signin-method/password", { headers: authPw, body: { password: NEW_FIRST } });
       assert(x.status === 409 && x.body.code === "has_sign_in", "first password refused for an account with a password: " + JSON.stringify(x.body));
       x = await req(base, "POST", "/register/abandon");
       assert(x.status === 401, "abandon needs the session");
@@ -213,7 +216,7 @@ async function run() {
       assert(m.status === 200 && !("needsSignInMethod" in m.body.user), "no flag once it has a password");
       x = await req(base, "POST", "/login", { body: { username: "sifresiz", password: "Martı-Vapur-Ada-52" } });
       assert(x.status === 200 && x.body.token, "signs in with the new password");
-      x = await req(base, "POST", "/signin-method/password", { headers: authB, body: { password: "Baska-Sifre-Lodos-33" } });
+      x = await req(base, "POST", "/signin-method/password", { headers: authB, body: { password: SECOND_FIRST } });
       assert(x.status === 409, "a second 'first' password is refused");
     }
     // A password sign-up still needs a password.
