@@ -151,12 +151,19 @@ export default function ContextMenu({ anchor, items = [], header = null, onClose
   useEffect(() => {
     if (sub) return;
     const el = active >= 0 ? rowRefs.current[active] : null;
-    if (el && document.activeElement !== el) el.focus({ preventScroll: true });
+    if (el && document.activeElement !== el) {
+      el.focus({ preventScroll: true });
+      // A menu capped to the window scrolls: keep the keyboard row in view.
+      el.scrollIntoView?.({ block: "nearest" });
+    }
   }, [active, sub, swapped]);
   useEffect(() => {
     if (!sub || sub.active < 0) return;
     const el = subRowRefs.current[sub.active];
-    if (el && document.activeElement !== el) el.focus({ preventScroll: true });
+    if (el && document.activeElement !== el) {
+      el.focus({ preventScroll: true });
+      el.scrollIntoView?.({ block: "nearest" });
+    }
   }, [sub]);
 
   /* Close on a press outside, scroll outside, resize and window blur. */
