@@ -20,6 +20,7 @@ import { S4ACC_FR } from "./settingsV4Account.fr.js";
 import { MSG4_FR } from "./msg4.fr.js";
 import { MSG5_FR } from "./msg5.fr.js";
 import { ACT_FR } from "./act.fr.js";
+import { SRVMENU_FR } from "./srvmenu.fr.js";
 import { PLUS2_FR } from "./plus2.fr.js";
 import { DIR_FR, DIR_API_FR } from "./dir.fr.js";
 import { PUBPAGE_FR } from "./pubpage.fr.js";
@@ -107,6 +108,7 @@ export const nested = {
   },
   "msg5": MSG5_FR,
   "act": ACT_FR,
+  "srvmenu": SRVMENU_FR,
   "plus2": PLUS2_FR,
   "dir": DIR_FR,
   "pubpage": PUBPAGE_FR,

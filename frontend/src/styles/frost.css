@@ -34,7 +34,7 @@
 
 /* FROST-SURFACES:BEGIN */
 :root:root:root:root :is(
-  .g-menu, .grp-menu, .gd-row-menu, .g-call-menu, .g-toolbar-menu, .g-status-menu, .g-react-bar,
+  .g-menu, .ctxm, .grp-menu, .gd-row-menu, .g-call-menu, .g-toolbar-menu, .g-status-menu, .g-react-bar,
   .call-device-menu, .server-voice-device-menu, .server-voice-member-menu,
   .server-member-menu, .server-folder-move-menu, .server-channel-menu,
   .server-dropdown, .attachment-menu, .slash-command-menu, .emoji-picker, .giphy-panel,
@@ -56,7 +56,7 @@
 /* Opaque fallback: no backdrop-filter support, Reduce Transparency (native →
    html.a11y-solid), the low-power desktop mode, or the OS media query. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :root:root:root:root :is(.g-menu, .grp-menu, .gd-row-menu, .g-call-menu, .g-toolbar-menu, .g-status-menu, .g-react-bar,
+  :root:root:root:root :is(.g-menu, .ctxm, .grp-menu, .gd-row-menu, .g-call-menu, .g-toolbar-menu, .g-status-menu, .g-react-bar,
     .call-device-menu, .server-voice-device-menu, .server-voice-member-menu, .server-member-menu,
     .server-folder-move-menu, .server-channel-menu, .server-dropdown,
     .attachment-menu, .slash-command-menu, .emoji-picker, .giphy-panel, .status-picker,
@@ -68,7 +68,7 @@
     background: var(--frost-solid) !important;
   }
 }
-:root:root:root:root:is(.a11y-solid, .gd-lite) :is(.g-menu, .grp-menu, .gd-row-menu, .g-call-menu, .g-toolbar-menu,
+:root:root:root:root:is(.a11y-solid, .gd-lite) :is(.g-menu, .ctxm, .grp-menu, .gd-row-menu, .g-call-menu, .g-toolbar-menu,
   .g-status-menu, .g-react-bar, .call-device-menu, .server-voice-device-menu, .server-voice-member-menu,
   .server-member-menu, .server-folder-move-menu, .server-channel-menu,
   .server-dropdown, .attachment-menu, .slash-command-menu, .emoji-picker, .giphy-panel, .status-picker,
@@ -82,7 +82,7 @@
   backdrop-filter: none !important;
 }
 @media (prefers-reduced-transparency: reduce) {
-  :root:root:root:root :is(.g-menu, .grp-menu, .gd-row-menu, .g-call-menu, .g-toolbar-menu, .g-status-menu, .g-react-bar,
+  :root:root:root:root :is(.g-menu, .ctxm, .grp-menu, .gd-row-menu, .g-call-menu, .g-toolbar-menu, .g-status-menu, .g-react-bar,
     .call-device-menu, .server-voice-device-menu, .server-voice-member-menu, .server-member-menu,
     .server-folder-move-menu, .server-channel-menu, .server-dropdown,
     .attachment-menu, .slash-command-menu, .emoji-picker, .giphy-panel, .status-picker,

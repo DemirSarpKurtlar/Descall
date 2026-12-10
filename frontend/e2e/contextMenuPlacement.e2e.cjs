@@ -14,7 +14,8 @@
  *   - its top-left is at the click; flipped to the click's left / above it when it
  *     would not fit; clamped only when neither side fits
  * Targets: a chat message, a DM row, a server channel row, a server member row,
- * a member in a voice channel (sidebar). Keyboard: Shift+F10 on a focused DM row and
+ * a member in a voice channel (sidebar), a server list row (Dec 2026: item set, icons,
+ * hover submenus beside the menu and inside the window, arrow keys / Right / Left / Escape). Keyboard: Shift+F10 on a focused DM row and
  * member row anchors the menu to the row.
  *
  *   VITE_API_BASE_URL=http://127.0.0.1:5363 VITE_SOCKET_URL=http://127.0.0.1:5363 npx vite build --outDir dist-e2e
@@ -228,6 +229,107 @@ async function main() {
     await closeMenus(page);
   };
 
+  const rectOfSel = (page, sel) => page.evaluate((q) => {
+    const el = document.querySelector(q);
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    const cs = getComputedStyle(el);
+    if (r.width < 4 || cs.display === 'none' || cs.visibility === 'hidden') return null;
+    return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
+  }, sel);
+  const insideWin = (r, vw, vh) => r && r.left >= MARGIN - SLACK && r.top >= MARGIN - SLACK && r.right <= vw - MARGIN + SLACK && r.bottom <= vh - MARGIN + SLACK;
+  const activeId = (page) => page.evaluate(() => {
+    const a = document.activeElement;
+    return a?.closest?.('.ctxm') ? { id: a.dataset.ctxmId || null, sub: Boolean(a.closest('.ctxm.is-sub')) } : null;
+  });
+
+  /** The server row menu: item set, icons, hover submenus beside the menu, keyboard. */
+  const serverRowMenuDetails = async (page, vp) => {
+    const { width: vw, height: vh } = vp;
+    const tag = `${vw}x${vh} server row menu`;
+    for (const corner of ['top-left', 'bottom-right']) {
+      await closeMenus(page);
+      const [tx, ty] = corner === 'top-left' ? [0, 0] : [vw, vh];
+      const pt = await pickPoint(page, '.server-list-row-wrap', tx, ty);
+      if (!pt) { fails.push(`${tag} @${corner}: no row`); continue; }
+      await page.mouse.click(pt.x, pt.y, { button: 'right' });
+      await page.waitForTimeout(400);
+      const root = await rectOfSel(page, '.ctxm:not(.is-sub)');
+      if (!root) { fails.push(`${tag} @${corner}: no .ctxm menu`); continue; }
+      stats.checked += 1;
+      if (corner === 'top-left') {
+        const info = await page.evaluate(() => {
+          const m = document.querySelector('.ctxm:not(.is-sub)');
+          const rows = [...m.querySelectorAll('.ctxm-item')];
+          return {
+            labels: rows.map((r) => r.querySelector('.ctxm-label')?.textContent || ''),
+            noIcon: rows.filter((r) => !r.querySelector('.ctxm-ic svg')).map((r) => r.textContent),
+            last: rows.slice(-2).map((r) => r.classList.contains('is-danger')),
+          };
+        });
+        for (const want of ['Okundu olarak işaretle', 'Sunucuyu sessize al', 'Bildirim ayarları', 'Davet et', 'Sunucu ayarları', 'Kanal oluştur', 'Kategori oluştur', 'Sunucu profilim', 'Klasöre taşı', "Sunucu ID'sini kopyala", 'Sunucudan ayrıl', 'Sunucuyu sil']) {
+          if (!info.labels.includes(want)) fails.push(`${tag}: missing "${want}" (has ${info.labels.join(' | ')})`);
+        }
+        if (info.noIcon.length) fails.push(`${tag}: rows without an icon: ${info.noIcon.join(', ')}`);
+        if (!info.last.every(Boolean)) fails.push(`${tag}: leave / delete must be the red rows at the bottom`);
+      }
+      // Hover "Sunucuyu sessize al": its submenu opens beside the menu, inside the window.
+      const muteRow = await rectOfSel(page, '.ctxm:not(.is-sub) [data-ctxm-id="mute"]');
+      if (!muteRow) { fails.push(`${tag} @${corner}: no mute row`); continue; }
+      await page.mouse.move(muteRow.left + 20, muteRow.top + muteRow.height / 2, { steps: 4 });
+      await page.waitForTimeout(450);
+      const sub = await rectOfSel(page, '.ctxm.is-sub');
+      stats.checked += 1;
+      if (!sub) fails.push(`${tag} @${corner}: hovering the mute row opened no submenu`);
+      else {
+        if (!insideWin(sub, vw, vh)) fails.push(`${tag} @${corner}: submenu not inside the window (${Math.round(sub.left)},${Math.round(sub.top)} ${Math.round(sub.width)}x${Math.round(sub.height)})`);
+        const beside = Math.abs(sub.left - (root.right - 4)) <= 6 || Math.abs(sub.right - (root.left + 4)) <= 6;
+        if (!beside && vw >= 900) fails.push(`${tag} @${corner}: submenu not beside the menu (menu ${Math.round(root.left)}-${Math.round(root.right)}, sub ${Math.round(sub.left)}-${Math.round(sub.right)})`);
+        const subLabels = await page.evaluate(() => [...document.querySelectorAll('.ctxm.is-sub .ctxm-label')].map((n) => n.textContent));
+        for (const want of ['15 dakika', '1 saat', '8 saat', '24 saat', 'Ben açana kadar']) {
+          if (!subLabels.includes(want)) fails.push(`${tag}: mute submenu missing "${want}"`);
+        }
+        await page.screenshot({ path: path.join(OUT, `server-row-submenu-${vw}x${vh}-${corner}.png`) }).catch(() => {});
+      }
+      if (corner !== 'top-left') continue;
+      // Hover "Bildirim ayarları": the submenu switches and ticks the current level.
+      const ntRow = await rectOfSel(page, '.ctxm:not(.is-sub) [data-ctxm-id="notifications"]');
+      if (ntRow) {
+        await page.mouse.move(ntRow.left + 20, ntRow.top + ntRow.height / 2, { steps: 3 });
+        await page.waitForTimeout(600);
+        const checked = await page.evaluate(() => [...document.querySelectorAll('.ctxm.is-sub [aria-checked="true"] .ctxm-label')].map((n) => n.textContent));
+        if (checked.join() !== 'Tüm mesajlar') fails.push(`${tag}: notification submenu should tick "Tüm mesajlar", got [${checked.join(', ')}]`);
+      }
+      // Keyboard: Down to the mute row, Right opens its submenu on the first item, Left comes back, Escape closes.
+      await closeMenus(page);
+      await page.mouse.click(pt.x, pt.y, { button: 'right' });
+      await page.waitForTimeout(400);
+      let at = null;
+      for (let i = 0; i < 4; i++) {
+        await page.keyboard.press('ArrowDown');
+        await page.waitForTimeout(60);
+        at = await activeId(page);
+        if (at?.id === 'mute') break;
+      }
+      if (at?.id !== 'mute') fails.push(`${tag}: ArrowDown never reached the mute row (at ${JSON.stringify(at)})`);
+      else {
+        await page.keyboard.press('ArrowRight');
+        await page.waitForTimeout(200);
+        at = await activeId(page);
+        if (!(at?.sub && at.id === 'mute:m15')) fails.push(`${tag}: ArrowRight should focus the first submenu row, at ${JSON.stringify(at)}`);
+        await page.keyboard.press('ArrowLeft');
+        await page.waitForTimeout(200);
+        at = await activeId(page);
+        if (!(at && !at.sub && at.id === 'mute')) fails.push(`${tag}: ArrowLeft should return to the mute row, at ${JSON.stringify(at)}`);
+        if (await rectOfSel(page, '.ctxm.is-sub')) fails.push(`${tag}: ArrowLeft should close the submenu`);
+      }
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(250);
+      if (await rectOfSel(page, '.ctxm')) fails.push(`${tag}: Escape did not close the menu`);
+    }
+    await closeMenus(page);
+  };
+
   try {
     for (const vp of [{ width: 1440, height: 900 }, { width: 900, height: 600 }]) {
       const tag = `${vp.width}x${vp.height}`;
@@ -283,6 +385,17 @@ async function main() {
           await rightClickProbe(page, memberVp, 'server member', '.server-member-row', { shotName: 'members' });
           await keyboardProbe(page, memberVp, 'server member', '.server-member-row');
         }
+      }
+      // Server list rows (Dec 2026, Discord-style menu with side submenus).
+      await page.setViewportSize(vp);
+      await page.goto(`${base}/servers`, { waitUntil: 'load' });
+      await noSplash(page);
+      const listOk = await page.locator('.server-list-row-wrap').first().waitFor({ timeout: 25000 }).then(() => true, () => false);
+      if (!listOk) fails.push(`${tag}: no server list rows at /servers`);
+      else {
+        await page.waitForTimeout(800);
+        await rightClickProbe(page, vp, 'server row', '.server-list-row-wrap', { shotName: 'server-row' });
+        await serverRowMenuDetails(page, vp);
       }
       await ctx.close();
     }
