@@ -4,7 +4,9 @@
  * never transparent: every surface has an opaque-enough fill under its blur.
  */
 
-.mt-root{--mt-ink:#f4f6fb;--mt-muted:rgba(244,246,251,.58);color:var(--mt-ink);letter-spacing:-.01em;font-feature-settings:"tnum" 0}
+/* Tokens on every root: the admin tab, its modal (portaled to body), the full screen and the banner. */
+.mt-root,.mt-modal-scrim,.mt-screen,.mt-banner{--mt-ink:#f4f6fb;--mt-muted:rgba(244,246,251,.58)}
+.mt-root{color:var(--mt-ink);letter-spacing:-.01em;font-feature-settings:"tnum" 0}
 .mt-root *,.mt-screen *,.mt-banner *,.mt-modal-scrim *{box-sizing:border-box}
 .mt-muted{color:var(--mt-muted)}
 .mt-i{flex-shrink:0}
