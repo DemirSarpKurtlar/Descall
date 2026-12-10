@@ -22,7 +22,8 @@
  * A lookup the server does not answer: after about 8 s the card moves on (an email and a new
  *   looking name to the sign-up, a name only an old account can have to sign-in); the
  *   spinner never stays.
- * Phone (iPhone 393 x 852): the four states of the draft's phone row.
+ * Phone (iPhone 393 x 852): the four states of the draft's phone row; on the sign-up the
+ *   submit row never covers the terms note (no sticky band, 34px home-indicator inset).
  * Web site (/register): the same card in the sign-up modal.
  * Admin: Kayıt İstatistikleri shows the card's Ölçüm (aggregated by the real backend code).
  * Light theme shots for the desktop card.
@@ -610,10 +611,33 @@ async function main() {
       ];
       for (let i = 0; i < states.length; i++) {
         const { ctx, page, errors } = await newPage(vp, { mobile: true });
+        // The iPhone's home-indicator inset (34px), where this Chromium can emulate it: the
+        // old sticky submit row slid up by it over the terms note with a dark band.
+        if (i === 1) {
+          const cdp = await ctx.newCDPSession(page).catch(() => null);
+          await cdp?.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, topMax: 59, bottom: 34, bottomMax: 34 } }).catch(() => {});
+        }
         await page.goto(`${base}/login?gd=1`, { waitUntil: 'load' });
         await page.locator('.asu-card').waitFor({ timeout: 20000 });
         check(await page.locator('.asu-page.is-phone').count(), `phone ${i + 1}: phone layout`);
         await states[i](page);
+        if (i === 1) {
+          // "Descall'da uygunsuz içeriğe ... sıfır tolerans vardır." is never covered: the
+          // submit row starts below it and paints nothing of its own over the card.
+          await page.locator('.asu-card .legal-consent-note').scrollIntoViewIfNeeded();
+          const band = await page.evaluate(() => {
+            const note = document.querySelector('.asu-card .legal-consent-note');
+            const row = document.querySelector('.asu-card .asu-sticky');
+            if (!note || !row) return null;
+            const cs = getComputedStyle(row);
+            return { noteBottom: note.getBoundingClientRect().bottom, rowTop: row.getBoundingClientRect().top, position: cs.position, bg: cs.backgroundImage, color: cs.backgroundColor };
+          });
+          check(Boolean(band), 'phone 2: terms note and submit row rendered');
+          if (band) {
+            check(band.rowTop >= band.noteBottom, `phone 2: the submit row does not cover the terms note (note bottom ${band.noteBottom}, row top ${band.rowTop})`);
+            check(band.position !== 'sticky' && band.bg === 'none' && /rgba\(0, 0, 0, 0\)|transparent/.test(band.color), `phone 2: no band behind the submit button (${band.position} ${band.bg} ${band.color})`);
+          }
+        }
         // Draft B: typing in the first field and the sign-up use the compact top bar; the
         // sign-in step keeps the head ("Tekrar hoş geldin") over the card.
         if (i < 3) check(await page.locator('.asu-ptop').isVisible(), `phone ${i + 1}: compact top bar`);
