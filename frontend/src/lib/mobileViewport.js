@@ -41,6 +41,7 @@ export function mobileViewportBox({
   fixedBottom = 0,
   restHeight = 0,
   fullHeight = 0,
+  nativeFullHeight = 0,
 } = {}) {
   const layoutH = Math.max(0, Math.round(Number(innerHeight) || 0));
   // Bottom edge of the box fixed elements are laid out in (measured). iOS can
@@ -78,7 +79,12 @@ export function mobileViewportBox({
   const hideBar = nativeKb || (editing && Math.min(shrink, covered + top) > KB_REAL);
 
   if (!open) {
-    const height = Math.max(visibleH, layoutH);
+    // iOS app: the web view's own height (from Swift) is the floor. Some iOS 26
+    // builds leave innerHeight and the visual viewport at the keyboard-open
+    // height after dismiss (WebKit 301857); the shell stayed short with an
+    // empty dark block under it (owner report, Dec 2026, Ajan screen).
+    const nativeFull = Math.max(0, Math.round(Number(nativeFullHeight) || 0));
+    const height = Math.max(visibleH, layoutH, nativeFull);
     // Where fixed elements actually land vs. what the user sees: Safari 26
     // can lay the fixed box out under its floating toolbar. Fixed bottom
     // chrome (the tab bar) lifts by that strip so it is never behind Safari.
