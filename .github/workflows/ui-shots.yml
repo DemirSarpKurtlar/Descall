@@ -62,7 +62,7 @@ jobs:
           [ -z "$ref" ] && ref=main
           # Only branch / tag / SHA characters.
           if ! printf '%s' "$ref" | grep -Eq '^[A-Za-z0-9._/-]+$'; then echo "bad ref: $ref"; exit 1; fi
-          if ! printf '%s' "$scenes" | grep -Eq '^[A-Za-z0-9,_-]*$'; then echo "bad scenes: $scenes"; exit 1; fi
+          if [ -n "$scenes" ] && ! printf '%s' "$scenes" | grep -Eq '^[A-Za-z0-9,_-]+$'; then echo "bad scenes: $scenes"; exit 1; fi
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
           echo "scenes=$scenes" >> "$GITHUB_OUTPUT"
           echo "App ref: $ref  scenes: ${scenes:-all}"
