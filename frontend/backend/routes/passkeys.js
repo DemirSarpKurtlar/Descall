@@ -130,6 +130,11 @@ function defaultDeps() {
       const v = await require("../lib/twoFactorService").verifySecondFactor(userId, code, { allowRecovery: false });
       return Boolean(v?.ok);
     },
+    // An account with no sign-in method at all (lib/passwordlessSignup.js): its session is
+    // the only credential, so it is the proof for the first passkey ("Passkey ekle").
+    async noSignInMethod(userId) {
+      return (await require("../lib/passwordlessSignup").signInMethodState(userId)).noWayIn === true;
+    },
     async cancelDeletion(userId) {
       await require("../lib/accountDeletion").cancelDeletionIfPending(userId).catch(() => false);
     },
@@ -520,9 +525,16 @@ function createPasskeyRouter(overrides = {}) {
     return Boolean(s && FRESH_METHODS.has(String(s.method || "")) && Number.isFinite(created) && now - created >= 0 && now - created < FRESH_SESSION_MS);
   }
 
+  /** No password, passkey, Google or Apple: nothing to re-authenticate with but the session. */
+  async function onlyTheSession(req) {
+    if (req.apiToken || typeof d().noSignInMethod !== "function") return false;
+    return (await d().noSignInMethod(req.user.id).catch(() => false)) === true;
+  }
+
   async function requireReauth(req, res) {
     if (reauthValid(req)) return true;
     if (await freshSignIn(req)) return true;
+    if (await onlyTheSession(req)) return true;
     res.status(428).json(apiError("Confirm it is you first.", null, { code: "REAUTH_REQUIRED" }));
     return false;
   }
