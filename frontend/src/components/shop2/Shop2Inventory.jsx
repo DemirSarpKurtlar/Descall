@@ -6,6 +6,7 @@
 // until "Uygula" sends every changed slot in one request (POST /api/shop2/look).
 // Phone: sticky collapsing preview, slot chips, 2-column cards, the same bar.
 // Also İstek listesi (wishlist with storefront matches).
+import { previewJoinSound } from "../../lib/joinSounds.js";
 import { forwardRef, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocale } from "../../context/LocaleContext";
 import { formatNumber } from "../../i18n/format.js";
@@ -425,10 +426,13 @@ export default function Shop2Inventory() {
     if (pick) s2.openShare?.({ itemId: pick.id });
     else s2.toast(t("shop2.inv.shareNone"), { tone: "info" });
   };
-  const [showLegacy, setShowLegacy] = useState(false);
+  const slotRetired = model.retiredByCat?.[slot] || [];
   const goLegacy = () => {
-    setShowLegacy(true);
-    setTimeout(() => legacyRef.current?.scrollIntoView?.({ block: "center", behavior: "smooth" }), 30);
+    if (!slotRetired.length) {
+      const first = [...INV_SLOTS, ...model.extras].find((c) => model.retiredByCat?.[c]?.length);
+      if (first) pickSlot(first);
+    }
+    setTimeout(() => legacyRef.current?.scrollIntoView?.({ block: "center", behavior: "smooth" }), 60);
   };
   const goHistory = () => histRef.current?.scrollIntoView?.({ block: "center", behavior: "smooth" });
 
@@ -473,7 +477,11 @@ export default function Shop2Inventory() {
         equipped={eq}
         trying={trying}
         busy={busy}
-        onTry={() => tryItem(e.category, trying ? equipped[e.category] : e.id)}
+        onTry={() => {
+          if (!trying && e.category === "join_sound") void previewJoinSound(e.item);
+          tryItem(e.category, trying ? equipped[e.category] : e.id);
+        }}
+        onPlay={e.category === "join_sound" ? () => void previewJoinSound(e.item) : null}
         onEquip={() => applyLook({ [e.category]: e.id })}
         onUnequip={() => applyLook({ [e.category]: null })}
       />
@@ -553,7 +561,7 @@ export default function Shop2Inventory() {
       <p className="s2-muted">{t("shop2.inv.noMatch")}</p>
       <button type="button" className="s2-btn is-sm" onClick={() => { setQuery(""); setFilter("all"); setRarity(null); setSetFilterKey(null); }}>{t("shop2.inv.clearFilters")}</button>
     </div>
-  ) : (
+  ) : slotRetired.length ? null : (
     <div className="s2-iv-none-box">
       <b>{t("shop2.inv.emptySlotTitle")}</b>
       <p className="s2-muted">{t("shop2.inv.emptySlotBody")}</p>
@@ -561,18 +569,14 @@ export default function Shop2Inventory() {
     </div>
   );
 
-  const legacy = model.retired.length ? (
-    <section className={`s2-iv-legacy${showLegacy ? " is-open" : ""}`} ref={legacyRef}>
+  // This slot's items that left the shop: always open and loaded under the slot's own cards.
+  const legacy = slotRetired.length ? (
+    <section className="s2-iv-legacy is-open" ref={legacyRef}>
       <div className="s2-iv-legacy-h">
-        <span className="s2-eyebrow"><Archive size={12} />{t("shop2.inv.legacyN", { n: model.retired.length })}</span>
-        {!showLegacy ? model.retired.slice(0, phone ? 1 : 3).map((e) => (
-          <span key={e.id} className="s2-iv-lg"><Shop2Art item={e.item} size="chip" me={me} />{s2.itemName(e.item)}</span>
-        )) : <span className="s2-iv-legacy-sub s2-muted">{t("shop2.inv.legacyBody")}</span>}
-        <button type="button" className="s2-btn is-sm is-ghost s2-iv-legacy-btn" aria-expanded={showLegacy} onClick={() => setShowLegacy((v) => !v)}>
-          {t(showLegacy ? "shop2.inv.hide" : "shop2.inv.show")}<ChevronDown size={12} className={showLegacy ? "is-up" : ""} />
-        </button>
+        <span className="s2-eyebrow"><Archive size={12} />{t("shop2.inv.legacyN", { n: slotRetired.length })}</span>
+        <span className="s2-iv-legacy-sub s2-muted">{t("shop2.inv.legacyBody")}</span>
       </div>
-      {showLegacy ? <div className={phone ? "s2-iv-pgrid" : "s2-iv-grid"}>{model.retired.map((e) => card(e, phone))}</div> : null}
+      <div className={phone ? "s2-iv-pgrid" : "s2-iv-grid"}>{slotRetired.map((e) => card(e, phone))}</div>
     </section>
   ) : null;
 
@@ -818,7 +822,7 @@ export default function Shop2Inventory() {
                   index={i < 9 ? i + 1 : null}
                   item={itemFor(effective[c], c)}
                   itemName={s2.itemName(itemFor(effective[c], c))}
-                  count={(model.byCat[c] || []).length}
+                  count={(model.byCat[c] || []).length + (model.retiredByCat?.[c] || []).length}
                   on={slot === c}
                   pending={c in pending}
                   fresh={(model.byCat[c] || []).some((e) => e.isNew)}
