@@ -86,9 +86,15 @@ export function S2ProfileCard({ user, compact = false, about = true, className =
         <div className="s2-pcard-name">
           <S2Name user={user}>{name}</S2Name>
         </div>
+        {/* Handle on its own line; flag and badges wrap on the next one. In one flex row the
+            text node was the only item that could shrink, so "@admin · Çevrimiçi" broke into
+            three lines next to the flag (owner report, Dec 2026). The shop badge is already
+            beside the name, so the chip row leaves it out. */}
         <div className="s2-pcard-handle">
-          @{String(user?.username || "descall").toLowerCase()} · {t("shop2.preview.online")}
-          <CountryBadge user={user} />
+          <span className="s2-pcard-handle-t">@{String(user?.username || "descall").toLowerCase()} · {t("shop2.preview.online")}</span>
+        </div>
+        <div className="s2-pcard-chips">
+          <CountryBadge user={user?.equippedBadge ? { ...user, equippedBadge: null } : user} />
         </div>
         {about && !compact ? (
           <div className="s2-pcard-about">
@@ -183,7 +189,7 @@ export function S2MemberRow({ user, sub }) {
     <div className="s2-member">
       <S2Avatar user={user} size={30} status="online" />
       <span className="s2-member-text">
-        <S2Name user={user}>{displayNameOf(user, t("shop2.preview.you"))}</S2Name>
+        <S2Name user={user} badge={false}>{displayNameOf(user, t("shop2.preview.you"))}</S2Name>
         {sub ? <small>{sub}</small> : null}
       </span>
     </div>

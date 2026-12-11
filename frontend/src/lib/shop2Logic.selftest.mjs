@@ -382,6 +382,10 @@ console.log(`shop2Logic.selftest ok (${enKeys.length} strings x ${LOCALES.length
   const inv = V.buildInventory(rows, { now: NOW, seen: new Set(["e2"]) });
   assert.equal(inv.total, 8, "every owned item counts once, country flags included");
   assert.deepEqual(inv.retired.map((e) => e.id), ["old"], "retired = no longer sold");
+  assert.deepEqual(inv.retiredByCat.banner.map((e) => e.id), ["old"], "retired pieces are kept per slot");
+  assert.ok(!inv.byCat.banner.some((e) => e.id === "old"), "a retired piece is not mixed into the slot's live list");
+  const onlyOld = V.buildInventory([rows[7]], { now: NOW });
+  assert.equal(onlyOld.retiredByCat.banner.length, 1, "a slot holding only retired pieces still has them");
   assert.deepEqual(inv.extras, ["countries"], "flag slot listed after the 9");
   assert.equal(inv.newCount, 2, "new: last 7 days, not seen yet (f1, f3)");
   assert.equal(inv.giftCount, 1);

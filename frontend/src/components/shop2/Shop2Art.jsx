@@ -156,7 +156,9 @@ export default function Shop2Art({ item, size = "tile", me = null, sample, fit =
     // thumb it was cropped and sat off-centre).
     inner = <ProfileAuraPreview effectKey={k} name={item.name} compact />;
   } else if (c === "name_effect" && size === "card") {
-    inner = <span className={`s2-art-name cosmetic-name-effect effect-${k}`}><b>{sample || t("shop2.art.sampleName")}</b></span>;
+    // The effect class sits on the name itself: on the flex wrapper the white sample text
+    // painted over gradient effects and covered colour ones (owner report, Dec 2026).
+    inner = <span className="s2-art-name"><b className={`cosmetic-name-effect effect-${k}`}>{sample || t("shop2.art.sampleName")}</b></span>;
   } else {
     inner = <ShopItemThumb item={item} size={px} />;
   }

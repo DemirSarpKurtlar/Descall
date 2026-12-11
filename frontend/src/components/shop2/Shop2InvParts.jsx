@@ -26,6 +26,7 @@ import {
   Pencil,
   Pin,
   PinOff,
+  Play,
   Split,
   Trash2,
   Undo2,
@@ -415,9 +416,27 @@ export function SetBars({ list, nameOf, hint, onOpen, onHint }) {
 // ---------------------------------------------------------------------------
 // Item card / row.
 
-export function ItemCard({ entry, name, labels, setChip, equipped, trying, busy, onTry, onEquip, onUnequip, big = false, list = false, me }) {
+export function ItemCard({ entry, name, labels, setChip, equipped, trying, busy, onTry, onEquip, onUnequip, onPlay = null, big = false, list = false, me }) {
   const { t } = useLocale();
   const r = rarityOf(entry.item);
+  // Join sounds have no picture: "Dinle" plays them (owner report, Dec 2026).
+  const [playing, setPlaying] = useState(false);
+  const playTimer = useRef(0);
+  useEffect(() => () => window.clearTimeout(playTimer.current), []);
+  const play = onPlay
+    ? (ev) => {
+        ev?.stopPropagation?.();
+        onPlay();
+        setPlaying(true);
+        window.clearTimeout(playTimer.current);
+        playTimer.current = window.setTimeout(() => setPlaying(false), 1800);
+      }
+    : null;
+  const playBtn = play ? (
+    <button type="button" className={`s2-iv-play${playing ? " is-playing" : ""}`} onClick={play} aria-label={`${t("shop2.preview.listen")}: ${name}`} title={t("shop2.preview.listen")}>
+      <Play size={list ? 12 : 14} />
+    </button>
+  ) : null;
   const action = trying ? (
     <button type="button" className="s2-btn is-primary is-sm is-wide" disabled={busy} onClick={onEquip}><Check size={14} />{t("shop2.common.equip")}</button>
   ) : equipped ? (
@@ -438,6 +457,7 @@ export function ItemCard({ entry, name, labels, setChip, equipped, trying, busy,
     return (
       <div className={`s2-iv-row${equipped ? " is-eq" : ""}${trying ? " is-try" : ""}`} data-item={entry.id}>
         <button type="button" className="s2-iv-row-art" onClick={onTry} aria-label={`${t("shop2.inv.try")}: ${name}`}><Shop2Art item={entry.item} size="tile" me={me} /></button>
+        {playBtn}
         <span className="s2-iv-row-t">
           <b>{name}</b>
           <small><i className="s2-iv-rd" style={{ background: RARITY_COLOR[r] }} />{labels.rarity} · {labels.category}</small>
@@ -457,6 +477,7 @@ export function ItemCard({ entry, name, labels, setChip, equipped, trying, busy,
         <Shop2Art item={entry.item} size="card" me={me} sample={displayNameOf(me)} />
         {badges}
       </button>
+      {playBtn}
       <div className="s2-iv-card-body">
         <b title={name}>{name}</b>
         <small><i className="s2-iv-rd" style={{ background: RARITY_COLOR[r] }} />{labels.rarity} · {labels.category}</small>
