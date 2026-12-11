@@ -71,9 +71,11 @@ assert.match(members, /t\("svoice\.roleCount", \{ role: section\.label, count: s
 // Voice occupants in the channel list show who streams or has the camera on.
 assert.match(sidebar, /member\?\.isScreenSharing \? \(\s*<span className="server-voice-user-live"/);
 assert.match(sidebar, /member\?\.cameraOn \? \(\s*<span className="server-voice-dot">\s*<Video size=\{11\} className="server-voice-user-cam"/);
-// Draft C (Dec 2026): faces on the channel row, a wave for the speaker, round state dots.
+// Draft C (Dec 2026): faces on the channel row, round state dots. The speaker gets the
+// steady "Taslak 1" ring on the avatar, not a looping wave.
 assert.match(sidebar, /className="server-voice-stack"/);
-assert.match(sidebar, /speaking \? \(\s*<span className="server-voice-eq"/);
+assert.match(sidebar, /server-voice-speak-ring\$\{speaking \? " is-active" : ""\}/);
+assert.doesNotMatch(sidebar, /server-voice-eq/);
 assert.doesNotMatch(sidebar, /aria-label=\{`\$\{label\} unread`\}/);
 assert.doesNotMatch(sidebar, /title="…" aria-label="…"/);
 // Reduced motion: server menus, sheets, modals and the voice room follow the system setting.

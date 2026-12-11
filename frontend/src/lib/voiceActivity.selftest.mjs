@@ -71,7 +71,8 @@ assert.match(speaking, /useVoiceActivity/);
 assert.match(level, /useVoiceActivity/);
 assert.match(glass, /--speak-level/);
 assert.doesNotMatch(glass, /\.g-call-grid\.is-group \.g-speak-ring \{\s*display:\s*none/);
-assert.match(rings, /prefers-reduced-motion[\s\S]*scale:\s*1/);
-assert.match(glass, /prefers-reduced-motion[\s\S]*translate\(-50%, -50%\)/);
+// "Taslak 1": reduced motion keeps a steady ring (fixed opacity, plain fade).
+assert.match(rings, /prefers-reduced-motion[\s\S]*opacity:\s*0\.85/);
+assert.match(glass, /prefers-reduced-motion[\s\S]*g-speak-ring\.is-active\s*\{\s*opacity:\s*0\.85/);
 
 console.log("voiceActivity selftest ok");

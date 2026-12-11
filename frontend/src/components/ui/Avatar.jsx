@@ -229,17 +229,12 @@ export function Avatar({
   // avatar subtree (fresh <img>, async decode) and blinked the call tile.
   const speakingCapable = animate === "speaking";
   const Root = speakingCapable || isSpeaking ? motion.div : "div";
+  // Speaking never moves the avatar (owner pick "Taslak 1", Dec 2026): the old
+  // 1 -> 1.1 -> 1.03 bounce read as shaking. The ring and the light around it
+  // (<SpeakingRings>) show who talks.
   const motionProps = reduceMotion
     ? { layout: false, animate: { scale: 1 }, transition: { duration: 0 } }
-    : isSpeaking
-    ? {
-        layout: false,
-        // `null` = start from the current scale (no jump when speech resumes
-        // mid-settle); "mirror" keeps every loop boundary continuous.
-        animate: { scale: [null, 1.1, 1.03, 1.1, 1] },
-        transition: { duration: 0.85, repeat: Infinity, repeatType: "mirror", ease: "easeInOut" },
-      }
-    : speakingCapable
+    : speakingCapable || isSpeaking
       ? {
           layout: false,
           animate: { scale: 1 },

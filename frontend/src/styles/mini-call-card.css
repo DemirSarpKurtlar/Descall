@@ -48,14 +48,13 @@
   border-radius: 50%;
   border: 2px solid var(--speaking);
   opacity: 0;
-  transform: scale(0.94);
-  transition: opacity 0.18s ease, transform 0.18s ease;
+  /* "Taslak 1": the ring never grows, only its brightness follows the voice. */
+  transition: opacity 0.35s ease-out;
   pointer-events: none;
 }
 .mcc-avatar.is-speaking::after {
-  opacity: calc(0.55 + var(--mcc-level, 0) * 0.45);
-  transform: scale(calc(1 + var(--mcc-level, 0) * 0.06));
-  box-shadow: 0 0 12px color-mix(in srgb, var(--speaking) 45%, transparent);
+  opacity: calc(0.42 + var(--mcc-level, 0) * 0.58);
+  transition-duration: 0.12s;
 }
 .mcc-group {
   display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;

@@ -37,25 +37,36 @@ for (const css of [voiceCss, polishCss]) {
 }
 assert.match(polishCss, /\.participant-tile\.is-speaking:not\(\.participant-tile--avatar-only\)/);
 
-// 2. Ring keyframes only scale (no opacity / colour dips) and loop seamlessly.
-for (const [css, name] of [
-  [voiceCss, "speakingRingsGlow"],
-  [voiceCss, "speakingRingsWave"],
-  [serversCss, "server-voice-speak-ring"],
-]) {
-  const kf = keyframes(css, name);
-  assert.doesNotMatch(kf, /opacity|border-color|box-shadow/, `${name} must only animate transform`);
-  assert.match(kf, /0%,\s*100%/, `${name} must start and end on the same frame`);
+// 2. "Taslak 1" (owner pick, Dec 2026): nothing scales, shakes or loops while
+//    someone speaks. No keyframes or transforms on the speaking layers; the voice
+//    level only drives opacity; the avatar itself never bounces.
+for (const [name, css] of [["voice-speaking.css", voiceCss], ["servers.css", serversCss]]) {
+  assert.doesNotMatch(css, /@keyframes (speakingRings|server-voice-speak-ring|server-voice-eq)/, `${name}: no speaking keyframes`);
 }
+const ringBlock = (sel) => {
+  const i = voiceCss.indexOf(`${sel} {`);
+  assert.ok(i >= 0, `missing ${sel}`);
+  return voiceCss.slice(i, voiceCss.indexOf("}", i));
+};
+for (const sel of [".speaking-rings-ring", ".speaking-rings-glow"]) {
+  const block = ringBlock(sel);
+  assert.doesNotMatch(block, /scale|transform|animation/, `${sel} must not move`);
+  assert.match(block, /opacity:\s*calc\([^)]*--speak-level/, `${sel}: level drives opacity`);
+}
+const glassCall = read("../../styles/glass/call.css");
+assert.doesNotMatch(glassCall, /scale\(calc\(1 \+ var\(--speak-level/, "iPhone ring must not grow with the voice");
+assert.doesNotMatch(read("../../styles/mini-call-card.css"), /scale\(calc\(1 \+ var\(--mcc-level/, "mini card ring must not grow");
+assert.doesNotMatch(avatar, /scale: \[null, 1\.1/, "the avatar must not bounce while speaking");
 
-// 3. Rings are always mounted; speaking toggles a class (fade + play-state).
+// 3. Rings are always mounted; speaking toggles a class (fast fade in, slow out).
 assert.match(rings, /speaking-rings\$\{speaking \? " is-active" : ""\}/);
-assert.match(voiceCss, /animation-play-state:\s*paused/);
-assert.match(voiceCss, /\.speaking-rings\.is-active > span\s*\{\s*animation-play-state:\s*running/);
+assert.match(voiceCss, /\.speaking-rings\s*\{[^}]*transition:\s*opacity 0\.35s/);
+assert.match(voiceCss, /\.speaking-rings\.is-active\s*\{[^}]*transition-duration:\s*0\.07s/);
 assert.doesNotMatch(dmSlot, /\{isSpeaking && \(\s*<>\s*<span[\s\S]*?speaking-ring/, "DM rings must not mount on speaking");
 assert.match(dmSlot, /<SpeakingRings speaking=\{isSpeaking\}/);
 assert.match(dmSlot, /g-speak-ring/);
 assert.match(overlay, /<SpeakingRings speaking=\{isSpeaking\} level=\{level\} \/>/);
+assert.match(panel, /<SpeakingRings speaking=\{speaking\} level=\{vad\.level\} \/>/);
 
 // 4. Off-edge hold against VAD flapping everywhere the ring renders.
 for (const [name, src] of [["DM slot", dmSlot], ["ParticipantTile", overlay], ["sidebar", sidebar], ["voice panel", panel]]) {
