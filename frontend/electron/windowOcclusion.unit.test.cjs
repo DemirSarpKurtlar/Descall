@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { occlusionInsets, fillsWorkArea, clientBounds, fitBoundsToWorkArea, measureWindowOcclusion, minimumSizeForWorkArea } = require("./windowOcclusion.cjs");
+const { occlusionInsets, fillsWorkArea, clientBounds, fitBoundsToWorkArea, measureWindowOcclusion, minimumSizeForWorkArea, overflowBy, moveFitPlan, MOVE_FIT_SLACK } = require("./windowOcclusion.cjs");
 
 const work = { x: 0, y: 0, width: 1920, height: 1040 };
 
@@ -156,4 +156,24 @@ test("minimum size follows the display: a portrait monitor never keeps the 1200 
   // Short landscape laptop at 150 %.
   assert.deepEqual(minimumSizeForWorkArea({ x: 0, y: 0, width: 1280, height: 672 }, limits), { minWidth: 1200, minHeight: 672 });
   assert.deepEqual(minimumSizeForWorkArea(null, limits), { minWidth: 1200, minHeight: 700 });
+});
+
+test("4.4.3: a moved window is never pulled back by its own invisible borders (it slid left and right)", () => {
+  const work = { x: 0, y: 0, width: 1920, height: 1032 };
+  // Snapped / dragged flush to the edge: Windows reports the frame 7-8 px past the work area.
+  const flush = { x: -7, y: 0, width: 1934, height: 1039 };
+  assert.equal(overflowBy(flush, work), 7);
+  assert.ok(overflowBy(flush, work) <= MOVE_FIT_SLACK);
+  assert.equal(moveFitPlan({ trigger: "moved", displayChanged: false, overflow: overflowBy(flush, work) }), "minimum");
+  assert.equal(moveFitPlan({ trigger: "moved", displayChanged: true, overflow: 7 }), "minimum");
+  // Far past the edge on the same display: still only the minimum size (the user put it there).
+  assert.equal(moveFitPlan({ trigger: "moved", displayChanged: false, overflow: 400 }), "minimum");
+  // Dragged onto a narrower display and hanging off it: pulled back once.
+  assert.equal(moveFitPlan({ trigger: "moved", displayChanged: true, overflow: 400 }), "contain");
+  // The 'moved' echo of our own move is ignored, so the pull never loops.
+  assert.equal(moveFitPlan({ trigger: "moved", displayChanged: true, overflow: 400, sinceSelfMoveMs: 200 }), "skip");
+  // A display change or the reveal contains a real overflow, not the borders.
+  assert.equal(moveFitPlan({ trigger: "display", overflow: 400 }), "contain");
+  assert.equal(moveFitPlan({ trigger: "display", overflow: 8 }), "minimum");
+  assert.equal(overflowBy({ x: 10, y: 10, width: 800, height: 600 }, work), 0);
 });

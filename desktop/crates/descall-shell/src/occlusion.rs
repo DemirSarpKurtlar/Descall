@@ -112,6 +112,41 @@ pub fn minimum_size_for_work_area(work: Option<Rect>, min_w: f64, min_h: f64) ->
     (fw, fh)
 }
 
+/// How far (DIP) the bounds hang past the work area on the worst side; 0 inside.
+/// main.cjs / windowOcclusion.cjs overflowBy.
+pub fn overflow_by(b: Rect, w: Rect) -> f64 {
+    0f64.max(w.x - b.x).max(w.y - b.y).max(b.x + b.width - (w.x + w.width)).max(b.y + b.height - (w.y + w.height))
+}
+
+/// Windows' invisible resize borders (7-8 px) plus DPI rounding: not a real overflow.
+pub const MOVE_FIT_SLACK: f64 = 12.0;
+/// Our own set_position / set_size fires Moved again; those echoes are ignored this long.
+pub const SELF_MOVE_QUIET_MS: u64 = 1500;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MoveFit {
+    /// A Moved echo of our own move.
+    Skip,
+    /// Only the minimum size follows the monitor; the window stays where it is.
+    Minimum,
+    /// Pull the window back inside the work area.
+    Contain,
+}
+
+/// windowOcclusion.cjs moveFitPlan (4.4.3 owner report: the window slid left and right on its
+/// own and snapped to full size). `moved`: the user moved / snapped it; then it is pulled back
+/// only when it landed on another monitor and hangs past it by more than MOVE_FIT_SLACK.
+pub fn move_fit_plan(moved: bool, monitor_changed: bool, overflow: f64, since_self_move_ms: u64) -> MoveFit {
+    if moved && since_self_move_ms < SELF_MOVE_QUIET_MS {
+        return MoveFit::Skip;
+    }
+    if overflow > MOVE_FIT_SLACK && (!moved || monitor_changed) {
+        MoveFit::Contain
+    } else {
+        MoveFit::Minimum
+    }
+}
+
 #[cfg(test)]
 mod tests {
     //! windowOcclusion.unit.test.cjs.
@@ -174,5 +209,20 @@ mod tests {
         assert_eq!(minimum_size_for_work_area(Some(r(1920.0, 0.0, 720.0, 1248.0)), 1200.0, 700.0), (720.0, 700.0));
         assert_eq!(minimum_size_for_work_area(Some(r(0.0, 0.0, 1280.0, 672.0)), 1200.0, 700.0), (1200.0, 672.0));
         assert_eq!(minimum_size_for_work_area(None, 1200.0, 700.0), (1200.0, 700.0));
+    }
+
+    #[test]
+    fn moved_window_is_not_pulled_back_by_its_borders() {
+        let work = Rect { x: 0.0, y: 0.0, width: 1920.0, height: 1032.0 };
+        let flush = Rect { x: -7.0, y: 0.0, width: 1934.0, height: 1039.0 };
+        assert_eq!(overflow_by(flush, work), 7.0);
+        assert_eq!(move_fit_plan(true, false, overflow_by(flush, work), u64::MAX), MoveFit::Minimum);
+        assert_eq!(move_fit_plan(true, true, 7.0, u64::MAX), MoveFit::Minimum);
+        assert_eq!(move_fit_plan(true, false, 400.0, u64::MAX), MoveFit::Minimum);
+        assert_eq!(move_fit_plan(true, true, 400.0, u64::MAX), MoveFit::Contain);
+        assert_eq!(move_fit_plan(true, true, 400.0, 200), MoveFit::Skip);
+        assert_eq!(move_fit_plan(false, false, 400.0, u64::MAX), MoveFit::Contain);
+        assert_eq!(move_fit_plan(false, false, 8.0, u64::MAX), MoveFit::Minimum);
+        assert_eq!(overflow_by(Rect { x: 10.0, y: 10.0, width: 800.0, height: 600.0 }, work), 0.0);
     }
 }

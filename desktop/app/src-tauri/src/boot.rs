@@ -508,6 +508,7 @@ fn contain_restored<R: Runtime>(w: &WebviewWindow<R>) {
     }
     let f = fit_bounds_to_work_area(Some(b.x), Some(b.y), Some(b.width), Some(b.height), Some(work), MIN_W, MIN_H);
     log::info!("[window] restored past the work area: fitted to {}x{}", f.width, f.height);
+    note_self_move();
     let _ = w.set_min_size(Some(tauri::LogicalSize::new(f.min_width, f.min_height)));
     let _ = w.set_size(tauri::LogicalSize::new(f.width, f.height));
     if let (Some(x), Some(y)) = (f.x, f.y) {
@@ -520,22 +521,55 @@ fn contain_restored<R: Runtime>(w: &WebviewWindow<R>) {
 /// that monitor's work area is pulled back inside it. The 1200 px floor was fitted only to the
 /// monitor the app started on: moved to a 1080 px portrait monitor and snapped, the window
 /// stayed wider than the screen and hung off its left edge (owner report, Dec 2026).
-fn fit_minimum_to_monitor<R: Runtime>(w: &WebviewWindow<R>) {
-    use descall_shell::occlusion::{minimum_size_for_work_area, Rect};
+fn fit_minimum_to_monitor<R: Runtime>(w: &WebviewWindow<R>, moved: bool) {
+    use descall_shell::occlusion::{minimum_size_for_work_area, move_fit_plan, overflow_by, MoveFit, Rect};
     let Some(m) = w.current_monitor().ok().flatten() else { return };
     let s = m.scale_factor();
     let wa = m.work_area();
     let work = Rect { x: wa.position.x as f64 / s, y: wa.position.y as f64 / s, width: wa.size.width as f64 / s, height: wa.size.height as f64 / s };
+    let (Ok(p), Ok(sz)) = (w.outer_position(), w.outer_size()) else { return };
+    let b = Rect { x: p.x as f64 / s, y: p.y as f64 / s, width: sz.width as f64 / s, height: sz.height as f64 / s };
+    // Same plan as Electron (windowOcclusion.cjs moveFitPlan): a moved window is pulled back
+    // only when it landed on another monitor and hangs past it; our own move is not a move.
+    let key = format!("{}:{}:{}", m.name().cloned().unwrap_or_default(), wa.position.x, wa.position.y);
+    let plan = {
+        let mut last = LAST_FIT_MONITOR.lock().unwrap_or_else(|e| e.into_inner());
+        let changed = last.as_ref().is_some_and(|k| *k != key);
+        let plan = move_fit_plan(moved, changed, overflow_by(b, work), since_self_move_ms());
+        if plan == MoveFit::Skip {
+            return;
+        }
+        *last = Some(key);
+        plan
+    };
     let (mw, mh) = minimum_size_for_work_area(Some(work), MIN_W, MIN_H);
     let _ = w.set_min_size(Some(tauri::LogicalSize::new(mw, mh)));
-    contain_restored(w);
+    if plan == MoveFit::Contain {
+        contain_restored(w);
+    }
+}
+
+static LAST_FIT_MONITOR: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+static LAST_SELF_MOVE_MS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+fn now_ms() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
+}
+
+fn note_self_move() {
+    LAST_SELF_MOVE_MS.store(now_ms(), std::sync::atomic::Ordering::Release);
+}
+
+fn since_self_move_ms() -> u64 {
+    let at = LAST_SELF_MOVE_MS.load(std::sync::atomic::Ordering::Acquire);
+    if at == 0 { u64::MAX } else { now_ms().saturating_sub(at) }
 }
 
 /// Moved fires many times while the window is dragged: fit once it has been still for 400 ms
 /// and the drag (move / size loop) is over, like Electron's 'moved' at the end of a move.
 static FIT_GEN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
-fn fit_minimum_soon<R: Runtime>(w: &WebviewWindow<R>) {
+fn fit_minimum_soon<R: Runtime>(w: &WebviewWindow<R>, moved: bool) {
     use std::sync::atomic::Ordering;
     let gen = FIT_GEN.fetch_add(1, Ordering::AcqRel) + 1;
     let w = w.clone();
@@ -551,9 +585,9 @@ fn fit_minimum_soon<R: Runtime>(w: &WebviewWindow<R>) {
                 return;
             }
             if in_move_size_loop() {
-                fit_minimum_soon(&target); // still dragging: try again once it is still
+                fit_minimum_soon(&target, moved); // still dragging: try again once it is still
             } else {
-                fit_minimum_to_monitor(&target);
+                fit_minimum_to_monitor(&target, moved);
             }
         });
     });
@@ -709,7 +743,7 @@ fn on_main_window_event<R: Runtime>(win: &WebviewWindow<R>, e: &WindowEvent) {
             WindowEvent::Moved(_) => {
                 publish_content_box(&win);
                 save_window_state_soon(&win);
-                fit_minimum_soon(&win); // mainWindow 'moved': the minimum size of this monitor
+                fit_minimum_soon(&win, true); // mainWindow 'moved': the minimum size of this monitor
             }
             WindowEvent::Focused(true) => {
                 visibility(&win, false);
@@ -720,7 +754,7 @@ fn on_main_window_event<R: Runtime>(win: &WebviewWindow<R>, e: &WindowEvent) {
             WindowEvent::Focused(false) => crate::commands::updates::on_window_away(app, descall_shell::deferral::AwayTrigger::Blur),
             WindowEvent::ScaleFactorChanged { .. } => {
                 publish_content_box(&win);
-                fit_minimum_soon(&win); // screen 'display-metrics-changed'
+                fit_minimum_soon(&win, false); // screen 'display-metrics-changed'
                 crate::taskbar::refresh(app, false); // badge redrawn at the new scale factor
             }
             _ => {}
