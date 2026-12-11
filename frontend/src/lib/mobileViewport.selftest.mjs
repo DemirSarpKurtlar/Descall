@@ -184,6 +184,22 @@ assert.deepEqual(
   mobileViewportBox({ innerHeight: 844, vvHeight: 430, editing: true }),
 );
 
+// iOS 26 app after the keyboard went away (owner report, Dec 2026, Ajan
+// screen): WebKit left innerHeight and the visual viewport at the keyboard-open
+// height (585 of 932). The web view itself is still 932 tall, so the shell
+// goes back to full height instead of leaving an empty dark block under it.
+const leftShort = mobileViewportBox({ innerHeight: 585, vvHeight: 585, editing: false, nativeInset: 0, fixedBottom: 585, fullHeight: 932, nativeFullHeight: 932 });
+assert.equal(leftShort.open, false);
+assert.equal(leftShort.height, 932, "closed keyboard: the web view height is the floor");
+// Web and Android send no native height: unchanged.
+assert.equal(mobileViewportBox({ innerHeight: 585, vvHeight: 585, editing: false, fixedBottom: 585 }).height, 585);
+// Keyboard open with WebKit's observers off (the web view keeps 932): the
+// shell ends at the keyboard top, the composer lifts by the whole overlap.
+const detached = mobileViewportBox({ innerHeight: 932, vvHeight: 932, editing: true, nativeInset: 347, fixedBottom: 932, fullHeight: 932, nativeFullHeight: 932 });
+assert.equal(detached.open, true);
+assert.equal(detached.height, 585);
+assert.equal(detached.gap, 347);
+
 const hook = readFileSync(new URL("../hooks/useMobileKeyboard.js", import.meta.url), "utf8");
 const css = readFileSync(new URL("../styles/glass/chat.css", import.meta.url), "utf8");
 const composer = readFileSync(new URL("../components/chat/MessageComposer.jsx", import.meta.url), "utf8");
@@ -192,8 +208,14 @@ assert.match(hook, /--kb-gap/);
 assert.match(hook, /__descallNativeKeyboard/);
 assert.match(hook, /const fixedBottom = readFixedBottom\(probe\)/);
 assert.match(hook, /fullHeight: nativeViewHeight \|\| rest\.layout/);
-assert.match(swift, /__descallNativeKeyboard\(\\\(px\), \\\(viewHeight\)\)/);
+assert.match(swift, /__descallNativeKeyboard\(\\\(px\), \\\(viewHeight\), \\\(ms\)\)/);
 assert.match(swift, /__descallNativeKeyboard/);
+assert.match(swift, /restoreLayoutIfKeyboardLeftItShort/, "a page left short after the keyboard is laid out again");
+assert.doesNotMatch(swift, /removeObserver\(webView/, "WebKit keeps its own keyboard handling (fixed layers above the keys need it)");
+assert.match(swift, /keyboardAnimationDurationUserInfoKey/, "UIKit's slide length goes to the web app");
+assert.match(hook, /nativeFullHeight: nativeViewHeight/);
+assert.match(hook, /!open && lastOpen && !native/, "no shell height animation in the iOS app");
+assert.match(css, /transition: bottom var\(--kb-anim-ms, 250ms\)/, "the composer rides with the keyboard");
 // A2 §4.4: the field auto-grows (5 lines iPhone / 8 iPad) and scrolls inside;
 // the old one-line scrollTop=0 lock is gone, Enter key shows "Gönder".
 assert.doesNotMatch(composer, /e\.target\.scrollTop = 0/);

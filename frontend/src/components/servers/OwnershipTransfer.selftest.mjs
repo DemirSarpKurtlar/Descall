@@ -80,7 +80,13 @@ assert.match(sidebar, /onDeleteAndLeave=\{\(\) => setConfirm\(\{ mode: "leave-de
 assert.match(sidebar, /if \(leaveAfter\) \{[\s\S]*?await onLeaveServer\?\.\(server\.id\);/);
 const leaveButtons = (sidebar.match(/openConfirm\("leave"\)/g) || []).length;
 assert.ok(leaveButtons >= 3, "owners see Sunucudan ayrıl in the classic and the glass header menu");
-assert.match(sidebar, /server\.isOwner \? \(\s*<>\s*<button[\s\S]*?setConfirm\(\{ mode: "leave", server \}\)/, "row context menu: owners can leave too");
+// Dec 2026: the row menu is lib/serverContextMenu.js; "leave" has no owner gate, "delete" is owner only.
+{
+  const model = read("../../lib/serverContextMenu.js");
+  assert.match(model, /\{ id: "leave", label: "srvmenu\.leave"[^}]*danger: true \}/, "row context menu: everyone (owners too) can leave");
+  assert.match(model, /caps\.delete \? \{ id: "delete"/, "row context menu: delete is owner only");
+  assert.match(sidebar, /leave: \(server\) => setConfirm\(\{ mode: "leave", server \}\)/, "row context menu leave opens the owner-aware confirm");
+}
 
 // Live: server:updated derives isOwner per viewer; the new owner gets a toast + system notification.
 assert.match(sockets, /"server:ownership:received",\n\];/);

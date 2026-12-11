@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { isDesktopShell } from "../lib/desktopShell.js";
 import { flushSync } from "react-dom";
 import { Capacitor } from "@capacitor/core";
@@ -14,6 +14,7 @@ import {
   progressFor,
 } from "../lib/edgeSwipeBack";
 import { hapticLight, primeHaptics } from "../lib/haptics";
+import { NAV_FADE_MS, NAV_REST, NAV_SPRING, NAV_WATCHDOG_MS } from "../lib/navTransition.js";
 
 /**
  * iOS-style interactive swipe-back for inner mobile screens.
@@ -218,6 +219,8 @@ function readSafeAreaLeft() {
 
 function prefersReducedMotion() {
   try {
+    // The in-app "Reduce motion" setting (html.reduce-motion) counts like the system one.
+    if (document.documentElement.classList.contains("reduce-motion")) return true;
     return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
   } catch {
     return false;
@@ -303,6 +306,26 @@ function saveStyles(el, props) {
 function restoreStyles(el, saved) {
   if (!el || !saved) return;
   for (const [prop, value] of Object.entries(saved)) el.style[prop] = value;
+}
+
+/**
+ * Hands the previous screen back to its stylesheet position in one jump. The
+ * list drawer has a 0.38 s CSS transform transition: restoring its inline
+ * parallax offset (-30%) with that transition live slid the list over the
+ * chat it had just been covered by (cancelled swipe, finished push). The
+ * jump is invisible: the screen on top still covers it at this point.
+ */
+function restoreWithoutTransition(el, saved) {
+  if (!el || !saved) return;
+  const { transition = "", ...rest } = saved;
+  el.style.transition = "none";
+  for (const [prop, value] of Object.entries(rest)) el.style[prop] = value;
+  try {
+    void window.getComputedStyle(el).transform;
+  } catch {
+    /* detached */
+  }
+  el.style.transition = transition;
 }
 
 function zIndexOf(el) {
@@ -452,14 +475,16 @@ function renderFrame(s, x) {
 }
 
 function teardown(s, { keepSurfaceHidden = false } = {}) {
-  if (!s) return;
+  // Once only: a push can end a back navigation that is still waiting to settle.
+  if (!s || s.tornDown) return;
+  s.tornDown = true;
   unfreezeScrollers(s.frozen);
   s.frozen = null;
   s.scrim.remove();
   s.shadow.remove();
   if (s.underlay && s.underlay !== s.placeholder) {
     s.underlay.classList.remove("edge-swipe-underlay");
-    restoreStyles(s.underlay, s.underlaySaved);
+    restoreWithoutTransition(s.underlay, s.underlaySaved);
   }
   if (!keepSurfaceHidden) {
     s.surface.classList.remove("edge-swipe-surface");
@@ -484,7 +509,27 @@ function teardown(s, { keepSurfaceHidden = false } = {}) {
 
 function stopAnim() {
   if (anim?.raf) cancelAnimationFrame(anim.raf);
+  if (anim?.watchdog) clearTimeout(anim.watchdog);
   anim = null;
+}
+
+/**
+ * rAF stops while the page is hidden (app switcher, screen lock). A tap on ‹
+ * or a push must still land: after NAV_WATCHDOG_MS the running animation
+ * jumps to its end state. Only programmatic runs (a finger swipe always gets
+ * its frames while the finger is down).
+ */
+function armWatchdog(s, decision) {
+  if (!s.programmatic || !anim) return;
+  const run = anim;
+  run.watchdog = setTimeout(() => {
+    if (anim !== run || session !== s || s.finishing) return;
+    if (anim.raf) cancelAnimationFrame(anim.raf);
+    anim = null;
+    // "cancel" = the screen rests on top (a push that landed, a swipe that sprang back).
+    renderFrame(s, decision === "complete" ? s.width : 0);
+    finish(s, decision);
+  }, NAV_WATCHDOG_MS);
 }
 
 function scheduleFrame(x) {
@@ -560,12 +605,13 @@ function finish(s, decision) {
     // Commit the back navigation now so the previous screen is in its final
     // state before our layers are removed (no slide-out/slide-in flicker).
     flushSync(() => {
-      props.onBack?.({ source: "edge-swipe" });
+      props.onBack?.({ source: s.programmatic ? "nav-button" : "edge-swipe" });
     });
   } catch (error) {
     console.error("[swipe-back] back handler failed", error);
   }
   whenSettled(s, () => {
+    if (s.tornDown) return;
     if (session === s) session = null;
     if (props.persistUntilUnmount) {
       // The surface plays an exit animation (AnimatePresence), keep it hidden until it unmounts.
@@ -592,6 +638,8 @@ function finish(s, decision) {
 function commitFeedback(s, decision) {
   if (decision !== "complete" || s.committed) return;
   s.committed = true;
+  // A tap on ‹ / a push plays the same motion without a tap on the hand (owner: no haptics).
+  if (s.programmatic) return;
   hapticLight();
 }
 
@@ -611,6 +659,7 @@ function settle(s, decision, velocity) {
       else anim.raf = requestAnimationFrame(tick);
     };
     anim = { kind: decision, raf: requestAnimationFrame(tick) };
+    armWatchdog(s, decision);
     return;
   }
   // The finger's release velocity is handed to a critically damped spring
@@ -619,10 +668,11 @@ function settle(s, decision, velocity) {
     from: s.x,
     to: target,
     velocity,
-    response: decision === "complete" ? SPRING_COMPLETE_MS : SPRING_CANCEL_MS,
+    response: decision === "complete" ? (s.programmatic ? NAV_SPRING.response : SPRING_COMPLETE_MS) : SPRING_CANCEL_MS,
     dampingRatio: 1,
     min: 0,
     max: s.width,
+    ...(s.programmatic ? NAV_REST : null),
   });
   let last = performance.now();
   const tick = (now) => {
@@ -633,6 +683,7 @@ function settle(s, decision, velocity) {
     else anim.raf = requestAnimationFrame(tick);
   };
   anim = { kind: decision, spring, raf: requestAnimationFrame(tick) };
+  armWatchdog(s, decision);
 }
 
 function findTouch(list, id) {
@@ -656,6 +707,9 @@ function onTouchStart(event) {
   // Interruptible: a finger landing while the page is still settling catches it.
   if (session && anim && !session.finishing) {
     stopAnim();
+    // A finger that catches a ‹ / push animation turns it into a normal swipe.
+    session.programmatic = false;
+    session.kind = null;
     machine.grab({
       x: touch.clientX,
       y: touch.clientY,
@@ -838,6 +892,131 @@ function dropEntry(entry) {
   syncListeners();
 }
 
+/* ──────────────── programmatic push / pop (‹ button, opening a screen) ──────────────── */
+
+/**
+ * Push / pop transitions run outside touch devices too (the Android app, a
+ * phone browser): only desktop shells are left out. The touch listeners keep
+ * their own, stricter gate (swipeBackSupported).
+ */
+export function navTransitionsSupported() {
+  if (typeof window === "undefined" || typeof document === "undefined") return false;
+  if (isDesktopShell()) return false;
+  if (/Electron/i.test(navigator.userAgent || "")) return false;
+  return true;
+}
+
+function entryReady(entry) {
+  if (!entry || !navTransitionsSupported()) return false;
+  const props = entry.props.current;
+  return Boolean(props.enabled) && props.animate !== false && typeof props.onBack === "function";
+}
+
+/**
+ * ‹ tapped: the same motion as a finger swipe released at the left edge with
+ * no velocity (critically damped spring, ~0.35 s), then the screen's own back
+ * handler in the commit frame, so the outgoing screen stays mounted and
+ * untouched until it is off screen. Returns false when it did not animate
+ * (the caller then goes back at once).
+ */
+function playBack(entry) {
+  if (!entryReady(entry)) return false;
+  if (session) {
+    if (session.entry !== entry) return false;
+    // Already on its way back, or a finger owns the page.
+    if (session.finishing || machine.state.phase === PHASE.DRAGGING) return true;
+    // A push still settling: reverse from where it is, keeping its momentum.
+    const velocity = anim?.spring?.velocity || 0;
+    session.programmatic = true;
+    session.kind = "pop";
+    settle(session, "complete", velocity);
+    return true;
+  }
+  const surface = entrySurface(entry);
+  if (!surface || !isVisible(surface)) return false;
+  // Something open on top (sheet, menu) closes first, as with the swipe.
+  if (findBlockingOverlay(surface)) return false;
+  const s = beginSession(entry, surface, null);
+  if (!s) return false;
+  s.programmatic = true;
+  s.kind = "pop";
+  session = s;
+  renderFrame(s, 0);
+  settle(s, "complete", 0);
+  return true;
+}
+
+/**
+ * A screen just came on top of its previous screen (conversation opened from
+ * the list, settings section opened from the menu): slide it in from the
+ * right while the previous screen moves 30% left and dims. Call from a layout
+ * effect of the commit that shows it, so its first painted frame is already
+ * off to the right. Any finger can catch it mid-way (interruptible).
+ */
+function playPush(entry) {
+  if (!entryReady(entry)) return false;
+  if (session) {
+    // A back navigation of this screen that has landed but not settled yet
+    // (the next chat opened in the same frame): end it now and push.
+    if (session.entry !== entry || !session.finishing || entry.props.current.persistUntilUnmount) return false;
+    const done = session;
+    session = null;
+    teardown(done);
+  }
+  const surface = entrySurface(entry);
+  if (!surface || !isVisible(surface)) return false;
+  const s = beginSession(entry, surface, null);
+  if (!s) return false;
+  s.programmatic = true;
+  s.kind = "push";
+  session = s;
+  renderFrame(s, s.width);
+  stopAnim();
+  if (s.reduceMotion) {
+    const start = performance.now();
+    const tick = (now) => {
+      const t = clamp((now - start) / NAV_FADE_MS, 0, 1);
+      renderFrame(s, s.width * (1 - easeOutCubic(t)));
+      if (t >= 1) finish(s, "cancel");
+      else anim.raf = requestAnimationFrame(tick);
+    };
+    anim = { kind: "push", raf: requestAnimationFrame(tick) };
+    armWatchdog(s, "cancel");
+    return true;
+  }
+  const spring = createSpring({
+    from: s.width,
+    to: 0,
+    velocity: 0,
+    response: NAV_SPRING.response,
+    dampingRatio: NAV_SPRING.dampingRatio,
+    min: 0,
+    max: s.width,
+    ...NAV_REST,
+  });
+  let last = performance.now();
+  const tick = (now) => {
+    const dt = now - last;
+    last = now;
+    renderFrame(s, spring.step(dt));
+    if (spring.done) finish(s, "cancel");
+    else anim.raf = requestAnimationFrame(tick);
+  };
+  anim = { kind: "push", spring, raf: requestAnimationFrame(tick) };
+  armWatchdog(s, "cancel");
+  return true;
+}
+
+/** Drops a running push / ‹ animation of this screen where it is (its content changed). */
+function cancelEntry(entry) {
+  if (!session || session.entry !== entry || session.finishing) return false;
+  if (machine.state.phase === PHASE.DRAGGING) return false;
+  stopAnim();
+  teardown(session);
+  session = null;
+  return true;
+}
+
 /* ───────────────────────── hook ───────────────────────── */
 
 export function useEdgeSwipeBack(props) {
@@ -865,6 +1044,18 @@ export function useEdgeSwipeBack(props) {
       session = null;
     }
   }, [enabled]);
+
+  // Controller for the screen's own buttons: back() animates its ‹ like a
+  // completed swipe, push() slides the screen in, cancel() drops either.
+  return useMemo(
+    () => ({
+      back: () => playBack(entryRef.current),
+      push: () => playPush(entryRef.current),
+      cancel: () => cancelEntry(entryRef.current),
+      isAnimating: () => Boolean(session && session.entry === entryRef.current),
+    }),
+    [],
+  );
 }
 
 /** Test hook: driver internals. */

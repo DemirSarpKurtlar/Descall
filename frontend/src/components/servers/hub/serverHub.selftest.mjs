@@ -284,8 +284,13 @@ t("create / join / rules / leave / delete / owner-leave sheets", () => {
 });
 t("long-press menus (23, 24) and the voice member menu (14)", () => {
   const rect = { x: 16, y: 120, width: 358, height: 64 };
-  const sm = R("ServerLongPressMenu", { rect, server: server(), unread: 3, online: 23, folders: [{ id: "f1", name: "Okul & Hobi" }], canInvite: true, onClose() {} });
-  has(sm, "Okundu olarak işaretle", "Sessize al", "1 saat · 8 saat · Süresiz", "Bildirimler", "İnsanları davet et", "Klasöre taşı", "Sunucu ayarları", "Sunucudan ayrıl");
+  // Dec 2026: same items as the desktop right-click menu (lib/serverContextMenu.js), per THIS server's permissions.
+  const sm = R("ServerLongPressMenu", { rect, server: server(), unread: 3, online: 23, folders: [{ id: "f1", name: "Okul & Hobi" }], onClose() {}, on: {} });
+  has(sm, "Okundu olarak işaretle", "Sunucuyu sessize al", "Bildirim ayarları", "Tüm mesajlar", "Davet et", "Sunucu ayarları", "Kanal oluştur",
+    "Kategori oluştur", "Sunucu profilim", "Klasöre taşı", "Sunucu ID&#x27;sini kopyala".replace("&#x27;", "'"), "Sunucudan ayrıl", "Sunucuyu sil");
+  const smMember = unent(R("ServerLongPressMenu", { rect, server: server({ isOwner: false, myPermissions: { flags: { VIEW_CHANNEL: true } } }), unread: 0, online: null, folders: [], onClose() {}, on: {} }));
+  has(smMember, "Okundu olarak işaretle", "Klasöre taşı", "Sunucu ID'sini kopyala", "Sunucudan ayrıl");
+  for (const gone of ["Davet et", "Sunucu ayarları", "Kanal oluştur", "Sunucu profilim", "Sunucuyu sil"]) assert.ok(!smMember.includes(gone), `member menu must not offer "${gone}"`);
   const fm = R("FolderLongPressMenu", { rect, folder: { id: "f1", name: "Okul & Hobi" }, count: 2, allMuted: false, anyUnread: true, onClose() {} });
   has(fm, "Yeniden adlandır", "Klasör rengi", "Tümünü okundu say", "Tümünü sessize al", "Klasörü dağıt", "Sunucular klasörsüz kalır", "Klasörü sil");
   for (const mode of ["phone", "tablet"]) {
