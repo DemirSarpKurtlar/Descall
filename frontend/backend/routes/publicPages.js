@@ -321,7 +321,8 @@ async function shownSlugs() {
 // the next event, the owner's pinned note. Plus three platform aggregates: people online
 // now, sign-ups today, today's top sign-up countries. No names, no messages.
 
-const LIVE_TTL_MS = 30 * 1000;
+// DB load (11 Dec 2026): 2 min, was 30 s (two users reads per rebuild).
+const LIVE_TTL_MS = 2 * 60 * 1000;
 const LIVE_SCAN = 40;
 let liveCache = null;
 
