@@ -109,7 +109,12 @@ async function cancelDeletionIfPending(userId) {
   return true;
 }
 
-async function anonymizeUser(userId) {
+/**
+ * @param {string} userId
+ * @param {{ log?: boolean }} [opts]  log: false skips the KVKK log (an abandoned passwordless
+ *   sign-up seconds old, routes/auth.js POST /register/abandon: never a privacy request)
+ */
+async function anonymizeUser(userId, opts = {}) {
   // Servers the user owns go to their highest-ranked active member first (server audit
   // M11: they stayed with an unreachable owner nobody could replace).
   await require("./serverMemberState").handOverOwnedServers(userId).catch((err) => {
@@ -179,7 +184,7 @@ async function anonymizeUser(userId) {
     /* columns / table not migrated yet */
   }
   // KVKK talepleri: the deletion request is completed and the log forgets the name.
-  privacyLog()?.noteDeletionCompleted({ userId, anonymizedUsername: patch.username });
+  if (opts?.log !== false) privacyLog()?.noteDeletionCompleted({ userId, anonymizedUsername: patch.username });
 }
 
 async function purgeDueAccounts() {

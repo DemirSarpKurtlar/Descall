@@ -6,11 +6,15 @@
    .dir-li     = Kullanıcılar row with its quick-action button
    Type sizes only from the --fs-* scale. */
 
+/* Tokens: the dossier kit, also where KVKK talepleri (.prq page and its portaled .prq-scrim
+   drawer) uses its .dsr-input fields. */
 .dsr,
 .dsr-page,
 .dsr-scrim,
 .dsr-menu,
-.dsr-toast {
+.dsr-toast,
+.prq,
+.prq-scrim {
   --dsr-t1: var(--adm-t1, rgba(255, 255, 255, 0.95));
   --dsr-t2: var(--adm-t2, rgba(235, 238, 255, 0.75));
   --dsr-t3: rgba(235, 238, 255, 0.55);
@@ -23,6 +27,12 @@
   --dsr-red: 242, 63, 67;
   --dsr-green: 52, 199, 123;
   --dsr-violet: 155, 93, 229;
+}
+.dsr,
+.dsr-page,
+.dsr-scrim,
+.dsr-menu,
+.dsr-toast {
   font-family: var(--gd-font, var(--g-font, Inter, system-ui, sans-serif));
   letter-spacing: -0.01em;
   -webkit-font-smoothing: antialiased;

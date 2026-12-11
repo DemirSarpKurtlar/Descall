@@ -61,6 +61,7 @@ const premiumBadges = require("../lib/premium/badges");
 const moderation = require("../lib/moderation");
 const banExperience = require("../lib/banExperience");
 const accountDeletion = require("../lib/accountDeletion");
+const passwordlessSignup = require("../lib/passwordlessSignup");
 const ageGate = require("../lib/ageGate");
 const appleAuth = require("../lib/appleAuth");
 const { socialSignupGate } = require("../lib/socialSignup");
@@ -872,6 +873,13 @@ router.post("/register", async (req, res) => {
     } catch (sessionErr) {
       console.warn("[AUTH] auto-login after register failed:", sessionErr?.message || sessionErr);
     }
+    // A passwordless account without its session could never get its passkey (nothing else
+    // signs it in): close it again instead of leaving an account nobody can open.
+    if (passwordless && !token) {
+      await accountDeletion.anonymizeUser(newUser.id, { log: false }).catch((err) => console.error("[AUTH] passwordless sign-up close:", err?.message || err));
+      noteSignupFailure(res, "session_failed");
+      return res.status(503).json(apiError("The account could not be opened. Try again."));
+    }
 
     return res.status(201).json({
       message: "User registered successfully.",
@@ -886,6 +894,66 @@ router.post("/register", async (req, res) => {
     });
   } catch (err) {
     return res.status(500).json({ error: "Internal server error." });
+  }
+});
+
+/**
+ * Passwordless sign-up whose passkey was cancelled or failed (lib/passwordlessSignup.js):
+ * the card's register session closes the account it just made, so no account without a
+ * way in remains. Only a brand-new (1 h) passwordless account with no password, passkey,
+ * Google or Apple link qualifies; anything else answers 409 with the reason
+ * ("has_passkey": the key was saved after all, the client keeps the account).
+ */
+router.post("/register/abandon", requireAuth, async (req, res) => {
+  try {
+    if (req.apiToken) return res.status(403).json(apiError("Not available with an API token.", null, { code: "api_token" }));
+    const ip = clientIp(req);
+    if (guard(res, `regabandon:ip:${ip}`, `regabandon:acct:${req.user.id}`, { max: 20 })) return;
+    recordFailure(`regabandon:ip:${ip}`, { max: 20 });
+    recordFailure(`regabandon:acct:${req.user.id}`, { max: 20 });
+    const deps = passwordlessSignup.defaultDeps();
+    const user = await passwordlessSignup.loadUser(req.user.id, deps);
+    const passkeys = user ? await passwordlessSignup.passkeyCount(user.id, deps) : null;
+    const verdict = passwordlessSignup.abandonVerdict(user, passkeys, Date.now());
+    if (verdict !== "ok") return res.status(409).json(apiError("This account can't be closed this way.", null, { code: `abandon_${verdict}`, status: verdict }));
+    // Sessions first (the list is cleared by the anonymize step), then the account itself:
+    // the username and the email are free again for the next try.
+    await dropSessions(req, user.id, null);
+    await accountDeletion.anonymizeUser(user.id, { log: false });
+    return res.json({ status: "closed" });
+  } catch (err) {
+    console.error("[AUTH] register/abandon:", err?.message || err);
+    return res.status(500).json(apiError("Internal server error."));
+  }
+});
+
+/**
+ * "Passkey ekle" step (components/auth/SignInMethodGate.jsx) for an account with no way in
+ * (lib/passwordlessSignup.js): its first password instead of a passkey. The session is the
+ * only credential such an account has, so it is the proof here (as it is for its first
+ * passkey, routes/passkeys.js); any account with a sign-in method gets 409.
+ */
+router.post("/signin-method/password", requireAuth, async (req, res) => {
+  try {
+    if (req.apiToken) return res.status(403).json(apiError("Not available with an API token.", null, { code: "api_token" }));
+    const ip = clientIp(req);
+    if (guard(res, `firstpw:ip:${ip}`, `firstpw:acct:${req.user.id}`, { max: 10 })) return;
+    recordFailure(`firstpw:ip:${ip}`, { max: 10 });
+    recordFailure(`firstpw:acct:${req.user.id}`, { max: 10 });
+    const state = await passwordlessSignup.signInMethodState(req.user.id);
+    if (!state.noWayIn) return res.status(409).json(apiError("This account already has a way to sign in.", null, { code: "has_sign_in" }));
+    const password = req.body?.password;
+    const check = await checkNewPassword(password);
+    if (check.error) return res.status(400).json({ error: check.error, code: check.code });
+    const password_hash = await bcrypt.hash(password, BCRYPT_ROUNDS);
+    const { data: updated, error } = await supabase.from("users").update({ password_hash }).eq("id", req.user.id).is("password_hash", null).select("id");
+    if (error) throw error;
+    if (!updated?.length) return res.status(409).json(apiError("This account already has a way to sign in.", null, { code: "has_sign_in" }));
+    await notifyAccountChange(state.user, "password", req).catch(() => {});
+    return res.json({ ok: true });
+  } catch (err) {
+    console.error("[AUTH] signin-method/password:", err?.message || err);
+    return res.status(500).json(apiError("Internal server error."));
   }
 });
 
@@ -1876,11 +1944,14 @@ router.get("/me", requireAuth, async (req, res) => {
       return res.status(401).json({ error: "This account is closed.", code: "account_closed" });
     }
 
-    const [equipped, premiumPlan, priv] = await Promise.all([
+    const [equipped, premiumPlan, priv, signIn] = await Promise.all([
       shop.getEquippedCosmeticsForUser(user.id).catch(() => ({})),
       premiumBadges.planOf(user.id).catch(() => null),
       // Settings v4 "Profil": own links, visibility and status timer (lib/profilePrivacy.js).
       require("../lib/profilePrivacy").get(user.id).catch(() => null),
+      // A passwordless account with no passkey (lib/passwordlessSignup.js): the app asks
+      // for one ("Passkey ekle", SignInMethodGate) before anything else.
+      passwordlessSignup.signInMethodState(user.id).catch(() => ({ noWayIn: false })),
     ]);
     return res.status(200).json({
       user: {
@@ -1914,6 +1985,7 @@ router.get("/me", requireAuth, async (req, res) => {
         equippedVoiceTile: equipped.voiceTile || null,
         equippedJoinSound: equipped.joinSound || null,
         descoinBalance: Number(user.descoin_balance) || 0,
+        ...(signIn?.noWayIn ? { needsSignInMethod: true } : {}),
       },
     });
   } catch (err) {

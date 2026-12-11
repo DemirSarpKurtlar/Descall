@@ -65,7 +65,8 @@ function notePasskeySuggestion(method) {
   }
 }
 import SeoHead from "./site/SeoHead";
-import { getMe, login, loginWithApple, loginWithGoogle, logout as logoutRequest, register, verify2faLogin } from "./api/auth";
+import { abandonPasswordlessSignup, getMe, login, loginWithApple, loginWithGoogle, logout as logoutRequest, register, verify2faLogin } from "./api/auth";
+import { PASSKEY_SIGNUP_CANCELLED, passkeySignupCancelledError, settleAbandonedSignup } from "./lib/passwordlessSignupFlow";
 import AppBootSkeleton from "./components/boot/AppBootSkeleton";
 import BootErrorScreen from "./components/boot/BootErrorScreen";
 import { checkBootSession } from "./lib/bootSessionCheck";
@@ -166,6 +167,7 @@ import { trackMessageEdit, resolveMessageEdited, resolveMessageEditFailed, cance
 import { GlassConfirmHost } from "./components/ui/GlassConfirm";
 import { isCapacitorNativeShell } from "./lib/entryShell";
 import BirthDateGate from "./components/auth/BirthDateGate";
+import SignInMethodGate from "./components/auth/SignInMethodGate";
 import { isChannelMuted } from "./lib/serverChannelMutes";
 import { listenForPushSubscriptionChange, subscribeWebPush, unsubscribeWebPushForLogout } from "./lib/webPushSubscription";
 import {
@@ -607,6 +609,11 @@ export default function App() {
   requestedRouteRef.current = requestedRoute;
   const publicFeatures = usePublicFeatures();
   const [authLoading, setAuthLoading] = useState(false);
+  // The sign-up card's last step runs with the new account's token already stored (the
+  // passkey of a passwordless account): keep the card on screen instead of the boot
+  // skeleton a stored token shows on the apps, or it unmounts mid-step (4.3.5 bug: the
+  // passwordless account opened without its passkey).
+  const [signupStepOpen, setSignupStepOpen] = useState(false);
   // Account / device ban shown full screen instead of a one-line login error (lib/banState.js).
   const [banState, setBanState] = useState(null);
   // { changeToken, username } after a temporary password (lib/forcedPasswordChange.js); the
@@ -3560,13 +3567,25 @@ export default function App() {
         ...payload,
         ...(invitedBy ? { invitedBy } : {}),
       });
+      // Passwordless: no account may stay without its passkey (lib/passwordlessSignupFlow.js).
+      let noWayIn = false;
       if (typeof beforeCommit === "function" && reg?.token) {
+        setSignupStepOpen(true);
         setToken(reg.token);
         setAuthLoading(false);
         try {
           await beforeCommit(reg);
-        } catch {
-          /* the account exists either way */
+        } catch (stepError) {
+          if (payload.passwordless) {
+            const outcome = await settleAbandonedSignup(reg.token, { abandon: abandonPasswordlessSignup });
+            if (outcome === "closed") {
+              clearToken();
+              throw passkeySignupCancelledError(stepError);
+            }
+            // "failed": it opens, and the "Passkey ekle" step asks for a way in first.
+            noWayIn = outcome === "failed";
+          }
+          /* password sign-up: saving the password to the device is optional */
         }
         setAuthLoading(true);
       }
@@ -3581,7 +3600,7 @@ export default function App() {
       if (reg?.token && reg?.user) {
         transportFallbackStepRef.current = 0;
         setToken(reg.token);
-        commitSessionUser(reg.user);
+        commitSessionUser(noWayIn ? { ...reg.user, needsSignInMethod: true } : reg.user);
         try {
           const { Funnel, identifyUser } = await import("./site/analytics");
           identifyUser(reg.user);
@@ -3620,11 +3639,14 @@ export default function App() {
       if (!payload.password) throw new Error("Registration succeeded but sign-in did not. Please log in.");
       await handleLogin({ username: payload.username, password: payload.password });
     } catch (error) {
+      // The passwordless sign-up ended without an account: the card says so itself.
+      if (error?.code === PASSKEY_SIGNUP_CANCELLED) throw error;
       // An access ban on the sign-up answers ACCESS_BANNED: the ban screen (with its
       // appeal form) instead of a one-line error, like sign-in.
       showAuthFailure(error);
       throw error;
     } finally {
+      setSignupStepOpen(false);
       setAuthLoading(false);
     }
   };
@@ -5757,7 +5779,7 @@ export default function App() {
     // replaced it (owner report Dec 2026, iPhone + Android). A token means a session check is
     // running (lib/bootSessionCheck.js: 401/403 clears the token and AuthView follows, a
     // network failure shows BootErrorScreen), so keep the boot skeleton until it answers.
-    if (getToken() && (isAuthenticatedAppPath(location.pathname) || nativeOrDesktop)) {
+    if (getToken() && !signupStepOpen && (isAuthenticatedAppPath(location.pathname) || nativeOrDesktop)) {
       return (
         <>
           <TitleBar />
@@ -6135,6 +6157,14 @@ export default function App() {
           me={me}
           onBirthDateSaved={(birthDate) => {
             if (me) commitSessionUser({ ...me, birthDate });
+          }}
+          onLogout={handleLogout}
+        />
+        {/* A passwordless account with no passkey (GET /auth/me needsSignInMethod): "Passkey ekle" first. */}
+        <SignInMethodGate
+          me={me}
+          onDone={() => {
+            if (me) commitSessionUser({ ...me, needsSignInMethod: false });
           }}
           onLogout={handleLogout}
         />

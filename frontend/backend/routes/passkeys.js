@@ -64,7 +64,7 @@ const { apiError, apiText } = require("../lib/apiError");
 const LOGIN_USER_COLS =
   "id, username, password_hash, avatar_url, display_name, bio, custom_status, banner_url, updated_at, auth_provider, email, email_confirmed_at, two_factor_enabled, is_admin, descoin_balance, birth_date, is_banned, ban_category, ban_reason, ban_message, banned_at, ban_expires_at";
 const BASIC_USER_COLS =
-  "id, username, display_name, email, email_confirmed_at, password_hash, two_factor_enabled, is_admin, reauthentication_token, reauthentication_sent_at";
+  "id, username, display_name, email, email_confirmed_at, password_hash, two_factor_enabled, is_admin, reauthentication_token, reauthentication_sent_at, deleted_at";
 
 const LIMITS = {
   // Every call stores a challenge row; generous for shared addresses (schools, carriers):
@@ -129,6 +129,11 @@ function defaultDeps() {
     async verifyTotp(userId, code) {
       const v = await require("../lib/twoFactorService").verifySecondFactor(userId, code, { allowRecovery: false });
       return Boolean(v?.ok);
+    },
+    // An account with no sign-in method at all (lib/passwordlessSignup.js): its session is
+    // the only credential, so it is the proof for the first passkey ("Passkey ekle").
+    async noSignInMethod(userId) {
+      return (await require("../lib/passwordlessSignup").signInMethodState(userId)).noWayIn === true;
     },
     async cancelDeletion(userId) {
       await require("../lib/accountDeletion").cancelDeletionIfPending(userId).catch(() => false);
@@ -520,9 +525,16 @@ function createPasskeyRouter(overrides = {}) {
     return Boolean(s && FRESH_METHODS.has(String(s.method || "")) && Number.isFinite(created) && now - created >= 0 && now - created < FRESH_SESSION_MS);
   }
 
+  /** No password, passkey, Google or Apple: nothing to re-authenticate with but the session. */
+  async function onlyTheSession(req) {
+    if (req.apiToken || typeof d().noSignInMethod !== "function") return false;
+    return (await d().noSignInMethod(req.user.id).catch(() => false)) === true;
+  }
+
   async function requireReauth(req, res) {
     if (reauthValid(req)) return true;
     if (await freshSignIn(req)) return true;
+    if (await onlyTheSession(req)) return true;
     res.status(428).json(apiError("Confirm it is you first.", null, { code: "REAUTH_REQUIRED" }));
     return false;
   }
@@ -1112,7 +1124,9 @@ function createPasskeyRouter(overrides = {}) {
       if (!h) return;
       if (!countCall(res, `pkreg:acct:${h.user_id}`, LIMITS.register)) return;
       const user = await d().loadBasicUser(h.user_id);
-      if (!user) return res.status(404).json(apiError("This link expired. Start again in the Descall app.", null, { code: "HANDOFF_EXPIRED" }));
+      // A closed account (e.g. a passwordless sign-up abandoned in the app while this
+      // browser tab still ran, routes/auth.js /register/abandon) gets no passkey.
+      if (!user || user.deleted_at) return res.status(404).json(apiError("This link expired. Start again in the Descall app.", null, { code: "HANDOFF_EXPIRED" }));
       const options = await d().service.registrationOptions({ user, sessionId: h.session_id || null, platform: h.platform, handoffId: h.id });
       noStore(res);
       return res.json(options);
@@ -1127,7 +1141,9 @@ function createPasskeyRouter(overrides = {}) {
       const h = await handoffFromBody(req, res, "register", { confirm: true });
       if (!h) return;
       const user = await d().loadBasicUser(h.user_id);
-      if (!user) return res.status(404).json(apiError("This link expired. Start again in the Descall app.", null, { code: "HANDOFF_EXPIRED" }));
+      // A closed account (e.g. a passwordless sign-up abandoned in the app while this
+      // browser tab still ran, routes/auth.js /register/abandon) gets no passkey.
+      if (!user || user.deleted_at) return res.status(404).json(apiError("This link expired. Start again in the Descall app.", null, { code: "HANDOFF_EXPIRED" }));
       const row = await d().service.verifyRegistration({
         user,
         sessionId: h.session_id || null,

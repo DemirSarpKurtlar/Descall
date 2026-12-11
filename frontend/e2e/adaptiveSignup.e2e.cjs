@@ -22,7 +22,11 @@
  * A lookup the server does not answer: after about 8 s the card moves on (an email and a new
  *   looking name to the sign-up, a name only an old account can have to sign-in); the
  *   spinner never stays.
- * Phone (iPhone 393 x 852): the four states of the draft's phone row.
+ * Phone (iPhone 393 x 852): the four states of the draft's phone row; on the sign-up the
+ *   submit row never covers the terms note (no sticky band, 34px home-indicator inset).
+ * Passwordless sign-up on the real host (Chrome virtual authenticator): the passkey step has
+ *   no skip; Cancel closes the new account (POST /auth/register/abandon) and the card goes
+ *   back to the form; creating the key opens the app.
  * Web site (/register): the same card in the sign-up modal.
  * Admin: Kayıt İstatistikleri shows the card's Ölçüm (aggregated by the real backend code).
  * Light theme shots for the desktop card.
@@ -126,6 +130,8 @@ async function main() {
   const ranges = [];
   const events = [];
   const logins = [];
+  const pkCalls = [];
+  const abandons = [];
 
   async function routeApi(ctx, { admin = false, hostDocs = false } = {}) {
     await ctx.route('**/*', async (r) => {
@@ -194,6 +200,29 @@ async function main() {
       if (/\/auth\/password\/forgot$/.test(p)) return json(200, { status: 'sent', message: 'We sent a 6-digit code to your email.', emailHint: 'e***@outlook.com' });
       if (/\/auth\/passkeys\/config$/.test(p)) return json(200, { enabled: true, rpId: '127.0.0.1', android: false });
       if (/\/auth\/passkeys\/auth\/options$/.test(p)) return json(503, { error: 'off in e2e' });
+      // Passwordless sign-up: the passkey step (a Chrome virtual authenticator answers the
+      // ceremony) and the "no key, no account" close.
+      if (/\/auth\/passkeys\/register\/options$/.test(p)) {
+        pkCalls.push('options');
+        return json(200, {
+          challenge: crypto.randomBytes(32).toString('base64url'),
+          rp: { id: 'descall.com', name: 'Descall' },
+          user: { id: crypto.randomBytes(16).toString('base64url'), name: 'sifresiz', displayName: 'sifresiz' },
+          pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+          authenticatorSelection: { residentKey: 'required', userVerification: 'required' },
+          attestation: 'none',
+          timeout: 60000,
+          excludeCredentials: [],
+        });
+      }
+      if (/\/auth\/passkeys\/register\/verify$/.test(p)) {
+        pkCalls.push('verify');
+        return json(201, { passkey: { id: 'pk-e2e', name: 'E2E' } });
+      }
+      if (/\/auth\/register\/abandon$/.test(p)) {
+        abandons.push(req.headers().authorization || '');
+        return json(200, { status: 'closed' });
+      }
       if (/\/api\/analytics\/collect$/.test(p)) {
         try { events.push(JSON.parse(req.postData() || '{}')); } catch { /* ignore */ }
         return r.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*' }, body: '' });
@@ -610,10 +639,33 @@ async function main() {
       ];
       for (let i = 0; i < states.length; i++) {
         const { ctx, page, errors } = await newPage(vp, { mobile: true });
+        // The iPhone's home-indicator inset (34px), where this Chromium can emulate it: the
+        // old sticky submit row slid up by it over the terms note with a dark band.
+        if (i === 1) {
+          const cdp = await ctx.newCDPSession(page).catch(() => null);
+          await cdp?.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, topMax: 59, bottom: 34, bottomMax: 34 } }).catch(() => {});
+        }
         await page.goto(`${base}/login?gd=1`, { waitUntil: 'load' });
         await page.locator('.asu-card').waitFor({ timeout: 20000 });
         check(await page.locator('.asu-page.is-phone').count(), `phone ${i + 1}: phone layout`);
         await states[i](page);
+        if (i === 1) {
+          // "Descall'da uygunsuz içeriğe ... sıfır tolerans vardır." is never covered: the
+          // submit row starts below it and paints nothing of its own over the card.
+          await page.locator('.asu-card .legal-consent-note').scrollIntoViewIfNeeded();
+          const band = await page.evaluate(() => {
+            const note = document.querySelector('.asu-card .legal-consent-note');
+            const row = document.querySelector('.asu-card .asu-sticky');
+            if (!note || !row) return null;
+            const cs = getComputedStyle(row);
+            return { noteBottom: note.getBoundingClientRect().bottom, rowTop: row.getBoundingClientRect().top, position: cs.position, bg: cs.backgroundImage, color: cs.backgroundColor };
+          });
+          check(Boolean(band), 'phone 2: terms note and submit row rendered');
+          if (band) {
+            check(band.rowTop >= band.noteBottom, `phone 2: the submit row does not cover the terms note (note bottom ${band.noteBottom}, row top ${band.rowTop})`);
+            check(band.position !== 'sticky' && band.bg === 'none' && /rgba\(0, 0, 0, 0\)|transparent/.test(band.color), `phone 2: no band behind the submit button (${band.position} ${band.bg} ${band.color})`);
+          }
+        }
         // Draft B: typing in the first field and the sign-up use the compact top bar; the
         // sign-in step keeps the head ("Tekrar hoş geldin") over the card.
         if (i < 3) check(await page.locator('.asu-ptop').isVisible(), `phone ${i + 1}: compact top bar`);
@@ -762,6 +814,62 @@ async function main() {
         }
       }
       if (errors.length) fails.push(`${where} on ${HOST}: page errors ${errors.join(' | ')}`);
+      await ctx.close();
+    }
+
+    // ---------------- passwordless sign-up: no passkey, no account ----------------
+    // The owner's report (4.3.5): "Face ID ile şifresiz hesap aç" signed straight in without
+    // a passkey. Now the account opens only with its key; Cancel closes it again and the card
+    // goes back to the form. A Chrome virtual authenticator stands in for Face ID.
+    for (const outcome of ['cancel', 'create']) {
+      const { ctx, page, errors } = await newPage({ width: 1440, height: 900 }, { onHost: true });
+      const cdp = await ctx.newCDPSession(page);
+      await cdp.send('WebAuthn.enable');
+      await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } });
+      await page.goto(`${HOST}/login?gd=1`, { waitUntil: 'load' });
+      await page.locator('.asu-card').waitFor({ timeout: 25000 });
+      const email = `sifresiz.${outcome}@gmail.com`;
+      await page.fill('#asu-identifier', email);
+      await page.click('button[type=submit]:has-text("Devam")');
+      await page.locator('.asu-card[data-step="register"]').waitFor({ timeout: 10000 });
+      await page.locator('[data-testid="asu-ideas"] .asu-chip').first().click();
+      await pickBirth(page, '14', 'Mart', '2006');
+      await page.locator('label[for="asu-terms"]').click({ position: { x: 4, y: 6 } }).catch(() => page.check('#asu-terms'));
+      if (!(await page.isChecked('#asu-terms'))) await page.check('#asu-terms', { force: true });
+      const instead = page.locator('button:has-text("Şifre yerine")');
+      const offered = await instead.waitFor({ timeout: 8000 }).then(() => true, () => false);
+      check(offered, `passwordless ${outcome}: "Şifre yerine ... kullan" is offered on the real host`);
+      if (!offered) { await ctx.close(); continue; }
+      await instead.click();
+      const regsBefore = registers.length;
+      const abandonsBefore = abandons.length;
+      await page.locator('.asu-bp button:has-text("ile şifresiz hesap aç")').click();
+      const stepShown = await page.locator('.asu-card[data-step="passkey"]').waitFor({ timeout: 10000 }).then(() => true, () => false);
+      check(stepShown, `passwordless ${outcome}: the passkey step shows`);
+      check(registers.length === regsBefore + 1 && registers[registers.length - 1]?.passwordless === true, `passwordless ${outcome}: the passwordless sign-up was sent`);
+      if (!stepShown) { await ctx.close(); continue; }
+      check(!(await page.locator('.asu-card button:has-text("Şimdilik geç")').count()), `passwordless ${outcome}: no "Şimdilik geç" (skip) on the passkey step`);
+      await page.waitForTimeout(300);
+      if (outcome === 'cancel') {
+        await shot(page, 'passwordless-1-passkey-step.jpg');
+        await page.click('[data-testid="asu-pk-cancel"]');
+        const back = await page.locator('.asu-card[data-step="register"]').waitFor({ timeout: 10000 }).then(() => true, () => false);
+        check(back, 'passwordless cancel: back to the sign-up form');
+        check(abandons.length === abandonsBefore + 1 && /^Bearer e2e\.fake\.token$/.test(abandons[abandons.length - 1]), `passwordless cancel: the new account was closed with its own session (${abandons.length - abandonsBefore})`);
+        check(/hesap açılmadı/i.test(await page.locator('.asu-card').innerText().catch(() => '')), 'passwordless cancel: the form says no account was opened');
+        check(!(await page.evaluate(() => localStorage.getItem('descall_token'))), 'passwordless cancel: no session is kept');
+        await page.waitForTimeout(300);
+        await shot(page, 'passwordless-2-cancelled.jpg');
+      } else {
+        await page.click('.asu-card[data-step="passkey"] button.asu-btn.is-prim');
+        const left = await page.locator('.asu-card').waitFor({ state: 'detached', timeout: 15000 }).then(() => true, () => false);
+        check(pkCalls.includes('verify'), `passwordless create: the key was registered (${pkCalls.join(',')})`);
+        check(left, 'passwordless create: the app opens once the key exists');
+        check(abandons.length === abandonsBefore, 'passwordless create: nothing was closed');
+        check(Boolean(await page.evaluate(() => localStorage.getItem('descall_token'))), 'passwordless create: the session is kept');
+      }
+      // (The app shell behind a mocked backend after "create" is not this test's subject.)
+      if (outcome === 'cancel' && errors.length) fails.push(`passwordless ${outcome}: page errors ${errors.join(' | ')}`);
       await ctx.close();
     }
 

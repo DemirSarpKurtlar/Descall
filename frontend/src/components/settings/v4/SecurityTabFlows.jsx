@@ -331,6 +331,7 @@ export function UnlinkDialog({ provider, open, onClose, onDone, sec, me, t }) {
       confirmLabel={busy ? t("Please wait...") : t("s4acc.sec.unlink")}
       cancelLabel={t("Cancel")}
       danger
+      className="s4s-vars"
       busy={busy}
       error={error}
       confirmDisabled={!step.ready}

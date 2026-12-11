@@ -1189,4 +1189,8 @@ export const API_TR = {
   "Use your own settings for your account.": "Kendi hesabın için kendi ayarlarını kullan.",
   "Could not save the changes.": "Değişiklikler kaydedilemedi.",
   "Could not set the temporary password.": "Geçici şifre oluşturulamadı.",
+  "The account could not be opened. Try again.": "Hesap açılamadı. Tekrar dene.",
+  "Not available with an API token.": "API token ile kullanılamaz.",
+  "This account can't be closed this way.": "Bu hesap bu şekilde kapatılamaz.",
+  "This account already has a way to sign in.": "Bu hesabın zaten bir giriş yolu var.",
 };

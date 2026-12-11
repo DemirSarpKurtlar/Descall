@@ -459,4 +459,8 @@ export const API_RU = {
   "Use your own settings for your account.": "Для своего аккаунта используйте свои настройки.",
   "Could not save the changes.": "Не удалось сохранить изменения.",
   "Could not set the temporary password.": "Не удалось создать временный пароль.",
+  "The account could not be opened. Try again.": "Не удалось открыть аккаунт. Попробуйте снова.",
+  "Not available with an API token.": "Недоступно с API-токеном.",
+  "This account can't be closed this way.": "Этот аккаунт нельзя закрыть таким способом.",
+  "This account already has a way to sign in.": "У этого аккаунта уже есть способ входа.",
 };

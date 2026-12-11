@@ -459,4 +459,8 @@ export const API_FR = {
   "Use your own settings for your account.": "Utilise tes propres paramètres pour ton compte.",
   "Could not save the changes.": "Impossible d'enregistrer les modifications.",
   "Could not set the temporary password.": "Impossible de créer le mot de passe temporaire.",
+  "The account could not be opened. Try again.": "Le compte n'a pas pu être ouvert. Réessaie.",
+  "Not available with an API token.": "Indisponible avec un jeton d'API.",
+  "This account can't be closed this way.": "Ce compte ne peut pas être fermé de cette façon.",
+  "This account already has a way to sign in.": "Ce compte a déjà un moyen de connexion.",
 };
