@@ -78,7 +78,10 @@ const CSS = `
     background:linear-gradient(160deg, rgba(var(--ov-brand), 1), rgba(var(--ov-brand), .55));
     box-shadow:inset 0 0 0 .5px rgba(255,255,255,.22), 0 1px 3px rgba(0,0,0,.35);
   }
-  .av img { width:100%; height:100%; border-radius:50%; object-fit:cover; display:block; }
+  /* Absolute, so the photo always fills the 34px circle. In flow it was a grid
+     item next to #avInit: height:100% of an auto row fell back to the
+     picture's own aspect, so a portrait photo drew 34x45 past the circle. */
+  .av img { position:absolute; inset:0; width:100%; height:100%; border-radius:50%; object-fit:cover; display:block; }
   .av img[hidden] { display:none; }
   .av .dot {
     position:absolute; right:-1px; bottom:-1px; width:11px; height:11px; border-radius:50%;
