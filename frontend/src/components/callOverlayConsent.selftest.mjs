@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { inertOutside } from "../hooks/useModalFocus.js";
+import { inertOutside } from "../lib/inertOutside.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const src = readFileSync(join(here, "CallOverlay.jsx"), "utf8");
