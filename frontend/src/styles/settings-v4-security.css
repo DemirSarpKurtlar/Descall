@@ -4,7 +4,13 @@
    Layout follows the pane width (container queries), so it works from the phone detail page
    (375 px) to the widest desktop settings window. */
 
-.s4s-root {
+/* The kit's tokens. Dialogs portal to document.body, outside .s4s-root, so
+   .s4s-modal (Modal card) and .s4s-vars (GlassConfirm card) carry them too:
+   without them the "Apple bağla" İptal / Devam buttons lost their radius and
+   border colour and rendered as square boxes (owner report, Dec 2026). */
+.s4s-root,
+.s4s-modal,
+.s4s-vars {
   --s4-brand-rgb: var(--g-brand-rgb, 88, 122, 245);
   --s4-brand: rgb(var(--s4-brand-rgb));
   --s4-brand-hi: #93a8ff;
@@ -29,6 +35,8 @@
   --s4-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.055), 0 12px 32px -14px rgba(0, 0, 0, 0.5);
   --s4-r-card: 16px;
   --s4-r-btn: 10px;
+}
+.s4s-root {
   container-type: inline-size;
   container-name: s4;
   display: flex;
@@ -38,7 +46,7 @@
   min-width: 0;
   padding-bottom: 24px;
 }
-html[data-theme="light"] .s4s-root {
+html[data-theme="light"] :is(.s4s-root, .s4s-modal, .s4s-vars) {
   --s4-brand-hi: #3f5fe0;
   --s4-card: rgba(255, 255, 255, 0.95);
   --s4-card-2: rgba(246, 248, 255, 0.97);
@@ -60,25 +68,25 @@ html[data-theme="light"] .s4s-root {
   --s4-chip-ink: #2c47c4;
   --s4-shadow: 0 0 0 0.5px rgba(15, 20, 45, 0.06), 0 8px 24px rgba(20, 30, 60, 0.08);
 }
-html.a11y-solid .s4s-root,
-html.gd-lite .s4s-root {
+html.a11y-solid :is(.s4s-root, .s4s-modal, .s4s-vars),
+html.gd-lite :is(.s4s-root, .s4s-modal, .s4s-vars) {
   --s4-card: #171a2e;
   --s4-card-2: #1d213a;
   --s4-well: #0f1122;
 }
-html.a11y-solid[data-theme="light"] .s4s-root,
-html.gd-lite[data-theme="light"] .s4s-root {
+html.a11y-solid[data-theme="light"] :is(.s4s-root, .s4s-modal, .s4s-vars),
+html.gd-lite[data-theme="light"] :is(.s4s-root, .s4s-modal, .s4s-vars) {
   --s4-card: #ffffff;
   --s4-card-2: #f6f8ff;
   --s4-well: #eef1fa;
 }
 @media (prefers-reduced-transparency: reduce) {
-  .s4s-root { --s4-card: #171a2e; --s4-card-2: #1d213a; --s4-well: #0f1122; }
-  html[data-theme="light"] .s4s-root { --s4-card: #ffffff; --s4-card-2: #f6f8ff; --s4-well: #eef1fa; }
+  :is(.s4s-root, .s4s-modal, .s4s-vars) { --s4-card: #171a2e; --s4-card-2: #1d213a; --s4-well: #0f1122; }
+  html[data-theme="light"] :is(.s4s-root, .s4s-modal, .s4s-vars) { --s4-card: #ffffff; --s4-card-2: #f6f8ff; --s4-well: #eef1fa; }
 }
 @media (prefers-contrast: more) {
-  .s4s-root { --s4-hair: rgba(255, 255, 255, 0.3); --s4-hair-2: rgba(255, 255, 255, 0.45); --s4-t3: rgba(235, 238, 255, 0.85); }
-  html[data-theme="light"] .s4s-root { --s4-hair: rgba(0, 0, 0, 0.35); --s4-hair-2: rgba(0, 0, 0, 0.5); --s4-t3: #3a3f55; }
+  :is(.s4s-root, .s4s-modal, .s4s-vars) { --s4-hair: rgba(255, 255, 255, 0.3); --s4-hair-2: rgba(255, 255, 255, 0.45); --s4-t3: rgba(235, 238, 255, 0.85); }
+  html[data-theme="light"] :is(.s4s-root, .s4s-modal, .s4s-vars) { --s4-hair: rgba(0, 0, 0, 0.35); --s4-hair-2: rgba(0, 0, 0, 0.5); --s4-t3: #3a3f55; }
 }
 
 .s4s-lead { margin: -6px 0 0; color: var(--s4-t2); font-size: var(--fs-15); line-height: 1.45; }
@@ -217,7 +225,7 @@ html.gd-lite[data-theme="light"] .s4s-root {
   min-height: 32px;
 }
 .s4s-lnk:disabled { opacity: 0.5; }
-.s4s-root :is(button, a, input, [tabindex]):focus-visible { outline: 2px solid var(--s4-brand-hi); outline-offset: 2px; }
+:is(.s4s-root, .s4s-modal, .s4s-vars) :is(button, a, input, [tabindex]):focus-visible { outline: 2px solid var(--s4-brand-hi); outline-offset: 2px; }
 
 /* pills */
 .s4s-pill {

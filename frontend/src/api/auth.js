@@ -55,6 +55,27 @@ export function register(payload) {
   );
 }
 
+/**
+ * Passwordless sign-up whose passkey was cancelled or failed: the new account's own session
+ * closes it (backend lib/passwordlessSignup.js). 409 { code: "abandon_has_passkey" }: the key
+ * was saved after all and the account stays.
+ */
+export function abandonPasswordlessSignup(token) {
+  return httpRequest("/auth/register/abandon", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+}
+
+/** "Passkey ekle" step: the first password of an account with no way to sign in. */
+export function setFirstPassword(token, password) {
+  return httpRequest("/auth/signin-method/password", {
+    method: "POST",
+    headers: { ...langHeaders(), Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ password }),
+  });
+}
+
 /** Sign-in: the human check only when the server asks (after wrong passwords). */
 export function login(payload) {
   return runWithHumanCheck(

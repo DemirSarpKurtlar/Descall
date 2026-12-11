@@ -74,7 +74,8 @@ button.s3-row:focus-visible { outline: 2px solid var(--s3-link); outline-offset:
 .s3-tg.on { background: var(--brand, #587af5); }
 /* Knob slides on the compositor (motion phase 3: transform, never left). */
 .s3-tg.on::after { transform: translateX(20px); }
-.s3-tg:focus-visible { outline: 2px solid var(--s3-link); outline-offset: 2px; }
+/* S3Toggle is also used outside .s3 (server invite modal, server menu): the ring keeps a colour. */
+.s3-tg:focus-visible { outline: 2px solid var(--s3-link, var(--g-brand-hi, #8fa6ff)); outline-offset: 2px; }
 .s3-av { border-radius: 50%; flex: none; background-size: cover; background-position: center; display: inline-block; }
 .s3-av-letter { display: inline-grid; place-items: center; color: #fff; font-weight: 600; line-height: 1; }
 

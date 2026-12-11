@@ -2,7 +2,13 @@
    üst çubuğu + tam ekran menü, Electron ayrı penceresi. Aynı koyu buzlu cam
    dili (admin-liquid.css) ve uygulama tokenları (--r-*, --g-brand-rgb). */
 
-.adm {
+/* The admin tokens. Also on the panel's drawers that portal to <body> (outside .adm):
+   KVKK talepleri (.prq-scrim), the notification bell (.anf-scrim) and Hata kayıtları
+   (.aer-scrim); without them their chips, icon buttons and rings had no colour. */
+.adm,
+.prq-scrim,
+.anf-scrim,
+.aer-scrim {
   --adm-brand: var(--g-brand-rgb, 88, 122, 246);
   --adm-t1: rgba(255, 255, 255, 0.96);
   --adm-t2: rgba(235, 238, 255, 0.72);
@@ -15,6 +21,8 @@
   --adm-ok: #6fe0a3;
   --adm-warn: #ffc773;
   --adm-bad: #ff9a9c;
+}
+.adm {
   position: relative;
   display: flex;
   flex-direction: column;
