@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { createZoomPhysics, wheelPixels, clampZoom, previewScale, MIN_ZOOM, MAX_ZOOM, maxZoomForWindow } from "./smoothZoom.js";
+import { createZoomPhysics, wheelPixels, clampZoom, previewScale, MIN_ZOOM, MAX_ZOOM, maxZoomForWindow, effectiveZoom, FIT_CSS_WIDTH, FIT_MIN_ZOOM } from "./smoothZoom.js";
 
 const run = (p, seconds) => { let z = p.zoom; for (let t = 0; t < seconds; t += 1 / 60) z = p.step(1 / 60); return z; };
 
@@ -57,6 +57,23 @@ assert.equal(maxZoomForWindow({ dipWidth: 1280, dipHeight: 800 }), 1.33);
 assert.equal(maxZoomForWindow({ dipWidth: 3840, dipHeight: 2160 }), MAX_ZOOM);
 assert.equal(maxZoomForWindow({ dipWidth: 800, dipHeight: 500 }), 1, "never below 100 %");
 assert.equal(maxZoomForWindow({}), MAX_ZOOM);
+// Narrow windows (portrait monitor, owner Dec 2026): zoom out so the page keeps the desktop layout.
+assert.equal(maxZoomForWindow({ dipWidth: 720, dipHeight: 900 }), 0.9, "1080 px portrait at 150 %: 720 DIP -> 90 %");
+assert.equal(720 / 0.9, FIT_CSS_WIDTH, "which keeps 800 CSS px");
+assert.ok(720 / maxZoomForWindow({ dipWidth: 720, dipHeight: 900 }) > 768, "never the phone layout (<= 768 CSS px)");
+assert.equal(maxZoomForWindow({ dipWidth: 640, dipHeight: 1000 }), 0.8);
+assert.equal(maxZoomForWindow({ dipWidth: 400, dipHeight: 1000 }), FIT_MIN_ZOOM, "floor");
+assert.equal(maxZoomForWindow({ dipWidth: 864, dipHeight: 740 }), 1, "864 DIP (125 %) keeps 100 %");
+assert.equal(effectiveZoom(1, maxZoomForWindow({ dipWidth: 1080, dipHeight: 930 })), 1, "1080 DIP portrait keeps 100 %");
+// What is shown = the user's zoom lowered to the ceiling; the user's own zoom is kept.
+assert.equal(effectiveZoom(1, 0.9), 0.9);
+assert.equal(effectiveZoom(1.2, 1.33), 1.2);
+assert.equal(effectiveZoom(0.8, 0.9), 0.8, "a smaller own zoom stays");
+assert.equal(effectiveZoom(undefined, 2), 1);
+// Only the user's own changes are stored; the window fitting itself never is.
+const src = (await import("node:fs")).readFileSync(new URL("./smoothZoom.js", import.meta.url), "utf8");
+assert.match(src, /if \(userMotion\) \{[\s\S]{0,120}preferred = physics\.zoom;[\s\S]{0,120}store\(preferred\)/, "store only after a user zoom");
+assert.match(src, /effectiveZoom\(preferred, ceiling\)/, "a wider window eases back to the user's zoom");
 {
   const p = createZoomPhysics(1.2);
   p.setMax(1.33);

@@ -130,5 +130,8 @@ assert.match(html, /\.btn\.is-locked \{/);
 assert.equal(/\.card \{[^}]*-webkit-app-region:drag/.test(html), false, "card is not a drag region");
 assert.match(html, /\.head \{[^}]*-webkit-app-region:drag/, "only the header drags the window");
 assert.equal(/\.actions \{[^}]*-webkit-app-region:drag/.test(html), false);
+// The avatar photo sits absolute over the whole circle: as a grid item next to
+// #avInit a portrait photo drew 34x45 past the 34px circle (owner report).
+assert.match(html, /\.av img \{[^}]*position:absolute;[^}]*inset:0;[^}]*object-fit:cover/, "avatar photo fills the circle at any aspect");
 
 console.log("overlayHtml selftest ok");
