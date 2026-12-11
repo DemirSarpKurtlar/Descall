@@ -374,8 +374,10 @@ async function inventoryChecks(page, r, check, base, boot0) {
   check(looks === 1, `inventory: Uygula sends one request (${looks})`);
   const eqAfter = await page.evaluate(() => document.querySelector('.s2-iv-card.is-eq')?.dataset.item || null);
   check(eqAfter && eqAfter !== eqBefore, 'inventory: the applied item is worn now');
-  const toast = await page.evaluate(() => document.querySelector('.s2-toast')?.textContent || '');
-  check(/uygulandı|kuşanıldı/i.test(toast), `inventory: toast after applying (${toast.slice(0, 40)})`);
+  // Toasts stack: read them all, since a timed one (e.g. "Gece pazarı 10 dakika içinde kapanıyor",
+  // shown by the wall clock) can sit above the apply toast.
+  const toast = await page.evaluate(() => [...document.querySelectorAll('.s2-toast')].map((n) => n.textContent || '').join(' | '));
+  check(/uygulandı|kuşanıldı/i.test(toast), `inventory: toast after applying (${toast.slice(0, 80)})`);
   // Equip history: the newest row is this change; "Geri dön" puts the old item back.
   await waitFor(page, 'history row', () => document.querySelectorAll('.s2-iv-hi:not(.is-live)').length > 0);
   requests = [];
