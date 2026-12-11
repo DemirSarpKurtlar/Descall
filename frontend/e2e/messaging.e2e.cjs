@@ -437,8 +437,14 @@ async function runDevice(browser, base, dev, opts = {}) {
       const el = [...document.querySelectorAll('[role="status"], [role="alert"], .toast, [class*="toast"]')].find((e) => /Tepki gönderilemedi/.test(e.textContent));
       return { ok: !!el };
     }, null, 7000).catch((e) => ({ ok: false, err: e.message }));
-    await sleep(200);
-    r = await reactionsOf(page, peerId);
+    // The rolled-back chip leaves with its exit animation (MessageReactions CHIP_OUT,
+    // 140 ms): on a busy runner it can still be in the DOM 200 ms later (PR #508 run,
+    // Dec 2026), so wait for it to go instead of reading once.
+    for (let i = 0; i < 20; i += 1) {
+      await sleep(100);
+      r = await reactionsOf(page, peerId);
+      if (r && !r.some((x) => x.startsWith('❤️'))) break;
+    }
     check(optimistic && optimistic.includes('❤️1*'), `optimistic chip shows before the ack (${JSON.stringify(optimistic)})`);
     check(t.ok, 'rejected reaction shows "Tepki gönderilemedi"');
     check(r && !r.some((x) => x.startsWith('❤️')), `rejected reaction rolls back (${JSON.stringify(r)})`);
@@ -689,6 +695,9 @@ async function runDevice(browser, base, dev, opts = {}) {
     check(pf.closeLeft, 'close on the left, ⋯ on the right');
     // The sheet follows the live viewport height (--vv-height), so a short keyboard-time
     // viewport iOS keeps after the keyboard closes can never leave it stopped mid-screen.
+    // useMobileKeyboard re-applies --vv-height up to 700 ms after a field loses focus
+    // (late iOS viewport restore), which would overwrite the value set below.
+    await sleep(800);
     const vvFit = await page.evaluate(async () => {
       const s = document.querySelector('[data-testid="profile-sheet"]');
       if (!s || !s.classList.contains('pfs-sheet')) return { skip: true };
