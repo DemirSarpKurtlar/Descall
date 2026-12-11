@@ -13,40 +13,9 @@ export function focusablesIn(root) {
   return Array.from(root.querySelectorAll(FOCUSABLE)).filter((el) => !el.closest("[inert]") && visible(el));
 }
 
-// The Electron title bar (window controls) stays usable over every modal.
-const KEEP = ".titlebar";
+import { inertOutside } from "../lib/inertOutside.js";
 
-/**
- * Makes everything outside `el` inert (each ancestor's siblings, up to <body>), so Tab and a
- * screen reader's virtual cursor stay in the modal. Returns a function that restores exactly
- * what it changed. Layers added to the page later (a nested sheet, a toast) are left alone,
- * and so is anything matching `keep`.
- */
-export function inertOutside(el, keep = KEEP) {
-  const doc = el?.ownerDocument;
-  if (!doc?.body || !doc.body.contains(el)) return () => {};
-  const changed = [];
-  const shield = (sib) => {
-    if (sib.inert || sib.tagName === "SCRIPT" || sib.tagName === "STYLE") return;
-    if (keep && sib.matches(keep)) return;
-    if (keep && sib.querySelector(keep)) {
-      for (const child of Array.from(sib.children)) shield(child);
-      return;
-    }
-    sib.inert = true;
-    changed.push(sib);
-  };
-  for (let node = el; node && node !== doc.body; node = node.parentElement) {
-    const parent = node.parentElement;
-    if (!parent) break;
-    for (const sib of Array.from(parent.children)) {
-      if (sib !== node) shield(sib);
-    }
-  }
-  return () => {
-    for (const sib of changed) sib.inert = false;
-  };
-}
+export { inertOutside };
 
 // Open modals, innermost last: only the top one wraps Tab.
 const stack = [];

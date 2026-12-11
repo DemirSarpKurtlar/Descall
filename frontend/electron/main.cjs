@@ -1,7 +1,7 @@
 const { setPendingDisplaySource, takePendingDisplaySource, buildDisplayMediaGrant, systemAudioPolicy } = require('./displayMediaGrant.cjs');
 const { app, BrowserWindow, ipcMain, dialog, shell, nativeImage, protocol, Menu, MenuItem, desktopCapturer, Tray, powerMonitor, session, screen, safeStorage, net, systemPreferences, nativeTheme, clipboard } = require('electron');
 const { pathToFileURL } = require('url');
-const { measureWindowOcclusion, fitBoundsToWorkArea } = require('./windowOcclusion.cjs');
+const { measureWindowOcclusion, fitBoundsToWorkArea, minimumSizeForWorkArea } = require('./windowOcclusion.cjs');
 const { showNotificationWindow, closeShownNotification, updateShownNotification } = require('./notificationWindow.cjs');
 const { describeNotification } = require('./notificationCard.cjs');
 const { registerProcessScannerIPC } = require('./processScanner.cjs');
@@ -1295,7 +1295,21 @@ function openMainApp() {
   updateSplash({ status: SPLASH_TEXT.starting, detail: '', busy: true, showProgress: false });
   createMainWindow();
   createTray();
+  watchDisplaysForMinimumSize();
   if (smokeBoot) runBootSmoke();
+}
+
+// A display added, removed, rescaled or rotated: the main window's minimum size follows.
+let displaysWatched = false;
+function watchDisplaysForMinimumSize() {
+  if (displaysWatched) return;
+  displaysWatched = true;
+  const refit = () => setTimeout(() => fitMinimumToDisplay(mainWindow), 250);
+  try {
+    screen.on('display-metrics-changed', refit);
+    screen.on('display-added', refit);
+    screen.on('display-removed', refit);
+  } catch (_) { /* no screen module */ }
 }
 
 let smokeCspInlineBlocked = 0;
@@ -1499,6 +1513,30 @@ function containRestoredWindow(win) {
   containingRestoredWindow = false;
 }
 
+/**
+ * The minimum size follows the display the window is on (minimumSizeForWorkArea): the 1200 px
+ * floor was fitted only to the display the app started on, so a window moved to a 1080 px
+ * portrait monitor and snapped there stayed wider than the screen and hung off its left edge
+ * (owner report, Dec 2026). Runs after a move ends and when a display is added, removed or
+ * rescaled; a window that now overflows its work area is pulled back inside it.
+ */
+function fitMinimumToDisplay(win) {
+  if (!win || win.isDestroyed?.()) return;
+  let area;
+  try {
+    area = screen.getDisplayMatching(win.getBounds())?.workArea;
+  } catch (_) {
+    return;
+  }
+  if (!area) return;
+  const want = minimumSizeForWorkArea(area, { minWidth: 1200, minHeight: 700 });
+  try {
+    const [w, h] = win.getMinimumSize();
+    if (w !== want.minWidth || h !== want.minHeight) win.setMinimumSize(want.minWidth, want.minHeight);
+  } catch (_) { /* window gone */ }
+  containRestoredWindow(win);
+}
+
 // Window size, position and maximized state across launches (windowState.cjs).
 let pendingRestoreMaximize = false;
 let saveWindowStateTimer = null;
@@ -1693,6 +1731,8 @@ function createMainWindow() {
   mainWindow.on('move', publishBox);
   mainWindow.on('resize', saveWindowStateSoon);
   mainWindow.on('move', saveWindowStateSoon);
+  // 'moved' fires once the move ends (also after a snap): the minimum size of the new display.
+  mainWindow.on('moved', () => fitMinimumToDisplay(mainWindow));
   mainWindow.on('maximize', saveWindowStateSoon);
   mainWindow.on('unmaximize', saveWindowStateSoon);
   mainWindow.on('restore', () => {
@@ -2047,7 +2087,7 @@ function createMainWindow() {
     revealed = true;
     if (why !== 'ready-to-show') log.warn(`[boot] revealing main window without ready-to-show (${why})`);
     setTimeout(() => { booted = true; }, 30 * 1000);
-    containRestoredWindow(mainWindow);
+    fitMinimumToDisplay(mainWindow); // minimum size of this display, then contain
     if (splashWindow && !splashWindow.isDestroyed()) {
       try { splashWindow.close(); } catch (_) { /* ignore */ }
       splashWindow = null;

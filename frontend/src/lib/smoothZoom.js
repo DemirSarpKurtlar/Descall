@@ -26,13 +26,39 @@ const STORE_KEY = "descall:zoom";
 export const MIN_CSS_WIDTH = 960;
 export const MIN_CSS_HEIGHT = 600;
 
-/** Largest zoom that keeps the page at least MIN_CSS_WIDTH × MIN_CSS_HEIGHT (never below 100 %). */
+/**
+ * Narrow windows (owner, Dec 2026: a portrait monitor, the window snapped to its top half).
+ * A 1080 px portrait screen at 150 % scaling is 720 DIP wide, and at 100 % zoom that fell
+ * into the phone layout (<= 768 CSS px) inside the desktop title bar. Below FIT_CSS_WIDTH
+ * DIP the page zooms out just enough to stay FIT_CSS_WIDTH CSS px wide (the desktop layout
+ * works there: rail + list + conversation), never below FIT_MIN_ZOOM.
+ */
+export const FIT_CSS_WIDTH = 800;
+export const FIT_MIN_ZOOM = 0.75;
+
+/**
+ * Largest zoom for this window. Wide windows: the page stays at least MIN_CSS_WIDTH ×
+ * MIN_CSS_HEIGHT and the ceiling never goes below 100 %. Windows narrower than
+ * FIT_CSS_WIDTH DIP: below 100 %, so the page keeps FIT_CSS_WIDTH CSS px.
+ */
 export function maxZoomForWindow({ dipWidth, dipHeight } = {}) {
   const w = Number(dipWidth);
   const h = Number(dipHeight);
   if (!(w > 0) || !(h > 0)) return MAX_ZOOM;
+  if (w < FIT_CSS_WIDTH) return Math.max(FIT_MIN_ZOOM, Math.floor((w / FIT_CSS_WIDTH) * 100) / 100);
   const fit = Math.min(w / MIN_CSS_WIDTH, h / MIN_CSS_HEIGHT);
   return Math.max(1, Math.min(MAX_ZOOM, Math.floor(fit * 100) / 100));
+}
+
+/**
+ * The zoom to show: what the user picked, lowered to the window's ceiling. Only the user's
+ * own zoom changes are remembered, so a window that was narrow for a while goes back to
+ * the picked zoom once it is wide again.
+ */
+export function effectiveZoom(preferred, ceiling) {
+  const p = clampZoom(preferred);
+  const c = Number(ceiling) > 0 ? Number(ceiling) : MAX_ZOOM;
+  return Math.max(MIN_ZOOM, Math.min(p, c));
 }
 
 // One mouse notch (deltaY 100) glides ~10 %: travel = impulse / FRICTION.
@@ -136,9 +162,12 @@ export function installSmoothZoom(bridge = typeof window !== "undefined" ? windo
   let current = 1;
   try { current = typeof bridge.get === "function" ? Number(bridge.get()) || 1 : 1; } catch { current = 1; }
   const startMax = windowMax(current);
+  // The user's own zoom; the window's ceiling only lowers what is shown, never this.
+  let preferred = readStored();
   // A stored zoom above this window's ceiling starts at the ceiling.
-  const physics = createZoomPhysics(Math.min(readStored(), startMax));
+  const physics = createZoomPhysics(effectiveZoom(preferred, startMax));
   physics.setMax(startMax);
+  let userMotion = false;
   let applied = physics.zoom;
   bridge.set(applied);
   const body = typeof document !== "undefined" ? document.body : null;
@@ -189,7 +218,7 @@ export function installSmoothZoom(bridge = typeof window !== "undefined" ? windo
     const dt = last ? (now - last) / 1000 : 1 / 60;
     last = now;
     const zoom = physics.step(dt);
-    showPill(zoom);
+    if (userMotion) showPill(zoom); // the window fitting itself shows no pill
     if (physics.moving) {
       setPreview(previewScale(zoom, applied));
       raf = requestAnimationFrame(frame);
@@ -197,8 +226,12 @@ export function installSmoothZoom(bridge = typeof window !== "undefined" ? windo
       commit(zoom);
       raf = 0;
       last = 0;
-      clearTimeout(saveTimer);
-      saveTimer = setTimeout(() => store(physics.zoom), 300);
+      if (userMotion) {
+        userMotion = false;
+        preferred = physics.zoom;
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => store(preferred), 300);
+      }
     }
   };
   const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
@@ -206,20 +239,29 @@ export function installSmoothZoom(bridge = typeof window !== "undefined" ? windo
   const onWheel = (e) => {
     if (!e.ctrlKey || e.defaultPrevented) return;
     e.preventDefault(); // no native step zoom, no page scroll
+    userMotion = true;
     physics.push(wheelPixels(e));
     kick();
   };
   const onKey = (e) => {
     if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
-    if (e.key === "0") { e.preventDefault(); physics.easeTo(1); kick(); }
-    else if (e.key === "=" || e.key === "+") { e.preventDefault(); physics.nudge(1); kick(); }
-    else if (e.key === "-") { e.preventDefault(); physics.nudge(-1); kick(); }
+    if (e.key === "0") { e.preventDefault(); userMotion = true; physics.easeTo(1); kick(); }
+    else if (e.key === "=" || e.key === "+") { e.preventDefault(); userMotion = true; physics.nudge(1); kick(); }
+    else if (e.key === "-") { e.preventDefault(); userMotion = true; physics.nudge(-1); kick(); }
   };
-  // A smaller window lowers the ceiling: an over-large zoom eases back to it.
+  // A smaller window lowers the ceiling: an over-large zoom eases back to it. A wider one
+  // raises it again: the zoom eases back up toward the user's own (a narrow window zoomed
+  // out to keep the desktop layout returns to 100 % when it is wide again).
   let resizeTimer = 0;
   const onResize = () => {
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => { if (physics.setMax(windowMax(applied))) kick(); }, 150);
+    resizeTimer = setTimeout(() => {
+      if (userMotion) return;
+      const ceiling = windowMax(applied);
+      const lowered = physics.setMax(ceiling);
+      const want = effectiveZoom(preferred, ceiling);
+      if (lowered || Math.abs(want - physics.zoom) > 0.005) { physics.easeTo(want); kick(); }
+    }, 150);
   };
   window.addEventListener("wheel", onWheel, { passive: false, capture: true });
   window.addEventListener("keydown", onKey, true);

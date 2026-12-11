@@ -100,6 +100,18 @@ pub fn fit_bounds_to_work_area(x: Option<f64>, y: Option<f64>, width: Option<f64
     Fitted { x: Some(nx.round()), y: Some(ny.round()), width, height, min_width: min_w.min(width), min_height: min_h.min(height) }
 }
 
+/// windowOcclusion.cjs minimumSizeForWorkArea: the app's floor, never larger than the work
+/// area of the display the window is on (a 1080 px portrait monitor kept the 1200 px floor
+/// and a snapped window hung off its left edge, owner report Dec 2026).
+pub fn minimum_size_for_work_area(work: Option<Rect>, min_w: f64, min_h: f64) -> (f64, f64) {
+    let min_w = if min_w > 0.0 { min_w } else { 960.0 };
+    let min_h = if min_h > 0.0 { min_h } else { 640.0 };
+    let Some(w) = work else { return (min_w, min_h) };
+    let fw = if w.width > 0.0 { min_w.min(w.width.floor()).max(320.0) } else { min_w };
+    let fh = if w.height > 0.0 { min_h.min(w.height.floor()).max(240.0) } else { min_h };
+    (fw, fh)
+}
+
 #[cfg(test)]
 mod tests {
     //! windowOcclusion.unit.test.cjs.
@@ -152,5 +164,15 @@ mod tests {
         assert_eq!((f.width, f.height, f.x, f.y, f.min_width, f.min_height), (1100.0, 640.0, Some(10.0), Some(20.0), 1100.0, 640.0));
         assert!(fills_work_area(r(0.0, 1.0, 1921.0, 1039.0), WORK));
         assert!(!fills_work_area(r(100.0, 100.0, 1400.0, 900.0), WORK));
+    }
+
+    #[test]
+    fn minimum_size_follows_the_display() {
+        assert_eq!(minimum_size_for_work_area(Some(WORK), 1200.0, 700.0), (1200.0, 700.0));
+        assert_eq!(minimum_size_for_work_area(Some(r(1920.0, 0.0, 1080.0, 1872.0)), 1200.0, 700.0), (1080.0, 700.0));
+        assert_eq!(minimum_size_for_work_area(Some(r(1920.0, 0.0, 864.0, 1497.0)), 1200.0, 700.0), (864.0, 700.0));
+        assert_eq!(minimum_size_for_work_area(Some(r(1920.0, 0.0, 720.0, 1248.0)), 1200.0, 700.0), (720.0, 700.0));
+        assert_eq!(minimum_size_for_work_area(Some(r(0.0, 0.0, 1280.0, 672.0)), 1200.0, 700.0), (1200.0, 672.0));
+        assert_eq!(minimum_size_for_work_area(None, 1200.0, 700.0), (1200.0, 700.0));
     }
 }

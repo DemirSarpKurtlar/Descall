@@ -515,6 +515,50 @@ fn contain_restored<R: Runtime>(w: &WebviewWindow<R>) {
     }
 }
 
+/// main.cjs fitMinimumToDisplay: the minimum size follows the monitor the window is on
+/// (descall_shell::occlusion::minimum_size_for_work_area), then a window that now overflows
+/// that monitor's work area is pulled back inside it. The 1200 px floor was fitted only to the
+/// monitor the app started on: moved to a 1080 px portrait monitor and snapped, the window
+/// stayed wider than the screen and hung off its left edge (owner report, Dec 2026).
+fn fit_minimum_to_monitor<R: Runtime>(w: &WebviewWindow<R>) {
+    use descall_shell::occlusion::{minimum_size_for_work_area, Rect};
+    let Some(m) = w.current_monitor().ok().flatten() else { return };
+    let s = m.scale_factor();
+    let wa = m.work_area();
+    let work = Rect { x: wa.position.x as f64 / s, y: wa.position.y as f64 / s, width: wa.size.width as f64 / s, height: wa.size.height as f64 / s };
+    let (mw, mh) = minimum_size_for_work_area(Some(work), MIN_W, MIN_H);
+    let _ = w.set_min_size(Some(tauri::LogicalSize::new(mw, mh)));
+    contain_restored(w);
+}
+
+/// Moved fires many times while the window is dragged: fit once it has been still for 400 ms
+/// and the drag (move / size loop) is over, like Electron's 'moved' at the end of a move.
+static FIT_GEN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+fn fit_minimum_soon<R: Runtime>(w: &WebviewWindow<R>) {
+    use std::sync::atomic::Ordering;
+    let gen = FIT_GEN.fetch_add(1, Ordering::AcqRel) + 1;
+    let w = w.clone();
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(std::time::Duration::from_millis(SAVE_STATE_DEBOUNCE_MS)).await;
+        if FIT_GEN.load(Ordering::Acquire) != gen {
+            return;
+        }
+        // GetGUIThreadInfo (in_move_size_loop) and the window calls belong on the UI thread.
+        let target = w.clone();
+        let _ = w.run_on_main_thread(move || {
+            if FIT_GEN.load(Ordering::Acquire) != gen {
+                return;
+            }
+            if in_move_size_loop() {
+                fit_minimum_soon(&target); // still dragging: try again once it is still
+            } else {
+                fit_minimum_to_monitor(&target);
+            }
+        });
+    });
+}
+
 /// The user is dragging or sizing the window (a maximized window dragged off its title bar is
 /// restored inside that loop): moving it then would fight the drag; the drag ends where the
 /// user puts it.
@@ -665,6 +709,7 @@ fn on_main_window_event<R: Runtime>(win: &WebviewWindow<R>, e: &WindowEvent) {
             WindowEvent::Moved(_) => {
                 publish_content_box(&win);
                 save_window_state_soon(&win);
+                fit_minimum_soon(&win); // mainWindow 'moved': the minimum size of this monitor
             }
             WindowEvent::Focused(true) => {
                 visibility(&win, false);
@@ -675,6 +720,7 @@ fn on_main_window_event<R: Runtime>(win: &WebviewWindow<R>, e: &WindowEvent) {
             WindowEvent::Focused(false) => crate::commands::updates::on_window_away(app, descall_shell::deferral::AwayTrigger::Blur),
             WindowEvent::ScaleFactorChanged { .. } => {
                 publish_content_box(&win);
+                fit_minimum_soon(&win); // screen 'display-metrics-changed'
                 crate::taskbar::refresh(app, false); // badge redrawn at the new scale factor
             }
             _ => {}

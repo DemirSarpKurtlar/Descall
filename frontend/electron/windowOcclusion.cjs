@@ -138,7 +138,26 @@ function measureWindowOcclusion(win) {
   }
 }
 
+/**
+ * Minimum window size for the display the window is on: the app's floor (1200 x 700), never
+ * larger than that display's work area. Owner, Dec 2026: on a 1080 px portrait monitor the
+ * 1200 px minimum (fitted only to the display the app started on) kept a snapped window wider
+ * than the screen, so its left part (rail, list) hung off the edge. Re-applied whenever the
+ * window lands on another display or a display changes.
+ */
+function minimumSizeForWorkArea(workArea, limits = {}) {
+  const floorW = Number(limits.minWidth) > 0 ? Number(limits.minWidth) : 960;
+  const floorH = Number(limits.minHeight) > 0 ? Number(limits.minHeight) : 640;
+  const w = Number(workArea?.width);
+  const h = Number(workArea?.height);
+  return {
+    minWidth: w > 0 ? Math.max(320, Math.min(floorW, Math.floor(w))) : floorW,
+    minHeight: h > 0 ? Math.max(240, Math.min(floorH, Math.floor(h))) : floorH,
+  };
+}
+
 module.exports = {
+  minimumSizeForWorkArea,
   measureWindowOcclusion,
   occlusionInsets,
   fillsWorkArea,
