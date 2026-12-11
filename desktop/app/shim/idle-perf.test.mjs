@@ -35,7 +35,7 @@ function walk(dir, ext, out = []) {
 // file -> [count, "when it runs / why it is bounded"]. Counted: thread::sleep(, time::sleep(,
 // Host::every( and Poll::start(h, "..." (Descall+ repeating ticks), outside #[cfg(test)].
 const RUST = {
-  "app/src-tauri/src/boot.rs": [4, "window-state save debounce 400 ms (one-shot); paint watchdog every 2 s until the first paint of a document; tell_page_if_away checks twice (2 s, 6 s) after a load in the tray, then stops; transparency watcher waits on RegNotifyChangeKeyValue, 3 s only if that call fails"],
+  "app/src-tauri/src/boot.rs": [5, "window-state save debounce 400 ms (one-shot); minimum-size refit 400 ms after a move ends (one-shot, re-armed only while a drag is still in progress); paint watchdog every 2 s until the first paint of a document; tell_page_if_away checks twice (2 s, 6 s) after a load in the tray, then stops; transparency watcher waits on RegNotifyChangeKeyValue, 3 s only if that call fails"],
   "app/src-tauri/src/main.rs": [1, "ready fallback, one-shot after start"],
   "app/src-tauri/src/errors.rs": [1, "main-thread hang watch: one empty run_on_main_thread ping every 5 s for the whole run, never a second while one is unanswered (a deadlocked event loop leaves no crash file otherwise: errors.rs start_hang_watch)"],
   "app/src-tauri/src/power.rs": [2, "event-driven (WM_POWERBROADCAST / WM_WTSSESSION_CHANGE / WM_ENDSESSION): one update check 5 s after a wake or an unlock (Electron powerMonitor), page unload grace on shutdown (one-shot, the process ends)"],

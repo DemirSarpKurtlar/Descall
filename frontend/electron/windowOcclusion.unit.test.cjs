@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { occlusionInsets, fillsWorkArea, clientBounds, fitBoundsToWorkArea, measureWindowOcclusion } = require("./windowOcclusion.cjs");
+const { occlusionInsets, fillsWorkArea, clientBounds, fitBoundsToWorkArea, measureWindowOcclusion, minimumSizeForWorkArea } = require("./windowOcclusion.cjs");
 
 const work = { x: 0, y: 0, width: 1920, height: 1040 };
 
@@ -144,4 +144,16 @@ test("a maximized window whose client crosses the taskbar still gets the inset",
   const win = fakeWin({ maximized: true, bounds: { x: 0, y: 0, width: 1920, height: 1080 } });
   const insets = withFakeScreen(() => measureWindowOcclusion(win));
   assert.equal(insets.bottomInset, 40);
+});
+
+test("minimum size follows the display: a portrait monitor never keeps the 1200 px floor", () => {
+  const limits = { minWidth: 1200, minHeight: 700 };
+  assert.deepEqual(minimumSizeForWorkArea({ x: 0, y: 0, width: 1920, height: 1040 }, limits), { minWidth: 1200, minHeight: 700 });
+  // 1080 x 1920 portrait at 100 %, 125 % and 150 % (work area without the taskbar).
+  assert.deepEqual(minimumSizeForWorkArea({ x: 1920, y: 0, width: 1080, height: 1872 }, limits), { minWidth: 1080, minHeight: 700 });
+  assert.deepEqual(minimumSizeForWorkArea({ x: 1920, y: 0, width: 864, height: 1497 }, limits), { minWidth: 864, minHeight: 700 });
+  assert.deepEqual(minimumSizeForWorkArea({ x: 1920, y: 0, width: 720, height: 1248 }, limits), { minWidth: 720, minHeight: 700 });
+  // Short landscape laptop at 150 %.
+  assert.deepEqual(minimumSizeForWorkArea({ x: 0, y: 0, width: 1280, height: 672 }, limits), { minWidth: 1200, minHeight: 672 });
+  assert.deepEqual(minimumSizeForWorkArea(null, limits), { minWidth: 1200, minHeight: 700 });
 });

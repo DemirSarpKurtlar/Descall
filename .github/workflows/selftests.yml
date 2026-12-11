@@ -402,6 +402,9 @@ jobs:
           node src/lib/miniCallDock.selftest.mjs
           node src/components/call/callAudioWiring.selftest.mjs
           node src/components/call/deviceMenuCompact.selftest.mjs
+          node src/components/callOverlayConsent.selftest.mjs
+          node src/lib/smoothZoom.selftest.mjs
+          node --test electron/windowOcclusion.unit.test.cjs
           node src/styles/frost.selftest.mjs
           node src/styles/overlay.selftest.mjs
           node src/styles/headerTitle.selftest.mjs
@@ -805,6 +808,12 @@ jobs:
         run: |
           xvfb-run -a -s "-screen 0 1400x900x24" npx electron electron/e2e/composerFloat.e2e.cjs --no-sandbox 2>&1 | tee "$RUNNER_TEMP/e2e-composer.log"
           grep -q "\[e2e-composer\] OK" "$RUNNER_TEMP/e2e-composer.log"
+      # Dec 2026 portrait monitor: a 720 DIP window (1080 px at 150 %) zooms out to keep the
+      # 800 CSS px desktop layout, and back to the user's own zoom once it is wide again.
+      - name: Electron narrow window fit e2e
+        run: |
+          xvfb-run -a -s "-screen 0 1400x900x24" npx electron electron/e2e/narrowWindowFit.e2e.cjs --no-sandbox 2>&1 | tee "$RUNNER_TEMP/e2e-narrow-fit.log"
+          grep -q "\[e2e-narrow-fit\] OK" "$RUNNER_TEMP/e2e-narrow-fit.log"
       # 3.7.15 idle CPU guard: any infinite CSS animation on screen cost ~24% of a core
       # (whole-window redraws). Idle, minimized and tray must stay under 5% of a core even
       # on the scene theme that used to loop forever.

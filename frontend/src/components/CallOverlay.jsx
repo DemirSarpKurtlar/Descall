@@ -68,6 +68,9 @@ import { getCallMinimized, setCallMinimized, subscribeCallMinimized } from "../l
 import { useAdaEnv } from "../hooks/useAdaEnv";
 import { contextMenuPoint } from "../lib/contextMenuPlacement";
 
+// Layers left usable while the full-screen call is open: the Electron title bar and the cookie bar.
+const CALL_INERT_KEEP = ".titlebar, .dc-consent";
+
 /*
  * Google Meet-style call overlay
  * - Large main video area (peer or screen share)
@@ -227,7 +230,9 @@ export default function CallOverlay({ call, groupCall, me, groupName = "", onRet
     fullScreenUndo.current = null;
     if (!el || typeof document === "undefined") return;
     const prev = document.activeElement;
-    const restoreInert = inertOutside(el);
+    // The cookie bar (z 12000) draws above the full-screen call (z 10000), so it stays
+    // usable: made inert with the rest of the page it could not be accepted during a call.
+    const restoreInert = inertOutside(el, CALL_INERT_KEEP);
     const timer = setTimeout(() => {
       if (el.contains(document.activeElement)) return;
       el.querySelector(".call-control-bar button:not([disabled])")?.focus({ preventScroll: true });
