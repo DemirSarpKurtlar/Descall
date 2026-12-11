@@ -183,8 +183,9 @@ for (const layout of ["desktop", "phone"]) {
   for (const x of ["s2-gphone-screen", "s2-gphone-island", "s2-gphone-status", "s2-gphone-home", "s2-gnotif", "s2-gopen", "shop2.gifts.pickFriendFirst"]) has(g, x, `${layout} gifts ${x}`);
   for (const x of ["shop2.gifts.onBirthday", "shop2.gifts.filter.birthday", "shop2.gifts.bday", "s2-friend-bday"]) assert.ok(!g.includes(x), `${layout} gifts: no birthday ${x}`);
   const inv = m.render("inv", c);
-  has(inv, "Aurora", "retired item listed");
-  has(inv, "s2-iv-legacy", "Eski koleksiyon strip");
+  // Retired pieces sit inside their own slot (owner report: one collapsed box made slots look
+  // half loaded); the first slot here is the frame, so the header offers the way there.
+  if (layout === "desktop") has(inv, "shop2.inv.legacyN", "Eski koleksiyon shortcut");
   if (layout === "desktop") {
     for (const x of ["s2-iv-prev", "s2-iv-rail", "s2-iv-grid", "s2-iv-looks", "s2-iv-hist", "s2-iv-setp", "s2-iv-shuf", "s2-iv-places"]) has(inv, x, `desktop inventory ${x}`);
   } else {

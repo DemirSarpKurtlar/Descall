@@ -71,12 +71,14 @@ function invSeed(rows, now) {
     ...singles.map((r, i) => [r, 20 + i * 10]),
     [{ id: 'flag-tr' }, 40],
     [{ id: 'old-banner' }, 200],
+    [{ id: 'ne-plasma' }, 31],
   ];
   return list.map(([r, days, via = 'purchase'], i) => ({ id: `inv-${i}`, user_id: U(1), item_id: r.id, acquired_via: via, gifted_by: via === 'gift' ? U(2) : null, acquired_at: iso(now - days * DAY) }));
 }
 const EXTRA_ITEMS = (now) => [
   { id: 'flag-tr', sku: 'country-tr', name: 'Türkiye', category: 'countries', price_descoin: 0, rarity: 'common', active: true, created_at: iso(now - 300 * DAY) },
   { id: 'old-banner', sku: 'banner-aurora', name: 'Aurora', category: 'banner', price_descoin: 300, rarity: 'rare', active: false, created_at: iso(now - 300 * DAY) },
+  { id: 'ne-plasma', sku: 'name-effect-plasma', name: 'Plazma', category: 'name_effect', effect_key: 'plasma', price_descoin: 300, rarity: 'rare', active: true, created_at: iso(now - 300 * DAY) },
 ];
 
 function boot() {
@@ -271,6 +273,27 @@ async function inventoryChecks(page, r, check, base, boot0) {
 
   // 1-9 switch slots (desktop keyboard), "/" focuses the search, Escape clears it.
   if (!phone) {
+    // Owner report (Dec 2026): the card handle wrapped, name effects never reached the card,
+    // join sounds could not be heard and retired pieces hid in one collapsed box.
+    const handle = await page.evaluate(() => { const h = document.querySelector('.s2-iv .s2-pcard .s2-pcard-handle-t'); if (!h) return null; const lh = parseFloat(getComputedStyle(h).lineHeight) || 20; return { h: h.getBoundingClientRect().height, lh }; });
+    check(handle && handle.h < handle.lh * 1.6, `inventory: the card handle stays on one line (${handle && Math.round(handle.h)})`);
+    await page.evaluate(() => document.querySelector('.s2-iv-slot[data-slot="banner"]')?.click());
+    await sleep(400);
+    const legacy = await page.evaluate(() => ({ open: !!document.querySelector('.s2-iv-legacy .s2-iv-card'), names: [...document.querySelectorAll('.s2-iv-legacy .s2-iv-card')].map((c) => c.textContent) }));
+    check(legacy.open && legacy.names.some((n) => /Aurora/.test(n)), 'inventory: a retired banner shows inside the banner slot');
+    await page.evaluate(() => document.querySelector('.s2-iv-slot[data-slot="name_effect"]')?.click());
+    await sleep(400);
+    check(await page.evaluate(() => !!document.querySelector('.s2-iv-grid .s2-art-name b.cosmetic-name-effect.effect-plasma')), 'inventory: the name effect card art wears the effect');
+    await page.evaluate(() => { const c = [...document.querySelectorAll('.s2-iv-grid .s2-iv-card')].find((x) => /Plazma/.test(x.textContent)); c?.querySelector('.s2-iv-try')?.click(); });
+    await sleep(400);
+    check(await page.evaluate(() => !!document.querySelector('.s2-iv .s2-pcard .cosmetic-name-effect.effect-plasma')), 'inventory: trying a name effect shows it on the profile card');
+    await page.evaluate(() => { let i = 0; while (document.querySelector('.s2-iv-pbar') && i < 12) { document.querySelector('.s2-iv-pbar-r .s2-btn')?.click(); i += 1; } });
+    await page.evaluate(() => document.querySelector('.s2-iv-slot[data-slot="join_sound"]')?.click());
+    await sleep(400);
+    const play = await page.evaluate(() => ({ n: document.querySelectorAll('.s2-iv-grid .s2-iv-play').length, cards: document.querySelectorAll('.s2-iv-grid .s2-iv-card').length }));
+    check(play.cards > 0 && play.n === play.cards, `inventory: every join sound has a listen button (${play.n}/${play.cards})`);
+    await page.evaluate(() => document.querySelector('.s2-iv-slot[data-slot="avatar_frame"]')?.click());
+    await sleep(300);
     await page.evaluate(() => document.activeElement?.blur?.());
     await page.keyboard.press('2');
     await sleep(200);
