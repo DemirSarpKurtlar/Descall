@@ -30,6 +30,7 @@ import useVoiceActivity from "../../hooks/useVoiceActivity";
 import VoiceActivityMeter from "../../premium/ui/VoiceActivityMeter.jsx";
 import { setPinnedVoiceUser } from "../../premium/audio/pinnedUser.js";
 import useHeldSpeaking from "../../hooks/useHeldSpeaking";
+import SpeakingRings from "../voice/SpeakingRings";
 import { VoiceJoinChip, VoiceTileSkin, voiceTileHostClass, voiceTileHostStyle } from "../voice/VoiceCosmetics.jsx";
 import { isNoiseSuppressionEnabled } from "../../lib/noiseSuppression";
 import { networkQualityTooltipKey, participantVolumePercent } from "../../lib/voiceProfile";
@@ -275,13 +276,17 @@ const VoiceTile = memo(function VoiceTile({
       ) : null}
       {showVideo ? null : (
         <div className="server-voice-tile-avatar tile-avatar-layer">
-          <Avatar
-            name={name}
-            size={avatarSize || avatarSizeFor(count, compact)}
-            user={tile.member}
-            animate="speaking"
-            isSpeaking={speaking}
-          />
+          {/* "Taslak 1": steady ring + back light, sized to the avatar (see SpeakingRings). */}
+          <span className="server-voice-tile-avcore">
+            <SpeakingRings speaking={speaking} level={vad.level} />
+            <Avatar
+              name={name}
+              size={avatarSize || avatarSizeFor(count, compact)}
+              user={tile.member}
+              animate="speaking"
+              isSpeaking={speaking}
+            />
+          </span>
         </div>
       )}
       <div className="server-voice-tile-meta">

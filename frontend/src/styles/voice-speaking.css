@@ -1,16 +1,17 @@
-/* DM / group voice: avatar-only tiles stay chrome-less; the speaking state is
-   drawn by the always-mounted <SpeakingRings> layer inside the avatar core.
+/* Speaking indicator, owner pick "Taslak 1 · Sabit Halka ve Arka Işık"
+   (docs/design/speaking-effect/drafts.html). DM / group / server voice avatar tiles
+   stay chrome-less; the always-mounted <SpeakingRings> layer inside the avatar core
+   draws a thin --speaking ring that never moves and a soft light behind the avatar.
 
-   Flicker rules (see SpeakingRings.jsx):
+   Rules (owner: the old bouncing / growing rings "looked AI-made"):
+   - Nothing scales, shakes or loops: no keyframes, no transform. The voice level
+     (--speak-level, 0..1) only changes opacity: ring 0.42-1, back light 0-0.95.
+   - Fast on (70 ms), slow off (350 ms) so short pauses between syllables never
+     blink it; useHeldSpeaking holds the off-edge on top of that.
    - Never change `animation` on .participant-tile--avatar-only when speaking
-     toggles. The tile owns the one-shot `call-avatar-join` pop
-     (visual-polish-pack.css); overriding it with `animation: none` while
-     speaking re-ran the pop (opacity 0 -> 1) every time speech ended, which
-     painted a black frame where the avatar + rings were.
-   - Speaking only fades the ring layer (opacity transition) and resumes /
-     pauses its keyframes; it never mounts, unmounts or restarts anything.
-   - Keyframes only scale and start/end on the same frame, no opacity or
-     border-colour dips, so a loop boundary is invisible. */
+     toggles: the tile owns the one-shot `call-avatar-join` pop and re-running it
+     painted a black frame where the avatar was.
+   - Idle CPU: silent = opacity 0 and no running animation. */
 
 .participant-tile--avatar-only.is-speaking {
   box-shadow: none;
@@ -24,11 +25,12 @@
   border-radius: 50%;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.15s ease;
+  transition: opacity 0.35s ease-out;
 }
 
 .speaking-rings.is-active {
   opacity: 1;
+  transition-duration: 0.07s;
 }
 
 .speaking-rings > span {
@@ -36,81 +38,51 @@
   border-radius: 50%;
   pointer-events: none;
   box-sizing: border-box;
-  animation-duration: 1.6s;
-  animation-timing-function: ease-in-out;
-  animation-iteration-count: infinite;
-  /* Paused (not removed) while silent: resuming continues from the same
-     frame instead of restarting, and the fade hides the paused pose. */
-  animation-play-state: paused;
+  transition: opacity 0.12s linear;
 }
 
-.speaking-rings.is-active > span {
-  animation-play-state: running;
-}
-
-/* Thick green ring hugging the avatar. */
+/* Soft light behind the avatar: brighter with a louder voice, never larger. */
 .speaking-rings-glow {
-  inset: 0;
-  box-shadow:
-    0 0 0 3px var(--speaking),
-    0 0 14px color-mix(in srgb, var(--speaking) 45%, transparent);
-  animation-name: speakingRingsGlow;
+  inset: -36%;
+  z-index: -1;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--speaking) 62%, transparent) 52%,
+    color-mix(in srgb, var(--speaking) 22%, transparent) 74%,
+    transparent 100%
+  );
+  opacity: calc(var(--speak-level, 0) * 0.95);
 }
 
-/* Outer ring, sits on the avatar shell edge. */
-.speaking-rings-ring.ring-a {
-  inset: -19px;
-  border: 2px solid var(--speaking);
-  box-shadow:
-    0 0 0 2px color-mix(in srgb, var(--speaking) 55%, transparent),
-    0 0 18px color-mix(in srgb, var(--speaking) 35%, transparent);
-  animation-name: speakingRingsWave;
-  scale: calc(1 + var(--speak-level, 0) * 0.12);
-  transition: scale 0.16s ease-out;
-}
-
-/* Inner concentric ring. */
-.speaking-rings-ring.ring-b {
-  inset: -10px;
-  border: 1px solid color-mix(in srgb, var(--speaking) 45%, transparent);
-  animation-name: speakingRingsWave;
-  /* Negative delay: phase offset without a different first frame. */
-  animation-delay: -0.4s;
-  scale: calc(1 + var(--speak-level, 0) * 0.2);
-  transition: scale 0.16s ease-out;
+/* Thin ring with a fixed place and width: only its brightness follows the voice. */
+.speaking-rings-ring {
+  inset: -7px;
+  border: 2.5px solid var(--speaking);
+  opacity: calc(0.42 + var(--speak-level, 0) * 0.58);
 }
 
 .participant-tile.small .speaking-rings-glow {
-  box-shadow:
-    0 0 0 2px var(--speaking),
-    0 0 8px color-mix(in srgb, var(--speaking) 40%, transparent);
+  inset: -28%;
 }
-.participant-tile.small .speaking-rings-ring.ring-a {
-  inset: -7px;
-  border-width: 1px;
-  box-shadow: 0 0 8px color-mix(in srgb, var(--speaking) 28%, transparent);
-}
-.participant-tile.small .speaking-rings-ring.ring-b {
+.participant-tile.small .speaking-rings-ring {
   inset: -4px;
+  border-width: 2px;
 }
 
-@keyframes speakingRingsGlow {
-  0%,
-  100% {
-    transform: scale(1);
+/* Reduced motion: a steady ring and a faint steady light, one 200 ms fade. */
+@media (prefers-reduced-motion: reduce) {
+  .speaking-rings,
+  .speaking-rings.is-active {
+    transition: opacity 0.2s linear;
   }
-  50% {
-    transform: scale(1.035);
+  .speaking-rings > span {
+    transition: none;
   }
-}
-
-@keyframes speakingRingsWave {
-  0%,
-  100% {
-    transform: scale(1);
+  .speaking-rings-ring {
+    opacity: 0.85;
   }
-  50% {
-    transform: scale(1.05);
+  .speaking-rings-glow {
+    opacity: 0.35;
   }
 }
 

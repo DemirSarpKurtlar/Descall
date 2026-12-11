@@ -2298,8 +2298,7 @@ function ServerVoiceUserRow({ member, stream = null, size = 24, linkQuality = ""
       {...(pressProps || {})}
     >
       <div className="server-voice-user-avatar-shell" aria-hidden={!speaking}>
-        <div className={`server-voice-speak-ring ring-a${speaking ? " is-active" : ""}`} />
-        <div className={`server-voice-speak-ring ring-b${speaking ? " is-active" : ""}`} />
+        <div className={`server-voice-speak-ring${speaking ? " is-active" : ""}`} />
         <Avatar
           name={name}
           size={size}
@@ -2323,11 +2322,9 @@ function ServerVoiceUserRow({ member, stream = null, size = 24, linkQuality = ""
           {t("Priority")}
         </span>
       ) : null}
-      {/* Draft C (Dec 2026, owner pick): the speaker gets a three-bar wave, states are
-          round dots (camera, server or self mute / deafen) and a live pill. */}
-      {speaking ? (
-        <span className="server-voice-eq" aria-hidden="true"><i /><i /><i /></span>
-      ) : null}
+      {/* Draft C (Dec 2026, owner pick): states are round dots (camera, server or self
+          mute / deafen) and a live pill. The speaker is shown by the steady ring on the
+          avatar ("Taslak 1"), which replaced the looping three-bar wave. */}
       {member?.cameraOn || memberDeafened || memberMuted || member?.isScreenSharing ? (
         <span className="server-voice-dots">
           {member?.cameraOn ? (

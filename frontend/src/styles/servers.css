@@ -3375,9 +3375,17 @@ html[data-theme="light"] .server-voice-status.is-ok { color: var(--success-text)
   aspect-ratio: 4 / 3;
 }
 
-.server-voice-tile.is-speaking {
+/* Camera tiles keep a steady edge ring; avatar tiles show speaking on the avatar
+   itself (<SpeakingRings>, "Taslak 1"), never on the whole tile. */
+.server-voice-tile.has-video.is-speaking {
   border-color: var(--speaking);
   box-shadow: inset 0 0 0 1px var(--speaking);
+}
+
+.server-voice-tile-avcore {
+  position: relative;
+  display: inline-flex;
+  line-height: 0;
 }
 
 .server-voice-tile.is-compact {
@@ -4325,54 +4333,28 @@ html[data-theme="light"] .server-voice-flag.is-cam { color: var(--primary-2); }
   position: absolute;
   inset: -3px;
   border-radius: 50%;
-  border: 2px solid transparent;
   pointer-events: none;
-  opacity: 0;
   flex: none !important;
   overflow: visible !important;
   max-width: none !important;
   white-space: normal !important;
-  /* Colours are constant (green), only opacity fades. Fading the border
-     to transparent at the same time made the ring flash dark on release. */
-  border-color: var(--speaking);
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--speaking) 35%, transparent),
-    0 0 10px color-mix(in srgb, var(--speaking) 45%, transparent);
-  transition: opacity 0.2s ease;
-  /* Always attached, paused while silent: speaking resumes the loop instead
-     of restarting it, so VAD flapping can't snap / blink the ring. */
-  animation: server-voice-speak-ring 0.85s ease-in-out infinite;
-  animation-play-state: paused;
-}
-
-.server-voice-speak-ring.ring-b {
-  inset: -6px;
-  border-width: 2px;
-  border-color: color-mix(in srgb, var(--speaking) 45%, transparent);
-  box-shadow: 0 0 14px color-mix(in srgb, var(--speaking) 28%, transparent);
-  /* Negative delay = phase offset with no different first frame. */
-  animation-delay: -0.12s;
+  /* "Taslak 1" (owner pick, Dec 2026): a thin steady ring, never scaled or looped.
+     Fast on, slow off so pauses between syllables do not blink it. */
+  border: 1.5px solid var(--speaking);
+  opacity: 0;
+  transition: opacity 0.35s ease-out;
+  z-index: 2;
 }
 
 .server-voice-speak-ring.is-active {
   opacity: 1;
-  animation-play-state: running;
-}
-
-/* Scale only, opacity is owned by the fade above. Start == end frame. */
-@keyframes server-voice-speak-ring {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.14);
-  }
+  transition-duration: 0.07s;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .server-voice-speak-ring {
-    animation: none;
+  .server-voice-speak-ring,
+  .server-voice-speak-ring.is-active {
+    transition: opacity 0.2s linear;
   }
 }
 
@@ -5648,38 +5630,8 @@ html.glass-ui .app-root.g-shell.in-conversation .server-voice-room-head .server-
 .server-voice-user-name { font-weight: 600; }
 .server-voice-user.is-speaking { background: transparent; }
 
-/* The wave replaces the avatar ring in the list. */
-.server-voice-user .server-voice-speak-ring { display: none; }
+/* The steady ring is the only speaking mark in the list (no glow on the avatar). */
 .server-voice-user.is-speaking .ui-avatar-inner { box-shadow: none; }
-
-.server-voice-eq {
-  flex: none;
-  display: inline-flex;
-  align-items: flex-end;
-  gap: 2px;
-  width: 14px;
-  height: 12px;
-}
-.server-voice-eq i {
-  display: block;
-  width: 3px;
-  height: 100%;
-  border-radius: 2px;
-  background: var(--speaking, #3ecf8e);
-  transform-origin: bottom;
-  animation: server-voice-eq 0.9s ease-in-out infinite;
-}
-.server-voice-eq i:nth-child(1) { transform: scaleY(0.5); animation-delay: -0.3s; }
-.server-voice-eq i:nth-child(2) { animation-delay: -0.6s; }
-.server-voice-eq i:nth-child(3) { transform: scaleY(0.66); }
-.server-voice-user.is-priority-speaker .server-voice-eq i { background: var(--warning, #f0b232); }
-@keyframes server-voice-eq {
-  0%, 100% { transform: scaleY(0.45); }
-  50% { transform: scaleY(1); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .server-voice-eq i { animation: none; }
-}
 
 .server-voice-dots {
   flex: none;
@@ -5713,7 +5665,6 @@ html.glass-ui .app-root.g-shell.in-conversation .server-voice-room-head .server-
   border-radius: var(--r-pill, 999px);
 }
 
-.server-voice-user .server-voice-eq,
 .server-voice-user .server-voice-dots { margin-left: auto; }
 
 /* More: a rounded square that shows on hover / focus (draft C), over the right edge
@@ -5729,9 +5680,7 @@ html.glass-ui .app-root.g-shell.in-conversation .server-voice-room-head .server-
   color: var(--text-1);
 }
 .server-voice-user:hover .server-voice-dots,
-.server-voice-user:focus-within .server-voice-dots,
-.server-voice-user:hover .server-voice-eq,
-.server-voice-user:focus-within .server-voice-eq {
+.server-voice-user:focus-within .server-voice-dots {
   display: none;
 }
 
