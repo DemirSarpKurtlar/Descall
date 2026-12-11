@@ -73,7 +73,8 @@ async function refresh() {
 function start() {
   if (timer) return;
   void refresh();
-  timer = setInterval(() => void refresh(), 15_000);
+  // DB load (11 Dec 2026): 60 s, was 15 s (pause / mode override reach every node within a minute).
+  timer = setInterval(() => void refresh(), 60_000);
   timer.unref?.();
 }
 

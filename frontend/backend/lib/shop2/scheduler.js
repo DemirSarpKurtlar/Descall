@@ -15,7 +15,8 @@
 const time = require("./time");
 const events = require("./events");
 
-const TICK_MS = 30_000;
+// DB load (11 Dec 2026): 60 s, was 30 s (gift delivery, queue, night open/close within a minute).
+const TICK_MS = 60_000;
 let timer = null;
 let lastDay = null;
 let lastNight = undefined;

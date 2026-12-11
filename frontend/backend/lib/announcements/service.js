@@ -11,7 +11,8 @@
 const model = require("./model");
 const store = require("./store");
 
-const TICK_MS = 30_000;
+// DB load (11 Dec 2026): 60 s, was 30 s (scheduled announcements go out within a minute).
+const TICK_MS = 60_000;
 const LIVE_TTL_MS = 10_000;
 const META_TTL_MS = 60_000;
 const ESTIMATE_TTL_MS = 60_000;
