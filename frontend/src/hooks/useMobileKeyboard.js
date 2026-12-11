@@ -132,6 +132,10 @@ export function useMobileKeyboard(enabled = true) {
     let holdHeightUntil = 0;
     let holdTimer = 0;
     let lastAnimMs = 0;
+    // Browsers: what the page measured at rest (no field, no keyboard) and
+    // whether a keyboard closed since (mobileViewportBox staleFloor).
+    let settled = null;
+    let afterKeyboard = false;
 
     const apply = () => {
       const layoutH = window.innerHeight || root.clientHeight || 0;
@@ -140,7 +144,10 @@ export function useMobileKeyboard(enabled = true) {
       const vvW = vv?.width ?? layoutW;
       const editing = isTextEditing(document.activeElement);
       const w = Math.round(vvW);
-      if (rest.w !== w) rest = { w, h: 0, layout: 0 };
+      if (rest.w !== w) {
+        rest = { w, h: 0, layout: 0 };
+        settled = null;
+      }
       const fixedBottom = readFixedBottom(probe);
       if (!editing && !nativeKeyboardInset && vvH > rest.h) rest.h = Math.round(vvH);
       // Full layout height with no keyboard: what a layout that shrank for the
@@ -160,12 +167,21 @@ export function useMobileKeyboard(enabled = true) {
         // the fallback for an app build that does not send it yet.
         fullHeight: nativeViewHeight || rest.layout,
         nativeFullHeight: nativeViewHeight,
+        staleFloor: !editing && afterKeyboard && nativeViewHeight <= 0 ? settled : null,
       });
       const open = box.open;
+      // From the first keyboard on, a closed page is checked against `settled`
+      // (set here before the closing frame, which may already be stale).
+      if (open) afterKeyboard = true;
+      if (!open && !editing && !nativeKeyboardInset && nativeViewHeight <= 0 && !box.stale) {
+        settled = { height: box.height, fixedBottom, lift: box.lift || 0 };
+      }
       // iOS app: the composer slides with UIKit's own timing (the native
       // report carries it); the shell height never animates (a height transition re-laid out the whole message list
       // every frame, the lag when the keyboard went away).
       const native = nativeViewHeight > 0;
+      // The composer / attach sheet slide (glass chat.css) runs in the iOS app only.
+      root.classList.toggle("kb-native", native);
       const animMs = native ? nativeKeyboardDurationMs || KB_NATIVE_ANIM_MS : KB_CLOSE_ANIM_MS;
       if (animMs !== lastAnimMs) {
         lastAnimMs = animMs;
@@ -206,6 +222,7 @@ export function useMobileKeyboard(enabled = true) {
       root.style.setProperty("--kb-inset", `${box.kb}px`);
       root.style.setProperty("--kb-gap", `${box.gap || 0}px`);
       root.style.setProperty("--g-vv-lift", `${box.lift || 0}px`);
+      root.style.setProperty("--g-vv-drop", `${box.drop || 0}px`);
       root.classList.toggle("kb-open", open);
       // The only switch that hides the tab bar: focused field + real keyboard.
       root.classList.toggle("kb-bar-hidden", Boolean(box.hideBar));
@@ -255,6 +272,9 @@ export function useMobileKeyboard(enabled = true) {
       // kb-open, do not yank the class early (that snaps the composer).
       window.setTimeout(schedule, 40);
       window.setTimeout(schedule, 120);
+      // iOS can give the viewport back late (or not at all, staleFloor).
+      window.setTimeout(schedule, 320);
+      window.setTimeout(schedule, 700);
       window.setTimeout(() => {
         const active = document.activeElement;
         const stillEditing =
@@ -299,7 +319,9 @@ export function useMobileKeyboard(enabled = true) {
       root.classList.remove("kb-open");
       root.classList.remove("kb-bar-hidden");
       root.classList.remove("kb-closing");
+      root.classList.remove("kb-native");
       root.style.removeProperty("--g-vv-lift");
+      root.style.removeProperty("--g-vv-drop");
       root.style.removeProperty("--vv-height");
       root.style.removeProperty("--vv-width");
       root.style.removeProperty("--vv-offset-top");

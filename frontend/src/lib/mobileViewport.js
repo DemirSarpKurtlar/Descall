@@ -42,6 +42,7 @@ export function mobileViewportBox({
   restHeight = 0,
   fullHeight = 0,
   nativeFullHeight = 0,
+  staleFloor = null,
 } = {}) {
   const layoutH = Math.max(0, Math.round(Number(innerHeight) || 0));
   // Bottom edge of the box fixed elements are laid out in (measured). iOS can
@@ -84,13 +85,39 @@ export function mobileViewportBox({
     // height after dismiss (WebKit 301857); the shell stayed short with an
     // empty dark block under it (owner report, Dec 2026, Ajan screen).
     const nativeFull = Math.max(0, Math.round(Number(nativeFullHeight) || 0));
-    const height = Math.max(visibleH, layoutH, nativeFull);
+    const baseHeight = Math.max(visibleH, layoutH, nativeFull);
     // Where fixed elements actually land vs. what the user sees: Safari 26
     // can lay the fixed box out under its floating toolbar. Fixed bottom
     // chrome (the tab bar) lifts by that strip so it is never behind Safari.
     const strip = fixedMeasured > 0 ? fixedMeasured - (visibleH + top) : 0;
-    const lift = strip > 0 && strip <= LIFT_MAX ? strip : 0;
-    return { open: false, hideBar: false, top: 0, left: 0, height, kb: 0, gap: 0, lift };
+    let lift = strip > 0 && strip <= LIFT_MAX ? strip : 0;
+    // Browsers (no Swift relayout): iOS 26/27 WebKit can keep the keyboard-open
+    // viewport after the keyboard closes (FB19889436, WebKit 301857). The fixed
+    // layer, innerHeight and often the visual viewport stay keyboard-short;
+    // the shell and the composer sat at the keyboard-open height over a dark
+    // block (owner report, Dec 2026, Safari DM chat). `staleFloor` is what the
+    // page measured at rest before the keyboard (useMobileKeyboard): a drop
+    // of more than a toolbar (KB_REAL) since then is that leftover, never a
+    // Safari toolbar change. The shell keeps the resting height and bottom
+    // chrome moves down by `drop` (negative, added to --g-bar-bottom) to where
+    // it sat before the keyboard.
+    let height = baseHeight;
+    let drop = 0;
+    let stale = false;
+    if (staleFloor && !nativeFull) {
+      const floorH = Math.max(0, Math.round(Number(staleFloor.height) || 0));
+      const floorFixed = Math.max(0, Math.round(Number(staleFloor.fixedBottom) || 0));
+      if (floorH - height > KB_REAL) {
+        height = floorH;
+        stale = true;
+      }
+      if (floorFixed > 0 && fixedMeasured > 0 && floorFixed - fixedMeasured > KB_REAL) {
+        drop = fixedMeasured - floorFixed;
+        lift = Math.max(0, Math.round(Number(staleFloor.lift) || 0));
+        stale = true;
+      }
+    }
+    return { open: false, hideBar: false, top: 0, left: 0, height, kb: 0, gap: 0, lift, drop, stale };
   }
 
   const extra = Math.max(0, nativeInLayout - gap);
@@ -106,6 +133,8 @@ export function mobileViewportBox({
     // Lift from the fixed-box bottom. A pan (offsetTop) is not added again.
     gap: covered,
     lift: 0,
+    drop: 0,
+    stale: false,
   };
 }
 
