@@ -689,17 +689,18 @@ async function runDevice(browser, base, dev, opts = {}) {
     check(pf.closeLeft, 'close on the left, ⋯ on the right');
     // The sheet follows the live viewport height (--vv-height), so a short keyboard-time
     // viewport iOS keeps after the keyboard closes can never leave it stopped mid-screen.
+    // The override goes on the sheet itself, not on <html>: useMobileKeyboard owns the root
+    // value and rewrites it 40 / 120 / 320 / 700 ms after a focus change, which raced this
+    // probe (it read the full height again on some CI runs).
     const vvFit = await page.evaluate(async () => {
       const s = document.querySelector('[data-testid="profile-sheet"]');
       if (!s || !s.classList.contains('pfs-sheet')) return { skip: true };
-      const root = document.documentElement;
-      const before = root.style.getPropertyValue('--vv-height');
       const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       const full = Math.round(s.getBoundingClientRect().bottom);
-      root.style.setProperty('--vv-height', `${window.innerHeight - 250}px`);
+      s.style.setProperty('--vv-height', `${window.innerHeight - 250}px`);
       await frame();
       const short = Math.round(s.getBoundingClientRect().bottom);
-      if (before) root.style.setProperty('--vv-height', before); else root.style.removeProperty('--vv-height');
+      s.style.removeProperty('--vv-height');
       await frame();
       const back = Math.round(s.getBoundingClientRect().bottom);
       return { full, short, back, h: window.innerHeight };
