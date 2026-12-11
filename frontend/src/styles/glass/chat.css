@@ -1081,10 +1081,16 @@ html.glass-ui .app-root.g-shell.in-conversation .composer-container {
   border: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
-  /* Rides with the keyboard on UIKit's own timing (--kb-anim-ms from the iOS
-     app, useMobileKeyboard) and curve, instead of jumping there in one frame.
-     `bottom`, not transform: the attach sheet inside is position:fixed and a
-     transform would make the capsule its containing block. */
+}
+
+/* iOS app only (html.kb-native, useMobileKeyboard): the capsule rides with the
+   keyboard on UIKit's own timing (--kb-anim-ms) and curve instead of jumping
+   there in one frame. Not in browsers: Safari pans the page to the focused
+   field while the keys come up, and a capsule still sliding there was chased
+   to the top of the screen (owner report, Dec 2026). `bottom`, not transform:
+   the attach sheet inside is position:fixed and a transform would make the
+   capsule its containing block. */
+html.glass-ui.kb-native .app-root.g-shell.in-conversation .composer-container {
   transition: bottom var(--kb-anim-ms, 250ms) var(--kb-curve, cubic-bezier(0.38, 0.7, 0.125, 1));
 }
 
@@ -1384,9 +1390,12 @@ html.glass-ui.kb-open .app-root.g-shell .message-composer:has(.composer-reply-ba
 }
 
 /* Attach sheet (05), only the three existing actions. */
+html.glass-ui.kb-native .app-root.g-shell .attachment-menu {
+  transition: bottom var(--kb-anim-ms, 250ms) var(--kb-curve, cubic-bezier(0.38, 0.7, 0.125, 1));
+}
+
 html.glass-ui .app-root.g-shell .attachment-menu {
   position: fixed;
-  transition: bottom var(--kb-anim-ms, 250ms) var(--kb-curve, cubic-bezier(0.38, 0.7, 0.125, 1));
   left: 12px;
   right: auto;
   bottom: calc(var(--g-bar-bottom) + 72px);

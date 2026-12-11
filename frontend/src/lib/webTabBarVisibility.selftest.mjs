@@ -84,7 +84,7 @@ for (const file of walk(join(here, "../styles"))) {
 }
 assert.deepEqual(bad, [], "unexpected tab bar hide rules");
 const shellCss = readFileSync(join(here, "../styles/glass/shell.css"), "utf8");
-assert.match(shellCss, /--g-bar-bottom: max\(12px, calc\(env\(safe-area-inset-bottom, 0px\) - 10px\), calc\(var\(--g-vv-lift, 0px\) \+ 8px\)\);/);
+assert.match(shellCss, /--g-bar-bottom: calc\(max\(12px, calc\(env\(safe-area-inset-bottom, 0px\) - 10px\), calc\(var\(--g-vv-lift, 0px\) \+ 8px\)\) \+ var\(--g-vv-drop, 0px\)\);/);
 assert.doesNotMatch(shellCss, /html\.glass-ui\.kb-open \.g-tabbar/);
 const overlay = readFileSync(join(here, "../styles/overlay.css"), "utf8");
 assert.doesNotMatch(overlay, /\.g-tabbar\)\s*\{\s*z-index:\s*0/, "scrims never sink the bar under the list");
