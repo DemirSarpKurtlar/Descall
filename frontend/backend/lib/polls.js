@@ -481,8 +481,8 @@ async function listVoters({ userId, pollId }) {
 }
 
 let sweeper = null;
-/** Ends expired polls every 30 s and posts their end line. Safe on several instances (conditional update). */
-function startPollSweeper(io, { intervalMs = 30000 } = {}) {
+/** Ends expired polls every 60 s (was 30 s, DB load 11 Dec 2026) and posts their end line. Safe on several instances (conditional update). */
+function startPollSweeper(io, { intervalMs = 60000 } = {}) {
   if (sweeper) return sweeper;
   const tick = async () => {
     try {

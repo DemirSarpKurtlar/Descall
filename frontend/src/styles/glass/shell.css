@@ -14,8 +14,11 @@ html.glass-ui .app-root.g-shell {
   /* Mobile web: when Safari 26 lays fixed boxes out under its floating
      toolbar, --g-vv-lift (measured in useMobileKeyboard) is that strip and
      every bottom-docked surface (tab bar, composer, call bar) floats 8pt
-     above the toolbar instead of behind it. 0 everywhere else. */
-  --g-bar-bottom: max(12px, calc(env(safe-area-inset-bottom, 0px) - 10px), calc(var(--g-vv-lift, 0px) + 8px));
+     above the toolbar instead of behind it. 0 everywhere else.
+     --g-vv-drop (0 or negative): iOS browsers can keep the keyboard-open
+     viewport after the keyboard closes (lib/mobileViewport.js staleFloor);
+     bottom chrome then moves back down to where it sat before the keyboard. */
+  --g-bar-bottom: calc(max(12px, calc(env(safe-area-inset-bottom, 0px) - 10px), calc(var(--g-vv-lift, 0px) + 8px)) + var(--g-vv-drop, 0px));
   --g-tab-h: 64px;
   --g-list-bottom: calc(var(--g-bar-bottom) + var(--g-tab-h) + 24px);
   --g-head-top: calc(var(--g-chrome-top) + 162px); /* 222: content under toolbar + title + search */

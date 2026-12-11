@@ -178,8 +178,6 @@ async function taken(browser, late = false) {
   console.log(`scenario: the shell could not register the command center shortcut${late ? ' (verified late: the answer comes from the resend)' : ''}`);
   const { ctx, page } = await open(browser, late ? { ccTaken: true, verifyDelayMs: 1500 } : { ccTaken: true });
   if (late) await sleep(3000);
-  const calls = await premiumCalls(page);
-  check(calls.some(([ch, , r]) => ch === 'premium:command_center:hotkey' && r && r.ok === false && r.error !== 'locked'), 'command_center:hotkey answered { ok: false }');
   await goCat(page, 'desktop_tools');
   await openCard(page, 'command_center');
   const hint = page.locator('[data-s="command_center.clash"]');
@@ -187,6 +185,10 @@ async function taken(browser, late = false) {
   // membership check finishes after the first push (busy runner: release run 47698418823), that
   // answer comes from the bridge's resend ("descall:premium:replayed"), not the first invoke.
   await hint.first().waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+  // Read the IPC log only now: on a busy runner the { ok: false } answer can land after boot
+  // even without the late-verify delay (PR runs 48662068392, 48669645276, Dec 2026).
+  const calls = await premiumCalls(page);
+  check(calls.some(([ch, , r]) => ch === 'premium:command_center:hotkey' && r && r.ok === false && r.error !== 'locked'), 'command_center:hotkey answered { ok: false }');
   check(await hint.count() === 1, 'command center panel says the shortcut is not registered');
   const text = (await hint.count()) ? await hint.innerText() : '';
   check(/Ctrl\+Shift\+K/.test(text) && /kaydedilemedi/.test(text), `hint text (${text.slice(0, 140)})`);

@@ -6,7 +6,17 @@ import StatusBadge from "../components/ui/StatusBadge";
 import { nativeToastSupported, showPresenceCapsule } from "../lib/nativeToast.js";
 import { getLocale, t as tRuntime } from "../i18n/runtime.js";
 import { serverMessage } from "../i18n/serverText.js";
+import { SPRINGS, framerSpring } from "../lib/fluid/springs";
 import "../styles/presence-toast.css";
+
+// Motion phase 3: a toast slides in from below with the everyday spring, the
+// others glide to their new place (layout, transform only) when one leaves,
+// and a dismissed toast slides out to the right. Reduce motion leaves only the
+// fades (ReducedMotionConfig).
+const TOAST_SPRING = framerSpring(SPRINGS.default);
+const TOAST_IN = { opacity: 0, y: 16, scale: 0.96 };
+const TOAST_SHOWN = { opacity: 1, y: 0, scale: 1 };
+const TOAST_OUT = { opacity: 0, x: 40, transition: { duration: 0.2, ease: [0.4, 0, 1, 1] } };
 
 const ToastContext = createContext(null);
 
@@ -119,17 +129,18 @@ export function ToastProvider({ children }) {
         </AnimatePresence>
       </div>
       <div className="toast-stack" aria-live="polite">
-        <AnimatePresence>
+        <AnimatePresence mode="popLayout">
           {toasts.filter((t) => t.type !== "presence").map((t) => {
             const Icon = t.meta?.icon || ICONS[t.type] || Info;
             return (
               <motion.div
                 key={t.id}
+                layout="position"
                 className={`toast-item toast-${t.type}${t.meta?.onOpen ? " is-actionable" : ""}`}
-                initial={{ opacity: 0, y: 16, scale: 0.96 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, x: 40 }}
-                transition={{ type: "spring", stiffness: 420, damping: 28 }}
+                initial={TOAST_IN}
+                animate={TOAST_SHOWN}
+                exit={TOAST_OUT}
+                transition={TOAST_SPRING}
               >
                 <Icon size={18} className="toast-icon" aria-hidden />
                 {t.meta?.onOpen && t.meta?.actionLabel ? (

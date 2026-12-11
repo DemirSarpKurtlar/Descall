@@ -101,6 +101,8 @@ import { attachReplySwipe } from "../../lib/messageReplySwipe";
 const REPLY_SWIPE_FREEZE = !(typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent || ""));
 import { useOffscreenRows } from "../../hooks/useOffscreenRows";
 import { attachStickToBottom, JUMP_BUTTON_PX } from "../../lib/stickToBottom";
+import { useListMotion } from "../../hooks/useListMotion";
+import { LIST_EASE_ARRAY, MOVE_MS, motionReduced, riseMessage, risePlan } from "../../lib/listMotion";
 import { applyPending, getPendingSnapshot, subscribePending, toggleReaction } from "../../lib/reactionsOptimistic";
 import { createDoubleTapDetector, hasTextSelection, isIgnoredTapTarget, pointIsOverText } from "../../lib/doubleTap";
 import { useToast } from "../../context/ToastContext";
@@ -518,8 +520,13 @@ function MessageList({
   // animation (see MessageBubble). Set during render so the first commit sees it.
   const quietRef = useRef({ conversationId: undefined });
   const quietUntilRef = useRef(0);
+  // Newest message time the list has committed: only a row newer than that is
+  // a live arrival and may animate in; older rows (a page of history loaded
+  // while scrolling back) are drawn in place.
+  const newestTsRef = useRef(-Infinity);
   if (quietRef.current.conversationId !== conversationId) {
     quietRef.current = { conversationId };
+    newestTsRef.current = -Infinity;
     // Only when the chat opens with messages already cached; a cold open
     // keeps the fade-in for the list that arrives from the network.
     quietUntilRef.current = Array.isArray(messages) && messages.length ? nowMs() + OPEN_QUIET_MS : 0;
@@ -655,11 +662,14 @@ function MessageList({
   }, [jumpToFirstUnread]);
 
   useLayoutEffect(() => {
-    if (loading || isSearching) return;
+    if (loading) return;
+    const msgs = Array.isArray(messages) ? messages : [];
+    const prevNewest = newestTsRef.current;
+    newestTsRef.current = newestTsOf(msgs, prevNewest);
+    if (isSearching) return;
     const pin = pinRef.current;
     if (!pin) return;
 
-    const msgs = Array.isArray(messages) ? messages : [];
     const last = msgs[msgs.length - 1];
     const lastId = last?.id ?? null;
     const prevLastId = prevLastIdRef.current;
@@ -675,6 +685,13 @@ function MessageList({
     const appended = lastId !== prevLastId;
     const searchEnded = wasSearchingRef.current;
     wasSearchingRef.current = false;
+    // A message I just sent (not the server copy of it, not the new last row
+    // after a delete) rises from the composer: measure how far the re-pin
+    // scrolls and slide the list by it (lib/listMotion risePlan).
+    const rising = lastIsOwn && appended && prevLastId != null && !last.clientKey
+      && (String(lastId).startsWith("temp-") || messageTs(last) > prevNewest) && !motionReduced();
+    const scroller = rising ? resolveScroller() : null;
+    const before = scroller ? scroller.scrollTop : 0;
     // In-place updates (reaction, edit, delivered) keep the same last id and
     // must never scroll (PR-7). Leaving search returns to the newest message.
     pin.onMessages({
@@ -682,6 +699,13 @@ function MessageList({
       initial: prevLastId == null || searchEnded,
       appended: appended && prevLastId != null,
     });
+    if (scroller && listRef.current) {
+      try {
+        const wrap = listRef.current.querySelector(`[data-message-id="${cssEscapeId(lastId)}"]`)?.closest(".message-swipe-wrap") || null;
+        const plan = risePlan({ scrolled: scroller.scrollTop - before, bubbleHeight: wrap ? wrap.getBoundingClientRect().height : 0 });
+        riseMessage(listRef.current, wrap, plan);
+      } catch { /* motion never breaks the list */ }
+    }
   }, [messages, loading, isSearching, myId]);
   useEffect(() => { if (isSearching) wasSearchingRef.current = true; }, [isSearching]);
 
@@ -696,6 +720,21 @@ function MessageList({
     const needle = trimmedSearch.toLowerCase();
     return msgs.filter((m) => typeof m?.text === "string" && m.text.toLowerCase().includes(needle));
   }, [messages, isSearching, trimmedSearch, conversationType, serverSearchResults, tailLimit]);
+
+  // A deleted message fades out where it was while the rows around it slide
+  // into the gap (hooks/useListMotion; transform / opacity only). New
+  // messages keep their own entrance (MessageBubble, riseMessage above).
+  const motionKeys = useMemo(() => searchedMessages.map((m) => m?.id), [searchedMessages]);
+  const syncPin = useCallback(() => pinRef.current?.sync?.(), []);
+  useListMotion(listRef, motionKeys, {
+    enabled: !isSearching && !loading,
+    stagger: false,
+    enter: false,
+    nested: ".message-swipe-wrap",
+    resetKey: conversationId,
+    when: onlyRemovals,
+    beforeMeasure: syncPin,
+  });
 
   const groupedMessages = useMemo(() => {
     const msgs = searchedMessages;
@@ -1070,6 +1109,9 @@ function MessageList({
                 const isFresh =
                   String(msg.id || "").startsWith("temp-") ||
                   (ts > 0 && Date.now() - ts < 2800);
+                // Newer than anything the list had: a live arrival, not a page
+                // of history loaded while scrolling back.
+                const isLive = ts > newestTsRef.current;
                 return (
                 <Fragment key={msg.id}>
                 <MessageBubble
@@ -1077,6 +1119,7 @@ function MessageList({
                   isOwn={isOwn}
                   isCompact={group.isCompact}
                   isFresh={isFresh}
+                  isLive={isLive}
                   quietUntil={quietUntilRef.current}
                   currentUserId={currentUser?.id || me?.id}
                   socket={socket}
@@ -1251,6 +1294,7 @@ function MessageBubbleView({
   isOwn,
   isCompact,
   isFresh = false,
+  isLive = true,
   quietUntil = 0,
   currentUserId,
   socket,
@@ -1283,7 +1327,8 @@ function MessageBubbleView({
   // Messages that arrive later (or were just sent) still animate in, once:
   // the server copy of a row you sent (clientKey, lib/liveMessageMerge)
   // takes the optimistic bubble's place without a second entrance.
-  const [animateIn] = useState(() => !message?.clientKey && (isFresh || nowMs() > quietUntil));
+  // History loaded while scrolling back (not live) is drawn in place too.
+  const [animateIn] = useState(() => !message?.clientKey && (isFresh || (isLive && nowMs() > quietUntil)));
   // A mouse-only device (desktop/Electron) has no swipe-to-reply: framer's drag
   // would set user-select:none on the bubble and a double click on the text
   // could never select the word (A2). Touch devices keep the swipe.
@@ -1347,6 +1392,13 @@ function MessageBubbleView({
   const hasCard = isPollV2 || Boolean(appCard) || isLegacyPoll;
   const hasSlashEmbed = Boolean(message.embed && typeof message.embed === "object") || hasCard;
   const x = useMotionValue(0);
+  // Entrance scale grows from the bubble's bottom-left corner (rows are left aligned).
+  const bubbleStyle = useMemo(() => ({ x, transformOrigin: "0% 100%" }), [x]);
+  // Set after the first paint: a reaction row that appears later pops in,
+  // the one a message loads with is drawn in place.
+  const bubbleMountedRef = useRef(false);
+  useEffect(() => { bubbleMountedRef.current = true; }, []);
+  const editedAtMount = useRef(message?.editedAt || null);
   const replyHintOpacity = useTransform(
     x,
     [0, 20, 56],
@@ -2120,7 +2172,7 @@ function MessageBubbleView({
   const showStatus = isOwn && !isCompact && !message.failed && !message.requestPending;
   // "(edited)" rides on the last line of the text; hovering it shows when.
   const editedMark = message.editedAt ? (
-    <span className="msg-edited" title={formatFullTimestamp(message.editedAt) || undefined}>
+    <span className={`msg-edited${editedAtMount.current ? "" : " is-new"}`} title={formatFullTimestamp(message.editedAt) || undefined}>
       ({t("edited")})
     </span>
   ) : null;
@@ -2139,17 +2191,27 @@ function MessageBubbleView({
 
       <motion.div
         ref={bubbleRef}
-        initial={animateIn ? {
+        // Mine: the list rises it from the composer (riseMessage in the list),
+        // here it only fades up from a slightly smaller size. Someone else's:
+        // a short slide up from its own side. Reduced motion: opacity only.
+        initial={animateIn ? (isOwn && isFresh ? {
           opacity: 0,
-          y: isOwn && isFresh ? 14 : 8,
-          scale: isOwn && isFresh ? 0.96 : 0.99,
-        } : false}
+          scale: 0.94,
+        } : {
+          opacity: 0,
+          y: 10,
+          scale: 0.97,
+        }) : false}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{
-          duration: isOwn && isFresh ? 0.28 : 0.2,
-          ease: [0.16, 1, 0.3, 1],
+        transition={isOwn && isFresh ? {
+          opacity: { duration: 0.16, ease: "easeOut" },
+          scale: { duration: MOVE_MS / 1000, ease: LIST_EASE_ARRAY },
+          y: { duration: MOVE_MS / 1000, ease: LIST_EASE_ARRAY },
+        } : {
+          duration: 0.24,
+          ease: LIST_EASE_ARRAY,
         }}
-        style={{ x }}
+        style={bubbleStyle}
         drag={glass || mediaOnly || mouseOnly ? false : "x"}
         dragDirectionLock
         dragSnapToOrigin
@@ -2466,8 +2528,11 @@ function MessageBubbleView({
           )}
         </AnimatePresence>
 
+        <AnimatePresence initial={false}>
         {reactions.length > 0 && (
           <MessageReactions
+            key="reactions"
+            animateMount={bubbleMountedRef.current}
             messageId={message.id}
             conversationType={conversationType}
             conversationId={conversationId}
@@ -2479,6 +2544,7 @@ function MessageBubbleView({
             emojiServerId={emojiServerId}
           />
         )}
+        </AnimatePresence>
 
         {isOwn && message.requestPending ? (
           <div className="message-request-note" data-testid="msg-request-pending" role="status">
@@ -2823,7 +2889,7 @@ const MessageGroupHeader = memo(function MessageGroupHeader({ avatarUser, timest
 // Props read only when a bubble mounts (enter animation): a later change must not
 // re-render the bubble. Everything else is compared by identity, so App and the list
 // pass stable callbacks (useCallback / setState) and keep message objects immutable.
-const BUBBLE_MOUNT_ONLY_PROPS = new Set(["isFresh", "quietUntil"]);
+const BUBBLE_MOUNT_ONLY_PROPS = new Set(["isFresh", "isLive", "quietUntil"]);
 function sameBubbleProps(prev, next) {
   for (const k in next) {
     if (BUBBLE_MOUNT_ONLY_PROPS.has(k)) continue;
@@ -3174,6 +3240,27 @@ function openTailCount() {
 }
 function nowMs() {
   return typeof performance !== "undefined" && performance.now ? performance.now() : Date.now();
+}
+
+function onlyRemovals(diff) {
+  return diff.removed.length > 0 && diff.added.length === 0;
+}
+function messageTs(m) {
+  return parseAppDate(m?.timestamp || m?.created_at)?.getTime?.() || 0;
+}
+/** Newest message time in `msgs` (never below `floor`). */
+function newestTsOf(msgs, floor = -Infinity) {
+  let max = floor;
+  for (let i = msgs.length - 1, n = 0; i >= 0 && n < 50; i -= 1, n += 1) {
+    const ts = messageTs(msgs[i]);
+    if (ts > max) max = ts;
+  }
+  return max;
+}
+function cssEscapeId(v) {
+  const s = String(v ?? "");
+  if (typeof CSS !== "undefined" && typeof CSS.escape === "function") return CSS.escape(s);
+  return s.replace(/["\\]/g, "\\$&");
 }
 
 // Group header time: the clock today; "Yesterday 23:45" / "28 Nov 23:45" before

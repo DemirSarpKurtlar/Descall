@@ -15,7 +15,8 @@ const store = require("./planStore");
 const model = require("./planModel");
 const plans = require("./plans");
 
-const TICK_MS = 30 * 1000;
+// DB load (11 Dec 2026): 60 s, was 30 s.
+const TICK_MS = 60 * 1000;
 const TASK_LEASE_MS = 10 * 60 * 1000;
 let timer = null;
 let busy = false;

@@ -11,8 +11,10 @@ import { getServerMembers } from "../../../api/servers";
 import { armVoiceModFeedback } from "../../../lib/voiceModFeedback";
 import { AlertBox } from "./kit";
 import { useSvh } from "./useSvh";
+import { copyServerId, editServerNickname, muteServer, setServerNotificationLevel, unmuteServer } from "../serverMenuActions";
+import { unreadChannelsOf } from "../../../lib/serverContextMenu";
 import { applyServerMute } from "./pagesGeneral";
-import { getServerMute, isServerMuted, MUTE_DURATIONS } from "./serverMute";
+import { getServerMute, isServerMuted } from "./serverMute";
 import { setFolderColor } from "./folderColors";
 import { promptAction } from "../../../lib/glassConfirm";
 import { useToast } from "../../../context/ToastContext";
@@ -31,7 +33,7 @@ export function unreadChannelIds(server, channelUnread) {
 
 export default function HubHost({ mode, b, servers, activeServer, serverFolders, channelUnread, onlineUsers, me, friends,
   ownedCount, maxOwned, serverVoice, voiceCount, cb }) {
-  const { s, f } = useSvh();
+  const { s, f, t } = useSvh();
   const { toast } = useToast();
   const phone = mode === "phone";
   const [hub, setHub] = useState(null); // { serverId, initial, n }
@@ -253,21 +255,30 @@ export default function HubHost({ mode, b, servers, activeServer, serverFolders,
   const sm = b.serverMenu;
   const smNode = sm?.server && sm.rect ? (() => {
     const sv = byId(sm.server.id) || sm.server;
-    const unread = unreadChannelIds(sv, channelUnread).reduce((n, id) => n + (Number(channelUnread[id]) || 0), 0);
+    // Text + announcement channels, like the list badge (a muted server shows none).
+    const unread = unreadChannelsOf(sv, channelUnread).reduce((n, id) => n + (Number(channelUnread[id]) || 0), 0);
     const close = () => b.setServerMenu(null);
+    const menuCtx = { t, toast, me, onServerUpdated: cb.onServerUpdated };
     const safe = (fn) => async (...a) => { try { await fn(...a); } catch (err) { toast(err?.message || s.failed, "error"); } };
     return (
       <ServerLongPressMenu key={`sm-${sv.id}`} rect={sm.rect} server={sv} unread={isServerMuted(sv.id) ? 0 : unread} online={onlineCountOf(menuMembers.get(String(sv.id)), onlineUsers, me)}
-        folders={serverFolders} canInvite={serverHasPermission(sv, "CREATE_INSTANT_INVITE")} onClose={close}
-        onMarkRead={safe(() => markRead([sv]))}
-        onMute={safe(async (id) => { await applyServerMute(sv, MUTE_DURATIONS[id], { onServerUpdated: cb.onServerUpdated }); toast(s.mutedDone, "success"); })}
-        onUnmute={safe(async () => { await applyServerMute(sv, null, { onServerUpdated: cb.onServerUpdated, unmute: true }); toast(s.unmutedDone, "success"); })}
-        onNotifications={() => openHub(sv, P({ id: "nt" }))}
-        onInvite={() => openHub(sv, P({ id: "iv" }))}
-        onMoveToFolder={safe(async (fid) => { await moveToFolder(sv, fid); toast(fid ? s.folderMoved : s.movedOut, "success"); })}
-        onNewFolder={() => newFolderFor(sv)}
-        onSettings={() => openHub(sv, phone ? [{ id: "root" }] : [{ id: "ov", nosel: true }])}
-        onLeave={() => b.setConfirm({ mode: "leave", server: sv })} />
+        folders={serverFolders} onClose={close}
+        on={{
+          markRead: safe(() => markRead([sv])),
+          mute: (id) => muteServer(sv, id, menuCtx),
+          unmute: () => unmuteServer(sv, menuCtx),
+          level: (lv) => setServerNotificationLevel(sv, lv, menuCtx),
+          invite: () => openHub(sv, P({ id: "iv" })),
+          settings: () => openHub(sv, phone ? [{ id: "root" }] : [{ id: "ov", nosel: true }]),
+          createChannel: () => openHub(sv, [{ id: "chCreate", defaultType: "text", ...(phone ? { cancel: true } : null) }]),
+          createCategory: () => openHub(sv, [{ id: "catCreate", standalone: true, cancel: true }]),
+          nickname: () => editServerNickname(sv, menuCtx),
+          moveToFolder: safe(async (fid) => { await moveToFolder(sv, fid); toast(fid ? s.folderMoved : s.movedOut, "success"); }),
+          newFolder: () => newFolderFor(sv),
+          copyId: () => copyServerId(sv, menuCtx),
+          leave: () => b.setConfirm({ mode: "leave", server: sv }),
+          delete: () => b.setConfirm({ mode: "delete", server: sv }),
+        }} />
     );
   })() : null;
 

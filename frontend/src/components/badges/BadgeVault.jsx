@@ -21,6 +21,7 @@ import { openPromoRedeem } from "../../lib/promoBus";
 import { showBadgeToast } from "./BadgeToast.jsx";
 import { trGenitive } from "../../lib/trSuffix";
 import { formatDate, formatTime } from "../../i18n/format";
+import { useSegmentGlide } from "../../hooks/useSegmentGlide";
 
 const idOf = (u) => u?.id || u?._id || null;
 const sameId = (a, b) => Boolean(a && b && String(a) === String(b));
@@ -208,9 +209,11 @@ function SortMenu({ value, onChange }) {
 function Filters({ list, tier, onTier, sort, onSort }) {
   const { t, tierLabel } = useBadgeCopy();
   const counts = TIER_ORDER.map((x) => [x, list.filter((b) => ART_BY_ID[b.id].tier === x).length]).filter(([, n]) => n > 0);
+  const segRef = useRef(null);
+  useSegmentGlide(segRef, tier);
   return (
     <div className="bp-tools">
-      <div className="bp-seg" role="tablist" aria-label={t("badges.rarity")}>
+      <div ref={segRef} className="bp-seg" role="tablist" aria-label={t("badges.rarity")}>
         <button type="button" role="tab" aria-selected={tier === "all"} className={tier === "all" ? "on" : ""} onClick={() => onTier("all")}>{t("badges.all")} <span className="tnum">{list.length}</span></button>
         {counts.map(([x, n]) => (
           <button type="button" role="tab" key={x} aria-selected={tier === x} className={tier === x ? "on" : ""} onClick={() => onTier(x)}>{tierLabel(x)} <span className="tnum">{n}</span></button>
