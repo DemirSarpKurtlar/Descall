@@ -67,6 +67,52 @@ export function placeContextMenu({
   };
 }
 
+/**
+ * Side submenu (Discord-style "Sessize al ›"): beside the parent menu, its first row
+ * level with the hovered row. Opens to the right of the menu; when it would run past the
+ * right edge it opens on the left; clamped inside the window as a last resort. Taller than
+ * the window → `maxHeight` (scrolls). `menuRect` / `rowRect` are viewport rects.
+ */
+export function placeSubmenu({
+  menuRect,
+  rowRect,
+  width = 0,
+  height = 0,
+  viewportWidth = 0,
+  viewportHeight = 0,
+  margin = CONTEXT_MENU_MARGIN,
+  overlap = 4,
+  padTop = 6,
+} = {}) {
+  const vw = Math.max(0, num(viewportWidth));
+  const vh = Math.max(0, num(viewportHeight));
+  const w = Math.max(0, num(width));
+  const maxHeight = Math.max(0, vh - margin * 2);
+  const h = Math.min(Math.max(0, num(height)), maxHeight);
+  const mLeft = num(menuRect?.left);
+  const mRight = menuRect?.right != null ? num(menuRect.right) : mLeft + num(menuRect?.width);
+  let left = mRight - overlap;
+  let side = "right";
+  if (left + w > vw - margin) {
+    const leftSide = mLeft + overlap - w;
+    if (leftSide >= margin || mLeft - margin > vw - margin - mRight) {
+      left = leftSide;
+      side = "left";
+    }
+  }
+  left = Math.max(margin, Math.min(left, vw - w - margin));
+  let top = num(rowRect?.top) - padTop;
+  if (top + h > vh - margin) top = vh - margin - h;
+  top = Math.max(margin, top);
+  return {
+    left: Math.round(left),
+    top: Math.round(top),
+    maxHeight: Math.round(maxHeight),
+    side,
+    origin: `${side === "left" ? "right" : "left"} top`,
+  };
+}
+
 /* ── Keyboard detection ─────────────────────────────────────────────────── */
 
 let lastMenuKeyAt = -Infinity;

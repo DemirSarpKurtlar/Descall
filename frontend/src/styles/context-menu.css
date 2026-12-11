@@ -1,0 +1,290 @@
+/* Shared right-click menu (components/ui/ContextMenu.jsx, Dec 2026): server row,
+   folder header and category row menus. Discord-style: icon on every row, side
+   submenus, danger rows at the bottom. Frosted under every platform through
+   frost.css (.ctxm is in its surface list). Placement is inline (left / top /
+   max-height / transform-origin from lib/contextMenuPlacement.js). */
+
+.ctxm {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 12060;
+  box-sizing: border-box;
+  min-width: 228px;
+  max-width: min(300px, calc(100vw - 16px));
+  padding: 6px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--r-md, 10px);
+  background: var(--surface-2);
+  border: 1px solid var(--border-3);
+  box-shadow: var(--shadow-xl, 0 12px 40px rgba(0, 0, 0, 0.35));
+  color: var(--text-1);
+  font-size: var(--fs-15, 15px);
+  line-height: 1.25;
+  outline: none;
+  user-select: none;
+  -webkit-user-select: none;
+  animation: ctxm-in 150ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.ctxm.is-sub {
+  z-index: 12061;
+  min-width: 200px;
+  animation-duration: 120ms;
+}
+
+@keyframes ctxm-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ctxm-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ctxm,
+  .ctxm.is-sub {
+    animation-name: ctxm-fade;
+  }
+}
+
+html.reduce-motion .ctxm,
+html.reduce-motion .ctxm.is-sub {
+  animation-name: ctxm-fade;
+}
+
+.ctxm-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 8px;
+  margin-bottom: 2px;
+  min-width: 0;
+}
+
+.ctxm-head-icon {
+  flex: none;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  overflow: hidden;
+  font-size: var(--fs-11, 11px);
+  font-weight: 700;
+}
+
+.ctxm-head-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ctxm-head-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-13, 13px);
+  font-weight: 700;
+  color: var(--text-1);
+}
+
+.ctxm-head-sub {
+  display: block;
+  font-size: var(--fs-12, 12px);
+  font-weight: 500;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ctxm-sep {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--border-2);
+}
+
+.ctxm-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+}
+
+.ctxm-ic {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  color: var(--text-muted);
+}
+
+.ctxm-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ctxm-hint {
+  flex: none;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-12, 12px);
+  color: var(--text-muted);
+}
+
+.ctxm-end {
+  flex: none;
+  display: inline-flex;
+  color: var(--text-muted);
+}
+
+.ctxm-item.is-accent,
+.ctxm-item.is-accent .ctxm-ic {
+  color: var(--primary);
+}
+
+.ctxm-item.is-danger,
+.ctxm-item.is-danger .ctxm-ic {
+  color: var(--danger-text);
+}
+
+.ctxm-item.is-active,
+.ctxm-item.is-open {
+  background: var(--primary);
+  color: #fff;
+}
+
+.ctxm-item.is-active .ctxm-ic,
+.ctxm-item.is-active .ctxm-hint,
+.ctxm-item.is-active .ctxm-end,
+.ctxm-item.is-open .ctxm-ic,
+.ctxm-item.is-open .ctxm-hint,
+.ctxm-item.is-open .ctxm-end {
+  color: inherit;
+}
+
+.ctxm-item.is-danger.is-active {
+  background: var(--danger);
+  color: #fff;
+}
+
+.ctxm-item.is-disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.ctxm-item.is-disabled.is-active {
+  background: transparent;
+  color: inherit;
+}
+
+.ctxm-item.is-back {
+  font-weight: 650;
+}
+
+/* Glass (web / desktop / iPad): same rows as the other glass menus. */
+html.glass-desktop .ctxm,
+html.glass-ui .ctxm {
+  border: none;
+  border-radius: var(--r-lg, 14px);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+  color: var(--gd-t1, var(--g-t1, var(--text-1)));
+}
+
+html.glass-desktop .ctxm-head-title {
+  color: var(--gd-t1);
+}
+
+html.glass-desktop .ctxm-head-sub,
+html.glass-desktop .ctxm-ic,
+html.glass-desktop .ctxm-hint,
+html.glass-desktop .ctxm-end {
+  color: var(--gd-t3);
+}
+
+html.glass-desktop .ctxm-sep {
+  background: color-mix(in srgb, var(--gd-t1) 12%, transparent);
+}
+
+html.glass-desktop .ctxm-item {
+  border-radius: var(--r-md, 10px);
+}
+
+html.glass-desktop .ctxm-item.is-active,
+html.glass-desktop .ctxm-item.is-open {
+  background: color-mix(in srgb, var(--gd-t1) 11%, transparent);
+  color: var(--gd-t1);
+}
+
+html.glass-desktop .ctxm-item.is-active .ctxm-ic,
+html.glass-desktop .ctxm-item.is-open .ctxm-ic {
+  color: var(--gd-t1);
+}
+
+html.glass-desktop .ctxm-item.is-accent,
+html.glass-desktop .ctxm-item.is-accent .ctxm-ic {
+  color: var(--gd-accent-ink, var(--primary));
+}
+
+html.glass-desktop .ctxm-item.is-danger,
+html.glass-desktop .ctxm-item.is-danger .ctxm-ic {
+  color: #ff6961;
+}
+
+html.glass-desktop .ctxm-item.is-danger.is-active {
+  background: rgba(255, 69, 58, 0.16);
+  color: #ff6961;
+}
+
+html.glass-desktop[data-theme="light"] .ctxm-item.is-danger,
+html.glass-desktop[data-theme="light"] .ctxm-item.is-danger .ctxm-ic,
+html.glass-desktop[data-theme="light"] .ctxm-item.is-danger.is-active {
+  color: var(--danger-text);
+}
+
+html.glass-desktop .ctxm-item.is-disabled.is-active {
+  background: transparent;
+}
+
+.ctxm-item:focus-visible {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--primary) 70%, transparent);
+}
+
+@media (pointer: coarse) {
+  .ctxm-item {
+    min-height: 42px;
+  }
+}
