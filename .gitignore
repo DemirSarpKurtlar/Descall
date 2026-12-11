@@ -67,3 +67,12 @@ frontend/dist-support-e2e/
 
 # Lighthouse CI local runs (frontend/scripts/lhci)
 .lighthouseci/
+
+# Windows folder metadata and Python bytecode
+desktop.ini
+__pycache__/
+*.pyc
+
+# Local render / test output (marketing reel, ad-hoc screenshot checks)
+/output/
+/descall-video/output/

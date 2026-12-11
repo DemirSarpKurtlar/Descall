@@ -36,12 +36,31 @@ function fromRow(r) {
   };
 }
 
+// DB load (11 Dec 2026): the scheduler reads the nights twice every 30 s; the rows change only
+// through adminOps (which calls invalidate()), so they are kept for a minute. Off in tests.
+const ROWS_TTL_MS = 60_000;
+let rowsCache = null; // { at, rows }
+
+function invalidate() {
+  rowsCache = null;
+}
+
+async function nightRows() {
+  const cache = process.env.NODE_ENV !== "test";
+  if (cache && rowsCache && Date.now() - rowsCache.at < ROWS_TTL_MS) return rowsCache.rows;
+  const { data, error } = await db.from("shop2_night_markets").select("*");
+  if (error) return rowsCache ? rowsCache.rows : [];
+  const rows = (data || []).map(fromRow);
+  if (cache) rowsCache = { at: Date.now(), rows };
+  return rows;
+}
+
 /** All nights overlapping [fromMs, toMs] (rows + defaults), with the limits' defaults filled in. */
 async function nights(fromMs, toMs) {
   await db.ready();
   const limits = await config.getLimits();
   const nm = limits.nightMarket;
-  const rows = (await db.rows(db.from("shop2_night_markets").select("*")).catch(() => [])).map(fromRow);
+  const rows = await nightRows().catch(() => []);
   const byOverride = new Map(rows.filter((r) => r.overrides).map((r) => [r.overrides, r]));
   const out = [];
   for (const d of defaultWindows(fromMs, toMs, nm)) {
@@ -392,4 +411,4 @@ async function remindDue({ now = Date.now(), io = null } = {}) {
   return { night: night.id, reminded };
 }
 
-module.exports = { REMIND_MINUTES, remindDue, reminderText, fromRow, nights, current, eligible, view, flip, keep, buy, claimCard, releaseCard, revealedCard, setNotify, report, deck };
+module.exports = { invalidate, REMIND_MINUTES, remindDue, reminderText, fromRow, nights, current, eligible, view, flip, keep, buy, claimCard, releaseCard, revealedCard, setNotify, report, deck };

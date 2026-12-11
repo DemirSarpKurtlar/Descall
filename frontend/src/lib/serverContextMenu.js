@@ -1,0 +1,187 @@
+/**
+ * Server list context menus (Dec 2026, owner: "Discord gibi detaylı menü"): the item
+ * model for a server row, a folder header and a channel category, shared by the
+ * desktop right-click menu (components/ui/ContextMenu.jsx) and the iPhone / iPad
+ * long-press menu (components/servers/hub/menus.jsx).
+ *
+ * Pure: no React, no DOM. Every entry is
+ *   { id, label, icon, vars?, hint?, hintVars?, danger?, disabled?, checked?, submenu? }
+ * or the string "-" (separator). `label` / `hint` are i18n keys (catalog `srvmenu.*`),
+ * `icon` a semantic name each UI maps to its own icon set.
+ *
+ * Every server item is gated by the permission of THAT server (myPermissions from
+ * /servers/my), never the open server's flags; a server whose permissions did not load
+ * gets the member-only items (fail closed, the owner still gets everything).
+ */
+import { serverHasPermission } from "./serverPermissions.js";
+
+const same = (a, b) => a != null && b != null && String(a) === String(b);
+
+/** Mute lengths offered by "Sessize al", in order (ms; null = until turned back on). */
+export const SERVER_MUTE_OPTIONS = Object.freeze([
+  Object.freeze({ id: "m15", ms: 15 * 60_000, label: "srvmenu.mute15m" }),
+  Object.freeze({ id: "h1", ms: 3600_000, label: "srvmenu.mute1h" }),
+  Object.freeze({ id: "h8", ms: 8 * 3600_000, label: "srvmenu.mute8h" }),
+  Object.freeze({ id: "h24", ms: 24 * 3600_000, label: "srvmenu.mute24h" }),
+  Object.freeze({ id: "forever", ms: null, label: "srvmenu.muteForever" }),
+]);
+
+export const NOTIFICATION_LEVELS = Object.freeze([
+  Object.freeze({ id: "all", label: "srvmenu.lvlAll", icon: "bellRing" }),
+  Object.freeze({ id: "mentions", label: "srvmenu.lvlMentions", icon: "at" }),
+  Object.freeze({ id: "muted", label: "srvmenu.lvlNone", icon: "bellOff" }),
+]);
+
+export function notificationLevelOf(server) {
+  const lv = server?.notificationLevel;
+  return lv === "mentions" || lv === "muted" ? lv : "all";
+}
+
+/** What the viewer may do on `server` (its own myPermissions; owner = everything). */
+export function serverMenuCaps(server) {
+  const owner = Boolean(server?.isOwner || server?.myPermissions?.isOwner);
+  const can = (key) => owner || serverHasPermission(server, key);
+  return {
+    owner,
+    invite: can("CREATE_INSTANT_INVITE"),
+    settings: can("MANAGE_GUILD"),
+    manageChannels: can("MANAGE_CHANNELS"),
+    // Your own nickname needs CHANGE_NICKNAME (backend: self → CHANGE_NICKNAME);
+    // MANAGE_NICKNAMES also lets you set it.
+    nickname: can("CHANGE_NICKNAME") || can("MANAGE_NICKNAMES"),
+    delete: owner,
+  };
+}
+
+/** Text / announcement channels of `server` that have unread messages. */
+export function unreadChannelsOf(server, channelUnread) {
+  return (server?.channels || [])
+    .filter((c) => (c.type === "text" || c.type === "announcement") && Number(channelUnread?.[c.id]) > 0)
+    .map((c) => c.id);
+}
+
+/** Drop leading / trailing / doubled separators (after items were filtered out). */
+export function tidySeparators(list) {
+  const out = [];
+  for (const it of list) {
+    if (!it) continue;
+    if (it === "-") {
+      if (out.length && out[out.length - 1] !== "-") out.push("-");
+      continue;
+    }
+    out.push(it);
+  }
+  while (out[out.length - 1] === "-") out.pop();
+  return out;
+}
+
+/**
+ * Server row menu.
+ *   server   the row's server (with myPermissions, folderId, notificationLevel)
+ *   folders  the viewer's folders [{ id, name }]
+ *   unread   unread message count (0 → "Okundu olarak işaretle" disabled)
+ *   mute     getServerMute(server.id) → { until, prevLevel } | null
+ */
+export function buildServerMenu({ server, folders = [], unread = 0, mute = null } = {}) {
+  if (!server) return [];
+  const caps = serverMenuCaps(server);
+  const level = notificationLevelOf(server);
+  const folderId = server.folderId != null && server.folderId !== "" ? String(server.folderId) : null;
+  const known = folderId && (folders || []).some((f) => same(f.id, folderId));
+  const nick = String(server.nickname || "").trim();
+
+  const muteItem = mute
+    ? {
+      id: "unmute",
+      label: "srvmenu.unmute",
+      icon: "bell",
+      hint: mute.until == null ? "srvmenu.mutedForever" : "srvmenu.mutedUntil",
+      hintVars: mute.until == null ? undefined : { until: Number(mute.until) },
+    }
+    : {
+      id: "mute",
+      label: "srvmenu.mute",
+      icon: "bellOff",
+      submenu: SERVER_MUTE_OPTIONS.map((o) => ({ id: `mute:${o.id}`, label: o.label, icon: o.ms == null ? "bellOff" : "clock", value: o.id })),
+    };
+
+  return tidySeparators([
+    { id: "markRead", label: "srvmenu.markRead", icon: "markRead", disabled: !(Number(unread) > 0) },
+    muteItem,
+    {
+      id: "notifications",
+      label: "srvmenu.notifications",
+      icon: "bell",
+      hint: NOTIFICATION_LEVELS.find((l) => l.id === level)?.label,
+      submenu: NOTIFICATION_LEVELS.map((l) => ({ id: `level:${l.id}`, label: l.label, icon: l.icon, value: l.id, checked: l.id === level })),
+    },
+    "-",
+    caps.invite ? { id: "invite", label: "srvmenu.invite", icon: "invite", accent: true } : null,
+    caps.settings ? { id: "settings", label: "srvmenu.settings", icon: "settings" } : null,
+    caps.manageChannels ? { id: "createChannel", label: "srvmenu.createChannel", icon: "channel" } : null,
+    caps.manageChannels ? { id: "createCategory", label: "srvmenu.createCategory", icon: "category" } : null,
+    "-",
+    caps.nickname ? { id: "nickname", label: "srvmenu.profile", icon: "profile", hint: nick ? undefined : "srvmenu.profileHint", hintText: nick || undefined } : null,
+    {
+      id: "moveToFolder",
+      label: "srvmenu.moveToFolder",
+      icon: "folder",
+      submenu: tidySeparators([
+        ...(folders || []).map((f) => ({ id: `folder:${f.id}`, text: f.name, icon: "folder", value: String(f.id), checked: same(f.id, folderId) })),
+        { id: "folder:none", label: "srvmenu.unfiled", icon: "unfiled", value: null, checked: !known },
+        "-",
+        { id: "folder:new", label: "srvmenu.newFolder", icon: "folderPlus", value: "new" },
+      ]),
+    },
+    { id: "copyId", label: "srvmenu.copyId", icon: "copyId" },
+    "-",
+    { id: "leave", label: "srvmenu.leave", icon: "leave", danger: true },
+    caps.delete ? { id: "delete", label: "srvmenu.delete", icon: "delete", danger: true } : null,
+  ]);
+}
+
+/** Folder header menu (desktop). */
+export function buildFolderMenu({ folder, collapsed = false, anyUnread = false, allMuted = false, count = 0 } = {}) {
+  if (!folder) return [];
+  return tidySeparators([
+    { id: "toggle", label: collapsed ? "srvmenu.expandFolder" : "srvmenu.collapseFolder", icon: collapsed ? "expand" : "collapse" },
+    { id: "markAllRead", label: "srvmenu.markAllRead", icon: "markRead", disabled: !anyUnread },
+    count > 0
+      ? (allMuted ? { id: "unmuteAll", label: "srvmenu.unmuteAll", icon: "bell" } : { id: "muteAll", label: "srvmenu.muteAll", icon: "bellOff" })
+      : null,
+    { id: "rename", label: "srvmenu.renameFolder", icon: "rename" },
+    "-",
+    { id: "deleteFolder", label: "srvmenu.deleteFolder", icon: "delete", danger: true },
+  ]);
+}
+
+/**
+ * Category row menu (desktop, open server). `caps` = { manageChannels, manageRoles }
+ * of the open server (a category is always in the open server).
+ */
+export function buildCategoryMenu({ category, caps = {}, collapsed = false, unread = 0 } = {}) {
+  if (!category) return [];
+  const mc = Boolean(caps.manageChannels);
+  const mr = Boolean(caps.manageRoles);
+  return tidySeparators([
+    { id: "markRead", label: "srvmenu.markCategoryRead", icon: "markRead", disabled: !(Number(unread) > 0) },
+    { id: "toggle", label: collapsed ? "srvmenu.expandCategory" : "srvmenu.collapseCategory", icon: collapsed ? "expand" : "collapse" },
+    "-",
+    mc ? { id: "createChannel", label: "srvmenu.createChannel", icon: "channel" } : null,
+    mr ? { id: "access", label: "srvmenu.categoryAccess", icon: "lock" } : null,
+    mc ? { id: "edit", label: "srvmenu.editCategory", icon: "settings" } : null,
+    "-",
+    mc ? { id: "deleteCategory", label: "srvmenu.deleteCategory", icon: "delete", danger: true } : null,
+  ]);
+}
+
+/** Flat list of every entry id (submenus as "parent>child"), for tests and analytics-free checks. */
+export function menuIds(list) {
+  const out = [];
+  for (const it of list || []) {
+    if (it === "-") continue;
+    out.push(it.id);
+    for (const sub of it.submenu || []) if (sub !== "-") out.push(`${it.id}>${sub.id}`);
+  }
+  return out;
+}

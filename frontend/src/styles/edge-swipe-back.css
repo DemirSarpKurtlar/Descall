@@ -134,3 +134,52 @@ html.edge-swipe-active body {
   width: 38%;
   background: rgba(255, 255, 255, 0.05);
 }
+
+/* ============================================
+   iOS push / pop (lib/navTransition.js): the ‹ buttons and opening a screen
+   run the swipe engine above (hooks/useEdgeSwipeBack.js), screens that
+   replace each other in one container use a snapshot (lib/navGhost.js).
+   ============================================ */
+
+/* Snapshot transitions: dim + left-edge shadow, same look as the swipe. */
+.nav-ghost-scrim {
+  background: #000;
+  will-change: opacity;
+}
+
+.nav-ghost-shadow {
+  pointer-events: none;
+  background: linear-gradient(to left, rgba(0, 0, 0, 0.46), rgba(0, 0, 0, 0.16) 40%, rgba(0, 0, 0, 0));
+  will-change: transform, opacity;
+}
+
+/* While a page moves, the glass on it blurs less (the "lite" material
+   budget): a moving backdrop-filter is re-sampled every frame. Only the two
+   moving screens, only for the length of the transition. */
+html.glass-ui.edge-swipe-active :is(.edge-swipe-surface, .edge-swipe-underlay),
+html.glass-ui.nav-ghost-active :is(.nav-ghost, .app-sidebar-shell > .sidebar-secondary) {
+  --g-blur: 12px;
+  --g-blur-heavy: 16px;
+  --g-blur-chip: 10px;
+}
+
+/* The conversation ambient is a fixed-attachment background (glass/chat.css).
+   On a translated page that repaints every frame and stays put while the page
+   moves. Same fix as the Android tier (glass/android-fx.css): on the phone
+   the chat shell is the full viewport at 0,0, so the ambient painted once on
+   it with a normal attachment gives the same pixels and moves with the page. */
+html.glass-ui.edge-swipe-active .app-root.is-mobile .edge-swipe-surface .chat-panel-shell {
+  background-attachment: scroll !important;
+}
+
+html.glass-ui.edge-swipe-active .app-root.is-mobile .edge-swipe-surface .chat-panel-shell :is(.main-panel, .messages-container) {
+  background-color: transparent !important;
+  background-image: none !important;
+  background-attachment: scroll !important;
+}
+
+/* Phones: a section pushes in from the right (useEdgeSwipeBack push), the
+   8px rise on top of that read as a wobble. Desktop keeps it. */
+.user-settings.is-mobile .us-pane-in {
+  animation: none;
+}

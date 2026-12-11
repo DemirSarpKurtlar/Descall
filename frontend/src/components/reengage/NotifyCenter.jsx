@@ -41,6 +41,7 @@ import {
 import { useModalFocusRef } from "../../hooks/useModalFocus.js";
 import { upperForLocale } from "../../lib/initials.js";
 import "../../styles/reengage.css";
+import { useSegmentGlide } from "../../hooks/useSegmentGlide";
 
 /** The app name as iOS prints it on a notification (same in every language). */
 const APP_LABEL = "DESCALL";
@@ -67,8 +68,10 @@ export function RgSwitch({ value, onChange, label, disabled = false, small = fal
 
 /** Segmented choice ("Her zaman / Uzaktaysam / Hiç"). */
 export function RgSegment({ value, options, onChange, label, disabled = false }) {
+  const ref = useRef(null);
+  useSegmentGlide(ref, value);
   return (
-    <div className="rg-seg" role="radiogroup" aria-label={label}>
+    <div ref={ref} className="rg-seg" role="radiogroup" aria-label={label}>
       {options.map((o) => (
         <button
           key={o.id}

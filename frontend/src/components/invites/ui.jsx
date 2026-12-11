@@ -2,10 +2,11 @@
  * Davet Merkezi atoms: icons, DesCoin chip, sparkline, funnel stage bar, pills, segmented
  * control, presence avatar. Styles: styles/invites.css (".dvt-*").
  */
-import { useId } from "react";
+import { useId, useRef } from "react";
 import { Avatar } from "../ui/Avatar";
 import { ICON_PATHS, BRAND_PATHS } from "./iconPaths.js";
 import { sparkPath, stageSegments } from "../../lib/inviteShare.js";
+import { useSegmentGlide } from "../../hooks/useSegmentGlide";
 
 export function Ico({ name, className = "", size, title }) {
   return (
@@ -105,8 +106,10 @@ export function Pill({ tone = "", icon, children, title }) {
 
 /** Segmented control: items [{ id, label, count }]. */
 export function Seg({ items, value, onChange, label }) {
+  const ref = useRef(null);
+  useSegmentGlide(ref, value);
   return (
-    <span className="dvt-seg" role="tablist" aria-label={label}>
+    <span ref={ref} className="dvt-seg" role="tablist" aria-label={label}>
       {items.map((it) => (
         <button
           key={it.id}

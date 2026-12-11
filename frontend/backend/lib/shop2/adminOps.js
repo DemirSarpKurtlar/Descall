@@ -291,7 +291,7 @@ function nightRow(body, base = {}, now = Date.now()) {
   };
 }
 
-async function createNight(body, { actorId, now = Date.now() } = {}) {
+async function createNightRaw(body, { actorId, now = Date.now() } = {}) {
   await db.ready();
   const row = { ...nightRow(body, {}, now), created_by: actorId || null, created_at: time.iso(now) };
   if (time.ms(row.ends_at) <= now) throw bad("bad_window");
@@ -299,7 +299,7 @@ async function createNight(body, { actorId, now = Date.now() } = {}) {
 }
 
 /** Update a row, or override a default ("auto-YYYY-MM-DD") night with a real row. */
-async function updateNight(id, body, { actorId, now = Date.now() } = {}) {
+async function updateNightRaw(id, body, { actorId, now = Date.now() } = {}) {
   await db.ready();
   if (String(id).startsWith("auto-")) {
     const def = (await night.nights(now - time.DAY_MS, now + 60 * time.DAY_MS)).find((n) => n.id === id);
@@ -313,7 +313,7 @@ async function updateNight(id, body, { actorId, now = Date.now() } = {}) {
   return night.fromRow(saved);
 }
 
-async function setNightStatus(id, status, { actorId, now = Date.now() } = {}) {
+async function setNightStatusRaw(id, status, { actorId, now = Date.now() } = {}) {
   await db.ready();
   if (String(id).startsWith("auto-")) {
     const def = (await night.nights(now - time.DAY_MS, now + 60 * time.DAY_MS)).find((n) => n.id === id);
@@ -327,7 +327,7 @@ async function setNightStatus(id, status, { actorId, now = Date.now() } = {}) {
 }
 
 /** Open a night market right now (manual). Undo within 5 minutes cancels it. */
-async function openNow(body, { actorId, now = Date.now() } = {}) {
+async function openNowRaw(body, { actorId, now = Date.now() } = {}) {
   reasonOf(body?.reason);
   const cur = await night.current(now);
   if (cur.open) throw bad("night_open", 409);
@@ -339,7 +339,7 @@ async function openNow(body, { actorId, now = Date.now() } = {}) {
   return { night: night.fromRow(saved), undoUntil: row.undo_until };
 }
 
-async function undoOpen(id, { now = Date.now() } = {}) {
+async function undoOpenRaw(id, { now = Date.now() } = {}) {
   await db.ready();
   const cur = await db.one(db.from("shop2_night_markets").select("*").eq("id", id).maybeSingle());
   if (!cur || !cur.undo_until || time.ms(cur.undo_until) < now) throw bad("undo_expired", 409);
@@ -347,6 +347,22 @@ async function undoOpen(id, { now = Date.now() } = {}) {
   events.toAll("shop2:storefront", { reason: "night_closed", nightId: id });
   return night.fromRow(saved);
 }
+
+// The nights are cached for a minute in ./night (DB load, 11 Dec 2026): every write drops it.
+function afterNightWrite(fn) {
+  return async (...args) => {
+    try {
+      return await fn(...args);
+    } finally {
+      night.invalidate();
+    }
+  };
+}
+const createNight = afterNightWrite(createNightRaw);
+const updateNight = afterNightWrite(updateNightRaw);
+const setNightStatus = afterNightWrite(setNightStatusRaw);
+const openNow = afterNightWrite(openNowRaw);
+const undoOpen = afterNightWrite(undoOpenRaw);
 
 async function deleteNight(id) {
   await db.ready();

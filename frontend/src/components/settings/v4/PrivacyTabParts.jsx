@@ -3,6 +3,8 @@
  * Switches always sit vertically centred on the right of their row and never wrap
  * under the label (the row is a grid: icon | text | control).
  */
+import { useRef } from "react";
+import { useSegmentGlide } from "../../../hooks/useSegmentGlide";
 
 /** iOS-style switch; `label` names it for assistive tech. */
 export function S4gSwitch({ on, onChange, label, disabled = false, busy = false, testId }) {
@@ -45,6 +47,8 @@ export function S4gRow({ icon: Icon, title, desc, children, testId, className = 
 
 /** Segmented control (single choice, radio semantics). */
 export function S4gSeg({ value, options, onChange, label, className = "", testId }) {
+  const ref = useRef(null);
+  useSegmentGlide(ref, value);
   const move = (e, index) => {
     const enabled = options.map((o, i) => (o.disabled ? -1 : i)).filter((i) => i >= 0);
     if (!enabled.length) return;
@@ -59,7 +63,7 @@ export function S4gSeg({ value, options, onChange, label, className = "", testId
     btn?.focus();
   };
   return (
-    <div className={`s4g-seg ${className}`.trim()} role="radiogroup" aria-label={label} data-testid={testId}>
+    <div ref={ref} className={`s4g-seg ${className}`.trim()} role="radiogroup" aria-label={label} data-testid={testId}>
       {options.map((o, i) => {
         const on = o.value === value;
         return (

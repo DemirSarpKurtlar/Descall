@@ -1,0 +1,132 @@
+// Server list context menus: items per permission of THAT server, sections, submenus.
+// Run: node src/lib/serverContextMenu.selftest.mjs
+import assert from "node:assert/strict";
+import {
+  buildServerMenu, buildFolderMenu, buildCategoryMenu, serverMenuCaps, menuIds, tidySeparators,
+  unreadChannelsOf, notificationLevelOf, SERVER_MUTE_OPTIONS,
+} from "./serverContextMenu.js";
+import { placeSubmenu } from "./contextMenuPlacement.js";
+
+const flags = (...keys) => ({ myPermissions: { flags: Object.fromEntries(keys.map((k) => [k, true])) } });
+const member = { id: "s1", name: "Oyun", ...flags("VIEW_CHANNEL", "SEND_MESSAGES") };
+const ids = (list) => menuIds(list);
+const top = (list) => list.filter((x) => x !== "-").map((x) => x.id);
+
+// Plain member: no management items, no delete; always read / mute / notifications / folder / id / leave.
+let m = buildServerMenu({ server: member, folders: [] });
+assert.deepEqual(top(m), ["markRead", "mute", "notifications", "moveToFolder", "copyId", "leave"]);
+assert.equal(m.find((x) => x.id === "markRead").disabled, true, "nothing unread → disabled");
+assert.equal(m.at(-1).id, "leave");
+assert.ok(m.at(-1).danger);
+
+// Permissions not loaded (myPermissions null): fail closed like a plain member.
+m = buildServerMenu({ server: { id: "s2", myPermissions: null } });
+assert.deepEqual(top(m), ["markRead", "mute", "notifications", "moveToFolder", "copyId", "leave"]);
+
+// Each permission unlocks exactly its own item.
+const only = (perm) => top(buildServerMenu({ server: { id: "x", ...flags(perm) } }));
+assert.ok(only("CREATE_INSTANT_INVITE").includes("invite") && !only("CREATE_INSTANT_INVITE").includes("settings"));
+assert.ok(only("MANAGE_GUILD").includes("settings") && !only("MANAGE_GUILD").includes("createChannel"));
+assert.deepEqual(only("MANAGE_CHANNELS").filter((x) => x.startsWith("create")), ["createChannel", "createCategory"]);
+assert.ok(only("CHANGE_NICKNAME").includes("nickname"));
+assert.ok(only("MANAGE_NICKNAMES").includes("nickname"));
+assert.ok(!only("CHANGE_NICKNAME").includes("delete"));
+
+// ADMINISTRATOR: everything but delete (owner only).
+m = buildServerMenu({ server: { id: "a", ...flags("ADMINISTRATOR") }, unread: 3 });
+assert.deepEqual(top(m), ["markRead", "mute", "notifications", "invite", "settings", "createChannel", "createCategory", "nickname", "moveToFolder", "copyId", "leave"]);
+assert.equal(m[0].disabled, false);
+
+// Owner: everything, leave + delete red at the bottom.
+m = buildServerMenu({ server: { id: "o", isOwner: true, myPermissions: null } });
+assert.deepEqual(top(m).slice(-2), ["leave", "delete"]);
+assert.ok(m.at(-1).danger && m.at(-2).danger);
+assert.equal(m.at(-3), "-", "danger rows sit behind a separator");
+assert.ok(serverMenuCaps({ isOwner: true }).delete);
+assert.ok(!serverMenuCaps({ ...flags("ADMINISTRATOR") }).delete);
+
+// Separators: never first, last or doubled.
+for (const list of [buildServerMenu({ server: member }), buildServerMenu({ server: { id: "o", isOwner: true } })]) {
+  assert.notEqual(list[0], "-");
+  assert.notEqual(list.at(-1), "-");
+  list.forEach((x, i) => assert.ok(!(x === "-" && list[i + 1] === "-"), "no doubled separator"));
+}
+assert.deepEqual(tidySeparators(["-", null, { id: "a" }, "-", "-", { id: "b" }, "-"]), [{ id: "a" }, "-", { id: "b" }]);
+
+// Mute submenu: 15 min / 1 h / 8 h / 24 h / until turned back on.
+m = buildServerMenu({ server: member });
+const mute = m.find((x) => x.id === "mute");
+assert.deepEqual(mute.submenu.map((x) => x.value), ["m15", "h1", "h8", "h24", "forever"]);
+assert.deepEqual(SERVER_MUTE_OPTIONS.map((o) => o.ms), [900_000, 3_600_000, 28_800_000, 86_400_000, null]);
+// Muted: "Sesi aç" with the end time instead of the submenu.
+m = buildServerMenu({ server: member, mute: { until: 1_700_000_000_000, prevLevel: "all" } });
+const un = m.find((x) => x.id === "unmute");
+assert.ok(un && !un.submenu && un.hint === "srvmenu.mutedUntil" && un.hintVars.until === 1_700_000_000_000);
+assert.ok(!m.some((x) => x.id === "mute"));
+assert.equal(buildServerMenu({ server: member, mute: { until: null } }).find((x) => x.id === "unmute").hint, "srvmenu.mutedForever");
+
+// Notification levels with the current one checked.
+m = buildServerMenu({ server: { ...member, notificationLevel: "mentions" } });
+const nt = m.find((x) => x.id === "notifications");
+assert.deepEqual(nt.submenu.map((x) => [x.value, x.checked]), [["all", false], ["mentions", true], ["muted", false]]);
+assert.equal(nt.hint, "srvmenu.lvlMentions");
+assert.equal(notificationLevelOf({ notificationLevel: "weird" }), "all");
+
+// Folder submenu: folders (current checked), no folder, separator, new folder.
+const folders = [{ id: 7, name: "Oyun" }, { id: 8, name: "Okul" }];
+m = buildServerMenu({ server: { ...member, folderId: "8" }, folders });
+const fold = m.find((x) => x.id === "moveToFolder");
+assert.deepEqual(fold.submenu.map((x) => (x === "-" ? "-" : `${x.value}:${Boolean(x.checked)}`)), ["7:false", "8:true", "null:false", "-", "new:false"]);
+assert.equal(fold.submenu[0].text, "Oyun", "folder names are shown as written");
+m = buildServerMenu({ server: member, folders });
+assert.equal(m.find((x) => x.id === "moveToFolder").submenu.find((x) => x.id === "folder:none").checked, true);
+// A folder id that is not in the list (deleted elsewhere) reads as "no folder".
+m = buildServerMenu({ server: { ...member, folderId: "99" }, folders });
+assert.equal(m.find((x) => x.id === "moveToFolder").submenu.find((x) => x.id === "folder:none").checked, true);
+
+// Nickname row shows the current nickname instead of the "Takma ad" hint.
+m = buildServerMenu({ server: { ...member, ...flags("CHANGE_NICKNAME"), nickname: "Kaptan" } });
+assert.equal(m.find((x) => x.id === "nickname").hintText, "Kaptan");
+assert.equal(m.find((x) => x.id === "nickname").hint, undefined);
+
+// Every row has an icon (owner rule: icon on every row, no emoji).
+const everyIcon = (list) => list.every((x) => x === "-" || (typeof x.icon === "string" && x.icon && (!x.submenu || everyIcon(x.submenu))));
+assert.ok(everyIcon(buildServerMenu({ server: { id: "o", isOwner: true }, folders })));
+assert.ok(everyIcon(buildFolderMenu({ folder: { id: 1 }, count: 2 })));
+assert.ok(everyIcon(buildCategoryMenu({ category: { id: 1 }, caps: { manageChannels: true, manageRoles: true } })));
+assert.ok(ids(buildServerMenu({ server: member, folders })).includes("moveToFolder>folder:new"));
+
+// Unread: text + announcement channels only.
+const sv = { channels: [{ id: "a", type: "text" }, { id: "b", type: "voice" }, { id: "c", type: "announcement" }, { id: "d", type: "text" }] };
+assert.deepEqual(unreadChannelsOf(sv, { a: 2, b: 5, c: 1, d: 0 }), ["a", "c"]);
+
+// Folder menu.
+let f = buildFolderMenu({ folder: { id: 1 }, collapsed: false, count: 3, allMuted: false, anyUnread: false });
+assert.deepEqual(top(f), ["toggle", "markAllRead", "muteAll", "rename", "deleteFolder"]);
+assert.equal(f[0].label, "srvmenu.collapseFolder");
+assert.equal(f.find((x) => x.id === "markAllRead").disabled, true);
+f = buildFolderMenu({ folder: { id: 1 }, collapsed: true, count: 3, allMuted: true, anyUnread: true });
+assert.equal(f[0].label, "srvmenu.expandFolder");
+assert.ok(top(f).includes("unmuteAll"));
+assert.ok(!top(buildFolderMenu({ folder: { id: 1 }, count: 0 })).includes("muteAll"), "an empty folder has nothing to mute");
+assert.ok(f.at(-1).danger);
+
+// Category menu: everyone can collapse / mark read; management by permission.
+assert.deepEqual(top(buildCategoryMenu({ category: { id: 1 } })), ["markRead", "toggle"]);
+assert.deepEqual(top(buildCategoryMenu({ category: { id: 1 }, caps: { manageRoles: true } })), ["markRead", "toggle", "access"]);
+const c = buildCategoryMenu({ category: { id: 1 }, caps: { manageChannels: true, manageRoles: true }, unread: 2 });
+assert.deepEqual(top(c), ["markRead", "toggle", "createChannel", "access", "edit", "deleteCategory"]);
+assert.ok(c.at(-1).danger && c.at(-2) === "-");
+
+// Side submenu placement: right of the menu, else left, else clamped; row-aligned.
+let p = placeSubmenu({ menuRect: { left: 100, right: 340, top: 100 }, rowRect: { top: 180 }, width: 200, height: 220, viewportWidth: 1280, viewportHeight: 800 });
+assert.deepEqual([p.left, p.top, p.side], [336, 174, "right"]);
+p = placeSubmenu({ menuRect: { left: 1000, right: 1240, top: 100 }, rowRect: { top: 180 }, width: 200, height: 220, viewportWidth: 1280, viewportHeight: 800 });
+assert.deepEqual([p.left, p.side], [804, "left"]);
+p = placeSubmenu({ menuRect: { left: 100, right: 340 }, rowRect: { top: 700 }, width: 200, height: 220, viewportWidth: 1280, viewportHeight: 800 });
+assert.equal(p.top, 800 - 8 - 220, "bottom edge: shifted up to fit");
+// Narrow window: neither side fits → clamped inside.
+p = placeSubmenu({ menuRect: { left: 40, right: 280 }, rowRect: { top: 50 }, width: 260, height: 900, viewportWidth: 320, viewportHeight: 600 });
+assert.ok(p.left >= 8 && p.left + 260 <= 312 && p.top === 8 && p.maxHeight === 584, JSON.stringify(p));
+
+console.log("serverContextMenu selftest ok");

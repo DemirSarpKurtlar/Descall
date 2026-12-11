@@ -16,6 +16,7 @@ import { getLocale } from "../../i18n/runtime";
 import { hapticSelection } from "../../lib/fluid/haptics";
 import { contextMenuAnchor } from "../../lib/contextMenuPlacement";
 import useContextMenuPlacement from "../../hooks/useContextMenuPlacement";
+import { popIn } from "../../lib/listMotion";
 import "./GroupMemberRemoval.css";
 
 /**
@@ -70,7 +71,7 @@ function GroupMemberMenu({ state, group, meId, friendIds, onClose, onAction }) {
   const targetRole = groupRoleOf(group, member.id);
 
   // A mouse right-click / click opens at the pointer (same rule as every context menu).
-  useContextMenuPlacement(ref, state.anchor, { enabled: Boolean(state.anchor), deps: [state] });
+  useContextMenuPlacement(ref, state.anchor, { enabled: Boolean(state.anchor), pop: true, deps: [state] });
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || !state.rect || state.anchor) return;
@@ -81,6 +82,9 @@ function GroupMemberMenu({ state, group, meId, friendIds, onClose, onAction }) {
       vh: window.innerHeight,
     });
     setPos(next);
+    // Opens from the corner that faces the row: beside it on desktop, under / above it on a phone.
+    const beside = next.x + (el.offsetWidth || MENU_WIDTH) <= state.rect.left;
+    popIn(el, { origin: beside ? "right top" : next.y < state.rect.top ? "left bottom" : "left top" });
   }, [state]);
 
   useEffect(() => {

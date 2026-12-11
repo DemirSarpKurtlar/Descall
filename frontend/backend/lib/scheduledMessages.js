@@ -40,6 +40,9 @@ const MAX_TEXT = 2000;
 const TICK_MS = 15 * 1000;
 const BATCH = 20;
 const STUCK_MS = 5 * 60 * 1000;
+// DB load (11 Dec 2026): with nothing due the loop sleeps until the next pending send_at, but
+// re-checks at least this often (a row created on another cluster node does not wake it).
+const IDLE_RECHECK_MS = 60 * 1000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // "Image or file": voice notes and audio are recorded live, never scheduled.
 const ATTACH_TYPES = Object.freeze(["image", "video", "document", "file"]);
@@ -260,6 +263,7 @@ function createScheduledMessages(deps = {}) {
     if (error && silent.silent && isMissingColumn(error, "silent")) ({ data, error } = await insertRow({}));
     if (error && attachment && isMissingColumn(error, "media_ref")) throw new ScheduleError(503, "attach_not_ready");
     if (error || !data) throw fail(error);
+    wake(data.send_at);
     return toItem(data);
   }
 
@@ -282,6 +286,7 @@ function createScheduledMessages(deps = {}) {
     const { data, error } = await getDb().from("scheduled_messages").update(patch).eq("id", id).eq("user_id", userId).eq("status", "pending").select("*").maybeSingle();
     if (error) throw fail(error);
     if (!data) throw new ScheduleError(409, "already_sent");
+    wake(data.send_at);
     return toItem(data);
   }
 
@@ -361,6 +366,29 @@ function createScheduledMessages(deps = {}) {
     return handled;
   }
 
+  // Idle back-off for the interval loop only (tick() itself always checks): 0 = check now.
+  let nextCheckAt = 0;
+  function wake(sendAt) {
+    const t = Date.parse(sendAt || "");
+    nextCheckAt = Number.isFinite(t) ? Math.min(nextCheckAt, t) : 0;
+  }
+  async function planNextCheck(handled) {
+    if (handled > 0 || tableMissing) {
+      nextCheckAt = 0;
+      return;
+    }
+    const t = now();
+    let next = t + IDLE_RECHECK_MS;
+    try {
+      const { data, error } = await getDb().from("scheduled_messages").select("send_at").eq("status", "pending").order("send_at", { ascending: true }).limit(1);
+      if (error) next = t;
+      else if (data && data[0]) next = Math.min(next, Date.parse(data[0].send_at) || t);
+    } catch {
+      next = t;
+    }
+    nextCheckAt = next;
+  }
+
   let timer = null;
   let running = false;
   function start({ getIo = () => null, intervalMs = TICK_MS } = {}) {
@@ -371,10 +399,17 @@ function createScheduledMessages(deps = {}) {
       // Hybrid server: scheduled messages are sent once, by the leader (lib/cluster/jobs.md).
       if (!job.gate({ leader: true })) return;
       if (running) return job.skip("busy");
+      if (now() < nextCheckAt) return;
       running = true;
       try {
-        await job.run(() => tick(getIo()));
+        let handled = 0;
+        await job.run(async () => {
+          handled = await tick(getIo());
+          return handled;
+        });
+        await planNextCheck(handled);
       } catch (err) {
+        nextCheckAt = 0;
         log.warn?.("[scheduled] tick failed:", err?.message || err);
       } finally {
         running = false;
@@ -390,7 +425,7 @@ function createScheduledMessages(deps = {}) {
     timer = null;
   }
 
-  return { list, create, update, cancel, tick, start, stop };
+  return { list, create, update, cancel, tick, start, stop, wake, __nextCheckAt: () => nextCheckAt, __planNextCheck: planNextCheck };
 }
 
 let shared = null;

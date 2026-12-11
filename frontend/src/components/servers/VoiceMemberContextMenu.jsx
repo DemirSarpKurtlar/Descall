@@ -21,6 +21,7 @@ import { useToast } from "../../context/ToastContext";
 import { resolveDisplayName } from "../../lib/userProfile";
 import { userTextLang } from "../../lib/userTextLang";
 import { placeContextMenu } from "../../lib/contextMenuPlacement";
+import { popIn } from "../../lib/listMotion";
 import { armVoiceModFeedback, VOICE_MOD_ERROR_EVENT } from "../../lib/voiceModFeedback";
 import GlassVolumeSlider from "../ui/GlassVolumeSlider";
 
@@ -114,6 +115,14 @@ export default function VoiceMemberContextMenu({
       ro?.disconnect();
     };
   }, [menu?.user, menu?.x, menu?.y, menu?.rect, page]);
+
+  // Opens from the corner nearest the pointer once it is placed (motion phase 3);
+  // a page switch or a re-placement never replays it.
+  const placed = Boolean(pos);
+  useLayoutEffect(() => {
+    if (placed && menuRef.current) popIn(menuRef.current, { origin: pos?.origin });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [placed]);
 
   if (!menu?.user) return null;
   const user = menu.user;

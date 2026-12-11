@@ -74,6 +74,32 @@
     </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+    <script>
+      /* iPhone / iPad browsers (Safari and every iOS browser, all WebKit): no
+         interactive-widget=resizes-content. With it iOS 26 WebKit shrinks the
+         layout viewport for the keyboard and can leave it short after the
+         keyboard closes (WebKit 301857): fixed bars stay at the keyboard-open
+         height over a dark block (owner report, Dec 2026, Safari DM chat). The
+         iOS app keeps it, Swift lays the page out again there
+         (DescallBridgeViewController.restoreLayoutIfKeyboardLeftItShort). Android
+         keeps it too. Rule + test: src/lib/viewportMeta.js. */
+      (function () {
+        try {
+          var w = window;
+          var cap = w.Capacitor;
+          if (cap && typeof cap.isNativePlatform === "function" && cap.isNativePlatform()) return;
+          var ua = navigator.userAgent || "";
+          var ios = /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && (navigator.maxTouchPoints || 0) > 1);
+          if (!ios) return;
+          var meta = document.querySelector('meta[name="viewport"]');
+          if (!meta) return;
+          var content = String(meta.getAttribute("content") || "");
+          var next = content.replace(/,\s*interactive-widget=[a-z-]+/i, "");
+          if (next !== content) meta.setAttribute("content", next);
+          document.documentElement.classList.add("ios-browser-viewport");
+        } catch (e) {}
+      })();
+    </script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />

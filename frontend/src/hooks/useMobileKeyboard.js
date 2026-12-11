@@ -5,12 +5,16 @@ import { isTextEditing, mobileViewportBox } from "../lib/mobileViewport";
 let nativeKeyboardInset = 0;
 /** Height of the WKWebView in points (second argument from Swift), 0 if unknown. */
 let nativeViewHeight = 0;
+/** UIKit's keyboard animation length for the last report (third argument), ms. */
+let nativeKeyboardDurationMs = 0;
 const nativeKeyboardListeners = new Set();
 
-function setNativeKeyboardInset(px, viewHeight) {
+function setNativeKeyboardInset(px, viewHeight, durationMs) {
   nativeKeyboardInset = Math.max(0, Math.round(Number(px) || 0));
   const vh = Math.round(Number(viewHeight) || 0);
   if (vh > 0) nativeViewHeight = vh;
+  const ms = Math.round(Number(durationMs) || 0);
+  if (ms > 0) nativeKeyboardDurationMs = Math.min(ms, 600);
   nativeKeyboardListeners.forEach((fn) => {
     try {
       fn(nativeKeyboardInset);
@@ -57,6 +61,27 @@ function resetScroll() {
 }
 
 const KB_CLOSE_ANIM_MS = 280;
+/** UIKit's usual keyboard slide when a build does not send its length yet. */
+const KB_NATIVE_ANIM_MS = 250;
+
+/**
+ * The focused field rides on a fixed bar that slides with the keyboard on its
+ * own (the glass chat composer). While the keyboard comes up the shell keeps
+ * its full height, so the list is not re-laid out and nothing behind the keys
+ * is left unpainted; it shrinks once the keys are in place.
+ */
+function followsKeyboard(active) {
+  if (!active || typeof active.closest !== "function") return false;
+  const bar = active.closest(".composer-container");
+  if (!bar) return false;
+  // Only the floating glass capsule (iPhone) is fixed and slides by itself; an
+  // in-flow composer (iPad, classic layout) needs the shell to shrink at once.
+  try {
+    return window.getComputedStyle(bar).position === "fixed";
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Invisible fixed box (top:0, bottom:0). Its bottom edge is the edge that
@@ -102,6 +127,15 @@ export function useMobileKeyboard(enabled = true) {
     // Tallest visual viewport seen at rest (nothing focused) for this width.
     // Keyboard size is measured against it, so browser toolbars cancel out.
     let rest = { w: 0, h: 0, layout: 0 };
+    // iOS app: until this time the shell keeps its last full height while the
+    // composer slides up with the keyboard (see followsKeyboard).
+    let holdHeightUntil = 0;
+    let holdTimer = 0;
+    let lastAnimMs = 0;
+    // Browsers: what the page measured at rest (no field, no keyboard) and
+    // whether a keyboard closed since (mobileViewportBox staleFloor).
+    let settled = null;
+    let afterKeyboard = false;
 
     const apply = () => {
       const layoutH = window.innerHeight || root.clientHeight || 0;
@@ -110,7 +144,10 @@ export function useMobileKeyboard(enabled = true) {
       const vvW = vv?.width ?? layoutW;
       const editing = isTextEditing(document.activeElement);
       const w = Math.round(vvW);
-      if (rest.w !== w) rest = { w, h: 0, layout: 0 };
+      if (rest.w !== w) {
+        rest = { w, h: 0, layout: 0 };
+        settled = null;
+      }
       const fixedBottom = readFixedBottom(probe);
       if (!editing && !nativeKeyboardInset && vvH > rest.h) rest.h = Math.round(vvH);
       // Full layout height with no keyboard: what a layout that shrank for the
@@ -129,12 +166,41 @@ export function useMobileKeyboard(enabled = true) {
         // The web view's own height from Swift is exact; the resting layout is
         // the fallback for an app build that does not send it yet.
         fullHeight: nativeViewHeight || rest.layout,
+        nativeFullHeight: nativeViewHeight,
+        staleFloor: !editing && afterKeyboard && nativeViewHeight <= 0 ? settled : null,
       });
       const open = box.open;
+      // From the first keyboard on, a closed page is checked against `settled`
+      // (set here before the closing frame, which may already be stale).
+      if (open) afterKeyboard = true;
+      if (!open && !editing && !nativeKeyboardInset && nativeViewHeight <= 0 && !box.stale) {
+        settled = { height: box.height, fixedBottom, lift: box.lift || 0 };
+      }
+      // iOS app: the composer slides with UIKit's own timing (the native
+      // report carries it); the shell height never animates (a height transition re-laid out the whole message list
+      // every frame, the lag when the keyboard went away).
+      const native = nativeViewHeight > 0;
+      // The composer / attach sheet slide (glass chat.css) runs in the iOS app only.
+      root.classList.toggle("kb-native", native);
+      const animMs = native ? nativeKeyboardDurationMs || KB_NATIVE_ANIM_MS : KB_CLOSE_ANIM_MS;
+      if (animMs !== lastAnimMs) {
+        lastAnimMs = animMs;
+        root.style.setProperty("--kb-anim-ms", `${animMs}ms`);
+      }
+      const now = Date.now();
+      if (native && open && !lastOpen && followsKeyboard(document.activeElement)) {
+        holdHeightUntil = now + animMs;
+        window.clearTimeout(holdTimer);
+        holdTimer = window.setTimeout(schedule, animMs + 16);
+      }
+      if (!open) holdHeightUntil = 0;
+      const holdHeight = open && now < holdHeightUntil;
 
       // Closing: enable height transition before the VV jump so the composer
       // eases down instead of snapping. Opening stays instant to track the KB.
-      if (!open && lastOpen) {
+      // Not in the iOS app: there the shell goes back to full height at once
+      // (the keyboard still covers the bottom) and only the composer moves.
+      if (!open && lastOpen && !native) {
         root.classList.add("kb-closing");
         window.clearTimeout(closeAnimTimer);
         closeAnimTimer = window.setTimeout(() => {
@@ -146,7 +212,9 @@ export function useMobileKeyboard(enabled = true) {
       // to nothing. Leave the 100dvh fallback in place until the height is real.
       // Closed keyboards always restore the full layout height, even if iOS
       // reports a leftover short visual viewport.
-      if (box.height >= 160) root.style.setProperty("--vv-height", `${box.height}px`);
+      if (holdHeight) {
+        /* keep the full height until the keys are in place */
+      } else if (box.height >= 160) root.style.setProperty("--vv-height", `${box.height}px`);
       else if (!open) root.style.removeProperty("--vv-height");
       root.style.setProperty("--vv-width", `${Math.round(vvW)}px`);
       root.style.setProperty("--vv-offset-top", `${box.top}px`);
@@ -154,6 +222,7 @@ export function useMobileKeyboard(enabled = true) {
       root.style.setProperty("--kb-inset", `${box.kb}px`);
       root.style.setProperty("--kb-gap", `${box.gap || 0}px`);
       root.style.setProperty("--g-vv-lift", `${box.lift || 0}px`);
+      root.style.setProperty("--g-vv-drop", `${box.drop || 0}px`);
       root.classList.toggle("kb-open", open);
       // The only switch that hides the tab bar: focused field + real keyboard.
       root.classList.toggle("kb-bar-hidden", Boolean(box.hideBar));
@@ -203,6 +272,9 @@ export function useMobileKeyboard(enabled = true) {
       // kb-open, do not yank the class early (that snaps the composer).
       window.setTimeout(schedule, 40);
       window.setTimeout(schedule, 120);
+      // iOS can give the viewport back late (or not at all, staleFloor).
+      window.setTimeout(schedule, 320);
+      window.setTimeout(schedule, 700);
       window.setTimeout(() => {
         const active = document.activeElement;
         const stillEditing =
@@ -232,6 +304,7 @@ export function useMobileKeyboard(enabled = true) {
     return () => {
       cancelAnimationFrame(raf);
       window.clearTimeout(closeAnimTimer);
+      window.clearTimeout(holdTimer);
       if (vv) {
         vv.removeEventListener("resize", schedule);
         vv.removeEventListener("scroll", schedule);
@@ -246,13 +319,16 @@ export function useMobileKeyboard(enabled = true) {
       root.classList.remove("kb-open");
       root.classList.remove("kb-bar-hidden");
       root.classList.remove("kb-closing");
+      root.classList.remove("kb-native");
       root.style.removeProperty("--g-vv-lift");
+      root.style.removeProperty("--g-vv-drop");
       root.style.removeProperty("--vv-height");
       root.style.removeProperty("--vv-width");
       root.style.removeProperty("--vv-offset-top");
       root.style.removeProperty("--vv-offset-left");
       root.style.removeProperty("--kb-inset");
       root.style.removeProperty("--kb-gap");
+      root.style.removeProperty("--kb-anim-ms");
       probe?.remove();
       resetScroll();
     };
