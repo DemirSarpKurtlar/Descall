@@ -1,7 +1,7 @@
 const { setPendingDisplaySource, takePendingDisplaySource, buildDisplayMediaGrant, systemAudioPolicy } = require('./displayMediaGrant.cjs');
 const { app, BrowserWindow, ipcMain, dialog, shell, nativeImage, protocol, Menu, MenuItem, desktopCapturer, Tray, powerMonitor, session, screen, safeStorage, net, systemPreferences, nativeTheme, clipboard } = require('electron');
 const { pathToFileURL } = require('url');
-const { measureWindowOcclusion, fitBoundsToWorkArea, minimumSizeForWorkArea } = require('./windowOcclusion.cjs');
+const { measureWindowOcclusion, fitBoundsToWorkArea, minimumSizeForWorkArea, overflowBy, moveFitPlan } = require('./windowOcclusion.cjs');
 const { showNotificationWindow, closeShownNotification, updateShownNotification } = require('./notificationWindow.cjs');
 const { describeNotification } = require('./notificationCard.cjs');
 const { registerProcessScannerIPC } = require('./processScanner.cjs');
@@ -1474,6 +1474,7 @@ function toggleMaximize(win) {
 }
 
 let containingRestoredWindow = false;
+let lastSelfMoveAt = 0;
 
 /**
  * Pull a restored window back into the work area. A 1400×900 default on a
@@ -1506,6 +1507,7 @@ function containRestoredWindow(win) {
   if (!overflows) return;
   const fitted = fitBoundsToWorkArea(bounds, area, { minWidth: 1200, minHeight: 700 });
   containingRestoredWindow = true;
+  lastSelfMoveAt = Date.now();
   try {
     win.setMinimumSize(fitted.minWidth, fitted.minHeight);
     win.setContentBounds({ x: fitted.x, y: fitted.y, width: fitted.width, height: fitted.height });
@@ -1520,21 +1522,38 @@ function containRestoredWindow(win) {
  * (owner report, Dec 2026). Runs after a move ends and when a display is added, removed or
  * rescaled; a window that now overflows its work area is pulled back inside it.
  */
-function fitMinimumToDisplay(win) {
+let lastFitDisplayId = null;
+/**
+ * The minimum size follows the display the window is on; the window itself is moved only when
+ * moveFitPlan says so (windowOcclusion.cjs). trigger 'moved' = the user moved / snapped it.
+ */
+function fitMinimumToDisplay(win, trigger = 'other') {
   if (!win || win.isDestroyed?.()) return;
-  let area;
+  let display;
+  let bounds;
   try {
-    area = screen.getDisplayMatching(win.getBounds())?.workArea;
+    bounds = win.getBounds();
+    display = screen.getDisplayMatching(bounds);
   } catch (_) {
     return;
   }
+  const area = display?.workArea;
   if (!area) return;
+  const displayChanged = lastFitDisplayId != null && display.id !== lastFitDisplayId;
+  const plan = moveFitPlan({
+    trigger,
+    displayChanged,
+    overflow: overflowBy(bounds, area),
+    sinceSelfMoveMs: Date.now() - lastSelfMoveAt,
+  });
+  if (plan === 'skip') return;
+  lastFitDisplayId = display.id;
   const want = minimumSizeForWorkArea(area, { minWidth: 1200, minHeight: 700 });
   try {
     const [w, h] = win.getMinimumSize();
     if (w !== want.minWidth || h !== want.minHeight) win.setMinimumSize(want.minWidth, want.minHeight);
   } catch (_) { /* window gone */ }
-  containRestoredWindow(win);
+  if (plan === 'contain') containRestoredWindow(win);
 }
 
 // Window size, position and maximized state across launches (windowState.cjs).
@@ -1732,7 +1751,7 @@ function createMainWindow() {
   mainWindow.on('resize', saveWindowStateSoon);
   mainWindow.on('move', saveWindowStateSoon);
   // 'moved' fires once the move ends (also after a snap): the minimum size of the new display.
-  mainWindow.on('moved', () => fitMinimumToDisplay(mainWindow));
+  mainWindow.on('moved', () => fitMinimumToDisplay(mainWindow, 'moved'));
   mainWindow.on('maximize', saveWindowStateSoon);
   mainWindow.on('unmaximize', saveWindowStateSoon);
   mainWindow.on('restore', () => {

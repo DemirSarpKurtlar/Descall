@@ -156,7 +156,46 @@ function minimumSizeForWorkArea(workArea, limits = {}) {
   };
 }
 
+/** How far (DIP) the bounds hang past the work area on the worst side; 0 inside. */
+function overflowBy(bounds, workArea) {
+  if (!bounds || !workArea) return 0;
+  const right = workArea.x + workArea.width;
+  const bottom = workArea.y + workArea.height;
+  return Math.max(
+    0,
+    workArea.x - bounds.x,
+    workArea.y - bounds.y,
+    bounds.x + bounds.width - right,
+    bounds.y + bounds.height - bottom,
+  );
+}
+
+/** Windows' invisible resize borders (7-8 px) plus DPI rounding: not a real overflow. */
+const MOVE_FIT_SLACK = 12;
+/** Our own setContentBounds fires 'moved' again; those echoes are ignored this long. */
+const SELF_MOVE_QUIET_MS = 1500;
+
+/**
+ * What to do after the window moved or a display changed (4.4.3 owner report: the window
+ * slid left and right on its own and snapped to full size). 4.4.1 pulled the window back
+ * inside the work area on every 'moved'; that pull is itself a move, and with the invisible
+ * borders and DPI rounding the window never settled. Now:
+ *   - 'skip'    a 'moved' echo of our own move (within SELF_MOVE_QUIET_MS);
+ *   - 'contain' the window hangs past the work area by more than MOVE_FIT_SLACK, and either a
+ *               display changed / the window was revealed, or it was dragged onto another display;
+ *   - 'minimum' otherwise: only the minimum size follows the display, the window stays put.
+ */
+function moveFitPlan({ trigger = 'other', displayChanged = false, overflow = 0, sinceSelfMoveMs = Infinity } = {}) {
+  if (trigger === 'moved' && sinceSelfMoveMs < SELF_MOVE_QUIET_MS) return 'skip';
+  if (overflow > MOVE_FIT_SLACK && (trigger !== 'moved' || displayChanged)) return 'contain';
+  return 'minimum';
+}
+
 module.exports = {
+  overflowBy,
+  moveFitPlan,
+  MOVE_FIT_SLACK,
+  SELF_MOVE_QUIET_MS,
   minimumSizeForWorkArea,
   measureWindowOcclusion,
   occlusionInsets,
