@@ -22,7 +22,7 @@ paths-ignore:
   # internal tooling, design experiments and docs (not shipped to users)
   - .claude
   - docs
-  - output
+  - "output/**"
   - marketing
   - descall-video
   - tools
