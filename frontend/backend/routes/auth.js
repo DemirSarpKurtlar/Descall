@@ -1930,7 +1930,7 @@ router.get("/me", requireAuth, async (req, res) => {
     const { data: user, error } = await supabase
       .from("users")
       .select(
-        "id, username, avatar_url, display_name, bio, custom_status, banner_url, is_admin, updated_at, created_at, language, email, email_confirmed_at, two_factor_enabled, blocked_users, equipped_avatar_frame_id, equipped_banner_id, equipped_background_id, equipped_theme_id, descoin_balance, birth_date, deletion_requested_at, deleted_at"
+        "id, username, avatar_url, display_name, bio, custom_status, banner_url, is_admin, updated_at, created_at, language, email, email_confirmed_at, two_factor_enabled, blocked_users, equipped_avatar_frame_id, equipped_banner_id, equipped_background_id, equipped_theme_id, descoin_balance, birth_date, deletion_requested_at, deleted_at, auth_provider"
       )
       .eq("id", req.user.id)
       .single();
@@ -1950,8 +1950,12 @@ router.get("/me", requireAuth, async (req, res) => {
       // Settings v4 "Profil": own links, visibility and status timer (lib/profilePrivacy.js).
       require("../lib/profilePrivacy").get(user.id).catch(() => null),
       // A passwordless account with no passkey (lib/passwordlessSignup.js): the app asks
-      // for one ("Passkey ekle", SignInMethodGate) before anything else.
-      passwordlessSignup.signInMethodState(user.id).catch(() => ({ noWayIn: false })),
+      // for one ("Passkey ekle", SignInMethodGate) before anything else. Only passwordless
+      // sign-ups (auth_provider "passkey") are looked up again: /auth/me runs on every
+      // reconnect and the wave has a DB budget (test/reconnectDbBudget.integration).
+      String(user.auth_provider || "") === "passkey"
+        ? passwordlessSignup.signInMethodState(user.id).catch(() => ({ noWayIn: false }))
+        : { noWayIn: false },
     ]);
     return res.status(200).json({
       user: {
