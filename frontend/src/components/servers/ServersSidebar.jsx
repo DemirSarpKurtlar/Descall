@@ -50,6 +50,7 @@ import ServerRulesModal from "./ServerRulesModal";
 import ServerSettingsModal from "./ServerSettingsModal";
 import { OwnerLeaveSheet, OwnershipTransferModal } from "./OwnershipTransfer";
 import { ChannelListSkeleton, ServerListSkeleton } from "../ui/Skeleton";
+import { useListMotion } from "../../hooks/useListMotion";
 import { ServerIcon } from "./ServerIcon";
 import { S3Toggle } from "../settings/SettingsV3";
 import GlassActionMenu from "../ui/GlassActionMenu";
@@ -526,6 +527,15 @@ export default function ServersSidebar({
     };
   }, [servers, serverFolders, serverQuery]);
 
+  // Server rows: first-show stagger, a dragged server glides to its new place,
+  // a joined / left server fades in / out (motion phase 3).
+  const serverRowsRef = useRef(null);
+  const serverMotionKeys = useMemo(() => [
+    ...groupedServers.folders.flatMap((f) => (collapsedFolders[f.id] ? [] : f.servers.map((sv) => sv.id))),
+    ...groupedServers.unfiled.map((sv) => sv.id),
+  ], [groupedServers, collapsedFolders]);
+  useListMotion(serverRowsRef, serverMotionKeys, { nested: ".server-list-row-wrap" });
+
   const serverListDraggable = !isMobile || serverListReorderMode;
   const channelListDraggable = canManageChannels && (!isMobile || channelReorderMode);
   const dragReorderTitle = t("Hold and drag to reorder");
@@ -631,6 +641,7 @@ export default function ServersSidebar({
   const renderServerRow = (server) => (
     <li
       key={server.id}
+      data-lm-key={server.id}
       className={`server-list-row-wrap${dragServerId === server.id ? " is-dragging" : ""}${
         dragOverServerId === server.id ? " is-drag-over" : ""
       }`}
@@ -1992,7 +2003,7 @@ export default function ServersSidebar({
             <DirectorySuggestCard onDiscover={() => setShowDiscover(true)} />
             </>
           ) : (
-            <div className="server-list-grouped">
+            <div className="server-list-grouped" ref={serverRowsRef}>
               {groupedServers.folders.map((folder) => {
                 const closed = Boolean(collapsedFolders[folder.id]);
                 return (

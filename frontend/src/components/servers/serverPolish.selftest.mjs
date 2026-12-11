@@ -14,7 +14,8 @@ const svhTr = read("../../i18n/locales/svh.tr.js");
 
 // The member menu opens at the pointer (keyboard / finger: under the row), measured after
 // render and whenever a submenu opens, kept in the window (hooks/useContextMenuPlacement.js).
-assert.match(members, /useContextMenuPlacement\(menuRef, menu\?\.anchor, \{ enabled: Boolean\(menu\), deps: \[menu\?\.member\?\.userId, roleSubmenu, timeoutSubmenu\] \}\);/);
+// Motion phase 3: `pop` opens it with a short scale + fade from the anchor corner.
+assert.match(members, /useContextMenuPlacement\(menuRef, menu\?\.anchor, \{ enabled: Boolean\(menu\), pop: true, deps: \[menu\?\.member\?\.userId, roleSubmenu, timeoutSubmenu\] \}\);/);
 assert.match(members, /setMenu\(\{ member, anchor: contextMenuAnchor\(e, e\.currentTarget, \{ touch: "rect" \}\) \}\);/);
 assert.doesNotMatch(members, /const height = 420;/, "no guessed menu height");
 

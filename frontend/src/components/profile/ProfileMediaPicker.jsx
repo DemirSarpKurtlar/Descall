@@ -26,6 +26,7 @@ import { GIPHY_API_KEY } from "../chat/GiphyPicker.jsx";
 // Descall+ 2.0: a new animated avatar / banner on a free account gets the live preview + offer.
 import GifOffer, { GifTabNote, useGifGate } from "../../plus2/GifOffer.jsx";
 import { pendingToStill } from "../../plus2/firstFrame.js";
+import { useSegmentGlide } from "../../hooks/useSegmentGlide";
 const GIPHY_API_URL = "https://api.giphy.com/v1/gifs";
 
 /** Media frame that shows exactly the crop (live preview card + final preview). */
@@ -85,6 +86,8 @@ export default function ProfileMediaPicker({ initialTarget = "avatar", isMobile 
   const [target, setTarget] = useState(initialTarget === "banner" ? "banner" : "avatar");
   const [step, setStep] = useState("source");
   const [tab, setTab] = useState("upload");
+  const segRef = useRef(null);
+  useSegmentGlide(segRef, tab);
   const [showQr, setShowQr] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [error, setError] = useState("");
@@ -329,7 +332,7 @@ export default function ProfileMediaPicker({ initialTarget = "avatar", isMobile 
 
   const renderSource = () => (
     <>
-      <div className="amp-seg" role="tablist">
+      <div ref={segRef} className="amp-seg" role="tablist">
         <button type="button" role="tab" aria-selected={tab === "upload"} className={tab === "upload" ? "is-on" : ""} onClick={() => setTab("upload")}>{t("amp.tabUpload")}</button>
         <button type="button" role="tab" aria-selected={tab === "gif"} className={tab === "gif" ? "is-on" : ""} onClick={() => setTab("gif")}>{t("amp.tabGif")}</button>
       </div>

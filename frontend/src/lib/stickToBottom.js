@@ -342,6 +342,12 @@ export function attachStickToBottom(scroller, {
       pinNow(pinBehavior({ reducedMotion: prefersReducedMotion(), distance }));
     },
     pinNow,
+    /**
+     * Apply what a resize would (re-pin, or keep the reader's row in place)
+     * now instead of at the next ResizeObserver callback: list motion
+     * (hooks/useListMotion) measures the final layout right after a commit.
+     */
+    sync() { onResize(); },
     destroy() {
       cancelAnimationFrame(raf);
       cancelAnimationFrame(anchorRaf);
