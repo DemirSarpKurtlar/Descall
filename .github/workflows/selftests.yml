@@ -402,6 +402,7 @@ jobs:
           node src/lib/miniCallDock.selftest.mjs
           node src/components/call/callAudioWiring.selftest.mjs
           node src/components/call/deviceMenuCompact.selftest.mjs
+          node src/components/callOverlayConsent.selftest.mjs
           node src/styles/frost.selftest.mjs
           node src/styles/overlay.selftest.mjs
           node src/styles/headerTitle.selftest.mjs
