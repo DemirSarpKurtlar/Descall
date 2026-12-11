@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Konuşma efekti · 5 taslak</title>
+<meta name="claude:search" content="Five animated design drafts for how a call tile shows who is speaking, side by side with a simulated talker. Each draft shows a different calm speaking indicator: a steady ring with back light, a sound arc, a syllable glow, a frame light and a name tag level meter. A switch turns on reduced motion.">
+<style>
+:root{
+  --speaking:#23A55A; --sp:35,165,90; --sp-hi:150,240,185;
+  --brand:#587AF6; --brand-rgb:88,122,246;
+  --t1:#f2f4fb; --t2:rgba(235,238,250,.72); --t3:rgba(220,226,245,.5);
+  --bad:#ff8a82; --heavy:#1c1f2e;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--t1);min-height:100vh;padding:34px 40px 48px;
+  background:radial-gradient(1200px 700px at 12% 0%,#2a2f63 0%,transparent 60%),radial-gradient(900px 700px at 100% 100%,#3a2160 0%,transparent 60%),#14151d;}
+.page{max-width:1360px;margin:0 auto}
+h1{font-size:23px;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:12px;margin-bottom:6px}
+h1 svg{width:30px;height:30px;flex:none}
+.sub{color:var(--t2);max-width:900px;margin-bottom:18px}
+
+/* global controls */
+.controls{position:sticky;top:12px;z-index:20;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 12px;margin-bottom:26px;border-radius:18px;
+  background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.04)),rgba(28,31,46,.9);
+  -webkit-backdrop-filter:blur(30px) saturate(170%);backdrop-filter:blur(30px) saturate(170%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 0 .5px rgba(255,255,255,.14),0 16px 40px rgba(0,0,0,.35)}
+.btn{appearance:none;border:0;font:inherit;font-weight:650;font-size:13px;color:var(--t1);height:34px;padding:0 14px;border-radius:11px;cursor:pointer;
+  background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14);display:inline-flex;align-items:center;gap:8px}
+.btn:hover{background:rgba(255,255,255,.13)}
+.btn:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.btn[aria-pressed="true"]{background:rgba(var(--brand-rgb),.3);box-shadow:inset 0 0 0 .5px rgba(var(--brand-rgb),.7)}
+.btn svg{width:15px;height:15px}
+.sim{display:flex;align-items:center;gap:10px;margin-left:auto;color:var(--t2);font-size:12.5px;font-weight:600}
+.simbar{width:150px;height:6px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden}
+.simbar i{display:block;height:100%;width:100%;border-radius:6px;background:var(--speaking);transform-origin:left center;transform:scaleX(0)}
+.vad{min-width:84px;text-align:center;height:24px;line-height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:700;background:rgba(255,255,255,.07);color:var(--t3)}
+.vad.on{background:rgba(var(--sp),.18);color:#8fe7b6}
+
+/* draft section */
+.draft{margin-bottom:30px;padding:22px 22px 24px;border-radius:24px;
+  background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.02));box-shadow:inset 0 0 0 .5px rgba(255,255,255,.1)}
+.dh{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.dh h2{font-size:18px;font-weight:700;letter-spacing:-.005em}
+.dh h2 span{color:#9db2ff}
+.dh .btn{margin-left:auto}
+.desc{display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr;gap:18px;margin-bottom:18px}
+.desc div h3{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--t3);margin-bottom:4px}
+.desc div p{font-size:13px;color:var(--t2);line-height:1.5}
+.desc div.idea p{color:var(--t1);font-size:13.5px}
+.scenes{display:grid;grid-template-columns:1fr 1fr 290px;gap:18px;align-items:start}
+.scene figcaption{font-size:12px;font-weight:700;color:var(--t3);letter-spacing:.04em;text-transform:uppercase;margin-bottom:8px}
+.scene .note{font-size:12px;color:var(--t3);margin-top:8px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px;border-radius:20px;
+  background:radial-gradient(50% 60% at 50% 30%,rgba(var(--brand-rgb),.2),transparent 70%),linear-gradient(180deg,#191b2a,#12131c)}
+
+/* call tiles (mirrors glass-desktop .call-participant-grid .participant-tile) */
+.tile{position:relative;height:200px;border-radius:20px;overflow:hidden;isolation:isolate;display:grid;place-items:center;
+  background:radial-gradient(80% 62% at 50% 0%,rgba(155,168,255,.3),transparent 60%),linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.04)),var(--heavy);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.24),inset 0 0 0 .5px rgba(255,255,255,.16),0 18px 44px rgba(0,0,0,.4)}
+.tile.video{background:#090a0c;box-shadow:0 18px 44px rgba(0,0,0,.4)}
+.vph{position:absolute;inset:-1px;z-index:0}
+.vph::before,.vph::after{content:"";position:absolute;left:50%;background:rgba(14,10,20,.42)}
+.vph::before{top:22%;width:70px;height:78px;margin-left:-35px;border-radius:50%}
+.vph::after{bottom:-40px;width:200px;height:120px;margin-left:-100px;border-radius:50% 50% 0 0/62% 62% 0 0}
+.vph.warm{background:radial-gradient(55% 45% at 28% 18%,rgba(255,196,150,.6),transparent 70%),radial-gradient(70% 60% at 85% 95%,rgba(160,96,210,.5),transparent 70%),linear-gradient(160deg,#6a4452,#2c2032)}
+.vph.cool{background:radial-gradient(55% 45% at 75% 15%,rgba(140,220,230,.45),transparent 70%),radial-gradient(70% 60% at 10% 100%,rgba(70,110,200,.5),transparent 70%),linear-gradient(160deg,#2e4a58,#18222e)}
+.chip{position:absolute;left:10px;bottom:10px;z-index:5;display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 11px;border-radius:10px;
+  max-width:calc(100% - 20px);font-size:13px;font-weight:600;color:#fff;
+  background:rgba(30,31,34,.45);-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%)}
+.chip .cn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.avw{position:relative;display:inline-block;flex:none;z-index:2}
+.avw.lg{width:96px;height:96px}
+.avw.sm{width:24px;height:24px}
+.av{position:relative;z-index:2;width:100%;height:100%;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;letter-spacing:.02em}
+.avw.lg .av{font-size:30px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.avw.sm .av{font-size:10px}
+.g-ay{background:linear-gradient(140deg,#f59ab6,#b45bd8)}
+.g-me{background:linear-gradient(140deg,#6fc3ff,#587AF6)}
+
+/* server voice list (mirrors the channel sidebar rows) */
+.srv{border-radius:18px;padding:8px 0 10px;background:linear-gradient(180deg,rgba(40,43,62,.86),rgba(30,32,46,.9));
+  box-shadow:inset 0 0 0 .5px rgba(255,255,255,.12),inset 0 1px 0 rgba(255,255,255,.08),0 18px 40px rgba(0,0,0,.35)}
+.srv .ch{display:flex;align-items:center;gap:8px;height:34px;margin:0 8px;padding:0 10px;border-radius:10px;font-weight:600;color:var(--t1);
+  background:rgba(var(--brand-rgb),.16);box-shadow:inset 0 0 0 .5px rgba(var(--brand-rgb),.35)}
+.srv .ch svg{width:16px;height:16px;opacity:.85}
+.srv .ch .cnt{margin-left:auto;font-size:11.5px;color:var(--t3)}
+.srv .list{margin:4px 8px 0 22px}
+.row{position:relative;display:flex;align-items:center;gap:10px;height:34px;padding:0 10px;border-radius:10px;isolation:isolate}
+.row .rn{position:relative;z-index:2;flex:1;min-width:0;font-weight:600;font-size:13.5px;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .rr{position:relative;z-index:2;display:flex;align-items:center;gap:6px;color:var(--t3)}
+.ico{width:14px;height:14px;flex:none}
+
+/* all decoration layers start hidden; JS writes opacity / transform only */
+.fx{position:absolute;pointer-events:none;opacity:0;display:block}
+
+/* ---------- Taslak 1 · Sabit Halka ve Arka Işık ---------- */
+.d1 .avw.lg .d1-ring{inset:-7px;border-radius:50%;border:2.5px solid var(--speaking);z-index:3}
+.d1 .avw.sm .d1-ring{inset:-3px;border-radius:50%;border:1.5px solid var(--speaking);z-index:3}
+.d1 .avw.lg .d1-glow{inset:-34px;border-radius:50%;z-index:1;background:radial-gradient(closest-side,rgba(var(--sp),.62) 52%,rgba(var(--sp),.22) 74%,rgba(var(--sp),0) 100%)}
+.d1 .avw.sm .d1-glow{display:none}
+.d1 .d1-vring{inset:0;border-radius:inherit;z-index:3;box-shadow:inset 0 0 0 2.5px var(--speaking)}
+.d1 .d1-vglow{left:0;right:0;bottom:0;height:60%;z-index:2;background:radial-gradient(80% 100% at 50% 100%,rgba(var(--sp),.4),transparent 72%)}
+
+/* ---------- Taslak 2 · Ses Yayı ---------- */
+.d2 .d2-svg{position:absolute;z-index:3;overflow:visible;pointer-events:none;opacity:0;transform:rotate(90deg)}
+.d2 .avw.lg .d2-svg{inset:-10px;width:116px;height:116px}
+.d2 .avw.sm .d2-svg{inset:-4px;width:32px;height:32px}
+.d2 .d2-track{fill:none;stroke:rgba(255,255,255,.12)}
+.d2 .d2-arc{fill:none;stroke:var(--speaking);stroke-linecap:round}
+.d2 .avw.lg .d2-track,.d2 .avw.lg .d2-arc{stroke-width:2.5px}
+.d2 .avw.sm .d2-track,.d2 .avw.sm .d2-arc{stroke-width:2px}
+.d2 .d2-vline{left:16px;right:16px;bottom:0;height:3px;z-index:3;border-radius:3px 3px 0 0;transform:scaleX(0);transform-origin:center;
+  background:linear-gradient(90deg,rgba(var(--sp),0),var(--speaking) 18%,var(--speaking) 82%,rgba(var(--sp),0));box-shadow:0 0 12px rgba(var(--sp),.6)}
+
+/* ---------- Taslak 3 · Hece Işığı ---------- */
+.d3 .d3-base{border-radius:50%;z-index:3;border:1.5px solid rgba(var(--sp),.75)}
+.d3 .avw.lg .d3-base{inset:-5px}
+.d3 .avw.sm .d3-base{inset:-3px;border-width:1px}
+.d3 .d3-rim{border-radius:50%;z-index:4;
+  background:conic-gradient(from -25deg,rgba(var(--sp-hi),1) 0deg,rgba(var(--sp),.9) 45deg,rgba(var(--sp),0) 115deg,rgba(var(--sp),0) 245deg,rgba(var(--sp),.9) 315deg,rgba(var(--sp-hi),1) 360deg);
+  -webkit-mask:radial-gradient(closest-side,transparent calc(100% - var(--rw)),#000 calc(100% - var(--rw) + .5px));
+  mask:radial-gradient(closest-side,transparent calc(100% - var(--rw)),#000 calc(100% - var(--rw) + .5px))}
+.d3 .avw.lg .d3-rim{inset:-6px;--rw:3.5px}
+.d3 .avw.sm .d3-rim{inset:-3px;--rw:2px}
+.d3 .d3-bloom{border-radius:50%;z-index:1;background:radial-gradient(58% 42% at 46% 4%,rgba(var(--sp),.6),rgba(var(--sp),0) 72%)}
+.d3 .avw.lg .d3-bloom{inset:-22px}
+.d3 .avw.sm .d3-bloom{display:none}
+.d3 .d3-vbase{inset:0;border-radius:inherit;z-index:3;box-shadow:inset 0 0 0 1.5px rgba(var(--sp),.7)}
+.d3 .d3-vtop{left:0;right:0;top:0;height:58%;z-index:3;background:radial-gradient(70% 95% at 46% 0%,rgba(var(--sp),.46),rgba(var(--sp),0) 72%)}
+.d3 .d3-vtop::after{content:"";position:absolute;left:12%;right:12%;top:0;height:2px;border-radius:0 0 2px 2px;
+  background:linear-gradient(90deg,rgba(var(--sp-hi),0),rgba(var(--sp-hi),.95) 45%,rgba(var(--sp-hi),0))}
+
+/* ---------- Taslak 4 · Çerçeve Işığı ---------- */
+.d4 .d4-frame{inset:0;border-radius:inherit;z-index:4;border:2px solid var(--speaking);
+  -webkit-mask:linear-gradient(to top,#000 0%,#000 30%,rgba(0,0,0,.32) 100%);mask:linear-gradient(to top,#000 0%,#000 30%,rgba(0,0,0,.32) 100%)}
+.d4 .d4-inner{inset:0;border-radius:inherit;z-index:3;
+  background:radial-gradient(120% 70% at 22% 118%,rgba(var(--sp),.36),rgba(var(--sp),0) 62%);box-shadow:inset 0 0 26px rgba(var(--sp),.26)}
+.d4 .d4-rowbg{inset:0;border-radius:10px;z-index:0;background:linear-gradient(90deg,rgba(var(--sp),.2),rgba(var(--sp),.05));box-shadow:inset 0 0 0 .5px rgba(var(--sp),.4)}
+.d4 .d4-bar{left:0;top:8px;bottom:8px;width:3px;border-radius:3px;z-index:1;background:var(--speaking)}
+
+/* ---------- Taslak 5 · Etiket Ölçeri ---------- */
+.d5 .d5-ring{border-radius:50%;z-index:3;border:2px solid var(--speaking)}
+.d5 .avw.lg .d5-ring{inset:-6px}
+.d5 .avw.sm .d5-ring{inset:-3px;border-width:1.5px}
+.slot{position:relative;width:14px;height:14px;flex:none;display:inline-block}
+.slot .mic{position:absolute;inset:0;width:14px;height:14px;opacity:.7;color:rgba(255,255,255,.75)}
+.meter{position:absolute;inset:0;opacity:0;display:flex;align-items:flex-end;justify-content:space-between;padding:1px 1px 1px}
+.meter i{display:block;width:3px;height:12px;border-radius:2px;background:#5fdc94;transform-origin:50% 100%;transform:scaleY(.22)}
+
+.foot{margin-top:6px;padding:18px 22px;border-radius:20px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.08)}
+.foot h3{font-size:14px;margin-bottom:8px}
+.foot ul{padding-left:18px;color:var(--t2);font-size:13px;line-height:1.6}
+code{font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#c9d4ff}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1><svg viewBox="0 0 1024 1024" aria-hidden="true"><rect width="1024" height="1024" rx="230" fill="#393C4D"/><path transform="translate(87.07 87.07) scale(8.5)" fill="#587AF5" d="M67.58 62.5A27.25 27.25 0 1 1 37.5 32.42A5.75 5.75 0 0 1 38.76 43.85A15.75 15.75 0 1 0 56.15 61.24A5.75 5.75 0 0 1 67.58 62.5ZM32.42 37.5A27.25 27.25 0 1 1 62.5 67.58A5.75 5.75 0 0 1 61.24 56.15A15.75 15.75 0 1 0 43.85 38.76A5.75 5.75 0 0 1 32.42 37.5ZM44.25 50a5.75 5.75 0 1 0 11.5 0a5.75 5.75 0 1 0 -11.5 0Z"/></svg>Konuşma efekti · 5 taslak</h1>
+  <p class="sub">Aramada konuşan kişiyi gösteren yeni efekt; şu anki sallanan / büyüyüp küçülen halkaların yerine. Hiçbir taslak avatarı büyütmez, kaydırmaz, sallamaz ya da zıplatmaz. Hepsi aynı simüle konuşmayla canlı çalışıyor: heceler, duraklamalar, alçalıp yükselen ses, konuşmanın başlaması ve bitmesi. Her sahnede Ayşe / Zeynep konuşuyor, Mert / Can sessiz.</p>
+
+  <div class="controls" role="group" aria-label="Önizleme ayarları">
+    <button class="btn" id="pauseAll" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg><span>Konuşmacıyı duraklat</span></button>
+    <button class="btn" id="rmToggle" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M8 12h8"/></svg><span>Azaltılmış hareket önizlemesi</span></button>
+    <div class="sim" aria-live="off"><span>Simüle ses seviyesi</span><div class="simbar"><i id="simBar"></i></div><span class="vad" id="vad">Sessiz</span></div>
+  </div>
+
+  <div id="drafts"></div>
+
+  <div class="foot">
+    <h3>Beş taslak için ortak kurallar</h3>
+    <ul>
+      <li>Renk her yerde <code>--speaking</code> (#23A55A); marka mavisi (#587AF6) yalnızca zemin ve arayüzde kalır.</li>
+      <li>Konuşma algılama değişmez: mevcut "konuşuyor" bayrağı ve <code>--speak-level</code> (0..1 mikrofon / RTP seviyesi) kullanılır. Bu sayfada seviye JavaScript ile simüle ediliyor.</li>
+      <li>Avatar hiçbir taslakta ölçeklenmez, kaymaz, dönmez; değişen yalnızca etrafındaki ışık katmanlarının opaklığı ya da ince bir çizginin <code>transform</code> değeridir.</li>
+      <li>Boşta CPU kuralı: sessizken hiçbir değer yazılmaz ve hiçbir sonsuz CSS animasyonu yoktur. Konuşma bitince tek bir solma olur, sonra her şey durur. Bu sayfada da "Konuşmacıyı duraklat" sonrası katmanlar söndüğünde döngü tamamen durur.</li>
+      <li>Ani açılıp kapanmayı önlemek için ışık hızlı yanar (60-80 ms) ve yavaş söner (300-450 ms); heceler arasındaki kısa boşluklarda efekt kesilmez.</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------------- simulated talker ---------------- */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function Talker(seed){
+  this.rng=mulberry32(seed);this.t=0;this.mode="silent";this.until=0.6;
+  this.level=0;this.lastAbove=-9;this.speaking=false;
+}
+Talker.prototype.r=function(a,b){return a+(b-a)*this.rng();};
+Talker.prototype.startPhrase=function(t){
+  this.mode="phrase";this.pStart=t;this.pEnd=Math.min(t+this.r(.8,2.6),this.turnEnd+.4);
+  this.gain=this.r(.42,1);this.sylIdx=0;this.stressEvery=2+Math.floor(this.rng()*2);this.nextSyl(t);
+};
+Talker.prototype.nextSyl=function(t){
+  this.sStart=t;this.sDur=this.r(.13,.28);
+  var decl=1-.35*Math.min(1,(t-this.pStart)/Math.max(.1,this.pEnd-this.pStart));
+  var stress=(this.sylIdx%this.stressEvery===0)?1:.76;
+  this.sPeak=Math.min(1,this.gain*this.r(.62,1)*stress*decl*1.08);this.sylIdx++;
+};
+Talker.prototype.step=function(dt,forceSilent){
+  this.t+=dt;var t=this.t;
+  if(forceSilent){if(this.mode!=="silent"){this.mode="silent";}this.until=Infinity;}
+  else if(this.until===Infinity){this.until=t+.5;}
+  for(var guard=0;guard<6;guard++){
+    if(this.mode==="silent"&&t>=this.until){this.turnEnd=t+this.r(3.2,7.5);this.startPhrase(t);}
+    else if(this.mode==="phrase"&&t>=this.pEnd){
+      if(t>=this.turnEnd){this.mode="silent";this.until=t+this.r(2,4);}
+      else{this.mode="gap";this.until=t+this.r(.12,.65);}
+    }
+    else if(this.mode==="gap"&&t>=this.until){this.startPhrase(t);}
+    else break;
+  }
+  var target;
+  if(this.mode==="phrase"){
+    while(t>=this.sStart+this.sDur)this.nextSyl(this.sStart+this.sDur);
+    var p=(t-this.sStart)/this.sDur,a=.2,s=p<a?p/a:Math.pow(1-(p-a)/(1-a),1.5);
+    target=this.sPeak*(.2+.8*s)+this.rng()*.03;
+  }else target=forceSilent?0:this.rng()*.02;
+  // analyser-like smoothing: fast attack, short release
+  var tau=target>this.level?.03:.12;
+  this.level+=(target-this.level)*(1-Math.exp(-dt/tau));
+  if(forceSilent&&this.level<.001)this.level=0;
+  if(this.level>.1)this.lastAbove=t;
+  this.speaking=this.lastAbove>0&&(t-this.lastAbove)<.35;
+};
+
+/* ---------------- helpers ---------------- */
+function follow(cur,target,dt,up,down){var tau=target>cur?up:down;return cur+(target-cur)*(1-Math.exp(-dt/tau));}
+function presence(st,speaking,dt,rm,up,down){
+  var target=speaking?1:0;
+  if(rm){var step=dt/.2;st.on=target>st.on?Math.min(target,st.on+step):Math.max(target,st.on-step);}
+  else st.on=follow(st.on,target,dt,up,down);
+  if(st.on<.002&&!speaking)st.on=0;
+  return st.on;
+}
+var wrote=false;
+function W(els,kind,val){
+  if(!els)return;
+  for(var i=0;i<els.length;i++){
+    var el=els[i],c=el.__c||(el.__c={});
+    if(c[kind]===val)continue;c[kind]=val;wrote=true;
+    if(kind==="opacity")el.style.opacity=val;
+    else if(kind==="transform")el.style.transform=val;
+    else el.setAttribute(kind,val);
+  }
+}
+function op(v){return (Math.round(Math.max(0,Math.min(1,v))*1000)/1000).toString();}
+
+var MIC='<svg class="mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>';
+var SPK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>';
+var C2=2*Math.PI*47; // d2 arc circumference in viewBox units
+function meter(){return '<span class="slot">'+MIC+'<span class="meter" data-r="meter"><i data-r="b1" data-probe="transform"></i><i data-r="b2"></i><i data-r="b3"></i></span></span>';}
+
+/* ---------------- drafts ---------------- */
+var DRAFTS=[
+{ id:1, name:"Sabit Halka ve Arka Işık",
+  idea:"Avatarın çevresinde kalınlığı ve yeri hiç değişmeyen ince yeşil bir halka. Ses yükseldikçe halka büyümez, yalnızca parlaklaşır; avatarın arkasında kalan yumuşak bir ışık da sesle birlikte koyulaşıp açılır.",
+  why:"Hiçbir şey büyüyüp küçülmez ya da titremez; göz yalnızca ışığın kısılıp açıldığını görür, tıpkı sesle parlayan bir lamba gibi. Tekrarlayan bir döngü yok, ritmi konuşmanın kendisi belirler.",
+  perf:"Yalnızca opacity değişir (halka ve önceden çizilmiş arka ışık katmanı). Sessizken hiçbir değer yazılmaz, sonsuz CSS animasyonu yok.",
+  rm:"Halka konuşma boyunca sabit parlaklıkta kalır ve 200 ms'lik tek bir solmayla açılıp kapanır; arka ışık sabit ve hafif.",
+  avatar:function(){return '<i class="fx d1-glow" data-r="glow" data-probe="opacity"></i><i class="fx d1-ring" data-r="ring" data-probe="opacity"></i>';},
+  tile:function(kind){return kind==="video"?'<i class="fx d1-vglow" data-r="glow" data-probe="opacity"></i><i class="fx d1-vring" data-r="ring" data-probe="opacity"></i>':'';},
+  update:function(st,inp,dt,rm,R){
+    presence(st,inp.speaking,dt,rm,.07,.35);st.lv=follow(st.lv||0,inp.level,dt,.06,.22);
+    W(R.ring,"opacity",op(rm?st.on*.85:st.on*(.42+.58*st.lv)));
+    W(R.glow,"opacity",op(rm?st.on*.35:st.on*st.lv*.95));
+  }},
+{ id:2, name:"Ses Yayı",
+  idea:"Avatarın etrafındaki ince bir iz, alttan iki yana doğru açılan yumuşak bir yay çizer. Yayın uzunluğu ses seviyesidir: fısıltıda kısa bir çizgi, yüksek seste neredeyse tam bir çember. Videoda aynı fikir kutucuğun alt kenarında ortadan açılan bir çizgi.",
+  why:"Süs gibi değil, bir ölçer gibi okunur ve bilgi verir. Avatar yerinde durur, yalnızca ince çizgi uzayıp kısalır. Düşüşü yavaş olduğundan heceler arasında kesik kesik zıplamaz.",
+  perf:"Arama ve sunucu satırında yay, küçük bir SVG'de stroke-dasharray ile değişir (yalnızca konuşurken, küçük bir alanı yeniden boyar). Videodaki çizgi transform: scaleX ile büyür. Sessizken güncelleme durur.",
+  rm:"Yay uzayıp kısalmaz; konuşurken tam ve sabit bir çember (videoda tam bir çizgi) olarak solarak belirir.",
+  avatar:function(){return '<svg class="d2-svg" viewBox="0 0 100 100" data-r="svg" aria-hidden="true"><circle class="d2-track" cx="50" cy="50" r="47" vector-effect="non-scaling-stroke"/><circle class="d2-arc" data-r="arc" data-probe="stroke-dasharray" cx="50" cy="50" r="47" vector-effect="non-scaling-stroke" stroke-dasharray="0 '+C2.toFixed(1)+'"/></svg>';},
+  tile:function(kind){return kind==="video"?'<i class="fx d2-vline" data-r="line" data-probe="transform"></i>':'';},
+  update:function(st,inp,dt,rm,R){
+    presence(st,inp.speaking,dt,rm,.08,.3);st.lv=follow(st.lv||0,inp.level,dt,.05,.2);
+    var frac=rm?1:Math.min(1,.06+.92*st.lv);if(st.on===0)frac=0;
+    var len=Math.round(frac*C2*2)/2;
+    W(R.svg,"opacity",op(st.on));
+    W(R.arc,"stroke-dasharray",len.toFixed(1)+" "+(C2-len).toFixed(1));
+    W(R.arc,"stroke-dashoffset",(len/2).toFixed(2));
+    W(R.line,"opacity",op(st.on));
+    W(R.line,"transform","scaleX("+(rm?1:Math.max(.04,st.on===0?0:st.lv)).toFixed(3)+")");
+  }},
+{ id:3, name:"Hece Işığı",
+  idea:"Avatarın üst kenarında, yukarıdan vuran bir ışık gibi ince bir parıltı. Her hecenin başında bir kez yumuşakça parlar ve sönerek bir sonrakini bekler; konuşma sürdükçe kenarda soluk bir iz kalır. Videoda ışık kutucuğun üst kenarından gelir.",
+  why:"Işık saatle değil konuşmanın kendi ritmiyle (hece başlarıyla) tetiklenir, bu yüzden makine gibi tekrar etmez. Tek yönden gelen ışık sahne ışığı gibi doğal durur; halka büyümesi, dalga, sallanma yok.",
+  perf:"Önceden çizilmiş ışık katmanının yalnızca opacity değeri değişir. Hece başları ses seviyesindeki ani yükselişten hesaplanır (ek analiz yok). Sessizken hiçbir şey çalışmaz.",
+  rm:"Hece parıltıları kapanır; konuşurken üst kenarda sabit, hafif bir ışık yanar ve 200 ms'de söner.",
+  avatar:function(){return '<i class="fx d3-bloom" data-r="rim"></i><i class="fx d3-base" data-r="base" data-probe="opacity"></i><i class="fx d3-rim" data-r="rim" data-probe="opacity"></i>';},
+  tile:function(kind){return kind==="video"?'<i class="fx d3-vbase" data-r="base" data-probe="opacity"></i><i class="fx d3-vtop" data-r="rim" data-probe="opacity"></i>':'';},
+  update:function(st,inp,dt,rm,R,t){
+    presence(st,inp.speaking,dt,rm,.08,.4);
+    if(st.pulse===undefined){st.pulse=0;st.minL=0;st.lastOn=-9;}
+    var L=inp.level;st.minL=Math.min(st.minL,L);
+    if(!rm&&inp.speaking&&L>.2&&L-st.minL>.12&&t-st.lastOn>.12){st.pulse=Math.max(st.pulse,.45+.55*Math.min(1,L*1.2));st.lastOn=t;st.minL=L;}
+    st.pulse*=Math.exp(-dt/.26);if(st.pulse<.002)st.pulse=0;
+    W(R.rim,"opacity",op(rm?st.on*.7:st.on*(.16+.84*st.pulse)));
+    W(R.base,"opacity",op(st.on*.55));
+  }},
+{ id:4, name:"Çerçeve Işığı",
+  idea:"Avatara hiç dokunulmaz. Konuşan kişinin kutucuğunun kenarı yanar: ışık ad etiketinin olduğu alt kenarda tam, yukarı çıktıkça sönümlenir. İçeride, ad etiketinin köşesinden gelen hafif bir aydınlık sesle birlikte artar. Sunucu satırında satır zemini ve soldaki ince çubuk yanar.",
+  why:"Kutucuk bir pencere gibi aydınlanır, kişi yerinde sakin durur. Işık geç söndüğü için heceler arasında yanıp sönmez. Alttan yanan, yukarı doğru eriyen kenar düz bir çerçeveden farklı ve bize özgü.",
+  perf:"Kenar ve iç ışık iki hazır katman; yalnızca opacity değişir. Sunucu satırında da yalnızca opacity. Sessizken değer yazılmaz.",
+  rm:"Kenar konuşurken sabit yanar, iç ışık sabit ve hafif; seviye takibi yok, 200 ms'lik solma.",
+  avatar:function(){return '';},
+  tile:function(){return '<i class="fx d4-inner" data-r="inner" data-probe="opacity"></i><i class="fx d4-frame" data-r="frame" data-probe="opacity"></i>';},
+  row:function(){return '<i class="fx d4-rowbg" data-r="frame" data-probe="opacity"></i><i class="fx d4-bar" data-r="bar"></i>';},
+  update:function(st,inp,dt,rm,R){
+    presence(st,inp.speaking,dt,rm,.07,.45);st.lv=follow(st.lv||0,inp.level,dt,.08,.3);
+    W(R.frame,"opacity",op(rm?st.on*.9:st.on*(.62+.38*st.lv)));
+    W(R.inner,"opacity",op(rm?st.on*.4:st.on*st.lv));
+    W(R.bar,"opacity",op(st.on));
+  }},
+{ id:5, name:"Etiket Ölçeri",
+  idea:"Konuşan kişinin ad etiketindeki küçük mikrofon işareti üç kısa ses çubuğuna dönüşür; çubuklar sesle birlikte yükselip alçalır. Avatarın çevresinde ise hareket etmeyen ince bir halka durur. Sunucu satırında ölçer adın sağında.",
+  why:"Bilgi gereken yerde, adın yanında durur; büyük bir yüzeyi oynatmaz. Her çubuk sese farklı hızda tepki verdiği için gerçek bir ölçer gibi davranır, rastgele zıplamaz. Halka yalnızca açılıp kapanır.",
+  perf:"Çubuklar transform: scaleY ile değişir (alttan), halka ve mikrofon işareti yalnızca opacity ile yer değiştirir. Sessizken ölçer gizlenir ve güncellenmez.",
+  rm:"Çubuklar sabit yükseklikte, hareketsiz bir \"konuşuyor\" işareti olarak görünür; halka 200 ms'de açılıp kapanır.",
+  avatar:function(){return '<i class="fx d5-ring" data-r="ring" data-probe="opacity"></i>';},
+  tile:function(){return '';},
+  chip:function(){return meter();},
+  rowRight:function(){return meter();},
+  update:function(st,inp,dt,rm,R){
+    presence(st,inp.speaking,dt,rm,.06,.3);
+    var L=inp.level;
+    st.b1=follow(st.b1||0,Math.min(1,L*1.3),dt,.03,.11);
+    st.b2=follow(st.b2||0,Math.min(1,L*1.05),dt,.05,.2);
+    st.b3=follow(st.b3||0,Math.min(1,Math.pow(L,1.3)*1.2),dt,.04,.15);
+    var f=[.5,.88,.64],b=[st.b1,st.b2,st.b3],keys=["b1","b2","b3"];
+    for(var i=0;i<3;i++){var v=rm?f[i]:(st.on===0?.22:Math.max(.22,b[i]));W(R[keys[i]],"transform","scaleY("+v.toFixed(3)+")");}
+    W(R.meter,"opacity",op(st.on));
+    W(R.mic,"opacity",op(.7*(1-st.on)));
+    W(R.ring,"opacity",op(st.on));
+  }}
+];
+
+var PEOPLE={
+  dm:[{who:"s",name:"Ayşe",ini:"AY",g:"g-ay"},{who:"q",name:"Mert",ini:"ME",g:"g-me"}],
+  video:[{who:"s",name:"Zeynep",v:"warm"},{who:"q",name:"Can",v:"cool"}],
+  row:[{who:"s",name:"Ayşe",ini:"AY",g:"g-ay"},{who:"q",name:"Mert",ini:"ME",g:"g-me"}]
+};
+
+function chip(d,p){return '<span class="chip">'+(d.chip?d.chip():'')+'<span class="cn">'+p.name+'</span></span>';}
+function dmTile(d,p){return '<div class="tile dm" data-who="'+p.who+'">'+d.tile("dm")+'<span class="avw lg"><span class="av '+p.g+'">'+p.ini+'</span>'+d.avatar()+'</span>'+chip(d,p)+'</div>';}
+function videoTile(d,p){return '<div class="tile video" data-who="'+p.who+'"><div class="vph '+p.v+'"></div>'+d.tile("video")+chip(d,p)+'</div>';}
+function row(d,p){return '<div class="row" data-who="'+p.who+'">'+(d.row?d.row():'')+'<span class="avw sm"><span class="av '+p.g+'">'+p.ini+'</span>'+d.avatar()+'</span><span class="rn">'+p.name+'</span><span class="rr">'+(d.rowRight?d.rowRight():'')+'</span></div>';}
+
+var host=document.getElementById("drafts");
+DRAFTS.forEach(function(d){
+  var s=document.createElement("section");
+  s.className="draft d"+d.id;s.id="taslak-"+d.id;s.setAttribute("data-draft",d.id);
+  s.innerHTML=
+    '<div class="dh"><h2><span>Taslak '+d.id+'</span> · '+d.name+'</h2>'+
+    '<button class="btn mute" aria-pressed="false">Bu taslakta sustur</button></div>'+
+    '<div class="desc"><div class="idea"><h3>Fikir</h3><p>'+d.idea+'</p></div>'+
+    '<div><h3>Neden yapay durmaz</h3><p>'+d.why+'</p></div>'+
+    '<div><h3>Performans</h3><p>'+d.perf+'</p></div>'+
+    '<div><h3>Azaltılmış hareket</h3><p>'+d.rm+'</p></div></div>'+
+    '<div class="scenes">'+
+      '<figure class="scene"><figcaption>DM araması · kamera kapalı</figcaption><div class="pair">'+PEOPLE.dm.map(function(p){return dmTile(d,p);}).join("")+'</div><p class="note">Ayşe konuşuyor, Mert sessiz.</p></figure>'+
+      '<figure class="scene"><figcaption>Video kutucuğu</figcaption><div class="pair">'+PEOPLE.video.map(function(p){return videoTile(d,p);}).join("")+'</div><p class="note">Zeynep konuşuyor, Can sessiz. Görüntü yer tutucu.</p></figure>'+
+      '<figure class="scene"><figcaption>Sunucu ses kanalı</figcaption><div class="srv"><div class="ch">'+SPK+'<span>Sohbet Odası</span><span class="cnt">2</span></div><div class="list">'+PEOPLE.row.map(function(p){return row(d,p);}).join("")+'</div></div><p class="note">Ayşe konuşuyor, Mert sessiz.</p></figure>'+
+    '</div>';
+  host.appendChild(s);
+  d.el=s;d.muted=false;
+  // role maps per person
+  d.people={};
+  ["s","q"].forEach(function(w){
+    var R={};
+    s.querySelectorAll('[data-who="'+w+'"] [data-r]').forEach(function(el){var k=el.getAttribute("data-r");(R[k]||(R[k]=[])).push(el);});
+    R.mic=Array.prototype.slice.call(s.querySelectorAll('[data-who="'+w+'"] .mic'));
+    d.people[w]={R:R,st:{on:0}};
+  });
+  var mb=s.querySelector(".mute");
+  mb.addEventListener("click",function(){d.muted=!d.muted;mb.setAttribute("aria-pressed",String(d.muted));mb.textContent=d.muted?"Bu taslakta konuşmayı aç":"Bu taslakta sustur";kick();});
+});
+
+/* ---------------- loop ---------------- */
+var sim=new Talker(7),paused=false,rm=false;
+try{rm=window.matchMedia("(prefers-reduced-motion: reduce)").matches;}catch(e){}
+var rmBtn=document.getElementById("rmToggle"),pauseBtn=document.getElementById("pauseAll");
+rmBtn.setAttribute("aria-pressed",String(rm));
+rmBtn.addEventListener("click",function(){rm=!rm;rmBtn.setAttribute("aria-pressed",String(rm));kick();});
+pauseBtn.addEventListener("click",function(){paused=!paused;pauseBtn.setAttribute("aria-pressed",String(paused));pauseBtn.querySelector("span").textContent=paused?"Konuşmacıyı sürdür":"Konuşmacıyı duraklat";kick();});
+var simBar=document.getElementById("simBar"),vad=document.getElementById("vad");
+var SILENT={level:0,speaking:false};
+var raf=0,last=0;
+function frame(now){
+  var dt=last?Math.min(.05,(now-last)/1000):.016;last=now;
+  sim.step(dt,paused);
+  wrote=false;
+  var t=sim.t;
+  W([simBar],"transform","scaleX("+Math.min(1,sim.level).toFixed(3)+")");
+  var vadTxt=sim.speaking?"Konuşuyor":"Sessiz";
+  if(vad.textContent!==vadTxt){vad.textContent=vadTxt;vad.classList.toggle("on",sim.speaking);}
+  for(var i=0;i<DRAFTS.length;i++){
+    var d=DRAFTS[i];
+    var inp=d.muted?SILENT:{level:sim.level,speaking:sim.speaking};
+    d.update(d.people.s.st,inp,dt,rm,d.people.s.R,t);
+    d.update(d.people.q.st,SILENT,dt,rm,d.people.q.R,t);
+  }
+  // idle rule: once the talker is paused and every layer has settled, stop the loop
+  if(paused&&!wrote&&sim.level<.001){raf=0;last=0;return;}
+  raf=requestAnimationFrame(frame);
+}
+function kick(){if(!raf){last=0;raf=requestAnimationFrame(frame);}}
+window.__demo={get speaking(){return sim.speaking;},get level(){return sim.level;},get running(){return !!raf;}};
+kick();
+})();
+</script>
+</body>
+</html>

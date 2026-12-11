@@ -65,19 +65,25 @@ export function buildInventory(rows, { now = Date.now(), seen = null } = {}) {
   }
   const byCat = {};
   const retired = [];
+  // Old items stay in their own slot (owner report, Dec 2026: opening Rozet showed 2 of the
+  // badges and the rest sat in one closed "Eski koleksiyon" box for every slot).
+  const retiredByCat = {};
   for (const e of entries) {
     if (e.retired) {
       retired.push(e);
+      (retiredByCat[e.category] ||= []).push(e);
       continue;
     }
     (byCat[e.category] ||= []).push(e);
   }
-  const extras = INV_EXTRA.filter((c) => byCat[c]?.length);
-  const others = Object.keys(byCat).filter((c) => !INV_SLOTS.includes(c) && !INV_EXTRA.includes(c));
+  const has = (c) => Boolean(byCat[c]?.length || retiredByCat[c]?.length);
+  const extras = INV_EXTRA.filter(has);
+  const others = [...new Set([...Object.keys(byCat), ...Object.keys(retiredByCat)])].filter((c) => !INV_SLOTS.includes(c) && !INV_EXTRA.includes(c));
   return {
     entries,
     byCat,
     retired,
+    retiredByCat,
     extras: [...extras, ...others],
     total: entries.length,
     newCount: entries.filter((e) => e.isNew).length,
