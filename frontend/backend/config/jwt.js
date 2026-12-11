@@ -116,6 +116,17 @@ function signSupportGuestToken({ email }) {
   return sign({ email, scope: "support_guest" }, "24h");
 }
 
+/**
+ * Admin-set temporary password (Dec 2026, lib/forcedPasswordChange.js): after the right
+ * temporary password the login answers this instead of a session. It only opens
+ * POST /auth/password/change-required; `ph` is a fingerprint of the password hash it was
+ * issued for, so it stops working once the password changes. Carries a scope, so
+ * requireAuth and socket auth refuse it.
+ */
+function signPasswordChangeToken({ id, ph }) {
+  return sign({ sub: id, ph, scope: "password_change" }, "15m");
+}
+
 // Each key accepts exactly one algorithm (no alg confusion). The token's own header is never
 // used to pick the key: a key whose algorithm does not match fails with "invalid algorithm"
 // before any other check, and only then is the next key tried; every other error (expired,
@@ -151,6 +162,7 @@ module.exports = {
   signSupportToken,
   signSupportGuestChallenge,
   signSupportGuestToken,
+  signPasswordChangeToken,
   verifyToken,
   publicJwks,
   signAlg,

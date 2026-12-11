@@ -623,6 +623,8 @@ export const AUDIT_LOG_DE = {
     "revoke_session": "Sitzung beendet",
     "revoke_sessions": "Sitzungen beendet",
     "user_note_add": "Notiz hinzugefügt",
+    "admin_account_update": "Kontodaten geändert",
+    "admin_account_temp_password": "Temporäres Passwort erstellt",
     "user_note_delete": "Notiz gelöscht",
     "feedback_status": "Feedback-Status geändert",
     "feedback_priority": "Feedback-Priorität geändert",

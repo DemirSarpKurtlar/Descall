@@ -23,6 +23,7 @@ import { markHeardAboutPending } from "../lib/heardAbout";
 import { banStateFromError } from "../lib/banState.js";
 import { serverMessage } from "../i18n/serverText.js";
 import { useT } from "../context/localeContextInstance";
+import { stashForcedChange } from "../lib/forcedPasswordChange.js";
 
 // Ban notice (docs/design/ban-experience), loaded only when a sign-in is refused for a ban.
 const BanScreen = lazy(() => import("../components/ban/BanScreenStandalone.jsx"));
@@ -85,6 +86,12 @@ export default function MarketingBoot() {
       setAuthError("");
       try {
         const res = await apiLogin({ username, password, ...(signInMs ? { signInMs } : {}) });
+        // Temporary password from the Descall team: the app (full catalogs) asks for the new
+        // password (lib/forcedPasswordChange.js, App.jsx). /direct boots the app, not this shell.
+        if (stashForcedChange(res)) {
+          window.location.assign("/direct");
+          return { passwordChangeRequired: true };
+        }
         if (res?.requires2fa || res?.pendingToken) return res;
         if (res?.token) notePasskeySuggestion("password");
         if (res?.token) setToken(res.token);

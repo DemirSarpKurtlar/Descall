@@ -88,3 +88,29 @@ html body .google-signin-wrap--glass .google-signin-button--glass-hit iframe {
     padding: 8px 12px;
   }
 }
+
+/* iPhone app (GoogleAppHandoffButton): the face is the button itself, so it takes the tap
+   (auth-splash.css leaves the web face at pointer-events: none under the GIS iframe). */
+html body .google-signin-wrap--glass .google-signin-app-btn {
+  pointer-events: auto;
+  border: 0;
+  margin: 0;
+  font-family: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html body .google-signin-wrap--glass .google-signin-app-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+html body .google-signin-wrap--glass .google-signin-app-btn:focus-visible {
+  outline: 2px solid var(--accent, #7c8cff);
+  outline-offset: 2px;
+}
+
+html body .google-signin-wrap--app .google-signin-app-error {
+  margin: 6px 0 0;
+  text-align: center;
+}

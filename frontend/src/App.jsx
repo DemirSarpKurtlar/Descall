@@ -38,9 +38,12 @@ import {
 } from "./lib/serverInviteRoute";
 import { mergeFetchedServers, rememberLocalJoin } from "./lib/serverListMerge.js";
 import { parseSupportSignin, rememberSupportSignin, takeSupportSignin, runSupportHandoff } from "./lib/supportHandoff.js";
+import { forcedChangeFrom, takeForcedChange } from "./lib/forcedPasswordChange.js";
 // Logged-out web only: the native app and signed-in boots never render it, so the
 // marketing layout (JS + .mkt CSS) stays out of the App chunk's static graph.
 const MarketingApp = lazy(() => import("./site/MarketingApp"));
+// Temporary password from the Descall team: "Yeni şifreni belirle" before the first session.
+const ForcedPasswordChangeSheet = lazy(() => import("./components/auth/ForcedPasswordChangeSheet.jsx"));
 // Draft A (passkeys): after a password / Google / Apple sign-in, a polite card in the corner
 // (phone: a bottom sheet) offers a passkey for this device. Loaded only when it may show.
 const PasskeySuggestCard = lazy(() => import("./components/passkeys/PasskeySuggestCard.jsx"));
@@ -613,6 +616,9 @@ export default function App() {
   const [signupStepOpen, setSignupStepOpen] = useState(false);
   // Account / device ban shown full screen instead of a one-line login error (lib/banState.js).
   const [banState, setBanState] = useState(null);
+  // { changeToken, username } after a temporary password (lib/forcedPasswordChange.js); the
+  // web site shell hands it over through sessionStorage (site/MarketingBoot.jsx).
+  const [forcedPw, setForcedPw] = useState(() => takeForcedChange());
   const { toast } = useToast();
   const { t, locale, setLocale } = useLocale();
   const [authError, setAuthError] = useState("");
@@ -3392,6 +3398,12 @@ export default function App() {
       setAuthError("");
       await verifyBackendEndpoint();
       const data = await login(payload);
+      // Temporary password from the Descall team: a new password first, no session yet.
+      const forced = forcedChangeFrom(data);
+      if (forced) {
+        setForcedPw(forced);
+        return { passwordChangeRequired: true };
+      }
       // Accounts with 2FA enabled don't get a session token from /auth/login —
       // the server instead emails a one-time code and expects a follow-up
       // call to /auth/2fa/verify-login. Previously nothing surfaced this to
@@ -3441,6 +3453,23 @@ export default function App() {
       throw error;
     } finally {
       setAuthLoading(false);
+    }
+  };
+
+  // After "Yeni şifreni belirle" (and its two-factor code, if any): the usual sign-in body.
+  const handleForcedPasswordDone = async (data) => {
+    if (!data?.token) return;
+    setForcedPw(null);
+    setAuthError("");
+    transportFallbackStepRef.current = 0;
+    setToken(data.token);
+    commitSessionUser(data.user);
+    try {
+      const { Funnel, identifyUser } = await import("./site/analytics");
+      identifyUser(data.user);
+      Funnel.loginComplete({ method: "password" });
+    } catch {
+      /* analytics optional */
     }
   };
 
@@ -5726,6 +5755,16 @@ export default function App() {
       <BanScreen state={banState} onClose={() => setBanState(null)} />
     </Suspense>
   ) : null;
+  const forcedPwLayer = forcedPw && !me ? (
+    <Suspense fallback={null}>
+      <ForcedPasswordChangeSheet
+        changeToken={forcedPw.changeToken}
+        username={forcedPw.username}
+        onSignedIn={handleForcedPasswordDone}
+        onClose={() => setForcedPw(null)}
+      />
+    </Suspense>
+  ) : null;
 
   // Public marketing site for logged-out users (real SEO routes)
   if (!me) {
@@ -5778,6 +5817,7 @@ export default function App() {
             error={authError}
           />
           {banLayer}
+          {forcedPwLayer}
         </>
       );
     }
@@ -5800,6 +5840,7 @@ export default function App() {
           />
         </Suspense>
         {banLayer}
+        {forcedPwLayer}
       </>
     );
   }

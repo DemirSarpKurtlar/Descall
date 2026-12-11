@@ -28,7 +28,7 @@ import useSignupFieldChecks from "../useSignupFieldChecks";
 import { passwordStrength } from "../PasswordStrength";
 import PasskeySignInButton, { usePasskeyAvailability } from "../../passkeys/PasskeySignInButton.jsx";
 import { PASSKEY_AUTOCOMPLETE } from "../../../hooks/usePasskeyAutofill";
-import { isGoogleSignInOffered } from "../../../lib/googleSignInOffer";
+import { isGoogleSignInButtonOffered } from "../../../lib/googleSignInOffer";
 import { isNativeIOS } from "../../../lib/platform";
 import { signInStyle } from "../../../lib/passkeys/visual.js";
 import { prepareRegister, register as registerPasskey, normalizePasskeyError, passkeyErrorKey, isSilentPasskeyError } from "../../../lib/passkeys/index.js";
@@ -184,7 +184,7 @@ export default function AdaptiveAuthCard({
   const providers = useMemo(() => {
     const list = [];
     if (isNativeIOS() && onApple) list.push("apple");
-    if (isGoogleSignInOffered() && onGoogle && !googleGone) list.push("google");
+    if (isGoogleSignInButtonOffered() && onGoogle && !googleGone) list.push("google");
     if (pk.available && onPasskeyLogin) list.push("passkey");
     return list;
   }, [onApple, onGoogle, onPasskeyLogin, googleGone, pk.available]);

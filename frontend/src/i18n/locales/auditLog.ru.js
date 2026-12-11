@@ -623,6 +623,8 @@ export const AUDIT_LOG_RU = {
     "revoke_session": "Закрыл(а) сессию",
     "revoke_sessions": "Закрыл(а) сессии",
     "user_note_add": "Добавил(а) заметку",
+    "admin_account_update": "Изменил(а) данные аккаунта",
+    "admin_account_temp_password": "Создал(а) временный пароль",
     "user_note_delete": "Удалил(а) заметку",
     "feedback_status": "Изменил(а) статус отзыва",
     "feedback_priority": "Изменил(а) приоритет отзыва",

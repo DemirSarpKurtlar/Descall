@@ -93,6 +93,8 @@ router.use(require("./adminReengage"));
 // Kayıt İstatistikleri (3.0.0), admin-only like everything below.
 router.use("/signup-stats", require("./adminSignupStats"));
 router.use(require("./adminPeople"));
+// Hesabı yönet (owner only): username, display name, e-mail, temporary password.
+router.use(require("./adminAccountManage"));
 router.use(require("./adminAgent"));
 router.use(require("./adminOverview"));
 // Kuyruk SLA'ları (counts strip, timings, owner-edited targets) and KVKK talepleri.

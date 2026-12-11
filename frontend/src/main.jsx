@@ -94,7 +94,10 @@ const isSharePage = /^\/share\/?$/.test(path);
 // "Ben degildim" / "Bendim" from a passkey security e-mail: standalone page as well
 // (components/passkeys/PasskeyReportPage.jsx), it works without being signed in.
 const isPasskeyReportPage = /^\/passkey\/report\/?$/.test(path);
-const isAdminWindow = isSignupStatsWindow || isAdminPanelWindow || isPasskeyDesktopPage || isPasskeyReportPage || isSharePage;
+// iPhone app "Google ile devam et" (lib/googleAppHandoff.js): the Safari half, a standalone
+// page as well (components/auth/GoogleHandoffPage.jsx), opened in ASWebAuthenticationSession.
+const isGoogleHandoffPage = /^\/app\/google-signin\/?$/.test(path);
+const isAdminWindow = isSignupStatsWindow || isAdminPanelWindow || isPasskeyDesktopPage || isPasskeyReportPage || isSharePage || isGoogleHandoffPage;
 // Native Capacitor app (iOS/Android), the landing page is web-only.
 const isNativeApp = isCapacitorNativeShell();
 const isNativeAndroid = (() => {
@@ -334,6 +337,8 @@ async function bootApp() {
     ? lazy(() => import("./components/passkeys/PasskeyDesktopPage.jsx"))
     : isPasskeyReportPage
     ? lazy(() => import("./components/passkeys/PasskeyReportPage.jsx"))
+    : isGoogleHandoffPage
+    ? lazy(() => import("./components/auth/GoogleHandoffPage.jsx"))
     : isSignupStatsWindow
     ? lazy(() => import("./components/admin/signupStats/SignupStatsPage.jsx"))
     : isAdminPanelWindow
@@ -353,7 +358,7 @@ async function bootApp() {
                 <Suspense fallback={<>{desktopBar ? <DesktopTitleBarSlot /> : null}<AppBootSkeleton /></>}>
                   <RootApp />
                 </Suspense>
-                <IosPwaInstallBanner />
+                {isGoogleHandoffPage ? null : <IosPwaInstallBanner />}
               </ReducedMotionConfig>
             </Router>
           </LocaleProvider>

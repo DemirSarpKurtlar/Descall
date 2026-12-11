@@ -20,6 +20,7 @@ import BanDialog from "../BanDialog.jsx";
 import { loadModerationMeta, categoryLabel } from "../moderationMeta.js";
 import { buildApplyPayload, newRequestId, PLANS } from "../premium/premiumModel.js";
 import DossierDialog, { DialogActions, DialogError, Field, Pills } from "./DossierDialog.jsx";
+import ManageAccountDialog from "./ManageAccountDialog.jsx";
 import {
   CUSTOM,
   NOTE_MAX,
@@ -1148,6 +1149,7 @@ export function UserActionHost({ action, user, context = {}, can = () => true, o
       <AccessBanDialog open={action === "accessBan"} {...common} />
       <AuditDialog open={action === "audit"} user={user} onClose={onClose} />
       <LiftDialog open={["unban", "untimeout", "makeAdmin"].includes(action)} kind={action} isAdmin={Boolean(user.isAdmin)} {...common} />
+      <ManageAccountDialog open={action === "manageAccount"} {...common} />
       <BanDialog
         open={action === "ban"}
         target={user}

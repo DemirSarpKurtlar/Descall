@@ -280,11 +280,13 @@ export const ACTION_SECTIONS = Object.freeze({
   accessBan: "accessBans",
   audit: "audit",
   makeAdmin: "staff",
+  // Hesabı yönet: owner only (the server checks userIsSuperAdmin).
+  manageAccount: "people",
 });
 
 /** May this admin use the action? `can(section)`; owner-only actions need `owner`. */
 export function actionAllowed(id, { can = () => true, owner = false } = {}) {
-  if (id === "makeAdmin") return Boolean(owner);
+  if (id === "makeAdmin" || id === "manageAccount") return Boolean(owner);
   const section = ACTION_SECTIONS[id];
   if (!section) return false;
   return Boolean(can(section));
@@ -309,7 +311,13 @@ export function moreMenuItems(ctx = {}) {
   const groups = [
     ["gift", "premium", "credits", "popup"],
     ["dmReview", "serverReview", "accessBan", "audit"],
-    [mod.timeout ? "untimeout" : null, mod.banned ? "unban" : null, ctx.owner && !id.isOwner ? "makeAdmin" : null].filter(Boolean),
+    [
+      mod.timeout ? "untimeout" : null,
+      mod.banned ? "unban" : null,
+      // Hesabı yönet: never on an admin or the owner (the server refuses them too).
+      ctx.owner && !id.isOwner && !id.isAdmin ? "manageAccount" : null,
+      ctx.owner && !id.isOwner ? "makeAdmin" : null,
+    ].filter(Boolean),
   ];
   const out = [];
   for (const group of groups) {

@@ -122,7 +122,7 @@ function fakeDb(rows) {
   assert.match(fs.readFileSync(path.join(__dirname, "../middleware/socketAuth.js"), "utf8"), /decoded\.pending2fa \|\| decoded\.stepUp/);
   // Wiring: every sign-in path goes through the gate; admin routers use the checks.
   const auth = fs.readFileSync(path.join(__dirname, "../routes/auth.js"), "utf8");
-  assert.equal((auth.match(/await secondFactorGate\(res, user\)/g) || []).length, 3, "password, Google, Apple");
+  assert.equal((auth.match(/await secondFactorGate\(res, user\)/g) || []).length, 4, "password, temporary-password change, Google, Apple");
   assert.match(auth, /twoFactor\.verifySecondFactor\(user\.id, code, \{ row: totpRow \}\)/);
   assert.match(fs.readFileSync(path.join(__dirname, "../routes/admin.js"), "utf8"), /router\.use\(requireAuth, requireAdmin, adminRateLimit, requireAdmin2fa\);[\s\S]*router\.get\("\/step-up\/methods", stepUpMethodsHandler\);\nrouter\.post\("\/step-up\/passkey\/options", stepUpPasskeyOptionsHandler\);\nrouter\.post\("\/step-up", stepUpHandler\);\nrouter\.use\(requireStepUp\);/);
   for (const f of ["adminAntibot.js", "legacyFeedbackAdmin.js", "errors.js"]) {

@@ -703,3 +703,6 @@ html[data-theme="light"] .dsr-pv-bar { color: #8a4b06; }
 html[data-theme="light"] .dsr-warn { color: #8a4b06; background: rgba(240, 138, 36, 0.12); }
 html[data-theme="light"] .dsr-err { color: #c42127; }
 html[data-theme="light"] .dsr-menu-sep { background: rgba(17, 19, 26, 0.08); }
+
+/* Hesabı yönet: the temporary password, shown once (components/admin/dossier/ManageAccountDialog.jsx). */
+.dsr-ma-pw { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: var(--fs-16, 16px); letter-spacing: 0.06em; user-select: all; }

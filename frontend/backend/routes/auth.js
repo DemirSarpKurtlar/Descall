@@ -65,6 +65,10 @@ const passwordlessSignup = require("../lib/passwordlessSignup");
 const ageGate = require("../lib/ageGate");
 const appleAuth = require("../lib/appleAuth");
 const { socialSignupGate } = require("../lib/socialSignup");
+// iPhone "Google ile giriş" through the browser (Dec 2026).
+const googleHandoff = require("../lib/googleHandoff");
+// Admin-set temporary password: change it before the first session (Dec 2026).
+const forcedPasswordChange = require("../lib/forcedPasswordChange");
 const { apiError, apiText } = require("../lib/apiError");
 const {
   isReservedUsername,
@@ -1050,6 +1054,20 @@ router.post("/login", loginBurst, async (req, res) => {
     // Signing in again cancels a pending deletion, only once every gate passed (never for a
     // banned account still on its way through two-factor).
     if (!deferBan) await accountDeletion.cancelDeletionIfPending(user.id).catch(() => false);
+    // Temporary password set by the owner (lib/forcedPasswordChange.js): a new password
+    // comes first, no session yet. An expired one no longer signs in.
+    if (!deferBan) {
+      const forced = await forcedPasswordChange.readFlag(user.id);
+      if (forced.required) {
+        res.set("Cache-Control", "no-store");
+        if (forced.expired) return res.status(401).json({ error: TEMP_PASSWORD_EXPIRED, code: "TEMP_PASSWORD_EXPIRED" });
+        return res.status(200).json({
+          passwordChangeRequired: true,
+          changeToken: forcedPasswordChange.signChangeToken(user),
+          username: user.username,
+        });
+      }
+    }
     if (await secondFactorGate(res, user)) return;
 
     const { session } = await createSession(user.id, {
@@ -1075,6 +1093,90 @@ router.post("/login", loginBurst, async (req, res) => {
     });
   } catch (err) {
     console.error("[AUTH] Login error:", err?.message || err);
+    return res.status(500).json({ error: "Internal server error." });
+  }
+});
+
+/**
+ * POST /auth/password/change-required { changeToken, newPassword }: the step after a temporary
+ * password (lib/forcedPasswordChange.js). Sets the new password, turns the flag off and then
+ * finishes like POST /login (bans, two-factor, session).
+ */
+const CHANGE_TOKEN_INVALID = "This step expired. Sign in again with the temporary password.";
+const TEMP_PASSWORD_EXPIRED = "This temporary password expired. Ask the Descall team for a new one.";
+router.post("/password/change-required", loginBurst, async (req, res) => {
+  try {
+    const ip = clientIp(req);
+    const limit = { max: 20 };
+    if (guard(res, `pwforced:ip:${ip}`, null, limit)) return;
+    const d = forcedPasswordChange.readChangeToken(req.body?.changeToken);
+    if (!d) {
+      recordFailure(`pwforced:ip:${ip}`, limit);
+      return res.status(401).json({ error: CHANGE_TOKEN_INVALID, code: "CHANGE_TOKEN_INVALID" });
+    }
+    const cols =
+      "id, username, password_hash, avatar_url, display_name, bio, custom_status, banner_url, updated_at, auth_provider, email, email_confirmed_at, two_factor_enabled, is_admin, descoin_balance, birth_date, is_banned, ban_category, ban_reason, ban_message, banned_at, ban_expires_at";
+    const { data: user, error: loadError } = await supabase.from("users").select(cols).eq("id", d.sub).maybeSingle();
+    if (loadError) return res.status(500).json({ error: "Database error." });
+    if (!user || !user.password_hash || forcedPasswordChange.hashFingerprint(user.password_hash) !== d.ph) {
+      recordFailure(`pwforced:ip:${ip}`, limit);
+      return res.status(401).json({ error: CHANGE_TOKEN_INVALID, code: "CHANGE_TOKEN_INVALID" });
+    }
+    const forced = await forcedPasswordChange.readFlag(user.id);
+    if (!forced.required) return res.status(401).json({ error: CHANGE_TOKEN_INVALID, code: "CHANGE_TOKEN_INVALID" });
+    if (forced.expired) return res.status(401).json({ error: TEMP_PASSWORD_EXPIRED, code: "TEMP_PASSWORD_EXPIRED" });
+
+    const newPassword = req.body?.newPassword;
+    if (typeof newPassword !== "string" || !newPassword) return res.status(400).json({ error: "Enter a new password.", code: "weak_password" });
+    if (await bcrypt.compare(newPassword, user.password_hash).catch(() => false)) {
+      return res.status(400).json({ error: "Choose a password that is different from the temporary one.", code: "same_password" });
+    }
+    const checked = await checkNewPassword(newPassword);
+    if (checked.error) return res.status(400).json({ error: checked.error, code: checked.code });
+
+    const password_hash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
+    // Conditional on the hash the token was issued for: two tabs cannot both change it.
+    const { data: changed, error: updateError } = await supabase
+      .from("users")
+      .update({ password_hash, must_change_password: false, temp_password_expires_at: null, password_reset_token: null, password_reset_sent_at: null })
+      .eq("id", user.id)
+      .eq("password_hash", user.password_hash)
+      .select("id");
+    if (updateError) {
+      console.error("[AUTH] forced password change failed:", updateError.message || updateError);
+      return res.status(500).json({ error: "Could not update password." });
+    }
+    if (!changed || (Array.isArray(changed) && !changed.length)) {
+      return res.status(401).json({ error: CHANGE_TOKEN_INVALID, code: "CHANGE_TOKEN_INVALID" });
+    }
+    user.password_hash = password_hash;
+    void require("../lib/accountSecurity/store").notePasswordChanged(user.id).catch(() => {});
+
+    if (await rejectIfBanned(res, user)) return;
+    if (await rejectIfChildAccount(req, res, user)) return;
+    if (await accessGate(req, res, { action: "login", user })) return;
+    if (await secondFactorGate(res, user)) return;
+
+    const { session } = await createSession(user.id, {
+      userAgent: req.headers["user-agent"],
+      ip: clientIp(req),
+      deviceId: req.get("x-descall-device"),
+      headers: req.headers,
+      method: "password",
+    });
+    const token = signToken({ id: user.id, username: user.username, sid: session.id });
+    await afterSignIn(req, user.id, session);
+    await touchLastSeen(user.id, { force: true });
+    void recordAppOpened(user.id);
+    void recordAnalyticsEvent({ userId: user.id, event: "login", props: { method: "password_temp" } });
+    return res.status(200).json({
+      message: "Login successful.",
+      token,
+      sessionId: session.id,
+      user: authUserPayload(user, await resolveEquippedExtra(user.id)),
+    });
+  } catch (err) {
+    console.error("[AUTH] password/change-required error:", err?.message || err);
     return res.status(500).json({ error: "Internal server error." });
   }
 });
@@ -1499,6 +1601,76 @@ router.post("/google", async (req, res) => {
     console.error("[AUTH] Google login error:", err);
     recordFailure(`oauth:ip:${clientIp(req)}`, { max: 60 });
     return res.status(401).json({ error: "Google Sign-In failed." });
+  }
+});
+
+/**
+ * "Google ile giriş" in the iPhone app through the browser (lib/googleHandoff.js).
+ *   POST /google/handoff          { credential, challenge } (descall.com/app/google-signin;
+ *                                 the ID token's nonce must be the challenge)
+ *                                 -> { code, expiresInSec }  2 minutes, single use
+ *   POST /google/handoff/exchange { code, verifier }         (the app, PKCE S256)
+ *                                 -> { credential }          then the usual POST /google
+ * The credential is checked with Google before a code is made; the app signs in with it
+ * through POST /google, so the sign-up gate, two-factor and bans stay in one place.
+ */
+const HANDOFF_LIMIT = { max: 30 };
+const HANDOFF_ERR = Object.freeze({
+  HANDOFF_INVALID: "This Google sign-in did not finish. Try again.",
+  HANDOFF_EXPIRED: "This Google sign-in expired. Try again.",
+  HANDOFF_USED: "This Google sign-in was already used. Try again.",
+});
+
+router.post("/google/handoff", async (req, res) => {
+  try {
+    const ip = clientIp(req);
+    if (guard(res, `ghandoff:ip:${ip}`, null, HANDOFF_LIMIT)) return;
+    recordFailure(`ghandoff:ip:${ip}`, HANDOFF_LIMIT);
+    if (!googleClient || !GOOGLE_CLIENT_ID) {
+      return res.status(503).json({ error: "Google Sign-In is not configured. Set GOOGLE_CLIENT_ID on the server." });
+    }
+    const credential = req.body?.credential;
+    const challenge = req.body?.challenge;
+    if (typeof credential !== "string" || !credential || credential.length > 4096 || !googleHandoff.validChallenge(challenge)) {
+      return res.status(400).json({ error: HANDOFF_ERR.HANDOFF_INVALID, code: "HANDOFF_INVALID" });
+    }
+    let payload = null;
+    try {
+      const ticket = await googleClient.verifyIdToken({ idToken: credential, audience: GOOGLE_CLIENT_ID });
+      payload = ticket.getPayload();
+    } catch {
+      payload = null;
+    }
+    if (!payload?.sub) return res.status(401).json({ error: "Invalid Google token." });
+    // The page asks Google with nonce = the app's PKCE challenge, so the ID token was minted
+    // for this one app session: a credential taken from anywhere else gets no code.
+    if (typeof payload.nonce !== "string" || payload.nonce !== challenge) {
+      return res.status(400).json({ error: HANDOFF_ERR.HANDOFF_INVALID, code: "HANDOFF_INVALID" });
+    }
+    const out = googleHandoff.issueCode(credential, challenge);
+    if (!out) return res.status(400).json({ error: HANDOFF_ERR.HANDOFF_INVALID, code: "HANDOFF_INVALID" });
+    res.set("Cache-Control", "no-store");
+    return res.json(out);
+  } catch (err) {
+    console.error("[AUTH] Google handoff error:", err?.message || err);
+    return res.status(500).json({ error: "Google Sign-In failed." });
+  }
+});
+
+router.post("/google/handoff/exchange", async (req, res) => {
+  try {
+    const ip = clientIp(req);
+    if (guard(res, `ghandoffx:ip:${ip}`, null, HANDOFF_LIMIT)) return;
+    const out = googleHandoff.exchangeCode(req.body?.code, req.body?.verifier);
+    if (!out.ok) {
+      recordFailure(`ghandoffx:ip:${ip}`, HANDOFF_LIMIT);
+      return res.status(out.status).json({ error: HANDOFF_ERR[out.code] || HANDOFF_ERR.HANDOFF_INVALID, code: out.code });
+    }
+    res.set("Cache-Control", "no-store");
+    return res.json({ credential: out.credential });
+  } catch (err) {
+    console.error("[AUTH] Google handoff exchange error:", err?.message || err);
+    return res.status(500).json({ error: "Google Sign-In failed." });
   }
 });
 
@@ -2876,6 +3048,8 @@ async function applyPasswordReset({ user, code, newPassword }) {
     console.error("[AUTH] password reset update failed:", error.message);
     return { ok: false, status: 500, error: "Could not update password." };
   }
+  // A password the person chose ends an admin-set temporary one (lib/forcedPasswordChange.js).
+  await forcedPasswordChange.clear(user.id);
 
   return { ok: true };
 }

@@ -623,6 +623,8 @@ export const AUDIT_LOG_TR = {
     "revoke_session": "Oturumu kapattı",
     "revoke_sessions": "Oturumları kapattı",
     "user_note_add": "Not ekledi",
+    "admin_account_update": "Hesap bilgilerini değiştirdi",
+    "admin_account_temp_password": "Geçici şifre oluşturdu",
     "user_note_delete": "Not sildi",
     "feedback_status": "Geri bildirim durumunu değiştirdi",
     "feedback_priority": "Geri bildirim önceliğini değiştirdi",
