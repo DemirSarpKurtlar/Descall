@@ -13,6 +13,7 @@ import { formatDate } from "../../i18n/format";
 import { t as rt } from "../../i18n/runtime";
 import { APP_TIMEZONE } from "../../lib/datetime";
 import "./dsx.css";
+import { useSegmentGlide } from "../../hooks/useSegmentGlide";
 
 export const POLL_LIMITS = { question: 300, option: 100, minOptions: 2, maxOptions: 10 };
 /** Chip labels come from Intl unit names in the UI language (durationLabel). */
@@ -169,6 +170,8 @@ export default function PollCreateSheet({ onClose, onSubmit, targetLabel = "", c
   const [multi, setMulti] = useState(Boolean(initial?.multi));
   const [anonymous, setAnonymous] = useState(Boolean(initial?.anonymous));
   const [durationSeconds, setDuration] = useState(86400);
+  const durationSegRef = useRef(null);
+  useSegmentGlide(durationSegRef, durationSeconds);
   const [emojiFor, setEmojiFor] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -331,7 +334,7 @@ export default function PollCreateSheet({ onClose, onSubmit, targetLabel = "", c
               <b>{t("polls.create.duration")}</b>
               <span>{endsLabel(durationSeconds, t, locale)}</span>
             </div>
-            <div className="dsx-seg" role="group" aria-label={t("polls.create.duration")}>
+            <div ref={durationSegRef} className="dsx-seg" role="group" aria-label={t("polls.create.duration")}>
               {POLL_DURATIONS.map((d) => (
                 <button key={d.seconds} type="button" aria-pressed={durationSeconds === d.seconds} onClick={() => setDuration(d.seconds)}>
                   {durationLabel(d.value, d.unit, d.display)}

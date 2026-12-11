@@ -16,6 +16,9 @@ const SAMPLE_MS = 20_000;
 const KEEP = 45;
 const DAILY_WRITE_MS = 5 * 60 * 1000;
 const DB_TIMEOUT_MS = 3000;
+// DB load (11 Dec 2026): the database round trip is measured once a minute, not every sample.
+const DB_PING_EVERY_MS = 60_000;
+let lastDb = null; // { at, ms }
 const TABLE = "system_metrics_daily";
 
 const samples = [];
@@ -193,7 +196,13 @@ async function sample() {
     hist.reset();
   }
   const { sockets, edgeSockets } = socketCounts();
-  const dbMs = await pingDb();
+  let dbMs;
+  if (lastDb && now - lastDb.at < DB_PING_EVERY_MS && process.env.NODE_ENV !== "test") {
+    dbMs = lastDb.ms;
+  } else {
+    dbMs = await pingDb();
+    lastDb = { at: now, ms: dbMs };
+  }
   const rssMb = Math.round(process.memoryUsage().rss / 1048576);
   const row = {
     at: new Date(now).toISOString(),

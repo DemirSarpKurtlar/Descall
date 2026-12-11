@@ -348,6 +348,9 @@ const UserPanel = forwardRef(function UserPanel({
     return () => window.removeEventListener("descall:open-passkeys", open);
   }, []);
   const [mobileDetail, setMobileDetail] = useState(false);
+  // Push / pop of a settings section on phones (hooks/useEdgeSwipeBack controller).
+  const detailPushRef = useRef(false);
+  const detailNavRef = useRef(null);
   const stored = loadSettings();
   // Promosyon Kodu row: badge = codes you haven't seen yet, mobile hint = codes you can use now.
   // Only numbers come back (GET /api/promo/available?summary=1), never the codes.
@@ -1146,10 +1149,19 @@ const UserPanel = forwardRef(function UserPanel({
     }
     setActiveTab(id);
     onTabChange?.(id);
-    if (isMobile) setMobileDetail(true);
+    if (isMobile) {
+      // Menu → section slides in from the right (iOS push), see the layout effect below.
+      if (!mobileDetail) detailPushRef.current = true;
+      setMobileDetail(true);
+    }
   };
 
   const backToMenu = () => setMobileDetail(false);
+  // ‹ Ayarlar: the same motion as a finished swipe-back, then backToMenu.
+  const animatedBackToMenu = () => {
+    if (detailNavRef.current?.back()) return;
+    backToMenu();
+  };
 
   const showMenu = !isMobile || !mobileDetail;
   const showDetail = !isMobile || mobileDetail;
@@ -1563,13 +1575,26 @@ const UserPanel = forwardRef(function UserPanel({
   // iOS edge swipe-back. Section → menu runs the header ‹ (backToMenu) with the
   // live menu sliding in underneath; on the menu itself it runs the same close
   // as the ✕ and the app underneath is the previous screen.
-  useEdgeSwipeBack({
+  const detailNav = useEdgeSwipeBack({
     enabled: isMobile && mobileDetail,
     onBack: backToMenu,
     surfaceRef: detailPaneRef,
     underlayRef: menuPaneRef,
     priority: 30,
   });
+  detailNavRef.current = detailNav;
+  // A section opened from the menu pushes in from the right over the menu
+  // (the menu moves 30% left and dims). Deep links that open the sheet on a
+  // section keep the sheet's own slide-up.
+  useLayoutEffect(() => {
+    if (!mobileDetail) {
+      detailPushRef.current = false;
+      return;
+    }
+    if (!detailPushRef.current) return;
+    detailPushRef.current = false;
+    if (isMobile) detailNav.push();
+  }, [mobileDetail, isMobile, detailNav]);
   // Device safe-area changes the header's real height. Pin the wallet to that
   // measured bottom so a Dynamic Island inset cannot open a gap under it.
   useLayoutEffect(() => {
@@ -1878,7 +1903,7 @@ const UserPanel = forwardRef(function UserPanel({
             <header className="us-main-header s3-nav">
               <span className="l">
                 {isMobile ? (
-                  <button type="button" className="s3-back" onClick={backToMenu}>
+                  <button type="button" className="s3-back" onClick={animatedBackToMenu}>
                     <S3Glyph name="chevl" size={22} stroke={2.4} />
                     <span>{t("Settings")}</span>
                   </button>
@@ -1893,7 +1918,7 @@ const UserPanel = forwardRef(function UserPanel({
           {isMobile ? (
             /* UI audit #46: every subpage uses the same iOS "‹ Ayarlar" text back
                as Görünüm, not a filled circle on some pages. */
-            <button type="button" className="s3-back us-text-back" onClick={backToMenu} aria-label={t("Back")}>
+            <button type="button" className="s3-back us-text-back" onClick={animatedBackToMenu} aria-label={t("Back")}>
               <S3Glyph name="chevl" size={22} stroke={2.4} />
               <span>{t("Settings")}</span>
             </button>

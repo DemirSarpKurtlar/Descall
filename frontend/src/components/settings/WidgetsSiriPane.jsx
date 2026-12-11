@@ -31,6 +31,7 @@ import {
   updateWidgetSettings,
 } from "../../lib/nativeWidgets.js";
 import "../../styles/widgets-settings.css";
+import { useSegmentGlide } from "../../hooks/useSegmentGlide";
 
 /** Product name: the same in every language (Siri and the widget gallery show it). */
 const APP_NAME = "Descall";
@@ -760,6 +761,8 @@ function LockPanel({ t, locale, data, people, native, speaker }) {
 export default function WidgetsSiriPane({ platform, t, locale, siriReady, onAddToSiri, siriState, phraseList, androidShortcuts = null, speaker = null }) {
   const tabs = platform === "ios" ? ["siri", "faces", "lock"] : ["faces", "shortcuts"];
   const [tab, setTab] = useState(tabs[0]);
+  const segRef = useRef(null);
+  useSegmentGlide(segRef, tab);
   const settings = useSyncExternalStore(subscribeWidgetSettings, getWidgetSettings, getWidgetSettings);
   const data = useWidgetData(platform);
   const [native, setNative] = useState(null);
@@ -803,7 +806,7 @@ export default function WidgetsSiriPane({ platform, t, locale, siriReady, onAddT
 
   return (
     <div className="wgs" data-platform={platform}>
-      <div className="wgs-seg" role="tablist" aria-label={t("vsc.wg.tabsLabel")}>
+      <div ref={segRef} className="wgs-seg" role="tablist" aria-label={t("vsc.wg.tabsLabel")}>
         {tabs.map((id, i) => (
           <button
             key={id}

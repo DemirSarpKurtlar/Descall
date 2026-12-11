@@ -30,6 +30,7 @@ import {
 } from "../../api/servers";
 import { serverHasPermission, serverPermissionsLoaded, isAssignableServerRole, canActOnServerMember } from "../../lib/serverPermissions";
 import { ConversationListSkeleton } from "../ui/Skeleton";
+import { useListMotion } from "../../hooks/useListMotion";
 import ReportUserModal from "../social/ReportUserModal";
 import { confirmToggleBlock, useBlockedUserIds } from "../../lib/blockedUsers";
 import { userTextLang } from "../../lib/userTextLang";
@@ -196,7 +197,7 @@ export default function ServerMembersPanel({
   // so it flips at the window edges and scrolls inside when taller than the window. It
   // used to hang under the row with a guessed 420 px height, so near the bottom of the
   // list it opened far above the pointer (owner report, Nov 2026).
-  useContextMenuPlacement(menuRef, menu?.anchor, { enabled: Boolean(menu), deps: [menu?.member?.userId, roleSubmenu, timeoutSubmenu] });
+  useContextMenuPlacement(menuRef, menu?.anchor, { enabled: Boolean(menu), pop: true, deps: [menu?.member?.userId, roleSubmenu, timeoutSubmenu] });
   useLayoutEffect(() => {
     if (!menu || !(roleSubmenu || timeoutSubmenu)) return;
     menuRef.current?.querySelector(".server-member-role-submenu")?.scrollIntoView?.({ block: "nearest" });
@@ -348,6 +349,16 @@ export default function ServerMembersPanel({
       offline: memberSections.offline.filter((m) => !isB(m)),
     };
   }, [memberSections, boosterIds, showBoosters, t]);
+
+  // Member rows: first-show stagger; someone who joins, leaves or changes
+  // section (online / offline, a new role) fades out of one place and into
+  // the other while the rows around slide (motion phase 3).
+  const rowsRef = useRef(null);
+  const memberMotionKeys = useMemo(() => [
+    ...boostSections.sections.flatMap((sec) => sec.members.map((m) => `${sec.key}:${m.userId}`)),
+    ...boostSections.offline.map((m) => `offline:${m.userId}`),
+  ], [boostSections]);
+  useListMotion(rowsRef, memberMotionKeys, { enabled: !loading, nested: ".member-row", resetKey: server?.id });
 
   const openMenu = (e, member) => {
     e.preventDefault();
@@ -545,9 +556,10 @@ export default function ServerMembersPanel({
     }
     openMenu(e, m);
   };
-  const renderRow = (m) => (
+  const renderRow = (m, section) => (
     <button
       key={m.userId}
+      data-lm-key={`${section}:${m.userId}`}
       type="button"
       className={`member-row server-member-row${m._online ? "" : " is-offline"}`}
       onPointerDown={(e) => { lastPointerRef.current = e.pointerType || "mouse"; }}
@@ -618,7 +630,7 @@ export default function ServerMembersPanel({
         />
       </div>
 
-      <div className="members-panel-scroll">
+      <div className="members-panel-scroll" ref={rowsRef}>
         {loading ? (
           <ConversationListSkeleton count={8} label={t("Loading…")} />
         ) : listMissing ? (
@@ -643,7 +655,7 @@ export default function ServerMembersPanel({
                     ? t("svoice.roleCount", { role: section.label, count: section.count })
                     : section.label}
                 </h5>
-                <div className="members-section-list">{section.members.map(renderRow)}</div>
+                <div className="members-section-list">{section.members.map((m) => renderRow(m, section.key))}</div>
               </section>
             ))}
             {boostSections.offline.length > 0 && (
@@ -651,7 +663,7 @@ export default function ServerMembersPanel({
                 <h5 className="members-section-label">
                   {t("Offline, {count}", { count: boostSections.offline.length })}
                 </h5>
-                <div className="members-section-list">{boostSections.offline.map(renderRow)}</div>
+                <div className="members-section-list">{boostSections.offline.map((m) => renderRow(m, "offline"))}</div>
               </section>
             )}
             {decorated.length === 0 && <p className="members-empty">{t("No members")}</p>}

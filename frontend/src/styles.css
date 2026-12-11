@@ -86,6 +86,7 @@
 @import './styles/android-motion.css';
 @import './styles/desktop-opaque.css';
 @import './styles/typing-strip.css';
+@import './styles/motion-content.css';
 @import './styles/overlay.css';
 @import './styles/frost.css';
 

@@ -184,16 +184,75 @@ assert.deepEqual(
   mobileViewportBox({ innerHeight: 844, vvHeight: 430, editing: true }),
 );
 
+// iOS 26 app after the keyboard went away (owner report, Dec 2026, Ajan
+// screen): WebKit left innerHeight and the visual viewport at the keyboard-open
+// height (585 of 932). The web view itself is still 932 tall, so the shell
+// goes back to full height instead of leaving an empty dark block under it.
+const leftShort = mobileViewportBox({ innerHeight: 585, vvHeight: 585, editing: false, nativeInset: 0, fixedBottom: 585, fullHeight: 932, nativeFullHeight: 932 });
+assert.equal(leftShort.open, false);
+assert.equal(leftShort.height, 932, "closed keyboard: the web view height is the floor");
+// Web and Android send no native height: unchanged.
+assert.equal(mobileViewportBox({ innerHeight: 585, vvHeight: 585, editing: false, fixedBottom: 585 }).height, 585);
+// Keyboard open with WebKit's observers off (the web view keeps 932): the
+// shell ends at the keyboard top, the composer lifts by the whole overlap.
+const detached = mobileViewportBox({ innerHeight: 932, vvHeight: 932, editing: true, nativeInset: 347, fixedBottom: 932, fullHeight: 932, nativeFullHeight: 932 });
+assert.equal(detached.open, true);
+assert.equal(detached.height, 585);
+assert.equal(detached.gap, 347);
+
+// Safari / iOS browsers (no Swift): the keyboard closed but WebKit kept the
+// keyboard-open viewport (FB19889436): innerHeight, the visual viewport and the
+// fixed layer all stuck at 527 (owner screenshots, Dec 2026, DM chat). The
+// page measured 800 visible / 932 fixed with a 124pt toolbar lift before.
+const sfRest = { height: 800, fixedBottom: 932, lift: 124 };
+const sfStuck = mobileViewportBox({ innerHeight: 527, vvHeight: 527, editing: false, fixedBottom: 527, staleFloor: sfRest });
+assert.equal(sfStuck.open, false);
+assert.equal(sfStuck.stale, true);
+assert.equal(sfStuck.height, 800, "the shell keeps its resting height");
+assert.equal(sfStuck.drop, -405, "bottom chrome moves back down by what the fixed layer lost");
+assert.equal(sfStuck.lift, 124, "and keeps the toolbar lift it had");
+// Screen position of the bar bottom is where it was before the keyboard.
+assert.equal(527 - (sfStuck.lift + 8 + sfStuck.drop), 932 - (sfRest.lift + 8));
+// Only the fixed layer is stale (innerHeight / visual viewport came back).
+const sfFixedOnly = mobileViewportBox({ innerHeight: 800, vvHeight: 800, editing: false, fixedBottom: 527, staleFloor: sfRest });
+assert.equal(sfFixedOnly.height, 800);
+assert.equal(sfFixedOnly.drop, -405);
+// A Safari toolbar change (< KB_REAL) is not a leftover keyboard.
+const sfToolbar = mobileViewportBox({ innerHeight: 690, vvHeight: 690, editing: false, fixedBottom: 832, staleFloor: sfRest });
+assert.equal(sfToolbar.stale, false);
+assert.equal(sfToolbar.drop, 0);
+assert.equal(sfToolbar.height, 690);
+// Back to normal: nothing to correct.
+const sfHealed = mobileViewportBox({ innerHeight: 800, vvHeight: 800, editing: false, fixedBottom: 932, staleFloor: sfRest });
+assert.equal(sfHealed.stale, false);
+assert.equal(sfHealed.drop, 0);
+// Typing again: the floor never applies while open.
+const sfTyping = mobileViewportBox({ innerHeight: 932, vvHeight: 470, editing: true, fixedBottom: 932, staleFloor: sfRest });
+assert.equal(sfTyping.open, true);
+assert.equal(sfTyping.drop, 0);
+// The iOS app never uses it (Swift lays the page out again, nativeFullHeight).
+const sfApp = mobileViewportBox({ innerHeight: 527, vvHeight: 527, editing: false, fixedBottom: 527, nativeFullHeight: 932, staleFloor: sfRest });
+assert.equal(sfApp.drop, 0);
+assert.equal(sfApp.height, 932);
+
 const hook = readFileSync(new URL("../hooks/useMobileKeyboard.js", import.meta.url), "utf8");
 const css = readFileSync(new URL("../styles/glass/chat.css", import.meta.url), "utf8");
 const composer = readFileSync(new URL("../components/chat/MessageComposer.jsx", import.meta.url), "utf8");
 const swift = readFileSync(new URL("../../ios/App/App/DescallBridgeViewController.swift", import.meta.url), "utf8");
 assert.match(hook, /--kb-gap/);
+assert.match(hook, /staleFloor: !editing && afterKeyboard && nativeViewHeight <= 0 \? settled : null/, "browsers check a closed page against the resting one");
+assert.match(hook, /--g-vv-drop/);
 assert.match(hook, /__descallNativeKeyboard/);
 assert.match(hook, /const fixedBottom = readFixedBottom\(probe\)/);
 assert.match(hook, /fullHeight: nativeViewHeight \|\| rest\.layout/);
-assert.match(swift, /__descallNativeKeyboard\(\\\(px\), \\\(viewHeight\)\)/);
+assert.match(swift, /__descallNativeKeyboard\(\\\(px\), \\\(viewHeight\), \\\(ms\)\)/);
 assert.match(swift, /__descallNativeKeyboard/);
+assert.match(swift, /restoreLayoutIfKeyboardLeftItShort/, "a page left short after the keyboard is laid out again");
+assert.doesNotMatch(swift, /removeObserver\(webView/, "WebKit keeps its own keyboard handling (fixed layers above the keys need it)");
+assert.match(swift, /keyboardAnimationDurationUserInfoKey/, "UIKit's slide length goes to the web app");
+assert.match(hook, /nativeFullHeight: nativeViewHeight/);
+assert.match(hook, /!open && lastOpen && !native/, "no shell height animation in the iOS app");
+assert.match(css, /transition: bottom var\(--kb-anim-ms, 250ms\)/, "the composer rides with the keyboard");
 // A2 §4.4: the field auto-grows (5 lines iPhone / 8 iPad) and scrolls inside;
 // the old one-line scrollTop=0 lock is gone, Enter key shows "Gönder".
 assert.doesNotMatch(composer, /e\.target\.scrollTop = 0/);

@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useMemo, useRef, Suspense, lazy } from "react";
+import { useState, useCallback, useEffect, useLayoutEffect, useMemo, useRef, Suspense, lazy } from "react";
 import { isDesktopShell } from "../../lib/desktopShell.js";
 import { conversationKey, shouldCloseDrawerForConversation } from "../../lib/mobileDrawer.js";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
@@ -22,6 +22,8 @@ import { useActivity } from "../../hooks/useActivity";
 import { useMobile } from "../../hooks/useMobile";
 import { useMobileKeyboard } from "../../hooks/useMobileKeyboard";
 import { useEdgeSwipeBack } from "../../hooks/useEdgeSwipeBack";
+import { conversationNavStep, serverNavKind, shouldFadeTab } from "../../lib/navTransition.js";
+import { cancelGhostNav, finishGhostNav, playTabFade, prepareGhostNav } from "../../lib/navGhost.js";
 import { useGlassUi } from "../../hooks/useGlassUi";
 import { buildMainNavItems } from "./navConfig";
 import { TabBarGlyph } from "./tabBarIcons";
@@ -435,7 +437,7 @@ export default function AppLayout({
   const mobileNavHidden = isMobile && !mobileDrawerOpen && !showMobileTabBar;
   const mainSlotRef = useRef(null);
   const sidebarShellRef = useRef(null);
-  useEdgeSwipeBack({
+  const conversationNav = useEdgeSwipeBack({
     // Settings has its own swipe-back (UserPanel); Activity keeps its rail.
     enabled: mobileNavHidden && !userPanelOpen && activeView !== "activity" && inConversation,
     onBack: handleMobileBack,
@@ -445,7 +447,85 @@ export default function AppLayout({
     underlayRef: sidebarShellRef,
     placeholder: false,
     priority: 10,
+    // iOS push / pop (‹ and opening a chat) on the phone layout only.
+    animate: tabBarFits,
   });
+  // ‹ in the chat header (and the Android back key, which clicks it): the same
+  // motion as a finished swipe, then handleMobileBack. The open chat stays
+  // mounted and untouched until it is off screen.
+  const animatedMobileBack = useCallback(() => {
+    if (conversationNav.back()) return;
+    handleMobileBack();
+  }, [conversationNav, handleMobileBack]);
+  // Opening a chat from the list pushes it in from the right (lib/navTransition.js).
+  const conversationNavRef = useRef(null);
+  useLayoutEffect(() => {
+    const { state, action } = conversationNavStep(conversationNavRef.current, {
+      isMobile,
+      phoneLayout: tabBarFits,
+      drawerOpen: mobileDrawerOpen,
+      inConversation,
+      settingsOpen: userPanelOpen,
+      view: activeView,
+      key: conversationOpenKey,
+    });
+    conversationNavRef.current = state;
+    if (action === "push") conversationNav.push();
+    else if (action === "cancel") conversationNav.cancel();
+  }, [conversationNav, isMobile, tabBarFits, mobileDrawerOpen, inConversation, userPanelOpen, activeView, conversationOpenKey]);
+
+  // Servers drawer: list → server (channel list) pushes, the server's ‹ pops.
+  // ServersSidebar swaps its whole tree, so the outgoing screen is kept as a
+  // snapshot for the length of the transition (lib/navGhost.js).
+  const phoneNav = isMobile && tabBarFits && drawerIsPage;
+  const sidebarPage = useCallback(
+    () => sidebarShellRef.current?.querySelector(":scope > .sidebar-secondary, :scope > .activity-sidebar") || null,
+    [],
+  );
+  const handleSelectServer = useCallback((server) => {
+    if (phoneNav && mobileDrawerOpen && !activeServer && server?.id && !userPanelOpen) {
+      prepareGhostNav({ kind: "push", host: sidebarShellRef.current, outgoing: sidebarPage() });
+    }
+    onServerSelect?.(server);
+  }, [phoneNav, mobileDrawerOpen, activeServer, userPanelOpen, sidebarPage, onServerSelect]);
+  const handleServerListBack = useCallback(() => {
+    if (phoneNav && mobileDrawerOpen && activeServer && !userPanelOpen) {
+      prepareGhostNav({ kind: "pop", host: sidebarShellRef.current, outgoing: sidebarPage() });
+    }
+    onServerBack?.();
+  }, [phoneNav, mobileDrawerOpen, activeServer, userPanelOpen, sidebarPage, onServerBack]);
+  const activeServerId = activeServer?.id != null ? String(activeServer.id) : "";
+  const serverNavIdRef = useRef(activeServerId);
+  useLayoutEffect(() => {
+    const prev = serverNavIdRef.current;
+    serverNavIdRef.current = activeServerId;
+    const kind = serverNavKind(prev, activeServerId);
+    if (!kind) return;
+    if (!finishGhostNav(kind, sidebarPage())) cancelGhostNav();
+  }, [activeServerId, sidebarPage]);
+
+  // Bottom tab switch: the new root page fades in place with a slight scale.
+  const tabNavViewRef = useRef(activeView);
+  useLayoutEffect(() => {
+    const prevView = tabNavViewRef.current;
+    tabNavViewRef.current = activeView;
+    if (prevView === activeView) return;
+    cancelGhostNav();
+    if (!shouldFadeTab({ prevView, nextView: activeView, isMobile: phoneNav, phoneLayout: phoneNav, inConversation, settingsOpen: userPanelOpen })) return;
+    // A tab is a fade in place, never a slide: the list drawer jumps to its
+    // place (its 0.38 s CSS slide is for the classic side drawer).
+    const shell = sidebarShellRef.current;
+    if (shell) {
+      const prevTransition = shell.style.transition;
+      shell.style.transition = "none";
+      void window.getComputedStyle(shell).transform;
+      shell.style.transition = prevTransition;
+    }
+    // The page on screen: the list page (drawer) on most tabs, the main view on Activity.
+    const page = mobileDrawerOpen ? sidebarPage() : mainSlotRef.current?.querySelector(":scope > .app-main-view") || null;
+    if (!page) return;
+    playTabFade(page, { inner: page.querySelector(".sidebar-content") });
+  }, [activeView, phoneNav, inConversation, userPanelOpen, mobileDrawerOpen, sidebarPage]);
   // Root tabs have no previous page: an edge drag is fully inert there (no
   // rubber-band, no navigation), same as iOS root views (2.9.151).
   // On a narrow conversation surface the fixed banner sits directly over the
@@ -695,9 +775,9 @@ export default function AppLayout({
             channelUnread={channelUnread}
             ownedCount={ownedServerCount}
             maxOwned={maxOwnedServers}
-            onSelectServer={onServerSelect}
+            onSelectServer={handleSelectServer}
             onSelectChannel={onChannelSelect}
-            onBackToList={onServerBack}
+            onBackToList={handleServerListBack}
             onCreateServer={onCreateServer}
             onLeaveServer={onLeaveServer}
             onDeleteServer={onDeleteServer}
@@ -873,7 +953,7 @@ export default function AppLayout({
                 // Tablet layout keeps rail + list on screen (mockups): no
                 // drawer menu / back chevron there.
                 onMenuClick={tabBarFits ? openMobileDrawer : undefined}
-                onMobileBack={handleMobileBack}
+                onMobileBack={animatedMobileBack}
                 showMobileBack={isMobile && inConversation && tabBarFits}
                 onAddClick={handleAddClick}
                 onViewChange={handleViewChange}

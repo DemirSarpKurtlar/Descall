@@ -20,6 +20,7 @@ import { S4ACC_RU } from "./settingsV4Account.ru.js";
 import { MSG4_RU } from "./msg4.ru.js";
 import { MSG5_RU } from "./msg5.ru.js";
 import { ACT_RU } from "./act.ru.js";
+import { SRVMENU_RU } from "./srvmenu.ru.js";
 import { PLUS2_RU } from "./plus2.ru.js";
 import { DIR_RU, DIR_API_RU } from "./dir.ru.js";
 import { PUBPAGE_RU } from "./pubpage.ru.js";
@@ -107,6 +108,7 @@ export const nested = {
   },
   "msg5": MSG5_RU,
   "act": ACT_RU,
+  "srvmenu": SRVMENU_RU,
   "plus2": PLUS2_RU,
   "dir": DIR_RU,
   "pubpage": PUBPAGE_RU,

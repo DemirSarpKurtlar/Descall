@@ -20,6 +20,9 @@ class DescallBridgeViewController: CAPBridgeViewController {
     /// Glass light theme asks for black via DescallDisplay.setStatusBarStyle.
     private var statusBarDarkContent = false
     private var keyboardObservers: [NSObjectProtocol] = []
+    /// Last keyboard report sent to the web app (overlap, web view height), so
+    /// will/did pairs with the same end frame cost one JS call, not five.
+    private var lastKeyboardReport: (px: Int, viewHeight: Int)?
     /// iOS 26 Liquid Glass tab bar over the WebView (DescallGlassTabBar).
     let glassTabBarPlugin = DescallGlassTabBarPlugin()
     /// The web view's UI delegate in front of Capacitor's (kept alive here: WKWebView
@@ -125,12 +128,53 @@ class DescallBridgeViewController: CAPBridgeViewController {
         }
     }
 
+    /// Some iOS 26 builds never give the layout viewport back after the
+    /// keyboard goes away (WebKit bug 301857): innerHeight stays at the
+    /// keyboard-open height and every full-screen layer (the app shell, the
+    /// admin panel, sheets) ends there with an empty dark block under it (owner
+    /// report, Dec 2026, Ajan screen). WebKit's own keyboard handling stays on
+    /// (fixed layers above the keys depend on it); once the keys are gone, if
+    /// the page is still shorter than the web view, a one-point frame change
+    /// makes WebKit lay the page out again at full height.
+    private func restoreLayoutIfKeyboardLeftItShort() {
+        guard let webView else { return }
+        webView.evaluateJavaScript("window.innerHeight") { [weak self] value, _ in
+            guard let self, let webView = self.webView else { return }
+            guard let inner = (value as? NSNumber)?.doubleValue else { return }
+            let full = Double(webView.bounds.height)
+            guard full > 0, inner < full - 2 else { return }
+            let frame = webView.frame
+            webView.frame = CGRect(x: frame.minX, y: frame.minY, width: frame.width, height: frame.height - 1)
+            webView.layoutIfNeeded()
+            webView.frame = frame
+            webView.setNeedsLayout()
+            webView.layoutIfNeeded()
+            if webView.scrollView.contentOffset != .zero {
+                webView.scrollView.setContentOffset(.zero, animated: false)
+            }
+        }
+    }
+
     private func publishKeyboardInset(_ note: Notification) {
         guard let webView else { return }
         let overlap = keyboardOverlap(note, webView: webView)
         let px = Int(overlap.rounded())
         let viewHeight = Int(webView.bounds.height.rounded())
-        let js = "window.__descallNativeKeyboard && window.__descallNativeKeyboard(\(px), \(viewHeight))"
+        if note.name == UIResponder.keyboardDidHideNotification {
+            // Nothing may stay panned or short once the keys are gone.
+            if webView.scrollView.contentOffset != .zero {
+                webView.scrollView.setContentOffset(.zero, animated: false)
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { [weak self] in
+                self?.restoreLayoutIfKeyboardLeftItShort()
+            }
+        }
+        if let last = lastKeyboardReport, last.px == px, last.viewHeight == viewHeight { return }
+        lastKeyboardReport = (px, viewHeight)
+        // UIKit's slide length, so the composer moves with the keys, not ahead.
+        let duration = (note.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double) ?? 0
+        let ms = max(0, Int((duration * 1000).rounded()))
+        let js = "window.__descallNativeKeyboard && window.__descallNativeKeyboard(\(px), \(viewHeight), \(ms))"
         webView.evaluateJavaScript(js, completionHandler: nil)
     }
 

@@ -32,7 +32,9 @@
 # The workflow registers its App ID itself (appstore/asc_register_bundle.py, App Group capability)
 # and signs it at export like the notification extensions. Repository variable IOS_WIDGETS=0
 # turns it off. If the registration or the export signing fails, the extension is removed from the
-# archive and the app still ships (a widget problem never breaks TestFlight); the run says so.
+# archive and the app still ships (a widget problem never breaks TestFlight). A dropped widget or
+# share extension is loud: ::warning annotations, a job summary section with the fix and the export
+# logs as an artifact (docs/ios-widgets-signing.md).
 #
 # Versions: CFBundleShortVersionString = frontend/package.json version (sync-version.cjs keeps the
 # iOS MARKETING_VERSION in sync). CFBundleVersion = UTC timestamp YYYYMMDD.HHMM, so every build
@@ -141,7 +143,9 @@ jobs:
           if [ "$ok" -eq 1 ]; then "$RUNNER_TEMP/ascregw/bin/python" appstore/asc_register_bundle.py || ok=0; fi
           rm -f "$ASC_KEY_PATH"
           if [ "$ok" -ne 1 ]; then
-            echo "::warning::Widget extension App ID could not be registered; this build ships without widgets (the app is unaffected)."
+            echo "::warning title=TestFlight build ships WITHOUT widgets::The App ID com.descall.app.widgets could not be registered with the App Store Connect API key. Home / lock screen widgets and the call Live Activity are missing from this build (the app itself is fine). Fix: docs/ios-widgets-signing.md"
+            printf '%s\t%s\t%s\n' "com.descall.app.widgets" "App ID registration" "asc_register_bundle.py failed (see this step's log)" >> "$RUNNER_TEMP/ios-dropped-extensions.tsv"
+            echo "IOS_EXT_DROPPED=1" >> "$GITHUB_ENV"
             echo "SHIP_WIDGETS=0" >> "$GITHUB_ENV"
           fi
 
@@ -170,7 +174,9 @@ jobs:
         if: env.SHIP_SHARE == '1' && steps.share_reg.outcome != 'success'
         run: |
           echo "SHIP_SHARE=0" >> "$GITHUB_ENV"
-          echo "::warning::com.descall.app.share could not be registered; this build ships without the share extension."
+          echo "IOS_EXT_DROPPED=1" >> "$GITHUB_ENV"
+          printf '%s\t%s\t%s\n' "com.descall.app.share" "App ID registration" "asc_register_bundle.py failed (see the registration step's log)" >> "$RUNNER_TEMP/ios-dropped-extensions.tsv"
+          echo "::warning title=TestFlight build ships WITHOUT the share extension::The App ID com.descall.app.share could not be registered with the App Store Connect API key. \"Share > Descall\" is missing from this build (the app itself is fine). Fix: docs/ios-widgets-signing.md"
 
       - name: Select Xcode (App Store uploads need Xcode 26+ / iOS 26 SDK)
         run: |
@@ -443,7 +449,14 @@ jobs:
           # fails, drop the extension the log names (else the share extension first), re-sign
           # the app, export again; then the other one if it still fails.
           drop_ext() {
-            echo "::warning::Export with $2 failed (signing / provisioning); shipping this build without it, see $3."
+            # $1 appex path, $2 human name, $3 export log, $4 SHIP_* variable, $5 bundle id.
+            # Loud on purpose: the build still ships, but without this extension (see the job summary).
+            local why
+            why="$(grep -m1 -oE "No profiles for '[^']+' were found|[Pp]rovisioning profile[^.]*|error: [^\"]{0,160}" "$3" 2>/dev/null | head -n 1 | tr -d '%\r\t' | head -c 200 || true)"
+            [ -n "$why" ] || why="signed export failed (see $(basename "$3"))"
+            echo "::warning title=TestFlight build ships WITHOUT $2::Export could not sign $5: $why. This build is uploaded without it. Fix (App Store distribution profile with App Group group.com.descall.app, or an Admin API key): docs/ios-widgets-signing.md"
+            printf '%s\t%s\t%s\n' "$5" "signed export" "$why" >> "$RUNNER_TEMP/ios-dropped-extensions.tsv"
+            echo "IOS_EXT_DROPPED=1" >> "$GITHUB_ENV"
             rm -rf "$1"
             codesign --force --sign - --timestamp=none --entitlements "$RUNNER_TEMP/App.release.expanded.entitlements" --generate-entitlement-der "$APP"
             echo "$4=0" >> "$GITHUB_ENV"
@@ -451,19 +464,19 @@ jobs:
           LOG="$LOG_DIR/export.log"
           if ! export_ok "$LOG"; then
             if [ -d "$SAPPEX" ] && { grep -q 'com.descall.app.share' "$LOG" || ! grep -q 'com.descall.app.widgets' "$LOG" || [ ! -d "$WAPPEX" ]; }; then
-              drop_ext "$SAPPEX" "the share extension (com.descall.app.share)" "$LOG" SHIP_SHARE
+              drop_ext "$SAPPEX" "the share extension (com.descall.app.share)" "$LOG" SHIP_SHARE com.descall.app.share
               LOG="$LOG_DIR/export-without-share.log"
             elif [ -d "$WAPPEX" ]; then
-              drop_ext "$WAPPEX" "the widget extension (com.descall.app.widgets)" "$LOG" SHIP_WIDGETS
+              drop_ext "$WAPPEX" "the widget extension (com.descall.app.widgets)" "$LOG" SHIP_WIDGETS com.descall.app.widgets
               LOG="$LOG_DIR/export-without-widgets.log"
             else
               exit 1
             fi
             if ! export_ok "$LOG"; then
               if [ -d "$SAPPEX" ]; then
-                drop_ext "$SAPPEX" "the share extension (com.descall.app.share)" "$LOG" SHIP_SHARE
+                drop_ext "$SAPPEX" "the share extension (com.descall.app.share)" "$LOG" SHIP_SHARE com.descall.app.share
               elif [ -d "$WAPPEX" ]; then
-                drop_ext "$WAPPEX" "the widget extension (com.descall.app.widgets)" "$LOG" SHIP_WIDGETS
+                drop_ext "$WAPPEX" "the widget extension (com.descall.app.widgets)" "$LOG" SHIP_WIDGETS com.descall.app.widgets
               else
                 exit 1
               fi
@@ -567,8 +580,10 @@ jobs:
             fi
           elif [ -d "$SAPPEX" ]; then
             echo "::error::DescallShare.appex shipped although this build dropped it"; ok=0
+          elif [ "${IOS_SHARE_VAR:-}" = "0" ]; then
+            echo "::notice::This build ships without the share extension (IOS_SHARE_EXTENSION=0)."
           else
-            echo "::notice::This build ships without the share extension."
+            echo "::warning title=No share extension in this IPA::com.descall.app.share was dropped (see the job summary and docs/ios-widgets-signing.md)."
           fi
           # Widgets draft B: present (App Group, shared Keychain group, id, same version) when shipped.
           WAPPEX="$APP/PlugIns/DescallWidgets.appex"
@@ -596,7 +611,11 @@ jobs:
             fi
           else
             [ ! -d "$WAPPEX" ] || { echo "::error::DescallWidgets.appex shipped although widgets were turned off for this build"; ok=0; }
-            echo "::notice::This build ships without the widget extension."
+            if [ "${IOS_WIDGETS_VAR:-}" = "0" ]; then
+              echo "::notice::This build ships without the widget extension (IOS_WIDGETS=0)."
+            else
+              echo "::warning title=No widget extension in this IPA::com.descall.app.widgets was dropped (see the job summary and docs/ios-widgets-signing.md)."
+            fi
           fi
           # 3.7.17: Apple Watch app signed for distribution, same version and build as the app.
           WAPP="$APP/Watch/DescallWatch.app"
@@ -679,6 +698,47 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/ascvenv"
           "$RUNNER_TEMP/ascvenv/bin/pip" install --quiet pyjwt cryptography requests
           "$RUNNER_TEMP/ascvenv/bin/python" appstore/asc_beta_tester.py
+
+      - name: Report dropped extensions (job summary)
+        if: always() && env.IOS_EXT_DROPPED == '1'
+        run: |
+          set -uo pipefail
+          REC="$RUNNER_TEMP/ios-dropped-extensions.tsv"
+          [ -s "$REC" ] || exit 0
+          {
+            echo "## iOS extensions dropped from this TestFlight build"
+            echo
+            echo "This run kept going **without** the extensions below so that TestFlight is not blocked."
+            echo "If the upload succeeded, testers get a build that lacks them until signing is fixed."
+            echo
+            echo "| Bundle ID | Failed at | Reason |"
+            echo "|---|---|---|"
+            while IFS=$'\t' read -r bid stage why; do
+              why="${why//|/\\|}"
+              echo "| \`$bid\` | $stage | $why |"
+            done < "$REC"
+            echo
+            echo "### What is missing"
+            grep -q 'com.descall.app.widgets' "$REC" && echo "- **com.descall.app.widgets**: home and lock screen widgets and the call Live Activity."
+            grep -q 'com.descall.app.share' "$REC" && echo "- **com.descall.app.share**: the \"Share > Descall\" share sheet extension."
+            echo
+            echo "### How to fix (either one)"
+            echo "1. Apple Developer portal > Identifiers: open \`com.descall.app.widgets\` and \`com.descall.app.share\`, turn on **App Groups**, press **Configure** and tick \`group.com.descall.app\` (the API key cannot pick the group). Then Profiles > + > **App Store Connect** distribution profile for each App ID with the Apple Distribution certificate. Re-run this workflow."
+            echo "2. Or use an App Store Connect API key with the **Admin** role (secrets \`ASC_KEY_P8\`, \`ASC_KEY_ID\`, \`ASC_ISSUER_ID\`) so cloud-managed signing can create these profiles itself."
+            echo
+            echo "Step by step (Turkish): \`docs/ios-widgets-signing.md\`. The export logs are attached to this run as the \`ios-export-logs-${GITHUB_RUN_NUMBER}\` artifact."
+          } >> "$GITHUB_STEP_SUMMARY"
+          n="$(wc -l < "$REC" | tr -d ' ')"
+          echo "::warning title=${n} iOS extension(s) dropped from this TestFlight build::$(cut -f1 "$REC" | sort -u | paste -sd, -). This build continues without them. See the job summary and docs/ios-widgets-signing.md"
+
+      - name: Upload export logs (extension dropped)
+        if: always() && env.IOS_EXT_DROPPED == '1'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-export-logs-${{ github.run_number }}
+          path: ${{ runner.temp }}/ios-logs/export*.log
+          if-no-files-found: ignore
 
       - name: Collect logs on failure
         if: failure()

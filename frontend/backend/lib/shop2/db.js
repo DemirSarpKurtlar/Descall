@@ -33,6 +33,10 @@ const TABLES = [
 ];
 
 const PROBE_MS = 60_000;
+// DB load (11 Dec 2026): the probe read all 20 tables every minute (~850 requests an hour).
+// Once every table is there it only re-probes this rarely; a missing table still re-probes
+// every minute so the in-memory fallback switches over soon after the migration.
+const PROBE_OK_MS = 6 * 60 * 60_000;
 const mem = createMemDb();
 const missing = new Map(); // name -> boolean
 let probedAt = 0;
@@ -71,7 +75,8 @@ async function probeAll() {
 }
 
 async function ready() {
-  if (Date.now() - probedAt < PROBE_MS) return;
+  const every = probedAt && migrated() ? PROBE_OK_MS : PROBE_MS;
+  if (Date.now() - probedAt < every) return;
   if (!probing) probing = probeAll().finally(() => (probing = null));
   await probing;
 }
