@@ -7,10 +7,9 @@ import { useSvh } from "./useSvh";
 import { useReducedMotionPref } from "./useHubMode";
 import { framerSpring, SPRINGS, REDUCED_MOTION_FADE } from "../../../lib/fluid/springs";
 import { FOLDER_COLORS, getFolderColor } from "./folderColors";
-import { levelLabel } from "./pagesHub";
-import { muteOptions } from "./pagesGeneral";
 import { getServerMute } from "./serverMute";
-import { formatNumber } from "../../../i18n/format.js";
+import { formatDate, formatNumber } from "../../../i18n/format.js";
+import { buildServerMenu } from "../../../lib/serverContextMenu";
 
 const popT = (reduced) => (reduced ? REDUCED_MOTION_FADE : framerSpring(SPRINGS.materialize));
 
@@ -147,7 +146,9 @@ function LiftMenu({ rect, lift, items, children, onClose, label }) {
     let top = rect.y + rect.height + 10;
     let origin = "top left";
     if (top + h > H - 12) { top = Math.max(12, rect.y - h - 10); origin = "bottom left"; }
-    setPos({ left, top, origin });
+    // Taller than both gaps (the full server menu on a small iPhone): keep it on screen, scrolling.
+    top = Math.max(12, Math.min(top, H - h - 12));
+    setPos({ left, top, origin, maxH: H - 24 });
   }, [rect, items]);
   return (
     <Layer onClose={onClose} z={10060} label={label}>
@@ -159,42 +160,67 @@ function LiftMenu({ rect, lift, items, children, onClose, label }) {
       </motion.div>
       <motion.div style={{ position: "absolute", left: pos?.left ?? -9999, top: pos?.top ?? 0, visibility: pos ? "visible" : "hidden", transformOrigin: pos?.origin || "top left" }}
         initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: reduced ? 1 : 0.85 }} transition={popT(reduced)}>
-        <MenuBox menuRef={ref} items={items} style={{ position: "relative" }}>{children}</MenuBox>
+        <MenuBox menuRef={ref} items={items} style={{ position: "relative", maxHeight: pos?.maxH, overflowY: pos?.maxH ? "auto" : undefined }}>{children}</MenuBox>
       </motion.div>
     </Layer>
   );
 }
 
-export function ServerLongPressMenu({ rect, server, unread, online, folders, canInvite, onClose, onMarkRead, onMute, onUnmute, onNotifications,
-  onInvite, onMoveToFolder, onNewFolder, onSettings, onLeave }) {
-  const { s, f } = useSvh();
-  const [sub, setSub] = useState(null); // "mute" | "folder"
-  const muted = getServerMute(server?.id);
-  const cur = server?.folderId ? String(server.folderId) : null;
-  const folderNames = (folders || []).map((x) => x.name);
+/* Long-press item icons (kit set) for the shared server menu model (lib/serverContextMenu.js). */
+const LP_ICONS = {
+  markRead: "read", bell: "bell", bellOff: "belloff", bellRing: "bell", at: "msg", clock: "clock", invite: "user",
+  settings: "gear", channel: "hash", category: "list", profile: "tag", folder: "folder", unfiled: "minus",
+  folderPlus: "plus", copyId: "copy", leave: "out", delete: "trash",
+};
+
+/**
+ * 24: same items as the desktop right-click menu (Dec 2026), each gated by THIS server's
+ * permissions; a submenu (mute / notifications / folder) swaps in place with a back row.
+ * `on` = { markRead, mute(id), unmute, level(lv), invite, settings, createChannel,
+ * createCategory, nickname, moveToFolder(fid), newFolder, copyId, leave, delete }.
+ */
+export function ServerLongPressMenu({ rect, server, unread, online, folders, onClose, on }) {
+  const { s, f, t, locale } = useSvh();
+  const [sub, setSub] = useState(null); // submenu parent id
+  const model = buildServerMenu({ server, folders, unread, mute: getServerMute(server?.id) });
   const run = (fn) => () => { onClose(); fn?.(); };
+  const hintOf = (e) => {
+    if (e.hintText) return e.hintText;
+    if (!e.hint) return undefined;
+    if (e.hintVars?.until != null) {
+      const d = new Date(e.hintVars.until);
+      const sameDay = d.toDateString() === new Date().toDateString();
+      return t(e.hint, { time: formatDate(d, locale, sameDay ? { hour: "2-digit", minute: "2-digit" } : { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) });
+    }
+    return t(e.hint);
+  };
+  const label = (e) => e.text ?? t(e.label);
+  const pick = (parentId, e) => {
+    if (parentId === "mute") return on.mute?.(e.value);
+    if (parentId === "notifications") return on.level?.(e.value);
+    if (parentId === "moveToFolder") return e.value === "new" ? on.newFolder?.() : on.moveToFolder?.(e.value);
+    return on[e.id]?.();
+  };
   let items;
-  if (sub === "mute") {
-    items = [{ key: "back", t: s.mute, i: "chevl", onClick: () => setSub(null) }, ...muteOptions(s).filter((o) => o.id !== "h24").map((o) => ({ key: o.id, t: o.t, onClick: run(() => onMute?.(o.id)) }))];
-  } else if (sub === "folder") {
+  const parent = sub ? model.find((e) => e !== "-" && e.id === sub) : null;
+  if (parent?.submenu) {
     items = [
-      { key: "back", t: s.moveToFolder, i: "chevl", onClick: () => setSub(null) },
-      ...(folders || []).map((fo) => ({ key: fo.id, t: fo.name, check: cur === String(fo.id), onClick: run(() => onMoveToFolder?.(cur === String(fo.id) ? null : fo.id)) })),
-      cur ? { key: "none", t: s.unfiled, onClick: run(() => onMoveToFolder?.(null)) } : null,
-      { key: "new", t: s.newFolder, i: "plus", onClick: run(onNewFolder) },
-    ].filter(Boolean);
+      { key: "back", t: label(parent), i: "chevl", onClick: () => setSub(null) },
+      ...parent.submenu.map((e, i) => (e === "-" ? "-" : {
+        key: e.id || i, t: label(e), i: LP_ICONS[e.icon], check: Boolean(e.checked), disabled: e.disabled,
+        onClick: run(() => pick(parent.id, e)),
+      })),
+    ];
   } else {
-    items = [
-      { t: s.markRead, i: "read", onClick: run(onMarkRead), disabled: !unread },
-      muted ? { t: s.unmute, i: "bell", onClick: run(onUnmute) } : { t: s.mute, i: "belloff", sub: s.muteSub, onClick: () => setSub("mute") },
-      { t: s.notifications, i: "bell", sub: levelLabel(server?.notificationLevel, s), onClick: run(onNotifications) },
-      "-",
-      canInvite ? { t: s.invitePeople, i: "user", onClick: run(onInvite) } : null,
-      { t: s.moveToFolder, i: "folder", sub: [...folderNames, s.folderSubNone].join(", "), onClick: () => setSub("folder") },
-      { t: s.serverSettings, i: "gear", onClick: run(onSettings) },
-      "-",
-      { t: s.leave, i: "out", red: true, onClick: run(onLeave) },
-    ].filter(Boolean);
+    items = model.map((e) => (e === "-" ? "-" : {
+      key: e.id,
+      t: label(e),
+      i: LP_ICONS[e.icon],
+      sub: hintOf(e),
+      red: Boolean(e.danger),
+      disabled: e.disabled,
+      onClick: e.submenu ? () => setSub(e.id) : run(() => pick(null, e)),
+    }));
   }
   const lift = (
     <div style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", minWidth: 0 }}>
@@ -206,7 +232,7 @@ export function ServerLongPressMenu({ rect, server, unread, online, folders, can
       {unread ? <span className="svh-badge" style={{ marginLeft: "auto", background: "#FF453A", color: "#fff" }}>{unread > 99 ? "99+" : unread}</span> : null}
     </div>
   );
-  return <LiftMenu rect={rect} lift={lift} items={items} onClose={onClose} label={serverDisplayName(server)} />;
+  return <LiftMenu rect={rect} lift={lift} items={items} onClose={onClose} label={serverDisplayName(server) || s.server} />;
 }
 
 export function FolderLongPressMenu({ rect, folder, count, allMuted, anyUnread, onClose, onRename, onColor, onMarkAllRead, onMuteAll, onUnmuteAll, onUngroup, onDelete }) {

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Help center
+    url: https://support.descall.com
+    about: Guides, answers and release notes for Descall.
+  - name: Report a security vulnerability
+    url: https://github.com/DemirSarpKurtlar/Descall/blob/main/SECURITY.md
+    about: Please report security issues privately, never in a public issue.

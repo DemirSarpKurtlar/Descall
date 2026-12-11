@@ -22,7 +22,7 @@ for (const f of readdirSync(here).filter((n) => n.endsWith(".jsx"))) {
 const sidebar = read("ServersSidebar.jsx");
 assert.match(sidebar, /<ConfirmLeaveDialog[\s\S]{0,80}serverName=\{serverDisplayName\(confirm\.server\)\}/, "leave confirm shows the localized name");
 assert.match(sidebar, /<ConfirmNameDialog[\s\S]{0,160}serverName=\{confirm\.server\.name\}/, "type-to-confirm keeps the original name");
-assert.match(sidebar, /<CursorContextMenu[\s\S]{0,160}title=\{serverDisplayName\(server\)\}/, "server row menu title is localized");
+assert.match(sidebar, /<ServerRowContextMenu[\s\S]{0,200}title=\{serverDisplayName\(server\)\}/, "server row menu title is localized");
 assert.match(read("OwnershipTransfer.jsx"), /o3\.leaveSub", \{ name: serverDisplayName\(server\) \}/, "owner leave sheet shows the localized name");
 
 const voice = read("ServerVoicePanel.jsx");

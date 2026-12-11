@@ -32,6 +32,7 @@ import {
   createServerFolder,
   deleteServerFolder,
   setServerFolder,
+  updateServerFolder,
   getOwnershipTransferInfo,
 } from "../../api/servers";
 import { uploadFile } from "../../api/media";
@@ -58,7 +59,10 @@ import HubHost from "./hub/HubHost";
 import { useHubMode } from "./hub/useHubMode";
 import { contextMenuAnchor, contextMenuPoint, placeContextMenu } from "../../lib/contextMenuPlacement";
 import useContextMenuPlacement from "../../hooks/useContextMenuPlacement";
-import { isServerMuted, subscribeServerMutes } from "./hub/serverMute";
+import { getServerMute, isServerMuted, subscribeServerMutes } from "./hub/serverMute";
+import { CategoryContextMenu, FolderContextMenu, ServerRowContextMenu } from "./ServerContextMenus";
+import { copyServerId, editServerNickname, markServersRead, muteServer, setServerNotificationLevel, unmuteServer } from "./serverMenuActions";
+import { unreadChannelsOf } from "../../lib/serverContextMenu";
 import { VOICE_LIST_COLLAPSED, visibleVoiceMembers } from "../../lib/voiceMemberList";
 import { getChannelOverrides as getChannelOverridesForMove } from "../../api/servers";
 import { moveNeedsSyncChoice } from "../../lib/channelOverridesView";
@@ -207,8 +211,11 @@ export default function ServersSidebar({
   const [serverMuteTick, setServerMuteTick] = useState(0);
   useEffect(() => subscribeServerMutes(() => setServerMuteTick((n) => n + 1)), []);
   const longPressRef = useRef(null);
+  // Hub (iPhone / iPad glass) always; any other touch screen (Android, touch laptops,
+  // iPad without glass) for finger / pen presses, since a press-and-hold there fires no
+  // reliable contextmenu (it returned {} before: no menu on those phones).
   const longPress = (fire) => {
-    if (!hubMode || serverListReorderMode) return {};
+    if (serverListReorderMode) return {};
     const cancel = () => {
       const lp = longPressRef.current;
       if (lp && !lp.fired) { clearTimeout(lp.timer); longPressRef.current = null; }
@@ -216,13 +223,14 @@ export default function ServersSidebar({
     return {
       onPointerDown: (e) => {
         if (e.button > 0) return;
+        if (!hubMode && e.pointerType !== "touch" && e.pointerType !== "pen") return;
         // Innermost long-press target wins (a voice member inside a channel row).
         if (e.nativeEvent?.svhLongPress) return;
         if (e.nativeEvent) e.nativeEvent.svhLongPress = true;
         const el = e.currentTarget;
         clearTimeout(longPressRef.current?.timer);
         const lp = { x: e.clientX, y: e.clientY, fired: false };
-        lp.timer = setTimeout(() => { lp.fired = true; hapticImpactMedium(); fire(el); }, 450);
+        lp.timer = setTimeout(() => { lp.fired = true; lp.firedAt = Date.now(); hapticImpactMedium(); fire(el); }, 450);
         longPressRef.current = lp;
       },
       onPointerMove: (e) => {
@@ -246,6 +254,10 @@ export default function ServersSidebar({
       });
     })
     : null;
+  const justLongPressed = () => {
+    const lp = longPressRef.current;
+    return Boolean(lp?.fired && Date.now() - (lp.firedAt || 0) < 1500);
+  };
   const rectOf = (el) => {
     const r = el?.getBoundingClientRect?.();
     return r ? { x: r.left, y: r.top, width: r.width, height: r.height } : null;
@@ -662,6 +674,7 @@ export default function ServersSidebar({
         e.stopPropagation();
         setFolderMenu(null);
         if (hubMode) return openServerMenuTouch(e, server);
+        if (justLongPressed()) return;
         setServerMenu({ server, ...menuPointOf(e) });
       }}
       {...longPress((el) => {
@@ -692,203 +705,167 @@ export default function ServersSidebar({
     </li>
   );
 
-  /**
-   * Right-click on a server row, same actions the row/header offer
-   * (open, folder placement, leave/delete), at the pointer.
-   */
+  /* ── Right-click menus (Dec 2026, Discord-style; lib/serverContextMenu.js) ── */
+  const menuCtx = { t, toast, me, onServerUpdated };
+  const serverOf = (id) => (servers || []).find((s) => String(s.id) === String(id)) || (activeServer && String(activeServer.id) === String(id) ? activeServer : null);
+
+  // Invite / settings / create channel of a server that is not open: open it first,
+  // then the dialog (those dialogs belong to the open server).
+  const [pendingServerAction, setPendingServerAction] = useState(null); // { serverId, kind, at }
+  const openServerDialog = (kind) => {
+    if (kind === "invite") setShowInvite(true);
+    else if (kind === "settings") setShowSettings(true);
+    else if (kind === "createChannel") setChannelModal({ mode: "create", defaultType: "text" });
+    else if (kind === "createCategory") setChannelModal({ mode: "create", defaultType: "category" });
+  };
+  const runServerDialog = (kind, server) => {
+    if (!server?.id) return;
+    if (activeServer?.id != null && String(activeServer.id) === String(server.id)) {
+      openServerDialog(kind);
+      return;
+    }
+    setPendingServerAction({ serverId: server.id, kind, at: Date.now() });
+    onSelectServer?.(server);
+  };
+  useEffect(() => {
+    const p = pendingServerAction;
+    if (!p || activeServer?.id == null || String(activeServer.id) !== String(p.serverId)) return;
+    setPendingServerAction(null);
+    // A switch that took longer than this was not the menu's (or failed): drop it.
+    if (Date.now() - p.at > 15000) return;
+    openServerDialog(p.kind);
+  }, [activeServer?.id, pendingServerAction]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const handleNewFolderFor = async (server) => {
+    const name = await promptAction({
+      title: t("srvmenu.folderName"),
+      confirmLabel: t("srvmenu.create"),
+      cancelLabel: t("srvmenu.cancel"),
+      placeholder: t("srvmenu.folderName"),
+    });
+    if (!name?.trim()) return;
+    try {
+      const { folder } = await createServerFolder(name.trim());
+      if (!folder) throw new Error(t("srvmenu.failed"));
+      onServerFoldersChange?.([...(serverFolders || []), folder]);
+      await handleMoveServerToFolder(server, folder.id);
+    } catch (err) {
+      toast(err?.message || t("srvmenu.failed"), "error");
+    }
+  };
+
+  const serverRowMenuActions = {
+    markRead: (server) => markServersRead([serverOf(server.id) || server], channelUnread, menuCtx),
+    mute: (server, optionId) => muteServer(serverOf(server.id) || server, optionId, menuCtx),
+    unmute: (server) => unmuteServer(serverOf(server.id) || server, menuCtx),
+    level: (server, level) => setServerNotificationLevel(serverOf(server.id) || server, level, menuCtx),
+    invite: (server) => runServerDialog("invite", server),
+    settings: (server) => runServerDialog("settings", server),
+    createChannel: (server) => runServerDialog("createChannel", server),
+    createCategory: (server) => runServerDialog("createCategory", server),
+    nickname: (server) => editServerNickname(serverOf(server.id) || server, menuCtx),
+    moveToFolder: (server, folderId) => handleMoveServerToFolder(server, folderId),
+    newFolder: (server) => handleNewFolderFor(server),
+    copyId: (server) => copyServerId(server, menuCtx),
+    leave: (server) => setConfirm({ mode: "leave", server }),
+    delete: (server) => setConfirm({ mode: "delete", server }),
+  };
+
+  /** Right-click (or touch long-press) on a server row in the list. */
   const renderServerRowMenu = () => {
     if (!serverMenu?.server) return null;
-    const server = serverMenu.server;
-    const currentFolderId = server.folderId ? String(server.folderId) : null;
+    const server = serverOf(serverMenu.server.id) || serverMenu.server;
     return (
-      <CursorContextMenu
-        x={serverMenu.x}
-        y={serverMenu.y}
-        anchorRect={serverMenu.anchorRect}
+      <ServerRowContextMenu
+        key={`srv-${server.id}-${serverMenu.x ?? "r"}-${serverMenu.y ?? ""}`}
+        menu={{ ...serverMenu, server }}
         title={serverDisplayName(server)}
+        avatar={<ServerIcon server={server} className="ctxm-head-icon" fallbackClassName="ctxm-head-icon-fallback" aria-hidden="true" />}
+        folders={serverFolders}
+        unread={unreadChannelsOf(server, channelUnread).reduce((n, id) => n + (Number(channelUnread[id]) || 0), 0)}
         onClose={() => setServerMenu(null)}
-      >
-        <button
-          type="button"
-          className="server-dropdown-item"
-          onClick={() => {
-            setServerMenu(null);
-            onSelectServer?.(server);
-          }}
-        >
-          <Server size={14} />
-          {t("Open server")}
-        </button>
-        <div className="server-dropdown-section">
-          <span className="server-dropdown-section-label">{t("Move to folder")}</span>
-          <button
-            type="button"
-            className={`server-dropdown-item${currentFolderId ? "" : " is-active"}`}
-            onClick={() => handleMoveServerToFolder(server, null)}
-          >
-            {t("Unfiled")}
-            {currentFolderId ? null : <Check size={14} className="server-dropdown-check" />}
-          </button>
-          {(serverFolders || []).map((folder) => {
-            const isIn = currentFolderId === String(folder.id);
-            return (
-              <button
-                key={folder.id}
-                type="button"
-                className={`server-dropdown-item${isIn ? " is-active" : ""}`}
-                onClick={() => handleMoveServerToFolder(server, isIn ? null : folder.id)}
-              >
-                <Folder size={14} />
-                {folder.name}
-                {isIn ? <Check size={14} className="server-dropdown-check" /> : null}
-              </button>
-            );
-          })}
-        </div>
-        {server.isOwner ? (
-          <>
-            <button
-              type="button"
-              className="server-dropdown-item danger"
-              onClick={() => {
-                setServerMenu(null);
-                setConfirm({ mode: "leave", server });
-              }}
-            >
-              <LogOut size={14} />
-              {t("Leave server")}
-            </button>
-            <button
-              type="button"
-              className="server-dropdown-item danger"
-              onClick={() => {
-                setServerMenu(null);
-                setConfirm({ mode: "delete", server });
-              }}
-            >
-              <Trash2 size={14} />
-              {t("Delete server")}
-            </button>
-          </>
-        ) : (
-          <button
-            type="button"
-            className="server-dropdown-item danger"
-            onClick={() => {
-              setServerMenu(null);
-              setConfirm({ mode: "leave", server });
-            }}
-          >
-            <LogOut size={14} />
-            {t("Leave server")}
-          </button>
-        )}
-      </CursorContextMenu>
+        on={serverRowMenuActions}
+      />
     );
   };
 
-  /** Right-click on a folder header, mirrors its hover-only buttons. */
+  const folderServers = (folder) => (servers || []).filter((s) => s.folderId != null && String(s.folderId) === String(folder.id));
+  const folderMenuActions = {
+    toggle: (folder) => setCollapsedFolders((prev) => ({ ...prev, [folder.id]: !prev[folder.id] })),
+    markAllRead: (folder) => markServersRead(folderServers(folder), channelUnread, menuCtx),
+    muteAll: async (folder) => {
+      for (const s of folderServers(folder)) if (!getServerMute(s.id)) await muteServer(s, "forever", menuCtx, { quiet: true });
+      toast(t("srvmenu.mutedDone"), "success");
+    },
+    unmuteAll: async (folder) => {
+      for (const s of folderServers(folder)) if (getServerMute(s.id)) await unmuteServer(s, menuCtx, { quiet: true });
+      toast(t("srvmenu.unmutedDone"), "success");
+    },
+    rename: async (folder) => {
+      const name = await promptAction({
+        title: t("srvmenu.renameFolder"),
+        confirmLabel: t("srvmenu.save"),
+        cancelLabel: t("srvmenu.cancel"),
+        placeholder: folder.name,
+        defaultValue: folder.name,
+      });
+      const next = name?.trim();
+      if (!next || next === folder.name) return;
+      try {
+        const r = await updateServerFolder(folder.id, { name: next });
+        const updated = r?.folder || { ...folder, name: next };
+        onServerFoldersChange?.((serverFolders || []).map((f) => (String(f.id) === String(folder.id) ? { ...f, ...updated } : f)));
+        toast(t("srvmenu.renamed"), "success");
+      } catch (err) {
+        toast(err?.message || t("srvmenu.failed"), "error");
+      }
+    },
+    deleteFolder: (folder) => handleDeleteFolder(folder),
+  };
+
+  /** Right-click (or touch long-press) on a folder header. */
   const renderFolderMenu = () => {
     if (!folderMenu?.folder) return null;
     const folder = folderMenu.folder;
-    const closed = Boolean(collapsedFolders[folder.id]);
+    const list = folderServers(folder);
     return (
-      <CursorContextMenu
-        x={folderMenu.x}
-        y={folderMenu.y}
-        anchorRect={folderMenu.anchorRect}
-        title={folder.name}
+      <FolderContextMenu
+        key={`fold-${folder.id}-${folderMenu.x ?? "r"}-${folderMenu.y ?? ""}`}
+        menu={folderMenu}
+        collapsed={Boolean(collapsedFolders[folder.id])}
+        count={list.length}
+        anyUnread={list.some((s) => unreadChannelsOf(s, channelUnread).length > 0)}
+        allMuted={list.length > 0 && list.every((s) => getServerMute(s.id))}
         onClose={() => setFolderMenu(null)}
-      >
-        <button
-          type="button"
-          className="server-dropdown-item"
-          onClick={() => {
-            setFolderMenu(null);
-            setCollapsedFolders((prev) => ({ ...prev, [folder.id]: !prev[folder.id] }));
-          }}
-        >
-          {closed ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-          {closed ? t("Expand") : t("Collapse")}
-        </button>
-        <button
-          type="button"
-          className="server-dropdown-item danger"
-          onClick={() => handleDeleteFolder(folder)}
-        >
-          <Trash2 size={14} />
-          {t("Delete folder")}
-        </button>
-      </CursorContextMenu>
+        on={folderMenuActions}
+      />
     );
   };
 
-  /** Right-click on a category row, mirrors its hover-only action buttons. */
+  const categoryMenuActions = {
+    markRead: (node) => markServersRead([{ id: activeServer?.id, channels: node.children || [] }], channelUnread, menuCtx),
+    toggle: (node) => setCollapsedCats((prev) => ({ ...prev, [node.id]: !prev[node.id] })),
+    createChannel: (node) => setChannelModal({ mode: "create", defaultType: "text", parentId: node.id }),
+    access: (node) => setChannelAccess(node),
+    edit: (node) => setChannelModal({ mode: "edit", channel: node }),
+    deleteCategory: (node) => setChannelModal({ mode: "delete", channel: node }),
+  };
+
+  /** Right-click (or touch long-press) on a category row of the open server. */
   const renderCategoryMenu = () => {
-    if (!catMenu?.node) return null;
-    const node = catMenu.node;
-    if (!canManageChannels && !canManageRoles) return null;
+    if (!catMenu?.node || !activeServer?.id) return null;
+    const node = channelTree.find((n) => String(n.id) === String(catMenu.node.id)) || catMenu.node;
     return (
-      <CursorContextMenu
-        x={catMenu.x}
-        y={catMenu.y}
-        anchorRect={catMenu.anchorRect}
+      <CategoryContextMenu
+        key={`cat-${node.id}-${catMenu.x ?? "r"}-${catMenu.y ?? ""}`}
+        menu={{ ...catMenu, node }}
         title={channelDisplayName(node)}
+        caps={{ manageChannels: canManageChannels, manageRoles: canManageRoles }}
+        collapsed={Boolean(collapsedCats[node.id])}
+        unread={unreadChannelsOf({ channels: node.children || [] }, channelUnread).length}
         onClose={() => setCatMenu(null)}
-      >
-        {canManageChannels ? (
-          <button
-            type="button"
-            className="server-dropdown-item"
-            onClick={() => {
-              setCatMenu(null);
-              setChannelModal({ mode: "create", defaultType: "text", parentId: node.id });
-            }}
-          >
-            <Hash size={14} />
-            {t("Create channel")}
-          </button>
-        ) : null}
-        {canManageRoles ? (
-          <button
-            type="button"
-            className="server-dropdown-item"
-            onClick={() => {
-              setCatMenu(null);
-              setChannelAccess(node);
-            }}
-          >
-            <Lock size={14} />
-            {t("Channel access")}
-          </button>
-        ) : null}
-        {canManageChannels ? (
-          <>
-            <button
-              type="button"
-              className="server-dropdown-item"
-              onClick={() => {
-                setCatMenu(null);
-                setChannelModal({ mode: "edit", channel: node });
-              }}
-            >
-              <Settings2 size={14} />
-              {t("Edit category")}
-            </button>
-            <button
-              type="button"
-              className="server-dropdown-item danger"
-              onClick={() => {
-                setCatMenu(null);
-                setChannelModal({ mode: "delete", channel: node });
-              }}
-            >
-              <Trash2 size={14} />
-              {t("Delete category")}
-            </button>
-          </>
-        ) : null}
-      </CursorContextMenu>
+        on={categoryMenuActions}
+      />
     );
   };
 
@@ -1470,12 +1447,16 @@ export default function ServersSidebar({
                     <div
                       className="server-channel-cat-row"
                       onContextMenu={(e) => {
-                        if (!canManageChannels && !canManageRoles) return;
                         e.preventDefault();
                         e.stopPropagation();
+                        if (justLongPressed()) return;
                         setChannelMenuId(null);
                         setCatMenu({ node, ...menuPointOf(e) });
                       }}
+                      {...(hubMode ? {} : longPress((el) => {
+                        setChannelMenuId(null);
+                        setCatMenu({ node, rect: rectOf(el) });
+                      }))}
                     >
                       <button
                         type="button"
@@ -2033,7 +2014,7 @@ export default function ServersSidebar({
                         e.preventDefault();
                         e.stopPropagation();
                         setServerMenu(null);
-                        if (hubMode && longPressRef.current?.fired) return;
+                        if (longPressRef.current?.fired && (hubMode || justLongPressed())) return;
                         setFolderMenu({ folder, ...menuPointOf(e), rect: hubMode ? rectOf(e.currentTarget) : null });
                       }}
                       {...longPress((el) => {
@@ -2729,58 +2710,6 @@ function ChannelRow({
         </ul>
       )}
     </div>
-  );
-}
-
-/**
- * Native-feeling right-click menu: appears at the pointer, clamps/flips inside
- * the viewport, and closes on outside click, Escape, scroll, resize or blur.
- * Reuses the ported kebab-menu styling so both entry points look identical.
- */
-function CursorContextMenu({ x, y, anchorRect = null, title = "", onClose, children }) {
-  const ref = useRef(null);
-  // At the pointer, flipped / clamped at the window edges (lib/contextMenuPlacement.js);
-  // keyboard opening hangs under the focused row (anchorRect).
-  useContextMenuPlacement(ref, { x, y, rect: anchorRect });
-
-  useEffect(() => {
-    const onDown = (e) => {
-      if (ref.current?.contains(e.target)) return;
-      onClose?.();
-    };
-    const onKey = (e) => {
-      if (e.key === "Escape") onClose?.();
-    };
-    const close = () => onClose?.();
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("touchstart", onDown, { passive: true });
-    document.addEventListener("keydown", onKey);
-    document.addEventListener("scroll", close, true);
-    window.addEventListener("resize", close);
-    window.addEventListener("blur", close);
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("touchstart", onDown);
-      document.removeEventListener("keydown", onKey);
-      document.removeEventListener("scroll", close, true);
-      window.removeEventListener("resize", close);
-      window.removeEventListener("blur", close);
-    };
-  }, [onClose]);
-
-  if (typeof document === "undefined") return null;
-
-  return createPortal(
-    <div
-      ref={ref}
-      className="server-channel-menu is-ported"
-      role="menu"
-      onContextMenu={(e) => e.preventDefault()}
-    >
-      {title ? <div className="server-voice-member-menu-title" lang={userTextLang(title)}>{title}</div> : null}
-      {children}
-    </div>,
-    document.body
   );
 }
 

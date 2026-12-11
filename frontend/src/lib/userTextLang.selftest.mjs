@@ -26,7 +26,8 @@ const sidebar = read("ServersSidebar.jsx");
 // Category names show the reader's language on localized servers (draft C, lib/serverL10n.js).
 assert.match(sidebar, /<span lang=\{userTextLang\(channelDisplayName\(node\)\)\}>\{channelDisplayName\(node\)\}<\/span>/);
 assert.match(sidebar, /<span lang=\{userTextLang\(folder\.name\)\}>\{folder\.name\}<\/span>/);
-assert.match(sidebar, /className="server-voice-member-menu-title" lang=\{userTextLang\(title\)\}/);
+// Dec 2026: the server row / folder / category menu header (ServerContextMenus.jsx).
+assert.match(read("ServerContextMenus.jsx"), /className="ctxm-head-title" lang=\{userTextLang\(title\)\}/);
 assert.match(read("ServerMembersPanel.jsx"), /lang=\{section\.userLabel \? userTextLang\(section\.label\) : undefined\}/);
 assert.match(read("VoiceMemberContextMenu.jsx"), /className="server-voice-member-menu-title" lang=\{userTextLang\(name\)\}/);
 assert.match(read("hub/pagesChannels.jsx"), /<Sec><UserName>\{cat\.name\}<\/UserName><\/Sec>/);

@@ -11,26 +11,15 @@ npm run build:win
 
 Setup file will be created at: `frontend/electron/dist/Descall Setup 1.0.0.exe`
 
-### Automated Build and Push
+### Automated Release
 
-Use the provided batch script to build and push in one step:
-
-```bash
-push-with-build.bat
-```
-
-This script will:
-1. Build the Electron app for Windows
-2. Copy the setup file to project root
-3. Commit and push to GitHub
-4. Remind you to upload to Google Drive
+The old `push-with-build.bat` / `build-before-push.bat` scripts were removed. Windows releases
+are built and published by GitHub Actions (`.github/workflows/release.yml`); see
+`docs/RELEASE_WORKFLOW.md`.
 
 ## Deployment Flow
 
-1. **Build the app**
-   ```bash
-   push-with-build.bat
-   ```
+1. **Build the app** (see Manual Build above)
 
 2. **Upload to Google Drive**
    - Upload `Descall-Setup.exe` to Google Drive
