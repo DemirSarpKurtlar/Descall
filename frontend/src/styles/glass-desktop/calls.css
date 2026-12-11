@@ -101,7 +101,7 @@ html.glass-desktop .call-quality-hud {
   background: rgba(255, 255, 255, 0.1);
 }
 
-html.glass-desktop .call-participant-grid .participant-tile.is-speaking {
+html.glass-desktop .call-participant-grid .participant-tile.is-speaking:not(.participant-tile--avatar-only) {
   box-shadow:
     inset 0 0 0 3px var(--speaking),
     0 0 28px color-mix(in srgb, var(--speaking) 47%, transparent) !important;
@@ -437,7 +437,7 @@ html.glass-desktop .gd-mosaic-cell > .participant-tile.participant-tile--avatar-
 }
 
 html.glass-desktop[data-glass-qa-speaking] .gd-mosaic-screen,
-html.glass-desktop .gd-mosaic-cell:has(.participant-tile.is-speaking) {
+html.glass-desktop .gd-mosaic-cell:has(.participant-tile.is-speaking:not(.participant-tile--avatar-only)) {
   box-shadow: inset 0 0 0 3px var(--speaking), 0 0 28px color-mix(in srgb, var(--speaking) 40%, transparent);
 }
 
@@ -921,11 +921,6 @@ html.glass-desktop .main-panel .server-voice-tile {
     inset 0 1px 0 rgba(255, 255, 255, 0.22),
     inset 0 0 0 0.5px rgba(255, 255, 255, 0.16),
     0 18px 44px rgba(0, 0, 0, 0.32);
-}
-html.glass-desktop .main-panel .server-voice-tile.is-speaking {
-  box-shadow:
-    inset 0 0 0 3px var(--speaking),
-    0 0 28px color-mix(in srgb, var(--speaking) 44%, transparent);
 }
 html.glass-desktop .main-panel .server-voice-tile-video { background: transparent; }
 html.glass-desktop .main-panel .server-voice-tile-meta {

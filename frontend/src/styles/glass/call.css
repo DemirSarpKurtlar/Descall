@@ -171,7 +171,8 @@ html.glass-ui .g-call .participant-tile--avatar-only {
   box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.12) !important;
 }
 
-html.glass-ui .g-call .participant-tile.is-speaking {
+/* Camera tiles only; an avatar tile shows speaking on the avatar ("Taslak 1"). */
+html.glass-ui .g-call .participant-tile.is-speaking:not(.participant-tile--avatar-only) {
   box-shadow:
     inset 0 0 0 3px var(--speaking),
     0 0 0 1px color-mix(in srgb, var(--speaking) 52%, transparent),
@@ -365,8 +366,11 @@ html.glass-ui .g-call .participant-tile-avatar-core {
   position: relative !important;
 }
 
-html.glass-ui .g-call .speaking-rings {
-  opacity: 0 !important;
+/* Speaking, owner pick "Taslak 1": the shared <SpeakingRings> layer keeps only its
+   back light here (under the avatar); the ring is .g-speak-ring, above the avatar so
+   a frame never hides it. Neither moves: the voice level only changes opacity. */
+html.glass-ui .g-call .speaking-rings-ring {
+  display: none;
 }
 
 html.glass-ui .g-call .participant-tile-avatar-core > .g-speak-ring {
@@ -379,30 +383,28 @@ html.glass-ui .g-call .participant-tile-avatar-core > .g-speak-ring {
   height: calc(100% + 14px) !important;
   margin: 0;
   opacity: 0;
-  transform: translate(-50%, -50%) scale(calc(1 + var(--speak-level, 0) * 0.08)) !important;
-  transition: opacity 0.16s ease, transform 0.12s linear, box-shadow 0.12s linear;
+  transform: translate(-50%, -50%) !important;
+  transition: opacity 0.35s ease-out;
   border-radius: 50%;
-  /* 2px --speaking ring plus a level-driven halo: #23A55A is deeper than the
-     old iOS green, so the ring is half a pixel wider and the halo a bit denser. */
-  border: 2px solid var(--speaking);
-  box-shadow:
-    0 0 0 4px transparent,
-    0 0 0 5.5px color-mix(in srgb, var(--speaking) calc(36% + var(--speak-level, 0) * 52%), transparent),
-    0 0 calc(8px + var(--speak-level, 0) * 18px) color-mix(in srgb, var(--speaking) calc(34% + var(--speak-level, 0) * 46%), transparent);
+  border: 2.5px solid var(--speaking);
+  box-shadow: none;
   background: transparent;
   pointer-events: none;
   z-index: 3;
 }
 
 html.glass-ui .g-call .participant-tile-avatar-core > .g-speak-ring.is-active {
-  opacity: 1;
+  opacity: calc(0.42 + var(--speak-level, 0) * 0.58);
+  transition-duration: 0.12s;
 }
 
 @media (prefers-reduced-motion: reduce) {
   html.glass-ui .g-call .participant-tile-avatar-core > .g-speak-ring,
   html.glass-ui .g-call .participant-tile-avatar-core > .g-speak-ring.is-active {
-    transform: translate(-50%, -50%) !important;
     transition: opacity 0.2s linear !important;
+  }
+  html.glass-ui .g-call .participant-tile-avatar-core > .g-speak-ring.is-active {
+    opacity: 0.85;
   }
 }
 
