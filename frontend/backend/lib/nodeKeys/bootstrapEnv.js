@@ -182,6 +182,7 @@ const SHARED = Object.freeze([
 
 /** Read by the backend, but node or platform specific: never sent. */
 const LOCAL = Object.freeze([
+  "BACKUP_SECRET",
   "DESCALL_PRIMARY_URL",
   "DESCALL_VERSION",
   "EDGE_BRIDGE_FLUSH_MS",
