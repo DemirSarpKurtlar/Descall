@@ -1,0 +1,56 @@
+name: Database backup (off-site)
+
+# Nightly encrypted copy of every public table, kept as a workflow artifact for 30 days.
+# Supabase Pro keeps its own daily backups inside the project; this copy survives the
+# project itself being lost. The file is AES-256-GCM encrypted with a key derived from
+# SUPABASE_SERVICE_ROLE_KEY, so only someone who can already read the database can open it
+# (the repository is public). Logs show table and row counts only. Restore steps:
+# docs/ops/db-backup.md.
+
+on:
+  schedule:
+    - cron: "41 0 * * *" # 03:41 Istanbul, the quietest hour
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Export, encrypt, verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            frontend/backend/lib/dbBackup
+            frontend/backend/scripts/dbBackup.cjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Export
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          set -euo pipefail
+          day="$(date -u +%Y-%m-%d)"
+          echo "DAY=$day" >> "$GITHUB_ENV"
+          node frontend/backend/scripts/dbBackup.cjs export --out="$RUNNER_TEMP/descall-db-$day.dscbk"
+      - name: Verify the file opens and is complete
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node frontend/backend/scripts/dbBackup.cjs verify --file="$RUNNER_TEMP/descall-db-$DAY.dscbk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: descall-db-${{ env.DAY }}
+          path: ${{ runner.temp }}/descall-db-${{ env.DAY }}.dscbk
+          retention-days: 30
+          compression-level: 0
+          if-no-files-found: error

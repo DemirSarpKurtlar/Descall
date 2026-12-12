@@ -76,3 +76,13 @@ export function serverPath(server, channel) {
 export function appPathForView(view) {
   return VIEW_PATHS[view] || "/direct";
 }
+
+/**
+ * Where closing User Settings goes: the screen it was opened from (a server channel, a
+ * group, a DM), else the current view's root. Never back into /settings itself.
+ */
+export function settingsReturnPath(lastPath, view) {
+  const p = typeof lastPath === "string" ? lastPath : "";
+  if (p && isAuthenticatedAppPath(p) && !parseAppRoute(p).settingsTab && !parseAppRoute(p).unknown) return p;
+  return appPathForView(view);
+}

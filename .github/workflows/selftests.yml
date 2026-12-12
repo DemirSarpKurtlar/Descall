@@ -421,6 +421,8 @@ jobs:
           node backend/socket/casinoChatTarget.selftest.cjs
           node backend/socket/roomJoinRemoved.selftest.cjs
           node backend/lib/dmSlashCommands.selftest.cjs
+          node backend/lib/dbBackup/dbBackup.selftest.cjs
+          node src/lib/contextMenuHover.selftest.mjs
           node src/lib/slashCommands.selftest.mjs
           node backend/lib/presenceFanout.selftest.cjs
           node backend/lib/nodeKeys/monitorKv.selftest.cjs
