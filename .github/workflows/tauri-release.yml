@@ -512,6 +512,9 @@ jobs:
             {bundle: ({createUpdaterArtifacts: $updater} + (if $signed then {} else {macOS: {signingIdentity: "-"}} end))}
             + (if $updater then {plugins: {updater: {pubkey: $pub}}} else {} end)' > "$RUNNER_TEMP/tauri-mac.conf.json"
           cat "$RUNNER_TEMP/tauri-mac.conf.json"
+          # macOS must unwind (see tauri-build.yml): wry catches WebKit's Objective-C exception for a
+          # stopped request only when panics unwind; under abort the app dies right after boot.
+          export CARGO_PROFILE_RELEASE_PANIC=unwind
           npx --yes @tauri-apps/cli@${{ env.TAURI_CLI }} build --target universal-apple-darwin --bundles app,dmg --ci --config "$RUNNER_TEMP/tauri-mac.conf.json"
 
       - name: Check the bundle (universal, signature, notarization ticket)

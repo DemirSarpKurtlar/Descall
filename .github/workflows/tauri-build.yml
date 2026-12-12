@@ -208,6 +208,10 @@ jobs:
           echo '{"bundle":{"macOS":{"signingIdentity":"-"}}}' > "$RUNNER_TEMP/tauri-adhoc.conf.json"
           # PR check build keeps symbols and line tables, so a crash in the boot smoke names its frames.
           export CARGO_PROFILE_RELEASE_STRIP=none CARGO_PROFILE_RELEASE_DEBUG=line-tables-only
+          # macOS must unwind: WebKit raises an Objective-C exception when a stopped request is
+          # answered and wry catches it (objc2::exception::catch); under panic = "abort" the catch
+          # cannot run and the app aborts right after boot. Windows keeps abort (desktop/Cargo.toml).
+          export CARGO_PROFILE_RELEASE_PANIC=unwind
           npx --yes @tauri-apps/cli@2.12.6 build --target universal-apple-darwin --bundles app,dmg --ci --config "$RUNNER_TEMP/tauri-adhoc.conf.json"
 
       - name: The bundle is universal, signed and declares what macOS asks for
