@@ -249,6 +249,7 @@ export default function AdminUserDossier({ userId, onRefreshInbox, highlightRepo
     setMoreOpen(false);
     if (id === "lens") return setLensOpen(true);
     if (id === "export") return doExport();
+    if (id === "manageAccount" && perms.navigate) return perms.navigate("accounts", { userId: identity.id || userId });
     if (id === "dmReview") return perms.navigate?.("dmReview", { query: identity.username || "" });
     if (id === "serverReview") return perms.navigate?.("serverReview", { query: identity.username ? `@${identity.username}` : "" });
     return setAction(id);

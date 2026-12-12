@@ -161,8 +161,8 @@ assert.deepEqual(
 assert.equal(actionAllowed("manageAccount", { can: () => true, owner: false }), false, "Hesabı yönet: owner only");
 assert.equal(actionAllowed("manageAccount", { can: () => false, owner: true }), true);
 assert.equal(moreMenuItems({ can: () => true, owner: false }).includes("manageAccount"), false, "not for other admins");
-assert.equal(moreMenuItems({ can: () => true, owner: true, identity: { isAdmin: true } }).includes("manageAccount"), false, "never on an admin");
-assert.equal(moreMenuItems({ can: () => true, owner: true, identity: { isOwner: true } }).includes("manageAccount"), false, "never on the owner");
+assert.equal(moreMenuItems({ can: () => true, owner: true, identity: { isAdmin: true } }).includes("manageAccount"), true, "Hesap yönetimi tab covers admins too");
+assert.equal(moreMenuItems({ can: () => true, owner: true, identity: { isOwner: true } }).includes("manageAccount"), true, "and the owner's own account");
 assert.deepEqual(moreMenuItems({ can: () => true, owner: true, identity: { isOwner: true } }).includes("makeAdmin"), false, "never on the owner account");
 assert.deepEqual(moreMenuItems(only("people")), [], "no section, no item");
 assert.deepEqual(moreMenuItems(only("dmReview", "audit")), ["dmReview", "audit"], "no dangling separators");
@@ -255,8 +255,7 @@ assert.ok(!/\bdrop\b/i.test(migration.replace(/^--.*$/gm, "")), "additive only")
 
 /* ---- copy: same keys in all seven languages, every key the UI uses ---- */
 const LOCALES = { tr: "TR", en: "EN", de: "DE", es: "ES", fr: "FR", "pt-BR": "PT_BR", ru: "RU" };
-const manageAccount = rd("./ManageAccountDialog.jsx");
-const ui = [page, dialogs, panels, people, directory, manageAccount].join("\n");
+const ui = [page, dialogs, panels, people, directory].join("\n");
 const used = new Set([...ui.matchAll(/["`]dossier\.([A-Za-z0-9_]+)["`]/g)].map((m) => m[1]));
 const families = {
   tab_: DOSSIER_TABS,

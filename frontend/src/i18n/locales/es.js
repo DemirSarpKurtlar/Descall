@@ -57,6 +57,7 @@ import { SYSX_ES } from "./sysx.es.js";
 import { ATOK_ES } from "./atok.es.js";
 import { ANODES_ES } from "./anodes.es.js";
 import { AOPS_ES } from "./aops.es.js";
+import { ACM_ES } from "./acm.es.js";
 import { AUDIT_LOG_ES } from "./auditLog.es.js";
 import { PERF_ADMIN_ES } from "./perfAdmin.es.js";
 import { LIVE_POPUP_ES } from "./livePopup.es.js";
@@ -145,6 +146,7 @@ export const nested = {
   "atok": ATOK_ES,
   "anodes": ANODES_ES,
   "aops": AOPS_ES,
+  "acm": ACM_ES,
   "auditLog": AUDIT_LOG_ES,
   "perfAdmin": PERF_ADMIN_ES,
   "livePopup": LIVE_POPUP_ES,
@@ -3179,6 +3181,10 @@ export const nested = {
       "securityAdminEmailBody": "El equipo de Descall cambió el correo de tu cuenta a {email}. Si no lo pediste, contacta con soporte.",
       "securityAdminPasswordTitle": "Se creó una contraseña temporal",
       "securityAdminPasswordBody": "El equipo de Descall creó una contraseña temporal para tu cuenta. Al iniciar sesión con ella, elegirás una contraseña nueva. Si no lo pediste, contacta con soporte.",
+      "securityAdminSessionsTitle": "Se cerraron tus sesiones",
+      "securityAdminSessionsBody": "El equipo de Descall cerró todas las sesiones de tu cuenta. Tienes que volver a iniciar sesión. Si no lo pediste, contacta con soporte.",
+      "securityAdminTwoFactorTitle": "Se restableció la verificación en dos pasos",
+      "securityAdminTwoFactorBody": "El equipo de Descall quitó el vínculo con la app de autenticación de tu cuenta. Puedes configurarla de nuevo en Ajustes › Seguridad.",
       "securityReactivatedTitle": "Tu cuenta vuelve a estar activa",
       "securityReactivatedBody": "Iniciaste sesión, así que tu cuenta congelada se reactivó. Tu perfil vuelve a ser visible.",
       "bugConfirmedTitle": "Encontraste un bug real",

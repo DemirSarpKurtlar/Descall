@@ -57,6 +57,7 @@ import { SYSX_DE } from "./sysx.de.js";
 import { ATOK_DE } from "./atok.de.js";
 import { ANODES_DE } from "./anodes.de.js";
 import { AOPS_DE } from "./aops.de.js";
+import { ACM_DE } from "./acm.de.js";
 import { AUDIT_LOG_DE } from "./auditLog.de.js";
 import { PERF_ADMIN_DE } from "./perfAdmin.de.js";
 import { LIVE_POPUP_DE } from "./livePopup.de.js";
@@ -145,6 +146,7 @@ export const nested = {
   "atok": ATOK_DE,
   "anodes": ANODES_DE,
   "aops": AOPS_DE,
+  "acm": ACM_DE,
   "auditLog": AUDIT_LOG_DE,
   "perfAdmin": PERF_ADMIN_DE,
   "livePopup": LIVE_POPUP_DE,
@@ -3179,6 +3181,10 @@ export const nested = {
       "securityAdminEmailBody": "Das Descall-Team hat die E-Mail-Adresse deines Kontos in {email} geändert. Wenn du das nicht wolltest, wende dich an den Support.",
       "securityAdminPasswordTitle": "Ein temporäres Passwort wurde erstellt",
       "securityAdminPasswordBody": "Das Descall-Team hat ein temporäres Passwort für dein Konto erstellt. Wenn du dich damit anmeldest, wählst du ein neues Passwort. Wenn du das nicht wolltest, wende dich an den Support.",
+      "securityAdminSessionsTitle": "Deine Sitzungen wurden beendet",
+      "securityAdminSessionsBody": "Das Descall-Team hat alle Sitzungen deines Kontos beendet. Du musst dich neu anmelden. Wenn du das nicht wolltest, wende dich an den Support.",
+      "securityAdminTwoFactorTitle": "Zwei-Schritt-Bestätigung zurückgesetzt",
+      "securityAdminTwoFactorBody": "Das Descall-Team hat die Verknüpfung mit der Authenticator-App entfernt. Du kannst sie unter Einstellungen › Sicherheit neu einrichten.",
       "securityReactivatedTitle": "Dein Konto ist wieder aktiv",
       "securityReactivatedBody": "Du hast dich angemeldet, daher wurde dein eingefrorenes Konto reaktiviert. Dein Profil ist wieder sichtbar.",
       "bugConfirmedTitle": "Du hast einen echten Bug gefunden",

@@ -68,7 +68,8 @@ const ALWAYS = Object.freeze(["overview"]);
 // Yardım Merkezi publishes public text on support.descall.com: owner grants it explicitly too.
 const SENSITIVE_SECTIONS = Object.freeze(["dmReview", "serverReview", "premium", "privacyRequests", "helpCenter"]);
 const LEGACY_SECTIONS = Object.freeze(GRANTABLE_SECTIONS.filter((s) => !SENSITIVE_SECTIONS.includes(s)));
-const OWNER_ONLY = Object.freeze(["staff"]);
+// Hesap yönetimi (Dec 2026): sign-in details of any account, admins and the owner included.
+const OWNER_ONLY = Object.freeze(["staff", "accounts"]);
 // Apple Watch games (owner request, Nov 2026): the owner account only, never granted. The
 // watch draws its "Mola" group only when home.adminSections carries it; the score API
 // (/watch-games) refuses everyone else.
@@ -105,6 +106,7 @@ const RULES = [
   // Apple Watch games: owner only (section "games", never grantable).
   [/^\/watch-games(\/|$)/, "games"],
   [/^\/staff(\/|$)/, "staff"],
+  [/^\/accounts(\/|$)/, "accounts"],
   [/^\/agent(\/|$)/, "agent"],
   [/^\/(make-admin|remove-admin)(\/|$)/, "staff"],
   [/^\/signup-stats(\/|$)/, "signupStats"],

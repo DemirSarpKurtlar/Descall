@@ -314,8 +314,8 @@ export function moreMenuItems(ctx = {}) {
     [
       mod.timeout ? "untimeout" : null,
       mod.banned ? "unban" : null,
-      // Hesabı yönet: never on an admin or the owner (the server refuses them too).
-      ctx.owner && !id.isOwner && !id.isAdmin ? "manageAccount" : null,
+      // Hesabı yönet: opens the Hesap yönetimi tab on this account (admins and the owner too).
+      ctx.owner ? "manageAccount" : null,
       ctx.owner && !id.isOwner ? "makeAdmin" : null,
     ].filter(Boolean),
   ];
