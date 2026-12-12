@@ -8,7 +8,7 @@ import { readFileSync, existsSync } from "node:fs";
 import {
   DURATIONS, MAX_VISIBLE, actionPlacement, actionVariant, createCountdown, dedupeKey, enqueue, hasAction,
   layoutStack, normalizeKind, patchToast, progressValue, shouldRun, swipeDismisses, toastDuration, toastRole,
-  toastSubtitle, toastTone,
+  toastSubtitle, toastTone, stackTopFor,
 } from "./toastModel.js";
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
@@ -173,5 +173,13 @@ const moved = {
   "../components/onboarding/parts.jsx": /showToast\(|useToast\(\)/,
 };
 for (const [f, re] of Object.entries(moved)) assert.match(read(f), re, `${f} must use the shared toast`);
+
+// Stack top follows the chat header pills (a top banner pushed them under the fixed 84 px).
+assert.equal(stackTopFor({ headerBottom: 118, bannerBottom: 56, cssTop: 84, viewport: 800 }), 130);
+assert.equal(stackTopFor({ headerBottom: null, bannerBottom: 56, cssTop: 84, viewport: 800 }), null, "a short banner leaves the CSS top");
+assert.equal(stackTopFor({ headerBottom: null, bannerBottom: 90, cssTop: 84, viewport: 800 }), 102);
+assert.equal(stackTopFor({ headerBottom: 700, cssTop: 84, viewport: 800 }), null, "a header low in the window is not the top bar");
+assert.equal(stackTopFor({}), null);
+assert.match(read("../context/ToastContext.jsx"), /stackTopFor\(/, "ToastContext places the stack with stackTopFor");
 
 console.log("toastModel.selftest ok");

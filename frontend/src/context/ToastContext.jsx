@@ -13,6 +13,7 @@ import { registerToastHandlers } from "../lib/toastBus.js";
 import {
   actionPlacement, actionVariant, createCountdown, enqueue, hasAction, layoutStack, normalizeKind,
   patchToast, progressValue, shouldRun, swipeDismisses, toastDuration, toastRole, toastSubtitle, toastTone,
+  stackTopFor,
 } from "../lib/toastModel.js";
 import "../styles/toast-glass.css";
 
@@ -345,6 +346,37 @@ export function ToastProvider({ children }) {
     return () => window.removeEventListener("descall:glass-qa-toast", onQa);
   }, [push]);
 
+  // The stack sits 12 px under the chat header pills. A top banner (notification
+  // permission) moves the app down, so the fixed CSS top would cover the pills:
+  // measure them whenever toasts are shown and on resize.
+  const stackRef = useRef(null);
+  const hasToasts = toasts.length > 0;
+  useLayoutEffect(() => {
+    const el = stackRef.current;
+    if (!el || !hasToasts || typeof window === "undefined") return undefined;
+    const vis = (node) => {
+      if (!node) return null;
+      const r = node.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 ? r : null;
+    };
+    const place = () => {
+      el.style.top = "";
+      const header = [...document.querySelectorAll(".main-panel .header-right")].map(vis).find(Boolean);
+      const banner = vis(document.querySelector(".app-notif-banner"));
+      const cssTop = parseFloat(getComputedStyle(el).top) || 84;
+      const top = stackTopFor({
+        headerBottom: header ? header.bottom : null,
+        bannerBottom: banner ? banner.bottom : null,
+        cssTop,
+        viewport: window.innerHeight,
+      });
+      if (top != null) el.style.top = `${top}px`;
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [hasToasts, toasts.length]);
+
   const { visible, more } = layoutStack(toasts, { expanded });
   useEffect(() => {
     if (expanded && toasts.length <= 3) setExpanded(false);
@@ -354,6 +386,7 @@ export function ToastProvider({ children }) {
     <ToastContext.Provider value={api}>
       {children}
       <section
+        ref={stackRef}
         className={`t2-stack${expanded ? " is-expanded" : ""}`}
         aria-label={tRuntime("toast2.region")}
         data-count={toasts.length}

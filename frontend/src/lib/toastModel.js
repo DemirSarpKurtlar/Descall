@@ -215,3 +215,18 @@ export function swipeDismisses({ offset = 0, velocity = 0, axis = "x" }) {
   const v = axis === "y" ? -velocity : velocity;
   return o > 72 || (o > 16 && v > 480);
 }
+
+/**
+ * Top of the toast stack in px, or null to keep the CSS value. The stack sits 12 px
+ * under the chat header pills; a top banner (notification permission) pushes the app
+ * down, so the fixed CSS top would land on the pills. headerBottom = bottom of the
+ * visible header pill group (null when there is none), bannerBottom = bottom of a top
+ * banner (null when none), cssTop = the stylesheet value, viewport = window height.
+ */
+export function stackTopFor({ headerBottom = null, bannerBottom = null, cssTop = 84, viewport = 800 } = {}) {
+  const gap = 12;
+  const ok = (v) => Number.isFinite(v) && v > 0 && v < viewport * 0.5;
+  if (ok(headerBottom)) return Math.round(headerBottom + gap);
+  if (ok(bannerBottom) && bannerBottom + gap > cssTop) return Math.round(bannerBottom + gap);
+  return null;
+}
