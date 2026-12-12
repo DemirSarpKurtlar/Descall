@@ -23,6 +23,7 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } f
 import { createPortal } from "react-dom";
 import useContextMenuPlacement from "../../hooks/useContextMenuPlacement";
 import { placeSubmenu } from "../../lib/contextMenuPlacement";
+import { rowHighlight } from "../../lib/contextMenuHover.js";
 import { Check, ChevronLeft, ChevronRight } from "./Icon.jsx";
 import "../../styles/context-menu.css";
 
@@ -386,8 +387,8 @@ export default function ContextMenu({ anchor, items = [], header = null, onClose
       >
         {header && !swapItems ? <div className="ctxm-head">{header}</div> : null}
         {renderRows(shown, rowRefs.current, {
-          isActive: (i) => i === active && !(sub && sub.index !== i),
-          isOpen: (i) => sub?.index === i,
+          isActive: (i) => rowHighlight(i, active, sub?.index ?? null).active,
+          isOpen: (i) => rowHighlight(i, active, sub?.index ?? null).open,
           onEnter: onRootEnter,
           onClick: onRootClick,
         })}
@@ -401,7 +402,10 @@ export default function ContextMenu({ anchor, items = [], header = null, onClose
           tabIndex={-1}
           onKeyDown={(e) => onKeyDown(e, "sub")}
           onContextMenu={(e) => e.preventDefault()}
-          onMouseEnter={() => clearTimeout(timers.current.close)}
+          onMouseEnter={() => {
+            clearTimeout(timers.current.close);
+            if (sub) setActive(sub.index);
+          }}
         >
           {renderRows(subItems, subRowRefs.current, {
             isActive: (i) => i === sub.active,

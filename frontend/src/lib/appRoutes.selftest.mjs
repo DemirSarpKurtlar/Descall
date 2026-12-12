@@ -1,4 +1,5 @@
 import {
+  settingsReturnPath,
   appPathForView,
   directPath,
   groupPath,
@@ -37,6 +38,23 @@ assert(parseAppRoute("/shop/look/item/abc-1").settingsTab === "shop", "look link
   const s = parseAppRoute("/servers/s-1/c-2");
   assert(s.serverId === "s-1" && s.channelId === "c-2" && s.serverInvite === undefined, "real server routes unchanged");
   assert(parseAppRoute("/servers").serverId === null && parseAppRoute("/servers").serverInvite === undefined, "servers home unchanged");
+}
+
+// Closing User Settings returns to the screen it was opened from (owner report: opened from a
+// server channel, closing landed on the chats list).
+{
+  assert(settingsReturnPath("/servers/s-1/c-2", "chat") === "/servers/s-1/c-2", "back to the server channel");
+  assert(settingsReturnPath("/groups/g-1", "chat") === "/groups/g-1", "back to the group");
+  assert(settingsReturnPath("/settings/profile", "servers") === "/servers", "never back into settings");
+  assert(settingsReturnPath("/shop/look/abc", "chat") === "/direct", "a look link is not a return target");
+  assert(settingsReturnPath(null, "friends") === "/friends", "falls back to the view root");
+  assert(settingsReturnPath("/nope", "chat") === "/direct", "unknown path falls back");
+}
+{
+  const fs = await import("node:fs");
+  const app = fs.readFileSync(new URL("../App.jsx", import.meta.url), "utf8");
+  assert(/if \(requestedRoute\.settingsTab\) \{\s*setUserPanelOpen\(true\);\s*return;/.test(app), "settings route keeps the screen underneath");
+  assert(app.includes("settingsReturnPath(lastAppPathRef.current, activeView)"), "closing settings uses the return path");
 }
 
 console.log("appRoutes.selftest.mjs: ok");

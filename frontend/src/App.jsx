@@ -189,7 +189,7 @@ import { formatDate, formatTime } from "./i18n/format.js";
 import { resolveInitialLocale } from "./i18n";
 import { liveCallRoute, callUrlTarget } from "./lib/callRouteSync";
 import { OnboardingProvider } from "./components/onboarding/OnboardingContext";
-import { appPathForView, directPath, groupPath, serverPath, isAuthenticatedAppPath, parseAppRoute } from "./lib/appRoutes";
+import { appPathForView, directPath, groupPath, serverPath, isAuthenticatedAppPath, parseAppRoute, settingsReturnPath } from "./lib/appRoutes";
 import { handleShopLookPath, requestShop2Focus } from "./lib/shop2Look.js";
 import { landingUsernameFromPath } from "./lib/inviteShare.js";
 import { teamSlugFromPath } from "./lib/firstWeek.js";
@@ -607,6 +607,11 @@ export default function App() {
   const requestedRoute = useMemo(() => parseAppRoute(location.pathname), [location.pathname]);
   const requestedRouteRef = useRef(requestedRoute);
   requestedRouteRef.current = requestedRoute;
+  // The last app screen that is not Settings: closing Settings goes back there.
+  const lastAppPathRef = useRef(null);
+  if (!requestedRoute.settingsTab && isAuthenticatedAppPath(location.pathname)) {
+    lastAppPathRef.current = location.pathname;
+  }
   const publicFeatures = usePublicFeatures();
   const [authLoading, setAuthLoading] = useState(false);
   // The sign-up card's last step runs with the new account's token already stored (the
@@ -4300,8 +4305,16 @@ export default function App() {
       return;
     }
 
+    // Settings opens OVER the current screen: keep the server / group / DM that was open
+    // underneath. /settings used to read as the chat view, so opening User Settings from a
+    // server channel cleared the server and closing Settings landed on the chats list.
+    if (requestedRoute.settingsTab) {
+      setUserPanelOpen(true);
+      return;
+    }
+
     setActiveView(requestedRoute.view);
-    setUserPanelOpen(Boolean(requestedRoute.settingsTab));
+    setUserPanelOpen(false);
 
     if (requestedRoute.view === "chat") {
       setActiveGroup(null);
@@ -6378,7 +6391,7 @@ export default function App() {
           settingsTab={requestedRoute.settingsTab}
           onUserPanelOpenChange={(open) => {
             setUserPanelOpen(open);
-            const nextPath = open ? "/settings" : appPathForView(activeView);
+            const nextPath = open ? "/settings" : settingsReturnPath(lastAppPathRef.current, activeView);
             if (location.pathname !== nextPath) navigate(nextPath);
           }}
           onSettingsTabChange={(tab, opts) => {
