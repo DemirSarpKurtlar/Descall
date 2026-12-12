@@ -246,7 +246,8 @@ async function castVote(io, { userId, pollId, optionIds }) {
   if (poll.scope === "server") {
     const { needsRulesAcceptance } = require("./serverRulesGate");
     if (await needsRulesAcceptance(supabase, poll.server_id, userId, { resolved: access.resolved })) {
-      return { ok: false, code: "RULES_REQUIRED", message: "You must accept the server rules first.", messageKey: "rsc.err.required" };
+      const { EN, ERR } = require("./rulesScreening/model");
+      return { ok: false, code: "RULES_REQUIRED", message: EN.required, messageKey: ERR.required };
     }
   }
   const ids = [...new Set((Array.isArray(optionIds) ? optionIds : []).filter((x) => typeof x === "string" && x))].slice(0, 10);

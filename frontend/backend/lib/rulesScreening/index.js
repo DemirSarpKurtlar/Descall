@@ -72,7 +72,7 @@ function invalidateServer(serverId) {
 
 const acceptKeys = new Map(); // serverId -> Set(cache keys), so a change drops every page
 
-function rulesRequiredError(message = "You must accept the server rules first.") {
+function rulesRequiredError(message = model.EN.required) {
   const err = new Error(message);
   err.status = 403;
   err.code = "RULES_REQUIRED";

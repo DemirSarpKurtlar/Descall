@@ -18,6 +18,7 @@
  */
 
 const express = require("express");
+const { apiError } = require("../lib/apiError");
 const supabase = require("../db/supabase");
 const { requireAuth } = require("../middleware/auth");
 const { resolveMemberPermissions, isTimeoutRestricted, Permissions, hasPermission } = require("../lib/serverPermissions");
@@ -170,11 +171,11 @@ router.post("/:id/accept-rules", requireAuth, async (req, res) => {
     if (limited(req, res, "rules-accept", ACCEPT_LIMIT)) return undefined;
     const result = await screening.acceptRules(supabase, serverId, req.user.id, req.body?.version);
     if (!result.ok) {
-      if (result.code === "NOT_MEMBER") return res.status(403).json({ error: "Not a member of this server.", code: "NOT_MEMBER" });
+      if (result.code === "NOT_MEMBER") return res.status(403).json(apiError("You are not a member of this server.", null, { code: "NOT_MEMBER" }));
       if (result.code === "NOT_FOUND") return fail(res, 404, "NOT_FOUND");
       // The rules changed while the member was reading: send the new ones.
       return res.status(409).json({
-        error: "The server rules changed. Read them again.",
+        error: model.EN.changed,
         errorKey: model.ERR.changed,
         code: "RULES_CHANGED",
         ...rulesPayload(result.row),

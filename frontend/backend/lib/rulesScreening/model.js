@@ -37,6 +37,12 @@ const ERR = Object.freeze({
   empty: "rsc.err.empty",
 });
 
+/** English fallbacks for old clients (new ones translate the ERR keys). */
+const EN = Object.freeze({
+  required: "You must accept the server rules first.",
+  changed: "The server rules changed. Read them again.",
+});
+
 // Control characters (keep \n in details) and bidi overrides never reach other members.
 // eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u0008\u000b-\u001f\u007f‪-‮⁦-⁩]/g;
@@ -251,6 +257,7 @@ module.exports = {
   DETAIL_MAX,
   ID_RE,
   ERR,
+  EN,
   cleanTitle,
   cleanDetail,
   normalizeRules,

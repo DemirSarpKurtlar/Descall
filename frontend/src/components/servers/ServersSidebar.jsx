@@ -50,7 +50,8 @@ import ServerInviteModal from "./ServerInviteModal";
 import JoinServerModal from "./JoinServerModal";
 import DirectorySuggestCard from "./DirectorySuggestCard";
 import ChannelPermissionsModal from "./ChannelPermissionsModal";
-import ServerRulesModal from "./ServerRulesModal";
+import RulesCard, { VoiceLockHint } from "./rules/RulesCard.jsx";
+import { requestRulesCard, rulesLockedFor } from "../../lib/rulesScreening";
 import { OwnerLeaveSheet, OwnershipTransferModal } from "./OwnershipTransfer";
 import { ChannelListSkeleton, ServerListSkeleton } from "../ui/Skeleton";
 import { useListMotion } from "../../hooks/useListMotion";
@@ -81,6 +82,7 @@ const ServerLevelChip = lazy(() => import("../../plus2/PlusBits.jsx").then((m) =
 const DirectoryDiscoverModal = lazy(() => import("./DirectoryDiscoverModal"));
 // "Google'da göster" desk (public server page, UI-BRIEF draft A): own chunk, opened on demand.
 const PublicPageDesk = lazy(() => import("./publicPage/PublicPageDesk"));
+// Rules screening settings (draft A "Kapıda kabul"): own chunk, opened from the server menu.
 
 /** Settings nav of the desk window (draft A): only the sections this member can open. */
 function publicPageNav(t, server) {
@@ -207,6 +209,8 @@ export default function ServersSidebar({
   const [catMenu, setCatMenu] = useState(null);       // { node, x, y }
   const [folderMenu, setFolderMenu] = useState(null); // { folder, x, y }
   const [rulesPrompt, setRulesPrompt] = useState(false);
+  // Read-only rules card (members); managers edit the rules in Server Settings › Kurallar.
+  const [rulesRead, setRulesRead] = useState(false);
   // "Şimdi değil" on the rules screen hides it for this server until the next visit.
   const [rulesDismissedFor, setRulesDismissedFor] = useState(null);
   // A5 (3.0.0): iPhone / iPad use the new server hub, sheets and long-press menus; desktop keeps the modals.
@@ -288,12 +292,10 @@ export default function ServersSidebar({
   // directory listing itself is owner/admin only (ServerDirectorySettings).
   const canListActiveServer =
     Boolean(activeServer?.id) && canManageGuild && Boolean(activeServer?.isOwner || serverHasPermission(activeServer, "ADMINISTRATOR"));
-  const needsRulesAccept = Boolean(
-    activeServer?.communityEnabled &&
-      activeServer?.rulesText &&
-      !activeServer?.rulesAcceptedAt &&
-      !activeServer?.isOwner
-  );
+  // Rules screening (draft A): only members who joined while the switch was on, never
+  // the owner / ADMINISTRATOR / MANAGE_GUILD (lib/rulesScreening.js mirrors the server gate).
+  const needsRulesAccept = rulesLockedFor(activeServer);
+  const rulesLocked = needsRulesAccept;
   const canManageChannels = permissionsReady && serverHasPermission(activeServer, "MANAGE_CHANNELS");
 
   const reorderServerDrop = async (targetServer) => {
@@ -481,6 +483,7 @@ export default function ServersSidebar({
     setChannelMenuId(null);
     setCollapsedCats({});
     setRulesPrompt(false);
+    setRulesRead(false);
     setServerMenu(null);
     setCatMenu(null);
     setFolderMenu(null);
@@ -517,7 +520,10 @@ export default function ServersSidebar({
   }, [activeServer?.id]);
 
   useEffect(() => {
-    const onRulesRequired = () => setRulesPrompt(true);
+    const onRulesRequired = () => {
+      setRulesDismissedFor(null);
+      setRulesPrompt(true);
+    };
     window.addEventListener("descall:server-rules-required", onRulesRequired);
     return () => window.removeEventListener("descall:server-rules-required", onRulesRequired);
   }, []);
@@ -1350,6 +1356,7 @@ export default function ServersSidebar({
                           }}
                           voicePress={voicePress}
                   rowPress={hubMode ? longPress : null}
+                  rulesLocked={rulesLocked}
                   onVoiceUserMenu={(user, channelId, event, isSelf) => {
                             event?.preventDefault?.();
                             event?.stopPropagation?.();
@@ -1420,6 +1427,7 @@ export default function ServersSidebar({
                   }}
                   voicePress={voicePress}
                   rowPress={hubMode ? longPress : null}
+                  rulesLocked={rulesLocked}
                   onVoiceUserMenu={(user, channelId, event, isSelf) => {
                     event?.preventDefault?.();
                     event?.stopPropagation?.();
@@ -1458,6 +1466,7 @@ export default function ServersSidebar({
                   onSelect={() => {}}
                   voicePress={voicePress}
                   rowPress={hubMode ? longPress : null}
+                  rulesLocked={rulesLocked}
                   onVoiceUserMenu={(user, channelId, event, isSelf) => {
                     event?.preventDefault?.();
                     event?.stopPropagation?.();
@@ -1547,10 +1556,14 @@ export default function ServersSidebar({
                   else if (key === "roles") setShowRoles(true);
                   else if (key === "invites") setShowInvite(true);
                   else if (key === "bans" || key === "audit") setShowModeration(key);
-                  else if (key === "rules" || key === "community") setShowCommunity(true);
+                  else if (key === "rules") setDeskPage(resolveSettingsPage(activeServer, "rules", "desktop"));
+                  else if (key === "community") setShowCommunity(true);
                 }}
               />
             </Suspense>
+          )}
+          {rulesRead && activeServer && !needsRulesAccept && (
+            <RulesCard server={activeServer} view="read" onClose={() => setRulesRead(false)} />
           )}
           {deskPage && activeServer ? (
             <ServerSettingsDesk
@@ -1565,17 +1578,21 @@ export default function ServersSidebar({
               onAction={runDeskAction}
             />
           ) : null}
-          {(needsRulesAccept || rulesPrompt) && rulesDismissedFor !== activeServer?.id && (
-            <ServerRulesModal
+          {needsRulesAccept && (rulesPrompt || rulesDismissedFor !== activeServer?.id) && (
+            <RulesCard
+              key={`rsc-${activeServer?.id}`}
               server={activeServer}
+              view="gate"
               onClose={() => {
+                // "Şimdilik sadece oku": read on, the composer shows the lock bar.
                 setRulesPrompt(false);
                 setRulesDismissedFor(activeServer?.id || null);
               }}
-              onAccepted={(rulesAcceptedAt) => {
+              onAccepted={(updated) => {
                 setRulesPrompt(false);
-                onServerUpdated?.({ ...activeServer, rulesAcceptedAt });
+                onServerUpdated?.(updated);
               }}
+              onRulesChanged={(fields) => onServerUpdated?.({ ...activeServer, ...fields })}
             />
           )}
           {channelAccess && (
@@ -2031,9 +2048,13 @@ function ChannelRow({
   onVoiceUserMenu,
   voicePress = null,
   rowPress = null,
+  rulesLocked = false,
 }) {
   const t = useT();
   const menuBtnRef = useRef(null);
+  // Rules screening: a voice / stage row is locked until the member accepts; a tap shows
+  // a small hint with "Kuralları aç" instead of joining (the server refuses it anyway).
+  const [rulesHint, setRulesHint] = useState(false);
   const menuRef = useRef(null);
   const [menuPos, setMenuPos] = useState({ top: 0, left: 0, ready: false });
   // Set when the menu was opened by right-clicking the row itself.
@@ -2187,8 +2208,15 @@ function ChannelRow({
         className={`server-channel-row ${active ? "active" : ""}`}
         title={channelDisplayName(channel)}
         aria-current={active ? "page" : undefined}
-        onClick={onSelect}
+        onClick={(e) => {
+          if (rulesLocked && isVoiceLike) {
+            setRulesHint((v) => !v);
+            return;
+          }
+          onSelect?.(e);
+        }}
         data-channel-id={channel.id}
+        aria-describedby={rulesLocked && isVoiceLike ? `rsc-lock-${channel.id}` : undefined}
       >
         <Icon size={16} aria-hidden="true" />
         <span>{channelDisplayName(channel)}</span>
@@ -2229,6 +2257,12 @@ function ChannelRow({
         ) : null}
         {(channel.type === "text" || channel.type === "announcement") && unreadCount > 0 ? (
           <ServerUnreadBadge count={unreadCount} />
+        ) : null}
+        {rulesLocked && isVoiceLike ? (
+          <span className="rsc-row-lock" id={`rsc-lock-${channel.id}`} title={t("rsc.lock.voiceLabel")}>
+            <Lock size={13} aria-hidden="true" />
+            <span className="a11y-sr">{t("rsc.lock.voiceLabel")}</span>
+          </span>
         ) : null}
       </button>
       {showMenu && (
@@ -2338,6 +2372,14 @@ function ChannelRow({
           ) : null}
         </ul>
       )}
+      {rulesLocked && isVoiceLike && rulesHint ? (
+        <VoiceLockHint
+          onOpen={() => {
+            setRulesHint(false);
+            requestRulesCard({ reason: "voice" });
+          }}
+        />
+      ) : null}
     </div>
   );
 }

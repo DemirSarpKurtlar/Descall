@@ -34,6 +34,7 @@ import { MEDIA_SAFETY_FR } from "./mediaSafety.fr.js";
 import { TOAST2_FR } from "./toast2.fr.js";
 import { SMV2_FR } from "./smv2.fr.js";
 import { SEV_FR } from "./sev.fr.js";
+import { RSC_FR } from "./rsc.fr.js";
 import { DMS_FR } from "./dms.fr.js";
 import { DMSX_FR } from "./dmsx.fr.js";
 import { BHUNT_FR } from "./bhunt.fr.js";
@@ -127,6 +128,7 @@ export const nested = {
   toast2: TOAST2_FR,
   "smv2": SMV2_FR,
   "sev": SEV_FR,
+  "rsc": RSC_FR,
   "dms": DMS_FR,
   "dmsx": DMSX_FR,
   "bhunt": BHUNT_FR,

@@ -232,7 +232,8 @@ export default function HubHost({ mode, b, servers, activeServer, serverFolders,
   })();
 
   /* ── 17 rules gate ── */
-  const rulesNeeded = Boolean(activeServer && (b.needsRulesAccept || b.rulesPrompt) && !rulesSkip.has(String(activeServer.id)) && activeServer.rulesText);
+  // Rules screening: b.needsRulesAccept = rulesLockedFor(activeServer) (lib/rulesScreening.js).
+  const rulesNeeded = Boolean(activeServer && b.needsRulesAccept && (b.rulesPrompt || !rulesSkip.has(String(activeServer.id))));
 
   /* ── 14 voice member ── */
   const vm = b.voiceMenu;
@@ -353,7 +354,8 @@ export default function HubHost({ mode, b, servers, activeServer, serverFolders,
         {rulesNeeded ? (
           <RulesGateSheet key={`rules-${activeServer.id}`} mode={mode} server={activeServer}
             onClose={() => { b.setRulesPrompt(false); setRulesSkip((st) => new Set(st).add(String(activeServer.id))); }}
-            onAccepted={(rulesAcceptedAt) => { b.setRulesPrompt(false); cb.onServerUpdated?.({ ...activeServer, rulesAcceptedAt }); }} />
+            onAccepted={(updated) => { b.setRulesPrompt(false); cb.onServerUpdated?.(updated); }}
+            onRulesChanged={(fields) => cb.onServerUpdated?.({ ...activeServer, ...fields })} />
         ) : null}
       </AnimatePresence>
       <AnimatePresence>{confirmNode}</AnimatePresence>
