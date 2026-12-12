@@ -13,6 +13,7 @@
  *   POST /api/onboarding/event                   { event, props } funnel events
  *   POST /api/onboarding/hide                    { hidden } "Panoyu gizle" / reopen
  *   POST /api/onboarding/undo                    { messageId } forget a pending first message
+ *   /api/onboarding/personalize/*                "Deneyimini kişiselleştir" (routes/interestServers.js)
  *
  * Privacy: the preview is read-only and leaves no trace (no presence, no typing, no read
  * marks), only for servers that opted into in-app discovery or the official community
@@ -61,6 +62,8 @@ function onStartOf(userId) {
 }
 
 const router = express.Router();
+// "Deneyimini kişiselleştir": official interest servers after sign-up (routes/interestServers.js).
+router.use("/personalize", require("./interestServers"));
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // ---- per-user rate limit (requests per minute)

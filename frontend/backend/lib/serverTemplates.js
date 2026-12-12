@@ -1275,4 +1275,6 @@ module.exports = {
   templateTopicKey,
   seedServerFromTemplate,
   countChannels,
+  cleanTextChannelName,
+  MOD_PERMS,
 };

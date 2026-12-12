@@ -6153,3 +6153,18 @@ async function joinServerForUser(req, serverId, userId, { via = "onboarding" } =
   }
 }
 module.exports.joinServerForUser = joinServerForUser;
+
+/**
+ * One join attempt against the same per-user / per-IP join budget as POST /servers/:id/join
+ * (rejectJoinRate). For joins that do not come through a join route (the interest servers of
+ * "Deneyimini kişiselleştir", routes/interestServers.js): counts one attempt and returns the
+ * verdict without answering the request. { ok } or { ok: false, retryAfterSec }.
+ */
+function joinRateStamp(req) {
+  const { recordFailure } = require("../lib/rateLimit");
+  const uid = req.user?.id;
+  const ip = req.ip || "";
+  const results = [recordFailure(`server-join:user:${uid}`, JOIN_LIMIT), ip ? recordFailure(`server-join:ip:${ip}`, JOIN_IP_LIMIT) : { ok: true }];
+  return results.find((r) => r && r.ok === false) || { ok: true };
+}
+module.exports.joinRateStamp = joinRateStamp;

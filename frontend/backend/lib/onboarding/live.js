@@ -17,6 +17,8 @@ const model = require("./model");
 
 const SNAPSHOT_TTL_MS = 60_000;
 const CANDIDATES_MAX = 80;
+/** Ids kept in the snapshot outside the public candidates (community + interest servers). */
+const EXTRA_MAX = 40;
 const MEMBER_SCAN = 5000;
 const MESSAGE_SCAN = 20000;
 const DAY = model.DAY_MS;
@@ -221,9 +223,13 @@ async function snapshot({ fresh = false, extraIds = [] } = {}) {
     return { ...cache.value, online: sampleOnline(now) };
   }
   if (!inflight) {
-    inflight = buildSnapshot({ now, extraIds })
+    // Every id asked for before stays in the snapshot (the dashboard asks for the community
+    // server, "Deneyimini kişiselleştir" for the interest servers): a set that replaced the
+    // other one rebuilt the snapshot on every alternate request.
+    const asked = [...new Set([...(cache.asked || []), ...extraIds.filter(Boolean).map(String)])].slice(-EXTRA_MAX);
+    inflight = buildSnapshot({ now, extraIds: asked })
       .then((value) => {
-        cache = { at: Date.now(), value, asked: new Set(extraIds.filter(Boolean).map(String)) };
+        cache = { at: Date.now(), value, asked: new Set(asked) };
         return value;
       })
       .catch((err) => {
