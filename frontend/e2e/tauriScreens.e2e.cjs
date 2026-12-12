@@ -650,9 +650,13 @@ async function main() {
     await screen('server', { open: (click) => click('.server-list-item'), marker: 'text:genel', close: async () => {}, modes: [null] });
     await screen('server-channel', { open: (click) => click(textEl('genel')), marker: 'text:#genel kanalına hoş geldin', close: async () => {} });
     await screen('server-menu', { open: (click) => click('.g-server-menu-btn'), marker: '[role="menu"], [role="dialog"], .g-server-sheet-id' });
-    for (const [name, item] of [['server-settings', 'Sunucu Ayarları'], ['server-invite', 'Kişi davet et'], ['server-roles', 'Roller']]) {
+    // Server menu v2: Roller is a page of Server Settings (left menu), not a menu row.
+    for (const [name, item, page] of [['server-settings', 'Sunucu ayarları'], ['server-invite', 'Kişi davet et'], ['server-roles', 'Sunucu ayarları', 'Roller']]) {
       await screen(name, {
-        open: async (click) => { await click('.g-server-menu-btn'); await sleep(400); await click(textEl(item)); },
+        open: async (click) => {
+          await click('.g-server-menu-btn'); await sleep(400); await click(textEl(item));
+          if (page) { await sleep(400); await click(textEl(page)); }
+        },
         marker: '[role="dialog"]',
         close: async () => { await escape(); await escape(); },
         modes: [null, 'backgrounded'],

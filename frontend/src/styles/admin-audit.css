@@ -7,8 +7,7 @@
 .alg,
 .alg-scrim,
 .alg-drawer-wrap,
-.alg-menu,
-.alg-toast {
+.alg-menu {
   --alg-t1: var(--adm-t1, rgba(255, 255, 255, 0.95));
   --alg-t2: rgba(235, 238, 255, 0.75);
   --alg-t3: rgba(235, 238, 255, 0.55);
@@ -391,10 +390,6 @@ html.glass-desktop .alg .alg-tr:focus-visible { outline: none; box-shadow: inset
 .alg-dfoot { display: flex; gap: 8px; align-items: center; padding: 14px 22px 18px; border-top: 1px solid rgba(255, 255, 255, 0.06); flex-wrap: wrap; }
 .alg-dfoot-note { font-size: var(--fs-12); color: var(--alg-t3); max-width: 260px; text-align: right; }
 
-/* ── toast ── */
-.alg-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 100013; padding: 11px 18px; border-radius: 12px; font-size: var(--fs-13); font-weight: 600; color: #fff; background: #1b1c28; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.1); animation: alg-pop 0.18s ease-out; max-width: min(560px, 90vw); }
-.alg-toast.is-error { box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(var(--alg-red), 0.5); color: #ffc2c3; }
-
 /* ── one target's history (AuditHistory.jsx TargetHistory) ── */
 .alg-drawer-wrap.alg-hist-wrap { z-index: 100004; }
 .alg-hist-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -428,7 +423,7 @@ html.glass-desktop .alg .alg-tr:focus-visible { outline: none; box-shadow: inset
 @container alg (max-width: 640px) { .alg-hist-stats { grid-template-columns: 1fr 1fr; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .alg-scrim, .alg-dlg, .alg-menu, .alg-drawer, .alg-dim, .alg-toast, .alg-tr.is-fresh, .alg-live.is-on .alg-pulse, .alg-skel { animation: none; }
+  .alg-scrim, .alg-dlg, .alg-menu, .alg-drawer, .alg-dim, .alg-tr.is-fresh, .alg-live.is-on .alg-pulse, .alg-skel { animation: none; }
 }
 
 /* ── narrower panels ── */

@@ -7,12 +7,22 @@ import assert from "node:assert/strict";
 import { build } from "esbuild";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const src = join(here, "../..");
 const out = mkdtempSync(join(tmpdir(), "svp-"));
+// Remove the bundle folder however the run ends (pass, failed assert, crash): one was left
+// per run and they filled the disk.
+const cleanup = () => {
+  try {
+    rmSync(out, { recursive: true, force: true });
+  } catch {
+    /* already gone */
+  }
+};
+process.on("exit", cleanup);
 const entry = `
 import { renderToString } from "react-dom/server";
 import { createElement as h } from "react";

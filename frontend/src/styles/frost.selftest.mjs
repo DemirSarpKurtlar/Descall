@@ -22,7 +22,7 @@ const surfaces = lists[0].split(",");
 for (const must of [
   ".g-call-menu", ".g-call-sheet", ".grp-menu", ".gd-row-menu", ".gs-sheet", ".group-info-sheet",
   ".pinned-popover", ".slash-command-menu", ".attachment-menu", ".emoji-picker", ".g-alert",
-  ".conv-confirm-card", ".server-voice-device-menu", ".call-device-menu", ".toast-item",
+  ".conv-confirm-card", ".server-voice-device-menu", ".call-device-menu",
   ".g-menu", ".server-member-menu", ".server-channel-menu", ".img-crop-modal", ".user-hover-card",
   ".g-react-bar", ".o3-transfer", ".o3-leave-sheet", ".pc-suggest",
 ]) assert.ok(surfaces.includes(must), `${must} must be frosted`);

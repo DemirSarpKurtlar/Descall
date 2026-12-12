@@ -6,8 +6,7 @@
 
 .sc,
 .sc-scrim,
-.sc-pop,
-.sc-toast {
+.sc-pop {
   --sc-t1: rgba(255, 255, 255, 0.95);
   --sc-t2: rgba(235, 238, 255, 0.75);
   --sc-t3: rgba(235, 238, 255, 0.5);
@@ -409,10 +408,6 @@ button.sc-lm-txt:hover b { text-decoration: underline; text-decoration-color: rg
 .sc-alert-t small { display: block; font-size: var(--fs-11); color: var(--sc-t3); }
 
 /* toast */
-.sc-toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 100020; padding: 10px 16px; border-radius: 12px; font-size: var(--fs-13); font-weight: 600; background: #1f2131; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.1); animation: sc-pop 0.2s ease both; max-width: calc(100vw - 32px); }
-.sc-toast.is-ok { color: #9df0c1; }
-.sc-toast.is-warn { color: #ffd2a1; }
-.sc-toast.is-err { color: #ff9a9c; }
 
 /* ── İnsan doğrulaması (Cloudflare Turnstile, HumanCheckCard.jsx) ── */
 .sc-human { grid-column: 1 / -1; }

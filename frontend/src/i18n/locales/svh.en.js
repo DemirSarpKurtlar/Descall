@@ -184,6 +184,8 @@ export const SVH_EN = {
   p_KICK_MEMBERS: "Kick members",
   p_BAN_MEMBERS: "Ban members",
   p_MODERATE_MEMBERS: "Time out members",
+  p_CREATE_EVENTS: "Create events",
+  p_MANAGE_EVENTS: "Manage events",
   p_CHANGE_NICKNAME: "Change own nickname",
   p_MANAGE_NICKNAMES: "Manage nicknames",
   p_VIEW_AUDIT_LOG: "View audit log",

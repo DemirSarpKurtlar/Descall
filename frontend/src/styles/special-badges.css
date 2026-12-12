@@ -1,5 +1,5 @@
 /* Special badges (özel rozetler). Approved mockups: /workspace/ui-special-badges (2026-10-26).
-   Glass surfaces .bp-pop, .bp-tip, .bp-sort-menu, .bp-toast, .sb-pop get their heavy frost from
+   Glass surfaces .bp-pop, .bp-tip, .bp-sort-menu, .sb-pop get their heavy frost from
    frost.css FROST-SURFACES (and the opaque fallbacks there), so none of them set a background here. */
 .bp-row{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
 .bp-plus{position:relative;width:24px;height:24px;border-radius:50%;border:0;display:inline-grid;place-items:center;cursor:pointer;
@@ -247,18 +247,7 @@ html.bp-stacked .g-profile-sheet{transform-origin:50% 0;transform:scale(.93) tra
 .bp-loading span{height:96px;border-radius:16px;background:rgba(255,255,255,.05);animation:bp-pulse 1.2s ease-in-out infinite alternate}
 @keyframes bp-pulse{from{opacity:.5}to{opacity:1}}
 
-/* toast (bottom centre, above the vault) */
-.bp-toast-host{position:fixed;left:0;right:0;bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:100110;display:flex;justify-content:center;pointer-events:none}
-.bp-toast{pointer-events:auto;display:inline-flex;align-items:center;gap:10px;min-height:44px;max-width:min(440px,calc(100vw - 32px));padding:6px 6px 6px 12px;border-radius:999px;color:#f4f6fb;font-size:13.5px;font-weight:600;
-  box-shadow:0 18px 48px rgba(0,0,0,.5),0 0 0 .5px rgba(255,255,255,.14),inset 0 1px 0 rgba(255,255,255,.1)}
-.bp-toast.is-err{color:#ffd1ce}
-.bp-toast-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:6px}
-.bp-toast-btn{height:32px;padding:0 14px;border:0;border-radius:999px;background:rgba(255,255,255,.12);color:#fff;font:inherit;font-size:var(--fs-13);font-weight:700;cursor:pointer;flex:none;transition:transform .16s cubic-bezier(.2,.8,.2,1),background-color .16s}
-.bp-toast-btn:hover{background:rgba(255,255,255,.18)}
-.bp-toast-btn:active{transform:scale(.96)}
-.bp-toast-btn.is-brand{background:linear-gradient(180deg,#6f8dff,#4f6ef0)}
-.bp-toast-btn:focus-visible{outline:2px solid #8aa2ff;outline-offset:2px}
-html.bp-stacked .bp-toast-host{bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+/* toast: the shared stack (toast-glass.css) */
 
 /* profile rows */
 .user-profile-badges .bp-row{gap:6px}
@@ -281,7 +270,7 @@ html[data-theme="light"] .sb-chip-kk22{background:linear-gradient(90deg,rgba(255
 html[data-theme="light"] .bp-plus{color:#3a3f55;background:rgba(20,22,40,.07);box-shadow:inset 0 0 0 1px rgba(20,22,40,.1)}
 
 @media (prefers-reduced-motion:reduce){
-  .bp-toast-btn,.bp-x,.bs-card,.sb-cell,.sb-revoke{transition:none}
+  .bp-x,.bs-card,.sb-cell,.sb-revoke{transition:none}
   .bp-loading span{animation:none}
 }
 

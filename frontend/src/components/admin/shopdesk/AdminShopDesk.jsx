@@ -11,10 +11,12 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { adminFetch } from "../../../api/adminHttp";
 import { useLocale } from "../../../context/LocaleContext";
+import { useToast } from "../../../context/ToastContext";
+import { toneKind } from "../../../hooks/useToastBridge.js";
 import { useAdminPerms } from "../dossier/adminPerms.js";
 import { UserActionHost } from "../dossier/UserActionDialogs.jsx";
 import {
-  BarChart3, Coins, Gift, Layers, Plus, RefreshCw, Scale, Search, ShoppingBag, Star, TrendingUp, X,
+  BarChart3, Coins, Gift, Layers, Plus, RefreshCw, Scale, Search, ShoppingBag, Star, TrendingUp,
 } from "../../ui/Icon.jsx";
 import { Tag } from "./shopDeskIcons.js";
 import { TABS, searchLocal } from "./shopDeskModel.js";
@@ -88,18 +90,17 @@ export default function AdminShopDesk() {
   const [gift, setGift] = useState(null); // { itemId, users }
   const [campaign, setCampaign] = useState(null); // { id? }
   const [userAction, setUserAction] = useState(null); // { action, user, context }
-  const [toast, setToast] = useState(null);
   const [focusQuick, setFocusQuick] = useState(0);
   const [catalogFilter, setCatalogFilter] = useState(null);
   const searchRef = useRef(null);
-  const toastTimer = useRef(null);
 
+  // Shared toast stack (draft A "Cam kart"), the action ("Geri al") inside the card.
+  const { toast: pushToast } = useToast();
   const showToast = useCallback((text, action = null, tone = "ok") => {
-    clearTimeout(toastTimer.current);
-    setToast({ text, action, tone, at: Date.now() });
-    toastTimer.current = setTimeout(() => setToast(null), action ? 9000 : 4200);
-  }, []);
-  useEffect(() => () => clearTimeout(toastTimer.current), []);
+    pushToast(text, toneKind(tone), action
+      ? { actionLabel: action.label, onOpen: () => { action.run(); }, action: "undo", actionVariant: "solid", duration: 9000 }
+      : null);
+  }, [pushToast]);
 
   // Keep the desk fresh while it is open (stock and sales move on their own).
   useEffect(() => {
@@ -322,26 +323,6 @@ export default function AdminShopDesk() {
         />
       ) : null}
 
-      {toast ? (
-        <div className={`sdk-toast is-${toast.tone}`} role="status" aria-live="polite" key={toast.at}>
-          <span>{toast.text}</span>
-          {toast.action ? (
-            <button
-              type="button"
-              onClick={async () => {
-                const act = toast.action;
-                setToast(null);
-                await act.run();
-              }}
-            >
-              {toast.action.label}
-            </button>
-          ) : null}
-          <button type="button" className="sdk-toast-x" onClick={() => setToast(null)} aria-label={t("shopDesk.close")}>
-            <X size={14} />
-          </button>
-        </div>
-      ) : null}
     </div>
   );
 }

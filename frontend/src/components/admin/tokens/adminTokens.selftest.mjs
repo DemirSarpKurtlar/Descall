@@ -353,7 +353,7 @@ for (const m of css.matchAll(/font-size:\s*([^;]+);/g)) {
 assert.ok(!/\p{Extended_Pictographic}/u.test(css));
 assert.match(css, /\.atk-dlg \{[^}]*background: #121828/, "dialogs are opaque");
 assert.match(css, /\.atk-drawer \{[^}]*background: #121828/, "drawer is opaque");
-assert.match(css, /\.atk-toast \{[^}]*background: #1b2238/, "toast is opaque");
+assert.match(read("./TokenUi.jsx"), /useToastBridge\(toast/, "toasts use the shared stack (draft A Cam kart)");
 assert.match(css, /@media \(max-width: 760px\) \{[\s\S]*\.atk-dlg \{[^}]*border-radius: 18px 18px 0 0/, "dialogs are bottom sheets on a phone");
 assert.match(css, /html\.glass-desktop :is\(\.atk, \.atk-scrim\)/, "focus ring wins over the glass-desktop rule");
 assert.match(css, /#587af5/, "accent");

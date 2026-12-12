@@ -116,7 +116,7 @@ async function resolvePollAccess(userId, poll) {
       const { getActiveServerTimeout } = require("./serverTimeoutState");
       timedOut = Boolean(await getActiveServerTimeout(poll.server_id, userId));
     }
-    return { view: true, vote: !timedOut, manage: manage && !timedOut, code: timedOut ? "TIMED_OUT" : null };
+    return { view: true, vote: !timedOut, manage: manage && !timedOut, code: timedOut ? "TIMED_OUT" : null, resolved };
   }
   if (poll.scope === "group") {
     const { data, error } = await supabase
@@ -242,6 +242,14 @@ async function castVote(io, { userId, pollId, optionIds }) {
   if (!access.view) return { ok: false, ...core.voteError("NO_ACCESS") };
   if (!access.vote) return { ok: false, ...core.voteError(access.code || "NO_ACCESS") };
   if (core.isClosed(poll)) return { ok: false, ...core.voteError("POLL_CLOSED") };
+  // Rules screening: a member who has not accepted the rules yet can read the poll, not vote.
+  if (poll.scope === "server") {
+    const { needsRulesAcceptance } = require("./serverRulesGate");
+    if (await needsRulesAcceptance(supabase, poll.server_id, userId, { resolved: access.resolved })) {
+      const { EN, ERR } = require("./rulesScreening/model");
+      return { ok: false, code: "RULES_REQUIRED", message: EN.required, messageKey: ERR.required };
+    }
+  }
   const ids = [...new Set((Array.isArray(optionIds) ? optionIds : []).filter((x) => typeof x === "string" && x))].slice(0, 10);
   // Same rules as poll_cast_vote, checked here too so a bad request never reaches the DB.
   const valid = new Set(((await loadOptions([poll.id])).get(poll.id) || []).map((o) => String(o.id)));

@@ -44,8 +44,9 @@ assert.ok(dm.includes("const replyMeta = forwardedReplyMeta(forwarded) || await 
 const group = read("socket/groupHandlers.js");
 assert.ok(/socket\.on\("group:message", async \(\{[^}]*\breplyTo, forwarded,/.test(group), "group:message reads forwarded");
 assert.ok(group.includes("const replyMeta = forwardedReplyMeta(forwarded) || await resolveGroupReplyMeta(supabase, replyTo, groupId)"), "group: quotes come from the database");
-assert.ok(group.includes(".insert(replyMeta ? { ...baseRow, reply_to: replyMeta } : baseRow)"), "group reply_to is stored");
-assert.ok(/isMissingColumn\(error, "reply_to"\)\) \{[\s\S]{0,260}\.insert\(baseRow\)/.test(group), "group send retries without reply_to before the migration");
+// Inserts go through lib/messageTranslate/lang.js insertMessage (adds `lang`, same row otherwise).
+assert.ok(group.includes('insertMessage(supabase, "group_messages", replyMeta ? { ...baseRow, reply_to: replyMeta } : baseRow)'), "group reply_to is stored");
+assert.ok(/isMissingColumn\(error, "reply_to"\)\) \{[\s\S]{0,260}insertMessage\(supabase, "group_messages", baseRow\)/.test(group), "group send retries without reply_to before the migration");
 const channel = read("socket/serverChannelHandlers.js");
 assert.ok(/async \(\{[^}]*\breplyTo, forwarded, poll: pollInput(?:, silent)? \} = \{\}\) =>/.test(channel), "server:channel:message reads forwarded");
 assert.ok(channel.includes("const replyMeta = forwardedReplyMeta(forwarded) || await resolveServerReplyMeta(replyTo, channelId);"));

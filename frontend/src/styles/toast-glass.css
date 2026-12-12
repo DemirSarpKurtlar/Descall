@@ -1,0 +1,419 @@
+/* Toasts, owner pick draft A "Cam kart" (docs/design/toasts/draft-a.*).
+   Every toast is one glass card: the friend-online material (heavy frost + a
+   faint brand wash + specular rim), a coloured icon tile per kind, a thin time
+   line along the bottom edge, close x. Top right under the chat header pills on
+   desktop (12 px below the search / members buttons), full width under the top
+   buttons on phones. Rendered by context/ToastContext.jsx, rules in
+   lib/toastModel.js. Not a frost.css surface: the material lives here only.
+   Opaque under Reduce Transparency / a11y-solid / gd-lite / no backdrop-filter. */
+
+.t2-stack {
+  position: fixed;
+  top: 84px;
+  right: 24px;
+  /* Above every modal scrim (server settings 100050, sheets, the call pill at
+     100400): a failed save's toast must never sit under an open dialog's blur. */
+  z-index: 100500;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  width: min(348px, calc(100vw - 32px));
+  max-height: calc(100vh - 100px);
+  pointer-events: none;
+}
+body.electron-app .t2-stack {
+  top: calc(var(--electron-titlebar-h, 40px) + 84px);
+  max-height: calc(100vh - var(--electron-titlebar-h, 40px) - 100px);
+}
+html.native-app .t2-stack {
+  top: calc(env(safe-area-inset-top, 0px) + 84px);
+  right: calc(env(safe-area-inset-right, 0px) + 24px);
+}
+.t2-stack.is-expanded {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  pointer-events: auto;
+  padding: 2px 2px 8px;
+  margin: -2px -2px 0;
+}
+.t2-stack.is-expanded::-webkit-scrollbar { display: none; }
+
+/* ── Card ─────────────────────────────────────────────────────────────── */
+.t2 {
+  --t2-ink: rgba(255, 255, 255, 0.96);
+  --t2-ink-2: rgba(235, 238, 255, 0.72);
+  --t2-ink-3: rgba(235, 238, 255, 0.52);
+  --t2-hover: rgba(255, 255, 255, 0.08);
+  --t2-ok: #30D158;
+  --t2-err: #FF453A;
+  --t2-warn: #FF9F0A;
+  --t2-info: #7C97FF;
+  --t2-neu: rgba(235, 238, 255, 0.78);
+  --t2-brand-rgb: var(--g-brand-rgb, 88, 122, 246);
+  --t2-brand: rgb(var(--t2-brand-rgb));
+  --t2-base: rgba(24, 25, 34, 0.84);
+  --t2-solid: #1B1C24;
+  --t2-ring: #1d1e29;
+  --t2-shadow: 0 16px 40px rgba(0, 0, 0, 0.38), 0 2px 6px rgba(0, 0, 0, 0.2);
+  --t2-rim: linear-gradient(160deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.1) 18%, rgba(255, 255, 255, 0.03) 50%, rgba(255, 255, 255, 0.06) 82%, rgba(255, 255, 255, 0.18) 100%);
+  --k: var(--t2-info);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 11px 9px 13px 11px;
+  border-radius: 18px;
+  color: var(--t2-ink);
+  font-family: inherit;
+  text-align: left;
+  overflow: hidden;
+  isolation: isolate;
+  pointer-events: auto;
+  touch-action: pan-y;
+  background:
+    linear-gradient(180deg, rgba(var(--t2-brand-rgb), 0.13), rgba(var(--t2-brand-rgb), 0.05)),
+    var(--t2-base);
+  -webkit-backdrop-filter: blur(40px) saturate(170%);
+  backdrop-filter: blur(40px) saturate(170%);
+  box-shadow: var(--t2-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+}
+.t2::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  z-index: 2;
+  background: var(--t2-rim);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+/* The theme's own palette under the glass shells (desktop / iPhone). */
+html.glass-desktop .t2,
+html.glass-ui .t2 {
+  --t2-ink: var(--g-t1, rgba(255, 255, 255, 0.96));
+  --t2-ink-2: var(--g-t2, rgba(235, 238, 255, 0.72));
+  --t2-ink-3: var(--g-t3, rgba(235, 238, 255, 0.52));
+  --t2-solid: var(--g-solid, #1B1C24);
+  --t2-ring: var(--g-solid, #1d1e29);
+  --t2-base: color-mix(in srgb, var(--g-solid, #1B1C24) 84%, transparent);
+}
+
+/* Light: white frost, darker kind colours that read on white. */
+[data-theme="light"] .t2 {
+  --t2-ink: #14161F;
+  --t2-ink-2: rgba(22, 26, 42, 0.74);
+  --t2-ink-3: rgba(22, 26, 42, 0.5);
+  --t2-hover: rgba(20, 24, 40, 0.06);
+  --t2-ok: #1E9A48;
+  --t2-err: #D6362D;
+  --t2-warn: #B76A00;
+  --t2-info: #3A66EE;
+  --t2-neu: rgba(22, 26, 42, 0.7);
+  --t2-base: rgba(255, 255, 255, 0.84);
+  --t2-solid: #FBFBFC;
+  --t2-ring: #fff;
+  --t2-shadow: 0 14px 36px rgba(20, 30, 70, 0.16), 0 2px 6px rgba(20, 30, 70, 0.08);
+  --t2-rim: linear-gradient(160deg, rgba(255, 255, 255, 1) 0%, rgba(255, 255, 255, 0.4) 30%, rgba(255, 255, 255, 0) 60%);
+  background:
+    linear-gradient(180deg, rgba(var(--t2-brand-rgb), 0.07), rgba(var(--t2-brand-rgb), 0.02)),
+    var(--t2-base);
+  box-shadow: var(--t2-shadow), inset 0 0 0 1px rgba(20, 24, 40, 0.06);
+}
+
+.t2.t2-k-success { --k: var(--t2-ok); }
+.t2.t2-k-error { --k: var(--t2-err); }
+.t2.t2-k-warning { --k: var(--t2-warn); }
+.t2.t2-k-info { --k: var(--t2-info); }
+.t2.t2-k-neutral { --k: var(--t2-neu); }
+.t2.t2-k-presence { --k: var(--t2-ok); }
+
+.t2.is-multi { align-items: flex-start; }
+
+/* ── Leading: icon tile, presence avatar, or the caller's own art ─────── */
+.t2-ic {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  color: var(--k);
+  background: color-mix(in srgb, var(--k) 17%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--k) 30%, transparent);
+}
+.t2-lead {
+  flex: none;
+  min-width: 34px;
+  min-height: 34px;
+  display: grid;
+  place-items: center;
+}
+.t2-av {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  width: 34px;
+  height: 34px;
+}
+.t2-av .status-badge {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 12px;
+  height: 12px;
+  min-width: 12px;
+  min-height: 12px;
+  border-width: 2.5px;
+  border-color: var(--t2-ring);
+}
+
+/* ── Text ─────────────────────────────────────────────────────────────── */
+.t2-txt {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 1px 0;
+}
+.t2-title {
+  font-size: var(--fs-15);
+  font-weight: 600;
+  line-height: 1.36;
+  letter-spacing: -0.005em;
+  color: var(--t2-ink);
+  overflow-wrap: anywhere;
+}
+.t2.is-multi .t2-title { font-weight: 550; }
+.t2.t2-t-presence .t2-title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 650;
+}
+.t2-sub {
+  font-size: var(--fs-13);
+  line-height: 1.4;
+  color: var(--t2-ink-2);
+  overflow-wrap: anywhere;
+}
+.t2-open {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  font: inherit;
+  font-size: var(--fs-15);
+  text-align: left;
+  cursor: pointer;
+  border-radius: 6px;
+}
+.t2-open:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* ── Action + close ───────────────────────────────────────────────────── */
+.t2-act {
+  flex: none;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px 0 10px;
+  border: 0;
+  border-radius: 10px;
+  font: inherit;
+  font-size: var(--fs-13);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  background: var(--t2-brand);
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 4px 12px rgba(var(--t2-brand-rgb), 0.35);
+  transition: filter 0.15s ease, transform 0.15s ease;
+}
+.t2-act:hover { filter: brightness(1.08); }
+.t2-act.is-ghost {
+  background: rgba(var(--t2-brand-rgb), 0.16);
+  color: var(--t2-ink);
+  box-shadow: inset 0 0 0 1px rgba(var(--t2-brand-rgb), 0.32);
+}
+[data-theme="light"] .t2-act.is-ghost { color: var(--t2-brand); }
+.t2-txt .t2-act { align-self: flex-start; margin-top: 8px; }
+.t2-x {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: var(--t2-ink-3);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.t2:hover .t2-x,
+.t2-x:hover { color: var(--t2-ink); }
+.t2-x:hover { background: var(--t2-hover); }
+.t2-act:active,
+.t2-x:active { transform: scale(0.96); }
+.t2-act:focus-visible,
+.t2-x:focus-visible,
+.t2-open:focus-visible,
+.t2-more:focus-visible {
+  outline: 2px solid rgba(var(--t2-brand-rgb), 0.9);
+  outline-offset: 2px;
+}
+
+/* ── Time line + progress ─────────────────────────────────────────────── */
+.t2-time {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--k);
+  opacity: 0.8;
+  transform-origin: left center;
+  z-index: 3;
+  pointer-events: none;
+}
+.t2.t2-k-neutral .t2-time,
+.t2.t2-k-presence .t2-time { background: var(--t2-brand); }
+.t2-prog {
+  display: block;
+  height: 4px;
+  border-radius: 3px;
+  margin-top: 7px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+[data-theme="light"] .t2-prog { background: rgba(20, 24, 40, 0.08); }
+.t2-prog i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #7C97FF, var(--t2-brand));
+  transform-origin: left center;
+  transition: transform 0.3s ease;
+}
+.t2-prog.is-indeterminate i {
+  width: 34%;
+  animation: t2-indeterminate 1.3s ease-in-out infinite;
+}
+@keyframes t2-indeterminate {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
+}
+
+/* ── "+N bildirim daha" ───────────────────────────────────────────────── */
+.t2-more {
+  pointer-events: auto;
+  align-self: flex-end;
+  border: 0;
+  font: inherit;
+  font-size: var(--fs-12);
+  font-weight: 600;
+  padding: 6px 11px;
+  border-radius: 999px;
+  color: rgba(235, 238, 255, 0.72);
+  background: rgba(24, 25, 34, 0.7);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+}
+html.glass-desktop .t2-more,
+html.glass-ui .t2-more {
+  color: var(--g-t2, rgba(235, 238, 255, 0.72));
+  background: color-mix(in srgb, var(--g-solid, #1B1C24) 70%, transparent);
+}
+[data-theme="light"] .t2-more {
+  color: rgba(22, 26, 42, 0.74);
+  background: rgba(255, 255, 255, 0.75);
+  box-shadow: inset 0 0 0 1px rgba(20, 24, 40, 0.08);
+}
+.t2-more:hover { color: var(--g-t1, #fff); }
+[data-theme="light"] .t2-more:hover { color: #14161F; }
+
+/* ── Opaque where blur is off or missing ──────────────────────────────── */
+html.a11y-solid .t2,
+html.gd-lite .t2,
+html.glass-lite .t2 {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--t2-solid);
+}
+html.a11y-solid .t2::before,
+html.gd-lite .t2::before { display: none; }
+html.a11y-solid .t2-more,
+html.gd-lite .t2-more,
+html.glass-lite .t2-more {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--t2-solid, #1B1C24);
+}
+[data-theme="light"].a11y-solid .t2-more,
+[data-theme="light"].gd-lite .t2-more { background: #FBFBFC; }
+@media (prefers-reduced-transparency: reduce) {
+  .t2 {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--t2-solid);
+  }
+  .t2-more { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .t2 { background: var(--t2-solid); }
+}
+html.a11y-contrast .t2 { box-shadow: var(--t2-shadow), inset 0 0 0 1.5px var(--t2-ink-3); }
+
+/* ── Phones: full width under the Dynamic Island and the top buttons ──── */
+@media (max-width: 600px) {
+  .t2-stack,
+  html.native-app .t2-stack,
+  body.electron-app .t2-stack {
+    top: calc(env(safe-area-inset-top, 0px) + 64px);
+    left: calc(env(safe-area-inset-left, 0px) + 10px);
+    right: calc(env(safe-area-inset-right, 0px) + 10px);
+    width: auto;
+    align-items: stretch;
+    max-height: calc(100vh - env(safe-area-inset-top, 0px) - 140px);
+  }
+  .t2 {
+    border-radius: 22px;
+    padding: 12px 10px 14px 12px;
+    touch-action: pan-x;
+  }
+  /* 44 pt hit areas on touch, the drawn button stays the draft size. */
+  .t2-x { position: relative; }
+  .t2-x::after,
+  .t2-act::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
+  }
+  .t2-act { position: relative; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t2-act,
+  .t2-x,
+  .t2-prog i { transition: none; }
+  .t2-act:active,
+  .t2-x:active { transform: none; }
+  .t2-prog.is-indeterminate i { animation: none; transform: none; width: 100%; opacity: 0.45; }
+}
+html.reduce-motion .t2-act,
+html.reduce-motion .t2-x,
+html.reduce-motion .t2-prog i { transition: none; }
+html.reduce-motion .t2-act:active,
+html.reduce-motion .t2-x:active { transform: none; }
+html.reduce-motion .t2-prog.is-indeterminate i { animation: none; transform: none; width: 100%; opacity: 0.45; }

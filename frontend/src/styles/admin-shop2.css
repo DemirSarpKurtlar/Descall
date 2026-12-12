@@ -8,8 +8,7 @@
 
 .as2,
 .as2-scrim,
-.as2-pop,
-.as2-toast {
+.as2-pop {
   --as2-t1: var(--adm-t1, rgba(255, 255, 255, 0.95));
   --as2-t2: rgba(235, 238, 255, 0.76);
   --as2-t3: rgba(235, 238, 255, 0.55);
@@ -29,8 +28,8 @@
   font-size: var(--fs-13);
 }
 .as2 { display: flex; flex-direction: column; gap: 12px; min-width: 0; position: relative; }
-:where(.as2, .as2-scrim, .as2-pop, .as2-toast) .tnum { font-variant-numeric: tabular-nums; }
-:where(.as2, .as2-scrim, .as2-pop, .as2-toast) button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; text-align: inherit; }
+:where(.as2, .as2-scrim, .as2-pop) .tnum { font-variant-numeric: tabular-nums; }
+:where(.as2, .as2-scrim, .as2-pop) button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; text-align: inherit; }
 :where(.as2, .as2-scrim, .as2-pop) button:disabled { cursor: default; }
 :where(.as2, .as2-scrim, .as2-pop) input,
 :where(.as2, .as2-scrim, .as2-pop) select { font: inherit; color: inherit; }
@@ -503,13 +502,6 @@ button.as2-lg.is-off { opacity: 0.42; }
 .as2-pop-empty { margin: 0; padding: 10px; font-size: var(--fs-12); color: var(--as2-t3); }
 
 /* ── toast ── */
-.as2-toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 100020; display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 16px; border-radius: 14px; background: #20212e; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.1); font-size: var(--fs-13); font-weight: 600; animation: as2-pop 0.18s ease-out; max-width: min(620px, calc(100vw - 32px)); overflow: hidden; }
-.as2-toast.is-err { box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(var(--as2-red), 0.45); color: #ffb3b5; }
-.as2-toast.is-warn { box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(var(--as2-amber), 0.45); }
-.as2-toast-undo { height: 28px; padding: 0 12px; border-radius: 9px; background: rgba(var(--as2-brand), 0.25) !important; color: #dbe2ff; font-weight: 700; font-size: var(--fs-12); }
-.as2-toast-x { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; color: var(--as2-t3); }
-.as2-toast-bar { position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; background: #6d8cff; transform-origin: left; animation: as2-bar linear forwards; }
-@keyframes as2-bar { to { transform: scaleX(0); } }
 
 /* ── dialogs and drawers (opaque) ── */
 .as2-scrim { position: fixed; inset: 0; z-index: 100010; display: flex; padding: 16px; overflow-y: auto; overscroll-behavior: contain; background: rgba(6, 7, 12, 0.62); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); animation: as2-fade 0.18s ease-out; }
@@ -965,7 +957,7 @@ button.as2-lg.is-off { opacity: 0.42; }
 
 /* ── reduced motion / transparency ── */
 @media (prefers-reduced-motion: reduce) {
-  .as2 *, .as2-scrim *, .as2-scrim, .as2-pop, .as2-toast { animation: none !important; transition: none !important; }
+  .as2 *, .as2-scrim *, .as2-scrim, .as2-pop { animation: none !important; transition: none !important; }
 }
 html.a11y-solid .as2-scrim, html.gd-lite .as2-scrim { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(6, 7, 12, 0.86); }
 @media (prefers-reduced-transparency: reduce) {

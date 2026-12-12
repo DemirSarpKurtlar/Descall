@@ -15,7 +15,8 @@ const settings = readFileSync(pathJoin(root, "../servers/ServerSettingsModal.jsx
 const invite = readFileSync(pathJoin(root, "../servers/ServerInviteModal.jsx"), "utf8");
 const moderation = readFileSync(pathJoin(root, "../servers/ServerModerationModal.jsx"), "utf8");
 const community = readFileSync(pathJoin(root, "../servers/ServerCommunityModal.jsx"), "utf8");
-const rules = readFileSync(pathJoin(root, "../servers/ServerRulesModal.jsx"), "utf8");
+const rules = readFileSync(pathJoin(root, "../servers/rules/RulesCard.jsx"), "utf8");
+const rulesDesk = readFileSync(pathJoin(root, "../servers/rules/RulesSettings.jsx"), "utf8");
 const joinModal = readFileSync(pathJoin(root, "../servers/JoinServerModal.jsx"), "utf8");
 const channelPerms = readFileSync(pathJoin(root, "../servers/ChannelPermissionsModal.jsx"), "utf8");
 const members = readFileSync(pathJoin(root, "../servers/ServerMembersPanel.jsx"), "utf8");
@@ -54,7 +55,6 @@ for (const [name, src] of [
   ["ServerInviteModal", invite],
   ["ServerModerationModal", moderation],
   ["ServerCommunityModal", community],
-  ["ServerRulesModal", rules],
   ["JoinServerModal", joinModal],
   ["ChannelPermissionsModal", channelPerms],
   ["Modal", modal],
@@ -66,6 +66,8 @@ for (const [name, src] of [
   assert(src.includes("document.body"), name + " must portal to document.body");
 }
 
+// Rules screening (draft A): the card and the settings desk render through OverlayPortal.
+assert(rules.includes("<OverlayPortal>") && rulesDesk.includes("<OverlayPortal>"), "RulesCard / RulesSettingsDesk must use OverlayPortal");
 assert(members.includes("createPortal("), "ServerMembersPanel nick overlay must portal");
 assert(serversSidebar.includes("return createPortal("), "ServersSidebar inline overlays must portal");
 assert(activity.includes("activity-modal-backdrop"), "ActivityView status modal present");

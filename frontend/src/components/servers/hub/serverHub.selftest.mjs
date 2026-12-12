@@ -228,7 +228,9 @@ const has = (html, ...needles) => { const h = unent(html); for (const x of needl
 const R = (name, props) => { const before = reactErrors.length; const html = M.render(name, props); assert.equal(reactErrors.length, before, `React error while rendering ${name}`); return html; };
 
 const routes = [
-  [{ id: "root" }, ["Oyun Gecesi", "Genel bakış", "Kanallar", "Roller", "Sunucudan ayrıl", "Sunucuyu sil"]],
+  // Server menu v2 (draft A): the sheet keeps the short list, administration is under Ayarlar (st).
+  [{ id: "root" }, ["Oyun Gecesi", "Davet et", "Bildirimler", "Ayarlar", "Okundu olarak işaretle", "Kanal oluştur", "Kategori oluştur", "Klasöre taşı", "Sunucudan ayrıl"]],
+  [{ id: "st" }, ["Sunucu Ayarları", "Genel Bakış", "Roller", "Kanallar", "Topluluk Genel Bakışı", "Kurallar", "Üyeler", "Davetler", "Denetim Kaydı", "Yasaklar", "Sahipliği devret", "Sunucuyu sil"]],
   [{ id: "ov" }, ["Genel bakış"]],
   [{ id: "ch" }, ["Kanal oluştur", "Kategori oluştur", "# genel", "# klipler"]],
   [{ id: "chCreate" }, ["Kanal türü", "Metin", "Duyuru", "Ses"]],
@@ -267,6 +269,7 @@ t("hub respects permissions: a plain member sees no admin rows", () => {
   const html = R("ServerHub", { server: sv, mode: "phone", initial: [{ id: "root" }], onClose() {}, deps });
   has(html, "Sunucudan ayrıl");
   assert.ok(!html.includes("Sunucuyu sil"), "non-owner must not see delete");
+  assert.ok(!html.includes("smv2-sheet-settings"), "a member who manages nothing gets no Ayarlar button");
   assert.ok(!html.includes("Denetim kaydı"), "no audit log without VIEW_AUDIT_LOG");
 });
 t("create / join / rules / leave / delete / owner-leave sheets", () => {
@@ -287,7 +290,9 @@ t("long-press menus (23, 24) and the voice member menu (14)", () => {
   // Dec 2026: same items as the desktop right-click menu (lib/serverContextMenu.js), per THIS server's permissions.
   const sm = R("ServerLongPressMenu", { rect, server: server(), unread: 3, online: 23, folders: [{ id: "f1", name: "Okul & Hobi" }], onClose() {}, on: {} });
   has(sm, "Okundu olarak işaretle", "Sunucuyu sessize al", "Bildirim ayarları", "Tüm mesajlar", "Davet et", "Sunucu ayarları", "Kanal oluştur",
-    "Kategori oluştur", "Sunucu profilim", "Klasöre taşı", "Sunucu ID&#x27;sini kopyala".replace("&#x27;", "'"), "Sunucudan ayrıl", "Sunucuyu sil");
+    "Kategori oluştur", "Sunucu profilim", "Klasöre taşı", "Sunucu ID&#x27;sini kopyala".replace("&#x27;", "'"), "Sunucudan ayrıl");
+  // Server menu v2: delete lives in Server Settings, never in the menu.
+  assert.ok(!unent(sm).includes("Sunucuyu sil"), "the server menu has no delete row");
   const smMember = unent(R("ServerLongPressMenu", { rect, server: server({ isOwner: false, myPermissions: { flags: { VIEW_CHANNEL: true } } }), unread: 0, online: null, folders: [], onClose() {}, on: {} }));
   has(smMember, "Okundu olarak işaretle", "Klasöre taşı", "Sunucu ID'sini kopyala", "Sunucudan ayrıl");
   for (const gone of ["Davet et", "Sunucu ayarları", "Kanal oluştur", "Sunucu profilim", "Sunucuyu sil"]) assert.ok(!smMember.includes(gone), `member menu must not offer "${gone}"`);

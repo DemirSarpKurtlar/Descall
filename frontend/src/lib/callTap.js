@@ -80,6 +80,8 @@ export function notificationTapAction({ actionId = "", data = {}, ios = false } 
   if (id === "decline" || id === "DECLINE") return "decline";
   // Growth 3B people buttons (Katıl / Sessiz katıl / Yanıtla / Gel): App.jsx routes them.
   if (/^rg_[a-z]{2,12}$/.test(id)) return id;
+  // Server event reminder buttons (Kanala git / Etkinliği aç / Bu kez sustur): ServerEventsHost.
+  if (/^sev_[a-z]{2,8}$/.test(id)) return id;
   if (callTapKind(data)) return CALL_TAP_ACTION;
   return ios ? "open" : str(data.action) || "open";
 }

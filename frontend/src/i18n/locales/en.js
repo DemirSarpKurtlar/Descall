@@ -22,11 +22,17 @@ import { DIR_EN } from "./dir.en.js";
 import { PUBPAGE_EN } from "./pubpage.en.js";
 import { ONB_EN } from "./onb.en.js";
 import { FW_EN } from "./fw.en.js";
+import { ISV_EN } from "./isv.en.js";
 import { BCEL_EN } from "./bcel.en.js";
 import { SXP_EN } from "./sxp.en.js";
 import { ADMN_EN } from "./admn.en.js";
 import { TYA_EN } from "./tya.en.js";
 import { MEDIA_SAFETY_EN } from "./mediaSafety.en.js";
+import { TOAST2_EN } from "./toast2.en.js";
+import { SMV2_EN } from "./smv2.en.js";
+import { SEV_EN } from "./sev.en.js";
+import { RSC_EN } from "./rsc.en.js";
+import { MTR_EN } from "./mtr.en.js";
 import { DMS_EN } from "./dms.en.js";
 import { DMSX_EN } from "./dmsx.en.js";
 import { BHUNT_EN } from "./bhunt.en.js";
@@ -132,11 +138,17 @@ export const nested = {
   pubpage: PUBPAGE_EN,
   onb: ONB_EN,
   fw: FW_EN,
+  isv: ISV_EN,
   bcel: BCEL_EN,
   sxp: SXP_EN,
   admn: ADMN_EN,
   tya: TYA_EN,
   media: MEDIA_SAFETY_EN,
+  toast2: TOAST2_EN,
+  smv2: SMV2_EN,
+  sev: SEV_EN,
+  rsc: RSC_EN,
+  mtr: MTR_EN,
   dms: DMS_EN,
   dmsx: DMSX_EN,
   bhunt: BHUNT_EN,

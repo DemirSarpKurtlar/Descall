@@ -108,7 +108,8 @@ function draftOfRole(role, editableKeys) {
   };
 }
 
-export default function ServerRolesModal({ server, onClose, onRolesChanged }) {
+/** `embedded` (server menu v2): the Roller page of the Server Settings desk (no scrim, no close). */
+export default function ServerRolesModal({ server, onClose, onRolesChanged, embedded = false }) {
   const t = useT();
   const [roles, setRoles] = useState(server?.roles || []);
   const [editableKeys, setEditableKeys] = useState(Object.keys(PERM_LABELS));
@@ -121,7 +122,7 @@ export default function ServerRolesModal({ server, onClose, onRolesChanged }) {
   const [dragRoleId, setDragRoleId] = useState(null);
   const [dragOverRoleId, setDragOverRoleId] = useState(null);
   const [loading, setLoading] = useState(true);
-  useEscapeClose(onClose, { enabled: !busy });
+  useEscapeClose(onClose, { enabled: !embedded && !busy });
 
   const { customRoles, everyoneRole } = useMemo(() => {
     const sorted = [...roles].sort((a, b) => (b.position || 0) - (a.position || 0));
@@ -360,17 +361,10 @@ export default function ServerRolesModal({ server, onClose, onRolesChanged }) {
 
   if (typeof document === "undefined") return null;
 
-  return createPortal(
-    <motion.div
-      className="server-modal-overlay"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      onClick={onClose}
-    >
+  const card = (
       <motion.div
-        className={`server-modal server-roles-modal${tab === "members" ? " is-members" : ""}`}
-        initial={{ scale: 0.94, opacity: 0 }}
+        className={`server-modal server-roles-modal${tab === "members" ? " is-members" : ""}${embedded ? " is-embedded" : ""}`}
+        initial={embedded ? false : { scale: 0.94, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.94, opacity: 0 }}
         onClick={(e) => e.stopPropagation()}
@@ -382,9 +376,11 @@ export default function ServerRolesModal({ server, onClose, onRolesChanged }) {
               {t("Create roles, set permissions, and assign them to members.")}
             </p>
           </div>
+          {embedded ? null : (
           <button type="button" className="icon-btn" onClick={onClose} title={t("Close")} aria-label={t("Close")}>
             <X size={18} />
           </button>
+          )}
         </div>
 
         <div className="server-roles-tabs" role="tablist">
@@ -600,9 +596,11 @@ export default function ServerRolesModal({ server, onClose, onRolesChanged }) {
                         {t("Delete role")}
                       </button>
                     )}
+                    {embedded ? null : (
                     <button type="button" className="server-ghost-btn" onClick={onClose} disabled={busy}>
                       {t("Cancel")}
                     </button>
+                    )}
                     <button type="button" className="server-primary-btn" onClick={saveDraft} disabled={busy || !selectedEditable}>
                       {busy ? t("Please wait...") : draft.isNew ? t("Create") : t("Save")}
                     </button>
@@ -629,6 +627,19 @@ export default function ServerRolesModal({ server, onClose, onRolesChanged }) {
           />
         )}
       </motion.div>
+  );
+
+  if (embedded) return card;
+
+  return createPortal(
+    <motion.div
+      className="server-modal-overlay"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      onClick={onClose}
+    >
+      {card}
     </motion.div>,
     document.body
   );

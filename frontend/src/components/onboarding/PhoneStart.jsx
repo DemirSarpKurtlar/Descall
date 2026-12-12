@@ -8,7 +8,6 @@
 import { useState } from "react";
 import { useT } from "../../context/LocaleContext";
 import { useOnboarding } from "./OnboardingContext";
-import { Toasts } from "./parts";
 import { FwCheck, FwCoin, HourChips, LinkBox, LiveLine, ShareTiles, stepSubtitle, Tanidiklar } from "./FirstWeekParts";
 import { nowStep, planCounts, rowReward, visibleSteps } from "../../lib/firstWeek";
 import { ChevronRight, MessageCircle, UserPlus } from "../ui/Icon.jsx";
@@ -106,7 +105,6 @@ export default function PhoneStart({ withTitle = true }) {
       {current ? <NowCard item={current} /> : null}
       {voice && current?.id !== "voice" && !voice.done ? <VoiceRow item={voice} /> : null}
       <Tanidiklar phone />
-      <Toasts toasts={o.toasts} />
     </div>
   );
 }

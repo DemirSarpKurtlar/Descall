@@ -44,7 +44,10 @@ const hub = (f) => read(join("hub", f));
 assert.match(hub("pagesHub.jsx"), /<div className="n">\{serverDisplayName\(server\)\}<\/div>/, "hub header name is localized");
 assert.equal(/\{server\?\.name\}<\/div>/.test(hub("menus.jsx")), false, "hub long-press menu title is localized");
 const sheets = hub("sheets.jsx");
-for (const key of ["welcomeTo", "leaveTitle", "ownerSheetTitle"]) {
+// The rules gate is the shared rules card (rules screening draft A), named from serverDisplayName.
+assert.match(sheets, /<RulesCard\b/, "hub rules gate renders the shared rules card");
+assert.match(readFileSync(join(here, "rules", "RulesCard.jsx"), "utf8"), /const name = serverDisplayName\(server\)/, "rules card title shows the localized name");
+for (const key of ["leaveTitle", "ownerSheetTitle"]) {
   assert.match(sheets, new RegExp(`f\\("${key}", \\{ server: serverDisplayName\\(server\\)`), `hub ${key} shows the localized name`);
 }
 assert.match(sheets, /confirmNameMatches\(name, server\?\.name\)/, "hub delete confirm still matches the original name");

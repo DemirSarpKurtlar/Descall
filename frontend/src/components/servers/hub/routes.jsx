@@ -1,5 +1,5 @@
 /* Route registry for the server hub: page component, nav title, iPhone medium height, iPad size. */
-import { HubSide, RootPage, SearchPage } from "./pagesHub";
+import { HubSide, RootPage, SearchPage, SettingsListPage } from "./pagesHub";
 import { TextPage, PickPage } from "./hubCore";
 import { OverviewPage, CommunityPage, RulesPage, NotificationsPage, FolderPage, PublicPageRoute } from "./pagesGeneral";
 import {
@@ -28,6 +28,7 @@ const memberTitle = (id, ctx) => {
 export const ROUTES = {
   root: { Page: RootPage, title: "" },
   search: { Page: SearchPage, title: (r, c) => c.s.qSearch },
+  st: { Page: SettingsListPage, title: (r, c) => c.t("smv2.title") },
   ov: { Page: OverviewPage, title: (r, c) => c.s.rOverview },
   ch: { Page: ChannelsPage, title: (r, c) => c.s.rChannels },
   chCreate: { Page: ChannelCreatePage, title: (r, c) => c.s.createChannel },

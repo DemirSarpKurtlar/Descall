@@ -15,6 +15,7 @@ import { hapticError, hapticWarning } from "../lib/fluid/haptics";
 import { resolveMessageDeleted, resolveMessageDeleteFailedForScope } from "../lib/messageDeleteFeedback";
 import { resolveMessageEdited, resolveMessageEditFailed } from "../lib/messageEditFeedback";
 import { mergeIncomingChatMessage, shouldAcceptLiveMessage } from "../lib/liveMessageMerge";
+import { RULES_ACCEPTED_EVENT, RULES_REQUIRED_EVENT, acceptedPatch, mergeRulesUpdate } from "../lib/rulesScreening";
 import { invalidateChannelPerms, forgetChannelPerms, isTextLikeChannel } from "../lib/channelPermissions";
 
 const SERVER_EVENTS = [
@@ -42,6 +43,8 @@ const SERVER_EVENTS = [
   "server:deleted",
   "server:updated",
   "server:member:timeout",
+  "server:rules:accepted",
+  "server:rules:member",
   "server:ownership:received",
 ];
 
@@ -473,8 +476,8 @@ export function bindServerSocketHandlers(socket, ctx) {
       const wait = Math.max(1, Math.ceil(Number(retryAfterSeconds) || 1));
       toast(tRuntime("msg5.roles.everyoneCooldown", { wait }), "warning");
     } else if (code === "RULES_REQUIRED") {
-      toast(message || tRuntime("core.server.rulesRequired"), "warning");
-      window.dispatchEvent(new CustomEvent("descall:server-rules-required"));
+      // Rules screening (draft A): the rules card opens; the lock bar already says why.
+      window.dispatchEvent(new CustomEvent(RULES_REQUIRED_EVENT, { detail: { channelId: channelId || null } }));
     } else if (message) {
       toast(message, "error");
     }
@@ -788,14 +791,20 @@ export function bindServerSocketHandlers(socket, ctx) {
   };
 
   // Server settings changed (name, icon, banner, ...): merge the public fields.
-  const handleServerUpdated = ({ serverId, server, sensitiveChange, ownerChanged } = {}) => {
+  const handleServerUpdated = ({ serverId, server, sensitiveChange, ownerChanged, rulesReaccept } = {}) => {
     if (!serverId || !server || typeof server !== "object") return;
-    const { isOwner: _o, myPermissions: _p, ...pub } = server;
+    // Per-member fields never come from the room payload.
+    const { isOwner: _o, myPermissions: _p, rulesPending: _rp, rulesAcceptedAt: _ra, rulesAcceptedVersion: _rv, ...pub } = server;
     // O3: ownership moved; isOwner is per viewer, so derive it here (the crown,
     // danger zone and leave sheet follow at once; roles-changed refreshes perms).
     const meId = ownerChanged ? myIdRef.current || getUser()?.id : null;
     const ownerPatch = ownerChanged && meId ? { isOwner: String(ownerChanged.toUserId) === String(meId) } : {};
-    const merge = (s) => (s && String(s.id) === String(serverId) ? { ...s, ...pub, ...ownerPatch, id: s.id } : s);
+    const merge = (s) => {
+      if (!s || String(s.id) !== String(serverId)) return s;
+      const next = { ...s, ...pub, ...ownerPatch, id: s.id };
+      // "Everyone accepts again": every member who is not exempt waits again.
+      return rulesReaccept ? mergeRulesUpdate(next, pub, { reaccept: true }) : next;
+    };
     setMyServers((prev) => prev.map(merge));
     setActiveServer((prev) => merge(prev));
     if (sensitiveChange) {
@@ -829,7 +838,31 @@ export function bindServerSocketHandlers(socket, ctx) {
     }
   };
 
+  // Rules screening: this account accepted on another tab / device (unlock here too).
+  const handleRulesAccepted = ({ serverId, acceptedAt, version } = {}) => {
+    if (!serverId) return;
+    const patch = (s) => (s && String(s.id) === String(serverId) ? acceptedPatch(s, { rulesAcceptedAt: acceptedAt, rulesAcceptedVersion: version }) : s);
+    setMyServers((prev) => prev.map(patch));
+    setActiveServer((prev) => patch(prev));
+    try {
+      window.dispatchEvent(new CustomEvent(RULES_ACCEPTED_EVENT, { detail: { serverId: String(serverId), remote: true } }));
+    } catch {
+      /* ignore */
+    }
+  };
+  // Someone accepted (sent only to members who may see the acceptance list).
+  const handleRulesMember = (payload = {}) => {
+    if (!payload?.serverId) return;
+    try {
+      window.dispatchEvent(new CustomEvent("descall:server-rules-member", { detail: payload }));
+    } catch {
+      /* ignore */
+    }
+  };
+
   const handlers = {
+    "server:rules:accepted": handleRulesAccepted,
+    "server:rules:member": handleRulesMember,
     "server:ownership:received": handleOwnershipReceived,
     "server:channel:message:ack": handleChannelMessageAck,
     "server:channel:message": handleChannelMessage,

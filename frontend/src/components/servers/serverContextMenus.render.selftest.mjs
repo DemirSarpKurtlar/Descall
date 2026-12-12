@@ -22,6 +22,7 @@ import { LocaleProvider } from ${J("context/LocaleContext.jsx")};
 export { translate, loadI18nCatalogs } from ${J("i18n/index.js")};
 import * as menus from ${J("components/servers/ServerContextMenus.jsx")};
 export const menuAnchorOf = menus.menuAnchorOf;
+export const headerAnchor = menus.headerMenuAnchor;
 export function render(name, props) {
   return renderToString(h(LocaleProvider, null, h(menus[name], props)));
 }
@@ -72,14 +73,16 @@ const on = {};
 const owner = { id: "s1", name: "Oyun Gecesi", isOwner: true, memberCount: 128, notificationLevel: "mentions", channels: [], myPermissions: null };
 let html = R("ServerRowContextMenu", { menu: { server: owner, x: 100, y: 100 }, title: "Oyun Gecesi", folders: [{ id: "f1", name: "Okul" }], unread: 0, onClose() {}, on });
 let r = rows(html);
+// Server menu v2 (draft A): same items / order as the header menu; delete lives in Server Settings.
 assert.deepEqual(r.map((x) => x.label), [
-  "Okundu olarak işaretle", "Sunucuyu sessize al", "Bildirim ayarları", "Davet et", "Sunucu ayarları", "Kanal oluştur", "Kategori oluştur",
-  "Sunucu profilim", "Klasöre taşı", "Sunucu ID'sini kopyala", "Sunucudan ayrıl", "Sunucuyu sil",
+  "Davet et", "Sunucu ayarları", "Kanal oluştur", "Kategori oluştur", "Etkinlik oluştur", "Bildirim ayarları", "Sunucuyu sessize al",
+  "Sunucu profilim", "Klasöre taşı", "Okundu olarak işaretle", "Sunucu ID'sini kopyala", "Sunucudan ayrıl",
 ]);
 assert.ok(html.includes('role="menu"') && html.includes("Oyun Gecesi") && html.includes("128 üye"), "header: name + member count");
 assert.ok(r.every((x) => /class="ctxm-ic"[^>]*><svg/.test(x.body)), "every row has an icon");
-assert.ok(r.at(-1).cls.includes("is-danger") && r.at(-2).cls.includes("is-danger"), "leave / delete are red");
-assert.ok(r[0].cls.includes("is-disabled"), "nothing unread → mark as read disabled");
+assert.ok(r.at(-1).cls.includes("is-danger") && !r.at(-2).cls.includes("is-danger"), "leave is the one red row, last");
+assert.ok(r[0].cls.includes("is-accent"), "Kişi davet et in the brand colour");
+assert.ok(r.find((x) => x.id === "markRead").cls.includes("is-disabled"), "nothing unread → mark as read disabled");
 assert.match(r.find((x) => x.id === "notifications").body, /Sadece @bahsetmeler/, "notification row shows the current level");
 assert.match(r.find((x) => x.id === "mute").attrs, /aria-haspopup="menu"/);
 assert.match(r.find((x) => x.id === "nickname").body, /Takma ad/);
@@ -88,8 +91,15 @@ assert.equal((html.match(/class="ctxm-sep"/g) || []).length, 3, "four sections")
 // A plain member of another server: only its own permissions count.
 const member = { id: "s2", name: "Kulüp", memberCount: 9, channels: [{ id: "c1", type: "text" }], myPermissions: { flags: { CREATE_INSTANT_INVITE: true } } };
 r = rows(R("ServerRowContextMenu", { menu: { server: member, x: 10, y: 10 }, title: "Kulüp", folders: [], unread: 4, onClose() {}, on }));
-assert.deepEqual(r.map((x) => x.id), ["markRead", "mute", "notifications", "invite", "moveToFolder", "copyId", "leave"]);
-assert.ok(!r[0].cls.includes("is-disabled"));
+assert.deepEqual(r.map((x) => x.id), ["invite", "notifications", "mute", "moveToFolder", "markRead", "copyId", "leave"]);
+assert.ok(!r.find((x) => x.id === "markRead").cls.includes("is-disabled"));
+
+// Header menu (server menu v2): the same rows, no header block, hung under the server name.
+html = R("ServerHeaderMenu", { server: owner, anchorRect: { left: 72, top: 40, bottom: 88, width: 240 }, folders: [{ id: "f1", name: "Okul" }], unread: 0, onClose() {}, on });
+const hr = rows(html);
+assert.deepEqual(hr.map((x) => x.id), ["invite", "settings", "createChannel", "createCategory", "createEvent", "notifications", "mute", "nickname", "moveToFolder", "markRead", "copyId", "leave"]);
+assert.ok(html.includes("smv2-menu") && !html.includes("ctxm-head"), "narrow Discord-style menu without the row header");
+assert.deepEqual(M.headerAnchor({ left: 72, top: 40, bottom: 88, width: 240 }), { x: 80, y: 92, rect: { left: 80, top: 40, bottom: 92 }, keyboard: false });
 
 // Folder + category menus in the same style.
 r = rows(R("FolderContextMenu", { menu: { folder: { id: "f1", name: "Okul" }, x: 1, y: 1 }, collapsed: false, count: 2, anyUnread: true, allMuted: false, onClose() {}, on }));

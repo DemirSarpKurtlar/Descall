@@ -533,7 +533,7 @@ button.sdk-alert:hover { filter: brightness(1.08); }
 }
 @keyframes sdk-slide { from { transform: translateX(40px); opacity: 0.4; } }
 @media (prefers-reduced-motion: reduce) {
-  .sdk-drawer, .sdk-drawer-scrim, .sdk-bulkbar, .sdk-toast { animation: none; }
+  .sdk-drawer, .sdk-drawer-scrim, .sdk-bulkbar { animation: none; }
 }
 .sdk-dr-head { display: flex; align-items: center; gap: 16px; padding: 22px 26px 12px; }
 .sdk-dr-new { width: 58px; height: 58px; display: grid; place-items: center; border-radius: 14px; color: #fff; background: linear-gradient(145deg, #6d8cff, #4a5fd6); flex: none; }
@@ -790,29 +790,6 @@ button.sdk-alert:hover { filter: brightness(1.08); }
 .sdk-hbar { height: 10px; border-radius: 99px; background: rgba(255, 255, 255, 0.07); overflow: hidden; }
 .sdk-hbar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #587af5, #8a6cff); }
 
-/* toast */
-.sdk-toast {
-  position: fixed;
-  left: 50%;
-  bottom: 28px;
-  z-index: 100020;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  max-width: min(640px, calc(100vw - 32px));
-  padding: 10px 10px 10px 18px;
-  border-radius: 15px;
-  font-size: var(--fs-15);
-  color: var(--sdk-t1);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02)), #1d1f2c;
-  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.1);
-  animation: sdk-toast 0.22s cubic-bezier(0.2, 0.9, 0.3, 1);
-}
-.sdk-toast.is-bad { box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5), inset 0 0 0 1.5px rgba(var(--sdk-red), 0.5); }
-.sdk-toast button { height: 34px; padding: 0 12px; border: 0; border-radius: 10px; font: inherit; font-size: var(--fs-13); font-weight: 700; color: #a9bcff; background: rgba(var(--sdk-brand), 0.18); cursor: pointer; }
-.sdk-toast .sdk-toast-x { width: 34px; padding: 0; display: grid; place-items: center; color: var(--sdk-t2); background: transparent; }
-@keyframes sdk-toast { from { opacity: 0; transform: translate(-50%, 10px); } }
 
 /* ── Responsive (container) ── */
 @container sdk (max-width: 1380px) {

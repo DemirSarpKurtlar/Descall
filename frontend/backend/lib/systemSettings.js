@@ -66,6 +66,8 @@ const DEFAULT_SYSTEM_CONFIG = {
   themeForce: null,
   maintenanceMode: false,
   chatFrozen: false,
+  translateEnabled: true,
+  translateDailyChars: 2_000_000,
   slowModeSeconds: 0,
   registrationEnabled: true,
   dmEnabled: true,
@@ -193,6 +195,9 @@ function pickConfig(input) {
   }
   if (input.maintenanceMode !== undefined) out.maintenanceMode = Boolean(input.maintenanceMode);
   if (input.chatFrozen !== undefined) out.chatFrozen = Boolean(input.chatFrozen);
+  // Message translation (draft A): admin kill switch + global daily character budget.
+  if (input.translateEnabled !== undefined) out.translateEnabled = input.translateEnabled !== false;
+  if (input.translateDailyChars !== undefined) out.translateDailyChars = clampInt(input.translateDailyChars, 2_000_000, 0, 100_000_000);
   if (input.slowModeSeconds !== undefined) out.slowModeSeconds = clampInt(input.slowModeSeconds, 0, 0, 3600);
   if (input.registrationEnabled !== undefined) out.registrationEnabled = input.registrationEnabled !== false;
   if (input.dmEnabled !== undefined) out.dmEnabled = input.dmEnabled !== false;

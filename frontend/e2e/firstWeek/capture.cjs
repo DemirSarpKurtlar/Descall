@@ -270,7 +270,7 @@ async function main() {
       await page.waitForTimeout(300);
       assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'https://descall.com/d/deniz-k7m2');
       assert.ok(log.events.some((e) => e.event === 'onboarding_team_shared' && e.props?.channel === 'copy') || log.events.some((e) => JSON.stringify(e).includes('"copy"')), JSON.stringify(log.events));
-      assert.ok(has(await page.locator('.onb-toasts, .onb-toast').first().innerText(), 'kopyaland'));
+      assert.ok(has(await page.locator('.t2-stack').first().innerText(), 'kopyaland'));
     });
     await check('desktop: WhatsApp share opens wa.me with the link', async () => {
       await page.locator('[data-step="team"] .fw-s').nth(0).click();
@@ -337,11 +337,11 @@ async function main() {
     await check('desktop: live team and plan events show toasts', async () => {
       await page.evaluate(() => window.__fwFire('onboarding:team', { kind: 'joined', who: { id: 'x', username: 'ece', displayName: 'Ece' } }));
       await page.waitForTimeout(300);
-      const toasts = await page.locator('.onb-toasts').innerText();
+      const toasts = await page.locator('.t2-stack').innerText();
       assert.ok(has(toasts, 'Ece'), toasts);
       await page.evaluate(() => window.__fwFire('onboarding:plan', { from: { id: 'm', username: 'mert', displayName: 'Mert' }, plan: { hour: 22, startsAt: new Date().toISOString() } }));
       await page.waitForTimeout(300);
-      assert.ok(has(await page.locator('.onb-toasts').innerText(), '22:00'));
+      assert.ok(has(await page.locator('.t2-stack').innerText(), '22:00'));
       await shot(page, 'desktop-dark-toasts', { clip: await page.locator('.h-desk').boundingBox() });
     });
     await check('desktop: no page errors', async () => assert.deepEqual(errors, []));

@@ -709,6 +709,8 @@ export const API_TR = {
   "You have no free voucher for this item.": "Bu ürün için ücretsiz kuponun yok.",
   "You must accept the server rules before joining voice.": "Sese katılmadan önce sunucu kurallarını kabul etmelisin.",
   "You must accept the server rules before sending messages.": "Mesaj göndermeden önce sunucu kurallarını kabul etmelisin.",
+  "You must accept the server rules first.": "Önce sunucu kurallarını kabul etmelisin.",
+  "The server rules changed. Read them again.": "Sunucu kuralları değişti. Kuralları yeniden oku.",
   "You must accept the Terms of Service and Privacy Policy to register.": "Kayıt olmak için Hizmet Şartları'nı ve Gizlilik Politikası'nı kabul etmelisin.",
   "You must be at least 13 years old to use Descall.": "Descall'u kullanmak için en az 13 yaşında olmalısın.",
   "You need a higher role to create roles.": "Rol oluşturmak için daha yüksek bir rolün olmalı.",
@@ -1200,4 +1202,11 @@ export const API_TR = {
   "The file is no longer stored.": "Dosya artık saklanmıyor.",
   "This item was already decided.": "Bu öğe için zaten karar verildi.",
   "Desktop session handle was not resolved.": "Masaüstü oturumu doğrulanamadı.",
+  "This message cannot be translated.": "Bu mesaj çevrilemez.",
+  "Too many translations. Wait a moment and try again.": "Çok fazla çeviri. Biraz bekle ve tekrar dene.",
+  "Translation is turned off right now.": "Çeviri şu an kapalı.",
+  "Translation is paused for today.": "Çeviri bugünlük duraklatıldı.",
+  "Could not translate this message.": "Bu mesaj çevrilemedi.",
+  // İlgi alanı sunucuları (lib/interestServers)
+  "Interest servers are not available yet.": "İlgi alanı önerileri henüz kullanılamıyor.",
 };

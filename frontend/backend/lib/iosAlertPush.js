@@ -46,6 +46,9 @@ const MESSAGE_CATEGORY = "MESSAGE";
 // Katıl / Sessiz katıl / Yanıtla buttons (AppDelegate registers the PEOPLE category).
 const PEOPLE_CATEGORY = Object.freeze({ "friend-voice": "PEOPLE", "friend-call": "PEOPLE_CALL", "streak-nudge": "PEOPLE_NUDGE" });
 const PEOPLE_TYPES = new Set(Object.keys(PEOPLE_CATEGORY));
+// Plain (not rich) pushes with buttons: server event reminders get Kanala git / Bu kez sustur
+// (AppDelegate registers SERVER_EVENT, the app handles sev_* through descall:notification-click).
+const ACTION_CATEGORY = Object.freeze({ "server-event": "SERVER_EVENT" });
 const MAX_TITLE = 80;
 const MAX_BODY = 180;
 const MAX_PREVIEW = 140;
@@ -132,7 +135,7 @@ function buildApnsBody(payload = {}) {
   else if (rich) {
     aps.category = PEOPLE_CATEGORY[String(rest.type || "")] || MESSAGE_CATEGORY;
     aps["mutable-content"] = 1;
-  }
+  } else if (ACTION_CATEGORY[String(rest.type || "")]) aps.category = ACTION_CATEGORY[String(rest.type || "")];
   const data = stringifyData(rest);
   data.title = title;
   data.body = body;
@@ -378,6 +381,29 @@ function describeEvent(event = {}, lang = "tr") {
         channelId: event.channelId || null,
         deepLink: clip(event.deepLink, 200) || null,
         rgKind: event.rgKind || null,
+      },
+    };
+  }
+  // Server events (lib/serverEvents/notify.js): text ready per language (event.texts),
+  // one card per event (collapse), buttons from the SERVER_EVENT category.
+  if (type === "server-event") {
+    const pre = (event.texts && (event.texts[s.lang] || event.texts.en || event.texts.tr)) || {};
+    return {
+      ...base,
+      threadId: event.serverId ? `server-${event.serverId}`.slice(0, 64) : "server-event",
+      priority: 10,
+      expiresInSec: 3600,
+      collapseId: clip(event.collapse, 64) || "",
+      title: clip(pre.title, MAX_TITLE) || "Descall",
+      body: clip(pre.body, MAX_BODY),
+      data: {
+        type: "server-event",
+        serverId: event.serverId || null,
+        channelId: event.channelId || null,
+        eventId: event.eventId || null,
+        sevKind: event.sevKind || null,
+        occurrenceStart: event.occurrenceStart || null,
+        deepLink: clip(event.deepLink, 200) || null,
       },
     };
   }

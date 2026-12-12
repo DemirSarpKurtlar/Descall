@@ -232,7 +232,9 @@ async function main() {
       // 4. audit log
       await page.keyboard.press('Escape').catch(() => {});
       await page.locator('.g-server-menu-btn').first().click();
-      await page.locator('.server-dropdown .server-dropdown-item').filter({ hasText: /denetim/i }).first().click({ timeout: 5000 });
+      // Server menu v2: the audit log lives in Server Settings (left menu, Moderasyon group).
+      await page.locator('.smv2-menu [data-ctxm-id="settings"]').first().click({ timeout: 5000 });
+      await page.locator('.smv2-desk [data-smv2-page="au"]').first().click({ timeout: 5000 });
       const rows = page.locator('.server-audit-row');
       await rows.first().waitFor({ timeout: 10000 }).catch(() => {});
       const texts = (await rows.allInnerTexts()).map((x) => x.replace(/\s+/g, ' '));

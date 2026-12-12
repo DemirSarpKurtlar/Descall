@@ -28,7 +28,9 @@ import { isDesktopShell } from "../../lib/desktopShell";
 import { trLocativeTime } from "../../lib/trSuffix";
 import { copyText as copyTextToClipboard } from "../../lib/copyText";
 import { useT, useLocale } from "../../context/LocaleContext";
+import { showOnbToast } from "./parts";
 import { useMobile } from "../../hooks/useMobile";
+import PersonalizeHost from "./personalize/PersonalizeHost";
 
 const OnboardingContext = createContext(null);
 const DirectoryDiscoverModal = lazy(() => import("../servers/DirectoryDiscoverModal"));
@@ -135,7 +137,6 @@ export function OnboardingProvider({
   const [send, setSend] = useState({ phase: "idle" }); // idle | joining | sending | sent | error | undone
   const [track, setTrack] = useState(null);
   const [now, setNow] = useState(Date.now());
-  const [toasts, setToasts] = useState([]);
   const [joinedIds, setJoinedIds] = useState(() => new Set());
   const [friendReq, setFriendReq] = useState({});
   const [discoverOpen, setDiscoverOpen] = useState(false);
@@ -143,11 +144,10 @@ export function OnboardingProvider({
   const sendRef = useRef(send);
   sendRef.current = send;
 
-  const pushToast = useCallback((toast) => {
-    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    setToasts((list) => [...list.slice(-2), { id, ...toast }]);
-    setTimeout(() => setToasts((list) => list.filter((x) => x.id !== id)), toast.ms || 4200);
-  }, []);
+  // Shared toast stack (draft A "Cam kart"); parts.jsx showOnbToast picks icon and copy.
+  const tRef = useRef(t);
+  tRef.current = t;
+  const pushToast = useCallback((toast) => showOnbToast(tRef.current, toast), []);
 
   // ---- state
   // `load` must keep one identity per account: App passes a new onRefreshServers on every
@@ -799,7 +799,6 @@ export function OnboardingProvider({
       addFriend,
       friendReq,
       greet,
-      toasts,
       pushToast,
       event: api.event,
       openChannel: onOpenChannel,
@@ -831,7 +830,7 @@ export function OnboardingProvider({
     [
       data, status, interests, chooseInterest, load, previewTarget, preview, previewState, previewChannel, openPreview, closePreview,
       draft, editDraft, draftEdited, send, track, undoSecondsLeft, join, undo, dismissSend, setHidden, addFriend, friendReq, greet,
-      toasts, pushToast, api, onOpenChannel, onOpenDm, onLeaveServer, me, myName, isMobile,
+      pushToast, api, onOpenChannel, onOpenDm, onLeaveServer, me, myName, isMobile,
       locale, platform, plan, pair, pairName, qr, busy, shareTeam, setPlanHour, toggleRemind, createTeamGroup, copyTeamGroupLink,
       callPair, addKnown, openAddFriend, openDownload, onOpenHome,
     ]
@@ -840,6 +839,16 @@ export function OnboardingProvider({
   return (
     <OnboardingContext.Provider value={value}>
       {children}
+      <PersonalizeHost
+        meId={meId}
+        inWindow={status === "ready" && Boolean(data?.inWindow)}
+        isMobile={isMobile}
+        onJoined={() => {
+          onRefreshServers?.();
+          void load({ quiet: true });
+        }}
+        onHome={onOpenHome}
+      />
       {discoverOpen ? (
         <Suspense fallback={null}>
           <DirectoryDiscoverModal

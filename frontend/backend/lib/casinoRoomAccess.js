@@ -70,11 +70,8 @@ function defaultDeps() {
       try {
         access = await assertTextChannelAccess(userId, channelId, Permissions.SEND_MESSAGES);
       } catch (err) {
-        return { ok: false, timedOut: err?.code === "TIMED_OUT" };
-      }
-      const { needsRulesAcceptance } = require("./serverRulesGate");
-      if (await needsRulesAcceptance(supabase, access.channel.server_id, userId, { isOwner: access.resolved?.isOwner })) {
-        return { ok: false };
+        // Rules acceptance is checked inside assertTextChannelAccess (SEND_MESSAGES).
+        return { ok: false, timedOut: err?.code === "TIMED_OUT", rulesRequired: err?.code === "RULES_REQUIRED" };
       }
       return { ok: true, serverId: access.channel.server_id };
     },

@@ -667,15 +667,14 @@ function registerServerVoiceHandlers(io, socket) {
       }
 
       if (
-        await needsRulesAcceptance(supabase, channel.server_id, myId, {
-          isOwner: resolved?.isOwner,
-        })
+        await needsRulesAcceptance(supabase, channel.server_id, myId, { resolved })
       ) {
         if ((socket.data.voiceJoinEpoch || 0) !== epoch) return;
         socket.emit("server:voice:error", {
           phase: "join",
           channelId,
           message: "You must accept the server rules before joining voice.",
+          messageKey: "rsc.err.required",
           code: "RULES_REQUIRED",
         });
         return;

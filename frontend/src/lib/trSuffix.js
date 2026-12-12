@@ -110,4 +110,23 @@ export function trLocative(name) {
   return `${printed}'${HARD.includes(last) ? "t" : "d"}${a}`;
 }
 
+/**
+ * Suffixes for a common noun written as one word (no apostrophe), such as a language name:
+ * "Rusça" -> "Rusçadan", "Türkçe" -> "Türkçeden" (ablative), "Türkçe" -> "Türkçeye" (dative).
+ */
+export function trAblativeWord(word) {
+  const { printed, sound } = soundOf(word);
+  if (!printed) return "";
+  const v = lastVowel(sound);
+  const a = v && BACK.includes(v) ? "a" : "e";
+  return `${printed}${HARD.includes(sound.slice(-1)) ? "t" : "d"}${a}n`;
+}
+export function trDativeWord(word) {
+  const { printed, sound } = soundOf(word);
+  if (!printed) return "";
+  const v = lastVowel(sound);
+  const a = v && BACK.includes(v) ? "a" : "e";
+  return `${printed}${VOWELS.includes(sound.slice(-1)) ? "y" : ""}${a}`;
+}
+
 export const __test = { soundOf, lastVowel, FRONT };

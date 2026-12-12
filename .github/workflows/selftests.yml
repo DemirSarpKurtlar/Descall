@@ -144,6 +144,12 @@ jobs:
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/typing-strip
         run: node e2e/typingStrip.e2e.cjs --dist=dist-e2e
+      - name: Message translation in place e2e (toolbar, right-click, long press, settings; desktop dark + light, iPhone)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/message-translate
+        run: node e2e/messageTranslate.e2e.cjs --dist=dist-e2e
       - name: Voice message record, preview, send e2e (desktop + iPhone, dark + light)
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
@@ -162,6 +168,24 @@ jobs:
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/server-emoji
         run: node e2e/serverEmoji.e2e.cjs --dist=dist-e2e
+      - name: Server menu v2 e2e (draft A header menu, notifications submenu, Server Settings desk, right-click parity; desktop dark + light, iPhone)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/server-menu-v2
+        run: node e2e/serverMenuV2.e2e.cjs --dist=dist-e2e
+      - name: Server events e2e (draft A entry row + live card, list, detail, 3-step create, reminder card; desktop dark + light, iPhone)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/server-events
+        run: node e2e/serverEvents.e2e.cjs --dist=dist-e2e --out=${{ runner.temp }}/e2e-msg-shots/server-events
+      - name: Server rules screening e2e (draft A card, lock bar, accept, owner settings, badge geometry; desktop dark + light, iPhone)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/rules-screening
+        run: node e2e/rulesScreening.e2e.cjs --dist=dist-e2e
       - name: Server and voice polish e2e (LIVE pill, role counts, kick reason, audit labels, iPhone voice room)
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
@@ -174,6 +198,12 @@ jobs:
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/public-page
         run: node e2e/publicPage/capture.cjs --dist=${{ runner.temp }}/public-page-dist
+      - name: Interest servers personalize flow e2e (desktop + iPhone, dark + light)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/interest-servers
+        run: node e2e/interestServers/capture.cjs --dist=${{ runner.temp }}/interest-servers-dist
       - name: Settings profile card e2e (desktop + iPhone, dark + light)
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
@@ -400,6 +430,9 @@ jobs:
           node src/lib/desktopTray.selftest.mjs
           node electron/overlayHtml.selftest.mjs
           node backend/test/serverVoiceEnforce.integration.test.cjs
+          node backend/lib/rulesScreening/model.selftest.cjs
+          node backend/test/rulesScreening.integration.test.cjs
+          node src/lib/rulesScreening.selftest.mjs
           node src/lib/updateTiming.selftest.mjs
           node electron/updateDeferral.selftest.mjs
           node electron/fullscreenProbe.selftest.mjs
@@ -493,6 +526,9 @@ jobs:
           node src/lib/messageSearch.selftest.mjs
           node backend/lib/messageSearch.selftest.cjs
           node backend/test/messageSearch.integration.test.cjs
+          node src/lib/messageTranslate.selftest.mjs
+          node backend/lib/messageTranslate/model.selftest.cjs
+          node backend/test/messageTranslate.integration.test.cjs
           node backend/lib/emailTemplates.selftest.cjs
           node src/lib/profileColors.selftest.mjs
           node src/lib/hoverProfile.selftest.mjs
@@ -556,7 +592,7 @@ jobs:
           node src/components/admin/adminTabs.selftest.mjs
           node src/components/admin/adminNav.selftest.mjs
           node src/components/admin/adminOverviewModel.selftest.mjs
-          node src/styles/presenceToast.selftest.mjs
+          node src/lib/toastModel.selftest.mjs
           node src/styles/updateToast.selftest.mjs
           node src/components/layout/newCreate.selftest.mjs
           node src/lib/feedbackForm.selftest.mjs
@@ -588,6 +624,12 @@ jobs:
           done
       - name: Server voice channel render selftest
         run: node src/components/servers/ServerVoicePanel.render.selftest.mjs
+      - name: Server menu v2 selftests (need react / esbuild)
+        run: |
+          node src/lib/serverContextMenu.selftest.mjs
+          node src/lib/serverSettingsNav.selftest.mjs
+          node src/components/servers/serverContextMenus.render.selftest.mjs
+          node src/components/servers/hub/serverHub.selftest.mjs
       - name: Native iOS call logic selftest (Swift, Foundation only)
         run: |
           set -euo pipefail

@@ -183,6 +183,8 @@ export const SVH_TR = {
   p_KICK_MEMBERS: "Üyeleri at",
   p_BAN_MEMBERS: "Üyeleri yasakla",
   p_MODERATE_MEMBERS: "Üyelere zaman aşımı uygula",
+  p_CREATE_EVENTS: "Etkinlik oluştur",
+  p_MANAGE_EVENTS: "Etkinlikleri yönet",
   p_CHANGE_NICKNAME: "Kendi takma adını değiştir",
   p_MANAGE_NICKNAMES: "Takma adları yönet",
   p_VIEW_AUDIT_LOG: "Denetim kaydını gör",

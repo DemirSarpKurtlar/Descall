@@ -403,12 +403,31 @@ export function setServerFolder(serverId, folderId) {
   });
 }
 
-/** Accept community rules / onboarding screen. */
-export function acceptServerRules(serverId) {
+/**
+ * Accept the server rules (rules screening). `version` = the rulesVersion the member read;
+ * a newer one answers 409 RULES_CHANGED with the current rules (err.body).
+ */
+export function acceptServerRules(serverId, version) {
   return serversRequest(`/api/servers/${serverId}/accept-rules`, {
     method: "POST",
-    body: {},
+    body: version === undefined || version === null ? {} : { version },
   });
+}
+
+/** Rules + switch: { ready, rules, rulesText, screening, version, updatedAt, reacceptCount? }. */
+export function getServerRules(serverId) {
+  return serversRequest(`/api/servers/${serverId}/rules`);
+}
+
+/** Save rules / switch (MANAGE_GUILD). body: { rules?, screening?, reaccept? }. */
+export function saveServerRules(serverId, body) {
+  return serversRequest(`/api/servers/${serverId}/rules`, { method: "PUT", body });
+}
+
+/** Who accepted (MANAGE_GUILD or KICK_MEMBERS): { counts, items, nextCursor, ready }. */
+export function getRulesAcceptance(serverId, { status = "pending", cursor = 0 } = {}) {
+  const q = new URLSearchParams({ status, cursor: String(cursor || 0) });
+  return serversRequest(`/api/servers/${serverId}/rules/acceptance?${q}`);
 }
 
 /** Server emoji: { ready, emojis, limits } (members; uploader only for managers). */

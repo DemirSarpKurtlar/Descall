@@ -30,7 +30,8 @@ const AGE_OPTIONS = [
 /**
  * Create / copy / revoke invites + optional public listing toggle (owner).
  */
-export default function ServerInviteModal({ server, onClose, onServerUpdated }) {
+/** `embedded` (server menu v2): the Davetler page of the Server Settings desk (no scrim, no close). */
+export default function ServerInviteModal({ server, onClose, onServerUpdated, embedded = false }) {
   const t = useT();
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
@@ -42,7 +43,7 @@ export default function ServerInviteModal({ server, onClose, onServerUpdated }) 
   const [latestUrl, setLatestUrl] = useState("");
   const [copied, setCopied] = useState(false);
   const [isPublic, setIsPublic] = useState(Boolean(server?.isPublic));
-  useEscapeClose(onClose);
+  useEscapeClose(onClose, { enabled: !embedded });
 
   const canInvite = Boolean(
     server?.isOwner ||
@@ -154,17 +155,10 @@ export default function ServerInviteModal({ server, onClose, onServerUpdated }) 
 
   if (typeof document === "undefined") return null;
 
-  return createPortal(
-    <motion.div
-      className="server-modal-overlay"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      onClick={onClose}
-    >
+  const card = (
       <motion.div
-        className="server-modal server-invite-modal"
-        initial={{ scale: 0.94, opacity: 0 }}
+        className={`server-modal server-invite-modal${embedded ? " is-embedded" : ""}`}
+        initial={embedded ? false : { scale: 0.94, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.94, opacity: 0 }}
         onClick={(e) => e.stopPropagation()}
@@ -283,12 +277,27 @@ export default function ServerInviteModal({ server, onClose, onServerUpdated }) 
           </div>
         )}
 
+        {embedded ? null : (
         <div className="server-modal-actions">
           <button type="button" className="server-ghost-btn" onClick={onClose}>
             {t("Close")}
           </button>
         </div>
+        )}
       </motion.div>
+  );
+
+  if (embedded) return card;
+
+  return createPortal(
+    <motion.div
+      className="server-modal-overlay"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      onClick={onClose}
+    >
+      {card}
     </motion.div>,
     document.body
   );

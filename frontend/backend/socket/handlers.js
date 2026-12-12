@@ -1576,11 +1576,7 @@ function registerSocketHandlers(io) {
         // request opened an empty conversation. dm:history / dm:fetch, previews and unread
         // counts are friends only, so nothing shows before the accept; a decline or a
         // block deletes these rows (dropPendingRequestMessages).
-        const { data: requestRow, error: requestRowError } = await supabase
-          .from("dm_messages")
-          .insert(dmRow)
-          .select("id, created_at")
-          .single();
+        const { data: requestRow, error: requestRowError } = await require("../lib/messageTranslate/lang").insertMessage(supabase, "dm_messages", dmRow);
         if (requestRowError || !requestRow) {
           console.warn("[DM request] message not stored:", requestRowError?.message || "No row returned");
         }
@@ -1615,11 +1611,8 @@ function registerSocketHandlers(io) {
       socket.data.activeDmPeer = toUserId;
       await ensureCosmeticsCached([myId]).catch(() => {});
       const sender = messageSender(myId, me.username, me.avatar_url || socket.user?.avatar_url);
-      const { data: row, error: persistError } = await supabase
-        .from("dm_messages")
-        .insert(dmRow)
-        .select("id, created_at")
-        .single();
+      // `lang` for the translate button (lib/messageTranslate/lang.js; works before its migration).
+      const { data: row, error: persistError } = await require("../lib/messageTranslate/lang").insertMessage(supabase, "dm_messages", dmRow);
       if (persistError || !row) {
         console.error("[DM] Database insert failed:", persistError?.message || "No row returned");
         return emitDmError({
@@ -2485,6 +2478,8 @@ function registerSocketHandlers(io) {
           // No socket.join here: a reaction never grants live-room membership
           // (K1, 2026-10-18). Only server:channel:join / rejoin do, after VIEW_CHANNEL.
         } catch (err) {
+          // Rules screening: the client opens the rules card (code RULES_REQUIRED).
+          if (err?.code === "RULES_REQUIRED") return reply({ ok: false, error: "rules_required", code: "RULES_REQUIRED", errorKey: "rsc.err.required" });
           return refuse("rejected");
         }
       } else {
@@ -2588,9 +2583,11 @@ function registerSocketHandlers(io) {
           const { Permissions, hasPermission } = require("../lib/serverPermissions");
           // Removing your own reaction needs no ADD_REACTIONS and works while timed out
           // (server audit MSG-15 / SK-11); you must still see and read the channel.
-          const { permissions } = await assertTextChannelAccess(myId, conversationId, Permissions.VIEW_CHANNEL);
+          // A member who has not accepted the rules yet cannot react, nor take one back.
+          const { permissions } = await assertTextChannelAccess(myId, conversationId, Permissions.VIEW_CHANNEL, { rulesGate: true });
           if (!hasPermission(permissions, Permissions.READ_MESSAGE_HISTORY)) return refuse("rejected");
-        } catch {
+        } catch (err) {
+          if (err?.code === "RULES_REQUIRED") return reply({ ok: false, error: "rules_required", code: "RULES_REQUIRED", errorKey: "rsc.err.required" });
           return refuse("rejected");
         }
       } else if (conversationType === "group") {
