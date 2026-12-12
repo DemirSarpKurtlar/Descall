@@ -1590,19 +1590,16 @@ function registerServerChannelHandlers(io, socket) {
         if (!hasPermission(channelBits, Permissions.READ_MESSAGE_HISTORY)) replyTo = null;
         const replyMeta = forwardedReplyMeta(forwarded) || await resolveServerReplyMeta(replyTo, channelId);
 
-        const { data: row, error } = await supabase
-          .from("server_messages")
-          .insert({
-            server_id: channel.server_id,
-            channel_id: channelId,
-            sender_id: myId,
-            content: trimmedContent,
-            media_url: mediaUrl || null,
-            media_type: isVoice ? "voice" : mediaType || null,
-            reply_to: replyMeta,
-          })
-          .select("id, created_at")
-          .single();
+        // `lang` for the translate button (lib/messageTranslate/lang.js; works before its migration).
+        const { data: row, error } = await require("../lib/messageTranslate/lang").insertMessage(supabase, "server_messages", {
+          server_id: channel.server_id,
+          channel_id: channelId,
+          sender_id: myId,
+          content: trimmedContent,
+          media_url: mediaUrl || null,
+          media_type: isVoice ? "voice" : mediaType || null,
+          reply_to: replyMeta,
+        });
 
         if (error) {
           console.error("[ServerChannel] DB insert error:", error.message);

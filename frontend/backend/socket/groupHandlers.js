@@ -434,14 +434,12 @@ function registerGroupHandlers(io, socket, state) {
       media_type: isVoice ? "voice" : (mediaType || null),
       message_type: "text",
     };
-    let { data: row, error } = await supabase
-      .from("group_messages")
-      .insert(replyMeta ? { ...baseRow, reply_to: replyMeta } : baseRow)
-      .select("id, created_at")
-      .single();
+    // `lang` for the translate button (lib/messageTranslate/lang.js; works before its migration).
+    const { insertMessage } = require("../lib/messageTranslate/lang");
+    let { data: row, error } = await insertMessage(supabase, "group_messages", replyMeta ? { ...baseRow, reply_to: replyMeta } : baseRow);
     if (error && replyMeta && isMissingColumn(error, "reply_to")) {
       // group_messages.reply_to not migrated yet (20261108): send without it, the live echo still carries it.
-      ({ data: row, error } = await supabase.from("group_messages").insert(baseRow).select("id, created_at").single());
+      ({ data: row, error } = await insertMessage(supabase, "group_messages", baseRow));
     }
 
     if (error) {

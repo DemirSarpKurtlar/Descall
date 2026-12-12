@@ -611,6 +611,8 @@ if (process.env.NODE_ENV !== "test") require("./lib/serverEvents/notify").startR
 require("./lib/signupStats").startRetention();
 // 3.7.32: expired / used-up server invites are pruned on a schedule (soft expire).
 require("./lib/serverInviteCleanup").startInviteCleanup(supabase);
+// Message translations older than 30 days (leader, every 6 h; idle while the table is missing).
+require("./lib/messageTranslate").startSweeper();
 app.use("/api/special-badges", require("./routes/specialBadges"));
 // 3.0.0 (A4): iOS notification quick reply / reactions / read (scoped notify token).
 app.use("/api/messages", require("./routes/notifyActions"));
@@ -624,6 +626,8 @@ app.use("/api/native", require("./routes/native"));
 app.use("/dm", dmPrefsRoutes);
 app.use("/api/reports", reportsRoutes);
 app.use("/api/search", require("./routes/search"));
+// Message translation (draft A "Yerinde çeviri"): ids in, the server reads + translates (lib/messageTranslate).
+app.use("/api/translate", require("./routes/translate"));
 // Messaging phase 4: link previews, fetched here with SSRF protection (lib/linkPreview.js).
 app.use("/api/link-preview", require("./routes/linkPreview"));
 // Messaging phase 4: "Görüldü" read receipts (privacy switch + group read state).

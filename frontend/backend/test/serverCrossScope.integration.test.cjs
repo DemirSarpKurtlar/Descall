@@ -123,6 +123,12 @@ const express = require("express");
 const { signToken } = require("../config/jwt");
 const serversRouter = require("../routes/servers");
 const reactionsRouter = require("../routes/reactions");
+const translateRouter = require("../routes/translate");
+// Message translation: a stub provider that counts calls (no network).
+let translateCalls = 0;
+require("../lib/messageTranslate/provider").__setClientForTests({
+  messages: { create: async () => { translateCalls += 1; return { content: [{ type: "text", text: JSON.stringify({ source_language: "en", translation: "x" }) }] }; } },
+});
 const { resolveChannelPermissions } = require("../lib/serverPermissions");
 
 const rows = (t) => fake._tables[t]?.rows || [];
@@ -150,6 +156,7 @@ async function run() {
   app.set("io", io);
   app.use("/servers", serversRouter);
   app.use("/reactions", reactionsRouter);
+  app.use("/api/translate", translateRouter);
   const server = http.createServer(app);
   await new Promise((r) => server.listen(0, r));
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -405,6 +412,18 @@ async function run() {
       assert.equal((await call("alice", "DELETE", `/servers/srv-B/emojis/${EMOJI_B}`)).status, 403);
       assert.equal((await call("alice", "PATCH", `/servers/srv-B/stickers/${STICKER_B}`, { name: "pwned" })).status, 403);
       assert.ok(rows("server_emojis").some((e) => e.id === EMOJI_B));
+    });
+
+    // ---- Message translation (routes/translate.js): ids only, the history rules decide
+    await check("translate a message of another server's hidden channel → refused, provider never called", async () => {
+      const viaA = await call("alice", "POST", "/api/translate/message", { kind: "server", serverId: "srv-A", channelId: "cB-secret", messageId: MSG_SECRET, target: "tr" });
+      assert.ok([400, 404].includes(viaA.status), `via A (${viaA.status})`);
+      const hidden = await call("alice", "POST", "/api/translate/message", { kind: "server", serverId: "srv-B", channelId: "cB-secret", messageId: MSG_SECRET, target: "tr" });
+      assert.ok([400, 404].includes(hidden.status), `hidden channel (${hidden.status})`);
+      const wrongChannel = await call("alice", "POST", "/api/translate/message", { kind: "server", serverId: "srv-B", channelId: "cB-text", messageId: MSG_SECRET, target: "tr" });
+      assert.ok([400, 404].includes(wrongChannel.status), `message of another channel (${wrongChannel.status})`);
+      assert.ok(!JSON.stringify([viaA.body, hidden.body, wrongChannel.body]).includes("B staff only"));
+      assert.equal(translateCalls, 0);
     });
 
     // ---- Permission resolver

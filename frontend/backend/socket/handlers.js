@@ -1576,11 +1576,7 @@ function registerSocketHandlers(io) {
         // request opened an empty conversation. dm:history / dm:fetch, previews and unread
         // counts are friends only, so nothing shows before the accept; a decline or a
         // block deletes these rows (dropPendingRequestMessages).
-        const { data: requestRow, error: requestRowError } = await supabase
-          .from("dm_messages")
-          .insert(dmRow)
-          .select("id, created_at")
-          .single();
+        const { data: requestRow, error: requestRowError } = await require("../lib/messageTranslate/lang").insertMessage(supabase, "dm_messages", dmRow);
         if (requestRowError || !requestRow) {
           console.warn("[DM request] message not stored:", requestRowError?.message || "No row returned");
         }
@@ -1615,11 +1611,8 @@ function registerSocketHandlers(io) {
       socket.data.activeDmPeer = toUserId;
       await ensureCosmeticsCached([myId]).catch(() => {});
       const sender = messageSender(myId, me.username, me.avatar_url || socket.user?.avatar_url);
-      const { data: row, error: persistError } = await supabase
-        .from("dm_messages")
-        .insert(dmRow)
-        .select("id, created_at")
-        .single();
+      // `lang` for the translate button (lib/messageTranslate/lang.js; works before its migration).
+      const { data: row, error: persistError } = await require("../lib/messageTranslate/lang").insertMessage(supabase, "dm_messages", dmRow);
       if (persistError || !row) {
         console.error("[DM] Database insert failed:", persistError?.message || "No row returned");
         return emitDmError({
