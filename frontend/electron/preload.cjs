@@ -181,6 +181,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
     get: () => ipcRenderer.sendSync('secure-token:get'),
     set: (token) => ipcRenderer.sendSync('secure-token:set', token),
     clear: () => ipcRenderer.sendSync('secure-token:clear'),
+    // The server got a handle (main's request hook did not run): true = raw tokens now, reload.
+    reportUnresolved: () => ipcRenderer.sendSync('secure-token:report-unresolved'),
   },
 
   onOverlayAction: (callback) => {

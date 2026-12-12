@@ -32,6 +32,7 @@
  *  setTrayState                      send tray:set-state                tray_set_state
  *  setJumpList / takeJumpListAction  send jumplist:set / invoke take    jumplist_set / jumplist_take
  *  secureToken.get / set / clear     sendSync secure-token:*            boot snapshot + cache / token_set / token_clear
+ *  secureToken.reportUnresolved      sendSync secure-token:report-...   false (no handles here: raw token)
  *  on* listeners                     ipcRenderer.on(channel)            event.listen(same channel name)
  */
 (() => {
@@ -375,6 +376,9 @@
         return true;
       },
       clear: () => { remember(""); fire("token_clear"); premiumSignedOut(); return true; },
+      // Electron's token isolation hands the page an opaque handle (docs/desktop/token-isolation.md);
+      // this shell still answers the raw token, so there is never a handle to report.
+      reportUnresolved: () => false,
     },
     onOverlayAction: (cb) => on("descall:overlay:action", cb),
 

@@ -5,6 +5,7 @@
  */
 import { io } from "socket.io-client";
 import { isDesktopRuntime } from "../../lib/desktopShell.js";
+import { socketHandleOptions } from "../../lib/desktopTokenHandle.js";
 
 export function connectWorld({ url, token, app = "web", path = "/socket.io" } = {}) {
   const socket = io(`${url.replace(/\/$/, "")}/world`, {
@@ -17,6 +18,8 @@ export function connectWorld({ url, token, app = "web", path = "/socket.io" } = 
     reconnectionDelay: 800,
     reconnectionDelayMax: 5000,
     timeout: 15000,
+    // Desktop handle: main signs the handshake (docs/desktop/token-isolation.md).
+    ...socketHandleOptions(token),
   });
 
   function join(kind, id) {

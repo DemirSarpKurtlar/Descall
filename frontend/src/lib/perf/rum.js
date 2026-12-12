@@ -64,7 +64,11 @@ function devBuild() {
 async function token() {
   try {
     const { getToken } = await import("../storage.js");
-    return getToken() || "";
+    const t = getToken() || "";
+    // A desktop token-isolation handle is not a token the server can check in a beacon body
+    // (main signs headers only): desktop beacons go without it, unattributed.
+    const { isTokenHandle } = await import("../desktopTokenHandle.js");
+    return isTokenHandle(t) ? "" : t;
   } catch {
     return "";
   }

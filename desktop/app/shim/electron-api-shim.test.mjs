@@ -243,7 +243,7 @@ assert.equal(mainShim.api.isTauri, true, "isTauri is an extra, non-enumerable fl
   assert.match(updatesRs, /map_err\(\|e\| \("download", e\.to_string\(\)\)\)/);
   assert.match(updatesRs, /Ok\(check_result\(version, ready, v\)\)/);
 }
-const memberCount = Object.keys(electronMain.api).length - 2 + 2 + 3; // -zoom -secureToken objects, +2 zoom, +3 token
+const memberCount = Object.keys(electronMain.api).length - 2 + 2 + 4; // -zoom -secureToken objects, +2 zoom, +4 token
 console.log(`electronAPI members checked: ${memberCount}`);
 
 // 2. Calls -> commands ------------------------------------------------------------------------
@@ -479,6 +479,7 @@ for (const [path, args, cmd, expected] of CASES) {
   assert.equal(s.api.secureToken.get(), "new.tok.en", "and is not cached");
   assert.equal(s.api.secureToken.clear(), true);
   assert.equal(s.api.secureToken.get(), null);
+  assert.equal(s.api.secureToken.reportUnresolved(), false, "Tauri answers the raw token: never a handle to report");
   assert.equal(await s.api.selectDisplaySource("screen:0:0"), false, "no native lane loaded -> false");
   assert.equal(s.invokes.filter((c) => c[0] !== "token_set" && c[0] !== "token_clear").length, 0);
   const noVersion = loadShim({ boot: {} });

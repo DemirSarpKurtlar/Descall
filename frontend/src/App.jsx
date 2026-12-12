@@ -70,6 +70,7 @@ import { PASSKEY_SIGNUP_CANCELLED, passkeySignupCancelledError, settleAbandonedS
 import AppBootSkeleton from "./components/boot/AppBootSkeleton";
 import BootErrorScreen from "./components/boot/BootErrorScreen";
 import { checkBootSession } from "./lib/bootSessionCheck";
+import { isUnresolvedHandleError, reportUnresolvedHandle } from "./lib/desktopTokenHandle.js";
 import { banStateFromError, banStateFromKick, isBanSocketMessage } from "./lib/banState.js";
 import { socketAuthFailureKind, socketAuthFailureKey } from "./lib/socketAuthError.js";
 import { getMyGroups, getGroupMessages } from "./api/groups";
@@ -1717,6 +1718,13 @@ export default function App() {
         commitSessionUser(result.user);
         if (bootStatus) bootStatus.textContent = tRuntime("Welcome back");
       } else if (result.status === "auth") {
+        // Desktop token isolation: the server got the page's handle, i.e. main's request hook
+        // did not run. Main switches to raw tokens (only if the hook never worked this run) and
+        // the page boots again signed in; otherwise this is a normal rejected session.
+        if (isUnresolvedHandleError(result.error) && reportUnresolvedHandle()) {
+          window.location.reload();
+          return;
+        }
         const ban = banStateFromError(result.error);
         if (ban) setBanState(ban);
         clearToken();

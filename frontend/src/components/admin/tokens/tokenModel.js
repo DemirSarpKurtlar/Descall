@@ -7,6 +7,7 @@
  */
 import { CHART } from "../adminPalette.js";
 import { upperForLocale } from "../../../lib/initials.js";
+import { ADMIN_HANDLE_PREFIX } from "../../../lib/desktopTokenHandle.js";
 
 export const STATUSES = Object.freeze(["active", "paused", "expired", "revoked"]);
 export const EXPIRY_OPTIONS = Object.freeze(["1h", "1d", "7d", "30d", "90d", "never"]);
@@ -584,7 +585,10 @@ export const allowIpMode = (token) => ((token?.ipAllowlist || []).length ? "add"
  * a token reduce power (pause, revoke, revoke-all, pause from an alert), so the rest is off.
  */
 export function isTokenSession(sessionToken) {
-  return String(sessionToken || "").startsWith(TOKEN_PREFIX);
+  const s = String(sessionToken || "");
+  // Desktop app: getToken() is an opaque handle (lib/desktopTokenHandle.js); "dsh1a." marks an
+  // admin-token session.
+  return s.startsWith(TOKEN_PREFIX) || s.startsWith(ADMIN_HANDLE_PREFIX);
 }
 
 /* ---------- forms ---------- */

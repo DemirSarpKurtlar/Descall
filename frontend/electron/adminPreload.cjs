@@ -164,12 +164,14 @@ contextBridge.exposeInMainWorld('electronAPI', {
   overlayShow: noop,
   overlayHide: noop,
   overlayUpdate: noop,
-  // The admin pages read the session token (API calls, socket). Same as preload.cjs;
-  // see AGENTS.md "Electron trust boundary" for the planned follow-up.
+  // The admin pages use the session the same way as preload.cjs: get() answers an opaque
+  // handle, main signs their API / socket requests (docs/desktop/token-isolation.md).
   secureToken: {
     get: () => ipcRenderer.sendSync('secure-token:get'),
     set: (token) => ipcRenderer.sendSync('secure-token:set', token),
     clear: () => ipcRenderer.sendSync('secure-token:clear'),
+    // The server got a handle (main's request hook did not run): true = raw tokens now, reload.
+    reportUnresolved: () => ipcRenderer.sendSync('secure-token:report-unresolved'),
   },
 
   onOverlayAction: (callback) => {
