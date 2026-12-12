@@ -58,11 +58,9 @@ function timeoutMs() {
 }
 
 function blockedBody() {
-  return {
-    error: "This file cannot be shared because it breaks the content rules.",
-    errorKey: "media.blocked",
-    code: "MEDIA_BLOCKED",
-  };
+  // English `error` for old clients (api.<locale>.js translates it); new clients read errorKey.
+  const { apiError } = require("../apiError");
+  return apiError("This file cannot be shared because it breaks the content rules.", null, { errorKey: "media.blocked", code: "MEDIA_BLOCKED" });
 }
 
 /** 422 answer for a blocked upload (client: toast `media.blocked`). */

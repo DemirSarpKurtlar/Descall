@@ -8,6 +8,7 @@
  */
 import { apiBase } from "../../lib/nodeRouting";
 import { getToken } from "../../lib/storage";
+import { serverErrorText } from "../../api/httpError";
 
 export function parseTarget(id) {
   const s = String(id || "");
@@ -43,7 +44,7 @@ export async function uploadMedia(file) {
   });
   let data = {};
   try { data = await res.json(); } catch { data = {}; }
-  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+  if (!res.ok) throw new Error(serverErrorText(data) || `HTTP ${res.status}`);
   return data;
 }
 

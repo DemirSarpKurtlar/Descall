@@ -4,7 +4,8 @@
  *
  *   uploadChatFile(file, { base, token, onProgress, signal, filename })
  *     → { url, mediaType, originalName, mimeType, size }
- *     throws an Error with .code: "TOO_LARGE" | "TYPE" | "FAILED" | "ABORTED".
+ *     throws an Error with .code: "TOO_LARGE" | "TYPE" | "BLOCKED" | "FAILED" | "ABORTED".
+ *     BLOCKED = the server's automatic safety check refused the file (422 MEDIA_BLOCKED).
  *   checkChatFile(file) → null or the same codes, before any byte is sent.
  *   uploadErrorKey(code) → the msg5.upload.* key to show.
  */
@@ -22,12 +23,14 @@ export function codeForResponse(status, body) {
   const code = String(body?.code || "");
   if (status === 413 || code === "FILE_TOO_LARGE") return "TOO_LARGE";
   if (status === 415 || code === "FILE_TYPE_NOT_ALLOWED") return "TYPE";
+  if (code === "MEDIA_BLOCKED" || body?.errorKey === "media.blocked") return "BLOCKED";
   return "FAILED";
 }
 
 export function uploadErrorKey(code) {
   if (code === "TOO_LARGE") return "msg5.upload.tooLarge";
   if (code === "TYPE") return "msg5.upload.typeNotAllowed";
+  if (code === "BLOCKED") return "media.blocked";
   return "msg5.upload.failed";
 }
 

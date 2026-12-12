@@ -3,7 +3,32 @@
  * the page. No React, no fetch. Tested by modDesk.selftest.mjs.
  */
 
-export const TABS = Object.freeze(["apply", "active", "history", "filters"]);
+export const TABS = Object.freeze(["apply", "active", "history", "filters", "media"]);
+
+/* ---------- Medya (lib/mediaSafety on the server) ---------- */
+
+export const MEDIA_FILTERS = Object.freeze(["pending", "decided"]);
+export const MEDIA_CATEGORIES = Object.freeze(["sexual_minors", "sexual_explicit", "gore", "self_harm", "hate_symbol", "none"]);
+export const MEDIA_PURPOSES = Object.freeze(["message", "public", "feedback", "avatar", "banner", "server_emoji", "server_sticker", "support"]);
+
+/**
+ * What a Medya card shows: the categories worth naming (>= 10 %, strongest first, "none"
+ * only when nothing else is there) with a whole percentage and a chip tone.
+ */
+export function mediaCardModel(item) {
+  const raw = Array.isArray(item?.categories) ? item.categories : [];
+  const known = raw
+    .filter((c) => MEDIA_CATEGORIES.includes(c?.category))
+    .map((c) => ({ category: c.category, confidence: Math.max(0, Math.min(1, Number(c.confidence) || 0)) }))
+    .sort((a, b) => b.confidence - a.confidence);
+  let cats = known.filter((c) => c.category !== "none" && c.confidence >= 0.1);
+  if (!cats.length) cats = [{ category: item?.verdict && MEDIA_CATEGORIES.includes(item.verdict) ? item.verdict : "none", confidence: known[0]?.confidence || 0 }];
+  const toneOf = (c) => (c.category === "sexual_minors" || c.confidence >= 0.8 ? "red" : c.confidence >= 0.5 ? "gold" : "gray");
+  return {
+    purpose: MEDIA_PURPOSES.includes(item?.purpose) ? item.purpose : "public",
+    categories: cats.slice(0, 3).map((c) => ({ category: c.category, pct: Math.round(c.confidence * 100), tone: toneOf(c) })),
+  };
+}
 
 /** Süre pills of the composer (Draft A order) + "Özel". */
 export const TIMEOUT_PILLS = Object.freeze(["5m", "15m", "30m", "1h", "6h", "12h", "24h", "3d", "7d"]);

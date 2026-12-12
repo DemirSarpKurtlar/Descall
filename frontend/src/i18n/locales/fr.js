@@ -30,6 +30,7 @@ import { BCEL_FR } from "./bcel.fr.js";
 import { SXP_FR } from "./sxp.fr.js";
 import { ADMN_FR } from "./admn.fr.js";
 import { TYA_FR } from "./tya.fr.js";
+import { MEDIA_SAFETY_FR } from "./mediaSafety.fr.js";
 import { DMS_FR } from "./dms.fr.js";
 import { DMSX_FR } from "./dmsx.fr.js";
 import { BHUNT_FR } from "./bhunt.fr.js";
@@ -119,6 +120,7 @@ export const nested = {
   "sxp": SXP_FR,
   "admn": ADMN_FR,
   "tya": TYA_FR,
+  "media": MEDIA_SAFETY_FR,
   "dms": DMS_FR,
   "dmsx": DMSX_FR,
   "bhunt": BHUNT_FR,

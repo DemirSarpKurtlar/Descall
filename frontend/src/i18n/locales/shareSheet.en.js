@@ -59,6 +59,7 @@ export const SHARE_SHEET_EN = {
     }
   },
   "reason": {
+    "media_blocked": "This file cannot be shared because it breaks the content rules",
     "no_permission": "You can't post here",
     "announcement": "You can't post here (moderators only)",
     "timed_out": "You are timed out",

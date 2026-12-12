@@ -398,6 +398,19 @@ html.glass-desktop :is(.mdk, .mdk-queue) :is(button, input, textarea, select, a)
 .mdk-ctx { display: flex; flex-direction: column; gap: 3px; margin: 4px 0 8px; padding: 6px 10px; border-left: 2px solid rgba(255, 255, 255, 0.12); font-size: var(--fs-12); color: rgba(235, 238, 255, 0.55); }
 .mdk-ctx b { color: rgba(235, 238, 255, 0.8); font-weight: 650; }
 .mdk-ctx .is-me { color: #fff; }
+
+/* ── Medya (lib/mediaSafety): blurred previews, the real file only after "Göster" ── */
+.mdk-media.is-urgent { box-shadow: inset 0 0 0 1px rgba(var(--mdk-red), 0.55); }
+.mdk-media-body { display: flex; gap: 12px; align-items: flex-start; margin: 8px 0; }
+.mdk-media-thumb { flex: none; width: 96px; height: 96px; border-radius: 10px; object-fit: cover; background: rgba(255, 255, 255, 0.06); filter: blur(10px) saturate(0.7); transform: scale(1); clip-path: inset(0 round 10px); }
+.mdk-media-thumb.is-empty, .mdk-media-thumb.is-locked { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; filter: none; font-size: var(--fs-11); color: rgba(235, 238, 255, 0.5); text-align: center; padding: 6px; }
+.mdk-media-full { flex: none; max-width: min(320px, 60%); max-height: 260px; border-radius: 10px; background: #000; object-fit: contain; }
+.mdk-media-info { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
+.mdk-media-cats { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 560px) {
+  .mdk-media-body { flex-direction: column; }
+  .mdk-media-full { max-width: 100%; }
+}
 .mdk-ctx span { overflow-wrap: anywhere; }
 .mdk-ctx-note { margin: 0 0 8px; font-size: var(--fs-11); color: var(--mdk-t4); }
 .mdk-mact { display: flex; flex-wrap: wrap; gap: 6px; }

@@ -59,6 +59,7 @@ export const SHARE_SHEET_PT_BR = {
     }
   },
   "reason": {
+    "media_blocked": "Este arquivo não pode ser compartilhado porque viola as regras de conteúdo",
     "no_permission": "Você não pode escrever aqui",
     "announcement": "Só moderadores podem escrever",
     "timed_out": "Você está silenciado",

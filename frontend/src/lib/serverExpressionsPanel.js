@@ -143,6 +143,7 @@ export function chatImageDragData({ serverId, channelId, messageId, url, name = 
 
 /** i18n key for an API error code (sxp.err.*). */
 export function errorKey(code) {
+  if (code === "MEDIA_BLOCKED") return "media.blocked"; // lib/mediaSafety refused the image (422)
   const known = ["slots_full", "name_taken", "invalid_name", "too_large", "bad_type", "bad_image", "too_many_frames", "stickers_locked", "not_ready", "no_image", "not_found", "MISSING_PERMISSION", "TIMED_OUT", "favorites_full", "rate_limited"];
   return `sxp.err.${known.includes(code) ? code : "generic"}`;
 }

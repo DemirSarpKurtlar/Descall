@@ -59,6 +59,7 @@ export const SHARE_SHEET_TR = {
     }
   },
   "reason": {
+    "media_blocked": "Bu dosya içerik kurallarına uymadığı için paylaşılamaz",
     "no_permission": "Yazma iznin yok",
     "announcement": "Yazma iznin yok (yalnızca yöneticiler)",
     "timed_out": "Zaman aşımındasın",

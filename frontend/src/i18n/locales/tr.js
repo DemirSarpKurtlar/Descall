@@ -26,6 +26,7 @@ import { BCEL_TR } from "./bcel.tr.js";
 import { SXP_TR } from "./sxp.tr.js";
 import { ADMN_TR } from "./admn.tr.js";
 import { TYA_TR } from "./tya.tr.js";
+import { MEDIA_SAFETY_TR } from "./mediaSafety.tr.js";
 import { DMS_TR } from "./dms.tr.js";
 import { DMSX_TR } from "./dmsx.tr.js";
 import { BHUNT_TR } from "./bhunt.tr.js";
@@ -146,6 +147,7 @@ export const nested = {
   sxp: SXP_TR,
   admn: ADMN_TR,
   tya: TYA_TR,
+  media: MEDIA_SAFETY_TR,
   dms: DMS_TR,
   dmsx: DMSX_TR,
   bhunt: BHUNT_TR,

@@ -463,4 +463,10 @@ export const API_ES = {
   "Not available with an API token.": "No disponible con un token de API.",
   "This account can't be closed this way.": "Esta cuenta no se puede cerrar de esta forma.",
   "This account already has a way to sign in.": "Esta cuenta ya tiene una forma de iniciar sesión.",
+  // Medya güvenliği (lib/mediaSafety, routes/adminMediaSafety.js)
+  "This file cannot be shared because it breaks the content rules.": "Este archivo no se puede compartir porque incumple las normas de contenido.",
+  "Media safety storage is not ready.": "El almacenamiento de seguridad de archivos aún no está listo.",
+  "Only the owner can open this item.": "Solo el propietario puede abrir este elemento.",
+  "The file is no longer stored.": "El archivo ya no está guardado.",
+  "This item was already decided.": "Este elemento ya se decidió.",
 };

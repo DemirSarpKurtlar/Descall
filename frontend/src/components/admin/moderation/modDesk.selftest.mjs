@@ -250,4 +250,29 @@ t("no emoji, no retired game words, type scale only", () => {
   for (const s of sizes) assert.match(s, /^var\(--fs-(11|12|13|15|17|20|28)\)$/, `font-size ${s}`);
 });
 
+t("Medya queue: tab, card model, every category / purpose has copy", () => {
+  assert.ok(m.TABS.includes("media"));
+  const card = m.mediaCardModel({
+    purpose: "avatar",
+    verdict: "gore",
+    categories: [
+      { category: "none", confidence: 0.3 },
+      { category: "gore", confidence: 0.62 },
+      { category: "self_harm", confidence: 0.05 },
+      { category: "weird", confidence: 1 },
+    ],
+  });
+  assert.deepEqual(card, { purpose: "avatar", categories: [{ category: "gore", pct: 62, tone: "gold" }] });
+  assert.deepEqual(m.mediaCardModel({ purpose: "x", categories: [] }).categories, [{ category: "none", pct: 0, tone: "gray" }]);
+  assert.equal(m.mediaCardModel({ categories: [{ category: "sexual_minors", confidence: 0.3 }] }).categories[0].tone, "red");
+  for (const cat of Object.values(LOCALES)) {
+    for (const c of m.MEDIA_CATEGORIES) assert.ok(cat.media.cat[c], c);
+    for (const p of m.MEDIA_PURPOSES) assert.ok(cat.media.purpose[p], p);
+    for (const f of m.MEDIA_FILTERS) assert.ok(cat.media.f[f] && cat.media.empty[f], f);
+    for (const r of ["approved", "removed", "sanctioned"]) assert.ok(cat.media.status[r], r);
+    for (const d of ["approve", "remove", "sanctioned"]) assert.ok(cat.media.done[d], d);
+    assert.ok(cat.tab.media);
+  }
+});
+
 console.log(`modDesk selftest: ${n} groups passed`);
