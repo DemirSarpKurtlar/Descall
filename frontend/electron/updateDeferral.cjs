@@ -17,6 +17,11 @@
  *   - the update never overlapped a call, and the window has been in the
  *     background for BACKGROUND_SETTLE_MS (12s) — the previous quiet path
  *   - splash/prelaunch (no renderer, so no live call can exist)
+ * While a game or another full-screen app is in front (`gaming`, Dec 2026, owner
+ * report "otomatik güncelleme oyunda da yapıyo") every automatic path waits
+ * except the locked session and the splash: the user is at the keyboard (or on
+ * a controller, which Windows does not count as input), and a restart in the
+ * middle of a match is exactly what the owner asked us never to do.
  * Normal app quit is electron-updater autoInstallOnAppQuit and is not decided here.
  * An explicit "restart now" after the user confirms is the only mid-call install.
  */
@@ -40,6 +45,8 @@ function createDeferralState() {
     systemIdleMs: 0,
     sessionLocked: false,
     prelaunch: false,
+    /** A game or full-screen app is in front (OS full-screen state or a detected game). */
+    gaming: false,
   };
 }
 
@@ -75,6 +82,10 @@ function applyDeferralEvent(state, event, opts = {}) {
 
     case 'user-busy':
       next.userBusy = Boolean(event.busy);
+      break;
+
+    case 'gaming':
+      next.gaming = Boolean(event.busy);
       break;
 
     case 'reset-voice':
@@ -128,16 +139,22 @@ function decideUpdateInstall(state, opts = {}) {
     return { action: 'wait', reason: 'call-grace' };
   }
 
-  if (graceUntil != null && now >= graceUntil) {
-    return { action: 'install', reason: 'call-grace-elapsed' };
-  }
-
   // Splash gate runs before any renderer exists. A stuck busy flag must still
   // block this — prelaunch never sets one, and blocking a real call matters more
   // than the splash. Main only uses this when the busy signals are clear.
   if (state.prelaunch) return { action: 'install', reason: 'prelaunch' };
 
+  // Nobody is watching the screen: safe even with a game left open.
   if (state.sessionLocked) return { action: 'install', reason: 'session-locked' };
+
+  // A game / full-screen app in front: never restart under the player. Idle
+  // time does not count here (a controller is not input to Windows, and a
+  // loading screen or a cutscene is not the user walking away).
+  if (state.gaming) return { action: 'wait', reason: 'gaming' };
+
+  if (graceUntil != null && now >= graceUntil) {
+    return { action: 'install', reason: 'call-grace-elapsed' };
+  }
 
   if (state.systemIdleMs >= idleMs) return { action: 'install', reason: 'system-idle' };
 

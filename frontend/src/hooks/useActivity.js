@@ -190,6 +190,15 @@ function resolveActivity(processList, { PROCESS_DB, PROCESS_BLOCKLIST }, keep = 
   };
 }
 
+let lastGameReport = null;
+/** Tell the desktop shell whether a known game runs (only on change). */
+export function reportGameRunning(running) {
+  const next = Boolean(running);
+  if (next === lastGameReport) return;
+  lastGameReport = next;
+  try { window.electronAPI?.setGameBusy?.(next); } catch { /* older desktop build */ }
+}
+
 function buildDisplayName({ type, name }) {
   if (type === 'game')         return `Playing ${name}`;
   if (type === 'music')        return `Listening to ${name}`;
@@ -341,6 +350,8 @@ export function useActivity({ socket, me, friends = [] }) {
     if (manualRef.current) return;  // manual override takes precedence
     // Nothing would be shown: do not spawn the process scanner at all.
     if (!settings.show_game_activity && !settings.show_app_activity && !settings.show_browser) {
+      // No scan: the main process still asks Windows whether a full-screen game is in front.
+      reportGameRunning(false);
       setDetectedActivity(null);
       setRunningApps([]);
       const closed = closeActivityScan(scanStateRef.current, Date.now());
@@ -370,8 +381,12 @@ export function useActivity({ socket, me, friends = [] }) {
     // what was shared before is cleared.
     const detected = resolveActivity(processList, db, (e) => activityShareable({ appName: e.name, appType: e.type }, settings));
     const found = detected || resolveActivity(processList, db);
-    setRunningApps(resolveRunning(processList, db));
+    const running = resolveRunning(processList, db);
+    setRunningApps(running);
     setDetectedActivity(found);
+    // A game is open: the desktop app holds automatic update restarts (main updateDeferral).
+    // Any known game counts, also one the privacy settings keep from friends.
+    reportGameRunning(running.some((r) => r.type === 'game'));
 
     const step = stepActivityScan(scanStateRef.current, {
       appName: detected?.appName ?? null,

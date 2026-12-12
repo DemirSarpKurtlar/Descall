@@ -84,6 +84,7 @@ fn read_signals<R: Runtime>(app: &AppHandle<R>) -> deferral::Readings {
         session_locked: crate::platform::session_locked(),
         // Folded in under the lock (fold_signals), from the gate kept in Inner.
         prelaunch: false,
+        gaming: shell(app).game_busy.load(Ordering::Acquire) || crate::platform::fullscreen_app_in_front(),
     }
 }
 

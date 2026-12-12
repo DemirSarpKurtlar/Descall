@@ -9,6 +9,10 @@
 //!   BACKGROUND_SETTLE_MS (12 s);
 //! - prelaunch (no page yet, so no call can exist).
 //!
+//! While a game or another full-screen app is in front (`gaming`: Windows full-screen state
+//! or a game found by the page's activity scan; Dec 2026, owner report "otomatik güncelleme
+//! oyunda da yapıyo") every automatic path waits except the locked session and prelaunch.
+//!
 //! An explicit "restart now" after the user confirmed is the only mid-call install.
 
 use serde::Serialize;
@@ -56,6 +60,8 @@ pub struct State {
     pub system_idle_ms: u64,
     pub session_locked: bool,
     pub prelaunch: bool,
+    /// A game or full-screen app is in front (no automatic restart under the player).
+    pub gaming: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -154,6 +160,8 @@ pub struct Readings {
     pub session_locked: bool,
     /// Still inside the cold-start gate ([`in_prelaunch`]).
     pub prelaunch: bool,
+    /// Windows says a full-screen app / game is in front, or the page saw a game running.
+    pub gaming: bool,
 }
 
 /// Fold one set of [`Readings`] into the state (busy edges first, then presence).
@@ -165,6 +173,7 @@ pub fn sync_readings(state: &State, r: Readings, now: u64) -> State {
     if r.user_busy != next.user_busy {
         next = apply(&next, Event::UserBusy(r.user_busy), now);
     }
+    next.gaming = r.gaming;
     apply(&next, Event::Presence { app_in_background: r.app_in_background, system_idle_ms: r.system_idle_ms, session_locked: r.session_locked, prelaunch: r.prelaunch }, now)
 }
 
@@ -239,16 +248,25 @@ pub fn decide_with(state: &State, now: u64, explicit_confirm: bool, idle_ms: u64
     if state.user_busy {
         return wait("user-busy");
     }
-    match state.grace_until {
-        Some(until) if now < until => return wait("call-grace"),
-        Some(_) => return install("call-grace-elapsed"),
-        None => {}
+    if let Some(until) = state.grace_until {
+        if now < until {
+            return wait("call-grace");
+        }
     }
     if state.prelaunch {
         return install("prelaunch");
     }
+    // Nobody is watching the screen: safe even with a game left open.
     if state.session_locked {
         return install("session-locked");
+    }
+    // A game / full-screen app in front: never restart under the player. Idle time does not
+    // count (a controller is not input to Windows; a loading screen is not the user leaving).
+    if state.gaming {
+        return wait("gaming");
+    }
+    if state.grace_until.is_some() {
+        return install("call-grace-elapsed");
     }
     if state.system_idle_ms >= idle_ms {
         return install("system-idle");
@@ -294,7 +312,7 @@ mod tests {
     #[test]
     fn readings_fold_like_the_old_sync() {
         let ready = apply(&State::default(), Event::UpdateReady, 0);
-        let r = Readings { voice_busy: true, user_busy: false, app_in_background: false, system_idle_ms: 5, session_locked: false, prelaunch: false };
+        let r = Readings { voice_busy: true, user_busy: false, app_in_background: false, system_idle_ms: 5, session_locked: false, prelaunch: false, gaming: false };
         let s = sync_readings(&ready, r, 10);
         let by_hand = apply(&apply(&ready, Event::VoiceBusy(true), 10), presence(false, 5, false, false), 10);
         assert_eq!(s, by_hand);
@@ -548,5 +566,27 @@ mod tests {
         assert!(!is_stale_updater_dir("Other-4.2.0-updater-x", "Descall"));
         assert!(!is_stale_updater_dir("Descall-../x-updater-y", "Descall"));
         assert!(!is_stale_updater_dir("DescallX-4.2.0-updater-y", "Descall"));
+    }
+
+    #[test]
+    fn a_game_in_front_holds_every_quiet_install() {
+        // updateDeferral.selftest.mjs "gaming" case.
+        let ready = apply(&State::default(), Event::UpdateReady, 0);
+        let playing = Readings { gaming: true, app_in_background: true, system_idle_ms: 30 * 60 * 1000, ..Readings::default() };
+        let s = sync_readings(&ready, playing, 0);
+        assert!(s.gaming);
+        assert_eq!(decide(&s, 10 * 60 * 1000, false).reason, "gaming");
+        // A call grace that ran out while playing waits too.
+        let c = apply(&apply(&apply(&State::default(), Event::VoiceBusy(true), 0), Event::UpdateReady, 0), Event::VoiceBusy(false), 1_000);
+        let c = sync_readings(&c, Readings { gaming: true, ..Readings::default() }, 1_000);
+        assert_eq!(decide(&c, 1_000 + CALL_GRACE_MS + 1, false).reason, "gaming");
+        // Locked session, prelaunch and an explicit restart still install; voice keeps its reason.
+        assert_eq!(decide(&sync_readings(&ready, Readings { session_locked: true, ..playing }, 1), 1, false).reason, "session-locked");
+        assert_eq!(decide(&sync_readings(&ready, Readings { prelaunch: true, ..playing }, 1), 1, false).reason, "prelaunch");
+        assert_eq!(decide(&s, 1, true).reason, "user-confirmed");
+        assert_eq!(decide(&sync_readings(&ready, Readings { voice_busy: true, ..playing }, 1), 1, false).reason, "voice-busy");
+        // Game closed: the background path resumes.
+        let done = sync_readings(&s, Readings { gaming: false, system_idle_ms: 0, ..playing }, 1);
+        assert_eq!(decide(&done, BACKGROUND_SETTLE_MS + 1, false).reason, "background-quiet");
     }
 }

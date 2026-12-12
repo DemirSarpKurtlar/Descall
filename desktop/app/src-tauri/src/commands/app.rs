@@ -126,6 +126,18 @@ pub fn activity_set_busy<R: Runtime>(app: AppHandle<R>, window: WebviewWindow<R>
     }
 }
 
+/// game:set-busy: the page's activity scan found a known game running. Holds automatic update
+/// restarts (descall_shell::deferral "gaming") together with the Windows full-screen state.
+#[tauri::command]
+pub fn game_set_busy<R: Runtime>(app: AppHandle<R>, window: WebviewWindow<R>, busy: bool) {
+    if window.label() != state::MAIN {
+        return;
+    }
+    if shell(&app).game_busy.swap(busy, Ordering::AcqRel) != busy {
+        crate::commands::updates::note_busy(&app);
+    }
+}
+
 /// The pending descall:// link (cold start or second launch), taken once: the page routes it
 /// with frontend/src/lib/deepLinks.js. Main window only.
 #[tauri::command]

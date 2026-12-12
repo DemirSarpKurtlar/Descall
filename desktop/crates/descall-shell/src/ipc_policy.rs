@@ -64,6 +64,7 @@ const ADMIN: &[&str] = &[
     "app_log",
     "voice_set_busy",
     "activity_set_busy",
+    "game_set_busy",
     "window_minimize",
     "window_toggle_maximize",
     // Right-click on the title bar: the Windows window menu (T5); F12 with the support

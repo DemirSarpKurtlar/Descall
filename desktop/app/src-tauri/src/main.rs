@@ -328,6 +328,7 @@ fn main() {
             commands::app::app_log,
             commands::app::voice_set_busy,
             commands::app::activity_set_busy,
+            commands::app::game_set_busy,
             commands::app::deep_link_take,
             commands::window::window_minimize,
             commands::window::window_toggle_maximize,

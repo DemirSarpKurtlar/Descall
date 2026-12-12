@@ -37,6 +37,24 @@ pub fn set_app_user_model_id() {
     }
 }
 
+/// A game or another full-screen app is in front: SHQueryUserNotificationState says busy
+/// (full-screen app, borderless included, or presentation settings), D3D exclusive full screen
+/// or presentation mode, the same answer Focus Assist holds notifications on. An error reads as
+/// "no" so a failed read never holds updates forever. Electron asks the same through
+/// fullscreenProbe.cjs.
+pub fn fullscreen_app_in_front() -> bool {
+    #[cfg(windows)]
+    unsafe {
+        use windows::Win32::UI::Shell::{SHQueryUserNotificationState, QUNS_BUSY, QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN};
+        match SHQueryUserNotificationState() {
+            Ok(s) => s == QUNS_BUSY || s == QUNS_RUNNING_D3D_FULL_SCREEN || s == QUNS_PRESENTATION_MODE,
+            Err(_) => false,
+        }
+    }
+    #[cfg(not(windows))]
+    false
+}
+
 /// Lock screen up (powerMonitor 'lock-screen'): the input desktop cannot be opened for
 /// switching while Winlogon's secure desktop is active.
 pub fn session_locked() -> bool {
