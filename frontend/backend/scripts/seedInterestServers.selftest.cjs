@@ -100,6 +100,20 @@ const T = fake._tables;
     await seed.main({ apply: true, only: new Set(["code"]) });
     assert.equal(T.servers.rows.length, before.servers);
     assert.ok(T.interest_servers.rows.find((r) => r.key === "code").server_id);
+
+    // Boot auto seed (lib/interestServers/autoSeed.js): only keys without a server, never twice.
+    const auto = require("../lib/interestServers/autoSeed");
+    assert.deepEqual(auto.missingKeys(["a", "b", "c"], [{ key: "a", server_id: "s1" }, { key: "b", server_id: null }]), ["b", "c"]);
+    const serversBefore = T.servers.rows.length;
+    assert.deepEqual(await auto._attempt(), { done: true, created: 0 }, "everything seeded: nothing to do");
+    assert.equal(T.servers.rows.length, serversBefore);
+    const dropped = T.interest_servers.rows.find((r) => r.key === "code");
+    T.servers.rows = T.servers.rows.filter((s) => s.id !== dropped.server_id);
+    T.interest_servers.rows = T.interest_servers.rows.filter((r) => r.key !== "code");
+    const res = await auto._attempt();
+    assert.deepEqual(res, { done: true, created: 1 }, "a missing server is created again");
+    assert.equal(T.servers.rows.length, serversBefore);
+    assert.deepEqual(await auto._attempt(), { done: true, created: 0 });
   } finally {
     console.log = quiet;
   }

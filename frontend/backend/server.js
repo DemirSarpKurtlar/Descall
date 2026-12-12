@@ -843,6 +843,8 @@ require("./lib/perfJobs").start(io);
 require("./lib/adminNotify").start(io);
 // Sağlık bildirimleri: owner push every 3 hours + instant alert when the DB / API / site / storage is down.
 require("./lib/healthWatch").start();
+// İlgi alanı sunucuları: creates the official interest servers that do not exist yet (leader, once).
+require("./lib/interestServers/autoSeed").start();
 // Medya güvenliği: background re-scan of uploads whose check did not finish in time (lib/mediaSafety).
 require("./lib/mediaSafety").start(io);
 
