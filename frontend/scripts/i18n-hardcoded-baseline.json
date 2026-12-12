@@ -107,7 +107,7 @@
     "src/components/settings/AppearancePane.jsx": 1,
     "src/components/settings/UsernameChangeModal.jsx": 1,
     "src/components/voice/ScreenShareQualityPanel.jsx": 2,
-    "src/legal/legalContent.js": 135,
+    "src/legal/legalContent.js": 137,
     "src/legal/legalView.js": 4,
     "src/lib/casinoCommands.js": 2,
     "src/lib/countryFlags.js": 1,
