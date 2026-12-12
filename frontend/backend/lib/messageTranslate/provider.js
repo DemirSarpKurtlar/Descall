@@ -28,7 +28,7 @@ function client() {
 }
 
 function fail(code, status = 502) {
-  const e = new Error("The translation failed.");
+  const e = new Error(code);
   e.code = code;
   e.status = status;
   return e;

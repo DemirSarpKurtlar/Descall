@@ -144,6 +144,12 @@ jobs:
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/typing-strip
         run: node e2e/typingStrip.e2e.cjs --dist=dist-e2e
+      - name: Message translation in place e2e (toolbar, right-click, long press, settings; desktop dark + light, iPhone)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/message-translate
+        run: node e2e/messageTranslate.e2e.cjs --dist=dist-e2e
       - name: Voice message record, preview, send e2e (desktop + iPhone, dark + light)
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
@@ -514,6 +520,9 @@ jobs:
           node src/lib/messageSearch.selftest.mjs
           node backend/lib/messageSearch.selftest.cjs
           node backend/test/messageSearch.integration.test.cjs
+          node src/lib/messageTranslate.selftest.mjs
+          node backend/lib/messageTranslate/model.selftest.cjs
+          node backend/test/messageTranslate.integration.test.cjs
           node backend/lib/emailTemplates.selftest.cjs
           node src/lib/profileColors.selftest.mjs
           node src/lib/hoverProfile.selftest.mjs

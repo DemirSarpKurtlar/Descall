@@ -470,4 +470,9 @@ export const API_ES = {
   "The file is no longer stored.": "El archivo ya no está guardado.",
   "This item was already decided.": "Este elemento ya se decidió.",
   "Desktop session handle was not resolved.": "No se pudo verificar la sesión de escritorio.",
+  "This message cannot be translated.": "Este mensaje no se puede traducir.",
+  "Too many translations. Wait a moment and try again.": "Demasiadas traducciones. Espera un momento y vuelve a intentarlo.",
+  "Translation is turned off right now.": "La traducción está desactivada en este momento.",
+  "Translation is paused for today.": "La traducción está en pausa por hoy.",
+  "Could not translate this message.": "No se pudo traducir este mensaje.",
 };

@@ -35,6 +35,7 @@ import { TOAST2_RU } from "./toast2.ru.js";
 import { SMV2_RU } from "./smv2.ru.js";
 import { SEV_RU } from "./sev.ru.js";
 import { RSC_RU } from "./rsc.ru.js";
+import { MTR_RU } from "./mtr.ru.js";
 import { DMS_RU } from "./dms.ru.js";
 import { DMSX_RU } from "./dmsx.ru.js";
 import { BHUNT_RU } from "./bhunt.ru.js";
@@ -129,6 +130,7 @@ export const nested = {
   "smv2": SMV2_RU,
   "sev": SEV_RU,
   "rsc": RSC_RU,
+  "mtr": MTR_RU,
   "dms": DMS_RU,
   "dmsx": DMSX_RU,
   "bhunt": BHUNT_RU,

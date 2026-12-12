@@ -1200,4 +1200,9 @@ export const API_TR = {
   "The file is no longer stored.": "Dosya artık saklanmıyor.",
   "This item was already decided.": "Bu öğe için zaten karar verildi.",
   "Desktop session handle was not resolved.": "Masaüstü oturumu doğrulanamadı.",
+  "This message cannot be translated.": "Bu mesaj çevrilemez.",
+  "Too many translations. Wait a moment and try again.": "Çok fazla çeviri. Biraz bekle ve tekrar dene.",
+  "Translation is turned off right now.": "Çeviri şu an kapalı.",
+  "Translation is paused for today.": "Çeviri bugünlük duraklatıldı.",
+  "Could not translate this message.": "Bu mesaj çevrilemedi.",
 };

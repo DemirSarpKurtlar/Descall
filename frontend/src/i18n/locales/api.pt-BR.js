@@ -470,4 +470,9 @@ export const API_PT_BR = {
   "The file is no longer stored.": "O arquivo não está mais armazenado.",
   "This item was already decided.": "Este item já foi decidido.",
   "Desktop session handle was not resolved.": "Não foi possível verificar a sessão do desktop.",
+  "This message cannot be translated.": "Esta mensagem não pode ser traduzida.",
+  "Too many translations. Wait a moment and try again.": "Traduções demais. Aguarde um momento e tente de novo.",
+  "Translation is turned off right now.": "A tradução está desativada no momento.",
+  "Translation is paused for today.": "A tradução está pausada por hoje.",
+  "Could not translate this message.": "Não foi possível traduzir esta mensagem.",
 };

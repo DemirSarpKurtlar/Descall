@@ -136,6 +136,7 @@ export const AOPS_ES = {
     "shop2Scheduler": "Rotaciones de la tienda",
     "signupStatsPrune": "Retención de estadísticas de registro",
     "statusExpiry": "Caducidad del estado",
+    "translationSweep": "Limpieza de traducciones de mensajes",
     "tempMemberSweep": "Limpieza de miembros temporales",
     "voiceAfkScan": "Revisión de AFK en voz"
   },

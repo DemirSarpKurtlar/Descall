@@ -244,6 +244,7 @@ import {
   ThumbsUp as PThumbsUp,
   Ticket as PTicket,
   Timer as PTimer,
+  Translate as PTranslate,
   Trash as PTrash,
   TreeStructure as PTreeStructure,
   TrendDown as PTrendDown,
@@ -602,6 +603,7 @@ export const MaskHappy = make(PMaskHappy, "MaskHappy");
 export const UsersThree = make(PUsersThree, "UsersThree");
 export const Sticker = make(PSticker, "Sticker");
 export const GifIcon = make(PGif, "GifIcon");
+export const Translate = make(PTranslate, "Translate");
 
 const BY_NAME = {
   X,
@@ -894,6 +896,7 @@ const BY_NAME = {
   QrCode,
   WindowsLogo,
   AndroidLogo,
+  Translate,
 };
 
 /** <Icon name="Mic" weight="fill" size={20} /> */

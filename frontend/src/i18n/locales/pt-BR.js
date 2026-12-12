@@ -35,6 +35,7 @@ import { TOAST2_PT_BR } from "./toast2.pt-BR.js";
 import { SMV2_PT_BR } from "./smv2.pt-BR.js";
 import { SEV_PT_BR } from "./sev.pt-BR.js";
 import { RSC_PT_BR } from "./rsc.pt-BR.js";
+import { MTR_PT_BR } from "./mtr.pt-BR.js";
 import { DMS_PT_BR } from "./dms.pt-BR.js";
 import { DMSX_PT_BR } from "./dmsx.pt-BR.js";
 import { BHUNT_PT_BR } from "./bhunt.pt-BR.js";
@@ -129,6 +130,7 @@ export const nested = {
   "smv2": SMV2_PT_BR,
   "sev": SEV_PT_BR,
   "rsc": RSC_PT_BR,
+  "mtr": MTR_PT_BR,
   "dms": DMS_PT_BR,
   "dmsx": DMSX_PT_BR,
   "bhunt": BHUNT_PT_BR,
