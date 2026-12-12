@@ -147,6 +147,35 @@ pub fn move_fit_plan(moved: bool, monitor_changed: bool, overflow: f64, since_se
     }
 }
 
+/// What to do with a new minimum size for the main window (Dec 2026, owner report on 4.4.8:
+/// the window slid and grew on its own). Tauri's set_min_size is tao's set_min_inner_size,
+/// which re-applies the current size to "re-check the bounds": it clears tao's maximized flag
+/// (ShowWindow SW_RESTORE) and SetWindowPos-es the window to its old client size. Since 4.4.1
+/// every Moved event called it (maximizing is a move too), so 400 ms after a maximize the
+/// window was restored to its old spot at the maximized size, past the screen edge.
+/// Electron's setMinimumSize never resizes, so only a real change is applied, and only to a
+/// normal window; a maximized / minimized / full-screen one gets it on its next restore.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MinSizeStep {
+    /// Already the window's minimum: nothing to call.
+    Keep,
+    /// A normal window with a different minimum: apply it now.
+    Apply,
+    /// Maximized, minimized or full screen: keep it for the next restore.
+    Later,
+}
+
+pub fn min_size_step(applied: Option<(f64, f64)>, want: (f64, f64), maximized: bool, minimized: bool, fullscreen: bool) -> MinSizeStep {
+    let same = applied.is_some_and(|(w, h)| (w - want.0).abs() < 0.5 && (h - want.1).abs() < 0.5);
+    if same {
+        MinSizeStep::Keep
+    } else if maximized || minimized || fullscreen {
+        MinSizeStep::Later
+    } else {
+        MinSizeStep::Apply
+    }
+}
+
 #[cfg(test)]
 mod tests {
     //! windowOcclusion.unit.test.cjs.
@@ -166,6 +195,27 @@ mod tests {
         // fit_bounds_to_work_area then pulls it back inside.
         let f = fit_bounds_to_work_area(Some(800.0), Some(100.0), Some(1400.0), Some(900.0), Some(WORK), 1200.0, 700.0);
         assert!(!overflows(r(f.x.unwrap(), f.y.unwrap(), f.width, f.height), WORK));
+    }
+
+    #[test]
+    fn min_size_is_applied_only_when_it_changes_on_a_normal_window() {
+        let a = Some((1200.0, 700.0));
+        assert_eq!(min_size_step(a, (1200.0, 700.0), false, false, false), MinSizeStep::Keep);
+        assert_eq!(min_size_step(a, (1200.2, 699.8), false, false, false), MinSizeStep::Keep, "DPI rounding");
+        assert_eq!(min_size_step(a, (1200.0, 700.0), true, false, false), MinSizeStep::Keep, "a maximized window is never touched");
+        assert_eq!(min_size_step(a, (1080.0, 700.0), false, false, false), MinSizeStep::Apply);
+        assert_eq!(min_size_step(a, (1080.0, 700.0), true, false, false), MinSizeStep::Later, "maximized: SW_RESTORE would un-maximize it");
+        assert_eq!(min_size_step(a, (1080.0, 700.0), false, true, false), MinSizeStep::Later);
+        assert_eq!(min_size_step(a, (1080.0, 700.0), false, false, true), MinSizeStep::Later);
+        assert_eq!(min_size_step(None, (1200.0, 700.0), false, false, false), MinSizeStep::Apply);
+    }
+
+    #[test]
+    fn the_main_window_sets_its_minimum_size_in_one_guarded_place() {
+        // A bare set_min_size on the main window un-maximizes it (min_size_step above).
+        let boot = include_str!("../../../app/src-tauri/src/boot.rs");
+        assert_eq!(boot.matches(".set_min_size(").count(), 1, "boot.rs: only apply_min_size may call set_min_size");
+        assert!(boot.contains("fn apply_min_size"));
     }
 
     #[test]

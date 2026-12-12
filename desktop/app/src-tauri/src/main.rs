@@ -187,6 +187,7 @@ fn main() {
                 state::shell(&handle).show_on_load.store(true, std::sync::atomic::Ordering::Release);
             }
             let ws = boot::initial_window_state(&handle);
+            boot::note_min_size(ws.min_width, ws.min_height);
 
             let nav_app = handle.clone();
             let load_app = handle.clone();

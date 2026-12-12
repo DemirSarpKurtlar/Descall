@@ -208,8 +208,11 @@ const deferred = () => { let resolve; const promise = new Promise((r) => { resol
     assert.match(rs, /crate::commands::window::focus_soon\(&w\);/, `${f}: an existing window is really focused again`);
   }
   // containRestoredWindow: unmaximize and restore pull a window that hangs off its monitor back.
-  assert.match(boot, /if !maximized \{\s*contain_restored\(&win\); \/\/ mainWindow 'unmaximize'/);
-  assert.match(boot, /if was_minimized \{\s*contain_restored\(&win\); \/\/ mainWindow 'restore'/);
+  // A minimum size that arrived while maximized / minimized is applied first (min_size_step).
+  assert.match(boot, /if !maximized \{\s*apply_pending_min_size\(&win\);\s*contain_restored\(&win\); \/\/ mainWindow 'unmaximize'/);
+  assert.match(boot, /if was_minimized \{\s*apply_pending_min_size\(&win\);\s*contain_restored\(&win\); \/\/ mainWindow 'restore'/);
+  // tao's set_min_size un-maximizes and resizes: the main window calls it in one guarded place.
+  assert.equal(boot.match(/\.set_min_size\(/g).length, 1);
   assert.match(boot, /if !overflows\(b, work\) \{\s*return;\s*\}\s*let f = fit_bounds_to_work_area/);
   assert.match(boot, /\|\| in_move_size_loop\(\) \{\s*return;/, "never while the user drags a maximized window out");
   // show_main runs on the event loop thread (tao's set_focus saw a still-hidden window when
