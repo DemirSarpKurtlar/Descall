@@ -13,7 +13,8 @@
 //   - muted: the UI stayed muted, the first unmute click muted again;
 //   - noise suppression off: the processed track IS the mic, so a muted
 //     user's mic went live while the UI still said muted;
-//   - camera off: the camera track came back on.
+//   - camera off: the camera track came back on (also whenever someone
+//     joined: setupPeerConnection enabled every non-audio track).
 // Server voice and DM calls never did this. This test fails on the old code.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -43,6 +44,34 @@ for (const handler of ["const onAnswer = async", "const onOffer = async"]) {
   const body = group.slice(start, end > 0 ? end : start + 8000);
   assert.ok(!/\.enabled\s*=\s*true/.test(body),
     `useGroupCall.js: ${handler} must not switch local tracks on`);
+}
+
+// Setting up a link (someone joins) must not switch the camera back on either:
+// it used to enable every non-audio track there.
+{
+  const start = group.indexOf("const setupPeerConnection = useCallback(");
+  assert.ok(start > 0, "useGroupCall.js: setupPeerConnection not found");
+  const body = group.slice(start, group.indexOf("pc.ontrack", start));
+  assert.ok(!/\.enabled\s*=\s*true/.test(body),
+    "useGroupCall.js: setupPeerConnection must not switch local tracks on (camera turned off came back when someone joined)");
+}
+
+// Only the user's own controls switch a local track on: toggleDeafen (restores
+// a mute it made), toggleCamera, and setMicEnabled via its parameter.
+{
+  const allowed = ["const toggleDeafen = useCallback(", "const toggleCamera = useCallback("];
+  const ranges = allowed.map((name) => {
+    const s = group.indexOf(name);
+    assert.ok(s > 0, `useGroupCall.js: ${name} not found`);
+    return [s, group.indexOf("\n  }, [", s)];
+  });
+  const re = /\.enabled\s*=\s*true/g;
+  let m;
+  while ((m = re.exec(group))) {
+    const ok = ranges.some(([s, e]) => m.index > s && m.index < e);
+    const line = group.slice(0, m.index).split("\n").length;
+    assert.ok(ok, `useGroupCall.js:${line}: "enabled = true" outside the user's own controls`);
+  }
 }
 
 // setMicEnabled resyncs a drifted pair instead of returning early (same rule

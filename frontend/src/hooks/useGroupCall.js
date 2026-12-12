@@ -665,9 +665,8 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
     // that matters.
     const peerData = pcMapRef.current.get(userId);
 
-    stream.getTracks().forEach((t) => {
-      if (t.kind !== "audio") t.enabled = true;
-    });
+    // Tracks keep the state the user chose: a camera turned off stays off when
+    // someone joins (groupCallMuteRenegotiation.selftest).
     attachLocalTracks(pc, stream);
 
     pc.ontrack = (e) => {
