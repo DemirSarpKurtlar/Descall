@@ -15,7 +15,7 @@ enum ShareStrings {
     ]
 
     private static func locale_tr() -> [String: String] {
-        var t = [String: String](minimumCapacity: 189)
+        var t = [String: String](minimumCapacity: 190)
         t["cancel"] = "Vazgeç"
         t["chats"] = "{count, plural, one {# sohbet} other {# sohbet}}"
         t["clearSearch"] = "Aramayı temizle"
@@ -105,6 +105,7 @@ enum ShareStrings {
         t["reason.cancelled"] = "Durduruldu"
         t["reason.content_blocked"] = "İçerik filtresine takıldı"
         t["reason.failed"] = "Gönderilemedi"
+        t["reason.media_blocked"] = "Bu dosya içerik kurallarına uymadığı için paylaşılamaz"
         t["reason.no_attach"] = "Dosya gönderme iznin yok"
         t["reason.no_permission"] = "Yazma iznin yok"
         t["reason.not_friends"] = "Artık arkadaş değilsiniz"
@@ -209,7 +210,7 @@ enum ShareStrings {
     }
 
     private static func locale_en() -> [String: String] {
-        var t = [String: String](minimumCapacity: 189)
+        var t = [String: String](minimumCapacity: 190)
         t["cancel"] = "Cancel"
         t["chats"] = "{count, plural, one {# chat} other {# chats}}"
         t["clearSearch"] = "Clear search"
@@ -299,6 +300,7 @@ enum ShareStrings {
         t["reason.cancelled"] = "Stopped"
         t["reason.content_blocked"] = "Blocked by the content filter"
         t["reason.failed"] = "Could not send"
+        t["reason.media_blocked"] = "This file cannot be shared because it breaks the content rules"
         t["reason.no_attach"] = "You can't send files here"
         t["reason.no_permission"] = "You can't post here"
         t["reason.not_friends"] = "You are no longer friends"
@@ -403,7 +405,7 @@ enum ShareStrings {
     }
 
     private static func locale_de() -> [String: String] {
-        var t = [String: String](minimumCapacity: 189)
+        var t = [String: String](minimumCapacity: 190)
         t["cancel"] = "Abbrechen"
         t["chats"] = "{count, plural, one {# Chat} other {# Chats}}"
         t["clearSearch"] = "Suche löschen"
@@ -493,6 +495,7 @@ enum ShareStrings {
         t["reason.cancelled"] = "Gestoppt"
         t["reason.content_blocked"] = "Vom Inhaltsfilter blockiert"
         t["reason.failed"] = "Konnte nicht gesendet werden"
+        t["reason.media_blocked"] = "Diese Datei kann nicht geteilt werden, weil sie gegen die Inhaltsregeln verstößt"
         t["reason.no_attach"] = "Du darfst hier keine Dateien senden"
         t["reason.no_permission"] = "Du darfst hier nicht schreiben"
         t["reason.not_friends"] = "Ihr seid nicht mehr befreundet"
@@ -597,7 +600,7 @@ enum ShareStrings {
     }
 
     private static func locale_es() -> [String: String] {
-        var t = [String: String](minimumCapacity: 189)
+        var t = [String: String](minimumCapacity: 190)
         t["cancel"] = "Cancelar"
         t["chats"] = "{count, plural, one {# chat} other {# chats}}"
         t["clearSearch"] = "Borrar búsqueda"
@@ -687,6 +690,7 @@ enum ShareStrings {
         t["reason.cancelled"] = "Detenido"
         t["reason.content_blocked"] = "Bloqueado por el filtro de contenido"
         t["reason.failed"] = "No se pudo enviar"
+        t["reason.media_blocked"] = "Este archivo no se puede compartir porque incumple las normas de contenido"
         t["reason.no_attach"] = "No puedes enviar archivos aquí"
         t["reason.no_permission"] = "No puedes escribir aquí"
         t["reason.not_friends"] = "Ya no sois amigos"
@@ -791,7 +795,7 @@ enum ShareStrings {
     }
 
     private static func locale_fr() -> [String: String] {
-        var t = [String: String](minimumCapacity: 189)
+        var t = [String: String](minimumCapacity: 190)
         t["cancel"] = "Annuler"
         t["chats"] = "{count, plural, one {# discussion} other {# discussions}}"
         t["clearSearch"] = "Effacer la recherche"
@@ -881,6 +885,7 @@ enum ShareStrings {
         t["reason.cancelled"] = "Arrêté"
         t["reason.content_blocked"] = "Bloqué par le filtre de contenu"
         t["reason.failed"] = "Envoi impossible"
+        t["reason.media_blocked"] = "Ce fichier ne peut pas être partagé car il enfreint les règles de contenu"
         t["reason.no_attach"] = "Tu ne peux pas envoyer de fichiers ici"
         t["reason.no_permission"] = "Tu ne peux pas écrire ici"
         t["reason.not_friends"] = "Vous n'êtes plus amis"
@@ -985,7 +990,7 @@ enum ShareStrings {
     }
 
     private static func locale_pt_BR() -> [String: String] {
-        var t = [String: String](minimumCapacity: 189)
+        var t = [String: String](minimumCapacity: 190)
         t["cancel"] = "Cancelar"
         t["chats"] = "{count, plural, one {# conversa} other {# conversas}}"
         t["clearSearch"] = "Limpar busca"
@@ -1075,6 +1080,7 @@ enum ShareStrings {
         t["reason.cancelled"] = "Interrompido"
         t["reason.content_blocked"] = "Bloqueado pelo filtro de conteúdo"
         t["reason.failed"] = "Não foi possível enviar"
+        t["reason.media_blocked"] = "Este arquivo não pode ser compartilhado porque viola as regras de conteúdo"
         t["reason.no_attach"] = "Você não pode enviar arquivos aqui"
         t["reason.no_permission"] = "Você não pode escrever aqui"
         t["reason.not_friends"] = "Vocês não são mais amigos"
@@ -1179,7 +1185,7 @@ enum ShareStrings {
     }
 
     private static func locale_ru() -> [String: String] {
-        var t = [String: String](minimumCapacity: 189)
+        var t = [String: String](minimumCapacity: 190)
         t["cancel"] = "Отмена"
         t["chats"] = "{count, plural, one {# чат} few {# чата} many {# чатов} other {# чата}}"
         t["clearSearch"] = "Очистить поиск"
@@ -1269,6 +1275,7 @@ enum ShareStrings {
         t["reason.cancelled"] = "Остановлено"
         t["reason.content_blocked"] = "Заблокировано фильтром"
         t["reason.failed"] = "Не удалось отправить"
+        t["reason.media_blocked"] = "Этим файлом нельзя поделиться: он нарушает правила о контенте"
         t["reason.no_attach"] = "Нельзя отправлять файлы"
         t["reason.no_permission"] = "Нет права писать"
         t["reason.not_friends"] = "Вы больше не друзья"

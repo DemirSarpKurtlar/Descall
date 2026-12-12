@@ -16,7 +16,7 @@ assert.match(css, /html\.tauri-app \.titlebar,\s*html\.tauri-app \.titlebar \* \
 assert.match(css, /html\.tauri-app \.titlebar::after \{[^}]*backdrop-filter:\s*none !important;/, "the bar stays sharp over modals in Tauri");
 // Electron keeps its drag region.
 assert.match(css, /^\.titlebar \{[^}]*-webkit-app-region:\s*drag;/m, "Electron still drags through -webkit-app-region");
-assert.match(shim, /classList\.add\("tauri-app"\)/, "the Tauri shim sets html.tauri-app");
+assert.match(shim, /classList\.add\("tauri-app"[,)]/, "the Tauri shim sets html.tauri-app");
 
 // Every other window bar (admin panel, its loading / sign-in screens, signup stats window,
 // app lock) had the same CSS drag region and so the same dead buttons in Tauri.
