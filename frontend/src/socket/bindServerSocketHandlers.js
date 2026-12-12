@@ -43,9 +43,9 @@ const SERVER_EVENTS = [
   "server:deleted",
   "server:updated",
   "server:member:timeout",
-  "server:ownership:received",
   "server:rules:accepted",
   "server:rules:member",
+  "server:ownership:received",
 ];
 
 function sortMessagesChronologically(messages) {

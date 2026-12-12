@@ -54,6 +54,10 @@ const ACTION_LABELS = {
   CHANNEL_OVERRIDE_DELETE: "svoice.audit.CHANNEL_OVERRIDE_DELETE",
   MESSAGE_BULK_DELETE: "svoice.audit.MESSAGE_BULK_DELETE",
   RULES_ACCEPT: "svoice.audit.RULES_ACCEPT",
+  RULES_UPDATE: "rsc.audit.RULES_UPDATE",
+  RULES_SCREENING_ON: "rsc.audit.RULES_SCREENING_ON",
+  RULES_SCREENING_OFF: "rsc.audit.RULES_SCREENING_OFF",
+  RULES_REACCEPT: "rsc.audit.RULES_REACCEPT",
   DIRECTORY_UPDATE: "svoice.audit.DIRECTORY_UPDATE",
   // Public server page desk (pubpage.audit.* in every locale).
   PUBLIC_PAGE_ENABLE: "pubpage.audit.PUBLIC_PAGE_ENABLE",

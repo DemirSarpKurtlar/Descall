@@ -51,7 +51,7 @@ import JoinServerModal from "./JoinServerModal";
 import DirectorySuggestCard from "./DirectorySuggestCard";
 import ChannelPermissionsModal from "./ChannelPermissionsModal";
 import RulesCard, { VoiceLockHint } from "./rules/RulesCard.jsx";
-import { requestRulesCard, rulesLockedFor } from "../../lib/rulesScreening";
+import { RULES_READ_EVENT, requestRulesCard, rulesLockedFor } from "../../lib/rulesScreening";
 import { OwnerLeaveSheet, OwnershipTransferModal } from "./OwnershipTransfer";
 import { ChannelListSkeleton, ServerListSkeleton } from "../ui/Skeleton";
 import { useListMotion } from "../../hooks/useListMotion";
@@ -524,8 +524,13 @@ export default function ServersSidebar({
       setRulesDismissedFor(null);
       setRulesPrompt(true);
     };
+    const onRulesRead = () => setRulesRead(true);
     window.addEventListener("descall:server-rules-required", onRulesRequired);
-    return () => window.removeEventListener("descall:server-rules-required", onRulesRequired);
+    window.addEventListener(RULES_READ_EVENT, onRulesRead);
+    return () => {
+      window.removeEventListener("descall:server-rules-required", onRulesRequired);
+      window.removeEventListener(RULES_READ_EVENT, onRulesRead);
+    };
   }, []);
 
   /** Header menu (server menu v2): the name and the arrow toggle it; the menu hangs under the header. */
@@ -1636,6 +1641,10 @@ export default function ServersSidebar({
             }}
             onClose={() => setVoiceMenu(null)}
           />
+        )}
+        {/* Rules for reading (server menu "Kurallar", iPhone hub row): every member, any time. */}
+        {rulesRead && activeServer && !needsRulesAccept && (
+          <RulesCard server={activeServer} mode={hubMode === "phone" ? "sheet" : "card"} view="read" onClose={() => setRulesRead(false)} />
         )}
         </>
         )}

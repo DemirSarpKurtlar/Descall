@@ -7,6 +7,7 @@ import { channelIcon, channelLabel, countServerChannels, inviteActive, memberNam
 import { getServerMute, subscribeServerMutes } from "./serverMute";
 import { useT } from "../../../context/LocaleContext";
 import { isTextLikeChannel } from "../../../lib/channelPermissions";
+import { RULES_READ_EVENT, serverRules } from "../../../lib/rulesScreening";
 import { hasPendingOpen, requestOpenPanel } from "../../../lib/serverExpressionsPanel";
 import { useToast } from "../../../context/ToastContext";
 import { settingsGroupsFor } from "../../../lib/serverSettingsNav.js";
@@ -108,7 +109,7 @@ export function HubRows({ sel, compact, firstSec = true }) {
   const t = useT();
   const openExpressions = useOpenExpressions();
   const groups = useMemo(() => settingsGroupsFor(server, "hub"), [server]);
-  const rules = rulesList(server?.rulesText).length;
+  const rules = serverRules(server).length;
   const roleCount = Array.isArray(data.roles) ? data.roles.length : null;
   const activeInvites = Array.isArray(data.invites) ? data.invites.filter((i) => inviteActive(i)).length : null;
   const bans = Array.isArray(data.bans) ? data.bans.length : null;

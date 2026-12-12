@@ -14,6 +14,7 @@ import { formatNumber } from "../../../i18n/format";
 import { serverDisplayName } from "../../../lib/serverL10n.js";
 import { serverHasPermission } from "../../../lib/serverPermissions";
 import { resolveDisplayName } from "../../../lib/userProfile";
+import "../../../styles/rules-screening.css";
 import { getRulesAcceptance, getServerRules, saveServerRules } from "../../../api/servers";
 import {
   DETAIL_MAX, MAX_RULES, TITLE_MAX, canViewAcceptance, draftsDirty, draftsForSave, draftsFrom,
@@ -54,6 +55,9 @@ export function useRulesEditor(server, { onServerUpdated } = {}) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const serverId = server?.id;
+  // Drafts start from the rules the server list already carries, so the page draws at
+  // once; the fresh copy from GET replaces them only while nothing was edited.
+  const touchedRef = useRef(false);
 
   useEffect(() => {
     if (!serverId) return undefined;
@@ -63,8 +67,10 @@ export function useRulesEditor(server, { onServerUpdated } = {}) {
         if (!alive) return;
         const list = serverRules({ rules: r?.rules, rulesText: r?.rulesText });
         setSaved(list);
-        setDrafts(draftsFrom(list));
-        setScreening(Boolean(r?.screening));
+        if (!touchedRef.current) {
+          setDrafts(draftsFrom(list));
+          setScreening(Boolean(r?.screening));
+        }
         setSavedScreening(Boolean(r?.screening));
         setReady(r?.ready !== false);
         if (typeof r?.reacceptCount === "number") setReacceptCount(r.reacceptCount);
@@ -82,9 +88,12 @@ export function useRulesEditor(server, { onServerUpdated } = {}) {
 
   const dirty = draftsDirty(drafts, saved) || screening !== savedScreening || reaccept;
 
-  const update = useCallback((id, patch) => setDrafts((list) => list.map((d) => (d.id === id ? { ...d, ...patch } : d))), []);
+  const touch = () => { touchedRef.current = true; };
+  const setScreeningTouched = useCallback((v) => { touch(); setScreening(v); }, []);
+  const update = useCallback((id, patch) => { touch(); setDrafts((list) => list.map((d) => (d.id === id ? { ...d, ...patch } : d))); }, []);
   const add = useCallback(() => {
     let id = null;
+    touch();
     setDrafts((list) => {
       if (list.length >= MAX_RULES) return list;
       id = newRuleId();
@@ -92,8 +101,8 @@ export function useRulesEditor(server, { onServerUpdated } = {}) {
     });
     return id;
   }, []);
-  const remove = useCallback((id) => setDrafts((list) => list.filter((d) => d.id !== id)), []);
-  const move = useCallback((from, to) => setDrafts((list) => moveRule(list, from, to)), []);
+  const remove = useCallback((id) => { touch(); setDrafts((list) => list.filter((d) => d.id !== id)); }, []);
+  const move = useCallback((from, to) => { touch(); setDrafts((list) => moveRule(list, from, to)); }, []);
   const reset = useCallback(() => {
     setDrafts(draftsFrom(saved));
     setScreening(savedScreening);
@@ -134,6 +143,7 @@ export function useRulesEditor(server, { onServerUpdated } = {}) {
       setScreening(Boolean(r?.screening));
       setSavedScreening(Boolean(r?.screening));
       setReaccept(false);
+      touchedRef.current = false;
       if (r?.ready === false) setReady(false);
       onServerUpdated?.({
         ...server,
@@ -154,7 +164,7 @@ export function useRulesEditor(server, { onServerUpdated } = {}) {
   }, [busy, serverId, drafts, screening, reaccept, reacceptCount, ready, server, onServerUpdated, t, toast]);
 
   return {
-    loaded, ready, error, drafts, saved, screening, setScreening, reaccept, setReaccept,
+    loaded, ready, error, drafts, saved, screening, setScreening: setScreeningTouched, reaccept, setReaccept,
     reacceptCount, busy, dirty, update, add, remove, move, reset, save,
   };
 }
@@ -637,7 +647,7 @@ export default function RulesSettingsDesk({ server, onClose, onNavigate, onServe
             </header>
             {ed.error ? <p className="rsc-note is-bad">{ed.error}</p> : null}
             <div className="rsc-desk-scroll">
-              {ed.loaded ? <RulesSettingsBody server={server} ed={ed} /> : <div className="rsc-loading" aria-busy="true" />}
+              <RulesSettingsBody server={server} ed={ed} />
             </div>
           </div>
         </div>

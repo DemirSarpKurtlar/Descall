@@ -10,6 +10,7 @@ import { serverDisplayName } from "../../../lib/serverL10n.js";
 import { trDative, trGenitive } from "../../../lib/trSuffix.js";
 import { getUser } from "../../../lib/storage";
 import { resolveDisplayName } from "../../../lib/userProfile";
+import "../../../styles/rules-screening.css";
 import { RULES_ACCEPTED_EVENT, acceptedPatch, requestRulesCard, rulesExempt, serverRules } from "../../../lib/rulesScreening";
 
 /**
@@ -104,7 +105,8 @@ export default function RulesCard({ server, mode = "card", view = "gate", onClos
   // Esc = "Şimdilik sadece oku" (gate) / close (read).
   useEscapeClose(close, { enabled: !busy });
   // Focus lands on the checkbox (gate) or the close button, never a text field.
-  useModalFocus(true, cardRef, { initialFocus: gate ? checkRef : closeRef, allowTextFocus: false });
+  // On the phone sheet the dialog itself takes focus (no ring on a control the thumb never touched).
+  useModalFocus(true, cardRef, { initialFocus: sheet ? cardRef : gate ? checkRef : closeRef, allowTextFocus: false });
 
   const name = serverDisplayName(server) || server?.name || "";
   const title = gate
@@ -173,6 +175,7 @@ export default function RulesCard({ server, mode = "card", view = "gate", onClos
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}
+          tabIndex={-1}
           data-testid="rsc-card"
         >
           {sheet ? <span className="rsc-grabber" aria-hidden="true" /> : null}

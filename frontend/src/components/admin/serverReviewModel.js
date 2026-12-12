@@ -60,6 +60,9 @@ export const AUDIT_ACTIONS = [
   "RULES_ACCEPT",
 ];
 
+/** Rules screening actions (labels in the rsc namespace). */
+const RSC_AUDIT_ACTIONS = ["RULES_UPDATE", "RULES_SCREENING_ON", "RULES_SCREENING_OFF", "RULES_REACCEPT"];
+
 /** i18n key for a server error code, or null to show the message as sent. */
 const ERROR_CODES = [
   "SERVER_VIEW_PURPOSE",
@@ -79,6 +82,7 @@ export function errorKey(err) {
 }
 
 export function auditActionKey(action) {
+  if (RSC_AUDIT_ACTIONS.includes(action)) return `rsc.audit.${action}`;
   return AUDIT_ACTIONS.includes(action) ? `serverReview.audit_${action}` : null;
 }
 

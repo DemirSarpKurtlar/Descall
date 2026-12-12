@@ -155,12 +155,13 @@ export function auditCategory(action) {
   if (a.startsWith("CHANNEL_")) return "channels";
   return "server";
 }
+const RSC_AUDIT = new Set(["RULES_UPDATE", "RULES_SCREENING_ON", "RULES_SCREENING_OFF", "RULES_REACCEPT"]);
 const AUDIT_ICON = {
   MEMBER_BAN: ["ban", "red"], MEMBER_UNBAN: ["ban", "gray"], MEMBER_KICK: ["boot", "red"], MEMBER_TIMEOUT: ["clock", "orange"], MEMBER_TIMEOUT_CLEAR: ["clock", "gray"],
   MEMBER_ROLE_ADD: ["shield", "yellow"], MEMBER_ROLE_REMOVE: ["shield", "gray"], MEMBER_JOIN: ["user", "green"], MEMBER_LEAVE: ["out", "gray"], MEMBER_NICKNAME: ["pen", "gray"], MEMBER_NICKNAME_SELF: ["pen", "gray"],
   ROLE_CREATE: ["shield", "yellow"], ROLE_UPDATE: ["shield", "yellow"], ROLE_DELETE: ["shield", "red"],
   CHANNEL_CREATE: ["hash", "brand"], CHANNEL_UPDATE: ["hash", "brand"], CHANNEL_DELETE: ["hash", "red"], CHANNEL_OVERRIDE_SET: ["lock", "gray"], CHANNEL_OVERRIDE_DELETE: ["lock", "gray"], CHANNEL_OVERRIDE_CLEAR: ["lock", "gray"],
-  INVITE_CREATE: ["link", "blue"], INVITE_DELETE: ["link", "gray"], OWNERSHIP_TRANSFER: ["crown", "yellow"], RULES_ACCEPT: ["book", "teal"], SERVER_CREATE: ["gear", "gray"], SERVER_UPDATE: ["gear", "gray"],
+  INVITE_CREATE: ["link", "blue"], INVITE_DELETE: ["link", "gray"], OWNERSHIP_TRANSFER: ["crown", "yellow"], RULES_ACCEPT: ["book", "teal"], RULES_UPDATE: ["book", "teal"], RULES_SCREENING_ON: ["shield", "teal"], RULES_SCREENING_OFF: ["shield", "gray"], RULES_REACCEPT: ["book", "orange"], SERVER_CREATE: ["gear", "gray"], SERVER_UPDATE: ["gear", "gray"],
   PUBLIC_PAGE_ENABLE: ["globe", "green"], PUBLIC_PAGE_DISABLE: ["globe", "red"], PUBLIC_PAGE_UNDO: ["globe", "blue"], PUBLIC_PAGE_UPDATE: ["globe", "blue"], PUBLIC_PAGE_AUTO_HIDE: ["globe", "gray"],
 };
 
@@ -197,7 +198,8 @@ export function auditRow(log, ctx) {
     vars.targetDat = cases.dat(vars.target);
   }
   if (!AUDIT_ICON[action]) key = "au_OTHER";
-  let sub = f(key, vars);
+  // Rules screening (draft A): labels live in the rsc namespace.
+  let sub = RSC_AUDIT.has(action) && ctx.t ? ctx.t(`rsc.audit.${action}`) : f(RSC_AUDIT.has(action) ? "au_OTHER" : key, vars);
   if (log?.reason && (action === "MEMBER_BAN" || action === "MEMBER_KICK" || action === "MEMBER_TIMEOUT")) sub += ` · ${log.reason}`;
   const [ico, c] = AUDIT_ICON[action] || ["list", "gray"];
   return { ico, c, t: actor, sub, val: hhmm(log?.createdAt) };

@@ -25,6 +25,8 @@ export const ERR = Object.freeze({
 export const RULES_REQUIRED_EVENT = "descall:server-rules-required";
 /** Window event after this account accepted (other tabs get it over the socket). */
 export const RULES_ACCEPTED_EVENT = "descall:server-rules-accepted";
+/** Window event that opens the rules for reading (iPhone hub row, any member). */
+export const RULES_READ_EVENT = "descall:server-rules-read";
 
 // eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u0008\u000b-\u001f\u007f‪-‮⁦-⁩]/g;
