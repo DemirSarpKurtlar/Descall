@@ -1029,6 +1029,22 @@ async function runBoot() {
     const { loadSystemSettings, applySystemConfigToState } = require("./lib/systemSettings");
     const settings = await loadSystemSettings(supabase);
     applySystemConfigToState(state, settings.config);
+    // The database was not readable at boot (outage / quota restriction): keep reading
+    // every 30 s; the first good read applies the stored config and re-sends the
+    // feature flags to every open app (they kept their cached values meanwhile).
+    const { onSettingsRecovered, settingsLoadFailed } = require("./lib/systemSettings");
+    onSettingsRecovered((config) => {
+      applySystemConfigToState(state, config);
+      require("./lib/systemFlags").emitFeaturesToAll(io);
+      console.log("[system-settings] stored config loaded after a failed read; flags re-sent");
+    });
+    if (settings.error && process.env.NODE_ENV !== "test") {
+      const retry = setInterval(() => {
+        if (!settingsLoadFailed()) return clearInterval(retry);
+        loadSystemSettings(supabase).catch(() => {});
+      }, 30_000);
+      retry.unref?.();
+    }
   } catch (e) {
     console.warn("[boot] system settings load failed:", e.message);
   }

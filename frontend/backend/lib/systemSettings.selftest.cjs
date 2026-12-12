@@ -9,6 +9,8 @@ const {
   applySystemConfigToState,
   loadSystemSettings,
   persistSystemConfig,
+  settingsLoadFailed,
+  onSettingsRecovered,
 } = require("./systemSettings");
 
 function assert(cond, msg) {
@@ -149,6 +151,33 @@ function mockSettingsClient({ row, insertError, updateError, selectError } = {})
   assert(flagged.config.featureFlags.video === false, "flag patch persists");
   assert(flagged.config.featureFlags.screen === false, "partial flag patch keeps older flags");
   assert(flagged.config.featureFlags.dm === true, "omitted flag stays on");
+
+  // Outage (Supabase quota restriction, Dec 2026): a failed read must not turn the
+  // opt-in desktop glass off for every app that asks meanwhile.
+  const good = mockSettingsClient({
+    row: { id: "default", config: { chatFrozen: true, featureFlags: { desktopGlass: true } }, started_at: "2026-08-01T00:00:00.000Z" },
+  });
+  const ok1 = await loadSystemSettings(good, { timeoutMs: 200 });
+  assert(ok1.config.featureFlags.desktopGlass === true && settingsLoadFailed() === false, "good read");
+  let recovered = null;
+  onSettingsRecovered((cfg) => {
+    recovered = cfg;
+  });
+  const down = await loadSystemSettings(mockSettingsClient({ selectError: { message: "Service restricted", code: "402" } }), { timeoutMs: 200 });
+  assert(down.error && settingsLoadFailed() === true, "failed read is flagged");
+  assert(down.config.featureFlags.desktopGlass === true && down.config.chatFrozen === true, "failed read answers the last good config, not the defaults");
+  const outagePub = publicFeatureFlags(mergeSystemConfig({}).featureFlags);
+  assert(!("desktopGlass" in outagePub) && !("iosGlass" in outagePub) && !("flagRules" in outagePub), "client flags left out while the settings are unreadable");
+  assert(outagePub.valorantLfg === false, "legacy keys still sent");
+  const back = await loadSystemSettings(good, { timeoutMs: 200 });
+  assert(back.config.featureFlags.desktopGlass === true && settingsLoadFailed() === false, "next good read clears the flag");
+  await new Promise((r) => setImmediate(r));
+  assert(recovered && recovered.featureFlags.desktopGlass === true, "recover hook gets the stored config");
+  assert(publicFeatureFlags(back.config.featureFlags).desktopGlass === true, "client flags sent again");
+  recovered = null;
+  await loadSystemSettings(good, { timeoutMs: 200 });
+  await new Promise((r) => setImmediate(r));
+  assert(recovered === null, "recover hook only after a failure");
 
   console.log("systemSettings.selftest.cjs ok");
 })().catch((err) => {
