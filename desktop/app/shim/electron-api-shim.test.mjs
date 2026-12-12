@@ -259,6 +259,7 @@ const CASES = [
   ["getUpdateStatus", [], "updates_status", undefined],
   ["setVoiceBusy", [1], "voice_set_busy", { busy: true }],
   ["setActivityBusy", [0], "activity_set_busy", { busy: false }],
+  ["setGameBusy", [1], "game_set_busy", { busy: true }],
   ["minimizeWindow", [], "window_minimize", undefined],
   ["maximizeWindow", [], "window_toggle_maximize", undefined],
   ["closeWindow", [], "window_close", undefined],

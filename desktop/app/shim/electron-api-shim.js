@@ -18,6 +18,7 @@
  *  restartApp / confirmRestartApp    invoke restart-app(-confirmed)     updates_restart {confirmed}
  *  getUpdateStatus                   invoke get-update-status           updates_status
  *  setVoiceBusy / setActivityBusy    send voice:/activity:set-busy      voice_set_busy / activity_set_busy
+ *  setGameBusy                       send game:set-busy                 game_set_busy
  *  minimize/maximize/closeWindow     send window:*                      window_minimize / _toggle_maximize / _close
  *  getContentBox                     invoke window:content-box          window_content_box
  *  retryBoot / bootState             send app:boot-retry / -state       app_boot_retry / app_boot_state
@@ -259,6 +260,7 @@
     getUpdateStatus: () => invoke("updates_status"),
     setVoiceBusy: (busy) => fire("voice_set_busy", { busy: Boolean(busy) }),
     setActivityBusy: (busy) => fire("activity_set_busy", { busy: Boolean(busy) }),
+    setGameBusy: (busy) => fire("game_set_busy", { busy: Boolean(busy) }),
     onConfirmRestart: (cb) => on("update:confirm-restart", cb),
 
     // Shell command first, Tauri's own window command (capabilities/default.json) if it fails,

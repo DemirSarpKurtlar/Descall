@@ -268,3 +268,31 @@ console.log("updateDeferral.selftest.mjs: ok");
   assert.equal(s2.userBusy, false);
   console.log("updateDeferral user-busy OK");
 }
+
+// Dec 2026 (owner: "otomatik güncelleme oyunda da yapıyo"): a game or a full-screen
+// app in front holds every automatic install except the locked session and the splash.
+{
+  let g = createDeferralState();
+  g = applyDeferralEvent(g, { type: "update-ready", now: 0 });
+  g = applyDeferralEvent(g, { type: "gaming", busy: true, now: 0 });
+  assert.equal(g.gaming, true);
+  // In the background for long and the keyboard untouched (controller play): still waits.
+  g = applyDeferralEvent(g, { type: "presence", now: 0, appInBackground: true, systemIdleMs: 0, sessionLocked: false, prelaunch: false });
+  assert.deepEqual(decideUpdateInstall({ ...g, now: 10 * 60 * 1000, systemIdleMs: 30 * 60 * 1000 }), { action: "wait", reason: "gaming" });
+  // A call grace that ran out while playing does not restart under the player either.
+  let c = applyDeferralEvent(createDeferralState(), { type: "voice-busy", busy: true, now: 0 });
+  c = applyDeferralEvent(c, { type: "update-ready", now: 0 });
+  c = applyDeferralEvent(c, { type: "voice-busy", busy: false, now: 1_000 });
+  c = applyDeferralEvent(c, { type: "gaming", busy: true, now: 1_000 });
+  assert.deepEqual(decideUpdateInstall({ ...c, now: 1_000 + CALL_GRACE_MS + 1 }), { action: "wait", reason: "gaming" });
+  // Locked session (nobody at the screen) and the splash still install.
+  assert.equal(decideUpdateInstall({ ...g, now: 1, sessionLocked: true }).reason, "session-locked");
+  assert.equal(decideUpdateInstall({ ...g, now: 1, prelaunch: true }).reason, "prelaunch");
+  assert.equal(decideUpdateInstall({ ...g, now: 1, explicitConfirm: true }).reason, "user-confirmed");
+  // Voice / typing keep their own reasons first.
+  assert.equal(decideUpdateInstall({ ...g, now: 1, voiceBusy: true }).reason, "voice-busy");
+  // Game closed: the normal background path resumes.
+  g = applyDeferralEvent(g, { type: "gaming", busy: false, now: 0 });
+  assert.equal(decideUpdateInstall({ ...g, now: BACKGROUND_SETTLE_MS + 1, systemIdleMs: 0 }).reason, "background-quiet");
+  console.log("updateDeferral gaming OK");
+}

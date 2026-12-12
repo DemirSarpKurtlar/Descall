@@ -12,6 +12,7 @@ const {
   applyDeferralEvent,
   createDeferralState,
 } = require('./updateDeferral.cjs');
+const { createFullscreenProbe } = require('./fullscreenProbe.cjs');
 const log = require('electron-log');
 const { launchUpdateAfterExit } = require('./updateRecover.cjs');
 const { ensureUpdateConfig, guardDownloadPromise } = require('./updateConfig.cjs');
@@ -605,6 +606,22 @@ let voiceBusyFromRenderer = false;
 let userBusyFromRenderer = false;
 /** OS session lock. Input-idle time is read from powerMonitor on each decision. */
 let sessionLocked = false;
+/** Renderer: a known game is running (activity scan). OR'd with the OS full-screen probe. */
+let gameFromRenderer = false;
+/**
+ * Windows "a full-screen app / game is in front" (SHQueryUserNotificationState).
+ * Asked only while a staged update would otherwise install (evaluatePendingUpdate).
+ */
+const fullscreenProbe = createFullscreenProbe({
+  execFile: require('child_process').execFile,
+  lowerPriority: (pid) => {
+    const os = require('os');
+    os.setPriority(pid, os.constants.priority.PRIORITY_BELOW_NORMAL);
+  },
+  log,
+});
+/** Automatic installs a full-screen game must be able to hold (updateDeferral.cjs). */
+const GAME_HOLDABLE_REASONS = new Set(['call-grace-elapsed', 'system-idle', 'background-quiet']);
 let deferral = createDeferralState();
 let lastHoldReason = null;
 let installStarted = false;
@@ -722,6 +739,10 @@ function syncDeferralSignals(now = Date.now()) {
   if (userBusyFromRenderer !== deferral.userBusy) {
     deferral = applyDeferralEvent(deferral, { type: 'user-busy', busy: userBusyFromRenderer, now });
   }
+  const gaming = gameFromRenderer || fullscreenProbe.peek(now).busy;
+  if (gaming !== deferral.gaming) {
+    deferral = applyDeferralEvent(deferral, { type: 'gaming', busy: gaming, now });
+  }
   deferral = applyDeferralEvent(deferral, {
     type: 'presence',
     now,
@@ -748,6 +769,7 @@ function resetVoiceBusyFromLifecycle(why) {
   try { hideOverlayWindow(); } catch (_) { /* overlay already gone */ }
   voiceBusyFromRenderer = false;
   userBusyFromRenderer = false;
+  gameFromRenderer = false;
   deferral = applyDeferralEvent(deferral, { type: 'user-busy', busy: false, now: Date.now() });
   if (!wasBusy) return;
   deferral = applyDeferralEvent(
@@ -821,7 +843,19 @@ function evaluatePendingUpdate(reason) {
   if (!app.isPackaged) return { action: 'wait', reason: 'unpackaged' };
 
   syncDeferralSignals();
-  const decision = decideUpdateInstall({ ...deferral, now: Date.now() });
+  let decision = decideUpdateInstall({ ...deferral, now: Date.now() });
+  // Before a quiet install (or while only an old full-screen answer holds it),
+  // ask Windows whether a game / full-screen app is in front now. One hidden
+  // PowerShell read, at most once a minute, only while an update is staged.
+  const probeMatters = (decision.action === 'install' && GAME_HOLDABLE_REASONS.has(decision.reason))
+    || (decision.reason === 'gaming' && !gameFromRenderer);
+  if (probeMatters && fullscreenProbe.due()) {
+    fullscreenProbe.refresh().then((busy) => {
+      log.info(`[updater] full-screen probe: ${busy ? 'game / full-screen app in front' : 'clear'} (state ${fullscreenProbe.peek().state ?? 'unknown'})`);
+      evaluatePendingUpdate('fullscreen-probe');
+    });
+    decision = { action: 'wait', reason: 'fullscreen-check' };
+  }
   if (decision.action !== 'install') {
     if (lastHoldReason !== decision.reason) {
       log.info(`[updater] holding staged update (${decision.reason})`);
@@ -2893,6 +2927,15 @@ ipcMain.on('voice:set-busy', (event, busy) => {
   deferral = applyDeferralEvent(deferral, { type: 'voice-busy', busy: next, now: Date.now() });
   log.info(`[updater] voice-busy=${next} graceUntil=${deferral.graceUntil || 0} armed=${deferral.callDeferralArmed}`);
   if (updateReady) evaluatePendingUpdate('voice-busy');
+});
+
+ipcMain.on('game:set-busy', (event, busy) => {
+  if (!mainWindow || mainWindow.isDestroyed?.() || event.sender !== mainWindow.webContents) return;
+  const next = Boolean(busy);
+  if (next === gameFromRenderer) return;
+  gameFromRenderer = next;
+  log.info(`[updater] game running=${next}`);
+  if (updateReady) evaluatePendingUpdate('game-busy');
 });
 
 ipcMain.on('activity:set-busy', (event, busy) => {

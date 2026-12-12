@@ -20,6 +20,8 @@ pub struct Shell {
     pub voice_busy: AtomicBool,
     /// activity:set-busy (typing, upload, recording).
     pub user_busy: AtomicBool,
+    /// game:set-busy: the page's activity scan found a known game running.
+    pub game_busy: AtomicBool,
     /// The app is really quitting (tray Quit, update install): close no longer hides.
     pub quitting: AtomicBool,
     /// The tray icon exists; without it the close button minimizes instead of hiding.

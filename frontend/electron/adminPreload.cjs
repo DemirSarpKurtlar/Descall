@@ -40,6 +40,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Main accepts these only from the main window; harmless here.
   setVoiceBusy: (busy) => ipcRenderer.send('voice:set-busy', Boolean(busy)),
   setActivityBusy: (busy) => ipcRenderer.send('activity:set-busy', Boolean(busy)),
+  setGameBusy: (busy) => ipcRenderer.send('game:set-busy', Boolean(busy)),
   onConfirmRestart: (callback) => {
     const handler = (_, data) => callback(data);
     ipcRenderer.on('update:confirm-restart', handler);
