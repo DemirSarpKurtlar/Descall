@@ -26,7 +26,7 @@ import { isGoogleSignInOffered } from '../../lib/googleSignInOffer';
 import LegalContentModal from '../legal/LazyLegalContentModal';
 import { fetchLatestDesktopRelease } from '../../lib/githubRelease';
 import { formatReleaseLabel } from '../../lib/releaseVersion';
-import { DESKTOP_RELEASE_FALLBACK } from '../../lib/desktopRelease';
+import { DESKTOP_RELEASE_FALLBACK, macDownloadFrom } from '../../lib/desktopRelease';
 import { useT } from '../../context/LocaleContext';
 import './DownloadPage.css';
 import BirthDateInput from "../auth/BirthDateInput";
@@ -56,6 +56,15 @@ const platforms = [
     file: 'Descall-Setup.exe',
     size: '~138 MB',
     color: '#0078D4'
+  },
+  {
+    // Listed only when the latest release has a notarized Mac build (macDownloadUrl).
+    id: 'mac',
+    name: 'macOS',
+    icon: Monitor,
+    file: 'Descall-macOS.dmg',
+    sizeKey: 'Apple Silicon and Intel',
+    color: '#3A3D4D'
   },
   {
     id: 'android',
@@ -89,7 +98,7 @@ export default function DownloadPage({ onLogin, onRegister, onGoogleLogin, authL
   }, [birthDate, isRegistering, t]);
   const [legalModal, setLegalModal] = useState(null);
   const [releaseError, setReleaseError] = useState(null);
-  const [downloadLinks, setDownloadLinks] = useState({ windows: null, android: null });
+  const [downloadLinks, setDownloadLinks] = useState({ windows: null, android: null, mac: null });
   const [windowsDownloadUrl, setWindowsDownloadUrl] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -109,6 +118,7 @@ export default function DownloadPage({ onLogin, onRegister, onGoogleLogin, authL
     setDownloadLinks({
       windows: winUrl,
       android: data.androidDownloadUrl || null,
+      mac: macDownloadFrom(data),
     });
     setReleaseError(softError);
   };
@@ -190,12 +200,15 @@ export default function DownloadPage({ onLogin, onRegister, onGoogleLogin, authL
   const handleDownload = () => {
     const downloadUrl = selectedPlatform === 'android'
       ? (downloadLinks.android || ANDROID_RELEASES_PAGE_URL)
-      : (windowsDownloadUrl || downloadLinks.windows || FALLBACK_WINDOWS_URL);
+      : selectedPlatform === 'mac' && downloadLinks.mac
+        ? downloadLinks.mac
+        : (windowsDownloadUrl || downloadLinks.windows || FALLBACK_WINDOWS_URL);
     window.open(downloadUrl, '_blank');
     setIsInstalled(true);
   };
 
-  const currentPlatform = platforms.find(p => p.id === selectedPlatform);
+  const shownPlatforms = platforms.filter((p) => p.id !== 'mac' || downloadLinks.mac);
+  const currentPlatform = shownPlatforms.find(p => p.id === selectedPlatform) || shownPlatforms[0];
   const releaseLabel = formatReleaseLabel(latestRelease?.tag_name);
 
   return (
@@ -275,7 +288,7 @@ export default function DownloadPage({ onLogin, onRegister, onGoogleLogin, authL
         >
           {/* Platform Selector */}
           <div className="platform-tabs">
-            {platforms.map((platform) => (
+            {shownPlatforms.map((platform) => (
               <motion.button
                 key={platform.id}
                 className={`platform-tab ${selectedPlatform === platform.id ? 'active' : ''}`}
@@ -308,7 +321,7 @@ export default function DownloadPage({ onLogin, onRegister, onGoogleLogin, authL
                 <div className="platform-details">
                   <h3>{t("Descall for {name}", { name: currentPlatform.name })}</h3>
                   <p>
-                    {selectedPlatform === 'windows' || selectedPlatform === 'android'
+                    {currentPlatform.id === 'windows' || currentPlatform.id === 'android' || currentPlatform.id === 'mac'
                       ? `${currentPlatform.file}${releaseLabel ? ` • ${releaseLabel}` : ''} • ${currentPlatform.sizeKey ? t(currentPlatform.sizeKey) : currentPlatform.size}`
                       : `${currentPlatform.file} • ${t("Web app")}`}
                   </p>
@@ -322,7 +335,7 @@ export default function DownloadPage({ onLogin, onRegister, onGoogleLogin, authL
                   <span>
                     {selectedPlatform === 'windows' && t("Windows 10/11 (64-bit), desktop installer")}
                     {selectedPlatform === 'android' && t("Android 10+, signed APK")}
-                    {selectedPlatform === 'mac' && t("macOS, use Descall in your browser (no desktop build)")}
+                    {currentPlatform.id === 'mac' && t("macOS 14 or newer, Apple Silicon and Intel")}
                     {selectedPlatform === 'linux' && t("Linux, use Descall in your browser (no desktop build)")}
                   </span>
                 </div>
@@ -361,7 +374,7 @@ export default function DownloadPage({ onLogin, onRegister, onGoogleLogin, authL
                   <>
                     <Download size={20} />
                     <span>
-                      {selectedPlatform === 'windows' || selectedPlatform === 'android'
+                      {currentPlatform.id === 'windows' || currentPlatform.id === 'android' || currentPlatform.id === 'mac'
                         ? t("Download for {name}", { name: currentPlatform.name })
                         : t("Sign in to use web app")}
                     </span>

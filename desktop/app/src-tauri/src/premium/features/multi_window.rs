@@ -3,6 +3,7 @@
 //! focused instead of opened twice; at most 4 pop-outs. A call cannot move to another renderer,
 //! so "pop out the call" is the pip_call window.
 
+use crate::platform::MacTitleBar;
 use serde_json::{json, Value};
 use tauri::{Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
 
@@ -19,7 +20,7 @@ pub struct F;
 /// label (or a minimal one), the electronAPI shim and the native screen-share lane.
 pub(crate) fn app_window_script(h: &Host, label: &str, token: &str) -> String {
     let boot = h.boot_script_for(label).unwrap_or_else(|| {
-        let boot = json!({ "version": h.app.package_info().version.to_string(), "platform": "win32", "token": if token.is_empty() { Value::Null } else { json!(token) }, "reducedTransparency": false });
+        let boot = json!({ "version": h.app.package_info().version.to_string(), "platform": descall_shell::macos::current_platform(), "token": if token.is_empty() { Value::Null } else { json!(token) }, "reducedTransparency": false });
         descall_shell::bridge::boot_assignment(&boot.to_string())
     });
     format!("{boot}\n{SHIM}\n{NATIVE_SHARE}")
@@ -63,6 +64,7 @@ fn open(h: &Host, route: &Value, bounds: Option<Rect>) -> Value {
         .devtools(crate::webview::devtools_allowed(&h.app)) // support opt-in only (webview.rs)
         .title("Descall")
         .decorations(false)
+        .mac_title_bar() // macOS: native traffic lights over the page bar (platform.rs)
         .min_inner_size(420.0, 360.0)
         .inner_size(860.0, 680.0)
         .visible(false)

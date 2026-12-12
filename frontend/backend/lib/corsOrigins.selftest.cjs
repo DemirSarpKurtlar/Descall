@@ -18,6 +18,7 @@ const allow = [
   "https://localhost:5173",
   "descall://app",
   "https://tauri.localhost",
+  "tauri://localhost",
   "descall://localhost",
   "Descall://localhost",
   "capacitor://localhost",
@@ -38,7 +39,10 @@ const deny = [
   "http://tauri.localhost",
   "https://tauri.localhost.evil.example",
   "https://evil.tauri.localhost",
-  "tauri://localhost",
+  "tauri://evil.example",
+  "tauri://localhost:8080",
+  "tauri://localhost.evil.example",
+  "Tauri://localhost",
 ];
 
 for (const origin of allow) {

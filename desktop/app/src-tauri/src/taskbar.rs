@@ -3,6 +3,7 @@
 //! window's scale factor. The count is the page's badgeCount from the tray state
 //! (tray_menu::tray_set_state; 0 when the user turned the badge off or is signed out). This is
 //! the one owner of the overlay icon: Descall+ taskbar_plus only adds the thumbnail buttons.
+//! On macOS the same count is the Dock icon badge.
 
 use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::Mutex;
@@ -62,7 +63,13 @@ fn apply<R: Runtime>(app: &AppHandle<R>, force: bool) {
             }
         });
     }
-    #[cfg(not(windows))]
+    // macOS: the Dock tile badge, with the same text as the Windows overlay ("9+" above nine).
+    #[cfg(target_os = "macos")]
+    if let Err(e) = w.set_badge_label(if n > 0 { Some(taskbar_badge::badge_text(n)) } else { None }) {
+        *LAST.lock().unwrap() = None;
+        log::warn!("[taskbar] dock badge failed: {e}");
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
     if let Err(e) = w.set_badge_count(if n > 0 { Some(n) } else { None }) {
         *LAST.lock().unwrap() = None;
         log::warn!("[taskbar] badge failed: {e}");

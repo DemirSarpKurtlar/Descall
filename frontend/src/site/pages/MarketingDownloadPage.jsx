@@ -6,11 +6,12 @@ import {
   IconMonitor,
   IconSmartphone,
   IconCheck,
+  IconApple,
 } from "../icons";
 import SeoProductPreview from "../components/SeoProductPreview";
 import { fetchLatestDesktopRelease } from "../../lib/githubRelease";
 import { formatReleaseLabel } from "../../lib/releaseVersion";
-import { DESKTOP_RELEASE_FALLBACK } from "../../lib/desktopRelease";
+import { DESKTOP_RELEASE_FALLBACK, macDownloadFrom } from "../../lib/desktopRelease";
 import { useT } from "../../context/localeContextInstance";
 import JsonLd, { buildBreadcrumbLd } from "../JsonLd";
 import SeoRelatedLinks from "../components/SeoRelatedLinks";
@@ -26,13 +27,18 @@ const FALLBACK_WINDOWS_URL = DESKTOP_RELEASE_FALLBACK.windowsDownloadUrl;
 const ANDROID_RELEASES_PAGE_URL = `https://github.com/${GITHUB_REPO}/releases/latest`;
 const RELEASES_PAGE_URL = ANDROID_RELEASES_PAGE_URL;
 
+/** A Mac visitor (not an iPhone / iPad, which get the App Store). */
+function isMacDesktop(ua) {
+  return ua.includes("macintosh") && !(typeof navigator !== "undefined" && navigator.maxTouchPoints > 1);
+}
+
 /**
- * A direct file (.exe / .apk) opens in this tab: the browser keeps the page and starts the
+ * A direct file (.exe / .apk / .dmg) opens in this tab: the browser keeps the page and starts the
  * download. With target="_blank" a blank tab flashed and closed, and the click looked dead
  * (screenshot 77, Nov 2026). A web page (the releases list) still opens in a new tab.
  */
 export function downloadLinkProps(url) {
-  const direct = /\.(exe|apk|msi)(?:[?#]|$)/i.test(String(url || ""));
+  const direct = /\.(exe|apk|msi|dmg)(?:[?#]|$)/i.test(String(url || ""));
   return direct ? { rel: "noopener" } : { target: "_blank", rel: "noopener noreferrer" };
 }
 
@@ -73,6 +79,8 @@ export default function MarketingDownloadPage({ onOpenRegister, onSignIn }) {
   const [releaseLabel, setReleaseLabel] = useState("");
   const [windowsUrl, setWindowsUrl] = useState(FALLBACK_WINDOWS_URL);
   const [androidUrl, setAndroidUrl] = useState(null);
+  // Shown only once the latest release has a notarized Mac build (graceful when absent).
+  const [macUrl, setMacUrl] = useState(null);
   // After a click: "Your download should start now", with a direct link and the releases page.
   const [started, setStarted] = useState(null);
 
@@ -92,6 +100,9 @@ export default function MarketingDownloadPage({ onOpenRegister, onSignIn }) {
             : FALLBACK_WINDOWS_URL;
         setWindowsUrl(win);
         setAndroidUrl(data.androidDownloadUrl || null);
+        const mac = macDownloadFrom(data);
+        setMacUrl(mac);
+        if (mac && isMacDesktop(navigator.userAgent.toLowerCase())) setSelectedPlatform("mac");
         setReleaseLabel(formatReleaseLabel(data.tagName) || "");
       } catch {
         if (!cancelled) setWindowsUrl(FALLBACK_WINDOWS_URL);
@@ -107,7 +118,11 @@ export default function MarketingDownloadPage({ onOpenRegister, onSignIn }) {
   const downloadUrl =
     selectedPlatform === "android"
       ? androidUrl || ANDROID_RELEASES_PAGE_URL
-      : windowsUrl || FALLBACK_WINDOWS_URL;
+      : selectedPlatform === "mac" && macUrl
+        ? macUrl
+        : windowsUrl || FALLBACK_WINDOWS_URL;
+  const downloadLabel =
+    selectedPlatform === "android" ? t("Download APK") : selectedPlatform === "mac" && macUrl ? t("Download for Mac") : t("Download for Windows");
 
   const versionLine = loading
     ? t("Checking for updates…")
@@ -165,7 +180,7 @@ export default function MarketingDownloadPage({ onOpenRegister, onSignIn }) {
 
         <div className="mkt-download-panel">
           <p className="mkt-download-panel-kicker">{t("Platform")}</p>
-          <div className="mkt-download-platforms" role="radiogroup" aria-label={t("Platform")}>
+          <div className={`mkt-download-platforms${macUrl ? " is-three" : ""}`} role="radiogroup" aria-label={t("Platform")}>
             <button
               type="button"
               role="radio"
@@ -184,6 +199,26 @@ export default function MarketingDownloadPage({ onOpenRegister, onSignIn }) {
               <strong>Windows</strong>
               <span className="mkt-download-sub">{platformSub(t("Desktop app"))}</span>
             </button>
+            {macUrl ? (
+              <button
+                type="button"
+                role="radio"
+                aria-checked={selectedPlatform === "mac"}
+                className={`mkt-download-platform${selectedPlatform === "mac" ? " is-active" : ""}`}
+                onClick={() => setSelectedPlatform("mac")}
+              >
+                <span className="mkt-download-platform-top">
+                  <span className="mkt-icon is-slate">
+                    <IconApple size={20} />
+                  </span>
+                  <span className="mkt-download-check" aria-hidden>
+                    <IconCheck size={14} />
+                  </span>
+                </span>
+                <strong>macOS</strong>
+                <span className="mkt-download-sub">{platformSub(t("Apple Silicon and Intel"))}</span>
+              </button>
+            ) : null}
             <button
               type="button"
               role="radio"
@@ -214,7 +249,7 @@ export default function MarketingDownloadPage({ onOpenRegister, onSignIn }) {
             onClick={trackDownload}
           >
             <IconDownload size={18} />
-            {selectedPlatform === "android" ? t("Download APK") : t("Download for Windows")}
+            {downloadLabel}
           </a>
           {started === selectedPlatform ? (
             <p className="mkt-download-started" role="status">
@@ -269,7 +304,7 @@ export default function MarketingDownloadPage({ onOpenRegister, onSignIn }) {
               onClick={trackDownload}
             >
               <IconDownload size={18} />
-              {selectedPlatform === "android" ? t("Download APK") : t("Download for Windows")}
+              {downloadLabel}
             </a>
           )}
           <Link to={href("/features")} className="mkt-btn mkt-btn-soft">

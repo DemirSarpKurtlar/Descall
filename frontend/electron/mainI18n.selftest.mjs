@@ -32,7 +32,9 @@ for (const { id } of registry.locales) {
     assert.equal(placeholders(text), placeholders(en[key]), `${id}.${key} placeholders`);
     // Translated, not copied from English (brand-only titles and same-spelled words excepted).
     // Tray panel: the brand group title and the short time units ("25 min", "1 h").
-    const sameEverywhere = ["window.adminPanel", "notif.message", "premium.tray.status", "premium.tray.online", "premium.tray.invisible", "tray.premium", "tray.remainMin", "tray.remainHour", "tray.remainHourMin"];
+    const sameEverywhere = ["window.adminPanel", "notif.message", "premium.tray.status", "premium.tray.online", "premium.tray.invisible", "tray.premium", "tray.remainMin", "tray.remainHour", "tray.remainHourMin",
+      // macOS app menu: AppKit's own wording ("Zoom" in Spanish / Portuguese, "Services" in French).
+      "macMenu.zoom", "macMenu.services"];
     if (id !== "en" && !sameEverywhere.includes(key)) assert.notEqual(text, en[key], `${id}.${key} still English`);
   }
 }

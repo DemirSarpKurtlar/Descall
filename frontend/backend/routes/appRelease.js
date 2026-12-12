@@ -24,9 +24,15 @@ const FALLBACK_RELEASE = {
   // (Descall-APK-vX.Y.Z.apk), so it cannot be guessed without a live asset
   // list. Send people to the releases page instead of a dead direct link.
   androidDownloadUrl: null,
+  // No asset list without the API: the download page hides the Mac button (graceful).
+  macDownloadUrl: null,
   repo: GITHUB_REPO,
   fallback: true,
 };
+
+/** The Tauri desktop channel (tauri-release.yml): a notarized Mac build is uploaded there as
+ * a stable `Descall-macOS.dmg` (docs/desktop/macos.md). */
+const DESKTOP_CHANNEL_API = `https://api.github.com/repos/${GITHUB_REPO}/releases/tags/desktop-latest`;
 
 let cache = { at: 0, payload: null };
 const CACHE_MS = 5 * 60 * 1000;
@@ -63,6 +69,37 @@ function pickAndroidApkUrl(release) {
   if (!release?.assets?.length) return null;
   const apk = release.assets.find((a) => (a.name || "").toLowerCase().endsWith(".apk"));
   return apk?.browser_download_url || null;
+}
+
+/**
+ * The macOS disk image (one universal build, Apple Silicon and Intel), or null. Only a
+ * notarized build: tauri-release.yml names an ad-hoc signed CI build "...-UNSIGNED.dmg", and
+ * Gatekeeper would refuse that one on a normal Mac, so it is never offered here.
+ */
+function pickMacDmgUrl(release) {
+  if (!release?.assets?.length) return null;
+  const dmgs = release.assets.filter((a) => {
+    const n = (a.name || "").toLowerCase();
+    return n.endsWith(".dmg") && !n.includes("unsigned") && /^https:\/\//.test(a.browser_download_url || "");
+  });
+  const stable = dmgs.find((a) => (a.name || "").toLowerCase() === "descall-macos.dmg");
+  const pick = stable || dmgs.find((a) => /universal/i.test(a.name || "")) || dmgs[0];
+  return pick?.browser_download_url || null;
+}
+
+/** The Mac download from the desktop channel release, when the Electron release has none. */
+async function channelMacUrl(fetchImpl = fetch) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5000);
+  try {
+    const res = await fetchImpl(DESKTOP_CHANNEL_API, { headers: githubHeaders(), signal: controller.signal });
+    if (!res.ok) return null;
+    return pickMacDmgUrl(await res.json());
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 /**
@@ -126,6 +163,7 @@ function payloadFromRelease(release) {
     htmlUrl: release.html_url,
     windowsDownloadUrl: pickWindowsExeUrl(release),
     androidDownloadUrl: pickAndroidApkUrl(release),
+    macDownloadUrl: pickMacDmgUrl(release),
     repo: GITHUB_REPO,
     fallback: false,
   };
@@ -155,6 +193,7 @@ router.get("/latest-release", async (_req, res) => {
         payload.windowsDownloadUrl = FALLBACK_RELEASE.windowsDownloadUrl;
         payload.fallback = true;
       }
+      if (!payload.macDownloadUrl) payload.macDownloadUrl = await channelMacUrl();
       cache = { at: Date.now(), payload };
       res.set("Cache-Control", "public, max-age=120");
       return res.json(payload);
@@ -193,4 +232,4 @@ router.get("/latest-release", async (_req, res) => {
 });
 
 module.exports = router;
-module.exports._test = { tagFromLocation, latestTagFromRedirect, fallbackWithTag, FALLBACK_RELEASE };
+module.exports._test = { tagFromLocation, latestTagFromRedirect, fallbackWithTag, FALLBACK_RELEASE, pickMacDmgUrl, channelMacUrl };

@@ -943,6 +943,8 @@ dependencies = [
  "reqwest",
  "rustls",
  "scrypt",
+ "security-framework",
+ "security-framework-sys",
  "serde",
  "serde_json",
  "tauri",

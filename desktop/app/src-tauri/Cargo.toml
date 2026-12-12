@@ -81,3 +81,8 @@ windows = { workspace = true, features = [
 ] }
 windows-core.workspace = true
 windows-registry = "0.6"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# Secrets in the login Keychain (secure_store.rs); already in the tree through native-tls.
+security-framework = "3"
+security-framework-sys = "2"

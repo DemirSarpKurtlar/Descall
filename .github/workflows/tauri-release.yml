@@ -16,6 +16,11 @@
 #   DESCALL_SETUP_SIGNING_KEY                                setup manifest (Ed25519, minisign format)
 #   TAURI_SIGNING_PRIVATE_KEY (+ TAURI_SIGNING_PRIVATE_KEY_PASSWORD)   updater bundle + latest.json
 #   WIN_CSC_LINK + WIN_CSC_KEY_PASSWORD (optional)           Authenticode, same secrets as Electron
+#   APPLE_DEVELOPER_ID_P12 + APPLE_DEVELOPER_ID_P12_PASSWORD (optional)   macOS Developer ID
+#     Application certificate (base64 .p12), with APPLE_TEAM_ID; notarized with the App Store
+#     Connect API key the iOS workflow uses (ASC_KEY_P8, ASC_KEY_ID, ASC_ISSUER_ID).
+#     Without them the Mac build is ad-hoc signed, named ...-UNSIGNED.dmg, never on the
+#     download page or in latest.json. Owner steps: docs/desktop/macos.md.
 name: Desktop (Tauri) release
 
 on:
@@ -59,6 +64,8 @@ jobs:
       setup: ${{ steps.parts.outputs.setup }}
       updater: ${{ steps.parts.outputs.updater }}
       authenticode: ${{ steps.parts.outputs.authenticode }}
+      mac_sign: ${{ steps.parts.outputs.mac_sign }}
+      mac_notarize: ${{ steps.parts.outputs.mac_notarize }}
       setup_pub: ${{ steps.parts.outputs.setup_pub }}
       updater_pub: ${{ steps.parts.outputs.updater_pub }}
     steps:
@@ -103,6 +110,12 @@ jobs:
           SETUP_KEY: ${{ secrets.DESCALL_SETUP_SIGNING_KEY }}
           UPDATER_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          MAC_P12: ${{ secrets.APPLE_DEVELOPER_ID_P12 }}
+          MAC_P12_PASSWORD: ${{ secrets.APPLE_DEVELOPER_ID_P12_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
           set -uo pipefail
           tool=desktop/tools/publish/desktop_release.py
@@ -143,7 +156,24 @@ jobs:
             echo "::warning title=Unsigned executables::secret WIN_CSC_LINK is not set. Executables are not Authenticode-signed (SmartScreen: unknown publisher)."
             summary "| Authenticode | **skipped**: secret WIN_CSC_LINK is not set (executables unsigned) |"
           fi
+          # macOS: Developer ID signing, then notarization (Gatekeeper accepts only both).
+          if [ -n "${MAC_P12// }" ] && [ -n "${MAC_P12_PASSWORD// }" ] && [ -n "${APPLE_TEAM_ID// }" ]; then
+            mac_sign=true
+          else
+            mac_sign=false
+          fi
+          if [ "$mac_sign" = true ] && [ -n "${ASC_KEY_P8// }" ] && [ -n "${ASC_KEY_ID// }" ] && [ -n "${ASC_ISSUER_ID// }" ]; then
+            mac_notarize=true
+            summary "| macOS app (universal .dmg) | Developer ID signed + notarized; on the download page and in latest.json (with the updater key) |"
+          else
+            mac_notarize=false
+            if [ "$mac_sign" = true ]; then why="the ASC_KEY_P8 / ASC_KEY_ID / ASC_ISSUER_ID secrets are missing (signed, not notarized)"
+            else why="secret APPLE_DEVELOPER_ID_P12 (+ _PASSWORD, APPLE_TEAM_ID) is not set"; fi
+            echo "::warning title=macOS build not notarized::$why. The Mac build is published as ...-UNSIGNED.dmg (testing only), not offered on the download page or to the updater (docs/desktop/macos.md)."
+            summary "| macOS app (universal .dmg) | **UNSIGNED**: $why |"
+          fi
           {
+            echo "mac_sign=$mac_sign"; echo "mac_notarize=$mac_notarize"
             echo "setup=$setup"; echo "updater=$updater"; echo "authenticode=$authenticode"
             echo "setup_pub=$setup_pub"; echo "updater_pub=$updater_pub"
           } >> "$GITHUB_OUTPUT"
@@ -377,9 +407,211 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  # The Mac app (docs/desktop/macos.md): one universal build (Apple Silicon + Intel). Signed
+  # with the Developer ID certificate and notarized when those secrets exist; otherwise ad-hoc
+  # signed and named ...-UNSIGNED (testing only). A failure here does not hold the Windows
+  # release back: publish goes on without the Mac files and says so.
+  macos:
+    name: Build macOS (universal${{ needs.preflight.outputs.mac_notarize == 'true' && ', signed + notarized' || ', UNSIGNED' }})
+    needs: preflight
+    runs-on: macos-latest
+    timeout-minutes: 90
+    env:
+      TAURI_CLI: "2.12.6"
+      VERSION: ${{ needs.preflight.outputs.version }}
+      TAG: ${{ needs.preflight.outputs.tag }}
+      DO_SIGN: ${{ needs.preflight.outputs.mac_sign }}
+      DO_NOTARIZE: ${{ needs.preflight.outputs.mac_notarize }}
+      DO_UPDATER: ${{ needs.preflight.outputs.updater }}
+      UPDATER_PUB: ${{ needs.preflight.outputs.updater_pub }}
+      APP: desktop/target/universal-apple-darwin/release/bundle/macos/Descall.app
+      BUNDLE: desktop/target/universal-apple-darwin/release/bundle
+      OUT: dist-mac
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: "aarch64-apple-darwin,x86_64-apple-darwin" }
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: desktop }
+      - name: Python for the release tools
+        run: python -m pip install --quiet cryptography
+
+      # A temporary keychain with only the Developer ID identity; removed at the end.
+      - name: Developer ID certificate
+        if: env.DO_SIGN == 'true'
+        env:
+          MAC_P12: ${{ secrets.APPLE_DEVELOPER_ID_P12 }}
+          MAC_P12_PASSWORD: ${{ secrets.APPLE_DEVELOPER_ID_P12_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          umask 077
+          kc="$RUNNER_TEMP/descall-sign.keychain-db"
+          kc_pass="$(openssl rand -hex 24)"
+          p12="$RUNNER_TEMP/devid.p12"
+          printf '%s' "$MAC_P12" | base64 --decode > "$p12" || { echo "::error::APPLE_DEVELOPER_ID_P12 is not base64 (docs/desktop/macos.md)"; exit 1; }
+          security create-keychain -p "$kc_pass" "$kc"
+          security set-keychain-settings -lut 21600 "$kc"
+          security unlock-keychain -p "$kc_pass" "$kc"
+          if ! security import "$p12" -k "$kc" -P "$MAC_P12_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security >/dev/null; then
+            rm -f "$p12"; echo "::error::APPLE_DEVELOPER_ID_P12 does not open with APPLE_DEVELOPER_ID_P12_PASSWORD"; exit 1
+          fi
+          rm -f "$p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$kc_pass" "$kc" >/dev/null
+          security list-keychains -d user -s "$kc" $(security list-keychains -d user | tr -d '"')
+          identity="$(security find-identity -v -p codesigning "$kc" | sed -n 's/.*"\(Developer ID Application: .*\)"/\1/p' | head -1)"
+          if [ -z "$identity" ]; then echo "::error::APPLE_DEVELOPER_ID_P12 holds no valid 'Developer ID Application' identity (an Apple Development / Distribution certificate cannot sign outside the App Store)"; exit 1; fi
+          case "$identity" in *"($APPLE_TEAM_ID)") ;; *) echo "::error::The Developer ID certificate belongs to another team than APPLE_TEAM_ID"; exit 1;; esac
+          echo "Signing as: $identity"
+          { echo "APPLE_SIGNING_IDENTITY=$identity"; echo "DESCALL_KEYCHAIN=$kc"; } >> "$GITHUB_ENV"
+
+      - name: App Store Connect API key for notarization (temporary)
+        if: env.DO_NOTARIZE == 'true'
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key="$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8"
+          printf '%s\n' "$ASC_KEY_P8" > "$key"
+          grep -q 'BEGIN PRIVATE KEY' "$key" || { echo "::error::ASC_KEY_P8 does not look like a .p8 private key"; exit 1; }
+          echo "APPLE_API_KEY_PATH=$key" >> "$GITHUB_ENV"
+
+      - name: Web build (same gate and flags as the Electron release)
+        working-directory: frontend
+        env:
+          ELECTRON_BUILD: "1"
+        run: |
+          set -euo pipefail
+          if git ls-files --eol index.html | grep -q 'w/crlf'; then echo "::error::frontend/index.html was checked out with CRLF"; exit 1; fi
+          npm ci
+          npm run build:prod
+
+      - name: Tauri build (universal Descall.app + .dmg)
+        working-directory: desktop/app/src-tauri
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          APPLE_API_ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          APPLE_API_KEY: ${{ secrets.ASC_KEY_ID }}
+        run: |
+          set -euo pipefail
+          # The Mac updater bundle is made only for a notarized build with the updater key.
+          updater=false
+          if [ "$DO_NOTARIZE" = true ] && [ "$DO_UPDATER" = true ]; then updater=true; fi
+          if [ "$updater" != true ]; then unset TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD; fi
+          # Without the notarization key the bundler must not try to notarize.
+          if [ "$DO_NOTARIZE" != true ]; then unset APPLE_API_ISSUER APPLE_API_KEY APPLE_API_KEY_PATH; fi
+          # Signed: APPLE_SIGNING_IDENTITY from the keychain step. Otherwise ad-hoc ("-").
+          jq -n --argjson updater "$updater" --arg pub "$UPDATER_PUB" --argjson signed "$DO_SIGN" '
+            {bundle: ({createUpdaterArtifacts: $updater} + (if $signed then {} else {macOS: {signingIdentity: "-"}} end))}
+            + (if $updater then {plugins: {updater: {pubkey: $pub}}} else {} end)' > "$RUNNER_TEMP/tauri-mac.conf.json"
+          cat "$RUNNER_TEMP/tauri-mac.conf.json"
+          npx --yes @tauri-apps/cli@${{ env.TAURI_CLI }} build --target universal-apple-darwin --bundles app,dmg --ci --config "$RUNNER_TEMP/tauri-mac.conf.json"
+
+      - name: Check the bundle (universal, signature, notarization ticket)
+        run: |
+          set -euo pipefail
+          archs="$(lipo -archs "$APP/Contents/MacOS/Descall")"; echo "architectures: $archs"
+          for a in arm64 x86_64; do case " $archs " in *" $a "*) ;; *) echo "::error::Descall lacks $a"; exit 1;; esac; done
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          min="$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$APP/Contents/Info.plist")"
+          [ "$min" = "14.0" ] || { echo "::error::LSMinimumSystemVersion is $min"; exit 1; }
+          if [ "$DO_NOTARIZE" = true ]; then
+            xcrun stapler validate "$APP"
+            spctl --assess --type execute --verbose=4 "$APP"
+          fi
+
+      # The disk image itself: signed and notarized too, so the download opens without a warning.
+      - name: Sign and notarize the disk image
+        if: env.DO_SIGN == 'true'
+        env:
+          APPLE_API_ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          APPLE_API_KEY: ${{ secrets.ASC_KEY_ID }}
+        run: |
+          set -euo pipefail
+          dmg="$(ls "$BUNDLE"/dmg/*.dmg | head -1)"
+          codesign --force --sign "$APPLE_SIGNING_IDENTITY" --timestamp "$dmg"
+          if [ "$DO_NOTARIZE" = true ]; then
+            xcrun notarytool submit "$dmg" --key "$APPLE_API_KEY_PATH" --key-id "$APPLE_API_KEY" --issuer "$APPLE_API_ISSUER" --wait --timeout 30m
+            xcrun stapler staple "$dmg"
+            spctl --assess --type open --context context:primary-signature --verbose=4 "$dmg"
+          fi
+
+      - name: Boot smoke (launch, wait for the painted page, screenshot)
+        run: |
+          set -uo pipefail
+          mkdir -p smoke
+          export DESCALL_SMOKE_RESULT="$PWD/smoke/result.json" DESCALL_SMOKE_HOLD_MS=8000
+          "$APP/Contents/MacOS/Descall" --descall-smoke-boot > smoke/stdout.log 2>&1 &
+          pid=$!
+          for _ in $(seq 1 220); do
+            [ -s "$DESCALL_SMOKE_RESULT" ] && break
+            kill -0 "$pid" 2>/dev/null || break
+            sleep 0.5
+          done
+          sleep 1.5
+          screencapture -x smoke/descall-macos.png || echo "::warning::screencapture failed"
+          for _ in $(seq 1 40); do kill -0 "$pid" 2>/dev/null || break; sleep 0.5; done
+          if kill -0 "$pid" 2>/dev/null; then echo "::error::Descall did not exit after the smoke"; kill -9 "$pid"; code=99; else wait "$pid"; code=$?; fi
+          cp "$HOME/Library/Logs/com.descall.app/main.log" smoke/main.log 2>/dev/null || true
+          cat "$DESCALL_SMOKE_RESULT" 2>/dev/null || echo "(no verdict file)"
+          if [ "$code" != 0 ] || ! grep -q '"ok":true' "$DESCALL_SMOKE_RESULT" 2>/dev/null; then
+            echo "::error::macOS boot smoke failed (exit $code)"; exit 1
+          fi
+
+      - name: Assemble the Mac assets
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT/channel"
+          dmg="$(ls "$BUNDLE"/dmg/*.dmg | head -1)"
+          if [ "$DO_NOTARIZE" = true ]; then
+            name="Descall-Desktop-$VERSION-macos-universal.dmg"
+            cp "$dmg" "$OUT/$name"
+            # Stable name on the desktop-latest channel: the download page's Mac button.
+            cp "$dmg" "$OUT/channel/Descall-macOS.dmg"
+            if [ "$DO_UPDATER" = true ]; then
+              tgz="$(ls "$BUNDLE"/macos/*.app.tar.gz | head -1)"
+              up="Descall-Desktop-$VERSION-macos-universal.app.tar.gz"
+              cp "$tgz" "$OUT/$up"; cp "$tgz.sig" "$OUT/$up.sig"
+              python desktop/tools/publish/desktop_release.py verify-updater "$OUT/$up" "$OUT/$up.sig" desktop/keys/tauri-updater.pub
+            fi
+          else
+            cp "$dmg" "$OUT/Descall-Desktop-$VERSION-macos-universal-UNSIGNED.dmg"
+          fi
+          cp smoke/descall-macos.png "$OUT/channel/" 2>/dev/null || true
+          ls -la "$OUT" "$OUT/channel"
+
+      - name: Remove the keychain and keys
+        if: always()
+        run: |
+          [ -n "${DESCALL_KEYCHAIN:-}" ] && security delete-keychain "$DESCALL_KEYCHAIN" || true
+          [ -n "${APPLE_API_KEY_PATH:-}" ] && rm -f "$APPLE_API_KEY_PATH" || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: descall-desktop-macos-${{ needs.preflight.outputs.version }}
+          path: dist-mac/
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: descall-desktop-macos-smoke-${{ needs.preflight.outputs.version }}
+          path: smoke/
+          if-no-files-found: warn
+          retention-days: 14
+
   publish:
     name: Publish desktop-v${{ needs.preflight.outputs.version }} (prerelease)
-    needs: [preflight, windows]
+    needs: [preflight, windows, macos]
+    # The Windows release does not wait on the Mac build: a failed Mac job is reported.
+    if: ${{ !cancelled() && needs.windows.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -395,12 +627,36 @@ jobs:
         with:
           name: descall-desktop-release-${{ needs.preflight.outputs.version }}
           path: dist-desktop
+      - uses: actions/download-artifact@v4
+        if: needs.macos.result == 'success'
+        with:
+          name: descall-desktop-macos-${{ needs.preflight.outputs.version }}
+          path: dist-mac
+      - name: Add the Mac build (and its updater entries when it is notarized)
+        env:
+          MAC_RESULT: ${{ needs.macos.result }}
+        run: |
+          set -euo pipefail
+          if [ "$MAC_RESULT" != success ] || [ ! -d dist-mac ]; then
+            echo "::warning title=No Mac build::the macOS job ended as '$MAC_RESULT'; this release has no Mac files."
+            echo "- macOS: **missing** (job $MAC_RESULT)" >> "$GITHUB_STEP_SUMMARY"; exit 0
+          fi
+          find dist-mac -maxdepth 1 -type f -exec cp {} dist-desktop/ \;
+          up="Descall-Desktop-$VERSION-macos-universal.app.tar.gz"
+          if [ -f "dist-mac/$up" ] && [ -f dist-desktop/latest.json ]; then
+            python3 desktop/tools/publish/desktop_release.py latest-json-add dist-desktop/latest.json \
+              --platform darwin-aarch64 --platform darwin-x86_64 \
+              --url "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$up" --sig "dist-mac/$up.sig"
+          fi
+          (cd dist-desktop && rm -f SHA256SUMS.txt && sha256sum $(ls | sort) > SHA256SUMS.txt && cat SHA256SUMS.txt)
       - name: Create the desktop prerelease
         env:
           NOTES_INPUT: ${{ inputs.notes }}
           SETUP: ${{ needs.preflight.outputs.setup }}
           UPDATER: ${{ needs.preflight.outputs.updater }}
           AUTHENTICODE: ${{ needs.preflight.outputs.authenticode }}
+          MAC_NOTARIZED: ${{ needs.preflight.outputs.mac_notarize }}
+          MAC_RESULT: ${{ needs.macos.result }}
         run: |
           set -euo pipefail
           notes="$RUNNER_TEMP/notes.md"
@@ -414,6 +670,7 @@ jobs:
             echo "- Setup manifest signed: $SETUP"
             echo "- Updater bundle signed: $UPDATER"
             echo "- Authenticode: $AUTHENTICODE"
+            echo "- macOS (universal): job $MAC_RESULT, Developer ID signed + notarized: $MAC_NOTARIZED (an -UNSIGNED.dmg is for testing only)"
             echo
             echo "SHA-256: see SHA256SUMS.txt."
           } >> "$notes"
@@ -425,7 +682,7 @@ jobs:
         run: |
           set -euo pipefail
           shopt -s nullglob
-          files=(dist-desktop/latest.json dist-desktop/manifest.json dist-desktop/manifest.json.minisig)
+          files=(dist-desktop/latest.json dist-desktop/manifest.json dist-desktop/manifest.json.minisig dist-mac/channel/Descall-macOS.dmg)
           have=()
           for f in "${files[@]}"; do [ -f "$f" ] && have+=("$f"); done
           if [ ${#have[@]} -eq 0 ]; then

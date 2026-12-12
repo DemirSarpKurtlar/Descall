@@ -40,6 +40,7 @@ const RUST = {
   "app/src-tauri/src/errors.rs": [1, "main-thread hang watch: one empty run_on_main_thread ping every 5 s for the whole run, never a second while one is unanswered (a deadlocked event loop leaves no crash file otherwise: errors.rs start_hang_watch)"],
   "app/src-tauri/src/power.rs": [2, "event-driven (WM_POWERBROADCAST / WM_WTSSESSION_CHANGE / WM_ENDSESSION): one update check 5 s after a wake or an unlock (Electron powerMonitor), page unload grace on shutdown (one-shot, the process ends)"],
   "app/src-tauri/src/update_watch.rs": [2, "only in the separate update watcher process during an install (ends with it, 10 min at most before the install): 1 s poll of boot-ok, copy retries (20 x 500 ms) on a roll back"],
+  "app/src-tauri/src/smoke.rs": [3, "only with --descall-smoke-boot (CI's packaged boot check): DOM probe every 500 ms until a verdict (90 s at most), the screenshot hold after a pass (DESCALL_SMOKE_HOLD_MS, 120 s cap), exit backstop 10 s; the process then ends"],
   "app/src-tauri/src/state.rs": [1, "quit: page unload grace 400 ms before exit (one-shot)"],
   "app/src-tauri/src/tray_menu.rs": [2, "tray panel destroyed after it stayed hidden (one-shot); show delay (one-shot)"],
   "app/src-tauri/src/webview.rs": [3, "memory target low after 30 s in the tray (one-shot per hide); same for an admin window out of use (one-shot per blur / minimize); hung page asked once 10 s into a hang (one-shot per hang)"],

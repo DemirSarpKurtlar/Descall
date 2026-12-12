@@ -146,5 +146,28 @@
     "quickReply": {
       "placeholder": "Responder"
     }
+  },
+  "macMenu": {
+    "about": "Acerca de {app}",
+    "settings": "Ajustes…",
+    "services": "Servicios",
+    "hide": "Ocultar {app}",
+    "hideOthers": "Ocultar otros",
+    "showAll": "Mostrar todo",
+    "quit": "Salir de {app}",
+    "edit": "Edición",
+    "undo": "Deshacer",
+    "redo": "Rehacer",
+    "cut": "Cortar",
+    "copy": "Copiar",
+    "paste": "Pegar",
+    "selectAll": "Seleccionar todo",
+    "view": "Visualización",
+    "fullscreen": "Entrar en pantalla completa",
+    "window": "Ventana",
+    "minimize": "Minimizar",
+    "zoom": "Zoom",
+    "close": "Cerrar ventana",
+    "open": "Mostrar Descall"
   }
 }

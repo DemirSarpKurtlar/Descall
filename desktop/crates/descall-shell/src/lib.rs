@@ -34,6 +34,8 @@
 //! | `jump_list`         | jumpList.cjs (taskbar jump list)        | jumpList.selftest.mjs                 |
 //! | `rollback`          | updateRecover.cjs + boot-ok marker      | bad release goes back to the previous build |
 //! | `power`             | main.cjs powerMonitor resume / lock / unlock, session-end | wake + unlock checks, shutdown unload |
+//! | `smoke`             | bootSmoke.cjs (packaged boot smoke)     | bootSmoke.selftest.mjs + macOS CI run |
+//! | `macos`             | (new) macOS shell constants             | platform name, traffic lights, menu ids |
 
 pub mod app_lock;
 pub mod bridge;
@@ -51,6 +53,7 @@ pub mod jump_list;
 pub mod launch;
 pub mod lock_scope;
 pub mod logfile;
+pub mod macos;
 pub mod main_errors;
 pub mod memory_target;
 pub mod notif;
@@ -60,6 +63,7 @@ pub mod power;
 pub mod processes;
 pub mod rollback;
 pub mod secrets;
+pub mod smoke;
 pub mod snap;
 pub mod taskbar_badge;
 pub mod tray_panel;

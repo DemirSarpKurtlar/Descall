@@ -3,6 +3,11 @@
 //! Quit or "Update and quit (vX)") stays as its fallback when the panel cannot load, and is
 //! the only menu off Windows. Left click and double click restore the window. Labels follow
 //! the shell language and are rebuilt when it or the update state changes.
+//!
+//! macOS: a menu bar item (status item) drawn from a black template image
+//! (icons/tray-template.png, the Descall mark) so the system tints it for light / dark menu
+//! bars; a click opens the menu (the menu bar convention), "Start with Windows" is left out
+//! and the unread state is the Dock badge (taskbar.rs), not a red dot on the template.
 
 use std::any::Any;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -21,7 +26,11 @@ const PANEL: bool = cfg!(windows);
 
 fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
     let open = MenuItem::with_id(app, "open", et(app, "tray.open", &[]), true, None::<&str>)?;
-    let autostart = CheckMenuItem::with_id(app, "autostart", et(app, "tray.startWithWindows", &[]), true, crate::platform::autostart_enabled(), None::<&str>)?;
+    let autostart = if crate::platform::HAS_AUTOSTART {
+        Some(CheckMenuItem::with_id(app, "autostart", et(app, "tray.startWithWindows", &[]), true, crate::platform::autostart_enabled(), None::<&str>)?)
+    } else {
+        None
+    };
     let quit_label = match crate::commands::updates::ready_version(app) {
         Some(v) => et(app, "tray.updateAndQuit", &[("version", &v)]),
         None => et(app, "tray.quit", &[]),
@@ -38,8 +47,10 @@ fn build_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
             log::warn!("[tray] Descall+ items: {e}");
         }
     }
-    menu.append(&autostart)?;
-    menu.append(&PredefinedMenuItem::separator(app)?)?;
+    if let Some(autostart) = autostart {
+        menu.append(&autostart)?;
+        menu.append(&PredefinedMenuItem::separator(app)?)?;
+    }
     menu.append(&quit)?;
     Ok(menu)
 }
@@ -104,17 +115,28 @@ fn small_icon() -> Option<tauri::image::Image<'static>> {
     tauri::image::Image::from_app_icon_resource(size).ok()
 }
 
-#[cfg(not(windows))]
+/// macOS menu bar: the template image (black + alpha; the system draws it in the menu bar's
+/// own colour). The status item scales it to the 18 pt menu bar height.
+#[cfg(target_os = "macos")]
+fn small_icon() -> Option<tauri::image::Image<'static>> {
+    tauri::image::Image::from_bytes(include_bytes!("../icons/tray-template.png")).ok()
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 fn small_icon() -> Option<tauri::image::Image<'static>> {
     None
 }
 
+/// The icon is a template image (macOS only; elsewhere the full-colour app icon).
+const TEMPLATE_ICON: bool = cfg!(target_os = "macos");
+
 pub fn create<R: Runtime>(app: &AppHandle<R>) {
     let Ok(menu) = build_menu(app) else { return };
-    let mut b = TrayIconBuilder::with_id(ID).tooltip("Descall").show_menu_on_left_click(false).on_menu_event(on_menu).on_tray_icon_event(|tray, e| {
+    let mut b = TrayIconBuilder::with_id(ID).tooltip("Descall").icon_as_template(TEMPLATE_ICON).show_menu_on_left_click(TEMPLATE_ICON).on_menu_event(on_menu).on_tray_icon_event(|tray, e| {
         let app = tray.app_handle();
         match e {
-            TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } | TrayIconEvent::DoubleClick { button: MouseButton::Left, .. } => {
+            TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } | TrayIconEvent::DoubleClick { button: MouseButton::Left, .. } if !TEMPLATE_ICON => {
+                // (macOS: a click opens the menu, whose first item is "Open Descall".)
                 state::show_main(app);
                 if PANEL {
                     crate::tray_menu::close(app);
@@ -158,6 +180,9 @@ static UNREAD_DOT: AtomicBool = AtomicBool::new(false);
 /// Unread messages put a red dot on the tray icon (descall_shell::tray_panel::unread_dot_rgba);
 /// none takes it off. Called with every tray state from the page; acts only on a change.
 pub fn set_unread<R: Runtime>(app: &AppHandle<R>, unread: bool) {
+    if TEMPLATE_ICON {
+        return; // a coloured dot cannot live on a template image: the Dock badge shows it
+    }
     if UNREAD_DOT.swap(unread, Ordering::AcqRel) == unread {
         return;
     }

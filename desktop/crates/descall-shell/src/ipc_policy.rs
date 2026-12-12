@@ -148,6 +148,10 @@ pub fn is_shell_page(url: &str) -> bool {
 /// `*.localhost` name to 127.0.0.1: `http://descallhud.localhost:8080/` is a page of whatever
 /// listens on that port, yet it would get the HUD's IPC. The old guard compared the host only.
 pub fn is_hud_page(url: &str) -> bool {
+    // macOS (WKWebView): the same page is descallhud://localhost/<kind>.
+    if crate::trust::CUSTOM_SCHEME_ORIGINS && crate::trust::is_custom_scheme_url(url, "descallhud") {
+        return true;
+    }
     let Ok(u) = url::Url::parse(url) else { return false };
     matches!(u.scheme(), "http" | "https") && u.host_str() == Some(HUD_HOST) && u.port().is_none() && u.username().is_empty() && u.password().is_none()
 }
@@ -303,12 +307,15 @@ mod tests {
             "file://descallhud.localhost/C:/x",
             "http://descallhud.localhost.evil.example/",
             "http://evil.example/descallhud.localhost",
-            "descallhud://localhost/voice",
+            "descallhud://localhost:8080/voice",
+            "descallhud://evil.example/voice",
             "about:blank",
             "",
         ] {
             assert!(!is_hud_page(u), "{u} is not a HUD page");
         }
+        // macOS (WKWebView) serves the scheme as descallhud://localhost: that form only there.
+        assert_eq!(is_hud_page("descallhud://localhost/voice"), crate::trust::CUSTOM_SCHEME_ORIGINS);
         let overlay = include_str!("../../../app/src-tauri/src/premium/overlay.rs");
         assert!(overlay.contains(".on_navigation(|u| descall_shell::ipc_policy::is_hud_page(u.as_str()))"), "the HUD windows use the exact guard");
         assert!(overlay.contains("\"http://{SCHEME}.localhost/{}\"") && HUD_HOST == "descallhud.localhost");

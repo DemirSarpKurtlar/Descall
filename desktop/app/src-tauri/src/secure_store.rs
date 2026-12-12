@@ -3,14 +3,23 @@
 //! Windows (Chromium OSCrypt wraps its key with DPAPI too), without the Local State key file.
 //! Windows Credential Manager was considered: its 2.5 KB blob limit (CRED_MAX_CREDENTIAL_BLOB_SIZE)
 //! is too small for the multi-account list and the app-lock record, so it is not used.
+//!
+//! macOS: the login Keychain (generic password, service `com.descall.app.secure`, account =
+//! the secret's name), the same store Electron's safeStorage uses there. Other platforms
+//! (Linux, never shipped) keep nothing: the session lives for the run only.
 
+#[cfg(windows)]
 use std::path::PathBuf;
-use tauri::{AppHandle, Manager, Runtime};
+#[cfg(windows)]
+use tauri::Manager;
+use tauri::{AppHandle, Runtime};
 
 pub const TOKEN: &str = "auth-token";
 pub const APP_LOCK: &str = "app-lock";
+#[cfg(windows)]
 const ENTROPY_PREFIX: &str = "descall/secure-store/v1/";
 
+#[cfg(windows)]
 fn path<R: Runtime>(app: &AppHandle<R>, name: &str) -> Option<PathBuf> {
     let dir = app.path().app_data_dir().ok()?.join("secure");
     std::fs::create_dir_all(&dir).ok()?;
@@ -46,11 +55,34 @@ pub fn set<R: Runtime>(app: &AppHandle<R>, name: &str, value: &str) -> bool {
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+const KEYCHAIN_SERVICE: &str = "com.descall.app.secure";
+
+#[cfg(target_os = "macos")]
+pub fn get<R: Runtime>(_app: &AppHandle<R>, name: &str) -> Option<String> {
+    let bytes = security_framework::passwords::get_generic_password(KEYCHAIN_SERVICE, name).ok()?;
+    String::from_utf8(bytes).ok().filter(|s| !s.is_empty())
+}
+
+#[cfg(target_os = "macos")]
+pub fn set<R: Runtime>(_app: &AppHandle<R>, name: &str, value: &str) -> bool {
+    use security_framework::passwords::{delete_generic_password, set_generic_password};
+    if value.is_empty() {
+        // Removed = nothing stored; an item that was never there is not an error.
+        return match delete_generic_password(KEYCHAIN_SERVICE, name) {
+            Ok(()) => true,
+            Err(e) => e.code() == security_framework_sys::base::errSecItemNotFound,
+        };
+    }
+    // set_generic_password updates an existing item in place (SecItemUpdate).
+    set_generic_password(KEYCHAIN_SERVICE, name, value.as_bytes()).is_ok()
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 pub fn get<R: Runtime>(_app: &AppHandle<R>, _name: &str) -> Option<String> {
     None
 }
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "macos")))]
 pub fn set<R: Runtime>(_app: &AppHandle<R>, _name: &str, _value: &str) -> bool {
     false
 }

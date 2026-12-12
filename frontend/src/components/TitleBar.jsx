@@ -45,6 +45,11 @@ export default function TitleBar() {
 
     document.body.classList.add("electron-app");
     document.documentElement.classList.add("electron-app");
+    // html.platform-darwin: macOS keeps its native traffic lights over this bar and the
+    // window buttons below are hidden (styles/window-bar.css). The Tauri shim sets the same
+    // class before any page script; this covers the Electron preload.
+    const platform = String(window.electronAPI?.platform || "").replace(/[^a-z0-9]/gi, "");
+    if (platform) document.documentElement.classList.add(`platform-${platform}`);
 
     const applyInset = (bottomInset) => {
       const inset = Math.max(0, Math.round(Number(bottomInset) || 0));

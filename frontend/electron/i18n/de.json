@@ -146,5 +146,28 @@
     "quickReply": {
       "placeholder": "Antworten"
     }
+  },
+  "macMenu": {
+    "about": "Über {app}",
+    "settings": "Einstellungen …",
+    "services": "Dienste",
+    "hide": "{app} ausblenden",
+    "hideOthers": "Andere ausblenden",
+    "showAll": "Alle einblenden",
+    "quit": "{app} beenden",
+    "edit": "Bearbeiten",
+    "undo": "Widerrufen",
+    "redo": "Wiederholen",
+    "cut": "Ausschneiden",
+    "copy": "Kopieren",
+    "paste": "Einsetzen",
+    "selectAll": "Alles auswählen",
+    "view": "Darstellung",
+    "fullscreen": "Vollbildmodus aktivieren",
+    "window": "Fenster",
+    "minimize": "Im Dock ablegen",
+    "zoom": "Zoomen",
+    "close": "Fenster schließen",
+    "open": "Descall anzeigen"
   }
 }

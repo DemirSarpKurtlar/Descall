@@ -8,6 +8,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod admin;
+#[cfg(target_os = "macos")]
+mod app_menu;
 mod assets;
 mod boot;
 mod commands;
@@ -23,6 +25,7 @@ mod premium_hooks;
 #[cfg(windows)]
 mod screenshare;
 mod secure_store;
+mod smoke;
 mod snap;
 mod state;
 mod taskbar;
@@ -32,6 +35,7 @@ mod tray_menu;
 mod update_watch;
 mod webview;
 
+use crate::platform::MacTitleBar;
 use std::sync::OnceLock;
 
 use tauri::webview::{NewWindowResponse, PageLoadEvent};
@@ -124,6 +128,8 @@ fn main() {
     errors::install_native_crash_filter();
     // Started by DescallMigrator (--migrated --migration-id <id>): health "started".
     migration::begin(&argv);
+    // --descall-smoke-boot: CI's packaged boot check (smoke.rs), exits with the verdict.
+    smoke::init(&argv);
 
     let app = tauri::Builder::default()
         // Second launch (shortcut, taskbar) raises the existing window: Electron second-instance.
@@ -176,6 +182,28 @@ fn main() {
             jump_list::note_cold_start(&argv);
             state::init_locale(&handle);
             tray_menu::load_snooze(&handle);
+            // macOS: the menu bar's app / Edit / View / Window menus (Cmd+C / V / Q / H / W).
+            #[cfg(target_os = "macos")]
+            {
+                app_menu::install(&handle);
+                handle.on_menu_event(app_menu::on_menu);
+                // descall:// links arrive as Apple Events, not as arguments (Info.plist
+                // CFBundleURLTypes): the plugin re-emits them, the page takes them as on Windows.
+                use tauri_plugin_deep_link::DeepLinkExt;
+                let h = handle.clone();
+                handle.deep_link().on_open_url(move |e| {
+                    let urls: Vec<String> = e.urls().into_iter().map(|u| u.to_string()).collect();
+                    if let Some(url) = urls.iter().find_map(|u| descall_shell::deep_link::accept(u)) {
+                        state::deliver_deep_link(&h, url);
+                        state::request_show(&h);
+                    }
+                });
+                if let Ok(Some(urls)) = handle.deep_link().get_current() {
+                    if let Some(url) = urls.iter().find_map(|u| descall_shell::deep_link::accept(u.as_str())) {
+                        *state::shell(&handle).deep_link.lock().unwrap() = Some(url);
+                    }
+                }
+            }
 
             // The one-time Electron import already ran in boot::import_plugin (before the
             // first page load, so the boot script carries the token and settings).
@@ -197,6 +225,7 @@ fn main() {
                 .inner_size(ws.width, ws.height)
                 .min_inner_size(ws.min_width, ws.min_height)
                 .decorations(false)
+                .mac_title_bar() // macOS: native traffic lights over the page bar (platform.rs)
                 .visible(false)
                 // The aurora base (#17181F, the title bar and window base in the page): what a
                 // reload, a crash reload, the watchdog show and a resize show before the paint.
@@ -297,7 +326,8 @@ fn main() {
                 }
             }
 
-            if !state::is_dev() {
+            // Windows only: macOS registers descall:// from the bundle's Info.plist.
+            if !state::is_dev() && cfg!(windows) {
                 // descall:// opens this exe (HKCU\Software\Classes\descall), also after a
                 // migration into another folder or a portable copy; the installer writes the same.
                 {
@@ -318,6 +348,7 @@ fn main() {
             // Wake / unlock update checks, lock = install moment, shutdown = page unload
             // (Electron powerMonitor + session-end).
             power::start(&handle);
+            smoke::start(&handle);
             Ok(())
         })
         .invoke_handler(guarded(tauri::generate_handler![
@@ -327,6 +358,7 @@ fn main() {
             commands::app::app_boot_state,
             commands::app::app_reduced_transparency,
             commands::app::app_log,
+            commands::app::app_smoke_probe,
             commands::app::voice_set_busy,
             commands::app::activity_set_busy,
             commands::app::game_set_busy,
@@ -381,12 +413,17 @@ fn main() {
         .build(assets::with_nested_routes(tauri::generate_context!()))
         .expect("Descall failed to start");
 
-    app.run(|app, event| {
-        if let RunEvent::ExitRequested { .. } = event {
+    app.run(|app, event| match event {
+        RunEvent::ExitRequested { .. } => {
             // autoInstallOnAppQuit: a staged update installs when the app really quits.
             state::set_quitting(app);
             commands::updates::install_on_quit(app);
         }
+        // macOS: a click on the Dock icon brings the window back from hidden (Cmd+W / close
+        // keeps the app running, as the tray does on Windows).
+        #[cfg(target_os = "macos")]
+        RunEvent::Reopen { .. } => state::show_main(app),
+        _ => {}
     });
 }
 

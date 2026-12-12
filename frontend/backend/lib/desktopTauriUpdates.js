@@ -32,8 +32,11 @@ const FETCH_TIMEOUT_MS = 8000;
 const MAX_BYTES = 64 * 1024;
 
 const SEMVER_RE = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/;
-const TARGETS = new Set(["windows"]);
-const ARCHES = new Set(["x86_64"]);
+// Windows x64 and the macOS app (one universal build, offered as darwin-aarch64 and
+// darwin-x86_64 only when it was signed and notarized: tauri-release.yml, docs/desktop/macos.md).
+const TARGET_ARCHES = { windows: new Set(["x86_64"]), darwin: new Set(["aarch64", "x86_64"]) };
+const WINDOWS_KEYS = ["windows-x86_64-nsis", "windows-x86_64"];
+const DARWIN_KEYS = ["darwin-aarch64", "darwin-x86_64"];
 const DOWNLOAD_HOSTS = new Set(["github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"]);
 
 function parseVersion(v) {
@@ -106,8 +109,10 @@ function validManifest(m) {
   if (!parseVersion(m.version)) return null;
   const platforms = m.platforms;
   if (!platforms || typeof platforms !== "object") return null;
-  const keys = ["windows-x86_64-nsis", "windows-x86_64"].filter((k) => platforms[k]);
-  if (!keys.length) return null;
+  // Windows is always in the channel; macOS entries are optional, but every entry served
+  // must be a signed asset of this version's release.
+  if (!WINDOWS_KEYS.some((k) => platforms[k])) return null;
+  const keys = [...WINDOWS_KEYS, ...DARWIN_KEYS].filter((k) => platforms[k]);
   for (const k of keys) {
     const p = platforms[k];
     if (!p || typeof p.signature !== "string" || !p.signature.trim() || !isGithubDownload(p.url)) return null;
@@ -173,9 +178,12 @@ function createFeed({ fetchImpl = globalThis.fetch, now = Date.now, url = defaul
  * Decide the answer for one client: { status: 200, body } | { status: 204 } | { status: 400|503 }.
  */
 async function answer(feed, { target, arch, currentVersion }, env = process.env) {
-  if (!TARGETS.has(target) || !ARCHES.has(arch) || !parseVersion(currentVersion)) return { status: 400 };
+  if (!Object.hasOwn(TARGET_ARCHES, target) || !TARGET_ARCHES[target].has(arch) || !parseVersion(currentVersion)) return { status: 400 };
   const manifest = await feed.latest();
   if (!manifest) return { status: 503 };
+  // A release without a (signed) Mac build: nothing for this app. 204 keeps it from trying
+  // GitHub's copy, which has no Mac entry either.
+  if (target === "darwin" && !manifest.platforms[`darwin-${arch}`]) return { status: 204 };
   const cmp = compareVersions(manifest.version, currentVersion);
   if (cmp === null || cmp <= 0) return { status: 204 };
   return { status: 200, body: manifest };

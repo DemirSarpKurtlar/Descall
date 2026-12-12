@@ -84,8 +84,13 @@ impl log::Log for FileLog {
     }
 }
 
-/// Tauri's app_log_dir on Windows: %LOCALAPPDATA%\<identifier>\logs.
+/// Tauri's app_log_dir on Windows: %LOCALAPPDATA%\<identifier>\logs; on macOS
+/// ~/Library/Logs/<identifier> (Console.app lists it).
 fn log_dir() -> Option<PathBuf> {
+    #[cfg(target_os = "macos")]
+    if let Some(home) = std::env::var_os("HOME") {
+        return Some(PathBuf::from(home).join("Library").join("Logs").join("com.descall.app"));
+    }
     let base = std::env::var_os("LOCALAPPDATA").map(PathBuf::from).or_else(|| std::env::var_os("XDG_DATA_HOME").map(PathBuf::from))?;
     Some(base.join("com.descall.app").join("logs"))
 }

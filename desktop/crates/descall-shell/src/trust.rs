@@ -5,6 +5,12 @@
 //! (notification capsules, voice overlay) live on `https://descall-shell.localhost`.
 //! Origins are compared exactly after parsing, never by substring. URLs with credentials
 //! never match. The backend CORS allowlist must contain APP_ORIGIN.
+//!
+//! macOS (docs/desktop/macos.md): WKWebView serves a custom scheme as `<scheme>://localhost`
+//! (`use_https_scheme` is a WebView2 / Android option only), so the app is
+//! `tauri://localhost` there ([`APP_ORIGIN_CUSTOM`], also in the backend CORS list) and the
+//! shell pages `descall-shell://localhost`. That form is trusted only on those platforms
+//! ([`CUSTOM_SCHEME_ORIGINS`]): on Windows nothing serves it.
 
 use url::Url;
 
@@ -13,6 +19,11 @@ pub const DEV_ORIGIN: &str = "http://localhost:5173";
 /// Custom URI scheme of the shell pages; on Windows WebView2 serves it as https://<scheme>.localhost.
 pub const SHELL_SCHEME: &str = "descall-shell";
 pub const SHELL_ORIGIN: &str = "https://descall-shell.localhost";
+/// The app origin where the webview serves custom schemes as `<scheme>://localhost` (macOS
+/// WKWebView, also Linux WebKitGTK).
+pub const APP_ORIGIN_CUSTOM: &str = "tauri://localhost";
+/// The webview serves custom schemes as `<scheme>://localhost` (every platform but Windows).
+pub const CUSTOM_SCHEME_ORIGINS: bool = cfg!(not(windows));
 /// The Electron origin, for reference in the migration (its localStorage is imported once).
 pub const ELECTRON_ORIGIN: &str = "descall://app";
 
@@ -33,10 +44,24 @@ pub fn origin_of(url: &str) -> Option<String> {
 
 /// True when `url` is a page of the app itself (exact origin match).
 pub fn is_app_url(url: &str, is_dev: bool) -> bool {
+    is_app_url_on(url, is_dev, CUSTOM_SCHEME_ORIGINS)
+}
+
+/// [`is_app_url`] with the platform's custom-scheme form spelled out (tests cover both).
+pub fn is_app_url_on(url: &str, is_dev: bool, custom_scheme: bool) -> bool {
+    if custom_scheme && is_custom_scheme_url(url, "tauri") {
+        return true;
+    }
     match origin_of(url) {
         Some(o) => o == APP_ORIGIN || (is_dev && o == DEV_ORIGIN),
         None => false,
     }
+}
+
+/// `<scheme>://localhost/...` exactly: no port, no credentials, host `localhost` only.
+pub fn is_custom_scheme_url(url: &str, scheme: &str) -> bool {
+    let Ok(u) = Url::parse(url) else { return false };
+    u.scheme() == scheme && u.host_str() == Some("localhost") && u.port().is_none() && u.username().is_empty() && u.password().is_none()
 }
 
 pub fn is_shell_url(url: &str) -> bool {
@@ -66,7 +91,7 @@ pub enum WindowOpen {
 }
 
 pub fn main_window_open(url: &str) -> WindowOpen {
-    if is_safe_external_url(url) && !is_app_url(url, true) && !is_shell_url(url) {
+    if is_safe_external_url(url) && !is_app_url_on(url, true, true) && !is_shell_url(url) {
         WindowOpen::External
     } else {
         WindowOpen::Deny
@@ -125,6 +150,22 @@ mod tests {
         for u in ["http://localhost:5174/", "https://localhost:5173/", "http://127.0.0.1:5173/", "http://localhost:5173.evil.example/", "http://localhost:5173@evil.example/", "https://evil.example/?localhost"] {
             assert!(!is_app_url(u, true), "{u} is not the dev origin");
         }
+    }
+
+    /// macOS: the packaged page is tauri://localhost (WKWebView). Trusted exactly, and only
+    /// where the webview serves that form; never with a port, other host or credentials.
+    #[test]
+    fn custom_scheme_app_origin_on_macos() {
+        for u in ["tauri://localhost/index.html", "tauri://localhost/", "tauri://localhost/settings/shop?x=1#y", "tauri://localhost/admin/panel"] {
+            assert!(is_app_url_on(u, false, true), "{u} is the app on macOS");
+            assert!(!is_app_url_on(u, false, false), "{u} is not served on Windows");
+        }
+        assert!(is_app_url_on("https://tauri.localhost/index.html", false, true), "the https form stays trusted");
+        for u in ["tauri://localhost:8080/", "tauri://evil.example/", "tauri://x@localhost/", "tauri://localhost.evil/", "tauri:localhost/index.html", "descall-shell://localhost/notif.html", "asset://localhost/x"] {
+            assert!(!is_app_url_on(u, false, true), "{u} is not the app");
+        }
+        assert_eq!(CUSTOM_SCHEME_ORIGINS, !cfg!(windows));
+        assert_eq!(main_window_open("tauri://localhost/settings"), WindowOpen::Deny);
     }
 
     #[test]

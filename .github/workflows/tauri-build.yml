@@ -1,6 +1,8 @@
 # Descall desktop on Rust / Tauri 2 (desktop/). Builds the app, its NSIS setup, the
 # migrator and the custom setup bootstrapper on windows-latest and uploads them UNSIGNED
 # (no signing identity yet; nothing here publishes a release or touches the Electron feed).
+# The macOS job builds the universal (Apple Silicon + Intel) Descall.app and .dmg, ad-hoc
+# signed, launches it with the packaged boot smoke and keeps a screenshot (docs/desktop/macos.md).
 # The Electron release pipeline (release.yml) is not affected.
 name: Desktop (Tauri) build
 
@@ -161,4 +163,117 @@ jobs:
           name: descall-desktop-unsigned-${{ github.sha }}
           path: artifacts/
           if-no-files-found: error
+          retention-days: 14
+
+  # The Mac app: universal build, ad-hoc signed (no Developer ID in PR CI, never shipped from
+  # here), then the packaged boot smoke: the app exits 0 only when React mounted, the page
+  # painted, the splash is gone and no inline script was blocked (descall_shell::smoke). The
+  # screenshot is taken while the smoke holds the window on screen.
+  macos:
+    name: Build macOS app (universal, ad-hoc signed) + boot smoke
+    needs: linux
+    runs-on: macos-latest
+    timeout-minutes: 75
+    env:
+      APP: desktop/target/universal-apple-darwin/release/bundle/macos/Descall.app
+      DMG_DIR: desktop/target/universal-apple-darwin/release/bundle/dmg
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: "aarch64-apple-darwin,x86_64-apple-darwin" }
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: desktop }
+
+      - name: Web build (same gate and flags as the Electron release)
+        working-directory: frontend
+        env:
+          ELECTRON_BUILD: "1"
+        run: |
+          set -euo pipefail
+          if git ls-files --eol index.html | grep -q 'w/crlf'; then echo "::error::frontend/index.html was checked out with CRLF"; exit 1; fi
+          npm ci
+          npm run build:prod
+
+      - name: cargo test on macOS (shell rules, Keychain-free)
+        working-directory: desktop
+        run: cargo test -p descall-shell
+
+      - name: Tauri build (universal Descall.app + .dmg, ad-hoc signed)
+        working-directory: desktop/app/src-tauri
+        run: |
+          set -euo pipefail
+          # signingIdentity "-" = ad-hoc: the app runs on this runner, Gatekeeper would refuse it elsewhere.
+          echo '{"bundle":{"macOS":{"signingIdentity":"-"}}}' > "$RUNNER_TEMP/tauri-adhoc.conf.json"
+          npx --yes @tauri-apps/cli@2.12.6 build --target universal-apple-darwin --bundles app,dmg --ci --config "$RUNNER_TEMP/tauri-adhoc.conf.json"
+
+      - name: The bundle is universal, signed and declares what macOS asks for
+        run: |
+          set -euo pipefail
+          bin="$APP/Contents/MacOS/Descall"
+          archs="$(lipo -archs "$bin")"; echo "architectures: $archs"
+          for a in arm64 x86_64; do case " $archs " in *" $a "*) ;; *) echo "::error::$bin lacks $a"; exit 1;; esac; done
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          codesign -dv --verbose=2 "$APP" 2>&1 | grep -E 'Signature|flags|Identifier' || true
+          plist="$APP/Contents/Info.plist"
+          for key in NSMicrophoneUsageDescription NSCameraUsageDescription; do
+            /usr/libexec/PlistBuddy -c "Print :$key" "$plist" >/dev/null || { echo "::error::Info.plist lacks $key (calls would crash on first use)"; exit 1; }
+          done
+          min="$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$plist")"
+          [ "$min" = "14.0" ] || { echo "::error::LSMinimumSystemVersion is $min, expected 14.0 (descall_shell::macos::MIN_MACOS)"; exit 1; }
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleURLTypes:0:CFBundleURLSchemes:0' "$plist" | grep -qx descall || { echo "::error::descall:// is not registered"; exit 1; }
+          ls -la "$DMG_DIR"
+
+      - name: Boot smoke (launch, wait for the painted page, screenshot)
+        run: |
+          set -uo pipefail
+          mkdir -p smoke
+          export DESCALL_SMOKE_RESULT="$PWD/smoke/result.json" DESCALL_SMOKE_HOLD_MS=8000
+          "$APP/Contents/MacOS/Descall" --descall-smoke-boot > smoke/stdout.log 2>&1 &
+          pid=$!
+          # The verdict file appears when the smoke decides (pass or fail, 90 s budget inside).
+          for _ in $(seq 1 220); do
+            [ -s "$DESCALL_SMOKE_RESULT" ] && break
+            kill -0 "$pid" 2>/dev/null || break
+            sleep 0.5
+          done
+          sleep 1.5
+          screencapture -x smoke/descall-macos.png || echo "::warning::screencapture failed"
+          for _ in $(seq 1 40); do kill -0 "$pid" 2>/dev/null || break; sleep 0.5; done
+          if kill -0 "$pid" 2>/dev/null; then
+            echo "::error::Descall did not exit after the smoke"; kill -9 "$pid"; code=99
+          else
+            wait "$pid"; code=$?
+          fi
+          cp "$HOME/Library/Logs/com.descall.app/main.log" smoke/main.log 2>/dev/null || true
+          echo "--- stdout"; cat smoke/stdout.log || true
+          echo "--- verdict"; cat "$DESCALL_SMOKE_RESULT" 2>/dev/null || echo "(no verdict file)"
+          echo "exit code $code"
+          if [ "$code" != 0 ] || ! grep -q '"ok":true' "$DESCALL_SMOKE_RESULT" 2>/dev/null; then
+            echo "::error::macOS boot smoke failed (see smoke/main.log in the artifact)"; exit 1
+          fi
+          [ -s smoke/descall-macos.png ] || { echo "::error::the app passed but no screenshot was taken"; exit 1; }
+          {
+            echo "### macOS boot smoke"; echo
+            echo '```json'; cat "$DESCALL_SMOKE_RESULT"; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Collect artifacts (labelled UNSIGNED)
+        if: always()
+        run: |
+          set -uo pipefail
+          mkdir -p mac-artifacts
+          v="$(jq -r .version desktop/app/src-tauri/tauri.conf.json)"
+          dmg="$(ls "$DMG_DIR"/*.dmg 2>/dev/null | head -1)"
+          [ -n "$dmg" ] && cp "$dmg" "mac-artifacts/Descall-Desktop-$v-macos-universal-UNSIGNED.dmg"
+          cp -R smoke mac-artifacts/ 2>/dev/null || true
+          (cd mac-artifacts && find . -type f ! -name SHA256SUMS.txt -exec shasum -a 256 {} \; | tee SHA256SUMS.txt)
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: descall-desktop-macos-unsigned-${{ github.sha }}
+          path: mac-artifacts/
+          if-no-files-found: warn
           retention-days: 14

@@ -579,7 +579,10 @@
   window.addEventListener("mouseup", blockNavButtons, true);
   window.addEventListener("mousedown", blockNavButtons, true);
   window.addEventListener("auxclick", blockNavButtons, true);
-  const markTauri = () => { if (document.documentElement) document.documentElement.classList.add("tauri-app"); };
+  // html.platform-<process.platform> (win32, darwin): macOS keeps its native traffic lights
+  // over the title bar and the page hides its own window buttons (styles/window-bar.css).
+  const platformClass = "platform-" + String(BOOT.platform || "win32").replace(/[^a-z0-9]/gi, "");
+  const markTauri = () => { if (document.documentElement) document.documentElement.classList.add("tauri-app", platformClass); };
   markTauri();
   document.addEventListener("DOMContentLoaded", markTauri);
 

@@ -82,7 +82,7 @@ function loadShim({ boot = {}, responses = {}, fail = [], realOrder = false, con
   window.top = window;
   const ctx = {
     window,
-    document: { addEventListener: () => {}, documentElement: { classList: { _s: new Set(), add(c) { this._s.add(c); } } } },
+    document: { addEventListener: () => {}, documentElement: { classList: { _s: new Set(), add(...c) { for (const x of c) this._s.add(x); } } } },
     localStorage: local || store(),
     sessionStorage: session || store(),
     location: { href: "https://tauri.localhost/", origin: "https://tauri.localhost", hostname: "tauri.localhost" },
@@ -732,6 +732,10 @@ for (const [path, args, cmd, expected] of CASES) {
   const systemRs = readFileSync(join(srcDir, "commands", "system.rs"), "utf8");
   assert.match(systemRs, /fn token_clear[\s\S]*?crate::premium::signed_out\(\);/, "token_clear resets the Descall+ gate");
   assert.ok(s.ctx.document.documentElement.classList._s.has("tauri-app"), "html.tauri-app marks the Tauri shell");
+  // html.platform-<electronAPI.platform>: the boot value (win32 when absent); macOS keys its
+  // title bar rules on platform-darwin (styles/window-bar.css, descall_shell::macos).
+  assert.ok(s.ctx.document.documentElement.classList._s.has(`platform-${s.ctx.window.electronAPI.platform}`), "html.platform-<platform>");
+  assert.match(shimSrc, /const platformClass = "platform-" \+ String\(BOOT\.platform \|\| "win32"\)/, "platform class from the boot value");
   const webviewRs = readFileSync(join(here, "..", "src-tauri", "src", "webview.rs"), "utf8");
   assert.match(webviewRs, /SetAreBrowserAcceleratorKeysEnabled\(false\)/, "WebView2 browser accelerator keys off");
   assert.match(webviewRs, /add_ContextMenuRequested/, "WebView2 context menu handler installed");
