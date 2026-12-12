@@ -587,10 +587,6 @@ jobs:
           node src/lib/groupInfo.selftest.mjs
           node src/lib/groupRename.selftest.mjs
           node src/components/layout/ContextMenu.parity.selftest.mjs
-          node src/lib/serverContextMenu.selftest.mjs
-          node src/lib/serverSettingsNav.selftest.mjs
-          node src/components/servers/serverContextMenus.render.selftest.mjs
-          node src/components/servers/hub/serverHub.selftest.mjs
           node src/lib/promoPeoplePicker.selftest.mjs
           node src/lib/promoAvailable.selftest.mjs
           node src/components/admin/adminTabs.selftest.mjs
@@ -628,6 +624,12 @@ jobs:
           done
       - name: Server voice channel render selftest
         run: node src/components/servers/ServerVoicePanel.render.selftest.mjs
+      - name: Server menu v2 selftests (need react / esbuild)
+        run: |
+          node src/lib/serverContextMenu.selftest.mjs
+          node src/lib/serverSettingsNav.selftest.mjs
+          node src/components/servers/serverContextMenus.render.selftest.mjs
+          node src/components/servers/hub/serverHub.selftest.mjs
       - name: Native iOS call logic selftest (Swift, Foundation only)
         run: |
           set -euo pipefail
