@@ -1,5 +1,4 @@
 import { createContext, forwardRef, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   AlertTriangle, CheckCircle2, Download, Info, MessageSquare, RefreshCw, Undo2, X, XCircle,
@@ -386,9 +385,7 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={api}>
       {children}
-      {/* Straight into <body>: inside the app tree the stack shares a stacking context with the
-          app, and a shop / settings overlay portaled to <body> (z 100030) covered it. */}
-      {typeof document !== "undefined" ? createPortal(<section
+      <section
         ref={stackRef}
         className={`t2-stack${expanded ? " is-expanded" : ""}`}
         aria-label={tRuntime("toast2.region")}
@@ -425,7 +422,7 @@ export function ToastProvider({ children }) {
             </motion.button>
           ) : null}
         </AnimatePresence>
-      </section>, document.body) : null}
+      </section>
     </ToastContext.Provider>
   );
 }
