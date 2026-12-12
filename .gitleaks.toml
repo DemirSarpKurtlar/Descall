@@ -58,6 +58,9 @@ regexes = [
   # anonymous visitor key used against a mock backend.
   '''Kayik-Bulut-Defne-28x?''',
   '''visitor_abcdef12''',
+  # Made-up random temporary password the Hesap yönetimi capture mock returns
+  # (frontend/e2e/accountsAdmin/capture.cjs, commit 480be0e1); never a real account.
+  '''K7q4-MX2p-9TRa''',
   # Fake WebAuthn assertion in the Capacitor passkey bridge selftest
   # (frontend/src/lib/passkeys/capacitorBridge.selftest.mjs, commit eebf24bd): a made-up
   # base64url authenticatorData string fed to a mocked plugin, not a key or credential.
