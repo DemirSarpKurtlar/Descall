@@ -31,7 +31,7 @@ const UNDO_WINDOW_MS = 2 * 60 * 1000;
 // are recorded in the app; a shared audio file still goes as a document when its type is allowed.
 const UPLOAD_MIMES = Object.freeze([
   "image/jpeg", "image/png", "image/webp", "image/gif",
-  "video/mp4", "video/webm",
+  "video/mp4", "video/webm", "video/quicktime", "video/x-m4v",
   "application/pdf", "application/msword",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   "application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

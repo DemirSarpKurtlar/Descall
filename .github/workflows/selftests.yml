@@ -431,6 +431,7 @@ jobs:
           node electron/overlayHtml.selftest.mjs
           node backend/test/serverVoiceEnforce.integration.test.cjs
           node backend/lib/rulesScreening/model.selftest.cjs
+          node backend/lib/videoTranscode.selftest.cjs
           node backend/test/rulesScreening.integration.test.cjs
           node src/lib/rulesScreening.selftest.mjs
           node src/lib/updateTiming.selftest.mjs
