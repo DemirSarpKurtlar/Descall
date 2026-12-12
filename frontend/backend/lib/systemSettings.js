@@ -5,6 +5,44 @@ const { withTimeout, isMissingRelationError } = require("./adminOverview");
 const SETTINGS_ID = "default";
 const LOAD_MS = 5000;
 
+// True while the last read of the stored settings failed (database down, quota
+// restriction, timeout). The defaults then stand in for the stored config, and the
+// opt-in client flags (desktopGlass) would read as off: Supabase outage 11-12 Dec 2026,
+// every desktop app that booted or reconnected meanwhile cached "glass off" and lost its
+// theme. While this is set the public payloads leave the client flags out, so apps keep
+// what they cached; the next good read clears it.
+let lastLoadFailed = false;
+// The last config read from the database. A failed read answers with it instead of the
+// bare defaults, so a reload during an outage (admin overview, cluster invalidate) does
+// not swap the live switches for the defaults.
+let lastGoodConfig = null;
+const recoverListeners = new Set();
+
+function settingsLoadFailed() {
+  return lastLoadFailed;
+}
+
+/** `fn(config)` runs once a read succeeds after a failed one (apply + tell the apps). */
+function onSettingsRecovered(fn) {
+  if (typeof fn === "function") recoverListeners.add(fn);
+  return () => recoverListeners.delete(fn);
+}
+
+function noteLoadOk(config) {
+  lastGoodConfig = config;
+  if (!lastLoadFailed) return;
+  lastLoadFailed = false;
+  for (const fn of recoverListeners) {
+    setImmediate(() => {
+      try {
+        fn(config);
+      } catch (err) {
+        console.warn("[system-settings] recover hook:", err?.message || err);
+      }
+    });
+  }
+}
+
 const DEFAULT_SYSTEM_CONFIG = {
   dmRateLimitMs: 200,
   loggingLevel: "info",
@@ -106,6 +144,11 @@ function publicFeatureFlags(input, ctx = {}) {
     if (rule) rules[key] = rule;
   }
   if (Object.keys(rules).length) out.flagRules = rules;
+  if (lastLoadFailed) {
+    // Not known right now: the client keeps its cached value (see lastLoadFailed).
+    for (const key of CLIENT_FLAG_KEYS) delete out[key];
+    delete out.flagRules;
+  }
   return out;
 }
 
@@ -209,7 +252,8 @@ async function loadSystemSettings(client, opts) {
     if (res.error.message !== "timeout") {
       console.warn("[system-settings] load:", res.error.message || res.error);
     }
-    return emptySettings({ error: res.error });
+    lastLoadFailed = true;
+    return emptySettings(lastGoodConfig ? { config: mergeSystemConfig(lastGoodConfig), error: res.error } : { error: res.error });
   }
 
   if (!res.data) {
@@ -226,15 +270,19 @@ async function loadSystemSettings(client, opts) {
     if (ins?.error && isMissingRelationError(ins.error)) {
       return emptySettings({ missingTable: true });
     }
+    const created = mergeSystemConfig(ins?.data?.config);
+    if (!ins?.error) noteLoadOk(created);
     return {
-      config: mergeSystemConfig(ins?.data?.config),
+      config: created,
       startedAt: ins?.data?.started_at || nowIso,
       missingTable: false,
     };
   }
 
+  const config = mergeSystemConfig(res.data.config);
+  noteLoadOk(config);
   return {
-    config: mergeSystemConfig(res.data.config),
+    config,
     startedAt: res.data.started_at || null,
     missingTable: false,
   };
@@ -297,4 +345,6 @@ module.exports = {
   applySystemConfigToState,
   loadSystemSettings,
   persistSystemConfig,
+  settingsLoadFailed,
+  onSettingsRecovered,
 };
