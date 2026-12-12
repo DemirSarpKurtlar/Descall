@@ -210,6 +210,34 @@ async function main() {
         await page.waitForTimeout(500);
         await shot(page, `${tag}-settings`, theme === 'dark' ? 'iphone-settings' : null);
       }
+      // Long press on a server in the server list (owner report, Dec 2026: the menu went up
+      // under the status bar and over the pressed server). Short window = taller than both gaps.
+      if (theme === 'dark') {
+        await page.setViewportSize({ width: 390, height: 620 });
+        await page.goto(`${baseUrl}/servers`, { waitUntil: 'load' });
+        await noSplash(page);
+        const row = page.locator('.server-list-item').filter({ hasText: SERVER.name }).first();
+        if (await visible(row, 12000)) {
+          await row.dispatchEvent('contextmenu');
+          const menu = page.locator('.svh-lift ~ div .svh-menu, .svh-lift + div [role="menu"]').first();
+          if (await visible(page.locator('.svh-lift'), 4000)) {
+            await page.waitForTimeout(500);
+            const geo = await page.evaluate(() => {
+              const lift = document.querySelector('.svh-lift').getBoundingClientRect();
+              const box = document.querySelector('.svh-lift').nextElementSibling.getBoundingClientRect();
+              return { lift: { top: lift.top, bottom: lift.bottom }, box: { top: box.top, bottom: box.bottom }, H: innerHeight };
+            });
+            check(geo.box.top >= 12 && geo.box.bottom <= geo.H - 12 + 0.5, `${tag} long press: menu off screen ${JSON.stringify(geo)}`);
+            check(geo.box.bottom <= geo.lift.top + 1 || geo.box.top >= geo.lift.bottom - 1, `${tag} long press: menu covers the pressed server ${JSON.stringify(geo)}`);
+            await shot(page, `${tag}-longpress`, null);
+          } else {
+            fails.push(`${tag} long press: no lifted row / menu`);
+          }
+          void menu;
+        } else {
+          fails.push(`${tag} long press: server "${SERVER.name}" not in the server list`);
+        }
+      }
       await ctx.close();
     }
   } finally {

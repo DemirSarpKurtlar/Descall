@@ -1,5 +1,6 @@
 /* 14 voice member menu, 23 folder long-press menu, 24 server long-press menu. */
 import { useLayoutEffect, useRef, useState } from "react";
+import { liftMenuPlacement, safeInsets } from "../../../lib/liftMenuPlacement.js";
 import { serverDisplayName } from "../../../lib/serverL10n.js";
 import { motion } from "framer-motion";
 import { Av, Dim, I, Layer, MenuBox, MenuItems, PRESENCE_DOT, Sheet, Sq } from "./kit";
@@ -141,14 +142,11 @@ function LiftMenu({ rect, lift, items, children, onClose, label }) {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || !rect) return;
-    const W = window.innerWidth, H = window.innerHeight, h = el.offsetHeight;
-    const left = Math.max(12, Math.min(rect.x + 4, W - 270));
-    let top = rect.y + rect.height + 10;
-    let origin = "top left";
-    if (top + h > H - 12) { top = Math.max(12, rect.y - h - 10); origin = "bottom left"; }
-    // Taller than both gaps (the full server menu on a small iPhone): keep it on screen, scrolling.
-    top = Math.max(12, Math.min(top, H - h - 12));
-    setPos({ left, top, origin, maxH: H - 24 });
+    // Below / above the lifted row, never under the status bar or over the row itself; taller
+    // than both gaps (the full server menu on an iPhone) = the larger gap with its own scroll.
+    const inset = safeInsets();
+    const h = Math.max(el.offsetHeight, el.scrollHeight);
+    setPos(liftMenuPlacement({ rect, W: window.innerWidth, H: window.innerHeight, h, insetTop: inset.top, insetBottom: inset.bottom }));
   }, [rect, items]);
   return (
     <Layer onClose={onClose} z={10060} label={label}>
@@ -160,7 +158,7 @@ function LiftMenu({ rect, lift, items, children, onClose, label }) {
       </motion.div>
       <motion.div style={{ position: "absolute", left: pos?.left ?? -9999, top: pos?.top ?? 0, visibility: pos ? "visible" : "hidden", transformOrigin: pos?.origin || "top left" }}
         initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: reduced ? 1 : 0.85 }} transition={popT(reduced)}>
-        <MenuBox menuRef={ref} items={items} style={{ position: "relative", maxHeight: pos?.maxH, overflowY: pos?.maxH ? "auto" : undefined }}>{children}</MenuBox>
+        <MenuBox menuRef={ref} items={items} style={{ position: "relative", maxHeight: pos?.maxH || undefined, overflowY: pos?.maxH ? "auto" : undefined, overscrollBehavior: "contain" }}>{children}</MenuBox>
       </motion.div>
     </Layer>
   );
