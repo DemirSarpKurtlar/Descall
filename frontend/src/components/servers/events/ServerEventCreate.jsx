@@ -5,7 +5,7 @@
  * The same window works as a full-height sheet on phones (1/3 progress in the header).
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CalendarPlus, Check, Clock, MapPin, Radio, Repeat, Upload, Volume2, X } from "../../ui/Icon.jsx";
+import { CalendarPlus, Check, MapPin, Radio, Repeat, Upload, Volume2, X } from "../../ui/Icon.jsx";
 import { useLocale } from "../../../context/LocaleContext";
 import {
   COVER_PRESETS,
@@ -142,7 +142,6 @@ function DetailsStep({ draft, set, channels, t, locale, onChangePlace, fieldErro
         <label className="sev-field">
           <span className="sev-label">{t("sev.fEnd")}</span>
           <span className={`sev-input sev-timeonly${fieldError === "endsAt" ? " is-bad" : ""}`}>
-            <Clock size={16} aria-hidden="true" />
             <input type="time" value={draft.endTime} onChange={(e) => set({ endTime: e.target.value })} aria-label={t("sev.fEnd")} data-testid="sev-end" />
           </span>
         </label>

@@ -73,7 +73,7 @@ function EventMenu({ ev, now, t, actions, size = 34 }) {
   ].filter((s) => s.length);
   return (
     <>
-      <button ref={ref} type="button" className="sev-icon-btn" style={{ width: size, height: size }} aria-label={t("sev.more")} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+      <button ref={ref} type="button" className={`sev-icon-btn${size >= 44 ? " is-square" : ""}`} style={size >= 44 ? undefined : { width: size, height: size }} aria-label={t("sev.more")} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
         <MoreHorizontal size={18} aria-hidden="true" />
       </button>
       <GlassActionMenu open={open} anchorRef={ref} onClose={() => setOpen(false)} sections={sections} ariaLabel={t("sev.more")} zIndex={WINDOW_Z + 10} />

@@ -168,6 +168,12 @@ jobs:
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/server-menu-v2
         run: node e2e/serverMenuV2.e2e.cjs --dist=dist-e2e
+      - name: Server events e2e (draft A entry row + live card, list, detail, 3-step create, reminder card; desktop dark + light, iPhone)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/server-events
+        run: node e2e/serverEvents.e2e.cjs --dist=dist-e2e --out=${{ runner.temp }}/e2e-msg-shots/server-events
       - name: Server and voice polish e2e (LIVE pill, role counts, kick reason, audit labels, iPhone voice room)
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
