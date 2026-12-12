@@ -355,6 +355,24 @@ async function notify(kind, payload = {}) {
   }
 }
 
+/**
+ * Sağlık bildirimleri: read the admin list and the owner's iOS tokens while the database is up,
+ * so a later "the database is down" alert still finds its recipient (both keep their last
+ * good answer on a read error). Never throws.
+ */
+async function warmOwnerDelivery() {
+  try {
+    const admins = await loadAdmins();
+    const ids = R.recipientsFor("platformDown", admins);
+    if (!ids.length) return 0;
+    const pusher = require("../iosAlertPush");
+    if (typeof pusher.usersWithIosAlertTokens === "function") await pusher.usersWithIosAlertTokens(ids);
+    return ids.length;
+  } catch {
+    return 0;
+  }
+}
+
 /** Fire-and-forget: hooks call this. Never throws, never blocks the caller. */
 function emit(kind, payload = {}) {
   try {
@@ -637,6 +655,7 @@ function __disableForTests() {
 }
 
 module.exports = {
+  warmOwnerDelivery,
   KINDS: R.KINDS,
   notify,
   emit,

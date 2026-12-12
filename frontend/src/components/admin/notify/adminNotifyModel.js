@@ -6,7 +6,7 @@
  */
 
 /** Variables whose value is a fixed code with its own line under admn.label.<name>.<code>. */
-export const LABEL_VARS = Object.freeze(["reason", "node", "token", "rule"]);
+export const LABEL_VARS = Object.freeze(["reason", "node", "token", "rule", "state", "db", "server", "site", "part"]);
 export const SEVERITIES = Object.freeze(["info", "warning", "critical"]);
 export const INBOX_CAP = 100;
 

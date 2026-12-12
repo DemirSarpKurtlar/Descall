@@ -61,6 +61,12 @@ const KINDS = Object.freeze({
   // Performans: lib/perfJobs pushes the regression itself.
   perfRegression: { section: "perf", severity: "warning", windowMs: 30 * MIN, push: true, external: true, tab: "perf", vars: ["metric", "platform", "pct"] },
   // Güvenlik
+  // Sağlık bildirimleri (lib/healthWatch): the owner's 3-hourly status report (quiet push when
+  // all is well) and an instant alert when the database, the API, the site or storage is down.
+  healthDigest: { section: "system", audience: "owner", severity: "info", windowMs: 2 * HOUR, push: true, quietWhenInfo: true, tab: "ops", vars: ["state", "db", "server", "site", "errors", "online"] },
+  platformDown: { section: "system", audience: "owner", severity: "critical", windowMs: 30 * MIN, push: true, tab: "ops", vars: ["part", "minutes"] },
+  platformRecovered: { section: "system", audience: "owner", severity: "info", windowMs: 5 * MIN, push: true, tab: "ops", vars: ["part", "minutes"] },
+
   rateLimitStorm: { section: "security", severity: "warning", windowMs: 30 * MIN, push: true, tab: "security", vars: ["count"] },
   stepUpFailures: { section: "security", severity: "warning", windowMs: 15 * MIN, push: true, tab: "security", vars: ["count"] },
   // Admin Token (owner only): new IP / new country / burst on an owner API token.
@@ -96,6 +102,11 @@ const LABELS = Object.freeze({
   node: ["pcDown", "kvFull", "kvDown", "render90", "test", "bootstrap"],
   token: ["new_ip", "new_country", "burst"],
   rule: ["ban_burst", "timeout_burst", "denied_repeat", "economy_burst", "sensitive_reads"],
+  state: ["ok", "warn", "down"],
+  db: ["ok", "slow", "busy", "down"],
+  server: ["ok", "busy", "down"],
+  site: ["ok", "slow", "down"],
+  part: ["database", "api", "site", "storage"],
 });
 
 /** Report reasons that page the reports holders at once (critical). */

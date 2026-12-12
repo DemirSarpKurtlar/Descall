@@ -117,6 +117,7 @@ export const AOPS_EN = {
     "descoinReconcile": "DesCoin reconcile",
     "dmStreakNotify": "DM streak notices",
     "firstWeekReminders": "First-week reminders",
+    "healthWatch": "Health notifications",
     "inviteCleanup": "Server invite cleanup",
     "livePopupEngine": "Live popup engine",
     "maintenanceTicker": "Maintenance ticker",

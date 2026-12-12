@@ -42,6 +42,7 @@ so leader jobs never run twice.
 | 29 | 3D world snapshots (`socket/worldHandlers.js`) | Flushes position batches to rooms | Every node | Node-local rooms |
 | 30 | 3D world access recheck | Re-checks members against call state | Every node | Its own members; reads the replicated call maps |
 | 31 | Cluster heartbeat / leader lock / metrics ring / replica watch (`lib/cluster/*`) | Node registry, `dc:leader`, `dc:metrics:<id>`, dirty check | Every node | Per node by design |
+| 32 | Health watch (`lib/healthWatch`) | Probes the database / API / site / storage, owner push every 3 hours and on an outage | Leader | One alert per event; the Render node probes from outside like a user would |
 
 Boot-time one-shots in `server.js` `runBoot()`: settings and bans load on every
 node; the catalog upkeep (`retireSoundPacks`, `ensure*Catalog`,

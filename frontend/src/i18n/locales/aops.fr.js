@@ -117,6 +117,7 @@ export const AOPS_FR = {
     "descoinReconcile": "Rapprochement DesCoin",
     "dmStreakNotify": "Alertes de séries de MP",
     "firstWeekReminders": "Rappels de la première semaine",
+    "healthWatch": "Notifications d'état",
     "inviteCleanup": "Nettoyage des invitations de serveur",
     "livePopupEngine": "Moteur de fenêtres en direct",
     "maintenanceTicker": "Horloge de maintenance",

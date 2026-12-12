@@ -190,6 +190,21 @@ const KINDS = Object.freeze({
     title: L("Artık yöneticisin", "You are now an admin", "Du bist jetzt Admin", "Ahora eres admin", "Tu es maintenant admin", "Agora você é admin", "Теперь вы администратор"),
     body: L("Yönetici Paneli'ne erişimin var.", "You have access to the admin panel.", "Du hast Zugriff auf das Admin-Panel.", "Tienes acceso al panel de administración.", "Tu as accès au panneau d'administration.", "Você tem acesso ao painel de administração.", "У вас есть доступ к панели администратора."),
   }),
+  healthDigest: Object.freeze({
+    name: L("Durum raporu (3 saatte bir)", "Status report (every 3 hours)", "Statusbericht (alle 3 Stunden)", "Informe de estado (cada 3 horas)", "Rapport d'état (toutes les 3 heures)", "Relatório de status (a cada 3 horas)", "Отчёт о состоянии (каждые 3 часа)"),
+    title: L("Durum raporu: {state}", "Status report: {state}", "Statusbericht: {state}", "Informe de estado: {state}", "Rapport d'état : {state}", "Relatório de status: {state}", "Отчёт о состоянии: {state}"),
+    body: L("Veritabanı {db} · Sunucu {server} · Site {site} · Son 1 saatte {errors} hata · Şu an {online} bağlantı", "Database {db} · Server {server} · Site {site} · {errors, plural, one {# error} other {# errors}} in the last hour · {online, plural, one {# connection} other {# connections}} now", "Datenbank {db} · Server {server} · Website {site} · {errors, plural, one {# Fehler} other {# Fehler}} in der letzten Stunde · {online, plural, one {# Verbindung} other {# Verbindungen}} jetzt", "Base de datos {db} · Servidor {server} · Sitio {site} · {errors, plural, one {# error} other {# errores}} en la última hora · {online, plural, one {# conexión} other {# conexiones}} ahora", "Base de données {db} · Serveur {server} · Site {site} · {errors, plural, one {# erreur} other {# erreurs}} dans la dernière heure · {online, plural, one {# connexion} other {# connexions}} maintenant", "Banco de dados {db} · Servidor {server} · Site {site} · {errors, plural, one {# erro} other {# erros}} na última hora · {online, plural, one {# conexão} other {# conexões}} agora", "База данных {db} · Сервер {server} · Сайт {site} · Ошибок за последний час: {errors} · Подключений сейчас: {online}"),
+  }),
+  platformDown: Object.freeze({
+    name: L("Kritik kesintiler", "Critical outages", "Kritische Ausfälle", "Caídas críticas", "Pannes critiques", "Quedas críticas", "Критические сбои"),
+    title: L("Kritik: {part} çalışmıyor", "Critical: {part} is down", "Kritisch: {part} ist ausgefallen", "Crítico: {part} está caído", "Critique : {part} est en panne", "Crítico: {part} está fora do ar", "Критично: {part} не работает"),
+    body: L("{minutes} dakikadır yanıt vermiyor. Hemen kontrol et.", "Not responding for {minutes, plural, one {# minute} other {# minutes}}. Check it now.", "Seit {minutes, plural, one {# Minute} other {# Minuten}} keine Antwort. Bitte sofort prüfen.", "Sin respuesta desde hace {minutes, plural, one {# minuto} other {# minutos}}. Revísalo ahora.", "Aucune réponse depuis {minutes, plural, one {# minute} other {# minutes}}. À vérifier maintenant.", "Sem resposta há {minutes, plural, one {# minuto} other {# minutos}}. Verifique agora.", "Нет ответа уже {minutes} мин. Проверьте сейчас."),
+  }),
+  platformRecovered: Object.freeze({
+    name: L("Kesinti bitti", "Outage over", "Ausfall behoben", "Caída resuelta", "Panne terminée", "Queda resolvida", "Сбой устранён"),
+    title: L("{part} yeniden çalışıyor", "{part} is back", "{part} läuft wieder", "{part} vuelve a funcionar", "{part} fonctionne à nouveau", "{part} voltou a funcionar", "{part} снова работает"),
+    body: L("Yaklaşık {minutes} dakika sonra toparlandı.", "Recovered after about {minutes, plural, one {# minute} other {# minutes}}.", "Nach etwa {minutes, plural, one {# Minute} other {# Minuten}} wieder da.", "Se recuperó tras unos {minutes, plural, one {# minuto} other {# minutos}}.", "Rétabli après environ {minutes, plural, one {# minute} other {# minutes}}.", "Recuperado após cerca de {minutes, plural, one {# minuto} other {# minutos}}.", "Восстановлено примерно через {minutes} мин."),
+  }),
   test: Object.freeze({
     name: L("Test", "Test", "Test", "Prueba", "Test", "Teste", "Тест"),
     title: L("Test bildirimi", "Test notification", "Testbenachrichtigung", "Notificación de prueba", "Notification de test", "Notificação de teste", "Тестовое уведомление"),
@@ -230,6 +245,33 @@ const LABELS = Object.freeze({
     denied_repeat: L("Tekrarlanan erişim reddi", "Repeated access denials", "Wiederholte Zugriffsverweigerungen", "Accesos denegados repetidos", "Refus d'accès répétés", "Acessos negados repetidos", "Повторные отказы в доступе"),
     economy_burst: L("Kısa sürede çok sayıda ekonomi işlemi", "Many economy actions in a short time", "Viele Wirtschaftsaktionen in kurzer Zeit", "Muchas acciones de economía en poco tiempo", "Beaucoup d'actions économiques en peu de temps", "Muitas ações de economia em pouco tempo", "Много экономических действий за короткое время"),
     sensitive_reads: L("Çok sayıda hassas içerik görüntüleme", "Many sensitive reads", "Viele Zugriffe auf sensible Inhalte", "Muchas lecturas sensibles", "Nombreuses consultations sensibles", "Muitas leituras sensíveis", "Много просмотров конфиденциальных данных"),
+  }),
+  state: Object.freeze({
+    ok: L("her şey sağlıklı", "all healthy", "alles in Ordnung", "todo en orden", "tout va bien", "tudo certo", "всё в порядке"),
+    warn: L("dikkat gereken bir şey var", "something needs attention", "etwas braucht Aufmerksamkeit", "algo requiere atención", "un point demande votre attention", "algo precisa de atenção", "что-то требует внимания"),
+    down: L("bir şey çalışmıyor", "something is down", "etwas ist ausgefallen", "algo está caído", "quelque chose est en panne", "algo está fora do ar", "что-то не работает"),
+  }),
+  db: Object.freeze({
+    ok: L("sağlıklı", "healthy", "in Ordnung", "bien", "opérationnelle", "saudável", "в порядке"),
+    slow: L("yavaş", "slow", "langsam", "lenta", "lente", "lento", "медленная"),
+    busy: L("yük altında", "under load", "unter Last", "bajo carga", "sous charge", "sob carga", "под нагрузкой"),
+    down: L("erişilemiyor", "unreachable", "nicht erreichbar", "inaccesible", "injoignable", "inacessível", "недоступна"),
+  }),
+  server: Object.freeze({
+    ok: L("sağlıklı", "healthy", "in Ordnung", "bien", "opérationnel", "saudável", "в порядке"),
+    busy: L("zorlanıyor", "struggling", "überlastet", "con dificultades", "en difficulté", "com dificuldades", "перегружен"),
+    down: L("bir düğüm kapalı", "a node is down", "ein Knoten ist ausgefallen", "un nodo está caído", "un nœud est hors ligne", "um nó caiu", "узел недоступен"),
+  }),
+  site: Object.freeze({
+    ok: L("açık", "up", "erreichbar", "en línea", "en ligne", "no ar", "доступен"),
+    slow: L("yavaş", "slow", "langsam", "lento", "lent", "lento", "медленный"),
+    down: L("açılmıyor", "down", "nicht erreichbar", "caído", "hors ligne", "fora do ar", "недоступен"),
+  }),
+  part: Object.freeze({
+    database: L("Veritabanı (Supabase)", "Database (Supabase)", "Datenbank (Supabase)", "Base de datos (Supabase)", "Base de données (Supabase)", "Banco de dados (Supabase)", "База данных (Supabase)"),
+    api: L("Sunucu (API)", "Server (API)", "Server (API)", "Servidor (API)", "Serveur (API)", "Servidor (API)", "Сервер (API)"),
+    site: L("Site (descall.com)", "Site (descall.com)", "Website (descall.com)", "Sitio (descall.com)", "Site (descall.com)", "Site (descall.com)", "Сайт (descall.com)"),
+    storage: L("Dosya depolama", "File storage", "Dateispeicher", "Almacenamiento de archivos", "Stockage des fichiers", "Armazenamento de arquivos", "Хранилище файлов"),
   }),
 });
 

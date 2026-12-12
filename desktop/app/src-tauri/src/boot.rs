@@ -509,7 +509,7 @@ fn contain_restored<R: Runtime>(w: &WebviewWindow<R>) {
     let f = fit_bounds_to_work_area(Some(b.x), Some(b.y), Some(b.width), Some(b.height), Some(work), MIN_W, MIN_H);
     log::info!("[window] restored past the work area: fitted to {}x{}", f.width, f.height);
     note_self_move();
-    let _ = w.set_min_size(Some(tauri::LogicalSize::new(f.min_width, f.min_height)));
+    apply_min_size(w, f.min_width, f.min_height);
     let _ = w.set_size(tauri::LogicalSize::new(f.width, f.height));
     if let (Some(x), Some(y)) = (f.x, f.y) {
         let _ = w.set_position(tauri::LogicalPosition::new(x, y));
@@ -543,13 +543,56 @@ fn fit_minimum_to_monitor<R: Runtime>(w: &WebviewWindow<R>, moved: bool) {
         plan
     };
     let (mw, mh) = minimum_size_for_work_area(Some(work), MIN_W, MIN_H);
-    let _ = w.set_min_size(Some(tauri::LogicalSize::new(mw, mh)));
+    apply_min_size(w, mw, mh);
     if plan == MoveFit::Contain {
         contain_restored(w);
     }
 }
 
 static LAST_FIT_MONITOR: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+
+/// The minimum size the main window has now, and one waiting for the window to be restored.
+static MIN_APPLIED: std::sync::Mutex<Option<(f64, f64)>> = std::sync::Mutex::new(None);
+static MIN_PENDING: std::sync::Mutex<Option<(f64, f64)>> = std::sync::Mutex::new(None);
+
+/// The builder's min_inner_size (main.rs): the minimum the window was created with.
+pub fn note_min_size(width: f64, height: f64) {
+    *MIN_APPLIED.lock().unwrap_or_else(|e| e.into_inner()) = Some((width, height));
+}
+
+/// The only set_min_size of the main window (descall_shell::occlusion::min_size_step): tao
+/// re-applies the size and un-maximizes on every call, so it runs only for a real change on a
+/// normal window; otherwise the value waits for the next unmaximize / restore.
+fn apply_min_size<R: Runtime>(w: &WebviewWindow<R>, width: f64, height: f64) {
+    use descall_shell::occlusion::{min_size_step, MinSizeStep};
+    let mut applied = MIN_APPLIED.lock().unwrap_or_else(|e| e.into_inner());
+    let step = min_size_step(
+        *applied,
+        (width, height),
+        w.is_maximized().unwrap_or(false),
+        w.is_minimized().unwrap_or(false),
+        w.is_fullscreen().unwrap_or(false),
+    );
+    let mut pending = MIN_PENDING.lock().unwrap_or_else(|e| e.into_inner());
+    match step {
+        MinSizeStep::Keep => *pending = None,
+        MinSizeStep::Later => *pending = Some((width, height)),
+        MinSizeStep::Apply => {
+            *pending = None;
+            *applied = Some((width, height));
+            log::info!("[window] minimum size {}x{}", width, height);
+            let _ = w.set_min_size(Some(tauri::LogicalSize::new(width, height)));
+        }
+    }
+}
+
+/// A minimum that arrived while the window was maximized or minimized, now that it is not.
+fn apply_pending_min_size<R: Runtime>(w: &WebviewWindow<R>) {
+    let pending = *MIN_PENDING.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((width, height)) = pending {
+        apply_min_size(w, width, height);
+    }
+}
 static LAST_SELF_MOVE_MS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
 fn now_ms() -> u64 {
@@ -716,6 +759,7 @@ fn on_main_window_event<R: Runtime>(win: &WebviewWindow<R>, e: &WindowEvent) {
                 if changed {
                     crate::state::to_main(app, "window:maximized", maximized);
                     if !maximized {
+                        apply_pending_min_size(&win);
                         contain_restored(&win); // mainWindow 'unmaximize'
                     }
                 }
@@ -734,6 +778,7 @@ fn on_main_window_event<R: Runtime>(win: &WebviewWindow<R>, e: &WindowEvent) {
                         visibility(&win, false);
                     }
                     if was_minimized {
+                        apply_pending_min_size(&win);
                         contain_restored(&win); // mainWindow 'restore'
                     }
                     publish_content_box(&win);

@@ -181,6 +181,21 @@ export const ADMN_PT_BR = {
       "title": "Agora você é admin",
       "body": "Você tem acesso ao painel de administração."
     },
+    "healthDigest": {
+      "name": "Relatório de status (a cada 3 horas)",
+      "title": "Relatório de status: {state}",
+      "body": "Banco de dados {db} · Servidor {server} · Site {site} · {errors, plural, one {# erro} other {# erros}} na última hora · {online, plural, one {# conexão} other {# conexões}} agora"
+    },
+    "platformDown": {
+      "name": "Quedas críticas",
+      "title": "Crítico: {part} está fora do ar",
+      "body": "Sem resposta há {minutes, plural, one {# minuto} other {# minutos}}. Verifique agora."
+    },
+    "platformRecovered": {
+      "name": "Queda resolvida",
+      "title": "{part} voltou a funcionar",
+      "body": "Recuperado após cerca de {minutes, plural, one {# minuto} other {# minutos}}."
+    },
     "test": {
       "name": "Teste",
       "title": "Notificação de teste",
@@ -220,6 +235,33 @@ export const ADMN_PT_BR = {
       "denied_repeat": "Acessos negados repetidos",
       "economy_burst": "Muitas ações de economia em pouco tempo",
       "sensitive_reads": "Muitas leituras sensíveis"
+    },
+    "state": {
+      "ok": "tudo certo",
+      "warn": "algo precisa de atenção",
+      "down": "algo está fora do ar"
+    },
+    "db": {
+      "ok": "saudável",
+      "slow": "lento",
+      "busy": "sob carga",
+      "down": "inacessível"
+    },
+    "server": {
+      "ok": "saudável",
+      "busy": "com dificuldades",
+      "down": "um nó caiu"
+    },
+    "site": {
+      "ok": "no ar",
+      "slow": "lento",
+      "down": "fora do ar"
+    },
+    "part": {
+      "database": "Banco de dados (Supabase)",
+      "api": "Servidor (API)",
+      "site": "Site (descall.com)",
+      "storage": "Armazenamento de arquivos"
     }
   },
   "withMore": "{text} (+{count} a mais)",
