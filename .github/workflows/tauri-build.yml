@@ -27,8 +27,8 @@ jobs:
     timeout-minutes: 30
     defaults: { run: { working-directory: desktop } }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: 24 }
       - uses: dtolnay/rust-toolchain@stable
         with: { targets: x86_64-pc-windows-gnu }
@@ -69,8 +69,8 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
       - uses: dtolnay/rust-toolchain@stable
         with: { targets: x86_64-pc-windows-msvc }
@@ -158,7 +158,7 @@ jobs:
             "{0}  {1}  {2:N1} MB" -f $h, $_.Name, ($_.Length / 1MB)
           } | Tee-Object -FilePath "$out/SHA256SUMS.txt"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: descall-desktop-unsigned-${{ github.sha }}
           path: artifacts/
@@ -178,8 +178,8 @@ jobs:
       APP: desktop/target/universal-apple-darwin/release/bundle/macos/Descall.app
       DMG_DIR: desktop/target/universal-apple-darwin/release/bundle/dmg
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
       - uses: dtolnay/rust-toolchain@stable
         with: { targets: "aarch64-apple-darwin,x86_64-apple-darwin" }
@@ -283,7 +283,7 @@ jobs:
           cp -R smoke mac-artifacts/ 2>/dev/null || true
           (cd mac-artifacts && find . -type f ! -name SHA256SUMS.txt -exec shasum -a 256 {} \; | tee SHA256SUMS.txt)
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: descall-desktop-macos-unsigned-${{ github.sha }}
