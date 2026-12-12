@@ -62,6 +62,32 @@ const G = {
   spiral: "M12 11.2A.9.9 0 1 1 12.9 12.6C14.4 12.2 14.8 10.2 13.6 9.2C12.2 8 9.8 8.6 9.2 10.6C8.4 13.2 10.6 15.6 13.2 15.4C16.6 15.2 18.2 11.4 16.8 8.6C15.2 5.6 11.2 4.8 8.4 6.6C5.6 8.4 5 12.4 6.8 15.2L5.6 16C3.4 12.6 4.2 7.8 7.6 5.6C11 3.4 15.8 4.4 17.8 8C19.6 11.4 17.6 16.4 13.2 16.8C9.8 17 7 14 7.8 10.4C8.6 7.6 11.8 6.6 13.8 8C15.4 9.2 15.4 12 13.6 13.2C12.4 14 11 13 12 11.2Z",
 };
 
+/**
+ * Centring (owner report Dec 2026, "bazı rozetler yamuk"). Several glyphs were drawn off the
+ * 12,12 centre (the key sat 2.5 units left, the waves 2.7 units low) and a few shapes have
+ * their visual centre away from the box centre (a drop or a pentagon is heavier at the
+ * bottom, a shield higher up). GLYPH_FIX moves each glyph's bounding box onto 12,12
+ * (measured on the rasterised path); SHAPE_OPTICAL then nudges it to the shape's own centre.
+ * Hand-drawn set glyphs (opt.glyphSvg) are already placed for their shape and are left as is.
+ */
+const GLYPH_FIX = {
+  leaf: [0.6, -0.2], drop: [0, 0.2], heart: [0, -1], moon: [-0.2, -0.2], note: [-0.2, 0.4],
+  wave: [-0.1, -2.65], mountain: [0, -1.4], cup: [-0.3, -0.2], crown: [0, -0.5], anchor: [0, 0.65],
+  feather: [0.2, -0.3], key: [2.5, -0.5], rocket: [0, 0.45], gamepad: [0, -0.6], flame: [0, 0.6],
+  paw: [0, -0.4], tulip: [0, -0.2], trophy: [0, -0.3], gem: [0, -0.25], comet: [0.5, -1.05],
+  owl: [0, -0.6], wings: [0, 0.6], spiral: [0.6, 1.4], clover: [0, -0.2],
+};
+// Glyphs wider than the inner rim (the crown ran into the shield edge, the mountain base
+// into the pentagon sides) are drawn a little smaller.
+const GLYPH_SCALE = { crown: 0.84, mountain: 0.86 };
+const SHAPE_OPTICAL = { drop: [0, 1.3], pentagon: [0, 0.6], star: [0, 0.8], cloud: [0.3, 0.9], shield: [0, -0.3], crest: [0, -0.4] };
+
+function glyphShift(shape, glyph) {
+  const a = GLYPH_FIX[glyph] || [0, 0];
+  const b = SHAPE_OPTICAL[shape] || [0, 0];
+  return [Math.round((a[0] + b[0]) * 100) / 100, Math.round((a[1] + b[1]) * 100) / 100];
+}
+
 /** Atom glyph needs strokes (orbits). */
 const ATOM_ORBITS = (c) => [0, 60, 120].map((a) => `<ellipse cx='12' cy='12' rx='7.6' ry='3' fill='none' stroke='${c}' stroke-width='1.5' transform='rotate(${a} 12 12)'/>`).join("");
 
@@ -72,15 +98,22 @@ const ATOM_ORBITS = (c) => [0, 60, 120].map((a) => `<ellipse cx='12' cy='12' rx=
 function badge(shape, pal, glyph, glyphFill = "#fff", opt = {}) {
   const sp = SHAPES[shape];
   const [light, mid, dark] = pal;
-  const defs = rg("b", [[0, light], [0.55, mid], [1, dark]], 0.32, 0.25, 0.85) + lg("hl", [[0, "#fff", 0.55], [0.5, "#fff", 0]], 0, 0, 0, 1) + (opt.defs || "");
+  const defs = rg("b", [[0, light], [0.55, mid], [1, dark]], 0.32, 0.25, 0.85) + lg("hl", [[0, "#fff", 0.55], [0.5, "#fff", 0]], 0, 0, 0, 1) + `<clipPath id='bc'><path d='${sp}' transform='translate(12 12) scale(.9) translate(-12 -12)'/></clipPath>` + (opt.defs || "");
   const outline = opt.outline || "#0b0d17";
   let body = `<path d='${sp}' fill='url(#b)' stroke='${outline}' stroke-width='1.3' stroke-linejoin='round'/>`;
   if (opt.ring) body += `<path d='${sp}' fill='none' stroke='${opt.ring}' stroke-width='1.1' stroke-linejoin='round' transform='translate(12 12) scale(.86) translate(-12 -12)'/>`;
   else body += `<path d='${sp}' fill='none' stroke='#fff' stroke-opacity='.4' stroke-width='.8' transform='translate(12 12) scale(.84) translate(-12 -12)'/>`;
-  body += `<path d='${sp}' fill='url(#hl)' transform='translate(12 9) scale(.78 .6) translate(-12 -12)'/>`;
+  // The top sheen is a squashed copy of the shape; on pointed shapes (pentagon, hexagon,
+  // star) its corners reached past the body onto the outline as a grey band, so it is
+  // clipped to the shape inside its outline.
+  body += `<g clip-path='url(#bc)'><path d='${sp}' fill='url(#hl)' transform='translate(12 9) scale(.78 .6) translate(-12 -12)'/></g>`;
   const g = opt.glyphSvg ? opt.glyphSvg : `<path d='${G[glyph]}' fill='${glyphFill}'${opt.glyphStroke ? ` stroke='${opt.glyphStroke}' stroke-width='.6' stroke-linejoin='round'` : ""}/>`;
   const shadow = opt.glyphSvg ? "" : `<path d='${G[glyph]}' fill='${dark}' opacity='.55' transform='translate(0 .9)'/>`;
-  body += shadow + g + (opt.extra || "");
+  const [dx, dy] = opt.glyphSvg ? [0, 0] : glyphShift(shape, glyph);
+  const k = opt.glyphSvg ? 1 : GLYPH_SCALE[glyph] || 1;
+  const tf = (dx || dy ? `translate(${dx} ${dy})` : "") + (k !== 1 ? ` translate(12 12) scale(${k}) translate(-12 -12)` : "");
+  body += tf ? `<g transform='${tf.trim()}'>${shadow + g}</g>` : shadow + g;
+  body += opt.extra || "";
   return badgeDoc(defs, body);
 }
 
@@ -175,4 +208,4 @@ for (const [slug, price, shape, pal, glyph, name, desc] of legendary)
     extra: SPARK(18.6, 5.6, 0.9),
   }));
 
-module.exports = { BADGES, SHAPES, G, badge };
+module.exports = { BADGES, SHAPES, G, badge, glyphShift, GLYPH_FIX, GLYPH_SCALE, SHAPE_OPTICAL };
