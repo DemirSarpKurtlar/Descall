@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Taslak C · Karşılama ekranı</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--brand:#587AF6;--brand-rgb:88,122,246;--brand2:#8fa6ff;--ok:#3ecf8e;--warn:#f0b44c;--bad:#f0606e;
+font-family:"Inter","Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+body{background:#07080f;color:#eef1fb}
+.page{width:1920px;padding:40px 40px 48px;background:
+ radial-gradient(1000px 560px at 6% 0%,rgba(88,122,246,.20),transparent 60%),
+ radial-gradient(900px 640px at 96% 100%,rgba(124,92,255,.15),transparent 60%),#07080f}
+.page-h{display:flex;align-items:baseline;gap:16px;margin-bottom:6px}
+.page-h b{font-size:13px;letter-spacing:.14em;color:#8fa6ff;font-weight:700}
+.page-h h1{font-size:28px;font-weight:720;letter-spacing:-.01em}
+.page-sub{color:#a2aac2;font-size:15px;margin-bottom:28px;max-width:1300px;line-height:1.5}
+.row{display:flex;gap:40px;align-items:flex-start;margin-bottom:36px}
+.row.ph{gap:30px}
+.flabel{font-size:12.5px;color:#8a92ab;margin:0 0 10px 4px;letter-spacing:.03em;display:flex;gap:8px;align-items:center}
+.flabel em{font-style:normal;color:#c9d2f2;font-weight:650}
+.ic{flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
+.mark{width:18px;height:18px;flex:none;display:block}
+
+/* themes */
+.th-dark{--ink:#eef1fb;--mut:#a7afc7;--dim:#737b96;--glass:rgba(24,27,42,.62);--glass-hv:rgba(19,21,33,.9);--glass-solid:#171a28;
+ --hair:rgba(255,255,255,.08);--hair2:rgba(255,255,255,.14);--field:rgba(0,0,0,.28);--fill:rgba(255,255,255,.06);--fill2:rgba(255,255,255,.1);
+ --sheen:rgba(255,255,255,.07);--link:#a3b6ff;--chipbg:rgba(255,255,255,.07);--ring:#141625;--sel:rgba(88,122,246,.22);--scrim:rgba(6,7,14,.55);
+ --bg:radial-gradient(520px 380px at 12% 8%,rgba(88,122,246,.42),transparent 65%),radial-gradient(560px 420px at 88% 92%,rgba(124,92,255,.34),transparent 65%),radial-gradient(400px 300px at 70% 20%,rgba(56,90,200,.22),transparent 70%),linear-gradient(160deg,#121427,#0b0c16 60%,#100d1f);color:var(--ink)}
+.th-light{--ink:#141a2c;--mut:#4f5770;--dim:#79819a;--glass:rgba(255,255,255,.62);--glass-hv:rgba(255,255,255,.9);--glass-solid:#f7f8fc;
+ --hair:rgba(28,38,80,.09);--hair2:rgba(28,38,80,.16);--field:rgba(255,255,255,.85);--fill:rgba(28,38,80,.05);--fill2:rgba(28,38,80,.08);
+ --sheen:rgba(255,255,255,.8);--link:#3d5fe0;--chipbg:rgba(28,38,80,.06);--ring:#eef1f8;--sel:rgba(88,122,246,.16);--scrim:rgba(220,226,240,.5);
+ --bg:radial-gradient(520px 380px at 10% 6%,rgba(88,122,246,.30),transparent 65%),radial-gradient(560px 420px at 90% 94%,rgba(150,120,255,.26),transparent 65%),linear-gradient(160deg,#eef1fa,#e3e8f5 60%,#ece7f8);color:var(--ink)}
+
+/* glass */
+.gl{background:linear-gradient(180deg,var(--sheen),transparent 40%),var(--glass);border:1px solid var(--hair);
+ backdrop-filter:blur(26px) saturate(180%);-webkit-backdrop-filter:blur(26px) saturate(180%);
+ box-shadow:inset 0 1px 0 var(--sheen),0 18px 40px -22px rgba(0,0,0,.6)}
+.gl-heavy{background:linear-gradient(180deg,var(--sheen),transparent 30%),var(--glass-hv);border:1px solid var(--hair2);
+ backdrop-filter:blur(40px) saturate(200%);-webkit-backdrop-filter:blur(40px) saturate(200%);
+ box-shadow:inset 0 1px 0 var(--sheen),0 30px 70px -20px rgba(0,0,0,.65),0 4px 14px rgba(0,0,0,.25)}
+.th-light .gl-heavy{box-shadow:inset 0 1px 0 #fff,0 30px 70px -24px rgba(30,40,90,.35),0 4px 14px rgba(30,40,90,.1)}
+.th-light .gl{box-shadow:inset 0 1px 0 #fff,0 16px 36px -24px rgba(30,40,90,.3)}
+
+/* atoms */
+.av{--h:220;--s:34px;width:var(--s);height:var(--s);border-radius:50%;flex:none;display:inline-grid;place-items:center;position:relative;
+ font-size:calc(var(--s)*.36);font-weight:700;color:#fff;letter-spacing:.02em;
+ background:linear-gradient(145deg,hsl(var(--h) 68% 62%),hsl(calc(var(--h) + 28) 60% 44%));box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.av .dot{position:absolute;right:-1px;bottom:-1px;width:32%;height:32%;border-radius:50%;background:var(--ok);border:2px solid var(--ring)}
+.av .dot.idle{background:var(--warn)}.av .dot.off{background:#7b8197}
+.srv{display:inline-grid;place-items:center;flex:none;font-weight:800;color:#fff;letter-spacing:.02em;
+ background:linear-gradient(145deg,#c58a5a,#7a4a2e);box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 16px;border-radius:11px;font-size:13.5px;font-weight:650;color:#fff;border:0;white-space:nowrap;
+ background:linear-gradient(180deg,#7090ff,#5272f0);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 8px 20px -8px rgba(88,122,246,.75)}
+.btn.ghost{background:var(--fill);box-shadow:inset 0 1px 0 var(--sheen);border:1px solid var(--hair2);color:var(--ink)}
+.btn.ok{background:linear-gradient(180deg,#4ad99b,#2cb979);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 18px -8px rgba(62,207,142,.7)}
+.btn.sm{height:30px;padding:0 12px;font-size:12.5px;border-radius:9px}
+.btn.lg{height:44px;padding:0 22px;font-size:14.5px;border-radius:13px}
+.btn.dis{opacity:.45;box-shadow:none}
+.chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:600;color:var(--ink);background:var(--chipbg);border:1px solid var(--hair);white-space:nowrap}
+.chip.brand{background:rgba(88,122,246,.18);border-color:rgba(88,122,246,.45);color:var(--link)}
+.chip.ok{background:rgba(62,207,142,.14);border-color:rgba(62,207,142,.4);color:#2fae76}
+.th-dark .chip.ok{color:#8ae9bd}
+.chip.warn{background:rgba(240,180,76,.15);border-color:rgba(240,180,76,.42);color:#b07a12}
+.th-dark .chip.warn{color:#f6cd84}
+.chip.sm{height:22px;font-size:11px;padding:0 8px}
+.tog{width:42px;height:25px;border-radius:999px;background:var(--fill2);position:relative;flex:none;border:1px solid var(--hair)}
+.tog::after{content:"";position:absolute;top:2px;left:2px;width:19px;height:19px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.3)}
+.tog.on{background:linear-gradient(180deg,#6c8cff,#5272f0);border-color:transparent}
+.tog.on::after{left:19px}
+.cbx{width:20px;height:20px;border-radius:6px;flex:none;display:grid;place-items:center;box-shadow:inset 0 0 0 1.6px var(--hair2);color:#fff}
+.cbx.on{background:linear-gradient(180deg,#7090ff,#5272f0);box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.num{width:24px;height:24px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:12px;font-weight:750;background:rgba(88,122,246,.2);color:var(--link)}
+.kbd{font-size:11px;color:var(--dim);border:1px solid var(--hair2);border-radius:5px;padding:1px 5px}
+.muted{color:var(--mut)}.dim{color:var(--dim)}
+.hair-b{border-bottom:1px solid var(--hair)}
+
+/* ---------- desktop window ---------- */
+.win{width:900px;height:600px;border-radius:14px;overflow:hidden;position:relative;background:var(--bg);
+ border:1px solid rgba(255,255,255,.08);box-shadow:0 40px 80px -30px rgba(0,0,0,.8);font-size:13.5px}
+.win .tb{height:40px;display:flex;align-items:center;gap:9px;padding:0 0 0 14px;font-size:12.5px;font-weight:650;color:var(--mut);
+ background:linear-gradient(180deg,var(--sheen),transparent),var(--glass);border-bottom:1px solid var(--hair);backdrop-filter:blur(26px)}
+.win .tb .sp{flex:1}
+.win .tb .wb{width:46px;height:40px;display:grid;place-items:center;color:var(--dim)}
+.win .body{position:absolute;top:40px;left:0;right:0;bottom:0;display:flex;gap:8px;padding:8px}
+.rail{width:52px;display:flex;flex-direction:column;align-items:center;gap:9px;padding-top:4px}
+.rail .r{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--fill);border:1px solid var(--hair);font-weight:800;font-size:13px;color:#fff;position:relative}
+.rail .r.on::before{content:"";position:absolute;left:-8px;top:10px;bottom:10px;width:4px;border-radius:4px;background:var(--ink)}
+.rail .sep{width:28px;height:1px;background:var(--hair2)}
+.side{width:226px;border-radius:16px;display:flex;flex-direction:column;overflow:hidden}
+.side .sh{height:48px;display:flex;align-items:center;gap:8px;padding:0 14px;font-weight:720;font-size:14px;border-bottom:1px solid var(--hair)}
+.side .sh .sp{flex:1}
+.side .lst{flex:1;padding:10px 8px;display:flex;flex-direction:column;gap:2px;overflow:hidden}
+.side .cat{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--dim);padding:10px 8px 4px;display:flex;align-items:center;gap:4px}
+.side .ch{height:32px;display:flex;align-items:center;gap:8px;padding:0 9px;border-radius:9px;color:var(--mut);font-weight:550;font-size:13.5px;position:relative}
+.side .ch .sp{flex:1}
+.side .ch.on{background:var(--sel);color:var(--ink)}
+.side .ch .lk{color:var(--dim)}
+.side .me{height:56px;display:flex;align-items:center;gap:10px;padding:0 12px;border-top:1px solid var(--hair)}
+.side .me .n{font-weight:650;font-size:13px}.side .me .s{font-size:11.5px;color:var(--dim)}
+.side .me .sp{flex:1}
+.main{flex:1;border-radius:16px;display:flex;flex-direction:column;overflow:hidden;position:relative;min-width:0}
+.main .mh{height:48px;display:flex;align-items:center;gap:9px;padding:0 16px;border-bottom:1px solid var(--hair);flex:none}
+.main .mh .t{font-weight:720;font-size:14.5px}
+.main .mh .d{color:var(--dim);font-size:12.5px;padding-left:10px;border-left:1px solid var(--hair2);margin-left:2px}
+.main .mh .sp{flex:1}
+.msgs{flex:1;display:flex;flex-direction:column;justify-content:flex-end;padding:10px 18px 8px;gap:2px;overflow:hidden;position:relative}
+.msg{display:flex;gap:12px;padding:7px 8px;border-radius:10px;position:relative}
+.msg .b{min-width:0}
+.msg .hd{display:flex;align-items:baseline;gap:8px}
+.msg .nm{font-weight:680;font-size:13.5px}
+.msg .tm{font-size:11px;color:var(--dim)}
+.msg .tx{color:var(--ink);opacity:.92;line-height:1.45;margin-top:2px;font-size:13.5px}
+.msg .tx a,.mention{color:var(--link);font-weight:600}
+.reacts{display:flex;gap:6px;margin-top:6px}
+.react{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 8px;border-radius:8px;background:var(--fill);border:1px solid var(--hair);font-size:12px;font-weight:650;color:var(--mut)}
+.react .ic{color:var(--link)}
+.sysline{display:flex;align-items:center;gap:10px;padding:6px 8px;color:var(--dim);font-size:12.5px}
+.sysline .ic{color:var(--ok)}
+.composer{padding:0 14px 14px;flex:none}
+.cmp{height:48px;border-radius:16px;display:flex;align-items:center;gap:10px;padding:0 8px 0 8px}
+.cmp .pl{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:var(--fill);color:var(--mut)}
+.cmp .ph{flex:1;color:var(--dim);font-size:13.5px}
+.cmp .tools{display:flex;gap:4px;color:var(--mut)}
+.cmp .tools span{width:32px;height:32px;display:grid;place-items:center}
+.cmp .snd{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(180deg,#7090ff,#5272f0);color:#fff}
+.caret-bl{display:inline-block;width:1.5px;height:17px;background:var(--brand);vertical-align:-3px;margin-left:1px}
+.overlay{position:absolute;inset:0;z-index:5}
+.scrim{position:absolute;inset:0;background:var(--scrim);backdrop-filter:blur(14px) saturate(120%);-webkit-backdrop-filter:blur(14px) saturate(120%)}
+.toast{position:absolute;display:flex;gap:11px;align-items:flex-start;padding:12px 14px;border-radius:14px;width:300px;z-index:6}
+.toast .ti{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:rgba(62,207,142,.18);color:var(--ok);flex:none}
+.toast b{font-size:13.5px;display:block}
+.toast span{font-size:12.5px;color:var(--mut);line-height:1.4;display:block;margin-top:2px}
+.tip{position:absolute;z-index:7;padding:9px 12px;border-radius:11px;font-size:12.5px;line-height:1.4;display:flex;gap:8px;align-items:center;white-space:nowrap}
+.hovbar{position:absolute;right:14px;top:-16px;display:flex;gap:2px;padding:3px;border-radius:11px;z-index:3}
+.hovbar span{width:30px;height:28px;display:grid;place-items:center;border-radius:8px;color:var(--mut)}
+.hovbar span.off{opacity:.38}
+
+/* settings panel (desktop) */
+.spanel{position:absolute;left:34px;right:34px;top:30px;bottom:26px;border-radius:20px;display:flex;overflow:hidden;z-index:6}
+.snav{width:196px;padding:16px 10px;border-right:1px solid var(--hair);display:flex;flex-direction:column;gap:2px;flex:none}
+.snav .sv{display:flex;align-items:center;gap:10px;padding:2px 8px 14px}
+.snav .sv b{font-size:13px}.snav .sv span{font-size:11px;color:var(--dim);display:block}
+.snav .it{height:32px;display:flex;align-items:center;gap:9px;padding:0 9px;border-radius:9px;color:var(--mut);font-weight:560;font-size:13px}
+.snav .it .sp{flex:1}
+.snav .it.on{background:var(--sel);color:var(--ink)}
+.snav .gh{font-size:10.5px;font-weight:700;letter-spacing:.07em;color:var(--dim);padding:10px 9px 4px}
+.scont{flex:1;display:flex;flex-direction:column;min-width:0}
+.scont .shd{height:56px;display:flex;align-items:center;gap:10px;padding:0 18px 0 22px;border-bottom:1px solid var(--hair);flex:none}
+.scont .shd h2{font-size:17px;font-weight:740}
+.scont .shd .sp{flex:1}
+.close{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:var(--mut);background:var(--fill)}
+.field{background:var(--field);border:1px solid var(--hair2);border-radius:10px;padding:8px 11px;font-size:13px;color:var(--ink)}
+.field.focus{border-color:rgba(88,122,246,.75);box-shadow:0 0 0 3px rgba(88,122,246,.22)}
+.field .ph{color:var(--dim)}
+
+/* ---------- phone ---------- */
+.phone{width:375px;height:800px;border-radius:52px;padding:10px;background:#0c0d12;position:relative;flex:none;
+ box-shadow:0 0 0 2px #2a2d3a,0 40px 80px -30px rgba(0,0,0,.9)}
+.phone .scr{width:100%;height:100%;border-radius:43px;overflow:hidden;position:relative;background:var(--bg);font-size:15px}
+.phone .isl{position:absolute;top:11px;left:50%;margin-left:-62px;width:124px;height:36px;border-radius:20px;background:#000;z-index:20}
+.phone .stb{height:52px;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0 34px;font-weight:650;font-size:15px;position:relative;z-index:19}
+.phone .stb .r{display:flex;gap:6px;align-items:center}
+.phone .home{position:absolute;bottom:8px;left:50%;margin-left:-68px;width:136px;height:5px;border-radius:3px;background:var(--ink);opacity:.55;z-index:20}
+.pbar{display:flex;align-items:center;gap:10px;padding:4px 14px 10px}
+.pill{height:44px;border-radius:22px;display:flex;align-items:center;gap:8px;padding:0 14px}
+.pbtn{width:44px;height:44px;border-radius:22px;display:grid;place-items:center;flex:none;color:var(--ink)}
+.pmsgs{position:absolute;left:0;right:0;bottom:100px;padding:0 16px;display:flex;flex-direction:column;gap:14px}
+.pm{display:flex;gap:10px}
+.pm .nm{font-weight:680;font-size:14px}.pm .tm{font-size:11.5px;color:var(--dim);margin-left:6px;font-weight:500}
+.pm .tx{font-size:14.5px;line-height:1.42;margin-top:2px;opacity:.93}
+.pcomp{position:absolute;left:12px;right:12px;bottom:28px;display:flex;gap:8px;align-items:center;z-index:8}
+.pcomp .f{flex:1;height:46px;border-radius:23px;display:flex;align-items:center;padding:0 6px 0 16px;gap:8px;color:var(--dim);font-size:15px}
+.pcomp .f .sp{flex:1}
+.notes{width:200px;border-radius:18px;padding:18px;font-size:13px;line-height:1.5;color:#b9c0d8;flex:none;background:rgba(22,25,38,.8);border:1px solid rgba(255,255,255,.08)}
+.notes h3{font-size:12px;letter-spacing:.12em;color:#8fa6ff;margin-bottom:10px}
+.notes p{margin-bottom:10px}
+.notes b{color:#eef1fb}
+
+.c-banner{height:92px;flex:none;position:relative;background:
+ radial-gradient(260px 120px at 20% 120%,rgba(240,170,100,.55),transparent 70%),
+ radial-gradient(300px 160px at 80% -20%,rgba(124,92,255,.7),transparent 70%),
+ linear-gradient(120deg,#3b2a55,#22305e 55%,#1b2240)}
+.c-banner::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgba(255,255,255,.05) 0 2px,transparent 2px 14px)}
+.c-steps{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:650}
+.c-step{display:flex;align-items:center;gap:6px;color:var(--dim)}
+.c-step i{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:750;box-shadow:inset 0 0 0 1.5px var(--hair2)}
+.c-step.on{color:var(--ink)}.c-step.on i{background:var(--brand);color:#fff;box-shadow:none}
+.c-step.done{color:var(--ok)}.c-step.done i{background:rgba(62,207,142,.2);color:var(--ok);box-shadow:none}
+.c-line{width:22px;height:1.5px;background:var(--hair2)}
+.c-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.c-rc{border-radius:14px;padding:11px 13px;background:var(--fill);border:1px solid var(--hair);display:flex;gap:11px}
+.c-rc .n{font-size:20px;font-weight:800;color:var(--link);line-height:1;width:18px;flex:none;font-variant-numeric:tabular-nums}
+.c-rc b{font-size:13px;display:block}
+.c-rc span{font-size:12px;color:var(--mut);line-height:1.4;display:block;margin-top:2px}
+.c-bot{display:flex;align-items:center;gap:12px;padding:11px 14px;border-top:1px solid var(--hair);flex:none}
+.c-bot .sp{flex:1}
+.c-wel{height:34px;display:flex;align-items:center;gap:8px;padding:0 9px;border-radius:9px;font-weight:620;font-size:13.5px;margin-bottom:2px}
+.c-dot{width:8px;height:8px;border-radius:50%;background:var(--warn);box-shadow:0 0 0 3px rgba(240,180,76,.2)}
+.c-browse{display:flex;align-items:center;gap:10px;margin:10px 14px 0;padding:9px 10px 9px 12px;border-radius:13px;background:rgba(240,180,76,.13);border:1px solid rgba(240,180,76,.4);font-size:12.5px;flex:none}
+.c-browse .sp{flex:1}
+.c-dcmp{height:48px;border-radius:16px;display:flex;align-items:center;gap:10px;padding:0 7px 0 14px;border:1.5px dashed var(--hair2);background:var(--fill);color:var(--dim)}
+.c-dcmp .sp{flex:1}
+.c-funnel{display:flex;flex-direction:column;gap:9px;margin-top:8px}
+.c-fr{font-size:12px}
+.c-fr div{display:flex;justify-content:space-between;margin-bottom:3px}
+.c-fr i{display:block;height:8px;border-radius:5px;background:linear-gradient(90deg,#5272f0,#8fa6ff)}
+.c-fr i.k{background:linear-gradient(90deg,#2cb979,#6be3ad)}
+.c-sug{display:flex;gap:6px;flex-wrap:wrap}
+.c-ring{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;color:#fff;
+ background:radial-gradient(circle at 35% 30%,#6be3ad,#2cb979 70%);box-shadow:0 0 0 10px rgba(62,207,142,.14),0 0 0 22px rgba(62,207,142,.06),0 20px 40px -12px rgba(44,185,121,.6)}
+.c-tile{flex:1;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.c-tile .t{display:flex;gap:7px;align-items:center;font-weight:680;font-size:13px}
+.c-tile span{font-size:12px;color:var(--mut)}
+</style></head>
+<body><div class="page">
+<div class="page-h"><b>TASLAK C</b><h1>Karşılama ekranı</h1></div>
+<div class="page-sub">Yeni üye katılınca kanal yerine tam ekran bir karşılama sayfası açılır: sunucu kapağı, adımlar, kurallar kartları, Kabul ediyorum ve katıl. İstersen önce göz atma modunda kanalları okursun. Kabulden sonra Hazırsın ekranı ilk adımları gösterir. Yönetici kabul hunisini görür.</div>
+
+  <div class="row"><div><div class="flabel"><em>Koyu</em> · Sunucu ayarları › Karşılama ve kurallar: hazır kurallar, kabul hunisi</div><div class="win th-dark"><div class="tb"><svg class="mark" viewBox="0 0 1024 1024" aria-hidden="true"><rect width="1024" height="1024" rx="230" fill="#393C4D"/><path transform="translate(87.07 87.07) scale(8.5)" fill="#587AF5" d="M67.58 62.5A27.25 27.25 0 1 1 37.5 32.42A5.75 5.75 0 0 1 38.76 43.85A15.75 15.75 0 1 0 56.15 61.24A5.75 5.75 0 0 1 67.58 62.5ZM32.42 37.5A27.25 27.25 0 1 1 62.5 67.58A5.75 5.75 0 0 1 61.24 56.15A15.75 15.75 0 1 0 43.85 38.76A5.75 5.75 0 0 1 32.42 37.5ZM44.25 50a5.75 5.75 0 1 0 11.5 0a5.75 5.75 0 1 0 -11.5 0Z"/></svg><span>Descall</span><span class="sp"></span><span class="wb"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 5h10" stroke="currentColor"/></svg></span><span class="wb"><svg width="10" height="10" viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9" fill="none" stroke="currentColor"/></svg></span><span class="wb"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 0l10 10M10 0 0 10" stroke="currentColor"/></svg></span></div><div class="body"><div class="rail">
+  <div class="r" style="background:var(--fill)"><svg class="mark" style="width:26px;height:26px" viewBox="0 0 1024 1024" aria-hidden="true"><rect width="1024" height="1024" rx="230" fill="#393C4D"/><path transform="translate(87.07 87.07) scale(8.5)" fill="#587AF5" d="M67.58 62.5A27.25 27.25 0 1 1 37.5 32.42A5.75 5.75 0 0 1 38.76 43.85A15.75 15.75 0 1 0 56.15 61.24A5.75 5.75 0 0 1 67.58 62.5ZM32.42 37.5A27.25 27.25 0 1 1 62.5 67.58A5.75 5.75 0 0 1 61.24 56.15A15.75 15.75 0 1 0 43.85 38.76A5.75 5.75 0 0 1 32.42 37.5ZM44.25 50a5.75 5.75 0 1 0 11.5 0a5.75 5.75 0 1 0 -11.5 0Z"/></svg></div>
+  <div class="sep"></div>
+  <div class="r" style="background:linear-gradient(145deg,#4f8a73,#2e5a4a)">OG</div>
+  <div class="r on" style="padding:0;border:0"><span class="srv" style="width:44px;height:44px;border-radius:14px;font-size:16px">KK</span></div>
+  <div class="r" style="background:linear-gradient(145deg,#8b62d8,#5b3aa0)">TA</div>
+  <div class="r" style="color:var(--ok)"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" ><path d="M12 5v14M5 12h14"/></svg></div>
+</div><div class="side gl">
+  <div class="sh">Kahve ve Kod<span class="sp"></span><svg class="ic" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" ><path d="M6 9.5l6 6 6-6"/></svg></div>
+  <div class="lst">
+   
+   <div class="cat"><svg class="ic" width="11" height="11" viewBox="0 0 24 24" aria-hidden="true" ><path d="M6 9.5l6 6 6-6"/></svg> BİLGİ</div>
+   <div class="ch "><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><path d="M12 6.8C10 5.2 7.4 4.6 3.8 4.6v13.2c3.6 0 6.2.6 8.2 2.2 2-1.6 4.6-2.2 8.2-2.2V4.6c-3.6 0-6.2.6-8.2 2.2Z"/><path d="M12 6.8V20"/></svg>kurallar</div>
+   <div class="ch"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><path d="M9.5 4 7.5 20M16.5 4l-2 16M4.8 9h15M3.8 15h15"/></svg>duyurular</div>
+   <div class="cat"><svg class="ic" width="11" height="11" viewBox="0 0 24 24" aria-hidden="true" ><path d="M6 9.5l6 6 6-6"/></svg> SOHBET</div>
+   <div class="ch on"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><path d="M9.5 4 7.5 20M16.5 4l-2 16M4.8 9h15M3.8 15h15"/></svg>genel</div>
+   <div class="ch"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><path d="M9.5 4 7.5 20M16.5 4l-2 16M4.8 9h15M3.8 15h15"/></svg>yardım</div>
+   <div class="ch"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><path d="M9.5 4 7.5 20M16.5 4l-2 16M4.8 9h15M3.8 15h15"/></svg>kendini-tanıt</div>
+   <div class="cat"><svg class="ic" width="11" height="11" viewBox="0 0 24 24" aria-hidden="true" ><path d="M6 9.5l6 6 6-6"/></svg> SES</div>
+   <div class="ch" ><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>Sohbet odası<span class="sp"></span></div>
+   <div style="display:flex;gap:4px;padding:2px 0 4px 34px"><span class="av" style="--h:200;--s:20px">ME</span><span class="av" style="--h:320;--s:20px">ZE</span><span class="av" style="--h:30;--s:20px">CA</span></div>
+   <div class="ch"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>Kod eşliği<span class="sp"></span></div>
+  </div>
+  <div class="me"><span class="av" style="--h:150;--s:32px">AY</span><div><div class="n">Ayşe</div><div class="s">Çevrimiçi</div></div><span class="sp"></span><span class="dim"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/></svg></span><span class="dim"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><path d="M4 15.5v-3.5a8 8 0 0 1 16 0v3.5"/><rect x="3.5" y="14" width="4" height="6" rx="1.5"/><rect x="16.5" y="14" width="4" height="6" rx="1.5"/></svg></span><span class="dim"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><circle cx="12" cy="12" r="3"/><path d="M12 3.5l1.6 2.3 2.7-.6.6 2.7 2.3 1.6L18 12l1.2 2.5-2.3 1.6-.6 2.7-2.7-.6L12 20.5l-1.6-2.3-2.7.6-.6-2.7-2.3-1.6L6 12 4.8 9.5l2.3-1.6.6-2.7 2.7.6Z"/></svg></span></div>
+</div><div class="main gl"><div class="mh"><svg class="ic" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" ><path d="M9.5 4 7.5 20M16.5 4l-2 16M4.8 9h15M3.8 15h15"/></svg><span class="t">genel</span><span class="d">Gündelik sohbet, kod dışı her şey</span><span class="sp"></span><span class="dim"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" ><circle cx="9" cy="8.5" r="3.5"/><path d="M3 19c.8-3.2 3.2-5 6-5s5.2 1.8 6 5"/><path d="M15.5 5.2a3.3 3.3 0 0 1 0 6.6M17 14.3c2 .6 3.4 2.2 4 4.7"/></svg></span><span class="dim"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" ><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></span></div><div class="msgs"><div class="msg"><span class="av" style="--h:200;--s:36px">ME</span><div class="b"><div class="hd"><span class="nm">Mert</span><span class="tm">Bugün 19:40</span></div><div class="tx">Akşam canlı kod oturumu var, 21:00'de <a>Sohbet odası</a> kanalında buluşuyoruz.</div></div></div><div class="msg"><span class="av" style="--h:320;--s:36px">ZE</span><div class="b"><div class="hd"><span class="nm">Zeynep</span><span class="tm">Bugün 19:44</span></div><div class="tx">Ben de geliyorum. React 19 geçişini konuşalım mı?</div><div class="reacts"><span class="react"><svg class="ic" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" ><path d="M7.5 10.5v9h-3v-9Z"/><path d="M7.5 10.5l3.5-6.5a2 2 0 0 1 2.5 2l-.7 3.5h5.2a2 2 0 0 1 2 2.4l-1.3 6a2 2 0 0 1-2 1.6H7.5"/></svg>4</span><span class="react"><svg class="ic" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" ><path d="M12 19.5S4 15 4 9.5A4 4 0 0 1 12 7a4 4 0 0 1 8 2.5c0 5.5-8 10-8 10Z"/></svg>2</span></div></div></div><div class="msg"><span class="av" style="--h:30;--s:36px">CA</span><div class="b"><div class="hd"><span class="nm">Can</span><span class="tm">Bugün 19:52</span></div><div class="tx">Yeni gelenler hoş geldiniz. Takıldığınız yerleri <span class="mention">#yardım</span> kanalına yazabilirsiniz.</div></div></div></div><div class="composer"><div class="cmp gl" ><span class="pl"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" ><path d="M12 5v14M5 12h14"/></svg></span><span class="ph">#genel kanalına mesaj gönder</span><span class="tools"><span><svg class="ic" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" ><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c.9 1.3 2.1 2 3.5 2s2.6-.7 3.5-2"/><g fill="currentColor" stroke="none"><circle cx="9" cy="10" r="1.1"/><circle cx="15" cy="10" r="1.1"/></g></svg></span></span><span class="snd"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><path d="M20.5 3.5 3.5 10.5l7 2.5 2.5 7Z"/><path d="M10.5 13l4.5-4.5"/></svg></span></div></div></div>
+  <div class="overlay"><div class="scrim"></div><div class="spanel gl-heavy"><div class="snav"><div class="sv"><span class="srv" style="width:34px;height:34px;border-radius:10px;font-size:12px">KK</span><div><b>Kahve ve Kod</b><span>Sunucu ayarları</span></div></div>
+   <div class="it "><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><circle cx="12" cy="12" r="3"/><path d="M12 3.5l1.6 2.3 2.7-.6.6 2.7 2.3 1.6L18 12l1.2 2.5-2.3 1.6-.6 2.7-2.7-.6L12 20.5l-1.6-2.3-2.7.6-.6-2.7-2.3-1.6L6 12 4.8 9.5l2.3-1.6.6-2.7 2.7.6Z"/></svg>Genel bakış</div><div class="it "><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><path d="M9.5 4 7.5 20M16.5 4l-2 16M4.8 9h15M3.8 15h15"/></svg>Kanallar</div><div class="it "><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><path d="M4 8l4 4 4-6 4 6 4-4-1.5 10h-13Z"/></svg>Roller</div><div class="it "><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><circle cx="9" cy="8.5" r="3.5"/><path d="M3 19c.8-3.2 3.2-5 6-5s5.2 1.8 6 5"/><path d="M15.5 5.2a3.3 3.3 0 0 1 0 6.6M17 14.3c2 .6 3.4 2.2 4 4.7"/></svg>Üyeler</div><div class="it on"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><path d="M12 3.5l1.8 5.2 5.2 1.8-5.2 1.8L12 17.5l-1.8-5.2L5 10.5l5.2-1.8Z"/></svg>Karşılama</div><div class="it "><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 20.5V4.5l9-1.5v19Z"/><path d="M14 4.5h5v16h-5"/><circle cx="11" cy="12" r=".8" fill="currentColor"/></svg>Davetler</div><div class="it "><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c.9 1.3 2.1 2 3.5 2s2.6-.7 3.5-2"/><g fill="currentColor" stroke="none"><circle cx="9" cy="10" r="1.1"/><circle cx="15" cy="10" r="1.1"/></g></svg>Emoji ve çıkartmalar</div><div class="it "><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><path d="M12 3.5l7 2.5v5.5c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6Z"/><path d="M9 12l2.2 2.2L15.5 10"/></svg>Moderasyon</div><div class="it "><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><path d="M10 6.5h10M10 12h10M10 17.5h10"/><path d="M4.5 5.2 6 4.5v4M4.3 11.3c.4-.6 2.3-.8 2.2.4 0 .9-2.3 1.9-2.3 2.8h2.4"/></svg>Denetim kaydı</div></div>
+   <div class="scont">
+    <div class="shd"><h2>Karşılama ve kurallar</h2><span class="sp"></span><span class="btn ghost sm"><svg class="ic" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" ><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>Önizle</span><span class="btn sm">Kaydet</span><span class="close"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" ><path d="M6 6l12 12M18 6 6 18"/></svg></span></div>
+    <div style="display:flex;gap:16px;padding:14px 18px 0 20px;flex:1;min-height:0">
+     <div style="flex:1;min-width:0;position:relative;overflow:hidden">
+      <div style="display:flex;gap:12px;align-items:center;padding:11px 13px;border-radius:14px;background:var(--sel);border:1px solid rgba(88,122,246,.35)">
+       <span style="color:var(--link)"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" ><path d="M12 3.5l1.8 5.2 5.2 1.8-5.2 1.8L12 17.5l-1.8-5.2L5 10.5l5.2-1.8Z"/></svg></span><div style="flex:1"><b style="font-size:13.5px">Yeni üyeler kuralları kabul etsin</b><div class="muted" style="font-size:12px">Katılınca kanal yerine karşılama ekranı açılır</div></div><span class="tog on"></span></div>
+      <div style="font-size:11px;font-weight:700;letter-spacing:.07em;color:var(--dim);margin:14px 2px 7px">HAZIR KURAL EKLE</div>
+      <div class="c-sug"><span class="chip"><svg class="ic" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true" ><path d="M12 5v14M5 12h14"/></svg>Yaş sınırı</span><span class="chip"><svg class="ic" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true" ><path d="M12 5v14M5 12h14"/></svg>Spoiler etiketi</span><span class="chip"><svg class="ic" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true" ><path d="M12 5v14M5 12h14"/></svg>Dil</span><span class="chip"><svg class="ic" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true" ><path d="M12 5v14M5 12h14"/></svg>Kendi kuralın</span></div>
+      <div style="font-size:11px;font-weight:700;letter-spacing:.07em;color:var(--dim);margin:14px 2px 7px">KURALLAR · 5 / 15</div>
+      <div style="display:flex;flex-direction:column;gap:6px"><div class="c-rc" style="padding:9px 12px;"><span class="dim" style="margin-top:2px"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" ><g fill="currentColor" stroke="none"><circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/></g></svg></span><span class="n">1</span><div style="flex:1;min-width:0"><b>Saygılı ol</b><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Hakaret, nefret söylemi ve kişisel saldırı yok. Fikirleri eleştir, kişileri değil.</span></div><span class="dim"><svg class="ic" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" ><path d="M15.5 4.5l4 4L9 19H5v-4Z"/><path d="M13.5 6.5l4 4"/></svg></span></div><div class="c-rc" style="padding:9px 12px;"><span class="dim" style="margin-top:2px"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" ><g fill="currentColor" stroke="none"><circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/></g></svg></span><span class="n">2</span><div style="flex:1;min-width:0"><b>Spam ve reklam yok</b><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Davet linki, reklam ve tekrar eden mesaj paylaşma. Tanıtım için #kendini-tanıt var.</span></div><span class="dim"><svg class="ic" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" ><path d="M15.5 4.5l4 4L9 19H5v-4Z"/><path d="M13.5 6.5l4 4"/></svg></span></div><div class="c-rc" style="padding:9px 12px;"><span class="dim" style="margin-top:2px"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" ><g fill="currentColor" stroke="none"><circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/></g></svg></span><span class="n">3</span><div style="flex:1;min-width:0"><b>Doğru kanalı kullan</b><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Kod soruları #yardım kanalına, gündelik sohbet #genel kanalına.</span></div><span class="dim"><svg class="ic" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" ><path d="M15.5 4.5l4 4L9 19H5v-4Z"/><path d="M13.5 6.5l4 4"/></svg></span></div><div class="c-rc" style="padding:9px 12px;"><span class="dim" style="margin-top:2px"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" ><g fill="currentColor" stroke="none"><circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/></g></svg></span><span class="n">4</span><div style="flex:1;min-width:0"><b>Kişisel bilgi paylaşma</b><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Kendinin ya da başkasının adres, telefon ve şifre bilgisini yazma.</span></div><span class="dim"><svg class="ic" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" ><path d="M15.5 4.5l4 4L9 19H5v-4Z"/><path d="M13.5 6.5l4 4"/></svg></span></div><div class="c-rc" style="padding:9px 12px;opacity:.5"><span class="dim" style="margin-top:2px"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" ><g fill="currentColor" stroke="none"><circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/></g></svg></span><span class="n">5</span><div style="flex:1;min-width:0"><b>Yöneticileri dinle</b><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Uyarı alırsan kanalda tartışma, bir yöneticiye özelden yaz.</span></div><span class="dim"><svg class="ic" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" ><path d="M15.5 4.5l4 4L9 19H5v-4Z"/><path d="M13.5 6.5l4 4"/></svg></span></div></div>
+      <div style="position:absolute;left:0;right:0;bottom:0;height:36px;background:linear-gradient(transparent,var(--glass-hv))"></div>
+     </div>
+     <div style="width:214px;flex:none;display:flex;flex-direction:column;gap:12px">
+      <div style="border-radius:14px;padding:12px 14px;background:var(--fill);border:1px solid var(--hair)">
+       <div style="display:flex;align-items:center"><span style="font-size:11px;font-weight:700;letter-spacing:.07em;color:var(--dim)">SON 7 GÜN</span><span class="sp" style="flex:1"></span><span class="dim"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" ><path d="M4 5h16l-6 7.5V19l-4-2v-4.5Z"/></svg></span></div>
+       <div class="c-funnel">
+   <div class="c-fr"><div><span>Katıldı</span><b>48</b></div><i style="width:100%"></i></div>
+   <div class="c-fr"><div><span>Karşılamayı açtı</span><b>44</b></div><i style="width:92%"></i></div>
+   <div class="c-fr"><div><span>Kabul etti</span><b>41</b></div><i class="k" style="width:85%"></i></div></div>
+   <div class="dim" style="font-size:11.5px;margin-top:8px">Ortalama kabul süresi 1 dk 40 sn</div>
+       <div style="font-size:12.5px;color:var(--link);font-weight:650;margin-top:10px;display:flex;gap:4px;align-items:center">Bekleyen 7 üye<svg class="ic" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" ><path d="M9.5 6l6 6-6 6"/></svg></div></div>
+      <div style="border-radius:14px;padding:12px 14px;background:var(--fill);border:1px solid var(--hair)">
+       <div style="display:flex;gap:10px;align-items:center"><b style="font-size:12.5px;flex:1">7 günde kabul etmeyen sunucudan çıkarılsın</b><span class="tog"></span></div>
+       <div class="dim" style="font-size:11.5px;line-height:1.4;margin-top:6px">Kapalı. Açılırsa çıkarılan üye davetle yeniden gelebilir.</div></div>
+     </div>
+    </div>
+   </div></div></div></div></div></div><div><div class="flabel"><em>Koyu</em> · Yeni üye: kanal yerine tam ekran karşılama</div><div class="win th-dark"><div class="tb"><svg class="mark" viewBox="0 0 1024 1024" aria-hidden="true"><rect width="1024" height="1024" rx="230" fill="#393C4D"/><path transform="translate(87.07 87.07) scale(8.5)" fill="#587AF5" d="M67.58 62.5A27.25 27.25 0 1 1 37.5 32.42A5.75 5.75 0 0 1 38.76 43.85A15.75 15.75 0 1 0 56.15 61.24A5.75 5.75 0 0 1 67.58 62.5ZM32.42 37.5A27.25 27.25 0 1 1 62.5 67.58A5.75 5.75 0 0 1 61.24 56.15A15.75 15.75 0 1 0 43.85 38.76A5.75 5.75 0 0 1 32.42 37.5ZM44.25 50a5.75 5.75 0 1 0 11.5 0a5.75 5.75 0 1 0 -11.5 0Z"/></svg><span>Descall</span><span class="sp"></span><span class="wb"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 5h10" stroke="currentColor"/></svg></span><span class="wb"><svg width="10" height="10" viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9" fill="none" stroke="currentColor"/></svg></span><span class="wb"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 0l10 10M10 0 0 10" stroke="currentColor"/></svg></span></div><div class="body"><div class="rail">
+  <div class="r" style="background:var(--fill)"><svg class="mark" style="width:26px;height:26px" viewBox="0 0 1024 1024" aria-hidden="true"><rect width="1024" height="1024" rx="230" fill="#393C4D"/><path transform="translate(87.07 87.07) scale(8.5)" fill="#587AF5" d="M67.58 62.5A27.25 27.25 0 1 1 37.5 32.42A5.75 5.75 0 0 1 38.76 43.85A15.75 15.75 0 1 0 56.15 61.24A5.75 5.75 0 0 1 67.58 62.5ZM32.42 37.5A27.25 27.25 0 1 1 62.5 67.58A5.75 5.75 0 0 1 61.24 56.15A15.75 15.75 0 1 0 43.85 38.76A5.75 5.75 0 0 1 32.42 37.5ZM44.25 50a5.75 5.75 0 1 0 11.5 0a5.75 5.75 0 1 0 -11.5 0Z"/></svg></div>
+  <div class="sep"></div>
+  <div class="r" style="background:linear-gradient(145deg,#4f8a73,#2e5a4a)">OG</div>
+  <div class="r on" style="padding:0;border:0"><span class="srv" style="width:44px;height:44px;border-radius:14px;font-size:16px">KK</span></div>
+  <div class="r" style="background:linear-gradient(145deg,#8b62d8,#5b3aa0)">TA</div>
+  <div class="r" style="color:var(--ok)"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" ><path d="M12 5v14M5 12h14"/></svg></div>
+</div><div class="side gl">
+  <div class="sh">Kahve ve Kod<span class="sp"></span><svg class="ic" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" ><path d="M6 9.5l6 6 6-6"/></svg></div>
+  <div class="lst">
+   <div class="c-wel" style="background:var(--sel);color:var(--ink)"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><path d="M12 3.5l1.8 5.2 5.2 1.8-5.2 1.8L12 17.5l-1.8-5.2L5 10.5l5.2-1.8Z"/></svg>Karşılama<span style="flex:1"></span></div>
+   <div class="cat"><svg class="ic" width="11" height="11" viewBox="0 0 24 24" aria-hidden="true" ><path d="M6 9.5l6 6 6-6"/></svg> BİLGİ</div>
+   <div class="ch "><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><path d="M12 6.8C10 5.2 7.4 4.6 3.8 4.6v13.2c3.6 0 6.2.6 8.2 2.2 2-1.6 4.6-2.2 8.2-2.2V4.6c-3.6 0-6.2.6-8.2 2.2Z"/><path d="M12 6.8V20"/></svg>kurallar</div>
+   <div class="ch"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><path d="M9.5 4 7.5 20M16.5 4l-2 16M4.8 9h15M3.8 15h15"/></svg>duyurular</div>
+   <div class="cat"><svg class="ic" width="11" height="11" viewBox="0 0 24 24" aria-hidden="true" ><path d="M6 9.5l6 6 6-6"/></svg> SOHBET</div>
+   <div class="ch"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><path d="M9.5 4 7.5 20M16.5 4l-2 16M4.8 9h15M3.8 15h15"/></svg>genel</div>
+   <div class="ch"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><path d="M9.5 4 7.5 20M16.5 4l-2 16M4.8 9h15M3.8 15h15"/></svg>yardım</div>
+   <div class="ch"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><path d="M9.5 4 7.5 20M16.5 4l-2 16M4.8 9h15M3.8 15h15"/></svg>kendini-tanıt</div>
+   <div class="cat"><svg class="ic" width="11" height="11" viewBox="0 0 24 24" aria-hidden="true" ><path d="M6 9.5l6 6 6-6"/></svg> SES</div>
+   <div class="ch" ><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>Sohbet odası<span class="sp"></span><span class="lk"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" ><rect x="4.5" y="10.5" width="15" height="10" rx="2.2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2.5"/></svg></span></div>
+   <div style="display:flex;gap:4px;padding:2px 0 4px 34px"><span class="av" style="--h:200;--s:20px">ME</span><span class="av" style="--h:320;--s:20px">ZE</span><span class="av" style="--h:30;--s:20px">CA</span></div>
+   <div class="ch"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>Kod eşliği<span class="sp"></span><span class="lk"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" ><rect x="4.5" y="10.5" width="15" height="10" rx="2.2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2.5"/></svg></span></div>
+  </div>
+  <div class="me"><span class="av" style="--h:150;--s:32px">AY</span><div><div class="n">Ayşe</div><div class="s">Çevrimiçi</div></div><span class="sp"></span><span class="dim"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/></svg></span><span class="dim"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><path d="M4 15.5v-3.5a8 8 0 0 1 16 0v3.5"/><rect x="3.5" y="14" width="4" height="6" rx="1.5"/><rect x="16.5" y="14" width="4" height="6" rx="1.5"/></svg></span><span class="dim"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><circle cx="12" cy="12" r="3"/><path d="M12 3.5l1.6 2.3 2.7-.6.6 2.7 2.3 1.6L18 12l1.2 2.5-2.3 1.6-.6 2.7-2.7-.6L12 20.5l-1.6-2.3-2.7.6-.6-2.7-2.3-1.6L6 12 4.8 9.5l2.3-1.6.6-2.7 2.7.6Z"/></svg></span></div>
+</div><div class="main gl" style="overflow:hidden">
+   <div class="c-banner"></div>
+   <div style="display:flex;align-items:flex-start;gap:14px;padding:0 20px;margin-top:-30px;position:relative">
+     <span style="border-radius:18px;box-shadow:0 0 0 4px var(--glass-solid)"><span class="srv" style="width:60px;height:60px;border-radius:18px;font-size:22px">KK</span></span>
+     <div style="flex:1;padding-top:36px"><div style="font-size:19px;font-weight:780">Kahve ve Kod'a hoş geldin</div><div class="dim" style="font-size:12px;margin-top:2px">Mert seni davet etti · 134 üye · 18 çevrimiçi</div></div>
+   </div>
+   <div style="padding:10px 20px 10px"><div class="c-steps"><span class="c-step on"><i>1</i>Kuralları oku</span><span class="c-line"></span><span class="c-step "><i>2</i>Kabul et</span><span class="c-line"></span><span class="c-step "><i>3</i>Sohbete katıl</span></div></div>
+   <div style="flex:1;padding:0 20px;overflow:hidden"><div class="c-grid"><div class="c-rc" ><span class="n">1</span><div><b>Saygılı ol</b><span>Hakaret, nefret söylemi ve kişisel saldırı yok. Fikirleri eleştir, kişileri değil.</span></div></div><div class="c-rc" ><span class="n">2</span><div><b>Spam ve reklam yok</b><span>Davet linki, reklam ve tekrar eden mesaj paylaşma. Tanıtım için #kendini-tanıt var.</span></div></div><div class="c-rc" ><span class="n">3</span><div><b>Doğru kanalı kullan</b><span>Kod soruları #yardım kanalına, gündelik sohbet #genel kanalına.</span></div></div><div class="c-rc" ><span class="n">4</span><div><b>Kişisel bilgi paylaşma</b><span>Kendinin ya da başkasının adres, telefon ve şifre bilgisini yazma.</span></div></div><div class="c-rc" style="grid-column:1 / -1"><span class="n">5</span><div><b>Yöneticileri dinle</b><span>Uyarı alırsan kanalda tartışma, bir yöneticiye özelden yaz.</span></div></div></div></div>
+   <div class="c-bot"><span class="cbx on"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" style="stroke-width:3"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span style="font-size:13px;font-weight:600">5 kuralı okudum, kabul ediyorum</span><span class="sp"></span><span style="font-size:12.5px;color:var(--mut);font-weight:600">Önce göz at</span><span class="btn">Kabul ediyorum ve katıl<svg class="ic" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+  </div></div></div></div></div>
+  <div class="row"><div><div class="flabel"><em>Açık</em> · Önce göz at: göz atma modu, kilitli yazma alanı</div><div class="win th-light"><div class="tb"><svg class="mark" viewBox="0 0 1024 1024" aria-hidden="true"><rect width="1024" height="1024" rx="230" fill="#393C4D"/><path transform="translate(87.07 87.07) scale(8.5)" fill="#587AF5" d="M67.58 62.5A27.25 27.25 0 1 1 37.5 32.42A5.75 5.75 0 0 1 38.76 43.85A15.75 15.75 0 1 0 56.15 61.24A5.75 5.75 0 0 1 67.58 62.5ZM32.42 37.5A27.25 27.25 0 1 1 62.5 67.58A5.75 5.75 0 0 1 61.24 56.15A15.75 15.75 0 1 0 43.85 38.76A5.75 5.75 0 0 1 32.42 37.5ZM44.25 50a5.75 5.75 0 1 0 11.5 0a5.75 5.75 0 1 0 -11.5 0Z"/></svg><span>Descall</span><span class="sp"></span><span class="wb"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 5h10" stroke="currentColor"/></svg></span><span class="wb"><svg width="10" height="10" viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9" fill="none" stroke="currentColor"/></svg></span><span class="wb"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 0l10 10M10 0 0 10" stroke="currentColor"/></svg></span></div><div class="body"><div class="rail">
+  <div class="r" style="background:var(--fill)"><svg class="mark" style="width:26px;height:26px" viewBox="0 0 1024 1024" aria-hidden="true"><rect width="1024" height="1024" rx="230" fill="#393C4D"/><path transform="translate(87.07 87.07) scale(8.5)" fill="#587AF5" d="M67.58 62.5A27.25 27.25 0 1 1 37.5 32.42A5.75 5.75 0 0 1 38.76 43.85A15.75 15.75 0 1 0 56.15 61.24A5.75 5.75 0 0 1 67.58 62.5ZM32.42 37.5A27.25 27.25 0 1 1 62.5 67.58A5.75 5.75 0 0 1 61.24 56.15A15.75 15.75 0 1 0 43.85 38.76A5.75 5.75 0 0 1 32.42 37.5ZM44.25 50a5.75 5.75 0 1 0 11.5 0a5.75 5.75 0 1 0 -11.5 0Z"/></svg></div>
+  <div class="sep"></div>
+  <div class="r" style="background:linear-gradient(145deg,#4f8a73,#2e5a4a)">OG</div>
+  <div class="r on" style="padding:0;border:0"><span class="srv" style="width:44px;height:44px;border-radius:14px;font-size:16px">KK</span></div>
+  <div class="r" style="background:linear-gradient(145deg,#8b62d8,#5b3aa0)">TA</div>
+  <div class="r" style="color:var(--ok)"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" ><path d="M12 5v14M5 12h14"/></svg></div>
+</div><div class="side gl">
+  <div class="sh">Kahve ve Kod<span class="sp"></span><svg class="ic" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" ><path d="M6 9.5l6 6 6-6"/></svg></div>
+  <div class="lst">
+   <div class="c-wel"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><path d="M12 3.5l1.8 5.2 5.2 1.8-5.2 1.8L12 17.5l-1.8-5.2L5 10.5l5.2-1.8Z"/></svg>Karşılama<span style="flex:1"></span><span style="font-size:11px;color:#b07a12;font-weight:650">1 adım</span><span class="c-dot"></span></div>
+   <div class="cat"><svg class="ic" width="11" height="11" viewBox="0 0 24 24" aria-hidden="true" ><path d="M6 9.5l6 6 6-6"/></svg> BİLGİ</div>
+   <div class="ch "><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><path d="M12 6.8C10 5.2 7.4 4.6 3.8 4.6v13.2c3.6 0 6.2.6 8.2 2.2 2-1.6 4.6-2.2 8.2-2.2V4.6c-3.6 0-6.2.6-8.2 2.2Z"/><path d="M12 6.8V20"/></svg>kurallar</div>
+   <div class="ch"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><path d="M9.5 4 7.5 20M16.5 4l-2 16M4.8 9h15M3.8 15h15"/></svg>duyurular</div>
+   <div class="cat"><svg class="ic" width="11" height="11" viewBox="0 0 24 24" aria-hidden="true" ><path d="M6 9.5l6 6 6-6"/></svg> SOHBET</div>
+   <div class="ch on"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><path d="M9.5 4 7.5 20M16.5 4l-2 16M4.8 9h15M3.8 15h15"/></svg>genel</div>
+   <div class="ch"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><path d="M9.5 4 7.5 20M16.5 4l-2 16M4.8 9h15M3.8 15h15"/></svg>yardım</div>
+   <div class="ch"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><path d="M9.5 4 7.5 20M16.5 4l-2 16M4.8 9h15M3.8 15h15"/></svg>kendini-tanıt</div>
+   <div class="cat"><svg class="ic" width="11" height="11" viewBox="0 0 24 24" aria-hidden="true" ><path d="M6 9.5l6 6 6-6"/></svg> SES</div>
+   <div class="ch" ><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>Sohbet odası<span class="sp"></span><span class="lk"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" ><rect x="4.5" y="10.5" width="15" height="10" rx="2.2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2.5"/></svg></span></div>
+   <div style="display:flex;gap:4px;padding:2px 0 4px 34px"><span class="av" style="--h:200;--s:20px">ME</span><span class="av" style="--h:320;--s:20px">ZE</span><span class="av" style="--h:30;--s:20px">CA</span></div>
+   <div class="ch"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>Kod eşliği<span class="sp"></span><span class="lk"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" ><rect x="4.5" y="10.5" width="15" height="10" rx="2.2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2.5"/></svg></span></div>
+  </div>
+  <div class="me"><span class="av" style="--h:150;--s:32px">AY</span><div><div class="n">Ayşe</div><div class="s">Çevrimiçi</div></div><span class="sp"></span><span class="dim"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/></svg></span><span class="dim"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><path d="M4 15.5v-3.5a8 8 0 0 1 16 0v3.5"/><rect x="3.5" y="14" width="4" height="6" rx="1.5"/><rect x="16.5" y="14" width="4" height="6" rx="1.5"/></svg></span><span class="dim"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><circle cx="12" cy="12" r="3"/><path d="M12 3.5l1.6 2.3 2.7-.6.6 2.7 2.3 1.6L18 12l1.2 2.5-2.3 1.6-.6 2.7-2.7-.6L12 20.5l-1.6-2.3-2.7.6-.6-2.7-2.3-1.6L6 12 4.8 9.5l2.3-1.6.6-2.7 2.7.6Z"/></svg></span></div>
+</div><div class="main gl"><div class="mh"><svg class="ic" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" ><path d="M9.5 4 7.5 20M16.5 4l-2 16M4.8 9h15M3.8 15h15"/></svg><span class="t">genel</span><span class="d">Gündelik sohbet, kod dışı her şey</span><span class="sp"></span><span class="dim"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" ><circle cx="9" cy="8.5" r="3.5"/><path d="M3 19c.8-3.2 3.2-5 6-5s5.2 1.8 6 5"/><path d="M15.5 5.2a3.3 3.3 0 0 1 0 6.6M17 14.3c2 .6 3.4 2.2 4 4.7"/></svg></span><span class="dim"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" ><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></span></div>
+   <div class="c-browse"><span style="color:#b07a12"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg></span><span><b>Göz atma modu.</b> <span class="muted">Kuralları kabul edene kadar yalnızca okuyabilirsin.</span></span><span class="sp"></span><span class="btn ghost sm">Karşılamaya dön</span></div>
+   <div class="msgs"><div class="msg"><span class="av" style="--h:200;--s:36px">ME</span><div class="b"><div class="hd"><span class="nm">Mert</span><span class="tm">Bugün 19:40</span></div><div class="tx">Akşam canlı kod oturumu var, 21:00'de <a>Sohbet odası</a> kanalında buluşuyoruz.</div></div></div><div class="msg"><span class="av" style="--h:320;--s:36px">ZE</span><div class="b"><div class="hd"><span class="nm">Zeynep</span><span class="tm">Bugün 19:44</span></div><div class="tx">Ben de geliyorum. React 19 geçişini konuşalım mı?</div><div class="reacts"><span class="react"><svg class="ic" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" ><path d="M7.5 10.5v9h-3v-9Z"/><path d="M7.5 10.5l3.5-6.5a2 2 0 0 1 2.5 2l-.7 3.5h5.2a2 2 0 0 1 2 2.4l-1.3 6a2 2 0 0 1-2 1.6H7.5"/></svg>4</span><span class="react"><svg class="ic" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" ><path d="M12 19.5S4 15 4 9.5A4 4 0 0 1 12 7a4 4 0 0 1 8 2.5c0 5.5-8 10-8 10Z"/></svg>2</span></div></div></div><div class="msg"><span class="av" style="--h:30;--s:36px">CA</span><div class="b"><div class="hd"><span class="nm">Can</span><span class="tm">Bugün 19:52</span></div><div class="tx">Yeni gelenler hoş geldiniz. Takıldığınız yerleri <span class="mention">#yardım</span> kanalına yazabilirsiniz.</div></div></div></div>
+   <div class="composer"><div class="c-dcmp"><span><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><rect x="4.5" y="10.5" width="15" height="10" rx="2.2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2.5"/></svg></span><span class="sp">Göz atma modunda yazamazsın</span><span class="btn sm">Kuralları kabul et</span></div></div></div></div></div></div><div><div class="flabel"><em>Açık</em> · Kabul edildi: Hazırsın ekranı, ilk adımlar</div><div class="win th-light"><div class="tb"><svg class="mark" viewBox="0 0 1024 1024" aria-hidden="true"><rect width="1024" height="1024" rx="230" fill="#393C4D"/><path transform="translate(87.07 87.07) scale(8.5)" fill="#587AF5" d="M67.58 62.5A27.25 27.25 0 1 1 37.5 32.42A5.75 5.75 0 0 1 38.76 43.85A15.75 15.75 0 1 0 56.15 61.24A5.75 5.75 0 0 1 67.58 62.5ZM32.42 37.5A27.25 27.25 0 1 1 62.5 67.58A5.75 5.75 0 0 1 61.24 56.15A15.75 15.75 0 1 0 43.85 38.76A5.75 5.75 0 0 1 32.42 37.5ZM44.25 50a5.75 5.75 0 1 0 11.5 0a5.75 5.75 0 1 0 -11.5 0Z"/></svg><span>Descall</span><span class="sp"></span><span class="wb"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 5h10" stroke="currentColor"/></svg></span><span class="wb"><svg width="10" height="10" viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9" fill="none" stroke="currentColor"/></svg></span><span class="wb"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 0l10 10M10 0 0 10" stroke="currentColor"/></svg></span></div><div class="body"><div class="rail">
+  <div class="r" style="background:var(--fill)"><svg class="mark" style="width:26px;height:26px" viewBox="0 0 1024 1024" aria-hidden="true"><rect width="1024" height="1024" rx="230" fill="#393C4D"/><path transform="translate(87.07 87.07) scale(8.5)" fill="#587AF5" d="M67.58 62.5A27.25 27.25 0 1 1 37.5 32.42A5.75 5.75 0 0 1 38.76 43.85A15.75 15.75 0 1 0 56.15 61.24A5.75 5.75 0 0 1 67.58 62.5ZM32.42 37.5A27.25 27.25 0 1 1 62.5 67.58A5.75 5.75 0 0 1 61.24 56.15A15.75 15.75 0 1 0 43.85 38.76A5.75 5.75 0 0 1 32.42 37.5ZM44.25 50a5.75 5.75 0 1 0 11.5 0a5.75 5.75 0 1 0 -11.5 0Z"/></svg></div>
+  <div class="sep"></div>
+  <div class="r" style="background:linear-gradient(145deg,#4f8a73,#2e5a4a)">OG</div>
+  <div class="r on" style="padding:0;border:0"><span class="srv" style="width:44px;height:44px;border-radius:14px;font-size:16px">KK</span></div>
+  <div class="r" style="background:linear-gradient(145deg,#8b62d8,#5b3aa0)">TA</div>
+  <div class="r" style="color:var(--ok)"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" ><path d="M12 5v14M5 12h14"/></svg></div>
+</div><div class="side gl">
+  <div class="sh">Kahve ve Kod<span class="sp"></span><svg class="ic" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" ><path d="M6 9.5l6 6 6-6"/></svg></div>
+  <div class="lst">
+   <div class="c-wel" style="background:var(--sel);color:var(--ink)"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><path d="M12 3.5l1.8 5.2 5.2 1.8-5.2 1.8L12 17.5l-1.8-5.2L5 10.5l5.2-1.8Z"/></svg>Karşılama<span style="flex:1"></span></div>
+   <div class="cat"><svg class="ic" width="11" height="11" viewBox="0 0 24 24" aria-hidden="true" ><path d="M6 9.5l6 6 6-6"/></svg> BİLGİ</div>
+   <div class="ch "><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><path d="M12 6.8C10 5.2 7.4 4.6 3.8 4.6v13.2c3.6 0 6.2.6 8.2 2.2 2-1.6 4.6-2.2 8.2-2.2V4.6c-3.6 0-6.2.6-8.2 2.2Z"/><path d="M12 6.8V20"/></svg>kurallar</div>
+   <div class="ch"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><path d="M9.5 4 7.5 20M16.5 4l-2 16M4.8 9h15M3.8 15h15"/></svg>duyurular</div>
+   <div class="cat"><svg class="ic" width="11" height="11" viewBox="0 0 24 24" aria-hidden="true" ><path d="M6 9.5l6 6 6-6"/></svg> SOHBET</div>
+   <div class="ch"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><path d="M9.5 4 7.5 20M16.5 4l-2 16M4.8 9h15M3.8 15h15"/></svg>genel</div>
+   <div class="ch"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><path d="M9.5 4 7.5 20M16.5 4l-2 16M4.8 9h15M3.8 15h15"/></svg>yardım</div>
+   <div class="ch"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><path d="M9.5 4 7.5 20M16.5 4l-2 16M4.8 9h15M3.8 15h15"/></svg>kendini-tanıt</div>
+   <div class="cat"><svg class="ic" width="11" height="11" viewBox="0 0 24 24" aria-hidden="true" ><path d="M6 9.5l6 6 6-6"/></svg> SES</div>
+   <div class="ch" ><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>Sohbet odası<span class="sp"></span></div>
+   <div style="display:flex;gap:4px;padding:2px 0 4px 34px"><span class="av" style="--h:200;--s:20px">ME</span><span class="av" style="--h:320;--s:20px">ZE</span><span class="av" style="--h:30;--s:20px">CA</span></div>
+   <div class="ch"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>Kod eşliği<span class="sp"></span></div>
+  </div>
+  <div class="me"><span class="av" style="--h:150;--s:32px">AY</span><div><div class="n">Ayşe</div><div class="s">Çevrimiçi</div></div><span class="sp"></span><span class="dim"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/></svg></span><span class="dim"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><path d="M4 15.5v-3.5a8 8 0 0 1 16 0v3.5"/><rect x="3.5" y="14" width="4" height="6" rx="1.5"/><rect x="16.5" y="14" width="4" height="6" rx="1.5"/></svg></span><span class="dim"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><circle cx="12" cy="12" r="3"/><path d="M12 3.5l1.6 2.3 2.7-.6.6 2.7 2.3 1.6L18 12l1.2 2.5-2.3 1.6-.6 2.7-2.7-.6L12 20.5l-1.6-2.3-2.7.6-.6-2.7-2.3-1.6L6 12 4.8 9.5l2.3-1.6.6-2.7 2.7.6Z"/></svg></span></div>
+</div><div class="main gl" style="align-items:center;justify-content:center;text-align:center;padding:0 40px">
+   <div class="c-ring"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" aria-hidden="true" style="stroke-width:2.6"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+   <div style="font-size:24px;font-weight:790;margin-top:26px">Hazırsın, Ayşe</div>
+   <div class="muted" style="font-size:14px;margin-top:6px;max-width:400px;line-height:1.5">Artık yazabilir, tepki verebilir ve ses kanallarına katılabilirsin.</div>
+   <div style="margin-top:16px"><div class="c-steps"><span class="c-step done"><i><svg class="ic" width="11" height="11" viewBox="0 0 24 24" aria-hidden="true" style="stroke-width:3"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>Kuralları oku</span><span class="c-line"></span><span class="c-step done"><i><svg class="ic" width="11" height="11" viewBox="0 0 24 24" aria-hidden="true" style="stroke-width:3"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>Kabul et</span><span class="c-line"></span><span class="c-step done"><i><svg class="ic" width="11" height="11" viewBox="0 0 24 24" aria-hidden="true" style="stroke-width:3"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>Sohbete katıl</span></div></div>
+   <div style="display:flex;gap:10px;margin-top:22px;width:100%;max-width:520px;text-align:left">
+    <div class="c-tile gl"><div class="t"><svg class="ic" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" ><path d="M9.5 4 7.5 20M16.5 4l-2 16M4.8 9h15M3.8 15h15"/></svg>genel</div><span>Sohbete katıl, merhaba de</span></div>
+    <div class="c-tile gl"><div class="t"><svg class="ic" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" ><path d="M9.5 4 7.5 20M16.5 4l-2 16M4.8 9h15M3.8 15h15"/></svg>kendini-tanıt</div><span>Kendinden biraz bahset</span></div>
+    <div class="c-tile gl"><div class="t"><svg class="ic" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" ><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>Sohbet odası</div><span style="display:flex;gap:4px;align-items:center"><span class="av" style="--h:200;--s:18px">ME</span><span class="av" style="--h:320;--s:18px">ZE</span><span class="av" style="--h:30;--s:18px">CA</span> 3 kişi</span></div>
+   </div>
+   <span class="btn lg" style="margin-top:20px">#genel kanalına git<svg class="ic" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+   <div class="dim" style="font-size:11.5px;margin-top:14px">Kuralları 12 Ara 14:02'de kabul ettin · Kurallar her zaman Karşılama'da</div>
+  </div></div></div></div></div>
+  <div class="row ph"><div><div class="flabel"><em>iPhone</em> · Tam ekran karşılama</div><div class="phone"><div class="scr th-dark"><div class="isl"></div><div class="stb"><span>9:41</span><span class="r"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><g fill="currentColor" stroke="none"><rect x="3" y="14" width="3" height="6" rx="1"/><rect x="8" y="11" width="3" height="9" rx="1"/><rect x="13" y="8" width="3" height="12" rx="1"/><rect x="18" y="5" width="3" height="15" rx="1"/></g></svg><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><path d="M3 9.5a13 13 0 0 1 18 0M6 13a8.5 8.5 0 0 1 12 0M9 16.4a4 4 0 0 1 6 0"/><circle cx="12" cy="19.3" r="1" fill="currentColor"/></svg><svg width="26" height="13" viewBox="0 0 26 13"><rect x=".5" y=".5" width="22" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".5"/><rect x="2.5" y="2.5" width="16" height="8" rx="2" fill="currentColor"/><rect x="23.5" y="4" width="2" height="5" rx="1" fill="currentColor" opacity=".5"/></svg></span></div><div class="c-banner" style="position:absolute;top:0;left:0;right:0;height:170px"></div>
+  <div style="position:absolute;top:56px;left:14px;z-index:5"><span class="pbtn gl" style="color:#fff"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" ><path d="M6 6l12 12M18 6 6 18"/></svg></span></div>
+  <div style="position:relative;padding:118px 18px 0;z-index:4">
+   <span style="display:inline-block;border-radius:20px;box-shadow:0 0 0 4px #17192a"><span class="srv" style="width:68px;height:68px;border-radius:20px;font-size:24px">KK</span></span>
+   <div style="font-size:22px;font-weight:790;margin-top:10px">Kahve ve Kod'a hoş geldin</div>
+   <div class="dim" style="font-size:13px;margin-top:3px">Mert seni davet etti · 134 üye</div>
+   <div style="margin:14px 0 12px"><div class="c-steps"><span class="c-step on"><i>1</i>Kuralları oku</span><span class="c-line"></span><span class="c-step "><i>2</i>Kabul et</span><span class="c-line"></span><span class="c-step "><i>3</i>Katıl</span></div></div>
+   <div style="display:flex;flex-direction:column;gap:8px"><div class="c-rc"><span class="n">1</span><div><b style="font-size:14px">Saygılı ol</b><span style="font-size:13px">Hakaret, nefret söylemi ve kişisel saldırı yok. Fikirleri eleştir, kişileri değil.</span></div></div><div class="c-rc"><span class="n">2</span><div><b style="font-size:14px">Spam ve reklam yok</b><span style="font-size:13px">Davet linki, reklam ve tekrar eden mesaj paylaşma. Tanıtım için #kendini-tanıt var.</span></div></div><div class="c-rc"><span class="n">3</span><div><b style="font-size:14px">Doğru kanalı kullan</b><span style="font-size:13px">Kod soruları #yardım kanalına, gündelik sohbet #genel kanalına.</span></div></div><div class="c-rc"><span class="n">4</span><div><b style="font-size:14px">Kişisel bilgi paylaşma</b><span style="font-size:13px">Kendinin ya da başkasının adres, telefon ve şifre bilgisini yazma.</span></div></div></div>
+  </div>
+  <div class="gl-heavy" style="position:absolute;left:0;right:0;bottom:0;padding:14px 18px 32px;border-radius:26px 26px 0 0;z-index:9">
+   <div style="display:flex;gap:10px;align-items:center"><span class="cbx on"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" style="stroke-width:3"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span style="font-size:14.5px;font-weight:600">5 kuralı okudum, kabul ediyorum</span></div>
+   <span class="btn lg" style="width:100%;margin-top:12px;height:50px;border-radius:16px">Kabul ediyorum ve katıl</span>
+   <div style="text-align:center;color:var(--mut);font-size:14px;margin-top:11px;font-weight:600">Önce kanallara göz at</div>
+  </div><div class="home"></div></div></div></div><div><div class="flabel"><em>iPhone</em> · Göz atma modu</div><div class="phone"><div class="scr th-dark"><div class="isl"></div><div class="stb"><span>9:41</span><span class="r"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><g fill="currentColor" stroke="none"><rect x="3" y="14" width="3" height="6" rx="1"/><rect x="8" y="11" width="3" height="9" rx="1"/><rect x="13" y="8" width="3" height="12" rx="1"/><rect x="18" y="5" width="3" height="15" rx="1"/></g></svg><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><path d="M3 9.5a13 13 0 0 1 18 0M6 13a8.5 8.5 0 0 1 12 0M9 16.4a4 4 0 0 1 6 0"/><circle cx="12" cy="19.3" r="1" fill="currentColor"/></svg><svg width="26" height="13" viewBox="0 0 26 13"><rect x=".5" y=".5" width="22" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".5"/><rect x="2.5" y="2.5" width="16" height="8" rx="2" fill="currentColor"/><rect x="23.5" y="4" width="2" height="5" rx="1" fill="currentColor" opacity=".5"/></svg></span></div><div class="pbar"><span class="pbtn gl"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" ><path d="M14.5 6l-6 6 6 6"/></svg></span><span class="pill gl" style="flex:1;justify-content:center;flex-direction:column;gap:0;align-items:center"><b style="font-size:15px;display:flex;align-items:center;gap:4px"><svg class="ic" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" ><path d="M9.5 4 7.5 20M16.5 4l-2 16M4.8 9h15M3.8 15h15"/></svg>genel</b><span style="font-size:11.5px;color:var(--dim);margin-top:-1px">Kahve ve Kod</span></span><span class="pbtn gl"><svg class="ic" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" ><circle cx="9" cy="8.5" r="3.5"/><path d="M3 19c.8-3.2 3.2-5 6-5s5.2 1.8 6 5"/><path d="M15.5 5.2a3.3 3.3 0 0 1 0 6.6M17 14.3c2 .6 3.4 2.2 4 4.7"/></svg></span></div>
+  <div class="c-browse" style="margin:2px 14px 0;font-size:13px"><span style="color:#f6cd84"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg></span><span style="flex:1"><b>Göz atma modu</b><br><span class="muted">Yazmak için kuralları kabul et</span></span><span class="btn ghost sm">Karşılama</span></div>
+  <div class="pmsgs">
+  <div class="pm"><span class="av" style="--h:200;--s:34px">ME</span><div><div class="nm">Mert<span class="tm">19:40</span></div><div class="tx">Akşam canlı kod oturumu var, 21:00'de Sohbet odasında buluşuyoruz.</div></div></div>
+  <div class="pm"><span class="av" style="--h:320;--s:34px">ZE</span><div><div class="nm">Zeynep<span class="tm">19:44</span></div><div class="tx">Ben de geliyorum. React 19 geçişini konuşalım mı?</div><div class="reacts"><span class="react"><svg class="ic" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" ><path d="M7.5 10.5v9h-3v-9Z"/><path d="M7.5 10.5l3.5-6.5a2 2 0 0 1 2.5 2l-.7 3.5h5.2a2 2 0 0 1 2 2.4l-1.3 6a2 2 0 0 1-2 1.6H7.5"/></svg>4</span><span class="react"><svg class="ic" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" ><path d="M12 19.5S4 15 4 9.5A4 4 0 0 1 12 7a4 4 0 0 1 8 2.5c0 5.5-8 10-8 10Z"/></svg>2</span></div></div></div>
+  <div class="pm"><span class="av" style="--h:30;--s:34px">CA</span><div><div class="nm">Can<span class="tm">19:52</span></div><div class="tx">Yeni gelenler hoş geldiniz. Takıldığınız yerleri <span class="mention">#yardım</span> kanalına yazın.</div></div></div>
+  
+</div>
+  <div class="pcomp"><div class="c-dcmp" style="flex:1;height:50px;border-radius:25px"><span><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><rect x="4.5" y="10.5" width="15" height="10" rx="2.2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2.5"/></svg></span><span class="sp" style="font-size:14px">Yazmak kilitli</span><span class="btn sm" style="height:38px;border-radius:19px">Kabul et</span></div></div><div class="home"></div></div></div></div><div><div class="flabel"><em>iPhone</em> · Hazırsın</div><div class="phone"><div class="scr th-dark"><div class="isl"></div><div class="stb"><span>9:41</span><span class="r"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><g fill="currentColor" stroke="none"><rect x="3" y="14" width="3" height="6" rx="1"/><rect x="8" y="11" width="3" height="9" rx="1"/><rect x="13" y="8" width="3" height="12" rx="1"/><rect x="18" y="5" width="3" height="15" rx="1"/></g></svg><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><path d="M3 9.5a13 13 0 0 1 18 0M6 13a8.5 8.5 0 0 1 12 0M9 16.4a4 4 0 0 1 6 0"/><circle cx="12" cy="19.3" r="1" fill="currentColor"/></svg><svg width="26" height="13" viewBox="0 0 26 13"><rect x=".5" y=".5" width="22" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".5"/><rect x="2.5" y="2.5" width="16" height="8" rx="2" fill="currentColor"/><rect x="23.5" y="4" width="2" height="5" rx="1" fill="currentColor" opacity=".5"/></svg></span></div><div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 26px">
+   <div class="c-ring"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" aria-hidden="true" style="stroke-width:2.6"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+   <div style="font-size:26px;font-weight:790;margin-top:28px">Hazırsın, Ayşe</div>
+   <div class="muted" style="font-size:15px;margin-top:8px;line-height:1.5">Artık yazabilir, tepki verebilir ve ses kanallarına katılabilirsin.</div>
+   <div class="gl" style="width:100%;border-radius:18px;margin-top:26px;text-align:left;overflow:hidden">
+    <div style="display:flex;gap:12px;align-items:center;padding:13px 16px;border-bottom:1px solid var(--hair)"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" ><path d="M9.5 4 7.5 20M16.5 4l-2 16M4.8 9h15M3.8 15h15"/></svg><div style="flex:1"><b style="font-size:15px">genel</b><div class="dim" style="font-size:12.5px">Sohbete katıl</div></div><svg class="ic" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" ><path d="M9.5 6l6 6-6 6"/></svg></div>
+    <div style="display:flex;gap:12px;align-items:center;padding:13px 16px;border-bottom:1px solid var(--hair)"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" ><path d="M9.5 4 7.5 20M16.5 4l-2 16M4.8 9h15M3.8 15h15"/></svg><div style="flex:1"><b style="font-size:15px">kendini-tanıt</b><div class="dim" style="font-size:12.5px">Kendinden bahset</div></div><svg class="ic" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" ><path d="M9.5 6l6 6-6 6"/></svg></div>
+    <div style="display:flex;gap:12px;align-items:center;padding:13px 16px"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" ><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg><div style="flex:1"><b style="font-size:15px">Sohbet odası</b><div class="dim" style="font-size:12.5px">3 kişi seste</div></div><svg class="ic" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" ><path d="M9.5 6l6 6-6 6"/></svg></div>
+   </div>
+   <span class="btn lg" style="width:100%;margin-top:22px;height:50px;border-radius:16px">#genel kanalına git</span>
+  </div><div class="home"></div></div></div></div><div><div class="flabel"><em>iPhone</em> · Yönetici: Karşılama</div><div class="phone"><div class="scr th-dark"><div class="isl"></div><div class="stb"><span>9:41</span><span class="r"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><g fill="currentColor" stroke="none"><rect x="3" y="14" width="3" height="6" rx="1"/><rect x="8" y="11" width="3" height="9" rx="1"/><rect x="13" y="8" width="3" height="12" rx="1"/><rect x="18" y="5" width="3" height="15" rx="1"/></g></svg><svg class="ic" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" ><path d="M3 9.5a13 13 0 0 1 18 0M6 13a8.5 8.5 0 0 1 12 0M9 16.4a4 4 0 0 1 6 0"/><circle cx="12" cy="19.3" r="1" fill="currentColor"/></svg><svg width="26" height="13" viewBox="0 0 26 13"><rect x=".5" y=".5" width="22" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".5"/><rect x="2.5" y="2.5" width="16" height="8" rx="2" fill="currentColor"/><rect x="23.5" y="4" width="2" height="5" rx="1" fill="currentColor" opacity=".5"/></svg></span></div><div class="pbar"><span class="pbtn gl"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" ><path d="M14.5 6l-6 6 6 6"/></svg></span><b style="flex:1;text-align:center;font-size:16px">Karşılama</b><span class="pill gl" style="font-weight:650;color:var(--link);padding:0 16px">Kaydet</span></div>
+  <div class="gl" style="margin:8px 16px 0;border-radius:16px;padding:13px 14px;display:flex;gap:12px;align-items:center"><span style="color:var(--link)"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" ><path d="M12 3.5l1.8 5.2 5.2 1.8-5.2 1.8L12 17.5l-1.8-5.2L5 10.5l5.2-1.8Z"/></svg></span><div style="flex:1"><div style="font-weight:620">Kuralları kabul etsinler</div><div class="dim" style="font-size:12.5px">Yeni üyelere karşılama ekranı</div></div><span class="tog on"></span></div>
+  <div style="font-size:12.5px;color:var(--dim);letter-spacing:.04em;padding:18px 32px 7px">SON 7 GÜN</div>
+  <div class="gl" style="margin:0 16px;border-radius:16px;padding:14px 16px;font-size:14px"><div class="c-funnel">
+   <div class="c-fr"><div><span>Katıldı</span><b>48</b></div><i style="width:100%"></i></div>
+   <div class="c-fr"><div><span>Karşılamayı açtı</span><b>44</b></div><i style="width:92%"></i></div>
+   <div class="c-fr"><div><span>Kabul etti</span><b>41</b></div><i class="k" style="width:85%"></i></div></div>
+   <div class="dim" style="font-size:11.5px;margin-top:8px">Ortalama kabul süresi 1 dk 40 sn</div></div>
+  <div style="font-size:12.5px;color:var(--dim);letter-spacing:.04em;padding:18px 32px 7px">KURALLAR</div>
+  <div class="gl" style="margin:0 16px;border-radius:16px;overflow:hidden"><div style="display:flex;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--hair)"><span style="font-weight:800;color:var(--link);width:16px">1</span><span style="flex:1;font-size:15px">Saygılı ol</span><svg class="ic" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" ><path d="M9.5 6l6 6-6 6"/></svg></div><div style="display:flex;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--hair)"><span style="font-weight:800;color:var(--link);width:16px">2</span><span style="flex:1;font-size:15px">Spam ve reklam yok</span><svg class="ic" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" ><path d="M9.5 6l6 6-6 6"/></svg></div><div style="display:flex;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--hair)"><span style="font-weight:800;color:var(--link);width:16px">3</span><span style="flex:1;font-size:15px">Doğru kanalı kullan</span><svg class="ic" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" ><path d="M9.5 6l6 6-6 6"/></svg></div><div style="display:flex;gap:12px;align-items:center;padding:12px 14px;color:var(--mut)"><span style="width:16px"></span><span style="flex:1;font-size:14px">2 kural daha</span><svg class="ic" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" ><path d="M9.5 6l6 6-6 6"/></svg></div></div>
+  <div style="font-size:12.5px;color:var(--dim);padding:10px 32px;line-height:1.4">Bekleyen 7 üye okuyabilir ama yazamaz. Mevcut üyeler etkilenmez.</div><div class="home"></div></div></div></div>
+  <div class="notes"><h3>NASIL ÇALIŞIR</h3><p><b>Karşılama bir yer.</b> Kanal listesinin en üstünde "Karşılama" satırı durur; kabul etmeyen üye sunucuya her girişte oraya düşer.</p><p><b>Önce göz at</b> kanalları açar, üstte göz atma şeridi ve kilitli yazma alanı kalır.</p><p><b>Kabulden sonra</b> Hazırsın ekranı ilk adımları gösterir; satır sonra kurallar sayfası olarak kalır.</p><p><b>Yönetici</b> son 7 günün hunisini görür. Otomatik çıkarma isteğe bağlı ve kapalı başlar.</p></div></div>
+</div></body></html>
