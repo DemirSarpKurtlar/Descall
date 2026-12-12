@@ -147,6 +147,13 @@ async function deleteServerFully(io, server, { actorId = null, via = "delete" } 
   } catch (err) {
     console.warn("[serverDeletion] emoji cleanup failed:", err?.message || err);
   }
+  // Server event covers (event rows, interest and reminder claims went with the FK cascade).
+  try {
+    await require("./serverEvents/store").removeServerObjects(serverId);
+    require("./serverEvents/notify").wake();
+  } catch (err) {
+    console.warn("[serverDeletion] event cleanup failed:", err?.message || err);
+  }
 
   await writeDeletionLog({
     server_id: serverId,

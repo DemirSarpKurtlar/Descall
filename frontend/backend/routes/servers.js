@@ -81,6 +81,8 @@ for (const name of ["id", "userId", "roleId", "channelId", "targetId"]) {
 
 // Server emoji and stickers: /:id/emojis, /:id/stickers (routes/serverExpressions.js).
 router.use(require("./serverExpressions"));
+// Scheduled server events with reminders: /:id/events (routes/serverEvents.js).
+router.use(require("./serverEvents"));
 
 const MAX_OWNED_SERVERS = 10;
 const { acquireCapLock } = require("../lib/capLock");
@@ -128,6 +130,8 @@ const EDITABLE_PERMISSION_KEYS = [
   "MUTE_MEMBERS",
   "DEAFEN_MEMBERS",
   "MOVE_MEMBERS",
+  "CREATE_EVENTS",
+  "MANAGE_EVENTS",
   "ADMINISTRATOR",
 ];
 

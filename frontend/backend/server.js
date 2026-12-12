@@ -605,6 +605,8 @@ if (process.env.NODE_ENV !== "test") require("./lib/statusExpiry").start({ getIo
 // Ses kalitesi: call telemetry counters, one upsert per minute per node (lib/callQuality).
 if (process.env.NODE_ENV !== "test") require("./lib/callQuality").store().start();
 if (process.env.NODE_ENV !== "test") require("./lib/onboarding/firstWeekNotify").startReminderSweeper({ getIo: () => app.get("io") });
+// Server events: reminders 15 min before / at start, live / ended transitions (lib/serverEvents/notify.js).
+if (process.env.NODE_ENV !== "test") require("./lib/serverEvents/notify").startReminderSweeper({ getIo: () => app.get("io") });
 // Kayıt İstatistikleri: ~400 day retention for user_active_days / signup_attempts.
 require("./lib/signupStats").startRetention();
 // 3.7.32: expired / used-up server invites are pruned on a schedule (soft expire).

@@ -132,6 +132,7 @@ export const AOPS_EN = {
     "referralSweep": "Invite rewards",
     "scheduledMessages": "Scheduled messages",
     "securityLockSweep": "Emergency lock expiry",
+    "serverEventReminders": "Server event reminders",
     "shop2Scheduler": "Shop rotations",
     "signupStatsPrune": "Sign-up stats retention",
     "statusExpiry": "Status timer expiry",

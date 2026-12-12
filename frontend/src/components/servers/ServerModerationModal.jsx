@@ -61,6 +61,12 @@ const ACTION_LABELS = {
   PUBLIC_PAGE_UNDO: "pubpage.audit.PUBLIC_PAGE_UNDO",
   PUBLIC_PAGE_UPDATE: "pubpage.audit.PUBLIC_PAGE_UPDATE",
   PUBLIC_PAGE_AUTO_HIDE: "pubpage.audit.PUBLIC_PAGE_AUTO_HIDE",
+  // Server events (sev.audit.* in every locale).
+  EVENT_CREATE: "sev.audit.EVENT_CREATE",
+  EVENT_UPDATE: "sev.audit.EVENT_UPDATE",
+  EVENT_CANCEL: "sev.audit.EVENT_CANCEL",
+  EVENT_START: "sev.audit.EVENT_START",
+  EVENT_END: "sev.audit.EVENT_END",
 };
 
 /** Label key for an audit action; an action this build does not know reads "Other change". */

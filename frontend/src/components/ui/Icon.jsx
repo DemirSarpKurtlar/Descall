@@ -40,6 +40,9 @@ import {
   Buildings as PBuildings,
   Cake as PCake,
   Calendar as PCalendar,
+  CalendarCheck as PCalendarCheck,
+  CalendarPlus as PCalendarPlus,
+  Repeat as PRepeat,
   Camera as PCamera,
   CameraSlash as PCameraSlash,
   Car as PCar,
@@ -418,6 +421,9 @@ export const Flame = make(PFire, "Flame");
 export const Filter = make(PFunnel, "Filter");
 export const Camera = make(PCamera, "Camera");
 export const Calendar = make(PCalendar, "Calendar");
+export const CalendarCheck = make(PCalendarCheck, "CalendarCheck");
+export const CalendarPlus = make(PCalendarPlus, "CalendarPlus");
+export const Repeat = make(PRepeat, "Repeat");
 export const BellRing = make(PBellRinging, "BellRing");
 export const ArrowLeft = make(PArrowLeft, "ArrowLeft");
 export const WifiOff = make(PWifiSlash, "WifiOff");
@@ -703,6 +709,9 @@ const BY_NAME = {
   Filter,
   Camera,
   Calendar,
+  CalendarCheck,
+  CalendarPlus,
+  Repeat,
   BellRing,
   ArrowLeft,
   WifiOff,

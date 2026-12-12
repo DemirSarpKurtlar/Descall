@@ -132,6 +132,7 @@ export const AOPS_RU = {
     "referralSweep": "Награды за приглашения",
     "scheduledMessages": "Отложенные сообщения",
     "securityLockSweep": "Окончание экстренной блокировки",
+    "serverEventReminders": "Напоминания о событиях сервера",
     "shop2Scheduler": "Ротации магазина",
     "signupStatsPrune": "Хранение статистики регистраций",
     "statusExpiry": "Истечение статуса",

@@ -8,6 +8,16 @@ import { createPortal } from "react-dom";
 import { motion, AnimatePresence, MotionConfig } from "framer-motion";
 import { Plus, Hash, Volume2, Folder, ChevronDown, ChevronRight, ChevronLeft, MoreHorizontal, LogOut, Trash2, RefreshCw, Server, X, Pencil, Settings2, Shield, LogIn, MicOff, BellOff, Bell, BellRing, Lock, Radio, Settings, Check, Gamepad2, Crosshair, Users, Megaphone, GraduationCap, Sparkles, Layers, Camera, Upload, ImagePlus, FolderPlus, GripVertical, HeadphoneOff, Info, Compass, Search, Video } from "../ui/Icon.jsx";
 import { GlassListHeader, GlassToolbarMenu, useGlassShell } from "../layout/glass/GlassShell";
+import ServerEventsEntry, { ServerEventChannelTag } from "./events/ServerEventsEntry.jsx";
+
+// Scheduled server events (draft A). Kill switch: localStorage "descall:server-events" = "0".
+const SERVER_EVENTS_UI = (() => {
+  try {
+    return typeof localStorage === "undefined" || localStorage.getItem("descall:server-events") !== "0";
+  } catch {
+    return true;
+  }
+})();
 import { useT } from "../../context/LocaleContext";
 import { useToast } from "../../context/ToastContext";
 import { resolveDisplayName } from "../../lib/userProfile";
@@ -1200,6 +1210,10 @@ export default function ServersSidebar({
           <div className="sidebar-content server-channels-scroll">
             {/* Descall+ 2.0: the owner's boost goal, a thin bar above the channels (live). */}
             {activeServer?.id ? <Suspense fallback={null}><BoostGoalBar serverId={activeServer.id} /></Suspense> : null}
+            {/* Server events (draft A): fixed "Etkinlikler" row + the live event card. */}
+            {SERVER_EVENTS_UI && activeServer?.id && channelListReady ? (
+              <ServerEventsEntry serverId={activeServer.id} voiceStates={voiceStates} phone={Boolean(glassShell && isMobile)} />
+            ) : null}
             {activeServer && !channelListReady ? (
               <ChannelListSkeleton count={8} label={t("Loading channels…")} />
             ) : null}
@@ -2195,6 +2209,8 @@ function ChannelRow({
           </span>
         ) : null}
         {muted ? <BellOff size={12} className="server-channel-mute-icon" aria-hidden /> : null}
+        {/* Server events: "CANLI" while an event runs here, its start time when it starts soon. */}
+        {isVoiceLike ? <ServerEventChannelTag channelId={channel.id} /> : null}
         {isVoiceLike && voiceMembers.length > 0 ? (
           <span className="server-voice-stack" aria-hidden="true">
             {voiceMembers.slice(0, VOICE_STACK_MAX).map((m) => (

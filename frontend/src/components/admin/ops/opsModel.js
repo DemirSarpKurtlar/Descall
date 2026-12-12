@@ -34,6 +34,7 @@ export const JOB_NAMES = Object.freeze([
   "referralSweep",
   "scheduledMessages",
   "securityLockSweep",
+  "serverEventReminders",
   "shop2Scheduler",
   "signupStatsPrune",
   "statusExpiry",

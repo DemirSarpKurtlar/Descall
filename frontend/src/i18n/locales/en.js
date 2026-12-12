@@ -29,6 +29,7 @@ import { TYA_EN } from "./tya.en.js";
 import { MEDIA_SAFETY_EN } from "./mediaSafety.en.js";
 import { TOAST2_EN } from "./toast2.en.js";
 import { SMV2_EN } from "./smv2.en.js";
+import { SEV_EN } from "./sev.en.js";
 import { DMS_EN } from "./dms.en.js";
 import { DMSX_EN } from "./dmsx.en.js";
 import { BHUNT_EN } from "./bhunt.en.js";
@@ -141,6 +142,7 @@ export const nested = {
   media: MEDIA_SAFETY_EN,
   toast2: TOAST2_EN,
   smv2: SMV2_EN,
+  sev: SEV_EN,
   dms: DMS_EN,
   dmsx: DMSX_EN,
   bhunt: BHUNT_EN,

@@ -33,6 +33,7 @@ import { TYA_RU } from "./tya.ru.js";
 import { MEDIA_SAFETY_RU } from "./mediaSafety.ru.js";
 import { TOAST2_RU } from "./toast2.ru.js";
 import { SMV2_RU } from "./smv2.ru.js";
+import { SEV_RU } from "./sev.ru.js";
 import { DMS_RU } from "./dms.ru.js";
 import { DMSX_RU } from "./dmsx.ru.js";
 import { BHUNT_RU } from "./bhunt.ru.js";
@@ -125,6 +126,7 @@ export const nested = {
   "media": MEDIA_SAFETY_RU,
   toast2: TOAST2_RU,
   "smv2": SMV2_RU,
+  "sev": SEV_RU,
   "dms": DMS_RU,
   "dmsx": DMSX_RU,
   "bhunt": BHUNT_RU,
@@ -6327,6 +6329,8 @@ export const nested = {
     "p_EMBED_LINKS": "Предпросмотр ссылок",
     "p_MANAGE_NICKNAMES": "Управлять никнеймами",
     "p_MODERATE_MEMBERS": "Выдавать тайм-аут участникам",
+    "p_CREATE_EVENTS": "Создавать события",
+    "p_MANAGE_EVENTS": "Управлять событиями",
     "p_REQUEST_TO_SPEAK": "Просить слова",
     "p_STREAM": "Трансляция и камера",
     "p_USE_APPLICATION_COMMANDS": "Использовать команды приложений",

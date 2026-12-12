@@ -132,6 +132,7 @@ export const AOPS_ES = {
     "referralSweep": "Recompensas por invitación",
     "scheduledMessages": "Mensajes programados",
     "securityLockSweep": "Caducidad del bloqueo de emergencia",
+    "serverEventReminders": "Recordatorios de eventos del servidor",
     "shop2Scheduler": "Rotaciones de la tienda",
     "signupStatsPrune": "Retención de estadísticas de registro",
     "statusExpiry": "Caducidad del estado",

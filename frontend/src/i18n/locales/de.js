@@ -33,6 +33,7 @@ import { TYA_DE } from "./tya.de.js";
 import { MEDIA_SAFETY_DE } from "./mediaSafety.de.js";
 import { TOAST2_DE } from "./toast2.de.js";
 import { SMV2_DE } from "./smv2.de.js";
+import { SEV_DE } from "./sev.de.js";
 import { DMS_DE } from "./dms.de.js";
 import { DMSX_DE } from "./dmsx.de.js";
 import { BHUNT_DE } from "./bhunt.de.js";
@@ -125,6 +126,7 @@ export const nested = {
   "media": MEDIA_SAFETY_DE,
   toast2: TOAST2_DE,
   "smv2": SMV2_DE,
+  "sev": SEV_DE,
   "dms": DMS_DE,
   "dmsx": DMSX_DE,
   "bhunt": BHUNT_DE,
@@ -6327,6 +6329,8 @@ export const nested = {
     "p_EMBED_LINKS": "Linkvorschauen",
     "p_MANAGE_NICKNAMES": "Spitznamen verwalten",
     "p_MODERATE_MEMBERS": "Mitglieder in den Timeout schicken",
+    "p_CREATE_EVENTS": "Events erstellen",
+    "p_MANAGE_EVENTS": "Events verwalten",
     "p_REQUEST_TO_SPEAK": "Ums Wort bitten",
     "p_STREAM": "Streamen und Kamera",
     "p_USE_APPLICATION_COMMANDS": "App-Befehle verwenden",

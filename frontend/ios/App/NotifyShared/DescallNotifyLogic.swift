@@ -12,6 +12,8 @@ enum DescallNotify {
     static let peopleCategory = "PEOPLE"
     static let peopleCallCategory = "PEOPLE_CALL"
     static let peopleNudgeCategory = "PEOPLE_NUDGE"
+    /// Server event reminders (plain push, lib/iosAlertPush.js ACTION_CATEGORY).
+    static let serverEventCategory = "SERVER_EVENT"
 
     /// Category for a rich push of `type` (lib/iosAlertPush.js sets the same one).
     static func category(for type: String) -> String {
@@ -39,6 +41,8 @@ enum DescallNotify {
         static let quietJoin = "rg_quiet"
         static let reply = "rg_reply"
         static let come = "rg_come"
+        static let eventGo = "sev_go"
+        static let eventMute = "sev_mute"
     }
 
     /// Hosts the scoped token may be sent to. Anything else is refused.
@@ -159,6 +163,8 @@ struct DescallNotifyStrings {
         "people.quietJoin": [.en: "Join muted", .tr: "Sessiz katıl", .de: "Stumm beitreten", .es: "Unirme en silencio", .fr: "Rejoindre en sourdine", .ptBR: "Entrar mudo", .ru: "Войти без микрофона"],
         "people.reply": [.en: "Reply", .tr: "Yanıtla", .de: "Antworten", .es: "Responder", .fr: "Répondre", .ptBR: "Responder", .ru: "Ответить"],
         "people.come": [.en: "Join", .tr: "Gel", .de: "Komm", .es: "Ven", .fr: "Viens", .ptBR: "Vem", .ru: "Зайти"],
+        "event.go": [.en: "Go to channel", .tr: "Kanala git", .de: "Zum Kanal", .es: "Ir al canal", .fr: "Aller au salon", .ptBR: "Ir para o canal", .ru: "Перейти в канал"],
+        "event.mute": [.en: "Mute this time", .tr: "Bu kez sustur", .de: "Diesmal stumm", .es: "Silenciar esta vez", .fr: "Muet cette fois", .ptBR: "Silenciar desta vez", .ru: "Без звука в этот раз"],
         "call.accept": [.en: "Accept", .tr: "Kabul et", .de: "Annehmen", .es: "Aceptar", .fr: "Accepter", .ptBR: "Aceitar", .ru: "Принять"],
         "call.decline": [.en: "Decline", .tr: "Reddet", .de: "Ablehnen", .es: "Rechazar", .fr: "Refuser", .ptBR: "Recusar", .ru: "Отклонить"],
     ]
