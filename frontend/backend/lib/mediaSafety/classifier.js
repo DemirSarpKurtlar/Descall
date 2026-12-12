@@ -104,7 +104,7 @@ async function classify(frames, opts = {}) {
       model: MODEL,
       max_tokens: 1024,
       system: SYSTEM,
-      output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA } },
+      output_config: { format: { type: "json_schema", schema: SCHEMA } },
       messages: [{ role: "user", content }],
     },
     { signal: opts.signal, timeout: opts.timeoutMs || 20_000, maxRetries: 0 },
