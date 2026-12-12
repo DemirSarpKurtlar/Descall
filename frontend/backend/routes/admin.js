@@ -76,6 +76,8 @@ router.use(require("./adminAccess"));
 router.use(require("./adminAppeals"));
 // Moderasyon İşlem masası (section moderation): templates, escalation rules, sanctions, history, flagged queue, word filter.
 router.use(require("./adminModerationDesk"));
+// Medya güvenliği (section moderation): flagged uploads, blurred previews, approve / remove / sanctioned.
+router.use(require("./adminMediaSafety"));
 router.use(require("./adminErrors"));
 // Performans (owner pick Draft A "Konsol"): real-user metrics + Lighthouse CI.
 router.use(require("./adminPerf"));

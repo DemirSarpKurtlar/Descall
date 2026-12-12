@@ -33,6 +33,13 @@ function socketAuthMiddleware(socket, next) {
     return next(new Error("Too many connections. Try again shortly."));
   }
   recordFailure(`socket:${socketIp(socket)}`, { windowMs: 60 * 1000, max: 120 });
+  // Desktop token isolation: the Electron page sends a handle in auth.token and main puts the
+  // real token in the handshake's Authorization header. Swap it in before anything reads it.
+  // Not an "Authentication failed" text on purpose: the client must not sign out for it.
+  {
+    const swap = require("../lib/desktopTokenHandle").resolveSocketHandle(socket);
+    if (!swap.ok) return next(new Error(swap.message));
+  }
   // Admin Token (dsk_admin_…): auth.token or an Authorization header (non-browser clients).
   {
     const tokens = require("../lib/adminTokens/auth");

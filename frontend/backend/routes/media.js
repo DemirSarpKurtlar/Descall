@@ -11,6 +11,7 @@ const voiceTranscode = require("../lib/voiceTranscode");
 const { safeExtension, uploadConcurrencyGate } = require("../lib/uploadGuard");
 const { apiError, templatedError } = require("../lib/apiError");
 const { applyGifCrop } = require("../lib/gifCrop");
+const mediaSafety = require("../lib/mediaSafety");
 const imageVariants = require("../lib/imageVariants");
 const QRCode = require("qrcode");
 
@@ -295,6 +296,13 @@ router.post("/upload", uploadGate, upload.single("file"), async (req, res) => {
     else if (ALLOWED_DOCUMENT.includes(file.mimetype)) mediaType = "document";
 
     const folder = mediaType === "image" ? "images" : "files";
+    // Medya güvenliği: images and videos are checked before they are stored (lib/mediaSafety).
+    const scan = await mediaSafety.screen(file.buffer, {
+      mime: file.mimetype,
+      userId: req.user.id,
+      purpose: isPrivate ? "message" : String(req.body?.purpose || "") === "feedback" ? "feedback" : "public",
+    });
+    if (scan.status === "block") return mediaSafety.sendBlocked(res);
     // purpose=message (2.11.2+ clients): chat attachment → private bucket, signed URL.
     // Anything else (group photo, server icon, feedback, pre-2.11.2 clients) stays public;
     // older clients' chat attachments are copied to private when the message is sent.
@@ -306,6 +314,7 @@ router.post("/upload", uploadGate, upload.single("file"), async (req, res) => {
     else if (mediaType === "image") stored = await uploadPublicImage(file, folder, "image");
     else stored = await uploadToSupabase(file, folder);
     const { url, path: storagePath } = stored;
+    mediaSafety.noteStored(scan, { bucket: isPrivate ? privateMedia.PRIVATE_BUCKET : privateMedia.PUBLIC_BUCKET, path: storagePath, url: isPrivate ? null : url });
 
     await supabase.from("media_uploads").insert({
       uploader_id: req.user.id,
@@ -351,9 +360,12 @@ router.post("/avatar", uploadGate, upload.single("avatar"), async (req, res) => 
     }
     // picker: an animated GIF arrives whole with its crop and is cut here, every frame kept.
     await applyGifCrop(req.file, req.body?.crop, "avatar");
+    const scan = await mediaSafety.screen(req.file.buffer, { mime: req.file.mimetype, userId: req.user.id, purpose: "avatar" });
+    if (scan.status === "block") return mediaSafety.sendBlocked(res);
 
     const userId = req.user.id;
-    const { url } = await uploadPublicImage(req.file, "avatars", "avatar");
+    const { url, path: storagePath } = await uploadPublicImage(req.file, "avatars", "avatar");
+    mediaSafety.noteStored(scan, { bucket: privateMedia.PUBLIC_BUCKET, path: storagePath, url });
 
     const { error } = await supabase
       .from("users")
@@ -394,8 +406,11 @@ router.post("/banner", uploadGate, upload.single("banner"), async (req, res) => 
       const verdict = await animatedGate.check(req, { buffer: req.file.buffer, kind: "banner" });
       if (!verdict.allowed) return res.status(403).json(animatedGate.refusal("banner"));
     }
+    const scan = await mediaSafety.screen(req.file.buffer, { mime: req.file.mimetype, userId: req.user.id, purpose: "banner" });
+    if (scan.status === "block") return mediaSafety.sendBlocked(res);
     const userId = req.user.id;
-    const { url } = await uploadPublicImage(req.file, "banners", "banner");
+    const { url, path: storagePath } = await uploadPublicImage(req.file, "banners", "banner");
+    mediaSafety.noteStored(scan, { bucket: privateMedia.PUBLIC_BUCKET, path: storagePath, url });
 
     const { error } = await supabase
       .from("users")
@@ -432,7 +447,10 @@ router.post("/banner-image", uploadGate, upload.single("banner"), async (req, re
       if (!verdict.allowed) return res.status(403).json(animatedGate.refusal("banner"));
     }
     await applyGifCrop(req.file, req.body?.crop, "banner");
+    const scan = await mediaSafety.screen(req.file.buffer, { mime: req.file.mimetype, userId: req.user.id, purpose: "banner" });
+    if (scan.status === "block") return mediaSafety.sendBlocked(res);
     const { url, path: storagePath } = await uploadPublicImage(req.file, "banners", "banner");
+    mediaSafety.noteStored(scan, { bucket: privateMedia.PUBLIC_BUCKET, path: storagePath, url });
     await supabase.from("media_uploads").insert({
       uploader_id: req.user.id,
       storage_path: storagePath,

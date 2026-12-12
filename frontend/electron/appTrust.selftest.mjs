@@ -119,6 +119,7 @@ assert.match(main, /function trustedHandle\(channel, handler\) \{\s*ipcMain\.han
 assert.match(main, /function trustedOn\(channel, handler, \{ sync = false, refused = null \} = \{\}\) \{\s*ipcMain\.on\(channel, \(event, \.\.\.args\) => \{\s*try \{\s*assertTrustedSender\(event, channel\);/);
 const guarded = {
   "secure-token:get": "trustedOn", "secure-token:set": "trustedOn", "secure-token:clear": "trustedOn",
+  "secure-token:report-unresolved": "trustedOn",
   "app:locale": "trustedOn", "download-file": "trustedOn", "notification:show": "trustedOn", "notification:close": "trustedOn",
   "show-notification": "trustedHandle", "clipboard:read-image": "trustedHandle", "get-screen-sources": "trustedHandle",
   "check-for-updates": "trustedHandle", "restart-app": "trustedHandle", "restart-app-confirmed": "trustedHandle",
@@ -131,6 +132,14 @@ for (const [channel, fn] of Object.entries(guarded)) {
 assert.match(main, /trustedOn\('secure-token:get'[\s\S]*?\}, \{ sync: true, refused: null \}\);/);
 assert.match(main, /trustedOn\('secure-token:set'[\s\S]*?\}, \{ sync: true, refused: false \}\);/);
 assert.match(main, /trustedOn\('secure-token:clear'[\s\S]*?\}, \{ sync: true, refused: false \}\);/);
+assert.match(main, /trustedOn\('secure-token:report-unresolved'[\s\S]*?\}, \{ sync: true, refused: false \}\);/);
+// Token isolation (docs/desktop/token-isolation.md): get() goes through the broker, which
+// answers a handle; the request hook is on the default session before any window loads and on
+// every account partition next to its descall:// handler.
+assert.match(main, /trustedOn\('secure-token:get', async \(event\) => \{\s*try \{\s*event\.returnValue = await tokenBroker\(\)\.get\(tokenFilePath\(event\), senderSession\(event\)\);/);
+assert.match(main, /registerDescallProtocol\(\);\s*\/\/[^\n]*\n\s*tokenBroker\(\)\.install\(session\.defaultSession\);/);
+assert.match(main, /ses\.protocol\.handle\('descall', descallProtocolHandler\);[\s\S]{0,160}tokenBroker\(\)\.install\(ses\);/);
+assert.match(main, /appOrigins: appOrigins\(\{ isDev \}\)/);
 // scan-processes lives in processScanner.cjs and gets the guard from main.
 const scanner = readFileSync(new URL("./processScanner.cjs", import.meta.url), "utf8");
 assert.match(scanner, /ipcMain\.handle\('scan-processes', async \(event\) => \{\s*if \(typeof assertSender === 'function'\) assertSender\(event, 'scan-processes'\);/);

@@ -121,6 +121,7 @@ export const AOPS_TR = {
     "inviteCleanup": "Sunucu daveti temizliği",
     "livePopupEngine": "Canlı popup motoru",
     "maintenanceTicker": "Bakım sayacı",
+    "mediaSafetyRescan": "Medya güvenliği yeniden taramaları",
     "moderationSync": "Yasak ve susturma eşitleme",
     "nodesMonitor": "Sunucu Ağı izleyicisi",
     "perfJobs": "Performans özetleri",

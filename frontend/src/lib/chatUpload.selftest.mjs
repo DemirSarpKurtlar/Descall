@@ -14,6 +14,8 @@ assert.equal(codeForResponse(502, null), "FAILED", "an HTML 502 is a plain failu
 assert.equal(uploadErrorKey("TOO_LARGE"), "msg5.upload.tooLarge");
 assert.equal(uploadErrorKey("TYPE"), "msg5.upload.typeNotAllowed");
 assert.equal(uploadErrorKey("whatever"), "msg5.upload.failed");
+assert.equal(codeForResponse(422, { code: "MEDIA_BLOCKED", errorKey: "media.blocked" }), "BLOCKED", "the safety check refusal has its own message");
+assert.equal(uploadErrorKey("BLOCKED"), "media.blocked");
 await assert.rejects(uploadChatFile({ size: CHAT_UPLOAD_MAX_BYTES * 2 }), (e) => e.code === "TOO_LARGE");
 
 // Composer wiring: a chat switch drops a staged or uploading file (messaging-01),

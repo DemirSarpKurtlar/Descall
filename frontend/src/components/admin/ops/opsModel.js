@@ -23,6 +23,7 @@ export const JOB_NAMES = Object.freeze([
   "inviteCleanup",
   "livePopupEngine",
   "maintenanceTicker",
+  "mediaSafetyRescan",
   "moderationSync",
   "nodesMonitor",
   "perfJobs",

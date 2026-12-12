@@ -4,6 +4,7 @@
 //! admin variant of the shim (adminPreload.cjs: no capture, clipboard image, process list,
 //! downloads, overlay or update install).
 
+use crate::platform::MacTitleBar;
 use tauri::{AppHandle, Manager, Runtime, WebviewUrl, WebviewWindowBuilder};
 
 pub const STATS_PATH: &str = "/admin/signup-stats";
@@ -128,6 +129,7 @@ fn open<R: Runtime>(app: &AppHandle<R>, url: &tauri::Url) {
         // (614 px of work area) kept the bottom of the window under the taskbar.
         .min_inner_size(min_w.min(w), min_h.min(h))
         .decorations(false)
+        .mac_title_bar() // macOS: native traffic lights over the page bar (platform.rs)
         // Shown once it sits where placement() put it (no flash at the default spot).
         .visible(false)
         .background_color(tauri::window::Color(0x14, 0x15, 0x1e, 255))

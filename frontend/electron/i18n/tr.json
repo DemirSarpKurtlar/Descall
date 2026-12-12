@@ -146,5 +146,28 @@
     "quickReply": {
       "placeholder": "Yanıtla"
     }
+  },
+  "macMenu": {
+    "about": "{app} Hakkında",
+    "settings": "Ayarlar…",
+    "services": "Hizmetler",
+    "hide": "{app} Uygulamasını Gizle",
+    "hideOthers": "Diğerlerini Gizle",
+    "showAll": "Tümünü Göster",
+    "quit": "{app} Uygulamasından Çık",
+    "edit": "Düzen",
+    "undo": "Geri Al",
+    "redo": "Yinele",
+    "cut": "Kes",
+    "copy": "Kopyala",
+    "paste": "Yapıştır",
+    "selectAll": "Tümünü Seç",
+    "view": "Görüntü",
+    "fullscreen": "Tam Ekrana Geç",
+    "window": "Pencere",
+    "minimize": "Küçült",
+    "zoom": "Büyüt/Küçült",
+    "close": "Pencereyi Kapat",
+    "open": "Descall'ı Göster"
   }
 }

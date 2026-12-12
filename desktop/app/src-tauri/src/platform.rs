@@ -1,6 +1,48 @@
 //! Small Windows reads the shell needs (Electron got them from powerMonitor, nativeTheme,
 //! app.getPreferredSystemLanguages, setLoginItemSettings and tasklist.exe). Every function
-//! has a harmless non-Windows fallback so the crate still type-checks elsewhere.
+//! has a harmless non-Windows fallback so the crate still type-checks elsewhere (and the
+//! macOS build ships with those fallbacks: docs/desktop/macos.md).
+
+/// The page's title bar on macOS: the window keeps its native traffic lights, drawn over the
+/// page (TitleBarStyle::Overlay, no title text) and centred on its 40 px bar; the page hides
+/// its own window buttons there (html.platform-darwin, styles/window-bar.css). Windows and
+/// Linux keep the frameless window (`decorations(false)` before this call). Every window that
+/// draws the app title bar calls it right after `.decorations(false)`.
+pub trait MacTitleBar {
+    fn mac_title_bar(self) -> Self;
+}
+
+impl<'a, R: tauri::Runtime, M: tauri::Manager<R>> MacTitleBar for tauri::WebviewWindowBuilder<'a, R, M> {
+    fn mac_title_bar(self) -> Self {
+        #[cfg(target_os = "macos")]
+        {
+            let (x, y) = descall_shell::macos::traffic_light_position();
+            self.decorations(true).title_bar_style(tauri::TitleBarStyle::Overlay).hidden_title(true).traffic_light_position(tauri::LogicalPosition::new(x, y))
+        }
+        #[cfg(not(target_os = "macos"))]
+        self
+    }
+}
+
+/// Storage of an extra account window (Descall+ multi-account): its own WebView2 user data
+/// folder on Windows, its own WebKit data store on macOS (descall_shell::macos::
+/// account_store_id; WKWebView has no data folder).
+pub trait AccountStore {
+    fn account_store(self, dir: std::path::PathBuf, account_id: &str) -> Self;
+}
+
+impl<'a, R: tauri::Runtime, M: tauri::Manager<R>> AccountStore for tauri::WebviewWindowBuilder<'a, R, M> {
+    #[allow(unused_variables)]
+    fn account_store(self, dir: std::path::PathBuf, account_id: &str) -> Self {
+        #[cfg(target_os = "macos")]
+        return self.data_store_identifier(descall_shell::macos::account_store_id(account_id));
+        #[cfg(not(target_os = "macos"))]
+        self.data_directory(dir)
+    }
+}
+
+/// Login auto-start exists on this platform (the Run key; off Windows the tray hides it).
+pub const HAS_AUTOSTART: bool = cfg!(windows);
 
 /// Milliseconds since the last keyboard / mouse input (powerMonitor.getSystemIdleTime).
 pub fn system_idle_ms() -> u64 {

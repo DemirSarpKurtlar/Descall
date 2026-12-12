@@ -273,6 +273,7 @@ export default {
   "err.too_many_shots": "Add at most 3 screenshots.",
   "err.bad_shot": "That image could not be attached.",
   "err.bad_file": "The image must be a PNG, JPEG or WebP under 5 MB.",
+  "err.MEDIA_BLOCKED": "This file cannot be shared because it breaks the content rules.",
   "err.upload_failed": "The image could not be uploaded.",
   "err.not_ready": "This is not available yet. Try again later.",
   "err.FEEDBACK_CLOSED": "This request is closed. Open a new one.",

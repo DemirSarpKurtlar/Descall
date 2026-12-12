@@ -1,7 +1,7 @@
 [package]
 name = "descall-desktop"
 description = "Descall desktop shell (Tauri 2, Windows x64). Loads the existing frontend/dist build."
-version = "4.4.10"
+version = "4.4.11"
 edition.workspace = true
 license.workspace = true
 
@@ -81,3 +81,8 @@ windows = { workspace = true, features = [
 ] }
 windows-core.workspace = true
 windows-registry = "0.6"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# Secrets in the login Keychain (secure_store.rs); already in the tree through native-tls.
+security-framework = "3"
+security-framework-sys = "2"

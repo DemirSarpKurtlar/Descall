@@ -7,6 +7,7 @@
 //! account window are refused (entitlements belong to the main account). The tray label is the
 //! username claim of the account's own token. Cost: one browser process per account, cap 3.
 
+use crate::platform::{AccountStore, MacTitleBar};
 use std::sync::Mutex;
 
 use serde_json::{json, Value};
@@ -109,9 +110,10 @@ fn open(h: &Host, id: &str) -> Value {
         .inner_size(1200.0, 800.0)
         .min_inner_size(900.0, 600.0)
         .decorations(false)
+        .mac_title_bar() // macOS: native traffic lights over the page bar (platform.rs)
         // Same base as the main window (the aurora base #17181F): no white flash before the paint.
         .background_color(tauri::window::Color(23, 24, 31, 255))
-        .data_directory(dir(h, id).join("webview"))
+        .account_store(dir(h, id).join("webview"), id) // own session store (platform.rs)
         .use_https_scheme(true)
         // Its own user data folder, but the same arguments as the main window (autoplay,
         // no background throttling of a call in this window) and HTML5 drag and drop.

@@ -79,6 +79,7 @@ assert.equal(readChatImageDrag(null), null);
 assert.equal(errorKey("slots_full"), "sxp.err.slots_full");
 assert.equal(errorKey("weird"), "sxp.err.generic");
 assert.equal(errorKey(undefined), "sxp.err.generic");
+assert.equal(errorKey("MEDIA_BLOCKED"), "media.blocked", "the safety check refusal has its own message");
 
 // Picker sections: Favoriler, this server, other servers (locked without Descall+).
 const local = [{ id: ID(1), name: "gecekusu", url: "u1" }, { id: ID(2), name: "tac", url: "u2", animated: true }];

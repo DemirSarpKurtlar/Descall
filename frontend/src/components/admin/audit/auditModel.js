@@ -72,6 +72,7 @@ const ACT = {
   server_invites_resume: ["link", "violet"],
   server_delete: ["trash", "red"],
   flagged_context_view: ["eye", "violet"],
+  flagged_media_view: ["eye", "violet"],
   broadcast: ["megaphone", "violet"],
   live_popup: ["bell", "violet"],
   announcement_create: ["megaphone", "violet"],

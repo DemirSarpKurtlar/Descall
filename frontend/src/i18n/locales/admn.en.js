@@ -31,6 +31,16 @@ export const ADMN_EN = {
       "title": "Flagged message",
       "body": "The content filter flagged a message."
     },
+    "mediaBlockedCsam": {
+      "name": "Blocked child abuse material",
+      "title": "Urgent: blocked upload",
+      "body": "The automatic check blocked and quarantined a sexual upload that may involve minors. The account is waiting for urgent review."
+    },
+    "mediaFlagged": {
+      "name": "Flagged media",
+      "title": "Flagged media",
+      "body": "The automatic check flagged an image or video. It is waiting in the Media queue of the moderation desk."
+    },
     "feedbackNew": {
       "name": "New feedback",
       "title": "New feedback",

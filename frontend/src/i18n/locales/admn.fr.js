@@ -31,6 +31,16 @@ export const ADMN_FR = {
       "title": "Message signalé par le filtre",
       "body": "Le filtre de contenu a signalé un message."
     },
+    "mediaBlockedCsam": {
+      "name": "Contenu pédocriminel bloqué",
+      "title": "Urgent : envoi bloqué",
+      "body": "Le contrôle automatique a bloqué et mis en quarantaine un envoi sexuel pouvant impliquer des mineurs. Le compte attend un examen urgent."
+    },
+    "mediaFlagged": {
+      "name": "Médias signalés",
+      "title": "Média signalé",
+      "body": "Le contrôle automatique a signalé une image ou une vidéo. Elle attend dans la file Médias du bureau de modération."
+    },
     "feedbackNew": {
       "name": "Nouveaux retours",
       "title": "Nouveau retour",

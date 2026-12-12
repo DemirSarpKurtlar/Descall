@@ -80,11 +80,14 @@ const {
   normalizeBootReport,
 } = require('./bootWatchdog.cjs');
 const { resolveDistFile, resolveLegacyAppFile } = require('./appProtocolPath.cjs');
-const { encryptText, readEncryptedFile, looksLikeJwt } = require('./tokenCrypto.cjs');
+const { readEncryptedFile, looksLikeJwt } = require('./tokenCrypto.cjs');
 const { readClipboardImagePng } = require('./clipboardImage.cjs');
 const { isPermissionAllowed, permissionUrl, writeClipboardText } = require('./clipboardText.cjs');
 const { resolveDownloadPath, uniqueDownloadPath, isDownloadableUrl } = require('./safeDownload.cjs');
-const { isAppUrl, isSafeExternalUrl, createSenderGuard } = require('./appTrust.cjs');
+const { isAppUrl, isSafeExternalUrl, createSenderGuard, appOrigins } = require('./appTrust.cjs');
+// Session token isolation (docs/desktop/token-isolation.md): the page holds a handle, main
+// swaps the JWT in on requests to the exact API origins.
+const { createTokenBroker } = require('./tokenBroker.cjs');
 const { isSignupStatsUrl, signupStatsWindowOptions, isAdminPanelUrl, adminPanelWindowOptions } = require('./adminStatsWindow.cjs');
 const { et, getLocale, initLocale, setUiLocale, onLocaleChange, namespaceForAll } = require('./mainI18n.cjs');
 // Tray panel (draft B "Gelismis menu"): window in trayMenuWindow.cjs, rules in trayMenuModel.cjs.
@@ -231,6 +234,8 @@ let descallProtocolHandler = null;
 function registerAppProtocolOn(ses) {
   if (!descallProtocolHandler || !ses || ses === session.defaultSession) return false;
   ses.protocol.handle('descall', descallProtocolHandler);
+  // The partition's own session token stays in main too (handle in the page).
+  tokenBroker().install(ses);
   return true;
 }
 
@@ -419,17 +424,45 @@ function deliverJumpTask(task) {
   }
 }
 
-// Electron 45: async safeStorage (tokenCrypto.cjs; the sync methods go away in 46). These stay
-// sendSync channels because secureToken.get() is synchronous in the renderer: the reply is
-// sent when returnValue is assigned, so the renderer waits the few ms the key store takes.
+// Session token (Electron 45 async safeStorage through tokenCrypto.cjs, inside tokenBroker.cjs).
+// These stay sendSync channels because secureToken.get() is synchronous in the renderer: the
+// reply is sent when returnValue is assigned. get() answers an opaque handle, never the JWT,
+// on a session whose request hook is installed (docs/desktop/token-isolation.md); main puts
+// the token on requests to the API origins only.
+const tokenFileBySession = new WeakMap();
+/** Token file of a session: the main one, a Descall+ account partition's own, or null. */
+function tokenFileForSession(ses) {
+  if (!ses) return null;
+  if (ses === session.defaultSession) return path.join(app.getPath('userData'), 'auth-token.bin');
+  if (tokenFileBySession.has(ses)) return tokenFileBySession.get(ses);
+  const fn = premiumHooks.get('tokenFileForSession');
+  let file = null;
+  try { file = (fn && fn(ses)) || null; } catch (_) { file = null; }
+  if (file) tokenFileBySession.set(ses, file);
+  return file;
+}
+let tokenBrokerInstance = null;
+function tokenBroker() {
+  if (!tokenBrokerInstance) {
+    tokenBrokerInstance = createTokenBroker({
+      fs,
+      safeStorage,
+      userDataDir: app.getPath('userData'),
+      appVersion: app.getVersion(),
+      appOrigins: appOrigins({ isDev }),
+      fileForSession: tokenFileForSession,
+      log,
+    });
+  }
+  return tokenBrokerInstance;
+}
+function senderSession(event) {
+  try { return event?.sender?.session || null; } catch (_) { return null; }
+}
+
 trustedOn('secure-token:get', async (event) => {
   try {
-    const file = tokenFilePath(event);
-    if (!fs.existsSync(file)) {
-      event.returnValue = null;
-      return;
-    }
-    event.returnValue = await readEncryptedFile(safeStorage, fs, file, { legacyPlain: looksLikeJwt });
+    event.returnValue = await tokenBroker().get(tokenFilePath(event), senderSession(event));
   } catch (err) {
     log.warn('[secure-token] read failed:', err?.message || err);
     event.returnValue = null;
@@ -438,15 +471,7 @@ trustedOn('secure-token:get', async (event) => {
 
 trustedOn('secure-token:set', async (event, token) => {
   try {
-    const file = tokenFilePath(event);
-    const value = String(token || '');
-    if (!value) {
-      if (fs.existsSync(file)) fs.unlinkSync(file);
-      event.returnValue = true;
-      return;
-    }
-    await fs.promises.writeFile(file, await encryptText(safeStorage, value));
-    event.returnValue = true;
+    event.returnValue = await tokenBroker().set(tokenFilePath(event), token);
   } catch (err) {
     log.warn('[secure-token] write failed:', err?.message || err);
     event.returnValue = false;
@@ -456,9 +481,18 @@ trustedOn('secure-token:set', async (event, token) => {
 trustedOn('secure-token:clear', (event) => {
   if (!premiumHooks.tokenFileForSender(event.sender)) premium.gate.reset();
   try {
-    const file = tokenFilePath(event);
-    if (fs.existsSync(file)) fs.unlinkSync(file);
-    event.returnValue = true;
+    event.returnValue = tokenBroker().clear(tokenFilePath(event));
+  } catch {
+    event.returnValue = false;
+  }
+}, { sync: true, refused: false });
+
+// The boot /auth/me answered DESKTOP_HANDLE_UNRESOLVED (the server got a handle, so the hook
+// did not run). True = raw tokens from now on for this app version, the page reloads; false
+// once the hook has resolved a request this run (no way back to the JWT for a page script).
+trustedOn('secure-token:report-unresolved', (event) => {
+  try {
+    event.returnValue = tokenBroker().reportUnresolved(tokenFilePath(event), senderSession(event));
   } catch {
     event.returnValue = false;
   }
@@ -2534,6 +2568,8 @@ app.whenReady().then(async () => {
   }
 
   registerDescallProtocol();
+  // Before any window loads: the page reads a handle, this hook signs its API requests.
+  tokenBroker().install(session.defaultSession);
   loadNotifSnooze();
   if (!smokeBoot) ensureAutostartLoginItem();
   if (!smokeBoot) startMigrationBridge();

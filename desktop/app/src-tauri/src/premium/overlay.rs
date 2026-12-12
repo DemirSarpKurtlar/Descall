@@ -88,7 +88,10 @@ pub fn open(h: &Host, o: OpenOpts<'_>) {
     let w = match h.app.get_webview_window(&label) {
         Some(w) => w,
         None => {
-            let Ok(url) = format!("http://{SCHEME}.localhost/{}", o.kind).parse() else { return };
+            // WebView2 serves the scheme as http://descallhud.localhost; WKWebView (macOS) as
+            // descallhud://localhost (ipc_policy::is_hud_page accepts that form off Windows).
+            let page = if cfg!(windows) { format!("http://{SCHEME}.localhost/{}", o.kind) } else { format!("{SCHEME}://localhost/{}", o.kind) };
+            let Ok(url) = page.parse() else { return };
             let sc = wins::scale(h).max(0.1);
             let built = WebviewWindowBuilder::new(&h.app, &label, WebviewUrl::CustomProtocol(url))
                 .devtools(crate::webview::devtools_allowed(&h.app)) // support opt-in only (webview.rs)

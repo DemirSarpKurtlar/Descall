@@ -54,6 +54,12 @@ async function request(app, path) {
 
   // shape checks: no signature or a download off GitHub is not served
   assert.ok(validManifest(manifest("4.2.0")));
+  // macOS entries ride along with Windows, each a signed asset of the same release
+  const macUrl = "https://github.com/DemirSarpKurtlar/Descall/releases/download/desktop-v4.2.0/Descall-Desktop-4.2.0-macos-universal.app.tar.gz";
+  const withMac = (url, signature = SIG) => { const m = manifest("4.2.0"); m.platforms["darwin-aarch64"] = { url, signature }; m.platforms["darwin-x86_64"] = { url, signature }; return m; };
+  assert.ok(validManifest(withMac(macUrl)));
+  assert.strictEqual(validManifest(withMac(macUrl, "")), null, "unsigned Mac entry");
+  assert.strictEqual(validManifest(withMac(macUrl.replace("desktop-v4.2.0", "desktop-v4.1.0"))), null, "Mac asset of another release");
   assert.strictEqual(validManifest({ ...manifest("4.2.0"), platforms: { "darwin-aarch64": { url: "https://github.com/a", signature: "s" } } }), null);
   assert.strictEqual(validManifest(manifest("4.2.0", "https://evil.example/x.exe")), null);
   assert.strictEqual(validManifest(manifest("4.2.0", "http://github.com/x.exe")), null);
@@ -78,9 +84,24 @@ async function request(app, path) {
   assert.strictEqual(f.calls.length, 1, "cached for 5 minutes");
   assert.ok(/desktop-latest\/latest\.json$/.test(f.calls[0]), "reads the desktop-latest channel");
 
-  // bad input -> 400 (client tries GitHub), unknown target too
-  assert.strictEqual((await answer(feed, { target: "darwin", arch: "x86_64", currentVersion: "4.1.0" }, {})).status, 400);
+  // bad input -> 400 (client tries GitHub), unknown target / arch too
+  for (const [target, arch] of [["linux", "x86_64"], ["windows", "aarch64"], ["darwin", "arm64"], ["constructor", "x86_64"], ["__proto__", "x86_64"]]) {
+    assert.strictEqual((await answer(feed, { target, arch, currentVersion: "4.1.0" }, {})).status, 400, `${target}/${arch}`);
+  }
+  // macOS: a release without a (signed) Mac build has nothing for the Mac app -> 204
+  assert.strictEqual((await answer(feed, { target: "darwin", arch: "x86_64", currentVersion: "4.1.0" }, {})).status, 204);
+  assert.strictEqual((await answer(feed, { target: "darwin", arch: "aarch64", currentVersion: "4.1.0" }, {})).status, 204);
   assert.strictEqual((await answer(feed, { target: "windows", arch: "x86_64", currentVersion: "abc" }, {})).status, 400);
+
+  {
+    const macFeed = createFeed({ fetchImpl: fakeFetch([{ status: 200, body: withMac(macUrl) }]), now, log: quiet });
+    for (const arch of ["aarch64", "x86_64"]) {
+      const r = await answer(macFeed, { target: "darwin", arch, currentVersion: "4.1.0" }, {});
+      assert.strictEqual(r.status, 200, arch);
+      assert.strictEqual(r.body.platforms[`darwin-${arch}`].url, macUrl);
+    }
+    assert.strictEqual((await answer(macFeed, { target: "darwin", arch: "aarch64", currentVersion: "4.2.0" }, {})).status, 204);
+  }
 
   // GitHub down after a good fetch -> stale copy is served (updates keep working)
   f = fakeFetch([{ status: 200, body: manifest("4.2.0") }, new Error("ETIMEDOUT")]);

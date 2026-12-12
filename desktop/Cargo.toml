@@ -41,7 +41,7 @@ descall-capture = { path = "crates/descall-capture" }
 [profile.release]
 lto = "thin"
 codegen-units = 1
-panic = "abort"
+panic = "abort" # macOS builds override this with CARGO_PROFILE_RELEASE_PANIC=unwind (tauri-build.yml / tauri-release.yml): wry needs unwinding to catch WebKit exceptions
 strip = "symbols"
 
 # The Descall+ PIN hash (scrypt) took over a minute per `cargo test` run unoptimised (three

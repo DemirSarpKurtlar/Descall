@@ -657,6 +657,7 @@ export function errorReason(err) {
   if (code === "unauthorized" || err?.status === 401) return "signed_out";
   if (code === "too_large" || err?.status === 413) return "too_large";
   if (code === "file_type_not_allowed" || err?.status === 415) return "type";
+  if (code === "media_blocked") return "media_blocked"; // lib/mediaSafety refused the file (422)
   if (err?.status === 429 || code === "rate_limited") return "rate_limited";
   if (code) return code;
   return "failed";

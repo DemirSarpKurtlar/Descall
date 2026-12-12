@@ -29,6 +29,7 @@
  */
 
 const crypto = require("crypto");
+const mediaSafety = require("../lib/mediaSafety");
 const express = require("express");
 const multer = require("multer");
 const supabase = require("../db/supabase");
@@ -196,9 +197,16 @@ async function createFromBuffer(req, res, { kind, serverId, buffer, rawName, des
     }
 
     const img = await processUpload(buffer, kind);
+    // Medya güvenliği: the re-encoded image is checked before it is stored (lib/mediaSafety).
+    const scan = await mediaSafety.screen(img.buffer, { mime: img.mime, userId: req.user.id, purpose: kind === "sticker" ? "server_sticker" : "server_emoji" });
+    if (scan.status === "block") {
+      mediaSafety.sendBlocked(res);
+      return null;
+    }
     const id = crypto.randomUUID();
     storedPath = store.storagePathFor(serverId, kind, id, img.ext);
     await store.uploadObject(storedPath, img.buffer, img.mime);
+    mediaSafety.noteStored(scan, { bucket: mediaSafety.PUBLIC_BUCKET, path: storedPath });
 
     const insert = {
       id,

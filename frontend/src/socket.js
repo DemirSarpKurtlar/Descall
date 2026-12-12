@@ -9,6 +9,7 @@ import { installSocketResumeWatchdog } from "./lib/socketResume";
 import { installServerDisconnectRevive } from "./lib/serverDisconnectRevive";
 import { getToken } from "./lib/storage";
 import { isDesktopRuntime } from "./lib/desktopShell.js";
+import { isTokenHandle, socketHandleOptions } from "./lib/desktopTokenHandle.js";
 
 function isNativeApp() {
   try {
@@ -85,7 +86,9 @@ export function createSocket(token, options = {}) {
   }
   const local = isLocalVite();
   const native = isNativeApp();
-  const edgeUrl = typeof options.edgeUrl === "string" && options.edgeUrl ? options.edgeUrl : null;
+  // Desktop token isolation: a handle cannot ride in the edge hub's WebSocket subprotocol
+  // (main cannot rewrite that header), so handle sessions always connect to Render / the PC node.
+  const edgeUrl = typeof options.edgeUrl === "string" && options.edgeUrl && !isTokenHandle(token) ? options.edgeUrl : null;
   // Native shells: WebSocket first. One handshake instead of polling + upgrade,
   // and it never reuses a pooled keep-alive HTTP connection that died while
   // the phone was locked (that stalled reconnects for a full 20 s timeout).
@@ -121,6 +124,8 @@ export function createSocket(token, options = {}) {
     randomizationFactor: 0.5,
     timeout: 20000,
     tryAllTransports: !edgeUrl,
+    // Desktop handle (lib/desktopTokenHandle.js): dh=<handle> lets main sign the handshake.
+    ...socketHandleOptions(token),
   };
   if (edgeUrl) {
     // Cloudflare Hub (2.11.6): WebSocket only; the token rides in the

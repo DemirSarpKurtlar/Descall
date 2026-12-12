@@ -31,6 +31,16 @@ export const ADMN_ES = {
       "title": "Mensaje marcado",
       "body": "El filtro de contenido marcó un mensaje."
     },
+    "mediaBlockedCsam": {
+      "name": "Material de abuso infantil bloqueado",
+      "title": "Urgente: subida bloqueada",
+      "body": "La revisión automática bloqueó y puso en cuarentena una subida sexual que podría involucrar a menores. La cuenta espera una revisión urgente."
+    },
+    "mediaFlagged": {
+      "name": "Archivos marcados",
+      "title": "Archivo marcado",
+      "body": "La revisión automática marcó una imagen o un video. Espera en la cola de Archivos de la mesa de moderación."
+    },
     "feedbackNew": {
       "name": "Nuevos comentarios",
       "title": "Nuevos comentarios",

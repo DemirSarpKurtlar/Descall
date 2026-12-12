@@ -272,6 +272,7 @@ export default {
   "err.too_many_shots": "Adicione no máximo 3 capturas de tela.",
   "err.bad_shot": "Não foi possível anexar essa imagem.",
   "err.bad_file": "A imagem precisa ser PNG, JPEG ou WebP com menos de 5 MB.",
+  "err.MEDIA_BLOCKED": "Este arquivo não pode ser compartilhado porque viola as regras de conteúdo.",
   "err.upload_failed": "Não foi possível enviar a imagem.",
   "err.not_ready": "Isso ainda não está disponível. Tente mais tarde.",
   "err.FEEDBACK_CLOSED": "Esta solicitação foi encerrada. Abra uma nova.",

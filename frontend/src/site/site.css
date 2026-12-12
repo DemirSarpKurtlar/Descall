@@ -2001,6 +2001,11 @@ a.mkt-feature-link {
   gap: 10px;
 }
 
+/* Windows, macOS and Android (the Mac card shows only once a notarized Mac build exists). */
+.mkt-download-platforms.is-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .mkt-download-platform {
   appearance: none;
   display: flex;
@@ -2228,7 +2233,8 @@ a.mkt-feature-link {
     width: 100%;
   }
 
-  .mkt-download-platforms {
+  .mkt-download-platforms,
+  .mkt-download-platforms.is-three {
     grid-template-columns: 1fr;
   }
 

@@ -121,6 +121,7 @@ export const AOPS_EN = {
     "inviteCleanup": "Server invite cleanup",
     "livePopupEngine": "Live popup engine",
     "maintenanceTicker": "Maintenance ticker",
+    "mediaSafetyRescan": "Media safety re-scans",
     "moderationSync": "Ban and timeout sync",
     "nodesMonitor": "Server network monitor",
     "perfJobs": "Performance rollups",

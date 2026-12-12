@@ -30,6 +30,7 @@ import { BCEL_FR } from "./bcel.fr.js";
 import { SXP_FR } from "./sxp.fr.js";
 import { ADMN_FR } from "./admn.fr.js";
 import { TYA_FR } from "./tya.fr.js";
+import { MEDIA_SAFETY_FR } from "./mediaSafety.fr.js";
 import { DMS_FR } from "./dms.fr.js";
 import { DMSX_FR } from "./dmsx.fr.js";
 import { BHUNT_FR } from "./bhunt.fr.js";
@@ -119,6 +120,7 @@ export const nested = {
   "sxp": SXP_FR,
   "admn": ADMN_FR,
   "tya": TYA_FR,
+  "media": MEDIA_SAFETY_FR,
   "dms": DMS_FR,
   "dmsx": DMSX_FR,
   "bhunt": BHUNT_FR,
@@ -8051,6 +8053,9 @@ export const phrases = {
   "Not starting?": "Rien ne se passe ?",
   "Direct link": "Lien direct",
   "Download for Windows": "Télécharger pour Windows",
+  "Apple Silicon and Intel": "Apple Silicon et Intel",
+  "Download for Mac": "Télécharger pour Mac",
+  "macOS 14 or newer, Apple Silicon and Intel": "macOS 14 ou version ultérieure, Apple Silicon et Intel",
   "Download for {name}": "Télécharger pour {name}",
   "Download on the App Store": "Télécharger dans l'App Store",
   "Download started": "Téléchargement lancé",

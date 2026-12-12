@@ -121,6 +121,7 @@ export const AOPS_FR = {
     "inviteCleanup": "Nettoyage des invitations de serveur",
     "livePopupEngine": "Moteur de fenêtres en direct",
     "maintenanceTicker": "Horloge de maintenance",
+    "mediaSafetyRescan": "Nouveaux contrôles de sécurité des médias",
     "moderationSync": "Synchronisation des bannissements et sourdines",
     "nodesMonitor": "Surveillance du Réseau de serveurs",
     "perfJobs": "Synthèses de performances",

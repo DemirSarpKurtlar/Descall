@@ -658,7 +658,7 @@ impl Host {
                 let mut s = self.snapshot();
                 s["running"] = json!(self.running_keys());
                 s["modules"] = json!(self.features.iter().map(|f| f.key()).collect::<Vec<_>>());
-                s["platform"] = json!("win32");
+                s["platform"] = json!(descall_shell::macos::current_platform());
                 Ok(ok(s))
             }
             "premium:settings:get" => {

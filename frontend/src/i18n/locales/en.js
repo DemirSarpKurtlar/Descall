@@ -26,6 +26,7 @@ import { BCEL_EN } from "./bcel.en.js";
 import { SXP_EN } from "./sxp.en.js";
 import { ADMN_EN } from "./admn.en.js";
 import { TYA_EN } from "./tya.en.js";
+import { MEDIA_SAFETY_EN } from "./mediaSafety.en.js";
 import { DMS_EN } from "./dms.en.js";
 import { DMSX_EN } from "./dmsx.en.js";
 import { BHUNT_EN } from "./bhunt.en.js";
@@ -135,6 +136,7 @@ export const nested = {
   sxp: SXP_EN,
   admn: ADMN_EN,
   tya: TYA_EN,
+  media: MEDIA_SAFETY_EN,
   dms: DMS_EN,
   dmsx: DMSX_EN,
   bhunt: BHUNT_EN,
@@ -2853,6 +2855,9 @@ export const phrases = {
   "Mention": "Mention",
   "Here": "Here",
   "Download for Windows": "Download for Windows",
+  "Apple Silicon and Intel": "Apple Silicon and Intel",
+  "Download for Mac": "Download for Mac",
+  "macOS 14 or newer, Apple Silicon and Intel": "macOS 14 or newer, Apple Silicon and Intel",
   "Download Desktop App": "Download Desktop App",
   "Get the app": "Get the app",
   "Open in browser": "Open in browser",

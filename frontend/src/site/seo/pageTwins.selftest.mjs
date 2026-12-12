@@ -39,9 +39,9 @@ const PAGES = [
   {
     jsx: "src/site/pages/MarketingDownloadPage.jsx",
     path: "/download",
-    // Shown only after the release lookup, on Android or on iPhone, or after a download click.
+    // Shown only after the release lookup (Mac: notarized build found), on Android or on iPhone, or after a download click.
     later: [
-      "{label} available", "Latest release", "Download APK", "Download on the App Store",
+      "{label} available", "Latest release", "Download APK", "Download for Mac", "Apple Silicon and Intel", "Download on the App Store",
       "Your download should start now.", "Not starting?", "Direct link", "All releases on GitHub",
     ],
   },

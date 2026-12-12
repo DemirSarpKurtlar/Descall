@@ -30,6 +30,7 @@ import { BCEL_RU } from "./bcel.ru.js";
 import { SXP_RU } from "./sxp.ru.js";
 import { ADMN_RU } from "./admn.ru.js";
 import { TYA_RU } from "./tya.ru.js";
+import { MEDIA_SAFETY_RU } from "./mediaSafety.ru.js";
 import { DMS_RU } from "./dms.ru.js";
 import { DMSX_RU } from "./dmsx.ru.js";
 import { BHUNT_RU } from "./bhunt.ru.js";
@@ -119,6 +120,7 @@ export const nested = {
   "sxp": SXP_RU,
   "admn": ADMN_RU,
   "tya": TYA_RU,
+  "media": MEDIA_SAFETY_RU,
   "dms": DMS_RU,
   "dmsx": DMSX_RU,
   "bhunt": BHUNT_RU,
@@ -8051,6 +8053,9 @@ export const phrases = {
   "Not starting?": "Не началась?",
   "Direct link": "Прямая ссылка",
   "Download for Windows": "Скачать для Windows",
+  "Apple Silicon and Intel": "Apple Silicon и Intel",
+  "Download for Mac": "Скачать для Mac",
+  "macOS 14 or newer, Apple Silicon and Intel": "macOS 14 или новее, Apple Silicon и Intel",
   "Download for {name}": "Скачать для {name}",
   "Download on the App Store": "Загрузите в App Store",
   "Download started": "Загрузка началась",

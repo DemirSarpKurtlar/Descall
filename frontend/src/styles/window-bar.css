@@ -164,3 +164,16 @@ html.tauri-app .adm-titlebar .adm-wc[data-snap-state="press"],
 html.tauri-app .st3-page .st-tb .wc[data-snap-state="press"] { background: var(--wb-press); }
 html .adm-titlebar .adm-wc.is-x:hover,
 html .st3-page .st-tb .wc.x:hover { background: #c42b1c; color: #fff; }
+
+/* macOS (Tauri, docs/desktop/macos.md): the window keeps the native traffic lights, drawn
+   by AppKit over this bar (TitleBarStyle::Overlay, centred on the 40 px row by
+   descall_shell::macos::traffic_light_position). The page draws no window buttons there and
+   keeps their room free; the bar itself (material, height, drag region) is unchanged.
+   html.platform-<name> comes from the shell bridge (electronAPI.platform). */
+:root { --wb-traffic-lights-w: 78px; }
+html.platform-darwin :is(.titlebar .titlebar-controls, .pgl-bar .pgl-bar-controls, .adm-titlebar .adm-wc, .st3-page .st-tb .wc) {
+  display: none;
+}
+html.platform-darwin :is(.titlebar, .pgl-bar, .adm-titlebar, .st3-page .st-tb) {
+  padding-left: var(--wb-traffic-lights-w);
+}

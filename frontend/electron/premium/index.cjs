@@ -27,6 +27,7 @@ const { createStore } = require('./store.cjs');
 const { TIERS } = require('./featureTiers.cjs');
 const { checkTrustedSender } = require('../appTrust.cjs');
 const { readEncryptedFile, looksLikeJwt } = require('../tokenCrypto.cjs');
+const { isTokenHandle } = require('../tokenHandle.cjs');
 
 const FEATURE_DIR = path.join(__dirname, 'features');
 const DEFAULT_API = 'https://des-call.onrender.com';
@@ -294,8 +295,9 @@ const SETTINGS_KEY = /^[a-z][a-z0-9_]{1,40}$/;
 
 function registerCore() {
   registerChannel('core', 'premium:entitlements', (payload = {}) => {
-    // Signed out (no plan) or no token sent: forget the previous one.
-    rendererToken = payload.plan && typeof payload.token === 'string' && payload.token.length < 4096 ? payload.token : '';
+    // Signed out (no plan) or no token sent: forget the previous one. A token-isolation
+    // handle (tokenHandle.cjs) is not a token: main already holds that session's token file.
+    rendererToken = payload.plan && typeof payload.token === 'string' && payload.token.length < 4096 && !isTokenHandle(payload.token) ? payload.token : '';
     const snap = gate.setEntitlements(Array.isArray(payload.keys) ? payload.keys : [], payload.plan || null);
     return { ok: true, ...snap };
   });

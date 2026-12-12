@@ -65,6 +65,11 @@ regexes = [
   # (frontend/src/lib/passkeys/capacitorBridge.selftest.mjs, commit eebf24bd): a made-up
   # base64url authenticatorData string fed to a mocked plugin, not a key or credential.
   '''SZYN5YgOjGh0NBcPZHZgW4_krrmihjLHmVzzuoMdl2M''',
+  # Fake JWT-shaped test tokens in the desktop token isolation selftests
+  # (frontend/electron/tokenHandle.selftest.mjs and tokenBroker.selftest.mjs, commit 2315d45b):
+  # made-up subjects "u-1" / "u-2" with dummy signatures, never signed by any real key.
+  '''eyJhbGciOiJIUzI1NiJ9\.eyJzdWIiOiJ1LTEiLCJzaWQiOiJzLTEifQ\.c2lnbmF0dXJlLWJ5dGVz''',
+  '''eyJhbGciOiJIUzI1NiJ9\.eyJzdWIiOiJ1LTIiLCJzaWQiOiJzLTIifQ\.b3RoZXItc2lnbmF0dXJl''',
   # Translation keys, not secrets: fields named key / hintKey hold dotted i18n paths of the
   # app's own catalogs (e.g. "plus2.toast.giftReceived" in plus2/PlusHost.jsx, commit 14064ab8,
   # and "rg3.streaks.navHint" in UserPanel.jsx, commit d4c94321). Only whole values made of a

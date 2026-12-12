@@ -58,6 +58,13 @@ async function requireAuth(req, res, next) {
 
   const token = authHeader.slice(7);
 
+  // Desktop token isolation: a handle only reaches the server when the app's request hook did
+  // not run. A distinct code lets the app switch to raw tokens instead of signing out.
+  const desktopHandle = require("../lib/desktopTokenHandle");
+  if (desktopHandle.isDesktopHandle(token)) {
+    return res.status(401).json({ error: "Invalid token.", code: desktopHandle.UNRESOLVED_CODE });
+  }
+
   // Admin Token (dsk_admin_…): resolves to the owner account (lib/adminTokens/auth.js).
   if (token.startsWith("dsk_admin_")) {
     if (req.apiToken && req.user) return next(); // already resolved earlier in this chain

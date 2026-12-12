@@ -463,4 +463,11 @@ export const API_RU = {
   "Not available with an API token.": "Недоступно с API-токеном.",
   "This account can't be closed this way.": "Этот аккаунт нельзя закрыть таким способом.",
   "This account already has a way to sign in.": "У этого аккаунта уже есть способ входа.",
+  // Medya güvenliği (lib/mediaSafety, routes/adminMediaSafety.js)
+  "This file cannot be shared because it breaks the content rules.": "Этим файлом нельзя поделиться: он нарушает правила о контенте.",
+  "Media safety storage is not ready.": "Хранилище проверки файлов ещё не готово.",
+  "Only the owner can open this item.": "Открыть этот элемент может только владелец.",
+  "The file is no longer stored.": "Файл больше не хранится.",
+  "This item was already decided.": "По этому элементу уже принято решение.",
+  "Desktop session handle was not resolved.": "Не удалось подтвердить сеанс настольного приложения.",
 };

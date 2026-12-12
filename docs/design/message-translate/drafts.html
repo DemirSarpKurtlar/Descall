@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Mesaj çevirisi · 3 taslak</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI Variable",system-ui,sans-serif;color:#eef1fb;background:radial-gradient(900px 500px at 10% 0%,rgba(88,122,246,.22),transparent 60%),#07080f;min-height:100vh;padding:48px}
+h1{font-size:30px;font-weight:760;letter-spacing:-.01em}
+.sub{color:#a2aac2;margin:8px 0 32px;font-size:15px;max-width:980px;line-height:1.5}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+a{color:inherit;text-decoration:none;display:block;border-radius:20px;overflow:hidden;background:rgba(22,25,38,.82);border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 24px 50px -26px rgba(0,0,0,.9)}
+a:hover{border-color:rgba(88,122,246,.6)}
+img{display:block;width:100%;aspect-ratio:1480/1100;object-fit:cover;object-position:top left;border-bottom:1px solid rgba(255,255,255,.06)}
+.c{padding:18px 20px 20px}
+.c b{font-size:12px;letter-spacing:.14em;color:#7d97ff}
+.c h2{font-size:19px;margin-top:6px}
+.c p{font-size:13.5px;color:#a2aac2;margin-top:6px;line-height:1.5}
+.foot{margin-top:28px;font-size:13px;color:#8d96b4;line-height:1.6;max-width:980px}
+</style></head>
+<body>
+<h1>Mesaj çevirisi: tek tıkla kendi dilinde oku</h1>
+<div class="sub">DM, grup ve sunucu kanallarında başka dilde yazılmış bir mesajı uygulama dilinde (7 dil) okumak için üç taslak. Her taslakta masaüstü koyu, masaüstü açık ve iPhone; yükleniyor, hata, zaten senin dilinde olan mesaj, uzun mesaj ve korunan etiket / emoji / bağlantı durumları.</div>
+<div class="grid">
+<a href="draft-a.html"><img src="draft-a.png" alt=""><div class="c"><b>TASLAK A</b><h2>Yerinde çeviri</h2><p>Araç çubuğundaki Çevir düğmesi balonu yerinde Türkçeye çevirir; altında Topluluk çevirilerindeki dil işareti ve "Rusçadan çevrildi · Orijinali göster". En sessiz ve en az yer kaplayan.</p></div></a>
+<a href="draft-b.html"><img src="draft-b.png" alt=""><div class="c"><b>TASLAK B</b><h2>Altında çeviri kartı</h2><p>Başka dildeki her mesajın altında "EN · Çevir" etiketi; tıklayınca çeviri orijinalin altına mavi kenarlı bir kart olarak eklenir, ikisi birlikte okunur. En şeffaf olanı.</p></div></a>
+<a href="draft-c.html"><img src="draft-c.png" alt=""><div class="c"><b>TASLAK C</b><h2>Sohbet çevirisi</h2><p>Çeviri sohbet başına açılır: bir şerit sorar ya da kanal doğrudan Türkçe akar; adın yanındaki dil işaretinin üzerine gelince orijinal görünür. Çok dilli sunucular için en akıcı olanı.</p></div></a>
+</div>
+<div class="foot">Altyapı (sunucuda çeviri, mesaj + dil başına önbellek, hız sınırları, gizlilik notu) üç taslakta ortak: README.md.</div>
+</body></html>

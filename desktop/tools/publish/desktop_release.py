@@ -16,6 +16,9 @@ tools/release.py does). Keys: docs/desktop/anahtarlar.md.
       Exit 1 unless an installed / built app folder has every file in APP_FILES.
   desktop_release.py latest-json <out> --version 4.0.0 --url <installer url> --sig <installer.sig> [--notes ..]
       The static updater feed (https://v2.tauri.app/plugin/updater/#static-json-file).
+  desktop_release.py latest-json-add <latest.json> --platform darwin-aarch64 --platform darwin-x86_64 --url <app.tar.gz url> --sig <app.tar.gz.sig>
+      Adds the macOS entries (one universal .app.tar.gz for both) to the feed the Windows job
+      wrote. Only for a signed and notarized Mac build (docs/desktop/macos.md).
 """
 import argparse
 import base64
@@ -153,6 +156,31 @@ def latest_json(version, url, sig_file, notes, pub_date=None):
     return {"version": version, "notes": notes, "pub_date": pub_date, "platforms": {"windows-x86_64-nsis": entry, "windows-x86_64": entry}}
 
 
+# Platform keys a feed may carry besides Windows (tauri-plugin-updater: "<os>-<arch>").
+MAC_PLATFORMS = ("darwin-aarch64", "darwin-x86_64")
+
+
+def add_platforms(doc, platforms, url, sig_file):
+    """latest.json + the Mac entries. Same release, https, a non-empty signature, known keys."""
+    if not isinstance(doc, dict) or not isinstance(doc.get("platforms"), dict):
+        raise ValueError("not a latest.json (no platforms)")
+    if not url.startswith("https://"):
+        raise ValueError("updater url must be https")
+    version = str(doc.get("version", ""))
+    if f"/desktop-v{version}/" not in url:
+        raise ValueError(f"the Mac bundle must be an asset of desktop-v{version}")
+    sig = open(sig_file, encoding="utf-8").read().strip()
+    if not sig:
+        raise ValueError("empty signature")
+    if not platforms:
+        raise ValueError("no platform given")
+    for p in platforms:
+        if p not in MAC_PLATFORMS:
+            raise ValueError(f"unknown platform {p}")
+        doc["platforms"][p] = {"signature": sig, "url": url}
+    return doc
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -162,6 +190,8 @@ def main(argv=None):
     c = sub.add_parser("check-app-dir"); c.add_argument("folder")
     l = sub.add_parser("latest-json"); l.add_argument("out"); l.add_argument("--version", required=True)
     l.add_argument("--url", required=True); l.add_argument("--sig", required=True); l.add_argument("--notes", default="")
+    m = sub.add_parser("latest-json-add"); m.add_argument("file"); m.add_argument("--platform", action="append", required=True)
+    m.add_argument("--url", required=True); m.add_argument("--sig", required=True)
     a = ap.parse_args(argv)
     if a.cmd == "key-status":
         try:
@@ -202,6 +232,17 @@ def main(argv=None):
     if a.cmd == "latest-json":
         with open(a.out, "w", encoding="utf-8") as f:
             json.dump(latest_json(a.version, a.url, a.sig, a.notes), f, ensure_ascii=False, indent=2)
+        return 0
+    if a.cmd == "latest-json-add":
+        try:
+            with open(a.file, encoding="utf-8") as f:
+                doc = add_platforms(json.load(f), a.platform, a.url, a.sig)
+        except (OSError, ValueError) as e:
+            print(f"latest-json-add refused: {e}", file=sys.stderr)
+            return 1
+        with open(a.file, "w", encoding="utf-8") as f:
+            json.dump(doc, f, ensure_ascii=False, indent=2)
+        print(f"ok: {', '.join(a.platform)} added to {a.file}")
         return 0
     return 2
 

@@ -1193,4 +1193,11 @@ export const API_TR = {
   "Not available with an API token.": "API token ile kullanılamaz.",
   "This account can't be closed this way.": "Bu hesap bu şekilde kapatılamaz.",
   "This account already has a way to sign in.": "Bu hesabın zaten bir giriş yolu var.",
+  // Medya güvenliği (lib/mediaSafety, routes/adminMediaSafety.js)
+  "This file cannot be shared because it breaks the content rules.": "Bu dosya içerik kurallarına uymadığı için paylaşılamaz.",
+  "Media safety storage is not ready.": "Medya güvenliği kayıtları henüz hazır değil.",
+  "Only the owner can open this item.": "Bu öğeyi yalnızca sahip açabilir.",
+  "The file is no longer stored.": "Dosya artık saklanmıyor.",
+  "This item was already decided.": "Bu öğe için zaten karar verildi.",
+  "Desktop session handle was not resolved.": "Masaüstü oturumu doğrulanamadı.",
 };

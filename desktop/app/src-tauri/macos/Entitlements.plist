@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Hardened runtime entitlements of Descall.app (docs/desktop/macos.md). Not sandboxed (Developer
+     ID, outside the Mac App Store), so no app-sandbox key. -->
+<plist version="1.0">
+<dict>
+	<!-- Voice and video calls: microphone and camera through WKWebView getUserMedia. -->
+	<key>com.apple.security.device.audio-input</key>
+	<true/>
+	<key>com.apple.security.device.camera</key>
+	<true/>
+	<!-- WebAssembly (noise suppression worklets, the page's 'wasm-unsafe-eval'): JavaScriptCore JIT
+	     runs inside WebKit's own processes, which carry their own entitlements; the app process
+	     needs none of allow-jit / allow-unsigned-executable-memory. -->
+</dict>
+</plist>

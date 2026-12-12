@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Mesaj çevirisi · Taslak C · Sohbet çevirisi</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--brand:#587AF6;--brand-rgb:88,122,246;--brand2:#7d97ff;--mut:#a2aac2;--dim:#6f7792;--warn:#f0b44c;--bad:#f0606e;--ok:#3ecf8e;
+  --own:linear-gradient(160deg,color-mix(in srgb,#587AF6 78%,#0c1640),color-mix(in srgb,#587AF6 66%,#0c1640));
+  font-family:Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{background:#07080f;color:#eef1fb}
+.page{width:1480px;padding:44px 50px 64px;background:
+  radial-gradient(900px 620px at 6% 0%,rgba(88,122,246,.20),transparent 60%),
+  radial-gradient(900px 700px at 96% 30%,rgba(122,88,245,.13),transparent 60%),
+  radial-gradient(900px 700px at 0% 85%,rgba(88,122,246,.10),transparent 60%),#07080f}
+.ph-h{display:flex;align-items:baseline;gap:14px}
+.ph-h b{font-size:13px;letter-spacing:.14em;color:var(--brand2);font-weight:700}
+.ph-h h1{font-size:28px;font-weight:740;letter-spacing:-.015em}
+.ph-sub{color:var(--mut);font-size:14px;line-height:1.55;max-width:1180px;margin-top:8px}
+.sec{font-size:12px;color:#8d96b4;margin:34px 0 12px 4px;letter-spacing:.08em;text-transform:uppercase;font-weight:700}
+.row{display:flex;gap:28px;align-items:flex-start}
+.col{display:flex;flex-direction:column;gap:22px;flex:none}
+.ic{flex:none;width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:inline-block;vertical-align:middle}
+.ic.f{fill:currentColor;stroke:none}
+.ic.xs{width:12px;height:12px;stroke-width:2.1}.ic.s{width:15px;height:15px}.ic.l{width:22px;height:22px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin{animation:spin .9s linear infinite;transform-origin:center}
+
+/* ---------- themes ---------- */
+.t-dark{--ink:#F2F3F5;--ink2:rgba(235,238,255,.66);--ink3:rgba(235,238,255,.44);--hair:rgba(255,255,255,.09);--hair2:rgba(255,255,255,.15);
+  --in-bub:linear-gradient(180deg,rgba(50,56,74,.94),rgba(40,44,58,.94));--in-ink:#F2F3F5;--edge:rgba(88,122,246,.22);
+  --sheen:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -1px 0 rgba(0,0,0,.14);--lift:0 4px 14px rgba(88,122,246,.16);
+  --hi:#A3B6FF;--mn-bg:rgba(88,122,246,.18);--glass:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.04)),rgba(24,26,40,.78);
+  --glass-edge:rgba(255,255,255,.13);--menu:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.03)),rgba(24,26,40,.96);
+  --chip:rgba(255,255,255,.07);--mark-ink:#b9c6ff;--mark-bd:rgba(88,122,245,.42);--mark-bg:rgba(88,122,245,.14);
+  --skel:rgba(255,255,255,.10);--skel2:rgba(255,255,255,.20);--warn-ink:#f6c46a;--warn-bg:rgba(240,180,76,.10);--warn-bd:rgba(240,180,76,.30);
+  --surf:radial-gradient(520px 300px at 18% 0%,rgba(88,122,246,.17),transparent 70%),radial-gradient(460px 320px at 100% 100%,rgba(122,88,245,.13),transparent 70%),#10121d;
+  color:var(--ink)}
+.t-light{--ink:#2E3338;--ink2:#5d6580;--ink3:#8b92a8;--hair:rgba(30,40,80,.10);--hair2:rgba(30,40,80,.16);
+  --in-bub:linear-gradient(180deg,rgba(255,255,255,.96),rgba(244,247,255,.96));--in-ink:#2E3338;--edge:rgba(88,122,246,.20);
+  --sheen:inset 0 1px 0 rgba(255,255,255,.9);--lift:0 4px 14px rgba(88,122,246,.14);
+  --hi:#006CE7;--mn-bg:rgba(88,122,246,.13);--glass:linear-gradient(180deg,rgba(255,255,255,.86),rgba(255,255,255,.70));
+  --glass-edge:rgba(255,255,255,.9);--menu:rgba(255,255,255,.97);
+  --chip:rgba(30,40,80,.06);--mark-ink:#2440B8;--mark-bd:rgba(36,64,184,.36);--mark-bg:rgba(88,122,245,.12);
+  --skel:rgba(30,40,90,.09);--skel2:rgba(30,40,90,.17);--warn-ink:#9a5b00;--warn-bg:rgba(240,160,40,.12);--warn-bd:rgba(200,130,20,.32);
+  --surf:radial-gradient(520px 300px at 18% 0%,rgba(88,122,246,.16),transparent 70%),radial-gradient(460px 320px at 100% 100%,rgba(150,120,255,.14),transparent 70%),#e9edf8;
+  color:var(--ink)}
+
+/* ---------- frames ---------- */
+.fl{font-size:11.5px;color:#8d96b4;margin:0 0 8px 4px;display:flex;gap:8px;align-items:center;font-weight:600;letter-spacing:.02em}
+.fl i{font-style:normal;color:#5f6784;font-weight:500}
+.desk{width:920px;border-radius:18px;position:relative;overflow:hidden;flex:none;background:var(--surf);border:1px solid var(--hair);
+  box-shadow:0 30px 70px -32px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.05)}
+.t-light.desk{border-color:rgba(255,255,255,.6)}
+.d-bar{height:36px;display:flex;align-items:center;padding:0 14px;gap:8px;font-size:12px;font-weight:600;color:var(--ink3);
+  background:var(--glass);border-bottom:1px solid var(--hair)}
+.d-bar .logo{width:16px;height:16px;border-radius:5px;background:linear-gradient(145deg,#7d97ff,#4e6ff2)}
+.d-bar .sp{flex:1}
+.d-bar .w{width:10px;height:1.5px;background:var(--ink3);margin-left:14px}
+.d-head{position:absolute;left:16px;right:16px;top:48px;display:flex;gap:8px;z-index:6}
+.pill{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px 0 8px;border-radius:999px;background:var(--glass);
+  border:1px solid var(--glass-edge);box-shadow:0 10px 26px -16px rgba(0,0,0,.6);font-size:13.5px;font-weight:650;color:var(--ink);backdrop-filter:blur(18px)}
+.pill .sub{color:var(--ink3);font-weight:500;font-size:12.5px}
+.pill .hx{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--chip);color:var(--ink2)}
+.pill.sp{margin-left:auto}
+.d-list{padding:100px 26px 96px;display:flex;flex-direction:column;justify-content:flex-end;gap:14px;overflow:hidden}
+.d-comp{position:absolute;left:18px;right:18px;bottom:16px;display:flex;gap:10px;align-items:center;z-index:6}
+.plus{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--ink);background:var(--glass);border:1px solid var(--glass-edge);
+  box-shadow:0 10px 24px -14px rgba(0,0,0,.6)}
+.field{flex:1;height:52px;border-radius:26px;display:flex;align-items:center;gap:8px;padding:0 6px 0 18px;background:var(--glass);border:1px solid var(--glass-edge);
+  box-shadow:0 14px 34px -18px rgba(0,0,0,.6);color:var(--ink3);font-size:14.5px}
+.field .t{flex:1}
+.send{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--ink3);background:var(--chip)}
+
+/* ---------- messages ---------- */
+.m{display:flex;gap:11px;align-items:flex-start;position:relative}
+.m.own{flex-direction:row-reverse}
+.m .mc{display:flex;flex-direction:column;gap:4px;min-width:0;align-items:flex-start}
+.m.own .mc{align-items:flex-end}
+.mh{display:flex;gap:8px;align-items:baseline;font-size:13.5px;font-weight:700;color:var(--ink);padding-left:2px}
+.mh .tm{font-size:11.5px;color:var(--ink3);font-weight:500}
+.av{--h:220;--s:36px;width:var(--s);height:var(--s);border-radius:50%;flex:none;display:inline-grid;place-items:center;
+  font-size:calc(var(--s)*.36);font-weight:700;color:#fff;background:linear-gradient(145deg,hsl(var(--h) 70% 62%),hsl(calc(var(--h) + 28) 62% 42%));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.b{max-width:560px;padding:8px 13px 8px;border-radius:6px 18px 18px 18px;font-size:14.5px;line-height:1.45;background:var(--in-bub);color:var(--in-ink);
+  border:.5px solid var(--edge);box-shadow:var(--sheen),var(--lift);position:relative}
+.own .b{border-radius:18px 6px 18px 18px;background:var(--own);color:#fff;border-color:rgba(255,255,255,.16);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.24),inset 0 -1px 0 rgba(0,0,0,.14),var(--lift)}
+.b .ft{display:flex;justify-content:flex-end;gap:5px;align-items:center;font-size:11px;color:var(--ink3);margin-top:2px}
+.own .b .ft{color:rgba(255,255,255,.86)}
+.mn{display:inline-flex;align-items:center;gap:1px;padding:0 5px;border-radius:5px;background:var(--mn-bg);color:var(--hi);font-weight:600}
+.own .mn{background:rgba(255,255,255,.2);color:#fff}
+.ln{color:var(--hi);text-decoration:underline;text-underline-offset:2px;text-decoration-thickness:1px}
+.own .ln{color:#fff}
+.se{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;vertical-align:-5px;margin:0 1px;color:#fff;font-size:9px;font-weight:800;letter-spacing:-.02em;
+  background:linear-gradient(145deg,#ffb547,#ff6a3d);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.se.k{background:linear-gradient(145deg,#8ad6ff,#5b7bff)}
+.se svg{width:16px;height:16px}
+.code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;padding:1px 5px;border-radius:5px;background:var(--chip);border:1px solid var(--hair)}
+
+/* sl10n pattern (components/servers/l10n): marker + toggle */
+.mk{display:inline-flex;align-items:center;gap:3px;height:17px;padding:0 6px 0 5px;border-radius:999px;border:1px solid var(--mark-bd);background:var(--mark-bg);
+  color:var(--mark-ink);font-size:10.5px;font-weight:700;letter-spacing:.04em;line-height:1;white-space:nowrap;flex:none}
+.mk.sub{background:transparent}
+.own .mk{color:#fff;border-color:rgba(255,255,255,.4);background:rgba(255,255,255,.14)}
+.tg-l{color:var(--hi);font-weight:650;cursor:pointer}
+.own .tg-l{color:#fff;text-decoration:underline;text-underline-offset:2px}
+.trl{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:11.8px;color:var(--ink2);flex-wrap:wrap}
+.trl .dt{opacity:.55}
+.own .trl{color:rgba(255,255,255,.86)}
+.trl.warn{color:var(--warn-ink)}
+.trl.warn .ic{color:var(--warn-ink)}
+
+/* skeleton / shimmer */
+.sk{display:block;height:10px;border-radius:6px;margin:7px 0;background:linear-gradient(90deg,var(--skel) 0%,var(--skel2) 40%,var(--skel) 80%);background-size:300% 100%}
+@keyframes shim{from{background-position:100% 0}to{background-position:-100% 0}}
+.sk{animation:shim 1.4s ease-in-out infinite}
+.fade{opacity:.5}
+
+/* hover toolbar */
+.tb{position:absolute;right:14px;top:-17px;display:flex;align-items:center;gap:2px;height:36px;padding:0 4px;border-radius:999px;z-index:5;
+  background:var(--menu);border:1px solid var(--glass-edge);box-shadow:0 12px 30px -12px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08);backdrop-filter:blur(20px)}
+.tb .bt{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:var(--ink2)}
+.tb .bt.on{color:#fff;background:linear-gradient(180deg,#6b89ff,#4f6ff0);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 16px -6px rgba(88,122,246,.9)}
+.tb .sep{width:1px;height:18px;background:var(--hair2);margin:0 3px}
+.tip{position:absolute;white-space:nowrap;font-size:12px;font-weight:650;padding:6px 10px;border-radius:9px;color:#fff;background:#171a28;
+  box-shadow:0 10px 24px -10px rgba(0,0,0,.7);border:1px solid rgba(255,255,255,.1);z-index:7}
+.tip small{display:block;font-weight:500;color:#a8b0c8;font-size:11px;margin-top:1px}
+
+/* context menu (desktop) */
+.cm{position:absolute;width:236px;padding:6px;border-radius:14px;background:var(--menu);border:1px solid var(--glass-edge);z-index:8;
+  box-shadow:0 26px 60px -20px rgba(0,0,0,.6),0 2px 8px rgba(0,0,0,.12);backdrop-filter:blur(24px)}
+.cm .it{display:flex;align-items:center;gap:10px;height:34px;padding:0 10px;border-radius:9px;font-size:13.5px;color:var(--ink);font-weight:550}
+.cm .it .ic{color:var(--ink2)}
+.cm .it .r{margin-left:auto;font-size:11.5px;color:var(--ink3);font-weight:500}
+.cm .it.hl{background:linear-gradient(180deg,#6b89ff,#4f6ff0);color:#fff}
+.cm .it.hl .ic,.cm .it.hl .r{color:rgba(255,255,255,.9)}
+.cm .it.red{color:#e5484d}.cm .it.red .ic{color:#e5484d}
+.cm .dv{height:1px;background:var(--hair);margin:5px 6px}
+
+/* annotation pins */
+.pin{position:absolute;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11.5px;font-weight:800;color:#fff;z-index:9;
+  background:#ff8a3d;box-shadow:0 0 0 3px rgba(255,138,61,.25),0 6px 14px -4px rgba(0,0,0,.6)}
+.legend{width:920px;display:grid;grid-template-columns:repeat(2,1fr);gap:8px 22px;margin-top:12px;font-size:12.5px;color:var(--mut);line-height:1.45}
+.legend div{display:flex;gap:9px}
+.legend b{color:#dfe4f3}
+.legend .n{flex:none;width:19px;height:19px;border-radius:50%;display:grid;place-items:center;background:#ff8a3d;color:#fff;font-size:10.5px;font-weight:800;margin-top:1px}
+
+/* state cards */
+.card{border-radius:16px;padding:14px 16px 16px;background:var(--surf);border:1px solid var(--hair);box-shadow:0 20px 50px -30px rgba(0,0,0,.8);position:relative}
+.card h3{font-size:12px;letter-spacing:.06em;color:var(--ink3);font-weight:700;margin-bottom:12px;text-transform:uppercase;display:flex;gap:8px;align-items:center}
+.card h3 .mk{text-transform:none;letter-spacing:.02em}
+.card .cap{font-size:12px;color:var(--ink2);margin-top:10px;line-height:1.5}
+.note{border-radius:16px;padding:16px 18px;background:rgba(22,25,38,.72);border:1px solid rgba(255,255,255,.08);font-size:13px;line-height:1.55;color:#c3c9dc}
+.note h4{font-size:13px;color:#eef1fb;margin-bottom:8px;display:flex;gap:8px;align-items:center}
+.note ul{padding-left:18px}.note li{margin:4px 0}
+.note b{color:#eef1fb}
+
+/* ---------- iPhone ---------- */
+.phone{width:390px;height:780px;border-radius:54px;position:relative;overflow:hidden;flex:none;background:var(--surf);
+  border:1px solid rgba(255,255,255,.12);box-shadow:0 0 0 7px #1a1c24,0 0 0 8px rgba(255,255,255,.08),0 40px 80px -30px rgba(0,0,0,.9)}
+.p-stat{position:absolute;left:0;right:0;top:0;height:54px;display:flex;align-items:center;justify-content:space-between;padding:6px 34px 0 42px;
+  font-size:15.5px;font-weight:650;color:var(--ink);z-index:12}
+.p-stat .r{display:flex;gap:6px;align-items:center}
+.p-stat .bat{width:25px;height:12px;border-radius:4px;border:1.5px solid currentColor;opacity:.9;position:relative}
+.p-stat .bat::after{content:"";position:absolute;left:1.5px;top:1.5px;bottom:1.5px;width:15px;border-radius:1.5px;background:currentColor}
+.p-isl{position:absolute;left:50%;top:11px;width:124px;height:36px;margin-left:-62px;border-radius:20px;background:#000;z-index:13}
+.p-head{position:absolute;left:12px;right:12px;top:58px;display:flex;align-items:center;gap:8px;z-index:6}
+.p-head .cb{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--glass);border:1px solid var(--glass-edge);color:var(--ink);
+  box-shadow:0 10px 24px -14px rgba(0,0,0,.6);backdrop-filter:blur(18px)}
+.p-head .cap2{flex:1;height:44px;border-radius:22px;display:flex;align-items:center;gap:9px;padding:0 14px 0 6px;background:var(--glass);border:1px solid var(--glass-edge);
+  box-shadow:0 10px 24px -14px rgba(0,0,0,.6);backdrop-filter:blur(18px);min-width:0}
+.p-head .nm{font-size:15px;font-weight:700;line-height:1.1}
+.p-head .st{font-size:11.5px;color:var(--ink3);font-weight:500}
+.p-list{position:absolute;left:0;right:0;top:112px;bottom:96px;padding:0 12px;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 34px)}
+.p-list .b{max-width:300px;font-size:15px;padding:8px 12px}
+.p-list .m{gap:0}
+.p-comp{position:absolute;left:10px;right:10px;bottom:34px;display:flex;gap:8px;align-items:center;z-index:6}
+.p-comp .plus{width:42px;height:42px}
+.p-comp .field{height:44px;border-radius:22px;padding:0 5px 0 15px;font-size:15px}
+.p-comp .send{width:34px;height:34px}
+.home{position:absolute;left:50%;bottom:9px;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:var(--ink);opacity:.7;z-index:14}
+.dayd{align-self:center;font-size:11.5px;color:var(--ink3);font-weight:600;padding:3px 10px;border-radius:999px;background:var(--chip)}
+
+/* iPhone long press */
+.scrim{position:absolute;inset:0;background:rgba(6,7,14,.58);backdrop-filter:blur(18px) saturate(140%);z-index:20}
+.lift{position:absolute;z-index:21}
+.lift .b{max-width:300px;font-size:15px;padding:8px 12px}
+.rbar{position:absolute;z-index:21;display:flex;gap:4px;padding:6px;border-radius:999px;background:var(--menu);border:1px solid var(--glass-edge);
+  box-shadow:0 20px 40px -18px rgba(0,0,0,.7)}
+.rbar span{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--chip)}
+.rbar span .ic{width:22px;height:22px}
+.gm{position:absolute;z-index:21;width:250px;border-radius:18px;overflow:hidden;background:var(--menu);border:1px solid var(--glass-edge);
+  box-shadow:0 26px 60px -20px rgba(0,0,0,.75)}
+.gm .it{display:flex;align-items:center;justify-content:space-between;height:46px;padding:0 16px;font-size:16px;color:var(--ink);border-top:.5px solid var(--hair)}
+.gm .it:first-child{border-top:0}
+.gm .it .ic{width:20px;height:20px;color:var(--ink)}
+.gm .it.hl{background:rgba(88,122,246,.22)}
+.gm .it.hl .ic{color:var(--hi)}
+.gm .it small{display:block;font-size:12px;color:var(--ink3);margin-top:1px}
+.gm .it.red,.gm .it.red .ic{color:#ff5a5f}
+.gm .gap{height:7px;background:rgba(0,0,0,.18)}
+
+/* settings */
+.set{border-radius:18px;padding:18px;background:var(--surf);border:1px solid var(--hair);box-shadow:0 24px 60px -30px rgba(0,0,0,.85)}
+.set .crumb{font-size:11.5px;color:var(--ink3);font-weight:600;display:flex;gap:6px;align-items:center}
+.set h2{font-size:19px;font-weight:740;margin:6px 0 14px;color:var(--ink)}
+.grp{border-radius:14px;background:var(--glass);border:1px solid var(--glass-edge);overflow:hidden}
+.grp .r{display:flex;gap:12px;align-items:center;padding:12px 14px;border-top:1px solid var(--hair)}
+.grp .r:first-child{border-top:0}
+.grp .r .tx{flex:1;min-width:0}
+.grp .r .tx b{display:block;font-size:14px;color:var(--ink);font-weight:650}
+.grp .r .tx span{display:block;font-size:12px;color:var(--ink2);margin-top:2px;line-height:1.45}
+.sw{width:42px;height:25px;border-radius:999px;background:var(--skel2);position:relative;flex:none}
+.sw::after{content:"";position:absolute;left:3px;top:3px;width:19px;height:19px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.3)}
+.sw.on{background:linear-gradient(180deg,#6b89ff,#4f6ff0)}
+.sw.on::after{left:20px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chp{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border-radius:999px;font-size:12.5px;font-weight:600;background:var(--chip);border:1px solid var(--hair2);color:var(--ink)}
+.chp.add{color:var(--hi);border-style:dashed}
+.priv{display:flex;gap:10px;margin-top:12px;padding:11px 12px;border-radius:12px;font-size:12px;line-height:1.5;color:var(--ink2);background:rgba(88,122,246,.08);border:1px solid rgba(88,122,246,.2)}
+.priv .ic{color:var(--hi);margin-top:1px}
+.seg{display:flex;padding:3px;border-radius:11px;background:var(--chip);border:1px solid var(--hair);gap:2px}
+.seg span{flex:1;text-align:center;font-size:12.5px;font-weight:650;height:30px;display:grid;place-items:center;border-radius:8px;color:var(--ink2)}
+.seg span.on{background:linear-gradient(180deg,#6b89ff,#4f6ff0);color:#fff;box-shadow:0 4px 12px -6px rgba(88,122,246,.9)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;font-size:12.5px;font-weight:650;color:#fff;white-space:nowrap;
+  background:linear-gradient(180deg,#6b89ff,#4f6ff0);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 6px 16px -8px rgba(88,122,246,.8)}
+.btn.gh{background:var(--chip);color:var(--ink);border:1px solid var(--hair2);box-shadow:none}
+.btn.sm{height:26px;padding:0 10px;font-size:12px}
+.xb{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:var(--ink3)}
+
+.tpill{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 12px 0 10px;border-radius:999px;font-size:13px;font-weight:650;color:#fff;
+  background:linear-gradient(180deg,rgba(107,137,255,.92),rgba(79,111,240,.92));border:1px solid rgba(255,255,255,.18);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 10px 26px -12px rgba(88,122,246,.9)}
+.tpill .sb{font-weight:500;opacity:.82}
+.wpill{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 6px 0 12px;border-radius:999px;font-size:12.5px;font-weight:650;color:var(--warn-ink);
+  background:var(--glass);border:1px solid var(--warn-bd);backdrop-filter:blur(18px)}
+.wpill .btn{height:26px}
+.bn{position:absolute;left:16px;right:16px;top:96px;z-index:6;display:flex;align-items:center;gap:12px;padding:10px 10px 10px 12px;border-radius:16px;
+  background:var(--menu);border:1px solid var(--glass-edge);box-shadow:0 18px 40px -20px rgba(0,0,0,.6);backdrop-filter:blur(22px)}
+.bn .tile{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;flex:none;color:#fff;background:linear-gradient(160deg,#6b89ff,#4f6ff0);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.bn .tx{flex:1;min-width:0}
+.bn .tx b{display:block;font-size:13.5px;color:var(--ink)}
+.bn .tx span{display:block;font-size:12px;color:var(--ink2);margin-top:1px}
+.mh .mk{align-self:center}
+.mk.load{color:var(--ink2);border-color:var(--hair2);background:var(--chip)}
+.mk.warn{color:var(--warn-ink);border-color:var(--warn-bd);background:var(--warn-bg)}
+.pop{position:absolute;z-index:8;width:330px;padding:12px 14px 12px;border-radius:14px;background:var(--menu);border:1px solid var(--glass-edge);
+  box-shadow:0 26px 60px -20px rgba(0,0,0,.7);backdrop-filter:blur(24px);font-size:13.5px;line-height:1.45;color:var(--ink)}
+.pop .ph{display:flex;align-items:center;gap:7px;font-size:11.5px;font-weight:700;color:var(--ink3);letter-spacing:.05em;text-transform:uppercase;margin-bottom:6px}
+.pop .ft2{display:flex;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--hair)}
+.shm{background:linear-gradient(90deg,var(--ink3) 0%,var(--ink) 35%,var(--ink3) 70%);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:shim 1.6s ease-in-out infinite}
+.shm .ln{-webkit-text-fill-color:currentColor}
+.dd{position:absolute;z-index:8;width:300px;padding:6px;border-radius:14px;background:var(--menu);border:1px solid var(--glass-edge);box-shadow:0 26px 60px -20px rgba(0,0,0,.7)}
+.dd .hd{font-size:11px;font-weight:700;color:var(--ink3);letter-spacing:.06em;text-transform:uppercase;padding:8px 10px 4px}
+.dd .op{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:9px;font-size:13.5px;color:var(--ink);font-weight:600}
+.dd .op small{display:block;font-size:11.5px;color:var(--ink2);font-weight:500;margin-top:1px}
+.dd .op .rd{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--ink3);flex:none;margin-top:2px;position:relative}
+.dd .op.on{background:rgba(88,122,246,.16)}
+.dd .op.on .rd{border-color:#6b89ff}
+.dd .op.on .rd::after{content:"";position:absolute;inset:3px;border-radius:50%;background:#6b89ff}
+.dd .dv{height:1px;background:var(--hair);margin:5px 6px}
+.dd .ln2{display:flex;align-items:center;gap:10px;padding:8px 10px;font-size:13px;color:var(--ink);font-weight:550}
+.dd .ln2 .r{margin-left:auto;color:var(--ink3);font-size:12px}
+.pbn{position:absolute;left:12px;right:12px;top:112px;z-index:6;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 10px;border-radius:18px;
+  background:var(--menu);border:1px solid var(--glass-edge);box-shadow:0 16px 36px -18px rgba(0,0,0,.7)}
+.pbn .tile{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:none;color:#fff;background:linear-gradient(160deg,#6b89ff,#4f6ff0)}
+.pbn .tx{flex:1;font-size:13px;color:var(--ink);font-weight:650;line-height:1.25}
+.pbn .tx span{display:block;font-weight:500;font-size:11.5px;color:var(--ink2)}
+.pbn .btn{height:32px}
+.pin.il{position:relative;left:auto;top:auto;display:inline-grid;margin-left:2px;align-self:center}
+.pmk{display:flex;gap:6px;align-items:center;margin:-2px 0 0 4px;font-size:11.5px;color:var(--ink3)}
+</style></head>
+<body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-tr" viewBox="0 0 24 24"><path d="M4 5h9M8.5 3v2M6 5c.6 3.4 2.6 6 5.5 7.5M11 5c-.7 3.6-3 6.6-6.5 8"/><path d="M13 21l4-9 4 9M14.4 18h5.2"/></symbol>
+<symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1.8 2 5.2 2 7 0"/><circle cx="9" cy="10" r=".6" fill="currentColor"/><circle cx="15" cy="10" r=".6" fill="currentColor"/></symbol>
+<symbol id="i-reply" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v4"/></symbol>
+<symbol id="i-fwd" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0-6 6v4"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M14.5 3.5 20.5 9.5l-3 1-3.8 3.8-.7 4.7-8-8 4.7-.7 3.8-3.8z"/><path d="M8.5 15.5 3.5 20.5"/></symbol>
+<symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></symbol>
+<symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.5" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h12l-2.5 4.5L17 13H5"/></symbol>
+<symbol id="i-retry" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4v5h5"/></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5"/><circle cx="12" cy="16.3" r=".9" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5 10 17.5 19 7"/></symbol>
+<symbol id="i-caret" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3z"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 13.5a7.7 7.7 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.6 7.6 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.7 7.7 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.6 7.6 0 0 0 2.6-1.5l2.4 1 2-3.4z"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7.5 3v6c0 4.6-3.1 7.6-7.5 9-4.4-1.4-7.5-4.4-7.5-9V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol>
+<symbol id="i-hash" viewBox="0 0 24 24"><path d="M5 9h15M4 15h15M10 3 8 21M16 3l-2 18"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+<symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M15.5 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c1.8.8 3 2.6 3.5 5.2"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/></symbol>
+<symbol id="i-thumb" viewBox="0 0 24 24"><path d="M7.5 11v9h-3.5v-9z"/><path d="M7.5 11 11.5 3a2.5 2.5 0 0 1 2.5 2.5V9h5a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 17.8 20H7.5"/></symbol>
+<symbol id="i-fire" viewBox="0 0 24 24"><path d="M12 21c-4 0-6.5-2.6-6.5-6.2 0-4 3.4-6.1 4.2-10.3 2.4 1.5 4.1 4 4.1 6.2 1-1 1.6-2.1 1.6-3.2 2.1 1.6 3.1 4.1 3.1 7.3 0 3.6-2.5 6.2-6.5 6.2z"/></symbol>
+<symbol id="i-clap" viewBox="0 0 24 24"><path d="M8 12 5.3 9.3a1.6 1.6 0 0 1 2.3-2.3L12 11.4"/><path d="M9.8 8.2 8.4 6.8A1.6 1.6 0 0 1 10.7 4.5l5.6 5.6.3-2.7a1.5 1.5 0 0 1 3 .2l-.4 5.3a7 7 0 0 1-11.9 4.6L5.6 15.8"/><path d="M17 3.5 18 2M20 6l1.5-1"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.7" r=".9" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/></symbol>
+<symbol id="i-spin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" stroke-opacity=".25"/><path d="M20 12a8 8 0 0 0-8-8"/></symbol>
+<symbol id="i-text" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></symbol>
+<symbol id="i-cat" viewBox="0 0 24 24"><path d="M5 19c0-5 1-9 1-13l4 3h4l4-3c0 4 1 8 1 13z" fill="#fff" stroke="none"/><circle cx="10" cy="13" r="1.1" fill="#5b7bff"/><circle cx="14" cy="13" r="1.1" fill="#5b7bff"/></symbol>
+</defs></svg>
+<div class="page">
+<div class="ph-h"><b>TASLAK C</b><h1>Sohbet çevirisi</h1></div>
+<div class="ph-sub">Çeviri mesaj başına değil <b>sohbet başına</b> açılır: Sorduğumda modunda başka dil görünce ince bir şerit sorar, Her zaman modunda kanal doğrudan Türkçe akar. Çevrilen mesajın adının yanında küçük dil işareti, üzerine gelince orijinal. Çok dilli sunucular için en akıcı taslak.</div>
+
+<div class="sec">Masaüstü · koyu · sunucu kanalı, çeviri açık</div>
+<div class="row"><div><div class="fl">#genel-sohbet <i>· kanal Türkçe akıyor, orijinal işaretin üzerinde</i></div><div class="desk t-dark" style="height:760px">
+<div class="d-bar"><span class="logo"></span>Descall<span class="sp"></span>Descall Topluluk<span class="sp"></span><svg class="ic s" style="color:var(--ink3)"><path d="M5 12h14"/></svg><svg class="ic s" style="color:var(--ink3);margin-left:10px"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg><svg class="ic s" style="color:var(--ink3);margin-left:10px"><use href="#i-x"/></svg></div>
+<div class="d-head"><span class="pill"><span class="hx"><svg class="ic s"><use href="#i-hash"/></svg></span>genel-sohbet<span class="sub">Descall Topluluk</span></span>
+  <span class="tpill" style="margin-left:auto;position:relative"><svg class="ic s"><use href="#i-tr"/></svg>Çeviri açık<span class="sb">· Türkçe</span><svg class="ic xs"><use href="#i-caret"/></svg><span class="pin" style="right:-8px;top:-10px">1</span></span>
+  <span class="pill"><span class="hx"><svg class="ic s"><use href="#i-users"/></svg></span>128</span></div>
+<div class="d-list" style="height:724px">
+  <div class="m" style=""><span class="av" style="--h:150;--s:36px">M</span><div class="mc"><div class="mh">Mert<span class="tm">20:58</span><span class="tm"></span></div><div class="b" style="">Akşam kim var? Ben 21:00 gibi girerim.</div></div><span class="pin" style="left:344px;top:30px">5</span></div>
+  <div class="m" style=""><span class="av" style="--h:8;--s:36px">D</span><div class="mc"><div class="mh">Dmitri<span class="tm">21:02</span><span class="mk "><svg class="ic xs"><use href="#i-tr"/></svg><span>RU</span></span><span class="pin il">2</span><span class="tm"></span></div><div class="b" style="max-width:440px;box-shadow:0 0 0 1.5px rgba(88,122,246,.5),var(--lift)">Selam <span class="mn">@Ayşe</span>! Bugün 21:00'de <span class="mn">#sesli-oda</span> kanalında toplanıyoruz, gel. Turnuva kuralları burada: <span class="ln">descall.com/servers/join/k7Pq</span></div></div><div class="pop" style="left:510px;top:-34px">
+  <div class="ph"><svg class="ic xs"><use href="#i-tr"/></svg> Rusça orijinal</div>
+  Привет, <span class="mn">@Ayşe</span>! Сегодня в 21:00 собираемся в <span class="mn">#sesli-oda</span>, заходи. Правила турнира тут: <span class="ln">descall.com/servers/join/k7Pq</span>
+  <div class="ft2"><span class="btn sm gh"><svg class="ic xs"><use href="#i-eye"/></svg>Bu mesajda orijinali göster</span><span class="btn sm gh"><svg class="ic xs"><use href="#i-copy"/></svg>Kopyala</span></div>
+</div></div>
+  <div class="m" style=""><span class="av" style="--h:330;--s:36px">L</span><div class="mc"><div class="mh">Lena<span class="tm">21:03</span><span class="mk load"><svg class="ic xs spin"><use href="#i-spin"/></svg><span>DE · çevriliyor</span></span><span class="pin il">3</span><span class="tm"></span></div><div class="b" style=""><span class="shm">Kann mir jemand helfen? Seit dem letzten Update erkennt die App mein Mikrofon nicht mehr.</span></div></div></div>
+  <div class="m" style=""><span class="av" style="--h:190;--s:36px">J</span><div class="mc"><div class="mh">Jake<span class="tm">21:04</span><span class="mk "><svg class="ic xs"><use href="#i-tr"/></svg><span>EN</span></span><span class="tm"></span></div><div class="b" style="">O boss dövüşü çılgıncaydı <span class="se" title=":gg:">GG</span> sonunda geçtik, sırtlandığın için sağ ol <span class="mn">@Mert</span></div></div></div>
+  <div class="m own" style=""><div class="mc"><div class="b" style="">Ben de varım <span class="mn">@Dmitri</span>, 21:00'de sesteyim.<div class="ft">21:05 <svg class="ic xs"><use href="#i-check"/></svg></div></div></div></div>
+  <div class="m" style=""><span class="av" style="--h:40;--s:36px">S</span><div class="mc"><div class="mh">Sofía<span class="tm">21:06</span><span class="mk warn"><svg class="ic xs"><use href="#i-warn"/></svg><span>ES · çevrilemedi</span></span><span class="pin il">4</span><span class="tm"></span></div><div class="b" style="">¿Alguien sabe a qué hora empieza el torneo del sábado? <span class="se k" title=":kedi:"><svg viewBox="0 0 24 24"><use href="#i-cat"/></svg></span></div></div></div>
+</div>
+<div class="d-comp"><span class="plus"><svg class="ic "><use href="#i-plus"/></svg></span><div class="field"><span class="t">#genel-sohbet kanalına mesaj gönder</span><svg class="ic "><use href="#i-smile"/></svg><span class="send"><svg class="ic s"><use href="#i-mic"/></svg></span></div></div>
+</div><div class="legend">
+<div><span class="n">1</span><span>Çeviri <b>sohbet başına</b> açılır. Başlıkta mavi hap: <b>Çeviri açık · Türkçe</b>. Tıklayınca bu sohbet için Her zaman / Sorduğumda / Kapalı.</span></div>
+<div><span class="n">2</span><span>Çevrilen mesajın adının yanında dil işareti (<b>RU</b>, Topluluk çevirilerindeki işaretin aynısı). Üzerine gelince orijinal açılır, metin yerinde değişmez.</span></div>
+<div><span class="n">3</span><span>Yükleniyor: yalnız ekranda görünen mesajlar istenir (en fazla 20'lik paketler). Metin üzerinde hafif parıltı, işarette <b>çevriliyor</b>.</span></div>
+<div><span class="n">4</span><span>Hata: orijinal kalır, işaret sarı <b>çevrilemedi</b>. Birden çok hata olursa başlık hapı <b>2 mesaj çevrilemedi · Tekrar dene</b> olur.</span></div>
+<div><span class="n">5</span><span>Türkçe mesajlar ve kendi mesajların işaretsiz, hiçbir şey gönderilmez.</span></div>
+<div><span class="n" style="background:#5f6784">+</span><span>Etiketler, bağlantılar ve :gg: emojisi çeviride aynen kalır (Jake'in mesajı).</span></div>
+</div></div><div class="col" style="width:432px"><div class="card t-dark" style=""><h3>Önce: sohbet şeridi</h3><div class="bn" style="position:relative;left:0;right:0;top:0;flex-wrap:wrap">
+    <span class="tile"><svg class="ic "><use href="#i-tr"/></svg></span><div class="tx"><b>Bu kanalda başka dillerde yazılıyor</b><span>Rusça, Almanca, İngilizce, İspanyolca · son 50 mesajda 9</span></div>
+    <span class="xb"><svg class="ic s"><use href="#i-x"/></svg></span>
+    <div style="display:flex;gap:6px;width:100%;padding-left:48px"><span class="btn">Türkçeye çevir</span><span class="btn gh">Her zaman çevir</span></div>
+  </div><div class="cap">Ayar Sorduğumda iken, okuduğun dil dışında 3+ mesaj görünce bir kez çıkar. Kapatınca bu sohbette 30 gün sormaz. Hiçbir şey sen basmadan gönderilmez.</div></div><div class="card t-dark" style=""><h3>Başlık hapına tıklayınca</h3><div class="dd" style="position:relative;width:100%">
+    <div class="hd">#genel-sohbet için çeviri</div>
+    <div class="op on"><span class="rd"></span><span>Her zaman çevir<small>Başka dildeki mesajlar Türkçe görünür</small></span></div>
+    <div class="op"><span class="rd"></span><span>Sorduğumda<small>Şerit çıkar, sen seçersin</small></span></div>
+    <div class="op"><span class="rd"></span><span>Bu sohbette kapalı<small>Menüdeki Çevir yine çalışır</small></span></div>
+    <div class="dv"></div>
+    <div class="ln2"><svg class="ic s"><use href="#i-eye"/></svg>Tümünü orijinal göster<span class="r">geçici</span></div>
+    <div class="ln2"><svg class="ic s"><use href="#i-gear"/></svg>Çeviri ayarları<span class="r"><svg class="ic xs"><use href="#i-right"/></svg></span></div>
+  </div></div><div class="card t-dark" style=""><h3>Uzun mesaj</h3><div class="m" style=""><span class="av" style="--h:8;--s:30px">D</span><div class="mc"><div class="mh">Dmitri<span class="tm">21:10</span><span class="mk "><svg class="ic xs"><use href="#i-tr"/></svg><span>RU</span></span><span class="tm"></span></div><div class="b" style="max-width:356px"><div style="display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden">Arkadaşlar, cumartesi turnuvası hakkında. Kayıtlar cuma 23:59'da kapanıyor, takımlar beş kişilik, oyuncu değişikliği yalnızca ikinci tur başlayana kadar serbest. Mikrofonunda sorun olan maçtan beş dakika önce değil, önceden ayarlardan her şeyi kontrol etsin. Program ve eşleşmeler <span class="mn">#duyurular</span> kanalında olacak, soruları bana özelden değil <span class="mn">@Moderatör</span>'e yazın. Ve evet, ödül yok, puan ve keyif için oynuyoruz.</div><div style="margin-top:4px"><span class="tg-l" style="font-size:12.5px">Devamını göster</span></div></div></div></div><div class="cap">Uzun mesaj tek parça çevrilir, kesme orijinaldeki gibi. Kod blokları ve alıntılar çevrilmez.</div></div></div></div>
+<div class="sec">Masaüstü · açık · DM, şerit &nbsp;&nbsp;|&nbsp;&nbsp; iPhone · şerit</div>
+<div class="row"><div><div class="fl">Lena Hoffmann <i>· Sorduğumda modunda ilk karşılaşma (6)</i></div><div class="desk t-light" style="height:560px">
+<div class="d-bar"><span class="logo"></span>Descall<span class="sp"></span>Lena Hoffmann<span class="sp"></span><svg class="ic s" style="color:var(--ink3)"><path d="M5 12h14"/></svg><svg class="ic s" style="color:var(--ink3);margin-left:10px"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg><svg class="ic s" style="color:var(--ink3);margin-left:10px"><use href="#i-x"/></svg></div>
+<div class="d-head"><span class="pill"><span class="av" style="--h:330;--s:26px">L</span>Lena Hoffmann<span class="sub">çevrimiçi</span></span>
+  <span class="pill" style="margin-left:auto;padding:0 12px 0 8px"><span class="hx"><svg class="ic s"><use href="#i-tr"/></svg></span>Çeviri<span class="sub">Sorduğumda</span><svg class="ic xs"><use href="#i-caret"/></svg></span></div>
+<div class="bn"><span class="tile"><svg class="ic "><use href="#i-tr"/></svg></span><div class="tx"><b>Lena Almanca yazıyor</b><span>Mesajlarını Türkçe görmek ister misin? Yazdıkların çevrilmez.</span></div>
+  <span class="btn">Türkçeye çevir</span><span class="btn gh">Lena için hep çevir</span><span class="xb"><svg class="ic s"><use href="#i-x"/></svg></span>
+  <span class="pin" style="right:-8px;top:-10px">6</span></div>
+<div class="d-list" style="height:522px">
+  <div class="m" style=""><span class="av" style="--h:330;--s:36px">L</span><div class="mc"><div class="mh">Lena<span class="tm">18:40</span></div><div class="b" style="">Hallo! Danke nochmal für das Spiel gestern Abend, das hat echt Spaß gemacht.</div></div></div>
+  <div class="m own" style=""><div class="mc"><div class="b" style="">Ben teşekkür ederim! Bu akşam yine oynayalım mı?<div class="ft">18:42 <svg class="ic xs"><use href="#i-check"/></svg></div></div></div></div>
+  <div class="m" style=""><span class="av" style="--h:330;--s:36px">L</span><div class="mc"><div class="mh">Lena<span class="tm">18:43</span></div><div class="b" style="">Gerne! Ich schicke dir gleich den Link: <span class="ln">descall.com/servers/join/Bz41</span></div></div></div>
+</div>
+<div class="d-comp"><span class="plus"><svg class="ic "><use href="#i-plus"/></svg></span><div class="field"><span class="t">Lena Hoffmann kişisine mesaj gönder</span><svg class="ic "><use href="#i-smile"/></svg><span class="send"><svg class="ic s"><use href="#i-mic"/></svg></span></div></div>
+</div>
+<div class="legend" style="grid-template-columns:1fr"><div><span class="n">6</span><span>Şerit DM'de kişiye göre konuşur: <b>Lena için hep çevir</b> o sohbeti Her zaman yapar. Kendi yazdıkların hiçbir zaman çevrilmez, şerit bunu söyler.</span></div></div></div>
+<div><div class="fl">iPhone <i>· şerit başlığın altında (7)</i></div><div class="phone t-dark">
+  <div class="p-isl"></div>
+  <div class="p-stat"><span>9:41</span><span class="r"><svg class="ic s" viewBox="0 0 24 24"><path d="M3 18h2v2H3zM8 14h2v6H8zM13 10h2v10h-2zM18 6h2v14h-2z" fill="currentColor" stroke="none"/></svg><svg class="ic s"><use href="#i-globe"/></svg><span class="bat"></span></span></div>
+  <div class="p-head"><span class="cb"><svg class="ic l"><use href="#i-left"/></svg></span><div class="cap2"><span class="av" style="--h:8;--s:32px">D</span><div style="min-width:0"><div class="nm">Dmitri</div><div class="st">çevrimiçi</div></div></div><span class="cb"><svg class="ic "><use href="#i-phone"/></svg></span></div>
+  <div class="pbn"><span class="tile"><svg class="ic s"><use href="#i-tr"/></svg></span><div class="tx">Dmitri Rusça yazıyor<span>Türkçe görmek ister misin?</span></div><span class="btn">Çevir</span><span class="xb"><svg class="ic s"><use href="#i-x"/></svg></span>
+    <span class="pin" style="right:-6px;top:-10px">7</span></div>
+  <div class="p-list"><div class="m" style=""><div class="mc"><div class="b" style="">Привет! Ты сегодня будешь на турнире?<div class="ft">20:41</div></div></div></div>
+  <div class="m own" style=""><div class="mc"><div class="b" style="">Evet, 21:00'de oradayım.<div class="ft">20:42</div></div></div></div>
+  <div class="m" style=""><div class="mc"><div class="b" style="">Если да, возьми с собой <span class="mn">@Ayşe</span>, нам нужен пятый игрок. Ссылка: <span class="ln">descall.com/servers/join/k7Pq</span><div class="ft">20:43</div></div></div></div></div>
+  <div class="p-comp"><span class="plus"><svg class="ic "><use href="#i-plus"/></svg></span><div class="field"><span class="t">Mesaj</span><span class="send"><svg class="ic s"><use href="#i-mic"/></svg></span></div></div>
+  
+  <div class="home"></div>
+</div></div></div>
+<div class="sec">iPhone · çeviri açık, basılı tut &nbsp;&nbsp;|&nbsp;&nbsp; Ayarlar &nbsp;&nbsp;|&nbsp;&nbsp; notlar</div>
+<div class="row"><div><div class="fl">iPhone <i>· Orijinali göster ve sohbette kapat</i></div><div class="phone t-dark">
+  <div class="p-isl"></div>
+  <div class="p-stat"><span>9:41</span><span class="r"><svg class="ic s" viewBox="0 0 24 24"><path d="M3 18h2v2H3zM8 14h2v6H8zM13 10h2v10h-2zM18 6h2v14h-2z" fill="currentColor" stroke="none"/></svg><svg class="ic s"><use href="#i-globe"/></svg><span class="bat"></span></span></div>
+  <div class="p-head"><span class="cb"><svg class="ic l"><use href="#i-left"/></svg></span><div class="cap2"><span class="av" style="--h:8;--s:32px">D</span><div style="min-width:0"><div class="nm">Dmitri</div><div class="st">çevrimiçi</div></div></div><span class="cb"><svg class="ic "><use href="#i-phone"/></svg></span></div>
+  
+  <div class="p-list"><div class="m" style=""><div class="mc"><div class="b" style="">Selam! Bugün turnuvada olacak mısın?<div class="ft">20:41</div></div></div></div><div class="pmk"><span class="mk "><svg class="ic xs"><use href="#i-tr"/></svg><span>RU</span></span><span>Çevrildi</span></div>
+  <div class="m own" style=""><div class="mc"><div class="b" style="">Evet, 21:00'de oradayım.<div class="ft">20:42</div></div></div></div>
+  <div class="m" style=""><div class="mc"><div class="b" style="">Gelirsen <span class="mn">@Ayşe</span>'yi de getir, beşinci oyuncuya ihtiyacımız var. Bağlantı: <span class="ln">descall.com/servers/join/k7Pq</span><div class="ft">20:43</div></div></div></div><div class="pmk"><span class="mk "><svg class="ic xs"><use href="#i-tr"/></svg><span>RU</span></span><span>Çevrildi</span></div></div>
+  <div class="p-comp"><span class="plus"><svg class="ic "><use href="#i-plus"/></svg></span><div class="field"><span class="t">Mesaj</span><span class="send"><svg class="ic s"><use href="#i-mic"/></svg></span></div></div>
+  <div class="scrim"></div>
+  <div class="rbar" style="left:14px;top:232px"><span style="color:#ff5a6a"><svg class="ic "><use href="#i-heart"/></svg></span><span style="color:#f6c143"><svg class="ic "><use href="#i-thumb"/></svg></span><span style="color:#ff8a3d"><svg class="ic "><use href="#i-fire"/></svg></span><span style="color:#f6c143"><svg class="ic "><use href="#i-clap"/></svg></span><span><svg class="ic "><use href="#i-smile"/></svg></span></div>
+  <div class="lift" style="left:12px;top:292px;width:310px"><div class="m" style=""><div class="mc"><div class="b" style="">Gelirsen <span class="mn">@Ayşe</span>'yi de getir, beşinci oyuncuya ihtiyacımız var. Bağlantı: <span class="ln">descall.com/servers/join/k7Pq</span><div class="ft">20:43</div></div></div></div><div class="pmk" style="margin-top:4px"><span class="mk "><svg class="ic xs"><use href="#i-tr"/></svg><span>RU</span></span><span>Çevrildi</span></div></div>
+  <div class="gm" style="left:12px;top:432px;width:270px">
+    <div class="it hl"><span>Orijinali göster<small>Rusça</small></span><svg class="ic "><use href="#i-eye"/></svg></div>
+    <div class="it">Yanıtla<svg class="ic "><use href="#i-reply"/></svg></div>
+    <div class="it">Kopyala<svg class="ic "><use href="#i-copy"/></svg></div>
+    <div class="gap"></div>
+    <div class="it"><span>Bu sohbette çeviriyi kapat<small>Dmitri · Her zaman</small></span><svg class="ic "><use href="#i-x"/></svg></div>
+  </div>
+  <div class="home"></div>
+</div></div>
+<div class="col"><div class="fl" style="margin-bottom:-14px">Ayarlar</div><div class="set t-dark" style="width:450px">
+  <div class="crumb"><svg class="ic xs"><use href="#i-gear"/></svg> Ayarlar <span>›</span> Dil ve bölge</div>
+  <h2>Mesaj çevirisi</h2>
+  <div class="grp">
+    <div class="r" style="display:block"><div class="tx"><b>Başka dildeki mesajlar</b><span>Varsayılan Sorduğumda. Her sohbet kendi seçimini başlıktaki haptan alır.</span></div>
+      <div class="seg" style="margin-top:10px"><span>Kapalı</span><span class="on">Sorduğumda</span><span>Her zaman</span></div></div>
+    <div class="r"><div class="tx"><b>Hedef dil</b><span>Uygulama dili ile aynı.</span></div><span style="font-size:13px;color:var(--ink2);font-weight:600">Türkçe</span></div>
+    <div class="r" style="display:block"><div class="tx"><b>Bu dilleri çevirme</b></div><div class="chips"><span class="chp">İngilizce <svg class="ic xs"><use href="#i-x"/></svg></span><span class="chp add"><svg class="ic xs"><use href="#i-plus"/></svg> Dil ekle</span></div></div>
+    <div class="r" style="display:block"><div class="tx"><b>Sohbetlere özel</b></div>
+      <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;font-size:13px">
+        <div style="display:flex;align-items:center;gap:8px"><span class="av" style="--h:8;--s:22px">D</span>Dmitri<span style="margin-left:auto;color:var(--ink2)">Her zaman</span><svg class="ic xs"><use href="#i-x"/></svg></div>
+        <div style="display:flex;align-items:center;gap:8px"><span class="hx" style="width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--chip)"><svg class="ic xs"><use href="#i-hash"/></svg></span>genel-sohbet<span style="margin-left:auto;color:var(--ink2)">Her zaman</span><svg class="ic xs"><use href="#i-x"/></svg></div>
+      </div></div>
+  </div>
+  <div class="priv"><svg class="ic s"><use href="#i-shield"/></svg><span>Çeviri açık sohbetlerde, ekranda gördüğün başka dildeki mesajların metni çeviri hizmetine gönderilir; ad ve kimlik bilgisi gönderilmez. Sohbet çevirisi kapanınca istek de durur.</span></div>
+</div></div>
+<div class="col"><div class="fl" style="margin-bottom:-14px">&nbsp;</div><div class="note" style="width:440px">
+<h4><svg class="ic s"><use href="#i-info"/></svg> Neden sohbet başına</h4>
+<ul>
+<li>Uluslararası kanallarda tek tek düğmeye basmak yorucu. Bir kez açılır, sohbet <b>senin dilinde akar</b>.</li>
+<li>Ekranda tek dil kalır: dil işareti küçük, orijinal üzerine gelince (masaüstü) ya da basılı tutunca (iPhone) görünür.</li>
+<li>Maliyet ve gizlilik sınırlı: yalnız <b>görünen</b> mesajlar, 20'lik paketlerle, önbellekte varsa hiç istek yok.</li>
+<li>Tek mesaj için yine sağ tık / basılı tut <b>Çevir</b> var (çeviri kapalı sohbetlerde).</li>
+<li>Yeni gelen canlı mesaj: önce orijinal gelir, çeviri gelince yerinde değişir (en fazla birkaç yüz ms, parıltı ile).</li>
+</ul></div></div></div>
+
+</div></body></html>

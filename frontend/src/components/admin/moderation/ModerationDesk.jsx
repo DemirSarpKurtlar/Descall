@@ -19,6 +19,7 @@ import ActionDesk from "./ActionDesk.jsx";
 import SanctionsBoard from "./SanctionsBoard.jsx";
 import HistoryTab from "./HistoryTab.jsx";
 import ContentFilters from "./ContentFilters.jsx";
+import MediaQueue from "./MediaQueue.jsx";
 import { LiftDialog, RulesDialog } from "./ModDialogs.jsx";
 import { ModAvatar } from "./ModParts.jsx";
 import { TABS, userFacts } from "./modDeskModel.js";
@@ -174,7 +175,7 @@ function Kpi({ tone, icon: Icon, value, label, link, onLink, loading }) {
 }
 
 export default function ModerationDesk({ onGoto, onOpenPerson, socket, initialTab = null }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const perms = useAdminPerms();
   // Sistem › "Küfür filtresi Moderasyon'a taşındı" opens straight on İçerik filtreleri.
   const [tab, setTab] = useState(initialTab || "apply");
@@ -214,7 +215,7 @@ export default function ModerationDesk({ onGoto, onOpenPerson, socket, initialTa
   useEffect(() => {
     if (!socket) return undefined;
     let timer = null;
-    const types = new Set(["timeout", "untimeout", "ban", "unban", "kick", "flagged_message", "flagged_decided", "escalation", "sanction_extend", "sanction_message", "word_filter", "mod_templates", "mod_rules", "user_report"]);
+    const types = new Set(["timeout", "untimeout", "ban", "unban", "kick", "flagged_message", "flagged_decided", "escalation", "sanction_extend", "sanction_message", "word_filter", "mod_templates", "mod_rules", "user_report", "media_scan", "media_scan_decided"]);
     const onUpdate = (p) => {
       if (!p || !types.has(p.type)) return;
       clearTimeout(timer);
@@ -266,7 +267,7 @@ export default function ModerationDesk({ onGoto, onOpenPerson, socket, initialTa
   const startBan = useCallback((users, opts = {}) => {
     const list = (users || []).filter(Boolean);
     if (!list.length) return;
-    setBanQueue({ users: list, index: 0, category: opts.category || null, message: opts.message || "", messageFor: opts.messageFor || null, flaggedId: opts.flaggedId || null, done: 0 });
+    setBanQueue({ users: list, index: 0, category: opts.category || null, message: opts.message || "", messageFor: opts.messageFor || null, flaggedId: opts.flaggedId || null, mediaScanId: opts.mediaScanId || null, done: 0 });
   }, []);
 
   const banTarget = banQueue ? banQueue.users[banQueue.index] : null;
@@ -290,8 +291,9 @@ export default function ModerationDesk({ onGoto, onOpenPerson, socket, initialTa
       { id: "active", label: t("modDesk.tab.active"), count: summary ? (counts.activeTimeouts || 0) + (counts.activeBans || 0) : null },
       { id: "history", label: t("modDesk.tab.history") },
       { id: "filters", label: t("modDesk.tab.filters"), count: summary ? counts.flaggedPending || 0 : null, hot: true },
+      { id: "media", label: t("modDesk.tab.media"), count: summary ? counts.mediaPending || 0 : null, hot: true },
     ],
-    [t, summary, counts.activeTimeouts, counts.activeBans, counts.flaggedPending]
+    [t, summary, counts.activeTimeouts, counts.activeBans, counts.flaggedPending, counts.mediaPending]
   );
 
   const canAppeals = perms.can ? perms.can("moderation") : true;
@@ -407,6 +409,7 @@ export default function ModerationDesk({ onGoto, onOpenPerson, socket, initialTa
             onBan={startBan}
           />
         ) : null}
+        {tab === "media" ? <MediaQueue t={t} locale={locale} epoch={epoch} onChanged={changed} onToast={showToast} onBan={startBan} /> : null}
       </div>
 
       <LiftDialog
@@ -452,6 +455,10 @@ export default function ModerationDesk({ onGoto, onOpenPerson, socket, initialTa
           const flaggedId = banQueue?.flaggedId;
           if (flaggedId) {
             adminFetch(`/moderation/flagged/${encodeURIComponent(flaggedId)}/decide`, { method: "POST", body: JSON.stringify({ decision: "sanctioned", note: "ban" }) }).catch(() => {});
+          }
+          const mediaScanId = banQueue?.mediaScanId;
+          if (mediaScanId) {
+            adminFetch(`/moderation/media/${encodeURIComponent(mediaScanId)}/decide`, { method: "POST", body: JSON.stringify({ decision: "sanctioned", note: "ban" }) }).catch(() => {});
           }
           setSelected((cur) => cur.filter((u) => u.id !== banTarget?.id));
           changed();

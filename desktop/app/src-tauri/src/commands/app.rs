@@ -21,6 +21,8 @@ pub fn app_set_locale<R: Runtime>(app: AppHandle<R>, window: WebviewWindow<R>, l
     if state::set_ui_locale(&app, &locale) {
         crate::premium::set_locale(&locale);
         crate::tray::rebuild(&app);
+        #[cfg(target_os = "macos")]
+        crate::app_menu::rebuild(&app);
         crate::commands::overlay::refresh_language(&app);
     }
 }
@@ -44,6 +46,7 @@ pub fn app_boot_state<R: Runtime>(app: AppHandle<R>, window: WebviewWindow<R>, p
         return;
     }
     let Some(report) = watchdog::normalize_boot_report(&phase, ms) else { return };
+    crate::smoke::note_phase(report.phase);
     log::info!("[boot] page {} ({} ms)", report.phase, report.ms.map(|m| m.to_string()).unwrap_or_else(|| "?".into()));
     {
         let sh = shell(&app);
@@ -79,6 +82,10 @@ pub fn app_boot_state<R: Runtime>(app: AppHandle<R>, window: WebviewWindow<R>, p
 #[tauri::command]
 pub fn app_log<R: Runtime>(window: WebviewWindow<R>, level: String, message: String) {
     use descall_shell::logfile;
+    // Before the rate limit: the boot smoke counts every blocked inline script.
+    if window.label() == state::MAIN {
+        crate::smoke::note_log(&message);
+    }
     static RATE: std::sync::Mutex<(u64, u32)> = std::sync::Mutex::new((0, 0));
     let Ok(mut rate) = RATE.lock() else { return };
     let (next, allowed) = logfile::renderer_rate(*rate, state::now_ms());
@@ -93,6 +100,12 @@ pub fn app_log<R: Runtime>(window: WebviewWindow<R>, level: String, message: Str
     } else {
         log::warn!("[renderer:{}] {line}", window.label());
     }
+}
+
+/// The boot smoke's DOM probe answer (crate::smoke, descall_shell::smoke::PROBE_JS).
+#[tauri::command]
+pub fn app_smoke_probe<R: Runtime>(window: WebviewWindow<R>, probe: serde_json::Value) {
+    crate::smoke::record_probe(window.label(), &probe);
 }
 
 /// native-theme:reduced-transparency (sendSync in Electron; the shim answers from the boot

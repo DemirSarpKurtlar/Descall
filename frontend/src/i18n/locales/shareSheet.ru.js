@@ -59,6 +59,7 @@ export const SHARE_SHEET_RU = {
     }
   },
   "reason": {
+    "media_blocked": "Этим файлом нельзя поделиться: он нарушает правила о контенте",
     "no_permission": "Нет права писать",
     "announcement": "Писать могут только модераторы",
     "timed_out": "Вы временно ограничены",

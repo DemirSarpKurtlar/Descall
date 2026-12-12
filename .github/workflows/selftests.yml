@@ -362,6 +362,10 @@ jobs:
           node electron/splash.selftest.mjs
           node electron/notificationCard.selftest.mjs
           node electron/mainI18n.selftest.mjs
+          node electron/tokenHandle.selftest.mjs
+          node electron/tokenBroker.selftest.mjs
+          node src/lib/desktopTokenHandle.selftest.mjs
+          node backend/lib/desktopTokenHandle.selftest.cjs
           node src/api/transportRetry.selftest.mjs
           node src/api/adminHttpRetry.selftest.mjs
           node src/styles/rail-icons.selftest.mjs
@@ -803,6 +807,16 @@ jobs:
         run: |
           xvfb-run -a -s "-screen 0 1400x900x24" npx electron electron/e2e/countriesTab.e2e.cjs --no-sandbox 2>&1 | tee "$RUNNER_TEMP/e2e-countries.log"
           grep -q "\[e2e-countries\] OK" "$RUNNER_TEMP/e2e-countries.log"
+      # Dec 2026 token isolation: the page holds an opaque handle, main signs requests to the
+      # exact API origins only (local HTTPS + Socket.IO server mapped onto the API hosts):
+      # boot, the app socket, PC node, admin window, stolen / forged handles, sign-in / out.
+      - name: Install backend dependencies (Socket.IO server for the token isolation e2e)
+        working-directory: frontend/backend
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/backend-npm-ci.sh"
+      - name: Electron token isolation e2e
+        run: |
+          xvfb-run -a -s "-screen 0 1400x900x24" npx electron electron/e2e/tokenIsolation.e2e.cjs --no-sandbox 2>&1 | tee "$RUNNER_TEMP/e2e-token.log"
+          grep -q "\[e2e-token\] OK" "$RUNNER_TEMP/e2e-token.log"
       # Store purchase modal: every category opens (portalled, centred, in the window),
       # the insufficient state links to the daily reward, buy → success → Geri al re-wears
       # the previous item without undoing the purchase, and it fits the minimum window.

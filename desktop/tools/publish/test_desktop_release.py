@@ -149,6 +149,44 @@ class Outputs(unittest.TestCase):
             dr.latest_json("4.0.1", "http://insecure/x.exe", data("installer.bin.sig"), "")
 
 
+class MacFeedEntries(unittest.TestCase):
+    """A notarized universal Mac build joins the Windows feed as darwin-aarch64 / darwin-x86_64."""
+
+    def feed(self, d):
+        path = os.path.join(d, "latest.json")
+        doc = dr.latest_json("4.5.0", "https://github.com/o/r/releases/download/desktop-v4.5.0/Descall-Desktop-4.5.0-x64-setup.exe", data("installer.bin.sig"), "n", pub_date="2026-12-12T00:00:00Z")
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(doc, f)
+        return path
+
+    def test_adds_both_architectures(self):
+        url = "https://github.com/o/r/releases/download/desktop-v4.5.0/Descall-Desktop-4.5.0-macos-universal.app.tar.gz"
+        with tempfile.TemporaryDirectory() as d:
+            path = self.feed(d)
+            self.assertEqual(dr.main(["latest-json-add", path, "--platform", "darwin-aarch64", "--platform", "darwin-x86_64", "--url", url, "--sig", data("installer.bin.sig")]), 0)
+            doc = json.load(open(path, encoding="utf-8"))
+            for k in ("darwin-aarch64", "darwin-x86_64"):
+                self.assertEqual(doc["platforms"][k]["url"], url)
+                self.assertTrue(doc["platforms"][k]["signature"])
+            self.assertIn("windows-x86_64-nsis", doc["platforms"], "Windows stays")
+
+    def test_refuses_what_the_backend_would_refuse(self):
+        good = "https://github.com/o/r/releases/download/desktop-v4.5.0/a.app.tar.gz"
+        with tempfile.TemporaryDirectory() as d:
+            path = self.feed(d)
+            before = open(path, encoding="utf-8").read()
+            for args in (
+                ["--platform", "darwin-aarch64", "--url", good.replace("desktop-v4.5.0", "desktop-v4.4.0")],
+                ["--platform", "darwin-aarch64", "--url", good.replace("https", "http")],
+                ["--platform", "linux-x86_64", "--url", good],
+            ):
+                self.assertEqual(dr.main(["latest-json-add", path, *args, "--sig", data("installer.bin.sig")]), 1, args)
+            empty = os.path.join(d, "empty.sig")
+            open(empty, "w").close()
+            self.assertEqual(dr.main(["latest-json-add", path, "--platform", "darwin-aarch64", "--url", good, "--sig", empty]), 1)
+            self.assertEqual(open(path, encoding="utf-8").read(), before, "a refused add leaves the feed alone")
+
+
 class WorkflowPinsTheBundler(unittest.TestCase):
     """nsis/hooks.nsh relies on the NSIS template of one tauri-bundler ($UpdateMode, shortcut
     names); `@tauri-apps/cli@2` floated to whatever 2.x was newest on the release day."""

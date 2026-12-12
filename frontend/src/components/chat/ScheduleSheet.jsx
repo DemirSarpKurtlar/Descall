@@ -28,7 +28,7 @@ async function uploadAttachment(file) {
     body: form,
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok || !data?.url) throw Object.assign(new Error("upload_failed"), { upload: true });
+  if (!res.ok || !data?.url) throw Object.assign(new Error("upload_failed"), { upload: true, blocked: data?.code === "MEDIA_BLOCKED" });
   return data;
 }
 
@@ -143,7 +143,7 @@ export default function ScheduleSheet({ open, detail, onClose }) {
       setMode("list");
     } catch (err) {
       hapticError();
-      setError(err?.upload ? t("msg5.schedule.errUpload") : failText(err));
+      setError(err?.upload ? t(err.blocked ? "media.blocked" : "msg5.schedule.errUpload") : failText(err));
     } finally {
       setBusy(false);
     }

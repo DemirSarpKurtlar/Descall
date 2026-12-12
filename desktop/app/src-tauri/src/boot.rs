@@ -243,7 +243,8 @@ fn boot_script_token<R: Runtime>(app: &AppHandle<R>, imported: Option<&Imported>
     let boot = Boot {
         mode,
         version: app.package_info().version.to_string(),
-        platform: "win32",
+        // electronAPI.platform (Electron's process.platform): "darwin" on the Mac app.
+        platform: descall_shell::macos::current_platform(),
         token,
         reduced_transparency: crate::platform::reduced_transparency(),
         locale: crate::state::locale(app),
