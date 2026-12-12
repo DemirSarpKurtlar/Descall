@@ -93,7 +93,7 @@ const INTEREST_SERVERS = [
   {
     key: "shooter",
     name: "Descall Nişancı",
-    description: "FPS ve battle royale oyuncuları: Counter-Strike 2, Apex Legends, Rainbow Six Siege, Fortnite, PUBG: Battlegrounds, Call of Duty. Takım bul, klip paylaş, sese gir.",
+    description: "FPS ve battle royale oyuncuları: Counter-Strike 2, Apex Legends, Rainbow Six Siege, Fortnite, PUBG: Battlegrounds, Call of Duty. Takım arkadaşı ara, klip paylaş, sese gir.",
     order: 30,
     wave: 1,
     minAge: null,

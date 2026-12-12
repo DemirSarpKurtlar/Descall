@@ -391,7 +391,8 @@ html[data-theme="light"] .isv-page {
 /* ---- 2. games ---------------------------------------------------------------------- */
 .isv-filter {
   display: flex;
-  align-items: center;
+  /* The genre chips may wrap to a second row: the search stays on the first one. */
+  align-items: flex-start;
   gap: 10px;
   margin-bottom: 14px;
 }
@@ -405,7 +406,7 @@ html[data-theme="light"] .isv-page {
   margin-left: auto;
   flex: none;
   width: 200px;
-  height: 34px;
+  height: 32px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -542,12 +543,13 @@ html[data-theme="light"] .isv-page {
 }
 .isv-topic {
   position: relative;
-  height: 104px;
+  min-height: 104px;
   border-radius: 16px;
   padding: 14px !important;
   display: flex !important;
   flex-direction: column;
-  justify-content: flex-end;
+  align-items: flex-start;
+  text-align: left;
   background: var(--isv-glass) !important;
   border: 1px solid var(--isv-hair) !important;
   box-shadow: var(--isv-rim);
@@ -560,9 +562,9 @@ html[data-theme="light"] .isv-page {
   border-color: var(--isv-sel-bd) !important;
 }
 .isv-topic-ic {
-  position: absolute;
-  top: 14px;
-  left: 14px;
+  /* In flow: a two-line title pushes the card taller instead of running into the icon. */
+  flex: none;
+  margin-bottom: auto;
   width: 36px;
   height: 36px;
   border-radius: 11px;
@@ -581,6 +583,7 @@ html[data-theme="light"] .isv-page {
   right: 12px;
 }
 .isv-topic-t {
+  margin-top: 10px;
   font-size: 14px;
   font-weight: 650;
   line-height: 1.2;
@@ -1001,11 +1004,16 @@ html[data-theme="light"] .isv-page {
 }
 .isv-foot {
   margin-top: 14px !important;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  /* Inline icon: a wrapped line keeps the icon next to the first word, centred as one block. */
+  display: block;
+  text-align: center;
   font-size: 11.5px;
   color: var(--isv-dim);
+}
+.isv-foot svg {
+  display: inline-block;
+  vertical-align: -2px;
+  margin-right: 4px;
 }
 /* The last screen needs no bottom bar on the desktop: the card carries the action. */
 .isv-page.is-desk.isv-step-done .isv-bottom {
@@ -1205,12 +1213,15 @@ html[data-theme="light"] .isv-error {
   gap: 9px;
 }
 .isv-page.is-phone .isv-topic {
-  height: 92px;
+  min-height: 92px;
   padding: 12px !important;
 }
 .isv-page.is-phone .isv-topic-ic {
-  top: 12px;
-  left: 12px;
+  width: 32px;
+  height: 32px;
+}
+.isv-page.is-phone .isv-topic-t {
+  margin-top: 8px;
 }
 .isv-page.is-phone .isv-help {
   grid-template-columns: 1fr;
@@ -1256,7 +1267,8 @@ html[data-theme="light"] .isv-error {
   height: auto;
   padding: 26px 20px calc(22px + env(safe-area-inset-bottom, 0px));
   border-top: 0;
-  background: linear-gradient(180deg, transparent, var(--isv-bgc) 38%);
+  /* Solid from the hint line down: list text never shows through "6 sunucu seçili". */
+  background: linear-gradient(180deg, transparent, var(--isv-bgc) 22px);
 }
 .isv-page.is-phone .isv-bottom-right {
   margin-left: 0;

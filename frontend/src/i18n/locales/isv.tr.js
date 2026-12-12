@@ -20,7 +20,7 @@ export const ISV_TR = {
       "s": "Mesaj, sesli arama, ekran paylaşımı"
     },
     "games": {
-      "t": "Oyun oynamak ve takım bulmak",
+      "t": "Oyun oynamak ve takım arkadaşı aramak",
       "s": "Oyununa göre sunucular, takım arama kanalları"
     },
     "people": {
@@ -135,7 +135,7 @@ export const ISV_TR = {
     "topics": "{topics} seçtin",
     "purpose": {
       "friends": "Arkadaşlarınla konuşmak istiyorsun",
-      "games": "Oyun oynayıp takım bulmak istiyorsun",
+      "games": "Oyun oynayıp takım arkadaşı aramak istiyorsun",
       "people": "Yeni insanlarla tanışmak istedin",
       "communities": "Şu an canlı bir topluluk",
       "study": "Ders çalışmak istedin"
