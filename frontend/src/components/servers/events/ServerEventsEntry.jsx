@@ -14,12 +14,29 @@ import { loadedServerEvents } from "../../../lib/serverEventsStore";
 import { resolveDisplayName } from "../../../lib/userProfile";
 import { LiveChip, PlaceIcon, joinServerEvent, openServerEvents, placeName, useServerEvents, useServerEventsTick } from "./eventsUi.jsx";
 
+// Once the server has answered ready:true on this device, the row is drawn at once on the next
+// server open (no badge yet) instead of popping in after the fetch and pushing the channel list
+// down by its height.
+const READY_KEY = "descall:sev-ready";
+function rememberedReady() {
+  try { return globalThis.localStorage?.getItem(READY_KEY) === "1"; } catch { return false; }
+}
+function rememberReady(ready) {
+  try {
+    if (ready) globalThis.localStorage?.setItem(READY_KEY, "1");
+    else globalThis.localStorage?.removeItem(READY_KEY);
+  } catch { /* storage off */ }
+}
+
 export default function ServerEventsEntry({ serverId, voiceStates = {}, phone = false }) {
   const { t, locale } = useLocale();
   const data = useServerEvents(serverId);
-  if (!serverId || !data || !data.ready) return null;
+  if (data && typeof data.ready === "boolean") rememberReady(data.ready);
+  if (!serverId) return null;
+  if (!data && !rememberedReady()) return null;
+  if (data && !data.ready) return null;
   const now = Date.now();
-  const events = data.events || [];
+  const events = data?.events || [];
   const badge = badgeOf(events, now);
   const total = badge.live + badge.upcoming;
   const live = liveOf(events, now)[0] || null;

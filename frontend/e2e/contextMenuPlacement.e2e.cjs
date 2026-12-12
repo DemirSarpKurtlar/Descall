@@ -132,12 +132,15 @@ async function main() {
       const cy = Math.min(Math.max(ty, box.t), box.b);
       tries.push([cx, cy]);
       for (const f of [0.25, 0.5, 0.75]) tries.push([cx, box.t + (box.b - box.t) * f], [box.l + (box.r - box.l) * f, cy]);
-      for (const [x, y] of tries) {
+      for (const [fx, fy] of tries) {
+        // Hit-test the rounded point the mouse will really click (a fractional point inside
+        // the list can round onto its clipping edge).
+        const x = Math.round(fx); const y = Math.round(fy);
         const hit = document.elementFromPoint(x, y);
         if (!hit || !(hit === el || el.contains(hit))) continue;
         if (avoid && hit.closest(avoid)) continue;
         const d = Math.hypot(x - tx, y - ty);
-        if (!best || d < best.d) best = { x: Math.round(x), y: Math.round(y), d };
+        if (!best || d < best.d) best = { x, y, d };
         break;
       }
     }
