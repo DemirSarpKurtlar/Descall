@@ -34,7 +34,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Check out the harness
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           path: harness
 
@@ -64,7 +64,7 @@ jobs:
           echo "App ref: $ref  scenes: ${scenes:-all}  keyboard: $keyboard"
 
       - name: Check out the app
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ steps.pick.outputs.ref }}
           path: app
@@ -84,7 +84,7 @@ jobs:
 
       # No dependency cache: the app checked out above can be any ref, and a cache
       # written from it must never be restored into a default-branch run.
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
 
@@ -130,7 +130,7 @@ jobs:
 
       - name: Upload shots
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ steps.name.outputs.artifact }}
           path: ${{ runner.temp }}/ui-shots
