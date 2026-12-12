@@ -137,6 +137,9 @@ async function main() {
     assert.equal(r.body.suggestions, null);
     assert.ok(Array.isArray(r.body.questions.games) && r.body.questions.games.length > 10);
     assert.ok(!/val[o]rant|league of leg[e]nds|riot/i.test(JSON.stringify(r.body.questions)));
+    assert.ok(r.body.servers.some((x) => x.key === "help" && x.text.includes("genel")));
+    assert.ok(r.body.servers.some((x) => x.key === "meet"), "adult sees Tanışma");
+    assert.equal(r.body.community.name, "Descall Topluluk");
 
     // old account: never opened by itself
     r = await call("GET", "/?suggestions=0", { as: [OLD, "eski"] });
@@ -182,6 +185,8 @@ async function main() {
 
     // ---- age rule: 16 and unknown birth date never see or join Tanışma
     for (const who of [[TEEN, "genc"], [NOBD, "bilinmez"]]) {
+      r = await call("GET", "/?suggestions=0", { as: who });
+      assert.ok(!r.body.servers.some((x) => x.key === "meet"), `${who[1]}: no meet in names`);
       r = await call("PUT", "/", { body: { answers: { purposes: ["people"], topics: ["chat"] } }, as: who });
       assert.equal(r.status, 200);
       assert.ok(!keysAll(r.body.suggestions).includes("meet"), `${who[1]}: no meet`);

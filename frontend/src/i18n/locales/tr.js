@@ -22,6 +22,7 @@ import { DIR_TR } from "./dir.tr.js";
 import { PUBPAGE_TR } from "./pubpage.tr.js";
 import { ONB_TR } from "./onb.tr.js";
 import { FW_TR } from "./fw.tr.js";
+import { ISV_TR } from "./isv.tr.js";
 import { BCEL_TR } from "./bcel.tr.js";
 import { SXP_TR } from "./sxp.tr.js";
 import { ADMN_TR } from "./admn.tr.js";
@@ -148,6 +149,7 @@ export const nested = {
   pubpage: PUBPAGE_TR,
   onb: ONB_TR,
   fw: FW_TR,
+  isv: ISV_TR,
   bcel: BCEL_TR,
   sxp: SXP_TR,
   admn: ADMN_TR,

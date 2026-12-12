@@ -26,6 +26,7 @@ import { DIR_ES, DIR_API_ES } from "./dir.es.js";
 import { PUBPAGE_ES } from "./pubpage.es.js";
 import { ONB_ES } from "./onb.es.js";
 import { FW_ES } from "./fw.es.js";
+import { ISV_ES } from "./isv.es.js";
 import { BCEL_ES } from "./bcel.es.js";
 import { SXP_ES } from "./sxp.es.js";
 import { ADMN_ES } from "./admn.es.js";
@@ -121,6 +122,7 @@ export const nested = {
   "pubpage": PUBPAGE_ES,
   "onb": ONB_ES,
   "fw": FW_ES,
+  "isv": ISV_ES,
   "bcel": BCEL_ES,
   "sxp": SXP_ES,
   "admn": ADMN_ES,

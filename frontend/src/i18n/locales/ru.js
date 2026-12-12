@@ -26,6 +26,7 @@ import { DIR_RU, DIR_API_RU } from "./dir.ru.js";
 import { PUBPAGE_RU } from "./pubpage.ru.js";
 import { ONB_RU } from "./onb.ru.js";
 import { FW_RU } from "./fw.ru.js";
+import { ISV_RU } from "./isv.ru.js";
 import { BCEL_RU } from "./bcel.ru.js";
 import { SXP_RU } from "./sxp.ru.js";
 import { ADMN_RU } from "./admn.ru.js";
@@ -121,6 +122,7 @@ export const nested = {
   "pubpage": PUBPAGE_RU,
   "onb": ONB_RU,
   "fw": FW_RU,
+  "isv": ISV_RU,
   "bcel": BCEL_RU,
   "sxp": SXP_RU,
   "admn": ADMN_RU,

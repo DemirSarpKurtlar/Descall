@@ -194,6 +194,7 @@ router.get("/", requireAuth, async (req, res) => {
     // Questions only: the start of the flow needs no suggestions (and no live scan).
     const withSuggestions = req.query.suggestions !== "0";
     const suggestions = withSuggestions && catalog.rows.length ? await buildSuggestions(userId, answers, { account, catalog }) : null;
+    const community = await communityCard();
     return res.json({
       ready: true,
       status: statusOf(row),
@@ -203,6 +204,11 @@ router.get("/", requireAuth, async (req, res) => {
       joinedAt: row?.joinedAt || null,
       questions: model.questionCatalog(),
       available: catalog.rows.length > 0,
+      // Names and a few channels for the question screens (no live counts, no scan).
+      servers: catalog.rows
+        .filter((r) => model.ageAllows(r.minAge, account?.age ?? null))
+        .map((r) => ({ key: r.key, name: r.name, iconUrl: r.iconUrl || null, text: (r.text || []).slice(0, 3).map((c) => c.name), voice: (r.voice || []).slice(0, 1).map((c) => c.name) })),
+      community: community ? { name: community.name, iconUrl: community.iconUrl || null } : null,
       suggestions,
     });
   } catch (err) {

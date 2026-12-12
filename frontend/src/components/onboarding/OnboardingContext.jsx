@@ -30,6 +30,7 @@ import { copyText as copyTextToClipboard } from "../../lib/copyText";
 import { useT, useLocale } from "../../context/LocaleContext";
 import { showOnbToast } from "./parts";
 import { useMobile } from "../../hooks/useMobile";
+import PersonalizeHost from "./personalize/PersonalizeHost";
 
 const OnboardingContext = createContext(null);
 const DirectoryDiscoverModal = lazy(() => import("../servers/DirectoryDiscoverModal"));
@@ -838,6 +839,16 @@ export function OnboardingProvider({
   return (
     <OnboardingContext.Provider value={value}>
       {children}
+      <PersonalizeHost
+        meId={meId}
+        inWindow={status === "ready" && Boolean(data?.inWindow)}
+        isMobile={isMobile}
+        onJoined={() => {
+          onRefreshServers?.();
+          void load({ quiet: true });
+        }}
+        onHome={onOpenHome}
+      />
       {discoverOpen ? (
         <Suspense fallback={null}>
           <DirectoryDiscoverModal
