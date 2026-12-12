@@ -16,6 +16,7 @@ import * as M from "../../lib/share/shareModel.js";
 import { createShareHost, shareHistory, targetsCache } from "../../lib/share/shareHost.js";
 import { DescallMark, Icon } from "./shareIcons.jsx";
 import useModalFocus from "../../hooks/useModalFocus";
+import { useToast } from "../../context/ToastContext";
 import { removeBootSplashNow } from "../../lib/bootSplashDirect.js";
 import ShareRun from "./ShareRun.jsx";
 import "../../styles/shareSheet.css";
@@ -84,19 +85,15 @@ export default function SharePage({ host: hostProp = null, now: nowProp = null }
   const [precheck, setPrecheck] = useState({});
   const [dismissed, setDismissed] = useState([]);
   const [expanded, setExpanded] = useState(null);
-  const [toast, setToast] = useState(null);
   const [linkMeta, setLinkMeta] = useState({});
   const [job, setJob] = useState(null);
-  const toastTimer = useRef(null);
   const sheetRef = useRef(null);
   // The sheet is the whole page: keep keyboard focus inside it (Android hardware keyboards, web).
   useModalFocus(true, sheetRef);
 
-  const say = useCallback((text) => {
-    setToast(text);
-    clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(null), 2600);
-  }, []);
+  // Notices go to the shared toast stack (draft A "Cam kart").
+  const { toast: pushToast } = useToast();
+  const say = useCallback((text, kind = "info") => { pushToast(text, kind); }, [pushToast]);
 
   useEffect(() => {
     try {
@@ -138,7 +135,7 @@ export default function SharePage({ host: hostProp = null, now: nowProp = null }
         const p = await host.getPayload();
         if (!alive) return;
         const list = (p.items || []).slice(0, M.MAX_ITEMS);
-        if ((p.items || []).length > M.MAX_ITEMS) say(t("shareSheet.limitItems", { count: M.MAX_ITEMS }));
+        if ((p.items || []).length > M.MAX_ITEMS) say(t("shareSheet.limitItems", { count: M.MAX_ITEMS }), "warning");
         setItems(list);
         setSourceLabel(p.sourceLabel || null);
         if (p.preset && M.parseConv(p.preset)) setSelected([p.preset]);
@@ -181,7 +178,7 @@ export default function SharePage({ host: hostProp = null, now: nowProp = null }
     if (bad.length) {
       setSelected((s) => s.filter((c) => !bad.includes(c)));
       const e = index.get(bad[0]);
-      say(t("shareSheet.targetRemoved", { name: e.name, reason: t(`shareSheet.reason.${M.targetVerdict(e, { hasFiles }).reason}`) }));
+      say(t("shareSheet.targetRemoved", { name: e.name, reason: t(`shareSheet.reason.${M.targetVerdict(e, { hasFiles }).reason}`) }), "warning");
     }
   }, [targets, index, hasFiles, selected, say, t]);
 
@@ -200,7 +197,7 @@ export default function SharePage({ host: hostProp = null, now: nowProp = null }
           if (lost.length) {
             setSelected((s) => s.filter((c) => !lost.includes(c)));
             const e = index.get(lost[0]);
-            say(t("shareSheet.targetRemoved", { name: e?.name || "", reason: t(`shareSheet.reason.${res[lost[0]].reason || "no_permission"}`) }));
+            say(t("shareSheet.targetRemoved", { name: e?.name || "", reason: t(`shareSheet.reason.${res[lost[0]].reason || "no_permission"}`) }), "warning");
           }
         })
         .catch(() => {});
@@ -217,7 +214,7 @@ export default function SharePage({ host: hostProp = null, now: nowProp = null }
     const e = index.get(conv);
     if (e && !M.targetVerdict(e, { hasFiles }).ok) return;
     const r = M.toggleTarget(selected, conv);
-    if (r.limited) say(t("shareSheet.limitTargets", { count: M.MAX_TARGETS }));
+    if (r.limited) say(t("shareSheet.limitTargets", { count: M.MAX_TARGETS }), "warning");
     setSelected(r.selected);
   };
 
@@ -260,7 +257,6 @@ export default function SharePage({ host: hostProp = null, now: nowProp = null }
           {variant === "ios" ? <div className="shs-grab" /> : null}
           <ShareRun job={job} setJob={setJob} host={host} t={t} intl={intl} now={now} timeText={timeText} scheduleText={scheduleText} itemsSource={items} index={index} say={say} variant={variant} />
         </div>
-        {toast ? <div className="shs-toast" role="status">{toast}</div> : null}
       </div>
     );
   }
@@ -443,7 +439,7 @@ export default function SharePage({ host: hostProp = null, now: nowProp = null }
               <input type="datetime-local" aria-label={t("shareSheet.schedule.custom")} value={customAt} onChange={(e) => setCustomAt(e.target.value)} />
               <button type="button" className="shs-mini p" onClick={() => {
                 const at = Date.parse(customAt);
-                if (!M.validScheduleTime(at, now())) return say(t("shareSheet.schedule.invalid"));
+                if (!M.validScheduleTime(at, now())) return say(t("shareSheet.schedule.invalid"), "error");
                 setSendAt(at);
                 setMenu(null);
               }}>{t("shareSheet.schedule.set")}</button>
@@ -482,7 +478,6 @@ export default function SharePage({ host: hostProp = null, now: nowProp = null }
           )}
         </div>
       </div>
-      {toast ? <div className="shs-toast" role="status">{toast}</div> : null}
     </div>
   );
 }

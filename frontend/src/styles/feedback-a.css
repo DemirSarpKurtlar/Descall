@@ -316,15 +316,3 @@ html.gd-lite:not(.electron-app) .feedback-modal.fbk { --fbk-well: rgba(0, 0, 0, 
   .fbk-type:active, .fbk-btn:active:not(:disabled), .fbk-send:active:not(:disabled), .fbk-stars button:hover { transform: none; }
 }
 
-/* Toast with an action (feedback reply): the text is a button that opens the thread. */
-.toast-item .toast-open {
-  border: 0;
-  padding: 0;
-  margin: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.toast-item .toast-open:hover { text-decoration: underline; text-underline-offset: 3px; }

@@ -1,22 +1,32 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { CheckCircle2, AlertTriangle, Info, XCircle, X } from "../components/ui/Icon.jsx";
+import { createContext, forwardRef, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import {
+  AlertTriangle, CheckCircle2, Download, Info, MessageSquare, RefreshCw, Undo2, X, XCircle,
+} from "../components/ui/Icon.jsx";
 import { Avatar } from "../components/ui/Avatar";
 import StatusBadge from "../components/ui/StatusBadge";
 import { nativeToastSupported, showPresenceCapsule } from "../lib/nativeToast.js";
 import { getLocale, t as tRuntime } from "../i18n/runtime.js";
 import { serverMessage } from "../i18n/serverText.js";
-import { SPRINGS, framerSpring } from "../lib/fluid/springs";
-import "../styles/presence-toast.css";
+import { framerSpring } from "../lib/fluid/springs";
+import { registerToastHandlers } from "../lib/toastBus.js";
+import {
+  actionPlacement, actionVariant, createCountdown, enqueue, hasAction, layoutStack, normalizeKind,
+  patchToast, progressValue, shouldRun, swipeDismisses, toastDuration, toastRole, toastSubtitle, toastTone,
+} from "../lib/toastModel.js";
+import "../styles/toast-glass.css";
 
-// Motion phase 3: a toast slides in from below with the everyday spring, the
-// others glide to their new place (layout, transform only) when one leaves,
-// and a dismissed toast slides out to the right. Reduce motion leaves only the
-// fades (ReducedMotionConfig).
-const TOAST_SPRING = framerSpring(SPRINGS.default);
-const TOAST_IN = { opacity: 0, y: 16, scale: 0.96 };
-const TOAST_SHOWN = { opacity: 1, y: 0, scale: 1 };
-const TOAST_OUT = { opacity: 0, x: 40, transition: { duration: 0.2, ease: [0.4, 0, 1, 1] } };
+// Toasts, owner pick draft A "Cam kart" (docs/design/toasts/draft-a.*): one glass
+// card for every kind, top right under the chat header pills (full width under
+// the top buttons on phones), a coloured icon tile per kind, a thin time line
+// that shrinks along the bottom edge (paused on hover / focus / background),
+// at most 3 cards and "+N bildirim daha" for the rest. Rules: lib/toastModel.js.
+// Motion: in from the right (24 px + scale .97, spring ζ 1 / 0.32 s), out to the
+// right (32 px, 180 ms), the others glide (layout, transform only). Reduce
+// motion = a 150 ms fade and a still time line.
+const ENTER_SPRING = framerSpring({ dampingRatio: 1, response: 0.32 });
+const LAYOUT_TWEEN = { duration: 0.22, ease: [0.2, 0.8, 0.2, 1] };
+const FADE = { duration: 0.15, ease: "linear" };
 
 const ToastContext = createContext(null);
 
@@ -25,53 +35,304 @@ const ICONS = {
   success: CheckCircle2,
   error: XCircle,
   warning: AlertTriangle,
+  progress: Download,
 };
+const ACTION_ICONS = { undo: Undo2, retry: RefreshCw, message: MessageSquare };
+
+let idSeq = 0;
+function newId() {
+  idSeq += 1;
+  return `t2-${Date.now().toString(36)}-${idSeq}`;
+}
+
+function isBackgrounded() {
+  if (typeof document === "undefined") return false;
+  if (document.visibilityState === "hidden") return true;
+  return document.documentElement.classList.contains("app-backgrounded");
+}
+
+/** True while the window is minimised / hidden: no card counts down then. */
+function useBackgrounded() {
+  const [bg, setBg] = useState(isBackgrounded);
+  useEffect(() => {
+    if (typeof document === "undefined") return undefined;
+    const sync = () => setBg(isBackgrounded());
+    document.addEventListener("visibilitychange", sync);
+    const mo = typeof MutationObserver !== "undefined" ? new MutationObserver(sync) : null;
+    mo?.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    return () => { document.removeEventListener("visibilitychange", sync); mo?.disconnect(); };
+  }, []);
+  return bg;
+}
+
+/** The in-app "Reduce motion" switch (html.reduce-motion) next to the system one. */
+const hasAppReduceMotion = () => typeof document !== "undefined" && document.documentElement.classList.contains("reduce-motion");
+
+function useAppReduceMotion() {
+  const [on, setOn] = useState(hasAppReduceMotion);
+  useEffect(() => {
+    if (typeof MutationObserver === "undefined" || typeof document === "undefined") return undefined;
+    const mo = new MutationObserver(() => setOn(hasAppReduceMotion()));
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    return () => mo.disconnect();
+  }, []);
+  return on;
+}
+
+function useMedia(query) {
+  const get = () => (typeof window !== "undefined" && window.matchMedia ? window.matchMedia(query).matches : false);
+  const [on, setOn] = useState(get);
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return undefined;
+    const mq = window.matchMedia(query);
+    const sync = () => setOn(mq.matches);
+    sync();
+    mq.addEventListener?.("change", sync);
+    return () => mq.removeEventListener?.("change", sync);
+  }, [query]);
+  return on;
+}
+
+function translateMessage(rawMessage, type) {
+  // Raw server text (an English phrase, or a { error, errorKey, errorVars } body)
+  // still reaches the viewer in their language; already-translated text passes through.
+  if (rawMessage && typeof rawMessage === "object" && !Array.isArray(rawMessage) && !rawMessage.$$typeof) {
+    return serverMessage(rawMessage, rawMessage.errorKey || rawMessage.error ? "error" : "message");
+  }
+  if (type !== "presence" && typeof rawMessage === "string") return tRuntime(rawMessage);
+  return rawMessage;
+}
+
+const ToastCard = forwardRef(function ToastCard({ item, slot, onDismiss, backgrounded, reduce, phone, coarse, remainingStore }, ref) {
+  const { id, type, message, meta = {} } = item;
+  const tone = toastTone(type, meta);
+  const duration = toastDuration(type, meta);
+  const subtitle = toastSubtitle(meta);
+  const action = hasAction(meta);
+  const placement = actionPlacement(meta, type);
+  const variant = actionVariant(type, meta);
+  const progress = type === "progress" ? progressValue(meta) : null;
+  const multi = Boolean(subtitle) || (typeof message === "string" && message.length > 46);
+  const clickable = !action && typeof meta.onOpen === "function";
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const lineRef = useRef(null);
+  const countdownRef = useRef(null);
+  const dismissRef = useRef(onDismiss);
+  dismissRef.current = onDismiss;
+
+  // One countdown per lifetime (`seq` changes when a duplicate refreshes the card or a
+  // progress toast finishes). The remaining time survives being folded into "+N".
+  useEffect(() => {
+    const key = `${id}:${item.seq || 0}`;
+    const left = remainingStore.get(key);
+    const resume = left != null && left > 0 && left < duration;
+    remainingStore.delete(key);
+    const cd = createCountdown(resume ? left : duration, () => dismissRef.current(id));
+    countdownRef.current = { cd, key, total: duration };
+    return () => {
+      const cur = countdownRef.current;
+      if (cur && cur.key === key && !cur.cd.done) remainingStore.set(key, cur.cd.remaining);
+      cur?.cd.stop();
+    };
+  }, [id, item.seq, duration, remainingStore]);
+
+  const running = shouldRun({ visible: true, hovered, focused, backgrounded, duration });
+
+  // Countdown + time line. The line is a transform transition (not a CSS animation),
+  // so the idle / background animation pause never freezes it while the timer runs.
+  // A card React moves in the DOM (a new toast on top, one folded into "+N") loses its
+  // running transition and jumps to the end, so the line is re-laid from the timer on
+  // every slot change, before paint.
+  useLayoutEffect(() => {
+    const cur = countdownRef.current;
+    if (!cur) return;
+    const line = lineRef.current;
+    const frac = cur.total > 0 ? Math.max(0, Math.min(1, cur.cd.remaining / cur.total)) : 1;
+    if (running) cur.cd.start(); else cur.cd.pause();
+    if (!line) return;
+    if (reduce || !(cur.total > 0)) {
+      line.style.transition = "none";
+      line.style.transform = "scaleX(1)";
+      return;
+    }
+    line.style.transition = "none";
+    line.style.transform = `scaleX(${frac})`;
+    if (running) {
+      // Commit the start value, then run to 0 over what is left.
+      void line.getBoundingClientRect();
+      line.style.transition = `transform ${Math.round(cur.cd.remaining)}ms linear`;
+      line.style.transform = "scaleX(0)";
+    }
+  }, [running, reduce, item.seq, duration, slot]);
+
+  const Icon = meta.icon || ICONS[type] || Info;
+  const ActionIcon = meta.actionIcon || ACTION_ICONS[meta.action] || (type === "presence" ? MessageSquare : null);
+  const closeLabel = meta.dismissLabel || tRuntime("toast2.close");
+  const actionLabel = meta.actionLabel || (type === "presence" && typeof meta.onOpen === "function" ? tRuntime("toast2.message") : null);
+  const showAction = Boolean(actionLabel && typeof meta.onOpen === "function");
+  const run = () => { onDismiss(id); meta.onOpen?.(); };
+  const role = toastRole(type);
+
+  const actionBtn = showAction ? (
+    <button
+      type="button"
+      className={`t2-act is-${variant}`}
+      onClick={run}
+    >
+      {ActionIcon ? <ActionIcon size={15} aria-hidden /> : null}
+      <span>{actionLabel}</span>
+    </button>
+  ) : null;
+
+  const user = meta.user || null;
+  const name = type === "presence" ? (meta.name || message) : null;
+  const lead = meta.leading ? (
+    <span className="t2-lead">{meta.leading}</span>
+  ) : type === "presence" ? (
+    <span className="t2-av">
+      <Avatar name={name} size={34} user={user} animate="always" />
+      <StatusBadge status="online" />
+    </span>
+  ) : (
+    <span className="t2-ic" aria-hidden>
+      <Icon size={19} />
+    </span>
+  );
+
+  const title = type === "presence" ? name : message;
+  const sub = type === "presence" ? (subtitle || tRuntime("Online")) : subtitle;
+
+  const motionProps = reduce
+    ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0, transition: FADE }, transition: FADE }
+    : {
+        initial: { opacity: 0, x: 24, scale: 0.97 },
+        animate: { opacity: 1, x: 0, y: 0, scale: 1 },
+        exit: phone
+          ? { opacity: 0, y: -24, transition: { duration: 0.18, ease: [0.4, 0, 1, 1] } }
+          : { opacity: 0, x: 32, transition: { duration: 0.18, ease: [0.4, 0, 1, 1] } },
+        transition: { ...ENTER_SPRING, layout: LAYOUT_TWEEN },
+        layout: "position",
+      };
+  const axis = phone ? "y" : "x";
+  const dragProps = coarse && !reduce
+    ? {
+        drag: axis,
+        dragSnapToOrigin: true,
+        dragElastic: axis === "y" ? { top: 1, bottom: 0.1 } : { left: 0.1, right: 1 },
+        dragConstraints: { left: 0, right: 0, top: 0, bottom: 0 },
+        onDragEnd: (_e, info) => {
+          if (swipeDismisses({ offset: info.offset[axis], velocity: info.velocity[axis], axis })) onDismiss(id);
+        },
+      }
+    : {};
+
+  return (
+    <motion.div
+      ref={ref}
+      {...motionProps}
+      {...dragProps}
+      className={`t2 t2-k-${tone} t2-t-${normalizeKind(type)}${multi ? " is-multi" : ""}${clickable ? " is-clickable" : ""}${showAction && placement === "below" ? " has-act-below" : ""}${meta.className ? ` ${meta.className}` : ""}`}
+      role={role}
+      aria-live={role === "alert" ? "assertive" : "polite"}
+      aria-atomic="true"
+      data-toast-id={id}
+      data-testid={meta.testId || undefined}
+      data-kind={normalizeKind(type)}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocus={() => setFocused(true)}
+      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false); }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); onDismiss(id); }
+      }}
+    >
+      {lead}
+      <span className="t2-txt">
+        {clickable ? (
+          <button type="button" className="t2-title t2-open" onClick={run}>{title}</button>
+        ) : (
+          <span className="t2-title">{title}</span>
+        )}
+        {sub ? <span className="t2-sub">{sub}</span> : null}
+        {type === "progress" ? (
+          <span
+            className={`t2-prog${progress == null ? " is-indeterminate" : ""}`}
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={progress == null ? undefined : Math.round(progress * 100)}
+          >
+            <i style={progress == null ? undefined : { transform: `scaleX(${progress})` }} />
+          </span>
+        ) : null}
+        {placement === "below" ? actionBtn : null}
+      </span>
+      {placement === "inline" ? actionBtn : null}
+      <button type="button" className="t2-x" aria-label={closeLabel} onClick={() => onDismiss(id)}>
+        <X size={15} aria-hidden />
+      </button>
+      {duration > 0 ? <span className="t2-time" ref={lineRef} aria-hidden /> : null}
+    </motion.div>
+  );
+});
 
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
+  const [expanded, setExpanded] = useState(false);
+  const backgrounded = useBackgrounded();
+  const systemReduce = useReducedMotion();
+  const appReduce = useAppReduceMotion();
+  const reduce = Boolean(systemReduce || appReduce);
+  const phone = useMedia("(max-width: 600px)");
+  const coarse = useMedia("(pointer: coarse)");
+  const remainingStore = useMemo(() => new Map(), []);
 
   const dismiss = useCallback((id) => {
-    setToasts((prev) => (prev || []).filter((x) => x.id !== id));
+    setToasts((prev) => {
+      const next = (prev || []).filter((x) => x.id !== id);
+      return next.length === prev.length ? prev : next;
+    });
   }, []);
 
-  const pushWeb = useCallback((message, t, meta) => {
-    const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    setToasts((prev) => [...prev, { id, message, type: t, meta }]);
-    const duration = meta && Object.prototype.hasOwnProperty.call(meta, "duration")
-      ? meta.duration
-      : (t === "presence" ? 4500 : 4000);
-    if (duration && duration > 0) {
-      setTimeout(() => {
-        setToasts((prev) => (prev || []).filter((x) => x.id !== id));
-      }, duration);
-    }
+  const pushWeb = useCallback((message, t, meta, id) => {
+    const item = { id, message, type: t, meta: meta || {}, seq: 0, createdAt: Date.now() };
+    let outId = id;
+    setToasts((prev) => {
+      const res = enqueue(prev, item);
+      outId = res.id;
+      return res.list;
+    });
+    return outId;
   }, []);
 
   const push = useCallback((rawMessage, type = "info", meta = null) => {
-    // Raw server text (an English phrase, or a { error, errorKey, errorVars } body)
-    // still reaches the viewer in their language; already-translated text passes through.
-    const message =
-      rawMessage && typeof rawMessage === "object" && !Array.isArray(rawMessage) && !rawMessage.$$typeof
-        ? serverMessage(rawMessage, rawMessage.errorKey || rawMessage.error ? "error" : "message")
-        : type !== "presence" && typeof rawMessage === "string"
-          ? tRuntime(rawMessage)
-          : rawMessage;
-    const allowed = ["info", "success", "error", "warning", "presence"];
-    const t = allowed.includes(type) ? type : "info";
+    const t = normalizeKind(type);
+    const message = translateMessage(rawMessage, t);
+    const id = meta?.id || newId();
     // 3.0.0 (#07): on iOS a friend coming online is the native glass capsule;
     // the web card is only the fallback (older builds, plugin missing).
     if (t === "presence" && nativeToastSupported()) {
       showPresenceCapsule({ name: meta?.name || message, user: meta?.user || null, locale: getLocale() })
-        .then((shown) => { if (!shown) pushWeb(message, t, meta); })
-        .catch(() => pushWeb(message, t, meta));
-      return;
+        .then((shown) => { if (!shown) pushWeb(message, t, meta, id); })
+        .catch(() => pushWeb(message, t, meta, id));
+      return id;
     }
-    pushWeb(message, t, meta);
+    return pushWeb(message, t, meta, id);
   }, [pushWeb]);
+
+  const update = useCallback((id, patch) => {
+    if (!id || !patch) return;
+    const next = { ...patch };
+    if (Object.prototype.hasOwnProperty.call(next, "message")) next.message = translateMessage(next.message, next.type || "info");
+    setToasts((prev) => patchToast(prev, id, next));
+  }, []);
+
+  useEffect(() => registerToastHandlers({ show: push, update, dismiss }), [push, update, dismiss]);
 
   // Stable value: every toast shown / dismissed must not re-render each consumer
   // (every message bubble reads useToast()).
-  const api = useMemo(() => ({ toast: push }), [push]);
+  const api = useMemo(() => ({ toast: push, update, dismiss }), [push, update, dismiss]);
 
   useEffect(() => {
     if (!import.meta.env.DEV) return undefined;
@@ -84,108 +345,57 @@ export function ToastProvider({ children }) {
     return () => window.removeEventListener("descall:glass-qa-toast", onQa);
   }, [push]);
 
+  const { visible, more } = layoutStack(toasts, { expanded });
+  useEffect(() => {
+    if (expanded && toasts.length <= 3) setExpanded(false);
+  }, [expanded, toasts.length]);
+
   return (
     <ToastContext.Provider value={api}>
       {children}
-      {/* Friend came online (3.1.2): its own stack, top right under the chat
-          header pills, in the theme's glass (styles/presence-toast.css). */}
-      <div className="presence-toasts" aria-live="polite">
-        <AnimatePresence initial={false}>
-          {toasts.filter((t) => t.type === "presence").map((t) => {
-            const user = t.meta?.user || null;
-            const name = t.meta?.name || t.message;
-            const open = t.meta?.onOpen;
-            return (
-              <motion.div
-                key={t.id}
-                layout
-                className={`presence-toast${open ? " is-actionable" : ""}`}
-                initial={{ opacity: 0, y: -8, scale: 0.97 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -6, scale: 0.98, transition: { duration: 0.16 } }}
-                transition={{ type: "spring", stiffness: 520, damping: 34 }}
-              >
-                <button
-                  type="button"
-                  className="presence-toast-main"
-                  disabled={!open}
-                  onClick={() => { dismiss(t.id); open?.(); }}
-                >
-                  <span className="presence-toast-av">
-                    <Avatar name={name} size={32} user={user} animate="always" />
-                    <StatusBadge status="online" />
-                  </span>
-                  <span className="presence-toast-copy">
-                    <b>{name}</b>
-                    <span>{t.meta?.subtitle || tRuntime("Online")}</span>
-                  </span>
-                </button>
-                <button type="button" className="presence-toast-x" aria-label={t.meta?.dismissLabel || tRuntime("Dismiss")} onClick={() => dismiss(t.id)}>
-                  <X size={13} />
-                </button>
-              </motion.div>
-            );
-          })}
+      <section
+        className={`t2-stack${expanded ? " is-expanded" : ""}`}
+        aria-label={tRuntime("toast2.region")}
+        data-count={toasts.length}
+      >
+        <AnimatePresence initial={false} mode="popLayout">
+          {visible.map((item, index) => (
+            <ToastCard
+              key={item.id}
+              item={item}
+              slot={`${index}/${visible.length}`}
+              onDismiss={dismiss}
+              backgrounded={backgrounded}
+              reduce={reduce}
+              phone={phone}
+              coarse={coarse}
+              remainingStore={remainingStore}
+            />
+          ))}
+          {more > 0 || expanded ? (
+            <motion.button
+              key="t2-more"
+              type="button"
+              layout={reduce ? false : "position"}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0, transition: FADE }}
+              transition={reduce ? FADE : { duration: 0.18, layout: LAYOUT_TWEEN }}
+              className="t2-more"
+              aria-expanded={expanded}
+              onClick={() => setExpanded((v) => !v)}
+            >
+              {expanded ? tRuntime("toast2.less") : tRuntime("toast2.more", { n: more })}
+            </motion.button>
+          ) : null}
         </AnimatePresence>
-      </div>
-      <div className="toast-stack" aria-live="polite">
-        <AnimatePresence mode="popLayout">
-          {toasts.filter((t) => t.type !== "presence").map((t) => {
-            const Icon = t.meta?.icon || ICONS[t.type] || Info;
-            return (
-              <motion.div
-                key={t.id}
-                layout="position"
-                className={`toast-item toast-${t.type}${t.meta?.onOpen ? " is-actionable" : ""}`}
-                initial={TOAST_IN}
-                animate={TOAST_SHOWN}
-                exit={TOAST_OUT}
-                transition={TOAST_SPRING}
-              >
-                <Icon size={18} className="toast-icon" aria-hidden />
-                {t.meta?.onOpen && t.meta?.actionLabel ? (
-                  // UI audit #66: a toast with a named action ("İzin ver") shows it as a button.
-                  <>
-                    <div className="toast-body">{t.message}</div>
-                    <button
-                      type="button"
-                      className="toast-action"
-                      onClick={() => { dismiss(t.id); t.meta.onOpen(); }}
-                    >
-                      {t.meta.actionLabel}
-                    </button>
-                  </>
-                ) : t.meta?.onOpen ? (
-                  // 3.7.14: a toast with an action (feedback reply) opens it on click.
-                  <button
-                    type="button"
-                    className="toast-body toast-open"
-                    onClick={() => { dismiss(t.id); t.meta.onOpen(); }}
-                  >
-                    {t.message}
-                  </button>
-                ) : (
-                  <div className="toast-body">{t.message}</div>
-                )}
-                <button
-                  type="button"
-                  className="toast-dismiss"
-                  aria-label={tRuntime("Dismiss")}
-                  onClick={() => dismiss(t.id)}
-                >
-                  <X size={14} />
-                </button>
-              </motion.div>
-            );
-          })}
-        </AnimatePresence>
-      </div>
+      </section>
     </ToastContext.Provider>
   );
 }
 
 export function useToast() {
   const ctx = useContext(ToastContext);
-  if (!ctx) return { toast: () => {} };
+  if (!ctx) return { toast: () => {}, update: () => {}, dismiss: () => {} };
   return ctx;
 }

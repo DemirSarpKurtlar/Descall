@@ -291,8 +291,8 @@ async function main() {
       assert.match(card, /Rozetin Bug Hunter II seviyesine yükseldi\./);
       assert.match(card, /\+100 DesCoin/);
       assert.match(await page.textContent('.bhc.is-fixed'), /Düzeltildi: bildirdiğin hata son sürümde giderildi\./);
-      await page.waitForSelector('.bp-toast', { timeout: 5000 });
-      assert.match(await page.textContent('.bp-toast'), /Gerçek bir bug buldun · Bug Hunter II · \+100 DesCoin/);
+      await page.waitForSelector('.t2.is-badge', { timeout: 5000 });
+      assert.match(await page.textContent('.t2.is-badge'), /Gerçek bir bug buldun[\s\S]*Bug Hunter II · \+100 DesCoin/);
       await page.evaluate(() => document.querySelector('.bhc.is-confirmed')?.scrollIntoView({ block: 'center' }));
       await page.waitForTimeout(400);
       await shot(page, name);

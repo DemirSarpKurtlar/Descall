@@ -376,7 +376,7 @@ async function inventoryChecks(page, r, check, base, boot0) {
   check(eqAfter && eqAfter !== eqBefore, 'inventory: the applied item is worn now');
   // Toasts stack: read them all, since a timed one (e.g. "Gece pazarı 10 dakika içinde kapanıyor",
   // shown by the wall clock) can sit above the apply toast.
-  const toast = await page.evaluate(() => [...document.querySelectorAll('.s2-toast')].map((n) => n.textContent || '').join(' | '));
+  const toast = await page.evaluate(() => [...document.querySelectorAll('.t2.is-shop2')].map((n) => n.textContent || '').join(' | '));
   check(/uygulandı|kuşanıldı/i.test(toast), `inventory: toast after applying (${toast.slice(0, 80)})`);
   // Equip history: the newest row is this change; "Geri dön" puts the old item back.
   await waitFor(page, 'history row', () => document.querySelectorAll('.s2-iv-hi:not(.is-live)').length > 0);
@@ -850,7 +850,7 @@ async function run(browser, base, boot0, r, problems) {
       await waitFor(page, 'celebration', () => [...document.querySelectorAll('.s2-layer button')].some((b) => /Görünüm kaydet/.test(b.textContent)));
       await page.evaluate(() => [...document.querySelectorAll('.s2-layer button')].find((b) => /Görünüm kaydet/.test(b.textContent)).click());
       const toast = await waitFor(page, 'toast', () => {
-        const t = document.querySelector('.s2-toast');
+        const t = document.querySelector('.t2.is-shop2');
         if (!t) return false;
         const b = t.getBoundingClientRect();
         const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);

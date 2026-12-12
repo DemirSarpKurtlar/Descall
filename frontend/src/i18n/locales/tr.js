@@ -27,6 +27,7 @@ import { SXP_TR } from "./sxp.tr.js";
 import { ADMN_TR } from "./admn.tr.js";
 import { TYA_TR } from "./tya.tr.js";
 import { MEDIA_SAFETY_TR } from "./mediaSafety.tr.js";
+import { TOAST2_TR } from "./toast2.tr.js";
 import { DMS_TR } from "./dms.tr.js";
 import { DMSX_TR } from "./dmsx.tr.js";
 import { BHUNT_TR } from "./bhunt.tr.js";
@@ -148,6 +149,7 @@ export const nested = {
   admn: ADMN_TR,
   tya: TYA_TR,
   media: MEDIA_SAFETY_TR,
+  toast2: TOAST2_TR,
   dms: DMS_TR,
   dmsx: DMSX_TR,
   bhunt: BHUNT_TR,

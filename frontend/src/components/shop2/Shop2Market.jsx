@@ -7,8 +7,8 @@
  * night market and gifts. Data: hooks/useShop2.js -> lib/shop2Api.js.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { useLocale } from "../../context/LocaleContext";
+import { useToast } from "../../context/ToastContext";
 import { formatNumber } from "../../i18n/format.js";
 import useShop2, { SHOP2_EVENTS } from "../../hooks/useShop2.js";
 import { SHOP_FOCUS_EVENT, handOffShopFocus, peekShopFocus, takeShopFocus } from "../../lib/callCoinPrefs.js";
@@ -40,8 +40,6 @@ import {
   RefreshCw,
   Search,
   Store,
-  Undo2,
-  X,
 } from "./shop2Icons.jsx";
 import "../../styles/shop2-ui.css";
 import { useRumView } from "../../lib/perf/useRumTiming.js";
@@ -73,30 +71,6 @@ function useLayout(ref) {
   return { width: w, embedded, layout: w < 640 ? "phone" : w < 1080 ? "tablet" : "desktop" };
 }
 
-// Portaled to <body> next to the layers (drawer, checkout, celebration), so a toast is never
-// painted behind the window that caused it nor clipped by the Settings window.
-function Toasts({ toasts, onDismiss, phone }) {
-  if (typeof document === "undefined") return null;
-  return createPortal(
-    <div className={`s2-toasts${phone ? " is-phone" : ""}`} role="status" aria-live="polite">
-      {toasts.map((x) => (
-        <div key={x.id} className={`s2-toast is-${x.tone || "info"}`}>
-          <span>{x.text}</span>
-          {x.action ? (
-            <button type="button" onClick={() => { x.action.run(); onDismiss(x.id); }}>
-              <Undo2 size={14} />
-              {x.action.label}
-            </button>
-          ) : null}
-          <button type="button" className="s2-toast-x" aria-label={x.closeLabel} onClick={() => onDismiss(x.id)}>
-            <X size={13} />
-          </button>
-        </div>
-      ))}
-    </div>,
-    document.body,
-  );
-}
 
 function SummaryTiles({ onTab }) {
   const { t, locale } = useLocale();
@@ -193,18 +167,26 @@ export default function Shop2Market({
   const [checkout, setCheckout] = useState(null);
   const [gift, setGift] = useState(null);
   const [cart, setCart] = useState([]);
-  const [toasts, setToasts] = useState([]);
   const [palette, setPalette] = useState(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [share, setShare] = useState(null);
   const [focusItemId, setFocusItemId] = useState(null);
   const owned = useMemo(() => ownedItemIds || new Set(inventory.map((r) => r.itemId)), [ownedItemIds, inventory]);
 
+  // Shared toast stack (draft A "Cam kart"): above every shop layer (z 100500), "Geri al" inside the card.
+  const { toast: pushToast } = useToast();
   const toast = useCallback((text, opts = {}) => {
-    const id = `${Date.now()}-${Math.random()}`;
-    setToasts((list) => [...list.slice(-2), { id, text, closeLabel: t("shop2.common.close"), ...opts }]);
-    setTimeout(() => setToasts((list) => list.filter((x) => x.id !== id)), opts.ms || 7000);
-  }, [t]);
+    const kind = opts.tone === "ok" ? "success" : opts.tone === "error" ? "error" : "info";
+    const meta = { className: "is-shop2", dismissLabel: t("shop2.common.close") };
+    if (opts.ms) meta.duration = opts.ms;
+    if (opts.action) {
+      meta.actionLabel = opts.action.label;
+      meta.onOpen = () => opts.action.run();
+      meta.action = "undo";
+      meta.actionVariant = "solid";
+    }
+    return pushToast(text, kind, meta);
+  }, [pushToast, t]);
 
   const setName = useCallback((set) => (set?.name && typeof set.name === "object" ? itemName({ name: set.name }) : String(set?.name || set?.key || "")), [itemName]);
 
@@ -571,7 +553,6 @@ export default function Shop2Market({
         {checkout ? <Shop2Checkout checkout={checkout} onClose={() => setCheckout(null)} /> : null}
         {searchOpen ? <Shop2Search onClose={() => setSearchOpen(false)} /> : null}
         {share ? <Shop2Share target={share} onClose={() => setShare(null)} /> : null}
-        <Toasts toasts={toasts} phone={phone} onDismiss={(id) => setToasts((l) => l.filter((x) => x.id !== id))} />
       </div>
     </Shop2Ctx.Provider>
   );

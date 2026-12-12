@@ -8,7 +8,6 @@
  */
 import { useT } from "../../context/LocaleContext";
 import { useOnboarding } from "./OnboardingContext";
-import { Toasts } from "./parts";
 import {
   FwCheck,
   FwCoin,
@@ -168,7 +167,6 @@ export default function StartDashboard() {
         <PairCard />
         <PlanCard />
       </aside>
-      <Toasts toasts={o.toasts} />
     </div>
   );
 }

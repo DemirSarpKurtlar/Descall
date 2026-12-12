@@ -16,6 +16,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { adminFetch } from "../../../api/adminHttp";
 import { useLocale } from "../../../context/LocaleContext";
+import { useToast } from "../../../context/ToastContext";
+import { toneKind } from "../../../hooks/useToastBridge.js";
 import { copyText } from "../../../lib/copyText.js";
 import { useAdminPerms } from "../dossier/adminPerms.js";
 import { AuditMenu } from "../audit/AuditUi.jsx";
@@ -104,14 +106,12 @@ export default function AdminPerf({ socket, onGoto, onLiveCount }) {
   const [views, setViews] = useState({ list: [], ready: true });
   const [drawer, setDrawer] = useState(null); // { dim, value }
   const [dialog, setDialog] = useState(null); // rule | saveView | filters
-  const [toast, setToast] = useState(null);
   const [note, setNote] = useState(null); // live admin-room system message
   const [sortMenu, setSortMenu] = useState(false);
   const [rowMenu, setRowMenu] = useState(null);
   const [viewMenu, setViewMenu] = useState(null);
   const [now, setNow] = useState(() => Date.now());
   const [busy, setBusy] = useState("");
-  const toastTimer = useRef(null);
   const inputRef = useRef(null);
   const sortRef = useRef(null);
   const viewAnchor = useRef(null);
@@ -122,12 +122,13 @@ export default function AdminPerf({ socket, onGoto, onLiveCount }) {
   const query = useMemo(() => tokensToQuery(tokens), [tokens]);
   const qkey = JSON.stringify(query);
 
+  // Shared toast stack (draft A "Cam kart").
+  const { toast: pushToast } = useToast();
   const notify = useCallback((text, tone = "ok", action = null) => {
-    setToast({ text, tone, action });
-    clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(null), action ? 8000 : 4500);
-  }, []);
-  useEffect(() => () => clearTimeout(toastTimer.current), []);
+    pushToast(text, toneKind(tone), action
+      ? { actionLabel: action.label, onOpen: () => action.run(), duration: 8000 }
+      : null);
+  }, [pushToast]);
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 20000);
     return () => clearInterval(id);
@@ -697,24 +698,6 @@ export default function AdminPerf({ socket, onGoto, onLiveCount }) {
         />
       ) : null}
 
-      {toast ? (
-        <div className={`alg-toast apf-toast${toast.tone === "error" ? " is-error" : ""}`} role="status" aria-live="polite">
-          <span>{toast.text}</span>
-          {toast.action ? (
-            <button
-              type="button"
-              className="alg-link"
-              onClick={() => {
-                const run = toast.action.run;
-                setToast(null);
-                run();
-              }}
-            >
-              {toast.action.label}
-            </button>
-          ) : null}
-        </div>
-      ) : null}
     </div>
   );
 }

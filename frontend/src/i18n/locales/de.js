@@ -31,6 +31,7 @@ import { SXP_DE } from "./sxp.de.js";
 import { ADMN_DE } from "./admn.de.js";
 import { TYA_DE } from "./tya.de.js";
 import { MEDIA_SAFETY_DE } from "./mediaSafety.de.js";
+import { TOAST2_DE } from "./toast2.de.js";
 import { DMS_DE } from "./dms.de.js";
 import { DMSX_DE } from "./dmsx.de.js";
 import { BHUNT_DE } from "./bhunt.de.js";
@@ -121,6 +122,7 @@ export const nested = {
   "admn": ADMN_DE,
   "tya": TYA_DE,
   "media": MEDIA_SAFETY_DE,
+  toast2: TOAST2_DE,
   "dms": DMS_DE,
   "dmsx": DMSX_DE,
   "bhunt": BHUNT_DE,

@@ -306,7 +306,7 @@ async function main() {
       const txt = await page.locator('.onb-sent').innerText();
       assert.ok(txt.includes('İlk Selam rozeti ve +70 DesCoin'), txt);
       assert.ok(txt.includes('4 tepki') && txt.includes('2 yanıt'), txt);
-      assert.ok((await page.locator('.onb-toast').innerText()).includes('İlk Selam rozeti kazandın'));
+      assert.ok((await page.locator('.t2-stack').innerText()).includes('İlk Selam rozeti kazandın'));
     });
     await shot(page, 'growth-onboarding-2-desk-sent');
     await ctx.close();
