@@ -69,10 +69,11 @@ lists only the API origins; inside, every request is checked again (`planRequest
    * any other handle (unknown, from another account partition, initiated by a foreign frame
      or by main itself) -> the header is removed. The server never sees a handle while the
      hook runs.
-3. No `Authorization` header, a `webSocket` request to `/socket.io/` initiated by an app page
-   whose query has `dh=<handle of this session>` -> `Authorization: Bearer <jwt>` is added
-   (the page cannot set headers on a WebSocket). Polling requests carry
-   `extraHeaders: { Authorization: "Bearer <handle>" }` and take rule 2.
+3. No `Authorization` header, a request to `/socket.io/` initiated by an app page whose query
+   has `dh=<handle of this session>` -> `Authorization: Bearer <jwt>` is added (the page cannot
+   set headers on a WebSocket). The same goes for the polling transport: a header added in the
+   hook does not turn a simple CORS request into a preflighted one (measured), so the polling
+   requests stay exactly as before and the page needs no `extraHeaders`.
 4. After a sign-out the cleared handle keeps resolving to the old token for 15 s
    (`RETIRE_GRACE_MS`): the logout keepalive request and the push-token DELETEs that are still
    in flight when `clearToken()` runs go out signed. Older handles of a file that was signed in
@@ -99,10 +100,12 @@ app connects to Render / the PC node directly (`src/socket.js` skips `edgeUrl`).
 
 ### Renderer (frontend/src)
 
-* `lib/desktopTokenHandle.js`: `isTokenHandle`, `socketHandleOptions(token)` (`query.dh` +
-  `extraHeaders`), `isUnresolvedHandleError`, `reportUnresolvedHandle`.
+* `lib/desktopTokenHandle.js`: `isTokenHandle`, `socketHandleOptions(token)` (`query.dh`),
+  `isUnresolvedHandleError`, `reportUnresolvedHandle`.
 * `socket.js` and `worldSocket.js` add the handle options and skip the edge hub for handles.
 * `perf/rum.js` leaves `tk` out for a handle (desktop RUM rows become anonymous).
+* `App.jsx` boot check: `DESKTOP_HANDLE_UNRESOLVED` + `reportUnresolvedHandle()` -> reload
+  instead of `clearToken()`.
 * `admin/tokens/tokenModel.js` `isTokenSession` accepts the `dsh1a.` handle.
 * Every other call site keeps `Bearer ${getToken()}`: no change needed.
 
@@ -114,8 +117,8 @@ app connects to Render / the PC node directly (`src/socket.js` skips `edgeUrl`).
   update returns a handle for it. The localStorage fallback (a sign-in the store refused) keeps
   working as before (raw).
 * Dynamic: if the boot `/auth/me` answers `DESKTOP_HANDLE_UNRESOLVED`, the page calls
-  `secureToken.reportUnresolved()` before it would sign out. Main switches the session to raw
-  mode only when its hook has not resolved a single app request for that token file in this run
+  `secureToken.reportUnresolved()` before it would sign out. Main switches the whole app to raw
+  mode (every window and partition) only when its hook has not resolved a single app request for that token file in this run
   (so a script in the page cannot use the call to get the JWT back once the hook is known to
   work), records it in `userData/token-isolation.json` for this app version (the next update
   tries again), and the page reloads. Otherwise the page signs out as before.

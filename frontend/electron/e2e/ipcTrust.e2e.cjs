@@ -5,15 +5,16 @@
  *
  * Boots the real main process (electron/main.cjs) against the built dist/ with every host
  * failing DNS, then:
- *   1. the main window (descall://app) reads and writes the session token through
- *      electronAPI.secureToken (trusted sender);
+ *   1. the main window (descall://app) writes the session token through
+ *      electronAPI.secureToken (trusted sender) and reads back an opaque handle, never the
+ *      token (token isolation, docs/desktop/token-isolation.md);
  *   2. a stray window that loads preload.cjs on a data: page gets null / false from the
  *      token channels and a rejected getScreenSources (unknown window);
  *   3. the main window cannot navigate to https://evil.example/?localhost or file://
  *      (the old substring guard let the first one through); the https link goes to the
  *      OS (shell.openExternal, stubbed here), the file:// one does not;
- *   4. window.open('/admin/panel') opens the admin window with adminPreload.cjs: token
- *      still readable, screen sources / process list / clipboard answer empty locally;
+ *   4. window.open('/admin/panel') opens the admin window with adminPreload.cjs: same
+ *      handle as the main window, screen sources / process list / clipboard answer empty locally;
  *   5. the main window loaded on a foreign page by main itself (data:) gets null from
  *      secureToken.get (frame origin check).
  *
@@ -34,6 +35,7 @@ app.setPath('userData', userData);
 app.commandLine.appendSwitch('host-resolver-rules', 'MAP * ~NOTFOUND');
 
 const log = (...a) => console.log('[e2e-ipc-trust]', ...a);
+const HANDLE_RE = /^dsh1\.[A-Za-z0-9_-]{43}$/;
 let failed = false;
 function fail(reason) {
   if (failed) return;
@@ -79,7 +81,10 @@ async function run(win) {
   // 1. Trusted: the app page in the main window.
   const set = await js(win, `window.electronAPI.secureToken.set('e2e-probe-token')`);
   const got = await js(win, `window.electronAPI.secureToken.get()`);
-  expect(set === true && got === 'e2e-probe-token', 'main window reads and writes the token', { set, got });
+  expect(set === true && HANDLE_RE.test(String(got)), 'main window stores the token and reads back a handle', { set, got });
+  expect(!String(got).includes('e2e-probe-token'), 'the page never reads the token itself', got);
+  expect((await js(win, `window.electronAPI.secureToken.set(window.electronAPI.secureToken.get())`)) === true
+    && (await js(win, `window.electronAPI.secureToken.get()`)) === got, 'writing the handle back changes nothing');
 
   // 2. Untrusted: a window main does not know, even with the full preload.
   const stray = new BrowserWindow({
@@ -91,11 +96,13 @@ async function run(win) {
   const strayGet = await js(stray, `window.electronAPI.secureToken.get()`);
   const straySet = await js(stray, `window.electronAPI.secureToken.set('evil')`);
   const strayClear = await js(stray, `window.electronAPI.secureToken.clear()`);
+  const strayReport = await js(stray, `window.electronAPI.secureToken.reportUnresolved()`);
+  expect(strayReport === false, 'unknown window cannot switch token isolation off', strayReport);
   const straySources = await js(stray, `window.electronAPI.getScreenSources().then(() => 'resolved', (e) => 'rejected')`);
   const strayScan = await js(stray, `window.electronAPI.scanProcesses().then(() => 'resolved', (e) => 'rejected')`);
   expect(strayGet === null && straySet === false && strayClear === false, 'unknown window gets no token', { strayGet, straySet, strayClear });
   expect(straySources === 'rejected' && strayScan === 'rejected', 'unknown window cannot list screens or processes', { straySources, strayScan });
-  expect((await js(win, `window.electronAPI.secureToken.get()`)) === 'e2e-probe-token', 'token unchanged after the stray attempts');
+  expect((await js(win, `window.electronAPI.secureToken.get()`)) === got, 'token unchanged after the stray attempts');
   stray.destroy();
 
   // 3. Navigation: exact origins only.
@@ -128,7 +135,7 @@ async function run(win) {
     };
   })()`);
   expect(/^descall:\/\/app\/admin\/panel/.test(admin.url), 'admin window is on /admin/panel', admin.url);
-  expect(admin.token === 'e2e-probe-token', 'admin window reads the token', admin.token);
+  expect(admin.token === got, 'admin window reads the same handle', admin.token);
   expect(admin.sources === '[]' && admin.procs === '[]' && admin.clip === null, 'admin window has no screen, process or clipboard access', admin);
   const mainKeys = await js(win, `Object.keys(window.electronAPI).length`);
   expect(admin.keys === mainKeys, 'admin bridge has the same keys as the main bridge', { admin: admin.keys, main: mainKeys });
