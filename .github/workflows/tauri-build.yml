@@ -229,7 +229,7 @@ jobs:
         run: |
           set -uo pipefail
           mkdir -p smoke
-          export DESCALL_SMOKE_RESULT="$PWD/smoke/result.json" DESCALL_SMOKE_HOLD_MS=8000
+          export DESCALL_SMOKE_RESULT="$PWD/smoke/result.json" DESCALL_SMOKE_HOLD_MS=8000 RUST_BACKTRACE=full
           "$APP/Contents/MacOS/Descall" --descall-smoke-boot > smoke/stdout.log 2>&1 &
           pid=$!
           # The verdict file appears when the smoke decides (pass or fail, 90 s budget inside).
@@ -244,9 +244,11 @@ jobs:
           if kill -0 "$pid" 2>/dev/null; then
             echo "::error::Descall did not exit after the smoke"; kill -9 "$pid"; code=99
           else
-            wait "$pid"; code=$?
+            code=0; wait "$pid" || code=$?
           fi
           cp "$HOME/Library/Logs/com.descall.app/main.log" smoke/main.log 2>/dev/null || true
+          # A crash leaves a native report with the faulting thread: keep it for the artifact.
+          cp "$HOME"/Library/Logs/DiagnosticReports/Descall*.ips smoke/ 2>/dev/null || true
           echo "--- stdout"; cat smoke/stdout.log || true
           echo "--- verdict"; cat "$DESCALL_SMOKE_RESULT" 2>/dev/null || echo "(no verdict file)"
           echo "exit code $code"
