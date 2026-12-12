@@ -516,6 +516,8 @@ function describeEvent(event = {}, lang = "tr") {
       title: s.t(`admn.${kind}.title`, vars),
       body,
       urgent: severity === "critical",
+      // Sağlık bildirimleri: the 3-hourly "all is well" report lands without a sound.
+      ...(R.KINDS[kind].quietWhenInfo && severity === "info" ? { quiet: true } : {}),
       data: { type: "admin-notify", kind, severity, tab: R.KINDS[kind].tab },
     };
   }
@@ -632,6 +634,17 @@ function createIosAlertPusher(deps = {}) {
   const now = deps.now || (() => Date.now());
   let missingWarned = false;
   let localeColumn = true;
+  // Last token rows read per user (bounded): when the database cannot be read, an alert still
+  // reaches devices we already know (Sağlık bildirimleri: "the database is down" must arrive).
+  const lastRows = new Map();
+  const LAST_ROWS_MAX = 500;
+  const remember = (ids, rows) => {
+    for (const id of ids) {
+      lastRows.delete(String(id));
+      lastRows.set(String(id), rows.filter((r) => String(r?.user_id) === String(id)));
+      if (lastRows.size > LAST_ROWS_MAX) lastRows.delete(lastRows.keys().next().value);
+    }
+  };
 
   async function loadTargets(userIds) {
     const rows = [];
@@ -649,8 +662,10 @@ function createIosAlertPusher(deps = {}) {
       }
       if (res.error) {
         log.warn("[APNs] load iOS tokens failed:", res.error.message);
+        for (const id of ids) rows.push(...(lastRows.get(String(id)) || []));
         continue;
       }
+      remember(ids, res.data || []);
       rows.push(...(res.data || []));
     }
     const seen = new Set();

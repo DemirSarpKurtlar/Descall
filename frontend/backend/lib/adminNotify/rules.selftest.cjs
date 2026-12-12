@@ -195,6 +195,22 @@ assert.strictEqual(i18n.bt("tr", "push.admn.withMore", { text: "a", count: 2 }),
     assert.strictEqual(cat.withMore, copy.WITH_MORE[lang]);
     for (const s of Object.values(cat.ui)) assert.ok(!EMOJI.test(s), `ui ${lang}: no emoji`);
   }
+  // The app inbox translates exactly the label vars the server sends (adminNotifyModel LABEL_VARS).
+  {
+    const src = require("fs").readFileSync(require("path").join(__dirname, "../../../src/components/admin/notify/adminNotifyModel.js"), "utf8");
+    const m = src.match(/LABEL_VARS = Object\.freeze\((\[[^\]]*\])\)/);
+    assert.ok(m, "LABEL_VARS in adminNotifyModel.js");
+    assert.deepStrictEqual(JSON.parse(m[1]).sort(), Object.keys(R.LABELS).sort(), "app LABEL_VARS = server LABELS");
+  }
+  // Sağlık bildirimleri: owner only, the all-is-well report is a quiet push, outages are critical.
+  assert.strictEqual(R.KINDS.healthDigest.audience, "owner");
+  assert.strictEqual(R.KINDS.platformDown.severity, "critical");
+  assert.strictEqual(R.KINDS.healthDigest.quietWhenInfo, true);
+  assert.strictEqual(i18n.bt("tr", "push.admn.platformDown.title", R.withLabelRefs({ part: "database" })), "Kritik: Veritabanı (Supabase) çalışmıyor");
+  assert.strictEqual(
+    i18n.bt("en", "push.admn.healthDigest.body", R.withLabelRefs({ db: "ok", server: "ok", site: "ok", errors: 1, online: 42 })),
+    "Database healthy · Server healthy · Site up · 1 error in the last hour · 42 connections now"
+  );
   console.log("adminNotify rules.selftest: ok");
 })().catch((err) => {
   console.error(err);

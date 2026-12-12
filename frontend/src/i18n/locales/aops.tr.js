@@ -117,6 +117,7 @@ export const AOPS_TR = {
     "descoinReconcile": "DesCoin mutabakatı",
     "dmStreakNotify": "DM serisi bildirimleri",
     "firstWeekReminders": "İlk hafta hatırlatmaları",
+    "healthWatch": "Sağlık bildirimleri",
     "inviteCleanup": "Sunucu daveti temizliği",
     "livePopupEngine": "Canlı popup motoru",
     "maintenanceTicker": "Bakım sayacı",

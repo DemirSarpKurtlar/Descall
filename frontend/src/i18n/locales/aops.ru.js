@@ -117,6 +117,7 @@ export const AOPS_RU = {
     "descoinReconcile": "Сверка DesCoin",
     "dmStreakNotify": "Уведомления о сериях в ЛС",
     "firstWeekReminders": "Напоминания первой недели",
+    "healthWatch": "Уведомления о состоянии",
     "inviteCleanup": "Очистка приглашений на серверы",
     "livePopupEngine": "Движок живых всплывающих окон",
     "maintenanceTicker": "Таймер техобслуживания",

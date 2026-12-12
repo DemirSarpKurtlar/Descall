@@ -181,6 +181,21 @@ export const ADMN_DE = {
       "title": "Du bist jetzt Admin",
       "body": "Du hast Zugriff auf das Admin-Panel."
     },
+    "healthDigest": {
+      "name": "Statusbericht (alle 3 Stunden)",
+      "title": "Statusbericht: {state}",
+      "body": "Datenbank {db} · Server {server} · Website {site} · {errors, plural, one {# Fehler} other {# Fehler}} in der letzten Stunde · {online, plural, one {# Verbindung} other {# Verbindungen}} jetzt"
+    },
+    "platformDown": {
+      "name": "Kritische Ausfälle",
+      "title": "Kritisch: {part} ist ausgefallen",
+      "body": "Seit {minutes, plural, one {# Minute} other {# Minuten}} keine Antwort. Bitte sofort prüfen."
+    },
+    "platformRecovered": {
+      "name": "Ausfall behoben",
+      "title": "{part} läuft wieder",
+      "body": "Nach etwa {minutes, plural, one {# Minute} other {# Minuten}} wieder da."
+    },
     "test": {
       "name": "Test",
       "title": "Testbenachrichtigung",
@@ -220,6 +235,33 @@ export const ADMN_DE = {
       "denied_repeat": "Wiederholte Zugriffsverweigerungen",
       "economy_burst": "Viele Wirtschaftsaktionen in kurzer Zeit",
       "sensitive_reads": "Viele Zugriffe auf sensible Inhalte"
+    },
+    "state": {
+      "ok": "alles in Ordnung",
+      "warn": "etwas braucht Aufmerksamkeit",
+      "down": "etwas ist ausgefallen"
+    },
+    "db": {
+      "ok": "in Ordnung",
+      "slow": "langsam",
+      "busy": "unter Last",
+      "down": "nicht erreichbar"
+    },
+    "server": {
+      "ok": "in Ordnung",
+      "busy": "überlastet",
+      "down": "ein Knoten ist ausgefallen"
+    },
+    "site": {
+      "ok": "erreichbar",
+      "slow": "langsam",
+      "down": "nicht erreichbar"
+    },
+    "part": {
+      "database": "Datenbank (Supabase)",
+      "api": "Server (API)",
+      "site": "Website (descall.com)",
+      "storage": "Dateispeicher"
     }
   },
   "withMore": "{text} (+{count} weitere)",

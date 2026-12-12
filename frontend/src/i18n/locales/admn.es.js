@@ -181,6 +181,21 @@ export const ADMN_ES = {
       "title": "Ahora eres admin",
       "body": "Tienes acceso al panel de administración."
     },
+    "healthDigest": {
+      "name": "Informe de estado (cada 3 horas)",
+      "title": "Informe de estado: {state}",
+      "body": "Base de datos {db} · Servidor {server} · Sitio {site} · {errors, plural, one {# error} other {# errores}} en la última hora · {online, plural, one {# conexión} other {# conexiones}} ahora"
+    },
+    "platformDown": {
+      "name": "Caídas críticas",
+      "title": "Crítico: {part} está caído",
+      "body": "Sin respuesta desde hace {minutes, plural, one {# minuto} other {# minutos}}. Revísalo ahora."
+    },
+    "platformRecovered": {
+      "name": "Caída resuelta",
+      "title": "{part} vuelve a funcionar",
+      "body": "Se recuperó tras unos {minutes, plural, one {# minuto} other {# minutos}}."
+    },
     "test": {
       "name": "Prueba",
       "title": "Notificación de prueba",
@@ -220,6 +235,33 @@ export const ADMN_ES = {
       "denied_repeat": "Accesos denegados repetidos",
       "economy_burst": "Muchas acciones de economía en poco tiempo",
       "sensitive_reads": "Muchas lecturas sensibles"
+    },
+    "state": {
+      "ok": "todo en orden",
+      "warn": "algo requiere atención",
+      "down": "algo está caído"
+    },
+    "db": {
+      "ok": "bien",
+      "slow": "lenta",
+      "busy": "bajo carga",
+      "down": "inaccesible"
+    },
+    "server": {
+      "ok": "bien",
+      "busy": "con dificultades",
+      "down": "un nodo está caído"
+    },
+    "site": {
+      "ok": "en línea",
+      "slow": "lento",
+      "down": "caído"
+    },
+    "part": {
+      "database": "Base de datos (Supabase)",
+      "api": "Servidor (API)",
+      "site": "Sitio (descall.com)",
+      "storage": "Almacenamiento de archivos"
     }
   },
   "withMore": "{text} (+{count} más)",

@@ -181,6 +181,21 @@ export const ADMN_TR = {
       "title": "Artık yöneticisin",
       "body": "Yönetici Paneli'ne erişimin var."
     },
+    "healthDigest": {
+      "name": "Durum raporu (3 saatte bir)",
+      "title": "Durum raporu: {state}",
+      "body": "Veritabanı {db} · Sunucu {server} · Site {site} · Son 1 saatte {errors} hata · Şu an {online} bağlantı"
+    },
+    "platformDown": {
+      "name": "Kritik kesintiler",
+      "title": "Kritik: {part} çalışmıyor",
+      "body": "{minutes} dakikadır yanıt vermiyor. Hemen kontrol et."
+    },
+    "platformRecovered": {
+      "name": "Kesinti bitti",
+      "title": "{part} yeniden çalışıyor",
+      "body": "Yaklaşık {minutes} dakika sonra toparlandı."
+    },
     "test": {
       "name": "Test",
       "title": "Test bildirimi",
@@ -220,6 +235,33 @@ export const ADMN_TR = {
       "denied_repeat": "Tekrarlanan erişim reddi",
       "economy_burst": "Kısa sürede çok sayıda ekonomi işlemi",
       "sensitive_reads": "Çok sayıda hassas içerik görüntüleme"
+    },
+    "state": {
+      "ok": "her şey sağlıklı",
+      "warn": "dikkat gereken bir şey var",
+      "down": "bir şey çalışmıyor"
+    },
+    "db": {
+      "ok": "sağlıklı",
+      "slow": "yavaş",
+      "busy": "yük altında",
+      "down": "erişilemiyor"
+    },
+    "server": {
+      "ok": "sağlıklı",
+      "busy": "zorlanıyor",
+      "down": "bir düğüm kapalı"
+    },
+    "site": {
+      "ok": "açık",
+      "slow": "yavaş",
+      "down": "açılmıyor"
+    },
+    "part": {
+      "database": "Veritabanı (Supabase)",
+      "api": "Sunucu (API)",
+      "site": "Site (descall.com)",
+      "storage": "Dosya depolama"
     }
   },
   "withMore": "{text} (+{count} daha)",

@@ -181,6 +181,21 @@ export const ADMN_FR = {
       "title": "Tu es maintenant admin",
       "body": "Tu as accès au panneau d'administration."
     },
+    "healthDigest": {
+      "name": "Rapport d'état (toutes les 3 heures)",
+      "title": "Rapport d'état : {state}",
+      "body": "Base de données {db} · Serveur {server} · Site {site} · {errors, plural, one {# erreur} other {# erreurs}} dans la dernière heure · {online, plural, one {# connexion} other {# connexions}} maintenant"
+    },
+    "platformDown": {
+      "name": "Pannes critiques",
+      "title": "Critique : {part} est en panne",
+      "body": "Aucune réponse depuis {minutes, plural, one {# minute} other {# minutes}}. À vérifier maintenant."
+    },
+    "platformRecovered": {
+      "name": "Panne terminée",
+      "title": "{part} fonctionne à nouveau",
+      "body": "Rétabli après environ {minutes, plural, one {# minute} other {# minutes}}."
+    },
     "test": {
       "name": "Test",
       "title": "Notification de test",
@@ -220,6 +235,33 @@ export const ADMN_FR = {
       "denied_repeat": "Refus d'accès répétés",
       "economy_burst": "Beaucoup d'actions économiques en peu de temps",
       "sensitive_reads": "Nombreuses consultations sensibles"
+    },
+    "state": {
+      "ok": "tout va bien",
+      "warn": "un point demande votre attention",
+      "down": "quelque chose est en panne"
+    },
+    "db": {
+      "ok": "opérationnelle",
+      "slow": "lente",
+      "busy": "sous charge",
+      "down": "injoignable"
+    },
+    "server": {
+      "ok": "opérationnel",
+      "busy": "en difficulté",
+      "down": "un nœud est hors ligne"
+    },
+    "site": {
+      "ok": "en ligne",
+      "slow": "lent",
+      "down": "hors ligne"
+    },
+    "part": {
+      "database": "Base de données (Supabase)",
+      "api": "Serveur (API)",
+      "site": "Site (descall.com)",
+      "storage": "Stockage des fichiers"
     }
   },
   "withMore": "{text} (+{count} de plus)",

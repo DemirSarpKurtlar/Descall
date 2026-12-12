@@ -181,6 +181,21 @@ export const ADMN_EN = {
       "title": "You are now an admin",
       "body": "You have access to the admin panel."
     },
+    "healthDigest": {
+      "name": "Status report (every 3 hours)",
+      "title": "Status report: {state}",
+      "body": "Database {db} · Server {server} · Site {site} · {errors, plural, one {# error} other {# errors}} in the last hour · {online, plural, one {# connection} other {# connections}} now"
+    },
+    "platformDown": {
+      "name": "Critical outages",
+      "title": "Critical: {part} is down",
+      "body": "Not responding for {minutes, plural, one {# minute} other {# minutes}}. Check it now."
+    },
+    "platformRecovered": {
+      "name": "Outage over",
+      "title": "{part} is back",
+      "body": "Recovered after about {minutes, plural, one {# minute} other {# minutes}}."
+    },
     "test": {
       "name": "Test",
       "title": "Test notification",
@@ -220,6 +235,33 @@ export const ADMN_EN = {
       "denied_repeat": "Repeated access denials",
       "economy_burst": "Many economy actions in a short time",
       "sensitive_reads": "Many sensitive reads"
+    },
+    "state": {
+      "ok": "all healthy",
+      "warn": "something needs attention",
+      "down": "something is down"
+    },
+    "db": {
+      "ok": "healthy",
+      "slow": "slow",
+      "busy": "under load",
+      "down": "unreachable"
+    },
+    "server": {
+      "ok": "healthy",
+      "busy": "struggling",
+      "down": "a node is down"
+    },
+    "site": {
+      "ok": "up",
+      "slow": "slow",
+      "down": "down"
+    },
+    "part": {
+      "database": "Database (Supabase)",
+      "api": "Server (API)",
+      "site": "Site (descall.com)",
+      "storage": "File storage"
     }
   },
   "withMore": "{text} (+{count} more)",

@@ -835,6 +835,8 @@ require("./lib/announcements/service").start(io);
 require("./lib/perfJobs").start(io);
 // Yönetici bildirimleri (lib/adminNotify): socket for admin:notify + optional sources of other modules.
 require("./lib/adminNotify").start(io);
+// Sağlık bildirimleri: owner push every 3 hours + instant alert when the DB / API / site / storage is down.
+require("./lib/healthWatch").start();
 
 // Admin role changes and the user list live in routes/admin.js (owner-only make/remove-admin,
 // section permissions); the old duplicates here were shadowed by that router and are gone.
