@@ -206,6 +206,8 @@ jobs:
           set -euo pipefail
           # signingIdentity "-" = ad-hoc: the app runs on this runner, Gatekeeper would refuse it elsewhere.
           echo '{"bundle":{"macOS":{"signingIdentity":"-"}}}' > "$RUNNER_TEMP/tauri-adhoc.conf.json"
+          # PR check build keeps symbols and line tables, so a crash in the boot smoke names its frames.
+          export CARGO_PROFILE_RELEASE_STRIP=none CARGO_PROFILE_RELEASE_DEBUG=line-tables-only
           npx --yes @tauri-apps/cli@2.12.6 build --target universal-apple-darwin --bundles app,dmg --ci --config "$RUNNER_TEMP/tauri-adhoc.conf.json"
 
       - name: The bundle is universal, signed and declares what macOS asks for
@@ -248,7 +250,12 @@ jobs:
           fi
           cp "$HOME/Library/Logs/com.descall.app/main.log" smoke/main.log 2>/dev/null || true
           # A crash leaves a native report with the faulting thread: keep it for the artifact.
+          if [ "$code" != 0 ]; then
+            # ReportCrash writes the report (exception reason + faulting thread) a few seconds later.
+            for _ in $(seq 1 30); do ls "$HOME"/Library/Logs/DiagnosticReports/Descall*.ips >/dev/null 2>&1 && break; sleep 1; done
+          fi
           cp "$HOME"/Library/Logs/DiagnosticReports/Descall*.ips smoke/ 2>/dev/null || true
+          for f in smoke/*.ips; do [ -f "$f" ] && { echo "--- crash report $f"; head -c 60000 "$f"; echo; }; done
           echo "--- stdout"; cat smoke/stdout.log || true
           echo "--- verdict"; cat "$DESCALL_SMOKE_RESULT" 2>/dev/null || echo "(no verdict file)"
           echo "exit code $code"
