@@ -1426,7 +1426,14 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
   const setMicEnabled = useCallback((enabled, { persist = false, sound = true } = {}) => {
     if (deafenedRef.current && enabled) return;
     const track = localStreamRef.current?.getAudioTracks()[0];
-    if (!track || track.enabled === enabled) return;
+    if (!track) return;
+    if (track.enabled === enabled) {
+      // UI, processed track and the noise-suppression raw track drifted apart:
+      // resync all three without a sound (same rule as useCall).
+      setNoiseSuppressedTrackEnabled(enabled);
+      setIsMuted(!enabled);
+      return;
+    }
     track.enabled = enabled;
     setNoiseSuppressedTrackEnabled(enabled);
     const nextMuted = !enabled;
@@ -2082,12 +2089,10 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
         
         await peerData.pc.setRemoteDescription(new RTCSessionDescription(answer));
         await flushIce(peerData.pc, fromUserId);
-        
-        // Ensure all local tracks are enabled
-        localStreamRef.current?.getTracks().forEach(track => {
-          track.enabled = true;
-        });
-        
+        // Never touch track.enabled here: mute / push-to-talk / camera off own
+        // it (see setMicEnabled). Re-enabling on every answer (a screen share
+        // renegotiates every link) turned the processed mic on while the
+        // noise-suppression raw track stayed off (groupCallMuteRenegotiation.selftest).
       } catch (err) {
       }
     };
@@ -2143,11 +2148,7 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
           await flushIce(pc, fromUserId);
           const answer = await pc.createAnswer();
           await commitLocalDescription(pc, answer);
-          
-          stream.getTracks().forEach(track => {
-            track.enabled = true;
-          });
-          
+          // Local tracks keep the mute / camera state the user chose.
           socket.emit("group:call:answer", {
             groupId,
             toUserId: fromUserId,
@@ -2181,11 +2182,7 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
 
         const answer = await peerData.pc.createAnswer();
         await commitLocalDescription(peerData.pc, answer);
-        
-        localStreamRef.current?.getTracks().forEach(track => {
-          track.enabled = true;
-        });
-        
+        // Local tracks keep the mute / camera state the user chose.
         socket.emit("group:call:answer", {
           groupId,
           toUserId: fromUserId,
