@@ -185,6 +185,13 @@ function hasPermission(bits, flag) {
  * @param {string} userId
  * @returns {Promise<{ bits: bigint, isOwner: boolean, isMember: boolean }>}
  */
+// server_members.rules_pending missing (before 20261212d): not selected again for 10 min.
+let rulesColumnOffUntil = 0;
+function isMissingRulesColumn(error) {
+  const code = String(error?.code || "");
+  return (code === "42703" || code === "PGRST204") && /rules_pending/.test(String(error?.message || ""));
+}
+
 async function resolveMemberPermissions(supabase, serverId, userId, preloaded = null) {
   let server = preloaded?.server || null;
   if (!server) {
@@ -206,19 +213,34 @@ async function resolveMemberPermissions(supabase, serverId, userId, preloaded = 
 
   let isMember;
   let timeoutUntil = null;
+  // Rules screening (20261212d): the gate reuses this row's rules_pending instead of
+  // reading the membership again. Undefined = not known (column missing / preloaded).
+  let rulesPending;
   if (preloaded && Object.prototype.hasOwnProperty.call(preloaded, "isMember")) {
     isMember = Boolean(preloaded.isMember);
     timeoutUntil = activeTimeoutUntil(preloaded.timeoutUntil);
+    if (typeof preloaded.rulesPending === "boolean") rulesPending = preloaded.rulesPending;
   } else {
-    const { data: membership, error: mErr } = await supabase
+    const withRules = Date.now() >= rulesColumnOffUntil;
+    let { data: membership, error: mErr } = await supabase
       .from("server_members")
-      .select("user_id, timeout_until")
+      .select(withRules ? "user_id, timeout_until, rules_pending" : "user_id, timeout_until")
       .eq("server_id", serverId)
       .eq("user_id", userId)
       .maybeSingle();
+    if (mErr && withRules && isMissingRulesColumn(mErr)) {
+      rulesColumnOffUntil = Date.now() + 10 * 60_000;
+      ({ data: membership, error: mErr } = await supabase
+        .from("server_members")
+        .select("user_id, timeout_until")
+        .eq("server_id", serverId)
+        .eq("user_id", userId)
+        .maybeSingle());
+    }
     if (mErr) throw mErr;
     isMember = Boolean(membership);
     timeoutUntil = activeTimeoutUntil(membership?.timeout_until);
+    if (withRules && Date.now() >= rulesColumnOffUntil && membership) rulesPending = Boolean(membership.rules_pending);
   }
   if (!isMember) {
     return { bits: 0n, isOwner: false, isMember: false };
@@ -247,7 +269,7 @@ async function resolveMemberPermissions(supabase, serverId, userId, preloaded = 
     assigned = assignedRes.data;
   }
 
-  return { bits: computeMemberBaseBits(roles, assigned), isOwner: false, isMember: true, timeoutUntil };
+  return { bits: computeMemberBaseBits(roles, assigned), isOwner: false, isMember: true, timeoutUntil, ...(rulesPending === undefined ? {} : { rulesPending }) };
 }
 
 /**
@@ -541,6 +563,7 @@ async function resolveChannelPermissions(supabase, serverId, userId, channelId) 
     isMember: true,
     channelId,
     overwritesApplied: (overrides || []).length > 0,
+    ...(typeof base.rulesPending === "boolean" ? { rulesPending: base.rulesPending } : {}),
   };
 }
 

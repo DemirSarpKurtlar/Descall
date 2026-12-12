@@ -325,6 +325,17 @@ async function run() {
       assert.equal((await call("dave", "GET", "/reactions/conversation/whatever/cB-secret")).status, 400);
     });
 
+    // ---- Rules screening (routes/serverRules.js)
+    await check("rules acceptance list / save / accept only on the authorized server", async () => {
+      const own = await call("alice", "GET", "/servers/srv-A/rules/acceptance");
+      assert.equal(own.status, 200, JSON.stringify(own.body));
+      assert.ok(!(own.body.items || []).some((i) => ["u-bob", "u-carol"].includes(i.user?.id)), "no member of B in A's list");
+      assert.equal((await call("alice", "GET", "/servers/srv-B/rules/acceptance")).status, 403, "plain member of B");
+      assert.equal((await call("alice", "PUT", "/servers/srv-B/rules", { rules: [{ title: "x" }] })).status, 403);
+      assert.equal((await call("dave", "POST", "/servers/srv-B/accept-rules", {})).status, 403, "not a member");
+      assert.equal((await call("dave", "GET", "/servers/srv-B/rules")).status, 403);
+    });
+
     // ---- Server emoji / stickers (routes/serverExpressions.js)
     await check("emoji / sticker of another server via own server → 404, untouched, no audit", async () => {
       assert.equal((await call("alice", "PATCH", `/servers/srv-A/emojis/${EMOJI_B}`, { name: "pwned" })).status, 404);

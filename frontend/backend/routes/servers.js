@@ -83,6 +83,9 @@ for (const name of ["id", "userId", "roleId", "channelId", "targetId"]) {
 router.use(require("./serverExpressions"));
 // Scheduled server events with reminders: /:id/events (routes/serverEvents.js).
 router.use(require("./serverEvents"));
+// Rules screening (draft A "Kapıda kabul"): /:id/rules, /:id/accept-rules, /:id/rules/acceptance.
+router.use(require("./serverRules"));
+const rulesScreening = require("../lib/rulesScreening");
 
 const MAX_OWNED_SERVERS = 10;
 const { acquireCapLock } = require("../lib/capLock");
@@ -711,6 +714,16 @@ async function assertValidParent(serverId, parentId, channelType) {
   return parent;
 }
 
+function rulesPublicFields(row) {
+  const { rulesReady: _ready, ...fields } = rulesScreening.model.publicRulesFields(row);
+  return fields;
+}
+
+/** This member's rules state (rulesPending, rulesAcceptedAt, rulesAcceptedVersion). */
+function memberRulesFields(row, membership) {
+  return rulesScreening.model.memberRulesFields(row, membership);
+}
+
 function publicServer(row, extra = {}) {
   if (!row) return null;
   return {
@@ -726,6 +739,8 @@ function publicServer(row, extra = {}) {
     communityEnabled: Boolean(row.community_enabled),
     rulesChannelId: row.rules_channel_id || null,
     rulesText: row.rules_text || null,
+    // Rules screening: structured rules, version and switch (no per-member data).
+    ...rulesPublicFields(row),
     verificationLevel: row.verification_level || "none",
     afkChannelId: row.afk_channel_id || null,
     afkTimeoutSeconds: row.afk_timeout_seconds ?? 300,
@@ -890,7 +905,8 @@ async function countOwnedServers(userId) {
 async function getMembership(serverId, userId) {
   const { data, error } = await supabase
     .from("server_members")
-    .select("server_id, user_id, nickname, list_position, joined_at, timeout_until, timeout_reason, timed_out_by, notification_level, rules_accepted_at, temporary")
+    // "*": rules screening columns (20261212d) may not exist yet.
+    .select("*")
     .eq("server_id", serverId)
     .eq("user_id", userId)
     .maybeSingle();
@@ -1301,9 +1317,8 @@ async function buildMyServerList(userId) {
   try {
     const { data: memberships, error } = await supabase
       .from("server_members")
-      .select(
-        "server_id, nickname, list_position, joined_at, notification_level, rules_accepted_at, timeout_until, timeout_reason, folder_id"
-      )
+      // "*": rules screening columns (20261212d) may not exist yet.
+      .select("*")
       .eq("user_id", userId)
       .order("list_position", { ascending: true });
     if (error) throw error;
@@ -1432,7 +1447,7 @@ async function buildMyServerList(userId) {
           listPosition: m.list_position ?? 0,
           joinedAt: m.joined_at,
           notificationLevel: ["all", "mentions", "muted"].includes(level) ? level : "all",
-          rulesAcceptedAt: m.rules_accepted_at || null,
+          ...memberRulesFields(row, m),
           timeoutUntil: m.timeout_until || null,
           timeoutReason: m.timeout_reason || null,
           folderId: m.folder_id || null,
@@ -2259,6 +2274,8 @@ async function insertJoinMembership(serverId, userId, { listPosition, temporary 
     list_position: listPosition,
     temporary: Boolean(temporary),
     ...(srvDefaults?.default_notification_level === "mentions" ? { notification_level: "mentions" } : {}),
+    // Rules screening: only members who join while the switch is on wait for the rules.
+    ...(await rulesScreening.joinFields(supabase, serverId, srvDefaults)),
     ...timeoutFields,
   });
   if (error) {
@@ -2492,6 +2509,8 @@ function anonymousServerPreview(server, extra) {
     description: server.description || null,
     vanitySlug: server.vanity_slug || null,
     verificationLevel: server.verification_level || "none",
+    // Rules screening: how many rules wait after joining (never their text before sign-in).
+    rulesCount: rulesPublicFields(server).rulesScreening ? rulesPublicFields(server).rules.length : 0,
     isMember: false,
     isOwner: false,
     ...extra,
@@ -2522,9 +2541,8 @@ router.get("/invites/:code", optionalAuth, async (req, res) => {
 
     const { data: server } = await supabase
       .from("servers")
-      .select(
-        "id, name, icon_url, banner_url, splash_url, description, owner_id, is_public, community_enabled, rules_text, verification_level"
-      )
+      // "*" (publicServer whitelists): rules screening columns may not exist yet.
+      .select("*")
       .eq("id", invite.server_id)
       .maybeSingle();
     if (!server) {
@@ -2562,11 +2580,11 @@ router.get("/invites/:code", optionalAuth, async (req, res) => {
         isMember: Boolean(membership),
         isOwner: server.owner_id === viewerId,
         banned,
-        rulesAcceptedAt: membership?.rules_accepted_at || null,
-        needsRulesAccept:
-          Boolean(server.community_enabled) &&
-          Boolean(server.rules_text) &&
-          !membership?.rules_accepted_at,
+        ...memberRulesFields(server, membership),
+        // Old clients: whether the rules card should open after joining.
+        needsRulesAccept: membership
+          ? memberRulesFields(server, membership).rulesPending
+          : rulesPublicFields(server).rulesScreening,
       }),
     });
   } catch (err) {
@@ -2767,9 +2785,8 @@ router.get("/vanity/:slug", optionalAuth, async (req, res) => {
 
     const { data: server, error } = await supabase
       .from("servers")
-      .select(
-        "id, name, icon_url, banner_url, splash_url, description, owner_id, vanity_slug, is_public, community_enabled, rules_text, verification_level, welcome_channel_id"
-      )
+      // "*" (publicServer whitelists): rules screening columns may not exist yet.
+      .select("*")
       .eq("vanity_slug", slug)
       .maybeSingle();
     if (error) throw error;
@@ -2802,11 +2819,11 @@ router.get("/vanity/:slug", optionalAuth, async (req, res) => {
         isMember: Boolean(membership),
         isOwner: server.owner_id === viewerId,
         banned,
-        rulesAcceptedAt: membership?.rules_accepted_at || null,
-        needsRulesAccept:
-          Boolean(server.community_enabled) &&
-          Boolean(server.rules_text) &&
-          !membership?.rules_accepted_at,
+        ...memberRulesFields(server, membership),
+        // Old clients: whether the rules card should open after joining.
+        needsRulesAccept: membership
+          ? memberRulesFields(server, membership).rulesPending
+          : rulesPublicFields(server).rulesScreening,
       }),
     });
   } catch (err) {
@@ -3030,7 +3047,7 @@ router.get("/:id", requireAuth, async (req, res) => {
         listPosition: membership.list_position ?? 0,
         joinedAt: membership.joined_at,
         notificationLevel: ["all", "mentions", "muted"].includes(level) ? level : "all",
-        rulesAcceptedAt: membership.rules_accepted_at || null,
+        ...memberRulesFields(bundle.server, membership),
         timeoutUntil: membership.timeout_until || null,
         timeoutReason: membership.timeout_reason || null,
         channels: visibleChannels.map(publicChannel),
@@ -4484,54 +4501,7 @@ router.patch("/:id/me/settings", requireAuth, async (req, res) => {
   }
 });
 
-/**
- * POST /servers/:id/accept-rules — community onboarding / rules screen accept.
- */
-router.post("/:id/accept-rules", requireAuth, async (req, res) => {
-  try {
-    const serverId = req.params.id;
-    const membership = await getMembership(serverId, req.user.id);
-    if (!membership) {
-      return res.status(403).json({ error: "Not a member of this server.", code: "NOT_MEMBER" });
-    }
-    const { data: server, error: sErr } = await supabase
-      .from("servers")
-      .select("id, community_enabled, rules_text")
-      .eq("id", serverId)
-      .maybeSingle();
-    if (sErr) throw sErr;
-    if (!server) return res.status(404).json({ error: "Server not found." });
-
-    const acceptedAt = membership.rules_accepted_at || new Date().toISOString();
-    if (!membership.rules_accepted_at) {
-      const { error } = await supabase
-        .from("server_members")
-        .update({ rules_accepted_at: acceptedAt })
-        .eq("server_id", serverId)
-        .eq("user_id", req.user.id);
-      if (error) throw error;
-    }
-
-    await writeAudit({
-      serverId,
-      actorId: req.user.id,
-      action: "RULES_ACCEPT",
-      targetType: "member",
-      targetId: req.user.id,
-    });
-
-    return res.json({
-      serverId,
-      rulesAcceptedAt: acceptedAt,
-      communityEnabled: Boolean(server.community_enabled),
-      hasRules: Boolean(server.rules_text),
-    });
-  } catch (err) {
-    const status = err.status || 500;
-    if (status >= 500) console.error("[SERVERS] POST accept-rules error:", err);
-    return res.status(status).json({ ...errorFields(err), error: err.message || "Failed to accept rules." });
-  }
-});
+// POST /servers/:id/accept-rules lives in routes/serverRules.js (rules screening).
 
 /**
  * GET /servers/:id/bans — list bans (BAN_MEMBERS)
@@ -5933,6 +5903,7 @@ router.patch("/:id", requireAuth, async (req, res) => {
         await redactHiddenSettingRefs(serverId, pub);
       }
       serverL10nStore.invalidateIfLocalized(serverId);
+      rulesScreening.invalidateServer(serverId);
       emitToServer(req, serverId, "server:updated", { server: pub });
       // Owner hears about visibility / vanity / verification changes made by an admin.
       if (io && sensitiveChanges.length && String(server.owner_id) !== String(req.user.id)) {

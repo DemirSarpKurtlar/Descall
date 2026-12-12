@@ -176,7 +176,7 @@ function readSendOutcome(emitted, { messageEvent, errorEvent, tempId }) {
   const err = emitted.find((e) => e.event === errorEvent && (!e.payload?.tempId || e.payload.tempId === tempId));
   if (err) {
     const code = String(err.payload?.code || "rejected").toLowerCase();
-    const status = code === "not_member" || code === "missing_permission" ? 403 : code === "timed_out" ? 403 : 422;
+    const status = code === "not_member" || code === "missing_permission" || code === "rules_required" ? 403 : code === "timed_out" ? 403 : 422;
     throw new NotifyActionError(status, code, err.payload?.message || code);
   }
   const echo = emitted.find((e) => e.event === messageEvent && e.payload?.tempId === tempId);
@@ -268,6 +268,8 @@ function createNotifyActions(deps = {}) {
     try {
       res = await channelAccess(userId, channelId, flag == null ? Permissions.VIEW_CHANNEL : flag);
     } catch (err) {
+      // Rules screening: the member has not accepted the server rules yet.
+      if (err?.code === "RULES_REQUIRED") throw new NotifyActionError(403, "rules_required", err.message);
       throw new NotifyActionError(403, "not_member", err?.message);
     }
     if (!hasPermission(res.permissions, Permissions.READ_MESSAGE_HISTORY)) {
