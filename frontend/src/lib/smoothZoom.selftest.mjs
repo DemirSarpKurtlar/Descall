@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { createZoomPhysics, wheelPixels, clampZoom, previewScale, MIN_ZOOM, MAX_ZOOM, maxZoomForWindow, effectiveZoom, FIT_CSS_WIDTH, FIT_MIN_ZOOM } from "./smoothZoom.js";
+import { installSmoothZoom, createZoomPhysics, wheelPixels, clampZoom, previewScale, MIN_ZOOM, MAX_ZOOM, maxZoomForWindow, effectiveZoom, FIT_CSS_WIDTH, FIT_MIN_ZOOM } from "./smoothZoom.js";
 
 const run = (p, seconds) => { let z = p.zoom; for (let t = 0; t < seconds; t += 1 / 60) z = p.step(1 / 60); return z; };
 
@@ -83,6 +83,52 @@ assert.match(src, /effectiveZoom\(preferred, ceiling\)/, "a wider window eases b
   assert.ok(run(p, 1) <= 1.3301, "Ctrl+= stops at the ceiling");
   assert.equal(p.setMax(1.1), true, "a smaller window lowers the ceiling");
   assert.ok(Math.abs(run(p, 1) - 1.1) < 0.002, "an over-large zoom eases back down");
+}
+
+// A zoom changed under the window (Electron shared one zoom per origin: a narrow admin window
+// zoomed itself to 75 % and the main window shrank too) is noticed and undone.
+{
+  const listeners = {};
+  const docListeners = {};
+  let frames = [];
+  const store = new Map();
+  let real = 1;
+  // A 1535 DIP wide window: CSS px = DIP / zoom.
+  const win = {
+    get innerWidth() { return 1535 / real; },
+    get innerHeight() { return 820 / real; },
+    addEventListener: (t, fn) => { listeners[t] = fn; },
+    removeEventListener: () => {},
+  };
+  globalThis.window = win;
+  globalThis.document = {
+    body: { style: { removeProperty() {} } },
+    head: { appendChild() {} },
+    documentElement: { appendChild() {}, lang: "tr" },
+    visibilityState: "visible",
+    createElement: () => ({ style: {}, classList: { add() {}, remove() {} }, setAttribute() {} }),
+    addEventListener: (t, fn) => { docListeners[t] = fn; },
+    removeEventListener: () => {},
+  };
+  globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
+  globalThis.requestAnimationFrame = (fn) => { frames.push(fn); return frames.length; };
+  globalThis.cancelAnimationFrame = () => {};
+  const realSetTimeout = globalThis.setTimeout;
+  globalThis.setTimeout = (fn) => { fn(); return 0; };
+  const flush = () => { let t = 0; for (let i = 0; i < 300 && frames.length; i++) { const f = frames; frames = []; t += 16; f.forEach((fn) => fn(t)); } };
+  const bridge = { get: () => real, set: (f) => { real = f; } };
+  const off = installSmoothZoom(bridge);
+  assert.equal(real, 1, "wide window starts at 100 %");
+  real = 0.75; // another window of the same origin zoomed out
+  listeners.resize();
+  flush();
+  assert.ok(Math.abs(real - 1) < 0.002, `resize undoes a foreign zoom (${real})`);
+  real = 0.75;
+  listeners.focus();
+  flush();
+  assert.ok(Math.abs(real - 1) < 0.002, `focus undoes it too (${real})`);
+  off();
+  globalThis.setTimeout = realSetTimeout;
 }
 
 console.log("smoothZoom.selftest ok");
