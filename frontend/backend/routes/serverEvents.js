@@ -35,7 +35,8 @@ const {
   computeChannelPermissionsFromRows,
 } = require("../lib/serverPermissions");
 const { canonId } = require("../lib/serverMemberState");
-const { apiError } = require("../lib/apiError");
+const { apiError, errorFields } = require("../lib/apiError");
+const { needsRulesAcceptance, rulesRequiredError } = require("../lib/serverRulesGate");
 const model = require("../lib/serverEvents/model");
 const store = require("../lib/serverEvents/store");
 const notify = require("../lib/serverEvents/notify");
@@ -105,6 +106,22 @@ async function requireMember(req, res, next) {
     return next();
   } catch (err) {
     return handleError(res, err, "member check");
+  }
+}
+
+/**
+ * Rules screening (lib/rulesScreening): a member still locked behind the server rules
+ * creates no event and marks no interest, like every other write (403 RULES_REQUIRED).
+ */
+async function requireRulesAccepted(req, res, next) {
+  try {
+    if (await needsRulesAcceptance(supabase, req.params.id, req.user.id, { resolved: req.sev?.resolved || null })) {
+      const err = rulesRequiredError();
+      return res.status(403).json({ ...errorFields(err), error: err.message, code: "RULES_REQUIRED" });
+    }
+    return next();
+  } catch (err) {
+    return handleError(res, err, "rules check");
   }
 }
 
@@ -312,7 +329,7 @@ async function checkChannel(req, res, value) {
   return true;
 }
 
-router.post("/:id/events", requireAuth, requireMember, async (req, res) => {
+router.post("/:id/events", requireAuth, requireMember, requireRulesAccepted, async (req, res) => {
   const serverId = req.params.id;
   const { resolved } = req.sev;
   if (!model.canCreate(resolved.bits, Permissions)) return fail(res, 403, "MISSING_PERMISSION");
@@ -451,7 +468,7 @@ router.post("/:id/events/:eventId/end", requireAuth, requireMember, loadVisibleE
 
 /* ---------------- interest ---------------- */
 
-router.put("/:id/events/:eventId/interest", requireAuth, requireMember, loadVisibleEvent, async (req, res) => {
+router.put("/:id/events/:eventId/interest", requireAuth, requireMember, requireRulesAccepted, loadVisibleEvent, async (req, res) => {
   const ev = req.sev.event;
   const now = Date.now();
   const state = model.liveState(ev, now);

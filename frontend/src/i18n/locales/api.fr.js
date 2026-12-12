@@ -475,4 +475,7 @@ export const API_FR = {
   "Translation is turned off right now.": "La traduction est désactivée pour le moment.",
   "Translation is paused for today.": "La traduction est en pause pour aujourd'hui.",
   "Could not translate this message.": "Impossible de traduire ce message.",
+  "You must accept the server rules first.": "Tu dois d'abord accepter les règles du serveur.",
+  "The server rules changed. Read them again.": "Les règles du serveur ont changé. Relis-les.",
+  "Interest servers are not available yet.": "Les suggestions par centres d'intérêt ne sont pas encore disponibles.",
 };

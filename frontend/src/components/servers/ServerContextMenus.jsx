@@ -7,7 +7,7 @@
 import { useMemo } from "react";
 import ContextMenu from "../ui/ContextMenu";
 import {
-  AtSign, Bell, BellOff, BellRing, Calendar, ChevronDown, ChevronRight, CircleSlash, Clock, Copy, Folder, FolderPlus,
+  AtSign, Bell, BellOff, BellRing, BookOpen, Calendar, ChevronDown, ChevronRight, CircleSlash, Clock, Copy, Folder, FolderPlus,
   Hash, IdCard, Layers, LogOut, Lock, MailOpen, Pencil, Settings, Trash2, UserPlus,
 } from "../ui/Icon.jsx";
 import { useLocale } from "../../context/LocaleContext";
@@ -29,6 +29,7 @@ const ICONS = {
   channel: Hash,
   category: Layers,
   event: Calendar,
+  rules: BookOpen,
   profile: IdCard,
   folder: Folder,
   unfiled: CircleSlash,
@@ -120,7 +121,7 @@ function useServerMenuItems({ server, folders, unread, on, platform }) {
 
 /**
  * Server row. `on` = { markRead, mute(optionId), unmute, level(level), invite, settings,
- * createChannel, createCategory, createEvent, nickname, moveToFolder(folderId|null),
+ * createChannel, createCategory, createEvent, rules, nickname, moveToFolder(folderId|null),
  * newFolder, copyId, leave } (each gets the server).
  */
 export function ServerRowContextMenu({ menu, title, avatar, folders, unread, onClose, on, platform = "desktop" }) {

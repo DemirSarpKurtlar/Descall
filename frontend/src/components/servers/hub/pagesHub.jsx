@@ -3,11 +3,11 @@ import { useEffect, useMemo, useState } from "react";
 import { Av, Field, Group, I, Nav, Row, Scroll, Sec, Sq, XBtn, Foot } from "./kit";
 import { PageFrame, useHub } from "./hubCore";
 import { serverHasPermission, serverIsOwner } from "../../../lib/serverPermissions";
-import { channelIcon, channelLabel, countServerChannels, inviteActive, memberName, presenceOf, rulesList } from "./hubData";
+import { channelIcon, channelLabel, countServerChannels, inviteActive, memberName, presenceOf } from "./hubData";
 import { getServerMute, subscribeServerMutes } from "./serverMute";
 import { useT } from "../../../context/LocaleContext";
 import { isTextLikeChannel } from "../../../lib/channelPermissions";
-import { RULES_READ_EVENT, serverRules } from "../../../lib/rulesScreening";
+import { openServerRulesFor, rulesLockedFor, serverRules } from "../../../lib/rulesScreening";
 import { hasPendingOpen, requestOpenPanel } from "../../../lib/serverExpressionsPanel";
 import { useToast } from "../../../context/ToastContext";
 import { settingsGroupsFor } from "../../../lib/serverSettingsNav.js";
@@ -263,11 +263,20 @@ export function RootPage() {
         <Group>
           <Row lead={<Gi n="read" />} t={t("srvmenu.markRead")} disabled={!unread} onClick={() => markServersRead([server], deps.channelUnread, ctx)} />
         </Group>
-        {caps.manageChannels || caps.createEvent ? (
+        {caps.manageChannels || caps.createEvent || caps.rules ? (
           <Group>
             {caps.manageChannels ? <Row lead={<Gi n="hash" />} t={t("srvmenu.createChannel")} onClick={() => hub.push({ id: "chCreate", defaultType: "text" })} /> : null}
             {caps.manageChannels ? <Row lead={<Gi n="folder" />} t={t("srvmenu.createCategory")} onClick={() => hub.push({ id: "catCreate" })} /> : null}
             {caps.createEvent ? <Row lead={<Gi n="cal" />} t={t("smv2.createEvent")} onClick={() => { hub.close(); openCreateServerEvent(server.id); }} /> : null}
+            {/* Rules screening: managers edit them (Ayarlar › Kurallar), everyone else reads them. */}
+            {caps.rules ? (
+              <Row lead={<Gi n="book" />} t={t("rsc.menu")} val={String(serverRules(server).length)} chev
+                onClick={() => {
+                  if (serverHasPermission(server, "MANAGE_GUILD") && !rulesLockedFor(server)) { hub.push({ id: "ru" }); return; }
+                  hub.close?.();
+                  openServerRulesFor(server);
+                }} />
+            ) : null}
           </Group>
         ) : null}
         <Group>

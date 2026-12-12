@@ -26,7 +26,8 @@ import RulesCard from "./RulesCard";
  * Rules screening settings, draft A "Kapıda kabul": switch card with the locked chips,
  * sortable rule rows, acceptance status (counts, waiting list, who accepted) and the
  * save choice "Sadece yeni üyeler" / "Herkes yeniden kabul etsin" (confirm with the count).
- * Desktop: RulesSettingsDesk (window with the server settings nav). iPhone / iPad hub:
+ * Desktop: RulesSettingsPane inside the Server Settings desk (server menu v2; the older
+ * stand-alone RulesSettingsDesk window stays exported). iPhone / iPad hub:
  * RulesSettingsBody variant="phone" inside the hub page (hub/pagesGeneral.jsx RulesPage).
  */
 
@@ -551,6 +552,38 @@ export function RulesSettingsBody({ server, ed, variant = "desk" }) {
         <AcceptanceCard acc={acc} />
         <SaveChoice ed={ed} />
       </aside>
+    </div>
+  );
+}
+
+/**
+ * Server Settings › Kurallar inside the full-window Server Settings (server menu v2,
+ * components/servers/settings/ServerSettingsDesk.jsx): the same form as the desk below,
+ * without its own window and nav (the Server Settings desk owns those, and its pane title).
+ */
+export function RulesSettingsPane({ server, onServerUpdated }) {
+  const t = useT();
+  const ed = useRulesEditor(server, { onServerUpdated });
+  const [preview, setPreview] = useState(false);
+  const previewServer = useMemo(() => {
+    const n = draftsForSave(ed.drafts);
+    return { ...server, rules: n.ok ? n.rules : ed.saved, rulesText: null };
+  }, [server, ed.drafts, ed.saved]);
+  return (
+    <div className="rsc-pane" data-testid="rsc-pane">
+      <div className="rsc-pane-actions">
+        {ed.screening ? <span className="rsc-nav-badge">{t("rsc.set.on")}</span> : null}
+        <button type="button" className="rsc-btn is-ghost" onClick={() => setPreview(true)} disabled={!ed.drafts.length} data-testid="rsc-preview">
+          <Eye size={16} aria-hidden="true" />
+          {t("rsc.set.preview")}
+        </button>
+        <button type="button" className="rsc-btn" onClick={() => void ed.save()} disabled={ed.busy || !ed.dirty} data-testid="rsc-save">
+          {ed.busy ? t("rsc.set.saving") : t("rsc.set.save")}
+        </button>
+      </div>
+      {ed.error ? <p className="rsc-note is-bad">{ed.error}</p> : null}
+      {ed.loaded ? <RulesSettingsBody server={server} ed={ed} /> : <div className="rsc-loading" aria-busy="true" />}
+      {preview ? <RulesCard server={previewServer} view="preview" onClose={() => setPreview(false)} /> : null}
     </div>
   );
 }

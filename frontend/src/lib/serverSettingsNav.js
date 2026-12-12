@@ -46,7 +46,7 @@ export const SETTINGS_PAGES = Object.freeze([
   page({ id: "cm", group: "community", label: "smv2.pgCommunity", icon: "globe", hubIcon: "globe", c: "green", perm: ["MANAGE_GUILD"], counts: true,
     desktop: { embed: "community" }, hub: { route: "cm" } }),
   page({ id: "ru", group: "community", label: "smv2.pgRules", icon: "rules", hubIcon: "book", c: "teal", perm: ["MANAGE_GUILD"], counts: true,
-    desktop: { embed: "community", anchor: "rules" }, hub: { route: "ru" } }),
+    desktop: { embed: "rules" }, hub: { route: "ru" } }),
   page({ id: "dc", group: "community", label: "smv2.pgDiscovery", icon: "compass", hubIcon: "eye", c: "blue", perm: ["MANAGE_GUILD"], counts: true,
     desktop: { embed: "community", anchor: "discovery" }, hub: { route: "cm" } }),
   page({ id: "pub", group: "community", label: "smv2.pgPublicPage", icon: "search", hubIcon: "search", c: "indigo", perm: ["ownerOrAdmin"], counts: true,

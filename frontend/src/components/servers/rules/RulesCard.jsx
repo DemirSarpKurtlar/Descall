@@ -61,15 +61,6 @@ export function RuleList({ rules, compact = false }) {
 }
 
 /** Desktop toast body: "Hoş geldin, Ayşe" + where the rules live. */
-function AcceptedToast({ title, body }) {
-  return (
-    <span className="rsc-toast">
-      <b>{title}</b>
-      <span>{body}</span>
-    </span>
-  );
-}
-
 export default function RulesCard({ server, mode = "card", view = "gate", onClose, onAccepted, onRulesChanged }) {
   const t = useT();
   const { toast } = useToast();
@@ -136,7 +127,8 @@ export default function RulesCard({ server, mode = "card", view = "gate", onClos
       const me = getUser();
       const who = resolveDisplayName(me) || me?.username || "";
       if (sheet) toast(t("rsc.done.short"), "success");
-      else toast(<AcceptedToast title={t("rsc.done.title", { name: who })} body={t("rsc.done.body")} />, "success", { icon: CheckCircle2, duration: 6000 });
+      // Glass toast card (toasts draft A): title + subtitle, own icon, a little longer.
+      else toast(t("rsc.done.title", { name: who }), "success", { icon: CheckCircle2, subtitle: t("rsc.done.body"), duration: 6000, testId: "rsc-toast" });
       onAccepted?.(acceptedPatch(server, patch), patch);
     } catch (err) {
       if (err?.code === "RULES_CHANGED" && err.body) {

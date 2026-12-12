@@ -62,7 +62,7 @@ export const ISV_DE = {
     "subPhone": "Lass es leer, wenn nichts passt.",
     "hint": "{n, plural, =0 {Kein Thema ausgewählt} one {# Thema ausgewählt} other {# Themen ausgewählt}}",
     "filmNote": "Für Filme und Serien gibt es keinen eigenen Server: Wir zeigen dir den Kanal #film-dizi-anime in {name}.",
-    "community": "Descall Community"
+    "community": "Descall-Community"
   },
   "topic": {
     "music": {

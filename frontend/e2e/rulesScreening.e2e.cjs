@@ -13,7 +13,7 @@
  *   3. dark: checkbox by keyboard (Space), "Kabul ediyorum": the card closes, the composer is
  *      back, the "Sadece sen görüyorsun" line and the welcome toast show, the POST carried the
  *      version;
- *   4. dark: owner opens Kurallar from the server menu: switch, numbered rows, KABUL DURUMU,
+ *   4. dark: owner opens Kurallar from the server menu (Server Settings › Kurallar): switch, numbered rows, KABUL DURUMU,
  *      save choice; "Herkes yeniden kabul etsin" asks first and names the count; "Üye gibi önizle";
  *   5. geometry (owner bug report): in every card each number badge is centred on the FIRST line
  *      of its rule title (also when the title wraps: 15 rules with long Turkish and German titles),
@@ -304,7 +304,7 @@ async function main() {
       check(state.accepts.includes(SID), `${tag} 3: no accept request`);
       check(await visible(page.locator('.message-composer')), `${tag} 3: the composer did not come back`);
       check(await visible(page.locator('[data-testid="rsc-done-line"]')), `${tag} 3: no "Sadece sen görüyorsun" line`);
-      check(await visible(page.locator('.rsc-toast')), `${tag} 3: no welcome toast`);
+      check(await visible(page.locator('[data-testid="rsc-toast"]')), `${tag} 3: no welcome toast`);
       check((await page.locator('[data-testid="rsc-pill"]').count()) === 0, `${tag} 3: the pill is still there`);
       await page.waitForTimeout(400);
       await shot(page, `${tag}-accepted`, 'accepted-desktop-dark');
@@ -365,12 +365,14 @@ async function main() {
       await open(page, OWN_SID, 'dark');
       check((await page.locator('[data-testid="rsc-card"]').count()) === 0, `${tag}: the owner got the rules card`);
       check((await page.locator('[data-testid="rsc-lockbar"]').count()) === 0, `${tag}: the owner is locked`);
-      await page.locator('.g-server-menu-btn').first().click().catch(() => fails.push(`${tag}: no server menu button`));
-      const item = page.locator('[data-testid="rsc-menu"]');
+      // Server menu v2: the name opens the header menu; "Kurallar" opens Server Settings › Kurallar.
+      await page.locator('[data-testid="smv2-title"]').first().click().catch(() => fails.push(`${tag}: no server menu button`));
+      const item = page.locator('.ctxm.smv2-menu [data-ctxm-id="rules"]').first();
       if (await visible(item, 5000)) {
         await item.click();
-        const desk = page.locator('[data-testid="rsc-desk"]');
+        const desk = page.locator('[data-testid="smv2-desk"] [data-testid="rsc-pane"]');
         check(await visible(desk), `${tag}: the rules settings did not open`);
+        check(await page.locator('[data-testid="smv2-desk"] [data-smv2-page="ru"].is-on').count() === 1, `${tag}: Kurallar is not the selected settings page`);
         check(!(await focusInText(page)), `${tag}: a text field has focus on open`);
         check((await page.locator('[data-testid="rsc-switch"]').getAttribute('aria-checked')) === 'true', `${tag}: switch is not on`);
         check((await page.locator('[data-testid="rsc-edit-row"]').count()) === 5, `${tag}: not 5 rule rows`);

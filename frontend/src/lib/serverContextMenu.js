@@ -15,7 +15,8 @@
  */
 import { serverHasPermission } from "./serverPermissions.js";
 import { canOpenServerSettings } from "./serverSettingsNav.js";
-import { SERVER_EVENTS_ENABLED } from "./serverEventsEntry.js";
+import { serverEventsOn } from "./serverEventsEntry.js";
+import { serverRules } from "./rulesScreening.js";
 
 const same = (a, b) => a != null && b != null && String(a) === String(b);
 
@@ -44,7 +45,7 @@ export function notificationLevelOf(server) {
  * `settings` = the member can open at least one Server Settings page on `platform`
  * (lib/serverSettingsNav.js; a moderator with only BAN_MEMBERS gets settings with Yasaklar).
  */
-export function serverMenuCaps(server, { platform = "desktop", eventsEnabled = SERVER_EVENTS_ENABLED } = {}) {
+export function serverMenuCaps(server, { platform = "desktop", eventsEnabled = serverEventsOn() } = {}) {
   const owner = Boolean(server?.isOwner || server?.myPermissions?.isOwner);
   const can = (key) => owner || serverHasPermission(server, key);
   return {
@@ -57,6 +58,8 @@ export function serverMenuCaps(server, { platform = "desktop", eventsEnabled = S
     // Your own nickname needs CHANGE_NICKNAME (backend: self → CHANGE_NICKNAME);
     // MANAGE_NICKNAMES also lets you set it.
     nickname: can("CHANGE_NICKNAME") || can("MANAGE_NICKNAMES"),
+    // "Kurallar" (rules screening): every member reads the server's rules once there are any.
+    rules: serverRules(server).length > 0,
     delete: owner,
   };
 }
@@ -94,7 +97,7 @@ export function tidySeparators(list) {
  *   mute     getServerMute(server.id) → { until, prevLevel } | null
  *   platform "desktop" | "hub" (which Server Settings pages exist there)
  */
-export function buildServerMenu({ server, folders = [], unread = 0, mute = null, platform = "desktop", eventsEnabled = SERVER_EVENTS_ENABLED } = {}) {
+export function buildServerMenu({ server, folders = [], unread = 0, mute = null, platform = "desktop", eventsEnabled = serverEventsOn() } = {}) {
   if (!server) return [];
   const caps = serverMenuCaps(server, { platform, eventsEnabled });
   const level = notificationLevelOf(server);
@@ -123,6 +126,7 @@ export function buildServerMenu({ server, folders = [], unread = 0, mute = null,
     caps.manageChannels ? { id: "createChannel", label: "srvmenu.createChannel", icon: "channel" } : null,
     caps.manageChannels ? { id: "createCategory", label: "srvmenu.createCategory", icon: "category" } : null,
     caps.createEvent ? { id: "createEvent", label: "smv2.createEvent", icon: "event" } : null,
+    caps.rules ? { id: "rules", label: "rsc.menu", icon: "rules" } : null,
     "-",
     {
       id: "notifications",

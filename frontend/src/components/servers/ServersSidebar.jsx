@@ -10,14 +10,6 @@ import { Plus, Hash, Volume2, Folder, ChevronDown, ChevronRight, ChevronLeft, Mo
 import { GlassListHeader, GlassToolbarMenu, useGlassShell } from "../layout/glass/GlassShell";
 import ServerEventsEntry, { ServerEventChannelTag } from "./events/ServerEventsEntry.jsx";
 
-// Scheduled server events (draft A). Kill switch: localStorage "descall:server-events" = "0".
-const SERVER_EVENTS_UI = (() => {
-  try {
-    return typeof localStorage === "undefined" || localStorage.getItem("descall:server-events") !== "0";
-  } catch {
-    return true;
-  }
-})();
 import { useT } from "../../context/LocaleContext";
 import { useToast } from "../../context/ToastContext";
 import { resolveDisplayName } from "../../lib/userProfile";
@@ -51,7 +43,7 @@ import JoinServerModal from "./JoinServerModal";
 import DirectorySuggestCard from "./DirectorySuggestCard";
 import ChannelPermissionsModal from "./ChannelPermissionsModal";
 import RulesCard, { VoiceLockHint } from "./rules/RulesCard.jsx";
-import { RULES_READ_EVENT, requestRulesCard, rulesLockedFor } from "../../lib/rulesScreening";
+import { RULES_READ_EVENT, openServerRulesFor, requestRulesCard, rulesLockedFor } from "../../lib/rulesScreening";
 import { OwnerLeaveSheet, OwnershipTransferModal } from "./OwnershipTransfer";
 import { ChannelListSkeleton, ServerListSkeleton } from "../ui/Skeleton";
 import { useListMotion } from "../../hooks/useListMotion";
@@ -66,7 +58,11 @@ import { getServerMute, isServerMuted, subscribeServerMutes } from "./hub/server
 import { CategoryContextMenu, FolderContextMenu, ServerHeaderMenu, ServerRowContextMenu } from "./ServerContextMenus";
 import ServerSettingsDesk from "./settings/ServerSettingsDesk";
 import { resolveSettingsPage } from "../../lib/serverSettingsNav.js";
-import { openCreateServerEvent } from "../../lib/serverEventsEntry.js";
+import { openCreateServerEvent, serverEventsOn } from "../../lib/serverEventsEntry.js";
+
+// Scheduled server events (draft A): lib/serverEventsEntry.js SERVER_EVENTS_ENABLED, and
+// localStorage "descall:server-events" = "0" as an extra off switch on this device.
+const SERVER_EVENTS_UI = serverEventsOn();
 import { hasPendingOpen, requestOpenPanel } from "../../lib/serverExpressionsPanel";
 import { isTextLikeChannel } from "../../lib/channelPermissions";
 import { copyServerId, editServerNickname, markServersRead, muteServer, setServerNotificationLevel, unmuteServer } from "./serverMenuActions";
@@ -209,7 +205,8 @@ export default function ServersSidebar({
   const [catMenu, setCatMenu] = useState(null);       // { node, x, y }
   const [folderMenu, setFolderMenu] = useState(null); // { folder, x, y }
   const [rulesPrompt, setRulesPrompt] = useState(false);
-  // Read-only rules card (members); managers edit the rules in Server Settings › Kurallar.
+  // Read-only rules card: true = the open server, or the id of the server whose menu asked.
+  // Managers edit the rules in Server Settings › Kurallar.
   const [rulesRead, setRulesRead] = useState(false);
   // "Şimdi değil" on the rules screen hides it for this server until the next visit.
   const [rulesDismissedFor, setRulesDismissedFor] = useState(null);
@@ -524,7 +521,7 @@ export default function ServersSidebar({
       setRulesDismissedFor(null);
       setRulesPrompt(true);
     };
-    const onRulesRead = () => setRulesRead(true);
+    const onRulesRead = (e) => setRulesRead(e?.detail?.serverId ?? true);
     window.addEventListener("descall:server-rules-required", onRulesRequired);
     window.addEventListener(RULES_READ_EVENT, onRulesRead);
     return () => {
@@ -686,6 +683,7 @@ export default function ServersSidebar({
   /* ── Right-click menus (Dec 2026, Discord-style; lib/serverContextMenu.js) ── */
   const menuCtx = { t, toast, me, onServerUpdated };
   const serverOf = (id) => (servers || []).find((s) => String(s.id) === String(id)) || (activeServer && String(activeServer.id) === String(id) ? activeServer : null);
+  const rulesReadServer = rulesRead === true ? activeServer : rulesRead ? serverOf(rulesRead) : null;
 
   // Invite / settings / create channel of a server that is not open: open it first,
   // then the dialog (those dialogs belong to the open server).
@@ -695,6 +693,11 @@ export default function ServersSidebar({
     else if (kind === "settings") setShowSettings(true);
     else if (kind === "createChannel") setChannelModal({ mode: "create", defaultType: "text" });
     else if (kind === "createCategory") setChannelModal({ mode: "create", defaultType: "category" });
+    // "Kurallar": managers on desktop get Server Settings › Kurallar, everyone else the card.
+    else if (kind === "rules") {
+      if (!hubMode && canManageGuild && !rulesLockedFor(activeServer)) setDeskPage(resolveSettingsPage(activeServer, "rules", "desktop"));
+      else openServerRulesFor(activeServer);
+    }
   };
   const runServerDialog = (kind, server) => {
     if (!server?.id) return;
@@ -742,6 +745,7 @@ export default function ServersSidebar({
     createChannel: (server) => runServerDialog("createChannel", server),
     createCategory: (server) => runServerDialog("createCategory", server),
     createEvent: (server) => openCreateServerEvent(server.id),
+    rules: (server) => runServerDialog("rules", server),
     nickname: (server) => editServerNickname(serverOf(server.id) || server, menuCtx),
     moveToFolder: (server, folderId) => handleMoveServerToFolder(server, folderId),
     newFolder: (server) => handleNewFolderFor(server),
@@ -1567,9 +1571,6 @@ export default function ServersSidebar({
               />
             </Suspense>
           )}
-          {rulesRead && activeServer && !needsRulesAccept && (
-            <RulesCard server={activeServer} view="read" onClose={() => setRulesRead(false)} />
-          )}
           {deskPage && activeServer ? (
             <ServerSettingsDesk
               key={`desk-${activeServer.id}`}
@@ -1643,8 +1644,8 @@ export default function ServersSidebar({
           />
         )}
         {/* Rules for reading (server menu "Kurallar", iPhone hub row): every member, any time. */}
-        {rulesRead && activeServer && !needsRulesAccept && (
-          <RulesCard server={activeServer} mode={hubMode === "phone" ? "sheet" : "card"} view="read" onClose={() => setRulesRead(false)} />
+        {rulesReadServer && !rulesLockedFor(rulesReadServer) && (
+          <RulesCard server={rulesReadServer} mode={hubMode === "phone" ? "sheet" : "card"} view="read" onClose={() => setRulesRead(false)} />
         )}
         </>
         )}

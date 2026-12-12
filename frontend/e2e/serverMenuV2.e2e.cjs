@@ -39,8 +39,8 @@ const SERVER = { ...base, name: 'Descall Topluluk', memberCount: 1284 };
 const SERVERS = mock.SERVERS.map((s) => (s.id === SID ? SERVER : s));
 const CHAT = SERVER.channels.find((c) => c.type === 'text');
 
-/** The header menu, top to bottom, for the owner (events are behind SERVER_EVENTS_ENABLED). */
-const MENU_ORDER = ['invite', 'settings', 'createChannel', 'createCategory', 'notifications', 'mute', 'nickname', 'moveToFolder', 'markRead', 'copyId', 'leave'];
+/** The header menu, top to bottom, for the owner (SERVER_EVENTS_ENABLED is on; "rules" only shows when the server has rules). */
+const MENU_ORDER = ['invite', 'settings', 'createChannel', 'createCategory', 'createEvent', 'notifications', 'mute', 'nickname', 'moveToFolder', 'markRead', 'copyId', 'leave'];
 
 function extraApi(p) {
   if (/\/api\/servers\/my$/.test(p)) return { servers: SERVERS, ownedCount: 10, maxOwned: 100 };

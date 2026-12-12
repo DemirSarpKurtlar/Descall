@@ -126,7 +126,7 @@ html[data-theme="light"] .isv-page {
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  font-size: 13px;
+  font-size: var(--fs-13);
   font-weight: 700;
 }
 .isv-brand-mark {
@@ -171,7 +171,7 @@ html[data-theme="light"] .isv-page {
   height: 34px;
   padding: 0 10px;
   border-radius: 10px;
-  font-size: 13px;
+  font-size: var(--fs-13);
   font-weight: 600;
   color: var(--isv-mut);
 }
@@ -226,7 +226,7 @@ html[data-theme="light"] .isv-page {
   margin-bottom: 18px;
 }
 .isv-eyebrow {
-  font-size: 11.5px;
+  font-size: var(--fs-12);
   font-weight: 750;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -234,14 +234,14 @@ html[data-theme="light"] .isv-page {
 }
 .isv-title {
   margin: 8px 0 8px !important;
-  font-size: 28px;
+  font-size: var(--fs-28);
   font-weight: 750;
   letter-spacing: -0.02em;
   line-height: 1.15;
   outline: none;
 }
 .isv-sub {
-  font-size: 14px;
+  font-size: var(--fs-15);
   color: var(--isv-mut);
   line-height: 1.5;
 }
@@ -268,7 +268,7 @@ html[data-theme="light"] .isv-page {
   height: 32px;
   padding: 0 13px;
   border-radius: 999px;
-  font-size: 12.5px;
+  font-size: var(--fs-13);
   font-weight: 600;
   color: var(--isv-ink);
   background: var(--isv-chip);
@@ -293,7 +293,7 @@ html[data-theme="light"] .isv-page {
   border-radius: 13px;
   background: var(--isv-glass3);
   border: 1px solid var(--isv-hair);
-  font-size: 12px;
+  font-size: var(--fs-12);
   line-height: 1.45;
   color: var(--isv-mut);
 }
@@ -310,12 +310,12 @@ html[data-theme="light"] .isv-page {
 .isv-empty {
   padding: 28px 8px;
   text-align: center;
-  font-size: 13px;
+  font-size: var(--fs-13);
   color: var(--isv-mut);
 }
 .isv-warn {
   margin-top: 8px !important;
-  font-size: 12.5px;
+  font-size: var(--fs-13);
   color: var(--isv-warn);
 }
 
@@ -377,13 +377,13 @@ html[data-theme="light"] .isv-page {
 }
 .isv-opt-t {
   display: block;
-  font-size: 14.5px;
+  font-size: var(--fs-15);
   font-weight: 650;
 }
 .isv-opt-s {
   display: block;
   margin-top: 2px;
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--isv-mut);
   line-height: 1.35;
 }
@@ -425,7 +425,7 @@ html[data-theme="light"] .isv-page {
   outline: none;
   background: none;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-13);
   color: var(--isv-ink);
 }
 .isv-search input::placeholder,
@@ -473,7 +473,7 @@ html[data-theme="light"] .isv-page {
   right: 8px;
   bottom: 7px;
   z-index: 1;
-  font-size: 11px;
+  font-size: var(--fs-11);
   line-height: 1.2;
   font-weight: 700;
   color: #fff;
@@ -530,7 +530,7 @@ html[data-theme="light"] .isv-page {
   align-items: center;
 }
 .isv-other-label {
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--isv-mut);
   margin-right: 4px;
 }
@@ -584,13 +584,13 @@ html[data-theme="light"] .isv-page {
 }
 .isv-topic-t {
   margin-top: 10px;
-  font-size: 14px;
+  font-size: var(--fs-15);
   font-weight: 650;
   line-height: 1.2;
 }
 .isv-topic-s {
   margin-top: 2px;
-  font-size: 11.5px;
+  font-size: var(--fs-12);
   color: var(--isv-dim);
 }
 
@@ -636,11 +636,11 @@ html[data-theme="light"] .isv-page {
 }
 .isv-help-t {
   margin: 12px 0 4px;
-  font-size: 16px;
+  font-size: var(--fs-17);
   font-weight: 700;
 }
 .isv-help-s {
-  font-size: 12.5px;
+  font-size: var(--fs-13);
   color: var(--isv-mut);
   line-height: 1.45;
 }
@@ -658,7 +658,7 @@ html[data-theme="light"] .isv-page {
   padding: 0 10px;
   border-radius: 9px;
   background: var(--isv-glass3);
-  font-size: 12.5px;
+  font-size: var(--fs-13);
   color: var(--isv-mut);
 }
 .isv-help-chan svg {
@@ -710,7 +710,7 @@ html[data-theme="light"] .isv-page {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 13.5px;
+  font-size: var(--fs-13);
   font-weight: 650;
 }
 .isv-row-badge {
@@ -720,7 +720,7 @@ html[data-theme="light"] .isv-page {
 .isv-row-why {
   display: block;
   margin-top: 2px;
-  font-size: 11.5px;
+  font-size: var(--fs-12);
   color: var(--isv-mut);
   white-space: nowrap;
   overflow: hidden;
@@ -731,7 +731,7 @@ html[data-theme="light"] .isv-page {
   align-items: center;
   gap: 6px;
   flex: none;
-  font-size: 11.5px;
+  font-size: var(--fs-12);
   font-weight: 550;
   color: var(--isv-mut);
   white-space: nowrap;
@@ -778,7 +778,7 @@ html[data-theme="light"] .isv-page {
 }
 .isv-more-h {
   padding: 10px 12px 4px;
-  font-size: 11px;
+  font-size: var(--fs-11);
   font-weight: 750;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -815,20 +815,20 @@ html[data-theme="light"] .isv-page {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 15px;
+  font-size: var(--fs-15);
   font-weight: 700;
 }
 .isv-official {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: 11px;
+  font-size: var(--fs-11);
   font-weight: 700;
   color: var(--isv-brand2);
 }
 .isv-preview-desc {
   margin: 4px 0 10px !important;
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--isv-mut);
   line-height: 1.45;
 }
@@ -843,7 +843,7 @@ html[data-theme="light"] .isv-page {
   align-items: center;
   gap: 7px;
   height: 24px;
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--isv-mut);
 }
 .isv-chans svg {
@@ -861,7 +861,7 @@ html[data-theme="light"] .isv-page {
   border-radius: 50%;
   display: inline-grid;
   place-items: center;
-  font-size: 9px;
+  font-size: calc(var(--fs-11) * 0.82);
   font-weight: 750;
   color: #fff;
   background: linear-gradient(145deg, #7d97ff, #4e6ef0) center / cover;
@@ -869,7 +869,7 @@ html[data-theme="light"] .isv-page {
 }
 .isv-voice-n {
   margin-left: 5px;
-  font-size: 11px;
+  font-size: var(--fs-11);
   color: var(--isv-mut);
 }
 .isv-row-more {
@@ -890,7 +890,7 @@ html[data-theme="light"] .isv-page {
   height: 22px;
   padding: 0 8px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: var(--fs-11);
   font-weight: 600;
   background: var(--isv-chip);
   border: 1px solid var(--isv-hair);
@@ -992,13 +992,13 @@ html[data-theme="light"] .isv-page {
 }
 .isv-next-t {
   display: block;
-  font-size: 14px;
+  font-size: var(--fs-15);
   font-weight: 700;
 }
 .isv-next-s {
   display: block;
   margin-top: 2px;
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--isv-mut);
   line-height: 1.4;
 }
@@ -1007,7 +1007,7 @@ html[data-theme="light"] .isv-page {
   /* Inline icon: a wrapped line keeps the icon next to the first word, centred as one block. */
   display: block;
   text-align: center;
-  font-size: 11.5px;
+  font-size: var(--fs-12);
   color: var(--isv-dim);
 }
 .isv-foot svg {
@@ -1039,12 +1039,12 @@ html[data-theme="light"] .isv-page {
   min-width: 0;
 }
 .isv-hint {
-  font-size: 12.5px;
+  font-size: var(--fs-13);
   color: var(--isv-mut);
   white-space: nowrap;
 }
 .isv-error {
-  font-size: 12.5px;
+  font-size: var(--fs-13);
   color: #ff8a8a;
 }
 html[data-theme="light"] .isv-error {
@@ -1058,7 +1058,7 @@ html[data-theme="light"] .isv-error {
   height: 38px;
   padding: 0 18px !important;
   border-radius: 12px;
-  font-size: 13.5px;
+  font-size: var(--fs-13);
   font-weight: 650;
   white-space: nowrap;
   transition: transform 120ms ease, opacity 120ms ease;
@@ -1084,7 +1084,7 @@ html[data-theme="light"] .isv-error {
 .isv-btn-sm {
   height: 32px;
   padding: 0 12px !important;
-  font-size: 12.5px;
+  font-size: var(--fs-13);
   border-radius: 10px;
 }
 .isv-spin {
@@ -1156,7 +1156,7 @@ html[data-theme="light"] .isv-error {
   margin-left: 0;
   height: 36px;
   padding: 0 4px;
-  font-size: 14px;
+  font-size: var(--fs-15);
 }
 .isv-page.is-phone .isv-main {
   width: auto;
@@ -1167,7 +1167,7 @@ html[data-theme="light"] .isv-error {
   padding-bottom: 150px;
 }
 .isv-page.is-phone .isv-title {
-  font-size: 25px;
+  font-size: var(--fs-28);
 }
 .isv-page.is-phone .isv-head {
   margin-bottom: 14px;
@@ -1178,10 +1178,10 @@ html[data-theme="light"] .isv-error {
   border-radius: 17px;
 }
 .isv-page.is-phone .isv-opt-t {
-  font-size: 15px;
+  font-size: var(--fs-15);
 }
 .isv-page.is-phone .isv-opt-s {
-  font-size: 11.5px;
+  font-size: var(--fs-12);
 }
 .isv-page.is-phone .isv-filter {
   flex-direction: column;
@@ -1239,7 +1239,7 @@ html[data-theme="light"] .isv-error {
 .isv-page.is-phone .isv-help-no .isv-help-t {
   margin: 0;
   flex: 1;
-  font-size: 15px;
+  font-size: var(--fs-15);
   order: 1;
 }
 .isv-page.is-phone .isv-help-no .isv-tick {
@@ -1279,13 +1279,13 @@ html[data-theme="light"] .isv-error {
 .isv-page.is-phone .isv-hint,
 .isv-page.is-phone .isv-error {
   text-align: center;
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
 .isv-page.is-phone .isv-btn-primary {
   width: 100%;
   height: 52px;
   border-radius: 16px;
-  font-size: 16px;
+  font-size: var(--fs-17);
 }
 .isv-page.is-phone .isv-next {
   margin-top: 16px;

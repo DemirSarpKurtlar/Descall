@@ -39,7 +39,7 @@ export const RSC_TR = {
     "title": "Kurallar",
     "preview": "Üye gibi önizle",
     "save": "Kaydet",
-    "saving": "Kaydediliyor...",
+    "saving": "Kaydediliyor…",
     "saved": "Kurallar kaydedildi",
     "close": "Kapat",
     "settingsSub": "Sunucu ayarları",

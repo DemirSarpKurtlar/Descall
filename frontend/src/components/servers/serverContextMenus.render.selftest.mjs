@@ -75,7 +75,7 @@ let html = R("ServerRowContextMenu", { menu: { server: owner, x: 100, y: 100 }, 
 let r = rows(html);
 // Server menu v2 (draft A): same items / order as the header menu; delete lives in Server Settings.
 assert.deepEqual(r.map((x) => x.label), [
-  "Davet et", "Sunucu ayarları", "Kanal oluştur", "Kategori oluştur", "Bildirim ayarları", "Sunucuyu sessize al",
+  "Davet et", "Sunucu ayarları", "Kanal oluştur", "Kategori oluştur", "Etkinlik oluştur", "Bildirim ayarları", "Sunucuyu sessize al",
   "Sunucu profilim", "Klasöre taşı", "Okundu olarak işaretle", "Sunucu ID'sini kopyala", "Sunucudan ayrıl",
 ]);
 assert.ok(html.includes('role="menu"') && html.includes("Oyun Gecesi") && html.includes("128 üye"), "header: name + member count");
@@ -97,7 +97,7 @@ assert.ok(!r.find((x) => x.id === "markRead").cls.includes("is-disabled"));
 // Header menu (server menu v2): the same rows, no header block, hung under the server name.
 html = R("ServerHeaderMenu", { server: owner, anchorRect: { left: 72, top: 40, bottom: 88, width: 240 }, folders: [{ id: "f1", name: "Okul" }], unread: 0, onClose() {}, on });
 const hr = rows(html);
-assert.deepEqual(hr.map((x) => x.id), ["invite", "settings", "createChannel", "createCategory", "notifications", "mute", "nickname", "moveToFolder", "markRead", "copyId", "leave"]);
+assert.deepEqual(hr.map((x) => x.id), ["invite", "settings", "createChannel", "createCategory", "createEvent", "notifications", "mute", "nickname", "moveToFolder", "markRead", "copyId", "leave"]);
 assert.ok(html.includes("smv2-menu") && !html.includes("ctxm-head"), "narrow Discord-style menu without the row header");
 assert.deepEqual(M.headerAnchor({ left: 72, top: 40, bottom: 88, width: 240 }), { x: 80, y: 92, rect: { left: 80, top: 40, bottom: 92 }, keyboard: false });
 

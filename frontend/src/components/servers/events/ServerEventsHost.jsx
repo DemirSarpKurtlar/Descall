@@ -17,6 +17,7 @@ import "../../../styles/server-events.css";
 import { useToast } from "../../../context/ToastContext";
 import { confirmAction } from "../../../lib/glassConfirm";
 import { copyText } from "../../../lib/copyText";
+import { requestRulesCard } from "../../../lib/rulesScreening";
 import notificationService from "../../../lib/notificationService";
 import { serverPath } from "../../../lib/appRoutes";
 import {
@@ -370,6 +371,12 @@ export default function ServerEventsHost({ socket, serverVoice, navigate, server
         if (r?.event) replaceEvent(r.event);
       } catch (err) {
         replaceEvent(ev);
+        // Rules screening: a member who has not accepted the rules yet gets the rules card.
+        if (err?.code === "RULES_REQUIRED") {
+          requestRulesCard({ reason: "event", serverId: ev.serverId });
+          toast(t("rsc.err.required"), "error");
+          return;
+        }
         toast(t(err?.code ? `sev.err.${err.code}` : "sev.err.generic"), "error");
       }
     },
@@ -468,6 +475,7 @@ export default function ServerEventsHost({ socket, serverVoice, navigate, server
         setWin((w) => (w ? { ...w, view: "list" } : w));
       }
     } catch (err) {
+      if (err?.code === "RULES_REQUIRED") requestRulesCard({ reason: "event", serverId: win.serverId });
       const field = err?.body?.field || null;
       setFormError({ code: err?.code || "generic", field });
     } finally {

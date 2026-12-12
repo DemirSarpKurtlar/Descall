@@ -5,14 +5,15 @@
  *
  * The right pane shows the existing server forms in their `embedded` mode (no scrim, no
  * close; Escape and focus belong to the desk): Genel Bakış / Etkileşim = ServerSettingsModal,
- * Roller = ServerRolesModal, Topluluk / Kurallar / Keşif / Özel bağlantı / Güvenlik =
- * ServerCommunityModal (each page scrolls to its part of the form), Davetler =
+ * Roller = ServerRolesModal, Topluluk / Keşif / Özel bağlantı / Güvenlik =
+ * ServerCommunityModal (each page scrolls to its part of the form), Kurallar = the rules
+ * screening editor (rules/RulesSettings.jsx RulesSettingsPane), Davetler =
  * ServerInviteModal, Denetim kaydı / Yasaklar = ServerModerationModal. Action pages
  * (Emoji ve çıkartmalar, Google'da göster, Sahipliği devret, Sunucuyu sil) call
  * `onAction(kind)`; the sidebar runs the same code it ran before. Permissions come only
  * from the nav model (same gates as before the move).
  */
-import { useEffect, useMemo, useRef } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
 import {
@@ -31,6 +32,9 @@ import ServerCommunityModal from "../ServerCommunityModal";
 import ServerModerationModal from "../ServerModerationModal";
 import ServerInviteModal from "../ServerInviteModal";
 import "../../../styles/server-menu-v2.css";
+
+// Kurallar (rules screening editor) loads with the page, like the stand-alone rules desk did.
+const RulesSettingsPane = lazy(() => import("../rules/RulesSettings.jsx").then((m) => ({ default: m.RulesSettingsPane })));
 
 const NAV_ICONS = {
   settings: Settings,
@@ -137,6 +141,13 @@ export default function ServerSettingsDesk({
           onServerUpdated={onServerUpdated}
           onOpenPublicPage={() => onAction?.("publicPage")}
         />
+      );
+    }
+    if (embed === "rules") {
+      return (
+        <Suspense fallback={<div className="rsc-loading" aria-busy="true" />}>
+          <RulesSettingsPane server={server} onServerUpdated={onServerUpdated} />
+        </Suspense>
       );
     }
     if (embed === "invites") return <ServerInviteModal embedded server={server} onClose={onClose} onServerUpdated={onServerUpdated} />;

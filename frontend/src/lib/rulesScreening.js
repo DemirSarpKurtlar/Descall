@@ -261,6 +261,23 @@ export function subscribeRulesLock(fn) {
 }
 
 /** Ask the app to open the rules card (desktop card, phone sheet). */
+/**
+ * "Kurallar" in the server menu (server menu v2 model, lib/serverContextMenu.js): a locked
+ * member gets the accept card, everyone else the read-only card for that server.
+ */
+export function openServerRulesFor(server) {
+  if (!server || typeof window === "undefined" || typeof window.dispatchEvent !== "function") return;
+  if (rulesLockedFor(server)) {
+    requestRulesCard({ reason: "menu", serverId: server.id });
+    return;
+  }
+  try {
+    window.dispatchEvent(new CustomEvent(RULES_READ_EVENT, { detail: { serverId: server.id } }));
+  } catch {
+    /* ignore */
+  }
+}
+
 export function requestRulesCard(detail = {}) {
   if (typeof window === "undefined" || typeof window.dispatchEvent !== "function") return;
   try {

@@ -79,7 +79,10 @@ assert.equal(resolveSettingsPage(banner, "settings"), "bn");
 assert.equal(resolveSettingsPage(banner, "roles"), "bn", "a page the member cannot open falls back");
 // Pages that share a form share one pane (switching scrolls, drafts stay).
 assert.equal(desktopPaneOf("ov"), desktopPaneOf("en"));
-assert.equal(desktopPaneOf("cm"), desktopPaneOf("ru"));
+// Kurallar is the rules screening editor (components/servers/rules/RulesSettings.jsx), its own pane.
+assert.equal(desktopPaneOf("ru"), "rules");
+assert.equal(resolveSettingsPage(owner, "rules"), "ru");
+assert.equal(resolveSettingsPage(sv("MANAGE_GUILD"), "rules"), "ru");
 assert.equal(desktopPaneOf("cm"), desktopPaneOf("va"));
 assert.notEqual(desktopPaneOf("au"), desktopPaneOf("bn"));
 assert.equal(desktopPaneOf("pub"), null, "actions have no pane");

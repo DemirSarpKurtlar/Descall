@@ -39,8 +39,9 @@ assert.ok(!only("CREATE_INSTANT_INVITE").includes("settings"), "invite alone is 
 // Channels are a settings page only in the hub (desktop manages them in the channel list).
 assert.ok(!only("MANAGE_CHANNELS").includes("settings"));
 assert.ok(top(buildServerMenu({ server: { id: "x", ...flags("MANAGE_CHANNELS") }, platform: "hub" })).includes("settings"));
-// "Etkinlik oluştur": flag off by default; with it on, CREATE_EVENTS or MANAGE_EVENTS.
-assert.ok(!only("CREATE_EVENTS").includes("createEvent"), "events flag is off by default");
+// "Etkinlik oluştur": events are on (4.4.12); CREATE_EVENTS or MANAGE_EVENTS, hidden with the flag off.
+assert.ok(only("CREATE_EVENTS").includes("createEvent"), "events are on by default");
+assert.ok(!top(buildServerMenu({ server: { id: "x", ...flags("CREATE_EVENTS") }, eventsEnabled: false })).includes("createEvent"), "flag off hides it");
 const ev = (perm) => top(buildServerMenu({ server: { id: "x", ...flags(perm) }, eventsEnabled: true }));
 assert.ok(ev("CREATE_EVENTS").includes("createEvent") && ev("MANAGE_EVENTS").includes("createEvent"));
 assert.ok(!ev("SEND_MESSAGES").includes("createEvent"));
@@ -48,8 +49,14 @@ assert.ok(top(buildServerMenu({ server: { id: "o", isOwner: true }, eventsEnable
 
 // ADMINISTRATOR: the whole menu (invite first, in the brand colour).
 m = buildServerMenu({ server: { id: "a", ...flags("ADMINISTRATOR") }, unread: 3 });
-assert.deepEqual(top(m), ["invite", "settings", "createChannel", "createCategory", "notifications", "mute", "nickname", "moveToFolder", "markRead", "copyId", "leave"]);
+assert.deepEqual(top(m), ["invite", "settings", "createChannel", "createCategory", "createEvent", "notifications", "mute", "nickname", "moveToFolder", "markRead", "copyId", "leave"]);
 assert.equal(m.find((x) => x.id === "markRead").disabled, false);
+// "Kurallar" (rules screening): every member, once the server has rules; right after the create rows.
+assert.ok(!top(m).includes("rules"), "no rules, no Kurallar row");
+const ruled = (perm) => top(buildServerMenu({ server: { id: "r", rules: [{ id: "r001", title: "Be kind", detail: "" }], ...flags(perm) } }));
+assert.ok(ruled("SEND_MESSAGES").includes("rules"), "a plain member reads the rules from the menu");
+assert.ok(ruled("ADMINISTRATOR").indexOf("rules") === ruled("ADMINISTRATOR").indexOf("createEvent") + 1);
+assert.ok(top(buildServerMenu({ server: { id: "t", rulesText: "1. Be kind" } })).includes("rules"), "legacy rules text counts");
 assert.ok(m[0].accent, "Kişi davet et is the brand row");
 
 // Owner: everything; "Sunucuyu sil" lives in Server Settings now, leave stays red at the bottom.

@@ -475,4 +475,7 @@ export const API_DE = {
   "Translation is turned off right now.": "Die Übersetzung ist gerade ausgeschaltet.",
   "Translation is paused for today.": "Die Übersetzung ist für heute pausiert.",
   "Could not translate this message.": "Diese Nachricht konnte nicht übersetzt werden.",
+  "You must accept the server rules first.": "Du musst zuerst die Serverregeln akzeptieren.",
+  "The server rules changed. Read them again.": "Die Serverregeln haben sich geändert. Lies sie noch einmal.",
+  "Interest servers are not available yet.": "Interessen-Vorschläge sind noch nicht verfügbar.",
 };

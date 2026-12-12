@@ -9,6 +9,7 @@ import { DeleteChannelAlert } from "./pagesChannels";
 import { hubRouteOf, onlineCountOf } from "./pagesHub";
 import { resolveSettingsPage, settingsPage } from "../../../lib/serverSettingsNav.js";
 import { openCreateServerEvent } from "../../../lib/serverEventsEntry.js";
+import { openServerRulesFor, rulesLockedFor } from "../../../lib/rulesScreening";
 import { getServerMembers } from "../../../api/servers";
 import { armVoiceModFeedback } from "../../../lib/voiceModFeedback";
 import { AlertBox } from "./kit";
@@ -284,6 +285,8 @@ export default function HubHost({ mode, b, servers, activeServer, serverFolders,
           createChannel: () => openHub(sv, [{ id: "chCreate", defaultType: "text", ...(phone ? { cancel: true } : null) }]),
           createCategory: () => openHub(sv, [{ id: "catCreate", standalone: true, cancel: true }]),
           createEvent: () => openCreateServerEvent(sv.id),
+          // Managers edit the rules in Server Settings › Kurallar; everyone else reads them.
+          rules: () => (serverHasPermission(sv, "MANAGE_GUILD") && !rulesLockedFor(sv) ? openHub(sv, P({ id: "ru" })) : openServerRulesFor(sv)),
           nickname: () => editServerNickname(sv, menuCtx),
           moveToFolder: safe(async (fid) => { await moveToFolder(sv, fid); toast(fid ? s.folderMoved : s.movedOut, "success"); }),
           newFolder: () => newFolderFor(sv),
