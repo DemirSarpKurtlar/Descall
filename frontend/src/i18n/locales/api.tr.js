@@ -1199,4 +1199,5 @@ export const API_TR = {
   "Only the owner can open this item.": "Bu öğeyi yalnızca sahip açabilir.",
   "The file is no longer stored.": "Dosya artık saklanmıyor.",
   "This item was already decided.": "Bu öğe için zaten karar verildi.",
+  "Desktop session handle was not resolved.": "Masaüstü oturumu doğrulanamadı.",
 };

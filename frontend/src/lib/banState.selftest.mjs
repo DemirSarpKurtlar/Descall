@@ -89,7 +89,7 @@ assert.ok(!isEmail("a@b"));
 const app = readFileSync(new URL("../App.jsx", import.meta.url), "utf8");
 assert.equal((app.match(/showAuthFailure\(error\);/g) || []).length, 4, "password, 2FA, social login and sign-up (access ban)");
 assert.match(app, /const ban = banStateFromKick\(payload\);/, "live ban over the socket");
-assert.match(app, /result\.status === "auth"\) \{\s*const ban = banStateFromError\(result\.error\);/, "ban found on session restore");
+assert.match(app, /result\.status === "auth"\) \{(?:\s*\/\/[^\n]*)*\s*if \(isUnresolvedHandleError\(result\.error\) && reportUnresolvedHandle\(\)\) \{[^}]*\}\s*const ban = banStateFromError\(result\.error\);/, "ban found on session restore");
 assert.match(app, /if \(isBanSocketMessage\(msg\)\) \{/, "socket refused for a ban");
 assert.ok((app.match(/\{banLayer\}/g) || []).length >= 3, "rendered on every signed-out screen");
 const boot = readFileSync(new URL("../site/MarketingBoot.jsx", import.meta.url), "utf8");

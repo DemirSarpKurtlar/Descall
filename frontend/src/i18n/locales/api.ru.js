@@ -469,4 +469,5 @@ export const API_RU = {
   "Only the owner can open this item.": "Открыть этот элемент может только владелец.",
   "The file is no longer stored.": "Файл больше не хранится.",
   "This item was already decided.": "По этому элементу уже принято решение.",
+  "Desktop session handle was not resolved.": "Не удалось подтвердить сеанс настольного приложения.",
 };

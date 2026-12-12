@@ -469,4 +469,5 @@ export const API_ES = {
   "Only the owner can open this item.": "Solo el propietario puede abrir este elemento.",
   "The file is no longer stored.": "El archivo ya no está guardado.",
   "This item was already decided.": "Este elemento ya se decidió.",
+  "Desktop session handle was not resolved.": "No se pudo verificar la sesión de escritorio.",
 };
