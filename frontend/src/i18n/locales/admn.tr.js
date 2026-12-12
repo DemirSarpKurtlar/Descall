@@ -31,6 +31,16 @@ export const ADMN_TR = {
       "title": "İşaretlenen mesaj",
       "body": "İçerik filtresi bir mesajı işaretledi."
     },
+    "mediaBlockedCsam": {
+      "name": "Engellenen çocuk istismarı içeriği",
+      "title": "Acil: engellenen yükleme",
+      "body": "Otomatik kontrol, reşit olmayanları içerebilecek cinsel bir yüklemeyi engelledi ve karantinaya aldı. Hesap acil incelemede."
+    },
+    "mediaFlagged": {
+      "name": "İşaretlenen medya",
+      "title": "İşaretlenen medya",
+      "body": "Otomatik kontrol bir görsel veya videoyu işaretledi. Moderasyon masasındaki Medya kuyruğunda bekliyor."
+    },
     "feedbackNew": {
       "name": "Yeni geri bildirimler",
       "title": "Yeni geri bildirim",

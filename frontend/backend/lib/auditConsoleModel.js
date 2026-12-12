@@ -73,6 +73,7 @@ const CATALOG = {
   server_invites_resume: ["content", "medium"],
   server_delete: ["content", "critical"],
   flagged_context_view: ["content", "high"],
+  flagged_media_view: ["content", "high"],
   broadcast: ["content", "high"],
   live_popup: ["content", "medium"],
   announcement_create: ["content", "medium"],
@@ -735,7 +736,7 @@ const DEFAULT_RULES = Object.freeze([
   { key: "timeout_burst", actions: ["timeout"], limit: 10, windowSec: 60, enabled: true },
   { key: "denied_repeat", actions: ["premium_denied", "access_denied"], limit: 2, windowSec: 600, enabled: true },
   { key: "economy_burst", actions: ["descoin_grant", "credits_update", "premium_grant", "shop_gift", "special_badge_grant"], limit: 10, windowSec: 600, enabled: true },
-  { key: "sensitive_reads", actions: ["dm_view", "group_view", "server_channel_view", "flagged_context_view"], limit: 5, windowSec: 3600, enabled: true },
+  { key: "sensitive_reads", actions: ["dm_view", "group_view", "server_channel_view", "flagged_context_view", "flagged_media_view"], limit: 5, windowSec: 3600, enabled: true },
 ]);
 
 /** Stored rule rows over the defaults (limit 1..1000, window 10 s .. 1 day). */

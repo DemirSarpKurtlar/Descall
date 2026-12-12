@@ -42,6 +42,9 @@ const KINDS = Object.freeze({
   // Moderasyon / İtirazlar
   appealNew: { section: "moderation", severity: "info", windowMs: 10 * MIN, push: true, tab: "appeals", vars: [] },
   flaggedContent: { section: "moderation", severity: "info", windowMs: 15 * MIN, push: false, tab: "moderation", vars: [] },
+  // Medya güvenliği (lib/mediaSafety): possible child abuse material blocked = owner, critical; other flagged uploads = moderation queue.
+  mediaBlockedCsam: { section: "moderation", audience: "owner", severity: "critical", windowMs: MIN, push: true, tab: "moderation", vars: [] },
+  mediaFlagged: { section: "moderation", severity: "info", windowMs: 15 * MIN, push: false, tab: "moderation", vars: [] },
   // Geri bildirim
   feedbackNew: { section: "feedback", severity: "info", windowMs: 10 * MIN, push: false, tab: "feedback", vars: [] },
   feedbackReply: { section: "feedback", severity: "info", windowMs: 10 * MIN, push: false, tab: "feedback", vars: [] },

@@ -272,6 +272,7 @@ export default {
   "err.too_many_shots": "Füge höchstens 3 Bildschirmfotos hinzu.",
   "err.bad_shot": "Dieses Bild konnte nicht angehängt werden.",
   "err.bad_file": "Das Bild muss ein PNG, JPEG oder WebP unter 5 MB sein.",
+  "err.MEDIA_BLOCKED": "Diese Datei kann nicht geteilt werden, weil sie gegen die Inhaltsregeln verstößt.",
   "err.upload_failed": "Das Bild konnte nicht hochgeladen werden.",
   "err.not_ready": "Das ist noch nicht verfügbar. Versuche es später erneut.",
   "err.FEEDBACK_CLOSED": "Diese Anfrage ist geschlossen. Öffne eine neue.",

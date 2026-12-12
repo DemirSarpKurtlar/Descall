@@ -272,6 +272,7 @@ export default {
   "err.too_many_shots": "En fazla 3 ekran görüntüsü ekle.",
   "err.bad_shot": "Bu görsel eklenemedi.",
   "err.bad_file": "Görsel 5 MB'tan küçük bir PNG, JPEG veya WebP olmalı.",
+  "err.MEDIA_BLOCKED": "Bu dosya içerik kurallarına uymadığı için paylaşılamaz.",
   "err.upload_failed": "Görsel yüklenemedi.",
   "err.not_ready": "Bu özellik henüz hazır değil. Daha sonra yeniden dene.",
   "err.FEEDBACK_CLOSED": "Bu talep kapatıldı. Yeni bir talep aç.",

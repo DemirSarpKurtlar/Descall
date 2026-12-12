@@ -568,12 +568,13 @@ async function queryHistory(rawQuery, { now = Date.now() } = {}) {
 async function deskSummary({ now = Date.now() } = {}) {
   const startOfDay = new Date(now);
   startOfDay.setUTCHours(0, 0, 0, 0);
-  const [active, today, flagged, appeals, reports] = await Promise.all([
+  const [active, today, flagged, appeals, reports, mediaPending] = await Promise.all([
     listActive({ now }),
     soft(supabase.from("moderation_actions").select("id", { count: "exact", head: true }).gte("created_at", startOfDay.toISOString())),
     flaggedCounts(),
     soft(supabase.from("ban_appeals").select("id", { count: "exact", head: true }).eq("status", "pending"), { data: null, count: 0 }),
     openReportSnippets(),
+    require("./mediaSafety/store").countPending().catch(() => null),
   ]);
   const timeouts = active.filter((a) => a.type === "timeout");
   const bans = active.filter((a) => a.type === "ban");
@@ -588,6 +589,7 @@ async function deskSummary({ now = Date.now() } = {}) {
     flaggedPending: flagged.pending + pendingReports.length,
     flaggedOldestAt: oldest,
     openAppeals: appeals.error ? null : Number(appeals.count) || 0,
+    mediaPending,
     endingSoon: active.filter((a) => a.endsAt).slice(0, 6),
     ready: { desk: flagged.ready },
   };
@@ -932,6 +934,7 @@ module.exports = {
   deskSummary,
   candidates,
   listFlagged,
+  deleteFlaggedMessage,
   decideFlagged,
   flaggedContext,
   flaggedCounts,

@@ -366,11 +366,16 @@ router.post("/upload", session.requireSupportAuth, (req, res, next) => {
   const type = f ? require("../lib/imageVariants").sniffImageType(f.buffer) : null;
   if (!f || !type || !SHOT_EXT[type]) return res.status(400).json(body("bad_file"));
   try {
+    // Medya güvenliği: screenshots are checked before they are stored (lib/mediaSafety).
+    const mediaSafety = require("../lib/mediaSafety");
+    const scan = await mediaSafety.screen(f.buffer, { mime: type, userId: req.support.kind === "user" ? String(req.support.userId) : null, purpose: "support" });
+    if (scan.status === "block") return mediaSafety.sendBlocked(res);
     const month = new Date().toISOString().slice(0, 7);
     const path = `support/${month}/${Date.now()}-${crypto.randomBytes(8).toString("hex")}.${SHOT_EXT[type]}`;
     const { error } = await supabase.storage.from("media").upload(path, f.buffer, { contentType: type, upsert: false, cacheControl: "31536000" });
     if (error) throw error;
     const { data } = supabase.storage.from("media").getPublicUrl(path);
+    mediaSafety.noteStored(scan, { bucket: "media", path, url: data.publicUrl });
     noStore(res);
     res.json({ url: data.publicUrl });
   } catch (err) {

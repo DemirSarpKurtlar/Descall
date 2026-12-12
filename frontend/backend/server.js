@@ -837,6 +837,8 @@ require("./lib/perfJobs").start(io);
 require("./lib/adminNotify").start(io);
 // Sağlık bildirimleri: owner push every 3 hours + instant alert when the DB / API / site / storage is down.
 require("./lib/healthWatch").start();
+// Medya güvenliği: background re-scan of uploads whose check did not finish in time (lib/mediaSafety).
+require("./lib/mediaSafety").start(io);
 
 // Admin role changes and the user list live in routes/admin.js (owner-only make/remove-admin,
 // section permissions); the old duplicates here were shadowed by that router and are gone.

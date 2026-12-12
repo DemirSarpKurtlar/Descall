@@ -31,6 +31,16 @@ export const ADMN_DE = {
       "title": "Markierte Nachricht",
       "body": "Der Inhaltsfilter hat eine Nachricht markiert."
     },
+    "mediaBlockedCsam": {
+      "name": "Blockiertes Missbrauchsmaterial mit Kindern",
+      "title": "Dringend: blockierter Upload",
+      "body": "Die automatische Prüfung hat einen sexuellen Upload, der Minderjährige zeigen könnte, blockiert und in Quarantäne verschoben. Das Konto wartet auf eine dringende Prüfung."
+    },
+    "mediaFlagged": {
+      "name": "Markierte Medien",
+      "title": "Markiertes Medium",
+      "body": "Die automatische Prüfung hat ein Bild oder Video markiert. Es wartet in der Medien-Warteschlange der Moderation."
+    },
     "feedbackNew": {
       "name": "Neues Feedback",
       "title": "Neues Feedback",

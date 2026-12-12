@@ -373,6 +373,7 @@ module.exports = {
   installPrivateMediaHooks,
   supabaseSignedUrl,
   canAccessPath,
+  rowsReferencing,
   normalizeIncomingMediaUrl,
   isAllowedExternalMediaUrl,
   ensurePrivateCopy,

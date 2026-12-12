@@ -31,6 +31,16 @@ export const ADMN_PT_BR = {
       "title": "Mensagem sinalizada",
       "body": "O filtro de conteúdo sinalizou uma mensagem."
     },
+    "mediaBlockedCsam": {
+      "name": "Material de abuso infantil bloqueado",
+      "title": "Urgente: envio bloqueado",
+      "body": "A verificação automática bloqueou e colocou em quarentena um envio sexual que pode envolver menores. A conta aguarda revisão urgente."
+    },
+    "mediaFlagged": {
+      "name": "Mídias sinalizadas",
+      "title": "Mídia sinalizada",
+      "body": "A verificação automática sinalizou uma imagem ou vídeo. Ela aguarda na fila de Mídia da mesa de moderação."
+    },
     "feedbackNew": {
       "name": "Novos feedbacks",
       "title": "Novo feedback",
