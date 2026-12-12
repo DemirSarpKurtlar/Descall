@@ -849,13 +849,17 @@ async function run(browser, base, boot0, r, problems) {
       await page.mouse.down(); await sleep(1700); await page.mouse.up();
       await waitFor(page, 'celebration', () => [...document.querySelectorAll('.s2-layer button')].some((b) => /Görünüm kaydet/.test(b.textContent)));
       await page.evaluate(() => [...document.querySelectorAll('.s2-layer button')].find((b) => /Görünüm kaydet/.test(b.textContent)).click());
-      const toast = await waitFor(page, 'toast', () => {
+      // The card slides in from the right: judge it once it has settled (up to 3 s).
+      await waitFor(page, 'toast', () => !!document.querySelector('.t2.is-shop2'));
+      const toastNow = () => page.evaluate(() => {
         const t = document.querySelector('.t2.is-shop2');
-        if (!t) return false;
+        if (!t) return { onTop: false, inView: false };
         const b = t.getBoundingClientRect();
         const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
-        return { ok: true, onTop: !!hit && t.contains(hit), inView: b.right <= innerWidth && b.bottom <= innerHeight };
+        return { onTop: !!hit && t.contains(hit), inView: b.right <= innerWidth && b.bottom <= innerHeight };
       });
+      let toast = await toastNow();
+      for (let i = 0; i < 20 && !(toast.onTop && toast.inView); i++) { await sleep(150); toast = await toastNow(); }
       check(toast.onTop && toast.inView, 'toast is painted above the celebration window, inside the viewport');
       await shot(page, `${r.name}-toast`);
     }

@@ -49,7 +49,7 @@ assert.match(jsx, /return host \? createPortal\(bar, host\) : bar;/, "title bar 
   const { inertOutside } = await import("../hooks/useModalFocus.js");
   const mk = (tag, cls = "", id = "") => {
     const n = { tagName: tag, id, inert: false, children: [], parentElement: null, ownerDocument: null,
-      matches: (sel) => sel === ".titlebar" && cls === "titlebar",
+      matches: (sel) => Boolean(cls) && sel.split(",").map((x) => x.trim()).includes(`.${cls}`),
       querySelector: (sel) => (function find(x) { for (const c of x.children) { if (c.matches(sel)) return c; const f = find(c); if (f) return f; } return null; })(n),
       contains: (o) => { for (let p = o; p; p = p.parentElement) if (p === n) return true; return false; },
       append(...cs) { for (const c of cs) { c.parentElement = n; n.children.push(c); } return n; } };
