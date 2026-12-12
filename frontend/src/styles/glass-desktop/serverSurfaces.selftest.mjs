@@ -40,8 +40,9 @@ assert.match(noComments, /html\.glass-desktop\.a11y-solid \.invite-landing-card/
 
 // Menus are portaled so the glass panels (backdrop-filter + overflow hidden) cannot clip them.
 assert.match(members, /\{menuMember && typeof document !== "undefined" && createPortal\(/);
-assert.match(sidebar, /function ServerMenuFrame\(\{ glass, open, onClose, children, anchorRef, point = null \}\)/);
-assert.match(sidebar, /if \(\(glass \|\| pinned\) && typeof document !== "undefined"\) return createPortal\(tree, document\.body\);/);
+// Server menu v2: the header menu is the shared ContextMenu (portaled to <body>).
+assert.match(sidebar, /<ServerHeaderMenu\b/);
+assert.match(readFileSync(join(here, "../../components/ui/ContextMenu.jsx"), "utf8"), /createPortal\(/);
 assert.match(sidebar, /anchorRef=\{serverMenuBtnRef\}/);
 assert.match(servers, /\.server-dropdown\.is-portaled \{\s*z-index: 12000;/);
 

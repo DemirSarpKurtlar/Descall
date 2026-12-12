@@ -162,6 +162,12 @@ jobs:
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/server-emoji
         run: node e2e/serverEmoji.e2e.cjs --dist=dist-e2e
+      - name: Server menu v2 e2e (draft A header menu, notifications submenu, Server Settings desk, right-click parity; desktop dark + light, iPhone)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/server-menu-v2
+        run: node e2e/serverMenuV2.e2e.cjs --dist=dist-e2e
       - name: Server and voice polish e2e (LIVE pill, role counts, kick reason, audit labels, iPhone voice room)
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
@@ -551,6 +557,10 @@ jobs:
           node src/lib/groupInfo.selftest.mjs
           node src/lib/groupRename.selftest.mjs
           node src/components/layout/ContextMenu.parity.selftest.mjs
+          node src/lib/serverContextMenu.selftest.mjs
+          node src/lib/serverSettingsNav.selftest.mjs
+          node src/components/servers/serverContextMenus.render.selftest.mjs
+          node src/components/servers/hub/serverHub.selftest.mjs
           node src/lib/promoPeoplePicker.selftest.mjs
           node src/lib/promoAvailable.selftest.mjs
           node src/components/admin/adminTabs.selftest.mjs

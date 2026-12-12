@@ -78,9 +78,11 @@ assert(/onContextMenu=\{\(e\) => \{[\s\S]{0,260}setCatMenu\(\{ node, \.\.\.menuP
 
 // ── server list rows ───────────────────────────────────────────────────────
 const serverModel = menuModel.slice(menuModel.indexOf("export function buildServerMenu"), menuModel.indexOf("export function buildFolderMenu"));
-for (const key of ["srvmenu.moveToFolder", "srvmenu.unfiled", "srvmenu.delete", "srvmenu.leave", "srvmenu.markRead", "srvmenu.mute", "srvmenu.notifications", "srvmenu.invite", "srvmenu.copyId"]) {
+for (const key of ["srvmenu.moveToFolder", "srvmenu.unfiled", "srvmenu.leave", "srvmenu.markRead", "srvmenu.mute", "srvmenu.notifications", "srvmenu.invite", "srvmenu.copyId", "srvmenu.settings"]) {
   assert(serverModel.includes(`"${key}"`), `server row right-click menu must offer ${key}`);
 }
+// Server menu v2 (draft A): "Sunucuyu sil" lives at the bottom of Server Settings, not in the menu.
+assert(!serverModel.includes('"srvmenu.delete"'), "server row menu must not offer Delete server (it lives in Server Settings)");
 const serverMenu = servers.slice(servers.indexOf("const renderServerRowMenu"), servers.indexOf("const renderFolderMenu"));
 assert(serverMenu.includes("<ServerRowContextMenu"), "server rows use the shared menu");
 assert(/onContextMenu=\{\(e\) => \{[\s\S]{0,300}setServerMenu\(\{ server, \.\.\.menuPointOf\(e\) \}\)/.test(servers), "right-click on a server row must open its menu at the pointer");

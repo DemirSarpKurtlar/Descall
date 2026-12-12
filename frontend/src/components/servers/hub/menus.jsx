@@ -169,7 +169,7 @@ function LiftMenu({ rect, lift, items, children, onClose, label }) {
 /* Long-press item icons (kit set) for the shared server menu model (lib/serverContextMenu.js). */
 const LP_ICONS = {
   markRead: "read", bell: "bell", bellOff: "belloff", bellRing: "bell", at: "msg", clock: "clock", invite: "user",
-  settings: "gear", channel: "hash", category: "list", profile: "tag", folder: "folder", unfiled: "minus",
+  settings: "gear", channel: "hash", category: "list", event: "cal", profile: "tag", folder: "folder", unfiled: "minus",
   folderPlus: "plus", copyId: "copy", leave: "out", delete: "trash",
 };
 
@@ -177,12 +177,12 @@ const LP_ICONS = {
  * 24: same items as the desktop right-click menu (Dec 2026), each gated by THIS server's
  * permissions; a submenu (mute / notifications / folder) swaps in place with a back row.
  * `on` = { markRead, mute(id), unmute, level(lv), invite, settings, createChannel,
- * createCategory, nickname, moveToFolder(fid), newFolder, copyId, leave, delete }.
+ * createCategory, createEvent, nickname, moveToFolder(fid), newFolder, copyId, leave }.
  */
 export function ServerLongPressMenu({ rect, server, unread, online, folders, onClose, on }) {
   const { s, f, t, locale } = useSvh();
   const [sub, setSub] = useState(null); // submenu parent id
-  const model = buildServerMenu({ server, folders, unread, mute: getServerMute(server?.id) });
+  const model = buildServerMenu({ server, folders, unread, mute: getServerMute(server?.id), platform: "hub" });
   const run = (fn) => () => { onClose(); fn?.(); };
   const hintOf = (e) => {
     if (e.hintText) return e.hintText;

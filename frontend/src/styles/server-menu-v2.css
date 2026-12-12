@@ -1,0 +1,558 @@
+/* Server menu v2 (owner pick draft A "Discord'a en yakın", docs/design/server-menu-v2/).
+
+   1. Header menu (.ctxm.smv2-menu): the shared ContextMenu (frosted through frost.css,
+      .ctxm is in its surface lists) narrowed to the draft: label left, icon right,
+      thin separators, Kişi davet et in the brand colour, hover = brand fill. Submenus
+      (.ctxm.is-sub) keep the normal ContextMenu look.
+   2. Server Settings desk (.smv2-desk*): a full-window settings view with the grouped
+      left menu. The scrim is in the overlay.css list; the panel is opaque on its own
+      (never a see-through card over the chat), solid under a11y-solid / gd-lite /
+      reduced transparency anyway. Motion = opacity + a small translate, off under
+      reduced motion. */
+
+/* ---------- 1. header menu ---------- */
+
+.ctxm.smv2-menu {
+  min-width: 224px;
+  width: 232px;
+  max-width: min(260px, calc(100vw - 16px));
+  padding: 6px;
+  border-radius: 12px;
+}
+
+.ctxm.smv2-menu .ctxm-item {
+  gap: 10px;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 7px;
+  font-size: var(--fs-13);
+  font-weight: 550;
+}
+
+.ctxm.smv2-menu .ctxm-label { order: 1; }
+.ctxm.smv2-menu .ctxm-hint { order: 2; display: none; }
+.ctxm.smv2-menu .ctxm-ic { order: 3; margin-left: auto; }
+.ctxm.smv2-menu .ctxm-end { display: none; }
+
+/* The one hint the narrow menu keeps: how long the server stays muted. */
+.ctxm.smv2-menu [data-ctxm-id="unmute"] .ctxm-hint {
+  display: block;
+  max-width: 40%;
+  font-size: var(--fs-12);
+}
+
+.ctxm.smv2-menu .ctxm-sep {
+  margin: 5px 8px;
+}
+
+/* "Davet et" in the brand colour (draft A); a clearer blue than the generic accent ink. */
+.ctxm.smv2-menu .ctxm-item.is-accent,
+.ctxm.smv2-menu .ctxm-item.is-accent .ctxm-ic,
+html.glass-desktop .ctxm.smv2-menu .ctxm-item.is-accent,
+html.glass-desktop .ctxm.smv2-menu .ctxm-item.is-accent .ctxm-ic {
+  color: color-mix(in srgb, rgb(var(--g-brand-rgb, 88, 122, 246)) 72%, #fff);
+}
+
+html[data-theme="light"] .ctxm.smv2-menu .ctxm-item.is-accent,
+html[data-theme="light"] .ctxm.smv2-menu .ctxm-item.is-accent .ctxm-ic {
+  color: rgb(var(--g-brand-rgb, 88, 122, 246));
+}
+
+html.a11y-contrast .ctxm.smv2-menu .ctxm-item.is-accent,
+html.a11y-contrast .ctxm.smv2-menu .ctxm-item.is-accent .ctxm-ic {
+  color: inherit;
+}
+
+html .ctxm.smv2-menu .ctxm-item.is-accent.is-active,
+html .ctxm.smv2-menu .ctxm-item.is-accent.is-active .ctxm-ic,
+html[data-theme] .ctxm.smv2-menu .ctxm-item.is-accent.is-active,
+html[data-theme] .ctxm.smv2-menu .ctxm-item.is-accent.is-active .ctxm-ic {
+  color: #fff;
+}
+
+.ctxm.smv2-menu .ctxm-item.is-active,
+.ctxm.smv2-menu .ctxm-item.is-open,
+html.glass-desktop .ctxm.smv2-menu .ctxm-item.is-active,
+html.glass-desktop .ctxm.smv2-menu .ctxm-item.is-open {
+  background: rgb(var(--g-brand-rgb, 88, 122, 246));
+  color: #fff;
+}
+
+.ctxm.smv2-menu .ctxm-item.is-active .ctxm-ic,
+.ctxm.smv2-menu .ctxm-item.is-open .ctxm-ic,
+.ctxm.smv2-menu .ctxm-item.is-active .ctxm-hint,
+html.glass-desktop .ctxm.smv2-menu .ctxm-item.is-active .ctxm-ic,
+html.glass-desktop .ctxm.smv2-menu .ctxm-item.is-open .ctxm-ic {
+  color: #fff;
+}
+
+.ctxm.smv2-menu .ctxm-item.is-danger.is-active,
+html.glass-desktop .ctxm.smv2-menu .ctxm-item.is-danger.is-active {
+  background: #e5484d;
+  color: #fff;
+}
+
+.ctxm.smv2-menu .ctxm-item.is-danger.is-active .ctxm-ic {
+  color: #fff;
+}
+
+.ctxm.smv2-menu .ctxm-item.is-disabled.is-active {
+  background: transparent;
+  color: inherit;
+}
+
+/* Header row: the server name toggles the menu; the arrow turns into a cross. */
+.server-shell-header .smv2-title-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.server-shell-header .smv2-title-btn:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--primary) 70%, transparent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.server-shell-header.is-menu-open {
+  background: color-mix(in srgb, var(--gd-t1, var(--text-1)) 7%, transparent);
+}
+
+.smv2-caret {
+  flex: none;
+  display: inline-flex;
+  color: var(--gd-t2, var(--text-muted));
+  transition: transform 160ms ease, opacity 160ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .smv2-caret { transition: none; }
+}
+
+html.reduce-motion .smv2-caret { transition: none; }
+
+/* ---------- 2. Server Settings desk ---------- */
+
+/* The scrim is listed in overlay.css (full window, dim + blur, title bar dimmed). It sits
+   just under the server dialogs it can open (.server-modal-overlay 100050, ownership
+   transfer 100070), so those come up on top of it. */
+.smv2-desk-scrim {
+  z-index: 100040;
+}
+
+.smv2-desk {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  min-width: 0;
+  color: var(--gd-t1, var(--text-1));
+  background: var(--frost-solid, #17181f);
+  outline: none;
+  overflow: hidden;
+}
+
+body.electron-app .smv2-desk {
+  top: var(--electron-titlebar-h, 40px);
+}
+
+html.glass-desktop .smv2-desk {
+  background:
+    radial-gradient(900px 600px at 100% 0%, rgba(var(--g-brand-rgb, 88, 122, 246), 0.12), transparent 60%),
+    var(--frost-solid, #17181f);
+}
+
+.smv2-desk-scrim.is-stacked-under .smv2-desk {
+  pointer-events: none;
+}
+
+/* Left menu: grouped like Discord, right-aligned column on wide windows. */
+.smv2-nav {
+  flex: 1 0 236px;
+  display: flex;
+  justify-content: flex-end;
+  min-width: 236px;
+  background: color-mix(in srgb, var(--gd-t1, #fff) 3.5%, rgba(0, 0, 0, 0.22));
+  border-right: 1px solid color-mix(in srgb, var(--gd-t1, #fff) 8%, transparent);
+}
+
+html[data-theme="light"] .smv2-nav {
+  background: color-mix(in srgb, #141a3c 4%, rgba(255, 255, 255, 0.55));
+}
+
+.smv2-nav-scroll {
+  width: 232px;
+  padding: 56px 12px 28px 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.smv2-nav-label {
+  padding: 14px 10px 6px;
+  font-size: var(--fs-11);
+  font-weight: 750;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--gd-t3, var(--text-muted));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.smv2-nav-group:first-child .smv2-nav-label {
+  padding-top: 4px;
+}
+
+.smv2-nav-sep {
+  height: 1px;
+  margin: 10px 10px;
+  background: color-mix(in srgb, var(--gd-t1, #fff) 10%, transparent);
+}
+
+.smv2-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 32px;
+  margin: 1px 0;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--gd-t2, var(--text-muted));
+  font: inherit;
+  font-size: var(--fs-13);
+  font-weight: 550;
+  text-align: left;
+  cursor: pointer;
+}
+
+.smv2-nav-item svg {
+  flex: none;
+  color: var(--gd-t3, var(--text-muted));
+}
+
+.smv2-nav-item span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.smv2-nav-item:hover {
+  background: color-mix(in srgb, var(--gd-t1, #fff) 6%, transparent);
+  color: var(--gd-t1, var(--text-1));
+}
+
+.smv2-nav-item.is-on {
+  background: color-mix(in srgb, var(--gd-t1, #fff) 11%, transparent);
+  color: var(--gd-t1, var(--text-1));
+}
+
+.smv2-nav-item.is-on svg,
+.smv2-nav-item:hover svg {
+  color: var(--gd-t1, var(--text-1));
+}
+
+.smv2-nav-item.is-danger,
+.smv2-nav-item.is-danger svg {
+  color: #ff6b6b;
+}
+
+html[data-theme="light"] .smv2-nav-item.is-danger,
+html[data-theme="light"] .smv2-nav-item.is-danger svg {
+  color: var(--danger-text, #c62f3a);
+}
+
+.smv2-nav-item:focus-visible,
+.smv2-close-btn:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--primary) 70%, transparent);
+  outline-offset: 1px;
+}
+
+/* Right pane: the page, max 760 px wide, scrolls on its own. */
+.smv2-pane {
+  flex: 2 1 760px;
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.smv2-pane-inner {
+  max-width: 760px;
+  padding: 56px 96px 64px 40px;
+  box-sizing: border-box;
+}
+
+.smv2-pane-title {
+  margin: 0 0 18px;
+  font-size: var(--fs-20);
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  color: var(--gd-t1, var(--text-1));
+}
+
+/* Embedded forms: in the page flow, full width, no card chrome of their own: the desk
+   is already the (opaque) surface, so the frost of .server-modal steps back here only. */
+:root:root:root:root:root .smv2-pane .server-modal.is-embedded {
+  background: transparent !important;
+  background-color: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 0;
+}
+
+/* Layout of the embedded form. */
+.smv2-pane .server-modal.is-embedded {
+  position: static;
+  width: 100%;
+  max-width: 100%;
+  max-height: none !important;
+  height: auto;
+  margin: 0;
+  transform: none !important;
+  overflow: visible;
+  box-shadow: none;
+}
+
+.smv2-pane .server-modal.is-embedded .server-settings-body {
+  max-height: none;
+  overflow: visible;
+}
+
+/* The page title says what the form is; the forms' own headings stay out. */
+.smv2-pane .server-settings-modal.is-embedded .server-settings-head,
+.smv2-pane .server-roles-modal.is-embedded .server-roles-header,
+.smv2-pane .server-community-modal.is-embedded > h3,
+.smv2-pane .server-community-modal.is-embedded > h3 + .server-modal-lead,
+.smv2-pane .server-invite-modal.is-embedded > h3,
+.smv2-pane .server-moderation-modal.is-embedded .server-moderation-head h3 {
+  display: none;
+}
+
+.smv2-pane .server-moderation-modal.is-embedded .server-moderation-head {
+  justify-content: flex-end;
+}
+
+.smv2-flash {
+  animation: smv2-flash 1.1s ease-out 1;
+  border-radius: 10px;
+}
+
+@keyframes smv2-flash {
+  0% { box-shadow: 0 0 0 3px rgba(var(--g-brand-rgb, 88, 122, 246), 0.55); }
+  100% { box-shadow: 0 0 0 3px rgba(var(--g-brand-rgb, 88, 122, 246), 0); }
+}
+
+/* Close: round button + ESC under it, top right (Discord). */
+.smv2-close {
+  position: absolute;
+  top: 52px;
+  right: 36px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-12);
+  font-weight: 700;
+  color: var(--gd-t3, var(--text-muted));
+}
+
+.smv2-close-btn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 2px solid color-mix(in srgb, var(--gd-t1, #fff) 22%, transparent);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--gd-t2, var(--text-muted));
+  cursor: pointer;
+}
+
+.smv2-close-btn:hover {
+  background: color-mix(in srgb, var(--gd-t1, #fff) 8%, transparent);
+  color: var(--gd-t1, var(--text-1));
+}
+
+@media (max-width: 900px) {
+  .smv2-nav { flex: 0 0 220px; min-width: 220px; }
+  .smv2-nav-scroll { width: 220px; }
+  .smv2-pane-inner { padding: 48px 72px 48px 24px; }
+  .smv2-close { right: 16px; top: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .smv2-flash { animation: none; }
+}
+
+html.reduce-motion .smv2-flash { animation: none; }
+
+/* Reduce Transparency / low-power: flat, opaque. */
+:root:is(.a11y-solid, .gd-lite) .smv2-desk {
+  background: var(--frost-solid, #17181f);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  html .smv2-desk { background: var(--frost-solid, #17181f); }
+}
+
+/* ---------- 3. iPhone server sheet + settings list (hub, svh kit) ---------- */
+
+.smv2-hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 2px 4px 0;
+}
+
+.smv2-hero-copy { min-width: 0; }
+
+.smv2-hero .n {
+  font-size: var(--fs-20);
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.smv2-hero .m {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 5px;
+  font-size: var(--fs-13);
+  color: rgba(235, 238, 255, 0.6);
+}
+
+.smv2-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(235, 238, 255, 0.4);
+}
+
+.smv2-dot.is-on { background: #3ecf8e; }
+.smv2-hero .m .smv2-dot:not(:first-child) { margin-left: 6px; }
+
+.smv2-chips {
+  display: flex;
+  gap: 8px;
+  margin: 12px 4px 0;
+}
+
+.smv2-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: var(--fs-12);
+  font-weight: 650;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.smv2-acts {
+  display: flex;
+  margin: 18px 0 16px;
+}
+
+.smv2-act {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgba(235, 238, 255, 0.68);
+  font: inherit;
+  font-size: var(--fs-13);
+  font-weight: 600;
+}
+
+.smv2-act > span {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.085);
+  color: rgba(244, 246, 255, 0.95);
+  transition: transform 140ms ease;
+}
+
+.smv2-act.is-brand > span {
+  background: #587af6;
+  color: #fff;
+}
+
+.smv2-act:disabled { opacity: 0.4; }
+
+.smv2-act[data-pressed] > span,
+.smv2-act:active > span { transform: scale(0.94); }
+
+@media (prefers-reduced-motion: reduce) {
+  .smv2-act > span { transition: none; }
+  .smv2-act[data-pressed] > span,
+  .smv2-act:active > span { transform: none; }
+}
+
+.smv2-root-list > .svh-group + .svh-group { margin-top: 12px; }
+.smv2-root-list { padding-bottom: 18px; }
+
+.smv2-gi {
+  display: inline-flex;
+  flex: none;
+  color: rgba(235, 238, 255, 0.62);
+}
+
+.svh-row.red .smv2-gi { color: inherit; }
+
+.smv2-sthead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 4px 2px;
+}
+
+.smv2-sthead > div > b {
+  display: block;
+  font-size: var(--fs-17);
+  font-weight: 700;
+}
+
+.smv2-sthead > div > span {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--fs-13);
+  color: rgba(235, 238, 255, 0.55);
+}
+
+html[data-theme="light"] .smv2-hero .m,
+html[data-theme="light"] .smv2-sthead > div > span,
+html[data-theme="light"] .smv2-act,
+html[data-theme="light"] .smv2-gi { color: rgba(57, 60, 77, 0.66); }
+html[data-theme="light"] .smv2-dot { background: rgba(57, 60, 77, 0.35); }
+html[data-theme="light"] .smv2-dot.is-on { background: #2cb979; }
+html[data-theme="light"] .smv2-act > span { background: #fff; color: #1b1d26; box-shadow: inset 0 0 0 0.5px rgba(57, 60, 77, 0.12); }
+html[data-theme="light"] .smv2-act.is-brand > span { background: #587af6; color: #fff; box-shadow: none; }
+html[data-theme="light"] .smv2-chip { background: rgba(57, 60, 77, 0.06); border-color: rgba(57, 60, 77, 0.12); }

@@ -14,6 +14,8 @@
  * gets the member-only items (fail closed, the owner still gets everything).
  */
 import { serverHasPermission } from "./serverPermissions.js";
+import { canOpenServerSettings } from "./serverSettingsNav.js";
+import { SERVER_EVENTS_ENABLED } from "./serverEventsEntry.js";
 
 const same = (a, b) => a != null && b != null && String(a) === String(b);
 
@@ -37,15 +39,21 @@ export function notificationLevelOf(server) {
   return lv === "mentions" || lv === "muted" ? lv : "all";
 }
 
-/** What the viewer may do on `server` (its own myPermissions; owner = everything). */
-export function serverMenuCaps(server) {
+/**
+ * What the viewer may do on `server` (its own myPermissions; owner = everything).
+ * `settings` = the member can open at least one Server Settings page on `platform`
+ * (lib/serverSettingsNav.js; a moderator with only BAN_MEMBERS gets settings with Yasaklar).
+ */
+export function serverMenuCaps(server, { platform = "desktop", eventsEnabled = SERVER_EVENTS_ENABLED } = {}) {
   const owner = Boolean(server?.isOwner || server?.myPermissions?.isOwner);
   const can = (key) => owner || serverHasPermission(server, key);
   return {
     owner,
     invite: can("CREATE_INSTANT_INVITE"),
-    settings: can("MANAGE_GUILD"),
+    settings: Boolean(server) && canOpenServerSettings(server, platform),
     manageChannels: can("MANAGE_CHANNELS"),
+    // "Etkinlik oluştur": only while server events are switched on (lib/serverEventsEntry.js).
+    createEvent: Boolean(eventsEnabled) && (can("CREATE_EVENTS") || can("MANAGE_EVENTS")),
     // Your own nickname needs CHANGE_NICKNAME (backend: self → CHANGE_NICKNAME);
     // MANAGE_NICKNAMES also lets you set it.
     nickname: can("CHANGE_NICKNAME") || can("MANAGE_NICKNAMES"),
@@ -76,15 +84,19 @@ export function tidySeparators(list) {
 }
 
 /**
- * Server row menu.
- *   server   the row's server (with myPermissions, folderId, notificationLevel)
+ * Server menu (server menu v2, owner pick draft A): the header menu under the server name
+ * (desktop dropdown, iPad) and the right-click / long-press menu on a server row use the
+ * SAME items in the SAME order. Administrative entries (roles, community, bans, audit log,
+ * server icon, delete) live in Server Settings (lib/serverSettingsNav.js).
+ *   server   the server (with myPermissions, folderId, notificationLevel)
  *   folders  the viewer's folders [{ id, name }]
  *   unread   unread message count (0 → "Okundu olarak işaretle" disabled)
  *   mute     getServerMute(server.id) → { until, prevLevel } | null
+ *   platform "desktop" | "hub" (which Server Settings pages exist there)
  */
-export function buildServerMenu({ server, folders = [], unread = 0, mute = null } = {}) {
+export function buildServerMenu({ server, folders = [], unread = 0, mute = null, platform = "desktop", eventsEnabled = SERVER_EVENTS_ENABLED } = {}) {
   if (!server) return [];
-  const caps = serverMenuCaps(server);
+  const caps = serverMenuCaps(server, { platform, eventsEnabled });
   const level = notificationLevelOf(server);
   const folderId = server.folderId != null && server.folderId !== "" ? String(server.folderId) : null;
   const known = folderId && (folders || []).some((f) => same(f.id, folderId));
@@ -106,8 +118,12 @@ export function buildServerMenu({ server, folders = [], unread = 0, mute = null 
     };
 
   return tidySeparators([
-    { id: "markRead", label: "srvmenu.markRead", icon: "markRead", disabled: !(Number(unread) > 0) },
-    muteItem,
+    caps.invite ? { id: "invite", label: "srvmenu.invite", icon: "invite", accent: true } : null,
+    caps.settings ? { id: "settings", label: "srvmenu.settings", icon: "settings" } : null,
+    caps.manageChannels ? { id: "createChannel", label: "srvmenu.createChannel", icon: "channel" } : null,
+    caps.manageChannels ? { id: "createCategory", label: "srvmenu.createCategory", icon: "category" } : null,
+    caps.createEvent ? { id: "createEvent", label: "smv2.createEvent", icon: "event" } : null,
+    "-",
     {
       id: "notifications",
       label: "srvmenu.notifications",
@@ -115,12 +131,7 @@ export function buildServerMenu({ server, folders = [], unread = 0, mute = null 
       hint: NOTIFICATION_LEVELS.find((l) => l.id === level)?.label,
       submenu: NOTIFICATION_LEVELS.map((l) => ({ id: `level:${l.id}`, label: l.label, icon: l.icon, value: l.id, checked: l.id === level })),
     },
-    "-",
-    caps.invite ? { id: "invite", label: "srvmenu.invite", icon: "invite", accent: true } : null,
-    caps.settings ? { id: "settings", label: "srvmenu.settings", icon: "settings" } : null,
-    caps.manageChannels ? { id: "createChannel", label: "srvmenu.createChannel", icon: "channel" } : null,
-    caps.manageChannels ? { id: "createCategory", label: "srvmenu.createCategory", icon: "category" } : null,
-    "-",
+    muteItem,
     caps.nickname ? { id: "nickname", label: "srvmenu.profile", icon: "profile", hint: nick ? undefined : "srvmenu.profileHint", hintText: nick || undefined } : null,
     {
       id: "moveToFolder",
@@ -133,10 +144,11 @@ export function buildServerMenu({ server, folders = [], unread = 0, mute = null 
         { id: "folder:new", label: "srvmenu.newFolder", icon: "folderPlus", value: "new" },
       ]),
     },
+    "-",
+    { id: "markRead", label: "srvmenu.markRead", icon: "markRead", disabled: !(Number(unread) > 0) },
     { id: "copyId", label: "srvmenu.copyId", icon: "copyId" },
     "-",
     { id: "leave", label: "srvmenu.leave", icon: "leave", danger: true },
-    caps.delete ? { id: "delete", label: "srvmenu.delete", icon: "delete", danger: true } : null,
   ]);
 }
 

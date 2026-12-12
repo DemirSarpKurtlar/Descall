@@ -264,14 +264,17 @@ async function main() {
           return {
             labels: rows.map((r) => r.querySelector('.ctxm-label')?.textContent || ''),
             noIcon: rows.filter((r) => !r.querySelector('.ctxm-ic svg')).map((r) => r.textContent),
-            last: rows.slice(-2).map((r) => r.classList.contains('is-danger')),
+            last: rows.slice(-1).map((r) => r.classList.contains('is-danger')),
+            danger: rows.filter((r) => r.classList.contains('is-danger')).length,
           };
         });
-        for (const want of ['Okundu olarak işaretle', 'Sunucuyu sessize al', 'Bildirim ayarları', 'Davet et', 'Sunucu ayarları', 'Kanal oluştur', 'Kategori oluştur', 'Sunucu profilim', 'Klasöre taşı', "Sunucu ID'sini kopyala", 'Sunucudan ayrıl', 'Sunucuyu sil']) {
+        for (const want of ['Okundu olarak işaretle', 'Sunucuyu sessize al', 'Bildirim ayarları', 'Davet et', 'Sunucu ayarları', 'Kanal oluştur', 'Kategori oluştur', 'Sunucu profilim', 'Klasöre taşı', "Sunucu ID'sini kopyala", 'Sunucudan ayrıl']) {
           if (!info.labels.includes(want)) fails.push(`${tag}: missing "${want}" (has ${info.labels.join(' | ')})`);
         }
         if (info.noIcon.length) fails.push(`${tag}: rows without an icon: ${info.noIcon.join(', ')}`);
-        if (!info.last.every(Boolean)) fails.push(`${tag}: leave / delete must be the red rows at the bottom`);
+        // Server menu v2 (draft A): Sunucuyu sil lives in Server Settings; Sunucudan ayrıl is the one red row, last.
+        if (info.labels.includes('Sunucuyu sil')) fails.push(`${tag}: the server menu must not offer "Sunucuyu sil"`);
+        if (!info.last.every(Boolean) || info.danger !== 1) fails.push(`${tag}: leave must be the only red row, at the bottom`);
       }
       // Hover "Sunucuyu sessize al": its submenu opens beside the menu, inside the window.
       const muteRow = await rectOfSel(page, '.ctxm:not(.is-sub) [data-ctxm-id="mute"]');
@@ -305,7 +308,7 @@ async function main() {
       await page.mouse.click(pt.x, pt.y, { button: 'right' });
       await page.waitForTimeout(400);
       let at = null;
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < 10; i++) {
         await page.keyboard.press('ArrowDown');
         await page.waitForTimeout(60);
         at = await activeId(page);

@@ -7,7 +7,7 @@
 import { useMemo } from "react";
 import ContextMenu from "../ui/ContextMenu";
 import {
-  AtSign, Bell, BellOff, BellRing, ChevronDown, ChevronRight, CircleSlash, Clock, Copy, Folder, FolderPlus,
+  AtSign, Bell, BellOff, BellRing, Calendar, ChevronDown, ChevronRight, CircleSlash, Clock, Copy, Folder, FolderPlus,
   Hash, IdCard, Layers, LogOut, Lock, MailOpen, Pencil, Settings, Trash2, UserPlus,
 } from "../ui/Icon.jsx";
 import { useLocale } from "../../context/LocaleContext";
@@ -15,6 +15,7 @@ import { formatDate } from "../../i18n/format.js";
 import { userTextLang } from "../../lib/userTextLang";
 import { buildCategoryMenu, buildFolderMenu, buildServerMenu } from "../../lib/serverContextMenu";
 import { getServerMute } from "./hub/serverMute";
+import "../../styles/server-menu-v2.css";
 
 const ICONS = {
   markRead: MailOpen,
@@ -27,6 +28,7 @@ const ICONS = {
   settings: Settings,
   channel: Hash,
   category: Layers,
+  event: Calendar,
   profile: IdCard,
   folder: Folder,
   unfiled: CircleSlash,
@@ -97,18 +99,12 @@ function Head({ title, sub, lead = null }) {
   );
 }
 
-/**
- * Server row. `on` = { markRead, mute(optionId), unmute, level(level), invite, settings,
- * createChannel, createCategory, nickname, moveToFolder(folderId|null), newFolder, copyId,
- * leave, delete } (each gets the server).
- */
-export function ServerRowContextMenu({ menu, title, avatar, folders, unread, onClose, on }) {
-  const { t, toItems } = useMenuText();
-  const server = menu?.server;
-  const anchor = menuAnchorOf(menu);
-  const items = useMemo(() => {
+/** Model → ContextMenu items for a server (right-click row menu and header menu share it). */
+function useServerMenuItems({ server, folders, unread, on, platform }) {
+  const { toItems } = useMenuText();
+  return useMemo(() => {
     if (!server) return [];
-    const model = buildServerMenu({ server, folders, unread, mute: getServerMute(server.id) });
+    const model = buildServerMenu({ server, folders, unread, mute: getServerMute(server.id), platform });
     return toItems(model, (e, parent) => {
       const id = parent ? parent.id : e.id;
       if (id === "mute") return on.mute?.(server, e.value);
@@ -119,7 +115,19 @@ export function ServerRowContextMenu({ menu, title, avatar, folders, unread, onC
       }
       return on[id]?.(server);
     });
-  }, [server, folders, unread, on, toItems]);
+  }, [server, folders, unread, on, toItems, platform]);
+}
+
+/**
+ * Server row. `on` = { markRead, mute(optionId), unmute, level(level), invite, settings,
+ * createChannel, createCategory, createEvent, nickname, moveToFolder(folderId|null),
+ * newFolder, copyId, leave } (each gets the server).
+ */
+export function ServerRowContextMenu({ menu, title, avatar, folders, unread, onClose, on, platform = "desktop" }) {
+  const { t } = useMenuText();
+  const server = menu?.server;
+  const anchor = menuAnchorOf(menu);
+  const items = useServerMenuItems({ server, folders, unread, on, platform });
   if (!server || !anchor) return null;
   return (
     <ContextMenu
@@ -128,6 +136,38 @@ export function ServerRowContextMenu({ menu, title, avatar, folders, unread, onC
       ariaLabel={t("srvmenu.menuLabel")}
       className="ctxm-server"
       header={<Head lead={avatar} title={title} sub={t("srvmenu.members", { count: server.memberCount || 1 })} />}
+      onClose={onClose}
+    />
+  );
+}
+
+/** Anchor under the server header: 8 px in from its left edge, 4 px below it. */
+export function headerMenuAnchor(rect) {
+  if (!rect) return null;
+  const left = Math.round(rect.left + 8);
+  const top = Math.round(rect.bottom + 4);
+  return { x: left, y: top, rect: { left, top: rect.top, bottom: top }, keyboard: false };
+}
+
+/**
+ * Server header menu (server menu v2, draft A "Discord'a en yakın"): a narrow menu that
+ * hangs under the server name, label left and icon right, the SAME items and order as the
+ * right-click menu above. `anchorRect` = the header's rect (the menu lines up with its
+ * left edge, 8 px in); `point` = a right-click on the header (menu at the pointer).
+ */
+export function ServerHeaderMenu({ server, anchorRect, point = null, folders, unread, onClose, on, platform = "desktop" }) {
+  const { t } = useLocale();
+  const items = useServerMenuItems({ server, folders, unread, on, platform });
+  const anchor = useMemo(() => (point
+    ? { x: point.x, y: point.y, rect: point.anchorRect || null, keyboard: false }
+    : headerMenuAnchor(anchorRect)), [anchorRect, point]);
+  if (!server || !anchor) return null;
+  return (
+    <ContextMenu
+      anchor={anchor}
+      items={items}
+      ariaLabel={t("srvmenu.menuLabel")}
+      className="ctxm-server smv2-menu"
       onClose={onClose}
     />
   );

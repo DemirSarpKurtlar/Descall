@@ -32,6 +32,7 @@ import { ADMN_RU } from "./admn.ru.js";
 import { TYA_RU } from "./tya.ru.js";
 import { MEDIA_SAFETY_RU } from "./mediaSafety.ru.js";
 import { TOAST2_RU } from "./toast2.ru.js";
+import { SMV2_RU } from "./smv2.ru.js";
 import { DMS_RU } from "./dms.ru.js";
 import { DMSX_RU } from "./dmsx.ru.js";
 import { BHUNT_RU } from "./bhunt.ru.js";
@@ -123,6 +124,7 @@ export const nested = {
   "tya": TYA_RU,
   "media": MEDIA_SAFETY_RU,
   toast2: TOAST2_RU,
+  "smv2": SMV2_RU,
   "dms": DMS_RU,
   "dmsx": DMSX_RU,
   "bhunt": BHUNT_RU,
