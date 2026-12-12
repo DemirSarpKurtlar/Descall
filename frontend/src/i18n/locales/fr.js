@@ -57,6 +57,7 @@ import { SYSX_FR } from "./sysx.fr.js";
 import { ATOK_FR } from "./atok.fr.js";
 import { ANODES_FR } from "./anodes.fr.js";
 import { AOPS_FR } from "./aops.fr.js";
+import { ACM_FR } from "./acm.fr.js";
 import { AUDIT_LOG_FR } from "./auditLog.fr.js";
 import { PERF_ADMIN_FR } from "./perfAdmin.fr.js";
 import { LIVE_POPUP_FR } from "./livePopup.fr.js";
@@ -145,6 +146,7 @@ export const nested = {
   "atok": ATOK_FR,
   "anodes": ANODES_FR,
   "aops": AOPS_FR,
+  "acm": ACM_FR,
   "auditLog": AUDIT_LOG_FR,
   "perfAdmin": PERF_ADMIN_FR,
   "livePopup": LIVE_POPUP_FR,
@@ -3179,6 +3181,10 @@ export const nested = {
       "securityAdminEmailBody": "L'équipe Descall a changé l'adresse e-mail de ton compte en {email}. Si tu ne l'as pas demandé, contacte le support.",
       "securityAdminPasswordTitle": "Un mot de passe temporaire a été créé",
       "securityAdminPasswordBody": "L'équipe Descall a créé un mot de passe temporaire pour ton compte. En te connectant avec, tu choisiras un nouveau mot de passe. Si tu ne l'as pas demandé, contacte le support.",
+      "securityAdminSessionsTitle": "Tes sessions ont été fermées",
+      "securityAdminSessionsBody": "L'équipe Descall a fermé toutes les sessions de ton compte. Tu dois te reconnecter. Si tu ne l'as pas demandé, contacte le support.",
+      "securityAdminTwoFactorTitle": "La validation en deux étapes a été réinitialisée",
+      "securityAdminTwoFactorBody": "L'équipe Descall a supprimé le lien avec l'app d'authentification de ton compte. Tu peux la reconfigurer dans Paramètres › Sécurité.",
       "securityReactivatedTitle": "Ton compte est de nouveau actif",
       "securityReactivatedBody": "Tu t'es connecté, ton compte gelé a donc été réactivé. Ton profil est de nouveau visible.",
       "bugConfirmedTitle": "Tu as trouvé un vrai bug",

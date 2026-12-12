@@ -1,0 +1,94 @@
+<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>TASLAK B · Adım adım</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--brand:#587af5;--brand2:#8ea4ff;--rgb:88,122,245;--t1:rgba(255,255,255,.96);--t2:rgba(235,238,255,.72);--t3:rgba(235,238,255,.5);--t4:rgba(235,238,255,.32);
+--hair:rgba(255,255,255,.075);--hair2:rgba(255,255,255,.13);--glass:rgba(26,28,40,.62);--glass2:rgba(34,37,54,.7);--ok:#6fe0a3;--warn:#ffc773;--bad:#ff9a9c;
+font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI Variable",system-ui,sans-serif;color:var(--t1);-webkit-font-smoothing:antialiased}
+body{background:#07080f}
+.ic{width:18px;height:18px;flex:none}
+.page{width:1440px;padding:34px 48px 48px;background:radial-gradient(900px 620px at 6% 0%,rgba(88,122,245,.2),transparent 60%),radial-gradient(900px 700px at 96% 40%,rgba(122,88,245,.12),transparent 60%),#07080f}
+.ph{display:flex;align-items:baseline;gap:14px;margin-bottom:6px}.ph b{font-size:13px;letter-spacing:.14em;color:var(--brand2);font-weight:700}.ph h1{font-size:26px;font-weight:740;letter-spacing:-.015em}
+.psub{color:var(--t2);font-size:14px;margin-bottom:22px;max-width:1100px;line-height:1.5}
+.win{border-radius:18px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.55),inset 0 0 0 1px var(--hair2);background:rgba(14,16,26,.92);display:flex;flex-direction:column;height:900px}
+.tb{height:40px;display:flex;align-items:center;gap:10px;padding:0 14px;background:linear-gradient(90deg,rgba(40,48,95,.9),rgba(22,24,36,.95));border-bottom:1px solid var(--hair);font-size:13px;font-weight:650}
+.tb .n{color:var(--brand2)}.tb .s{color:var(--t3);font-weight:500}.tb .wc{margin-left:auto;display:flex;gap:16px;color:var(--t3)}
+.body{display:flex;flex:1;min-height:0}
+.nav{width:232px;border-right:1px solid var(--hair);padding:14px 10px;display:flex;flex-direction:column;gap:2px;background:rgba(18,20,31,.7)}
+.nav .srch{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px var(--hair);color:var(--t3);font-size:12.5px;margin-bottom:10px}
+.nav .srch kbd{margin-left:auto;font:600 10.5px inherit;color:var(--t4);border:1px solid var(--hair2);border-radius:5px;padding:1px 5px;font-family:inherit}
+.ng{font-size:10.5px;letter-spacing:.12em;color:var(--t4);font-weight:700;padding:12px 10px 6px}
+.ni{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:9px;font-size:13px;color:var(--t2)}
+.ni .ic{width:16px;height:16px;color:var(--t3)}
+.ni.on{background:rgba(var(--rgb),.16);box-shadow:inset 0 0 0 1px rgba(var(--rgb),.35);color:var(--t1)}.ni.on .ic{color:var(--brand2)}
+.ni .new{margin-left:auto;font-size:9.5px;font-weight:750;letter-spacing:.06em;color:#0b0d17;background:var(--brand2);border-radius:5px;padding:1px 5px}
+.main{flex:1;min-width:0;padding:22px 26px;overflow:hidden;display:flex;flex-direction:column;gap:16px}
+.mh{display:flex;align-items:center;gap:12px}.mh h2{font-size:20px;font-weight:720;letter-spacing:-.01em}.mh .ms{color:var(--t3);font-size:13px}
+.mh .owner{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--warn);background:rgba(255,199,115,.1);box-shadow:inset 0 0 0 1px rgba(255,199,115,.28);padding:4px 9px;border-radius:999px;font-weight:650}
+.card{background:var(--glass);border-radius:16px;box-shadow:inset 0 0 0 1px var(--hair),0 1px 0 rgba(255,255,255,.04) inset;padding:16px 18px}
+.ct{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:680;margin-bottom:4px}.ct .ic{color:var(--brand2)}
+.cs{color:var(--t3);font-size:12.5px;line-height:1.5;margin-bottom:12px}
+.fld{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}.fld label{font-size:11.5px;color:var(--t3);font-weight:600;letter-spacing:.02em}
+.inp{display:flex;align-items:center;gap:8px;height:38px;padding:0 12px;border-radius:10px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px var(--hair2);font-size:13.5px;color:var(--t1)}
+.inp .pre{color:var(--t4)}.inp.focus{box-shadow:inset 0 0 0 1.5px rgba(var(--rgb),.75),0 0 0 4px rgba(var(--rgb),.14)}
+.inp .tag{margin-left:auto;font-size:11px;font-weight:650;padding:2px 8px;border-radius:999px}
+.ok{color:var(--ok);background:rgba(111,224,163,.12)}.warnt{color:var(--warn);background:rgba(255,199,115,.12)}.badt{color:var(--bad);background:rgba(255,154,156,.12)}.mut{color:var(--t3);background:rgba(255,255,255,.06)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:36px;padding:0 14px;border-radius:10px;font-size:13px;font-weight:650;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px var(--hair2);color:var(--t1);white-space:nowrap}
+.btn .ic{width:16px;height:16px}
+.btn.pri{background:linear-gradient(180deg,#6b8bff,#4f6ff2);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 6px 18px rgba(79,111,242,.35)}
+.btn.dng{background:rgba(255,120,126,.12);box-shadow:inset 0 0 0 1px rgba(255,154,156,.32);color:var(--bad)}
+.btn.sm{height:30px;padding:0 11px;font-size:12px;border-radius:9px}
+.row{display:flex;gap:10px;align-items:center}
+.av{display:inline-grid;place-items:center;border-radius:50%;font-weight:720;color:#fff;flex:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:650;padding:2px 8px;border-radius:999px}
+.chip .ic{width:12px;height:12px}
+.adm{color:#cfd8ff;background:rgba(var(--rgb),.2);box-shadow:inset 0 0 0 1px rgba(var(--rgb),.35)}
+.sen{color:#0b0d17;background:var(--brand2)}
+.secret{white-space:nowrap;font:650 15px ui-monospace,"SF Mono",Consolas,monospace;letter-spacing:.08em;color:var(--t1);background:rgba(0,0,0,.35);border-radius:10px;padding:12px 14px;box-shadow:inset 0 0 0 1px rgba(var(--rgb),.4);display:flex;align-items:center;gap:10px}
+.secret .btn{margin-left:auto}
+.note{display:flex;gap:9px;font-size:12.5px;line-height:1.5;color:var(--t2);background:rgba(255,199,115,.07);box-shadow:inset 0 0 0 1px rgba(255,199,115,.2);border-radius:11px;padding:10px 12px}
+.note .ic{color:var(--warn);margin-top:1px}
+.note.blue{background:rgba(var(--rgb),.08);box-shadow:inset 0 0 0 1px rgba(var(--rgb),.25)}.note.blue .ic{color:var(--brand2)}
+.ann{position:absolute;font-size:12px;color:#ffd98a;background:rgba(30,24,8,.92);border:1px solid rgba(255,199,115,.4);border-radius:9px;padding:6px 9px;max-width:230px;line-height:1.4;box-shadow:0 8px 20px rgba(0,0,0,.4)}
+.lg{display:flex;flex-direction:column;gap:2px}
+.li{display:flex;align-items:center;gap:11px;padding:9px 10px;border-radius:11px;font-size:13px}
+.li .nm{font-weight:650}.li .hd{color:var(--t3);font-size:12px}
+.li.sel{background:rgba(var(--rgb),.14);box-shadow:inset 0 0 0 1px rgba(var(--rgb),.38)}
+.li .r{margin-left:auto;display:flex;gap:6px;align-items:center}
+.sw{width:34px;height:20px;border-radius:999px;background:rgba(111,224,163,.85);position:relative;flex:none}.sw::after{content:"";position:absolute;right:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff}
+.sw.off{background:rgba(255,255,255,.15)}.sw.off::after{right:auto;left:2px}
+.tl{display:flex;flex-direction:column;gap:9px;font-size:12.5px}
+.tl .e{display:flex;gap:10px;align-items:flex-start;color:var(--t2)}.tl .e b{color:var(--t1);font-weight:650}.tl .e .w{margin-left:auto;color:var(--t4);font-size:11.5px;white-space:nowrap}
+.tl .dot{width:8px;height:8px;border-radius:50%;background:var(--brand2);margin-top:5px;flex:none}
+.lbl{position:absolute;left:0;top:-30px;font-size:12px;color:var(--t3)}
+</style></head><body><div class="page">
+<div class="ph"><b>TASLAK B</b><h1>Adım adım</h1></div><p class="psub">Tek sütun: önce hesabı bul, sonra ne yapacağını seç, sonra o işin formu. Örnekte kendi hesabın (@admin) seçili: geçici şifre yerine mevcut şifre + yeni şifre ile değişir.</p>
+<div class="win"><div class="tb"><span class="n">Descall</span><span class="s">Yönetici Paneli · Hesap yönetimi</span><span class="wc"><span>—</span><span>▢</span><span>✕</span></span></div>
+<div class="body"><div class="nav"><div class="srch"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>Bölüm ara<kbd>Ctrl K</kbd></div><div class="ng">GENEL</div><div class="ni"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7v8.5a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1Z"/></svg>Genel Bakış</div><div class="ni"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Analitik</div><div class="ng">KİŞİLER</div><div class="ni"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 19.5c1.2-3 3.6-4.6 6.5-4.6s5.3 1.6 6.5 4.6"/><circle cx="17" cy="9.5" r="2.8"/><path d="M17 14.6c2.2 0 3.8 1.3 4.6 3.6"/></svg>Kullanıcılar</div><div class="ni on"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 3.5a5 5 0 1 1-4.3 7.6L4 17.3V20h2.7v-1.8h1.8v-1.8h1.8l1.7-1.7A5 5 0 0 1 14.5 3.5Z"/><circle cx="16" cy="8" r="1.2"/></svg>Hesap yönetimi<span class="new">YENİ</span></div><div class="ni"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>Raporlar</div><div class="ni"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4Z"/></svg>Geri Bildirim</div><div class="ni"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 19 6v5.5c0 4.4-3 7.8-7 9.5-4-1.7-7-5.1-7-9.5V6Z"/><path d="m9 12 2 2 4-4"/></svg>Moderasyon</div><div class="ng">SİSTEM</div><div class="ni"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg>Sistem</div><div class="ni"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>Güvenlik</div><div class="ni"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.6"/><path d="M4 4v4.6h4.6M12 8v4l3 2"/></svg>İşlem kaydı</div><div class="ni"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17 3 7.5l5 3.5 4-6 4 6 5-3.5-1 9.5Z"/><path d="M4.5 20h15"/></svg>Yöneticiler</div></div><div class="main"><div class="mh"><h2>Hesap yönetimi</h2><span class="ms">Giriş yapamayan birinin bilgilerini düzelt, geçici şifre ver.</span><span class="owner"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17 3 7.5l5 3.5 4-6 4 6 5-3.5-1 9.5Z"/><path d="M4.5 20h15"/></svg>Yalnızca sahip</span></div>
+<div style="max-width:860px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:14px">
+ <div class="card" style="padding:18px 20px">
+  <div class="ct" style="font-size:15px"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>1 · Hesabı bul</div>
+  <div class="inp focus" style="height:46px;font-size:15px;margin-top:8px"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>admin<span class="pre" style="margin-left:auto;font-size:12px">Enter</span></div>
+  <div class="li sel" style="margin-top:10px"><span class="av" style="width:40px;height:40px;background:linear-gradient(140deg,#587af5,#20243a);font-size:16px;">D</span><div><div class="nm">Demir</div><div class="hd">@admin · sahip hesabı</div></div><div class="r"><span class="chip sen">Sen</span><span class="chip adm"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17 3 7.5l5 3.5 4-6 4 6 5-3.5-1 9.5Z"/><path d="M4.5 20h15"/></svg>Sahip</span></div></div>
+ </div>
+ <div class="card" style="padding:18px 20px">
+  <div class="ct" style="font-size:15px"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg>2 · Ne yapmak istiyorsun?</div>
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px">
+   <div class="card" style="background:rgba(var(--rgb),.14);box-shadow:inset 0 0 0 1.5px rgba(var(--rgb),.6);padding:14px"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 3.5a5 5 0 1 1-4.3 7.6L4 17.3V20h2.7v-1.8h1.8v-1.8h1.8l1.7-1.7A5 5 0 0 1 14.5 3.5Z"/><circle cx="16" cy="8" r="1.2"/></svg><div style="font-weight:680;margin-top:8px;font-size:13.5px">Şifre değiştir</div><div class="cs" style="margin:4px 0 0">Kendi hesabın: mevcut şifre + yeni şifre</div></div>
+   <div class="card" style="padding:14px"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-3.6 4.4-5.4 8-5.4s6.5 1.8 8 5.4"/></svg><div style="font-weight:680;margin-top:8px;font-size:13.5px">Ad ve kullanıcı adı</div><div class="cs" style="margin:4px 0 0">Hemen değişir</div></div>
+   <div class="card" style="padding:14px"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg><div style="font-weight:680;margin-top:8px;font-size:13.5px">E-posta</div><div class="cs" style="margin:4px 0 0">Ekle, değiştir, doğrula</div></div>
+   <div class="card" style="padding:14px"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="13" height="10" rx="1.8"/><path d="M6 19h7M9.5 15v4"/><rect x="17" y="9" width="4.5" height="10" rx="1.2"/></svg><div style="font-weight:680;margin-top:8px;font-size:13.5px">Oturumlar</div><div class="cs" style="margin:4px 0 0">3 cihaz açık</div></div>
+  </div>
+ </div>
+ <div class="card" style="padding:18px 20px">
+  <div class="ct" style="font-size:15px"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>3 · Şifreni değiştir</div>
+  <div class="cs">Kendi hesabında geçici şifre yok: mevcut şifreni ve yenisini gir. Bu cihaz açık kalır, istersen diğer oturumları kapatırsın.</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">
+   <div class="fld"><label>Mevcut şifre</label><div class="inp">••••••••••</div></div>
+   <div class="fld"><label>Yeni şifre</label><div class="inp focus">••••••••••••<span class="tag ok">güçlü</span></div></div>
+   <div class="fld"><label>Yeni şifre (tekrar)</label><div class="inp">••••••••••••<span class="tag ok"><svg class="ic" style="width:12px;height:12px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span></div></div>
+  </div>
+  <div class="row"><span class="sw"></span><span style="font-size:12.5px;color:var(--t2)">Diğer cihazlardaki oturumları kapat</span><span class="btn pri" style="margin-left:auto"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Şifreyi değiştir</span></div>
+  <div class="note blue" style="margin-top:12px"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 19 6v5.5c0 4.4-3 7.8-7 9.5-4-1.7-7-5.1-7-9.5V6Z"/><path d="m9 12 2 2 4-4"/></svg><span>Başka bir yönetici seçersen bu adım <b>geçici şifre</b> olur ve önce doğrulama kodu ister. Normal üyelerde de geçici şifre verilir; kimse başkasının şifresini göremez.</span></div>
+ </div>
+</div></div></div></div></div></body></html>

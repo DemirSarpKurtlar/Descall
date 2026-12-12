@@ -79,6 +79,7 @@ function matchesOrGroups(row, groups) {
       if (op === "eq") return String(rowVal) === String(val);
       if (op === "gte") return Number(rowVal) >= Number(val);
       if (op === "is" && val === "null") return rowVal === null || rowVal === undefined;
+      if (op === "ilike") return matches(row, [{ type: "ilike", col, val }]);
       // Timestamps / text compare as strings (ISO dates sort that way), numbers as numbers.
       if (op === "gt") {
         if (rowVal === null || rowVal === undefined) return false;

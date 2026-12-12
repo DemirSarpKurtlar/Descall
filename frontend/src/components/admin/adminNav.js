@@ -9,7 +9,7 @@ import { isDesktopShell, isTauriShell } from "../../lib/desktopShell.js";
 /** Group key → section ids, in menu order. Unknown ids fall into "system". */
 export const ADMIN_NAV_GROUPS = [
   ["general", ["overview", "maintenance", "agent", "analytics", "signupStats", "retention", "reengage", "economy", "invites", "topUsers"]],
-  ["people", ["directory", "people", "reports", "feedback", "moderation", "appeals", "dmReview", "serverReview", "suspicious", "accessBans", "privacyRequests"]],
+  ["people", ["directory", "accounts", "people", "reports", "feedback", "moderation", "appeals", "dmReview", "serverReview", "suspicious", "accessBans", "privacyRequests"]],
   // Premium Yönetimi (Descall+ / Ultra, phase 1): nine pages, one grantable section "premium".
   ["premium", [
     "premiumWorkspace", "premiumDashboard", "premiumUsers", "premiumBulk", "premiumHistory", "premiumAnalytics",
@@ -61,9 +61,10 @@ export const SECTION_LABEL = Object.freeze({ premium: "premiumAdmin.navGroup" })
 /**
  * Pages only the owner sees, whatever the server lists: Admin Token (bot tokens that act as
  * the owner account; the server checks userIsSuperAdmin on every /admin/tokens call) and
- * Sunucu Ağı (hybrid server; every /admin/nodes call is owner only too).
+ * Sunucu Ağı (hybrid server; every /admin/nodes call is owner only too) and Hesap yönetimi
+ * (sign-in details of any account; /admin/accounts is owner only on the server).
  */
-export const OWNER_ONLY_TABS = Object.freeze(["adminToken", "nodes"]);
+export const OWNER_ONLY_TABS = Object.freeze(["adminToken", "nodes", "accounts"]);
 
 /** The sections a viewer may open: the server's list, plus the owner-only pages for the owner. */
 export function withOwnerTabs(sections, owner) {

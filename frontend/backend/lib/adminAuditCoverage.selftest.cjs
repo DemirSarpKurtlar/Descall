@@ -36,6 +36,7 @@ const ALLOW = {
   "admin.js POST /restart": { reason: GONE },
   "admin.js POST /cache/clear": { reason: GONE },
   "admin.js POST /logs/archive": { reason: GONE },
+  "adminAccountManage.js PATCH /accounts/:id": { via: "patchAccount", auditedIn: "routes/adminAccountManage.js" },
   "admin.js PUT /make-admin/:userId": { via: "setAdminFlag", auditedIn: "routes/admin.js" },
   "admin.js PUT /remove-admin/:userId": { via: "setAdminFlag", auditedIn: "routes/admin.js" },
   "admin.js PATCH /system": { via: "applySettingsChange", auditedIn: "lib/systemSettingsChange.js" },

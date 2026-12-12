@@ -57,6 +57,7 @@ import { SYSX_PT_BR } from "./sysx.pt-BR.js";
 import { ATOK_PT_BR } from "./atok.pt-BR.js";
 import { ANODES_PT_BR } from "./anodes.pt-BR.js";
 import { AOPS_PT_BR } from "./aops.pt-BR.js";
+import { ACM_PT_BR } from "./acm.pt-BR.js";
 import { AUDIT_LOG_PT_BR } from "./auditLog.pt-BR.js";
 import { PERF_ADMIN_PT_BR } from "./perfAdmin.pt-BR.js";
 import { LIVE_POPUP_PT_BR } from "./livePopup.pt-BR.js";
@@ -145,6 +146,7 @@ export const nested = {
   "atok": ATOK_PT_BR,
   "anodes": ANODES_PT_BR,
   "aops": AOPS_PT_BR,
+  "acm": ACM_PT_BR,
   "auditLog": AUDIT_LOG_PT_BR,
   "perfAdmin": PERF_ADMIN_PT_BR,
   "livePopup": LIVE_POPUP_PT_BR,
@@ -3179,6 +3181,10 @@ export const nested = {
       "securityAdminEmailBody": "A equipe do Descall alterou o e-mail da sua conta para {email}. Se você não pediu isso, fale com o suporte.",
       "securityAdminPasswordTitle": "Uma senha temporária foi criada",
       "securityAdminPasswordBody": "A equipe do Descall criou uma senha temporária para sua conta. Ao entrar com ela, você vai escolher uma nova senha. Se você não pediu isso, fale com o suporte.",
+      "securityAdminSessionsTitle": "Suas sessões foram encerradas",
+      "securityAdminSessionsBody": "A equipe do Descall encerrou todas as sessões da sua conta. Você precisa entrar de novo. Se você não pediu isso, fale com o suporte.",
+      "securityAdminTwoFactorTitle": "A verificação em duas etapas foi redefinida",
+      "securityAdminTwoFactorBody": "A equipe do Descall removeu o vínculo com o app autenticador da sua conta. Você pode configurar de novo em Configurações › Segurança.",
       "securityReactivatedTitle": "Sua conta está ativa de novo",
       "securityReactivatedBody": "Você entrou, então sua conta congelada foi reativada. Seu perfil voltou a aparecer.",
       "bugConfirmedTitle": "Você encontrou um bug real",

@@ -1051,6 +1051,10 @@ function canOpenDevTools() {
 // Packaged builds without the opt-in: any DevTools that open anyway (a stray shortcut, a
 // premium window) close at once, in every window of the app.
 app.on('web-contents-created', (_event, contents) => {
+  // Every window keeps its own zoom. Chromium shares a zoom per origin by default, so the
+  // admin panel / Kayıt İstatistikleri window (same descall://app origin) zooming itself out
+  // to fit a narrow window shrank the main window too, and the main window never noticed.
+  try { contents.setZoomMode('isolated'); } catch (_) { /* older Electron */ }
   contents.on('devtools-opened', () => {
     if (canOpenDevTools()) return;
     try { contents.closeDevTools(); } catch (_) { /* gone */ }

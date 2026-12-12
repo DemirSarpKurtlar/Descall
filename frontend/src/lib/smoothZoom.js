@@ -86,6 +86,12 @@ export function createZoomPhysics(startZoom = 1) {
     get zoom() { return Math.exp(z); },
     get moving() { return target !== null || Math.abs(v) > STOP_SPEED; },
     get max() { return Math.exp(zMax); },
+    /** Jump to a zoom without motion (the zoom really applied changed under us). */
+    sync(zoom) {
+      z = Math.log(clampZoom(zoom));
+      v = 0;
+      target = null;
+    },
     /** Window-dependent ceiling; a zoom above it eases back down. Returns true when it did. */
     setMax(zoom) {
       zMax = Math.log(Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Number(zoom) || MAX_ZOOM)));
@@ -253,10 +259,26 @@ export function installSmoothZoom(bridge = typeof window !== "undefined" ? windo
   // raises it again: the zoom eases back up toward the user's own (a narrow window zoomed
   // out to keep the desktop layout returns to 100 % when it is wide again).
   let resizeTimer = 0;
+  // The zoom really applied. Something else may have changed it (Electron before 4.4.8 shared
+  // one zoom per origin, so a narrow admin window shrank this one): adopt it, then fit again.
+  const readActual = () => {
+    try { const f = Number(bridge.get?.()); return f > 0 ? f : applied; } catch { return applied; }
+  };
+  const refit = () => {
+    if (userMotion || physics.moving) return;
+    const actual = readActual();
+    if (Math.abs(actual - applied) > 0.005) { applied = actual; physics.sync(actual); }
+    const ceiling = windowMax(applied);
+    const lowered = physics.setMax(ceiling);
+    const want = effectiveZoom(preferred, ceiling);
+    if (lowered || Math.abs(want - physics.zoom) > 0.005) { physics.easeTo(want); kick(); }
+  };
   const onResize = () => {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
       if (userMotion) return;
+      const actual = readActual();
+      if (!physics.moving && Math.abs(actual - applied) > 0.005) { applied = actual; physics.sync(actual); }
       const ceiling = windowMax(applied);
       const lowered = physics.setMax(ceiling);
       const want = effectiveZoom(preferred, ceiling);
@@ -266,7 +288,13 @@ export function installSmoothZoom(bridge = typeof window !== "undefined" ? windo
   window.addEventListener("wheel", onWheel, { passive: false, capture: true });
   window.addEventListener("keydown", onKey, true);
   window.addEventListener("resize", onResize);
+  const onFocus = () => refit();
+  const onVisible = () => { if (document.visibilityState === "visible") refit(); };
+  window.addEventListener("focus", onFocus);
+  document.addEventListener("visibilitychange", onVisible);
   return () => {
+    window.removeEventListener("focus", onFocus);
+    document.removeEventListener("visibilitychange", onVisible);
     window.removeEventListener("wheel", onWheel, { capture: true });
     window.removeEventListener("keydown", onKey, true);
     window.removeEventListener("resize", onResize);

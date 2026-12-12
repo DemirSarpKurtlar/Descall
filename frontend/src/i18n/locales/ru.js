@@ -57,6 +57,7 @@ import { SYSX_RU } from "./sysx.ru.js";
 import { ATOK_RU } from "./atok.ru.js";
 import { ANODES_RU } from "./anodes.ru.js";
 import { AOPS_RU } from "./aops.ru.js";
+import { ACM_RU } from "./acm.ru.js";
 import { AUDIT_LOG_RU } from "./auditLog.ru.js";
 import { PERF_ADMIN_RU } from "./perfAdmin.ru.js";
 import { LIVE_POPUP_RU } from "./livePopup.ru.js";
@@ -145,6 +146,7 @@ export const nested = {
   "atok": ATOK_RU,
   "anodes": ANODES_RU,
   "aops": AOPS_RU,
+  "acm": ACM_RU,
   "auditLog": AUDIT_LOG_RU,
   "perfAdmin": PERF_ADMIN_RU,
   "livePopup": LIVE_POPUP_RU,
@@ -3179,6 +3181,10 @@ export const nested = {
       "securityAdminEmailBody": "Команда Descall изменила адрес эл. почты вашего аккаунта на {email}. Если вы об этом не просили, свяжитесь с поддержкой.",
       "securityAdminPasswordTitle": "Создан временный пароль",
       "securityAdminPasswordBody": "Команда Descall создала временный пароль для вашего аккаунта. При входе с ним вы выберете новый пароль. Если вы об этом не просили, свяжитесь с поддержкой.",
+      "securityAdminSessionsTitle": "Ваши сеансы завершены",
+      "securityAdminSessionsBody": "Команда Descall завершила все сеансы вашего аккаунта. Нужно войти заново. Если вы об этом не просили, свяжитесь с поддержкой.",
+      "securityAdminTwoFactorTitle": "Двухэтапная проверка сброшена",
+      "securityAdminTwoFactorBody": "Команда Descall удалила связь с приложением-аутентификатором в вашем аккаунте. Её можно настроить заново в Настройки › Безопасность.",
       "securityReactivatedTitle": "Ваш аккаунт снова активен",
       "securityReactivatedBody": "Вы вошли, поэтому замороженный аккаунт снова включён. Ваш профиль снова виден.",
       "bugConfirmedTitle": "Вы нашли настоящий баг",

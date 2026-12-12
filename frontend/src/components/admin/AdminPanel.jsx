@@ -77,6 +77,8 @@ import { AdminPermsContext } from "./dossier/adminPerms.js";
 // Premium Yönetimi (Descall+ / Ultra): its own chunk, loaded when a premium page opens.
 const PremiumAdmin = lazy(() => import("./premium/PremiumAdmin.jsx"));
 const AdminAgent = lazy(() => import("./AdminAgent.jsx"));
+// Hesap yönetimi (owner pick draft A): owner only, accounts/AdminAccounts.jsx.
+const AdminAccounts = lazy(() => import("./accounts/AdminAccounts.jsx"));
 const ReengageConsole = lazy(() => import("./reengage/ReengageConsole.jsx"));
 const AdminShop2 = lazy(() => import("./shop2/AdminShop2.jsx"));
 const AdminInvites = lazy(() => import("./invites/AdminInvites.jsx"));
@@ -108,6 +110,8 @@ const TABS = [
   // Ajan (2026-11-08, phase 1): the Claude assistant; reads with the admin's own sections.
   { id: "agent", label: "agentx.title", icon: Bot },
   { id: "directory", label: "admin.users", icon: Users },
+  // Hesap yönetimi (owner pick draft A): sign-in details of any account, owner only.
+  { id: "accounts", label: "acm.nav", icon: KeyRound },
   { id: "analytics", label: "admin.analytics", icon: Activity },
   // Kayıt İstatistikleri opens in its own window (Electron) or an in-app window (web / iPad).
   { id: "signupStats", label: "admin.signupStats", icon: BarChart3 },
@@ -271,12 +275,19 @@ export default function AdminPanel({ socket, onClose, onAdminChanged, viewerUser
   const [dossierIntent, setDossierIntent] = useState(null);
   // Kullanıcı dosyası: "DM inceleme'de aç" / "Sunucu inceleme'de aç" open those pages pre-filtered.
   const [reviewNav, setReviewNav] = useState(null);
+  // Hesap yönetimi: the account the user file asked to open there.
+  const [accountsUserId, setAccountsUserId] = useState(null);
   const navigateFromDossier = useCallback(
     (target, params = {}) => {
       if (target === "people" && params.userId) {
         setDossierIntent(null);
         setDossierUserId(params.userId);
         setTab("people");
+        return;
+      }
+      if (target === "accounts") {
+        setAccountsUserId(params.userId || null);
+        setTab("accounts");
         return;
       }
       if (target === "dmReview" || target === "serverReview") {
@@ -291,7 +302,7 @@ export default function AdminPanel({ socket, onClose, onAdminChanged, viewerUser
       can,
       owner: Boolean(perm.owner),
       navigate: (target, params) => {
-        if (target !== "people" && !can(target)) return;
+        if (target === "accounts" ? !perm.owner : target !== "people" && !can(target)) return;
         navigateFromDossier(target, params);
       },
     }),
@@ -994,6 +1005,13 @@ export default function AdminPanel({ socket, onClose, onAdminChanged, viewerUser
 
         {/* Operasyon: ops/AdminOps.jsx (jobs, breaker, limits, runtime + desktop migration) */}
         {tab === "ops" && <AdminOps onGoto={(id) => selectTab(tabs.some((x) => x.id === id) ? id : "overview")} />}
+
+        {/* Hesap yönetimi (owner pick draft A): accounts/AdminAccounts.jsx */}
+        {tab === "accounts" && perm.owner && (
+          <Suspense fallback={null}>
+            <AdminAccounts initialUserId={accountsUserId} />
+          </Suspense>
+        )}
 
         {/* Sunucu Ağı (owner pick Draft A "Kontrol merkezi"): nodes/AdminNodes.jsx */}
         {tab === "nodes" && perm.owner && (

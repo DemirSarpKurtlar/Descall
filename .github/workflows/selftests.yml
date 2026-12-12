@@ -463,6 +463,11 @@ jobs:
           node backend/lib/privacyRequests/model.selftest.cjs
           node src/components/admin/privacy/privacyRequests.selftest.mjs
           node backend/test/privacyRequests.integration.test.cjs
+          node backend/lib/adminAccountManage.selftest.cjs
+          node backend/test/adminAccountManage.integration.test.cjs
+          node backend/test/adminAccounts.integration.test.cjs
+          node src/components/admin/accounts/accountsModel.selftest.mjs
+          node src/components/admin/dossier/dossier.selftest.mjs
           node backend/lib/dataExport.selftest.cjs
           node src/components/settings/dataExport.selftest.mjs
           node backend/lib/errorGroups.selftest.cjs

@@ -20,7 +20,7 @@ import BanDialog from "../BanDialog.jsx";
 import { loadModerationMeta, categoryLabel } from "../moderationMeta.js";
 import { buildApplyPayload, newRequestId, PLANS } from "../premium/premiumModel.js";
 import DossierDialog, { DialogActions, DialogError, Field, Pills } from "./DossierDialog.jsx";
-import ManageAccountDialog from "./ManageAccountDialog.jsx";
+import { useAdminPerms } from "./adminPerms.js";
 import {
   CUSTOM,
   NOTE_MAX,
@@ -1126,6 +1126,18 @@ export function LiftDialog({ open, user, kind, isAdmin = false, onClose, onDone 
  * @param {() => void} props.onClose
  * @param {(message: string, opts?: {keepOpen?: boolean}) => void} [props.onDone]
  */
+/** Hesabı yönet: the Hesap yönetimi tab replaced the dialog; the row menu jumps there. */
+function OpenAccountsTab({ open, user, onClose }) {
+  const perms = useAdminPerms();
+  useEffect(() => {
+    if (!open) return;
+    perms.navigate?.("accounts", { userId: user?.id });
+    onClose?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+  return null;
+}
+
 export function UserActionHost({ action, user, context = {}, can = () => true, onClose, onDone }) {
   if (!user?.id) return null;
   const common = { user, onClose, onDone };
@@ -1149,7 +1161,7 @@ export function UserActionHost({ action, user, context = {}, can = () => true, o
       <AccessBanDialog open={action === "accessBan"} {...common} />
       <AuditDialog open={action === "audit"} user={user} onClose={onClose} />
       <LiftDialog open={["unban", "untimeout", "makeAdmin"].includes(action)} kind={action} isAdmin={Boolean(user.isAdmin)} {...common} />
-      <ManageAccountDialog open={action === "manageAccount"} {...common} />
+      <OpenAccountsTab open={action === "manageAccount"} user={user} onClose={onClose} />
       <BanDialog
         open={action === "ban"}
         target={user}
