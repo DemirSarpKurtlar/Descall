@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  buildSourceGroups,
   STORE_HIDDEN_CATEGORIES,
   balanceAfter,
   buildFeatured,
@@ -82,9 +83,23 @@ const me = { id: "u1", equippedTheme: { id: "c", category: "theme" }, equippedBa
 // ── offer: only what is on sale now, hidden categories dropped ──
 const offer = buildOffer({ storefront, sets, setDetails, night, rotation, me });
 const ids = offer.map((e) => e.id).sort();
-assert.deepEqual(ids, ["a", "b", "c", "n1", "n2", "p1", "p2"], "storefront + rotation set pieces + turned night cards");
-for (const h of ["profile_badge", "profile_background", "profile_title", "countries"]) assert.ok(STORE_HIDDEN_CATEGORIES.includes(h), `${h} hidden`);
-assert.ok(!offer.some((e) => e.category === "countries" || e.category === "profile_badge"), "removed categories never appear");
+assert.deepEqual(ids, ["a", "b", "c", "n1", "n2", "p1", "p2", "p3"], "storefront + rotation set pieces + turned night cards");
+for (const h of ["profile_background", "profile_title", "countries"]) assert.ok(STORE_HIDDEN_CATEGORIES.includes(h), `${h} hidden`);
+// Market 2.0 sells profile badges and avatar frames (owner, 13 Dec 2026: today's storefront was four
+// badges and the store page showed none of them).
+assert.ok(!STORE_HIDDEN_CATEGORIES.includes("profile_badge") && !STORE_HIDDEN_CATEGORIES.includes("avatar_frame"), "badges and frames are listed");
+assert.ok(!offer.some((e) => e.category === "countries"), "removed categories never appear");
+{
+  const badgeDay = buildOffer({
+    storefront: { resetsAt: 1, slots: [0, 1, 2, 3].map((i) => ({ index: i, item: item(`bd${i}`, "profile_badge", 150 + i * 100), price: 150 + i * 100, basePrice: 150 + i * 100, owned: false, badges: [] })) },
+    sets, setDetails, night: null, rotation, me,
+  });
+  const groups = buildSourceGroups(badgeDay, sets);
+  assert.equal(groups[0].kind, "today", "today's storefront comes first");
+  assert.deepEqual(groups[0].entries.map((e) => e.id), ["bd0", "bd1", "bd2", "bd3"], "all four badge cards, slot order");
+  assert.ok(groups.slice(1).every((g) => g.kind === "set" || g.kind === "night"), "then sets, then the night market; no category shelves");
+  assert.ok(!groups.some((g) => g.entries.some((e) => groups[0].entries.includes(e)) && g !== groups[0]), "a card is in one group only");
+}
 const byId = Object.fromEntries(offer.map((e) => [e.id, e]));
 assert.equal(byId.b.source, "storefront", "duplicate keeps the cheaper storefront card");
 assert.equal(byId.b.price, 400);
@@ -108,9 +123,9 @@ assert.equal(buildOffer({ sets: [{ ...sets[0], inRotation: false }], setDetails 
 assert.equal(buildOffer({ storefront: { slots: [{ ...storefront.slots[0], available: false }] } }).length, 0, "unavailable card");
 
 // ── shelves ──
-assert.deepEqual(offerCategories(offer), ["banner", "avatar_effect", "theme", "profile_aura", "chat_bubble"], "shelf order, categories of the offer only");
+assert.deepEqual(offerCategories(offer), ["banner", "avatar_effect", "profile_badge", "theme", "profile_aura", "chat_bubble"], "shelf order, categories of the offer only");
 const shelves = buildShelves(offer);
-assert.equal(shelves.length, 5);
+assert.equal(shelves.length, 6);
 const aura = shelves.find((s) => s.category === "profile_aura").entries.map((e) => e.id);
 assert.deepEqual(aura, ["n1", "n2"], "still to buy first, owned last");
 assert.deepEqual(sortShelf([{ id: "x", owned: false, discountPct: 0, price: 500 }, { id: "y", owned: false, discountPct: 10, price: 900 }]).map((e) => e.id), ["y", "x"], "on sale first");
@@ -130,7 +145,7 @@ assert.equal(hero[0].sum, 1900);
 assert.equal(hero[0].discountPct, 25);
 assert.equal(hero[0].ownedCount, 1);
 assert.equal(hero[0].complete, false);
-assert.equal(hero[0].visiblePieces.length, 3, "badge piece left out of the try-on");
+assert.equal(hero[0].visiblePieces.length, 4, "the badge piece is part of the try-on (Market 2.0 sells badges)");
 assert.equal(hero[0].endsAt, rotation.endsAt);
 assert.equal(buildHero({ sets: [{ ...sets[0], inRotation: false }] }).length, 0);
 assert.deepEqual(
@@ -159,7 +174,7 @@ const searched = searchOffer([...offer, { id: "zz", category: "banner", item: { 
 assert.deepEqual(searched.map((e) => e.id), ["zz"]);
 assert.deepEqual(searchOffer(offer, "   ", { nameOf }), []);
 assert.equal(searchOffer(offer, "banner", { nameOf, categoryOf: (c) => c }).every((e) => e.category === "banner"), true, "category label matches");
-assert.equal(searchOffer(offer, "snow", { nameOf, setNameOf: (n) => n?.en || "" }).length, 2, "set name matches its pieces");
+assert.equal(searchOffer(offer, "snow", { nameOf, setNameOf: (n) => n?.en || "" }).length, 3, "set name matches its pieces (badge piece too)");
 const sug = searchSuggestions(offer, "mor kedi", { nameOf });
 assert.ok(sug.length > 0 && sug.length <= 3, "suggestions come from the offer");
 assert.ok(sug.every((n) => offer.some((e) => nameOf(e.item) === n)));

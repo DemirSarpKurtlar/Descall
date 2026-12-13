@@ -51,6 +51,7 @@ export const DSTORE_TR = {
     "profile_color": "Kart Renkleri",
     "theme": "Temalar",
     "avatar_frame": "Avatar Çerçeveleri",
+    "profile_badge": "Rozetler",
     "profile_aura": "Auralar",
     "chat_bubble": "Sohbet Balonları",
     "name_effect": "İsim Efektleri",

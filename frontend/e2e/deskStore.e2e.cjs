@@ -363,7 +363,8 @@ async function main() {
       const listed = await evalIn(page, () => [...document.querySelectorAll('[data-store-item]')].map((el) => el.getAttribute('data-store-item')));
       const outside = Array.isArray(listed) ? [...new Set(listed)].filter((id) => !offerIds.has(id)) : ['ERR'];
       record('offer:only-current-offer', Array.isArray(listed) && listed.length > 0 && !outside.length, `cards ${Array.isArray(listed) ? listed.length : listed}, outside ${outside.join(', ') || 'none'}`);
-      record('offer:no-hidden-category', Array.isArray(listed) && !listed.some((id) => /profile_badge|profile_background|profile_title|countries|sound_pack/.test(id)));
+      // Market 2.0 sells badges and frames again, so profile_badge is listed (owner, 13 Dec 2026).
+      record('offer:no-hidden-category', Array.isArray(listed) && !listed.some((id) => /profile_background|profile_title|countries|sound_pack/.test(id)));
       const chips = await evalIn(page, () => ({
         all: (document.querySelector('.dst-cats-row [role="tab"]')?.innerText || '').trim(),
         cats: [...document.querySelectorAll('[data-store-chip]')].map((el) => el.getAttribute('data-store-chip')),
@@ -373,8 +374,11 @@ async function main() {
       }));
       record('offer:all-chip-has-no-count', chips.all && !/\d/.test(chips.all), JSON.stringify(chips.all));
       const offerCats = new Set([...offerIds].map((id) => ROW.get(id).category).filter((c) => c !== 'profile_badge'));
-      record('offer:chips-only-offer-categories', Array.isArray(chips.cats) && chips.cats.length > 0 && chips.cats.every((c) => offerCats.has(c)), chips.cats && chips.cats.join(','));
-      record('offer:shelves-only-offer-categories', Array.isArray(chips.shelves) && chips.shelves.every((c) => offerCats.has(c)), chips.shelves && chips.shelves.join(','));
+      // Owner, 13 Dec 2026: no per-category chips or shelves on the home page; today's storefront
+      // cards first, then each rotation set, then the night market.
+      record('offer:no-category-chips', Array.isArray(chips.cats) && chips.cats.length === 0, chips.cats && chips.cats.join(','));
+      record('offer:home-groups-today-first', Array.isArray(chips.shelves) && chips.shelves[0] === 'today' && chips.shelves.every((c) => c === 'today' || c === 'night' || /^set-/.test(c)), chips.shelves && chips.shelves.join(','));
+      void offerCats;
       record('offer:refresh-time-shown', /\d/.test(chips.refresh || ''), chips.refresh);
       record('offer:balance-from-storefront', chips.wallet === '4280', chips.wallet);
       record('offer:no-classic-catalog-call', !st.calls.some((c) => c.kind === 'classic'), st.calls.filter((c) => c.kind === 'classic').map((c) => c.path).join(','));

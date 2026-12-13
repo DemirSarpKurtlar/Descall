@@ -51,6 +51,7 @@ export const DSTORE_RU = {
     "profile_color": "Цвета карточки",
     "theme": "Темы",
     "avatar_frame": "Рамки аватара",
+    "profile_badge": "Значки",
     "profile_aura": "Ауры",
     "chat_bubble": "Облачка чата",
     "name_effect": "Эффекты имени",

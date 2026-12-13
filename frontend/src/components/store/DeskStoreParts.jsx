@@ -27,6 +27,7 @@ import {
   User,
   Volume2,
   Zap,
+  Badge,
 } from "../ui/Icon.jsx";
 import Shop2Art, { useItemLabels, useItemName } from "../shop2/Shop2Art.jsx";
 import { S2ChatMessage, S2ProfileCard, assetSrc } from "../shop2/Shop2Preview.jsx";
@@ -39,6 +40,7 @@ export const CATEGORY_ICON = {
   banner: ImageIcon,
   avatar_effect: Sparkles,
   profile_color: Palette,
+  profile_badge: Badge,
   theme: Layout,
   avatar_frame: User,
   profile_aura: Sun,

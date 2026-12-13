@@ -15,13 +15,16 @@
  */
 
 /** Categories the store never shows (removed by the owner, or never sold by Market 2.0). */
-export const STORE_HIDDEN_CATEGORIES = Object.freeze(["profile_badge", "profile_background", "profile_title", "sound_pack", "countries"]);
+// Market 2.0 sells avatar frames and profile badges again (owner, Nov 2026), so they are listed:
+// today's storefront can be four badges. Hidden = categories Market 2.0 never sells.
+export const STORE_HIDDEN_CATEGORIES = Object.freeze(["profile_background", "profile_title", "sound_pack", "countries"]);
 
 /** Shelf order (categories missing from the current offer get no shelf). */
 export const STORE_CATEGORY_ORDER = Object.freeze([
   "banner",
   "avatar_effect",
   "profile_color",
+  "profile_badge",
   "theme",
   "avatar_frame",
   "profile_aura",
@@ -40,6 +43,7 @@ export const STORE_EQUIP_FIELD = Object.freeze({
   avatar_frame: "equippedAvatarFrame",
   banner: "equippedBanner",
   profile_color: "equippedProfileColor",
+  profile_badge: "equippedBadge",
   avatar_effect: "equippedAvatarEffect",
   chat_bubble: "equippedChatBubble",
   voice_tile: "equippedVoiceTile",
@@ -239,6 +243,28 @@ export function sortShelf(entries) {
 }
 
 /** Shelves: [{ category, entries }] for every category of the offer. */
+/**
+ * Home page groups (owner, 13 Dec 2026: "mağazada ne varsa o gözüksün", no per-category shelves):
+ * today's storefront cards in slot order, then each rotation set's pieces, then the turned
+ * night market cards. Only groups that have entries.
+ */
+export function buildSourceGroups(offer, sets = []) {
+  const list = arr(offer);
+  const groups = [];
+  const today = list.filter((e) => e.source === "storefront").sort((a, b) => (a.slot ?? 99) - (b.slot ?? 99));
+  if (today.length) groups.push({ id: "today", kind: "today", entries: today });
+  const keys = [];
+  for (const s of arr(sets)) if (s?.key && !keys.includes(s.key)) keys.push(s.key);
+  for (const e of list) if (e.source === "set" && e.setKey && !keys.includes(e.setKey)) keys.push(e.setKey);
+  for (const key of keys) {
+    const entries = sortShelf(list.filter((e) => e.source === "set" && e.setKey === key));
+    if (entries.length) groups.push({ id: `set-${key}`, kind: "set", setKey: key, setName: entries[0].setName || key, entries });
+  }
+  const night = list.filter((e) => e.source === "night");
+  if (night.length) groups.push({ id: "night", kind: "night", entries: night });
+  return groups;
+}
+
 export function buildShelves(offer) {
   return offerCategories(offer).map((category) => ({ category, entries: sortShelf(arr(offer).filter((e) => e.category === category)) }));
 }

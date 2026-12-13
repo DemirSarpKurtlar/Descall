@@ -51,6 +51,7 @@ export const DSTORE_EN = {
     "profile_color": "Card colours",
     "theme": "Themes",
     "avatar_frame": "Avatar frames",
+    "profile_badge": "Badges",
     "profile_aura": "Auras",
     "chat_bubble": "Chat bubbles",
     "name_effect": "Name effects",
