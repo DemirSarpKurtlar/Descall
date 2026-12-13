@@ -23,9 +23,14 @@
  * Aramalar tabs), Mağaza row -> Settings shop tab, merged list order, Alt+ArrowDown walks the
  * list, search "zey", nothing clickable under the title bar (tauriScreens audit), Başla row
  * (present on day 1, gone once the plan window ended), switch off -> old NavigationRail,
- * iPhone web 390x844 keeps the old phone shell, iPad landscape web 1180x820 (touch, override
- * on) renders the new nav, long press on a server tile / a conversation row opens the menu,
- * a tap on a server opens its column. Harness self-checks ("harness:") prove the data reaches
+ * iPhone web 390x844 keeps the old phone shell, iPad landscape web 1180x820 (touch, no
+ * override) renders the new nav, long press on a server tile / a conversation row opens the
+ * menu, a tap on a server opens its column; scene "tablets": every tablet (iPad Safari with
+ * both UAs, iPad app, Android tablet browser + app, landscape + portrait) turns it on by
+ * itself and every phone keeps it off (no override anywhere); "callreturn:*": the minimised
+ * call's "Aramaya dön" pill sits in the user panel, covers no header control of the main
+ * area (home, DM, Arkadaşlar, server), clears the title bar and a real click brings the call
+ * back. Harness self-checks ("harness:") prove the data reaches
  * the app with the switch off (old list shows the DMs, groups, servers).
  *
  * Run from frontend/ (the build is not made here):
@@ -33,7 +38,7 @@
  *   PLAYWRIGHT_CORE=<path to playwright-core> CHROME_PATH=/usr/bin/google-chrome \
  *     node e2e/deskNav/run.cjs [--out=../docs/design/desktop-nav] [--dist=dist-tauri-e2e]
  * Env: DESCALL_E2E_TIME (page clock + fixture now; default today 21:41 Istanbul, "real" = wall clock),
- *      DESCALL_E2E_DIST, DESCALL_E2E_PORT (5381), DESCALL_E2E_SCENES=dark,light,off,ended,iphone,ipad, DESCALL_E2E_SHOTS (= --out, default
+ *      DESCALL_E2E_DIST, DESCALL_E2E_PORT (5381), DESCALL_E2E_SCENES=dark,light,off,ended,iphone,ipad,tablets, DESCALL_E2E_SHOTS (= --out, default
  *      /tmp/descall-desknav), DESCALL_E2E_ONLY=<check id,...>, DESCALL_E2E_DEBUG=1,
  *      DESCALL_E2E_VOICE=0 (skip joining the Akşam Ekibi call for the user panel),
  *      DESCALL_E2E_STRICT=1 (exit 1 when a check fails; default exit 0 unless the harness broke).
@@ -91,7 +96,7 @@ const ONLY = (process.env.DESCALL_E2E_ONLY || '').split(',').map((s) => s.trim()
 const DEBUG = !!process.env.DESCALL_E2E_DEBUG;
 const VOICE = process.env.DESCALL_E2E_VOICE !== '0';
 const STRICT = !!process.env.DESCALL_E2E_STRICT;
-const SCENES = (process.env.DESCALL_E2E_SCENES || 'dark,light,off,ended,iphone,ipad').split(',').map((x) => x.trim());
+const SCENES = (process.env.DESCALL_E2E_SCENES || 'dark,light,off,ended,iphone,ipad,tablets').split(',').map((x) => x.trim());
 const scene = (name) => SCENES.includes(name);
 /**
  * The page clock (Date only; timers keep running) and the fixture "now": today 21:41 in
@@ -118,6 +123,12 @@ const fixtures = require('./fixtures.cjs');
 
 const IPHONE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
 const IPAD_UA = 'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+// iPadOS Safari "desktop website" (the default since iPadOS 13) and the iPad app's WKWebView:
+// a Mac UA, told apart from a Mac only by navigator.maxTouchPoints (5 on every iPad, 0 on a Mac).
+const IPADOS_DESKTOP_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15';
+const IPAD_APP_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)';
+const ANDROID_TABLET_UA = 'Mozilla/5.0 (Linux; Android 14; SM-X710) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+const ANDROID_PHONE_UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
 
 // ---- PNG (pngjs from the backend's node_modules; the browser canvas otherwise) --------------
 let PNGJS = null;
@@ -251,7 +262,7 @@ function boot() {
 const exists = (k) => { const f = path.join(DIST, k); return f.startsWith(DIST) && fs.existsSync(f) && fs.statSync(f).isFile(); };
 
 /** kind: "tauri" (shell emulation) | "web" (plain browser page, iPhone / iPad). */
-async function makeContext(browser, b, { kind = 'tauri', theme = 'dark', viewport = { width: 1440, height: 900 }, device = null, deskNavOverride = null } = {}) {
+async function makeContext(browser, b, { kind = 'tauri', theme = 'dark', viewport = { width: 1440, height: 900 }, device = null, deskNavOverride = null, native = null } = {}) {
   const ctx = await browser.newContext({
     viewport,
     deviceScaleFactor: 1,
@@ -285,6 +296,7 @@ async function makeContext(browser, b, { kind = 'tauri', theme = 'dark', viewpor
     if (u.origin === API) {
       try {
         const res = await rt.fetch({ url: `http://127.0.0.1:${PORT}${u.pathname}${u.search}`, headers: { ...rt.request().headers(), origin: ORIGIN, host: 'des-call.onrender.com', 'x-forwarded-proto': 'https' } });
+        if (DEBUG && res.status() >= 400) log('resp', res.status(), u.pathname, 'auth=' + String(rt.request().headers().authorization || '').slice(0, 30), (await res.text()).slice(0, 200));
         return rt.fulfill({ response: res });
       } catch {
         return rt.abort();
@@ -297,8 +309,34 @@ async function makeContext(browser, b, { kind = 'tauri', theme = 'dark', viewpor
   await ctx.routeWebSocket(/^wss?:\/\//, (ws) => {
     const u = new URL(ws.url());
     if (u.host !== new URL(API).host) return ws.close();
+    // The Capacitor shells open the socket WebSocket-first (no polling handshake); the
+    // proxied first WebSocket does not reach the stand-in, so they take the polling path.
+    if (native) return ws.close();
     ws.connectToServer(`ws://127.0.0.1:${PORT}${u.pathname}${u.search}`);
   });
+  // Capacitor app shell (iPad / Android tablet app): @capacitor/core reports this platform
+  // (CapacitorCustomPlatform). The iOS Keychain plugin (lib/storage.js) answers from memory
+  // like the native one; every other plugin without a web implementation rejects
+  // (Unimplemented), as a missing native plugin would.
+  if (native) {
+    await ctx.addInitScript((platform) => {
+      const keychain = new Map();
+      window.CapacitorCustomPlatform = { name: platform };
+      window.Capacitor = {
+        getPlatform: () => platform,
+        isNativePlatform: () => true,
+        Plugins: {},
+        PluginHeaders: platform === 'ios' ? [{ name: 'DescallKeychain', methods: ['get', 'set', 'remove'].map((name) => ({ name, rtype: 'promise' })) }] : [],
+        nativePromise(plugin, method, opts = {}) {
+          if (plugin !== 'DescallKeychain') return Promise.reject(new Error('UNIMPLEMENTED'));
+          if (method === 'get') return Promise.resolve({ value: keychain.get(opts.key) ?? null });
+          if (method === 'set') { keychain.set(opts.key, opts.value); return Promise.resolve({}); }
+          if (method === 'remove') { keychain.delete(opts.key); return Promise.resolve({}); }
+          return Promise.reject(new Error('UNIMPLEMENTED'));
+        },
+      };
+    }, native);
+  }
   if (kind === 'tauri') {
     await ctx.addInitScript(tauri.fakeTauri, b.token);
     for (const s of ['premium-shim.js', 'electron-api-shim.js', 'premium-hud-shim.js', 'premium-launcher-shim.js', 'shell-notif.js', 'shell-overlay.js', 'tray-menu-shim.js', 'native-screen-share.js']) {
@@ -446,9 +484,12 @@ async function main() {
     b.resetPage();
     const ctx = await makeContext(browser, b, opts);
     const page = await ctx.newPage();
+    // Playwright's hasTouch reports navigator.maxTouchPoints = 1; a real iPad reports 5.
+    if (opts.maxTouchPoints) await (await ctx.newCDPSession(page)).send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: opts.maxTouchPoints });
     const errors = [];
     page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
-    if (DEBUG) page.on('console', (m) => { if (m.type() === 'error') log('console', m.text().slice(0, 200)); });
+    if (DEBUG) page.on('console', (m) => { if (m.type() === 'error' || /auth|socket/i.test(m.text())) log('console', m.type(), m.text().slice(0, 200)); });
+    if (DEBUG) page.on('response', (r) => { if (r.status() >= 400) log('resp', r.status(), r.request().method(), r.url().slice(0, 160)); });
     await page.addInitScript(pageHelpers);
     await page.goto(`${ORIGIN}${opts.path || '/index.html'}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
     const t0 = Date.now();
@@ -568,6 +609,80 @@ async function main() {
       compare('dm', path.join(DRAFTS, 'draft-a.png'), await shot(page, 'built-dm'));
       const audit = await evalIn(page, tauri.audit);
       record('titlebar:home', Array.isArray(audit) && audit.length === 0, Array.isArray(audit) ? audit.slice(0, 4).join(' | ') : audit);
+
+      // -- minimised call: the "Aramaya dön" pill sits in the user + voice panel (in flow,
+      //    lib/callReturnSlot.js), never over the main area's header strip, never under the
+      //    title bar, and a real mouse click on it brings the call screen back.
+      if (VOICE && want('callreturn')) {
+        const probe = () => {
+          const bar = document.querySelector('.call-return-bar');
+          if (!bar) return { error: 'no return pill', overlay: Boolean(document.querySelector('.call-overlay-root')) };
+          const r = bar.getBoundingClientRect();
+          const main = document.querySelector('.app-main-slot');
+          const mr = main ? main.getBoundingClientRect() : null;
+          const tb = document.querySelector('.titlebar');
+          const titlebarBottom = tb ? tb.getBoundingClientRect().bottom : 0;
+          const cx = r.left + r.width / 2;
+          const cy = r.top + r.height / 2;
+          const hit = document.elementFromPoint(cx, cy);
+          const meets = (q) => !(r.right <= q.left || r.left >= q.right || r.bottom <= q.top || r.top >= q.bottom);
+          // Every control in the main area's header strip (its top 140 px) stays the topmost
+          // element at its own centre.
+          const CL = 'button, a[href], input, select, textarea, [role="button"], [role="tab"], [role="searchbox"], [tabindex]:not([tabindex="-1"])';
+          const ctrls = mr ? [...main.querySelectorAll(CL)].filter((el) => {
+            const q = el.getBoundingClientRect();
+            return window.__dn.visible(el) && q.top < mr.top + 140 && q.bottom > mr.top;
+          }) : [];
+          const covered = ctrls.filter((el) => {
+            const q = el.getBoundingClientRect();
+            const h = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
+            return meets(q) || (h && bar.contains(h));
+          }).map((el) => (el.getAttribute('aria-label') || el.getAttribute('placeholder') || el.textContent || el.tagName).trim().slice(0, 30));
+          return {
+            docked: bar.classList.contains('is-docked'),
+            inPanel: Boolean(bar.closest('.uvp.is-desk')),
+            top: Math.round(r.top),
+            titlebarBottom: Math.round(titlebarBottom),
+            hitIsBar: Boolean(hit && bar.contains(hit)),
+            overlapsMain: mr ? meets(mr) : null,
+            headerControls: ctrls.length,
+            covered,
+            cx,
+            cy,
+          };
+        };
+        const pages = [
+          ['home', async () => go(page, '/direct')],
+          ['dm', async () => go(page, `/direct/${fixtures.PEOPLE.mert.username}`)],
+          ['friends', async () => { await go(page, '/direct'); await clickFound(page, F.homeItem, SEL.friendsRowLabel).catch(() => false); await sleep(900); }],
+          ['server', async () => { await clickFound(page, F.railItem, '^Kamp Ateşi(,|$)').catch(() => false); await sleep(1100); }],
+        ];
+        for (const [name, goTo] of pages) {
+          await goTo();
+          const g = await evalIn(page, probe);
+          const ok = g && typeof g === 'object' && !g.error && g.docked && g.inPanel && g.hitIsBar && g.overlapsMain === false
+            && g.top >= g.titlebarBottom && g.headerControls > 0 && g.covered.length === 0;
+          record(`callreturn:${name}`, ok, JSON.stringify(g && typeof g === 'object' ? { ...g, cx: undefined, cy: undefined } : g));
+        }
+        await shot(page, 'built-call-return');
+        // Real mouse click on the pill's centre -> the call screen is back.
+        const g = await evalIn(page, probe);
+        if (g && g.cx != null) {
+          await page.mouse.click(g.cx, g.cy);
+          const back = await waitFor(page, () => {
+            const root = document.querySelector('.call-overlay-root');
+            return Boolean(root) && Number(getComputedStyle(root).opacity) > 0.99 && !document.querySelector('.call-return-bar');
+          }, undefined, 5000);
+          record('callreturn:click-brings-call-back', back === true);
+          // Minimise again: the rest of the run sees the call in the user panel, as before.
+          for (let i = 0; i < 2 && !(await evalIn(page, () => Boolean(document.querySelector('.call-return-bar')))); i++) {
+            await clickFound(page, () => [...document.querySelectorAll('button, [role="button"]')].filter((el) => window.__dn.visible(el) && !el.closest('.titlebar')).find((el) => /^(küçült|minimize)$/iu.test(el.getAttribute('aria-label') || el.getAttribute('title') || '')));
+            await sleep(500);
+          }
+        } else record('callreturn:click-brings-call-back', false, JSON.stringify(g));
+        await go(page, '/direct');
+        await sleep(600);
+      }
 
       // -- rail items
       if (want('rail')) {
@@ -800,9 +915,9 @@ async function main() {
       await ctx.close();
     }
 
-    // ===== 6. iPad landscape web, touch, override on ==========================================
+    // ===== 6. iPad landscape web, touch, on by itself (no override) ===========================
     if (scene('ipad')) {
-      const { ctx, page } = await open({ kind: 'web', theme: 'dark', viewport: { width: 1180, height: 820 }, device: { isMobile: true, hasTouch: true, userAgent: IPAD_UA }, deskNavOverride: '1' });
+      const { ctx, page } = await open({ kind: 'web', theme: 'dark', viewport: { width: 1180, height: 820 }, device: { isMobile: true, hasTouch: true, userAgent: IPAD_UA } });
       await installSel(page);
       await go(page, '/direct');
       const r = await evalIn(page, (S) => ({ rail: Boolean(window.__dn.first(S.rail)), cls: document.documentElement.classList.contains('desknav'), glassDesktop: document.documentElement.classList.contains('glass-desktop') }), SEL);
@@ -852,6 +967,59 @@ async function main() {
       const col = await present(page, 'serverColumn');
       record('ipad:tap-server-opens-column', t && col === true, `tapped=${t}, column=${col}, url=${await pathName(page)}`);
       await ctx.close();
+    }
+
+    // ===== 7. Tablets and phones turn the switch on / off by themselves ========================
+    // Owner (4.5.0): iPad (app and Safari) and Android tablets get the new navigation, phones
+    // never. No `descall:desknav` override anywhere here: lib/deskNav.js DESK_NAV_TABLETS.
+    if (scene('tablets')) {
+      const LAND = { width: 1180, height: 820 };
+      const PORTRAIT = { width: 820, height: 1180 };
+      const touch = (userAgent) => ({ isMobile: true, hasTouch: true, userAgent });
+      const cases = [
+        { id: 'ipad-safari-landscape', want: true, viewport: LAND, device: touch(IPAD_UA), maxTouchPoints: 5 },
+        { id: 'ipad-safari-portrait', want: true, viewport: PORTRAIT, device: touch(IPAD_UA), maxTouchPoints: 5 },
+        { id: 'ipados-desktop-ua-landscape', want: true, viewport: LAND, device: touch(IPADOS_DESKTOP_UA), maxTouchPoints: 5 },
+        { id: 'ipados-desktop-ua-portrait', want: true, viewport: PORTRAIT, device: touch(IPADOS_DESKTOP_UA), maxTouchPoints: 5 },
+        { id: 'ipad-app-landscape', want: true, viewport: LAND, device: touch(IPAD_APP_UA), maxTouchPoints: 5, native: 'ios' },
+        { id: 'ipad-app-portrait', want: true, viewport: PORTRAIT, device: touch(IPAD_APP_UA), maxTouchPoints: 5, native: 'ios' },
+        { id: 'android-tablet-browser', want: true, viewport: { width: 1280, height: 800 }, device: touch(ANDROID_TABLET_UA), maxTouchPoints: 10 },
+        { id: 'android-tablet-app', want: true, viewport: { width: 1280, height: 800 }, device: touch(ANDROID_TABLET_UA), maxTouchPoints: 10, native: 'android' },
+        { id: 'iphone-safari', want: false, viewport: { width: 390, height: 844 }, device: touch(IPHONE_UA), maxTouchPoints: 5 },
+        { id: 'iphone-app', want: false, viewport: { width: 390, height: 844 }, device: touch(IPHONE_UA), maxTouchPoints: 5, native: 'ios' },
+        { id: 'android-phone-app', want: false, viewport: { width: 412, height: 915 }, device: touch(ANDROID_PHONE_UA), maxTouchPoints: 10, native: 'android' },
+        // iPad mini portrait (744 pt) is the phone layout by design (lib/deviceLayout.js).
+        { id: 'ipad-mini-portrait', want: false, viewport: { width: 744, height: 1133 }, device: touch(IPAD_UA), maxTouchPoints: 5 },
+      ];
+      for (const c of cases) {
+        if (!want(`tablet:${c.id}`)) continue;
+        let ctx = null;
+        try {
+          const opened = await open({ kind: 'web', theme: 'dark', viewport: c.viewport, device: c.device, maxTouchPoints: c.maxTouchPoints, native: c.native || null });
+          ctx = opened.ctx;
+          const page = opened.page;
+          await installSel(page);
+          await waitFor(page, (w) => document.documentElement.classList.contains('desknav') === w, c.want, 4000);
+          const r = await evalIn(page, (S) => ({
+            desknav: document.documentElement.classList.contains('desknav'),
+            rail: Boolean(window.__dn.first(S.rail)),
+            glassDesktop: document.documentElement.classList.contains('glass-desktop'),
+            glassUi: document.documentElement.classList.contains('glass-ui'),
+            override: localStorage.getItem('descall:desknav'),
+            platform: window.Capacitor && window.Capacitor.getPlatform ? window.Capacitor.getPlatform() : 'none',
+            mtp: navigator.maxTouchPoints,
+            root: (document.querySelector('.app-root') || {}).className || null,
+          }), SEL);
+          const pass = r && typeof r === 'object' && r.override == null && (c.want ? r.desknav && r.rail && r.glassDesktop : !r.desknav && !r.rail);
+          record(`tablet:${c.id}`, pass, `want=${c.want} ${JSON.stringify(r)}`);
+          if (!pass) await shot(page, `fail-${c.id}`);
+          if (c.want && /landscape|tablet-app/.test(c.id)) await shot(page, `built-${c.id}`);
+        } catch (err) {
+          record(`tablet:${c.id}`, false, String(err && err.message || err).split('\n')[0]);
+        } finally {
+          if (ctx) await ctx.close().catch(() => {});
+        }
+      }
     }
   } catch (err) {
     harnessErrors.push(String(err && err.stack || err).split('\n').slice(0, 3).join(' '));
