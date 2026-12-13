@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-13T17:34:15.244Z",
+  "generatedAt": "2026-12-13T18:07:06.538Z",
   "dist": "dist-tauri-e2e",
   "regions": {
     "titleBar": [
@@ -45,32 +45,32 @@
       "built": "built-a-home-dark.png",
       "regions": {
         "whole": {
-          "meanDelta": 11.91,
-          "pctPixelsOff": 39.75
+          "meanDelta": 12.02,
+          "pctPixelsOff": 40.15
         },
         "titleBar": {
           "meanDelta": 15.12,
           "pctPixelsOff": 81.03
         },
         "nav": {
-          "meanDelta": 6.07,
-          "pctPixelsOff": 19.34
+          "meanDelta": 6.44,
+          "pctPixelsOff": 20.36
         },
         "storeHeader": {
-          "meanDelta": 12.63,
-          "pctPixelsOff": 73.51
+          "meanDelta": 12.74,
+          "pctPixelsOff": 74.67
         },
         "hero": {
           "meanDelta": 13.62,
-          "pctPixelsOff": 42.82
+          "pctPixelsOff": 42.81
         },
         "featured": {
-          "meanDelta": 13.66,
-          "pctPixelsOff": 42.71
+          "meanDelta": 13.68,
+          "pctPixelsOff": 43.06
         },
         "shelf": {
           "meanDelta": 18.91,
-          "pctPixelsOff": 43.66
+          "pctPixelsOff": 43.6
         }
       }
     },
@@ -79,31 +79,31 @@
       "built": "built-a-empty-dark.png",
       "regions": {
         "whole": {
-          "meanDelta": 10.09,
-          "pctPixelsOff": 46.7
+          "meanDelta": 10.2,
+          "pctPixelsOff": 46.92
         },
         "titleBar": {
           "meanDelta": 15.12,
           "pctPixelsOff": 81.03
         },
         "nav": {
-          "meanDelta": 6.07,
-          "pctPixelsOff": 19.34
+          "meanDelta": 6.44,
+          "pctPixelsOff": 20.36
         },
         "storeHeader": {
-          "meanDelta": 12.53,
-          "pctPixelsOff": 74.14
+          "meanDelta": 12.63,
+          "pctPixelsOff": 75.5
         },
         "hero": {
-          "meanDelta": 11.8,
-          "pctPixelsOff": 84.03
+          "meanDelta": 11.83,
+          "pctPixelsOff": 83.29
         },
         "featured": {
           "meanDelta": 14.34,
-          "pctPixelsOff": 56.68
+          "pctPixelsOff": 56.87
         },
         "shelf": {
-          "meanDelta": 7.01,
+          "meanDelta": 6.97,
           "pctPixelsOff": 0.58
         }
       }
@@ -113,32 +113,32 @@
       "built": "built-a-buy-dark.png",
       "regions": {
         "whole": {
-          "meanDelta": 10.08,
-          "pctPixelsOff": 34.78
+          "meanDelta": 10.07,
+          "pctPixelsOff": 34.61
         },
         "titleBar": {
           "meanDelta": 8.41,
           "pctPixelsOff": 29.91
         },
         "nav": {
-          "meanDelta": 9.89,
-          "pctPixelsOff": 45.65
+          "meanDelta": 9.85,
+          "pctPixelsOff": 44.99
         },
         "storeHeader": {
           "meanDelta": 9.77,
-          "pctPixelsOff": 47.31
+          "pctPixelsOff": 47.16
         },
         "hero": {
           "meanDelta": 11.02,
-          "pctPixelsOff": 35.79
+          "pctPixelsOff": 35.68
         },
         "featured": {
-          "meanDelta": 10,
+          "meanDelta": 10.04,
           "pctPixelsOff": 24.19
         },
         "shelf": {
           "meanDelta": 10.82,
-          "pctPixelsOff": 34.82
+          "pctPixelsOff": 34.79
         }
       }
     },
@@ -147,32 +147,32 @@
       "built": "built-a-loading-dark.png",
       "regions": {
         "whole": {
-          "meanDelta": 9.16,
-          "pctPixelsOff": 40.09
+          "meanDelta": 9.26,
+          "pctPixelsOff": 40.9
         },
         "titleBar": {
           "meanDelta": 15.12,
           "pctPixelsOff": 81.03
         },
         "nav": {
-          "meanDelta": 6.07,
-          "pctPixelsOff": 19.34
+          "meanDelta": 6.44,
+          "pctPixelsOff": 20.36
         },
         "storeHeader": {
-          "meanDelta": 11.79,
-          "pctPixelsOff": 60.25
+          "meanDelta": 11.86,
+          "pctPixelsOff": 61.33
         },
         "hero": {
           "meanDelta": 10.27,
-          "pctPixelsOff": 60.72
+          "pctPixelsOff": 62.11
         },
         "featured": {
-          "meanDelta": 9.56,
-          "pctPixelsOff": 24.09
+          "meanDelta": 9.58,
+          "pctPixelsOff": 25.15
         },
         "shelf": {
-          "meanDelta": 10.1,
-          "pctPixelsOff": 44.22
+          "meanDelta": 10.08,
+          "pctPixelsOff": 44.06
         }
       }
     },
@@ -181,16 +181,16 @@
       "built": "built-a-home-light.png",
       "regions": {
         "whole": {
-          "meanDelta": 7.38,
-          "pctPixelsOff": 22.39
+          "meanDelta": 7.44,
+          "pctPixelsOff": 22.59
         },
         "titleBar": {
           "meanDelta": 4.67,
           "pctPixelsOff": 1.48
         },
         "nav": {
-          "meanDelta": 4.01,
-          "pctPixelsOff": 12.62
+          "meanDelta": 4.3,
+          "pctPixelsOff": 13.49
         },
         "storeHeader": {
           "meanDelta": 3.39,
@@ -198,15 +198,15 @@
         },
         "hero": {
           "meanDelta": 13.45,
-          "pctPixelsOff": 42.01
+          "pctPixelsOff": 42.02
         },
         "featured": {
           "meanDelta": 6.18,
-          "pctPixelsOff": 17.33
+          "pctPixelsOff": 17.32
         },
         "shelf": {
           "meanDelta": 12.53,
-          "pctPixelsOff": 44.91
+          "pctPixelsOff": 44.85
         }
       }
     },
@@ -215,16 +215,16 @@
       "built": "built-a-home-dark-1024.png",
       "regions": {
         "whole": {
-          "meanDelta": 9.34,
-          "pctPixelsOff": 32.27
+          "meanDelta": 9.45,
+          "pctPixelsOff": 32.67
         },
         "titleBar": {
           "meanDelta": 15.27,
           "pctPixelsOff": 81.95
         },
         "store": {
-          "meanDelta": 10.93,
-          "pctPixelsOff": 35.71
+          "meanDelta": 10.94,
+          "pctPixelsOff": 35.92
         }
       }
     }
@@ -323,7 +323,7 @@
     {
       "id": "buy:server-call",
       "pass": true,
-      "detail": "{\"expectedPrice\":495,\"source\":\"storefront\",\"equip\":true,\"idempotencyKey\":\"dstore-item-e4c29c1d-33bf-4be2-ad26-26c41d799999\"}"
+      "detail": "{\"expectedPrice\":495,\"source\":\"storefront\",\"equip\":true,\"idempotencyKey\":\"dstore-item-05aa4f15-802a-4d41-b225-70304edb1d2d\"}"
     },
     {
       "id": "buy:ui-updates",
