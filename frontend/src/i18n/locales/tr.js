@@ -27,10 +27,13 @@ import { BCEL_TR } from "./bcel.tr.js";
 import { SXP_TR } from "./sxp.tr.js";
 import { ADMN_TR } from "./admn.tr.js";
 import { TYA_TR } from "./tya.tr.js";
+import { DNAVM_TR } from "./dnavm.tr.js";
+import { DNAV_TR } from "./dnav.tr.js";
 import { MEDIA_SAFETY_TR } from "./mediaSafety.tr.js";
 import { TOAST2_TR } from "./toast2.tr.js";
 import { SMV2_TR } from "./smv2.tr.js";
 import { SEV_TR } from "./sev.tr.js";
+import { DESKRAIL_TR } from "./deskRail.tr.js";
 import { RSC_TR } from "./rsc.tr.js";
 import { MTR_TR } from "./mtr.tr.js";
 import { DMS_TR } from "./dms.tr.js";
@@ -154,10 +157,13 @@ export const nested = {
   sxp: SXP_TR,
   admn: ADMN_TR,
   tya: TYA_TR,
+  dnavm: DNAVM_TR,
+  dnav: DNAV_TR,
   media: MEDIA_SAFETY_TR,
   toast2: TOAST2_TR,
   smv2: SMV2_TR,
   sev: SEV_TR,
+  dnr: DESKRAIL_TR,
   rsc: RSC_TR,
   mtr: MTR_TR,
   dms: DMS_TR,

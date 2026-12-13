@@ -40,6 +40,9 @@ import TabKeepAlive from "./TabKeepAlive";
 import { badgeLabel, buildNavBadges, pendingFriendBadge } from "../../lib/navBadges";
 import { PHONE_LAYOUT_QUERY, bottomTabBarFits, screenShortSide } from "../../lib/bottomTabBar";
 import ConnectionPill from "./ConnectionPill";
+import "../../styles/desk-nav.css";
+import { useDeskNav } from "../../hooks/useDeskNav.js";
+import { deskNavColumn, deskNavHomeRow } from "../../lib/deskNav.js";
 
 // preloadableLazy, not lazy(): once the idle preload below has the chunk, these
 // render at once. A plain lazy() still suspends on its first render, so the
@@ -178,6 +181,8 @@ export default function AppLayout({
   // layout only. Off → the exact pre-glass tree (desktop / web / Android / iPad).
   const glassUi = useGlassUi();
   const glassShell = Boolean(glassUi && isMobile);
+  // New desktop left navigation (draft A, lib/deskNav.js): Tauri desktop only for now.
+  const deskNav = useDeskNav(isMobile);
   const animateMainViews = isMobile && !reduceMotion;
   // Touch tablets in the desktop layout (iPad / Android tablet app, iPad Safari)
   // have the same on-screen keyboard: the shell follows the visible height too.
@@ -669,6 +674,46 @@ export default function AppLayout({
     [activity?.friendPresence, serverVoice?.voiceStatesByServer, servers, socket, handleOpenChatFromCalls, me?.id]
   );
 
+  // Draft A desktop navigation: what the server rail and the home column need from the shell.
+  const homeUnread = (Number(navBadges.chat) || 0) + (Number(navBadges.groups) || 0);
+  const goHome = useCallback(() => handleViewChange("chat"), [handleViewChange]);
+  const deskRail = useMemo(
+    () => ({
+      homeActive: activeView !== "servers" || !activeServer,
+      homeBadge: homeUnread,
+      onHome: goHome,
+      isAdmin: Boolean(isAdmin),
+      onAdminClick,
+    }),
+    [activeView, activeServer, homeUnread, goHome, isAdmin, onAdminClick]
+  );
+  const deskHomeConversationOpen = Boolean(activeDmUser || activeGroup);
+  const deskDmCallPeerId = call?.isInCall && call?.peer?.id != null ? String(call.peer.id) : null;
+  const deskGroupCallId = groupCall?.isInCall && groupCall?.activeGroupId != null ? String(groupCall.activeGroupId) : null;
+  const deskGroupCallCount = deskGroupCallId ? (Array.isArray(groupCall?.participants) ? groupCall.participants.length : 0) + 1 : 0;
+  const deskBannerGroupId = groupCall?.activeCallBanner?.groupId != null ? String(groupCall.activeCallBanner.groupId) : null;
+  const deskBannerCount = deskBannerGroupId ? Number(groupCall.activeCallBanner.participantCount) || 0 : 0;
+  const deskHome = useMemo(
+    () => ({
+      row: deskNavHomeRow({ activeView, conversationOpen: deskHomeConversationOpen, startOn: true }),
+      onStart: goHome,
+      onFriends: () => handleViewChange("friends"),
+      onOpenView: handleViewChange,
+      friendsBadge: Number(navBadges.friends) || 0,
+      onOpenSettings: openUserPanel,
+      servers,
+      onSelectServer: (server) => onServerSelect?.(server),
+      // Mağaza row: Ayarlar on the shop tab (/settings/shop opens the panel on it).
+      onOpenShop: () => (onSettingsTabChange ? onSettingsTabChange("shop") : openUserPanel()),
+      // Calls I am in: the DM peer (connected) and my group call (people incl. me).
+      dmCallPeerId: deskDmCallPeerId,
+      myGroupCall: deskGroupCallId ? { groupId: deskGroupCallId, count: deskGroupCallCount } : null,
+      // A group call I can join (the app's join banner), for the row's "Seste" line.
+      bannerGroupCall: deskBannerGroupId && deskBannerCount ? { groupId: deskBannerGroupId, count: deskBannerCount } : null,
+    }),
+    [activeView, deskHomeConversationOpen, goHome, handleViewChange, navBadges.friends, openUserPanel, servers, onServerSelect, onSettingsTabChange, deskDmCallPeerId, deskGroupCallId, deskGroupCallCount, deskBannerGroupId, deskBannerCount]
+  );
+
   const glassShellValue = useMemo(
     () =>
       glassShell
@@ -689,7 +734,7 @@ export default function AppLayout({
     <GlassShellContext.Provider value={glassShellValue}>
     <HoverCardContext.Provider value={hoverCardValue}>
     <div
-      className={`app-root${isMobile ? " is-mobile" : ""}${glassShell ? " g-shell" : ""}${mobileDrawerOpen ? " mobile-drawer-open" : ""}${userPanelOpen ? " mobile-settings-open" : ""}${isMobile && inConversation ? " in-conversation" : ""}${showUserVoicePanel ? " has-uvp" : ""}${showNotifBanner && notifBannerH ? " has-notif-banner" : ""}`}
+      className={`app-root${isMobile ? " is-mobile" : ""}${glassShell ? " g-shell" : ""}${mobileDrawerOpen ? " mobile-drawer-open" : ""}${userPanelOpen ? " mobile-settings-open" : ""}${isMobile && inConversation ? " in-conversation" : ""}${showUserVoicePanel ? " has-uvp" : ""}${deskNav ? " desknav" : ""}${showNotifBanner && notifBannerH ? " has-notif-banner" : ""}`}
       data-view={activeView}
       style={showNotifBanner && notifBannerH ? { "--notif-banner-h": `${notifBannerH}px` } : undefined}
     >
@@ -776,12 +821,13 @@ export default function AppLayout({
           onProfileUpdated={onProfileUpdated}
           badges={navBadges}
           glass={glassShell}
+          statusOnly={deskNav}
         />
 
         {(() => {
           // Not loaded yet (first open before the idle preload): keep an empty
           // frosted list panel in the column instead of a hole.
-          const pageFor = (pane) =>
+          const pageFor = (pane, desk = null) =>
             pane === "activity" ? (
               <Suspense fallback={<aside className="sidebar-secondary activity-sidebar" aria-busy="true" />}>
                 <ErrorBoundary scope="pane">
@@ -838,6 +884,9 @@ export default function AppLayout({
                 onStartDm={handleOpenChatFromCalls}
                 onStartCall={handleStartCall}
                 onSendDm={socket ? (toUserId, text) => socket.emit("dm:send", { toUserId, text }) : undefined}
+                deskNav={deskNav}
+                deskColumn={Boolean(desk?.deskColumn)}
+                deskRail={deskNav ? deskRail : null}
               />
             ) : (
               <ServerSidebar
@@ -886,8 +935,22 @@ export default function AppLayout({
                 onOpenChatFromCalls={handleOpenChatFromCalls}
                 onOpenGroupFromCalls={handleOpenGroupFromCalls}
                 keepSections={phoneNav}
+                deskNav={Boolean(deskNav && desk?.deskHome)}
+                deskHome={deskNav && desk?.deskHome ? deskHome : null}
               />
             );
+          // New desktop navigation (draft A): the server rail (rendered by ServersSidebar,
+          // which owns every server modal and menu) is always there; next to it either the
+          // open server's channels or the home column with the one conversation list.
+          if (deskNav) {
+            const column = deskNavColumn({ activeView, activeServer });
+            return (
+              <>
+                {pageFor("servers", { deskColumn: column === "server" })}
+                {column === "home" ? pageFor("chat", { deskHome: true }) : null}
+              </>
+            );
+          }
           // Desktop / tablet: the page is a direct grid child of the shell
           // (display: contents), exactly as before. Phone: one kept-alive
           // wrapper per visited page (lib/tabKeepAlive.js).
@@ -1016,6 +1079,16 @@ export default function AppLayout({
                 onRefresh={onRefresh}
                 groups={groups}
                 serverVoice={serverVoice}
+                deskNav={deskNav}
+                friendRequests={friendRequests}
+                messageRequests={messageRequests}
+                outgoingRequests={outgoingRequests}
+                onAcceptFriend={onAcceptFriend}
+                onDeclineFriend={onDeclineFriend}
+                onCancelFriendRequest={onCancelFriendRequest}
+                onAcceptMessageRequest={onAcceptMessageRequest}
+                onDeclineMessageRequest={onDeclineMessageRequest}
+                friendsLoaded={friendsLoaded}
               >
                 {children}
               </ChatPanel>

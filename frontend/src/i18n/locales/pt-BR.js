@@ -31,10 +31,13 @@ import { BCEL_PT_BR } from "./bcel.pt-BR.js";
 import { SXP_PT_BR } from "./sxp.pt-BR.js";
 import { ADMN_PT_BR } from "./admn.pt-BR.js";
 import { TYA_PT_BR } from "./tya.pt-BR.js";
+import { DNAVM_PT_BR } from "./dnavm.pt-BR.js";
+import { DNAV_PT_BR } from "./dnav.pt-BR.js";
 import { MEDIA_SAFETY_PT_BR } from "./mediaSafety.pt-BR.js";
 import { TOAST2_PT_BR } from "./toast2.pt-BR.js";
 import { SMV2_PT_BR } from "./smv2.pt-BR.js";
 import { SEV_PT_BR } from "./sev.pt-BR.js";
+import { DESKRAIL_PT_BR } from "./deskRail.pt-BR.js";
 import { RSC_PT_BR } from "./rsc.pt-BR.js";
 import { MTR_PT_BR } from "./mtr.pt-BR.js";
 import { DMS_PT_BR } from "./dms.pt-BR.js";
@@ -127,10 +130,13 @@ export const nested = {
   "sxp": SXP_PT_BR,
   "admn": ADMN_PT_BR,
   "tya": TYA_PT_BR,
+  "dnavm": DNAVM_PT_BR,
+  "dnav": DNAV_PT_BR,
   "media": MEDIA_SAFETY_PT_BR,
   toast2: TOAST2_PT_BR,
   "smv2": SMV2_PT_BR,
   "sev": SEV_PT_BR,
+  "dnr": DESKRAIL_PT_BR,
   "rsc": RSC_PT_BR,
   "mtr": MTR_PT_BR,
   "dms": DMS_PT_BR,

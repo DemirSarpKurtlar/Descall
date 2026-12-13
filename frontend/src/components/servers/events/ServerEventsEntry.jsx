@@ -9,7 +9,7 @@ import { Avatar } from "../../ui/Avatar";
 import { useLocale } from "../../../context/LocaleContext";
 import "../../../styles/server-events.css";
 import { formatTime } from "../../../i18n/format.js";
-import { badgeOf, channelTag, liveOf, startOf } from "../../../lib/serverEvents.js";
+import { badgeOf, channelTag, liveOf, startOf, todayOf } from "../../../lib/serverEvents.js";
 import { loadedServerEvents } from "../../../lib/serverEventsStore";
 import { resolveDisplayName } from "../../../lib/userProfile";
 import { LiveChip, PlaceIcon, joinServerEvent, openServerEvents, placeName, useServerEvents, useServerEventsTick } from "./eventsUi.jsx";
@@ -28,7 +28,7 @@ function rememberReady(ready) {
   } catch { /* storage off */ }
 }
 
-export default function ServerEventsEntry({ serverId, voiceStates = {}, phone = false }) {
+export default function ServerEventsEntry({ serverId, voiceStates = {}, phone = false, desk = false }) {
   const { t, locale } = useLocale();
   const data = useServerEvents(serverId);
   if (data && typeof data.ready === "boolean") rememberReady(data.ready);
@@ -42,8 +42,30 @@ export default function ServerEventsEntry({ serverId, voiceStates = {}, phone = 
   const live = liveOf(events, now)[0] || null;
   const members = live?.channelId ? voiceStates[live.channelId]?.members || [] : [];
 
+  // Desktop navigation (draft A): a channel-row look with "CANLI" or a green "N bugün" chip.
+  const today = desk ? todayOf(events, now) : 0;
+  const deskRow = desk ? (
+    <button
+      type="button"
+      className={`dnav-chr dnav-ev-row${total ? " has-events" : ""}`}
+      onClick={() => openServerEvents(serverId)}
+      aria-label={t("sev.entryAria", { live: badge.live, upcoming: badge.upcoming })}
+    >
+      <Calendar size={18} aria-hidden="true" />
+      <span className="dnav-nm">{t("sev.entry")}</span>
+      {badge.live ? (
+        <LiveChip t={t} small />
+      ) : today ? (
+        <span className="dnav-soon" aria-hidden="true">{t("dnr.today", { n: today })}</span>
+      ) : total ? (
+        <span className="dnav-cnt" aria-hidden="true">{total}</span>
+      ) : null}
+    </button>
+  ) : null;
+
   return (
-    <div className={`sev-entry${phone ? " is-phone" : ""}`} data-testid="sev-entry">
+    <div className={`sev-entry${phone ? " is-phone" : ""}${desk ? " is-desk" : ""}`} data-testid="sev-entry">
+      {desk ? deskRow : (
       <button
         type="button"
         className={`sev-entry-row${total ? " has-events" : ""}`}
@@ -59,6 +81,7 @@ export default function ServerEventsEntry({ serverId, voiceStates = {}, phone = 
         {total ? <span className="sev-entry-count" aria-hidden="true">{total}</span> : null}
         {phone ? <ChevronRight size={16} aria-hidden="true" className="sev-entry-chev" /> : null}
       </button>
+      )}
       {live ? (
         <div className="sev-live-card" data-testid="sev-live-card">
           <button type="button" className="sev-live-card-open" onClick={() => openServerEvents(serverId, { eventId: live.id })} aria-label={live.title} />

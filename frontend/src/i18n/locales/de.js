@@ -31,10 +31,13 @@ import { BCEL_DE } from "./bcel.de.js";
 import { SXP_DE } from "./sxp.de.js";
 import { ADMN_DE } from "./admn.de.js";
 import { TYA_DE } from "./tya.de.js";
+import { DNAVM_DE } from "./dnavm.de.js";
+import { DNAV_DE } from "./dnav.de.js";
 import { MEDIA_SAFETY_DE } from "./mediaSafety.de.js";
 import { TOAST2_DE } from "./toast2.de.js";
 import { SMV2_DE } from "./smv2.de.js";
 import { SEV_DE } from "./sev.de.js";
+import { DESKRAIL_DE } from "./deskRail.de.js";
 import { RSC_DE } from "./rsc.de.js";
 import { MTR_DE } from "./mtr.de.js";
 import { DMS_DE } from "./dms.de.js";
@@ -127,10 +130,13 @@ export const nested = {
   "sxp": SXP_DE,
   "admn": ADMN_DE,
   "tya": TYA_DE,
+  "dnavm": DNAVM_DE,
+  "dnav": DNAV_DE,
   "media": MEDIA_SAFETY_DE,
   toast2: TOAST2_DE,
   "smv2": SMV2_DE,
   "sev": SEV_DE,
+  "dnr": DESKRAIL_DE,
   "rsc": RSC_DE,
   "mtr": MTR_DE,
   "dms": DMS_DE,

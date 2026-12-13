@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import useModalFocus from "../../hooks/useModalFocus";
 import { hapticImpactMedium } from "../../lib/fluid/haptics";
 import { confirmAction, promptAction } from "../../lib/glassConfirm";
@@ -33,6 +33,7 @@ import {
   setServerFolder,
   updateServerFolder,
   getOwnershipTransferInfo,
+  getServerMembers,
 } from "../../api/servers";
 import { uploadFile } from "../../api/media";
 import { readFileAsDataUrl } from "../../lib/cropImage";
@@ -48,6 +49,7 @@ import { OwnerLeaveSheet, OwnershipTransferModal } from "./OwnershipTransfer";
 import { ChannelListSkeleton, ServerListSkeleton } from "../ui/Skeleton";
 import { useListMotion } from "../../hooks/useListMotion";
 import { ServerIcon } from "./ServerIcon";
+import { serverColor } from "../../lib/serverInitials.js";
 import { S3Toggle } from "../settings/SettingsV3";
 import GlassActionMenu from "../ui/GlassActionMenu";
 import PullToRefresh from "../ui/PullToRefresh";
@@ -71,6 +73,27 @@ import { VOICE_LIST_COLLAPSED, visibleVoiceMembers } from "../../lib/voiceMember
 import { getChannelOverrides as getChannelOverridesForMove } from "../../api/servers";
 import { moveNeedsSyncChoice } from "../../lib/channelOverridesView";
 import { confirmMatches } from "../../lib/confirmFold";
+// New desktop navigation (draft A, docs/design/desktop-nav/): server rail + server column.
+import DeskServerRail from "../layout/desknav/DeskServerRail.jsx";
+import {
+  badgeText,
+  buildRailItems,
+  folderTileState,
+  onlineMemberCount,
+  railDropPlan,
+  readOpenFolders,
+  serverTileState,
+  toggleFolder as toggleRailFolder,
+  writeOpenFolders,
+} from "../../lib/deskRail.js";
+import {
+  mentionsForChannel,
+  mentionsForServer,
+  serverMentionsVersion,
+  subscribeServerMentions,
+  syncServerMentions,
+} from "../../lib/serverMentions.js";
+import "../../styles/desk-nav-server.css";
 const BoostGoalBar = lazy(() => import("../../plus2/PlusBits.jsx").then((m) => ({ default: m.BoostGoalBar })));
 const ServerLevelChip = lazy(() => import("../../plus2/PlusBits.jsx").then((m) => ({ default: m.ServerLevelChip })));
 
@@ -79,6 +102,18 @@ const DirectoryDiscoverModal = lazy(() => import("./DirectoryDiscoverModal"));
 // "Google'da göster" desk (public server page, UI-BRIEF draft A): own chunk, opened on demand.
 const PublicPageDesk = lazy(() => import("./publicPage/PublicPageDesk"));
 // Rules screening settings (draft A "Kapıda kabul"): own chunk, opened from the server menu.
+
+/** Desk column "N çevrimiçi": members of a server, loaded once per server for 5 minutes. */
+const DESK_MEMBERS_TTL = 5 * 60 * 1000;
+const deskMembersCache = new Map();
+
+function railStorage() {
+  try {
+    return typeof window !== "undefined" ? window.localStorage : null;
+  } catch {
+    return null;
+  }
+}
 
 /** Settings nav of the desk window (draft A): only the sections this member can open. */
 function publicPageNav(t, server) {
@@ -160,6 +195,10 @@ export default function ServersSidebar({
   onStartDm,
   onStartCall,
   onSendDm,
+  // New desktop navigation (draft A): the rail always, the open server's column when deskColumn.
+  deskNav = false,
+  deskColumn = false,
+  deskRail = null,
 }) {
   const t = useT();
   const glassShell = useGlassShell();
@@ -260,6 +299,27 @@ export default function ServersSidebar({
       });
     })
     : null;
+  // Rail tiles: a long press opens a menu with a full-window dim under the finger, so the
+  // click the browser sends on release lands on that dim and closed the menu again. Swallow
+  // that one release click (first click within 400 ms of lifting the finger).
+  const swallowReleaseClick = () => {
+    if (typeof document === "undefined") return;
+    let upAt = 0;
+    let timer = null;
+    const done = () => {
+      clearTimeout(timer);
+      document.removeEventListener("click", onClick, true);
+      document.removeEventListener("pointerup", onUp, true);
+    };
+    function onUp() { upAt = Date.now(); clearTimeout(timer); timer = setTimeout(done, 400); }
+    function onClick(e) {
+      done();
+      if (!upAt || Date.now() - upAt < 400) { e.preventDefault(); e.stopPropagation(); }
+    }
+    document.addEventListener("click", onClick, true);
+    document.addEventListener("pointerup", onUp, true);
+    timer = setTimeout(done, 5000);
+  };
   const justLongPressed = () => {
     const lp = longPressRef.current;
     return Boolean(lp?.fired && Date.now() - (lp.firedAt || 0) < 1500);
@@ -470,6 +530,46 @@ export default function ServersSidebar({
     ...groupedServers.unfiled.map((sv) => sv.id),
   ], [groupedServers, collapsedFolders]);
   useListMotion(serverRowsRef, serverMotionKeys, { nested: ".server-list-row-wrap" });
+
+  /* ── New desktop navigation (draft A): mentions, rail folders, rail drag, online count ── */
+  // Re-render when a mention lands or clears (lib/serverMentions.js is a small store).
+  useSyncExternalStore(subscribeServerMentions, serverMentionsVersion, serverMentionsVersion);
+  const prevUnreadRef = useRef(null);
+  useEffect(() => {
+    // The open channel is read; a channel whose unread count went back to 0 was read elsewhere.
+    syncServerMentions({ activeChannelId: activeChannel?.id ?? null, channelUnread, prevUnread: prevUnreadRef.current });
+    prevUnreadRef.current = channelUnread;
+  }, [activeChannel?.id, channelUnread]);
+  const [railOpenFolders, setRailOpenFolders] = useState(() => readOpenFolders(railStorage()));
+  const toggleRailFolderOpen = (folder) => {
+    if (folder?.id == null) return;
+    const next = toggleRailFolder(railOpenFolders, folder.id);
+    setRailOpenFolders(next);
+    writeOpenFolders(railStorage(), next);
+  };
+  const [railDragOver, setRailDragOver] = useState(null);
+  const railItems = useMemo(() => (deskNav ? buildRailItems(servers, serverFolders) : []), [deskNav, servers, serverFolders]);
+  const [deskMembers, setDeskMembers] = useState(null); // { serverId, members }
+  const deskServerId = deskNav && deskColumn && activeServer?.id != null ? String(activeServer.id) : null;
+  useEffect(() => {
+    if (!deskServerId) return undefined;
+    const hit = deskMembersCache.get(deskServerId);
+    if (hit && Date.now() - hit.at < DESK_MEMBERS_TTL) {
+      setDeskMembers({ serverId: deskServerId, members: hit.members });
+      return undefined;
+    }
+    let alive = true;
+    getServerMembers(deskServerId)
+      .then((r) => {
+        if (!Array.isArray(r?.members)) return;
+        deskMembersCache.set(deskServerId, { at: Date.now(), members: r.members });
+        if (alive) setDeskMembers({ serverId: deskServerId, members: r.members });
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [deskServerId]);
 
   const serverListDraggable = !isMobile || serverListReorderMode;
   const channelListDraggable = canManageChannels && (!isMobile || channelReorderMode);
@@ -774,7 +874,10 @@ export default function ServersSidebar({
 
   const folderServers = (folder) => (servers || []).filter((s) => s.folderId != null && String(s.folderId) === String(folder.id));
   const folderMenuActions = {
-    toggle: (folder) => setCollapsedFolders((prev) => ({ ...prev, [folder.id]: !prev[folder.id] })),
+    toggle: (folder) =>
+      deskNav
+        ? toggleRailFolderOpen(folder)
+        : setCollapsedFolders((prev) => ({ ...prev, [folder.id]: !prev[folder.id] })),
     markAllRead: (folder) => markServersRead(folderServers(folder), channelUnread, menuCtx),
     muteAll: async (folder) => {
       for (const s of folderServers(folder)) if (!getServerMute(s.id)) await muteServer(s, "forever", menuCtx, { quiet: true });
@@ -815,7 +918,7 @@ export default function ServersSidebar({
       <FolderContextMenu
         key={`fold-${folder.id}-${folderMenu.x ?? "r"}-${folderMenu.y ?? ""}`}
         menu={folderMenu}
-        collapsed={Boolean(collapsedFolders[folder.id])}
+        collapsed={deskNav ? !railOpenFolders.has(String(folder.id)) : Boolean(collapsedFolders[folder.id])}
         count={list.length}
         anyUnread={list.some((s) => unreadChannelsOf(s, channelUnread).length > 0)}
         allMuted={list.length > 0 && list.every((s) => getServerMute(s.id))}
@@ -1046,6 +1149,694 @@ export default function ServersSidebar({
     </>
   );
 
+  /** Channel list of the open server (old column and the desk column, draft A). */
+  // desk = the new desktop navigation's column (draft A): same rows, own classes (desk-nav-server.css).
+  const renderChannelListBody = (desk = false) => (
+    <>
+      {/* Descall+ 2.0: the owner's boost goal, a thin bar above the channels (live). */}
+      {activeServer?.id ? <Suspense fallback={null}><BoostGoalBar serverId={activeServer.id} /></Suspense> : null}
+      {/* Server events (draft A): fixed "Etkinlikler" row + the live event card. */}
+      {SERVER_EVENTS_UI && activeServer?.id && channelListReady ? (
+        <ServerEventsEntry serverId={activeServer.id} voiceStates={voiceStates} phone={Boolean(glassShell && isMobile)} desk={desk} />
+      ) : null}
+      {activeServer && !channelListReady ? (
+        <ChannelListSkeleton count={8} label={t("Loading channels…")} />
+      ) : null}
+      {channelListReady ? channelTree.map((node) => {
+        if (node.type === "category") {
+          const closed = Boolean(collapsedCats[node.id]);
+          return (
+            <div key={node.id} className={desk ? "dnav-cat" : "server-channel-cat"}>
+              <div
+                className={desk ? "dnav-sec-row" : "server-channel-cat-row"}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  if (justLongPressed()) return;
+                  setChannelMenuId(null);
+                  setCatMenu({ node, ...menuPointOf(e) });
+                }}
+                {...(hubMode ? {} : longPress((el) => {
+                  setChannelMenuId(null);
+                  setCatMenu({ node, rect: rectOf(el) });
+                }))}
+              >
+                <button
+                  type="button"
+                  className={desk ? "dnav-sec" : "server-channel-cat-btn"}
+                  aria-expanded={!closed}
+                  onClick={() =>
+                    setCollapsedCats((prev) => ({ ...prev, [node.id]: !prev[node.id] }))
+                  }
+                >
+                  {closed ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
+                  <span lang={userTextLang(channelDisplayName(node))}>{channelDisplayName(node)}</span>
+                </button>
+                {canManageChannels || canManageRoles ? (
+                  <div className={desk ? "dnav-sec-actions" : "server-channel-cat-actions"}>
+                    {canManageChannels && (
+                      <button
+                        type="button"
+                        className={desk ? "dnav-mini-btn" : "icon-btn server-channel-mini-btn"}
+                        title={t("Create channel")} aria-label={t("Create channel")}
+                        onClick={() =>
+                          setChannelModal({ mode: "create", defaultType: "text", parentId: node.id })
+                        }
+                      >
+                        <Plus size={14} />
+                      </button>
+                    )}
+                    {canManageRoles && (
+                      <button
+                        type="button"
+                        className={desk ? "dnav-mini-btn" : "icon-btn server-channel-mini-btn"}
+                        title={t("Channel access")} aria-label={t("Channel access")}
+                        onClick={() => setChannelAccess(node)}
+                      >
+                        <Lock size={14} />
+                      </button>
+                    )}
+                    {canManageChannels && (
+                      <>
+                        <button
+                          type="button"
+                          className={desk ? "dnav-mini-btn" : "icon-btn server-channel-mini-btn"}
+                          title={t("Edit category")} aria-label={t("Edit category")}
+                          onClick={() => setChannelModal({ mode: "edit", channel: node })}
+                        >
+                          <Settings2 size={14} />
+                        </button>
+                        <button
+                          type="button"
+                          className={desk ? "dnav-mini-btn" : "icon-btn server-channel-mini-btn"}
+                          title={t("Delete category")} aria-label={t("Delete category")}
+                          onClick={() => setChannelModal({ mode: "delete", channel: node })}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                ) : null}
+              </div>
+              {!closed &&
+                node.children.map((ch) => (
+                  <ChannelRow
+                    key={ch.id}
+                    channel={ch}
+                    active={activeChannel?.id === ch.id}
+                    desk={desk}
+                    mentions={desk && (ch.type === "text" || ch.type === "announcement") ? mentionsForChannel(ch.id) : 0}
+                    canManage={canManageChannels}
+                    menuOpen={channelMenuId === ch.id}
+                    voiceState={voiceStates[ch.id]}
+                    joinedHere={serverVoice?.activeChannelId === ch.id}
+                    participantStreams={participantStreams}
+                    localStream={localVoiceStream}
+                    myUserId={myVoiceUserId}
+                    muted={ch.type === "text" || ch.type === "announcement" ? isChannelMuted(ch.id) : false}
+                    unread={ch.type === "text" || ch.type === "announcement" ? channelUnread[ch.id] || 0 : 0}
+                    muteTick={mutedChannelTick}
+                    canManageRoles={canManageRoles}
+                    voiceChannels={(activeServer?.channels || []).filter((c) => c.type === "voice" || c.type === "stage")}
+                    serverVoice={serverVoice}
+                    draggable={channelListDraggable}
+                    dragHandleOnly={Boolean(isMobile && channelReorderMode)}
+                    dragReorderTitle={dragReorderTitle}
+                    dragging={dragChannelId === ch.id}
+                    dragOver={dragOverChannelId === ch.id}
+                    onDragStartChannel={() => setDragChannelId(ch.id)}
+                    onDragOverChannel={() => setDragOverChannelId(ch.id)}
+                    onDragEndChannel={() => {
+                      setDragChannelId(null);
+                      setDragOverChannelId(null);
+                    }}
+                    onDropChannel={() => reorderChannelDrop(ch)}
+                    onToggleMute={() => handleToggleChannelMute(ch.id)}
+                    onOpenAccess={() => {
+                      setChannelMenuId(null);
+                      setChannelAccess(ch);
+                    }}
+                    onOpenMenu={() => setChannelMenuId((id) => (id === ch.id ? null : ch.id))}
+                    onOpenMenuAt={() => {
+                      setCatMenu(null);
+                      setChannelMenuId(ch.id);
+                    }}
+                    onCloseMenu={() => setChannelMenuId(null)}
+                    onSelect={() => {
+                      onSelectChannel?.(ch);
+                      if (isMobile) onMobileClose?.();
+                    }}
+                    onEdit={() => {
+                      setChannelMenuId(null);
+                      setChannelModal({ mode: "edit", channel: ch });
+                    }}
+                    onDelete={() => {
+                      setChannelMenuId(null);
+                      setChannelModal({ mode: "delete", channel: ch });
+                    }}
+                    voicePress={voicePress}
+            rowPress={hubMode ? longPress : null}
+            rulesLocked={rulesLocked}
+            onVoiceUserMenu={(user, channelId, event, isSelf) => {
+                      event?.preventDefault?.();
+                      event?.stopPropagation?.();
+                      setVoiceMenu({
+                        user,
+                        channelId,
+                        isSelf: Boolean(isSelf),
+                        ...contextMenuPoint(event),
+                      });
+                    }}
+                  />
+                ))}
+            </div>
+          );
+        }
+        return (
+          <ChannelRow
+            key={node.id}
+            channel={node}
+            active={activeChannel?.id === node.id}
+            desk={desk}
+            mentions={desk && (node.type === "text" || node.type === "announcement") ? mentionsForChannel(node.id) : 0}
+            canManage={canManageChannels}
+            menuOpen={channelMenuId === node.id}
+            draggable={channelListDraggable}
+            dragHandleOnly={Boolean(isMobile && channelReorderMode)}
+            dragReorderTitle={dragReorderTitle}
+            dragging={dragChannelId === node.id}
+            dragOver={dragOverChannelId === node.id}
+            onDragStartChannel={() => setDragChannelId(node.id)}
+            onDragOverChannel={() => setDragOverChannelId(node.id)}
+            onDragEndChannel={() => {
+              setDragChannelId(null);
+              setDragOverChannelId(null);
+            }}
+            onDropChannel={() => reorderChannelDrop(node)}
+            voiceState={voiceStates[node.id]}
+            joinedHere={serverVoice?.activeChannelId === node.id}
+            participantStreams={participantStreams}
+            localStream={localVoiceStream}
+            myUserId={myVoiceUserId}
+            muted={node.type === "text" || node.type === "announcement" ? isChannelMuted(node.id) : false}
+            unread={node.type === "text" || node.type === "announcement" ? channelUnread[node.id] || 0 : 0}
+            muteTick={mutedChannelTick}
+            canManageRoles={canManageRoles}
+            voiceChannels={(activeServer?.channels || []).filter((c) => c.type === "voice" || c.type === "stage")}
+            serverVoice={serverVoice}
+            onToggleMute={() => handleToggleChannelMute(node.id)}
+            onOpenAccess={() => {
+              setChannelMenuId(null);
+              setChannelAccess(node);
+            }}
+            onOpenMenu={() => setChannelMenuId((id) => (id === node.id ? null : node.id))}
+            onOpenMenuAt={() => {
+              setCatMenu(null);
+              setChannelMenuId(node.id);
+            }}
+            onCloseMenu={() => setChannelMenuId(null)}
+            onSelect={() => {
+              onSelectChannel?.(node);
+              if (isMobile) onMobileClose?.();
+            }}
+            onEdit={() => {
+              setChannelMenuId(null);
+              setChannelModal({ mode: "edit", channel: node });
+            }}
+            onDelete={() => {
+              setChannelMenuId(null);
+              setChannelModal({ mode: "delete", channel: node });
+            }}
+            voicePress={voicePress}
+            rowPress={hubMode ? longPress : null}
+            rulesLocked={rulesLocked}
+            onVoiceUserMenu={(user, channelId, event, isSelf) => {
+              event?.preventDefault?.();
+              event?.stopPropagation?.();
+              setVoiceMenu({
+                user,
+                channelId,
+                isSelf: Boolean(isSelf),
+                ...contextMenuPoint(event),
+              });
+            }}
+          />
+        );
+      }) : null}
+      {channelListReady && ghostVoiceChannel ? (
+        <div className="server-channel-ghost-wrap" key={`ghost-${ghostVoiceChannel.id}`}>
+          <p className="server-channel-ghost-label">{t("Connected (private channel)")}</p>
+          <ChannelRow
+            channel={ghostVoiceChannel}
+            desk={desk}
+            active={false}
+            canManage={false}
+            menuOpen={false}
+            voiceState={voiceStates[ghostVoiceChannel.id]}
+            joinedHere
+            participantStreams={participantStreams}
+            localStream={localVoiceStream}
+            myUserId={myVoiceUserId}
+            muted={false}
+            unread={0}
+            muteTick={mutedChannelTick}
+            canManageRoles={false}
+            voiceChannels={(activeServer?.channels || []).filter(
+              (c) => c.type === "voice" || c.type === "stage"
+            )}
+            serverVoice={serverVoice}
+            draggable={false}
+            onSelect={() => {}}
+            voicePress={voicePress}
+            rowPress={hubMode ? longPress : null}
+            rulesLocked={rulesLocked}
+            onVoiceUserMenu={(user, channelId, event, isSelf) => {
+              event?.preventDefault?.();
+              event?.stopPropagation?.();
+              setVoiceMenu({
+                user,
+                channelId,
+                isSelf: Boolean(isSelf),
+                ...contextMenuPoint(event),
+              });
+            }}
+          />
+        </div>
+      ) : null}
+      {channelListReady && channelTree.length === 0 && !ghostVoiceChannel && (
+        <p className={desk ? "dnav-hint" : "server-empty-hint"}>{t("No channels yet.")}</p>
+      )}
+      {channelListReady && !activeChannel && !serverVoice?.activeChannelId ? (
+        <p className={desk ? "dnav-hint is-step" : "server-step-hint"}>
+          <span className="server-step-hint-ic" aria-hidden="true"><Info size={14} weight="bold" /></span>
+          <span>{t("Open a text channel to chat, or join a voice channel to hang out.")}</span>
+        </p>
+      ) : null}
+    </>
+  );
+
+  /** Modals, menus and cards of the open server (desktop / iPad modal flavour). */
+  const renderOpenServerOverlays = () => (
+    <>
+      <AnimatePresence>
+        {channelModal?.mode === "create" && (
+          <ChannelFormModal
+            mode="create"
+            defaultType={channelModal.defaultType || "text"}
+            parentId={channelModal.parentId || null}
+            categories={categories}
+            onClose={() => setChannelModal(null)}
+            onSubmit={async (payload) => {
+              await onCreateChannel?.(payload);
+              setChannelModal(null);
+            }}
+          />
+        )}
+        {channelModal?.mode === "edit" && channelModal.channel && (
+          <ChannelFormModal
+            mode="edit"
+            channel={channelModal.channel}
+            categories={categories}
+            serverId={activeServer?.id || null}
+            onClose={() => setChannelModal(null)}
+            onSubmit={async (payload) => {
+              await onUpdateChannel?.(channelModal.channel.id, payload);
+              setChannelModal(null);
+            }}
+          />
+        )}
+        {channelModal?.mode === "delete" && channelModal.channel && (
+          <ConfirmDeleteChannelDialog
+            channel={channelModal.channel}
+            onCancel={() => setChannelModal(null)}
+            onConfirm={async () => {
+              await onDeleteChannel?.(channelModal.channel.id);
+              setChannelModal(null);
+            }}
+          />
+        )}
+        {showInvite && (
+          <ServerInviteModal
+            server={activeServer}
+            onClose={() => setShowInvite(false)}
+            onServerUpdated={(updated) => onServerUpdated?.(updated)}
+          />
+        )}
+        {showPublicPage && activeServer && (
+          <Suspense fallback={null}>
+            <PublicPageDesk
+              server={activeServer}
+              mode="window"
+              onClose={() => setShowPublicPage(false)}
+              navItems={publicPageNav(t, activeServer)}
+              onNavigate={(key) => {
+                setShowPublicPage(false);
+                if (key === "overview") setShowSettings(true);
+                else if (key === "roles") setShowRoles(true);
+                else if (key === "invites") setShowInvite(true);
+                else if (key === "bans" || key === "audit") setShowModeration(key);
+                else if (key === "rules") setDeskPage(resolveSettingsPage(activeServer, "rules", "desktop"));
+                else if (key === "community") setShowCommunity(true);
+              }}
+            />
+          </Suspense>
+        )}
+        {deskPage && activeServer ? (
+          <ServerSettingsDesk
+            key={`desk-${activeServer.id}`}
+            server={activeServer}
+            page={deskPage}
+            onPage={setDeskPage}
+            stacked={Boolean(transfer || confirm)}
+            onClose={() => setDeskPage(null)}
+            onServerUpdated={(updated) => onServerUpdated?.(updated)}
+            onRolesChanged={(roles) => onRolesChanged?.(roles)}
+            onAction={runDeskAction}
+            onTransferred={afterTransfer}
+            onDeleteServer={async (server, confirmName, password) => {
+              await runLeaveOrDelete("delete", server, confirmName, password);
+              setShowSettings(false);
+              setDeskPage(null);
+            }}
+          />
+        ) : null}
+        {needsRulesAccept && (rulesPrompt || rulesDismissedFor !== activeServer?.id) && (
+          <RulesCard
+            key={`rsc-${activeServer?.id}`}
+            server={activeServer}
+            view="gate"
+            onClose={() => {
+              // "Şimdilik sadece oku": read on, the composer shows the lock bar.
+              setRulesPrompt(false);
+              setRulesDismissedFor(activeServer?.id || null);
+            }}
+            onAccepted={(updated) => {
+              setRulesPrompt(false);
+              onServerUpdated?.(updated);
+            }}
+            onRulesChanged={(fields) => onServerUpdated?.({ ...activeServer, ...fields })}
+          />
+        )}
+        {channelAccess && (
+          <ChannelPermissionsModal
+            server={activeServer}
+            channel={channelAccess}
+            onClose={() => setChannelAccess(null)}
+          />
+        )}
+      </AnimatePresence>
+
+      {voiceMenu && (
+        <VoiceMemberContextMenu
+          menu={voiceMenu}
+          canMove={voiceMenuCan("MOVE_MEMBERS", canMoveMembers)}
+          canMute={voiceMenuCan("MUTE_MEMBERS", canMuteMembers)}
+          canDeafen={voiceMenuCan("DEAFEN_MEMBERS", canDeafenMembers)}
+          voiceChannels={(activeServer?.channels || []).filter((c) => c.type === "voice" || c.type === "stage")}
+          serverId={activeServer?.id}
+          serverVoice={serverVoice}
+          voiceVolume={participantVolumePercent(
+            serverVoice?.participantVolumes?.[String(voiceMenu.user?.id)],
+            voiceMenu.user?.id
+          )}
+          onVoiceVolume={(value) => serverVoice?.setParticipantVolume?.(voiceMenu.user?.id, value / 100)}
+          onToggleVoiceMute={() => serverVoice?.toggleParticipantMute?.(voiceMenu.user?.id)}
+          showScreenVolume={Boolean(voiceMenu.user?.isScreenSharing || voiceMenu.user?.screenStream)}
+          screenVolume={serverVoice?.screenVolumes?.[String(voiceMenu.user?.id)] ?? 100}
+          onScreenVolume={(value) => serverVoice?.setScreenShareVolume?.(voiceMenu.user?.id, value)}
+          onViewProfile={() => {
+            const user = voiceMenu.user;
+            if (!user?.id) return;
+            window.dispatchEvent(new CustomEvent("descall:open-profile", { detail: { user } }));
+            setVoiceMenu(null);
+          }}
+          onCopyId={() => {
+            const id = voiceMenu.user?.id;
+            if (id == null) return;
+            copyText(String(id)).then((ok) => (ok ? toast(t("Copied"), "success") : toast(t("Could not copy to clipboard"), "error")));
+            setVoiceMenu(null);
+          }}
+          onClose={() => setVoiceMenu(null)}
+        />
+      )}
+      {/* Rules for reading (server menu "Kurallar", iPhone hub row): every member, any time. */}
+      {rulesReadServer && !rulesLockedFor(rulesReadServer) && (
+        <RulesCard server={rulesReadServer} mode={hubMode === "phone" ? "sheet" : "card"} view="read" onClose={() => setRulesRead(false)} />
+      )}
+    </>
+  );
+
+  /** Create / join / discover (the server list's "+" and the rail's "+" / Keşfet). */
+  const renderListModals = () => (
+    <AnimatePresence>
+      {!hubMode && showCreate && (
+        <CreateServerModal
+          canCreate={canCreate}
+          maxOwned={maxOwned}
+          onClose={() => setShowCreate(false)}
+          onCreate={async (payload) => {
+            await onCreateServer?.(payload);
+            setShowCreate(false);
+          }}
+        />
+      )}
+      {!hubMode && showJoin && (
+        <JoinServerModal
+          onClose={() => setShowJoin(false)}
+          onJoined={(server) => {
+            onJoinServer?.(server);
+            setShowJoin(false);
+          }}
+        />
+      )}
+      {showDiscover && (
+        <Suspense key="discover" fallback={null}>
+          <DirectoryDiscoverModal
+            myServers={servers}
+            onListServer={
+              canListActiveServer
+                ? () => {
+                    setShowDiscover(false);
+                    setShowCommunity(true);
+                  }
+                : undefined
+            }
+            onClose={() => setShowDiscover(false)}
+            onJoined={(server) => {
+              onJoinServer?.(server);
+              setShowDiscover(false);
+            }}
+          />
+        </Suspense>
+      )}
+    </AnimatePresence>
+  );
+
+  /* ── New desktop navigation (draft A): the server rail and the open server's column ── */
+  const railTileOpts = { channelUnread, isMuted: isServerMuted, mentionsOf: mentionsForServer };
+  const railDrop = async (target) => {
+    const draggedId = dragServerId;
+    setDragServerId(null);
+    setRailDragOver(null);
+    if (!draggedId) return;
+    const plan = railDropPlan(servers, draggedId, target);
+    try {
+      if (plan.folderId !== undefined) {
+        if (onMoveServerToFolder) await onMoveServerToFolder(draggedId, plan.folderId);
+        else await setServerFolder(draggedId, plan.folderId);
+      }
+      if (plan.order) await onReorderServers?.(plan.order);
+    } catch (err) {
+      toast(err?.message || t("Failed to reorder servers."), "error");
+    }
+  };
+  const renderDeskRail = () => (
+    <DeskServerRail
+      t={t}
+      rail={deskRail || {}}
+      items={railItems}
+      activeServerId={activeServer?.id ?? null}
+      stateOf={(server) => serverTileState(server, railTileOpts)}
+      folderStateOf={(list) => folderTileState(list, railTileOpts)}
+      openFolders={railOpenFolders}
+      onToggleFolder={toggleRailFolderOpen}
+      onSelectServer={(server) => onSelectServer?.(server)}
+      onServerContextMenu={(e, server) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setFolderMenu(null);
+        if (hubMode) {
+          if (longPressRef.current?.fired) return;
+          setServerMenu({ server, x: e.clientX, y: e.clientY, rect: rectOf(e.currentTarget.querySelector(".dnav-tile") || e.currentTarget) });
+          return;
+        }
+        if (justLongPressed()) return;
+        setServerMenu({ server, ...menuPointOf(e) });
+      }}
+      serverPress={(server) =>
+        longPress((el) => {
+          swallowReleaseClick();
+          setFolderMenu(null);
+          setServerMenu({ server, rect: rectOf(el.querySelector(".dnav-tile") || el) });
+        })
+      }
+      onFolderContextMenu={(e, folder) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setServerMenu(null);
+        if (longPressRef.current?.fired && (hubMode || justLongPressed())) return;
+        setFolderMenu({ folder, ...menuPointOf(e), rect: hubMode ? rectOf(e.currentTarget) : null });
+      }}
+      folderPress={(folder) =>
+        longPress((el) => {
+          swallowReleaseClick();
+          setServerMenu(null);
+          setFolderMenu({ folder, rect: rectOf(el.querySelector(".dnav-tile") || el) });
+        })
+      }
+      draggable={!isMobile && !hubMode}
+      dragKey={dragServerId ? `s:${dragServerId}` : null}
+      dragOverKey={railDragOver}
+      onDragStartServer={(server) => {
+        hapticImpactMedium();
+        setDragServerId(server.id);
+      }}
+      onDragOverKey={setRailDragOver}
+      onDropOn={railDrop}
+      onDragEnd={() => {
+        setDragServerId(null);
+        setRailDragOver(null);
+      }}
+      canCreate={canCreate}
+      maxOwned={maxOwned}
+      onCreate={() => {
+        if (canCreate) setShowCreate(true);
+        else toast(t("Own limit reached ({max})", { max: maxOwned }), "warning");
+      }}
+      onJoin={() => setShowJoin(true)}
+      onNewFolder={handleCreateFolder}
+      onDiscover={() => setShowDiscover(true)}
+    />
+  );
+
+  const renderDeskColumn = () => {
+    const server = activeServer;
+    const name = serverDisplayName(server);
+    const members = deskMembers && deskMembers.serverId === String(server.id) ? deskMembers.members : null;
+    const online = onlineMemberCount(members, onlineUsers, me?.id);
+    const tint = serverColor(server, server?.name || "");
+    return (
+      <aside className="sidebar-secondary servers-sidebar dnav-server" data-testid="dnav-server" aria-label={name}>
+        <div className="sidebar-inner dnav-sv">
+          <div className="dnav-banner" aria-hidden="true" style={{ "--dnav-tint": tint }}>
+            {server.bannerUrl ? (
+              <img className="dnav-banner-img" src={server.bannerUrl} alt="" draggable={false} decoding="async" />
+            ) : server.iconUrl ? (
+              <img className="dnav-banner-img is-icon" src={server.iconUrl} alt="" draggable={false} decoding="async" />
+            ) : (
+              <span className="dnav-banner-art" />
+            )}
+          </div>
+          <div
+            ref={serverHeaderRef}
+            className={`dnav-sv-head${menuOpen ? " is-menu-open" : ""}`}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              setServerMenuPoint(menuPointOf(e));
+              setServerMenuRect(null);
+              setMenuOpen(true);
+            }}
+          >
+            <div
+              className="dnav-sv-title"
+              role="button"
+              tabIndex={0}
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              aria-label={menuOpen ? t("smv2.menuClose") : t("smv2.menuOpen")}
+              data-testid="smv2-title"
+              onClick={() => toggleServerMenu()}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " " || e.key === "ArrowDown") {
+                  e.preventDefault();
+                  toggleServerMenu();
+                }
+              }}
+            >
+              <h2 className="dnav-sv-name" lang={userTextLang(name)}>{name}</h2>
+              {serverNameLocale(server) ? (
+                <L10nMarker locale={serverNameLocale(server)} sourceLocale={server.l10n?.sourceLocale} className="sl10n-server-chip" />
+              ) : null}
+            </div>
+            <button
+              type="button"
+              ref={serverMenuBtnRef}
+              className="dnav-ibtn"
+              title={t("Server menu")}
+              aria-label={menuOpen ? t("smv2.menuClose") : t("Server menu")}
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              data-testid="smv2-toggle"
+              onClick={toggleServerMenu}
+            >
+              {menuOpen ? <X size={18} /> : <ChevronDown size={18} />}
+            </button>
+          </div>
+          <div className="dnav-sv-chips">
+            {online != null ? (
+              <span className="dnav-sv-chip" data-testid="dnav-online">
+                <i aria-hidden="true" />
+                {t("dnr.online", { n: online })}
+              </span>
+            ) : null}
+            {voiceNow > 0 ? (
+              <span className="dnav-sv-chip" data-testid="dnav-invoice">
+                <Volume2 size={13} aria-hidden="true" />
+                {t("dnr.inVoice", { n: voiceNow })}
+              </span>
+            ) : null}
+            {/* Descall+ 2.0: the level chip, only when the server has a level; a tap opens its boost page. */}
+            <Suspense fallback={null}>
+              <ServerLevelChip serverId={server.id} />
+            </Suspense>
+          </div>
+          {menuOpen ? (
+            <ServerHeaderMenu
+              platform={hubMode ? "hub" : "desktop"}
+              key={`hdr-${server.id}-${serverMenuPoint ? `${serverMenuPoint.x},${serverMenuPoint.y}` : "h"}`}
+              server={server}
+              anchorRect={serverMenuRect}
+              point={serverMenuPoint}
+              folders={serverFolders}
+              unread={unreadChannelsOf(server, channelUnread).reduce((n, id) => n + (Number(channelUnread[id]) || 0), 0)}
+              onClose={closeServerMenu}
+              on={serverRowMenuActions}
+            />
+          ) : null}
+          <div className="sidebar-content server-channels-scroll dnav-chl" data-testid="dnav-channels">
+            {renderChannelListBody(true)}
+          </div>
+        </div>
+      </aside>
+    );
+  };
+
+  if (deskNav) {
+    return (
+      <MotionConfig reducedMotion="user">
+        {renderDeskRail()}
+        {deskColumn && activeServer ? renderDeskColumn() : null}
+        {hubMode ? null : renderServerRowMenu()}
+        {hubMode ? null : renderFolderMenu()}
+        {hubMode ? null : renderLeaveDeleteConfirm()}
+        {activeServer ? renderCategoryMenu() : null}
+        {hubMode ? renderHubHost() : activeServer ? renderOpenServerOverlays() : null}
+        {renderListModals()}
+      </MotionConfig>
+    );
+  }
+
   if (activeServer) {
     const glassServerOpen = Boolean(glassShell && isMobile);
     // reducedMotion "user": menus, sheets and modals of the server UI skip their slide / scale
@@ -1225,281 +2016,7 @@ export default function ServersSidebar({
           ) : null}
 
           <div className="sidebar-content server-channels-scroll">
-            {/* Descall+ 2.0: the owner's boost goal, a thin bar above the channels (live). */}
-            {activeServer?.id ? <Suspense fallback={null}><BoostGoalBar serverId={activeServer.id} /></Suspense> : null}
-            {/* Server events (draft A): fixed "Etkinlikler" row + the live event card. */}
-            {SERVER_EVENTS_UI && activeServer?.id && channelListReady ? (
-              <ServerEventsEntry serverId={activeServer.id} voiceStates={voiceStates} phone={Boolean(glassShell && isMobile)} />
-            ) : null}
-            {activeServer && !channelListReady ? (
-              <ChannelListSkeleton count={8} label={t("Loading channels…")} />
-            ) : null}
-            {channelListReady ? channelTree.map((node) => {
-              if (node.type === "category") {
-                const closed = Boolean(collapsedCats[node.id]);
-                return (
-                  <div key={node.id} className="server-channel-cat">
-                    <div
-                      className="server-channel-cat-row"
-                      onContextMenu={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        if (justLongPressed()) return;
-                        setChannelMenuId(null);
-                        setCatMenu({ node, ...menuPointOf(e) });
-                      }}
-                      {...(hubMode ? {} : longPress((el) => {
-                        setChannelMenuId(null);
-                        setCatMenu({ node, rect: rectOf(el) });
-                      }))}
-                    >
-                      <button
-                        type="button"
-                        className="server-channel-cat-btn"
-                        aria-expanded={!closed}
-                        onClick={() =>
-                          setCollapsedCats((prev) => ({ ...prev, [node.id]: !prev[node.id] }))
-                        }
-                      >
-                        {closed ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
-                        <span lang={userTextLang(channelDisplayName(node))}>{channelDisplayName(node)}</span>
-                      </button>
-                      {canManageChannels || canManageRoles ? (
-                        <div className="server-channel-cat-actions">
-                          {canManageChannels && (
-                            <button
-                              type="button"
-                              className="icon-btn server-channel-mini-btn"
-                              title={t("Create channel")} aria-label={t("Create channel")}
-                              onClick={() =>
-                                setChannelModal({ mode: "create", defaultType: "text", parentId: node.id })
-                              }
-                            >
-                              <Plus size={14} />
-                            </button>
-                          )}
-                          {canManageRoles && (
-                            <button
-                              type="button"
-                              className="icon-btn server-channel-mini-btn"
-                              title={t("Channel access")} aria-label={t("Channel access")}
-                              onClick={() => setChannelAccess(node)}
-                            >
-                              <Lock size={14} />
-                            </button>
-                          )}
-                          {canManageChannels && (
-                            <>
-                              <button
-                                type="button"
-                                className="icon-btn server-channel-mini-btn"
-                                title={t("Edit category")} aria-label={t("Edit category")}
-                                onClick={() => setChannelModal({ mode: "edit", channel: node })}
-                              >
-                                <Settings2 size={14} />
-                              </button>
-                              <button
-                                type="button"
-                                className="icon-btn server-channel-mini-btn"
-                                title={t("Delete category")} aria-label={t("Delete category")}
-                                onClick={() => setChannelModal({ mode: "delete", channel: node })}
-                              >
-                                <Trash2 size={14} />
-                              </button>
-                            </>
-                          )}
-                        </div>
-                      ) : null}
-                    </div>
-                    {!closed &&
-                      node.children.map((ch) => (
-                        <ChannelRow
-                          key={ch.id}
-                          channel={ch}
-                          active={activeChannel?.id === ch.id}
-                          canManage={canManageChannels}
-                          menuOpen={channelMenuId === ch.id}
-                          voiceState={voiceStates[ch.id]}
-                          joinedHere={serverVoice?.activeChannelId === ch.id}
-                          participantStreams={participantStreams}
-                          localStream={localVoiceStream}
-                          myUserId={myVoiceUserId}
-                          muted={ch.type === "text" || ch.type === "announcement" ? isChannelMuted(ch.id) : false}
-                          unread={ch.type === "text" || ch.type === "announcement" ? channelUnread[ch.id] || 0 : 0}
-                          muteTick={mutedChannelTick}
-                          canManageRoles={canManageRoles}
-                          voiceChannels={(activeServer?.channels || []).filter((c) => c.type === "voice" || c.type === "stage")}
-                          serverVoice={serverVoice}
-                          draggable={channelListDraggable}
-                          dragHandleOnly={Boolean(isMobile && channelReorderMode)}
-                          dragReorderTitle={dragReorderTitle}
-                          dragging={dragChannelId === ch.id}
-                          dragOver={dragOverChannelId === ch.id}
-                          onDragStartChannel={() => setDragChannelId(ch.id)}
-                          onDragOverChannel={() => setDragOverChannelId(ch.id)}
-                          onDragEndChannel={() => {
-                            setDragChannelId(null);
-                            setDragOverChannelId(null);
-                          }}
-                          onDropChannel={() => reorderChannelDrop(ch)}
-                          onToggleMute={() => handleToggleChannelMute(ch.id)}
-                          onOpenAccess={() => {
-                            setChannelMenuId(null);
-                            setChannelAccess(ch);
-                          }}
-                          onOpenMenu={() => setChannelMenuId((id) => (id === ch.id ? null : ch.id))}
-                          onOpenMenuAt={() => {
-                            setCatMenu(null);
-                            setChannelMenuId(ch.id);
-                          }}
-                          onCloseMenu={() => setChannelMenuId(null)}
-                          onSelect={() => {
-                            onSelectChannel?.(ch);
-                            if (isMobile) onMobileClose?.();
-                          }}
-                          onEdit={() => {
-                            setChannelMenuId(null);
-                            setChannelModal({ mode: "edit", channel: ch });
-                          }}
-                          onDelete={() => {
-                            setChannelMenuId(null);
-                            setChannelModal({ mode: "delete", channel: ch });
-                          }}
-                          voicePress={voicePress}
-                  rowPress={hubMode ? longPress : null}
-                  rulesLocked={rulesLocked}
-                  onVoiceUserMenu={(user, channelId, event, isSelf) => {
-                            event?.preventDefault?.();
-                            event?.stopPropagation?.();
-                            setVoiceMenu({
-                              user,
-                              channelId,
-                              isSelf: Boolean(isSelf),
-                              ...contextMenuPoint(event),
-                            });
-                          }}
-                        />
-                      ))}
-                  </div>
-                );
-              }
-              return (
-                <ChannelRow
-                  key={node.id}
-                  channel={node}
-                  active={activeChannel?.id === node.id}
-                  canManage={canManageChannels}
-                  menuOpen={channelMenuId === node.id}
-                  draggable={channelListDraggable}
-                  dragHandleOnly={Boolean(isMobile && channelReorderMode)}
-                  dragReorderTitle={dragReorderTitle}
-                  dragging={dragChannelId === node.id}
-                  dragOver={dragOverChannelId === node.id}
-                  onDragStartChannel={() => setDragChannelId(node.id)}
-                  onDragOverChannel={() => setDragOverChannelId(node.id)}
-                  onDragEndChannel={() => {
-                    setDragChannelId(null);
-                    setDragOverChannelId(null);
-                  }}
-                  onDropChannel={() => reorderChannelDrop(node)}
-                  voiceState={voiceStates[node.id]}
-                  joinedHere={serverVoice?.activeChannelId === node.id}
-                  participantStreams={participantStreams}
-                  localStream={localVoiceStream}
-                  myUserId={myVoiceUserId}
-                  muted={node.type === "text" || node.type === "announcement" ? isChannelMuted(node.id) : false}
-                  unread={node.type === "text" || node.type === "announcement" ? channelUnread[node.id] || 0 : 0}
-                  muteTick={mutedChannelTick}
-                  canManageRoles={canManageRoles}
-                  voiceChannels={(activeServer?.channels || []).filter((c) => c.type === "voice" || c.type === "stage")}
-                  serverVoice={serverVoice}
-                  onToggleMute={() => handleToggleChannelMute(node.id)}
-                  onOpenAccess={() => {
-                    setChannelMenuId(null);
-                    setChannelAccess(node);
-                  }}
-                  onOpenMenu={() => setChannelMenuId((id) => (id === node.id ? null : node.id))}
-                  onOpenMenuAt={() => {
-                    setCatMenu(null);
-                    setChannelMenuId(node.id);
-                  }}
-                  onCloseMenu={() => setChannelMenuId(null)}
-                  onSelect={() => {
-                    onSelectChannel?.(node);
-                    if (isMobile) onMobileClose?.();
-                  }}
-                  onEdit={() => {
-                    setChannelMenuId(null);
-                    setChannelModal({ mode: "edit", channel: node });
-                  }}
-                  onDelete={() => {
-                    setChannelMenuId(null);
-                    setChannelModal({ mode: "delete", channel: node });
-                  }}
-                  voicePress={voicePress}
-                  rowPress={hubMode ? longPress : null}
-                  rulesLocked={rulesLocked}
-                  onVoiceUserMenu={(user, channelId, event, isSelf) => {
-                    event?.preventDefault?.();
-                    event?.stopPropagation?.();
-                    setVoiceMenu({
-                      user,
-                      channelId,
-                      isSelf: Boolean(isSelf),
-                      ...contextMenuPoint(event),
-                    });
-                  }}
-                />
-              );
-            }) : null}
-            {channelListReady && ghostVoiceChannel ? (
-              <div className="server-channel-ghost-wrap" key={`ghost-${ghostVoiceChannel.id}`}>
-                <p className="server-channel-ghost-label">{t("Connected (private channel)")}</p>
-                <ChannelRow
-                  channel={ghostVoiceChannel}
-                  active={false}
-                  canManage={false}
-                  menuOpen={false}
-                  voiceState={voiceStates[ghostVoiceChannel.id]}
-                  joinedHere
-                  participantStreams={participantStreams}
-                  localStream={localVoiceStream}
-                  myUserId={myVoiceUserId}
-                  muted={false}
-                  unread={0}
-                  muteTick={mutedChannelTick}
-                  canManageRoles={false}
-                  voiceChannels={(activeServer?.channels || []).filter(
-                    (c) => c.type === "voice" || c.type === "stage"
-                  )}
-                  serverVoice={serverVoice}
-                  draggable={false}
-                  onSelect={() => {}}
-                  voicePress={voicePress}
-                  rowPress={hubMode ? longPress : null}
-                  rulesLocked={rulesLocked}
-                  onVoiceUserMenu={(user, channelId, event, isSelf) => {
-                    event?.preventDefault?.();
-                    event?.stopPropagation?.();
-                    setVoiceMenu({
-                      user,
-                      channelId,
-                      isSelf: Boolean(isSelf),
-                      ...contextMenuPoint(event),
-                    });
-                  }}
-                />
-              </div>
-            ) : null}
-            {channelListReady && channelTree.length === 0 && !ghostVoiceChannel && (
-              <p className="server-empty-hint">{t("No channels yet.")}</p>
-            )}
-            {channelListReady && !activeChannel && !serverVoice?.activeChannelId ? (
-              <p className="server-step-hint">
-                <span className="server-step-hint-ic" aria-hidden="true"><Info size={14} weight="bold" /></span>
-                <span>{t("Open a text channel to chat, or join a voice channel to hang out.")}</span>
-              </p>
-            ) : null}
+            {renderChannelListBody(false)}
           </div>
             </GlassWrap>
           </GlassWrap>
@@ -1508,155 +2025,7 @@ export default function ServersSidebar({
         {hubMode ? null : renderLeaveDeleteConfirm()}
         {renderCategoryMenu()}
 
-        {hubMode ? renderHubHost() : (
-        <>
-        <AnimatePresence>
-          {channelModal?.mode === "create" && (
-            <ChannelFormModal
-              mode="create"
-              defaultType={channelModal.defaultType || "text"}
-              parentId={channelModal.parentId || null}
-              categories={categories}
-              onClose={() => setChannelModal(null)}
-              onSubmit={async (payload) => {
-                await onCreateChannel?.(payload);
-                setChannelModal(null);
-              }}
-            />
-          )}
-          {channelModal?.mode === "edit" && channelModal.channel && (
-            <ChannelFormModal
-              mode="edit"
-              channel={channelModal.channel}
-              categories={categories}
-              serverId={activeServer?.id || null}
-              onClose={() => setChannelModal(null)}
-              onSubmit={async (payload) => {
-                await onUpdateChannel?.(channelModal.channel.id, payload);
-                setChannelModal(null);
-              }}
-            />
-          )}
-          {channelModal?.mode === "delete" && channelModal.channel && (
-            <ConfirmDeleteChannelDialog
-              channel={channelModal.channel}
-              onCancel={() => setChannelModal(null)}
-              onConfirm={async () => {
-                await onDeleteChannel?.(channelModal.channel.id);
-                setChannelModal(null);
-              }}
-            />
-          )}
-          {showInvite && (
-            <ServerInviteModal
-              server={activeServer}
-              onClose={() => setShowInvite(false)}
-              onServerUpdated={(updated) => onServerUpdated?.(updated)}
-            />
-          )}
-          {showPublicPage && activeServer && (
-            <Suspense fallback={null}>
-              <PublicPageDesk
-                server={activeServer}
-                mode="window"
-                onClose={() => setShowPublicPage(false)}
-                navItems={publicPageNav(t, activeServer)}
-                onNavigate={(key) => {
-                  setShowPublicPage(false);
-                  if (key === "overview") setShowSettings(true);
-                  else if (key === "roles") setShowRoles(true);
-                  else if (key === "invites") setShowInvite(true);
-                  else if (key === "bans" || key === "audit") setShowModeration(key);
-                  else if (key === "rules") setDeskPage(resolveSettingsPage(activeServer, "rules", "desktop"));
-                  else if (key === "community") setShowCommunity(true);
-                }}
-              />
-            </Suspense>
-          )}
-          {deskPage && activeServer ? (
-            <ServerSettingsDesk
-              key={`desk-${activeServer.id}`}
-              server={activeServer}
-              page={deskPage}
-              onPage={setDeskPage}
-              stacked={Boolean(transfer || confirm)}
-              onClose={() => setDeskPage(null)}
-              onServerUpdated={(updated) => onServerUpdated?.(updated)}
-              onRolesChanged={(roles) => onRolesChanged?.(roles)}
-              onAction={runDeskAction}
-              onTransferred={afterTransfer}
-              onDeleteServer={async (server, confirmName, password) => {
-                await runLeaveOrDelete("delete", server, confirmName, password);
-                setShowSettings(false);
-                setDeskPage(null);
-              }}
-            />
-          ) : null}
-          {needsRulesAccept && (rulesPrompt || rulesDismissedFor !== activeServer?.id) && (
-            <RulesCard
-              key={`rsc-${activeServer?.id}`}
-              server={activeServer}
-              view="gate"
-              onClose={() => {
-                // "Şimdilik sadece oku": read on, the composer shows the lock bar.
-                setRulesPrompt(false);
-                setRulesDismissedFor(activeServer?.id || null);
-              }}
-              onAccepted={(updated) => {
-                setRulesPrompt(false);
-                onServerUpdated?.(updated);
-              }}
-              onRulesChanged={(fields) => onServerUpdated?.({ ...activeServer, ...fields })}
-            />
-          )}
-          {channelAccess && (
-            <ChannelPermissionsModal
-              server={activeServer}
-              channel={channelAccess}
-              onClose={() => setChannelAccess(null)}
-            />
-          )}
-        </AnimatePresence>
-
-        {voiceMenu && (
-          <VoiceMemberContextMenu
-            menu={voiceMenu}
-            canMove={voiceMenuCan("MOVE_MEMBERS", canMoveMembers)}
-            canMute={voiceMenuCan("MUTE_MEMBERS", canMuteMembers)}
-            canDeafen={voiceMenuCan("DEAFEN_MEMBERS", canDeafenMembers)}
-            voiceChannels={(activeServer?.channels || []).filter((c) => c.type === "voice" || c.type === "stage")}
-            serverId={activeServer?.id}
-            serverVoice={serverVoice}
-            voiceVolume={participantVolumePercent(
-              serverVoice?.participantVolumes?.[String(voiceMenu.user?.id)],
-              voiceMenu.user?.id
-            )}
-            onVoiceVolume={(value) => serverVoice?.setParticipantVolume?.(voiceMenu.user?.id, value / 100)}
-            onToggleVoiceMute={() => serverVoice?.toggleParticipantMute?.(voiceMenu.user?.id)}
-            showScreenVolume={Boolean(voiceMenu.user?.isScreenSharing || voiceMenu.user?.screenStream)}
-            screenVolume={serverVoice?.screenVolumes?.[String(voiceMenu.user?.id)] ?? 100}
-            onScreenVolume={(value) => serverVoice?.setScreenShareVolume?.(voiceMenu.user?.id, value)}
-            onViewProfile={() => {
-              const user = voiceMenu.user;
-              if (!user?.id) return;
-              window.dispatchEvent(new CustomEvent("descall:open-profile", { detail: { user } }));
-              setVoiceMenu(null);
-            }}
-            onCopyId={() => {
-              const id = voiceMenu.user?.id;
-              if (id == null) return;
-              copyText(String(id)).then((ok) => (ok ? toast(t("Copied"), "success") : toast(t("Could not copy to clipboard"), "error")));
-              setVoiceMenu(null);
-            }}
-            onClose={() => setVoiceMenu(null)}
-          />
-        )}
-        {/* Rules for reading (server menu "Kurallar", iPhone hub row): every member, any time. */}
-        {rulesReadServer && !rulesLockedFor(rulesReadServer) && (
-          <RulesCard server={rulesReadServer} mode={hubMode === "phone" ? "sheet" : "card"} view="read" onClose={() => setRulesRead(false)} />
-        )}
-        </>
-        )}
+        {hubMode ? renderHubHost() : renderOpenServerOverlays()}
 
       </aside>
       </MotionConfig>
@@ -1850,48 +2219,7 @@ export default function ServersSidebar({
       {hubMode ? null : renderLeaveDeleteConfirm()}
 
       {hubMode ? renderHubHost() : null}
-      <AnimatePresence>
-        {!hubMode && showCreate && (
-          <CreateServerModal
-            canCreate={canCreate}
-            maxOwned={maxOwned}
-            onClose={() => setShowCreate(false)}
-            onCreate={async (payload) => {
-              await onCreateServer?.(payload);
-              setShowCreate(false);
-            }}
-          />
-        )}
-        {!hubMode && showJoin && (
-          <JoinServerModal
-            onClose={() => setShowJoin(false)}
-            onJoined={(server) => {
-              onJoinServer?.(server);
-              setShowJoin(false);
-            }}
-          />
-        )}
-        {showDiscover && (
-          <Suspense key="discover" fallback={null}>
-            <DirectoryDiscoverModal
-              myServers={servers}
-              onListServer={
-                canListActiveServer
-                  ? () => {
-                      setShowDiscover(false);
-                      setShowCommunity(true);
-                    }
-                  : undefined
-              }
-              onClose={() => setShowDiscover(false)}
-              onJoined={(server) => {
-                onJoinServer?.(server);
-                setShowDiscover(false);
-              }}
-            />
-          </Suspense>
-        )}
-      </AnimatePresence>
+      {renderListModals()}
     </aside>
     </MotionConfig>
   );
@@ -1936,7 +2264,7 @@ function resolveMemberVoiceStream(member, { joinedHere, myUserId, localStream, p
 /* Faces shown on a voice channel row before "+N" (draft C). */
 const VOICE_STACK_MAX = 4;
 
-function ServerVoiceUserRow({ member, stream = null, size = 24, linkQuality = "", onContextMenu, pressProps = null, isStage = false }) {
+function ServerVoiceUserRow({ member, stream = null, size = 24, linkQuality = "", onContextMenu, pressProps = null, isStage = false, desk = false }) {
   const t = useT();
   const [rowEl, setRowEl] = useState(null);
   const name = resolveDisplayName(member) || member?.username || "User";
@@ -1951,6 +2279,55 @@ function ServerVoiceUserRow({ member, stream = null, size = 24, linkQuality = ""
   const speaking = memberMuted ? false : heldSpeaking;
   const isPrioritySpeaker = Boolean(speaking && member?.canPrioritySpeaker);
   const qualityKey = networkQualityTooltipKey(linkQuality);
+  if (desk) {
+    // New desktop navigation (draft A): 28 px row, 22 px face with a steady green ring while
+    // speaking, the name, state icons, a red "CANLI" while sharing the screen.
+    return (
+      <li
+        ref={setRowEl}
+        className={`dnav-vu${memberMuted ? " is-muted" : ""}${memberDeafened ? " is-deafened" : ""}${speaking ? " is-speaking" : ""}${onContextMenu ? " has-more" : ""}`}
+        title={qualityKey ? t(qualityKey) : (member?.username || name)}
+        onContextMenu={onContextMenu}
+        onClick={(e) => {
+          if (e.detail >= 2) onContextMenu?.(e);
+        }}
+        {...(pressProps || {})}
+      >
+        <span className="dnav-vu-av">
+          <Avatar name={name} size={size} user={member} animate="speaking" isSpeaking={speaking} className="dnav-vu-avatar" />
+        </span>
+        <span className="dnav-vu-nm">{name}</span>
+        {isStage && member?.stageRole === "speaker" ? <span className="dnav-tag">{t("Speaker")}</span> : null}
+        {isStage && member?.requestedToSpeak ? <span className="dnav-tag">{t("Requested")}</span> : null}
+        {isPrioritySpeaker ? <span className="dnav-tag" title={t("Priority speaker")}>{t("Priority")}</span> : null}
+        {member?.cameraOn ? <Video size={13} className="dnav-vu-ic" aria-label={t("svoice.cameraOn")} /> : null}
+        {memberDeafened ? (
+          <HeadphoneOff size={13} className="dnav-vu-ic is-off" aria-label={t("Deafened")} />
+        ) : memberMuted ? (
+          <MicOff size={13} className="dnav-vu-ic is-off" aria-label={t("Muted")} />
+        ) : null}
+        {member?.isScreenSharing ? (
+          <span className="dnav-live" role="img" title={t("svoice.sharingScreen")} aria-label={t("svoice.sharingScreen")}>
+            {t("Live")}
+          </span>
+        ) : null}
+        {onContextMenu ? (
+          <button
+            type="button"
+            className="dnav-vu-more"
+            title={t("More options")}
+            aria-label={`${t("More options")}: ${name}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              onContextMenu(e);
+            }}
+          >
+            <MoreHorizontal size={14} />
+          </button>
+        ) : null}
+      </li>
+    );
+  }
   return (
     <li
       ref={setRowEl}
@@ -2067,6 +2444,8 @@ function ChannelRow({
   voicePress = null,
   rowPress = null,
   rulesLocked = false,
+  desk = false,
+  mentions = 0,
 }) {
   const t = useT();
   const menuBtnRef = useRef(null);
@@ -2160,9 +2539,53 @@ function ChannelRow({
       document.removeEventListener("touchstart", onDoc, { passive: true });
     };
   }, [menuOpen, onCloseMenu]);
-  return (
+  const menuPortal = menuOpen && typeof document !== "undefined"
+    ? createPortal(
+        <div
+          ref={menuRef}
+          className="server-channel-menu is-ported"
+          style={{
+            top: menuPos.top,
+            left: menuPos.left,
+            maxHeight: menuPos.maxHeight,
+            overflowY: menuPos.maxHeight ? "auto" : undefined,
+            visibility: menuPos.ready ? "visible" : "hidden",
+          }}
+          role="menu"
+          onContextMenu={(e) => e.preventDefault()}
+        >
+          {canMute && (
+            <button type="button" className="server-dropdown-item" onClick={onToggleMute}>
+              {muted ? <Bell size={14} /> : <BellOff size={14} />}
+              {muted ? t("Unmute channel") : t("Mute channel")}
+            </button>
+          )}
+          {canAccess && (
+            <button type="button" className="server-dropdown-item" onClick={onOpenAccess}>
+              <Lock size={14} />
+              {t("Channel access")}
+            </button>
+          )}
+          {canManage && (
+            <>
+              <button type="button" className="server-dropdown-item" onClick={onEdit}>
+                <Pencil size={14} />
+                {t("Edit channel")}
+              </button>
+              <button type="button" className="server-dropdown-item danger" onClick={onDelete}>
+                <Trash2 size={14} />
+                {t("Delete channel")}
+              </button>
+            </>
+          )}
+        </div>,
+        document.body
+      )
+    : null;
+  // The row's own drop / drag / context-menu / long-press wiring, shared by both looks.
+  const renderRowShell = (className, children) => (
     <div
-      className={`server-channel-row-wrap ${active ? "active" : ""} ${joinedHere ? "is-joined-voice" : ""} ${muted ? "is-muted-channel" : ""} ${unreadCount > 0 ? "has-unread" : ""} ${dragging ? "is-dragging" : ""} ${dragOver ? "is-drag-over" : ""}`}
+      className={className}
       draggable={rowDraggable}
       title={rowDraggable ? dragReorderTitle : undefined}
       {...(rowPress && showMenu
@@ -2204,6 +2627,121 @@ function ChannelRow({
       }}
       onDragEnd={() => onDragEndChannel?.()}
     >
+      {children}
+    </div>
+  );
+
+  if (desk) {
+    // New desktop navigation (draft A): 34 px rows, the unread pill at the panel edge, a red
+    // mention badge, the member count on voice rows, the members listed under the channel.
+    const showUnread = unreadCount > 0 && !active && !muted;
+    const mentionCount = Number(mentions) || 0;
+    return renderRowShell(
+      `dnav-chw${active ? " is-active" : ""}${joinedHere ? " is-joined" : ""}${muted ? " is-muted" : ""}${showUnread ? " is-unread" : ""}${dragging ? " is-dragging" : ""}${dragOver ? " is-drag-over" : ""}${menuOpen ? " is-menu-open" : ""}`,
+      <>
+        <button
+          type="button"
+          className={`dnav-chr${active ? " is-act" : ""}${showUnread ? " is-unread" : ""}${muted ? " is-mut" : ""}${showMenu ? " has-actions" : ""}`}
+          title={channelDisplayName(channel)}
+          aria-current={active ? "page" : undefined}
+          onClick={(e) => {
+            if (rulesLocked && isVoiceLike) {
+              setRulesHint((v) => !v);
+              return;
+            }
+            onSelect?.(e);
+          }}
+          data-channel-id={channel.id}
+          aria-describedby={rulesLocked && isVoiceLike ? `rsc-lock-${channel.id}` : undefined}
+        >
+          <Icon size={18} aria-hidden="true" />
+          <span className="dnav-nm">{channelDisplayName(channel)}</span>
+          <span className="a11y-sr">
+            {`, ${t(channel.type === "voice" ? "Voice channel" : channel.type === "stage" ? "Stage channel" : "Text channel")}`}
+            {muted ? `, ${t("Muted")}` : ""}
+            {mentionCount > 0 ? `, ${t("dnr.mentions", { n: mentionCount })}` : showUnread ? `, ${t("dnr.unread")}` : ""}
+            {isVoiceLike && voiceMembers.length > 0 ? `, ${t("a11y.servers.inVoice", { count: voiceMembers.length })}` : ""}
+          </span>
+          {channel.nsfw ? <span className="dnav-tag" title={t("NSFW")}>{t("svh.badgeNsfw")}</span> : null}
+          {isVoiceLike ? <ServerEventChannelTag channelId={channel.id} /> : null}
+          {muted ? <BellOff size={14} className="dnav-mut-ic" aria-hidden /> : null}
+          {mentionCount > 0 && !muted ? <span className="dnav-cbdg" aria-hidden="true">{badgeText(mentionCount)}</span> : null}
+          {isVoiceLike && voiceMembers.length > 0 ? <span className="dnav-cnt" aria-hidden="true">{voiceMembers.length}</span> : null}
+          {rulesLocked && isVoiceLike ? (
+            <span className="rsc-row-lock" id={`rsc-lock-${channel.id}`} title={t("rsc.lock.voiceLabel")}>
+              <Lock size={13} aria-hidden="true" />
+              <span className="a11y-sr">{t("rsc.lock.voiceLabel")}</span>
+            </span>
+          ) : null}
+        </button>
+        {showMenu ? (
+          <div className="dnav-chr-actions">
+            <button
+              ref={menuBtnRef}
+              type="button"
+              className="dnav-mini-btn"
+              title={t("Channel settings")}
+              aria-label={`${t("Channel settings")}: ${channelDisplayName(channel)}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                setCursorPoint(null);
+                onOpenMenu?.();
+              }}
+            >
+              <MoreHorizontal size={16} />
+            </button>
+            {menuPortal}
+          </div>
+        ) : null}
+        {isVoiceLike && voiceMembers.length > 0 ? (
+          <ul className="dnav-vus" aria-label={t("In this channel")}>
+            {voiceList.shown.map((m) => (
+              <ServerVoiceUserRow
+                key={m.id}
+                desk
+                member={m}
+                size={22}
+                isStage={channel.type === "stage"}
+                stream={resolveMemberVoiceStream(m, { joinedHere, myUserId, localStream, participantStreams })}
+                linkQuality={joinedHere ? serverVoice?.linkQualityByUser?.[String(m.id)] || "" : ""}
+                pressProps={voicePress ? voicePress(m, channel.id) : null}
+                onContextMenu={(e) =>
+                  onVoiceUserMenu?.(m, channel.id, e, myUserId != null && String(m.id) === String(myUserId))
+                }
+              />
+            ))}
+            {voiceList.hiddenCount > 0 || (voiceListExpanded && voiceMembers.length > VOICE_LIST_COLLAPSED) ? (
+              <li className="dnav-vu-more-row">
+                <button
+                  type="button"
+                  className="dnav-vu-more-toggle"
+                  aria-expanded={voiceListExpanded}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setVoiceListExpanded((open) => !open);
+                  }}
+                >
+                  {voiceListExpanded ? t("Show less") : `${t("More")} (+${voiceList.hiddenCount})`}
+                </button>
+              </li>
+            ) : null}
+          </ul>
+        ) : null}
+      {rulesLocked && isVoiceLike && rulesHint ? (
+        <VoiceLockHint
+          onOpen={() => {
+            setRulesHint(false);
+            requestRulesCard({ reason: "voice" });
+          }}
+        />
+      ) : null}
+      </>
+    );
+  }
+
+  return renderRowShell(
+    `server-channel-row-wrap ${active ? "active" : ""} ${joinedHere ? "is-joined-voice" : ""} ${muted ? "is-muted-channel" : ""} ${unreadCount > 0 ? "has-unread" : ""} ${dragging ? "is-dragging" : ""} ${dragOver ? "is-drag-over" : ""}`,
+    <>
       {dragHandleOnly && draggable ? (
         <button
           type="button"
@@ -2298,49 +2836,7 @@ function ChannelRow({
           >
             <MoreHorizontal size={14} />
           </button>
-          {menuOpen && typeof document !== "undefined"
-            ? createPortal(
-                <div
-                  ref={menuRef}
-                  className="server-channel-menu is-ported"
-                  style={{
-                    top: menuPos.top,
-                    left: menuPos.left,
-                    maxHeight: menuPos.maxHeight,
-                    overflowY: menuPos.maxHeight ? "auto" : undefined,
-                    visibility: menuPos.ready ? "visible" : "hidden",
-                  }}
-                  role="menu"
-                  onContextMenu={(e) => e.preventDefault()}
-                >
-                  {canMute && (
-                    <button type="button" className="server-dropdown-item" onClick={onToggleMute}>
-                      {muted ? <Bell size={14} /> : <BellOff size={14} />}
-                      {muted ? t("Unmute channel") : t("Mute channel")}
-                    </button>
-                  )}
-                  {canAccess && (
-                    <button type="button" className="server-dropdown-item" onClick={onOpenAccess}>
-                      <Lock size={14} />
-                      {t("Channel access")}
-                    </button>
-                  )}
-                  {canManage && (
-                    <>
-                      <button type="button" className="server-dropdown-item" onClick={onEdit}>
-                        <Pencil size={14} />
-                        {t("Edit channel")}
-                      </button>
-                      <button type="button" className="server-dropdown-item danger" onClick={onDelete}>
-                        <Trash2 size={14} />
-                        {t("Delete channel")}
-                      </button>
-                    </>
-                  )}
-                </div>,
-                document.body
-              )
-            : null}
+          {menuPortal}
         </div>
       )}
       {isVoiceLike && voiceMembers.length > 0 && (
@@ -2398,7 +2894,7 @@ function ChannelRow({
           }}
         />
       ) : null}
-    </div>
+    </>
   );
 }
 

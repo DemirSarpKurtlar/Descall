@@ -184,6 +184,14 @@ jobs:
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/server-menu-v2
         run: node e2e/serverMenuV2.e2e.cjs --dist=dist-e2e
+      - name: Desktop nav draft A e2e (rail, home column, friends page + user panel; desktop dark + light, app, touch, switch off)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+        run: |
+          node e2e/deskNavRail.e2e.cjs --dist=dist-e2e --out=${{ runner.temp }}/e2e-msg-shots/desknav-rail
+          node e2e/deskNavHome.e2e.cjs --dist=dist-e2e
+          node e2e/deskNavMain.e2e.cjs --dist=dist-e2e --out=${{ runner.temp }}/e2e-msg-shots/desknav-main
       - name: Server events e2e (draft A entry row + live card, list, detail, 3-step create, reminder card; desktop dark + light, iPhone)
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
@@ -362,6 +370,12 @@ jobs:
           DESCALL_E2E_DIST: dist-tauri-e2e
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/tauri-e2e-shots/screens
         run: node e2e/tauriScreens.e2e.cjs
+      - name: Desktop nav draft A (Tauri switch, every check, compare with the draft; iPhone unchanged, iPad)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_STRICT: '1'
+        run: node e2e/deskNav/run.cjs --dist=dist-tauri-e2e --out=${{ runner.temp }}/tauri-e2e-shots/desknav
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v4

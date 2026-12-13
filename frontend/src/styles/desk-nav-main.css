@@ -1,0 +1,497 @@
+/* Arkadaşlar page of the new desktop navigation, draft A (components/layout/desknav/
+   DeskFriendsPage.jsx, docs/design/desktop-nav/draft-a.*). Only rendered under
+   .app-root.desknav (glass desktop), so the glass tokens are always there.
+   Visual language of the draft's main area: .m-top 60 px header, .m-pill, .btn.gho /
+   .btn.pri, .card radius 18 with hairlines, 13.5 px names, 12 px t3 subtitles.
+   Hover washes only on hover-capable pointers (tablets later: no sticky hover after a
+   tap), 44 px targets on coarse pointers, nothing animates at rest. */
+
+.dnav-page {
+  --dnav-t1: var(--gd-t1, rgba(255, 255, 255, 0.96));
+  --dnav-t2: var(--gd-t2, rgba(236, 239, 255, 0.8));
+  --dnav-t3: var(--gd-t3, rgba(236, 239, 255, 0.62));
+  --dnav-hair: color-mix(in srgb, var(--g-t1, #fff) 13%, transparent);
+  --dnav-hair2: color-mix(in srgb, var(--g-t1, #fff) 8%, transparent);
+  --dnav-chip: color-mix(in srgb, var(--g-t1, #fff) 8%, transparent);
+  --dnav-hover: color-mix(in srgb, var(--g-t1, #fff) 5%, transparent);
+  --dnav-active: color-mix(in srgb, var(--g-t1, #fff) 10%, transparent);
+  --dnav-card: rgba(255, 255, 255, 0.055);
+  --dnav-field: rgba(0, 0, 0, 0.24);
+  --dnav-ring: #1d1f2c;
+  --dnav-ok: #3bd671;
+  --dnav-idle: #f5b841;
+  --dnav-dnd: #f2545b;
+  --dnav-off: #7c8196;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  color: var(--dnav-t1);
+  font-size: var(--fs-15);
+  line-height: 1.35;
+}
+html[data-theme="light"] .dnav-page {
+  --dnav-hair: rgba(0, 0, 0, 0.1);
+  --dnav-hair2: rgba(0, 0, 0, 0.06);
+  --dnav-chip: rgba(20, 30, 70, 0.06);
+  --dnav-hover: rgba(20, 30, 70, 0.045);
+  --dnav-active: rgba(var(--g-brand-rgb, 58, 102, 238), 0.11);
+  --dnav-card: rgba(255, 255, 255, 0.62);
+  --dnav-field: rgba(255, 255, 255, 0.7);
+  --dnav-ring: #fff;
+  --dnav-off: #9aa0b2;
+}
+.dnav-page button {
+  font: inherit;
+  color: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+.dnav-page button:focus-visible,
+.dnav-page input:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--gd-brand, #587af6) 80%, white);
+  outline-offset: 2px;
+}
+
+/* ── Header (.m-top) ───────────────────────────── */
+.dnav-top {
+  height: 60px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 0 16px 0 18px;
+}
+.dnav-pill {
+  height: 36px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: var(--dnav-chip);
+  box-shadow: inset 0 0 0 0.5px var(--dnav-hair);
+  font-weight: 650;
+}
+.dnav-pill h1 {
+  margin: 0;
+  font: inherit;
+  font-size: var(--fs-15);
+  letter-spacing: -0.01em;
+}
+.dnav-seg {
+  height: 36px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--dnav-chip);
+  box-shadow: inset 0 0 0 0.5px var(--dnav-hair2);
+}
+.dnav-seg-btn {
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--dnav-t2) !important;
+  font-size: var(--fs-13) !important;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+.dnav-seg-btn.is-on {
+  background: var(--dnav-active);
+  color: var(--dnav-t1) !important;
+  box-shadow: inset 0 0 0 0.5px var(--dnav-hair2);
+}
+.dnav-page .dnav-bdg {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: #f2545b;
+  color: #fff;
+  font-size: var(--fs-11);
+  font-weight: 700;
+  line-height: 1;
+  display: inline-grid;
+  place-items: center;
+  font-variant-numeric: tabular-nums;
+}
+.dnav-grow { flex: 1; min-width: 0; }
+.dnav-page .dnav-find {
+  flex: 0 1 240px;
+  min-width: 120px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  border-radius: 11px;
+  background: var(--dnav-field);
+  box-shadow: inset 0 0 0 0.5px var(--dnav-hair);
+  color: var(--dnav-t3);
+}
+.dnav-page .dnav-find input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--dnav-t1);
+  font: inherit;
+  font-size: var(--fs-13);
+}
+.dnav-page .dnav-find input::placeholder { color: var(--dnav-t3); }
+.dnav-page .dnav-find input::-webkit-search-cancel-button { display: none; }
+.dnav-page .dnav-find:focus-within { box-shadow: inset 0 0 0 1px rgba(var(--g-brand-rgb, 88, 122, 246), 0.6); }
+.dnav-page .dnav-find input:focus-visible { outline: none; }
+
+/* ── Buttons (.btn / .ibtn) ────────────────────── */
+.dnav-btn {
+  height: 34px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 11px;
+  font-size: var(--fs-13) !important;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.14s ease, filter 0.14s ease, transform 0.12s ease;
+}
+.dnav-btn.gho {
+  background: var(--dnav-chip);
+  color: var(--dnav-t1) !important;
+  box-shadow: inset 0 0 0 0.5px var(--dnav-hair);
+}
+.dnav-btn.pri {
+  background: linear-gradient(180deg, var(--g-cta-top, rgba(120, 150, 255, 0.97)), var(--g-cta-bot, rgba(80, 112, 240, 0.97)));
+  color: #fff !important;
+  box-shadow: 0 6px 16px -6px rgba(var(--g-brand-rgb, 88, 122, 246), 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+.dnav-btn.sm {
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 10px;
+  font-size: var(--fs-13) !important;
+}
+.dnav-page .dnav-ibtn {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--dnav-t2) !important;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease, transform 0.12s ease;
+}
+.dnav-page .dnav-ibtn.is-on {
+  background: var(--dnav-active);
+  color: var(--dnav-t1) !important;
+}
+.dnav-btn:active,
+.dnav-page .dnav-ibtn:active,
+.dnav-seg-btn:active {
+  transform: scale(0.96);
+  transition-duration: 0s;
+}
+@media (hover: hover) {
+  .dnav-seg-btn:not(.is-on):hover { background: var(--dnav-hover); color: var(--dnav-t1) !important; }
+  .dnav-btn.gho:hover { background: color-mix(in srgb, var(--g-t1, #fff) 12%, transparent); }
+  .dnav-btn.pri:hover { filter: brightness(1.06); }
+  .dnav-page .dnav-ibtn:hover { background: var(--dnav-hover); color: var(--dnav-t1) !important; }
+}
+
+/* ── Body ──────────────────────────────────────── */
+.dnav-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.dnav-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px 18px 18px;
+  container-type: inline-size;
+  container-name: dnavbody;
+}
+/* Etkinlik / Aramalar: the existing views fill the body; the pill + tabs above already
+   name the page, so Aramalar's own big title stays out. */
+.dnav-body > .activity-view,
+.dnav-body > .calls-view {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+.dnav-page .calls-view > .calls-hero { display: none; }
+
+.dnav-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 316px;
+  gap: 14px;
+  align-items: start;
+}
+.dnav-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+@container dnavbody (max-width: 760px) {
+  .dnav-cols { grid-template-columns: minmax(0, 1fr); }
+  .dnav-side { order: 2; }
+}
+
+.dnav-card {
+  position: relative;
+  padding: 14px 18px;
+  border-radius: 18px;
+  background: var(--dnav-card);
+  box-shadow: inset 0 0 0 0.5px var(--dnav-hair2), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+html[data-theme="light"] .dnav-card {
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.07), 0 6px 18px -10px rgba(20, 30, 60, 0.18);
+}
+.dnav-card-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 2px 0 4px;
+}
+.dnav-card-h.is-next { margin-top: 14px; }
+.dnav-page .dnav-sec {
+  margin: 0;
+  font-size: var(--fs-11);
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--dnav-t3);
+}
+
+/* Rows (.pp): hairline between rows, the hover wash reaches 10 px past the text. */
+.dnav-page .dnav-rows { display: flex; flex-direction: column; }
+.dnav-page .dnav-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin: 0 -10px;
+  padding: 0 10px 0 0;
+  border-radius: 12px;
+  -webkit-touch-callout: none;
+}
+.dnav-page .dnav-row + .dnav-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 10px;
+  right: 10px;
+  height: 0.5px;
+  background: var(--dnav-hair2);
+  pointer-events: none;
+}
+.dnav-row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 0 9px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.dnav-row-main.is-static { cursor: default; }
+.dnav-row-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.dnav-row-nm {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.dnav-row-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--fs-13);
+  font-weight: 620;
+  color: var(--dnav-t1);
+}
+.dnav-row-sub {
+  margin-top: 1px;
+  font-size: var(--fs-12);
+  color: var(--dnav-t3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dnav-page .dnav-row.is-offline .dnav-av { opacity: 0.62; }
+.dnav-page .dnav-row.is-offline .dnav-row-name { color: var(--dnav-t2); }
+.dnav-row-act {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.dnav-page .dnav-row-act .dnav-ibtn {
+  width: 34px;
+  height: 34px;
+  background: var(--dnav-chip);
+  box-shadow: inset 0 0 0 0.5px var(--dnav-hair2);
+}
+@media (hover: hover) {
+  .dnav-page .dnav-row:hover { background: var(--dnav-hover); }
+  .dnav-page .dnav-row:hover::before,
+  .dnav-page .dnav-row:hover + .dnav-row::before { opacity: 0; }
+  .dnav-page .dnav-row-act .dnav-ibtn:hover { background: color-mix(in srgb, var(--g-t1, #fff) 12%, transparent); }
+}
+
+/* Avatar + presence dot (.av .st): ring in the card colour. */
+.dnav-page .dnav-av {
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+}
+.dnav-page .dnav-av .ui-avatar { margin: 0; }
+.dnav-dot {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2.5px var(--dnav-ring);
+  background: var(--dnav-off);
+  z-index: 2;
+}
+.dnav-dot.status-online { background: var(--dnav-ok); }
+.dnav-dot.status-idle { background: var(--dnav-idle); }
+.dnav-dot.status-dnd { background: var(--dnav-dnd); }
+.dnav-dot.status-dnd::after {
+  content: "";
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  top: 44%;
+  height: 12%;
+  border-radius: 2px;
+  background: var(--dnav-ring);
+}
+.dnav-dot.status-idle::after {
+  content: "";
+  position: absolute;
+  left: -8%;
+  top: -8%;
+  width: 62%;
+  height: 62%;
+  border-radius: 50%;
+  background: var(--dnav-ring);
+}
+
+.dnav-none {
+  margin: 10px 0 4px;
+  font-size: var(--fs-13);
+  color: var(--dnav-t3);
+}
+
+/* Empty state */
+.dnav-page .dnav-empty {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px;
+}
+.dnav-empty-ic,
+.dnav-quick-ic {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: linear-gradient(180deg, var(--g-cta-top, rgba(120, 150, 255, 0.95)), var(--g-cta-bot, rgba(80, 112, 240, 0.95)));
+  color: #fff;
+}
+.dnav-empty-tx { flex: 1; min-width: 0; }
+.dnav-empty-tx b,
+.dnav-quick-tx b { display: block; font-size: var(--fs-15); font-weight: 650; letter-spacing: -0.01em; }
+.dnav-empty-tx small,
+.dnav-quick-tx small { display: block; margin-top: 2px; font-size: var(--fs-13); color: var(--dnav-t3); }
+
+/* Side column: invite board + quick add */
+.dnav-invite { padding: 6px; }
+.dnav-invite > * { margin: 0; }
+.dnav-quick { display: flex; flex-direction: column; gap: 12px; }
+.dnav-quick-h { display: flex; align-items: center; gap: 12px; }
+.dnav-quick-ic { width: 40px; height: 40px; border-radius: 12px; }
+.dnav-quick-tx { min-width: 0; }
+.dnav-quick-act { display: flex; flex-wrap: wrap; gap: 8px; }
+.dnav-quick-act .dnav-btn { flex: 1 1 auto; }
+
+/* Row menu header */
+.dnav-menu-h {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.dnav-menu-h > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.dnav-menu-h b { font-size: var(--fs-13); font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dnav-menu-h small { font-size: var(--fs-12); opacity: 0.7; }
+
+/* Touch screens (tablets later): 44 px targets. */
+@media (pointer: coarse) {
+  .dnav-page .dnav-ibtn,
+  .dnav-page .dnav-row-act .dnav-ibtn { width: 44px; height: 44px; border-radius: 12px; }
+  .dnav-btn,
+  .dnav-btn.sm { min-height: 44px; }
+  .dnav-seg { height: 48px; padding: 2px; }
+  .dnav-seg-btn { height: 44px; padding: 0 14px; }
+  .dnav-top { height: 68px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dnav-page *,
+  .dnav-page *::before { transition: none !important; }
+  .dnav-btn:active,
+  .dnav-page .dnav-ibtn:active,
+  .dnav-seg-btn:active { transform: none; }
+}
+/* Reduce Transparency / lite: the cards sit on an opaque panel; keep them opaque too. */
+html.a11y-solid .dnav-card,
+html.gd-lite .dnav-card {
+  background: color-mix(in srgb, var(--g-solid, #1b1c24) 94%, var(--g-t1, #fff) 6%);
+}
+html[data-theme="light"].a11y-solid .dnav-card,
+html[data-theme="light"].gd-lite .dnav-card { background: #fff; }
+@media (prefers-reduced-transparency: reduce) {
+  .dnav-card { background: color-mix(in srgb, var(--g-solid, #1b1c24) 94%, var(--g-t1, #fff) 6%); }
+  html[data-theme="light"] .dnav-card { background: #fff; }
+}

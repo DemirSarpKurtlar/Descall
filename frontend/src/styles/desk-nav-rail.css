@@ -1,0 +1,415 @@
+/* Server rail of the new desktop navigation (owner pick draft A,
+   docs/design/desktop-nav/draft-a.html: .rail, .ri, .tile, .home, .rdiv, .fold, .rbtn, .bdg).
+   components/layout/desknav/DeskServerRail.jsx. Only drawn while the switch is on
+   (lib/deskNav.js); nothing here touches the old NavigationRail.
+   Sizes are the draft's: 72 px column, 48 px tiles radius 16 (active 14 + 2 px brand ring),
+   4 px left pill (8 px unread, 36 px active), red badge bottom right with a ring in the
+   panel colour, 8 px between items. Hover styles only for a real hover pointer, so a tap
+   on a tablet never leaves a hover state behind. */
+
+.dnav-rail {
+  --dnav-t1: var(--gd-t1, rgba(255, 255, 255, 0.96));
+  --dnav-t2: var(--gd-t2, rgba(236, 239, 255, 0.8));
+  --dnav-hair: color-mix(in srgb, var(--g-t1, #fff) 13%, transparent);
+  --dnav-hair2: color-mix(in srgb, var(--g-t1, #fff) 8%, transparent);
+  --dnav-chip: color-mix(in srgb, var(--g-t1, #fff) 8%, transparent);
+  --dnav-chip-hover: color-mix(in srgb, var(--g-t1, #fff) 13%, transparent);
+  --dnav-brand: var(--gd-brand, #587af6);
+  --dnav-brand-hi: var(--gd-brand-hi, #a9bbff);
+  --dnav-ok-t: #7ee8a6;
+  --dnav-plus: #c7b5ff;
+  --dnav-danger: #f2545b;
+  --dnav-ring: #232537;
+  --dnav-fold-bg: color-mix(in srgb, var(--dnav-brand) 16%, transparent);
+  --dnav-fold-edge: color-mix(in srgb, var(--dnav-brand) 35%, transparent);
+
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-height: 0;
+  height: 100%;
+  width: 72px;
+  padding: 12px 0 10px;
+  border-radius: 22px;
+  overflow: hidden;
+  background: var(--gd-glass-fill);
+  -webkit-backdrop-filter: blur(var(--gd-blur-panel, 40px)) saturate(var(--gd-saturate, 190%));
+  backdrop-filter: blur(var(--gd-blur-panel, 40px)) saturate(var(--gd-saturate, 190%));
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  color: var(--dnav-t1);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+html[data-theme="light"] .dnav-rail {
+  --dnav-ok-t: #14844a;
+  --dnav-plus: #7a5be0;
+  --dnav-ring: #fff;
+  box-shadow: 0 12px 32px rgba(20, 30, 60, 0.13), 0 2px 6px rgba(20, 30, 60, 0.08), inset 0 0 0 0.5px rgba(0, 0, 0, 0.06);
+}
+
+/* Rim highlight like the other glass panels (glass-desktop/shell.css). */
+.dnav-rail::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  z-index: 3;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.1) 18%, rgba(255, 255, 255, 0.03) 50%, rgba(255, 255, 255, 0.06) 82%, rgba(255, 255, 255, 0.18) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+html[data-theme="light"] .dnav-rail::after {
+  content: none;
+}
+
+.dnav-rail-top,
+.dnav-rail-scroll,
+.dnav-rail-bot {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.dnav-rail-top {
+  flex: none;
+}
+
+.dnav-rail-top .dnav-rdiv {
+  margin: 2px auto 8px;
+}
+
+/* Only the servers scroll: home and the bottom buttons stay pinned. No visible scrollbar,
+   a soft fade at the edges, finger scroll on touch screens. */
+.dnav-rail-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+  padding: 4px 0 6px;
+  margin: -4px 0 0;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 8px, #000 calc(100% - 12px), transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 8px, #000 calc(100% - 12px), transparent 100%);
+}
+.dnav-rail-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.dnav-rail-bot {
+  flex: none;
+  padding-top: 8px;
+}
+
+/* One rail slot: 72 px wide, the tile centred, the pill on the panel's left edge. */
+.dnav-ri {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  touch-action: pan-y;
+}
+
+.dnav-ri::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 4px;
+  height: 0;
+  border-radius: 0 4px 4px 0;
+  background: var(--dnav-t1);
+  transform: translateY(-50%);
+  transition: height 0.18s ease;
+  pointer-events: none;
+}
+.dnav-ri.is-dot::before {
+  height: 8px;
+}
+.dnav-ri.is-act::before {
+  height: 36px;
+  background: var(--dnav-brand-hi);
+}
+
+.dnav-tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  overflow: hidden;
+  transition: border-radius 0.2s ease, box-shadow 0.2s ease, background-color 0.15s ease, color 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+
+.dnav-ri.is-act > .dnav-tile {
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--dnav-brand) 90%, transparent),
+    0 8px 20px -6px color-mix(in srgb, var(--dnav-brand) 70%, transparent);
+}
+
+.dnav-tile:focus-visible {
+  outline: 2px solid var(--dnav-brand-hi);
+  outline-offset: 3px;
+}
+
+.dnav-tile:active {
+  transform: translateY(1px);
+}
+
+/* Server icon (photo or initials on its colour) fills the tile. */
+.dnav-rail .dnav-srv,
+.dnav-srv-fb {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: inherit;
+  overflow: hidden;
+  font-size: var(--fs-15);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+.dnav-rail .dnav-srv .skeleton-media-img,
+.dnav-rail .dnav-srv img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  border-radius: inherit;
+}
+
+/* Home: the real Descall tile (brand/descall-icon.png). */
+.dnav-home-tile .descall-brand,
+.dnav-home-tile .descall-brand-mark {
+  display: block;
+  width: 48px;
+  height: 48px;
+  border-radius: inherit;
+}
+.dnav-home-tile .descall-brand-mark {
+  object-fit: cover;
+}
+
+.dnav-rdiv {
+  display: block;
+  width: 28px;
+  height: 1.5px;
+  border-radius: 1px;
+  background: var(--dnav-hair);
+  margin: 2px auto;
+}
+
+/* Red count: mentions on a server / folder, unread DMs + groups on home. */
+.dnav-rail .dnav-bdg {
+  position: absolute;
+  right: 9px;
+  bottom: -3px;
+  z-index: 2;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 9px;
+  background: var(--dnav-danger);
+  color: #fff;
+  font-size: var(--fs-11);
+  font-weight: 700;
+  line-height: 1;
+  display: inline-grid;
+  place-items: center;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 3px var(--dnav-ring);
+  pointer-events: none;
+}
+
+/* Folder: 48 px tile with a 2 x 2 of its first servers; open = folder glyph, servers below. */
+.dnav-fold {
+  background: var(--dnav-fold-bg);
+  box-shadow: inset 0 0 0 0.5px var(--dnav-fold-edge);
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 3px;
+  padding: 7px;
+  place-items: stretch;
+}
+.dnav-fold.is-open {
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr;
+  place-items: center;
+  padding: 0;
+  color: var(--dnav-brand-hi);
+}
+.dnav-mini,
+.dnav-mini-fb {
+  display: grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 5px;
+  overflow: hidden;
+  font-size: 0.40625rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.dnav-mini img,
+.dnav-mini .skeleton-media-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.dnav-mini-empty {
+  background: color-mix(in srgb, var(--g-t1, #fff) 12%, transparent);
+}
+
+.dnav-fold-group {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dnav-fold-group.is-open {
+  padding-bottom: 6px;
+}
+/* The open folder's servers sit on one tinted strip, like Discord. */
+.dnav-fold-group.is-open::before {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 0;
+  bottom: 0;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--dnav-brand) 10%, transparent);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--dnav-brand) 22%, transparent);
+  pointer-events: none;
+}
+.dnav-fold-group.is-open > .dnav-fold-ri > .dnav-fold {
+  background: transparent;
+  box-shadow: none;
+}
+
+/* + (brand), Keşfet (green), Descall+ (violet), Yönetici Paneli. */
+.dnav-rbtn {
+  background: var(--dnav-chip);
+  box-shadow: inset 0 0 0 0.5px var(--dnav-hair2);
+  color: var(--dnav-ok-t);
+}
+.dnav-rbtn.is-plus {
+  color: var(--dnav-brand-hi);
+}
+.dnav-rbtn.is-plus2 {
+  color: var(--dnav-plus);
+}
+.dnav-rbtn.is-admin {
+  color: var(--dnav-t2);
+}
+.dnav-rbtn[aria-expanded="true"] {
+  border-radius: 14px;
+  background: var(--dnav-chip-hover);
+}
+
+/* Drag and drop (desktop mouse): the dragged tile dims, the target gets a brand ring. */
+.dnav-ri.is-dragging > .dnav-tile {
+  opacity: 0.45;
+}
+.dnav-ri.is-drag-over > .dnav-tile {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--dnav-brand) 75%, transparent);
+}
+.dnav-ri[draggable="true"] {
+  -webkit-user-drag: element;
+}
+@media (pointer: fine) {
+  .dnav-ri[draggable="true"] {
+    touch-action: none;
+  }
+}
+
+/* Hover: only a real hover pointer (a tap on a tablet never sticks). */
+@media (hover: hover) and (pointer: fine) {
+  .dnav-ri:not(.is-act):hover > .dnav-server-tile,
+  .dnav-ri:not(.is-act):hover > .dnav-home-tile,
+  .dnav-ri:hover > .dnav-rbtn {
+    border-radius: 14px;
+  }
+  .dnav-ri:not(.is-act):not(.is-dot):hover::before {
+    height: 20px;
+  }
+  .dnav-ri:not(.is-act).is-dot:hover::before {
+    height: 20px;
+  }
+  .dnav-ri:hover > .dnav-rbtn {
+    background: var(--dnav-chip-hover);
+  }
+  .dnav-ri:hover > .dnav-fold:not(.is-open) {
+    background: color-mix(in srgb, var(--dnav-brand) 22%, transparent);
+  }
+}
+
+/* Tooltip beside the rail: the NavigationRail material, a little wider gap. */
+.dnav-tip-slot {
+  z-index: 10050;
+}
+
+/* Reduce Transparency / lite glass / reduced transparency: opaque rail. */
+html.glass-desktop.gd-lite .dnav-rail,
+html.a11y-solid .dnav-rail {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--gd-solid, #1b1c24) !important;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .dnav-rail {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--gd-solid, #1b1c24);
+  }
+}
+@media (forced-colors: active) {
+  .dnav-rail {
+    background: Canvas;
+    color: CanvasText;
+    border: 1px solid CanvasText;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .dnav-ri.is-act > .dnav-tile {
+    outline: 2px solid Highlight;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dnav-ri::before,
+  .dnav-tile {
+    transition: none;
+  }
+}
+html.reduce-motion .dnav-ri::before,
+html.reduce-motion .dnav-tile {
+  transition: none;
+}
