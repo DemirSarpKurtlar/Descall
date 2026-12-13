@@ -5,10 +5,12 @@ const VIEW_PATHS = {
   friends: "/friends",
   calls: "/calls",
   activity: "/activity",
+  // Full-page desktop Store (desk nav only; App.jsx sends every other layout to /settings/shop).
+  store: "/store",
 };
 
 // "/shop/look/..." is a Market 2.0 look link; App.jsx turns it into the shop at that set or item.
-const APP_PREFIXES = ["/direct", "/groups", "/servers", "/friends", "/calls", "/activity", "/settings", "/shop/look"];
+const APP_PREFIXES = ["/direct", "/groups", "/servers", "/friends", "/calls", "/activity", "/store", "/settings", "/shop/look"];
 
 export function isAuthenticatedAppPath(pathname = "/") {
   if (String(pathname || "").replace(/\/+$/, "").toLowerCase() === "/app/whats-new") return true;
@@ -52,6 +54,7 @@ export function parseAppRoute(pathname = "/") {
   if (section === "friends" || section === "calls" || section === "activity") {
     return { view: section, settingsTab: null };
   }
+  if (section === "store") return { view: "store", settingsTab: null };
   return { view: "chat", unknown: true };
 }
 

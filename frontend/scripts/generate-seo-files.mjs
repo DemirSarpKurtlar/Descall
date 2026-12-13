@@ -290,11 +290,10 @@ function buildSitemapIndex(now) {
     <lastmod>${xmlEscape(newest || now)}</lastmod>
   </sitemap>`;
   });
-  // Public server pages (descall.com/s/<slug>, owner opt-in "Google'da göster"): built live
-  // by the Pages worker from the backend, so only enabled, shown servers are listed.
-  children.push(`  <sitemap>
-    <loc>${xmlEscape(`${SITE}/${SERVER_SITEMAP_FILE}`)}</loc>
-  </sitemap>`);
+  // Public server pages (descall.com/s/<slug>, owner opt-in "Google'da göster") are built
+  // live by the Pages worker from the backend. The worker adds sitemap-servers.xml to this
+  // index only while it lists at least one page (public/_worker.js sitemapIndexResponse):
+  // an index child with 0 URLs is a Search Console warning every day.
   return `<?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/sitemap.xsl"?>
 <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

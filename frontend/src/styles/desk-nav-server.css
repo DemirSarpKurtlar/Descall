@@ -17,7 +17,7 @@
   --dnav-brand-hi: var(--gd-brand-hi, #a9bbff);
   --dnav-ok: #3bd671;
   --dnav-ok-t: #7ee8a6;
-  --dnav-danger: #f2545b;
+  --dnav-danger: var(--gd-badge-fill, #d7373f);
   --dnav-off: #ff8a8f;
   color: var(--dnav-t1);
 }
@@ -25,7 +25,7 @@ html[data-theme="light"] .dnav-server {
   --dnav-chip: rgba(20, 30, 70, 0.06);
   --dnav-row-hover: rgba(20, 30, 70, 0.045);
   --dnav-row-active: color-mix(in srgb, var(--dnav-brand) 11%, transparent);
-  --dnav-ok-t: #14844a;
+  --dnav-ok-t: #0f6f3d;
   --dnav-off: #d33a42;
 }
 
@@ -328,8 +328,10 @@ html[data-theme="light"] .dnav-banner::after {
   color: var(--dnav-t1);
   font-weight: 650;
 }
-.dnav-chw.is-muted > .dnav-chr {
-  opacity: 0.5;
+/* Muted channels use the quiet ink, never a layer opacity (0.5 x t3 was 2.2:1). */
+.dnav-chw.is-muted > .dnav-chr,
+.dnav-chw.is-muted > .dnav-chr.is-unread {
+  color: var(--dnav-t3);
 }
 .dnav-chw.is-joined > .dnav-chr {
   color: var(--dnav-t1);
@@ -444,7 +446,9 @@ html[data-theme="light"] .dnav-banner::after {
   height: 20px;
   padding: 0 9px;
   border-radius: 12px;
-  background: rgba(59, 214, 113, 0.14);
+  /* Green tint over a dark well: on a green scene (borealis) the bare tint left the green
+     ink at 4.45:1. */
+  background: linear-gradient(rgba(59, 214, 113, 0.14), rgba(59, 214, 113, 0.14)), rgba(var(--g-edge-rgb, 13, 14, 19), 0.3);
   color: var(--dnav-ok-t);
   font-size: var(--fs-11);
   font-weight: 650;
@@ -514,7 +518,7 @@ html[data-theme="light"] .dnav-banner::after {
   border-radius: 5px;
   display: grid;
   place-items: center;
-  background: #f2545b;
+  background: var(--gd-badge-fill, #d7373f);
   color: #fff;
   font-size: 0.59375rem;
   font-weight: 800;

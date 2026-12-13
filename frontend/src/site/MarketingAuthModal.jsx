@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, lazy, Suspense } from "react";
 import { signupEmailError, SIGNUP_EMAIL_HINT } from "../lib/signupEmail";
 import { createPortal } from "react-dom";
+import { followVisualViewport } from "./modalViewport.js";
 import { useLocale, useT } from "../context/localeContextInstance";
 import { preloadNested } from "./siteNestedText.js";
 import { peekInviteRef } from "../lib/referral";
@@ -151,6 +152,14 @@ function AuthModal({
   // New Google account (also from "Sign in"): the backend created nothing and wants
   // Terms + date of birth first. { provider: "google", credential }.
   const [socialSignup, setSocialSignup] = useState(null);
+  // A new Google / Apple account (the server asked for terms + date of birth): the sign-up
+  // has started with that method (first-party signup_started, once per browser).
+  useEffect(() => {
+    if (!socialSignup?.provider) return;
+    Funnel.registerStart({ mode: "register", source: authSource, has_invite: Boolean(inviteRef), invited_by: inviteRef || undefined, method: socialSignup.provider });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [socialSignup?.provider]);
+
   const [googleUnavailable, setGoogleUnavailable] = useState(false);
   // Passkeys: button + browser autofill on the username field (login only).
   const [pkError, setPkError] = useState("");
@@ -218,6 +227,11 @@ function AuthModal({
   // screen-reader reading), focus starts on the first field and Tab cycles
   // inside the card.
   const overlayRef = useRef(null);
+  // Phones: the sheet follows the visible screen while the keyboard is up (modalViewport.js).
+  useEffect(() => {
+    if (!open) return undefined;
+    return followVisualViewport(overlayRef.current);
+  }, [open]);
   useEffect(() => {
     if (!open || typeof document === "undefined") return undefined;
     const overlay = overlayRef.current;
@@ -504,8 +518,8 @@ function AuthModal({
                   }}
                   inviteRef={inviteRef}
                   onOpenLegal={setLegalModal}
-                  onRegisterIntent={() =>
-                    Funnel.registerStart({ mode: "register", source: authSource, has_invite: Boolean(inviteRef), invited_by: inviteRef || undefined })
+                  onRegisterIntent={(info) =>
+                    Funnel.registerStart({ mode: "register", source: authSource, has_invite: Boolean(inviteRef), invited_by: inviteRef || undefined, method: info?.method || "email" })
                   }
                 />
               </div>

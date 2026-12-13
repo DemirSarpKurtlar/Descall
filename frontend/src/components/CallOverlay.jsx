@@ -1,4 +1,5 @@
 import { useState, useEffect, useLayoutEffect, useRef, useCallback, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import TransientTopHint from "./ui/TransientTopHint.jsx";
 import "../styles/call-people.css";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
@@ -65,6 +66,7 @@ import { World3DButton, World3DStage, useWorld3DAvailable } from "../world3d/Wor
 import { SOCKET_URL } from "../config/api";
 import { getToken } from "../lib/storage";
 import { getCallMinimized, setCallMinimized, subscribeCallMinimized } from "../lib/callMinimize";
+import { getCallReturnSlot, subscribeCallReturnSlot } from "../lib/callReturnSlot";
 import { useAdaEnv } from "../hooks/useAdaEnv";
 import { contextMenuPoint } from "../lib/contextMenuPlacement";
 
@@ -98,6 +100,9 @@ export default function CallOverlay({ call, groupCall, me, groupName = "", onRet
   // full screen back from any screen.
   const minimized = useSyncExternalStore(subscribeCallMinimized, getCallMinimized, getCallMinimized);
   const setMinimized = setCallMinimized;
+  // New desktop navigation: the user + voice panel offers an in-flow slot for the "Return
+  // to call" pill (lib/callReturnSlot.js), so it never covers the main area's header strip.
+  const returnSlot = useSyncExternalStore(subscribeCallReturnSlot, getCallReturnSlot, getCallReturnSlot);
   // Phone layout: the minimized call is the "Ada" pill (AdaCallHost), not the mini card.
   const adaPhone = useAdaEnv().phone;
   // Descall+ mini mode = the draggable floating call card below. Without it (free plan, or
@@ -376,21 +381,24 @@ export default function CallOverlay({ call, groupCall, me, groupName = "", onRet
     );
   }
   if (minimized && !miniCard) {
+    const returnBar = (
+      <button
+        type="button"
+        className={`call-return-bar${returnSlot ? " is-docked" : ""}`}
+        data-testid="call-return-bar"
+        onClick={() => { setMinimized(false); onReturnToCall?.(); }}
+      >
+        <span className="call-return-dot" aria-hidden="true" />
+        <span className="call-return-title">{title}</span>
+        <span className="call-return-time tnum"><CallTimer startedAt={timerStartedAt} stoppedAt={timerStoppedAt} /></span>
+        <span className="call-return-cta">{t("Return to call")}</span>
+      </button>
+    );
     return (
       <>
         {remoteAudio}
         {durableScreenAudio}
-        <button
-          type="button"
-          className="call-return-bar"
-          data-testid="call-return-bar"
-          onClick={() => { setMinimized(false); onReturnToCall?.(); }}
-        >
-          <span className="call-return-dot" aria-hidden="true" />
-          <span className="call-return-title">{title}</span>
-          <span className="call-return-time tnum"><CallTimer startedAt={timerStartedAt} stoppedAt={timerStoppedAt} /></span>
-          <span className="call-return-cta">{t("Return to call")}</span>
-        </button>
+        {returnSlot ? createPortal(returnBar, returnSlot) : returnBar}
       </>
     );
   }

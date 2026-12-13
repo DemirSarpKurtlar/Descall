@@ -45,6 +45,7 @@ const SPA_PREFIXES = [
   "/friends",
   "/calls",
   "/activity",
+  "/store",
   "/settings",
   "/shop/look",
   "/admin",
@@ -334,6 +335,44 @@ async function serverSitemapResponse(env) {
   return out;
 }
 
+/** Newest <lastmod> (YYYY-MM-DD...) of a urlset, or "". */
+function newestLastmod(xml) {
+  let best = "";
+  for (const m of String(xml || "").matchAll(/<lastmod>([^<]+)<\/lastmod>/g)) {
+    const v = m[1].trim();
+    if (/^\d{4}-\d{2}-\d{2}/.test(v) && v > best) best = v;
+  }
+  return best;
+}
+
+/**
+ * sitemap.xml: the static index (one child per site language), plus sitemap-servers.xml
+ * only while it lists at least one public server page. An index that points at an empty
+ * urlset makes Search Console report "Sitemap has 0 URLs" every day (signup/SEO audit,
+ * Dec 2026). The backend or edge failing = the static index as it is.
+ */
+async function sitemapIndexResponse(request, env) {
+  const asset = await readAsset(env, request, "/sitemap.xml");
+  if (!asset.ok) return withSecurity(asset);
+  let body = await asset.text();
+  try {
+    const servers = await serverSitemapResponse(env);
+    const xml = servers.ok ? await servers.text() : "";
+    if (/<url>/.test(xml) && body.includes("</sitemapindex>") && !body.includes("/sitemap-servers.xml")) {
+      const lastmod = newestLastmod(xml);
+      const child = `  <sitemap>\n    <loc>https://descall.com/sitemap-servers.xml</loc>${lastmod ? `\n    <lastmod>${lastmod}</lastmod>` : ""}\n  </sitemap>\n`;
+      body = body.replace("</sitemapindex>", `${child}</sitemapindex>`);
+    }
+  } catch {
+    /* the static index */
+  }
+  const headers = new Headers();
+  headers.set("content-type", "application/xml; charset=utf-8");
+  headers.set("cache-control", "public, max-age=600");
+  headers.set("x-content-type-options", "nosniff");
+  return new Response(body, { status: 200, headers });
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -408,6 +447,7 @@ export default {
       if (img) return img;
     }
     if (path === "/sitemap-servers.xml") return serverSitemapResponse(env);
+    if (path === "/sitemap.xml") return sitemapIndexResponse(request, env);
 
     if (isSpaPath(path)) {
       // Public server page (owner opt-in): indexable HTML instead of the invite landing.

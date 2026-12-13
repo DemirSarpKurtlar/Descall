@@ -388,12 +388,22 @@ router.get("/sitemap.xml", async (req, res) => {
     const origin = siteOrigin(req);
     const now = isoDate();
     // One child per site language (sitemapCatalog SITEMAP_LANG_TABLES), as the static build.
-    const { SITEMAP_LANG_TABLES } = await loadSitemapCatalog();
+    // Child lastmod = the newest content date in that table (never "now", which told
+    // crawlers every table changed on every request).
+    const catalog = await loadSitemapCatalog();
+    const options = { exclude: await directoryThinPaths().catch(() => []) };
     return sendXml(
       res,
       buildIndex(
         origin,
-        SITEMAP_LANG_TABLES.map((t) => ({ loc: `${origin}/${t.file}`, lastmod: now }))
+        catalog.SITEMAP_LANG_TABLES.map((t) => {
+          const newest = catalog
+            .entriesForLanguage(t.lang, origin, now, undefined, options)
+            .map((e) => e.lastmod)
+            .sort()
+            .pop();
+          return { loc: `${origin}/${t.file}`, lastmod: newest || now };
+        })
       )
     );
   } catch (err) {

@@ -88,7 +88,7 @@ function Flame({ peerId }) {
   const label = badge.risk ? t("dmsx.cap.riskAria", { n: badge.count }) : t("dmsx.cap.aria", { n: badge.count });
   return (
     <span className={`dnav-flame${badge.risk ? " is-risk" : ""}`} role="img" aria-label={label} title={label}>
-      <StreakFlame tier={badge.tier} size={11} />
+      <StreakFlame tier={badge.tier} size={13} />
       {badge.count}
     </span>
   );
@@ -660,7 +660,13 @@ export default function DeskHomeColumn({
               <span className="dnav-lb">{t("dnav.nav.friends")}</span>
               {friendsBadge > 0 ? <span className="dnav-bdg" role="img" aria-label={t("dnav.unreadAria", { n: friendsBadge })}>{badgeText(friendsBadge)}</span> : null}
             </button>
-            <button type="button" className="dnav-nv" onClick={onShop} data-testid="dnav-shop">
+            <button
+              type="button"
+              className={`dnav-nv${row === "store" ? " is-act" : ""}`}
+              aria-current={row === "store" ? "page" : undefined}
+              onClick={onShop}
+              data-testid="dnav-shop"
+            >
               <Store size={20} aria-hidden="true" />
               <span className="dnav-lb">{t("dnav.nav.shop")}</span>
               {!shopSeen ? <span className="dnav-new">{t("dnav.nav.new")}</span> : null}

@@ -70,6 +70,8 @@ import {
 } from "../../lib/serverMembersPanelPref.js";
 // New desktop navigation (draft A, lib/deskNav.js): Arkadaşlar / Etkinlik / Aramalar page.
 const DeskFriendsPage = lazy(() => import("./desknav/DeskFriendsPage.jsx"));
+// Mağaza (desk-store draft A): the full-page Store, its own chunk.
+const DeskStorePage = lazy(() => import("../store/DeskStorePage.jsx"));
 const DmGiftStrip = lazy(() => import("../../plus2/PlusBits.jsx").then((m) => ({ default: m.DmGiftStrip })));
 
 function glassGroupInitials(name, locale) {
@@ -144,6 +146,7 @@ export default function ChatPanel({
   serverVoice = null,
   /** New desktop navigation (draft A): friends, Etkinlik and Aramalar open here as one page. */
   deskNav = false,
+  deskStore = null,
   friendRequests,
   messageRequests,
   outgoingRequests,
@@ -550,7 +553,7 @@ export default function ChatPanel({
   // to .chat-panel-bg so the pills' own blur sees the messages under them.
   const floatingHeader = Boolean(
     !isMobile
-      && activeView !== "activity" && activeView !== "friends" && activeView !== "calls"
+      && activeView !== "activity" && activeView !== "friends" && activeView !== "calls" && activeView !== "store"
       && (activeView === "servers" ? isTextLikeChannel(activeChannel) : Boolean(headerDm || headerGroup))
   );
   const chromeRef = useRef(null);
@@ -807,7 +810,7 @@ export default function ChatPanel({
         {/* Activity, Friends and Calls paint their own titles. A mounted
             chat header added a second "Aktivite" h1, and on Friends it
             fell through to a stray "Descall" h1 the mockup does not have. */}
-        {activeView !== "activity" && activeView !== "friends" && activeView !== "calls" && (
+        {activeView !== "activity" && activeView !== "friends" && activeView !== "calls" && activeView !== "store" && (
         <div
           className="chat-top-chrome"
           key={headerConversationKey}
@@ -1117,6 +1120,10 @@ export default function ChatPanel({
             onCall={onStartCall}
             loading={!friendsLoaded}
           />
+        </Suspense>
+      ) : activeView === "store" && deskNav && deskStore ? (
+        <Suspense fallback={<DetailPaneSkeleton label={t("dstore.title")} />}>
+          <DeskStorePage me={me} onProfileUpdated={deskStore.onProfileUpdated} onOpenSettingsTab={deskStore.onOpenSettingsTab} />
         </Suspense>
       ) : activeView === "activity" ? (
         keepActivityView ? null : activityView

@@ -480,7 +480,10 @@ html.glass-desktop .main-panel.is-floating-header:has(> .composer-container) > .
    lite-Electron rule in shell.css that forces --gd-glass-fill on the field. */
 html.glass-desktop .main-panel.is-floating-header > .composer-container .composer-input,
 html.glass-desktop .main-panel.is-floating-header > .composer-container .composer-left .composer-action-btn {
-  --cf-base: rgba(var(--g-edge-rgb, 18, 20, 30), 0.34);
+  /* 0.34 (then 0.5) let bright bubbles and bright theme scenes behind lift the field to
+     L 0.16 and the placeholder fell to 3.5:1 (contrast scene, e2e/deskNav). At 0.64 the
+     messages still read as frosted shapes and the placeholder passes on every theme. */
+  --cf-base: rgba(var(--g-edge-rgb, 18, 20, 30), 0.64);
   background: var(--fh-pill-sheen), linear-gradient(var(--cf-base), var(--cf-base)) !important;
   -webkit-backdrop-filter: blur(18px) saturate(180%) !important;
   backdrop-filter: blur(18px) saturate(180%) !important;

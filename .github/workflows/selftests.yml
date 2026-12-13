@@ -108,6 +108,12 @@ jobs:
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/signup-card
         run: node e2e/adaptiveSignup.e2e.cjs --dist=dist-e2e
+      - name: Phone email sign-up e2e (iPhone sheet with the keyboard, iPhone SE, Android, app card, passkey cancelled, in-app browser)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/mobile-signup
+        run: node e2e/mobileEmailSignup.e2e.cjs --dist=dist-e2e
       - name: iPhone app keyboard geometry e2e (composer on the keys, list fills header..composer)
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
@@ -316,7 +322,7 @@ jobs:
     # long one, about 6-10 min). Real WebView2 / Windows behaviour still needs a Windows machine.
     name: Desktop (Tauri) page e2e (idle, notifications, snap, Descall+, screens)
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 40
     defaults:
       run:
         working-directory: frontend
@@ -376,6 +382,19 @@ jobs:
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_STRICT: '1'
         run: node e2e/deskNav/run.cjs --dist=dist-tauri-e2e --out=${{ runner.temp }}/tauri-e2e-shots/desknav
+      - name: Desktop store draft A (/store, current offer only, buy / equip / short, keys, 1024, iPad, web + iPhone unchanged)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_STRICT: '1'
+        run: node e2e/deskStore.e2e.cjs --dist=dist-tauri-e2e --out=${{ runner.temp }}/tauri-e2e-shots/deskstore
+      - name: Wallet history drawer (below the title bar, no edge ring, theme, icons per kind; pink, dark, light, 900 px, phone)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_DIST: dist-tauri-e2e
+          DESCALL_E2E_SHOTS: ${{ runner.temp }}/tauri-e2e-shots/wallet-drawer
+        run: node e2e/walletHistoryDrawer.e2e.cjs
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v4

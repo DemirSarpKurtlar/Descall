@@ -43,6 +43,9 @@ import { trackCardEvent } from "../../../lib/adaptiveSignup/cardEvents.js";
 import { suggestPassphrase } from "../../../lib/adaptiveSignup/passphrase.js";
 import { loadCardDraft, saveCardDraft, clearCardDraft } from "../../../lib/adaptiveSignup/cardDraft.js";
 import { PASSKEY_SIGNUP_CANCELLED } from "../../../lib/passwordlessSignupFlow.js";
+import { reportSignupBlocked } from "../../../lib/adaptiveSignup/signupBlocked.js";
+import { detectInAppBrowser } from "../../../lib/inAppBrowser.js";
+import { signupClientPlatform } from "../../../lib/signupContext.js";
 // Davet Merkezi: the email typed on the invite page (/r/<user>) prefills the card.
 import { peekInviteEmail } from "../../../lib/inviteShare.js";
 import useBreachCheck from "./useBreachCheck.js";
@@ -64,6 +67,43 @@ function isOfflineError(err) {
   // A network failure (no status). A 502 / 503 from a busy server is not "offline": the
   // caller falls back to the sign-up card.
   return (err?.code === "transient" && !err?.status) || (typeof navigator !== "undefined" && navigator.onLine === false);
+}
+
+/** The step-up security check of /auth/identify failed (403 turnstile_failed). */
+function humanCheckFailed(err) {
+  return err?.status === 403 && (err?.body?.code || err?.code) === "turnstile_failed";
+}
+
+/** web | electron | tauri | ios | android for the blocked-sign-up beacon. */
+function blockedPlatform() {
+  try {
+    const p = signupClientPlatform();
+    return p === "ipad" ? "ios" : p;
+  } catch {
+    return "web";
+  }
+}
+
+/**
+ * Bring a sign-up field into view and focus it. The date of birth and the terms box are
+ * not text fields, so the phone keyboard closes and the field is scrolled to the middle of
+ * the card instead of staying under the keys.
+ */
+function revealField(id) {
+  if (typeof document === "undefined") return;
+  const el = document.getElementById(id);
+  if (!el) return;
+  const box = el.closest(".asu-f, .asu-terms, .asu-birth") || el;
+  try {
+    el.focus({ preventScroll: true });
+  } catch {
+    el.focus?.();
+  }
+  try {
+    box.scrollIntoView({ block: "center", behavior: "smooth" });
+  } catch {
+    box.scrollIntoView?.();
+  }
 }
 
 /** "Very strong · 14 characters" for the meter under the password. */
@@ -269,7 +309,7 @@ export default function AdaptiveAuthCard({
     (next) => {
       setAccount(next);
       setStep("register");
-      onRegisterIntent?.();
+      onRegisterIntent?.({ method: "email" });
       prewarmHumanCheck("register");
     },
     [onRegisterIntent]
@@ -325,6 +365,15 @@ export default function AdaptiveAuthCard({
         } else if (err?.status === 400) {
           // The server reads it as a name no account can have.
           goRegisterByName("");
+        } else if (humanCheckFailed(err)) {
+          // The step-up security check failed (shared carrier address, in-app browser): the
+          // lookup is only a shortcut, the sign-up asks again and sign-in still works.
+          if (usernameIssue(name)) {
+            setAccount({ kind: "username", value: name });
+            setStep("login");
+          } else {
+            goRegisterByName(name, { unchecked: true });
+          }
         } else if (err?.status === 403) {
           setStartError(errText(err, t, "Something went wrong"));
         } else if (isOfflineError(err)) {
@@ -359,6 +408,11 @@ export default function AdaptiveAuthCard({
       if (err?.code === IDENTIFY_TIMEOUT) {
         // Too slow to answer: the sign-up card, as for a failed lookup below (a taken email
         // turns into sign-in on submit).
+        goRegister(email);
+      } else if (humanCheckFailed(err)) {
+        // Mobile carriers share one address, so the lookup step-up hits many people at once
+        // and its check can fail in webviews: the sign-up card still opens (POST /register
+        // runs its own check; a taken email turns into sign-in there).
         goRegister(email);
       } else if (err?.status === 403 || err?.status === 400) {
         setStartError(errText(err, t, "Something went wrong"));
@@ -473,7 +527,17 @@ export default function AdaptiveAuthCard({
     (uField?.visible && uField?.message ? 1 : 0) +
     (pField?.visible && pField?.message && pField.code !== "password_breached" ? 1 : 0);
 
-  const passkeySignup = pk.available && Boolean(onRegister);
+  // Passwordless sign-up needs a passkey the browser can save. In-app browsers (Instagram,
+  // TikTok, Facebook webviews) report WebAuthn but fail to create one, and a failed key
+  // means no account: offer it only where it can finish.
+  const inAppBrowser = useMemo(() => {
+    try {
+      return Boolean(detectInAppBrowser(typeof navigator !== "undefined" ? navigator.userAgent : ""));
+    } catch {
+      return false;
+    }
+  }, []);
+  const passkeySignup = pk.available && Boolean(onRegister) && !inAppBrowser;
   const needsForPasswordless = !username.trim() || usernameIssueVisible(uField) || !birthOk || !termsAccepted;
 
   const useSuggestion = (value) => {
@@ -518,33 +582,48 @@ export default function AdaptiveAuthCard({
     setInfo("");
     onDismissError?.();
     checks.touchAll();
+    // Stopped before the server: report the reason (counts only) and bring the field into
+    // view. Checked in the order the fields appear, so the first one shown is the first
+    // problem; on a phone the keyboard closes on the date / checkbox and the field is
+    // scrolled to (the old order showed an error under the keyboard and nothing moved).
+    const blocked = (reason, fieldId, message = "") => {
+      reportSignupBlocked({ reason, surface, platform: blockedPlatform(), cardKey: cardId.current });
+      if (message) setFormError(message);
+      revealField(fieldId);
+    };
     if (needEmail && !emailOk) {
       // The field shows why (touched now); the sign-up needs a valid email.
-      document.getElementById("asu-reg-email")?.focus();
+      blocked(email ? "email_invalid" : "email_missing", "asu-reg-email");
       return;
     }
-    if (!termsAccepted || !birthOk) {
-      setFormError(!birthOk ? t("Enter your date of birth.") : t("Accept the Terms of Service and Privacy Policy to continue."));
-      return;
-    }
-    if (under13SignupBlocked() || noteUnder13BirthDate(birthDate)) {
-      setFormError(t(DEVICE_SIGNUP_BLOCK_MESSAGE));
-      return;
-    }
-    const nameIssue = uField?.code;
+    const nameIssue = uField?.code || usernameIssue(username);
     if (!username.trim() || (nameIssue && nameIssue !== "server")) {
-      document.getElementById("asu-username")?.focus();
+      blocked(nameIssue || "username_short", "asu-username");
       return;
     }
     if (!passwordless) {
       if (checks.hasErrors || !password) {
-        document.getElementById(checks.fields.username?.code ? "asu-username" : "asu-password")?.focus();
+        const pCode = pField?.code || (password ? null : "password_short");
+        blocked(pCode || "password_short", checks.fields.username?.code ? "asu-username" : "asu-password");
         return;
       }
       if (breached) {
-        document.getElementById("asu-fix-tab-suggested")?.focus();
+        blocked("password_breached", "asu-fix-tab-suggested");
         return;
       }
+    }
+    if (!birthOk) {
+      blocked("birth_date_invalid", "asu-birth-day", t("Enter your date of birth."));
+      return;
+    }
+    if (!termsAccepted) {
+      blocked("terms_missing", "asu-terms", t("Accept the Terms of Service and Privacy Policy to continue."));
+      return;
+    }
+    if (under13SignupBlocked() || noteUnder13BirthDate(birthDate)) {
+      reportSignupBlocked({ reason: "under_age", surface, platform: blockedPlatform(), cardKey: cardId.current });
+      setFormError(t(DEVICE_SIGNUP_BLOCK_MESSAGE));
+      return;
     }
     setSubmitting(true);
     const via = passwordless ? (breachWarned ? "passkey" : null) : fixedVia();
@@ -583,11 +662,16 @@ export default function AdaptiveAuthCard({
         setInfo(t("This email already has an account, so the card turned into sign-in."));
         onDismissError?.();
       } else if (code === PASSKEY_SIGNUP_CANCELLED) {
-        // No passkey, so no account (owner rule): back to the form, nothing was kept.
+        // No passkey, so no account (owner rule): back to the form, nothing was kept. The
+        // password field comes back (it stayed hidden while "passwordless" was still chosen,
+        // so a person without a passkey had no way to finish).
         setStep("register");
+        setPasswordlessChosen(false);
+        setFixTab("suggested");
         setFormError(pkFailNote.current || t("The passkey was not created, so no account was opened. You can try again or pick a password."));
         pkFailNote.current = "";
         onDismissError?.();
+        setTimeout(() => revealField("asu-password"), 60);
       } else if (code === "pwned" || code === "password_breached") {
         setServerBreached(password);
         onDismissError?.();

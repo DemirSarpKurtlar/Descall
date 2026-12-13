@@ -2,50 +2,105 @@
  * Wallet history (Cüzdan geçmişi): right-side drawer on desktop, bottom sheet on narrow
  * screens. GET /api/shop/ledger, newest first; call earnings are one receipt row per call
  * (ledger rows carry meta.callSession / meta.receipt). Opened from the end-of-call summary
- * at that call's receipt, which is highlighted and scrolled into view.
+ * at that call's receipt, which is highlighted and scrolled into view, and from
+ * Settings › Cüzdan ve kazanç.
+ *
+ * Dec 2026 (owner screenshots, Tauri, pink theme): the drawer starts under the desktop title
+ * bar (styles/call-coin-summary.css), follows the theme (glass on the --g-* palette, opaque
+ * under a11y-solid / gd-lite / reduced transparency and in the desktop apps), groups rows by
+ * day in themed grouped cards, and every ledger kind has its own icon (lib/walletLedgerKinds.js).
  */
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useLocale, useT } from "../../context/LocaleContext";
-import { formatNumber, formatDate, formatTime } from "../../i18n/format.js";
+import { formatNumber, formatRelativeDay, formatTime } from "../../i18n/format.js";
 import { groupWalletEntries } from "../../lib/callCoinPrefs.js";
-import { CcsIcon } from "./callCoinIcons.jsx";
+import { groupWalletDays, walletRowKind } from "../../lib/walletLedgerKinds.js";
+import {
+  ArrowRightLeft,
+  Bug,
+  CalendarCheck,
+  CircleSlash,
+  Coins,
+  Crown,
+  Flame,
+  Gift,
+  HandWaving,
+  Heart,
+  History,
+  ListChecks,
+  MessageCircle,
+  Mic,
+  Package,
+  Phone,
+  PhoneIncoming,
+  RefreshCw,
+  Rocket,
+  RotateCcw,
+  Scale,
+  ScreenShare,
+  Send,
+  ShieldCheck,
+  ShieldWarning,
+  ShoppingBag,
+  Ticket,
+  Trophy,
+  Undo2,
+  UserMinus,
+  UserPlus,
+  UsersThree,
+  Volume2,
+  Wallet,
+  X,
+} from "../ui/Icon.jsx";
 import useModalFocus from "../../hooks/useModalFocus";
+import OverlayPortal from "../ui/OverlayPortal";
 
-const REASONS = new Set([
-  "voice_activity",
-  "screenshare_activity",
-  "message_activity",
-  "shop_purchase",
-  "shop_refund",
-  "daily_claim",
-  "streak_bonus",
-  "admin_grant",
-  "admin_revoke",
-  "referral_invite",
-  "referral_welcome",
-  "onboarding_reward",
-  "bug_bounty",
-  "bug_bounty_revoke",
-  "promo",
-  "premium_gift",
-  "referral_milestone",
-  "referral_revoke",
-  "reengage_task",
-  "winback_gift",
-  "winback_call",
-  "dm_streak_milestone",
-  "dm_streak_restore",
-  "reconcile_adjust",
-]);
+const ICONS = {
+  ArrowRightLeft,
+  Bug,
+  CalendarCheck,
+  CircleSlash,
+  Coins,
+  Crown,
+  Flame,
+  Gift,
+  HandWaving,
+  Heart,
+  History,
+  ListChecks,
+  MessageCircle,
+  Mic,
+  Package,
+  Phone,
+  PhoneIncoming,
+  RefreshCw,
+  Rocket,
+  RotateCcw,
+  Scale,
+  ScreenShare,
+  Send,
+  ShieldCheck,
+  ShieldWarning,
+  ShoppingBag,
+  Ticket,
+  Trophy,
+  Undo2,
+  UserMinus,
+  UserPlus,
+  UsersThree,
+  Volume2,
+};
 
-export default function WalletHistoryDrawer({ open, receipt = null, sessionId = null, onClose, load, entries: given }) {
+export default function WalletHistoryDrawer({ open, receipt = null, sessionId = null, onClose, load, entries: given, now }) {
   const t = useT();
   const { locale } = useLocale();
   const titleId = useId();
+  const subId = useId();
   const [state, setState] = useState({ status: given ? "ready" : "loading", rows: given ? groupWalletEntries(given) : [] });
   const listRef = useRef(null);
   const drawerRef = useRef(null);
-  // Focus lands on the drawer itself, Tab stays inside, focus returns to the opener.
+  // Focus lands on the drawer itself (no ring: it is not a control), Tab stays inside,
+  // focus returns to the opener.
   useModalFocus(open, drawerRef, { initialFocus: drawerRef });
 
   const fetchRows = useCallback(async () => {
@@ -84,85 +139,108 @@ export default function WalletHistoryDrawer({ open, receipt = null, sessionId = 
 
   if (!open) return null;
   const fmt = (n) => formatNumber(Math.abs(Math.round(Number(n) || 0)), locale);
-  const when = (iso) => {
-    if (!iso) return "";
-    const d = new Date(iso);
-    return `${formatDate(d, locale, { day: "numeric", month: "short" })} · ${formatTime(d, locale)}`;
-  };
+  const clock = (iso) => (iso ? formatTime(new Date(iso), locale) : "");
+  const days = state.status === "ready" ? groupWalletDays(state.rows) : [];
 
   return (
-    <div className="ccw-scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose?.()}>
-      <aside className="ccw-drawer" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} ref={drawerRef}>
-        <header className="ccw-hd">
-          <span className="ccw-hd-ic" aria-hidden="true">
-            <CcsIcon name="list" size={18} />
-          </span>
-          <div>
-            <h2 id={titleId}>{t("coinpop.wallet.title")}</h2>
-            <p>{t("coinpop.wallet.sub")}</p>
-          </div>
-          <button type="button" className="ccs-x" onClick={onClose} aria-label={t("coinpop.close")}>
-            <CcsIcon name="x" size={15} />
-          </button>
-        </header>
-        <div className="ccw-list" ref={listRef}>
-          {state.status === "loading" ? <p className="ccw-empty">{t("coinpop.wallet.loading")}</p> : null}
-          {state.status === "error" ? (
-            <div className="ccw-empty">
-              <p>{t("coinpop.wallet.error")}</p>
-              <button type="button" className="ccs-btn" onClick={fetchRows}>
-                {t("coinpop.wallet.retry")}
-              </button>
+    <OverlayPortal>
+      <div className="ccw-scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose?.()}>
+        <aside className="ccw-drawer" role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={subId} tabIndex={-1} ref={drawerRef}>
+          <header className="ccw-hd">
+            <span className="ccw-hd-ic" aria-hidden="true">
+              <Wallet size={20} weight="fill" />
+            </span>
+            <div className="ccw-hd-t">
+              <h2 id={titleId}>{t("coinpop.wallet.title")}</h2>
+              <p id={subId}>{t("coinpop.wallet.sub")}</p>
             </div>
-          ) : null}
-          {state.status === "ready" && !state.rows.length ? <p className="ccw-empty">{t("coinpop.wallet.empty")}</p> : null}
-          {state.status === "ready"
-            ? state.rows.map((r) => {
-                const hit = r.kind === "call" && ((sessionId && r.id === sessionId) || (receipt && r.receipt === receipt));
-                const plus = r.amount >= 0;
-                const title =
-                  r.kind === "call"
-                    ? t("coinpop.wallet.call")
-                    : r.shop2
-                      ? t(`coinpop.wallet.shop2.${r.shop2}`)
-                      : t(`coinpop.wallet.reason.${REASONS.has(r.reason) ? r.reason : "other"}`);
-                const sub =
-                  r.kind === "call"
-                    ? r.voice && r.screen
-                      ? t("coinpop.wallet.callSub", { v: fmt(r.voice), s: fmt(r.screen) })
-                      : r.screen
-                        ? t("coinpop.wallet.callSubScreen", { s: fmt(r.screen) })
-                        : t("coinpop.wallet.callSubVoice", { v: fmt(r.voice) })
-                    : null;
-                return (
-                  <div key={`${r.kind}:${r.id}`} className={`ccw-row${hit ? " is-hit" : ""}`} aria-current={hit ? "true" : undefined}>
-                    <span className={`ccw-ic${r.kind === "call" ? " is-call" : plus ? " is-in" : " is-out"}`} aria-hidden="true">
-                      <CcsIcon name={r.kind === "call" ? (r.context === "server" ? "volume" : r.context === "group" ? "users" : "phone") : plus ? "trend" : "bag"} size={15} />
-                    </span>
-                    <span className="ccw-t">
-                      <b>
-                        {title}
-                        {hit ? <span className="ccs-chip is-gold">{t("coinpop.wallet.highlight")}</span> : null}
-                      </b>
-                      <small className="num">
-                        {r.kind === "call" && r.receipt ? `${t("coinpop.foot.receiptShort", { id: r.receipt })} · ` : ""}
-                        {sub ? `${sub} · ` : ""}
-                        {when(r.at)}
-                      </small>
-                    </span>
-                    <span className="ccw-amt">
-                      <em className={`num${plus ? "" : " is-out"}`}>
-                        {plus ? "+" : "-"}
-                        {fmt(r.amount)}
-                      </em>
-                      {r.balanceAfter != null ? <small className="num">{t("coinpop.wallet.balanceAfter", { n: fmt(r.balanceAfter) })}</small> : null}
-                    </span>
-                  </div>
-                );
-              })
-            : null}
-        </div>
-      </aside>
-    </div>
+            <button type="button" className="ccw-x" onClick={onClose} aria-label={t("coinpop.close")}>
+              <X size={16} weight="bold" />
+            </button>
+          </header>
+          <div className="ccw-list" ref={listRef}>
+            {state.status === "loading" ? (
+              <div className="ccw-skel" role="status" aria-busy="true" aria-label={t("coinpop.wallet.loading")}>
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <span key={i} className="ccw-skel-row">
+                    <i />
+                    <b />
+                  </span>
+                ))}
+              </div>
+            ) : null}
+            {state.status === "error" ? (
+              <div className="ccw-empty" role="alert">
+                <span className="ccw-empty-ic" aria-hidden="true">
+                  <Wallet size={22} />
+                </span>
+                <p>{t("coinpop.wallet.error")}</p>
+                <button type="button" className="ccw-retry" onClick={fetchRows}>
+                  {t("coinpop.wallet.retry")}
+                </button>
+              </div>
+            ) : null}
+            {state.status === "ready" && !state.rows.length ? (
+              <div className="ccw-empty">
+                <span className="ccw-empty-ic" aria-hidden="true">
+                  <Coins size={22} />
+                </span>
+                <p>{t("coinpop.wallet.empty")}</p>
+              </div>
+            ) : null}
+            {days.map((day) => (
+              <section key={day.key || "none"} className="ccw-day">
+                {day.at ? <h3 className="ccw-day-hd">{formatRelativeDay(day.at, locale, { now })}</h3> : null}
+                <ul className="ccw-group">
+                  {day.rows.map((r) => {
+                    const hit = r.kind === "call" && ((sessionId && r.id === sessionId) || (receipt && r.receipt === receipt));
+                    const plus = r.amount >= 0;
+                    const kind = walletRowKind(r);
+                    const Glyph = ICONS[kind.icon] || Coins;
+                    const sub =
+                      r.kind === "call"
+                        ? r.voice && r.screen
+                          ? t("coinpop.wallet.callSub", { v: fmt(r.voice), s: fmt(r.screen) })
+                          : r.screen
+                            ? t("coinpop.wallet.callSubScreen", { s: fmt(r.screen) })
+                            : t("coinpop.wallet.callSubVoice", { v: fmt(r.voice) })
+                        : null;
+                    const detail = [r.kind === "call" && r.receipt ? t("coinpop.foot.receiptShort", { id: r.receipt }) : null, sub].filter(Boolean).join(" · ");
+                    return (
+                      <li
+                        key={`${r.kind}:${r.id}`}
+                        className={`ccw-row tone-${kind.tone}${hit ? " is-hit" : ""}`}
+                        aria-current={hit ? "true" : undefined}
+                        data-kind={r.kind === "call" ? "call" : r.shop2 ? `shop2:${r.shop2}` : r.reason}
+                        data-icon={kind.icon}
+                      >
+                        <span className="ccw-ic" aria-hidden="true">
+                          <Glyph size={17} />
+                        </span>
+                        <span className="ccw-t">
+                          <span className="ccw-title">
+                            <b>{t(kind.labelKey)}</b>
+                            {hit ? <span className="ccw-chip">{t("coinpop.wallet.highlight")}</span> : null}
+                          </span>
+                          {detail ? <small className="ccw-sub">{detail}</small> : null}
+                          <small className="ccw-when">{clock(r.at)}</small>
+                        </span>
+                        <span className="ccw-amt">
+                          <em className={plus ? "is-in" : "is-out"}>
+                            {plus ? "+" : "-"}
+                            {fmt(r.amount)}
+                          </em>
+                          {r.balanceAfter != null ? <small>{t("coinpop.wallet.balanceAfter", { n: fmt(r.balanceAfter) })}</small> : null}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ))}
+          </div>
+        </aside>
+      </div>
+    </OverlayPortal>
   );
 }

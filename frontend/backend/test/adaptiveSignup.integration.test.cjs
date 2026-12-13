@@ -254,6 +254,24 @@ async function run() {
       if (r.status === 429) limited = true;
     }
     assert(limited, "identify gets 429 after the ceiling");
+    // Blocked before the server (Dec 2026): the card reports the rule that stopped it, the
+    // row is a failed card attempt with that reason_detail, and nothing else is stored.
+    const before = fake._tables.signup_attempts.rows.length;
+    r = await req(base, "POST", "/register/blocked", { body: { reason: "terms_missing", surface: "modal", platform: "ios", email: "x@example.com" } });
+    assert(r.status === 204, "blocked beacon answers 204: " + r.status);
+    r = await req(base, "POST", "/register/blocked", { body: { reason: "not_a_code" } });
+    assert(r.status === 204, "unknown reason still 204");
+    await wait(30);
+    const blockedRows = fake._tables.signup_attempts.rows.slice(before);
+    assert(blockedRows.length === 1, "one row for the known reason only: " + JSON.stringify(blockedRows));
+    const b = blockedRows[0];
+    assert(b.status === "failed" && b.reason === "validation" && b.flow === "card" && b.reason_detail === "terms_missing" && b.method === "email", "blocked row: " + JSON.stringify(b));
+    assert(!JSON.stringify(b).includes("example.com"), "no email in the row");
+    for (let i = 0; i < 25; i += 1) await req(base, "POST", "/register/blocked", { body: { reason: "birth_date_invalid" } });
+    await wait(30);
+    const capped = fake._tables.signup_attempts.rows.slice(before).length;
+    assert(capped <= 20, "per-address cap: " + capped);
+
     console.log("adaptiveSignup.integration: all checks passed");
   } finally {
     server.close();

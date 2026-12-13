@@ -84,6 +84,32 @@ process.env.PUBLIC_APP_URL = "http://des-call.onrender.com";
 assert.strictEqual(siteOrigin(fakeReq), "https://descall.com");
 process.env.PUBLIC_APP_URL = prev;
 
+// Content dates follow the copy (sitemap lastmod was frozen at 2026-11-13 after the
+// 27 Nov and 13 Dec copy changes): home and download carry their real dates.
+const lastmodOf = (loc) => pages.find((p) => p.loc === loc)?.lastmod || "";
+assert.ok(lastmodOf(`${ORIGIN}/`).startsWith("2026-11-27") || lastmodOf(`${ORIGIN}/`) > "2026-11-27", `home lastmod ${lastmodOf(`${ORIGIN}/`)}`);
+assert.ok(lastmodOf(`${ORIGIN}/download`) >= "2026-12-13", `download lastmod ${lastmodOf(`${ORIGIN}/download`)}`);
+
+// The index gives each child its newest content date, never the request time.
+{
+  const router = require("./sitemap.js").sitemapRouter;
+  const layer = router.stack.find((l) => l.route?.path === "/sitemap.xml");
+  let body = "";
+  await new Promise((resolve, reject) => {
+    const res = {
+      set() { return res; },
+      status() { return res; },
+      type() { return res; },
+      send(b) { body = String(b); resolve(); return res; },
+    };
+    Promise.resolve(layer.route.stack[0].handle({ headers: {} }, res)).catch(reject);
+  });
+  const mods = [...body.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].map((m) => m[1]);
+  assert.ok(mods.length >= 7, "one child per language");
+  // Content dates are YYYY-MM-DD; the request time would be a full ISO timestamp.
+  assert.ok(mods.every((m) => /^\d{4}-\d{2}-\d{2}(T00:00:00(\.000)?Z)?$/.test(m)), `no request-time lastmod: ${mods.join(", ")}`);
+}
+
 console.log("sitemap.selftest.cjs: ok");
 }
 

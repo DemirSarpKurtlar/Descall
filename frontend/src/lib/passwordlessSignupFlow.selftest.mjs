@@ -49,6 +49,16 @@ const httpErr = (status, code) => Object.assign(new Error(code || `HTTP ${status
   assert.match(app, /<SignInMethodGate\s+me=\{me\}/, "the Passkey ekle step is mounted over the app");
 }
 
+// ── site/MarketingBoot.jsx (descall.com sheet): the same rule as App.handleRegister ──
+{
+  const boot = readFileSync(join(src, "site", "MarketingBoot.jsx"), "utf8");
+  const reg = boot.slice(boot.indexOf("const onRegister = useCallback("), boot.indexOf("const onGoogleLogin"));
+  assert.doesNotMatch(reg, /\/\* the account exists either way \*\//, "the site no longer keeps a passwordless account without its key");
+  assert.match(reg, /if \(payload\.passwordless\) \{\s*const outcome = await settleAbandonedSignup\(res\.token, \{ abandon: abandonPasswordlessSignup \}\);/);
+  assert.match(reg, /if \(outcome === "closed"\) \{\s*clearToken\(\);\s*throw passkeySignupCancelledError\(stepError\);/);
+  assert.match(reg, /if \(err\?\.code !== PASSKEY_SIGNUP_CANCELLED\) fail\(err, "Registration failed"\);/);
+}
+
 // ── AdaptiveAuthCard.jsx: no "skip", unmount and failure end the step without a key ──
 {
   const card = readFileSync(join(src, "components", "auth", "adaptive", "AdaptiveAuthCard.jsx"), "utf8");
@@ -58,7 +68,14 @@ const httpErr = (status, code) => Object.assign(new Error(code || `HTTP ${status
   const create = card.slice(card.indexOf("const createPasskey = async"), card.indexOf("const cancelPasskey"));
   assert.match(create, /endPasskeyStep\(null\);/);
   assert.match(create, /catch \(err\) \{[\s\S]*endPasskeyStep\(e\);/, "a failed key ends the step (no account)");
-  assert.match(card, /code === PASSKEY_SIGNUP_CANCELLED\) \{\s*\/\/[^\n]*\n\s*setStep\("register"\);/, "back to the form with a message");
+  assert.match(card, /code === PASSKEY_SIGNUP_CANCELLED\) \{\s*(\/\/[^\n]*\n\s*)+setStep\("register"\);/, "back to the form with a message");
+  // Dec 2026: back with the password field and the submit (they stayed hidden while
+  // "passwordless" was still chosen, a dead end for people without a passkey).
+  const cancelled = card.slice(card.indexOf("code === PASSKEY_SIGNUP_CANCELLED) {"), card.indexOf('code === "pwned"'));
+  assert.match(cancelled, /setPasswordlessChosen\(false\);/, "the password field comes back after a cancelled passkey");
+  assert.match(cancelled, /revealField\("asu-password"\)/);
+  // In-app browsers (webviews) cannot save a passkey: no passwordless offer there.
+  assert.match(card, /const passkeySignup = pk\.available && Boolean\(onRegister\) && !inAppBrowser;/);
   assert.match(card, /data-testid="asu-pk-cancel"/);
 }
 

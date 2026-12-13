@@ -23,10 +23,13 @@ import { DIRECTORY_COPY_UPDATED, directoryPagePaths } from "../directory/directo
 
 /** English and Turkish pages (path -> YYYY-MM-DD of the last copy change). */
 export const PAGE_UPDATED = {
+  // 2026-11-27: the hero's voice line says screen share in 1080p (was 720p).
   // 2026-11-13: title, description and first paragraph name Descall as a voice chat app.
-  "/": "2026-11-13",
+  "/": "2026-11-27",
   "/features": "2026-11-07",
-  "/download": "2026-11-07",
+  // 2026-12-13: "Download for Mac" (Apple Silicon and Intel). 2026-11-27: the download
+  // started / direct link / all releases lines.
+  "/download": "2026-12-13",
   "/faq": "2026-11-08",
   "/security": "2026-10-14",
   "/status": SITE_OPERATOR.statusReviewedIso,
@@ -39,13 +42,15 @@ export const PAGE_UPDATED = {
   // 2026-11-07: Discord-in-Türkiye wording made dated and sourced, guide links added.
   "/discord-alternative": "2026-11-07",
   "/alternatives": "2026-11-07",
-  "/compare/discord": "2026-11-07",
+  // 2026-11-27: group screen share defaults read 1080p at 30 fps (were 720p at 20 fps);
+  // /discord-alternative-for-friends: share up to 1440p.
+  "/compare/discord": "2026-11-27",
   "/best-discord-alternative-for-gamers": "2026-11-07",
   "/discord-alternative-for-communities": "2026-11-07",
-  "/discord-alternative-for-voice-chat": "2026-11-07",
-  "/discord-alternative-for-friends": "2026-11-07",
+  "/discord-alternative-for-voice-chat": "2026-11-27",
+  "/discord-alternative-for-friends": "2026-11-27",
   "/apps-like-discord": "2026-11-07",
-  "/discord-replacement": "2026-11-07",
+  "/discord-replacement": "2026-11-27",
   "/blog": "2026-11-08",
   // 2026-11-13: the HTML sitemap lists the eight new Turkish pages.
   "/sitemap": "2026-11-13",
@@ -57,8 +62,9 @@ export const PAGE_UPDATED = {
   // 2026-11-13: /tr title and description, free / iPhone / VPN / safety / system requirements
   // answers; /tr/download the iPhone app, system requirements, safety and VPN answers;
   // /tr/blog lists the new landings.
-  "/tr": "2026-11-13",
-  "/tr/download": "2026-11-13",
+  // 2026-11-27: /tr hero voice line (1080p); /tr/download as /download (27 Nov, 13 Dec).
+  "/tr": "2026-11-27",
+  "/tr/download": "2026-12-13",
   "/tr/compare/discord": "2026-11-06",
   "/tr/blog": "2026-11-13",
   // Turkish landings whose title or copy changed after TR_LANDING_UPDATED.
@@ -76,6 +82,12 @@ export const PAGE_UPDATED = {
   "/tr/sesli-sohbet-uygulamasi": "2026-11-13",
   // 2026-11-13: Turkish keyword-gap pages (seo/trLandingsNov13.js, docs/seo/keyword-map-tr.md).
   ...Object.fromEntries(Object.keys(TR_LANDINGS_NOV13).map((p) => [p, TR_NOV13_UPDATED])),
+  // 2026-11-27: screen share numbers (1080p / 30 fps) in these keyword-gap pages.
+  "/tr/ekran-paylasimi-programi": "2026-11-27",
+  "/tr/ucretsiz-grup-sesli-arama": "2026-11-27",
+  "/tr/minecraft-sesli-sohbet": "2026-11-27",
+  "/tr/cs2-sesli-sohbet": "2026-11-27",
+  "/tr/lol-sesli-sohbet": "2026-11-27",
   // Public server directory (item 8): the page copy, not the server list, sets the date.
   ...Object.fromEntries(directoryPagePaths().map((p) => [p, DIRECTORY_COPY_UPDATED])),
 };

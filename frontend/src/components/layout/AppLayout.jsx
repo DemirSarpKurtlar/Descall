@@ -703,8 +703,8 @@ export default function AppLayout({
       onOpenSettings: openUserPanel,
       servers,
       onSelectServer: (server) => onServerSelect?.(server),
-      // Mağaza row: Ayarlar on the shop tab (/settings/shop opens the panel on it).
-      onOpenShop: () => (onSettingsTabChange ? onSettingsTabChange("shop") : openUserPanel()),
+      // Mağaza row: the full-page Store in the main area (/store, components/store/DeskStorePage.jsx).
+      onOpenShop: () => handleViewChange("store"),
       // Calls I am in: the DM peer (connected) and my group call (people incl. me).
       dmCallPeerId: deskDmCallPeerId,
       myGroupCall: deskGroupCallId ? { groupId: deskGroupCallId, count: deskGroupCallCount } : null,
@@ -712,6 +712,13 @@ export default function AppLayout({
       bannerGroupCall: deskBannerGroupId && deskBannerCount ? { groupId: deskBannerGroupId, count: deskBannerCount } : null,
     }),
     [activeView, deskHomeConversationOpen, goHome, handleViewChange, navBadges.friends, openUserPanel, servers, onServerSelect, onSettingsTabChange, deskDmCallPeerId, deskGroupCallId, deskGroupCallCount, deskBannerGroupId, deskBannerCount]
+  );
+
+  // Mağaza page (desk nav only): profile updates (balance, equipped items) and the Settings
+  // tabs it hands off to (Envanter, Kazan, Hediye et).
+  const deskStoreProps = useMemo(
+    () => (deskNav ? { onProfileUpdated, onOpenSettingsTab: (tab) => (onSettingsTabChange ? onSettingsTabChange(tab) : openUserPanel()) } : null),
+    [deskNav, onProfileUpdated, onSettingsTabChange, openUserPanel]
   );
 
   const glassShellValue = useMemo(
@@ -1080,6 +1087,7 @@ export default function AppLayout({
                 groups={groups}
                 serverVoice={serverVoice}
                 deskNav={deskNav}
+                deskStore={deskStoreProps}
                 friendRequests={friendRequests}
                 messageRequests={messageRequests}
                 outgoingRequests={outgoingRequests}

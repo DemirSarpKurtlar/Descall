@@ -102,7 +102,8 @@ assert.equal(mcalls, 1, "one mutual request, case-insensitive key");
 assert.deepEqual(m1, { friends: [{ id: "f1", username: "ali" }], servers: [{ id: "s1", name: "X" }] });
 assert.ok(cachedMutual("YIGIT"));
 assert.equal(await loadMutual("err", async () => { throw new Error("x"); }), null);
-assert.ok(HOVER_CLOSE_GRACE_MS >= 150 && HOVER_CLOSE_GRACE_MS <= 400);
+// Owner decision (Dec 2026): close almost at once, about 100 ms (never the old 260 ms linger).
+assert.ok(HOVER_CLOSE_GRACE_MS >= 80 && HOVER_CLOSE_GRACE_MS <= 120, `hover close grace ${HOVER_CLOSE_GRACE_MS} ms`);
 
 assert.match(card, /currentActivity\(userId, ctx/);
 assert.match(card, /loadMutual\(username, fetchMutual\)/);

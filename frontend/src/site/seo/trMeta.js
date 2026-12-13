@@ -124,6 +124,7 @@ export const TR_BLOG_META = [
     "h1": "Oyun takımı için sesli sohbet: Minecraft ve FPS için Descall kurulumu",
     "description": "Minecraft ekibin ya da beş kişilik FPS takımın için Descall’da ses kur: ses lobileri, bildirim ayarları, kişi bazlı ses düzeyi ve oyunda akıcı ses.",
     "date": "2026-11-08",
+    "updated": "2026-11-27",
     "tags": [
       "Oyun",
       "Sesli sohbet"
@@ -147,6 +148,7 @@ export const TR_BLOG_META = [
     "h1": "Sesli aramada arkadaşlarınla ekran paylaşımı nasıl yapılır?",
     "description": "DM aramasında, grup aramasında ya da sunucu ses kanalında oyun, sunum veya ödev paylaş: kalite ayarları, ses, gizlilik ve takılmalara çözümler.",
     "date": "2026-11-07",
+    "updated": "2026-11-27",
     "tags": [
       "Ekran paylaşımı",
       "Rehber"
@@ -236,7 +238,7 @@ export const TR_BLOG_META = [
     "title": "Aboneliksiz ücretsiz sesli sohbet: geçiş rehberi",
     "description": "Arkadaş grubunu abonelik alışkanlığından sunucular, ses, görüntü ve ekran paylaşımı ücretsiz olan bir Discord alternatifine taşımanın pratik yolu.",
     "date": "2026-08-11",
-    "updated": "2026-11-07",
+    "updated": "2026-11-27",
     "tags": [
       "Fiyat",
       "Geçiş"

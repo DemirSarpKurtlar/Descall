@@ -25,6 +25,7 @@ import {
 } from "../../lib/userVoicePanel";
 import useDeskNavActive from "../../hooks/useDeskNavActive";
 import { DeskVoiceRow, DeskMeRow } from "./desknav/DeskUserPanelParts.jsx";
+import { callReturnSlotRef } from "../../lib/callReturnSlot";
 
 const NARROW_MAX = 1000;
 const COMPACT_PANEL_PX = 372;
@@ -378,6 +379,8 @@ export default function UserVoicePanel({
         aria-label={t("uvp.panel")}
         data-phase={session.phase}
       >
+        {/* A minimised call's "Return to call" pill lands here (lib/callReturnSlot.js). */}
+        <div ref={callReturnSlotRef} className="uvp-return-slot" />
         <AnimatePresence initial={false}>
           {live ? (
             <motion.div

@@ -6,8 +6,10 @@ import {
   verify2faLogin as apiVerify2fa,
   loginWithGoogle as apiGoogleLogin,
   isSocialSignupRequired,
+  abandonPasswordlessSignup,
 } from "../api/auth";
-import { setToken, setUser } from "../lib/storage";
+import { PASSKEY_SIGNUP_CANCELLED, passkeySignupCancelledError, settleAbandonedSignup } from "../lib/passwordlessSignupFlow.js";
+import { clearToken, setToken, setUser } from "../lib/storage";
 import { noteSignIn } from "../lib/passkeys/visual.js";
 
 /** Draft A: a password / Google sign-in here may be followed by the passkey suggestion card. */
@@ -122,8 +124,19 @@ export default function MarketingBoot() {
           setAuthLoading(false);
           try {
             await beforeCommit(res);
-          } catch {
-            /* the account exists either way */
+          } catch (stepError) {
+            // Passwordless without its passkey: close the half-made account (same rule as
+            // App.handleRegister). It used to be kept here and the site opened the app on an
+            // account with no password and no key; the card now goes back to the form with
+            // the password field. "failed" opens it and the app asks for a way in first.
+            if (payload.passwordless) {
+              const outcome = await settleAbandonedSignup(res.token, { abandon: abandonPasswordlessSignup });
+              if (outcome === "closed") {
+                clearToken();
+                throw passkeySignupCancelledError(stepError);
+              }
+            }
+            /* password sign-up: saving the password to the device is optional */
           }
           setAuthLoading(true);
         }
@@ -157,7 +170,8 @@ export default function MarketingBoot() {
         enterApp();
         return res;
       } catch (err) {
-        fail(err, "Registration failed");
+        // The card shows its own note for a cancelled passkey step (no account was opened).
+        if (err?.code !== PASSKEY_SIGNUP_CANCELLED) fail(err, "Registration failed");
         throw err;
       } finally {
         setAuthLoading(false);

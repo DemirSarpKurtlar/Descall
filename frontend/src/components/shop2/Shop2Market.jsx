@@ -269,6 +269,10 @@ export default function Shop2Market({
         setTab(f.ref);
         return;
       }
+      if (f.kind === "gift") {
+        setGift(f.target);
+        return;
+      }
       if (f.kind === "set") {
         scrollResetRef.current = true;
         setSetKey(f.ref);

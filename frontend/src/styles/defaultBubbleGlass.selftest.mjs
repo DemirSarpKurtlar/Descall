@@ -48,24 +48,28 @@ for (const name of ["--dbub-in", "--dbub-own"]) {
 // Solid fallbacks are opaque colours, not gradients.
 for (const m of css.matchAll(/--dbub-(in|own)-solid:([^;]+);/g)) assert.doesNotMatch(m[2], /gradient|rgba/, `--dbub-${m[1]}-solid is opaque`);
 
-// Light theme has its own incoming fill and dark ink; own keeps white ink.
+// Light theme has its own incoming fill and dark ink.
 assert.match(css, /html\[data-theme="light"\]\s*\{[^}]*--dbub-in:[^}]*--dbub-in-ink:\s*#2E3338/);
-assert.match(css, /--dbub-own-ink:\s*#FFFFFF/);
-// Own bubble: logo blue from the theme brand token.
-assert.match(css, /--dbub-own:\s*linear-gradient\(160deg,\s*color-mix\(in srgb, rgb\(var\(--g-brand-rgb, 79, 124, 255\)\) 78%, #0c1640\)/);
-// Contrast (>= 4.5:1) on the lightest own stop for the default logo blue: white text and the meta ink.
+// Own bubble: the theme's text-safe brand fill and its ink (generated per theme by
+// scripts/generate-glass-themes.mjs brandFill; white >= 4.5:1 or dark ink on a light accent).
+assert.match(css, /--dbub-own:\s*linear-gradient\(160deg,\s*var\(--g-brand-fill, #4B68D1\)/);
+assert.match(css, /--dbub-own-ink:\s*var\(--g-brand-fill-ink, #FFFFFF\)/);
+assert.match(css, /--dbub-own-solid:\s*var\(--g-brand-fill, #4B68D1\)/);
 {
-  const lin = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
-  const lum = ([r, g, b]) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
-  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
-  const pct = Number(css.match(/--dbub-own:\s*linear-gradient\(160deg,\s*color-mix\([^)]*\)\) (\d+)%/)[1]) / 100;
-  const brand = [88, 122, 245];
-  const navy = [12, 22, 64];
-  const top = brand.map((v, i) => v * pct + navy[i] * (1 - pct));
-  assert.ok(ratio([255, 255, 255], top) >= 4.5, `own text ${ratio([255, 255, 255], top).toFixed(2)}`);
-  const a = Number(css.match(/--dbub-own-ink-2:\s*rgba\(255, 255, 255, ([\d.]+)\)/)[1]);
-  const meta = top.map((v) => 255 * a + v * (1 - a));
-  assert.ok(ratio(meta, top) >= 4.5, `own meta ${ratio(meta, top).toFixed(2)}`);
+  const gen = await import("../../scripts/generate-glass-themes.mjs");
+  const tokens = readFileSync(new URL("./design-tokens.css", import.meta.url), "utf8");
+  const h = (x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16));
+  // Default dark fallback (#4B68D1) and every generated theme: ink on fill >= 4.5:1, meta (92 %) too.
+  const fills = [{ name: "default", fill: h("#4B68D1"), ink: [255, 255, 255] }];
+  for (const t of gen.parseThemes(tokens)) {
+    const r = gen.brandFill(h(t.primary || "#587AF5"), t.onPrimary);
+    fills.push({ name: t.name, fill: r.fill, ink: r.ink });
+  }
+  for (const f of fills) {
+    assert.ok(gen.contrast(f.ink, f.fill) >= 4.5, `${f.name} own text ${gen.contrast(f.ink, f.fill).toFixed(2)}`);
+    const meta = f.fill.map((v, i) => f.ink[i] * 0.92 + v * 0.08);
+    assert.ok(gen.contrast(meta, f.fill) >= 4.5, `${f.name} own meta ${gen.contrast(meta, f.fill).toFixed(2)}`);
+  }
 }
 
 // Reduce Transparency paths.

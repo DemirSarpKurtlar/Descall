@@ -71,6 +71,30 @@ function sanitizeVisitorKey(value) {
   return text;
 }
 
+/** Platform groups of the sign-up funnel (signup_started / signup_completed props). */
+const PLATFORM_GROUPS = new Set(["web", "electron", "tauri", "ios", "android"]);
+const DEVICE_KINDS = new Set(["mobile", "tablet", "desktop"]);
+const SIGNUP_METHODS = new Set(["email", "google", "apple", "passkey"]);
+
+/**
+ * users.signup_platform (web_mobile, web_desktop, electron_windows, tauri_windows, ios_app,
+ * ipad_app, android_app, watch) or a client platform (web, electron, tauri, ios, ipad,
+ * android) -> { platform, device }. Unknown -> empty strings.
+ */
+function platformGroup(value) {
+  const v = String(value || "").trim().toLowerCase();
+  if (!v) return { platform: "", device: "" };
+  if (v === "web_mobile") return { platform: "web", device: "mobile" };
+  if (v === "web_desktop") return { platform: "web", device: "desktop" };
+  if (v.startsWith("electron")) return { platform: "electron", device: "desktop" };
+  if (v.startsWith("tauri")) return { platform: "tauri", device: "desktop" };
+  if (v === "ipad_app" || v === "ipad") return { platform: "ios", device: "tablet" };
+  if (v === "ios_app" || v === "ios" || v === "watch") return { platform: "ios", device: "mobile" };
+  if (v === "android_app" || v === "android") return { platform: "android", device: "mobile" };
+  if (v === "web") return { platform: "web", device: "" };
+  return { platform: "", device: "" };
+}
+
 function sanitizeAnalyticsEvent({ event, props } = {}) {
   const name = String(event || "").trim().toLowerCase().replace(/[^a-z0-9_]/g, "");
   if (!ALLOWED_EVENTS.has(name)) return { event: null, props: {} };
@@ -82,6 +106,12 @@ function sanitizeAnalyticsEvent({ event, props } = {}) {
     const val = String(src[key]).replace(/<[^>]*>/g, "").trim().slice(0, 180);
     if (val) clean[key] = val;
   }
+  // Closed lists only: never free text in these keys.
+  const platform = String(src.platform || "").trim().toLowerCase();
+  if (PLATFORM_GROUPS.has(platform)) clean.platform = platform;
+  const device = String(src.device || "").trim().toLowerCase();
+  if (DEVICE_KINDS.has(device)) clean.device = device;
+  if (name === "signup_started" && clean.method && !SIGNUP_METHODS.has(clean.method.toLowerCase())) delete clean.method;
   return { event: name, props: clean };
 }
 
@@ -181,6 +211,7 @@ module.exports = {
   ONCE_PER_USER,
   HEADLINE_SOURCES,
   sanitizeVisitorKey,
+  platformGroup,
   sanitizeAnalyticsEvent,
   isOncePerUserEvent,
   googleAdsMetrics,

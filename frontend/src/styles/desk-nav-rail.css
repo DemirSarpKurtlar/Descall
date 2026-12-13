@@ -18,7 +18,7 @@
   --dnav-brand-hi: var(--gd-brand-hi, #a9bbff);
   --dnav-ok-t: #7ee8a6;
   --dnav-plus: #c7b5ff;
-  --dnav-danger: #f2545b;
+  --dnav-danger: var(--gd-badge-fill, #d7373f);
   --dnav-ring: #232537;
   --dnav-fold-bg: color-mix(in srgb, var(--dnav-brand) 16%, transparent);
   --dnav-fold-edge: color-mix(in srgb, var(--dnav-brand) 35%, transparent);
@@ -46,7 +46,7 @@
 }
 
 html[data-theme="light"] .dnav-rail {
-  --dnav-ok-t: #14844a;
+  --dnav-ok-t: #0f6f3d;
   --dnav-plus: #7a5be0;
   --dnav-ring: #fff;
   box-shadow: 0 12px 32px rgba(20, 30, 60, 0.13), 0 2px 6px rgba(20, 30, 60, 0.08), inset 0 0 0 0.5px rgba(0, 0, 0, 0.06);

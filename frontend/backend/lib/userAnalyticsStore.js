@@ -5,6 +5,7 @@ const {
   sanitizeAnalyticsEvent,
   sanitizeVisitorKey,
   isOncePerUserEvent,
+  platformGroup,
 } = require("./userAnalytics");
 const { classifyAcquisitionSource, isMissingColumnError } = require("./signupAttribution");
 
@@ -160,7 +161,12 @@ async function recordSignupAnalytics(user, attributionColumns = {}) {
   void recordAnalyticsEvent({
     userId: user.id,
     event: "signup_completed",
-    props: { method: attributionColumns.auth_method || "", source: attributionColumns.first_touch_source || "" },
+    props: {
+      method: attributionColumns.auth_method || "",
+      source: attributionColumns.first_touch_source || "",
+      // web / electron / tauri / ios / android + mobile / tablet / desktop (signup_platform).
+      ...platformGroup(attributionColumns.signup_platform),
+    },
   });
 }
 
