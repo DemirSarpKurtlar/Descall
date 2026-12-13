@@ -44,12 +44,13 @@ assert.doesNotMatch(pulse, /infinite/, "skeleton pulse is bounded");
 assert.match(css, /prefers-reduced-motion: reduce[\s\S]*animation:\s*none !important/, "skeletons stop with reduced motion");
 
 // Theme scenes and the glass rim play, then settle: paused unless html.g-scene-live
-// (lib/sceneIntro.js, Android only), never reset to frame 0.
+// (lib/sceneIntro.js, native apps: Android and, since Dec 2026, iPhone), never reset to frame 0.
 assert.match(css, /:not\(\.g-scene-live\) \.g-theme-drift,[\s\S]*?\.g-theme-sheen,[\s\S]*?\.g-glass::before,[\s\S]*?\{\s*animation-play-state:\s*paused !important;/, "theme scene loops hold still outside the intro");
 assert.doesNotMatch(css, /\.g-theme-drift[^{]*\{[^}]*animation:\s*none/, "scene layers are paused, not removed");
 const fx = strip(read("styles/glass/android-fx.css"));
 assert.match(fx, /g-fx-lean:not\(\.g-scene-live\) \.g-theme-drift,[\s\S]*?\{\s*animation-play-state:\s*paused !important;/, "lean tier pauses the scene outside the intro");
-assert.match(main, /isNativeAndroid \? import\("\.\/lib\/sceneIntro\.js"\)/, "scene intro runs in the Android shell only");
+assert.match(main, /isNativeApp \? import\("\.\/lib\/sceneIntro\.js"\)/, "scene intro runs in the native apps only (never web / desktop)");
+assert.match(strip(read("styles/glass/theme-scenes.css")), /html\.glass-ui\.native-app:not\(\.g-scene-live\) \.g-theme-drift,[\s\S]*?\{\s*animation-play-state:\s*paused !important;/, "iPhone app: scene loops hold still outside the intro");
 const intro = read("lib/sceneIntro.js");
 assert.match(intro, /INTRO_MS = (\d+)/, "intro length is set");
 assert.ok(Number(intro.match(/INTRO_MS = (\d+)/)[1]) <= 8000, "intro is short");

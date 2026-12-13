@@ -305,8 +305,8 @@ async function bootApp() {
       }).catch(() => {}),
       // Cosmetic loops (name effects, frames, shop previews) pause while scrolled out of view.
       import("./lib/cosmeticMotion.js").then((m) => m.installCosmeticMotion()).catch(() => {}),
-      // Android: premium theme scenes play for a few seconds, then hold still.
-      isNativeAndroid ? import("./lib/sceneIntro.js").then((m) => m.installSceneIntro()).catch(() => {}) : null,
+      // iPhone / Android apps: premium theme scenes play for a few seconds, then hold still.
+      isNativeApp ? import("./lib/sceneIntro.js").then((m) => m.installSceneIntro()).catch(() => {}) : null,
     ]);
   // Web: the App chunk (about 550 KB gzip) used to be requested only after this whole
   // wave, i18n catalogs included, when React first rendered the lazy RootApp: one more
