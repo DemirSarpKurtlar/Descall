@@ -21,11 +21,10 @@ function readOverride() {
 }
 
 /**
- * True while the new desktop navigation (draft A) is on (lib/deskNav.js). Follows the
- * html.glass-desktop class live (the remote switch can flip it) and keeps html.desknav in
- * step so portaled surfaces can follow the layout too.
+ * The decision alone (no html.desknav class): App.jsx reads it to send /store to
+ * /settings/shop where the desktop navigation is off.
  */
-export function useDeskNav(isMobile) {
+export function useDeskNavDecision(isMobile) {
   const [glassDesktop, setGlassDesktop] = useState(readGlassDesktop);
   const [tauri] = useState(() => isTauriShell());
   // iPad / Android tablet apps and touch tablets in the desktop layout (never changes at runtime).
@@ -46,7 +45,16 @@ export function useDeskNav(isMobile) {
     return () => mo.disconnect();
   }, []);
 
-  const on = deskNavEnabled({ tauri, tablet, isMobile: Boolean(isMobile), glassDesktop, override });
+  return deskNavEnabled({ tauri, tablet, isMobile: Boolean(isMobile), glassDesktop, override });
+}
+
+/**
+ * True while the new desktop navigation (draft A) is on (lib/deskNav.js). Follows the
+ * html.glass-desktop class live (the remote switch can flip it) and keeps html.desknav in
+ * step so portaled surfaces can follow the layout too.
+ */
+export function useDeskNav(isMobile) {
+  const on = useDeskNavDecision(isMobile);
 
   useEffect(() => {
     const html = document.documentElement;

@@ -1,0 +1,429 @@
+{
+  "generatedAt": "2026-12-13T17:34:15.244Z",
+  "dist": "dist-tauri-e2e",
+  "regions": {
+    "titleBar": [
+      0,
+      0,
+      1440,
+      40
+    ],
+    "nav": [
+      8,
+      48,
+      384,
+      892
+    ],
+    "storeHeader": [
+      400,
+      52,
+      1428,
+      142
+    ],
+    "hero": [
+      412,
+      150,
+      1412,
+      430
+    ],
+    "featured": [
+      412,
+      440,
+      1412,
+      712
+    ],
+    "shelf": [
+      412,
+      720,
+      1412,
+      892
+    ]
+  },
+  "visuals": {
+    "home-dark": {
+      "draft": "draft-a-home-dark.png",
+      "built": "built-a-home-dark.png",
+      "regions": {
+        "whole": {
+          "meanDelta": 11.91,
+          "pctPixelsOff": 39.75
+        },
+        "titleBar": {
+          "meanDelta": 15.12,
+          "pctPixelsOff": 81.03
+        },
+        "nav": {
+          "meanDelta": 6.07,
+          "pctPixelsOff": 19.34
+        },
+        "storeHeader": {
+          "meanDelta": 12.63,
+          "pctPixelsOff": 73.51
+        },
+        "hero": {
+          "meanDelta": 13.62,
+          "pctPixelsOff": 42.82
+        },
+        "featured": {
+          "meanDelta": 13.66,
+          "pctPixelsOff": 42.71
+        },
+        "shelf": {
+          "meanDelta": 18.91,
+          "pctPixelsOff": 43.66
+        }
+      }
+    },
+    "empty-dark": {
+      "draft": "draft-a-empty-dark.png",
+      "built": "built-a-empty-dark.png",
+      "regions": {
+        "whole": {
+          "meanDelta": 10.09,
+          "pctPixelsOff": 46.7
+        },
+        "titleBar": {
+          "meanDelta": 15.12,
+          "pctPixelsOff": 81.03
+        },
+        "nav": {
+          "meanDelta": 6.07,
+          "pctPixelsOff": 19.34
+        },
+        "storeHeader": {
+          "meanDelta": 12.53,
+          "pctPixelsOff": 74.14
+        },
+        "hero": {
+          "meanDelta": 11.8,
+          "pctPixelsOff": 84.03
+        },
+        "featured": {
+          "meanDelta": 14.34,
+          "pctPixelsOff": 56.68
+        },
+        "shelf": {
+          "meanDelta": 7.01,
+          "pctPixelsOff": 0.58
+        }
+      }
+    },
+    "buy-dark": {
+      "draft": "draft-a-buy-dark.png",
+      "built": "built-a-buy-dark.png",
+      "regions": {
+        "whole": {
+          "meanDelta": 10.08,
+          "pctPixelsOff": 34.78
+        },
+        "titleBar": {
+          "meanDelta": 8.41,
+          "pctPixelsOff": 29.91
+        },
+        "nav": {
+          "meanDelta": 9.89,
+          "pctPixelsOff": 45.65
+        },
+        "storeHeader": {
+          "meanDelta": 9.77,
+          "pctPixelsOff": 47.31
+        },
+        "hero": {
+          "meanDelta": 11.02,
+          "pctPixelsOff": 35.79
+        },
+        "featured": {
+          "meanDelta": 10,
+          "pctPixelsOff": 24.19
+        },
+        "shelf": {
+          "meanDelta": 10.82,
+          "pctPixelsOff": 34.82
+        }
+      }
+    },
+    "loading-dark": {
+      "draft": "draft-a-loading-dark.png",
+      "built": "built-a-loading-dark.png",
+      "regions": {
+        "whole": {
+          "meanDelta": 9.16,
+          "pctPixelsOff": 40.09
+        },
+        "titleBar": {
+          "meanDelta": 15.12,
+          "pctPixelsOff": 81.03
+        },
+        "nav": {
+          "meanDelta": 6.07,
+          "pctPixelsOff": 19.34
+        },
+        "storeHeader": {
+          "meanDelta": 11.79,
+          "pctPixelsOff": 60.25
+        },
+        "hero": {
+          "meanDelta": 10.27,
+          "pctPixelsOff": 60.72
+        },
+        "featured": {
+          "meanDelta": 9.56,
+          "pctPixelsOff": 24.09
+        },
+        "shelf": {
+          "meanDelta": 10.1,
+          "pctPixelsOff": 44.22
+        }
+      }
+    },
+    "home-light": {
+      "draft": "draft-a-home-light.png",
+      "built": "built-a-home-light.png",
+      "regions": {
+        "whole": {
+          "meanDelta": 7.38,
+          "pctPixelsOff": 22.39
+        },
+        "titleBar": {
+          "meanDelta": 4.67,
+          "pctPixelsOff": 1.48
+        },
+        "nav": {
+          "meanDelta": 4.01,
+          "pctPixelsOff": 12.62
+        },
+        "storeHeader": {
+          "meanDelta": 3.39,
+          "pctPixelsOff": 7.41
+        },
+        "hero": {
+          "meanDelta": 13.45,
+          "pctPixelsOff": 42.01
+        },
+        "featured": {
+          "meanDelta": 6.18,
+          "pctPixelsOff": 17.33
+        },
+        "shelf": {
+          "meanDelta": 12.53,
+          "pctPixelsOff": 44.91
+        }
+      }
+    },
+    "home-dark-1024": {
+      "draft": "draft-a-home-dark-1024.png",
+      "built": "built-a-home-dark-1024.png",
+      "regions": {
+        "whole": {
+          "meanDelta": 9.34,
+          "pctPixelsOff": 32.27
+        },
+        "titleBar": {
+          "meanDelta": 15.27,
+          "pctPixelsOff": 81.95
+        },
+        "store": {
+          "meanDelta": 10.93,
+          "pctPixelsOff": 35.71
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "open:row-opens-store-in-main",
+      "pass": true,
+      "detail": "{\"url\":\"/store\",\"store\":true,\"rail\":true,\"column\":true,\"rowActive\":true,\"settings\":false}"
+    },
+    {
+      "id": "open:row-active",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "layout:hero-parts-apart",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "offer:only-current-offer",
+      "pass": true,
+      "detail": "cards 23, outside none"
+    },
+    {
+      "id": "offer:no-hidden-category",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "offer:all-chip-has-no-count",
+      "pass": true,
+      "detail": "\"Tümü\""
+    },
+    {
+      "id": "offer:chips-only-offer-categories",
+      "pass": true,
+      "detail": "banner,avatar_effect,profile_color,theme,avatar_frame,profile_aura,chat_bubble,voice_tile,join_sound"
+    },
+    {
+      "id": "offer:shelves-only-offer-categories",
+      "pass": true,
+      "detail": "banner,avatar_effect,profile_color,theme,avatar_frame,profile_aura,chat_bubble,voice_tile,join_sound"
+    },
+    {
+      "id": "offer:refresh-time-shown",
+      "pass": true,
+      "detail": "2 sa 19 dk sonra yenilenir"
+    },
+    {
+      "id": "offer:balance-from-storefront",
+      "pass": true,
+      "detail": "4280"
+    },
+    {
+      "id": "offer:no-classic-catalog-call",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "keys:ctrl-k-focuses-search",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "search:empty-state",
+      "pass": true,
+      "detail": "{\"empty\":true,\"chips\":4}"
+    },
+    {
+      "id": "search:finds-offer-only",
+      "pass": true,
+      "detail": "s2-join_sound-kar-feneri,s2-chat_bubble-set-kar-feneri,s2-voice_tile-kar-feneri,s2-profile_aura-kar-fener-halesi,s2-banner-kar-feneri,s2-avatar_effect-kar-serpinti,s2-avatar_frame-kar-feneri,s2-profile_color-set-kar-feneri"
+    },
+    {
+      "id": "keys:arrows-walk-shelf",
+      "pass": true,
+      "detail": "s2-banner-altin-hasat -> s2-banner-kar-feneri"
+    },
+    {
+      "id": "keys:focus-ring-visible",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "buy:dialog-opens",
+      "pass": true,
+      "detail": "{\"kind\":\"buy\",\"bal\":\"ok\",\"text\":\"Bakiyen 4.280 3.785 yeterli\"}"
+    },
+    {
+      "id": "keys:esc-closes-dialog",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "buy:server-call",
+      "pass": true,
+      "detail": "{\"expectedPrice\":495,\"source\":\"storefront\",\"equip\":true,\"idempotencyKey\":\"dstore-item-e4c29c1d-33bf-4be2-ad26-26c41d799999\"}"
+    },
+    {
+      "id": "buy:ui-updates",
+      "pass": true,
+      "detail": "{\"wallet\":\"3785\",\"owned\":\"dst-card\",\"toast\":\"Altın Tarla artık senin ve kuşanıldı\"}"
+    },
+    {
+      "id": "equip:owned-dialog-unequips",
+      "pass": true,
+      "detail": "clicked=true, equipped=undefined"
+    },
+    {
+      "id": "equip:owned-dialog-equips",
+      "pass": true,
+      "detail": "clicked=true, equipped=s2-banner-altin-hasat"
+    },
+    {
+      "id": "buy:insufficient-balance",
+      "pass": true,
+      "detail": "{\"bal\":\"short\",\"earn\":true,\"confirm\":false}"
+    },
+    {
+      "id": "nav:rail-leaves-and-back-returns",
+      "pass": true,
+      "detail": "/servers/30000000-0000-4000-8000-000000000002 -> /store"
+    },
+    {
+      "id": "keys:alt-down-still-walks-list",
+      "pass": true,
+      "detail": "/direct/mert.aydin"
+    },
+    {
+      "id": "titlebar:nothing-clickable-under-bar",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "page:no-errors",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "state:loading-skeleton",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "state:loads-after-wait",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "light:store-ready",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "light:buy-dialog",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "light:chat-preview-readable",
+      "pass": true,
+      "detail": "rgba(255, 255, 255, 0.95)"
+    },
+    {
+      "id": "narrow:store-fits-1024",
+      "pass": true,
+      "detail": "{\"right\":1016,\"width\":1024,\"overflowX\":false,\"over\":0}"
+    },
+    {
+      "id": "narrow:hero-parts-apart",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "web:store-url-goes-to-settings-shop",
+      "pass": true,
+      "detail": "{\"desknav\":false,\"url\":\"/settings/shop\",\"store\":false}"
+    },
+    {
+      "id": "ipad:row-opens-store",
+      "pass": true,
+      "detail": "url=/store"
+    },
+    {
+      "id": "ipad:hero-parts-apart",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "iphone:unchanged",
+      "pass": true,
+      "detail": "{\"url\":\"/settings/shop\",\"desknav\":false,\"store\":false}"
+    }
+  ],
+  "summary": {
+    "passed": 38,
+    "total": 38,
+    "harnessErrors": []
+  }
+}

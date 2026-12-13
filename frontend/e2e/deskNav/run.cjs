@@ -69,7 +69,7 @@ const SEL = {
   tabsLabel: { activity: '^etkinlik(\s|$)', calls: '^aramalar(\s|$)' },
 };
 // Draft regions in the 1440x900 window (x0, y0, x1, y1), end exclusive.
-const REGIONS = {
+const DEFAULT_REGIONS = {
   titleBar: [0, 0, 1440, 40],
   rail: [8, 48, 80, 786],
   column: [88, 48, 384, 786],
@@ -124,7 +124,8 @@ let PNGJS = null;
 try { PNGJS = require(require.resolve('pngjs', { paths: [BK, FE] })).PNG; } catch { PNGJS = null; }
 
 // ---- backend ---------------------------------------------------------------------------------
-function boot() {
+/** extraApi(app, state): routes answered before the servers router and the catch-all (deskStore e2e). */
+function boot({ extraApi = null } = {}) {
   const state = { world: null, mentionsSent: false, unreadServedAt: 0, sockets: new Set(), apiHits: new Map() };
   const setWorld = (variant) => {
     state.world = fixtures.buildWorld({ now: nowMs(), variant, apiBase: API });
@@ -159,6 +160,7 @@ function boot() {
   });
   app.use(express.json({ limit: '2mb' }));
   app.set('io', { emit() {}, to: () => ({ emit() {} }), in: () => ({ emit() {}, fetchSockets: async () => [] }), sockets: { adapter: { rooms: new Map() }, sockets: new Map() } });
+  if (typeof extraApi === 'function') extraApi(app, state);
   app.get('/e2e-media/:f', (req, res) => {
     const svg = W().art[req.params.f];
     if (svg) return res.type('image/svg+xml').send(svg);
@@ -376,7 +378,7 @@ function writePng(file, img) {
   fs.writeFileSync(file, PNGJS.sync.write(png));
 }
 /** Per-region scores: mean |delta| (0-100 % of full scale) and % of pixels off by more than 10 %. */
-function diffImages(a, b) {
+function diffImages(a, b, REGIONS = DEFAULT_REGIONS) {
   const W = Math.min(a.width, b.width);
   const H = Math.min(a.height, b.height);
   const heat = { width: W, height: H, data: Buffer.alloc(W * H * 4) };
@@ -863,7 +865,7 @@ async function main() {
   const report = {
     generatedAt: new Date().toISOString(),
     dist: DIST,
-    regions: REGIONS,
+    regions: DEFAULT_REGIONS,
     visuals,
     checks: results,
     summary: { passed, total: results.length, harnessErrors },
@@ -875,7 +877,12 @@ async function main() {
   process.exit(harnessErrors.length ? 2 : STRICT && passed < results.length ? 1 : 0);
 }
 
-main().catch((err) => {
-  log(`FAIL ${err && err.stack || err}`);
-  process.exit(2);
-});
+// e2e/deskStore.e2e.cjs reuses the stand-in backend, the Tauri context and the image diff.
+module.exports = { boot, makeContext, pageHelpers, diffImages, readPng, writePng, fixtures, tauri, ORIGIN, API, IPHONE_UA, IPAD_UA, FIXED_NOW, PORT, DIST, hasPng: () => Boolean(PNGJS) };
+
+if (require.main === module) {
+  main().catch((err) => {
+    log(`FAIL ${err && err.stack || err}`);
+    process.exit(2);
+  });
+}

@@ -39,9 +39,11 @@ let pending = null;
 export const SHOP2_FOCUS_TABS = Object.freeze(["vitrin", "sets", "night", "wishlist", "gifts", "inventory", "all"]);
 
 /** Ask the shop to open at a set, an item or a tab (the shop reads it on mount or live). */
-export function requestShop2Focus({ kind, ref } = {}) {
-  if (!ref || (kind !== "set" && kind !== "item" && !(kind === "tab" && SHOP2_FOCUS_TABS.includes(ref)))) return;
-  pending = { kind, ref: String(ref), at: Date.now() };
+export function requestShop2Focus({ kind, ref, target = null } = {}) {
+  if (!ref || (kind !== "set" && kind !== "item" && kind !== "gift" && !(kind === "tab" && SHOP2_FOCUS_TABS.includes(ref)))) return;
+  // "gift": the desktop Store's "Hediye et" opens the shop's gift composer for that item / set.
+  if (kind === "gift" && !(target && (target.setKey || target.item))) return;
+  pending = { kind, ref: String(ref), at: Date.now(), ...(kind === "gift" ? { target } : {}) };
   try {
     window.dispatchEvent(new CustomEvent(SHOP2_FOCUS_EVENT, { detail: pending }));
   } catch {

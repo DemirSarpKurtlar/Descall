@@ -235,6 +235,8 @@ import {
   Star as PStar,
   StopCircle as PStopCircle,
   Storefront as PStorefront,
+  Tag as PTag,
+  CoatHanger as PCoatHanger,
   Sun as PSun,
   Sword as PSword,
   Target as PTarget,
@@ -590,6 +592,8 @@ export const Skull = make(PSkull, "Skull");
 export const Snowflake = make(PSnowflake, "Snowflake");
 export const Speaker = make(PSpeakerSimpleHigh, "Speaker");
 export const Store = make(PStorefront, "Store");
+export const Tag = make(PTag, "Tag");
+export const Hanger = make(PCoatHanger, "Hanger");
 export const Swords = make(PSword, "Swords");
 export const Telescope = make(PBinoculars, "Telescope");
 export const ThumbsDown = make(PThumbsDown, "ThumbsDown");
@@ -874,6 +878,8 @@ const BY_NAME = {
   Snowflake,
   Speaker,
   Store,
+  Tag,
+  Hanger,
   Swords,
   Telescope,
   ThumbsDown,

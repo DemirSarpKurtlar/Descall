@@ -48,6 +48,7 @@ const APP_BOOT_PREFIXES = [
   "/friends",
   "/calls",
   "/activity",
+  "/store",
   "/play",
   "/settings",
   "/admin",

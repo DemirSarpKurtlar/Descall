@@ -62,9 +62,12 @@ export function deskNavColumn({ activeView, activeServer } = {}) {
  * The highlighted row of the home column for a view.
  * "start": Başla (Chats home with nothing open while the first-day plan is on),
  * "friends": Arkadaşlar (friends, Etkinlik and Aramalar are its tabs),
+ * "store": Mağaza (the full-page Store in the main area),
  * "" otherwise (a conversation is open, or plain Chats home).
  */
 export function deskNavHomeRow({ activeView, conversationOpen = false, startOn = false } = {}) {
+  // Mağaza: the full-page Store (route /store) highlights its own row.
+  if (activeView === "store") return "store";
   if (activeView === "friends" || activeView === "activity" || activeView === "calls") {
     return conversationOpen ? "" : "friends";
   }
