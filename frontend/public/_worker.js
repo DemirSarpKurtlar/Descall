@@ -45,6 +45,7 @@ const SPA_PREFIXES = [
   "/friends",
   "/calls",
   "/activity",
+  "/store",
   "/settings",
   "/shop/look",
   "/admin",

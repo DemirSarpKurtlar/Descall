@@ -129,6 +129,8 @@ import { attachPremiumSocket } from "./premium/usePremium.js";
 import { usePremiumAudioBridge } from "./premium/usePremiumAudioBridge.js";
 import { usePremiumAppSnapshot } from "./premium/desktop/usePremiumAppSnapshot.js";
 import { useDesktopTray } from "./hooks/useDesktopTray.js";
+import { useMobile } from "./hooks/useMobile";
+import { useDeskNavDecision } from "./hooks/useDeskNav.js";
 import { useNativeIntents } from "./hooks/useNativeIntents";
 import { useAndroidWidgets } from "./hooks/useAndroidWidgets.js";
 import { useNativeWidgets } from "./hooks/useNativeWidgets";
@@ -611,9 +613,13 @@ export default function App() {
   const requestedRoute = useMemo(() => parseAppRoute(location.pathname), [location.pathname]);
   const requestedRouteRef = useRef(requestedRoute);
   requestedRouteRef.current = requestedRoute;
+  // The full-page Store (/store) lives only in the new desktop navigation (lib/deskNav.js);
+  // every other layout opens Mağaza in Settings (/settings/shop), exactly as before.
+  const { isMobile: appIsMobile } = useMobile();
+  const deskNavOn = useDeskNavDecision(appIsMobile);
   // The last app screen that is not Settings: closing Settings goes back there.
   const lastAppPathRef = useRef(null);
-  if (!requestedRoute.settingsTab && isAuthenticatedAppPath(location.pathname)) {
+  if (!requestedRoute.settingsTab && isAuthenticatedAppPath(location.pathname) && (requestedRoute.view !== "store" || deskNavOn)) {
     lastAppPathRef.current = location.pathname;
   }
   const publicFeatures = usePublicFeatures();
@@ -4341,6 +4347,11 @@ export default function App() {
       return;
     }
 
+    if (requestedRoute.view === "store" && !deskNavOn) {
+      navigate("/settings/shop", { replace: true });
+      return;
+    }
+
     setActiveView(requestedRoute.view);
     setUserPanelOpen(false);
 
@@ -4485,6 +4496,7 @@ export default function App() {
   }, [
     activeChannel,
     activeServer,
+    deskNavOn,
     friends,
     friendsLoaded,
     groupsLoaded,

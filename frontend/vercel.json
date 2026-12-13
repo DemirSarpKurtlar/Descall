@@ -408,6 +408,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/store",
+      "destination": "/index.html"
+    },
+    {
       "source": "/settings",
       "destination": "/index.html"
     },
