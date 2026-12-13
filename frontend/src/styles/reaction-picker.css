@@ -124,6 +124,18 @@
 }
 /* Opens above the bar when the list (or the floating composer) leaves no room below. */
 .mhb-more.flip-up { top: auto; bottom: calc(100% + 6px); transform-origin: 100% 100%; }
+/* The hover bar's "⋯" menu renders in document.body (overlay rule, Dec 2026): MessageList
+   places it under / above the bar with inline left / top. */
+.mhb-more.is-ported,
+.mhb-more.is-ported.flip-up {
+  position: fixed;
+  right: auto;
+  bottom: auto;
+  z-index: 12000;
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
 /* Desktop right-click on a message: the same menu at the pointer. left / top / max-height
    come from lib/contextMenuPlacement.js; a menu taller than the window scrolls. */
 .mhb-more.mhb-ctx {

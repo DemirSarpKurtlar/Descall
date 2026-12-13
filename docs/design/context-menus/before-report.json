@@ -1,0 +1,191 @@
+[
+  {
+    "theme": "dark",
+    "name": "dm-row",
+    "portaled": true,
+    "bg": "none",
+    "border": "rgba(255, 255, 255, 0.96)"
+  },
+  {
+    "theme": "dark",
+    "name": "message-context",
+    "portaled": true,
+    "bg": "none",
+    "border": "rgba(255, 255, 255, 0.12)"
+  },
+  {
+    "theme": "dark",
+    "name": "message-context-keys",
+    "portaled": true,
+    "bg": "none",
+    "border": "rgba(255, 255, 255, 0.12)"
+  },
+  {
+    "theme": "dark",
+    "name": "message-more",
+    "portaled": false,
+    "bg": "none",
+    "border": "rgba(255, 255, 255, 0.12)"
+  },
+  {
+    "theme": "dark",
+    "name": "composer-plus",
+    "portaled": false,
+    "bg": "none",
+    "border": "rgba(255, 255, 255, 0.96)"
+  },
+  {
+    "theme": "dark",
+    "name": "channel-row",
+    "portaled": true,
+    "bg": "none",
+    "border": "rgba(255, 255, 255, 0.96)"
+  },
+  {
+    "theme": "dark",
+    "name": "member-row",
+    "portaled": true,
+    "bg": "none",
+    "border": "rgba(255, 255, 255, 0.96)"
+  },
+  {
+    "theme": "dark",
+    "name": "server-header",
+    "portaled": true,
+    "bg": "none",
+    "border": "rgba(255, 255, 255, 0.96)"
+  },
+  {
+    "theme": "dark",
+    "name": "server-row",
+    "portaled": true,
+    "bg": "none",
+    "border": "rgba(255, 255, 255, 0.96)"
+  },
+  {
+    "theme": "sakura",
+    "name": "dm-row",
+    "portaled": true,
+    "bg": "none",
+    "border": "rgba(252, 246, 248, 0.96)"
+  },
+  {
+    "theme": "sakura",
+    "name": "message-context",
+    "portaled": true,
+    "bg": "none",
+    "border": "rgba(255, 255, 255, 0.12)"
+  },
+  {
+    "theme": "sakura",
+    "name": "message-context-keys",
+    "portaled": true,
+    "bg": "none",
+    "border": "rgba(255, 255, 255, 0.12)"
+  },
+  {
+    "theme": "sakura",
+    "name": "message-more",
+    "portaled": false,
+    "bg": "none",
+    "border": "rgba(255, 255, 255, 0.12)"
+  },
+  {
+    "theme": "sakura",
+    "name": "composer-plus",
+    "portaled": false,
+    "bg": "none",
+    "border": "rgba(252, 246, 248, 0.96)"
+  },
+  {
+    "theme": "sakura",
+    "name": "channel-row",
+    "portaled": true,
+    "bg": "none",
+    "border": "rgba(252, 246, 248, 0.96)"
+  },
+  {
+    "theme": "sakura",
+    "name": "member-row",
+    "portaled": true,
+    "bg": "none",
+    "border": "rgba(252, 246, 248, 0.96)"
+  },
+  {
+    "theme": "sakura",
+    "name": "server-header",
+    "portaled": true,
+    "bg": "none",
+    "border": "rgba(252, 246, 248, 0.96)"
+  },
+  {
+    "theme": "sakura",
+    "name": "server-row",
+    "portaled": true,
+    "bg": "none",
+    "border": "rgba(252, 246, 248, 0.96)"
+  },
+  {
+    "theme": "light",
+    "name": "dm-row",
+    "portaled": true,
+    "bg": "none",
+    "border": "rgba(10, 12, 22, 0.94)"
+  },
+  {
+    "theme": "light",
+    "name": "message-context",
+    "portaled": true,
+    "bg": "none",
+    "border": "rgba(255, 255, 255, 0.12)"
+  },
+  {
+    "theme": "light",
+    "name": "message-context-keys",
+    "portaled": true,
+    "bg": "none",
+    "border": "rgba(255, 255, 255, 0.12)"
+  },
+  {
+    "theme": "light",
+    "name": "message-more",
+    "portaled": false,
+    "bg": "none",
+    "border": "rgba(255, 255, 255, 0.12)"
+  },
+  {
+    "theme": "light",
+    "name": "composer-plus",
+    "portaled": false,
+    "bg": "none",
+    "border": "rgba(10, 12, 22, 0.94)"
+  },
+  {
+    "theme": "light",
+    "name": "channel-row",
+    "portaled": true,
+    "bg": "none",
+    "border": "rgba(10, 12, 22, 0.94)"
+  },
+  {
+    "theme": "light",
+    "name": "member-row",
+    "portaled": true,
+    "bg": "none",
+    "border": "rgba(10, 12, 22, 0.94)"
+  },
+  {
+    "theme": "light",
+    "name": "server-header",
+    "portaled": true,
+    "bg": "none",
+    "border": "rgba(10, 12, 22, 0.94)"
+  },
+  {
+    "theme": "light",
+    "name": "server-row",
+    "portaled": true,
+    "bg": "none",
+    "border": "rgba(10, 12, 22, 0.94)"
+  }
+]

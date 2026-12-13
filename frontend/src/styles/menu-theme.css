@@ -1,0 +1,254 @@
+/* Themed menu material (Dec 2026, owner report: "sağ tık / uzun basma menüleri düz gri,
+   temasız"; the message menu on a pink theme was a flat #1e1f23-ish card with a pink
+   outlined focus row).
+
+   Every right-click, row, "⋯", dropdown and long-press action menu of the web, desktop
+   and tablet layouts wears ONE material, the Server menu v2 look (.ctxm.smv2-menu):
+   - the heavy frost base (frost.css: opaque in the desktop apps, desktop-opaque.css) with
+     a wash of the theme brand colour over it and a brand-tinted rim, so a pink theme
+     reads pink, a green theme green, the light theme light;
+   - rows: the theme ink, icons in the muted ink; hover / keyboard highlight = the brand
+     fill with the theme's on-brand ink (dark ink on light brands), danger rows red;
+     never an outline ring around a row (the html.glass-desktop :focus-visible ring);
+   - opaque and readable under Reduce Transparency (html.a11y-solid, the OS query),
+     gd-lite and without backdrop-filter: the solid frost base under the same tint.
+
+   The iPhone glass layout (html.glass-ui: native-style action menus, long-press lift)
+   keeps its own design and is never matched here; neither is .g-action-menu--ios.
+
+   Two lists, the single source of truth (checked by menuTheme.selftest.mjs, which also
+   fails when a menu stylesheet paints its surface with a fixed grey):
+   - MENU-SURFACES: theme-following menus (dark and light).
+   - MENU-SURFACES-DARK: menus that live inside always-dark surfaces (Yönetici Paneli,
+     Mağaza inventory); same brand tint and rows over a dark opaque base, never light.
+   Specificity: 5 x :root + :not(.glass-ui) + :is() beats frost.css (4 x :root + :is())
+   and every component rule, so the import order does not matter (frost.css stays the
+   last import). */
+
+:root {
+  --mt-brand: var(--g-brand, var(--primary, #587af5));
+  --mt-on-brand: var(--g-on-brand, #fff);
+  --mt-ink: var(--gd-t1, var(--g-t1, var(--text-1, #f4f6fb)));
+  --mt-ink-2: var(--gd-t3, var(--g-t3, var(--text-muted, rgba(235, 238, 255, 0.62))));
+  --mt-danger: #ff6961;
+  --mt-danger-fill: #e5484d;
+  --mt-wash-top: 17%;
+  --mt-wash-bottom: 7%;
+  --mt-rim-mix: 34%;
+  --mt-rim-base: rgba(255, 255, 255, 0.09);
+  --mt-hair: color-mix(in srgb, var(--mt-ink) 12%, transparent);
+  --mt-shadow: 0 18px 50px rgba(0, 0, 0, 0.5), 0 3px 12px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --mt-wash: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--mt-brand) var(--mt-wash-top), transparent) 0%,
+    color-mix(in srgb, var(--mt-brand) var(--mt-wash-bottom), transparent) 100%
+  );
+  --mt-dark-base: rgb(24, 25, 36);
+  /* Base under the wash: the frost base (translucent on the web, opaque in the desktop
+     apps), on the dark glass themes the theme's own heavy surface colour. */
+  --mt-base: var(--frost-base);
+  --mt-solid: var(--frost-solid);
+}
+html.glass-desktop:not([data-theme="light"]) {
+  --mt-base: color-mix(in srgb, var(--g-solid-heavy, #16171e) 86%, transparent);
+  --mt-solid: var(--g-solid-heavy, #16171e);
+}
+/* Desktop apps: opaque menus (desktop-opaque.css owner rule), same colour. */
+html.glass-desktop.electron-app:not([data-theme="light"]) {
+  --mt-base: var(--g-solid-heavy, #16171e);
+}
+:root[data-theme="light"] {
+  --mt-danger: var(--danger-text, #b42318);
+  --mt-wash-top: 11%;
+  --mt-wash-bottom: 4%;
+  --mt-rim-mix: 30%;
+  --mt-rim-base: rgba(20, 24, 40, 0.1);
+  --mt-shadow: 0 18px 46px rgba(20, 30, 60, 0.18), 0 3px 10px rgba(20, 30, 60, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+/* ---------- surfaces ---------- */
+
+/* MENU-SURFACES:BEGIN */
+:root:root:root:root:root:not(.glass-ui) :is(
+  .ctxm, .mhb-more, .grp-menu, .gd-row-menu, .server-member-menu, .server-voice-member-menu,
+  .server-channel-menu, .server-folder-move-menu, .server-dropdown, .attachment-menu,
+  .call-device-menu, .server-voice-device-menu, .status-picker, .activity-privacy-menu,
+  .bp-sort-menu
+):not(.g-action-menu--ios)
+/* MENU-SURFACES:END */
+{
+  background: var(--frost-sheen), var(--mt-wash), linear-gradient(var(--mt-base), var(--mt-base)) !important;
+  background-color: var(--mt-base) !important;
+  border: 1px solid color-mix(in srgb, var(--mt-brand) var(--mt-rim-mix), var(--mt-rim-base)) !important;
+  box-shadow: var(--mt-shadow) !important;
+  color: var(--mt-ink);
+  -webkit-backdrop-filter: blur(var(--frost-blur)) saturate(var(--frost-saturate)) !important;
+  backdrop-filter: blur(var(--frost-blur)) saturate(var(--frost-saturate)) !important;
+}
+
+/* MENU-SURFACES-DARK:BEGIN */
+:root:root:root:root:root:not(.glass-ui) :is(
+  .dsr-menu, .alg-menu, .an-menu, .lp-menu, .as2-pop, .st-menu, .fb3-menu, .ago-menu, .s2-iv-pop
+)
+/* MENU-SURFACES-DARK:END */
+{
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.01)),
+    linear-gradient(180deg, color-mix(in srgb, var(--mt-brand) 15%, transparent), color-mix(in srgb, var(--mt-brand) 6%, transparent)),
+    linear-gradient(var(--mt-dark-base), var(--mt-dark-base)) !important;
+  background-color: var(--mt-dark-base) !important;
+  border: 1px solid color-mix(in srgb, var(--mt-brand) 32%, rgba(255, 255, 255, 0.09)) !important;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55), 0 3px 12px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+
+/* One corner radius for the floating menus (the narrow Server menu v2 keeps its 12 px). */
+:root:root:root:root:root:not(.glass-ui) :is(
+  .ctxm:not(.smv2-menu), .mhb-more, .gd-row-menu, .server-member-menu, .server-voice-member-menu,
+  .server-channel-menu, .server-folder-move-menu, .server-dropdown, .call-device-menu,
+  .server-voice-device-menu, .activity-privacy-menu, .bp-sort-menu
+) {
+  border-radius: 14px !important;
+}
+:root:root:root:root:root:not(.glass-ui) .grp-menu:not(.g-action-menu--ios) {
+  border-radius: 14px;
+}
+
+/* Opaque: Reduce Transparency, the low-power desktop mode, the OS query, no blur support.
+   The tint stays (it is drawn over the solid base, so the menu stays opaque). */
+:root:root:root:root:root:root:is(.a11y-solid, .gd-lite):not(.glass-ui) :is(
+  .ctxm, .mhb-more, .grp-menu, .gd-row-menu, .server-member-menu, .server-voice-member-menu,
+  .server-channel-menu, .server-folder-move-menu, .server-dropdown, .attachment-menu,
+  .call-device-menu, .server-voice-device-menu, .status-picker, .activity-privacy-menu,
+  .bp-sort-menu
+):not(.g-action-menu--ios) {
+  background: var(--mt-wash), linear-gradient(var(--mt-solid), var(--mt-solid)) !important;
+  background-color: var(--mt-solid) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root:root:root:root:root:not(.glass-ui) :is(
+    .ctxm, .mhb-more, .grp-menu, .gd-row-menu, .server-member-menu, .server-voice-member-menu,
+    .server-channel-menu, .server-folder-move-menu, .server-dropdown, .attachment-menu,
+    .call-device-menu, .server-voice-device-menu, .status-picker, .activity-privacy-menu,
+    .bp-sort-menu
+  ):not(.g-action-menu--ios) {
+    background: var(--mt-wash), linear-gradient(var(--mt-solid), var(--mt-solid)) !important;
+    background-color: var(--mt-solid) !important;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root:root:root:root:root:not(.glass-ui) :is(
+    .ctxm, .mhb-more, .grp-menu, .gd-row-menu, .server-member-menu, .server-voice-member-menu,
+    .server-channel-menu, .server-folder-move-menu, .server-dropdown, .attachment-menu,
+    .call-device-menu, .server-voice-device-menu, .status-picker, .activity-privacy-menu,
+    .bp-sort-menu
+  ):not(.g-action-menu--ios) {
+    background: var(--mt-wash), linear-gradient(var(--mt-solid), var(--mt-solid)) !important;
+    background-color: var(--mt-solid) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+:root:root:root:root:root:root:is(.a11y-contrast):not(.glass-ui) :is(
+  .ctxm, .mhb-more, .grp-menu, .gd-row-menu, .server-member-menu, .server-voice-member-menu,
+  .server-channel-menu, .server-folder-move-menu, .server-dropdown, .attachment-menu,
+  .call-device-menu, .server-voice-device-menu, .status-picker, .activity-privacy-menu,
+  .bp-sort-menu
+):not(.g-action-menu--ios) {
+  border-color: color-mix(in srgb, var(--mt-ink) 55%, transparent) !important;
+}
+
+/* ---------- rows ---------- */
+
+/* Theme ink for the plain rows (they hard-coded #f4f6fb / --text-1). */
+:root:root:root:root:root:not(.glass-ui) :is(
+  .ctxm-item, .mhb-mi, .grp-menu:not(.g-action-menu--ios) .grp-menu-item, .gd-row-menu > button,
+  .server-dropdown-item, .attachment-item, .status-picker-item, .activity-privacy-option, .bp-sort-menu button
+):not(:is(.danger, .is-danger)) {
+  color: var(--mt-ink) !important;
+}
+:root:root:root:root:root:not(.glass-ui) :is(.ctxm, .mhb-more, .gd-row-menu, .server-dropdown, .attachment-menu) :is(.ctxm-ic, .mhb-mi > svg, .gd-row-menu > button > svg, .server-dropdown-item > svg, .attachment-icon) {
+  color: var(--mt-ink-2);
+}
+
+/* Highlight: hover, the keyboard row (.is-active / :focus-visible), an open submenu row.
+   Brand fill + on-brand ink, no outline ring. */
+:root:root:root:root:root:not(.glass-ui) :is(
+  .ctxm, .mhb-more, .grp-menu:not(.g-action-menu--ios), .gd-row-menu, .server-member-menu,
+  .server-voice-member-menu, .server-channel-menu, .server-folder-move-menu, .server-dropdown,
+  .attachment-menu, .call-device-menu, .server-voice-device-menu, .status-picker,
+  .activity-privacy-menu, .bp-sort-menu,
+  .dsr-menu, .alg-menu, .an-menu, .lp-menu, .as2-pop, .st-menu, .fb3-menu, .ago-menu, .s2-iv-pop
+) :is(
+  [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"],
+  .ctxm-item, .mhb-mi, .grp-menu-item, .server-dropdown-item, .attachment-item, .status-picker-item,
+  .activity-privacy-option, .dsr-mi, .alg-mi, .an-mi, .lp-mi, .as2-pop-it, .ago-mi, .s2-iv-mi,
+  .gd-row-menu > button, .st-menu > button, .fb3-menu > button, .bp-sort-menu button
+):not(:disabled, [aria-disabled="true"], .is-disabled, .mhb-ctx-emoji):is(:hover, :focus-visible, .is-active, .is-open) {
+  background: var(--mt-brand) !important;
+  color: var(--mt-on-brand) !important;
+  outline: none !important;
+  box-shadow: none;
+}
+:root:root:root:root:root:not(.glass-ui) :is(
+  .ctxm, .mhb-more, .grp-menu:not(.g-action-menu--ios), .gd-row-menu, .server-member-menu,
+  .server-voice-member-menu, .server-channel-menu, .server-folder-move-menu, .server-dropdown,
+  .attachment-menu, .call-device-menu, .server-voice-device-menu, .status-picker,
+  .activity-privacy-menu, .bp-sort-menu,
+  .dsr-menu, .alg-menu, .an-menu, .lp-menu, .as2-pop, .st-menu, .fb3-menu, .ago-menu, .s2-iv-pop
+) :is(
+  [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"],
+  .ctxm-item, .mhb-mi, .grp-menu-item, .server-dropdown-item, .attachment-item, .status-picker-item,
+  .activity-privacy-option, .dsr-mi, .alg-mi, .an-mi, .lp-mi, .as2-pop-it, .ago-mi, .s2-iv-mi,
+  .gd-row-menu > button, .st-menu > button, .fb3-menu > button, .bp-sort-menu button
+):not(:disabled, [aria-disabled="true"], .is-disabled, .mhb-ctx-emoji):is(:hover, :focus-visible, .is-active, .is-open) :is(svg, .ctxm-ic, .ctxm-hint, .ctxm-end, .attachment-icon, small) {
+  color: inherit !important;
+}
+/* Danger rows: red ink, red fill when highlighted. */
+:root:root:root:root:root:not(.glass-ui) :is(
+  .ctxm, .mhb-more, .grp-menu:not(.g-action-menu--ios), .gd-row-menu, .server-member-menu,
+  .server-voice-member-menu, .server-channel-menu, .server-folder-move-menu, .server-dropdown,
+  .attachment-menu, .call-device-menu, .server-voice-device-menu, .status-picker,
+  .activity-privacy-menu, .bp-sort-menu,
+  .dsr-menu, .alg-menu, .an-menu, .lp-menu, .as2-pop, .st-menu, .fb3-menu, .ago-menu, .s2-iv-pop
+) :is(
+  [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"],
+  .ctxm-item, .mhb-mi, .grp-menu-item, .server-dropdown-item, .attachment-item, .status-picker-item,
+  .activity-privacy-option, .dsr-mi, .alg-mi, .an-mi, .lp-mi, .as2-pop-it, .ago-mi, .s2-iv-mi,
+  .gd-row-menu > button, .st-menu > button, .fb3-menu > button, .bp-sort-menu button
+):is(.danger, .is-danger, .is-red, [data-danger="true"]):not(:disabled, [aria-disabled="true"], .is-disabled):is(:hover, :focus-visible, .is-active, .is-open) {
+  background: var(--mt-danger-fill) !important;
+  color: #fff !important;
+}
+:root:root:root:root:root:not(.glass-ui) :is(.ctxm, .mhb-more, .gd-row-menu, .grp-menu:not(.g-action-menu--ios), .server-dropdown) :is(.danger, .is-danger):not(:hover, :focus-visible, .is-active) {
+  color: var(--mt-danger) !important;
+}
+:root:root:root:root:root:not(.glass-ui) :is(.ctxm, .mhb-more, .gd-row-menu, .grp-menu:not(.g-action-menu--ios), .server-dropdown) :is(.danger, .is-danger):not(:hover, :focus-visible, .is-active) :is(svg, .ctxm-ic) {
+  color: var(--mt-danger) !important;
+}
+/* Rows never draw the generic focus ring inside a menu (the fill is the focus mark). */
+:root:root:root:root:root:not(.glass-ui) :is(.ctxm, .mhb-more, .gd-row-menu, .grp-menu, .server-dropdown, .server-member-menu, .server-channel-menu, .attachment-menu) :focus-visible {
+  outline: none !important;
+}
+/* Windows High Contrast keeps a real outline. */
+@media (forced-colors: active) {
+  :root:root:root:root:root :is(.ctxm, .mhb-more, .gd-row-menu, .grp-menu, .server-dropdown, .server-member-menu, .server-channel-menu, .attachment-menu) :focus-visible {
+    outline: 2px solid CanvasText !important;
+  }
+}
+
+/* Separators and the quick-reaction strip in the message menu: theme hairlines. */
+:root:root:root:root:root:not(.glass-ui) :is(.ctxm-sep, .gd-row-menu > div:not([class]), .server-voice-menu-sep, .dsr-menu-sep, .alg-menu-sep) {
+  background: var(--mt-hair) !important;
+}
+:root:root:root:root:root:not(.glass-ui) .mhb-ctx-react {
+  border-bottom-color: var(--mt-hair);
+}
+:root:root:root:root:root:not(.glass-ui) .mhb-ctx-emoji:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--mt-brand) 26%, transparent);
+  outline: none;
+}
+:root:root:root:root:root:not(.glass-ui) .grp-menu:not(.g-action-menu--ios) .grp-menu-section + .grp-menu-section {
+  box-shadow: inset 0 0.5px 0 var(--mt-hair);
+}
