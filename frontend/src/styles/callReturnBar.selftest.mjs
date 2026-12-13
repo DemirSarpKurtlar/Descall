@@ -58,7 +58,7 @@ assert.equal(prop(desk, "-webkit-app-region"), "no-drag", "never part of a windo
 
 // 3. The bar brings the call back: un-minimise first, then the call route.
 const overlay = readFileSync(new URL("../components/CallOverlay.jsx", import.meta.url), "utf8");
-const bar = /className="call-return-bar"[\s\S]{0,200}?onClick=\{\(\) => \{([^}]*)\}\}/.exec(overlay);
+const bar = /className=\{`call-return-bar[^`]*`\}[\s\S]{0,200}?onClick=\{\(\) => \{([^}]*)\}\}/.exec(overlay);
 assert.ok(bar, "CallOverlay renders the return bar with a click handler");
 assert.match(bar[1], /setMinimized\(false\)/, "the bar un-minimises the call");
 
@@ -73,5 +73,48 @@ store.setCallMinimized(false);
 assert.equal(store.getCallMinimized(), false);
 assert.equal(calls, 2, "one notification per change");
 off();
+
+// 5. New desktop navigation (html.desknav): the pill must not cover the main area's header
+//    strip (chat header pills, Arkadaşlar tabs, the store search). The user + voice panel
+//    registers an in-flow slot (lib/callReturnSlot.js) and the pill is portaled into it as
+//    `.is-docked`: static, no transform, full width, never a drag region. Real-click e2e in the
+//    Tauri emulation: e2e/deskNav/run.cjs `callreturn:*`.
+assert.match(overlay, /useSyncExternalStore\(subscribeCallReturnSlot, getCallReturnSlot, getCallReturnSlot\)/, "CallOverlay follows the slot store");
+assert.match(overlay, /returnSlot \? createPortal\(returnBar, returnSlot\) : returnBar/, "docked into the slot when there is one, the fixed pill otherwise");
+assert.match(overlay, /returnSlot \? " is-docked" : ""/, "the docked pill is marked");
+const uvp = readFileSync(new URL("../components/layout/UserVoicePanel.jsx", import.meta.url), "utf8");
+const deskBranch = uvp.slice(uvp.indexOf("if (desk) {"), uvp.indexOf('key="classic"'));
+assert.match(deskBranch, /ref=\{callReturnSlotRef\} className="uvp-return-slot"/, "only the desk panel offers the slot");
+assert.doesNotMatch(uvp.slice(uvp.indexOf('key="classic"')), /callReturnSlotRef/, "the classic panel keeps the fixed pill");
+const docked = block(css, ".call-return-bar.is-docked");
+assert.ok(docked, ".call-return-bar.is-docked rule");
+assert.equal(prop(docked, "position"), "static", "docked pill is in flow, it covers nothing");
+assert.equal(prop(docked, "transform"), "none");
+assert.equal(prop(docked, "width"), "100%");
+assert.equal(prop(docked, "-webkit-app-region"), "no-drag");
+assert.equal(prop(block(css, ".uvp-return-slot:empty"), "display"), "none", "an empty slot takes no room");
+
+const slot = await import("../lib/callReturnSlot.js");
+let slotCalls = 0;
+const offSlot = slot.subscribeCallReturnSlot(() => { slotCalls += 1; });
+const elA = { isConnected: true };
+const elB = { isConnected: true };
+assert.equal(slot.getCallReturnSlot(), null, "no slot until a desk panel mounts");
+slot.callReturnSlotRef(elA);
+slot.callReturnSlotRef(elA);
+assert.equal(slot.getCallReturnSlot(), elA);
+assert.equal(slotCalls, 1, "same element: no second notification");
+// Panel re-mount: React detaches the old element before it attaches the new one.
+slot.callReturnSlotRef(null);
+assert.equal(slot.getCallReturnSlot(), null);
+slot.callReturnSlotRef(elB);
+assert.equal(slot.getCallReturnSlot(), elB);
+elB.isConnected = false;
+assert.equal(slot.getCallReturnSlot(), null, "a detached element is never used");
+slot.releaseCallReturnSlot(elA);
+assert.equal(slotCalls, 3, "releasing someone else's slot changes nothing");
+slot.releaseCallReturnSlot(elB);
+assert.equal(slotCalls, 4);
+offSlot();
 
 console.log("callReturnBar selftest OK");
