@@ -61,7 +61,10 @@ const DAY = 24 * HOUR;
 function ledger(now) {
   const rows = [];
   let balance = 1000011462;
-  let at = now - 20 * MIN;
+  // The page runs in Europe/Istanbul (UTC+3, no DST): keep the newest row inside today's Istanbul day,
+  // also right after midnight, so the first day head is always "Bugün".
+  const sinceMidnight = (now + 3 * HOUR) % DAY;
+  let at = now - Math.min(20 * MIN, Math.floor(sinceMidnight / 2));
   let id = 1000;
   const push = (amount, reason, meta = {}) => {
     rows.push({ id: id--, amount, reason, meta, created_at: new Date(at).toISOString(), balance_after: balance });

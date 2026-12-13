@@ -5,7 +5,10 @@
 //! - wake / unlock: look for an update 5 s later (main.cjs scheduleBackgroundUpdateChecks);
 //! - lock: a staged update may install now (evaluatePendingUpdate('lock-screen'));
 //! - shutdown / sign-out: the pages get app:will-quit and a moment for their unload work
-//!   before Windows ends the process (no update install there, like Electron).
+//!   before Windows ends the process (no update install there, like Electron);
+//! - display change (WM_DISPLAYCHANGE, work area), wake, lock / unlock: the main window's fit
+//!   waits until the monitor layout settled and never runs while locked (boot.rs
+//!   note_window_event; Electron screen 'display-added' / 'display-removed' / 'display-metrics-changed').
 
 use tauri::{AppHandle, Wry};
 
@@ -20,7 +23,12 @@ pub fn start(_app: &AppHandle<Wry>) {}
 /// Acts on one event (shared by the Win32 watcher and the tests' source checks).
 #[allow(dead_code)]
 fn handle(app: &AppHandle<Wry>, ev: descall_shell::power::PowerEvent) {
-    use descall_shell::power::{reaction, Reaction};
+    use descall_shell::power::{reaction, window_note, Reaction};
+    // The main window is never fitted to a layout that is still changing or locked away
+    // (descall_shell::window_fit::DisplayCalm; boot.rs fit_minimum_to_monitor).
+    if let Some(note) = window_note(ev) {
+        crate::boot::note_window_event(app, note);
+    }
     match reaction(ev) {
         Reaction::Check { reason, delay_ms } => {
             let app = app.clone();
@@ -31,6 +39,7 @@ fn handle(app: &AppHandle<Wry>, ev: descall_shell::power::PowerEvent) {
         }
         Reaction::Evaluate { reason } => crate::commands::updates::evaluate(app, reason),
         Reaction::Unload { budget_ms } => unload_for_session_end(app, budget_ms),
+        Reaction::None => {}
     }
 }
 
@@ -116,5 +125,7 @@ mod tests {
         assert!(src.contains("updates::evaluate(app, reason)"), "lock re-runs the install decision");
         let session_end = &src[src.find("fn unload_for_session_end").unwrap()..src.find("#[cfg(windows)]\nmod win").unwrap()];
         assert!(!session_end.contains("install("), "never installs an update on shutdown (Electron did not)");
+        let handle = &src[src.find("fn handle(").unwrap()..src.find("fn unload_for_session_end").unwrap()];
+        assert!(handle.contains("boot::note_window_event(app, note)"), "display changes, wake and lock reach the window fit");
     }
 }

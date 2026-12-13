@@ -68,14 +68,20 @@ impl F {
             return;
         }
         self.restored.store(true, Ordering::Relaxed);
-        if opt(h, "bounds") {
+        // The shell already put the main window back from window-state.json (normal bounds, the
+        // monitor it was on, fitted to today's screens). Moving it again a second after the
+        // start fought that restore: the snapped / live rect saved here replaced the normal one,
+        // and the window jumped and changed size once the page was up (owner report, Dec 2026).
+        if opt(h, "bounds") && crate::boot::restored_saved_state() {
+            log::info!("[premium] session restore: main window left where the shell restored it");
+        } else if opt(h, "bounds") {
             if let (Some(w), Some(saved)) = (h.app.get_webview_window("main"), h.store().get("session.main")) {
                 if let Some(b) = saved.get("bounds").and_then(Rect::from_json).and_then(|b| wins::fit(h, b)) {
                     if saved.get("maximized").and_then(Value::as_bool) == Some(true) {
-                        wins::set_bounds(&w, b);
+                        wins::set_bounds_why(&w, b, "Descall+ session restore (maximized)");
                         let _ = w.maximize();
                     } else if !w.is_maximized().unwrap_or(false) {
-                        wins::set_bounds(&w, b);
+                        wins::set_bounds_why(&w, b, "Descall+ session restore");
                     }
                 }
             }
