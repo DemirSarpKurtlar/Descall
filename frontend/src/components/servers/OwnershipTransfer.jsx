@@ -124,12 +124,12 @@ function errorText(t, err, targetName) {
  * leaveAfter = opened from the owner-leave sheet: the owner leaves once the
  * transfer succeeds (onTransferred receives { result, target, leaveAfter }).
  */
-export function OwnershipTransferModal({ server, leaveAfter = false, onClose, onTransferred }) {
+export function OwnershipTransferModal({ server, leaveAfter = false, onClose, onTransferred, embedded = false }) {
   const t = useT();
   const { toast } = useToast();
   const reduce = useReducedMotion();
   const formRef = useRef(null);
-  useModalFocus(true, formRef);
+  useModalFocus(!embedded, formRef);
   const [members, setMembers] = useState(null);
   const [roles, setRoles] = useState(Array.isArray(server?.roles) ? server.roles : []);
   const [loadError, setLoadError] = useState("");
@@ -239,6 +239,148 @@ export function OwnershipTransferModal({ server, leaveAfter = false, onClose, on
       ? t("o3.warnLeave", { name: targetName })
       : t("o3.warnStay", { name: targetName, nameGen: trGenitive(targetName) })
     : t("o3.warnGeneric");
+
+  if (embedded) {
+    // Server Settings desk page: in the pane, no scrim, no window of its own.
+    return (
+      <form ref={formRef} className="o3-transfer is-embedded" aria-labelledby="o3-transfer-title" onSubmit={submit}>
+        <header className="o3-head">
+          <div>
+            <h2 id="o3-transfer-title">{t("o3.transferTitle")}</h2>
+            <p className="o3-sub">
+              {t("o3.sub", { server: serverName, serverGen: trGenitive(serverName) })}
+            </p>
+          </div>
+          <PressButton className="o3-icon-btn" onClick={onClose} disabled={busy} aria-label={t("o3.close")}>
+            <X size={16} />
+          </PressButton>
+        </header>
+
+        <div className="o3-body">
+          <label className="o3-search">
+            <Search size={15} aria-hidden />
+            <input
+              ref={searchRef}
+              type="search"
+              value={query}
+              placeholder={t("o3.search")}
+              onChange={(e) => setQuery(e.target.value)}
+              aria-label={t("o3.search")}
+              autoComplete="off"
+              enterKeyHint="search"
+            />
+          </label>
+
+          <div className="o3-list" role="radiogroup" aria-label={t("o3.newOwner")}>
+            {members === null ? (
+              [0, 1, 2].map((i) => <div key={i} className="o3-row is-skeleton" aria-hidden />)
+            ) : visible.length === 0 ? (
+              <p className="o3-empty">
+                {loadError || (candidates.length === 0 ? t("o3.noOthers") : t("o3.noMatch"))}
+              </p>
+            ) : (
+              visible.map((m) => {
+                const sel = String(m.userId) === String(selectedId);
+                const chips = chipsFor(m);
+                return (
+                  <PressButton
+                    key={m.userId}
+                    className={`o3-row${sel ? " is-selected" : ""}`}
+                    role="radio"
+                    aria-checked={sel}
+                    onClick={() => {
+                      if (!sel) hapticSelection();
+                      setSelectedId(m.userId);
+                      setError("");
+                    }}
+                  >
+                    <span className="o3-radio" aria-hidden>{sel ? <Check size={11} strokeWidth={3} /> : null}</span>
+                    <Avatar
+                      size={36}
+                      name={memberName(m)}
+                      user={{ id: m.userId, username: m.username, displayName: m.displayName, avatarUrl: m.avatarUrl }}
+                      animate="never"
+                    />
+                    <span className="o3-row-copy">
+                      <b>{memberName(m)}</b>
+                      <small>
+                        {m.username ? <span className="o3-handle">@{m.username}</span> : null}
+                        {chips.length === 0 ? (
+                          <span className="o3-chip">{t("o3.member")}</span>
+                        ) : (
+                          <>
+                            {chips.slice(0, 2).map((r) => {
+                              const hex = roleHex(r.color);
+                              return (
+                                <span
+                                  key={r.id}
+                                  className={`o3-chip${isAdminRole(r) ? " is-admin" : ""}`}
+                                  style={hex && !isAdminRole(r) ? { "--o3-chip": hex } : undefined}
+                                >
+                                  {r.name}
+                                </span>
+                              );
+                            })}
+                            {chips.length > 2 ? <span className="o3-chip">+{chips.length - 2}</span> : null}
+                          </>
+                        )}
+                      </small>
+                    </span>
+                  </PressButton>
+                );
+              })
+            )}
+          </div>
+
+          <div className="o3-note" role="note">
+            <b>{t("o3.irreversible")}</b> {warning}
+          </div>
+
+          <label className="o3-field">
+            <span>{t("o3.confirmLabel")}</span>
+            <input
+              className={nameMatches ? "is-ok" : ""}
+              value={confirmName}
+              onChange={(e) => setConfirmName(e.target.value)}
+              placeholder={serverName}
+              autoComplete="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              disabled={busy}
+            />
+          </label>
+
+          {passwordRequired ? (
+            <label className="o3-field">
+              <span>{t("o3.password")}</span>
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
+                disabled={busy}
+              />
+            </label>
+          ) : null}
+
+          {error ? <p className="o3-error" role="alert">{error}</p> : null}
+        </div>
+
+        <footer className="o3-actions">
+          <PressButton className="o3-btn" onClick={onClose} disabled={busy}>
+            {t("o3.cancel")}
+          </PressButton>
+          <PressButton type="submit" className="o3-btn is-danger" disabled={!canSubmit}>
+            {busy
+              ? t("o3.busy")
+              : selected
+                ? t("o3.transferTo", { name: targetName, nameDat: trDative(targetName) })
+                : t("o3.transfer")}
+          </PressButton>
+        </footer>
+      </form>
+    );
+  }
 
   return createPortal(
     <motion.div

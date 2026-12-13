@@ -31,9 +31,13 @@ import ServerRolesModal from "../ServerRolesModal";
 import ServerCommunityModal from "../ServerCommunityModal";
 import ServerModerationModal from "../ServerModerationModal";
 import ServerInviteModal from "../ServerInviteModal";
+import { OwnershipTransferModal } from "../OwnershipTransfer";
 import "../../../styles/server-menu-v2.css";
 
 // Kurallar (rules screening editor) loads with the page, like the stand-alone rules desk did.
+const PublicPageDesk = lazy(() => import("../publicPage/PublicPageDesk"));
+const ServerDeletePane = lazy(() => import("./ServerDeletePane.jsx"));
+const ServerExpressionsPanel = lazy(() => import("../expressions/ServerExpressionsPanel.jsx"));
 const RulesSettingsPane = lazy(() => import("../rules/RulesSettings.jsx").then((m) => ({ default: m.RulesSettingsPane })));
 
 const NAV_ICONS = {
@@ -74,6 +78,8 @@ export default function ServerSettingsDesk({
   onAction,
   onServerUpdated,
   onRolesChanged,
+  onTransferred,
+  onDeleteServer,
   stacked = false,
 }) {
   const t = useT();
@@ -126,8 +132,8 @@ export default function ServerSettingsDesk({
           stacked={stacked}
           onClose={onClose}
           onServerUpdated={onServerUpdated}
-          onRequestTransfer={(s) => onAction?.("transfer", null, s)}
-          onRequestDelete={(s) => onAction?.("delete", null, s)}
+          onRequestTransfer={() => onPage?.("tr")}
+          onRequestDelete={() => onPage?.("del")}
         />
       );
     }
@@ -151,6 +157,39 @@ export default function ServerSettingsDesk({
       );
     }
     if (embed === "invites") return <ServerInviteModal embedded server={server} onClose={onClose} onServerUpdated={onServerUpdated} />;
+    if (embed === "expressions") {
+      // Emoji and stickers stay inside Server Settings (owner report: the row used to close
+      // the settings and open the side panel next to the chat).
+      return (
+        <Suspense fallback={null}>
+          <ServerExpressionsPanel embedded server={server} onClose={onClose} />
+        </Suspense>
+      );
+    }
+    if (embed === "publicPage") {
+      return (
+        <Suspense fallback={null}>
+          <PublicPageDesk server={server} mode="embedded" onClose={onClose} />
+        </Suspense>
+      );
+    }
+    if (embed === "transfer") {
+      return (
+        <OwnershipTransferModal
+          embedded
+          server={server}
+          onClose={() => onPage?.("ov")}
+          onTransferred={(info) => onTransferred?.({ ...info, server })}
+        />
+      );
+    }
+    if (embed === "delete") {
+      return (
+        <Suspense fallback={null}>
+          <ServerDeletePane server={server} onCancel={() => onPage?.("ov")} onDelete={(name, password) => onDeleteServer?.(server, name, password)} />
+        </Suspense>
+      );
+    }
     if (embed === "moderation") return <ServerModerationModal embedded server={server} initialTab={tab || "bans"} onClose={onClose} />;
     return null;
   };
@@ -211,8 +250,8 @@ export default function ServerSettingsDesk({
           </div>
         </nav>
         <section className="smv2-pane" ref={paneRef} aria-labelledby="smv2-pane-title">
-          <div className="smv2-pane-inner">
-            <h2 id="smv2-pane-title" className="smv2-pane-title">{current ? t(current.label) : t("smv2.title")}</h2>
+          <div className={`smv2-pane-inner${pane === "publicPage" ? " is-wide" : ""}`}>
+            <h2 id="smv2-pane-title" className={`smv2-pane-title${pane === "publicPage" || pane === "transfer" ? " is-hidden" : ""}`}>{current ? t(current.label) : t("smv2.title")}</h2>
             <div className={`smv2-pane-body is-${String(pane || "").replace(":", "-")}`}>{renderPane()}</div>
           </div>
         </section>

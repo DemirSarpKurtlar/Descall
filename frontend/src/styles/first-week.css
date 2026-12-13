@@ -1,6 +1,7 @@
 /*
- * "İlk gün planı" (first-week draft A, docs/design/first-week/draft-a.html): desktop plan
- * page, phone plan, sidebar row. Dark heavy glass, brand #587af5; light theme and Reduce
+ * "İlk gün planı": desktop plan page (first-week-v2 draft B,
+ * docs/design/first-week-v2/draft-b.html), phone plan and sidebar row (first-week draft A,
+ * docs/design/first-week/draft-a.html). Dark heavy glass, brand #587af5; light theme and Reduce
  * Transparency below. Everything is scoped under .fw.
  */
 .fw {
@@ -236,7 +237,6 @@ html[data-theme="light"] .fw-check:not(.is-done):not(.is-now) {
 .fw-btn:focus-visible,
 .fw-s:focus-visible,
 .fw-chip:focus-visible,
-.fw-pill-btn:focus-visible,
 .fw-nav:focus-visible,
 .fw-toggle:focus-visible,
 .fw-pst:focus-visible {
@@ -510,96 +510,117 @@ html[data-theme="light"] .fw-live {
   height: 26px;
 }
 
-/* ---- desktop page ----------------------------------------------------------------- */
+/* ---- desktop page (first-week-v2 draft B, docs/design/first-week-v2/draft-b.html) -------
+ * .fw-desk fills .onb-host and is the size container: the panel width decides the layout,
+ * never the window. It pads itself so the cards never touch the panel edge. */
 .fw-desk {
+  --fw-card: rgba(255, 255, 255, 0.035);
+  --fw-pad-x: 28px;
   flex: 1;
   min-width: 0;
   min-height: 0;
   display: flex;
-  gap: 10px;
   position: relative;
   overflow: hidden;
+  container-type: inline-size;
+  container-name: fwdesk;
 }
-.fw-main {
+html[data-theme="light"] .fw-desk {
+  --fw-card: rgba(255, 255, 255, 0.62);
+}
+.fw-dscroll {
   flex: 1;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  min-height: 0;
   overflow-y: auto;
   scrollbar-width: thin;
-}
-.fw-right {
-  width: 300px;
-  flex: none;
+  padding: 28px var(--fw-pad-x);
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  overflow-y: auto;
-  scrollbar-width: none;
 }
-.fw-phdr {
-  height: 48px;
-  flex: none;
+.fw-wrap {
+  width: 100%;
+  max-width: 1040px;
+  margin: auto;
   display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 6px;
+  flex-direction: column;
+  gap: 16px;
 }
-.fw-pill {
-  height: 34px;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 13px;
-  border-radius: 999px;
-  font-size: var(--fs-13);
-  font-weight: 650;
-  color: var(--fw-ink);
-  background: rgba(22, 25, 38, 0.75);
-  border: 1px solid var(--fw-hair);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-}
-html[data-theme="light"] .fw-pill {
-  background: rgba(255, 255, 255, 0.85);
-}
-.fw-pill-btn {
-  cursor: pointer;
-}
-.fw-pill-btn:hover {
-  border-color: var(--fw-hair2);
+.fw-card {
+  background: var(--fw-card);
+  border-radius: 20px;
+  box-shadow: inset 0 0 0 1px var(--fw-hair);
+  flex: none;
 }
 .fw-hero {
-  padding: 20px 22px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  background: linear-gradient(180deg, rgba(var(--fw-brand-rgb), 0.15), rgba(var(--fw-brand-rgb), 0.035) 70%), var(--fw-card);
+}
+.fw-hprog {
   display: flex;
   align-items: center;
-  gap: 18px;
-  flex: none;
+  gap: 20px;
+  padding: 24px 26px;
+  min-width: 0;
+}
+.fw-hprog .fw-ring > b {
+  font-size: var(--fs-17);
 }
 .fw-hero h2 {
   margin: 0;
-  font-size: var(--fs-20);
+  font-size: calc(var(--fs-20) * 1.1);
   font-weight: 760;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.012em;
 }
 .fw-hero p {
-  margin: 4px 0 0;
+  margin: 6px 0 0;
   font-size: var(--fs-13);
+  line-height: 1.5;
   color: var(--fw-mut);
 }
-.fw-hero-r {
-  text-align: right;
-  flex: none;
+.fw-hmeta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: var(--fs-12);
+  color: var(--fw-dim);
+}
+.fw-hmeta .fw-coin.is-big {
+  font-size: var(--fs-13);
+}
+.fw-hmeta .fw-coin.is-big > i {
+  width: 14px;
+  height: 14px;
+}
+.fw-hteam {
+  padding: 22px 26px;
+  box-shadow: inset 1px 0 0 var(--fw-hair);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  min-width: 0;
+}
+.fw-hteam-top {
+  gap: 8px;
+}
+.fw-seats {
+  gap: 10px;
+}
+.fw-hteam-acts {
+  gap: 8px;
 }
 .fw-steps {
-  padding: 8px;
-  flex: none;
+  padding: 6px;
 }
 .fw-st {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 12px 14px;
+  padding: 14px 16px;
   border-radius: 14px;
 }
 .fw-st .fw-t {
@@ -609,7 +630,7 @@ html[data-theme="light"] .fw-pill {
 .fw-st .fw-d {
   font-size: var(--fs-13);
   color: var(--fw-mut);
-  margin-top: 2px;
+  margin-top: 3px;
 }
 .fw-st.is-done .fw-t {
   color: #cfd5e8;
@@ -617,13 +638,154 @@ html[data-theme="light"] .fw-pill {
 html[data-theme="light"] .fw-st.is-done .fw-t {
   color: #4b4f5a;
 }
-.fw-st.is-now {
-  background: linear-gradient(180deg, rgba(var(--fw-brand-rgb), 0.14), rgba(var(--fw-brand-rgb), 0.05));
-  box-shadow: inset 0 0 0 1px rgba(var(--fw-brand-rgb), 0.32);
-  align-items: flex-start;
+.fw-st.is-open {
+  background: linear-gradient(180deg, rgba(var(--fw-brand-rgb), 0.13), rgba(var(--fw-brand-rgb), 0.04));
+  box-shadow: inset 0 0 0 1px rgba(var(--fw-brand-rgb), 0.3);
+  flex-direction: column;
+  align-items: stretch;
+  gap: 16px;
+  padding: 18px;
 }
-.fw-st.is-now.is-flat {
+.fw-st-hdr {
+  display: flex;
   align-items: center;
+  gap: 14px;
+}
+.fw-ico {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: var(--fw-soft);
+  box-shadow: inset 0 0 0 1px var(--fw-hair);
+  color: var(--fw-mut);
+}
+.fw-ico.is-now {
+  background: var(--fw-brand);
+  color: #fff;
+  box-shadow: 0 6px 16px -6px rgba(var(--fw-brand-rgb), 0.8);
+}
+.fw-ico.is-done {
+  background: var(--fw-ok);
+  color: #06241a;
+  box-shadow: none;
+}
+.fw-sep {
+  height: 1px;
+  background: var(--fw-hair);
+  margin: 2px 16px;
+}
+.fw-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 18px;
+  padding-left: 50px;
+}
+.fw-split-c {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.fw-cap {
+  font-size: var(--fs-11);
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  color: var(--fw-dim);
+  text-transform: uppercase;
+  margin-bottom: -2px;
+}
+.fw-desk .fw-lnk {
+  height: 44px;
+  padding: 0 5px 0 14px;
+}
+.fw-desk .fw-lnk > svg {
+  color: var(--fw-mut);
+}
+.fw-desk .fw-lnk .fw-btn {
+  height: 34px;
+  padding: 0 16px;
+  border-radius: 11px;
+}
+.fw-desk .fw-shr .fw-s {
+  height: 44px;
+  border-radius: 12px;
+  flex-direction: row;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+.fw-desk .fw-shr .fw-bx {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  flex: none;
+}
+.fw-desk .fw-live {
+  padding: 0;
+  min-height: 0;
+  background: none;
+  border: 0;
+  gap: 9px;
+  font-size: var(--fs-12);
+  color: var(--fw-mut);
+}
+.fw-hours.is-seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 11px;
+  background: var(--fw-well);
+  border: 1px solid var(--fw-hair);
+  flex: none;
+}
+.fw-hours.is-seg .fw-chip {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--fw-mut);
+  font-size: var(--fs-12);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.fw-hours.is-seg .fw-chip:hover:not(:disabled) {
+  background: var(--fw-soft);
+  color: var(--fw-ink);
+}
+.fw-hours.is-seg .fw-chip.is-on {
+  background: rgba(var(--fw-brand-rgb), 0.22);
+  color: #dfe5ff;
+  box-shadow: inset 0 0 0 1px rgba(var(--fw-brand-rgb), 0.5);
+}
+html[data-theme="light"] .fw-hours.is-seg .fw-chip.is-on {
+  color: var(--fw-brand);
+}
+.fw-hours.is-seg.is-off {
+  opacity: 0.62;
+}
+.fw-hours.is-seg.is-off .fw-chip:disabled {
+  opacity: 1;
+}
+.fw-more {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+.fw-desk .fw-pad {
+  padding: 18px 20px;
+}
+.fw-desk .fw-pad-sm {
+  padding: 16px 20px;
+}
+.fw-sg-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  column-gap: 18px;
 }
 .fw-sg {
   display: flex;
@@ -662,12 +824,10 @@ html[data-theme="light"] .fw-st.is-done .fw-t {
 }
 .fw-team-n {
   font-size: var(--fs-15);
-  font-weight: 720;
-  margin-top: 14px;
+  font-weight: 700;
 }
 .fw-team-s {
-  font-size: var(--fs-13);
-  margin-top: 3px;
+  font-size: var(--fs-12);
 }
 .fw-cal {
   color: var(--fw-brand2);
@@ -873,6 +1033,23 @@ html.gd-lite[data-theme="light"] .fw-glass {
     background: #ffffff;
   }
 }
+/* Desktop cards: opaque under Reduce Transparency / gd-lite (the hero keeps its brand wash). */
+html.a11y-solid .fw-desk,
+html.gd-lite .fw-desk {
+  --fw-card: #171a28;
+}
+html.a11y-solid[data-theme="light"] .fw-desk,
+html.gd-lite[data-theme="light"] .fw-desk {
+  --fw-card: #ffffff;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .fw-desk {
+    --fw-card: #171a28;
+  }
+  html[data-theme="light"] .fw-desk {
+    --fw-card: #ffffff;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .fw-btn,
   .fw-s,
@@ -887,19 +1064,43 @@ html.gd-lite[data-theme="light"] .fw-glass {
   }
 }
 
-/* Narrow desktop windows: the right column moves under the plan. */
-@media (max-width: 1080px) {
+/* The panel, not the window, decides (container query on .fw-desk, draft-b-narrow). */
+@container fwdesk (max-width: 980px) {
   .fw-desk {
-    flex-direction: column;
-    overflow-y: auto;
+    --fw-pad-x: 24px;
   }
-  .fw-main,
-  .fw-right {
-    overflow: visible;
+  .fw-dscroll {
+    padding-top: 24px;
+    padding-bottom: 24px;
   }
-  .fw-right {
-    width: auto;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  .fw-desk .fw-shr {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@container fwdesk (max-width: 760px) {
+  .fw-hero {
+    grid-template-columns: 1fr;
+  }
+  .fw-hteam {
+    box-shadow: inset 0 1px 0 var(--fw-hair);
+  }
+  .fw-split {
+    grid-template-columns: 1fr;
+    padding-left: 0;
+  }
+  .fw-st-hdr,
+  .fw-st:not(.is-open) {
+    flex-wrap: wrap;
+  }
+}
+@container fwdesk (max-width: 520px) {
+  .fw-desk {
+    --fw-pad-x: 16px;
+  }
+  .fw-hprog {
+    padding: 20px;
+  }
+  .fw-hteam {
+    padding: 20px;
   }
 }

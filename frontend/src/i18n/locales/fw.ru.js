@@ -52,12 +52,14 @@ export const FW_RU = {
     }
   },
   "link": {
+    "cap": "Ваша ссылка",
     "copy": "Копировать",
     "copied": "Скопировано",
     "aria": "Ваша ссылка для команды",
     "none": "Готовим вашу ссылку"
   },
   "share": {
+    "cap": "Поделиться",
     "wa": "WhatsApp",
     "ig": "Instagram",
     "qr": "QR-код",

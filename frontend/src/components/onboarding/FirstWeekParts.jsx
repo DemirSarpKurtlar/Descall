@@ -1,6 +1,7 @@
 /**
- * "İlk gün planı" (first-week draft A, docs/design/first-week/draft-a.html): the pieces the
- * desktop page (StartDashboard), the phone page (PhoneStart) and the sidebar row share.
+ * "İlk gün planı": the pieces the desktop page (StartDashboard, first-week-v2 draft B,
+ * docs/design/first-week-v2/draft-b.html), the phone page (PhoneStart, first-week draft A,
+ * docs/design/first-week/draft-a.html) and the sidebar row share.
  * Every action lives in OnboardingContext; these only render. Styles: styles/first-week.css.
  */
 import "../../styles/first-week.css";
@@ -79,7 +80,8 @@ export function FwRing({ done, total, size = 74 }) {
           </linearGradient>
         </defs>
         <circle cx={size / 2} cy={size / 2} r={r} stroke="var(--fw-ring-track)" strokeWidth="7" fill="none" />
-        <circle cx={size / 2} cy={size / 2} r={r} stroke="url(#fw-ring-g)" strokeWidth="7" fill="none" strokeLinecap="round" strokeDasharray={ringDash(done, total, r)} />
+        {/* At 0 the round cap would draw a dot: keep the arc (it animates) but hide it. */}
+        <circle cx={size / 2} cy={size / 2} r={r} stroke="url(#fw-ring-g)" strokeWidth="7" fill="none" strokeLinecap="round" strokeOpacity={done > 0 ? 1 : 0} strokeDasharray={ringDash(done, total, r)} />
       </svg>
       <b className="tnum">
         {done}/{total}
@@ -211,12 +213,14 @@ export function LiveLine({ phone = false }) {
   );
 }
 
-export function HourChips() {
+/** 20:00 / 21:00 / 22:00. `seg` = the desktop segment look (first-week-v2 draft B), else pills (phone). */
+export function HourChips({ seg = false }) {
   const t = useT();
   const o = useOnboarding();
   const on = o.plan?.voicePlan?.hour ?? null;
+  const off = Boolean(o.busy.plan) || !o.pair;
   return (
-    <div className="fw-hours" role="group" aria-label={t("fw.step.voice.t")}>
+    <div className={`fw-hours${seg ? " is-seg" : ""}${seg && off ? " is-off" : ""}`} role="group" aria-label={t("fw.step.voice.t")}>
       {PLAN_HOURS.map((h) => (
         <button
           key={h}
@@ -224,7 +228,7 @@ export function HourChips() {
           className={`fw-chip sm${on === h ? " is-on" : ""}`}
           aria-pressed={on === h}
           aria-label={t("fw.remind.hourAria", { time: hourLabel(h) })}
-          disabled={Boolean(o.busy.plan) || !o.pair}
+          disabled={off}
           onClick={() => void o.setPlanHour(h)}
         >
           {hourLabel(h)}
@@ -285,14 +289,15 @@ export function Tanidiklar({ phone = false }) {
     );
   }
   return (
-    <section className="fw-glass fw-pad" data-testid="fw-fof">
+    <section className="fw-card fw-pad" data-testid="fw-fof">
       <div className="fw-sec-t" style={{ marginBottom: 6 }}>{t("fw.fof.title", v)}</div>
-      {list.map(row)}
+      <div className="fw-sg-list">{list.map(row)}</div>
     </section>
   );
 }
 
-export function TeamCard() {
+/** The hero's right half (first-week-v2 draft B): Ekibin · Akşam ekibi, seats, Grup kur + link. */
+export function HeroTeam() {
   const t = useT();
   const o = useOnboarding();
   const team = o.plan?.team || [];
@@ -302,9 +307,12 @@ export function TeamCard() {
   const seats = teamSeats([meUser, ...others]);
   const hasGroup = Boolean(o.plan?.groupId);
   return (
-    <section className="fw-glass fw-pad" data-testid="fw-team">
-      <div className="fw-sec-t" style={{ marginBottom: 12 }}>{t("fw.team.title")}</div>
-      <div className="fw-row" style={{ gap: 12 }}>
+    <div className="fw-hteam" data-testid="fw-team">
+      <div className="fw-row fw-hteam-top">
+        <span className="fw-sec-t">{t("fw.team.title")}</span>
+        <span className="fw-team-n">· {t("fw.team.name")}</span>
+      </div>
+      <div className="fw-row fw-seats">
         {seats.map((s, i) =>
           s.kind === "person" ? (
             <FwAvatar key={s.person.id || i} user={s.person} size={40} dot={i > 0 && (s.person.online || (o.pair && String(o.pair.id) === String(s.person.id) && o.pair.online)) ? "on" : null} />
@@ -315,27 +323,26 @@ export function TeamCard() {
           )
         )}
       </div>
-      <div className="fw-team-n">{t("fw.team.name")}</div>
       <div className="fw-muted fw-team-s">
         {!names.length ? t("fw.team.solo") : names.length === 1 ? t("fw.team.ready", { name: names[0] }) : t("fw.team.readyMany", { names: names.join(", ") })}
       </div>
-      <div className="fw-row" style={{ marginTop: 14 }}>
-        <button type="button" className="fw-btn fw-grow" disabled={!names.length || Boolean(o.busy.group)} onClick={() => void o.createTeamGroup()}>
+      <div className="fw-row fw-hteam-acts">
+        <button type="button" className="fw-btn sm fw-grow" disabled={!names.length || Boolean(o.busy.group)} onClick={() => void o.createTeamGroup()}>
           <Users size={16} aria-hidden="true" />
           {hasGroup ? t("fw.team.openGroup") : t("fw.team.createGroup")}
         </button>
         <button
           type="button"
-          className="fw-btn ghost icon"
+          className="fw-btn ghost icon sm"
           onClick={() => void o.copyTeamGroupLink()}
           disabled={Boolean(o.busy.groupLink) || !o.plan?.teamLink?.url}
           aria-label={hasGroup ? t("fw.team.groupLink") : t("fw.link.copy")}
           title={hasGroup ? t("fw.team.groupLink") : t("fw.link.copy")}
         >
-          <Link2 size={16} />
+          <Link2 size={15} />
         </button>
       </div>
-    </section>
+    </div>
   );
 }
 
@@ -346,7 +353,7 @@ export function PairCard() {
   if (!p) return null;
   const name = o.pairName;
   return (
-    <section className="fw-glass fw-pad-sm" data-testid="fw-pair">
+    <section className="fw-card fw-pad-sm" data-testid="fw-pair">
       <div className="fw-row">
         <FwAvatar user={p} size={40} dot={p.online ? "on" : "off"} />
         <div className="fw-grow">
@@ -376,7 +383,7 @@ export function PlanCard() {
   if (!vp || !o.pairName) return null;
   const time = hourLabel(vp.hour);
   return (
-    <section className="fw-glass fw-pad-sm" data-testid="fw-plan">
+    <section className="fw-card fw-pad-sm" data-testid="fw-plan">
       <div className="fw-row">
         <span className="fw-cal" aria-hidden="true">
           <Calendar size={20} />

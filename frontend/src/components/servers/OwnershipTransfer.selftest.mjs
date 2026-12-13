@@ -60,9 +60,12 @@ assert.equal(fill(o3.received, { nameGen: trGenitive("Alpha Topluluğu") }), "Al
 // Danger zone: Server Settings › Overview, owner only.
 assert.match(ui, /export function ServerDangerZone[\s\S]*?if \(!server\?\.isOwner\) return null;/);
 assert.match(settings, /<ServerDangerZone[\s\S]*?onTransfer=\{\(\) => onRequestTransfer\?\.\(server\)\}[\s\S]*?onDelete=\{\(\) => onRequestDelete\?\.\(server\)\}/);
-// Server menu v2: Genel Bakış is a page of the Server Settings desk; its danger zone runs the desk actions.
-assert.match(desk, /onRequestTransfer=\{\(s\) => onAction\?\.\("transfer", null, s\)\}/);
-assert.match(desk, /onRequestDelete=\{\(s\) => onAction\?\.\("delete", null, s\)\}/);
+// Server menu v2: Genel Bakış is a page of the Server Settings desk; its danger zone opens the
+// desk pages "Sahipliği devret" / "Sunucuyu sil" in the pane (owner rule, Dec 2026: no extra window).
+assert.match(desk, /onRequestTransfer=\{\(\) => onPage\?\.\("tr"\)\}/);
+assert.match(desk, /onRequestDelete=\{\(\) => onPage\?\.\("del"\)\}/);
+assert.match(desk, /<OwnershipTransferModal\s+embedded/);
+assert.match(desk, /<ServerDeletePane /);
 assert.match(sidebar, /kind === "transfer"\) \{\s*setTransfer\(\{ server, leaveAfter: false \}\);/);
 assert.match(sidebar, /kind === "delete"\) \{\s*setConfirm\(\{ mode: "delete", server \}\);/);
 

@@ -1,11 +1,14 @@
-/* "İlk gün planı" harness (first-week draft A). The real onboarding components inside a small
-   stand-in of the app shell drawn like docs/design/first-week/draft-a.html (desktop window
-   1250x790, phone 390x844); every /api request is answered by capture.cjs (Playwright routes),
-   the socket is local (window.__fwFire pushes a server event). Synthetic data only. */
+/* "İlk gün planı" harness. The real onboarding components inside a small stand-in of the app
+   shell: desktop drawn like docs/design/first-week-v2/draft-b.html (window ?w x ?h, default
+   1440x900; ?narrow=1 = list column closed, the main panel alone), phone like
+   docs/design/first-week/draft-a.html (390x844). Every /api request is answered by capture.cjs
+   (Playwright routes), the socket is local (window.__fwFire pushes a server event).
+   Synthetic data only. */
 import { useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import "../../../src/styles/design-tokens.css";
 import { LocaleProvider } from "../../../src/context/LocaleContext.jsx";
+import { ToastProvider } from "../../../src/context/ToastContext.jsx";
 import { setToken } from "../../../src/lib/storage.js";
 import { OnboardingProvider } from "../../../src/components/onboarding/OnboardingContext.jsx";
 import { OnbListSlot, OnbMainSlot } from "../../../src/components/onboarding/slots.jsx";
@@ -21,6 +24,9 @@ try {
 setToken("harness-token");
 const theme = q.get("theme") === "light" ? "light" : "dark";
 const mode = q.get("mode") || "desk";
+const narrow = q.get("narrow") === "1";
+const winW = Number(q.get("w")) || 1440;
+const winH = Number(q.get("h")) || 900;
 document.documentElement.setAttribute("data-theme", theme);
 document.body.style.margin = "0";
 document.body.style.fontFamily = 'Inter, "Segoe UI", system-ui, sans-serif';
@@ -61,7 +67,7 @@ function Av({ text, h, size = 34, dot }) {
 
 function Desk() {
   return (
-    <div className="h-desk">
+    <div className="h-desk" style={{ width: winW, height: winH }}>
       <div className="h-tbar">
         <img className="h-mark" src={MARK} alt="" />
         Descall
@@ -76,7 +82,7 @@ function Desk() {
           <span className="h-sv add"><Plus size={20} /></span>
           <span className="h-sv add disc"><Compass size={20} /></span>
         </nav>
-        <aside className="h-side">
+        {narrow ? null : <aside className="h-side">
           <div className="h-srch"><Search size={14} />Ara veya sohbet başlat</div>
           <OnbListSlot isMobile={false} homeActive onHome={() => { window.__fwHome = (window.__fwHome || 0) + 1; }} />
           <div className="h-nav"><Users size={18} />Arkadaşlar<span className="h-n">1</span></div>
@@ -89,7 +95,7 @@ function Desk() {
             <div><div className="h-nm">Deniz</div><div className="h-st">Çevrimiçi</div></div>
             <span className="h-tools"><Mic size={16} /><Headphones size={16} /><Settings size={16} /></span>
           </div>
-        </aside>
+        </aside>}
         <main className="h-main"><OnbMainSlot isMobile={false} fallback={<div className="h-empty" data-testid="h-empty">Sohbetlerin burada</div>} /></main>
       </div>
     </div>
@@ -125,6 +131,7 @@ function App() {
   const phone = mode !== "desk";
   return (
     <LocaleProvider>
+      <ToastProvider>
       <OnboardingProvider
         me={ME}
         socket={socket}
@@ -143,13 +150,14 @@ function App() {
       >
         {phone ? <PhoneShell /> : <Desk />}
       </OnboardingProvider>
+      </ToastProvider>
     </LocaleProvider>
   );
 }
 
 const css = document.createElement("style");
 css.textContent = `
-.h-desk{width:1250px;height:790px;margin:20px auto;border-radius:14px;overflow:hidden;position:relative;border:1px solid rgba(255,255,255,.1);
+.h-desk{margin:20px auto;border-radius:14px;overflow:hidden;position:relative;border:1px solid rgba(255,255,255,.1);
  box-shadow:0 40px 90px -30px rgba(0,0,0,.9);
  background:radial-gradient(700px 400px at 70% -10%,rgba(88,122,245,.22),transparent 60%),radial-gradient(600px 500px at 0% 100%,rgba(120,80,230,.16),transparent 60%),#0c0e18}
 html[data-theme=light] .h-desk{border-color:rgba(0,0,0,.1);background:radial-gradient(700px 400px at 70% -10%,rgba(88,122,245,.16),transparent 60%),#eef0f6;box-shadow:0 30px 60px -30px rgba(0,0,0,.35)}
@@ -187,7 +195,8 @@ html[data-theme=light] .h-dm.act{background:rgba(0,0,0,.05)}
 html[data-theme=light] .h-uvp{background:rgba(255,255,255,.8);border-color:rgba(0,0,0,.08)}
 .h-nm{font-size:13px;font-weight:700}.h-st{font-size:11px;color:#6f7792}
 .h-tools{margin-left:auto;display:flex;gap:10px;color:#a2aac2}
-.h-main{flex:1;min-width:0;position:relative;display:flex}
+.h-main{flex:1;min-width:0;position:relative;display:flex;border-radius:18px;background:rgba(19,22,35,.74);-webkit-backdrop-filter:blur(30px) saturate(140%);backdrop-filter:blur(30px) saturate(140%);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.08),0 18px 48px rgba(0,0,0,.28);overflow:hidden}
+html[data-theme=light] .h-main{background:rgba(255,255,255,.72);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.06),0 14px 36px -18px rgba(30,40,90,.25)}
 .h-main > *{flex:1;min-width:0}
 .h-av{--h:220;border-radius:50%;flex:none;display:inline-grid;place-items:center;position:relative;font-weight:700;color:#fff;
  background:linear-gradient(145deg,hsl(var(--h) 70% 62%),hsl(calc(var(--h) + 28) 62% 42%));box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}

@@ -911,31 +911,33 @@ export default function ServersSidebar({
             server={transfer.server}
             leaveAfter={transfer.leaveAfter}
             onClose={() => setTransfer(null)}
-            onTransferred={async ({ result, target, leaveAfter }) => {
-              const server = transfer.server;
-              const newOwnerId = result?.ownerId || target?.userId;
-              setTransfer(null);
-              setShowSettings(false);
-              setDeskPage(null);
-              onServerUpdated?.({
-                ...server,
-                ...(result?.server || {}),
-                ownerId: newOwnerId,
-                isOwner: false,
-              });
-              if (leaveAfter) {
-                try {
-                  await onLeaveServer?.(server.id);
-                } catch (err) {
-                  toast(err?.message || t("Something went wrong."), "error");
-                }
-              }
-            }}
+            onTransferred={(info) => afterTransfer({ ...info, server: transfer.server })}
           />
         ) : null}
       </AnimatePresence>
     </>
   );
+
+  /** After an ownership transfer (the dialog or the Server Settings page "Sahipliği devret"). */
+  const afterTransfer = async ({ result, target, leaveAfter, server }) => {
+    const newOwnerId = result?.ownerId || target?.userId;
+    setTransfer(null);
+    setShowSettings(false);
+    setDeskPage(null);
+    onServerUpdated?.({
+      ...server,
+      ...(result?.server || {}),
+      ownerId: newOwnerId,
+      isOwner: false,
+    });
+    if (leaveAfter) {
+      try {
+        await onLeaveServer?.(server.id);
+      } catch (err) {
+        toast(err?.message || t("Something went wrong."), "error");
+      }
+    }
+  };
 
   const runLeaveOrDelete = async (mode, server, confirmName, password) => {
     if (mode === "delete") await onDeleteServer?.(server.id, confirmName, password);
@@ -1582,6 +1584,12 @@ export default function ServersSidebar({
               onServerUpdated={(updated) => onServerUpdated?.(updated)}
               onRolesChanged={(roles) => onRolesChanged?.(roles)}
               onAction={runDeskAction}
+              onTransferred={afterTransfer}
+              onDeleteServer={async (server, confirmName, password) => {
+                await runLeaveOrDelete("delete", server, confirmName, password);
+                setShowSettings(false);
+                setDeskPage(null);
+              }}
             />
           ) : null}
           {needsRulesAccept && (rulesPrompt || rulesDismissedFor !== activeServer?.id) && (

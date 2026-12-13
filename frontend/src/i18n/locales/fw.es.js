@@ -52,12 +52,14 @@ export const FW_ES = {
     }
   },
   "link": {
+    "cap": "Tu enlace",
     "copy": "Copiar",
     "copied": "Copiado",
     "aria": "Tu enlace de equipo",
     "none": "Estamos preparando tu enlace"
   },
   "share": {
+    "cap": "Compartir",
     "wa": "WhatsApp",
     "ig": "Instagram",
     "qr": "Código QR",

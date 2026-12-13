@@ -1,17 +1,21 @@
 'use strict';
 
 /**
- * "İlk gün planı ve ekibini kur" (first-week draft A) in a real browser, no network: every
- * /api request is answered here (Playwright routes) with synthetic data, the socket is the
- * harness stand-in (e2e/firstWeek/harness/main.jsx, window.__fwFire pushes a server event).
+ * "İlk gün planı ve ekibini kur" in a real browser, no network: every /api request is
+ * answered here (Playwright routes) with synthetic data, the socket is the harness stand-in
+ * (e2e/firstWeek/harness/main.jsx, window.__fwFire pushes a server event).
  *
- *   Desktop web 1250x790 window, dark + light: hero (2/5 ring, 60 / 160), the five plan rows in
- *   order (team row open: link, Kopyala, WhatsApp / Instagram / QR kod / Diğer, live line),
- *   20/21/22 chips, İndir; right column (Mert'in tanıdıkları, Ekibin + Grup kur, Mert çevrimiçi
- *   + Sese çağır, Bugün 21:00 + reminder switch); the "Başla" row in the list column.
- *   Actions: copy, QR, hours (pick, change, cancel), reminder off, Ekle, Sese çağır, Grup kur,
- *   group link, İndir, Arkadaş ekle, live team / plan socket events.
- *   Desktop app: the download row is gone (4 rows). Phone 390x844: Başla page, plan card 2/5,
+ *   Desktop (first-week-v2 draft B, docs/design/first-week-v2/draft-b.html), 1440x900 window:
+ *   first-day state like the draft (0/5, friend step open with Arkadaş ekle in its header,
+ *   Bağlantın | Paylaş), dark + light, desktop app (0/4), a 900 px panel (list closed, share
+ *   tiles 2x2) and a 700 px panel (one column); cards keep equal space on both sides of the
+ *   panel. Later state (2/5, team step open, pair online, plan at 21:00): hero with the team
+ *   half (Ekibin · Akşam ekibi, Grup kur), the five rows in order, the hour segment, İndir,
+ *   Mert çevrimiçi + Sese çağır, Bugün 21:00 + reminder switch, Mert'in tanıdıkları; the
+ *   "Başla" row in the list column. Actions: copy, QR, hours (pick, change, cancel), reminder
+ *   off, Ekle, Sese çağır, Grup kur, group link, İndir, Arkadaş ekle, live team / plan events.
+ *   Desktop app: the download row is gone (4 rows). Phone 390x844 (unchanged, first-week
+ *   draft A): Başla page, plan card 2/5,
  *   "Şimdi" card with the link and share tiles, evening row that opens the hours,
  *   tanıdıklar cards.
  *
@@ -48,8 +52,9 @@ function tonightAt(hour) {
 }
 
 function stateFixture(st) {
-  const facts = { friend: true, first_message: true, team: st.teamDone, voice: false, reach: st.reachDone };
-  const claimed = { friend: 50, first_message: 10, ...(st.teamDone ? { team: 50 } : {}) };
+  const fresh = Boolean(st.fresh);
+  const facts = { friend: !fresh, first_message: !fresh, team: st.teamDone, voice: false, reach: st.reachDone };
+  const claimed = fresh ? {} : { friend: 50, first_message: 10, ...(st.teamDone ? { team: 50 } : {}) };
   const items = [['friend', 50], ['first_message', 10], ['team', 50], ['voice', 30], ['reach', 20]].map(([id, reward]) => ({ id, reward, done: Boolean(facts[id]), paid: claimed[id] != null, paidAmount: claimed[id] || 0 }));
   const doneCount = items.filter((i) => i.done).length;
   const earned = Object.values(claimed).reduce((a, b) => a + b, 0);
@@ -78,7 +83,16 @@ function stateFixture(st) {
     checklist: { items, doneCount, total: 5, next: items.find((i) => !i.done)?.id || null, earned, rewardTotal: 160, complete: doneCount === 5 },
     newlyPaid: [],
     firstHello: { at: ago(30), pending: false, reward: 10, badge: 'ilkselam' },
-    plan: {
+    plan: fresh ? {
+      ready: true,
+      pair: null,
+      team: [ME],
+      teamLink: { url: 'https://descall.com/d/deniz-k7m2', code: 'k7m2', opens: 0, signingUp: false },
+      tanidiklar: [],
+      voicePlan: null,
+      groupId: null,
+      reachDone: false,
+    } : {
       ready: true,
       pair: { ...MERT, online: st.pairOnline, onStart: st.pairOnline, replyAt: ago(2) },
       team: st.teamDone ? [ME, MERT, { id: U(11), username: 'ece', displayName: 'Ece', avatarUrl: null }] : [ME, MERT],
@@ -138,7 +152,9 @@ async function main() {
   const browser = await pw.chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox'] });
   const shot = (page, name, opts = {}) => page.screenshot({ path: path.join(OUT, `${name}.png`), ...opts });
 
-  const open = async ({ theme = 'dark', mode = 'desk', app = false, viewport = { width: 1290, height: 830 }, phone = false, st = {} } = {}) => {
+  const open = async ({ theme = 'dark', mode = 'desk', app = false, win = null, narrow = false, viewport = null, phone = false, st = {} } = {}) => {
+    const w = win || (narrow ? { width: 994, height: 820 } : { width: 1440, height: 900 });
+    viewport = viewport || { width: w.width + 40, height: w.height + 40 };
     const state = { teamDone: false, reachDone: false, pairOnline: true, hour: 21, remind: true, groupId: null, ...st };
     const log = { events: [], plans: [], friend: [], groups: [], teamGroup: [], invites: 0, qr: 0 };
     const ctx = await browser.newContext({
@@ -216,14 +232,102 @@ async function main() {
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => { if (m.type() === 'error' && !/favicon|Failed to load resource/.test(m.text())) errors.push(m.text()); });
-    await page.goto(`https://harness.local/?theme=${theme}&mode=${mode}${app ? '&app=1' : ''}`);
+    await page.goto(`https://harness.local/?theme=${theme}&mode=${mode}${app ? '&app=1' : ''}&w=${w.width}&h=${w.height}${narrow ? '&narrow=1' : ''}`);
     await page.waitForSelector(phone ? '.fw-phone' : '[data-testid="fw-desk"]', { timeout: 15000 });
     await page.evaluate(() => document.fonts?.ready);
     await page.waitForTimeout(400);
     return { ctx, page, log, state, errors };
   };
 
-  // ---- Desktop web, dark ------------------------------------------------------------------
+  // Cards sit inside the panel with the same space left and right (24-32 px), never flush.
+  const sideGaps = (page) => page.evaluate(() => {
+    const panel = document.querySelector('.h-main').getBoundingClientRect();
+    const hero = document.querySelector('[data-testid="fw-hero"]').getBoundingClientRect();
+    const steps = document.querySelector('[data-testid="fw-steps"]').getBoundingClientRect();
+    return { left: hero.left - panel.left, right: panel.right - hero.right, stepsLeft: steps.left - panel.left, stepsRight: panel.right - steps.right, panel: panel.width };
+  });
+  const tileRows = (page) => page.locator('[data-step="friend"] .fw-s, [data-step="team"] .fw-s').evaluateAll((els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().top))).size);
+
+  // ---- Desktop web, first day (the draft B state) -----------------------------------------
+  for (const theme of ['dark', 'light']) {
+    const { ctx, page, errors } = await open({ theme, st: { fresh: true, hour: null } });
+    await check(`desktop first day ${theme}: draft B layout`, async () => {
+      const hero = await page.locator('[data-testid="fw-hero"]').innerText();
+      for (const s of ['0/5', 'İlk gün planın', 'Bir arkadaşını ekle', '0 / 160', 'Bugün kazandığın DesCoin', 'Ekibin', 'Akşam ekibi', 'Ekibini kurmak için bir arkadaş ekle', 'Grup kur']) assert.ok(has(hero, s), `${s} in hero`);
+      const ids = await page.locator('[data-step]').evaluateAll((els) => els.map((e) => e.getAttribute('data-step')));
+      assert.deepEqual(ids, ['friend', 'first_message', 'team', 'voice', 'reach']);
+      const friend = await page.locator('[data-step="friend"]').innerText();
+      for (const s of ['Arkadaşını ekle', 'Arkadaş ekle', '+50', 'Bağlantın', 'Paylaş', 'descall.com/d/deniz-k7m2', 'Kopyala', 'WhatsApp', 'Instagram', 'QR kod', 'Diğer', 'Bağlantın henüz açılmadı']) assert.ok(has(friend, s), `${s} in friend step`);
+      assert.equal(await page.locator('.fw-phdr, .fw-pill').count(), 0, 'no header pills');
+      assert.equal(await page.locator('[data-testid="fw-desk"] button', { hasText: 'Arkadaş ekle' }).count(), 1, 'one Arkadaş ekle');
+      assert.equal(await page.locator('[data-step="voice"] .fw-hours.is-seg.is-off').count(), 1, 'hour segment off without a pair');
+      assert.equal(await tileRows(page), 1, 'share tiles in one row');
+      const g = await sideGaps(page);
+      assert.ok(g.left >= 24 && g.right >= 24 && Math.abs(g.left - g.right) <= 2, JSON.stringify(g));
+      assert.ok(Math.abs(g.left - g.stepsLeft) <= 1 && Math.abs(g.right - g.stepsRight) <= 1, JSON.stringify(g));
+      const team = await page.locator('[data-testid="fw-team"]').boundingBox();
+      const prog = await page.locator('.fw-hprog').boundingBox();
+      assert.ok(team.x > prog.x + prog.width - 2 && Math.abs(team.y - prog.y) <= 2, 'team is the hero\'s right half');
+      assert.ok(!/\p{Extended_Pictographic}/u.test(await page.locator('.h-desk').innerText()), 'emoji in the UI');
+      assert.deepEqual(errors, []);
+    });
+    if (theme === 'dark') {
+      await check('desktop first day: Arkadaş ekle in the open step opens the add-friend modal event', async () => {
+        await page.evaluate(() => { window.__fwAdd = 0; window.addEventListener('descall:open-add-friend', () => { window.__fwAdd += 1; }); });
+        await page.locator('[data-step="friend"] button', { hasText: 'Arkadaş ekle' }).click();
+        assert.equal(await page.evaluate(() => window.__fwAdd), 1);
+      });
+    }
+    await shot(page, `built-desktop-${theme}`, { clip: await page.locator('.h-desk').boundingBox() });
+    await ctx.close();
+  }
+  {
+    const { ctx, page, errors } = await open({ app: true, st: { fresh: true, hour: null } });
+    await check('desktop app first day: 0/4, no download row', async () => {
+      assert.ok(has(await page.locator('[data-testid="fw-hero"]').innerText(), '0/4'));
+      const ids = await page.locator('[data-step]').evaluateAll((els) => els.map((e) => e.getAttribute('data-step')));
+      assert.deepEqual(ids, ['friend', 'first_message', 'team', 'voice']);
+      assert.deepEqual(errors, []);
+    });
+    await shot(page, 'built-desktop-app', { clip: await page.locator('.h-desk').boundingBox() });
+    await ctx.close();
+  }
+  {
+    const { ctx, page, errors } = await open({ app: true, narrow: true, st: { fresh: true, hour: null } });
+    await check('desktop 900 px panel: two halves, share tiles 2x2, equal sides', async () => {
+      const g = await sideGaps(page);
+      assert.ok(g.panel > 860 && g.panel < 940, JSON.stringify(g));
+      assert.ok(g.left >= 24 && g.right >= 24 && Math.abs(g.left - g.right) <= 2, JSON.stringify(g));
+      assert.equal(await tileRows(page), 2, 'share tiles 2x2');
+      const team = await page.locator('[data-testid="fw-team"]').boundingBox();
+      const prog = await page.locator('.fw-hprog').boundingBox();
+      assert.ok(Math.abs(team.y - prog.y) <= 2, 'hero still two halves');
+      assert.deepEqual(errors, []);
+    });
+    await shot(page, 'built-desktop-narrow', { clip: await page.locator('.h-desk').boundingBox() });
+    await ctx.close();
+  }
+  {
+    const { ctx, page, errors } = await open({ app: true, narrow: true, win: { width: 794, height: 820 }, st: { fresh: true, hour: null } });
+    await check('desktop 700 px panel: one column', async () => {
+      const g = await sideGaps(page);
+      assert.ok(g.panel < 760, JSON.stringify(g));
+      assert.ok(g.left >= 16 && Math.abs(g.left - g.right) <= 2, JSON.stringify(g));
+      const team = await page.locator('[data-testid="fw-team"]').boundingBox();
+      const prog = await page.locator('.fw-hprog').boundingBox();
+      assert.ok(team.y >= prog.y + prog.height - 2, 'team under the progress');
+      const link = await page.locator('[data-step="friend"] .fw-lnk').boundingBox();
+      const tile = await page.locator('[data-step="friend"] .fw-s').first().boundingBox();
+      assert.ok(tile.y > link.y + link.height, 'share under the link');
+      const sw = await page.locator('.fw-dscroll').evaluate((el) => el.scrollWidth - el.clientWidth);
+      assert.ok(sw <= 0, `no sideways scroll (${sw})`);
+      assert.deepEqual(errors, []);
+    });
+    await shot(page, 'built-desktop-700', { clip: await page.locator('.h-desk').boundingBox() });
+    await ctx.close();
+  }
+
+  // ---- Desktop web, dark, later state -----------------------------------------------------
   {
     const { ctx, page, log, errors } = await open({});
     await check('desktop: hero, ring and DesCoin', async () => {
@@ -249,10 +353,15 @@ async function main() {
       const reach = await page.locator('[data-step="reach"]').innerText();
       assert.ok(has(reach, 'Windows uygulamasını indir') && has(reach, 'İndir'), reach);
     });
-    await check('desktop: right column', async () => {
-      const right = await page.locator('.fw-right').innerText();
-      for (const s of ["Mert'in tanıdıkları", 'Ece', 'Burak', 'Selin', 'Ekibin', 'Akşam ekibi', 'Grup kur', 'Mert çevrimiçi', 'Sese çağır', 'Bugün 21:00', '15 dk önce']) assert.ok(has(right, s), `${s} in right column`);
+    await check('desktop: team in the hero, pair, plan and tanıdıklar under the steps', async () => {
+      const team = await page.locator('[data-testid="fw-hero"] [data-testid="fw-team"]').innerText();
+      for (const s of ['Ekibin', 'Akşam ekibi', 'Grup kur', 'Sen ve Mert']) assert.ok(has(team, s), `${s} in team`);
+      const more = await page.locator('[data-testid="fw-more"]').innerText();
+      for (const s of ['Mert çevrimiçi', 'Sese çağır', 'Bugün 21:00', '15 dk önce']) assert.ok(has(more, s), `${s} under the steps`);
+      const fof = await page.locator('[data-testid="fw-fof"]').innerText();
+      for (const s of ["Mert'in tanıdıkları", 'Ece', 'Burak', 'Selin']) assert.ok(has(fof, s), `${s} in tanıdıklar`);
       assert.equal(await page.locator('.fw-toggle.is-on').count(), 1);
+      assert.equal(await page.locator('[data-testid="fw-desk"] button', { hasText: 'Arkadaş ekle' }).count(), 0, 'no Arkadaş ekle once a friend is added');
     });
     await check('desktop: Başla row in the list column', async () => {
       const side = await page.locator('.fw-side').innerText();
@@ -291,7 +400,7 @@ async function main() {
       await page.waitForTimeout(250);
       assert.deepEqual(log.plans.at(-1), { hour: 22 });
       assert.equal(await page.locator('[data-step="voice"] .fw-chip.is-on').innerText(), '22:00');
-      assert.ok(has(await page.locator('.fw-right').innerText(), 'Bugün 22:00'));
+      assert.ok(has(await page.locator('[data-testid="fw-more"]').innerText(), 'Bugün 22:00'));
       await page.locator('[data-step="voice"] .fw-chip', { hasText: '22:00' }).click();
       await page.waitForTimeout(250);
       assert.deepEqual(log.plans.at(-1), { hour: null });
@@ -308,31 +417,25 @@ async function main() {
       assert.equal(await page.locator('.fw-toggle').getAttribute('aria-checked'), 'false');
     });
     await check('desktop: Ekle sends a friend request', async () => {
-      await page.locator('.fw-right .fw-sg', { hasText: 'Ece' }).locator('button').click();
+      await page.locator('[data-testid="fw-fof"] .fw-sg', { hasText: 'Ece' }).locator('button').click();
       await page.waitForTimeout(300);
       assert.deepEqual(log.friend.at(-1), { username: 'ece' });
     });
     await check('desktop: Sese çağır calls Mert', async () => {
-      await page.locator('.fw-right button', { hasText: 'Sese çağır' }).click();
+      await page.locator('[data-testid="fw-pair"] button', { hasText: 'Sese çağır' }).click();
       const call = await page.evaluate(() => window.__fwCall);
       assert.deepEqual(call, { id: MERT.id, type: 'voice' });
     });
     await check('desktop: Grup kur creates the team group', async () => {
-      await page.locator('.fw-right button', { hasText: 'Grup kur' }).click();
+      await page.locator('[data-testid="fw-team"] button', { hasText: 'Grup kur' }).click();
       await page.waitForTimeout(400);
       assert.deepEqual(log.groups.at(-1)?.memberIds, [MERT.id]);
       assert.deepEqual(log.teamGroup.at(-1), { groupId: U(900) });
       assert.equal((await page.evaluate(() => window.__fwGroup))?.id, U(900));
-      await page.locator('.fw-right [aria-label]').filter({ has: page.locator('svg') }).last();
     });
     await check('desktop: İndir opens the download page', async () => {
       await page.locator('[data-step="reach"] button', { hasText: 'İndir' }).click();
       assert.equal(await page.evaluate(() => window.__fwDownload), 1);
-    });
-    await check('desktop: Arkadaş ekle pill opens the add-friend modal event', async () => {
-      await page.evaluate(() => { window.__fwAdd = 0; window.addEventListener('descall:open-add-friend', () => { window.__fwAdd += 1; }); });
-      await page.locator('.fw-phdr button', { hasText: 'Arkadaş ekle' }).click();
-      assert.equal(await page.evaluate(() => window.__fwAdd), 1);
     });
     await check('desktop: live team and plan events show toasts', async () => {
       await page.evaluate(() => window.__fwFire('onboarding:team', { kind: 'joined', who: { id: 'x', username: 'ece', displayName: 'Ece' } }));
@@ -357,7 +460,7 @@ async function main() {
       // Light-theme rules must not hide the on / now states (the switch and the open row's circle).
       const bg = await page.locator('.fw-toggle.is-on').evaluate((el) => getComputedStyle(el).backgroundColor);
       assert.equal(bg, 'rgb(58, 102, 238)');
-      const ring = await page.locator('[data-step="team"] .fw-check.is-now').evaluate((el) => getComputedStyle(el).borderTopColor);
+      const ring = await page.locator('[data-step="team"] .fw-ico.is-now').evaluate((el) => getComputedStyle(el).backgroundColor);
       assert.equal(ring, 'rgb(58, 102, 238)');
       assert.deepEqual(errors, []);
     });
@@ -373,7 +476,7 @@ async function main() {
       const hero = await page.locator('[data-testid="fw-hero"]').innerText();
       assert.ok(has(hero, '3/4') && has(hero, 'Ekibiniz hazır'), hero);
       assert.equal(await page.locator('[data-step="voice"].is-now').count(), 1);
-      assert.ok(!has(await page.locator('.fw-right').innerText(), 'Sese çağır'));
+      assert.ok(!has(await page.locator('[data-testid="fw-desk"]').innerText(), 'Sese çağır'));
       assert.deepEqual(errors, []);
     });
     await shot(page, 'desktop-app-later', { clip: await page.locator('.h-desk').boundingBox() });
