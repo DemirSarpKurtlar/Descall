@@ -5,6 +5,7 @@ import GroupIcon from "./GroupIcon";
 import { GROUP_NAME_MAX, groupNameLength, renameErrorKey, validateGroupRename } from "../../lib/groupRename";
 import { hapticError, hapticSuccess } from "../../lib/fluid/haptics";
 import { useT } from "../../context/LocaleContext";
+import { memoWhileClosed } from "../../lib/memoWhileClosed";
 
 /**
  * Rename sheet (replaces the old inline-styled dialog). In-app field, no
@@ -12,7 +13,7 @@ import { useT } from "../../context/LocaleContext";
  * reason when the rename fails; closes on success.
  * `onSubmit(name)` must return a promise that rejects with an Error carrying `code`.
  */
-export default function GroupRenameSheet({ group, open, onClose, onSubmit }) {
+function GroupRenameSheet({ group, open, onClose, onSubmit }) {
   const t = useT();
   const inputRef = useRef(null);
   const [value, setValue] = useState(group?.name || "");
@@ -125,3 +126,7 @@ export default function GroupRenameSheet({ group, open, onClose, onSubmit }) {
     </GroupSheet>
   );
 }
+
+// Closed, it skips parent renders (lib/memoWhileClosed): it used to rebuild its
+// list on every App render (received message, presence, typing) while invisible.
+export default memoWhileClosed(GroupRenameSheet);

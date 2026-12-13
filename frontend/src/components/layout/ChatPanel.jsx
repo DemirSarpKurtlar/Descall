@@ -74,6 +74,11 @@ function glassGroupInitials(name, locale) {
   return upper(parts[0]?.[0] || "", locale);
 }
 
+// One empty list for the `messages` default: a new [] every render changed the
+// composer's `recentMessages` prop each time, so every ChatPanel render (typing
+// indicator, presence) re-rendered the whole MessageComposer.
+const NO_MESSAGES = Object.freeze([]);
+
 export default function ChatPanel({
   historyLoadError = false,
   onGroupAvatarChanged,
@@ -92,7 +97,7 @@ export default function ChatPanel({
   me,
   sidebarCollapsed,
   onlineUsers,
-  messages = [],
+  messages = NO_MESSAGES,
   friendNotice,
   onSendMessage,
   onVoiceCall,

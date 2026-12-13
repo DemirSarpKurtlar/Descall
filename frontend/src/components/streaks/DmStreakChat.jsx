@@ -52,6 +52,13 @@ export function useDmStreakChat({ peer, me, friends, messages, socket, isMobile 
     setPanel(view?.status === "broken" ? "restore" : "card");
   }, [view?.status]);
   const close = useCallback(() => setPanel(null), []);
+  // Emoji panel quick button (owner pick B): the same poke, closes the panel once sent.
+  // A stable function: it is a MessageComposer prop, and a new one every ChatPanel
+  // render (typing indicator, presence) re-rendered the whole composer.
+  const pokePickerFn = useCallback(
+    (onSent) => <PokeButton socket={socket} peerId={peerId} peerName={peerName} variant="picker" seenAt={pokeSeenAt} onSent={onSent} />,
+    [socket, peerId, peerName, pokeSeenAt],
+  );
 
   if (!isFriend) return { active: false, view: null, chip: null, poke: null, pokePicker: null, today: null, risk: null, overlays: null };
 
@@ -74,8 +81,7 @@ export function useDmStreakChat({ peer, me, friends, messages, socket, isMobile 
 
   const chip = view ? <StreakHeaderChip view={view} peerName={peerName} compact={isMobile} onOpen={open} now={now} /> : null;
   const poke = socket ? <PokeButton socket={socket} peerId={peerId} peerName={peerName} variant="header" prominent={prominent && !isMobile} seenAt={pokeSeenAt} /> : null;
-  // Emoji panel quick button (owner pick B): the same poke, closes the panel once sent.
-  const pokePicker = socket ? (onSent) => <PokeButton socket={socket} peerId={peerId} peerName={peerName} variant="picker" seenAt={pokeSeenAt} onSent={onSent} /> : null;
+  const pokePicker = socket ? pokePickerFn : null;
   const today =
     alive && !view.doneToday && !hiddenToday ? (
       <TodayCard

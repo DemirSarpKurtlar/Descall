@@ -33,6 +33,25 @@ export function composerHeight({ scrollHeight = 0, minHeight = 0, maxHeight = In
   return { height: Math.min(natural, cap), scroll: natural > cap + 0.5 };
 }
 
+/**
+ * Does this change need the full auto-grow measure (collapse to one line, read
+ * scrollHeight, set the height)? That measure costs two forced style + layout
+ * passes per keystroke, the biggest part of a keystroke on the phone
+ * (e2e/perf/renderCount.perf.cjs, Dec 2026). Not needed when the text only
+ * got longer at the end (typing), the field was not at its cap and the device
+ * class is the same: the height can then only grow, and it grows only when the
+ * content overflows, which the caller checks with one read
+ * (scrollHeight > clientHeight). Deleting, replacing, a draft restore, a
+ * send (text cleared) or a capped / scrolling field always measure.
+ * `prev` = { text, scroll, device } of the last full measure (or null).
+ */
+export function growMeasureNeeded({ prev = null, text = "", device = "desktop" } = {}) {
+  if (!prev || typeof prev.text !== "string") return true;
+  if (prev.scroll || prev.device !== device) return true;
+  const next = typeof text === "string" ? text : String(text ?? "");
+  return !(next.length > prev.text.length && next.startsWith(prev.text));
+}
+
 /** Enter that belongs to an IME composition (Japanese, Chinese, Korean, Turkish-Q dead keys). */
 export function isImeEnter(e) {
   if (!e) return false;

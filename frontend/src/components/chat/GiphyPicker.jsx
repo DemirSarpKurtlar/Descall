@@ -9,11 +9,12 @@ import { useGlassDesktop } from "../../hooks/useGlassDesktop";
 import { masonryColumns, masonryColumnCount, giphyThumb, gifRatio } from "../../lib/gifMasonry";
 import { rememberMediaDims } from "../../lib/mediaBox";
 import "../../styles/gif-masonry.css";
+import { memoWhileClosed } from "../../lib/memoWhileClosed";
 
 export const GIPHY_API_KEY = "dtgxSdCkeVkjYcEeEpSYlqP4mmv4LQgi";
 const GIPHY_API_URL = "https://api.giphy.com/v1/gifs";
 
-export default function GiphyPicker({ isOpen, onClose, onSelectGif, anchorRef }) {
+function GiphyPicker({ isOpen, onClose, onSelectGif, anchorRef }) {
   const t = useT();
   const glass = useGlassUi();
   const desktopGlass = useGlassDesktop();
@@ -307,3 +308,7 @@ export default function GiphyPicker({ isOpen, onClose, onSelectGif, anchorRef })
     document.body
   );
 }
+
+// Closed, it skips parent renders (lib/memoWhileClosed): it used to rebuild its
+// list on every App render (received message, presence, typing) while invisible.
+export default memoWhileClosed(GiphyPicker, "isOpen");

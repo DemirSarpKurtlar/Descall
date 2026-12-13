@@ -1,9 +1,10 @@
 // Selftest: composer auto-grow caps (5 lines iPhone, 8 iPad) and Enter rules.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   shouldSendOnLineBreakInput,
   LINE_BREAK_ENTER_MS,
-  composerDeviceClass, maxComposerHeight, composerHeight, isImeEnter, shouldSendOnEnter, heldBoxHeight,
+  composerDeviceClass, maxComposerHeight, composerHeight, isImeEnter, shouldSendOnEnter, heldBoxHeight, growMeasureNeeded,
   IPHONE_MAX_LINES, IPAD_MAX_LINES, DESKTOP_MAX_PX,
 } from "./composerGrow.js";
 
@@ -65,6 +66,25 @@ assert.equal(heldBoxHeight(10, { boxSizing: "content-box", paddingTop: "14px" })
   const hold = grow.indexOf("box.style.minHeight = `${heldBoxHeight(");
   assert.ok(hold >= 0 && hold < grow.indexOf('el.style.height = "auto"'), "box held before the field collapses");
   assert.ok(grow.lastIndexOf("box.style.minHeight = heldMin") > grow.lastIndexOf("el.style.height = `${height}px`"), "released after the final height is set");
+}
+
+// Keystroke fast path (Dec 2026): typing at the end of a field that fits skips the
+// collapse-and-measure; anything else measures.
+{
+  const prev = { text: "merha", scroll: false, device: "iphone", width: 300 };
+  assert.equal(growMeasureNeeded({ prev: null, text: "a", device: "iphone" }), true, "first time measures");
+  assert.equal(growMeasureNeeded({ prev, text: "merhab", device: "iphone" }), false, "appended char: no full measure");
+  assert.equal(growMeasureNeeded({ prev, text: "merha\nx", device: "iphone" }), false, "newline appended: overflow check decides");
+  assert.equal(growMeasureNeeded({ prev, text: "merh", device: "iphone" }), true, "deletion measures (can shrink)");
+  assert.equal(growMeasureNeeded({ prev, text: "Merhab", device: "iphone" }), true, "edit in the middle measures");
+  assert.equal(growMeasureNeeded({ prev, text: "", device: "iphone" }), true, "cleared after send measures");
+  assert.equal(growMeasureNeeded({ prev, text: "merha", device: "iphone" }), true, "same text (draft restore) measures");
+  assert.equal(growMeasureNeeded({ prev: { ...prev, scroll: true }, text: "merhab", device: "iphone" }), true, "capped field measures");
+  assert.equal(growMeasureNeeded({ prev, text: "merhab", device: "ipad" }), true, "device change measures");
+  const comp = readFileSync(new URL("../components/chat/MessageComposer.jsx", import.meta.url), "utf8");
+  const fast = comp.indexOf("growMeasureNeeded({ prev: lastMeasure");
+  assert.ok(fast > 0 && fast < comp.indexOf("const cs = window.getComputedStyle(el);"), "fast path runs before any getComputedStyle");
+  assert.match(comp, /el\.clientWidth === lastMeasure\.width && el\.scrollHeight <= el\.clientHeight/, "fast path only while the text still fits at the same width");
 }
 
 console.log("composerGrow selftest OK");

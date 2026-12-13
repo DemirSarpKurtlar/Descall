@@ -155,7 +155,7 @@ import {
 } from "./lib/userProfile";
 import audioManager, { initAudioManager, setEquippedSoundPack } from "./lib/audioManager";
 import notificationService from "./lib/notificationService";
-import { friendsWhoJustCameOnline, applyPresenceDelta } from "./lib/onlineRoster";
+import { friendsWhoJustCameOnline, applyPresenceDelta, reuseUnchangedUsers } from "./lib/onlineRoster";
 import { setTypingDm, setTypingGroups, setTypingChannels } from "./lib/typingStore";
 import { fetchPublic, rememberEdgeApiBase } from "./lib/edgeApi";
 import { chooseRealtimeUrl, rememberRealtimeAdvice, parkEdgeRealtime, createEdgeFailureCounter } from "./lib/edgeRealtime";
@@ -2207,7 +2207,10 @@ export default function App() {
       }
     });
 
-    const applyOnlineRoster = (newUsers) => {
+    const applyOnlineRoster = (incoming) => {
+      // Unchanged people keep their object; an unchanged roster keeps the array
+      // (no App render on a reconnect snapshot or a no-op delta).
+      const newUsers = reuseUnchangedUsers(prevOnlineUsersRef.current, incoming);
       const { newcomers, hasBaseline } = friendsWhoJustCameOnline({
         previous: prevOnlineUsersRef.current,
         next: newUsers,
@@ -5128,29 +5131,32 @@ export default function App() {
     onStatusChange: handleStatusChange,
   });
 
-  const emitTypingDmStart = (toUserId) => {
+  // Typing emitters: stable functions (they only read socketRef). New ones every
+  // App render broke MessageComposer's memo, so every received message, presence
+  // change or typing indicator re-rendered the composer too.
+  const emitTypingDmStart = useCallback((toUserId) => {
     if (!typingIndicatorEnabled()) return; // Ayarlar › Gizlilik › "Yazıyor göstergesi"
     socketRef.current?.emit("typing:start", { context: "dm", toUserId });
-  };
-  const emitTypingChannelStart = (channelId) => {
+  }, []);
+  const emitTypingChannelStart = useCallback((channelId) => {
     if (!channelId) return;
     if (!typingIndicatorEnabled()) return; // Ayarlar › Gizlilik › "Yazıyor göstergesi"
     socketRef.current?.emit("typing:start", { context: "server", channelId });
-  };
-  const emitTypingChannelStop = (channelId) => {
+  }, []);
+  const emitTypingChannelStop = useCallback((channelId) => {
     if (!channelId) return;
     socketRef.current?.emit("typing:stop", { context: "server", channelId });
-  };
-  const emitTypingDmStop = (toUserId) => {
+  }, []);
+  const emitTypingDmStop = useCallback((toUserId) => {
     socketRef.current?.emit("typing:stop", { context: "dm", toUserId });
-  };
-  const emitTypingGroupStart = (groupId) => {
+  }, []);
+  const emitTypingGroupStart = useCallback((groupId) => {
     if (!typingIndicatorEnabled()) return; // Ayarlar › Gizlilik › "Yazıyor göstergesi"
     socketRef.current?.emit("typing:start", { context: "group", groupId });
-  };
-  const emitTypingGroupStop = (groupId) => {
+  }, []);
+  const emitTypingGroupStop = useCallback((groupId) => {
     socketRef.current?.emit("typing:stop", { context: "group", groupId });
-  };
+  }, []);
 
   const loadOlderDm = () => {
     const s = socketRef.current;

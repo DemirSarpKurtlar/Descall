@@ -64,3 +64,42 @@ export function applyPresenceDelta(previous, delta, normalize = (u) => u) {
   }
   return changed ? out : list;
 }
+
+/** Same fields, same values (one level: nested objects must be the same object). */
+function sameUser(a, b) {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
+  const ka = Object.keys(a);
+  if (ka.length !== Object.keys(b).length) return false;
+  for (const k of ka) {
+    if (!Object.is(a[k], b[k])) return false;
+  }
+  return true;
+}
+
+/**
+ * Structural sharing for a new roster snapshot: users whose fields did not
+ * change keep their previous object, and when nothing changed at all (same
+ * people, same order, same fields) the previous array comes back, so
+ * `setOnlineUsers` is a no-op. Every `users:update` / `presence:delta` used to
+ * produce new objects for everyone, which re-rendered App, the chat list
+ * header and every message group header on the phone (reconnect, resume from
+ * background, a friend's unrelated status change).
+ */
+export function reuseUnchangedUsers(previous, next) {
+  const prev = Array.isArray(previous) ? previous : [];
+  const list = Array.isArray(next) ? next : [];
+  if (!prev.length) return list;
+  const byId = new Map();
+  for (const u of prev) {
+    if (u && u.id != null) byId.set(String(u.id), u);
+  }
+  let same = prev.length === list.length;
+  const out = list.map((u, i) => {
+    const old = u && u.id != null ? byId.get(String(u.id)) : undefined;
+    const keep = old && sameUser(old, u) ? old : u;
+    if (same && keep !== prev[i]) same = false;
+    return keep;
+  });
+  return same ? prev : out;
+}
