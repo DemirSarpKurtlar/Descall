@@ -852,19 +852,6 @@ html[data-theme="light"] .fw-toggle:not(.is-on) {
   min-width: 0;
 }
 
-.fw .onb-toast {
-  font-size: var(--fs-13);
-  color: var(--fw-ink);
-}
-/* Phone plan toasts sit above the tab bar, not inside the list. */
-.fw-phone .onb-toasts {
-  position: fixed;
-  left: 12px;
-  right: 12px;
-  bottom: calc(96px + env(safe-area-inset-bottom, 0px));
-  max-width: none;
-}
-
 /* ---- Reduce Transparency / solid ------------------------------------------------------ */
 html.a11y-solid .fw-glass,
 html.gd-lite .fw-glass {

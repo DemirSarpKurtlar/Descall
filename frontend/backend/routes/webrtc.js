@@ -155,8 +155,10 @@ async function resolveVoiceChannelAccess(userId, channelId) {
     const t = await getActiveServerTimeout(channel.server_id, userId);
     if (t) throw timedOutError(t);
   }
-  if (await needsRulesAcceptance(supabase, channel.server_id, userId, { isOwner: resolved.isOwner })) {
-    throw httpError("You must accept the server rules before joining voice.", "RULES_REQUIRED", 403);
+  if (await needsRulesAcceptance(supabase, channel.server_id, userId, { resolved })) {
+    const err = httpError("You must accept the server rules before joining voice.", "RULES_REQUIRED", 403);
+    err.i18n = { errorKey: "rsc.err.required", errorVars: {} };
+    throw err;
   }
   return { channel, resolved };
 }

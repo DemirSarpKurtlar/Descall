@@ -46,6 +46,7 @@ import {
 import { S4gRow, S4gSectionLabel, S4gSeg, S4gSwitch } from "./PrivacyTabParts";
 import PrivacyTabPreview from "./PrivacyTabPreview";
 import PrivacyTabExport from "./PrivacyTabExport";
+import PrivacyTabInterests from "./PrivacyTabInterests";
 import PrivacyTabApps from "./PrivacyTabApps";
 import "../../../styles/settings-v4-privacy.css";
 
@@ -400,6 +401,7 @@ export default function PrivacyTab({ me, myStatus = "online", activity = {}, ava
           {/* ── Verilerin ── */}
           <section className="s4g-blk s4g-o-data" data-s4g-sec="data" aria-labelledby="s4g-h-data">
             <S4gSectionLabel id="s4g-h-data">{t(SECTION_KEY.data)}</S4gSectionLabel>
+            <PrivacyTabInterests />
             <PrivacyTabExport username={me?.username} />
           </section>
 

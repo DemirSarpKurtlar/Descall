@@ -7,7 +7,7 @@ import { localizedField, textI18n } from "../../i18n/serverText.js";
 import { usePrivateMediaUrl, openFreshMediaUrl, needsRefresh as needsPrivateMediaRefresh } from "../../lib/privateMediaUrls.js";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useMotionValue, useTransform } from "framer-motion";
-import { FileText, Download, Smile, Plus, Reply, X, Pin, PinOff, Pencil, Trash2, Flag, Copy, MoreHorizontal, ChevronDown, ChevronUp } from "../ui/Icon.jsx";
+import { FileText, Download, Smile, Plus, Reply, X, Pin, PinOff, Pencil, Trash2, Flag, Copy, MoreHorizontal, ChevronDown, ChevronUp, Translate } from "../ui/Icon.jsx";
 import { isRetryable, requestFailedAction } from "../../lib/failedMessage";
 import { headerSpaceOf, separatorAbove, jumpTarget, pillTopIn, unreadStartIndex, JUMP_UNREAD_EVENT } from "../../lib/unreadJump";
 import { canForward, isForwardedMeta, openForwardSheet } from "../../lib/forwardMessage";
@@ -64,6 +64,7 @@ import ConversationStart, { ChannelTile } from "./ConversationStart";
 import GroupIcon from "../groups/GroupIcon";
 import { channelTopicText } from "../../i18n/serverTemplateTopics.js";
 import { OfficialMessageBody, TopicWithToggle } from "../servers/l10n/ServerL10nBits.jsx";
+import { useMessageTranslation, TranslatedMessageBody, TranslateToolbarButton, translateMenuLabels, showInMenu } from "./translate/MessageTranslate.jsx";
 import { channelDisplayName, serverDisplayName, withServerDisplayVars } from "../../lib/serverL10n.js";
 import MessageMediaLightbox from "./MessageMediaLightbox";
 import { MessageMediaImage, MessageMediaVideo } from "./MessageMedia";
@@ -1337,6 +1338,8 @@ function MessageBubbleView({
     return window.matchMedia("(pointer: fine)").matches && !window.matchMedia("(any-pointer: coarse)").matches;
   }, []);
   const bubbleRef = useRef(null);
+  // Message translation in place (draft A): toolbar, menus and the bubble body below.
+  const tr = useMessageTranslation({ message, isOwn, conversationType, conversationId, serverId, currentUserId, bubbleRef });
   const pressDetach = useRef(null);
   const pressGate = useRef(null);
   if (!pressGate.current) pressGate.current = createMediaPressGate();
@@ -2368,7 +2371,14 @@ function MessageBubbleView({
                   message={message}
                   serverL10n={serverL10n}
                   highlight={highlight}
-                  fallback={<MessageContent text={localizedField(withServerDisplayVars(message, serverNameOriginal, serverNameShown), "text")} highlight={highlight} emojiServerId={emojiServerId} />}
+                  fallback={
+                    <TranslatedMessageBody
+                      tr={tr}
+                      highlight={highlight}
+                      emojiServerId={emojiServerId}
+                      fallback={<MessageContent text={localizedField(withServerDisplayVars(message, serverNameOriginal, serverNameShown), "text")} highlight={highlight} emojiServerId={emojiServerId} />}
+                    />
+                  }
                 />
               ) : (
                 badgeShare ? (
@@ -2380,7 +2390,13 @@ function MessageBubbleView({
                     />
                   </Suspense>
                 ) : (
-                  <MessageContent text={localizedField(message, "text")} highlight={highlight} trailing={editedMark} emojiServerId={emojiServerId} />
+                  <TranslatedMessageBody
+                    tr={tr}
+                    highlight={highlight}
+                    trailing={editedMark}
+                    emojiServerId={emojiServerId}
+                    fallback={<MessageContent text={localizedField(message, "text")} highlight={highlight} trailing={editedMark} emojiServerId={emojiServerId} />}
+                  />
                 )
               )}
               {serverL10n ? editedMark : null}
@@ -2624,6 +2640,7 @@ function MessageBubbleView({
               >
                 <Reply size={16} />
               </button>
+              <TranslateToolbarButton tr={tr} />
               {(canPin || canEdit || canDelete || !isOwn) && (
                 <button
                   type="button"
@@ -2754,6 +2771,15 @@ function MessageBubbleView({
             <button type="button" role="menuitem" className="mhb-mi" onClick={() => { setCtxMenu(null); triggerReply(); }}>
               <Reply size={16} />{t("Reply")}
             </button>
+            {showInMenu(tr) ? (() => {
+              const m = translateMenuLabels(tr, t);
+              return (
+                <button type="button" role="menuitem" className="mhb-mi mtr-mi" data-testid="menu-translate" onClick={() => { setCtxMenu(null); tr.act(); }}>
+                  <Translate size={16} />{m.label}
+                  {m.sub ? <span className="mtr-mi-sub">{m.sub}</span> : null}
+                </button>
+              );
+            })() : null}
             {renderActionItems(() => setCtxMenu(null))}
           </MessageContextMenu>
         ) : null}
@@ -2776,6 +2802,7 @@ function MessageBubbleView({
             onReact={(e) => emitReact(e, { keepMenu: true })}
             onMore={() => { setMenuOpen(false); setPickerOpen(false); setEmojiSheetOpen(true); }}
             onReply={triggerReply}
+            translate={showInMenu(tr) ? { ...translateMenuLabels(tr, t), onPress: tr.act } : null}
             onCopy={message.text ? copyText : null}
             onForward={forwardable ? forwardMessage : null}
             canPin={canPin}
@@ -3005,7 +3032,7 @@ function prefersReducedMotionNow() {
  */
 function GlassMessageMenu({
   bubbleRef, isOwn, onClose, quick, onReact, onMore,
-  onReply, onCopy, onForward, canPin, isPinned, onPin, canEdit, onEdit, canDelete, onDelete, canReport, onReport, t,
+  onReply, translate = null, onCopy, onForward, canPin, isPinned, onPin, canEdit, onEdit, canDelete, onDelete, canReport, onReport, t,
 }) {
   const [closing, setClosing] = useState(false);
   // #06 lens: the emoji under the finger grows inside a clear glass lens;
@@ -3199,6 +3226,15 @@ function GlassMessageMenu({
             style={{ ["--g-mat-origin"]: `${isOwn ? "100%" : "0%"} ${layout.menuFromAbove ? "0%" : "100%"}` }}
           >
             <button type="button" className="g-mi" {...act(onReply)}><Reply size={19} />{t("Reply")}</button>
+            {translate && (
+              <button type="button" className="g-mi" data-testid="menu-translate" {...act(() => { beginClose(); translate.onPress(); })}>
+                <Translate size={19} />
+                <span className="mtr-gmi-text">
+                  {translate.label}
+                  {translate.sub ? <span className="mtr-gmi-sub">{translate.sub}</span> : null}
+                </span>
+              </button>
+            )}
             {onCopy && (
               <button type="button" className="g-mi" {...act(onCopy)}><Copy size={19} />{t("Copy")}</button>
             )}

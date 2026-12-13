@@ -194,6 +194,8 @@ async function buildExport(userId, { requestedBy = "self", now = new Date(), lan
   put("analyticsEvents", await readAll("analytics_events", "event, occurred_at, props", eq("user_id"), { order: "occurred_at" }));
   put("activitySettings", await readAll("user_activity_settings", "privacy, show_game_activity, show_app_activity, show_browser, show_descall_time, updated_at", eq("user_id"), { order: null }));
   put("appearanceSettings", await readAll("user_appearance_settings", "settings, updated_at", eq("user_id"), { order: null }));
+  // "Deneyimini kişiselleştir" answers (lib/interestServers): only used to suggest servers.
+  put("interestAnswers", await readAll("user_interest_answers", "answers, status, joined_at, created_at, updated_at", eq("user_id"), { order: null }));
   put("notificationPreferences", await readAll("notification_preferences", "dm, groups, calls, mentions, friend_requests", eq("user_id"), { order: null }));
   put("conversationPreferences", await readAll("dm_conversation_prefs", "peer_id, pinned, muted, hidden, updated_at", eq("user_id"), { order: null }));
   put("devices", await readAll("push_devices", "platform, created_at, last_seen", eq("user_id")));

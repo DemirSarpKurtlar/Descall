@@ -6,7 +6,10 @@ import ServerHub from "./ServerHub";
 import { CreateServerSheet, JoinServerSheet, RulesGateSheet, LeaveAlert, OwnerLeaveSheet, DeleteServerSheet } from "./sheets";
 import { VoiceMemberMenu, ServerLongPressMenu, FolderLongPressMenu } from "./menus";
 import { DeleteChannelAlert } from "./pagesChannels";
-import { onlineCountOf } from "./pagesHub";
+import { hubRouteOf, onlineCountOf } from "./pagesHub";
+import { resolveSettingsPage, settingsPage } from "../../../lib/serverSettingsNav.js";
+import { openCreateServerEvent } from "../../../lib/serverEventsEntry.js";
+import { openServerRulesFor, rulesLockedFor } from "../../../lib/rulesScreening";
 import { getServerMembers } from "../../../api/servers";
 import { armVoiceModFeedback } from "../../../lib/voiceModFeedback";
 import { AlertBox } from "./kit";
@@ -64,13 +67,20 @@ export default function HubHost({ mode, b, servers, activeServer, serverFolders,
   }, []);
   const P = useCallback((r) => (phone ? [{ id: "root" }, r] : [r]), [phone]);
   const closeHub = useCallback(() => setHub(null), []);
+  /* "Sunucu Ayarları" (server menu v2): iPhone = the server sheet's settings list; iPad = the first page this member can open, with the grouped list beside it. */
+  const settingsRoutes = useCallback((sv) => {
+    if (phone) return [{ id: "root" }, { id: "st" }];
+    const r = hubRouteOf(settingsPage(resolveSettingsPage(sv, "settings", "hub")));
+    return [r || { id: "ov", nosel: true }];
+  }, [phone]);
 
   /* Sidebar flags → hub routes (each flag is consumed immediately). */
   useEffect(() => {
     const sv = activeServer;
     if (!sv) return;
-    if (b.menuOpen) { b.setMenuOpen(false); openHub(sv, phone ? [{ id: "root" }] : [{ id: "ov", nosel: true }]); }
-    else if (b.showSettings) { b.setShowSettings(false); openHub(sv, P({ id: "ov" })); }
+    // iPad keeps the header dropdown (ServerHeaderMenu); the iPhone opens the server sheet.
+    if (b.menuOpen && phone) { b.setMenuOpen(false); openHub(sv, [{ id: "root" }]); }
+    else if (b.showSettings) { b.setShowSettings(false); openHub(sv, settingsRoutes(sv)); }
     else if (b.showRoles) { b.setShowRoles(false); openHub(sv, P({ id: "rl" })); }
     else if (b.showInvite) { b.setShowInvite(false); openHub(sv, P({ id: "iv" })); }
     else if (b.showCommunity) { b.setShowCommunity(false); openHub(sv, P({ id: "cm" })); }
@@ -175,6 +185,7 @@ export default function HubHost({ mode, b, servers, activeServer, serverFolders,
     return {
       me, friends, onlineUsers, serverFolders,
       voiceCount: same(sv.id, activeServer?.id) ? voiceCount : 0,
+      channelUnread,
       folderIdOf: (id) => byId(id)?.folderId ?? null,
       onServerUpdated: cb.onServerUpdated,
       ...channelOps(sv),
@@ -193,7 +204,7 @@ export default function HubHost({ mode, b, servers, activeServer, serverFolders,
       onChannelMuteChanged: cb.onChannelMuteChanged,
       onStartDm: cb.onStartDm, onStartCall: cb.onStartCall, onOpenProfile: cb.onOpenProfile, onSendDm: cb.onSendDm,
     };
-  }, [hubServer, me, friends, onlineUsers, serverFolders, voiceCount, activeServer?.id, byId, cb, channelOps, b, moveToFolder, toast, s.failed]);
+  }, [hubServer, me, friends, onlineUsers, serverFolders, voiceCount, channelUnread, activeServer?.id, byId, cb, channelOps, b, moveToFolder, toast, s.failed]);
 
   /* ── confirm flows (20 / 21 / 22) ── */
   const c = b.confirm;
@@ -222,7 +233,8 @@ export default function HubHost({ mode, b, servers, activeServer, serverFolders,
   })();
 
   /* ── 17 rules gate ── */
-  const rulesNeeded = Boolean(activeServer && (b.needsRulesAccept || b.rulesPrompt) && !rulesSkip.has(String(activeServer.id)) && activeServer.rulesText);
+  // Rules screening: b.needsRulesAccept = rulesLockedFor(activeServer) (lib/rulesScreening.js).
+  const rulesNeeded = Boolean(activeServer && b.needsRulesAccept && (b.rulesPrompt || !rulesSkip.has(String(activeServer.id))));
 
   /* ── 14 voice member ── */
   const vm = b.voiceMenu;
@@ -269,9 +281,12 @@ export default function HubHost({ mode, b, servers, activeServer, serverFolders,
           unmute: () => unmuteServer(sv, menuCtx),
           level: (lv) => setServerNotificationLevel(sv, lv, menuCtx),
           invite: () => openHub(sv, P({ id: "iv" })),
-          settings: () => openHub(sv, phone ? [{ id: "root" }] : [{ id: "ov", nosel: true }]),
+          settings: () => openHub(sv, settingsRoutes(sv)),
           createChannel: () => openHub(sv, [{ id: "chCreate", defaultType: "text", ...(phone ? { cancel: true } : null) }]),
           createCategory: () => openHub(sv, [{ id: "catCreate", standalone: true, cancel: true }]),
+          createEvent: () => openCreateServerEvent(sv.id),
+          // Managers edit the rules in Server Settings › Kurallar; everyone else reads them.
+          rules: () => (serverHasPermission(sv, "MANAGE_GUILD") && !rulesLockedFor(sv) ? openHub(sv, P({ id: "ru" })) : openServerRulesFor(sv)),
           nickname: () => editServerNickname(sv, menuCtx),
           moveToFolder: safe(async (fid) => { await moveToFolder(sv, fid); toast(fid ? s.folderMoved : s.movedOut, "success"); }),
           newFolder: () => newFolderFor(sv),
@@ -342,7 +357,8 @@ export default function HubHost({ mode, b, servers, activeServer, serverFolders,
         {rulesNeeded ? (
           <RulesGateSheet key={`rules-${activeServer.id}`} mode={mode} server={activeServer}
             onClose={() => { b.setRulesPrompt(false); setRulesSkip((st) => new Set(st).add(String(activeServer.id))); }}
-            onAccepted={(rulesAcceptedAt) => { b.setRulesPrompt(false); cb.onServerUpdated?.({ ...activeServer, rulesAcceptedAt }); }} />
+            onAccepted={(updated) => { b.setRulesPrompt(false); cb.onServerUpdated?.(updated); }}
+            onRulesChanged={(fields) => cb.onServerUpdated?.({ ...activeServer, ...fields })} />
         ) : null}
       </AnimatePresence>
       <AnimatePresence>{confirmNode}</AnimatePresence>

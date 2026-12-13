@@ -197,6 +197,7 @@ export const SYSX_PT_BR = {
   },
   "sw": {
     "chatFrozen": "Congelar chat",
+    "translateEnabled": "Tradução de mensagens",
     "slowModeSeconds": "Modo lento",
     "slower": "Diminuir o modo lento",
     "faster": "Aumentar o modo lento",
@@ -217,6 +218,7 @@ export const SYSX_PT_BR = {
     "apply": "Aplicar",
     "reasonPh": "Por que você está fazendo isso? Vai para o registro de auditoria.",
     "chatFrozen": { "title": "Congelar o chat?", "body": "Ninguém consegue enviar mensagens; admins não são afetados. Um clique desfaz." },
+    "translateEnabled": { "title": "Desativar a tradução de mensagens?", "body": "Os botões de traduzir ficam ocultos e nenhuma tradução nova é feita; as mensagens não são afetadas." },
     "maintenanceMode": { "title": "Ligar o modo manutenção?", "body": "Os usuários veem a tela de manutenção. Para trabalhos previstos, use a página de Manutenção." },
     "registrationEnabled": { "title": "Fechar novos cadastros?", "body": "Nenhuma conta nova é criada; contas existentes não são afetadas." },
     "dmEnabled": { "title": "Desligar mensagens diretas?", "body": "Ninguém consegue enviar novas mensagens diretas; os canais dos servidores continuam." },

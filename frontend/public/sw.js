@@ -21,7 +21,7 @@ self.addEventListener("push", (event) => {
   // Growth 3B people pushes carry their own localized buttons (Katıl / Sessiz katıl / Yanıtla).
   const ownActions = Array.isArray(payload.actions)
     ? payload.actions
-        .filter((a) => a && typeof a.action === "string" && /^rg_[a-z]{2,12}$/.test(a.action) && typeof a.title === "string")
+        .filter((a) => a && typeof a.action === "string" && /^(rg_[a-z]{2,12}|sev_[a-z]{2,8})$/.test(a.action) && typeof a.title === "string")
         .slice(0, 2)
         .map((a) => ({ action: a.action, title: a.title.slice(0, 40) }))
     : [];
@@ -217,6 +217,8 @@ self.addEventListener("notificationclick", (event) => {
   // Growth 3B: Katıl / Sessiz katıl / Yanıtla on a closed app: the app reads ?rgAction after load.
   if (/^rg_[a-z]{2,12}$/.test(String(event.action || ""))) deepUrl.searchParams.set("rgAction", event.action);
   if (data.rgKind) deepUrl.searchParams.set("rgKind", String(data.rgKind).slice(0, 64));
+  // Server event reminders: Kanala git / Etkinliği aç / Bu kez sustur on a closed app (ServerEventsHost reads ?sevAction).
+  if (/^sev_[a-z]{2,8}$/.test(String(event.action || ""))) deepUrl.searchParams.set("sevAction", event.action);
   const deepLink = deepUrl.href;
   const message = {
     type: "descall:notification-click",

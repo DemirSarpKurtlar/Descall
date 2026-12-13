@@ -197,6 +197,7 @@ export const SYSX_TR = {
   },
   "sw": {
     "chatFrozen": "Sohbeti dondur",
+    "translateEnabled": "Mesaj çevirisi",
     "slowModeSeconds": "Yavaş mod",
     "slower": "Yavaş modu azalt",
     "faster": "Yavaş modu artır",
@@ -217,6 +218,7 @@ export const SYSX_TR = {
     "apply": "Uygula",
     "reasonPh": "Neden yapıyorsun? Denetim kaydına geçer.",
     "chatFrozen": { "title": "Sohbet dondurulsun mu?", "body": "Kimse mesaj gönderemez; yöneticiler etkilenmez. Tek tıkla geri alınır." },
+    "translateEnabled": { "title": "Mesaj çevirisi kapatılsın mı?", "body": "Çevir düğmeleri gizlenir ve yeni çeviri yapılmaz; mesajlar etkilenmez." },
     "maintenanceMode": { "title": "Bakım modu açılsın mı?", "body": "Kullanıcılar bakım ekranını görür. Planlı bakım için Bakım sayfasını kullan." },
     "registrationEnabled": { "title": "Yeni kayıtlar kapatılsın mı?", "body": "Kayıt ekranı yeni hesap açmaz; mevcut hesaplar etkilenmez." },
     "dmEnabled": { "title": "Direkt mesajlar kapatılsın mı?", "body": "Kimse yeni direkt mesaj gönderemez; sunucu kanalları çalışır." },

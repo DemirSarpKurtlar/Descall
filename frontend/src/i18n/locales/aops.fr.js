@@ -132,9 +132,11 @@ export const AOPS_FR = {
     "referralSweep": "Récompenses de parrainage",
     "scheduledMessages": "Messages programmés",
     "securityLockSweep": "Expiration du verrouillage d'urgence",
+    "serverEventReminders": "Rappels des événements du serveur",
     "shop2Scheduler": "Rotations de la boutique",
     "signupStatsPrune": "Conservation des statistiques d'inscription",
     "statusExpiry": "Expiration du statut",
+    "translationSweep": "Nettoyage des traductions de messages",
     "tempMemberSweep": "Nettoyage des membres temporaires",
     "voiceAfkScan": "Contrôle AFK vocal"
   },

@@ -1,5 +1,6 @@
 /* 14 voice member menu, 23 folder long-press menu, 24 server long-press menu. */
 import { useLayoutEffect, useRef, useState } from "react";
+import { liftMenuPlacement, safeInsets } from "../../../lib/liftMenuPlacement.js";
 import { serverDisplayName } from "../../../lib/serverL10n.js";
 import { motion } from "framer-motion";
 import { Av, Dim, I, Layer, MenuBox, MenuItems, PRESENCE_DOT, Sheet, Sq } from "./kit";
@@ -141,14 +142,11 @@ function LiftMenu({ rect, lift, items, children, onClose, label }) {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || !rect) return;
-    const W = window.innerWidth, H = window.innerHeight, h = el.offsetHeight;
-    const left = Math.max(12, Math.min(rect.x + 4, W - 270));
-    let top = rect.y + rect.height + 10;
-    let origin = "top left";
-    if (top + h > H - 12) { top = Math.max(12, rect.y - h - 10); origin = "bottom left"; }
-    // Taller than both gaps (the full server menu on a small iPhone): keep it on screen, scrolling.
-    top = Math.max(12, Math.min(top, H - h - 12));
-    setPos({ left, top, origin, maxH: H - 24 });
+    // Below / above the lifted row, never under the status bar or over the row itself; taller
+    // than both gaps (the full server menu on an iPhone) = the larger gap with its own scroll.
+    const inset = safeInsets();
+    const h = Math.max(el.offsetHeight, el.scrollHeight);
+    setPos(liftMenuPlacement({ rect, W: window.innerWidth, H: window.innerHeight, h, insetTop: inset.top, insetBottom: inset.bottom }));
   }, [rect, items]);
   return (
     <Layer onClose={onClose} z={10060} label={label}>
@@ -160,7 +158,7 @@ function LiftMenu({ rect, lift, items, children, onClose, label }) {
       </motion.div>
       <motion.div style={{ position: "absolute", left: pos?.left ?? -9999, top: pos?.top ?? 0, visibility: pos ? "visible" : "hidden", transformOrigin: pos?.origin || "top left" }}
         initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: reduced ? 1 : 0.85 }} transition={popT(reduced)}>
-        <MenuBox menuRef={ref} items={items} style={{ position: "relative", maxHeight: pos?.maxH, overflowY: pos?.maxH ? "auto" : undefined }}>{children}</MenuBox>
+        <MenuBox menuRef={ref} items={items} style={{ position: "relative", maxHeight: pos?.maxH || undefined, overflowY: pos?.maxH ? "auto" : undefined, overscrollBehavior: "contain" }}>{children}</MenuBox>
       </motion.div>
     </Layer>
   );
@@ -169,7 +167,7 @@ function LiftMenu({ rect, lift, items, children, onClose, label }) {
 /* Long-press item icons (kit set) for the shared server menu model (lib/serverContextMenu.js). */
 const LP_ICONS = {
   markRead: "read", bell: "bell", bellOff: "belloff", bellRing: "bell", at: "msg", clock: "clock", invite: "user",
-  settings: "gear", channel: "hash", category: "list", profile: "tag", folder: "folder", unfiled: "minus",
+  settings: "gear", channel: "hash", category: "list", event: "cal", rules: "book", profile: "tag", folder: "folder", unfiled: "minus",
   folderPlus: "plus", copyId: "copy", leave: "out", delete: "trash",
 };
 
@@ -177,12 +175,12 @@ const LP_ICONS = {
  * 24: same items as the desktop right-click menu (Dec 2026), each gated by THIS server's
  * permissions; a submenu (mute / notifications / folder) swaps in place with a back row.
  * `on` = { markRead, mute(id), unmute, level(lv), invite, settings, createChannel,
- * createCategory, nickname, moveToFolder(fid), newFolder, copyId, leave, delete }.
+ * createCategory, createEvent, rules, nickname, moveToFolder(fid), newFolder, copyId, leave }.
  */
 export function ServerLongPressMenu({ rect, server, unread, online, folders, onClose, on }) {
   const { s, f, t, locale } = useSvh();
   const [sub, setSub] = useState(null); // submenu parent id
-  const model = buildServerMenu({ server, folders, unread, mute: getServerMute(server?.id) });
+  const model = buildServerMenu({ server, folders, unread, mute: getServerMute(server?.id), platform: "hub" });
   const run = (fn) => () => { onClose(); fn?.(); };
   const hintOf = (e) => {
     if (e.hintText) return e.hintText;

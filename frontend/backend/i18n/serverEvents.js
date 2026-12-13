@@ -1,0 +1,138 @@
+"use strict";
+
+/**
+ * Server events: reminder and notice copy for pushes (lib/serverEvents/notify.js) in the 7 live
+ * languages. Same keys and placeholders in every language (lib/serverEvents/notify.selftest.cjs).
+ * No emoji. The app draws its own in-app card from `sev.*` (src/i18n/locales/sev.<locale>.js).
+ */
+
+const COPY = Object.freeze({
+  pre15Title: {
+    tr: "{title} 15 dakika sonra",
+    en: "{title} starts in 15 minutes",
+    de: "{title} beginnt in 15 Minuten",
+    es: "{title} empieza en 15 minutos",
+    fr: "{title} commence dans 15 minutes",
+    "pt-BR": "{title} começa em 15 minutos",
+    ru: "{title} начнётся через 15 минут",
+  },
+  pre15Body: {
+    tr: "{server} · {time}, {place}. İlgilendiğin için haber veriyoruz.",
+    en: "{server} · {time}, {place}. You marked it as interested.",
+    de: "{server} · {time}, {place}. Du hast Interesse markiert.",
+    es: "{server} · {time}, {place}. Marcaste que te interesa.",
+    fr: "{server} · {time}, {place}. Tu as indiqué que ça t'intéresse.",
+    "pt-BR": "{server} · {time}, {place}. Você marcou interesse.",
+    ru: "{server} · {time}, {place}. Вы отметили, что вам интересно.",
+  },
+  startTitle: {
+    tr: "{title} başladı",
+    en: "{title} has started",
+    de: "{title} hat begonnen",
+    es: "{title} ha empezado",
+    fr: "{title} a commencé",
+    "pt-BR": "{title} começou",
+    ru: "{title} началось",
+  },
+  startBody: {
+    tr: "{server} · {place}. Katılmak için dokun.",
+    en: "{server} · {place}. Tap to join.",
+    de: "{server} · {place}. Tippe zum Beitreten.",
+    es: "{server} · {place}. Toca para unirte.",
+    fr: "{server} · {place}. Touche pour rejoindre.",
+    "pt-BR": "{server} · {place}. Toque para entrar.",
+    ru: "{server} · {place}. Нажмите, чтобы присоединиться.",
+  },
+  startBodyExternal: {
+    tr: "{server} · Yer: {place}",
+    en: "{server} · Where: {place}",
+    de: "{server} · Ort: {place}",
+    es: "{server} · Lugar: {place}",
+    fr: "{server} · Lieu : {place}",
+    "pt-BR": "{server} · Local: {place}",
+    ru: "{server} · Место: {place}",
+  },
+  changedTitle: {
+    tr: "{title}: saat değişti",
+    en: "{title}: new time",
+    de: "{title}: neue Uhrzeit",
+    es: "{title}: nueva hora",
+    fr: "{title} : nouvel horaire",
+    "pt-BR": "{title}: novo horário",
+    ru: "{title}: новое время",
+  },
+  changedBody: {
+    tr: "{server} · Yeni saat: {when}",
+    en: "{server} · Now at {when}",
+    de: "{server} · Jetzt am {when}",
+    es: "{server} · Ahora: {when}",
+    fr: "{server} · Désormais : {when}",
+    "pt-BR": "{server} · Agora: {when}",
+    ru: "{server} · Теперь: {when}",
+  },
+  cancelledTitle: {
+    tr: "{title} iptal edildi",
+    en: "{title} was cancelled",
+    de: "{title} wurde abgesagt",
+    es: "{title} se canceló",
+    fr: "{title} a été annulé",
+    "pt-BR": "{title} foi cancelado",
+    ru: "{title} отменено",
+  },
+  cancelledBody: {
+    tr: "{server} · {when} etkinliği yapılmayacak.",
+    en: "{server} · The event on {when} will not take place.",
+    de: "{server} · Das Event am {when} findet nicht statt.",
+    es: "{server} · El evento del {when} no se hará.",
+    fr: "{server} · L'événement du {when} n'aura pas lieu.",
+    "pt-BR": "{server} · O evento de {when} não vai acontecer.",
+    ru: "{server} · Событие {when} не состоится.",
+  },
+  genericTitle: {
+    tr: "Etkinlik hatırlatması",
+    en: "Event reminder",
+    de: "Event-Erinnerung",
+    es: "Recordatorio de evento",
+    fr: "Rappel d'événement",
+    "pt-BR": "Lembrete de evento",
+    ru: "Напоминание о событии",
+  },
+  genericBody: {
+    tr: "Açmak için dokun.",
+    en: "Tap to open.",
+    de: "Zum Öffnen tippen.",
+    es: "Toca para abrir.",
+    fr: "Touche pour ouvrir.",
+    "pt-BR": "Toque para abrir.",
+    ru: "Нажмите, чтобы открыть.",
+  },
+  actGo: {
+    tr: "Kanala git",
+    en: "Go to channel",
+    de: "Zum Kanal",
+    es: "Ir al canal",
+    fr: "Aller au salon",
+    "pt-BR": "Ir ao canal",
+    ru: "В канал",
+  },
+  actOpen: {
+    tr: "Etkinliği aç",
+    en: "Open event",
+    de: "Event öffnen",
+    es: "Abrir evento",
+    fr: "Ouvrir l'événement",
+    "pt-BR": "Abrir evento",
+    ru: "Открыть событие",
+  },
+  actMute: {
+    tr: "Bu kez sustur",
+    en: "Mute this time",
+    de: "Diesmal stumm",
+    es: "Silenciar esta vez",
+    fr: "Ignorer cette fois",
+    "pt-BR": "Silenciar desta vez",
+    ru: "В этот раз без звука",
+  },
+});
+
+module.exports = { COPY };

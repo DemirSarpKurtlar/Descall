@@ -13,6 +13,7 @@ const read = (p) => readFileSync(join(here, p), "utf8");
 const ui = read("OwnershipTransfer.jsx");
 const settings = read("ServerSettingsModal.jsx");
 const sidebar = read("ServersSidebar.jsx");
+const desk = read("settings/ServerSettingsDesk.jsx");
 const sockets = read("../../socket/bindServerSocketHandlers.js");
 const app = read("../../App.jsx");
 const css = read("../../styles/ownership-transfer.css").replace(/\/\*[\s\S]*?\*\//g, "");
@@ -59,8 +60,11 @@ assert.equal(fill(o3.received, { nameGen: trGenitive("Alpha Topluluğu") }), "Al
 // Danger zone: Server Settings › Overview, owner only.
 assert.match(ui, /export function ServerDangerZone[\s\S]*?if \(!server\?\.isOwner\) return null;/);
 assert.match(settings, /<ServerDangerZone[\s\S]*?onTransfer=\{\(\) => onRequestTransfer\?\.\(server\)\}[\s\S]*?onDelete=\{\(\) => onRequestDelete\?\.\(server\)\}/);
-assert.match(sidebar, /onRequestTransfer=\{\(server\) => setTransfer\(\{ server, leaveAfter: false \}\)\}/);
-assert.match(sidebar, /onRequestDelete=\{\(server\) => setConfirm\(\{ mode: "delete", server \}\)\}/);
+// Server menu v2: Genel Bakış is a page of the Server Settings desk; its danger zone runs the desk actions.
+assert.match(desk, /onRequestTransfer=\{\(s\) => onAction\?\.\("transfer", null, s\)\}/);
+assert.match(desk, /onRequestDelete=\{\(s\) => onAction\?\.\("delete", null, s\)\}/);
+assert.match(sidebar, /kind === "transfer"\) \{\s*setTransfer\(\{ server, leaveAfter: false \}\);/);
+assert.match(sidebar, /kind === "delete"\) \{\s*setConfirm\(\{ mode: "delete", server \}\);/);
 
 // Transfer dialog: search, radio rows with role chips, warning, name check, password, "<isim>'e devret".
 assert.match(ui, /role="radiogroup"/);
@@ -78,13 +82,14 @@ assert.match(sidebar, /confirm && confirm\.mode === "leave" && confirm\.server\.
 assert.match(sidebar, /onTransferFirst=\{\(\) => \{[\s\S]*?setTransfer\(\{ server, leaveAfter: true \}\);/);
 assert.match(sidebar, /onDeleteAndLeave=\{\(\) => setConfirm\(\{ mode: "leave-delete", server: confirm\.server \}\)\}/);
 assert.match(sidebar, /if \(leaveAfter\) \{[\s\S]*?await onLeaveServer\?\.\(server\.id\);/);
-const leaveButtons = (sidebar.match(/openConfirm\("leave"\)/g) || []).length;
-assert.ok(leaveButtons >= 3, "owners see Sunucudan ayrıl in the classic and the glass header menu");
-// Dec 2026: the row menu is lib/serverContextMenu.js; "leave" has no owner gate, "delete" is owner only.
+// Server menu v2: the header menu and the row menu are one model (lib/serverContextMenu.js);
+// "leave" has no owner gate, "delete" is not in the menu (Server Settings, owner only).
 {
   const model = read("../../lib/serverContextMenu.js");
   assert.match(model, /\{ id: "leave", label: "srvmenu\.leave"[^}]*danger: true \}/, "row context menu: everyone (owners too) can leave");
-  assert.match(model, /caps\.delete \? \{ id: "delete"/, "row context menu: delete is owner only");
+  assert.doesNotMatch(model, /\{ id: "delete"/, "delete lives in Server Settings, not in the menu");
+  assert.match(read("../../lib/serverSettingsNav.js"), /id: "del", group: "danger"[^)]*perm: \["owner"\]/, "Sunucuyu sil: owner only, in Server Settings");
+  assert.match(sidebar, /<ServerHeaderMenu[\s\S]*?on=\{serverRowMenuActions\}/, "the header menu runs the row menu's actions");
   assert.match(sidebar, /leave: \(server\) => setConfirm\(\{ mode: "leave", server \}\)/, "row context menu leave opens the owner-aware confirm");
 }
 

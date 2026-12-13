@@ -17,6 +17,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { adminFetch } from "../../../api/adminHttp";
 import { useLocale } from "../../../context/LocaleContext";
+import { useToast } from "../../../context/ToastContext";
+import { toneKind } from "../../../hooks/useToastBridge.js";
 import { formatDate } from "../../../i18n/format.js";
 import { copyText } from "../../../lib/copyText.js";
 import { Ban, Bell, ChevronDown, Code, Copy, Download, Eye, FileText, History, ShieldCheck, SlidersHorizontal, Target, Undo2, User, Users } from "../../ui/Icon.jsx";
@@ -82,8 +84,6 @@ export default function AdminAudit({ socket, onGoto, initialQuery = null }) {
   const [pendingBusy, setPendingBusy] = useState(null);
   const [modMeta, setModMeta] = useState(null);
   const [now, setNow] = useState(() => Date.now());
-  const [toast, setToast] = useState(null);
-  const toastTimer = useRef(null);
   const inputRef = useRef(null);
   const exportRef = useRef(null);
   const reqSeq = useRef(0);
@@ -93,12 +93,9 @@ export default function AdminAudit({ socket, onGoto, initialQuery = null }) {
   const query = useMemo(() => tokensToQuery(tokens, { merge }), [tokens, merge]);
   const queryKey = JSON.stringify(query);
 
-  const notify = useCallback((text, tone = "ok") => {
-    setToast({ text, tone });
-    clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(null), 4500);
-  }, []);
-  useEffect(() => () => clearTimeout(toastTimer.current), []);
+  // Shared toast stack (draft A "Cam kart").
+  const { toast: pushToast } = useToast();
+  const notify = useCallback((text, tone = "ok") => { pushToast(text, toneKind(tone)); }, [pushToast]);
 
   useEffect(() => {
     let alive = true;
@@ -698,11 +695,6 @@ export default function AdminAudit({ socket, onGoto, initialQuery = null }) {
         />
       ) : null}
 
-      {toast ? (
-        <div className={`alg-toast${toast.tone === "error" ? " is-error" : ""}`} role="status" aria-live="polite">
-          {toast.text}
-        </div>
-      ) : null}
     </div>
   );
 }

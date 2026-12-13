@@ -1230,37 +1230,6 @@ html[data-theme="light"] .onb-sent {
   color: var(--onb-t1);
 }
 
-/* toasts */
-.onb-toasts {
-  position: absolute;
-  right: 16px;
-  bottom: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  z-index: 30;
-  pointer-events: none;
-  max-width: min(360px, calc(100% - 32px));
-}
-.onb-toast {
-  pointer-events: auto;
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  padding: 10px 12px;
-  border-radius: 14px;
-  background: var(--onb-solid);
-  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 18px 40px -12px rgba(0, 0, 0, 0.7);
-  font-size: var(--fs-13);
-  animation: onb-in 0.3s ease both;
-}
-html[data-theme="light"] .onb-toast {
-  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.12), 0 12px 30px -12px rgba(0, 0, 0, 0.25);
-}
-.onb-toast.is-error {
-  box-shadow: inset 0 0 0 1px rgba(255, 105, 97, 0.5), 0 18px 40px -12px rgba(0, 0, 0, 0.7);
-}
-
 /* ---- desktop sidebar block ---------------------------------------------------------- */
 .onb-side {
   display: flex;
@@ -1633,8 +1602,7 @@ html[data-theme="light"] .onb-sheet {
   .onb-sheet,
   .onb-scrim,
   .onb-m,
-  .onb-sent,
-  .onb-toast {
+  .onb-sent {
     animation: none;
   }
   .onb-live::before {
@@ -1906,13 +1874,6 @@ html[data-theme="light"] .onb-inv-prev {
   min-height: 0;
   position: relative;
   display: flex;
-}
-.onb-phone .onb-toasts {
-  position: fixed;
-  left: 12px;
-  right: 12px;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 96px);
-  max-width: none;
 }
 .onb [hidden] {
   display: none !important;

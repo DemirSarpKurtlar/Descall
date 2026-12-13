@@ -15,6 +15,8 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale } from "../../../context/LocaleContext";
+import { useToast } from "../../../context/ToastContext";
+import { toneKind } from "../../../hooks/useToastBridge.js";
 import { displayName, formatDate } from "../../../i18n/format.js";
 import { readerPreview } from "../../../lib/serverL10n.js";
 import { Dialog, Ic, Seg, Switch } from "../announcements/ui.jsx";
@@ -330,7 +332,7 @@ export default function ServerTranslationsPage() {
   const [previewLang, setPreviewLang] = useState(null);
   const [selectedChannelId, setSelectedChannelId] = useState(null);
   const [busy, setBusy] = useState("");
-  const [notice, setNotice] = useState(null);
+  const { toast: pushToast } = useToast();
   const [offOpen, setOffOpen] = useState(false);
   const [offReason, setOffReason] = useState("");
 
@@ -375,10 +377,8 @@ export default function ServerTranslationsPage() {
   const drafts = Object.values(edits).filter((e) => e.draft).length;
   const staleTotal = locales.reduce((n, l) => n + (coverage[l]?.stale || 0), 0);
 
-  const flash = (tone, text) => {
-    setNotice({ tone, text, at: Date.now() });
-    window.setTimeout(() => setNotice((n) => (n && Date.now() - n.at >= 4800 ? null : n)), 5000);
-  };
+  // Shared toast stack (draft A "Cam kart").
+  const flash = (tone, text) => { pushToast(text, toneKind(tone), { testId: "slx-toast" }); };
 
   const commit = (it, locale, text) => {
     setEdits((prev) => {
@@ -650,12 +650,6 @@ export default function ServerTranslationsPage() {
         <p className="an-muted">{t("srvLoc.admin.loading")}</p>
       ) : null}
 
-      {notice ? (
-        <div className={`slx-toast is-${notice.tone}`} role="status" data-testid="slx-toast">
-          <Ic name={notice.tone === "ok" ? "check" : "alert"} size={15} />
-          {notice.text}
-        </div>
-      ) : null}
 
       <Dialog open={offOpen} onClose={() => setOffOpen(false)} icon="alert" tone="red" title={t("srvLoc.admin.offTitle")} subtitle={t("srvLoc.admin.offBody")} testId="slx-off-dialog">
         <label className="an-field">

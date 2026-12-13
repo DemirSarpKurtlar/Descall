@@ -132,9 +132,11 @@ export const AOPS_TR = {
     "referralSweep": "Davet ödülleri",
     "scheduledMessages": "Zamanlanmış mesajlar",
     "securityLockSweep": "Acil kilit süresi",
+    "serverEventReminders": "Sunucu etkinliği hatırlatmaları",
     "shop2Scheduler": "Mağaza rotasyonları",
     "signupStatsPrune": "Kayıt istatistikleri saklama",
     "statusExpiry": "Durum süresi bitişi",
+    "translationSweep": "Mesaj çevirisi temizliği",
     "tempMemberSweep": "Geçici üye temizliği",
     "voiceAfkScan": "Ses AFK taraması"
   },

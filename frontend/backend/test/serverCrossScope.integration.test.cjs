@@ -29,6 +29,11 @@ const MSG_A = crypto.randomUUID();
 const EMOJI_B = crypto.randomUUID();
 const STICKER_B = crypto.randomUUID();
 const EMOJI_ARCH_B = crypto.randomUUID();
+const EVENT_B = crypto.randomUUID();
+const EVENT_B_STAGE = crypto.randomUUID();
+const CH_B_VOICE2 = crypto.randomUUID();
+const inAnHour = new Date(Date.now() + 3600e3).toISOString();
+const eventRow = (id, extra) => ({ id, server_id: "srv-B", creator_id: "u-bob", title: "B night", description: "", location_kind: "external", channel_id: null, location_text: "Park", starts_at: inAnHour, ends_at: null, tz: "UTC", repeat: "none", status: "scheduled", next_start_at: inAnHour, starts_set_at: inAnHour, created_at: inAnHour, updated_at: inAnHour, ...extra });
 const users = ["alice", "bob", "carol", "dave", "erin"].map((u) => ({ id: `u-${u}`, username: u, active_sessions: [{ id: `s-${u}` }] }));
 const fake = createFakeSupabase({
   users,
@@ -56,10 +61,14 @@ const fake = createFakeSupabase({
     { id: "cB-text", server_id: "srv-B", name: "lobby", type: "text", position: 0 },
     { id: "cB-secret", server_id: "srv-B", name: "secret", type: "text", position: 1 },
     { id: "cB-voice", server_id: "srv-B", name: "Staff Voice", type: "voice", position: 2 },
+    { id: "cB-stage", server_id: "srv-B", name: "Staff Stage", type: "stage", position: 3 },
+    { id: CH_B_VOICE2, server_id: "srv-B", name: "Open Voice", type: "voice", position: 4 },
   ],
   server_channel_overrides: [
     { id: "ov-secret", channel_id: "cB-secret", target_type: "role", target_id: "rB-every", allow_permissions: "0", deny_permissions: toPgBigint(Permissions.VIEW_CHANNEL) },
     { id: "ov-secret-staff", channel_id: "cB-secret", target_type: "role", target_id: "rB-staff", allow_permissions: toPgBigint(Permissions.VIEW_CHANNEL), deny_permissions: "0" },
+    { id: "ov-stage", channel_id: "cB-stage", target_type: "role", target_id: "rB-every", allow_permissions: "0", deny_permissions: toPgBigint(Permissions.VIEW_CHANNEL) },
+    { id: "ov-stage-staff", channel_id: "cB-stage", target_type: "role", target_id: "rB-staff", allow_permissions: toPgBigint(Permissions.VIEW_CHANNEL), deny_permissions: "0" },
     { id: "ov-a", channel_id: "cA-text", target_type: "member", target_id: "u-erin", allow_permissions: toPgBigint(Permissions.ATTACH_FILES), deny_permissions: "0" },
   ],
   server_bans: [{ server_id: "srv-B", user_id: "u-dave", moderator_id: "u-bob" }],
@@ -71,6 +80,9 @@ const fake = createFakeSupabase({
   reactions: [{ id: "rx1", message_id: MSG_SECRET, conversation_type: "server", conversation_id: "cB-secret", user_id: "u-bob", emoji: "🔥" }],
   group_members: [{ group_id: "g1", user_id: "u-bob" }],
   server_emojis: [{ id: EMOJI_B, server_id: "srv-B", name: "bobface", storage_path: `server-expressions/srv-B/emoji/${EMOJI_B}.webp`, animated: false, created_by: "u-bob" }],
+  server_events: [eventRow(EVENT_B), eventRow(EVENT_B_STAGE, { title: "B staff stage", location_kind: "stage", channel_id: "cB-stage", location_text: null })],
+  server_event_interest: [],
+  server_event_reminders: [],
   server_stickers: [{ id: STICKER_B, server_id: "srv-B", name: "bobwave", storage_path: `server-expressions/srv-B/sticker/${STICKER_B}.webp`, animated: false, description: null, created_by: "u-bob" }],
   polls: [
     { id: "poll-secret", scope: "server", server_id: "srv-B", channel_id: "cB-secret", server_message_id: MSG_SECRET, creator_id: "u-bob", question: "Staff?", allow_multiselect: false, anonymous: false, ends_at: new Date(Date.now() + 3600e3).toISOString(), closed_at: null, version: 0 },
@@ -111,6 +123,12 @@ const express = require("express");
 const { signToken } = require("../config/jwt");
 const serversRouter = require("../routes/servers");
 const reactionsRouter = require("../routes/reactions");
+const translateRouter = require("../routes/translate");
+// Message translation: a stub provider that counts calls (no network).
+let translateCalls = 0;
+require("../lib/messageTranslate/provider").__setClientForTests({
+  messages: { create: async () => { translateCalls += 1; return { content: [{ type: "text", text: JSON.stringify({ source_language: "en", translation: "x" }) }] }; } },
+});
 const { resolveChannelPermissions } = require("../lib/serverPermissions");
 
 const rows = (t) => fake._tables[t]?.rows || [];
@@ -138,6 +156,7 @@ async function run() {
   app.set("io", io);
   app.use("/servers", serversRouter);
   app.use("/reactions", reactionsRouter);
+  app.use("/api/translate", translateRouter);
   const server = http.createServer(app);
   await new Promise((r) => server.listen(0, r));
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -313,6 +332,17 @@ async function run() {
       assert.equal((await call("dave", "GET", "/reactions/conversation/whatever/cB-secret")).status, 400);
     });
 
+    // ---- Rules screening (routes/serverRules.js)
+    await check("rules acceptance list / save / accept only on the authorized server", async () => {
+      const own = await call("alice", "GET", "/servers/srv-A/rules/acceptance");
+      assert.equal(own.status, 200, JSON.stringify(own.body));
+      assert.ok(!(own.body.items || []).some((i) => ["u-bob", "u-carol"].includes(i.user?.id)), "no member of B in A's list");
+      assert.equal((await call("alice", "GET", "/servers/srv-B/rules/acceptance")).status, 403, "plain member of B");
+      assert.equal((await call("alice", "PUT", "/servers/srv-B/rules", { rules: [{ title: "x" }] })).status, 403);
+      assert.equal((await call("dave", "POST", "/servers/srv-B/accept-rules", {})).status, 403, "not a member");
+      assert.equal((await call("dave", "GET", "/servers/srv-B/rules")).status, 403);
+    });
+
     // ---- Server emoji / stickers (routes/serverExpressions.js)
     await check("emoji / sticker of another server via own server → 404, untouched, no audit", async () => {
       assert.equal((await call("alice", "PATCH", `/servers/srv-A/emojis/${EMOJI_B}`, { name: "pwned" })).status, 404);
@@ -336,6 +366,42 @@ async function run() {
       assert.equal((await call("dave", "PUT", "/servers/expressions/favorites", { kind: "emoji", id: EMOJI_B, on: true })).status, 404, "favourite of a server you are not in");
       assert.ok(!rows("server_expression_favorites").some((f) => f.item_id === EMOJI_B));
     });
+    await check("server event of another server through own server id → 404, untouched", async () => {
+      for (const [m, p, b] of [
+        ["GET", `/servers/srv-A/events/${EVENT_B}`],
+        ["PATCH", `/servers/srv-A/events/${EVENT_B}`, { title: "pwned" }],
+        ["DELETE", `/servers/srv-A/events/${EVENT_B}`],
+        ["POST", `/servers/srv-A/events/${EVENT_B}/start`],
+        ["POST", `/servers/srv-A/events/${EVENT_B}/end`],
+        ["PUT", `/servers/srv-A/events/${EVENT_B}/interest`, {}],
+        ["DELETE", `/servers/srv-A/events/${EVENT_B}/interest`],
+      ]) {
+        assert.equal((await call("alice", m, p, b)).status, 404, `${m} ${p}`);
+      }
+      const ev = rows("server_events").find((e) => e.id === EVENT_B);
+      assert.equal(ev.title, "B night");
+      assert.equal(ev.status, "scheduled");
+      assert.ok(!rows("server_event_interest").some((r) => r.event_id === EVENT_B));
+      assert.ok(!(await call("alice", "GET", "/servers/srv-A/events")).body.events.some((e) => e.id === EVENT_B));
+    });
+    await check("server event create with another server's voice channel → 404, nothing inserted", async () => {
+      const before = rows("server_events").length;
+      const r = await call("alice", "POST", "/servers/srv-A/events", { title: "x", locationKind: "voice", channelId: CH_B_VOICE2, startsAt: inAnHour, tz: "UTC" });
+      assert.equal(r.status, 404, JSON.stringify(r.body));
+      assert.equal(r.body.code, "channel_not_found");
+      assert.equal(rows("server_events").length, before);
+    });
+    await check("server event in a hidden stage: not listed, detail / interest 404 for a member without VIEW", async () => {
+      const list = await call("alice", "GET", "/servers/srv-B/events");
+      assert.equal(list.status, 200);
+      assert.ok(list.body.events.some((e) => e.id === EVENT_B));
+      assert.ok(!list.body.events.some((e) => e.id === EVENT_B_STAGE));
+      assert.equal((await call("alice", "GET", `/servers/srv-B/events/${EVENT_B_STAGE}`)).status, 404);
+      assert.equal((await call("alice", "PUT", `/servers/srv-B/events/${EVENT_B_STAGE}/interest`, {})).status, 404);
+      assert.ok((await call("carol", "GET", "/servers/srv-B/events")).body.events.some((e) => e.id === EVENT_B_STAGE), "staff sees it");
+      assert.equal((await call("dave", "GET", "/servers/srv-B/events")).status, 403, "non-member (banned)");
+      assert.equal((await call("alice", "PATCH", `/servers/srv-B/events/${EVENT_B}`, { title: "mine" })).status, 403, "plain member cannot edit");
+    });
     await check("emoji list of own server never shows another server's", async () => {
       const r = await call("alice", "GET", "/servers/srv-A/emojis");
       assert.equal(r.status, 200);
@@ -346,6 +412,18 @@ async function run() {
       assert.equal((await call("alice", "DELETE", `/servers/srv-B/emojis/${EMOJI_B}`)).status, 403);
       assert.equal((await call("alice", "PATCH", `/servers/srv-B/stickers/${STICKER_B}`, { name: "pwned" })).status, 403);
       assert.ok(rows("server_emojis").some((e) => e.id === EMOJI_B));
+    });
+
+    // ---- Message translation (routes/translate.js): ids only, the history rules decide
+    await check("translate a message of another server's hidden channel → refused, provider never called", async () => {
+      const viaA = await call("alice", "POST", "/api/translate/message", { kind: "server", serverId: "srv-A", channelId: "cB-secret", messageId: MSG_SECRET, target: "tr" });
+      assert.ok([400, 404].includes(viaA.status), `via A (${viaA.status})`);
+      const hidden = await call("alice", "POST", "/api/translate/message", { kind: "server", serverId: "srv-B", channelId: "cB-secret", messageId: MSG_SECRET, target: "tr" });
+      assert.ok([400, 404].includes(hidden.status), `hidden channel (${hidden.status})`);
+      const wrongChannel = await call("alice", "POST", "/api/translate/message", { kind: "server", serverId: "srv-B", channelId: "cB-text", messageId: MSG_SECRET, target: "tr" });
+      assert.ok([400, 404].includes(wrongChannel.status), `message of another channel (${wrongChannel.status})`);
+      assert.ok(!JSON.stringify([viaA.body, hidden.body, wrongChannel.body]).includes("B staff only"));
+      assert.equal(translateCalls, 0);
     });
 
     // ---- Permission resolver

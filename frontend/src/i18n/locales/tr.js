@@ -22,11 +22,17 @@ import { DIR_TR } from "./dir.tr.js";
 import { PUBPAGE_TR } from "./pubpage.tr.js";
 import { ONB_TR } from "./onb.tr.js";
 import { FW_TR } from "./fw.tr.js";
+import { ISV_TR } from "./isv.tr.js";
 import { BCEL_TR } from "./bcel.tr.js";
 import { SXP_TR } from "./sxp.tr.js";
 import { ADMN_TR } from "./admn.tr.js";
 import { TYA_TR } from "./tya.tr.js";
 import { MEDIA_SAFETY_TR } from "./mediaSafety.tr.js";
+import { TOAST2_TR } from "./toast2.tr.js";
+import { SMV2_TR } from "./smv2.tr.js";
+import { SEV_TR } from "./sev.tr.js";
+import { RSC_TR } from "./rsc.tr.js";
+import { MTR_TR } from "./mtr.tr.js";
 import { DMS_TR } from "./dms.tr.js";
 import { DMSX_TR } from "./dmsx.tr.js";
 import { BHUNT_TR } from "./bhunt.tr.js";
@@ -143,11 +149,17 @@ export const nested = {
   pubpage: PUBPAGE_TR,
   onb: ONB_TR,
   fw: FW_TR,
+  isv: ISV_TR,
   bcel: BCEL_TR,
   sxp: SXP_TR,
   admn: ADMN_TR,
   tya: TYA_TR,
   media: MEDIA_SAFETY_TR,
+  toast2: TOAST2_TR,
+  smv2: SMV2_TR,
+  sev: SEV_TR,
+  rsc: RSC_TR,
+  mtr: MTR_TR,
   dms: DMS_TR,
   dmsx: DMSX_TR,
   bhunt: BHUNT_TR,

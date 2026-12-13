@@ -40,7 +40,8 @@ function CommunitySwitch({ label, on, disabled, onChange }) {
   );
 }
 
-export default function ServerCommunityModal({ server, onClose, onServerUpdated, onOpenPublicPage }) {
+/** `embedded` (server menu v2): a page of the Server Settings desk (no scrim, no Cancel, Escape and focus belong to the desk). */
+export default function ServerCommunityModal({ server, onClose, onServerUpdated, onOpenPublicPage, embedded = false }) {
   const t = useT();
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
@@ -67,10 +68,10 @@ export default function ServerCommunityModal({ server, onClose, onServerUpdated,
     }
     onClose?.();
   };
-  useEscapeClose(requestClose, { enabled: !busy });
+  useEscapeClose(requestClose, { enabled: !embedded && !busy });
   // Focus moves in and Tab stays inside (it walked out into the rail; Dec 2026 audit).
   const dialogRef = useRef(null);
-  useModalFocus(true, dialogRef);
+  useModalFocus(!embedded, dialogRef);
 
   const vanityPreviewUrl = vanitySlug
     ? `https://descall.com/s/${String(vanitySlug).toLowerCase()}`
@@ -110,7 +111,7 @@ export default function ServerCommunityModal({ server, onClose, onServerUpdated,
         vanitySlug: vanitySlug.trim() || null,
       });
       toast(t("Saved"), "success");
-      onClose?.();
+      if (!embedded) onClose?.();
     } catch (err) {
       toast(err?.message || t("Something went wrong."), "error");
     } finally {
@@ -120,21 +121,14 @@ export default function ServerCommunityModal({ server, onClose, onServerUpdated,
 
   if (typeof document === "undefined") return null;
 
-  return createPortal(
-    <motion.div
-      className="server-modal-overlay"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      onClick={requestClose}
-    >
+  const card = (
       <motion.div
         ref={dialogRef}
-        className="server-modal server-community-modal"
-        role="dialog"
-        aria-modal="true"
+        className={`server-modal server-community-modal${embedded ? " is-embedded" : ""}`}
+        role={embedded ? undefined : "dialog"}
+        aria-modal={embedded ? undefined : "true"}
         aria-labelledby="server-community-title"
-        initial={{ scale: 0.94, opacity: 0 }}
+        initial={embedded ? false : { scale: 0.94, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.94, opacity: 0 }}
         onClick={(e) => e.stopPropagation()}
@@ -144,7 +138,7 @@ export default function ServerCommunityModal({ server, onClose, onServerUpdated,
           {t("Enable community features, public discovery, and a rules screen for new members.")}
         </p>
         <form onSubmit={save}>
-          <div className="server-community-options">
+          <div className="server-community-options" data-smv2-anchor="discovery">
             {/* Same switch as Settings (us-toggle), not a square checkbox. */}
             <CommunitySwitch
               label={t("Enable Community")}
@@ -159,7 +153,7 @@ export default function ServerCommunityModal({ server, onClose, onServerUpdated,
               onChange={setIsPublic}
             />
           </div>
-          <label className="server-field">
+          <label className="server-field" data-smv2-anchor="verification">
             <span>{t("Verification level")}</span>
             <select
               value={verificationLevel}
@@ -173,7 +167,7 @@ export default function ServerCommunityModal({ server, onClose, onServerUpdated,
               ))}
             </select>
           </label>
-          <label className="server-field">
+          <label className="server-field" data-smv2-anchor="vanity">
             <span>{t("Custom invite link")}</span>
             <input
               value={vanitySlug}
@@ -203,7 +197,7 @@ export default function ServerCommunityModal({ server, onClose, onServerUpdated,
               placeholder="https://"
             />
           </label>
-          <label className="server-field">
+          <label className="server-field" data-smv2-anchor="rules">
             <span>{t("Server rules")}</span>
             <textarea
               value={rulesText}
@@ -215,9 +209,11 @@ export default function ServerCommunityModal({ server, onClose, onServerUpdated,
             />
           </label>
           <div className="server-modal-actions">
+            {embedded ? null : (
             <button type="button" className="server-ghost-btn" onClick={onClose} disabled={busy}>
               {t("Cancel")}
             </button>
+            )}
             <button type="submit" className="server-primary-btn" disabled={!canManage || busy}>
               {busy ? t("Please wait...") : t("Save")}
             </button>
@@ -238,6 +234,19 @@ export default function ServerCommunityModal({ server, onClose, onServerUpdated,
           </div>
         ) : null}
       </motion.div>
+  );
+
+  if (embedded) return card;
+
+  return createPortal(
+    <motion.div
+      className="server-modal-overlay"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      onClick={requestClose}
+    >
+      {card}
     </motion.div>,
     document.body
   );

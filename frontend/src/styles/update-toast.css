@@ -1,5 +1,5 @@
 /* Desktop update card (components/ElectronUpdateToast.jsx), 3.7.14 redesign.
-   Same material as the friend-online toast (presence-toast.css): under
+   Same material as the toasts (toast-glass.css, draft A "Cam kart"): under
    html.glass-desktop the chat-list glass with a faint brand wash and the
    specular edge; elsewhere a dark frost. The progress line follows the theme
    brand colour (--g-brand-rgb), never the old fixed red. Downloading /

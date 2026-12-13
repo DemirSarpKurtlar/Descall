@@ -7,16 +7,17 @@
 
 /** "Acil anahtarlar" by area, in the order the card shows them. */
 const SWITCH_GROUPS = Object.freeze([
-  { id: "chat", keys: ["chatFrozen", "slowModeSeconds"] },
+  { id: "chat", keys: ["chatFrozen", "slowModeSeconds", "translateEnabled"] },
   { id: "account", keys: ["registrationEnabled", "dmEnabled", "groupCreationEnabled"] },
   { id: "media", keys: ["voice", "video", "screen"] },
   { id: "maintenance", keys: ["maintenanceMode"] },
 ]);
 const FLAG_SWITCHES = Object.freeze(["voice", "video", "screen"]);
-const BOOL_SWITCHES = Object.freeze(["chatFrozen", "registrationEnabled", "dmEnabled", "groupCreationEnabled", "maintenanceMode", ...FLAG_SWITCHES]);
+const BOOL_SWITCHES = Object.freeze(["chatFrozen", "translateEnabled", "registrationEnabled", "dmEnabled", "groupCreationEnabled", "maintenanceMode", ...FLAG_SWITCHES]);
 /** Value that cuts something off for users (needs a reason). */
 const CUTTING = Object.freeze({
   chatFrozen: true,
+  translateEnabled: false,
   maintenanceMode: true,
   registrationEnabled: false,
   dmEnabled: false,
@@ -43,6 +44,7 @@ function switchesView(config = {}) {
   const f = config.featureFlags || {};
   return {
     chatFrozen: Boolean(config.chatFrozen),
+    translateEnabled: config.translateEnabled !== false,
     slowModeSeconds: Number(config.slowModeSeconds) || 0,
     registrationEnabled: config.registrationEnabled !== false,
     dmEnabled: config.dmEnabled !== false,

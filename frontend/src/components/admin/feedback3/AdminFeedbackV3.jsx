@@ -11,6 +11,7 @@ import { localizedField } from "../../../i18n/serverText.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { adminFetch } from "../../../api/adminHttp";
 import { useLocale } from "../../../context/LocaleContext";
+import { useToast } from "../../../context/ToastContext";
 import { upper } from "../../../i18n/format.js";
 import { copyText } from "../../../lib/copyText.js";
 import { S3Glyph as I } from "../../settings/SettingsV3.jsx";
@@ -360,23 +361,18 @@ export default function AdminFeedbackV3({ socket, layout = "desktop", extraNav =
   const [menu, setMenu] = useState(null);
   const [confirmDel, setConfirmDel] = useState(false);
   const [delReason, setDelReason] = useState("");
-  const [toast, setToast] = useState("");
   const [busy, setBusy] = useState(false);
   const [zoom, setZoom] = useState(null);
   const [navMore, setNavMore] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const searchRef = useRef(null);
-  const toastTimer = useRef(null);
   const [bugOnly, setBugOnly] = useState(false);
   const [bugSheet, setBugSheet] = useState(null);
   const mergeRef = useRef(null);
 
-  const flash = useCallback((msg) => {
-    setToast(msg);
-    clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(""), 2200);
-  }, []);
-  useEffect(() => () => clearTimeout(toastTimer.current), []);
+  // Shared toast stack (draft A "Cam kart").
+  const { toast: pushToast } = useToast();
+  const flash = useCallback((msg) => { pushToast(msg, "success"); }, [pushToast]);
   // Bug Avcısı: confirmations, leaderboard, past candidates (BugHunterPanel.jsx).
   const bh = useBugHunter({ socket, flash, onFeedback: (f) => mergeRef.current?.(f) });
   const cands = useCandidates();
@@ -631,7 +627,6 @@ export default function AdminFeedbackV3({ socket, layout = "desktop", extraNav =
         />
       ) : null}
       {zoom ? <div className="fb3-lightbox" onClick={() => setZoom(null)}><img src={zoom} alt={t("adminx.fb.attachment")} /></div> : null}
-      {toast ? <div className="fb3-toast fb3-heavy" role="status"><I name="check" size={16} stroke={2.6} />{toast}</div> : null}
     </>
   );
 

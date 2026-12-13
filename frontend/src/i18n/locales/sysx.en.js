@@ -197,6 +197,7 @@ export const SYSX_EN = {
   },
   "sw": {
     "chatFrozen": "Freeze chat",
+    "translateEnabled": "Message translation",
     "slowModeSeconds": "Slow mode",
     "slower": "Lower slow mode",
     "faster": "Raise slow mode",
@@ -217,6 +218,7 @@ export const SYSX_EN = {
     "apply": "Apply",
     "reasonPh": "Why are you doing this? It goes to the audit log.",
     "chatFrozen": { "title": "Freeze chat?", "body": "No one can send messages; admins are not affected. One click undoes it." },
+    "translateEnabled": { "title": "Turn off message translation?", "body": "Translate buttons are hidden and no new translations are made; messages are not affected." },
     "maintenanceMode": { "title": "Turn on maintenance mode?", "body": "Users see the maintenance screen. Use the Maintenance page for planned work." },
     "registrationEnabled": { "title": "Close new sign-ups?", "body": "The sign-up screen opens no new accounts; existing accounts are not affected." },
     "dmEnabled": { "title": "Turn off direct messages?", "body": "No one can send new direct messages; server channels keep working." },

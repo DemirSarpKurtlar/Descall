@@ -394,7 +394,10 @@ async function runDevice(browser, base, dev) {
     state.uploadMode = 'ok';
     await page.click('[data-testid="vob-retry"]');
     await waitFor(page, 'retry sent', () => ({ ok: !document.querySelector('[data-testid="vob-row"]') }), null, 8000);
-    check(sends().length === before + 1, 'Tekrar dene sends it once');
+    // The row leaves when the client emits dm:send; the mock server sees it a few ms later.
+    for (let i = 0; i < 40 && sends().length < before + 1; i += 1) await sleep(50);
+    await sleep(500);
+    check(sends().length === before + 1, `Tekrar dene sends it once (${sends().length - before})`);
 
     // 6. Too short.
     await page.click('[data-testid="composer-mic"]');

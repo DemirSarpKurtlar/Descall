@@ -45,7 +45,7 @@
   .gs-scrim, .group-info-scrim, .g-profile-scrim, .un-overlay, .server-rules-overlay, .dsx-scrim,
   .age-gate-backdrop, .voice-modal-overlay, .shop-gift-backdrop, .login-modal-overlay,
   .admin-user-analytics-overlay, .admin-broadcast-backdrop, .settings-overlay, .user-panel-backdrop,
-  .voice-effects-panel-overlay, .electron-screen-picker-overlay, .mobile-sheet-backdrop, .giphy-overlay, .message-media-lightbox, .spm-scrim, .bcel-scrim, .sxp-scrim
+  .voice-effects-panel-overlay, .electron-screen-picker-overlay, .mobile-sheet-backdrop, .giphy-overlay, .message-media-lightbox, .spm-scrim, .bcel-scrim, .sxp-scrim, .rsc-scrim, .sev-scrim, .smv2-desk-scrim
 ):not(.g-server-menu-scrim)
 /* OVERLAY-BACKDROPS:END */
 {
@@ -91,7 +91,7 @@
     .gs-scrim, .group-info-scrim, .g-profile-scrim, .un-overlay, .server-rules-overlay, .dsx-scrim,
     .age-gate-backdrop, .voice-modal-overlay, .shop-gift-backdrop, .login-modal-overlay,
     .admin-user-analytics-overlay, .admin-broadcast-backdrop, .settings-overlay, .user-panel-backdrop,
-    .voice-effects-panel-overlay, .electron-screen-picker-overlay, .mobile-sheet-backdrop, .giphy-overlay, .message-media-lightbox, .spm-scrim, .bcel-scrim, .sxp-scrim
+    .voice-effects-panel-overlay, .electron-screen-picker-overlay, .mobile-sheet-backdrop, .giphy-overlay, .message-media-lightbox, .spm-scrim, .bcel-scrim, .sxp-scrim, .rsc-scrim, .sev-scrim, .smv2-desk-scrim
   ):not(.g-server-menu-scrim) {
     animation-duration: 90ms;
     animation-timing-function: linear;
@@ -106,7 +106,7 @@
     .server-rules-overlay, .dsx-scrim, .age-gate-backdrop, .voice-modal-overlay, .shop-gift-backdrop,
     .login-modal-overlay, .admin-user-analytics-overlay, .admin-broadcast-backdrop, .settings-overlay,
     .user-panel-backdrop, .voice-effects-panel-overlay, .electron-screen-picker-overlay,
-    .mobile-sheet-backdrop, .giphy-overlay, .message-media-lightbox,.spm-scrim,.bcel-scrim,.sxp-scrim):not(.g-server-menu-scrim) {
+    .mobile-sheet-backdrop, .giphy-overlay, .message-media-lightbox,.spm-scrim,.bcel-scrim,.sxp-scrim, .rsc-scrim, .sev-scrim, .smv2-desk-scrim):not(.g-server-menu-scrim) {
     background: var(--overlay-dim-solid) !important;
   }
 }
@@ -117,7 +117,7 @@
   .g-profile-scrim, .un-overlay, .server-rules-overlay, .dsx-scrim, .age-gate-backdrop,
   .voice-modal-overlay, .shop-gift-backdrop, .login-modal-overlay, .admin-user-analytics-overlay,
   .admin-broadcast-backdrop, .settings-overlay, .user-panel-backdrop, .voice-effects-panel-overlay,
-  .electron-screen-picker-overlay, .mobile-sheet-backdrop, .giphy-overlay, .message-media-lightbox,.spm-scrim,.bcel-scrim,.sxp-scrim):not(.g-server-menu-scrim) {
+  .electron-screen-picker-overlay, .mobile-sheet-backdrop, .giphy-overlay, .message-media-lightbox,.spm-scrim,.bcel-scrim,.sxp-scrim, .rsc-scrim, .sev-scrim, .smv2-desk-scrim):not(.g-server-menu-scrim) {
   background: var(--overlay-dim-solid) !important;
 }
 
@@ -145,7 +145,7 @@
   visibility: hidden;
   transition: opacity 160ms ease-out, visibility 0s linear 160ms, -webkit-backdrop-filter 0s linear 160ms, backdrop-filter 0s linear 160ms;
 }
-html:has(:is(.modal-backdrop,.user-profile-scrim,.add-modal-backdrop,.feedback-overlay,.server-modal-overlay,.legal-modal-backdrop,.activity-modal-backdrop,.invite-modal-overlay,.conv-confirm-overlay,.g-alert-scrim,.img-crop-overlay,.amp-scrim,.report-modal-overlay,.o3-scrim,.gs-scrim,.group-info-scrim,.g-profile-scrim,.un-overlay,.server-rules-overlay,.dsx-scrim,.age-gate-backdrop,.voice-modal-overlay,.shop-gift-backdrop,.login-modal-overlay,.admin-user-analytics-overlay,.admin-broadcast-backdrop,.settings-overlay,.user-panel-backdrop,.voice-effects-panel-overlay,.electron-screen-picker-overlay,.mobile-sheet-backdrop,.giphy-overlay,.message-media-lightbox,.spm-scrim,.bcel-scrim,.sxp-scrim):not(.g-server-menu-scrim), .user-settings-shell.is-desktop) .titlebar::after {
+html:has(:is(.modal-backdrop,.user-profile-scrim,.add-modal-backdrop,.feedback-overlay,.server-modal-overlay,.legal-modal-backdrop,.activity-modal-backdrop,.invite-modal-overlay,.conv-confirm-overlay,.g-alert-scrim,.img-crop-overlay,.amp-scrim,.report-modal-overlay,.o3-scrim,.gs-scrim,.group-info-scrim,.g-profile-scrim,.un-overlay,.server-rules-overlay,.dsx-scrim,.age-gate-backdrop,.voice-modal-overlay,.shop-gift-backdrop,.login-modal-overlay,.admin-user-analytics-overlay,.admin-broadcast-backdrop,.settings-overlay,.user-panel-backdrop,.voice-effects-panel-overlay,.electron-screen-picker-overlay,.mobile-sheet-backdrop,.giphy-overlay,.message-media-lightbox,.spm-scrim,.bcel-scrim,.sxp-scrim, .rsc-scrim, .sev-scrim, .smv2-desk-scrim):not(.g-server-menu-scrim), .user-settings-shell.is-desktop) .titlebar::after {
   opacity: 1;
   -webkit-backdrop-filter: blur(var(--overlay-blur)) saturate(var(--overlay-saturate));
   backdrop-filter: blur(var(--overlay-blur)) saturate(var(--overlay-saturate));
@@ -154,13 +154,13 @@ html:has(:is(.modal-backdrop,.user-profile-scrim,.add-modal-backdrop,.feedback-o
 }
 /* The title bar is opaque in every mode (styles/window-bar.css), so it always
    carries its own dim: the scrim under it cannot reach it. */
-html:has(:is(.modal-backdrop,.user-profile-scrim,.add-modal-backdrop,.feedback-overlay,.server-modal-overlay,.legal-modal-backdrop,.activity-modal-backdrop,.invite-modal-overlay,.conv-confirm-overlay,.g-alert-scrim,.img-crop-overlay,.amp-scrim,.report-modal-overlay,.o3-scrim,.gs-scrim,.group-info-scrim,.g-profile-scrim,.un-overlay,.server-rules-overlay,.dsx-scrim,.age-gate-backdrop,.voice-modal-overlay,.shop-gift-backdrop,.login-modal-overlay,.admin-user-analytics-overlay,.admin-broadcast-backdrop,.settings-overlay,.user-panel-backdrop,.voice-effects-panel-overlay,.electron-screen-picker-overlay,.mobile-sheet-backdrop,.giphy-overlay,.message-media-lightbox,.spm-scrim,.bcel-scrim,.sxp-scrim):not(.g-server-menu-scrim), .user-settings-shell.is-desktop) .titlebar { border-bottom-color: transparent; }
+html:has(:is(.modal-backdrop,.user-profile-scrim,.add-modal-backdrop,.feedback-overlay,.server-modal-overlay,.legal-modal-backdrop,.activity-modal-backdrop,.invite-modal-overlay,.conv-confirm-overlay,.g-alert-scrim,.img-crop-overlay,.amp-scrim,.report-modal-overlay,.o3-scrim,.gs-scrim,.group-info-scrim,.g-profile-scrim,.un-overlay,.server-rules-overlay,.dsx-scrim,.age-gate-backdrop,.voice-modal-overlay,.shop-gift-backdrop,.login-modal-overlay,.admin-user-analytics-overlay,.admin-broadcast-backdrop,.settings-overlay,.user-panel-backdrop,.voice-effects-panel-overlay,.electron-screen-picker-overlay,.mobile-sheet-backdrop,.giphy-overlay,.message-media-lightbox,.spm-scrim,.bcel-scrim,.sxp-scrim, .rsc-scrim, .sev-scrim, .smv2-desk-scrim):not(.g-server-menu-scrim), .user-settings-shell.is-desktop) .titlebar { border-bottom-color: transparent; }
 /* Window buttons always sit above the title bar dim layer. */
 .titlebar-controls { position: relative; z-index: 2; }
 @keyframes dc-overlay-fade { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
   .titlebar::after,
-  html:has(:is(.modal-backdrop,.user-profile-scrim,.add-modal-backdrop,.feedback-overlay,.server-modal-overlay,.legal-modal-backdrop,.activity-modal-backdrop,.invite-modal-overlay,.conv-confirm-overlay,.g-alert-scrim,.img-crop-overlay,.amp-scrim,.report-modal-overlay,.o3-scrim,.gs-scrim,.group-info-scrim,.g-profile-scrim,.un-overlay,.server-rules-overlay,.dsx-scrim,.age-gate-backdrop,.voice-modal-overlay,.shop-gift-backdrop,.login-modal-overlay,.admin-user-analytics-overlay,.admin-broadcast-backdrop,.settings-overlay,.user-panel-backdrop,.voice-effects-panel-overlay,.electron-screen-picker-overlay,.mobile-sheet-backdrop,.giphy-overlay,.message-media-lightbox,.spm-scrim,.bcel-scrim,.sxp-scrim):not(.g-server-menu-scrim), .user-settings-shell.is-desktop) .titlebar::after { transition: none; }
+  html:has(:is(.modal-backdrop,.user-profile-scrim,.add-modal-backdrop,.feedback-overlay,.server-modal-overlay,.legal-modal-backdrop,.activity-modal-backdrop,.invite-modal-overlay,.conv-confirm-overlay,.g-alert-scrim,.img-crop-overlay,.amp-scrim,.report-modal-overlay,.o3-scrim,.gs-scrim,.group-info-scrim,.g-profile-scrim,.un-overlay,.server-rules-overlay,.dsx-scrim,.age-gate-backdrop,.voice-modal-overlay,.shop-gift-backdrop,.login-modal-overlay,.admin-user-analytics-overlay,.admin-broadcast-backdrop,.settings-overlay,.user-panel-backdrop,.voice-effects-panel-overlay,.electron-screen-picker-overlay,.mobile-sheet-backdrop,.giphy-overlay,.message-media-lightbox,.spm-scrim,.bcel-scrim,.sxp-scrim, .rsc-scrim, .sev-scrim, .smv2-desk-scrim):not(.g-server-menu-scrim), .user-settings-shell.is-desktop) .titlebar::after { transition: none; }
 }
 
 /* Cards inside a scrim. The scrim has its own backdrop-filter, which makes it

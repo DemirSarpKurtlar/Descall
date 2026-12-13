@@ -310,7 +310,6 @@ html[data-theme="light"] .shs-tg { background: rgba(20, 24, 40, 0.16); }
 html[data-theme="light"] .shs-dt input { color-scheme: light; }
 
 /* Toast */
-.shs-toast { position: absolute; left: 50%; top: 64px; transform: translateX(-50%); z-index: 40; background: var(--shs-solid); color: var(--shs-t1); padding: 9px 14px; border-radius: 12px; font-size: var(--fs-13); font-weight: 600; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45), inset 0 0 0 0.5px rgba(255, 255, 255, 0.16); animation: shs-pop 0.18s both; max-width: calc(100% - 40px); text-align: center; }
 
 /* Progress / result */
 .shs-run { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: 12px; }

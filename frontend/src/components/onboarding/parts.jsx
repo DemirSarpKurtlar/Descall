@@ -1,9 +1,9 @@
 /** Small pieces shared by the "Başla panosu" screens (avatars, server icons, sparklines, toasts). */
 import "../../styles/onboarding.css";
 import { useId } from "react";
-import { useT } from "../../context/LocaleContext";
 import { avatarTone, initial, serverInitials, serverTone, sparkArea, sparkPath, splitRich, RICH } from "../../lib/onboarding";
-import { Award, AlertCircle, Coins, Users, Calendar, Copy, Sparkles } from "../ui/Icon.jsx";
+import { Award, Coins, Users, Calendar, Copy, Sparkles } from "../ui/Icon.jsx";
+import { showToast } from "../../lib/toastBus.js";
 
 const PLAN_TOAST = new Set(["friend", "first_message", "team", "voice", "reach"]);
 const INFO_ICON = { team: Users, plan: Calendar, copy: Copy, live: Sparkles };
@@ -68,42 +68,27 @@ export function Rich({ text, bold, className }) {
 }
 export { RICH };
 
-export function Toasts({ toasts }) {
-  const t = useT();
-  if (!toasts?.length) return null;
-  return (
-    <div className="onb-toasts" role="status" aria-live="polite">
-      {toasts.map((x) => (
-        <div key={x.id} className={`onb-toast${x.kind === "error" ? " is-error" : ""}`}>
-          {x.kind === "badge" ? (
-            <span className="onb-badge-ico"><Award size={17} /></span>
-          ) : x.kind === "error" ? (
-            <AlertCircle size={18} />
-          ) : x.kind === "info" ? (
-            (() => {
-              const I = INFO_ICON[x.icon] || Sparkles;
-              return <I size={18} style={{ color: "var(--fw-brand2, #7d97ff)" }} />;
-            })()
-          ) : (
-            <Coins size={18} style={{ color: "var(--onb-gold-t)" }} />
-          )}
-          <div style={{ flex: 1, minWidth: 0 }}>
-            {x.kind === "badge" ? (
-              <>
-                <b>{t("onb.toast.badgeTitle")}</b>
-                <br />
-                <span className="onb-muted">{t("onb.toast.badgeSub", { n: x.amount })}</span>
-              </>
-            ) : x.kind === "error" || x.kind === "info" ? (
-              <span>{x.text}</span>
-            ) : x.capped ? (
-              <span>{t("onb.toast.capped")}</span>
-            ) : (
-              <span>{t(`${PLAN_TOAST.has(x.step) ? "fw" : "onb"}.toast.step.${x.step}`, { n: x.amount })}</span>
-            )}
-          </div>
-        </div>
-      ))}
-    </div>
-  );
+/**
+ * Start screen notices (DesCoin earned, badge, info, error) go to the shared toast stack
+ * (draft A "Cam kart", context/ToastContext.jsx). `t` = the caller's translator.
+ */
+export function showOnbToast(t, x) {
+  if (!x) return null;
+  const meta = { className: "is-onb" };
+  if (x.ms) meta.duration = x.ms;
+  if (x.kind === "badge") {
+    meta.icon = Award;
+    meta.subtitle = t("onb.toast.badgeSub", { n: x.amount });
+    return showToast(t("onb.toast.badgeTitle"), "success", meta);
+  }
+  if (x.kind === "error") return showToast(x.text, "error", meta);
+  if (x.kind === "info") {
+    meta.icon = INFO_ICON[x.icon] || Sparkles;
+    return showToast(x.text, "info", meta);
+  }
+  meta.icon = Coins;
+  const text = x.capped
+    ? t("onb.toast.capped")
+    : t(`${PLAN_TOAST.has(x.step) ? "fw" : "onb"}.toast.step.${x.step}`, { n: x.amount });
+  return showToast(text, "success", meta);
 }

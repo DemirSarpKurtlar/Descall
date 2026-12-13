@@ -1,5 +1,5 @@
 /* Standalone server sheets: 01 create, 02 join, 17 rules gate, 20 leave alert, 21 delete, 22 owner leave. */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { serverDisplayName } from "../../../lib/serverL10n.js";
 import { AnimatePresence } from "framer-motion";
 import { ActionSheet, AlertBox, Av, Btn, Field, Foot, FormPanel, Group, I, Large, Nav, NavText, PageStack, Row, Scroll, Sec, Sheet, Sq, Spinner } from "./kit";
@@ -7,14 +7,15 @@ import { Rich } from "./hubCore";
 import { useSvh } from "./useSvh";
 import { useHubMode } from "./useHubMode";
 import Cropper from "./Cropper";
-import { confirmNameMatches, countServerChannels, inviteCodeFromInput, rulesList } from "./hubData";
+import { confirmNameMatches, countServerChannels, inviteCodeFromInput } from "./hubData";
+import RulesCard from "../rules/RulesCard.jsx";
 import { useToast } from "../../../context/ToastContext";
 import { useT } from "../../../context/LocaleContext";
 import { formatNumber } from "../../../i18n/format.js";
 import { uploadFile } from "../../../api/media";
 import { readFileAsDataUrl } from "../../../lib/cropImage";
 import {
-  acceptServerRules, discoverPublicServers, getOwnershipTransferInfo, joinPublicServer, joinServerByInvite, joinServerByVanity, previewServerInvite, previewServerVanity,
+  discoverPublicServers, getOwnershipTransferInfo, joinPublicServer, joinServerByInvite, joinServerByVanity, previewServerInvite, previewServerVanity,
 } from "../../../api/servers";
 
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
@@ -324,57 +325,22 @@ function DiscoverPage({ onBack, onJoined, tablet }) {
 }
 
 /* ───────────────────────── 17 Kurallar kapısı ───────────────────────── */
-export function RulesGateSheet({ mode, server, onAccepted, onClose }) {
-  const { s, f, dat } = useSvh();
-  const { toast } = useToast();
-  const [ok, setOk] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const rules = useMemo(() => rulesList(server?.rulesText), [server?.rulesText]);
-  const tablet = mode === "tablet";
-  const accept = async () => {
-    if (!ok || busy) return;
-    setBusy(true);
-    try {
-      const r = await acceptServerRules(server.id);
-      toast(s.rulesAccepted, "success");
-      onAccepted?.(r?.rulesAcceptedAt || new Date().toISOString());
-    } catch (err) {
-      toast(err?.message || s.failed, "error");
-      setBusy(false);
-    }
-  };
-  const body = (
-    <>
-      <Nav style={tablet ? undefined : { height: 14 }} />
-      <Scroll form={tablet}>
-        <div className="svh-hero" style={{ paddingTop: 8 }}>
-          <Sq server={server} s={70} />
-          <div className="n" style={{ textAlign: "center" }}>{f("welcomeTo", { server: serverDisplayName(server), serverDat: dat(serverDisplayName(server)) })}</div>
-          <div className="m" style={{ textAlign: "center", maxWidth: 300 }}>{s.gateMsg}</div>
-        </div>
-        <Sec>{s.serverRules}</Sec>
-        <Group>
-          {rules.map((r, i) => (
-            <Row key={`${i}-${r}`} wrap inset={52} style={{ minHeight: 52 }} t={r}
-              lead={<span style={{ width: 26, height: 26, borderRadius: "50%", background: "rgba(88,122,246,.24)", color: "var(--svh-link)", display: "grid", placeItems: "center", fontSize: 13.5, fontWeight: 700, flex: "none" }}>{i + 1}</span>} />
-          ))}
-        </Group>
-        <button type="button" role="checkbox" aria-checked={ok} className="svh-tap" data-press-scale="0.98" onClick={() => setOk((v) => !v)}
-          style={{ display: "flex", alignItems: "center", gap: 12, margin: "18px 6px", fontSize: 15, textAlign: "left", width: "calc(100% - 12px)" }}>
-          <span style={{ width: 24, height: 24, borderRadius: 7, display: "grid", placeItems: "center", flex: "none", transition: "background .15s", ...(ok ? { background: "#587AF6" } : { boxShadow: "inset 0 0 0 1.5px var(--svh-box)" }) }}>
-            {ok ? <I n="check" s={16} w={3} /> : null}
-          </span>
-          <span>{s.iAccept}</span>
-        </button>
-        <Btn onClick={accept} disabled={!ok || busy}>{busy ? <Spinner /> : s.acceptJoin}</Btn>
-        <div style={{ textAlign: "center", marginTop: 14 }}>
-          <button type="button" className="svh-tap" style={{ color: "var(--svh-t4)", fontSize: 14 }} onClick={onClose}>{s.notNow}</button>
-        </div>
-      </Scroll>
-    </>
+/**
+ * Rules screening (draft A "Kapıda kabul"): the same card as the desktop, as a bottom
+ * sheet on the iPhone and a centred card on the iPad (components/servers/rules/RulesCard).
+ * onAccepted(updatedServer) gets the server with rulesPending false.
+ */
+export function RulesGateSheet({ mode, server, onAccepted, onClose, onRulesChanged }) {
+  return (
+    <RulesCard
+      server={server}
+      mode={mode === "tablet" ? "card" : "sheet"}
+      view="gate"
+      onClose={onClose}
+      onAccepted={(updated) => onAccepted?.(updated)}
+      onRulesChanged={onRulesChanged}
+    />
   );
-  if (tablet) return <FormPanel onClose={onClose} w={560} h={760} label={s.serverRules}>{body}</FormPanel>;
-  return <Sheet onClose={onClose} label={s.serverRules}>{body}</Sheet>;
 }
 
 /* ───────────────────────── 20 / 22 Ayrıl ───────────────────────── */

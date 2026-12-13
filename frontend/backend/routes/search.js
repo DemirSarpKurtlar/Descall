@@ -15,14 +15,11 @@ const express = require("express");
 const supabase = require("../db/supabase");
 const { requireAuth } = require("../middleware/auth");
 const { recordFailure, rejectIfLimited } = require("../lib/rateLimit");
-const { isAcceptedFriend } = require("../lib/dmMessages");
-const removals = require("../lib/groupRemovals");
-const { resolveChannelPermissions, hasPermission, Permissions } = require("../lib/serverPermissions");
+const { resolveConversationScope } = require("../lib/messageScope");
 const s = require("../lib/messageSearch");
 
 const router = express.Router();
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const isUuid = (v) => UUID.test(String(v || ""));
+const { isUuid } = require("../lib/messageScope");
 
 function cursorOf(v) {
   if (!v) return null;
@@ -37,62 +34,8 @@ async function authors(ids) {
   return new Map((data || []).map((u) => [String(u.id), u]));
 }
 
-/**
- * The conversation the caller may read, as { table, cols, authorCol, scope(q) },
- * or { status, body } to send back. Same rules as the history endpoints.
- */
-async function resolveScope(req, me) {
-  const kind = String(req.query.kind || "");
-  if (kind === "dm") {
-    const peerId = String(req.query.peerId || "");
-    if (!isUuid(peerId) || peerId === me) return { status: 400, body: { error: "Invalid conversation." } };
-    if (!(await isAcceptedFriend(me, peerId))) return { status: 200, body: { results: [], nextBefore: null, messages: [] } };
-    return {
-      table: "dm_messages",
-      cols: "id, from_user_id, content, media_type, created_at",
-      authorCol: "from_user_id",
-      scope: (q) => q.or(`and(from_user_id.eq.${me},to_user_id.eq.${peerId}),and(from_user_id.eq.${peerId},to_user_id.eq.${me})`),
-    };
-  }
-  if (kind === "group") {
-    const groupId = String(req.query.groupId || "");
-    if (!isUuid(groupId)) return { status: 400, body: { error: "Invalid group." } };
-    const { data: member } = await supabase.from("group_members").select("group_id").eq("group_id", groupId).eq("user_id", me).maybeSingle();
-    let readUntil = null;
-    if (!member) {
-      const removal = await removals.getActiveRemoval(groupId, me);
-      if (!removal) return { status: 403, body: { error: "You're not a member of this group." } };
-      readUntil = removal.read_until || removal.removed_at;
-    }
-    return {
-      table: "group_messages",
-      cols: "id, sender_id, content, media_type, created_at",
-      authorCol: "sender_id",
-      scope: (q) => {
-        let out = q.eq("group_id", groupId);
-        if (readUntil) out = out.lte("created_at", readUntil);
-        return out;
-      },
-    };
-  }
-  if (kind === "channel") {
-    const serverId = String(req.query.serverId || "");
-    const channelId = String(req.query.channelId || "");
-    if (!isUuid(serverId) || !isUuid(channelId)) return { status: 400, body: { error: "Invalid channel." } };
-    const perms = await resolveChannelPermissions(supabase, serverId, me, channelId);
-    if (!perms.isMember || perms.channelMissing || !hasPermission(perms.bits, Permissions.VIEW_CHANNEL)) {
-      return { status: 404, body: { error: "Channel not found." } };
-    }
-    if (!hasPermission(perms.bits, Permissions.READ_MESSAGE_HISTORY)) return { status: 200, body: { results: [], nextBefore: null, messages: [] } };
-    return {
-      table: "server_messages",
-      cols: "id, sender_id, content, media_type, created_at, message_type",
-      authorCol: "sender_id",
-      scope: (q) => q.eq("server_id", serverId).eq("channel_id", channelId),
-    };
-  }
-  return { status: 400, body: { error: "Invalid search." } };
-}
+/** Same rules as the history endpoints (lib/messageScope.js, shared with /api/translate). */
+const resolveScope = (req, me) => resolveConversationScope(req.query, me);
 
 const isUserText = (r) => r.message_type == null || ["text", "user", "default"].includes(r.message_type);
 

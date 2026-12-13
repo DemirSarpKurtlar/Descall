@@ -1,4 +1,5 @@
 import { useState, useEffect, useLayoutEffect, useRef, useCallback, forwardRef, useMemo, Suspense, lazy, useSyncExternalStore } from "react";
+import TranslateSettings from "../chat/translate/TranslateSettings.jsx";
 import { isDesktopShell } from "../../lib/desktopShell.js";
 import { authedRequest } from "../../api/authedHttp";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
@@ -1529,6 +1530,8 @@ const UserPanel = forwardRef(function UserPanel({
                 ({t("Detected from your device")}: {languageLabel(deviceDefault, locale)})
               </p>
             </section>
+            {/* Message translation (draft A "Yerinde çeviri"), stored on this device. */}
+            <TranslateSettings />
           </div>
         );
 

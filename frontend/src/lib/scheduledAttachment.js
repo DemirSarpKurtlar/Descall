@@ -8,7 +8,7 @@
 export const MAX_ATTACH_BYTES = 100 * 1024 * 1024;
 
 const IMAGE = ["image/jpeg", "image/png", "image/webp", "image/gif"];
-const VIDEO = ["video/mp4", "video/webm"];
+const VIDEO = ["video/mp4", "video/webm", "video/quicktime", "video/x-m4v"];
 const DOCUMENT = [
   "application/pdf",
   "application/msword",

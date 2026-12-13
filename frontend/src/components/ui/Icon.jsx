@@ -40,6 +40,9 @@ import {
   Buildings as PBuildings,
   Cake as PCake,
   Calendar as PCalendar,
+  CalendarCheck as PCalendarCheck,
+  CalendarPlus as PCalendarPlus,
+  Repeat as PRepeat,
   Camera as PCamera,
   CameraSlash as PCameraSlash,
   Car as PCar,
@@ -241,6 +244,7 @@ import {
   ThumbsUp as PThumbsUp,
   Ticket as PTicket,
   Timer as PTimer,
+  Translate as PTranslate,
   Trash as PTrash,
   TreeStructure as PTreeStructure,
   TrendDown as PTrendDown,
@@ -418,6 +422,9 @@ export const Flame = make(PFire, "Flame");
 export const Filter = make(PFunnel, "Filter");
 export const Camera = make(PCamera, "Camera");
 export const Calendar = make(PCalendar, "Calendar");
+export const CalendarCheck = make(PCalendarCheck, "CalendarCheck");
+export const CalendarPlus = make(PCalendarPlus, "CalendarPlus");
+export const Repeat = make(PRepeat, "Repeat");
 export const BellRing = make(PBellRinging, "BellRing");
 export const ArrowLeft = make(PArrowLeft, "ArrowLeft");
 export const WifiOff = make(PWifiSlash, "WifiOff");
@@ -596,6 +603,7 @@ export const MaskHappy = make(PMaskHappy, "MaskHappy");
 export const UsersThree = make(PUsersThree, "UsersThree");
 export const Sticker = make(PSticker, "Sticker");
 export const GifIcon = make(PGif, "GifIcon");
+export const Translate = make(PTranslate, "Translate");
 
 const BY_NAME = {
   X,
@@ -703,6 +711,9 @@ const BY_NAME = {
   Filter,
   Camera,
   Calendar,
+  CalendarCheck,
+  CalendarPlus,
+  Repeat,
   BellRing,
   ArrowLeft,
   WifiOff,
@@ -885,6 +896,7 @@ const BY_NAME = {
   QrCode,
   WindowsLogo,
   AndroidLogo,
+  Translate,
 };
 
 /** <Icon name="Mic" weight="fill" size={20} /> */

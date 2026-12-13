@@ -21,6 +21,7 @@ import {
   Zap,
 } from "../../ui/Icon.jsx";
 import { focusInitial } from "../../../lib/focusPolicy.js";
+import useToastBridge, { toneKind } from "../../../hooks/useToastBridge.js";
 
 export const ICONS = {
   alert: AlertTriangle,
@@ -239,12 +240,8 @@ export function Switch({ checked, onChange, tone = "blue", label, disabled = fal
   );
 }
 
+/** Notices go to the shared toast stack (draft A "Cam kart"). */
 export function Toast({ toast }) {
-  if (!toast || typeof document === "undefined") return null;
-  return createPortal(
-    <div className={`sc-toast is-${toast.tone || "ok"}`} role="status" aria-live="polite">
-      {toast.text}
-    </div>,
-    document.body
-  );
+  useToastBridge(toast, (x) => ({ message: x.text, type: toneKind(x.tone) }));
+  return null;
 }

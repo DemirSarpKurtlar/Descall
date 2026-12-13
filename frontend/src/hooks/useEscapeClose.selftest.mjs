@@ -17,13 +17,12 @@ assert.match(hook, /\[role="alertdialog"\]/);
 assert.match(hook, /window\.addEventListener\("keydown", onKey\)/);
 
 const wired = {
-  "ServerRolesModal.jsx": /useEscapeClose\(onClose, \{ enabled: !busy \}\)/,
-  "ServerSettingsModal.jsx": /useEscapeClose\(onClose, \{ enabled: !busy && !uploading && !cropSrc && !stacked \}\)/,
-  "ServerInviteModal.jsx": /useEscapeClose\(onClose\)/,
-  "ServerCommunityModal.jsx": /useEscapeClose\(requestClose, \{ enabled: !busy \}\)/,
-  "ServerModerationModal.jsx": /useEscapeClose\(onClose\)/,
+  "ServerRolesModal.jsx": /useEscapeClose\(onClose, \{ enabled: !embedded && !busy \}\)/,
+  "ServerSettingsModal.jsx": /useEscapeClose\(onClose, \{ enabled: !embedded && !busy && !uploading && !cropSrc && !stacked \}\)/,
+  "ServerInviteModal.jsx": /useEscapeClose\(onClose, \{ enabled: !embedded \}\)/,
+  "ServerCommunityModal.jsx": /useEscapeClose\(requestClose, \{ enabled: !embedded && !busy \}\)/,
+  "ServerModerationModal.jsx": /useEscapeClose\(onClose, \{ enabled: !embedded \}\)/,
   "JoinServerModal.jsx": /useEscapeClose\(onClose, \{ enabled: !busy \}\)/,
-  "ServerRulesModal.jsx": /useEscapeClose\(onClose, \{ enabled: !busy \}\)/,
   "ServerMembersPanel.jsx": /useEscapeClose\(\(\) => setNickTarget\(null\), \{ enabled: Boolean\(nickTarget\) && !busy \}\)/,
 };
 for (const [file, re] of Object.entries(wired)) {
@@ -31,6 +30,8 @@ for (const [file, re] of Object.entries(wired)) {
   assert.match(src, /import useEscapeClose from "\.\.\/\.\.\/hooks\/useEscapeClose";/, file);
   assert.match(src, re, file);
 }
+// Rules screening card: Esc = "Şimdilik sadece oku", never while accepting.
+assert.match(read("rules/RulesCard.jsx"), /useEscapeClose\(close, \{ enabled: !busy \}\)/);
 const sidebar = read("ServersSidebar.jsx");
 assert.equal((sidebar.match(/useEscapeClose\(onClose/g) || []).length, 2, "channel form + create server");
 console.log("useEscapeClose selftest ok");

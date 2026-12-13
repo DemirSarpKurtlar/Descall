@@ -8,6 +8,7 @@ const { cacheUserProfile, broadcastUserProfileUpdate, toPublicUser } = require("
 const privateMedia = require("../lib/privateMedia");
 const { recordFailure } = require("../lib/rateLimit");
 const voiceTranscode = require("../lib/voiceTranscode");
+const videoTranscode = require("../lib/videoTranscode");
 const { safeExtension, uploadConcurrencyGate } = require("../lib/uploadGuard");
 const { apiError, templatedError } = require("../lib/apiError");
 const { applyGifCrop } = require("../lib/gifCrop");
@@ -18,7 +19,8 @@ const QRCode = require("qrcode");
 const router = express.Router();
 
 const ALLOWED_IMAGE = ["image/jpeg", "image/png", "image/webp", "image/gif"];
-const ALLOWED_VIDEO = ["video/mp4", "video/webm"];
+// iPhone videos are QuickTime (.mov); /upload turns them into MP4 (lib/videoTranscode).
+const ALLOWED_VIDEO = ["video/mp4", "video/webm", "video/quicktime", "video/x-m4v"];
 const ALLOWED_AUDIO = [
   "audio/webm",
   "audio/mpeg",
@@ -57,7 +59,8 @@ const upload = multer({
   limits: { fileSize: MAX_FILE_SIZE, files: 1, fields: 20, fieldSize: 64 * 1024, parts: 25 },
   fileFilter: (_req, file, cb) => {
     // Browsers may send "audio/webm;codecs=opus": compare the base type only.
-    const base = voiceTranscode.baseMime(file.mimetype);
+    // A picker that sends no type (octet-stream) for "IMG_1234.MOV" still means a video.
+    const base = videoTranscode.videoMimeOf(file.mimetype, file.originalname);
     if (ALLOWED_ALL.includes(base)) {
       file.mimetype = base;
       return cb(null, true);
@@ -288,6 +291,10 @@ router.post("/upload", uploadGate, upload.single("file"), async (req, res) => {
     // iOS and one recorded on iOS plays everywhere. On failure the original is stored.
     if (isPrivate && ALLOWED_AUDIO.includes(file.mimetype)) {
       await voiceTranscode.normalizeVoiceUpload(file);
+    }
+    // iPhone .mov -> MP4 so it plays on Windows / Android / Electron too (original kept on failure).
+    if (videoTranscode.needsNormalize(file.mimetype)) {
+      await videoTranscode.normalizeVideoUpload(file);
     }
     let mediaType = "file";
     if (ALLOWED_IMAGE.includes(file.mimetype)) mediaType = "image";

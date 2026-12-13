@@ -376,7 +376,7 @@ async function inventoryChecks(page, r, check, base, boot0) {
   check(eqAfter && eqAfter !== eqBefore, 'inventory: the applied item is worn now');
   // Toasts stack: read them all, since a timed one (e.g. "Gece pazarı 10 dakika içinde kapanıyor",
   // shown by the wall clock) can sit above the apply toast.
-  const toast = await page.evaluate(() => [...document.querySelectorAll('.s2-toast')].map((n) => n.textContent || '').join(' | '));
+  const toast = await page.evaluate(() => [...document.querySelectorAll('.t2.is-shop2')].map((n) => n.textContent || '').join(' | '));
   check(/uygulandı|kuşanıldı/i.test(toast), `inventory: toast after applying (${toast.slice(0, 80)})`);
   // Equip history: the newest row is this change; "Geri dön" puts the old item back.
   await waitFor(page, 'history row', () => document.querySelectorAll('.s2-iv-hi:not(.is-live)').length > 0);
@@ -849,13 +849,17 @@ async function run(browser, base, boot0, r, problems) {
       await page.mouse.down(); await sleep(1700); await page.mouse.up();
       await waitFor(page, 'celebration', () => [...document.querySelectorAll('.s2-layer button')].some((b) => /Görünüm kaydet/.test(b.textContent)));
       await page.evaluate(() => [...document.querySelectorAll('.s2-layer button')].find((b) => /Görünüm kaydet/.test(b.textContent)).click());
-      const toast = await waitFor(page, 'toast', () => {
-        const t = document.querySelector('.s2-toast');
-        if (!t) return false;
+      // The card slides in from the right: judge it once it has settled (up to 3 s).
+      await waitFor(page, 'toast', () => !!document.querySelector('.t2.is-shop2'));
+      const toastNow = () => page.evaluate(() => {
+        const t = document.querySelector('.t2.is-shop2');
+        if (!t) return { onTop: false, inView: false };
         const b = t.getBoundingClientRect();
         const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
-        return { ok: true, onTop: !!hit && t.contains(hit), inView: b.right <= innerWidth && b.bottom <= innerHeight };
+        return { onTop: !!hit && t.contains(hit), inView: b.right <= innerWidth && b.bottom <= innerHeight };
       });
+      let toast = await toastNow();
+      for (let i = 0; i < 20 && !(toast.onTop && toast.inView); i++) { await sleep(150); toast = await toastNow(); }
       check(toast.onTop && toast.inView, 'toast is painted above the celebration window, inside the viewport');
       await shot(page, `${r.name}-toast`);
     }

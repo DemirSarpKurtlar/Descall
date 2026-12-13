@@ -2,8 +2,9 @@
  * inertOutside (hooks/useModalFocus.js re-exports it): React-free, so node selftests can run
  * it without the app's dependencies installed.
  */
-// The Electron title bar (window controls) stays usable over every modal.
-export const KEEP = ".titlebar";
+// The Electron title bar (window controls) and the toast stack (painted above every scrim,
+// its Undo / Retry must stay clickable) stay usable over every modal.
+export const KEEP = ".titlebar, .t2-stack";
 
 /**
  * Makes everything outside `el` inert (each ancestor's siblings, up to <body>), so Tab and a

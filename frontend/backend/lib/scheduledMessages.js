@@ -133,9 +133,11 @@ function createScheduledMessages(deps = {}) {
     }
     try {
       const { Permissions } = require("./serverPermissions");
+      // Also refuses a member who has not accepted the server rules yet (rules screening).
       await require("../socket/serverChannelHandlers").assertTextChannelAccess(userId, convId, Permissions.SEND_MESSAGES);
       return true;
-    } catch {
+    } catch (err) {
+      if (err?.code === "RULES_REQUIRED") throw new ScheduleError(403, "rules_required");
       return false;
     }
   }

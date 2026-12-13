@@ -12,16 +12,17 @@ const member = { id: "s1", name: "Oyun", ...flags("VIEW_CHANNEL", "SEND_MESSAGES
 const ids = (list) => menuIds(list);
 const top = (list) => list.filter((x) => x !== "-").map((x) => x.id);
 
-// Plain member: no management items, no delete; always read / mute / notifications / folder / id / leave.
+// Plain member: no management items, no delete; always notifications / mute / folder / read / id / leave
+// (server menu v2 order, shared by the header menu and the right-click menu).
 let m = buildServerMenu({ server: member, folders: [] });
-assert.deepEqual(top(m), ["markRead", "mute", "notifications", "moveToFolder", "copyId", "leave"]);
+assert.deepEqual(top(m), ["notifications", "mute", "moveToFolder", "markRead", "copyId", "leave"]);
 assert.equal(m.find((x) => x.id === "markRead").disabled, true, "nothing unread → disabled");
 assert.equal(m.at(-1).id, "leave");
 assert.ok(m.at(-1).danger);
 
 // Permissions not loaded (myPermissions null): fail closed like a plain member.
 m = buildServerMenu({ server: { id: "s2", myPermissions: null } });
-assert.deepEqual(top(m), ["markRead", "mute", "notifications", "moveToFolder", "copyId", "leave"]);
+assert.deepEqual(top(m), ["notifications", "mute", "moveToFolder", "markRead", "copyId", "leave"]);
 
 // Each permission unlocks exactly its own item.
 const only = (perm) => top(buildServerMenu({ server: { id: "x", ...flags(perm) } }));
@@ -31,17 +32,39 @@ assert.deepEqual(only("MANAGE_CHANNELS").filter((x) => x.startsWith("create")), 
 assert.ok(only("CHANGE_NICKNAME").includes("nickname"));
 assert.ok(only("MANAGE_NICKNAMES").includes("nickname"));
 assert.ok(!only("CHANGE_NICKNAME").includes("delete"));
+assert.ok(!only("CHANGE_NICKNAME").includes("settings"), "a nickname alone opens no settings page");
+// Server Settings shows when any settings page opens (a moderator with only bans gets it).
+for (const perm of ["MANAGE_ROLES", "BAN_MEMBERS", "VIEW_AUDIT_LOG", "MANAGE_EMOJIS_AND_STICKERS"]) assert.ok(only(perm).includes("settings"), `${perm} opens settings`);
+assert.ok(!only("CREATE_INSTANT_INVITE").includes("settings"), "invite alone is the menu row, not settings");
+// Channels are a settings page only in the hub (desktop manages them in the channel list).
+assert.ok(!only("MANAGE_CHANNELS").includes("settings"));
+assert.ok(top(buildServerMenu({ server: { id: "x", ...flags("MANAGE_CHANNELS") }, platform: "hub" })).includes("settings"));
+// "Etkinlik oluştur": events are on (4.4.12); CREATE_EVENTS or MANAGE_EVENTS, hidden with the flag off.
+assert.ok(only("CREATE_EVENTS").includes("createEvent"), "events are on by default");
+assert.ok(!top(buildServerMenu({ server: { id: "x", ...flags("CREATE_EVENTS") }, eventsEnabled: false })).includes("createEvent"), "flag off hides it");
+const ev = (perm) => top(buildServerMenu({ server: { id: "x", ...flags(perm) }, eventsEnabled: true }));
+assert.ok(ev("CREATE_EVENTS").includes("createEvent") && ev("MANAGE_EVENTS").includes("createEvent"));
+assert.ok(!ev("SEND_MESSAGES").includes("createEvent"));
+assert.ok(top(buildServerMenu({ server: { id: "o", isOwner: true }, eventsEnabled: true })).includes("createEvent"));
 
-// ADMINISTRATOR: everything but delete (owner only).
+// ADMINISTRATOR: the whole menu (invite first, in the brand colour).
 m = buildServerMenu({ server: { id: "a", ...flags("ADMINISTRATOR") }, unread: 3 });
-assert.deepEqual(top(m), ["markRead", "mute", "notifications", "invite", "settings", "createChannel", "createCategory", "nickname", "moveToFolder", "copyId", "leave"]);
-assert.equal(m[0].disabled, false);
+assert.deepEqual(top(m), ["invite", "settings", "createChannel", "createCategory", "createEvent", "notifications", "mute", "nickname", "moveToFolder", "markRead", "copyId", "leave"]);
+assert.equal(m.find((x) => x.id === "markRead").disabled, false);
+// "Kurallar" (rules screening): every member, once the server has rules; right after the create rows.
+assert.ok(!top(m).includes("rules"), "no rules, no Kurallar row");
+const ruled = (perm) => top(buildServerMenu({ server: { id: "r", rules: [{ id: "r001", title: "Be kind", detail: "" }], ...flags(perm) } }));
+assert.ok(ruled("SEND_MESSAGES").includes("rules"), "a plain member reads the rules from the menu");
+assert.ok(ruled("ADMINISTRATOR").indexOf("rules") === ruled("ADMINISTRATOR").indexOf("createEvent") + 1);
+assert.ok(top(buildServerMenu({ server: { id: "t", rulesText: "1. Be kind" } })).includes("rules"), "legacy rules text counts");
+assert.ok(m[0].accent, "Kişi davet et is the brand row");
 
-// Owner: everything, leave + delete red at the bottom.
+// Owner: everything; "Sunucuyu sil" lives in Server Settings now, leave stays red at the bottom.
 m = buildServerMenu({ server: { id: "o", isOwner: true, myPermissions: null } });
-assert.deepEqual(top(m).slice(-2), ["leave", "delete"]);
-assert.ok(m.at(-1).danger && m.at(-2).danger);
-assert.equal(m.at(-3), "-", "danger rows sit behind a separator");
+assert.equal(m.at(-1).id, "leave");
+assert.ok(m.at(-1).danger);
+assert.ok(!top(m).includes("delete"), "delete moved to Server Settings");
+assert.equal(m.at(-2), "-", "leave sits behind a separator");
 assert.ok(serverMenuCaps({ isOwner: true }).delete);
 assert.ok(!serverMenuCaps({ ...flags("ADMINISTRATOR") }).delete);
 

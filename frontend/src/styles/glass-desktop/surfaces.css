@@ -304,22 +304,6 @@ html.glass-desktop .us-card {
   color: var(--gd-t1);
 }
 
-html.glass-desktop .toast-item {
-  border: none;
-  border-radius: var(--r-lg);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.05)),
-    var(--gd-heavy-base);
-  -webkit-backdrop-filter: blur(40px) saturate(200%);
-  backdrop-filter: blur(40px) saturate(200%);
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
-  color: var(--gd-t1);
-}
-
-html.glass-desktop .toast-item .toast-body {
-  color: var(--gd-t2);
-}
-
 html.glass-desktop .status-picker,
 html.glass-desktop .status-picker-portal {
   border: none !important;
@@ -784,7 +768,6 @@ html.glass-desktop .shop-panel-intro {
   color: var(--gd-t3);
 }
 
-html.glass-desktop.gd-lite .toast-item,
 html.glass-desktop.gd-lite .status-picker,
 html.glass-desktop.gd-lite .status-picker-portal,
 html.glass-desktop.gd-lite .conv-confirm-card,

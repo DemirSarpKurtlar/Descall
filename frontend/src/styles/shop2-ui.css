@@ -7,8 +7,7 @@
  */
 
 .s2-root,
-.s2-layer,
-.s2-toasts {
+.s2-layer {
   --s2-ink: rgba(255, 255, 255, 0.95);
   --s2-dim: rgba(235, 238, 255, 0.68);
   /* Small grey ink on the market tiles (#25252a): 0.5 / 0.38 / 0.45 eyebrows measured
@@ -6423,71 +6422,6 @@ html.kb-open .s2-layer.is-sheet .s2-layer-panel {
   padding-bottom: 6px;
 }
 
-.s2-toasts {
-  position: fixed;
-  right: 24px;
-  bottom: 24px;
-  z-index: 100040;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  align-items: flex-end;
-  max-width: calc(100vw - 32px);
-  pointer-events: none;
-  color: rgba(255, 255, 255, 0.95);
-  font-family: Inter, system-ui, -apple-system, sans-serif;
-  letter-spacing: -0.01em;
-  -webkit-font-smoothing: antialiased;
-}
-.s2-toasts.is-phone {
-  left: 16px;
-  right: 16px;
-  bottom: calc(96px + env(safe-area-inset-bottom, 0px));
-  align-items: stretch;
-}
-.s2-toast {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 46px;
-  padding: 8px 8px 8px 14px;
-  border-radius: 14px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0)), #1c1d2a;
-  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.1);
-  font-size: var(--fs-13);
-  pointer-events: auto;
-  animation: s2-toast 320ms cubic-bezier(0.3, 1.2, 0.5, 1) both;
-}
-.s2-toast > span {
-  flex: 1;
-}
-.s2-toast.is-ok {
-  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(52, 199, 123, 0.35);
-}
-.s2-toast.is-error {
-  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(242, 63, 67, 0.45);
-}
-.s2-toast button {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 30px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 9px;
-  background: rgba(88, 122, 245, 0.25);
-  font: 650 var(--fs-12) Inter, sans-serif;
-  color: #d6deff;
-  cursor: pointer;
-}
-.s2-toast .s2-toast-x {
-  width: 30px;
-  padding: 0;
-  justify-content: center;
-  background: transparent;
-  color: var(--s2-mute);
-}
-
 .s2-cartbar {
   position: sticky;
   bottom: 12px;
@@ -6696,12 +6630,6 @@ html.kb-open .s2-layer.is-sheet .s2-layer-panel {
     transform: translateY(100%);
   }
 }
-@keyframes s2-toast {
-  from {
-    opacity: 0;
-    transform: translateY(16px) scale(0.96);
-  }
-}
 @keyframes s2-accordion {
   from {
     opacity: 0;
@@ -6878,8 +6806,7 @@ html.kb-open .s2-layer.is-sheet .s2-layer-panel {
   .s2-root *,
   .s2-root::before,
   .s2-layer,
-  .s2-layer *,
-  .s2-toasts * {
+  .s2-layer * {
     animation-duration: 1ms !important;
     animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
@@ -6891,8 +6818,7 @@ html.kb-open .s2-layer.is-sheet .s2-layer-panel {
 html.reduce-motion .s2-root *,
 html.reduce-motion .s2-root::before,
 html.reduce-motion .s2-layer,
-html.reduce-motion .s2-layer *,
-html.reduce-motion .s2-toasts * {
+html.reduce-motion .s2-layer * {
   animation-duration: 1ms !important;
   animation-delay: 0ms !important;
   animation-iteration-count: 1 !important;

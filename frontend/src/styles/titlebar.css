@@ -214,13 +214,6 @@ body.electron-app .electron-update-banner {
   letter-spacing: 0.01em;
 }
 
-/* In-app toasts (esp. blue/info) sit under the title bar, not behind it */
-body.electron-app .toast-stack {
-  top: calc(var(--electron-titlebar-h, 40px) + 12px);
-  bottom: auto;
-  right: 16px;
-}
-
 /* Incoming call / blue banners must not hide under the 40px title bar */
 body.electron-app .incoming-call-card {
   top: calc(var(--electron-titlebar-h, 40px) + 12px) !important;

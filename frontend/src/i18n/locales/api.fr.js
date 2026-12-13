@@ -470,4 +470,12 @@ export const API_FR = {
   "The file is no longer stored.": "Le fichier n'est plus stocké.",
   "This item was already decided.": "Cet élément a déjà été traité.",
   "Desktop session handle was not resolved.": "La session de bureau n'a pas pu être vérifiée.",
+  "This message cannot be translated.": "Ce message ne peut pas être traduit.",
+  "Too many translations. Wait a moment and try again.": "Trop de traductions. Patientez un instant et réessayez.",
+  "Translation is turned off right now.": "La traduction est désactivée pour le moment.",
+  "Translation is paused for today.": "La traduction est en pause pour aujourd'hui.",
+  "Could not translate this message.": "Impossible de traduire ce message.",
+  "You must accept the server rules first.": "Tu dois d'abord accepter les règles du serveur.",
+  "The server rules changed. Read them again.": "Les règles du serveur ont changé. Relis-les.",
+  "Interest servers are not available yet.": "Les suggestions par centres d'intérêt ne sont pas encore disponibles.",
 };

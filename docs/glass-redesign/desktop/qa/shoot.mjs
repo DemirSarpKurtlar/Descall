@@ -722,7 +722,7 @@ const FRAMES = [
   } },
   { id: "14b-toasts", path: "/direct/ayse?glass-desktop=1", ready: ".nav-rail", drive: async (page) => {
     await fireToasts(page);
-    await waitFor(page, ".toast-item");
+    await waitFor(page, ".t2");
   } },
   { id: "15-play-lfg", path: "/play?glass-desktop=1", ready: ".nav-rail", drive: async (page) => {
     await clickLabel(page, "LFG");
@@ -845,7 +845,7 @@ async function probe(page) {
           };
         })(),
         settings: !!document.querySelector(".user-settings"),
-        toast: document.querySelectorAll(".toast-item").length,
+        toast: document.querySelectorAll(".t2").length,
         shop: document.querySelectorAll(".shop-item-card").length,
         status: !!document.querySelector(".status-picker"),
         confirm: !!document.querySelector(".conv-confirm-card, .confirm-dialog, .g-alert, [role='alertdialog']"),

@@ -8,7 +8,8 @@ import { useCallback, useEffect, useId, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useLocale } from "../../../context/LocaleContext";
 import { displayName, formatDate, formatNumber } from "../../../i18n/format.js";
-import { Check, Undo2, X } from "../../ui/Icon.jsx";
+import { X } from "../../ui/Icon.jsx";
+import useToastBridge, { toneKind } from "../../../hooks/useToastBridge.js";
 import useModalFocus from "../../../hooks/useModalFocus.js";
 import { OTP_LENGTH, cleanOtp, colorOf, initials, sparkPaths, statusKey } from "./tokenModel.js";
 import { ADMIN_MODAL_FOCUS } from "../../../lib/focusPolicy.js";
@@ -237,27 +238,18 @@ export function LiveBadge({ children, muted = false }) {
   return <span className={`atk-live${muted ? " is-muted" : ""}`}>{children}</span>;
 }
 
+/** Notices go to the shared toast stack (draft A "Cam kart"); this keeps the old call shape. */
 export function Toast({ toast, onUndo, onClose }) {
   const { t } = useLocale();
-  if (!toast || typeof document === "undefined") return null;
-  return createPortal(
-    <div className={`atk-toast${toast.tone === "err" ? " is-err" : ""}`} role="status" aria-live="polite" data-testid="atk-toast">
-      {toast.tone === "err" ? null : <Check size={15} className="atk-toast-ic" aria-hidden="true" />}
-      <span>{toast.text}</span>
-      {toast.undo ? (
-        <button
-          type="button"
-          className="atk-btn is-sm"
-          onClick={() => {
-            onClose();
-            onUndo(toast.undo);
-          }}
-        >
-          <Undo2 size={13} />
-          {t("atok.undo")}
-        </button>
-      ) : null}
-    </div>,
-    document.body
-  );
+  useToastBridge(toast, (x) => ({
+    message: x.text,
+    type: toneKind(x.tone),
+    meta: {
+      testId: "atk-toast",
+      ...(x.undo
+        ? { actionLabel: t("atok.undo"), action: "undo", actionVariant: "solid", onOpen: () => { onClose?.(); onUndo?.(x.undo); } }
+        : {}),
+    },
+  }));
+  return null;
 }

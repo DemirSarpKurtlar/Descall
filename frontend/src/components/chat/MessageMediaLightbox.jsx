@@ -11,6 +11,7 @@ import {
   DOUBLE_TAP_SCALE, MAX_SCALE, clampPan, rubberBand, shouldDismiss, swipeStep, zoomAt,
 } from "../../lib/mediaViewerMath";
 import useModalFocus from "../../hooks/useModalFocus";
+import { useToast } from "../../context/ToastContext";
 
 const FIT = { scale: 1, x: 0, y: 0 };
 
@@ -51,7 +52,7 @@ export default function MessageMediaLightbox({ open, src, alt = "", onClose, ite
   const [viewState, setViewState] = useState({ url: "", status: "loading", instant: false });
   const viewStatus = viewState.url === url ? viewState.status : "loading";
   const [drag, setDrag] = useState({ dx: 0, dy: 0, active: false, mode: null });
-  const [toast, setToast] = useState("");
+  const { toast: pushToast } = useToast();
   // A broken avatar URL falls back to the letter (per URL, so the next item retries).
   const [failedAvatar, setFailedAvatar] = useState("");
   const stageRef = useRef(null);
@@ -175,7 +176,8 @@ export default function MessageMediaLightbox({ open, src, alt = "", onClose, ite
     setDrag({ dx: 0, dy: 0, active: false, mode: null });
   };
 
-  const flash = (msg) => { setToast(msg); window.setTimeout(() => setToast(""), 1600); };
+  // Shared toast stack (draft A "Cam kart"); it sits above the viewer (z 100500).
+  const flash = (msg, kind = "success") => pushToast(msg, kind);
   const fetchBlob = async () => { const r = await fetch(url); if (!r.ok) throw new Error(String(r.status)); return r.blob(); };
   const download = async () => {
     try {
@@ -193,7 +195,8 @@ export default function MessageMediaLightbox({ open, src, alt = "", onClose, ite
       await navigator.clipboard.write([new window.ClipboardItem({ "image/png": blob })]);
       flash(t("Image copied"));
     } catch {
-      flash((await copyText(url)) ? t("Link copied") : t("Couldn't copy"));
+      if (await copyText(url)) flash(t("Link copied"));
+      else flash(t("Couldn't copy"), "error");
     }
   };
   const openOriginal = () => window.open(url, "_blank", "noopener,noreferrer");
@@ -321,7 +324,6 @@ export default function MessageMediaLightbox({ open, src, alt = "", onClose, ite
             )}
           </div>
           <p className="mv-hint">{t("Scroll to zoom · Double-click · Swipe down to close · Esc")}</p>
-          {toast && <div className="mv-toast g-glass-heavy" role="status">{toast}</div>}
         </motion.div>
       ) : null}
     </AnimatePresence>,

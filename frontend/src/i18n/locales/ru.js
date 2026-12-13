@@ -26,11 +26,17 @@ import { DIR_RU, DIR_API_RU } from "./dir.ru.js";
 import { PUBPAGE_RU } from "./pubpage.ru.js";
 import { ONB_RU } from "./onb.ru.js";
 import { FW_RU } from "./fw.ru.js";
+import { ISV_RU } from "./isv.ru.js";
 import { BCEL_RU } from "./bcel.ru.js";
 import { SXP_RU } from "./sxp.ru.js";
 import { ADMN_RU } from "./admn.ru.js";
 import { TYA_RU } from "./tya.ru.js";
 import { MEDIA_SAFETY_RU } from "./mediaSafety.ru.js";
+import { TOAST2_RU } from "./toast2.ru.js";
+import { SMV2_RU } from "./smv2.ru.js";
+import { SEV_RU } from "./sev.ru.js";
+import { RSC_RU } from "./rsc.ru.js";
+import { MTR_RU } from "./mtr.ru.js";
 import { DMS_RU } from "./dms.ru.js";
 import { DMSX_RU } from "./dmsx.ru.js";
 import { BHUNT_RU } from "./bhunt.ru.js";
@@ -116,11 +122,17 @@ export const nested = {
   "pubpage": PUBPAGE_RU,
   "onb": ONB_RU,
   "fw": FW_RU,
+  "isv": ISV_RU,
   "bcel": BCEL_RU,
   "sxp": SXP_RU,
   "admn": ADMN_RU,
   "tya": TYA_RU,
   "media": MEDIA_SAFETY_RU,
+  toast2: TOAST2_RU,
+  "smv2": SMV2_RU,
+  "sev": SEV_RU,
+  "rsc": RSC_RU,
+  "mtr": MTR_RU,
   "dms": DMS_RU,
   "dmsx": DMSX_RU,
   "bhunt": BHUNT_RU,
@@ -6323,6 +6335,8 @@ export const nested = {
     "p_EMBED_LINKS": "Предпросмотр ссылок",
     "p_MANAGE_NICKNAMES": "Управлять никнеймами",
     "p_MODERATE_MEMBERS": "Выдавать тайм-аут участникам",
+    "p_CREATE_EVENTS": "Создавать события",
+    "p_MANAGE_EVENTS": "Управлять событиями",
     "p_REQUEST_TO_SPEAK": "Просить слова",
     "p_STREAM": "Трансляция и камера",
     "p_USE_APPLICATION_COMMANDS": "Использовать команды приложений",

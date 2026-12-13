@@ -6,8 +6,7 @@
    Phone (< 760 px): one column, the drawer and the dialogs become bottom sheets. */
 
 .atk,
-.atk-scrim,
-.atk-toast {
+.atk-scrim {
   --atk-t1: var(--adm-t1, rgba(255, 255, 255, 0.95));
   --atk-mu: #959db6;
   --atk-di: #646d88;
@@ -32,7 +31,7 @@
 .atk *, .atk-scrim * { box-sizing: border-box; min-width: 0; }
 .atk .tnum, .atk-scrim .tnum { font-variant-numeric: tabular-nums; }
 :where(.atk, .atk-scrim) :is(h1, h2, h3, h4) { margin: 0; font-weight: 650; letter-spacing: -0.01em; color: var(--atk-t1); }
-:where(.atk, .atk-scrim, .atk-toast) button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; }
+:where(.atk, .atk-scrim) button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; }
 :where(.atk, .atk-scrim) button:disabled { cursor: not-allowed; }
 :where(.atk, .atk-scrim) :is(button, input, textarea, a, [tabindex]):focus-visible,
 html.glass-desktop :is(.atk, .atk-scrim) :is(button, input, textarea, a, [tabindex]):focus-visible {
@@ -370,9 +369,6 @@ html.glass-desktop :is(.atk, .atk-scrim) :is(button, input, textarea, a, [tabind
 .atk-state-list svg { color: var(--atk-acc2); flex: none; }
 
 /* ── toast ── */
-.atk-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 100020; display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 14px; border-radius: 12px; background: #1b2238; border: 1px solid var(--atk-line2, rgba(255, 255, 255, 0.13)); box-shadow: 0 20px 50px -10px rgba(0, 0, 0, 0.8); font-size: var(--fs-13); font-weight: 600; max-width: min(560px, calc(100vw - 24px)); animation: atk-pop 0.2s ease-out; }
-.atk-toast.is-err { border-color: rgba(242, 63, 67, 0.5); color: #ffc3c7; }
-.atk-toast-ic { color: #6ee2ad; flex: none; }
 @keyframes atk-pop { from { opacity: 0; transform: translate(-50%, 12px); } }
 
 /* ── dialogs and drawer (opaque) ── */
@@ -469,7 +465,7 @@ html.glass-desktop :is(.atk, .atk-scrim) :is(button, input, textarea, a, [tabind
 .atk-rv-grid .v { font-size: var(--fs-12); font-weight: 600; }
 
 @media (prefers-reduced-motion: reduce) {
-  .atk-skel, .atk-live::before, .atk-call.is-fresh, .atk-scrim, .atk-dlg, .atk-drawer, .atk-toast { animation: none; }
+  .atk-skel, .atk-live::before, .atk-call.is-fresh, .atk-scrim, .atk-dlg, .atk-drawer { animation: none; }
   .atk-tgl, .atk-tgl::after { transition: none; }
 }
 

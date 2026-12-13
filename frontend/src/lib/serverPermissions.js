@@ -31,7 +31,9 @@ export const PERM_BITS = {
   MANAGE_ROLES: 1n << 28n,
   USE_APPLICATION_COMMANDS: 1n << 31n,
   REQUEST_TO_SPEAK: 1n << 32n,
+  MANAGE_EVENTS: 1n << 33n,
   MODERATE_MEMBERS: 1n << 40n,
+  CREATE_EVENTS: 1n << 44n,
 };
 
 export function bitsFromPermissions(permissions) {

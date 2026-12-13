@@ -6,9 +6,10 @@ import GlassConfirm from "../ui/GlassConfirm";
 import { copyText } from "../../lib/copyText";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence, MotionConfig } from "framer-motion";
-import { Plus, Hash, Volume2, Folder, ChevronDown, ChevronRight, ChevronLeft, MoreHorizontal, LogOut, Trash2, RefreshCw, Server, X, Pencil, Settings2, Shield, Link2, LogIn, Ban, ScrollText, MicOff, BellOff, Bell, BellRing, Lock, Radio, UserPlus, Settings, Globe, Check, Gamepad2, Crosshair, Users, Megaphone, GraduationCap, Sparkles, Layers, Camera, Upload, ImagePlus, FolderPlus, GripVertical, HeadphoneOff, Info, UserGear, Compass, Search, Video } from "../ui/Icon.jsx";
+import { Plus, Hash, Volume2, Folder, ChevronDown, ChevronRight, ChevronLeft, MoreHorizontal, LogOut, Trash2, RefreshCw, Server, X, Pencil, Settings2, Shield, LogIn, MicOff, BellOff, Bell, BellRing, Lock, Radio, Settings, Check, Gamepad2, Crosshair, Users, Megaphone, GraduationCap, Sparkles, Layers, Camera, Upload, ImagePlus, FolderPlus, GripVertical, HeadphoneOff, Info, Compass, Search, Video } from "../ui/Icon.jsx";
 import { GlassListHeader, GlassToolbarMenu, useGlassShell } from "../layout/glass/GlassShell";
-import { framerSpring, SPRINGS } from "../../lib/fluid/springs";
+import ServerEventsEntry, { ServerEventChannelTag } from "./events/ServerEventsEntry.jsx";
+
 import { useT } from "../../context/LocaleContext";
 import { useToast } from "../../context/ToastContext";
 import { resolveDisplayName } from "../../lib/userProfile";
@@ -27,8 +28,6 @@ import { isChannelMuted, setChannelMutedAsync } from "../../lib/serverChannelMut
 import { serverHasPermission, serverPermissionsLoaded } from "../../lib/serverPermissions";
 import { useChannelPerms, channelHasPermission, channelPermsKnown } from "../../lib/channelPermissions";
 import {
-  updateServerNotificationLevel,
-  updateServer,
   createServerFolder,
   deleteServerFolder,
   setServerFolder,
@@ -38,16 +37,13 @@ import {
 import { uploadFile } from "../../api/media";
 import { readFileAsDataUrl } from "../../lib/cropImage";
 import { BLANK_TEMPLATE, SERVER_TEMPLATES, getTemplateCard } from "../../lib/serverTemplatesCatalog";
-import ServerRolesModal from "./ServerRolesModal";
 import EmptyState from "../ui/EmptyState";
 import ServerInviteModal from "./ServerInviteModal";
 import JoinServerModal from "./JoinServerModal";
 import DirectorySuggestCard from "./DirectorySuggestCard";
-import ServerModerationModal from "./ServerModerationModal";
 import ChannelPermissionsModal from "./ChannelPermissionsModal";
-import ServerCommunityModal from "./ServerCommunityModal";
-import ServerRulesModal from "./ServerRulesModal";
-import ServerSettingsModal from "./ServerSettingsModal";
+import RulesCard, { VoiceLockHint } from "./rules/RulesCard.jsx";
+import { RULES_READ_EVENT, openServerRulesFor, requestRulesCard, rulesLockedFor } from "../../lib/rulesScreening";
 import { OwnerLeaveSheet, OwnershipTransferModal } from "./OwnershipTransfer";
 import { ChannelListSkeleton, ServerListSkeleton } from "../ui/Skeleton";
 import { useListMotion } from "../../hooks/useListMotion";
@@ -58,9 +54,17 @@ import PullToRefresh from "../ui/PullToRefresh";
 import HubHost from "./hub/HubHost";
 import { useHubMode } from "./hub/useHubMode";
 import { contextMenuAnchor, contextMenuPoint, placeContextMenu } from "../../lib/contextMenuPlacement";
-import useContextMenuPlacement from "../../hooks/useContextMenuPlacement";
 import { getServerMute, isServerMuted, subscribeServerMutes } from "./hub/serverMute";
-import { CategoryContextMenu, FolderContextMenu, ServerRowContextMenu } from "./ServerContextMenus";
+import { CategoryContextMenu, FolderContextMenu, ServerHeaderMenu, ServerRowContextMenu } from "./ServerContextMenus";
+import ServerSettingsDesk from "./settings/ServerSettingsDesk";
+import { resolveSettingsPage } from "../../lib/serverSettingsNav.js";
+import { openCreateServerEvent, serverEventsOn } from "../../lib/serverEventsEntry.js";
+
+// Scheduled server events (draft A): lib/serverEventsEntry.js SERVER_EVENTS_ENABLED, and
+// localStorage "descall:server-events" = "0" as an extra off switch on this device.
+const SERVER_EVENTS_UI = serverEventsOn();
+import { hasPendingOpen, requestOpenPanel } from "../../lib/serverExpressionsPanel";
+import { isTextLikeChannel } from "../../lib/channelPermissions";
 import { copyServerId, editServerNickname, markServersRead, muteServer, setServerNotificationLevel, unmuteServer } from "./serverMenuActions";
 import { unreadChannelsOf } from "../../lib/serverContextMenu";
 import { VOICE_LIST_COLLAPSED, visibleVoiceMembers } from "../../lib/voiceMemberList";
@@ -74,6 +78,7 @@ const ServerLevelChip = lazy(() => import("../../plus2/PlusBits.jsx").then((m) =
 const DirectoryDiscoverModal = lazy(() => import("./DirectoryDiscoverModal"));
 // "Google'da göster" desk (public server page, UI-BRIEF draft A): own chunk, opened on demand.
 const PublicPageDesk = lazy(() => import("./publicPage/PublicPageDesk"));
+// Rules screening settings (draft A "Kapıda kabul"): own chunk, opened from the server menu.
 
 /** Settings nav of the desk window (draft A): only the sections this member can open. */
 function publicPageNav(t, server) {
@@ -115,12 +120,6 @@ const TEMPLATE_ICONS = {
   Sparkles: Plus,
   Server,
 };
-
-const NOTIF_LEVELS = [
-  { value: "all", labelKey: "svh.lvlAll", icon: BellRing },
-  { value: "mentions", labelKey: "svh.lvlMentions", icon: Bell },
-  { value: "muted", labelKey: "svh.lvlNone", icon: BellOff },
-];
 
 /**
  * Servers list + in-server channel shell (Steps 2–3).
@@ -177,6 +176,12 @@ export default function ServersSidebar({
   const [menuOpen, setMenuOpen] = useState(false);
   const [serverMenuPoint, setServerMenuPoint] = useState(null); // right-click on the header: { x, y, anchorRect }
   const serverMenuBtnRef = useRef(null);
+  // Server menu v2 (draft A): the header menu hangs under the header; the Server Settings
+  // desk (desktop) shows one page id from lib/serverSettingsNav.js.
+  const serverHeaderRef = useRef(null);
+  const [serverMenuRect, setServerMenuRect] = useState(null);
+  const serverMenuClosedAt = useRef(0);
+  const [deskPage, setDeskPage] = useState(null);
   // UI audit #43: on the phone the header keeps back + name + meta; the
   // create / reorder / server tools live in one "more" menu.
   const [phoneToolsOpen, setPhoneToolsOpen] = useState(false);
@@ -184,7 +189,6 @@ export default function ServersSidebar({
   const [dragOverChannelId, setDragOverChannelId] = useState(null);
   const [dragServerId, setDragServerId] = useState(null);
   const [dragOverServerId, setDragOverServerId] = useState(null);
-  const [notifBusy, setNotifBusy] = useState(false);
   const [confirm, setConfirm] = useState(null); // { mode: 'leave'|'delete'|'leave-delete', server }
   // O3 (2.12.2): { server, leaveAfter } while the ownership transfer dialog is open.
   const [transfer, setTransfer] = useState(null);
@@ -200,14 +204,16 @@ export default function ServersSidebar({
   const [serverMenu, setServerMenu] = useState(null); // { server, x, y }
   const [catMenu, setCatMenu] = useState(null);       // { node, x, y }
   const [folderMenu, setFolderMenu] = useState(null); // { folder, x, y }
-  const [serverIconCropSrc, setServerIconCropSrc] = useState("");
-  const [serverIconBusy, setServerIconBusy] = useState(false);
   const [rulesPrompt, setRulesPrompt] = useState(false);
+  // Read-only rules card: true = the open server, or the id of the server whose menu asked.
+  // Managers edit the rules in Server Settings › Kurallar.
+  const [rulesRead, setRulesRead] = useState(false);
   // "Şimdi değil" on the rules screen hides it for this server until the next visit.
   const [rulesDismissedFor, setRulesDismissedFor] = useState(null);
-  const serverIconFileRef = useRef(null);
   // A5 (3.0.0): iPhone / iPad use the new server hub, sheets and long-press menus; desktop keeps the modals.
   const hubMode = useHubMode(isMobile);
+  // Server menu v2: desktop and iPad show the header dropdown; the iPhone opens the server sheet (hub root).
+  const headerMenuHere = hubMode !== "phone";
   const [serverMuteTick, setServerMuteTick] = useState(0);
   useEffect(() => subscribeServerMutes(() => setServerMuteTick((n) => n + 1)), []);
   const longPressRef = useRef(null);
@@ -283,15 +289,10 @@ export default function ServersSidebar({
   // directory listing itself is owner/admin only (ServerDirectorySettings).
   const canListActiveServer =
     Boolean(activeServer?.id) && canManageGuild && Boolean(activeServer?.isOwner || serverHasPermission(activeServer, "ADMINISTRATOR"));
-  const notifLevel = ["all", "mentions", "muted"].includes(activeServer?.notificationLevel)
-    ? activeServer.notificationLevel
-    : "all";
-  const needsRulesAccept = Boolean(
-    activeServer?.communityEnabled &&
-      activeServer?.rulesText &&
-      !activeServer?.rulesAcceptedAt &&
-      !activeServer?.isOwner
-  );
+  // Rules screening (draft A): only members who joined while the switch was on, never
+  // the owner / ADMINISTRATOR / MANAGE_GUILD (lib/rulesScreening.js mirrors the server gate).
+  const needsRulesAccept = rulesLockedFor(activeServer);
+  const rulesLocked = needsRulesAccept;
   const canManageChannels = permissionsReady && serverHasPermission(activeServer, "MANAGE_CHANNELS");
 
   const reorderServerDrop = async (targetServer) => {
@@ -370,73 +371,8 @@ export default function ServersSidebar({
     }
   };
 
-  const pickServerIconFile = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file || !activeServer?.id) return;
-    e.target.value = "";
-    const allowed = ["image/jpeg", "image/png", "image/webp", "image/gif"];
-    if (!allowed.includes(file.type)) {
-      toast(t("Icon must be JPG, PNG, WebP, or GIF."), "error");
-      return;
-    }
-    if (file.size > 8 * 1024 * 1024) {
-      toast(t("Icon must be 8 MB or smaller."), "error");
-      return;
-    }
-    if (file.type === "image/gif") {
-      try {
-        await saveServerIconCrop(file);
-      } catch (err) {
-        toast(err?.message || t("Failed to update server icon."), "error");
-      }
-      return;
-    }
-    try {
-      setServerIconCropSrc(await readFileAsDataUrl(file));
-    } catch {
-      toast(t("Failed to read image."), "error");
-    }
-  };
 
-  const saveServerIconCrop = async (file) => {
-    if (!activeServer?.id) return;
-    setServerIconBusy(true);
-    try {
-      const uploaded = await uploadFile(file);
-      const url = uploaded?.url;
-      if (!url) throw new Error(t("Upload failed"));
-      const data = await updateServer(activeServer.id, { iconUrl: url });
-      const next = data?.server || { ...activeServer, iconUrl: url };
-      onServerUpdated?.(next);
-      setServerIconCropSrc("");
-      toast(t("Server icon updated"), "success");
-    } catch (err) {
-      // Thrown back to the crop dialog, which shows it in its own error line (the toast
-      // alone was easy to miss behind the dialog; Dec 2026 audit).
-      throw new Error(err?.message || t("Failed to update server icon."));
-    } finally {
-      setServerIconBusy(false);
-    }
-  };
-
-  const setNotificationLevel = async (level) => {
-    if (!activeServer?.id || level === notifLevel || notifBusy) return;
-    setNotifBusy(true);
-    try {
-      await updateServerNotificationLevel(activeServer.id, level);
-      onServerUpdated?.({ ...activeServer, notificationLevel: level });
-      toast(t("Notification settings updated"), "success");
-    } catch (err) {
-      toast(err?.message || t("Something went wrong."), "error");
-    } finally {
-      setNotifBusy(false);
-      setMenuOpen(false);
-    }
-  };
   const canManageRoles = permissionsReady && serverHasPermission(activeServer, "MANAGE_ROLES");
-  const canCreateInvite = permissionsReady && serverHasPermission(activeServer, "CREATE_INSTANT_INVITE");
-  const canBanMembers = permissionsReady && serverHasPermission(activeServer, "BAN_MEMBERS");
-  const canViewAudit = permissionsReady && serverHasPermission(activeServer, "VIEW_AUDIT_LOG");
   const canMoveMembers = permissionsReady && serverHasPermission(activeServer, "MOVE_MEMBERS");
   const canMuteMembers = permissionsReady && serverHasPermission(activeServer, "MUTE_MEMBERS");
   const canDeafenMembers = permissionsReady && serverHasPermission(activeServer, "DEAFEN_MEMBERS");
@@ -453,7 +389,6 @@ export default function ServersSidebar({
     (n, st) => n + (Array.isArray(st?.members) ? st.members.length : 0),
     0
   );
-  const voiceNote = voiceNow > 0 ? ` · ${t("svh.sidebarInVoice", { n: voiceNow })}` : "";
   const participantStreams = serverVoice?.remoteStreams || null;
   const localVoiceStream = serverVoice?.localStream || null;
   const myVoiceUserId = serverVoice?.myUserId || null;
@@ -545,6 +480,7 @@ export default function ServersSidebar({
     setChannelMenuId(null);
     setCollapsedCats({});
     setRulesPrompt(false);
+    setRulesRead(false);
     setServerMenu(null);
     setCatMenu(null);
     setFolderMenu(null);
@@ -562,16 +498,55 @@ export default function ServersSidebar({
     return () => window.removeEventListener("descall:server-open", onOpen);
   }, []);
 
+  // Desktop: every older way into server settings (menu, Apps cards, the public page desk,
+  // a server that is not open yet) still sets its flag; here it becomes a desk page.
   useEffect(() => {
-    const onRulesRequired = () => setRulesPrompt(true);
+    if (hubMode || !activeServer) return;
+    const kind = showSettings ? "settings" : showRoles ? "roles" : showCommunity ? "community" : showModeration || null;
+    if (!kind) return;
+    setShowSettings(false);
+    setShowRoles(false);
+    setShowCommunity(false);
+    setShowModeration(null);
+    const target = resolveSettingsPage(activeServer, kind, "desktop");
+    if (target) setDeskPage(target);
+  }, [hubMode, activeServer, showSettings, showRoles, showCommunity, showModeration]);
+
+  useEffect(() => {
+    setDeskPage(null);
+  }, [activeServer?.id]);
+
+  useEffect(() => {
+    const onRulesRequired = () => {
+      setRulesDismissedFor(null);
+      setRulesPrompt(true);
+    };
+    const onRulesRead = (e) => setRulesRead(e?.detail?.serverId ?? true);
     window.addEventListener("descall:server-rules-required", onRulesRequired);
-    return () => window.removeEventListener("descall:server-rules-required", onRulesRequired);
+    window.addEventListener(RULES_READ_EVENT, onRulesRead);
+    return () => {
+      window.removeEventListener("descall:server-rules-required", onRulesRequired);
+      window.removeEventListener(RULES_READ_EVENT, onRulesRead);
+    };
   }, []);
 
-  const openConfirm = (mode) => {
-    if (!activeServer) return;
+  /** Header menu (server menu v2): the name and the arrow toggle it; the menu hangs under the header. */
+  const closeServerMenu = () => {
+    serverMenuClosedAt.current = Date.now();
     setMenuOpen(false);
-    setConfirm({ mode, server: activeServer });
+    setServerMenuPoint(null);
+  };
+  const toggleServerMenu = () => {
+    if (menuOpen) {
+      closeServerMenu();
+      return;
+    }
+    // The press that closed the menu (outside pointerdown) must not open it again.
+    if (headerMenuHere && Date.now() - serverMenuClosedAt.current < 350) return;
+    const r = serverHeaderRef.current?.getBoundingClientRect?.();
+    setServerMenuRect(r ? { left: r.left, top: r.top, bottom: r.bottom, width: r.width } : null);
+    setServerMenuPoint(null);
+    setMenuOpen(true);
   };
 
   const handleToggleChannelMute = async (channelId) => {
@@ -708,6 +683,7 @@ export default function ServersSidebar({
   /* ── Right-click menus (Dec 2026, Discord-style; lib/serverContextMenu.js) ── */
   const menuCtx = { t, toast, me, onServerUpdated };
   const serverOf = (id) => (servers || []).find((s) => String(s.id) === String(id)) || (activeServer && String(activeServer.id) === String(id) ? activeServer : null);
+  const rulesReadServer = rulesRead === true ? activeServer : rulesRead ? serverOf(rulesRead) : null;
 
   // Invite / settings / create channel of a server that is not open: open it first,
   // then the dialog (those dialogs belong to the open server).
@@ -717,6 +693,11 @@ export default function ServersSidebar({
     else if (kind === "settings") setShowSettings(true);
     else if (kind === "createChannel") setChannelModal({ mode: "create", defaultType: "text" });
     else if (kind === "createCategory") setChannelModal({ mode: "create", defaultType: "category" });
+    // "Kurallar": managers on desktop get Server Settings › Kurallar, everyone else the card.
+    else if (kind === "rules") {
+      if (!hubMode && canManageGuild && !rulesLockedFor(activeServer)) setDeskPage(resolveSettingsPage(activeServer, "rules", "desktop"));
+      else openServerRulesFor(activeServer);
+    }
   };
   const runServerDialog = (kind, server) => {
     if (!server?.id) return;
@@ -763,6 +744,8 @@ export default function ServersSidebar({
     settings: (server) => runServerDialog("settings", server),
     createChannel: (server) => runServerDialog("createChannel", server),
     createCategory: (server) => runServerDialog("createCategory", server),
+    createEvent: (server) => openCreateServerEvent(server.id),
+    rules: (server) => runServerDialog("rules", server),
     nickname: (server) => editServerNickname(serverOf(server.id) || server, menuCtx),
     moveToFolder: (server, folderId) => handleMoveServerToFolder(server, folderId),
     newFolder: (server) => handleNewFolderFor(server),
@@ -903,6 +886,7 @@ export default function ServersSidebar({
               setConfirm(null);
               if (transfer?.server?.id === server.id) setTransfer(null);
               setShowSettings(false);
+              setDeskPage(null);
             }}
           />
         ) : confirm ? (
@@ -932,6 +916,7 @@ export default function ServersSidebar({
               const newOwnerId = result?.ownerId || target?.userId;
               setTransfer(null);
               setShowSettings(false);
+              setDeskPage(null);
               onServerUpdated?.({
                 ...server,
                 ...(result?.server || {}),
@@ -955,6 +940,31 @@ export default function ServersSidebar({
   const runLeaveOrDelete = async (mode, server, confirmName, password) => {
     if (mode === "delete") await onDeleteServer?.(server.id, confirmName, password);
     else await onLeaveServer?.(server.id, confirmName, password);
+  };
+
+  /** Action pages of the Server Settings desk: the same code their old menu rows ran. */
+  const runDeskAction = (kind, _page, target) => {
+    const server = target || activeServer;
+    if (!server) return;
+    if (kind === "expressions") {
+      const sid = server.id;
+      setDeskPage(null);
+      requestOpenPanel(sid);
+      // Nobody took it (a voice channel open): open the first text channel; its chat takes it.
+      window.setTimeout(() => {
+        if (!hasPendingOpen(sid)) return;
+        const first = (server.channels || []).find((c) => isTextLikeChannel(c));
+        if (first) onSelectChannel?.(first);
+      }, 60);
+    } else if (kind === "publicPage") {
+      // The public page desk is its own window; its left menu brings Server Settings back.
+      setDeskPage(null);
+      setShowPublicPage(true);
+    } else if (kind === "transfer") {
+      setTransfer({ server, leaveAfter: false });
+    } else if (kind === "delete") {
+      setConfirm({ mode: "delete", server });
+    }
   };
 
   const hubCallbacks = {
@@ -1082,10 +1092,12 @@ export default function ServersSidebar({
             ) : null}
             <GlassWrap when={glassServerOpen} className="g-server-pane g-glass">
           <div
-            className="server-shell-header"
+            ref={serverHeaderRef}
+            className={`server-shell-header${headerMenuHere && menuOpen ? " is-menu-open" : ""}`}
             onContextMenu={(e) => {
               e.preventDefault();
               setServerMenuPoint(menuPointOf(e));
+              setServerMenuRect(null);
               setMenuOpen(true);
             }}
           >
@@ -1097,7 +1109,25 @@ export default function ServersSidebar({
             >
               <ChevronLeft size={20} />
             </button>
-            <div className="server-shell-title-wrap">
+            <div
+              className="server-shell-title-wrap smv2-title-wrap"
+              role="button"
+              tabIndex={0}
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              aria-label={menuOpen ? t("smv2.menuClose") : t("smv2.menuOpen")}
+              data-testid="smv2-title"
+              onClick={(e) => {
+                if (e.target.closest?.(".plus2-level-chip, button, a")) return;
+                toggleServerMenu();
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " " || e.key === "ArrowDown") {
+                  e.preventDefault();
+                  toggleServerMenu();
+                }
+              }}
+            >
               <h2 className="sidebar-title server-shell-title">
                 {serverDisplayName(activeServer)}
                 {serverNameLocale(activeServer) ? <L10nMarker locale={serverNameLocale(activeServer)} sourceLocale={activeServer.l10n?.sourceLocale} className="sl10n-server-chip" /> : null}
@@ -1151,19 +1181,6 @@ export default function ServersSidebar({
             </div>
             ) : (
             <div className="sidebar-actions">
-              {canManageChannels && (
-                <button
-                  type="button"
-                  className="icon-btn"
-                  title={t("Create channel")} aria-label={t("Create channel")}
-                  onClick={() => {
-                    setMenuOpen(false);
-                    setChannelModal({ mode: "create", defaultType: "text" });
-                  }}
-                >
-                  <Plus size={18} />
-                </button>
-              )}
               {canManageChannels && isMobile ? (
                 <button
                   type="button"
@@ -1179,263 +1196,39 @@ export default function ServersSidebar({
                 type="button"
                 ref={serverMenuBtnRef}
                 className="icon-btn g-server-menu-btn"
-                title={t("Server menu")} aria-label={t("Server menu")}
+                title={t("Server menu")} aria-label={menuOpen ? t("smv2.menuClose") : t("Server menu")}
+                aria-haspopup="menu"
                 aria-expanded={menuOpen}
-                onClick={() => {
-                  setServerMenuPoint(null);
-                  setMenuOpen((v) => !v);
-                }}
+                data-testid="smv2-toggle"
+                onClick={toggleServerMenu}
               >
-                {glassShell ? <ChevronRight size={18} /> : <MoreHorizontal size={18} />}
+                {glassShell ? <ChevronRight size={18} /> : menuOpen && headerMenuHere ? <X size={18} /> : <ChevronDown size={18} />}
               </button>
             </div>
             )}
           </div>
 
-          <ServerMenuFrame glass={Boolean(glassShell)} open={!hubMode && menuOpen} onClose={() => setMenuOpen(false)} anchorRef={serverMenuBtnRef} point={serverMenuPoint}>
-            {glassShell ? (
-              <>
-                <div className="g-grabber" aria-hidden="true" />
-                <div className="g-server-sheet-id">
-                  <ServerAvatar server={activeServer} />
-                  <div>
-                    <strong>{serverDisplayName(activeServer)}</strong>
-                    <span>
-                      {t("{count} members", { count: activeServer.memberCount || 1 })}
-                      {voiceNote}
-                    </span>
-                  </div>
-                </div>
-              </>
-            ) : null}
-            {/* UI audit #35: desktop groups the menu as Yönetim · Bildirimler ·
-                Moderasyon, then the destructive actions behind a divider. */}
-            <div className={glassShell ? "g-menu-group" : "server-dropdown-section"}>
-                {glassShell ? null : (
-                  <span className="server-dropdown-section-label">{t("Management")}</span>
-                )}
-                {canManageChannels && (
-                  <>
-                    <button
-                      type="button"
-                      className="server-dropdown-item"
-                      onClick={() => {
-                        setMenuOpen(false);
-                        setChannelModal({ mode: "create", defaultType: "text" });
-                      }}
-                    >
-                      <Hash size={15} />
-                      {t("Create channel")}
-                    </button>
-                    <button
-                      type="button"
-                      className="server-dropdown-item"
-                      onClick={() => {
-                        setMenuOpen(false);
-                        setChannelModal({ mode: "create", defaultType: "category" });
-                      }}
-                    >
-                      <Folder size={15} />
-                      {t("Create category")}
-                    </button>
-                  </>
-                )}
-                {canManageRoles && (
-                    <button
-                      type="button"
-                      className="server-dropdown-item"
-                      onClick={() => {
-                        setMenuOpen(false);
-                        setShowRoles(true);
-                      }}
-                    >
-                      {glassShell ? <Shield size={15} /> : <UserGear size={15} />}
-                      {t("Roles")}
-                    </button>
-                )}
-                {canCreateInvite && (
-                  <button
-                    type="button"
-                    className="server-dropdown-item"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      setShowInvite(true);
-                    }}
-                  >
-                    {glassShell ? <UserPlus size={15} /> : <Link2 size={15} />}
-                    {glassShell ? t("svh.invitePeople") : t("Invite people")}
-                  </button>
-                )}
-                {canManageGuild && (
-                  <button
-                    type="button"
-                    className="server-dropdown-item"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      setShowSettings(true);
-                    }}
-                  >
-                    {glassShell ? <Settings size={15} /> : <Settings2 size={15} />}
-                    {t("Server Settings")}
-                  </button>
-                )}
-                {canManageGuild && (
-                  <button
-                    type="button"
-                    className="server-dropdown-item"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      setShowCommunity(true);
-                    }}
-                  >
-                    {glassShell ? <Globe size={15} /> : <Compass size={15} />}
-                    {t("Community & Discovery")}
-                  </button>
-                )}
-                {(activeServer?.isOwner || serverHasPermission(activeServer, "ADMINISTRATOR")) && (
-                  <button
-                    type="button"
-                    className="server-dropdown-item"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      setShowPublicPage(true);
-                    }}
-                  >
-                    <Search size={15} />
-                    {t("pubpage.entry.title")}
-                  </button>
-                )}
-                {canManageGuild && (
-                  <button
-                    type="button"
-                    className="server-dropdown-item"
-                    disabled={serverIconBusy}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      // Keep file dialog in the same user-gesture stack (iOS).
-                      serverIconFileRef.current?.click();
-                      setMenuOpen(false);
-                    }}
-                  >
-                    <Camera size={15} />
-                    {t("Change server icon")}
-                  </button>
-                )}
-                {glassShell && canBanMembers && (
-                  <button
-                    type="button"
-                    className="server-dropdown-item"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      setShowModeration("bans");
-                    }}
-                  >
-                    <Ban size={15} />
-                    {t("Bans")}
-                  </button>
-                )}
-                {glassShell && canViewAudit && (
-                  <button
-                    type="button"
-                    className="server-dropdown-item"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      setShowModeration("audit");
-                    }}
-                  >
-                    <ScrollText size={15} />
-                    {t("Audit log")}
-                  </button>
-                )}
-            </div>
-            <div className={glassShell ? undefined : "server-dropdown-section"}>
-              <span className="server-dropdown-section-label">{t("Notification Settings")}</span>
-              <div className={glassShell ? "g-menu-group is-plain" : undefined}>
-                {NOTIF_LEVELS.map((lvl) => {
-                  const Icon = lvl.icon;
-                  const active = notifLevel === lvl.value;
-                  return (
-                    <button
-                      key={lvl.value}
-                      type="button"
-                      className={`server-dropdown-item is-plain${active ? " is-active" : ""}`}
-                      disabled={notifBusy}
-                      onClick={() => setNotificationLevel(lvl.value)}
-                    >
-                      {glassShell ? null : <Icon size={15} />}
-                      <span>{t(lvl.labelKey)}</span>
-                      {active ? <Check size={14} className="server-dropdown-check" /> : null}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-            {!glassShell && (canBanMembers || canViewAudit) && (
-              <div className="server-dropdown-section">
-                <span className="server-dropdown-section-label">{t("Moderation")}</span>
-                {canBanMembers && (
-                  <button
-                    type="button"
-                    className="server-dropdown-item"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      setShowModeration("bans");
-                    }}
-                  >
-                    <Ban size={15} />
-                    {t("Bans")}
-                  </button>
-                )}
-                {canViewAudit && (
-                  <button
-                    type="button"
-                    className="server-dropdown-item"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      setShowModeration("audit");
-                    }}
-                  >
-                    <ScrollText size={15} />
-                    {t("Audit log")}
-                  </button>
-                )}
-              </div>
-            )}
-            {glassShell ? null : <div className="server-dropdown-divider" role="separator" />}
-            {glassShell ? (
-              <div className="g-menu-group is-leave">
-                <button type="button" className="server-dropdown-item danger is-leave" onClick={() => openConfirm("leave")}>
-                  {t("Leave server")}
-                </button>
-                {activeServer.isOwner ? (
-                  <button type="button" className="server-dropdown-item danger is-leave" onClick={() => openConfirm("delete")}>
-                    {t("Delete server")}
-                  </button>
-                ) : null}
-              </div>
-            ) : activeServer.isOwner ? (
-              <>
-                <button type="button" className="server-dropdown-item danger" onClick={() => openConfirm("leave")}>
-                  <LogOut size={15} />
-                  {t("Leave server")}
-                </button>
-                <button type="button" className="server-dropdown-item danger" onClick={() => openConfirm("delete")}>
-                  <Trash2 size={15} />
-                  {t("Delete server")}
-                </button>
-              </>
-            ) : (
-              <button type="button" className="server-dropdown-item danger" onClick={() => openConfirm("leave")}>
-                <LogOut size={15} />
-                {t("Leave server")}
-              </button>
-            )}
-          </ServerMenuFrame>
+          {headerMenuHere && menuOpen ? (
+            <ServerHeaderMenu
+              platform={hubMode ? "hub" : "desktop"}
+              key={`hdr-${activeServer.id}-${serverMenuPoint ? `${serverMenuPoint.x},${serverMenuPoint.y}` : "h"}`}
+              server={activeServer}
+              anchorRect={serverMenuRect}
+              point={serverMenuPoint}
+              folders={serverFolders}
+              unread={unreadChannelsOf(activeServer, channelUnread).reduce((n, id) => n + (Number(channelUnread[id]) || 0), 0)}
+              onClose={closeServerMenu}
+              on={serverRowMenuActions}
+            />
+          ) : null}
 
           <div className="sidebar-content server-channels-scroll">
             {/* Descall+ 2.0: the owner's boost goal, a thin bar above the channels (live). */}
             {activeServer?.id ? <Suspense fallback={null}><BoostGoalBar serverId={activeServer.id} /></Suspense> : null}
+            {/* Server events (draft A): fixed "Etkinlikler" row + the live event card. */}
+            {SERVER_EVENTS_UI && activeServer?.id && channelListReady ? (
+              <ServerEventsEntry serverId={activeServer.id} voiceStates={voiceStates} phone={Boolean(glassShell && isMobile)} />
+            ) : null}
             {activeServer && !channelListReady ? (
               <ChannelListSkeleton count={8} label={t("Loading channels…")} />
             ) : null}
@@ -1572,6 +1365,7 @@ export default function ServersSidebar({
                           }}
                           voicePress={voicePress}
                   rowPress={hubMode ? longPress : null}
+                  rulesLocked={rulesLocked}
                   onVoiceUserMenu={(user, channelId, event, isSelf) => {
                             event?.preventDefault?.();
                             event?.stopPropagation?.();
@@ -1642,6 +1436,7 @@ export default function ServersSidebar({
                   }}
                   voicePress={voicePress}
                   rowPress={hubMode ? longPress : null}
+                  rulesLocked={rulesLocked}
                   onVoiceUserMenu={(user, channelId, event, isSelf) => {
                     event?.preventDefault?.();
                     event?.stopPropagation?.();
@@ -1680,6 +1475,7 @@ export default function ServersSidebar({
                   onSelect={() => {}}
                   voicePress={voicePress}
                   rowPress={hubMode ? longPress : null}
+                  rulesLocked={rulesLocked}
                   onVoiceUserMenu={(user, channelId, event, isSelf) => {
                     event?.preventDefault?.();
                     event?.stopPropagation?.();
@@ -1749,29 +1545,11 @@ export default function ServersSidebar({
               }}
             />
           )}
-          {showRoles && (
-            <ServerRolesModal
-              server={activeServer}
-              onClose={() => setShowRoles(false)}
-              onRolesChanged={(roles) => onRolesChanged?.(roles)}
-            />
-          )}
           {showInvite && (
             <ServerInviteModal
               server={activeServer}
               onClose={() => setShowInvite(false)}
               onServerUpdated={(updated) => onServerUpdated?.(updated)}
-            />
-          )}
-          {showCommunity && (
-            <ServerCommunityModal
-              server={activeServer}
-              onClose={() => setShowCommunity(false)}
-              onServerUpdated={(updated) => onServerUpdated?.(updated)}
-              onOpenPublicPage={() => {
-                setShowCommunity(false);
-                setShowPublicPage(true);
-              }}
             />
           )}
           {showPublicPage && activeServer && (
@@ -1787,39 +1565,40 @@ export default function ServersSidebar({
                   else if (key === "roles") setShowRoles(true);
                   else if (key === "invites") setShowInvite(true);
                   else if (key === "bans" || key === "audit") setShowModeration(key);
-                  else if (key === "rules" || key === "community") setShowCommunity(true);
+                  else if (key === "rules") setDeskPage(resolveSettingsPage(activeServer, "rules", "desktop"));
+                  else if (key === "community") setShowCommunity(true);
                 }}
               />
             </Suspense>
           )}
-          {showSettings && (
-            <ServerSettingsModal
+          {deskPage && activeServer ? (
+            <ServerSettingsDesk
+              key={`desk-${activeServer.id}`}
               server={activeServer}
+              page={deskPage}
+              onPage={setDeskPage}
               stacked={Boolean(transfer || confirm)}
-              onClose={() => setShowSettings(false)}
+              onClose={() => setDeskPage(null)}
               onServerUpdated={(updated) => onServerUpdated?.(updated)}
-              onRequestTransfer={(server) => setTransfer({ server, leaveAfter: false })}
-              onRequestDelete={(server) => setConfirm({ mode: "delete", server })}
+              onRolesChanged={(roles) => onRolesChanged?.(roles)}
+              onAction={runDeskAction}
             />
-          )}
-          {(needsRulesAccept || rulesPrompt) && rulesDismissedFor !== activeServer?.id && (
-            <ServerRulesModal
+          ) : null}
+          {needsRulesAccept && (rulesPrompt || rulesDismissedFor !== activeServer?.id) && (
+            <RulesCard
+              key={`rsc-${activeServer?.id}`}
               server={activeServer}
+              view="gate"
               onClose={() => {
+                // "Şimdilik sadece oku": read on, the composer shows the lock bar.
                 setRulesPrompt(false);
                 setRulesDismissedFor(activeServer?.id || null);
               }}
-              onAccepted={(rulesAcceptedAt) => {
+              onAccepted={(updated) => {
                 setRulesPrompt(false);
-                onServerUpdated?.({ ...activeServer, rulesAcceptedAt });
+                onServerUpdated?.(updated);
               }}
-            />
-          )}
-          {showModeration && (
-            <ServerModerationModal
-              server={activeServer}
-              initialTab={showModeration}
-              onClose={() => setShowModeration(null)}
+              onRulesChanged={(fields) => onServerUpdated?.({ ...activeServer, ...fields })}
             />
           )}
           {channelAccess && (
@@ -1864,37 +1643,13 @@ export default function ServersSidebar({
             onClose={() => setVoiceMenu(null)}
           />
         )}
+        {/* Rules for reading (server menu "Kurallar", iPhone hub row): every member, any time. */}
+        {rulesReadServer && !rulesLockedFor(rulesReadServer) && (
+          <RulesCard server={rulesReadServer} mode={hubMode === "phone" ? "sheet" : "card"} view="read" onClose={() => setRulesRead(false)} />
+        )}
         </>
         )}
 
-        {/* Must live in the in-server tree, early return above skips the list-view inputs. */}
-        <AnimatePresence>
-          {serverIconCropSrc ? (
-            <ImageCropModal
-              key="edit-server-icon-crop-active"
-              imageSrc={serverIconCropSrc}
-              aspect={1}
-              cropShape="rect"
-              title={t("Adjust server icon")}
-              confirmLabel={serverIconBusy ? t("Please wait...") : t("Save icon")}
-              outputMimeType="image/png"
-              outputFileName="server-icon.png"
-              maxOutputSize={512}
-              onCancel={() => !serverIconBusy && setServerIconCropSrc("")}
-              onConfirm={saveServerIconCrop}
-            />
-          ) : null}
-        </AnimatePresence>
-        <input
-          ref={serverIconFileRef}
-          type="file"
-          accept="image/jpeg,image/png,image/webp,image/gif"
-          className="server-hidden-file"
-          tabIndex={-1}
-          aria-hidden="true"
-          aria-label={t("Server icon")}
-          onChange={pickServerIconFile}
-        />
       </aside>
       </MotionConfig>
     );
@@ -2128,29 +1883,7 @@ export default function ServersSidebar({
             />
           </Suspense>
         )}
-        {serverIconCropSrc ? (
-          <ImageCropModal
-            key="edit-server-icon-crop"
-            imageSrc={serverIconCropSrc}
-            aspect={1}
-            cropShape="rect"
-            title={t("Adjust server icon")}
-            confirmLabel={serverIconBusy ? t("Please wait...") : t("Save icon")}
-            outputMimeType="image/png"
-            outputFileName="server-icon.png"
-            maxOutputSize={512}
-            onCancel={() => !serverIconBusy && setServerIconCropSrc("")}
-            onConfirm={saveServerIconCrop}
-          />
-        ) : null}
       </AnimatePresence>
-      <input
-        ref={serverIconFileRef}
-        type="file"
-        accept="image/jpeg,image/png,image/webp,image/gif"
-        className="server-hidden-file"
-        onChange={pickServerIconFile}
-      />
     </aside>
     </MotionConfig>
   );
@@ -2161,82 +1894,6 @@ function GlassWrap({ when, className, children }) {
   return <div className={className}>{children}</div>;
 }
 
-/**
- * Server header menu. iPhone glass shell: bottom sheet over a scrim. Desktop (3.7.16):
- * portaled to <body> and pinned under the header button, because rendered in place it
- * sat inside the sidebar's backdrop-filter / overflow box and a long owner menu was
- * clipped on short windows. Outside click / Escape close it.
- */
-function ServerMenuFrame({ glass, open, onClose, children, anchorRef, point = null }) {
-  const menuRef = useRef(null);
-  const [pos, setPos] = useState(null);
-  // Right-click on the server header: at the pointer like every context menu.
-  const atPoint = Boolean(point) && !glass;
-  useContextMenuPlacement(menuRef, atPoint ? { x: point.x, y: point.y, rect: point.anchorRect } : null, { enabled: open && atPoint });
-  useLayoutEffect(() => {
-    if (glass || !open || atPoint) return undefined;
-    const place = () => {
-      const r = anchorRef?.current?.getBoundingClientRect?.();
-      if (!r) return setPos(null);
-      const top = Math.round(r.bottom + 6);
-      setPos({ top, right: Math.max(8, Math.round(window.innerWidth - r.right)), maxHeight: Math.max(160, window.innerHeight - top - 12) });
-    };
-    place();
-    window.addEventListener("resize", place);
-    return () => window.removeEventListener("resize", place);
-  }, [glass, open, anchorRef, atPoint]);
-  useEffect(() => {
-    if (glass || !open) return undefined;
-    const onDown = (e) => {
-      if (menuRef.current?.contains(e.target)) return;
-      if (anchorRef?.current?.contains(e.target)) return;
-      onClose?.();
-    };
-    const onKey = (e) => { if (e.key === "Escape") onClose?.(); };
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [glass, open, onClose, anchorRef]);
-  const pinned = !glass && (pos || atPoint);
-  const sheet = (
-    <motion.div
-      ref={menuRef}
-      className={glass ? "server-dropdown g-server-sheet g-glass g-heavy" : `server-dropdown${pinned ? " is-portaled" : ""}`}
-      style={atPoint ? { position: "fixed" } : pinned ? { position: "fixed", top: pos.top, right: pos.right, maxHeight: pos.maxHeight } : undefined}
-      initial={glass ? { y: 28, opacity: 0 } : { opacity: 0, y: -6 }}
-      animate={glass ? { y: 0, opacity: 1 } : { opacity: 1, y: 0 }}
-      exit={glass ? { y: 28, opacity: 0 } : { opacity: 0, y: -6 }}
-      transition={glass ? framerSpring(SPRINGS.sheet) : { duration: 0.16 }}
-      onClick={(e) => e.stopPropagation()}
-    >
-      {children}
-    </motion.div>
-  );
-  const tree = (
-    <AnimatePresence>
-      {open ? (
-        glass ? (
-          <motion.div
-            className="add-modal-backdrop g-scrim g-server-menu-scrim"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={onClose}
-          >
-            {sheet}
-          </motion.div>
-        ) : (
-          sheet
-        )
-      ) : null}
-    </AnimatePresence>
-  );
-  if ((glass || pinned) && typeof document !== "undefined") return createPortal(tree, document.body);
-  return tree;
-}
 
 function ServerAvatar({ server }) {
   return <ServerIcon server={server} />;
@@ -2401,9 +2058,13 @@ function ChannelRow({
   onVoiceUserMenu,
   voicePress = null,
   rowPress = null,
+  rulesLocked = false,
 }) {
   const t = useT();
   const menuBtnRef = useRef(null);
+  // Rules screening: a voice / stage row is locked until the member accepts; a tap shows
+  // a small hint with "Kuralları aç" instead of joining (the server refuses it anyway).
+  const [rulesHint, setRulesHint] = useState(false);
   const menuRef = useRef(null);
   const [menuPos, setMenuPos] = useState({ top: 0, left: 0, ready: false });
   // Set when the menu was opened by right-clicking the row itself.
@@ -2557,8 +2218,15 @@ function ChannelRow({
         className={`server-channel-row ${active ? "active" : ""}`}
         title={channelDisplayName(channel)}
         aria-current={active ? "page" : undefined}
-        onClick={onSelect}
+        onClick={(e) => {
+          if (rulesLocked && isVoiceLike) {
+            setRulesHint((v) => !v);
+            return;
+          }
+          onSelect?.(e);
+        }}
         data-channel-id={channel.id}
+        aria-describedby={rulesLocked && isVoiceLike ? `rsc-lock-${channel.id}` : undefined}
       >
         <Icon size={16} aria-hidden="true" />
         <span>{channelDisplayName(channel)}</span>
@@ -2579,6 +2247,8 @@ function ChannelRow({
           </span>
         ) : null}
         {muted ? <BellOff size={12} className="server-channel-mute-icon" aria-hidden /> : null}
+        {/* Server events: "CANLI" while an event runs here, its start time when it starts soon. */}
+        {isVoiceLike ? <ServerEventChannelTag channelId={channel.id} /> : null}
         {isVoiceLike && voiceMembers.length > 0 ? (
           <span className="server-voice-stack" aria-hidden="true">
             {voiceMembers.slice(0, VOICE_STACK_MAX).map((m) => (
@@ -2597,6 +2267,12 @@ function ChannelRow({
         ) : null}
         {(channel.type === "text" || channel.type === "announcement") && unreadCount > 0 ? (
           <ServerUnreadBadge count={unreadCount} />
+        ) : null}
+        {rulesLocked && isVoiceLike ? (
+          <span className="rsc-row-lock" id={`rsc-lock-${channel.id}`} title={t("rsc.lock.voiceLabel")}>
+            <Lock size={13} aria-hidden="true" />
+            <span className="a11y-sr">{t("rsc.lock.voiceLabel")}</span>
+          </span>
         ) : null}
       </button>
       {showMenu && (
@@ -2706,6 +2382,14 @@ function ChannelRow({
           ) : null}
         </ul>
       )}
+      {rulesLocked && isVoiceLike && rulesHint ? (
+        <VoiceLockHint
+          onOpen={() => {
+            setRulesHint(false);
+            requestRulesCard({ reason: "voice" });
+          }}
+        />
+      ) : null}
     </div>
   );
 }

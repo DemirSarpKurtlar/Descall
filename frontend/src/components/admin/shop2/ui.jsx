@@ -5,6 +5,7 @@
  */
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import useToastBridge, { toneKind } from "../../../hooks/useToastBridge.js";
 import { useLocale } from "../../../context/LocaleContext";
 import { formatNumber } from "../../../i18n/format.js";
 import { intlLocaleTag } from "../../../lib/datetime";
@@ -403,27 +404,18 @@ export function useItemName() {
   return useCallback((it) => nameOf(it, locale), [locale]);
 }
 
-/** Small "Geri al" toast with a countdown bar. */
-export function Toast({ toast, onUndo, onClose }) {
+/** "Geri al" notices go to the shared toast stack (draft A "Cam kart", its own time line). */
+export function Toast({ toast }) {
   const { t } = useLocale();
-  if (!toast) return null;
-  // On body, like the drawers: rendered inside the page it stayed under an open drawer's
-  // scrim, so "Geri al" after a change made in a drawer could not be seen or clicked.
-  const node = (
-    <div className={`as2-toast is-${toast.tone || "ok"}`} role="status" aria-live="polite" key={toast.id}>
-      <span>{toast.text}</span>
-      {toast.undo ? (
-        <button type="button" className="as2-toast-undo" onClick={onUndo}>
-          {t("adminShop2.undo")}
-        </button>
-      ) : null}
-      <button type="button" className="as2-toast-x" onClick={onClose} aria-label={t("adminShop2.close")}>
-        <X size={14} />
-      </button>
-      <i className="as2-toast-bar" style={{ animationDuration: `${toast.ms || 4500}ms` }} />
-    </div>
-  );
-  return typeof document === "undefined" ? node : createPortal(node, document.body);
+  useToastBridge(toast, (x) => ({
+    message: x.text,
+    type: toneKind(x.tone),
+    meta: {
+      ...(x.ms ? { duration: x.ms } : {}),
+      ...(x.undo ? { actionLabel: t("adminShop2.undo"), action: "undo", actionVariant: "solid", onOpen: () => x.undo() } : {}),
+    },
+  }));
+  return null;
 }
 
 /** Text field for a reason (every destructive action). */

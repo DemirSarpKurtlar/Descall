@@ -132,9 +132,11 @@ export const AOPS_PT_BR = {
     "referralSweep": "Recompensas por indicação",
     "scheduledMessages": "Mensagens agendadas",
     "securityLockSweep": "Expiração do bloqueio de emergência",
+    "serverEventReminders": "Lembretes de eventos do servidor",
     "shop2Scheduler": "Rotações da loja",
     "signupStatsPrune": "Retenção das estatísticas de cadastro",
     "statusExpiry": "Expiração de status",
+    "translationSweep": "Limpeza de traduções de mensagens",
     "tempMemberSweep": "Limpeza de membros temporários",
     "voiceAfkScan": "Verificação de AFK na voz"
   },

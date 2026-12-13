@@ -26,11 +26,17 @@ import { DIR_ES, DIR_API_ES } from "./dir.es.js";
 import { PUBPAGE_ES } from "./pubpage.es.js";
 import { ONB_ES } from "./onb.es.js";
 import { FW_ES } from "./fw.es.js";
+import { ISV_ES } from "./isv.es.js";
 import { BCEL_ES } from "./bcel.es.js";
 import { SXP_ES } from "./sxp.es.js";
 import { ADMN_ES } from "./admn.es.js";
 import { TYA_ES } from "./tya.es.js";
 import { MEDIA_SAFETY_ES } from "./mediaSafety.es.js";
+import { TOAST2_ES } from "./toast2.es.js";
+import { SMV2_ES } from "./smv2.es.js";
+import { SEV_ES } from "./sev.es.js";
+import { RSC_ES } from "./rsc.es.js";
+import { MTR_ES } from "./mtr.es.js";
 import { DMS_ES } from "./dms.es.js";
 import { DMSX_ES } from "./dmsx.es.js";
 import { BHUNT_ES } from "./bhunt.es.js";
@@ -116,11 +122,17 @@ export const nested = {
   "pubpage": PUBPAGE_ES,
   "onb": ONB_ES,
   "fw": FW_ES,
+  "isv": ISV_ES,
   "bcel": BCEL_ES,
   "sxp": SXP_ES,
   "admn": ADMN_ES,
   "tya": TYA_ES,
   "media": MEDIA_SAFETY_ES,
+  toast2: TOAST2_ES,
+  "smv2": SMV2_ES,
+  "sev": SEV_ES,
+  "rsc": RSC_ES,
+  "mtr": MTR_ES,
   "dms": DMS_ES,
   "dmsx": DMSX_ES,
   "bhunt": BHUNT_ES,
@@ -6323,6 +6335,8 @@ export const nested = {
     "p_EMBED_LINKS": "Vistas previas de enlaces",
     "p_MANAGE_NICKNAMES": "Gestionar apodos",
     "p_MODERATE_MEMBERS": "Aislar miembros",
+    "p_CREATE_EVENTS": "Crear eventos",
+    "p_MANAGE_EVENTS": "Gestionar eventos",
     "p_REQUEST_TO_SPEAK": "Pedir la palabra",
     "p_STREAM": "Transmisión y cámara",
     "p_USE_APPLICATION_COMMANDS": "Usar comandos de apps",

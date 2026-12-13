@@ -32,7 +32,7 @@ const {
   parseSlashCommand,
   isCasinoCommand,
 } = require("../lib/slashCommands");
-const { needsRulesAcceptance } = require("../lib/serverRulesGate");
+const { assertRulesAccepted } = require("../lib/serverRulesGate");
 const { normalizePollInput, pollFallbackText, buildPollSnapshot } = require("../lib/pollCore");
 const { apiError, apiText } = require("../lib/apiError");
 const serverMentions = require("../lib/serverMentions");
@@ -205,7 +205,7 @@ function canPostInAnnouncement(bits, explicitSendAllow) {
   return hasPermission(bits, Permissions.MANAGE_MESSAGES) || Boolean(explicitSendAllow);
 }
 
-async function assertTextChannelAccess(userId, channelId, requiredFlag) {
+async function assertTextChannelAccess(userId, channelId, requiredFlag, { rulesGate = false } = {}) {
   const { data: channel, error: cErr } = await supabase
     .from("server_channels")
     .select("id, server_id, type, name, slowmode_seconds, parent_id")
@@ -268,6 +268,12 @@ async function assertTextChannelAccess(userId, channelId, requiredFlag) {
   // reactions checked the server timeout here and nothing checked the site-wide one).
   if (!isPassiveFlag(requiredFlag)) {
     await assertNotTimedOut(userId, channel.server_id, resolved.isOwner || hasPermission(resolved.bits, Permissions.ADMINISTRATOR));
+  }
+  // Rules screening (draft A): writing (messages, edits, typing, scheduled sends, quick
+  // replies, games) and reacting wait until a pending member accepts. Reading never does.
+  // The resolved row already carries rules_pending, the servers row is cached: no new query.
+  if (rulesGate || requiredFlag === Permissions.SEND_MESSAGES || requiredFlag === Permissions.ADD_REACTIONS) {
+    await assertRulesAccepted(supabase, channel.server_id, userId, { resolved });
   }
   return { channel, permissions: resolved.bits, resolved };
 }
@@ -1409,19 +1415,7 @@ function registerServerChannelHandlers(io, socket) {
           return;
         }
 
-        if (
-          await needsRulesAcceptance(supabase, channel.server_id, myId, {
-            isOwner: resolved?.isOwner,
-          })
-        ) {
-          socket.emit("server:channel:message:error", {
-            channelId,
-            tempId: tempId || null,
-            message: "You must accept the server rules before sending messages.",
-            code: "RULES_REQUIRED",
-          });
-          return;
-        }
+        // Rules screening: checked inside assertTextChannelAccess (RULES_REQUIRED).
 
         if (mediaUrl) {
           const original = mediaUrl;
@@ -1596,19 +1590,16 @@ function registerServerChannelHandlers(io, socket) {
         if (!hasPermission(channelBits, Permissions.READ_MESSAGE_HISTORY)) replyTo = null;
         const replyMeta = forwardedReplyMeta(forwarded) || await resolveServerReplyMeta(replyTo, channelId);
 
-        const { data: row, error } = await supabase
-          .from("server_messages")
-          .insert({
-            server_id: channel.server_id,
-            channel_id: channelId,
-            sender_id: myId,
-            content: trimmedContent,
-            media_url: mediaUrl || null,
-            media_type: isVoice ? "voice" : mediaType || null,
-            reply_to: replyMeta,
-          })
-          .select("id, created_at")
-          .single();
+        // `lang` for the translate button (lib/messageTranslate/lang.js; works before its migration).
+        const { data: row, error } = await require("../lib/messageTranslate/lang").insertMessage(supabase, "server_messages", {
+          server_id: channel.server_id,
+          channel_id: channelId,
+          sender_id: myId,
+          content: trimmedContent,
+          media_url: mediaUrl || null,
+          media_type: isVoice ? "voice" : mediaType || null,
+          reply_to: replyMeta,
+        });
 
         if (error) {
           console.error("[ServerChannel] DB insert error:", error.message);

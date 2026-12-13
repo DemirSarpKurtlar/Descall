@@ -112,7 +112,6 @@ html.reduce-transparency .fb3 .fb3-heavy{-webkit-backdrop-filter:none;backdrop-f
 .fb3 .fb3-cmp textarea::placeholder{color:rgba(235,238,255,.42);opacity:1}
 .fb3 .fb3-cmp .in .snd{margin-left:auto;height:34px;border-radius:var(--r-lg);padding:0 14px;background:#587AF6;color:#fff;display:flex;align-items:center;gap:6px;font-weight:600;font-size:13.5px;flex:none}
 .fb3 .fb3-cmp .in .snd:disabled{cursor:default}
-.fb3 .fb3-toast{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);height:44px;border-radius:22px;padding:0 18px;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;z-index:9;white-space:nowrap}
 .fb3 .fb3-menu{position:absolute;z-index:6;min-width:200px;border-radius:var(--r-lg);overflow:hidden;padding:5px 0}
 .fb3 .fb3-menu>button{display:flex;align-items:center;gap:10px;height:38px;width:100%;padding:0 14px;font-size:14px;position:relative}
 .fb3 .fb3-menu>button+button:before{content:"";position:absolute;top:0;left:14px;right:0;height:.5px;background:rgba(255,255,255,.1)}

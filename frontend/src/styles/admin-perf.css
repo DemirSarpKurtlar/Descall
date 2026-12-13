@@ -284,8 +284,6 @@ button.apf-room-link:hover { text-decoration: underline; }
   background: var(--alg-opaque); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1px rgba(255, 255, 255, 0.07); animation: alg-pop 0.2s ease-out;
 }
 .apf-note > div { flex: 1; min-width: 0; }
-.apf-toast { display: flex; align-items: center; gap: 12px; }
-.apf-toast .alg-link { margin-left: 0; }
 
 @media (prefers-reduced-motion: reduce) {
   .apf-note { animation: none; }

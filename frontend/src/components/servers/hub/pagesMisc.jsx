@@ -4,6 +4,7 @@ import { Av, Btn, Chip, Field, Foot, Group, I, Row, Sec, Seg, Spinner } from "./
 import { DoneBtn, PageFrame, useHub, useRouteDraft, useRun } from "./hubCore";
 import { usePerms } from "./pagesHub";
 import { useToast } from "../../../context/ToastContext";
+import { useT } from "../../../context/LocaleContext";
 import { copyText } from "../../../lib/copyText";
 import { confirmAction } from "../../../lib/glassConfirm.js";
 import { toPublicShareUrl } from "../../../lib/referral";
@@ -257,6 +258,7 @@ const FILTERS = [["all", "fAll"], ["members", "fMembers"], ["roles", "fRoles"], 
 
 function AuditTab({ route }) {
   const hub = useHub();
+  const t = useT();
   const { s, f, server, data, locale, dat, gen, acc } = hub;
   const filter = route.filter || "all";
   const names = useMemo(() => {
@@ -281,7 +283,7 @@ function AuditTab({ route }) {
           <Sec>{g.title}</Sec>
           <Group>
             {g.items.map((l) => {
-              const r = auditRow(l, { f, cases: { dat, gen, acc }, names, roleName, channelName });
+              const r = auditRow(l, { f, t, cases: { dat, gen, acc }, names, roleName, channelName });
               return <Row key={l.id} ico={r.ico} c={r.c} t={r.t} sub={r.sub} val={r.val} />;
             })}
           </Group>

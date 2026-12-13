@@ -17,6 +17,7 @@
  * for (messageId, emoji, userId), and App.jsx's patcher dedupes the same key.
  */
 
+import { isRulesLockActive, requestRulesCard } from "./rulesScreening.js";
 export const REACTION_ACK_TIMEOUT_MS = 5000;
 
 /** Pure: fold pending ops for `userId` over the server reactions list. */
@@ -144,6 +145,12 @@ export function toggleReaction({
 }) {
   if (!messageId || !conversationType || !conversationId || !emoji || !userId) return null;
   if (String(messageId).startsWith("temp-")) return null;
+  // Rules screening: a member who has not accepted the open server's rules cannot react
+  // (the server refuses it too); open the rules card instead of a reaction that bounces.
+  if (conversationType === "server" && isRulesLockActive()) {
+    requestRulesCard({ reason: "reaction" });
+    return null;
+  }
   selfUserId = userId;
   const effective = applyPending(baseReactions, pendingFor(messageId), userId, messageId);
   const op = hasMine(effective, emoji, userId) ? "remove" : "add";
@@ -178,7 +185,10 @@ export function toggleReaction({
   socket.emit(
     op === "add" ? "reaction:add" : "reaction:remove",
     { messageId, conversationType, conversationId, emoji, clientReqId: reqId },
-    (res) => finish(res?.ok !== false),
+    (res) => {
+      if (res?.code === "RULES_REQUIRED") requestRulesCard({ reason: "reaction" });
+      finish(res?.ok !== false);
+    },
   );
   return op;
 }

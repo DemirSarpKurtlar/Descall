@@ -5,8 +5,9 @@
  * Also hosts the wallet history drawer (`descall:open-wallet-history`) and the sample
  * summary from Settings › Cüzdan ve kazanç (`descall:call-coin-sample`).
  */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useT } from "../../context/LocaleContext";
+import { useToast } from "../../context/ToastContext";
 import OverlayPortal from "../ui/OverlayPortal";
 import CallCoinSummary, { sampleCallCoinSummary } from "./CallCoinSummary.jsx";
 import WalletHistoryDrawer from "./WalletHistoryDrawer.jsx";
@@ -36,8 +37,7 @@ export default function CallCoinSummaryHost({ socket, meId, onNavigate }) {
   const t = useT();
   const [queue, setQueue] = useState([]);
   const [wallet, setWallet] = useState(null); // { receipt, sessionId }
-  const [toast, setToast] = useState(null);
-  const toastTimer = useRef(0);
+  const { toast: pushToast } = useToast();
   const current = queue[0] || null;
 
   useEffect(() => {
@@ -62,8 +62,6 @@ export default function CallCoinSummaryHost({ socket, meId, onNavigate }) {
     };
   }, [t]);
 
-  useEffect(() => () => window.clearTimeout(toastTimer.current), []);
-
   const dismiss = useCallback(() => setQueue((q) => q.slice(1)), []);
 
   const goShop = useCallback(
@@ -76,11 +74,12 @@ export default function CallCoinSummaryHost({ socket, meId, onNavigate }) {
     [current, dismiss, onNavigate]
   );
 
+  // Shared toast stack (draft A "Cam kart"): "Geri al" sits inside the card.
   const showToast = useCallback((next) => {
-    window.clearTimeout(toastTimer.current);
-    setToast(next);
-    toastTimer.current = window.setTimeout(() => setToast(null), 6000);
-  }, []);
+    pushToast(next.text, "success", next.undo
+      ? { actionLabel: t("coinpop.toast.undo"), onOpen: next.undo, action: "undo", duration: 6000 }
+      : null);
+  }, [pushToast, t]);
 
   const never = useCallback(async () => {
     dismiss();
@@ -116,23 +115,6 @@ export default function CallCoinSummaryHost({ socket, meId, onNavigate }) {
         />
       ) : null}
       <WalletHistoryDrawer open={Boolean(wallet)} receipt={wallet?.receipt} sessionId={wallet?.sessionId} onClose={() => setWallet(null)} />
-      {toast ? (
-        <div className="ccs-toast" role="status">
-          <span>{toast.text}</span>
-          {toast.undo ? (
-            <button
-              type="button"
-              onClick={() => {
-                const fn = toast.undo;
-                setToast(null);
-                fn();
-              }}
-            >
-              {t("coinpop.toast.undo")}
-            </button>
-          ) : null}
-        </div>
-      ) : null}
     </OverlayPortal>
   );
 }

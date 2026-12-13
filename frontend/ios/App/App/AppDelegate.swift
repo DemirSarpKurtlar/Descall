@@ -109,7 +109,17 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             intentIdentifiers: [INSendMessageIntentIdentifier],
             options: []
         )
-        UNUserNotificationCenter.current().setNotificationCategories([call, message, people, peopleCall, peopleNudge])
+        // Server event reminders: both open the app, which goes to the channel or skips this
+        // occurrence's reminders (PUT .../interest { skipThisTime: true }).
+        let eventGo = UNNotificationAction(identifier: DescallNotify.Action.eventGo, title: strings.text("event.go"), options: [.foreground])
+        let eventMute = UNNotificationAction(identifier: DescallNotify.Action.eventMute, title: strings.text("event.mute"), options: [.foreground])
+        let serverEvent = UNNotificationCategory(
+            identifier: DescallNotify.serverEventCategory,
+            actions: [eventGo, eventMute],
+            intentIdentifiers: [],
+            options: []
+        )
+        UNUserNotificationCenter.current().setNotificationCategories([call, message, people, peopleCall, peopleNudge, serverEvent])
     }
 
     /// 4.3 "Paylaş > Descall": the share extension's background transfers finished while the

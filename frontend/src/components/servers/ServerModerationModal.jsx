@@ -54,6 +54,10 @@ const ACTION_LABELS = {
   CHANNEL_OVERRIDE_DELETE: "svoice.audit.CHANNEL_OVERRIDE_DELETE",
   MESSAGE_BULK_DELETE: "svoice.audit.MESSAGE_BULK_DELETE",
   RULES_ACCEPT: "svoice.audit.RULES_ACCEPT",
+  RULES_UPDATE: "rsc.audit.RULES_UPDATE",
+  RULES_SCREENING_ON: "rsc.audit.RULES_SCREENING_ON",
+  RULES_SCREENING_OFF: "rsc.audit.RULES_SCREENING_OFF",
+  RULES_REACCEPT: "rsc.audit.RULES_REACCEPT",
   DIRECTORY_UPDATE: "svoice.audit.DIRECTORY_UPDATE",
   // Public server page desk (pubpage.audit.* in every locale).
   PUBLIC_PAGE_ENABLE: "pubpage.audit.PUBLIC_PAGE_ENABLE",
@@ -61,6 +65,12 @@ const ACTION_LABELS = {
   PUBLIC_PAGE_UNDO: "pubpage.audit.PUBLIC_PAGE_UNDO",
   PUBLIC_PAGE_UPDATE: "pubpage.audit.PUBLIC_PAGE_UPDATE",
   PUBLIC_PAGE_AUTO_HIDE: "pubpage.audit.PUBLIC_PAGE_AUTO_HIDE",
+  // Server events (sev.audit.* in every locale).
+  EVENT_CREATE: "sev.audit.EVENT_CREATE",
+  EVENT_UPDATE: "sev.audit.EVENT_UPDATE",
+  EVENT_CANCEL: "sev.audit.EVENT_CANCEL",
+  EVENT_START: "sev.audit.EVENT_START",
+  EVENT_END: "sev.audit.EVENT_END",
 };
 
 /** Label key for an audit action; an action this build does not know reads "Other change". */
@@ -103,6 +113,9 @@ export default function ServerModerationModal({
   server,
   onClose,
   initialTab = "bans",
+  // Server menu v2: the Yasaklar / Denetim kaydı page of the Server Settings desk; the desk's
+  // left menu picks the tab, so the tab row, close and focus trap stay out.
+  embedded = false,
 }) {
   const t = useT();
   const { toast } = useToast();
@@ -119,11 +132,16 @@ export default function ServerModerationModal({
   const [loading, setLoading] = useState(true);
   // A real dialog: focus moves in and Tab stays inside (it reached the app behind).
   const dialogRef = useRef(null);
-  useModalFocus(true, dialogRef, { allowTextFocus: false });
+  useModalFocus(!embedded, dialogRef, { allowTextFocus: false });
   const [busyId, setBusyId] = useState(null);
   const [auditActionFilter, setAuditActionFilter] = useState("all");
   const [auditSearch, setAuditSearch] = useState("");
-  useEscapeClose(onClose);
+  useEscapeClose(onClose, { enabled: !embedded });
+  useEffect(() => {
+    if (!embedded) return;
+    if (initialTab === "audit" && canAudit) setTab("audit");
+    else if (initialTab === "bans" && canBan) setTab("bans");
+  }, [embedded, initialTab, canAudit, canBan]);
 
   const loadBans = async () => {
     if (!server?.id || !canBan) return;
@@ -199,21 +217,14 @@ export default function ServerModerationModal({
 
   if (typeof document === "undefined") return null;
 
-  return createPortal(
-    <motion.div
-      className="server-modal-overlay"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      onClick={onClose}
-    >
+  const card = (
       <motion.div
         ref={dialogRef}
-        className="server-modal server-moderation-modal"
-        role="dialog"
-        aria-modal="true"
+        className={`server-modal server-moderation-modal${embedded ? " is-embedded" : ""}`}
+        role={embedded ? undefined : "dialog"}
+        aria-modal={embedded ? undefined : "true"}
         aria-labelledby="server-moderation-title"
-        initial={{ scale: 0.94, opacity: 0 }}
+        initial={embedded ? false : { scale: 0.94, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.94, opacity: 0 }}
         onClick={(e) => e.stopPropagation()}
@@ -224,9 +235,11 @@ export default function ServerModerationModal({
           <button type="button" className="icon-btn" onClick={() => load({ silent: true })} title={t("Refresh")} aria-label={t("Refresh")}>
             <RefreshCw size={14} />
           </button>
+          {embedded ? null : (
           <button type="button" className="icon-btn" onClick={onClose} aria-label={t("Close")}>
             <X size={16} />
           </button>
+          )}
         </div>
         <p className="server-modal-lead">
           {t("Manage bans and review recent activity for {name}.", {
@@ -234,7 +247,7 @@ export default function ServerModerationModal({
           })}
         </p>
 
-        <div className="server-join-tabs">
+        <div className="server-join-tabs" hidden={embedded}>
           {canBan && (
             <button
               type="button"
@@ -383,12 +396,27 @@ export default function ServerModerationModal({
           )}
         </div>
 
+        {embedded ? null : (
         <div className="server-modal-actions">
           <button type="button" className="server-ghost-btn" onClick={onClose}>
             {t("Close")}
           </button>
         </div>
+        )}
       </motion.div>
+  );
+
+  if (embedded) return card;
+
+  return createPortal(
+    <motion.div
+      className="server-modal-overlay"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      onClick={onClose}
+    >
+      {card}
     </motion.div>,
     document.body
   );

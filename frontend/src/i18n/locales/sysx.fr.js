@@ -197,6 +197,7 @@ export const SYSX_FR = {
   },
   "sw": {
     "chatFrozen": "Geler la discussion",
+    "translateEnabled": "Traduction des messages",
     "slowModeSeconds": "Mode lent",
     "slower": "Réduire le mode lent",
     "faster": "Augmenter le mode lent",
@@ -217,6 +218,7 @@ export const SYSX_FR = {
     "apply": "Appliquer",
     "reasonPh": "Pourquoi faites-vous cela ? C'est écrit dans le journal d'audit.",
     "chatFrozen": { "title": "Geler la discussion ?", "body": "Personne ne peut envoyer de message ; les admins ne sont pas concernés. Un clic l'annule." },
+    "translateEnabled": { "title": "Désactiver la traduction des messages ?", "body": "Les boutons Traduire sont masqués et aucune nouvelle traduction n'est faite ; les messages ne sont pas concernés." },
     "maintenanceMode": { "title": "Activer le mode maintenance ?", "body": "Les utilisateurs voient l'écran de maintenance. Pour une intervention prévue, utilisez la page Maintenance." },
     "registrationEnabled": { "title": "Fermer les nouvelles inscriptions ?", "body": "Aucun nouveau compte n'est créé ; les comptes existants ne sont pas touchés." },
     "dmEnabled": { "title": "Désactiver les messages privés ?", "body": "Personne ne peut envoyer de nouveaux messages privés ; les salons des serveurs fonctionnent." },

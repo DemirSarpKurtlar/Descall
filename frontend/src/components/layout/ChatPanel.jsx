@@ -55,6 +55,8 @@ import { useGroupActions } from "./ServerSidebar";
 import { groupAvatarUrl } from "../../lib/avatarFile";
 import PinnedMessagesPopover from "./PinnedMessagesPopover";
 import { useDmStreakChat } from "../streaks/DmStreakChat.jsx";
+import { RulesLockBar, RulesPill, RulesAcceptedLine } from "../servers/rules/RulesCard.jsx";
+import { RULES_ACCEPTED_EVENT, rulesLockedFor, setRulesLockActive } from "../../lib/rulesScreening";
 import { HELLO_STICKER_TOKEN } from "../../lib/descallStickers";
 import { typingFlareKey } from "../../lib/typingFlare.js";
 import {
@@ -266,6 +268,31 @@ export default function ChatPanel({
         ? t("chperm.readOnlyAnnouncement")
         : t("chperm.readOnlyChannel")
       : null;
+  // Rules screening (draft A "Kapıda kabul"): a member who joined while the switch
+  // is on reads every channel but writes nothing until the rules are accepted. The
+  // composer becomes the lock bar, the header shows the pill, and reactions open the
+  // rules card instead of being sent (lib/reactionsOptimistic.js reads the flag).
+  const rulesLocked = Boolean(
+    activeView === "servers" && isTextLikeChannel(activeChannel) && rulesLockedFor(activeServer)
+  );
+  useEffect(() => {
+    setRulesLockActive(rulesLocked);
+    return () => setRulesLockActive(false);
+  }, [rulesLocked]);
+  // "Kurallar kabul edildi ... Sadece sen görüyorsun": the local line after this
+  // device accepted, kept until another server is opened.
+  const [rulesDoneFor, setRulesDoneFor] = useState(null);
+  useEffect(() => {
+    const onAccepted = (e) => {
+      if (e?.detail?.remote) return;
+      setRulesDoneFor(e?.detail?.serverId ? String(e.detail.serverId) : null);
+    };
+    window.addEventListener(RULES_ACCEPTED_EVENT, onAccepted);
+    return () => window.removeEventListener(RULES_ACCEPTED_EVENT, onAccepted);
+  }, []);
+  const rulesDoneHere = Boolean(
+    rulesDoneFor && activeView === "servers" && activeServer?.id && String(activeServer.id) === rulesDoneFor && !rulesLocked
+  );
   const blockedIds = useBlockedUserIds();
   // DM with someone I blocked: no messages or calls (the server enforces it too).
   const dmBlockedByMe = Boolean(activeDmUser?.id && blockedIds.has(String(activeDmUser.id)));
@@ -696,10 +723,10 @@ export default function ChatPanel({
     });
     ro.observe(composer);
     return () => ro.disconnect();
-  }, [floatingHeader, headerConversationKey, activeDmUser?.id, activeGroup?.id, activeChannel?.id, groupRemoved, showComposer, activeView]);
+  }, [floatingHeader, headerConversationKey, activeDmUser?.id, activeGroup?.id, activeChannel?.id, groupRemoved, showComposer, activeView, rulesLocked]);
 
   return (
-    <div className={`chat-panel-shell${(showMembers || showExpr) && !headerDm && !isMobile ? " is-members-docked" : ""}${showExpr && !isMobile ? " is-expr-docked" : ""}`}>
+    <div className={`chat-panel-shell${(showMembers || showExpr) && !headerDm && !isMobile ? " is-members-docked" : ""}${showExpr && !isMobile ? " is-expr-docked" : ""}${rulesLocked ? " rsc-locked" : ""}`}>
       <main ref={mainRef} className={floatingHeader ? "main-panel is-floating-header" : "main-panel"}>
         {floatingHeader ? <div className="chat-panel-bg" aria-hidden="true" /> : null}
         {activeTimeout?.timedOut && (
@@ -834,6 +861,7 @@ export default function ChatPanel({
 
         <div className="header-right">
           {isMobile ? streak.chip : null}
+          {rulesLocked && !isMobile ? <RulesPill /> : null}
           <PopOutButton />
           <button
             className={`icon-btn ${showSearch ? "active" : ""}`}
@@ -1105,7 +1133,10 @@ export default function ChatPanel({
         </div>
       )}
       {/* Typing + composer only on real chat surfaces, never under Activity */}
-      {activeView !== "activity" && showComposer && (
+      {activeView !== "activity" && showComposer && rulesLocked && (
+        <RulesLockBar compact={Boolean(isMobile && glass)} />
+      )}
+      {activeView !== "activity" && showComposer && !rulesLocked && (
         <>
           {/* Descall+ 2.0 (moment 11): gift cards between you two (open / live status), above the composer. */}
           {activeDmUser?.id && !dmBlockedByMe ? <Suspense fallback={null}><DmGiftStrip otherUserId={activeDmUser.id} /></Suspense> : null}
@@ -1164,6 +1195,7 @@ export default function ChatPanel({
                 </motion.div>
               )}
             </AnimatePresence>
+            {rulesDoneHere ? <RulesAcceptedLine compact={isMobile} /> : null}
             <MessageComposer
               onSend={onSendMessage}
               disabled={composerDisabled}

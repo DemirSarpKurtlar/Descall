@@ -13,10 +13,12 @@ import { readFileAsDataUrl } from "../../../lib/cropImage";
 import { updateServer, updateServerNotificationLevel, createServerFolder } from "../../../api/servers";
 import { isChannelMuted, setChannelMutedAsync } from "../../../lib/serverChannelMutes";
 import { getServerMute, setServerMute, clearServerMute, MUTE_DURATIONS, subscribeServerMutes } from "./serverMute";
-import { AFK_TIMEOUT_OPTIONS, VERIFICATION_LEVELS, channelIcon, channelLabel, durationLabel, isTextLike, longDate, memberName, rulesList, vanityValid } from "./hubData";
+import { AFK_TIMEOUT_OPTIONS, VERIFICATION_LEVELS, channelIcon, channelLabel, durationLabel, isTextLike, longDate, memberName, vanityValid } from "./hubData";
 import { hapticSelection } from "../../../lib/fluid/haptics";
 import { formatDate } from "../../../i18n/format.js";
 import { cssUrl } from "../../../lib/cssUrl";
+import { RulesSettingsBody, useRulesEditor } from "../rules/RulesSettings.jsx";
+import { serverRules } from "../../../lib/rulesScreening";
 
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 const VANITY_PREFIX = "descall.com/s/";
@@ -177,7 +179,7 @@ export function CommunityPage({ route }) {
   }), [server]);
   const [d, setD] = useRouteDraft(route, base);
   const [save, busy] = useSaveServer();
-  const rules = rulesList(server?.rulesText).length;
+  const rules = serverRules(server).length;
   const members = Number(server?.memberCount) || 1;
   const onSave = async () => {
     const patch = {};
@@ -237,23 +239,22 @@ export function CommunityPage({ route }) {
   );
 }
 
-/* ───────────────────────── Kurallar ───────────────────────── */
+/* ───────────────────────── Kurallar ─────────────────────────
+   Rules screening draft A, iPhone settings page: switch, numbered rules (tap to edit,
+   arrow keys on the grip to sort), acceptance status and the save choice. Managers
+   only (the hub row is gated); the shared editor lives in rules/RulesSettings.jsx. */
 export function RulesPage({ route }) {
   const hub = useHub();
   const { s, server } = hub;
-  const [v, setV] = useRouteDraft(route, server?.rulesText || "");
-  const [save, busy] = useSaveServer();
+  const ed = useRulesEditor(server, { onServerUpdated: hub.deps.onServerUpdated });
   const onSave = async () => {
-    const text = String(v || "").trim();
-    if (text === String(server?.rulesText || "").trim()) { if (!hub.tablet || hub.stack.length > 1) hub.pop(); return; }
-    const ok = await save({ rulesText: text || null });
+    if (!ed.dirty) { if (!hub.tablet || hub.stack.length > 1) hub.pop(); return; }
+    const ok = await ed.save();
     if (ok && (!hub.tablet || hub.stack.length > 1)) hub.pop();
   };
   return (
-    <PageFrame route={route} title={s.rulesTitle} right={<DoneBtn label={s.save} onClick={onSave} disabled={busy} />}>
-      <Sec first>{s.rulesSec}</Sec>
-      <Field value={v} onChange={setV} placeholder={s.rulesPh} multiline rows={9} maxLength={4000} label={s.rulesTitle} />
-      <Foot>{s.rulesFoot}</Foot>
+    <PageFrame route={route} title={s.rulesTitle} right={<DoneBtn label={s.save} onClick={onSave} disabled={ed.busy} />}>
+      <RulesSettingsBody server={server} ed={ed} variant="phone" />
     </PageFrame>
   );
 }

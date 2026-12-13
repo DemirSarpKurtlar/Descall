@@ -197,6 +197,7 @@ export const SYSX_DE = {
   },
   "sw": {
     "chatFrozen": "Chat einfrieren",
+    "translateEnabled": "Nachrichtenübersetzung",
     "slowModeSeconds": "Langsamer Modus",
     "slower": "Langsamen Modus verringern",
     "faster": "Langsamen Modus erhöhen",
@@ -217,6 +218,7 @@ export const SYSX_DE = {
     "apply": "Anwenden",
     "reasonPh": "Warum machst du das? Es landet im Prüfprotokoll.",
     "chatFrozen": { "title": "Chat einfrieren?", "body": "Niemand kann Nachrichten senden; Admins sind nicht betroffen. Ein Klick macht es rückgängig." },
+    "translateEnabled": { "title": "Nachrichtenübersetzung ausschalten?", "body": "Die Übersetzen-Schaltflächen werden ausgeblendet und es werden keine neuen Übersetzungen erstellt; Nachrichten sind nicht betroffen." },
     "maintenanceMode": { "title": "Wartungsmodus einschalten?", "body": "Nutzer sehen den Wartungsbildschirm. Für geplante Arbeiten die Wartungsseite verwenden." },
     "registrationEnabled": { "title": "Neue Registrierungen schließen?", "body": "Es werden keine neuen Konten angelegt; bestehende Konten sind nicht betroffen." },
     "dmEnabled": { "title": "Direktnachrichten ausschalten?", "body": "Niemand kann neue Direktnachrichten senden; Serverkanäle funktionieren weiter." },

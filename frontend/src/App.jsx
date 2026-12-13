@@ -25,6 +25,7 @@ import { memoStableProps } from "./lib/memoStableProps.js";
 const GroupInviteLanding = lazy(() => import("./components/groups/GroupInviteLanding"));
 const ServerVanityLanding = lazy(() => import("./components/servers/ServerVanityLanding"));
 const ServerInviteLanding = lazy(() => import("./components/servers/ServerInviteLanding"));
+const ServerEventsHost = lazy(() => import("./components/servers/events/ServerEventsHost.jsx"));
 import {
   parseServerInviteFromLocation,
   serverInvitePath,
@@ -7131,6 +7132,12 @@ export default function App() {
           </Suspense>
         ) : null}
         {me?.id ? <ReengageBridge socket={socketApi} serverVoice={serverVoice} /> : null}
+        {/* Server events: window, reminder cards, notification buttons (components/servers/events). */}
+        {me?.id ? (
+          <Suspense fallback={null}>
+            <ServerEventsHost socket={socketApi} serverVoice={serverVoice} navigate={navigate} servers={myServers} me={me} />
+          </Suspense>
+        ) : null}
         {/* Browser voice layer: "Sesi aç", mic lost, other tab, peer health (lib/voicePlayback.js). */}
         {me?.id ? <VoiceStabilityLayer call={call} groupCall={groupCall} serverVoice={serverVoice} socket={socketApi} /> : null}
         {me?.id && heardAboutAsk ? (

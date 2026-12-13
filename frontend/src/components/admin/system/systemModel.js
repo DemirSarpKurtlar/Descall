@@ -12,6 +12,7 @@ export const REASON_MAX = 300;
 export const BROADCAST_MAX = 500;
 export const SWITCH_CUTS = Object.freeze({
   chatFrozen: true,
+  translateEnabled: false,
   maintenanceMode: true,
   registrationEnabled: false,
   dmEnabled: false,

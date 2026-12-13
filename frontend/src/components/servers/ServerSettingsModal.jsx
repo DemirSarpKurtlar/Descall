@@ -19,8 +19,11 @@ const ServerBoostSettings = lazy(() => import("../../plus2/PlusBits.jsx").then((
 
 /**
  * Unified server settings: name, description, icon, banner.
+ * `embedded` (server menu v2): rendered as the Genel Bakış page of the Server Settings
+ * desk instead of its own window: no scrim, no close / cancel, Escape belongs to the
+ * desk, a save keeps the page open.
  */
-export default function ServerSettingsModal({ server, onClose, onServerUpdated, onRequestTransfer, onRequestDelete, stacked = false }) {
+export default function ServerSettingsModal({ server, onClose, onServerUpdated, onRequestTransfer, onRequestDelete, stacked = false, embedded = false }) {
   const t = useT();
   const { toast } = useToast();
   const [name, setName] = useState(server?.name || "");
@@ -35,7 +38,7 @@ export default function ServerSettingsModal({ server, onClose, onServerUpdated, 
   const [uploading, setUploading] = useState(false);
   const [cropSrc, setCropSrc] = useState("");
   const [cropKindState, setCropKind] = useState(null); // 'icon' | 'banner'
-  useEscapeClose(onClose, { enabled: !busy && !uploading && !cropSrc && !stacked });
+  useEscapeClose(onClose, { enabled: !embedded && !busy && !uploading && !cropSrc && !stacked });
   const iconRef = useRef(null);
   const bannerRef = useRef(null);
 
@@ -167,7 +170,7 @@ export default function ServerSettingsModal({ server, onClose, onServerUpdated, 
       );
       hapticSuccess();
       toast(t("Saved"), "success");
-      onClose?.();
+      if (!embedded) onClose?.();
     } catch (err) {
       hapticError();
       toast(err?.message || t("Something went wrong."), "error");
@@ -178,18 +181,10 @@ export default function ServerSettingsModal({ server, onClose, onServerUpdated, 
 
   if (typeof document === "undefined") return null;
 
-  return createPortal(
-    <>
-      <motion.div
-        className="server-modal-overlay"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        onClick={() => !busy && !uploading && !cropSrc && !stacked && onClose?.()}
-      >
+  const form = (
         <motion.form
-          className={`server-modal server-settings-modal${stacked ? " is-stacked-under" : ""}`}
-          initial={{ opacity: 0 }}
+          className={`server-modal server-settings-modal${stacked ? " is-stacked-under" : ""}${embedded ? " is-embedded" : ""}`}
+          initial={embedded ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.18 }}
@@ -203,6 +198,7 @@ export default function ServerSettingsModal({ server, onClose, onServerUpdated, 
                 {t("Update your server name, description, icon, and banner.")}
               </p>
             </div>
+            {embedded ? null : (
             <button
               type="button"
               className="server-icon-btn"
@@ -212,6 +208,7 @@ export default function ServerSettingsModal({ server, onClose, onServerUpdated, 
             >
               <X size={16} />
             </button>
+            )}
           </header>
 
           <div className="server-settings-body">
@@ -317,7 +314,7 @@ export default function ServerSettingsModal({ server, onClose, onServerUpdated, 
           </label>
 
           {canManage && (
-            <div className="server-settings-channels">
+            <div className="server-settings-channels" data-smv2-anchor="engagement">
               <h4>{t("System channels")}</h4>
               <label className="server-field">
                 <span>{t("Voice channel for idle members")}</span>
@@ -396,6 +393,7 @@ export default function ServerSettingsModal({ server, onClose, onServerUpdated, 
           </div>
 
           <div className="server-settings-footer">
+            {embedded ? null : (
             <button
               type="button"
               className="server-ghost-btn server-settings-cancel"
@@ -404,6 +402,7 @@ export default function ServerSettingsModal({ server, onClose, onServerUpdated, 
             >
               {t("Cancel")}
             </button>
+            )}
             <button
               type="submit"
               className="server-primary-btn server-settings-save"
@@ -413,8 +412,9 @@ export default function ServerSettingsModal({ server, onClose, onServerUpdated, 
             </button>
           </div>
         </motion.form>
-      </motion.div>
+  );
 
+  const crop = (
       <AnimatePresence>
         {cropSrc ? (
           <ImageCropModal
@@ -437,6 +437,29 @@ export default function ServerSettingsModal({ server, onClose, onServerUpdated, 
           />
         ) : null}
       </AnimatePresence>
+  );
+
+  if (embedded) {
+    return (
+      <>
+        {form}
+        {crop}
+      </>
+    );
+  }
+
+  return createPortal(
+    <>
+      <motion.div
+        className="server-modal-overlay"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        onClick={() => !busy && !uploading && !cropSrc && !stacked && onClose?.()}
+      >
+        {form}
+      </motion.div>
+      {crop}
     </>,
     document.body
   );

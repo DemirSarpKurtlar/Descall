@@ -1,14 +1,21 @@
 /* Hub root (03) + iPad side list + server search. */
 import { useEffect, useMemo, useState } from "react";
-import { Act, Av, Field, Group, Nav, Row, Scroll, Sec, Sq, XBtn, Foot } from "./kit";
+import { Av, Field, Group, I, Nav, Row, Scroll, Sec, Sq, XBtn, Foot } from "./kit";
 import { PageFrame, useHub } from "./hubCore";
 import { serverHasPermission, serverIsOwner } from "../../../lib/serverPermissions";
-import { channelIcon, channelLabel, countServerChannels, inviteActive, memberName, presenceOf, rulesList } from "./hubData";
-import { getServerMute } from "./serverMute";
+import { channelIcon, channelLabel, countServerChannels, inviteActive, memberName, presenceOf } from "./hubData";
+import { getServerMute, subscribeServerMutes } from "./serverMute";
 import { useT } from "../../../context/LocaleContext";
 import { isTextLikeChannel } from "../../../lib/channelPermissions";
+import { openServerRulesFor, rulesLockedFor, serverRules } from "../../../lib/rulesScreening";
 import { hasPendingOpen, requestOpenPanel } from "../../../lib/serverExpressionsPanel";
+import { useToast } from "../../../context/ToastContext";
+import { settingsGroupsFor } from "../../../lib/serverSettingsNav.js";
+import { SERVER_MUTE_OPTIONS, serverMenuCaps, unreadChannelsOf } from "../../../lib/serverContextMenu";
+import { openCreateServerEvent } from "../../../lib/serverEventsEntry.js";
+import { copyServerId, editServerNickname, markServersRead, muteServer, unmuteServer } from "../serverMenuActions";
 import { channelDisplayName, channelMatches, serverDisplayName } from "../../../lib/serverL10n.js";
+import "../../../styles/server-menu-v2.css";
 
 export function usePerms(server) {
   return useMemo(() => {
@@ -59,33 +66,24 @@ export function HubHero({ size = 76 }) {
   );
 }
 
-/** Routes opened from a hub row. */
+/** Routes opened from a hub row (older ids kept for links into the hub). */
 export const HUB_TARGETS = {
   ov: { id: "ov" }, ch: { id: "ch" }, cm: { id: "cm" }, ru: { id: "ru" }, mb: { id: "mb" }, rl: { id: "rl" }, iv: { id: "iv" },
-  bn: { id: "mod", tab: "bans" }, au: { id: "mod", tab: "audit" }, nt: { id: "nt" }, fd: { id: "fd" }, tr: { id: "tr" },
+  bn: { id: "mod", tab: "bans" }, au: { id: "mod", tab: "audit" }, nt: { id: "nt" }, fd: { id: "fd" }, tr: { id: "tr" }, pub: { id: "pub" },
 };
 
-export function HubRows({ sel, compact, firstSec = true }) {
+/** Hub route of a Server Settings page (lib/serverSettingsNav.js `hub`). */
+export function hubRouteOf(page) {
+  const h = page?.hub;
+  if (!h || h.action) return null;
+  return h.tab ? { id: h.route, tab: h.tab } : { id: h.route };
+}
+
+/** Opens the server emoji panel beside the chat (it lives there, not in the hub). */
+function useOpenExpressions() {
   const hub = useHub();
-  const { server, s, f, data, deps, tablet } = hub;
-  const p = usePerms(server);
-  const open = (k) => {
-    const r = HUB_TARGETS[k];
-    if (!r) return;
-    if (tablet) hub.reset(r);
-    else hub.push(r);
-  };
-  const S = (k) => sel === k;
-  const rules = rulesList(server?.rulesText).length;
-  const roleCount = Array.isArray(data.roles) ? data.roles.length : null;
-  const activeInvites = Array.isArray(data.invites) ? data.invites.filter((i) => inviteActive(i)).length : null;
-  const bans = Array.isArray(data.bans) ? data.bans.length : null;
-  const folder = (deps.serverFolders || []).find((x) => String(x.id) === String(server?.folderId));
-  const level = server?.notificationLevel || "all";
-  const muted = getServerMute(server?.id);
-  const t = useT();
-  // Sunucu ifadeleri (server emoji draft C): the panel lives beside the chat; this row opens it.
-  const openExpressions = () => {
+  const { server, deps } = hub;
+  return () => {
     const sid = server?.id;
     hub.close?.();
     if (!sid) return;
@@ -98,47 +96,74 @@ export function HubRows({ sel, compact, firstSec = true }) {
       if (first) deps.onSelectChannel?.(first);
     }, 60);
   };
+}
 
-  const serverRows = [
-    p.guild && <Row key="ov" ico="gear" c="gray" t={s.rOverview} sub={compact ? null : s.rOverviewSub} chev sel={S("ov")} onClick={() => open("ov")} />,
-    p.channels && <Row key="ch" ico="hash" c="brand" t={s.rChannels} val={String(countServerChannels(server))} chev sel={S("ch")} onClick={() => open("ch")} />,
-    p.guild && <Row key="cm" ico="globe" c="green" t={s.rCommunity} val={server?.isPublic ? s.on : s.off} chev sel={S("cm")} onClick={() => open("cm")} />,
-    p.guild && <Row key="ru" ico="book" c="teal" t={s.rRules} val={rules ? f("rRulesVal", { n: rules }) : s.none} chev sel={S("ru")} onClick={() => open("ru")} />,
-    <Row key="ex" ico="smile" c="yellow" t={t("sxp.hubRow")} sub={compact ? null : t("sxp.hubRowSub")} chev onClick={openExpressions} />,
-  ].filter(Boolean);
-  const memberRows = [
-    <Row key="mb" ico="users" c="orange" t={s.rMembers} val={String(server?.memberCount || data.members?.length || 1)} chev sel={S("mb")} onClick={() => open("mb")} />,
-    p.roles && <Row key="rl" ico="shield" c="yellow" t={s.rRoles} val={roleCount == null ? null : String(roleCount)} chev sel={S("rl")} onClick={() => open("rl")} />,
-    p.invites && <Row key="iv" ico="link" c="blue" t={s.rInvites} val={activeInvites == null ? null : f("rInvitesVal", { n: activeInvites })} chev sel={S("iv")} onClick={() => open("iv")} />,
-  ].filter(Boolean);
-  const modRows = [
-    p.bans && <Row key="bn" ico="ban" c="red" t={s.rBans} val={bans == null ? null : String(bans)} chev sel={S("bn")} onClick={() => open("bn")} />,
-    p.audit && <Row key="au" ico="list" c="indigo" t={s.rAudit} chev sel={S("au")} onClick={() => open("au")} />,
-  ].filter(Boolean);
-  const order = [
-    serverRows.length ? [s.secServer, serverRows] : null,
-    [s.secMembers, memberRows],
-    modRows.length ? [s.secModeration, modRows] : null,
-    [s.secForYou, [
-      <Row key="nt" ico={muted ? "belloff" : "bell"} c="pink" t={s.rNotif} val={levelLabel(level, s)} chev sel={S("nt")} onClick={() => open("nt")} />,
-      <Row key="fd" ico="folder" c="mint" t={s.rFolder} val={folder?.name || s.noFolder} chev sel={S("fd")} onClick={() => open("fd")} />,
-    ]],
-  ].filter(Boolean);
+/**
+ * Server Settings list (server menu v2, draft A): the grouped pages of
+ * lib/serverSettingsNav.js for this member, the same list as the desktop left menu.
+ * iPhone = the "Ayarlar" page of the server sheet; iPad = the left column.
+ */
+export function HubRows({ sel, compact, firstSec = true }) {
+  const hub = useHub();
+  const { server, s, f, data, tablet } = hub;
+  const t = useT();
+  const openExpressions = useOpenExpressions();
+  const groups = useMemo(() => settingsGroupsFor(server, "hub"), [server]);
+  const rules = serverRules(server).length;
+  const roleCount = Array.isArray(data.roles) ? data.roles.length : null;
+  const activeInvites = Array.isArray(data.invites) ? data.invites.filter((i) => inviteActive(i)).length : null;
+  const bans = Array.isArray(data.bans) ? data.bans.length : null;
+  const valOf = (id) => {
+    if (id === "ch") return String(countServerChannels(server));
+    if (id === "cm") return server?.communityEnabled ? s.on : s.off;
+    if (id === "dc") return server?.isPublic ? s.on : s.off;
+    if (id === "ru") return rules ? f("rRulesVal", { n: rules }) : s.none;
+    if (id === "va") return server?.vanitySlug ? `/s/${server.vanitySlug}` : null;
+    if (id === "mb") return String(server?.memberCount || data.members?.length || 1);
+    if (id === "rl") return roleCount == null ? null : String(roleCount);
+    if (id === "iv") return activeInvites == null ? null : f("rInvitesVal", { n: activeInvites });
+    if (id === "bn") return bans == null ? null : String(bans);
+    return null;
+  };
+  const open = (page) => {
+    if (page.hub?.action === "expressions") return openExpressions();
+    if (page.hub?.action === "delete") return hub.deps.onDelete?.();
+    const r = hubRouteOf(page);
+    if (!r) return;
+    if (tablet) hub.reset(r);
+    else hub.push(r);
+  };
   return (
     <>
-      {order.map(([title, rows], i) => (
-        <div key={title}>
-          <Sec first={firstSec && i === 0}>{title}</Sec>
-          <Group>{rows}</Group>
+      {groups.map((g, i) => (
+        <div key={g.id} data-smv2-group={g.id}>
+          <Sec first={firstSec && i === 0}>{g.label ? t(g.label) : ""}</Sec>
+          <Group>
+            {g.pages.map((p) => (p.group === "danger" ? (
+              <Row key={p.id} t={t(p.label)} red={p.danger} blue={!p.danger} sel={sel === p.id} onClick={() => open(p)} />
+            ) : (
+              <Row key={p.id} ico={p.hubIcon} c={p.c || "gray"} t={t(p.label)} val={compact ? null : valOf(p.id)} chev sel={sel === p.id} onClick={() => open(p)} />
+            )))}
+          </Group>
         </div>
       ))}
-      <Sec>{""}</Sec>
-      <Group>
-        {p.owner ? <Row t={s.transfer} blue sel={S("tr")} onClick={() => open("tr")} /> : null}
-        <Row t={s.leave} red onClick={() => deps.onLeave?.()} />
-        {p.owner ? <Row t={s.del} red sel={S("del")} onClick={() => deps.onDelete?.()} /> : null}
-      </Group>
     </>
+  );
+}
+
+/** Small identity row on top of the settings list: mark, name, "1.327 üye · Sahip". */
+function SettingsHead() {
+  const { server } = useHub();
+  const t = useT();
+  const members = t("smv2.membersMeta", { n: server?.memberCount || 1 });
+  return (
+    <div className="smv2-sthead">
+      <Sq server={server} s={44} />
+      <div>
+        <b>{serverDisplayName(server)}</b>
+        <span>{serverIsOwner(server) ? t("smv2.settingsMeta", { members }) : members}</span>
+      </div>
+    </div>
   );
 }
 
@@ -147,28 +172,123 @@ export function HubSide({ sel }) {
   return (
     <>
       <Nav style={{ height: 18 }} />
-      <Scroll><HubHero size={60} /><HubRows sel={sel} compact /></Scroll>
+      <Scroll><SettingsHead /><HubRows sel={sel} compact /></Scroll>
     </>
   );
 }
 
-/** iPhone hub root (03). */
+/** iPhone "Sunucu Ayarları" page (pushed from the server sheet's Ayarlar button). */
+export function SettingsListPage({ route }) {
+  const t = useT();
+  return (
+    <PageFrame route={route} title={t("smv2.title")}>
+      <SettingsHead />
+      <HubRows firstSec={false} />
+    </PageFrame>
+  );
+}
+
+/** Live mute state of one server (same as pagesGeneral useServerMute; kept here to avoid an import cycle). */
+function useMuteOf(serverId) {
+  const [, tick] = useState(0);
+  useEffect(() => subscribeServerMutes(() => tick((n) => n + 1)), []);
+  return getServerMute(serverId);
+}
+
+/** Plain row icon of the server sheet (draft A: no colour tile, like Discord mobile). */
+const Gi = ({ n }) => <span className="smv2-gi" aria-hidden="true"><I n={n} s={20} w={2} /></span>;
+
+/**
+ * iPhone server sheet (server menu v2, draft A): hero, round Davet et / Bildirimler /
+ * Ayarlar / Ara, then the short list. Items and gates are the header menu's
+ * (lib/serverContextMenu.js buildServerMenu / serverMenuCaps, platform "hub").
+ */
 export function RootPage() {
   const hub = useHub();
-  const { s, server } = hub;
-  const p = usePerms(server);
+  const { s, server, deps, data } = hub;
+  const t = useT();
+  const { toast } = useToast();
+  const caps = serverMenuCaps(server, { platform: "hub" });
+  const mute = useMuteOf(server?.id);
+  const ctx = { t, toast, me: deps.me, onServerUpdated: deps.onServerUpdated };
+  const online = onlineCountOf(data.members, deps.onlineUsers, deps.me);
+  const members = server?.memberCount || data.members?.length || 1;
+  const unread = unreadChannelsOf(server, deps.channelUnread).length;
+  const folder = (deps.serverFolders || []).find((x) => String(x.id) === String(deps.folderIdOf?.(server?.id) ?? server?.folderId));
+  const nick = String(server?.nickname || "").trim();
+  useEffect(() => { hub.load("members"); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const muteRow = mute ? (
+    <Row lead={<Gi n="bell" />} t={t("srvmenu.unmute")} val={t("smv2.muteValue")} onClick={() => unmuteServer(server, ctx)} />
+  ) : (
+    <Row lead={<Gi n="belloff" />} t={t("srvmenu.mute")} chev onClick={() => hub.push({
+      id: "pick", title: t("srvmenu.mute"), value: null,
+      options: SERVER_MUTE_OPTIONS.map((o) => ({ id: o.id, t: t(o.label) })),
+      onPick: (id) => muteServer(server, id, ctx).then(() => true),
+    })} />
+  );
+
   return (
     <>
       <Nav right={<XBtn onClick={hub.close} label={s.close} />} />
       <Scroll>
-        <HubHero />
-        <div className="svh-pillrow" style={{ margin: "14px 0 2px" }}>
-          <Act i="user" label={s.qInvite} onClick={() => hub.push({ id: "iv" })} disabled={!p.invites} />
-          <Act i="bell" label={s.qNotif} onClick={() => hub.push({ id: "nt" })} />
-          <Act i="plus" label={s.qAddChannel} onClick={() => hub.push({ id: "chCreate", ...(hub.phone ? { cancel: true } : null) })} disabled={!p.channels} />
-          <Act i="search" label={s.qSearch} onClick={() => hub.push({ id: "search" })} />
+        <div className="smv2-hero" data-testid="smv2-sheet">
+          <Sq server={server} s={64} />
+          <div className="smv2-hero-copy">
+            <div className="n">{serverDisplayName(server)}</div>
+            <div className="m">
+              {online == null ? null : <><i className="smv2-dot is-on" />{t("smv2.online", { n: online })}</>}
+              <i className="smv2-dot" />{t("smv2.membersMeta", { n: members })}
+            </div>
+          </div>
         </div>
-        <HubRows firstSec={false} />
+        {serverIsOwner(server) ? <div className="smv2-chips"><span className="smv2-chip"><I n="crown" s={13} w={2} />{t("smv2.owner")}</span></div> : null}
+        <div className="smv2-acts">
+          <button type="button" className="smv2-act is-brand svh-tap" disabled={!caps.invite} onClick={() => hub.push({ id: "iv" })}>
+            <span><I n="user" s={22} /></span>{t("smv2.qInvite")}
+          </button>
+          <button type="button" className="smv2-act svh-tap" onClick={() => hub.push({ id: "nt" })}>
+            <span><I n={mute ? "belloff" : "bell"} s={22} /></span>{t("smv2.qNotif")}
+          </button>
+          {caps.settings ? (
+            <button type="button" className="smv2-act svh-tap" data-testid="smv2-sheet-settings" onClick={() => hub.push({ id: "st" })}>
+              <span><I n="gear" s={22} /></span>{t("smv2.qSettings")}
+            </button>
+          ) : null}
+          <button type="button" className="smv2-act svh-tap" onClick={() => hub.push({ id: "search" })}>
+            <span><I n="search" s={22} /></span>{t("smv2.qSearch")}
+          </button>
+        </div>
+        <div className="smv2-root-list">
+        <Group>
+          <Row lead={<Gi n="read" />} t={t("srvmenu.markRead")} disabled={!unread} onClick={() => markServersRead([server], deps.channelUnread, ctx)} />
+        </Group>
+        {caps.manageChannels || caps.createEvent || caps.rules ? (
+          <Group>
+            {caps.manageChannels ? <Row lead={<Gi n="hash" />} t={t("srvmenu.createChannel")} onClick={() => hub.push({ id: "chCreate", defaultType: "text" })} /> : null}
+            {caps.manageChannels ? <Row lead={<Gi n="folder" />} t={t("srvmenu.createCategory")} onClick={() => hub.push({ id: "catCreate" })} /> : null}
+            {caps.createEvent ? <Row lead={<Gi n="cal" />} t={t("smv2.createEvent")} onClick={() => { hub.close(); openCreateServerEvent(server.id); }} /> : null}
+            {/* Rules screening: managers edit them (Ayarlar › Kurallar), everyone else reads them. */}
+            {caps.rules ? (
+              <Row lead={<Gi n="book" />} t={t("rsc.menu")} val={String(serverRules(server).length)} chev
+                onClick={() => {
+                  if (serverHasPermission(server, "MANAGE_GUILD") && !rulesLockedFor(server)) { hub.push({ id: "ru" }); return; }
+                  hub.close?.();
+                  openServerRulesFor(server);
+                }} />
+            ) : null}
+          </Group>
+        ) : null}
+        <Group>
+          {caps.nickname ? <Row lead={<Gi n="pen" />} t={t("srvmenu.profile")} sub={nick ? t("smv2.nickSub", { name: nick }) : null} onClick={() => editServerNickname(server, ctx)} /> : null}
+          <Row lead={<Gi n="folder" />} t={t("srvmenu.moveToFolder")} val={folder?.name || s.noFolder} chev onClick={() => hub.push({ id: "fd" })} />
+          {muteRow}
+        </Group>
+        <Group>
+          <Row lead={<Gi n="copy" />} t={t("srvmenu.copyId")} onClick={() => copyServerId(server, ctx)} />
+          <Row lead={<Gi n="out" />} t={t("srvmenu.leave")} red onClick={() => deps.onLeave?.()} />
+        </Group>
+        </div>
       </Scroll>
     </>
   );

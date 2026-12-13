@@ -130,7 +130,12 @@ assert.ok(chatPanel.includes('data-testid="sxp-open"') && chatPanel.includes("<S
 assert.ok(chatPanel.includes("window.addEventListener(OPEN_PANEL_EVENT"), "Server Settings opens the panel through the window event");
 assert.equal(OPEN_PANEL_EVENT, "descall:open-server-expressions");
 const hub = read("../components/servers/hub/pagesHub.jsx");
-assert.ok(hub.includes('key="ex"') && hub.includes("requestOpenPanel(sid)"), "Server Settings row");
+// Server menu v2: the row comes from the settings nav model (page "ex", action "expressions").
+const nav = read("./serverSettingsNav.js");
+assert.ok(/id: "ex"[\s\S]{0,400}action: "expressions"/.test(nav), "Server Settings page ex opens the panel");
+assert.ok(hub.includes("useOpenExpressions") && hub.includes("requestOpenPanel(sid)"), "Server Settings row");
+const sidebar = read("../components/servers/ServersSidebar.jsx");
+assert.ok(sidebar.includes("requestOpenPanel(sid)") && sidebar.includes("hasPendingOpen(sid)"), "desktop Server Settings opens the panel too");
 // Phone (Dec 2026 audit): the row is tapped from the channel list where no chat is mounted;
 // the request waits, the hub opens the first text channel and the chat takes it.
 assert.ok(hub.includes("hasPendingOpen(sid)") && hub.includes("isTextLikeChannel(c)"), "hub falls back to the first text channel");

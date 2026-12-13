@@ -470,4 +470,12 @@ export const API_RU = {
   "The file is no longer stored.": "Файл больше не хранится.",
   "This item was already decided.": "По этому элементу уже принято решение.",
   "Desktop session handle was not resolved.": "Не удалось подтвердить сеанс настольного приложения.",
+  "This message cannot be translated.": "Это сообщение нельзя перевести.",
+  "Too many translations. Wait a moment and try again.": "Слишком много переводов. Подождите немного и попробуйте снова.",
+  "Translation is turned off right now.": "Перевод сейчас выключен.",
+  "Translation is paused for today.": "Перевод приостановлен до завтра.",
+  "Could not translate this message.": "Не удалось перевести это сообщение.",
+  "You must accept the server rules first.": "Сначала примите правила сервера.",
+  "The server rules changed. Read them again.": "Правила сервера изменились. Прочитайте их ещё раз.",
+  "Interest servers are not available yet.": "Подборка серверов по интересам пока недоступна.",
 };
