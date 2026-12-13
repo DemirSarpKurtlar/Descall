@@ -17,7 +17,11 @@
   box-sizing: border-box;
   white-space: nowrap;
   line-height: 1;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--a) 24%, transparent), color-mix(in srgb, var(--b) 16%, transparent));
+  /* The amber wash sits on a neutral dark base, so the capsule reads on red / pink / orange
+     themes and scene images too (it used to be the theme colour seen through 24 % amber). */
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--a) 24%, transparent), color-mix(in srgb, var(--b) 16%, transparent)),
+    rgba(8, 10, 18, 0.38);
   border: 1px solid color-mix(in srgb, var(--a) 42%, transparent);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
   color: var(--text-0, #fff);
@@ -90,7 +94,9 @@ html:is([data-theme="light"], .theme-light) .dmsx-cap-rx { color: #3d5ee0; }
 
 /* Light themes: a little more tint so the pale capsule still reads on white. */
 html:is([data-theme="light"], .theme-light) .dmsx-cap:not(.is-broken) {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--a) 34%, transparent), color-mix(in srgb, var(--b) 22%, transparent));
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--a) 34%, transparent), color-mix(in srgb, var(--b) 22%, transparent)),
+    rgba(255, 255, 255, 0.82);
   border-color: color-mix(in srgb, var(--b) 45%, transparent);
   box-shadow: none;
 }

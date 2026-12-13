@@ -26,6 +26,9 @@ html.glass-ui {
   --g-t4: rgba(235,238,255,0.28);
   --g-ok: #30D158; --g-idle: #FF9F0A; --g-dnd: #FF453A; --g-off: #8E8E93; --g-red: #FF453A; --g-gold: #FFC94D;
   --g-on-brand: #fff;
+  /* Solid brand under text (buttons, badges, own bubble): white >= 4.5:1. Per theme in
+     the generated palette (scripts/generate-glass-themes.mjs brandFill). */
+  --g-brand-fill: #4B68D1; --g-brand-fill-ink: #FFFFFF;
   --g-edge-rgb: 13,14,19;      /* scroll-edge fade (= --g-deep) */
   --g-ring: #15161d;           /* status-dot ring */
 

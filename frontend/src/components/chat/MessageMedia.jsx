@@ -175,6 +175,7 @@ export function MessageMediaVideo({
   className = "",
   videoClassName = "",
   onError,
+  children,
   ...videoProps
 }) {
   const videoRef = useRef(null);
@@ -220,6 +221,7 @@ export function MessageMediaVideo({
           }}
         />
       )}
+      {children}
     </span>
   );
 }

@@ -1,0 +1,192 @@
+/* Frameless media (Dec 2026, owner rule): photos, GIFs, videos, voice notes, poke cards and
+   stickers never sit inside a bubble frame; only text keeps the bubble. MessageList marks those
+   rows `.is-frameless` (+ `.has-video`, `.has-voice`, `.has-poke`, `.has-sticker`, `.has-media`).
+   A photo / video with a caption = the media frameless, then `.message-caption`: a normal text
+   bubble under it (default paint in default-bubble-glass.css, a catalog bubble skin rides on it
+   as `.cosmetic-chat-bubble`). Seen ticks: a pill on the photo / video (`.message-media-meta`),
+   inside the caption bubble, or a row under a voice note / poke card / sticker, right-aligned to
+   its edge. Every layout: classic, desktop glass, iPhone glass, catalog bubbles (`!important` +
+   repeated classes beat the bubble paints, also the cosmetic ::before / ::after decorations). */
+
+:is(html, html.glass-ui .app-root.g-shell, html.glass-desktop .app-root) .message-bubble.is-frameless.is-frameless.is-frameless.is-frameless.is-frameless {
+  min-width: 0;
+  padding: 0 !important;
+  gap: 4px;
+  align-items: flex-start;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.message-bubble.is-frameless.is-frameless::before,
+.message-bubble.is-frameless.is-frameless::after { display: none !important; }
+
+/* A video row gets the photo row's definite width (its frame is measured from it; a fit-content
+   row would give the reserved box a width of 0). */
+.message-bubble.is-frameless.has-video {
+  width: min(480px, 70%);
+  max-width: calc(100% - 8px);
+}
+.message-bubble.is-frameless.has-video:not(.own) { max-width: calc(100% - 68px); }
+
+/* Photo / GIF / video: the bubble keeps its definite width (so the reserved box can be measured
+   before the file arrives), the frame inside shrinks to the picture's own shape, so a portrait
+   photo is no longer letterboxed between dark side bars. */
+.message-bubble.is-frameless .message-media.is-visual,
+.message-bubble.is-frameless.has-video .message-media {
+  margin-top: 0;
+  overflow: visible;
+  background: transparent;
+  border-radius: var(--r-lg, 16px);
+}
+.message-bubble.is-frameless .message-media-trigger {
+  display: flex;
+  justify-content: flex-start;
+  overflow: visible;
+}
+.message-bubble.is-frameless .message-media .chat-media.is-boxed {
+  width: min(100%, calc(var(--media-max-h) * var(--media-ar, 1.3333)));
+  border-radius: var(--r-lg, 16px);
+}
+.message-bubble.is-frameless.has-video .message-video { border-radius: inherit; }
+
+/* Ticks on a photo / video without a caption: a small dark pill on the media. Photos: bottom
+   right; videos: top right, clear of the player controls. */
+.message-media-meta {
+  position: absolute;
+  z-index: 3;
+  right: 8px;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 20px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  line-height: 1;
+  pointer-events: none;
+}
+.chat-media-video > .message-media-meta { top: 8px; bottom: auto; }
+:is(html, html.glass-ui .app-root.g-shell, html.glass-desktop) .message-bubble .message-media-meta .message-status {
+  color: #fff !important;
+  font-size: var(--fs-11);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+/* Voice note / poke card / sticker: the tick row sits under the content, at its right edge
+   (the bubble is as wide as its content). Never the absolute corner footer of a text bubble. */
+:is(html, html.glass-ui .app-root.g-shell, html.glass-desktop) .message-bubble.is-frameless.is-frameless > .message-footer {
+  position: static !important;
+  align-self: stretch;
+  justify-content: flex-end;
+  margin: 0;
+  padding: 0 4px 0 0;
+  line-height: 1;
+}
+:is(html, html.glass-ui .app-root.g-shell, html.glass-desktop) .message-bubble.is-frameless.is-frameless > .message-footer .message-status {
+  color: var(--g-t3, var(--text-muted)) !important;
+}
+
+/* Caption bubble under a frameless photo / video: a normal text bubble (fit to its text). */
+.message-caption {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 10px 14px;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  min-width: 0;
+}
+.message-bubble.own > .message-caption { background: var(--primary-soft, rgba(88, 122, 245, 0.15)); }
+html.glass-desktop .message-bubble > .message-caption {
+  padding: 9px 14px;
+  border-radius: var(--r-lg);
+  border-top-left-radius: var(--r-sm);
+}
+html.glass-ui .app-root.g-shell .message-bubble > .message-caption {
+  padding: 8px 12px;
+  border-radius: var(--r-lg);
+}
+:is(html, html.glass-ui .app-root.g-shell, html.glass-desktop) .message-bubble > .message-caption > .message-footer {
+  position: static !important;
+  align-self: flex-end;
+  margin: 0;
+  line-height: 1;
+}
+
+/* Voice note pill: the theme's own colours (it used to borrow the fixed navy of the bubble it
+   sat in). Incoming = the theme base tinted with the brand, own = the own-bubble paint
+   (--dbub-own: brand deepened; s2 themes set their own), white ink on own. */
+:is(html.glass-desktop, html.glass-ui .app-root.g-shell) .message-bubble.is-frameless .voice-message-bubble {
+  padding: 8px 12px 8px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, rgb(var(--g-brand-rgb, 88, 122, 245)) 14%, var(--g-base-1, #1c1d26));
+  border: 0.5px solid rgba(var(--g-brand-rgb, 88, 122, 245), 0.28);
+  box-shadow: var(--dbub-sheen, none), var(--dbub-lift, none);
+  color: var(--g-t1, #fff);
+}
+:is(html.glass-desktop, html.glass-ui .app-root.g-shell) .message-bubble.is-frameless .voice-message-bubble.own {
+  background: var(--dbub-own, rgb(var(--g-brand-rgb, 88, 122, 245)));
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: var(--dbub-own-sheen, none), var(--dbub-lift, none);
+  color: #fff;
+}
+:is(html.glass-desktop, html.glass-ui .app-root.g-shell) .message-bubble.is-frameless .voice-message-bubble .voice-play-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgb(var(--g-brand-rgb, 88, 122, 245));
+  color: var(--g-on-brand, #fff);
+}
+:is(html.glass-desktop, html.glass-ui .app-root.g-shell) .message-bubble.is-frameless .voice-message-bubble.own .voice-play-btn {
+  background: #fff;
+  color: rgb(var(--g-brand-rgb, 88, 122, 245));
+}
+:is(html.glass-desktop, html.glass-ui .app-root.g-shell) .message-bubble.is-frameless .voice-message-bubble .voice-bar {
+  background: color-mix(in srgb, var(--g-t1, #fff) 30%, transparent);
+}
+:is(html.glass-desktop, html.glass-ui .app-root.g-shell) .message-bubble.is-frameless .voice-message-bubble .voice-bar.played {
+  background: var(--g-brand-hi, rgb(var(--g-brand-rgb, 88, 122, 245)));
+}
+:is(html.glass-desktop, html.glass-ui .app-root.g-shell) .message-bubble.is-frameless .voice-message-bubble.own .voice-bar {
+  background: rgba(255, 255, 255, 0.38);
+}
+:is(html.glass-desktop, html.glass-ui .app-root.g-shell) .message-bubble.is-frameless .voice-message-bubble.own .voice-bar.played {
+  background: #fff;
+}
+:is(html.glass-desktop, html.glass-ui .app-root.g-shell) .message-bubble.is-frameless .voice-message-bubble :is(.voice-duration, .voice-speed) {
+  color: var(--g-t2, rgba(255, 255, 255, 0.72));
+}
+:is(html.glass-desktop, html.glass-ui .app-root.g-shell) .message-bubble.is-frameless .voice-message-bubble.own :is(.voice-duration, .voice-speed) {
+  color: rgba(255, 255, 255, 0.9);
+}
+:is(html.glass-desktop, html.glass-ui .app-root.g-shell) .message-bubble.is-frameless .voice-message-bubble:not(.own) .voice-speed {
+  background: color-mix(in srgb, var(--g-t1, #fff) 10%, transparent);
+}
+/* Reduce Transparency / gd-lite: flat fills, no sheen. */
+html:is(.a11y-solid, .gd-lite):is(.glass-desktop, .glass-ui) body .message-bubble.is-frameless .voice-message-bubble {
+  background: color-mix(in srgb, rgb(var(--g-brand-rgb, 88, 122, 245)) 14%, var(--g-solid, var(--g-base-1, #1c1d26)));
+  box-shadow: none;
+}
+html:is(.a11y-solid, .gd-lite):is(.glass-desktop, .glass-ui) body .message-bubble.is-frameless .voice-message-bubble.own {
+  background: var(--dbub-own-solid, rgb(var(--g-brand-rgb, 88, 122, 245)));
+}
+@media (prefers-reduced-transparency: reduce) {
+  html:is(.glass-desktop, .glass-ui) body .message-bubble.is-frameless .voice-message-bubble { box-shadow: none; }
+  html:is(.glass-desktop, .glass-ui) body .message-bubble.is-frameless .voice-message-bubble.own {
+    background: var(--dbub-own-solid, rgb(var(--g-brand-rgb, 88, 122, 245)));
+  }
+}
+
+/* The poke card's own cap is a plain length here: a percentage max-width is ignored while the
+   row measures its width, so the row grew to the card's one-line width and the ticks floated
+   right of the card. */
+.message-bubble.is-frameless.has-poke .dms-pokecard { max-width: min(300px, 78vw); }

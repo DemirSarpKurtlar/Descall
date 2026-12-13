@@ -1,0 +1,154 @@
+{
+ "ametist": {
+  "peak": 0.15,
+  "dim": 0.42
+ },
+ "ay-isigi-korfezi": {
+  "peak": 0.125,
+  "dim": 0.38
+ },
+ "bakir-atolye": {
+  "peak": 0.054,
+  "dim": 0.08
+ },
+ "bal-isigi": {
+  "peak": 0.162,
+  "dim": 0.44
+ },
+ "bordo-kadife": {
+  "peak": 0.062,
+  "dim": 0.14
+ },
+ "buzul-magarasi": {
+  "peak": 0.118,
+  "dim": 0.36
+ },
+ "col-safagi": {
+  "peak": 0.358,
+  "dim": 0.62
+ },
+ "derin-mercan": {
+  "peak": 0.086,
+  "dim": 0.26
+ },
+ "ege-mavisi": {
+  "peak": 0.252,
+  "dim": 0.54
+ },
+ "elektrik-mavisi": {
+  "peak": 0.087,
+  "dim": 0.26
+ },
+ "espresso": {
+  "peak": 0.077,
+  "dim": 0.22
+ },
+ "firtina-mavisi": {
+  "peak": 0.076,
+  "dim": 0.22
+ },
+ "gece-bahcesi": {
+  "peak": 0.043,
+  "dim": 0
+ },
+ "gece-gulu": {
+  "peak": 0.14,
+  "dim": 0.4
+ },
+ "grafit-cam": {
+  "peak": 0.017,
+  "dim": 0
+ },
+ "gun-batimi-okyanusu": {
+  "peak": 0.35,
+  "dim": 0.6
+ },
+ "kar-gecesi": {
+  "peak": 0.211,
+  "dim": 0.5
+ },
+ "karbon": {
+  "peak": 0.011,
+  "dim": 0
+ },
+ "kehribar-gece": {
+  "peak": 0.039,
+  "dim": 0
+ },
+ "kutup-gecesi": {
+  "peak": 0.552,
+  "dim": 0.68
+ },
+ "lavanta-tarlasi": {
+  "peak": 0.103,
+  "dim": 0.32
+ },
+ "mavi-saat": {
+  "peak": 0.093,
+  "dim": 0.28
+ },
+ "mor-nebula": {
+  "peak": 0.086,
+  "dim": 0.26
+ },
+ "neon-gece": {
+  "peak": 0.066,
+  "dim": 0.16
+ },
+ "okyanus-dibi": {
+  "peak": 0.088,
+  "dim": 0.26
+ },
+ "prizma-sisi": {
+  "peak": 0.057,
+  "dim": 0.1
+ },
+ "safir": {
+  "peak": 0.154,
+  "dim": 0.42
+ },
+ "samanyolu": {
+  "peak": 0.103,
+  "dim": 0.32
+ },
+ "sedef": {
+  "peak": 0.158,
+  "dim": 0.44
+ },
+ "seftali-bulutu": {
+  "peak": 0.179,
+  "dim": 0.46
+ },
+ "siber-izgara": {
+  "peak": 0.09,
+  "dim": 0.28
+ },
+ "sis-ormani": {
+  "peak": 0.043,
+  "dim": 0
+ },
+ "tayga": {
+  "peak": 0.114,
+  "dim": 0.34
+ },
+ "topaz": {
+  "peak": 0.21,
+  "dim": 0.5
+ },
+ "volkan": {
+  "peak": 0.07,
+  "dim": 0.18
+ },
+ "yakut": {
+  "peak": 0.169,
+  "dim": 0.46
+ },
+ "yesim": {
+  "peak": 0.08,
+  "dim": 0.24
+ },
+ "zumrut": {
+  "peak": 0.319,
+  "dim": 0.58
+ }
+}

@@ -10,11 +10,13 @@
   --dn-fs-10h: 0.65625rem;
   --dn-fs-12h: 0.78125rem;
   --dn-fs-11h: 0.71875rem;
-  /* Draft tokens, dark. Brand follows the theme. */
-  --dn-t1: rgba(255, 255, 255, 0.96);
-  --dn-t2: rgba(236, 239, 255, 0.80);
-  --dn-t3: rgba(236, 239, 255, 0.62);
-  --dn-t4: rgba(236, 239, 255, 0.34);
+  /* Ink follows the theme (Dec 2026, owner: "every text must be visible on every theme"):
+     the glass desktop ink tokens (--gd-t1..t3, per theme, light themes dark) instead of the
+     draft's fixed white, which measured 2.3:1 on bright shop themes. Icons use t3 (>= 3:1). */
+  --dn-t1: var(--gd-t1, rgba(255, 255, 255, 0.96));
+  --dn-t2: var(--gd-t2, rgba(236, 239, 255, 0.80));
+  --dn-t3: var(--gd-t3, rgba(236, 239, 255, 0.66));
+  --dn-t4: var(--gd-t3, rgba(236, 239, 255, 0.66));
   --dn-hair: rgba(255, 255, 255, 0.13);
   --dn-field: rgba(0, 0, 0, 0.24);
   --dn-chip: rgba(255, 255, 255, 0.08);
@@ -22,7 +24,8 @@
   --dn-row-active: rgba(255, 255, 255, 0.10);
   --dn-brand-rgb: var(--g-brand-rgb, 88, 122, 246);
   --dn-brand-hi: var(--g-brand-hi, #A9BBFF);
-  --dn-danger: #F2545B;
+  /* Count badges carry white text: #D7373F is 4.7:1 (the draft's #F2545B was 3.4:1). */
+  --dn-danger: var(--gd-badge-fill, #D7373F);
   --dn-online: #3BD671;
   --dn-idle: #F5B841;
   --dn-dnd: #F2545B;
@@ -30,7 +33,7 @@
   --dn-ring: #1D1F2C;
   --dn-coin-t: #FFD27A;
   --dn-ok-t: #7EE8A6;
-  --dn-draft: #FF9C8A;
+  --dn-draft: #FFB3A6;
   --dn-flame: #FFB45C;
   --dn-gtab-bg: #2A2D40;
   --dn-gtab-ink: #DDE3FF;
@@ -40,23 +43,23 @@
   color: var(--dn-t1);
 }
 
-html[data-theme="light"] .dnav-home {
-  --dn-t1: rgba(10, 12, 22, 0.94);
-  --dn-t2: rgba(22, 26, 42, 0.80);
-  --dn-t3: rgba(28, 32, 48, 0.64);
-  --dn-t4: rgba(28, 32, 48, 0.40);
+html:is([data-theme="light"], .theme-light) .dnav-home {
   --dn-hair: rgba(0, 0, 0, 0.10);
   --dn-field: rgba(255, 255, 255, 0.7);
   --dn-chip: rgba(20, 30, 70, 0.06);
   --dn-row-hover: rgba(20, 30, 70, 0.045);
   --dn-row-active: rgba(var(--dn-brand-rgb), 0.11);
   --dn-brand-hi: var(--g-brand-hi, #2350D6);
-  --dn-offline: #9AA0B2;
+  /* Presence dots on the white ring: >= 3:1 (the dark-theme greens / ambers were 1.8-1.9:1). */
+  --dn-online: #1A8F4C;
+  --dn-idle: #B87A06;
+  --dn-dnd: #D7373F;
+  --dn-offline: #80848E;
   --dn-ring: #fff;
   --dn-coin-t: #8A5A00;
-  --dn-ok-t: #14844A;
-  --dn-draft: #C2352A;
-  --dn-flame: #C2560E;
+  --dn-ok-t: #0F6F3D;
+  --dn-draft: #B02E24;
+  --dn-flame: #A84406;
   --dn-gtab-bg: #E6EAF8;
   --dn-gtab-ink: #2A3870;
 }
@@ -169,7 +172,8 @@ html[data-theme="light"] .dnav-home {
   padding: 0 6px;
   border-radius: 6px;
   background: rgba(var(--dn-brand-rgb), 0.2);
-  color: var(--dn-brand-hi);
+  /* Accent ink lifted toward white (brand-hi alone was 1.5:1 on a pink shop theme). */
+  color: var(--gd-accent-ink, var(--dn-brand-hi));
   font-size: var(--dn-fs-10h);
   font-weight: 700;
   display: grid;
@@ -285,7 +289,10 @@ html[data-theme="light"] .dnav-home {
   box-shadow: inset 0 0 0 0.5px rgba(59, 214, 113, 0.25);
 }
 .dnav .dnav-row.is-call.is-act { background: rgba(59, 214, 113, 0.14); }
-.dnav .dnav-row.is-mut { opacity: 0.62; }
+.dnav .dnav-row.is-mut :is(.dnav-av, .dnav-gav) { filter: grayscale(0.75); }
+/* Muted rows dim with the theme's quiet ink, never a layer opacity (0.62 x t3 was 3.1:1). */
+.dnav .dnav-row.is-mut .dnav-nm,
+.dnav .dnav-row.is-mut.is-un .dnav-nm { color: var(--dn-t3); }
 .dnav .dnav-row.is-result.is-first { background: var(--dn-row-hover); }
 
 @media (hover: hover) and (pointer: fine) {
@@ -310,7 +317,7 @@ html[data-theme="light"] .dnav-home {
 }
 .dnav-nm-t { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .dnav .dnav-row.is-un .dnav-nm { color: var(--dn-t1); font-weight: 680; }
-.dnav-flag { flex: none; display: block; color: var(--dn-t4); }
+.dnav-flag { flex: none; display: block; color: var(--dn-t3); }
 .dnav-pv {
   display: block;
   font-size: var(--fs-12);
@@ -333,20 +340,39 @@ html[data-theme="light"] .dnav-home {
 .dnav-typing i { width: 4px; height: 4px; border-radius: 50%; background: var(--dn-brand-hi); opacity: 0.9; }
 .dnav-typing i:nth-child(2) { opacity: 0.65; }
 .dnav-typing i:nth-child(3) { opacity: 0.4; }
-.dnav-typing-t { color: var(--dn-brand-hi); font-weight: 550; }
+.dnav-typing-t { color: var(--gd-accent-ink, var(--dn-brand-hi)); font-weight: 550; }
 .dnav-draft { color: var(--dn-draft); font-weight: 600; }
 .dnav-incall { display: inline-flex; align-items: center; gap: 4px; color: var(--dn-ok-t); font-weight: 600; }
 .dnav-incall svg { flex: none; }
 .dnav-flame {
+  /* A small chip of its own (Dec 2026, owner report: the bare 11 px flame and its amber count
+     sank into red / pink / orange themes and the scene images). The chip is a neutral dark
+     (light theme: white) tile, so the flame gradient and the count read on every theme;
+     flame and number share one centred line. */
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: 3px;
+  flex: none;
+  height: 18px;
+  padding: 0 6px 0 4px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: rgba(8, 10, 18, 0.42);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 190, 110, 0.32);
   font-size: var(--dn-fs-11h);
   font-weight: 700;
+  line-height: 1;
   color: var(--dn-flame);
   font-variant-numeric: tabular-nums;
 }
 .dnav-flame svg { flex: none; display: block; }
+html:is([data-theme="light"], .theme-light) .dnav-flame {
+  background: rgba(255, 255, 255, 0.86);
+  box-shadow: inset 0 0 0 0.5px rgba(194, 86, 14, 0.30), 0 1px 2px rgba(20, 30, 60, 0.08);
+}
+html:is([data-theme="light"], .theme-light) .dnav-home { --dn-flame: #A84406; }
+html:is(.a11y-solid, .gd-lite) .dnav-flame { background: #14151d; }
+html:is(.a11y-solid, .gd-lite):is([data-theme="light"], .theme-light) .dnav-flame { background: #fff; }
 
 /* ---- avatars (.av / .st, .gav / .gtab) ---- */
 .dnav .dnav-av,
@@ -463,9 +489,8 @@ html[data-theme="light"] .dnav .dnav-srv { color: var(--dn-brand-hi); }
 /* ---- accessibility ---- */
 html.a11y-contrast .dnav-home {
   --dn-t2: var(--dn-t1);
-  --dn-t3: rgba(236, 239, 255, 0.82);
+  --dn-t3: var(--gd-t2, rgba(236, 239, 255, 0.82));
 }
-html.a11y-contrast[data-theme="light"] .dnav-home { --dn-t3: rgba(28, 32, 48, 0.86); }
 /* Reduce Transparency / lite glass: the field and hovers are solid tints over the opaque panel. */
 html.a11y-solid .dnav-home,
 html.gd-lite .dnav-home {

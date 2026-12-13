@@ -1403,6 +1403,15 @@ function MessageBubbleView({
   const isPollV2 = mediaTypeNorm === "poll_v2";
   // DM serisi "Dürt": a text-less DM row drawn as the poke card (never an empty bubble).
   const isPoke = mediaTypeNorm === "poke";
+  // Frameless media (Dec 2026, owner rule): photos, GIFs, videos, voice notes, poke cards and
+  // stickers never sit in a bubble frame; only text does. A photo / video with a caption = the
+  // media frameless, then the caption in its own text bubble under it (`.message-caption`).
+  const isVideoMedia = Boolean(rawMediaUrl) && mediaTypeNorm === "video";
+  const isVoiceMedia = Boolean(rawMediaUrl) && (mediaTypeNorm === "audio" || mediaTypeNorm === "voice");
+  const mediaCaption = (isVisualMedia || isVideoMedia) && Boolean(String(message.text || "").trim());
+  const frameless = isPoke || Boolean(sticker) || Boolean(serverSticker) || isVisualMedia || isVideoMedia || isVoiceMedia;
+  // Seen ticks of a photo / video ride on the media (pill) or in its caption bubble.
+  const metaOnMedia = isVisualMedia || isVideoMedia;
   const isPollEnd = mediaTypeNorm === "poll_end";
   const isLegacyPoll = mediaTypeNorm === "poll" || isLegacyPollText(message.text);
   const appCard = message.embed && typeof message.embed === "object" && message.embed.card ? message.embed : null;
@@ -2207,6 +2216,71 @@ function MessageBubbleView({
     </span>
   ) : null;
 
+  // The message text (also the caption of a frameless photo / video).
+  const textBody = message.text ? (
+    <>
+      {/* Draft C: official messages of a localized server in the reader's language (marker + "Show original"). */}
+      {serverL10n ? (
+        <OfficialMessageBody
+          message={message}
+          serverL10n={serverL10n}
+          highlight={highlight}
+          fallback={
+            <TranslatedMessageBody
+              tr={tr}
+              highlight={highlight}
+              emojiServerId={emojiServerId}
+              fallback={<MessageContent text={localizedField(withServerDisplayVars(message, serverNameOriginal, serverNameShown), "text")} highlight={highlight} emojiServerId={emojiServerId} />}
+            />
+          }
+        />
+      ) : (
+        badgeShare ? (
+          <Suspense fallback={<MessageContent text={message.text} highlight={highlight} trailing={editedMark} emojiServerId={emojiServerId} />}>
+            <BadgeShareMessage
+              text={message.text}
+              authorId={message.from?.id || message.sender_id || message.userId || message.user_id || null}
+              fallback={<MessageContent text={message.text} highlight={highlight} trailing={editedMark} emojiServerId={emojiServerId} />}
+            />
+          </Suspense>
+        ) : (
+          <TranslatedMessageBody
+            tr={tr}
+            highlight={highlight}
+            trailing={editedMark}
+            emojiServerId={emojiServerId}
+            fallback={<MessageContent text={localizedField(message, "text")} highlight={highlight} trailing={editedMark} emojiServerId={emojiServerId} />}
+          />
+        )
+      )}
+      {serverL10n ? editedMark : null}
+      <InviteLinkEmbedList text={message.text} />
+      {lookShare ? (
+        <Suspense fallback={null}>
+          <Shop2LookCard text={message.text} />
+        </Suspense>
+      ) : null}
+      {previewUrl ? (
+        <Suspense fallback={null}>
+          <LinkPreviewCard url={previewUrl} />
+        </Suspense>
+      ) : null}
+    </>
+  ) : null;
+  const statusTicks = showStatus ? (
+    <span
+      className="message-status"
+      title={message.sending ? t("Sending…") : message.deliveredAt ? t("Delivered") : t("Sent")}
+      style={{ opacity: message.sending ? 0.4 : 1 }}
+    >
+      {message.deliveredAt ? "✓✓" : "✓"}
+    </span>
+  ) : null;
+  // Ticks on a photo / video without a caption: a small pill on the media itself.
+  const mediaMetaPill = statusTicks && metaOnMedia && !mediaCaption ? (
+    <span className="message-media-meta" data-testid="msg-media-meta">{statusTicks}</span>
+  ) : null;
+
   return (
     <div className={`message-swipe-wrap is-left${swiping ? " is-swiping" : ""}`}>
       {swiping && (
@@ -2265,7 +2339,7 @@ function MessageBubbleView({
         onContextMenu={onBubbleContextMenu}
         data-message-id={message?.id || undefined}
         data-editing={isEditTarget ? "1" : undefined}
-        className={`message-bubble is-left ${isOwn ? "own" : ""} ${isCompact ? "compact" : ""} ${menuOpen ? "menu-open" : ""} ${isEditTarget ? "is-editing" : ""} ${mediaOnly ? "has-media-only" : ""} ${fileOnly ? "has-file-only" : ""} ${sticker ? "has-sticker" : ""} ${serverSticker ? "has-sticker has-server-sticker" : ""} ${isPoke ? "has-poke" : ""} ${isVisualMedia ? "has-media" : ""} ${hasSlashEmbed ? "has-slash-embed" : ""} ${hasCard ? "has-card" : ""} ${isPollEnd ? "has-poll-end" : ""} ${reactions.length > 0 ? "has-reactions" : ""} ${isOwn && message.failed ? "is-failed" : ""} ${showStatus ? "has-status" : ""} ${chatBubbleKey ? `cosmetic-chat-bubble bubble-${chatBubbleKey}` : ""}`}
+        className={`message-bubble is-left ${isOwn ? "own" : ""} ${isCompact ? "compact" : ""} ${menuOpen ? "menu-open" : ""} ${isEditTarget ? "is-editing" : ""} ${mediaOnly ? "has-media-only" : ""} ${fileOnly ? "has-file-only" : ""} ${sticker ? "has-sticker" : ""} ${serverSticker ? "has-sticker has-server-sticker" : ""} ${isPoke ? "has-poke" : ""} ${isVisualMedia ? "has-media" : ""} ${frameless ? "is-frameless" : ""} ${mediaCaption ? "has-caption" : ""} ${isVideoMedia ? "has-video" : ""} ${isVoiceMedia ? "has-voice" : ""} ${hasSlashEmbed ? "has-slash-embed" : ""} ${hasCard ? "has-card" : ""} ${isPollEnd ? "has-poll-end" : ""} ${reactions.length > 0 ? "has-reactions" : ""} ${isOwn && message.failed ? "is-failed" : ""} ${showStatus ? "has-status" : ""} ${chatBubbleKey ? `cosmetic-chat-bubble bubble-${chatBubbleKey}` : ""}`}
         onMouseEnter={glass ? undefined : openMenu}
         onMouseLeave={glass ? undefined : scheduleClose}
         onPointerDown={(e) => {
@@ -2390,56 +2464,7 @@ function MessageBubbleView({
         ) : serverSticker ? (
           <MessageMediaImage kind="sticker" fixed className="msg-sticker msg-server-sticker" imgClassName="msg-sticker-img" src={serverSticker.url} alt={`:${serverSticker.name}:`} title={serverSticker.description || `:${serverSticker.name}:`} loading="lazy" data-testid="msg-server-sticker" data-sticker-id={serverSticker.id} />
         ) : (
-          message.text && (
-            <>
-              {/* Draft C: official messages of a localized server in the reader's language (marker + "Show original"). */}
-              {serverL10n ? (
-                <OfficialMessageBody
-                  message={message}
-                  serverL10n={serverL10n}
-                  highlight={highlight}
-                  fallback={
-                    <TranslatedMessageBody
-                      tr={tr}
-                      highlight={highlight}
-                      emojiServerId={emojiServerId}
-                      fallback={<MessageContent text={localizedField(withServerDisplayVars(message, serverNameOriginal, serverNameShown), "text")} highlight={highlight} emojiServerId={emojiServerId} />}
-                    />
-                  }
-                />
-              ) : (
-                badgeShare ? (
-                  <Suspense fallback={<MessageContent text={message.text} highlight={highlight} trailing={editedMark} emojiServerId={emojiServerId} />}>
-                    <BadgeShareMessage
-                      text={message.text}
-                      authorId={message.from?.id || message.sender_id || message.userId || message.user_id || null}
-                      fallback={<MessageContent text={message.text} highlight={highlight} trailing={editedMark} emojiServerId={emojiServerId} />}
-                    />
-                  </Suspense>
-                ) : (
-                  <TranslatedMessageBody
-                    tr={tr}
-                    highlight={highlight}
-                    trailing={editedMark}
-                    emojiServerId={emojiServerId}
-                    fallback={<MessageContent text={localizedField(message, "text")} highlight={highlight} trailing={editedMark} emojiServerId={emojiServerId} />}
-                  />
-                )
-              )}
-              {serverL10n ? editedMark : null}
-              <InviteLinkEmbedList text={message.text} />
-              {lookShare ? (
-                <Suspense fallback={null}>
-                  <Shop2LookCard text={message.text} />
-                </Suspense>
-              ) : null}
-              {previewUrl ? (
-                <Suspense fallback={null}>
-                  <LinkPreviewCard url={previewUrl} />
-                </Suspense>
-              ) : null}
-            </>
-          )
+          message.text && !mediaCaption ? textBody : null
         )}
 
         {mediaUrl && (
@@ -2488,6 +2513,7 @@ function MessageBubbleView({
                   {isGif && (
                     <span className="message-media-badge" aria-hidden="true">GIF</span>
                   )}
+                  {mediaMetaPill}
                 </MessageMediaImage>
               </button>
             ) : mediaTypeNorm === "video" ? (
@@ -2498,7 +2524,9 @@ function MessageBubbleView({
                 videoClassName="message-video"
                 onError={onMediaError}
                 onClick={(e) => e.stopPropagation()}
-              />
+              >
+                {mediaMetaPill}
+              </MessageMediaVideo>
             ) : mediaTypeNorm === "audio" || mediaTypeNorm === "voice" ? (
               <VoiceMessagePlayer
                 audioUrl={mediaUrl}
@@ -2541,6 +2569,13 @@ function MessageBubbleView({
             ) : null}
           </div>
         )}
+
+        {mediaCaption ? (
+          <div className={`message-caption${chatBubbleKey ? ` cosmetic-chat-bubble bubble-${chatBubbleKey}` : ""}`} data-testid="msg-caption">
+            {textBody}
+            {statusTicks ? <div className="message-footer">{statusTicks}</div> : null}
+          </div>
+        ) : null}
 
         {isVisualMedia && (
           <BubbleMediaLightbox
@@ -2620,17 +2655,9 @@ function MessageBubbleView({
               {t("msg5.failed.discard")}
             </button>
           </div>
-        ) : showStatus && (
-          <div className="message-footer">
-            <span
-              className="message-status"
-              title={message.sending ? t("Sending…") : message.deliveredAt ? t("Delivered") : t("Sent")}
-              style={{ opacity: message.sending ? 0.4 : 1 }}
-            >
-              {message.deliveredAt ? "✓✓" : "✓"}
-            </span>
-          </div>
-        )}
+        ) : statusTicks && !metaOnMedia ? (
+          <div className="message-footer">{statusTicks}</div>
+        ) : null}
 
         <AnimatePresence>
           {menuOpen && !editing && !glass && (

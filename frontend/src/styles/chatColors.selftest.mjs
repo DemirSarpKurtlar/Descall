@@ -17,9 +17,10 @@ const profile = read("../components/social/ProfileSheet.css");
 const hoverCard = read("./user-hover-card.css");
 
 // Bubble ink
-assert.match(bubble, /\.message-bubble:not\(\.own\):not\(\.cosmetic-chat-bubble\) \.msg-link,[^{]*\.msg-mention \{\s*color: var\(--g-brand-hi\);/s, "incoming links and mentions use the readable accent ink");
-assert.match(bubble, /\.message-bubble\.own:not\(\.cosmetic-chat-bubble\) \.msg-inline-code \{\s*color: #fff;\s*background: rgba\(255, 255, 255, 0\.2\);/, "inline code in an own bubble is a white-on-tint chip");
-assert.match(bubble, /\.message-bubble\.own:not\(\.cosmetic-chat-bubble\) \.msg-code-block code \{\s*color: #fff;/, "code block text in an own bubble stays white in the light theme");
+assert.match(bubble, /\.message-bubble:not\(\.own\)(?::not\(\.is-frameless\))?:not\(\.cosmetic-chat-bubble\) \.msg-link,[^{]*\.msg-mention \{\s*color: var\(--g-brand-hi\);/s, "incoming links and mentions use the readable accent ink");
+// Own bubble ink = the theme's brand fill ink (white, or dark on a light brand: Dec 2026).
+assert.match(bubble, /\.message-bubble\.own(?::not\(\.is-frameless\))?:not\(\.cosmetic-chat-bubble\) \.msg-inline-code,[^{]*\{\s*color: var\(--dbub-own-ink\);\s*background: color-mix\(in srgb, var\(--dbub-own-ink\) 20%, transparent\);/s, "inline code in an own bubble is an ink-on-tint chip");
+assert.match(bubble, /\.message-bubble\.own(?::not\(\.is-frameless\))?:not\(\.cosmetic-chat-bubble\) \.msg-code-block code,[^{]*\{\s*color: var\(--dbub-own-ink, #fff\);/s, "code block text in an own bubble uses the own ink (white in the light theme)");
 
 // Accent-following selections (no fixed blue that ignores themes / custom accents)
 assert.ok(!/rgba\(10, 132, 255/.test(picker), "hover bar active state uses the accent, not iOS system blue");

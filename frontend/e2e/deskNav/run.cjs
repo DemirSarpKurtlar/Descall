@@ -37,6 +37,16 @@
  *      /tmp/descall-desknav), DESCALL_E2E_ONLY=<check id,...>, DESCALL_E2E_DEBUG=1,
  *      DESCALL_E2E_VOICE=0 (skip joining the Akşam Ekibi call for the user panel),
  *      DESCALL_E2E_STRICT=1 (exit 1 when a check fails; default exit 0 unless the harness broke).
+ * Scene `contrast` (not in the default list; DESCALL_E2E_SCENES=contrast): WCAG contrast of
+ *      every text, placeholder, icon and presence dot on the home column + start page, a DM
+ *      chat, a server channel + member list, the friends page, settings pages, the message
+ *      author hover card, the new-chat sheet and the server menu, on EVERY theme
+ *      (e2e/deskNav/contrast.cjs; DESCALL_E2E_THEMES=a,b limits the themes, DESCALL_E2E_STEPS=
+ *      home,dm,... the surfaces, DESCALL_E2E_CONTRAST_SHOTS=<dir> keeps a screenshot per surface
+ *      and theme). One check per theme (contrast:<theme>), <out>/contrast-report.json (worst
+ *      element per theme, every failure), <out>/themes-contrast.png (contact sheet) and
+ *      <out>/thumbs/. Theme shards run in parallel on their own DESCALL_E2E_PORT and merge with
+ *      e2e/deskNav/contrastMerge.cjs.
  * Prints "[desknav] SUMMARY passed/total" and writes <out>/desknav-report.json.
  */
 
@@ -91,6 +101,7 @@ const ONLY = (process.env.DESCALL_E2E_ONLY || '').split(',').map((s) => s.trim()
 const DEBUG = !!process.env.DESCALL_E2E_DEBUG;
 const VOICE = process.env.DESCALL_E2E_VOICE !== '0';
 const STRICT = !!process.env.DESCALL_E2E_STRICT;
+const contrast = require('./contrast.cjs');
 const SCENES = (process.env.DESCALL_E2E_SCENES || 'dark,light,off,ended,iphone,ipad').split(',').map((x) => x.trim());
 const scene = (name) => SCENES.includes(name);
 /**
@@ -124,6 +135,20 @@ let PNGJS = null;
 try { PNGJS = require(require.resolve('pngjs', { paths: [BK, FE] })).PNG; } catch { PNGJS = null; }
 
 // ---- backend ---------------------------------------------------------------------------------
+/** A short DM with Mert for the contrast scene: text both ways, a reply, a reaction. */
+function contrastDm() {
+  const me = fixtures.ME; const mert = fixtures.PEOPLE.mert;
+  const who = (u) => ({ id: u.id, username: u.username, displayName: u.displayName, display_name: u.displayName });
+  const at = (min) => new Date(nowMs() - min * 60000).toISOString();
+  const m = (i, mine, text, extra = {}) => ({ id: `c0000000-0000-4000-8000-${String(i).padStart(12, '0')}`, from: who(mine ? me : mert), to: { id: mine ? mert.id : me.id }, text, mediaUrl: null, mediaType: null, timestamp: at(40 - i * 3), deliveredAt: at(40 - i * 3), readAt: at(39 - i * 3), editHistory: [], reactions: [], ...extra });
+  return [
+    m(1, false, 'Akşam sesliye geliyor musun?'),
+    m(2, true, 'Gelirim, 21:30 gibi.', { reactions: [{ emoji: '👍', count: 2, users: [mert.id, me.id] }] }),
+    m(3, false, 'Tamam, kamp planına da bakarız. https://descall.com', { editedAt: at(20) }),
+    m(4, true, 'Olur, listeyi hazırladım.'),
+  ];
+}
+
 /** extraApi(app, state): routes answered before the servers router and the catch-all (deskStore e2e). */
 function boot({ extraApi = null } = {}) {
   const state = { world: null, mentionsSent: false, unreadServedAt: 0, sockets: new Set(), apiHits: new Map() };
@@ -187,7 +212,7 @@ function boot({ extraApi = null } = {}) {
     if (/\/friends(\/list)?$/.test(p)) return res.json({ friends: w.friends });
     if (/\/dm\/previews$/.test(p)) return res.json(w.previewsResponse);
     if (/\/dm\/prefs$/.test(p)) return res.json({ prefs: w.syncState.dmPrefs });
-    if (/\/dm\/[^/]+\/messages$/.test(p)) return res.json({ messages: [], hasMore: false });
+    if (/\/dm\/[^/]+\/messages$/.test(p)) return res.json({ messages: scene('contrast') ? contrastDm() : [], hasMore: false });
     if (/\/notify-prefs$/.test(p)) return res.json({ prefs: w.notifyPrefs });
     if (/\/dm-streaks\/settings$/.test(p)) return res.json({ ready: true, ...w.streaks.settings });
     if (/\/dm-streaks$/.test(p)) return res.json(w.streaks);
@@ -853,6 +878,69 @@ async function main() {
       const t = await tap(F.railItem, '^Kamp Ateşi(,|$)');
       const col = await present(page, 'serverColumn');
       record('ipad:tap-server-opens-column', t && col === true, `tapped=${t}, column=${col}, url=${await pathName(page)}`);
+      await ctx.close();
+    }
+
+    // ===== contrast: every text / icon on every theme ========================================
+    if (scene('contrast')) {
+      const { ctx, page } = await open({ kind: 'tauri', theme: 'dark' });
+      await installSel(page);
+      const all = contrast.themeList(FE);
+      const only = (process.env.DESCALL_E2E_THEMES || '').split(',').map((x) => x.trim()).filter(Boolean);
+      const themes = only.length ? all.filter((t) => only.includes(t)) : all;
+      const app = ['body'];
+      const dots = '.dnav-st, .status-dot, .status-indicator, .presence-dot';
+      // Popover steps measure only the popover: the page under it was measured by its own step,
+      // and text under a menu's drop shadow is not what the reader is looking at.
+      const steps = [
+        { id: 'home', thumb: true, roots: app, dots, open: async (pg) => { await go(pg, '/direct'); } },
+        { id: 'dm', roots: app, dots, open: async (pg) => { await go(pg, `/direct/${fixtures.PEOPLE.mert.username}`); await sleep(800); } },
+        { id: 'server', roots: app, dots, open: async (pg) => { await go(pg, `/servers/${fixtures.SRV.kamp}/${fixtures.CH.genel}`); await sleep(900); } },
+        { id: 'friends', roots: app, dots, open: async (pg) => { await go(pg, '/direct'); await clickFound(pg, F.homeItem, SEL.friendsRowLabel); await sleep(900); } },
+        { id: 'settings-account', roots: app, dots, open: async (pg) => { await go(pg, '/settings/overview'); await sleep(900); } },
+        { id: 'settings-appearance', roots: app, dots, open: async (pg) => { await go(pg, '/settings/appearance'); await sleep(900); } },
+        { id: 'settings-voice', roots: app, dots, open: async (pg) => { await go(pg, '/settings/voice'); await sleep(900); } },
+        { id: 'hover-card', roots: ['.user-hover-card'], dots, open: async (pg) => {
+          await go(pg, `/direct/${fixtures.PEOPLE.mert.username}`); await sleep(800);
+          const av = await pg.$('.message-swipe-wrap:not(.own) .message-avatar, .message-avatar');
+          if (av) { const b = await av.boundingBox(); if (b) await pg.mouse.move(b.x + b.width / 2, b.y + b.height / 2); }
+          await sleep(900);
+        } },
+        { id: 'new-chat', roots: ['.nc-sheet'], dots, open: async (pg) => {
+          await go(pg, '/direct'); await sleep(500);
+          const btn = await pg.$('.dnav-lsec .dnav-ibtn');
+          if (btn) await btn.click();
+          await sleep(800);
+        } },
+        { id: 'server-menu', roots: ['.ctxm'], dots, open: async (pg) => {
+          await pg.keyboard.press('Escape'); await sleep(200); await pg.keyboard.press('Escape');
+          await go(pg, '/direct'); await sleep(500);
+          const hit = await clickFound(pg, F.railItem, '^Kamp Ateşi(,|$)', { button: 'right' }).catch(() => false);
+          await sleep(700);
+          const open = await pg.evaluate(() => Boolean(document.querySelector('.ctxm')));
+          await sleep(900);
+          const still = await pg.evaluate(() => Boolean(document.querySelector('.ctxm')));
+          if (!open || !still) log(`contrast: server menu not up (tile found: ${hit}, opened: ${open}, still open: ${still})`);
+        } },
+      ];
+      const onlySteps = (process.env.DESCALL_E2E_STEPS || '').split(',').map((x) => x.trim()).filter(Boolean);
+      const runSteps = onlySteps.length ? steps.filter((st) => onlySteps.includes(st.id)) : steps;
+      const res = await contrast.runContrast({ page, sleep, log, themes, steps: runSteps, shotsDir: process.env.DESCALL_E2E_CONTRAST_SHOTS || '', readPngBuffer: (buf) => { const png = PNGJS.sync.read(buf); return { width: png.width, height: png.height, data: png.data }; } });
+      for (const theme of themes) {
+        const t = res.perTheme[theme];
+        const w = t && t.worst;
+        record(`contrast:${theme}`, Boolean(t) && t.fails === 0, t ? `${t.measured} measured, ${t.fails} below target${w ? `; worst ${w.ratio}:1 < ${w.target} ${w.kind} "${w.text}" ${w.what} [${w.step}]` : ''}` : 'not measured');
+      }
+      const reportFile = path.join(OUT, 'contrast-report.json');
+      const perTheme = Object.fromEntries(Object.entries(res.perTheme).map(([k, v]) => [k, { measured: v.measured, fails: v.fails, worst: v.worst, worstByKind: v.worstByKind }]));
+      fs.writeFileSync(reportFile, `${JSON.stringify({ generatedAt: new Date().toISOString(), dist: DIST, targets: contrast.TARGET, themes, perTheme, failures: res.failures }, null, 1)}\n`);
+      log(`contrast report ${reportFile}`);
+      // Thumbnails for e2e/deskNav/contrastMerge.cjs (theme shards run in parallel).
+      fs.mkdirSync(path.join(OUT, 'thumbs'), { recursive: true });
+      for (const [id, buf] of Object.entries(res.thumbs)) fs.writeFileSync(path.join(OUT, 'thumbs', `${id}.png`), buf);
+      const sheetPage = await ctx.newPage();
+      await contrast.contactSheet(sheetPage, res.thumbs, res.perTheme, path.join(OUT, 'themes-contrast.png'));
+      log(`contrast sheet ${path.join(OUT, 'themes-contrast.png')}`);
       await ctx.close();
     }
   } catch (err) {

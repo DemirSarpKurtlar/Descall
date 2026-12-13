@@ -10,7 +10,8 @@
   --fw-brand-rgb: 88, 122, 245;
   --fw-ink: #eef1fb;
   --fw-mut: #a2aac2;
-  --fw-dim: #6f7792;
+  /* Quiet ink: #6f7792 was 3.3-3.9:1 on the cards, #9199b2 is >= 4.7:1. */
+  --fw-dim: #9199b2;
   --fw-ok: #3ecf8e;
   --fw-glass: rgba(22, 25, 38, 0.82);
   --fw-hair: rgba(255, 255, 255, 0.08);
@@ -36,7 +37,7 @@ html[data-theme="light"] .fw {
   --fw-brand-rgb: 58, 102, 238;
   --fw-ink: #14161c;
   --fw-mut: #4b4f5a;
-  --fw-dim: #6b6e77;
+  --fw-dim: #5c5f68;
   --fw-ok: #23a55a;
   --fw-glass: rgba(255, 255, 255, 0.9);
   --fw-hair: rgba(0, 0, 0, 0.08);
@@ -137,7 +138,8 @@ html[data-theme="light"] .fw {
   font-weight: 700;
   color: #fff;
   letter-spacing: 0.02em;
-  background: linear-gradient(145deg, hsl(var(--h) 70% 62%), hsl(calc(var(--h) + 28) 62% 42%));
+  /* White initials: >= 4.5:1 for every hue (the 62% top was 2.5:1 on cyan / yellow). */
+  background: linear-gradient(145deg, hsl(var(--h) 48% 32%), hsl(calc(var(--h) + 28) 46% 24%));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 .fw-av > img {
@@ -220,7 +222,8 @@ html[data-theme="light"] .fw-check:not(.is-done):not(.is-now) {
   border: 0;
   white-space: nowrap;
   cursor: pointer;
-  background: linear-gradient(180deg, #6b89ff, #4f6ff0);
+  /* White text: >= 4.5:1 over the whole gradient (#6b89ff at the top was 3.2:1). */
+  background: linear-gradient(180deg, #4a66e0, #3f5cd8);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 18px -6px rgba(var(--fw-brand-rgb), 0.7);
   transition: filter 0.15s ease, transform 0.12s ease;
 }
@@ -253,7 +256,8 @@ html[data-theme="light"] .fw-btn.ghost {
   background: rgba(0, 0, 0, 0.04);
 }
 .fw-btn.ok {
-  background: linear-gradient(180deg, #48d99a, #2cb979);
+  /* White text: #48d99a / #2cb979 were 1.9-2.4:1, these are >= 5:1. */
+  background: linear-gradient(180deg, #1c7f4e, #18723f);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 6px 18px -8px rgba(62, 207, 142, 0.7);
 }
 .fw-btn.sm {
@@ -299,7 +303,8 @@ html[data-theme="light"] .fw-btn.ghost {
   color: #dfe5ff;
 }
 html[data-theme="light"] .fw-chip.is-on {
-  color: var(--fw-brand);
+  /* Darker than the brand fill: >= 4.5:1 on its own 20 % tint (#3a66ee was 3.3:1). */
+  color: #2448c4;
 }
 .fw-chip:disabled {
   cursor: default;
@@ -420,7 +425,8 @@ html[data-theme="light"] .fw-s:hover:not(:disabled) {
   color: #fff;
 }
 .fw-bx.is-wa {
-  background: #2fbf6a;
+  /* White glyph >= 3:1 (#2fbf6a was 2.4:1). */
+  background: #1f9a52;
 }
 .fw-bx.is-ig {
   background: linear-gradient(135deg, #f5a142, #d63b8f, #7b4ce0);
@@ -763,7 +769,7 @@ html[data-theme="light"] .fw-st.is-done .fw-t {
   box-shadow: inset 0 0 0 1px rgba(var(--fw-brand-rgb), 0.5);
 }
 html[data-theme="light"] .fw-hours.is-seg .fw-chip.is-on {
-  color: var(--fw-brand);
+  color: #2448c4;
 }
 .fw-hours.is-seg.is-off {
   opacity: 0.62;
@@ -820,7 +826,10 @@ html[data-theme="light"] .fw-hours.is-seg .fw-chip.is-on {
   background: rgba(var(--fw-brand-rgb), 0.08);
 }
 .fw-slot.is-later {
-  opacity: 0.5;
+  /* Quieter seat without a layer opacity (0.5 left the icon at 1.9-2.5:1). */
+  border-color: var(--fw-hair2);
+  color: var(--fw-mut);
+  background: transparent;
 }
 .fw-team-n {
   font-size: var(--fs-15);

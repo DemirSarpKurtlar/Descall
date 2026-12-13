@@ -3,13 +3,19 @@
    A body::before behind #root is invisible to both painting and backdrop-filter. */
 
 html.glass-desktop,
-html.glass-desktop body,
-html.glass-desktop body.electron-app,
-html.glass-desktop.electron-app,
-html.glass-desktop.electron-app body,
-html.glass-desktop.electron-app body.electron-app {
+html.glass-desktop.electron-app {
   background: var(--gd-aurora) !important;
   background-color: var(--gd-aurora-base-1) !important;
+}
+/* The aurora lives on <html> only (it covers the whole canvas). A body background would paint
+   over the window blur layer (.app-root::before, end of this file) and leave the raw picture
+   sharp in the gaps between the panels. */
+html.glass-desktop body,
+html.glass-desktop body.electron-app,
+html.glass-desktop.electron-app body,
+html.glass-desktop.electron-app body.electron-app {
+  background: transparent !important;
+  background-color: transparent !important;
 }
 
 html.glass-desktop #root,
@@ -298,11 +304,14 @@ html.glass-desktop.gd-contrast .gd-auth-card {
 /* Electron paints html/body/#root/.app-root with an opaque surface and
    !important. These beat that so the packaged window uses the same aurora,
    frosted rail, list, and content panel as desktop web. */
-html.glass-desktop.electron-app,
-html.glass-desktop.electron-app body,
-html.glass-desktop.electron-app body.electron-app {
+html.glass-desktop.electron-app {
   background: var(--gd-aurora) !important;
   background-color: var(--gd-aurora-base-1) !important;
+}
+html.glass-desktop.electron-app body,
+html.glass-desktop.electron-app body.electron-app {
+  background: transparent !important;
+  background-color: transparent !important;
 }
 
 html.glass-desktop.electron-app body.electron-app #root,
@@ -349,4 +358,27 @@ html.glass-desktop.electron-app .main-panel > .empty-state {
   background-color: transparent !important;
   border: none !important;
   box-shadow: none !important;
+}
+
+/* Seamless window (Dec 2026, owner report: the raw theme picture showed in the 8 px gaps between
+   the rail, the list column and the chat panel, and along the main panel's edges, sharp next to
+   the frosted panels). One fixed layer under every panel blurs the window background once (the
+   aurora, a shop theme's scene image, a scene theme's body::before), so a gap shows the same soft
+   colour field the glass panels show. It sits inside #root's stacking context (z-index -1): above
+   html / body and the scene layer, below every panel; a pseudo-element, so it creates no
+   containing block or stacking context for the app's own fixed layers. Static: nothing animates
+   it, so it costs nothing at rest.
+   It also carries the theme's scene dim (--gd-scene-dim, 0 unless a bright shop scene sets it,
+   backend/catalog/shop2/c3/scene-dim.mjs): a dark wash in the theme's deep colour over the
+   picture, so a bright spot behind a panel never lifts the frost above what the ink can read
+   on (owner, Dec 2026: "every text must be visible on every theme"). */
+html.glass-desktop .app-root::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: rgba(var(--g-edge-rgb, 13, 14, 19), var(--gd-scene-dim, 0));
+  -webkit-backdrop-filter: blur(var(--gd-blur-panel, 40px));
+  backdrop-filter: blur(var(--gd-blur-panel, 40px));
 }

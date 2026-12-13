@@ -88,7 +88,7 @@ function Flame({ peerId }) {
   const label = badge.risk ? t("dmsx.cap.riskAria", { n: badge.count }) : t("dmsx.cap.aria", { n: badge.count });
   return (
     <span className={`dnav-flame${badge.risk ? " is-risk" : ""}`} role="img" aria-label={label} title={label}>
-      <StreakFlame tier={badge.tier} size={11} />
+      <StreakFlame tier={badge.tier} size={13} />
       {badge.count}
     </span>
   );

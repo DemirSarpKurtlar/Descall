@@ -492,12 +492,14 @@ html.glass-desktop .message-bubble.compact {
 
 /* Sent / delivered ticks sit in the bubble's bottom-right corner, beside the
    last line, like on the phone: no extra row under every own message.
-   Media-only, sticker and card bubbles keep the row under their content. */
-html.glass-desktop .message-bubble.own.has-status:not(.has-media-only):not(.has-sticker):not(.has-card):not(.has-slash-embed) {
+   Media-only, sticker and card bubbles keep the row under their content;
+   frameless media (photo / video / voice / poke / sticker) carry their ticks
+   themselves (styles/frameless-media.css). */
+html.glass-desktop .message-bubble.own.has-status:not(.is-frameless):not(.has-media-only):not(.has-sticker):not(.has-card):not(.has-slash-embed) {
   position: relative;
   padding-right: 36px;
 }
-html.glass-desktop .message-bubble.own.has-status:not(.has-media-only):not(.has-sticker):not(.has-card):not(.has-slash-embed) > .message-footer {
+html.glass-desktop .message-bubble.own.has-status:not(.is-frameless):not(.has-media-only):not(.has-sticker):not(.has-card):not(.has-slash-embed) > .message-footer {
   position: absolute;
   right: 11px;
   bottom: 9px;
@@ -587,7 +589,8 @@ html.glass-desktop .composer-input {
 }
 
 html.glass-desktop .composer-input::placeholder {
-  color: var(--gd-t3);
+  /* gd-t2: the field is glass over any theme scene; gd-t3 read 3.5:1 on bright ones. */
+  color: var(--gd-t2);
 }
 
 html.glass-desktop .composer-input:focus {
