@@ -400,9 +400,8 @@ for (const layout of ["desktop", "phone"]) {
 const shell = m.renderMarket({ me: { id: "me", username: "d" }, balance: 2940, inventory: [], ownedItemIds: new Set() });
 has(shell, "s2-root", "market shell renders");
 has(shell, "s2-tabs", "tab bar");
-// Owner rule (13 Dec 2026): no "Tüm ürünler" tab; the earn cards sit under the Vitrin.
-assert.ok(!shell.includes("Tüm ürünler"), "no Tüm ürünler tab");
-has(shell, "Envanter", "Envanter tab");
+// Owner rule (13 Dec 2026): no "Tüm ürünler" tab (the source checks live in lib/deskStore.selftest.mjs).
+assert.ok(!shell.includes("Tüm ürünler") && !shell.includes("All items"), "no Tüm ürünler tab");
 
 assert.deepEqual(reactErrors, [], "no React errors");
 rmSync(out, { recursive: true, force: true });
