@@ -32,6 +32,7 @@ import { SXP_FR } from "./sxp.fr.js";
 import { ADMN_FR } from "./admn.fr.js";
 import { TYA_FR } from "./tya.fr.js";
 import { DNAVM_FR } from "./dnavm.fr.js";
+import { DNAV_FR } from "./dnav.fr.js";
 import { MEDIA_SAFETY_FR } from "./mediaSafety.fr.js";
 import { TOAST2_FR } from "./toast2.fr.js";
 import { SMV2_FR } from "./smv2.fr.js";
@@ -130,6 +131,7 @@ export const nested = {
   "admn": ADMN_FR,
   "tya": TYA_FR,
   "dnavm": DNAVM_FR,
+  "dnav": DNAV_FR,
   "media": MEDIA_SAFETY_FR,
   toast2: TOAST2_FR,
   "smv2": SMV2_FR,

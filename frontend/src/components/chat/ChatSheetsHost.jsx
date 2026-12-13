@@ -17,13 +17,23 @@ const ScheduleSheet = lazy(() => import("./ScheduleSheet.jsx"));
 
 const api = (path, opts) => import("../../api/authedHttp").then((m) => m.authedRequest(path, opts));
 
-const ROW_SELECTOR = ".dm-item.conv-row, .group-item.conv-row";
+// The desktop nav home column (components/layout/deskNav) draws one merged
+// list of DMs and groups as `.dnav-row[data-conv-key]`; the old column keeps
+// its own rows. Only one of the two is on screen at a time.
+const ROW_SELECTOR = ".dm-item.conv-row, .group-item.conv-row, .dnav-row[data-conv-key]";
 
 /** Run a messaging shortcut (lib/shortcuts). Returns true when it did something. */
 function runShortcut(id, { openHelp }) {
   if (id === "help") { openHelp(); return true; }
   if (id === "jumpUnread") { window.dispatchEvent(new CustomEvent(JUMP_UNREAD_EVENT)); return true; }
   if (id === "search") {
+    // Desktop nav: the column's "find or start a conversation" field.
+    const desk = document.querySelector('[data-shortcut="desk-search"]');
+    if (desk && desk.getBoundingClientRect().width > 0) {
+      desk.focus();
+      desk.select?.();
+      return true;
+    }
     const btn = document.querySelector('[data-shortcut="chat-search"]');
     if (!btn) return false;
     btn.click();

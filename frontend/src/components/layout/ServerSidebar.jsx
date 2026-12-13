@@ -1,4 +1,4 @@
-import { Fragment, memo, useState, useMemo, useEffect, useRef, useLayoutEffect } from "react";
+import { Fragment, Suspense, lazy, memo, useState, useMemo, useEffect, useRef, useLayoutEffect } from "react";
 import { rowMenuMotion, rowMenuOrigin } from "../../lib/rowMenuMotion";
 import { createPortal } from "react-dom";
 import PopMotion from "../ui/PopMotion.jsx";
@@ -68,6 +68,10 @@ import { progressiveSlice, useProgressiveLimit } from "../../hooks/useProgressiv
 import { listSectionOf, nextMounted } from "../../lib/tabKeepAlive.js";
 import TabKeepAlive from "./TabKeepAlive";
 
+// Draft A home column (desktop navigation, Tauri first): its own chunk, never in the old layout.
+import { attachDeskLive } from "../../lib/deskLive.js";
+const DeskHomeColumn = lazy(() => import("./desknav/DeskHomeColumn.jsx"));
+
 
 
 export default function ServerSidebar({
@@ -116,6 +120,10 @@ export default function ServerSidebar({
   onOpenGroupFromCalls,
   onDmPrefAction,
   keepSections = false,
+  /** New desktop navigation (draft A, lib/deskNav.js): this aside is the home column. */
+  deskNav = false,
+  /** { row, onStart, onFriends, onOpenView, friendsBadge, onOpenSettings, onOpenShop, servers, onSelectServer, dmCallPeerId, myGroupCall } */
+  deskHome = null,
 }) {
   const t = useT();
   const { locale } = useLocale();
@@ -161,6 +169,13 @@ export default function ServerSidebar({
   const [suggestionsLoading, setSuggestionsLoading] = useState(false);
   const [suggestionsError, setSuggestionsError] = useState("");
   const [sentUsernames, setSentUsernames] = useState(() => new Set());
+
+  // Desktop nav: typing and group calls of every conversation (the app keeps them only for
+  // the open chat). Attached here, before the column chunk loads, so the call banners the
+  // server sends after groups:rejoin are not missed.
+  useEffect(() => {
+    if (deskNav && socket) attachDeskLive(socket, me?.id);
+  }, [deskNav, socket, me?.id]);
 
   useEffect(() => {
     if (!socket) return;
@@ -336,6 +351,85 @@ export default function ServerSidebar({
   // "Başla panosu" (growth 2A): the list column shows the start block for new accounts.
   const onboarding = useOnboarding();
   const startTitle = activeView === "chat" && Boolean(onboarding?.active) && friendsLoaded && !filteredDms.length;
+
+  const sheets = (
+    <>
+        {/* "Yeni" sheet (3.7.14, draft A): portalled to body inside NewCreateModal. */}
+        <NewCreateModal
+          open={showAddModal}
+          onClose={() => setShowAddModal(false)}
+          glassShell={Boolean(glassShell)}
+          screen={addTab === "group" ? "group" : "start"}
+          onScreen={(next) => setAddTab(next === "group" ? "group" : "quickadd")}
+          focusUsername={addTab === "friend"}
+          me={me}
+          friends={friends}
+          onlineUsers={onlineUsers}
+          friendUsername={friendUsername}
+          setFriendUsername={setFriendUsername}
+          onAddFriend={handleAddFriend}
+          addLoading={addLoading}
+          addError={addError}
+          addSuccess={addSuccess}
+          onClearMessages={() => { setAddError(""); setAddSuccess(""); }}
+          suggestions={suggestions}
+          suggestionsLoading={suggestionsLoading}
+          suggestionsError={suggestionsError}
+          onRefreshSuggestions={fetchSuggestions}
+          sentUsernames={sentUsernames}
+          onQuickAdd={handleQuickAdd}
+          groupName={groupName}
+          setGroupName={setGroupName}
+          selectedMembers={selectedGroupMembers}
+          onToggleMember={toggleGroupMember}
+          onCreateGroup={handleCreateGroup}
+        />
+
+        {/* Announcements Modal (Duyurular, components/announcements/AnnouncementsSheet.jsx): portals to document.body; glass window on desktop / iPad, sheet on iPhone */}
+        <AnnouncementsSheet open={showAnnouncements} onClose={() => setShowAnnouncements(false)} />
+    </>
+  );
+
+  if (deskNav && deskHome) {
+    const openNew = (tab = "friend") => {
+      setAddTab(tab);
+      setAddError("");
+      setAddSuccess("");
+      setShowAddModal(true);
+    };
+    return (
+      <aside className="sidebar-secondary dnav-home" aria-label={t("dnav.aria.column")}>
+        <Suspense fallback={<div className="dnav dnav-wait" aria-busy="true" />}>
+          <DeskHomeColumn
+            deskHome={deskHome}
+            dms={dms}
+            groups={groups}
+            friends={friends}
+            onlineUsers={onlineUsers}
+            socket={socket}
+            me={me}
+            activeDmUser={activeDmUser}
+            activeGroup={activeGroup}
+            onDmSelect={onDmSelect}
+            onGroupSelect={onGroupSelect}
+            onFriendSelect={onFriendSelect}
+            onDmPrefAction={onDmPrefAction}
+            onGroupLeft={onGroupLeft}
+            onGroupRenamed={onGroupRenamed}
+            onGroupMemberAdded={onGroupMemberAdded}
+            onGroupAvatarChanged={onGroupAvatarChanged}
+            friendsLoaded={friendsLoaded}
+            groupsLoaded={groupsLoaded}
+            onNew={() => openNew("quickadd")}
+            onAddFriend={() => openNew("friend")}
+            announcementUnread={announcementUnread}
+            onOpenAnnouncements={() => setShowAnnouncements(true)}
+          />
+        </Suspense>
+        {sheets}
+      </aside>
+    );
+  }
 
   if (collapsed) {
     return null; // Collapsed state handled by parent
@@ -614,39 +708,7 @@ export default function ServerSidebar({
           </PullToRefresh>
         </div>
 
-        {/* "Yeni" sheet (3.7.14, draft A): portalled to body inside NewCreateModal. */}
-        <NewCreateModal
-          open={showAddModal}
-          onClose={() => setShowAddModal(false)}
-          glassShell={Boolean(glassShell)}
-          screen={addTab === "group" ? "group" : "start"}
-          onScreen={(next) => setAddTab(next === "group" ? "group" : "quickadd")}
-          focusUsername={addTab === "friend"}
-          me={me}
-          friends={friends}
-          onlineUsers={onlineUsers}
-          friendUsername={friendUsername}
-          setFriendUsername={setFriendUsername}
-          onAddFriend={handleAddFriend}
-          addLoading={addLoading}
-          addError={addError}
-          addSuccess={addSuccess}
-          onClearMessages={() => { setAddError(""); setAddSuccess(""); }}
-          suggestions={suggestions}
-          suggestionsLoading={suggestionsLoading}
-          suggestionsError={suggestionsError}
-          onRefreshSuggestions={fetchSuggestions}
-          sentUsernames={sentUsernames}
-          onQuickAdd={handleQuickAdd}
-          groupName={groupName}
-          setGroupName={setGroupName}
-          selectedMembers={selectedGroupMembers}
-          onToggleMember={toggleGroupMember}
-          onCreateGroup={handleCreateGroup}
-        />
-
-        {/* Announcements Modal (Duyurular, components/announcements/AnnouncementsSheet.jsx): portals to document.body; glass window on desktop / iPad, sheet on iPhone */}
-        <AnnouncementsSheet open={showAnnouncements} onClose={() => setShowAnnouncements(false)} />
+        {sheets}
       </div>
     </aside>
   );
@@ -1263,7 +1325,7 @@ function placeRowMenuAt(point, w, h, margin) {
   return placeContextMenu({ x: point.x, y: point.y, anchorRect: rect, width: w, height: h, viewportWidth: window.innerWidth, viewportHeight: Math.min(window.innerHeight, area.bottom || window.innerHeight), margin });
 }
 
-function DmContextMenu({ dm, unread, onClose, onAction, anchorRef, anchorPoint = null, fromKeyboard = false }) {
+export function DmContextMenu({ dm, unread, onClose, onAction, anchorRef, anchorPoint = null, fromKeyboard = false }) {
   const t = useT();
   const blockedIds = useBlockedUserIds();
   const reduceMotion = useReducedMotion();
@@ -1426,7 +1488,7 @@ function DmContextMenu({ dm, unread, onClose, onAction, anchorRef, anchorPoint =
   );
 }
 
-function GroupContextMenu({ group, onClose, onLeave, onRename, onAddMember, onInvite, anchorRef, anchorPoint = null, onChangePhoto, onRemovePhoto, fromKeyboard = false }) {
+export function GroupContextMenu({ group, onClose, onLeave, onRename, onAddMember, onInvite, anchorRef, anchorPoint = null, onChangePhoto, onRemovePhoto, fromKeyboard = false }) {
   const t = useT();
   const reduceMotion = useReducedMotion();
   const menuRef = useRef(null);
@@ -1579,7 +1641,7 @@ function GroupContextMenu({ group, onClose, onLeave, onRename, onAddMember, onIn
   );
 }
 
-function ConfirmDialog({ title, message, confirmLabel = "Confirm", danger = false, onConfirm, onCancel }) {
+export function ConfirmDialog({ title, message, confirmLabel = "Confirm", danger = false, onConfirm, onCancel }) {
   const t = useT();
   return (
     <GlassConfirm
