@@ -18,10 +18,10 @@
 export const DESK_NAV_KEY = "descall:desknav";
 /**
  * Owner (Dec 2026): tablets get the same navigation ("tabletler için de öyle olsun"): the iPad /
- * Android tablet apps and touch tablets in the desktop layout. They follow the Tauri test: this
- * flips to true at rollout, until then a tablet gets it only with the override.
+ * Android tablet apps and touch tablets in the desktop layout. On since the 4.5.0 rollout
+ * (owner: "onaylıyorum" equivalent, 13 Dec 2026); `descall:desknav` = off still opts out.
  */
-export const DESK_NAV_TABLETS = false;
+export const DESK_NAV_TABLETS = true;
 export const DESK_NAV_CLASS = "desknav";
 
 /** "on" | "off" | "" from the stored override. */

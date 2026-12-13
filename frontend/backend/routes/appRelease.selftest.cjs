@@ -5,10 +5,18 @@
 "use strict";
 const assert = require("node:assert/strict");
 const { _test } = require("./appRelease");
-const { tagFromLocation, latestTagFromRedirect, fallbackWithTag, FALLBACK_RELEASE, pickMacDmgUrl, channelMacUrl } = _test;
+const { tagFromLocation, latestTagFromRedirect, fallbackWithTag, FALLBACK_RELEASE, pickMacDmgUrl, channelMacUrl, pickTauriSetupUrl, channelWindowsUrl, pickWindowsExeUrl } = _test;
+
+const asset = (name) => ({ name, browser_download_url: `https://github.com/x/y/releases/download/t/${name}` });
+// 4.5.0: the Rust (Tauri) setup wins; never the updater signature or the zip.
+assert.equal(pickTauriSetupUrl({ assets: [asset("Descall-Desktop-4.5.0-x64-setup.exe.sig"), asset("Descall-4.5.0-x64.zip")] }), null);
+assert.match(pickTauriSetupUrl({ assets: [asset("Descall-Desktop-4.5.0-x64-setup.exe")] }), /Descall-Desktop-4\.5\.0-x64-setup\.exe$/);
+assert.match(pickTauriSetupUrl({ assets: [asset("Descall-Desktop-4.5.0-x64-setup.exe"), asset("Descall-Desktop-Setup.exe")] }), /Descall-Desktop-Setup\.exe$/, "stable name first");
+// The v-release: stable Descall-Setup.exe (the Rust setup since 4.5.0) before the versioned Electron file.
+assert.match(pickWindowsExeUrl({ assets: [asset("Descall-Setup-4.5.0.exe"), asset("Descall-Setup.exe")] }), /\/Descall-Setup\.exe$/);
+assert.match(pickWindowsExeUrl({ assets: [asset("Descall-Setup-4.4.0.exe")] }), /Descall-Setup-4\.4\.0\.exe$/, "older releases keep working");
 
 // macOS: only a notarized disk image is offered; none = no Mac button (graceful).
-const asset = (name) => ({ name, browser_download_url: `https://github.com/x/y/releases/download/t/${name}` });
 assert.equal(pickMacDmgUrl({ assets: [asset("Descall-Setup.exe"), asset("Descall-APK-v4.4.9.apk")] }), null, "no Mac asset");
 assert.equal(pickMacDmgUrl(null), null);
 assert.equal(pickMacDmgUrl({ assets: [asset("Descall-Desktop-4.5.0-macos-universal-UNSIGNED.dmg")] }), null, "ad-hoc CI builds are never offered");
@@ -47,5 +55,8 @@ assert.equal(fallbackWithTag(null), FALLBACK_RELEASE);
   }), /Descall-macOS\.dmg$/);
   assert.equal(await channelMacUrl(async () => ({ ok: false, status: 404 })), null, "no channel release yet");
   assert.equal(await channelMacUrl(async () => { throw new Error("offline"); }), null);
+  // 4.5.0: Windows downloads are the Rust app from the desktop channel.
+  assert.match(await channelWindowsUrl(async () => ({ ok: true, json: async () => ({ assets: [asset("latest.json"), asset("Descall-Desktop-Setup.exe")] }) })), /Descall-Desktop-Setup\.exe$/);
+  assert.equal(await channelWindowsUrl(async () => ({ ok: false, status: 404 })), null);
   console.log("appRelease selftest ok");
 })().catch((e) => { console.error(e); process.exit(1); });

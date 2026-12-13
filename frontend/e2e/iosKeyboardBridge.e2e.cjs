@@ -169,11 +169,11 @@ async function main() {
     for (let boot = 0; boot < 4; boot++) {
       await page.goto(base + '/', { waitUntil: 'domcontentloaded', timeout: 60000 });
       let ready = false;
-      for (let i = 0; i < 160 && !ready; i++) { ready = await page.evaluate(() => document.querySelectorAll('.dm-item').length > 0 && !document.getElementById('boot-splash')).catch(() => false); if (!ready) await sleep(150); }
+      for (let i = 0; i < 160 && !ready; i++) { ready = await page.evaluate(() => document.querySelectorAll('.dm-item, .dnav-rows .dnav-row').length > 0 && !document.getElementById('boot-splash')).catch(() => false); if (!ready) await sleep(150); }
       if (ready) break;
     }
     for (let attempt = 0; attempt < 6; attempt++) {
-      await page.evaluate(() => { const el = [...document.querySelectorAll('.dm-item')].find((e) => e.getBoundingClientRect().width > 0); el?.click(); });
+      await page.evaluate(() => { const el = [...document.querySelectorAll('.dm-item, .dnav-rows .dnav-row')].find((e) => e.getBoundingClientRect().width > 0); el?.click(); });
       let ok = false;
       for (let i = 0; i < 40 && !ok; i++) { await sleep(150); ok = await page.evaluate(() => { const r = document.querySelector('.composer-input')?.getBoundingClientRect(); return document.querySelectorAll('.message-bubble[data-message-id]').length > 10 && r && r.width > 0 && r.bottom <= innerHeight; }); }
       if (ok) break;

@@ -13,9 +13,10 @@ assert.equal(deskNavEnabled({ tauri: true, isMobile: false, glassDesktop: false 
 assert.equal(deskNavEnabled({ tauri: true, isMobile: false, glassDesktop: true, override: "off" }), false);
 assert.equal(deskNavEnabled({ tauri: false, isMobile: false, glassDesktop: true, override: "on" }), true);
 
-// Tablets (owner: "tabletler için de öyle olsun") follow the Tauri test: off until rollout.
-assert.equal(DESK_NAV_TABLETS, false, "tablets switch on at rollout, not before");
-assert.equal(deskNavEnabled({ tablet: true, glassDesktop: true }), false);
+// Tablets (owner: "tabletler için de öyle olsun"): on since the 4.5.0 rollout.
+assert.equal(DESK_NAV_TABLETS, true, "4.5.0 rollout: tablets get the new desktop nav");
+assert.equal(deskNavEnabled({ tablet: true, glassDesktop: true }), true, "tablets on by default since 4.5.0");
+assert.equal(deskNavEnabled({ tablet: true, glassDesktop: true, tabletsOn: false }), false, "the switch still decides");
 assert.equal(deskNavEnabled({ tablet: true, glassDesktop: true, tabletsOn: true }), true);
 assert.equal(deskNavEnabled({ tablet: true, glassDesktop: true, override: "on" }), true);
 assert.equal(deskNavEnabled({ tablet: true, glassDesktop: true, tabletsOn: true, override: "off" }), false);

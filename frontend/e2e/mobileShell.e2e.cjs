@@ -76,7 +76,8 @@ function shellFacts(ins) {
     if (!r || !onTop(e, r)) continue;
     if (r.left < ins.left - 0.5 || r.right > W - ins.right + 0.5) side.push(`${desc(e)} ${Math.round(r.left)}..${Math.round(r.right)}`);
   }
-  const rail = vis(document.querySelector('.nav-rail'));
+  // iPad since 4.5.0: the new desktop nav rail (.dnav-rail); other layouts: the old .nav-rail.
+  const rail = vis(document.querySelector('.dnav-rail')) || vis(document.querySelector('.nav-rail'));
   const hamburger = [...document.querySelectorAll('.mobile-nav-btn')].map((e) => [e, vis(e)]).find(([e, r]) => r && onTop(e, r) && !document.querySelector('.app-root.in-conversation'));
   const frost = vis(document.querySelector('.g-edge-conv'));
   const bubbles = [...document.querySelectorAll('.message-bubble[data-message-id]')];

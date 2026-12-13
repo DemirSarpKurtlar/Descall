@@ -45,8 +45,11 @@ function pickWindowsExeUrl(release) {
     return n.endsWith(".exe") && !n.includes("portable") && !n.includes("blockmap");
   });
 
-  // Prefer the versioned NSIS installer (Descall-Setup-X.Y.Z.exe).
-  // Descall-Setup.exe is the same bytes under a stable latest/download name.
+  // Since 4.5.0 the stable Descall-Setup.exe is the Rust (Tauri) setup (release.yml /
+  // tauri-release.yml swap it in); the versioned Descall-Setup-X.Y.Z.exe is the last Electron
+  // build, kept only for the Electron updater (the migration bridge). Stable name first.
+  const stable = exes.find((a) => (a.name || "").toLowerCase() === "descall-setup.exe");
+  if (stable?.browser_download_url) return stable.browser_download_url;
   const setupExact = exes.find((a) => /descall-setup-\d+\.\d+\.\d+/i.test(a.name || ""))
     || exes.find((a) => {
       const n = (a.name || "").toLowerCase();
@@ -87,19 +90,43 @@ function pickMacDmgUrl(release) {
   return pick?.browser_download_url || null;
 }
 
-/** The Mac download from the desktop channel release, when the Electron release has none. */
-async function channelMacUrl(fetchImpl = fetch) {
+/**
+ * The Rust (Tauri) Windows setup of the desktop channel: the stable Descall-Desktop-Setup.exe
+ * (tauri-release.yml copies the NSIS setup there), else a versioned
+ * Descall-Desktop-X.Y.Z-x64-setup.exe. Never the updater signature or an archive.
+ */
+function pickTauriSetupUrl(release) {
+  if (!release?.assets?.length) return null;
+  const ok = (a) => /^https:\/\//.test(a.browser_download_url || "");
+  const stable = release.assets.find((a) => (a.name || "").toLowerCase() === "descall-desktop-setup.exe" && ok(a));
+  if (stable) return stable.browser_download_url;
+  const versioned = release.assets.find((a) => /^descall-desktop-\d+\.\d+\.\d+-x64-setup\.exe$/i.test(a.name || "") && ok(a));
+  return versioned?.browser_download_url || null;
+}
+
+/** The desktop channel release (desktop-latest), or null. */
+async function fetchDesktopChannel(fetchImpl = fetch) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 5000);
   try {
     const res = await fetchImpl(DESKTOP_CHANNEL_API, { headers: githubHeaders(), signal: controller.signal });
     if (!res.ok) return null;
-    return pickMacDmgUrl(await res.json());
+    return await res.json();
   } catch {
     return null;
   } finally {
     clearTimeout(timeout);
   }
+}
+
+/** The Mac download from the desktop channel release, when the Electron release has none. */
+async function channelMacUrl(fetchImpl = fetch) {
+  return pickMacDmgUrl(await fetchDesktopChannel(fetchImpl));
+}
+
+/** The Windows download since 4.5.0: the Rust app from the desktop channel. */
+async function channelWindowsUrl(fetchImpl = fetch) {
+  return pickTauriSetupUrl(await fetchDesktopChannel(fetchImpl));
 }
 
 /**
@@ -193,7 +220,15 @@ router.get("/latest-release", async (_req, res) => {
         payload.windowsDownloadUrl = FALLBACK_RELEASE.windowsDownloadUrl;
         payload.fallback = true;
       }
-      if (!payload.macDownloadUrl) payload.macDownloadUrl = await channelMacUrl();
+      // 4.5.0: Windows downloads are the Rust app (desktop channel); the v-release stable
+      // Descall-Setup.exe (also the Rust setup once swapped) stays the fallback.
+      const channel = await fetchDesktopChannel();
+      const tauriSetup = pickTauriSetupUrl(channel);
+      if (tauriSetup) {
+        payload.windowsDownloadUrl = tauriSetup;
+        payload.fallback = false;
+      }
+      if (!payload.macDownloadUrl) payload.macDownloadUrl = pickMacDmgUrl(channel);
       cache = { at: Date.now(), payload };
       res.set("Cache-Control", "public, max-age=120");
       return res.json(payload);
@@ -232,4 +267,4 @@ router.get("/latest-release", async (_req, res) => {
 });
 
 module.exports = router;
-module.exports._test = { tagFromLocation, latestTagFromRedirect, fallbackWithTag, FALLBACK_RELEASE, pickMacDmgUrl, channelMacUrl };
+module.exports._test = { tagFromLocation, latestTagFromRedirect, fallbackWithTag, FALLBACK_RELEASE, pickMacDmgUrl, channelMacUrl, pickTauriSetupUrl, channelWindowsUrl, pickWindowsExeUrl };

@@ -318,12 +318,12 @@ async function runDevice(browser, base, dev, opts = {}) {
   // Open the DM. A tap that lands before the list hydrates does nothing (slow
   // CI runners), so tap again until the conversation shows.
   const tapDmRow = () => page.evaluate(() => {
-    const el = [...document.querySelectorAll('.dm-name, .dm-item, button, [role="button"]')].find((e) => e.textContent.trim().startsWith('Ayşe') && e.getBoundingClientRect().width > 0);
+    const el = [...document.querySelectorAll('.dm-name, .dm-item, .dnav-nm-t, button, [role="button"]')].find((e) => e.textContent.trim().startsWith('Ayşe') && e.getBoundingClientRect().width > 0);
     if (!el) return false;
     (el.closest('button, [role="button"], .dm-item') || el).click();
     return true;
   });
-  await waitFor(page, `${dev} DM row`, () => ({ ok: [...document.querySelectorAll('.dm-name, .dm-item, button, [role="button"]')].some((e) => e.textContent.trim().startsWith('Ayşe') && e.getBoundingClientRect().width > 0) }), null, 30000);
+  await waitFor(page, `${dev} DM row`, () => ({ ok: [...document.querySelectorAll('.dm-name, .dm-item, .dnav-nm-t, button, [role="button"]')].some((e) => e.textContent.trim().startsWith('Ayşe') && e.getBoundingClientRect().width > 0) }), null, 30000);
   let opened = false;
   for (let attempt = 0; attempt < 5 && !opened; attempt += 1) {
     await tapDmRow();

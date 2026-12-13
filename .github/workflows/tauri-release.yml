@@ -699,5 +699,21 @@ jobs:
               --title "Descall desktop channel" \
               --notes "Stable URLs for the Tauri app: latest.json (updater fallback) and the DescallSetup manifest. Moved by tauri-release.yml; the files point at a desktop-vX.Y.Z prerelease."
           fi
+          # 4.5.0: the Rust app is the main desktop app. Stable download names, both pointing at
+          # this Tauri NSIS setup: desktop-latest/Descall-Desktop-Setup.exe (download page) and,
+          # once the v<version> release exists, its Descall-Setup.exe (every older link; the
+          # Electron updater reads latest.yml -> the versioned Electron file, never this name).
+          nsis=(dist-desktop/Descall-Desktop-*-x64-setup.exe)
+          if [ ${#nsis[@]} -eq 1 ]; then
+            cp "${nsis[0]}" "$RUNNER_TEMP/Descall-Desktop-Setup.exe"
+            have+=("$RUNNER_TEMP/Descall-Desktop-Setup.exe")
+          else
+            echo "::warning::No single Tauri NSIS setup in dist-desktop: stable download names unchanged."
+          fi
           gh release upload desktop-latest "${have[@]}" --clobber
           echo "desktop-latest now points at $TAG: ${have[*]}" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ ${#nsis[@]} -eq 1 ] && gh release view "v$VERSION" >/dev/null 2>&1; then
+            cp "${nsis[0]}" "$RUNNER_TEMP/Descall-Setup.exe"
+            gh release upload "v$VERSION" "$RUNNER_TEMP/Descall-Setup.exe" --clobber
+            echo "v$VERSION Descall-Setup.exe = the Tauri setup" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi

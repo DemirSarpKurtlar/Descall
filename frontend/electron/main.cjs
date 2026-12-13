@@ -2489,8 +2489,9 @@ function createTray() {
 
 // App events
 /**
- * Electron -> Tauri migration bridge. OFF in shipped builds: migrationBridgeConfig.cjs
- * MIGRATION_BRIDGE_ENABLED is false, so the bridge module is never even loaded.
+ * Electron -> Tauri migration bridge. ON since 4.5.0 (the last Electron build): it moves the
+ * install to the Rust app when the server sends a signed plan for this account. With
+ * migrationBridgeConfig.cjs MIGRATION_BRIDGE_ENABLED false the module is never even loaded.
  */
 function startMigrationBridge() {
   const bridgeConfig = require('./migrationBridgeConfig.cjs');
