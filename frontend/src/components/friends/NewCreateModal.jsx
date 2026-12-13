@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { skipWhileClosed } from "../../lib/skipWhileClosed";
 import { createPortal } from "react-dom";
 import useModalFocus from "../../hooks/useModalFocus";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
@@ -48,7 +49,7 @@ function initialsOf(name) {
  * name, member chips, search, check list, "N kişi seçildi" footer).
  * All state and the network handlers stay in ServerSidebar; this only renders.
  */
-export default function NewCreateModal({
+function NewCreateModal({
   open,
   onClose,
   glassShell = false,
@@ -466,3 +467,7 @@ export default function NewCreateModal({
     document.body,
   );
 }
+
+// Closed and staying closed: no render (presence / activity events re-rendered the
+// 300 friend rows of the group screen on every event, lib/skipWhileClosed.js).
+export default memo(NewCreateModal, skipWhileClosed());
