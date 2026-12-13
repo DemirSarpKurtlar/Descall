@@ -735,10 +735,9 @@ async function main() {
         await go(page, '/direct');
         const c = await clickFound(page, F.homeItem, SEL.shopRowLabel).catch(() => false);
         await sleep(1200);
-        const r = await evalIn(page, () => ({ url: location.pathname, active: (document.querySelector('.s3-row[data-nav].active, .s3-row[data-nav][aria-current], .s3-row[data-nav].is-active') || {}).getAttribute?.('data-nav') || null }));
-        record('shop:row-opens-settings-shop', c && r && (/\/settings\/shop/.test(r.url) || r.active === 'shop'), JSON.stringify(r));
-        await page.keyboard.press('Escape');
-        await sleep(400);
+        // Since 4.5.1 the desk nav row opens the store page in the main area (deskStore.e2e covers it in depth).
+        const r = await evalIn(page, () => ({ url: location.pathname, store: Boolean(document.querySelector('.dst')), column: Boolean(document.querySelector('.dnav')) }));
+        record('shop:row-opens-store-page', c && r && r.url === '/store' && r.store && r.column, JSON.stringify(r));
       }
 
       // -- server screenshot: Kamp Ateşi, #genel
