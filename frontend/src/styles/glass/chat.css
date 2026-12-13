@@ -1094,6 +1094,15 @@ html.glass-ui.kb-native .app-root.g-shell.in-conversation .composer-container {
   transition: bottom var(--kb-anim-ms, 250ms) var(--kb-curve, cubic-bezier(0.38, 0.7, 0.125, 1));
 }
 
+/* A --kb-gap change the keys did not cause (the layout under the fixed box
+   moved) lands in the same frame: sliding it ran the capsule up past the
+   keyboard top and back (useMobileKeyboard snapGapChange, kb-snap for two
+   frames). */
+html.glass-ui.kb-snap .app-root.g-shell .composer-container,
+html.glass-ui.kb-snap .app-root.g-shell .attachment-menu {
+  transition: none !important;
+}
+
 /* The capsule is fixed to the layout viewport. While the keyboard is up that
    bottom is behind the keys, so the line being typed never comes on screen.
    --kb-gap is only the covered strip (not the pan offset). */

@@ -130,6 +130,12 @@ jobs:
           set -euo pipefail
           swiftc -o "$RUNNER_TEMP/mc" App/App/DescallMediaCaptureLogic.swift selftest/mediacapture/main.swift
           "$RUNNER_TEMP/mc"
+      - name: iPhone keyboard bridge selftest (Swift)
+        working-directory: frontend/ios
+        run: |
+          set -euo pipefail
+          swiftc -o "$RUNNER_TEMP/kb" App/App/DescallKeyboardLogic.swift selftest/keyboard/main.swift
+          "$RUNNER_TEMP/kb"
 
       - name: watchOS platform (3.7.17 Apple Watch app is embedded)
         run: |
