@@ -376,6 +376,8 @@ async function main() {
     });
     await ctx.routeWebSocket(/^wss?:\/\//, (ws) => ws.close());
     await ctx.addInitScript(fakeTauri, signedIn ? b.token : null);
+    // This file drives the old rail buttons; the new desktop nav (on by itself in Tauri) has its own e2e (e2e/deskNav*).
+    await ctx.addInitScript(() => { try { localStorage.setItem('descall:desknav', 'off'); } catch { /* storage off */ } });
     for (const s of ['premium-shim.js', 'electron-api-shim.js', 'premium-hud-shim.js', 'premium-launcher-shim.js', 'shell-notif.js', 'shell-overlay.js', 'tray-menu-shim.js', 'native-screen-share.js']) {
       await ctx.addInitScript({ content: fs.readFileSync(path.join(DESKTOP, 'app/shim', s), 'utf8') });
     }
