@@ -218,7 +218,7 @@ test("themeMutationMatters: only data-theme or a glass scheme class", () => {
   assert.equal(themeMutationMatters([rec("data-theme", "midnight", "")]), true, "theme change");
   assert.equal(themeMutationMatters([]), false);
   const gd = read("lib/glassDisplay.js");
-  assert.match(gd, /if \(themeMutationMatters\(records\)\) syncStatusBar\(\)/);
+  assert.match(gd, /if \(themeMutationMatters\(records\)\) scheduleStatusBarSync\(\)/);
   assert.match(gd, /attributeOldValue: true/);
 });
 

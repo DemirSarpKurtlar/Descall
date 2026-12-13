@@ -323,9 +323,10 @@ assert.ok(/isDesktopShell\(\)\) return false/.test(hook), "Electron never instal
 assert.ok(/\[data-call-overlay\]/.test(hook) && /aria-modal='true'/.test(hook), "call view and modals block the swipe");
 
 assert.ok(/primeHaptics\(\)/.test(hook) && /function commitFeedback/.test(hook), "haptic primed on lock, fired at commit");
-assert.ok(/commitFeedback\(s, decision\);\s*const target/.test(hook), "haptic fires in the release frame, before the spring starts");
+assert.ok(/commitFeedback\(s, decision\);[^]*?runMotion\(s,/.test(hook.slice(hook.indexOf("function settle("))), "haptic fires in the release frame, before the spring starts");
 assert.ok(!/hapticLight\(\);\s*\/\/ The page is fully/.test(hook), "no late haptic after the animation");
-assert.ok(/velocity,\s*response: decision/.test(hook) && /dampingRatio: 1/.test(hook), "release velocity → critically damped spring");
+// navCurve is the closed-form critically damped spring (dampingRatio 1).
+assert.ok(/velocity: s\.reduceMotion \? 0 : velocity,\s*response: decision/.test(hook) && /navCurve\(\{ from: s\.x, to, velocity, response/.test(hook), "release velocity → critically damped spring");
 assert.ok(!/canGoBack: false/.test(layout), "root tabs are inert (no rubber-band, no previous page)");
 assert.ok(/SPRING_COMPLETE_MS = 3\d\d;/.test(hook) && /SPRING_CANCEL_MS = 3\d\d;/.test(hook), "spring response 0.3–0.4 s");
 

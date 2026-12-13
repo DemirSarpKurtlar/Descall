@@ -61,6 +61,8 @@ assert.match(pane, /if \(active\) last\.current = children;/, "hidden page keeps
 assert.match(pane, /display: "none"/);
 assert.match(pane, /display: "contents"/);
 const css = read("../styles/edge-swipe-back.css");
-assert.match(css, /\.app-sidebar-shell > \[data-tab-page\] > \.sidebar-secondary/, "light blur while a page moves also inside the wrapper");
+// The moving pages keep their glass (no --g-blur swap while a page moves,
+// inside the wrapper or not): navTransition.selftest owns that rule.
+assert.doesNotMatch(css, /nav-ghost-active[^{]*\{[^}]*--g-blur/, "no blur swap on the moving pages");
 
 console.log("tabKeepAlive.selftest ok");

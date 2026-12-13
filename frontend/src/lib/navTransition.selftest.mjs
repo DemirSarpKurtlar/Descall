@@ -17,7 +17,14 @@ import {
   tabFadeAnimation,
   conversationNavStep,
   createNavRun,
+  NAV_FADE_MS,
+  NAV_SETTLE_SHARE,
+  navCleanupDelay,
+  navCleanupStep,
+  navCurve,
+  navFadeAt,
   navFrame,
+  navKeyframeTimes,
   navMotionMode,
   navTravel,
   serverNavKind,
@@ -55,6 +62,88 @@ assert.ok(NAV_SPRING.response >= 300 && NAV_SPRING.response <= 400, "response ~0
   assert.ok(s.done, "settles");
   assert.ok(t < 700, `push settles in well under 0.7 s (took ${Math.round(t)} ms)`);
   assert.ok(at350 < W * 0.08, "visually there by ~0.35 s");
+}
+
+/* ── navCurve: the finite curve the compositor plays (push / pop / release) ──
+ * Owner report: "between the new animations the two screens overlap for a
+ * while and then switch". The open-ended spring crept over its last 20-30 px
+ * for ~250 ms (a strip of the old screen next to the new one), and frames
+ * dropped while the chat mounted stretched it further. The curve ends exactly
+ * on its target at ~0.35 s. */
+{
+  const push = navCurve({ from: W, to: 0, response: NAV_SPRING.response, min: 0, max: W });
+  assert.ok(push.duration >= 300 && push.duration <= 380, `push lasts ~0.35 s (${push.duration} ms)`);
+  assert.equal(push.at(push.duration).x, 0, "lands exactly on the target");
+  assert.equal(push.at(push.duration + 500).x, 0);
+  assert.equal(push.at(0).x, W, "starts where it is");
+  let prev = W;
+  for (let t = 0; t <= push.duration; t += 4) {
+    const { x } = push.at(t);
+    assert.ok(x <= prev + 1e-9 && x >= 0, "monotonic, never past the edge");
+    prev = x;
+  }
+  // The visible tail: once within 10 px of the end, it is over within ~80 ms.
+  let t10 = 0;
+  while (push.at(t10).x > 10) t10 += 1;
+  assert.ok(push.duration - t10 <= 90, `last 10 px take ${push.duration - t10} ms`);
+  // Old open-ended spring for comparison: the same 10 px took far longer.
+  const old = createSpring({ from: W, to: 0, velocity: 0, response: NAV_SPRING.response, dampingRatio: 1, min: 0, max: W, ...NAV_REST });
+  let ot = 0;
+  let o10 = null;
+  while (!old.done && ot < 2000) {
+    const x = old.step(1);
+    ot += 1;
+    if (o10 == null && x <= 10) o10 = ot;
+  }
+  assert.ok(ot - o10 > (push.duration - t10) * 2, "the old tail was at least twice as long");
+  // Mid-curve reads (interruption by a finger / a second tap) are continuous.
+  for (let t = 1; t < push.duration; t += 7) {
+    const a = push.at(t).x;
+    const b = push.at(t + 1).x;
+    assert.ok(Math.abs(a - b) < 6, "no jump between neighbouring milliseconds");
+  }
+  // A shape close to the spring (rescaled by at most NAV_SETTLE_SHARE).
+  const mid = createSpring({ from: W, to: 0, velocity: 0, response: NAV_SPRING.response, dampingRatio: 1, min: 0, max: W });
+  for (let t = 0; t < 150; t += 1) mid.step(1);
+  assert.ok(Math.abs(mid.value - push.at(150).x) < W * (NAV_SETTLE_SHARE + 0.01), "same shape as the spring");
+}
+{
+  // Pop and a reversed push carry their momentum, never overshoot the edge.
+  const pop = navCurve({ from: 0, to: W, response: NAV_SPRING.response, min: 0, max: W });
+  assert.equal(pop.at(pop.duration).x, W);
+  const reversed = navCurve({ from: 80, to: W, velocity: -0.8, response: NAV_SPRING.response, min: 0, max: W });
+  for (let t = 0; t <= reversed.duration; t += 2) assert.ok(reversed.at(t).x >= 0 && reversed.at(t).x <= W);
+  assert.equal(reversed.at(reversed.duration).x, W);
+  // A fast release towards the target ends at the first crossing, no bounce.
+  const flick = navCurve({ from: 200, to: W, velocity: 3, response: 300, min: 0, max: W });
+  assert.ok(flick.duration > 0 && flick.duration < 300);
+  for (let t = 0; t <= flick.duration; t += 2) assert.ok(flick.at(t).x <= W);
+  // Already there: nothing to animate.
+  assert.equal(navCurve({ from: 0, to: 0 }).duration, 0);
+}
+{
+  const ks = navKeyframeTimes(344);
+  assert.equal(ks[0].offset, 0);
+  assert.equal(ks[ks.length - 1].offset, 1);
+  assert.equal(ks[ks.length - 1].t, 344);
+  assert.ok(ks.length >= 20 && ks.length <= 30, "about one keyframe per 60 Hz frame");
+  assert.ok(navKeyframeTimes(0).length === 2 && navKeyframeTimes(1e6).length <= 90);
+  assert.equal(navFadeAt(0), 0);
+  assert.equal(navFadeAt(NAV_FADE_MS), 1);
+  assert.ok(navFadeAt(NAV_FADE_MS / 2) > 0.5, "ease-out");
+  assert.ok(navCleanupDelay(344) > 344 && navCleanupDelay(344) <= 344 + 34, "layers leave one frame after the end");
+}
+
+/* ── cleanup on the animation's own clock ──
+ * A timer counted from the call ended a push that started late (heavy commit
+ * before the first frame) mid-way, and the page jumped the rest. */
+{
+  const D = 344;
+  assert.deepEqual(navCleanupStep({ duration: D, elapsed: 380, played: null }).end, false, "not started yet: wait");
+  assert.equal(navCleanupStep({ duration: D, elapsed: 380, played: 120 }).end, false, "started late, 120 ms in: keep going");
+  assert.ok(navCleanupStep({ duration: D, elapsed: 380, played: 120 }).wait >= D - 120, "waits for what is left");
+  assert.equal(navCleanupStep({ duration: D, elapsed: 380, played: D }).end, true, "done on its clock");
+  assert.equal(navCleanupStep({ duration: D, elapsed: D + 2000, played: 10 }).end, true, "frames stopped: land it anyway");
 }
 
 /* ── frames: same geometry as the edge swipe ── */
@@ -265,7 +354,16 @@ assert.match(hook, /if \(s\.programmatic\) return;\s*hapticLight\(\);/, "no hapt
 assert.match(hook, /settle\(s, "complete", 0\);/);
 assert.match(hook, /source: s\.programmatic \? "nav-button" : "edge-swipe"/);
 assert.match(hook, /function restoreWithoutTransition/);
-assert.match(hook, /NAV_WATCHDOG_MS/);
+// Compositor-driven (WAAPI, transform / opacity keyframes), not a main-thread rAF spring.
+assert.match(hook, /s\.surface\.animate\(surface, timing\)/);
+assert.match(hook, /easing: "linear", fill: "forwards"/);
+assert.match(ghost, /el\.animate\(frames\[i\], \{ duration: curve\.duration, easing: "linear", fill: "forwards" \}\)/);
+assert.doesNotMatch(hook, /createSpring\(/, "no main-thread spring loop for push / pop / release");
+// Interrupting freezes the frame the compositor shows (no jump) before cancelling.
+assert.match(hook, /if \(s && !s\.tornDown && now\) renderFrame\(s, now\.x\);\s*for \(const a of run\.animations\)/);
+// One clock: the compositor animation plus a cleanup timer that lands the run when frames stop.
+assert.match(hook, /navCleanupStep\(\{ duration: curve\.duration, elapsed: performance\.now\(\) - run\.start, played \}\)/);
+assert.match(ghost, /navCleanupStep\(\{ duration: curve\.duration, elapsed: performance\.now\(\) - started, played \}\)/);
 assert.match(hook, /classList\.contains\("reduce-motion"\)/, "in-app Reduce motion counts");
 
 // Transform / opacity only in the drivers (never width / height / custom properties).
@@ -275,7 +373,34 @@ for (const [name, src] of [["navGhost", ghost], ["useEdgeSwipeBack", hook]]) {
   assert.doesNotMatch(src, /style\.(width|height)\s*=\s*`\$\{/, `${name} never animates width / height`);
 }
 assert.doesNotMatch(ghost, /setProperty\("--/, "no custom property animation");
-assert.match(css, /html\.glass-ui\.edge-swipe-active :is\(\.edge-swipe-surface, \.edge-swipe-underlay\)/, "lighter blur on moving pages");
+// No material swap at the start / end of a move: changing --g-blur on the
+// moving pages restyled every element under them (the whole open chat) and
+// re-rasterised all their glass twice per transition, right in the frames
+// the motion needs. The compositor moves the layers as they are.
+assert.doesNotMatch(css, /edge-swipe-active[^{]*\{[^}]*--g-blur/, "no blur swap on moving pages");
+assert.doesNotMatch(css, /nav-ghost-active[^{]*\{[^}]*--g-blur/, "no blur swap on the snapshot");
+assert.doesNotMatch(css, /edge-swipe-(active|surface)[^{]*\{[^}]*background-(attachment|image|color)/, "no background swap (whole-chat repaint) while a page moves");
+// The snapshot driver moves .sidebar-secondary, which mobile.css pins with
+// `transform: none !important` (an animation never beats !important): it
+// animates the individual translate property.
+assert.match(ghost, /translate: `\$\{f\.topX\}px 0px`/);
+assert.doesNotMatch(ghost.slice(ghost.indexOf("function motionTargets"), ghost.indexOf("function startCompositorMotion")), /transform: `/);
 assert.match(css, /\.user-settings\.is-mobile \.us-pane-in \{\s*animation: none;/);
+
+// Nothing in the commit that opens a chat may restyle or re-lay out the whole
+// chat a second time (4x CPU profile: 175 ms restyle + 175 ms relayout before).
+const begin = hook.slice(hook.indexOf("function beginSession("), hook.indexOf("function renderFrame("));
+assert.doesNotMatch(begin, /insertBefore\(\s*(scrim|shadow)\s*,\s*surface/, "layers never go in front of the page (sibling restyle of the whole chat)");
+assert.match(begin, /parent\.appendChild\(scrim\);\s*parent\.appendChild\(shadow\);/);
+assert.match(begin, /if \(!programmatic\) markGesture\(true\);/, "html-wide text-selection class for fingers only");
+assert.equal((hook.match(/beginSession\(entry, surface, null, \{ programmatic: true \}\)/g) || []).length, 2, "push and ‹ start without the gesture class");
+assert.doesNotMatch(hook, /documentElement\.classList\.(add|remove)\("edge-swipe-active"\)/, "only markGesture touches the class (no no-op mutations)");
+assert.match(hook, /session\.programmatic = false;\s*session\.kind = null;\s*markGesture\(true\);/, "a finger that catches a push gets it");
+const display = read("./glassDisplay.js");
+assert.match(display, /themeMutationMatters\(records\)\) scheduleStatusBarSync\(\)/, "status bar never reads styles inside a class change");
+const shell = read("../styles/glass/shell.css");
+assert.match(shell, /html\.glass-ui\.native-app \.app-root\.is-mobile\.g-shell:not\(\.in-conversation\):not\(\[data-view="play"\]\) > \.app-main-slot:not\(\.edge-swipe-surface\) \{\s*content-visibility: hidden;\s*\}/, "a closed chat is not painted under the list");
+// Never `visibility` there: a Reduce Motion transition on it kept the slot hidden in the push commit.
+assert.doesNotMatch(shell.slice(shell.indexOf("html.glass-ui.native-app .app-root.is-mobile.g-shell:not(.in-conversation)")).split("}")[0], /(^|[^-])visibility:/);
 
 console.log("navTransition.selftest ok");

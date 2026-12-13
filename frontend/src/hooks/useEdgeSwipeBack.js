@@ -6,15 +6,11 @@ import {
   PHASE,
   SWIPE_BACK_DEFAULTS,
   classifyStart,
-  clamp,
-  createSpring,
   createSwipeBackMachine,
-  easeOutCubic,
   layerFrame,
-  progressFor,
 } from "../lib/edgeSwipeBack";
 import { hapticLight, primeHaptics } from "../lib/haptics";
-import { NAV_FADE_MS, NAV_REST, NAV_SPRING, NAV_WATCHDOG_MS } from "../lib/navTransition.js";
+import { NAV_FADE_MS, NAV_SPRING, navCleanupDelay, navCleanupStep, navCurve, navFadeAt, navKeyframeTimes } from "../lib/navTransition.js";
 
 /**
  * iOS-style interactive swipe-back for inner mobile screens.
@@ -381,7 +377,16 @@ function unfreezeScrollers(frozen) {
   for (const [el, value] of frozen) el.style.overflowY = value;
 }
 
-function beginSession(entry, surface, target = null) {
+/** Text selection off while a finger drags a page (html-wide, so only for gestures). */
+function markGesture(on) {
+  const cl = document.documentElement.classList;
+  // user-select is inherited: toggling it on <html> restyles the whole document,
+  // and even a no-op remove() fires attribute observers, so only touch it on a change.
+  if (on && !cl.contains("edge-swipe-active")) cl.add("edge-swipe-active");
+  else if (!on && cl.contains("edge-swipe-active")) cl.remove("edge-swipe-active");
+}
+
+function beginSession(entry, surface, target = null, { programmatic = false } = {}) {
   const props = entry.props.current;
   const parent = surface.parentNode;
   if (!parent) return null;
@@ -421,8 +426,12 @@ function beginSession(entry, surface, target = null) {
   shadow.style.position = layerPosition;
   shadow.style.zIndex = String(surfaceZ - 1);
   if (reduceMotion) shadow.style.display = "none";
-  parent.insertBefore(scrim, surface);
-  parent.insertBefore(shadow, surface);
+  // Appended after the last child, never inserted before the page: an insert
+  // in front of it re-matches every sibling selector on the page and restyled
+  // the whole chat (~175 ms at 4x CPU) in the commit of an opening chat. The
+  // explicit z-index orders them, not the DOM position.
+  parent.appendChild(scrim);
+  parent.appendChild(shadow);
 
   const surfaceSaved = saveStyles(surface, ["transform", "transition", "willChange", "zIndex", "opacity", "visibility", "position"]);
   surface.style.transition = "none";
@@ -443,7 +452,7 @@ function beginSession(entry, surface, target = null) {
   if (underlay) underlay.style.pointerEvents = "none";
 
   parent.classList.add("edge-swipe-host");
-  document.documentElement.classList.add("edge-swipe-active");
+  if (!programmatic) markGesture(true);
   const frozen = freezeScrollers(target, surface);
 
   return {
@@ -511,32 +520,130 @@ function teardown(s, { keepSurfaceHidden = false } = {}) {
       ph.remove();
     }
   }
-  if (!session || session === s) document.documentElement.classList.remove("edge-swipe-active");
+  if (!session || session === s) markGesture(false);
 }
 
-function stopAnim() {
-  if (anim?.raf) cancelAnimationFrame(anim.raf);
-  if (anim?.watchdog) clearTimeout(anim.watchdog);
-  anim = null;
+/** Where a running motion is right now ({ x, v }), read from its compositor clock. */
+function motionState(run = anim) {
+  if (!run || !run.curve) return null;
+  const a = run.animations?.[0];
+  const t = a && a.currentTime != null ? Number(a.currentTime) : performance.now() - run.start;
+  return run.curve.at(Number.isFinite(t) ? t : 0);
 }
 
 /**
- * rAF stops while the page is hidden (app switcher, screen lock). A tap on ‹
- * or a push must still land: after NAV_WATCHDOG_MS the running animation
- * jumps to its end state. Only programmatic runs (a finger swipe always gets
- * its frames while the finger is down).
+ * Stops the running motion where it is: the compositor animations are
+ * cancelled and the frame they were showing is written inline in the same
+ * task, so nothing jumps (a finger catching the page, a second tap).
  */
-function armWatchdog(s, decision) {
-  if (!s.programmatic || !anim) return;
+function stopAnim() {
   const run = anim;
-  run.watchdog = setTimeout(() => {
-    if (anim !== run || session !== s || s.finishing) return;
-    if (anim.raf) cancelAnimationFrame(anim.raf);
-    anim = null;
-    // "cancel" = the screen rests on top (a push that landed, a swipe that sprang back).
-    renderFrame(s, decision === "complete" ? s.width : 0);
+  anim = null;
+  if (!run) return;
+  if (run.raf) cancelAnimationFrame(run.raf);
+  if (run.timer) clearTimeout(run.timer);
+  if (run.animations) {
+    const s = run.session;
+    const now = motionState(run);
+    if (s && !s.tornDown && now) renderFrame(s, now.x);
+    for (const a of run.animations) {
+      try {
+        a.cancel();
+      } catch {
+        /* detached */
+      }
+    }
+  }
+}
+
+/** Reduce Motion: a linear-in-time cross-fade with the same { duration, at } shape as navCurve. */
+function fadeCurve(from, to, duration = NAV_FADE_MS) {
+  return { from, to, duration, at: (t) => (t >= duration ? { x: to, v: 0 } : { x: from + (to - from) * navFadeAt(t, duration), v: 0 }) };
+}
+
+/**
+ * The motion runs on the compositor (Web Animations, transform / opacity
+ * only, keyframes sampled from the spring), so a busy main thread (the chat
+ * mounting under a push, the list re-rendering after a pop) cannot stall or
+ * stretch it. Returns the animations, or null where WAAPI is missing.
+ */
+function startCompositorMotion(s, curve) {
+  const els = [s.surface, s.shadow, s.underlay, s.scrim];
+  if (!els.every((el) => !el || typeof el.animate === "function")) return null;
+  const surface = [];
+  const shadow = [];
+  const underlay = [];
+  const scrim = [];
+  for (const { offset, t } of navKeyframeTimes(curve.duration)) {
+    const f = layerFrame(curve.at(t).x, s.width, s.options, s.reduceMotion);
+    if (s.reduceMotion) surface.push({ offset, opacity: f.surfaceOpacity });
+    else {
+      surface.push({ offset, transform: `translate3d(${f.surfaceX}px,0,0)` });
+      shadow.push({ offset, transform: `translate3d(${f.surfaceX}px,0,0)`, opacity: f.shadowOpacity });
+    }
+    underlay.push({ offset, transform: s.reduceMotion ? "none" : `translate3d(${f.underlayX}px,0,0)` });
+    scrim.push({ offset, opacity: s.canGoBack ? f.dimOpacity : 1 });
+  }
+  const timing = { duration: curve.duration, easing: "linear", fill: "forwards" };
+  const out = [];
+  try {
+    out.push(s.surface.animate(surface, timing));
+    if (!s.reduceMotion) out.push(s.shadow.animate(shadow, timing));
+    if (s.underlay) out.push(s.underlay.animate(underlay, timing));
+    out.push(s.scrim.animate(scrim, timing));
+  } catch {
+    for (const a of out) a.cancel();
+    return null;
+  }
+  return out;
+}
+
+/**
+ * Moves the page from where it is to `to` (0 = on screen, width = gone) and
+ * then runs finish(decision). One clock for everything: the compositor
+ * animation, a cleanup timer that also lands it when frames stop (page
+ * hidden, frozen rAF), and the position read when something interrupts it.
+ */
+function runMotion(s, { to, velocity = 0, response, decision }) {
+  stopAnim();
+  const curve = s.reduceMotion
+    ? fadeCurve(s.x, to)
+    : navCurve({ from: s.x, to, velocity, response, min: 0, max: s.width });
+  const run = { kind: decision, session: s, curve, start: performance.now(), animations: null, raf: 0, timer: 0 };
+  anim = run;
+  const end = () => {
+    if (anim !== run) return;
+    stopAnim();
+    renderFrame(s, to);
     finish(s, decision);
-  }, NAV_WATCHDOG_MS);
+  };
+  if (!(curve.duration > 0)) {
+    end();
+    return;
+  }
+  run.animations = startCompositorMotion(s, curve);
+  if (run.animations) {
+    run.animations[0].finished.then(end, () => {});
+  } else {
+    const tick = (now) => {
+      if (anim !== run) return;
+      const t = now - run.start;
+      renderFrame(s, curve.at(t).x);
+      if (t >= curve.duration) end();
+      else run.raf = requestAnimationFrame(tick);
+    };
+    run.raf = requestAnimationFrame(tick);
+  }
+  // Lands the run when the compositor clock says it is over (or frames stopped).
+  const check = () => {
+    if (anim !== run) return;
+    const a = run.animations?.[0];
+    const played = a && !a.pending && a.currentTime != null ? Number(a.currentTime) : run.animations ? null : performance.now() - run.start;
+    const step = navCleanupStep({ duration: curve.duration, elapsed: performance.now() - run.start, played });
+    if (step.end) end();
+    else run.timer = setTimeout(check, step.wait);
+  };
+  run.timer = setTimeout(check, navCleanupDelay(curve.duration));
 }
 
 function scheduleFrame(x) {
@@ -653,44 +760,14 @@ function commitFeedback(s, decision) {
 function settle(s, decision, velocity) {
   stopAnim();
   commitFeedback(s, decision);
-  const target = decision === "complete" ? s.width : 0;
-  if (s.reduceMotion) {
-    const from = progressFor(s.x, s.width);
-    const to = decision === "complete" ? 1 : 0;
-    const start = performance.now();
-    const tick = (now) => {
-      const t = clamp((now - start) / FADE_MS, 0, 1);
-      const p = from + (to - from) * easeOutCubic(t);
-      renderFrame(s, p * s.width);
-      if (t >= 1) finish(s, decision);
-      else anim.raf = requestAnimationFrame(tick);
-    };
-    anim = { kind: decision, raf: requestAnimationFrame(tick) };
-    armWatchdog(s, decision);
-    return;
-  }
   // The finger's release velocity is handed to a critically damped spring
   // as-is, so the page keeps moving exactly as it was let go.
-  const spring = createSpring({
-    from: s.x,
-    to: target,
-    velocity,
+  runMotion(s, {
+    to: decision === "complete" ? s.width : 0,
+    velocity: s.reduceMotion ? 0 : velocity,
     response: decision === "complete" ? (s.programmatic ? NAV_SPRING.response : SPRING_COMPLETE_MS) : SPRING_CANCEL_MS,
-    dampingRatio: 1,
-    min: 0,
-    max: s.width,
-    ...(s.programmatic ? NAV_REST : null),
+    decision,
   });
-  let last = performance.now();
-  const tick = (now) => {
-    const dt = now - last;
-    last = now;
-    renderFrame(s, spring.step(dt));
-    if (spring.done) finish(s, decision);
-    else anim.raf = requestAnimationFrame(tick);
-  };
-  anim = { kind: decision, spring, raf: requestAnimationFrame(tick) };
-  armWatchdog(s, decision);
 }
 
 function findTouch(list, id) {
@@ -717,6 +794,7 @@ function onTouchStart(event) {
     // A finger that catches a ‹ / push animation turns it into a normal swipe.
     session.programmatic = false;
     session.kind = null;
+    markGesture(true);
     machine.grab({
       x: touch.clientX,
       y: touch.clientY,
@@ -933,7 +1011,7 @@ function playBack(entry) {
     // Already on its way back, or a finger owns the page.
     if (session.finishing || machine.state.phase === PHASE.DRAGGING) return true;
     // A push still settling: reverse from where it is, keeping its momentum.
-    const velocity = anim?.spring?.velocity || 0;
+    const velocity = motionState()?.v || 0;
     session.programmatic = true;
     session.kind = "pop";
     settle(session, "complete", velocity);
@@ -943,7 +1021,7 @@ function playBack(entry) {
   if (!surface || !isVisible(surface)) return false;
   // Something open on top (sheet, menu) closes first, as with the swipe.
   if (findBlockingOverlay(surface)) return false;
-  const s = beginSession(entry, surface, null);
+  const s = beginSession(entry, surface, null, { programmatic: true });
   if (!s) return false;
   s.programmatic = true;
   s.kind = "pop";
@@ -972,45 +1050,14 @@ function playPush(entry) {
   }
   const surface = entrySurface(entry);
   if (!surface || !isVisible(surface)) return false;
-  const s = beginSession(entry, surface, null);
+  const s = beginSession(entry, surface, null, { programmatic: true });
   if (!s) return false;
   s.programmatic = true;
   s.kind = "push";
   session = s;
   renderFrame(s, s.width);
-  stopAnim();
-  if (s.reduceMotion) {
-    const start = performance.now();
-    const tick = (now) => {
-      const t = clamp((now - start) / NAV_FADE_MS, 0, 1);
-      renderFrame(s, s.width * (1 - easeOutCubic(t)));
-      if (t >= 1) finish(s, "cancel");
-      else anim.raf = requestAnimationFrame(tick);
-    };
-    anim = { kind: "push", raf: requestAnimationFrame(tick) };
-    armWatchdog(s, "cancel");
-    return true;
-  }
-  const spring = createSpring({
-    from: s.width,
-    to: 0,
-    velocity: 0,
-    response: NAV_SPRING.response,
-    dampingRatio: NAV_SPRING.dampingRatio,
-    min: 0,
-    max: s.width,
-    ...NAV_REST,
-  });
-  let last = performance.now();
-  const tick = (now) => {
-    const dt = now - last;
-    last = now;
-    renderFrame(s, spring.step(dt));
-    if (spring.done) finish(s, "cancel");
-    else anim.raf = requestAnimationFrame(tick);
-  };
-  anim = { kind: "push", spring, raf: requestAnimationFrame(tick) };
-  armWatchdog(s, "cancel");
+  // "cancel" = the screen comes to rest on top (the same end as a swipe that springs back).
+  runMotion(s, { to: 0, velocity: 0, response: NAV_SPRING.response, decision: "cancel" });
   return true;
 }
 
