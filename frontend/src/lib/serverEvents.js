@@ -110,6 +110,19 @@ export function liveOf(events, now = Date.now()) {
   return upcomingOf(events, now).filter((e) => stateAt(e, now) === "live");
 }
 
+/** Desktop navigation (draft A) chip "N bugün": scheduled events that start later today (local day). */
+export function todayOf(events, now = Date.now()) {
+  const d = new Date(now);
+  const endOfDay = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
+  let n = 0;
+  for (const e of events || []) {
+    if (stateAt(e, now) !== "scheduled") continue;
+    const s = startOf(e);
+    if (Number.isFinite(s) && s >= now && s < endOfDay) n += 1;
+  }
+  return n;
+}
+
 /** Counter on the "Etkinlikler" row: { live, upcoming } (upcoming = next 7 days). */
 export function badgeOf(events, now = Date.now()) {
   let live = 0;

@@ -17,6 +17,7 @@ import { resolveMessageEdited, resolveMessageEditFailed } from "../lib/messageEd
 import { mergeIncomingChatMessage, shouldAcceptLiveMessage } from "../lib/liveMessageMerge";
 import { RULES_ACCEPTED_EVENT, RULES_REQUIRED_EVENT, acceptedPatch, mergeRulesUpdate } from "../lib/rulesScreening";
 import { invalidateChannelPerms, forgetChannelPerms, isTextLikeChannel } from "../lib/channelPermissions";
+import { noteServerMention } from "../lib/serverMentions.js";
 
 const SERVER_EVENTS = [
   "server:channel:message:ack",
@@ -401,10 +402,14 @@ export function bindServerSocketHandlers(socket, ctx) {
     // A direct @mention is shown by the mention:received handler instead.
     const myName = String(getUser()?.username || "").toLowerCase();
     if (myName && Array.isArray(payload.mentions) && payload.mentions.includes(myName)) return;
-    // Messaging phase 5: pinged through a role / @everyone / @here (decided by the server).
-    if (payload.mentioned) return;
     const isActiveChannel =
       activeViewRef.current === "servers" && activeChannelRef.current?.id === channelId;
+    // Messaging phase 5: pinged through a role / @everyone / @here (decided by the server).
+    // Desktop rail (draft A) counts it as a mention of this channel.
+    if (payload.mentioned) {
+      if (!isActiveChannel) noteServerMention({ serverId, channelId, messageId });
+      return;
+    }
     if (!isActiveChannel) {
       bumpChannelUnreadRef.current?.(channelId, messageId || null);
       if (!payload.silent && markSounded(messageId)) playUiSound("message");

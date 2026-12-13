@@ -39,7 +39,7 @@ assert.match(scroll, /scroll-padding-bottom: 28px;/);
 assert.match(servers, /html\.glass-desktop \.servers-sidebar \.server-channels-scroll \{[\s\S]*?padding-bottom: calc\(20px \+ var\(--gd-r-panel, 20px\) \/ 2\);/);
 
 // The "open a channel" hint only shows when nothing is open (it sat under the list for good).
-assert.match(sidebar, /channelListReady && !activeChannel && !serverVoice\?\.activeChannelId \? \(\s*<p className="server-step-hint">/);
+assert.match(sidebar, /channelListReady && !activeChannel && !serverVoice\?\.activeChannelId \? \(\s*<p className=\{desk \? "dnav-hint is-step" : "server-step-hint"\}>/);
 
 // Category actions: hidden ones take no clicks, and the touch rule comes after the default.
 const catDefault = servers.indexOf(".server-channel-cat-actions {\n  display: flex;");

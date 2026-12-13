@@ -172,6 +172,7 @@ import { isCapacitorNativeShell } from "./lib/entryShell";
 import BirthDateGate from "./components/auth/BirthDateGate";
 import SignInMethodGate from "./components/auth/SignInMethodGate";
 import { isChannelMuted } from "./lib/serverChannelMutes";
+import { noteServerMention } from "./lib/serverMentions.js";
 import { listenForPushSubscriptionChange, subscribeWebPush, unsubscribeWebPushForLogout } from "./lib/webPushSubscription";
 import {
   getIosAlertToken,
@@ -2939,6 +2940,7 @@ export default function App() {
       // hidden or unfocused (notificationService drops it while focused).
       if (channelId && serverId && activeChannelRef.current?.id !== channelId) {
         bumpChannelUnreadRef.current?.(channelId, messageId || `mention:${channelId}:${text}`);
+        noteServerMention({ serverId, channelId, messageId });
       }
       // Localized servers (draft C): server / channel names in the reader's language.
       const shown = serverId ? notificationNames(null, { serverId, serverName, channelId, channelName }) : { serverName, channelName };

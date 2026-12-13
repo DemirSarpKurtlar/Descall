@@ -79,7 +79,8 @@ assert.doesNotMatch(sidebar, /server-voice-eq/);
 assert.doesNotMatch(sidebar, /aria-label=\{`\$\{label\} unread`\}/);
 assert.doesNotMatch(sidebar, /title="…" aria-label="…"/);
 // Reduced motion: server menus, sheets, modals and the voice room follow the system setting.
-assert.equal((sidebar.match(/<MotionConfig reducedMotion="user">/g) || []).length, 2);
+// Three roots: the open server, the server list, the desktop navigation (draft A) rail + column.
+assert.equal((sidebar.match(/<MotionConfig reducedMotion="user">/g) || []).length, 3);
 assert.match(voicePanel, /<MotionConfig reducedMotion="user">/);
 assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\.server-channels-loading-bar \{ animation: none; \}/);
 assert.match(css, /\.server-channel-row-wrap:focus-within \.server-channel-row-actions,/);
