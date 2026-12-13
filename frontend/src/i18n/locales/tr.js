@@ -27,6 +27,7 @@ import { BCEL_TR } from "./bcel.tr.js";
 import { SXP_TR } from "./sxp.tr.js";
 import { ADMN_TR } from "./admn.tr.js";
 import { TYA_TR } from "./tya.tr.js";
+import { DNAVM_TR } from "./dnavm.tr.js";
 import { MEDIA_SAFETY_TR } from "./mediaSafety.tr.js";
 import { TOAST2_TR } from "./toast2.tr.js";
 import { SMV2_TR } from "./smv2.tr.js";
@@ -154,6 +155,7 @@ export const nested = {
   sxp: SXP_TR,
   admn: ADMN_TR,
   tya: TYA_TR,
+  dnavm: DNAVM_TR,
   media: MEDIA_SAFETY_TR,
   toast2: TOAST2_TR,
   smv2: SMV2_TR,

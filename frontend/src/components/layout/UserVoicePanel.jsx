@@ -23,6 +23,8 @@ import {
   writeDeafenPref,
   UVP_STATUS_EVENT,
 } from "../../lib/userVoicePanel";
+import useDeskNavActive from "../../hooks/useDeskNavActive";
+import { DeskVoiceRow, DeskMeRow } from "./desknav/DeskUserPanelParts.jsx";
 
 const NARROW_MAX = 1000;
 const COMPACT_PANEL_PX = 372;
@@ -187,6 +189,9 @@ export default function UserVoicePanel({
 }) {
   const t = useT();
   const reduce = useReducedMotion();
+  // New desktop navigation (draft A, lib/deskNav.js): the panel under the server rail and
+  // the column is the draft's .uvp (voice row + me row). Off = the markup below, unchanged.
+  const desk = useDeskNavActive();
   const panelRef = useRef(null);
   const narrow = usePanelCompact(panelRef);
   const session = deriveVoiceSession({ call, groupCall, serverVoice, groups, servers });
@@ -341,8 +346,105 @@ export default function UserVoicePanel({
   const micIcon = muted ? <MicOff size={17} strokeWidth={2} /> : <Mic size={17} strokeWidth={2} />;
   const outIcon = deafened ? <HeadphoneOff size={17} strokeWidth={2} /> : <Headphones size={17} strokeWidth={2} />;
 
+  const deviceMenus = (
+    <>
+      <CallDeviceMenu
+        open={menu === "in"}
+        anchorRef={micRef}
+        alignRef={panelRef}
+        title={t("Choose microphone")}
+        groups={inputMenuGroups(deviceHook, t)}
+        onClose={closeMenu}
+        menuId="uvp-mic-menu"
+      />
+      <CallDeviceMenu
+        open={menu === "out"}
+        anchorRef={outRef}
+        alignRef={panelRef}
+        title={t("Choose speaker")}
+        groups={outputMenuGroups(deviceHook, t)}
+        onClose={closeMenu}
+        menuId="uvp-out-menu"
+      />
+    </>
+  );
+
+  if (desk) {
+    return (
+      <section
+        key="desk"
+        ref={panelRef}
+        className={`uvp is-desk${narrow ? " is-narrow" : ""}${live ? " is-live" : ""}`}
+        aria-label={t("uvp.panel")}
+        data-phase={session.phase}
+      >
+        <AnimatePresence initial={false}>
+          {live ? (
+            <motion.div
+              key="live"
+              className="uvp-dv"
+              initial={reduce ? { opacity: 0 } : { opacity: 0, height: 0 }}
+              animate={reduce ? { opacity: 1 } : { opacity: 1, height: "auto" }}
+              exit={reduce ? { opacity: 0 } : { opacity: 0, height: 0 }}
+              transition={transition}
+            >
+              <DeskVoiceRow
+                connecting={session.phase === "connecting"}
+                tone={tone}
+                ping={session.phase === "connected" ? ping : null}
+                roomLabel={roomLabel}
+                onOpenRoom={openRoom}
+                sharing={Boolean(session.screenSharing)}
+                canShare={Boolean(session.canScreenShare)}
+                onShare={toggleScreen}
+                onLeave={disconnect}
+              />
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
+        <DeskMeRow
+          avatarRef={avatarRef}
+          onOpenStatus={openStatus}
+          displayName={displayName}
+          user={user}
+          avatarUrl={avatarUrl}
+          statusKey={statusKey}
+          sub={sub}
+          mic={{
+            anchorRef: micRef,
+            off: muted,
+            locked: micLocked,
+            lockTip: micLockTip,
+            open: menu === "in",
+            icon: muted ? <MicOff size={18} strokeWidth={2} /> : <Mic size={18} strokeWidth={2} />,
+            label: muted ? t("Unmute") : t("Mute"),
+            menuLabel: t("Choose microphone"),
+            shortcut: `${mod}+Shift+M`,
+            onToggle: toggleMute,
+            onMenu: () => setMenu((m) => (m === "in" ? null : "in")),
+          }}
+          out={{
+            anchorRef: outRef,
+            off: deafened,
+            locked: deafenLocked,
+            lockTip: deafenLockTip,
+            open: menu === "out",
+            icon: deafened ? <HeadphoneOff size={18} strokeWidth={2} /> : <Headphones size={18} strokeWidth={2} />,
+            label: deafened ? t("Undeafen") : t("Deafen"),
+            menuLabel: t("Choose speaker"),
+            shortcut: `${mod}+Shift+D`,
+            onToggle: toggleDeafen,
+            onMenu: () => setMenu((m) => (m === "out" ? null : "out")),
+          }}
+          onOpenSettings={onOpenSettings}
+        />
+        {deviceMenus}
+      </section>
+    );
+  }
+
   return (
-    <section ref={panelRef} className={`uvp${narrow ? " is-narrow" : ""}${live ? " is-live" : ""}`} aria-label={t("uvp.panel")} data-phase={session.phase}>
+    <section key="classic" ref={panelRef} className={`uvp${narrow ? " is-narrow" : ""}${live ? " is-live" : ""}`} aria-label={t("uvp.panel")} data-phase={session.phase}>
       <AnimatePresence initial={false} mode="popLayout">
         {live ? (
           <motion.div
@@ -477,24 +579,7 @@ export default function UserVoicePanel({
         </button>
       </div>
 
-      <CallDeviceMenu
-        open={menu === "in"}
-        anchorRef={micRef}
-        alignRef={panelRef}
-        title={t("Choose microphone")}
-        groups={inputMenuGroups(deviceHook, t)}
-        onClose={closeMenu}
-        menuId="uvp-mic-menu"
-      />
-      <CallDeviceMenu
-        open={menu === "out"}
-        anchorRef={outRef}
-        alignRef={panelRef}
-        title={t("Choose speaker")}
-        groups={outputMenuGroups(deviceHook, t)}
-        onClose={closeMenu}
-        menuId="uvp-out-menu"
-      />
+      {deviceMenus}
     </section>
   );
 }

@@ -1068,6 +1068,15 @@ export default function AppLayout({
                 groups={groups}
                 serverVoice={serverVoice}
                 deskNav={deskNav}
+                friendRequests={friendRequests}
+                messageRequests={messageRequests}
+                outgoingRequests={outgoingRequests}
+                onAcceptFriend={onAcceptFriend}
+                onDeclineFriend={onDeclineFriend}
+                onCancelFriendRequest={onCancelFriendRequest}
+                onAcceptMessageRequest={onAcceptMessageRequest}
+                onDeclineMessageRequest={onDeclineMessageRequest}
+                friendsLoaded={friendsLoaded}
               >
                 {children}
               </ChatPanel>

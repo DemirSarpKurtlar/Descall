@@ -59,6 +59,7 @@ import { useDmStreakChat } from "../streaks/DmStreakChat.jsx";
 import { RulesLockBar, RulesPill, RulesAcceptedLine } from "../servers/rules/RulesCard.jsx";
 import { RULES_ACCEPTED_EVENT, rulesLockedFor, setRulesLockActive } from "../../lib/rulesScreening";
 import { HELLO_STICKER_TOKEN } from "../../lib/descallStickers";
+import { showDeskFriendsPage } from "../../lib/deskFriendsPage.js";
 import { typingFlareKey } from "../../lib/typingFlare.js";
 import {
   readServerMembersPanelOpen,
@@ -67,6 +68,8 @@ import {
   serverMembersPanelDocks,
   resolveMembersPanelOpen,
 } from "../../lib/serverMembersPanelPref.js";
+// New desktop navigation (draft A, lib/deskNav.js): Arkadaşlar / Etkinlik / Aramalar page.
+const DeskFriendsPage = lazy(() => import("./desknav/DeskFriendsPage.jsx"));
 const DmGiftStrip = lazy(() => import("../../plus2/PlusBits.jsx").then((m) => ({ default: m.DmGiftStrip })));
 
 function glassGroupInitials(name, locale) {
@@ -139,6 +142,17 @@ export default function ChatPanel({
   activeTimeout = null,
   children,
   serverVoice = null,
+  /** New desktop navigation (draft A): friends, Etkinlik and Aramalar open here as one page. */
+  deskNav = false,
+  friendRequests,
+  messageRequests,
+  outgoingRequests,
+  onAcceptFriend,
+  onDeclineFriend,
+  onCancelFriendRequest,
+  onAcceptMessageRequest,
+  onDeclineMessageRequest,
+  friendsLoaded = true,
 }) {
   const { t, locale } = useLocale();
   // Draft C: a "Show original" toggle on a topic re-renders the header.
@@ -629,6 +643,11 @@ export default function ChatPanel({
       onMenuClick={onMenuClick}
     />
   ) : null;
+  const deskFriendsPage = showDeskFriendsPage({
+    deskNav,
+    activeView,
+    conversationOpen: Boolean(activeDmUser || activeGroup),
+  });
   const onboarding = useOnboarding();
   const onboardingHome = Boolean(onboarding?.active) && !isMobile && (activeView === "chat" || activeView === "dms") && !activeDmUser && !activeGroup;
   const emptyCopy = (() => {
@@ -1063,7 +1082,43 @@ export default function ChatPanel({
           {activityView}
         </TabKeepAlive>
       ) : null}
-      {activeView === "activity" ? (
+      {deskFriendsPage ? (
+        <Suspense fallback={<DetailPaneSkeleton label={t("Friends")} />}>
+          <DeskFriendsPage
+            activeView={activeView}
+            onViewChange={onViewChange}
+            onAddClick={onAddClick}
+            activityView={activeView === "activity" ? activityView : null}
+            callsView={activeView === "calls" ? (
+              <CallsView
+                me={me}
+                friends={friends}
+                groups={groups}
+                onlineUsers={onlineUsers}
+                socket={socket}
+                onStartCall={onStartCall}
+                onStartGroupCall={onStartGroupCall}
+                onOpenChat={onOpenChatFromCalls}
+                onOpenGroup={onOpenGroupFromCalls}
+              />
+            ) : null}
+            me={me}
+            friends={friends}
+            onlineUsers={onlineUsers}
+            friendRequests={friendRequests}
+            messageRequests={messageRequests}
+            outgoingRequests={outgoingRequests}
+            onAcceptFriend={onAcceptFriend}
+            onDeclineFriend={onDeclineFriend}
+            onCancelFriendRequest={onCancelFriendRequest}
+            onAcceptMessageRequest={onAcceptMessageRequest}
+            onDeclineMessageRequest={onDeclineMessageRequest}
+            onMessage={onStartDm}
+            onCall={onStartCall}
+            loading={!friendsLoaded}
+          />
+        </Suspense>
+      ) : activeView === "activity" ? (
         keepActivityView ? null : activityView
       ) : activeView === "calls" && !activeDmUser && !activeGroup ? (
         <CallsView

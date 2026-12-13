@@ -541,3 +541,241 @@ html:not(.glass-desktop) .uvp {
   color: var(--uvp-red);
   cursor: not-allowed;
 }
+
+/* ── New desktop navigation, draft A (lib/deskNav.js, docs/design/desktop-nav/draft-a.*) ──
+   UserVoicePanel renders .uvp.is-desk only while html.desknav is on (Tauri desktop app
+   first; tablets later). The draft's .uvp: one panel under the server rail and the column,
+   radius 22, padding 10 12, the column's own glass (no extra wash). Voice row = 30 px
+   green tile + "Sese bağlı" / "<room> · 32 ms" + share + red hang-up; me row = 36 px
+   avatar with the status dot, name + status, mic / headphones / settings as 32 px icon
+   buttons. Hover washes only on hover-capable pointers (no sticky hover after a tap),
+   44 px targets on coarse pointers. */
+.uvp.is-desk {
+  --uvp-ok: #3bd671;
+  --uvp-ok-ink: #7ee8a6;
+  --uvp-hang-ink: #ff8a8f;
+  --uvp-ring: color-mix(in srgb, var(--g-base-1, #17181f) 72%, #2a2d40);
+  padding: 10px 12px;
+  border-radius: 22px;
+}
+html.glass-desktop .uvp.is-desk {
+  border-radius: 22px;
+  background: var(--gd-glass-fill);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.40), 0 2px 8px rgba(0, 0, 0, 0.22);
+}
+html.glass-desktop[data-theme="light"] .uvp.is-desk {
+  --uvp-ok: #2bb766;
+  --uvp-ok-ink: #14844a;
+  --uvp-hang-ink: #d93a40;
+  --uvp-ring: #fff;
+  box-shadow: var(--g-shadow), inset 0 0 0 0.5px var(--g-hair);
+}
+/* Reduce Transparency / lite: the same opaque panel as the rest of the shell. */
+html.glass-desktop.a11y-solid .uvp.is-desk,
+html.glass-desktop.gd-lite .uvp.is-desk {
+  background: var(--frost-solid, rgb(28, 28, 40));
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html.glass-desktop.electron-app.gd-lite:not(.a11y-solid) .uvp.is-desk {
+  background: var(--gd-glass-fill);
+  -webkit-backdrop-filter: blur(var(--gd-blur-panel)) saturate(var(--gd-saturate));
+  backdrop-filter: blur(var(--gd-blur-panel)) saturate(var(--gd-saturate));
+}
+@media (prefers-reduced-transparency: reduce) {
+  html.glass-desktop .uvp.is-desk {
+    background: var(--frost-solid, rgb(28, 28, 40));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+.uvp.is-desk .uvp-dv { overflow: hidden; }
+.uvp-dvrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 2px 2px 8px;
+}
+.uvp-dv-ic {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--uvp-ok) 14%, transparent);
+  color: var(--uvp-ok-ink);
+}
+.uvp-dv-ic.tone-warn {
+  background: color-mix(in srgb, var(--uvp-amber) 16%, transparent);
+  color: var(--uvp-amber);
+}
+.uvp-dv-ic.tone-bad {
+  background: color-mix(in srgb, var(--uvp-red) 16%, transparent);
+  color: var(--uvp-red);
+}
+/* Only while connecting (a few seconds), never at rest. */
+.uvp-dv-ic.is-connecting svg { animation: uvp-pulse 1.1s ease-in-out infinite; }
+.uvp-dv-tx {
+  flex: 1;
+  min-width: 0;
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.uvp-dv-tx b {
+  display: block;
+  font-size: var(--fs-13);
+  line-height: 16px;
+  font-weight: 650;
+  color: var(--uvp-ok-ink);
+}
+.uvp-dv-tx b.is-connecting { color: var(--uvp-amber); }
+.uvp-dv-tx small {
+  display: flex;
+  min-width: 0;
+  font-size: var(--fs-12);
+  line-height: 15px;
+  color: var(--uvp-ink-3);
+  white-space: nowrap;
+}
+.uvp-dv-tx small .uvp-room-name { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.uvp-dv-ping { flex: none; white-space: pre; }
+
+.uvp.is-desk .uvp-ibtn {
+  position: relative;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--uvp-ink-2);
+  cursor: pointer;
+  -webkit-touch-callout: none;
+  user-select: none;
+  transition: background-color 0.12s ease, color 0.12s ease, transform 0.12s ease;
+}
+.uvp.is-desk .uvp-ibtn:disabled { opacity: 0.4; cursor: default; }
+.uvp.is-desk .uvp-ibtn.is-hang { color: var(--uvp-hang-ink) !important; }
+.uvp.is-desk .uvp-ibtn.is-on {
+  background: color-mix(in srgb, var(--uvp-ok) 16%, transparent);
+  color: var(--uvp-ok-ink) !important;
+}
+@media (hover: hover) {
+  .uvp.is-desk .uvp-ibtn:hover:not(:disabled) {
+    background: var(--uvp-btn-hover);
+    color: var(--uvp-ink);
+  }
+  .uvp.is-desk .uvp-ibtn.is-hang:hover { background: color-mix(in srgb, var(--uvp-red) 16%, transparent); }
+  .uvp-dv-tx:hover .uvp-room-name { text-decoration: underline; text-underline-offset: 2px; }
+}
+.uvp.is-desk .uvp-ibtn:active:not(:disabled) {
+  transform: scale(0.94);
+  transition-duration: 0s;
+  background: var(--uvp-btn-press);
+}
+
+.uvp-me {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.uvp.is-desk .uvp-avatar { width: 36px; height: 36px; }
+.uvp.is-desk .uvp-status-dot {
+  right: -1px;
+  bottom: -1px;
+  width: 11px;
+  height: 11px;
+  border: 0;
+  box-shadow: 0 0 0 2.5px var(--uvp-ring);
+}
+.uvp-me-tx {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.uvp-me-tx b {
+  font-size: var(--fs-13);
+  line-height: 17px;
+  font-weight: 650;
+  color: var(--uvp-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.uvp-me-tx small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  font-size: var(--fs-12);
+  line-height: 15px;
+  color: var(--uvp-ink-3);
+  white-space: nowrap;
+}
+.uvp-me-tx small svg { flex: none; color: color-mix(in srgb, var(--gd-brand, #9f9bff) 70%, white); }
+.uvp-me-tx small span { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+
+/* Mic / headphones: muted = red; the device chevron sits on the corner and shows on
+   hover, keyboard focus or while its menu is open (right click / long press also open it). */
+.uvp-dbtn { position: relative; flex: none; }
+.uvp-dbtn.is-off .uvp-ibtn,
+.uvp-dbtn.is-locked .uvp-ibtn {
+  background: color-mix(in srgb, var(--uvp-red) 15%, transparent);
+  color: var(--uvp-red) !important;
+}
+.uvp-dbtn.is-open .uvp-ibtn { background: var(--uvp-btn-press); }
+.uvp-dbtn .uvp-lock { right: 1px; bottom: 1px; }
+.uvp-dbtn-chev {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 15px;
+  height: 15px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--uvp-ring);
+  color: var(--uvp-ink-2) !important;
+  box-shadow: inset 0 0 0 0.5px var(--uvp-hair), 0 1px 3px rgba(0, 0, 0, 0.25);
+  opacity: 0;
+  pointer-events: none;
+  cursor: pointer;
+  transition: opacity 0.12s ease;
+}
+.uvp-dbtn-chev svg { transition: transform 0.2s ease; }
+.uvp-dbtn.is-open .uvp-dbtn-chev svg { transform: rotate(180deg); }
+.uvp-dbtn.is-open .uvp-dbtn-chev,
+.uvp-dbtn-chev:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+@media (hover: hover) {
+  .uvp-dbtn:hover .uvp-dbtn-chev {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .uvp.is-desk .uvp-dbtn.is-off .uvp-ibtn:hover { background: color-mix(in srgb, var(--uvp-red) 22%, transparent); }
+}
+/* Touch screens (tablets later): 44 px targets, the chevron stays out (long press). */
+@media (pointer: coarse) {
+  .uvp.is-desk .uvp-ibtn { width: 44px; height: 44px; border-radius: 12px; }
+  .uvp.is-desk .uvp-me { gap: 4px; }
+  .uvp.is-desk .uvp-avatar { width: 44px; height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .uvp.is-desk .uvp-ibtn:active:not(:disabled) { transform: none; }
+}
