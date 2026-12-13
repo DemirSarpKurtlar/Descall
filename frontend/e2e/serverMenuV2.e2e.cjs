@@ -162,6 +162,25 @@ async function main() {
         check(await desk.locator('[data-smv2-page="rl"].is-on').count() === 1, `${tag} 3: Roller did not become the selected page`);
         await page.waitForTimeout(500);
         if (theme === 'dark') await shot(page, `${tag}-settings-roles`, 'desktop-dark-settings-roles');
+        // Emoji ve Çıkartmalar opens inside the desk (owner report: it closed the desk and
+        // opened the side panel next to the chat).
+        await desk.locator('[data-smv2-page="ex"]').click();
+        await page.waitForTimeout(500);
+        check(await visible(desk), `${tag} 3: Emoji ve Çıkartmalar closed the settings desk`);
+        check(await desk.locator('[data-smv2-page="ex"].is-on').count() === 1, `${tag} 3: Emoji ve Çıkartmalar did not become the selected page`);
+        check(await visible(desk.locator('.smv2-pane .sxp-body.is-embedded')), `${tag} 3: emoji pane is not inside Server Settings`);
+        check(!(await page.locator('.sxp-dock').count()), `${tag} 3: the side emoji panel opened next to the chat`);
+        if (theme === 'dark') await shot(page, `${tag}-settings-emoji`, 'desktop-dark-settings-emoji');
+        // Every other page stays inside the desk too: no extra window (owner rule, Dec 2026).
+        for (const [id, sel] of [['pub', '.ppd-embedded'], ['tr', '.o3-transfer.is-embedded'], ['del', '[data-testid="smv2-delete-pane"]']]) {
+          await desk.locator(`[data-smv2-page="${id}"]`).click();
+          await page.waitForTimeout(600);
+          check(await visible(desk), `${tag} 3: ${id} closed the settings desk`);
+          check(await desk.locator(`[data-smv2-page="${id}"].is-on`).count() === 1, `${tag} 3: ${id} did not become the selected page`);
+          check(await visible(desk.locator(`.smv2-pane ${sel}`)), `${tag} 3: ${id} pane is not inside Server Settings`);
+          check(!(await page.locator('.ppd-overlay, .o3-scrim, .g-alert-scrim').count()), `${tag} 3: ${id} opened another window`);
+          if (theme === 'dark') await shot(page, `${tag}-settings-${id}`, `desktop-dark-settings-${id}`);
+        }
         await page.keyboard.press('Escape');
         await page.waitForTimeout(400);
         check(!(await desk.isVisible().catch(() => false)), `${tag} 3: Esc did not close the settings desk`);

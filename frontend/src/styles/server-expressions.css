@@ -280,3 +280,7 @@ html.glass-desktop .chat-panel-shell.is-expr-docked > .members-panel.sxp-dock {
 @media (prefers-reduced-motion: reduce) {
   .sxp-sbtn, .sxp-star { transition: none; }
 }
+
+/* Inside Server Settings (desktop desk pane): the pane scrolls, the page title names it. */
+.sxp-body.is-embedded { height: auto; max-width: 680px; }
+.sxp-body.is-embedded .sxp-scroll { overflow: visible; padding: 0 0 24px; gap: 12px; }

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>İlk gün planı v2 · 3 taslak</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Inter","Segoe UI",system-ui,sans-serif;color:#eef1fb;background:radial-gradient(900px 500px at 10% 0%,rgba(88,122,246,.22),transparent 60%),#07080f;min-height:100vh;padding:48px}
+h1{font-size:30px;font-weight:760;letter-spacing:-.01em}
+.sub{color:#a2aac2;margin:8px 0 28px;font-size:15px;max-width:980px;line-height:1.5}
+.before{max-width:1100px;margin-bottom:36px;padding:20px 24px;border-radius:18px;background:rgba(22,25,38,.82);border:1px solid rgba(255,255,255,.08)}
+.before b{font-size:12px;letter-spacing:.14em;color:#ff9a7a}
+.before h2{font-size:18px;margin:6px 0 10px}
+.before li{font-size:13.5px;color:#c5cbe0;line-height:1.55;margin:4px 0 4px 18px}
+.before code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:#dfe5ff;background:rgba(255,255,255,.06);padding:1px 5px;border-radius:5px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+a{color:inherit;text-decoration:none;display:block;border-radius:20px;overflow:hidden;background:rgba(22,25,38,.82);border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 24px 50px -26px rgba(0,0,0,.9)}
+a:hover{border-color:rgba(88,122,246,.6)}
+img{display:block;width:100%;aspect-ratio:1440/900;object-fit:cover;border-bottom:1px solid rgba(255,255,255,.06)}
+.c{padding:18px 20px 20px}
+.c b{font-size:12px;letter-spacing:.14em;color:#7d97ff}
+.c h2{font-size:19px;margin-top:6px}
+.c p{font-size:13.5px;color:#a2aac2;margin-top:6px;line-height:1.5}
+.c small{display:block;margin-top:10px;font-size:12px;color:#6f7792}
+</style></head>
+<body>
+<h1>İlk gün planı (Başla panosu) · sadeleştirme, 3 taslak</h1>
+<div class="sub">Sahip bildirimi: "burası çok karışık duruyor" ve "sol kısma tamamen yapışık". Üç taslakta da içerik ve işlevler aynı: 4 adım ve ödülleri, ekip bağlantısı + Kopyala, WhatsApp / Instagram / QR kod / Diğer, Arkadaş ekle (tek yerde), 20:00 / 21:00 / 22:00, ekip yerleri + Grup kur + bağlantı, 0 / 4 ve 0 / 160 DesCoin. Her taslak dosyasında geniş pencere, dar pencere (900 px panel, liste kapalı) ve açık tema var.</div>
+
+<div class="before">
+<b>ÖNCE (bugünkü hâl, kodda bakıldı)</b>
+<h2>Neden karışık ve neden sola yapışık</h2>
+<ul>
+<li><b>Sola yapışma:</b> <code>.fw-desk</code> (first-week.css 514-522) ve onu taşıyan <code>.onb-host</code> (onboarding.css 1872-1877) hiç iç boşluk vermiyor, <code>.main-panel</code> da vermiyor. Taslak A (Aralık) kartları pencere gövdesine (<code>.dbody{padding:10px}</code>) göre çizilmişti; uygulamada ise kendisi yuvarlak bir cam panel olan <code>.app-main-slot</code> içine kondu, kartlar panelin sol kenarına sıfır mesafeyle dayanıyor.</li>
+<li><b>Sağ sütun farklı yükseklikte:</b> <code>.fw-main</code> 48 px'lik <code>.fw-phdr</code> (Başla + Arkadaş ekle hapları) ile başlıyor, <code>.fw-right</code> ise en üstten; Ekibin kartı başlık kartıyla değil hap satırıyla hizalı.</li>
+<li><b>Dar pencere:</b> iki sütundan teke geçiş <code>@media (max-width:1080px)</code> (first-week.css 891), yani pencereye bakıyor, panele değil. Liste açıkken panel daralıyor ama 300 px'lik sağ sütun kalıyor.</li>
+<li><b>Tekrarlar:</b> "Başla" hem listede hem panelin hapında; "Arkadaş ekle" hem sağ üst hapta hem 1. adımın içinde. Bunun üstünde ChatPanel boş sohbet için 64 px'lik başlık çubuğunu (arama + üyeler) da çiziyor.</li>
+<li><b>Yüzey kalabalığı:</b> hap satırı, başlık kartı, adım kartı, içinde açık adımın kendi kutusu, bağlantı kutusu, 4 büyük karo, canlı satır kutusu, ayrı sağ kart: üst üste 3 kat çerçeve.</li>
+<li><b>Ek not:</b> masaüstü uygulamasında "Windows uygulamasını indir" (20) gizli, görünen 4 adımın toplamı 140, ama başlık 160 yazıyor (<code>REWARD_TOTAL</code> sabit, model.js 284). Taslaklarda bildirildiği gibi 160 bırakıldı; sahip karar vermeli.</li>
+</ul>
+</div>
+
+<div class="grid">
+<a href="draft-a.html"><img src="draft-a.png" alt=""><div class="c"><b>TASLAK A</b><h2>Tek sütun, odaklı</h2><p>Başlık, ilerleme çubuğu, tek adım listesi ve ince ekip şeridi ortada 680 px sütunda. Başlık kartı ve sağ sütun yok.</p><small>draft-a.png · draft-a-narrow.png · draft-a-light.png</small></div></a>
+<a href="draft-b.html"><img src="draft-b.png" alt=""><div class="c"><b>TASLAK B</b><h2>Ekip başlığın içinde</h2><p>Başlık kartının sol yarısı ilerleme ve DesCoin, sağ yarısı Ekibin ve Grup kur. Altında tam genişlik adım listesi, açık adım ikiye bölünür.</p><small>draft-b.png · draft-b-narrow.png · draft-b-light.png</small></div></a>
+<a href="draft-c.html"><img src="draft-c.png" alt=""><div class="c"><b>TASLAK C</b><h2>Adımlar solda, sıradaki adım sağda</h2><p>Solda dar ilerleme sütunu (adımlar, saatler, ekip), sağda sadece sıradaki adımın geniş kartı ve "Sonra" satırı. Paneli tam doldurur.</p><small>draft-c.png · draft-c-narrow.png · draft-c-light.png</small></div></a>
+</div>
+</body></html>

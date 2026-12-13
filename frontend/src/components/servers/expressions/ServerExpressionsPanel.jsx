@@ -179,7 +179,7 @@ function ItemRow({ item, manage, editing, onEdit, onCancelEdit, onRename, onDele
   );
 }
 
-export function PanelBody({ server, socket, onClose, t, locale }) {
+export function PanelBody({ server, socket, onClose, t, locale, embedded = false }) {
   const { toast } = useToast();
   const serverId = server?.id ? String(server.id) : null;
   const [data, setData] = useState({ loading: true, ready: true, emojis: [], stickers: [], emojiLimits: null, stickerLimits: null });
@@ -352,7 +352,7 @@ export function PanelBody({ server, socket, onClose, t, locale }) {
 
   return (
     <div
-      className={`sxp-body${dragOver ? " is-drag" : ""}`}
+      className={`sxp-body${embedded ? " is-embedded" : ""}${dragOver ? " is-drag" : ""}`}
       onDragOver={(e) => {
         if (!manage || !hasDragData(e)) return;
         e.preventDefault();
@@ -362,12 +362,12 @@ export function PanelBody({ server, socket, onClose, t, locale }) {
       onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setDragOver(false); }}
       onDrop={onDrop}
     >
-      <div className="sxp-hd">
+      {embedded ? null : <div className="sxp-hd">
         <Smile size={18} />
         <span className="sxp-hd-t">{t("sxp.title")}</span>
         {manage ? <span className="sxp-chip is-sm">{t("sxp.manager")}</span> : null}
         <button type="button" className="sxp-ibtn sxp-ml" onClick={onClose} aria-label={t("sxp.close")} title={t("sxp.close")} data-testid="sxp-close"><X size={15} /></button>
-      </div>
+      </div>}
       <div className="sxp-scroll">
         {data.emojiLimits ? <Ladder emojiLimits={data.emojiLimits} stickerLimits={data.stickerLimits} t={t} /> : null}
         {!data.ready ? <p className="sxp-note">{t("sxp.notReady")}</p> : null}
@@ -462,9 +462,9 @@ export function PanelBody({ server, socket, onClose, t, locale }) {
 }
 
 /** Desktop dock body (ChatPanel renders the aside). */
-export default function ServerExpressionsPanel({ server, socket, onClose }) {
+export default function ServerExpressionsPanel({ server, socket, onClose, embedded = false }) {
   const { t, locale } = useLocale();
-  return <PanelBody server={server} socket={socket} onClose={onClose} t={t} locale={locale} />;
+  return <PanelBody server={server} socket={socket} onClose={onClose} t={t} locale={locale} embedded={embedded} />;
 }
 
 /** Phone: bottom sheet with its own scrim. */

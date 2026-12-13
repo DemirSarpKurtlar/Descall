@@ -85,7 +85,12 @@ assert.equal(resolveSettingsPage(owner, "rules"), "ru");
 assert.equal(resolveSettingsPage(sv("MANAGE_GUILD"), "rules"), "ru");
 assert.equal(desktopPaneOf("cm"), desktopPaneOf("va"));
 assert.notEqual(desktopPaneOf("au"), desktopPaneOf("bn"));
-assert.equal(desktopPaneOf("pub"), null, "actions have no pane");
+assert.equal(desktopPaneOf("pub"), "publicPage", "Google'da göster opens inside Server Settings");
+assert.equal(desktopPaneOf("ex"), "expressions", "Emoji ve Çıkartmalar opens inside Server Settings");
+assert.equal(desktopPaneOf("tr"), "transfer", "Sahipliği devret opens inside Server Settings");
+assert.equal(desktopPaneOf("del"), "delete", "Sunucuyu sil opens inside Server Settings");
+// Owner rule (Dec 2026): no desktop settings page opens another window or the side panel.
+for (const p of SETTINGS_PAGES) assert.ok(!p.desktop?.action, `desktop page ${p.id} must open inside Server Settings, not as an action`);
 
 // ── Inventory walk: nothing lost ────────────────────────────────────────────────
 const PERMS = ["CREATE_INSTANT_INVITE", "KICK_MEMBERS", "BAN_MEMBERS", "MANAGE_CHANNELS", "MANAGE_GUILD", "VIEW_AUDIT_LOG",

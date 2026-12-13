@@ -38,7 +38,7 @@ export const SETTINGS_PAGES = Object.freeze([
   page({ id: "rl", group: "server", label: "smv2.pgRoles", icon: "roles", hubIcon: "shield", c: "yellow", perm: ["MANAGE_ROLES"], counts: true,
     desktop: { embed: "roles" }, hub: { route: "rl" } }),
   page({ id: "ex", group: "server", label: "smv2.pgEmoji", icon: "emoji", hubIcon: "smile", c: "yellow", perm: ["MANAGE_EMOJIS_AND_STICKERS"], hubPerm: ["member"], counts: true,
-    desktop: { action: "expressions" }, hub: { action: "expressions" } }),
+    desktop: { embed: "expressions" }, hub: { action: "expressions" } }),
   page({ id: "ch", group: "server", label: "smv2.pgChannels", icon: "channel", hubIcon: "hash", c: "brand", perm: ["MANAGE_CHANNELS"], counts: true,
     desktop: null, hub: { route: "ch" } }),
   page({ id: "en", group: "server", label: "smv2.pgEngagement", icon: "engagement", hubIcon: "bolt", c: "teal", perm: ["MANAGE_GUILD"], counts: true,
@@ -50,7 +50,7 @@ export const SETTINGS_PAGES = Object.freeze([
   page({ id: "dc", group: "community", label: "smv2.pgDiscovery", icon: "compass", hubIcon: "eye", c: "blue", perm: ["MANAGE_GUILD"], counts: true,
     desktop: { embed: "community", anchor: "discovery" }, hub: { route: "cm" } }),
   page({ id: "pub", group: "community", label: "smv2.pgPublicPage", icon: "search", hubIcon: "search", c: "indigo", perm: ["ownerOrAdmin"], counts: true,
-    desktop: { action: "publicPage" }, hub: { route: "pub" } }),
+    desktop: { embed: "publicPage" }, hub: { route: "pub" } }),
   page({ id: "va", group: "community", label: "smv2.pgVanity", icon: "link", hubIcon: "link", c: "brand", perm: ["MANAGE_GUILD"], counts: true,
     desktop: { embed: "community", anchor: "vanity" }, hub: { route: "cm" } }),
   page({ id: "mb", group: "people", label: "smv2.pgMembers", icon: "members", hubIcon: "users", c: "orange", perm: ["member"], counts: false,
@@ -64,9 +64,9 @@ export const SETTINGS_PAGES = Object.freeze([
   page({ id: "bn", group: "moderation", label: "smv2.pgBans", icon: "ban", hubIcon: "ban", c: "red", perm: ["BAN_MEMBERS"], counts: true,
     desktop: { embed: "moderation", tab: "bans" }, hub: { route: "mod", tab: "bans" } }),
   page({ id: "tr", group: "danger", label: "smv2.pgTransfer", icon: "transfer", perm: ["owner"], counts: true,
-    desktop: { action: "transfer" }, hub: { route: "tr" } }),
+    desktop: { embed: "transfer" }, hub: { route: "tr" } }),
   page({ id: "del", group: "danger", label: "smv2.pgDelete", icon: "delete", perm: ["owner"], counts: true, danger: true,
-    desktop: { action: "delete" }, hub: { action: "delete" } }),
+    desktop: { embed: "delete" }, hub: { action: "delete" } }),
 ]);
 
 export const PLATFORMS = Object.freeze(["desktop", "hub"]);

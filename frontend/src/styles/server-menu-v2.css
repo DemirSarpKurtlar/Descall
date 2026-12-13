@@ -556,3 +556,48 @@ html[data-theme="light"] .smv2-dot.is-on { background: #2cb979; }
 html[data-theme="light"] .smv2-act > span { background: #fff; color: #1b1d26; box-shadow: inset 0 0 0 0.5px rgba(57, 60, 77, 0.12); }
 html[data-theme="light"] .smv2-act.is-brand > span { background: #587af6; color: #fff; box-shadow: none; }
 html[data-theme="light"] .smv2-chip { background: rgba(57, 60, 77, 0.06); border-color: rgba(57, 60, 77, 0.12); }
+
+/* Pages that used to open another window (owner rule, Dec 2026): they live in the pane. */
+.smv2-pane-inner.is-wide { max-width: 1240px; padding-right: 72px; }
+.smv2-pane-title.is-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.smv2-pane-body .ppd-embedded { min-height: 0; }
+
+.smv2-pane-body .o3-transfer.is-embedded {
+  width: 100%;
+  max-width: 560px;
+  max-height: none;
+  box-shadow: none;
+}
+.smv2-pane-body .o3-transfer.is-embedded .o3-icon-btn { display: none; }
+
+.smv2-delete { display: flex; flex-direction: column; gap: 14px; max-width: 560px; }
+.smv2-delete-warn {
+  display: flex; gap: 12px; align-items: flex-start;
+  padding: 14px 16px; border-radius: 14px;
+  background: rgba(237, 66, 69, 0.1);
+  border: 1px solid rgba(237, 66, 69, 0.35);
+  color: var(--gd-t1, var(--text-1));
+}
+.smv2-delete-warn p { margin: 0; font-size: var(--fs-14, 14px); line-height: 1.45; }
+.smv2-delete-ic {
+  flex: 0 0 auto; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px;
+  background: rgba(237, 66, 69, 0.18); color: #ff7b7e;
+}
+.smv2-delete-field { display: flex; flex-direction: column; gap: 6px; font-size: var(--fs-13, 13px); font-weight: 650; color: var(--gd-t2, var(--text-3)); }
+.smv2-delete-field input {
+  height: 42px; padding: 0 12px; border-radius: 10px; font: inherit; font-weight: 500; font-size: var(--fs-14, 14px);
+  color: var(--gd-t1, var(--text-1));
+  background: color-mix(in srgb, var(--gd-t1, #fff) 5%, transparent);
+  border: 1px solid color-mix(in srgb, var(--gd-t1, #fff) 12%, transparent);
+  outline: none;
+}
+.smv2-delete-field input:focus-visible { border-color: rgba(237, 66, 69, 0.6); box-shadow: 0 0 0 3px rgba(237, 66, 69, 0.2); }
+.smv2-delete-error { margin: 0; color: #ff7b7e; font-size: var(--fs-13, 13px); }
+.smv2-delete-actions { display: flex; gap: 10px; justify-content: flex-end; }
+.smv2-delete-btn {
+  height: 38px; padding: 0 16px; border-radius: 10px; font: inherit; font-weight: 650; font-size: var(--fs-14, 14px); cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--gd-t1, #fff) 14%, transparent);
+  background: transparent; color: var(--gd-t1, var(--text-1));
+}
+.smv2-delete-btn.is-danger { background: #da373c; border-color: #da373c; color: #fff; }
+.smv2-delete-btn:disabled { opacity: 0.5; cursor: default; }
