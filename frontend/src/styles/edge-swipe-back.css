@@ -157,7 +157,7 @@ html.edge-swipe-active body {
    budget): a moving backdrop-filter is re-sampled every frame. Only the two
    moving screens, only for the length of the transition. */
 html.glass-ui.edge-swipe-active :is(.edge-swipe-surface, .edge-swipe-underlay),
-html.glass-ui.nav-ghost-active :is(.nav-ghost, .app-sidebar-shell > .sidebar-secondary) {
+html.glass-ui.nav-ghost-active :is(.nav-ghost, .app-sidebar-shell > .sidebar-secondary, .app-sidebar-shell > [data-tab-page] > .sidebar-secondary) {
   --g-blur: 12px;
   --g-blur-heavy: 16px;
   --g-blur-chip: 10px;

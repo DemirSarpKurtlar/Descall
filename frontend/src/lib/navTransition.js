@@ -2,7 +2,10 @@
  * iOS-style push / pop screen transitions on phones (Messages style):
  * the new screen slides in from the right over the previous one, which moves
  * ~30% left and dims; back plays the same thing in reverse. Bottom tab
- * switches fade in place with a slight scale. Reduce Motion: short cross-fade.
+ * switches are instant like UITabBarController: the new page is on screen
+ * in the tap's frame and only eases in from TAB_OPACITY_FROM on the
+ * compositor (never from 0, never two pages at once). Reduce Motion: push /
+ * pop = short cross-fade, tab switch = no motion at all.
  *
  * Pure decisions + frame math only (no DOM, no React), unit-tested in
  * navTransition.selftest.mjs. The DOM drivers are hooks/useEdgeSwipeBack.js
@@ -24,10 +27,18 @@ export const NAV_REST = Object.freeze({ restDelta: 1, restSpeed: 0.05 });
 export const NAV_FADE_MS = 200;
 /** A transition that never got its frames (page hidden, frozen rAF) lands here. */
 export const NAV_WATCHDOG_MS = 1400;
-/** Tab switch: the new page starts this much smaller and fades in. */
-export const TAB_SCALE_FROM = 0.985;
-/** Reduce Motion tab switch: opacity only, this long. */
-export const TAB_FADE_MS = 160;
+/**
+ * Tab switch (4.4.12 owner report "sekmeler takılıyor, iki ekran üst üste"):
+ * the old page is gone in the tap's frame and the new one is painted at
+ * TAB_OPACITY_FROM, reaching 1 in TAB_FADE_MS. It used to start at opacity 0
+ * with a list scale driven by a JS spring on the main thread: one blank frame,
+ * then ~0.35 s (much longer on a busy phone) of a half transparent list.
+ */
+export const TAB_OPACITY_FROM = 0.4;
+/** Tab switch fade length (compositor, opacity only). */
+export const TAB_FADE_MS = 140;
+/** iOS ease-out. */
+export const TAB_FADE_EASING = "cubic-bezier(0.2, 0, 0, 1)";
 
 /** "slide" (spring push / pop), "fade" (Reduce Motion) or "none". */
 export function navMotionMode({ enabled = true, reduceMotion = false } = {}) {
@@ -63,13 +74,26 @@ export function navTravel(kind, width) {
 }
 
 /**
- * Tab switch frame for progress t (0..1, already eased / sprung):
- * opacity 0 → 1, scale TAB_SCALE_FROM → 1. Reduced motion: opacity only.
+ * Tab switch frame for progress t (0..1, already eased): opacity
+ * TAB_OPACITY_FROM → 1, no scale (a scaled list re-rasters every row).
+ * Reduced motion: the final frame at once.
  */
 export function tabFrame(t, reduceMotion = false) {
+  if (reduceMotion) return { opacity: 1, scale: 1 };
   const k = clamp(t, 0, 1);
-  if (reduceMotion) return { opacity: k, scale: 1 };
-  return { opacity: k, scale: TAB_SCALE_FROM + (1 - TAB_SCALE_FROM) * k };
+  return { opacity: TAB_OPACITY_FROM + (1 - TAB_OPACITY_FROM) * k, scale: 1 };
+}
+
+/**
+ * Web Animations spec for the tab fade (runs on the compositor in WebKit and
+ * Chromium, so a busy main thread does not stretch it). null = no animation.
+ */
+export function tabFadeAnimation(reduceMotion = false) {
+  if (reduceMotion) return null;
+  return {
+    keyframes: [{ opacity: tabFrame(0).opacity }, { opacity: 1 }],
+    options: { duration: TAB_FADE_MS, easing: TAB_FADE_EASING, fill: "none" },
+  };
 }
 
 /* ───────────────── conversation push (list → chat) ───────────────── */
