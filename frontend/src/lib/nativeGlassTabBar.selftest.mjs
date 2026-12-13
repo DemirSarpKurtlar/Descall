@@ -13,6 +13,8 @@ import {
   useNativeGlassTabBar,
   loadPluginBox,
   nativeBarInUse,
+  nativeSelectionUpdate,
+  NATIVE_TAP_HOLD_MS,
 } from "./nativeGlassTabBar.js";
 
 // Same six tabs as the web bar, each with an SF Symbol.
@@ -165,5 +167,24 @@ const boxed = await loadPluginBox(fakeCore);
 assert.ok(boxed && boxed.plugin, "loader resolves { plugin } instead of hanging");
 assert.deepEqual(await loadPluginBox(async () => { throw new Error("no core"); }), { plugin: null });
 assert.doesNotMatch(src, /\.then\(\(\{ registerPlugin \}\) => registerPlugin\(/, "never resolve a promise with a plugin proxy");
+
+// UIKit already shows the tapped tab: until the web catches up with that tap,
+// a JS update must not send the OLD tab back (the bar flipped back and forth).
+{
+  const tap = { id: "friends", at: 1000 };
+  assert.deepEqual(nativeSelectionUpdate("chat", null, 1000), { send: true, selected: "chat" });
+  const held = nativeSelectionUpdate("chat", tap, 1100);
+  assert.equal(held.send, false, "stale selection held back after a native tap");
+  assert.equal(held.retryInMs, NATIVE_TAP_HOLD_MS - 100, "re-sync once the hold is over");
+  assert.deepEqual(nativeSelectionUpdate("friends", tap, 1100), { send: true, selected: "friends" }, "web caught up");
+  assert.deepEqual(nativeSelectionUpdate("chat", tap, 1000 + NATIVE_TAP_HOLD_MS), { send: true, selected: "chat" }, "the web refused the tab: its state wins again");
+  assert.deepEqual(nativeSelectionUpdate(null, null, 5), { send: true, selected: null });
+  assert.ok(NATIVE_TAP_HOLD_MS >= 500 && NATIVE_TAP_HOLD_MS <= 2000);
+  // Wiring: the select listener records the tap; update() leaves `selected` out while held.
+  assert.match(src, /tapRef\.current = id === String\(latest\.current\.activeId \?\? ""\) \? null : \{ id, at: Date\.now\(\) \}/);
+  assert.match(src, /if \(sel\.send\) payload\.selected = sel\.selected;/);
+  // Swift only touches the selection when the key is present.
+  assert.match(swiftPlugin, /let hasSelected = call\.options\["selected"\] != nil/);
+}
 
 console.log("nativeGlassTabBar.selftest ok");

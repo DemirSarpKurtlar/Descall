@@ -12,7 +12,9 @@ import {
   NAV_PHASE,
   NAV_REST,
   NAV_SPRING,
-  TAB_SCALE_FROM,
+  TAB_OPACITY_FROM,
+  TAB_FADE_MS,
+  tabFadeAnimation,
   conversationNavStep,
   createNavRun,
   navFrame,
@@ -80,11 +82,21 @@ for (const x of [0, 50, W / 2, W - 10, W]) {
 assert.deepEqual(navTravel("push", W), { from: W, to: 0 }, "push: in from the right");
 assert.deepEqual(navTravel("pop", W), { from: 0, to: W }, "pop: out to the right");
 
-/* ── tab switch: fade in place with a slight scale, no slide ── */
-assert.deepEqual(tabFrame(0), { opacity: 0, scale: TAB_SCALE_FROM });
+/* ── tab switch: instant page, short compositor opacity ease, no scale, never from 0 ── */
 assert.deepEqual(tabFrame(1), { opacity: 1, scale: 1 });
-assert.ok(TAB_SCALE_FROM > 0.95 && TAB_SCALE_FROM < 1, "slight scale");
-assert.deepEqual(tabFrame(0.5, true), { opacity: 0.5, scale: 1 }, "reduce motion: opacity only");
+assert.equal(tabFrame(0).scale, 1, "no scale (a scaled list re-rasters)");
+assert.ok(TAB_OPACITY_FROM >= 0.3, "the new page is visible in the tap's frame (no blank frame)");
+assert.ok(tabFrame(0).opacity === TAB_OPACITY_FROM);
+assert.ok(TAB_FADE_MS > 0 && TAB_FADE_MS <= 180, "tab fade <= 180 ms");
+assert.deepEqual(tabFrame(0.5, true), { opacity: 1, scale: 1 }, "reduce motion: final frame at once");
+{
+  const spec = tabFadeAnimation(false);
+  assert.deepEqual(spec.keyframes, [{ opacity: TAB_OPACITY_FROM }, { opacity: 1 }], "opacity only");
+  assert.equal(spec.options.duration, TAB_FADE_MS);
+  assert.equal(spec.options.fill, "none", "nothing left inline afterwards");
+  assert.ok(!("delay" in spec.options) && !("iterations" in spec.options), "not framer's WAAPI shape (waapiCommitOnCancel must not commit it)");
+  assert.equal(tabFadeAnimation(true), null, "reduce motion: no tab animation");
+}
 assert.equal(shouldFadeTab({ prevView: "chat", nextView: "friends", isMobile: true, phoneLayout: true }), true);
 assert.equal(shouldFadeTab({ prevView: "chat", nextView: "chat", isMobile: true, phoneLayout: true }), false);
 assert.equal(shouldFadeTab({ prevView: "chat", nextView: "friends", isMobile: false, phoneLayout: true }), false, "desktop: no tab fade");
@@ -227,7 +239,19 @@ assert.match(layout, /conversationNavStep\(/);
 assert.match(layout, /action === "push"\) conversationNav\.push\(\)/);
 assert.match(layout, /onSelectServer=\{handleSelectServer\}/);
 assert.match(layout, /onBackToList=\{handleServerListBack\}/);
-assert.match(layout, /playTabFade\(/);
+assert.match(layout, /playTabFade\(page\)/);
+// The tab switch never forces a style flush in the commit (it restyled the new page twice).
+{
+  const eff = layout.slice(layout.indexOf("const tabNavViewRef"), layout.indexOf("const activePane = tabPaneOf"));
+  assert.ok(eff.length > 100, "tab switch effect found");
+  assert.doesNotMatch(eff, /getComputedStyle|getBoundingClientRect|offsetHeight/, "no forced style / layout in the tab switch commit");
+}
+// The tab fade runs on the compositor (Element.animate), not a JS spring per frame.
+{
+  const fade = ghost.slice(ghost.indexOf("export function playTabFade"));
+  assert.match(fade, /page\.animate\(/);
+  assert.doesNotMatch(fade.slice(0, fade.indexOf("\n}\n")), /requestAnimationFrame|setProperty/, "no main-thread frames");
+}
 assert.match(panel, /onBack: backToMenu/);
 assert.match(panel, /onClick=\{animatedBackToMenu\}/);
 assert.doesNotMatch(panel, /onClick=\{backToMenu\}/, "every settings ‹ animates");

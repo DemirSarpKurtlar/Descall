@@ -1,4 +1,4 @@
-import { memo, useState, useMemo, useEffect, useRef, useLayoutEffect } from "react";
+import { Fragment, memo, useState, useMemo, useEffect, useRef, useLayoutEffect } from "react";
 import { rowMenuMotion, rowMenuOrigin } from "../../lib/rowMenuMotion";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
@@ -63,6 +63,8 @@ import { contextMenuAnchor, placeContextMenu } from "../../lib/contextMenuPlacem
 import { friendMatcher, foldIncludes, searchHidesAll } from "../../lib/friendFilter";
 import WinbackCallCard from "../reengage/WinbackCallCard.jsx";
 import { progressiveSlice, useProgressiveLimit } from "../../hooks/useProgressiveLimit.js";
+import { listSectionOf, nextMounted } from "../../lib/tabKeepAlive.js";
+import TabKeepAlive from "./TabKeepAlive";
 
 
 
@@ -111,11 +113,18 @@ export default function ServerSidebar({
   onStartGroupCall,
   onOpenGroupFromCalls,
   onDmPrefAction,
+  keepSections = false,
 }) {
   const t = useT();
   const { locale } = useLocale();
   const { toast } = useToast();
   const glassShell = useGlassShell();
+  // Phone tabs (lib/tabKeepAlive.js): chat / groups / friends / calls keep
+  // their list mounted once visited, so a tab switch does not rebuild it.
+  const shownSection = listSectionOf(activeView);
+  const sectionsRef = useRef(null);
+  const sectionsMounted = nextMounted(sectionsRef.current || [], shownSection, { keep: keepSections, max: 4 });
+  sectionsRef.current = sectionsMounted;
   const [searchQuery, setSearchQuery] = useState("");
   // Calls history lives in CallsView; it hands us its refetch.
   const callsRefreshRef = useRef(null);
@@ -449,126 +458,156 @@ export default function ServerSidebar({
         {/* Content */}
         <div className="sidebar-content">
           <PullToRefresh enabled={isMobile} onRefresh={refreshList}>
-          {(activeView === "chat" || activeView === "dms") && <OnbListSlot isMobile={isMobile} homeActive={!activeDmUser && !activeGroup} onHome={() => onDmSelect?.(null)} />}
-          {/* Growth 3B "Arkadaştan çağrı": nothing unless a friend has been away a week. */}
-          {activeView === "chat" && <WinbackCallCard compact={!isMobile} />}
-          {(activeView === "chat" || activeView === "dms") && !(onboarding?.active && friendsLoaded && !filteredDms.length) && (
-            <DMList
-              dms={filteredDms}
-              activeDmUser={activeDmUser}
-              onlineUsers={onlineUsers}
-              expanded={expandedSections.dms}
-              onToggle={() => toggleSection("dms")}
-              onDmSelect={onDmSelect}
-              isMobile={isMobile}
-              unreadById={dmUnread}
-              loading={!friendsLoaded}
-              onAddFriend={() => { setAddTab("friend"); setShowAddModal(true); }}
-              onPrefAction={onDmPrefAction}
-              noMatch={searchHidesAll(searchQuery, dms, filteredDms)}
-            />
-          )}
-
-          {activeView === "groups" && (
-            <GroupList
-              groups={filteredGroups}
-              friends={friends}
-              activeGroup={activeGroup}
-              expanded={expandedSections.groups}
-              onToggle={() => toggleSection("groups")}
-              onGroupSelect={onGroupSelect}
-              onGroupLeft={onGroupLeft}
-              onGroupRenamed={onGroupRenamed}
-              onGroupMemberAdded={onGroupMemberAdded}
-              onGroupAvatarChanged={onGroupAvatarChanged}
-              isMobile={isMobile}
-              unreadById={groupUnread}
-              loading={!groupsLoaded}
-              onCreateGroup={() => { setAddTab("group"); setShowAddModal(true); }}
-              noMatch={searchHidesAll(searchQuery, groups, filteredGroups)}
-            />
-          )}
-
-          {activeView === "friends" && <OnbFriendsSlot isMobile={isMobile} />}
-          {activeView === "friends" && (
-            <FriendsList
-              friends={friends}
-              onlineUsers={onlineUsers}
-              expanded={expandedSections.friends}
-              onToggle={() => toggleSection("friends")}
-              onFriendSelect={onFriendSelect}
-              onStartCall={onStartCall}
-              searchQuery={searchQuery}
-              friendRequests={friendRequests}
-              messageRequests={messageRequests}
-              onAcceptFriend={onAcceptFriend}
-              onDeclineFriend={onDeclineFriend}
-              outgoingRequests={outgoingRequests}
-              onCancelFriendRequest={onCancelFriendRequest}
-              onAcceptMessageRequest={onAcceptMessageRequest}
-              onDeclineMessageRequest={onDeclineMessageRequest}
-              isMobile={isMobile}
-              loading={!friendsLoaded}
-              me={me}
-              onShareInvite={async () => {
-                try {
-                  const { buildFriendInviteUrl, toPublicShareUrl } = await import("../../lib/referral");
-                  const { Funnel } = await import("../../site/analytics");
-                  const url = toPublicShareUrl(buildFriendInviteUrl(me?.username));
-                  if (!(await copyText(url))) throw new Error("copy failed");
-                  Funnel.inviteGenerated({ method: "empty_state", username: me?.username });
-                  setAddSuccess(t("Invite link copied"));
-                  setTimeout(() => setAddSuccess(""), 3000);
-                } catch {
-                  setAddError(t("Could not copy invite link"));
-                  setTimeout(() => setAddError(""), 3000);
-                }
-              }}
-              onQuickAdd={() => { setAddTab("quickadd"); setShowAddModal(true); }}
-            />
-          )}
-
-          {/* Canonical Calls UI lives in ChatPanel, sidebar only offers contacts. */}
-          {activeView === "calls" && glassShell ? (
-            <CallsView
-              me={me}
-              friends={friends}
-              groups={groups}
-              onlineUsers={onlineUsers}
-              socket={socket}
-              query={searchQuery}
-              onQueryChange={setSearchQuery}
-              onStartCall={onStartCall}
-              onStartGroupCall={onStartGroupCall}
-              onOpenChat={onOpenChatFromCalls}
-              onOpenGroup={onOpenGroupFromCalls}
-              refreshRef={callsRefreshRef}
-            />
-          ) : activeView === "calls" && (
-            <FriendsList
-              friends={friends}
-              onlineUsers={onlineUsers}
-              expanded={expandedSections.friends}
-              onToggle={() => toggleSection("friends")}
-              onFriendSelect={(user) => {
-                onOpenChatFromCalls?.(user);
-                onMobileClose?.();
-              }}
-              friendRequests={friendRequests}
-              messageRequests={messageRequests}
-              onAcceptFriend={onAcceptFriend}
-              onDeclineFriend={onDeclineFriend}
-              outgoingRequests={outgoingRequests}
-              onCancelFriendRequest={onCancelFriendRequest}
-              onAcceptMessageRequest={onAcceptMessageRequest}
-              onDeclineMessageRequest={onDeclineMessageRequest}
-              isMobile={isMobile}
-              me={me}
-              loading={!friendsLoaded}
-              showInvite={false}
-              onQuickAdd={() => { setAddTab("quickadd"); setShowAddModal(true); }}
-            />
-          )}
+          {sectionsMounted.map((section) => {
+            const shown = section === shownSection;
+            // A hidden section keeps the view it was last shown for.
+            const sectionView = shown ? activeView : section;
+            let content = null;
+            if (section === "chat") {
+              content = (
+                <>
+                {(sectionView === "chat" || sectionView === "dms") && <OnbListSlot isMobile={isMobile} homeActive={!activeDmUser && !activeGroup} onHome={() => onDmSelect?.(null)} />}
+                {/* Growth 3B "Arkadaştan çağrı": nothing unless a friend has been away a week. */}
+                {sectionView === "chat" && <WinbackCallCard compact={!isMobile} />}
+                {(sectionView === "chat" || sectionView === "dms") && !(onboarding?.active && friendsLoaded && !filteredDms.length) && (
+                  <DMList
+                    dms={filteredDms}
+                    activeDmUser={activeDmUser}
+                    onlineUsers={onlineUsers}
+                    expanded={expandedSections.dms}
+                    onToggle={() => toggleSection("dms")}
+                    onDmSelect={onDmSelect}
+                    isMobile={isMobile}
+                    unreadById={dmUnread}
+                    loading={!friendsLoaded}
+                    onAddFriend={() => { setAddTab("friend"); setShowAddModal(true); }}
+                    onPrefAction={onDmPrefAction}
+                    noMatch={searchHidesAll(searchQuery, dms, filteredDms)}
+                  />
+                )}
+                </>
+              );
+            } else if (section === "groups") {
+              content = (
+                <>
+                {(
+                  <GroupList
+                    groups={filteredGroups}
+                    friends={friends}
+                    activeGroup={activeGroup}
+                    expanded={expandedSections.groups}
+                    onToggle={() => toggleSection("groups")}
+                    onGroupSelect={onGroupSelect}
+                    onGroupLeft={onGroupLeft}
+                    onGroupRenamed={onGroupRenamed}
+                    onGroupMemberAdded={onGroupMemberAdded}
+                    onGroupAvatarChanged={onGroupAvatarChanged}
+                    isMobile={isMobile}
+                    unreadById={groupUnread}
+                    loading={!groupsLoaded}
+                    onCreateGroup={() => { setAddTab("group"); setShowAddModal(true); }}
+                    noMatch={searchHidesAll(searchQuery, groups, filteredGroups)}
+                  />
+                )}
+                </>
+              );
+            } else if (section === "friends") {
+              content = (
+                <>
+                {<OnbFriendsSlot isMobile={isMobile} />}
+                {(
+                  <FriendsList
+                    friends={friends}
+                    onlineUsers={onlineUsers}
+                    expanded={expandedSections.friends}
+                    onToggle={() => toggleSection("friends")}
+                    onFriendSelect={onFriendSelect}
+                    onStartCall={onStartCall}
+                    searchQuery={searchQuery}
+                    friendRequests={friendRequests}
+                    messageRequests={messageRequests}
+                    onAcceptFriend={onAcceptFriend}
+                    onDeclineFriend={onDeclineFriend}
+                    outgoingRequests={outgoingRequests}
+                    onCancelFriendRequest={onCancelFriendRequest}
+                    onAcceptMessageRequest={onAcceptMessageRequest}
+                    onDeclineMessageRequest={onDeclineMessageRequest}
+                    isMobile={isMobile}
+                    loading={!friendsLoaded}
+                    me={me}
+                    onShareInvite={async () => {
+                      try {
+                        const { buildFriendInviteUrl, toPublicShareUrl } = await import("../../lib/referral");
+                        const { Funnel } = await import("../../site/analytics");
+                        const url = toPublicShareUrl(buildFriendInviteUrl(me?.username));
+                        if (!(await copyText(url))) throw new Error("copy failed");
+                        Funnel.inviteGenerated({ method: "empty_state", username: me?.username });
+                        setAddSuccess(t("Invite link copied"));
+                        setTimeout(() => setAddSuccess(""), 3000);
+                      } catch {
+                        setAddError(t("Could not copy invite link"));
+                        setTimeout(() => setAddError(""), 3000);
+                      }
+                    }}
+                    onQuickAdd={() => { setAddTab("quickadd"); setShowAddModal(true); }}
+                  />
+                )}
+                </>
+              );
+            } else if (section === "calls") {
+              content = (
+                <>
+                {/* Canonical Calls UI lives in ChatPanel, sidebar only offers contacts. */}
+                {glassShell ? (
+                  <CallsView
+                    me={me}
+                    friends={friends}
+                    groups={groups}
+                    onlineUsers={onlineUsers}
+                    socket={socket}
+                    query={searchQuery}
+                    onQueryChange={setSearchQuery}
+                    onStartCall={onStartCall}
+                    onStartGroupCall={onStartGroupCall}
+                    onOpenChat={onOpenChatFromCalls}
+                    onOpenGroup={onOpenGroupFromCalls}
+                    refreshRef={callsRefreshRef}
+                  />
+                ) : (
+                  <FriendsList
+                    friends={friends}
+                    onlineUsers={onlineUsers}
+                    expanded={expandedSections.friends}
+                    onToggle={() => toggleSection("friends")}
+                    onFriendSelect={(user) => {
+                      onOpenChatFromCalls?.(user);
+                      onMobileClose?.();
+                    }}
+                    friendRequests={friendRequests}
+                    messageRequests={messageRequests}
+                    onAcceptFriend={onAcceptFriend}
+                    onDeclineFriend={onDeclineFriend}
+                    outgoingRequests={outgoingRequests}
+                    onCancelFriendRequest={onCancelFriendRequest}
+                    onAcceptMessageRequest={onAcceptMessageRequest}
+                    onDeclineMessageRequest={onDeclineMessageRequest}
+                    isMobile={isMobile}
+                    me={me}
+                    loading={!friendsLoaded}
+                    showInvite={false}
+                    onQuickAdd={() => { setAddTab("quickadd"); setShowAddModal(true); }}
+                  />
+                )}
+                </>
+              );
+            }
+            if (!keepSections) return <Fragment key={section}>{content}</Fragment>;
+            return (
+              <TabKeepAlive key={section} pane={section} active={shown}>
+                {content}
+              </TabKeepAlive>
+            );
+          })}
           </PullToRefresh>
         </div>
 
