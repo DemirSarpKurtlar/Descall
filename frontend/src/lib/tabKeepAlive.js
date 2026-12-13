@@ -74,12 +74,26 @@ export function listSectionOf(view) {
 export const OPEN_OVERLAY_SELECTOR =
   '[aria-modal="true"], [role="dialog"]:not([aria-modal="false"]), [role="alertdialog"], [role="menu"]';
 
-/** True when such an overlay is rendered (has a box) in `doc`. */
+/**
+ * True when such an overlay is rendered (has a box) in `doc`. Overlays are
+ * portaled to <body> (AGENTS.md "Overlays"), so only body's other children
+ * are searched: the app root holds ~20k elements on the phone and a whole
+ * document querySelectorAll was ~14 ms of every tab switch at 4x CPU. A
+ * dialog rendered in place inside a page is hidden together with that page.
+ */
 export function overlayOnScreen(doc = typeof document !== "undefined" ? document : null) {
   if (!doc?.querySelectorAll) return false;
+  const hit = (el) => Boolean(el?.getClientRects?.().length);
   try {
-    for (const el of doc.querySelectorAll(OPEN_OVERLAY_SELECTOR)) {
-      if (el.getClientRects?.().length) return true;
+    const kids = doc.body?.children;
+    if (!kids) {
+      for (const el of doc.querySelectorAll(OPEN_OVERLAY_SELECTOR)) if (hit(el)) return true;
+      return false;
+    }
+    for (const top of kids) {
+      if (top.id === "root") continue;
+      if (top.matches?.(OPEN_OVERLAY_SELECTOR) && hit(top)) return true;
+      for (const el of top.querySelectorAll?.(OPEN_OVERLAY_SELECTOR) || []) if (hit(el)) return true;
     }
   } catch {
     return false;

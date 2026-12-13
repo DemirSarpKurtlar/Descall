@@ -1,6 +1,8 @@
 import { Fragment, memo, useState, useMemo, useEffect, useRef, useLayoutEffect } from "react";
 import { rowMenuMotion, rowMenuOrigin } from "../../lib/rowMenuMotion";
 import { createPortal } from "react-dom";
+import PopMotion from "../ui/PopMotion.jsx";
+import { useStableHandler } from "../../hooks/useStableHandler";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { Hash, Phone, MessageSquare, ChevronDown, Bell, UserPlus, X, User, Users, MoreHorizontal, LogOut, Edit3, Check, UserRoundPlus, Link2, Loader2, UsersRound, Pin, PinOff, BellOff, Mail, MailOpen, CircleSlash, Flag, ImagePlus, ImageOff } from "../ui/Icon.jsx";
 import EmptyState from "../ui/EmptyState";
@@ -1319,7 +1321,7 @@ function DmContextMenu({ dm, unread, onClose, onAction, anchorRef, anchorPoint =
   };
 
   return createPortal(
-    <motion.div
+    <PopMotion
       ref={menuRef}
       role="menu"
       className="gd-row-menu"
@@ -1418,7 +1420,7 @@ function DmContextMenu({ dm, unread, onClose, onAction, anchorRef, anchorPoint =
         <X size={14} />
         {t("Close chat")}
       </button>
-    </motion.div>,
+    </PopMotion>,
     document.body
   );
 }
@@ -1537,7 +1539,7 @@ function GroupContextMenu({ group, onClose, onLeave, onRename, onAddMember, onIn
         onClick={(e) => e.stopPropagation()}
         onContextMenu={(e) => { e.preventDefault(); onClose(); }}
       />
-      <motion.div
+      <PopMotion
         ref={menuRef}
         role="menu"
         aria-label={group?.name}
@@ -1570,7 +1572,7 @@ function GroupContextMenu({ group, onClose, onLeave, onRename, onAddMember, onIn
         <div className="grp-menu-section">
           {item(t("Leave Group"), LogOut, onLeave, { danger: true, testId: "group-menu-leave" })}
         </div>
-      </motion.div>
+      </PopMotion>
     </>,
     document.body
   );
@@ -2065,6 +2067,44 @@ function GroupRowFront({
   );
 }
 
+/**
+ * One friend row of the glass phone Arkadaşlar list (online or offline). Memoized:
+ * FriendsList re-renders on every presence batch and every tab switch to it,
+ * an unchanged row (same friend object, status and subtitle) is skipped.
+ */
+const GlassFriendRow = memo(function GlassFriendRow({ friend, online = false, status, sub, onSelect, onCall }) {
+  const t = useT();
+  return (
+    <div className="g-friend-row" data-lm-key={`${online ? "on" : "off"}:${friend.id}`}>
+      <button type="button" className="g-friend-main" onClick={() => onSelect?.(friend)}>
+        <div className="friend-avatar">
+          <Avatar name={resolveDisplayName(friend)} size={52} user={friend} />
+          <StatusBadge status={status} />
+        </div>
+        <div className="g-friend-meta">
+          <span className="friend-name">
+            <span className="friend-name-text">{resolveDisplayName(friend)}</span>
+            <AdminBadge user={friend} variant="inline" />
+            <PremiumBadge user={friend} variant="inline" />
+            <StreakCapsule peerId={friend.id} variant="friend" size="md" />
+          </span>
+          <span className={online ? "g-friend-sub" : "g-friend-sub is-dim"}>{sub}</span>
+        </div>
+      </button>
+      {online ? (
+        <>
+          <button type="button" className="g-ib brand" title={t("Send Message")} aria-label={t("Send Message")} onClick={() => onSelect?.(friend)}>
+            <MessageSquare size={18} />
+          </button>
+          <button type="button" className="g-ib" title={t("Voice Call")} aria-label={t("Voice Call")} onClick={() => onCall?.(friend, "voice")}>
+            <Phone size={18} />
+          </button>
+        </>
+      ) : null}
+    </div>
+  );
+});
+
 function FriendsList({ friends, onlineUsers, expanded, onToggle, onFriendSelect, onStartCall, searchQuery = "", friendRequests, outgoingRequests, onCancelFriendRequest, messageRequests, onAcceptFriend, onDeclineFriend, onAcceptMessageRequest, onDeclineMessageRequest, isMobile, onQuickAdd, me, onShareInvite, loading = false, showInvite = true }) {
   const t = useT();
   const glassShell = useGlassShell();
@@ -2096,6 +2136,10 @@ function FriendsList({ friends, onlineUsers, expanded, onToggle, onFriendSelect,
   // friend going online / offline fades out of one section and into the
   // other while the rows around slide (motion phase 3).
   const friendsRowsRef = useRef(null);
+  // Fixed identity, so the memoized glass rows bail out when the list re-renders
+  // (a tab switch to Arkadaşlar re-rendered all 300 rows and their avatars).
+  const selectFriend = useStableHandler(onFriendSelect);
+  const callFriend = useStableHandler(onStartCall);
   const friendMotionKeys = useMemo(() => [
     ...pendingShown.map((r) => `p:${r.id}`),
     ...messageShown.map((r) => `m:${r.id}`),
@@ -2184,29 +2228,15 @@ function FriendsList({ friends, onlineUsers, expanded, onToggle, onFriendSelect,
             <div className="friend-category">
               <div className="g-sect"><span>{t("Online, {count}", { count: onlineShown.length })}</span></div>
               {onlineRows.map((friend) => (
-                <div key={friend.id} className="g-friend-row" data-lm-key={`on:${friend.id}`}>
-                  <button type="button" className="g-friend-main" onClick={() => onFriendSelect?.(friend)}>
-                    <div className="friend-avatar">
-                      <Avatar name={resolveDisplayName(friend)} size={52} user={friend} />
-                      <StatusBadge status={findOnlineUser(safeOnlineUsers, friend.id)?.status || "online"} />
-                    </div>
-                    <div className="g-friend-meta">
-                      <span className="friend-name">
-                        <span className="friend-name-text">{resolveDisplayName(friend)}</span>
-                        <AdminBadge user={friend} variant="inline" />
-                        <PremiumBadge user={friend} variant="inline" />
-                        <StreakCapsule peerId={friend.id} variant="friend" size={glassShell ? "md" : "sm"} />
-                      </span>
-                      <span className="g-friend-sub">{friendSub(friend)}</span>
-                    </div>
-                  </button>
-                  <button type="button" className="g-ib brand" title={t("Send Message")} aria-label={t("Send Message")} onClick={() => onFriendSelect?.(friend)}>
-                    <MessageSquare size={18} />
-                  </button>
-                  <button type="button" className="g-ib" title={t("Voice Call")} aria-label={t("Voice Call")} onClick={() => onStartCall?.(friend, "voice")}>
-                    <Phone size={18} />
-                  </button>
-                </div>
+                <GlassFriendRow
+                  key={friend.id}
+                  friend={friend}
+                  online
+                  status={findOnlineUser(safeOnlineUsers, friend.id)?.status || "online"}
+                  sub={friendSub(friend)}
+                  onSelect={selectFriend}
+                  onCall={callFriend}
+                />
               ))}
             </div>
           )}
@@ -2214,23 +2244,7 @@ function FriendsList({ friends, onlineUsers, expanded, onToggle, onFriendSelect,
             <div className="friend-category">
               <div className="g-sect"><span>{t("Offline, {count}", { count: offlineShown.length })}</span></div>
               {offlineRows.map((friend) => (
-                <div key={friend.id} className="g-friend-row" data-lm-key={`off:${friend.id}`}>
-                  <button type="button" className="g-friend-main" onClick={() => onFriendSelect?.(friend)}>
-                    <div className="friend-avatar">
-                      <Avatar name={resolveDisplayName(friend)} size={52} user={friend} />
-                      <StatusBadge status="offline" />
-                    </div>
-                    <div className="g-friend-meta">
-                      <span className="friend-name">
-                        <span className="friend-name-text">{resolveDisplayName(friend)}</span>
-                        <AdminBadge user={friend} variant="inline" />
-                        <PremiumBadge user={friend} variant="inline" />
-                        <StreakCapsule peerId={friend.id} variant="friend" size={glassShell ? "md" : "sm"} />
-                      </span>
-                      <span className="g-friend-sub is-dim">{friendSub(friend)}</span>
-                    </div>
-                  </button>
-                </div>
+                <GlassFriendRow key={friend.id} friend={friend} status="offline" sub={friendSub(friend)} onSelect={selectFriend} />
               ))}
             </div>
           )}
