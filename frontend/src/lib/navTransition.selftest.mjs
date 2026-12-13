@@ -354,6 +354,26 @@ assert.match(hook, /if \(s\.programmatic\) return;\s*hapticLight\(\);/, "no hapt
 assert.match(hook, /settle\(s, "complete", 0\);/);
 assert.match(hook, /source: s\.programmatic \? "nav-button" : "edge-swipe"/);
 assert.match(hook, /function restoreWithoutTransition/);
+// Chat open / close on the main thread (iPhone, Dec 2026, devtools traces at 4x CPU):
+// nothing forces a style / layout pass of the chat or the list between the commit and
+// the next frame, and the older history waits until the push has landed.
+{
+  const at = hook.indexOf("function restoreWithoutTransition");
+  const restore = hook.slice(at, hook.indexOf("\n}\n", at));
+  assert.doesNotMatch(restore, /getComputedStyle/, "restoring the underlay never forces a style pass (it held 75-110 ms at the end of every pop)");
+  assert.match(restore, /heldTransitions\.set\(el, transition\)/, "transition held off until the next frame was styled");
+  assert.match(hook, /function saveStyles\(el, props\) \{[\s\S]{0,200}releaseHeldTransition\(el\)/, "a new session reads the real transition, not the held 'none'");
+  const push = hook.slice(hook.indexOf("function playPush(entry)"), hook.indexOf("function playPush(entry)") + 1400);
+  assert.match(push, /isShownByStyle\(surface\)/, "push visibility check reads style only (no getClientRects layout)");
+  assert.match(push, /measure: false/, "push takes the window width instead of measuring the new screen");
+  assert.match(hook, /el\.checkVisibility\(\{ opacityProperty: true, visibilityProperty: true \}\)/);
+  assert.match(hook, /export function whenNavMotionIdle\(fn/);
+  assert.match(hook, /if \(idleWaiters\.size\) requestAnimationFrame\(flushIdleWaiters\)/, "teardown releases the waiters");
+  const list = read("../components/chat/MessageList.jsx");
+  assert.match(list, /whenNavMotionIdle\(\(\) => startTransition\(\(\) => setFullFor\(conversationId\)\)\)/, "older rows mount after the push, not in the middle of it");
+  const chatPanel = read("../components/layout/ChatPanel.jsx");
+  assert.doesNotMatch(chatPanel, /scrollTop = messagesRef\.current\.scrollHeight/, "the list pins itself; no forced layout read in ChatPanel on every open / back");
+}
 // Compositor-driven (WAAPI, transform / opacity keyframes), not a main-thread rAF spring.
 assert.match(hook, /s\.surface\.animate\(surface, timing\)/);
 assert.match(hook, /easing: "linear", fill: "forwards"/);
@@ -393,7 +413,7 @@ const begin = hook.slice(hook.indexOf("function beginSession("), hook.indexOf("f
 assert.doesNotMatch(begin, /insertBefore\(\s*(scrim|shadow)\s*,\s*surface/, "layers never go in front of the page (sibling restyle of the whole chat)");
 assert.match(begin, /parent\.appendChild\(scrim\);\s*parent\.appendChild\(shadow\);/);
 assert.match(begin, /if \(!programmatic\) markGesture\(true\);/, "html-wide text-selection class for fingers only");
-assert.equal((hook.match(/beginSession\(entry, surface, null, \{ programmatic: true \}\)/g) || []).length, 2, "push and ‹ start without the gesture class");
+assert.equal((hook.match(/beginSession\(entry, surface, null, \{ programmatic: true(, measure: false)? \}\)/g) || []).length, 2, "push and ‹ start without the gesture class");
 assert.doesNotMatch(hook, /documentElement\.classList\.(add|remove)\("edge-swipe-active"\)/, "only markGesture touches the class (no no-op mutations)");
 assert.match(hook, /session\.programmatic = false;\s*session\.kind = null;\s*markGesture\(true\);/, "a finger that catches a push gets it");
 const display = read("./glassDisplay.js");

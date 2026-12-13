@@ -493,14 +493,11 @@ export default function ChatPanel({
     return typingFlareKey({ typers, activeDmUser, friends });
   }, [activeDmUser, activeGroup, activeView, activeChannel?.id, typingDmUser, typingGroupUsers, typingChannelUsers, friends]);
 
-  const scrollToBottom = () => {
-    if (messagesRef.current) {
-      messagesRef.current.scrollTop = messagesRef.current.scrollHeight;
-    }
-  };
-
+  // No scroll here: the message list pins itself to the newest message
+  // (MessageList + lib/stickToBottom.js). Reading scrollHeight in this effect
+  // forced a full style + layout pass of the chat in the tap's task, before
+  // the push's first frame, and again of the list after every back.
   useEffect(() => {
-    scrollToBottom();
     setShowSearch(false);
     setSearchQuery("");
   }, [activeDmUser?.id, activeGroup?.id, activeChannel?.id]);

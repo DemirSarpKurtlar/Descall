@@ -105,6 +105,18 @@ function isVisible(el) {
   return rect.width > 1 && rect.height > 1;
 }
 
+/**
+ * isVisible() from style alone (no layout pass). A push starts in the layout
+ * effect of the commit that shows the screen, before its first frame: a
+ * getClientRects() there laid the whole new chat out a second time (the
+ * composer had already resized it after the list's own measurement).
+ */
+function isShownByStyle(el) {
+  if (!el || el.nodeType !== 1 || !el.isConnected) return false;
+  if (typeof el.checkVisibility !== "function") return isVisible(el);
+  return el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+}
+
 /** The first visible overlay that is not the screen's own container, or null. */
 export function findBlockingOverlay(surface, doc = typeof document !== "undefined" ? document : null) {
   if (!doc) return null;
@@ -301,6 +313,9 @@ let pendingX = null;
 let listenersOn = false;
 
 function saveStyles(el, props) {
+  // A transition still held off by restoreWithoutTransition is the element's
+  // real value: put it back before reading, or the next restore keeps "none".
+  releaseHeldTransition(el);
   const saved = {};
   for (const prop of props) saved[prop] = el.style[prop];
   return saved;
@@ -317,18 +332,33 @@ function restoreStyles(el, saved) {
  * parallax offset (-30%) with that transition live slid the list over the
  * chat it had just been covered by (cancelled swipe, finished push). The
  * jump is invisible: the screen on top still covers it at this point.
+ *
+ * The transition stays "none" until the next frame has been styled and is
+ * given back two frames later. No getComputedStyle() to commit it at once:
+ * that forced a full style pass of the list (and of the chat still mounted
+ * next to it) at the end of every pop, 75-110 ms at 4x CPU.
  */
+const heldTransitions = new Map(); // element -> inline transition to give back
+let heldRaf = 0;
+function releaseHeldTransition(el) {
+  if (!heldTransitions.has(el)) return;
+  el.style.transition = heldTransitions.get(el);
+  heldTransitions.delete(el);
+}
+function releaseHeldTransitions() {
+  heldRaf = 0;
+  for (const el of [...heldTransitions.keys()]) releaseHeldTransition(el);
+}
 function restoreWithoutTransition(el, saved) {
   if (!el || !saved) return;
   const { transition = "", ...rest } = saved;
   el.style.transition = "none";
   for (const [prop, value] of Object.entries(rest)) el.style[prop] = value;
-  try {
-    void window.getComputedStyle(el).transform;
-  } catch {
-    /* detached */
-  }
-  el.style.transition = transition;
+  heldTransitions.set(el, transition);
+  if (heldRaf) return;
+  heldRaf = requestAnimationFrame(() => {
+    heldRaf = requestAnimationFrame(releaseHeldTransitions);
+  });
 }
 
 function zIndexOf(el) {
@@ -386,11 +416,13 @@ function markGesture(on) {
   else if (!on && cl.contains("edge-swipe-active")) cl.remove("edge-swipe-active");
 }
 
-function beginSession(entry, surface, target = null, { programmatic = false } = {}) {
+function beginSession(entry, surface, target = null, { programmatic = false, measure = true } = {}) {
   const props = entry.props.current;
   const parent = surface.parentNode;
   if (!parent) return null;
-  const width = surface.getBoundingClientRect().width || window.innerWidth;
+  // A push (measure: false) slides a full-width phone screen: the window width,
+  // without forcing a layout of the screen that has just been committed.
+  const width = (measure ? surface.getBoundingClientRect().width : 0) || window.innerWidth;
   const reduceMotion = prefersReducedMotion();
   const options = { ...SWIPE_BACK_DEFAULTS, ...(props.dimOpacity != null ? { dimOpacity: props.dimOpacity } : null) };
   const canGoBack = entryCanGoBack(entry);
@@ -521,6 +553,51 @@ function teardown(s, { keepSurfaceHidden = false } = {}) {
     }
   }
   if (!session || session === s) markGesture(false);
+  // The caller clears `session` right after teardown: run the waiters once it has.
+  if (idleWaiters.size) requestAnimationFrame(flushIdleWaiters);
+}
+
+/* Work that would compete with a push / pop (the rest of a chat's history after
+   its newest screenful) waits until no transition layers are left. */
+const idleWaiters = new Set();
+function flushIdleWaiters() {
+  if (session || !idleWaiters.size) return;
+  const list = [...idleWaiters];
+  idleWaiters.clear();
+  for (const fn of list) {
+    try {
+      fn();
+    } catch (error) {
+      console.error("[swipe-back] idle waiter failed", error);
+    }
+  }
+}
+
+/**
+ * Runs fn now when no push / pop / swipe is on screen, else once it has
+ * landed (at most maxWaitMs later). Returns a cancel function.
+ */
+export function whenNavMotionIdle(fn, { maxWaitMs = 1500 } = {}) {
+  if (!session) {
+    fn();
+    return () => {};
+  }
+  let done = false;
+  let timer = 0;
+  const run = () => {
+    if (done) return;
+    done = true;
+    idleWaiters.delete(run);
+    if (timer) clearTimeout(timer);
+    fn();
+  };
+  idleWaiters.add(run);
+  timer = setTimeout(run, maxWaitMs);
+  return () => {
+    done = true;
+    idleWaiters.delete(run);
+    if (timer) clearTimeout(timer);
+  };
 }
 
 /** Where a running motion is right now ({ x, v }), read from its compositor clock. */
@@ -1049,8 +1126,8 @@ function playPush(entry) {
     teardown(done);
   }
   const surface = entrySurface(entry);
-  if (!surface || !isVisible(surface)) return false;
-  const s = beginSession(entry, surface, null, { programmatic: true });
+  if (!surface || !isShownByStyle(surface)) return false;
+  const s = beginSession(entry, surface, null, { programmatic: true, measure: false });
   if (!s) return false;
   s.programmatic = true;
   s.kind = "push";

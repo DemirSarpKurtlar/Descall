@@ -19,6 +19,7 @@
  * --frames also writes CDP screencast JPEGs per scenario.
  *
  *   node e2e/perf/navMotion.perf.cjs --dist=dist-e2e-nav --out=/tmp/nav [--frames] [--cpu=4] [--reduced]
+ *     [--profile=<scenario,...>] (CPU profile) [--trace=<scenario,...>] (devtools timeline trace)
  */
 
 const fs = require('fs');
@@ -177,6 +178,15 @@ async function measured(page, cdp, name, act, settle = 1400) {
   if (args.frames && !results.some((r) => r.name === name)) stopFrames = await startFrames(cdp, path.join(OUT, 'frames', name));
   const prof = args.profile && !results.some((r) => r.name === name) && (args.profile === true || String(args.profile).split(',').includes(name));
   if (prof) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 250 }); await cdp.send('Profiler.start'); }
+  // --trace=<name,...>: a Chrome trace (devtools timeline) of the first run of those scenarios.
+  const trace = args.trace && !results.some((r) => r.name === name) && (args.trace === true || String(args.trace).split(',').includes(name));
+  let traceEvents = null;
+  if (trace) {
+    traceEvents = [];
+    traceEvents.onData = (e) => traceEvents.push(...e.value);
+    cdp.on('Tracing.dataCollected', traceEvents.onData);
+    await cdp.send('Tracing.start', { categories: 'devtools.timeline,disabled-by-default-devtools.timeline,disabled-by-default-devtools.timeline.stack,'+(args.invalidations ? 'disabled-by-default-devtools.timeline.invalidationTracking,' : '')+'blink.user_timing,v8.execute,toplevel', transferMode: 'ReportEvents' });
+  }
   await page.evaluate(() => window.__nav.begin());
   let err = null;
   const tAct = await page.evaluate(() => performance.now());
@@ -186,6 +196,13 @@ async function measured(page, cdp, name, act, settle = 1400) {
   if (p.tap == null) p.tap = tAct;
   if (stopFrames) await stopFrames();
   if (prof) { const { profile } = await cdp.send('Profiler.stop'); fs.writeFileSync(path.join(OUT, `prof-${name}.cpuprofile`), JSON.stringify(profile)); }
+  if (traceEvents) {
+    const done = new Promise((res) => cdp.once('Tracing.tracingComplete', res));
+    await cdp.send('Tracing.end');
+    await done;
+    cdp.off('Tracing.dataCollected', traceEvents.onData);
+    fs.writeFileSync(path.join(OUT, `trace-${name}.json`), JSON.stringify({ traceEvents }));
+  }
   const r = err ? { error: err } : analyse(p, name);
   r.name = name;
   results.push(r);
