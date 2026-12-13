@@ -35,6 +35,7 @@ import { MEDIA_SAFETY_ES } from "./mediaSafety.es.js";
 import { TOAST2_ES } from "./toast2.es.js";
 import { SMV2_ES } from "./smv2.es.js";
 import { SEV_ES } from "./sev.es.js";
+import { DESKRAIL_ES } from "./deskRail.es.js";
 import { RSC_ES } from "./rsc.es.js";
 import { MTR_ES } from "./mtr.es.js";
 import { DMS_ES } from "./dms.es.js";
@@ -131,6 +132,7 @@ export const nested = {
   toast2: TOAST2_ES,
   "smv2": SMV2_ES,
   "sev": SEV_ES,
+  "dnr": DESKRAIL_ES,
   "rsc": RSC_ES,
   "mtr": MTR_ES,
   "dms": DMS_ES,
