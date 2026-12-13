@@ -24,6 +24,11 @@ pub const WM_WTSSESSION_CHANGE: u32 = 0x02B1;
 pub const PBT_APMRESUMEAUTOMATIC: usize = 0x12;
 pub const WTS_SESSION_LOCK: usize = 0x7;
 pub const WTS_SESSION_UNLOCK: usize = 0x8;
+/// A monitor was added, removed or changed resolution (sent to every top-level window).
+pub const WM_DISPLAYCHANGE: u32 = 0x007E;
+pub const WM_SETTINGCHANGE: u32 = 0x001A;
+/// WM_SETTINGCHANGE wParam: the work area changed (taskbar moved, resized, auto-hide).
+pub const SPI_SETWORKAREA: usize = 0x2F;
 
 /// main.cjs `setTimeout(() => checkForAppUpdates('resume'), 5 * 1000)` (network comes back).
 pub const RESUME_CHECK_DELAY_MS: u64 = 5 * 1000;
@@ -40,6 +45,9 @@ pub enum PowerEvent {
     Unlock,
     /// The Windows session is ending (shutdown, restart, sign-out) and the process will end.
     SessionEnding,
+    /// The monitor layout or a work area changed (Electron screen 'display-added' /
+    /// 'display-removed' / 'display-metrics-changed').
+    DisplayChange,
 }
 
 /// Raw window message -> event (None = not ours).
@@ -49,6 +57,8 @@ pub fn classify(msg: u32, wparam: usize) -> Option<PowerEvent> {
         WM_WTSSESSION_CHANGE if wparam == WTS_SESSION_LOCK => Some(PowerEvent::Lock),
         WM_WTSSESSION_CHANGE if wparam == WTS_SESSION_UNLOCK => Some(PowerEvent::Unlock),
         WM_ENDSESSION if wparam != 0 => Some(PowerEvent::SessionEnding),
+        WM_DISPLAYCHANGE => Some(PowerEvent::DisplayChange),
+        WM_SETTINGCHANGE if wparam == SPI_SETWORKAREA => Some(PowerEvent::DisplayChange),
         _ => None,
     }
 }
@@ -61,6 +71,8 @@ pub enum Reaction {
     Evaluate { reason: &'static str },
     /// Give the pages their unload moment (app:will-quit), at most `budget_ms`, no install.
     Unload { budget_ms: u64 },
+    /// Nothing for the updater; the main window's fit hears about it (window_note).
+    None,
 }
 
 pub fn reaction(ev: PowerEvent) -> Reaction {
@@ -69,6 +81,28 @@ pub fn reaction(ev: PowerEvent) -> Reaction {
         PowerEvent::Unlock => Reaction::Check { reason: "unlock", delay_ms: UNLOCK_CHECK_DELAY_MS },
         PowerEvent::Lock => Reaction::Evaluate { reason: "lock-screen" },
         PowerEvent::SessionEnding => Reaction::Unload { budget_ms: END_SESSION_UNLOAD_MS },
+        PowerEvent::DisplayChange => Reaction::None,
+    }
+}
+
+/// What the main window's fit (descall_shell::window_fit::DisplayCalm) learns from an event:
+/// the monitors may be off or changing while the session is locked or the PC sleeps, so the
+/// shell never shrinks or moves the window to fit such a transient layout.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WindowNote {
+    /// The layout changed (or may have: wake from sleep): refit once it has settled.
+    DisplayChanged,
+    Locked,
+    /// Refit once the monitors are back and settled.
+    Unlocked,
+}
+
+pub fn window_note(ev: PowerEvent) -> Option<WindowNote> {
+    match ev {
+        PowerEvent::DisplayChange | PowerEvent::Resume => Some(WindowNote::DisplayChanged),
+        PowerEvent::Lock => Some(WindowNote::Locked),
+        PowerEvent::Unlock => Some(WindowNote::Unlocked),
+        PowerEvent::SessionEnding => None,
     }
 }
 
@@ -91,6 +125,19 @@ mod tests {
         // wParam 0 = another app refused, the session goes on.
         assert_eq!(classify(WM_ENDSESSION, 0), None);
         assert_eq!(classify(WM_QUERYENDSESSION, 0), None);
+        assert_eq!(classify(WM_DISPLAYCHANGE, 32), Some(PowerEvent::DisplayChange));
+        assert_eq!(classify(WM_SETTINGCHANGE, SPI_SETWORKAREA), Some(PowerEvent::DisplayChange));
+        assert_eq!(classify(WM_SETTINGCHANGE, 0), None, "other settings are not display changes");
+    }
+
+    #[test]
+    fn the_window_fit_waits_out_sleep_lock_and_display_changes() {
+        assert_eq!(window_note(PowerEvent::DisplayChange), Some(WindowNote::DisplayChanged));
+        assert_eq!(window_note(PowerEvent::Resume), Some(WindowNote::DisplayChanged), "monitors re-enumerate after a wake");
+        assert_eq!(window_note(PowerEvent::Lock), Some(WindowNote::Locked));
+        assert_eq!(window_note(PowerEvent::Unlock), Some(WindowNote::Unlocked));
+        assert_eq!(window_note(PowerEvent::SessionEnding), None);
+        assert_eq!(reaction(PowerEvent::DisplayChange), Reaction::None, "no update check for a display change");
     }
 
     #[test]

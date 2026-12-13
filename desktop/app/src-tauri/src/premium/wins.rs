@@ -62,9 +62,26 @@ pub fn bounds(w: &WebviewWindow) -> Option<Rect> {
     Some(Rect::new(p.x, p.y, s.width as i32, s.height as i32))
 }
 
+/// Put a window at outer bounds `b` (physical px, as [`bounds`] reads them). Tauri's set_size
+/// is the INNER size: passing the outer size grew an undecorated window with shadow by its
+/// invisible frame (16 x 9 px at 100 %) on every call, so remembered bounds crept larger on
+/// each launch (descall_shell::window_fit::inner_for_outer).
 pub fn set_bounds(w: &WebviewWindow, b: Rect) {
+    set_bounds_why(w, b, "Descall+ window bounds");
+}
+
+/// [`set_bounds`]; a change to the main window is logged with `why` (main.log `[window]`).
+pub fn set_bounds_why(w: &WebviewWindow, b: Rect, why: &str) {
+    let (outer, inner) = match (w.outer_size(), w.inner_size()) {
+        (Ok(o), Ok(i)) => ((o.width, o.height), (i.width, i.height)),
+        _ => ((0, 0), (0, 0)),
+    };
+    let (iw, ih) = descall_shell::window_fit::inner_for_outer(b.width.max(1), b.height.max(1), outer, inner);
+    if w.label() == "main" {
+        crate::boot::log_main_change(w, why, Some(descall_shell::window_fit::PxRect::new(b.x, b.y, b.width, b.height)));
+    }
     let _ = w.set_position(PhysicalPosition::new(b.x, b.y));
-    let _ = w.set_size(PhysicalSize::new(b.width.max(1) as u32, b.height.max(1) as u32));
+    let _ = w.set_size(PhysicalSize::new(iw, ih));
 }
 
 pub fn hwnd(w: &WebviewWindow) -> Option<isize> {

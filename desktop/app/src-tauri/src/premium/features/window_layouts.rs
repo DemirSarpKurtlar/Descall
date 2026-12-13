@@ -58,7 +58,7 @@ fn apply(h: &Host, layout: &Value) {
     if let (Some(w), Some(m)) = (h.app.get_webview_window("main"), layout.get("main").filter(|m| !m.is_null())) {
         if let Some(b) = place(h, m) {
             let _ = w.unmaximize();
-            wins::set_bounds(&w, b);
+            wins::set_bounds_why(&w, b, "Descall+ window layout applied");
             if m.get("maximized").and_then(Value::as_bool) == Some(true) {
                 let _ = w.maximize();
             }
