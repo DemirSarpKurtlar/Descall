@@ -1,0 +1,22 @@
+/** Desktop navigation draft A: Arkadaşlar page in the main area + bottom-left user panel ("dnavm.*"). Same keys in every dnavm.<locale>.js. */
+export const DNAVM_DE = {
+  "uvpConnected": "Sprache verbunden",
+  "tabFriends": "Freunde",
+  "tabActivity": "Aktivität",
+  "tabCalls": "Anrufe",
+  "tabsLabel": "Bereiche der Freundesseite",
+  "searchFriends": "Freunde durchsuchen",
+  "requests": "Offene Anfragen · {count}",
+  "sent": "Gesendete Anfragen · {count}",
+  "online": "Online · {count}",
+  "offline": "Offline · {count}",
+  "wantsToBeFriends": "{user} möchte mit dir befreundet sein",
+  "friendRequest": "Freundschaftsanfrage",
+  "cancel": "Zurückziehen",
+  "copyUsername": "Benutzernamen kopieren",
+  "copied": "Benutzername kopiert",
+  "quickTitle": "Finde Leute, die du kennst",
+  "quickBody": "Sieh dir Vorschläge aus gemeinsamen Freunden an oder füge jemanden per Benutzernamen hinzu.",
+  "quickSuggestions": "Vorschläge ansehen",
+  "quickByName": "Per Benutzernamen hinzufügen",
+};
