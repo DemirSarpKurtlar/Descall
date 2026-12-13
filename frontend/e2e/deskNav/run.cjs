@@ -838,8 +838,12 @@ async function main() {
       const m1 = await menuOpen(page);
       record('ipad:long-press-server-menu', lp1 && m1 === true, `pressed=${lp1}, menu=${m1}, url=${await pathName(page)}`);
       await page.keyboard.press('Escape');
+      // The server menu leaves with an exit animation: the next hold must not land on it.
+      await page.waitForFunction((S) => !window.__dn.first(S.contextMenu) && !window.__dn.first(['.svh-mi']), SEL, { timeout: 3000 }).catch(() => {});
       await sleep(300);
+      if (DEBUG) await page.evaluate(() => { window.__evlog = []; const t0 = performance.now(); for (const ty of ['pointerdown','pointerup','pointercancel','touchstart','touchend','mousedown','mouseup','click','contextmenu']) window.addEventListener(ty, (e) => window.__evlog.push([Math.round(performance.now() - t0), ty, e.pointerType || '', (e.target && (e.target.className || e.target.tagName) || '').toString().slice(0, 40), e.defaultPrevented]), true); });
       const lp2 = await longPress(F.homeLeaf, 'Mert Aydın');
+      if (DEBUG) log('evlog', JSON.stringify(await page.evaluate(() => window.__evlog)));
       const m2 = await menuOpen(page);
       record('ipad:long-press-conversation-menu', lp2 && m2 === true, `pressed=${lp2}, menu=${m2}, url=${await pathName(page)}`);
       await page.keyboard.press('Escape');
