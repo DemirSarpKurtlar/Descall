@@ -18,9 +18,23 @@
  * previous screen stays mounted, and a finger can grab those transitions).
  */
 
-import { createSpring, easeOutCubic, clamp } from "./fluid/physics.js";
+import { createSpring, clamp } from "./fluid/physics.js";
 import { SPRINGS, physicsSpring } from "./fluid/springs.js";
-import { NAV_FADE_MS, NAV_REST, NAV_SPRING, NAV_WATCHDOG_MS, TAB_FADE_MS, createNavRun, navFrame, navTravel, tabFrame } from "./navTransition.js";
+import {
+  NAV_FADE_MS,
+  NAV_SPRING,
+  NAV_WATCHDOG_MS,
+  TAB_FADE_MS,
+  createNavRun,
+  navCleanupDelay,
+  navCleanupStep,
+  navCurve,
+  navFadeAt,
+  navFrame,
+  navKeyframeTimes,
+  navTravel,
+  tabFrame,
+} from "./navTransition.js";
 
 const PENDING_TTL_MS = 1200;
 const TAB_SPRING = physicsSpring(SPRINGS.materialize);
@@ -151,6 +165,7 @@ function restoreInline(el, record) {
 
 const INCOMING_PROPS = [
   "transform",
+  "translate",
   "opacity",
   "z-index",
   "will-change",
@@ -179,10 +194,23 @@ function removeLayer(t) {
   document.documentElement.classList.remove("nav-ghost-active");
 }
 
+function cancelAnimations(t) {
+  if (!t?.animations) return;
+  for (const a of t.animations) {
+    try {
+      a.cancel();
+    } catch {
+      /* detached */
+    }
+  }
+  t.animations = null;
+}
+
 function stopActive() {
   if (!active) return;
   if (active.raf) cancelAnimationFrame(active.raf);
   if (active.watchdog) clearTimeout(active.watchdog);
+  cancelAnimations(active);
   removeLayer(active);
   active = null;
 }
@@ -292,6 +320,58 @@ export function prepareGhostNav({ kind, host, outgoing } = {}) {
   return true;
 }
 
+/** The elements of a run and what each one animates: [el, frame → keyframe props]. */
+function motionTargets(t) {
+  const top = t.kind === "push" ? t.incoming : t.layer;
+  const under = t.kind === "push" ? t.layer : t.incoming;
+  const out = [];
+  // The individual `translate` property, not `transform`: mobile.css pins
+  // `.app-sidebar-shell .sidebar-secondary { transform: none !important }`,
+  // and an animation never beats an !important declaration (the rAF path
+  // writes inline !important instead). translate composes with it.
+  if (t.reduceMotion) out.push([top, (f) => ({ opacity: f.topOpacity })]);
+  else {
+    out.push([top, (f) => ({ translate: `${f.topX}px 0px` })]);
+    out.push([under, (f) => ({ translate: `${f.underX}px 0px` })]);
+    if (t.shadow) out.push([t.shadow, (f) => ({ translate: `${f.topX}px 0px`, opacity: f.shadow })]);
+    if (t.layerShadow) out.push([t.layerShadow, (f) => ({ opacity: f.shadow })]);
+  }
+  const scrim = t.layerScrim || t.scrim;
+  if (scrim) out.push([scrim, (f) => ({ opacity: f.dim })]);
+  return out;
+}
+
+/**
+ * Runs the whole move on the compositor (Web Animations, keyframes sampled
+ * from the curve), so the new screen mounting on the main thread cannot
+ * stall or stretch it. Null where WAAPI is missing (the rAF path runs then).
+ */
+function startCompositorMotion(t, curve) {
+  const targets = motionTargets(t);
+  if (!targets.every(([el]) => el && typeof el.animate === "function")) return null;
+  const frames = targets.map(() => []);
+  for (const { offset, t: at } of navKeyframeTimes(curve.duration)) {
+    const f = navFrame(curve.at(at).x, t.width, undefined, t.reduceMotion);
+    targets.forEach(([, pick], i) => frames[i].push({ offset, ...pick(f) }));
+  }
+  // Inline !important values would win over the animation: the frame
+  // properties are only ever written without priority from here on.
+  for (const [el] of targets) {
+    el.style.removeProperty("translate");
+    el.style.removeProperty("opacity");
+    // The layer / shadow carry an inline translate3d(0) of their own: keep it neutral.
+    if (el.style.getPropertyValue("transform")) el.style.setProperty("transform", "none", "important");
+  }
+  const out = [];
+  try {
+    targets.forEach(([el], i) => out.push(el.animate(frames[i], { duration: curve.duration, easing: "linear", fill: "forwards" })));
+  } catch {
+    for (const a of out) a.cancel();
+    return null;
+  }
+  return out;
+}
+
 function applyFrame(t, x) {
   const f = navFrame(x, t.width, undefined, t.reduceMotion);
   const top = t.kind === "push" ? t.incoming : t.layer;
@@ -381,42 +461,52 @@ export function finishGhostNav(kind, incoming) {
 
   active = t;
   const { from, to } = navTravel(kind, t.width);
-  applyFrame(t, from);
+  // One curve for the whole run: ~0.35 s critically damped, ending exactly
+  // on its target (no creeping tail with both screens half on screen).
+  const curve = t.reduceMotion
+    ? { duration: NAV_FADE_MS, at: (ms) => ({ x: from + (to - from) * navFadeAt(ms, NAV_FADE_MS), v: 0 }) }
+    : navCurve({ from, to, velocity: 0, response: NAV_SPRING.response, min: 0, max: t.width });
 
   const done = () => {
     if (active !== t || !run.isLive(id)) return;
-    applyFrame(t, to);
     run.end(id);
     if (t.raf) cancelAnimationFrame(t.raf);
     if (t.watchdog) clearTimeout(t.watchdog);
     active = null;
+    // The snapshot and the dim leave in the same task the animations end, so
+    // the old screen is gone the moment the new one covers it.
+    cancelAnimations(t);
     removeLayer(t);
   };
 
-  if (t.reduceMotion) {
-    const start = performance.now();
-    const tick = (now) => {
+  t.animations = startCompositorMotion(t, curve);
+  if (t.animations) {
+    t.animations[0].finished.then(done, () => {});
+    // Counted on the animation's own clock: it starts at the first frame
+    // after this (heavy) commit, not now (navCleanupStep).
+    const started = performance.now();
+    const check = () => {
       if (active !== t) return;
-      const k = clamp((now - start) / NAV_FADE_MS, 0, 1);
-      applyFrame(t, from + (to - from) * easeOutCubic(k));
-      if (k >= 1) done();
-      else t.raf = requestAnimationFrame(tick);
+      const a = t.animations?.[0];
+      const played = a && !a.pending && a.currentTime != null ? Number(a.currentTime) : null;
+      const step = navCleanupStep({ duration: curve.duration, elapsed: performance.now() - started, played });
+      if (step.end) done();
+      else t.watchdog = setTimeout(check, step.wait);
     };
-    t.raf = requestAnimationFrame(tick);
-  } else {
-    const spring = createSpring({ from, to, velocity: 0, response: NAV_SPRING.response, dampingRatio: NAV_SPRING.dampingRatio, min: 0, max: t.width, ...NAV_REST });
-    let last = performance.now();
-    const tick = (now) => {
-      if (active !== t) return;
-      const dt = now - last;
-      last = now;
-      applyFrame(t, spring.step(dt));
-      if (spring.done) done();
-      else t.raf = requestAnimationFrame(tick);
-    };
-    t.raf = requestAnimationFrame(tick);
+    t.watchdog = setTimeout(check, navCleanupDelay(curve.duration));
+    return true;
   }
-  t.watchdog = setTimeout(done, NAV_WATCHDOG_MS);
+  applyFrame(t, from);
+  const start = performance.now();
+  const tick = (now) => {
+    if (active !== t) return;
+    const ms = now - start;
+    applyFrame(t, curve.at(ms).x);
+    if (ms >= curve.duration) done();
+    else t.raf = requestAnimationFrame(tick);
+  };
+  t.raf = requestAnimationFrame(tick);
+  t.watchdog = setTimeout(done, Math.max(NAV_WATCHDOG_MS, navCleanupDelay(curve.duration)));
   return true;
 }
 

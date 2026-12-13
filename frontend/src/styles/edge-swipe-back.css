@@ -153,30 +153,19 @@ html.edge-swipe-active body {
   will-change: transform, opacity;
 }
 
-/* While a page moves, the glass on it blurs less (the "lite" material
-   budget): a moving backdrop-filter is re-sampled every frame. Only the two
-   moving screens, only for the length of the transition. */
-html.glass-ui.edge-swipe-active :is(.edge-swipe-surface, .edge-swipe-underlay),
-html.glass-ui.nav-ghost-active :is(.nav-ghost, .app-sidebar-shell > .sidebar-secondary) {
-  --g-blur: 12px;
-  --g-blur-heavy: 16px;
-  --g-blur-chip: 10px;
-}
+/* The glass keeps its material while a page moves. Lowering --g-blur here for
+   the length of a move (the old "lite" budget) restyled every element under
+   the moving pages (the whole open chat) and re-rasterised their glass at the
+   start and again at the end, in exactly the frames the motion needs; the
+   layers now move on the compositor as they are (navTransition.selftest). */
 
-/* The conversation ambient is a fixed-attachment background (glass/chat.css).
-   On a translated page that repaints every frame and stays put while the page
-   moves. Same fix as the Android tier (glass/android-fx.css): on the phone
-   the chat shell is the full viewport at 0,0, so the ambient painted once on
-   it with a normal attachment gives the same pixels and moves with the page. */
-html.glass-ui.edge-swipe-active .app-root.is-mobile .edge-swipe-surface .chat-panel-shell {
-  background-attachment: scroll !important;
-}
-
-html.glass-ui.edge-swipe-active .app-root.is-mobile .edge-swipe-surface .chat-panel-shell :is(.main-panel, .messages-container) {
-  background-color: transparent !important;
-  background-image: none !important;
-  background-attachment: scroll !important;
-}
+/* No background swap on the moving chat either. It turned the ambient on
+   .chat-panel-shell from a fixed to a scroll attachment and cleared the ones
+   on .main-panel / .messages-container while a page moved: every start and
+   end repainted the whole open chat (all its message rows) in the frames the
+   motion needs. The motion runs on the compositor now, which moves the
+   painted layer as it is (and iOS WebKit draws fixed attachments as scroll
+   anyway). navTransition.selftest keeps it out. */
 
 /* Phones: a section pushes in from the right (useEdgeSwipeBack push), the
    8px rise on top of that read as a wobble. Desktop keeps it. */

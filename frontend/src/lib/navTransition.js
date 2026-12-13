@@ -29,6 +29,122 @@ export const TAB_SCALE_FROM = 0.985;
 /** Reduce Motion tab switch: opacity only, this long. */
 export const TAB_FADE_MS = 160;
 
+/**
+ * A push / pop ends where the curve is this close to its target (share of the
+ * travel, at least 0.5 px), then lands exactly on it. The open-ended spring
+ * spent its last ~250 ms creeping over the final 20-30 px, and on a phone
+ * that strip of the old screen next to the new one read as "two screens on
+ * top of each other, then they switch".
+ */
+export const NAV_SETTLE_SHARE = 0.015;
+/** Keyframes per second of motion for the compositor (WAAPI) animation. */
+export const NAV_KEYFRAMES_PER_S = 60;
+
+/**
+ * Critically damped spring (dampingRatio 1) in closed form, truncated where it
+ * is NAV_SETTLE_SHARE of the travel away and rescaled to land exactly on `to`
+ * at `duration`. The same numbers drive the compositor keyframes and the
+ * "where is it now" read when a finger or a second tap interrupts the run.
+ *
+ * x(t) = to + (c1 + c2 t) e^(-w t), c1 = from - to, c2 = v0 + w c1
+ * (v0 in px/ms, positive = towards larger x). A release velocity that would
+ * carry it past `to` (or out of [min, max]) ends at the first crossing.
+ *
+ * Returns { from, to, duration, at(t) → { x, v } } (t, duration in ms).
+ */
+export function navCurve({ from, to, velocity = 0, response = NAV_SPRING.response, min = -Infinity, max = Infinity, settleShare = NAV_SETTLE_SHARE } = {}) {
+  const travel = Math.abs(to - from);
+  const w = (2 * Math.PI) / Math.max(1, response);
+  const c1 = from - to;
+  const c2 = velocity + w * c1;
+  const raw = (t) => to + (c1 + c2 * t) * Math.exp(-w * t);
+  const rawV = (t) => (c2 - w * (c1 + c2 * t)) * Math.exp(-w * t);
+  const lo = Math.min(min, from, to);
+  const hi = Math.max(max, from, to);
+  const tol = Math.max(0.5, settleShare * Math.max(travel, 1));
+  if (travel < 0.5 && Math.abs(velocity) < 0.02) {
+    return { from, to, duration: 0, at: () => ({ x: to, v: 0 }) };
+  }
+  // Walk the curve in 1 ms steps (cheap, < 2000 steps) for the end time.
+  let end = 0;
+  let crossed = false;
+  const limit = Math.max(200, response * 4);
+  for (let t = 1; t <= limit; t += 1) {
+    const x = raw(t);
+    if ((to - from) * (x - to) > 0 || x < lo || x > hi) {
+      // Overshoot (or out of bounds): stop on the target at this crossing.
+      end = t;
+      crossed = true;
+      break;
+    }
+    if (Math.abs(x - to) <= tol) {
+      end = t;
+      break;
+    }
+    end = t;
+  }
+  const xEnd = crossed ? to : raw(end);
+  // Rescale the remaining distance so x(end) is exactly `to`.
+  const span = xEnd - from;
+  const scale = Math.abs(span) > 1e-6 ? (to - from) / span : 1;
+  const at = (t) => {
+    if (!(t > 0)) return { x: from, v: velocity };
+    if (t >= end) return { x: to, v: 0 };
+    let x = from + (raw(t) - from) * scale;
+    if (x < lo) x = lo;
+    if (x > hi) x = hi;
+    return { x, v: rawV(t) * scale };
+  };
+  return { from, to, duration: end, at };
+}
+
+/** Offsets (0..1) and sample times for the keyframes of a curve of `duration` ms. */
+export function navKeyframeTimes(duration, perSecond = NAV_KEYFRAMES_PER_S) {
+  const n = Math.max(2, Math.min(90, Math.ceil((Math.max(0, duration) / 1000) * perSecond) + 1));
+  const out = [];
+  for (let i = 0; i < n; i += 1) {
+    const offset = i / (n - 1);
+    out.push({ offset, t: offset * duration });
+  }
+  return out;
+}
+
+/** Reduce Motion: progress 0..1 of the cross-fade at t ms (ease-out cubic over NAV_FADE_MS). */
+export function navFadeAt(t, duration = NAV_FADE_MS) {
+  const k = duration > 0 ? clamp(t / duration, 0, 1) : 1;
+  return 1 - (1 - k) ** 3;
+}
+
+/**
+ * When the transition layers come off: the compositor animation ends at
+ * `duration`; the cleanup timer allows one frame on top so the final frame is
+ * on screen first. A busy main thread only delays the cleanup, never the
+ * motion (the compositor holds the end frame meanwhile).
+ */
+export function navCleanupDelay(duration) {
+  return Math.max(0, Math.round(duration)) + 20;
+}
+
+/**
+ * Cleanup timer decision. The compositor starts the animation at the first
+ * frame after the call, which can be hundreds of ms later when the commit
+ * that triggered it was heavy (a chat mounting). A timer counted from the
+ * call cut such a run short and the page jumped the rest of the way, so the
+ * timer re-checks the animation's own clock:
+ *   elapsed     = ms since the call, played = the animation's currentTime
+ *                 (null while it has not started)
+ * Returns { end: true } or { end: false, wait } (ms until the next check).
+ * Past duration + NAV_WATCHDOG_MS since the call it always ends (frames
+ * stopped: page hidden, frozen compositor).
+ */
+export function navCleanupStep({ duration, elapsed, played }) {
+  if (elapsed >= duration + NAV_WATCHDOG_MS) return { end: true };
+  if (played == null) return { end: false, wait: navCleanupDelay(duration) };
+  const left = duration - played;
+  if (left <= 1) return { end: true };
+  return { end: false, wait: navCleanupDelay(left) };
+}
+
 /** "slide" (spring push / pop), "fade" (Reduce Motion) or "none". */
 export function navMotionMode({ enabled = true, reduceMotion = false } = {}) {
   if (!enabled) return "none";
