@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { keyboardModeFor, layoutLeftShort, mobileViewportBox, nativeSettleMs, snapGapChange } from "./mobileViewport.js";
+import { isTextEntry, keyboardModeFor, layoutLeftShort, mobileViewportBox, nativeHeightForWidth, nativeSettleMs, revealScrollDelta, snapGapChange } from "./mobileViewport.js";
+const kbLogic0 = () => readFileSync(new URL("../../ios/App/App/DescallKeyboardLogic.swift", import.meta.url), "utf8");
 
 const phone = { innerHeight: 844, vvHeight: 844, offsetTop: 0, editing: false };
 const closed = mobileViewportBox(phone);
@@ -233,7 +234,7 @@ assert.equal(sfTyping.drop, 0);
 // The iOS app never uses the browser floor (Swift lays the page out again,
 // nativeFullHeight); until that landed bottom chrome drops to the web view
 // bottom (932), not to the browser's resting fixed box.
-const sfApp = mobileViewportBox({ innerHeight: 527, vvHeight: 527, editing: false, fixedBottom: 527, nativeFullHeight: 932, staleFloor: sfRest });
+const sfApp = mobileViewportBox({ innerHeight: 527, vvHeight: 527, editing: false, fixedBottom: 527, nativeFullHeight: 932, staleFloor: sfRest, nativeDetached: true });
 assert.equal(sfApp.drop, 527 - 932);
 assert.equal(sfApp.lift, 0, "no browser toolbar lift in the app");
 assert.equal(sfApp.height, 932);
@@ -317,14 +318,47 @@ assert.equal(nativeSettleMs(5000), 900);
 // at the keyboard top (596). Until the bridge relayout lands, bottom chrome
 // drops by the short strip instead of hanging 336 px up over a dark band.
 {
-  const stuck = mobileViewportBox({ innerHeight: 596, vvHeight: 596, editing: false, nativeInset: 0, fixedBottom: 596, fullHeight: 932, nativeFullHeight: 932 });
+  const stuck = mobileViewportBox({ innerHeight: 596, vvHeight: 596, editing: false, nativeInset: 0, fixedBottom: 596, fullHeight: 932, nativeFullHeight: 932, nativeDetached: true });
   assert.equal(stuck.open, false);
   assert.equal(stuck.height, 932, "shell keeps the web view height");
   assert.equal(stuck.drop, -336, "capsule / tab bar back at the web view bottom");
+  // iPad (the bridge did not take the keyboard from WebKit): right after willHide (inset 0)
+  // WebKit has not given the layout back yet; that is WebKit's own close, not a leftover.
+  const ipad = mobileViewportBox({ innerHeight: 596, vvHeight: 596, editing: false, nativeInset: 0, fixedBottom: 596, fullHeight: 1180, nativeFullHeight: 1180 });
+  assert.equal(ipad.drop, 0, "iPad: no drop");
+  assert.equal(ipad.stale, false, "iPad: not stale");
   const healthy = mobileViewportBox({ innerHeight: 932, vvHeight: 932, editing: false, nativeInset: 0, fixedBottom: 932, fullHeight: 932, nativeFullHeight: 932 });
   assert.equal(healthy.drop, 0, "a full layout is never moved");
   const smallInset = mobileViewportBox({ innerHeight: 900, vvHeight: 900, editing: false, nativeInset: 30, fixedBottom: 900, fullHeight: 932, nativeFullHeight: 932 });
   assert.equal(smallInset.drop, 0, "a small native bar on screen is not a stuck layout");
+}
+
+// Rotation with the keys down (review, Dec 2026): portrait report 932 at width 430, the page
+// turns to 932 x 430. The old height made the closed box {height: 932, drop: -502}.
+{
+  assert.equal(nativeHeightForWidth({ viewHeight: 932, reportedWidth: 430, width: 430 }), 932);
+  assert.equal(nativeHeightForWidth({ viewHeight: 932, reportedWidth: 430, width: 932 }), 0, "another width: the height is stale");
+  assert.equal(nativeHeightForWidth({ viewHeight: 932, reportedWidth: 0, width: 932 }), 932, "width unknown: trusted");
+  const turned = mobileViewportBox({ innerHeight: 430, vvHeight: 430, editing: false, nativeInset: 0, fixedBottom: 430, fullHeight: nativeHeightForWidth({ viewHeight: 932, reportedWidth: 430, width: 932 }) || 430, nativeFullHeight: nativeHeightForWidth({ viewHeight: 932, reportedWidth: 430, width: 932 }), nativeDetached: true });
+  assert.equal(turned.height, 430);
+  assert.equal(turned.drop, 0, "no drop off screen after a rotation");
+}
+// Only text-entry fields switch the bridge to resize mode (review, Dec 2026).
+{
+  const input = (type, extra = {}) => ({ nodeType: 1, tagName: "INPUT", type, getAttribute: (k) => (k === "type" ? type : null), ...extra });
+  for (const t of ["text", "search", "email", "url", "tel", "password", "number", ""]) assert.equal(isTextEntry(input(t)), true, `input ${t || "(no type)"}`);
+  for (const t of ["checkbox", "radio", "range", "file", "button", "submit", "color", "date"]) assert.equal(isTextEntry(input(t)), false, `input ${t}`);
+  assert.equal(isTextEntry({ nodeType: 1, tagName: "SELECT" }), false, "select");
+  assert.equal(isTextEntry({ nodeType: 1, tagName: "TEXTAREA" }), true);
+  assert.equal(isTextEntry(input("text", { readOnly: true })), false, "read-only");
+  assert.equal(isTextEntry({ nodeType: 1, tagName: "DIV", isContentEditable: true }), true);
+}
+// Resize mode reveals the focused field above the keys (WebKit no longer does).
+{
+  assert.equal(revealScrollDelta({ fieldTop: 700, fieldBottom: 740, areaTop: 0, areaBottom: 585 }), 167, "under the keys: scroll down by the overlap + margin");
+  assert.equal(revealScrollDelta({ fieldTop: 200, fieldBottom: 240, areaTop: 0, areaBottom: 585 }), 0, "visible: no scroll");
+  assert.equal(revealScrollDelta({ fieldTop: -30, fieldBottom: 10, areaTop: 0, areaBottom: 585 }), -42, "above: scroll up");
+  assert.equal(revealScrollDelta({ fieldTop: 300, fieldBottom: 1300, areaTop: 0, areaBottom: 585 }), 288, "taller than the area: top stays in view");
 }
 
 const hook = readFileSync(new URL("../hooks/useMobileKeyboard.js", import.meta.url), "utf8");
@@ -336,9 +370,12 @@ assert.match(hook, /staleFloor: !editing && afterKeyboard && nativeViewHeight <=
 assert.match(hook, /--g-vv-drop/);
 assert.match(hook, /__descallNativeKeyboard/);
 assert.match(hook, /const fixedBottom = readFixedBottom\(probe\)/);
-assert.match(hook, /fullHeight: nativeViewHeight \|\| rest\.layout/);
-assert.match(swift, /__descallNativeKeyboard\(\\\(px\), \\\(viewHeight\), \\\(ms\)\)/);
-assert.match(swift, /__descallNativeKeyboard/);
+assert.match(hook, /fullHeight: viewH \|\| rest\.layout/);
+assert.match(kbLogic0(), /__descallNativeKeyboard\(\\\(px\), \\\(viewHeight\), \\\(max\(0, ms\)\), \\\(detached \? "true" : "false"\)\)/, "the report says whether WebKit's keyboard handling was taken over");
+assert.match(swift, /DescallKeyboardLogic\.reportScript\(px: px, viewHeight: viewHeight, ms: ms, detached: webKitKeyboardDetached\)/);
+assert.match(hook, /nativeDetached = detached === true/);
+assert.match(hook, /if \(!nativeDetached\) return;/, "iPad: no per-frame settle loop");
+assert.match(kbLogic0(), /__descallNativeKeyboard/);
 assert.match(swift, /restoreLayoutIfKeyboardLeftItShort/, "a page left short after the keyboard is laid out again");
 // iPhone app (Dec 2026, owner screenshots: capsule mid screen with the keys
 // up, dark block after they closed): WebKit no longer handles the keyboard on
@@ -355,10 +392,20 @@ assert.match(hook, /snapGapChange\(/, "a gap change the keys did not cause lands
 assert.match(hook, /classList\.add\("kb-snap"\)/);
 assert.match(css, /html\.glass-ui\.kb-snap \.app-root\.g-shell \.composer-container,\s*html\.glass-ui\.kb-snap \.app-root\.g-shell \.attachment-menu \{\s*transition: none !important;/, "kb-snap stops the composer / attach sheet slide");
 assert.match(hook, /settleUntil = Date\.now\(\) \+ nativeSettleMs/, "after a native report the page re-measures every frame until the layout settled");
-assert.match(hook, /requestNativeRelayout\(\)/, "a keyboard-short layout left behind is laid out again");
+assert.match(hook, /requestNativeRelayout\(activeIsTextEntry\(\)\)/, "a keyboard-short layout left behind is laid out again");
+assert.match(hook, /postMessage\(\{ relayout: true, editing: Boolean\(editing\) \}\)/, "the relayout request says whether a field still has focus");
+assert.match(hook, /if \(!nativeDetached \|\| nativeKeyboardInset < 50 \|\| activeIsTextEntry\(\)\) return;\s*requestNativeRelayout\(false\);/, "missed hide: focus gone with the keys still reported asks the bridge to drop them");
+assert.match(swift, /DescallKeyboardLogic\.keyboardUpIsStale\(/, "the bridge drops a stale keyboard only after a quiet second");
+assert.match(swift, /DescallKeyboardLogic\.honours\(phase, isLocal: isLocal, presenting: presentedViewController != nil\)/, "foreign / presented keyboards plan no frame");
+assert.match(swift, /keyboardIsLocalUserInfoKey/);
+assert.match(swift, /guard !resettingScrollOffset, webKitKeyboardDetached else \{ return \}/, "the scroll offset is held in both modes");
+assert.match(swift, /reportHeightIfHostChanged\(\)/, "rotation with the keys down re-sends the full height");
+assert.match(swift, /window\.backgroundColor = color/, "the window under the keys follows the page");
+assert.match(swift, /glassTabBarPlugin\.setKeyboardCovering\(covered, duration: duration\)/, "the native tab bar steps aside for a short frame");
 assert.match(kbLogic, /if g\.keyboardMaxY < g\.containerHeight - 1 \{ return 0 \}/, "an undocked iPad keyboard lifts nothing");
 assert.match(swift, /keyboardAnimationDurationUserInfoKey/, "UIKit's slide length goes to the web app");
-assert.match(hook, /nativeFullHeight: nativeViewHeight/);
+assert.match(hook, /nativeFullHeight: viewH/);
+assert.match(hook, /const viewH = nativeHeightForWidth\(/, "a height reported at another width (rotation) is not used");
 assert.match(hook, /!open && lastOpen && !native/, "no shell height animation in the iOS app");
 assert.match(css, /transition: bottom var\(--kb-anim-ms, 250ms\)/, "the composer rides with the keyboard");
 // A2 §4.4: the field auto-grows (5 lines iPhone / 8 iPad) and scrolls inside;

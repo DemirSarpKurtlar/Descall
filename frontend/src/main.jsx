@@ -302,6 +302,8 @@ async function bootApp() {
         // pause classes; only loops stay paused. Electron had no release: the update card that came in
         // while the window was idle sat at opacity 0 until the mouse moved.
         m.installEntranceRelease();
+        // app-idle pauses only the elements that loop (data-idle-pause), not every element of the page.
+        m.installIdleLoopPause();
       }).catch(() => {}),
       // Cosmetic loops (name effects, frames, shop previews) pause while scrolled out of view.
       import("./lib/cosmeticMotion.js").then((m) => m.installCosmeticMotion()).catch(() => {}),

@@ -26,6 +26,11 @@ public class DescallGlassTabBarPlugin: CAPPlugin, CAPBridgedPlugin {
 
     /// Held as UIView so the stored property itself needs no availability.
     private var barView: UIView?
+    /// The bar is held at alpha 0 under the launch splash (revealAfterLaunchSplash).
+    private var heldForLaunch = false
+    /// A resize-mode keyboard frame is short: the bar (pinned to the web view's
+    /// bottom) would ride up above the keys, so it steps aside (setKeyboardCovering).
+    private var keyboardCovering = false
 
     static var isSupported: Bool {
         if #available(iOS 26.0, *) { return true }
@@ -59,6 +64,11 @@ public class DescallGlassTabBarPlugin: CAPPlugin, CAPBridgedPlugin {
             if let vc = self.bridge?.viewController as? DescallBridgeViewController,
                vc.keepLaunchOverlayOnTop() {
                 bar.alpha = 0
+                self.heldForLaunch = true
+            }
+            if self.keyboardCovering {
+                bar.alpha = 0
+                bar.isUserInteractionEnabled = false
             }
             call.resolve(["shown": true, "height": bar.bounds.height])
         }
@@ -92,8 +102,28 @@ public class DescallGlassTabBarPlugin: CAPPlugin, CAPBridgedPlugin {
 
     /// Fades the bar in once the launch splash is gone.
     func revealAfterLaunchSplash() {
-        guard let bar = barView, bar.alpha < 1 else { return }
+        heldForLaunch = false
+        guard !keyboardCovering, let bar = barView, bar.alpha < 1 else { return }
         UIView.animate(withDuration: 0.25) { bar.alpha = 1 }
+    }
+
+    /// DescallBridgeViewController.applyKeyboard: hidden at once before a short
+    /// resize-mode frame moves (it would slide up over the keys with the web view),
+    /// back once the full frame has slid into place. Alpha only, so the page's
+    /// layout (the "layout" height event) never changes for a keyboard.
+    func setKeyboardCovering(_ covering: Bool, duration: Double) {
+        guard covering != keyboardCovering else { return }
+        keyboardCovering = covering
+        guard let bar = barView else { return }
+        bar.isUserInteractionEnabled = !covering
+        bar.layer.removeAllAnimations()
+        if covering {
+            bar.alpha = 0
+        } else if !heldForLaunch {
+            UIView.animate(withDuration: 0.2, delay: max(0, duration), options: [.beginFromCurrentState, .allowUserInteraction]) {
+                bar.alpha = 1
+            }
+        }
     }
 
     /// Called by DescallBridgeViewController.viewDidLayoutSubviews (rotation,

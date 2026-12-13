@@ -46,7 +46,10 @@
 /* Finite animations only, so they run even while the window is idle / blurred
    (app-backgrounded.css pauses everything else). The host opens the scene only when the
    page is visible. */
-html:is(.app-backgrounded, .app-hidden, .app-idle, .app-blurred) .bcel-root :is(*, *::before, *::after) {
+/* app-idle pauses loops only and app-blurred only voice tile skins, so only the two
+   classes that pause everything are listed (a `*` subject keyed on an <html> class that
+   toggles every 15 s restyled the whole page, styles/styleInvalidation.selftest.mjs). */
+html:is(.app-backgrounded, .app-hidden) .bcel-root :is(*, *::before, *::after) {
   animation-play-state: running !important;
 }
 /* The cinema wash on top of the shared scrim: the draft's darker, brand-tinted stage. */

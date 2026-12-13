@@ -12,8 +12,8 @@
  * up: "overlay" for the chat capsule (frame unchanged, overlap reported),
  * "resize" for every other field (frame ends on the keys, overlap reported
  * against the full height). This harness plays the bridge: a fake message
- * handler records the mode, window.__descallNativeKeyboard(px, fullHeight, ms)
- * is the report, and a "resize" changes the page viewport like the frame.
+ * handler records the mode, window.__descallNativeKeyboard(px, fullHeight, ms, true)
+ * is the report (true = iPhone, WebKit's keyboard handling taken over), and a "resize" changes the page viewport like the frame.
  *
  * Checks (iPhone 16 Pro Max, 430 x 932, keys 347 pt, top 585):
  *   open: capsule bottom = keyboard top - 8 (+-2), header not moved, scrollY 0
@@ -21,7 +21,10 @@
  *   open while the list is scrolled up, interactive close (overlap shrinking
  *   step by step with the field still focused), open -> long press a message
  *   -> close, a layout left keyboard-short after close (the page asks the
- *   bridge to lay it out again).
+ *   bridge to lay it out again), a field at the bottom of a long scrolling page
+ *   in resize mode (revealed above the keys), a missed hide (focus gone, keys
+ *   still reported: the page asks the bridge to drop them with editing: false)
+ *   and an iPad report (not detached: no relayout request, no closed-keyboard drop).
  *
  *   VITE_API_BASE_URL=http://127.0.0.1:5361 VITE_SOCKET_URL=http://127.0.0.1:5361 npx vite build --outDir dist-e2e
  *   node e2e/iosKeyboardBridge.e2e.cjs --dist=dist-e2e [--port=5361] [--out=/tmp/ios-kb-bridge] [--cpu=4]
@@ -115,12 +118,12 @@ async function main() {
   const setFrame = async (h) => { if (h !== frameH) { frameH = h; await page.setViewportSize({ width: W, height: h }); } };
   const show = async (kb = KB, ms = 250) => {
     const mode = await lastMode();
-    await page.evaluate(([kb, h, ms]) => window.__descallNativeKeyboard(kb, h, ms), [kb, H, ms]);
+    await page.evaluate(([kb, h, ms]) => window.__descallNativeKeyboard(kb, h, ms, true), [kb, H, ms]);
     if (mode === 'resize' && kb >= 120) await setFrame(H - kb); else await setFrame(H);
     return mode;
   };
   const hide = async ({ leaveShort = false } = {}) => {
-    await page.evaluate((h) => window.__descallNativeKeyboard(0, h, 250), H);
+    await page.evaluate((h) => window.__descallNativeKeyboard(0, h, 250, true), H);
     if (!leaveShort) await setFrame(H);
   };
   const tapComposer = async () => {
@@ -279,7 +282,7 @@ async function main() {
     await show();
     await sleep(600);
     await page.evaluate(() => document.activeElement?.blur());
-    await page.evaluate((h) => window.__descallNativeKeyboard(0, h, 250), H);
+    await page.evaluate((h) => window.__descallNativeKeyboard(0, h, 250, true), H);
     await setFrame(H - KB);
     let asked = false;
     for (let i = 0; i < 20 && !asked; i++) { await sleep(100); asked = await page.evaluate(() => window.__kbMsgs.some((m) => m.relayout)); }
@@ -287,6 +290,74 @@ async function main() {
     await setFrame(H);
     await sleep(800);
     expectClosed('after relayout', await page.evaluate(measure));
+
+    // G. Resize mode: a field at the bottom of a long scrolling page (a settings
+    // section, a sheet). WebKit no longer scrolls it into view (the bridge removed
+    // its keyboard observers): the page must bring it above the keys itself.
+    await page.evaluate((h) => {
+      const sc = document.createElement('div');
+      sc.id = 'kb-reveal-fixture';
+      sc.style.cssText = 'position:fixed;inset:0;overflow-y:auto;z-index:2147483000;background:#15161c';
+      const spacer = document.createElement('div');
+      spacer.style.height = `${h * 2}px`;
+      const field = document.createElement('input');
+      field.type = 'text';
+      field.id = 'kb-reveal-field';
+      field.style.cssText = 'display:block;width:80%;height:44px;margin:0 auto 40px;font-size:16px';
+      sc.append(spacer, field);
+      document.body.append(sc);
+      sc.scrollTop = sc.scrollHeight; // field 40 px above the bottom edge at rest
+    }, H);
+    await sleep(200);
+    const fieldAtRest = await page.evaluate(() => Math.round(document.getElementById('kb-reveal-field').getBoundingClientRect().bottom));
+    check(fieldAtRest > KB_TOP + 100, `fixture: the field starts where the keys will be (bottom ${fieldAtRest})`);
+    await page.evaluate(() => { window.__kbMsgs.length = 0; });
+    const fr = await page.evaluate(() => { const b = document.getElementById('kb-reveal-field').getBoundingClientRect(); return { x: b.left + 20, y: b.top + b.height / 2 }; });
+    await page.touchscreen.tap(fr.x, fr.y);
+    await page.focus('#kb-reveal-field');
+    const modeG = await lastMode();
+    check(modeG === 'resize', `a settings field asks the bridge for resize (got ${modeG})`);
+    await show();
+    let g = null;
+    for (let i = 0; i < 20; i++) {
+      await sleep(100);
+      g = await page.evaluate(() => { const b = document.getElementById('kb-reveal-field').getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom), inner: innerHeight, focused: document.activeElement?.id || '' }; });
+      if (g.bottom <= g.inner) break;
+    }
+    log('resize reveal', g);
+    await shot('7-resize-reveal');
+    check(g.inner === KB_TOP, `resize: the page fits the frame above the keys (innerHeight ${g.inner})`);
+    check(g.focused === 'kb-reveal-field', 'resize: the field keeps focus');
+    check(g.top >= 0 && g.bottom <= KB_TOP, `resize: the field at the bottom of a long page is visible above the keys (${g.top}..${g.bottom}, keys at ${KB_TOP})`);
+
+    // H. Missed hide: focus left the field, the bridge never sent the hide (the
+    // short frame would stay pinned). The page asks it to drop the stale keys.
+    await page.evaluate(() => { window.__kbMsgs.length = 0; document.activeElement?.blur(); });
+    let dropAsk = null;
+    for (let i = 0; i < 30 && !dropAsk; i++) { await sleep(100); dropAsk = await page.evaluate(() => window.__kbMsgs.find((m) => m.relayout) || null); }
+    check(Boolean(dropAsk) && dropAsk.editing === false, `missed hide: the page asks the bridge to relayout with editing false (${JSON.stringify(dropAsk)})`);
+    await hide();
+    await page.evaluate(() => document.getElementById('kb-reveal-fixture')?.remove());
+    await sleep(800);
+    expectClosed('after missed hide', await page.evaluate(measure));
+
+    // I. iPad (not detached): WebKit keeps its own keyboard handling, so the page
+    // runs none of the bridge paths: a short layout after the keys is WebKit's to
+    // fix (no relayout request) and a closed report never drops the shell.
+    await page.evaluate(() => { window.__kbMsgs.length = 0; });
+    await tapComposer();
+    await page.evaluate(([kb, h]) => window.__descallNativeKeyboard(kb, h, 250, false), [KB, H]);
+    await sleep(500);
+    await page.evaluate(() => document.activeElement?.blur());
+    await page.evaluate((h) => window.__descallNativeKeyboard(0, h, 250, false), H);
+    await setFrame(H - KB);
+    await sleep(1600);
+    const ipadAsk = await page.evaluate(() => window.__kbMsgs.filter((m) => m.relayout).length);
+    check(ipadAsk === 0, `not detached (iPad): no relayout request (${ipadAsk})`);
+    await setFrame(H);
+    await page.evaluate((h) => window.__descallNativeKeyboard(0, h, 0, true), H);
+    await sleep(800);
+    expectClosed('after iPad report', await page.evaluate(measure));
 
     const perf = await page.evaluate(() => window.__kbPerf);
     const allSamples = [...samplesA, ...samplesB];
