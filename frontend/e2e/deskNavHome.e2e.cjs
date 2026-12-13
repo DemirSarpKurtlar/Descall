@@ -468,11 +468,13 @@ async function main() {
       await settle(page);
       await shot(page, 'dark-open');
 
-      // Mağaza: opens Ayarlar on the shop tab; YENİ goes away for good.
+      // Mağaza: since 4.5.1 the desk nav opens the store page in the main area (deskStore.e2e covers it);
+      // YENİ goes away for good. Back returns to the conversation list.
       await page.locator('[data-testid="dnav-shop"]').click();
-      const shop = await waitFor(page, 'shop tab', () => ({ ok: location.pathname === '/settings/shop', path: location.pathname }), null, 8000).catch((e) => ({ ok: false, why: e.message }));
-      check(shop.ok, `Mağaza opens /settings/shop (${shop.path || shop.why})`);
-      await page.keyboard.press('Escape');
+      const shop = await waitFor(page, 'store page', () => ({ ok: location.pathname === '/store' && Boolean(document.querySelector('.dst')), path: location.pathname }), null, 8000).catch((e) => ({ ok: false, why: e.message }));
+      check(shop.ok, `Mağaza opens the store page /store (${shop.path || shop.why})`);
+      await page.goBack();
+      await waitFor(page, 'back from the store', () => ({ ok: location.pathname !== '/store', path: location.pathname }), null, 5000).catch(() => null);
       await sleep(800);
       const chip = await page.evaluate(() => document.querySelector('[data-testid="dnav-shop"]')?.textContent || '');
       check(chip && !/YENİ/.test(chip), `YENİ chip gone after the shop was opened ("${chip.trim()}")`);
