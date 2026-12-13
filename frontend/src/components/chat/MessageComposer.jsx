@@ -445,9 +445,22 @@ function MessageComposer({
     return composerDeviceClass({ glass, coarse });
   }, [glass]);
   const growRef = useRef({ host: null, value: null });
+  // Last measurement: one line, nothing scrolled, for this device class.
+  const fitRef = useRef({ oneLine: false, device: null });
   useLayoutEffect(() => {
     const el = inputRef.current;
     if (!el || typeof window === "undefined") return;
+    // Fast path (iPhone typing stutter, Dec 2026): the full measurement below
+    // reads computed style, collapses the field to "auto" and sets it back,
+    // three forced style / layout passes on every keystroke (~18 ms each at 4x
+    // CPU in an open chat). While the field is one line and the text still fits
+    // in it, the outcome is the same one-line height, so one read of the field's
+    // own scroll box (the layout the frame needs anyway) is enough.
+    const fit = fitRef.current;
+    if (fit.oneLine && fit.device === composerDevice && growRef.current.value === 0
+      && el.scrollHeight <= el.clientHeight + 0.5 && (el.closest(".main-panel") || document.documentElement) === growRef.current.host) {
+      return;
+    }
     const cs = window.getComputedStyle(el);
     const lineHeight = parseFloat(cs.lineHeight) || (parseFloat(cs.fontSize) || 16) * 1.5;
     const paddingY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
@@ -478,6 +491,7 @@ function MessageComposer({
     }
     const oneLine = Math.max(minHeight, lineHeight + paddingY + borderY);
     const grow = Math.max(0, Math.round(height - oneLine));
+    fitRef.current = { oneLine: grow === 0 && !scroll, device: composerDevice };
     // A3: published on the chat's own .main-panel (the only reader is its
     // .messages-container), not on <html>, and only when it changes. A custom
     // property on the root re-styles every element of the app (40 ms desktop,

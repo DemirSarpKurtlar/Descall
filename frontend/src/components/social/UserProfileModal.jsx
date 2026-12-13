@@ -1,4 +1,5 @@
-import { Fragment, Suspense, lazy, useEffect, useState, useRef } from "react";
+import { Fragment, Suspense, lazy, memo, useEffect, useState, useRef } from "react";
+import { skipWhileClosed } from "../../lib/skipWhileClosed";
 import { fetchProfileShared, peekProfile } from "../../lib/profileCache.js";
 import { createPortal } from "react-dom";
 import OverlayPortal from "../ui/OverlayPortal";
@@ -1206,7 +1207,7 @@ function UserProfileModal({
   );
 }
 
-export default function ProfileModalHost(props) {
+function ProfileModalHost(props) {
   const latched = useRef(null);
   if (props.userId) latched.current = props;
   const active = props.userId ? props : (latched.current || props);
@@ -1219,3 +1220,7 @@ export default function ProfileModalHost(props) {
     />
   );
 }
+
+// Closed and staying closed: no render (it takes friends + the online roster, so every
+// presence event re-rendered the closed modal, lib/skipWhileClosed.js).
+export default memo(ProfileModalHost, skipWhileClosed((p) => Boolean(p?.open && p?.userId)));

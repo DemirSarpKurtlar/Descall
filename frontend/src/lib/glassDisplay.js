@@ -85,10 +85,36 @@ function syncStatusBar(force = false) {
   plugin.setStatusBarStyle?.({ style })?.catch?.(() => {});
 }
 
+/** <html> classes that decide whether a glass palette (and so --g-scheme) applies. */
+const SCHEME_CLASSES = ["glass-ui", "glass-desktop"];
+
+/**
+ * Whether <html> mutations can change the status-bar ink. --g-scheme comes from
+ * data-theme under html.glass-ui / html.glass-desktop only. Every other <html>
+ * class (app-idle on the first touch after a pause, kb-open, edge-swipe-active,
+ * mobile-keyboard-lock ...) used to call getComputedStyle(html) right away, which
+ * forced a style recalc of the whole page (11k elements in an open chat) in the
+ * middle of the touch: ~65 ms per scroll start in the iPhone profile.
+ */
+export function themeMutationMatters(records) {
+  for (const r of records || []) {
+    if (r?.attributeName !== "class") return true;
+    const before = new Set(String(r.oldValue || "").split(/\s+/));
+    const target = r.target;
+    for (const c of SCHEME_CLASSES) {
+      const now = Boolean(target?.classList?.contains?.(c));
+      if (now !== before.has(c)) return true;
+    }
+  }
+  return false;
+}
+
 function watchTheme() {
   if (themeObserver || typeof MutationObserver !== "function" || typeof document === "undefined") return;
-  themeObserver = new MutationObserver(() => syncStatusBar());
-  themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class"] });
+  themeObserver = new MutationObserver((records) => {
+    if (themeMutationMatters(records)) syncStatusBar();
+  });
+  themeObserver.observe(document.documentElement, { attributes: true, attributeOldValue: true, attributeFilter: ["data-theme", "class"] });
 }
 
 function userWantsSolid() {

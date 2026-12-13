@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { skipWhileClosed } from "../../lib/skipWhileClosed";
 import { Search, XCircle, Check, Loader2, UserRoundPlus, AlertCircle } from "../ui/Icon.jsx";
 import GroupSheet from "./GroupSheet";
 import { Avatar } from "../ui/Avatar";
@@ -14,7 +15,7 @@ const MAX_GROUP_SIZE = 15;
  * focuses when tapped (no keyboard on open). Adding keeps the sheet open so
  * several friends can be added; each row shows Ekle → spinner → Eklendi.
  */
-export default function GroupAddMemberSheet({ group, open, friends, onClose, onMemberAdded }) {
+function GroupAddMemberSheet({ group, open, friends, onClose, onMemberAdded }) {
   const t = useT();
   const searchRef = useRef(null);
   const [query, setQuery] = useState("");
@@ -167,3 +168,7 @@ export default function GroupAddMemberSheet({ group, open, friends, onClose, onM
     </GroupSheet>
   );
 }
+
+// Closed and staying closed: no render (the friend list was sorted and mapped on every
+// presence event, lib/skipWhileClosed.js).
+export default memo(GroupAddMemberSheet, skipWhileClosed());

@@ -181,9 +181,12 @@ export function cancelSwipeBackIfPending() {
 
 // Read on every touchstart on a message bubble (reply swipe edge band): a
 // getComputedStyle there forced a style recalc of the whole page at the start
-// of each scroll. The inset only changes with the viewport (rotation), so the
-// value is cached until the next resize.
+// of each scroll. The inset only changes with the viewport width (rotation), so
+// the value is cached until a resize that changes the width. The keyboard
+// resizes the height only (iOS 26 resizes-content): clearing on every resize
+// re-read it on the first touch after each keyboard open / close.
 let safeAreaLeftCache = null;
+let safeAreaLeftWidth = -1;
 let safeAreaLeftWatch = false;
 
 function safeAreaLeft() {
@@ -192,11 +195,15 @@ function safeAreaLeft() {
   if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
     if (!safeAreaLeftWatch) {
       safeAreaLeftWatch = true;
-      const reset = () => { safeAreaLeftCache = null; };
+      const reset = (e) => {
+        if (e?.type === "resize" && window.innerWidth === safeAreaLeftWidth) return;
+        safeAreaLeftCache = null;
+      };
       window.addEventListener("resize", reset, { passive: true });
       window.addEventListener("orientationchange", reset, { passive: true });
     }
     safeAreaLeftCache = n;
+    safeAreaLeftWidth = window.innerWidth;
   }
   return n;
 }
