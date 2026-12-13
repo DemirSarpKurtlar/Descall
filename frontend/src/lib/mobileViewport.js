@@ -117,6 +117,15 @@ export function mobileViewportBox({
         stale = true;
       }
     }
+    // iPhone app: the same leftover with the web view height known. The bridge
+    // lays the page out again (layoutLeftShort -> {relayout: true}); until that
+    // landed the fixed box still ends above the web view's bottom and the
+    // capsule / tab bar sat the keyboard height up over a dark band (harness
+    // "stuck" mode: 336 px). Bottom chrome moves down to the web view bottom.
+    if (nativeFull > 0 && native === 0 && fixedMeasured > 0 && nativeFull - fixedMeasured > 2) {
+      drop = fixedMeasured - nativeFull;
+      stale = true;
+    }
     return { open: false, hideBar: false, top: 0, left: 0, height, kb: 0, gap: 0, lift, drop, stale };
   }
 
@@ -138,4 +147,59 @@ export function mobileViewportBox({
   };
 }
 
-export { isTextEditing, KB_REAL, LIFT_MAX };
+/**
+ * iPhone app (DescallBridgeViewController + DescallKeyboardLogic.swift): WebKit
+ * no longer handles the keyboard there, the bridge does, in one of two modes
+ * the page asks for before the keys come up.
+ *  - "overlay": the web view keeps its full frame, the glass chat composer
+ *    (fixed capsule) slides up by the reported overlap on UIKit's timing.
+ *  - "resize": the web view's frame ends at the keyboard top; every sheet and
+ *    form fits without knowing about the keyboard.
+ * `inFixedComposer` = the field sits in a position:fixed .composer-container.
+ * null = this touch / focus says nothing (not a text field): keep the mode.
+ */
+function keyboardModeFor({ isTextField = false, inFixedComposer = false } = {}) {
+  if (inFixedComposer) return "overlay";
+  if (isTextField) return "resize";
+  return null;
+}
+
+/**
+ * Closed keyboard, but the fixed box (layout viewport) still ends above the web
+ * view's bottom: a WebKit build kept a keyboard-short layout. Content past it
+ * is not painted (the dark block of the owner's screenshots), no CSS can fill
+ * it; the bridge lays the page out again (`{relayout: true}`).
+ */
+function layoutLeftShort({ native = false, open = false, fixedBottom = 0, viewHeight = 0 } = {}) {
+  if (!native || open) return false;
+  const fixed = Math.round(Number(fixedBottom) || 0);
+  const view = Math.round(Number(viewHeight) || 0);
+  return fixed > 0 && view > 0 && fixed < view - 2;
+}
+
+/**
+ * iPhone app: the composer / attach sheet slide on `bottom` (kb-native) so they
+ * ride with UIKit's keys. That slide is only right when the keyboard moved.
+ * When --kb-gap changes because the layout under the fixed box moved (a WebKit
+ * build that still shrinks the layout viewport after the native report, or
+ * gives it back), the capsule must land in the same frame: animating that
+ * change ran the capsule up from where the double lift put it (the keyboard
+ * taken off twice for one frame, then eased back: 223-332 px overshoot in the
+ * ios26 harness mode). true = switch the transition off for this change.
+ */
+function snapGapChange({ native = false, prevInset = 0, inset = 0, prevGap = 0, gap = 0 } = {}) {
+  if (!native) return false;
+  const a = Math.round(Number(prevGap) || 0);
+  const b = Math.round(Number(gap) || 0);
+  if (Math.abs(a - b) < 1) return false;
+  return Math.round(Number(prevInset) || 0) === Math.round(Number(inset) || 0);
+}
+
+/** How long after a native report the page keeps re-measuring every frame
+ *  (the frame / layout settles during and right after UIKit's slide). */
+function nativeSettleMs(animMs) {
+  const ms = Math.round(Number(animMs) || 0);
+  return Math.min(900, Math.max(250, ms) + 300);
+}
+
+export { isTextEditing, KB_REAL, LIFT_MAX, keyboardModeFor, layoutLeftShort, nativeSettleMs, snapGapChange };

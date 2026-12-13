@@ -1,5 +1,12 @@
 import { useEffect } from "react";
-import { isTextEditing, mobileViewportBox } from "../lib/mobileViewport";
+import {
+  isTextEditing,
+  keyboardModeFor,
+  layoutLeftShort,
+  mobileViewportBox,
+  nativeSettleMs,
+  snapGapChange,
+} from "../lib/mobileViewport";
 
 /** Points of keyboard covering the web view. 0 on web, Android, and desktop. */
 let nativeKeyboardInset = 0;
@@ -27,6 +34,73 @@ function setNativeKeyboardInset(px, viewHeight, durationMs) {
 
 if (typeof window !== "undefined") {
   window.__descallNativeKeyboard = setNativeKeyboardInset;
+}
+
+/** The iPhone app's keyboard channel (DescallKeyboardMessageProxy), or null. */
+function keyboardBridge() {
+  try {
+    const handler = window.webkit?.messageHandlers?.descallKeyboard;
+    return handler && typeof handler.postMessage === "function" ? handler : null;
+  } catch {
+    return null;
+  }
+}
+
+function inFixedComposer(el) {
+  if (!el || typeof el.closest !== "function") return false;
+  const bar = el.closest(".composer-container");
+  if (!bar) return false;
+  try {
+    return window.getComputedStyle(bar).position === "fixed";
+  } catch {
+    return false;
+  }
+}
+
+function isTextField(el) {
+  if (!el || el.nodeType !== 1) return false;
+  if (isTextEditing(el)) return true;
+  // A tap on a label / wrapper of a field focuses the field.
+  const host = typeof el.closest === "function" ? el.closest("label") : null;
+  return Boolean(host && host.querySelector("input, textarea, select, [contenteditable='true']"));
+}
+
+let reportedMode = "";
+function reportKeyboardMode(target) {
+  const bridge = keyboardBridge();
+  if (!bridge) return;
+  const mode = keyboardModeFor({ isTextField: isTextField(target), inFixedComposer: inFixedComposer(target) });
+  if (!mode || mode === reportedMode) return;
+  reportedMode = mode;
+  try {
+    bridge.postMessage({ mode });
+  } catch {
+    /* ignore */
+  }
+}
+
+let relayoutAskedAt = 0;
+/** Ask the bridge to lay the page out again (keyboard-short layout left behind). */
+function requestNativeRelayout() {
+  const bridge = keyboardBridge();
+  const now = Date.now();
+  if (!bridge || now - relayoutAskedAt < 1000) return;
+  relayoutAskedAt = now;
+  try {
+    bridge.postMessage({ relayout: true });
+  } catch {
+    /* ignore */
+  }
+}
+
+// The mode has to reach the bridge before keyboardWillShow: a touch goes out
+// before WebKit focuses the field (same connection, in order), focusin covers
+// programmatic focus (reply, edit) and fields reached with Tab.
+if (typeof document !== "undefined" && typeof window !== "undefined" && keyboardBridge()) {
+  const onPress = (e) => reportKeyboardMode(e.target);
+  document.addEventListener("touchstart", onPress, { capture: true, passive: true });
+  document.addEventListener("pointerdown", onPress, { capture: true, passive: true });
+  document.addEventListener("focusin", (e) => reportKeyboardMode(e.target), true);
 }
 
 /** What Swift last reported: keyboard overlap and web view height, in points. */
@@ -136,6 +210,17 @@ export function useMobileKeyboard(enabled = true) {
     // whether a keyboard closed since (mobileViewportBox staleFloor).
     let settled = null;
     let afterKeyboard = false;
+    // iPhone app: re-measure every frame until this time after a native report
+    // (the bridge moves the web view's frame with the keys; nothing may be
+    // decided on a layout read before that landed).
+    let settleUntil = 0;
+    let settleRaf = 0;
+    let shortTimer = 0;
+    // Last --kb-gap written and the native inset it was computed with
+    // (snapGapChange: a gap change the keys did not cause lands at once).
+    let lastGap = 0;
+    let lastGapInset = 0;
+    let snapRaf = 0;
 
     const apply = () => {
       const layoutH = window.innerHeight || root.clientHeight || 0;
@@ -220,12 +305,51 @@ export function useMobileKeyboard(enabled = true) {
       root.style.setProperty("--vv-offset-top", `${box.top}px`);
       root.style.setProperty("--vv-offset-left", `${open ? box.left : 0}px`);
       root.style.setProperty("--kb-inset", `${box.kb}px`);
-      root.style.setProperty("--kb-gap", `${box.gap || 0}px`);
+      const gapNow = box.gap || 0;
+      if (
+        snapGapChange({
+          native,
+          prevInset: lastGapInset,
+          inset: nativeKeyboardInset,
+          prevGap: lastGap,
+          gap: gapNow,
+        })
+      ) {
+        root.classList.add("kb-snap");
+        cancelAnimationFrame(snapRaf);
+        snapRaf = requestAnimationFrame(() => {
+          snapRaf = requestAnimationFrame(() => {
+            snapRaf = 0;
+            root.classList.remove("kb-snap");
+          });
+        });
+      }
+      lastGap = gapNow;
+      lastGapInset = nativeKeyboardInset;
+      root.style.setProperty("--kb-gap", `${gapNow}px`);
       root.style.setProperty("--g-vv-lift", `${box.lift || 0}px`);
       root.style.setProperty("--g-vv-drop", `${box.drop || 0}px`);
       root.classList.toggle("kb-open", open);
       // The only switch that hides the tab bar: focused field + real keyboard.
       root.classList.toggle("kb-bar-hidden", Boolean(box.hideBar));
+
+      // iPhone app: keys gone but the layout viewport still keyboard-short (a
+      // WebKit build kept it). Ask the bridge to lay the page out again once
+      // it stayed short for a moment (not a frame caught mid-restore).
+      if (layoutLeftShort({ native, open, fixedBottom, viewHeight: nativeViewHeight })) {
+        if (!shortTimer) {
+          shortTimer = window.setTimeout(() => {
+            shortTimer = 0;
+            const stillShort = layoutLeftShort({
+              native: nativeViewHeight > 0,
+              open: nativeKeyboardInset >= 50,
+              fixedBottom: readFixedBottom(probe),
+              viewHeight: nativeViewHeight,
+            });
+            if (stillShort) requestNativeRelayout();
+          }, 350);
+        }
+      }
 
       if (open !== lastOpen) {
         lastOpen = open;
@@ -286,16 +410,32 @@ export function useMobileKeyboard(enabled = true) {
       }, KB_CLOSE_ANIM_MS);
     };
 
+    const settleFrame = () => {
+      settleRaf = 0;
+      apply();
+      if (Date.now() < settleUntil) settleRaf = requestAnimationFrame(settleFrame);
+    };
+
     root.classList.add("mobile-keyboard-lock");
-    const onNativeKeyboard = () => schedule();
+    const onNativeKeyboard = () => {
+      schedule();
+      settleUntil = Date.now() + nativeSettleMs(nativeKeyboardDurationMs || KB_NATIVE_ANIM_MS);
+      if (!settleRaf) settleRaf = requestAnimationFrame(settleFrame);
+    };
     nativeKeyboardListeners.add(onNativeKeyboard);
     apply();
     const onFocusIn = () => schedule();
+    // iPhone app: a resize (the bridge moved the frame, or a WebKit build moved
+    // the layout) is applied before this frame paints, not one frame later.
+    const onResize = () => {
+      if (nativeViewHeight > 0) apply();
+      schedule();
+    };
     if (vv) {
-      vv.addEventListener("resize", schedule);
+      vv.addEventListener("resize", onResize);
       vv.addEventListener("scroll", schedule);
     }
-    window.addEventListener("resize", schedule);
+    window.addEventListener("resize", onResize);
     window.addEventListener("orientationchange", schedule);
     window.addEventListener("focusout", onFocusOut);
     window.addEventListener("focusin", onFocusIn);
@@ -303,13 +443,15 @@ export function useMobileKeyboard(enabled = true) {
 
     return () => {
       cancelAnimationFrame(raf);
+      cancelAnimationFrame(settleRaf);
+      window.clearTimeout(shortTimer);
       window.clearTimeout(closeAnimTimer);
       window.clearTimeout(holdTimer);
       if (vv) {
-        vv.removeEventListener("resize", schedule);
+        vv.removeEventListener("resize", onResize);
         vv.removeEventListener("scroll", schedule);
       }
-      window.removeEventListener("resize", schedule);
+      window.removeEventListener("resize", onResize);
       window.removeEventListener("orientationchange", schedule);
       window.removeEventListener("focusout", onFocusOut);
       window.removeEventListener("focusin", onFocusIn);
@@ -320,6 +462,8 @@ export function useMobileKeyboard(enabled = true) {
       root.classList.remove("kb-bar-hidden");
       root.classList.remove("kb-closing");
       root.classList.remove("kb-native");
+      root.classList.remove("kb-snap");
+      cancelAnimationFrame(snapRaf);
       root.style.removeProperty("--g-vv-lift");
       root.style.removeProperty("--g-vv-drop");
       root.style.removeProperty("--vv-height");

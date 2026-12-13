@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { mobileViewportBox } from "./mobileViewport.js";
+import { keyboardModeFor, layoutLeftShort, mobileViewportBox, nativeSettleMs, snapGapChange } from "./mobileViewport.js";
 
 const phone = { innerHeight: 844, vvHeight: 844, offsetTop: 0, editing: false };
 const closed = mobileViewportBox(phone);
@@ -230,10 +230,102 @@ assert.equal(sfHealed.drop, 0);
 const sfTyping = mobileViewportBox({ innerHeight: 932, vvHeight: 470, editing: true, fixedBottom: 932, staleFloor: sfRest });
 assert.equal(sfTyping.open, true);
 assert.equal(sfTyping.drop, 0);
-// The iOS app never uses it (Swift lays the page out again, nativeFullHeight).
+// The iOS app never uses the browser floor (Swift lays the page out again,
+// nativeFullHeight); until that landed bottom chrome drops to the web view
+// bottom (932), not to the browser's resting fixed box.
 const sfApp = mobileViewportBox({ innerHeight: 527, vvHeight: 527, editing: false, fixedBottom: 527, nativeFullHeight: 932, staleFloor: sfRest });
-assert.equal(sfApp.drop, 0);
+assert.equal(sfApp.drop, 527 - 932);
+assert.equal(sfApp.lift, 0, "no browser toolbar lift in the app");
 assert.equal(sfApp.height, 932);
+
+// ── iPhone app, one keyboard source (Dec 2026) ──
+// Owner screenshots, iPhone 1290x2796 (430 x 932 pt), keys 347 pt (top 585):
+// the capsule's bottom sat at ~238 pt = 585 - 347, i.e. the keyboard taken off
+// twice: the bridge's overlap was applied on a layout WebKit had already
+// shrunk to 585. With either mode of the bridge, for every amount the layout
+// may have shrunk so far (0 = overlay / frame not landed yet, 347 = resize
+// landed), the capsule's bottom edge (fixed box bottom - lift) is the
+// keyboard top: never lifted twice, never left behind the keys.
+{
+  const H = 932;
+  const KB = 347;
+  for (let shrink = 0; shrink <= KB; shrink += 1) {
+    const fixed = H - shrink;
+    const box = mobileViewportBox({ innerHeight: fixed, vvHeight: fixed, editing: true, nativeInset: KB, fixedBottom: fixed, fullHeight: H, nativeFullHeight: H });
+    assert.equal(box.open, true, `shrink ${shrink}: open`);
+    assert.equal(box.hideBar, true, `shrink ${shrink}: tab bar hidden`);
+    assert.equal(fixed - box.gap, H - KB, `shrink ${shrink}: capsule bottom on the keyboard top`);
+    assert.equal(box.top, 0, `shrink ${shrink}: no pan`);
+    assert.equal(box.height, H - KB, `shrink ${shrink}: shell ends on the keys`);
+  }
+  // The report can come before the field has focus (touch, then focus).
+  const early = mobileViewportBox({ innerHeight: H, vvHeight: H, editing: false, nativeInset: KB, fixedBottom: H, fullHeight: H, nativeFullHeight: H });
+  assert.equal(early.open, true);
+  assert.equal(H - early.gap, H - KB);
+  // Closed (keys gone): full height, nothing lifted, whatever WebKit still says.
+  for (const inner of [H, H - KB, 600]) {
+    const c = mobileViewportBox({ innerHeight: inner, vvHeight: inner, editing: true, nativeInset: 0, fixedBottom: inner, fullHeight: H, nativeFullHeight: H });
+    assert.equal(c.open, false, `closed at innerHeight ${inner}: a focused field alone opens nothing`);
+    assert.equal(c.gap, 0);
+    assert.equal(c.height, H, `closed at innerHeight ${inner}: shell full height`);
+    assert.equal(c.top, 0);
+  }
+  // ...and a layout WebKit left short is laid out again by the bridge.
+  assert.equal(layoutLeftShort({ native: true, open: false, fixedBottom: 585, viewHeight: H }), true);
+  assert.equal(layoutLeftShort({ native: true, open: false, fixedBottom: H, viewHeight: H }), false);
+  assert.equal(layoutLeftShort({ native: true, open: false, fixedBottom: H - 1, viewHeight: H }), false, "sub-point rounding is not short");
+  assert.equal(layoutLeftShort({ native: true, open: true, fixedBottom: 585, viewHeight: H }), false, "open: short is expected (resize mode)");
+  assert.equal(layoutLeftShort({ native: false, open: false, fixedBottom: 585, viewHeight: H }), false, "browsers have no bridge");
+  assert.equal(layoutLeftShort({ native: true, open: false, fixedBottom: 0, viewHeight: H }), false, "not measured yet");
+  // Pan while typing: the shell is never shifted (header stays at the top).
+  const panned = mobileViewportBox({ innerHeight: H, vvHeight: H, offsetTop: 0, editing: true, nativeInset: KB, fixedBottom: H, fullHeight: H, nativeFullHeight: H });
+  assert.equal(panned.top, 0);
+}
+
+// Which keyboard mode the bridge uses next.
+assert.equal(keyboardModeFor({ isTextField: true, inFixedComposer: true }), "overlay", "the chat capsule slides with the keys");
+assert.equal(keyboardModeFor({ isTextField: false, inFixedComposer: true }), "overlay", "its + / emoji / send buttons too");
+assert.equal(keyboardModeFor({ isTextField: true, inFixedComposer: false }), "resize", "any other field: the frame ends on the keys");
+assert.equal(keyboardModeFor({ isTextField: false, inFixedComposer: false }), null, "a tap on a message (long press) keeps the mode");
+assert.equal(keyboardModeFor(), null);
+
+// Re-measure window after a native report: covers the slide, bounded.
+assert.equal(nativeSettleMs(250), 550);
+assert.equal(nativeSettleMs(0), 550);
+assert.equal(nativeSettleMs(5000), 900);
+
+// Harness "ios26" mode (coordinator measurement, Dec 2026): the native report
+// (336) arrives while the page is still full height, so --kb-gap = 336 and
+// the capsule starts sliding up; then WebKit shrinks the layout to the
+// keyboard top and the gap drops to 0. Sliding that second change ran the
+// capsule from 336 px above the keyboard back down (overshoot 223-332 px).
+// A gap change with the same native inset is the layout, not the keys: snap.
+{
+  const H = 932, kb = 336;
+  const report = mobileViewportBox({ innerHeight: H, vvHeight: H, editing: true, nativeInset: kb, fixedBottom: H, fullHeight: H, nativeFullHeight: H });
+  assert.equal(report.gap, kb, "report before WebKit moved: lift by the overlap");
+  const shrunk = mobileViewportBox({ innerHeight: H - kb, vvHeight: H - kb, editing: true, nativeInset: kb, fixedBottom: H - kb, fullHeight: H, nativeFullHeight: H });
+  assert.equal(shrunk.gap, 0, "layout shrank: the overlap is already outside it");
+  assert.equal(snapGapChange({ native: true, prevInset: 0, inset: kb, prevGap: 0, gap: report.gap }), false, "the keys moved: slide with them");
+  assert.equal(snapGapChange({ native: true, prevInset: kb, inset: kb, prevGap: report.gap, gap: shrunk.gap }), true, "the layout moved: land at once");
+  assert.equal(snapGapChange({ native: true, prevInset: kb, inset: 0, prevGap: kb, gap: 0 }), false, "keys going away: slide down with them");
+  assert.equal(snapGapChange({ native: true, prevInset: kb, inset: kb, prevGap: 12, gap: 12 }), false, "nothing changed");
+  assert.equal(snapGapChange({ native: false, prevInset: 0, inset: 0, prevGap: 0, gap: 300 }), false, "browsers have no slide to stop");
+}
+
+// Harness "stuck" mode: keys gone, web view 932, but the fixed box still ends
+// at the keyboard top (596). Until the bridge relayout lands, bottom chrome
+// drops by the short strip instead of hanging 336 px up over a dark band.
+{
+  const stuck = mobileViewportBox({ innerHeight: 596, vvHeight: 596, editing: false, nativeInset: 0, fixedBottom: 596, fullHeight: 932, nativeFullHeight: 932 });
+  assert.equal(stuck.open, false);
+  assert.equal(stuck.height, 932, "shell keeps the web view height");
+  assert.equal(stuck.drop, -336, "capsule / tab bar back at the web view bottom");
+  const healthy = mobileViewportBox({ innerHeight: 932, vvHeight: 932, editing: false, nativeInset: 0, fixedBottom: 932, fullHeight: 932, nativeFullHeight: 932 });
+  assert.equal(healthy.drop, 0, "a full layout is never moved");
+  const smallInset = mobileViewportBox({ innerHeight: 900, vvHeight: 900, editing: false, nativeInset: 30, fixedBottom: 900, fullHeight: 932, nativeFullHeight: 932 });
+  assert.equal(smallInset.drop, 0, "a small native bar on screen is not a stuck layout");
+}
 
 const hook = readFileSync(new URL("../hooks/useMobileKeyboard.js", import.meta.url), "utf8");
 const css = readFileSync(new URL("../styles/glass/chat.css", import.meta.url), "utf8");
@@ -248,7 +340,23 @@ assert.match(hook, /fullHeight: nativeViewHeight \|\| rest\.layout/);
 assert.match(swift, /__descallNativeKeyboard\(\\\(px\), \\\(viewHeight\), \\\(ms\)\)/);
 assert.match(swift, /__descallNativeKeyboard/);
 assert.match(swift, /restoreLayoutIfKeyboardLeftItShort/, "a page left short after the keyboard is laid out again");
-assert.doesNotMatch(swift, /removeObserver\(webView/, "WebKit keeps its own keyboard handling (fixed layers above the keys need it)");
+// iPhone app (Dec 2026, owner screenshots: capsule mid screen with the keys
+// up, dark block after they closed): WebKit no longer handles the keyboard on
+// iPhone, the bridge is the one source. Fixed layers still end on the keys:
+// every field but the chat composer gets the "resize" mode (the web view's
+// frame ends at the keyboard top), so they need no WebKit help.
+const kbLogic = readFileSync(new URL("../../ios/App/App/DescallKeyboardLogic.swift", import.meta.url), "utf8");
+assert.match(swift, /NotificationCenter\.default\.removeObserver\(webView, name: name, object: nil\)/, "WebKit's keyboard observers are removed on iPhone");
+assert.match(swift, /userInterfaceIdiom == \.phone/, "only on iPhone (iPad keeps WebKit's handling)");
+assert.match(swift, /static let keyboardHandler = "descallKeyboard"/);
+assert.match(swift, /scrollView\.observe\(\\\.contentOffset/, "the scroll view offset is held at 0 while the keys are up");
+assert.match(hook, /messageHandlers\?\.descallKeyboard/, "the page tells the bridge which mode the next keyboard uses");
+assert.match(hook, /snapGapChange\(/, "a gap change the keys did not cause lands at once");
+assert.match(hook, /classList\.add\("kb-snap"\)/);
+assert.match(css, /html\.glass-ui\.kb-snap \.app-root\.g-shell \.composer-container,\s*html\.glass-ui\.kb-snap \.app-root\.g-shell \.attachment-menu \{\s*transition: none !important;/, "kb-snap stops the composer / attach sheet slide");
+assert.match(hook, /settleUntil = Date\.now\(\) \+ nativeSettleMs/, "after a native report the page re-measures every frame until the layout settled");
+assert.match(hook, /requestNativeRelayout\(\)/, "a keyboard-short layout left behind is laid out again");
+assert.match(kbLogic, /if g\.keyboardMaxY < g\.containerHeight - 1 \{ return 0 \}/, "an undocked iPad keyboard lifts nothing");
 assert.match(swift, /keyboardAnimationDurationUserInfoKey/, "UIKit's slide length goes to the web app");
 assert.match(hook, /nativeFullHeight: nativeViewHeight/);
 assert.match(hook, /!open && lastOpen && !native/, "no shell height animation in the iOS app");
@@ -262,7 +370,6 @@ assert.match(css, /html\.glass-ui\.kb-open \.app-root\.g-shell\.in-conversation 
 assert.match(css, /html\.glass-ui\.kb-open \.giphy-overlay\.g-giphy-scrim \{\s*padding-bottom: calc\(var\(--kb-gap, 0px\) \+ 8px\);/, "GIF sheet ends on the keyboard");
 assert.match(css, /overscroll-behavior: contain;/, "the grown field scrolls inside without chaining to the list");
 assert.match(swift, /FormAccessory/);
-assert.match(swift, /if frame\.maxY < webView\.bounds\.maxY - 1 \{ return 0 \}/, "an undocked iPad keyboard lifts nothing");
 assert.match(swift, /viewDidAppear/);
 
 // Bottom sheets with text fields end on the keyboard (--kb-gap: the strip it
