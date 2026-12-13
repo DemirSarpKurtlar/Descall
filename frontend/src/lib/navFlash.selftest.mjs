@@ -52,7 +52,7 @@ const read = (rel) => readFileSync(join(src, rel), "utf8");
   assert.match(layout, /const ActivitySidebar = preloadableLazy\(\(\) => import\("\.\.\/activity\/ActivitySidebar"\)\)/);
   assert.match(layout, /const UserPanel = preloadableLazy\(\(\) => import\("\.\/UserPanel"\)\)/);
   assert.match(layout, /preloadWhenIdle\(\[ActivitySidebar\.preload, UserPanel\.preload\]\)/);
-  const activity = layout.slice(layout.indexOf('activeView === "activity" ?'), layout.indexOf("<ActivitySidebar"));
+  const activity = layout.slice(layout.indexOf('pane === "activity" ?'), layout.indexOf("<ActivitySidebar"));
   assert.match(activity, /<Suspense fallback=\{<aside className="sidebar-secondary activity-sidebar" aria-busy="true" \/>\}>/,
     "the Activity column falls back to an empty frosted panel, never to nothing");
   const sidebar = read("components/activity/ActivitySidebar.jsx");

@@ -1,4 +1,5 @@
 import { Suspense, lazy, useRef, useEffect, useLayoutEffect, useState, useMemo, useCallback, useSyncExternalStore, cloneElement, isValidElement } from "react";
+import TabKeepAlive from "./TabKeepAlive";
 import { DetailPaneSkeleton } from "../ui/Skeleton";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
@@ -74,6 +75,11 @@ function glassGroupInitials(name, locale) {
   return upper(parts[0]?.[0] || "", locale);
 }
 
+// One empty list for the `messages` default: a new [] every render changed the
+// composer's `recentMessages` prop each time, so every ChatPanel render (typing
+// indicator, presence) re-rendered the whole MessageComposer.
+const NO_MESSAGES = Object.freeze([]);
+
 export default function ChatPanel({
   historyLoadError = false,
   onGroupAvatarChanged,
@@ -92,7 +98,7 @@ export default function ChatPanel({
   me,
   sidebarCollapsed,
   onlineUsers,
-  messages = [],
+  messages = NO_MESSAGES,
   friendNotice,
   onSendMessage,
   onVoiceCall,
@@ -487,14 +493,11 @@ export default function ChatPanel({
     return typingFlareKey({ typers, activeDmUser, friends });
   }, [activeDmUser, activeGroup, activeView, activeChannel?.id, typingDmUser, typingGroupUsers, typingChannelUsers, friends]);
 
-  const scrollToBottom = () => {
-    if (messagesRef.current) {
-      messagesRef.current.scrollTop = messagesRef.current.scrollHeight;
-    }
-  };
-
+  // No scroll here: the message list pins itself to the newest message
+  // (MessageList + lib/stickToBottom.js). Reading scrollHeight in this effect
+  // forced a full style + layout pass of the chat in the tap's task, before
+  // the push's first frame, and again of the list after every back.
   useEffect(() => {
-    scrollToBottom();
     setShowSearch(false);
     setSearchQuery("");
   }, [activeDmUser?.id, activeGroup?.id, activeChannel?.id]);
@@ -597,6 +600,35 @@ export default function ChatPanel({
   // iPad and wide phones show the list beside this pane: no "open the menu" there
   // (polish world-social-06).
   const menuHidden = isMobile && !activitySplitView;
+  // Phone page layout keeps the Activity view mounted after its first visit.
+  const activityViewSeen = useRef(false);
+  if (activeView === "activity") activityViewSeen.current = true;
+  const keepActivityView = menuHidden && activityViewSeen.current;
+  const activityView = activeView === "activity" || keepActivityView ? (
+    <ActivityView
+      me={activity?.me}
+      currentActivity={activity?.currentActivity}
+      manualOverride={activity?.manualOverride}
+      history={activity?.history}
+      historyLoaded={activity?.historyLoaded !== false}
+      friendPresence={activity?.friendPresence}
+      friends={friends}
+      settings={activity?.settings}
+      isElectron={activity?.isElectron}
+      onSetManual={activity?.setManual}
+      onClearManual={activity?.clearManual}
+      onUpdatePrivacy={activity?.updatePrivacy}
+      onlineUsers={onlineUsers}
+      /* UI audit #147: on iPad the list column already shows the friends
+         list (ActivitySidebar); the detail side shows your status and
+         history like desktop instead of a second copy of that list. */
+      isMobile={isMobile && !activitySplitView}
+      onRefresh={onRefresh}
+      onAddFriend={() => onAddClick?.("friend")}
+      onFriendSelect={onStartDm}
+      onMenuClick={onMenuClick}
+    />
+  ) : null;
   const onboarding = useOnboarding();
   const onboardingHome = Boolean(onboarding?.active) && !isMobile && (activeView === "chat" || activeView === "dms") && !activeDmUser && !activeGroup;
   const emptyCopy = (() => {
@@ -1022,31 +1054,17 @@ export default function ChatPanel({
         )}
       </AnimatePresence>
 
-      {/* Activity view fills the full panel, rendered outside messages-container to avoid double-scroll */}
+      {/* Activity view fills the full panel, rendered outside messages-container to avoid double-scroll.
+          Phone page layout: kept mounted (hidden, frozen) once opened, so the
+          Activity tab does not rebuild its whole friends list on every visit
+          (lib/tabKeepAlive.js). */}
+      {keepActivityView ? (
+        <TabKeepAlive pane="activity-view" active={activeView === "activity"}>
+          {activityView}
+        </TabKeepAlive>
+      ) : null}
       {activeView === "activity" ? (
-        <ActivityView
-          me={activity?.me}
-          currentActivity={activity?.currentActivity}
-          manualOverride={activity?.manualOverride}
-          history={activity?.history}
-          historyLoaded={activity?.historyLoaded !== false}
-          friendPresence={activity?.friendPresence}
-          friends={friends}
-          settings={activity?.settings}
-          isElectron={activity?.isElectron}
-          onSetManual={activity?.setManual}
-          onClearManual={activity?.clearManual}
-          onUpdatePrivacy={activity?.updatePrivacy}
-          onlineUsers={onlineUsers}
-          /* UI audit #147: on iPad the list column already shows the friends
-             list (ActivitySidebar); the detail side shows your status and
-             history like desktop instead of a second copy of that list. */
-          isMobile={isMobile && !activitySplitView}
-          onRefresh={onRefresh}
-          onAddFriend={() => onAddClick?.("friend")}
-          onFriendSelect={onStartDm}
-          onMenuClick={onMenuClick}
-        />
+        keepActivityView ? null : activityView
       ) : activeView === "calls" && !activeDmUser && !activeGroup ? (
         <CallsView
           me={me}

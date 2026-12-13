@@ -1,4 +1,5 @@
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { watchShimmer } from "../../lib/shimmerInView";
 import { ImageOff, VideoOff } from "../ui/Icon.jsx";
 import { useT } from "../../context/LocaleContext";
 import {
@@ -84,6 +85,18 @@ function MediaError({ kind }) {
  * @param {string} [p.imgClassName] extra classes on the <img>
  * @param {(e: Event) => void} [p.onError] e.g. refresh an expired signed URL
  */
+/**
+ * Pauses the skeleton shimmer while the frame is off screen and its media is
+ * still loading (lib/shimmerInView.js): a lazy image off screen never loads, and
+ * its infinite shimmer kept the page busy at rest.
+ */
+function useShimmerInView(status) {
+  const ref = useRef(null);
+  const loading = status !== "ready" && status !== "error";
+  useEffect(() => (loading ? watchShimmer(ref.current) : undefined), [loading]);
+  return ref;
+}
+
 export function MessageMediaImage({
   src,
   alt = "",
@@ -112,13 +125,14 @@ export function MessageMediaImage({
   }, [src, record, setStatus]);
 
   const status = state.status;
+  const shimmerRef = useShimmerInView(status);
   return (
     <span
       className={frameClass(kind, status, state.instant, className, fixed)}
       style={fixed ? undefined : mediaBoxStyle(box)}
       data-media-state={status}
     >
-      <span className="skeleton-line chat-media-skeleton" aria-hidden="true" />
+      <span ref={shimmerRef} className="skeleton-line chat-media-skeleton" aria-hidden="true" />
       {status === "error" ? (
         <MediaError kind="image" />
       ) : (
@@ -175,13 +189,14 @@ export function MessageMediaVideo({
   }, [src, record, setStatus]);
 
   const status = state.status;
+  const shimmerRef = useShimmerInView(status);
   return (
     <span
       className={frameClass("video", status, state.instant, className)}
       style={mediaBoxStyle(box)}
       data-media-state={status}
     >
-      <span className="skeleton-line chat-media-skeleton" aria-hidden="true" />
+      <span ref={shimmerRef} className="skeleton-line chat-media-skeleton" aria-hidden="true" />
       {status === "error" ? (
         <MediaError kind="video" />
       ) : (

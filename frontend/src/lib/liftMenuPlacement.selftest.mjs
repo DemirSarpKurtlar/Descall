@@ -37,3 +37,13 @@ assert.ok(p.top >= 12 && p.top + p.maxH <= 688);
 const menus = readFileSync(new URL("../components/servers/hub/menus.jsx", import.meta.url), "utf8");
 assert.match(menus, /liftMenuPlacement\(/, "LiftMenu uses liftMenuPlacement");
 console.log("liftMenuPlacement.selftest ok");
+// Keyboard up (Dec 2026): the bottom edge is the visible area (keyboard taken off once,
+// hooks/useMobileKeyboard readVisibleArea), re-read when the keyboard moves; a field that
+// has the keyboard keeps focus (no inert, no focus move), taps do not blur it.
+assert.match(menus, /H: area\.bottom/);
+assert.match(menus, /watchVisibleArea\(/);
+assert.match(menus, /keepTyping\] = useState\(\(\) => typeof document !== "undefined" && isTextEntry\(document\.activeElement\)\)/);
+assert.match(menus, /<Layer onClose=\{onClose\} z=\{10060\} label=\{label\} keepTyping=\{keepTyping\}>/);
+const kit = readFileSync(new URL("../components/servers/hub/kit.jsx", import.meta.url), "utf8");
+assert.match(kit, /useModalFocus\(!keepTyping, ref\)/);
+console.log("liftMenuPlacement.selftest keyboard ok");

@@ -6,8 +6,10 @@
  * WebKit shrinks the layout viewport for the keyboard and can leave it short
  * after the keyboard closes (WebKit 301857), so fixed bars (the chat composer,
  * the tab bar) stayed at the keyboard-open height over a dark block (owner
- * report, Dec 2026, Safari DM chat). The iOS app keeps it (Swift lays the page
- * out again after the keyboard); Android keeps it.
+ * report, Dec 2026, Safari DM chat). The iOS app keeps it: on iPhone WebKit
+ * no longer hears about the keyboard at all (DescallKeyboardLogic.swift, the
+ * bridge moves the page), so it has nothing to resize; iPad keeps WebKit's
+ * handling and the Swift relayout after the keyboard. Android keeps it.
  */
 export function isIosBrowser({ userAgent = "", maxTouchPoints = 0, nativeApp = false } = {}) {
   if (nativeApp) return false;

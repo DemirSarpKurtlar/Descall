@@ -37,7 +37,7 @@ import useGlassUi from "../../hooks/useGlassUi";
 import { framerSpring, REDUCED_MOTION_FADE, SPRINGS } from "../../lib/fluid/springs";
 import { hapticImpactLight } from "../../lib/fluid/haptics";
 import { getComposerInput, registerComposerInput } from "../../lib/composerFocus";
-import { composerDeviceClass, maxComposerHeight, composerHeight, shouldSendOnEnter, isImeEnter, shouldSendOnLineBreakInput, heldBoxHeight } from "../../lib/composerGrow";
+import { composerDeviceClass, maxComposerHeight, composerHeight, shouldSendOnEnter, isImeEnter, shouldSendOnLineBreakInput, heldBoxHeight, growMeasureNeeded } from "../../lib/composerGrow";
 import { setActivityFlag } from "../../lib/updateTiming";
 import { EMOJI_CATEGORIES, searchEmojis } from "../../lib/emojiCatalog";
 import { ExpressionSearch, ExpressionTabs, PickerFooter, ServerEmojiSections, StickerPacks } from "./expressions/ExpressionPicker";
@@ -445,9 +445,18 @@ function MessageComposer({
     return composerDeviceClass({ glass, coarse });
   }, [glass]);
   const growRef = useRef({ host: null, value: null });
+  const growMeasuredRef = useRef(null); // { text, scroll, device, width } of the last full measure
   useLayoutEffect(() => {
     const el = inputRef.current;
     if (!el || typeof window === "undefined") return;
+    // Typing at the end of a field that still fits (same width, so the lines
+    // wrap the same): one layout read instead of the collapse-and-measure
+    // below (lib/composerGrow growMeasureNeeded).
+    const lastMeasure = growMeasuredRef.current;
+    if (!growMeasureNeeded({ prev: lastMeasure, text: message, device: composerDevice }) && el.clientWidth === lastMeasure.width && el.scrollHeight <= el.clientHeight) {
+      growMeasuredRef.current = { ...lastMeasure, text: message };
+      return;
+    }
     const cs = window.getComputedStyle(el);
     const lineHeight = parseFloat(cs.lineHeight) || (parseFloat(cs.fontSize) || 16) * 1.5;
     const paddingY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
@@ -465,10 +474,12 @@ function MessageComposer({
     if (box) box.style.minHeight = `${heldBoxHeight(box.getBoundingClientRect().height, window.getComputedStyle(box))}px`;
     el.style.height = "auto";
     const { height, scroll } = composerHeight({ scrollHeight: el.scrollHeight, minHeight, maxHeight, borderY });
+    const measuredWidth = el.clientWidth; // same layout as the read above
     el.style.height = `${height}px`;
     if (box) box.style.minHeight = heldMin;
     el.style.maxHeight = `${maxHeight}px`;
     el.style.overflowY = scroll ? "auto" : "hidden";
+    growMeasuredRef.current = { text: typeof message === "string" ? message : "", scroll, device: composerDevice, width: measuredWidth };
     if (scroll) {
       // Keep the caret in view when it sits at the end (typing / paste).
       const atEnd = el.selectionEnd == null || el.selectionEnd >= el.value.length;

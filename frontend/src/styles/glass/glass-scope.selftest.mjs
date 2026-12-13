@@ -41,11 +41,28 @@ function selectors(css) {
   return out;
 }
 
+// Top-level commas only: ":is(.a, .b)" is one selector.
+function splitGroup(group) {
+  const out = [];
+  let depth = 0;
+  let cur = "";
+  for (const ch of group) {
+    if (ch === "(") depth++;
+    else if (ch === ")") depth--;
+    if (ch === "," && depth === 0) {
+      out.push(cur);
+      cur = "";
+    } else cur += ch;
+  }
+  out.push(cur);
+  return out;
+}
+
 let count = 0;
 for (const f of files) {
   const css = readFileSync(join(here, f), "utf8");
   for (const group of selectors(css)) {
-    for (const sel of group.split(",").map((s) => s.trim()).filter(Boolean)) {
+    for (const sel of splitGroup(group).map((s) => s.trim()).filter(Boolean)) {
       count++;
       assert.ok(/^html\.glass-ui(?=[\s.[:#:>]|$)/.test(sel), `${f}: unscoped selector "${sel}"`);
     }

@@ -18,6 +18,8 @@ import { cssUrl } from "../../../lib/cssUrl";
 import { userTextLang } from "../../../lib/userTextLang";
 import { initialLetter } from "../../../lib/initials.js";
 import { useSegmentGlide } from "../../../hooks/useSegmentGlide";
+import PopMotion from "../../ui/PopMotion.jsx";
+import { EASE, springTiming, tweenTiming } from "../../../lib/fluid/popAnimation";
 
 export function I({ n, s = 18, w = 2, style, className }) {
   return (
@@ -231,12 +233,15 @@ export const Spinner = () => {
 };
 
 /** Portal root: heavy-glass layer with delegated press feedback + Escape to close. */
-export function Layer({ children, onClose, z, label, className }) {
+export function Layer({ children, onClose, z, label, className, keepTyping = false }) {
   const ref = useRef(null);
   usePressFeedbackScope(ref, { enabled: true });
   // Every hub layer is modal: Tab stays in the top layer, the app behind is inert,
-  // focus returns to the opener when it closes.
-  useModalFocus(true, ref);
+  // focus returns to the opener when it closes. `keepTyping` (long-press menus opened
+  // while a text field has the keyboard up): the field keeps focus and nothing goes
+  // inert, because an inert field loses focus and iOS drops the keyboard, then focus
+  // came back on close and the keys rose again (two relayouts under the menu).
+  useModalFocus(!keepTyping, ref);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
   useEffect(() => {
@@ -263,9 +268,9 @@ export function Layer({ children, onClose, z, label, className }) {
 const fadeT = REDUCED_MOTION_FADE;
 const dimT = { type: "tween", duration: 0.24, ease: "easeOut" };
 
-export function Dim({ strong, blur, onClick, style }) {
+export function Dim({ strong, blur, onClick, style, onMouseDown }) {
   return (
-    <motion.div className={cx("svh-dim", strong && "strong", blur && "blur")} style={style} onClick={onClick}
+    <motion.div className={cx("svh-dim", strong && "strong", blur && "blur")} style={style} onClick={onClick} onMouseDown={onMouseDown}
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={dimT} />
   );
 }
@@ -311,14 +316,13 @@ export function FormPanel({ onClose, w = 900, h = 720, side, children, label, z,
     <Layer onClose={onClose} z={z} label={label}>
       <Dim strong onClick={onClose} style={dimStyle} />
       <div className="svh-center">
-        <motion.div className="svh-form svh-heavy" style={{ "--w": `${w}px`, "--h": `${h}px` }} role="dialog" aria-modal="true" aria-label={label}
+        <PopMotion className="svh-form svh-heavy" style={{ "--w": `${w}px`, "--h": `${h}px` }} role="dialog" aria-modal="true" aria-label={label}
           initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.94 }}
-          animate={{ opacity: 1, scale: 1 }}
           exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
-          transition={reduced ? fadeT : framerSpring(SPRINGS.materialize)}>
+          timing={reduced ? tweenTiming(200, EASE.easeOut) : springTiming(SPRINGS.materialize)}>
           {side != null ? <div className="side">{side}</div> : null}
           <div className="main">{children}</div>
-        </motion.div>
+        </PopMotion>
       </div>
     </Layer>
   );
@@ -338,15 +342,15 @@ export function AlertBox({ title, msg, cancel: cancelProp, confirm, red = true, 
     <Layer onClose={onCancel} z={z || 10060} label={title}>
       <Dim strong onClick={onCancel} />
       <div className="svh-center">
-        <motion.div className="svh-alert svh-heavy" role="alertdialog" aria-modal="true" aria-label={title}
-          initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 1.12 }} animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: reduced ? 1 : 0.96 }} transition={reduced ? fadeT : framerSpring(SPRINGS.materialize)}>
+        <PopMotion className="svh-alert svh-heavy" role="alertdialog" aria-modal="true" aria-label={title}
+          initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 1.12 }}
+          exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.96 }} timing={reduced ? tweenTiming(200, EASE.easeOut) : springTiming(SPRINGS.materialize)}>
           <div className="bd"><h4>{title}</h4><p>{msg}</p></div>
           <div className="bt">
             <button type="button" onClick={onCancel} data-press-scale="1">{cancel}</button>
             <button type="button" className={red ? "red" : ""} style={red ? undefined : { fontWeight: 600 }} onClick={onConfirm} disabled={busy} data-press-scale="1">{confirm}</button>
           </div>
-        </motion.div>
+        </PopMotion>
       </div>
     </Layer>
   );

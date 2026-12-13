@@ -797,13 +797,13 @@ html.glass-ui .app-root.g-shell.in-conversation .messages-container {
 }
 
 /* Reply / attach strip sits above the 52px capsule (~52px + 8px gap). */
-html.glass-ui .app-root.g-shell.in-conversation .main-panel:has(.composer-reply-bar) .messages-container,
-html.glass-ui .app-root.g-shell.in-conversation .main-panel:has(.composer-attach-preview) .messages-container,
-html.glass-ui .app-root.g-shell.in-conversation .main-panel:has(.composer-slowmode-hint) .messages-container {
+html.glass-ui .app-root.g-shell.in-conversation .main-panel:has(> .composer-container > .message-composer > .composer-reply-bar) .messages-container,
+html.glass-ui .app-root.g-shell.in-conversation .main-panel:has(> .composer-container > .message-composer > .composer-attach-preview) .messages-container,
+html.glass-ui .app-root.g-shell.in-conversation .main-panel:has(> .composer-container > .message-composer > .composer-slowmode-hint) .messages-container {
   padding-bottom: calc(var(--g-bar-bottom) + 142px + var(--composer-grow, 0px) + var(--typing-strip-h, 0px)) !important;
 }
 
-html.glass-ui .app-root.g-shell.in-conversation .main-panel:has(.chat-search-bar) .messages-container {
+html.glass-ui .app-root.g-shell.in-conversation .main-panel:has(> .chat-search-bar) .messages-container {
   /* search bar (44) + gap under it */
   padding-top: calc(var(--g-conv-top) + 44px + var(--g-conv-gap)) !important;
 }
@@ -1094,6 +1094,15 @@ html.glass-ui.kb-native .app-root.g-shell.in-conversation .composer-container {
   transition: bottom var(--kb-anim-ms, 250ms) var(--kb-curve, cubic-bezier(0.38, 0.7, 0.125, 1));
 }
 
+/* A --kb-gap change the keys did not cause (the layout under the fixed box
+   moved) lands in the same frame: sliding it ran the capsule up past the
+   keyboard top and back (useMobileKeyboard snapGapChange, kb-snap for two
+   frames). */
+html.glass-ui.kb-snap .app-root.g-shell .composer-container,
+html.glass-ui.kb-snap .app-root.g-shell .attachment-menu {
+  transition: none !important;
+}
+
 /* The capsule is fixed to the layout viewport. While the keyboard is up that
    bottom is behind the keys, so the line being typed never comes on screen.
    --kb-gap is only the covered strip (not the pan offset). */
@@ -1376,16 +1385,16 @@ html.glass-ui .app-root.g-shell .emoji-picker-body {
 }
 
 /* Popovers anchor to the capsule. Lift them above a reply strip. */
-html.glass-ui .app-root.g-shell .message-composer:has(.composer-reply-bar) .emoji-picker,
-html.glass-ui .app-root.g-shell .message-composer:has(.composer-reply-bar) .slash-command-menu {
+html.glass-ui .app-root.g-shell .message-composer:has(> .composer-reply-bar) .emoji-picker,
+html.glass-ui .app-root.g-shell .message-composer:has(> .composer-reply-bar) .slash-command-menu {
   bottom: 124px;
 }
 
-html.glass-ui .app-root.g-shell .message-composer:has(.composer-reply-bar) .attachment-menu {
+html.glass-ui .app-root.g-shell .message-composer:has(> .composer-reply-bar) .attachment-menu {
   bottom: calc(var(--g-bar-bottom) + 132px);
 }
 
-html.glass-ui.kb-open .app-root.g-shell .message-composer:has(.composer-reply-bar) .attachment-menu {
+html.glass-ui.kb-open .app-root.g-shell .message-composer:has(> .composer-reply-bar) .attachment-menu {
   bottom: calc(var(--kb-gap, 0px) + 132px);
 }
 

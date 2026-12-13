@@ -35,6 +35,8 @@ import CookieConsentBanner from "../../site/CookieConsentBanner";
 import LegalContentModal from "../legal/LazyLegalContentModal";
 import { HoverCardContext } from "../social/HoverCardContext";
 import { useNativeGlassTabBar } from "../../lib/nativeGlassTabBar";
+import { nextMountedPanes, overlayOnScreen, tabPaneOf } from "../../lib/tabKeepAlive.js";
+import TabKeepAlive from "./TabKeepAlive";
 import { badgeLabel, buildNavBadges, pendingFriendBadge } from "../../lib/navBadges";
 import { PHONE_LAYOUT_QUERY, bottomTabBarFits, screenShortSide } from "../../lib/bottomTabBar";
 import ConnectionPill from "./ConnectionPill";
@@ -479,7 +481,10 @@ export default function AppLayout({
   // snapshot for the length of the transition (lib/navGhost.js).
   const phoneNav = isMobile && tabBarFits && drawerIsPage;
   const sidebarPage = useCallback(
-    () => sidebarShellRef.current?.querySelector(":scope > .sidebar-secondary, :scope > .activity-sidebar") || null,
+    () =>
+      sidebarShellRef.current?.querySelector(
+        ":scope > .sidebar-secondary, :scope > .activity-sidebar, :scope > [data-tab-page][data-active=\"true\"] > .sidebar-secondary, :scope > [data-tab-page][data-active=\"true\"] > .activity-sidebar"
+      ) || null,
     [],
   );
   const handleSelectServer = useCallback((server) => {
@@ -504,28 +509,61 @@ export default function AppLayout({
     if (!finishGhostNav(kind, sidebarPage())) cancelGhostNav();
   }, [activeServerId, sidebarPage]);
 
-  // Bottom tab switch: the new root page fades in place with a slight scale.
+  // Bottom tab switch: the new root page is on screen in the same frame (its
+  // list kept mounted, see tabKeepAlive below) and only its opacity eases in
+  // on the compositor (lib/navGhost.js playTabFade).
   const tabNavViewRef = useRef(activeView);
   useLayoutEffect(() => {
     const prevView = tabNavViewRef.current;
     tabNavViewRef.current = activeView;
-    if (prevView === activeView) return;
+    if (prevView === activeView) return undefined;
     cancelGhostNav();
-    if (!shouldFadeTab({ prevView, nextView: activeView, isMobile: phoneNav, phoneLayout: phoneNav, inConversation, settingsOpen: userPanelOpen })) return;
-    // A tab is a fade in place, never a slide: the list drawer jumps to its
-    // place (its 0.38 s CSS slide is for the classic side drawer).
+    if (!shouldFadeTab({ prevView, nextView: activeView, isMobile: phoneNav, phoneLayout: phoneNav, inConversation, settingsOpen: userPanelOpen })) return undefined;
+    // A tab is never a slide: the list drawer jumps to its place (its 0.38 s
+    // CSS slide is for the classic side drawer). The transition is switched
+    // off inline for the next frame instead of forcing a style flush here
+    // (reading the computed transform in the commit restyled the whole new
+    // page a second time: ~50 ms per switch on a 4x slowed phone).
     const shell = sidebarShellRef.current;
+    const prevTransition = shell ? shell.style.transition : "";
+    let raf = 0;
     if (shell) {
-      const prevTransition = shell.style.transition;
       shell.style.transition = "none";
-      void window.getComputedStyle(shell).transform;
-      shell.style.transition = prevTransition;
+      raf = requestAnimationFrame(() => {
+        raf = requestAnimationFrame(() => {
+          raf = 0;
+          shell.style.transition = prevTransition;
+        });
+      });
     }
     // The page on screen: the list page (drawer) on most tabs, the main view on Activity.
     const page = mobileDrawerOpen ? sidebarPage() : mainSlotRef.current?.querySelector(":scope > .app-main-view") || null;
-    if (!page) return;
-    playTabFade(page, { inner: page.querySelector(".sidebar-content") });
+    if (page) playTabFade(page);
+    return () => {
+      if (raf && shell) {
+        cancelAnimationFrame(raf);
+        shell.style.transition = prevTransition;
+      }
+    };
   }, [activeView, phoneNav, inConversation, userPanelOpen, mobileDrawerOpen, sidebarPage]);
+  // Visited tab pages stay mounted (hidden + frozen) on the phone layout, so a
+  // switch back is a style flip instead of a rebuild. Decided during render:
+  // the pane on screen has to change in the same commit as activeView.
+  const activePane = tabPaneOf(activeView);
+  const mountedPanesRef = useRef(null);
+  // The pane on screen at the previous render. mountedPanes is in first-visit
+  // order, so its last entry is not the previous pane once a tab is revisited.
+  const lastActivePaneRef = useRef(null);
+  const prevPanes = mountedPanesRef.current || [activePane];
+  const prevActivePane = lastActivePaneRef.current;
+  lastActivePaneRef.current = activePane;
+  const paneChanged = prevActivePane != null && prevActivePane !== activePane;
+  const mountedPanes = nextMountedPanes(prevPanes, activePane, {
+    // A sheet / menu open at the switch may belong to the page going away
+    // (portaled to <body>): that page is unmounted as before.
+    keep: phoneNav && !(paneChanged && overlayOnScreen()),
+  });
+  mountedPanesRef.current = mountedPanes;
   // Root tabs have no previous page: an edge drag is fully inert there (no
   // rubber-band, no navigation), same as iOS root views (2.9.151).
   // On a narrow conversation surface the fixed banner sits directly over the
@@ -740,113 +778,126 @@ export default function AppLayout({
           glass={glassShell}
         />
 
-        {activeView === "activity" ? (
+        {(() => {
           // Not loaded yet (first open before the idle preload): keep an empty
           // frosted list panel in the column instead of a hole.
-          <Suspense fallback={<aside className="sidebar-secondary activity-sidebar" aria-busy="true" />}>
-            <ErrorBoundary scope="pane">
-              <ActivitySidebar
-                friends={friends}
-                friendPresence={activity.friendPresence}
-                onlineUsers={onlineUsers}
-                onRefresh={onRefresh}
+          const pageFor = (pane) =>
+            pane === "activity" ? (
+              <Suspense fallback={<aside className="sidebar-secondary activity-sidebar" aria-busy="true" />}>
+                <ErrorBoundary scope="pane">
+                  <ActivitySidebar
+                    friends={friends}
+                    friendPresence={activity.friendPresence}
+                    onlineUsers={onlineUsers}
+                    onRefresh={onRefresh}
+                    isMobile={isMobile}
+                    onAddFriend={() => handleAddClick("friend")}
+                    onFriendSelect={handleDmSelect}
+                    me={me}
+                    myStatus={myStatus}
+                    history={activity.history}
+                    historyLoaded={activity.historyLoaded !== false}
+                    currentActivity={activity.currentActivity}
+                    privacy={activity.settings?.privacy}
+                  />
+                </ErrorBoundary>
+              </Suspense>
+            ) : pane === "servers" ? (
+              <ServersSidebar
+                servers={servers}
+                serversLoaded={serversLoaded}
+                loadError={serversLoadError}
+                serverFolders={serverFolders}
+                onServerFoldersChange={onServerFoldersChange}
+                onMoveServerToFolder={onMoveServerToFolder}
+                activeServer={activeServer}
+                activeChannel={activeChannel}
+                channelUnread={channelUnread}
+                ownedCount={ownedServerCount}
+                maxOwned={maxOwnedServers}
+                onSelectServer={handleSelectServer}
+                onSelectChannel={onChannelSelect}
+                onBackToList={handleServerListBack}
+                onCreateServer={onCreateServer}
+                onLeaveServer={onLeaveServer}
+                onDeleteServer={onDeleteServer}
+                onCreateChannel={onCreateChannel}
+                onUpdateChannel={onUpdateChannel}
+                onDeleteChannel={onDeleteChannel}
+                onRolesChanged={onRolesChanged}
+                onReorderServers={onReorderServers}
+                onRefresh={onRefreshServers}
+                onJoinServer={onJoinServer}
+                onServerUpdated={onServerUpdated}
+                serverVoice={serverVoice}
+                onMobileClose={isMobile ? closeMobileDrawer : undefined}
                 isMobile={isMobile}
-                onAddFriend={() => handleAddClick("friend")}
-                onFriendSelect={handleDmSelect}
                 me={me}
-                myStatus={myStatus}
-                history={activity.history}
-                historyLoaded={activity.historyLoaded !== false}
-                currentActivity={activity.currentActivity}
-                privacy={activity.settings?.privacy}
+                friends={friends}
+                onlineUsers={onlineUsers}
+                onStartDm={handleOpenChatFromCalls}
+                onStartCall={handleStartCall}
+                onSendDm={socket ? (toUserId, text) => socket.emit("dm:send", { toUserId, text }) : undefined}
               />
-            </ErrorBoundary>
-          </Suspense>
-        ) : activeView === "servers" ? (
-          <ServersSidebar
-            servers={servers}
-            serversLoaded={serversLoaded}
-            loadError={serversLoadError}
-            serverFolders={serverFolders}
-            onServerFoldersChange={onServerFoldersChange}
-            onMoveServerToFolder={onMoveServerToFolder}
-            activeServer={activeServer}
-            activeChannel={activeChannel}
-            channelUnread={channelUnread}
-            ownedCount={ownedServerCount}
-            maxOwned={maxOwnedServers}
-            onSelectServer={handleSelectServer}
-            onSelectChannel={onChannelSelect}
-            onBackToList={handleServerListBack}
-            onCreateServer={onCreateServer}
-            onLeaveServer={onLeaveServer}
-            onDeleteServer={onDeleteServer}
-            onCreateChannel={onCreateChannel}
-            onUpdateChannel={onUpdateChannel}
-            onDeleteChannel={onDeleteChannel}
-            onRolesChanged={onRolesChanged}
-            onReorderServers={onReorderServers}
-            onRefresh={onRefreshServers}
-            onJoinServer={onJoinServer}
-            onServerUpdated={onServerUpdated}
-            serverVoice={serverVoice}
-            onMobileClose={isMobile ? closeMobileDrawer : undefined}
-            isMobile={isMobile}
-            me={me}
-            friends={friends}
-            onlineUsers={onlineUsers}
-            onStartDm={handleOpenChatFromCalls}
-            onStartCall={handleStartCall}
-            onSendDm={socket ? (toUserId, text) => socket.emit("dm:send", { toUserId, text }) : undefined}
-          />
-        ) : (
-          <ServerSidebar
-            collapsed={sidebarCollapsed}
-            onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
-            activeView={activeView}
-            activeDmUser={activeDmUser}
-            activeGroup={activeGroup}
-            groups={groups}
-            dms={dms}
-            friends={friends}
-            onlineUsers={onlineUsers}
-            socket={socket}
-            me={me}
-            onDmSelect={handleDmSelect}
-            onDmPrefAction={onDmPrefAction}
-            onGroupSelect={handleGroupSelect}
-            showAddModal={showAddModal}
-            setShowAddModal={setShowAddModal}
-            addTab={addTab}
-            setAddTab={setAddTab}
-            onFriendSelect={handleDmSelect}
-            onRefreshGroups={onRefreshGroups}
-            onGroupCreated={onGroupCreated}
-            onGroupLeft={onGroupLeft}
-            onGroupRenamed={onGroupRenamed}
-            onGroupMemberAdded={onGroupMemberAdded}
-            onGroupAvatarChanged={onGroupAvatarChanged}
-            onRefresh={onRefresh}
-            friendRequests={friendRequests}
-            messageRequests={messageRequests}
-            onAcceptFriend={onAcceptFriend}
-            onDeclineFriend={onDeclineFriend}
-            outgoingRequests={outgoingRequests}
-            onCancelFriendRequest={onCancelFriendRequest}
-            onAcceptMessageRequest={onAcceptMessageRequest}
-            onDeclineMessageRequest={onDeclineMessageRequest}
-            onMobileClose={isMobile ? closeMobileDrawer : undefined}
-            isMobile={isMobile}
-            dmUnread={dmUnread}
-            groupUnread={groupUnread}
-            friendsLoaded={friendsLoaded}
-            groupsLoaded={groupsLoaded}
-            onStartCall={handleStartCall}
-            onStartGroupCall={handleStartGroupCallFromCalls}
-            onOpenChatFromCalls={handleOpenChatFromCalls}
-            onOpenGroupFromCalls={handleOpenGroupFromCalls}
-          />
-        )}
+            ) : (
+              <ServerSidebar
+                collapsed={sidebarCollapsed}
+                onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
+                activeView={activeView}
+                activeDmUser={activeDmUser}
+                activeGroup={activeGroup}
+                groups={groups}
+                dms={dms}
+                friends={friends}
+                onlineUsers={onlineUsers}
+                socket={socket}
+                me={me}
+                onDmSelect={handleDmSelect}
+                onDmPrefAction={onDmPrefAction}
+                onGroupSelect={handleGroupSelect}
+                showAddModal={showAddModal}
+                setShowAddModal={setShowAddModal}
+                addTab={addTab}
+                setAddTab={setAddTab}
+                onFriendSelect={handleDmSelect}
+                onRefreshGroups={onRefreshGroups}
+                onGroupCreated={onGroupCreated}
+                onGroupLeft={onGroupLeft}
+                onGroupRenamed={onGroupRenamed}
+                onGroupMemberAdded={onGroupMemberAdded}
+                onGroupAvatarChanged={onGroupAvatarChanged}
+                onRefresh={onRefresh}
+                friendRequests={friendRequests}
+                messageRequests={messageRequests}
+                onAcceptFriend={onAcceptFriend}
+                onDeclineFriend={onDeclineFriend}
+                outgoingRequests={outgoingRequests}
+                onCancelFriendRequest={onCancelFriendRequest}
+                onAcceptMessageRequest={onAcceptMessageRequest}
+                onDeclineMessageRequest={onDeclineMessageRequest}
+                onMobileClose={isMobile ? closeMobileDrawer : undefined}
+                isMobile={isMobile}
+                dmUnread={dmUnread}
+                groupUnread={groupUnread}
+                friendsLoaded={friendsLoaded}
+                groupsLoaded={groupsLoaded}
+                onStartCall={handleStartCall}
+                onStartGroupCall={handleStartGroupCallFromCalls}
+                onOpenChatFromCalls={handleOpenChatFromCalls}
+                onOpenGroupFromCalls={handleOpenGroupFromCalls}
+                keepSections={phoneNav}
+              />
+            );
+          // Desktop / tablet: the page is a direct grid child of the shell
+          // (display: contents), exactly as before. Phone: one kept-alive
+          // wrapper per visited page (lib/tabKeepAlive.js).
+          if (!phoneNav) return pageFor(activePane);
+          return mountedPanes.map((pane) => (
+            <TabKeepAlive key={pane} pane={pane} active={pane === activePane}>
+              {pageFor(pane)}
+            </TabKeepAlive>
+          ));
+        })()}
         {showUserVoicePanel ? (
           <UserVoicePanel
             me={me}

@@ -155,7 +155,8 @@ import {
 } from "./lib/userProfile";
 import audioManager, { initAudioManager, setEquippedSoundPack } from "./lib/audioManager";
 import notificationService from "./lib/notificationService";
-import { friendsWhoJustCameOnline, applyPresenceDelta } from "./lib/onlineRoster";
+import { friendsWhoJustCameOnline, applyPresenceDelta, reuseUnchangedUsers } from "./lib/onlineRoster";
+import { createEventBatch } from "./lib/socketBatch";
 import { setTypingDm, setTypingGroups, setTypingChannels } from "./lib/typingStore";
 import { fetchPublic, rememberEdgeApiBase } from "./lib/edgeApi";
 import { chooseRealtimeUrl, rememberRealtimeAdvice, parkEdgeRealtime, createEdgeFailureCounter } from "./lib/edgeRealtime";
@@ -900,6 +901,7 @@ export default function App() {
   const myStatusRef = useRef(myStatus);
   const transportFallbackStepRef = useRef(0);
   const prevOnlineUsersRef = useRef([]);
+  const presenceBatchRef = useRef(null);
   /** First roster after connect is people already online, never toast that. */
   const onlineRosterReadyRef = useRef(false);
   const typingDmTimeoutRef = useRef(null);
@@ -1940,6 +1942,7 @@ export default function App() {
   const connectSocket = (token, options = {}) => {
     onlineRosterReadyRef.current = false;
     prevOnlineUsersRef.current = [];
+    presenceBatchRef.current?.clear();
     if (socketRef.current) {
       serverSocketUnbindRef.current?.();
       serverSocketUnbindRef.current = null;
@@ -2207,7 +2210,10 @@ export default function App() {
       }
     });
 
-    const applyOnlineRoster = (newUsers) => {
+    const applyOnlineRoster = (incoming) => {
+      // Unchanged people keep their object; an unchanged roster keeps the array
+      // (no App render on a reconnect snapshot or a no-op delta).
+      const newUsers = reuseUnchangedUsers(prevOnlineUsersRef.current, incoming);
       const { newcomers, hasBaseline } = friendsWhoJustCameOnline({
         previous: prevOnlineUsersRef.current,
         next: newUsers,
@@ -2237,14 +2243,24 @@ export default function App() {
 
     // Scoped roster (2.11.4): a snapshot of friends + shared server/group
     // members, then `presence:delta` changes merged into it.
+    // presence:delta is applied once per PRESENCE_BATCH_MS window (lib/socketBatch.js):
+    // each delta re-rendered App and everything under it (iPhone stutter, Dec 2026).
+    const presenceBatch = createEventBatch((deltas) => {
+      const prev = prevOnlineUsersRef.current || [];
+      let next = prev;
+      for (const delta of deltas) next = applyPresenceDelta(next, delta, normalizeUser);
+      if (next !== prev) applyOnlineRoster(next);
+    });
+    presenceBatchRef.current = presenceBatch;
+
     socket.on("users:update", (users) => {
+      // A full snapshot supersedes the deltas queued before it.
+      presenceBatch.clear();
       applyOnlineRoster((users ?? []).map((u) => normalizeUser(u)));
     });
 
     socket.on("presence:delta", (delta) => {
-      const prev = prevOnlineUsersRef.current || [];
-      const next = applyPresenceDelta(prev, delta, normalizeUser);
-      if (next !== prev) applyOnlineRoster(next);
+      presenceBatch.push(delta);
     });
 
     // 2.11.7 boot diet: on reconnect the server says "same" when the friend list
@@ -3707,6 +3723,7 @@ export default function App() {
     } catch {
       /* ignore */
     }
+    presenceBatchRef.current?.clear();
     socketRef.current = null;
     setSocketApi(null);
     import("./site/analytics")
@@ -5128,29 +5145,32 @@ export default function App() {
     onStatusChange: handleStatusChange,
   });
 
-  const emitTypingDmStart = (toUserId) => {
+  // Typing emitters: stable functions (they only read socketRef). New ones every
+  // App render broke MessageComposer's memo, so every received message, presence
+  // change or typing indicator re-rendered the composer too.
+  const emitTypingDmStart = useCallback((toUserId) => {
     if (!typingIndicatorEnabled()) return; // Ayarlar › Gizlilik › "Yazıyor göstergesi"
     socketRef.current?.emit("typing:start", { context: "dm", toUserId });
-  };
-  const emitTypingChannelStart = (channelId) => {
+  }, []);
+  const emitTypingChannelStart = useCallback((channelId) => {
     if (!channelId) return;
     if (!typingIndicatorEnabled()) return; // Ayarlar › Gizlilik › "Yazıyor göstergesi"
     socketRef.current?.emit("typing:start", { context: "server", channelId });
-  };
-  const emitTypingChannelStop = (channelId) => {
+  }, []);
+  const emitTypingChannelStop = useCallback((channelId) => {
     if (!channelId) return;
     socketRef.current?.emit("typing:stop", { context: "server", channelId });
-  };
-  const emitTypingDmStop = (toUserId) => {
+  }, []);
+  const emitTypingDmStop = useCallback((toUserId) => {
     socketRef.current?.emit("typing:stop", { context: "dm", toUserId });
-  };
-  const emitTypingGroupStart = (groupId) => {
+  }, []);
+  const emitTypingGroupStart = useCallback((groupId) => {
     if (!typingIndicatorEnabled()) return; // Ayarlar › Gizlilik › "Yazıyor göstergesi"
     socketRef.current?.emit("typing:start", { context: "group", groupId });
-  };
-  const emitTypingGroupStop = (groupId) => {
+  }, []);
+  const emitTypingGroupStop = useCallback((groupId) => {
     socketRef.current?.emit("typing:stop", { context: "group", groupId });
-  };
+  }, []);
 
   const loadOlderDm = () => {
     const s = socketRef.current;

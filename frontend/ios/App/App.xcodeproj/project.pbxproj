@@ -66,6 +66,7 @@
 		C9A7E1032F80000100D35C0A /* DescallPasskeyLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9A7E1042F80000100D35C0A /* DescallPasskeyLogic.swift */; };
 		C9A7E1052F80000100D35C0A /* DescallGoogleSignInPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9A7E1062F80000100D35C0A /* DescallGoogleSignInPlugin.swift */; };
 		D4C1A0012F90000100D35C0A /* DescallMediaCaptureLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4C1A0022F90000100D35C0A /* DescallMediaCaptureLogic.swift */; };
+		D4C1A00B2F90000100D35C0A /* DescallKeyboardLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4C1A00C2F90000100D35C0A /* DescallKeyboardLogic.swift */; };
 		D35C0A322E9A000100A1B2C3 /* DescallGlassTabBarPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = D35C0A332E9A000100A1B2C3 /* DescallGlassTabBarPlugin.swift */; };
 		D4B3513DB77F8DBC1B0F03BB /* DescallWatchProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC94760F07472575D59C87DB /* DescallWatchProtocol.swift */; };
 		D8A21F0275ACCE30B3C432E1 /* WatchAdminViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B362769C1764F7EAFF85169 /* WatchAdminViews.swift */; };
@@ -320,6 +321,7 @@
 		C9A7E1042F80000100D35C0A /* DescallPasskeyLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DescallPasskeyLogic.swift; sourceTree = "<group>"; };
 		C9A7E1062F80000100D35C0A /* DescallGoogleSignInPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DescallGoogleSignInPlugin.swift; sourceTree = "<group>"; };
 		D4C1A0022F90000100D35C0A /* DescallMediaCaptureLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DescallMediaCaptureLogic.swift; sourceTree = "<group>"; };
+		D4C1A00C2F90000100D35C0A /* DescallKeyboardLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DescallKeyboardLogic.swift; sourceTree = "<group>"; };
 		D35C0A332E9A000100A1B2C3 /* DescallGlassTabBarPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DescallGlassTabBarPlugin.swift; sourceTree = "<group>"; };
 		D832932F076545664848648E /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		E7C41A022F5B000100D35C0A /* DescallCallManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DescallCallManager.swift; sourceTree = "<group>"; };
@@ -549,6 +551,7 @@
 				C9A7E1042F80000100D35C0A /* DescallPasskeyLogic.swift */,
 				C9A7E1062F80000100D35C0A /* DescallGoogleSignInPlugin.swift */,
 				D4C1A0022F90000100D35C0A /* DescallMediaCaptureLogic.swift */,
+				D4C1A00C2F90000100D35C0A /* DescallKeyboardLogic.swift */,
 				E7C41A022F5B000100D35C0A /* DescallCallManager.swift */,
 				E7C41B022F5C000100D35C0A /* DescallNativeCall.swift */,
 				E7C41B042F5C000100D35C0A /* DescallNativeCallLogic.swift */,
@@ -1027,6 +1030,7 @@
 				C9A7E1032F80000100D35C0A /* DescallPasskeyLogic.swift in Sources */,
 				C9A7E1052F80000100D35C0A /* DescallGoogleSignInPlugin.swift in Sources */,
 				D4C1A0012F90000100D35C0A /* DescallMediaCaptureLogic.swift in Sources */,
+				D4C1A00B2F90000100D35C0A /* DescallKeyboardLogic.swift in Sources */,
 				E7C41A012F5B000100D35C0A /* DescallCallManager.swift in Sources */,
 				E7C41B012F5C000100D35C0A /* DescallNativeCall.swift in Sources */,
 				E7C41B032F5C000100D35C0A /* DescallNativeCallLogic.swift in Sources */,
@@ -1317,7 +1321,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 4.4.12;
+				MARKETING_VERSION = 4.4.13;
 				PRODUCT_BUNDLE_IDENTIFIER = com.descall.app.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -1453,7 +1457,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 4.4.12;
+				MARKETING_VERSION = 4.4.13;
 				OTHER_SWIFT_FLAGS = "$(inherited) \"-D\" \"COCOAPODS\" \"-DDEBUG\"";
 				PRODUCT_BUNDLE_IDENTIFIER = com.descall.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1476,7 +1480,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 4.4.12;
+				MARKETING_VERSION = 4.4.13;
 				PRODUCT_BUNDLE_IDENTIFIER = com.descall.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
@@ -1500,7 +1504,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 4.4.12;
+				MARKETING_VERSION = 4.4.13;
 				PRODUCT_BUNDLE_IDENTIFIER = com.descall.app.NotificationService;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -1525,7 +1529,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 4.4.12;
+				MARKETING_VERSION = 4.4.13;
 				PRODUCT_BUNDLE_IDENTIFIER = com.descall.app.NotificationService;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -1550,7 +1554,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 4.4.12;
+				MARKETING_VERSION = 4.4.13;
 				PRODUCT_BUNDLE_IDENTIFIER = com.descall.app.NotificationContent;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -1575,7 +1579,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 4.4.12;
+				MARKETING_VERSION = 4.4.13;
 				PRODUCT_BUNDLE_IDENTIFIER = com.descall.app.NotificationContent;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -1600,7 +1604,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 4.4.12;
+				MARKETING_VERSION = 4.4.13;
 				PRODUCT_BUNDLE_IDENTIFIER = com.descall.app.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -1626,7 +1630,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 4.4.12;
+				MARKETING_VERSION = 4.4.13;
 				PRODUCT_BUNDLE_IDENTIFIER = com.descall.app.broadcast;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -1650,7 +1654,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 4.4.12;
+				MARKETING_VERSION = 4.4.13;
 				PRODUCT_BUNDLE_IDENTIFIER = com.descall.app.broadcast;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -1675,7 +1679,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 4.4.12;
+				MARKETING_VERSION = 4.4.13;
 				PRODUCT_BUNDLE_IDENTIFIER = com.descall.app.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -1701,7 +1705,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 4.4.12;
+				MARKETING_VERSION = 4.4.13;
 				PRODUCT_BUNDLE_IDENTIFIER = com.descall.app.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -1727,7 +1731,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 4.4.12;
+				MARKETING_VERSION = 4.4.13;
 				PRODUCT_BUNDLE_IDENTIFIER = com.descall.app.share;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -1752,7 +1756,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 4.4.12;
+				MARKETING_VERSION = 4.4.13;
 				PRODUCT_BUNDLE_IDENTIFIER = com.descall.app.share;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;

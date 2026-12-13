@@ -346,6 +346,28 @@ html.glass-ui[data-theme="iriscape"] .g-chip::before {
   to { background-position: 100% 60%; }
 }
 
+/* Native apps (iPhone and Android): play, then settle (lib/sceneIntro.js sets
+   html.g-scene-live for a few seconds after launch, a theme change and a
+   resume). The drift / sheen layers sit under every blurred bar, so each frame
+   of an endless loop re-blurs all of them, and the rim animates
+   background-position (a repaint of every glass edge per frame). Held where
+   they are, not reset. Android's android-fx.css says the same for g-fx-lean. */
+html.glass-ui.native-app:not(.g-scene-live) .g-theme-drift,
+html.glass-ui.native-app:not(.g-scene-live) .g-theme-specks,
+html.glass-ui.native-app:not(.g-scene-live) .g-theme-sheen,
+html.glass-ui.native-app:not(.g-scene-live) .g-glass::before,
+html.glass-ui.native-app:not(.g-scene-live) .g-chip::before {
+  animation-play-state: paused !important;
+}
+
+html.glass-ui.native-app .g-theme-sheen {
+  transition: opacity 0.9s ease;
+}
+
+html.glass-ui.native-app:not(.g-scene-live) .g-theme-sheen {
+  opacity: 0;
+}
+
 html.glass-ui.g-theme-paused .g-theme-drift,
 html.glass-ui.g-theme-paused .g-theme-specks,
 html.glass-ui.g-theme-paused .g-theme-sheen,

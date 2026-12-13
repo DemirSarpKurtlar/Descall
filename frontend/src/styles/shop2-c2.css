@@ -92,7 +92,10 @@ html[data-theme="light"] .cosmetic-chat-bubble[class*="bubble-s2-"] {
   border-color: color-mix(in srgb, var(--s2-ink) 18%, transparent) !important;
   color: var(--s2-ink) !important;
 }
-.message-bubble.cosmetic-chat-bubble[class*="bubble-s2-"] .msg-code-block code {
+/* :where(.msg-code-text), not `code`: a tag after the [class*=] ancestor puts every <code>
+   in the class attribute's invalidation set (classAttrInvalidation.selftest.mjs). Same
+   specificity as before minus the tag, so .bubble-s2-code-editor below still wins. */
+.message-bubble.cosmetic-chat-bubble[class*="bubble-s2-"] .msg-code-block :where(.msg-code-text) {
   color: var(--s2-ink) !important;
 }
 /* Media-only bubbles keep the art as a thin frame around the picture; no ornament. */
@@ -2731,14 +2734,18 @@ html:is(.reduce-motion, .gd-lite) .cosmetic-name-effect[class*="effect-s2-"] { a
   border-color: color-mix(in srgb, var(--tf, #587af5) 40%, transparent) !important;
   box-shadow: 0 0 14px -4px color-mix(in srgb, var(--tf, #587af5) 55%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
-.typing-indicator-shell[class*="typing-shell-s2-"] > span:last-child {
+/* The last child is the flare dots (chat, thumbnails) or the preview's label. Named by
+   class, never by tag: a tag after a [class*=] ancestor puts every <span> of the
+   document in the class attribute's invalidation set, so any class change on .app-root,
+   .app-main-slot or <body> (each chat push / pop) restyled every span below it. */
+.typing-indicator-shell[class*="typing-shell-s2-"] > :is(.cosmetic-typing-flare, .spm-ty-label):last-child {
   color: color-mix(in srgb, var(--tf, #587af5) 30%, #e8eaf2) !important;
 }
 html[data-theme="light"] .typing-indicator-shell[class*="typing-shell-s2-"] {
   background: color-mix(in srgb, var(--tf, #587af5) 10%, #ffffff) !important;
   box-shadow: 0 2px 10px -4px color-mix(in srgb, var(--tf, #587af5) 50%, transparent);
 }
-html[data-theme="light"] .typing-indicator-shell[class*="typing-shell-s2-"] > span:last-child {
+html[data-theme="light"] .typing-indicator-shell[class*="typing-shell-s2-"] > :is(.cosmetic-typing-flare, .spm-ty-label):last-child {
   color: color-mix(in srgb, var(--tf, #587af5) 45%, #2a2e3a) !important;
 }
 .cosmetic-typing-flare[class*="typing-s2-"] .typing-dot {
@@ -2999,7 +3006,13 @@ html:is(.reduce-motion, .gd-lite) .cosmetic-typing-flare[class*="typing-s2-"] .t
   background-clip: text;
   -webkit-text-fill-color: transparent;
 }
-:root:root .has-pcolor.pcolor-s2[class*="pc-s2-set-"] .pcolor-name-bare > * {
+/* Children of the bare name keep their own ink. Keyed on .pcolor-name-bare alone (same
+   specificity, 0,7,0): with the [class*="pc-s2-set-"] ancestor in front of a universal
+   `> *`, Chromium / WebKit put "every descendant" in the invalidation set of the class
+   attribute, so ANY class change anywhere (opening a chat: .app-root, .app-main-slot,
+   body) restyled the whole subtree below it, 1,700 elements three times per push.
+   Outside a set nothing makes the parent's fill transparent, so this is a no-op there. */
+:root:root:root:root:root:root .pcolor-name-bare > * {
   -webkit-text-fill-color: currentColor;
 }
 

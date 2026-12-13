@@ -85,10 +85,55 @@ function syncStatusBar(force = false) {
   plugin.setStatusBarStyle?.({ style })?.catch?.(() => {});
 }
 
+/** <html> classes that decide whether a glass palette (and so --g-scheme) applies. */
+const SCHEME_CLASSES = ["glass-ui", "glass-desktop"];
+
+/**
+ * Whether <html> mutations can change the status-bar ink. --g-scheme comes from
+ * data-theme under html.glass-ui / html.glass-desktop only. Every other <html>
+ * class (app-idle on the first touch after a pause, kb-open, edge-swipe-active,
+ * mobile-keyboard-lock ...) used to call getComputedStyle(html) right away, which
+ * forced a style recalc of the whole page (11k elements in an open chat) in the
+ * middle of the touch: ~65 ms per scroll start in the iPhone profile.
+ */
+export function themeMutationMatters(records) {
+  for (const r of records || []) {
+    if (r?.attributeName !== "class") return true;
+    const before = new Set(String(r.oldValue || "").split(/\s+/));
+    const target = r.target;
+    for (const c of SCHEME_CLASSES) {
+      const now = Boolean(target?.classList?.contains?.(c));
+      if (now !== before.has(c)) return true;
+    }
+  }
+  return false;
+}
+
+/** How long a theme / class change waits before the status bar re-reads the scheme (ms). */
+export const STATUS_BAR_SYNC_DELAY_MS = 120;
+let statusSyncTimer = 0;
+
+/**
+ * Re-read the scheme after the page has painted, never inside the change itself:
+ * the observer fires for every class toggle on <html> (screen transitions,
+ * keyboard, idle), and getComputedStyle() there forced a full style recalc in
+ * the middle of that work (160 ms at 4x CPU on every chat open / close).
+ * After the next frame the style is already up to date and the read is cheap.
+ */
+function scheduleStatusBarSync() {
+  if (statusSyncTimer) return;
+  statusSyncTimer = setTimeout(() => {
+    statusSyncTimer = 0;
+    syncStatusBar();
+  }, STATUS_BAR_SYNC_DELAY_MS);
+}
+
 function watchTheme() {
   if (themeObserver || typeof MutationObserver !== "function" || typeof document === "undefined") return;
-  themeObserver = new MutationObserver(() => syncStatusBar());
-  themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class"] });
+  themeObserver = new MutationObserver((records) => {
+    if (themeMutationMatters(records)) scheduleStatusBarSync();
+  });
+  themeObserver.observe(document.documentElement, { attributes: true, attributeOldValue: true, attributeFilter: ["data-theme", "class"] });
 }
 
 function userWantsSolid() {

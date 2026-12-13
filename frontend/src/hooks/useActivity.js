@@ -6,6 +6,7 @@ import { premiumProcessEntries } from '../premium/gaming/extraGames.js';
 import { getToken } from '../lib/storage';
 import { apiBase } from '../lib/nodeRouting';
 import { fetchFriendPresence, createPresenceHydrator } from '../lib/friendPresenceBatch';
+import { createEventBatch, applyActivityEvents } from '../lib/socketBatch';
 import { mergePresenceSnapshot, prunePresence } from '../lib/presenceMerge';
 import {
   closeActivityScan,
@@ -550,22 +551,27 @@ export function useActivity({ socket, me, friends = [] }) {
   useEffect(() => {
     if (!socket) return;
 
+    // One state update per PRESENCE_BATCH_MS window (lib/socketBatch.js): every event
+    // used to re-render AppLayout and the whole app under it.
+    const batch = createEventBatch((items) => {
+      setFriendPresence((prev) => applyActivityEvents(prev, items));
+    });
+
     const onFriendUpdate = (data) => {
       if (!data?.userId) return;
-      setFriendPresence(prev => ({ ...prev, [data.userId]: { ...data, receivedAt: Date.now() } }));
+      batch.push({ type: 'update', data, at: Date.now() });
     };
 
     const onFriendClear = ({ userId } = {}) => {
       if (!userId) return;
       presenceClearedAtRef.current[userId] = Date.now();
-      setFriendPresence(prev => {
-        const next = { ...prev };
-        delete next[userId];
-        return next;
-      });
+      batch.push({ type: 'clear', userId });
     };
 
     const onConnect = () => {
+      // Events queued before the drop land first; the fresh snapshot below
+      // then has the last word.
+      batch.flushNow();
       // Re-fetch friend presence for the viewer side
       hydratePresence();
 
@@ -603,6 +609,7 @@ export function useActivity({ socket, me, friends = [] }) {
       socket.off('activity:friend:update', onFriendUpdate);
       socket.off('activity:friend:clear',  onFriendClear);
       socket.off('connect',                onConnect);
+      batch.flushNow();
     };
   }, [socket, hydratePresence]);
 

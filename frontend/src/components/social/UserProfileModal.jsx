@@ -52,6 +52,7 @@ const MediaLightbox = lazy(() => import("../chat/MessageMediaLightbox"));
 import { MIX, MIMore, MIShare, MICopy, MIPen, MIFlag, MIBan, MIMsg, MIPhone, MICam, MIUserPlus, MICheck, MIChevL, MIBell } from "./ProfileSheetIcons.jsx";
 import { openNotifyOptions } from "../../lib/notifyPrefs";
 import useModalFocus from "../../hooks/useModalFocus";
+import { memoWhileClosed } from "../../lib/memoWhileClosed";
 const ProfileBoostNote = lazy(() => import("../../plus2/PlusBits.jsx").then((m) => ({ default: m.ProfileBoostNote })));
 
 function formatMemberSince(iso, t, locale) {
@@ -1206,7 +1207,7 @@ function UserProfileModal({
   );
 }
 
-export default function ProfileModalHost(props) {
+function ProfileModalHost(props) {
   const latched = useRef(null);
   if (props.userId) latched.current = props;
   const active = props.userId ? props : (latched.current || props);
@@ -1219,3 +1220,7 @@ export default function ProfileModalHost(props) {
     />
   );
 }
+
+// Closed, it skips parent renders (lib/memoWhileClosed): ChatPanel renders it on
+// every typing indicator / presence change while no profile is open.
+export default memoWhileClosed(ProfileModalHost);

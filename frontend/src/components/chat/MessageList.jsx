@@ -92,7 +92,8 @@ import { formatMessageClock, formatMessageDate, intlLocaleTag, parseAppDate } fr
 import useGlassUi from "../../hooks/useGlassUi";
 import GlassConfirm from "../ui/GlassConfirm";
 import { trackMessageDelete } from "../../lib/messageDeleteFeedback";
-import useMaterialize from "../../hooks/useMaterialize";
+import { readVisibleArea, watchVisibleArea } from "../../hooks/useMobileKeyboard";
+import { bottomClearance } from "../../lib/visibleViewport.js";
 import { hapticImpactMedium, hapticLight, hapticSelection, primeHaptics } from "../../lib/haptics";
 import { attachReplySwipe } from "../../lib/messageReplySwipe";
 
@@ -108,7 +109,7 @@ import { applyPending, getPendingSnapshot, subscribePending, toggleReaction } fr
 import { createDoubleTapDetector, hasTextSelection, isIgnoredTapTarget, pointIsOverText } from "../../lib/doubleTap";
 import { useToast } from "../../context/ToastContext";
 import { shouldFlipMenuUp } from "../../lib/menuFlip.js";
-import { cancelSwipeBackIfPending, swipeBackEdgeBand } from "../../hooks/useEdgeSwipeBack";
+import { cancelSwipeBackIfPending, swipeBackEdgeBand, whenNavMotionIdle } from "../../hooks/useEdgeSwipeBack";
 import {
   MESSAGE_MENU_LONG_PRESS_MS,
   attachMenuPress,
@@ -122,7 +123,7 @@ import {
   menuHeight,
   reactBarWidth,
 } from "../../lib/glassMessageMenu";
-import { SPRINGS, framerSpring, REDUCED_MOTION_FADE } from "../../lib/fluid/springs";
+import { SPRINGS, framerSpring, REDUCED_MOTION_FADE, cssSpring } from "../../lib/fluid/springs";
 import { motionBlur } from "../../lib/motionBlur.js";
 
 /** Parts of a message's own toolbar; a press inside them does not close it. */
@@ -540,8 +541,17 @@ function MessageList({
   const tailLimit = quietRef.current.tail && fullFor !== conversationId && !isSearching ? quietRef.current.tail : 0;
   useEffect(() => {
     if (!tailLimit) return undefined;
-    const id = setTimeout(() => startTransition(() => setFullFor(conversationId)), OPEN_TAIL_MS);
-    return () => clearTimeout(id);
+    // The older rows mount once the push that brought the chat in has landed:
+    // their commit (DOM, style, layout of ~50 rows) is a long task that froze
+    // the slide when it fired in the middle of it.
+    let cancelIdle = null;
+    const id = setTimeout(() => {
+      cancelIdle = whenNavMotionIdle(() => startTransition(() => setFullFor(conversationId)));
+    }, OPEN_TAIL_MS);
+    return () => {
+      clearTimeout(id);
+      cancelIdle?.();
+    };
   }, [tailLimit, conversationId]);
 
   // Pinned-to-bottom controller (lib/stickToBottom.js): follows the scroller's
@@ -3014,6 +3024,22 @@ function ownMessage(m, myId) {
   return Boolean(m) && (m.from?.id === myId || m.sender_id === myId || m.userId === myId || String(m.id || "").startsWith("temp-"));
 }
 
+// Long-press lift as CSS easings (compositor transitions, lib/fluid/springs.js).
+const CSS_LINEAR_OK = (() => {
+  try {
+    return typeof CSS !== "undefined" && CSS.supports("transition-timing-function", "linear(0, 1)");
+  } catch {
+    return false;
+  }
+})();
+function cssEase(preset) {
+  const s = cssSpring(preset);
+  return { duration: s.duration, easing: CSS_LINEAR_OK ? s.easing : s.fallback };
+}
+const LIFT_SPRING = cssEase(SPRINGS.default);
+const POP_SPRING = cssEase(SPRINGS.materialize);
+const REDUCED_POP = { duration: 200, easing: "ease-out" };
+
 function prefersReducedMotionNow() {
   try {
     return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -3045,10 +3071,14 @@ function GlassMessageMenu({
     const i = chip ? Number(chip.getAttribute("data-i")) : -1;
     return Number.isFinite(i) ? i : -1;
   };
-  const bar = useMaterialize(!closing);
-  const menu = useMaterialize(!closing);
   const act = (fn) => pressToActivate(fn);
   const [lift, setLift] = useState(null);
+  // Where the real bubble is now relative to where it was pressed (dx, dy) and
+  // the visible area above the keyboard. Re-measured when the keyboard or the
+  // viewport changes under the menu, so the copy, bar and menu follow.
+  const [geo, setGeo] = useState(null);
+  // Second frame after mount: the start styles are on screen, transitions run.
+  const [shown, setShown] = useState(false);
   const slotRef = useRef(null);
   const reduced = useMemo(() => prefersReducedMotionNow(), []);
 
@@ -3068,6 +3098,7 @@ function GlassMessageMenu({
       // Start the copy at the press shrink the finger left on the original.
       pressScale: w > 0 ? Math.min(1, Math.max(0.9, r.width / w)) : 1,
     });
+    setGeo({ dx: 0, dy: 0, area: readVisibleArea() });
   }, [bubbleRef]);
 
   useLayoutEffect(() => {
@@ -3079,6 +3110,66 @@ function GlassMessageMenu({
       if (root.parentNode === slot) slot.removeChild(root);
     };
   }, [lift]);
+
+  useEffect(() => {
+    if (!lift) return undefined;
+    let a = 0;
+    let b = 0;
+    a = requestAnimationFrame(() => {
+      b = requestAnimationFrame(() => setShown(true));
+    });
+    return () => {
+      cancelAnimationFrame(a);
+      cancelAnimationFrame(b);
+    };
+  }, [lift]);
+
+  // Keyboard / viewport changed under the menu (a field lost focus, Reply
+  // brought the keys up, a rotation): follow the real bubble and re-place the
+  // bar and menu in what is visible now. The list re-pins to its bottom a
+  // frame or two later, so measure again shortly after.
+  useEffect(() => {
+    if (!lift) return undefined;
+    const timers = new Set();
+    const measure = () => {
+      const el = bubbleRef.current;
+      const area = readVisibleArea();
+      let dx = 0;
+      let dy = 0;
+      if (el?.isConnected) {
+        const r = el.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) {
+          dx = r.left + r.width / 2 - (lift.rect.left + lift.rect.width / 2);
+          dy = r.top + r.height / 2 - (lift.rect.top + lift.rect.height / 2);
+        }
+      }
+      setGeo((prev) => {
+        if (
+          prev &&
+          Math.abs(prev.dx - dx) < 0.5 &&
+          Math.abs(prev.dy - dy) < 0.5 &&
+          prev.area.top === area.top &&
+          prev.area.bottom === area.bottom
+        ) return prev;
+        return { dx, dy, area };
+      });
+    };
+    const onChange = () => {
+      measure();
+      for (const ms of [120, 320]) {
+        const id = setTimeout(() => {
+          timers.delete(id);
+          measure();
+        }, ms);
+        timers.add(id);
+      }
+    };
+    const stop = watchVisibleArea(onChange);
+    return () => {
+      stop();
+      timers.forEach(clearTimeout);
+    };
+  }, [lift, bubbleRef]);
 
   const closeRef = useRef({ started: false, done: false, timer: null });
   const finishClose = useCallback(() => {
@@ -3093,72 +3184,110 @@ function GlassMessageMenu({
     if (c.started) return;
     c.started = true;
     setClosing(true);
-    // Fly-back normally ends in onAnimationComplete; the timer is the floor.
-    c.timer = setTimeout(finishClose, reduced ? 200 : 650);
+    // Fly-back normally ends on the copy's transitionend; the timer is the floor.
+    c.timer = setTimeout(finishClose, reduced ? 220 : LIFT_SPRING.duration + 80);
   }, [finishClose, reduced]);
   useEffect(() => () => clearTimeout(closeRef.current.timer), []);
+  // Swipe / drag on the scrim closes too (a scroll gesture on the dimmed chat).
+  const scrimPress = useRef(false);
 
-  if (!lift || typeof document === "undefined") return null;
-  const menuRows = 1 + (onCopy ? 1 : 0) + (onForward ? 1 : 0) + (canPin ? 1 : 0) + (canEdit ? 1 : 0) + (canDelete ? 1 : 0) + (canReport ? 1 : 0);
-  // Visible area: with the keyboard up the visual viewport is shorter than
-  // the layout viewport, so clamp the bar and menu to what the user sees.
-  const vv = window.visualViewport;
+  if (!lift || !geo || typeof document === "undefined") return null;
+  const menuRows = 1 + (translate ? 1 : 0) + (onCopy ? 1 : 0) + (onForward ? 1 : 0) + (canPin ? 1 : 0) + (canEdit ? 1 : 0) + (canDelete ? 1 : 0) + (canReport ? 1 : 0);
+  // Visible area: above the keyboard (Swift's overlap in the app, the visual
+  // viewport in a browser; lib/visibleViewport.js), never the full window.
+  const { area, dx, dy } = geo;
+  const rect = { left: lift.rect.left + dx, top: lift.rect.top + dy, width: lift.rect.width, height: lift.rect.height };
   const layout = liftLayout({
-    rect: lift.rect,
+    rect,
     vw: window.innerWidth,
-    vh: vv?.height || window.innerHeight,
-    viewTop: vv?.offsetTop || 0,
+    vh: area.height,
+    viewTop: area.top,
+    safeBottom: bottomClearance(area),
     isOwn,
     barW: reactBarWidth(quick.length),
     menuH: menuHeight({ rows: menuRows, separators: canDelete || canReport ? 1 : 0 }),
   });
-  const liftSpring = framerSpring(SPRINGS.default);
-  // Lift in place (2.13.1): scale only, never a translate, so the copy stays
-  // exactly over the hidden original. Reduced motion: no scale at all.
-  const back = { scale: 1, opacity: 1 };
-  const lifted = { scale: reduced ? 1 : layout.liftScale, opacity: 1 };
+  // Lift in place (2.13.1): scale only, plus the follow offset, so the copy
+  // stays exactly over the hidden original. Reduced motion: no scale at all.
+  // Transform / opacity CSS transitions only: they run on the compositor.
+  const open = shown && !closing;
+  const liftScale = reduced ? 1 : open ? layout.liftScale : shown ? 1 : lift.pressScale;
+  // No room around the bubble where it is (keyboard up): the copy slides by
+  // layout.dy while it lifts and comes back to the real bubble on close.
+  const shift = open ? layout.dy : 0;
+  const pop = reduced ? REDUCED_POP : POP_SPRING;
+  const stopFocusSteal = (e) => {
+    // Tapping the scrim, a row or an emoji must not blur the composer: the
+    // keyboard stays where it was (iOS dropped it, the list jumped, then the
+    // copy flew back to a spot the bubble had left).
+    e.preventDefault();
+  };
+  const surface = (fromX, fromY) => ({
+    opacity: open ? 1 : 0,
+    transform: reduced || open ? "none" : `scale(${closing ? 0.96 : 0.9})`,
+    transformOrigin: `${fromX} ${fromY}`,
+    transition: `opacity ${closing ? 160 : pop.duration}ms ${closing ? "ease-out" : pop.easing}, transform ${closing ? 160 : pop.duration}ms ${closing ? "ease-out" : pop.easing}`,
+  });
   return createPortal(
     <>
-      <motion.button
+      <button
         type="button"
         className="g-scrim g-msg-scrim"
         aria-label={t("Close")}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: closing ? 0 : 1 }}
-        transition={reduced ? REDUCED_MOTION_FADE : framerSpring(SPRINGS.materialize)}
-        {...act(beginClose)}
+        style={{ opacity: open ? 1 : 0, transition: `opacity ${reduced ? 200 : closing ? 220 : 260}ms ease-out`, touchAction: "none" }}
+        onMouseDown={stopFocusSteal}
+        onPointerDown={(e) => {
+          if (e.button != null && e.button !== 0) return;
+          scrimPress.current = true;
+        }}
+        // A tap or a swipe on the dimmed chat closes (pointerup / a pan that
+        // took the pointer). The press that opened the menu never reaches it.
+        onPointerUp={() => {
+          if (!scrimPress.current) return;
+          scrimPress.current = false;
+          beginClose();
+        }}
+        onPointerCancel={() => {
+          if (!scrimPress.current) return;
+          scrimPress.current = false;
+          beginClose();
+        }}
+        onClick={(e) => {
+          // Keyboard / VoiceOver activation has no pointer; a pointer click
+          // already closed on pointerup.
+          if (e.detail === 0) beginClose();
+          else {
+            e.preventDefault();
+            e.stopPropagation();
+          }
+        }}
       />
-      <div className="g-msg-pop">
-        <motion.div
+      <div className="g-msg-pop" onMouseDown={stopFocusSteal}>
+        <div
           className="g-lift"
           style={{
-            top: layout.liftTop,
-            left: layout.liftLeft,
+            top: lift.rect.top,
+            left: lift.rect.left,
             width: lift.rect.width,
             height: lift.rect.height,
             transformOrigin: layout.origin,
+            transform: `translate3d(${Math.round(dx * 10) / 10}px, ${Math.round((dy + shift) * 10) / 10}px, 0) scale(${liftScale})`,
+            transition: reduced ? "none" : `transform ${LIFT_SPRING.duration}ms ${LIFT_SPRING.easing}`,
           }}
           data-placement={layout.placement}
-          initial={reduced ? { scale: 1, opacity: 1 } : { scale: lift.pressScale, opacity: 1 }}
-          animate={closing ? back : lifted}
-          transition={reduced ? REDUCED_MOTION_FADE : { scale: liftSpring, opacity: { duration: 0.12 } }}
-          onAnimationComplete={() => {
-            if (closing && !reduced) finishClose();
+          onTransitionEnd={(e) => {
+            if (closing && e.target === e.currentTarget && e.propertyName === "transform") finishClose();
           }}
         >
-          <motion.div
+          <div
             className="g-lift-shadow"
-            style={{ borderRadius: lift.built.radius }}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: closing ? 0 : 1 }}
-            transition={reduced ? REDUCED_MOTION_FADE : framerSpring(SPRINGS.materialize)}
+            style={{ borderRadius: lift.built.radius, opacity: open ? 1 : 0, transition: `opacity ${reduced ? 200 : pop.duration}ms ease-out` }}
             aria-hidden="true"
           />
           <div ref={slotRef} className="g-lift-slot" />
-        </motion.div>
+        </div>
         <div
-          ref={bar.ref}
-          className="g-react-bar g-glass g-heavy g-materialize"
+          className="g-react-bar g-glass g-heavy g-lift-surface"
           role="toolbar"
           onPointerDown={(ev) => {
             const i = chipIndexAt(ev.clientX, ev.clientY);
@@ -3193,7 +3322,7 @@ function GlassMessageMenu({
             top: layout.barTop,
             left: layout.barLeft,
             maxWidth: layout.barW,
-            ["--g-mat-origin"]: `${isOwn ? "100%" : "0%"} ${layout.barFromBelow ? "100%" : "0%"}`,
+            ...surface(isOwn ? "100%" : "0%", layout.barFromBelow ? "100%" : "0%"),
           }}
         >
           {quick.map((e, i) => (
@@ -3220,10 +3349,9 @@ function GlassMessageMenu({
           style={{ top: layout.menuTop, left: layout.menuLeft, width: layout.menuW }}
         >
           <div
-            ref={menu.ref}
-            className="g-menu g-glass g-heavy g-materialize"
+            className="g-menu g-glass g-heavy g-lift-surface"
             role="menu"
-            style={{ ["--g-mat-origin"]: `${isOwn ? "100%" : "0%"} ${layout.menuFromAbove ? "0%" : "100%"}` }}
+            style={surface(isOwn ? "100%" : "0%", layout.menuFromAbove ? "0%" : "100%")}
           >
             <button type="button" className="g-mi" {...act(onReply)}><Reply size={19} />{t("Reply")}</button>
             {translate && (

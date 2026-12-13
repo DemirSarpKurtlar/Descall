@@ -36,12 +36,15 @@ assert.match(rule(".electron-update-toast.is-installing .eut-ic svg"), /animatio
 // The pause stylesheet does reach the card (it pauses `*` under each class), so the stylesheet
 // alone freezes the entrance: the release is what shows it.
 const pauseCss = read("../styles/app-backgrounded.css");
-for (const c of ["app-idle", "app-backgrounded", "app-hidden"]) assert.match(pauseCss, new RegExp(`html\\.${c} \\*,`), `${c} pauses every element`);
+for (const c of ["app-backgrounded", "app-hidden"]) assert.match(pauseCss, new RegExp(`html\\.${c} \\*,`), `${c} pauses every element`);
+// app-idle pauses only the marked loops (installIdleLoopPause), so a one-shot entrance is not
+// even paused there; the release below still covers a build that would.
+assert.match(pauseCss, /\[data-idle-pause~="self"\],/);
 
 // --- the module, on a fake window ------------------------------------------------------------
 const src = read("./appVisibility.js");
 const body = src.replace(/^import .*$/gm, "").replace(/export /g, "");
-const load = (win) => new Function("window", `const getVoiceBusy = () => false; const subscribeVoiceBusy = () => () => {};\n${body}; return { installAppVisibility, installIdlePause, installPageHiddenPause, installEntranceRelease };`)(win);
+const load = (win) => new Function("window", `const getVoiceBusy = () => false; const subscribeVoiceBusy = () => () => {};\n${body}; return { installAppVisibility, installIdlePause, installPageHiddenPause, installEntranceRelease, installIdleLoopPause };`)(win);
 
 // main.jsx's boot callback, as written (the .then of the appVisibility import).
 const main = read("../main.jsx");

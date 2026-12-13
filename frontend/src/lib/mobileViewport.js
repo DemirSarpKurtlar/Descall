@@ -20,6 +20,25 @@ function isTextEditing(active) {
   return Boolean(active.isContentEditable);
 }
 
+/** Input types that bring up the text keyboard (iOS shows a picker or nothing for the rest). */
+const TEXT_ENTRY_TYPES = new Set(["", "text", "search", "email", "url", "tel", "password", "number"]);
+
+/**
+ * A field that types text with the keyboard: textarea, contenteditable, or an input of a
+ * text-entry type. Checkboxes, radios, ranges, files, buttons, colour / date pickers and
+ * SELECT are not (they used to switch the iPhone bridge to "resize" mode on a tap).
+ */
+function isTextEntry(el) {
+  if (!el || el.nodeType !== 1) return false;
+  const tag = String(el.tagName || "").toUpperCase();
+  if (tag === "TEXTAREA") return !el.readOnly && !el.disabled;
+  if (tag === "INPUT") {
+    const type = String(el.getAttribute?.("type") || el.type || "").toLowerCase();
+    return TEXT_ENTRY_TYPES.has(type) && !el.readOnly && !el.disabled;
+  }
+  return Boolean(el.isContentEditable);
+}
+
 /**
  * Where the mobile shell should sit, and whether the tab bar may hide.
  *
@@ -43,6 +62,7 @@ export function mobileViewportBox({
   fullHeight = 0,
   nativeFullHeight = 0,
   staleFloor = null,
+  nativeDetached = false,
 } = {}) {
   const layoutH = Math.max(0, Math.round(Number(innerHeight) || 0));
   // Bottom edge of the box fixed elements are laid out in (measured). iOS can
@@ -117,6 +137,18 @@ export function mobileViewportBox({
         stale = true;
       }
     }
+    // iPhone app: the same leftover with the web view height known. The bridge
+    // lays the page out again (layoutLeftShort -> {relayout: true}); until that
+    // landed the fixed box still ends above the web view's bottom and the
+    // capsule / tab bar sat the keyboard height up over a dark band (harness
+    // "stuck" mode: 336 px). Bottom chrome moves down to the web view bottom.
+    // Only where the bridge took the keyboard over from WebKit (`nativeDetached`, iPhone):
+    // on iPad WebKit still shrinks and gives back the layout itself, and right after
+    // willHide (inset 0) the layout is short for a moment by design.
+    if (nativeDetached && nativeFull > 0 && native === 0 && fixedMeasured > 0 && nativeFull - fixedMeasured > 2) {
+      drop = fixedMeasured - nativeFull;
+      stale = true;
+    }
     return { open: false, hideBar: false, top: 0, left: 0, height, kb: 0, gap: 0, lift, drop, stale };
   }
 
@@ -138,4 +170,94 @@ export function mobileViewportBox({
   };
 }
 
-export { isTextEditing, KB_REAL, LIFT_MAX };
+/**
+ * iPhone app (DescallBridgeViewController + DescallKeyboardLogic.swift): WebKit
+ * no longer handles the keyboard there, the bridge does, in one of two modes
+ * the page asks for before the keys come up.
+ *  - "overlay": the web view keeps its full frame, the glass chat composer
+ *    (fixed capsule) slides up by the reported overlap on UIKit's timing.
+ *  - "resize": the web view's frame ends at the keyboard top; every sheet and
+ *    form fits without knowing about the keyboard.
+ * `inFixedComposer` = the field sits in a position:fixed .composer-container.
+ * null = this touch / focus says nothing (not a text field): keep the mode.
+ */
+function keyboardModeFor({ isTextField = false, inFixedComposer = false } = {}) {
+  if (inFixedComposer) return "overlay";
+  if (isTextField) return "resize";
+  return null;
+}
+
+/**
+ * Closed keyboard, but the fixed box (layout viewport) still ends above the web
+ * view's bottom: a WebKit build kept a keyboard-short layout. Content past it
+ * is not painted (the dark block of the owner's screenshots), no CSS can fill
+ * it; the bridge lays the page out again (`{relayout: true}`).
+ */
+function layoutLeftShort({ native = false, open = false, fixedBottom = 0, viewHeight = 0 } = {}) {
+  if (!native || open) return false;
+  const fixed = Math.round(Number(fixedBottom) || 0);
+  const view = Math.round(Number(viewHeight) || 0);
+  return fixed > 0 && view > 0 && fixed < view - 2;
+}
+
+/**
+ * iPhone app: the composer / attach sheet slide on `bottom` (kb-native) so they
+ * ride with UIKit's keys. That slide is only right when the keyboard moved.
+ * When --kb-gap changes because the layout under the fixed box moved (a WebKit
+ * build that still shrinks the layout viewport after the native report, or
+ * gives it back), the capsule must land in the same frame: animating that
+ * change ran the capsule up from where the double lift put it (the keyboard
+ * taken off twice for one frame, then eased back: 223-332 px overshoot in the
+ * ios26 harness mode). true = switch the transition off for this change.
+ */
+function snapGapChange({ native = false, prevInset = 0, inset = 0, prevGap = 0, gap = 0 } = {}) {
+  if (!native) return false;
+  const a = Math.round(Number(prevGap) || 0);
+  const b = Math.round(Number(gap) || 0);
+  if (Math.abs(a - b) < 1) return false;
+  return Math.round(Number(prevInset) || 0) === Math.round(Number(inset) || 0);
+}
+
+/** How long after a native report the page keeps re-measuring every frame
+ *  (the frame / layout settles during and right after UIKit's slide). */
+function nativeSettleMs(animMs) {
+  const ms = Math.round(Number(animMs) || 0);
+  return Math.min(900, Math.max(250, ms) + 300);
+}
+
+/**
+ * iPhone app, "resize" mode: the bridge took WebKit's keyboard handling away, and with it
+ * WebKit's scroll-the-focused-field-into-view. The web view's frame now ends on the keys,
+ * so a field low on a long form (Settings, server settings, a tall sheet) sat under the new
+ * bottom edge. How far its scroll container has to scroll (positive = down) so the field is
+ * inside [areaTop + margin, areaBottom - margin]; 0 when it already is. A field taller than
+ * the area keeps its top in view.
+ */
+function revealScrollDelta({ fieldTop = 0, fieldBottom = 0, areaTop = 0, areaBottom = 0, margin = 12 } = {}) {
+  const ft = Number(fieldTop) || 0;
+  const fb = Number(fieldBottom) || 0;
+  const top = (Number(areaTop) || 0) + margin;
+  const bottom = (Number(areaBottom) || 0) - margin;
+  if (bottom <= top || fb <= ft) return 0;
+  if (ft < top) return Math.round(ft - top);
+  if (fb > bottom) return Math.round(Math.min(fb - bottom, ft - top));
+  return 0;
+}
+
+/**
+ * The web view height Swift last reported, only while the page still has the width it had
+ * then. Rotating with the keys down sends no keyboard report, so the portrait height (932)
+ * outlived the turn to landscape (430 tall) and the closed-keyboard drop pushed the tab bar /
+ * capsule 502 px below the screen. A report taken at another width is unknown (0) until the
+ * bridge sends the new one (viewDidLayoutSubviews).
+ */
+function nativeHeightForWidth({ viewHeight = 0, reportedWidth = 0, width = 0 } = {}) {
+  const h = Math.max(0, Math.round(Number(viewHeight) || 0));
+  const rw = Math.round(Number(reportedWidth) || 0);
+  const w = Math.round(Number(width) || 0);
+  if (!h) return 0;
+  if (rw > 0 && w > 0 && Math.abs(rw - w) > 1) return 0;
+  return h;
+}
+
+export { isTextEditing, isTextEntry, nativeHeightForWidth, KB_REAL, LIFT_MAX, keyboardModeFor, layoutLeftShort, nativeSettleMs, revealScrollDelta, snapGapChange };

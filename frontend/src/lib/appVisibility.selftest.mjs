@@ -174,8 +174,12 @@ assert.match(read("../main.jsx"), /m\.installPageHiddenPause\(\)/);
 assert.match(read("../styles/app-backgrounded.css"), /html\.app-hidden \*,[\s\S]*?animation-play-state: paused !important;/);
 const pauseCss = read("../styles/app-backgrounded.css");
 assert.match(pauseCss, /html\.app-blurred :is\(\.vt2-skin, \.vt2-skin \*\)[\s\S]*?animation-play-state: paused !important;/, "voice tile skins pause when the window is blurred");
-assert.match(pauseCss, /html\.app-idle \*,[\s\S]*?animation-play-state: paused !important;/);
-assert.match(pauseCss, /html\.app-idle :is\(\.spin,[\s\S]*?animation-play-state: running !important;/, "spinners keep running");
+// app-idle pauses the marked loops only (installIdleLoopPause); a `html.app-idle *` rule
+// restyled the whole page every time idle began and on the first touch after it.
+assert.doesNotMatch(pauseCss.replace(/\/\*[\s\S]*?\*\//g, ""), /html\.app-idle/, "no page-wide app-idle rule");
+assert.match(pauseCss, /\[data-idle-pause~="self"\],\s*\[data-idle-pause~="before"\]::before,\s*\[data-idle-pause~="after"\]::after \{\s*animation-play-state: paused !important;/);
+assert.match(pauseCss, /\[data-idle-pause~="self"\]:is\(\.spin,[\s\S]*?animation-play-state: running !important;/, "spinners keep running");
+assert.match(read("../main.jsx"), /m\.installIdleLoopPause\(\)/);
 assert.match(read("../main.jsx"), /m\.installIdlePause\(\)/);
 // The global pause must never freeze a modal's one-shot entrance at its first frame: the
 // scrim fade (`backwards`, from opacity 0) held the picker / crop dialog invisible but
@@ -184,8 +188,8 @@ assert.match(read("../main.jsx"), /m\.installIdlePause\(\)/);
   const overlay = read("../styles/overlay.css");
   const block = overlay.slice(overlay.indexOf("/* OVERLAY-BACKDROPS:END */"), overlay.indexOf("@media (prefers-reduced-motion: reduce)"));
   assert.match(block, /animation: dc-overlay-fade 180ms ease-out backwards;[\s\S]*?animation-play-state: running !important;/, "every scrim's fade runs even under app-idle / app-hidden / app-backgrounded");
-  assert.match(pauseCss, /html:is\(\.app-backgrounded, \.app-hidden, \.app-idle\) :is\(\[role="dialog"\], \[role="alertdialog"\], \[role="menu"\]\) \{\s*animation-play-state: running !important;/, "dialogs and menus finish their entrance");
-  // The exemption has to outrank the pause rule: (0,5,0)+ and (0,2,1)+ beat html.app-idle * (0,1,1).
+  assert.match(pauseCss, /html:is\(\.app-backgrounded, \.app-hidden\) :is\(\[role="dialog"\], \[role="alertdialog"\], \[role="menu"\]\) \{\s*animation-play-state: running !important;/, "dialogs and menus finish their entrance");
+  // The exemption has to outrank the pause rules: (0,5,0)+ and (0,2,1)+ beat html.app-hidden * (0,1,1) and [data-idle-pause~=self] (0,1,0).
   assert.match(overlay, /:root:root:root:root :is\(\s*\.modal-backdrop/, "scrim rule keeps its :root x4 weight");
 }
 assert.match(read("../styles/theme-scenes.css"), /animation: theme-scene-drift 32s ease-in-out 1 both;/);
@@ -237,3 +241,47 @@ assert.match(read("../styles/visual-polish-pack.css"), /animation: unread-badge-
   assert.match(flush, /const groupId = pendingGroupReadRef\.current;[\s\S]*?if \(groupId && activeGroupRef\.current\?\.id === groupId\)/, "and cleared once seen, if still open");
 }
 console.log("appVisibility.selftest ok");
+
+// app-idle pauses only the elements that loop (installIdleLoopPause + data-idle-pause in
+// app-backgrounded.css): `html.app-idle *` restyled the whole page when idle began and on the
+// first touch after it (~45 ms at 4x CPU on the iPhone chat, inside the first scroll).
+{
+  const m = new Function(`const getVoiceBusy = () => false; const subscribeVoiceBusy = () => () => {};\n${body}; return { installIdleLoopPause, isLoopAnimation, loopPart, IDLE_PAUSE_ATTR };`)();
+  assert.equal(m.IDLE_PAUSE_ATTR, "data-idle-pause");
+  const el = (name) => { const a = new Map(); return { name, getAttribute: (k) => (a.has(k) ? a.get(k) : null), setAttribute: (k, v) => a.set(k, String(v)), removeAttribute: (k) => a.delete(k), attrs: a, getAnimations: () => [] }; };
+  const css = (target, iterations, pseudoElement = null, name = "loop") => ({ animationName: name, effect: { target, pseudoElement, getComputedTiming: () => ({ iterations }) } });
+  const glow = el("glow"); const ring = el("ring"); const toast = el("toast");
+  let anims = [css(glow, Infinity), css(glow, Infinity, "::after"), css(ring, Infinity, "::before"), css(toast, 1), { effect: { target: toast, getComputedTiming: () => ({ iterations: Infinity }) } }];
+  assert.equal(m.isLoopAnimation(anims[0]), true);
+  assert.equal(m.isLoopAnimation(anims[3]), false, "one-shots are not paused under app-idle");
+  assert.equal(m.isLoopAnimation(anims[4]), false, "script (framer / WAAPI) animations are not CSS: untouched");
+  assert.equal(m.loopPart(anims[1]), "after");
+  assert.equal(m.loopPart(css(glow, Infinity, "::marker")), null);
+  const cls = new Set();
+  const root = { classList: { contains: (c) => cls.has(c) } };
+  let mo = null;
+  const docL = {};
+  const doc = { documentElement: root, getAnimations: () => anims, addEventListener: (ev, fn) => { (docL[ev] ||= []).push(fn); }, removeEventListener: (ev, fn) => { docL[ev] = (docL[ev] || []).filter((f) => f !== fn); } };
+  const win = { document: doc, MutationObserver: class { constructor(cb) { this.cb = cb; mo = this; } observe(t, o) { assert.equal(t, root); assert.deepEqual(o.attributeFilter, ["class"]); } disconnect() { mo = null; } } };
+  const off = m.installIdleLoopPause(win);
+  assert.equal(glow.attrs.size, 0, "nothing marked while active");
+  cls.add("app-idle"); mo.cb();
+  assert.equal(glow.getAttribute("data-idle-pause"), "self after");
+  assert.equal(ring.getAttribute("data-idle-pause"), "before");
+  assert.equal(toast.getAttribute("data-idle-pause"), null);
+  // A loop that starts while idle (mounted, or out of its delay) is marked on animationstart.
+  const late = el("late");
+  late.getAnimations = () => [css(late, Infinity, null, "spinz"), css(late, Infinity, null, "other")];
+  docL.animationstart.forEach((f) => f({ target: late, animationName: "spinz", pseudoElement: "" }));
+  assert.equal(late.getAttribute("data-idle-pause"), "self");
+  // First touch: the class goes, the marks go with it (only these elements restyle).
+  cls.delete("app-idle"); mo.cb();
+  for (const e of [glow, ring, late]) assert.equal(e.getAttribute("data-idle-pause"), null);
+  docL.animationstart.forEach((f) => f({ target: late, animationName: "spinz", pseudoElement: "" }));
+  assert.equal(late.getAttribute("data-idle-pause"), null, "not idle: nothing marked");
+  off();
+  assert.equal(mo, null);
+  assert.equal((docL.animationstart || []).length + (docL.animationiteration || []).length, 0);
+  assert.equal(typeof m.installIdleLoopPause({}), "function", "no DOM: no-op");
+}
+console.log("appVisibility idle loop pause ok");

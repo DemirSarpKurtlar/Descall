@@ -219,7 +219,7 @@ export default function MessageContent({ text, highlight = "", trailing = null, 
         if (block.type === "codeblock") {
           return (
             <pre key={`code-${idx}`} className="msg-code-block">
-              <code>{displayText(block.value)}</code>
+              <code className="msg-code-text">{displayText(block.value)}</code>
             </pre>
           );
         }

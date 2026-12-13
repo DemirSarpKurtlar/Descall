@@ -1,5 +1,5 @@
 /**
- * Premium theme scenes on Android: play, then settle.
+ * Premium theme scenes in the iPhone and Android apps: play, then settle.
  *
  * Round 1 froze the drift / specks / sheen layers and the chromeveil / iriscape
  * glass rim on Android (each frame of a 12-72 s loop re-blurs every glass bar
@@ -7,8 +7,10 @@
  * the app opens, after the theme changes (data-theme) and after the app comes
  * back to the foreground; while it is off, styles/android-motion.css and
  * styles/glass/android-fx.css hold the scene animations paused (they stop
- * where they are, no jump back to frame 0). Only android-scoped CSS reads the
- * class, so iOS / web / desktop are unaffected. Reduced motion: never live.
+ * where they are, no jump back to frame 0). Since Dec 2026 the iPhone app too
+ * (styles/glass/theme-scenes.css, html.native-app): an endless drift under the
+ * blurred bars re-blurred all of them every frame. Only native-app scoped CSS
+ * reads the class, so web / desktop are unaffected. Reduced motion: never live.
  */
 export const SCENE_LIVE_CLASS = "g-scene-live";
 export const INTRO_MS = 7000;

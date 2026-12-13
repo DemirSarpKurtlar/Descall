@@ -134,31 +134,35 @@ html.glass-ui .g-tint-green {
 }
 
 /* ── Press feedback (usePressFeedback / usePressFeedbackScope) ──
-   Scale is driven by a spring in JS; the material brightens on the same frame. */
-html.glass-ui [data-pressed] {
-  filter: brightness(1.12);
+   Scale is driven by a spring in JS; the material brightens on the same frame.
+   Never a `filter` here: a filter on a pressed element is a new render surface
+   per press, and on a glass surface (or a button holding a .g-press-plate) it
+   also becomes the backdrop root, so the blur under it drops out for the
+   length of the press and the backdrop pass runs again. Surfaces brighten
+   with a white wash on a layer they already paint (the refraction ::after,
+   which also covers a toolbar button's .g-press-plate; the chip background;
+   an inset shadow on a tinted capsule); plain text / icon controls only
+   scale (brightness(1.12) on near-white ink changed nothing visible). */
+html.glass-ui .g-glass[data-pressed]::after,
+html.glass-ui .g-static[data-pressed]::after,
+html.glass-ui .g-lens[data-pressed]::after {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+html.glass-ui .g-chip[data-pressed] {
+  background: linear-gradient(rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.07)), var(--g-chip-bg);
 }
 
 html.glass-ui .g-tint-brand[data-pressed] {
-  filter: brightness(1.08) saturate(1.05);
+  box-shadow: inset 0 0 0 100vmax rgba(255, 255, 255, 0.06), 0 8px 22px rgba(var(--g-brand-rgb), 0.45);
 }
 
-/* ── Materialize (useMaterialize): blur + scale + opacity from one spring ── */
+/* ── Materialize (useMaterialize): scale + opacity from one spring, as a Web
+   Animation on the compositor. The blur radius is constant (the full
+   material from the first frame): animating backdrop-filter re-rasterizes
+   the blur every frame. ── */
 html.glass-ui .g-materialize {
-  --g-mat: 1;
-  opacity: var(--g-mat);
-  transform: scale(calc(0.96 + 0.04 * var(--g-mat)));
   transform-origin: var(--g-mat-origin, 50% 0%);
-}
-
-html.glass-ui .g-materialize.g-glass.g-heavy {
-  -webkit-backdrop-filter: blur(calc(var(--g-blur-heavy) * var(--g-mat))) saturate(var(--g-saturate-heavy));
-  backdrop-filter: blur(calc(var(--g-blur-heavy) * var(--g-mat))) saturate(var(--g-saturate-heavy));
-}
-
-html.glass-ui .g-materialize[data-reduced-motion] {
-  transform: none;
-  transition: opacity 200ms ease;
 }
 
 /* ============================================

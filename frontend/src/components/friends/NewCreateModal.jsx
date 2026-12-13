@@ -20,6 +20,7 @@ import { foldTr } from "../../lib/slashCommands";
 import { initials } from "../../lib/initials.js";
 import { framerSpring, SPRINGS } from "../../lib/fluid/springs";
 import "../../styles/new-create.css";
+import { memoWhileClosed } from "../../lib/memoWhileClosed";
 
 /** Server cap (backend/routes/groups.js MAX_GROUP_SIZE): the creator counts too. */
 export const GROUP_MAX = 15;
@@ -48,7 +49,7 @@ function initialsOf(name) {
  * name, member chips, search, check list, "N kişi seçildi" footer).
  * All state and the network handlers stay in ServerSidebar; this only renders.
  */
-export default function NewCreateModal({
+function NewCreateModal({
   open,
   onClose,
   glassShell = false,
@@ -466,3 +467,7 @@ export default function NewCreateModal({
     document.body,
   );
 }
+
+// Closed, it skips parent renders (lib/memoWhileClosed): it used to rebuild its
+// list on every App render (received message, presence, typing) while invisible.
+export default memoWhileClosed(NewCreateModal);
