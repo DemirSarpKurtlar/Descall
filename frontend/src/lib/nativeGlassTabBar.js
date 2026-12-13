@@ -77,6 +77,26 @@ export function nativeBarInUse({ wanted = false, active = false, engaged = false
   return Boolean(wanted && (active || engaged));
 }
 
+/**
+ * UIKit selects the tapped item itself, in the touch's frame. The web only
+ * catches up after the `select` event, a React render and the commit; until
+ * then `activeId` is still the OLD tab. Sending it then (a badge or theme
+ * change in between, or a second quick tap while the first one renders)
+ * flipped the bar back to the old tab for a moment and then forward again.
+ * While a native tap is newer than the web state, `selected` is left out
+ * (badges / style still go); after NATIVE_TAP_HOLD_MS the web state wins
+ * again (a tab the web refused).
+ */
+export const NATIVE_TAP_HOLD_MS = 1000;
+
+export function nativeSelectionUpdate(activeId, tap, now) {
+  const selected = activeId ?? null;
+  if (tap && tap.id && tap.id !== selected && now - tap.at >= 0 && now - tap.at < NATIVE_TAP_HOLD_MS) {
+    return { send: false, retryInMs: Math.max(1, NATIVE_TAP_HOLD_MS - (now - tap.at)) };
+  }
+  return { send: true, selected };
+}
+
 /** "dark" | "light" for the native bar from the glass theme's --g-scheme. */
 export function barStyleFor(scheme) {
   return String(scheme || "").trim() === "light" ? "light" : "dark";
@@ -203,6 +223,9 @@ export function useNativeGlassTabBar({ enabled, items, activeId, badges, onSelec
   onSelectRef.current = onSelect;
   const latest = useRef({ items, activeId, badges });
   latest.current = { items, activeId, badges };
+  // Last tap on the native bar ({ id, at }), see nativeSelectionUpdate.
+  const tapRef = useRef(null);
+  const [tapTick, setTapTick] = useState(0);
 
   // Plugin presence + iOS 26 check, once. Web never loads the plugin.
   useEffect(() => {
@@ -216,7 +239,15 @@ export function useNativeGlassTabBar({ enabled, items, activeId, badges, onSelec
       if (cancelled || !res?.available) return;
       pluginRef.current = plugin;
       try {
-        subs.push(await plugin.addListener("select", (e) => e?.id && onSelectRef.current?.(e.id)));
+        subs.push(
+          await plugin.addListener("select", (e) => {
+            if (!e?.id) return;
+            const id = String(e.id);
+            // A tap on the tab already shown (pop to root) has nothing to wait for.
+            tapRef.current = id === String(latest.current.activeId ?? "") ? null : { id, at: Date.now() };
+            onSelectRef.current?.(e.id);
+          })
+        );
         subs.push(
           await plugin.addListener("layout", (e) => {
             const h = Math.max(0, Number(e?.height) || 0);
@@ -303,14 +334,24 @@ export function useNativeGlassTabBar({ enabled, items, activeId, badges, onSelec
   const badgeKey = JSON.stringify(badgesPayload(items, badges));
   useEffect(() => {
     const plugin = pluginRef.current;
-    if (!plugin || !active) return;
-    plugin
-      .update({ selected: activeId ?? null, badges: JSON.parse(badgeKey), style: barStyleFor(readScheme()) })
-      .catch(() => {
-        setActive(false);
-        setEngaged(false);
-      });
-  }, [active, activeId, badgeKey]);
+    if (!plugin || !active) return undefined;
+    const tap = tapRef.current;
+    if (tap && tap.id === (activeId ?? null)) tapRef.current = null;
+    const sel = nativeSelectionUpdate(activeId, tapRef.current, Date.now());
+    const payload = { badges: JSON.parse(badgeKey), style: barStyleFor(readScheme()) };
+    if (sel.send) payload.selected = sel.selected;
+    plugin.update(payload).catch(() => {
+      setActive(false);
+      setEngaged(false);
+    });
+    if (sel.send) return undefined;
+    // The web never followed that tap: put the bar back on the web's tab.
+    const timer = setTimeout(() => {
+      tapRef.current = null;
+      setTapTick((n) => n + 1);
+    }, sel.retryInMs);
+    return () => clearTimeout(timer);
+  }, [active, activeId, badgeKey, tapTick]);
 
   const inUse = nativeBarInUse({ wanted, active, engaged });
 

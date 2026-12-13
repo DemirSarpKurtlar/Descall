@@ -18,13 +18,10 @@
  * previous screen stays mounted, and a finger can grab those transitions).
  */
 
-import { createSpring, clamp } from "./fluid/physics.js";
-import { SPRINGS, physicsSpring } from "./fluid/springs.js";
 import {
   NAV_FADE_MS,
   NAV_SPRING,
   NAV_WATCHDOG_MS,
-  TAB_FADE_MS,
   createNavRun,
   navCleanupDelay,
   navCleanupStep,
@@ -33,11 +30,10 @@ import {
   navFrame,
   navKeyframeTimes,
   navTravel,
-  tabFrame,
+  tabFadeAnimation,
 } from "./navTransition.js";
 
 const PENDING_TTL_MS = 1200;
-const TAB_SPRING = physicsSpring(SPRINGS.materialize);
 
 function reducedMotion() {
   try {
@@ -510,77 +506,43 @@ export function finishGhostNav(kind, incoming) {
   return true;
 }
 
-/* ───────────────── tab switch: fade in place + slight scale ───────────────── */
+/* ───────────────── tab switch: compositor fade in place ───────────────── */
 
 let tabAnim = null;
 
 function stopTab() {
-  if (!tabAnim) return;
-  if (tabAnim.raf) cancelAnimationFrame(tabAnim.raf);
-  if (tabAnim.watchdog) clearTimeout(tabAnim.watchdog);
-  restoreInline(tabAnim.page, tabAnim.pageSaved);
-  if (tabAnim.inner) restoreInline(tabAnim.inner, tabAnim.innerSaved);
+  const a = tabAnim;
   tabAnim = null;
+  try {
+    a?.cancel?.();
+  } catch {
+    /* already gone */
+  }
 }
 
 /**
- * The page of the tab just selected fades in where it is, its list body
- * growing from 98.5% (no slide). Opacity goes on the page, the scale only on
- * its scrolling body, so fixed bars inside the page keep their place.
- * Reduce Motion: a short opacity fade.
+ * The page of the tab just selected eases in where it is: opacity only, from
+ * TAB_OPACITY_FROM, on the compositor (Element.animate, fill none: nothing is
+ * left inline afterwards, a cancelled or finished fade leaves the page at its
+ * own opacity). Reduce Motion: no animation. Returns the Animation or null.
  */
-export function playTabFade(page, { inner = null } = {}) {
+export function playTabFade(page) {
   stopTab();
-  if (typeof window === "undefined" || !page || !page.isConnected) return false;
-  const reduceMotion = reducedMotion();
-  const t = {
-    page,
-    inner: !reduceMotion && inner && page.contains(inner) ? inner : null,
-    pageSaved: saveInline(page, ["opacity", "will-change"]),
-  };
-  if (t.inner) t.innerSaved = saveInline(t.inner, ["transform", "transform-origin", "will-change"]);
-  const apply = (k) => {
-    const f = tabFrame(k, reduceMotion);
-    page.style.setProperty("opacity", String(f.opacity), "important");
-    if (t.inner) t.inner.style.setProperty("transform", `scale(${f.scale})`, "important");
-  };
-  page.style.setProperty("will-change", "opacity", "important");
-  if (t.inner) {
-    t.inner.style.setProperty("will-change", "transform", "important");
-    t.inner.style.setProperty("transform-origin", "50% 0", "important");
-  }
-  apply(0);
-  tabAnim = t;
-  const end = () => {
-    if (tabAnim !== t) return;
-    stopTab();
-  };
-  if (reduceMotion) {
-    const start = performance.now();
-    const tick = (now) => {
-      if (tabAnim !== t) return;
-      const k = clamp((now - start) / TAB_FADE_MS, 0, 1);
-      apply(k);
-      if (k >= 1) end();
-      else t.raf = requestAnimationFrame(tick);
+  if (typeof window === "undefined" || !page || !page.isConnected || typeof page.animate !== "function") return null;
+  const spec = tabFadeAnimation(reducedMotion());
+  if (!spec) return null;
+  try {
+    const anim = page.animate(spec.keyframes, spec.options);
+    tabAnim = anim;
+    const clear = () => {
+      if (tabAnim === anim) tabAnim = null;
     };
-    t.raf = requestAnimationFrame(tick);
-  } else {
-    const spring = createSpring({ from: 0, to: 1, velocity: 0, response: TAB_SPRING.response, dampingRatio: TAB_SPRING.dampingRatio, restDelta: 0.002, restSpeed: 0.0002 });
-    let last = performance.now();
-    const tick = (now) => {
-      if (tabAnim !== t) return;
-      const dt = now - last;
-      last = now;
-      apply(spring.step(dt));
-      if (spring.done) end();
-      else t.raf = requestAnimationFrame(tick);
-    };
-    t.raf = requestAnimationFrame(tick);
+    anim.onfinish = clear;
+    anim.oncancel = clear;
+    return anim;
+  } catch {
+    return null;
   }
-  // Never leave a page half transparent when frames stop.
-  t.watchdog = setTimeout(end, NAV_WATCHDOG_MS);
-  return true;
 }
 
 /** Test hook. */

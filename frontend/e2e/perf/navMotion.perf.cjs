@@ -70,7 +70,10 @@ const PROBE = () => {
     const ghost = C.ghost[0];
     const scrim = C.scrim[0] || C.gscrim[0];
     let incoming = null;
-    if (ghost) incoming = [...ghost.parentNode.children].find((c) => c !== ghost && (c.classList.contains('sidebar-secondary') || c.classList.contains('activity-sidebar'))) || null;
+    if (ghost) {
+      const kids = [...ghost.parentNode.children].flatMap((c) => (c.hasAttribute('data-tab-page') ? (c.dataset.active === 'true' ? [...c.children] : []) : [c]));
+      incoming = kids.find((c) => c !== ghost && (c.classList.contains('sidebar-secondary') || c.classList.contains('activity-sidebar'))) || null;
+    }
     return {
       t,
       swipe: C.surf.length > 0,
