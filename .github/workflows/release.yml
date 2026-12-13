@@ -254,3 +254,23 @@ jobs:
           else
             gh release create "$TAG" "${assets[@]}" --target "${GITHUB_SHA}" --generate-notes
           fi
+      - name: Stable Descall-Setup.exe = the Rust (Tauri) setup
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          # 4.5.0: new installs get the Rust app. The Electron updater reads latest.yml (the
+          # versioned Electron file), so only the stable name moves. tauri-release.yml does the
+          # same when it finishes after this job; whichever finishes last wins, both upload the
+          # same file. No Tauri release for this version yet = the Electron copy stays for now.
+          set -euo pipefail
+          ver="${TAG#v}"
+          dir="$RUNNER_TEMP/tauri-setup"
+          mkdir -p "$dir"
+          if gh release download "desktop-v$ver" -p "Descall-Desktop-$ver-x64-setup.exe" -D "$dir" 2>/dev/null; then
+            mv "$dir/Descall-Desktop-$ver-x64-setup.exe" "$dir/Descall-Setup.exe"
+            gh release upload "$TAG" "$dir/Descall-Setup.exe" --clobber
+            echo "$TAG Descall-Setup.exe = desktop-v$ver Tauri setup" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::notice::desktop-v$ver not published yet: tauri-release.yml swaps Descall-Setup.exe when it finishes."
+          fi

@@ -36,7 +36,8 @@ jobs:
           Push-Location electron; npm pkg set version=$env:VERSION; Pop-Location
           $cfg = "electron/migrationBridgeConfig.cjs"
           $text = Get-Content $cfg -Raw
-          if ($text -notmatch "MIGRATION_BRIDGE_ENABLED: false") { throw "${cfg}: switch not found" }
+          # Since 4.5.0 the switch is already on in main; older checkouts still say false.
+          if ($text -notmatch "MIGRATION_BRIDGE_ENABLED: (false|true)") { throw "${cfg}: switch not found" }
           if ($text -notmatch "PLAN_PUBLIC_KEYS: Object.freeze\(\['MCow") { throw "${cfg}: no plan public key pinned" }
           $text.Replace("MIGRATION_BRIDGE_ENABLED: false", "MIGRATION_BRIDGE_ENABLED: true") | Set-Content $cfg -NoNewline
           Select-String -Path $cfg -Pattern "MIGRATION_BRIDGE_ENABLED"

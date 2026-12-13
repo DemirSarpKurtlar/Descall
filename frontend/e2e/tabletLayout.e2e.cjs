@@ -137,7 +137,7 @@ function measure() {
     vw: innerWidth, vh: innerHeight,
     glassDesktop: html.contains('glass-desktop'), glassUi: html.contains('glass-ui'),
     root: document.querySelector('.app-root')?.className || '',
-    rail: rect('.nav-rail'), list: rect('.app-sidebar-shell .sidebar-secondary') || rect('.sidebar-secondary'), main: rect('.main-panel'),
+    rail: rect('.dnav-rail') || rect('.nav-rail'), list: rect('.app-sidebar-shell .sidebar-secondary') || rect('.sidebar-secondary'), main: rect('.main-panel'),
     uvp: Boolean(rect('section.uvp')),
     tabbars: [...document.querySelectorAll('.mobile-tab-bar, .g-tabbar')].filter(vis).length,
     listTitles: titlesIn('.sidebar-secondary'), mainTitles: titlesIn('.main-panel, .chat-panel-shell'),

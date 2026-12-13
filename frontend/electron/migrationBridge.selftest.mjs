@@ -151,8 +151,9 @@ function world(over = {}) {
   return { root, userData, local, deps, calls, responses, setQuiet: (q) => { quiet = q; } };
 }
 
-test("shipped builds have the bridge switched off; pinned keys are Ed25519 public keys", () => {
-  assert.equal(config.MIGRATION_BRIDGE_ENABLED, false);
+test("4.5.0 (last Electron build) ships the bridge on; pinned keys are Ed25519 public keys", () => {
+  assert.equal(config.MIGRATION_BRIDGE_ENABLED, true);
+  assert.ok(config.PLAN_PUBLIC_KEYS.length >= 1, "the bridge acts only on a plan signed with a pinned key");
   // Same origin the app talks to (frontend/.env.production VITE_API_BASE_URL): the bridge
   // used api.descall.com, which has no DNS record, so it could never fetch a plan.
   const envProd = fs.readFileSync(path.join(dir, "..", ".env.production"), "utf8");
