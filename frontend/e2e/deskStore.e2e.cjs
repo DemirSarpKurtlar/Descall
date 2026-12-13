@@ -15,7 +15,9 @@
  *
  * Checks (each printed "ok -" / "FAIL -"): Mağaza row opens /store in the main area (rail +
  * column stay, row active), only offer items on screen, no hidden category, no catalog count,
- * refresh time shown, Ctrl K focuses the search, arrow keys walk a shelf, search "mor kedi" =
+ * no category chips / shelves / Kategoriler, Günün ürünleri = the 4 storefront cards in slot
+ * order (4 categories), Envanter opens in the store (not Settings),
+ * refresh time shown, Ctrl K focuses the search, arrow keys walk the cards, search "mor kedi" =
  * empty state with suggestions, buy (dialog, balance after, optimistic owned, server call),
  * equip from the owned dialog, insufficient balance (short + Kazan), Esc closes the dialog,
  * rail click leaves the store and Back returns, Alt+ArrowDown still walks the conversations,
@@ -87,10 +89,10 @@ const nextIstanbulMidnight = (t) => {
 
 function buildShop(now) {
   const resetsAt = nextIstanbulMidnight(now);
-  // Storefront: today's 4 personal cards (sale, new, sale, sale).
+  // Storefront: today's 4 personal cards (sale, new, sale, sale), 4 different categories.
   const slots = [
     { sku: 's2-theme-kutup-gecesi', off: 0.3, badges: [] },
-    { sku: 's2-banner-neon-carsi', off: 0, badges: ['new_item'] },
+    { sku: 's2-chat_bubble-washi', off: 0, badges: ['new_item'] },
     { sku: 's2-profile_aura-altin-varak', off: 0.25, badges: [] },
     { sku: 's2-banner-altin-hasat', off: 0.25, badges: [] },
   ];
@@ -104,7 +106,7 @@ function buildShop(now) {
     slots,
     setKeys,
     pieces,
-    // Everything the store may show (badge pieces are bought with a set but never listed).
+    // Everything the store may show: the 4 cards + the pieces of the 2 sets (set pages only).
     offerIds() {
       const ids = new Set(slots.map((s) => s.sku));
       for (const k of setKeys) for (const p of pieces(k)) ids.add(p.id);
@@ -295,7 +297,7 @@ async function main() {
     return true;
   };
   const shopRow = () => window.__dn.byLabel(window.__dn.first(['.dnav-home', '.sidebar-secondary.dnav-home', '[data-dnav="home"]']), '^mağaza(\\s|$)');
-  const storeReady = (page) => waitFor(page, () => Boolean(document.querySelector('[data-testid="desk-store"] [data-store-hero], [data-testid="desk-store"] [data-store-featured]')) && !document.querySelector('[data-store-loading]'), null, 12000);
+  const storeReady = (page) => waitFor(page, () => Boolean(document.querySelector('[data-testid="desk-store"] [data-store-hero], [data-testid="desk-store"] [data-store-today]')) && !document.querySelector('[data-store-loading]'), null, 12000);
   const shot = async (page, name) => {
     const file = path.join(OUT, `${name}.png`);
     await page.mouse.move(2, 600);
@@ -363,18 +365,26 @@ async function main() {
       const listed = await evalIn(page, () => [...document.querySelectorAll('[data-store-item]')].map((el) => el.getAttribute('data-store-item')));
       const outside = Array.isArray(listed) ? [...new Set(listed)].filter((id) => !offerIds.has(id)) : ['ERR'];
       record('offer:only-current-offer', Array.isArray(listed) && listed.length > 0 && !outside.length, `cards ${Array.isArray(listed) ? listed.length : listed}, outside ${outside.join(', ') || 'none'}`);
-      record('offer:no-hidden-category', Array.isArray(listed) && !listed.some((id) => /profile_badge|profile_background|profile_title|countries|sound_pack/.test(id)));
+      record('offer:no-hidden-category', Array.isArray(listed) && !listed.some((id) => /profile_background|profile_title|countries|sound_pack/.test(id)));
       const chips = await evalIn(page, () => ({
         all: (document.querySelector('.dst-cats-row [role="tab"]')?.innerText || '').trim(),
+        tabs: [...document.querySelectorAll('.dst-cats-row [role="tab"]')].map((el) => (el.innerText || '').replace(/\s+/g, ' ').trim()),
         cats: [...document.querySelectorAll('[data-store-chip]')].map((el) => el.getAttribute('data-store-chip')),
         refresh: (document.querySelector('[data-store-refresh]')?.innerText || '').trim(),
         wallet: document.querySelector('[data-store-wallet]')?.getAttribute('data-store-wallet'),
-        shelves: [...document.querySelectorAll('[data-store-shelf]')].map((el) => el.getAttribute('data-store-shelf')),
+        shelves: document.querySelectorAll('[data-store-shelf]').length,
+        kategoriler: [...document.querySelectorAll('[data-testid="desk-store"] button')].some((el) => /^Kategoriler$/i.test((el.innerText || '').trim())),
+        home: [...document.querySelectorAll('[data-store-view="home"] [data-store-item]')].map((el) => el.getAttribute('data-store-item')),
+        today: [...document.querySelectorAll('[data-store-today] [data-store-item]')].map((el) => el.getAttribute('data-store-item')),
       }));
       record('offer:all-chip-has-no-count', chips.all && !/\d/.test(chips.all), JSON.stringify(chips.all));
-      const offerCats = new Set([...offerIds].map((id) => ROW.get(id).category).filter((c) => c !== 'profile_badge'));
-      record('offer:chips-only-offer-categories', Array.isArray(chips.cats) && chips.cats.length > 0 && chips.cats.every((c) => offerCats.has(c)), chips.cats && chips.cats.join(','));
-      record('offer:shelves-only-offer-categories', Array.isArray(chips.shelves) && chips.shelves.every((c) => offerCats.has(c)), chips.shelves && chips.shelves.join(','));
+      // Owner rule (13 Dec): no category chips, shelves or "Kategoriler": only sets, today's 4 and the night market.
+      record('offer:no-category-browsing', Array.isArray(chips.cats) && !chips.cats.length && chips.shelves === 0 && chips.kategoriler === false && chips.tabs.length === 2, JSON.stringify({ tabs: chips.tabs, cats: chips.cats, shelves: chips.shelves }));
+      const sfIds = shop.slots.map((x) => x.sku);
+      record('offer:today-four-cards-in-slot-order', JSON.stringify(chips.today) === JSON.stringify(sfIds), (chips.today || []).join(','));
+      const todayCats = (chips.today || []).map((id) => ROW.get(id)?.category);
+      record('offer:today-four-categories', todayCats.length === 4 && new Set(todayCats).size === 4, todayCats.join(','));
+      record('offer:home-lists-only-today', Array.isArray(chips.home) && chips.home.length === 4 && chips.home.every((id) => sfIds.includes(id)), (chips.home || []).join(','));
       record('offer:refresh-time-shown', /\d/.test(chips.refresh || ''), chips.refresh);
       record('offer:balance-from-storefront', chips.wallet === '4280', chips.wallet);
       record('offer:no-classic-catalog-call', !st.calls.some((c) => c.kind === 'classic'), st.calls.filter((c) => c.kind === 'classic').map((c) => c.path).join(','));
@@ -401,7 +411,7 @@ async function main() {
       await page.keyboard.press('Escape');
       await sleep(300);
       const shelfFirst = await evalIn(page, () => {
-        const card = document.querySelector('[data-store-shelf] [data-store-item]');
+        const card = document.querySelector('[data-store-today] [data-store-item]');
         if (!card) return null;
         card.focus();
         return card.getAttribute('data-store-item');
@@ -490,6 +500,18 @@ async function main() {
       const csp = await evalIn(page, () => window.__cspViolations);
       if (Array.isArray(csp) && csp.length) harnessErrors.push(`CSP: ${csp.slice(0, 3).join(', ')}`);
       record('page:no-errors', !errors.length, errors.slice(0, 2).join(' | '));
+
+      // -- Envanter opens the inventory in the store itself (owner rule 13 Dec), not Settings
+      await go(page, '/store');
+      await storeReady(page);
+      const invClicked = await clickEl(page, () => document.querySelector('[data-store-inventory]'));
+      const invOpen = await waitFor(page, () => Boolean(document.querySelector('[data-testid="desk-store"] [data-store-view="inventory"]')), null, 6000);
+      await sleep(1200);
+      const inv = await evalIn(page, () => ({ url: location.pathname, settings: Boolean(document.querySelector('.s3-row[data-nav]')), tabs: document.querySelectorAll('[data-store-view="inventory"] .s2-tabs').length, root: Boolean(document.querySelector('[data-store-view="inventory"] .s2-root.is-only')) }));
+      record('inventory:opens-in-store', invClicked && invOpen && inv.url === '/store' && !inv.settings && inv.tabs === 0 && inv.root, JSON.stringify(inv));
+      await shot(page, 'built-a-inventory-dark');
+      await clickEl(page, () => document.querySelector('.dst-cats-row [role="tab"]'));
+      record('inventory:back-to-store', await storeReady(page));
       await ctx.close();
     }
 
@@ -521,6 +543,9 @@ async function main() {
       await shot(page, 'built-a-buy-light');
       await page.keyboard.press('Escape');
       await sleep(400);
+      // Set pieces live on the set pages (Setler), not on the home page.
+      await clickEl(page, () => [...document.querySelectorAll('.dst-cats-row [role="tab"]')].find((el) => /^Setler/.test((el.innerText || '').trim())));
+      await waitFor(page, () => Boolean(document.querySelector('[data-store-view="sets"] [data-store-item="s2-chat_bubble-set-kar-feneri"]')), null, 4000);
       await clickEl(page, () => document.querySelector('[data-store-item="s2-chat_bubble-set-kar-feneri"]'));
       const chatDlg = await waitFor(page, () => Boolean(document.querySelector('[data-store-dialog="buy"] .dst-pv-stage .s2-msg')), null, 4000);
       await sleep(500);

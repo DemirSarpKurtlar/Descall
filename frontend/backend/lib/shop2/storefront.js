@@ -168,11 +168,15 @@ function generateStorefront(p) {
     const band = rules.bands[i];
     const remaining = eligible.filter((it) => !taken.has(String(it.id)));
     if (!remaining.length) break;
-    let cands = remaining.filter((it) => Number(it.price) >= band.min && Number(it.price) <= band.max);
+    // Owner rule (Dec 2026): the 4 cards are 4 different categories. A category already on
+    // the storefront is only dealt again when no other category is left in the pool.
+    const unused = rules.toggles.diverseCategories ? remaining.filter((it) => !categoryCount.has(it.category)) : remaining;
+    const open = unused.length ? unused : remaining;
+    let cands = open.filter((it) => Number(it.price) >= band.min && Number(it.price) <= band.max);
     const extra = [];
     if (cands.length) extra.push({ code: "band", slot: i + 1, min: band.min, max: band.max });
     else {
-      cands = remaining;
+      cands = open;
       extra.push({ code: "band_relaxed", slot: i + 1, min: band.min, max: band.max });
     }
     const weights = cands.map(weightOf);
@@ -187,22 +191,28 @@ function generateStorefront(p) {
     bump(item);
   }
 
-  // Rarity floor: at least one epic+ card. Replace the highest unlocked slot.
+  // Rarity floor: at least one epic+ card. Replace the highest unlocked slot it fits in.
   let floorApplied = false;
   if (rules.toggles.epicFloor && !slots.some((s) => s && EPIC_PLUS.has(s.item.rarity))) {
-    const cands = eligible.filter((it) => EPIC_PLUS.has(it.rarity) && !taken.has(String(it.id)));
+    const epics = eligible.filter((it) => EPIC_PLUS.has(it.rarity) && !taken.has(String(it.id)));
+    // The swap keeps the 4 categories different: an epic+ card may only take a slot whose
+    // other 3 cards are in other categories (no such card = no swap).
+    const fitsAt = (k) => {
+      if (!rules.toggles.diverseCategories) return epics;
+      const others = new Set(slots.filter((s, j) => s && j !== k).map((s) => s.item.category));
+      return epics.filter((it) => !others.has(it.category));
+    };
+    const at = [3, 2, 1, 0].find((k) => slots[k] && !slots[k].locked && fitsAt(k).length);
+    const cands = at != null ? fitsAt(at) : [];
     if (cands.length) {
-      const at = [3, 2, 1, 0].find((k) => slots[k] && !slots[k].locked);
-      if (at != null) {
-        const weights = cands.map((it) => baseWeight(it, ctx));
-        let idx = weightedIndex(rng, weights);
-        if (idx < 0) idx = 0;
-        const item = cands[idx];
-        taken.delete(String(slots[at].item.id));
-        slots[at] = { slot: at + 1, item, locked: false, reasons: reasonsFor(item, ctx, [{ code: "epic_floor" }]) };
-        taken.add(String(item.id));
-        floorApplied = true;
-      }
+      const weights = cands.map((it) => baseWeight(it, ctx));
+      let idx = weightedIndex(rng, weights);
+      if (idx < 0) idx = 0;
+      const item = cands[idx];
+      taken.delete(String(slots[at].item.id));
+      slots[at] = { slot: at + 1, item, locked: false, reasons: reasonsFor(item, ctx, [{ code: "epic_floor" }]) };
+      taken.add(String(item.id));
+      floorApplied = true;
     }
   }
 

@@ -4,19 +4,19 @@
  * column's Mağaza row (route /store, desk nav only; everywhere else Mağaza stays
  * /settings/shop).
  *
- * Owner rule: only what is on sale right now (lib/deskStore.js buildOffer = today's Market 2.0
- * storefront cards + this period's rotation set pieces + turned night market cards). Search,
- * "Tümünü gör" and Kategoriler only ever show that offer; owned items outside it are reached
- * through Envanter (the Market 2.0 inventory in Ayarlar > Mağaza).
+ * Owner rule (13 Dec 2026): the wide version of Ayarlar > Mağaza, the same system: the 2 sets of
+ * this period, today's 4 storefront cards (4 different categories) and the night market while it
+ * is open. Never a category shelf or "all products" (lib/deskStore.js). Envanter and Gece pazarı
+ * open the very Market 2.0 tab of Ayarlar > Mağaza in place (ShopPanel marketOnly).
  *
- * Top bar (Mağaza, search with Ctrl K, wallet + bugün +N + Kazan, Envanter), category chips with
- * the storefront refresh time, hero carousel of the rotation sets (live profile card + chat line
- * wearing the set), Öne çıkanlar (Tümü / Yeni / İndirimde), one shelf per category of the offer.
+ * Top bar (Mağaza, search with Ctrl K, wallet + bugün +N + Kazan, Envanter), chips (Tümü, Setler,
+ * Gece pazarı while open) with the storefront refresh time, hero carousel of the rotation sets
+ * (live profile card + chat line wearing the set), Günün ürünleri (4 cards), Gece pazarı.
  * Purchases and equips are optimistic with rollback; errors go through the shared toast.
  * Styles: styles/desk-store.css (dst-). Strings: dstore.* (7 locales).
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, Clock, Grid, Layers, Package, Plus, Search, Sparkles, Store, X } from "../ui/Icon.jsx";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, Clock, Layers, Moon, Package, Plus, Search, Sparkles, Store, X } from "../ui/Icon.jsx";
 import { useLocale } from "../../context/LocaleContext";
 import { useToast } from "../../context/ToastContext";
 import { formatNumber } from "../../i18n/format.js";
@@ -37,25 +37,48 @@ import { getMe } from "../../api/auth";
 import { getToken, setUser } from "../../lib/storage";
 import { normalizeUser } from "../../lib/userProfile";
 import {
-  FEATURED_VISIBLE,
-  buildFeatured,
   buildHero,
+  buildNightCards,
   buildOffer,
-  buildShelves,
+  buildToday,
   markOwned,
-  offerCategories,
+  nightSummary,
   purchasePlan,
   searchOffer,
   searchSuggestions,
   storeCategoryVisible,
   wearing,
 } from "../../lib/deskStore.js";
-import { CardGrid, Coin, Featured, Hero, LoadingBody, Shelf, iconFor, useDuration, useItemName, useItemLabels, useWhy } from "./DeskStoreParts.jsx";
+import { CardGrid, Coin, Hero, LoadingBody, useDuration, useItemName, useItemLabels } from "./DeskStoreParts.jsx";
 import DeskStoreDialog from "./DeskStoreDialog.jsx";
+
+// Envanter / Gece pazarı: the Market 2.0 tab of Ayarlar > Mağaza itself (same component).
+const ShopPanel = lazy(() => import("../settings/ShopPanel.jsx"));
 import "../../styles/shop2-ui.css";
 import "../../styles/desk-store.css";
 
 const arr = (v) => (Array.isArray(v) ? v : []);
+
+/** ShopPanel's `equipped` ids from the signed-in user (same map as UserPanel). */
+function equippedOf(me) {
+  const id = (k) => me?.[k]?.id || null;
+  return {
+    bannerId: id("equippedBanner"),
+    backgroundId: id("equippedBackground"),
+    themeId: id("equippedTheme"),
+    countryId: id("equippedCountry"),
+    nameEffectId: id("equippedNameEffect"),
+    avatarEffectId: id("equippedAvatarEffect"),
+    chatBubbleId: id("equippedChatBubble"),
+    presenceFlareId: id("equippedPresenceFlare"),
+    profileAuraId: id("equippedProfileAura"),
+    soundPackId: id("equippedSoundPack"),
+    typingFlareId: id("equippedTypingFlare"),
+    reactionBurstId: id("equippedReactionBurst"),
+    callOverlayId: id("equippedCallOverlay"),
+    profileColorId: id("equippedProfileColor"),
+  };
+}
 
 /** Market 2.0 data of the current offer (storefront, rotation sets + pieces, night market). */
 async function loadOfferData() {
@@ -90,7 +113,6 @@ export default function DeskStorePage({ me, onProfileUpdated, onOpenSettingsTab 
   const nameOf = useItemName();
   const labelsOf = useItemLabels();
   const dur = useDuration();
-  const why = useWhy();
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [ownedLocal, setOwnedLocal] = useState(() => new Set());
@@ -98,7 +120,6 @@ export default function DeskStorePage({ me, onProfileUpdated, onOpenSettingsTab 
   const [view, setView] = useState({ kind: "home" });
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
-  const [featFilter, setFeatFilter] = useState("all");
   const [heroIndex, setHeroIndex] = useState(0);
   const [dialog, setDialog] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -163,10 +184,9 @@ export default function DeskStorePage({ me, onProfileUpdated, onOpenSettingsTab 
     const base = buildOffer({ ...data, me });
     return ownedLocal.size ? markOwned(base, [...ownedLocal]) : base;
   }, [data, me, ownedLocal]);
-  const shelves = useMemo(() => buildShelves(offer), [offer]);
-  const categories = useMemo(() => offerCategories(offer), [offer]);
-  const featuredAll = useMemo(() => buildFeatured(offer, featFilter), [offer, featFilter]);
-  const featuredEvery = useMemo(() => buildFeatured(offer, "all"), [offer]);
+  const today = useMemo(() => buildToday(offer, data?.storefront), [offer, data]);
+  const nightCards = useMemo(() => buildNightCards(offer, data?.night), [offer, data]);
+  const night = useMemo(() => nightSummary(data?.night), [data]);
   const slides = useMemo(() => (data ? buildHero(data) : []), [data]);
   const heroAt = Math.min(heroIndex, Math.max(0, slides.length - 1));
   const heroSlide = slides[heroAt] || null;
@@ -180,7 +200,7 @@ export default function DeskStorePage({ me, onProfileUpdated, onOpenSettingsTab 
 
   const searchOpts = useMemo(() => ({
     nameOf,
-    categoryOf: (c) => `${labelsOf({ category: c }).category} ${t(`dstore.shelf.${c}`)}`,
+    categoryOf: (c) => labelsOf({ category: c }).category,
     setNameOf: (n) => localText(n, locale),
   }), [nameOf, labelsOf, t, locale]);
   const q = query.trim();
@@ -200,11 +220,16 @@ export default function DeskStorePage({ me, onProfileUpdated, onOpenSettingsTab 
     return () => window.removeEventListener("keydown", onKey);
   }, [dialog]);
 
+  const viewRef = useRef(view);
+  viewRef.current = view;
   const go = useCallback((next) => {
+    // Back from Envanter / Gece pazarı: purchases and equips made there show in the store.
+    const prev = viewRef.current.kind;
+    if ((prev === "inventory" || prev === "night") && next.kind !== prev) load({ quiet: true });
     setView(next);
     setQuery("");
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
-  }, []);
+  }, [load]);
 
   const refreshMe = useCallback(async () => {
     try {
@@ -307,10 +332,35 @@ export default function DeskStorePage({ me, onProfileUpdated, onOpenSettingsTab 
     onOpenSettingsTab?.("shop");
   }, [onOpenSettingsTab]);
 
-  const openInventory = useCallback(() => {
-    requestShop2Focus({ kind: "tab", ref: "inventory" });
-    onOpenSettingsTab?.("shop");
-  }, [onOpenSettingsTab]);
+  // Envanter opens in the store itself (owner rule 13 Dec), not in Ayarlar > Mağaza.
+  const openInventory = useCallback(() => go({ kind: "inventory" }), [go]);
+  // A link inside Envanter / Gece pazarı to another Market 2.0 tab comes back here.
+  const onMarketLeave = useCallback((tab, setKey) => {
+    if (tab === "sets") go(setKey ? { kind: "set", key: setKey } : { kind: "sets" });
+    else if (tab === "night") go({ kind: "night" });
+    else if (tab === "inventory") go({ kind: "inventory" });
+    else go({ kind: "home" });
+  }, [go]);
+  const marketPanel = (only) => (
+    <div className="dst-inner dst-market" data-store-view={only}>
+      <Suspense fallback={<LoadingBody />}>
+        <ShopPanel
+          me={me}
+          equipped={equippedOf(me)}
+          balance={wallet ?? 0}
+          onBalanceChange={(next) => {
+            if (typeof next === "number") {
+              setBalance(next);
+              onProfileUpdated?.({ ...(meRef.current || {}), descoinBalance: next });
+            }
+          }}
+          onEquippedChange={refreshMe}
+          marketOnly={only}
+          onMarketLeave={onMarketLeave}
+        />
+      </Suspense>
+    </div>
+  );
   const openWallet = useCallback(() => {
     setDialog(null);
     onOpenSettingsTab?.("wallet");
@@ -320,9 +370,10 @@ export default function DeskStorePage({ me, onProfileUpdated, onOpenSettingsTab 
   const earned = data?.storefront?.earnedToday || 0;
 
   // ── body by view ──────────────────────────────────────────────
-  const titleFor = (c) => t(`dstore.shelf.${c}`);
   let body;
-  if (error && !data) {
+  if (view.kind === "inventory" || view.kind === "night") {
+    body = marketPanel(view.kind);
+  } else if (error && !data) {
     body = (
       <div className="dst-inner">
         <div className="dst-boxed"><div className="dst-empty" data-store-error="">
@@ -357,8 +408,11 @@ export default function DeskStorePage({ me, onProfileUpdated, onOpenSettingsTab 
                 <button type="button" className="dst-btn is-gho" onClick={() => { setQuery(""); searchRef.current?.focus(); }}><X size={14} />{t("dstore.clearSearch")}</button>
               </div>
             </div></div>
-            {featuredEvery.length ? (
-              <Shelf id="suggest" icon={Sparkles} title={t("dstore.state.suggest")} entries={featuredEvery} me={me} onOpen={openDialog} onEquip={equip} />
+            {today.length ? (
+              <section aria-label={t("dstore.state.suggest")}>
+                <div className="dst-head"><Sparkles size={18} className="dst-ic" /><h2 className="dst-h2">{t("dstore.state.suggest")}</h2></div>
+                <CardGrid entries={today} me={me} onOpen={openDialog} onEquip={equip} showCategory />
+              </section>
             ) : null}
           </>
         )}
@@ -372,42 +426,6 @@ export default function DeskStorePage({ me, onProfileUpdated, onOpenSettingsTab 
           <h3>{t("dstore.state.emptyTitle")}</h3>
           {refreshLeft ? <p>{t("dstore.state.emptyBody", { time: refreshLeft })}</p> : null}
         </div></div>
-      </div>
-    );
-  } else if (view.kind === "cat") {
-    const shelf = shelves.find((s) => s.category === view.id);
-    body = (
-      <div className="dst-inner" data-store-view={`cat:${view.id}`}>
-        <div className="dst-head">
-          {(() => { const I = iconFor(view.id); return <I size={18} className="dst-ic" />; })()}
-          <h2 className="dst-h2">{titleFor(view.id)}</h2>
-          <span className="dst-cnt">{t("dstore.shelf.count", { n: shelf?.entries.length || 0 })}</span>
-        </div>
-        <CardGrid entries={shelf?.entries || []} me={me} onOpen={openDialog} onEquip={equip} />
-      </div>
-    );
-  } else if (view.kind === "featured") {
-    body = (
-      <div className="dst-inner" data-store-view="featured">
-        <div className="dst-head"><Sparkles size={18} className="dst-ic" /><h2 className="dst-h2">{t("dstore.view.featuredTitle")}</h2><span className="dst-cnt">{t("dstore.shelf.count", { n: featuredEvery.length })}</span></div>
-        <CardGrid entries={featuredEvery} me={me} onOpen={openDialog} onEquip={equip} whyOf={why} showCategory />
-      </div>
-    );
-  } else if (view.kind === "cats") {
-    body = (
-      <div className="dst-inner" data-store-view="cats">
-        <div className="dst-head"><Grid size={18} className="dst-ic" /><h2 className="dst-h2">{t("dstore.view.catsTitle")}</h2></div>
-        <div className="dst-catgrid">
-          {categories.map((c) => {
-            const I = iconFor(c);
-            const n = shelves.find((s) => s.category === c)?.entries.length || 0;
-            return (
-              <button type="button" key={c} className="dst-cattile" onClick={() => go({ kind: "cat", id: c })}>
-                <I size={22} className="dst-ic" /><span><b>{titleFor(c)}</b><small>{t("dstore.shelf.count", { n })}</small></span>
-              </button>
-            );
-          })}
-        </div>
       </div>
     );
   } else if (view.kind === "sets" || view.kind === "set") {
@@ -436,7 +454,6 @@ export default function DeskStorePage({ me, onProfileUpdated, onOpenSettingsTab 
       </div>
     );
   } else {
-    const featured = featuredAll.slice(0, FEATURED_VISIBLE);
     body = (
       <div className="dst-inner" data-store-view="home">
         {slides.length ? (
@@ -450,21 +467,41 @@ export default function DeskStorePage({ me, onProfileUpdated, onOpenSettingsTab 
             onTry={openSet}
           />
         ) : null}
-        <Featured entries={featured} filter={featFilter} onFilter={setFeatFilter} onSeeAll={() => go({ kind: "featured" })} me={me} onOpen={openDialog} onEquip={equip} />
-        {shelves.map((s) => (
-          <Shelf
-            key={s.category}
-            id={s.category}
-            icon={iconFor(s.category)}
-            title={titleFor(s.category)}
-            count={s.entries.length}
-            onSeeAll={() => go({ kind: "cat", id: s.category })}
-            entries={s.entries}
-            me={me}
-            onOpen={openDialog}
-            onEquip={equip}
-          />
-        ))}
+        <section aria-labelledby="dst-today-h" data-store-today="">
+          <div className="dst-head">
+            <Sparkles size={18} className="dst-ic" />
+            <h2 className="dst-h2" id="dst-today-h">{t("dstore.todayTitle")}</h2>
+            <span className="dst-cnt">{t("dstore.todaySub")}</span>
+            <span className="dst-grow" />
+            {refreshLeft ? <span className="dst-cnt" data-store-today-refresh=""><Clock size={13} className="dst-ic" /> {t("dstore.refresh", { time: refreshLeft })}</span> : null}
+          </div>
+          {today.length ? (
+            <div className="dst-today">
+              <CardGrid entries={today} me={me} onOpen={openDialog} onEquip={equip} showCategory />
+            </div>
+          ) : (
+            <p className="dst-cnt">{refreshLeft ? t("dstore.state.emptyBody", { time: refreshLeft }) : t("dstore.state.emptyTitle")}</p>
+          )}
+        </section>
+        {night ? (
+          <section aria-labelledby="dst-night-h" data-store-night="">
+            <div className="dst-head">
+              <Moon size={18} className="dst-ic" />
+              <h2 className="dst-h2" id="dst-night-h">{t("dstore.night.title")}</h2>
+              <span className="dst-cnt">{t("dstore.night.sub", { turned: night.turned, total: night.total })}</span>
+              <span className="dst-grow" />
+              {dur(night.closesAt, now) ? <span className="dst-cnt"><Clock size={13} className="dst-ic" /> {t("dstore.night.closes", { time: dur(night.closesAt, now) })}</span> : null}
+              <button type="button" className="dst-link" onClick={() => go({ kind: "night" })} data-store-night-enter="">
+                {t("dstore.night.enter")}<ChevronRight size={14} />
+              </button>
+            </div>
+            {nightCards.length ? (
+              <CardGrid entries={nightCards} me={me} onOpen={openDialog} onEquip={equip} showCategory />
+            ) : (
+              <p className="dst-cnt">{t("dstore.night.none")}</p>
+            )}
+          </section>
+        ) : null}
       </div>
     );
   }
@@ -524,33 +561,24 @@ export default function DeskStorePage({ me, onProfileUpdated, onOpenSettingsTab 
           {earned > 0 ? <small>{t("dstore.today", { n: formatNumber(earned, locale) })}</small> : null}
           <button type="button" className="dst-earn" onClick={openWallet} title={t("dstore.earnTitle")}><Plus size={13} weight="bold" /><span>{t("dstore.earn")}</span></button>
         </div>
-        <button type="button" className="dst-btn is-gho dst-inv" onClick={openInventory} aria-label={t("dstore.inventory")} data-store-inventory="">
+        <button type="button" className={`dst-btn is-gho dst-inv${view.kind === "inventory" ? " is-on" : ""}`} onClick={openInventory} aria-label={t("dstore.inventory")} aria-pressed={view.kind === "inventory"} data-store-inventory="">
           <Package size={16} /><span>{t("dstore.inventory")}</span>
         </button>
       </header>
 
       <div className="dst-cats">
-        <div className="dst-cats-row" role="tablist" aria-label={t("dstore.categories")}>
+        <div className="dst-cats-row" role="tablist" aria-label={t("dstore.title")}>
           <button type="button" role="tab" aria-selected={chipOn("home")} className={`dst-chip${chipOn("home") ? " is-on" : ""}`} onClick={() => go({ kind: "home" })}>{t("dstore.all")}</button>
-          <button type="button" role="tab" aria-selected={chipOn("featured")} className={`dst-chip${chipOn("featured") ? " is-on" : ""}`} onClick={() => go({ kind: "featured" })}><Sparkles size={14} className="dst-ic" />{t("dstore.featured")}</button>
           {slides.length ? (
             <button type="button" role="tab" aria-selected={chipOn("sets")} className={`dst-chip${chipOn("sets") ? " is-on" : ""}`} onClick={() => go({ kind: "sets" })}><Layers size={14} className="dst-ic" />{t("dstore.sets")}<span className="dst-n">{slides.length}</span></button>
           ) : null}
-          {categories.map((c) => {
-            const I = iconFor(c);
-            return (
-              <button type="button" role="tab" key={c} aria-selected={chipOn("cat", c)} className={`dst-chip${chipOn("cat", c) ? " is-on" : ""}`} onClick={() => go({ kind: "cat", id: c })} data-store-chip={c}>
-                <I size={14} className="dst-ic" />{titleFor(c)}
-              </button>
-            );
-          })}
+          {night ? (
+            <button type="button" role="tab" aria-selected={chipOn("night")} className={`dst-chip${chipOn("night") ? " is-on" : ""}`} onClick={() => go({ kind: "night" })} data-store-chip="night"><Moon size={14} className="dst-ic" />{t("dstore.night.title")}<span className="dst-n">{t("dstore.night.open")}</span></button>
+          ) : null}
         </div>
         {refreshLeft ? (
           <span className="dst-refresh" title={t("dstore.refreshTitle")} data-store-refresh=""><Clock size={14} className="dst-ic" /><span className="dst-refresh-l">{t("dstore.refresh", { time: refreshLeft })}</span><span className="dst-refresh-s">{refreshLeft}</span></span>
         ) : null}
-        <button type="button" className={`dst-btn is-gho${view.kind === "cats" ? " is-on" : ""}`} onClick={() => go({ kind: "cats" })} aria-pressed={view.kind === "cats"}>
-          <Grid size={15} />{t("dstore.categories")}
-        </button>
       </div>
 
       <div className="dst-scroll" ref={scrollRef}>{body}</div>

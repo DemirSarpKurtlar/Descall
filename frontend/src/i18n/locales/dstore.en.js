@@ -10,13 +10,25 @@ export const DSTORE_EN = {
   "earn": "Earn",
   "earnTitle": "Wallet and earnings",
   "inventory": "Inventory",
-  "categories": "Categories",
   "all": "All",
-  "featured": "Featured",
   "sets": "Sets",
   "refresh": "New in {time}",
   "refreshTitle": "Today's showcase changes every day at 00:00",
-  "dur": { "dh": "{d} d {h} h", "hm": "{h} h {m} min", "m": "{m} min" },
+  "todayTitle": "Today's picks",
+  "todaySub": "4 different categories, just for you",
+  "night": {
+    "title": "Night market",
+    "open": "Open",
+    "sub": "{turned} / {total} cards turned",
+    "closes": "Closes in {time}",
+    "enter": "Enter the night market",
+    "none": "You have not turned a card yet. Enter the night market to turn your cards."
+  },
+  "dur": {
+    "dh": "{d} d {h} h",
+    "hm": "{h} h {m} min",
+    "m": "{m} min"
+  },
   "hero": {
     "label": "Featured sets",
     "badge": "SET",
@@ -29,38 +41,6 @@ export const DSTORE_EN = {
     "prev": "Previous",
     "next": "Next",
     "slide": "Set {i} of {n}"
-  },
-  "feat": {
-    "new": "New",
-    "sale": "On sale",
-    "whySale": "On sale · {time} left",
-    "whySaleNight": "Night market · {time} left",
-    "whyNew": "New",
-    "whyNewSet": "New · {set} set",
-    "whyToday": "Today's showcase",
-    "seeAll": "All",
-    "none": "Nothing here right now"
-  },
-  "shelf": {
-    "count": "{n, plural, one {# item} other {# items}}",
-    "seeAll": "See all",
-    "back": "Back",
-    "forward": "Forward",
-    "banner": "Banners",
-    "avatar_effect": "Avatar effects",
-    "profile_color": "Card colours",
-    "theme": "Themes",
-    "avatar_frame": "Avatar frames",
-    "profile_aura": "Auras",
-    "chat_bubble": "Chat bubbles",
-    "name_effect": "Name effects",
-    "presence_flare": "Presence flares",
-    "typing_flare": "Typing flares",
-    "reaction_burst": "Reaction bursts",
-    "call_overlay": "Call overlays",
-    "voice_tile": "Voice tiles",
-    "join_sound": "Join sounds",
-    "other": "Other items"
   },
   "card": {
     "owned": "Owned",
@@ -75,8 +55,6 @@ export const DSTORE_EN = {
   },
   "view": {
     "home": "Store",
-    "catsTitle": "Categories on sale now",
-    "featuredTitle": "Featured right now",
     "setTitle": "{name} set",
     "buySet": "Buy the set",
     "setPieces": "Pieces on sale"

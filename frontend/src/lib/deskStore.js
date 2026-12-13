@@ -2,38 +2,27 @@
  * Full-page desktop Store of the new desktop navigation (owner pick draft A "Vitrin rafları",
  * docs/design/desk-store/draft-a.*). Pure rules; the page is components/store/DeskStorePage.jsx.
  *
- * Owner rule (Dec 2026): the store shows ONLY what is on sale right now, never the whole
- * catalog. "Right now" is exactly what Market 2.0 (shop2) sells at this moment:
- *   1. today's personal storefront cards (GET /api/shop2/storefront, 4 cards, new at 00:00
- *      Istanbul = `resetsAt`),
- *   2. the pieces of this period's rotation sets (GET /api/shop2/sets + /sets/:key, 2 sets
- *      every 21 days, `rotation.endsAt`),
- *   3. the night market cards the user turned over while a night is open (GET /night-market).
- * Countries and other direct-sale rows of the classic catalog have no rotation and are never
- * listed here (they stay in Ayarlar > Mağaza). Owned items outside the offer are reached through
- * Envanter (the Market 2.0 inventory), never through the store.
+ * Owner rule (Dec 2026, restated 13 Dec): the store is the wide version of Ayarlar > Mağaza and
+ * shows exactly what Market 2.0 (shop2) sells right now, nothing else:
+ *   1. the 2 rotation sets of this period (GET /api/shop2/sets + /sets/:key, 2 sets every 21
+ *      days, `rotation.endsAt`): the hero and the set pages,
+ *   2. today's 4 personal storefront cards (GET /api/shop2/storefront, 4 random cards from 4
+ *      different categories, new at 00:00 Istanbul = `resetsAt`), in slot order, whatever
+ *      their category, owned ones included (like the Vitrin tab),
+ *   3. the night market while a night is open (GET /night-market; cards turned over here).
+ * No category shelves, no category chips, no "all products": a user never browses the catalog
+ * here. Owned items are reached through Envanter (the Market 2.0 inventory, opened in place).
  */
 
-/** Categories the store never shows (removed by the owner, or never sold by Market 2.0). */
-export const STORE_HIDDEN_CATEGORIES = Object.freeze(["profile_badge", "profile_background", "profile_title", "sound_pack", "countries"]);
+/**
+ * Categories the store never shows (closed for good, or never sold by Market 2.0). Market 2.0
+ * badges (s2- sku, `SHOP2_REVIVED_CATEGORIES` on the server) ARE sold: the storefront deals them
+ * and Ayarlar > Mağaza shows them, so profile_badge is not hidden here.
+ */
+export const STORE_HIDDEN_CATEGORIES = Object.freeze(["profile_background", "profile_title", "sound_pack", "countries"]);
 
-/** Shelf order (categories missing from the current offer get no shelf). */
-export const STORE_CATEGORY_ORDER = Object.freeze([
-  "banner",
-  "avatar_effect",
-  "profile_color",
-  "theme",
-  "avatar_frame",
-  "profile_aura",
-  "chat_bubble",
-  "name_effect",
-  "presence_flare",
-  "typing_flare",
-  "reaction_burst",
-  "call_overlay",
-  "voice_tile",
-  "join_sound",
-]);
+/** Cards of the daily storefront (Vitrin). */
+export const TODAY_SLOTS = 4;
 
 /** Item field on the user object for an equipped category (same map as lib/shop2Logic.js). */
 export const STORE_EQUIP_FIELD = Object.freeze({
@@ -51,11 +40,8 @@ export const STORE_EQUIP_FIELD = Object.freeze({
   reaction_burst: "equippedReactionBurst",
   call_overlay: "equippedCallOverlay",
   theme: "equippedTheme",
+  profile_badge: "equippedBadge",
 });
-
-/** Cards per featured row and the featured filter segments. */
-export const FEATURED_VISIBLE = 3;
-export const FEATURED_FILTERS = Object.freeze(["all", "new", "sale"]);
 
 const num = (v, d = 0) => {
   const n = Number(v);
@@ -152,7 +138,9 @@ const SOURCE_RANK = { storefront: 0, night: 1, set: 2 };
 export function buildOffer({ storefront = null, sets = [], setDetails = {}, night = null, rotation = null, me = null } = {}) {
   const byId = new Map();
   const put = (e) => {
-    if (!e.id || !storeCategoryVisible(e.category)) return;
+    // Storefront cards are shown whatever their category (Market 2.0 dealt them); set pieces
+    // and night cards skip closed categories.
+    if (!e.id || (e.source !== "storefront" && !storeCategoryVisible(e.category))) return;
     const prev = byId.get(e.id);
     if (!prev) {
       byId.set(e.id, e);
@@ -221,15 +209,7 @@ export function buildOffer({ storefront = null, sets = [], setDetails = {}, nigh
   return [...byId.values()];
 }
 
-/** Category ids present in the offer, in shelf order. */
-export function offerCategories(offer) {
-  const have = new Set(arr(offer).map((e) => e.category));
-  const known = STORE_CATEGORY_ORDER.filter((c) => have.has(c));
-  const extra = [...have].filter((c) => !STORE_CATEGORY_ORDER.includes(c) && storeCategoryVisible(c)).sort();
-  return [...known, ...extra];
-}
-
-/** Cards of one shelf: still to buy first (on sale first, then cheapest), owned last. */
+/** Search order: still to buy first (on sale first, then cheapest), owned last. */
 export function sortShelf(entries) {
   return [...arr(entries)].sort((a, b) =>
     Number(a.owned) - Number(b.owned)
@@ -238,35 +218,50 @@ export function sortShelf(entries) {
     || String(a.id).localeCompare(String(b.id)));
 }
 
-/** Shelves: [{ category, entries }] for every category of the offer. */
-export function buildShelves(offer) {
-  return offerCategories(offer).map((category) => ({ category, entries: sortShelf(arr(offer).filter((e) => e.category === category)) }));
-}
-
 /**
- * Why an entry is featured: "sale" (pays less than the list price), "new" (new to the shop),
- * "today" (today's storefront card), or null.
+ * Günün ürünleri: today's storefront cards in slot order (max 4), each as its offer entry
+ * (the same item may be cheaper through its rotation set; the offer keeps the cheaper source).
+ * Owned cards stay (shown as "Sende"), exactly like the Vitrin tab.
  */
-export function featureReason(e) {
-  if (!e || e.owned) return null;
-  if (e.discountPct > 0) return "sale";
-  if (e.isNew) return "new";
-  if (e.source === "storefront") return "today";
-  return null;
+export function buildToday(offer, storefront) {
+  const byId = new Map(arr(offer).map((e) => [e.id, e]));
+  const out = [];
+  const seen = new Set();
+  const slots = [...arr(storefront?.slots)].sort((a, b) => num(a?.index, 0) - num(b?.index, 0));
+  for (const s of slots) {
+    const id = idOf(s?.item);
+    if (!id || seen.has(id) || s.available === false) continue;
+    const e = byId.get(id);
+    if (!e) continue;
+    seen.add(id);
+    out.push(e);
+    if (out.length >= TODAY_SLOTS) break;
+  }
+  return out;
 }
 
-/** Öne çıkanlar for a filter ("all" | "new" | "sale"): sale (biggest first), new, today. */
-export function buildFeatured(offer, filter = "all") {
-  const rank = { sale: 0, new: 1, today: 2 };
-  const list = arr(offer)
-    .map((e) => ({ e, why: featureReason(e) }))
-    .filter((x) => x.why && (filter === "all" || (filter === "new" ? x.e.isNew : x.e.discountPct > 0)));
-  list.sort((a, b) =>
-    rank[a.why] - rank[b.why]
-    || b.e.discountPct - a.e.discountPct
-    || (a.e.endsAt ?? Infinity) - (b.e.endsAt ?? Infinity)
-    || String(a.e.id).localeCompare(String(b.e.id)));
-  return list.map((x) => ({ ...x.e, why: x.why }));
+/** Night market cards already turned over (buyable or bought), in card order. */
+export function buildNightCards(offer, night) {
+  if (!night?.open) return [];
+  const byId = new Map(arr(offer).map((e) => [e.id, e]));
+  return arr(night.cards)
+    .filter((c) => c?.flipped && c.item)
+    .sort((a, b) => num(a.index, 0) - num(b.index, 0))
+    .map((c) => byId.get(idOf(c.item)))
+    .filter(Boolean);
+}
+
+/** Night market summary for the section head: open, cards, turned, flips left, closes at. */
+export function nightSummary(night) {
+  if (!night?.open) return null;
+  const cards = arr(night.cards);
+  return {
+    total: cards.length,
+    turned: cards.filter((c) => c?.flipped).length,
+    flipsLeft: night.flipsLeft != null ? num(night.flipsLeft, 0) : null,
+    closesAt: night.closesAt ?? null,
+    eligible: night.eligible !== false,
+  };
 }
 
 /**
@@ -325,7 +320,7 @@ export function searchOffer(offer, query, opts = {}) {
 
 /**
  * Suggestions after a search with no result: offer names that share a word start with the
- * query, else the first featured names (max 3, never the whole catalog).
+ * query, else the first names on sale now (max 3, never the whole catalog).
  */
 export function searchSuggestions(offer, query, { nameOf = (it) => it?.name, max = 3 } = {}) {
   const q = foldStore(query);
@@ -343,7 +338,7 @@ export function searchSuggestions(offer, query, { nameOf = (it) => it?.name, max
     if (parts.some((p) => firstLetters.has(p.slice(0, 2)))) add(e);
     if (names.length >= max) return names;
   }
-  for (const e of buildFeatured(offer)) {
+  for (const e of sortShelf(offer)) {
     add(e);
     if (names.length >= max) break;
   }

@@ -10,13 +10,25 @@ export const DSTORE_TR = {
   "earn": "Kazan",
   "earnTitle": "Cüzdan ve kazanç",
   "inventory": "Envanter",
-  "categories": "Kategoriler",
   "all": "Tümü",
-  "featured": "Öne çıkanlar",
   "sets": "Setler",
   "refresh": "{time} sonra yenilenir",
   "refreshTitle": "Bugünün vitrini her gün 00:00'da yenilenir",
-  "dur": { "dh": "{d} gün {h} sa", "hm": "{h} sa {m} dk", "m": "{m} dk" },
+  "todayTitle": "Günün ürünleri",
+  "todaySub": "4 farklı kategoriden, sana özel",
+  "night": {
+    "title": "Gece pazarı",
+    "open": "Açık",
+    "sub": "{turned} / {total} kart açıldı",
+    "closes": "{time} sonra kapanır",
+    "enter": "Gece pazarına gir",
+    "none": "Henüz kart açmadın. Gece pazarına girip kartlarını çevir."
+  },
+  "dur": {
+    "dh": "{d} gün {h} sa",
+    "hm": "{h} sa {m} dk",
+    "m": "{m} dk"
+  },
   "hero": {
     "label": "Öne çıkan setler",
     "badge": "SET",
@@ -29,38 +41,6 @@ export const DSTORE_TR = {
     "prev": "Önceki",
     "next": "Sonraki",
     "slide": "Set {i} / {n}"
-  },
-  "feat": {
-    "new": "Yeni",
-    "sale": "İndirimde",
-    "whySale": "İndirimde · {time} kaldı",
-    "whySaleNight": "Gece pazarı · {time} kaldı",
-    "whyNew": "Yeni",
-    "whyNewSet": "Yeni · {set} seti",
-    "whyToday": "Bugünün vitrini",
-    "seeAll": "Hepsi",
-    "none": "Şu an burada ürün yok"
-  },
-  "shelf": {
-    "count": "{n} ürün",
-    "seeAll": "Tümünü gör",
-    "back": "Geri",
-    "forward": "İleri",
-    "banner": "Bannerlar",
-    "avatar_effect": "Avatar Efektleri",
-    "profile_color": "Kart Renkleri",
-    "theme": "Temalar",
-    "avatar_frame": "Avatar Çerçeveleri",
-    "profile_aura": "Auralar",
-    "chat_bubble": "Sohbet Balonları",
-    "name_effect": "İsim Efektleri",
-    "presence_flare": "Durum Işıkları",
-    "typing_flare": "Yazıyor Efektleri",
-    "reaction_burst": "Tepki Patlamaları",
-    "call_overlay": "Arama Kaplamaları",
-    "voice_tile": "Ses Kutucukları",
-    "join_sound": "Katılma Sesleri",
-    "other": "Diğer ürünler"
   },
   "card": {
     "owned": "Sende",
@@ -75,8 +55,6 @@ export const DSTORE_TR = {
   },
   "view": {
     "home": "Mağaza",
-    "catsTitle": "Şu an satışta olan kategoriler",
-    "featuredTitle": "Şu an öne çıkanlar",
     "setTitle": "{name} seti",
     "buySet": "Seti al",
     "setPieces": "Satıştaki parçalar"

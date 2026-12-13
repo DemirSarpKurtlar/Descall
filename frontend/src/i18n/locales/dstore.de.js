@@ -10,13 +10,25 @@ export const DSTORE_DE = {
   "earn": "Verdienen",
   "earnTitle": "Wallet und Verdienst",
   "inventory": "Inventar",
-  "categories": "Kategorien",
   "all": "Alle",
-  "featured": "Empfohlen",
   "sets": "Sets",
   "refresh": "Neu in {time}",
   "refreshTitle": "Das heutige Schaufenster wechselt jeden Tag um 00:00",
-  "dur": { "dh": "{d} T. {h} Std.", "hm": "{h} Std. {m} Min.", "m": "{m} Min." },
+  "todayTitle": "Heute für dich",
+  "todaySub": "4 verschiedene Kategorien, nur für dich",
+  "night": {
+    "title": "Nachtmarkt",
+    "open": "Offen",
+    "sub": "{turned} / {total} Karten aufgedeckt",
+    "closes": "Schließt in {time}",
+    "enter": "Zum Nachtmarkt",
+    "none": "Du hast noch keine Karte aufgedeckt. Geh zum Nachtmarkt und deck deine Karten auf."
+  },
+  "dur": {
+    "dh": "{d} T. {h} Std.",
+    "hm": "{h} Std. {m} Min.",
+    "m": "{m} Min."
+  },
   "hero": {
     "label": "Empfohlene Sets",
     "badge": "SET",
@@ -29,38 +41,6 @@ export const DSTORE_DE = {
     "prev": "Zurück",
     "next": "Weiter",
     "slide": "Set {i} von {n}"
-  },
-  "feat": {
-    "new": "Neu",
-    "sale": "Im Angebot",
-    "whySale": "Im Angebot · noch {time}",
-    "whySaleNight": "Nachtmarkt · noch {time}",
-    "whyNew": "Neu",
-    "whyNewSet": "Neu · Set {set}",
-    "whyToday": "Heutiges Schaufenster",
-    "seeAll": "Alle",
-    "none": "Gerade nichts hier"
-  },
-  "shelf": {
-    "count": "{n, plural, one {# Artikel} other {# Artikel}}",
-    "seeAll": "Alle ansehen",
-    "back": "Zurück",
-    "forward": "Weiter",
-    "banner": "Banner",
-    "avatar_effect": "Avatar-Effekte",
-    "profile_color": "Kartenfarben",
-    "theme": "Designs",
-    "avatar_frame": "Avatar-Rahmen",
-    "profile_aura": "Auren",
-    "chat_bubble": "Chatblasen",
-    "name_effect": "Namenseffekte",
-    "presence_flare": "Statuslichter",
-    "typing_flare": "Tipp-Effekte",
-    "reaction_burst": "Reaktionseffekte",
-    "call_overlay": "Anruf-Overlays",
-    "voice_tile": "Sprachkacheln",
-    "join_sound": "Beitrittstöne",
-    "other": "Weitere Artikel"
   },
   "card": {
     "owned": "Im Besitz",
@@ -75,8 +55,6 @@ export const DSTORE_DE = {
   },
   "view": {
     "home": "Shop",
-    "catsTitle": "Kategorien im aktuellen Angebot",
-    "featuredTitle": "Gerade empfohlen",
     "setTitle": "Set {name}",
     "buySet": "Set kaufen",
     "setPieces": "Teile im Angebot"
