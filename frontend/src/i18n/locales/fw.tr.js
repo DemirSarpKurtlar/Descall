@@ -52,12 +52,14 @@ export const FW_TR = {
     }
   },
   "link": {
+    "cap": "Bağlantın",
     "copy": "Kopyala",
     "copied": "Kopyalandı",
     "aria": "Ekip bağlantın",
     "none": "Bağlantın hazırlanıyor"
   },
   "share": {
+    "cap": "Paylaş",
     "wa": "WhatsApp",
     "ig": "Instagram",
     "qr": "QR kod",

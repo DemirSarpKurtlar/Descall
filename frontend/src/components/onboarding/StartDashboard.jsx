@@ -1,17 +1,22 @@
 /**
- * "İlk gün planı" desktop (first-week draft A): the Chats home with nothing open during the
- * first days. Header pills (Başla, Arkadaş ekle), the plan hero (ring, copy, DesCoin earned),
- * the plan rows (the first open row expands: team link + share, evening hours, message,
- * add friend) and the right column ("<pair>'in tanıdıkları", Ekibin, the pair's presence
- * with "Sese çağır", tonight's plan with its reminder switch).
- * Source of truth: docs/design/first-week/draft-a.html.
+ * "İlk gün planı" desktop (first-week-v2 draft B "Ekip başlığın içinde"): the Chats home with
+ * nothing open during the first days. One hero card (left: ring, title, copy, DesCoin earned;
+ * right half: Ekibin · Akşam ekibi, seats, Grup kur + link), then one full-width step list
+ * (the open step splits into "Bağlantın" (link, Kopyala, live line) and "Paylaş" (four tiles),
+ * with "Arkadaş ekle" next to its reward; the voice step carries the hour segment), then the
+ * pair's presence ("Sese çağır"), tonight's plan with its reminder switch and
+ * "<pair>'in tanıdıkları" when there is something to show.
+ * The page pads itself (24-32 px on both sides) and switches to one column by the width of
+ * its own box (container query on .fw-desk), never by the window.
+ * Source of truth: docs/design/first-week-v2/draft-b.html.
  */
+import { Fragment } from "react";
 import { useT } from "../../context/LocaleContext";
 import { useOnboarding } from "./OnboardingContext";
 import {
-  FwCheck,
   FwCoin,
   FwRing,
+  HeroTeam,
   HourChips,
   LinkBox,
   LiveLine,
@@ -22,89 +27,94 @@ import {
   ShareTiles,
   stepSubtitle,
   Tanidiklar,
-  TeamCard,
 } from "./FirstWeekParts";
 import { nowStep, planCounts, visibleSteps } from "../../lib/firstWeek";
-import { Download, MessageCircle, Sparkles, UserPlus } from "../ui/Icon.jsx";
+import { Check, Download, MessageCircle, Mic, UserPlus, Users } from "../ui/Icon.jsx";
 
-/** The expanded body of the "now" row. */
-function NowBody({ item }) {
+const STEP_ICONS = {
+  friend: UserPlus,
+  first_message: MessageCircle,
+  team: Users,
+  voice: Mic,
+  reach: Download,
+};
+
+function StepIcon({ item, now }) {
+  const Icon = STEP_ICONS[item.id] || Check;
+  return (
+    <span className={`fw-ico${item.done ? " is-done" : now ? " is-now" : ""}`} aria-hidden="true">
+      {item.done ? <Check size={16} weight="bold" /> : <Icon size={18} />}
+    </span>
+  );
+}
+
+/** The open step's body: link | share, side by side. */
+function ShareSplit() {
   const t = useT();
-  const o = useOnboarding();
-  if (item.id === "team" || item.id === "friend") {
-    return (
-      <>
-        <div className="fw-row" style={{ gap: 12, alignItems: "stretch" }}>
-          <div className="fw-grow">
-            <LinkBox />
-          </div>
-          {item.id === "friend" ? (
-            <button type="button" className="fw-btn ghost" onClick={o.openAddFriend}>
-              <UserPlus size={16} aria-hidden="true" />
-              {t("fw.addFriend")}
-            </button>
-          ) : null}
-        </div>
-        <ShareTiles />
+  return (
+    <div className="fw-split">
+      <div className="fw-split-c">
+        <div className="fw-cap">{t("fw.link.cap")}</div>
+        <LinkBox />
         <LiveLine />
-      </>
-    );
-  }
-  if (item.id === "first_message" && o.pair) {
-    return (
-      <div className="fw-row">
-        <button type="button" className="fw-btn" onClick={() => o.openDm?.(o.pair)}>
-          <MessageCircle size={16} aria-hidden="true" />
-          {t("fw.step.first_message.write")}
-        </button>
       </div>
-    );
-  }
-  return null;
+      <div className="fw-split-c">
+        <div className="fw-cap">{t("fw.share.cap")}</div>
+        <ShareTiles />
+      </div>
+    </div>
+  );
 }
 
 function StepRow({ item, now }) {
   const t = useT();
   const o = useOnboarding();
-  const state = item.done ? "done" : now ? "now" : "";
   const title = t(`fw.step.${item.id}.t`);
   const sub = stepSubtitle(t, o, item);
-  const expanded = now && (item.id === "team" || item.id === "friend" || (item.id === "first_message" && o.pair));
   const aria = `${title}${item.done ? `, ${t("fw.plan.doneAria")}` : ""}`;
-  if (expanded) {
-    return (
-      <div className="fw-st is-now" role="listitem" aria-label={aria} data-step={item.id}>
-        <FwCheck state="now" />
-        <div className="fw-grow fw-col">
-          <div className="fw-row">
-            <div className="fw-grow">
-              <div className="fw-t">{title}</div>
-              <div className="fw-d">{sub}</div>
-            </div>
-            <RowReward item={item} />
-          </div>
-          <NowBody item={item} />
-        </div>
-      </div>
-    );
-  }
-  return (
-    <div className={`fw-st${item.done ? " is-done" : ""}${now ? " is-now is-flat" : ""}`} role="listitem" aria-label={aria} data-step={item.id}>
-      <FwCheck state={state} />
+  const split = now && (item.id === "team" || item.id === "friend");
+  const write = now && item.id === "first_message" && o.pair;
+  const head = (
+    <>
+      <StepIcon item={item} now={now} />
       <div className="fw-grow">
         <div className="fw-t">{title}</div>
         <div className="fw-d">{sub}</div>
       </div>
-      {item.id === "voice" && !item.done ? <HourChips /> : null}
+      {now && item.id === "friend" ? (
+        <button type="button" className="fw-btn ghost sm" onClick={o.openAddFriend}>
+          <UserPlus size={15} aria-hidden="true" />
+          {t("fw.addFriend")}
+        </button>
+      ) : null}
+      {write ? (
+        <button type="button" className="fw-btn sm" onClick={() => o.openDm?.(o.pair)}>
+          <MessageCircle size={15} aria-hidden="true" />
+          {t("fw.step.first_message.write")}
+        </button>
+      ) : null}
+      {item.id === "voice" && !item.done ? <HourChips seg /> : null}
       {item.id === "reach" && !item.done ? (
         <button type="button" className="fw-btn ghost sm" onClick={o.openDownload}>
           <Download size={14} aria-hidden="true" />
           {t("fw.step.reach.download")}
         </button>
       ) : null}
-      <span style={{ marginLeft: item.id === "voice" && !item.done ? 6 : 0 }}>
-        <RowReward item={item} />
-      </span>
+      <RowReward item={item} />
+    </>
+  );
+  const cls = `fw-st${item.done ? " is-done" : ""}${now ? " is-now" : ""}${split ? " is-open" : ""}`;
+  if (split) {
+    return (
+      <div className={cls} role="listitem" aria-label={aria} data-step={item.id}>
+        <div className="fw-st-hdr">{head}</div>
+        <ShareSplit />
+      </div>
+    );
+  }
+  return (
+    <div className={cls} role="listitem" aria-label={aria} data-step={item.id}>
+      {head}
     </div>
   );
 }
@@ -118,7 +128,8 @@ export default function StartDashboard() {
   const rows = visibleSteps(cl.items, o.platform);
   const counts = planCounts(rows);
   const current = nowStep(rows);
-  const v = nameVars(o.locale, o.pairName);
+  // The open step (link | share) is its own tinted box: no hairline next to it.
+  const openId = current && (current.id === "team" || current.id === "friend") ? current.id : null;
   const teamDone = rows.some((r) => r.id === "team" && r.done);
   const hero =
     counts.done === counts.total && counts.total
@@ -126,47 +137,48 @@ export default function StartDashboard() {
       : teamDone
         ? t("fw.plan.heroTeam")
         : o.pairName
-          ? t("fw.plan.heroPair", v)
+          ? t("fw.plan.heroPair", nameVars(o.locale, o.pairName))
           : t("fw.plan.heroNoPair");
+  const hasPair = Boolean(o.pair);
+  const hasPlan = Boolean(o.plan?.voicePlan && o.pairName);
   return (
     <div className="fw fw-desk" data-testid="fw-desk">
-      <div className="fw-main">
-        <div className="fw-phdr">
-          <span className="fw-pill">
-            <Sparkles size={16} aria-hidden="true" />
-            {t("onb.title")}
-          </span>
-          <button type="button" className="fw-pill fw-pill-btn" onClick={o.openAddFriend} style={{ marginLeft: "auto" }}>
-            <UserPlus size={16} aria-hidden="true" />
-            {t("fw.addFriend")}
-          </button>
+      <div className="fw-dscroll">
+        <div className="fw-wrap">
+          <section className="fw-card fw-hero" data-testid="fw-hero">
+            <div className="fw-hprog">
+              <FwRing done={counts.done} total={counts.total} size={72} />
+              <div className="fw-grow">
+                <h2>{t("fw.plan.title")}</h2>
+                <p>{hero}</p>
+                <div className="fw-hmeta">
+                  <span className="fw-coin is-big tnum">
+                    <i aria-hidden="true" />
+                    {cl.earned} / {cl.rewardTotal}
+                  </span>
+                  <span>{(d.day || 1) <= 1 ? t("fw.plan.earnedToday") : t("fw.plan.earned")}</span>
+                </div>
+              </div>
+            </div>
+            <HeroTeam />
+          </section>
+          <section className="fw-card fw-steps" role="list" aria-label={t("fw.plan.listAria")} data-testid="fw-steps">
+            {rows.map((item, i) => (
+              <Fragment key={item.id}>
+                {i > 0 && item.id !== openId && rows[i - 1].id !== openId ? <div className="fw-sep" aria-hidden="true" /> : null}
+                <StepRow item={item} now={current?.id === item.id} />
+              </Fragment>
+            ))}
+          </section>
+          {hasPair || hasPlan ? (
+            <div className="fw-more" data-testid="fw-more">
+              <PairCard />
+              <PlanCard />
+            </div>
+          ) : null}
+          <Tanidiklar />
         </div>
-        <section className="fw-glass fw-tint fw-hero" data-testid="fw-hero">
-          <FwRing done={counts.done} total={counts.total} />
-          <div className="fw-grow">
-            <h2>{t("fw.plan.title")}</h2>
-            <p>{hero}</p>
-          </div>
-          <div className="fw-hero-r">
-            <span className="fw-coin is-big tnum">
-              <i aria-hidden="true" />
-              {cl.earned} / {cl.rewardTotal}
-            </span>
-            <div className="fw-dim fw-small" style={{ marginTop: 4 }}>{(d.day || 1) <= 1 ? t("fw.plan.earnedToday") : t("fw.plan.earned")}</div>
-          </div>
-        </section>
-        <section className="fw-glass fw-steps" role="list" aria-label={t("fw.plan.listAria")} data-testid="fw-steps">
-          {rows.map((item) => (
-            <StepRow key={item.id} item={item} now={current?.id === item.id} />
-          ))}
-        </section>
       </div>
-      <aside className="fw-right">
-        <Tanidiklar />
-        <TeamCard />
-        <PairCard />
-        <PlanCard />
-      </aside>
     </div>
   );
 }
