@@ -64,11 +64,70 @@ function pickWindowsExeUrl(release) {
 }
 
 /** Android asset name is version-suffixed (Descall-APK-vX.Y.Z.apk) per the
- * release workflow, so it must be resolved from the live asset list. */
+ * release workflow, so it must be resolved from the live asset list. Debug / unsigned
+ * builds are never offered (they cannot update to a signed install). */
 function pickAndroidApkUrl(release) {
   if (!release?.assets?.length) return null;
-  const apk = release.assets.find((a) => (a.name || "").toLowerCase().endsWith(".apk"));
-  return apk?.browser_download_url || null;
+  const apks = release.assets.filter((a) => {
+    const n = (a.name || "").toLowerCase();
+    return n.endsWith(".apk") && !/debug|unsigned/.test(n) && /^https:\/\//.test(a.browser_download_url || "");
+  });
+  const named = apks.find((a) => /^descall-apk-v?\d+\.\d+\.\d+/i.test(a.name || ""));
+  return (named || apks[0])?.browser_download_url || null;
+}
+
+/** "v4.4.15" -> [4, 4, 15]; anything else -> null. */
+function semverOf(tag) {
+  const m = String(tag || "").match(/^v?(\d+)\.(\d+)\.(\d+)/i);
+  return m ? m.slice(1).map(Number) : null;
+}
+
+function compareSemver(a, b) {
+  for (let i = 0; i < 3; i += 1) if (a[i] !== b[i]) return a[i] - b[i];
+  return 0;
+}
+
+/**
+ * The newest APK across a list of releases (GET /releases): published, not a draft or a
+ * prerelease, highest version that carries a signed APK. The Android build attaches the APK
+ * after the Windows release is out (and only when the keystore secrets exist), so the latest
+ * release often has none yet: the newest older one is still a working direct download
+ * (androidDownloadUrl was null on every release until Dec 2026). Returns { url, tag } or null.
+ */
+function newestApk(releases) {
+  let best = null;
+  for (const r of Array.isArray(releases) ? releases : []) {
+    if (!r || r.draft || r.prerelease) continue;
+    const ver = semverOf(r.tag_name);
+    const url = pickAndroidApkUrl(r);
+    if (!ver || !url) continue;
+    if (!best || compareSemver(ver, best.ver) > 0) best = { ver, url, tag: r.tag_name };
+  }
+  return best ? { url: best.url, tag: best.tag } : null;
+}
+
+const RELEASES_LIST_API = `https://api.github.com/repos/${GITHUB_REPO}/releases?per_page=30`;
+
+/** Last APK found, kept for the rate-limited fallback (the URL is permanent). */
+let lastKnownApk = null;
+
+async function recentApk(fetchImpl = fetch) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 6000);
+  try {
+    const res = await fetchImpl(RELEASES_LIST_API, { headers: githubHeaders(), signal: controller.signal });
+    if (!res.ok) return null;
+    return newestApk(await res.json());
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+function rememberApk(found) {
+  if (found?.url) lastKnownApk = { url: found.url, tag: found.tag || "" };
+  return found;
 }
 
 /**
@@ -135,9 +194,11 @@ async function latestTagFromRedirect(fetchImpl = fetch) {
 
 /** The fallback payload, with the version when the redirect gives it. */
 function fallbackWithTag(tag) {
-  if (!tag) return FALLBACK_RELEASE;
+  const android = lastKnownApk?.url ? { androidDownloadUrl: lastKnownApk.url } : {};
+  if (!tag) return lastKnownApk?.url ? { ...FALLBACK_RELEASE, ...android } : FALLBACK_RELEASE;
   return {
     ...FALLBACK_RELEASE,
+    ...android,
     tagName: tag,
     version: tag.replace(/^v/i, ""),
     htmlUrl: `https://github.com/${GITHUB_REPO}/releases/tag/${encodeURIComponent(tag)}`,
@@ -193,6 +254,8 @@ router.get("/latest-release", async (_req, res) => {
         payload.windowsDownloadUrl = FALLBACK_RELEASE.windowsDownloadUrl;
         payload.fallback = true;
       }
+      if (payload.androidDownloadUrl) rememberApk({ url: payload.androidDownloadUrl, tag: payload.tagName });
+      else payload.androidDownloadUrl = rememberApk(await recentApk())?.url || lastKnownApk?.url || null;
       if (!payload.macDownloadUrl) payload.macDownloadUrl = await channelMacUrl();
       cache = { at: Date.now(), payload };
       res.set("Cache-Control", "public, max-age=120");
@@ -232,4 +295,18 @@ router.get("/latest-release", async (_req, res) => {
 });
 
 module.exports = router;
-module.exports._test = { tagFromLocation, latestTagFromRedirect, fallbackWithTag, FALLBACK_RELEASE, pickMacDmgUrl, channelMacUrl };
+module.exports._test = {
+  tagFromLocation,
+  latestTagFromRedirect,
+  fallbackWithTag,
+  FALLBACK_RELEASE,
+  pickMacDmgUrl,
+  channelMacUrl,
+  pickAndroidApkUrl,
+  newestApk,
+  recentApk,
+  rememberApk,
+  payloadFromRelease,
+  pickWindowsExeUrl,
+  resetApkMemo: () => { lastKnownApk = null; },
+};
