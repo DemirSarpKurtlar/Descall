@@ -108,3 +108,19 @@ test("headline sources bucket unknown into other", () => {
   assert.equal(counts.other, 4);
   assert.equal(counts.reddit, 0);
 });
+
+test("signup_started keeps method, platform and device from closed lists only", () => {
+  const { sanitizeAnalyticsEvent, platformGroup } = require("./userAnalytics");
+  const ok = sanitizeAnalyticsEvent({ event: "signup_started", props: { path: "register", method: "google", platform: "ios", device: "mobile" } });
+  assert.deepEqual(ok.props, { path: "register", method: "google", platform: "ios", device: "mobile" });
+  const bad = sanitizeAnalyticsEvent({ event: "signup_started", props: { method: "a@b.c", platform: "Windows 11", device: "<b>x</b>" } });
+  assert.equal(bad.props.method, undefined, "method outside the list is dropped");
+  assert.equal(bad.props.platform, undefined);
+  assert.equal(bad.props.device, undefined);
+  assert.deepEqual(platformGroup("web_mobile"), { platform: "web", device: "mobile" });
+  assert.deepEqual(platformGroup("ipad_app"), { platform: "ios", device: "tablet" });
+  assert.deepEqual(platformGroup("tauri_windows"), { platform: "tauri", device: "desktop" });
+  assert.deepEqual(platformGroup("electron_windows"), { platform: "electron", device: "desktop" });
+  assert.deepEqual(platformGroup("android_app"), { platform: "android", device: "mobile" });
+  assert.deepEqual(platformGroup(""), { platform: "", device: "" });
+});

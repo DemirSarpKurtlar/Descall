@@ -108,6 +108,12 @@ jobs:
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/signup-card
         run: node e2e/adaptiveSignup.e2e.cjs --dist=dist-e2e
+      - name: Phone email sign-up e2e (iPhone sheet with the keyboard, iPhone SE, Android, app card, passkey cancelled, in-app browser)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/mobile-signup
+        run: node e2e/mobileEmailSignup.e2e.cjs --dist=dist-e2e
       - name: iPhone app keyboard geometry e2e (composer on the keys, list fills header..composer)
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core

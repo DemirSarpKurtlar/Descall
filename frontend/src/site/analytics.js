@@ -533,9 +533,11 @@ export const Funnel = {
   ctaClick: (props) => trackEvent("cta_click", props),
   registerStart: (props) => {
     trackEvent("register_start", props);
-    if (props?.mode === "register") {
+    // First-party signup_started only once a real start with a method is known (the card's
+    // register step = email, passkey, or a new Google / Apple account), not on sheet open.
+    if (props?.mode === "register" && props?.method) {
       import("../lib/firstPartyAnalytics.js")
-        .then((mod) => mod.trackSignupStarted())
+        .then((mod) => mod.trackSignupStarted({ method: props.method }))
         .catch(() => {});
     }
   },
