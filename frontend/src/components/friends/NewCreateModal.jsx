@@ -1,5 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState } from "react";
-import { skipWhileClosed } from "../../lib/skipWhileClosed";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import useModalFocus from "../../hooks/useModalFocus";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
@@ -21,6 +20,7 @@ import { foldTr } from "../../lib/slashCommands";
 import { initials } from "../../lib/initials.js";
 import { framerSpring, SPRINGS } from "../../lib/fluid/springs";
 import "../../styles/new-create.css";
+import { memoWhileClosed } from "../../lib/memoWhileClosed";
 
 /** Server cap (backend/routes/groups.js MAX_GROUP_SIZE): the creator counts too. */
 export const GROUP_MAX = 15;
@@ -468,6 +468,6 @@ function NewCreateModal({
   );
 }
 
-// Closed and staying closed: no render (presence / activity events re-rendered the
-// 300 friend rows of the group screen on every event, lib/skipWhileClosed.js).
-export default memo(NewCreateModal, skipWhileClosed());
+// Closed, it skips parent renders (lib/memoWhileClosed): it used to rebuild its
+// list on every App render (received message, presence, typing) while invisible.
+export default memoWhileClosed(NewCreateModal);

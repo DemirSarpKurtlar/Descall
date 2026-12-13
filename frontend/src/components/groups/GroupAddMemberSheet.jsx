@@ -1,5 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState } from "react";
-import { skipWhileClosed } from "../../lib/skipWhileClosed";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Search, XCircle, Check, Loader2, UserRoundPlus, AlertCircle } from "../ui/Icon.jsx";
 import GroupSheet from "./GroupSheet";
 import { Avatar } from "../ui/Avatar";
@@ -7,6 +6,7 @@ import { addMemberToGroup } from "../../api/groups";
 import { resolveDisplayName } from "../../lib/userProfile";
 import { hapticError, hapticSuccess } from "../../lib/fluid/haptics";
 import { useT } from "../../context/LocaleContext";
+import { memoWhileClosed } from "../../lib/memoWhileClosed";
 
 const MAX_GROUP_SIZE = 15;
 
@@ -169,6 +169,6 @@ function GroupAddMemberSheet({ group, open, friends, onClose, onMemberAdded }) {
   );
 }
 
-// Closed and staying closed: no render (the friend list was sorted and mapped on every
-// presence event, lib/skipWhileClosed.js).
-export default memo(GroupAddMemberSheet, skipWhileClosed());
+// Closed, it skips parent renders (lib/memoWhileClosed): it used to rebuild its
+// list on every App render (received message, presence, typing) while invisible.
+export default memoWhileClosed(GroupAddMemberSheet);

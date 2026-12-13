@@ -25,7 +25,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createEventBatch, applyActivityEvents, PRESENCE_BATCH_MS } from "./socketBatch.js";
-import { skipWhileClosed } from "./skipWhileClosed.js";
 import { themeMutationMatters } from "./glassDisplay.js";
 import { shimmerPlayState, watchShimmer } from "./shimmerInView.js";
 
@@ -202,20 +201,9 @@ test("App.jsx batches presence:delta, useActivity batches friend activity", () =
 });
 
 // --- 4. closed sheets ----------------------------------------------------------
-test("skipWhileClosed: skips closed -> closed only", () => {
-  const eq = skipWhileClosed();
-  assert.equal(eq({ open: false, friends: [1] }, { open: false, friends: [2] }), true);
-  assert.equal(eq({ open: false }, { open: true }), false);
-  assert.equal(eq({ open: true }, { open: false }), false, "the closing render still runs (exit animation)");
-  assert.equal(eq({ open: true }, { open: true }), false);
-  const host = skipWhileClosed((p) => Boolean(p.open && p.userId));
-  assert.equal(host({ open: true, userId: null }, { open: true, userId: null }), true);
-  assert.equal(host({ open: true, userId: null }, { open: true, userId: "u" }), false);
-});
-
-test("the friend-list sheets export memo(..., skipWhileClosed)", () => {
+test("the friend-list sheets skip renders while closed (memoWhileClosed)", () => {
   for (const rel of ["components/friends/NewCreateModal.jsx", "components/groups/GroupAddMemberSheet.jsx", "components/social/UserProfileModal.jsx"]) {
-    assert.match(read(rel), /export default memo\(\w+,\s*skipWhileClosed\(/, rel);
+    assert.match(read(rel), /export default memoWhileClosed\(\w+/, rel);
   }
 });
 
@@ -235,13 +223,12 @@ test("themeMutationMatters: only data-theme or a glass scheme class", () => {
 });
 
 // --- 6. composer -------------------------------------------------------------------
-test("the composer skips the full measurement while one line fits", () => {
+test("the composer skips the full measurement while appended text still fits", () => {
   const mc = read("components/chat/MessageComposer.jsx");
-  const fast = mc.indexOf("fit.oneLine && fit.device === composerDevice");
+  const fast = mc.indexOf("growMeasureNeeded({ prev: lastMeasure");
   const full = mc.indexOf("const cs = window.getComputedStyle(el);", fast);
   assert.ok(fast > 0 && full > fast, "fast path comes before getComputedStyle");
   assert.match(mc.slice(fast, full), /el\.scrollHeight <= el\.clientHeight/);
-  assert.match(mc, /fitRef\.current = \{ oneLine: grow === 0 && !scroll, device: composerDevice \}/);
 });
 
 test("edge swipe safe-area cache survives height-only resizes (keyboard)", () => {

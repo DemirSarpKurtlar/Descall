@@ -1,5 +1,4 @@
-import { Fragment, Suspense, lazy, memo, useEffect, useState, useRef } from "react";
-import { skipWhileClosed } from "../../lib/skipWhileClosed";
+import { Fragment, Suspense, lazy, useEffect, useState, useRef } from "react";
 import { fetchProfileShared, peekProfile } from "../../lib/profileCache.js";
 import { createPortal } from "react-dom";
 import OverlayPortal from "../ui/OverlayPortal";
@@ -53,6 +52,7 @@ const MediaLightbox = lazy(() => import("../chat/MessageMediaLightbox"));
 import { MIX, MIMore, MIShare, MICopy, MIPen, MIFlag, MIBan, MIMsg, MIPhone, MICam, MIUserPlus, MICheck, MIChevL, MIBell } from "./ProfileSheetIcons.jsx";
 import { openNotifyOptions } from "../../lib/notifyPrefs";
 import useModalFocus from "../../hooks/useModalFocus";
+import { memoWhileClosed } from "../../lib/memoWhileClosed";
 const ProfileBoostNote = lazy(() => import("../../plus2/PlusBits.jsx").then((m) => ({ default: m.ProfileBoostNote })));
 
 function formatMemberSince(iso, t, locale) {
@@ -1221,6 +1221,6 @@ function ProfileModalHost(props) {
   );
 }
 
-// Closed and staying closed: no render (it takes friends + the online roster, so every
-// presence event re-rendered the closed modal, lib/skipWhileClosed.js).
-export default memo(ProfileModalHost, skipWhileClosed((p) => Boolean(p?.open && p?.userId)));
+// Closed, it skips parent renders (lib/memoWhileClosed): ChatPanel renders it on
+// every typing indicator / presence change while no profile is open.
+export default memoWhileClosed(ProfileModalHost);

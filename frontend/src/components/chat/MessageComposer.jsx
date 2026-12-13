@@ -37,7 +37,7 @@ import useGlassUi from "../../hooks/useGlassUi";
 import { framerSpring, REDUCED_MOTION_FADE, SPRINGS } from "../../lib/fluid/springs";
 import { hapticImpactLight } from "../../lib/fluid/haptics";
 import { getComposerInput, registerComposerInput } from "../../lib/composerFocus";
-import { composerDeviceClass, maxComposerHeight, composerHeight, shouldSendOnEnter, isImeEnter, shouldSendOnLineBreakInput, heldBoxHeight } from "../../lib/composerGrow";
+import { composerDeviceClass, maxComposerHeight, composerHeight, shouldSendOnEnter, isImeEnter, shouldSendOnLineBreakInput, heldBoxHeight, growMeasureNeeded } from "../../lib/composerGrow";
 import { setActivityFlag } from "../../lib/updateTiming";
 import { EMOJI_CATEGORIES, searchEmojis } from "../../lib/emojiCatalog";
 import { ExpressionSearch, ExpressionTabs, PickerFooter, ServerEmojiSections, StickerPacks } from "./expressions/ExpressionPicker";
@@ -445,20 +445,16 @@ function MessageComposer({
     return composerDeviceClass({ glass, coarse });
   }, [glass]);
   const growRef = useRef({ host: null, value: null });
-  // Last measurement: one line, nothing scrolled, for this device class.
-  const fitRef = useRef({ oneLine: false, device: null });
+  const growMeasuredRef = useRef(null); // { text, scroll, device, width } of the last full measure
   useLayoutEffect(() => {
     const el = inputRef.current;
     if (!el || typeof window === "undefined") return;
-    // Fast path (iPhone typing stutter, Dec 2026): the full measurement below
-    // reads computed style, collapses the field to "auto" and sets it back,
-    // three forced style / layout passes on every keystroke (~18 ms each at 4x
-    // CPU in an open chat). While the field is one line and the text still fits
-    // in it, the outcome is the same one-line height, so one read of the field's
-    // own scroll box (the layout the frame needs anyway) is enough.
-    const fit = fitRef.current;
-    if (fit.oneLine && fit.device === composerDevice && growRef.current.value === 0
-      && el.scrollHeight <= el.clientHeight + 0.5 && (el.closest(".main-panel") || document.documentElement) === growRef.current.host) {
+    // Typing at the end of a field that still fits (same width, so the lines
+    // wrap the same): one layout read instead of the collapse-and-measure
+    // below (lib/composerGrow growMeasureNeeded).
+    const lastMeasure = growMeasuredRef.current;
+    if (!growMeasureNeeded({ prev: lastMeasure, text: message, device: composerDevice }) && el.clientWidth === lastMeasure.width && el.scrollHeight <= el.clientHeight) {
+      growMeasuredRef.current = { ...lastMeasure, text: message };
       return;
     }
     const cs = window.getComputedStyle(el);
@@ -478,10 +474,12 @@ function MessageComposer({
     if (box) box.style.minHeight = `${heldBoxHeight(box.getBoundingClientRect().height, window.getComputedStyle(box))}px`;
     el.style.height = "auto";
     const { height, scroll } = composerHeight({ scrollHeight: el.scrollHeight, minHeight, maxHeight, borderY });
+    const measuredWidth = el.clientWidth; // same layout as the read above
     el.style.height = `${height}px`;
     if (box) box.style.minHeight = heldMin;
     el.style.maxHeight = `${maxHeight}px`;
     el.style.overflowY = scroll ? "auto" : "hidden";
+    growMeasuredRef.current = { text: typeof message === "string" ? message : "", scroll, device: composerDevice, width: measuredWidth };
     if (scroll) {
       // Keep the caret in view when it sits at the end (typing / paste).
       const atEnd = el.selectionEnd == null || el.selectionEnd >= el.value.length;
@@ -491,7 +489,6 @@ function MessageComposer({
     }
     const oneLine = Math.max(minHeight, lineHeight + paddingY + borderY);
     const grow = Math.max(0, Math.round(height - oneLine));
-    fitRef.current = { oneLine: grow === 0 && !scroll, device: composerDevice };
     // A3: published on the chat's own .main-panel (the only reader is its
     // .messages-container), not on <html>, and only when it changes. A custom
     // property on the root re-styles every element of the app (40 ms desktop,

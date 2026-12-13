@@ -7,6 +7,7 @@ import { toPublicShareUrl } from "../../lib/referral";
 import { useT } from "../../context/LocaleContext";
 import { copyText } from "../../lib/copyText";
 import { hapticSelection, hapticSuccess } from "../../lib/fluid/haptics";
+import { memoWhileClosed } from "../../lib/memoWhileClosed";
 
 const EXPIRY_OPTIONS = [
   { hours: 1, label: "1 hour" },
@@ -17,7 +18,7 @@ const EXPIRY_OPTIONS = [
 ];
 
 /** Invite link sheet (Liquid Glass): group card, link, copy/share, expiry segmented control. */
-export default function GroupInviteModal({ group, open, onClose }) {
+function GroupInviteModal({ group, open, onClose }) {
   const t = useT();
   const [expiresInHours, setExpiresInHours] = useState(24 * 7);
   const [invite, setInvite] = useState(null);
@@ -164,3 +165,7 @@ export default function GroupInviteModal({ group, open, onClose }) {
     </GroupSheet>
   );
 }
+
+// Closed, it skips parent renders (lib/memoWhileClosed): it used to rebuild its
+// list on every App render (received message, presence, typing) while invisible.
+export default memoWhileClosed(GroupInviteModal);
