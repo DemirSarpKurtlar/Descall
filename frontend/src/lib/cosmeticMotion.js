@@ -173,6 +173,13 @@ export function installCosmeticMotion(win = typeof window !== "undefined" ? wind
     const covered = Boolean(doc.querySelector(COVER_SELECTOR));
     if (covered !== root.classList.contains(COVER_CLASS)) root.classList.toggle(COVER_CLASS, covered);
   };
+  const touchesCover = (nodes) => {
+    for (const n of nodes || []) {
+      if (n?.nodeType !== 1) continue;
+      if (n.matches(COVER_SELECTOR) || n.querySelector(COVER_SELECTOR)) return true;
+    }
+    return false;
+  };
   const queueCover = () => {
     if (coverQueued) return;
     coverQueued = true;
@@ -183,7 +190,10 @@ export function installCosmeticMotion(win = typeof window !== "undefined" ? wind
     for (const r of records) {
       if (r.type === "attributes") onAttr(r.target);
       else {
-        if (r.target === doc.body) queueCover();
+        // Most scrims are portaled straight into <body>; a few (a sheet's
+        // .modal-backdrop) open in place, so a scrim added or removed
+        // anywhere re-checks too, or cx-covered stayed on after it closed.
+        if (r.target === doc.body || touchesCover(r.addedNodes) || touchesCover(r.removedNodes)) queueCover();
         for (const n of r.addedNodes) scan(n);
       }
     }

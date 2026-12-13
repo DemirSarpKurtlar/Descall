@@ -189,6 +189,8 @@ test("applyActivityEvents: same object when nothing changed, last write wins, cl
   assert.notEqual(next, prev);
   assert.deepEqual(next, { b: { userId: "b", displayName: "2", receivedAt: 42 } });
   assert.deepEqual(prev, { a: { userId: "a", displayName: "x" } }, "input not mutated");
+  const stamped = applyActivityEvents({}, [{ type: "update", data: { userId: "c" }, at: 7 }], 99);
+  assert.equal(stamped.c.receivedAt, 7, "receivedAt = arrival time, not flush time");
 });
 
 test("App.jsx batches presence:delta, useActivity batches friend activity", () => {
@@ -197,6 +199,8 @@ test("App.jsx batches presence:delta, useActivity batches friend activity", () =
   assert.match(app, /presenceBatch\.clear\(\);\s*applyOnlineRoster/, "a users:update snapshot supersedes queued deltas");
   const act = read("hooks/useActivity.js");
   assert.match(act, /createEventBatch\(/);
+  assert.match(act, /type: 'update', data, at: Date\.now\(\)/, "activity updates carry their arrival time");
+  assert.match(act, /const onConnect = \(\) => \{[\s\S]{0,200}batch\.flushNow\(\);[\s\S]{0,120}hydratePresence\(\)/, "queued events applied before the reconnect snapshot");
   assert.doesNotMatch(act, /onFriendUpdate = \(data\) => \{[^}]*setFriendPresence/);
 });
 

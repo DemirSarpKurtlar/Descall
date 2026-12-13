@@ -55,15 +55,17 @@ export function createEventBatch(flush, {
 
 /**
  * Friends' activity map after a batch of socket events, in arrival order.
- * `items` = [{ type: "update", data } | { type: "clear", userId }]. Returns
- * `prev` when nothing changed, so React can bail out.
+ * `items` = [{ type: "update", data, at? } | { type: "clear", userId }]. `at` is
+ * the arrival time stamped at push, so `receivedAt` does not drift by the batch
+ * window; `now` is only the fallback. Returns `prev` when nothing changed, so
+ * React can bail out.
  */
 export function applyActivityEvents(prev, items, now = Date.now()) {
   let next = prev;
   for (const it of items || []) {
     if (it?.type === "update" && it.data?.userId) {
       if (next === prev) next = { ...prev };
-      next[it.data.userId] = { ...it.data, receivedAt: now };
+      next[it.data.userId] = { ...it.data, receivedAt: Number.isFinite(it.at) ? it.at : now };
     } else if (it?.type === "clear" && it.userId && next && Object.prototype.hasOwnProperty.call(next, it.userId)) {
       if (next === prev) next = { ...prev };
       delete next[it.userId];

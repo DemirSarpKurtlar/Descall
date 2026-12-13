@@ -559,7 +559,7 @@ export function useActivity({ socket, me, friends = [] }) {
 
     const onFriendUpdate = (data) => {
       if (!data?.userId) return;
-      batch.push({ type: 'update', data });
+      batch.push({ type: 'update', data, at: Date.now() });
     };
 
     const onFriendClear = ({ userId } = {}) => {
@@ -569,6 +569,9 @@ export function useActivity({ socket, me, friends = [] }) {
     };
 
     const onConnect = () => {
+      // Events queued before the drop land first; the fresh snapshot below
+      // then has the last word.
+      batch.flushNow();
       // Re-fetch friend presence for the viewer side
       hydratePresence();
 

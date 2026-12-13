@@ -119,6 +119,13 @@ function fakeEnv({ glass = true } = {}) {
     flushTimers: () => { const t = [...timers.values()]; timers.clear(); t.forEach((x) => x.fn()); },
     lastTimer: () => [...timers.values()].at(-1)?.ms,
     setCovered: (v) => { covered = v; moCb([{ type: "childList", target: body, addedNodes: [] }]); },
+    // A scrim that opens / closes in place, deep in the tree (not on <body>).
+    setCoveredInPlace: (v) => {
+      covered = v;
+      const scrim = { nodeType: 1, matches: (sel) => sel === COVER_SELECTOR, querySelector: () => null };
+      const deep = {};
+      moCb([{ type: "childList", target: deep, addedNodes: v ? [scrim] : [], removedNodes: v ? [] : [scrim] }]);
+    },
   };
 }
 
@@ -169,6 +176,14 @@ function fakeEnv({ glass = true } = {}) {
   env.setCovered(false);
   env.frame();
   assert.ok(!env.classes.has(COVER_CLASS), "uncovered once it closes");
+
+  // In-place scrim (a sheet's .modal-backdrop): removal off <body> re-checks too.
+  env.setCoveredInPlace(true);
+  env.frame();
+  assert.ok(env.classes.has(COVER_CLASS), "covered by an in-place scrim");
+  env.setCoveredInPlace(false);
+  env.frame();
+  assert.ok(!env.classes.has(COVER_CLASS), "in-place scrim closing does not leave cx-covered stuck");
 
   off();
   assert.ok(!env.classes.has(COVER_CLASS));

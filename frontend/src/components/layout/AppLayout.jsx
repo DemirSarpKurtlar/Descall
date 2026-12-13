@@ -551,8 +551,13 @@ export default function AppLayout({
   // the pane on screen has to change in the same commit as activeView.
   const activePane = tabPaneOf(activeView);
   const mountedPanesRef = useRef(null);
+  // The pane on screen at the previous render. mountedPanes is in first-visit
+  // order, so its last entry is not the previous pane once a tab is revisited.
+  const lastActivePaneRef = useRef(null);
   const prevPanes = mountedPanesRef.current || [activePane];
-  const paneChanged = prevPanes[prevPanes.length - 1] !== activePane;
+  const prevActivePane = lastActivePaneRef.current;
+  lastActivePaneRef.current = activePane;
+  const paneChanged = prevActivePane != null && prevActivePane !== activePane;
   const mountedPanes = nextMountedPanes(prevPanes, activePane, {
     // A sheet / menu open at the switch may belong to the page going away
     // (portaled to <body>): that page is unmounted as before.

@@ -402,8 +402,9 @@ export default function ServerSidebar({
               <button
                 className="icon-btn"
                 title={t("Search")} aria-label={t("Search")}
-                onClick={() => {
-                  const searchInput = document.querySelector('.search-input');
+                onClick={(e) => {
+                  // This sidebar's own field: a kept (hidden) tab pane has one too.
+                  const searchInput = e.currentTarget.closest('.sidebar-secondary')?.querySelector('.search-input');
                   searchInput?.focus();
                 }}
               >

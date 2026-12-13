@@ -55,6 +55,10 @@ const pane = read("../components/layout/TabKeepAlive.jsx");
 assert.match(layout, /if \(!phoneNav\) return pageFor\(activePane\);/, "desktop / tablet render the page as a direct child, as before");
 assert.match(layout, /<TabKeepAlive key=\{pane\} pane=\{pane\} active=\{pane === activePane\}>/);
 assert.match(layout, /keep: phoneNav && !\(paneChanged && overlayOnScreen\(\)\)/);
+// mountedPanes is in first-visit order: after lists -> servers -> lists its last
+// entry is "servers", so comparing against it made every render a "switch".
+assert.match(layout, /const prevActivePane = lastActivePaneRef\.current;\s*lastActivePaneRef\.current = activePane;\s*const paneChanged = prevActivePane != null && prevActivePane !== activePane;/);
+assert.doesNotMatch(layout, /prevPanes\[prevPanes\.length - 1\] !== activePane/);
 assert.match(layout, /\[data-tab-page\]\[data-active=\\"true\\"\] > \.sidebar-secondary/, "sidebarPage() finds the shown page inside its wrapper");
 assert.doesNotMatch(layout, /activeView === "activity" \? \(\s*\/\/ Not loaded yet/, "the old swap-by-view tree is gone");
 assert.match(pane, /if \(active\) last\.current = children;/, "hidden page keeps its last element (React bails out)");
