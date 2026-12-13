@@ -114,6 +114,16 @@ jobs:
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/ios-keyboard
         run: node e2e/iosKeyboardLayout.e2e.cjs --dist=dist-e2e
+      - name: iPhone app keyboard bridge e2e (overlay / resize modes, no double lift, no stuck short layout)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+        run: node e2e/iosKeyboardBridge.e2e.cjs --dist=dist-e2e --out=${{ runner.temp }}/e2e-msg-shots/ios-kb-bridge
+      - name: iPhone long press with the keyboard up e2e (menu above the keys, keyboard kept)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+        run: node e2e/iosLongPressKeyboard.e2e.cjs --dist=dist-e2e --out=${{ runner.temp }}/e2e-msg-shots/ios-lp
       - name: Phone app shell e2e (landscape = phone layout clear of the side safe areas, connection pill, 44pt card chips)
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
