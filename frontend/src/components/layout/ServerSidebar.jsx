@@ -54,6 +54,7 @@ import { serverErrorText } from "../../api/httpError";
 import { GlassListHeader, useGlassShell } from "./glass/GlassShell";
 import { framerSpring, SPRINGS } from "../../lib/fluid/springs";
 import { hapticImpactMedium } from "../../lib/fluid/haptics";
+import { readVisibleArea } from "../../hooks/useMobileKeyboard";
 import { touchLongPressHandlers } from "../../lib/touchLongPress.js";
 import useGlassUi from "../../hooks/useGlassUi";
 import { requestChatPrefetch } from "../../lib/chatPrefetch";
@@ -1213,7 +1214,11 @@ function DmRowFront({
  */
 function placeRowMenuAt(point, w, h, margin) {
   const rect = point.rect || (point.top != null ? { left: point.x, bottom: point.y, top: point.top - 6 } : null);
-  return placeContextMenu({ x: point.x, y: point.y, anchorRect: rect, width: w, height: h, viewportWidth: window.innerWidth, viewportHeight: window.innerHeight, margin });
+  // Bottom edge = what is visible: a long-press with the keyboard up (iPhone app keeps a
+  // full-height layout, only Swift's overlap says where the keys are) must not put the
+  // menu behind the keys.
+  const area = readVisibleArea();
+  return placeContextMenu({ x: point.x, y: point.y, anchorRect: rect, width: w, height: h, viewportWidth: window.innerWidth, viewportHeight: Math.min(window.innerHeight, area.bottom || window.innerHeight), margin });
 }
 
 function DmContextMenu({ dm, unread, onClose, onAction, anchorRef, anchorPoint = null, fromKeyboard = false }) {

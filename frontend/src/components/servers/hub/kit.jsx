@@ -231,12 +231,15 @@ export const Spinner = () => {
 };
 
 /** Portal root: heavy-glass layer with delegated press feedback + Escape to close. */
-export function Layer({ children, onClose, z, label, className }) {
+export function Layer({ children, onClose, z, label, className, keepTyping = false }) {
   const ref = useRef(null);
   usePressFeedbackScope(ref, { enabled: true });
   // Every hub layer is modal: Tab stays in the top layer, the app behind is inert,
-  // focus returns to the opener when it closes.
-  useModalFocus(true, ref);
+  // focus returns to the opener when it closes. `keepTyping` (long-press menus opened
+  // while a text field has the keyboard up): the field keeps focus and nothing goes
+  // inert, because an inert field loses focus and iOS drops the keyboard, then focus
+  // came back on close and the keys rose again (two relayouts under the menu).
+  useModalFocus(!keepTyping, ref);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
   useEffect(() => {
@@ -263,9 +266,9 @@ export function Layer({ children, onClose, z, label, className }) {
 const fadeT = REDUCED_MOTION_FADE;
 const dimT = { type: "tween", duration: 0.24, ease: "easeOut" };
 
-export function Dim({ strong, blur, onClick, style }) {
+export function Dim({ strong, blur, onClick, style, onMouseDown }) {
   return (
-    <motion.div className={cx("svh-dim", strong && "strong", blur && "blur")} style={style} onClick={onClick}
+    <motion.div className={cx("svh-dim", strong && "strong", blur && "blur")} style={style} onClick={onClick} onMouseDown={onMouseDown}
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={dimT} />
   );
 }

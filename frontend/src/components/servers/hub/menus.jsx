@@ -1,6 +1,8 @@
 /* 14 voice member menu, 23 folder long-press menu, 24 server long-press menu. */
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { liftMenuPlacement, safeInsets } from "../../../lib/liftMenuPlacement.js";
+import { readVisibleArea, watchVisibleArea } from "../../../hooks/useMobileKeyboard";
+import { isTextEntry } from "../../../lib/focusPolicy.js";
 import { serverDisplayName } from "../../../lib/serverL10n.js";
 import { motion } from "framer-motion";
 import { Av, Dim, I, Layer, MenuBox, MenuItems, PRESENCE_DOT, Sheet, Sq } from "./kit";
@@ -139,24 +141,36 @@ function LiftMenu({ rect, lift, items, children, onClose, label }) {
   const reduced = useReducedMotionPref();
   const ref = useRef(null);
   const [pos, setPos] = useState(null);
+  // Opened while a text field (the list search) has the keyboard up: leave the field
+  // focused and the keys where they are; taps inside the menu must not blur it.
+  const [keepTyping] = useState(() => typeof document !== "undefined" && isTextEntry(document.activeElement));
+  const [area, setArea] = useState(() => readVisibleArea());
+  useEffect(() => watchVisibleArea(() => {
+    setArea((prev) => {
+      const next = readVisibleArea();
+      return prev && prev.top === next.top && prev.bottom === next.bottom ? prev : next;
+    });
+  }), []);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || !rect) return;
-    // Below / above the lifted row, never under the status bar or over the row itself; taller
-    // than both gaps (the full server menu on an iPhone) = the larger gap with its own scroll.
+    // Below / above the lifted row, never under the status bar, the keyboard or over the
+    // row itself; taller than both gaps (the full server menu on an iPhone) = the larger
+    // gap with its own scroll. The bottom edge is what is visible (keyboard taken off).
     const inset = safeInsets();
     const h = Math.max(el.offsetHeight, el.scrollHeight);
-    setPos(liftMenuPlacement({ rect, W: window.innerWidth, H: window.innerHeight, h, insetTop: inset.top, insetBottom: inset.bottom }));
-  }, [rect, items]);
+    setPos(liftMenuPlacement({ rect, W: window.innerWidth, H: area.bottom, h, insetTop: inset.top, insetBottom: area.keyboard ? 0 : inset.bottom }));
+  }, [rect, items, area]);
+  const keep = keepTyping ? (e) => e.preventDefault() : undefined;
   return (
-    <Layer onClose={onClose} z={10060} label={label}>
-      <Dim blur onClick={onClose} style={{ background: "rgba(6,7,12,.38)" }} />
+    <Layer onClose={onClose} z={10060} label={label} keepTyping={keepTyping}>
+      <Dim blur onClick={onClose} onMouseDown={keep} style={{ background: "rgba(6,7,12,.38)" }} />
       <motion.div className="svh-lift svh-heavy" aria-hidden="true"
         style={{ left: rect.x - 6, top: rect.y - 6, width: rect.width + 12, height: rect.height + 12, display: "flex", alignItems: "center", padding: "0 14px" }}
         initial={reduced ? { opacity: 0 } : { scale: 1 }} animate={reduced ? { opacity: 1 } : { scale: 1.03 }} exit={reduced ? { opacity: 0 } : { scale: 1, opacity: 0 }} transition={popT(reduced)}>
         {lift}
       </motion.div>
-      <motion.div style={{ position: "absolute", left: pos?.left ?? -9999, top: pos?.top ?? 0, visibility: pos ? "visible" : "hidden", transformOrigin: pos?.origin || "top left" }}
+      <motion.div onMouseDown={keep} style={{ position: "absolute", left: pos?.left ?? -9999, top: pos?.top ?? 0, visibility: pos ? "visible" : "hidden", transformOrigin: pos?.origin || "top left" }}
         initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: reduced ? 1 : 0.85 }} transition={popT(reduced)}>
         <MenuBox menuRef={ref} items={items} style={{ position: "relative", maxHeight: pos?.maxH || undefined, overflowY: pos?.maxH ? "auto" : undefined, overscrollBehavior: "contain" }}>{children}</MenuBox>
       </motion.div>

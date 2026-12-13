@@ -288,7 +288,10 @@ export const LIFT_SCALE = 1.03;
  *   1. bar above, menu below (default)
  *   2. bar below, menu under the bar (bubble near the top)
  *   3. bar above, menu above the bar (bubble near the bottom)
- *   4. no room either way (very tall bubble): bar clamped to the safe top,
+ *   4. bar + bubble + menu fit the visible area but not around the bubble
+ *      where it is (keyboard up): the copy slides by `dy`, the least that
+ *      makes them fit, bar above and menu below it.
+ *   5. no room either way (very tall bubble): bar clamped to the safe top,
  *      menu clamped to the safe bottom, both over the bubble.
  * `vh` is the visible height (visualViewport when the keyboard is up).
  */
@@ -324,6 +327,7 @@ export function liftLayout({
   let barTop;
   let menuTop;
   let placement;
+  let dy = 0;
   if (roomAbove >= needBar && roomBelow >= needMenu) {
     placement = "bar-above-menu-below";
     barTop = vTop - gap - barH;
@@ -336,6 +340,15 @@ export function liftLayout({
     placement = "both-above";
     barTop = vTop - gap - barH;
     menuTop = barTop - gap - menuH;
+  } else if (needBar + (vBottom - vTop) + needMenu <= hi - lo) {
+    // Keyboard up (or a bubble at an edge): bar + bubble + menu fit in the
+    // visible area together, just not around the bubble where it is. Slide
+    // the copy the least distance that makes them fit (iOS moves the
+    // preview the same way) instead of drawing the menu over the bubble.
+    placement = "shifted";
+    dy = roomAbove < needBar ? needBar - roomAbove : -(needMenu - roomBelow);
+    barTop = vTop + dy - gap - barH;
+    menuTop = vBottom + dy + gap;
   } else {
     placement = "clamped";
     barTop = clamp(vTop - gap - barH, lo, hi - menuH - gap - barH);
@@ -351,7 +364,7 @@ export function liftLayout({
     liftLeft: rect.left,
     liftScale: scale,
     liftH: height,
-    dy: 0,
+    dy: Math.round(dy),
     barTop: Math.round(barTop),
     barLeft: Math.round(anchorLeft(bw)),
     barW: bw,
@@ -360,8 +373,8 @@ export function liftLayout({
     menuW: mw,
     origin: "50% 50%",
     // The bar/menu materialize from the edge that touches the bubble.
-    barFromBelow: barTop < top,
-    menuFromAbove: menuTop > top,
+    barFromBelow: barTop < top + dy,
+    menuFromAbove: menuTop > top + dy,
   };
 }
 
