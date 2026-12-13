@@ -13,7 +13,7 @@ const { buildCodeEmail, langFrom } = require("../lib/emailTemplates");
 const { bt } = require("../lib/i18n");
 const { notifyTeamNewSignup } = require("../lib/signupReport");
 const { buildUserAttributionColumns, isMissingColumnError, countryFromHeaders } = require("../lib/signupAttribution");
-const { trackSignupAttempt, noteSignupFailure, HEARD_ABOUT_KEYS } = require("../lib/signupStats");
+const { trackSignupAttempt, noteSignupFailure, recordBlockedAttempt, allowBlockedBeacon, HEARD_ABOUT_KEYS } = require("../lib/signupStats");
 const signupRules = require("../lib/signupRules");
 const inviteAttribution = require("../lib/inviteAttribution");
 const { sanitizeVisitorKey } = require("../lib/userAnalytics");
@@ -239,7 +239,8 @@ async function insertUserWithAttribution(basePayload, selectCols, rawAttribution
     result = await supabase.from("users").insert(attempts[i]).select(selectCols).single();
     if (!result.error || !isMissingColumnError(result.error)) break;
   }
-  return { ...result, attributionColumns };
+  // signup_platform rides along for the signup_completed analytics event (platform / device).
+  return { ...result, attributionColumns: { ...attributionColumns, signup_platform: platformOnly.signup_platform } };
 }
 
 const CLIENT_PLATFORMS = new Set(["web", "electron", "tauri", "ios", "ipad", "android", "watch"]);
@@ -895,6 +896,26 @@ router.post("/register", async (req, res) => {
   } catch (err) {
     return res.status(500).json({ error: "Internal server error." });
   }
+});
+
+/**
+ * POST /auth/register/blocked { reason, surface?, platform? } -> 204. The sign-up card
+ * reports a submit it stopped itself (no date of birth, terms not ticked, a refused name or
+ * password: src/lib/adaptiveSignup/signupBlocked.js). Stored as a failed card attempt with
+ * the rule as reason_detail (lib/signupStats.js recordBlockedAttempt) and counted in the
+ * [signup-fail] log line. Closed codes only, no account data; 20 per address per 10 min,
+ * anything else is ignored. Always 204 so the beacon never shows an error.
+ */
+router.post("/register/blocked", (req, res) => {
+  res.set("Cache-Control", "no-store");
+  try {
+    if (allowBlockedBeacon(clientIp(req))) {
+      recordBlockedAttempt(req, { reason: req.body?.reason, platform: req.body?.platform, countryFromHeaders });
+    }
+  } catch {
+    /* never fails the beacon */
+  }
+  return res.status(204).end();
 });
 
 /**

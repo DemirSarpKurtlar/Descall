@@ -15,6 +15,7 @@ assert.match(pickTauriSetupUrl({ assets: [asset("Descall-Desktop-4.5.0-x64-setup
 // The v-release: stable Descall-Setup.exe (the Rust setup since 4.5.0) before the versioned Electron file.
 assert.match(pickWindowsExeUrl({ assets: [asset("Descall-Setup-4.5.0.exe"), asset("Descall-Setup.exe")] }), /\/Descall-Setup\.exe$/);
 assert.match(pickWindowsExeUrl({ assets: [asset("Descall-Setup-4.4.0.exe")] }), /Descall-Setup-4\.4\.0\.exe$/, "older releases keep working");
+const { pickAndroidApkUrl, newestApk, recentApk, rememberApk, payloadFromRelease, resetApkMemo } = _test;
 
 // macOS: only a notarized disk image is offered; none = no Mac button (graceful).
 assert.equal(pickMacDmgUrl({ assets: [asset("Descall-Setup.exe"), asset("Descall-APK-v4.4.9.apk")] }), null, "no Mac asset");
@@ -58,5 +59,45 @@ assert.equal(fallbackWithTag(null), FALLBACK_RELEASE);
   // 4.5.0: Windows downloads are the Rust app from the desktop channel.
   assert.match(await channelWindowsUrl(async () => ({ ok: true, json: async () => ({ assets: [asset("latest.json"), asset("Descall-Desktop-Setup.exe")] }) })), /Descall-Desktop-Setup\.exe$/);
   assert.equal(await channelWindowsUrl(async () => ({ ok: false, status: 404 })), null);
+
+  // Android (Dec 2026: androidDownloadUrl was null because no release had an APK and only the
+  // latest one was read): the newest signed APK across recent releases, never debug builds.
+  const rel = (tag, names, extra = {}) => ({ tag_name: tag, assets: names.map(asset), ...extra });
+  assert.equal(pickAndroidApkUrl(rel("v1.0.0", ["Descall-Setup.exe"])), null);
+  assert.equal(pickAndroidApkUrl(rel("v1.0.0", ["app-debug.apk"])), null, "debug APK never offered");
+  assert.equal(pickAndroidApkUrl(rel("v1.0.0", ["Descall-unsigned.apk"])), null);
+  assert.match(pickAndroidApkUrl(rel("v1.0.0", ["other.apk", "Descall-APK-v1.0.0.apk"])), /Descall-APK-v1\.0\.0\.apk$/, "the release workflow's name first");
+  assert.equal(pickAndroidApkUrl({ assets: [{ name: "Descall-APK-v1.0.0.apk", browser_download_url: "http://x/y.apk" }] }), null, "https only");
+  const list = [
+    rel("v4.4.15", ["Descall-Setup-4.4.15.exe", "Descall-Setup.exe", "latest.yml"]),
+    rel("v4.4.14", ["Descall-APK-v4.4.14.apk"], { prerelease: true }),
+    rel("v4.4.13", ["Descall-APK-v4.4.13.apk"], { draft: true }),
+    rel("v4.4.9", ["Descall-APK-v4.4.9.apk"]),
+    rel("v4.4.12", ["Descall-APK-v4.4.12.apk"]),
+    rel("desktop-latest", ["Descall-macOS.dmg", "x.apk"]),
+  ];
+  const found = newestApk(list);
+  assert.equal(found.tag, "v4.4.12", "highest version with an APK, drafts / prereleases / non-version tags skipped");
+  assert.match(found.url, /Descall-APK-v4\.4\.12\.apk$/);
+  assert.equal(newestApk([rel("v4.4.15", ["Descall-Setup.exe"])]), null, "none anywhere: null (releases page)");
+  assert.equal(newestApk(null), null);
+  assert.equal((await recentApk(async (url) => {
+    assert.match(url, /\/releases\?per_page=30$/);
+    return { ok: true, json: async () => list };
+  })).tag, "v4.4.12");
+  assert.equal(await recentApk(async () => ({ ok: false, status: 403 })), null, "rate limited: null");
+  assert.equal(await recentApk(async () => { throw new Error("offline"); }), null);
+  // Windows / Mac picking is untouched by the Android change.
+  const latest = payloadFromRelease(list[0]);
+  assert.match(latest.windowsDownloadUrl, /\/Descall-Setup\.exe$/, "stable name first (the Rust setup since 4.5.0)");
+  assert.equal(latest.androidDownloadUrl, null, "the latest release itself has none");
+  // The rate-limited fallback keeps the last APK it saw.
+  resetApkMemo();
+  assert.equal(fallbackWithTag("v4.4.15").androidDownloadUrl, null);
+  rememberApk(found);
+  assert.match(fallbackWithTag("v4.4.15").androidDownloadUrl, /Descall-APK-v4\.4\.12\.apk$/);
+  assert.match(fallbackWithTag(null).androidDownloadUrl, /Descall-APK-v4\.4\.12\.apk$/);
+  assert.equal(fallbackWithTag("v4.4.15").windowsDownloadUrl, FALLBACK_RELEASE.windowsDownloadUrl);
+  resetApkMemo();
   console.log("appRelease selftest ok");
 })().catch((e) => { console.error(e); process.exit(1); });

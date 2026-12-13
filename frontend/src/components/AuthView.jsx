@@ -143,6 +143,14 @@ export default function AuthView({ onLogin, onRegister, onGoogleLogin, onAppleLo
   // answers <provider>_signup_required and the user finishes Terms + date of birth
   // here first. { provider: "apple" | "google", credential }.
   const [socialSignup, setSocialSignup] = useState(null);
+  // A new Google / Apple account (the server asked for terms + date of birth): the sign-up
+  // has started with that method (first-party signup_started, once per browser).
+  useEffect(() => {
+    if (!socialSignup?.provider) return;
+    Funnel.registerStart({ mode: "register", source: "native_auth", has_invite: Boolean(inviteRef), method: socialSignup.provider });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [socialSignup?.provider]);
+
   const [signupUsername, setSignupUsername] = useState({ value: "", ok: false });
   const [socialSigningUp, setSocialSigningUp] = useState(false);
   const [formError, setFormError] = useState("");
@@ -676,8 +684,8 @@ export default function AuthView({ onLogin, onRegister, onGoogleLogin, onAppleLo
               inviteRef={inviteRef}
               onOpenLegal={setLegalModal}
               onStepChange={onStepChange}
-              onRegisterIntent={() =>
-                Funnel.registerStart({ mode: "register", source: "native_auth", has_invite: Boolean(inviteRef) })
+              onRegisterIntent={(info) =>
+                Funnel.registerStart({ mode: "register", source: "native_auth", has_invite: Boolean(inviteRef), method: info?.method || "email" })
               }
             />
           )}

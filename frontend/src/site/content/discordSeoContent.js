@@ -208,6 +208,7 @@ export const BLOG_POSTS = [
     description:
       "Set up Descall voice for a Minecraft crew or a five-person shooter team: voice lobbies, callout settings, per-person volume and smooth voice in game.",
     date: "2026-11-08",
+    updated: "2026-11-27",
     tags: ["Gaming", "Voice chat"],
   },
   {
@@ -227,6 +228,7 @@ export const BLOG_POSTS = [
     description:
       "Share a game, slides or homework in a DM call, group call or server voice channel: quality settings, sound, privacy tips and fixes for lag.",
     date: "2026-11-07",
+    updated: "2026-11-27",
     tags: ["Screen share", "How-to"],
   },
   {
@@ -301,7 +303,7 @@ export const BLOG_POSTS = [
     description:
       "How to move a friend group from Discord Nitro habits to a free Discord alternative with servers, voice, video, and screen share.",
     date: "2026-08-11",
-    updated: "2026-11-07",
+    updated: "2026-11-27",
     tags: ["Pricing", "Migration"],
   },
 ];

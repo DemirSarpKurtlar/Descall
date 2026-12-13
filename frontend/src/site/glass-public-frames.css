@@ -1109,15 +1109,18 @@ body.has-mkt .login-modal :focus-visible {
     border-radius: var(--r-xl);
   }
 
+  /* Bottom sheet: margin-top auto keeps it at the bottom while it fits, and a taller sheet
+     (small phone, keyboard up: modalViewport.js) scrolls from its top. align-items: flex-end
+     pushed the overflow above the top edge, where no scroll could reach the email field. */
   body.has-mkt .login-modal-overlay {
-    align-items: flex-end;
+    align-items: flex-start;
     padding: 0;
   }
 
   body.has-mkt .login-modal {
     width: 100%;
     max-width: none;
-    margin: 0;
+    margin: auto 0 0;
     border-radius: 34px 34px 0 0 !important;
     box-sizing: border-box;
     padding: 12px 20px calc(24px + env(safe-area-inset-bottom, 0px));

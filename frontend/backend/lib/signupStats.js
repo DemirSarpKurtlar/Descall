@@ -19,6 +19,7 @@ const DAY_MS = 86400000;
 const { bt, pickLang } = require("./i18n");
 const { aggregateSourceSplit } = require("./signupDirectSplit");
 const { intlTag } = require("./locales");
+const failureLog = require("./signupFailureLog");
 
 // Chart labels in the admin's language (Intl month / weekday names, words from
 // backend/i18n/<locale>.js stats.*). Turkish by default, as before.
@@ -539,12 +540,81 @@ function trackSignupAttempt(req, res, { method = "email", countryFromHeaders, fl
     if (FLOWS.has(flow)) row.flow = flow;
     const detail = res.locals?.signupFailDetail;
     if (!ok && detail && DETAIL_RE.test(detail)) row.reason_detail = detail;
-    Promise.resolve(insertAttempt(row))
-      .then((r) => {
-        if (r?.error && !/does not exist|schema cache/i.test(String(r.error.message || ""))) console.warn("[signup-stats] attempt write failed");
-      })
-      .catch(() => {});
+    // Failures also reach the log (one line a minute), so they are visible while the
+    // database that stores signup_attempts is down (lib/signupFailureLog.js).
+    if (!ok) {
+      failureLog.note({ flow: row.flow || "classic", reason: row.reason_detail || row.reason, platform: req.body?.clientPlatform || "web", stage: "server" });
+    }
+    writeAttempt(row);
   });
+}
+
+function writeAttempt(row) {
+  Promise.resolve(insertAttempt(row))
+    .then((r) => {
+      if (r?.error && !/does not exist|schema cache/i.test(String(r.error.message || ""))) {
+        console.warn("[signup-stats] attempt write failed");
+        if (row.status === "failed") failureLog.noteDbWriteFailed();
+      }
+    })
+    .catch(() => {
+      if (row.status === "failed") failureLog.noteDbWriteFailed();
+    });
+}
+
+/**
+ * A sign-up the card stopped before POST /auth/register (POST /auth/register/blocked,
+ * src/lib/adaptiveSignup/signupBlocked.js): stored like a server-side validation failure
+ * (failed, validation, card, reason_detail = the rule) so Kayıt İstatistikleri shows why
+ * people stop again. Returns false when the reason is not one of the closed codes.
+ */
+const BLOCKED_REASONS = new Set([
+  "terms_missing",
+  "birth_date_invalid",
+  "under_age",
+  "username_short",
+  "username_long",
+  "username_chars",
+  "username_reserved",
+  "username_taken",
+  "password_short",
+  "password_long",
+  "password_breached",
+  "email_missing",
+  "email_invalid",
+]);
+
+function recordBlockedAttempt(req, { reason, platform, countryFromHeaders } = {}) {
+  const code = String(reason || "").toLowerCase();
+  if (!BLOCKED_REASONS.has(code)) return false;
+  const day = istDay(new Date());
+  const key = attemptKey(req.ip || "", String(req.headers?.["user-agent"] || "").slice(0, 300), day);
+  let country = null;
+  try {
+    const c = countryFromHeaders ? countryFromHeaders(req.headers || {}) : "";
+    country = /^[A-Z]{2}$/.test(c) ? c : null;
+  } catch {
+    country = null;
+  }
+  failureLog.note({ flow: "card", reason: code, platform, stage: "client" });
+  writeAttempt({ status: "failed", reason: "validation", method: "email", attempt_key: key, country, flow: "card", reason_detail: code });
+  return true;
+}
+
+/** Per-address cap for the blocked beacon (20 per 10 minutes; past it the beacon is ignored). */
+const blockedHits = new Map();
+const BLOCKED_WINDOW_MS = 10 * 60 * 1000;
+const BLOCKED_MAX = 20;
+function allowBlockedBeacon(ip, now = Date.now()) {
+  const k = String(ip || "-");
+  const cur = blockedHits.get(k);
+  if (!cur || now - cur.at > BLOCKED_WINDOW_MS) {
+    blockedHits.set(k, { at: now, n: 1 });
+    if (blockedHits.size > 20000) blockedHits.clear();
+    return true;
+  }
+  cur.n += 1;
+  return cur.n <= BLOCKED_MAX;
 }
 
 async function pruneOldRows(now = new Date()) {
@@ -586,6 +656,9 @@ module.exports = {
   attemptKey,
   recordActiveDay,
   trackSignupAttempt,
+  recordBlockedAttempt,
+  allowBlockedBeacon,
+  BLOCKED_REASONS,
   noteSignupFailure,
   failureReason,
   pruneOldRows,

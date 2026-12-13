@@ -84,7 +84,10 @@ globalThis.fetch = async (input, init = {}) => {
   if (url.pathname.startsWith("/api/public-pages/s/")) return Response.json({ code: "PUBLIC_PAGE_OFF" }, { status: 404 });
   if (url.pathname === "/api/servers/vanity/anadolucraft") return Response.json({ server: { name: "Anadolu", memberCount: 5, onlineCount: 1 } });
   if (url.pathname.startsWith("/api/public-pages/og/")) return new Response(new Uint8Array([137, 80, 78, 71]), { status: 200, headers: { "content-type": "image/png", "cache-control": "public, max-age=31536000, immutable" } });
-  if (url.pathname === "/api/public-pages/sitemap-servers.xml") return new Response('<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://descall.com/s/anadolucraft</loc></url></urlset>', { headers: { "content-type": "application/xml" } });
+  if (url.pathname === "/api/public-pages/sitemap-servers.xml") {
+    if (serverSitemapEmpty) return new Response('<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n</urlset>', { headers: { "content-type": "application/xml" } });
+    return new Response('<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://descall.com/s/anadolucraft</loc><lastmod>2026-12-10</lastmod></url></urlset>', { headers: { "content-type": "application/xml" } });
+  }
   return new Response("{}", { status: 404 });
 };
 
@@ -93,11 +96,14 @@ const sp = await import("../../public/server-page.js");
 const copy = await import("../../public/server-page-copy.js");
 
 const SHELL = `<!doctype html><html><head><title>Descall | Voice Chat, Servers &amp; Screen Share</title><meta name="robots" content="index, follow" /></head><body><div id="root"></div></body></html>`;
+const STATIC_INDEX = `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <sitemap>\n    <loc>https://descall.com/sitemap-en.xml</loc>\n    <lastmod>2026-12-13</lastmod>\n  </sitemap>\n</sitemapindex>\n`;
+let serverSitemapEmpty = false;
 const env = {
   ASSETS: {
     async fetch(req) {
       const { pathname } = new URL(req.url);
       if (pathname === "/") return new Response(SHELL, { status: 200, headers: { "content-type": "text/html; charset=utf-8" } });
+      if (pathname === "/sitemap.xml") return new Response(STATIC_INDEX, { status: 200, headers: { "content-type": "application/xml" } });
       if (pathname === "/og-invite.png") return new Response(new Uint8Array([1, 2, 3]), { status: 200, headers: { "content-type": "image/png" } });
       return new Response("missing", { status: 404 });
     },
@@ -225,6 +231,27 @@ const GOOGLEBOT = { "user-agent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http
   const down = await get("/sitemap-servers.xml", {});
   backendDown = false;
   assert.ok(down.text.includes("<urlset") && !down.text.includes("<url>"), "down: an empty, valid sitemap");
+}
+
+// 5b. The sitemap index lists sitemap-servers.xml only while it has at least one URL.
+{
+  cacheStore.clear();
+  const withServers = await get("/sitemap.xml", {});
+  assert.equal(withServers.res.status, 200);
+  assert.match(withServers.res.headers.get("content-type"), /xml/);
+  assert.ok(withServers.text.includes("https://descall.com/sitemap-en.xml"));
+  assert.match(withServers.text, /<loc>https:\/\/descall\.com\/sitemap-servers\.xml<\/loc>\s*<lastmod>2026-12-10<\/lastmod>/, "servers child with its newest lastmod");
+  cacheStore.clear();
+  serverSitemapEmpty = true;
+  const empty = await get("/sitemap.xml", {});
+  serverSitemapEmpty = false;
+  assert.ok(!empty.text.includes("sitemap-servers.xml"), "no servers child while the server sitemap is empty");
+  assert.ok(empty.text.includes("</sitemapindex>"));
+  cacheStore.clear();
+  backendDown = true;
+  const down = await get("/sitemap.xml", {});
+  backendDown = false;
+  assert.ok(!down.text.includes("sitemap-servers.xml") && down.text.includes("sitemap-en.xml"), "backend down: the static index");
 }
 
 // 6. Renderer helpers: languages, meta fallbacks, hidden sections, preview mode.
