@@ -18,6 +18,12 @@ use crate::premium::{lock, ok, platform, wins, Bus, Caller, Feature, From, Host}
 #[derive(Default)]
 pub struct F {
     moves: Mutex<HashMap<String, u64>>,
+    /// Windows the user is dragging (a mouse button was down during a Moved): only those snap.
+    /// Tauri reports every position change as Moved (Win+Arrow, the window restored from the
+    /// taskbar, Windows moving it off a monitor that went away, the shell's own fit), while
+    /// Electron's 'moved' came only at the end of a user drag; snapping on all of them nudged
+    /// the window by itself.
+    dragged: Mutex<std::collections::HashSet<String>>,
     rescue_gen: Gen,
     seq: Gen,
 }
@@ -38,6 +44,9 @@ fn snap(h: &Host, label: &str) {
     let Some((_, area)) = wins::display_for(h, b) else { return };
     let next = geom::snap_to_edges(b, area, (18.0 * w.scale_factor().unwrap_or(1.0)).round() as i32);
     if next.x != b.x || next.y != b.y {
+        if label == "main" {
+            crate::boot::log_main_change(&w, "Descall+ snap to the screen edge after a drag", Some(descall_shell::window_fit::PxRect::new(next.x, next.y, b.width, b.height)));
+        }
         let _ = w.set_position(tauri::PhysicalPosition::new(next.x, next.y));
     }
 }
@@ -54,7 +63,7 @@ fn rescue(h: &Host) {
         let Some(b) = wins::bounds(&w) else { continue };
         if let Some(f) = wins::fit(h, b) {
             if f != b {
-                wins::set_bounds(&w, f);
+                wins::set_bounds_why(&w, f, "Descall+ keep visible: off every screen");
             }
         }
     }
@@ -91,7 +100,7 @@ fn restore_main(h: &Host) {
         let _ = w.unmaximize();
     }
     if let Some(nb) = wins::fit(h, geom::map_between_displays(b, Some(current), Some(target))) {
-        wins::set_bounds(&w, nb);
+        wins::set_bounds_why(&w, nb, "Descall+ open on the last monitor");
     }
     if was_max {
         let _ = w.maximize();
@@ -118,6 +127,9 @@ impl Feature for F {
             Bus::Moved(label) => {
                 let kind = wins::kind_of(h, label);
                 if matches!(kind.as_deref(), Some("main" | "call" | "popout")) {
+                    if platform::mouse_button_down() {
+                        lock(&self.dragged).insert(label.clone());
+                    }
                     let g = self.seq.bump();
                     lock(&self.moves).insert(label.clone(), g);
                     h.tick("advanced_window_mgmt", "snap", g, 300);
@@ -126,6 +138,18 @@ impl Feature for F {
             Bus::Displays => {
                 let g = self.rescue_gen.bump();
                 h.tick("advanced_window_mgmt", "rescue", g, 300);
+            }
+            // The monitor layout is still changing or the session is locked (screens off):
+            // a window "off every screen" now is only between two layouts. Look again later.
+            // While locked nothing is checked; the unlock starts a new round.
+            Bus::Tick { key: "advanced_window_mgmt", tag: "rescue", gen } if self.rescue_gen.is(*gen) && !crate::boot::displays_settled() => {
+                if !crate::boot::session_locked() {
+                    h.tick("advanced_window_mgmt", "rescue", *gen, descall_shell::window_fit::DISPLAY_SETTLE_MS);
+                }
+            }
+            Bus::SessionLock(false) => {
+                let g = self.rescue_gen.bump();
+                h.tick("advanced_window_mgmt", "rescue", g, descall_shell::window_fit::DISPLAY_SETTLE_MS + 300);
             }
             Bus::Tick { key: "advanced_window_mgmt", tag: "snap", gen } => {
                 // Still dragging (paused): snap after the drop, as Electron's 'moved' did.
@@ -136,7 +160,9 @@ impl Feature for F {
                 let label = lock(&self.moves).iter().find(|(_, g)| **g == *gen).map(|(l, _)| l.clone());
                 if let Some(label) = label {
                     lock(&self.moves).remove(&label);
-                    snap(h, &label);
+                    if lock(&self.dragged).remove(&label) {
+                        snap(h, &label);
+                    }
                     if label == "main" {
                         remember_main(h);
                     }

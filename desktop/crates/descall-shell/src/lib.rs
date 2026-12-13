@@ -36,6 +36,7 @@
 //! | `power`             | main.cjs powerMonitor resume / lock / unlock, session-end | wake + unlock checks, shutdown unload |
 //! | `smoke`             | bootSmoke.cjs (packaged boot smoke)     | bootSmoke.selftest.mjs + macOS CI run |
 //! | `macos`             | (new) macOS shell constants             | platform name, traffic lights, menu ids |
+//! | `window_fit`        | main.cjs containRestoredWindow (content bounds) | no drift: inner rect, physical px, settle, give back |
 
 pub mod app_lock;
 pub mod bridge;
@@ -69,4 +70,5 @@ pub mod taskbar_badge;
 pub mod tray_panel;
 pub mod trust;
 pub mod watchdog;
+pub mod window_fit;
 pub mod window_keys;

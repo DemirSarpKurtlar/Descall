@@ -285,11 +285,15 @@ fn main() {
                 })
                 .build()?;
             if let Some((x, y)) = ws.physical {
+                let size = w.outer_size().map(|s| (s.width as i32, s.height as i32)).unwrap_or((0, 0));
+                boot::log_main_change(&w, "start: saved place", Some(descall_shell::window_fit::PxRect::new(x, y, size.0, size.1)));
                 let _ = w.set_position(tauri::PhysicalPosition::new(x, y));
             } else if let (Some(x), Some(y)) = (ws.x, ws.y) {
+                boot::log_main_change(&w, &format!("start: saved place {x},{y} (logical)"), None);
                 let _ = w.set_position(tauri::LogicalPosition::new(x, y));
             }
             if ws.maximized {
+                boot::log_main_change(&w, "start: maximized", None);
                 let _ = w.maximize();
             }
             boot::bind_window_events(&w);

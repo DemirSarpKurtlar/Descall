@@ -287,9 +287,18 @@ pub fn initial_window_state<R: Runtime>(app: &AppHandle<R>) -> InitialWindow {
                 Screen { x: wa.position.x, y: wa.position.y, width: wa.size.width, height: wa.size.height, scale: m.scale_factor() }
             })
             .collect();
-        if let Some((f, corner)) = restore_physical(px as i32, py as i32, n("width"), n("height"), &screens) {
+        // The visible (inner) corner, saved since 4.5.1: the outer one includes the invisible
+        // frame, and fitting it moved a window kept at the left edge 8 px right on every start.
+        let inset = match (v.get("ix").and_then(|x| x.as_i64()), v.get("iy").and_then(|x| x.as_i64())) {
+            (Some(ix), Some(iy)) => ((ix - px) as i32, (iy - py) as i32),
+            _ => (0, 0),
+        };
+        if let Some((f, corner)) = restore_physical_inset(px as i32, py as i32, inset, n("width"), n("height"), &screens) {
+            RESTORED_SAVED_STATE.store(true, std::sync::atomic::Ordering::Release);
+            log::info!("[window] start: saved {px},{py} {}x{} -> corner {},{} {}x{} (logical){}", n("width").unwrap_or(0.0), n("height").unwrap_or(0.0), corner.0, corner.1, f.width, f.height, if maximized { ", maximized" } else { "" });
             return InitialWindow { width: f.width, height: f.height, x: None, y: None, physical: Some(corner), maximized, min_width: f.min_width, min_height: f.min_height };
         }
+        log::info!("[window] start: the saved monitor is gone, centred on the primary one");
         // That monitor is gone: centre on the primary one (below).
         sx = None;
         sy = None;
@@ -299,6 +308,9 @@ pub fn initial_window_state<R: Runtime>(app: &AppHandle<R>) -> InitialWindow {
     let on_screen = saved_monitor.is_some();
     let work = saved_monitor.or_else(|| app.primary_monitor().ok().flatten().map(|m| to_rect(&m)));
     let f = descall_shell::occlusion::fit_bounds_to_work_area(sx.filter(|_| on_screen), sy.filter(|_| on_screen), n("width"), n("height"), work, MIN_W, MIN_H);
+    if v.get("width").is_some() {
+        RESTORED_SAVED_STATE.store(true, std::sync::atomic::Ordering::Release);
+    }
     InitialWindow { width: f.width, height: f.height, x: f.x, y: f.y, physical: None, maximized, min_width: f.min_width, min_height: f.min_height }
 }
 
@@ -312,18 +324,23 @@ pub struct Screen {
     pub scale: f64,
 }
 
-/// Restore from a saved physical corner: the monitor whose work area holds it (a few pixels
-/// of slack for the invisible resize border), the bounds fitted into that work area in its
-/// own logical units, and the fitted corner back in physical pixels. None when no monitor
-/// holds the corner (unplugged, resolution changed): the caller centres on the primary one.
-pub fn restore_physical(px: i32, py: i32, width: Option<f64>, height: Option<f64>, screens: &[Screen]) -> Option<(descall_shell::occlusion::Fitted, (i32, i32))> {
-    let slack = 16;
-    let s = screens.iter().copied().find(|s| s.width > 0 && s.height > 0 && px >= s.x - slack && py >= s.y - slack && px < s.x + s.width as i32 && py < s.y + s.height as i32)?;
-    let scale = if s.scale.is_finite() && s.scale > 0.0 { s.scale } else { 1.0 };
-    let local = descall_shell::occlusion::Rect { x: 0.0, y: 0.0, width: s.width as f64 / scale, height: s.height as f64 / scale };
-    let f = descall_shell::occlusion::fit_bounds_to_work_area(Some((px - s.x) as f64 / scale), Some((py - s.y) as f64 / scale), width, height, Some(local), MIN_W, MIN_H);
-    let corner = (s.x + (f.x.unwrap_or(0.0) * scale).round() as i32, s.y + (f.y.unwrap_or(0.0) * scale).round() as i32);
-    Some((f, corner))
+/// Restore from a saved physical corner: the monitor whose work area holds the visible corner
+/// (outer corner + `inset`, the saved frame offset; a few pixels of slack), the bounds fitted
+/// into that work area in its own logical units, and the outer corner back in physical
+/// pixels (descall_shell::window_fit::restore_saved). None when no monitor holds it
+/// (unplugged, resolution changed): the caller centres on the primary one.
+pub fn restore_physical_inset(px: i32, py: i32, inset: (i32, i32), width: Option<f64>, height: Option<f64>, screens: &[Screen]) -> Option<(descall_shell::occlusion::Fitted, (i32, i32))> {
+    use descall_shell::window_fit::{restore_saved, PxRect, Screen as FitScreen};
+    let list: Vec<FitScreen> = screens.iter().map(|s| FitScreen { work: PxRect::new(s.x, s.y, s.width as i32, s.height as i32), scale: s.scale }).collect();
+    restore_saved((px, py), inset, width, height, &list, MIN_W, MIN_H)
+}
+
+/// The window opened from a saved window-state.json (the shell put it back itself; the
+/// Descall+ session restore leaves the main window alone then).
+static RESTORED_SAVED_STATE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+pub fn restored_saved_state() -> bool {
+    RESTORED_SAVED_STATE.load(std::sync::atomic::Ordering::Acquire)
 }
 
 fn save_window_state<R: Runtime>(w: &WebviewWindow<R>) {
@@ -341,6 +358,11 @@ fn save_window_state<R: Runtime>(w: &WebviewWindow<R>) {
             _ => None,
         });
         if let Some((px, py, width, height)) = bounds {
+            // Inner (visible) corner = outer corner + the frame offset (restore_saved).
+            if let (Ok(o), Ok(i)) = (w.outer_position(), w.inner_position()) {
+                v["ix"] = json!(px + (i.x - o.x));
+                v["iy"] = json!(py + (i.y - o.y));
+            }
             v["x"] = json!((px as f64 / s).round());
             v["y"] = json!((py as f64 / s).round());
             v["width"] = json!((width as f64 / s).round());
@@ -490,30 +512,142 @@ pub fn open_external_window<R: Runtime>(app: &AppHandle<R>, url: &tauri::Url) {
 
 // ---- window events ---------------------------------------------------------------------------
 
-/// main.cjs containRestoredWindow (on 'unmaximize' and 'restore'): a restored window that hangs
-/// past the work area of its monitor (resolution or scaling changed while it was maximized or
-/// minimized, a monitor went away) is pulled back inside it, smaller if it must be.
-fn contain_restored<R: Runtime>(w: &WebviewWindow<R>) {
-    use descall_shell::occlusion::{fit_bounds_to_work_area, overflows, Rect};
+/// The main window's outer rect, inner (visible) rect and scale factor, physical pixels.
+fn window_rects<R: Runtime>(w: &WebviewWindow<R>) -> Option<(descall_shell::window_fit::PxRect, descall_shell::window_fit::PxRect, f64)> {
+    use descall_shell::window_fit::PxRect;
+    let (o, os) = (w.outer_position().ok()?, w.outer_size().ok()?);
+    let (i, is) = (w.inner_position().ok()?, w.inner_size().ok()?);
+    Some((PxRect::new(o.x, o.y, os.width as i32, os.height as i32), PxRect::new(i.x, i.y, is.width as i32, is.height as i32), w.scale_factor().unwrap_or(1.0)))
+}
+
+/// Work area (physical) and scale of the monitor the window is on, and a key for it.
+fn window_monitor<R: Runtime>(w: &WebviewWindow<R>) -> Option<(descall_shell::window_fit::PxRect, f64, String)> {
+    let m = w.current_monitor().ok().flatten()?;
+    let wa = m.work_area();
+    let key = format!("{}:{}:{}", m.name().cloned().unwrap_or_default(), wa.position.x, wa.position.y);
+    Some((descall_shell::window_fit::PxRect::new(wa.position.x, wa.position.y, wa.size.width as i32, wa.size.height as i32), m.scale_factor(), key))
+}
+
+/// One main.log line for every size / position change the shell makes to the main window
+/// (descall_shell::window_fit::change_line): the reason, the outer rect before and the one
+/// asked for (physical px) and the DPI. Owner reports ("the window shrank and moved by
+/// itself") are read from these lines.
+pub(crate) fn log_main_change<R: Runtime>(w: &WebviewWindow<R>, reason: &str, new_outer: Option<descall_shell::window_fit::PxRect>) {
+    let rects = window_rects(w);
+    let scale = rects.map(|r| r.2).unwrap_or_else(|| w.scale_factor().unwrap_or(1.0));
+    log::info!("{}", descall_shell::window_fit::change_line(reason, rects.map(|r| r.0), new_outer, scale));
+}
+
+/// main.cjs containRestoredWindow (on 'unmaximize' and 'restore', and after a display change):
+/// a restored window whose VISIBLE rect hangs past the work area of its monitor is pulled back
+/// inside it, smaller if it must be (descall_shell::window_fit::contain_plan; physical pixels,
+/// inner size). `display`: the pull comes from a display change, so the size and place it
+/// takes away are kept and given back when that monitor layout returns (give_back).
+fn contain_restored<R: Runtime>(w: &WebviewWindow<R>, reason: &str, display: bool) {
+    use descall_shell::window_fit::{contain_plan, Kept, PxRect};
     if w.is_maximized().unwrap_or(false) || w.is_fullscreen().unwrap_or(false) || w.is_minimized().unwrap_or(false) || in_move_size_loop() {
         return;
     }
-    let Some(m) = w.current_monitor().ok().flatten() else { return };
-    let s = m.scale_factor();
-    let wa = m.work_area();
-    let work = Rect { x: wa.position.x as f64 / s, y: wa.position.y as f64 / s, width: wa.size.width as f64 / s, height: wa.size.height as f64 / s };
-    let (Ok(p), Ok(sz)) = (w.outer_position(), w.outer_size()) else { return };
-    let b = Rect { x: p.x as f64 / s, y: p.y as f64 / s, width: sz.width as f64 / s, height: sz.height as f64 / s };
-    if !overflows(b, work) {
-        return;
+    let (Some((outer, inner, win_scale)), Some((work, scale, _))) = (window_rects(w), window_monitor(w)) else { return };
+    let Some(p) = contain_plan(inner, outer, work, scale, MIN_W, MIN_H) else { return };
+    if display {
+        let mut kept = KEPT.lock().unwrap_or_else(|e| e.into_inner());
+        // A second pull while one is kept keeps the first (the user's own) rect.
+        if kept.is_none() {
+            let s = if win_scale > 0.0 { win_scale } else { 1.0 };
+            *kept = Some(Kept { before: inner, before_scale: scale, ours_dip: (p.inner_width as f64 / s, p.inner_height as f64 / s), at_ms: now_ms() });
+        }
     }
-    let f = fit_bounds_to_work_area(Some(b.x), Some(b.y), Some(b.width), Some(b.height), Some(work), MIN_W, MIN_H);
-    log::info!("[window] restored past the work area: fitted to {}x{}", f.width, f.height);
+    let new_outer = PxRect::new(p.outer_x, p.outer_y, p.inner_width as i32 + (outer.width - inner.width), p.inner_height as i32 + (outer.height - inner.height));
+    log_main_change(w, reason, Some(new_outer));
     note_self_move();
-    apply_min_size(w, f.min_width, f.min_height);
-    let _ = w.set_size(tauri::LogicalSize::new(f.width, f.height));
-    if let (Some(x), Some(y)) = (f.x, f.y) {
-        let _ = w.set_position(tauri::LogicalPosition::new(x, y));
+    apply_min_size(w, p.min_width, p.min_height);
+    let _ = w.set_size(tauri::PhysicalSize::new(p.inner_width, p.inner_height));
+    let _ = w.set_position(tauri::PhysicalPosition::new(p.outer_x, p.outer_y));
+}
+
+/// The rect a display change took from the window (contain_restored with `display`).
+static KEPT: std::sync::Mutex<Option<descall_shell::window_fit::Kept>> = std::sync::Mutex::new(None);
+
+/// Display changes, wake and lock (descall_shell::window_fit::DisplayCalm).
+static CALM: std::sync::Mutex<descall_shell::window_fit::DisplayCalm> = std::sync::Mutex::new(descall_shell::window_fit::DisplayCalm { last_change_ms: 0, locked: false });
+
+/// Display-driven fits may run now (not locked, layout still for DISPLAY_SETTLE_MS). The
+/// Descall+ window rescue asks this too.
+pub fn displays_settled() -> bool {
+    CALM.lock().unwrap_or_else(|e| e.into_inner()).ready(now_ms())
+}
+
+/// The session is locked (power watcher).
+pub fn session_locked() -> bool {
+    CALM.lock().unwrap_or_else(|e| e.into_inner()).locked
+}
+
+/// From the power watcher (descall_shell::power::window_note): a display change, wake, lock or
+/// unlock. The main window is fitted once the layout has settled, never while locked.
+pub fn note_window_event<R: Runtime>(app: &AppHandle<R>, note: descall_shell::power::WindowNote) {
+    use descall_shell::power::WindowNote;
+    {
+        let mut calm = CALM.lock().unwrap_or_else(|e| e.into_inner());
+        match note {
+            WindowNote::DisplayChanged => calm.note_change(now_ms()),
+            WindowNote::Locked => calm.set_locked(true, now_ms()),
+            WindowNote::Unlocked => calm.set_locked(false, now_ms()),
+        }
+    }
+    log::info!("[window] {note:?}: display-driven fits wait {} ms", descall_shell::window_fit::DISPLAY_SETTLE_MS);
+    if note != WindowNote::Locked {
+        if let Some(w) = crate::state::main_window(app) {
+            fit_minimum_soon(&w, false);
+        }
+    }
+}
+
+/// A rect a display change took is given back once its monitor layout is there again
+/// (descall_shell::window_fit::give_back). True when it was.
+fn give_back_kept<R: Runtime>(w: &WebviewWindow<R>) -> bool {
+    use descall_shell::window_fit::{give_back, GiveBack, PxRect, Screen};
+    let Some(kept) = *KEPT.lock().unwrap_or_else(|e| e.into_inner()) else { return false };
+    let Some((outer, inner, scale)) = window_rects(w) else { return false };
+    let pinned = w.is_maximized().unwrap_or(false) || w.is_minimized().unwrap_or(false) || w.is_fullscreen().unwrap_or(false);
+    let screens: Vec<Screen> = w
+        .available_monitors()
+        .unwrap_or_default()
+        .iter()
+        .map(|m| {
+            let wa = m.work_area();
+            Screen { work: PxRect::new(wa.position.x, wa.position.y, wa.size.width as i32, wa.size.height as i32), scale: m.scale_factor() }
+        })
+        .collect();
+    match give_back(&kept, inner, scale, pinned, &screens, now_ms()) {
+        GiveBack::Wait => false,
+        GiveBack::Drop => {
+            log::info!("[window] kept size from the last display change dropped (changed since)");
+            *KEPT.lock().unwrap_or_else(|e| e.into_inner()) = None;
+            false
+        }
+        GiveBack::Restore(r) => {
+            *KEPT.lock().unwrap_or_else(|e| e.into_inner()) = None;
+            // The frame at the target DPI may differ: set the outer corner from today's frame
+            // and let the second pass of the fit correct a pixel if it must.
+            let (fx, fy) = (inner.x - outer.x, inner.y - outer.y);
+            let new_outer = PxRect::new(r.x - fx, r.y - fy, r.width + (outer.width - inner.width), r.height + (outer.height - inner.height));
+            log_main_change(w, "display layout back: size and place before the display change", Some(new_outer));
+            note_self_move();
+            let _ = w.set_position(tauri::PhysicalPosition::new(r.x - fx, r.y - fy));
+            let _ = w.set_size(tauri::PhysicalSize::new(r.width as u32, r.height as u32));
+            true
+        }
+    }
+}
+
+/// The user dragged or sized the window: a kept rect is theirs no more.
+fn forget_kept_on_user_move() {
+    if in_move_size_loop() {
+        let mut kept = KEPT.lock().unwrap_or_else(|e| e.into_inner());
+        if kept.take().is_some() {
+            log::info!("[window] kept size from the last display change dropped (the user moved the window)");
+        }
     }
 }
 
@@ -522,32 +656,71 @@ fn contain_restored<R: Runtime>(w: &WebviewWindow<R>) {
 /// that monitor's work area is pulled back inside it. The 1200 px floor was fitted only to the
 /// monitor the app started on: moved to a 1080 px portrait monitor and snapped, the window
 /// stayed wider than the screen and hung off its left edge (owner report, Dec 2026).
+///
+/// `moved` = false is a display change (scale factor, monitor added / removed, wake, unlock):
+/// it waits until the layout settled (DisplayCalm), gives back a rect an earlier display change
+/// took, and only then contains.
 fn fit_minimum_to_monitor<R: Runtime>(w: &WebviewWindow<R>, moved: bool) {
-    use descall_shell::occlusion::{minimum_size_for_work_area, move_fit_plan, overflow_by, MoveFit, Rect};
-    let Some(m) = w.current_monitor().ok().flatten() else { return };
-    let s = m.scale_factor();
-    let wa = m.work_area();
-    let work = Rect { x: wa.position.x as f64 / s, y: wa.position.y as f64 / s, width: wa.size.width as f64 / s, height: wa.size.height as f64 / s };
-    let (Ok(p), Ok(sz)) = (w.outer_position(), w.outer_size()) else { return };
-    let b = Rect { x: p.x as f64 / s, y: p.y as f64 / s, width: sz.width as f64 / s, height: sz.height as f64 / s };
+    use descall_shell::occlusion::{minimum_size_for_work_area, move_fit_plan, MoveFit, Rect};
+    use descall_shell::window_fit::overflow_dip;
+    // While the layout is changing (or locked) Windows itself is moving windows around: wait.
+    let wait = CALM.lock().unwrap_or_else(|e| e.into_inner()).wait_ms(now_ms());
+    match wait {
+        None => return, // locked: the unlock schedules the fit
+        Some(ms) if ms > 0 => {
+            fit_minimum_later(w, moved, ms);
+            return;
+        }
+        _ => {}
+    }
+    if !moved && give_back_kept(w) {
+        return;
+    }
+    let (Some((_, inner, _)), Some((work, s, key))) = (window_rects(w), window_monitor(w)) else { return };
     // Same plan as Electron (windowOcclusion.cjs moveFitPlan): a moved window is pulled back
     // only when it landed on another monitor and hangs past it; our own move is not a move.
-    let key = format!("{}:{}:{}", m.name().cloned().unwrap_or_default(), wa.position.x, wa.position.y);
     let plan = {
         let mut last = LAST_FIT_MONITOR.lock().unwrap_or_else(|e| e.into_inner());
         let changed = last.as_ref().is_some_and(|k| *k != key);
-        let plan = move_fit_plan(moved, changed, overflow_by(b, work), since_self_move_ms());
+        let plan = move_fit_plan(moved, changed, overflow_dip(inner, work, s), since_self_move_ms());
         if plan == MoveFit::Skip {
             return;
         }
         *last = Some(key);
         plan
     };
-    let (mw, mh) = minimum_size_for_work_area(Some(work), MIN_W, MIN_H);
+    let logical = Rect { x: work.x as f64 / s, y: work.y as f64 / s, width: work.width as f64 / s, height: work.height as f64 / s };
+    let (mw, mh) = minimum_size_for_work_area(Some(logical), MIN_W, MIN_H);
     apply_min_size(w, mw, mh);
     if plan == MoveFit::Contain {
-        contain_restored(w);
+        if moved {
+            contain_restored(w, "moved to another monitor past its work area", false);
+        } else {
+            contain_restored(w, "display change: past the work area", true);
+        }
     }
+}
+
+/// A fit once the monitor layout has been still long enough (one pending per kind).
+static FIT_LATER_GEN: [std::sync::atomic::AtomicU64; 2] = [std::sync::atomic::AtomicU64::new(0), std::sync::atomic::AtomicU64::new(0)];
+
+fn fit_minimum_later<R: Runtime>(w: &WebviewWindow<R>, moved: bool, ms: u64) {
+    use std::sync::atomic::Ordering;
+    let slot = &FIT_LATER_GEN[moved as usize];
+    let gen = slot.fetch_add(1, Ordering::AcqRel) + 1;
+    let w = w.clone();
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(std::time::Duration::from_millis(ms)).await;
+        if FIT_LATER_GEN[moved as usize].load(Ordering::Acquire) != gen {
+            return;
+        }
+        let target = w.clone();
+        let _ = w.run_on_main_thread(move || {
+            if FIT_LATER_GEN[moved as usize].load(Ordering::Acquire) == gen {
+                fit_minimum_to_monitor(&target, moved);
+            }
+        });
+    });
 }
 
 static LAST_FIT_MONITOR: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
@@ -566,6 +739,8 @@ pub fn note_min_size(width: f64, height: f64) {
 /// normal window; otherwise the value waits for the next unmaximize / restore.
 fn apply_min_size<R: Runtime>(w: &WebviewWindow<R>, width: f64, height: f64) {
     use descall_shell::occlusion::{min_size_step, MinSizeStep};
+    // Read before the guards below (no window getter while a mutex is held: lock_scope.rs).
+    let (rect, scale) = window_rects(w).map(|r| (Some(r.0), r.2)).unwrap_or((None, 1.0));
     let mut applied = MIN_APPLIED.lock().unwrap_or_else(|e| e.into_inner());
     let step = min_size_step(
         *applied,
@@ -581,7 +756,8 @@ fn apply_min_size<R: Runtime>(w: &WebviewWindow<R>, width: f64, height: f64) {
         MinSizeStep::Apply => {
             *pending = None;
             *applied = Some((width, height));
-            log::info!("[window] minimum size {}x{}", width, height);
+            // tao re-applies the size with it (set_min_inner_size): logged like a size change.
+            log::info!("{}", descall_shell::window_fit::change_line(&format!("minimum size {width}x{height} (logical)"), rect, rect, scale));
             let _ = w.set_min_size(Some(tauri::LogicalSize::new(width, height)));
         }
     }
@@ -611,21 +787,23 @@ fn since_self_move_ms() -> u64 {
 
 /// Moved fires many times while the window is dragged: fit once it has been still for 400 ms
 /// and the drag (move / size loop) is over, like Electron's 'moved' at the end of a move.
-static FIT_GEN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+/// One pending fit per kind (moved / display): a Moved while a display fit waits (Windows
+/// relocating the window) must not cancel it.
+static FIT_GEN: [std::sync::atomic::AtomicU64; 2] = [std::sync::atomic::AtomicU64::new(0), std::sync::atomic::AtomicU64::new(0)];
 
 fn fit_minimum_soon<R: Runtime>(w: &WebviewWindow<R>, moved: bool) {
     use std::sync::atomic::Ordering;
-    let gen = FIT_GEN.fetch_add(1, Ordering::AcqRel) + 1;
+    let gen = FIT_GEN[moved as usize].fetch_add(1, Ordering::AcqRel) + 1;
     let w = w.clone();
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(std::time::Duration::from_millis(SAVE_STATE_DEBOUNCE_MS)).await;
-        if FIT_GEN.load(Ordering::Acquire) != gen {
+        if FIT_GEN[moved as usize].load(Ordering::Acquire) != gen {
             return;
         }
         // GetGUIThreadInfo (in_move_size_loop) and the window calls belong on the UI thread.
         let target = w.clone();
         let _ = w.run_on_main_thread(move || {
-            if FIT_GEN.load(Ordering::Acquire) != gen {
+            if FIT_GEN[moved as usize].load(Ordering::Acquire) != gen {
                 return;
             }
             if in_move_size_loop() {
@@ -761,7 +939,7 @@ fn on_main_window_event<R: Runtime>(win: &WebviewWindow<R>, e: &WindowEvent) {
                     crate::state::to_main(app, "window:maximized", maximized);
                     if !maximized {
                         apply_pending_min_size(&win);
-                        contain_restored(&win); // mainWindow 'unmaximize'
+                        contain_restored(&win, "unmaximized past the work area", false); // mainWindow 'unmaximize'
                     }
                 }
                 let minimized = win.is_minimized().unwrap_or(false);
@@ -780,8 +958,9 @@ fn on_main_window_event<R: Runtime>(win: &WebviewWindow<R>, e: &WindowEvent) {
                     }
                     if was_minimized {
                         apply_pending_min_size(&win);
-                        contain_restored(&win); // mainWindow 'restore'
+                        contain_restored(&win, "restored past the work area", false); // mainWindow 'restore'
                     }
+                    forget_kept_on_user_move();
                     publish_content_box(&win);
                     save_window_state_soon(&win);
                 }
@@ -789,6 +968,7 @@ fn on_main_window_event<R: Runtime>(win: &WebviewWindow<R>, e: &WindowEvent) {
             WindowEvent::Moved(_) => {
                 publish_content_box(&win);
                 save_window_state_soon(&win);
+                forget_kept_on_user_move();
                 fit_minimum_soon(&win, true); // mainWindow 'moved': the minimum size of this monitor
             }
             WindowEvent::Focused(true) => {
@@ -798,7 +978,13 @@ fn on_main_window_event<R: Runtime>(win: &WebviewWindow<R>, e: &WindowEvent) {
             }
             // mainWindow 'blur': an update check, at most every 15 minutes.
             WindowEvent::Focused(false) => crate::commands::updates::on_window_away(app, descall_shell::deferral::AwayTrigger::Blur),
-            WindowEvent::ScaleFactorChanged { .. } => {
+            WindowEvent::ScaleFactorChanged { scale_factor, .. } => {
+                log::info!("[window] scale factor now {} % (dpi {})", (scale_factor * 100.0).round(), (scale_factor * 96.0).round());
+                // A DPI change is a display change: the fit waits for the layout to settle. Not
+                // when the user drags the window onto a monitor with another scale.
+                if !in_move_size_loop() {
+                    CALM.lock().unwrap_or_else(|e| e.into_inner()).note_change(now_ms());
+                }
                 publish_content_box(&win);
                 fit_minimum_soon(&win, false); // screen 'display-metrics-changed'
                 crate::taskbar::refresh(app, false); // badge redrawn at the new scale factor
@@ -911,7 +1097,11 @@ pub fn watch_reduced_transparency<R: Runtime>(app: &AppHandle<R>) {
 
 #[cfg(test)]
 mod window_state_tests {
-    use super::{restore_physical, Screen};
+    use super::{restore_physical_inset, Screen};
+
+    fn restore_physical(px: i32, py: i32, w: Option<f64>, h: Option<f64>, screens: &[Screen]) -> Option<(descall_shell::occlusion::Fitted, (i32, i32))> {
+        restore_physical_inset(px, py, (0, 0), w, h, screens)
+    }
 
     // Laptop 1920x1080 at 100 % (taskbar 40 px), external 3840x2160 at 150 % on its right.
     const LAPTOP: Screen = Screen { x: 0, y: 0, width: 1920, height: 1040, scale: 1.0 };
@@ -963,6 +1153,14 @@ mod window_state_tests {
         assert!(super::background_notice_due(&dir), "first close to the tray");
         assert!(!super::background_notice_due(&dir), "never again");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_window_at_the_left_edge_opens_there_again() {
+        // Saved with its inner corner (4.5.1): the visible window starts at x = 0, the outer
+        // corner 8 px left of it. It used to be moved 8 px right on every start.
+        let (_, corner) = restore_physical_inset(-8, 0, (8, 0), Some(1400.0), Some(900.0), &[LAPTOP, EXTERNAL]).expect("on the laptop");
+        assert_eq!(corner, (-8, 0));
     }
 
     #[test]

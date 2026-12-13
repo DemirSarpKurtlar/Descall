@@ -191,7 +191,33 @@ const deferred = () => { let resolve; const promise = new Promise((r) => { resol
   // A window docked with Snap saves the size before the snap (Electron getNormalBounds).
   assert.match(boot, /let bounds = normal_placement\(w\)\.or_else\(/);
   assert.match(boot, /GetWindowPlacement\(hwnd, &mut wp\)/);
-  assert.match(main, /if let Some\(\(x, y\)\) = ws\.physical \{\s*let _ = w\.set_position\(tauri::PhysicalPosition::new\(x, y\)\);/);
+  assert.match(main, /if let Some\(\(x, y\)\) = ws\.physical \{[\s\S]{0,400}?boot::log_main_change\(&w, "start: saved place"[\s\S]{0,120}?let _ = w\.set_position\(tauri::PhysicalPosition::new\(x, y\)\);/);
+  // The visible corner is saved too, so a window at the left edge is not moved on each start.
+  assert.match(boot, /v\["ix"\] = json!\(px \+ \(i\.x - o\.x\)\);/);
+  // Window drift (Dec 2026): the shell contains the VISIBLE (inner) rect in physical pixels
+  // and sets the inner size (descall_shell::window_fit), never the outer rect as inner size.
+  const contain = boot.slice(boot.indexOf("fn contain_restored"), boot.indexOf("static KEPT"));
+  assert.match(contain, /contain_plan\(inner, outer, work, scale, MIN_W, MIN_H\)/);
+  assert.match(contain, /set_size\(tauri::PhysicalSize::new\(p\.inner_width, p\.inner_height\)\)/);
+  assert.match(contain, /log_main_change\(w, reason, Some\(new_outer\)\)/, "every pull is logged with its reason");
+  assert.doesNotMatch(contain, /LogicalSize|LogicalPosition/, "no logical round trip through the window's scale");
+  // Display-driven fits wait for the layout to settle and never run while locked.
+  const fit = boot.slice(boot.indexOf("fn fit_minimum_to_monitor"), boot.indexOf("static FIT_LATER_GEN"));
+  assert.match(fit, /wait_ms\(now_ms\(\)\)[\s\S]{0,200}None => return/);
+  assert.match(fit, /if !moved && give_back_kept\(w\)/);
+  // Descall+ never adds the frame to a window's size, never moves the main window after the
+  // shell restored it, and snaps only after a user drag.
+  const wins = readFileSync(join(src, "premium", "wins.rs"), "utf8");
+  assert.match(wins, /inner_for_outer\(b\.width\.max\(1\), b\.height\.max\(1\), outer, inner\)/);
+  const sessionRestore = readFileSync(join(src, "premium", "features", "session_restore.rs"), "utf8");
+  assert.match(sessionRestore, /opt\(h, "bounds"\) && crate::boot::restored_saved_state\(\)/);
+  const awm = readFileSync(join(src, "premium", "features", "advanced_window_mgmt.rs"), "utf8");
+  assert.match(awm, /if lock\(&self\.dragged\)\.remove\(&label\) \{\s*snap\(h, &label\);/);
+  assert.match(awm, /!crate::boot::displays_settled\(\)/, "the keep-visible rescue waits for the layout to settle");
+  // Every change of the main window's size or place made by Descall+ is logged.
+  for (const [name, text] of [["session_restore", sessionRestore], ["advanced_window_mgmt", awm]]) {
+    assert.doesNotMatch(text, /wins::set_bounds\(&w, /, `${name}: main window bounds go through set_bounds_why (logged)`);
+  }
   // Admin windows: browser guards, links to the default browser, fitted and centred.
   assert.match(admin, /crate::webview::install_browser_guards\(&win\);/, "admin windows have no browser menu / reload keys");
   assert.match(admin, /is_safe_external_url\(next\.as_str\(\)\)[\s\S]{0,120}open_url\(next\.as_str\(\)/, "admin links open in the default browser");
@@ -209,11 +235,11 @@ const deferred = () => { let resolve; const promise = new Promise((r) => { resol
   }
   // containRestoredWindow: unmaximize and restore pull a window that hangs off its monitor back.
   // A minimum size that arrived while maximized / minimized is applied first (min_size_step).
-  assert.match(boot, /if !maximized \{\s*apply_pending_min_size\(&win\);\s*contain_restored\(&win\); \/\/ mainWindow 'unmaximize'/);
-  assert.match(boot, /if was_minimized \{\s*apply_pending_min_size\(&win\);\s*contain_restored\(&win\); \/\/ mainWindow 'restore'/);
+  assert.match(boot, /if !maximized \{\s*apply_pending_min_size\(&win\);\s*contain_restored\(&win, "unmaximized past the work area", false\); \/\/ mainWindow 'unmaximize'/);
+  assert.match(boot, /if was_minimized \{\s*apply_pending_min_size\(&win\);\s*contain_restored\(&win, "restored past the work area", false\); \/\/ mainWindow 'restore'/);
   // tao's set_min_size un-maximizes and resizes: the main window calls it in one guarded place.
   assert.equal(boot.match(/\.set_min_size\(/g).length, 1);
-  assert.match(boot, /if !overflows\(b, work\) \{\s*return;\s*\}\s*let f = fit_bounds_to_work_area/);
+  assert.match(boot, /let Some\(p\) = contain_plan\(inner, outer, work, scale, MIN_W, MIN_H\) else \{ return \};/, "nothing to do while the visible window is inside");
   assert.match(boot, /\|\| in_move_size_loop\(\) \{\s*return;/, "never while the user drags a maximized window out");
   // show_main runs on the event loop thread (tao's set_focus saw a still-hidden window when
   // called from a toast click, the ready fallback or a Descall+ action).
