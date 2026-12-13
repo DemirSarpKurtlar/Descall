@@ -387,4 +387,20 @@ assert.match(ghost, /translate: `\$\{f\.topX\}px 0px`/);
 assert.doesNotMatch(ghost.slice(ghost.indexOf("function motionTargets"), ghost.indexOf("function startCompositorMotion")), /transform: `/);
 assert.match(css, /\.user-settings\.is-mobile \.us-pane-in \{\s*animation: none;/);
 
+// Nothing in the commit that opens a chat may restyle or re-lay out the whole
+// chat a second time (4x CPU profile: 175 ms restyle + 175 ms relayout before).
+const begin = hook.slice(hook.indexOf("function beginSession("), hook.indexOf("function renderFrame("));
+assert.doesNotMatch(begin, /insertBefore\(\s*(scrim|shadow)\s*,\s*surface/, "layers never go in front of the page (sibling restyle of the whole chat)");
+assert.match(begin, /parent\.appendChild\(scrim\);\s*parent\.appendChild\(shadow\);/);
+assert.match(begin, /if \(!programmatic\) markGesture\(true\);/, "html-wide text-selection class for fingers only");
+assert.equal((hook.match(/beginSession\(entry, surface, null, \{ programmatic: true \}\)/g) || []).length, 2, "push and ‹ start without the gesture class");
+assert.doesNotMatch(hook, /documentElement\.classList\.(add|remove)\("edge-swipe-active"\)/, "only markGesture touches the class (no no-op mutations)");
+assert.match(hook, /session\.programmatic = false;\s*session\.kind = null;\s*markGesture\(true\);/, "a finger that catches a push gets it");
+const display = read("./glassDisplay.js");
+assert.match(display, /new MutationObserver\(\(\) => scheduleStatusBarSync\(\)\)/, "status bar never reads styles inside a class change");
+const shell = read("../styles/glass/shell.css");
+assert.match(shell, /html\.glass-ui\.native-app \.app-root\.is-mobile\.g-shell:not\(\.in-conversation\):not\(\[data-view="play"\]\) > \.app-main-slot:not\(\.edge-swipe-surface\) \{\s*content-visibility: hidden;\s*\}/, "a closed chat is not painted under the list");
+// Never `visibility` there: a Reduce Motion transition on it kept the slot hidden in the push commit.
+assert.doesNotMatch(shell.slice(shell.indexOf("html.glass-ui.native-app .app-root.is-mobile.g-shell:not(.in-conversation)")).split("}")[0], /(^|[^-])visibility:/);
+
 console.log("navTransition.selftest ok");

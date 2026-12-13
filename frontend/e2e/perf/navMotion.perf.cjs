@@ -245,8 +245,16 @@ async function run(browser, base) {
     await waitFor(page, 'list', atList, null);
   }
   // Quick double tap: open, back while the push still runs, open again.
-  await measured(page, cdp, 'chatOpenBackDuringPush', async () => { await tap(page, cdp, '.dm-item', 'Ayşe'); await sleep(140); await tap(page, cdp, backSel).catch(() => {}); }, 2000);
+  await measured(page, cdp, 'chatOpenBackDuringPush', async () => { await tap(page, cdp, '.dm-item', 'Ayşe');
+    // ‹ as soon as it is on screen (the push is still running then).
+    // A tap on a button that is sliding can miss it (it moves between touch
+    // start and end), so click it the way the Android back key does.
+    let clicked = false;
+    for (let i = 0; i < 60 && !clicked; i++) { clicked = await page.evaluate((sel) => { const b = document.querySelector(sel); if (!b || !document.querySelector('.edge-swipe-surface')) return false; b.click(); return true; }, backSel); if (!clicked) await sleep(16); }
+    log('back during push clicked', clicked); }, 2000);
   await waitFor(page, 'list', atList, null).catch(() => {});
+  log('after back-during-push', JSON.stringify(await page.evaluate(() => ({ inConv: Boolean(document.querySelector('.app-root.in-conversation')), surface: Boolean(document.querySelector('.edge-swipe-surface')), items: document.querySelectorAll('.dm-item').length, slot: document.querySelector('.app-main-slot')?.getAttribute('style') || '' }))));
+  await page.screenshot({ path: path.join(OUT, 'after-backpush.png') }).catch(() => {});
   await measured(page, cdp, 'chatOpenTwice', async () => {
     const box = await boxOf(page, '.dm-item', 'Ayşe');
     for (let i = 0; i < 2; i++) {
@@ -272,7 +280,10 @@ async function run(browser, base) {
   }
   await measured(page, cdp, 'serverOpenBackDuringPush', async () => { await tap(page, cdp, '.server-list-item, .g-server-rail-btn, .g-srv-row, [data-server-id]', 'Sunucu 3'); await sleep(150); await tap(page, cdp, '.server-back-btn').catch(() => {}); }, 1800);
 
-  // Settings: menu → section → back.
+  // Settings: menu → section → back. Close whatever the server taps left open
+  // (a tap on the sliding header can open the server sheet) first.
+  for (let i = 0; i < 2; i++) { await page.keyboard.press('Escape').catch(() => {}); await sleep(400); }
+  await tap(page, cdp, '.server-back-btn').catch(() => {}); await sleep(800);
   await tap(page, cdp, '.g-tab', 'Sohbetler').catch(() => {}); await sleep(1000);
   await tap(page, cdp, '.g-me-btn').catch(() => {}); await sleep(700);
   await tap(page, cdp, '.status-picker-item', 'Kullanıcı Ayarları').catch(() => {}); await sleep(1500);
