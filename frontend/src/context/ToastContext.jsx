@@ -360,6 +360,9 @@ export function ToastProvider({ children }) {
       const r = node.getBoundingClientRect();
       return r.width > 0 && r.height > 0 ? r : null;
     };
+    // Read the laid-out box right after clearing top / width: a transition (the global
+    // reduce-motion 0.01ms one included) would hand back the previous width.
+    el.style.setProperty("transition", "none", "important");
     const place = () => {
       el.style.top = "";
       el.style.width = "";
