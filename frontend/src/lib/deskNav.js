@@ -16,6 +16,12 @@
  */
 
 export const DESK_NAV_KEY = "descall:desknav";
+/**
+ * Owner (Dec 2026): tablets get the same navigation ("tabletler için de öyle olsun"): the iPad /
+ * Android tablet apps and touch tablets in the desktop layout. They follow the Tauri test: this
+ * flips to true at rollout, until then a tablet gets it only with the override.
+ */
+export const DESK_NAV_TABLETS = false;
 export const DESK_NAV_CLASS = "desknav";
 
 /** "on" | "off" | "" from the stored override. */
@@ -31,14 +37,15 @@ export function readDeskNavOverride(storage) {
 }
 
 /**
- * The decision. { tauri, isMobile, glassDesktop, override } -> boolean.
+ * The decision. { tauri, tablet, isMobile, glassDesktop, override } -> boolean.
  * Phones (isMobile) never get it, whatever the override says.
  */
-export function deskNavEnabled({ tauri = false, isMobile = false, glassDesktop = false, override = "" } = {}) {
+export function deskNavEnabled({ tauri = false, tablet = false, isMobile = false, glassDesktop = false, override = "", tabletsOn = DESK_NAV_TABLETS } = {}) {
   if (isMobile) return false;
   if (!glassDesktop) return false;
   if (override === "off") return false;
   if (override === "on") return true;
+  if (tablet) return Boolean(tabletsOn);
   return Boolean(tauri);
 }
 

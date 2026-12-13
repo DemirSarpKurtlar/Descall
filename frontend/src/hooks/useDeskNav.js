@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { isTauriShell } from "../lib/desktopShell.js";
 import { GLASS_DESKTOP_CLASS } from "../lib/glassDesktop.js";
+import { readDeviceLayout } from "../lib/deviceLayout.js";
 import { DESK_NAV_CLASS, deskNavEnabled, readDeskNavOverride } from "../lib/deskNav.js";
 
 function readGlassDesktop() {
@@ -27,6 +28,14 @@ function readOverride() {
 export function useDeskNav(isMobile) {
   const [glassDesktop, setGlassDesktop] = useState(readGlassDesktop);
   const [tauri] = useState(() => isTauriShell());
+  // iPad / Android tablet apps and touch tablets in the desktop layout (never changes at runtime).
+  const [tablet] = useState(() => {
+    try {
+      return Boolean(readDeviceLayout().tablet);
+    } catch {
+      return false;
+    }
+  });
   const [override] = useState(readOverride);
 
   useEffect(() => {
@@ -37,7 +46,7 @@ export function useDeskNav(isMobile) {
     return () => mo.disconnect();
   }, []);
 
-  const on = deskNavEnabled({ tauri, isMobile: Boolean(isMobile), glassDesktop, override });
+  const on = deskNavEnabled({ tauri, tablet, isMobile: Boolean(isMobile), glassDesktop, override });
 
   useEffect(() => {
     const html = document.documentElement;

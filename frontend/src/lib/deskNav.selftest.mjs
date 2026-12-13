@@ -1,6 +1,6 @@
 // node src/lib/deskNav.selftest.mjs
 import assert from "node:assert/strict";
-import { deskNavColumn, deskNavEnabled, deskNavHomeRow, readDeskNavOverride } from "./deskNav.js";
+import { DESK_NAV_TABLETS, deskNavColumn, deskNavEnabled, deskNavHomeRow, readDeskNavOverride } from "./deskNav.js";
 
 const store = (v) => ({ getItem: () => v });
 
@@ -12,6 +12,14 @@ assert.equal(deskNavEnabled({ tauri: true, isMobile: true, glassDesktop: true, o
 assert.equal(deskNavEnabled({ tauri: true, isMobile: false, glassDesktop: false }), false, "needs the glass desktop theme");
 assert.equal(deskNavEnabled({ tauri: true, isMobile: false, glassDesktop: true, override: "off" }), false);
 assert.equal(deskNavEnabled({ tauri: false, isMobile: false, glassDesktop: true, override: "on" }), true);
+
+// Tablets (owner: "tabletler için de öyle olsun") follow the Tauri test: off until rollout.
+assert.equal(DESK_NAV_TABLETS, false, "tablets switch on at rollout, not before");
+assert.equal(deskNavEnabled({ tablet: true, glassDesktop: true }), false);
+assert.equal(deskNavEnabled({ tablet: true, glassDesktop: true, tabletsOn: true }), true);
+assert.equal(deskNavEnabled({ tablet: true, glassDesktop: true, override: "on" }), true);
+assert.equal(deskNavEnabled({ tablet: true, glassDesktop: true, tabletsOn: true, override: "off" }), false);
+assert.equal(deskNavEnabled({ tablet: true, isMobile: true, glassDesktop: true, tabletsOn: true }), false, "phone layout on a small tablet window stays");
 
 assert.equal(readDeskNavOverride(store("1")), "on");
 assert.equal(readDeskNavOverride(store("0")), "off");
