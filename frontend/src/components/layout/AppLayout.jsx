@@ -688,6 +688,11 @@ export default function AppLayout({
     [activeView, activeServer, homeUnread, goHome, isAdmin, onAdminClick]
   );
   const deskHomeConversationOpen = Boolean(activeDmUser || activeGroup);
+  const deskDmCallPeerId = call?.isInCall && call?.peer?.id != null ? String(call.peer.id) : null;
+  const deskGroupCallId = groupCall?.isInCall && groupCall?.activeGroupId != null ? String(groupCall.activeGroupId) : null;
+  const deskGroupCallCount = deskGroupCallId ? (Array.isArray(groupCall?.participants) ? groupCall.participants.length : 0) + 1 : 0;
+  const deskBannerGroupId = groupCall?.activeCallBanner?.groupId != null ? String(groupCall.activeCallBanner.groupId) : null;
+  const deskBannerCount = deskBannerGroupId ? Number(groupCall.activeCallBanner.participantCount) || 0 : 0;
   const deskHome = useMemo(
     () => ({
       row: deskNavHomeRow({ activeView, conversationOpen: deskHomeConversationOpen, startOn: true }),
@@ -698,8 +703,15 @@ export default function AppLayout({
       onOpenSettings: openUserPanel,
       servers,
       onSelectServer: (server) => onServerSelect?.(server),
+      // Mağaza row: Ayarlar on the shop tab (/settings/shop opens the panel on it).
+      onOpenShop: () => (onSettingsTabChange ? onSettingsTabChange("shop") : openUserPanel()),
+      // Calls I am in: the DM peer (connected) and my group call (people incl. me).
+      dmCallPeerId: deskDmCallPeerId,
+      myGroupCall: deskGroupCallId ? { groupId: deskGroupCallId, count: deskGroupCallCount } : null,
+      // A group call I can join (the app's join banner), for the row's "Seste" line.
+      bannerGroupCall: deskBannerGroupId && deskBannerCount ? { groupId: deskBannerGroupId, count: deskBannerCount } : null,
     }),
-    [activeView, deskHomeConversationOpen, goHome, handleViewChange, navBadges.friends, openUserPanel, servers, onServerSelect]
+    [activeView, deskHomeConversationOpen, goHome, handleViewChange, navBadges.friends, openUserPanel, servers, onServerSelect, onSettingsTabChange, deskDmCallPeerId, deskGroupCallId, deskGroupCallCount, deskBannerGroupId, deskBannerCount]
   );
 
   const glassShellValue = useMemo(

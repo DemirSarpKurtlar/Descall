@@ -31,6 +31,7 @@ import { BCEL_DE } from "./bcel.de.js";
 import { SXP_DE } from "./sxp.de.js";
 import { ADMN_DE } from "./admn.de.js";
 import { TYA_DE } from "./tya.de.js";
+import { DNAV_DE } from "./dnav.de.js";
 import { MEDIA_SAFETY_DE } from "./mediaSafety.de.js";
 import { TOAST2_DE } from "./toast2.de.js";
 import { SMV2_DE } from "./smv2.de.js";
@@ -127,6 +128,7 @@ export const nested = {
   "sxp": SXP_DE,
   "admn": ADMN_DE,
   "tya": TYA_DE,
+  "dnav": DNAV_DE,
   "media": MEDIA_SAFETY_DE,
   toast2: TOAST2_DE,
   "smv2": SMV2_DE,
