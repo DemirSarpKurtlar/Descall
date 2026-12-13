@@ -1359,6 +1359,10 @@ function MessageBubbleView({
   // Desktop: "+" in the reaction pill opens the full grid; "⋯" opens the rest of the actions.
   const [fullPicker, setFullPicker] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  // The "⋯" menu renders in document.body (overlay rule): its node and placement.
+  const moreRef = useRef(null);
+  const moreFocusRef = useRef(false);
+  const [morePos, setMorePos] = useState(null);
   const [ctxMenu, setCtxMenu] = useState(null); // desktop right-click: { x, y, rect }
   const [rxHover, setRxHover] = useState(-1);
   useEffect(() => {
@@ -1832,6 +1836,7 @@ function MessageBubbleView({
       const el = bubbleRef.current;
       const target = e.target;
       if (el && target instanceof Element && el.contains(target) && target.closest(MESSAGE_TOOLBAR_SURFACES)) return;
+      if (target instanceof Node && moreRef.current?.contains(target)) return;
       setPickerOpen(false);
       setMoreOpen(false);
       setMenuOpen(false);
@@ -1844,19 +1849,27 @@ function MessageBubbleView({
   // floating composer over it) would cover the last items, e.g. on the newest message.
   const [moreFlip, setMoreFlip] = useState(false);
   useLayoutEffect(() => {
-    if (!moreOpen) { setMoreFlip(false); return; }
+    if (!moreOpen) { setMoreFlip(false); setMorePos(null); return; }
     const el = bubbleRef.current;
     const bar = el?.querySelector(".message-hover-bar");
-    const menu = el?.querySelector(".mhb-more");
+    const menu = moreRef.current;
     const list = el?.closest(".message-list");
     if (!bar || !menu || !list) return;
-    setMoreFlip(shouldFlipMenuUp({
-      bar: bar.getBoundingClientRect(),
+    const b = bar.getBoundingClientRect();
+    const flip = shouldFlipMenuUp({
+      bar: b,
       list: list.getBoundingClientRect(),
       menuHeight: menu.offsetHeight,
       composerTops: Array.from(document.querySelectorAll(".message-composer"), (n) => n.getBoundingClientRect().top),
       viewportHeight: window.innerHeight,
-    }));
+    });
+    setMoreFlip(flip);
+    // Right edge under the bar's right edge, 6 px below it (above it when flipped), inside the window.
+    const w = menu.offsetWidth;
+    const h = menu.offsetHeight;
+    const left = Math.max(8, Math.min(b.right - w, window.innerWidth - w - 8));
+    const top = Math.max(8, Math.min(flip ? b.top - 6 - h : b.bottom + 6, window.innerHeight - h - 8));
+    setMorePos({ left, top, transformOrigin: flip ? "100% 100%" : "100% 0%" });
   }, [moreOpen]);
 
   useEffect(() => {
@@ -2160,13 +2173,17 @@ function MessageBubbleView({
   useEffect(() => {
     const el = bubbleRef.current;
     if (!el) return undefined;
-    if (moreOpen && focusMoreRef.current) {
+    if (moreOpen) {
+      moreFocusRef.current = false;
+      if (!focusMoreRef.current) return undefined;
       focusMoreRef.current = false;
-      const id = requestAnimationFrame(() => el.querySelector('.mhb-more [role="menuitem"]')?.focus());
+      const id = requestAnimationFrame(() => moreRef.current?.querySelector('[role="menuitem"]')?.focus());
       return () => cancelAnimationFrame(id);
     }
     // An item ran (or Escape): focus returns to the bubble, not to <body>.
-    if (!moreOpen && el.querySelector(".mhb-more")?.contains(document.activeElement)) el.focus({ preventScroll: true });
+    const lost = !document.activeElement || document.activeElement === document.body;
+    if (moreFocusRef.current && lost) el.focus({ preventScroll: true });
+    moreFocusRef.current = false;
     return undefined;
   }, [moreOpen]);
   const wasEditing = useRef(false);
@@ -2741,23 +2758,33 @@ function MessageBubbleView({
                     </div>
                   </motion.div>
                 )}
-                {moreOpen && (
-                  <motion.div
-                    key="mhb-more"
-                    className={`g-toolbar-menu mhb-more${moreFlip ? " flip-up" : ""}`}
-                    role="menu"
-                    aria-label={t("More")}
-                    onKeyDown={menuArrowKeys}
-                    initial={{ opacity: 0, scale: 0.95, y: -4 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.08 } }}
-                    transition={{ type: "spring", stiffness: 520, damping: 34, mass: 0.8 }}
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    {renderActionItems(() => setMoreOpen(false))}
-                  </motion.div>
-                )}
               </AnimatePresence>
+              {moreOpen && typeof document !== "undefined" ? createPortal(
+                <motion.div
+                  key="mhb-more"
+                  ref={moreRef}
+                  className={`g-toolbar-menu is-ported mhb-more${moreFlip ? " flip-up" : ""}`}
+                  role="menu"
+                  aria-label={t("More")}
+                  style={morePos || { visibility: "hidden" }}
+                  onKeyDown={menuArrowKeys}
+                  onFocus={() => { moreFocusRef.current = true; }}
+                  initial={{ opacity: 0, scale: 0.95, y: moreFlip ? 4 : -4 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  transition={{ type: "spring", stiffness: 520, damping: 34, mass: 0.8 }}
+                  onPointerDown={stop}
+                  onMouseDown={stop}
+                  onClick={stop}
+                  onDoubleClick={stop}
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                  }}
+                >
+                  {renderActionItems(() => setMoreOpen(false))}
+                </motion.div>,
+                document.body
+              ) : null}
             </motion.div>
           )}
         </AnimatePresence>

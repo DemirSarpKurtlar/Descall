@@ -1380,7 +1380,7 @@ export function DmContextMenu({ dm, unread, onClose, onAction, anchorRef, anchor
     width: "100%", display: "flex", alignItems: "center", gap: 10,
     padding: "10px 14px", background: "none", border: "none",
     cursor: "pointer", fontSize: 13, color: "var(--text-1)",
-    transition: "background 0.1s",
+    borderRadius: 9, transition: "background 0.1s",
   };
 
   return createPortal(
@@ -1398,12 +1398,9 @@ export function DmContextMenu({ dm, unread, onClose, onAction, anchorRef, anchor
         visibility: position.visibility,
         transformOrigin: position.origin,
         zIndex: 10000,
-        background: "rgba(40, 40, 44, 0.92)",
-        backdropFilter: "blur(24px) saturate(180%)",
-        WebkitBackdropFilter: "blur(24px) saturate(180%)",
-        border: "1px solid rgba(255, 255, 255, 0.12)",
-        borderRadius: 12,
-        boxShadow: "0 12px 40px rgba(0, 0, 0, 0.45)",
+        // Surface, rim, radius and row highlight come from styles/menu-theme.css
+        // (the shared themed menu material), never a fixed grey here.
+        padding: 4,
         minWidth: 180,
         overflowX: "hidden",
         overflowY: "auto",
@@ -1414,8 +1411,6 @@ export function DmContextMenu({ dm, unread, onClose, onAction, anchorRef, anchor
         type="button"
         onClick={() => { onAction?.("pin"); onClose(); }}
         style={itemStyle}
-        onMouseEnter={(e) => e.currentTarget.style.background = "var(--surface-3)"}
-        onMouseLeave={(e) => e.currentTarget.style.background = "none"}
       >
         {dm.pinned ? <PinOff size={14} style={{ color: "var(--primary)" }} /> : <Pin size={14} style={{ color: "var(--primary)" }} />}
         {dm.pinned ? t("Unpin chat") : t("Pin")}
@@ -1424,8 +1419,6 @@ export function DmContextMenu({ dm, unread, onClose, onAction, anchorRef, anchor
         type="button"
         onClick={() => { onAction?.("mute"); onClose(); }}
         style={itemStyle}
-        onMouseEnter={(e) => e.currentTarget.style.background = "var(--surface-3)"}
-        onMouseLeave={(e) => e.currentTarget.style.background = "none"}
       >
         {dm.muted ? <Bell size={14} style={{ color: "var(--text-muted)" }} /> : <BellOff size={14} style={{ color: "var(--text-muted)" }} />}
         {dm.muted ? t("Unmute chat") : t("Mute chat")}
@@ -1435,8 +1428,6 @@ export function DmContextMenu({ dm, unread, onClose, onAction, anchorRef, anchor
         data-testid="dm-menu-notify"
         onClick={() => { openNotifyOptions({ convType: "dm", convId: dm.id, name: resolveDisplayName(dm) }); onClose(); }}
         style={itemStyle}
-        onMouseEnter={(e) => e.currentTarget.style.background = "var(--surface-3)"}
-        onMouseLeave={(e) => e.currentTarget.style.background = "none"}
       >
         <Bell size={14} style={{ color: "var(--text-muted)" }} />
         {t("msg4.notify.menu")}
@@ -1445,19 +1436,15 @@ export function DmContextMenu({ dm, unread, onClose, onAction, anchorRef, anchor
         type="button"
         onClick={() => { onAction?.("unread"); onClose(); }}
         style={itemStyle}
-        onMouseEnter={(e) => e.currentTarget.style.background = "var(--surface-3)"}
-        onMouseLeave={(e) => e.currentTarget.style.background = "none"}
       >
         {unread > 0 ? <MailOpen size={14} style={{ color: "var(--text-muted)" }} /> : <Mail size={14} style={{ color: "var(--text-muted)" }} />}
         {unread > 0 ? t("Mark read") : t("Mark unread")}
       </button>
-      <div style={{ height: 1, background: "var(--border-2)", margin: "2px 0" }} />
+      <div style={{ height: 1, background: "var(--border-2)", margin: "4px 6px" }} />
       <button
         type="button"
         onClick={() => { onAction?.("block"); onClose(); }}
         style={itemStyle}
-        onMouseEnter={(e) => e.currentTarget.style.background = "var(--surface-3)"}
-        onMouseLeave={(e) => e.currentTarget.style.background = "none"}
       >
         <CircleSlash size={14} style={{ color: "var(--text-muted)" }} />
         {blockedIds.has(String(dm.id)) ? t("Unblock") : t("Block")}
@@ -1466,8 +1453,6 @@ export function DmContextMenu({ dm, unread, onClose, onAction, anchorRef, anchor
         type="button"
         onClick={() => { onAction?.("report"); onClose(); }}
         style={itemStyle}
-        onMouseEnter={(e) => e.currentTarget.style.background = "var(--surface-3)"}
-        onMouseLeave={(e) => e.currentTarget.style.background = "none"}
       >
         <Flag size={14} style={{ color: "var(--text-muted)" }} />
         {t("report.action")}
@@ -1477,8 +1462,6 @@ export function DmContextMenu({ dm, unread, onClose, onAction, anchorRef, anchor
         className="is-danger"
         onClick={() => { onAction?.("close"); onClose(); }}
         style={{ ...itemStyle, color: "var(--danger)" }}
-        onMouseEnter={(e) => e.currentTarget.style.background = "var(--danger-soft)"}
-        onMouseLeave={(e) => e.currentTarget.style.background = "none"}
       >
         <X size={14} />
         {t("Close chat")}

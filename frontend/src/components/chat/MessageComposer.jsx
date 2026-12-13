@@ -546,6 +546,25 @@ function MessageComposer({
     const id = requestAnimationFrame(() => items[0]?.focus({ preventScroll: true }));
     return () => cancelAnimationFrame(id);
   }, [showEmojiPicker]);
+  // Desktop / web: the + menu renders in document.body (overlay rule, Dec 2026), its
+  // bottom-left corner 8 px above the + button. The iPhone glass composer keeps it in place.
+  const [attachPos, setAttachPos] = useState(null);
+  useLayoutEffect(() => {
+    if (!showAttachmentMenu || glass) { setAttachPos(null); return undefined; }
+    const place = () => {
+      const r = attachBtnRef.current?.getBoundingClientRect?.();
+      if (!r) return;
+      const w = attachMenuRef.current?.offsetWidth || 240;
+      setAttachPos({
+        left: Math.round(Math.max(8, Math.min(r.left, window.innerWidth - w - 8))),
+        bottom: Math.round(Math.max(8, window.innerHeight - r.top + 8)),
+      });
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [showAttachmentMenu, glass]);
+
   useEffect(() => {
     if (!showAttachmentMenu || !popupFocusRef.current) return undefined;
     popupFocusRef.current = false;
@@ -1815,13 +1834,16 @@ function MessageComposer({
           onClick={() => setShowAttachmentMenu(false)}
         />
       )}
+      {(() => {
+        const attachMenu = (
       <AnimatePresence>
         {showAttachmentMenu && (
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 10 }}
-            className={glass ? "attachment-menu g-open" : "attachment-menu"}
+            className={glass ? "attachment-menu g-open" : "attachment-menu is-ported"}
+            style={glass ? undefined : (attachPos || { visibility: "hidden" })}
             ref={attachMenuRef}
             id={attachPopupId}
             role="menu"
@@ -1849,6 +1871,9 @@ function MessageComposer({
           </motion.div>
         )}
       </AnimatePresence>
+        );
+        return glass || typeof document === "undefined" ? attachMenu : createPortal(attachMenu, document.body);
+      })()}
 
       <AnimatePresence>
         {showEmojiPicker && (

@@ -2677,6 +2677,15 @@ button.header-avatar {
   min-width: 180px;
 }
 
+/* Desktop / web: the + menu lives in document.body (MessageComposer places it
+   8 px above the + button with inline left / bottom). */
+.attachment-menu.is-ported {
+  position: fixed;
+  top: auto;
+  right: auto;
+  z-index: 12000;
+}
+
 .attachment-item {
   display: flex;
   align-items: center;
