@@ -1,0 +1,49 @@
+/* iPhone glass: cosmetic loop budget (lib/cosmeticMotion.js, Dec 2026).
+
+   A chat bubble skin loops background-position / opacity on its own box and
+   its ::before / ::after art layers. That is a repaint of the whole bubble
+   every frame, per bubble: a DM full of one skin kept the main thread painting
+   at rest and dropped scrolling to ~40 fps on a throttled CPU
+   (e2e/perf/glassCompositor.perf.cjs). The look stays: every bubble wears its
+   skin, the newest on-screen ones (data-cx-live, BUBBLE_LIVE_MAX) keep moving,
+   the rest hold their art still. Only the bubble box and its two art layers
+   pause, never the message content inside it.
+
+   Every cosmetic loop also holds still while something scrolls
+   ([data-cx-scrolling] on the scroller), while a full-screen scrim or the message long-press is
+   open (html.cx-covered: a loop under a backdrop blur re-blurs the whole
+   screen every frame), while a page slides (edge swipe, nav ghost) and under
+   glass-lite (Low Power Mode, thermal, older iPhones). Paused, not removed:
+   they resume where they stopped. Guarded by src/lib/cosmeticMotion.selftest.mjs. */
+
+html.glass-ui .cosmetic-chat-bubble:not([data-cx-live]),
+html.glass-ui .cosmetic-chat-bubble:not([data-cx-live])::before,
+html.glass-ui .cosmetic-chat-bubble:not([data-cx-live])::after,
+html.glass-ui [data-cx-scrolling] .cosmetic-chat-bubble,
+html.glass-ui [data-cx-scrolling] .cosmetic-chat-bubble::before,
+html.glass-ui [data-cx-scrolling] .cosmetic-chat-bubble::after,
+html.glass-ui:is(.edge-swipe-active, .nav-ghost-active, .glass-lite) .cosmetic-chat-bubble,
+html.glass-ui:is(.edge-swipe-active, .nav-ghost-active, .glass-lite) .cosmetic-chat-bubble::before,
+html.glass-ui:is(.edge-swipe-active, .nav-ghost-active, .glass-lite) .cosmetic-chat-bubble::after,
+html.glass-ui.cx-covered .app-root .cosmetic-chat-bubble,
+html.glass-ui.cx-covered .app-root .cosmetic-chat-bubble::before,
+html.glass-ui.cx-covered .app-root .cosmetic-chat-bubble::after {
+  animation-play-state: paused !important;
+}
+
+/* Other cosmetic loops (name effects, avatar effects and frames, flares,
+   auras, typing flares, badges): the root and its art layers. Never a
+   universal descendant selector (`root *`) behind a class on <html>: Chromium
+   then restyles the whole document every time that class flips, which cost
+   more than the loops it paused (style recalc 2.0 s -> 3.0 s per scroll run). */
+html.glass-ui [data-cx-scrolling] :is(.cosmetic-name-effect, .s2-name-colour, .cosmetic-avatar-effect, .cosmetic-presence-flare, .cosmetic-profile-aura, .cosmetic-typing-flare, .ui-avatar-frame-overlay, .s2-badge),
+html.glass-ui:is(.edge-swipe-active, .nav-ghost-active, .glass-lite) :is(.cosmetic-name-effect, .s2-name-colour, .cosmetic-avatar-effect, .cosmetic-presence-flare, .cosmetic-profile-aura, .cosmetic-typing-flare, .ui-avatar-frame-overlay, .s2-badge),
+html.glass-ui [data-cx-scrolling] :is(.cosmetic-name-effect, .s2-name-colour, .cosmetic-avatar-effect, .cosmetic-presence-flare, .cosmetic-profile-aura, .cosmetic-typing-flare, .ui-avatar-frame-overlay, .s2-badge)::before,
+html.glass-ui:is(.edge-swipe-active, .nav-ghost-active, .glass-lite) :is(.cosmetic-name-effect, .s2-name-colour, .cosmetic-avatar-effect, .cosmetic-presence-flare, .cosmetic-profile-aura, .cosmetic-typing-flare, .ui-avatar-frame-overlay, .s2-badge)::before,
+html.glass-ui [data-cx-scrolling] :is(.cosmetic-name-effect, .s2-name-colour, .cosmetic-avatar-effect, .cosmetic-presence-flare, .cosmetic-profile-aura, .cosmetic-typing-flare, .ui-avatar-frame-overlay, .s2-badge)::after,
+html.glass-ui:is(.edge-swipe-active, .nav-ghost-active, .glass-lite) :is(.cosmetic-name-effect, .s2-name-colour, .cosmetic-avatar-effect, .cosmetic-presence-flare, .cosmetic-profile-aura, .cosmetic-typing-flare, .ui-avatar-frame-overlay, .s2-badge)::after,
+html.glass-ui.cx-covered .app-root :is(.cosmetic-name-effect, .s2-name-colour, .cosmetic-avatar-effect, .cosmetic-presence-flare, .cosmetic-profile-aura, .cosmetic-typing-flare, .ui-avatar-frame-overlay, .s2-badge),
+html.glass-ui.cx-covered .app-root :is(.cosmetic-name-effect, .s2-name-colour, .cosmetic-avatar-effect, .cosmetic-presence-flare, .cosmetic-profile-aura, .cosmetic-typing-flare, .ui-avatar-frame-overlay, .s2-badge)::before,
+html.glass-ui.cx-covered .app-root :is(.cosmetic-name-effect, .s2-name-colour, .cosmetic-avatar-effect, .cosmetic-presence-flare, .cosmetic-profile-aura, .cosmetic-typing-flare, .ui-avatar-frame-overlay, .s2-badge)::after {
+  animation-play-state: paused !important;
+}

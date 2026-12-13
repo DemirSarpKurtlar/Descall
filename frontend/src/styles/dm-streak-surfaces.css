@@ -492,10 +492,10 @@ html.glass-ui .app-root.g-shell.in-conversation .chat-top-chrome > .dms-today {
   /* Messages scroll under a fixed card: near-opaque so their text never shows through. */
   background: var(--dms-sheet);
 }
-html.glass-ui .app-root.g-shell.in-conversation .main-panel:has(.chat-top-chrome .dms-today) .messages-container {
+html.glass-ui .app-root.g-shell.in-conversation .main-panel:has(> .chat-top-chrome .dms-today) .messages-container {
   padding-top: calc(var(--g-conv-top) + 56px + var(--g-conv-gap, 8px)) !important;
 }
-html.glass-ui .app-root.g-shell.in-conversation .main-panel:has(.chat-search-bar) .chat-top-chrome > .dms-today { display: none; }
+html.glass-ui .app-root.g-shell.in-conversation .main-panel:has(> .chat-search-bar) .chat-top-chrome > .dms-today { display: none; }
 
 /* ── Risk strip above the composer (draft B) ───────────────────── */
 .dms-risk {
@@ -560,7 +560,7 @@ html.glass-ui .app-root.g-shell.in-conversation .main-panel:has(.chat-search-bar
   .dms-risk .dms-poke-btn.is-strip .dms-poke-btn-l { max-width: 92px; }
 }
 html.glass-ui .app-root.g-shell .composer-container > .dms-risk { margin: 0 0 8px; }
-html.glass-ui .app-root.g-shell.in-conversation .main-panel:has(.composer-container > .dms-risk) .messages-container {
+html.glass-ui .app-root.g-shell.in-conversation .main-panel:has(> .composer-container > .dms-risk) .messages-container {
   padding-bottom: calc(var(--g-bar-bottom) + 78px + 64px + var(--composer-grow, 0px) + var(--typing-strip-h, 0px)) !important;
 }
 
