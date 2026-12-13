@@ -10,13 +10,25 @@ export const DSTORE_RU = {
   "earn": "Заработать",
   "earnTitle": "Кошелёк и заработок",
   "inventory": "Инвентарь",
-  "categories": "Категории",
   "all": "Всё",
-  "featured": "Рекомендуем",
   "sets": "Наборы",
   "refresh": "Обновится через {time}",
   "refreshTitle": "Витрина дня обновляется каждый день в 00:00",
-  "dur": { "dh": "{d} д {h} ч", "hm": "{h} ч {m} мин", "m": "{m} мин" },
+  "todayTitle": "Товары дня",
+  "todaySub": "4 разные категории, только для тебя",
+  "night": {
+    "title": "Ночной рынок",
+    "open": "Открыт",
+    "sub": "Открыто карт: {turned} / {total}",
+    "closes": "Закроется через {time}",
+    "enter": "Войти на ночной рынок",
+    "none": "Ты ещё не открыл ни одной карты. Зайди на ночной рынок и открой свои карты."
+  },
+  "dur": {
+    "dh": "{d} д {h} ч",
+    "hm": "{h} ч {m} мин",
+    "m": "{m} мин"
+  },
   "hero": {
     "label": "Рекомендуемые наборы",
     "badge": "НАБОР",
@@ -29,38 +41,6 @@ export const DSTORE_RU = {
     "prev": "Назад",
     "next": "Далее",
     "slide": "Набор {i} из {n}"
-  },
-  "feat": {
-    "new": "Новое",
-    "sale": "Со скидкой",
-    "whySale": "Со скидкой · осталось {time}",
-    "whySaleNight": "Ночной рынок · осталось {time}",
-    "whyNew": "Новое",
-    "whyNewSet": "Новое · набор {set}",
-    "whyToday": "Витрина дня",
-    "seeAll": "Все",
-    "none": "Сейчас здесь пусто"
-  },
-  "shelf": {
-    "count": "{n, plural, one {# предмет} few {# предмета} many {# предметов} other {# предмета}}",
-    "seeAll": "Смотреть все",
-    "back": "Назад",
-    "forward": "Вперёд",
-    "banner": "Баннеры",
-    "avatar_effect": "Эффекты аватара",
-    "profile_color": "Цвета карточки",
-    "theme": "Темы",
-    "avatar_frame": "Рамки аватара",
-    "profile_aura": "Ауры",
-    "chat_bubble": "Облачка чата",
-    "name_effect": "Эффекты имени",
-    "presence_flare": "Огоньки статуса",
-    "typing_flare": "Эффекты набора",
-    "reaction_burst": "Вспышки реакций",
-    "call_overlay": "Оформление звонка",
-    "voice_tile": "Плитки голоса",
-    "join_sound": "Звуки входа",
-    "other": "Другие предметы"
   },
   "card": {
     "owned": "Есть",
@@ -75,8 +55,6 @@ export const DSTORE_RU = {
   },
   "view": {
     "home": "Магазин",
-    "catsTitle": "Категории в продаже сейчас",
-    "featuredTitle": "Рекомендуем сейчас",
     "setTitle": "Набор {name}",
     "buySet": "Купить набор",
     "setPieces": "Предметы в продаже"

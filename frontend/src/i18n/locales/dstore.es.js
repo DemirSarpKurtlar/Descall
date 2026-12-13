@@ -10,13 +10,25 @@ export const DSTORE_ES = {
   "earn": "Ganar",
   "earnTitle": "Cartera y ganancias",
   "inventory": "Inventario",
-  "categories": "Categorías",
   "all": "Todo",
-  "featured": "Destacados",
   "sets": "Sets",
   "refresh": "Novedades en {time}",
   "refreshTitle": "El escaparate de hoy cambia cada día a las 00:00",
-  "dur": { "dh": "{d} d {h} h", "hm": "{h} h {m} min", "m": "{m} min" },
+  "todayTitle": "Productos del día",
+  "todaySub": "4 categorías distintas, solo para ti",
+  "night": {
+    "title": "Mercado nocturno",
+    "open": "Abierto",
+    "sub": "{turned} / {total} cartas giradas",
+    "closes": "Cierra en {time}",
+    "enter": "Entrar al mercado nocturno",
+    "none": "Aún no has girado ninguna carta. Entra al mercado nocturno para girar tus cartas."
+  },
+  "dur": {
+    "dh": "{d} d {h} h",
+    "hm": "{h} h {m} min",
+    "m": "{m} min"
+  },
   "hero": {
     "label": "Sets destacados",
     "badge": "SET",
@@ -29,38 +41,6 @@ export const DSTORE_ES = {
     "prev": "Anterior",
     "next": "Siguiente",
     "slide": "Set {i} de {n}"
-  },
-  "feat": {
-    "new": "Nuevo",
-    "sale": "En oferta",
-    "whySale": "En oferta · quedan {time}",
-    "whySaleNight": "Mercado nocturno · quedan {time}",
-    "whyNew": "Nuevo",
-    "whyNewSet": "Nuevo · set {set}",
-    "whyToday": "Escaparate de hoy",
-    "seeAll": "Todo",
-    "none": "Ahora no hay nada aquí"
-  },
-  "shelf": {
-    "count": "{n, plural, one {# artículo} other {# artículos}}",
-    "seeAll": "Ver todo",
-    "back": "Atrás",
-    "forward": "Adelante",
-    "banner": "Banners",
-    "avatar_effect": "Efectos de avatar",
-    "profile_color": "Colores de tarjeta",
-    "theme": "Temas",
-    "avatar_frame": "Marcos de avatar",
-    "profile_aura": "Auras",
-    "chat_bubble": "Burbujas de chat",
-    "name_effect": "Efectos de nombre",
-    "presence_flare": "Luces de estado",
-    "typing_flare": "Efectos de escritura",
-    "reaction_burst": "Explosiones de reacción",
-    "call_overlay": "Superposiciones de llamada",
-    "voice_tile": "Mosaicos de voz",
-    "join_sound": "Sonidos de entrada",
-    "other": "Otros artículos"
   },
   "card": {
     "owned": "Tuyo",
@@ -75,8 +55,6 @@ export const DSTORE_ES = {
   },
   "view": {
     "home": "Tienda",
-    "catsTitle": "Categorías en venta ahora",
-    "featuredTitle": "Destacados ahora",
     "setTitle": "Set {name}",
     "buySet": "Comprar el set",
     "setPieces": "Piezas en venta"

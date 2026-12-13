@@ -153,6 +153,10 @@ export default function Shop2Market({
   earnSlot = null,
   onEarn,
   initialTab = "vitrin",
+  // Desk store (components/store/DeskStorePage.jsx): one tab only ("inventory" | "night"), no
+  // header / tabs / tiles; any move to another tab goes back to the store via onLeave(tab, setKey).
+  only = null,
+  onLeave = null,
 }) {
   // Performans: samples taken here belong to "app/market" (lib/perf/useRumTiming.js).
   useRumView("app/market");
@@ -162,7 +166,7 @@ export default function Shop2Market({
   const data = useShop2({ onBalanceChange });
   const itemName = useItemName();
   const itemLabels = useItemLabels();
-  const [tab, setTab] = useState(initialTab);
+  const [tab, setTab] = useState(only || initialTab);
   const [setKey, setSetKey] = useState(null);
   const [checkout, setCheckout] = useState(null);
   const [gift, setGift] = useState(null);
@@ -213,6 +217,7 @@ export default function Shop2Market({
   useEffect(() => {
     let off = false;
     const decide = async () => {
+      if (only) return;
       const p = peekShopFocus();
       if (!p || p.classic) return;
       const sf = data.storefront;
@@ -262,6 +267,8 @@ export default function Shop2Market({
   // A look link (chat card or /shop/look/... path) opens the shop at that set or item.
   const pendingFocus = useRef(null);
   useEffect(() => {
+    // The desk store's single-tab copy leaves focus requests to Ayarlar > Mağaza.
+    if (only) return undefined;
     const apply = () => {
       const f = takeShop2Focus();
       if (!f) return;
@@ -283,7 +290,18 @@ export default function Shop2Market({
     apply();
     window.addEventListener(SHOP2_FOCUS_EVENT, apply);
     return () => window.removeEventListener(SHOP2_FOCUS_EVENT, apply);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Single-tab mode: a link to another tab (inventory "Mağazaya göz at", a set bar) hands the
+  // move back to the desk store instead of switching tabs here.
+  const onLeaveRef = useRef(onLeave);
+  onLeaveRef.current = onLeave;
+  useEffect(() => {
+    if (!only || tab === only) return;
+    onLeaveRef.current?.(tab, tab === "sets" ? setKey : null);
+    setTab(only);
+  }, [only, tab, setKey]);
   useEffect(() => {
     const ref = pendingFocus.current;
     if (!ref || !data.storefront) return;
@@ -499,7 +517,10 @@ export default function Shop2Market({
   ) : null;
 
   let body;
-  if (data.state === "loading" && tab !== "all" && tab !== "inventory") {
+  if (only) {
+    if (only === "night" && data.state === "loading") body = <div className="s2-skeleton" aria-busy="true"><i /><i /><i /><i /></div>;
+    else body = only === "night" ? <Shop2Night /> : <Shop2Inventory />;
+  } else if (data.state === "loading" && tab !== "all" && tab !== "inventory") {
     body = <div className="s2-skeleton" aria-busy="true"><i /><i /><i /><i /></div>;
   } else if (tab === "vitrin") body = data.state === "offline" || data.state === "error" ? <Offline onRetry={data.actions.reload} onAll={() => onTab("all")} /> : <Shop2Vitrin />;
   else if (tab === "sets") body = <Shop2Sets setKey={setKey} onSetKey={setSetKey} />;
@@ -513,13 +534,13 @@ export default function Shop2Market({
     <Shop2Ctx.Provider value={value}>
       <div
         ref={rootRef}
-        className={`s2-root is-${layout}${embedded ? " is-embedded" : ""}${palette ? " has-palette" : ""}`}
+        className={`s2-root is-${layout}${embedded ? " is-embedded" : ""}${only ? " is-only" : ""}${palette ? " has-palette" : ""}`}
         style={palette ? paletteVars(palette) : undefined}
         data-tab={tab}
       >
-        {header}
-        {phone ? (tab !== "sets" ? <PhoneChips onTab={onTab} tab={tab} /> : null) : tab === "vitrin" ? <SummaryTiles onTab={onTab} /> : null}
-        {phoneTabs}
+        {only ? null : header}
+        {only ? null : phone ? (tab !== "sets" ? <PhoneChips onTab={onTab} tab={tab} /> : null) : tab === "vitrin" ? <SummaryTiles onTab={onTab} /> : null}
+        {only ? null : phoneTabs}
         <div className="s2-body">{body}</div>
         {cart.length && (tab === "vitrin" || tab === "wishlist") ? (
           <div className="s2-cartbar" role="region" aria-label={t("shop2.cart.title")}>
@@ -533,7 +554,7 @@ export default function Shop2Market({
             <button type="button" className="s2-btn is-primary" disabled={!cartInfo.affordable} onClick={() => setCheckout({ kind: "cart", items: cart })}>{t("shop2.cart.pay")}</button>
           </div>
         ) : null}
-        {phone && tab === "night" ? (
+        {phone && tab === "night" && !only ? (
           <Layer kind="full" onClose={() => onTab("vitrin")} label={t("shop2.night.title")} className="s2-full s2-night-full">
             <Shop2Night onClose={() => onTab("vitrin")} />
           </Layer>

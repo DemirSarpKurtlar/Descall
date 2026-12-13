@@ -67,6 +67,33 @@ async function run() {
     assert.equal(storefrontSeed(base), a.seed);
   });
 
+  await check("storefront: the 4 cards are 4 different categories (owner rule)", () => {
+    const byId = new Map(base.pool.map((x) => [x.id, x]));
+    for (let k = 0; k < 300; k += 1) {
+      for (const refreshCount of [0, 1]) {
+        const sf = generateStorefront({ ...base, userId: `d${k}`, refreshCount });
+        const cats = sf.slots.map((s) => byId.get(s.itemId).category);
+        assert.equal(cats.length, 4);
+        assert.equal(new Set(cats).size, 4, `same category twice: ${cats.join(",")}`);
+      }
+    }
+    // A locked card keeps its category: the other 3 are dealt from the other categories.
+    const locked = base.pool.find((x) => x.rarity === "rare");
+    for (let k = 0; k < 50; k += 1) {
+      const sf = generateStorefront({ ...base, userId: `l${k}`, lock: { itemId: locked.id, slot: 2 } });
+      const cats = sf.slots.map((s) => byId.get(s.itemId).category);
+      assert.equal(sf.slots[1].itemId, locked.id);
+      assert.equal(new Set(cats).size, 4, `lock: ${cats.join(",")}`);
+    }
+    // Fewer than 4 categories left: the storefront still fills 4 cards.
+    const two = base.pool.filter((x) => x.category === "banner" || x.category === "theme");
+    const sf = generateStorefront({ ...base, pool: two });
+    assert.equal(sf.slots.length, 4);
+    // Turned off by the admin toggle: repeats are allowed again (old soft penalty only).
+    const off = generateStorefront({ ...base, pool: two, rules: { toggles: { diverseCategories: false } } });
+    assert.equal(off.slots.length, 4);
+  });
+
   await check("storefront: never owned, retired or inactive", () => {
     const p = pool(40);
     p[0].retired = true;

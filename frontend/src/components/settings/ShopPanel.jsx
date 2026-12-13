@@ -205,7 +205,9 @@ function ShopItemPreview({ category, item, t, name }) {
   );
 }
 
-export default function ShopPanel({ equipped, onEquippedChange, balance = 0, me = null, onBalanceChange }) {
+// marketOnly / onMarketLeave: the desk store (components/store/DeskStorePage.jsx) shows one
+// Market 2.0 tab of this panel in place ("inventory" for Envanter, "night" for Gece pazarı).
+export default function ShopPanel({ equipped, onEquippedChange, balance = 0, me = null, onBalanceChange, marketOnly = null, onMarketLeave = null }) {
   const t = useT();
   const { locale } = useLocale();
   const [items, setItems] = useState([]);
@@ -918,6 +920,8 @@ export default function ShopPanel({ equipped, onEquippedChange, balance = 0, me 
             onLookChanged={onEquippedChange}
             busyItemId={busyItemId}
             onEarn={goEarn}
+            only={marketOnly}
+            onLeave={onMarketLeave}
             earnSlot={lead}
             allProducts={(
               <div className="shop-catalog">

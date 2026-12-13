@@ -10,13 +10,25 @@ export const DSTORE_FR = {
   "earn": "Gagner",
   "earnTitle": "Portefeuille et gains",
   "inventory": "Inventaire",
-  "categories": "Catégories",
   "all": "Tout",
-  "featured": "À la une",
   "sets": "Sets",
   "refresh": "Nouveautés dans {time}",
   "refreshTitle": "La vitrine du jour change chaque jour à 00:00",
-  "dur": { "dh": "{d} j {h} h", "hm": "{h} h {m} min", "m": "{m} min" },
+  "todayTitle": "Produits du jour",
+  "todaySub": "4 catégories différentes, rien que pour toi",
+  "night": {
+    "title": "Marché de nuit",
+    "open": "Ouvert",
+    "sub": "{turned} / {total} cartes retournées",
+    "closes": "Ferme dans {time}",
+    "enter": "Entrer au marché de nuit",
+    "none": "Tu n'as encore retourné aucune carte. Entre au marché de nuit pour retourner tes cartes."
+  },
+  "dur": {
+    "dh": "{d} j {h} h",
+    "hm": "{h} h {m} min",
+    "m": "{m} min"
+  },
   "hero": {
     "label": "Sets à la une",
     "badge": "SET",
@@ -29,38 +41,6 @@ export const DSTORE_FR = {
     "prev": "Précédent",
     "next": "Suivant",
     "slide": "Set {i} sur {n}"
-  },
-  "feat": {
-    "new": "Nouveau",
-    "sale": "En promo",
-    "whySale": "En promo · encore {time}",
-    "whySaleNight": "Marché de nuit · encore {time}",
-    "whyNew": "Nouveau",
-    "whyNewSet": "Nouveau · set {set}",
-    "whyToday": "Vitrine du jour",
-    "seeAll": "Tout",
-    "none": "Rien ici pour le moment"
-  },
-  "shelf": {
-    "count": "{n, plural, one {# article} other {# articles}}",
-    "seeAll": "Tout voir",
-    "back": "Retour",
-    "forward": "Suivant",
-    "banner": "Bannières",
-    "avatar_effect": "Effets d'avatar",
-    "profile_color": "Couleurs de carte",
-    "theme": "Thèmes",
-    "avatar_frame": "Cadres d'avatar",
-    "profile_aura": "Auras",
-    "chat_bubble": "Bulles de discussion",
-    "name_effect": "Effets de nom",
-    "presence_flare": "Lumières de statut",
-    "typing_flare": "Effets de saisie",
-    "reaction_burst": "Éclats de réaction",
-    "call_overlay": "Habillages d'appel",
-    "voice_tile": "Tuiles vocales",
-    "join_sound": "Sons d'arrivée",
-    "other": "Autres articles"
   },
   "card": {
     "owned": "À toi",
@@ -75,8 +55,6 @@ export const DSTORE_FR = {
   },
   "view": {
     "home": "Boutique",
-    "catsTitle": "Catégories en vente en ce moment",
-    "featuredTitle": "À la une en ce moment",
     "setTitle": "Set {name}",
     "buySet": "Acheter le set",
     "setPieces": "Pièces en vente"

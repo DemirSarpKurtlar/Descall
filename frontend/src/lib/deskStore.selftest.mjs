@@ -1,4 +1,4 @@
-// Desktop Store (desk-store draft A) rules: current offer only, shelves, featured, hero,
+// Desktop Store (desk-store draft A) rules: current offer only, today's 4 cards, night, hero,
 // price / discount / balance math, search, keyboard, purchase plans, wiring.
 // Run: node src/lib/deskStore.selftest.mjs
 import assert from "node:assert/strict";
@@ -8,15 +8,15 @@ import { fileURLToPath } from "node:url";
 import {
   STORE_HIDDEN_CATEGORIES,
   balanceAfter,
-  buildFeatured,
   buildHero,
+  buildNightCards,
   buildOffer,
-  buildShelves,
+  buildToday,
   foldStore,
   heroStep,
   isEquipped,
   markOwned,
-  offerCategories,
+  nightSummary,
   priceParts,
   purchasePlan,
   searchOffer,
@@ -44,7 +44,7 @@ const storefront = {
     { index: 1, item: item("a", "banner", 880), price: 660, basePrice: 880, owned: false, available: true, badges: [] },
     { index: 2, item: item("b", "avatar_effect", 400), price: 400, basePrice: 400, owned: false, available: true, badges: ["new_item"] },
     { index: 3, item: item("c", "theme", 600), price: 600, basePrice: 600, owned: true, available: true, badges: [] },
-    { index: 4, item: item("flag", "countries", 250), price: 250, basePrice: 250, owned: false, available: true, badges: [] },
+    { index: 4, item: item("bdg", "profile_badge", 250, { sku: "s2-profile_badge-x" }), price: 250, basePrice: 250, owned: false, available: true, badges: [] },
   ],
 };
 const rotation = { endsAt: NOW + 6 * 86400_000 + 4 * 3600_000, period: 1, periods: 4 };
@@ -79,12 +79,15 @@ const night = {
 };
 const me = { id: "u1", equippedTheme: { id: "c", category: "theme" }, equippedBanner: { id: "old", category: "banner", name: "Sisli Rıhtım" } };
 
-// ── offer: only what is on sale now, hidden categories dropped ──
+// ── offer: only what is on sale now ──
 const offer = buildOffer({ storefront, sets, setDetails, night, rotation, me });
 const ids = offer.map((e) => e.id).sort();
-assert.deepEqual(ids, ["a", "b", "c", "n1", "n2", "p1", "p2"], "storefront + rotation set pieces + turned night cards");
-for (const h of ["profile_badge", "profile_background", "profile_title", "countries"]) assert.ok(STORE_HIDDEN_CATEGORIES.includes(h), `${h} hidden`);
-assert.ok(!offer.some((e) => e.category === "countries" || e.category === "profile_badge"), "removed categories never appear");
+assert.deepEqual(ids, ["a", "b", "bdg", "c", "n1", "n2", "p1", "p2", "p3"], "storefront + rotation set pieces + turned night cards");
+for (const h of ["profile_background", "profile_title", "countries", "sound_pack"]) assert.ok(STORE_HIDDEN_CATEGORIES.includes(h), `${h} hidden`);
+// Market 2.0 sells s2 badges (storefront + set pieces), like Ayarlar > Mağaza: never hidden here.
+assert.ok(!STORE_HIDDEN_CATEGORIES.includes("profile_badge"), "Market 2.0 badges are shown");
+const withClosed = buildOffer({ storefront: { slots: [{ index: 1, item: item("flag", "countries", 250), price: 250, basePrice: 250, available: true }] }, sets, setDetails: { kar: { ...setDetails.kar, pieces: [{ item: item("tt", "profile_title", 100, { set_key: "kar" }), owned: false }] } } });
+assert.deepEqual(withClosed.map((e) => e.id), ["flag"], "a dealt storefront card is always shown; closed set pieces are not");
 const byId = Object.fromEntries(offer.map((e) => [e.id, e]));
 assert.equal(byId.b.source, "storefront", "duplicate keeps the cheaper storefront card");
 assert.equal(byId.b.price, 400);
@@ -107,20 +110,24 @@ assert.equal(buildOffer({ night: { ...night, open: false } }).length, 0);
 assert.equal(buildOffer({ sets: [{ ...sets[0], inRotation: false }], setDetails }).length, 0, "off-rotation set is not sold");
 assert.equal(buildOffer({ storefront: { slots: [{ ...storefront.slots[0], available: false }] } }).length, 0, "unavailable card");
 
-// ── shelves ──
-assert.deepEqual(offerCategories(offer), ["banner", "avatar_effect", "theme", "profile_aura", "chat_bubble"], "shelf order, categories of the offer only");
-const shelves = buildShelves(offer);
-assert.equal(shelves.length, 5);
-const aura = shelves.find((s) => s.category === "profile_aura").entries.map((e) => e.id);
-assert.deepEqual(aura, ["n1", "n2"], "still to buy first, owned last");
-assert.deepEqual(sortShelf([{ id: "x", owned: false, discountPct: 0, price: 500 }, { id: "y", owned: false, discountPct: 10, price: 900 }]).map((e) => e.id), ["y", "x"], "on sale first");
+// ── today: the 4 storefront cards in slot order, whatever the category, owned kept ──
+const todays = buildToday(offer, storefront);
+assert.deepEqual(todays.map((e) => e.id), ["a", "b", "c", "bdg"], "slot order, all 4 cards");
+assert.equal(todays[2].owned, true, "an owned card stays on the Vitrin (Sende)");
+assert.equal(todays[3].category, "profile_badge", "a badge card is not dropped");
+assert.deepEqual(buildToday(offer, { slots: [...storefront.slots].reverse() }).map((e) => e.id), ["a", "b", "c", "bdg"], "sorted by slot index");
+assert.deepEqual(buildToday(offer, { slots: [{ ...storefront.slots[0], available: false }, storefront.slots[1]] }).map((e) => e.id), ["b"], "unavailable card left out");
+assert.deepEqual(buildToday(offer, null), []);
+const five = { slots: [...storefront.slots, { index: 5, item: item("n1", "profile_aura", 1400), price: 1, basePrice: 1, available: true }] };
+assert.equal(buildToday(offer, five).length, 4, "never more than 4");
+// Set pieces never come back as category shelves: the page has no shelf, chip or catalog view.
 
-// ── featured ──
-const feat = buildFeatured(offer, "all");
-assert.deepEqual(feat.map((e) => [e.id, e.why]), [["n1", "sale"], ["a", "sale"], ["b", "new"]], "sale (biggest first, then sooner), new, never owned");
-assert.deepEqual(buildFeatured(offer, "new").map((e) => e.id), ["b"]);
-assert.deepEqual(buildFeatured(offer, "sale").map((e) => e.id), ["n1", "a"]);
-assert.equal(buildFeatured([{ id: "t", source: "storefront", owned: false, discountPct: 0, isNew: false }])[0].why, "today");
+// ── night market ──
+assert.deepEqual(buildNightCards(offer, night).map((e) => e.id), ["n1", "n2"], "turned cards in card order");
+assert.deepEqual(buildNightCards(offer, { ...night, open: false }), []);
+assert.deepEqual(nightSummary(night), { total: 3, turned: 2, flipsLeft: null, closesAt: night.closesAt, eligible: true });
+assert.equal(nightSummary({ open: false }), null);
+assert.deepEqual(sortShelf([{ id: "x", owned: false, discountPct: 0, price: 500 }, { id: "y", owned: false, discountPct: 10, price: 900 }]).map((e) => e.id), ["y", "x"], "on sale first");
 
 // ── hero ──
 const hero = buildHero({ sets, setDetails, rotation });
@@ -130,7 +137,7 @@ assert.equal(hero[0].sum, 1900);
 assert.equal(hero[0].discountPct, 25);
 assert.equal(hero[0].ownedCount, 1);
 assert.equal(hero[0].complete, false);
-assert.equal(hero[0].visiblePieces.length, 3, "badge piece left out of the try-on");
+assert.equal(hero[0].visiblePieces.length, 4, "every piece, badge included, in the try-on");
 assert.equal(hero[0].endsAt, rotation.endsAt);
 assert.equal(buildHero({ sets: [{ ...sets[0], inRotation: false }] }).length, 0);
 assert.deepEqual(
@@ -159,7 +166,7 @@ const searched = searchOffer([...offer, { id: "zz", category: "banner", item: { 
 assert.deepEqual(searched.map((e) => e.id), ["zz"]);
 assert.deepEqual(searchOffer(offer, "   ", { nameOf }), []);
 assert.equal(searchOffer(offer, "banner", { nameOf, categoryOf: (c) => c }).every((e) => e.category === "banner"), true, "category label matches");
-assert.equal(searchOffer(offer, "snow", { nameOf, setNameOf: (n) => n?.en || "" }).length, 2, "set name matches its pieces");
+assert.equal(searchOffer(offer, "snow", { nameOf, setNameOf: (n) => n?.en || "" }).length, 3, "set name matches its pieces (badge piece included)");
 const sug = searchSuggestions(offer, "mor kedi", { nameOf });
 assert.ok(sug.length > 0 && sug.length <= 3, "suggestions come from the offer");
 assert.ok(sug.every((n) => offer.some((e) => nameOf(e.item) === n)));
@@ -203,6 +210,13 @@ assert.match(panel, /activeView === "store" && deskNav && deskStore/, "desk nav 
 const page = read("components/store/DeskStorePage.jsx");
 assert.doesNotMatch(page, /getShopCatalog|shop2Api\.catalog\(/, "the store never lists the whole catalog");
 assert.match(page, /buildOffer\(/);
+assert.match(page, /buildToday\(/, "home = today's 4 cards");
+assert.doesNotMatch(page, /buildShelves|offerCategories|data-store-shelf|kind: "cats"|kind: "cat"/, "no category shelves, chips or Kategoriler (owner rule 13 Dec)");
+assert.match(page, /marketOnly=\{only\}/, "Envanter / Gece pazarı = the Ayarlar > Mağaza tab itself, in place");
+assert.match(page, /openInventory = useCallback\(\(\) => go\(\{ kind: "inventory" \}\)/, "Envanter opens in the store, not Settings");
+const market = read("components/shop2/Shop2Market.jsx");
+assert.match(market, /only = null,/);
+assert.match(read("components/settings/ShopPanel.jsx"), /only=\{marketOnly\}/);
 const dialog = read("components/store/DeskStoreDialog.jsx");
 assert.match(dialog, /OverlayPortal/);
 assert.match(dialog, /useModalFocus\(/);

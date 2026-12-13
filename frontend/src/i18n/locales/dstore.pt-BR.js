@@ -10,13 +10,25 @@ export const DSTORE_PT_BR = {
   "earn": "Ganhar",
   "earnTitle": "Carteira e ganhos",
   "inventory": "Inventário",
-  "categories": "Categorias",
   "all": "Tudo",
-  "featured": "Destaques",
   "sets": "Sets",
   "refresh": "Novidades em {time}",
   "refreshTitle": "A vitrine de hoje muda todo dia às 00:00",
-  "dur": { "dh": "{d} d {h} h", "hm": "{h} h {m} min", "m": "{m} min" },
+  "todayTitle": "Produtos do dia",
+  "todaySub": "4 categorias diferentes, só para você",
+  "night": {
+    "title": "Mercado noturno",
+    "open": "Aberto",
+    "sub": "{turned} / {total} cartas viradas",
+    "closes": "Fecha em {time}",
+    "enter": "Entrar no mercado noturno",
+    "none": "Você ainda não virou nenhuma carta. Entre no mercado noturno para virar suas cartas."
+  },
+  "dur": {
+    "dh": "{d} d {h} h",
+    "hm": "{h} h {m} min",
+    "m": "{m} min"
+  },
   "hero": {
     "label": "Sets em destaque",
     "badge": "SET",
@@ -29,38 +41,6 @@ export const DSTORE_PT_BR = {
     "prev": "Anterior",
     "next": "Próximo",
     "slide": "Set {i} de {n}"
-  },
-  "feat": {
-    "new": "Novo",
-    "sale": "Em promoção",
-    "whySale": "Em promoção · faltam {time}",
-    "whySaleNight": "Mercado noturno · faltam {time}",
-    "whyNew": "Novo",
-    "whyNewSet": "Novo · set {set}",
-    "whyToday": "Vitrine de hoje",
-    "seeAll": "Tudo",
-    "none": "Nada aqui no momento"
-  },
-  "shelf": {
-    "count": "{n, plural, one {# item} other {# itens}}",
-    "seeAll": "Ver tudo",
-    "back": "Voltar",
-    "forward": "Avançar",
-    "banner": "Banners",
-    "avatar_effect": "Efeitos de avatar",
-    "profile_color": "Cores de cartão",
-    "theme": "Temas",
-    "avatar_frame": "Molduras de avatar",
-    "profile_aura": "Auras",
-    "chat_bubble": "Balões de chat",
-    "name_effect": "Efeitos de nome",
-    "presence_flare": "Luzes de status",
-    "typing_flare": "Efeitos de digitação",
-    "reaction_burst": "Explosões de reação",
-    "call_overlay": "Sobreposições de chamada",
-    "voice_tile": "Blocos de voz",
-    "join_sound": "Sons de entrada",
-    "other": "Outros itens"
   },
   "card": {
     "owned": "Seu",
@@ -75,8 +55,6 @@ export const DSTORE_PT_BR = {
   },
   "view": {
     "home": "Loja",
-    "catsTitle": "Categorias à venda agora",
-    "featuredTitle": "Destaques agora",
     "setTitle": "Set {name}",
     "buySet": "Comprar o set",
     "setPieces": "Peças à venda"

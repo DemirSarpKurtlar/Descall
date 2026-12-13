@@ -1,9 +1,9 @@
 /**
- * Building blocks of the desktop Store (draft A "Vitrin rafları"): price, item card, shelf
- * row with arrow-key navigation, hero carousel, featured row, loading skeleton.
+ * Building blocks of the desktop Store (draft A "Vitrin rafları"): price, item card, card grid
+ * with arrow-key navigation, hero carousel, loading skeleton.
  * Rules live in lib/deskStore.js; styles in styles/desk-store.css (dst-).
  */
-import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useRef } from "react";
 import {
   Check,
   ChevronLeft,
@@ -11,22 +11,7 @@ import {
   Clock,
   Eye,
   Hanger,
-  Image as ImageIcon,
   Layers,
-  Layout,
-  MessageCircle,
-  MessageSquarePlus,
-  Mic,
-  Palette,
-  Phone,
-  SmilePlus,
-  Sparkles,
-  Sun,
-  Tag,
-  Type,
-  User,
-  Volume2,
-  Zap,
 } from "../ui/Icon.jsx";
 import Shop2Art, { useItemLabels, useItemName } from "../shop2/Shop2Art.jsx";
 import { S2ChatMessage, S2ProfileCard, assetSrc } from "../shop2/Shop2Preview.jsx";
@@ -34,24 +19,6 @@ import { useLocale } from "../../context/LocaleContext";
 import { formatNumber } from "../../i18n/format.js";
 import { localText } from "../../lib/shop2Logic.js";
 import { shelfKey, timeLeft } from "../../lib/deskStore.js";
-
-export const CATEGORY_ICON = {
-  banner: ImageIcon,
-  avatar_effect: Sparkles,
-  profile_color: Palette,
-  theme: Layout,
-  avatar_frame: User,
-  profile_aura: Sun,
-  chat_bubble: MessageCircle,
-  name_effect: Type,
-  presence_flare: Zap,
-  typing_flare: MessageSquarePlus,
-  reaction_burst: SmilePlus,
-  call_overlay: Phone,
-  voice_tile: Mic,
-  join_sound: Volume2,
-};
-export const iconFor = (category) => CATEGORY_ICON[category] || Layers;
 
 /** "6 gün 4 sa" / "3 sa 12 dk" / "8 dk" for a time left (null when unknown). */
 export function useDuration() {
@@ -189,62 +156,6 @@ export function reducedMotion() {
   }
 }
 
-/** Shelf row: horizontal list with the back / forward buttons (page by the visible width). */
-export function Shelf({ id, icon: Icon, title, count, onSeeAll, entries, me, onOpen, onEquip }) {
-  const { t } = useLocale();
-  const rowRef = useRef(null);
-  const [edges, setEdges] = useState({ start: true, end: false });
-  const { setRef, onKeyNav } = useRowKeys(entries.length);
-  const measure = useCallback(() => {
-    const el = rowRef.current;
-    if (!el) return;
-    const start = el.scrollLeft <= 2;
-    const end = el.scrollLeft + el.clientWidth >= el.scrollWidth - 2;
-    setEdges((p) => (p.start === start && p.end === end ? p : { start, end }));
-  }, []);
-  useEffect(() => {
-    measure();
-    const el = rowRef.current;
-    if (!el || typeof ResizeObserver === "undefined") return undefined;
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [measure, entries.length]);
-  const page = (dir) => {
-    const el = rowRef.current;
-    if (!el) return;
-    el.scrollBy({ left: dir * Math.max(200, el.clientWidth - 60), behavior: reducedMotion() ? "auto" : "smooth" });
-  };
-  const titleId = `dst-shelf-${id}`;
-  return (
-    <section aria-labelledby={titleId} data-store-shelf={id}>
-      <div className="dst-head">
-        <Icon size={18} className="dst-ic" />
-        <h2 className="dst-h2" id={titleId}>{title}</h2>
-        {count != null ? <span className="dst-cnt">{t("dstore.shelf.count", { n: count })}</span> : null}
-        <span className="dst-grow" />
-        {onSeeAll ? (
-          <button type="button" className="dst-link" onClick={onSeeAll}>
-            {t("dstore.shelf.seeAll")}<ChevronRight size={14} />
-          </button>
-        ) : null}
-        <span className="dst-arrows">
-          <button type="button" className="dst-ibtn" disabled={edges.start} onClick={() => page(-1)} aria-label={t("dstore.shelf.back")}><ChevronLeft size={15} /></button>
-          <button type="button" className="dst-ibtn" disabled={edges.end} onClick={() => page(1)} aria-label={t("dstore.shelf.forward")}><ChevronRight size={15} /></button>
-        </span>
-      </div>
-      <div className="dst-row" ref={rowRef} onScroll={measure} role="list" aria-labelledby={titleId}>
-        {entries.map((e, i) => (
-          <div role="listitem" key={e.key} style={{ display: "contents" }}>
-            <StoreCard entry={e} me={me} onOpen={onOpen} onEquip={onEquip} cardRef={setRef(i)} onKeyNav={onKeyNav} index={i} />
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-/** Grid of cards (category / featured / set / search views); arrows move by one card. */
 export function CardGrid({ entries, me, onOpen, onEquip, whyOf = null, showCategory = false }) {
   const { setRef, onKeyNav } = useRowKeys(entries.length);
   return (
@@ -255,61 +166,6 @@ export function CardGrid({ entries, me, onOpen, onEquip, whyOf = null, showCateg
         </div>
       ))}
     </div>
-  );
-}
-
-/** Featured reason line: icon + text, tone sale / new / plain. */
-export function useWhy() {
-  const { t, locale } = useLocale();
-  const dur = useDuration();
-  return useCallback((e) => {
-    if (!e?.why) return null;
-    if (e.why === "sale") {
-      const left = dur(e.endsAt);
-      const key = e.source === "night" ? "dstore.feat.whySaleNight" : "dstore.feat.whySale";
-      return { tone: "sale", icon: <Tag size={13} />, text: left ? t(key, { time: left }) : t("dstore.feat.sale") };
-    }
-    if (e.why === "new") {
-      const setName = e.setName ? localText(e.setName, locale) : "";
-      return { tone: "new", icon: <Sparkles size={13} />, text: setName ? t("dstore.feat.whyNewSet", { set: setName }) : t("dstore.feat.whyNew") };
-    }
-    return { tone: "plain", icon: <Clock size={13} />, text: t("dstore.feat.whyToday") };
-  }, [t, locale, dur]);
-}
-
-/** Featured row (3 cards, sideways row at 1024 px) with the Tümü / Yeni / İndirimde filter. */
-export function Featured({ entries, filter, onFilter, onSeeAll, me, onOpen, onEquip }) {
-  const { t } = useLocale();
-  const why = useWhy();
-  const { setRef, onKeyNav } = useRowKeys(entries.length);
-  const filters = [["all", t("dstore.all")], ["new", t("dstore.feat.new")], ["sale", t("dstore.feat.sale")]];
-  return (
-    <section aria-labelledby="dst-featured-h" data-store-featured="">
-      <div className="dst-head">
-        <Sparkles size={18} className="dst-ic" />
-        <h2 className="dst-h2" id="dst-featured-h">{t("dstore.featured")}</h2>
-        <span className="dst-seg" role="tablist" aria-label={t("dstore.featured")}>
-          {filters.map(([id, label]) => (
-            <button key={id} type="button" role="tab" aria-selected={filter === id} className={`dst-seg-b${filter === id ? " is-on" : ""}`} onClick={() => onFilter(id)}>
-              {label}
-            </button>
-          ))}
-        </span>
-        <span className="dst-grow" />
-        <button type="button" className="dst-link" onClick={onSeeAll}>{t("dstore.feat.seeAll")}<ChevronRight size={14} /></button>
-      </div>
-      {entries.length ? (
-        <div className="dst-feat" role="list">
-          {entries.map((e, i) => (
-            <div role="listitem" key={e.key} style={{ display: "contents" }}>
-              <StoreCard entry={e} me={me} why={why(e)} showCategory onOpen={onOpen} onEquip={onEquip} cardRef={setRef(i)} onKeyNav={onKeyNav} index={i} />
-            </div>
-          ))}
-        </div>
-      ) : (
-        <p className="dst-cnt">{t("dstore.feat.none")}</p>
-      )}
-    </section>
   );
 }
 
