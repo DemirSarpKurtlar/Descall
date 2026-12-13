@@ -89,8 +89,10 @@ const VOICE_STATES = [
 ];
 const MIN = 60000;
 const now = Date.now();
-const endOfDay = (() => { const d = new Date(now); d.setHours(23, 59, 0, 0); return d.getTime(); })();
-const evStart = Math.min(now + 40 * MIN, endOfDay - MIN);
+// The page runs in Europe/Istanbul (UTC+3, no DST): "bugün" is the Istanbul day, not the runner's.
+const IST = 3 * 60 * MIN;
+const endOfDay = Math.floor((now + IST) / (24 * 60 * MIN)) * (24 * 60 * MIN) + 24 * 60 * MIN - IST - MIN;
+const evStart = Math.max(now + 2 * MIN, Math.min(now + 40 * MIN, endOfDay - MIN));
 const EVENTS = [{
   id: '00000000-0000-4000-8000-00000000e001', serverId: KAMP_ID, title: 'Gitar gecesi', description: '', locationKind: 'voice', channelId: ATES,
   channel: { id: ATES, name: 'Ateş Başı', type: 'voice' }, coverPreset: 'music', coverUrl: null, startsAt: new Date(evStart).toISOString(),

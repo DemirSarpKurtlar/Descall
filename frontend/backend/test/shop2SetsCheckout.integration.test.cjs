@@ -53,7 +53,8 @@ async function run() {
       assert.equal(no.body.code, "not_in_storefront");
       assert.match(no.body.error, /not in your storefront today/);
       assert.equal(rows("users").find((u) => u.id === U(5)).descoin_balance, before, "nothing charged");
-      const card = sf.slots.find((x) => !x.owned && !x.item.set_key);
+      // Today's cards are drawn per day: some days all four are set pieces, which sell from the storefront too.
+      const card = sf.slots.find((x) => !x.owned && !x.item.set_key) || sf.slots.find((x) => !x.owned);
       const yes = await call(`/shop2/items/${card.item.id}/buy`, { method: "POST", user: 5, body: { idempotencyKey: "item-in-sf-00001" } });
       assert.equal(yes.status, 200, JSON.stringify(yes.body));
       off.direct_sale = true; // the admin opened it for direct sale
