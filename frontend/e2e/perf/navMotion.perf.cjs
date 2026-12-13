@@ -73,7 +73,7 @@ const PROBE = () => {
     if (ghost) incoming = [...ghost.parentNode.children].find((c) => c !== ghost && (c.classList.contains('sidebar-secondary') || c.classList.contains('activity-sidebar'))) || null;
     return {
       t,
-      swipe: de.classList.contains('edge-swipe-active'),
+      swipe: C.surf.length > 0,
       ghostOn: de.classList.contains('nav-ghost-active'),
       sx: tx(surf), so: surf ? op(surf) : null, sv: surf ? surf.style.visibility : null,
       ux: tx(under),
@@ -203,8 +203,8 @@ async function startFrames(cdp, dir) {
 }
 
 const backSel = '[data-mobile-back="1"]';
-const atList = () => ({ ok: !document.querySelector('.app-root.in-conversation') && !document.documentElement.classList.contains('edge-swipe-active') });
-const inChat = () => ({ ok: Boolean(document.querySelector('.app-root.in-conversation')) && !document.documentElement.classList.contains('edge-swipe-active') });
+const atList = () => ({ ok: !document.querySelector('.app-root.in-conversation') && !document.querySelector('.edge-swipe-surface') });
+const inChat = () => ({ ok: Boolean(document.querySelector('.app-root.in-conversation')) && !document.querySelector('.edge-swipe-surface') });
 
 async function run(browser, base) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, userAgent: IPHONE_UA, locale: 'tr-TR', timezoneId: 'Europe/Istanbul', colorScheme: 'dark', reducedMotion: args.reduced ? 'reduce' : 'no-preference' });

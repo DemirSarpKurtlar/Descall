@@ -85,9 +85,28 @@ function syncStatusBar(force = false) {
   plugin.setStatusBarStyle?.({ style })?.catch?.(() => {});
 }
 
+/** How long a theme / class change waits before the status bar re-reads the scheme (ms). */
+export const STATUS_BAR_SYNC_DELAY_MS = 120;
+let statusSyncTimer = 0;
+
+/**
+ * Re-read the scheme after the page has painted, never inside the change itself:
+ * the observer fires for every class toggle on <html> (screen transitions,
+ * keyboard, idle), and getComputedStyle() there forced a full style recalc in
+ * the middle of that work (160 ms at 4x CPU on every chat open / close).
+ * After the next frame the style is already up to date and the read is cheap.
+ */
+function scheduleStatusBarSync() {
+  if (statusSyncTimer) return;
+  statusSyncTimer = setTimeout(() => {
+    statusSyncTimer = 0;
+    syncStatusBar();
+  }, STATUS_BAR_SYNC_DELAY_MS);
+}
+
 function watchTheme() {
   if (themeObserver || typeof MutationObserver !== "function" || typeof document === "undefined") return;
-  themeObserver = new MutationObserver(() => syncStatusBar());
+  themeObserver = new MutationObserver(() => scheduleStatusBarSync());
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class"] });
 }
 

@@ -370,7 +370,16 @@ function unfreezeScrollers(frozen) {
   for (const [el, value] of frozen) el.style.overflowY = value;
 }
 
-function beginSession(entry, surface, target = null) {
+/** Text selection off while a finger drags a page (html-wide, so only for gestures). */
+function markGesture(on) {
+  const cl = document.documentElement.classList;
+  // user-select is inherited: toggling it on <html> restyles the whole document,
+  // and even a no-op remove() fires attribute observers, so only touch it on a change.
+  if (on && !cl.contains("edge-swipe-active")) cl.add("edge-swipe-active");
+  else if (!on && cl.contains("edge-swipe-active")) cl.remove("edge-swipe-active");
+}
+
+function beginSession(entry, surface, target = null, { programmatic = false } = {}) {
   const props = entry.props.current;
   const parent = surface.parentNode;
   if (!parent) return null;
@@ -410,8 +419,12 @@ function beginSession(entry, surface, target = null) {
   shadow.style.position = layerPosition;
   shadow.style.zIndex = String(surfaceZ - 1);
   if (reduceMotion) shadow.style.display = "none";
-  parent.insertBefore(scrim, surface);
-  parent.insertBefore(shadow, surface);
+  // Appended after the last child, never inserted before the page: an insert
+  // in front of it re-matches every sibling selector on the page and restyled
+  // the whole chat (~175 ms at 4x CPU) in the commit of an opening chat. The
+  // explicit z-index orders them, not the DOM position.
+  parent.appendChild(scrim);
+  parent.appendChild(shadow);
 
   const surfaceSaved = saveStyles(surface, ["transform", "transition", "willChange", "zIndex", "opacity", "visibility", "position"]);
   surface.style.transition = "none";
@@ -432,7 +445,7 @@ function beginSession(entry, surface, target = null) {
   if (underlay) underlay.style.pointerEvents = "none";
 
   parent.classList.add("edge-swipe-host");
-  document.documentElement.classList.add("edge-swipe-active");
+  if (!programmatic) markGesture(true);
   const frozen = freezeScrollers(target, surface);
 
   return {
@@ -500,7 +513,7 @@ function teardown(s, { keepSurfaceHidden = false } = {}) {
       ph.remove();
     }
   }
-  if (!session || session === s) document.documentElement.classList.remove("edge-swipe-active");
+  if (!session || session === s) markGesture(false);
 }
 
 /** Where a running motion is right now ({ x, v }), read from its compositor clock. */
@@ -774,6 +787,7 @@ function onTouchStart(event) {
     // A finger that catches a ‹ / push animation turns it into a normal swipe.
     session.programmatic = false;
     session.kind = null;
+    markGesture(true);
     machine.grab({
       x: touch.clientX,
       y: touch.clientY,
@@ -1000,7 +1014,7 @@ function playBack(entry) {
   if (!surface || !isVisible(surface)) return false;
   // Something open on top (sheet, menu) closes first, as with the swipe.
   if (findBlockingOverlay(surface)) return false;
-  const s = beginSession(entry, surface, null);
+  const s = beginSession(entry, surface, null, { programmatic: true });
   if (!s) return false;
   s.programmatic = true;
   s.kind = "pop";
@@ -1029,7 +1043,7 @@ function playPush(entry) {
   }
   const surface = entrySurface(entry);
   if (!surface || !isVisible(surface)) return false;
-  const s = beginSession(entry, surface, null);
+  const s = beginSession(entry, surface, null, { programmatic: true });
   if (!s) return false;
   s.programmatic = true;
   s.kind = "push";

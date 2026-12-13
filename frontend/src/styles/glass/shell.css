@@ -208,6 +208,16 @@ html.glass-ui:not(.native-app):not(.mobile-keyboard-lock) #root {
     display: none;
   }
 
+  /* The phone app keeps the main slot in the tree under the fixed list shell
+     (it is the page a chat pushes in on). Once a chat is closed nothing of it
+     may stay painted under the list: it was composited at x 0 behind the
+     list after every back. Hidden and skipped (no style / layout / paint),
+     shown again in the commit that opens the next chat. */
+  html.glass-ui.native-app .app-root.is-mobile.g-shell:not(.in-conversation):not([data-view="play"]) > .app-main-slot:not(.edge-swipe-surface) {
+    visibility: hidden;
+    content-visibility: hidden;
+  }
+
   html.glass-ui:not(.native-app):not(.mobile-keyboard-lock) .app-root.is-mobile.g-shell:not(.in-conversation):not([data-view="play"]) .app-sidebar-shell {
     position: relative !important;
     top: auto !important;
