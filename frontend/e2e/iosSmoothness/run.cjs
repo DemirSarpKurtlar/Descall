@@ -18,7 +18,7 @@
  *                        time, pages visible at once after 500 ms.
  *   keyboard.<mode>      focus the composer and drive the native keyboard the way
  *                        DescallBridgeViewController does: one
- *                        window.__descallNativeKeyboard(px, viewHeight, durationMs)
+ *                        window.__descallNativeKeyboard(px, viewHeight, durationMs, true)
  *                        per change, plus what WebKit does to the viewport:
  *                          ios26    viewport shrinks by the keyboard 60 ms later
  *                                   (resizes-content), given back on close
@@ -49,7 +49,7 @@
  *   VITE_API_BASE_URL=http://127.0.0.1:5783 VITE_SOCKET_URL=http://127.0.0.1:5783 \
  *     npx vite build --outDir dist-e2e-smooth
  *   node e2e/iosSmoothness/run.cjs --dist=dist-e2e-smooth --out=/tmp/ios-smooth \
- *     [--port=<default: the port baked into the build>] [--reps=3] [--cpu=4] [--only=chat,tabs,keyboard,longpress,fling,typing,idle] \
+ *     [--port=<default: the port baked into the build>] [--reps=3] [--cpu=4] [--only=chat,tabs,keyboard,longpress,fling,typing,idletouch,idle] [--trace=<dir> [--trace-inval]] \
  *     [--compare=<old results.json>]
  *   node e2e/iosSmoothness/run.cjs --compare=<old.json> --new=<new.json>   (no run, table only)
  * Env: PLAYWRIGHT_CORE=<path to playwright-core>, CHROME_PATH (default /usr/bin/google-chrome).
@@ -440,9 +440,28 @@ async function main() {
   }, [sel, pick]);
   const tap = async (pt) => { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: pt.x, y: pt.y }] }); await sleep(40); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); };
   const longPress = async (pt, ms = 650) => { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: pt.x, y: pt.y }] }); await sleep(ms); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); };
-  const start = (sampler) => ev((s) => window.__sm.start(s), sampler || null);
-  const stop = () => ev(() => window.__sm.stop());
-  const nativeKb = (px, ms = KB_MS) => ev(([px, h, ms]) => window.__descallNativeKeyboard?.(px, h, ms), [px, H, ms]);
+  // --trace=<dir>: a Chromium trace per measured window (style recalcs with element counts,
+  // layouts, script by call site; --trace-inval adds the invalidation reasons). Analyse with
+  // e2e/iosSmoothness/traceSummary.cjs. Tracing itself costs time: compare traced runs only.
+  const TRACE = args.trace ? path.resolve(String(args.trace)) : null;
+  let traceBuf = null; let traceN = 0; let traceName = '';
+  if (TRACE) { fs.mkdirSync(TRACE, { recursive: true }); cdp.on('Tracing.dataCollected', (e) => { if (traceBuf) traceBuf.push(...e.value); }); }
+  const CATS = ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'disabled-by-default-devtools.timeline.stack', 'blink.user_timing', 'v8.execute', ...(args['trace-inval'] ? ['disabled-by-default-devtools.timeline.invalidationTracking'] : [])];
+  const start = async (sampler, name) => {
+    if (TRACE) { traceBuf = []; traceName = name || sampler || 'window'; await cdp.send('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { includedCategories: CATS } }); }
+    return ev((s) => window.__sm.start(s), sampler || null);
+  };
+  const stop = async () => {
+    const r = await ev(() => window.__sm.stop());
+    if (TRACE && traceBuf) {
+      const done = new Promise((res) => cdp.once('Tracing.tracingComplete', res));
+      await cdp.send('Tracing.end'); await done;
+      fs.writeFileSync(path.join(TRACE, `${String(++traceN).padStart(2, '0')}-${traceName}.json`), JSON.stringify({ traceEvents: traceBuf }));
+      traceBuf = null;
+    }
+    return r;
+  };
+  const nativeKb = (px, ms = KB_MS) => ev(([px, h, ms]) => window.__descallNativeKeyboard?.(px, h, ms, true), [px, H, ms]);
   const setVp = (h) => page.setViewportSize({ width: W, height: h });
   const focused = () => ev(() => { const a = document.activeElement; return Boolean(a && (a.isContentEditable || /^(INPUT|TEXTAREA)$/.test(a.tagName))); });
   const kbOpen = async (mode) => { await nativeKb(KB); if (mode !== 'overlay') { await sleep(60); await setVp(H - KB); } };
@@ -596,7 +615,7 @@ async function main() {
     await sleep(300);
     const restCb = await capsuleRest();
     const c = await center('.composer-input');
-    await start('keyboard');
+    await start('keyboard', `kb-${mode}`);
     await tap(c);
     await ev(() => document.querySelector('.composer-input')?.focus());
     const tOpen = await ev(() => performance.now());
@@ -774,6 +793,36 @@ async function main() {
     }
     scenarios.typing = summarize(reps);
     log('typing', JSON.stringify(scenarios.typing.median));
+  }
+
+  // ---------------- 6b. first touch after idle ----------------
+  // html.app-idle goes on after 15 s without input (lib/appVisibility.js); the first touch
+  // takes it off. The class is put on directly (same as the idle timer does), then a fling
+  // of the message list: long tasks / frames of that first gesture.
+  if (want('idletouch')) {
+    if (!await inChat()) { await backToList(); await openPeer(); await sleep(900); }
+    const reps = [];
+    for (let i = 0; i < REPS; i++) {
+      await sleep(400);
+      await start(null, 'idle-on');
+      await ev(() => document.documentElement.classList.add('app-idle'));
+      await sleep(800);
+      const on = await stop();
+      const onStats = frameStats(on, on.t0, on.t1);
+      const box = await ev(() => { const e = document.querySelector('.messages-container'); const r = e.getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), h: Math.round(r.height) }; });
+      await start(null, 'idle-touch');
+      const t0 = await ev(() => performance.now());
+      await cdp.send('Input.synthesizeScrollGesture', { x: box.x, y: box.y, yDistance: Math.min(box.h - 40, 500) * 2, speed: 3000, gestureSourceType: 'touch', repeatCount: 0 }).catch(() => {});
+      await sleep(700);
+      const r = await stop();
+      const firstMs = frameStats(r, t0, t0 + 400);
+      const stillIdle = await ev(() => document.documentElement.classList.contains('app-idle'));
+      await sleep(1500);
+      const idleAfter = await ev(() => document.documentElement.classList.contains('app-idle'));
+      reps.push({ idleOnLongTaskMs: onStats.longTaskMs, idleOnLongestFrameMs: onStats.longestFrameMs, first400LongTaskMs: firstMs.longTaskMs, first400LongestFrameMs: firstMs.longestFrameMs, gestureLongTaskMs: frameStats(r, t0, r.t1).longTaskMs, gestureFramesOver50: frameStats(r, t0, r.t1).framesOver50, idleRightAfterGesture: stillIdle, idle1500msAfter: idleAfter });
+    }
+    scenarios.idleTouch = summarize(reps);
+    log('idle touch', JSON.stringify(scenarios.idleTouch.median));
   }
 
   // ---------------- 7. idle ----------------

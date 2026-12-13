@@ -2999,7 +2999,11 @@ html:is(.reduce-motion, .gd-lite) .cosmetic-typing-flare[class*="typing-s2-"] .t
   background-clip: text;
   -webkit-text-fill-color: transparent;
 }
-:root:root .has-pcolor.pcolor-s2[class*="pc-s2-set-"] .pcolor-name-bare > * {
+/* No [class*=] condition here: an attribute test on `class` in an ancestor with a bare `*`
+   subject makes Blink restyle the whole subtree of EVERY element whose class changes (an
+   html class toggle = the whole page, ~45 ms at 4x CPU; styles/styleInvalidation.selftest.mjs).
+   Without a set colour the parent keeps the inherited fill, so currentColor is the same. */
+:root:root .has-pcolor.pcolor-s2 .pcolor-name-bare > * {
   -webkit-text-fill-color: currentColor;
 }
 

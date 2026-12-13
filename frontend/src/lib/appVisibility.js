@@ -300,3 +300,103 @@ export function installEntranceRelease(win = typeof window !== "undefined" ? win
     if (pending && clearT) clearT(pending);
   };
 }
+
+/** Marks the elements whose CSS loop is paused while html.app-idle is on (app-backgrounded.css). */
+export const IDLE_PAUSE_ATTR = "data-idle-pause";
+
+/** True for a CSS animation that loops forever (the CPU reason for the idle pause). */
+export function isLoopAnimation(anim) {
+  try {
+    if (typeof anim?.animationName !== "string") return false;
+    const timing = anim?.effect?.getComputedTiming?.();
+    return Boolean(timing) && timing.iterations === Infinity;
+  } catch {
+    return false;
+  }
+}
+
+/** "self" | "before" | "after" for the box the animation runs on, null for other pseudos. */
+export function loopPart(anim) {
+  const p = anim?.effect?.pseudoElement;
+  if (!p) return "self";
+  if (p === "::before" || p === ":before") return "before";
+  if (p === "::after" || p === ":after") return "after";
+  return null;
+}
+
+/**
+ * app-idle pause, targeted (Dec 2026). `html.app-idle *` restyled every element of the page
+ * when idle began and again on the first touch after it (~45 ms at 4x CPU on the iPhone chat,
+ * inside the first scroll; e2e/iosSmoothness idletouch). While html.app-idle is on, the
+ * elements that run an infinite CSS animation get data-idle-pause ("self" / "before" /
+ * "after"), and app-backgrounded.css pauses exactly those; loops that start while idle are
+ * marked on animationstart / animationiteration. When idle ends the marks go (a restyle of
+ * those few elements only). Spinners / progress / aria-busy keep running through the CSS
+ * exemption. Finite animations are never paused under app-idle (they used to be paused and
+ * then released by installEntranceRelease). Returns a cleanup.
+ */
+export function installIdleLoopPause(win = typeof window !== "undefined" ? window : undefined) {
+  const doc = win?.document;
+  const root = doc?.documentElement;
+  if (!root?.classList || typeof doc.addEventListener !== "function") return () => {};
+  const marked = new Set();
+  const idleNow = () => root.classList.contains(IDLE_CLASS);
+  const mark = (anim) => {
+    if (!isLoopAnimation(anim)) return;
+    const el = anim.effect?.target;
+    const part = loopPart(anim);
+    if (!el || !part || typeof el.getAttribute !== "function") return;
+    const cur = el.getAttribute(IDLE_PAUSE_ATTR) || "";
+    const parts = cur ? cur.split(" ") : [];
+    if (parts.includes(part)) return;
+    parts.push(part);
+    el.setAttribute(IDLE_PAUSE_ATTR, parts.join(" "));
+    marked.add(el);
+  };
+  const markAll = () => {
+    if (typeof doc.getAnimations !== "function") return;
+    for (const a of doc.getAnimations()) mark(a);
+  };
+  const clearAll = () => {
+    for (const el of marked) {
+      try { el.removeAttribute(IDLE_PAUSE_ATTR); } catch { /* detached */ }
+    }
+    marked.clear();
+  };
+  // A loop that starts (or comes out of its delay) while idle.
+  const onAnim = (e) => {
+    if (!idleNow()) return;
+    const t = e.target;
+    if (!t || typeof t.getAnimations !== "function") return;
+    const pseudo = e.pseudoElement || "";
+    let anims = [];
+    try { anims = t.getAnimations({ subtree: Boolean(pseudo) }); } catch { /* detached */ }
+    for (const a of anims) {
+      if (a.animationName !== e.animationName) continue;
+      if ((a.effect?.target || null) !== t || (a.effect?.pseudoElement || "") !== pseudo) continue;
+      mark(a);
+    }
+  };
+  doc.addEventListener("animationstart", onAnim, true);
+  doc.addEventListener("animationiteration", onAnim, true);
+  let was = idleNow();
+  if (was) markAll();
+  let mo = null;
+  const MO = win.MutationObserver;
+  if (typeof MO === "function") {
+    mo = new MO(() => {
+      const now = idleNow();
+      if (now === was) return;
+      was = now;
+      if (now) markAll();
+      else clearAll();
+    });
+    mo.observe(root, { attributes: true, attributeFilter: ["class"] });
+  }
+  return () => {
+    doc.removeEventListener("animationstart", onAnim, true);
+    doc.removeEventListener("animationiteration", onAnim, true);
+    if (mo) mo.disconnect();
+    clearAll();
+  };
+}

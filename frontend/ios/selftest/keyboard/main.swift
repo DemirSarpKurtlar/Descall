@@ -85,8 +85,47 @@ check(!L.layoutLeftShort(innerHeight: 931, webViewHeight: 932), "within 2 pt: fi
 check(!L.layoutLeftShort(innerHeight: 0, webViewHeight: 932), "unknown: nothing")
 
 // Which notifications animate the frame
+// The report carries whether WebKit's keyboard handling was taken over (iPhone only):
+// iPad pages must stay on WebKit's path (no settle loop, relayout or drop).
+eq(L.reportScript(px: 347, viewHeight: 932, ms: 250, detached: true), "window.__descallNativeKeyboard && window.__descallNativeKeyboard(347, 932, 250, true)", "iPhone report: detached")
+eq(L.reportScript(px: 0, viewHeight: 1180, ms: -5, detached: false), "window.__descallNativeKeyboard && window.__descallNativeKeyboard(0, 1180, 0, false)", "iPad report: not detached")
 check(L.animates(.willShow) && L.animates(.willHide) && L.animates(.willChangeFrame), "will-notifications animate")
 check(!L.animates(.didShow) && !L.animates(.didHide) && !L.animates(.didChangeFrame), "did-notifications only repair")
+
+// Mode switch with the keys up (focus moves between the chat composer and a sheet):
+// the same overlap gives the full frame in overlay and the short one in resize.
+let up = L.overlap(kb(585), phase: .willChangeFrame)
+eq(L.plan(mode: .overlay, overlap: up, containerHeight: 932).webViewHeight, 932, "switch to overlay with keys up: full frame")
+eq(L.plan(mode: .resize, overlap: up, containerHeight: 932).webViewHeight, 585, "switch to resize with keys up: short frame")
+check(L.tabBarCovered(plan: L.plan(mode: .resize, overlap: up, containerHeight: 932), containerHeight: 932), "short frame: native tab bar steps aside")
+check(!L.tabBarCovered(plan: L.plan(mode: .overlay, overlap: up, containerHeight: 932), containerHeight: 932), "overlay: tab bar stays (the page hides it)")
+check(!L.tabBarCovered(plan: L.plan(mode: .resize, overlap: 0, containerHeight: 932), containerHeight: 932), "closed: tab bar back")
+
+// Foreign / presented keyboards
+check(L.honours(.willShow, isLocal: true, presenting: false), "own keyboard: planned")
+check(!L.honours(.willShow, isLocal: false, presenting: false), "another app's keyboard: ignored")
+check(!L.honours(.willChangeFrame, isLocal: true, presenting: true), "keyboard of a presented controller: ignored")
+check(L.honours(.willHide, isLocal: false, presenting: true), "a hide is always honoured")
+check(L.honours(.didHide, isLocal: false, presenting: false), "did hide always honoured")
+
+// Missed hide: stale keyboardUp cleared only when the page is not editing and
+// nothing arrived for a second.
+check(L.keyboardUpIsStale(keyboardUp: true, pageEditing: false, secondsSinceKeyboardEvent: 1.5), "no field, 1.5 s quiet: stale")
+check(!L.keyboardUpIsStale(keyboardUp: true, pageEditing: false, secondsSinceKeyboardEvent: 0.4), "keys still moving: kept")
+check(!L.keyboardUpIsStale(keyboardUp: true, pageEditing: true, secondsSinceKeyboardEvent: 5), "page still editing: kept")
+check(!L.keyboardUpIsStale(keyboardUp: false, pageEditing: false, secondsSinceKeyboardEvent: 5), "keys already down: nothing")
+check(!L.keyboardUpIsStale(keyboardUp: true, pageEditing: false, secondsSinceKeyboardEvent: .infinity), "never had an event: nothing")
+let msg = L.relayout(fromMessage: ["relayout": true, "editing": false])
+check(msg.relayout && msg.editing == false, "relayout message with editing false")
+let old = L.relayout(fromMessage: ["relayout": true])
+check(old.relayout && old.editing == nil, "older page: relayout only")
+check(!L.relayout(fromMessage: ["mode": "resize"]).relayout, "mode message is not a relayout")
+
+// Height report after rotation with the keys down
+check(L.needsHeightReport(lastReportedHeight: 932, containerHeight: 430, keyboardUp: false), "portrait 932 -> landscape 430: re-send")
+check(!L.needsHeightReport(lastReportedHeight: 932, containerHeight: 932, keyboardUp: false), "same height: nothing")
+check(!L.needsHeightReport(lastReportedHeight: 932, containerHeight: 430, keyboardUp: true), "keys up: the keyboard notifications report it")
+check(!L.needsHeightReport(lastReportedHeight: nil, containerHeight: 430, keyboardUp: false), "never reported: nothing")
 
 if failures > 0 {
     print("keyboard logic selftest: \(failures) failure(s)")

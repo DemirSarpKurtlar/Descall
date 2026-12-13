@@ -100,6 +100,15 @@ enum DescallKeyboardLogic {
         return Plan(webViewHeight: full, reportedInset: inset, reportedViewHeight: fullPx, keyboardUp: up)
     }
 
+    /// The report the page gets (`window.__descallNativeKeyboard`, src/hooks/useMobileKeyboard.js):
+    /// overlap, full height, UIKit's slide length and whether the bridge took the keyboard over
+    /// from WebKit (iPhone). Only a detached report turns on the page's bridge paths (per-frame
+    /// settle, relayout requests, the closed-keyboard drop, revealing the field in resize
+    /// mode); iPad keeps WebKit's own handling and the page behaves as before the bridge.
+    static func reportScript(px: Int, viewHeight: Int, ms: Int, detached: Bool) -> String {
+        "window.__descallNativeKeyboard && window.__descallNativeKeyboard(\(px), \(viewHeight), \(max(0, ms)), \(detached ? "true" : "false"))"
+    }
+
     /// The page's message (`webkit.messageHandlers.descallKeyboard.postMessage`).
     /// Unknown shapes change nothing.
     static func mode(fromMessage body: Any?) -> Mode? {
@@ -120,6 +129,49 @@ enum DescallKeyboardLogic {
     static func layoutLeftShort(innerHeight: Double, webViewHeight: Double) -> Bool {
         guard innerHeight > 0, webViewHeight > 0 else { return false }
         return innerHeight < webViewHeight - 2
+    }
+
+    /// Whether a keyboard notification may plan the web view's frame. A keyboard
+    /// of another app (`UIKeyboardIsLocalUserInfoKey` false: Split View, Slide
+    /// Over) or of a controller presented over the web view (share sheet, mail
+    /// composer) is not the page's: the frame stays and the page hears nothing.
+    /// A hide is always honoured, so a frame can never stay short.
+    static func honours(_ phase: Phase, isLocal: Bool, presenting: Bool) -> Bool {
+        if phase.isHide { return true }
+        return isLocal && !presenting
+    }
+
+    /// The page says no text field has focus (`{relayout: true, editing: false}`)
+    /// while the bridge still believes the keys are up: a hide was missed and the
+    /// short frame would stay. Dropped only after a second without any keyboard
+    /// notification, so a keyboard on its way up is never taken down.
+    static let staleKeyboardAfter: Double = 1.0
+
+    static func keyboardUpIsStale(keyboardUp: Bool, pageEditing: Bool, secondsSinceKeyboardEvent: Double) -> Bool {
+        guard keyboardUp, !pageEditing else { return false }
+        return secondsSinceKeyboardEvent.isFinite && secondsSinceKeyboardEvent >= staleKeyboardAfter
+    }
+
+    /// The page's relayout message: `{relayout: true, editing: Bool}`. `editing`
+    /// is nil for older pages (only `{relayout: true}`), which never clear a keyboard.
+    static func relayout(fromMessage body: Any?) -> (relayout: Bool, editing: Bool?) {
+        guard let d = body as? [String: Any], (d["relayout"] as? Bool) == true else { return (false, nil) }
+        return (true, d["editing"] as? Bool)
+    }
+
+    /// The host changed height (rotation, split screen) while the keys are down:
+    /// the page still has the old full height, which would read as a stuck
+    /// keyboard (portrait 932 kept in landscape 430). Send the new one.
+    static func needsHeightReport(lastReportedHeight: Int?, containerHeight: Double, keyboardUp: Bool) -> Bool {
+        guard !keyboardUp, let last = lastReportedHeight, containerHeight > 0 else { return false }
+        return Int(containerHeight.rounded()) != last
+    }
+
+    /// The native glass tab bar is a subview of the web view pinned to its bottom
+    /// (flexibleTopMargin): a resize-mode frame would carry it up above the keys.
+    /// It steps aside while the frame is short.
+    static func tabBarCovered(plan: Plan, containerHeight: Double) -> Bool {
+        plan.webViewHeight < max(0, containerHeight) - 0.5
     }
 
     /// Notifications that move the frame: the will-notifications carry the
