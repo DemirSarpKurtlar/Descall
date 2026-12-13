@@ -523,7 +523,7 @@ export default function DeskHomeColumn({
   const loading = rows.length === 0 && (!friendsLoaded || !groupsLoaded);
 
   return (
-    <div className="dnav" data-testid="dnav-home">
+    <div className="dnav" data-testid="dnav-home-col">
       <label className="dnav-find">
         <Search size={16} className="dnav-find-ic" aria-hidden="true" />
         <input

@@ -249,11 +249,11 @@ async function main() {
 
         // Search filters, Turkish-insensitive.
         await page.locator('.dnav-top .dnav-ibtn').click();
-        await page.locator('.dnav-find input').fill('irem');
+        await page.locator('.dnav-page .dnav-find input').fill('irem');
         await sleep(200);
         const found = await page.evaluate(() => [...document.querySelectorAll('[data-testid="dnav-friends"] .dnav-row-name')].map((e) => e.textContent.trim()));
         ok(found.join('|') === 'İrem Öz', `search "irem" finds ${found.join(', ')}`);
-        await page.locator('.dnav-find input').press('Escape');
+        await page.locator('.dnav-page .dnav-find input').press('Escape');
         await sleep(150);
 
         // Row menu: right click.

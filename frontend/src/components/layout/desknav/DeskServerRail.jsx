@@ -282,7 +282,7 @@ export default function DeskServerRail({
         <div className={`dnav-ri${homeActive ? " is-act" : ""}`}>
           <button
             type="button"
-            className="dnav-tile dnav-home"
+            className="dnav-tile dnav-home-tile"
             data-dnav-item=""
             data-testid="dnav-home"
             aria-label={homeBadge > 0 ? `${t("dnr.home")}, ${t("dnr.homeUnread", { n: homeBadge })}` : t("dnr.home")}

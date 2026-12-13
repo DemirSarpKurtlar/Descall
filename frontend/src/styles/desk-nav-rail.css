@@ -179,7 +179,7 @@ html[data-theme="light"] .dnav-rail::after {
 }
 
 /* Server icon (photo or initials on its colour) fills the tile. */
-.dnav-srv,
+.dnav-rail .dnav-srv,
 .dnav-srv-fb {
   display: grid;
   place-items: center;
@@ -187,13 +187,13 @@ html[data-theme="light"] .dnav-rail::after {
   height: 48px;
   border-radius: inherit;
   overflow: hidden;
-  font-size: 15px;
+  font-size: var(--fs-15);
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1;
 }
-.dnav-srv .skeleton-media-img,
-.dnav-srv img {
+.dnav-rail .dnav-srv .skeleton-media-img,
+.dnav-rail .dnav-srv img {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -202,14 +202,14 @@ html[data-theme="light"] .dnav-rail::after {
 }
 
 /* Home: the real Descall tile (brand/descall-icon.png). */
-.dnav-home .descall-brand,
-.dnav-home .descall-brand-mark {
+.dnav-home-tile .descall-brand,
+.dnav-home-tile .descall-brand-mark {
   display: block;
   width: 48px;
   height: 48px;
   border-radius: inherit;
 }
-.dnav-home .descall-brand-mark {
+.dnav-home-tile .descall-brand-mark {
   object-fit: cover;
 }
 
@@ -223,7 +223,7 @@ html[data-theme="light"] .dnav-rail::after {
 }
 
 /* Red count: mentions on a server / folder, unread DMs + groups on home. */
-.dnav-bdg {
+.dnav-rail .dnav-bdg {
   position: absolute;
   right: 9px;
   bottom: -3px;
@@ -235,7 +235,7 @@ html[data-theme="light"] .dnav-rail::after {
   border-radius: 9px;
   background: var(--dnav-danger);
   color: #fff;
-  font-size: 11px;
+  font-size: var(--fs-11);
   font-weight: 700;
   line-height: 1;
   display: inline-grid;
@@ -271,7 +271,7 @@ html[data-theme="light"] .dnav-rail::after {
   height: 15px;
   border-radius: 5px;
   overflow: hidden;
-  font-size: 6.5px;
+  font-size: 0.40625rem;
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.02em;
@@ -353,7 +353,7 @@ html[data-theme="light"] .dnav-rail::after {
 /* Hover: only a real hover pointer (a tap on a tablet never sticks). */
 @media (hover: hover) and (pointer: fine) {
   .dnav-ri:not(.is-act):hover > .dnav-server-tile,
-  .dnav-ri:not(.is-act):hover > .dnav-home,
+  .dnav-ri:not(.is-act):hover > .dnav-home-tile,
   .dnav-ri:hover > .dnav-rbtn {
     border-radius: 14px;
   }

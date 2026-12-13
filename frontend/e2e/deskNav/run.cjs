@@ -52,21 +52,21 @@ const SEL = {
   rail: ['.dnav-rail', '[data-dnav="rail"]', 'nav[aria-label*="Sunucu" i]'],
   homeColumn: ['.sidebar-secondary.dnav-home', '.dnav-home', '[data-dnav="home"]'],
   serverColumn: ['.dnav-server', '[data-dnav="server"]'],
-  friendsPage: ['.dnav-friends', '[data-dnav="friends"]'],
+  friendsPage: ['[data-testid="dnav-friends-page"]', '.dnav-page', '.dnav-friends'],
   oldRail: ['.nav-rail'],
   oldPhoneShell: ['.app-root.g-shell', '.g-tabbar', '.app-root.is-mobile'],
-  railHomeLabel: '^(ana sayfa|mesajlar|direkt mesajlar|sohbetler|home|direct messages|descall)$',
+  railHomeLabel: '^(ana sayfa|mesajlar|direkt mesajlar|sohbetler|home|direct messages|descall)(,|$)',
   railAddLabel: '(sunucu (ekle|oluştur)|sunucu ekle|^ekle$|add a server|^oluştur)',
   railDiscoverLabel: '(keşfet|discover)',
   railAdminLabel: '(yönetici paneli|admin)',
-  folderLabel: '^oyun$',
-  startRowLabel: '^başla$',
-  friendsRowLabel: '^arkadaşlar$',
-  shopRowLabel: '^mağaza$',
+  folderLabel: '^oyun( klasörü)?(,|$)',
+  startRowLabel: '^başla(\\s|$)',
+  friendsRowLabel: '^arkadaşlar(\\s|$)',
+  shopRowLabel: '^mağaza(\\s|$)',
   // Looked up inside the home column.
   searchInput: ['input[type="search"]', 'input[placeholder*="Sohbet bul" i]', 'input[placeholder*="Ara" i]', 'input'],
   contextMenu: ['[role="menu"]', '.ctxm', '.context-menu', '[role="menuitem"]'],
-  tabsLabel: { activity: '^etkinlik$', calls: '^aramalar$' },
+  tabsLabel: { activity: '^etkinlik(\s|$)', calls: '^aramalar(\s|$)' },
 };
 // Draft regions in the 1440x900 window (x0, y0, x1, y1), end exclusive.
 const REGIONS = {
@@ -549,6 +549,14 @@ async function main() {
     // ===== 1. Tauri, dark, first day: home =====================================================
     if (scene('dark')) {
       const { ctx, page, errors } = await open({ kind: 'tauri', theme: 'dark' });
+      // DESCALL_E2E_PROBE=<file.js>: evaluate a function body in the page and print its JSON (debugging).
+      if (process.env.DESCALL_E2E_PROBE) {
+        const body = fs.readFileSync(process.env.DESCALL_E2E_PROBE, 'utf8');
+        // eslint-disable-next-line no-new-func
+        const out = await page.evaluate((b) => new Function(b)(), body).catch((e) => `ERR ${e.message}`);
+        log('probe', JSON.stringify(out, null, 1));
+        if (process.env.DESCALL_E2E_PROBE_ONLY) { await ctx.close(); await browser.close(); b.close?.(); process.exit(0); }
+      }
       await installSel(page);
       const on = await evalIn(page, () => document.documentElement.classList.contains('desknav'));
       const tauriSeen = await evalIn(page, () => Boolean(window.__TAURI_INTERNALS__));
@@ -569,7 +577,7 @@ async function main() {
           const rail = window.__dn.first(S.rail);
           if (!rail) return null;
           const by = (re) => Boolean(window.__dn.byLabel(rail, re));
-          const servers = ['Descall Topluluk', 'Kamp Ateşi', 'Yazılım Atölyesi', 'Ders Kampı', 'Müzik Odası'].filter((n) => by(`^${n}$`));
+          const servers = ['Descall Topluluk', 'Kamp Ateşi', 'Yazılım Atölyesi', 'Ders Kampı', 'Müzik Odası'].filter((n) => by(`^${n}(,|$)`));
           return { home: by(S.railHomeLabel), folder: by(S.folderLabel), add: by(S.railAddLabel), discover: by(S.railDiscoverLabel), admin: by(S.railAdminLabel), servers };
         }, SEL);
         const it = items && typeof items === 'object' ? items : {};
@@ -629,7 +637,7 @@ async function main() {
         for (let i = 0; i < 3; i++) {
           await page.keyboard.press('Alt+ArrowDown');
           await sleep(600);
-          seq.push(await pathName(page));
+          seq.push(String(await pathName(page)).replace(/\/call$/, ''));
         }
         const w = b.world();
         const target = (name) => {
@@ -643,7 +651,7 @@ async function main() {
 
       // -- rail navigation: server -> channel column, home tile -> home column
       if (want('nav')) {
-        const clicked = await clickFound(page, F.railItem, '^Kamp Ateşi$').catch(() => false);
+        const clicked = await clickFound(page, F.railItem, '^Kamp Ateşi(,|$)').catch(() => false);
         await sleep(900);
         const col = await present(page, 'serverColumn');
         const url = await pathName(page);
@@ -660,7 +668,7 @@ async function main() {
       if (want('folder')) {
         const count = () => evalIn(page, (S) => {
           const rail = window.__dn.first(S.rail);
-          return ['Minecraft Ekibi', 'Nişancılar', 'Mobil Oyun'].filter((n) => window.__dn.byLabel(rail, `^${n}$`)).length;
+          return ['Minecraft Ekibi', 'Nişancılar', 'Mobil Oyun'].filter((n) => window.__dn.byLabel(rail, `^${n}(,|$)`)).length;
         }, SEL);
         const before = await count();
         const c1 = await clickFound(page, F.railItem, SEL.folderLabel).catch(() => false);
@@ -674,7 +682,7 @@ async function main() {
 
       // -- right click a server tile -> context menu
       if (want('menu')) {
-        const c = await clickFound(page, F.railItem, '^Kamp Ateşi$', { button: 'right' }).catch(() => false);
+        const c = await clickFound(page, F.railItem, '^Kamp Ateşi(,|$)', { button: 'right' }).catch(() => false);
         await sleep(500);
         const m = await menuOpen(page);
         record('menu:server-right-click', c && m === true, `clicked=${c}, menu=${m}`);
@@ -826,17 +834,17 @@ async function main() {
         await sleep(900);
         return true;
       };
-      const lp1 = await longPress(F.railItem, '^Kamp Ateşi$');
+      const lp1 = await longPress(F.railItem, '^Kamp Ateşi(,|$)');
       const m1 = await menuOpen(page);
-      record('ipad:long-press-server-menu', lp1 && m1 === true, `pressed=${lp1}, menu=${m1}`);
+      record('ipad:long-press-server-menu', lp1 && m1 === true, `pressed=${lp1}, menu=${m1}, url=${await pathName(page)}`);
       await page.keyboard.press('Escape');
       await sleep(300);
       const lp2 = await longPress(F.homeLeaf, 'Mert Aydın');
       const m2 = await menuOpen(page);
-      record('ipad:long-press-conversation-menu', lp2 && m2 === true, `pressed=${lp2}, menu=${m2}`);
+      record('ipad:long-press-conversation-menu', lp2 && m2 === true, `pressed=${lp2}, menu=${m2}, url=${await pathName(page)}`);
       await page.keyboard.press('Escape');
       await sleep(300);
-      const t = await tap(F.railItem, '^Kamp Ateşi$');
+      const t = await tap(F.railItem, '^Kamp Ateşi(,|$)');
       const col = await present(page, 'serverColumn');
       record('ipad:tap-server-opens-column', t && col === true, `tapped=${t}, column=${col}, url=${await pathName(page)}`);
       await ctx.close();

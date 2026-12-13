@@ -87,7 +87,8 @@ const serverMenu = servers.slice(servers.indexOf("const renderServerRowMenu"), s
 assert(serverMenu.includes("<ServerRowContextMenu"), "server rows use the shared menu");
 assert(/onContextMenu=\{\(e\) => \{[\s\S]{0,300}setServerMenu\(\{ server, \.\.\.menuPointOf\(e\) \}\)/.test(servers), "right-click on a server row must open its menu at the pointer");
 assert(/const menuPointOf = \(e\) => \{\s*const a = contextMenuAnchor\(e\);/.test(servers), "server list menus take the pointer (keyboard: the row) from contextMenuAnchor");
-assert(count(servers, "renderLeaveDeleteConfirm()") === 2, "leave/delete confirmation must render in both the list and in-server views");
+// Three exclusive branches: the desktop nav (draft A rail + column), the list and the in-server view.
+assert(count(servers, "renderLeaveDeleteConfirm()") === 3, "leave/delete confirmation must render in the desk nav, the list and the in-server views");
 
 // folder headers: the hover-only trash button must be mirrored too
 assert(menuModel.includes('"srvmenu.deleteFolder"'), "folder right-click menu must offer Delete folder");
