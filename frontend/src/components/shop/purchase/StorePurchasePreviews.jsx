@@ -231,7 +231,7 @@ const S = {
           <div className={`typing-indicator-shell${item ? ` typing-shell-${k}` : ""}`}>
             <Av me={me} />
             <span className={`cosmetic-typing-flare${item ? ` typing-${k}` : ""}`}><i className="typing-dot" /><i className="typing-dot" /><i className="typing-dot" /></span>
-            <span><b>{name}</b> {c.typing}</span>
+            <span className="spm-ty-label"><b>{name}</b> {c.typing}</span>
           </div>
           <div className="spm-composer"><Plus className="spm-ic" /> {c.sendTo(c.people.selin)}</div>
         </div>

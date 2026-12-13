@@ -109,7 +109,7 @@ import { applyPending, getPendingSnapshot, subscribePending, toggleReaction } fr
 import { createDoubleTapDetector, hasTextSelection, isIgnoredTapTarget, pointIsOverText } from "../../lib/doubleTap";
 import { useToast } from "../../context/ToastContext";
 import { shouldFlipMenuUp } from "../../lib/menuFlip.js";
-import { cancelSwipeBackIfPending, swipeBackEdgeBand } from "../../hooks/useEdgeSwipeBack";
+import { cancelSwipeBackIfPending, swipeBackEdgeBand, whenNavMotionIdle } from "../../hooks/useEdgeSwipeBack";
 import {
   MESSAGE_MENU_LONG_PRESS_MS,
   attachMenuPress,
@@ -541,8 +541,17 @@ function MessageList({
   const tailLimit = quietRef.current.tail && fullFor !== conversationId && !isSearching ? quietRef.current.tail : 0;
   useEffect(() => {
     if (!tailLimit) return undefined;
-    const id = setTimeout(() => startTransition(() => setFullFor(conversationId)), OPEN_TAIL_MS);
-    return () => clearTimeout(id);
+    // The older rows mount once the push that brought the chat in has landed:
+    // their commit (DOM, style, layout of ~50 rows) is a long task that froze
+    // the slide when it fired in the middle of it.
+    let cancelIdle = null;
+    const id = setTimeout(() => {
+      cancelIdle = whenNavMotionIdle(() => startTransition(() => setFullFor(conversationId)));
+    }, OPEN_TAIL_MS);
+    return () => {
+      clearTimeout(id);
+      cancelIdle?.();
+    };
   }, [tailLimit, conversationId]);
 
   // Pinned-to-bottom controller (lib/stickToBottom.js): follows the scroller's
