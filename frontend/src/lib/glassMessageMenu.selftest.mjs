@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { cssSpring, SPRINGS } from "./fluid/springs.js";
 import { readFileSync } from "node:fs";
 import {
   LIGHTBOX_CLOSE_GUARD_MS,
@@ -86,8 +87,30 @@ assert.match(list, /primeHaptics\(\);\s*pressDetach\.current\?\.\(\);/);
 // Reduced motion: fade, no spring travel.
 assert.match(list, /REDUCED_MOTION_FADE/);
 // Bar and menu are separate frosted surfaces inside a box-less layer.
-assert.match(list, /className="g-react-bar g-glass g-heavy g-materialize"/);
-assert.match(list, /className="g-menu g-glass g-heavy g-materialize"/);
+assert.match(list, /className="g-react-bar g-glass g-heavy g-lift-surface"/);
+assert.match(list, /className="g-menu g-glass g-heavy g-lift-surface"/);
+
+// Keyboard up (Dec 2026, owner: "klavye açıkken basılı tutup bırakınca bozuluyor").
+const liftSrc = list.slice(list.indexOf("function GlassMessageMenu("), list.indexOf("// How long after a chat opens"));
+// Placed in the visible area above the keys (Swift overlap or visual viewport),
+// re-measured when the keyboard / viewport changes under the open menu.
+assert.match(liftSrc, /readVisibleArea\(\)/);
+assert.match(liftSrc, /watchVisibleArea\(/);
+assert.match(liftSrc, /vh: area\.height,\s*viewTop: area\.top,\s*safeBottom: bottomClearance\(area\)/);
+assert.doesNotMatch(liftSrc, /vv\?\.height \|\| window\.innerHeight/, "never the full window height");
+// The copy follows the real bubble (dx / dy) instead of flying back to the
+// spot it was pressed at.
+assert.match(liftSrc, /translate3d\(\$\{[^}]*dx[^}]*\}px, \$\{[^}]*dy[^}]*\}px, 0\) scale\(\$\{liftScale\}\)/);
+// Taps on the scrim, a row or an emoji never blur the composer (keyboard stays).
+assert.match(liftSrc, /className="g-scrim g-msg-scrim"[\s\S]*?onMouseDown=\{stopFocusSteal\}/);
+assert.match(liftSrc, /<div className="g-msg-pop" onMouseDown=\{stopFocusSteal\}>/);
+// A swipe on the scrim closes (it used to stay open: pressToActivate waited for a click).
+assert.match(liftSrc, /onPointerUp=\{\(\) => \{\s*if \(!scrimPress\.current\) return;\s*scrimPress\.current = false;\s*beginClose\(\);/);
+assert.match(liftSrc, /touchAction: "none"/);
+// Compositor-only motion: CSS transitions of transform / opacity, no per-frame
+// JS (framer independent transforms, useMaterialize's --g-mat + blur radius).
+assert.doesNotMatch(liftSrc, /useMaterialize|<motion\./);
+assert.match(liftSrc, /transition: reduced \? "none" : `transform \$\{LIFT_SPRING\.duration\}ms \$\{LIFT_SPRING\.easing\}`/);
 
 assert.match(chatCss, /html\.glass-ui \.g-msg-pop \{[^}]*position: fixed;[^}]*inset: 0;[^}]*background: none;/);
 assert.doesNotMatch(chatCss.match(/html\.glass-ui \.g-msg-pop \{[^}]*\}/)[0], /backdrop-filter|transform|opacity|filter/);
@@ -167,8 +190,8 @@ for (const [name, rect, isOwn, placement] of SCENARIOS) {
 }
 // MessageList: lift in place = scale only, never a y travel.
 assert.doesNotMatch(list, /y: layout\.dy/);
-assert.match(list, /const lifted = \{ scale: reduced \? 1 : layout\.liftScale, opacity: 1 \}/);
-assert.match(list, /visualViewport/);
+// Scale in place; the only travel is the follow offset (real bubble moved).
+assert.match(list, /const liftScale = reduced \? 1 : open \? layout\.liftScale : shown \? 1 : lift\.pressScale;/);
 
 const menuSrc = readFileSync(new URL("./glassMessageMenu.js", import.meta.url), "utf8");
 const lightbox = readFileSync(new URL("../components/chat/MessageMediaLightbox.jsx", import.meta.url), "utf8");
@@ -387,3 +410,17 @@ function harness() {
 }
 
 console.log("glassMessageMenu.selftest ok");
+
+// CSS spring easing (compositor transitions for the lift): critically damped
+// default settles in ~0.47 s, starts at 0, ends at 1, never overshoots.
+{
+  const sp = cssSpring(SPRINGS.default);
+  assert.ok(sp.duration >= 300 && sp.duration <= 600, `duration ${sp.duration}`);
+  const pts = sp.easing.slice(7, -1).split(",").map(Number);
+  assert.equal(pts[0], 0);
+  assert.equal(pts[pts.length - 1], 1);
+  for (let i = 1; i < pts.length; i += 1) assert.ok(pts[i] >= pts[i - 1] && pts[i] <= 1, "monotonic, no overshoot");
+  const bouncy = cssSpring(SPRINGS.sheet).easing.slice(7, -1).split(",").map(Number);
+  assert.ok(Math.max(...bouncy) > 1, "an underdamped preset overshoots");
+}
+console.log("glassMessageMenu.selftest spring ok");

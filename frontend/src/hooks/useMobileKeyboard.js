@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { isTextEditing, mobileViewportBox } from "../lib/mobileViewport";
+import { visibleArea } from "../lib/visibleViewport.js";
 
 /** Points of keyboard covering the web view. 0 on web, Android, and desktop. */
 let nativeKeyboardInset = 0;
@@ -38,6 +39,51 @@ export function nativeKeyboardState() {
 export function subscribeNativeKeyboard(fn) {
   nativeKeyboardListeners.add(fn);
   return () => nativeKeyboardListeners.delete(fn);
+}
+
+/**
+ * What the user sees right now (fixed-overlay coordinates), keyboard taken off
+ * once (lib/visibleViewport.js). Long-press menus place themselves in it.
+ */
+export function readVisibleArea() {
+  if (typeof window === "undefined") return { top: 0, bottom: 0, height: 0, keyboard: false };
+  const vv = window.visualViewport;
+  return visibleArea({
+    innerHeight: window.innerHeight || document.documentElement?.clientHeight || 0,
+    vvHeight: vv?.height || 0,
+    vvOffsetTop: vv?.offsetTop || 0,
+    nativeInset: nativeKeyboardInset,
+    nativeViewHeight,
+  });
+}
+
+/**
+ * Calls `fn` (at most once per frame) whenever the visible area may have
+ * changed: visual viewport, window size, native keyboard report. Returns the
+ * unsubscribe.
+ */
+export function watchVisibleArea(fn) {
+  if (typeof window === "undefined") return () => {};
+  let raf = 0;
+  const run = () => {
+    raf = 0;
+    fn();
+  };
+  const schedule = () => {
+    if (!raf) raf = requestAnimationFrame(run);
+  };
+  const vv = window.visualViewport;
+  vv?.addEventListener("resize", schedule);
+  vv?.addEventListener("scroll", schedule);
+  window.addEventListener("resize", schedule);
+  nativeKeyboardListeners.add(schedule);
+  return () => {
+    if (raf) cancelAnimationFrame(raf);
+    vv?.removeEventListener("resize", schedule);
+    vv?.removeEventListener("scroll", schedule);
+    window.removeEventListener("resize", schedule);
+    nativeKeyboardListeners.delete(schedule);
+  };
 }
 
 function resetScroll() {
