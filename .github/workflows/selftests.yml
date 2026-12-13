@@ -316,7 +316,7 @@ jobs:
     # long one, about 6-10 min). Real WebView2 / Windows behaviour still needs a Windows machine.
     name: Desktop (Tauri) page e2e (idle, notifications, snap, Descall+, screens)
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 40
     defaults:
       run:
         working-directory: frontend
@@ -376,6 +376,13 @@ jobs:
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_STRICT: '1'
         run: node e2e/deskNav/run.cjs --dist=dist-tauri-e2e --out=${{ runner.temp }}/tauri-e2e-shots/desknav
+      - name: Wallet history drawer (below the title bar, no edge ring, theme, icons per kind; pink, dark, light, 900 px, phone)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_DIST: dist-tauri-e2e
+          DESCALL_E2E_SHOTS: ${{ runner.temp }}/tauri-e2e-shots/wallet-drawer
+        run: node e2e/walletHistoryDrawer.e2e.cjs
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v4

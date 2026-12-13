@@ -60,6 +60,27 @@ export function formatRelativeTime(value, locale, { now = Date.now(), numeric = 
   return rtf.format(Math.round(diffSec / (365 * 86400)), "year");
 }
 
+/**
+ * Calendar-day label for list section headers: "Today" / "Yesterday" (numeric: "auto")
+ * when the local day is 0 or 1 day back, else the date ("11 December", with the year when
+ * it is not this year). The first letter is upper-cased for a heading ("bugün" -> "Bugün").
+ */
+export function formatRelativeDay(value, locale, { now = Date.now() } = {}) {
+  const d = toDate(value);
+  if (!d) return "";
+  const ref = now instanceof Date ? now : new Date(now);
+  const startOf = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const days = Math.round((startOf(d) - startOf(ref)) / 86400000);
+  let out;
+  if (days === 0 || days === -1) {
+    const tag = intlTag(locale);
+    out = cached("r", tag, { numeric: "auto", style: "long" }, (t) => new Intl.RelativeTimeFormat(t, { numeric: "auto", style: "long" })).format(days, "day");
+  } else {
+    out = formatDate(d, locale, d.getFullYear() === ref.getFullYear() ? { day: "numeric", month: "long" } : { day: "numeric", month: "long", year: "numeric" });
+  }
+  return out ? upper(out.charAt(0), locale) + out.slice(1) : out;
+}
+
 /** "A, B and C" in the locale's own list style. */
 export function formatList(items, locale, options = { style: "long", type: "conjunction" }) {
   const tag = intlTag(locale);
