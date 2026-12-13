@@ -1,0 +1,6807 @@
+{
+ "generatedAt": "2026-12-13T18:03:09.823Z",
+ "targets": {
+  "text": 4.5,
+  "large": 3,
+  "icon": 3,
+  "dot": 3
+ },
+ "themes": [
+  "dark",
+  "ocean",
+  "aurora",
+  "lavender",
+  "neontokyo",
+  "electricviolet",
+  "phoenixfire",
+  "plasmastorm",
+  "lagoon",
+  "borealis",
+  "s2-kutup-gecesi",
+  "s2-derin-mercan",
+  "s2-bal-isigi",
+  "s2-yesim",
+  "s2-bakir-atolye",
+  "s2-tayga",
+  "s2-yakut",
+  "s2-prizma-sisi",
+  "s2-kar-gecesi",
+  "s2-sedef",
+  "light",
+  "emerald",
+  "sunset",
+  "mint",
+  "cyberpunk",
+  "toxicgreen",
+  "frostbite",
+  "moltencore",
+  "grove",
+  "starwell",
+  "s2-ay-isigi-korfezi",
+  "s2-volkan",
+  "s2-buzul-magarasi",
+  "s2-grafit-cam",
+  "s2-seftali-bulutu",
+  "s2-ege-mavisi",
+  "s2-ametist",
+  "s2-siber-izgara",
+  "s2-espresso",
+  "s2-karbon",
+  "midnight",
+  "sakura",
+  "cottoncandy",
+  "rosegold",
+  "vaporwave",
+  "neonblaze",
+  "voidwalker",
+  "goldenhour",
+  "hanami",
+  "chromeveil",
+  "s2-col-safagi",
+  "s2-sis-ormani",
+  "s2-mavi-saat",
+  "s2-gece-gulu",
+  "s2-firtina-mavisi",
+  "s2-kehribar-gece",
+  "s2-zumrut",
+  "s2-samanyolu",
+  "s2-gece-bahcesi",
+  "crimson",
+  "solar",
+  "peach",
+  "deepspace",
+  "neonjungle",
+  "hyperdrive",
+  "starlight",
+  "desertbloom",
+  "emberfall",
+  "iriscape",
+  "s2-lavanta-tarlasi",
+  "s2-neon-gece",
+  "s2-bordo-kadife",
+  "s2-okyanus-dibi",
+  "s2-mor-nebula",
+  "s2-safir",
+  "s2-topaz",
+  "s2-gun-batimi-okyanusu",
+  "s2-elektrik-mavisi"
+ ],
+ "perTheme": {
+  "dark": {
+   "measured": 837,
+   "fails": 88,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.87,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(45,48,65)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "ocean": {
+   "measured": 860,
+   "fails": 99,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.84,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(27,57,65)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "aurora": {
+   "measured": 860,
+   "fails": 92,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.86,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(35,53,65)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "lavender": {
+   "measured": 860,
+   "fails": 100,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.88,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(49,40,66)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "neontokyo": {
+   "measured": 860,
+   "fails": 92,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.88,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(50,41,60)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "electricviolet": {
+   "measured": 860,
+   "fails": 93,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.88,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(54,39,64)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "phoenixfire": {
+   "measured": 860,
+   "fails": 96,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.85,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(70,40,29)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "plasmastorm": {
+   "measured": 860,
+   "fails": 92,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.88,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(40,37,73)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "lagoon": {
+   "measured": 860,
+   "fails": 104,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.85,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(27,53,70)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "borealis": {
+   "measured": 860,
+   "fails": 100,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.83,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(35,55,88)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-kutup-gecesi": {
+   "measured": 860,
+   "fails": 182,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.65,
+    "target": 4.5,
+    "what": "div.dnav-rows > button.dnav-row > span.dnav-tx > span.dnav-pv",
+    "text": "Selam, sunucuda görmüştüm seni",
+    "box": [
+     148,
+     750,
+     340,
+     765
+    ],
+    "color": "rgba(236,239,255,0.62)",
+    "bg": "rgb(119,172,190)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.74,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(22,73,75)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.65,
+     "target": 4.5,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-tx > span.dnav-pv",
+     "text": "Selam, sunucuda görmüştüm seni",
+     "box": [
+      148,
+      750,
+      340,
+      765
+     ],
+     "color": "rgba(236,239,255,0.62)",
+     "bg": "rgb(119,172,190)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-derin-mercan": {
+   "measured": 860,
+   "fails": 105,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.77,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(24,67,80)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-bal-isigi": {
+   "measured": 860,
+   "fails": 115,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.79,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(80,56,24)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-yesim": {
+   "measured": 860,
+   "fails": 124,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.85,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(25,55,48)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-bakir-atolye": {
+   "measured": 860,
+   "fails": 115,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.7,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(106,61,30)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-tayga": {
+   "measured": 860,
+   "fails": 101,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.83,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(29,60,57)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-yakut": {
+   "measured": 860,
+   "fails": 135,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.52,
+    "target": 4.5,
+    "what": "div.dnav > nav.dnav-nav > button.dnav-nv > span.dnav-new",
+    "text": "YENİ",
+    "box": [
+     335,
+     203,
+     360,
+     216
+    ],
+    "color": "rgba(216,125,147,1)",
+    "bg": "rgb(207,72,102)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.33,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(201,40,77)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.52,
+     "target": 4.5,
+     "what": "div.dnav > nav.dnav-nav > button.dnav-nv > span.dnav-new",
+     "text": "YENİ",
+     "box": [
+      335,
+      203,
+      360,
+      216
+     ],
+     "color": "rgba(216,125,147,1)",
+     "bg": "rgb(207,72,102)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-prizma-sisi": {
+   "measured": 860,
+   "fails": 90,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.74,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(74,53,126)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-kar-gecesi": {
+   "measured": 860,
+   "fails": 149,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.8,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(36,59,94)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-sedef": {
+   "measured": 860,
+   "fails": 112,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.82,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(63,55,69)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "light": {
+   "measured": 837,
+   "fails": 119,
+   "worst": {
+    "step": "hover-card",
+    "kind": "text",
+    "ratio": 1.04,
+    "target": 4.5,
+    "what": "div.user-hover-card.uhc2 > div.uhc3-top > div.uhc3-id > div.uhc3-handle",
+    "text": "@ mert.aydin",
+    "box": [
+     600,
+     347,
+     678,
+     363
+    ],
+    "color": "rgba(235,238,255,0.64)",
+    "bg": "rgb(246,246,249)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.68,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(27,32,47,0.25)",
+     "bg": "rgb(255,255,255)"
+    },
+    "text": {
+     "step": "hover-card",
+     "kind": "text",
+     "ratio": 1.04,
+     "target": 4.5,
+     "what": "div.user-hover-card.uhc2 > div.uhc3-top > div.uhc3-id > div.uhc3-handle",
+     "text": "@ mert.aydin",
+     "box": [
+      600,
+      347,
+      678,
+      363
+     ],
+     "color": "rgba(235,238,255,0.64)",
+     "bg": "rgb(246,246,249)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 1.78,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      485,
+      138,
+      495
+     ],
+     "color": "rgba(245,184,65,1)",
+     "bg": "rgb(255,255,255)"
+    },
+    "large": {
+     "step": "hover-card",
+     "kind": "large",
+     "ratio": 1.08,
+     "target": 3,
+     "what": "div.user-hover-card.uhc2 > div.uhc3-top > div.uhc3-id > button.uhc3-name",
+     "text": "Mert Aydın",
+     "box": [
+      600,
+      319,
+      704,
+      343
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(246,246,249)"
+    }
+   }
+  },
+  "emerald": {
+   "measured": 860,
+   "fails": 98,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.82,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(27,62,42)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "sunset": {
+   "measured": 860,
+   "fails": 99,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.86,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(68,37,55)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "mint": {
+   "measured": 860,
+   "fails": 100,
+   "worst": {
+    "step": "friends",
+    "kind": "text",
+    "ratio": 1.7,
+    "target": 4.5,
+    "what": "div.dnav-rows > div.dnav-row > span.dnav-row-act > button.dnav-btn.pri",
+    "text": "Kabul Et",
+    "box": [
+     933,
+     161,
+     983,
+     177
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(112,217,189)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "friends",
+     "kind": "icon",
+     "ratio": 1.72,
+     "target": 3,
+     "what": "div.dnav-row > span.dnav-row-act > button.dnav-btn.pri > svg.ui-icon",
+     "text": "",
+     "box": [
+      912,
+      163,
+      926,
+      177
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(110,216,188)"
+    },
+    "text": {
+     "step": "friends",
+     "kind": "text",
+     "ratio": 1.7,
+     "target": 4.5,
+     "what": "div.dnav-rows > div.dnav-row > span.dnav-row-act > button.dnav-btn.pri",
+     "text": "Kabul Et",
+     "box": [
+      933,
+      161,
+      983,
+      177
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(112,217,189)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "cyberpunk": {
+   "measured": 860,
+   "fails": 98,
+   "worst": {
+    "step": "friends",
+    "kind": "text",
+    "ratio": 1.43,
+    "target": 4.5,
+    "what": "div.dnav-rows > div.dnav-row > span.dnav-row-act > button.dnav-btn.pri",
+    "text": "Kabul Et",
+    "box": [
+     933,
+     161,
+     983,
+     177
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(239,217,74)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "friends",
+     "kind": "icon",
+     "ratio": 1.44,
+     "target": 3,
+     "what": "div.dnav-row > span.dnav-row-act > button.dnav-btn.pri > svg.ui-icon",
+     "text": "",
+     "box": [
+      912,
+      163,
+      926,
+      177
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(239,216,71)"
+    },
+    "text": {
+     "step": "friends",
+     "kind": "text",
+     "ratio": 1.43,
+     "target": 4.5,
+     "what": "div.dnav-rows > div.dnav-row > span.dnav-row-act > button.dnav-btn.pri",
+     "text": "Kabul Et",
+     "box": [
+      933,
+      161,
+      983,
+      177
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(239,217,74)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "toxicgreen": {
+   "measured": 860,
+   "fails": 98,
+   "worst": {
+    "step": "friends",
+    "kind": "text",
+    "ratio": 1.45,
+    "target": 4.5,
+    "what": "div.dnav-rows > div.dnav-row > span.dnav-row-act > button.dnav-btn.pri",
+    "text": "Kabul Et",
+    "box": [
+     933,
+     215,
+     983,
+     231
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(143,238,59)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "friends",
+     "kind": "icon",
+     "ratio": 1.47,
+     "target": 3,
+     "what": "div.dnav-row > span.dnav-row-act > button.dnav-btn.pri > svg.ui-icon",
+     "text": "",
+     "box": [
+      912,
+      163,
+      926,
+      177
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(141,237,56)"
+    },
+    "text": {
+     "step": "friends",
+     "kind": "text",
+     "ratio": 1.45,
+     "target": 4.5,
+     "what": "div.dnav-rows > div.dnav-row > span.dnav-row-act > button.dnav-btn.pri",
+     "text": "Kabul Et",
+     "box": [
+      933,
+      215,
+      983,
+      231
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(143,238,59)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "frostbite": {
+   "measured": 860,
+   "fails": 99,
+   "worst": {
+    "step": "friends",
+    "kind": "text",
+    "ratio": 1.87,
+    "target": 4.5,
+    "what": "div.dnav-rows > div.dnav-row > span.dnav-row-act > button.dnav-btn.pri",
+    "text": "Kabul Et",
+    "box": [
+     933,
+     161,
+     983,
+     177
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(112,201,234)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.85,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(31,54,65)"
+    },
+    "text": {
+     "step": "friends",
+     "kind": "text",
+     "ratio": 1.87,
+     "target": 4.5,
+     "what": "div.dnav-rows > div.dnav-row > span.dnav-row-act > button.dnav-btn.pri",
+     "text": "Kabul Et",
+     "box": [
+      933,
+      161,
+      983,
+      177
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(112,201,234)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "moltencore": {
+   "measured": 860,
+   "fails": 89,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.85,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(70,33,29)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "grove": {
+   "measured": 860,
+   "fails": 92,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.79,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(27,68,43)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "starwell": {
+   "measured": 860,
+   "fails": 90,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.8,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(55,42,116)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-ay-isigi-korfezi": {
+   "measured": 860,
+   "fails": 91,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.8,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(28,53,108)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-volkan": {
+   "measured": 860,
+   "fails": 86,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.82,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(77,28,21)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-buzul-magarasi": {
+   "measured": 860,
+   "fails": 108,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.81,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(27,60,80)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-grafit-cam": {
+   "measured": 860,
+   "fails": 87,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.88,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(45,48,56)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-seftali-bulutu": {
+   "measured": 860,
+   "fails": 130,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.86,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(68,39,40)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-ege-mavisi": {
+   "measured": 860,
+   "fails": 215,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.61,
+    "target": 4.5,
+    "what": "div.dnav-rows > button.dnav-row > span.dnav-tx > span.dnav-pv",
+    "text": "Selin: Yarın 10'da kütüphane",
+    "box": [
+     148,
+     435,
+     308,
+     450
+    ],
+    "color": "rgba(236,239,255,0.38)",
+    "bg": "rgb(84,141,195)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.34,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(74,134,195)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.61,
+     "target": 4.5,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-tx > span.dnav-pv",
+     "text": "Selin: Yarın 10'da kütüphane",
+     "box": [
+      148,
+      435,
+      308,
+      450
+     ],
+     "color": "rgba(236,239,255,0.38)",
+     "bg": "rgb(84,141,195)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-ametist": {
+   "measured": 860,
+   "fails": 83,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.87,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(49,30,72)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-siber-izgara": {
+   "measured": 860,
+   "fails": 87,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.85,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(45,38,96)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-espresso": {
+   "measured": 860,
+   "fails": 83,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.88,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(55,41,29)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-karbon": {
+   "measured": 860,
+   "fails": 87,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.89,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(45,42,43)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "midnight": {
+   "measured": 837,
+   "fails": 92,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.88,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(43,41,77)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "sakura": {
+   "measured": 860,
+   "fails": 99,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.86,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(68,37,45)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "cottoncandy": {
+   "measured": 860,
+   "fails": 100,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.87,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(59,38,67)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "rosegold": {
+   "measured": 860,
+   "fails": 99,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.86,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(64,44,35)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "vaporwave": {
+   "measured": 860,
+   "fails": 96,
+   "worst": {
+    "step": "friends",
+    "kind": "text",
+    "ratio": 1.75,
+    "target": 4.5,
+    "what": "div.dnav-rows > div.dnav-row > span.dnav-row-act > button.dnav-btn.pri",
+    "text": "Kabul Et",
+    "box": [
+     933,
+     161,
+     983,
+     177
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(94,211,235)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "friends",
+     "kind": "icon",
+     "ratio": 1.77,
+     "target": 3,
+     "what": "div.dnav-row > span.dnav-row-act > button.dnav-btn.pri > svg.ui-icon",
+     "text": "",
+     "box": [
+      912,
+      163,
+      926,
+      177
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(92,210,235)"
+    },
+    "text": {
+     "step": "friends",
+     "kind": "text",
+     "ratio": 1.75,
+     "target": 4.5,
+     "what": "div.dnav-rows > div.dnav-row > span.dnav-row-act > button.dnav-btn.pri",
+     "text": "Kabul Et",
+     "box": [
+      933,
+      161,
+      983,
+      177
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(94,211,235)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "neonblaze": {
+   "measured": 860,
+   "fails": 93,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.87,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(63,41,35)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "voidwalker": {
+   "measured": 860,
+   "fails": 89,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.88,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(49,30,66)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "goldenhour": {
+   "measured": 860,
+   "fails": 96,
+   "worst": {
+    "step": "friends",
+    "kind": "text",
+    "ratio": 1.82,
+    "target": 4.5,
+    "what": "div.dnav-rows > div.dnav-row > span.dnav-row-act > button.dnav-btn.pri",
+    "text": "Kabul Et",
+    "box": [
+     933,
+     161,
+     983,
+     177
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(228,186,101)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.85,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(65,48,30)"
+    },
+    "text": {
+     "step": "friends",
+     "kind": "text",
+     "ratio": 1.82,
+     "target": 4.5,
+     "what": "div.dnav-rows > div.dnav-row > span.dnav-row-act > button.dnav-btn.pri",
+     "text": "Kabul Et",
+     "box": [
+      933,
+      161,
+      983,
+      177
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(228,186,101)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "hanami": {
+   "measured": 860,
+   "fails": 93,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.86,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(67,37,50)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "chromeveil": {
+   "measured": 860,
+   "fails": 88,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.88,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(43,46,53)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-col-safagi": {
+   "measured": 860,
+   "fails": 132,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.58,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(139,54,26)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-sis-ormani": {
+   "measured": 860,
+   "fails": 102,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.77,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(35,71,54)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-mavi-saat": {
+   "measured": 860,
+   "fails": 143,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.64,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(43,65,169)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-gece-gulu": {
+   "measured": 860,
+   "fails": 136,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.87,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(63,31,51)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-firtina-mavisi": {
+   "measured": 860,
+   "fails": 98,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.87,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(35,49,72)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-kehribar-gece": {
+   "measured": 860,
+   "fails": 97,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.87,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(60,37,22)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-zumrut": {
+   "measured": 860,
+   "fails": 108,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.84,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(25,57,39)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-samanyolu": {
+   "measured": 860,
+   "fails": 114,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.77,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(66,62,99)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-gece-bahcesi": {
+   "measured": 860,
+   "fails": 95,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.87,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(31,52,41)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "crimson": {
+   "measured": 837,
+   "fails": 88,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.86,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(67,33,34)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "solar": {
+   "measured": 860,
+   "fails": 99,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.85,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(64,49,28)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "peach": {
+   "measured": 860,
+   "fails": 99,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.86,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(68,40,34)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "deepspace": {
+   "measured": 860,
+   "fails": 96,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.88,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(41,36,73)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "neonjungle": {
+   "measured": 860,
+   "fails": 98,
+   "worst": {
+    "step": "friends",
+    "kind": "text",
+    "ratio": 1.55,
+    "target": 4.5,
+    "what": "div.dnav-rows > div.dnav-row > span.dnav-row-act > button.dnav-btn.pri",
+    "text": "Kabul Et",
+    "box": [
+     933,
+     215,
+     983,
+     231
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(104,235,71)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "friends",
+     "kind": "icon",
+     "ratio": 1.57,
+     "target": 3,
+     "what": "div.dnav-row > span.dnav-row-act > button.dnav-btn.pri > svg.ui-icon",
+     "text": "",
+     "box": [
+      912,
+      163,
+      926,
+      177
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(101,234,68)"
+    },
+    "text": {
+     "step": "friends",
+     "kind": "text",
+     "ratio": 1.55,
+     "target": 4.5,
+     "what": "div.dnav-rows > div.dnav-row > span.dnav-row-act > button.dnav-btn.pri",
+     "text": "Kabul Et",
+     "box": [
+      933,
+      215,
+      983,
+      231
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(104,235,71)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "hyperdrive": {
+   "measured": 860,
+   "fails": 98,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.88,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(36,47,63)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "starlight": {
+   "measured": 860,
+   "fails": 96,
+   "worst": {
+    "step": "friends",
+    "kind": "text",
+    "ratio": 1.56,
+    "target": 4.5,
+    "what": "div.dnav-rows > div.dnav-row > span.dnav-row-act > button.dnav-btn.pri",
+    "text": "Kabul Et",
+    "box": [
+     933,
+     161,
+     983,
+     177
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(234,205,111)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "friends",
+     "kind": "icon",
+     "ratio": 1.58,
+     "target": 3,
+     "what": "div.dnav-row > span.dnav-row-act > button.dnav-btn.pri > svg.ui-icon",
+     "text": "",
+     "box": [
+      912,
+      163,
+      926,
+      177
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(233,204,109)"
+    },
+    "text": {
+     "step": "friends",
+     "kind": "text",
+     "ratio": 1.56,
+     "target": 4.5,
+     "what": "div.dnav-rows > div.dnav-row > span.dnav-row-act > button.dnav-btn.pri",
+     "text": "Kabul Et",
+     "box": [
+      933,
+      161,
+      983,
+      177
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(234,205,111)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "desertbloom": {
+   "measured": 860,
+   "fails": 96,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.86,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(63,45,34)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "emberfall": {
+   "measured": 860,
+   "fails": 94,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.87,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(61,39,30)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "iriscape": {
+   "measured": 860,
+   "fails": 119,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.74,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(77,40,130)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-lavanta-tarlasi": {
+   "measured": 860,
+   "fails": 110,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.73,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(87,41,120)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-neon-gece": {
+   "measured": 860,
+   "fails": 106,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.41,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(169,27,118)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-bordo-kadife": {
+   "measured": 860,
+   "fails": 94,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.82,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(82,35,46)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-okyanus-dibi": {
+   "measured": 860,
+   "fails": 93,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.82,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(23,57,80)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-mor-nebula": {
+   "measured": 860,
+   "fails": 84,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.88,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(39,29,68)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-safir": {
+   "measured": 860,
+   "fails": 112,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.87,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(25,39,80)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-topaz": {
+   "measured": 860,
+   "fails": 120,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.71,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(93,68,25)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-gun-batimi-okyanusu": {
+   "measured": 860,
+   "fails": 118,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.54,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(148,44,73)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-elektrik-mavisi": {
+   "measured": 860,
+   "fails": 117,
+   "worst": {
+    "step": "home",
+    "kind": "text",
+    "ratio": 1.95,
+    "target": 4.5,
+    "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+    "text": "Sese çağır",
+    "box": [
+     805,
+     788,
+     872,
+     804
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(65,209,145)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "home",
+     "kind": "icon",
+     "ratio": 1.51,
+     "target": 3,
+     "what": "button.dnav-row > span.dnav-tx > span.dnav-nm > svg.ui-icon.dnav-flag",
+     "text": "",
+     "box": [
+      261,
+      418,
+      273,
+      430
+     ],
+     "color": "rgba(237,240,255,0.21)",
+     "bg": "rgb(25,103,146)"
+    },
+    "text": {
+     "step": "home",
+     "kind": "text",
+     "ratio": 1.95,
+     "target": 4.5,
+     "what": "div.fw-more > section.fw-card.fw-pad-sm > div.fw-row > button.fw-btn.ok",
+     "text": "Sese çağır",
+     "box": [
+      805,
+      788,
+      872,
+      804
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(65,209,145)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  }
+ },
+ "shards": [
+  "/tmp/claude-0/-home-user-Descall/00ae550e-bd05-5e5f-a1bf-ebe686529f4a/scratchpad/ctr-before2-0",
+  "/tmp/claude-0/-home-user-Descall/00ae550e-bd05-5e5f-a1bf-ebe686529f4a/scratchpad/ctr-before2-1",
+  "/tmp/claude-0/-home-user-Descall/00ae550e-bd05-5e5f-a1bf-ebe686529f4a/scratchpad/ctr-before2-2",
+  "/tmp/claude-0/-home-user-Descall/00ae550e-bd05-5e5f-a1bf-ebe686529f4a/scratchpad/ctr-before2-3"
+ ],
+ "dist": "/tmp/claude-0/-home-user-Descall/00ae550e-bd05-5e5f-a1bf-ebe686529f4a/scratchpad/ctf-tauri-before",
+ "failureCount": 8130
+}

@@ -1,0 +1,6807 @@
+{
+ "generatedAt": "2026-12-13T17:53:14.103Z",
+ "targets": {
+  "text": 4.5,
+  "large": 3,
+  "icon": 3,
+  "dot": 3
+ },
+ "themes": [
+  "dark",
+  "ocean",
+  "aurora",
+  "lavender",
+  "neontokyo",
+  "electricviolet",
+  "phoenixfire",
+  "plasmastorm",
+  "lagoon",
+  "borealis",
+  "s2-kutup-gecesi",
+  "s2-derin-mercan",
+  "s2-bal-isigi",
+  "s2-yesim",
+  "s2-bakir-atolye",
+  "s2-tayga",
+  "s2-yakut",
+  "s2-prizma-sisi",
+  "s2-kar-gecesi",
+  "s2-sedef",
+  "light",
+  "emerald",
+  "sunset",
+  "mint",
+  "cyberpunk",
+  "toxicgreen",
+  "frostbite",
+  "moltencore",
+  "grove",
+  "starwell",
+  "s2-ay-isigi-korfezi",
+  "s2-volkan",
+  "s2-buzul-magarasi",
+  "s2-grafit-cam",
+  "s2-seftali-bulutu",
+  "s2-ege-mavisi",
+  "s2-ametist",
+  "s2-siber-izgara",
+  "s2-espresso",
+  "s2-karbon",
+  "midnight",
+  "sakura",
+  "cottoncandy",
+  "rosegold",
+  "vaporwave",
+  "neonblaze",
+  "voidwalker",
+  "goldenhour",
+  "hanami",
+  "chromeveil",
+  "s2-col-safagi",
+  "s2-sis-ormani",
+  "s2-mavi-saat",
+  "s2-gece-gulu",
+  "s2-firtina-mavisi",
+  "s2-kehribar-gece",
+  "s2-zumrut",
+  "s2-samanyolu",
+  "s2-gece-bahcesi",
+  "crimson",
+  "solar",
+  "peach",
+  "deepspace",
+  "neonjungle",
+  "hyperdrive",
+  "starlight",
+  "desertbloom",
+  "emberfall",
+  "iriscape",
+  "s2-lavanta-tarlasi",
+  "s2-neon-gece",
+  "s2-bordo-kadife",
+  "s2-okyanus-dibi",
+  "s2-mor-nebula",
+  "s2-safir",
+  "s2-topaz",
+  "s2-gun-batimi-okyanusu",
+  "s2-elektrik-mavisi"
+ ],
+ "perTheme": {
+  "dark": {
+   "measured": 837,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "dm",
+     "kind": "text",
+     "ratio": 4.52,
+     "target": 4.5,
+     "what": "div.message-swipe-wrap > div.message-bubble.own > div.message-footer > span.message-status",
+     "text": "✓✓",
+     "box": [
+      644,
+      416,
+      662,
+      426
+     ],
+     "color": "rgba(255,255,255,0.92)",
+     "bg": "rgb(75,104,209)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "ocean": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "server",
+     "kind": "text",
+     "ratio": 4.66,
+     "target": 4.5,
+     "what": "div.dnav-chw > ul.dnav-vus > li.dnav-vu > span.dnav-live",
+     "text": "Canlı",
+     "box": [
+      332,
+      648,
+      363,
+      659
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(215,55,63)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "aurora": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "dm",
+     "kind": "text",
+     "ratio": 4.54,
+     "target": 4.5,
+     "what": "div.message-swipe-wrap > div.message-bubble.own > div.message-footer > span.message-status",
+     "text": "✓✓",
+     "box": [
+      644,
+      416,
+      662,
+      426
+     ],
+     "color": "rgba(255,255,255,0.92)",
+     "bg": "rgb(136,86,196)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "lavender": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "server",
+     "kind": "text",
+     "ratio": 4.66,
+     "target": 4.5,
+     "what": "div.dnav-chw > ul.dnav-vus > li.dnav-vu > span.dnav-live",
+     "text": "Canlı",
+     "box": [
+      332,
+      648,
+      363,
+      659
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(215,55,63)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "neontokyo": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "dm",
+     "kind": "text",
+     "ratio": 4.55,
+     "target": 4.5,
+     "what": "div.message-swipe-wrap > div.message-bubble.own > div.message-footer > span.message-status",
+     "text": "✓✓",
+     "box": [
+      644,
+      416,
+      662,
+      426
+     ],
+     "color": "rgba(255,255,255,0.92)",
+     "bg": "rgb(192,51,144)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "electricviolet": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "dm",
+     "kind": "text",
+     "ratio": 4.54,
+     "target": 4.5,
+     "what": "div.message-swipe-wrap > div.message-bubble.own > div.message-footer > span.message-status",
+     "text": "✓✓",
+     "box": [
+      644,
+      416,
+      662,
+      426
+     ],
+     "color": "rgba(255,255,255,0.92)",
+     "bg": "rgb(155,59,228)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "phoenixfire": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "dm",
+     "kind": "text",
+     "ratio": 4.54,
+     "target": 4.5,
+     "what": "div.message-swipe-wrap > div.message-bubble.own > div.message-footer > span.message-status",
+     "text": "✓✓",
+     "box": [
+      644,
+      416,
+      662,
+      426
+     ],
+     "color": "rgba(255,255,255,0.92)",
+     "bg": "rgb(184,78,41)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "plasmastorm": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "dm",
+     "kind": "text",
+     "ratio": 4.54,
+     "target": 4.5,
+     "what": "div.message-swipe-wrap > div.message-bubble.own > div.message-footer > span.message-status",
+     "text": "✓✓",
+     "box": [
+      644,
+      416,
+      662,
+      426
+     ],
+     "color": "rgba(255,255,255,0.92)",
+     "bg": "rgb(69,93,247)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "lagoon": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "dm",
+     "kind": "text",
+     "ratio": 4.62,
+     "target": 4.5,
+     "what": "div.message-swipe-wrap > div.message-bubble.own > div.message-footer > span.message-status",
+     "text": "✓✓",
+     "box": [
+      644,
+      416,
+      662,
+      426
+     ],
+     "color": "rgba(255,255,255,0.92)",
+     "bg": "rgb(14,119,149)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "borealis": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "server",
+     "kind": "text",
+     "ratio": 4.66,
+     "target": 4.5,
+     "what": "div.dnav-chw > ul.dnav-vus > li.dnav-vu > span.dnav-live",
+     "text": "Canlı",
+     "box": [
+      332,
+      648,
+      363,
+      659
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(215,55,63)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-kutup-gecesi": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "dm",
+     "kind": "text",
+     "ratio": 4.52,
+     "target": 4.5,
+     "what": "div.message-swipe-wrap > div.message-bubble.own > div.message-footer > span.message-status",
+     "text": "✓✓",
+     "box": [
+      644,
+      416,
+      662,
+      426
+     ],
+     "color": "rgba(255,255,255,0.92)",
+     "bg": "rgb(13,126,100)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-derin-mercan": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "server",
+     "kind": "text",
+     "ratio": 4.66,
+     "target": 4.5,
+     "what": "div.dnav-chw > ul.dnav-vus > li.dnav-vu > span.dnav-live",
+     "text": "Canlı",
+     "box": [
+      332,
+      648,
+      363,
+      659
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(215,55,63)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-bal-isigi": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "dm",
+     "kind": "text",
+     "ratio": 4.56,
+     "target": 4.5,
+     "what": "div.message-swipe-wrap > div.message-bubble.own > div.message-footer > span.message-status",
+     "text": "✓✓",
+     "box": [
+      644,
+      416,
+      662,
+      426
+     ],
+     "color": "rgba(255,255,255,0.92)",
+     "bg": "rgb(150,101,11)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-yesim": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "dm",
+     "kind": "text",
+     "ratio": 4.56,
+     "target": 4.5,
+     "what": "div.message-swipe-wrap > div.message-bubble.own > div.message-footer > span.message-status",
+     "text": "✓✓",
+     "box": [
+      644,
+      416,
+      662,
+      426
+     ],
+     "color": "rgba(255,255,255,0.92)",
+     "bg": "rgb(27,125,97)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-bakir-atolye": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "dm",
+     "kind": "text",
+     "ratio": 4.56,
+     "target": 4.5,
+     "what": "div.message-swipe-wrap > div.message-bubble.own > div.message-footer > span.message-status",
+     "text": "✓✓",
+     "box": [
+      644,
+      416,
+      662,
+      426
+     ],
+     "color": "rgba(255,255,255,0.92)",
+     "bg": "rgb(168,90,36)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-tayga": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "server",
+     "kind": "text",
+     "ratio": 4.66,
+     "target": 4.5,
+     "what": "div.dnav-chw > ul.dnav-vus > li.dnav-vu > span.dnav-live",
+     "text": "Canlı",
+     "box": [
+      332,
+      648,
+      363,
+      659
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(215,55,63)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-yakut": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "server",
+     "kind": "text",
+     "ratio": 4.66,
+     "target": 4.5,
+     "what": "div.dnav-chw > ul.dnav-vus > li.dnav-vu > span.dnav-live",
+     "text": "Canlı",
+     "box": [
+      332,
+      648,
+      363,
+      659
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(215,55,63)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-prizma-sisi": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "server",
+     "kind": "text",
+     "ratio": 4.66,
+     "target": 4.5,
+     "what": "div.dnav-chw > ul.dnav-vus > li.dnav-vu > span.dnav-live",
+     "text": "Canlı",
+     "box": [
+      332,
+      648,
+      363,
+      659
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(215,55,63)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-kar-gecesi": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "server",
+     "kind": "text",
+     "ratio": 4.66,
+     "target": 4.5,
+     "what": "div.dnav-chw > ul.dnav-vus > li.dnav-vu > span.dnav-live",
+     "text": "Canlı",
+     "box": [
+      332,
+      648,
+      363,
+      659
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(215,55,63)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-sedef": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "server",
+     "kind": "text",
+     "ratio": 4.66,
+     "target": 4.5,
+     "what": "div.dnav-chw > ul.dnav-vus > li.dnav-vu > span.dnav-live",
+     "text": "Canlı",
+     "box": [
+      332,
+      648,
+      363,
+      659
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(215,55,63)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "light": {
+   "measured": 837,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "dm",
+     "kind": "text",
+     "ratio": 4.52,
+     "target": 4.5,
+     "what": "div.message-swipe-wrap > div.message-bubble.own > div.message-footer > span.message-status",
+     "text": "✓✓",
+     "box": [
+      644,
+      416,
+      662,
+      426
+     ],
+     "color": "rgba(255,255,255,0.92)",
+     "bg": "rgb(57,100,234)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 3.61,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      485,
+      138,
+      495
+     ],
+     "color": "rgba(184,122,6,1)",
+     "bg": "rgb(255,255,255)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "emerald": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "server",
+     "kind": "text",
+     "ratio": 4.66,
+     "target": 4.5,
+     "what": "div.dnav-chw > ul.dnav-vus > li.dnav-vu > span.dnav-live",
+     "text": "Canlı",
+     "box": [
+      332,
+      648,
+      363,
+      659
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(215,55,63)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "sunset": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "server",
+     "kind": "text",
+     "ratio": 4.66,
+     "target": 4.5,
+     "what": "div.dnav-chw > ul.dnav-vus > li.dnav-vu > span.dnav-live",
+     "text": "Canlı",
+     "box": [
+      332,
+      648,
+      363,
+      659
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(215,55,63)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "mint": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "server",
+     "kind": "text",
+     "ratio": 4.66,
+     "target": 4.5,
+     "what": "div.dnav-chw > ul.dnav-vus > li.dnav-vu > span.dnav-live",
+     "text": "Canlı",
+     "box": [
+      332,
+      648,
+      363,
+      659
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(215,55,63)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "cyberpunk": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "server",
+     "kind": "text",
+     "ratio": 4.66,
+     "target": 4.5,
+     "what": "div.dnav-chw > ul.dnav-vus > li.dnav-vu > span.dnav-live",
+     "text": "Canlı",
+     "box": [
+      332,
+      648,
+      363,
+      659
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(215,55,63)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "toxicgreen": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "server",
+     "kind": "text",
+     "ratio": 4.66,
+     "target": 4.5,
+     "what": "div.dnav-chw > ul.dnav-vus > li.dnav-vu > span.dnav-live",
+     "text": "Canlı",
+     "box": [
+      332,
+      648,
+      363,
+      659
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(215,55,63)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "frostbite": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "server",
+     "kind": "text",
+     "ratio": 4.66,
+     "target": 4.5,
+     "what": "div.dnav-chw > ul.dnav-vus > li.dnav-vu > span.dnav-live",
+     "text": "Canlı",
+     "box": [
+      332,
+      648,
+      363,
+      659
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(215,55,63)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "moltencore": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "dm",
+     "kind": "text",
+     "ratio": 4.65,
+     "target": 4.5,
+     "what": "div.message-swipe-wrap > div.message-bubble.own > div.message-footer > span.message-status",
+     "text": "✓✓",
+     "box": [
+      644,
+      416,
+      662,
+      426
+     ],
+     "color": "rgba(255,255,255,0.92)",
+     "bg": "rgb(205,46,30)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "grove": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "server",
+     "kind": "text",
+     "ratio": 4.66,
+     "target": 4.5,
+     "what": "div.dnav-chw > ul.dnav-vus > li.dnav-vu > span.dnav-live",
+     "text": "Canlı",
+     "box": [
+      332,
+      648,
+      363,
+      659
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(215,55,63)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "starwell": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "dm",
+     "kind": "text",
+     "ratio": 4.6,
+     "target": 4.5,
+     "what": "div.message-swipe-wrap > div.message-bubble.own > div.message-footer > span.message-status",
+     "text": "✓✓",
+     "box": [
+      644,
+      416,
+      662,
+      426
+     ],
+     "color": "rgba(255,255,255,0.92)",
+     "bg": "rgb(107,88,226)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-ay-isigi-korfezi": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "dm",
+     "kind": "text",
+     "ratio": 4.56,
+     "target": 4.5,
+     "what": "div.message-swipe-wrap > div.message-bubble.own > div.message-footer > span.message-status",
+     "text": "✓✓",
+     "box": [
+      644,
+      416,
+      662,
+      426
+     ],
+     "color": "rgba(255,255,255,0.92)",
+     "bg": "rgb(58,105,212)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-volkan": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "server",
+     "kind": "text",
+     "ratio": 4.66,
+     "target": 4.5,
+     "what": "div.dnav-chw > ul.dnav-vus > li.dnav-vu > span.dnav-live",
+     "text": "Canlı",
+     "box": [
+      332,
+      648,
+      363,
+      659
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(215,55,63)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-buzul-magarasi": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "dm",
+     "kind": "text",
+     "ratio": 4.53,
+     "target": 4.5,
+     "what": "div.message-swipe-wrap > div.message-bubble.own > div.message-footer > span.message-status",
+     "text": "✓✓",
+     "box": [
+      644,
+      416,
+      662,
+      426
+     ],
+     "color": "rgba(255,255,255,0.92)",
+     "bg": "rgb(26,118,165)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-grafit-cam": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "server",
+     "kind": "text",
+     "ratio": 4.66,
+     "target": 4.5,
+     "what": "div.dnav-chw > ul.dnav-vus > li.dnav-vu > span.dnav-live",
+     "text": "Canlı",
+     "box": [
+      332,
+      648,
+      363,
+      659
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(215,55,63)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-seftali-bulutu": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "dm",
+    "kind": "text",
+    "ratio": 4.51,
+    "target": 4.5,
+    "what": "div.message-swipe-wrap > div.message-bubble.own > div.message-footer > span.message-status",
+    "text": "✓✓",
+    "box": [
+     644,
+     416,
+     662,
+     426
+    ],
+    "color": "rgba(255,255,255,0.92)",
+    "bg": "rgb(180,82,48)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "dm",
+     "kind": "text",
+     "ratio": 4.51,
+     "target": 4.5,
+     "what": "div.message-swipe-wrap > div.message-bubble.own > div.message-footer > span.message-status",
+     "text": "✓✓",
+     "box": [
+      644,
+      416,
+      662,
+      426
+     ],
+     "color": "rgba(255,255,255,0.92)",
+     "bg": "rgb(180,82,48)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-ege-mavisi": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "server",
+     "kind": "text",
+     "ratio": 4.66,
+     "target": 4.5,
+     "what": "div.dnav-chw > ul.dnav-vus > li.dnav-vu > span.dnav-live",
+     "text": "Canlı",
+     "box": [
+      332,
+      648,
+      363,
+      659
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(215,55,63)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-ametist": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "server",
+     "kind": "text",
+     "ratio": 4.66,
+     "target": 4.5,
+     "what": "div.dnav-chw > ul.dnav-vus > li.dnav-vu > span.dnav-live",
+     "text": "Canlı",
+     "box": [
+      332,
+      648,
+      363,
+      659
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(215,55,63)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-siber-izgara": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "dm",
+     "kind": "text",
+     "ratio": 4.52,
+     "target": 4.5,
+     "what": "div.message-swipe-wrap > div.message-bubble.own > div.message-footer > span.message-status",
+     "text": "✓✓",
+     "box": [
+      644,
+      416,
+      662,
+      426
+     ],
+     "color": "rgba(255,255,255,0.92)",
+     "bg": "rgb(13,121,149)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-espresso": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "server",
+     "kind": "text",
+     "ratio": 4.66,
+     "target": 4.5,
+     "what": "div.dnav-chw > ul.dnav-vus > li.dnav-vu > span.dnav-live",
+     "text": "Canlı",
+     "box": [
+      332,
+      648,
+      363,
+      659
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(215,55,63)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-karbon": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "dm",
+     "kind": "text",
+     "ratio": 4.56,
+     "target": 4.5,
+     "what": "div.message-swipe-wrap > div.message-bubble.own > div.message-footer > span.message-status",
+     "text": "✓✓",
+     "box": [
+      644,
+      416,
+      662,
+      426
+     ],
+     "color": "rgba(255,255,255,0.92)",
+     "bg": "rgb(185,77,12)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "midnight": {
+   "measured": 837,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "dm",
+     "kind": "text",
+     "ratio": 4.62,
+     "target": 4.5,
+     "what": "div.message-swipe-wrap > div.message-bubble.own > div.message-footer > span.message-status",
+     "text": "✓✓",
+     "box": [
+      644,
+      416,
+      662,
+      426
+     ],
+     "color": "rgba(255,255,255,0.92)",
+     "bg": "rgb(112,84,229)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "sakura": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "server",
+     "kind": "text",
+     "ratio": 4.66,
+     "target": 4.5,
+     "what": "div.dnav-chw > ul.dnav-vus > li.dnav-vu > span.dnav-live",
+     "text": "Canlı",
+     "box": [
+      332,
+      648,
+      363,
+      659
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(215,55,63)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "cottoncandy": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "server",
+     "kind": "text",
+     "ratio": 4.66,
+     "target": 4.5,
+     "what": "div.dnav-chw > ul.dnav-vus > li.dnav-vu > span.dnav-live",
+     "text": "Canlı",
+     "box": [
+      332,
+      648,
+      363,
+      659
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(215,55,63)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "rosegold": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "server",
+     "kind": "text",
+     "ratio": 4.66,
+     "target": 4.5,
+     "what": "div.dnav-chw > ul.dnav-vus > li.dnav-vu > span.dnav-live",
+     "text": "Canlı",
+     "box": [
+      332,
+      648,
+      363,
+      659
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(215,55,63)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "vaporwave": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "server",
+     "kind": "text",
+     "ratio": 4.66,
+     "target": 4.5,
+     "what": "div.dnav-chw > ul.dnav-vus > li.dnav-vu > span.dnav-live",
+     "text": "Canlı",
+     "box": [
+      332,
+      648,
+      363,
+      659
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(215,55,63)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "neonblaze": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "dm",
+     "kind": "text",
+     "ratio": 4.65,
+     "target": 4.5,
+     "what": "div.message-swipe-wrap > div.message-bubble.own > div.message-footer > span.message-status",
+     "text": "✓✓",
+     "box": [
+      644,
+      416,
+      662,
+      426
+     ],
+     "color": "rgba(255,255,255,0.92)",
+     "bg": "rgb(187,71,39)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "voidwalker": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "dm",
+     "kind": "text",
+     "ratio": 4.59,
+     "target": 4.5,
+     "what": "div.message-swipe-wrap > div.message-bubble.own > div.message-footer > span.message-status",
+     "text": "✓✓",
+     "box": [
+      644,
+      416,
+      662,
+      426
+     ],
+     "color": "rgba(255,255,255,0.92)",
+     "bg": "rgb(162,56,216)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "goldenhour": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "server",
+     "kind": "text",
+     "ratio": 4.66,
+     "target": 4.5,
+     "what": "div.dnav-chw > ul.dnav-vus > li.dnav-vu > span.dnav-live",
+     "text": "Canlı",
+     "box": [
+      332,
+      648,
+      363,
+      659
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(215,55,63)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "hanami": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "dm",
+     "kind": "text",
+     "ratio": 4.64,
+     "target": 4.5,
+     "what": "div.message-swipe-wrap > div.message-bubble.own > div.message-footer > span.message-status",
+     "text": "✓✓",
+     "box": [
+      644,
+      416,
+      662,
+      426
+     ],
+     "color": "rgba(255,255,255,0.92)",
+     "bg": "rgb(192,58,104)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "chromeveil": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "server",
+     "kind": "text",
+     "ratio": 4.66,
+     "target": 4.5,
+     "what": "div.dnav-chw > ul.dnav-vus > li.dnav-vu > span.dnav-live",
+     "text": "Canlı",
+     "box": [
+      332,
+      648,
+      363,
+      659
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(215,55,63)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-col-safagi": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "dm",
+     "kind": "text",
+     "ratio": 4.61,
+     "target": 4.5,
+     "what": "div.message-swipe-wrap > div.message-bubble.own > div.message-footer > span.message-status",
+     "text": "✓✓",
+     "box": [
+      644,
+      416,
+      662,
+      426
+     ],
+     "color": "rgba(255,255,255,0.92)",
+     "bg": "rgb(179,80,40)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-sis-ormani": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "dm",
+     "kind": "text",
+     "ratio": 4.61,
+     "target": 4.5,
+     "what": "div.message-swipe-wrap > div.message-bubble.own > div.message-footer > span.message-status",
+     "text": "✓✓",
+     "box": [
+      644,
+      416,
+      662,
+      426
+     ],
+     "color": "rgba(255,255,255,0.92)",
+     "bg": "rgb(43,124,82)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-mavi-saat": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "dm",
+     "kind": "text",
+     "ratio": 4.57,
+     "target": 4.5,
+     "what": "div.message-swipe-wrap > div.message-bubble.own > div.message-footer > span.message-status",
+     "text": "✓✓",
+     "box": [
+      644,
+      416,
+      662,
+      426
+     ],
+     "color": "rgba(255,255,255,0.92)",
+     "bg": "rgb(70,101,219)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-gece-gulu": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "server",
+     "kind": "text",
+     "ratio": 4.66,
+     "target": 4.5,
+     "what": "div.dnav-chw > ul.dnav-vus > li.dnav-vu > span.dnav-live",
+     "text": "Canlı",
+     "box": [
+      332,
+      648,
+      363,
+      659
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(215,55,63)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-firtina-mavisi": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "server",
+     "kind": "text",
+     "ratio": 4.66,
+     "target": 4.5,
+     "what": "div.dnav-chw > ul.dnav-vus > li.dnav-vu > span.dnav-live",
+     "text": "Canlı",
+     "box": [
+      332,
+      648,
+      363,
+      659
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(215,55,63)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-kehribar-gece": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "dm",
+     "kind": "text",
+     "ratio": 4.62,
+     "target": 4.5,
+     "what": "div.messages-container > div.message-list > div.message-unread-sep > span",
+     "text": "Yeni mesajlar",
+     "box": [
+      871,
+      166,
+      953,
+      181
+     ],
+     "color": "rgba(229,205,182,1)",
+     "bg": "rgb(120,80,39)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-zumrut": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "dm",
+     "kind": "text",
+     "ratio": 4.61,
+     "target": 4.5,
+     "what": "div.message-swipe-wrap > div.message-bubble.own > div.message-footer > span.message-status",
+     "text": "✓✓",
+     "box": [
+      644,
+      416,
+      662,
+      426
+     ],
+     "color": "rgba(255,255,255,0.92)",
+     "bg": "rgb(18,126,68)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-samanyolu": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "server",
+     "kind": "text",
+     "ratio": 4.66,
+     "target": 4.5,
+     "what": "div.dnav-chw > ul.dnav-vus > li.dnav-vu > span.dnav-live",
+     "text": "Canlı",
+     "box": [
+      332,
+      648,
+      363,
+      659
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(215,55,63)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-gece-bahcesi": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "server",
+     "kind": "text",
+     "ratio": 4.66,
+     "target": 4.5,
+     "what": "div.dnav-chw > ul.dnav-vus > li.dnav-vu > span.dnav-live",
+     "text": "Canlı",
+     "box": [
+      332,
+      648,
+      363,
+      659
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(215,55,63)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "crimson": {
+   "measured": 837,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "dm",
+     "kind": "text",
+     "ratio": 4.66,
+     "target": 4.5,
+     "what": "div.message-swipe-wrap > div.message-bubble.own > div.message-footer > span.message-status",
+     "text": "✓✓",
+     "box": [
+      644,
+      416,
+      662,
+      426
+     ],
+     "color": "rgba(255,255,255,0.92)",
+     "bg": "rgb(200,51,69)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "solar": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "server",
+     "kind": "text",
+     "ratio": 4.66,
+     "target": 4.5,
+     "what": "div.dnav-chw > ul.dnav-vus > li.dnav-vu > span.dnav-live",
+     "text": "Canlı",
+     "box": [
+      332,
+      648,
+      363,
+      659
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(215,55,63)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "peach": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "server",
+     "kind": "text",
+     "ratio": 4.66,
+     "target": 4.5,
+     "what": "div.dnav-chw > ul.dnav-vus > li.dnav-vu > span.dnav-live",
+     "text": "Canlı",
+     "box": [
+      332,
+      648,
+      363,
+      659
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(215,55,63)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "deepspace": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "dm",
+     "kind": "text",
+     "ratio": 4.57,
+     "target": 4.5,
+     "what": "div.message-swipe-wrap > div.message-bubble.own > div.message-footer > span.message-status",
+     "text": "✓✓",
+     "box": [
+      644,
+      416,
+      662,
+      426
+     ],
+     "color": "rgba(255,255,255,0.92)",
+     "bg": "rgb(110,86,230)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "neonjungle": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "server",
+     "kind": "text",
+     "ratio": 4.66,
+     "target": 4.5,
+     "what": "div.dnav-chw > ul.dnav-vus > li.dnav-vu > span.dnav-live",
+     "text": "Canlı",
+     "box": [
+      332,
+      648,
+      363,
+      659
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(215,55,63)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "hyperdrive": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "server",
+     "kind": "text",
+     "ratio": 4.66,
+     "target": 4.5,
+     "what": "div.dnav-chw > ul.dnav-vus > li.dnav-vu > span.dnav-live",
+     "text": "Canlı",
+     "box": [
+      332,
+      648,
+      363,
+      659
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(215,55,63)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "starlight": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "server",
+     "kind": "text",
+     "ratio": 4.66,
+     "target": 4.5,
+     "what": "div.dnav-chw > ul.dnav-vus > li.dnav-vu > span.dnav-live",
+     "text": "Canlı",
+     "box": [
+      332,
+      648,
+      363,
+      659
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(215,55,63)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "desertbloom": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "dm",
+     "kind": "text",
+     "ratio": 4.52,
+     "target": 4.5,
+     "what": "div.message-swipe-wrap > div.message-bubble.own > div.message-footer > span.message-status",
+     "text": "✓✓",
+     "box": [
+      644,
+      416,
+      662,
+      426
+     ],
+     "color": "rgba(255,255,255,0.92)",
+     "bg": "rgb(164,92,69)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "emberfall": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "dm",
+     "kind": "text",
+     "ratio": 4.63,
+     "target": 4.5,
+     "what": "div.message-swipe-wrap > div.message-bubble.own > div.message-footer > span.message-status",
+     "text": "✓✓",
+     "box": [
+      644,
+      416,
+      662,
+      426
+     ],
+     "color": "rgba(255,255,255,0.92)",
+     "bg": "rgb(194,65,12)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "iriscape": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "server",
+     "kind": "text",
+     "ratio": 4.57,
+     "target": 4.5,
+     "what": "aside.sidebar-secondary.servers-sidebar > div.sidebar-inner.dnav-sv > div.dnav-sv-chips > span.dnav-sv-chip",
+     "text": "36 çevrimiçi",
+     "box": [
+      125,
+      197,
+      197,
+      212
+     ],
+     "color": "rgba(249,246,255,0.84)",
+     "bg": "rgb(118,62,213)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-lavanta-tarlasi": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "server",
+     "kind": "text",
+     "ratio": 4.66,
+     "target": 4.5,
+     "what": "div.dnav-chw > ul.dnav-vus > li.dnav-vu > span.dnav-live",
+     "text": "Canlı",
+     "box": [
+      332,
+      648,
+      363,
+      659
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(215,55,63)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-neon-gece": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "server",
+     "kind": "text",
+     "ratio": 4.66,
+     "target": 4.5,
+     "what": "div.dnav-chw > ul.dnav-vus > li.dnav-vu > span.dnav-live",
+     "text": "Canlı",
+     "box": [
+      332,
+      648,
+      363,
+      659
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(215,55,63)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-bordo-kadife": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "server",
+     "kind": "text",
+     "ratio": 4.66,
+     "target": 4.5,
+     "what": "div.dnav-chw > ul.dnav-vus > li.dnav-vu > span.dnav-live",
+     "text": "Canlı",
+     "box": [
+      332,
+      648,
+      363,
+      659
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(215,55,63)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-okyanus-dibi": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "server",
+     "kind": "text",
+     "ratio": 4.66,
+     "target": 4.5,
+     "what": "div.dnav-chw > ul.dnav-vus > li.dnav-vu > span.dnav-live",
+     "text": "Canlı",
+     "box": [
+      332,
+      648,
+      363,
+      659
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(215,55,63)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-mor-nebula": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "server",
+     "kind": "text",
+     "ratio": 4.66,
+     "target": 4.5,
+     "what": "div.dnav-chw > ul.dnav-vus > li.dnav-vu > span.dnav-live",
+     "text": "Canlı",
+     "box": [
+      332,
+      648,
+      363,
+      659
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(215,55,63)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-safir": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "server",
+     "kind": "text",
+     "ratio": 4.66,
+     "target": 4.5,
+     "what": "div.dnav-chw > ul.dnav-vus > li.dnav-vu > span.dnav-live",
+     "text": "Canlı",
+     "box": [
+      332,
+      648,
+      363,
+      659
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(215,55,63)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-topaz": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "dm",
+     "kind": "text",
+     "ratio": 4.58,
+     "target": 4.5,
+     "what": "div.message-swipe-wrap > div.message-bubble.own > div.message-footer > span.message-status",
+     "text": "✓✓",
+     "box": [
+      644,
+      416,
+      662,
+      426
+     ],
+     "color": "rgba(255,255,255,0.92)",
+     "bg": "rgb(151,100,10)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-gun-batimi-okyanusu": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "dm",
+     "kind": "text",
+     "ratio": 4.6,
+     "target": 4.5,
+     "what": "div.message-swipe-wrap > div.message-bubble.own > div.message-footer > span.message-status",
+     "text": "✓✓",
+     "box": [
+      644,
+      416,
+      662,
+      426
+     ],
+     "color": "rgba(255,255,255,0.92)",
+     "bg": "rgb(192,68,30)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  },
+  "s2-elektrik-mavisi": {
+   "measured": 860,
+   "fails": 0,
+   "worst": {
+    "step": "settings-account",
+    "kind": "icon",
+    "ratio": 3.01,
+    "target": 3,
+    "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+    "text": "",
+    "box": [
+     164,
+     485,
+     182,
+     503
+    ],
+    "color": "rgba(255,255,255,1)",
+    "bg": "rgb(45,170,83)"
+   },
+   "worstByKind": {
+    "icon": {
+     "step": "settings-account",
+     "kind": "icon",
+     "ratio": 3.01,
+     "target": 3,
+     "what": "div.s3-group > button.s3-row > span.s3-ico.c-green > svg",
+     "text": "",
+     "box": [
+      164,
+      485,
+      182,
+      503
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(45,170,83)"
+    },
+    "text": {
+     "step": "server",
+     "kind": "text",
+     "ratio": 4.66,
+     "target": 4.5,
+     "what": "div.dnav-chw > ul.dnav-vus > li.dnav-vu > span.dnav-live",
+     "text": "Canlı",
+     "box": [
+      332,
+      648,
+      363,
+      659
+     ],
+     "color": "rgba(255,255,255,1)",
+     "bg": "rgb(215,55,63)"
+    },
+    "dot": {
+     "step": "home",
+     "kind": "dot",
+     "ratio": 4.23,
+     "target": 3,
+     "what": "div.dnav-rows > button.dnav-row > span.dnav-av > i.dnav-st",
+     "text": "dot",
+     "box": [
+      128,
+      620,
+      138,
+      630
+     ],
+     "color": "rgba(124,129,150,1)",
+     "bg": "rgb(29,31,44)"
+    },
+    "large": {
+     "step": "settings-account",
+     "kind": "large",
+     "ratio": 6.03,
+     "target": 3,
+     "what": "button.spc-avatar > div.ui-avatar > div.ui-avatar-inner > span.ui-avatar-letter",
+     "text": "D",
+     "box": [
+      187,
+      160,
+      205,
+      192
+     ],
+     "color": "rgba(232,236,248,1)",
+     "bg": "rgb(47,95,102)"
+    }
+   }
+  }
+ },
+ "shards": [
+  "/tmp/claude-0/-home-user-Descall/00ae550e-bd05-5e5f-a1bf-ebe686529f4a/scratchpad/ctr-after-0",
+  "/tmp/claude-0/-home-user-Descall/00ae550e-bd05-5e5f-a1bf-ebe686529f4a/scratchpad/ctr-after-1",
+  "/tmp/claude-0/-home-user-Descall/00ae550e-bd05-5e5f-a1bf-ebe686529f4a/scratchpad/ctr-after-2",
+  "/tmp/claude-0/-home-user-Descall/00ae550e-bd05-5e5f-a1bf-ebe686529f4a/scratchpad/ctr-after-3"
+ ],
+ "dist": "/tmp/claude-0/-home-user-Descall/00ae550e-bd05-5e5f-a1bf-ebe686529f4a/scratchpad/ctf-tauri-after",
+ "failureCount": 0
+}
