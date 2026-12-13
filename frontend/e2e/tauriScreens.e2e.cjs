@@ -781,7 +781,12 @@ async function main() {
   process.exit(0);
 }
 
-main().catch((err) => {
-  log(`FAIL ${err && err.stack || err}`);
-  process.exit(1);
-});
+// The emulation pieces are shared with other Tauri harnesses (e2e/deskNav/run.cjs).
+module.exports = { fakeTauri, tauriDragScript, audit, cspHeader, MIME };
+
+if (require.main === module) {
+  main().catch((err) => {
+    log(`FAIL ${err && err.stack || err}`);
+    process.exit(1);
+  });
+}
