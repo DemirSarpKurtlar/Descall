@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Masaüstü sol gezinme · 5 taslak</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;font-family:Inter,"Segoe UI Variable","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;color:rgba(255,255,255,.95);background:radial-gradient(60% 40% at 6% 2%,rgba(88,122,246,.35),transparent 70%),radial-gradient(55% 36% at 100% 20%,rgba(124,92,255,.25),transparent 70%),linear-gradient(170deg,#151724,#17181F 45%,#101118);min-height:100vh;padding:48px 56px 80px;line-height:1.5}
+h1{margin:0 0 6px;font-size:30px;letter-spacing:-.025em}
+.lead{max-width:880px;color:rgba(236,239,255,.78);margin:0 0 10px;font-size:15px}
+.note{max-width:880px;color:rgba(236,239,255,.6);font-size:13.5px;margin:0 0 36px}
+.note a,.lead a{color:#A9BBFF}
+.d{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;align-items:start;padding:26px;border-radius:24px;margin-bottom:26px;background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.035));box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14),0 18px 48px rgba(0,0,0,.35)}
+.d img{width:100%;display:block;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.thumbs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.k{font-size:12px;font-weight:750;letter-spacing:.1em;color:#A9BBFF;text-transform:uppercase}
+h2{margin:4px 0 10px;font-size:22px;letter-spacing:-.02em}
+p{margin:0 0 12px;color:rgba(236,239,255,.82);font-size:14.5px}
+h3{margin:16px 0 6px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:rgba(236,239,255,.6)}
+ul{margin:0;padding-left:18px;color:rgba(236,239,255,.82);font-size:14px}
+li{margin:3px 0}
+.links{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.links a{color:#fff;text-decoration:none;font-size:13px;font-weight:600;height:32px;padding:0 12px;border-radius:10px;display:inline-flex;align-items:center;background:rgba(255,255,255,.09);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.16)}
+.links a.pri{background:linear-gradient(180deg,rgba(120,150,255,.97),rgba(80,112,240,.97))}
+</style>
+</head>
+<body>
+<h1>Masaüstü sol gezinme: 5 taslak</h1>
+<p class="lead">Masaüstü (web, Windows, Mac) için sol tarafın yeni düzeni. Ortak iskelet: en solda sunucu rayı, sağında tek bir sütun. Sütunun üstünde Başla, Arkadaşlar ve Mağaza; altında gruplar ve kişiler <b>tek listede</b>, son etkinliğe göre. Bir sunucu açılınca aynı sütun o sunucunun kanal listesine döner. Telefon düzeni hiç değişmiyor.</p>
+<p class="note">Her taslakta üç görüntü var: koyu tema mesajlar, koyu tema sunucu açık, açık tema mesajlar. Sayfaların sağ altındaki düğmelerle de geçiş yapılabilir. Ayrıntılı inceleme: <a href="analysis.md">analysis.md</a>. Taslaklar yalnızca görsel öneridir, uygulama kodu değişmedi; sahibin seçiminden sonra yapılır.</p>
+
+<section class="d">
+  <div><img src="draft-a.png" alt="Taslak A"><div class="thumbs"><img src="draft-a-server.png" alt="Taslak A, sunucu açık"><img src="draft-a-light.png" alt="Taslak A, açık tema"></div></div>
+  <div>
+    <div class="k">Taslak A</div><h2>Klasik düzen, Descall camı</h2>
+    <p>Discord'un alıştığımız yapısına en yakın olanı: üç ayrı yüzen cam panel (ray, liste, sağda ana alan), alt köşede ray ile listenin ortak kullanıcı ve ses paneli. Rayın en üstündeki Descall işareti "Mesajlar"a döner, sunucular kare-yuvarlak simgeler, klasör 2x2 küçük simge. Listenin üstünde arama, Başla (DesCoin), Arkadaşlar (istek sayısı), Mağaza; altında "Mesajlar" başlığıyla tek satırlık önizlemeli sade satırlar.</p>
+    <h3>Artıları</h3><ul><li>Öğrenmesi en kolay; Discord'dan gelen yeni üye hemen anlar.</li><li>Bugünkü cam panellerin aynısı, en az CSS değişikliği.</li><li>Seste olan grup satırı yeşil, sessizdeki grup soluk: durum tek bakışta.</li></ul>
+    <h3>Riskleri</h3><ul><li>Fazla tanıdık; "Discord kopyası" algısı en çok burada.</li><li>Kişi ve grup satırları aynı boyda, uzun listede ayırt etmek avatar şekline kalıyor.</li></ul>
+    <div class="links"><a class="pri" href="draft-a.html">Taslağı aç</a><a href="draft-a.html?view=server">Sunucu açık</a><a href="draft-a.html?theme=light">Açık tema</a></div>
+  </div>
+</section>
+
+<section class="d">
+  <div><img src="draft-b.png" alt="Taslak B"><div class="thumbs"><img src="draft-b-server.png" alt="Taslak B, sunucu açık"><img src="draft-b-light.png" alt="Taslak B, açık tema"></div></div>
+  <div>
+    <div class="k">Taslak B</div><h2>Tek cam panel</h2>
+    <p>Ray ve liste tek bir cam levha; aralarında yalnızca ince bir çizgi var, ray hafif koyu. Kullanıcı ve ses paneli levhanın altına gömülü. Listenin başında büyük "Mesajlar" başlığı, ara / arama geçmişi / yeni düğmeleri; Başla, Arkadaşlar ve Mağaza renkli küçük simge kutularıyla (ayarlar listesi gibi). Satırlarda isim, saat ve tek satırlık önizleme; seçili sunucu rayda marka renkli bir kutuyla vurgulanıyor.</p>
+    <h3>Artıları</h3><ul><li>Sol taraf tek parça, en sakin ve en "Descall" görünen düzen.</li><li>Arama geçmişine (Aramalar) başlıktan bir tıkla ulaşılıyor.</li><li>Saat ve önizleme her satırda, okunmamış saat marka renginde.</li></ul>
+    <h3>Riskleri</h3><ul><li>Ray ile liste arasındaki sınır zayıf; bazı temalarda karışabilir.</li><li>Renkli simge kutuları temalarla çatışabilir, tema rengine bağlanması gerekir.</li></ul>
+    <div class="links"><a class="pri" href="draft-b.html">Taslağı aç</a><a href="draft-b.html?view=server">Sunucu açık</a><a href="draft-b.html?theme=light">Açık tema</a></div>
+  </div>
+</section>
+
+<section class="d">
+  <div><img src="draft-c.png" alt="Taslak C"><div class="thumbs"><img src="draft-c-server.png" alt="Taslak C, sunucu açık"><img src="draft-c-light.png" alt="Taslak C, açık tema"></div></div>
+  <div>
+    <div class="k">Taslak C</div><h2>Filtreli sıkı liste</h2>
+    <p>Dar ray (64 px), kendi avatarın rayın en altında (durum menüsü oradan). Listede arama ve mavi "+" yan yana, altında sıkı Başla / Arkadaşlar / Mağaza satırları, sonra Tümü / Okunmamış / Gruplar / Kişiler filtresi. Sabitlenenler ayrı bir başlıkta, kalan sohbetler "Son etkinlik" altında tek satırlık 34 px satırlar: durumlar (yazıyor, seste, taslak, seri, sessize alınmış, okunmamış) satırın sağında simge olarak.</p>
+    <h3>Artıları</h3><ul><li>Ekrana en çok sohbet sığan taslak (bu pencerede 16 satır).</li><li>Filtre, birleşen listeyi büyük hesaplarda yönetilebilir kılıyor.</li><li>Sunucu açıkken de aynı sıkı ritim.</li></ul>
+    <h3>Riskleri</h3><ul><li>Önizleme yok: kimin ne yazdığını görmek için sohbete girmek gerekiyor.</li><li>Sağdaki küçük simgeler yeni üyeye ilk anda anlamsız gelebilir.</li></ul>
+    <div class="links"><a class="pri" href="draft-c.html">Taslağı aç</a><a href="draft-c.html?view=server">Sunucu açık</a><a href="draft-c.html?theme=light">Açık tema</a></div>
+  </div>
+</section>
+
+<section class="d">
+  <div><img src="draft-d.png" alt="Taslak D"><div class="thumbs"><img src="draft-d-server.png" alt="Taslak D, sunucu açık"><img src="draft-d-light.png" alt="Taslak D, açık tema"></div></div>
+  <div>
+    <div class="k">Taslak D</div><h2>Ferah satırlar</h2>
+    <p>Daha geniş sütun (336 px). Başla, ilerleme halkası ve çubuğuyla küçük bir kart; altında Arkadaşlar ve Mağaza yan yana iki kutu. Liste "Sabitlenenler / Bugün / Daha önce" diye gruplanmış, 62 px iki satırlı satırlar: isim, grup üye sayısı, saat, önizleme, seri, "Bağlısın" rozeti. Sunucu açıkken sütunun üstü büyük sunucu bannerı oluyor.</p>
+    <h3>Artıları</h3><ul><li>En okunaklı ve en "mesajlaşma uygulaması" hissi veren liste.</li><li>Başla ilerlemesi her an görünür; yeni üyeyi plana geri çağırır.</li><li>Sunucu bannerı sunucuya kimlik kazandırıyor.</li></ul>
+    <h3>Riskleri</h3><ul><li>Bir ekrana en az sohbet sığan taslak; büyük hesaplarda çok kaydırma.</li><li>Sohbet alanı en dar olan taslak (1280 px pencerede hissedilir).</li><li>Yönetici girişi rayda yok, durum menüsünde kalıyor.</li></ul>
+    <div class="links"><a class="pri" href="draft-d.html">Taslağı aç</a><a href="draft-d.html?view=server">Sunucu açık</a><a href="draft-d.html?theme=light">Açık tema</a></div>
+  </div>
+</section>
+
+<section class="d">
+  <div><img src="draft-e.png" alt="Taslak E"><div class="thumbs"><img src="draft-e-server.png" alt="Taslak E, sunucu açık"><img src="draft-e-light.png" alt="Taslak E, açık tema"></div></div>
+  <div>
+    <div class="k">Taslak E</div><h2>Etiketli ray ve hap grubu</h2>
+    <p>Raydaki sunucular yuvarlak; üzerine gelince yanında cam bir etiket açılıyor (ad, bahsetme, seste kaç kişi, çevrimiçi). Seçili sunucu köşeli ve marka renginde parlıyor. Listenin üstünde Başla / Arkadaşlar / Mağaza üç parçalı tek bir hap grubu, altında "Şimdi seste" şeridi (bağlı olduğun grup ve arkadaşların olduğu ses kanalı), sonra mesajlar. Kullanıcı ve ses paneli listenin içinde yüzen bir kapsül.</p>
+    <h3>Artıları</h3><ul><li>En özgün görünen taslak, Discord'dan en çok ayrışan.</li><li>"Şimdi seste" şeridi sesi öne çıkarıyor (kalan üyeyle sese giren üye arasındaki bağ).</li><li>Üzerine gelme etiketi sunucu adını ve durumunu tıklamadan söylüyor.</li></ul>
+    <h3>Riskleri</h3><ul><li>Hap grubu dar; dil uzadığında (Almanca, Rusça) etiketler sıkışır.</li><li>Etiket bilgisi yalnızca fareyle görünür; klavyede odakla da açılmalı.</li><li>"Şimdi seste" boşken alan kaymasın diye gizlenmeli.</li></ul>
+    <div class="links"><a class="pri" href="draft-e.html">Taslağı aç</a><a href="draft-e.html?view=server">Sunucu açık</a><a href="draft-e.html?theme=light">Açık tema</a></div>
+  </div>
+</section>
+</body>
+</html>
