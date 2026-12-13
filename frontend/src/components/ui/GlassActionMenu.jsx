@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { rowMenuMotion } from "../../lib/rowMenuMotion";
+import PopMotion from "./PopMotion.jsx";
 import { hapticSelection } from "../../lib/fluid/haptics";
 import "../groups/GroupMenu.css";
 
@@ -112,7 +113,7 @@ function MenuBody({ anchorRef, onClose, sections, ariaLabel, testId, zIndex, var
         style={zIndex ? { zIndex: zIndex - 1 } : undefined}
         onClick={(e) => { e.stopPropagation(); onClose?.(); }}
       />
-      <motion.div
+      <PopMotion
         ref={menuRef}
         role="menu"
         aria-label={ariaLabel}
@@ -150,7 +151,7 @@ function MenuBody({ anchorRef, onClose, sections, ariaLabel, testId, zIndex, var
             })}
           </div>
         ))}
-      </motion.div>
+      </PopMotion>
     </>
   );
 }

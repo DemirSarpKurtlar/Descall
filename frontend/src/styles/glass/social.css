@@ -169,6 +169,18 @@ html.glass-ui .g-friend-row {
   color: var(--g-t1);
 }
 
+/* Arkadaşlar is a kept-alive tab (TabKeepAlive: display none -> contents on
+   every switch), and 300 friends are ~5,100 elements: showing it restyled and
+   laid out every row in the first frame (~290 ms style + 85 ms layout at 4x
+   CPU). Rows off screen skip style, layout and paint until they scroll in;
+   `auto` keeps the last measured height, 76 px (min-height) before that. The
+   row's 12 px padding holds the avatar ring, status badge and effect ring, so
+   the paint containment clips nothing. */
+html.glass-ui .app-root.g-shell .g-friends .g-friend-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 76px;
+}
+
 html.glass-ui .g-friend-main {
   flex: 1;
   min-width: 0;
