@@ -8,7 +8,7 @@ import { readFileSync, existsSync } from "node:fs";
 import {
   DURATIONS, MAX_VISIBLE, actionPlacement, actionVariant, createCountdown, dedupeKey, enqueue, hasAction,
   layoutStack, normalizeKind, patchToast, progressValue, shouldRun, swipeDismisses, toastDuration, toastRole,
-  toastSubtitle, toastTone, stackTopFor,
+  toastSubtitle, toastTone, stackTopFor, stackDodge,
 } from "./toastModel.js";
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
@@ -181,5 +181,17 @@ assert.equal(stackTopFor({ headerBottom: null, bannerBottom: 90, cssTop: 84, vie
 assert.equal(stackTopFor({ headerBottom: 700, cssTop: 84, viewport: 800 }), null, "a header low in the window is not the top bar");
 assert.equal(stackTopFor({}), null);
 assert.match(read("../context/ToastContext.jsx"), /stackTopFor\(/, "ToastContext places the stack with stackTopFor");
+
+// The stack steps aside from an open modal dialog (iPad landscape report dialog:
+// the "Engellendi." toast covered its "Bitti" button).
+const ipadLand = { w: 1180, h: 820 };
+const reportDone = { left: 320, right: 860, top: 200, bottom: 620 };
+assert.deepEqual(stackDodge({ dialog: reportDone, stack: { top: 140, height: 124, width: 348, right: 24 }, viewport: ipadLand }), { width: 284 }, "narrower, beside the dialog");
+assert.equal(stackDodge({ dialog: { left: 0, right: 700, top: 200, bottom: 620 }, stack: { top: 140, height: 58, width: 348, right: 24 }, viewport: ipadLand }), null, "no overlap, stays");
+assert.equal(stackDodge({ dialog: reportDone, stack: { top: 700, height: 58, width: 348, right: 24 }, viewport: ipadLand }), null, "below the dialog, stays");
+assert.deepEqual(stackDodge({ dialog: { left: 40, right: 1140, top: 300, bottom: 780 }, stack: { top: 140, height: 200, width: 348, right: 24 }, viewport: ipadLand }), { top: 88 }, "a wide dialog: above it");
+assert.equal(stackDodge({ dialog: { left: 0, right: 1180, top: 0, bottom: 820 }, stack: { top: 84, height: 58, width: 348, right: 24 }, viewport: ipadLand }), null, "a full-window dialog: nowhere better");
+assert.equal(stackDodge({}), null);
+assert.match(read("../context/ToastContext.jsx"), /stackDodge\(/, "ToastContext keeps the stack off an open dialog");
 
 console.log("toastModel.selftest ok");

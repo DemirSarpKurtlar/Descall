@@ -230,3 +230,30 @@ export function stackTopFor({ headerBottom = null, bannerBottom = null, cssTop =
   if (ok(bannerBottom) && bannerBottom + gap > cssTop) return Math.round(bannerBottom + gap);
   return null;
 }
+
+/**
+ * Keep the stack off an open modal dialog. Toasts sit above every scrim, so a card
+ * that lands on the dialog's own buttons takes their taps (iPad landscape: the
+ * "Engellendi." toast of the report dialog covered its "Bitti" button). dialog =
+ * the open dialog's rect, stack = { top, height, width, right } of the stack as laid
+ * out, viewport = { w, h }. Returns null (no overlap, or nowhere better to go),
+ * { width } (narrower, beside the dialog) or { top } (above it).
+ */
+export function stackDodge({ dialog, stack, viewport, gap = 12, minWidth = 260 } = {}) {
+  if (!dialog || !stack || !viewport) return null;
+  const right = Number.isFinite(stack.right) ? stack.right : 24;
+  const width = stack.width;
+  const top = stack.top;
+  const height = Math.max(stack.height || 0, 58);
+  if (![width, top, viewport.w, viewport.h, dialog.left, dialog.right, dialog.top, dialog.bottom].every(Number.isFinite)) return null;
+  const sLeft = viewport.w - right - width;
+  const sRight = viewport.w - right;
+  const xOverlap = sLeft < dialog.right && sRight > dialog.left;
+  const yOverlap = top < dialog.bottom && top + height > dialog.top;
+  if (!xOverlap || !yOverlap) return null;
+  const beside = Math.floor(viewport.w - right - dialog.right - gap);
+  if (beside >= minWidth) return { width: Math.min(width, beside) };
+  const above = Math.floor(dialog.top - gap - height);
+  if (above >= 8) return { top: above };
+  return null;
+}

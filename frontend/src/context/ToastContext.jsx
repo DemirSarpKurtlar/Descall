@@ -14,6 +14,7 @@ import {
   actionPlacement, actionVariant, createCountdown, enqueue, hasAction, layoutStack, normalizeKind,
   patchToast, progressValue, shouldRun, swipeDismisses, toastDuration, toastRole, toastSubtitle, toastTone,
   stackTopFor,
+  stackDodge,
 } from "../lib/toastModel.js";
 import "../styles/toast-glass.css";
 
@@ -361,6 +362,7 @@ export function ToastProvider({ children }) {
     };
     const place = () => {
       el.style.top = "";
+      el.style.width = "";
       const header = [...document.querySelectorAll(".main-panel .header-right")].map(vis).find(Boolean);
       const banner = vis(document.querySelector(".app-notif-banner"));
       const cssTop = parseFloat(getComputedStyle(el).top) || 84;
@@ -371,10 +373,39 @@ export function ToastProvider({ children }) {
         viewport: window.innerHeight,
       });
       if (top != null) el.style.top = `${top}px`;
+      // Never on an open dialog's own buttons: step beside it (or above it) when there is room.
+      const dialog = [...document.querySelectorAll('[role="dialog"][aria-modal="true"], [role="alertdialog"][aria-modal="true"]')]
+        .filter((d) => !el.contains(d))
+        .map(vis)
+        .filter(Boolean)
+        .pop();
+      if (!dialog) return;
+      const box = el.getBoundingClientRect();
+      const dodge = stackDodge({
+        dialog,
+        stack: { top: box.top, height: box.height, width: box.width, right: window.innerWidth - box.right },
+        viewport: { w: window.innerWidth, h: window.innerHeight },
+      });
+      if (dodge?.width) el.style.width = `${dodge.width}px`;
+      else if (dodge?.top != null) el.style.top = `${dodge.top}px`;
+    };
+    let timer = 0;
+    // Dialogs open, animate in and change size (a form step to its done step) while a
+    // toast is up: place again after the DOM settles.
+    const later = (records) => {
+      if (timer || (records && records.every((r) => el.contains(r.target)))) return;
+      timer = window.setTimeout(() => { timer = 0; place(); }, 260);
     };
     place();
     window.addEventListener("resize", place);
-    return () => window.removeEventListener("resize", place);
+    const mo = typeof MutationObserver === "function" ? new MutationObserver(later) : null;
+    mo?.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "class"] });
+    return () => {
+      window.removeEventListener("resize", place);
+      window.clearTimeout(timer);
+      timer = 0;
+      mo?.disconnect();
+    };
   }, [hasToasts, toasts.length]);
 
   const { visible, more } = layoutStack(toasts, { expanded });
