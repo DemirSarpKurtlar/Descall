@@ -25,6 +25,20 @@
 .user-hover-card.uhc3 { pointer-events: auto; padding-bottom: 12px; }
 html.glass-desktop .user-hover-card.uhc3 { width: 340px; }
 
+/* The card is dark on every theme (its text is white by design): the light theme's frost base
+   (frost.css --frost-base-light) painted a white card under the white name and handle
+   (1.1:1, contrast scene of e2e/deskNav/run.cjs). Pin the dark frost and dark-theme inks on
+   the card itself; an equipped card colour (profile-color.css) still wins. */
+.user-hover-card.uhc2 {
+  --frost-base: var(--frost-base-dark);
+  --frost-solid: var(--frost-solid-dark);
+  --frost-sheen: var(--frost-sheen-dark);
+  --gd-t1: rgba(255, 255, 255, 0.96);
+  --gd-t2: rgba(242, 244, 255, 0.84);
+  --gd-t3: rgba(238, 241, 255, 0.8);
+  color: #f4f6fb;
+}
+
 /* Classic (non-glass) layout and light themes: keep the card dark so banner,
    card colours and white text read the same everywhere. */
 :root:not(.glass-desktop) .user-hover-card.uhc2:not(.has-pcolor) {
@@ -242,7 +256,7 @@ html.glass-desktop .user-hover-card.uhc3 { width: 340px; }
   font: inherit;
   font-size: 13.5px;
 }
-.uhc3-msg input::placeholder { color: rgba(235, 238, 255, 0.45); }
+.uhc3-msg input::placeholder { color: rgba(235, 238, 255, 0.66); } /* 0.45 was 3.4:1 */
 .uhc3-msg button {
   flex: none;
   width: 34px;

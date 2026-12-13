@@ -347,7 +347,9 @@ sections.push(coRules.join("\n"));
 /* ── Themes ──────────────────────────────────────────────────────── */
 const { THEME } = require("./theme.js");
 const { SCENES } = require("./theme-art.js");
-const { themeBlock } = await import(join(here, "..", "..", "..", "..", "scripts", "generate-glass-themes.mjs"));
+const { themeBlock, brandFill } = await import(join(here, "..", "..", "..", "..", "scripts", "generate-glass-themes.mjs"));
+// Per-scene dark wash under the desktop glass (scene-dim.mjs, committed JSON: no sharp here).
+const SCENE_DIM = JSON.parse(readFileSync(join(here, "scene-dim.json"), "utf8"));
 const hx = (h) => [0, 2, 4].map((i) => parseInt(String(h).replace("#", "").slice(i, i + 2), 16));
 const toHex = (c) => "#" + c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("").toUpperCase();
 const mixH = (a, b, t) => toHex(hx(a).map((v, i) => v + (hx(b)[i] - v) * t));
@@ -426,8 +428,11 @@ for (const t of THEME) {
   const sceneCss = `${uri(SCENES[t.slug]())} center / cover no-repeat`;
   // Own accent treatment: two-tone own bubble, tinted edge, selected-row glow.
   let bub2 = mixH(p.primary2, "#000000", 0.1);
-  for (let i = 0; i < 20 && contrast(bub2, "#FFFFFF") < 4.5; i += 1) bub2 = mixH(bub2, "#000000", 0.06);
+  for (let i = 0; i < 20 && contrast(bub2, "#FFFFFF") < 5; i += 1) bub2 = mixH(bub2, "#000000", 0.06); // 5: the 0.92 meta stays >= 4.5
   const angle = 120 + ((t.slug.length * 37) % 90);
+  // Top stop of the own bubble: the accent deepened until the white text AND its 0.92 meta
+  // (ticks, time) are >= 4.5:1 (Kutup Gecesi's teal left the ticks at 4.25:1).
+  const ownTop = brandFill(hx(p.primary), "#FFFFFF").fill;
   themeRules.push(`[data-theme="${key}"] {
   color-scheme: dark;
   --primary: ${p.primary};
@@ -475,11 +480,11 @@ html.glass-desktop[data-theme="${key}"] {
   --g-blur: 28px; --g-saturate: 185%; --g-brightness: 1.05;
   --g-amb-a: 0.32; --g-amb-b: 0.22; --g-amb-c: 0.12; --g-amb-d: 0.18;
   --g-scene: var(--s2t-scene);
-  --gd-aurora-base-1: ${p.s0};
+  --gd-aurora-base-1: ${p.s0};${SCENE_DIM[t.slug]?.dim > 0 ? `\n  --gd-scene-dim: ${SCENE_DIM[t.slug].dim};` : ""}
 }
 html[data-theme="${key}"] {
-  --dbub-own: linear-gradient(${angle}deg, rgba(${rgbList(p.primary)}, 0.96), rgba(${rgbList(bub2)}, 0.96));
-  --dbub-own-solid: ${p.primary};
+  --dbub-own: linear-gradient(${angle}deg, rgba(${ownTop.join(", ")}, 0.96), rgba(${rgbList(bub2)}, 0.96));
+  --dbub-own-solid: ${toHex(ownTop)};
   --dbub-edge: rgba(${rgbList(p.primary2)}, 0.34);
   --dbub-lift: 0 4px 16px rgba(${rgbList(p.primary2)}, 0.26);
   --dbub-in: linear-gradient(180deg, rgba(${rgbList(p.s3)}, 0.95), rgba(${rgbList(p.s2)}, 0.95));

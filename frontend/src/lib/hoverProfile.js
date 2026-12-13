@@ -213,5 +213,8 @@ export function cachedMutual(username, now = Date.now()) {
   return hit && now - hit.at < TTL_MS ? hit.data : null;
 }
 
-/** Hover-intent timings: leave the trigger → close after GRACE unless the pointer reaches the card. */
-export const HOVER_CLOSE_GRACE_MS = 260;
+/** Hover-intent timings: leave the trigger → close after GRACE unless the pointer reaches the card.
+ *  Owner decision (Dec 2026): the card goes almost at once (~100 ms; 260 ms read as "it stays").
+ *  The card sits 8 px from the avatar, so 100 ms still covers the trip onto it; a focused or
+ *  filled message box keeps it open (UserHoverCard `leave`). */
+export const HOVER_CLOSE_GRACE_MS = 100;

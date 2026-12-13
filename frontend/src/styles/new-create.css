@@ -15,13 +15,17 @@
 .nc-sheet {
   --nc-ink: var(--gd-t1, var(--text-0, #f2f3f8));
   --nc-ink-2: color-mix(in srgb, var(--nc-ink) 62%, transparent);
-  --nc-ink-3: color-mix(in srgb, var(--nc-ink) 44%, transparent);
+  --nc-ink-3: color-mix(in srgb, var(--nc-ink) 54%, transparent);
   --nc-fill: color-mix(in srgb, var(--nc-ink) 6%, transparent);
   --nc-fill-2: color-mix(in srgb, var(--nc-ink) 10%, transparent);
   --nc-hair: color-mix(in srgb, var(--nc-ink) 8%, transparent);
   --nc-field: rgba(0, 0, 0, 0.26);
   --nc-brand-rgb: var(--g-brand-rgb, 88, 122, 245);
   --nc-brand: rgb(var(--nc-brand-rgb));
+  /* Filled brand surfaces with text / icons on them: the theme's brand fill (deepened until
+     its ink reads, dark ink on a light brand), never the raw brand under fixed white. */
+  --nc-brand-fill: var(--g-brand-fill, rgb(var(--nc-brand-rgb)));
+  --nc-brand-fill-ink: var(--g-brand-fill-ink, #fff);
   position: relative;
   width: 460px;
   max-width: calc(100vw - 32px);
@@ -116,7 +120,7 @@ html.glass-ui[data-theme="light"] .nc-sheet { --nc-ink: var(--g-t1, #15161c); }
   font: inherit;
   font-size: 14px;
 }
-.nc-field input::placeholder { color: var(--nc-ink-3); }
+.nc-field input::placeholder { color: var(--nc-ink-2); }
 /* Global / glass input skins pad and paint every input; the field owns that here. */
 .nc-sheet .nc-field input {
   padding: 0 !important;
@@ -141,8 +145,8 @@ html.glass-ui[data-theme="light"] .nc-sheet { --nc-ink: var(--g-t1, #15161c); }
   font: inherit;
   font-size: 13px;
   font-weight: 650;
-  color: #fff;
-  background: var(--nc-brand);
+  color: var(--nc-brand-fill-ink);
+  background: var(--nc-brand-fill);
   cursor: pointer;
 }
 .nc-inline-btn:disabled { color: var(--nc-ink-3); background: var(--nc-fill-2); cursor: default; }
@@ -189,8 +193,8 @@ button.nc-card:active { transform: scale(0.985); }
   color: #fff;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
-.nc-tile.is-brand { background: linear-gradient(180deg, rgba(var(--nc-brand-rgb), 0.95), rgba(var(--nc-brand-rgb), 0.72)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 16px rgba(var(--nc-brand-rgb), 0.3); }
-.nc-tile.is-green { background: linear-gradient(180deg, #34c759, #248a3d); }
+.nc-tile.is-brand { color: var(--nc-brand-fill-ink); background: linear-gradient(180deg, var(--nc-brand-fill), color-mix(in srgb, var(--nc-brand-fill) 86%, #000)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 16px rgba(var(--nc-brand-rgb), 0.3); }
+.nc-tile.is-green { background: linear-gradient(180deg, #2a9d4b, #1d7a35); }
 .nc-card-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
 .nc-card-copy b { font-size: 14px; font-weight: 650; color: var(--nc-ink); }
 .nc-card-copy small { font-size: 12px; line-height: 1.35; color: var(--nc-ink-2); }
@@ -227,7 +231,7 @@ button.nc-card:active { transform: scale(0.985); }
   font-weight: 750;
   letter-spacing: 0.07em;
   text-transform: uppercase;
-  color: color-mix(in srgb, rgb(var(--nc-brand-rgb)) 35%, var(--nc-ink-2));
+  color: var(--nc-ink-2);
 }
 .nc-link {
   display: inline-flex;
@@ -239,7 +243,7 @@ button.nc-card:active { transform: scale(0.985); }
   font: inherit;
   font-size: 12.5px;
   font-weight: 650;
-  color: color-mix(in srgb, rgb(var(--nc-brand-rgb)) 70%, var(--nc-ink));
+  color: var(--gd-accent-ink, color-mix(in srgb, rgb(var(--nc-brand-rgb)) 55%, var(--nc-ink)));
   cursor: pointer;
 }
 .nc-link:disabled { opacity: 0.6; cursor: default; }
@@ -272,8 +276,8 @@ button.nc-card:active { transform: scale(0.985); }
   font: inherit;
   font-size: 13px;
   font-weight: 650;
-  color: #fff;
-  background: var(--nc-brand);
+  color: var(--nc-brand-fill-ink);
+  background: var(--nc-brand-fill);
   box-shadow: 0 4px 12px rgba(var(--nc-brand-rgb), 0.3);
   cursor: pointer;
   transition: filter 0.15s ease, transform 0.15s ease;
@@ -323,8 +327,8 @@ button.nc-pill:active { transform: scale(0.96); }
   border-radius: 50%;
   display: grid;
   place-items: center;
-  color: #fff;
-  background: var(--nc-brand);
+  color: var(--nc-brand-fill-ink);
+  background: var(--nc-brand-fill);
   box-shadow: 0 0 0 3px var(--frost-base, rgb(30, 31, 44));
 }
 .nc-name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
@@ -387,7 +391,7 @@ button.nc-pill:active { transform: scale(0.96); }
   box-shadow: inset 0 0 0 1.5px var(--nc-ink-3);
   color: #fff;
 }
-.nc-check.is-on { background: var(--nc-brand); box-shadow: none; }
+.nc-check.is-on { color: var(--nc-brand-fill-ink); background: var(--nc-brand-fill); box-shadow: none; }
 
 .nc-foot {
   flex: none;
@@ -411,8 +415,8 @@ button.nc-pill:active { transform: scale(0.96); }
   font: inherit;
   font-size: 14px;
   font-weight: 700;
-  color: #fff;
-  background: linear-gradient(180deg, rgba(var(--nc-brand-rgb), 1), rgba(var(--nc-brand-rgb), 0.82));
+  color: var(--nc-brand-fill-ink);
+  background: linear-gradient(180deg, var(--nc-brand-fill), color-mix(in srgb, var(--nc-brand-fill) 88%, #000));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 8px 20px rgba(var(--nc-brand-rgb), 0.35);
   cursor: pointer;
 }

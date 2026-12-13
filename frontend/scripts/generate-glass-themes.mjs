@@ -29,6 +29,46 @@ function hexToRgb(hex) {
 const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
 const rgb = (c) => c.join(",");
 const hex = (c) => "#" + c.map((v) => v.toString(16).padStart(2, "0")).join("").toUpperCase();
+const lin = (v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+const lum = (c) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+/** WCAG contrast ratio of two opaque colours. */
+export const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+
+/**
+ * Solid brand fill for buttons, badges and the own bubble that carry text (Dec 2026, owner:
+ * "every text must be visible on every theme"): white text and its 92 % meta >= 4.5:1. The brand is deepened
+ * toward its own darkest shade until white passes; a light brand (yellow, mint) that would
+ * turn muddy keeps its colour and gets dark ink instead.
+ */
+export function brandFill(brand, onPrimary) {
+  const white = [255, 255, 255];
+  const ink = hexToRgb(onPrimary);
+  // Text and its 92 % meta (ticks, time) both >= 4.5:1.
+  const reads = (f, k) => contrast(k, f) >= 4.5 && contrast(f.map((v, i) => v * 0.08 + k[i] * 0.92), f) >= 4.5;
+  if (ink && lum(ink) < 0.2 && reads(brand, ink)) return { fill: brand, ink };
+  for (let t = 0; t <= 0.42 + 1e-9; t += 0.02) {
+    const f = mix(brand, [6, 8, 20], t);
+    if (reads(f, white)) return { fill: f, ink: white };
+  }
+  const dark = ink && lum(ink) < 0.2 ? ink : [16, 17, 24];
+  return { fill: brand, ink: dark };
+}
+
+/**
+ * Accent ink on dark surfaces (links, @mentions on the incoming bubble, the unread line, desk
+ * accent text): the theme's link colour lifted toward white until it reads >= 4.6:1 on the
+ * brightest place it sits, a @mention chip (16 % brand over the incoming bubble top). Several
+ * purple / pink themes had a link colour at 3.2-4.4:1 there (Dec 2026 contrast scene).
+ */
+export const ACCENT_REF_BUBBLE = [50, 56, 74];
+export function readableAccent(link, brand) {
+  const chip = mix(ACCENT_REF_BUBBLE, brand, 0.16);
+  for (let t = 0; t <= 1 + 1e-9; t += 0.02) {
+    const c = mix(link, [255, 255, 255], t);
+    if (contrast(c, chip) >= 4.6) return c;
+  }
+  return [255, 255, 255];
+}
 
 export function parseThemes(css) {
   const out = [];
@@ -54,6 +94,7 @@ export function themeBlock(t, scope = "html.glass-ui") {
   const s1 = hexToRgb(t.surface1) || (light ? [255, 255, 255] : [30, 31, 34]);
   const text = hexToRgb(t.text1) || (light ? [46, 51, 56] : [242, 243, 245]);
   const sel = `${scope}[data-theme="${t.name}"]`;
+  const fill = brandFill(brand, t.onPrimary);
   if (light) {
     const deep = mix(s0, brand, 0.04);
     return `${sel} {
@@ -86,6 +127,7 @@ export function themeBlock(t, scope = "html.glass-ui") {
   --g-contrast-border: rgba(0,0,0,0.55);
   --g-on-brand: #fff;
   --g-cta-top: rgba(${rgb(mix(brand, [255, 255, 255], 0.2))},0.97); --g-cta-bot: rgba(${rgb(mix(brand, [0, 0, 0], 0.05))},0.97);
+  --g-brand-fill: ${hex(fill.fill)}; --g-brand-fill-ink: ${hex(fill.ink)};
 }`;
   }
   const deep = mix(s0, [0, 0, 0], 0.2);
@@ -93,7 +135,7 @@ export function themeBlock(t, scope = "html.glass-ui") {
   --g-scheme: dark;
   --g-brand: ${hex(brand)};
   --g-brand-rgb: ${rgb(brand)};
-  --g-brand-hi: ${hex(link)};
+  --g-brand-hi: ${hex(readableAccent(link, brand))};
   --g-brand2-rgb: ${rgb(brand2)};
   --g-deep: ${hex(deep)};
   --g-edge-rgb: ${rgb(deep)}; --g-ring: ${hex(mix(s0, s1, 0.5))};
@@ -105,6 +147,7 @@ export function themeBlock(t, scope = "html.glass-ui") {
   --g-heavy-base: rgba(${rgb(mix(s1, [0, 0, 0], 0.15))},0.62);
   --g-solid: ${hex(mix(s1, [0, 0, 0], 0.05))}; --g-solid-heavy: ${hex(s1)};
   --g-cta-top: rgba(${rgb(mix(brand, [255, 255, 255], 0.2))},0.95); --g-cta-bot: rgba(${rgb(mix(brand, [0, 0, 0], 0.05))},0.95);${hexToRgb(t.onPrimary) ? `\n  --g-on-brand: ${t.onPrimary};` : ""}
+  --g-brand-fill: ${hex(fill.fill)}; --g-brand-fill-ink: ${hex(fill.ink)};
 }`;
 }
 

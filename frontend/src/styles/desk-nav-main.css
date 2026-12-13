@@ -15,6 +15,9 @@
   --dnav-chip: color-mix(in srgb, var(--g-t1, #fff) 8%, transparent);
   --dnav-hover: color-mix(in srgb, var(--g-t1, #fff) 5%, transparent);
   --dnav-active: color-mix(in srgb, var(--g-t1, #fff) 10%, transparent);
+  /* Segmented control: a dark well, not a white wash. A white chip over a bright theme
+     scene lifted the labels' background to L 0.17 (3.96:1 on s2-buzul-magarasi). */
+  --dnav-seg-well: rgba(var(--g-edge-rgb, 13, 14, 19), 0.32);
   --dnav-card: rgba(255, 255, 255, 0.055);
   --dnav-field: rgba(0, 0, 0, 0.24);
   --dnav-ring: #1d1f2c;
@@ -35,6 +38,7 @@ html[data-theme="light"] .dnav-page {
   --dnav-hair: rgba(0, 0, 0, 0.1);
   --dnav-hair2: rgba(0, 0, 0, 0.06);
   --dnav-chip: rgba(20, 30, 70, 0.06);
+  --dnav-seg-well: rgba(20, 30, 70, 0.06);
   --dnav-hover: rgba(20, 30, 70, 0.045);
   --dnav-active: rgba(var(--g-brand-rgb, 58, 102, 238), 0.11);
   --dnav-card: rgba(255, 255, 255, 0.62);
@@ -89,7 +93,7 @@ html[data-theme="light"] .dnav-page {
   gap: 2px;
   padding: 3px;
   border-radius: 12px;
-  background: var(--dnav-chip);
+  background: var(--dnav-seg-well);
   box-shadow: inset 0 0 0 0.5px var(--dnav-hair2);
 }
 .dnav-seg-btn {
@@ -118,7 +122,7 @@ html[data-theme="light"] .dnav-page {
   height: 18px;
   padding: 0 5px;
   border-radius: 9px;
-  background: #f2545b;
+  background: var(--gd-badge-fill, #d7373f);
   color: #fff;
   font-size: var(--fs-11);
   font-weight: 700;
@@ -175,13 +179,16 @@ html[data-theme="light"] .dnav-page {
   transition: background-color 0.14s ease, filter 0.14s ease, transform 0.12s ease;
 }
 .dnav-btn.gho {
-  background: var(--dnav-chip);
+  /* Dark well like the segmented control: a white wash under white text read 4.28:1 on
+     bright scenes (iriscape). */
+  background: var(--dnav-seg-well);
   color: var(--dnav-t1) !important;
   box-shadow: inset 0 0 0 0.5px var(--dnav-hair);
 }
 .dnav-btn.pri {
-  background: linear-gradient(180deg, var(--g-cta-top, rgba(120, 150, 255, 0.97)), var(--g-cta-bot, rgba(80, 112, 240, 0.97)));
-  color: #fff !important;
+  /* The theme's text-safe brand fill (white >= 4.5:1, dark ink on a light accent). */
+  background: var(--g-brand-fill, #4B68D1);
+  color: var(--g-brand-fill-ink, #fff) !important;
   box-shadow: 0 6px 16px -6px rgba(var(--g-brand-rgb, 88, 122, 246), 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 .dnav-btn.sm {
@@ -351,7 +358,9 @@ html[data-theme="light"] .dnav-card {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.dnav-page .dnav-row.is-offline .dnav-av { opacity: 0.62; }
+/* Offline: the photo / letter disc loses its colour, never its contrast (0.62 opacity left
+   the initials at 1.8:1). */
+.dnav-page .dnav-row.is-offline .dnav-av { filter: grayscale(0.75); }
 .dnav-page .dnav-row.is-offline .dnav-row-name { color: var(--dnav-t2); }
 .dnav-row-act {
   flex: none;
@@ -436,8 +445,8 @@ html[data-theme="light"] .dnav-card {
   display: grid;
   place-items: center;
   border-radius: 14px;
-  background: linear-gradient(180deg, var(--g-cta-top, rgba(120, 150, 255, 0.95)), var(--g-cta-bot, rgba(80, 112, 240, 0.95)));
-  color: #fff;
+  background: var(--g-brand-fill, #4B68D1);
+  color: var(--g-brand-fill-ink, #fff);
 }
 .dnav-empty-tx { flex: 1; min-width: 0; }
 .dnav-empty-tx b,

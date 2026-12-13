@@ -20,6 +20,9 @@ html.glass-desktop {
   --g-t3: rgba(235,238,255,0.62);
   --g-t4: rgba(235,238,255,0.28);
   --g-on-brand: #fff;
+  /* Solid brand under text (buttons, badges, own bubble): white >= 4.5:1. Per theme in
+     the generated palette (scripts/generate-glass-themes.mjs brandFill). */
+  --g-brand-fill: #4B68D1; --g-brand-fill-ink: #FFFFFF;
   --g-tint-top: rgba(255,255,255,0.13);
   --g-tint-bot: rgba(255,255,255,0.06);
   --g-tint-base: rgba(22,24,36,0.22);
@@ -52,12 +55,13 @@ html.glass-desktop {
   /* Secondary / meta ink. The shared --g-t2 / --g-t3 (0.72 / 0.54 alpha) were
      tuned for the darker iPhone fills; on the desktop glass cards (composited
      #3E404E..#4E4D62, fields up to #5B5B6A) t3 measured 2.9-3.9:1. Mixing in
-     t1 keeps each theme's tint and lifts them to ~0.82 / ~0.72 alpha:
+     t1 keeps each theme's tint and lifts them to ~0.84 / ~0.82 alpha (Dec 2026, 50 / 58 %, was 40 / 42 %:
+     2.3-3.1:1 on the brighter shop scenes):
      t2 >= 4.5:1 on every surface incl. fields, t3 >= 4.5:1 on cards and
      panels. t1 > t2 > t3 > t4 hierarchy stays. The light theme keeps the
      shared values (already AA on the white frost), see the end of the file. */
-  --gd-t2: color-mix(in srgb, var(--g-t2), var(--g-t1) 40%);
-  --gd-t3: color-mix(in srgb, var(--g-t3), var(--g-t1) 42%);
+  --gd-t2: color-mix(in srgb, var(--g-t2), var(--g-t1) 50%);
+  --gd-t3: color-mix(in srgb, var(--g-t3), var(--g-t1) 58%);
   --gd-t4: var(--g-t4);
   --gd-font: -apple-system, "SF Pro Text", "SF Pro Display", Inter, "Segoe UI Variable", system-ui, sans-serif;
   --gd-tb: 40px;
@@ -133,6 +137,8 @@ html.glass-desktop:not([data-theme="light"]) {
   /* Brand-coloured icons on a brand-tinted chip (call / video buttons):
      brand-hi itself is 2.9:1 on its own 18% tint. */
   --gd-accent-ink: color-mix(in srgb, var(--g-brand-hi) 55%, #fff);
+  /* Count / mention / live badges with white text: 4.7:1 (#F2545B was 3.4:1). */
+  --gd-badge-fill: #D7373F;
 }
 
 html.glass-desktop[data-theme="light"] {
