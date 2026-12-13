@@ -906,8 +906,9 @@ export default function ShopPanel({ equipped, onEquippedChange, balance = 0, me 
     <motion.div className={`shop-panel${view === "store" ? " is-shop2" : ""}`} initial={false} animate={{ opacity: 1, y: 0 }}>
       {view === "store" ? (
         // Market 2.0 (owner pick 15 Nov 2026): personal storefront, sets, night market, gifts,
-        // inventory with "Eski koleksiyon". The classic catalog is its "Tüm ürünler" tab; buy,
-        // equip and the purchase modal below are unchanged.
+        // inventory with "Eski koleksiyon". Owner rule (13 Dec 2026): no "Tüm ürünler" tab, the
+        // whole catalog is never listed; the earn cards (lead) sit under the Vitrin. Buy, equip
+        // and the purchase modal below are unchanged.
         <ErrorBoundary scope="pane" resetKey="shop2">
           <Shop2Market
             me={me}
@@ -923,12 +924,6 @@ export default function ShopPanel({ equipped, onEquippedChange, balance = 0, me 
             only={marketOnly}
             onLeave={onMarketLeave}
             earnSlot={lead}
-            allProducts={(
-              <div className="shop-catalog">
-                {categoryTabs}
-                <ErrorBoundary scope="pane" resetKey={`${view}:${activeCategory || ""}`}>{catalog}</ErrorBoundary>
-              </div>
-            )}
           />
         </ErrorBoundary>
       ) : (

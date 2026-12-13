@@ -715,7 +715,7 @@ export const SHOP2_ES = {
   },
   "offline": {
     "title": "El nuevo escaparate se está preparando",
-    "body": "Ahora no está disponible. El catálogo completo sigue abierto.",
+    "body": "Ahora no está disponible. Vuelve a intentarlo en un momento.",
     "all": "Ver todos los artículos"
   },
   "preview": {

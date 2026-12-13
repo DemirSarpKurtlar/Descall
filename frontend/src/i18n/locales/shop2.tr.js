@@ -715,7 +715,7 @@ export const SHOP2_TR = {
   },
   "offline": {
     "title": "Yeni vitrin hazırlanıyor",
-    "body": "Şu an ulaşılamıyor. Tüm ürünler sayfası açık.",
+    "body": "Şu an ulaşılamıyor. Birazdan yeniden dene.",
     "all": "Tüm ürünleri gör"
   },
   "preview": {

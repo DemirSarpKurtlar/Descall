@@ -6576,6 +6576,10 @@ html.kb-open .s2-layer.is-sheet .s2-layer-panel {
   flex-direction: column;
   gap: 14px;
 }
+/* Earn cards (daily reward, invites) under the Vitrin: there is no "Tüm ürünler" tab. */
+.s2-earn-slot {
+  margin-top: 18px;
+}
 
 /* ---------- keyframes ---------- */
 

@@ -715,7 +715,7 @@ export const SHOP2_FR = {
   },
   "offline": {
     "title": "La nouvelle vitrine se prépare",
-    "body": "Elle n'est pas joignable pour le moment. Le catalogue complet reste ouvert.",
+    "body": "Elle n'est pas joignable pour le moment. Réessaie dans un instant.",
     "all": "Voir tous les articles"
   },
   "preview": {

@@ -715,7 +715,7 @@ export const SHOP2_PT_BR = {
   },
   "offline": {
     "title": "A nova vitrine está sendo preparada",
-    "body": "Ela não está disponível agora. O catálogo completo continua aberto.",
+    "body": "Ela não está disponível agora. Tente de novo em instantes.",
     "all": "Ver todos os itens"
   },
   "preview": {
