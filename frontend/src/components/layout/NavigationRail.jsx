@@ -168,6 +168,9 @@ function NavigationRail({
   badges = {},
   /** Liquid Glass shell (iPhone app): rail hidden; avatar lives in the list toolbar. */
   glass = false,
+  /** New desktop navigation (draft A, lib/deskNav.js): no rail, only the status picker the
+   *  bottom user panel opens (UVP_STATUS_EVENT). */
+  statusOnly = false,
 }) {
   const t = useT();
   const [statusOpen, setStatusOpen] = useState(false);
@@ -530,6 +533,10 @@ function NavigationRail({
     </AnimatePresence>
     </>
   );
+
+  if (statusOnly) {
+    return typeof document !== "undefined" ? createPortal(statusMenu, document.body) : null;
+  }
 
   return (
     <nav className="nav-rail" aria-label={t("Primary navigation")}>
