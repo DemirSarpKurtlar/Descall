@@ -425,6 +425,10 @@ async function runDevice(browser, base, dev) {
       const l1 = await waitMode(page, 'l-1', 'translated');
       check(l1.marker === 'DE' && /Almancadan çevrildi/.test(l1.foot), `DM bubble translated: "${l1.foot}"`);
       box = await bubbleBox(page, 'l-3');
+      // A real pointer reaches the message before it right-clicks: let the hover hand over from l-1
+      // first (single active hover, 350 ms grace), or that hand-over closes the new menu.
+      await page.mouse.move(box.x + 40, box.y, { steps: 4 });
+      await sleep(700);
       await page.mouse.click(box.x + 40, box.y, { button: 'right' });
       await waitFor(page, 'context menu 2', () => ({ ok: !!document.querySelector('[data-testid="menu-translate"]') }), null, 3000);
       await sleep(300);
