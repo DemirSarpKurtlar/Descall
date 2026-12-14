@@ -160,6 +160,13 @@ jobs:
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/typing-strip
         run: node e2e/typingStrip.e2e.cjs --dist=dist-e2e
+      - name: Streak and badge story share e2e (draft A video + image, toast once, MP4 / PNG / QR checks; desktop dark + light, iPhone, recorder + image fallbacks)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_PORT: "5361"
+          DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/story-share
+        run: node e2e/storyShare.e2e.cjs
       - name: Message translation in place e2e (toolbar, right-click, long press, settings; desktop dark + light, iPhone)
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
