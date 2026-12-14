@@ -114,5 +114,23 @@ export const DSTORE_PT_BR = {
     "unequipped": "{name} removido",
     "buyFailed": "Não foi possível concluir a compra",
     "equipFailed": "Não foi possível mudar seu visual"
+  },
+  "boards": {
+    "title": "Sets deste período",
+    "sub": "{sets, plural, one {# set} other {# sets}} · {pieces, plural, one {# peça} other {# peças}}, todas também vendidas avulsas",
+    "newSets": "Novos sets em {time}",
+    "pieces": "{n, plural, one {# peça} other {# peças}}",
+    "left": "Faltam {time}",
+    "setLabel": "Set {name}"
+  },
+  "nightStrip": {
+    "title": "O mercado noturno abre às {time}",
+    "titleDay": "O mercado noturno abre {day} às {time}",
+    "tonight": "Hoje à noite {from} - {to}",
+    "window": "{day} {from} - {to}",
+    "facts": "{cards, plural, one {# carta oculta} other {# cartas ocultas}}, {flips, plural, one {# virada} other {# viradas}}, descontos secretos de até {max}%.",
+    "factsNoMax": "{cards, plural, one {# carta oculta} other {# cartas ocultas}}, {flips, plural, one {# virada} other {# viradas}}.",
+    "only": "As cartas são só para você.",
+    "opensIn": "Abre em"
   }
 };

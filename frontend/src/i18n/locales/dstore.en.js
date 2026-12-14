@@ -114,5 +114,23 @@ export const DSTORE_EN = {
     "unequipped": "{name} removed",
     "buyFailed": "The purchase could not be completed",
     "equipFailed": "Could not change what you wear"
+  },
+  "boards": {
+    "title": "This period's sets",
+    "sub": "{sets, plural, one {# set} other {# sets}} · {pieces, plural, one {# piece} other {# pieces}}, each also sold on its own",
+    "newSets": "New sets in {time}",
+    "pieces": "{n, plural, one {# piece} other {# pieces}}",
+    "left": "{time} left",
+    "setLabel": "{name} set"
+  },
+  "nightStrip": {
+    "title": "Night market opens at {time}",
+    "titleDay": "Night market opens {day} at {time}",
+    "tonight": "Tonight {from} - {to}",
+    "window": "{day} {from} - {to}",
+    "facts": "{cards, plural, one {# hidden card} other {# hidden cards}}, {flips, plural, one {# flip} other {# flips}}, secret discounts up to {max}%.",
+    "factsNoMax": "{cards, plural, one {# hidden card} other {# hidden cards}}, {flips, plural, one {# flip} other {# flips}}.",
+    "only": "The cards are yours alone.",
+    "opensIn": "Opens in"
   }
 };

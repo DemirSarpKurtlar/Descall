@@ -731,6 +731,11 @@ export function normalizeNightMarket(raw) {
     opensAt: ms(pick(night, "startsAt") ?? pick(r, "opensAt", "opens_at", "startsAt")),
     closesAt: ms(pick(night, "endsAt") ?? pick(r, "closesAt", "closes_at", "endsAt")),
     nextOpensAt: ms(next?.startsAt ?? pick(r, "nextOpensAt", "next_opens_at")),
+    // The next night while closed (null on servers that do not send them).
+    nextClosesAt: ms(next?.endsAt ?? pick(r, "nextEndsAt", "next_ends_at")),
+    nextCards: next?.cards != null && Number.isFinite(Number(next.cards)) ? Number(next.cards) : null,
+    nextFlips: next?.flips != null && Number.isFinite(Number(next.flips)) ? Number(next.flips) : null,
+    nextDiscountMax: next?.discountMax != null && Number.isFinite(Number(next.discountMax)) ? Number(next.discountMax) : null,
     flipsLeft: num(flips.left ?? pick(r, "flipsLeft", "flips_left"), 0),
     flipsTotal: num(flips.total ?? pick(r, "flipsTotal", "flips_total"), 3),
     coOpenBonus: num(flips.coOpenBonus, 0),

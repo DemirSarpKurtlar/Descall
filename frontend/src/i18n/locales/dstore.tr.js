@@ -114,5 +114,23 @@ export const DSTORE_TR = {
     "unequipped": "{name} çıkarıldı",
     "buyFailed": "Satın alma tamamlanamadı",
     "equipFailed": "Görünümün değiştirilemedi"
+  },
+  "boards": {
+    "title": "Bu dönemin setleri",
+    "sub": "{sets} set · {pieces} parça, hepsi tek tek de satışta",
+    "newSets": "{time} sonra yeni setler",
+    "pieces": "{n} parça",
+    "left": "{time} kaldı",
+    "setLabel": "{name} seti"
+  },
+  "nightStrip": {
+    "title": "Gece pazarı {timeLoc} açılır",
+    "titleDay": "Gece pazarı {day} {timeLoc} açılır",
+    "tonight": "Bu gece {from} - {to}",
+    "window": "{day} {from} - {to}",
+    "facts": "{cards} kapalı kart, {flips} açma hakkı, {maxDat} varan gizli indirim.",
+    "factsNoMax": "{cards} kapalı kart, {flips} açma hakkı.",
+    "only": "Kartlar sadece sana özel.",
+    "opensIn": "Açılmasına"
   }
 };

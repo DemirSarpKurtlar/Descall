@@ -154,7 +154,9 @@ async function view(userId, { now = Date.now(), base = "" } = {}) {
   const limits = await config.getLimits();
   const { open, next } = await current(now);
   const st = await people.getState(userId);
-  if (!open) return { open: false, next: next ? { id: next.id, startsAt: next.startsAt, endsAt: next.endsAt } : null, notify: Boolean(st.notify_night) };
+  // Closed: the next night's size (cards, flips, best discount; the limits' defaults filled in by
+  // nights()) so the desktop store can say what tonight brings without a number of its own.
+  if (!open) return { open: false, next: next ? { id: next.id, startsAt: next.startsAt, endsAt: next.endsAt, cards: next.cards ?? null, flips: next.flips ?? null, discountMax: next.discountMax ?? null } : null, notify: Boolean(st.notify_night) };
   if (!(await eligible(userId, open))) return { open: true, eligible: false, night: { id: open.id, startsAt: open.startsAt, endsAt: open.endsAt }, next: null, notify: Boolean(st.notify_night) };
   const d = await deck(userId, open);
   const flipped = new Map(d.flips.map((f) => [Number(f.card_index), f]));
