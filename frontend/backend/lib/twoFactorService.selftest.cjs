@@ -124,7 +124,7 @@ function fakeDb(rows) {
   const auth = fs.readFileSync(path.join(__dirname, "../routes/auth.js"), "utf8");
   assert.equal((auth.match(/await secondFactorGate\(res, user\)/g) || []).length, 4, "password, temporary-password change, Google, Apple");
   assert.match(auth, /twoFactor\.verifySecondFactor\(user\.id, code, \{ row: totpRow \}\)/);
-  assert.match(fs.readFileSync(path.join(__dirname, "../routes/admin.js"), "utf8"), /router\.use\(requireAuth, requireAdmin, adminRateLimit, requireAdmin2fa\);[\s\S]*router\.get\("\/step-up\/methods", stepUpMethodsHandler\);\nrouter\.post\("\/step-up\/passkey\/options", stepUpPasskeyOptionsHandler\);\nrouter\.post\("\/step-up", stepUpHandler\);\nrouter\.use\(requireStepUp\);/);
+  assert.match(fs.readFileSync(path.join(__dirname, "../routes/admin.js"), "utf8"), /router\.use\(requireAuth, requireAdmin, adminRateLimit, requireAdmin2fa\);[\s\S]*router\.get\("\/step-up\/methods", stepUpMethodsHandler\);\nrouter\.post\("\/step-up\/passkey\/options", stepUpPasskeyOptionsHandler\);\nrouter\.post\("\/step-up", stepUpHandler\);\n(?:\/\/[^\n]*\n)?router\.post\("\/step-up\/renew", \(req, res\) => stepUpRenewHandler\(req, res\)\);\nrouter\.use\(requireStepUp\);/);
   for (const f of ["adminAntibot.js", "legacyFeedbackAdmin.js", "errors.js"]) {
     assert.match(fs.readFileSync(path.join(__dirname, "../routes", f), "utf8"), /requireAdmin2fa, requireStepUp/, f);
   }
