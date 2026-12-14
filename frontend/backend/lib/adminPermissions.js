@@ -271,6 +271,12 @@ async function requireAdminSection(req, res, next) {
   if (needed.length === 0) return next();
   try {
     const row = await loadRow(req.user.id);
+    // requireAdmin already let this account in: no row means the read failed (database
+    // breaker / overload), not "no sections". Say so instead of a false 403.
+    if (!row && !isOwner(req.user, row)) {
+      res.set("Retry-After", "5");
+      return res.status(503).json({ error: "Permissions are unavailable right now.", code: "PERMISSIONS_UNAVAILABLE" });
+    }
     req.adminSections = sectionsFor(req.user, row);
     const section = needed.find((s) => !req.adminSections.includes(s));
     if (!section) return next();

@@ -189,21 +189,75 @@ export function visibleTabs(sections) {
   return TABS.filter((x) => allow.has(sectionOfTab(x.id)));
 }
 
+// Last good answer for this tab: reopening the panel shows the full menu at once while the
+// request runs. The server still checks every section on every call; this only decides the menu.
+const PERM_CACHE_KEY = "descall:adminSections";
+const PERM_RETRY_MS = [2000, 4000, 8000, 15000, 30000];
+
+function readCachedPermissions() {
+  try {
+    const raw = JSON.parse(sessionStorage.getItem(PERM_CACHE_KEY) || "null");
+    if (raw && Array.isArray(raw.sections)) return { sections: raw.sections.map(String), owner: Boolean(raw.owner) };
+  } catch { /* ignore */ }
+  return null;
+}
+
+export function permissionRetryDelay(attempt) {
+  return PERM_RETRY_MS[Math.min(Math.max(0, attempt), PERM_RETRY_MS.length - 1)];
+}
+
+/**
+ * Owner report (Dec 2026): sometimes only Genel Bakış loaded. One failed /me/permissions
+ * (network blip, database breaker, rate limit) left the menu at ["overview"] for good: it was
+ * only asked again on an admin:permissions socket event. A failure now keeps the last good
+ * list (or Genel Bakış until there is one) and asks again with backoff, on focus and when the
+ * connection comes back, until it gets an answer.
+ */
 function useAdminPermissions(socket) {
-  const [perm, setPerm] = useState({ sections: null, owner: false });
+  const [perm, setPerm] = useState(() => readCachedPermissions() || { sections: null, owner: false });
+  const attempt = useRef(0);
+  const timer = useRef(null);
+  const alive = useRef(true);
+  const loadRef = useRef(null);
   const load = useCallback(() => {
+    if (timer.current) { clearTimeout(timer.current); timer.current = null; }
     adminFetch("/me/permissions")
-      .then((d) => setPerm({ sections: withOwnerTabs(Array.isArray(d?.sections) ? d.sections : ["overview"], Boolean(d?.owner)), owner: Boolean(d?.owner) }))
-      .catch(() => setPerm((p) => (p.sections ? p : { sections: ["overview"], owner: false })));
+      .then((d) => {
+        if (!alive.current) return;
+        if (!Array.isArray(d?.sections)) throw new Error("no sections");
+        attempt.current = 0;
+        const next = { sections: withOwnerTabs(d.sections, Boolean(d?.owner)), owner: Boolean(d?.owner) };
+        try { sessionStorage.setItem(PERM_CACHE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+        setPerm(next);
+      })
+      .catch(() => {
+        if (!alive.current) return;
+        setPerm((p) => (p.sections ? p : { sections: ["overview"], owner: false }));
+        const wait = permissionRetryDelay(attempt.current);
+        attempt.current += 1;
+        timer.current = setTimeout(() => loadRef.current?.(), wait);
+      });
   }, []);
+  loadRef.current = load;
   useEffect(() => {
+    alive.current = true;
     load();
+    const again = () => { if (attempt.current > 0) { attempt.current = 0; load(); } };
+    window.addEventListener("focus", again);
+    window.addEventListener("online", again);
+    return () => {
+      alive.current = false;
+      if (timer.current) clearTimeout(timer.current);
+      window.removeEventListener("focus", again);
+      window.removeEventListener("online", again);
+    };
   }, [load]);
   useEffect(() => {
     if (!socket) return undefined;
     const on = () => load();
     socket.on("admin:permissions", on);
-    return () => socket.off("admin:permissions", on);
+    socket.on("connect", on);
+    return () => { socket.off("admin:permissions", on); socket.off("connect", on); };
   }, [socket, load]);
   return [perm, load];
 }

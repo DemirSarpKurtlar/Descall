@@ -23,6 +23,13 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 router.get("/me/permissions", async (req, res) => {
   const row = await perms.loadRow(req.user.id).catch(() => null);
   res.set("Cache-Control", "no-store");
+  // requireAdmin already let this account in, so a missing row means the read failed (database
+  // breaker / overload). An empty list here left the panel with Genel Bakış only; a 503 makes
+  // it ask again instead. The owner needs no row.
+  if (!row && !perms.isOwner(req.user, row)) {
+    res.set("Retry-After", "5");
+    return res.status(503).json({ error: "Permissions are unavailable right now.", code: "PERMISSIONS_UNAVAILABLE" });
+  }
   return res.json({
     sections: perms.sectionsFor(req.user, row),
     owner: perms.isOwner(req.user, row),
