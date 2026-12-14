@@ -305,7 +305,7 @@ const panel = read("../AdminPanel.jsx");
 const nav = await import(pathToFileURL(join(here, "../adminNav.js")).href);
 assert.match(panel, /\{ id: "adminToken", label: "atok\.nav", icon: KeyRound \}/, "tab registered");
 assert.match(panel, /tab === "adminToken" && perm\.owner && \(/, "rendered for the owner only");
-assert.match(panel, /withOwnerTabs\(Array\.isArray\(d\?\.sections\) \? d\.sections : \["overview"\], Boolean\(d\?\.owner\)\)/, "owner-only tab added from /me/permissions");
+assert.match(panel, /withOwnerTabs\(d\.sections, Boolean\(d\?\.owner\)\)/, "owner-only tab added from /me/permissions");
 const sys = nav.ADMIN_NAV_GROUPS.find(([k]) => k === "system")[1];
 assert.equal(sys.indexOf("adminToken"), sys.indexOf("security") + 1, "under Güvenlik in the menu");
 assert.deepEqual(nav.withOwnerTabs(["overview", "audit"], true), ["overview", "audit", "adminToken", "nodes", "accounts"], "the owner-only pages (Admin Token, Sunucu Ağı, Hesap yönetimi)");

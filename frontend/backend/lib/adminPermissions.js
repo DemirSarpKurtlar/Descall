@@ -275,7 +275,7 @@ async function requireAdminSection(req, res, next) {
     // breaker / overload), not "no sections". Say so instead of a false 403.
     if (!row && !isOwner(req.user, row)) {
       res.set("Retry-After", "5");
-      return res.status(503).json({ error: "Permissions are unavailable right now.", code: "PERMISSIONS_UNAVAILABLE" });
+      return res.status(503).json(require("./apiError").apiError("Permissions are unavailable right now. Try again in a moment.", null, { code: "PERMISSIONS_UNAVAILABLE" }));
     }
     req.adminSections = sectionsFor(req.user, row);
     const section = needed.find((s) => !req.adminSections.includes(s));

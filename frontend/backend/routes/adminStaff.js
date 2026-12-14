@@ -28,7 +28,7 @@ router.get("/me/permissions", async (req, res) => {
   // it ask again instead. The owner needs no row.
   if (!row && !perms.isOwner(req.user, row)) {
     res.set("Retry-After", "5");
-    return res.status(503).json({ error: "Permissions are unavailable right now.", code: "PERMISSIONS_UNAVAILABLE" });
+    return res.status(503).json(require("../lib/apiError").apiError("Permissions are unavailable right now. Try again in a moment.", null, { code: "PERMISSIONS_UNAVAILABLE" }));
   }
   return res.json({
     sections: perms.sectionsFor(req.user, row),
