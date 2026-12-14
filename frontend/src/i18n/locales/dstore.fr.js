@@ -16,6 +16,7 @@ export const DSTORE_FR = {
   "refreshTitle": "La vitrine du jour change chaque jour à 00:00",
   "todayTitle": "Produits du jour",
   "todaySub": "4 catégories différentes, rien que pour toi",
+  "todaySubMine": "Rien que pour toi",
   "night": {
     "title": "Marché de nuit",
     "open": "Ouvert",
@@ -114,5 +115,23 @@ export const DSTORE_FR = {
     "unequipped": "{name} retiré",
     "buyFailed": "L'achat n'a pas pu aboutir",
     "equipFailed": "Impossible de changer ton look"
+  },
+  "boards": {
+    "title": "Les sets de cette période",
+    "sub": "{sets, plural, one {# set} other {# sets}} · {pieces, plural, one {# pièce} other {# pièces}}, toutes aussi vendues à l'unité",
+    "newSets": "Nouveaux sets dans {time}",
+    "pieces": "{n, plural, one {# pièce} other {# pièces}}",
+    "left": "Encore {time}",
+    "setLabel": "Set {name}"
+  },
+  "nightStrip": {
+    "title": "Le marché de nuit ouvre à {time}",
+    "titleDay": "Le marché de nuit ouvre {day} à {time}",
+    "tonight": "Ce soir {from} - {to}",
+    "window": "{day} {from} - {to}",
+    "facts": "{cards, plural, one {# carte cachée} other {# cartes cachées}}, {flips, plural, one {# retournement} other {# retournements}}, remises secrètes jusqu'à {max} %.",
+    "factsNoMax": "{cards, plural, one {# carte cachée} other {# cartes cachées}}, {flips, plural, one {# retournement} other {# retournements}}.",
+    "only": "Les cartes sont rien que pour toi.",
+    "opensIn": "Ouvre dans"
   }
 };

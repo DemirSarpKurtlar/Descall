@@ -269,8 +269,12 @@ async function main() {
       // The submit row can be reached with the keyboard up (scroll inside the sheet).
       await page.click('#asu-username');
       await page.evaluate((px) => window.__kb(px), KB);
-      await page.waitForTimeout(250);
+      // The sheet re-centres a field focused while the keys are up 320 ms later
+      // (modalViewport.js onFocusIn); scroll to the button only after that, or the
+      // re-centre lands after this scroll and the check races it (1 in 5 runs).
+      await page.waitForTimeout(500);
       await page.locator('.asu-sticky button[type=submit]').scrollIntoViewIfNeeded();
+      await page.waitForTimeout(100);
       check(inView(await rectOf(page, '.asu-sticky button[type=submit]')), 'iPhone sheet: "Open my account" can be scrolled above the keyboard');
       await shot(page, 'iphone-3-submit-reachable.jpg');
       await page.locator('.asu-sticky button[type=submit]').click();

@@ -26,6 +26,8 @@ import {
   timeLeft,
   wearing,
 } from "./deskStore.js";
+import { SET_PIECE_ORDER, buildSetBoards, nightClosedInfo, rotationEndsAt, setBoardsSummary, trPercentDative } from "./deskStore.js";
+import { normalizeNightMarket } from "./shop2Logic.js";
 import { deskNavHomeRow } from "./deskNav.js";
 import { appPathForView, isAuthenticatedAppPath, parseAppRoute } from "./appRoutes.js";
 
@@ -237,5 +239,52 @@ assert.match(css, /prefers-reduced-transparency/);
 assert.match(css, /html\.a11y-solid/);
 assert.match(read("styles/overlay.css"), /\.dst-scrim/, "scrim in the overlay.css lists");
 assert.equal((read("styles/frost.css").match(/\.dst-dlg/g) || []).length, 4, "dialog in all 4 frost.css lists");
+
+
+// ── home "Bu dönemin setleri" (desk-store-fill draft A): set panels + closed night strip ──
+{
+  const boards = buildSetBoards(hero, offer, setDetails);
+  assert.equal(boards.length, 1, "one panel per set of the period");
+  assert.equal(boards[0].key, "kar");
+  // Pieces = their offer entries in the Market 2.0 order (banner, badge, bubble, effect).
+  assert.deepEqual(boards[0].pieces.map((e) => e.id), ["p1", "p3", "p2", "b"], "SET_PIECE_ORDER");
+  assert.equal(boards[0].pieces[3].source, "storefront", "a piece that is also today's card keeps the cheaper storefront offer");
+  assert.equal(boards[0].pieces[3].price, 400);
+  assert.equal(boards[0].pieces[2].owned, true, "owned piece keeps its owned state");
+  assert.ok(boards[0].pieces.every((e) => offer.includes(e)), "only offer entries");
+  assert.equal(boards[0].pay, 1420, "panel keeps the slide prices");
+  assert.deepEqual(setBoardsSummary(boards), { sets: 1, pieces: 4 });
+  assert.deepEqual(setBoardsSummary(null), { sets: 0, pieces: 0 });
+  assert.deepEqual(buildSetBoards(hero, offer, {}), [], "no detail = no panel");
+  const hidden = buildSetBoards(hero, buildOffer({ sets, setDetails: { kar: { ...setDetails.kar, pieces: [{ item: item("tt", "profile_title", 100, { set_key: "kar" }) }] } } }), { kar: { ...setDetails.kar, pieces: [{ item: item("tt", "profile_title", 100, { set_key: "kar" }) }] } });
+  assert.deepEqual(hidden, [], "hidden categories never become a panel");
+  assert.equal(SET_PIECE_ORDER.length, 9);
+  assert.equal(rotationEndsAt(rotation, hero), rotation.endsAt);
+  assert.equal(rotationEndsAt(null, [{ endsAt: 9 }, { endsAt: 5 }]), 5, "earliest set end without a rotation");
+  assert.equal(rotationEndsAt(null, []), null);
+
+  // Night strip: the next night as the server sends it (cards / flips / best discount).
+  const today22 = new Date(2026, 11, 14, 22, 0).getTime();
+  const at1733 = new Date(2026, 11, 14, 17, 33).getTime();
+  const closed = normalizeNightMarket({ open: false, next: { id: "n", startsAt: new Date(today22).toISOString(), endsAt: new Date(today22 + 4 * 3600_000).toISOString(), cards: 6, flips: 3, discountMax: 60 } });
+  assert.deepEqual(nightClosedInfo(closed, at1733), { opensAt: today22, closesAt: today22 + 4 * 3600_000, cards: 6, flips: 3, discountMax: 60, tonight: true });
+  assert.equal(nightClosedInfo(closed, new Date(2026, 11, 13, 23, 0).getTime()).tonight, false, "a night on another day is not tonight");
+  assert.equal(nightClosedInfo(closed, today22 + 60_000), null, "start already past");
+  assert.equal(nightClosedInfo({ ...closed, open: true }, at1733), null, "open night = no strip");
+  assert.equal(nightClosedInfo(normalizeNightMarket({ open: false, next: null }), at1733), null, "no night planned");
+  const older = nightClosedInfo(normalizeNightMarket({ open: false, next: { startsAt: new Date(today22).toISOString() } }), at1733);
+  assert.deepEqual([older.cards, older.flips, older.discountMax, older.closesAt], [null, null, null, null], "older server: no numbers invented");
+  assert.equal(nightClosedInfo(null), null);
+  assert.deepEqual([60, 50, 40, 70, 20, 30, 90, 35, 100, 26].map(trPercentDative), ["%60'a", "%50'ye", "%40'a", "%70'e", "%20'ye", "%30'a", "%90'a", "%35'e", "%100'e", "%26'ya"]);
+
+  // Wiring: the home page renders the panels and the strip from these rules.
+  const page = read("components/store/DeskStorePage.jsx");
+  assert.match(page, /buildSetBoards\(/);
+  assert.match(page, /nightClosedInfo\(/);
+  const boardsJsx = read("components/store/DeskStoreBoards.jsx");
+  assert.match(boardsJsx, /data-store-board=/);
+  assert.match(boardsJsx, /data-store-night-closed/);
+  assert.doesNotMatch(boardsJsx, /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u, "no emoji");
+}
 
 console.log("deskStore selftest ok");

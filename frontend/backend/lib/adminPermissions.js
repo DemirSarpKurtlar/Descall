@@ -91,7 +91,7 @@ const LEGACY_REMOVED_PATH = /^\/(?:messages|export\/messages|friends\/graph|perm
  */
 const RULES = [
   [LEGACY_REMOVED_PATH, null],
-  [/^\/step-up(\/methods|\/passkey\/options)?$/, null],
+  [/^\/step-up(\/methods|\/renew|\/passkey\/options)?$/, null],
   // Admin Token tab and the OpenAPI document: owner only, checked by routes/adminTokens.js.
   [/^\/(tokens|openapi\.json)(\/|$)/, null],
   // Sunucu Ağı (hybrid server): owner only, checked by routes/adminNodes.js.
@@ -271,6 +271,12 @@ async function requireAdminSection(req, res, next) {
   if (needed.length === 0) return next();
   try {
     const row = await loadRow(req.user.id);
+    // requireAdmin already let this account in: no row means the read failed (database
+    // breaker / overload), not "no sections". Say so instead of a false 403.
+    if (!row && !isOwner(req.user, row)) {
+      res.set("Retry-After", "5");
+      return res.status(503).json(require("./apiError").apiError("Permissions are unavailable right now. Try again in a moment.", null, { code: "PERMISSIONS_UNAVAILABLE" }));
+    }
     req.adminSections = sectionsFor(req.user, row);
     const section = needed.find((s) => !req.adminSections.includes(s));
     if (!section) return next();

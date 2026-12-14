@@ -79,7 +79,7 @@ export function tierPalette(id) {
   return a.tint ? { ...TIERS[a.tier], ...a.tint } : TIERS[a.tier];
 }
 
-function framePath(tier) {
+export function framePath(tier) {
   switch (tier) {
     case "nadir": return "M20 4h24c9 0 16 7 16 16v24c0 9-7 16-16 16H20C11 60 4 53 4 44V20C4 11 11 4 20 4z";
     case "epik": return "M32 3.5c1.3 0 2.5.3 3.6 1l19 11c2.2 1.3 3.6 3.7 3.6 6.2v20.6c0 2.6-1.4 4.9-3.6 6.2l-19 11c-2.2 1.3-5 1.3-7.2 0l-19-11c-2.2-1.3-3.6-3.6-3.6-6.2V21.7c0-2.5 1.4-4.9 3.6-6.2l19-11c1.1-.7 2.3-1 3.6-1z";

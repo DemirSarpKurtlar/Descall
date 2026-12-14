@@ -16,6 +16,7 @@ export const DSTORE_ES = {
   "refreshTitle": "El escaparate de hoy cambia cada día a las 00:00",
   "todayTitle": "Productos del día",
   "todaySub": "4 categorías distintas, solo para ti",
+  "todaySubMine": "Solo para ti",
   "night": {
     "title": "Mercado nocturno",
     "open": "Abierto",
@@ -114,5 +115,23 @@ export const DSTORE_ES = {
     "unequipped": "{name} quitado",
     "buyFailed": "No se pudo completar la compra",
     "equipFailed": "No se pudo cambiar tu look"
+  },
+  "boards": {
+    "title": "Sets de este periodo",
+    "sub": "{sets, plural, one {# set} other {# sets}} · {pieces, plural, one {# pieza} other {# piezas}}, todas también se venden por separado",
+    "newSets": "Sets nuevos en {time}",
+    "pieces": "{n, plural, one {# pieza} other {# piezas}}",
+    "left": "Quedan {time}",
+    "setLabel": "Set {name}"
+  },
+  "nightStrip": {
+    "title": "El mercado nocturno abre a las {time}",
+    "titleDay": "El mercado nocturno abre el {day} a las {time}",
+    "tonight": "Esta noche {from} - {to}",
+    "window": "{day} {from} - {to}",
+    "facts": "{cards, plural, one {# carta oculta} other {# cartas ocultas}}, {flips, plural, one {# volteo} other {# volteos}}, descuentos secretos de hasta el {max} %.",
+    "factsNoMax": "{cards, plural, one {# carta oculta} other {# cartas ocultas}}, {flips, plural, one {# volteo} other {# volteos}}.",
+    "only": "Las cartas son solo para ti.",
+    "opensIn": "Abre en"
   }
 };

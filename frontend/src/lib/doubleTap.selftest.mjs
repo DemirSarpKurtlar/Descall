@@ -1,6 +1,6 @@
 // Selftest: double-tap detector thresholds + text hit testing.
 import assert from "node:assert/strict";
-import { createDoubleTapDetector, DOUBLE_TAP_MS, TAP_SLOP_PX, isIgnoredTapTarget, pointIsOverText, hasTextSelection } from "./doubleTap.js";
+import { createDoubleTapDetector, DOUBLE_TAP_MS, TAP_SLOP_PX, isIgnoredTapTarget, pointIsOverText, hasTextSelection, TOUCH_DBLCLICK_GUARD_MS } from "./doubleTap.js";
 
 const tap = (d, x, y, t, dur = 60) => { d.down(x, y, t); return d.up(x, y, t + dur); };
 
@@ -78,6 +78,24 @@ const tap = (d, x, y, t, dur = 60) => { d.down(x, y, t); return d.up(x, y, t + d
   assert.equal(hasTextSelection({ getSelection: () => ({ rangeCount: 1, isCollapsed: true, toString: () => "" }) }), false);
   assert.equal(hasTextSelection({ getSelection: () => { throw new Error("x"); } }), false);
   assert.equal(hasTextSelection(null), false);
+}
+
+// The browser synthesises a dblclick from a touch double tap (Chromium, WebView2, iPad WebKit).
+// The bubble's dblclick handler must ignore it, or a slow device toggles the heart twice
+// (iPad: the second double tap "did not remove" the heart, Dec 2026).
+{
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../components/chat/MessageList.jsx", import.meta.url), "utf8");
+  const start = src.indexOf("const onBubbleDoubleClick");
+  const body = src.slice(start, src.indexOf("}, [heartToggle", start));
+  assert.ok(start > 0 && /sourceCapabilities\?\.firesTouchEvents/.test(body), "dblclick ignores touch-sourced events");
+  assert.ok(/lastTouchDownAt\.current\s*<\s*TOUCH_DBLCLICK_GUARD_MS/.test(body), "dblclick ignores a press that followed a touch");
+  assert.ok(TOUCH_DBLCLICK_GUARD_MS >= 1000, "guard covers a slow device");
+  // Time alone is not enough: under load the synthesised dblclick came 2.5 s after the tap.
+  // A dblclick whose last press on the bubble was a touch / pen is never a mouse double click.
+  assert.ok(/lastPressType\.current\s*&&\s*lastPressType\.current\s*!==\s*"mouse"/.test(body), "dblclick ignores any press that was not a mouse, however late");
+  const down = src.slice(src.indexOf("const onBubblePointerDownTap"), src.indexOf("const onBubblePointerMoveTap"));
+  assert.ok(down.indexOf("lastPressType.current = e.pointerType") >= 0 && down.indexOf("lastPressType.current = e.pointerType") < down.indexOf('if (e.pointerType === "mouse") return'), "every press, mouse too, records its pointer type");
 }
 
 console.log("doubleTap selftest: ok");

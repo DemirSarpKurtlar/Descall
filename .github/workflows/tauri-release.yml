@@ -486,6 +486,8 @@ jobs:
         working-directory: frontend
         env:
           ELECTRON_BUILD: "1"
+          # The Vite build sits near the default ~2 GB heap; the macOS runner ran out of it (PR 544).
+          NODE_OPTIONS: --max-old-space-size=4096
         run: |
           set -euo pipefail
           if git ls-files --eol index.html | grep -q 'w/crlf'; then echo "::error::frontend/index.html was checked out with CRLF"; exit 1; fi

@@ -145,6 +145,8 @@ export default function Shop2Market({
   balance = 0,
   onBalanceChange,
   inventory = [],
+  // false while ShopPanel has not heard back about the inventory yet (Envanter shows a skeleton).
+  inventoryReady = true,
   ownedItemIds,
   equippedIdFor,
   onEquip,
@@ -514,8 +516,9 @@ export default function Shop2Market({
   ) : null;
 
   let body;
+  const invPending = !inventoryReady && !inventory.length;
   if (only) {
-    if (only === "night" && data.state === "loading") body = <div className="s2-skeleton" aria-busy="true"><i /><i /><i /><i /></div>;
+    if ((only === "night" && data.state === "loading") || (only === "inventory" && invPending)) body = <div className="s2-skeleton" aria-busy="true" data-inventory-loading=""><i /><i /><i /><i /></div>;
     else body = only === "night" ? <Shop2Night /> : <Shop2Inventory />;
   } else if (data.state === "loading" && tab !== "inventory") {
     body = <div className="s2-skeleton" aria-busy="true"><i /><i /><i /><i /></div>;
@@ -531,7 +534,7 @@ export default function Shop2Market({
   else if (tab === "night") body = phone ? null : <Shop2Night />;
   else if (tab === "gifts") body = phone ? null : <Shop2Gifts />;
   else if (tab === "wishlist") body = <Shop2Wishlist />;
-  else if (tab === "inventory") body = <Shop2Inventory />;
+  else if (tab === "inventory") body = invPending ? <div className="s2-skeleton" aria-busy="true" data-inventory-loading=""><i /><i /><i /><i /></div> : <Shop2Inventory />;
 
   return (
     <Shop2Ctx.Provider value={value}>

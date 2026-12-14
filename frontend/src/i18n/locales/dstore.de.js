@@ -16,6 +16,7 @@ export const DSTORE_DE = {
   "refreshTitle": "Das heutige Schaufenster wechselt jeden Tag um 00:00",
   "todayTitle": "Heute für dich",
   "todaySub": "4 verschiedene Kategorien, nur für dich",
+  "todaySubMine": "Nur für dich",
   "night": {
     "title": "Nachtmarkt",
     "open": "Offen",
@@ -114,5 +115,23 @@ export const DSTORE_DE = {
     "unequipped": "{name} abgelegt",
     "buyFailed": "Der Kauf konnte nicht abgeschlossen werden",
     "equipFailed": "Dein Look konnte nicht geändert werden"
+  },
+  "boards": {
+    "title": "Sets dieser Phase",
+    "sub": "{sets, plural, one {# Set} other {# Sets}} · {pieces, plural, one {# Teil} other {# Teile}}, alle auch einzeln erhältlich",
+    "newSets": "Neue Sets in {time}",
+    "pieces": "{n, plural, one {# Teil} other {# Teile}}",
+    "left": "noch {time}",
+    "setLabel": "Set {name}"
+  },
+  "nightStrip": {
+    "title": "Nachtmarkt öffnet um {time}",
+    "titleDay": "Nachtmarkt öffnet {day} um {time}",
+    "tonight": "Heute Nacht {from} - {to}",
+    "window": "{day} {from} - {to}",
+    "facts": "{cards, plural, one {# verdeckte Karte} other {# verdeckte Karten}}, {flips, plural, one {# Aufdeckung} other {# Aufdeckungen}}, geheime Rabatte bis {max} %.",
+    "factsNoMax": "{cards, plural, one {# verdeckte Karte} other {# verdeckte Karten}}, {flips, plural, one {# Aufdeckung} other {# Aufdeckungen}}.",
+    "only": "Die Karten gibt es nur für dich.",
+    "opensIn": "Öffnet in"
   }
 };

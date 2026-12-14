@@ -186,6 +186,19 @@ async function main() {
           // Status menu opens.
           await page.locator('[data-testid="s4a-status-change"]').click();
           if (!(await page.locator('[data-testid="s4a-status-menu"]').waitFor({ timeout: 3000 }).then(() => true).catch(() => false))) fails.push(`${tag}: status menu did not open`);
+          // Owner report: the menu opened behind the Settings window (only the row below the
+          // window showed). Every row must be the top-most element at its own centre.
+          await page.waitForTimeout(250);
+          const hidden = await page.evaluate(() => {
+            const menu = document.querySelector('[data-testid="s4a-status-menu"]');
+            if (!menu) return ['no menu'];
+            return [...menu.querySelectorAll('[role="menuitem"]')].filter((el) => {
+              const r = el.getBoundingClientRect();
+              const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+              return !(hit && menu.contains(hit));
+            }).map((el) => el.textContent.trim());
+          });
+          if (hidden.length) fails.push(`${tag}: status menu rows covered by another layer: ${hidden.join(', ')}`);
           await page.keyboard.press('Escape');
           await page.waitForTimeout(300);
         }

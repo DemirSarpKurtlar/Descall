@@ -182,8 +182,14 @@ async function main() {
           if (theme === 'dark') await shot(page, `${tag}-settings-${id}`, `desktop-dark-settings-${id}`);
         }
         await page.keyboard.press('Escape');
-        await page.waitForTimeout(400);
-        check(!(await desk.isVisible().catch(() => false)), `${tag} 3: Esc did not close the settings desk`);
+        // The desk fades out (0.2 s exit) and is removed after it; a loaded runner can take
+        // longer than one fixed 400 ms wait, so poll until it is gone (3 s at most).
+        let deskGone = false;
+        for (let i = 0; i < 30 && !deskGone; i += 1) {
+          await page.waitForTimeout(100);
+          deskGone = !(await desk.isVisible().catch(() => false));
+        }
+        check(deskGone, `${tag} 3: Esc did not close the settings desk`);
 
         // 4. right-click the server in the server list: same rows, same order
         if (theme === 'dark') {

@@ -56,7 +56,7 @@ export function AdminStepUpHost() {
 
   const finish = useCallback(
     (res) => {
-      setStepUpToken(res.token, res.expiresInSec || 900);
+      setStepUpToken(res.token, res.expiresInSec || 900, Date.now(), { renewable: res.renewable === true });
       run.current += 1;
       setOpen(false);
       settle(true, res.token);

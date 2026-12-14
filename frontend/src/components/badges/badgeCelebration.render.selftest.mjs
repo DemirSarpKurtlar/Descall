@@ -24,12 +24,21 @@ import BadgeCelebration from ${JSON.stringify(join(here, "BadgeCelebration.jsx")
 import BadgeShareMessage from ${JSON.stringify(join(here, "BadgeShareMessage.jsx"))};
 import BadgeSettingsTab from ${JSON.stringify(join(here, "BadgeSettingsTab.jsx"))};
 import { BADGE_ART } from ${JSON.stringify(join(here, "specialBadgeArt.jsx"))};
+import { useBadgeCopy } from ${JSON.stringify(join(here, "SpecialBadge.jsx"))};
+import StoryShareWindow from ${JSON.stringify(join(src, "components/story/StoryShareWindow.jsx"))};
+import { buildBadgeStory } from ${JSON.stringify(join(src, "components/story/storyScenes.js"))};
+function BadgeStory({ item, me, phone }) {
+  const copy = useBadgeCopy();
+  const s = buildBadgeStory({ t: copy.t, locale: copy.locale, me, item, copy, holders: 7, tier: "nadir" });
+  return h(StoryShareWindow, { scene: s.scene, meta: s.meta, phone, onShareChat: () => {} });
+}
 export { store, BADGE_ART, loadI18nCatalogs };
 const wrap = (el, lang) => h(LocaleProvider, { meLanguage: lang || "tr" }, el);
 export const render = {
   popup: (props, lang) => renderToString(wrap(h(BadgeCelebration, props), lang)),
   chat: (props, lang) => renderToString(wrap(h(BadgeShareMessage, props), lang)),
   settings: (props, lang) => renderToString(wrap(h(BadgeSettingsTab, props), lang)),
+  story: (props, lang) => renderToString(wrap(h(BadgeStory, props), lang)),
 };
 `;
 const file = join(out, "bundle.mjs");
@@ -164,13 +173,22 @@ const phoneSingle = render.popup({ ...base, items: [ekim], phone: true });
 has(phoneSingle, /class="bcel-pact"/);
 has(phoneSingle, /Hemen tak/);
 
-// ---- share card ------------------------------------------------------------------------------------
+// ---- share: Paylaş opens the story window (components/story, draft A "Gece camı") --------------------
 const share = render.popup({ ...base, items: [ekim], initialView: "share" });
-has(share, /class="bcel-share"/, "share panel (frost.css surface)");
-has(share, /class="bcel-story"/);
-has(share, /descall\.com\/r\/deniz/, "public profile link");
-has(share, /Sohbete gönder/);
-hasNot(share, /@|e-?posta|email/i, "no personal details beyond the profile link");
+hasNot(share, /class="bcel /, "the popup steps aside for the story window");
+const story = render.story({ item: ekim, me: base.me });
+has(story, /class="sts-win"/, "story window (frost.css surface)");
+has(story, /Rozetini paylaş/);
+has(story, /descall\.com\/r\/deniz/, "public profile link");
+has(story, /Instagram Hikâyesi/);
+has(story, /TikTok/);
+has(story, /Kaydet/);
+has(story, /Sohbete gönder/, "chat card stays");
+has(story, /Kartta yalnızca adın, fotoğrafın ve davet bağlantın var/);
+hasNot(story, /@|e-?posta|email/i, "no personal details beyond the profile link");
+const storyPhone = render.story({ item: ekim, me: base.me, phone: true });
+has(storyPhone, /class="sts-win is-phone"/, "bottom sheet on phones");
+has(storyPhone, /Rozeti paylaş/);
 
 // ---- still mode (reduced motion / effects off) -------------------------------------------------------
 const still = render.popup({ ...base, items: [ekim], reducedMotion: true });
