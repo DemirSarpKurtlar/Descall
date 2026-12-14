@@ -426,8 +426,13 @@ async function main() {
     else if (m) root.classList.add(`app-${m}`);
   }, mode).then(async () => {
     if (mode !== 'backgrounded') return;
-    await sleep(60);
-    if (!(await page.evaluate(() => document.documentElement.classList.contains('app-backgrounded')))) problems.push('shell app:visibility {backgrounded:true} did not set html.app-backgrounded');
+    // The shell event is delivered asynchronously; on a loaded runner 60 ms was not always enough.
+    let set = false;
+    for (let i = 0; i < 25 && !set; i += 1) {
+      await sleep(80);
+      set = await page.evaluate(() => document.documentElement.classList.contains('app-backgrounded'));
+    }
+    if (!set) problems.push('shell app:visibility {backgrounded:true} did not set html.app-backgrounded');
   });
   // Script click: no pointerdown / keydown, so a stale pause class stays on (tray, hotkey or
   // socket triggered open). Real click: Playwright mouse (pointer events, drag script).
