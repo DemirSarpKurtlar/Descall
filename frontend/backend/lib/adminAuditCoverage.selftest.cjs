@@ -23,6 +23,7 @@ const GONE = "410 stub of a removed tool: answers LEGACY_*_GONE and changes noth
 const ALLOW = {
   // admin.js
   "admin.js POST /step-up/passkey/options": { reason: "issues a WebAuthn challenge for the step-up itself; no platform change" },
+  "admin.js POST /step-up/renew": { reason: "renews the desktop admin window's own step-up token; no platform change" },
   "admin.js POST /step-up": { reason: "issues the step-up token itself (the code check); no platform change" },
   "adminHelpCenter.js POST /help-center/preview": { reason: "renders markdown to HTML for the editor preview; stores nothing" },
   "adminCasino.js POST /credits/players/:id/reset": { via: "adjustCredits", auditedIn: "routes/adminCasino.js" },

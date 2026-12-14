@@ -48,7 +48,7 @@ const {
 
 const adminAuditStore = require("../lib/adminAuditStore");
 const { adminRateLimit } = require("../middleware/adminRateLimit");
-const { requireAdmin2fa, requireStepUp, stepUpHandler, stepUpPasskeyOptionsHandler, stepUpMethodsHandler } = require("../middleware/adminSecondFactor");
+const { requireAdmin2fa, requireStepUp, stepUpHandler, stepUpRenewHandler, stepUpPasskeyOptionsHandler, stepUpMethodsHandler } = require("../middleware/adminSecondFactor");
 const adminPermissions = require("../lib/adminPermissions");
 const { apiError, apiText } = require("../lib/apiError");
 const router = express.Router();
@@ -64,6 +64,8 @@ router.use(require("../lib/auditRuntime").contextMiddleware);
 router.get("/step-up/methods", stepUpMethodsHandler);
 router.post("/step-up/passkey/options", stepUpPasskeyOptionsHandler);
 router.post("/step-up", stepUpHandler);
+// Desktop admin window: keeps its step-up token alive until the window closes (max 12 h per code).
+router.post("/step-up/renew", (req, res) => stepUpRenewHandler(req, res));
 router.use(requireStepUp);
 // Yetkili yöneticiler (3.3.0): each admin only opens the sections the owner granted.
 router.use(adminPermissions.requireAdminSection);

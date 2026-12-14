@@ -581,6 +581,17 @@ async function main() {
       await sleep(500);
       const ink = await evalIn(page, () => getComputedStyle(document.querySelector('.dst-pv-stage .s2-msg') || document.body).color);
       record('light:chat-preview-readable', chatDlg && /255, 255, 255/.test(String(ink)), String(ink));
+      // Owner report 14 Dec: in the dialog's small thumb the chat bubble ran past the right edge.
+      const thumbFit = await evalIn(page, () => {
+        const th = document.querySelector('[data-store-dialog] .dst-it .dst-thumb');
+        const b = th?.querySelector('.message-bubble');
+        if (!th || !b) return { ok: false, why: 'no thumb / bubble' };
+        const t = th.getBoundingClientRect();
+        const r = b.getBoundingClientRect();
+        const ok = r.left >= t.left - 0.5 && r.right <= t.right + 0.5 && r.top >= t.top - 0.5 && r.bottom <= t.bottom + 0.5;
+        return { ok, thumb: [t.left, t.top, t.right, t.bottom].map(Math.round), bubble: [r.left, r.top, r.right, r.bottom].map(Math.round) };
+      });
+      record('light:dialog-thumb-bubble-whole', thumbFit.ok === true, JSON.stringify(thumbFit));
       await shot(page, 'built-a-buy-chat-light');
       await page.keyboard.press('Escape');
       await ctx.close();
