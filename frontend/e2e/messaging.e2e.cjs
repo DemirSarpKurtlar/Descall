@@ -400,9 +400,19 @@ async function runDevice(browser, base, dev, opts = {}) {
     box = await bubbleBox(page, peerId);
     if (d.touch) await touchDoubleTap(cdp, box.r - 5, box.t + box.h / 2);
     else await page.mouse.dblclick(box.r - 5, box.t + box.h / 2);
-    await sleep(500);
-    r = await reactionsOf(page, peerId);
-    check(r && !r.some((x) => x.startsWith('❤️')), `second double ${d.touch ? 'tap' : 'click'} removes my ❤️ (${JSON.stringify(r)})`);
+    // A loaded runner can take a few hundred ms to paint the removal: poll, then stay a
+    // while longer, because the browser's synthesised dblclick from those taps can arrive
+    // seconds later and must not put the heart back (iPad, Dec 2026).
+    for (let i = 0; i < 30; i += 1) {
+      await sleep(100);
+      r = await reactionsOf(page, peerId);
+      if (r && !r.some((x) => x.startsWith('❤️'))) break;
+    }
+    if (r && !r.some((x) => x.startsWith('❤️'))) {
+      await sleep(d.touch ? 3000 : 600);
+      r = await reactionsOf(page, peerId);
+    }
+    check(r && !r.some((x) => x.startsWith('❤️')), `second double ${d.touch ? 'tap' : 'click'} removes my ❤️ and it stays off (${JSON.stringify(r)})`);
     check(state.events.slice(before).some((e) => e.kind === 'remove' && e.emoji === '❤️'), 'server got reaction:remove ❤️');
 
     if (!d.touch && box.text) {
