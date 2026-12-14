@@ -28,6 +28,7 @@ import { ONB_FR } from "./onb.fr.js";
 import { FW_FR } from "./fw.fr.js";
 import { ISV_FR } from "./isv.fr.js";
 import { BCEL_FR } from "./bcel.fr.js";
+import { STS_FR } from "./sts.fr.js";
 import { SXP_FR } from "./sxp.fr.js";
 import { ADMN_FR } from "./admn.fr.js";
 import { TYA_FR } from "./tya.fr.js";
@@ -128,6 +129,7 @@ export const nested = {
   "fw": FW_FR,
   "isv": ISV_FR,
   "bcel": BCEL_FR,
+  "sts": STS_FR,
   "sxp": SXP_FR,
   "admn": ADMN_FR,
   "tya": TYA_FR,

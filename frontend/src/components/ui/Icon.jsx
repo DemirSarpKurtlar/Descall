@@ -172,6 +172,7 @@ import {
   Moon as PMoon,
   Mountains as PMountains,
   MusicNote as PMusicNote,
+  MusicNotes as PMusicNotes,
   Package as PPackage,
   Palette as PPalette,
   PaperPlaneRight as PPaperPlaneRight,
@@ -573,6 +574,7 @@ export const MonitorOff = make(PMonitor, "MonitorOff");
 export const Mountain = make(PMountains, "Mountain");
 export const MousePointer = make(PCursor, "MousePointer");
 export const Music = make(PMusicNote, "Music");
+export const MusicNotes = make(PMusicNotes, "MusicNotes");
 export const Orbit = make(PPlanet, "Orbit");
 export const Package = make(PPackage, "Package");
 export const PawPrint = make(PPawPrint, "PawPrint");

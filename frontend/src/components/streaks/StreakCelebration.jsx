@@ -1,7 +1,7 @@
 import { useLocale } from "../../context/LocaleContext";
 import { formatNumber } from "../../i18n/format";
 import { MILESTONES, TIERS, BADGE_MILESTONES } from "../../lib/dmStreakModel";
-import { Star } from "../ui/Icon.jsx";
+import { Share, Star } from "../ui/Icon.jsx";
 import { StreakFlame, StreakMedal } from "./StreakIcons.jsx";
 import { nameVars } from "./streakUi";
 import "../../styles/dm-streak-surfaces.css";
@@ -13,7 +13,7 @@ const CONFETTI = ["#ffd37a", "#7d97ff", "#ff7ab8", "#78ffcb", "#ff9a3c", "#fffff
  * the giant day number, "+150 DesCoin" for both of you and the 100 / 500 / 1000 badge.
  * Content only (StreakSheet is the shell: centred on desktop, a bottom sheet on phones).
  */
-export default function StreakCelebration({ item, peerName = "", onEquipBadge, onClose }) {
+export default function StreakCelebration({ item, peerName = "", onEquipBadge, onClose, onShareStory = null }) {
   const { t, locale } = useLocale();
   if (!item) return null;
   const m = Number(item.milestone) || 0;
@@ -78,7 +78,13 @@ export default function StreakCelebration({ item, peerName = "", onEquipBadge, o
             {t("dms.cel.equip")}
           </button>
         ) : null}
-        <button type="button" className={`dms-btn ${badge && onEquipBadge ? "is-ghost" : "is-brand"}`} onClick={onClose}>
+        {onShareStory ? (
+          <button type="button" className={`dms-btn ${badge && onEquipBadge ? "is-ghost" : "is-brand"}`} onClick={onShareStory} data-testid="streak-share-story">
+            <Share size={15} />
+            {t("sts.shareStory")}
+          </button>
+        ) : null}
+        <button type="button" className={`dms-btn ${(badge && onEquipBadge) || onShareStory ? "is-ghost" : "is-brand"}`} onClick={onClose}>
           {t("dms.cel.back")}
         </button>
       </div>

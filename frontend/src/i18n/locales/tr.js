@@ -24,6 +24,7 @@ import { ONB_TR } from "./onb.tr.js";
 import { FW_TR } from "./fw.tr.js";
 import { ISV_TR } from "./isv.tr.js";
 import { BCEL_TR } from "./bcel.tr.js";
+import { STS_TR } from "./sts.tr.js";
 import { SXP_TR } from "./sxp.tr.js";
 import { ADMN_TR } from "./admn.tr.js";
 import { TYA_TR } from "./tya.tr.js";
@@ -155,6 +156,7 @@ export const nested = {
   fw: FW_TR,
   isv: ISV_TR,
   bcel: BCEL_TR,
+  sts: STS_TR,
   sxp: SXP_TR,
   admn: ADMN_TR,
   tya: TYA_TR,

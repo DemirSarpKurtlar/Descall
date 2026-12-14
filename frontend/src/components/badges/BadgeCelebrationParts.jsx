@@ -101,15 +101,3 @@ export function LockedNext({ id, title, name, hint, progress }) {
     </div>
   );
 }
-
-/** B1: the story-size share card as it will be saved (the PNG is drawn from the same data). */
-export function StoryPreview({ card, title, line, url }) {
-  return (
-    <div className="bcel-story" aria-hidden="true">
-      <span className="bcel-rays" />
-      <BadgeCard {...card} state="open" width={170} />
-      <div className="bcel-story-who">{title}<small>{line}</small></div>
-      <div className="bcel-story-brand"><DescallTile size={18} />{url.replace(/^https:\/\//, "")}</div>
-    </div>
-  );
-}

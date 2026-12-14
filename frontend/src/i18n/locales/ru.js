@@ -28,6 +28,7 @@ import { ONB_RU } from "./onb.ru.js";
 import { FW_RU } from "./fw.ru.js";
 import { ISV_RU } from "./isv.ru.js";
 import { BCEL_RU } from "./bcel.ru.js";
+import { STS_RU } from "./sts.ru.js";
 import { SXP_RU } from "./sxp.ru.js";
 import { ADMN_RU } from "./admn.ru.js";
 import { TYA_RU } from "./tya.ru.js";
@@ -128,6 +129,7 @@ export const nested = {
   "fw": FW_RU,
   "isv": ISV_RU,
   "bcel": BCEL_RU,
+  "sts": STS_RU,
   "sxp": SXP_RU,
   "admn": ADMN_RU,
   "tya": TYA_RU,
