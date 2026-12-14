@@ -16,6 +16,7 @@ export const DSTORE_ES = {
   "refreshTitle": "El escaparate de hoy cambia cada día a las 00:00",
   "todayTitle": "Productos del día",
   "todaySub": "4 categorías distintas, solo para ti",
+  "todaySubMine": "Solo para ti",
   "night": {
     "title": "Mercado nocturno",
     "open": "Abierto",

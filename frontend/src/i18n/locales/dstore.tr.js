@@ -16,6 +16,7 @@ export const DSTORE_TR = {
   "refreshTitle": "Bugünün vitrini her gün 00:00'da yenilenir",
   "todayTitle": "Günün ürünleri",
   "todaySub": "4 farklı kategoriden, sana özel",
+  "todaySubMine": "Sana özel",
   "night": {
     "title": "Gece pazarı",
     "open": "Açık",

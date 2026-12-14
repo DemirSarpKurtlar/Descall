@@ -41,6 +41,7 @@ import {
   buildNightCards,
   buildOffer,
   buildToday,
+  TODAY_SLOTS,
   markOwned,
   nightSummary,
   purchasePlan,
@@ -185,6 +186,9 @@ export default function DeskStorePage({ me, onProfileUpdated, onOpenSettingsTab 
     return ownedLocal.size ? markOwned(base, [...ownedLocal]) : base;
   }, [data, me, ownedLocal]);
   const today = useMemo(() => buildToday(offer, data?.storefront), [offer, data]);
+  // "4 farklı kategoriden" only when it is true: someone who owns every other category gets
+  // cards of one category (the server deals repeats only then), and the line must not lie.
+  const todayDiverse = useMemo(() => new Set(today.map((e) => e.category)).size === TODAY_SLOTS, [today]);
   const nightCards = useMemo(() => buildNightCards(offer, data?.night), [offer, data]);
   const night = useMemo(() => nightSummary(data?.night), [data]);
   const slides = useMemo(() => (data ? buildHero(data) : []), [data]);
@@ -471,7 +475,7 @@ export default function DeskStorePage({ me, onProfileUpdated, onOpenSettingsTab 
           <div className="dst-head">
             <Sparkles size={18} className="dst-ic" />
             <h2 className="dst-h2" id="dst-today-h">{t("dstore.todayTitle")}</h2>
-            <span className="dst-cnt">{t("dstore.todaySub")}</span>
+            <span className="dst-cnt" data-store-today-sub="">{t(todayDiverse ? "dstore.todaySub" : "dstore.todaySubMine")}</span>
             <span className="dst-grow" />
             {refreshLeft ? <span className="dst-cnt" data-store-today-refresh=""><Clock size={13} className="dst-ic" /> {t("dstore.refresh", { time: refreshLeft })}</span> : null}
           </div>

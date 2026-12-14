@@ -16,6 +16,7 @@ export const DSTORE_EN = {
   "refreshTitle": "Today's showcase changes every day at 00:00",
   "todayTitle": "Today's picks",
   "todaySub": "4 different categories, just for you",
+  "todaySubMine": "Just for you",
   "night": {
     "title": "Night market",
     "open": "Open",

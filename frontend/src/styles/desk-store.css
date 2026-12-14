@@ -811,6 +811,15 @@ html[data-theme="light"] .dst-card {
   aspect-ratio: auto;
   border-radius: 0;
   box-shadow: none;
+  /* One definite cell: with the default auto row a picture sized in % (badge, frame) was
+     measured at its full width, the row grew past the thumb and the badge sat low, cut off
+     at the bottom (owner report, 14 Dec 2026, Günün ürünleri). */
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+.dst-thumb .s2-art-badge {
+  width: auto;
+  height: 54%;
+  aspect-ratio: 1;
 }
 .dst-nm {
   font-size: 0.84375rem;

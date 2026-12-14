@@ -16,6 +16,7 @@ export const DSTORE_RU = {
   "refreshTitle": "Витрина дня обновляется каждый день в 00:00",
   "todayTitle": "Товары дня",
   "todaySub": "4 разные категории, только для вас",
+  "todaySubMine": "Только для вас",
   "night": {
     "title": "Ночной рынок",
     "open": "Открыт",
