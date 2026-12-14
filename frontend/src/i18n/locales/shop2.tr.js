@@ -9,6 +9,7 @@ export const SHOP2_TR = {
     "wishlist": "İstek listesi", "wishlistShort": "İstek",
     "gifts": "Hediyeler", "giftsShort": "Hediyeler",
     "inventory": "Envanter", "inventoryShort": "Envanter",
+    "countries": "Ülkeler", "countriesShort": "Ülkeler",
     "all": "Tüm ürünler", "allShort": "Tümü",
     "open": "Açık"
   },

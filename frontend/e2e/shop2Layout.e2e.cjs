@@ -666,7 +666,8 @@ async function run(browser, base, boot0, r, problems) {
         const labels = bar ? [...bar.querySelectorAll('[role="tab"]')].map((x) => (x.innerText || '').replace(/\s+/g, ' ').trim()) : [];
         return { labels, catalog: document.querySelectorAll('.shop-chip-track .shop-category-tab, .shop-catalog').length };
       });
-      check(t.labels.length === 6 && !t.labels.some((l) => /^(Tüm ürünler|Tümü)\b/.test(l)), `no "Tüm ürünler" tab (${t.labels.join(' | ')})`);
+      check(t.labels.length === 7 && !t.labels.some((l) => /^(Tüm ürünler|Tümü)\b/.test(l)), `no "Tüm ürünler" tab (${t.labels.join(' | ')})`);
+      check(/^(Ülkeler|Countries)\b/.test(t.labels[6] || ''), `Ülkeler is the last tab (${t.labels[6]})`);
       check(t.catalog === 0, `no classic catalogue on screen (${t.catalog})`);
       await clickTab(page, 0);
       await sleep(500);

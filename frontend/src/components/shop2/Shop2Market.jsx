@@ -42,6 +42,7 @@ import {
   Search,
   Store,
 } from "./shop2Icons.jsx";
+import { categoryIcon } from "./shop2Icons.jsx"; // the flag glyph for the Ülkeler tab
 import "../../styles/shop2-ui.css";
 import { useRumView } from "../../lib/perf/useRumTiming.js";
 
@@ -52,6 +53,8 @@ const TABS = [
   { id: "wishlist", icon: Heart },
   { id: "gifts", icon: Gift },
   { id: "inventory", icon: Package },
+  // Owner pick (flags stay): the country flags shelf, ShopPanel's CountryShop (countriesSlot).
+  { id: "countries", icon: categoryIcon("countries") },
 ];
 const TAB_IDS = new Set(TABS.map((x) => x.id));
 
@@ -153,6 +156,7 @@ export default function Shop2Market({
   onLookChanged,
   busyItemId,
   earnSlot = null,
+  countriesSlot = null,
   onEarn,
   initialTab = "vitrin",
   // Desk store (components/store/DeskStorePage.jsx): one tab only ("inventory" | "night"), no
@@ -462,6 +466,7 @@ export default function Shop2Market({
     }
   }, [tab, setKey]);
 
+  const tabList = countriesSlot ? TABS : TABS.filter((x) => x.id !== "countries");
   const header = (
     <header className="s2-head">
       <div className="s2-title">
@@ -470,7 +475,7 @@ export default function Shop2Market({
       </div>
       {!phone ? (
         <HScroller as="nav" className="s2-tabs" wrapClassName="s2-tabs-hs" role="tablist" aria-label={t("shop2.title")} activeKey={tab}>
-          {TABS.map((x) => {
+          {tabList.map((x) => {
             const Icon = x.icon;
             const on = tab === x.id;
             return (
@@ -506,7 +511,7 @@ export default function Shop2Market({
 
   const phoneTabs = phone ? (
     <HScroller as="nav" className="s2-ptabs" wrapClassName="s2-ptabs-hs" role="tablist" aria-label={t("shop2.title")} activeKey={tab}>
-      {TABS.map((x) => (
+      {tabList.map((x) => (
         <button key={x.id} type="button" role="tab" aria-selected={tab === x.id} className={tab === x.id ? "is-on" : ""} onClick={() => onTab(x.id)}>
           {t(`shop2.tabs.${x.id}Short`)}
           {counts[x.id] && x.id !== "night" ? <span className="s2-tab-count">{counts[x.id]}</span> : null}
@@ -519,10 +524,10 @@ export default function Shop2Market({
   const invPending = !inventoryReady && !inventory.length;
   if (only) {
     if ((only === "night" && data.state === "loading") || (only === "inventory" && invPending)) body = <div className="s2-skeleton" aria-busy="true" data-inventory-loading=""><i /><i /><i /><i /></div>;
-    else body = only === "night" ? <Shop2Night /> : <Shop2Inventory />;
+    else body = only === "night" ? <Shop2Night /> : only === "countries" ? countriesSlot : <Shop2Inventory />;
   } else if (data.state === "loading" && tab !== "inventory") {
     body = <div className="s2-skeleton" aria-busy="true"><i /><i /><i /><i /></div>;
-  } else if (tab === "vitrin" || !TAB_IDS.has(tab)) {
+  } else if (tab === "vitrin" || !TAB_IDS.has(tab) || (tab === "countries" && !countriesSlot)) {
     body = (
       <>
         {data.state === "offline" || data.state === "error" ? <Offline onRetry={data.actions.reload} /> : <Shop2Vitrin />}
@@ -534,6 +539,7 @@ export default function Shop2Market({
   else if (tab === "night") body = phone ? null : <Shop2Night />;
   else if (tab === "gifts") body = phone ? null : <Shop2Gifts />;
   else if (tab === "wishlist") body = <Shop2Wishlist />;
+  else if (tab === "countries") body = countriesSlot;
   else if (tab === "inventory") body = invPending ? <div className="s2-skeleton" aria-busy="true" data-inventory-loading=""><i /><i /><i /><i /></div> : <Shop2Inventory />;
 
   return (

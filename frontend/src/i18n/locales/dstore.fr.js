@@ -11,6 +11,7 @@ export const DSTORE_FR = {
   "earnTitle": "Portefeuille et gains",
   "inventory": "Inventaire",
   "all": "Tout",
+  "countries": "Pays",
   "sets": "Sets",
   "refresh": "Nouveautés dans {time}",
   "refreshTitle": "La vitrine du jour change chaque jour à 00:00",

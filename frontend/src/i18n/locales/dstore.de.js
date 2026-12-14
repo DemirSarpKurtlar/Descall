@@ -11,6 +11,7 @@ export const DSTORE_DE = {
   "earnTitle": "Wallet und Verdienst",
   "inventory": "Inventar",
   "all": "Alle",
+  "countries": "Länder",
   "sets": "Sets",
   "refresh": "Neu in {time}",
   "refreshTitle": "Das heutige Schaufenster wechselt jeden Tag um 00:00",

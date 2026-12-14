@@ -11,6 +11,7 @@ export const DSTORE_RU = {
   "earnTitle": "Кошелёк и заработок",
   "inventory": "Инвентарь",
   "all": "Всё",
+  "countries": "Страны",
   "sets": "Наборы",
   "refresh": "Обновится через {time}",
   "refreshTitle": "Витрина дня обновляется каждый день в 00:00",

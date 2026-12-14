@@ -434,8 +434,9 @@ async function main() {
         today: [...document.querySelectorAll('[data-store-today] [data-store-item]')].map((el) => el.getAttribute('data-store-item')),
       }));
       record('offer:all-chip-has-no-count', chips.all && !/\d/.test(chips.all), JSON.stringify(chips.all));
-      // Owner rule (13 Dec): no category chips, shelves or "Kategoriler": only sets, today's 4 and the night market.
-      record('offer:no-category-browsing', Array.isArray(chips.cats) && !chips.cats.length && chips.shelves === 0 && chips.kategoriler === false && chips.tabs.length === 2, JSON.stringify({ tabs: chips.tabs, cats: chips.cats, shelves: chips.shelves }));
+      // Owner rule (13 Dec): no category chips, shelves or "Kategoriler": only sets, today's 4 and the
+      // night market, plus the Ülkeler shelf (owner pick: flags stay), the same as Ayarlar > Mağaza.
+      record('offer:no-category-browsing', Array.isArray(chips.cats) && JSON.stringify(chips.cats) === '["countries"]' && chips.shelves === 0 && chips.kategoriler === false && chips.tabs.length === 3, JSON.stringify({ tabs: chips.tabs, cats: chips.cats, shelves: chips.shelves }));
       const sfIds = shop.slots.map((x) => x.sku);
       record('offer:today-four-cards-in-slot-order', JSON.stringify(chips.today) === JSON.stringify(sfIds), (chips.today || []).join(','));
       const todayCats = (chips.today || []).map((id) => ROW.get(id)?.category);

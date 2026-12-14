@@ -9,6 +9,7 @@ export const SHOP2_FR = {
     "wishlist": "Liste d'envies", "wishlistShort": "Envies",
     "gifts": "Cadeaux", "giftsShort": "Cadeaux",
     "inventory": "Inventaire", "inventoryShort": "Inventaire",
+    "countries": "Pays", "countriesShort": "Pays",
     "all": "Tous les articles", "allShort": "Tout",
     "open": "Ouvert"
   },

@@ -33,6 +33,7 @@ import {
 } from "../../lib/shop2Logic.js";
 import { SHOP2_EVENTS } from "../../hooks/useShop2.js";
 import { requestShop2Focus } from "../../lib/shop2Look.js";
+import { categoryIcon } from "../shop2/shop2Icons.jsx";
 import { getMe } from "../../api/auth";
 import { getToken, setUser } from "../../lib/storage";
 import { normalizeUser } from "../../lib/userProfile";
@@ -62,6 +63,8 @@ import { NightStrip, SetBoards } from "./DeskStoreBoards.jsx";
 const ShopPanel = lazy(() => import("../settings/ShopPanel.jsx"));
 import "../../styles/shop2-ui.css";
 import "../../styles/desk-store.css";
+
+const FlagIcon = categoryIcon("countries");
 
 const arr = (v) => (Array.isArray(v) ? v : []);
 
@@ -244,7 +247,7 @@ export default function DeskStorePage({ me, onProfileUpdated, onOpenSettingsTab 
   const go = useCallback((next) => {
     // Back from Envanter / Gece pazarı: purchases and equips made there show in the store.
     const prev = viewRef.current.kind;
-    if ((prev === "inventory" || prev === "night") && next.kind !== prev) load({ quiet: true });
+    if ((prev === "inventory" || prev === "night" || prev === "countries") && next.kind !== prev) load({ quiet: true });
     setView(next);
     setQuery("");
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
@@ -358,6 +361,7 @@ export default function DeskStorePage({ me, onProfileUpdated, onOpenSettingsTab 
     if (tab === "sets") go(setKey ? { kind: "set", key: setKey } : { kind: "sets" });
     else if (tab === "night") go({ kind: "night" });
     else if (tab === "inventory") go({ kind: "inventory" });
+    else if (tab === "countries") go({ kind: "countries" });
     else go({ kind: "home" });
   }, [go]);
   const marketPanel = (only) => (
@@ -390,7 +394,7 @@ export default function DeskStorePage({ me, onProfileUpdated, onOpenSettingsTab 
 
   // ── body by view ──────────────────────────────────────────────
   let body;
-  if (view.kind === "inventory" || view.kind === "night") {
+  if (view.kind === "inventory" || view.kind === "night" || view.kind === "countries") {
     body = marketPanel(view.kind);
   } else if (error && !data) {
     body = (
@@ -605,6 +609,8 @@ export default function DeskStorePage({ me, onProfileUpdated, onOpenSettingsTab 
           {night ? (
             <button type="button" role="tab" aria-selected={chipOn("night")} className={`dst-chip${chipOn("night") ? " is-on" : ""}`} onClick={() => go({ kind: "night" })} data-store-chip="night"><Moon size={14} className="dst-ic" />{t("dstore.night.title")}<span className="dst-n">{t("dstore.night.open")}</span></button>
           ) : null}
+          {/* Owner pick (flags stay): the same Ülkeler shelf as Ayarlar > Mağaza. */}
+          <button type="button" role="tab" aria-selected={chipOn("countries")} className={`dst-chip${chipOn("countries") ? " is-on" : ""}`} onClick={() => go({ kind: "countries" })} data-store-chip="countries"><FlagIcon size={14} className="dst-ic" />{t("dstore.countries")}</button>
         </div>
         {refreshLeft ? (
           <span className="dst-refresh" title={t("dstore.refreshTitle")} data-store-refresh=""><Clock size={14} className="dst-ic" /><span className="dst-refresh-l">{t("dstore.refresh", { time: refreshLeft })}</span><span className="dst-refresh-s">{refreshLeft}</span></span>

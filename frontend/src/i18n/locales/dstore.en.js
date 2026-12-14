@@ -11,6 +11,7 @@ export const DSTORE_EN = {
   "earnTitle": "Wallet and earnings",
   "inventory": "Inventory",
   "all": "All",
+  "countries": "Countries",
   "sets": "Sets",
   "refresh": "New in {time}",
   "refreshTitle": "Today's showcase changes every day at 00:00",

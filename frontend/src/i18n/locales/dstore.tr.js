@@ -11,6 +11,7 @@ export const DSTORE_TR = {
   "earnTitle": "Cüzdan ve kazanç",
   "inventory": "Envanter",
   "all": "Tümü",
+  "countries": "Ülkeler",
   "sets": "Setler",
   "refresh": "{time} sonra yenilenir",
   "refreshTitle": "Bugünün vitrini her gün 00:00'da yenilenir",

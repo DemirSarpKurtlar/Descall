@@ -913,6 +913,32 @@ export default function ShopPanel({ equipped, onEquippedChange, balance = 0, me 
     </div>
   ) : null;
 
+  // Owner pick (flags stay in the store): Market 2.0's Ülkeler tab is the classic flags shelf,
+  // in a pane boundary so a broken flag render never takes the market down (2.13.1).
+  const countryItems = items.filter((item) => item.category === "countries");
+  const countriesShelf = (
+    <div className="shop-catalog s2-countries" data-store-countries="">
+      <ErrorBoundary scope="pane" resetKey="countries">
+        {loading ? (
+          <ShopGridSkeleton count={6} />
+        ) : (
+          <CountryShop
+            items={countryItems}
+            ownedItemIds={ownedItemIds}
+            equippedId={equippedIdFor("countries")}
+            balance={balance}
+            vouchers={vouchers.countries || 0}
+            me={me}
+            busyItemId={busyItemId}
+            onBuy={handleBuy}
+            onEquip={handleEquip}
+            isMobile={isMobile}
+          />
+        )}
+      </ErrorBoundary>
+    </div>
+  );
+
   return (
     <motion.div className={`shop-panel${view === "store" ? " is-shop2" : ""}`} initial={false} animate={{ opacity: 1, y: 0 }}>
       {view === "store" ? (
@@ -936,6 +962,7 @@ export default function ShopPanel({ equipped, onEquippedChange, balance = 0, me 
             only={marketOnly}
             onLeave={onMarketLeave}
             earnSlot={lead}
+            countriesSlot={countriesShelf}
           />
         </ErrorBoundary>
       ) : (

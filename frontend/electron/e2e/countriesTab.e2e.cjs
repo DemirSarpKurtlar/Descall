@@ -6,7 +6,7 @@
  * Boots the real main process (electron/main.cjs) against the built dist/, signed in
  * against an in-process mock API (https is intercepted, nothing leaves the machine),
  * then:
- *   1. opens Ayarlar → Mağaza → Ülkeler and waits for all 245 flags;
+ *   1. opens Ayarlar → Mağaza → Ülkeler (a market tab) and waits for all 245 flags;
  *   2. checks the bundled Twemoji flag font loads under the Electron CSP;
  *   3. stays on the tab past the paint watchdog's reload point (22 s) and requires
  *      that main never reloads the page (2.13.0 did: did-start-loading fires for
@@ -194,9 +194,9 @@ async function run(win) {
   // so the navigation below is a normal in-app navigation, like a user opening Mağaza.
   await sleep(6000);
   await js(win, `history.pushState({}, '', '/settings/shop'); dispatchEvent(new PopStateEvent('popstate')); true`);
-  // Market 2.0 (3.9.0): the classic catalog, with Ülkeler, is the shop's "Tüm ürünler" tab.
-  await waitFor(win, 'market tabs', clickTab('/^(Tüm ürünler|All items)/'));
-  await waitFor(win, 'shop tabs', `(() => ({ ok: [...document.querySelectorAll('button')].some((b) => /^(Ülkeler|Countries)/.test((b.innerText || '').trim())) }))()`);
+  // Owner pick (Dec 2026, flags stay): Ülkeler is a Market 2.0 tab of its own; there is
+  // no "Tüm ürünler" tab any more.
+  await waitFor(win, 'market tabs', `(() => ({ ok: [...document.querySelectorAll('button')].some((b) => /^(Ülkeler|Countries)/.test((b.innerText || '').trim())) }))()`);
   const navsBefore = events.fullNavigations.length;
   const tab = await js(win, clickTab('/^(Ülkeler|Countries)/'));
   if (!tab.ok) throw new Error('Ülkeler tab not found');
@@ -227,7 +227,7 @@ async function run(win) {
   // shared helper instead (toLocaleUpperCase) also breaks components outside the pane
   // that use it (initials, language names), which is not what this step checks.
   await js(win, `window.__descallE2EBreakCountryShop = true; true`);
-  await js(win, clickTab('/^(Bannerlar|Banners)/'));
+  await js(win, clickTab('/^(Vitrin|Storefront)$/'));
   await sleep(400);
   await js(win, clickTab('/^(Ülkeler|Countries)/'));
   const pane = await waitFor(win, 'pane error', `(() => ({
@@ -238,7 +238,7 @@ async function run(win) {
   await sleep(800);
   await shot(win, 'after-3-countries-error-contained.png');
   await js(win, `window.__descallE2EBreakCountryShop = false; true`);
-  await js(win, clickTab('/^(Bannerlar|Banners)/'));
+  await js(win, clickTab('/^(Vitrin|Storefront)$/'));
   await sleep(400);
   await js(win, clickTab('/^(Ülkeler|Countries)/'));
   await waitFor(win, 'recovered after tab switch', COUNTRY_CARDS, 10000);
