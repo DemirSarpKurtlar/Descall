@@ -484,6 +484,7 @@ export function StatusMenu({ status, onChange, t }) {
         onClose={() => setOpen(false)}
         ariaLabel={t("s4acc.acc.status")}
         testId="s4a-status-menu"
+        zIndex={100080}
         sections={[
           STATUS_KEYS.map((key) => ({
             id: key,
