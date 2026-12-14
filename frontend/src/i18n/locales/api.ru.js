@@ -302,7 +302,7 @@ export const API_RU = {
   "This alert was already answered.": "На это предупреждение уже ответили.",
   "This link is not valid.": "Эта ссылка недействительна.",
   "This link expired. Sign in and check Settings > Security.": "Срок действия ссылки истёк. Войдите и проверьте Настройки > Безопасность.",
-  "Permissions are unavailable right now. Try again in a moment.": "Права доступа сейчас недоступны. Попробуй ещё раз чуть позже.",
+  "Permissions are unavailable right now. Try again in a moment.": "Права доступа сейчас недоступны. Попробуйте ещё раз чуть позже.",
   "Passkeys are not available right now.": "Ключи доступа сейчас недоступны.",
   "Passkeys are turned off.": "Ключи доступа отключены.",
   "Passkeys can only be managed from a signed-in device.": "Ключами доступа можно управлять только с устройства, где выполнен вход.",
