@@ -572,11 +572,29 @@ async function main() {
       // -- Envanter opens the inventory in the store itself (owner rule 13 Dec), not Settings
       await go(page, '/store');
       await storeReady(page);
+      // Owner report 14 Dec: Envanter first showed "Envanterin boş" before the list arrived.
+      // Hold the inventory answer back a moment: the loading view shows, never the empty state.
+      let holdInv = true;
+      const slowInv = async (route) => { if (holdInv) await sleep(1500); await route.fallback(); };
+      await page.route('**/shop/inventory**', slowInv);
       const invClicked = await clickEl(page, () => document.querySelector('[data-store-inventory]'));
       const invOpen = await waitFor(page, () => Boolean(document.querySelector('[data-testid="desk-store"] [data-store-view="inventory"]')), null, 6000);
-      await sleep(1200);
+      await sleep(500);
+      const invEarly = await evalIn(page, () => ({ loading: Boolean(document.querySelector('[data-store-view="inventory"] [data-inventory-loading]')), empty: Boolean(document.querySelector('[data-store-view="inventory"] .s2-empty')) }));
+      record('inventory:loading-not-empty-first', invEarly.loading === true && invEarly.empty === false, JSON.stringify(invEarly));
+      holdInv = false;
+      await waitFor(page, () => !document.querySelector('[data-store-view="inventory"] [data-inventory-loading]'), null, 6000);
+      await sleep(700);
       const inv = await evalIn(page, () => ({ url: location.pathname, settings: Boolean(document.querySelector('.s3-row[data-nav]')), tabs: document.querySelectorAll('[data-store-view="inventory"] .s2-tabs').length, root: Boolean(document.querySelector('[data-store-view="inventory"] .s2-root.is-only')) }));
       record('inventory:opens-in-store', invClicked && invOpen && inv.url === '/store' && !inv.settings && inv.tabs === 0 && inv.root, JSON.stringify(inv));
+      // Owner report 14 Dec: the store's button reset took the padding off "Vitrine göz at".
+      const invBtn = await evalIn(page, () => {
+        const b = document.querySelector('[data-store-view="inventory"] .s2-empty .s2-btn');
+        if (!b) return { ok: true, why: 'no empty state (inventory has items)' };
+        const cs = getComputedStyle(b);
+        return { ok: b.scrollWidth <= b.clientWidth && parseFloat(cs.paddingLeft) >= 10, sw: b.scrollWidth, cw: b.clientWidth, pad: cs.paddingLeft };
+      });
+      record('inventory:empty-button-fits', invBtn.ok === true, JSON.stringify(invBtn));
       await shot(page, 'built-a-inventory-dark');
       await clickEl(page, () => document.querySelector('.dst-cats-row [role="tab"]'));
       record('inventory:back-to-store', await storeReady(page));

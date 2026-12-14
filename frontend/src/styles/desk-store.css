@@ -58,7 +58,10 @@ html[data-theme="light"] .dst-dlg {
 .dst {
   container: dst / inline-size;
 }
-.dst :where(button) {
+/* The reset stays off the Market 2.0 page the store hosts (Envanter / Gece pazarı): it loads
+   after shop2-ui.css at the same weight and took the padding off its buttons, so "Vitrine göz at"
+   ran past its own pill (owner report 14 Dec). */
+.dst :where(button:not(.s2-root button)) {
   font: inherit;
   color: inherit;
   border: 0;
