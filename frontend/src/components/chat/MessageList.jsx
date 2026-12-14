@@ -1979,6 +1979,9 @@ function MessageBubbleView({
   if (!tapDetector.current) tapDetector.current = createDoubleTapDetector();
   const lastTouchHeartAt = useRef(0);
   const lastTouchDownAt = useRef(0);
+  // Pointer type of the last press on this bubble: a dblclick after a touch / pen press was
+  // synthesised from that tap, however late it arrives (a busy iPad delivered it 2.5 s later).
+  const lastPressType = useRef("");
   const heartToggle = useCallback((clientX, clientY) => {
     if (editing) return;
     const op = emitReact("❤️");
@@ -1998,6 +2001,7 @@ function MessageBubbleView({
     return () => clearTimeout(timer);
   }, [heartPop]);
   const onBubblePointerDownTap = useCallback((e) => {
+    lastPressType.current = e.pointerType || "";
     if (e.pointerType === "mouse") return;
     lastTouchDownAt.current = Date.now();
     if (isIgnoredTapTarget(e.target)) { tapDetector.current.cancel(); return; }
@@ -2036,6 +2040,7 @@ function MessageBubbleView({
     if (e.sourceCapabilities?.firesTouchEvents) return;
     if (Date.now() - lastTouchHeartAt.current < 600) return; // touch already handled it
     if (Date.now() - lastTouchDownAt.current < TOUCH_DBLCLICK_GUARD_MS) return;
+    if (lastPressType.current && lastPressType.current !== "mouse") return; // touch / pen tap, not a mouse
     if (isIgnoredTapTarget(e.target)) return;
     if (overTextAt(e.clientX, e.clientY) || hasTextSelection()) return; // word selection wins
     heartToggle(e.clientX, e.clientY);
