@@ -19,15 +19,76 @@ let pending = null;
 export const STEP_UP_EVENT = "descall:admin-step-up";
 export const ADMIN_2FA_EVENT = "descall:admin-2fa-required";
 
-export function setStepUpToken(value, expiresInSec = 900, now = Date.now()) {
+/**
+ * Desktop admin window (owner, Dec 2026: in the Tauri "Descall Yönetici" window the code is asked
+ * once and not again until the window closes). The page turns this on with
+ * configureWindowSession({ renew }); the step-up then asks the server for a renewable token
+ * ({ window: "admin" }) and renews it RENEW_LEAD_SEC before it runs out. The token only ever
+ * lives in this window's memory, so closing the window ends it; the server caps one code at
+ * 12 hours. Everywhere else nothing changes (plain 15-minute token).
+ */
+const RENEW_LEAD_SEC = 180;
+const RENEW_RETRY_MS = 30_000;
+let windowSession = null; // { renew: () => Promise<{ token, expiresInSec, renewable }> }
+let renewTimer = null;
+
+function cancelRenew() {
+  if (renewTimer) clearTimeout(renewTimer);
+  renewTimer = null;
+}
+
+/** The extra body the step-up request carries ({ window: "admin" } in the desktop admin window). */
+export function stepUpRequestExtra() {
+  return windowSession ? { window: "admin" } : {};
+}
+
+export function configureWindowSession(opts) {
+  cancelRenew();
+  windowSession = opts && typeof opts.renew === "function" ? { renew: opts.renew } : null;
+}
+
+function scheduleRenew(expiresInSec, now) {
+  cancelRenew();
+  if (!windowSession || !token) return;
+  const due = Math.max(5, expiresInSec - RENEW_LEAD_SEC) * 1000;
+  const until = now + expiresInSec * 1000;
+  renewTimer = setTimeout(() => runRenew(until), due);
+}
+
+async function runRenew(until) {
+  renewTimer = null;
+  const held = token;
+  if (!windowSession || !held) return;
+  try {
+    const res = await windowSession.renew({ "X-Admin-Step-Up": held });
+    if (token !== held) return; // a new code was entered meanwhile
+    if (res?.token && res.renewable) setStepUpToken(res.token, res.expiresInSec || 900, Date.now(), { renewable: true });
+    else clearStepUpToken();
+  } catch (err) {
+    if (token !== held) return;
+    // Refused (chain over 12 h, session changed): the next change asks for the code.
+    if (err?.code === "STEP_UP_REQUIRED" || (err?.status >= 400 && err?.status < 500 && err?.status !== 429)) {
+      clearStepUpToken();
+      return;
+    }
+    // Offline / server busy: try again while the token is still valid.
+    const left = until - Date.now();
+    if (left > RENEW_RETRY_MS + 5_000) renewTimer = setTimeout(() => runRenew(until), RENEW_RETRY_MS);
+  }
+}
+
+export function setStepUpToken(value, expiresInSec = 900, now = Date.now(), opts = {}) {
   token = value || null;
   // Renew a minute early so a request never races the server-side expiry.
   expiresAt = value ? now + Math.max(0, expiresInSec - 60) * 1000 : 0;
+  if (value && opts.renewable) scheduleRenew(expiresInSec, now);
+  else cancelRenew();
 }
 
 export function clearStepUpToken() {
   token = null;
   expiresAt = 0;
+  cancelRenew();
 }
 
 export function stepUpHeaders(now = Date.now()) {

@@ -10,6 +10,9 @@ import { getToken } from "../../lib/storage";
 import { createSocket } from "../../socket";
 import { useLocale } from "../../context/LocaleContext";
 import AdminPanel from "./AdminPanel.jsx";
+import { adminStepUpRenew } from "../../api/adminHttp";
+import { configureWindowSession } from "../../lib/adminStepUp";
+import { isTauriShell } from "../../lib/desktopShell";
 import "../../styles/admin-shell.css";
 
 function closeWindow() {
@@ -28,6 +31,14 @@ export default function AdminPanelPage() {
   useEffect(() => {
     document.title = pageTitle;
   }, [pageTitle]);
+
+  // Tauri admin window (owner, Dec 2026): the code is asked once and kept alive (renewed in
+  // memory) until this window closes. Electron and the in-app panel keep the 15-minute code.
+  useEffect(() => {
+    if (!isTauriShell()) return undefined;
+    configureWindowSession({ renew: adminStepUpRenew });
+    return () => configureWindowSession(null);
+  }, []);
 
   useEffect(() => {
     document.documentElement.classList.add("adm-window");

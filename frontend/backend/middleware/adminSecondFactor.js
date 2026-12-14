@@ -41,7 +41,7 @@ const STEP_UP_LIMIT = { windowMs: 15 * 60 * 1000, max: 10 };
 // discarding a proposal and saved prompts change nothing on the platform either. Approving,
 // pausing, cancelling, undoing and scheduled tasks still need the code (approval a fresh one).
 const STEP_UP_EXEMPT = [
-  /^\/step-up\/?$/, /^\/step-up\/methods\/?$/, /^\/step-up\/passkey\/options\/?$/, /^\/agent\/chat\/?$/, /^\/agent\/threads\/[^/]+\/?$/,
+  /^\/step-up\/?$/, /^\/step-up\/renew\/?$/, /^\/step-up\/methods\/?$/, /^\/step-up\/passkey\/options\/?$/, /^\/agent\/chat\/?$/, /^\/agent\/threads\/[^/]+\/?$/,
   /^\/agent\/plans\/[^/]+\/(selection|dry-run|edit|discard)\/?$/, /^\/agent\/prompts(\/[^/]+(\/use)?)?\/?$/,
   // İşlem kaydı: saving / deleting one's own saved view changes nothing on the platform.
   /^\/audit\/views(\/[^/]+)?\/?$/,
@@ -166,14 +166,7 @@ async function requireAdmin2fa(req, res, next) {
 
 function stepUpValid(req) {
   if (req.apiToken) return true;
-  const raw = req.get ? req.get(STEP_UP_HEADER) : req.headers?.[STEP_UP_HEADER];
-  if (!raw) return false;
-  try {
-    const t = verifyToken(String(raw));
-    return Boolean(t.stepUp) && t.sub === req.user?.id && (t.sid || null) === (req.user?.sid || null);
-  } catch {
-    return false;
-  }
+  return stepUpClaims(req) !== null;
 }
 
 function requireStepUp(req, res, next) {
@@ -206,9 +199,59 @@ function noteStepUp(req, ok, how) {
   }
 }
 
+/**
+ * Desktop admin window (owner, Dec 2026: "Tauri'de yönetici penceresi kapanana kadar bir daha
+ * kod istemesin"). The window asks for its token with { window: "admin" }; such a token can be
+ * renewed with POST /step-up/renew while it is still valid, so the window keeps it alive in
+ * memory and the code is asked again only after the window closed (the token is never stored)
+ * or it sat unrenewed past its 15 minutes. One code keeps a window going for at most
+ * WINDOW_CHAIN_MAX_SEC; other clients keep the plain 15-minute token.
+ */
+const WINDOW_CHAIN_MAX_SEC = 12 * 60 * 60;
+const STEP_UP_RENEW_LIMIT = { windowMs: 15 * 60 * 1000, max: 30 };
+
+function wantsWindowToken(req) {
+  return req.body?.window === "admin";
+}
+
 function issueStepUp(req, res, via, extra = {}) {
   res.set("Cache-Control", "no-store");
-  return res.json({ ok: true, token: signStepUpToken({ id: req.user.id, sid: req.user.sid }), expiresInSec: 15 * 60, via, ...extra });
+  const win = wantsWindowToken(req);
+  const token = signStepUpToken({ id: req.user.id, sid: req.user.sid, window: win });
+  return res.json({ ok: true, token, expiresInSec: 15 * 60, via, ...(win ? { renewable: true, chainMaxSec: WINDOW_CHAIN_MAX_SEC } : {}), ...extra });
+}
+
+/** The verified step-up claims of this request, or null (wrong user / session, expired, not a step-up). */
+function stepUpClaims(req) {
+  const raw = req.get ? req.get(STEP_UP_HEADER) : req.headers?.[STEP_UP_HEADER];
+  if (!raw) return null;
+  try {
+    const t = verifyToken(String(raw));
+    if (!t.stepUp || t.sub !== req.user?.id || (t.sid || null) !== (req.user?.sid || null)) return null;
+    return t;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * POST /step-up/renew: a still-valid window token -> a fresh 15-minute one with the same
+ * chain start. Refused (403 STEP_UP_REQUIRED, the window then asks for the code) for a plain
+ * token, an expired one or a chain older than WINDOW_CHAIN_MAX_SEC.
+ */
+function stepUpRenewHandler(req, res, now = Date.now()) {
+  const key = `admin:stepup-renew:${req.user?.id}`;
+  if (rejectIfLimited(res, [peek(key, STEP_UP_RENEW_LIMIT)])) return undefined;
+  recordFailure(key, STEP_UP_RENEW_LIMIT);
+  const t = stepUpClaims(req);
+  const nowSec = Math.floor(now / 1000);
+  const cs = Number(t?.cs);
+  if (!t || t.win !== 1 || !Number.isFinite(cs) || cs > nowSec + 60 || nowSec - cs >= WINDOW_CHAIN_MAX_SEC) {
+    return res.status(403).json({ error: "This action needs a verification code.", code: "STEP_UP_REQUIRED" });
+  }
+  res.set("Cache-Control", "no-store");
+  const token = signStepUpToken({ id: req.user.id, sid: req.user.sid, window: true, chainStart: cs });
+  return res.json({ ok: true, token, expiresInSec: 15 * 60, renewable: true, chainEndsInSec: Math.max(0, cs + WINDOW_CHAIN_MAX_SEC - nowSec) });
 }
 
 /** Passkeys must be on and migrated; answers 503 and returns false otherwise. */
@@ -329,6 +372,8 @@ module.exports = {
   requireStepUp,
   requireStepUpAlways,
   stepUpHandler,
+  stepUpRenewHandler,
+  WINDOW_CHAIN_MAX_SEC,
   stepUpPasskeyOptionsHandler,
   stepUpMethodsHandler,
   stepUpValid,
