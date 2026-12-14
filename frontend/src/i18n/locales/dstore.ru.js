@@ -115,5 +115,23 @@ export const DSTORE_RU = {
     "unequipped": "{name} снят",
     "buyFailed": "Не удалось завершить покупку",
     "equipFailed": "Не удалось изменить образ"
+  },
+  "boards": {
+    "title": "Наборы этого периода",
+    "sub": "{sets, plural, one {# набор} few {# набора} many {# наборов} other {# набора}} · {pieces, plural, one {# предмет} few {# предмета} many {# предметов} other {# предмета}}, каждый продаётся и отдельно",
+    "newSets": "Новые наборы через {time}",
+    "pieces": "{n, plural, one {# предмет} few {# предмета} many {# предметов} other {# предмета}}",
+    "left": "Осталось {time}",
+    "setLabel": "Набор {name}"
+  },
+  "nightStrip": {
+    "title": "Ночной рынок откроется в {time}",
+    "titleDay": "Ночной рынок откроется: {day}, {time}",
+    "tonight": "Сегодня ночью {from} - {to}",
+    "window": "{day} {from} - {to}",
+    "facts": "{cards, plural, one {# закрытая карта} few {# закрытые карты} many {# закрытых карт} other {# закрытой карты}}, {flips, plural, one {# открытие} few {# открытия} many {# открытий} other {# открытия}}, тайные скидки до {max}%.",
+    "factsNoMax": "{cards, plural, one {# закрытая карта} few {# закрытые карты} many {# закрытых карт} other {# закрытой карты}}, {flips, plural, one {# открытие} few {# открытия} many {# открытий} other {# открытия}}.",
+    "only": "Карты только для вас.",
+    "opensIn": "Откроется через"
   }
 };

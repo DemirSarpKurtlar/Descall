@@ -401,3 +401,106 @@ export function wearing(me, category, item) {
   if (!field) return me;
   return { ...(me || {}), [field]: item || null };
 }
+
+/**
+ * Home page "Bu dönemin setleri" (owner pick desk-store-fill draft A "Set panoları",
+ * docs/design/desk-store-fill/draft-a.*): both rotation sets as panels with their pieces, then
+ * the closed night market as one strip.
+ */
+
+/** Market 2.0 order of a set's 9 pieces (the panels list them in this order, 3 x 3). */
+export const SET_PIECE_ORDER = Object.freeze([
+  "avatar_frame",
+  "banner",
+  "profile_badge",
+  "chat_bubble",
+  "profile_color",
+  "profile_aura",
+  "avatar_effect",
+  "voice_tile",
+  "join_sound",
+]);
+
+const pieceRank = (category) => {
+  const i = SET_PIECE_ORDER.indexOf(category);
+  return i < 0 ? SET_PIECE_ORDER.length : i;
+};
+
+/**
+ * One panel per hero slide (this period's sets, buildHero) with the set's pieces as their offer
+ * entries: the same entry the cards use (cheapest source, owned / equipped state), so a piece
+ * that is also one of today's cards shows today's price. Hidden categories are dropped, pieces
+ * come in SET_PIECE_ORDER; a set whose pieces did not load gets no panel.
+ */
+export function buildSetBoards(slides, offer, setDetails = {}) {
+  const byId = new Map(arr(offer).map((e) => [e.id, e]));
+  return arr(slides)
+    .map((s) => {
+      const d = s ? setDetails?.[s.key] : null;
+      const seen = new Set();
+      const pieces = arr(d?.pieces)
+        .filter((p) => p?.item && storeCategoryVisible(p.item.category))
+        .map((p) => byId.get(idOf(p.item)))
+        .filter((e) => e && !seen.has(e.id) && seen.add(e.id))
+        .map((e, i) => ({ e, i }))
+        .sort((a, b) => pieceRank(a.e.category) - pieceRank(b.e.category) || a.i - b.i)
+        .map((x) => x.e);
+      return s ? { ...s, pieces } : null;
+    })
+    .filter((b) => b && b.pieces.length);
+}
+
+/** Section line numbers: how many sets and pieces the panels show. */
+export function setBoardsSummary(boards) {
+  const list = arr(boards);
+  return { sets: list.length, pieces: list.reduce((n, b) => n + arr(b?.pieces).length, 0) };
+}
+
+/** When this period's sets turn over: the rotation end, else the earliest set end. */
+export function rotationEndsAt(rotation, slides = []) {
+  const r = rotation?.endsAt;
+  if (r != null && Number.isFinite(Number(r))) return Number(r);
+  const ends = arr(slides).map((s) => Number(s?.endsAt)).filter((v) => Number.isFinite(v));
+  return ends.length ? Math.min(...ends) : null;
+}
+
+const sameLocalDay = (a, b) => {
+  const x = new Date(a);
+  const y = new Date(b);
+  return x.getFullYear() === y.getFullYear() && x.getMonth() === y.getMonth() && x.getDate() === y.getDate();
+};
+
+/**
+ * The closed night market strip: the next night's window and size, as the server sent them
+ * (normalizeNightMarket: nextOpensAt / nextClosesAt / nextCards / nextFlips / nextDiscountMax).
+ * null while a night is open, when no night is planned or its start is already past.
+ * `tonight` = it opens on the viewer's current calendar day ("Bu gece").
+ */
+export function nightClosedInfo(night, now = Date.now()) {
+  if (!night || night.open) return null;
+  const opensAt = Number(night.nextOpensAt ?? night.opensAt);
+  if (!Number.isFinite(opensAt) || opensAt <= now) return null;
+  const closes = Number(night.nextClosesAt);
+  const count = (v) => (v != null && Number.isFinite(Number(v)) && Number(v) > 0 ? Math.round(Number(v)) : null);
+  return {
+    opensAt,
+    closesAt: Number.isFinite(closes) && closes > opensAt ? closes : null,
+    cards: count(night.nextCards),
+    flips: count(night.nextFlips),
+    discountMax: count(night.nextDiscountMax),
+    tonight: sameLocalDay(opensAt, now),
+  };
+}
+
+// Dative ending of a number read aloud in Turkish (vowel harmony + buffer y), by its last
+// spoken word: ones "sifir bir iki uc dort bes alti yedi sekiz dokuz", tens "on yirmi otuz kirk
+// elli altmis yetmis seksen doksan", hundred "yuz".
+const TR_DAT_ONES = ["a", "e", "ye", "e", "e", "e", "ya", "ye", "e", "a"];
+const TR_DAT_TENS = ["", "a", "ye", "a", "a", "ye", "a", "e", "e", "a"];
+
+/** Turkish dative of a percentage read aloud: 60 -> "%60'a", 50 -> "%50'ye", 70 -> "%70'e". */
+export function trPercentDative(n) {
+  const v = Math.max(0, Math.round(num(n)));
+  const end = v % 10 ? TR_DAT_ONES[v % 10] : v % 100 ? TR_DAT_TENS[(v % 100) / 10] : v ? "e" : TR_DAT_ONES[0];
+  return `%${v}'${end}`;
+}
