@@ -62,7 +62,7 @@ import ShopMerchTags, { ShopPriceTag } from "../shop/ShopMerchTags.jsx";
 import ShopStorefront from "../shop/ShopStorefront.jsx";
 import Shop2Market from "../shop2/Shop2Market.jsx";
 import { purchasable, stockOf } from "../../lib/shopMerchView.js";
-import { SHOP_FOCUS_EVENT, peekShopFocus, takeShopFocus } from "../../lib/callCoinPrefs.js";
+import { SHOP_FOCUS_EVENT, peekShopFocus, requestShopFocus, takeShopFocus } from "../../lib/callCoinPrefs.js";
 import { requestShop2Focus } from "../../lib/shop2Look.js";
 import "../../styles/promo.css";
 import "../../styles/shop-merch.css";
@@ -580,7 +580,14 @@ export default function ShopPanel({ equipped, onEquippedChange, balance = 0, me 
     };
     apply();
     window.addEventListener(SHOP_FOCUS_EVENT, apply);
-    return () => window.removeEventListener(SHOP_FOCUS_EVENT, apply);
+    // Electron e2e (electron/e2e/storePurchaseModal.e2e.cjs): with no catalog grid in the
+    // store (owner rule 13 Dec 2026) the end-of-call "Hemen al" link is this purchase
+    // window's entry; the test sends that same request (no new way to buy anything).
+    window.__descallE2EShopFocus = requestShopFocus;
+    return () => {
+      window.removeEventListener(SHOP_FOCUS_EVENT, apply);
+      if (window.__descallE2EShopFocus === requestShopFocus) delete window.__descallE2EShopFocus;
+    };
   }, [items]);
   const currentThemeKey = typeof document !== "undefined"
     ? document.documentElement.getAttribute("data-theme") || "dark"
