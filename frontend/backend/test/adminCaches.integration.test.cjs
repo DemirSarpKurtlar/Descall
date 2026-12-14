@@ -186,6 +186,30 @@ const delta = (table, before) => (calls[table] || 0) - (before[table] || 0);
     r = await call(base, "GET", "/api/admin/error-groups", { token: limited });
     assert(r.status === 403 && r.body.section === "errors", "Hata Kayıtları keeps its section " + JSON.stringify(r.body));
 
+    // Owner report: sometimes only Genel Bakış loaded. A failed permissions read must be a
+    // 503 the panel retries, never an empty list or a false "no access".
+    {
+      const perms = require("../lib/adminPermissions");
+      // The permissions store sees an overloaded database (the rest of the app does not).
+      const failing = {
+        from() {
+          const q = { select: () => q, eq: () => q, maybeSingle: async () => ({ data: null, error: { code: "57014", message: "canceling statement due to statement timeout" } }) };
+          return q;
+        },
+      };
+      perms.__setDbForTests(failing);
+      try {
+        let r2 = await call(base, "GET", "/api/admin/me/permissions", { token: limited });
+        assert(r2.status === 503 && r2.body.code === "PERMISSIONS_UNAVAILABLE", "failed read = 503 for a limited admin " + r2.status + " " + JSON.stringify(r2.body));
+        r2 = await call(base, "GET", "/api/admin/error-groups", { token: limited });
+        assert(r2.status === 503, "failed read on a section = 503, not 403 " + r2.status);
+        r2 = await call(base, "GET", "/api/admin/me/permissions", { token: owner });
+        assert(r2.status === 200 && Array.isArray(r2.body.sections) && r2.body.sections.includes("audit"), "the owner needs no row " + r2.status);
+      } finally {
+        perms.__setDbForTests(null);
+      }
+    }
+
     console.log("adminCaches.integration.test: ok");
   } catch (err) {
     console.error(err);

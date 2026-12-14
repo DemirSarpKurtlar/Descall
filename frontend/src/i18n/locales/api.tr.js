@@ -1034,6 +1034,7 @@ export const API_TR = {
   "This alert was already answered.": "Bu uyarı zaten yanıtlandı.",
   "This link is not valid.": "Bu bağlantı geçerli değil.",
   "This link expired. Sign in and check Settings > Security.": "Bu bağlantının süresi doldu. Giriş yap ve Ayarlar > Güvenlik bölümüne bak.",
+  "Permissions are unavailable right now. Try again in a moment.": "Yetkiler şu an alınamıyor. Birazdan tekrar dene.",
   "Passkeys are not available right now.": "Passkey şu anda kullanılamıyor.",
   "Passkeys are turned off.": "Passkey kapalı.",
   "Passkeys can only be managed from a signed-in device.": "Passkey'ler yalnızca oturum açık bir cihazdan yönetilebilir.",

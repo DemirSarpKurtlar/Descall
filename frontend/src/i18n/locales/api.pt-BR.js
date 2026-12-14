@@ -302,6 +302,7 @@ export const API_PT_BR = {
   "This alert was already answered.": "Este alerta já foi respondido.",
   "This link is not valid.": "Este link não é válido.",
   "This link expired. Sign in and check Settings > Security.": "Este link expirou. Entre e confira Configurações > Segurança.",
+  "Permissions are unavailable right now. Try again in a moment.": "As permissões não estão disponíveis agora. Tente de novo em instantes.",
   "Passkeys are not available right now.": "As chaves de acesso não estão disponíveis agora.",
   "Passkeys are turned off.": "As chaves de acesso estão desativadas.",
   "Passkeys can only be managed from a signed-in device.": "As chaves de acesso só podem ser gerenciadas em um aparelho conectado.",
