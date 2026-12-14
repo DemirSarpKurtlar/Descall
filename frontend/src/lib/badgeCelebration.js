@@ -7,8 +7,8 @@
        lib/appearanceSync.js (PUT /api/me/appearance, backend lib/appearanceSettings.js)
      - the queue (dedupe, cap, "arrived while away" = closed card), seen ids so a badge is
        shown once per device and dropped on the others (socket special-badge:celebrated)
-     - card colours per tier, the locked "Sıradaki" card, the share link / chat token and
-       the story-size share card (an SVG string rasterised by the component)
+     - card colours per tier, the locked "Sıradaki" card, the share link and chat token
+       (the story share itself is lib/storyShare.js, components/story)
    Test: src/lib/badgeCelebration.selftest.mjs */
 import { SETTINGS_KEY, LEGACY_SETTINGS_KEY, readStoredSettings } from "./appearancePrefs.js";
 
@@ -224,63 +224,3 @@ export function markGlyphSvg(cx, cy, size, fill) {
   return `<path transform="translate(${cx - 50 * s} ${cy - 50 * s}) scale(${s})" fill="${fill}" d="${DESCALL_MARK_PATH}"/>`;
 }
 
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-
-/**
- * Story-size share card (1080 x 1920) as SVG. `badgeSvg` is the badge art serialised from
- * the open popup; text arrives translated. Holds only: badge, display name, serial, tier,
- * holder count and the public profile link.
- */
-export function storyCardSvg({ badgeSvg = "", tier = "nadir", palette = null, ribbon = "", serial = "", name = "", sub = "", title = "", line = "", url = "", footer = "" } = {}) {
-  const W = 1080;
-  const H = 1920;
-  const look = tierLook(tier);
-  const core = palette?.core || ["#183966", "#0a1528"];
-  const rim = palette?.rim || ["#cfe4ff", "#3d78d6"];
-  const cw = 620;
-  const ch = 846;
-  const cx = (W - cw) / 2;
-  const cy = 330;
-  const rays = [];
-  for (let i = 0; i < 24; i += 1) {
-    const a0 = (i * 15 * Math.PI) / 180;
-    const a1 = ((i * 15 + 5) * Math.PI) / 180;
-    const r = 1400;
-    rays.push(`M540 760L${(540 + r * Math.sin(a0)).toFixed(1)} ${(760 - r * Math.cos(a0)).toFixed(1)}L${(540 + r * Math.sin(a1)).toFixed(1)} ${(760 - r * Math.cos(a1)).toFixed(1)}Z`);
-  }
-  const badge = badgeSvg
-    ? badgeSvg.replace(/^<svg\b/, `<svg x="${(W - 336) / 2}" y="${cy + 120}" width="336" height="336"`)
-    : "";
-  const urlText = url.replace(/^https:\/\//, "");
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
-<defs>
-<radialGradient id="bg1" cx="50%" cy="38%" r="55%"><stop offset="0" stop-color="#3c5ac8" stop-opacity=".6"/><stop offset="1" stop-color="#3c5ac8" stop-opacity="0"/></radialGradient>
-<linearGradient id="bg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#121836"/><stop offset="1" stop-color="#07091a"/></linearGradient>
-<radialGradient id="rm" cx="540" cy="760" r="900" gradientUnits="userSpaceOnUse"><stop offset=".14" stop-color="#fff"/><stop offset=".45" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-<mask id="rmask"><rect width="${W}" height="${H}" fill="url(#rm)"/></mask>
-<radialGradient id="face" cx="50%" cy="10%" r="90%"><stop offset="0" stop-color="${core[0]}"/><stop offset="1" stop-color="${core[1]}"/></radialGradient>
-<linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">${rim.map((c, i) => `<stop offset="${rim.length > 1 ? i / (rim.length - 1) : 0}" stop-color="${c}"/>`).join("")}</linearGradient>
-<linearGradient id="rib" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${look.ribbon[0]}"/><stop offset="1" stop-color="${look.ribbon[1]}"/></linearGradient>
-<filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="40"/></filter>
-</defs>
-<rect width="${W}" height="${H}" fill="url(#bg2)"/>
-<rect width="${W}" height="${H}" fill="url(#bg1)"/>
-<g mask="url(#rmask)" fill="rgb(${look.ray})" fill-opacity=".22"><path d="${rays.join("")}"/></g>
-<rect x="${cx}" y="${cy}" width="${cw}" height="${ch}" rx="58" fill="rgb(${look.glow})" fill-opacity=".45" filter="url(#glow)"/>
-<rect x="${cx}" y="${cy}" width="${cw}" height="${ch}" rx="58" fill="url(#rim)"/>
-<rect x="${cx + 5}" y="${cy + 5}" width="${cw - 10}" height="${ch - 10}" rx="53" fill="url(#face)"/>
-<g opacity=".07">${markGlyphSvg(cx + cw - 90, cy + ch - 90, 316, "#fff")}</g>
-<rect x="${cx + 42}" y="${cy + 42}" width="${Math.max(120, ribbon.length * 23 + 46)}" height="56" rx="18" fill="url(#rib)"/>
-<text x="${cx + 65}" y="${cy + 80}" font-family="Inter,'Segoe UI',system-ui,sans-serif" font-size="27" font-weight="800" letter-spacing="4.3" fill="#0b1428">${esc(ribbon)}</text>
-<text x="${cx + cw - 42}" y="${cy + 80}" text-anchor="end" font-family="'JetBrains Mono','SF Mono',ui-monospace,monospace" font-size="31" font-weight="700" fill="#fff" fill-opacity=".8">${esc(serial)}</text>
-${badge}
-<text x="540" y="${cy + 560}" text-anchor="middle" font-family="Inter,'Segoe UI',system-ui,sans-serif" font-size="60" font-weight="800" fill="#fff">${esc(name)}</text>
-<text x="540" y="${cy + 612}" text-anchor="middle" font-family="Inter,'Segoe UI',system-ui,sans-serif" font-size="30" font-weight="600" fill="#fff" fill-opacity=".62">${esc(sub)}</text>
-<text x="${cx + 42}" y="${cy + ch - 46}" font-family="Inter,'Segoe UI',system-ui,sans-serif" font-size="27" font-weight="700" letter-spacing="2.2" fill="#fff" fill-opacity=".5">${esc(footer)}</text>
-<g opacity=".5">${markGlyphSvg(cx + cw - 64, cy + ch - 56, 40, "#fff")}</g>
-<text x="540" y="${cy + ch + 120}" text-anchor="middle" font-family="Inter,'Segoe UI',system-ui,sans-serif" font-size="46" font-weight="700" fill="#eef1fb">${esc(title)}</text>
-<text x="540" y="${cy + ch + 180}" text-anchor="middle" font-family="Inter,'Segoe UI',system-ui,sans-serif" font-size="32" font-weight="600" fill="#a2aac2">${esc(line)}</text>
-${markTileSvg(540 - 24 - urlText.length * 8.6, H - 150, 48)}
-<text x="${540 - 24 - urlText.length * 8.6 + 64}" y="${H - 114}" font-family="Inter,'Segoe UI',system-ui,sans-serif" font-size="32" font-weight="700" fill="#c9d3f5">${esc(urlText)}</text>
-</svg>`;
-}

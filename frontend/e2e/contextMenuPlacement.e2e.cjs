@@ -172,6 +172,20 @@ async function main() {
     return !out.length;
   };
 
+  // A menu opens after a lazy chunk / layout pass; on a loaded runner one look after a fixed
+  // 450 ms missed it (PR 544). Wait the same 450 ms for the placement to settle, then keep
+  // looking up to 2 s before calling it "no menu".
+  const newMenus = async (page, before) => {
+    await page.waitForTimeout(450);
+    let found = (await menusNow(page)).filter((m) => !before.has(m.id));
+    for (let i = 0; i < 16 && !found.length; i += 1) {
+      await page.waitForTimeout(100);
+      found = (await menusNow(page)).filter((m) => !before.has(m.id));
+    }
+    if (found.length) await page.waitForTimeout(150);
+    return found.length ? (await menusNow(page)).filter((m) => !before.has(m.id)) : found;
+  };
+
   const rightClickProbe = async (page, vp, kind, selector, { avoid = null, shotName = null } = {}) => {
     const { width: vw, height: vh } = vp;
     const targets = { 'top-left': [0, 0], 'top-right': [vw, 0], centre: [vw / 2, vh / 2], 'bottom-left': [0, vh], 'bottom-right': [vw, vh] };
@@ -183,8 +197,7 @@ async function main() {
       found += 1;
       const before = new Set((await menusNow(page)).map((m) => m.id));
       await page.mouse.click(pt.x, pt.y, { button: 'right' });
-      await page.waitForTimeout(450);
-      const menus = (await menusNow(page)).filter((m) => !before.has(m.id));
+      const menus = await newMenus(page, before);
       const label = `${vw}x${vh} ${kind} @${name} (${pt.x},${pt.y})`;
       if (!menus.length) { fails.push(`${label}: no menu opened`); continue; }
       const menu = menus[menus.length - 1];
@@ -222,8 +235,7 @@ async function main() {
     if (!rect?.focused) { fails.push(`${label}: could not focus a "${selector}"`); return; }
     const before = new Set((await menusNow(page)).map((m) => m.id));
     await page.keyboard.press('Shift+F10');
-    await page.waitForTimeout(450);
-    const menus = (await menusNow(page)).filter((m) => !before.has(m.id));
+    const menus = await newMenus(page, before);
     if (!menus.length) { fails.push(`${label}: no menu opened`); return; }
     // Where the focused element is now (the browser may scroll it into view first).
     const now = await page.evaluate(() => { const r = document.querySelector('[data-kb-probe]')?.getBoundingClientRect?.(); return r ? { left: r.left, top: r.top, bottom: r.bottom } : null; });

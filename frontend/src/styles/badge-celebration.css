@@ -1,7 +1,7 @@
 /* "Rozet kazandın" (owner pick: draft B "Kutlama", docs/design/badge-auto/draft-b.html).
    components/badges/BadgeCelebration.jsx, rules in lib/badgeCelebration.js.
-   The scrim is .bcel-scrim (overlay.css list); the share panel .bcel-share is a frost.css
-   surface. Motion: transform / opacity only, every animation plays once or twice and stops;
+   The scrim is .bcel-scrim (overlay.css list); Paylaş opens the story share window
+   (components/story/StoryShareWindow.jsx, styles/story-share.css). Motion: transform / opacity only, every animation plays once or twice and stops;
    the natural style is the resting state, so .is-still (effects off, Reduce Motion) shows
    everything in place with a 200 ms fade. No emoji, every Descall logo is the real mark. */
 
@@ -334,56 +334,6 @@ html:is(.app-backgrounded, .app-hidden) .bcel-root :is(*, *::before, *::after) {
 .bcel-slot.is-picked .bcel-face { outline: 3px solid rgba(var(--bcel-brand-rgb), .9); outline-offset: 3px; }
 .bcel-slot.is-picked .bcel-slot-cap { color: var(--bcel-ink); }
 
-/* ---- share ------------------------------------------------------------------------------------ */
-.bcel-share {
-  position: relative;
-  z-index: 3;
-  display: flex;
-  gap: 22px;
-  align-items: center;
-  padding: 22px;
-  border-radius: 24px;
-  margin: auto 0;
-  color: var(--bcel-ink);
-  background: linear-gradient(180deg, rgba(30, 34, 52, .95), rgba(20, 23, 36, .96));
-  border: 1px solid var(--bcel-hair2);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .10), 0 40px 90px -24px rgba(0, 0, 0, .95), 0 0 0 1px rgba(0, 0, 0, .4);
-  -webkit-backdrop-filter: blur(40px) saturate(150%);
-  backdrop-filter: blur(40px) saturate(150%);
-  animation: bcel-pop .3s cubic-bezier(.3, .85, .25, 1) both;
-}
-:root[data-theme="light"] .bcel-share { background: linear-gradient(180deg, rgba(255, 255, 255, .96), rgba(244, 246, 252, .97)); }
-:root:is(.a11y-solid, .gd-lite) .bcel-share { background: #161926; -webkit-backdrop-filter: none; backdrop-filter: none; }
-:root:is(.a11y-solid, .gd-lite)[data-theme="light"] .bcel-share { background: #f4f6fc; }
-@media (prefers-reduced-transparency: reduce) {
-  .bcel-share { background: #161926; -webkit-backdrop-filter: none; backdrop-filter: none; }
-  :root[data-theme="light"] .bcel-share { background: #f4f6fc; }
-}
-.bcel-share-side { display: flex; flex-direction: column; gap: 10px; width: 250px; }
-.bcel-share-side h3 { font-size: var(--fs-20); font-weight: 800; letter-spacing: -.02em; margin: 0 0 4px; }
-.bcel-share-side .bcel-btn { width: 100%; justify-content: flex-start; }
-.bcel-share-note { font-size: var(--fs-12); color: var(--bcel-mut); line-height: 1.45; margin-top: 4px; }
-.bcel-share-msg { font-size: var(--fs-13); font-weight: 650; color: #3ecf8e; min-height: 18px; }
-.bcel-story {
-  width: 250px;
-  height: 444px;
-  border-radius: 24px;
-  overflow: hidden;
-  position: relative;
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding-top: 40px;
-  color: #eef1fb;
-  background: radial-gradient(300px 300px at 50% 36%, rgba(60, 90, 200, .6), transparent 70%), linear-gradient(180deg, #121836, #07091a);
-  border: 1px solid rgba(255, 255, 255, .13);
-}
-.bcel-story .bcel-rays { --bcel-ray-y: 150px; width: 420px; height: 420px; margin: -210px 0 0 -210px; animation: none; }
-.bcel-story-who { position: relative; z-index: 2; font-size: var(--fs-15); font-weight: 700; margin-top: 18px; text-align: center; line-height: 1.35; padding: 0 14px; }
-.bcel-story-who small { display: block; font-size: var(--fs-12); color: #a2aac2; font-weight: 600; margin-top: 4px; }
-.bcel-story-brand { position: absolute; bottom: 18px; left: 0; right: 0; display: flex; justify-content: center; align-items: center; gap: 7px; font-size: var(--fs-12); font-weight: 700; color: #c9d3f5; }
-
 /* ---- chat card (Paylaş › Sohbete gönder) --------------------------------------------------- */
 .bcel-chatcard {
   margin-top: 4px;
@@ -458,17 +408,13 @@ html:is(.app-backgrounded, .app-hidden) .bcel-root :is(*, *::before, *::after) {
 .bcel-dots button { width: 7px; height: 7px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .25); transition: width .25s; }
 :root[data-theme="light"] .bcel-dots button { background: rgba(20, 24, 40, .25); }
 .bcel-dots button.is-on { background: var(--bcel-ink); width: 20px; border-radius: 4px; }
-.bcel.is-phone .bcel-share { flex-direction: column; margin: 0 16px; padding: 16px; width: calc(100vw - 32px); max-height: calc(100dvh - 90px); overflow-y: auto; }
-.bcel.is-phone .bcel-share-side { width: 100%; }
-.bcel.is-phone .bcel-story { width: 200px; height: 355px; padding-top: 26px; }
-.bcel.is-phone .bcel-story .bcel-card { --w: 136px; }
 
 /* ---- still: effects off / Reduce Motion (B4): no rays, no flip, no sparkles, 200 ms fade --- */
 .bcel.is-still .bcel-rays,
 .bcel.is-still .bcel-spk,
 .bcel.is-still .bcel-glint { display: none; }
 .bcel.is-still { animation: bcel-fade .2s ease-out both; }
-.bcel.is-still :is(.bcel-card-in, .bcel-chip, .bcel-title, .bcel-why, .bcel-fine, .bcel-cta, .bcel-profile, .bcel-pact, .bcel-next, .bcel-bloom, .bcel-share) { animation: none !important; }
+.bcel.is-still :is(.bcel-card-in, .bcel-chip, .bcel-title, .bcel-why, .bcel-fine, .bcel-cta, .bcel-profile, .bcel-pact, .bcel-next, .bcel-bloom) { animation: none !important; }
 .bcel.is-still .bcel-card.is-down .bcel-card-in { transform: none; }
 .bcel.is-still .bcel-back { transform: none; transition: opacity .2s ease-out; }
 .bcel.is-still .bcel-face { transition: opacity .2s ease-out; }
