@@ -91,7 +91,7 @@ const LEGACY_REMOVED_PATH = /^\/(?:messages|export\/messages|friends\/graph|perm
  */
 const RULES = [
   [LEGACY_REMOVED_PATH, null],
-  [/^\/step-up(\/methods|\/passkey\/options)?$/, null],
+  [/^\/step-up(\/methods|\/renew|\/passkey\/options)?$/, null],
   // Admin Token tab and the OpenAPI document: owner only, checked by routes/adminTokens.js.
   [/^\/(tokens|openapi\.json)(\/|$)/, null],
   // Sunucu Ağı (hybrid server): owner only, checked by routes/adminNodes.js.

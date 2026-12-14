@@ -24,6 +24,14 @@
  * 1024 px window, iPad (touch, desk nav override) opens the store, web desktop (no desk nav)
  * keeps Mağaza -> /settings/shop and /store -> /settings/shop, iPhone unchanged.
  *
+ * Scene "fill" (desk-store-fill draft A "Set panoları", docs/design/desk-store-fill/): the offer
+ * of the draft (Derin Işıltı + Kar Feneri, 13 gün 6 sa left, the clock at 17:33 Istanbul, night
+ * market closed until 22:00 with 6 cards / 3 flips / up to 60 %): both set panels with their 9
+ * pieces, offer only, piece click = buy dialog, Seti incele = set page, Üzerimde dene = set
+ * dialog, owned piece state, the closed night strip (gone once the night opens), side by side at
+ * 2000 px and stacked at 1440 px, nothing overflows, badge / frame art whole and centred; shots
+ * built-a.png / built-a-1440.png (+ built-a-light.png) next to draft-a.png / draft-a-1440.png.
+ *
  * Visual: built-a-home-dark.png, built-a-home-light.png, built-a-home-dark-1024.png,
  * built-a-buy-dark.png, built-a-loading-dark.png, built-a-empty-dark.png next to the drafts
  * (--out, default docs/design/desk-store; also built-a-buy-light / buy-chat-light / short-dark /
@@ -53,7 +61,7 @@ const OUT = path.resolve(FE, argv.out || process.env.DESCALL_E2E_SHOTS || DRAFTS
 const CHROME = process.env.CHROME_PATH || (fs.existsSync('/usr/bin/google-chrome') ? '/usr/bin/google-chrome' : '');
 const STRICT = !!process.env.DESCALL_E2E_STRICT;
 const DEBUG = !!process.env.DESCALL_E2E_DEBUG;
-const SCENES = (process.env.DESCALL_E2E_SCENES || 'dark,loading,light,narrow,web,ipad,iphone').split(',').map((x) => x.trim());
+const SCENES = (process.env.DESCALL_E2E_SCENES || 'dark,fill,loading,light,narrow,web,ipad,iphone').split(',').map((x) => x.trim());
 const scene = (n) => SCENES.includes(n);
 const { ORIGIN, IPHONE_UA, IPAD_UA, fixtures } = dn;
 const log = (...a) => console.log('[deskstore]', ...a);
@@ -70,6 +78,10 @@ const REGIONS = {
   shelf: [412, 720, 1412, 892],
 };
 const REGIONS_1024 = { titleBar: [0, 0, 1024, 40], store: [380, 48, 1016, 760] };
+// desk-store-fill draft A: 2000 x 1240 (panels side by side) and 1440 x 900 (stacked).
+const FILL_DRAFTS = path.join(FE, '..', 'docs', 'design', 'desk-store-fill');
+const REGIONS_FILL = { titleBar: [0, 0, 2000, 40], nav: [8, 48, 384, 1232], hero: [412, 150, 1972, 430], today: [412, 440, 1972, 722], boards: [412, 740, 1972, 1124], night: [412, 1136, 1972, 1208] };
+const REGIONS_FILL_1440 = { titleBar: [0, 0, 1440, 40], nav: [8, 48, 384, 892], hero: [412, 150, 1412, 430], today: [412, 440, 1412, 722], boards: [412, 740, 1412, 892] };
 
 // ---- the current offer (Market 2.0 rows) ---------------------------------------------------
 const catalog = require(path.join(BK, 'lib/shop2/catalogSeed.js')).catalogRows();
@@ -128,6 +140,37 @@ function buildShop(now) {
   };
 }
 
+/** The offer of desk-store-fill draft A, at 17:33 Istanbul on the harness day. */
+function buildFillShop(now) {
+  const resetsAt = nextIstanbulMidnight(now);
+  const slots = [
+    { sku: 's2-profile_badge-heartbeat', off: 0, badges: [] },
+    { sku: 's2-profile_badge-derin-isilti', off: 80 / 300, badges: ['new_item'] },
+    { sku: 's2-profile_badge-guardian', off: 0, badges: [] },
+    { sku: 's2-profile_badge-atom', off: 0, badges: [] },
+  ];
+  const rotationEnd = now + 13 * DAY + 6 * 3600000;
+  const setKeys = ['derin-isilti', 'kar-feneri'];
+  const pieces = (key) => catalog.filter((r) => r.set_key === key).map((r) => itemOf(r.sku));
+  return {
+    now,
+    resetsAt,
+    rotationEnd,
+    slots,
+    setKeys,
+    pieces,
+    offerIds() {
+      const ids = new Set(slots.map((x) => x.sku));
+      for (const k of setKeys) for (const p of pieces(k)) ids.add(p.id);
+      return ids;
+    },
+  };
+}
+const istanbulAt = (t, hhmm) => {
+  const ymd = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t));
+  return Date.parse(`${ymd}T${hhmm}:00+03:00`);
+};
+
 function shopState() {
   return { balance: 4280, earnedToday: 60, owned: new Set(['s2-banner-yildiz-tozu', 's2-profile_color-set-kar-feneri']), equipped: { banner: 's2-banner-yildiz-tozu' }, hang: false, calls: [] };
 }
@@ -176,8 +219,8 @@ function shopApi(shop, st, world) {
     const r = (p) => new RegExp(`^(/api)?/shop2${p}$`);
     app.get(r('/storefront'), (req, res) => answer(res, {
       storefront: {
-        day: new Date(nowMs()).toISOString().slice(0, 10),
-        serverTime: new Date(nowMs()).toISOString(),
+        day: new Date(shop.now || nowMs()).toISOString().slice(0, 10),
+        serverTime: new Date(shop.now || nowMs()).toISOString(),
         resetsAt: new Date(shop.resetsAt).toISOString(),
         slots: shop.slots.map((s, i) => {
           const it = itemOf(s.sku);
@@ -200,7 +243,7 @@ function shopApi(shop, st, world) {
       const sum = setSummary(key);
       return answer(res, { set: { ...sum, pieces: shop.pieces(key).map((p) => ({ item: p, owned: st.owned.has(p.id), equipped: st.equipped[p.category] === p.id, priceNow: p.price_descoin, mode: 'set' })) } });
     });
-    app.get(r('/night-market'), (req, res) => answer(res, { open: false, cards: [] }));
+    app.get(r('/night-market'), (req, res) => answer(res, st.night || { open: false, cards: [] }));
     app.post(r('/items/([^/]+)/buy'), (req, res) => {
       const id = decodeURIComponent(req.path.split('/').slice(-2)[0]);
       st.calls.push({ kind: 'buy', id, body: req.body });
@@ -529,15 +572,206 @@ async function main() {
       // -- Envanter opens the inventory in the store itself (owner rule 13 Dec), not Settings
       await go(page, '/store');
       await storeReady(page);
+      // Owner report 14 Dec: Envanter first showed "Envanterin boş" before the list arrived.
+      // Hold the inventory answer back a moment: the loading view shows, never the empty state.
+      let holdInv = true;
+      const slowInv = async (route) => { if (holdInv) await sleep(1500); await route.fallback(); };
+      await page.route('**/shop/inventory**', slowInv);
       const invClicked = await clickEl(page, () => document.querySelector('[data-store-inventory]'));
       const invOpen = await waitFor(page, () => Boolean(document.querySelector('[data-testid="desk-store"] [data-store-view="inventory"]')), null, 6000);
-      await sleep(1200);
+      await sleep(500);
+      const invEarly = await evalIn(page, () => ({ loading: Boolean(document.querySelector('[data-store-view="inventory"] [data-inventory-loading]')), empty: Boolean(document.querySelector('[data-store-view="inventory"] .s2-empty')) }));
+      record('inventory:loading-not-empty-first', invEarly.loading === true && invEarly.empty === false, JSON.stringify(invEarly));
+      holdInv = false;
+      await waitFor(page, () => !document.querySelector('[data-store-view="inventory"] [data-inventory-loading]'), null, 6000);
+      await sleep(700);
       const inv = await evalIn(page, () => ({ url: location.pathname, settings: Boolean(document.querySelector('.s3-row[data-nav]')), tabs: document.querySelectorAll('[data-store-view="inventory"] .s2-tabs').length, root: Boolean(document.querySelector('[data-store-view="inventory"] .s2-root.is-only')) }));
       record('inventory:opens-in-store', invClicked && invOpen && inv.url === '/store' && !inv.settings && inv.tabs === 0 && inv.root, JSON.stringify(inv));
+      // Owner report 14 Dec: the store's button reset took the padding off "Vitrine göz at".
+      const invBtn = await evalIn(page, () => {
+        const b = document.querySelector('[data-store-view="inventory"] .s2-empty .s2-btn');
+        if (!b) return { ok: true, why: 'no empty state (inventory has items)' };
+        const cs = getComputedStyle(b);
+        return { ok: b.scrollWidth <= b.clientWidth && parseFloat(cs.paddingLeft) >= 10, sw: b.scrollWidth, cw: b.clientWidth, pad: cs.paddingLeft };
+      });
+      record('inventory:empty-button-fits', invBtn.ok === true, JSON.stringify(invBtn));
       await shot(page, 'built-a-inventory-dark');
       await clickEl(page, () => document.querySelector('.dst-cats-row [role="tab"]'));
       record('inventory:back-to-store', await storeReady(page));
       await ctx.close();
+    }
+
+    // ===== 1b. desk-store-fill draft A "Set panoları": set panels + closed night strip ==========
+    if (scene('fill')) {
+      const fillNow = istanbulAt(nowMs(), '17:33');
+      const savedShop = { ...shop };
+      const savedOwned = st.owned;
+      const savedEquipped = st.equipped;
+      Object.assign(shop, buildFillShop(fillNow));
+      st.owned = new Set();
+      st.equipped = {};
+      const nightStart = istanbulAt(fillNow, '22:00');
+      const closedNight = { open: false, next: { id: 'auto-fill', startsAt: new Date(nightStart).toISOString(), endsAt: new Date(nightStart + 4 * 3600000).toISOString(), cards: 6, flips: 3, discountMax: 60 }, notify: false };
+      st.night = closedNight;
+      const fillOffer = shop.offerIds();
+      const fillDir = path.resolve(FE, argv.fillOut || FILL_DRAFTS);
+      fs.mkdirSync(fillDir, { recursive: true });
+      const fillShot = async (page, name) => {
+        await evalIn(page, () => { const sc = document.querySelector('.dst-scroll'); if (sc) sc.scrollTop = 0; return true; });
+        await page.mouse.move(2, 600);
+        await sleep(400);
+        const file = path.join(fillDir, `${name}.png`);
+        await page.screenshot({ path: file, type: 'png' });
+        return file;
+      };
+      const compareFill = (name, draft, built, regions) => {
+        if (!dn.hasPng()) { visuals[name] = { error: 'pngjs not available' }; return; }
+        const draftFile = path.join(FILL_DRAFTS, draft);
+        if (!fs.existsSync(draftFile)) { visuals[name] = { error: `no draft ${draft}` }; return; }
+        const d = dn.diffImages(dn.readPng(draftFile), dn.readPng(built), regions);
+        if (process.env.DESCALL_E2E_SIDE) dn.writePng(path.join(fillDir, `compare-${name}.png`), d.side);
+        dn.writePng(path.join(fillDir, `compare-${name}-heat.png`), d.heat);
+        visuals[name] = { draft: `desk-store-fill/${draft}`, built: path.basename(built), regions: d.regions };
+        log(`visual ${name}: ${Object.entries(d.regions).map(([k, v]) => `${k} ${v.meanDelta}%/${v.pctPixelsOff}%`).join(', ')}`);
+      };
+      const boardsOf = (page) => evalIn(page, () => [...document.querySelectorAll('[data-store-view="home"] [data-store-board]')].map((b) => {
+        const r = b.getBoundingClientRect();
+        return { key: b.getAttribute('data-store-board'), l: Math.round(r.left), t: Math.round(r.top), r: Math.round(r.right), b: Math.round(r.bottom), pieces: [...b.querySelectorAll('[data-store-piece]')].map((p) => p.getAttribute('data-store-piece')) };
+      }));
+      /** Boxes that leave their parent: panels / strip outside the store, piece text outside its row, footer outside its panel. */
+      const overflowOf = (page) => evalIn(page, () => {
+        const bad = [];
+        const sc = document.querySelector('.dst-scroll');
+        const store = document.querySelector('[data-testid="desk-store"]');
+        if (!sc || !store) return ['no store'];
+        if (sc.scrollWidth > sc.clientWidth + 1) bad.push(`scroll-x ${sc.scrollWidth}>${sc.clientWidth}`);
+        const inner = document.querySelector('[data-store-view="home"]').getBoundingClientRect();
+        const out = (el, box, tag) => { const r = el.getBoundingClientRect(); if (r.width && (r.left < box.left - 1 || r.right > box.right + 1 || r.top < box.top - 1 || r.bottom > box.bottom + 1)) bad.push(`${tag} ${Math.round(r.left)}-${Math.round(r.right)} in ${Math.round(box.left)}-${Math.round(box.right)}`); };
+        for (const el of document.querySelectorAll('[data-store-board], [data-store-night-closed]')) out(el, inner, el.getAttribute('data-store-board') || 'night');
+        for (const b of document.querySelectorAll('[data-store-board]')) {
+          const br = b.getBoundingClientRect();
+          for (const c of b.querySelectorAll('.dst-board-foot > *, .dst-board-eye, .dst-board-tx h3')) out(c, br, `${b.getAttribute('data-store-board')} ${c.className || c.tagName}`);
+        }
+        for (const p of document.querySelectorAll('[data-store-piece]')) {
+          const pr = p.getBoundingClientRect();
+          for (const c of p.querySelectorAll('.dst-pc-art, .dst-pc-nm, .dst-pc-meta > *')) out(c, pr, `${p.getAttribute('data-store-piece')} ${c.className}`);
+          const nm = p.querySelector('.dst-pc-nm');
+          if (nm && nm.scrollWidth > nm.clientWidth + 1 && !nm.textContent.trim()) bad.push(`${p.getAttribute('data-store-piece')} empty name`);
+        }
+        const strip = document.querySelector('[data-store-night-closed]');
+        if (strip) { const sr = strip.getBoundingClientRect(); for (const c of strip.children) out(c, sr, `night ${c.className}`); }
+        return bad.slice(0, 6);
+      });
+      /** Badge and frame art of the pieces: whole inside the 58 x 44 thumb and centred in it. */
+      const pieceArtFit = (page) => evalIn(page, () => [...document.querySelectorAll('[data-store-piece] .dst-pc-art')].flatMap((t) => {
+        const art = t.querySelector('.s2-art.is-cat-profile_badge .s2-art-stage > *, .s2-art.is-cat-avatar_frame .s2-art-stage > *');
+        if (!art) return [];
+        const a = t.getBoundingClientRect();
+        const c = art.getBoundingClientRect();
+        const ok = c.top >= a.top - 1 && c.bottom <= a.bottom + 1 && c.left >= a.left - 1 && c.right <= a.right + 1
+          && Math.abs((c.top + c.bottom) / 2 - (a.top + a.bottom) / 2) <= 3 && Math.abs((c.left + c.right) / 2 - (a.left + a.right) / 2) <= 3;
+        return [{ id: t.closest('[data-store-piece]').getAttribute('data-store-piece'), ok, thumb: [a.left, a.top, a.right, a.bottom].map(Math.round), art: [c.left, c.top, c.right, c.bottom].map(Math.round) }];
+      }));
+      try {
+        const { ctx, page, errors } = await open({ kind: 'tauri', theme: 'dark', viewport: { width: 2000, height: 1240 } });
+        if (ctx.clock) await ctx.clock.setFixedTime(new Date(fillNow));
+        const { ready } = await openStoreFromRow(page);
+        const boardsReady = await waitFor(page, () => document.querySelectorAll('[data-store-board] [data-store-piece]').length >= 18, null, 8000);
+        await sleep(1500);
+        record('fill:store-ready', ready && boardsReady);
+        const boards = await boardsOf(page);
+        const want = Object.fromEntries(shop.setKeys.map((k) => [k, shop.pieces(k).map((p) => p.id).sort()]));
+        record('fill:two-set-panels-nine-pieces', Array.isArray(boards) && boards.length === 2 && boards.map((b) => b.key).join(',') === shop.setKeys.join(',') && boards.every((b) => b.pieces.length === 9 && JSON.stringify([...b.pieces].sort()) === JSON.stringify(want[b.key])), JSON.stringify(Array.isArray(boards) ? boards.map((b) => [b.key, b.pieces.length]) : boards));
+        const allPieces = Array.isArray(boards) ? boards.flatMap((b) => b.pieces) : [];
+        record('fill:pieces-only-offer', allPieces.length === 18 && allPieces.every((id) => fillOffer.has(id)), allPieces.filter((id) => !fillOffer.has(id)).join(',') || `${allPieces.length} pieces`);
+        record('fill:side-by-side-2000', Array.isArray(boards) && boards.length === 2 && Math.abs(boards[0].t - boards[1].t) <= 1 && boards[1].l >= boards[0].r, JSON.stringify(boards && boards.map && boards.map((b) => [b.l, b.t, b.r, b.b])));
+        const head = await evalIn(page, () => ({
+          title: (document.querySelector('#dst-boards-h')?.textContent || '').trim(),
+          sub: (document.querySelector('.dst-boards-sub')?.textContent || '').trim(),
+          ends: (document.querySelector('[data-store-boards-ends]')?.textContent || '').replace(/\s+/g, ' ').trim(),
+          order: [...document.querySelectorAll('[data-store-view="home"] > *')].map((el) => (el.hasAttribute('data-store-hero') ? 'hero' : el.hasAttribute('data-store-today') ? 'today' : el.hasAttribute('data-store-boards') ? 'boards' : el.hasAttribute('data-store-night-closed') ? 'night' : el.tagName)),
+          panel: [...document.querySelectorAll('[data-store-board="derin-isilti"] .dst-board-eye, [data-store-board="derin-isilti"] .dst-board-tx h3, [data-store-board="derin-isilti"] .dst-board-foot')].map((el) => (el.innerText || '').replace(/\s+/g, ' ').trim()),
+        }));
+        record('fill:section-head', head.title === 'Bu dönemin setleri' && /^2 set · 18 parça, hepsi tek tek de satışta$/.test(head.sub) && /13 gün 6 sa sonra yeni setler/.test(head.ends), JSON.stringify(head));
+        record('fill:home-order', JSON.stringify(head.order) === JSON.stringify(['hero', 'today', 'boards', 'night']), JSON.stringify(head.order));
+        record('fill:panel-parts', /^SET 9 parça 13 gün 6 sa kaldı$/.test(head.panel[0] || '') && head.panel[1] === 'Derin Işıltı' && /%25 set indirimi/.test(head.panel[2] || '') && /Üzerimde dene/.test(head.panel[2] || '') && /Seti incele/.test(head.panel[2] || ''), JSON.stringify(head.panel));
+        const strip = await evalIn(page, () => (document.querySelector('[data-store-night-closed]')?.innerText || '').replace(/\s+/g, ' ').trim());
+        record('fill:night-strip-closed', /Gece pazarı 22:00'de açılır/.test(strip) && /Bu gece 22:00 - 02:00 · 6 kapalı kart, 3 açma hakkı, %60'a varan gizli indirim\. Kartlar sadece sana özel\./.test(strip) && /4 sa 27 dk/.test(strip) && String(strip).toLocaleLowerCase('tr').includes('açılmasına'), strip);
+        const ov = await overflowOf(page);
+        record('fill:no-overflow-2000', Array.isArray(ov) && !ov.length, Array.isArray(ov) ? ov.join(' | ') : ov);
+        const fit = await pieceArtFit(page);
+        record('fill:piece-art-whole-and-centred', Array.isArray(fit) && fit.length >= 4 && fit.every((r) => r.ok), JSON.stringify(Array.isArray(fit) ? fit.filter((r) => !r.ok).slice(0, 3) : fit));
+        compareFill('fill-2000', 'draft-a.png', await fillShot(page, 'built-a'), REGIONS_FILL);
+
+        // Piece -> buy dialog for that piece; Seti incele -> set page; Üzerimde dene -> set dialog.
+        const piece = 's2-avatar_frame-derin-isilti';
+        await clickEl(page, (id) => document.querySelector(`[data-store-board] [data-store-piece="${id}"]`), piece);
+        const pDlg = await waitFor(page, () => document.querySelector('[data-store-dialog]')?.getAttribute('data-store-dialog') === 'buy', null, 4000);
+        const pName = await evalIn(page, () => (document.querySelector('[data-store-dialog]')?.innerText || '').replace(/\s+/g, ' ').slice(0, 160));
+        record('fill:piece-opens-buy-dialog', pDlg && /Denizanası Halkası/.test(String(pName)), pName);
+        await sleep(500);
+        await page.keyboard.press('Escape');
+        await sleep(400);
+        await clickEl(page, () => document.querySelector('[data-store-board="derin-isilti"] [data-store-board-try]'));
+        const tDlg = await waitFor(page, () => document.querySelector('[data-store-dialog]')?.getAttribute('data-store-dialog') === 'set', null, 4000);
+        record('fill:try-opens-set-dialog', tDlg);
+        await sleep(500);
+        await page.keyboard.press('Escape');
+        await sleep(400);
+        await clickEl(page, () => document.querySelector('[data-store-board="kar-feneri"] [data-store-board-inspect]'));
+        const setPage = await waitFor(page, () => Boolean(document.querySelector('[data-store-view="set:kar-feneri"]')), null, 4000);
+        record('fill:inspect-opens-set-page', setPage);
+        await clickEl(page, () => document.querySelector('.dst-cats-row [role="tab"]'));
+        await waitFor(page, () => Boolean(document.querySelector('[data-store-board]')), null, 4000);
+
+        // Owned piece: the panel shows the owned state instead of the price.
+        st.owned.add('s2-banner-kar-feneri');
+        await page.evaluate(() => window.dispatchEvent(new CustomEvent('descall:shop2-storefront')));
+        const ownedOk = await waitFor(page, () => {
+          const p = document.querySelector('[data-store-board] [data-store-piece="s2-banner-kar-feneri"]');
+          return Boolean(p) && /, Sende$/.test(p.getAttribute('aria-label') || '') && !p.querySelector('.dst-price') && /Sende/.test(p.innerText || '');
+        }, null, 5000);
+        record('fill:owned-piece-state', ownedOk);
+        st.owned.delete('s2-banner-kar-feneri');
+
+        // 1440 x 900: panels stacked, nothing overflows.
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await page.evaluate(() => window.dispatchEvent(new CustomEvent('descall:shop2-storefront')));
+        await sleep(1200);
+        const stacked = await boardsOf(page);
+        record('fill:stacked-1440', Array.isArray(stacked) && stacked.length === 2 && stacked[1].t >= stacked[0].b && Math.abs(stacked[0].l - stacked[1].l) <= 1, JSON.stringify(stacked && stacked.map && stacked.map((b) => [b.l, b.t, b.r, b.b])));
+        const ov2 = await overflowOf(page);
+        record('fill:no-overflow-1440', Array.isArray(ov2) && !ov2.length, Array.isArray(ov2) ? ov2.join(' | ') : ov2);
+        const fit2 = await pieceArtFit(page);
+        record('fill:piece-art-whole-and-centred-1440', Array.isArray(fit2) && fit2.length >= 4 && fit2.every((r) => r.ok), JSON.stringify(Array.isArray(fit2) ? fit2.filter((r) => !r.ok).slice(0, 3) : fit2));
+        compareFill('fill-1440', 'draft-a-1440.png', await fillShot(page, 'built-a-1440'), REGIONS_FILL_1440);
+
+        // The night opens: the strip gives way to the open night section.
+        st.night = { open: true, eligible: true, night: { id: 'auto-fill', startsAt: new Date(fillNow - 60000).toISOString(), endsAt: new Date(fillNow + 3 * 3600000).toISOString() }, flips: { total: 3, used: 0, left: 3, coOpenBonus: 0 }, keepMax: 2, cards: [0, 1, 2, 3, 4, 5].map((index) => ({ index, flipped: false, hint: 'banner' })), savings: 0, log: [], notify: false, next: null };
+        await page.evaluate(() => window.dispatchEvent(new CustomEvent('descall:shop2-storefront')));
+        const opened = await waitFor(page, () => !document.querySelector('[data-store-night-closed]') && Boolean(document.querySelector('[data-store-night]')), null, 5000);
+        record('fill:strip-hides-when-night-open', opened);
+        record('fill:page-no-errors', !errors.length, errors.slice(0, 2).join(' | '));
+        await ctx.close();
+
+        // Light theme at 2000 px (review shot).
+        st.night = closedNight;
+        const lt = await open({ kind: 'tauri', theme: 'light', viewport: { width: 2000, height: 1240 } });
+        if (lt.ctx.clock) await lt.ctx.clock.setFixedTime(new Date(fillNow));
+        const ltReady = await openStoreFromRow(lt.page);
+        await waitFor(lt.page, () => document.querySelectorAll('[data-store-board] [data-store-piece]').length >= 18, null, 8000);
+        await sleep(1500);
+        const ltInk = await evalIn(lt.page, () => getComputedStyle(document.querySelector('.dst-pc-nm')).color);
+        record('fill:light-panels', ltReady.ready && /\b(10|22|28), (12|26|32), (22|42|48)\b/.test(String(ltInk)), String(ltInk));
+        await fillShot(lt.page, 'built-a-light');
+        await lt.ctx.close();
+      } finally {
+        Object.assign(shop, savedShop);
+        delete shop.now;
+        st.owned = savedOwned;
+        st.equipped = savedEquipped;
+        st.night = null;
+      }
     }
 
     // ===== 2. Loading state =====================================================================
@@ -581,6 +815,17 @@ async function main() {
       await sleep(500);
       const ink = await evalIn(page, () => getComputedStyle(document.querySelector('.dst-pv-stage .s2-msg') || document.body).color);
       record('light:chat-preview-readable', chatDlg && /255, 255, 255/.test(String(ink)), String(ink));
+      // Owner report 14 Dec: in the dialog's small thumb the chat bubble ran past the right edge.
+      const thumbFit = await evalIn(page, () => {
+        const th = document.querySelector('[data-store-dialog] .dst-it .dst-thumb');
+        const b = th?.querySelector('.message-bubble');
+        if (!th || !b) return { ok: false, why: 'no thumb / bubble' };
+        const t = th.getBoundingClientRect();
+        const r = b.getBoundingClientRect();
+        const ok = r.left >= t.left - 0.5 && r.right <= t.right + 0.5 && r.top >= t.top - 0.5 && r.bottom <= t.bottom + 0.5;
+        return { ok, thumb: [t.left, t.top, t.right, t.bottom].map(Math.round), bubble: [r.left, r.top, r.right, r.bottom].map(Math.round) };
+      });
+      record('light:dialog-thumb-bubble-whole', thumbFit.ok === true, JSON.stringify(thumbFit));
       await shot(page, 'built-a-buy-chat-light');
       await page.keyboard.press('Escape');
       await ctx.close();

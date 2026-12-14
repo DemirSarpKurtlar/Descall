@@ -2,7 +2,7 @@ import { apiBase } from "../lib/nodeRouting";
 import { getToken } from "../lib/storage";
 import { serverErrorText } from "./httpError";
 import { isTransientHttpStatus, isTransportError, transientFailureError, withReadRetry } from "./transportRetry";
-import { runWithStepUp } from "../lib/adminStepUp";
+import { runWithStepUp, stepUpRequestExtra } from "../lib/adminStepUp";
 
 function makeHttpError(status, body) {
   const err = new Error(serverErrorText(body) || `HTTP ${status}`);
@@ -52,7 +52,12 @@ export async function adminFetch(path, options = {}) {
 
 /** POST /admin/step-up itself (never wrapped, or it would prompt for itself). */
 export function adminStepUpRequest(code) {
-  return adminFetchOnce("/step-up", { method: "POST", body: JSON.stringify({ code }) });
+  return adminFetchOnce("/step-up", { method: "POST", body: JSON.stringify({ code, ...stepUpRequestExtra() }) });
+}
+
+/** Desktop admin window: a still-valid renewable step-up token -> a fresh one (never wrapped). */
+export function adminStepUpRenew(headers) {
+  return adminFetchOnce("/step-up/renew", { method: "POST", headers, body: "{}" });
 }
 
 /** { totp, passkey }: which ways this admin can answer the step-up (never wrapped). */
@@ -67,7 +72,7 @@ export function adminStepUpPasskeyOptions(platform) {
 
 /** POST /admin/step-up with a passkey assertion instead of a code (never wrapped). */
 export function adminStepUpPasskey(passkey, platform) {
-  return adminFetchOnce("/step-up", { method: "POST", body: JSON.stringify({ passkey, platform }) });
+  return adminFetchOnce("/step-up", { method: "POST", body: JSON.stringify({ passkey, platform, ...stepUpRequestExtra() }) });
 }
 
 export { isRetryableAdminError, isTransientAdminStatus } from "./adminHttpRetry";

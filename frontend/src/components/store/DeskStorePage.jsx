@@ -40,18 +40,23 @@ import {
   buildHero,
   buildNightCards,
   buildOffer,
+  buildSetBoards,
   buildToday,
   TODAY_SLOTS,
   markOwned,
+  nightClosedInfo,
   nightSummary,
   purchasePlan,
+  rotationEndsAt,
   searchOffer,
   searchSuggestions,
+  setBoardsSummary,
   storeCategoryVisible,
   wearing,
 } from "../../lib/deskStore.js";
 import { CardGrid, Coin, Hero, LoadingBody, useDuration, useItemName, useItemLabels } from "./DeskStoreParts.jsx";
 import DeskStoreDialog from "./DeskStoreDialog.jsx";
+import { NightStrip, SetBoards } from "./DeskStoreBoards.jsx";
 
 // Envanter / Gece pazarı: the Market 2.0 tab of Ayarlar > Mağaza itself (same component).
 const ShopPanel = lazy(() => import("../settings/ShopPanel.jsx"));
@@ -176,6 +181,11 @@ export default function DeskStorePage({ me, onProfileUpdated, onOpenSettingsTab 
   useEffect(() => {
     if (resetsAt != null && now >= resetsAt + 2000) load({ quiet: true });
   }, [now, resetsAt, load]);
+  const nightOpensAt = data?.night && !data.night.open ? data.night.nextOpensAt : null;
+  // The night market opening while the page is up: reload so the strip becomes the open section.
+  useEffect(() => {
+    if (nightOpensAt != null && now >= nightOpensAt + 2000) load({ quiet: true });
+  }, [now, nightOpensAt, load]);
 
   // Balance falls back to the profile when the storefront did not send one.
   const wallet = balance != null ? balance : Number.isFinite(Number(me?.descoinBalance)) ? Number(me.descoinBalance) : null;
@@ -192,6 +202,11 @@ export default function DeskStorePage({ me, onProfileUpdated, onOpenSettingsTab 
   const nightCards = useMemo(() => buildNightCards(offer, data?.night), [offer, data]);
   const night = useMemo(() => nightSummary(data?.night), [data]);
   const slides = useMemo(() => (data ? buildHero(data) : []), [data]);
+  // Home "Bu dönemin setleri" (desk-store-fill draft A): both sets as panels, closed night strip.
+  const boards = useMemo(() => buildSetBoards(slides, offer, data?.setDetails), [slides, offer, data]);
+  const boardsSummary = useMemo(() => setBoardsSummary(boards), [boards]);
+  const setsEndAt = rotationEndsAt(data?.rotation, slides);
+  const nightClosed = useMemo(() => nightClosedInfo(data?.night, now), [data, now]);
   const heroAt = Math.min(heroIndex, Math.max(0, slides.length - 1));
   const heroSlide = slides[heroAt] || null;
   const heroTryOn = useMemo(() => {
@@ -487,6 +502,17 @@ export default function DeskStorePage({ me, onProfileUpdated, onOpenSettingsTab 
             <p className="dst-cnt">{refreshLeft ? t("dstore.state.emptyBody", { time: refreshLeft }) : t("dstore.state.emptyTitle")}</p>
           )}
         </section>
+        <SetBoards
+          boards={boards}
+          summary={boardsSummary}
+          endsAt={setsEndAt}
+          now={now}
+          me={me}
+          onOpen={openDialog}
+          onInspect={(s) => go({ kind: "set", key: s.key })}
+          onTry={openSet}
+        />
+        {night ? null : <NightStrip info={nightClosed} now={now} />}
         {night ? (
           <section aria-labelledby="dst-night-h" data-store-night="">
             <div className="dst-head">

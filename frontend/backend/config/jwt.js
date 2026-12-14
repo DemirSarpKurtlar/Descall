@@ -71,8 +71,15 @@ function signPending2faToken(payload) {
  * Admin step-up (3.2.0): proof that this session entered a fresh second-factor
  * code. Bound to the session id; requireAuth / socket auth reject it as a login.
  */
-function signStepUpToken({ id, sid }) {
-  return sign({ sub: id, sid: sid || null, stepUp: true }, "15m");
+function signStepUpToken({ id, sid, window: win = false, chainStart = null }) {
+  const claims = { sub: id, sid: sid || null, stepUp: true };
+  // Desktop admin window (Dec 2026): a token for that window can be renewed while it is
+  // still valid; `cs` is when the code was entered (epoch seconds), capped by the server.
+  if (win) {
+    claims.win = 1;
+    claims.cs = Number.isFinite(chainStart) ? Math.floor(chainStart) : Math.floor(Date.now() / 1000);
+  }
+  return sign(claims, "15m");
 }
 
 /**

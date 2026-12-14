@@ -646,6 +646,7 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
     deafenedRef.current = false;
     mutedByDeafenRef.current = false;
     setIsCameraOn(false);
+    isScreenSharingRef.current = false;
     setIsScreenSharing(false);
     setParticipants([]);
     setRemoteMediaStates({});
@@ -1556,7 +1557,10 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
       // Use provided quality or fall back to current state
       const effectiveQuality = quality || screenQuality;
       
-      if (isScreenSharing) {
+      // Read the ref, not the render's `isScreenSharing`: restartScreenShareWithQuality
+      // calls this right after stopScreenShare, from the same (sharing) render, and the
+      // stale flag aborted the restart, so a quality change ended the share for good.
+      if (isScreenSharingRef.current || screenStreamRef.current) {
         console.log('[GroupScreenShare] abort: already sharing');
         return;
       }
@@ -1674,6 +1678,7 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
         stopScreenShareRef.current?.();
       };
 
+      isScreenSharingRef.current = true;
       setIsScreenSharing(true);
       if (!opts?.quiet) audioManager.play("screenShareStart");
     } catch (err) {
@@ -1727,6 +1732,7 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
     }
     
     setScreenStream(null);
+    isScreenSharingRef.current = false;
     setIsScreenSharing(false);
     
     if (socketRef.current?.connected) {

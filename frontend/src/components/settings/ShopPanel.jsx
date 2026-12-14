@@ -213,6 +213,9 @@ export default function ShopPanel({ equipped, onEquippedChange, balance = 0, me 
   const [items, setItems] = useState([]);
   const [serverRetired, setServerRetired] = useState([]);
   const [inventory, setInventory] = useState([]);
+  // False until the first inventory answer (or failure): Envanter shows its loading view
+  // instead of "Envanterin boş" while the list is still on its way (owner report 14 Dec).
+  const [inventoryReady, setInventoryReady] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busyItemId, setBusyItemId] = useState(null);
   const [busyAction, setBusyAction] = useState(null);
@@ -268,6 +271,7 @@ export default function ShopPanel({ equipped, onEquippedChange, balance = 0, me 
       setInventory(inventoryRes.value?.inventory || []);
       setRetiredTitles(Number(inventoryRes.value?.retiredTitles) || 0);
     }
+    setInventoryReady(true);
     if (dailyRes.status === "fulfilled" && dailyRes.value) {
       setDaily(dailyRes.value);
     }
@@ -914,6 +918,7 @@ export default function ShopPanel({ equipped, onEquippedChange, balance = 0, me 
             balance={balance}
             onBalanceChange={onBalanceChange}
             inventory={inventory}
+            inventoryReady={inventoryReady}
             ownedItemIds={ownedItemIds}
             equippedIdFor={equippedIdFor}
             onEquip={handleEquip}

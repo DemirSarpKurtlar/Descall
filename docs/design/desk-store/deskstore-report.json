@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-13T18:07:06.538Z",
+  "generatedAt": "2026-12-14T15:17:14.613Z",
   "dist": "dist-tauri-e2e",
   "regions": {
     "titleBar": [
@@ -45,8 +45,8 @@
       "built": "built-a-home-dark.png",
       "regions": {
         "whole": {
-          "meanDelta": 12.02,
-          "pctPixelsOff": 40.15
+          "meanDelta": 12.21,
+          "pctPixelsOff": 40.71
         },
         "titleBar": {
           "meanDelta": 15.12,
@@ -57,20 +57,20 @@
           "pctPixelsOff": 20.36
         },
         "storeHeader": {
-          "meanDelta": 12.74,
-          "pctPixelsOff": 74.67
+          "meanDelta": 11.66,
+          "pctPixelsOff": 63.6
         },
         "hero": {
-          "meanDelta": 13.62,
-          "pctPixelsOff": 42.81
+          "meanDelta": 13.65,
+          "pctPixelsOff": 42.84
         },
         "featured": {
-          "meanDelta": 13.68,
-          "pctPixelsOff": 43.06
+          "meanDelta": 15.09,
+          "pctPixelsOff": 49.26
         },
         "shelf": {
-          "meanDelta": 18.91,
-          "pctPixelsOff": 43.6
+          "meanDelta": 18.67,
+          "pctPixelsOff": 44
         }
       }
     },
@@ -79,8 +79,8 @@
       "built": "built-a-empty-dark.png",
       "regions": {
         "whole": {
-          "meanDelta": 10.2,
-          "pctPixelsOff": 46.92
+          "meanDelta": 10.37,
+          "pctPixelsOff": 46.81
         },
         "titleBar": {
           "meanDelta": 15.12,
@@ -91,16 +91,16 @@
           "pctPixelsOff": 20.36
         },
         "storeHeader": {
-          "meanDelta": 12.63,
-          "pctPixelsOff": 75.5
+          "meanDelta": 11.55,
+          "pctPixelsOff": 64.43
         },
         "hero": {
           "meanDelta": 11.83,
           "pctPixelsOff": 83.29
         },
         "featured": {
-          "meanDelta": 14.34,
-          "pctPixelsOff": 56.87
+          "meanDelta": 15.52,
+          "pctPixelsOff": 60.08
         },
         "shelf": {
           "meanDelta": 6.97,
@@ -113,8 +113,8 @@
       "built": "built-a-buy-dark.png",
       "regions": {
         "whole": {
-          "meanDelta": 10.07,
-          "pctPixelsOff": 34.61
+          "meanDelta": 10.13,
+          "pctPixelsOff": 34.63
         },
         "titleBar": {
           "meanDelta": 8.41,
@@ -125,20 +125,84 @@
           "pctPixelsOff": 44.99
         },
         "storeHeader": {
-          "meanDelta": 9.77,
-          "pctPixelsOff": 47.16
+          "meanDelta": 10.05,
+          "pctPixelsOff": 51.02
         },
         "hero": {
-          "meanDelta": 11.02,
-          "pctPixelsOff": 35.68
+          "meanDelta": 11.17,
+          "pctPixelsOff": 34.64
         },
         "featured": {
-          "meanDelta": 10.04,
-          "pctPixelsOff": 24.19
+          "meanDelta": 9.72,
+          "pctPixelsOff": 21.97
         },
         "shelf": {
-          "meanDelta": 10.82,
-          "pctPixelsOff": 34.79
+          "meanDelta": 11.31,
+          "pctPixelsOff": 37.41
+        }
+      }
+    },
+    "fill-2000": {
+      "draft": "desk-store-fill/draft-a.png",
+      "built": "built-a.png",
+      "regions": {
+        "whole": {
+          "meanDelta": 8.95,
+          "pctPixelsOff": 33.4
+        },
+        "titleBar": {
+          "meanDelta": 14.95,
+          "pctPixelsOff": 79.15
+        },
+        "nav": {
+          "meanDelta": 5.75,
+          "pctPixelsOff": 17.69
+        },
+        "hero": {
+          "meanDelta": 3.63,
+          "pctPixelsOff": 9.04
+        },
+        "today": {
+          "meanDelta": 8.87,
+          "pctPixelsOff": 39.82
+        },
+        "boards": {
+          "meanDelta": 13.94,
+          "pctPixelsOff": 41.17
+        },
+        "night": {
+          "meanDelta": 9.74,
+          "pctPixelsOff": 29.19
+        }
+      }
+    },
+    "fill-1440": {
+      "draft": "desk-store-fill/draft-a-1440.png",
+      "built": "built-a-1440.png",
+      "regions": {
+        "whole": {
+          "meanDelta": 7.64,
+          "pctPixelsOff": 27.64
+        },
+        "titleBar": {
+          "meanDelta": 15.12,
+          "pctPixelsOff": 81.03
+        },
+        "nav": {
+          "meanDelta": 6.44,
+          "pctPixelsOff": 20.36
+        },
+        "hero": {
+          "meanDelta": 4.68,
+          "pctPixelsOff": 11.91
+        },
+        "today": {
+          "meanDelta": 7.94,
+          "pctPixelsOff": 24.71
+        },
+        "boards": {
+          "meanDelta": 8.96,
+          "pctPixelsOff": 23.54
         }
       }
     },
@@ -147,8 +211,8 @@
       "built": "built-a-loading-dark.png",
       "regions": {
         "whole": {
-          "meanDelta": 9.26,
-          "pctPixelsOff": 40.9
+          "meanDelta": 9.25,
+          "pctPixelsOff": 40.72
         },
         "titleBar": {
           "meanDelta": 15.12,
@@ -159,8 +223,8 @@
           "pctPixelsOff": 20.36
         },
         "storeHeader": {
-          "meanDelta": 11.86,
-          "pctPixelsOff": 61.33
+          "meanDelta": 11.62,
+          "pctPixelsOff": 58.75
         },
         "hero": {
           "meanDelta": 10.27,
@@ -181,32 +245,32 @@
       "built": "built-a-home-light.png",
       "regions": {
         "whole": {
-          "meanDelta": 7.44,
-          "pctPixelsOff": 22.59
+          "meanDelta": 13.09,
+          "pctPixelsOff": 28.94
         },
         "titleBar": {
           "meanDelta": 4.67,
           "pctPixelsOff": 1.48
         },
         "nav": {
-          "meanDelta": 4.3,
+          "meanDelta": 4.29,
           "pctPixelsOff": 13.49
         },
         "storeHeader": {
-          "meanDelta": 3.39,
-          "pctPixelsOff": 7.41
+          "meanDelta": 4.03,
+          "pctPixelsOff": 7.16
         },
         "hero": {
-          "meanDelta": 13.45,
-          "pctPixelsOff": 42.02
+          "meanDelta": 13.48,
+          "pctPixelsOff": 42.08
         },
         "featured": {
-          "meanDelta": 6.18,
-          "pctPixelsOff": 17.32
+          "meanDelta": 18.97,
+          "pctPixelsOff": 35.29
         },
         "shelf": {
-          "meanDelta": 12.53,
-          "pctPixelsOff": 44.85
+          "meanDelta": 34.39,
+          "pctPixelsOff": 64.3
         }
       }
     },
@@ -215,16 +279,16 @@
       "built": "built-a-home-dark-1024.png",
       "regions": {
         "whole": {
-          "meanDelta": 9.45,
-          "pctPixelsOff": 32.67
+          "meanDelta": 10.02,
+          "pctPixelsOff": 35.01
         },
         "titleBar": {
           "meanDelta": 15.27,
           "pctPixelsOff": 81.95
         },
         "store": {
-          "meanDelta": 10.94,
-          "pctPixelsOff": 35.92
+          "meanDelta": 11.92,
+          "pctPixelsOff": 39.98
         }
       }
     }
@@ -248,7 +312,7 @@
     {
       "id": "offer:only-current-offer",
       "pass": true,
-      "detail": "cards 23, outside none"
+      "detail": "cards 4, outside none"
     },
     {
       "id": "offer:no-hidden-category",
@@ -261,14 +325,24 @@
       "detail": "\"Tümü\""
     },
     {
-      "id": "offer:chips-only-offer-categories",
+      "id": "offer:no-category-browsing",
       "pass": true,
-      "detail": "banner,avatar_effect,profile_color,theme,avatar_frame,profile_aura,chat_bubble,voice_tile,join_sound"
+      "detail": "{\"tabs\":[\"Tümü\",\"Setler 2\"],\"cats\":[],\"shelves\":0}"
     },
     {
-      "id": "offer:shelves-only-offer-categories",
+      "id": "offer:today-four-cards-in-slot-order",
       "pass": true,
-      "detail": "banner,avatar_effect,profile_color,theme,avatar_frame,profile_aura,chat_bubble,voice_tile,join_sound"
+      "detail": "s2-theme-kutup-gecesi,s2-chat_bubble-washi,s2-profile_aura-altin-varak,s2-banner-altin-hasat"
+    },
+    {
+      "id": "offer:today-four-categories",
+      "pass": true,
+      "detail": "theme,chat_bubble,profile_aura,banner"
+    },
+    {
+      "id": "offer:home-lists-only-today",
+      "pass": true,
+      "detail": "s2-theme-kutup-gecesi,s2-chat_bubble-washi,s2-profile_aura-altin-varak,s2-banner-altin-hasat"
     },
     {
       "id": "offer:refresh-time-shown",
@@ -298,12 +372,12 @@
     {
       "id": "search:finds-offer-only",
       "pass": true,
-      "detail": "s2-join_sound-kar-feneri,s2-chat_bubble-set-kar-feneri,s2-voice_tile-kar-feneri,s2-profile_aura-kar-fener-halesi,s2-banner-kar-feneri,s2-avatar_effect-kar-serpinti,s2-avatar_frame-kar-feneri,s2-profile_color-set-kar-feneri"
+      "detail": "s2-profile_badge-kar-feneri,s2-join_sound-kar-feneri,s2-chat_bubble-set-kar-feneri,s2-voice_tile-kar-feneri,s2-profile_aura-kar-fener-halesi,s2-banner-kar-feneri,s2-avatar_effect-kar-serpinti,s2-avatar_frame-kar-feneri,s2-profile_color-set-kar-feneri"
     },
     {
       "id": "keys:arrows-walk-shelf",
       "pass": true,
-      "detail": "s2-banner-altin-hasat -> s2-banner-kar-feneri"
+      "detail": "s2-theme-kutup-gecesi -> s2-chat_bubble-washi"
     },
     {
       "id": "keys:focus-ring-visible",
@@ -323,7 +397,7 @@
     {
       "id": "buy:server-call",
       "pass": true,
-      "detail": "{\"expectedPrice\":495,\"source\":\"storefront\",\"equip\":true,\"idempotencyKey\":\"dstore-item-05aa4f15-802a-4d41-b225-70304edb1d2d\"}"
+      "detail": "{\"expectedPrice\":495,\"source\":\"storefront\",\"equip\":true,\"idempotencyKey\":\"dstore-item-97b3a8bc-8ee3-4732-ac3e-b3804de69b68\"}"
     },
     {
       "id": "buy:ui-updates",
@@ -364,6 +438,116 @@
       "id": "page:no-errors",
       "pass": true,
       "detail": ""
+    },
+    {
+      "id": "inventory:opens-in-store",
+      "pass": true,
+      "detail": "{\"url\":\"/store\",\"settings\":false,\"tabs\":0,\"root\":true}"
+    },
+    {
+      "id": "inventory:back-to-store",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "fill:store-ready",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "fill:two-set-panels-nine-pieces",
+      "pass": true,
+      "detail": "[[\"derin-isilti\",9],[\"kar-feneri\",9]]"
+    },
+    {
+      "id": "fill:pieces-only-offer",
+      "pass": true,
+      "detail": "18 pieces"
+    },
+    {
+      "id": "fill:side-by-side-2000",
+      "pass": true,
+      "detail": "[[413,759,1184,1099],[1200,759,1971,1099]]"
+    },
+    {
+      "id": "fill:section-head",
+      "pass": true,
+      "detail": "{\"title\":\"Bu dönemin setleri\",\"sub\":\"2 set · 18 parça, hepsi tek tek de satışta\",\"ends\":\"13 gün 6 sa sonra yeni setler\",\"order\":[\"hero\",\"today\",\"boards\",\"night\"],\"panel\":[\"SET 9 parça 13 gün 6 sa kaldı\",\"Derin Işıltı\",\"5.670 4.253 %25 set indirimi Üzerimde dene Seti incele\"]}"
+    },
+    {
+      "id": "fill:home-order",
+      "pass": true,
+      "detail": "[\"hero\",\"today\",\"boards\",\"night\"]"
+    },
+    {
+      "id": "fill:panel-parts",
+      "pass": true,
+      "detail": "[\"SET 9 parça 13 gün 6 sa kaldı\",\"Derin Işıltı\",\"5.670 4.253 %25 set indirimi Üzerimde dene Seti incele\"]"
+    },
+    {
+      "id": "fill:night-strip-closed",
+      "pass": true,
+      "detail": "Gece pazarı 22:00'de açılır Bu gece 22:00 - 02:00 · 6 kapalı kart, 3 açma hakkı, %60'a varan gizli indirim. Kartlar sadece sana özel. AÇILMASINA 4 sa 27 dk"
+    },
+    {
+      "id": "fill:no-overflow-2000",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "fill:piece-art-whole-and-centred",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "id": "fill:piece-opens-buy-dialog",
+      "pass": true,
+      "detail": "Önce Sonra D Deniz @deniz · Çevrimiçi Profilin, hover kartın ve arkadaş listesinde böyle görünür. Satın almayı onayla D Denizanası Halkası Profil çerçevesi · Mi"
+    },
+    {
+      "id": "fill:try-opens-set-dialog",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "fill:inspect-opens-set-page",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "fill:owned-piece-state",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "fill:stacked-1440",
+      "pass": true,
+      "detail": "[[413,759,1411,1099],[413,1115,1411,1455]]"
+    },
+    {
+      "id": "fill:no-overflow-1440",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "fill:piece-art-whole-and-centred-1440",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "id": "fill:strip-hides-when-night-open",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "fill:page-no-errors",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "fill:light-panels",
+      "pass": true,
+      "detail": "rgba(10, 12, 22, 0.94)"
     },
     {
       "id": "state:loading-skeleton",
@@ -422,8 +606,8 @@
     }
   ],
   "summary": {
-    "passed": 38,
-    "total": 38,
+    "passed": 62,
+    "total": 62,
     "harnessErrors": []
   }
 }
