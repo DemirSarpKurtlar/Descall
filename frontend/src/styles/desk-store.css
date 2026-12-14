@@ -1227,6 +1227,17 @@ html[data-theme="light"] .dst-dlg-l .dst-pv-stage {
   height: 56px;
   border-radius: 9px;
 }
+/* The buy dialog's small thumb (owner report 14 Dec: a chat bubble ran past its right edge and
+   its corner art hung outside): the art is drawn at the shelf card size (168 x 112, the same
+   cell the cards use) and scaled down to the thumb, so every item fits whole and looks like its
+   card. */
+.dst-it .dst-thumb > .s2-art {
+  inset: 0 auto auto 0;
+  width: 200%;
+  height: 200%;
+  transform: scale(0.5);
+  transform-origin: 0 0;
+}
 .dst-it-tx {
   min-width: 0;
 }
