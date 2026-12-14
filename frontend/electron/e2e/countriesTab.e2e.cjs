@@ -6,14 +6,13 @@
  * Boots the real main process (electron/main.cjs) against the built dist/, signed in
  * against an in-process mock API (https is intercepted, nothing leaves the machine),
  * then:
- *   1. opens Ayarlar → Mağaza → Ülkeler and waits for all 245 flags;
+ *   1. opens Ayarlar → Mağaza and requires the market with no Ülkeler and no
+ *      "Tüm ürünler" tab (owner rule Dec 2026: flags are no longer sold in the store);
  *   2. checks the bundled Twemoji flag font loads under the Electron CSP;
- *   3. stays on the tab past the paint watchdog's reload point (22 s) and requires
+ *   3. stays on the market past the paint watchdog's reload point (22 s) and requires
  *      that main never reloads the page (2.13.0 did: did-start-loading fires for
  *      pushState, the watchdog re-armed and "clean reloaded" the app);
- *   4. breaks the Ülkeler render on purpose and requires an inline pane error with
- *      the rest of Settings still up (error boundary), then recovers;
- *   5. reloads on the nested route /settings/shop and requires every descall://
+ *   4. reloads on the nested route /settings/shop and requires every descall://
  *      request to succeed, both boot-splash logos to load, and the app to boot again
  *      (2.13.0: ./assets and ./brand resolved under /settings/ → splash hung on
  *      "Sunucuya bağlanılıyor…" with two broken logo images).
@@ -179,30 +178,24 @@ const PAINTED = `(() => {
   const text = r ? (r.innerText || '').replace(/\\s+/g, ' ').trim() : '';
   return { ok: !document.querySelector('#boot-splash') && !!r && r.getBoundingClientRect().height >= 80 && text.length > 0 && !document.querySelector('.crash-screen:not(.crash-pane)'), path: location.pathname, text: text.slice(0, 60) };
 })()`;
-const clickTab = (re) => `(() => {
-  const b = [...document.querySelectorAll('button,[role=tab]')].find((x) => ${re}.test((x.innerText || '').trim()));
-  if (!b) return { ok: false, why: 'no tab' };
-  b.click();
-  return { ok: true, label: b.innerText.trim() };
+const MARKET = `(() => {
+  const tabs = [...document.querySelectorAll('.s2-root [role=tab]')].map((x) => (x.innerText || '').trim());
+  const banned = tabs.filter((x) => /^(Ülkeler|Countries|Tüm ürünler|All items)/.test(x));
+  return { ok: tabs.length >= 5 && !banned.length && !document.querySelector('.country-shop'), tabs: tabs.length, banned, path: location.pathname };
 })()`;
-const COUNTRY_CARDS = `(() => ({ ok: document.querySelectorAll('.country-shop .cs-card').length >= 245, cards: document.querySelectorAll('.country-shop .cs-card').length, path: location.pathname }))()`;
 
 async function run(win) {
-  // 1. Boot, then Ayarlar → Mağaza → Ülkeler (router navigation, like a click on Mağaza).
+  // 1. Boot, then Ayarlar → Mağaza (router navigation, like a click on Mağaza).
   await waitFor(win, 'boot', PAINTED, 45000);
   // Let the boot settle (index.html reports 'painted' more than once in the first ~3 s),
   // so the navigation below is a normal in-app navigation, like a user opening Mağaza.
   await sleep(6000);
   await js(win, `history.pushState({}, '', '/settings/shop'); dispatchEvent(new PopStateEvent('popstate')); true`);
-  // Market 2.0 (3.9.0): the classic catalog, with Ülkeler, is the shop's "Tüm ürünler" tab.
-  await waitFor(win, 'market tabs', clickTab('/^(Tüm ürünler|All items)/'));
-  await waitFor(win, 'shop tabs', `(() => ({ ok: [...document.querySelectorAll('button')].some((b) => /^(Ülkeler|Countries)/.test((b.innerText || '').trim())) }))()`);
+  // Owner rule (Dec 2026): Vitrin, sets, night market only; no Ülkeler, no "Tüm ürünler".
+  const cards = await waitFor(win, 'market without Ülkeler', MARKET, 30000);
   const navsBefore = events.fullNavigations.length;
-  const tab = await js(win, clickTab('/^(Ülkeler|Countries)/'));
-  if (!tab.ok) throw new Error('Ülkeler tab not found');
-  const cards = await waitFor(win, '245 flags', COUNTRY_CARDS);
-  log(`Ülkeler open: ${cards.cards} cards`);
-  await shot(win, 'after-1-countries-tab.png');
+  log(`market open: ${cards.tabs} tabs, no Ülkeler`);
+  await shot(win, 'after-1-market.png');
 
   // 2. Twemoji flag font (Windows path) under the Electron CSP.
   const font = await js(win, `(async () => {
@@ -213,38 +206,16 @@ async function run(win) {
   if (!font.ok) throw new Error(`Twemoji flag font did not load: ${JSON.stringify(font)}`);
   log('flag font loaded', JSON.stringify(font));
 
-  // 3. Stay past the paint watchdog's reload point: no page reload, tab still up.
-  log(`holding on Ülkeler for ${HOLD_MS}ms`);
+  // 3. Stay past the paint watchdog's reload point: no page reload, market still up.
+  log(`holding on the market for ${HOLD_MS}ms`);
   await sleep(HOLD_MS);
-  if (events.fullNavigations.length !== navsBefore) throw new Error(`page reloaded while on Ülkeler: ${JSON.stringify(events.fullNavigations.slice(navsBefore))}`);
-  const still = await js(win, COUNTRY_CARDS);
-  if (!still.ok) throw new Error(`Ülkeler no longer rendered after ${HOLD_MS}ms: ${JSON.stringify(still)}`);
+  if (events.fullNavigations.length !== navsBefore) throw new Error(`page reloaded while on the market: ${JSON.stringify(events.fullNavigations.slice(navsBefore))}`);
+  const still = await js(win, MARKET);
+  if (!still.ok) throw new Error(`market no longer rendered after ${HOLD_MS}ms: ${JSON.stringify(still)}`);
   if (events.gone.length) throw new Error(`renderer gone: ${events.gone.join(',')}`);
-  await shot(win, 'after-2-countries-tab-30s-later.png');
+  await shot(win, 'after-2-market-30s-later.png');
 
-  // 4. A render error in the tab stays inside the tab (pane error boundary).
-  // The app's CountryShop throws while this flag is set (a test-only hook). Breaking a
-  // shared helper instead (toLocaleUpperCase) also breaks components outside the pane
-  // that use it (initials, language names), which is not what this step checks.
-  await js(win, `window.__descallE2EBreakCountryShop = true; true`);
-  await js(win, clickTab('/^(Bannerlar|Banners)/'));
-  await sleep(400);
-  await js(win, clickTab('/^(Ülkeler|Countries)/'));
-  const pane = await waitFor(win, 'pane error', `(() => ({
-    ok: !!document.querySelector('.shop-catalog .crash-pane') && !document.querySelector('.crash-screen:not(.crash-pane)') && [...document.querySelectorAll('button')].some((b) => /^(Mağaza|Shop)$/.test((b.innerText || '').trim())),
-    pane: !!document.querySelector('.crash-pane'), full: !!document.querySelector('.crash-screen:not(.crash-pane)'), splash: !!document.querySelector('#boot-splash'),
-  }))()`, 10000);
-  log('render error contained in the tab', JSON.stringify(pane));
-  await sleep(800);
-  await shot(win, 'after-3-countries-error-contained.png');
-  await js(win, `window.__descallE2EBreakCountryShop = false; true`);
-  await js(win, clickTab('/^(Bannerlar|Banners)/'));
-  await sleep(400);
-  await js(win, clickTab('/^(Ülkeler|Countries)/'));
-  await waitFor(win, 'recovered after tab switch', COUNTRY_CARDS, 10000);
-  if (events.fullNavigations.length !== navsBefore) throw new Error('the error boundary reloaded the page');
-
-  // 5. Reload on the nested route: assets, splash logos, boot.
+  // 4. Reload on the nested route: assets, splash logos, boot.
   events.failedAppRequests.length = 0;
   const loaded = new Promise((resolve) => win.webContents.once('did-finish-load', resolve));
   win.webContents.reload();
@@ -262,7 +233,7 @@ async function run(win) {
   if (events.cspViolations.length) throw new Error(`CSP blocked app assets: ${events.cspViolations[0]}`);
   await shot(win, 'after-4-reload-on-settings-shop.png');
 
-  log(`OK ${JSON.stringify({ cards: cards.cards, holdMs: HOLD_MS, font: font.faces, logos: logos.count })}`);
+  log(`OK ${JSON.stringify({ tabs: cards.tabs, holdMs: HOLD_MS, font: font.faces, logos: logos.count })}`);
   console.log('[e2e-countries] OK');
   setTimeout(() => app.exit(0), 200);
 }
