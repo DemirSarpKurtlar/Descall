@@ -106,7 +106,7 @@ import { attachStickToBottom, JUMP_BUTTON_PX } from "../../lib/stickToBottom";
 import { useListMotion } from "../../hooks/useListMotion";
 import { LIST_EASE_ARRAY, MOVE_MS, motionReduced, riseMessage, risePlan } from "../../lib/listMotion";
 import { applyPending, getPendingSnapshot, subscribePending, toggleReaction } from "../../lib/reactionsOptimistic";
-import { createDoubleTapDetector, hasTextSelection, isIgnoredTapTarget, pointIsOverText } from "../../lib/doubleTap";
+import { TOUCH_DBLCLICK_GUARD_MS, createDoubleTapDetector, hasTextSelection, isIgnoredTapTarget, pointIsOverText } from "../../lib/doubleTap";
 import { useToast } from "../../context/ToastContext";
 import { shouldFlipMenuUp } from "../../lib/menuFlip.js";
 import { cancelSwipeBackIfPending, swipeBackEdgeBand, whenNavMotionIdle } from "../../hooks/useEdgeSwipeBack";
@@ -1978,6 +1978,7 @@ function MessageBubbleView({
   const tapDetector = useRef(null);
   if (!tapDetector.current) tapDetector.current = createDoubleTapDetector();
   const lastTouchHeartAt = useRef(0);
+  const lastTouchDownAt = useRef(0);
   const heartToggle = useCallback((clientX, clientY) => {
     if (editing) return;
     const op = emitReact("❤️");
@@ -1998,6 +1999,7 @@ function MessageBubbleView({
   }, [heartPop]);
   const onBubblePointerDownTap = useCallback((e) => {
     if (e.pointerType === "mouse") return;
+    lastTouchDownAt.current = Date.now();
     if (isIgnoredTapTarget(e.target)) { tapDetector.current.cancel(); return; }
     tapDetector.current.down(e.clientX, e.clientY, e.timeStamp || performance.now());
   }, []);
@@ -2028,7 +2030,12 @@ function MessageBubbleView({
     }
   }, [overTextAt]);
   const onBubbleDoubleClick = useCallback((e) => {
+    // A touch double tap is handled by the pointer path; the browser then synthesises a
+    // dblclick from the same taps (Chromium, WebView2, iPad WebKit). Skip it whatever the
+    // delay: on a busy device it can arrive well after the toggle and undo it.
+    if (e.sourceCapabilities?.firesTouchEvents) return;
     if (Date.now() - lastTouchHeartAt.current < 600) return; // touch already handled it
+    if (Date.now() - lastTouchDownAt.current < TOUCH_DBLCLICK_GUARD_MS) return;
     if (isIgnoredTapTarget(e.target)) return;
     if (overTextAt(e.clientX, e.clientY) || hasTextSelection()) return; // word selection wins
     heartToggle(e.clientX, e.clientY);

@@ -9,6 +9,8 @@
 
 export const DOUBLE_TAP_MS = 300;
 export const TAP_SLOP_PX = 10;
+/** A dblclick this soon after a touch press came from that touch (synthesised), not a mouse. */
+export const TOUCH_DBLCLICK_GUARD_MS = 1500;
 
 /** Controls, media and chips keep their own taps. */
 export const DOUBLE_TAP_IGNORE_SELECTOR =
