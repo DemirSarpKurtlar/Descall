@@ -170,6 +170,10 @@ test("4.5.0 (last Electron build) ships the bridge on; pinned keys are Ed25519 p
   assert.match(fn.slice(0, 400), /if \(!bridgeConfig\.MIGRATION_BRIDGE_ENABLED \|\| process\.platform !== 'win32'\) return;/);
   assert.ok(fn.indexOf("MIGRATION_BRIDGE_ENABLED") < fn.indexOf("require('./migrationBridge.cjs')"), "the bridge module loads only behind the flag");
   assert.equal((main.match(/migrationBridge\.cjs/g) || []).length, 1, "no other entry point");
+  // The quiet-moment check must refresh idle / background / lock itself (they are only
+  // refreshed by the updater while an Electron update is staged).
+  const quiet = fn.slice(fn.indexOf("isQuietMoment:"), fn.indexOf("quitForMigration:"));
+  assert.ok(quiet.indexOf("syncDeferralSignals()") >= 0 && quiet.indexOf("syncDeferralSignals()") < quiet.indexOf("decideUpdateInstall("), "isQuietMoment syncs the presence signals first");
 });
 
 test("plan signature: pinned key only, exact bytes", () => {

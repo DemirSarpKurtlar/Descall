@@ -2529,7 +2529,13 @@ function startMigrationBridge() {
       readOpenAtLogin,
       getLocale,
       // Same quiet moment as an automatic update install (no call, no typing, idle/background).
-      isQuietMoment: () => decideUpdateInstall({ ...deferral, updateReady: true, explicitConfirm: false, prelaunch: false, now: Date.now() }).action === 'install',
+      // Re-read idle / background / lock first: the updater refreshes them only while an
+      // Electron update is staged, so without this the bridge saw a stale "user at the
+      // keyboard" forever and never got past "offered" (14 Dec 2026: 4 offered, 0 downloaded).
+      isQuietMoment: () => {
+        syncDeferralSignals();
+        return decideUpdateInstall({ ...deferral, updateReady: true, explicitConfirm: false, prelaunch: false, now: Date.now() }).action === 'install';
+      },
       quitForMigration: () => {
         isQuitting = true;
         installStarted = true; // a downloaded Electron update must not start on this quit

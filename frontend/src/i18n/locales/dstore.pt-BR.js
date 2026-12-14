@@ -16,6 +16,7 @@ export const DSTORE_PT_BR = {
   "refreshTitle": "A vitrine de hoje muda todo dia às 00:00",
   "todayTitle": "Produtos do dia",
   "todaySub": "4 categorias diferentes, só para você",
+  "todaySubMine": "Só para você",
   "night": {
     "title": "Mercado noturno",
     "open": "Aberto",

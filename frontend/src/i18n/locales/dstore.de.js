@@ -16,6 +16,7 @@ export const DSTORE_DE = {
   "refreshTitle": "Das heutige Schaufenster wechselt jeden Tag um 00:00",
   "todayTitle": "Heute für dich",
   "todaySub": "4 verschiedene Kategorien, nur für dich",
+  "todaySubMine": "Nur für dich",
   "night": {
     "title": "Nachtmarkt",
     "open": "Offen",

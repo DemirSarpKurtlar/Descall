@@ -87,12 +87,25 @@ const nextIstanbulMidnight = (t) => {
   return Date.parse(`${ymd}T00:00:00+03:00`) + DAY;
 };
 
+/**
+ * Badge / frame art of every card in one store view: whole inside its thumb and centred
+ * (owner report 14 Dec 2026: the badge sat low and was cut off at the bottom of the card).
+ */
+const artFit = (page, view) => page.evaluate((v) => [...document.querySelectorAll(`[data-store-view="${v}"] .dst-thumb`)].flatMap((t) => {
+  const art = t.querySelector('.s2-art.is-cat-profile_badge > *, .s2-art.is-cat-avatar_frame > *');
+  if (!art) return [];
+  const a = t.getBoundingClientRect();
+  const c = art.getBoundingClientRect();
+  const ok = c.top >= a.top - 1 && c.bottom <= a.bottom + 1 && Math.abs((c.top + c.bottom) / 2 - (a.top + a.bottom) / 2) <= 3;
+  return [{ id: t.closest('[data-store-item]')?.getAttribute('data-store-item'), ok, thumb: [a.top, a.bottom].map(Math.round), art: [c.top, c.bottom].map(Math.round) }];
+}), view).catch((e) => `ERR ${String(e.message).split('\n')[0]}`);
+
 function buildShop(now) {
   const resetsAt = nextIstanbulMidnight(now);
   // Storefront: today's 4 personal cards (sale, new, sale, sale), 4 different categories.
   const slots = [
     { sku: 's2-theme-kutup-gecesi', off: 0.3, badges: [] },
-    { sku: 's2-chat_bubble-washi', off: 0, badges: ['new_item'] },
+    { sku: 's2-profile_badge-heartbeat', off: 0, badges: ['new_item'] },
     { sku: 's2-profile_aura-altin-varak', off: 0.25, badges: [] },
     { sku: 's2-banner-altin-hasat', off: 0.25, badges: [] },
   ];
@@ -384,6 +397,18 @@ async function main() {
       record('offer:today-four-cards-in-slot-order', JSON.stringify(chips.today) === JSON.stringify(sfIds), (chips.today || []).join(','));
       const todayCats = (chips.today || []).map((id) => ROW.get(id)?.category);
       record('offer:today-four-categories', todayCats.length === 4 && new Set(todayCats).size === 4, todayCats.join(','));
+      // The "4 farklı kategoriden" line only when the 4 cards really are 4 categories (they are here).
+      const sub = await evalIn(page, () => document.querySelector('[data-store-today-sub]')?.textContent || '');
+      record('offer:today-sub-truthful', /^4 farklı kategoriden/.test(String(sub)), String(sub));
+      // A wide window makes wide cards: that is where the badge slid down (owner, 2000 px window).
+      const fits = [];
+      for (const width of [1440, 2000]) {
+        if (width !== 1440) { await page.setViewportSize({ width, height: 900 }); await sleep(600); }
+        fits.push({ width, cards: await artFit(page, 'home') });
+      }
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await sleep(600);
+      record('cards:today-badge-whole-and-centred', fits.every((f) => Array.isArray(f.cards) && f.cards.length >= 1 && f.cards.every((r) => r.ok)), JSON.stringify(fits));
       record('offer:home-lists-only-today', Array.isArray(chips.home) && chips.home.length === 4 && chips.home.every((id) => sfIds.includes(id)), (chips.home || []).join(','));
       record('offer:refresh-time-shown', /\d/.test(chips.refresh || ''), chips.refresh);
       record('offer:balance-from-storefront', chips.wallet === '4280', chips.wallet);
@@ -546,6 +571,11 @@ async function main() {
       // Set pieces live on the set pages (Setler), not on the home page.
       await clickEl(page, () => [...document.querySelectorAll('.dst-cats-row [role="tab"]')].find((el) => /^Setler/.test((el.innerText || '').trim())));
       await waitFor(page, () => Boolean(document.querySelector('[data-store-view="sets"] [data-store-item="s2-chat_bubble-set-kar-feneri"]')), null, 4000);
+      await sleep(400);
+      // Badges and frames sit whole and centred in their thumb (owner report 14 Dec: the badge
+      // was pushed down and cut off at the bottom of the card).
+      const fit = await artFit(page, 'sets');
+      record('cards:set-badge-frame-whole-and-centred', Array.isArray(fit) && fit.length >= 2 && fit.every((r) => r.ok), JSON.stringify(fit));
       await clickEl(page, () => document.querySelector('[data-store-item="s2-chat_bubble-set-kar-feneri"]'));
       const chatDlg = await waitFor(page, () => Boolean(document.querySelector('[data-store-dialog="buy"] .dst-pv-stage .s2-msg')), null, 4000);
       await sleep(500);
