@@ -5,18 +5,21 @@
 // ("Bir rozetin var"). Share = story-size card (download / share sheet) or a badge card in a
 // chat. Effects off / Reduce Motion = still card with a 200 ms fade. Rendered by
 // SpecialBadgeHost for `via: "auto"` grants only (lib/badgeCelebration.js CELEBRATE_VIAS).
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import OverlayPortal from "../ui/OverlayPortal.jsx";
 import useModalFocus from "../../hooks/useModalFocus.js";
-import { Award, Calendar, ChevronRight, Clock, Copy, Download, Flame, Lock, MessageCircle, Moon, Phone, Share, Sparkles as SparkIcon, Users, X } from "../ui/Icon.jsx";
+import { Award, Calendar, ChevronRight, Clock, Flame, Lock, Moon, Phone, Share, Sparkles as SparkIcon, Users, X } from "../ui/Icon.jsx";
 import { useBadgeCopy } from "./SpecialBadge.jsx";
-import { ART_BY_ID, tierPalette } from "./specialBadgeArt.jsx";
-import { BadgeCard, DescallTile, LockedNext, StoryPreview } from "./BadgeCelebrationParts.jsx";
+import { ART_BY_ID } from "./specialBadgeArt.jsx";
+import { BadgeCard, DescallTile, LockedNext } from "./BadgeCelebrationParts.jsx";
 import { formatSerial, holdersOf, useSpecialBadgeStore } from "../../lib/specialBadges";
-import { motionLevel, nextLocked, openingMode, profileShareUrl, storyCardSvg, tierLook } from "../../lib/badgeCelebration.js";
+import { motionLevel, nextLocked, openingMode, tierLook } from "../../lib/badgeCelebration.js";
+import { buildBadgeStory } from "../story/storyScenes.js";
 import { formatDate, upper } from "../../i18n/format";
-import { copyText } from "../../lib/copyText.js";
 import "../../styles/badge-celebration.css";
+
+// The story share window ("Seri ve rozet hikâyesi", draft A): Paylaş opens it over the popup.
+const StoryShareWindow = lazy(() => import("../story/StoryShareWindow.jsx"));
 
 const REASON_ICON = { ekim29: Calendar, yilbasi26: Calendar, yil1: Calendar, ilkarama: Phone, hergun: Flame, dost: Users, ilk100: Award, saat1000: Clock, gece: Moon };
 const FLIP_STAGGER_MS = 420;
@@ -39,7 +42,8 @@ export default function BadgeCelebration({
   initialView = "main",
   initialOpened = null,
 }) {
-  const { t, locale, name, desc, tierLabel, num } = useBadgeCopy();
+  const badgeCopy = useBadgeCopy();
+  const { t, locale, name, desc, tierLabel, num } = badgeCopy;
   useSpecialBadgeStore(); // holder counts arrive with the catalog
   const still = motionLevel(prefs, { reducedMotion }) === "still";
   const [mode, setMode] = useState(() => openingMode(items));
@@ -49,7 +53,6 @@ export default function BadgeCelebration({
   const [picked, setPicked] = useState(null);
   const [view, setView] = useState(initialView === "share" ? "share" : "main");
   const [busy, setBusy] = useState(false);
-  const [shareMsg, setShareMsg] = useState("");
   const rootRef = useRef(null);
   const artRefs = useRef(new Map());
   const timers = useRef([]);
@@ -168,85 +171,13 @@ export default function BadgeCelebration({
     [phone, enabledAuto, owned, ids.join(","), me?.createdAt],
   );
 
-  // ---- share ----------------------------------------------------------------------------------------
-  const shareUrl = profileShareUrl(me?.username);
+  // ---- share: the story window (lib/storyShare.js) --------------------------------------------
   const shareItem = focusItem || items[0];
-  const storyText = (item) => ({
-    title: t("bcel.storyTitle", { name: me?.displayName || me?.username || "", badge: name(item.id) }),
-    line: holdersOf(item.id) > 1
-      ? t("bcel.storyLine", { tier: tierLabel(item.id), serial: serialOf(item), count: holdersOf(item.id) })
-      : t("bcel.storyLineNoCount", { tier: tierLabel(item.id), serial: serialOf(item) }),
-  });
-  const storyBlob = async (item) => {
-    const art = artRefs.current.get(item.id)?.querySelector("svg");
-    const badgeSvg = art ? new XMLSerializer().serializeToString(art) : "";
-    const { title, line } = storyText(item);
-    const svg = storyCardSvg({
-      badgeSvg,
-      tier: tierOf(item.id),
-      palette: tierPalette(item.id),
-      ribbon: ribbonOf(item.id),
-      serial: serialOf(item),
-      name: name(item.id),
-      sub: dateOf(item),
-      title,
-      line,
-      url: shareUrl || "https://descall.com",
-      footer: t("bcel.cardFooter"),
-    });
-    const img = new Image();
-    const src = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
-    try {
-      await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = src; });
-      const canvas = document.createElement("canvas");
-      canvas.width = 1080;
-      canvas.height = 1920;
-      canvas.getContext("2d").drawImage(img, 0, 0, 1080, 1920);
-      return await new Promise((res) => canvas.toBlob(res, "image/png"));
-    } finally {
-      URL.revokeObjectURL(src);
-    }
-  };
-  const flash = (msg) => {
-    setShareMsg(msg);
-    timers.current.push(setTimeout(() => setShareMsg(""), 2600));
-  };
-  const shareImage = async () => {
-    if (!shareItem || busy) return;
-    setBusy(true);
-    try {
-      const blob = await storyBlob(shareItem);
-      if (!blob) throw new Error("no image");
-      const filename = `descall-${shareItem.id}.png`;
-      const file = typeof File !== "undefined" ? new File([blob], filename, { type: "image/png" }) : null;
-      if (file && navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
-        try {
-          await navigator.share({ files: [file], text: storyText(shareItem).title, ...(shareUrl ? { url: shareUrl } : {}) });
-          return;
-        } catch (err) {
-          if (err?.name === "AbortError") return;
-        }
-      }
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename;
-      a.rel = "noopener";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 30_000);
-      flash(t("bcel.shareSaved"));
-    } catch {
-      flash(t("bcel.shareFailed"));
-    } finally {
-      setBusy(false);
-    }
-  };
-  const copyLink = async () => {
-    if (!shareUrl) return;
-    flash(t((await copyText(shareUrl)) ? "bcel.shareCopied" : "bcel.shareFailed"));
-  };
+  const story = useMemo(() => {
+    if (view !== "share" || !shareItem) return null;
+    return buildBadgeStory({ t, locale, me, item: shareItem, copy: badgeCopy, holders: holdersOf(shareItem.id), tier: tierOf(shareItem.id) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view, shareItem?.id, locale, me?.username]);
 
   // ---- pieces -----------------------------------------------------------------------------------------
   const closeBtn = (
@@ -277,35 +208,22 @@ export default function BadgeCelebration({
     </button>
   );
 
-  let body;
-  if (view === "share" && shareItem) {
-    const { title, line } = storyText(shareItem);
-    body = (
-      <div className="bcel-share" role="group" aria-label={t("bcel.shareTitle")}>
-        <StoryPreview card={cardProps(shareItem)} title={title} line={line} url={shareUrl || "https://descall.com"} />
-        <div className="bcel-share-side">
-          <h3>{t("bcel.shareTitle")}</h3>
-          <button type="button" className="bcel-btn" onClick={shareImage} disabled={busy}>
-            {typeof navigator !== "undefined" && navigator.share ? <Share size={16} /> : <Download size={16} />}
-            {typeof navigator !== "undefined" && navigator.share ? t("bcel.shareNative") : t("bcel.shareDownload")}
-          </button>
-          {onShareChat ? (
-            <button type="button" className="bcel-btn is-ghost" onClick={() => onShareChat(shareItem)}>
-              <MessageCircle size={16} />{t("bcel.shareChat")}
-            </button>
-          ) : null}
-          {shareUrl ? (
-            <button type="button" className="bcel-btn is-ghost" onClick={copyLink}>
-              <Copy size={16} />{t("bcel.shareCopy")}
-            </button>
-          ) : null}
-          <button type="button" className="bcel-btn is-ghost" onClick={() => setView("main")}>{t("bcel.back")}</button>
-          <div className="bcel-share-msg" role="status">{shareMsg}</div>
-          <div className="bcel-share-note">{t("bcel.shareNote")}</div>
-        </div>
-      </div>
+  if (story) {
+    return (
+      <Suspense fallback={null}>
+        <StoryShareWindow
+          scene={story.scene}
+          meta={story.meta}
+          phone={phone}
+          onClose={() => setView("main")}
+          onShareChat={onShareChat ? () => onShareChat(shareItem) : null}
+        />
+      </Suspense>
     );
-  } else if (mode === "multi") {
+  }
+
+  let body;
+  if (mode === "multi") {
     const total = items.length;
     const width = phone ? 190 : total <= 3 ? 236 : 180;
     const cards = items.map((item, index) => {
@@ -495,8 +413,7 @@ export default function BadgeCelebration({
           className={`bcel${phone ? " is-phone" : ""}${mode === "multi" ? " is-multi" : ""}${still ? " is-still" : ""} t-${look}`}
           role="dialog"
           aria-modal="true"
-          aria-labelledby={view === "main" ? "bcel-title" : undefined}
-          aria-label={view === "main" ? undefined : t("bcel.shareTitle")}
+          aria-labelledby="bcel-title"
           tabIndex={-1}
           onKeyDown={onKeyDown}
           onTouchStart={onTouchStart}

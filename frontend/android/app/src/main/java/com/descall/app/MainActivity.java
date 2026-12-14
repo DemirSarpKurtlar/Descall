@@ -61,6 +61,8 @@ public class MainActivity extends BridgeActivity {
     registerPlugin(DescallInstallReferrerPlugin.class);
     // Home screen widgets + the ongoing call notification (draft B, widget/ package).
     registerPlugin(DescallWidgetsPlugin.class);
+    // Story share (streak / badge video + PNG) to the system chooser (src/lib/storyShareOut.js).
+    registerPlugin(DescallStorySharePlugin.class);
     super.onCreate(savedInstanceState);
 
     // Edge to edge on every Android version, the layout Android 15+ already

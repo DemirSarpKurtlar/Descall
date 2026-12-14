@@ -32,7 +32,6 @@ import {
   readSeen,
   sanitizeBadgePatch,
   shouldNotifyDesktop,
-  storyCardSvg,
   tierLook,
   wasSeen,
   writeBadgePrefs,
@@ -165,27 +164,13 @@ assert.equal(stickerPreviewText(":ds-badge-ekim29-12:", tt), "Rozet: 29 Ekim", "
   assert.ok(!/<img[^>]+descall/i.test(parts), "no stand-in images for the mark");
 }
 
-// ---- story card ----------------------------------------------------------------------------------
+// ---- story share (lib/storyShare.js): the old SVG story card is gone, Paylaş opens the story window
 {
-  const svg = storyCardSvg({
-    badgeSvg: '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="30"/></svg>',
-    tier: "nadir",
-    ribbon: "NADİR",
-    serial: "#012",
-    name: "29 Ekim",
-    sub: "Cumhuriyet",
-    title: 'Deniz <script>alert(1)</script>, 29 Ekim rozetini kazandı',
-    line: "Nadir · #012",
-    url: "https://descall.com/r/deniz",
-    footer: "DESCALL ROZETİ",
-  });
-  assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="1080" height="1920"/);
-  assert.ok(!svg.includes("<script>"), "text is escaped");
-  assert.ok(svg.includes("&lt;script&gt;"));
-  assert.ok(svg.includes(DESCALL_MARK_PATH), "carries the real mark");
-  assert.ok(svg.includes(">descall.com/r/deniz<"), "public profile link only");
-  assert.ok(svg.includes('<svg x="372" y="450" width="336" height="336" viewBox="0 0 64 64">'), "badge art placed on the card");
-  assert.ok(!/@|e-?mail/i.test(svg.replace(/xmlns="[^"]+"/, "")), "no e-mail or other personal detail");
+  const pop = readFileSync(join(here, "../components/badges/BadgeCelebration.jsx"), "utf8");
+  assert.ok(pop.includes("StoryShareWindow") && pop.includes("buildBadgeStory"), "Paylaş opens the story share window");
+  assert.ok(!pop.includes("storyCardSvg"), "no SVG story card any more");
+  const story = readFileSync(join(here, "storyRender.js"), "utf8");
+  assert.ok(/import \{ DESCALL_MARK_PATH \} from ".\/badgeCelebration.js"/.test(story) && story.includes("MARK_PATH = DESCALL_MARK_PATH"), "the story draws the real mark");
 }
 
 // ---- no emoji in the popup sources and strings ------------------------------------------------------
