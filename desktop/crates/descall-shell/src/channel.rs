@@ -323,4 +323,37 @@ mod tests {
         assert!(hooks.contains("'\"$INSTDIR\\${MAINBINARYNAME}.exe\" --toast-activated'"));
         assert!(!hooks.contains("$SMPROGRAMS\\Descall.lnk") && !hooks.contains("$INSTDIR\\Descall.exe"));
     }
+
+    /// The release workflow uses this module's names for each channel, and a Dev run never
+    /// writes to the production release names (desktop-latest, Descall-Setup.exe, v<version>).
+    #[test]
+    fn release_workflow_follows_the_channels() {
+        let wf = include_str!("../../../../.github/workflows/tauri-release.yml");
+        let backend = include_str!("../../../../frontend/backend/lib/desktopTauriUpdates.js");
+        for id in [PRODUCTION, DEV] {
+            let prefix = id.version_tag_prefix.trim_end_matches('v');
+            assert!(wf.contains(&format!("tag=\"{}$v\"", id.version_tag_prefix)), "{}", id.channel);
+            assert!(wf.contains(&format!("channel_release={}", id.channel_release)), "{}", id.channel);
+            assert!(backend.contains(&format!("release: \"{}\", tagPrefix: \"{}\"", id.channel_release, id.version_tag_prefix)), "{}", id.channel);
+            assert!(prefix.starts_with("desktop-"));
+            assert!(wf.contains(&format!("'{}'", id.capture_host_exe.trim_end_matches(".exe"))), "{}", id.channel);
+            assert!(wf.contains(&format!("'{}'", id.identifier)), "{}", id.channel);
+            let app = format!("'{}'", id.product_name);
+            assert!(wf.contains(&app), "{}", id.channel);
+            let bin = format!("'{}'", id.binary_name);
+            assert!(wf.contains(&bin), "{}", id.channel);
+        }
+        // The Dev publish step only names Dev files and desktop-dev-latest.
+        let dev_step = &wf[wf.find("- name: Move the desktop-dev-latest channel").unwrap()..wf.find("- name: Move the desktop-latest channel").unwrap()];
+        for prod_only in ["desktop-latest ", "Descall-Setup.exe", "Descall-Desktop-Setup.exe", "Descall-macOS.dmg", "\"v$VERSION\"", "releases/latest"] {
+            assert!(!dev_step.contains(prod_only), "{prod_only}");
+        }
+        assert!(dev_step.contains("gh release upload desktop-dev-latest"));
+        let prod_step = &wf[wf.find("- name: Move the desktop-latest channel").unwrap()..];
+        assert!(prod_step.contains("if: inputs.promote && needs.preflight.outputs.channel == 'production'"));
+        // No migrator / DescallSetup for Dev, the Dev Info.plist and overlay on the Dev path.
+        assert!(wf.contains("if: env.CHANNEL == 'production'\n        working-directory: desktop"));
+        assert!(wf.contains("cp Info.dev.plist Info.plist"));
+        assert!(wf.contains("--config', 'tauri.dev.conf.json'") && wf.contains("--config tauri.dev.conf.json"));
+    }
 }
