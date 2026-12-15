@@ -49,6 +49,10 @@ on:
         description: "Ship the iOS screen broadcast extension (needs the Apple portal setup in docs/ios-screen-share.md)"
         type: boolean
         default: false
+      force_tests:
+        description: "Run Selftests even when a green run on the same git tree exists"
+        type: boolean
+        default: false
   push:
     tags: ["v*"]
 
@@ -64,14 +68,44 @@ defaults:
     shell: bash
 
 jobs:
+  # The tag points at the squash merge of a PR whose Selftests run already passed on the same
+  # git tree: reuse that result. Any doubt (API error, no match, force_tests) = run the tests
+  # (.github/scripts/tests-already-passed.sh).
+  tests-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      tests_needed: ${{ steps.gate.outputs.tests_needed }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Did Selftests already pass on this tree?
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE_TESTS: ${{ github.event.inputs.force_tests || 'false' }}
+        run: bash .github/scripts/tests-already-passed.sh
+
   selftests:
+    needs: tests-gate
+    # A failed gate job (outputs empty) still runs the tests.
+    if: ${{ !cancelled() && needs.tests-gate.outputs.tests_needed != 'false' }}
     uses: ./.github/workflows/selftests.yml
 
+  # Archives in parallel with the selftests (both ~20 min) instead of after them; the step
+  # "Selftests passed (upload gate)" right before the upload waits for every selftests job of this
+  # run and stops the job unless all of them passed, so a red test still never reaches TestFlight.
   testflight:
-    needs: [selftests]
+    needs: [tests-gate]
+    if: ${{ !cancelled() }}
     name: Archive and upload to TestFlight
     runs-on: macos-26
-    timeout-minutes: 75
+    timeout-minutes: 100
+    permissions:
+      actions: read
+      contents: read
     env:
       BUNDLE_ID: com.descall.app
       ASC_APP_ID: "6820558264"
@@ -253,11 +287,14 @@ jobs:
           fi
           echo "ASC_KEY_PATH=$KEY_PATH" >> "$GITHUB_ENV"
 
+      - name: Swift package cache (capacitor-swift-pm, WebRTC, LiveKit)
+        uses: ./.github/actions/spm-cache
+
       - name: Resolve Swift packages
         working-directory: frontend/ios/App
         run: |
           set -euo pipefail
-          xcodebuild -resolvePackageDependencies -project App.xcodeproj -scheme App 2>&1 | tee "$LOG_DIR/resolve-packages.log"
+          xcodebuild -resolvePackageDependencies -project App.xcodeproj -scheme App -clonedSourcePackagesDirPath "$SPM_DIR" 2>&1 | tee "$LOG_DIR/resolve-packages.log"
 
       - name: Archive (Release, unsigned; signed at export)
         working-directory: frontend/ios/App
@@ -273,6 +310,7 @@ jobs:
             -configuration Release \
             -destination 'generic/platform=iOS' \
             -archivePath "$ARCHIVE_PATH" \
+            -clonedSourcePackagesDirPath "$SPM_DIR" \
             DEVELOPMENT_TEAM="$TEAM_ID" \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
@@ -634,6 +672,46 @@ jobs:
           fi
           [ "$ok" -eq 1 ]
           echo "Entitlements OK for App Store distribution."
+
+      - name: Selftests passed (upload gate)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # 'false' only when tests-gate found a green Selftests run on this exact git tree.
+          TESTS_NEEDED: ${{ needs.tests-gate.outputs.tests_needed != 'false' }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -uo pipefail
+          if [ "$TESTS_NEEDED" != "true" ]; then
+            echo "tests-gate: Selftests already passed on this git tree, nothing to wait for."
+            exit 0
+          fi
+          # The two aggregate checks finish last (each needs its e2e shards); every other selftests
+          # job starts with the run, so once both are done every job is listed.
+          deadline=$(( $(date +%s) + 60 * 60 ))
+          while :; do
+            jobs="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs?filter=latest&per_page=100" --paginate \
+              -q '.jobs[] | select(.name | startswith("selftests / ")) | "\(.status)|\(.conclusion)|\(.name)"')" || jobs=""
+            total=$(printf '%s\n' "$jobs" | grep -c '|' || true)
+            open=$(printf '%s\n' "$jobs" | grep -c -v '^completed|' || true)
+            [ -z "$jobs" ] && open=1
+            agg=$(printf '%s\n' "$jobs" | grep -c -e '^completed|[^|]*|selftests / Messaging e2e (iPhone/iPad/desktop)$' \
+              -e '^completed|[^|]*|selftests / Desktop (Tauri) page e2e (idle, notifications, snap, Descall+, screens)$' || true)
+            echo "$(date -u +%H:%M:%S) selftests jobs: $total listed, $open not finished"
+            if [ "$total" -gt 0 ] && [ "$open" -eq 0 ] && [ "$agg" -eq 2 ]; then break; fi
+            if [ "$(date +%s)" -gt "$deadline" ]; then
+              echo "::error::Selftests did not finish within 60 minutes of the archive; not uploading."
+              exit 1
+            fi
+            sleep 30
+          done
+          printf '%s\n' "$jobs" | sort
+          bad=$(printf '%s\n' "$jobs" | grep -v '^completed|success|' || true)
+          if [ -n "$bad" ]; then
+            echo "::error::Selftests did not pass, so this build is not uploaded to TestFlight:"
+            printf '%s\n' "$bad"
+            exit 1
+          fi
+          echo "Every selftests job passed. Uploading."
 
       - name: Upload to App Store Connect (altool + API key)
         env:

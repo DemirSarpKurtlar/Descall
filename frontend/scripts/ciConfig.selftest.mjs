@@ -144,6 +144,73 @@ if (lh) {
   assert.match(restore.with["restore-keys"], /lhci-baseline-main-/);
 }
 
+// ── CI speed (Dec 2026): sharded messaging e2e, reused selftests, gated uploads ──
+{
+  const st = parse(".github/workflows/selftests.yml");
+  // Each sharded e2e job: [shard job id, the step that ends the setup, aggregate job id, its check name].
+  const SHARDED = [
+    ["messaging-e2e-shard", /^Build against the local mock/, "messaging-e2e", "Messaging e2e (iPhone/iPad/desktop)"],
+    ["tauri-desktop-e2e-shard", /^Desktop build \(ELECTRON_BUILD/, "tauri-desktop-e2e", "Desktop (Tauri) page e2e (idle, notifications, snap, Descall+, screens)"],
+  ];
+  for (const [shardId, setupEnd, aggId, checkName] of st ? SHARDED : []) {
+    const shard = st.jobs[shardId];
+    assert.ok(shard, `${shardId}: runs as a matrix of shards`);
+    assert.equal(shard.strategy["fail-fast"], false, "one failing shard does not cancel the others");
+    const ids = shard.strategy.matrix.include.map((m) => m.shard);
+    assert.deepEqual(ids, ids.map((_, i) => i + 1), "shards are numbered 1..N");
+    assert.ok(Number(shard["timeout-minutes"]) <= 40, "a shard has its own short timeout");
+    const steps = shard.steps;
+    const build = steps.findIndex((x) => setupEnd.test(x.name || ""));
+    const upload = steps.findIndex((x) => x.name === "Upload screenshots");
+    assert.ok(build > 0 && upload > build, "setup + build, the e2e steps, then the screenshots");
+    assert.match(String(steps[upload].with.name), /\$\{\{ matrix\.shard \}\}/, "one screenshot artifact per shard");
+    const perShard = new Map(ids.map((i) => [i, 0]));
+    for (const x of steps.slice(0, build + 1)) assert.equal(x.if, undefined, `${x.name || x.uses}: setup runs in every shard`);
+    for (const x of steps.slice(build + 1, upload)) {
+      // Each e2e step runs in exactly one shard: never dropped, never twice.
+      const m = /^matrix\.shard == (\d+)$/.exec(String(x.if || ""));
+      assert.ok(m, `${x.name}: names its shard (if: matrix.shard == N)`);
+      assert.ok(perShard.has(Number(m[1])), `${x.name}: shard ${m[1]} exists`);
+      perShard.set(Number(m[1]), perShard.get(Number(m[1])) + 1);
+    }
+    for (const [i, n] of perShard) assert.ok(n > 0, `${shardId}: shard ${i} runs at least one e2e step`);
+    const agg = st.jobs[aggId];
+    assert.equal(agg.name, checkName, "the check name stays");
+    assert.equal(agg.needs, shardId);
+    assert.equal(agg.if, "always()", "the aggregate also reports a failed or cancelled shard");
+    assert.match(agg.steps.map((x) => x.run || "").join("\n"), /!= "success"[\s\S]*exit 1/, "red unless every shard passed");
+  }
+  if (st) {
+    const steps = st.jobs["messaging-e2e-shard"].steps;
+    const stories = steps.filter((x) => /In-app stories/.test(x.name || "")).map((x) => x.if);
+    assert.equal(stories.length, 2);
+    assert.equal(stories[0], stories[1], "stories rings + viewer run one after the other in one shard");
+  }
+  const rel = parse(".github/workflows/release.yml");
+  if (rel) {
+    const pub = rel.jobs.publish;
+    for (const n of ["windows", "tests-gate", "selftests"]) assert.ok(pub.needs.includes(n), `publish waits for ${n}`);
+    assert.match(pub.if, /needs\.selftests\.result == 'success'/);
+    assert.match(pub.if, /needs\.selftests\.result == 'skipped' && needs\.tests-gate\.result == 'success' && needs\.tests-gate\.outputs\.tests_needed == 'false'/,
+      "skipped selftests count only when the gate found them green");
+    assert.match(rel.jobs.selftests.if, /tests_needed != 'false'/, "a failed gate still runs the tests");
+  }
+  const tf = parse(".github/workflows/ios-testflight.yml");
+  if (tf) {
+    assert.match(tf.jobs.selftests.if, /tests_needed != 'false'/, "a failed gate still runs the tests");
+    const names = tf.jobs.testflight.steps.map((x) => x.name || "");
+    const gate = names.indexOf("Selftests passed (upload gate)");
+    const up = names.findIndex((n) => n.startsWith("Upload to App Store Connect"));
+    assert.ok(gate >= 0 && gate === up - 1, "the upload directly follows the selftests gate");
+    assert.match(tf.jobs.testflight.steps[gate].env.TESTS_NEEDED, /tests_needed != 'false'/);
+    assert.equal(tf.jobs.testflight.permissions.actions, "read", "the gate can read this run's jobs");
+  }
+  const gateScript = read(".github/scripts/tests-already-passed.sh");
+  assert.match(gateScript, /FORCE_TESTS/);
+  assert.match(gateScript, /\^\{tree\}/, "compares git trees");
+  assert.match(gateScript, /completed success/, "the matching run must still be green");
+}
+
 // ── shared: actions pinned to a major, checkout without persisted credentials ──
 for (const f of ["codeql.yml", "lighthouse.yml"]) {
   const text = read(`.github/workflows/${f}`);

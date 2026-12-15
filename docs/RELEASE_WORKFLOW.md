@@ -64,3 +64,55 @@ GitHub release notlarında **ve** owner raporunda ayrıntılı kontrol listesi. 
 - Owner açıkça istemeden App Store'a submit yok.
 - Download sayfasında yalnızca Windows + Android APK; macOS/Linux listelenmez.
 - Desktop build'leri her zaman production API (`https://des-call.onrender.com`).
+
+## CI hızlandırma (Aralık 2026)
+
+Hiçbir test atlanmadı, kapatılmadı veya karantinaya alınmadı; aynı adımlar aynı komutlarla
+koşuyor, yalnızca paralel ve tekrar etmeden.
+
+**PR CI (Selftests)**
+- "Messaging e2e" 5 paralel parçaya bölündü (`messaging-e2e-shard`, her biri kendi runner'ı,
+  kendi `dist-e2e` build'i ~25 sn, 30 dk zaman aşımı). Parçalar 15 Aralık koşularındaki adım
+  süreleriyle dengelendi (~8-9,5 dk e2e). "Desktop (Tauri) page e2e" de 2 parçaya bölündü.
+- Her e2e adımı tam olarak bir parçada koşar (`if: matrix.shard == N`); bunu
+  `frontend/scripts/ciConfig.selftest.mjs` denetler (adım düşerse ya da iki kez koşarsa kırmızı).
+  Yeni e2e adımı eklerken en hafif parçanın `if:` satırını ver.
+- Eski check adları ("Messaging e2e (iPhone/iPad/desktop)", "Desktop (Tauri) page e2e (...)")
+  toplayıcı job olarak duruyor: tüm parçalar geçmedikçe kırmızı.
+- Aynı PR'a yeni push gelince eski koşu iptal edilir (yalnızca `pull_request`; main, tag,
+  manuel ve release koşuları asla iptal edilmez).
+- Beklenen: Selftests duvar süresi ~42-45 dk → ~11-12 dk.
+
+**Release (release.yml) ve TestFlight (ios-testflight.yml)**
+- `tests-gate` (`.github/scripts/tests-already-passed.sh`): tag'in git ağacı (tree), son 50
+  yeşil Selftests koşusundan birinin commit ağacıyla birebir aynıysa testler yeniden koşmaz.
+  Squash merge, PR main ile güncelken PR head'iyle aynı ağacı verir; yani PR'da yeşil olan kod
+  bayt bayt aynı. Şüphede (API hatası, eşleşme yok) testler koşar. Elle zorlamak için
+  workflow_dispatch'te `force_tests` kutusu.
+- Not: PR main'in gerisindeyken merge edilirse ağaç tutmaz ve release testleri yeniden koşar
+  (doğru davranış). Hız için PR'ı merge öncesi main ile güncel tut.
+- release.yml: Windows build testleri beklemez; **publish** hem Windows'u hem testleri
+  (ya da gate'in "aynı ağaç yeşil" cevabını) bekler. Beklenen: ~51 dk → ~8 dk (eşleşme),
+  ~12 dk (testler koşarsa).
+- ios-testflight.yml: archive testlerle paralel başlar; **"Selftests passed (upload gate)"**
+  adımı App Store Connect yüklemesinden hemen önce bu koşunun tüm selftests job'larını bekler,
+  biri bile yeşil değilse yükleme olmaz. Beklenen: ~85 dk → ~40 dk (geri kalan süre Apple'ın
+  işleme/onay beklemesi: "Confirm" ~15 dk + "Assign" ~7 dk).
+
+**macOS / Rust önbellekleri ve runner sorunları**
+- "Compile iOS app (unsigned)" 15 dk'da zaman aşımına uğramıyordu: GitHub macOS arm64 runner
+  veremedi ("The job was not acquired by Runner ... even after multiple attempts"). Yeni
+  `runner-retry.yml`: bir koşunun tüm başarısız/iptal job'ları bu yüzdense (hiç adım koşmamış)
+  en fazla 2 kez "Re-run failed jobs" yapar; gerçek hata ya da bilinçli iptal varsa dokunmaz.
+- Swift paketleri (capacitor-swift-pm, WebRTC, LiveKit) `.github/actions/spm-cache` ile
+  önbellekte (anahtar: paket sabitleri + Xcode sürümü). iOS build check'te resolve ve build
+  farklı DerivedData kullandığı için paketler iki kez iniyordu; artık tek dizin
+  (`-clonedSourcePackagesDirPath`). Kazanç ~1,5-3 dk / macOS job (aynı PR'daki ikinci push'tan
+  itibaren; tag koşuları kendi önbelleğini paylaşamaz).
+- mingw-w64 artık `.github/actions/install-mingw` ile kuruluyor: .deb'ler önbellekte (ağsız
+  dpkg kurulumu), önbellek yoksa zaman sınırıyla runner aynası, olmazsa archive.ubuntu.com
+  (15 Aralık'ta Azure aynası adım başına dakikalar sürüp job'u 30 dk'da iptal ettirmişti).
+- Rust önbelleği (Swatinem/rust-cache) artık yalnızca main'de kaydediliyor; tauri-build.yml ve
+  descall-node.yml desktop değişikliğinde main'de de koşar ki PR'lar ve `desktop-v*`
+  release'leri sıcak önbellekle başlasın (önceden her PR soğuk başlıyordu, PR önbellekleri
+  başka hiçbir koşuya görünmez). Descall Node kendi anahtarını kullanır (`key: node`).
