@@ -29,6 +29,7 @@ import { FW_DE } from "./fw.de.js";
 import { ISV_DE } from "./isv.de.js";
 import { BCEL_DE } from "./bcel.de.js";
 import { STS_DE } from "./sts.de.js";
+import { STOV_DE } from "./stov.de.js";
 import { SXP_DE } from "./sxp.de.js";
 import { ADMN_DE } from "./admn.de.js";
 import { TYA_DE } from "./tya.de.js";
@@ -130,6 +131,7 @@ export const nested = {
   "isv": ISV_DE,
   "bcel": BCEL_DE,
   "sts": STS_DE,
+  "stov": STOV_DE,
   "sxp": SXP_DE,
   "admn": ADMN_DE,
   "tya": TYA_DE,
