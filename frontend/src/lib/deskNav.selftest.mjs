@@ -99,5 +99,7 @@ assert.equal(deskNavHomeRow({ activeView: "calls", conversationOpen: true }), ""
 assert.equal(deskNavHomeRow({ activeView: "chat", startOn: true }), "start");
 assert.equal(deskNavHomeRow({ activeView: "chat", startOn: true, conversationOpen: true }), "");
 assert.equal(deskNavHomeRow({ activeView: "chat", startOn: false }), "");
+assert.equal(deskNavHomeRow({ activeView: "invite" }), "invite");
+assert.equal(deskNavColumn({ activeView: "invite", activeServer: { id: "s1" } }), "home");
 
 console.log("deskNav selftest ok");

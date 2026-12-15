@@ -5,7 +5,8 @@
  *
  *   GET  /landing/:username   public: the invite page descall.com/r/<username>
  *   POST /open                public: count one anonymous link open { username, channel }
- *   GET  /me                  the inviter's dashboard (funnel, link + QR, friends, wallet)
+ *   GET  /me                  the inviter's dashboard (funnel, link + QR, friends, wallet,
+ *                             Davet merdiveni fields); ?summary=1 = the ladder only
  *   POST /attach              the invitee's channel / open after sign-up { openId, channel }
  *   POST /nudge/:referralId   "Dürt": a ready message for a friend who has not written yet
  *   GET  /welcome             the invitee's first entry (inviter, gift progress, server)
@@ -101,6 +102,12 @@ router.get("/me", requireAuth, async (req, res) => {
   const userId = String(req.user.id);
   if (limited(`me:${userId}`, 60)) return res.status(429).json(apiError("Too many requests."));
   try {
+    // ?summary=1: the ladder only (desk nav "Davet et" row and its column card), no QR / opens.
+    if (String(req.query?.summary || "") === "1") {
+      const data = await views.ladderSummary({ userId });
+      res.set("Cache-Control", "no-store");
+      return res.json(data);
+    }
     // The inviter's own device and network: a sign-up from them is "same device" later.
     void store.rememberInviterDevice(userId, engine.signupFingerprint(req)).catch(() => {});
     const data = await views.myDashboard({ userId });

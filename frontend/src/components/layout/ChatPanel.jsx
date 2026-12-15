@@ -73,6 +73,7 @@ import {
 const DeskFriendsPage = lazy(() => import("./desknav/DeskFriendsPage.jsx"));
 // Mağaza (desk-store draft A): the full-page Store, its own chunk.
 const DeskStorePage = lazy(() => import("../store/DeskStorePage.jsx"));
+const InviteLadderPage = lazy(() => import("../invites/ladder/InviteLadderPage.jsx"));
 const DmGiftStrip = lazy(() => import("../../plus2/PlusBits.jsx").then((m) => ({ default: m.DmGiftStrip })));
 
 function glassGroupInitials(name, locale) {
@@ -554,7 +555,7 @@ export default function ChatPanel({
   // to .chat-panel-bg so the pills' own blur sees the messages under them.
   const floatingHeader = Boolean(
     !isMobile
-      && activeView !== "activity" && activeView !== "friends" && activeView !== "calls" && activeView !== "store"
+      && activeView !== "activity" && activeView !== "friends" && activeView !== "calls" && activeView !== "store" && activeView !== "invite"
       && (activeView === "servers" ? isTextLikeChannel(activeChannel) : Boolean(headerDm || headerGroup))
   );
   const chromeRef = useRef(null);
@@ -811,7 +812,7 @@ export default function ChatPanel({
         {/* Activity, Friends and Calls paint their own titles. A mounted
             chat header added a second "Aktivite" h1, and on Friends it
             fell through to a stray "Descall" h1 the mockup does not have. */}
-        {activeView !== "activity" && activeView !== "friends" && activeView !== "calls" && activeView !== "store" && (
+        {activeView !== "activity" && activeView !== "friends" && activeView !== "calls" && activeView !== "store" && activeView !== "invite" && (
         <div
           className="chat-top-chrome"
           key={headerConversationKey}
@@ -1128,6 +1129,10 @@ export default function ChatPanel({
       ) : activeView === "store" && deskNav && deskStore ? (
         <Suspense fallback={<DetailPaneSkeleton label={t("dstore.title")} />}>
           <DeskStorePage me={me} onProfileUpdated={deskStore.onProfileUpdated} onOpenSettingsTab={deskStore.onOpenSettingsTab} />
+        </Suspense>
+      ) : activeView === "invite" && deskNav ? (
+        <Suspense fallback={<DetailPaneSkeleton label={t("ivl.title")} />}>
+          <InviteLadderPage layout="desk" me={me} />
         </Suspense>
       ) : activeView === "activity" ? (
         keepActivityView ? null : activityView
