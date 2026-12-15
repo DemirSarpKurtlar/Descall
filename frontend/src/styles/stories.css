@@ -179,7 +179,7 @@ html:is(.a11y-solid, .gd-lite) .sto-ring-glow { display: none; }
 .sto-strip-own { position: relative; }
 .sto-strip-addpos { position: absolute; top: 0; left: 50%; transform: translateX(-50%); pointer-events: none; z-index: 2; }
 .sto-strip-addpos > .sto-plus { pointer-events: auto; }
-.sto-strip-addpos > .sto-plus::after { content: ""; position: absolute; inset: -7px; border-radius: 50%; }
+.sto-strip-addpos > .sto-plus::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; } /* -5px keeps the hit area off the balloon centre on the 54 px desk strip */
 .sto-strip-empty span { font-size: 0.78125rem; color: var(--sto-t2); line-height: 1.35; }
 
 /* phone Sohbetler: 66 pt balloons in 70 pt cells, hairline under the row */
