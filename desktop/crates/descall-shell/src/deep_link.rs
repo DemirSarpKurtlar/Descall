@@ -50,25 +50,30 @@ mod tests {
     use super::*;
     const EXE: &str = r"C:\Users\D\AppData\Local\Descall\Descall.exe";
 
+    /// `l("dm/ayse")` = this build's link (`descall://dm/ayse`, `descall-dev://dm/ayse` in Dev).
+    fn l(rest: &str) -> String {
+        format!("{SCHEME}://{rest}")
+    }
+
     #[test]
     fn picks_the_link_out_of_argv() {
-        assert_eq!(from_args(&[EXE, "descall://dm/ayse"]).as_deref(), Some("descall://dm/ayse"));
-        assert_eq!(from_args(&[EXE, "--autostart", "DESCALL://invite/AbC123"]).as_deref(), Some("descall://invite/AbC123"));
-        assert_eq!(from_args(&[EXE, "\"descall://server/1/2\""]).as_deref(), Some("descall://server/1/2"));
-        assert_eq!(from_args(&[EXE, "descall:whats-new"]).as_deref(), Some("descall:whats-new"));
+        assert_eq!(from_args(&[EXE, &l("dm/ayse")]).as_deref(), Some("descall://dm/ayse"));
+        assert_eq!(from_args(&[EXE, "--autostart", &l("invite/AbC123").to_uppercase().replace("ABC123", "AbC123")]).as_deref(), Some("descall://INVITE/AbC123"));
+        assert_eq!(from_args(&[EXE, &format!("\"{}\"", l("server/1/2"))]).as_deref(), Some("descall://server/1/2"));
+        assert_eq!(from_args(&[EXE, &format!("{SCHEME}:whats-new")]).as_deref(), Some("descall:whats-new"));
     }
 
     #[test]
     fn ignores_everything_else() {
         assert_eq!(from_args(&[EXE]), None);
-        assert_eq!(from_args(&["descall://dm/x"]), None, "argv[0] is the exe");
+        assert_eq!(from_args(&[l("dm/x").as_str()]), None, "argv[0] is the exe");
         assert_eq!(from_args(&[EXE, "--hidden", "-Embedding", "--migrated", "--migration-id", "m-1"]), None);
         assert_eq!(from_args(&[EXE, "https://descall.com/dm/x"]), None);
-        assert_eq!(from_args(&[EXE, "descall:"]), None);
-        assert_eq!(from_args(&[EXE, "descallx://dm/x"]), None);
-        assert_eq!(from_args(&[EXE, "descall://dm/x\u{0}y"]), None);
-        assert_eq!(from_args(&[EXE, &format!("descall://dm/{}", "a".repeat(MAX_LEN))]), None);
-        assert_eq!(from_args(&[EXE, "DESCALL://APP/settings"]).as_deref(), Some("descall://APP/settings"), "deepLinks.js resolves the app host");
+        assert_eq!(from_args(&[EXE, &format!("{SCHEME}:")]), None);
+        assert_eq!(from_args(&[EXE, &format!("{SCHEME}x://dm/x")]), None);
+        assert_eq!(from_args(&[EXE, &l("dm/x\u{0}y")]), None);
+        assert_eq!(from_args(&[EXE, &l(&format!("dm/{}", "a".repeat(MAX_LEN)))]), None);
+        assert_eq!(from_args(&[EXE, &format!("{}://APP/settings", SCHEME.to_uppercase())]).as_deref(), Some("descall://APP/settings"), "deepLinks.js resolves the app host");
         assert_eq!(from_args(&[EXE, "çağrı://dm/x"]), None, "multi-byte prefix does not panic");
     }
 
