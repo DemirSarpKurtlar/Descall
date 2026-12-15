@@ -79,6 +79,12 @@ export const KEYWORD_STRATEGY = [
   { keyword: "sesli sohbet uygulaması", intent: "commercial", targetPath: "/tr/sesli-sohbet-uygulamasi", priority: "P1", funnel: "MOF", commercialIntent: "medium", cluster: "i18n" },
   { keyword: "oyuncu sohbet uygulaması", intent: "commercial", targetPath: "/tr/oyuncu-sohbet-uygulamasi", priority: "P1", funnel: "MOF", commercialIntent: "medium", cluster: "i18n" },
   { keyword: "türk sohbet uygulaması", intent: "commercial", targetPath: "/tr/turk-sohbet-uygulamasi", priority: "P1", funnel: "BOF", commercialIntent: "high", cluster: "i18n" },
+  // Search Console queries of Dec 2026 (titles and descriptions in seo/trMeta.js).
+  { keyword: "yerli discord", intent: "commercial", targetPath: "/tr/discord-alternatifi", priority: "P0", funnel: "BOF", commercialIntent: "high", cluster: "i18n" },
+  { keyword: "türk yapımı discord alternatifi", intent: "commercial", targetPath: "/tr/discord-alternatifi", priority: "P1", funnel: "BOF", commercialIntent: "high", cluster: "i18n" },
+  { keyword: "türk discord uygulaması", intent: "commercial", targetPath: "/tr/turk-sohbet-uygulamasi", priority: "P0", funnel: "BOF", commercialIntent: "high", cluster: "i18n" },
+  { keyword: "türk yapımı discord", intent: "commercial", targetPath: "/tr/turk-sohbet-uygulamasi", priority: "P1", funnel: "BOF", commercialIntent: "high", cluster: "i18n" },
+  { keyword: "discord türkiye açıldı mı", intent: "informational", targetPath: "/tr/discord-acildi-mi", priority: "P1", funnel: "TOF", commercialIntent: "low", cluster: "i18n" },
   // Turkish keyword gaps of 13 Nov 2026 (docs/seo/keyword-map-tr.md, seo/trLandingsNov13.js).
   { keyword: "arkadaşlarla sesli sohbet uygulaması", intent: "commercial", targetPath: "/tr/sesli-sohbet-uygulamasi", priority: "P1", funnel: "MOF", commercialIntent: "high", cluster: "i18n" },
   { keyword: "sesli sohbet programı", intent: "commercial", targetPath: "/tr/sesli-sohbet-programi", priority: "P1", funnel: "MOF", commercialIntent: "high", cluster: "i18n" },
