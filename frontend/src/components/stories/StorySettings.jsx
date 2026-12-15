@@ -52,7 +52,7 @@ export function useStorySettings() {
     getStorySettings()
       .then((r) => {
         if (!alive.current) return;
-        if (!r || r.ready === false) {
+        if (!r || r.ready !== true) {
           setStatus("off");
           return;
         }

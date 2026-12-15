@@ -137,7 +137,7 @@ export function getStoriesState() {
 }
 
 function normalizeFeed(out) {
-  if (!out || out.ready === false) return { ready: false, me: { stories: [] }, people: [] };
+  if (!out || out.ready !== true) return { ready: false, me: { stories: [] }, people: [] };
   const people = Array.isArray(out.people) ? out.people.filter((p) => p && p.user && p.user.id != null && Array.isArray(p.stories) && p.stories.length) : [];
   return pruneExpired({
     ready: true,
