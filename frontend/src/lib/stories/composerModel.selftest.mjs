@@ -35,6 +35,15 @@ assert.equal(buildMeta({ mode: "text", text: "x".repeat(251) }).error, "textLong
 assert.deepEqual(buildMeta({ mode: "text", text: "a\r\n\n\n\nb", bg: "mint", font: "mono" }).meta, { kind: "text", body: { text: "a\n\nb", bg: "mint", font: "mono", align: "center" } });
 assert.equal(buildMeta({ mode: "text", text: "a", bg: "??" }).meta.body.bg, "aurora");
 assert.equal(buildMeta({ mode: "text", text: "a" }).meta.body.font, "bold");
+// Text that was moved carries its place; unmoved text sends the old body (older servers / clients).
+assert.equal("pos" in buildMeta({ mode: "text", text: "a", textPos: { x: 0.5, y: 0.5, scale: 1, rotation: 0 } }).meta.body, false);
+assert.equal("pos" in buildMeta({ mode: "text", text: "a" }).meta.body, false);
+assert.deepEqual(buildMeta({ mode: "text", text: "a", textPos: { x: 0.25, y: 0.8, scale: 1.4, rotation: -10 } }).meta.body.pos, { x: 0.25, y: 0.8, scale: 1.4, rotation: -10 });
+assert.deepEqual(buildMeta({ mode: "text", text: "a", textPos: { x: 7, y: -1, scale: 9, rotation: 190 } }).meta.body.pos, { x: 1, y: 0, scale: 3, rotation: -170 });
+// The same drag / pinch geometry moves the text box.
+const tp = moveCaption({ x: 0.5, y: 0.5, scale: 1, rotation: 0 }, -100, 200, 400, 800);
+assert.deepEqual(tp, { x: 0.25, y: 0.75, scale: 1, rotation: 0 });
+assert.deepEqual(buildMeta({ mode: "text", text: "a", textPos: tp }).meta.body.pos, { x: 0.25, y: 0.75, scale: 1, rotation: 0 });
 assert.equal(buildMeta({ mode: "streak" }).error, "noStreak");
 assert.deepEqual(buildMeta({ mode: "streak", streakPeer: 42 }).meta, { kind: "streak", body: { peerId: "42" } });
 assert.equal(buildMeta({ mode: "badge" }).error, "noBadge");

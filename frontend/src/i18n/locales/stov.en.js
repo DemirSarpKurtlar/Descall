@@ -38,6 +38,7 @@ export const STOV_EN = {
   "noViewers": "No viewers yet",
   "delete": "Delete",
   "menu": {
+    "add": "Add a story",
     "save": "Save story",
     "settings": "Story settings",
     "delete": "Delete story",

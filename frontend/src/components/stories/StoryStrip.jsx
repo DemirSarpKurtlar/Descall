@@ -4,12 +4,16 @@
  *   variant "desk":  desktop home column, "HİKÂYELER · N yeni" header, 54 px balloons in 58 px cells
  *   variant "phone": iPhone / phone Sohbetler, under the search, 66 pt balloons in 70 pt cells, no header
  *
- * First balloon is always "Hikâyen" (+ when you have none, your ring when you have some, a dashed
- * turning ring while one uploads), then friends: unseen first, then seen (dim label), muted last.
- * Nobody has a story: "Henüz hikâye yok · Arkadaşların paylaşınca burada görünür." next to
- * Hikâyen. Not ready (no migration / feed failed): renders nothing.
+ * First balloon is always "Hikâyen" (no ring when you have none, your ring when you have some, a
+ * dashed turning ring while one uploads), then friends: unseen first, then seen (dim label), muted
+ * last. The brand "+" on Hikâyen is a real button: it opens the composer whether or not you
+ * already have a story (the balloon itself opens your story when you have one). Nobody has a
+ * story: "Henüz hikâye yok" next to Hikâyen, with a "Hikâye ekle" button while you have none
+ * yourself, else "Arkadaşların paylaşınca burada görünür.". Not ready (no migration / feed
+ * failed): renders nothing.
  */
 import { memo } from "react";
+import { Plus } from "../ui/Icon.jsx";
 import { useT } from "../../context/LocaleContext";
 import { Avatar } from "../ui/Avatar";
 import { resolveDisplayName } from "../../lib/userProfile";
@@ -22,7 +26,7 @@ function firstName(user) {
   return full.split(/\s+/)[0] || full;
 }
 
-const Balloon = memo(function Balloon({ user, size, label, state, onOpen, testId, ariaLabel }) {
+const Balloon = memo(function Balloon({ user, size, label, state, onOpen, testId, ariaLabel, plus = true }) {
   const g = ringGeometry(size, { mode: "inset" });
   const seen = state === "seen";
   return (
@@ -37,36 +41,46 @@ const Balloon = memo(function Balloon({ user, size, label, state, onOpen, testId
       <span className={`sto-ring is-${state} sto-ring--inset`} style={{ width: size, height: size }}>
         <Avatar user={user} name={resolveDisplayName(user)} size={g.inner} frame={false} />
         <RingSvg state={state} size={size} mode="inset" />
-        {state === "own-none" ? <PlusBadge size={size} mode="inset" /> : null}
+        {plus && state === "own-none" ? <PlusBadge size={size} mode="inset" /> : null}
       </span>
       <span className="sto-strip-lb">{label}</span>
     </button>
   );
 });
 
-function OwnBalloon({ me, size }) {
+function OwnBalloon({ me, size, state }) {
   const t = useT();
-  const state = useStoryRing(me?.id);
   const open = () => {
     if (ringOpensViewer(state)) openStoryViewer({ userId: me.id });
     else if (state !== "uploading") openStoryComposer();
   };
+  const canAdd = state !== "uploading";
   return (
-    <Balloon
-      user={me}
-      size={size}
-      label={t("sto.strip.you")}
-      state={state === "none" ? "own-none" : state}
-      onOpen={open}
-      testId="sto-strip-own"
-      ariaLabel={state === "own" ? t("sto.strip.ownOpen") : state === "uploading" ? t("sto.upload.title") : t("sto.add")}
-    />
+    <div role="listitem" className="sto-strip-cell sto-strip-own">
+      <Balloon
+        user={me}
+        size={size}
+        label={t("sto.strip.you")}
+        state={state === "none" ? "own-none" : state}
+        onOpen={open}
+        testId="sto-strip-own"
+        ariaLabel={state === "own" ? t("sto.strip.ownOpen") : state === "uploading" ? t("sto.upload.title") : t("sto.add")}
+        plus={false}
+      />
+      {canAdd ? (
+        // Sibling of the balloon (a button can not hold a button), laid over its corner.
+        <span className="sto-strip-addpos" style={{ width: size, height: size }}>
+          <PlusBadge size={size} mode="inset" onClick={() => openStoryComposer()} label={t("sto.add")} />
+        </span>
+      ) : null}
+    </div>
   );
 }
 
 function StoryStrip({ variant = "desk", me }) {
   const t = useT();
   const feed = useStoryFeed();
+  const ownState = useStoryRing(me?.id);
   if (!feed.ready || !me?.id) return null;
   const phone = variant === "phone";
   const size = phone ? STRIP_SIZE.phone : STRIP_SIZE.desk;
@@ -81,13 +95,18 @@ function StoryStrip({ variant = "desk", me }) {
         </div>
       )}
       <div className="sto-strip-row" role="list">
-        <div role="listitem" className="sto-strip-cell">
-          <OwnBalloon me={me} size={size} />
-        </div>
+        <OwnBalloon me={me} size={size} state={ownState} />
         {empty ? (
           <div className="sto-strip-empty" role="listitem">
             <b>{t("sto.strip.emptyTitle")}</b>
-            <span>{t("sto.strip.emptySub")}</span>
+            {ownState === "none" || ownState === "own-none" ? (
+              <button type="button" className="sto-strip-cta" onClick={() => openStoryComposer()} data-testid="sto-strip-add-cta">
+                <Plus size={14} weight="bold" aria-hidden="true" />
+                {t("sto.add")}
+              </button>
+            ) : (
+              <span>{t("sto.strip.emptySub")}</span>
+            )}
           </div>
         ) : (
           people.map((p) => {

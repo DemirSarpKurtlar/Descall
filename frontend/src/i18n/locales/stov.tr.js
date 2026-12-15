@@ -38,6 +38,7 @@ export const STOV_TR = {
   "noViewers": "Henüz gören yok",
   "delete": "Sil",
   "menu": {
+    "add": "Hikâye ekle",
     "save": "Hikâyeyi kaydet",
     "settings": "Hikâye ayarları",
     "delete": "Hikâyeyi sil",

@@ -86,6 +86,30 @@ export function normalizeCaption(c) {
   };
 }
 
+/**
+ * Where the text of a text story sits: centre x, y (0..1 of the story), scale 0.5..3,
+ * rotation -180..180 (same limits as the caption). Stories made before the text could move
+ * have no position: they read as the centre, exactly as they were drawn then.
+ */
+export const TEXT_POS_DEFAULT = Object.freeze({ x: 0.5, y: 0.5, scale: 1, rotation: 0 });
+const numOr = (v, d) => (v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) ? d : Number(v));
+export function normalizeTextPos(p) {
+  if (!p || typeof p !== "object") return { ...TEXT_POS_DEFAULT };
+  let rot = numOr(p.rotation, 0);
+  rot = ((((rot + 180) % 360) + 360) % 360) - 180;
+  return {
+    x: Math.round(clamp(numOr(p.x, 0.5), 0, 1) * 10000) / 10000,
+    y: Math.round(clamp(numOr(p.y, 0.5), 0, 1) * 10000) / 10000,
+    scale: Math.round(clamp(numOr(p.scale, 1), 0.5, 3) * 100) / 100,
+    rotation: Math.round(rot * 10) / 10,
+  };
+}
+/** True when the text sits where an old story would (nothing to send). */
+export function isDefaultTextPos(p) {
+  const n = normalizeTextPos(p);
+  return n.x === 0.5 && n.y === 0.5 && n.scale === 1 && n.rotation === 0;
+}
+
 // ---- timing ------------------------------------------------------------------------------
 
 const FALLBACK_MS = { photo: 5000, text: 5000, streak: 6000, badge: 6000, now: 6000 };

@@ -135,6 +135,24 @@ function normalizeCaption(raw) {
   };
 }
 
+/**
+ * Where the text of a text story sits (the client lets it be dragged, pinched and turned):
+ * centre x, y 0..1, scale 0.5..3, rotation -180..180, the caption's limits. null when the
+ * client sent none or the centre (older clients and unmoved text): such stories stay as they
+ * were, without `pos`, and every client draws them centred.
+ */
+function normalizeTextPos(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const pos = {
+    x: round(clamp(raw.x, 0, 1, 0.5)),
+    y: round(clamp(raw.y, 0, 1, 0.5)),
+    scale: round(clamp(raw.scale, 0.5, 3, 1), 2),
+    rotation: round(clamp(raw.rotation, -180, 180, 0), 1),
+  };
+  if (pos.x === 0.5 && pos.y === 0.5 && pos.scale === 1 && pos.rotation === 0) return null;
+  return pos;
+}
+
 function bad(code) {
   return { ok: false, code };
 }
@@ -155,9 +173,16 @@ function normalizeBody(kind, raw) {
     case "text": {
       const text = cleanText(b.text, LIMITS.textMax, { multiline: true });
       if (!text) return bad("bad_text");
+      const pos = normalizeTextPos(b.pos);
       return {
         ok: true,
-        body: { text, bg: bgKey(b.bg) || TEXT_BGS[0], font: TEXT_FONTS.includes(b.font) ? b.font : TEXT_FONTS[0], align: "center" },
+        body: {
+          text,
+          bg: bgKey(b.bg) || TEXT_BGS[0],
+          font: TEXT_FONTS.includes(b.font) ? b.font : TEXT_FONTS[0],
+          align: "center",
+          ...(pos ? { pos } : {}),
+        },
       };
     }
     case "streak":
@@ -436,6 +461,7 @@ module.exports = {
   colorKey,
   bgKey,
   normalizeCaption,
+  normalizeTextPos,
   normalizeBody,
   nowTypeOf,
   nowBodyFrom,

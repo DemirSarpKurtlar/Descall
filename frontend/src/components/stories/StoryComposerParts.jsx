@@ -3,17 +3,74 @@
  * the editable caption on the canvas, the panels of the right column and the pickers for the
  * streak / badge / now cards. Pure presentation; StoryComposer owns the state.
  */
-import { useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import Avatar from "../ui/Avatar.jsx";
 import { SpecialBadgeIcon } from "../badges/specialBadgeArt.jsx";
 import { StreakFlame } from "../streaks/StreakIcons.jsx";
 import { TIERS as STREAK_TIERS } from "../../lib/dmStreakModel.js";
-import { CAPTION_COLORS, CAPTION_STYLES, TEXT_BGS, TEXT_FONTS, captionColor, normalizeCaption } from "../../lib/stories/viewerModel.js";
-import { CAPTION_MAX, TEXT_MAX, moveCaption, pinchCaption, handleCaption, nudgeCaption } from "../../lib/stories/composerModel.js";
-import { StoryCaption } from "./StoryCards.jsx";
+import { CAPTION_COLORS, CAPTION_STYLES, TEXT_BGS, TEXT_FONTS, captionColor, normalizeCaption, normalizeTextPos } from "../../lib/stories/viewerModel.js";
+import { CAPTION_MAX, TEXT_MAX, handleCaption, nudgeCaption } from "../../lib/stories/composerModel.js";
+import { createCanvasDrag } from "../../lib/stories/canvasDrag.js";
+import { StoryCaption, textPosStyle } from "./StoryCards.jsx";
 import { IcFlip, IcMusic, IcGame } from "./storyIcons.jsx";
 
 const nameOf = (u) => String(u?.displayName || u?.display_name || u?.username || "").trim();
+
+const NUDGE_KEYS = {
+  ArrowLeft: { dx: -0.01 }, ArrowRight: { dx: 0.01 }, ArrowUp: { dy: -0.01 }, ArrowDown: { dy: 0.01 },
+  "+": { scale: 0.1 }, "=": { scale: 0.1 }, "-": { scale: -0.1 }, "[": { rotate: -5 }, "]": { rotate: 5 },
+};
+
+/** React side of lib/stories/canvasDrag.js: one tracker per element, options refreshed each render. */
+function useCanvasDrag({ get, onChange, canvasRef, onTap = null }) {
+  const ref = useRef(null);
+  if (!ref.current) ref.current = createCanvasDrag();
+  const d = ref.current;
+  d.opts = { get, onChange, onTap, rect: () => canvasRef.current?.getBoundingClientRect() || { left: 0, top: 0, width: 1, height: 1 } };
+  return {
+    onPointerDown: d.down,
+    onPointerMove: d.move,
+    onPointerUp: d.up,
+    onPointerCancel: d.cancel,
+    onLostPointerCapture: d.cancel,
+  };
+}
+
+/** The corner handle (desktop): scale + rotate around the centre of boxRef. */
+function useCornerHandle({ get, onChange, boxRef }) {
+  const hStart = useRef(null);
+  const end = () => {
+    hStart.current = null;
+  };
+  return {
+    onPointerDown: (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+      const b = boxRef.current.getBoundingClientRect();
+      hStart.current = { cap: get(), cx: b.left + b.width / 2, cy: b.top + b.height / 2, p0: { x: e.clientX, y: e.clientY } };
+    },
+    onPointerMove: (e) => {
+      const h = hStart.current;
+      if (!h) return;
+      onChange(handleCaption(h.cap, h.cx, h.cy, h.p0, { x: e.clientX, y: e.clientY }));
+    },
+    onPointerUp: end,
+    onPointerCancel: end,
+    onLostPointerCapture: end,
+    // Keeps the focus where it is (the text being typed stays focused while it is turned).
+    onMouseDown: (e) => e.preventDefault(),
+  };
+}
+
+function Handles({ handle, title }) {
+  return (
+    <>
+      <span className="stv-handle tl" aria-hidden="true" {...handle} />
+      <span className="stv-handle br" role="presentation" title={title} {...handle} />
+    </>
+  );
+}
 
 /**
  * The caption on the canvas: drag to move, the corner dot (desktop) or two fingers to resize
@@ -21,70 +78,14 @@ const nameOf = (u) => String(u?.displayName || u?.display_name || u?.username ||
  */
 export function CaptionEditor({ caption, onChange, canvasRef, selected, onSelect, t }) {
   const boxRef = useRef(null);
-  const pointers = useRef(new Map());
-  const start = useRef(null);
-  const hStart = useRef(null);
   const c = normalizeCaption(caption);
+  const get = () => ({ ...caption, ...normalizeCaption(caption) });
+  const drag = useCanvasDrag({ get, onChange, canvasRef });
+  const handle = useCornerHandle({ get, onChange, boxRef });
   if (!c) return null;
 
-  const rect = () => canvasRef.current?.getBoundingClientRect() || { left: 0, top: 0, width: 1, height: 1 };
-
-  const onDown = (e) => {
-    e.stopPropagation();
-    onSelect?.();
-    e.currentTarget.setPointerCapture?.(e.pointerId);
-    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    const pts = [...pointers.current.values()];
-    start.current = { cap: { ...caption, ...c }, pts: pts.map((p) => ({ ...p })), last: { x: e.clientX, y: e.clientY }, mode: pts.length >= 2 ? "pinch" : "move" };
-  };
-  const onMove = (e) => {
-    if (!pointers.current.has(e.pointerId) || !start.current) return;
-    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    const pts = [...pointers.current.values()];
-    const r = rect();
-    if (start.current.mode === "pinch" && pts.length >= 2 && start.current.pts.length >= 2) {
-      const [a0, b0] = start.current.pts;
-      onChange(pinchCaption(start.current.cap, a0, b0, pts[0], pts[1]));
-    } else if (start.current.mode === "move") {
-      const dx = e.clientX - start.current.last.x;
-      const dy = e.clientY - start.current.last.y;
-      start.current.last = { x: e.clientX, y: e.clientY };
-      onChange((prev) => moveCaption(prev, dx, dy, r.width, r.height));
-    }
-  };
-  const onUp = (e) => {
-    pointers.current.delete(e.pointerId);
-    if (!pointers.current.size) start.current = null;
-    else if (start.current) {
-      // One finger left: keep moving from here.
-      const [p] = [...pointers.current.values()];
-      start.current = { cap: start.current.cap, pts: [p], last: { ...p }, mode: "move" };
-    }
-  };
-
-  // Corner handle: scale + rotate around the caption centre.
-  const onHandleDown = (e) => {
-    e.stopPropagation();
-    e.preventDefault();
-    e.currentTarget.setPointerCapture?.(e.pointerId);
-    const b = boxRef.current.getBoundingClientRect();
-    hStart.current = { cap: { ...caption, ...c }, cx: b.left + b.width / 2, cy: b.top + b.height / 2, p0: { x: e.clientX, y: e.clientY } };
-  };
-  const onHandleMove = (e) => {
-    const h = hStart.current;
-    if (!h) return;
-    onChange(handleCaption(h.cap, h.cx, h.cy, h.p0, { x: e.clientX, y: e.clientY }));
-  };
-  const onHandleUp = () => {
-    hStart.current = null;
-  };
-
   const onKey = (e) => {
-    const map = {
-      ArrowLeft: { dx: -0.01 }, ArrowRight: { dx: 0.01 }, ArrowUp: { dy: -0.01 }, ArrowDown: { dy: 0.01 },
-      "+": { scale: 0.1 }, "=": { scale: 0.1 }, "-": { scale: -0.1 }, "[": { rotate: -5 }, "]": { rotate: 5 },
-    };
-    const step = map[e.key];
+    const step = NUDGE_KEYS[e.key];
     if (!step) return;
     e.preventDefault();
     e.stopPropagation();
@@ -99,28 +100,17 @@ export function CaptionEditor({ caption, onChange, canvasRef, selected, onSelect
       role="button"
       tabIndex={0}
       aria-label={t("stov.c.moveCaption")}
-      onPointerDown={onDown}
-      onPointerMove={onMove}
-      onPointerUp={onUp}
-      onPointerCancel={onUp}
+      {...drag}
+      onPointerDown={(e) => {
+        e.stopPropagation();
+        onSelect?.();
+        drag.onPointerDown(e);
+      }}
       onKeyDown={onKey}
       data-testid="stv-caption"
     >
       <StoryCaption caption={{ ...c, x: 0.5, y: 0.5, rotation: 0, scale: 1 }} style={{ position: "static", transform: "none" }} />
-      {selected ? (
-        <>
-          <span className="stv-handle tl" aria-hidden="true" onPointerDown={onHandleDown} onPointerMove={onHandleMove} onPointerUp={onHandleUp} onPointerCancel={onHandleUp} />
-          <span
-            className="stv-handle br"
-            role="presentation"
-            title={t("stov.c.resizeCaption")}
-            onPointerDown={onHandleDown}
-            onPointerMove={onHandleMove}
-            onPointerUp={onHandleUp}
-            onPointerCancel={onHandleUp}
-          />
-        </>
-      ) : null}
+      {selected ? <Handles handle={handle} title={t("stov.c.resizeCaption")} /> : null}
     </div>
   );
 }
@@ -217,6 +207,7 @@ export function TextPanel({ bg, setBg, font, setFont, t }) {
       <div className="stv-opt-sep" />
       <div className="stv-opt-h">{t("stov.c.panel.font")}</div>
       <Seg value={font} items={fontItems(t)} onPick={setFont} label={t("stov.c.panel.font")} />
+      <p className="stv-chint">{t("stov.c.panel.captionHint")}</p>
     </>
   );
 }
@@ -282,22 +273,94 @@ export function NowList({ now, t }) {
   );
 }
 
-/** Textarea for a text story, drawn over the coloured canvas. */
-export function TextEditor({ value, onChange, font, t, inputRef }) {
+/**
+ * The text of a text story on the coloured canvas: a box placed like the caption
+ * ({ x, y, scale, rotation }, drawn by the viewer through textPosStyle), holding the textarea.
+ * Not typing: drag the text to move it, tap it to type, two fingers (phone) or the corner dots
+ * (desktop) to resize and turn. Typing: the textarea works as usual (caret, selection); the
+ * dashed frame around it and the corner dots still move / turn it. Alt + arrows / + - / [ ]
+ * nudge it from the keyboard.
+ */
+export function TextEditor({ value, onChange, font, t, inputRef, pos, onPos, canvasRef, handles = true }) {
+  const boxRef = useRef(null);
+  const ownRef = useRef(null);
+  const fieldRef = inputRef || ownRef;
+  const [typing, setTyping] = useState(false);
+  const p = normalizeTextPos(pos);
+  const get = () => normalizeTextPos(pos);
+  const drag = useCanvasDrag({
+    get,
+    onChange: onPos,
+    canvasRef,
+    // A tap starts typing: focus() inside the pointer handler, so the phone keyboard comes up.
+    onTap: () => fieldRef.current?.focus(),
+  });
+  const handle = useCornerHandle({ get, onChange: onPos, boxRef });
   const n = String(value || "").length;
   const size = n > 140 ? " xlong" : n > 70 ? " long" : "";
+
+  // Height follows the text: CSS field-sizing where the engine has it, else measured here
+  // (again on resize, the font size is a share of the canvas).
+  useLayoutEffect(() => {
+    const el = fieldRef.current;
+    if (!el || (typeof CSS !== "undefined" && CSS.supports?.("field-sizing", "content"))) return undefined;
+    const fit = () => {
+      el.style.height = "auto";
+      el.style.height = `${el.scrollHeight}px`;
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [value, font, size, fieldRef]);
+
+  const onDown = (e) => {
+    if (e.button !== undefined && e.button !== 0) return;
+    // While typing, a press on the text itself is the textarea's (caret, selection).
+    if (typing && e.target === fieldRef.current) return;
+    e.stopPropagation();
+    drag.onPointerDown(e);
+  };
+  const onKey = (e) => {
+    const step = e.altKey ? NUDGE_KEYS[e.key] : null;
+    if (!step) return;
+    e.preventDefault();
+    e.stopPropagation();
+    onPos((prev) => nudgeCaption(normalizeTextPos(prev), step));
+  };
+
   return (
     <>
-      <textarea
-        ref={inputRef}
-        className={`stv-textin f-${font}${size}`}
-        value={value}
-        maxLength={TEXT_MAX}
-        placeholder={t("stov.c.panel.textPh")}
-        onChange={(e) => onChange(e.target.value)}
-        aria-label={t("stov.c.panel.text")}
-        data-testid="stv-text-input"
-      />
+      <div
+        ref={boxRef}
+        className={`stv-tbox is-edit${typing ? " is-typing" : ""}`}
+        style={textPosStyle(p)}
+        {...drag}
+        onPointerDown={onDown}
+        onMouseDown={(e) => {
+          // Dragging the frame while typing keeps the caret; a press on the text when not typing
+          // waits for the tap instead of focusing at once.
+          if (e.target !== fieldRef.current || !typing) e.preventDefault();
+        }}
+        title={typing ? undefined : t("stov.c.moveCaption")}
+        data-testid="stv-text-box"
+      >
+        <span className="stv-tframe" aria-hidden="true" />
+        <textarea
+          ref={fieldRef}
+          className={`stv-textin f-${font}${size}`}
+          value={value}
+          rows={1}
+          maxLength={TEXT_MAX}
+          placeholder={t("stov.c.panel.textPh")}
+          onChange={(e) => onChange(e.target.value)}
+          onFocus={() => setTyping(true)}
+          onBlur={() => setTyping(false)}
+          onKeyDown={onKey}
+          aria-label={t("stov.c.panel.text")}
+          data-testid="stv-text-input"
+        />
+        {handles ? <Handles handle={handle} title={t("stov.c.resizeCaption")} /> : null}
+      </div>
       <span className="stv-tcount" aria-hidden="true">{t("stov.c.panel.count", { n, max: TEXT_MAX })}</span>
     </>
   );

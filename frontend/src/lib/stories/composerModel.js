@@ -3,7 +3,7 @@
  * POST /api/stories, caption geometry (drag / pinch / rotate) and when a draft counts as dirty.
  * Every check answers a stov.err.* key so the window can explain what to do.
  */
-import { CAPTION_COLORS, CAPTION_STYLES, TEXT_BGS, TEXT_FONTS, normalizeCaption, clamp } from "./viewerModel.js";
+import { CAPTION_COLORS, CAPTION_STYLES, TEXT_BGS, TEXT_FONTS, normalizeCaption, normalizeTextPos, isDefaultTextPos, clamp } from "./viewerModel.js";
 
 export const MODES = Object.freeze(["media", "text", "streak", "badge", "now"]);
 export const PHOTO_MAX_BYTES = 15 * 1024 * 1024;
@@ -61,7 +61,7 @@ export const defaultCaption = () => ({
 });
 
 /**
- * The meta JSON for the upload. draft = { mode, media, caption, text, bg, streakPeer, badgeId, now }.
+ * The meta JSON for the upload. draft = { mode, media, caption, text, bg, font, textPos, streakPeer, badgeId, now }.
  * -> { ok: true, meta: { kind, body } } | { ok: false, error }
  */
 export function buildMeta(draft) {
@@ -78,7 +78,10 @@ export function buildMeta(draft) {
       if (text.length > TEXT_MAX) return { ok: false, error: "textLong" };
       const bg = TEXT_BGS.some((b) => b.key === d.bg) ? d.bg : TEXT_BGS[0].key;
       const font = TEXT_FONTS.includes(d.font) ? d.font : "bold";
-      return { ok: true, meta: { kind: "text", body: { text, bg, font, align: "center" } } };
+      // pos only when the text was moved, so an unmoved story sends what it always did.
+      const body = { text, bg, font, align: "center" };
+      if (d.textPos && !isDefaultTextPos(d.textPos)) body.pos = normalizeTextPos(d.textPos);
+      return { ok: true, meta: { kind: "text", body } };
     }
     case "streak": {
       if (!d.streakPeer) return { ok: false, error: "noStreak" };

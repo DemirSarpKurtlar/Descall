@@ -38,6 +38,7 @@ export const STOV_FR = {
   "noViewers": "Personne ne l’a encore vue",
   "delete": "Supprimer",
   "menu": {
+    "add": "Ajouter une story",
     "save": "Enregistrer la story",
     "settings": "Paramètres des stories",
     "delete": "Supprimer la story",
