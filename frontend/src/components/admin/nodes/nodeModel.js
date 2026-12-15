@@ -396,7 +396,17 @@ const EVENT_TONE = {
   schedule_pause: "mut",
   schedule_resume: "pc",
   drain_done: "pc",
+  pc_exit: "bad",
 };
+/** Why the PC's backend stopped (Descall Node `lastExit.kind`, backend routes/node.js EXIT_KINDS). */
+const EXIT_EFFECT = Object.freeze({
+  oom: "anodes.ev.exit.oom",
+  port: "anodes.ev.exit.port",
+  module: "anodes.ev.exit.module",
+  timeout: "anodes.ev.exit.timeout",
+  crash: "anodes.ev.exit.crash",
+});
+export const EXIT_KINDS = Object.freeze(Object.keys(EXIT_EFFECT));
 export const EVENT_KINDS = Object.freeze(Object.keys(EVENT_TONE));
 
 const gb = (mb) => Math.round((num(mb) / 1024) * 10) / 10;
@@ -419,6 +429,8 @@ export function eventLine(e) {
     cores: num(d.cores),
     pct: num(d.pct),
     masked: d.masked || "",
+    code: Number.isInteger(d.code) ? String(d.code) : "-",
+    hint: typeof d.hint === "string" ? d.hint.slice(0, 200) : "",
   };
   let effect = null;
   if (kind === "drill") effect = { key: d.dropped ? "anodes.ev.drillLoss" : "anodes.ev.drillOk", vars };
@@ -429,9 +441,12 @@ export function eventLine(e) {
   else if (kind === "game_mode" && d.ramMb) effect = { key: "anodes.ev.gameMoved", vars };
   else if (kind === "alert_pcDown" || kind === "node_down") effect = { key: "anodes.ev.toRender" };
   else if (kind === "key_revoke") effect = { key: "anodes.ev.keyOff" };
+  else if (kind === "pc_exit") effect = { key: EXIT_EFFECT[d.kind] || EXIT_EFFECT.crash };
   else if (kind === "node_bootstrap" || kind === "node_bootstrap_refused") effect = { key: "anodes.ev.ifNotYou" };
   else if (kind === "alert_kvFull") effect = { key: d.reason === "down" ? "anodes.ev.single" : "anodes.ev.kvRisk" };
-  const what = known ? { key: `anodes.ev.k.${kind === "alert_kvFull" && d.reason === "down" ? "alert_kvDown" : kind}`, vars } : { key: "anodes.ev.k.other", vars: { kind } };
+  let whatKind = kind === "alert_kvFull" && d.reason === "down" ? "alert_kvDown" : kind;
+  if (kind === "pc_exit" && vars.hint) whatKind = "pc_exitHint";
+  const what = known ? { key: `anodes.ev.k.${whatKind}`, vars } : { key: "anodes.ev.k.other", vars: { kind } };
   return { what, effect, tone: EVENT_TONE[kind] || "mut" };
 }
 

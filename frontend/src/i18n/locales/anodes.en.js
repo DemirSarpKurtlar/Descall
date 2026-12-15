@@ -198,6 +198,13 @@ export const ANODES_EN = {
     "capacity": "share {prevGb} → {gb} GB",
     "toPc": "new connections go to the PC",
     "toRender": "users moved to Render",
+    "exit": {
+      "oom": "the memory share was not enough",
+      "port": "another program holds the local port",
+      "module": "a server file is missing",
+      "timeout": "did not start in time, the app stopped it",
+      "crash": "unexpected error, the app restarts it"
+    },
     "keyOff": "the PC cannot connect with this key",
     "ifNotYou": "if this was not you, revoke the key now",
     "single": "switched to single-server mode",
@@ -235,6 +242,8 @@ export const ANODES_EN = {
       "schedule_pause": "Outside the schedule: PC on standby",
       "schedule_resume": "Schedule started: PC in service",
       "drain_done": "PC drain finished",
+      "pc_exit": "PC server stopped (code {code})",
+      "pc_exitHint": "PC server stopped (code {code}): {hint}",
       "other": "Event: {kind}"
     }
   },

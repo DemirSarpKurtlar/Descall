@@ -9,6 +9,14 @@ pub const MAX_SHARE_OF_MACHINE: f64 = 0.5;
 /// V8 old space as a part of the share; the rest is code, buffers, sockets and native memory.
 pub const HEAP_FRACTION: f64 = 0.70;
 pub const HEAP_MIN_MB: u32 = 256;
+/// Committed memory the backend always has outside the V8 heap (code, young generation,
+/// Buffers, sockets, sharp / libvips). The process memory limit of the job is the share
+/// itself, so a heap that grows to the whole share makes the next native allocation fail and
+/// V8 aborts with "Fatal process out of memory" before it ever runs a last-resort GC.
+pub const NON_HEAP_MIN_MB: u32 = 256;
+/// Smallest share the backend is started with (a 256 MB game share used to give a heap as
+/// large as the whole process limit: a crash loop on every game).
+pub const SHARE_MIN_MB: u32 = crate::cfg::RAM_MIN_MB;
 /// Extra room of the whole job over the backend's own limit (ffmpeg and other children).
 pub const JOB_EXTRA_MB: u32 = 512;
 
@@ -37,8 +45,10 @@ pub struct JobLimits {
 
 pub fn compute(share_mb: u32, cores: u32, m: Machine) -> JobLimits {
     let machine_cap = ((m.total_mb as f64 * MAX_SHARE_OF_MACHINE) as u32).max(crate::cfg::RAM_MIN_MB);
-    let share = share_mb.clamp(256, machine_cap.max(256));
-    let heap = (((share as f64) * HEAP_FRACTION) as u32 / 16 * 16).max(HEAP_MIN_MB).min(share);
+    let share = share_mb.clamp(SHARE_MIN_MB, machine_cap.max(SHARE_MIN_MB));
+    // share >= SHARE_MIN_MB, so share - NON_HEAP_MIN_MB >= HEAP_MIN_MB.
+    let room = share - NON_HEAP_MIN_MB;
+    let heap = ((((share as f64) * HEAP_FRACTION) as u32).min(room) / 16 * 16).max(HEAP_MIN_MB).min(room);
     let logical = m.logical_cpus.max(1);
     let cores = cores.clamp(1, logical);
     let cpu_rate = if cores >= logical { None } else { Some(((cores as u64 * 10_000) / logical as u64).clamp(1, 10_000) as u32) };
@@ -98,8 +108,23 @@ mod tests {
     #[test]
     fn small_share_keeps_a_usable_heap() {
         let l = compute(512, 1, PC);
-        assert_eq!(l.heap_mb, 352);
+        assert_eq!(l.heap_mb, 256, "256 MB heap + 256 MB native room");
         assert_eq!(l.cpu_rate, Some(625));
+        assert_eq!(compute(1024, 4, PC).heap_mb, 704, "the default game share keeps 70 %");
+    }
+
+    #[test]
+    fn the_heap_never_fills_the_process_limit() {
+        // Before: share 256 (the smallest game share the admin panel allows) gave heap 256 =
+        // the whole process memory limit, 512 left 160 MB for everything else.
+        for share in [256, 512, 768, 1024, 1536, 2048, 3072, 8192] {
+            let l = compute(share, 2, PC);
+            let process_mb = (l.process_memory_bytes / 1024 / 1024) as u32;
+            assert!(process_mb >= SHARE_MIN_MB, "{share}: share {process_mb}");
+            assert!(process_mb - l.heap_mb >= NON_HEAP_MIN_MB, "{share}: heap {} of {process_mb} MB", l.heap_mb);
+            assert!(l.heap_mb >= HEAP_MIN_MB);
+        }
+        assert_eq!(compute(256, 2, PC).share_mb, 512, "a 256 MB game share runs on 512 MB");
     }
 
     #[test]

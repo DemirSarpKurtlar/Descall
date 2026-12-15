@@ -7,6 +7,7 @@
 //!  Setup --configured--> Starting --backend ready--> Active <--> Game (smaller share)
 //!                           ^  \--exit/timeout--> Backoff --timer--> Starting
 //!                           |                       \--5 crashes / 10 min--> Error
+//!                           \-------- Retry, or 15 min later by itself (crashes only) --/
 //!  Paused <--drain done-- Draining <--pause / schedule out / game handover / shutdown--
 //!  Drained <--drain done-- Draining <--"Boşalt" (stay up, no users) ; Resume -> Active
 //! ```
@@ -45,7 +46,7 @@ pub enum PauseWhy {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ErrorKind {
-    /// Five unexpected exits within ten minutes.
+    /// Five unexpected exits within ten minutes. Retried by itself after [`AUTO_RETRY_MS`].
     Crashing,
     /// The primary answered 401 / 403: the node key was revoked.
     KeyRevoked,
@@ -117,6 +118,9 @@ pub enum Cmd {
     DrainDone,
     /// An unexpected stop of a child (the popover's "kopma" count).
     CountDrop { what: Proc },
+    /// The backend stop just counted as a crash: keep why (exit code, the last lines it
+    /// printed; `timeout`: it never answered health and the app stopped it).
+    BackendCrashed { code: Option<i32>, timeout: bool },
     /// Everything stopped: the app may exit now.
     Exit,
 }
@@ -128,6 +132,9 @@ pub const CRASH_WINDOW_MS: u64 = 10 * 60_000;
 pub const CRASH_LIMIT: usize = 5;
 /// Running this long without a crash forgets the backoff.
 pub const STABLE_MS: u64 = 5 * 60_000;
+/// Error(Crashing) tries again by itself after this cool-down, with a clean crash history
+/// (like the owner's "Yeniden dene"), so a passing problem does not keep the PC off all day.
+pub const AUTO_RETRY_MS: u64 = 15 * 60_000;
 
 #[derive(Debug, Clone)]
 pub struct Supervisor {
@@ -159,6 +166,7 @@ pub struct Supervisor {
     tunnel_retry_at: Option<u64>,
     stable_since: Option<u64>,
     error: Option<ErrorKind>,
+    error_at: u64,
     exit_sent: bool,
     reported: Option<(&'static str, bool, u32)>,
 }
@@ -194,6 +202,7 @@ impl Supervisor {
             tunnel_retry_at: None,
             stable_since: None,
             error: None,
+            error_at: 0,
             exit_sent: false,
             reported: None,
         }
@@ -232,6 +241,10 @@ impl Supervisor {
     }
     pub fn crashes_in_window(&self) -> usize {
         self.crashes.len()
+    }
+    /// When Error(Crashing) retries by itself (None in any other state).
+    pub fn auto_retry_at(&self) -> Option<u64> {
+        (self.phase == Phase::Error && self.error == Some(ErrorKind::Crashing)).then_some(self.error_at + AUTO_RETRY_MS)
     }
 
     /// Why the node is paused (or about to be), most important first.
@@ -293,6 +306,12 @@ impl Supervisor {
                 }
             }
             Event::BackendReady => {
+                // A health answer while the process is being stopped (a restart for a new
+                // share) or after it is gone came from the old process: taking it as the new
+                // one put the phase to Active with nothing left to run once the old one exited.
+                if !self.backend_running || self.backend_stopping {
+                    return out;
+                }
                 self.backend_ready = true;
                 if self.phase == Phase::Starting {
                     self.phase = if self.target_share() < self.cfg.ram_mb { Phase::Game } else { Phase::Active };
@@ -303,7 +322,7 @@ impl Supervisor {
                 self.tunnel_ready = true;
                 self.tunnel_attempt = 0;
             }
-            Event::Exited { what: Proc::Backend, .. } => {
+            Event::Exited { what: Proc::Backend, code } => {
                 self.backend_running = false;
                 self.backend_ready = false;
                 if std::mem::take(&mut self.backend_stopping) {
@@ -311,9 +330,10 @@ impl Supervisor {
                 } else if self.phase == Phase::Draining {
                     // Died while draining: its users are gone anyway.
                     out.push(Cmd::CountDrop { what: Proc::Backend });
+                    out.push(Cmd::BackendCrashed { code, timeout: false });
                     self.finish_drain(now, &mut out, false);
                 } else if matches!(self.phase, Phase::Starting | Phase::Active | Phase::Game | Phase::Drained) {
-                    self.crash(now, &mut out);
+                    self.crash(now, &mut out, code, false);
                 }
             }
             Event::Exited { what: Proc::Tunnel, .. } => {
@@ -338,9 +358,9 @@ impl Supervisor {
                     Proc::Tunnel => self.tunnel_running = false,
                 }
                 if fatal {
-                    self.fail(ErrorKind::Runtime, &mut out);
+                    self.fail(ErrorKind::Runtime, now, &mut out);
                 } else if what == Proc::Backend {
-                    self.crash(now, &mut out);
+                    self.crash(now, &mut out, None, false);
                 } else {
                     self.tunnel_attempt += 1;
                     self.tunnel_retry_at = Some(now + backoff_ms(self.tunnel_attempt));
@@ -360,10 +380,7 @@ impl Supervisor {
             }
             Event::Retry => {
                 if self.phase == Phase::Error && self.error != Some(ErrorKind::KeyRevoked) {
-                    self.error = None;
-                    self.crashes.clear();
-                    self.attempt = 0;
-                    self.phase = Phase::Stopped;
+                    self.clear_error();
                 } else if self.phase == Phase::Backoff {
                     self.retry_at = now;
                 }
@@ -406,8 +423,9 @@ impl Supervisor {
                 // Never answered health: stop it and count it as a crash.
                 self.backend_stopping = true;
                 out.push(Cmd::StopBackend);
-                self.crash(now, out);
+                self.crash(now, out, None, true);
             }
+            Phase::Error if self.error == Some(ErrorKind::Crashing) && now >= self.error_at + AUTO_RETRY_MS => self.clear_error(),
             Phase::Backoff if now >= self.retry_at && self.want_running() => self.start(now, out),
             Phase::Active | Phase::Game if self.stable_since.is_some_and(|t| now.saturating_sub(t) >= STABLE_MS) => {
                 self.attempt = 0;
@@ -470,8 +488,9 @@ impl Supervisor {
                 } else if self.backend_running && !self.backend_stopping && self.running_share_mb != self.target_share() && self.phase != Phase::Starting {
                     let reason = if self.game { "game" } else { "rebalance" };
                     self.begin_drain(Goal::Restart, reason, now, out);
-                } else if self.phase == Phase::Starting && !self.backend_running && !self.backend_stopping {
-                    // Restart: the old process is gone, start the new one.
+                } else if !self.backend_running && !self.backend_stopping {
+                    // Restart: the old process is gone, start the new one. (Serving with no
+                    // process at all is never a state to stay in either.)
                     self.start(now, out);
                 } else if matches!(self.phase, Phase::Active | Phase::Game) {
                     self.phase = if self.running_share_mb < self.cfg.ram_mb { Phase::Game } else { Phase::Active };
@@ -573,14 +592,15 @@ impl Supervisor {
         self.backend_ready = false;
     }
 
-    fn crash(&mut self, now: u64, out: &mut Vec<Cmd>) {
+    fn crash(&mut self, now: u64, out: &mut Vec<Cmd>, code: Option<i32>, timeout: bool) {
         out.push(Cmd::CountDrop { what: Proc::Backend });
+        out.push(Cmd::BackendCrashed { code, timeout });
         self.backend_ready = false;
         self.stable_since = None;
         self.crashes.push(now);
         self.crashes.retain(|t| now.saturating_sub(*t) < CRASH_WINDOW_MS);
         if self.crashes.len() >= CRASH_LIMIT {
-            self.fail(ErrorKind::Crashing, out);
+            self.fail(ErrorKind::Crashing, now, out);
             return;
         }
         self.attempt += 1;
@@ -588,10 +608,19 @@ impl Supervisor {
         self.phase = Phase::Backoff;
     }
 
-    fn fail(&mut self, kind: ErrorKind, out: &mut Vec<Cmd>) {
+    fn fail(&mut self, kind: ErrorKind, now: u64, out: &mut Vec<Cmd>) {
         self.stop_all(out);
         self.error = Some(kind);
+        self.error_at = now;
         self.phase = Phase::Error;
+    }
+
+    /// "Yeniden dene" (or the automatic retry): a clean crash history and backoff.
+    fn clear_error(&mut self) {
+        self.error = None;
+        self.crashes.clear();
+        self.attempt = 0;
+        self.phase = Phase::Stopped;
     }
 
     fn report(&mut self, out: &mut Vec<Cmd>) {
@@ -866,6 +895,102 @@ mod tests {
         assert_eq!(s.handle(Event::Unconfigured, 2_000), vec![Cmd::StartDrain { reason: "pause" }]);
         s.handle(Event::DrainProgress { remaining: 0 }, 2_500);
         assert_eq!(s.phase(), Phase::Setup);
+    }
+
+    #[test]
+    fn health_from_the_process_being_restarted_is_not_the_new_one() {
+        // A game starts: drain, stop the 3 GB backend, start one on the game share. A health
+        // answer that comes in before the old process is gone is that process talking.
+        let mut s = running(cfg(3072, 1024, false));
+        s.handle(Event::Game { active: true }, 2_000);
+        assert_eq!(s.handle(Event::DrainProgress { remaining: 0 }, 3_000), vec![Cmd::DrainDone, Cmd::StopBackend]);
+        assert!(s.handle(Event::BackendReady, 3_050).is_empty(), "ignored");
+        assert_eq!(s.phase(), Phase::Starting);
+        let out = s.handle(Event::Exited { what: Proc::Backend, code: Some(0) }, 3_200);
+        assert_eq!(out, vec![Cmd::SpawnBackend { share_mb: 1024, cores: 4 }], "the new process is started (before: Active with nothing running)");
+        s.handle(Event::BackendReady, 4_000);
+        assert_eq!(s.phase(), Phase::Game);
+    }
+
+    #[test]
+    fn serving_without_a_process_starts_one() {
+        let mut s = running(cfg(3072, 1024, false));
+        s.backend_running = false; // whatever got it there, reconcile does not leave it so
+        let out = s.handle(Event::Tick, 2_000);
+        assert!(has(&out, &Cmd::SpawnBackend { share_mb: 3072, cores: 4 }));
+        assert_eq!(s.phase(), Phase::Starting);
+    }
+
+    #[test]
+    fn a_crash_says_how_it_ended() {
+        let mut s = running(cfg(3072, 1024, false));
+        let out = s.handle(Event::Exited { what: Proc::Backend, code: Some(134) }, 5_000);
+        assert!(has(&out, &Cmd::BackendCrashed { code: Some(134), timeout: false }));
+        // A planned stop (game share restart) is never a crash.
+        let mut g = running(cfg(3072, 1024, false));
+        let mut all = g.handle(Event::Game { active: true }, 2_000);
+        all.extend(g.handle(Event::DrainProgress { remaining: 0 }, 3_000));
+        all.extend(g.handle(Event::Exited { what: Proc::Backend, code: Some(1) }, 3_100));
+        all.extend(g.handle(Event::BackendReady, 4_000));
+        assert!(!all.iter().any(|c| matches!(c, Cmd::BackendCrashed { .. } | Cmd::CountDrop { .. })), "{all:?}");
+        // Start timeout: stopped by the app.
+        let mut t = Supervisor::new(cfg(3072, 1024, false));
+        t.handle(Event::Boot { configured: true }, 0);
+        t.handle(Event::Tick, 0);
+        assert!(has(&t.handle(Event::Tick, START_TIMEOUT_MS), &Cmd::BackendCrashed { code: None, timeout: true }));
+    }
+
+    #[test]
+    fn crash_loop_error_retries_by_itself() {
+        let mut s = running(cfg(3072, 1024, false));
+        let mut t = 10_000;
+        for _ in 0..CRASH_LIMIT {
+            s.handle(Event::Exited { what: Proc::Backend, code: Some(1) }, t);
+            t += 61_000;
+            s.handle(Event::Tick, t);
+            s.handle(Event::BackendReady, t);
+        }
+        assert_eq!((s.phase(), s.error()), (Phase::Error, Some(ErrorKind::Crashing)));
+        let failed_at = t - 61_000;
+        assert_eq!(s.auto_retry_at(), Some(failed_at + AUTO_RETRY_MS));
+        assert!(s.handle(Event::Tick, failed_at + AUTO_RETRY_MS - 1).is_empty(), "waits the cool-down");
+        let out = s.handle(Event::Tick, failed_at + AUTO_RETRY_MS);
+        assert_eq!(s.phase(), Phase::Starting);
+        assert!(has(&out, &Cmd::SpawnBackend { share_mb: 3072, cores: 4 }));
+        assert_eq!((s.error(), s.crashes_in_window(), s.auto_retry_at()), (None, 0, None), "a clean history, like Yeniden dene");
+        // One more crash after the retry is a backoff, not an error again.
+        s.handle(Event::BackendReady, failed_at + AUTO_RETRY_MS + 1_000);
+        s.handle(Event::Exited { what: Proc::Backend, code: Some(1) }, failed_at + AUTO_RETRY_MS + 2_000);
+        assert_eq!(s.phase(), Phase::Backoff);
+    }
+
+    #[test]
+    fn auto_retry_waits_for_a_pause_and_skips_other_errors() {
+        // Paused by the owner while in error: the retry clears the error, the node stays paused.
+        let mut s = running(cfg(3072, 1024, false));
+        let mut t = 10_000;
+        for _ in 0..CRASH_LIMIT {
+            s.handle(Event::Exited { what: Proc::Backend, code: Some(1) }, t);
+            t += 61_000;
+            s.handle(Event::Tick, t);
+            s.handle(Event::BackendReady, t);
+        }
+        s.handle(Event::Pause, t);
+        assert!(s.handle(Event::Tick, t + AUTO_RETRY_MS).is_empty());
+        assert_eq!((s.phase(), s.error()), (Phase::Paused, None));
+        // A broken runtime or a revoked key never retries by itself.
+        let mut r = Supervisor::new(PcCfg::default());
+        r.handle(Event::Boot { configured: true }, 0);
+        r.handle(Event::Tick, 0);
+        r.handle(Event::SpawnFailed { what: Proc::Backend, fatal: true }, 10);
+        assert_eq!(r.auto_retry_at(), None);
+        assert!(r.handle(Event::Tick, 10 + 10 * AUTO_RETRY_MS).is_empty());
+        assert_eq!(r.error(), Some(ErrorKind::Runtime));
+        let mut k = running(cfg(3072, 1024, false));
+        k.handle(Event::KeyRevoked, 2_000);
+        k.handle(Event::DrainProgress { remaining: 0 }, 3_000);
+        k.handle(Event::Tick, 3_000 + 10 * AUTO_RETRY_MS);
+        assert_eq!(k.error(), Some(ErrorKind::KeyRevoked));
     }
 
     #[test]

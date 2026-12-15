@@ -8,6 +8,7 @@
 use serde_json::{json, Value};
 
 use crate::cfg::PcCfg;
+use crate::exit::LastExit;
 
 pub const REGISTER: &str = "/api/node/register";
 pub const DRAIN_DONE: &str = "/api/node/drain-done";
@@ -29,12 +30,14 @@ pub struct Beat<'a> {
     pub restarts_today: u32,
     pub machine_mb: u32,
     pub logical_cpus: u32,
+    /// A backend crash the primary has not acknowledged yet (sent once, with the next beat).
+    pub last_exit: Option<&'a LastExit>,
 }
 
 /// Register body: the contract fields first (`id, url, version, memoryMb, cores`), then the
 /// supervisor's own view (extra fields are ignored by a primary that does not know them).
 pub fn register_body(b: &Beat) -> Value {
-    json!({
+    let mut v = json!({
         "id": b.id,
         "url": b.url,
         "version": b.version,
@@ -49,7 +52,11 @@ pub fn register_body(b: &Beat) -> Value {
             "machineMb": b.machine_mb,
             "logicalCpus": b.logical_cpus,
         }
-    })
+    });
+    if let (Some(x), Some(o)) = (b.last_exit, v.as_object_mut()) {
+        o.insert("lastExit".into(), json!({ "at": x.at, "code": x.code, "kind": x.kind.key(), "hint": x.hint }));
+    }
+    v
 }
 
 pub fn drain_done_body(id: &str) -> Value {
@@ -111,8 +118,14 @@ mod tests {
 
     #[test]
     fn body_has_the_contract_fields() {
-        let b = Beat { id: "pc-a1b2c3", url: "https://pc.descall.com", version: "1.0.0", memory_mb: 3072, cores: 4, state: "active", game_mode: false, phase: "active", uptime_sec: 60, restarts_today: 0, machine_mb: 32768, logical_cpus: 16 };
+        let b = Beat { id: "pc-a1b2c3", url: "https://pc.descall.com", version: "1.0.0", memory_mb: 3072, cores: 4, state: "active", game_mode: false, phase: "active", uptime_sec: 60, restarts_today: 0, machine_mb: 32768, logical_cpus: 16, last_exit: None };
         let v = register_body(&b);
+        assert!(v.get("lastExit").is_none(), "only after a crash");
+        let x = LastExit::new(1_765_000_000_000, Some(134), false, &["FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory".to_string()]);
+        let with = register_body(&Beat { last_exit: Some(&x), ..b.clone() });
+        assert_eq!(with["lastExit"], json!({ "at": 1_765_000_000_000u64, "code": 134, "kind": "oom", "hint": "FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory" }));
+        let t = LastExit::new(5, None, true, &[]);
+        assert_eq!(register_body(&Beat { last_exit: Some(&t), ..b.clone() })["lastExit"], json!({ "at": 5, "code": null, "kind": "timeout", "hint": "" }));
         for k in ["id", "url", "version", "memoryMb", "cores"] {
             assert!(v.get(k).is_some(), "{k}");
         }
