@@ -227,6 +227,32 @@ export function OwnStoryAddLine({ meId, className = "sto-own-add" }) {
   );
 }
 
+/**
+ * Story editor draft A: the blue "+" left of the microphone in the user panel. Opens the composer
+ * every time (a first, second or third story); shown only once the stories feed is ready.
+ */
+export function OwnStoryPlusButton({ meId, className = "sto-panel-add" }) {
+  const t = useT();
+  const state = useStoryRing(meId);
+  if (state !== "own-none" && state !== "own" && state !== "uploading") return null;
+  return (
+    <button
+      type="button"
+      className={className}
+      data-testid="sto-panel-add"
+      aria-label={t("sto.panel.add")}
+      title={t("sto.panel.add")}
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        openStoryComposer();
+      }}
+    >
+      <Plus size={16} weight="bold" aria-hidden="true" />
+    </button>
+  );
+}
+
 export function useOwnStoryAdd(meId) {
   return useStoryRing(meId) === "own-none";
 }

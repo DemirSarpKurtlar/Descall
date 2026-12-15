@@ -217,6 +217,7 @@ export const STOV_DE = {
     "blocked": "Diese Datei hat die automatische Sicherheitsprüfung nicht bestanden.",
     "notReady": "Storys sind noch nicht bereit. Versuch es etwas später noch einmal.",
     "tooLarge": "Die Datei ist zu groß.",
+    "tooComplex": "Diese Story ist zu detailliert. Vereinfache die Zeichnung oder entferne ein paar Ebenen.",
     "network": "Die Verbindung wurde unterbrochen.",
     "failed": "Die Story konnte nicht geteilt werden.",
     "record": "Die Aufnahme konnte nicht starten.",

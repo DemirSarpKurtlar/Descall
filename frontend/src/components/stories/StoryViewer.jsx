@@ -28,6 +28,8 @@ import {
 } from "../../lib/stories/viewerModel.js";
 import { StoryBackdrop, StoryContent } from "./StoryCards.jsx";
 import StoryViewersSheet from "./StoryViewersSheet.jsx";
+import StoryLayers from "./layers/StoryLayers.jsx";
+import useStickerAnswers from "./layers/useStickerAnswers.js";
 import {
   IcX, IcPause, IcPlay, IcSpeaker, IcSpeakerOff, IcDots, IcDotsV, IcLeft, IcRight, IcHeart, IcSend, IcTrash, IcDownload,
   IcGear, IcUser, IcEyeOff, IcFlag, IcCheck, IcPlus, REACTION_ICONS, StoryMark,
@@ -200,6 +202,7 @@ export default function StoryViewer({ detail, me, onClose, onNavigate, onCompose
   const [hold, setHold] = useState(false);
   const [userPaused, setUserPaused] = useState(false);
   const [typing, setTyping] = useState(false);
+  const [stickerTyping, setStickerTyping] = useState(false);
   const [menu, setMenu] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [report, setReport] = useState(false);
@@ -213,7 +216,8 @@ export default function StoryViewer({ detail, me, onClose, onNavigate, onCompose
   const [reacted, setReacted] = useState({}); // storyId -> reaction key (optimistic)
   const [viewers, setViewers] = useState({}); // storyId -> data | "error"
   const [enter, setEnter] = useState(true);
-  const playing = Boolean(story) && ready && !failed && !ended && !hold && !userPaused && !typing && !menu && !sheet && !report && !busy && !hidden;
+  const interact = useStickerAnswers(story, { own, t, onTyping: setStickerTyping });
+  const playing = Boolean(story) && ready && !failed && !ended && !hold && !userPaused && !typing && !stickerTyping && !menu && !sheet && !report && !busy && !hidden;
 
   useEffect(() => {
     const on = () => setHidden(document.visibilityState === "hidden");
@@ -229,6 +233,7 @@ export default function StoryViewer({ detail, me, onClose, onNavigate, onCompose
     setReady(false);
     setFailed(false);
     setSent(null);
+    setStickerTyping(false);
     const fill = fillRefs.current[s];
     if (fill) fill.style.transform = "scaleX(0)";
   }, [sid, s, nonce]);
@@ -534,6 +539,14 @@ export default function StoryViewer({ detail, me, onClose, onNavigate, onCompose
     const onKey = (e) => {
       if (report || e.defaultPrevented) return;
       const inField = e.target === fieldRef.current;
+      // A sticker's own field (question answer) keeps its keys; Escape only leaves the field.
+      if (e.target?.closest?.(".ste-ov") && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          e.target.blur();
+        }
+        return;
+      }
       if (e.key === "Escape") {
         e.preventDefault();
         if (inField) fieldRef.current.blur();
@@ -871,6 +884,7 @@ export default function StoryViewer({ detail, me, onClose, onNavigate, onCompose
       }}
       onClose={() => setSheet(false)}
       onMessage={(u) => openDm(u)}
+      stickers={interact ? { layers: story.body?.layers || [], results: interact.results, ready: interact.ready } : null}
     />
   ) : null;
 
@@ -887,6 +901,7 @@ export default function StoryViewer({ detail, me, onClose, onNavigate, onCompose
           onReady={() => setReady(true)}
           onError={() => setFailed(true)}
           onAsk={askAbout}
+          noLayers
         />
       </div>
       <div
@@ -898,6 +913,11 @@ export default function StoryViewer({ detail, me, onClose, onNavigate, onCompose
         onPointerCancel={onCancel}
         onContextMenu={(e) => e.preventDefault()}
       />
+      {Array.isArray(story.body?.layers) && story.body.layers.length ? (
+        <div className="ste-ov" data-testid="ste-viewer-layers">
+          <StoryLayers layers={story.body.layers} story={story} owner={group.user} interact={interact ? { ...interact } : null} live={playing} />
+        </div>
+      ) : null}
       {!ready && !failed ? <div className="stv-load"><span className="stv-spin" /></div> : null}
       {failed ? (
         <div className="stv-err">
@@ -909,6 +929,12 @@ export default function StoryViewer({ detail, me, onClose, onNavigate, onCompose
         <div className="stv-paused-mark" aria-hidden="true"><IcPlay size={30} weight="fill" /></div>
       ) : null}
       {header}
+      {phone && own ? (
+        <button type="button" className="stv-newbtn" onClick={addStory} onPointerDown={(e) => e.stopPropagation()} data-testid="stv-own-new">
+          <IcPlus size={16} weight="bold" />
+          {t("stoe.newStory")}
+        </button>
+      ) : null}
       {quick}
       {sentEl}
       {menuEl}

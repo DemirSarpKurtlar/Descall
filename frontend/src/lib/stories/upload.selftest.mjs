@@ -18,6 +18,7 @@ assert.equal(uploadErrorOf(422, { code: "MEDIA_BLOCKED", errorKey: "media.blocke
 assert.equal(uploadErrorOf(409, { code: "nothing_playing" }), "nothingLive");
 assert.equal(uploadErrorOf(503, { code: "not_ready" }), "notReady");
 assert.equal(uploadErrorOf(413, {}), "tooLarge");
+assert.equal(uploadErrorOf(413, { code: "too_complex" }), "tooComplex");
 assert.equal(uploadErrorOf(415, { code: "unsupported_media" }), "type");
 assert.equal(uploadErrorOf(415, {}), "type");
 assert.equal(uploadErrorOf(500, {}), "failed");

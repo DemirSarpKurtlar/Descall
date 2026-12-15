@@ -57,6 +57,7 @@ export function uploadErrorOf(status, body) {
   if (code === "streak_unavailable") return "streakGone";
   if (code === "badge_unavailable") return "badgeGone";
   if (code === "too_long") return "videoLong";
+  if (code === "too_complex") return "tooComplex";
   if (code === "too_large" || status === 413) return "tooLarge";
   if (code === "unsupported_media" || status === 415) return "type";
   if (code === "not_ready" || code === "db_busy" || status === 503) return "notReady";
@@ -127,7 +128,7 @@ function run() {
     }
     const error = uploadErrorOf(req.status, body);
     guard(false);
-    const canRetry = !["tooMany", "daily", "blocked", "type", "tooLarge", "videoLong", "nothingLive", "streakGone", "badgeGone"].includes(error);
+    const canRetry = !["tooMany", "daily", "blocked", "type", "tooLarge", "tooComplex", "videoLong", "nothingLive", "streakGone", "badgeGone"].includes(error);
     if (!canRetry) pending = null;
     publish({ ...state, status: "failed", error, canRetry });
   };

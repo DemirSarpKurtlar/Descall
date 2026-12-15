@@ -321,9 +321,16 @@ async function closeViewer(page) {
   await page.keyboard.press('Escape');
   await waitFor(page, 'viewer closed', () => ({ ok: !document.querySelector('.stv-view') }));
 }
+/** Escape steps out of a field / a selected layer / a phone mode first, then closes (discarding). */
+async function escapeToClose(page) {
+  for (let i = 0; i < 4; i += 1) {
+    if (!(await page.$('.stv-cmp')) || (await page.$('.stv-confirm'))) return;
+    await page.keyboard.press('Escape');
+    await sleep(150);
+  }
+}
 async function closeComposerClean(page) {
-  await page.keyboard.press('Escape');
-  await sleep(150);
+  await escapeToClose(page);
   const confirm = await page.$('.stv-confirm .stv-cbtn.red');
   if (confirm) await confirm.click();
   await waitFor(page, 'composer closed', () => ({ ok: !document.querySelector('.stv-cmp') }));
@@ -576,26 +583,36 @@ async function runDevice(browser, dev, fixtures) {
     check(true, 'shutter turns the frame into a photo');
     await closeComposerClean(page);
 
-    // Photo + caption + drag.
+    // Photo + a text layer (+ drag on desktop) + a poll sticker (story editor draft A).
     calls.length = 0;
     await openCompose(page, {});
     await waitFor(page, 'composer', () => ({ ok: !!document.querySelector('.stv-cmp') }));
+    if (!d.phone) check(!!(await page.$('[data-testid="ste-tool-filter"][disabled]')), 'Filtre waits for a photo');
     await page.setInputFiles('[data-testid="stv-file"]', fixtures.photo);
     await waitFor(page, 'photo in canvas', () => ({ ok: !!document.querySelector('.stv-canvas img.stv-c-media') }));
+    await page.click('[data-testid="ste-tool-text"]');
+    await waitFor(page, 'text field', () => ({ ok: !!document.querySelector('[data-testid="stv-text-input"]') }));
+    await page.fill('[data-testid="stv-text-input"]', "Moda'da gün batımı");
     if (!d.phone) {
-      await page.fill('[data-testid="stv-caption-input"]', "Moda'da gün batımı");
-      const cap = await page.$('[data-testid="stv-caption"]');
-      const cb = await cap.boundingBox();
-      await page.mouse.move(cb.x + cb.width / 2, cb.y + cb.height / 2);
+      await page.click('[data-testid="ste-font-type"]');
+      const lay = await page.$('[data-testid="ste-layer-text"]');
+      const lb = await lay.boundingBox();
+      await page.mouse.move(lb.x + lb.width / 2, lb.y + lb.height / 2);
       await page.mouse.down();
-      await page.mouse.move(cb.x + cb.width / 2, cb.y + cb.height / 2 - 120, { steps: 6 });
+      await page.mouse.move(lb.x + lb.width / 2, lb.y + lb.height / 2 - 120, { steps: 8 });
       await page.mouse.up();
+      await sleep(300);
+      await page.click('[data-testid="ste-tool-stk"]');
+      await page.click('[data-testid="ste-stk-poll"]');
+      await waitFor(page, 'poll layer', () => ({ ok: !!document.querySelector('[data-testid="ste-layer-sticker"]') }));
+      await page.click('[data-testid="ste-undo"]');
+      await waitFor(page, 'undo removes the poll', () => ({ ok: !document.querySelector('[data-testid="ste-layer-sticker"]') }));
+      await page.click('[data-testid="ste-redo"]');
+      await waitFor(page, 'redo brings it back', () => ({ ok: !!document.querySelector('[data-testid="ste-layer-sticker"]') }));
       await sleep(300);
       await shot(page, `composer-${tag}`);
     } else {
-      await page.click('.stv-ptools button:first-child');
-      await page.fill('.stv-capin', "Moda'da gün batımı");
-      await page.keyboard.press('Enter');
+      await page.click('[data-testid="ste-text-done"]');
       await sleep(300);
       await shot(page, `composer-photo-${tag}`);
     }
@@ -608,9 +625,16 @@ async function runDevice(browser, dev, fixtures) {
     await waitUpload(page, 'done');
     let create = lastCall('create');
     check(create && create.meta && create.meta.kind === 'photo' && create.file, `POST /api/stories photo with file (${create && create.meta && create.meta.kind})`);
-    const capMeta = create && create.meta && create.meta.body && create.meta.body.caption;
-    check(capMeta && capMeta.text === "Moda'da gün batımı" && capMeta.color === 'white', `caption meta ${JSON.stringify(capMeta)}`);
-    if (!d.phone) check(capMeta && capMeta.y < 0.72, `dragged caption moved up (y ${capMeta && capMeta.y})`);
+    const lyMeta = (create && create.meta && create.meta.body && create.meta.body.layers) || [];
+    const txMeta = lyMeta.find((l) => l.type === 'text');
+    check(txMeta && txMeta.text === "Moda'da gün batımı" && txMeta.color === '#FFFFFF', `text layer meta ${JSON.stringify(txMeta)}`);
+    check(!(create && create.meta && create.meta.body && create.meta.body.caption), 'no caption from the client when there are layers (the server derives one for older apps)');
+    if (!d.phone) {
+      check(txMeta && txMeta.font === 'type', `picked font Daktilo (${txMeta && txMeta.font})`);
+      check(txMeta && txMeta.y < 0.4, `dragged text moved up (y ${txMeta && txMeta.y})`);
+      const poll = lyMeta.find((l) => l.kind === 'poll');
+      check(poll && poll.question && poll.options && poll.options.length === 2 && poll.options.every(Boolean), `poll sticker with its sample words ${JSON.stringify(poll)}`);
+    }
     await waitUploadGone(page);
 
     // Text story.
@@ -618,13 +642,22 @@ async function runDevice(browser, dev, fixtures) {
     await openCompose(page, { kind: 'text' });
     await waitFor(page, 'text mode', () => ({ ok: !!document.querySelector('[data-testid="stv-text-input"]') }));
     await page.fill('[data-testid="stv-text-input"]', "Bu akşam 21:00'de sesli sohbette buluşalım mı?");
-    await page.click(d.phone ? '.stv-pdots button:nth-child(3)' : '.stv-cpanel .stv-dots.big .stv-dot:nth-child(3)');
-    await sleep(300);
-    await shot(page, `composer-text-${tag}`);
+    if (d.phone) {
+      await page.click('[data-testid="ste-ground-cycle"]');
+      await page.click('[data-testid="ste-ground-cycle"]');
+      await sleep(200);
+      await shot(page, `composer-text-${tag}`);
+      await page.click('[data-testid="ste-text-done"]');
+    } else {
+      await page.click('[data-testid="ste-ground-mint"]');
+      await sleep(300);
+      await shot(page, `composer-text-${tag}`);
+    }
     await page.click('[data-testid="stv-share"]');
     await waitUpload(page, 'done');
     create = lastCall('create');
     check(create && create.meta.kind === 'text' && /21:00/.test(create.meta.body.text) && !create.file, `text story meta ${JSON.stringify(create && create.meta)}`);
+    check(create && Array.isArray(create.meta.body.layers) && create.meta.body.layers.some((l) => l.type === 'text' && /21:00/.test(l.text)), 'text story sends its text layer');
     check(create && create.meta.body.bg === 'mint' && ['bold', 'plain', 'mono'].includes(create.meta.body.font), `picked background mint (${create && create.meta.body.bg})`);
     check(create && ['aurora', 'sunset', 'mint', 'night', 'amber', 'violet'].includes(create.meta.body.bg) && ['bold', 'plain', 'mono'].includes(create.meta.body.font), 'text bg / font keys from the contract');
     await waitUploadGone(page);
@@ -679,8 +712,9 @@ async function runDevice(browser, dev, fixtures) {
 
     // Unsent draft asks before closing.
     await openCompose(page, { kind: 'text' });
+    await waitFor(page, 'text field', () => ({ ok: !!document.querySelector('[data-testid="stv-text-input"]') }));
     await page.fill('[data-testid="stv-text-input"]', 'taslak');
-    await page.keyboard.press('Escape');
+    await escapeToClose(page);
     await waitFor(page, 'discard confirm', () => ({ ok: !!document.querySelector('.stv-confirm') }));
     check(true, 'closing with a draft asks first');
     await page.click('.stv-confirm .stv-cbtn:not(.red)');

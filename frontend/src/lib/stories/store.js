@@ -407,6 +407,17 @@ export function attachStoriesSocket(socket, id) {
   const onConnect = () => {
     void refreshStories({ force: true });
   };
+  // Story editor (draft A): someone answered a sticker on one of my stories; the viewer and the
+  // Görenler sheet reload that story's results.
+  const onSticker = (p = {}) => {
+    if (!p.storyId || typeof window === "undefined") return;
+    try {
+      window.dispatchEvent(new CustomEvent("descall:story-sticker", { detail: { storyId: String(p.storyId), stickerId: p.stickerId ? String(p.stickerId) : null } }));
+    } catch {
+      /* ignore */
+    }
+  };
+  socket.on("story:sticker", onSticker);
   socket.on("story:new", onNew);
   socket.on("story:deleted", onDeleted);
   socket.on("story:viewed", onViewed);
@@ -414,6 +425,7 @@ export function attachStoriesSocket(socket, id) {
   // One load per session; a new socket after a reconnect also asks once.
   void refreshStories({ force: !loaded });
   return () => {
+    socket.off?.("story:sticker", onSticker);
     socket.off?.("story:new", onNew);
     socket.off?.("story:deleted", onDeleted);
     socket.off?.("story:viewed", onViewed);

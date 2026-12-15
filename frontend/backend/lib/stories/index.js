@@ -16,6 +16,9 @@
 
 const crypto = require("crypto");
 const M = require("./model");
+const LY = require("./layers");
+
+const MAX_MENTIONS = 10;
 
 function svcError(code, status = 400, extra = {}) {
   const e = new Error(code);
@@ -350,14 +353,67 @@ async function prepare(me, meta, { hasFile = false, fileKind = null } = {}) {
   if (isMedia && !hasFile) throw svcError("file_required", 400);
   if (!isMedia && hasFile) throw svcError("unexpected_file", 400);
   if (isMedia && fileKind !== kind) throw svcError("unsupported_media", 415);
-  const norm = M.normalizeBody(kind, meta.body);
-  if (!norm.ok) throw svcError(norm.code, 400);
+  const norm = M.normalizeBody(kind, meta.body, { now });
+  if (!norm.ok) throw svcError(norm.code, norm.code === "too_complex" ? 413 : 400);
   await checkLimits(me, now);
   let body = norm.body;
+  const layers = body.layers || null;
   if (kind === "streak") body = await streakSnapshot(me, body);
   else if (kind === "badge") body = await badgeSnapshot(me, body);
   else if (kind === "now") body = await nowSnapshot(me, body);
-  return { id: crypto.randomUUID(), kind, body };
+  let mentions = [];
+  if (layers) {
+    const snap = await snapshotStickers(me, layers);
+    mentions = snap.mentions;
+    if (snap.layers.length) body = { ...body, layers: snap.layers };
+    else {
+      body = { ...body };
+      delete body.layers;
+    }
+  }
+  return { id: crypto.randomUUID(), kind, body, mentions };
+}
+
+/**
+ * Story editor stickers that show live data are filled in by the server, never from the client:
+ * Bahset (only an accepted friend who can see the story; name from the database; at most 10),
+ * Şu an (the live activity), Seri (the live DM streak), Rozet (a held special badge). A mention
+ * that does not qualify is dropped; Şu an / Seri / Rozet that is no longer true fails the create
+ * with the same code as the card of that kind.
+ */
+async function snapshotStickers(me, layers) {
+  const out = [];
+  const mentions = [];
+  let settings = null;
+  const blockCache = new Map();
+  for (const l of layers) {
+    if (l.type !== "sticker") {
+      out.push(l);
+      continue;
+    }
+    if (l.kind === "mention") {
+      const uid = String(l.userId).toLowerCase();
+      if (uid === String(me).toLowerCase() || mentions.includes(uid) || mentions.length >= MAX_MENTIONS) continue;
+      if (!(await D.isFriend(me, uid))) continue;
+      if (await blockedEitherWay(me, uid, blockCache)) continue;
+      if (!settings) settings = (await D.store.settingsOf([me])).get(String(me)) || null;
+      if (M.hiddenFrom(settings, uid)) continue;
+      const u = M.publicUser((await D.store.usersByIds([uid])).get(uid));
+      if (!u) continue;
+      mentions.push(uid);
+      out.push({ ...l, userId: uid, name: LY.cleanText(u.displayName || u.username || "", 40) });
+    } else if (l.kind === "now") {
+      const snap = await nowSnapshot(me, { type: l.act, subtitle: l.subtitle });
+      out.push({ ...l, act: snap.type, title: snap.title, subtitle: snap.subtitle });
+    } else if (l.kind === "streak") {
+      const snap = await streakSnapshot(me, { peerId: l.peerId });
+      out.push({ ...l, count: snap.count, tier: snap.tier, peerName: LY.cleanText(snap.peer?.displayName || snap.peer?.username || "", 40) });
+    } else if (l.kind === "badge") {
+      const snap = await badgeSnapshot(me, { badgeId: l.badgeId });
+      out.push({ ...l, ...(snap.name ? { name: LY.cleanText(snap.name, 40) } : {}), ...(snap.tier ? { tier: snap.tier } : {}) });
+    } else out.push(l);
+  }
+  return { layers: out, mentions };
 }
 
 async function checkLimits(me, now) {
@@ -426,7 +482,10 @@ async function commit(me, plan, media = null) {
   void Promise.resolve()
     .then(async () => {
       const owner = (await D.store.usersByIds([String(me)])).get(String(me)) || { id: me };
-      return D.notify.onNew({ owner, story: row, audience });
+      const aud = new Set(audience.map(String));
+      const mentioned = (plan.mentions || []).filter((id) => aud.has(String(id)));
+      if (mentioned.length && typeof D.notify.onMention === "function") await D.notify.onMention({ owner, story: row, userIds: mentioned }).catch(() => {});
+      return D.notify.onNew({ owner, story: row, audience: audience.filter((id) => !mentioned.includes(String(id))) });
     })
     .catch(() => {});
   return { story: M.storyJson(row, { urls: urls(now), own: true, viewCount: 0 }), paths };
@@ -598,6 +657,53 @@ async function thumb(me, storyId) {
   return { url: path ? urls(now)(path) : null, kind: row.kind, expiresAt: new Date(Date.parse(row.expires_at)).toISOString() };
 }
 
+/* ---- interactive stickers (draft A) --------------------------------------- */
+
+function stickerOf(row, stickerId) {
+  const layers = Array.isArray(row?.body?.layers) ? row.body.layers : [];
+  return layers.find((l) => l && l.type === "sticker" && l.id === stickerId) || null;
+}
+
+async function resultsFor(me, row, { owner }) {
+  const rows = await D.store.responsesOf(row.id);
+  let users = new Map();
+  if (owner && rows.length) users = await D.store.usersByIds([...new Set(rows.map((r) => String(r.user_id)))]);
+  return LY.summarize(row.body?.layers, rows, { viewerId: owner ? null : me, owner, users, publicUser: M.publicUser });
+}
+
+/** POST /:id/stickers/:stickerId: a viewer answers a poll / slider / question / voice invite. */
+async function respond(me, storyId, stickerId, input) {
+  if (!D.store.ready()) throw svcError("not_ready", 503);
+  if (!D.store.stickersReady()) throw svcError("not_ready", 503);
+  if (typeof stickerId !== "string" || !/^[a-z0-9]{1,16}$/.test(stickerId)) throw svcError("not_found", 404);
+  const row = await visibleStory(me, storyId);
+  if (String(row.user_id) === String(me)) throw svcError("own_story", 400);
+  const sticker = stickerOf(row, stickerId);
+  if (!sticker || !LY.RESPONSE_KINDS.includes(sticker.kind)) throw svcError("not_found", 404);
+  const ans = LY.normalizeAnswer(sticker, input);
+  if (!ans.ok) throw svcError(ans.code, 400);
+  const nowIso = new Date(D.now()).toISOString();
+  await D.store.ensureView(row.id, me, nowIso);
+  await D.store.upsertResponse({ story_id: row.id, sticker_id: stickerId, user_id: me, ...ans.row, updated_at: nowIso }, nowIso);
+  emit([row.user_id], "story:sticker", { storyId: row.id, stickerId });
+  const results = await resultsFor(me, row, { owner: false });
+  return { ok: true, stickerId, result: results[stickerId] || null, results };
+}
+
+/** GET /:id/stickers: totals for a viewer (+ their own answers), everything for the owner. */
+async function stickerResults(me, storyId) {
+  if (!D.store.ready()) throw svcError("not_ready", 503);
+  const row = await visibleStory(me, storyId);
+  const owner = String(row.user_id) === String(me);
+  if (!D.store.stickersReady()) return { ready: false, owner, results: {} };
+  try {
+    return { ready: true, owner, results: await resultsFor(me, row, { owner }) };
+  } catch (err) {
+    if (err?.code === "not_ready") return { ready: false, owner, results: {} };
+    throw err;
+  }
+}
+
 /* ---- settings / mutes ---------------------------------------------------- */
 
 async function getSettings(me) {
@@ -665,6 +771,9 @@ module.exports = {
   reply,
   viewers,
   thumb,
+  respond,
+  stickerResults,
+  snapshotStickers,
   getSettings,
   saveSettings,
   setMute,

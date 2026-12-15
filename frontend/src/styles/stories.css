@@ -468,3 +468,9 @@ html:is([data-theme="light"], .theme-light) .message-bubble.is-frameless .sto-rq
 html.glass-ui .g-me-av > .sto-ring { width: 38px; height: 38px; border-radius: 50%; }
 html.glass-ui .g-me-av > .sto-ring > :first-child { width: 38px !important; height: 38px !important; border-radius: 50% !important; }
 html.glass-ui .g-me-av:has(> .sto-ring.is-own-none) > .g-st { display: none; }
+
+/* Story editor draft A: the blue "+" left of the microphone in the user panel (new story, any time). */
+.sto-panel-add { flex: none; width: 28px; height: 28px; margin: 0 2px; border-radius: 50%; display: grid; place-items: center; background: #4b68d1; color: #fff; box-shadow: 0 2px 8px rgba(75, 104, 209, 0.35); transition: filter 120ms ease, transform 120ms ease; }
+.sto-panel-add:hover { filter: brightness(1.1); }
+.sto-panel-add:active { transform: scale(0.94); }
+.sto-panel-add:focus-visible { outline: 2px solid #a3b6ff; outline-offset: 2px; }

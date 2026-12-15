@@ -17,6 +17,7 @@ const CHUNK = 150;
 const STORY_COLS = "id, user_id, kind, media_path, thumb_path, media_type, width, height, duration_ms, body, created_at, expires_at, deleted_at";
 
 let notReadyUntil = 0;
+let stickersNotReadyUntil = 0;
 let dbOverride = null;
 
 function db() {
@@ -101,8 +102,10 @@ async function countCreatedSince(userId, sinceIso) {
 }
 
 async function insertStory(row) {
-  const res = check(await db().from("stories").insert(row).select(STORY_COLS).single());
-  return res.data;
+  const res = await db().from("stories").insert(row).select(STORY_COLS).single();
+  // stories.body is capped by a check (8 KB before 20261216a_story_stickers.sql, 64 KB after).
+  if (res?.error && String(res.error.code || "") === "23514") throw storeError("too_complex", 413);
+  return check(res).data;
 }
 
 /** Owner delete: tombstone without media (the row goes when it expires). */
@@ -185,6 +188,43 @@ async function ensureView(storyId, viewerId, nowIso) {
 
 async function updateView(storyId, viewerId, patch) {
   check(await db().from("story_views").update(patch).eq("story_id", storyId).eq("viewer_id", viewerId));
+}
+
+/* ---- sticker answers (story editor draft A, 20261216a_story_stickers.sql) ----
+ * Missing table = only the interactive stickers pause (10 minutes); stories keep working. */
+
+const RESPONSE_COLS = "story_id, sticker_id, user_id, kind, choice, value, text, created_at, updated_at";
+
+function stickersReady(now = Date.now()) {
+  return now >= stickersNotReadyUntil;
+}
+
+function checkStickers(res) {
+  const error = res?.error;
+  if (!error) return res;
+  const code = String(error.code || "");
+  if (["42P01", "PGRST205", "PGRST202"].includes(code) || /story_sticker_responses/i.test(String(error.message || ""))) {
+    stickersNotReadyUntil = Date.now() + NOT_READY_PAUSE_MS;
+    throw storeError("not_ready", 503);
+  }
+  if (code === "DB_CIRCUIT_OPEN") throw storeError("db_busy", 503);
+  const e = storeError("db_error", 500);
+  e.cause = error;
+  throw e;
+}
+
+async function responsesOf(storyId) {
+  const res = checkStickers(await db().from("story_sticker_responses").select(RESPONSE_COLS).eq("story_id", storyId).order("updated_at", { ascending: false }).limit(5000));
+  return res.data || [];
+}
+
+/** One answer per person and sticker: insert or replace (created_at kept by the default). */
+async function upsertResponse(row, nowIso) {
+  checkStickers(
+    await db()
+      .from("story_sticker_responses")
+      .upsert({ ...row, updated_at: nowIso }, { onConflict: "story_id,sticker_id,user_id" })
+  );
 }
 
 /* ---- settings / mutes --------------------------------------------------- */
@@ -270,6 +310,7 @@ function __setDbForTests(client) {
 
 function __resetForTests() {
   notReadyUntil = 0;
+  stickersNotReadyUntil = 0;
   dbOverride = null;
 }
 
@@ -306,6 +347,9 @@ module.exports = {
   uploadObject,
   removeObjects,
   usersByIds,
+  stickersReady,
+  responsesOf,
+  upsertResponse,
   __setDbForTests,
   __resetForTests,
 };

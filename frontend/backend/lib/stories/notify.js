@@ -205,4 +205,40 @@ async function onNew({ owner, story, audience }) {
   }
 }
 
-module.exports = { LANGS, langOf, rt, configure, onReply, onReaction, onNew, takeNewSlots };
+/**
+ * Bahset (story editor draft A): the friends named in a mention sticker get an in-app entry and a
+ * push, once per story (the service only passes friends who can see the story). The DM mute of
+ * the owner skips the push, never the in-app entry.
+ */
+async function onMention({ owner, story, userIds }) {
+  try {
+    const ids = [...new Set((userIds || []).map(String))].filter((id) => id !== String(owner.id));
+    if (!ids.length) return [];
+    const people = await D.store.usersByIds(ids).catch(() => new Map());
+    const meta = { storyId: story.id, ownerId: owner.id, fromId: owner.id, kind: story.kind };
+    for (const id of ids) {
+      const lang = langOf(people.get(id)?.language);
+      inApp(id, { type: "story_mention", title: rt(lang, "mentionTitle", { name: nameOf(owner, lang) }), body: rt(lang, "mentionBody"), meta });
+    }
+    const pushTo = [];
+    for (const id of ids) if (!(await D.isDmMuted(id, owner.id).catch(() => false))) pushTo.push(id);
+    const split = await previewSplit(pushTo);
+    const base = {
+      type: "story-mention",
+      tag: `story-mention-${story.id}`,
+      deepLink: `/?story=${encodeURIComponent(story.id)}`,
+      fromId: owner.id,
+      fromName: owner.username || null,
+      avatar: owner.avatar_url || null,
+      extra: { storyId: story.id, ownerId: owner.id },
+    };
+    await safePush(split.show, { ...base, texts: (l) => ({ title: rt(l, "mentionTitle", { name: nameOf(owner, l) }), body: rt(l, "mentionBody") }) });
+    await safePush(split.hide, { ...base, avatar: null, texts: (l) => ({ title: rt(l, "hiddenTitle"), body: rt(l, "hiddenBody") }) });
+    return ids;
+  } catch (err) {
+    D.log.warn("[stories] mention notice failed:", err?.message || err);
+    return [];
+  }
+}
+
+module.exports = { LANGS, langOf, rt, configure, onReply, onReaction, onNew, onMention, takeNewSlots };

@@ -18,6 +18,11 @@ import { StreakFlame } from "../streaks/StreakIcons.jsx";
 import Avatar from "../ui/Avatar.jsx";
 import { inkOn, normalizeCaption, normalizeTextPos, textBg, textFont, captionColor, fmtClock } from "../../lib/stories/viewerModel.js";
 import { IcFilm, IcText, IcMusic, IcGame, IcChat } from "./storyIcons.jsx";
+import MediaFrame from "./layers/MediaFrame.jsx";
+import StoryLayers from "./layers/StoryLayers.jsx";
+
+/** Story editor (draft A): the story carries layers (then the old caption / centred text is not drawn). */
+const hasLayers = (body) => Array.isArray(body?.layers) && body.layers.length > 0;
 
 const nameOf = (u) => String(u?.displayName || u?.display_name || u?.username || "").trim();
 
@@ -77,32 +82,25 @@ function MediaStory({ story, mediaRef, muted, onReady, onError, showChip, still 
     if (typeof mediaRef === "function") mediaRef(el);
     else if (mediaRef) mediaRef.current = el;
   };
-  const caption = story?.body?.caption || null;
+  const body = story?.body || {};
+  const caption = hasLayers(body) ? null : body.caption || null;
   const src = story?.mediaUrl || "";
   const poster = story?.thumbUrl || undefined;
-  if (story.kind === "video" && !still) {
-    return (
-      <>
-        <video
-          ref={setVideo}
-          className="stv-c-media"
-          src={src}
-          poster={poster}
-          muted={muted}
-          playsInline
-          preload="auto"
-          onLoadedData={onReady}
-          onError={onError}
-        />
-        {showChip ? <VideoChip video={videoEl} /> : null}
-        <StoryCaption caption={caption} />
-      </>
-    );
-  }
-  const img = story.kind === "video" ? poster : src || poster;
+  const video = story.kind === "video" && !still;
   return (
     <>
-      {img ? <img className="stv-c-media" src={img} alt="" draggable={false} onLoad={onReady} onError={onError} /> : null}
+      <MediaFrame
+        kind={story.kind}
+        src={src}
+        poster={poster}
+        edit={body.media || null}
+        mediaRef={video ? setVideo : null}
+        muted={muted}
+        onReady={onReady}
+        onError={onError}
+        still={still}
+      />
+      {video && showChip ? <VideoChip video={videoEl} /> : null}
       <StoryCaption caption={caption} />
     </>
   );
@@ -125,7 +123,7 @@ export function TextStory({ body, t, children = null }) {
   const bg = textBg(body?.bg);
   return (
     <div className="stv-c stv-c-text" style={{ background: bg.css }}>
-      {children || (
+      {children || hasLayers(body) ? children : (
         <div className="stv-tbox" style={textPosStyle(body?.pos)}>
           <div className={`stv-tq f-${textFont(body?.font)}${textSize(body?.text)}`}>{String(body?.text || "")}</div>
         </div>
@@ -266,7 +264,18 @@ export function NowStory({ body, story, t, locale, onAsk = null, own = false }) 
  * One story. owner = the author ({ id, username, displayName, avatarUrl }).
  * mediaRef gets the <video>; onReady fires once the picture / first frame is there.
  */
-export function StoryContent({ story, owner, mediaRef = null, muted = true, onReady, onError, showChip = true, still = false, onAsk = null, own = false }) {
+export function StoryContent({ story, owner, mediaRef = null, muted = true, onReady, onError, showChip = true, still = false, onAsk = null, own = false, noLayers = false }) {
+  const base = <StoryBase story={story} owner={owner} mediaRef={mediaRef} muted={muted} onReady={onReady} onError={onError} showChip={showChip} still={still} onAsk={onAsk} own={own} />;
+  if (noLayers || !hasLayers(story?.body)) return base;
+  return (
+    <>
+      {base}
+      <StoryLayers layers={story.body.layers} story={story} owner={owner} />
+    </>
+  );
+}
+
+function StoryBase({ story, owner, mediaRef, muted, onReady, onError, showChip, still, onAsk, own }) {
   const { t, locale } = useLocale();
   const readyOnce = useRef(false);
   useEffect(() => {

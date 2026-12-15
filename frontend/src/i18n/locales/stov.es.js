@@ -217,6 +217,7 @@ export const STOV_ES = {
     "blocked": "Este archivo no pasó la revisión automática de seguridad.",
     "notReady": "Las historias aún no están listas. Inténtalo un poco más tarde.",
     "tooLarge": "El archivo es demasiado grande.",
+    "tooComplex": "Esta historia tiene demasiados detalles. Simplifica el dibujo o quita algunas capas.",
     "network": "Se perdió la conexión.",
     "failed": "No se pudo compartir la historia.",
     "record": "No se pudo empezar a grabar.",

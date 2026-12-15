@@ -86,6 +86,16 @@ function storyDetails(row) {
     body.peer = body.peer?.username || null;
     delete body.peerId;
   }
+  // Story editor layers: a mentioned friend / a streak friend keeps only the name shown on the story.
+  if (Array.isArray(body.layers)) {
+    body.layers = body.layers.map((l) => {
+      if (!l || l.type !== "sticker") return l;
+      const out = { ...l };
+      delete out.userId;
+      delete out.peerId;
+      return out;
+    });
+  }
   return body;
 }
 
@@ -214,6 +224,10 @@ async function buildExport(userId, { requestedBy = "self", now = new Date(), lan
   }));
   put("storiesViewed", await readAll("story_views", "story_id, viewed_at, reaction, replied", (q) => q.eq("viewer_id", userId), { order: "viewed_at" }), (r) => ({
     story: r.story_id, at: r.viewed_at, reaction: r.reaction || null, replied: Boolean(r.replied),
+  }));
+  // Your answers to other people's story stickers (poll, slider, question, voice invite).
+  put("storyStickerAnswers", await readAll("story_sticker_responses", "story_id, sticker_id, kind, choice, value, text, created_at, updated_at", eq("user_id")), (r) => ({
+    story: r.story_id, sticker: r.sticker_id, kind: r.kind, choice: r.choice ?? null, value: r.value ?? null, text: r.text ?? null, at: r.created_at, updatedAt: r.updated_at,
   }));
   const storyMutes = await readAll("story_mutes", "muted_id, created_at", eq("user_id"));
   const storySettings = await readAll("story_settings", "hide_from, replies, notify_replies, notify_new, updated_at", eq("user_id"), { order: null });

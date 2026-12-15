@@ -31,6 +31,7 @@ import { BCEL_FR } from "./bcel.fr.js";
 import { STS_FR } from "./sts.fr.js";
 import { STO_FR } from "./sto.fr.js";
 import { STOV_FR } from "./stov.fr.js";
+import { STOE_FR } from "./stoe.fr.js";
 import { SXP_FR } from "./sxp.fr.js";
 import { ADMN_FR } from "./admn.fr.js";
 import { TYA_FR } from "./tya.fr.js";
@@ -134,6 +135,7 @@ export const nested = {
   "sts": STS_FR,
   "sto": STO_FR,
   "stov": STOV_FR,
+  "stoe": STOE_FR,
   "sxp": SXP_FR,
   "admn": ADMN_FR,
   "tya": TYA_FR,
