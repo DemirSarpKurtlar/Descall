@@ -5,6 +5,10 @@
 ; Dev", tauri.dev.conf.json) gets its own AppUserModelID / Run value, toast activator and
 ; capture helper name, so installing, updating or removing one never touches the other.
 ; Same values as descall_shell::channel (its tests read this file).
+; The template includes this file before it defines PRODUCTNAME, so the channel is picked
+; inside a macro that every hook inserts first (defines in a macro body expand on insert).
+!macro DESCALL_CHANNEL
+!ifndef DESCALL_AUMID
 !ifndef PRODUCTNAME
   !error "hooks.nsh needs the template's PRODUCTNAME to pick the channel"
 !endif
@@ -20,6 +24,8 @@
   ; running (a share being torn down) its file would be locked during update or uninstall.
   !define DESCALL_CAPTURE_HOST "descall-capture-host.exe"
 !endif
+!endif
+!macroend
 
 !macro DESCALL_STOP_CAPTURE_HOST
   Push $0 ; keep the template's $0
@@ -59,6 +65,7 @@
 !macroend
 
 !macro NSIS_HOOK_PREINSTALL
+  !insertmacro DESCALL_CHANNEL
   ; The migrator passes /D=<old InstallLocation> so Descall.exe keeps its path. The old files
   ; were moved to <dir>.legacy by the migrator before we run.
   !insertmacro DESCALL_STOP_CAPTURE_HOST
@@ -119,6 +126,7 @@
 !macroend
 
 !macro NSIS_HOOK_POSTINSTALL
+  !insertmacro DESCALL_CHANNEL
   ; Tauri's template already names the shortcuts "<productName>.lnk" ("Descall.lnk", same as
   ; electron-builder) and stamps the AppUserModelID = bundle identifier (com.descall.app); the
   ; toast activator CLSID is added here (startMenuFolder is "", so the link sits directly in
@@ -130,10 +138,12 @@
 !macroend
 
 !macro NSIS_HOOK_PREUNINSTALL
+  !insertmacro DESCALL_CHANNEL
   !insertmacro DESCALL_STOP_CAPTURE_HOST
 !macroend
 
 !macro NSIS_HOOK_POSTUNINSTALL
+  !insertmacro DESCALL_CHANNEL
   ; An uninstall that is part of an update (/UPDATE: tauri-bundler 2.10 only passes it on the
   ; WiX migration path, older templates on every update) must keep the user's "Start with
   ; Windows" choice and the toast activator. Only a real uninstall removes them. $UpdateMode is the template's own variable (tauri-bundler 2.10 installer.nsi:
