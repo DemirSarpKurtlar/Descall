@@ -30,6 +30,7 @@ import { ISV_RU } from "./isv.ru.js";
 import { BCEL_RU } from "./bcel.ru.js";
 import { STS_RU } from "./sts.ru.js";
 import { STO_RU } from "./sto.ru.js";
+import { STOV_RU } from "./stov.ru.js";
 import { SXP_RU } from "./sxp.ru.js";
 import { ADMN_RU } from "./admn.ru.js";
 import { TYA_RU } from "./tya.ru.js";
@@ -132,6 +133,7 @@ export const nested = {
   "bcel": BCEL_RU,
   "sts": STS_RU,
   "sto": STO_RU,
+  "stov": STOV_RU,
   "sxp": SXP_RU,
   "admn": ADMN_RU,
   "tya": TYA_RU,

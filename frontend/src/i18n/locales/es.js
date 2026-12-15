@@ -30,6 +30,7 @@ import { ISV_ES } from "./isv.es.js";
 import { BCEL_ES } from "./bcel.es.js";
 import { STS_ES } from "./sts.es.js";
 import { STO_ES } from "./sto.es.js";
+import { STOV_ES } from "./stov.es.js";
 import { SXP_ES } from "./sxp.es.js";
 import { ADMN_ES } from "./admn.es.js";
 import { TYA_ES } from "./tya.es.js";
@@ -132,6 +133,7 @@ export const nested = {
   "bcel": BCEL_ES,
   "sts": STS_ES,
   "sto": STO_ES,
+  "stov": STOV_ES,
   "sxp": SXP_ES,
   "admn": ADMN_ES,
   "tya": TYA_ES,

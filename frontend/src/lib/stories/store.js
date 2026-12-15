@@ -295,8 +295,27 @@ export function ownerOfStory(storyId) {
   return null;
 }
 
+// The story host (components/stories/StoryHost.jsx) is a lazy chunk: an open requested before it
+// mounted (deep link, push tap at start-up) would be lost, so the last request waits here for
+// PENDING_OPEN_MS and the host takes it when it mounts.
+const PENDING_OPEN_MS = 15000;
+let pendingOpen = null;
+
+function emitOpen(type, detail) {
+  pendingOpen = { type, detail, at: Date.now() };
+  window.dispatchEvent(new CustomEvent(type, { detail }));
+}
+
+/** Called by the story host on mount and after it handled an open: the open nobody took yet. */
+export function takePendingStoryOpen() {
+  const p = pendingOpen;
+  pendingOpen = null;
+  if (!p || Date.now() - p.at > PENDING_OPEN_MS) return null;
+  return p;
+}
+
 function dispatchView(userId, storyId) {
-  window.dispatchEvent(new CustomEvent("descall:story-view", { detail: { userId: userId != null && userId !== "" ? String(userId) : null, storyId: storyId != null ? String(storyId) : null } }));
+  emitOpen("descall:story-view", { userId: userId != null && userId !== "" ? String(userId) : null, storyId: storyId != null ? String(storyId) : null });
 }
 
 export function openStoryViewer({ userId = null, storyId = null } = {}) {
@@ -328,7 +347,7 @@ export function openStoryViewer({ userId = null, storyId = null } = {}) {
 
 export function openStoryComposer({ kind = null } = {}) {
   if (typeof window === "undefined") return;
-  window.dispatchEvent(new CustomEvent("descall:story-compose", { detail: { kind } }));
+  emitOpen("descall:story-compose", { kind });
 }
 
 let focusWired = false;
