@@ -1077,14 +1077,27 @@ const DmListRow = memo(function DmListRow({ dm, isActive, unread, presence, isOn
   const press = isMobile
     ? (phoneStoryMenu ? touchLongPressHandlers(() => { hapticImpactMedium(); setLpOpen(true); }) : null)
     : touchLongPressHandlers((p) => api().longPress(dm, p));
+  const blockedIds = useBlockedUserIds();
+  // Draft order: Hikâyeyi aç, Profili aç, Hikâyelerini sessize al, Sohbeti sabitle, (Sessize al), Engelle.
   const lpSections = lpOpen
-    ? [
-        storyContextItems(dm, t, { separator: false }).map((it) => ({ ...it, badge: it.hint })),
-        [
-          { id: "pin", label: dm.pinned ? t("Unpin chat") : t("Pin"), icon: dm.pinned ? PinOff : Pin, onSelect: () => api().runAction(dm, "pin") },
-          { id: "mute", label: t(dm.muted ? "Unmute chat" : "Mute chat"), icon: dm.muted ? Bell : BellOff, onSelect: () => api().runAction(dm, "mute") },
-        ],
-      ]
+    ? (() => {
+        const [openIt, ...storyRest] = storyContextItems(dm, t, { separator: false }).map((it) => ({ ...it, badge: it.hint }));
+        const profile = {
+          id: "profile",
+          label: t("sto.menu.profile"),
+          icon: User,
+          onSelect: () => window.dispatchEvent(new CustomEvent("descall:open-profile", { detail: { userId: dm.id, user: dm } })),
+        };
+        const blocked = blockedIds.has(String(dm.id));
+        return [
+          [openIt, profile, ...storyRest].filter(Boolean),
+          [
+            { id: "pin", label: dm.pinned ? t("Unpin chat") : t("sto.menu.pin"), icon: dm.pinned ? PinOff : Pin, onSelect: () => api().runAction(dm, "pin") },
+            { id: "mute", label: t(dm.muted ? "Unmute chat" : "Mute chat"), icon: dm.muted ? Bell : BellOff, onSelect: () => api().runAction(dm, "mute") },
+          ],
+          [{ id: "block", label: blocked ? t("Unblock") : t("Block"), icon: CircleSlash, danger: !blocked, onSelect: () => api().runAction(dm, "block") }],
+        ];
+      })()
     : [];
   return (
     <motion.div

@@ -12,6 +12,8 @@ export const STO_FR = {
   },
   "menu": {
     "open": "Ouvrir la story",
+    "profile": "Ouvrir le profil",
+    "pin": "Épingler la discussion",
     "new": "{n, plural, one {# nouvelle} other {# nouvelles}}",
     "mute": "Masquer ses stories",
     "unmute": "Réafficher ses stories"

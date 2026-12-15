@@ -12,6 +12,8 @@ export const STO_PT_BR = {
   },
   "menu": {
     "open": "Abrir story",
+    "profile": "Abrir perfil",
+    "pin": "Fixar conversa",
     "new": "{n, plural, one {# novo} other {# novos}}",
     "mute": "Silenciar os stories",
     "unmute": "Deixar de silenciar os stories"

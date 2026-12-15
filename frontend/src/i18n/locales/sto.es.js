@@ -12,6 +12,8 @@ export const STO_ES = {
   },
   "menu": {
     "open": "Abrir historia",
+    "profile": "Abrir perfil",
+    "pin": "Fijar chat",
     "new": "{n} nuevas",
     "mute": "Silenciar sus historias",
     "unmute": "Dejar de silenciar sus historias"

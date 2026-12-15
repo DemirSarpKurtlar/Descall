@@ -294,6 +294,58 @@ async function runDevice(browser, base, dev) {
     const ev2 = await page.evaluate(() => window.__storyEvents.slice(-1)[0]);
     check(ev2 && ev2.type === 'compose', 'own balloon opens the composer');
 
+    // --- iPhone: toolbar avatar "+" (no own story), status menu row, DM row long press menu
+    if (d.isMobile) {
+      const me = await page.evaluate(() => {
+        const r = document.querySelector('.g-me-btn [data-testid="sto-ring-me"]');
+        const st = document.querySelector('.g-me-btn .g-st');
+        return { ring: r ? r.getAttribute('data-story-ring') : 'none', plus: !!(r && r.querySelector('.sto-plus')), dot: st ? getComputedStyle(st).display : 'none' };
+      });
+      check(me.ring === 'own-none' && me.plus && me.dot === 'none', `toolbar avatar "+" badge, no status dot (${JSON.stringify(me)})`);
+      await page.click('.g-toolbar .g-me-btn');
+      const row = await waitFor(page, 'status menu story row', () => {
+        const b = document.querySelector('[data-testid="sto-status-row"]');
+        return { ok: !!b, text: b ? b.textContent.trim() : '' };
+      }, null, 5000).catch(() => ({ ok: false, text: '' }));
+      check(row.ok && row.text === 'Hikâye ekle', `status menu row "${row.text}"`);
+      await shot(page, `rings-${tag}-status`);
+      const n0 = await page.evaluate(() => window.__storyEvents.length);
+      if (row.ok) await page.click('[data-testid="sto-status-row"]');
+      await sleep(400);
+      const ev3 = await page.evaluate((n) => window.__storyEvents.slice(n), n0);
+      check(ev3.some((e) => e.type === 'compose'), 'status menu "Hikâye ekle" opens the composer');
+      // Long press on Ayşe's row.
+      await page.evaluate(() => {
+        const rows = [...document.querySelectorAll('.conv-group-wrap')].filter((r) => r.getBoundingClientRect().width > 0 && (r.textContent || '').includes('Ayşe'));
+        const r = rows[0].getBoundingClientRect();
+        rows[0].dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerType: 'touch', isPrimary: true, clientX: r.left + 120, clientY: r.top + 30, button: 0 }));
+      });
+      const lp = await waitFor(page, 'long press menu', () => {
+        const m = document.querySelector('[data-testid="sto-lp-menu"]');
+        if (!m) return { ok: false };
+        const items = [...m.querySelectorAll('.grp-menu-item')].map((b) => ({ t: b.querySelector('.g-action-menu-label').childNodes[0].textContent.trim(), danger: b.classList.contains('is-danger') }));
+        return { ok: items.length >= 5, items };
+      }, null, 5000).catch((e) => ({ ok: false, items: [], why: e.message }));
+      // Finger up on the row (the long-press guard then swallows that touch's click, as on a phone).
+      await page.evaluate(() => {
+        const rows = [...document.querySelectorAll('.conv-group-wrap')].filter((r) => r.getBoundingClientRect().width > 0 && (r.textContent || '').includes('Ayşe'));
+        rows[0].dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerType: 'touch', isPrimary: true }));
+        rows[0].dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+      });
+      const labels = (lp.items || []).map((i) => i.t);
+      const want = ['Hikâyeyi aç', 'Profili aç', 'Hikâyelerini sessize al', 'Sohbeti sabitle'];
+      check(lp.ok && want.every((w, i) => labels[i] === w) && labels[labels.length - 1] === 'Engelle' && lp.items[lp.items.length - 1].danger, `long press menu: ${labels.join(' / ')}`);
+      await sleep(300);
+      await shot(page, `rings-${tag}-longpress`);
+      await page.evaluate(() => { const b = document.querySelector('[data-testid="sto-lp-menu-profile"]'); if (b) b.click(); });
+      const pr = await waitFor(page, 'profile from long press', () => ({ ok: !!document.querySelector('[data-testid="sto-ring-profile"]') }), null, 6000).catch(() => ({ ok: false }));
+      check(pr.ok, '"Profili aç" opens the profile with its ring');
+      await page.keyboard.press('Escape');
+      await sleep(500);
+      await page.evaluate(() => { const c = document.querySelector('.pfs-close, [aria-label="Kapat"]'); if (c && document.querySelector('[data-testid="sto-ring-profile"]')) c.click(); });
+      await sleep(400);
+    }
+
     // --- DM row context menu (desktop): Hikâyeyi aç / sessize al + toast + Geri al
     if (!d.isMobile) {
       await page.evaluate(() => {
