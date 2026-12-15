@@ -193,4 +193,8 @@ for (const loc of ["en", "tr"]) {
   }
 }
 
+// In-app stories: the push deep link keeps its story id.
+assert.deepEqual(resolveDeepLink("https://descall.com/?story=abc-123"), { path: `${resolveDeepLink("https://descall.com/").path}?story=abc-123` });
+assert.equal(resolveDeepLink("https://descall.com/?story=<x>").path.includes("story"), false);
+
 console.log("deepLinks selftest ok");

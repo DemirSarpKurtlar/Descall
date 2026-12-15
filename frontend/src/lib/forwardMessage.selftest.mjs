@@ -91,7 +91,7 @@ assert.equal(isForwardedMessage({ replyTo: { id: "m0", forwarded: true } }), fal
 const here = dirname(fileURLToPath(import.meta.url));
 const list = readFileSync(join(here, "../components/chat/MessageList.jsx"), "utf8");
 assert.equal((list.match(/data-testid="menu-forward"/g) || []).length, 2, "desktop hover menu and the glass long-press menu");
-assert.ok(list.includes("const reply = forwarded ? null : rawReply;"));
+assert.ok(list.includes("const reply = forwarded || storyReply ? null : rawReply;"));
 const host = readFileSync(join(here, "../components/chat/ChatSheetsHost.jsx"), "utf8");
 assert.ok(host.includes('lazy(() => import("./ForwardSheet.jsx"))'));
 

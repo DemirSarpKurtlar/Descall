@@ -54,6 +54,11 @@ import { formatDate, formatTime, upper } from "../../i18n/format";
 import { serverMessage } from "../../i18n/serverText.js";
 import { serverErrorText } from "../../api/httpError";
 import { GlassListHeader, useGlassShell } from "./glass/GlassShell";
+import StoryMenuItems, { storyContextItems } from "../stories/StoryMenuItems.jsx";
+import GlassActionMenu from "../ui/GlassActionMenu";
+import { useStoryRing } from "../../lib/stories/store";
+import StoryRing, { StoryNewTag } from "../stories/StoryRing.jsx";
+import StoryStrip from "../stories/StoryStrip.jsx";
 import { framerSpring, SPRINGS } from "../../lib/fluid/springs";
 import { hapticImpactMedium } from "../../lib/fluid/haptics";
 import { readVisibleArea } from "../../hooks/useMobileKeyboard";
@@ -563,6 +568,7 @@ export default function ServerSidebar({
             if (section === "chat") {
               content = (
                 <>
+                {sectionView === "chat" ? <StoryStrip variant={isMobile ? "phone" : "desk"} me={me} /> : null}
                 {(sectionView === "chat" || sectionView === "dms") && <OnbListSlot isMobile={isMobile} homeActive={!activeDmUser && !activeGroup} onHome={() => onDmSelect?.(null)} />}
                 {/* Growth 3B "Arkadaştan çağrı": nothing unless a friend has been away a week. */}
                 {sectionView === "chat" && <WinbackCallCard compact={!isMobile} />}
@@ -1062,6 +1068,24 @@ const DmListRow = memo(function DmListRow({ dm, isActive, unread, presence, isOn
   const t = useT();
   const timeLabel = useMemo(() => formatConversationTime(dm.lastActivity, t, locale), [dm.lastActivity, t, locale]);
   const api = () => rowApi.current;
+  // Phone list: holding a row of someone with a story opens the story menu (draft B screen 6,
+  // iPhone long press). Rows without a story keep the swipe actions only, as before.
+  const storyState = useStoryRing(dm.id);
+  const phoneStoryMenu = isMobile && (storyState === "unseen" || storyState === "seen");
+  const [lpOpen, setLpOpen] = useState(false);
+  const lpAnchor = useRef(null);
+  const press = isMobile
+    ? (phoneStoryMenu ? touchLongPressHandlers(() => { hapticImpactMedium(); setLpOpen(true); }) : null)
+    : touchLongPressHandlers((p) => api().longPress(dm, p));
+  const lpSections = lpOpen
+    ? [
+        storyContextItems(dm, t, { separator: false }).map((it) => ({ ...it, badge: it.hint })),
+        [
+          { id: "pin", label: dm.pinned ? t("Unpin chat") : t("Pin"), icon: dm.pinned ? PinOff : Pin, onSelect: () => api().runAction(dm, "pin") },
+          { id: "mute", label: t(dm.muted ? "Unmute chat" : "Mute chat"), icon: dm.muted ? Bell : BellOff, onSelect: () => api().runAction(dm, "mute") },
+        ],
+      ]
+    : [];
   return (
     <motion.div
       /* layout animations projected DM avatars across the chat header */
@@ -1074,9 +1098,21 @@ const DmListRow = memo(function DmListRow({ dm, isActive, unread, presence, isOn
       onMouseEnter={() => api().prefetch(dm.id)}
       onContextMenu={(e) => api().contextMenu(dm, e)}
       onKeyDown={(e) => api().keyMenu(dm, e)}
-      {...(isMobile ? null : touchLongPressHandlers((p) => api().longPress(dm, p)))}
+      {...press}
     >
       {isMobile ? (
+        <>
+        <span ref={lpAnchor} className="sto-lp-anchor" aria-hidden="true" />
+        <GlassActionMenu
+          open={lpOpen && phoneStoryMenu}
+          anchorRef={lpAnchor}
+          onClose={() => setLpOpen(false)}
+          sections={lpSections}
+          ariaLabel={resolveDisplayName(dm)}
+          testId="sto-lp-menu"
+          variant="ios"
+          align="left"
+        />
         <SwipeableDmRow
           dm={dm}
           isActive={isActive}
@@ -1090,6 +1126,7 @@ const DmListRow = memo(function DmListRow({ dm, isActive, unread, presence, isOn
           onSwipeOpenChange={(open) => api().swipeOpenChange(dm, open)}
           onCloseOthers={() => api().closeOthers(dm)}
         />
+        </>
       ) : (
         <>
           <DmRowFront
@@ -1167,12 +1204,14 @@ function DmRowContent({ dm, unread, timeLabel, presence: rawPresence = null, isO
   return (
     <>
       <div className="dm-avatar">
-        <Avatar
-          key={dm.id || dm.username}
-          name={resolveDisplayName(dm)}
-          size={40}
-          user={dm}
-        />
+        <StoryRing userId={dm.id} size={glass ? 56 : 40}>
+          <Avatar
+            key={dm.id || dm.username}
+            name={resolveDisplayName(dm)}
+            size={40}
+            user={dm}
+          />
+        </StoryRing>
         <StatusBadge status={presence} />
         {glass && (presence === "offline" || presence === "invisible") ? (
           <span className="status-badge g-st-off" aria-hidden />
@@ -1407,6 +1446,8 @@ export function DmContextMenu({ dm, unread, onClose, onAction, anchorRef, anchor
       }}
       onClick={(e) => e.stopPropagation()}
     >
+      {/* In-app stories: "Hikâyeyi aç" + "Hikâyelerini sessize al" only while this friend has a story. */}
+      <StoryMenuItems user={dm} onClose={onClose} itemStyle={itemStyle} />
       <button
         type="button"
         onClick={() => { onAction?.("pin"); onClose(); }}
@@ -2124,7 +2165,9 @@ const GlassFriendRow = memo(function GlassFriendRow({ friend, online = false, st
     <div className="g-friend-row" data-lm-key={`${online ? "on" : "off"}:${friend.id}`}>
       <button type="button" className="g-friend-main" onClick={() => onSelect?.(friend)}>
         <div className="friend-avatar">
-          <Avatar name={resolveDisplayName(friend)} size={52} user={friend} />
+          <StoryRing userId={friend.id} size={52}>
+            <Avatar name={resolveDisplayName(friend)} size={52} user={friend} />
+          </StoryRing>
           <StatusBadge status={status} />
         </div>
         <div className="g-friend-meta">
@@ -2134,7 +2177,7 @@ const GlassFriendRow = memo(function GlassFriendRow({ friend, online = false, st
             <PremiumBadge user={friend} variant="inline" />
             <StreakCapsule peerId={friend.id} variant="friend" size="md" />
           </span>
-          <span className={online ? "g-friend-sub" : "g-friend-sub is-dim"}>{sub}</span>
+          <span className={online ? "g-friend-sub" : "g-friend-sub is-dim"}>{sub}<StoryNewTag userId={friend.id} count /></span>
         </div>
       </button>
       {online ? (
@@ -2538,11 +2581,13 @@ function FriendsList({ friends, onlineUsers, expanded, onToggle, onFriendSelect,
                     transition={{ type: "spring", stiffness: 300, damping: 20 }}
                   >
                     <div className="friend-avatar">
-                      <Avatar 
-                        name={resolveDisplayName(friend)} 
-                        size={32}
-                        user={friend}
-                      />
+                      <StoryRing userId={friend.id} size={32}>
+                        <Avatar
+                          name={resolveDisplayName(friend)}
+                          size={32}
+                          user={friend}
+                        />
+                      </StoryRing>
                       <StatusBadge
                         status={findOnlineUser(safeOnlineUsers, friend.id)?.status || "online"}
                       />
@@ -2578,11 +2623,13 @@ function FriendsList({ friends, onlineUsers, expanded, onToggle, onFriendSelect,
                     transition={{ type: "spring", stiffness: 300, damping: 20 }}
                   >
                     <div className="friend-avatar">
-                      <Avatar
-                        name={resolveDisplayName(friend)}
-                        size={32}
-                        user={friend}
-                      />
+                      <StoryRing userId={friend.id} size={32}>
+                        <Avatar
+                          name={resolveDisplayName(friend)}
+                          size={32}
+                          user={friend}
+                        />
+                      </StoryRing>
                       <StatusBadge status="offline" />
                     </div>
                     <div className="friend-meta">

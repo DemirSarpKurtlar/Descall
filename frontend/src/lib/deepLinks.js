@@ -170,11 +170,14 @@ export function isWhatsNewPath(pathname) {
 }
 
 /**
- * Public resolver. One query value survives: `?picker=avatar|banner` on
- * /settings/profile, so the desktop "Telefonundan yükle" QR opens the photo/banner picker.
+ * Public resolver. Two query values survive: `?picker=avatar|banner` on /settings/profile, so
+ * the desktop "Telefonundan yükle" QR opens the photo/banner picker, and `?story=<id>` (stories).
  */
 export function resolveDeepLink(raw) {
   const out = resolveDeepLinkPath(raw);
+  // In-app stories: `?story=<id>` (push deep link) survives on any app route; App opens the viewer.
+  const story = out ? /[?&]story=([A-Za-z0-9_-]{1,64})(?:[&#]|$)/.exec(String(raw || "")) : null;
+  if (story) return { path: `${out.path}${out.path.includes("?") ? "&" : "?"}story=${story[1]}` };
   if (!out || out.path !== "/settings/profile") return out;
   const m = /[?&]picker=(avatar|banner)(?:[&#]|$)/.exec(String(raw || ""));
   return m ? { path: `${out.path}?picker=${m[1]}` } : out;

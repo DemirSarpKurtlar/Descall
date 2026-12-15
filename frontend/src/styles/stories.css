@@ -1,0 +1,435 @@
+/* In-app stories, rings + strip + settings + DM reply card (owner pick draft B "Tam ekran",
+   docs/design/in-app-stories/draft-b-*.png, sizes / colours copied from stories.css / kit.js
+   there). Prefix sto-. Rings: K.RING.b (3 px stroke, 2.5 px gap, x1.15 from 52 px, x1.5 from
+   80 px), 4-stop gradient #2FC1FF > #587AF5 > #9B5CFF > #FF4FA3 + soft glow; seen = thin grey.
+   Nothing here animates at rest: the only loop is the uploading ring while an upload runs. */
+
+:root {
+  --sto-seen: rgba(235, 238, 255, 0.36);
+  --sto-knock: var(--dn-ring, var(--g-solid, #1d1f2c));
+  --sto-t1: var(--dn-t1, var(--gd-t1, var(--g-t1, rgba(255, 255, 255, 0.96))));
+  --sto-t2: var(--dn-t2, var(--gd-t2, var(--g-t2, rgba(235, 238, 255, 0.74))));
+  --sto-t3: var(--dn-t3, var(--gd-t3, var(--g-t3, rgba(235, 238, 255, 0.62))));
+  --sto-hair: var(--dn-hair, var(--g-hair, rgba(255, 255, 255, 0.09)));
+  --sto-brand-hi: var(--dn-brand-hi, var(--g-brand-hi, #A3B6FF));
+  --sto-brand-fill: #4B68D1;
+}
+html:is([data-theme="light"], .theme-light) {
+  --sto-seen: rgba(20, 24, 38, 0.28);
+  --sto-knock: var(--dn-ring, #fff);
+  --sto-brand-hi: var(--dn-brand-hi, var(--g-brand-hi, #2D4FC0));
+}
+
+/* ------------------------------------------------------------------ ring */
+.sto-ring {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  vertical-align: middle;
+  isolation: isolate;
+}
+.sto-ring > .ui-avatar { position: relative; z-index: 0; }
+.sto-ring.is-open { cursor: pointer; }
+.sto-ring-svg {
+  position: absolute;
+  top: calc(-1 * var(--sto-out, 0px));
+  left: calc(-1 * var(--sto-out, 0px));
+  width: calc(100% + 2 * var(--sto-out, 0px));
+  height: calc(100% + 2 * var(--sto-out, 0px));
+  overflow: visible;
+  pointer-events: none;
+  z-index: 1;
+}
+.sto-ring-seen { stroke: var(--sto-seen); }
+.sto-ring-arc.is-loading {
+  stroke-dasharray: 6 5;
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: sto-spin 1.2s linear infinite;
+}
+@keyframes sto-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .sto-ring-arc.is-loading { animation: none; }
+}
+html.reduce-motion .sto-ring-arc.is-loading { animation: none; }
+/* Reduce Transparency: the glow is a soft blur, drop it; the ring stays. */
+html:is(.a11y-solid, .gd-lite) .sto-ring-glow { display: none; }
+@media (prefers-reduced-transparency: reduce) {
+  .sto-ring-glow { display: none; }
+}
+
+.sto-plus {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--sto-brand-fill);
+  color: #fff;
+  box-shadow: 0 0 0 var(--sto-plus-knock, 2px) var(--sto-knock);
+}
+.sto-plus.is-btn { cursor: pointer; }
+.sto-plus.is-btn:focus-visible { outline: 2px solid var(--sto-brand-hi); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  .sto-plus.is-btn:hover { background: #5877E6; }
+}
+
+/* ------------------------------------------------------------------ strip */
+.sto-strip { position: relative; z-index: 1; color: var(--sto-t1); }
+.sto-strip.is-desk { margin: 2px 8px 0; }
+.sto-strip-h {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 6px 10px 2px;
+}
+.sto-strip-t {
+  font-size: var(--fs-11, 0.6875rem);
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--sto-t3);
+}
+.sto-strip-new { font-size: 0.71875rem; font-weight: 700; color: var(--sto-brand-hi); }
+.sto-strip-row {
+  display: flex;
+  gap: 6px;
+  padding: 4px 4px 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.sto-strip-row::-webkit-scrollbar { display: none; }
+.sto-strip-cell { flex: none; display: flex; }
+.sto-strip-it {
+  flex: none;
+  width: 58px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  border-radius: 12px;
+  -webkit-tap-highlight-color: transparent;
+}
+.sto-strip-it:focus-visible { outline: 2px solid var(--sto-brand-hi); outline-offset: 2px; }
+.sto-strip-it .sto-ring { transition: transform 0.16s cubic-bezier(0.2, 0.9, 0.3, 1); }
+.sto-strip-it:active .sto-ring { transform: scale(0.94); }
+@media (prefers-reduced-motion: reduce) {
+  .sto-strip-it .sto-ring { transition: none; }
+  .sto-strip-it:active .sto-ring { transform: none; }
+}
+.sto-strip-lb {
+  max-width: 58px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.71875rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--sto-t2);
+}
+.sto-strip-it.is-seen .sto-strip-lb { color: var(--sto-t3); font-weight: 500; }
+.sto-strip-empty {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 0 6px 14px;
+}
+.sto-strip-empty b { font-size: 0.84375rem; font-weight: 700; color: var(--sto-t1); }
+.sto-strip-empty span { font-size: 0.78125rem; color: var(--sto-t2); line-height: 1.35; }
+
+/* phone Sohbetler: 66 pt balloons in 70 pt cells, hairline under the row */
+.sto-strip.is-phone { margin: 4px 10px 2px; }
+.sto-strip.is-phone .sto-strip-row {
+  gap: 10px;
+  padding: 4px 6px 10px;
+  border-bottom: 0.5px solid var(--sto-hair);
+}
+.sto-strip.is-phone .sto-strip-it { width: 70px; }
+.sto-strip.is-phone .sto-strip-lb { max-width: 70px; font-size: 0.78125rem; }
+.sto-strip.is-phone .sto-strip-empty b { font-size: 0.84375rem; }
+
+/* classic desktop sidebar (web / Electron without the desk nav) */
+.sidebar-secondary:not(.dnav-home) .sto-strip.is-desk { margin: 4px 8px 2px; }
+
+/* ------------------------------------------------------------------ "2 yeni hikâye" chips / lines */
+.sto-new-tag { color: inherit; }
+.sto-new-line { color: var(--sto-brand-hi); font-weight: 600; }
+.sto-see-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--sto-brand-fill);
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  line-height: 1;
+  cursor: pointer;
+}
+.sto-see-btn:focus-visible { outline: 2px solid var(--sto-brand-hi); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  .sto-see-btn:hover { background: #5877E6; }
+}
+.sto-chip-new {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 13px;
+  background: var(--sto-brand-fill);
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.sto-chip-new:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* ---------------------------------------------------------- hover card */
+/* The chip sits on the banner's lower right corner, clear of the name row. */
+.user-hover-card .sto-chip-new.uhc3-story { top: 60px; right: 14px; z-index: 2; }
+/* The ring needs the card body knocked out behind it where it crosses the banner. */
+.uhc3-avatar:has(> .sto-ring) { box-shadow: 0 0 0 10px var(--uhc-body); }
+
+/* ------------------------------------------------------- profile sheet */
+/* Ring around the 92 px avatar: the knock-out disc grows by the ring width, the avatar stays put. */
+.pfs-av:has(> .sto-ring) { padding: 9px; left: 11px; bottom: -51px; }
+.pfs-form .pfs-av:has(> .sto-ring) { left: 17px; }
+.pfs-av:has(> .sto-ring) > .pfs-av-dot { right: 11px; bottom: 11px; z-index: 2; }
+.sto-pfs-see { display: flex; gap: 8px; margin: 0 4px 12px; }
+.sto-pfs-see:empty { display: none; }
+
+/* Phone DM row long press: the story menu opens under the held row (anchor = the row box). */
+.sto-lp-anchor { position: absolute; inset: 0; pointer-events: none; visibility: hidden; }
+
+/* ------------------------------------------------------ own user panel */
+/* Draft B: with no story the avatar carries the "+" in the dot's corner, the line reads "Hikâye ekle". */
+.uvp-avatar:has(.sto-ring.is-own-none) .uvp-status-dot { display: none; }
+.sto-own-add {
+  display: inline;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.sto-own-add:focus-visible { outline: 2px solid var(--sto-brand-hi); outline-offset: 2px; border-radius: 4px; }
+@media (hover: hover) and (pointer: fine) {
+  .sto-own-add:hover { color: var(--sto-t1); text-decoration: underline; }
+}
+
+/* ------------------------------------------- Ayarlar > Gizlilik > Hikâyeler */
+/* One column (phones, narrow panes): the stories card and its "who sees" rows lead the page. */
+.s4g .sto-set, .s4g .sto-pset { order: -2; }
+.s4g .sto-who { order: -1; }
+.sto-card { padding: 4px 16px; }
+.sto-cr {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--s4g-hair);
+  min-width: 0;
+}
+.sto-cr:last-child { border-bottom: 0; }
+/* The text keeps a readable column; in a narrow card the control drops under it. */
+.sto-cr:not(.is-head) { flex-wrap: wrap; row-gap: 10px; }
+.sto-ct { flex: 1 1 230px; min-width: 0; }
+.sto-ct b { display: block; font-size: 0.906rem; font-weight: 650; color: var(--s4g-t1); }
+.sto-ct span { display: block; margin-top: 2px; font-size: 0.781rem; line-height: 1.4; color: var(--s4g-t2); }
+.sto-tile {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: rgba(88, 122, 245, 0.16);
+  color: var(--sto-brand-hi);
+}
+.sto-optline { display: flex; align-items: center; gap: 8px; flex: none; }
+.sto-optline b { font-size: 0.875rem; font-weight: 650; color: var(--s4g-t1); }
+.sto-radio {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid var(--sto-brand-fill);
+}
+.sto-radio::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--sto-brand-fill); }
+.sto-lockchip { display: inline-flex; align-items: center; gap: 6px; font-size: 0.781rem; font-weight: 650; color: var(--s4g-t2); }
+.sto-pills { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; flex: 0 1 auto; max-width: 100%; }
+.sto-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 14px;
+  border: 1px solid var(--s4g-hair-2);
+  background: var(--s4g-pill, rgba(255, 255, 255, 0.08));
+  color: var(--s4g-t1);
+  font: inherit;
+  font-size: 0.781rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.s4g .sto-pill, .sto-pset .sto-pill { font-size: 0.781rem; font-weight: 650; line-height: 1; }
+.sto-pill .ui-avatar { flex: none; }
+.sto-pill-n { max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+.sto-pill.is-btn { cursor: pointer; }
+.sto-pill.is-btn:focus-visible { outline: 2px solid var(--sto-brand-hi); outline-offset: 2px; }
+.sto-pill-x { opacity: 0; width: 0; margin-left: -6px; transition: opacity 0.15s ease; }
+@media (hover: hover) and (pointer: fine) {
+  .sto-pill.is-btn:hover { background: rgba(255, 255, 255, 0.12); }
+  .sto-pill.is-btn:hover .sto-pill-x { opacity: 1; width: 12px; margin-left: 0; }
+}
+.sto-pill.is-btn:focus-visible .sto-pill-x { opacity: 1; width: 12px; margin-left: 0; }
+.sto-pill.is-ok { background: rgba(48, 177, 88, 0.16); border-color: rgba(48, 177, 88, 0.3); color: #4fd17a; }
+.sto-pill.is-no { color: var(--s4g-t2); }
+.sto-none { font-size: 0.781rem; color: var(--s4g-t3); }
+/* Segmented: the draft's filled brand segment. */
+.sto-seg.s4g-seg button.is-on { background: var(--sto-brand-fill); color: #fff; }
+
+.sto-who { padding: 14px; }
+.sto-who h4 { margin: 0 0 10px; font-size: 0.813rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--s4g-t2); }
+.sto-pv { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--s4g-hair); }
+.sto-pv:last-child { border-bottom: 0; }
+.sto-pv-av { position: relative; display: inline-grid; place-items: center; flex: none; width: 34px; height: 34px; margin: 0 4px; --sto-out: 5.5px; }
+.sto-pt { flex: 1; min-width: 0; }
+.sto-pt b { display: block; font-size: 0.844rem; font-weight: 650; color: var(--s4g-t1); }
+.sto-pt span { display: block; font-size: 0.75rem; color: var(--s4g-t2); }
+
+/* iPhone grouped list (draft: .pset). */
+.sto-pset { display: flex; flex-direction: column; min-width: 0; }
+.sto-pset-sec { margin: 16px 0 8px 8px; font-size: 0.781rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--s4g-t3); }
+.sto-pset-sec:first-child { margin-top: 0; }
+.sto-pset-card {
+  padding: 0 14px;
+  border-radius: 20px;
+  background: var(--s4g-card);
+  border: 1px solid var(--s4g-hair);
+  box-shadow: var(--s4g-shadow);
+}
+.sto-pr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 58px;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 0.5px solid var(--s4g-hair-2);
+  background: none;
+  color: var(--s4g-t2);
+  font: inherit;
+  text-align: start;
+}
+.sto-pr:last-child { border-bottom: 0; }
+.sto-pr.is-nav { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.sto-pr-t { flex: 1; min-width: 0; }
+.sto-pr-t b { display: block; font-size: 1rem; font-weight: 600; color: var(--s4g-t1); }
+.sto-pr-t span { display: block; font-size: 0.844rem; color: var(--s4g-t2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sto-pset-note { display: flex; gap: 8px; margin: 0; padding: 10px 8px 0; font-size: 0.813rem; line-height: 1.4; color: var(--s4g-t2); }
+.sto-pset-note svg { flex: none; margin-top: 2px; }
+
+/* Picker sheets (GroupSheet, portaled): above the Settings window like the apps sheet. */
+.gs-scrim:has(> .sto-pick-sheet) { z-index: 100060; }
+.sto-pick-sheet .gs-body { display: flex; flex-direction: column; gap: 14px; padding: 4px 16px 20px; }
+.sto-pick-sheet .s4g-pick-group ul { max-height: min(46vh, 420px); overflow-y: auto; overscroll-behavior: contain; }
+.sto-check {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  color: #fff;
+}
+.sto-pick-row.is-on .sto-check { background: var(--sto-brand-fill); border-color: var(--sto-brand-fill); }
+.sto-pick-foot { display: flex; justify-content: flex-end; gap: 8px; }
+.sto-pick-foot .s4g-btn.is-ghost { color: inherit; }
+[data-theme="light"] .sto-check { border-color: rgba(20, 24, 48, 0.25); }
+[data-theme="light"] .sto-pill.is-ok { color: #1c7a3c; }
+@media (hover: hover) and (pointer: fine) {
+  [data-theme="light"] .sto-pill.is-btn:hover { background: rgba(20, 24, 48, 0.08); }
+}
+@container s4gcard (max-width: 560px) {
+  .sto-pills { justify-content: flex-start; }
+}
+
+/* --------------------------------------------------- DM story reply card */
+.sto-rq {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(100%, 300px);
+  margin: 0 0 6px;
+  padding: 8px 10px;
+  border: 0;
+  border-left: 3px solid #7C9BFF;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.07);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.sto-rq:disabled { cursor: default; }
+.sto-rq:focus-visible { outline: 2px solid var(--sto-brand-hi); outline-offset: 2px; }
+.sto-rq-th {
+  position: relative;
+  flex: none;
+  width: 34px;
+  height: 54px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: linear-gradient(160deg, #3e4c95, #9a4f8f);
+}
+.sto-rq.is-gone .sto-rq-th { background: rgba(255, 255, 255, 0.08); }
+.sto-rq-th img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.sto-rq-tx { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sto-rq-tx b { font-size: 0.781rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sto-rq-tx span { font-size: 0.75rem; opacity: 0.74; }
+html:is([data-theme="light"], .theme-light) .sto-rq { background: rgba(20, 24, 38, 0.06); }
+.sto-rq-th:not(.has-img) { display: grid; place-items: center; color: rgba(255, 255, 255, 0.86); }
+.sto-rq-th.is-text { background: linear-gradient(160deg, #2FC1FF, #9B5CFF); }
+.sto-rq-th.is-streak { background: linear-gradient(160deg, #ff8a2a, #c2354f); }
+.sto-rq-th.is-badge { background: linear-gradient(160deg, #6e5cf6, #2c3a8f); }
+.sto-rq-th.is-now { background: linear-gradient(160deg, #1fae74, #1d4f8f); }
+.sto-rq-re { flex: none; display: grid; place-items: center; margin-left: 2px; color: var(--rc, #FF4D6A); }
+/* A reaction-only DM: the card is the whole (frameless) row, so it carries its own surface. */
+.message-bubble.is-frameless .sto-rq.is-react { margin: 0; background: var(--sto-rq-bg, rgba(255, 255, 255, 0.07)); }
+html:is([data-theme="light"], .theme-light) .message-bubble.is-frameless .sto-rq.is-react { --sto-rq-bg: rgba(20, 24, 38, 0.06); color: #141729; }
