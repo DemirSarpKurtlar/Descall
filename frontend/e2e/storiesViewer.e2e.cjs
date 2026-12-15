@@ -137,7 +137,9 @@ function feedState() {
 function feed() {
   const f = feedState();
   const own = f.own.filter((s) => !deleted.has(s.id));
-  return { ready: true, me: { stories: own }, people: f.people.map((p) => ({ ...p, latestAt: p.stories[p.stories.length - 1].createdAt, allSeen: false, muted: false })) };
+  return { ready: true, me: { stories: own }, // The store orders unseen people newest first (lib/stories/model.js orderPeople): give them
+  // latestAt in list order so the strip and the viewer read Can, Zeynep, Ayşe, Mert, Elif (the draft).
+  people: f.people.map((p, i) => ({ ...p, latestAt: ago(5 + i * 5), allSeen: false, muted: false })) };
 }
 const VIEWERS = {
   count: 14, reactions: 5, replies: 3,

@@ -172,6 +172,17 @@ const DEV = {
 };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// The real story viewer / composer (StoryHost) opens on these events and makes the app inert:
+// close it before the next step.
+async function closeStoryWindows(page) {
+  for (let i = 0; i < 4; i += 1) {
+    if (!(await page.$('.stv-root'))) return;
+    await page.keyboard.press('Escape');
+    await sleep(250);
+  }
+}
+
 async function waitFor(page, label, fn, arg, timeoutMs = 15000) {
   const t0 = Date.now();
   let last;
@@ -287,12 +298,14 @@ async function runDevice(browser, base, dev) {
     check(ev && ev.type === 'view' && ev.userId === MERT.id && (await page.evaluate((n) => window.__storyEvents.length > n, before)), 'ring click dispatches descall:story-view { userId }');
     const chatOpen = await page.evaluate(() => (document.querySelector('.header-title-text') || {}).textContent || '');
     check(!/Mert/.test(chatOpen), `ring click did not open the chat ("${chatOpen.trim()}")`);
+    await closeStoryWindows(page);
 
     // --- strip own balloon opens the composer
     await page.click('[data-testid="sto-strip-own"]');
     await sleep(200);
     const ev2 = await page.evaluate(() => window.__storyEvents.slice(-1)[0]);
     check(ev2 && ev2.type === 'compose', 'own balloon opens the composer');
+    await closeStoryWindows(page);
 
     // --- iPhone: toolbar avatar "+" (no own story), status menu row, DM row long press menu
     if (d.isMobile) {
