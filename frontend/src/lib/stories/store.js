@@ -27,7 +27,7 @@
  *   setUploadState(patch | null)                      own uploading ring + "Hikâyen paylaşılıyor · %64" bar;
  *                                                     patch = { active, progress, phase, kind } (merged), null = done
  *   addOwnStory(story) / removeStoryLocal(storyId, userId?)   after a POST / DELETE
- *   muteStories({ id, name }) / unmuteStories(userId, { silent })  optimistic mute + "… sessize alındı · Geri al" toast
+ *   muteStories(user, { silent, icon }) / unmuteStories(userId, { silent })  optimistic mute + "… sessize alındı · Geri al" toast
  *   onStoryViewed(fn) -> unsubscribe()               fn({ storyId, viewer, reaction }) for the owner's open viewer
  *
  * When the server says `ready: false` or the feed cannot load, every ring is "none" and the
@@ -47,7 +47,8 @@ import {
   ringIndex,
 } from "./model";
 import { showToast } from "../toastBus";
-import { t as tRuntime } from "../../i18n/runtime";
+import { t as tRuntime, getLocale } from "../../i18n/runtime";
+import { trGenitive } from "../trSuffix";
 
 const FOCUS_FLOOR_MS = 60000;
 const NEW_DEBOUNCE_MS = 400;
@@ -223,12 +224,15 @@ function nameOf(user) {
 }
 
 /** Mute a friend's stories: grey ring, last in the strip; toast with Geri al. */
-export function muteStories(user, { silent = false } = {}) {
+export function muteStories(user, { silent = false, icon = null } = {}) {
   const id = user?.id != null ? String(user.id) : "";
   if (!id) return Promise.resolve(false);
   setFeed(applyMute(feed, id, true));
   if (!silent) {
-    showToast(tRuntime("sto.mute.toast", { name: nameOf(user) || tRuntime("sto.someone") }), "info", {
+    const name = nameOf(user) || tRuntime("sto.someone");
+    const nameGen = String(getLocale() || "").startsWith("tr") ? trGenitive(name) : name;
+    showToast(tRuntime("sto.mute.toast", { name, nameGen }), "info", {
+      ...(icon ? { icon } : {}),
       subtitle: tRuntime("sto.mute.toastSub"),
       actionLabel: tRuntime("sto.undo"),
       action: "undo",

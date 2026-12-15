@@ -54,6 +54,9 @@ import { formatDate, formatTime, upper } from "../../i18n/format";
 import { serverMessage } from "../../i18n/serverText.js";
 import { serverErrorText } from "../../api/httpError";
 import { GlassListHeader, useGlassShell } from "./glass/GlassShell";
+import StoryMenuItems from "../stories/StoryMenuItems.jsx";
+import StoryRing from "../stories/StoryRing.jsx";
+import StoryStrip from "../stories/StoryStrip.jsx";
 import { framerSpring, SPRINGS } from "../../lib/fluid/springs";
 import { hapticImpactMedium } from "../../lib/fluid/haptics";
 import { readVisibleArea } from "../../hooks/useMobileKeyboard";
@@ -563,6 +566,7 @@ export default function ServerSidebar({
             if (section === "chat") {
               content = (
                 <>
+                {sectionView === "chat" ? <StoryStrip variant={isMobile ? "phone" : "desk"} me={me} /> : null}
                 {(sectionView === "chat" || sectionView === "dms") && <OnbListSlot isMobile={isMobile} homeActive={!activeDmUser && !activeGroup} onHome={() => onDmSelect?.(null)} />}
                 {/* Growth 3B "Arkadaştan çağrı": nothing unless a friend has been away a week. */}
                 {sectionView === "chat" && <WinbackCallCard compact={!isMobile} />}
@@ -1167,12 +1171,14 @@ function DmRowContent({ dm, unread, timeLabel, presence: rawPresence = null, isO
   return (
     <>
       <div className="dm-avatar">
-        <Avatar
-          key={dm.id || dm.username}
-          name={resolveDisplayName(dm)}
-          size={40}
-          user={dm}
-        />
+        <StoryRing userId={dm.id} size={glass ? 56 : 40}>
+          <Avatar
+            key={dm.id || dm.username}
+            name={resolveDisplayName(dm)}
+            size={40}
+            user={dm}
+          />
+        </StoryRing>
         <StatusBadge status={presence} />
         {glass && (presence === "offline" || presence === "invisible") ? (
           <span className="status-badge g-st-off" aria-hidden />
@@ -1407,6 +1413,8 @@ export function DmContextMenu({ dm, unread, onClose, onAction, anchorRef, anchor
       }}
       onClick={(e) => e.stopPropagation()}
     >
+      {/* In-app stories: "Hikâyeyi aç" + "Hikâyelerini sessize al" only while this friend has a story. */}
+      <StoryMenuItems user={dm} onClose={onClose} itemStyle={itemStyle} />
       <button
         type="button"
         onClick={() => { onAction?.("pin"); onClose(); }}

@@ -1,0 +1,210 @@
+/* In-app stories, rings + strip + settings + DM reply card (owner pick draft B "Tam ekran",
+   docs/design/in-app-stories/draft-b-*.png, sizes / colours copied from stories.css / kit.js
+   there). Prefix sto-. Rings: K.RING.b (3 px stroke, 2.5 px gap, x1.15 from 52 px, x1.5 from
+   80 px), 4-stop gradient #2FC1FF > #587AF5 > #9B5CFF > #FF4FA3 + soft glow; seen = thin grey.
+   Nothing here animates at rest: the only loop is the uploading ring while an upload runs. */
+
+:root {
+  --sto-seen: rgba(235, 238, 255, 0.36);
+  --sto-knock: var(--dn-ring, var(--g-solid, #1d1f2c));
+  --sto-t1: var(--dn-t1, var(--gd-t1, var(--g-t1, rgba(255, 255, 255, 0.96))));
+  --sto-t2: var(--dn-t2, var(--gd-t2, var(--g-t2, rgba(235, 238, 255, 0.74))));
+  --sto-t3: var(--dn-t3, var(--gd-t3, var(--g-t3, rgba(235, 238, 255, 0.62))));
+  --sto-hair: var(--dn-hair, var(--g-hair, rgba(255, 255, 255, 0.09)));
+  --sto-brand-hi: var(--dn-brand-hi, var(--g-brand-hi, #A3B6FF));
+  --sto-brand-fill: #4B68D1;
+}
+html:is([data-theme="light"], .theme-light) {
+  --sto-seen: rgba(20, 24, 38, 0.28);
+  --sto-knock: var(--dn-ring, #fff);
+  --sto-brand-hi: var(--dn-brand-hi, var(--g-brand-hi, #2D4FC0));
+}
+
+/* ------------------------------------------------------------------ ring */
+.sto-ring {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  vertical-align: middle;
+  isolation: isolate;
+}
+.sto-ring > .ui-avatar { position: relative; z-index: 0; }
+.sto-ring.is-open { cursor: pointer; }
+.sto-ring-svg {
+  position: absolute;
+  top: calc(-1 * var(--sto-out, 0px));
+  left: calc(-1 * var(--sto-out, 0px));
+  width: calc(100% + 2 * var(--sto-out, 0px));
+  height: calc(100% + 2 * var(--sto-out, 0px));
+  overflow: visible;
+  pointer-events: none;
+  z-index: 1;
+}
+.sto-ring-seen { stroke: var(--sto-seen); }
+.sto-ring-arc.is-loading {
+  stroke-dasharray: 6 5;
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: sto-spin 1.2s linear infinite;
+}
+@keyframes sto-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .sto-ring-arc.is-loading { animation: none; }
+}
+html.reduce-motion .sto-ring-arc.is-loading { animation: none; }
+/* Reduce Transparency: the glow is a soft blur, drop it; the ring stays. */
+html:is(.a11y-solid, .gd-lite) .sto-ring-glow { display: none; }
+@media (prefers-reduced-transparency: reduce) {
+  .sto-ring-glow { display: none; }
+}
+
+.sto-plus {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--sto-brand-fill);
+  color: #fff;
+  box-shadow: 0 0 0 var(--sto-plus-knock, 2px) var(--sto-knock);
+}
+.sto-plus.is-btn { cursor: pointer; }
+.sto-plus.is-btn:focus-visible { outline: 2px solid var(--sto-brand-hi); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  .sto-plus.is-btn:hover { background: #5877E6; }
+}
+
+/* ------------------------------------------------------------------ strip */
+.sto-strip { position: relative; z-index: 1; color: var(--sto-t1); }
+.sto-strip.is-desk { margin: 2px 8px 0; }
+.sto-strip-h {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 6px 10px 2px;
+}
+.sto-strip-t {
+  font-size: var(--fs-11, 0.6875rem);
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--sto-t3);
+}
+.sto-strip-new { font-size: 0.71875rem; font-weight: 700; color: var(--sto-brand-hi); }
+.sto-strip-row {
+  display: flex;
+  gap: 6px;
+  padding: 4px 4px 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.sto-strip-row::-webkit-scrollbar { display: none; }
+.sto-strip-cell { flex: none; display: flex; }
+.sto-strip-it {
+  flex: none;
+  width: 58px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  border-radius: 12px;
+  -webkit-tap-highlight-color: transparent;
+}
+.sto-strip-it:focus-visible { outline: 2px solid var(--sto-brand-hi); outline-offset: 2px; }
+.sto-strip-it .sto-ring { transition: transform 0.16s cubic-bezier(0.2, 0.9, 0.3, 1); }
+.sto-strip-it:active .sto-ring { transform: scale(0.94); }
+@media (prefers-reduced-motion: reduce) {
+  .sto-strip-it .sto-ring { transition: none; }
+  .sto-strip-it:active .sto-ring { transform: none; }
+}
+.sto-strip-lb {
+  max-width: 58px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.71875rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--sto-t2);
+}
+.sto-strip-it.is-seen .sto-strip-lb { color: var(--sto-t3); font-weight: 500; }
+.sto-strip-empty {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 0 6px 14px;
+}
+.sto-strip-empty b { font-size: 0.84375rem; font-weight: 700; color: var(--sto-t1); }
+.sto-strip-empty span { font-size: 0.78125rem; color: var(--sto-t2); line-height: 1.35; }
+
+/* phone Sohbetler: 66 pt balloons in 70 pt cells, hairline under the row */
+.sto-strip.is-phone { margin: 4px 10px 2px; }
+.sto-strip.is-phone .sto-strip-row {
+  gap: 10px;
+  padding: 4px 6px 10px;
+  border-bottom: 0.5px solid var(--sto-hair);
+}
+.sto-strip.is-phone .sto-strip-it { width: 70px; }
+.sto-strip.is-phone .sto-strip-lb { max-width: 70px; font-size: 0.78125rem; }
+.sto-strip.is-phone .sto-strip-empty b { font-size: 0.84375rem; }
+
+/* classic desktop sidebar (web / Electron without the desk nav) */
+.sidebar-secondary:not(.dnav-home) .sto-strip.is-desk { margin: 4px 8px 2px; }
+
+/* ------------------------------------------------------------------ "2 yeni hikâye" chips / lines */
+.sto-new-line { color: var(--sto-brand-hi); font-weight: 600; }
+.sto-see-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--sto-brand-fill);
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  line-height: 1;
+  cursor: pointer;
+}
+.sto-see-btn:focus-visible { outline: 2px solid var(--sto-brand-hi); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  .sto-see-btn:hover { background: #5877E6; }
+}
+.sto-chip-new {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 13px;
+  background: var(--sto-brand-fill);
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.sto-chip-new:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }

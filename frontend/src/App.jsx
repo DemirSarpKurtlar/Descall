@@ -1,5 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { attachDmStreakSocket, refreshDmStreaks, resetDmStreaks } from "./lib/dmStreakStore";
+import { attachStoriesSocket, resetStories } from "./lib/stories/store";
 import { pokePreviewToken } from "./lib/listPreview";
 import { notePokeRefused, clearPoke, confirmPoke, pendingPokePeer, _resetPokeState } from "./components/streaks/pokeState.js";
 import { syncThemePalette } from "./lib/themeDocument";
@@ -995,6 +996,12 @@ export default function App() {
     navigate,
     requestedRoute,
   ]);
+
+  // In-app stories (lib/stories/store.js): one feed load per session, then story:* socket events.
+  useEffect(() => {
+    if (!socketApi || !me?.id) return undefined;
+    return attachStoriesSocket(socketApi, me.id);
+  }, [socketApi, me?.id]);
 
   const returnToCall = useCallback(() => {
     const route = liveCallRoute(call, groupCall);
@@ -3693,6 +3700,7 @@ export default function App() {
   const handleLogout = () => {
     chatCacheLiveRef.current = false;
     resetDmStreaks();
+    resetStories();
     _resetPokeState();
     // Bump epoch so any in-flight getMe/socket reconnect cannot restore the session.
     sessionEpochRef.current += 1;
