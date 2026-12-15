@@ -18,8 +18,9 @@ use tauri::{AppHandle, Runtime, WebviewWindow};
 
 use crate::state::{self, to_main};
 
-/// Same id as platform::set_app_user_model_id, premium/toast.rs and Electron toastIdentity.cjs.
-pub const APP_USER_MODEL_ID: &str = "com.descall.app";
+/// Same id as platform::set_app_user_model_id, premium/toast.rs and Electron toastIdentity.cjs
+/// (`com.descall.app`; Descall Dev has its own, descall_shell::channel).
+pub const APP_USER_MODEL_ID: &str = descall_shell::channel::CURRENT.identifier;
 
 static PENDING: Mutex<Option<Task>> = Mutex::new(None);
 static LAST: Mutex<Option<jump_list::State>> = Mutex::new(None);
@@ -213,12 +214,16 @@ mod win {
 mod tests {
     #[test]
     fn same_aumid_as_the_process_and_the_toasts() {
+        let channel = descall_shell::channel::CURRENT;
+        assert_eq!(super::APP_USER_MODEL_ID, channel.identifier);
+        assert_eq!(descall_shell::launch::RUN_VALUE, channel.identifier, "the Run value is the AUMID");
         let toast = include_str!("premium/toast.rs");
-        assert!(toast.contains(&format!("APP_USER_MODEL_ID: &str = \"{}\"", super::APP_USER_MODEL_ID)), "toasts use the same AUMID");
+        assert!(toast.contains("APP_USER_MODEL_ID: &str = descall_shell::channel::CURRENT.identifier;"), "toasts use the same AUMID");
         let platform = include_str!("platform.rs");
-        assert!(platform.contains(&format!("w!(\"{}\")", super::APP_USER_MODEL_ID)), "platform.rs sets the same AppUserModelID");
+        assert!(platform.contains("SetCurrentProcessExplicitAppUserModelID(&HSTRING::from(descall_shell::channel::CURRENT.identifier))"), "platform.rs sets the same AppUserModelID");
+        // Production keeps Electron's id, so pins and the jump list carry over.
         let electron = include_str!("../../../../frontend/electron/premium/toastIdentity.cjs");
-        assert!(electron.contains(&format!("'{}'", super::APP_USER_MODEL_ID)), "Electron wrote its jump list under the same AUMID");
+        assert!(electron.contains(&format!("'{}'", descall_shell::channel::PRODUCTION.identifier)), "Electron wrote its jump list under the same AUMID");
     }
 
     #[test]

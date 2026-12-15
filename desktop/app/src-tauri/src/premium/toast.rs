@@ -17,10 +17,12 @@
 //!    (default) = `"<install dir>\Descall.exe"`;
 //!  - uninstall deletes `HKCU\Software\Classes\CLSID\{BCF5A315-F914-4A7E-95BD-313CBE4B661B}`.
 
-pub const APP_USER_MODEL_ID: &str = "com.descall.app";
-pub const TOAST_CLSID: &str = "{BCF5A315-F914-4A7E-95BD-313CBE4B661B}";
+// Descall Dev: com.descall.app.dev, {12742E41-...}, "Descall Dev.lnk" (descall_shell::channel,
+// the same values nsis/hooks.nsh writes for that product name).
+pub const APP_USER_MODEL_ID: &str = descall_shell::channel::CURRENT.identifier;
+pub const TOAST_CLSID: &str = descall_shell::channel::CURRENT.toast_clsid;
 #[cfg(windows)]
-const TOAST_CLSID_U128: u128 = 0xBCF5A315_F914_4A7E_95BD_313CBE4B661B;
+const TOAST_CLSID_U128: u128 = descall_shell::channel::CURRENT.toast_clsid_u128;
 
 /// (toast arguments, typed reply or None for a plain click).
 pub type OnActivate = fn(String, Option<String>);
@@ -32,7 +34,7 @@ pub fn identity_ready() -> bool {
     {
         std::env::var_os("APPDATA")
             .map(std::path::PathBuf::from)
-            .is_some_and(|d| d.join("Microsoft\\Windows\\Start Menu\\Programs\\Descall.lnk").exists())
+            .is_some_and(|d| d.join("Microsoft\\Windows\\Start Menu\\Programs").join(descall_shell::channel::CURRENT.shortcut).exists())
     }
     #[cfg(not(windows))]
     {

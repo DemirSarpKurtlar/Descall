@@ -354,15 +354,32 @@ jobs:
           VERSION_NAME: ${{ needs.build.outputs.version_name }}
         run: |
           set -euo pipefail
-          # A tag push uploads to that tag; a manual run on main to v<package.json version>.
-          if [ "$REF_TYPE" = "tag" ]; then TAG="$REF_NAME"; else TAG="v${VERSION_NAME}"; fi
           SRC="$(ls "$RUNNER_TEMP"/android-out/*-universal.apk)"
           APK="$RUNNER_TEMP/Descall-APK-v${VERSION_NAME}.apk"
           cp "$SRC" "$APK"
-          for i in $(seq 1 80); do
-            if gh release view "$TAG" >/dev/null 2>&1; then break; fi
-            if [ "$i" -eq 80 ]; then echo "::error::Release $TAG was not created within 40 minutes; the APK stays in the workflow artifacts."; exit 1; fi
-            sleep 30
-          done
+          if [ "$REF_TYPE" = "tag" ]; then
+            # A v* tag push: release.yml (same push) creates that release; wait for it.
+            TAG="$REF_NAME"
+            for i in $(seq 1 80); do
+              if gh release view "$TAG" >/dev/null 2>&1; then break; fi
+              if [ "$i" -eq 80 ]; then echo "::error::Release $TAG was not created within 40 minutes; the APK stays in the workflow artifacts."; exit 1; fi
+              sleep 30
+            done
+          elif gh release view "v${VERSION_NAME}" >/dev/null 2>&1; then
+            # A manual run on main after the desktop production release: attach there as before.
+            TAG="v${VERSION_NAME}"
+          else
+            # Android ships at once on every release; v<version> (release.yml, desktop
+            # production) only comes when the owner says "yayinla" (docs/desktop/dev-channel.md).
+            # Its own release: not a draft, not a prerelease, and never "latest", so
+            # releases/latest (download page version, Electron updater feed) never moves.
+            # /api/app/latest-release newestApk reads android-v* tags too.
+            TAG="android-v${VERSION_NAME}"
+            if ! gh release view "$TAG" >/dev/null 2>&1; then
+              gh release create "$TAG" --target "$GITHUB_SHA" --latest=false \
+                --title "Descall Android ${VERSION_NAME}" \
+                --notes "Android APK ${VERSION_NAME}. The desktop release for this version is v${VERSION_NAME} (published separately)."
+            fi
+          fi
           gh release upload "$TAG" "$APK" --clobber
           echo "Attached $(basename "$APK") ($(du -h "$APK" | cut -f1)) to $TAG"

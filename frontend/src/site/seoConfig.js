@@ -54,9 +54,9 @@ const BASE_ROUTES = [
   },
   {
     path: "/download",
-    title: "Download Descall for Windows, iPhone and Android",
+    title: "Download Descall: Free App for Windows, iPhone, Android",
     description:
-      "Get the Windows desktop app, the iPhone and iPad app, the Android app, or the full web app. Free voice, video, screen share, and servers.",
+      "Download Descall free: the Windows desktop app, the iPhone and iPad app, the Android app, or the web app. Voice chat, video calls, screen share, servers.",
     image: "/og-download.png",
     changefreq: "weekly",
     priority: "0.9",
@@ -420,9 +420,9 @@ const BASE_ROUTES = [
   },
   {
     path: "/tr/download",
-    title: "Descall İndir | Windows, iPhone ve Android için Ücretsiz",
+    title: "Descall İndir: Windows, iPhone ve Android için Ücretsiz",
     description:
-      "Windows uygulaması, iPhone ve iPad uygulaması, Android veya tarayıcı. Ücretsiz ses, görüntü, ekran paylaşımı ve sunucular, bir dakikada kur.",
+      "Descall’ı ücretsiz indir: Windows masaüstü uygulaması, iPhone ve iPad uygulaması, Android ya da tarayıcı. Sesli sohbet, görüntülü arama, ekran paylaşımı.",
     image: "/og-download.png",
     changefreq: "weekly",
     priority: "0.85",

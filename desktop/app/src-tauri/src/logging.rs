@@ -89,10 +89,10 @@ impl log::Log for FileLog {
 fn log_dir() -> Option<PathBuf> {
     #[cfg(target_os = "macos")]
     if let Some(home) = std::env::var_os("HOME") {
-        return Some(PathBuf::from(home).join("Library").join("Logs").join("com.descall.app"));
+        return Some(PathBuf::from(home).join("Library").join("Logs").join(descall_shell::channel::CURRENT.identifier));
     }
     let base = std::env::var_os("LOCALAPPDATA").map(PathBuf::from).or_else(|| std::env::var_os("XDG_DATA_HOME").map(PathBuf::from))?;
-    Some(base.join("com.descall.app").join("logs"))
+    Some(base.join(descall_shell::channel::CURRENT.identifier).join("logs"))
 }
 
 pub fn init() {

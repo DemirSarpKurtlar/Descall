@@ -3,9 +3,12 @@
 /**
  * Tauri desktop updater feed (first endpoint in desktop/app/src-tauri/tauri.conf.json):
  *   GET /api/desktop/tauri/{{target}}/{{arch}}/{{current_version}}
+ * and its Descall Dev twin (tauri.dev.conf.json, docs/desktop/dev-channel.md):
+ *   GET /api/desktop/tauri-dev/{{target}}/{{arch}}/{{current_version}}
  *
- * Serves the same latest.json the GitHub `desktop-latest` channel holds (written by
- * tauri-release.yml, desktop/tools/publish/desktop_release.py latest-json), with a cache:
+ * Serves the same latest.json the channel's GitHub prerelease holds (`desktop-latest`, or
+ * `desktop-dev-latest` for Dev; written by tauri-release.yml, desktop/tools/publish/
+ * desktop_release.py latest-json), with a cache:
  *  - fresh for FRESH_MS; one fetch at a time (concurrent requests share it);
  *  - when GitHub is slow or down, the last good copy is served for up to STALE_MS, so
  *    installed apps keep seeing the update without waiting on GitHub's manifest URL.
@@ -38,6 +41,22 @@ const TARGET_ARCHES = { windows: new Set(["x86_64"]), darwin: new Set(["aarch64"
 const WINDOWS_KEYS = ["windows-x86_64-nsis", "windows-x86_64"];
 const DARWIN_KEYS = ["darwin-aarch64", "darwin-x86_64"];
 const DOWNLOAD_HOSTS = new Set(["github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"]);
+/**
+ * Release channels (desktop/crates/descall-shell/src/channel.rs). Each has its own GitHub
+ * prerelease and its own versioned tags; a manifest of one channel is never served to the
+ * other (the download must be an asset of that channel's tag), so a Descall Dev build can
+ * never reach production apps through this feed, or the reverse.
+ */
+const CHANNELS = Object.freeze({
+  production: Object.freeze({ release: "desktop-latest", tagPrefix: "desktop-v", urlEnv: "DESKTOP_TAURI_LATEST_JSON_URL" }),
+  dev: Object.freeze({ release: "desktop-dev-latest", tagPrefix: "desktop-dev-v", urlEnv: "DESKTOP_TAURI_DEV_LATEST_JSON_URL" }),
+});
+
+function channelOf(name) {
+  const c = CHANNELS[name || "production"];
+  if (!c) throw new Error(`unknown desktop channel ${name}`);
+  return c;
+}
 
 function parseVersion(v) {
   const m = SEMVER_RE.exec(String(v || "").trim());
@@ -88,23 +107,25 @@ function isGithubDownload(url) {
 
 /**
  * The installer must be an asset of the release tag tauri-release.yml publishes for this
- * version (`desktop-v<version>`): a latest.json that names one version but points at another
- * release (a half-moved channel, a hand edit) is refused, so the client falls through to
- * GitHub instead of downloading a build that does not match the version it was told about.
+ * version (`desktop-v<version>`, `desktop-dev-v<version>` for Dev): a latest.json that names
+ * one version but points at another release (a half-moved channel, a hand edit, the other
+ * channel) is refused, so the client falls through to GitHub instead of downloading a build
+ * that does not match the version it was told about.
  */
-function releaseTagMatches(url, version) {
+function releaseTagMatches(url, version, channel = "production") {
   try {
     const u = new URL(url);
     if (u.hostname !== "github.com") return false;
     const v = String(version).trim().replace(/^v/, "");
-    return u.pathname.includes(`/releases/download/desktop-v${v}/`);
+    return u.pathname.includes(`/releases/download/${channelOf(channel).tagPrefix}${v}/`);
   } catch {
     return false;
   }
 }
 
 /** The latest.json shape the plugin needs; null when it is not usable. */
-function validManifest(m) {
+function validManifest(m, channel = "production") {
+  channelOf(channel);
   if (!m || typeof m !== "object" || Array.isArray(m)) return null;
   if (!parseVersion(m.version)) return null;
   const platforms = m.platforms;
@@ -116,18 +137,20 @@ function validManifest(m) {
   for (const k of keys) {
     const p = platforms[k];
     if (!p || typeof p.signature !== "string" || !p.signature.trim() || !isGithubDownload(p.url)) return null;
-    if (!releaseTagMatches(p.url, m.version)) return null;
+    if (!releaseTagMatches(p.url, m.version, channel)) return null;
   }
   return m;
 }
 
-function defaultManifestUrl(env = process.env) {
-  if (env.DESKTOP_TAURI_LATEST_JSON_URL) return env.DESKTOP_TAURI_LATEST_JSON_URL;
+function defaultManifestUrl(env = process.env, channel = "production") {
+  const c = channelOf(channel);
+  if (env[c.urlEnv]) return env[c.urlEnv];
   const repo = env.GITHUB_RELEASE_REPO || "DemirSarpKurtlar/Descall";
-  return `https://github.com/${repo}/releases/download/desktop-latest/latest.json`;
+  return `https://github.com/${repo}/releases/download/${c.release}/latest.json`;
 }
 
-function createFeed({ fetchImpl = globalThis.fetch, now = Date.now, url = defaultManifestUrl(), freshMs = FRESH_MS, staleMs = STALE_MS, timeoutMs = FETCH_TIMEOUT_MS, log = console } = {}) {
+function createFeed({ fetchImpl = globalThis.fetch, now = Date.now, channel = "production", url = defaultManifestUrl(process.env, channel), freshMs = FRESH_MS, staleMs = STALE_MS, timeoutMs = FETCH_TIMEOUT_MS, log = console } = {}) {
+  channelOf(channel);
   let cache = null; // { at, manifest }
   let inflight = null;
 
@@ -139,7 +162,7 @@ function createFeed({ fetchImpl = globalThis.fetch, now = Date.now, url = defaul
       if (!res.ok) throw new Error(`latest.json HTTP ${res.status}`);
       const text = await res.text();
       if (text.length > MAX_BYTES) throw new Error("latest.json too large");
-      const manifest = validManifest(JSON.parse(text));
+      const manifest = validManifest(JSON.parse(text), channel);
       if (!manifest) throw new Error("latest.json has no usable windows-x86_64 entry");
       return manifest;
     } finally {
@@ -158,7 +181,7 @@ function createFeed({ fetchImpl = globalThis.fetch, now = Date.now, url = defaul
           return manifest;
         })
         .catch((err) => {
-          log.warn?.(`[desktop-updates] ${err.message}${cache ? " (serving the cached copy)" : ""}`);
+          log.warn?.(`[desktop-updates${channel === "production" ? "" : `:${channel}`}] ${err.message}${cache ? " (serving the cached copy)" : ""}`);
           return null;
         })
         .finally(() => {
@@ -171,7 +194,7 @@ function createFeed({ fetchImpl = globalThis.fetch, now = Date.now, url = defaul
     return null;
   }
 
-  return { latest, _reset: () => { cache = null; inflight = null; } };
+  return { latest, channel, _reset: () => { cache = null; inflight = null; } };
 }
 
 /**
@@ -189,4 +212,4 @@ async function answer(feed, { target, arch, currentVersion }, env = process.env)
   return { status: 200, body: manifest };
 }
 
-module.exports = { createFeed, answer, compareVersions, validManifest, releaseTagMatches, parseVersion, defaultManifestUrl, FRESH_MS, STALE_MS };
+module.exports = { createFeed, answer, compareVersions, validManifest, releaseTagMatches, parseVersion, defaultManifestUrl, CHANNELS, FRESH_MS, STALE_MS };

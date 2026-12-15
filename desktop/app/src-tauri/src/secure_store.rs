@@ -56,7 +56,7 @@ pub fn set<R: Runtime>(app: &AppHandle<R>, name: &str, value: &str) -> bool {
 }
 
 #[cfg(target_os = "macos")]
-const KEYCHAIN_SERVICE: &str = "com.descall.app.secure";
+const KEYCHAIN_SERVICE: &str = descall_shell::channel::CURRENT.keychain_service;
 
 #[cfg(target_os = "macos")]
 pub fn get<R: Runtime>(_app: &AppHandle<R>, name: &str) -> Option<String> {

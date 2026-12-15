@@ -36,7 +36,7 @@ const REPORT_TIMEOUT: Duration = Duration::from_secs(30);
 /// file. Same folder as Tauri's app_data_dir: `%APPDATA%\<identifier>`.
 pub fn init_early() {
     if let Some(appdata) = std::env::var_os("APPDATA") {
-        let _ = CRASH_PATH.set(PathBuf::from(appdata).join(descall_migrate::paths::NEW_APP_ID).join(CRASH_FILE));
+        let _ = CRASH_PATH.set(PathBuf::from(appdata).join(descall_shell::channel::CURRENT.identifier).join(CRASH_FILE));
     }
 }
 

@@ -163,12 +163,29 @@ for (const [label, shim, ref] of [["main", mainShim, electronMain], ["admin", ad
   assert.equal(typeof a.api.onJumpListAction(() => {}), "function");
   assert.ok(!a.invokes.some(([c]) => c.startsWith("jumplist_")), "admin windows never touch the jump list");
   const jl = readFileSync(join(here, "..", "src-tauri", "src", "jump_list.rs"), "utf8");
-  assert.match(jl, /APP_USER_MODEL_ID: &str = "com\.descall\.app"/, "same AUMID as Electron's app.setJumpList");
+  // Same AUMID as Electron's app.setJumpList (com.descall.app; Descall Dev has its own,
+  // descall_shell::channel pins both).
+  assert.match(jl, /APP_USER_MODEL_ID: &str = descall_shell::channel::CURRENT\.identifier;/, "jump list AUMID from the channel");
+  const ch = readFileSync(join(here, "..", "..", "crates", "descall-shell", "src", "channel.rs"), "utf8");
+  assert.match(ch, /pub const PRODUCTION: Identity = Identity \{[^}]*identifier: "com\.descall\.app",/, "production keeps Electron's AUMID");
   assert.ok(mainRs.includes("jump_list::jumplist_set,") && mainRs.includes("jump_list::jumplist_take,"));
 }
 assert.ok(mainShim.premium && typeof mainShim.premium.invoke === "function", "descallPremium in the main window");
 assert.equal(Boolean(adminShim.premium), Boolean(electronAdmin.premium), "no descallPremium in admin windows, as Electron");
 assert.equal(mainShim.api.isTauri, true, "isTauri is an extra, non-enumerable flag");
+// Release channel (descall_shell::channel, docs/desktop/dev-channel.md): an extra, so the
+// Electron key set stays equal; html.channel-dev only in Descall Dev.
+{
+  assert.equal(mainShim.api.channel, "production", "no channel in the boot values = production");
+  assert.ok(!Object.keys(mainShim.api).includes("channel"));
+  assert.ok(!mainShim.ctx.document.documentElement.classList._s.has("channel-dev"));
+  const dev = loadShim({ boot: { channel: "dev" } });
+  assert.equal(dev.api.channel, "dev");
+  assert.ok(dev.ctx.document.documentElement.classList._s.has("channel-dev"), "html.channel-dev");
+  assert.equal(loadShim({ boot: { channel: "canary" } }).api.channel, "production", "unknown values are production");
+  const bootRs = readFileSync(join(here, "..", "src-tauri", "src", "boot.rs"), "utf8");
+  assert.match(bootRs, /channel: descall_shell::channel::CURRENT\.channel,/, "the shell sends its channel");
+}
 // descall:// links (src/lib/desktopDeepLinks.js): extras, so the Electron key set stays equal.
 {
   const s = loadShim({ responses: { deep_link_take: "descall://dm/ayse" } });
@@ -217,12 +234,24 @@ assert.equal(mainShim.api.isTauri, true, "isTauri is an extra, non-enumerable fl
   const hooks = readFileSync(join(here, "..", "src-tauri", "nsis", "hooks.nsh"), "utf8");
   const toastRs = readFileSync(join(here, "..", "src-tauri", "src", "premium", "toast.rs"), "utf8");
   const electronNsh = readFileSync(join(here, "..", "..", "..", "frontend", "electron", "installer.nsh"), "utf8");
+  const channelRs = readFileSync(join(here, "..", "..", "crates", "descall-shell", "src", "channel.rs"), "utf8");
   const clsid = (src, re) => (src.match(re) || [])[1];
-  const ours = clsid(hooks, /!define DESCALL_TOAST_CLSID "(\{[0-9A-F-]+\})"/i);
-  assert.equal(ours, clsid(toastRs, /TOAST_CLSID: &str = "(\{[0-9A-F-]+\})"/i), "hooks.nsh and toast.rs share the CLSID");
+  // Two channels (descall_shell::channel): production in the hooks' !else branch, Descall Dev
+  // in the !if "${PRODUCTNAME}" == "Descall Dev" branch, each with its own CLSID.
+  const devAt = hooks.indexOf('!if "${PRODUCTNAME}" == "Descall Dev"');
+  const elseAt = hooks.indexOf("!else", devAt);
+  const devBranch = hooks.slice(devAt, elseAt);
+  const prodBranch = hooks.slice(elseAt, hooks.indexOf("!endif", elseAt));
+  const ours = clsid(prodBranch, /!define DESCALL_TOAST_CLSID "(\{[0-9A-F-]+\})"/i);
+  const block = (name) => channelRs.slice(channelRs.indexOf(`pub const ${name}: Identity`), channelRs.indexOf("};", channelRs.indexOf(`pub const ${name}: Identity`)));
+  assert.match(toastRs, /TOAST_CLSID: &str = descall_shell::channel::CURRENT\.toast_clsid;/, "toast.rs takes the CLSID of its channel");
+  assert.equal(ours, clsid(block("PRODUCTION"), /toast_clsid: "(\{[0-9A-F-]+\})"/i), "hooks.nsh and the production app share the CLSID");
   assert.equal(ours, clsid(electronNsh, /!define DESCALL_TOAST_CLSID "(\{[0-9A-F-]+\})"/i), "same CLSID as the Electron installer");
+  const dev = clsid(devBranch, /!define DESCALL_TOAST_CLSID "(\{[0-9A-F-]+\})"/i);
+  assert.equal(dev, clsid(block("DEV"), /toast_clsid: "(\{[0-9A-F-]+\})"/i), "hooks.nsh and Descall Dev share the Dev CLSID");
+  assert.notEqual(dev, ours, "Descall Dev has its own toast activator");
   const post = hooks.slice(hooks.indexOf("!macro NSIS_HOOK_POSTINSTALL"), hooks.indexOf("!macroend", hooks.indexOf("!macro NSIS_HOOK_POSTINSTALL")));
-  assert.match(post, /!insertmacro DESCALL_SET_TOAST_CLSID "\$SMPROGRAMS\\Descall\.lnk"/, "post-install stamps the Start Menu shortcut");
+  assert.match(post, /!insertmacro DESCALL_SET_TOAST_CLSID "\$SMPROGRAMS\\\$\{PRODUCTNAME\}\.lnk"/, "post-install stamps the Start Menu shortcut (Descall.lnk / Descall Dev.lnk)");
   const macro = hooks.slice(hooks.indexOf("!macro DESCALL_SET_TOAST_CLSID"), hooks.indexOf("!macroend", hooks.indexOf("!macro DESCALL_SET_TOAST_CLSID")));
   // PKEY_AppUserModel_ToastActivatorCLSID = {9F4C2855-...}, 26 as VT_CLSID (72), then Commit and Save.
   assert.match(macro, /\{9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3\}", i 26/);

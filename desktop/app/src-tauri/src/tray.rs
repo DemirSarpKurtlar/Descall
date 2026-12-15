@@ -132,7 +132,7 @@ const TEMPLATE_ICON: bool = cfg!(target_os = "macos");
 
 pub fn create<R: Runtime>(app: &AppHandle<R>) {
     let Ok(menu) = build_menu(app) else { return };
-    let mut b = TrayIconBuilder::with_id(ID).tooltip("Descall").icon_as_template(TEMPLATE_ICON).show_menu_on_left_click(TEMPLATE_ICON).on_menu_event(on_menu).on_tray_icon_event(|tray, e| {
+    let mut b = TrayIconBuilder::with_id(ID).tooltip(descall_shell::channel::CURRENT.product_name).icon_as_template(TEMPLATE_ICON).show_menu_on_left_click(TEMPLATE_ICON).on_menu_event(on_menu).on_tray_icon_event(|tray, e| {
         let app = tray.app_handle();
         match e {
             TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } | TrayIconEvent::DoubleClick { button: MouseButton::Left, .. } if !TEMPLATE_ICON => {

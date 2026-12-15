@@ -7,6 +7,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   desktopBridge,
+  desktopChannel,
   desktopShellKind,
   hasDesktopBridge,
   isDesktopRuntime,
@@ -122,5 +123,17 @@ for (const file of walk(src)) {
 }
 assert(premiumOffenders.length === 0, `direct window.descallPremium reads outside lib/desktopShell.js:\n${premiumOffenders.join("\n")}`);
 assert(PREMIUM_DIRECT.test("const b = window.descallPremium;") && PREMIUM_DIRECT.test("window?.descallPremium?.invoke()"), "premium guard pattern");
+
+// Descall Dev (docs/desktop/dev-channel.md): only the Tauri shim says "dev"; everything else
+// (Electron, a web page that sets the field itself, phones) stays production.
+const devApi = { isElectron: true, platform: "win32" };
+Object.defineProperty(devApi, "isTauri", { value: true, enumerable: false });
+Object.defineProperty(devApi, "channel", { value: "dev", enumerable: false });
+const tauriDev = { __TAURI_INTERNALS__: { metadata: {} }, electronAPI: Object.freeze(devApi) };
+assert(desktopChannel(tauriDev) === "dev", "Descall Dev");
+assert(desktopChannel(tauri) === "production", "Tauri production");
+assert(desktopChannel({ electronAPI: { isElectron: true, channel: "dev" } }) === "production", "Electron is never Dev");
+assert(desktopChannel(web) === "production" && desktopChannel(null) === "production", "web");
+assert(desktopChannel(tauriNoBridge) === "production", "no bridge = production");
 
 console.log("desktopShell.selftest: ok");

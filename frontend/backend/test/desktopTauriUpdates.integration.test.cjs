@@ -161,5 +161,41 @@ async function request(app, path) {
   assert.strictEqual(eps[0], "https://api.descall.com/api/desktop/tauri/{{target}}/{{arch}}/{{current_version}}");
   assert.ok(eps[1].endsWith("/desktop-latest/latest.json"), "GitHub stays the fallback");
 
+  // Descall Dev channel (docs/desktop/dev-channel.md): own release, own tags, never crossed
+  const { defaultManifestUrl, releaseTagMatches } = require("../lib/desktopTauriUpdates");
+  const devUrl = (v) => `https://github.com/DemirSarpKurtlar/Descall/releases/download/desktop-dev-v${v}/Descall-Dev-Desktop-${v}-x64-setup.exe`;
+  assert.ok(validManifest(manifest("4.6.0", devUrl("4.6.0")), "dev"), "a Dev manifest is served by the Dev feed");
+  assert.strictEqual(validManifest(manifest("4.6.0", devUrl("4.6.0"))), null, "a Dev build never reaches production apps");
+  assert.strictEqual(validManifest(manifest("4.6.0"), "dev"), null, "a production build is not offered to Dev apps through the Dev feed");
+  assert.strictEqual(validManifest(manifest("4.6.0", devUrl("4.5.9")), "dev"), null, "Dev asset of another release");
+  assert.ok(!releaseTagMatches(devUrl("4.6.0"), "4.6.0"), "desktop-v prefix does not match desktop-dev-v");
+  assert.throws(() => validManifest(manifest("4.6.0"), "beta"), /unknown desktop channel/);
+  assert.strictEqual(defaultManifestUrl({}), "https://github.com/DemirSarpKurtlar/Descall/releases/download/desktop-latest/latest.json");
+  assert.strictEqual(defaultManifestUrl({}, "dev"), "https://github.com/DemirSarpKurtlar/Descall/releases/download/desktop-dev-latest/latest.json");
+  assert.strictEqual(defaultManifestUrl({ DESKTOP_TAURI_LATEST_JSON_URL: "https://x/p.json" }, "dev"), "https://github.com/DemirSarpKurtlar/Descall/releases/download/desktop-dev-latest/latest.json", "the production override never moves Dev");
+  assert.strictEqual(defaultManifestUrl({ DESKTOP_TAURI_DEV_LATEST_JSON_URL: "https://x/d.json" }, "dev"), "https://x/d.json");
+  assert.strictEqual(defaultManifestUrl({ DESKTOP_TAURI_DEV_LATEST_JSON_URL: "https://x/d.json" }), "https://github.com/DemirSarpKurtlar/Descall/releases/download/desktop-latest/latest.json");
+  f = fakeFetch([{ status: 200, body: manifest("4.6.0", devUrl("4.6.0")) }]);
+  const devFeed = createFeed({ fetchImpl: f, now, channel: "dev", log: quiet });
+  assert.strictEqual(devFeed.channel, "dev");
+  const devApp = express();
+  devApp.use("/api/desktop/tauri-dev", createRouter({ channel: "dev", feed: devFeed, env: {} }));
+  r = await request(devApp, "/api/desktop/tauri-dev/windows/x86_64/4.5.8");
+  assert.strictEqual(r.status, 200);
+  assert.ok(JSON.parse(r.text).platforms["windows-x86_64"].url.includes("/desktop-dev-v4.6.0/"));
+  r = await request(devApp, "/api/desktop/tauri-dev/windows/x86_64/4.6.0");
+  assert.strictEqual(r.status, 204);
+  assert.strictEqual(f.calls[0], "https://github.com/DemirSarpKurtlar/Descall/releases/download/desktop-dev-latest/latest.json");
+  // a production manifest sitting on the Dev channel (hand edit) -> 503, the app falls through
+  const crossed = express();
+  crossed.use("/api/desktop/tauri-dev", createRouter({ channel: "dev", feed: createFeed({ fetchImpl: fakeFetch([{ status: 200, body: manifest("4.6.0") }]), now, channel: "dev", log: quiet }), env: {} }));
+  assert.strictEqual((await request(crossed, "/api/desktop/tauri-dev/windows/x86_64/4.5.8")).status, 503);
+  assert.strictEqual(require("../routes/desktopTauriUpdates").dev === require("../routes/desktopTauriUpdates"), false);
+  assert.ok(server.includes('app.use("/api/desktop/tauri-dev", require("./routes/desktopTauriUpdates").dev)'));
+  const devConf = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "..", "desktop", "app", "src-tauri", "tauri.dev.conf.json"), "utf8"));
+  const devEps = devConf.plugins.updater.endpoints;
+  assert.strictEqual(devEps[0], "https://api.descall.com/api/desktop/tauri-dev/{{target}}/{{arch}}/{{current_version}}");
+  assert.ok(devEps[1].endsWith("/desktop-dev-latest/latest.json"));
+
   console.log("desktopTauriUpdates.integration: ok");
 })().catch((e) => { console.error(e); process.exit(1); });

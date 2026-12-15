@@ -27,9 +27,10 @@ export const PAGE_UPDATED = {
   // 2026-11-13: title, description and first paragraph name Descall as a voice chat app.
   "/": "2026-11-27",
   "/features": "2026-11-07",
+  // 2026-12-15: title and description (Search Console click-through round).
   // 2026-12-13: "Download for Mac" (Apple Silicon and Intel). 2026-11-27: the download
   // started / direct link / all releases lines.
-  "/download": "2026-12-13",
+  "/download": "2026-12-15",
   "/faq": "2026-11-08",
   "/security": "2026-10-14",
   "/status": SITE_OPERATOR.statusReviewedIso,
@@ -64,22 +65,29 @@ export const PAGE_UPDATED = {
   // /tr/blog lists the new landings.
   // 2026-11-27: /tr hero voice line (1080p); /tr/download as /download (27 Nov, 13 Dec).
   "/tr": "2026-11-27",
-  "/tr/download": "2026-12-13",
+  // 2026-12-15: /tr/download title and description.
+  "/tr/download": "2026-12-15",
   "/tr/compare/discord": "2026-11-06",
   "/tr/blog": "2026-11-13",
   // Turkish landings whose title or copy changed after TR_LANDING_UPDATED.
+  // 2026-12-15: titles <= 55 characters for phones and descriptions matched to the Search
+  // Console queries (yerli / Türk yapımı Discord, sesli sohbet uygulaması, Discord açıldı
+  // mı); /tr/turk-sohbet-uygulamasi H1 and both alternatives' first sentence. The
+  // /tr/discord-acildi-mi sources were not re-reviewed, so its page date
+  // (DISCORD_TR_STATUS_CHECKED) stays; only the sitemap date follows the new snippet.
   // 2026-11-13: titles / H1 of /tr/sesli-sohbet-uygulamasi and /tr/turk-sohbet-uygulamasi match
   // their main query; the iPhone app named where only Android was; VPN, safety and system
   // requirements sections; links to the 13 Nov pages.
   // 2026-11-08: own-brand URL /tr/turk-sohbet-uygulamasi (was /tr/turk-discord), links to the
   // Nov 8 guides; /faq gained the Quick answers group, /blog and /tr/blog the four guides.
   // 2026-11-07: guide links added to their related lists (second content round).
-  "/tr/discord-alternatifi": "2026-11-13",
-  "/tr/turk-sohbet-uygulamasi": "2026-11-13",
+  "/tr/discord-alternatifi": "2026-12-15",
+  "/tr/turk-sohbet-uygulamasi": "2026-12-15",
   "/tr/discord-yerine-ne-kullanilir": "2026-11-13",
   "/tr/oyuncu-sohbet-uygulamasi": "2026-11-13",
   "/tr/discord-alternatifleri": "2026-11-13",
-  "/tr/sesli-sohbet-uygulamasi": "2026-11-13",
+  "/tr/sesli-sohbet-uygulamasi": "2026-12-15",
+  "/tr/discord-acildi-mi": "2026-12-15",
   // 2026-11-13: Turkish keyword-gap pages (seo/trLandingsNov13.js, docs/seo/keyword-map-tr.md).
   ...Object.fromEntries(Object.keys(TR_LANDINGS_NOV13).map((p) => [p, TR_NOV13_UPDATED])),
   // 2026-11-27: screen share numbers (1080p / 30 fps) in these keyword-gap pages.
