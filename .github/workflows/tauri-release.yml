@@ -10,6 +10,16 @@
 # updater fallback in tauri.conf.json) and manifest.json + .minisig (DescallSetup.exe's default
 # manifest URL in this build). `promote: false` publishes without moving the channel.
 #
+# Channels (docs/desktop/dev-channel.md): `channel: dev` (the default) builds Descall Dev, the
+# canary app every desktop release reaches first (identifier com.descall.app.dev, DescallDev.exe,
+# DESCALL_CHANNEL=dev + tauri.dev.conf.json), published as `desktop-dev-vX.Y.Z` with the stable
+# channel `desktop-dev-latest` (latest.json, Descall-Dev-Setup.exe, Descall-Dev-macOS.dmg). A
+# Dev run never touches desktop-latest, desktop-vX.Y.Z, vX.Y.Z or releases/latest, and builds no
+# migrator / DescallSetup (no Electron migration, no production setup manifest).
+# `channel: production` is the release described above, unchanged; run it on the commit Dev
+# shipped (dispatch with --ref desktop-dev-vX.Y.Z, see desktop/tools/publish/promote.sh), when
+# the owner says "yayınla". release.yml (the Electron bridge) runs together with it.
+#
 # Signing keys come only from GitHub secrets; public keys are desktop/keys/*.pub. A part whose
 # secret or public key is missing is skipped with the reason in the job summary; a secret that
 # does not match its public key fails the run before the long build. docs/desktop/anahtarlar.md
@@ -29,6 +39,11 @@ on:
       version:
         description: "Version, e.g. 4.0.1 (must equal tauri.conf.json, the app and descall-setup Cargo.toml)"
         required: true
+      channel:
+        description: "dev = Descall Dev (desktop-dev-v*, every release goes here first); production = Descall (desktop-v*, only when the owner says yayınla, run on the desktop-dev-v tag)"
+        type: choice
+        options: [dev, production]
+        default: dev
       notes:
         description: "Short release notes (updater dialog, setup manifest, release body). Empty = docs/release-notes/desktop-vX.Y.Z.md or a default line"
         required: false
@@ -42,7 +57,7 @@ on:
         required: false
         default: ""
       promote:
-        description: "Move the desktop-latest channel (latest.json, setup manifest) to this version"
+        description: "Move the channel release (desktop-latest, or desktop-dev-latest for Dev) to this version"
         type: boolean
         default: true
 
@@ -61,6 +76,9 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
       tag: ${{ steps.version.outputs.tag }}
+      channel: ${{ steps.version.outputs.channel }}
+      channel_release: ${{ steps.version.outputs.channel_release }}
+      asset: ${{ steps.version.outputs.asset }}
       setup: ${{ steps.parts.outputs.setup }}
       updater: ${{ steps.parts.outputs.updater }}
       authenticode: ${{ steps.parts.outputs.authenticode }}
@@ -75,10 +93,11 @@ jobs:
         id: version
         env:
           INPUT_VERSION: ${{ inputs.version }}
+          INPUT_CHANNEL: ${{ inputs.channel }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          v="${INPUT_VERSION#desktop-v}"; v="${v#v}"
+          v="${INPUT_VERSION#desktop-dev-v}"; v="${v#desktop-v}"; v="${v#v}"
           if ! [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
             echo "::error::'$INPUT_VERSION' is not a version like 4.0.1"; exit 1
           fi
@@ -90,12 +109,31 @@ jobs:
             if [ "${pair#*=}" != "$v" ]; then echo "::error file=${pair%%=*}::version is ${pair#*=}, the release asks for $v. Bump it first."; bad=1; fi
           done
           [ "$bad" = 0 ] || exit 1
-          tag="desktop-v$v"
+          # Channel names: desktop/crates/descall-shell/src/channel.rs (version_tag_prefix,
+          # channel_release) and desktop_release.py CHANNEL_APP_FILES.
+          case "${INPUT_CHANNEL:-dev}" in
+            dev) channel=dev; tag="desktop-dev-v$v"; channel_release=desktop-dev-latest; asset=Descall-Dev-Desktop ;;
+            production) channel=production; tag="desktop-v$v"; channel_release=desktop-latest; asset=Descall-Desktop ;;
+            *) echo "::error::channel must be dev or production, not '$INPUT_CHANNEL'"; exit 1 ;;
+          esac
           if gh release view "$tag" >/dev/null 2>&1; then
             echo "::error::Release $tag already exists. Refusing to overwrite it; delete it first or bump the version."; exit 1
           fi
-          echo "version=$v" >> "$GITHUB_OUTPUT"
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if [ "$channel" = production ]; then
+            # Production ships exactly what Descall Dev shipped: the desktop-dev-v tag's commit.
+            dev_sha="$(gh api "repos/$GITHUB_REPOSITORY/commits/desktop-dev-v$v" --jq .sha 2>/dev/null || true)"
+            if [ -z "$dev_sha" ]; then
+              echo "::warning title=Not on Descall Dev first::desktop-dev-v$v does not exist: this production release was never shipped to Descall Dev (docs/desktop/dev-channel.md)."
+            elif [ "$dev_sha" != "$GITHUB_SHA" ]; then
+              echo "::error::desktop-dev-v$v is $dev_sha but this run builds $GITHUB_SHA. Promote the commit Dev shipped: gh workflow run tauri-release.yml --ref desktop-dev-v$v -f channel=production -f version=$v (desktop/tools/publish/promote.sh)."; exit 1
+            else
+              echo "Promoting the Descall Dev build desktop-dev-v$v ($dev_sha) to production."
+            fi
+          fi
+          {
+            echo "version=$v"; echo "tag=$tag"; echo "channel=$channel"
+            echo "channel_release=$channel_release"; echo "asset=$asset"
+          } >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
@@ -126,14 +164,18 @@ jobs:
           summary "|---|---|"
 
           setup_pub="$(python "$tool" key-status setup desktop/keys/setup-manifest.pub 2>/tmp/setup.err)"; setup_pub_ok=$?
-          if [ -z "${SETUP_KEY// }" ]; then
+          if [ "${{ steps.version.outputs.channel }}" = dev ]; then
+            # Descall Dev has no DescallSetup / manifest (the production setup must never install it).
+            setup=false; why="Descall Dev has no DescallSetup (channel dev)"
+          elif [ -z "${SETUP_KEY// }" ]; then
             setup=false; why="secret DESCALL_SETUP_SIGNING_KEY is not set"
           elif [ "$setup_pub_ok" != 0 ]; then
             setup=false; why="$(cat /tmp/setup.err) (the secret is set, but the public key is not committed)"
           else
             setup=true; why="manifest signed with DESCALL_SETUP_SIGNING_KEY"
           fi
-          if [ "$setup" = true ]; then summary "| Setup (DescallSetup.exe, manifest, payload) | signed: $why |"; else
+          if [ "$setup" = true ]; then summary "| Setup (DescallSetup.exe, manifest, payload) | signed: $why |"; elif [ "${{ steps.version.outputs.channel }}" = dev ]; then
+            summary "| Setup (DescallSetup.exe, manifest, payload) | not built: $why |"; setup_pub=""; else
             echo "::warning title=Setup skipped::$why. DescallSetup.exe, its manifest and payload are not published (see docs/desktop/anahtarlar.md)."
             summary "| Setup (DescallSetup.exe, manifest, payload) | **skipped**: $why |"; setup_pub=""; fi
 
@@ -195,6 +237,12 @@ jobs:
       DO_SIGN: ${{ needs.preflight.outputs.authenticode }}
       SETUP_PUB: ${{ needs.preflight.outputs.setup_pub }}
       UPDATER_PUB: ${{ needs.preflight.outputs.updater_pub }}
+      CHANNEL: ${{ needs.preflight.outputs.channel }}
+      ASSET: ${{ needs.preflight.outputs.asset }}
+      # Compile-time channel switch (descall_shell::channel); empty = production.
+      DESCALL_CHANNEL: ${{ needs.preflight.outputs.channel == 'dev' && 'dev' || '' }}
+      # The capture helper's bundled name (channel.rs capture_host_exe, without .exe).
+      CAPTURE_HOST: ${{ needs.preflight.outputs.channel == 'dev' && 'descall-dev-capture-host' || 'descall-capture-host' }}
       REL: desktop/target/x86_64-pc-windows-msvc/release
       OUT: dist-desktop
     steps:
@@ -285,11 +333,13 @@ jobs:
           cargo build --release --target x86_64-pc-windows-msvc -p descall-capture --bin descall-capture-host
           if ($LASTEXITCODE -ne 0) { throw "capture helper build failed" }
           New-Item -ItemType Directory -Force app/src-tauri/binaries | Out-Null
-          Copy-Item target/x86_64-pc-windows-msvc/release/descall-capture-host.exe app/src-tauri/binaries/descall-capture-host-x86_64-pc-windows-msvc.exe
+          # Descall Dev ships it as descall-dev-capture-host.exe (its own name next to DescallDev.exe).
+          $bin = "app/src-tauri/binaries/$env:CAPTURE_HOST-x86_64-pc-windows-msvc.exe"
+          Copy-Item target/x86_64-pc-windows-msvc/release/descall-capture-host.exe $bin
           # Signed before Tauri copies it into the bundle (the setup ships this exact file).
-          if ($env:DESCALL_SIGN_PFX) { pwsh -NoProfile -File tools/publish/sign.ps1 app/src-tauri/binaries/descall-capture-host-x86_64-pc-windows-msvc.exe; if ($LASTEXITCODE -ne 0) { throw "signing the capture helper failed" } }
+          if ($env:DESCALL_SIGN_PFX) { pwsh -NoProfile -File tools/publish/sign.ps1 $bin; if ($LASTEXITCODE -ne 0) { throw "signing the capture helper failed" } }
 
-      - name: Tauri build (Descall.exe + NSIS setup, updater signature when enabled)
+      - name: Tauri build (Descall.exe or DescallDev.exe + NSIS setup, updater signature when enabled)
         working-directory: desktop/app/src-tauri
         shell: pwsh
         env:
@@ -297,7 +347,7 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
           DESCALL_SIGN_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
         run: |
-          $conf = @{ bundle = @{ createUpdaterArtifacts = ($env:DO_UPDATER -eq 'true'); externalBin = @('binaries/descall-capture-host') } }
+          $conf = @{ bundle = @{ createUpdaterArtifacts = ($env:DO_UPDATER -eq 'true'); externalBin = @("binaries/$env:CAPTURE_HOST") } }
           if ($env:DO_UPDATER -eq 'true') {
             $conf.plugins = @{ updater = @{ pubkey = $env:UPDATER_PUB } }
           } else {
@@ -311,12 +361,21 @@ jobs:
           $path = Join-Path $env:RUNNER_TEMP 'tauri-release.conf.json'
           $conf | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $path -Encoding utf8
           Get-Content $path
-          npx --yes @tauri-apps/cli@${{ env.TAURI_CLI }} build --target x86_64-pc-windows-msvc --bundles nsis --config $path
+          # Descall Dev: identity overlay first (identifier, names, icons, updater endpoints,
+          # descall-dev:// scheme), this run's settings on top. build.rs refuses a Dev build
+          # without it, and a production build that carries it.
+          $configs = @()
+          if ($env:CHANNEL -eq 'dev') { $configs += @('--config', 'tauri.dev.conf.json') }
+          $configs += @('--config', $path)
+          npx --yes @tauri-apps/cli@${{ env.TAURI_CLI }} build --target x86_64-pc-windows-msvc --bundles nsis @configs
           if ($LASTEXITCODE -ne 0) { throw "tauri build failed with $LASTEXITCODE" }
-          python ../../tools/publish/desktop_release.py check-app-dir "../../../$env:REL"
-          if ($LASTEXITCODE -ne 0) { throw "the built app folder lacks the capture helper" }
+          python ../../tools/publish/desktop_release.py check-app-dir "../../../$env:REL" --channel $env:CHANNEL
+          if ($LASTEXITCODE -ne 0) { throw "the built app folder lacks the app or its capture helper" }
 
       - name: Migrator and setup bootstrapper
+        # Production only: Descall Dev never takes over the Electron install, and DescallSetup
+        # reads the production manifest.
+        if: env.CHANNEL == 'production'
         working-directory: desktop
         shell: pwsh
         env:
@@ -357,9 +416,10 @@ jobs:
           # App installer (NSIS) and its updater signature. Names never collide with Electron's.
           $nsis = Get-ChildItem -Recurse -Filter "*_x64-setup.exe" "$env:REL/bundle/nsis" | Select-Object -First 1
           if (-not $nsis) { throw "no NSIS setup was produced" }
-          $setupName = "Descall-Desktop-$env:VERSION-x64-setup.exe"
+          # Descall-Desktop-X-x64-setup.exe, or Descall-Dev-Desktop-X-x64-setup.exe for Dev.
+          $setupName = "$env:ASSET-$env:VERSION-x64-setup.exe"
           Copy-Item $nsis.FullName (Join-Path $out $setupName)
-          Copy-Item "$env:REL/DescallMigrator.exe" (Join-Path $out "DescallMigrator-$env:VERSION.exe")
+          if ($env:CHANNEL -eq 'production') { Copy-Item "$env:REL/DescallMigrator.exe" (Join-Path $out "DescallMigrator-$env:VERSION.exe") }
           if ($env:DO_UPDATER -eq 'true') {
             $sig = "$($nsis.FullName).sig"
             if (-not (Test-Path $sig)) { throw "createUpdaterArtifacts was on but no .sig was written" }
@@ -402,7 +462,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: descall-desktop-release-${{ needs.preflight.outputs.version }}
+          name: descall-desktop-release-${{ needs.preflight.outputs.channel }}-${{ needs.preflight.outputs.version }}
           path: dist-desktop/
           if-no-files-found: error
           retention-days: 30
@@ -424,7 +484,14 @@ jobs:
       DO_NOTARIZE: ${{ needs.preflight.outputs.mac_notarize }}
       DO_UPDATER: ${{ needs.preflight.outputs.updater }}
       UPDATER_PUB: ${{ needs.preflight.outputs.updater_pub }}
-      APP: desktop/target/universal-apple-darwin/release/bundle/macos/Descall.app
+      CHANNEL: ${{ needs.preflight.outputs.channel }}
+      ASSET: ${{ needs.preflight.outputs.asset }}
+      DESCALL_CHANNEL: ${{ needs.preflight.outputs.channel == 'dev' && 'dev' || '' }}
+      # productName.app / mainBinaryName / identifier (tauri.conf.json or tauri.dev.conf.json)
+      APP: desktop/target/universal-apple-darwin/release/bundle/macos/${{ needs.preflight.outputs.channel == 'dev' && 'Descall Dev' || 'Descall' }}.app
+      MAC_BIN: ${{ needs.preflight.outputs.channel == 'dev' && 'DescallDev' || 'Descall' }}
+      APP_ID: ${{ needs.preflight.outputs.channel == 'dev' && 'com.descall.app.dev' || 'com.descall.app' }}
+      STABLE_DMG: ${{ needs.preflight.outputs.channel == 'dev' && 'Descall-Dev-macOS.dmg' || 'Descall-macOS.dmg' }}
       BUNDLE: desktop/target/universal-apple-darwin/release/bundle
       OUT: dist-mac
     steps:
@@ -494,7 +561,14 @@ jobs:
           npm ci
           npm run build:prod
 
-      - name: Tauri build (universal Descall.app + .dmg)
+      # The bundler always merges Info.plist from this folder: Descall Dev takes its own copy
+      # (com.descall.app.dev, descall-dev:// scheme), so it never claims descall://.
+      - name: Descall Dev Info.plist
+        if: env.CHANNEL == 'dev'
+        working-directory: desktop/app/src-tauri
+        run: cp Info.dev.plist Info.plist
+
+      - name: Tauri build (universal app + .dmg)
         working-directory: desktop/app/src-tauri
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
@@ -517,13 +591,18 @@ jobs:
           # macOS must unwind (see tauri-build.yml): wry catches WebKit's Objective-C exception for a
           # stopped request only when panics unwind; under abort the app dies right after boot.
           export CARGO_PROFILE_RELEASE_PANIC=unwind
-          npx --yes @tauri-apps/cli@${{ env.TAURI_CLI }} build --target universal-apple-darwin --bundles app,dmg --ci --config "$RUNNER_TEMP/tauri-mac.conf.json"
+          configs=()
+          if [ "$CHANNEL" = dev ]; then configs+=(--config tauri.dev.conf.json); fi
+          configs+=(--config "$RUNNER_TEMP/tauri-mac.conf.json")
+          npx --yes @tauri-apps/cli@${{ env.TAURI_CLI }} build --target universal-apple-darwin --bundles app,dmg --ci "${configs[@]}"
 
       - name: Check the bundle (universal, signature, notarization ticket)
         run: |
           set -euo pipefail
-          archs="$(lipo -archs "$APP/Contents/MacOS/Descall")"; echo "architectures: $archs"
-          for a in arm64 x86_64; do case " $archs " in *" $a "*) ;; *) echo "::error::Descall lacks $a"; exit 1;; esac; done
+          archs="$(lipo -archs "$APP/Contents/MacOS/$MAC_BIN")"; echo "architectures: $archs"
+          for a in arm64 x86_64; do case " $archs " in *" $a "*) ;; *) echo "::error::$MAC_BIN lacks $a"; exit 1;; esac; done
+          bid="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Contents/Info.plist")"
+          [ "$bid" = "$APP_ID" ] || { echo "::error::CFBundleIdentifier is $bid, expected $APP_ID"; exit 1; }
           codesign --verify --deep --strict --verbose=2 "$APP"
           min="$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$APP/Contents/Info.plist")"
           [ "$min" = "14.0" ] || { echo "::error::LSMinimumSystemVersion is $min"; exit 1; }
@@ -553,7 +632,7 @@ jobs:
           set -uo pipefail
           mkdir -p smoke
           export DESCALL_SMOKE_RESULT="$PWD/smoke/result.json" DESCALL_SMOKE_HOLD_MS=8000 RUST_BACKTRACE=full
-          "$APP/Contents/MacOS/Descall" --descall-smoke-boot > smoke/stdout.log 2>&1 &
+          "$APP/Contents/MacOS/$MAC_BIN" --descall-smoke-boot > smoke/stdout.log 2>&1 &
           pid=$!
           for _ in $(seq 1 220); do
             [ -s "$DESCALL_SMOKE_RESULT" ] && break
@@ -563,8 +642,8 @@ jobs:
           sleep 1.5
           screencapture -x smoke/descall-macos.png || echo "::warning::screencapture failed"
           for _ in $(seq 1 40); do kill -0 "$pid" 2>/dev/null || break; sleep 0.5; done
-          if kill -0 "$pid" 2>/dev/null; then echo "::error::Descall did not exit after the smoke"; kill -9 "$pid"; code=99; else code=0; wait "$pid" || code=$?; fi
-          cp "$HOME/Library/Logs/com.descall.app/main.log" smoke/main.log 2>/dev/null || true
+          if kill -0 "$pid" 2>/dev/null; then echo "::error::$MAC_BIN did not exit after the smoke"; kill -9 "$pid"; code=99; else code=0; wait "$pid" || code=$?; fi
+          cp "$HOME/Library/Logs/$APP_ID/main.log" smoke/main.log 2>/dev/null || true
           # A crash leaves a native report with the faulting thread: keep it for the artifact.
           cp "$HOME"/Library/Logs/DiagnosticReports/Descall*.ips smoke/ 2>/dev/null || true
           cat "$DESCALL_SMOKE_RESULT" 2>/dev/null || echo "(no verdict file)"
@@ -578,18 +657,19 @@ jobs:
           mkdir -p "$OUT/channel"
           dmg="$(ls "$BUNDLE"/dmg/*.dmg | head -1)"
           if [ "$DO_NOTARIZE" = true ]; then
-            name="Descall-Desktop-$VERSION-macos-universal.dmg"
+            name="$ASSET-$VERSION-macos-universal.dmg"
             cp "$dmg" "$OUT/$name"
-            # Stable name on the desktop-latest channel: the download page's Mac button.
-            cp "$dmg" "$OUT/channel/Descall-macOS.dmg"
+            # Stable name on the channel release: the download page's Mac button (production),
+            # devMacDownloadUrl (Descall Dev).
+            cp "$dmg" "$OUT/channel/$STABLE_DMG"
             if [ "$DO_UPDATER" = true ]; then
               tgz="$(ls "$BUNDLE"/macos/*.app.tar.gz | head -1)"
-              up="Descall-Desktop-$VERSION-macos-universal.app.tar.gz"
+              up="$ASSET-$VERSION-macos-universal.app.tar.gz"
               cp "$tgz" "$OUT/$up"; cp "$tgz.sig" "$OUT/$up.sig"
               python desktop/tools/publish/desktop_release.py verify-updater "$OUT/$up" "$OUT/$up.sig" desktop/keys/tauri-updater.pub
             fi
           else
-            cp "$dmg" "$OUT/Descall-Desktop-$VERSION-macos-universal-UNSIGNED.dmg"
+            cp "$dmg" "$OUT/$ASSET-$VERSION-macos-universal-UNSIGNED.dmg"
           fi
           cp smoke/descall-macos.png "$OUT/channel/" 2>/dev/null || true
           ls -la "$OUT" "$OUT/channel"
@@ -602,20 +682,20 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: descall-desktop-macos-${{ needs.preflight.outputs.version }}
+          name: descall-desktop-macos-${{ needs.preflight.outputs.channel }}-${{ needs.preflight.outputs.version }}
           path: dist-mac/
           if-no-files-found: error
           retention-days: 30
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: descall-desktop-macos-smoke-${{ needs.preflight.outputs.version }}
+          name: descall-desktop-macos-smoke-${{ needs.preflight.outputs.channel }}-${{ needs.preflight.outputs.version }}
           path: smoke/
           if-no-files-found: warn
           retention-days: 14
 
   publish:
-    name: Publish desktop-v${{ needs.preflight.outputs.version }} (prerelease)
+    name: Publish ${{ needs.preflight.outputs.tag }} (prerelease)
     needs: [preflight, windows, macos]
     # The Windows release does not wait on the Mac build: a failed Mac job is reported.
     if: ${{ !cancelled() && needs.windows.result == 'success' }}
@@ -627,17 +707,20 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       TAG: ${{ needs.preflight.outputs.tag }}
       VERSION: ${{ needs.preflight.outputs.version }}
+      CHANNEL: ${{ needs.preflight.outputs.channel }}
+      CHANNEL_RELEASE: ${{ needs.preflight.outputs.channel_release }}
+      ASSET: ${{ needs.preflight.outputs.asset }}
     steps:
       # gh needs the repository context (and the notes file, if any).
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: descall-desktop-release-${{ needs.preflight.outputs.version }}
+          name: descall-desktop-release-${{ needs.preflight.outputs.channel }}-${{ needs.preflight.outputs.version }}
           path: dist-desktop
       - uses: actions/download-artifact@v4
         if: needs.macos.result == 'success'
         with:
-          name: descall-desktop-macos-${{ needs.preflight.outputs.version }}
+          name: descall-desktop-macos-${{ needs.preflight.outputs.channel }}-${{ needs.preflight.outputs.version }}
           path: dist-mac
       - name: Add the Mac build (and its updater entries when it is notarized)
         env:
@@ -649,7 +732,7 @@ jobs:
             echo "- macOS: **missing** (job $MAC_RESULT)" >> "$GITHUB_STEP_SUMMARY"; exit 0
           fi
           find dist-mac -maxdepth 1 -type f -exec cp {} dist-desktop/ \;
-          up="Descall-Desktop-$VERSION-macos-universal.app.tar.gz"
+          up="$ASSET-$VERSION-macos-universal.app.tar.gz"
           if [ -f "dist-mac/$up" ] && [ -f dist-desktop/latest.json ]; then
             python3 desktop/tools/publish/desktop_release.py latest-json-add dist-desktop/latest.json \
               --platform darwin-aarch64 --platform darwin-x86_64 \
@@ -672,6 +755,10 @@ jobs:
           else echo "Descall desktop (Rust / Tauri) $VERSION." > "$notes"; fi
           {
             echo
+            if [ "$CHANNEL" = dev ]; then
+              echo "**Descall Dev** (canary app, com.descall.app.dev): installs next to Descall, updates only from desktop-dev-latest. Production gets this same build when the owner says yayınla (docs/desktop/dev-channel.md)."
+              echo
+            fi
             echo "Desktop (Tauri) build, separate from the Electron release v$VERSION. Prerelease: never offered as \"latest\"."
             echo
             echo "- Setup manifest signed: $SETUP"
@@ -681,11 +768,39 @@ jobs:
             echo
             echo "SHA-256: see SHA256SUMS.txt."
           } >> "$notes"
+          if [ "$CHANNEL" = dev ]; then title="Descall Dev $VERSION"; else title="Descall desktop (Tauri) $VERSION"; fi
           gh release create "$TAG" dist-desktop/* --prerelease --latest=false --target "$GITHUB_SHA" \
-            --title "Descall desktop (Tauri) $VERSION" --notes-file "$notes"
+            --title "$title" --notes-file "$notes"
+
+      - name: Move the desktop-dev-latest channel (Descall Dev)
+        if: inputs.promote && needs.preflight.outputs.channel == 'dev'
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          # Only Dev names, only on desktop-dev-latest: never desktop-latest, v$VERSION or latest.
+          have=()
+          for f in dist-desktop/latest.json dist-mac/channel/Descall-Dev-macOS.dmg; do [ -f "$f" ] && have+=("$f"); done
+          nsis=(dist-desktop/Descall-Dev-Desktop-*-x64-setup.exe)
+          if [ ${#nsis[@]} -eq 1 ]; then
+            cp "${nsis[0]}" "$RUNNER_TEMP/Descall-Dev-Setup.exe"
+            have+=("$RUNNER_TEMP/Descall-Dev-Setup.exe")
+          else
+            echo "::warning::No single Descall Dev NSIS setup in dist-desktop: Descall-Dev-Setup.exe unchanged."
+          fi
+          if [ ${#have[@]} -eq 0 ]; then echo "::warning::Nothing to promote: desktop-dev-latest unchanged."; exit 0; fi
+          if [ ! -f dist-desktop/latest.json ]; then
+            echo "::warning::No latest.json (no updater key): installed Descall Dev apps will not see $VERSION, only new installs get it."
+          fi
+          if ! gh release view desktop-dev-latest >/dev/null 2>&1; then
+            gh release create desktop-dev-latest --prerelease --latest=false --target "$GITHUB_SHA" \
+              --title "Descall Dev channel" \
+              --notes "Stable URLs for Descall Dev (the canary desktop app): latest.json (updater fallback), Descall-Dev-Setup.exe and Descall-Dev-macOS.dmg. Moved by tauri-release.yml channel=dev; the files point at a desktop-dev-vX.Y.Z prerelease. Not the public download."
+          fi
+          gh release upload desktop-dev-latest "${have[@]}" --clobber
+          echo "desktop-dev-latest now points at $TAG: ${have[*]}" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Move the desktop-latest channel
-        if: inputs.promote
+        if: inputs.promote && needs.preflight.outputs.channel == 'production'
         run: |
           set -euo pipefail
           shopt -s nullglob

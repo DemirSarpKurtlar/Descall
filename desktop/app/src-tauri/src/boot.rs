@@ -65,6 +65,10 @@ fn session_key(h: &Handoff) -> Option<String> {
 /// and shredded by descall_migrate::import::take; its secrets go straight into the DPAPI
 /// secret store and never touch the disk in clear.
 fn import_from_electron_once(app: &AppHandle) -> Option<Imported> {
+    // Descall Dev never reads the Electron app's files: its users sign in on their own.
+    if !descall_shell::channel::CURRENT.electron_migration {
+        return None;
+    }
     let marker = migration_dir(app)?.join("imported");
     let migration_id = crate::migration::migration_id();
     let previous = std::fs::read(&marker).ok();
@@ -193,6 +197,8 @@ fn apply_handoff(app: &AppHandle, h: &Handoff) {
 struct Boot<'a> {
     version: String,
     platform: &'static str,
+    /// electronAPI.channel: "production" or "dev" (the page's DEV chip, descall_shell::channel).
+    channel: &'static str,
     token: Option<String>,
     reduced_transparency: bool,
     locale: String,
@@ -245,6 +251,7 @@ fn boot_script_token<R: Runtime>(app: &AppHandle<R>, imported: Option<&Imported>
         version: app.package_info().version.to_string(),
         // electronAPI.platform (Electron's process.platform): "darwin" on the Mac app.
         platform: descall_shell::macos::current_platform(),
+        channel: descall_shell::channel::CURRENT.channel,
         token,
         reduced_transparency: crate::platform::reduced_transparency(),
         locale: crate::state::locale(app),
@@ -880,14 +887,16 @@ pub fn background_notice_due(dir: &std::path::Path) -> bool {
 fn background_notice_once<R: Runtime>(app: &AppHandle<R>) {
     let Some(dir) = crate::state::data_dir(app) else { return };
     // A user moved over from Electron already saw it there (same marker in %APPDATA%\Descall).
-    let seen_in_electron = app.path().data_dir().ok().is_some_and(|d| d.join(descall_migrate::paths::ELECTRON_USER_DATA).join(BACKGROUND_NOTICE).exists());
+    // (Descall Dev is its own app: it tells its own users once.)
+    let seen_in_electron = descall_shell::channel::CURRENT.electron_migration
+        && app.path().data_dir().ok().is_some_and(|d| d.join(descall_migrate::paths::ELECTRON_USER_DATA).join(BACKGROUND_NOTICE).exists());
     if !background_notice_due(&dir) || seen_in_electron {
         return;
     }
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         let body = crate::state::et(&app, "notice.background", &[]);
-        let _ = crate::commands::notify::show_capsule(&app, "Descall", &json!({ "body": body, "tag": "descall-background", "data": { "type": "announcement" } }));
+        let _ = crate::commands::notify::show_capsule(&app, descall_shell::channel::CURRENT.product_name, &json!({ "body": body, "tag": "descall-background", "data": { "type": "announcement" } }));
     });
 }
 

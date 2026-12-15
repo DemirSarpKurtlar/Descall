@@ -11,6 +11,8 @@ name = "descall-capture-host"
 path = "src/bin/descall-capture-host.rs"
 
 [dependencies]
+# channel::CURRENT.capture_host_exe: Descall Dev ships its helper under its own name.
+descall-shell = { path = "../descall-shell" }
 thiserror.workspace = true
 log.workspace = true
 serde.workspace = true

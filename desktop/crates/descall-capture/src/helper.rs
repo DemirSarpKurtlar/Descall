@@ -37,7 +37,9 @@ use crate::ring::{FrameTimes, Layout, RingReader, RingWriter, VideoMeta};
 use crate::stats::StatsSnapshot;
 use crate::wgc::Target;
 
-pub const HELPER_EXE: &str = "descall-capture-host.exe";
+/// `descall-capture-host.exe` (`descall-dev-capture-host.exe` in Descall Dev, so one app's
+/// installer, which stops the helper by image name, never stops the other app's).
+pub const HELPER_EXE: &str = descall_shell::channel::CURRENT.capture_host_exe;
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const READY_TIMEOUT: Duration = Duration::from_secs(10);
 

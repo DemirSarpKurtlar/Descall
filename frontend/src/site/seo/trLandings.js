@@ -11,7 +11,7 @@
  * related: [{to,label}] }
  */
 
-import { TR_LANDING_META } from "./trMeta.js";
+import { TR_LANDING_META, DISCORD_TR_STATUS_MONTH } from "./trMeta.js";
 import { TR_LANDINGS_NOV13 } from "./trLandingsNov13.js";
 import { SYSTEM_REQUIREMENTS } from "./trSystemRequirements.js";
 
@@ -22,7 +22,8 @@ export const TR_LANDING_UPDATED = "2026-10-17";
  * Turkey ourselves and the owner has not confirmed the status, so the page only reports
  * what dated public sources said. Every month: read the latest reliable reports (BTK
  * notice, ministers' statements, national news), then
- *   - set CHECKED to the month of the latest public report the page cites,
+ *   - set DISCORD_TR_STATUS_MONTH (seo/trMeta.js, the description answers with it too) to
+ *     the month of the latest public report the page cites,
  *   - add or update the dated entry in the "Zaman çizelgesi" list (EXTRA sections below),
  *   - move DISCORD_TR_STATUS_CHECKED to the day you reviewed the sources (Article
  *     dateModified, the visible page date and the sitemap lastmod follow).
@@ -32,7 +33,7 @@ export const DISCORD_TR_STATUS_PUBLISHED = "2026-10-17";
 export const DISCORD_TR_STATUS_CHECKED = "2026-11-06";
 const REVIEWED = "6 Kasım 2026";
 /** Month of the latest public report cited on the page (not a live access test). */
-const CHECKED = "Ekim 2026";
+const CHECKED = DISCORD_TR_STATUS_MONTH;
 
 const RELATED_CORE = [
   { to: "/tr/discord-alternatifi", label: "Discord alternatifi" },
@@ -105,7 +106,7 @@ export const TR_LANDINGS = {
     // Breadcrumb / hub-list label.
     short: "Discord alternatifi",
     lead:
-      "Türk yapımı bir Discord alternatifi mi arıyorsun? Descall, arkadaş grupları, klanlar, sınıflar ve küçük topluluklar için Türkiye’de geliştirilen ücretsiz bir sohbet uygulamasıdır; Türkiye’den VPN gerekmeden açılır ve Windows, iPhone, Android ve tarayıcıda çalışır. Sunucularını roller ve kanallarla kurarsın, sesli ve görüntülü konuşursun, ekranını paylaşırsın ve hazır oyun şablonlarıyla sunucunu dakikalar içinde kurarsın. Temel iletişim için abonelik yoktur; arayüz tamamen Türkçedir.",
+      "Türk yapımı, yerli bir Discord alternatifi mi arıyorsun? Descall, arkadaş grupları, klanlar, sınıflar ve küçük topluluklar için Türkiye’de geliştirilen ücretsiz bir sohbet uygulamasıdır; Türkiye’den VPN gerekmeden açılır ve Windows, iPhone, Android ve tarayıcıda çalışır. Sunucularını roller ve kanallarla kurarsın, sesli ve görüntülü konuşursun, ekranını paylaşırsın ve hazır oyun şablonlarıyla sunucunu dakikalar içinde kurarsın. Temel iletişim için abonelik yoktur; arayüz tamamen Türkçedir.",
     sections: [
       {
         h: "Neden bu kadar çok kişi Discord alternatifi arıyor?",
@@ -204,7 +205,7 @@ export const TR_LANDINGS = {
     // Breadcrumb / hub-list label.
     short: "Türkiye’de geliştirilen sohbet uygulaması",
     lead:
-      "Türk sohbet uygulaması, yani Türkiye’de geliştirilen, Türkçe bir sesli sohbet uygulaması mı arıyorsun? Descall’ı Türkiye’de bağımsız bir geliştirici olan Demir Sarp Kurtlar geliştiriyor. Sunucular, roller, sesli ve görüntülü sohbet ve ekran paylaşımı Türkçe bir arayüzde ve ücretsiz olarak sunuluyor; Windows, iPhone ve iPad, Android ve tarayıcıda aynı hesapla çalışıyor.",
+      "Türk sohbet uygulaması, yani Türk yapımı, Türkçe ve Discord benzeri bir sesli sohbet uygulaması mı arıyorsun? Descall’ı Türkiye’de bağımsız bir geliştirici olan Demir Sarp Kurtlar geliştiriyor. Sunucular, roller, sesli ve görüntülü sohbet ve ekran paylaşımı Türkçe bir arayüzde ve ücretsiz olarak sunuluyor; Windows, iPhone ve iPad, Android ve tarayıcıda aynı hesapla çalışıyor.",
     sections: [
       {
         h: "Türkiye’de geliştirilen bir sohbet uygulamasından ne beklenir?",

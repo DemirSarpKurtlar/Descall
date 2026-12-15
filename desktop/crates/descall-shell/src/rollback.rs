@@ -32,7 +32,7 @@ pub const BLOCKED_FILE: &str = "update-blocked.json";
 /// Same file and line format as Electron (`userData/boot-ok`, the version).
 pub const BOOT_OK_FILE: &str = "boot-ok";
 /// The other file the payload carries (descall-setup layout.rs CAPTURE_HOST).
-pub const SIDE_FILES: &[&str] = &["descall-capture-host.exe"];
+pub const SIDE_FILES: &[&str] = &[crate::channel::CURRENT.capture_host_exe];
 /// Where the page that explains a manual reinstall lives (updateRecover.cjs opened the setup).
 pub const DOWNLOAD_URL: &str = "https://descall.com/download";
 

@@ -389,7 +389,7 @@ pub fn ask_hang(parent: isize, message: &str, detail: &str, buttons: &[(i32, Str
         let Ok(lib) = LoadLibraryW(windows::core::w!("comctl32.dll")) else { return descall_shell::watchdog::HANG_WAIT_ID };
         let Some(proc) = GetProcAddress(lib, PCSTR(c"TaskDialogIndirect".as_ptr().cast())) else { return descall_shell::watchdog::HANG_WAIT_ID };
         let task_dialog: TaskDialogIndirectFn = std::mem::transmute(proc);
-        let (title, main, content) = (wide("Descall"), wide(message), wide(detail));
+        let (title, main, content) = (wide(descall_shell::channel::CURRENT.product_name), wide(message), wide(detail));
         let labels: Vec<Vec<u16>> = buttons.iter().map(|(_, l)| wide(l)).collect();
         let items: Vec<TASKDIALOG_BUTTON> = buttons.iter().zip(&labels).map(|((id, _), l)| TASKDIALOG_BUTTON { nButtonID: *id, pszButtonText: PCWSTR(l.as_ptr()) }).collect();
         let mut config = TASKDIALOGCONFIG {

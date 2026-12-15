@@ -139,6 +139,13 @@ class Outputs(unittest.TestCase):
             self.assertEqual(dr.check_app_dir(app), [])
             self.assertEqual(dr.main(["check-app-dir", app]), 0)
             self.assertEqual(dr.check_app_dir(os.path.join(d, "nope")), list(dr.APP_FILES))
+            # Descall Dev: its own exe and helper (descall_shell::channel DEV); the production
+            # files do not make a Dev folder complete.
+            self.assertEqual(dr.check_app_dir(app, "dev"), ["DescallDev.exe", "descall-dev-capture-host.exe"])
+            self.assertEqual(dr.main(["check-app-dir", app, "--channel", "dev"]), 1)
+            open(os.path.join(app, "DescallDev.exe"), "wb").close()
+            open(os.path.join(app, "descall-dev-capture-host.exe"), "wb").close()
+            self.assertEqual(dr.main(["check-app-dir", app, "--channel", "dev"]), 0)
 
     def test_latest_json_is_the_plugins_static_format(self):
         v = dr.latest_json("4.0.1", "https://github.com/o/r/releases/download/desktop-v4.0.1/Descall_4.0.1_x64-setup.exe", data("installer.bin.sig"), "fixes", pub_date="2026-11-19T00:00:00Z")
