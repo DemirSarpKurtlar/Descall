@@ -261,6 +261,7 @@ const SpecialBadgeHost = memoStableProps(SpecialBadgeHostView, "SpecialBadgeHost
 const CallCoinSummaryHost = lazy(() => import("./components/descoin/CallCoinSummaryHost.jsx"));
 const StreakCelebrationHost = lazy(() => import("./components/streaks/StreakCelebrationHost.jsx"));
 const StoryShareHost = lazy(() => import("./components/story/StoryShareHost.jsx"));
+const StoryHost = lazy(() => import("./components/stories/StoryHost.jsx"));
 // Davet Merkezi (growth phase 4, 4A): dashboard host + the /r/<username> invite landing.
 const InviteCenterHost = lazy(() => import("./components/invites/InviteCenterHost.jsx"));
 const FriendInviteLanding = lazy(() => import("./components/invites/FriendInviteLanding.jsx"));
@@ -6278,6 +6279,7 @@ export default function App() {
           <Suspense fallback={null}>
             <StreakCelebrationHost friends={friends} onNavigate={navigate} />
             <StoryShareHost friends={friends} me={me} />
+            <StoryHost friends={friends} me={me} onNavigate={navigate} />
           </Suspense>
         ) : null}
 

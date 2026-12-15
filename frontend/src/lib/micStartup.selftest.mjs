@@ -51,6 +51,7 @@ const ALLOWED = {
   "lib/webrtcScreenShare.js": "screen share (desktop capture)",
   "premium/gaming/instantClip.js": "Descall+ instant clip (desktop capture)",
   "premium/ui/PremiumAudioKit.jsx": "Descall+ noise gate test button (useMicTestStream)",
+  "components/stories/useStoryCamera.js": "story composer: the Kamerayı aç / shutter / flip tap (the mic only when Video recording starts)",
 };
 
 const files = walk(src);
