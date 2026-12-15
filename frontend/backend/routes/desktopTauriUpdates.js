@@ -3,12 +3,14 @@
 /**
  * Tauri desktop updater feed, mounted at /api/desktop/tauri (public, no auth: the updater
  * sends no session). GET /:target/:arch/:currentVersion, see lib/desktopTauriUpdates.js.
+ * `.dev` is the Descall Dev twin, mounted at /api/desktop/tauri-dev (its own GitHub channel,
+ * desktop-dev-latest; docs/desktop/dev-channel.md).
  */
 
 const express = require("express");
 const { createFeed, answer } = require("../lib/desktopTauriUpdates");
 
-function createRouter({ feed = createFeed(), env = process.env } = {}) {
+function createRouter({ channel = "production", feed = createFeed({ channel }), env = process.env } = {}) {
   const router = express.Router();
   router.get("/:target/:arch/:currentVersion", async (req, res) => {
     const out = await answer(feed, req.params, env).catch(() => ({ status: 503 }));
@@ -24,4 +26,5 @@ function createRouter({ feed = createFeed(), env = process.env } = {}) {
 }
 
 module.exports = createRouter();
+module.exports.dev = createRouter({ channel: "dev" });
 module.exports.createRouter = createRouter;

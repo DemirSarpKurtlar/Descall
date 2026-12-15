@@ -13,6 +13,11 @@ const GITHUB_API = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`
 const LATEST_WINDOWS_SETUP_URL =
   `https://github.com/${GITHUB_REPO}/releases/latest/download/Descall-Setup.exe`;
 
+/** Descall Dev channel (tauri-release.yml channel=dev): its own prerelease, never `releases/latest`. */
+const DEV_CHANNEL_TAG = "desktop-dev-latest";
+const DEV_WINDOWS_SETUP_URL =
+  `https://github.com/${GITHUB_REPO}/releases/download/${DEV_CHANNEL_TAG}/Descall-Dev-Setup.exe`;
+
 const FALLBACK_RELEASE = {
   tagName: "",
   version: "",
@@ -26,6 +31,11 @@ const FALLBACK_RELEASE = {
   androidDownloadUrl: null,
   // No asset list without the API: the download page hides the Mac button (graceful).
   macDownloadUrl: null,
+  // Descall Dev (docs/desktop/dev-channel.md): never on the public download page, only for
+  // the owner's own links. The stable setup name on desktop-dev-latest always exists once a
+  // Dev release went out.
+  devWindowsDownloadUrl: DEV_WINDOWS_SETUP_URL,
+  devMacDownloadUrl: null,
   repo: GITHUB_REPO,
   fallback: true,
 };
@@ -33,6 +43,7 @@ const FALLBACK_RELEASE = {
 /** The Tauri desktop channel (tauri-release.yml): a notarized Mac build is uploaded there as
  * a stable `Descall-macOS.dmg` (docs/desktop/macos.md). */
 const DESKTOP_CHANNEL_API = `https://api.github.com/repos/${GITHUB_REPO}/releases/tags/desktop-latest`;
+const DEV_CHANNEL_API = `https://api.github.com/repos/${GITHUB_REPO}/releases/tags/${DEV_CHANNEL_TAG}`;
 
 let cache = { at: 0, payload: null };
 const CACHE_MS = 5 * 60 * 1000;
@@ -79,9 +90,15 @@ function pickAndroidApkUrl(release) {
   return (named || apks[0])?.browser_download_url || null;
 }
 
-/** "v4.4.15" -> [4, 4, 15]; anything else -> null. */
+/**
+ * "v4.4.15" or "android-v4.4.15" -> [4, 4, 15]; anything else -> null. android-v<version> is
+ * the Android build's own release (android-build.yml) when the v<version> release does not
+ * exist yet (desktop production waits for the owner's "yayınla", docs/desktop/dev-channel.md);
+ * it is never a prerelease and never "latest". Desktop tags (desktop-v, desktop-dev-v) and the
+ * channel releases never match.
+ */
 function semverOf(tag) {
-  const m = String(tag || "").match(/^v?(\d+)\.(\d+)\.(\d+)/i);
+  const m = String(tag || "").match(/^(?:android-)?v?(\d+)\.(\d+)\.(\d+)/i);
   return m ? m.slice(1).map(Number) : null;
 }
 
@@ -95,7 +112,8 @@ function compareSemver(a, b) {
  * prerelease, highest version that carries a signed APK. The Android build attaches the APK
  * after the Windows release is out (and only when the keystore secrets exist), so the latest
  * release often has none yet: the newest older one is still a working direct download
- * (androidDownloadUrl was null on every release until Dec 2026). Returns { url, tag } or null.
+ * (androidDownloadUrl was null on every release until Dec 2026). v<version> and
+ * android-v<version> releases count alike; the highest version wins. Returns { url, tag } or null.
  */
 function newestApk(releases) {
   let best = null;
@@ -138,10 +156,12 @@ function rememberApk(found) {
  * notarized build: tauri-release.yml names an ad-hoc signed CI build "...-UNSIGNED.dmg", and
  * Gatekeeper would refuse that one on a normal Mac, so it is never offered here.
  */
-function pickMacDmgUrl(release) {
+function pickMacDmgUrl(release, { dev = false } = {}) {
   if (!release?.assets?.length) return null;
   const dmgs = release.assets.filter((a) => {
     const n = (a.name || "").toLowerCase();
+    // Descall Dev images (descall-dev-*) are only ever the Dev app's, never the public one.
+    if (n.startsWith("descall-dev-") !== dev) return false;
     return n.endsWith(".dmg") && !n.includes("unsigned") && /^https:\/\//.test(a.browser_download_url || "");
   });
   const stable = dmgs.find((a) => (a.name || "").toLowerCase() === "descall-macos.dmg");
@@ -163,12 +183,33 @@ function pickTauriSetupUrl(release) {
   return versioned?.browser_download_url || null;
 }
 
-/** The desktop channel release (desktop-latest), or null. */
-async function fetchDesktopChannel(fetchImpl = fetch) {
+/**
+ * The Descall Dev Windows setup: the stable Descall-Dev-Setup.exe, else a versioned
+ * Descall-Dev-Desktop-X.Y.Z-x64-setup.exe. Never a production asset (the Dev release
+ * carries none, but a hand-uploaded one must not be picked up as the Dev app).
+ */
+function pickDevSetupUrl(release) {
+  if (!release?.assets?.length) return null;
+  const ok = (a) => /^https:\/\//.test(a.browser_download_url || "");
+  const stable = release.assets.find((a) => (a.name || "").toLowerCase() === "descall-dev-setup.exe" && ok(a));
+  if (stable) return stable.browser_download_url;
+  const versioned = release.assets.find((a) => /^descall-dev-desktop-\d+\.\d+\.\d+-x64-setup\.exe$/i.test(a.name || "") && ok(a));
+  return versioned?.browser_download_url || null;
+}
+
+/** The Descall Dev disk image: notarized only, like the production one; Dev names only. */
+function pickDevMacDmgUrl(release) {
+  if (!release?.assets?.length) return null;
+  const stable = release.assets.find((a) => (a.name || "").toLowerCase() === "descall-dev-macos.dmg" && /^https:\/\//.test(a.browser_download_url || ""));
+  return stable?.browser_download_url || pickMacDmgUrl(release, { dev: true });
+}
+
+/** The desktop channel release (desktop-latest, or desktop-dev-latest), or null. */
+async function fetchDesktopChannel(fetchImpl = fetch, api = DESKTOP_CHANNEL_API) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 5000);
   try {
-    const res = await fetchImpl(DESKTOP_CHANNEL_API, { headers: githubHeaders(), signal: controller.signal });
+    const res = await fetchImpl(api, { headers: githubHeaders(), signal: controller.signal });
     if (!res.ok) return null;
     return await res.json();
   } catch {
@@ -186,6 +227,15 @@ async function channelMacUrl(fetchImpl = fetch) {
 /** The Windows download since 4.5.0: the Rust app from the desktop channel. */
 async function channelWindowsUrl(fetchImpl = fetch) {
   return pickTauriSetupUrl(await fetchDesktopChannel(fetchImpl));
+}
+
+/** Descall Dev downloads from desktop-dev-latest (stable Windows URL when GitHub says nothing). */
+async function devDownloads(fetchImpl = fetch) {
+  const release = await fetchDesktopChannel(fetchImpl, DEV_CHANNEL_API);
+  return {
+    devWindowsDownloadUrl: pickDevSetupUrl(release) || DEV_WINDOWS_SETUP_URL,
+    devMacDownloadUrl: pickDevMacDmgUrl(release),
+  };
 }
 
 /**
@@ -252,6 +302,8 @@ function payloadFromRelease(release) {
     windowsDownloadUrl: pickWindowsExeUrl(release),
     androidDownloadUrl: pickAndroidApkUrl(release),
     macDownloadUrl: pickMacDmgUrl(release),
+    devWindowsDownloadUrl: DEV_WINDOWS_SETUP_URL,
+    devMacDownloadUrl: null,
     repo: GITHUB_REPO,
     fallback: false,
   };
@@ -283,7 +335,8 @@ router.get("/latest-release", async (_req, res) => {
       }
       // 4.5.0: Windows downloads are the Rust app (desktop channel); the v-release stable
       // Descall-Setup.exe (also the Rust setup once swapped) stays the fallback.
-      const channel = await fetchDesktopChannel();
+      const [channel, dev] = await Promise.all([fetchDesktopChannel(), devDownloads()]);
+      Object.assign(payload, dev);
       const tauriSetup = pickTauriSetupUrl(channel);
       if (tauriSetup) {
         payload.windowsDownloadUrl = tauriSetup;
@@ -345,5 +398,9 @@ module.exports._test = {
   pickWindowsExeUrl,
   pickTauriSetupUrl,
   channelWindowsUrl,
+  pickDevSetupUrl,
+  pickDevMacDmgUrl,
+  devDownloads,
+  DEV_WINDOWS_SETUP_URL,
   resetApkMemo: () => { lastKnownApk = null; },
 };

@@ -421,7 +421,7 @@ async fn check_and_stage<R: Runtime>(app: &AppHandle<R>) -> Result<Option<String
         let body = state::et(app, key, &[("version", &version)]);
         // 8 s, as main.cjs update-downloaded (a message capsule stays 5 s).
         let options = json!({ "body": body, "tag": "descall-update", "data": { "type": "announcement" } });
-        let _ = crate::commands::notify::show_capsule_timed(app, "Descall", &options, descall_shell::notif::UPDATE_READY_DURATION_MS);
+        let _ = crate::commands::notify::show_capsule_timed(app, descall_shell::channel::CURRENT.product_name, &options, descall_shell::notif::UPDATE_READY_DURATION_MS);
     }
     start_poll(app);
     evaluate(app, "staged");

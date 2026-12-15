@@ -122,4 +122,12 @@ if (existsSync(tauri)) {
   }
 }
 
+// 10. Descall Dev chip: only in the Dev app (desktopChannel), styled here, never a bar background.
+const titleBar = read(front, "src", "components", "TitleBar.jsx");
+assert.match(titleBar, /desktopChannel\(\) === "dev" \? \(/, "chip only in Descall Dev");
+assert.match(titleBar, /className="titlebar-channel" aria-hidden="true"/);
+const chip = barCss.slice(barCss.indexOf("html .titlebar .titlebar-channel {"));
+assert.ok(barCss.includes("html .titlebar .titlebar-channel {"), "chip style lives in window-bar.css");
+assert.match(chip.slice(0, chip.indexOf("}")), /pointer-events:\s*none/, "the chip never blocks the drag region");
+
 console.log("windowBar selftest ok");

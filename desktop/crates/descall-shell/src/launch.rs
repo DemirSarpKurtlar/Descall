@@ -7,8 +7,9 @@
 
 pub const AUTOSTART_ARGS: [&str; 2] = ["--autostart", "--hidden"];
 pub const UPDATER_RELAUNCH_MAX_AGE_MS: i64 = 15 * 60 * 1000;
-/// HKCU\Software\Microsoft\Windows\CurrentVersion\Run value name = the AppUserModelID.
-pub const RUN_VALUE: &str = "com.descall.app";
+/// HKCU\Software\Microsoft\Windows\CurrentVersion\Run value name = the AppUserModelID
+/// (`com.descall.app`; `com.descall.app.dev` for Descall Dev, crate::channel).
+pub const RUN_VALUE: &str = crate::channel::CURRENT.identifier;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StartAction {

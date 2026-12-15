@@ -42,6 +42,7 @@
   const BOOT = window.__DESCALL_BOOT__ || {};
   if (!T || !T.core || !T.event) return;
   const ADMIN = BOOT.mode === "admin";
+  const CHANNEL = BOOT.channel === "dev" ? "dev" : "production";
   const invoke = (cmd, args) => T.core.invoke(cmd, args);
   const fire = (cmd, args) => { invoke(cmd, args).catch(() => {}); };
   const noop = () => {};
@@ -403,6 +404,9 @@
   // Shell-only extras the Electron preload did not have (the page probes them optionally).
   const extras = {
     isTauri: true,
+    // Release channel of this app (docs/desktop/dev-channel.md): "dev" in Descall Dev, which
+    // shows a DEV chip in the title bar (frontend/src/lib/desktopChannel.js); "production" else.
+    channel: CHANNEL,
     // descall:// links opened from Windows (src/lib/desktopDeepLinks.js): the shell keeps the
     // link until the page takes it, and announces new ones while the page runs.
     takeDeepLink: ADMIN ? () => Promise.resolve(null) : () => invoke("deep_link_take").then((u) => (typeof u === "string" && u ? u : null), () => null),
@@ -582,7 +586,9 @@
   // html.platform-<process.platform> (win32, darwin): macOS keeps its native traffic lights
   // over the title bar and the page hides its own window buttons (styles/window-bar.css).
   const platformClass = "platform-" + String(BOOT.platform || "win32").replace(/[^a-z0-9]/gi, "");
-  const markTauri = () => { if (document.documentElement) document.documentElement.classList.add("tauri-app", platformClass); };
+  // html.channel-dev: the Descall Dev app (styles/window-bar.css DEV chip).
+  const channelClasses = CHANNEL === "dev" ? ["channel-dev"] : [];
+  const markTauri = () => { if (document.documentElement) document.documentElement.classList.add("tauri-app", platformClass, ...channelClasses); };
   markTauri();
   document.addEventListener("DOMContentLoaded", markTauri);
 

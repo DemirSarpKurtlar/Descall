@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { hasDesktopBridge } from "../lib/desktopShell.js";
+import { desktopChannel, hasDesktopBridge } from "../lib/desktopShell.js";
 import { createPortal } from "react-dom";
 import { Minus, Square, X } from "./ui/Icon.jsx";
 import { useT } from "../context/LocaleContext";
@@ -24,6 +24,9 @@ function titleBarHost() {
   }
   return host;
 }
+
+/** Descall Dev marker next to the brand (a product name, the same in every language). */
+const DEV_CHIP = "DEV";
 
 /**
  * Frameless Electron title bar, always mounted while the desktop app runs.
@@ -116,6 +119,10 @@ export default function TitleBar() {
     <div className="titlebar" role="banner" data-tauri-drag-region="deep">
       <div className="titlebar-brand">
         <DescallBrand />
+        {desktopChannel() === "dev" ? (
+          // The window and taskbar already say "Descall Dev"; the chip is visual only.
+          <span className="titlebar-channel" aria-hidden="true">{DEV_CHIP}</span>
+        ) : null}
       </div>
 
       <div className="titlebar-controls">

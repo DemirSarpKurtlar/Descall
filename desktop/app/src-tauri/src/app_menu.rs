@@ -13,7 +13,7 @@ use tauri::{AppHandle, Runtime};
 
 use crate::state::{self, et};
 
-const APP_NAME: &str = "Descall";
+const APP_NAME: &str = descall_shell::channel::CURRENT.product_name;
 
 fn label<R: Runtime>(app: &AppHandle<R>, key: &str) -> String {
     et(app, &format!("macMenu.{key}"), &[("app", APP_NAME)])

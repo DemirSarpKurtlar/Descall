@@ -1,0 +1,33 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "icon": [
+      "icons/dev/icon.ico",
+      "icons/dev/icon.icns",
+      "icons/dev/icon.png"
+    ],
+    "windows": {
+      "nsis": {
+        "installerIcon": "icons/dev/icon.ico"
+      }
+    }
+  },
+  "identifier": "com.descall.app.dev",
+  "mainBinaryName": "DescallDev",
+  "plugins": {
+    "updater": {
+      "endpoints": [
+        "https://api.descall.com/api/desktop/tauri-dev/{{target}}/{{arch}}/{{current_version}}",
+        "https://github.com/DemirSarpKurtlar/Descall/releases/download/desktop-dev-latest/latest.json"
+      ]
+    },
+    "deep-link": {
+      "desktop": {
+        "schemes": [
+          "descall-dev"
+        ]
+      }
+    }
+  },
+  "productName": "Descall Dev"
+}
