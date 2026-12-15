@@ -92,7 +92,7 @@ export const STO_TR = {
     "retry": "Tekrar dene"
   },
   "who": {
-    "title": "Başkaları ne görüyor",
+    "title": "Hikâyelerini kim görüyor",
     "sub": "Hikâyelerin",
     "friend": "Arkadaş",
     "friendDesc": "Halkayı ve hikâyelerini görür",

@@ -92,7 +92,7 @@ export const STO_PT_BR = {
     "retry": "Tentar de novo"
   },
   "who": {
-    "title": "O que os outros veem",
+    "title": "Quem vê seus stories",
     "sub": "Seus stories",
     "friend": "Amigo",
     "friendDesc": "Vê seu anel e seus stories",
