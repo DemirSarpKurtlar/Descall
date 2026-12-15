@@ -72,6 +72,21 @@ export function desktopShellKind(win) {
 }
 
 /**
+ * The desktop release channel: "dev" in the Descall Dev app (the canary build every desktop
+ * release reaches first, docs/desktop/dev-channel.md), else "production". Only the Tauri shim
+ * sets electronAPI.channel (from the shell's boot block); Electron, the web and phones are
+ * always production. Also visible as html.channel-dev, set by the shim before any page script.
+ */
+export function desktopChannel(win) {
+  const api = desktopBridge(win);
+  try {
+    return api && api.channel === "dev" && isTauriShell(win) ? "dev" : "production";
+  } catch {
+    return "production";
+  }
+}
+
+/**
  * Desktop app, also before the Electron preload is visible (some early call sites ran before
  * contextBridge on old builds): the bridge, the Tauri globals, or an Electron user agent.
  */
