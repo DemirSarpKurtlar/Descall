@@ -99,5 +99,28 @@ assert.equal(fallbackWithTag(null), FALLBACK_RELEASE);
   assert.match(fallbackWithTag(null).androidDownloadUrl, /Descall-APK-v4\.4\.12\.apk$/);
   assert.equal(fallbackWithTag("v4.4.15").windowsDownloadUrl, FALLBACK_RELEASE.windowsDownloadUrl);
   resetApkMemo();
+
+  // Descall Dev (docs/desktop/dev-channel.md): its own prerelease, never on the public page.
+  const { pickDevSetupUrl, pickDevMacDmgUrl, devDownloads, DEV_WINDOWS_SETUP_URL } = _test;
+  assert.match(DEV_WINDOWS_SETUP_URL, /\/releases\/download\/desktop-dev-latest\/Descall-Dev-Setup\.exe$/);
+  assert.equal(FALLBACK_RELEASE.devWindowsDownloadUrl, DEV_WINDOWS_SETUP_URL);
+  assert.equal(FALLBACK_RELEASE.devMacDownloadUrl, null);
+  const devRel = { assets: [asset("latest.json"), asset("Descall-Dev-Desktop-4.6.0-x64-setup.exe"), asset("Descall-Dev-Setup.exe"), asset("Descall-Dev-macOS.dmg"), asset("Descall-Dev-Desktop-4.6.0-macos-universal.dmg")] };
+  assert.match(pickDevSetupUrl(devRel), /\/Descall-Dev-Setup\.exe$/, "stable Dev name first");
+  assert.match(pickDevSetupUrl({ assets: [asset("Descall-Dev-Desktop-4.6.0-x64-setup.exe")] }), /4\.6\.0-x64-setup\.exe$/);
+  assert.equal(pickDevSetupUrl({ assets: [asset("Descall-Desktop-Setup.exe"), asset("Descall-Setup.exe")] }), null, "a production setup is never the Dev app");
+  assert.match(pickDevMacDmgUrl(devRel), /\/Descall-Dev-macOS\.dmg$/);
+  assert.equal(pickDevMacDmgUrl({ assets: [asset("Descall-Dev-Desktop-4.6.0-macos-universal-UNSIGNED.dmg")] }), null, "unsigned Dev dmg not offered");
+  assert.equal(pickDevMacDmgUrl({ assets: [asset("Descall-macOS.dmg")] }), null, "a production dmg is never the Dev app");
+  assert.equal(pickMacDmgUrl({ assets: [asset("Descall-Dev-macOS.dmg")] }), null, "a Dev dmg never reaches the public download");
+  assert.match(pickMacDmgUrl({ assets: [asset("Descall-Dev-macOS.dmg"), asset("Descall-macOS.dmg")] }), /\/Descall-macOS\.dmg$/);
+  assert.deepEqual(await devDownloads(async (url) => {
+    assert.match(url, /\/releases\/tags\/desktop-dev-latest$/);
+    return { ok: true, json: async () => devRel };
+  }), { devWindowsDownloadUrl: asset("Descall-Dev-Setup.exe").browser_download_url, devMacDownloadUrl: asset("Descall-Dev-macOS.dmg").browser_download_url });
+  assert.deepEqual(await devDownloads(async () => ({ ok: false, status: 404 })), { devWindowsDownloadUrl: DEV_WINDOWS_SETUP_URL, devMacDownloadUrl: null }, "no Dev release yet");
+  const pub = payloadFromRelease(list[0]);
+  assert.equal(pub.devWindowsDownloadUrl, DEV_WINDOWS_SETUP_URL);
+  assert.notEqual(pub.windowsDownloadUrl, pub.devWindowsDownloadUrl);
   console.log("appRelease selftest ok");
 })().catch((e) => { console.error(e); process.exit(1); });
