@@ -81,3 +81,15 @@ GRANT ALL ON TABLE public.stories TO service_role;
 GRANT ALL ON TABLE public.story_views TO service_role;
 GRANT ALL ON TABLE public.story_mutes TO service_role;
 GRANT ALL ON TABLE public.story_settings TO service_role;
+
+-- 5) Medya guvenligi (20261212b_media_safety.sql): story uploads are scanned with purpose
+--    'story'. Widen the purpose list when that table exists (applied before or after this file:
+--    lib/mediaSafety/store.js falls back to 'message' while the old list is in place).
+DO $$
+BEGIN
+  IF to_regclass('public.media_scans') IS NOT NULL THEN
+    ALTER TABLE public.media_scans DROP CONSTRAINT IF EXISTS media_scans_purpose_check;
+    ALTER TABLE public.media_scans ADD CONSTRAINT media_scans_purpose_check
+      CHECK (purpose IN ('message', 'public', 'feedback', 'avatar', 'banner', 'server_emoji', 'server_sticker', 'support', 'story'));
+  END IF;
+END $$;

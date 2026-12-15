@@ -39,6 +39,7 @@ const PURPOSES = Object.freeze([
   "server_emoji",
   "server_sticker",
   "support",
+  "story", // in-app stories (routes/stories.js): the re-encoded WebP / MP4 before it is stored
 ]);
 
 /** Admin queue decisions. */
