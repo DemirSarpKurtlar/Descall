@@ -260,7 +260,9 @@ html:is(.a11y-solid, .gd-lite) .sto-ring-glow { display: none; }
   min-width: 0;
 }
 .sto-cr:last-child { border-bottom: 0; }
-.sto-ct { flex: 1; min-width: 0; }
+/* The text keeps a readable column; in a narrow card the control drops under it. */
+.sto-cr:not(.is-head) { flex-wrap: wrap; row-gap: 10px; }
+.sto-ct { flex: 1 1 230px; min-width: 0; }
 .sto-ct b { display: block; font-size: 0.906rem; font-weight: 650; color: var(--s4g-t1); }
 .sto-ct span { display: block; margin-top: 2px; font-size: 0.781rem; line-height: 1.4; color: var(--s4g-t2); }
 .sto-tile {
@@ -286,7 +288,7 @@ html:is(.a11y-solid, .gd-lite) .sto-ring-glow { display: none; }
 }
 .sto-radio::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--sto-brand-fill); }
 .sto-lockchip { display: inline-flex; align-items: center; gap: 6px; font-size: 0.781rem; font-weight: 650; color: var(--s4g-t2); }
-.sto-pills { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; flex: none; max-width: 60%; }
+.sto-pills { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; flex: 0 1 auto; max-width: 100%; }
 .sto-pill {
   display: inline-flex;
   align-items: center;
@@ -302,6 +304,7 @@ html:is(.a11y-solid, .gd-lite) .sto-ring-glow { display: none; }
   font-weight: 650;
   white-space: nowrap;
 }
+.s4g .sto-pill, .sto-pset .sto-pill { font-size: 0.781rem; font-weight: 650; line-height: 1; }
 .sto-pill .ui-avatar { flex: none; }
 .sto-pill-n { max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
 .sto-pill.is-btn { cursor: pointer; }
@@ -384,8 +387,7 @@ html:is(.a11y-solid, .gd-lite) .sto-ring-glow { display: none; }
   [data-theme="light"] .sto-pill.is-btn:hover { background: rgba(20, 24, 48, 0.08); }
 }
 @container s4gcard (max-width: 560px) {
-  .sto-cr:not(.is-head) { flex-wrap: wrap; }
-  .sto-pills { max-width: 100%; justify-content: flex-start; }
+  .sto-pills { justify-content: flex-start; }
 }
 
 /* --------------------------------------------------- DM story reply card */
