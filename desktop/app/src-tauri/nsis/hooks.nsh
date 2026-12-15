@@ -1,12 +1,25 @@
 ; Tauri NSIS installer hooks (bundle.windows.nsis.installerHooks).
 ; Keeps the Electron-era shell identity so pins, toasts and Task Manager settings survive.
 ; Keep in sync with frontend/electron/premium/toastIdentity.cjs and installer.nsh.
-!define DESCALL_AUMID "com.descall.app"
-!define DESCALL_TOAST_CLSID "{BCF5A315-F914-4A7E-95BD-313CBE4B661B}"
-; Capture helper next to Descall.exe (bundle.externalBin, tauri.capture-host.conf.json). It
-; lives in Descall's kill-on-close job and normally exits with the app; if one is still
-; running (a share being torn down) its file would be locked during update or uninstall.
-!define DESCALL_CAPTURE_HOST "descall-capture-host.exe"
+; Two channels, two apps (docs/desktop/dev-channel.md): the Dev build (productName "Descall
+; Dev", tauri.dev.conf.json) gets its own AppUserModelID / Run value, toast activator and
+; capture helper name, so installing, updating or removing one never touches the other.
+; Same values as descall_shell::channel (its tests read this file).
+!ifndef PRODUCTNAME
+  !error "hooks.nsh needs the template's PRODUCTNAME to pick the channel"
+!endif
+!if "${PRODUCTNAME}" == "Descall Dev"
+  !define DESCALL_AUMID "com.descall.app.dev"
+  !define DESCALL_TOAST_CLSID "{12742E41-38FC-45F2-8504-B6A502C557A7}"
+  !define DESCALL_CAPTURE_HOST "descall-dev-capture-host.exe"
+!else
+  !define DESCALL_AUMID "com.descall.app"
+  !define DESCALL_TOAST_CLSID "{BCF5A315-F914-4A7E-95BD-313CBE4B661B}"
+  ; Capture helper next to Descall.exe (bundle.externalBin, tauri.capture-host.conf.json). It
+  ; lives in Descall's kill-on-close job and normally exits with the app; if one is still
+  ; running (a share being torn down) its file would be locked during update or uninstall.
+  !define DESCALL_CAPTURE_HOST "descall-capture-host.exe"
+!endif
 
 !macro DESCALL_STOP_CAPTURE_HOST
   Push $0 ; keep the template's $0
@@ -106,12 +119,14 @@
 !macroend
 
 !macro NSIS_HOOK_POSTINSTALL
-  ; Tauri's template already names the shortcuts "Descall.lnk" (same as electron-builder)
-  ; and stamps the AppUserModelID = bundle identifier = com.descall.app; the toast activator
-  ; CLSID is added here (startMenuFolder is "", so the link sits directly in $SMPROGRAMS).
-  !insertmacro DESCALL_SET_TOAST_CLSID "$SMPROGRAMS\Descall.lnk"
-  WriteRegStr HKCU "Software\Classes\CLSID\${DESCALL_TOAST_CLSID}" "" "Descall"
-  WriteRegStr HKCU "Software\Classes\CLSID\${DESCALL_TOAST_CLSID}\LocalServer32" "" '"$INSTDIR\Descall.exe" --toast-activated'
+  ; Tauri's template already names the shortcuts "<productName>.lnk" ("Descall.lnk", same as
+  ; electron-builder) and stamps the AppUserModelID = bundle identifier (com.descall.app); the
+  ; toast activator CLSID is added here (startMenuFolder is "", so the link sits directly in
+  ; $SMPROGRAMS). ${PRODUCTNAME} / ${MAINBINARYNAME} are the template's: Descall / Descall.exe,
+  ; Descall Dev / DescallDev.exe.
+  !insertmacro DESCALL_SET_TOAST_CLSID "$SMPROGRAMS\${PRODUCTNAME}.lnk"
+  WriteRegStr HKCU "Software\Classes\CLSID\${DESCALL_TOAST_CLSID}" "" "${PRODUCTNAME}"
+  WriteRegStr HKCU "Software\Classes\CLSID\${DESCALL_TOAST_CLSID}\LocalServer32" "" '"$INSTDIR\${MAINBINARYNAME}.exe" --toast-activated'
 !macroend
 
 !macro NSIS_HOOK_PREUNINSTALL
@@ -128,7 +143,7 @@
     DeleteRegKey HKCU "Software\Classes\CLSID\${DESCALL_TOAST_CLSID}"
     DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "${DESCALL_AUMID}"
     DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run" "${DESCALL_AUMID}"
-    ; descall:// needs nothing here: tauri-cli passes plugins.deep-link to the bundler, whose
+    ; descall:// (descall-dev:// for Dev) needs nothing here: tauri-cli passes plugins.deep-link to the bundler, whose
     ; template writes it on install and removes it on uninstall when it points at $INSTDIR.
   ${EndIf}
 !macroend

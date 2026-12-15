@@ -909,6 +909,7 @@ dependencies = [
 name = "descall-capture"
 version = "0.1.0"
 dependencies = [
+ "descall-shell",
  "log",
  "serde",
  "serde_json",

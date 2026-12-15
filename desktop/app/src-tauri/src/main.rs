@@ -106,6 +106,16 @@ fn install_panic_hook() {
     }));
 }
 
+/// The compiled Tauri config belongs to this build's channel (descall_shell::channel): a binary
+/// whose identifier and channel disagree would share data folders, the single-instance lock or
+/// the updater feed with the other app. build.rs refuses such a build; this is the last guard.
+fn channel_checked<R: tauri::Runtime>(ctx: tauri::Context<R>) -> tauri::Context<R> {
+    let id = descall_shell::channel::CURRENT;
+    assert_eq!(ctx.config().identifier, id.identifier, "Tauri identifier vs DESCALL_CHANNEL={}", id.channel);
+    assert_eq!(ctx.config().product_name.as_deref(), Some(id.product_name), "Tauri productName vs DESCALL_CHANNEL={}", id.channel);
+    ctx
+}
+
 fn main() {
     state::mark_main_thread();
     let argv: Vec<String> = std::env::args().collect();
@@ -221,7 +231,8 @@ fn main() {
             let load_app = handle.clone();
             let w = WebviewWindowBuilder::new(app, state::MAIN, WebviewUrl::App("index.html".into()))
                 .devtools(crate::webview::devtools_allowed(&handle)) // support opt-in only (webview.rs)
-                .title("Descall")
+                // "Descall" ("Descall Dev" for the Dev channel: Alt+Tab, taskbar preview).
+                .title(descall_shell::channel::CURRENT.product_name)
                 .inner_size(ws.width, ws.height)
                 .min_inner_size(ws.min_width, ws.min_height)
                 .decorations(false)
@@ -341,7 +352,11 @@ fn main() {
                     }
                 }
                 if let Some(dir) = state::data_dir(&handle) {
-                    let electron = handle.path().data_dir().ok().map(|d| d.join(descall_migrate::paths::ELECTRON_USER_DATA));
+                    // Electron's own auto-start decision counts for the production app only.
+                    let electron = descall_shell::channel::CURRENT
+                        .electron_migration
+                        .then(|| handle.path().data_dir().ok().map(|d| d.join(descall_migrate::paths::ELECTRON_USER_DATA)))
+                        .flatten();
                     platform::ensure_autostart(&dir, electron.as_deref(), migration::migration_id().is_some());
                 }
             }
@@ -414,7 +429,7 @@ fn main() {
             jump_list::jumplist_set,
             jump_list::jumplist_take,
         ]))
-        .build(assets::with_nested_routes(tauri::generate_context!()))
+        .build(channel_checked(assets::with_nested_routes(tauri::generate_context!())))
         .expect("Descall failed to start");
 
     app.run(|app, event| match event {
@@ -468,10 +483,13 @@ mod config_tests {
         assert!(m.contains("StrCpy $INSTDIR $0") && m.contains("SetOutPath $INSTDIR"));
     }
 
+    /// The AUMID the hooks define for this build's channel (descall_shell::channel picks the
+    /// branch by product name; both branches are checked there).
     fn launch_value_name() -> &'static str {
         let hooks = include_str!("../nsis/hooks.nsh");
-        let at = hooks.find("!define DESCALL_AUMID \"").unwrap() + "!define DESCALL_AUMID \"".len();
-        &hooks[at..at + hooks[at..].find('"').unwrap()]
+        let id = descall_shell::channel::CURRENT.identifier;
+        assert!(hooks.contains(&format!("!define DESCALL_AUMID \"{id}\"")), "hooks define {id}");
+        id
     }
 
     /// Single instance before every other plugin (Tauri requires it first so a second launch
@@ -498,6 +516,24 @@ mod config_tests {
         let shipped = &main[..main.find("#[cfg(test)]").unwrap()];
         assert_eq!(shipped.matches("show_requested.swap(false").count(), 1);
     }
+    /// The config compiled into this binary is the channel's: tauri.conf.json for production,
+    /// with tauri.dev.conf.json merged over it for Descall Dev (build.rs).
+    #[test]
+    fn compiled_config_is_this_channel() {
+        let id = descall_shell::channel::CURRENT;
+        let compiled = option_env!("TAURI_CONFIG");
+        if descall_shell::channel::is_dev() {
+            let c: serde_json::Value = serde_json::from_str(compiled.expect("build.rs passes the Dev overlay")).unwrap();
+            assert_eq!(c["identifier"], id.identifier);
+            assert_eq!(c["productName"], id.product_name);
+            assert_eq!(c["mainBinaryName"], id.binary_name);
+        } else {
+            assert!(compiled.is_none_or(|c| !c.contains(descall_shell::channel::DEV.identifier)), "no Dev config in a production build");
+        }
+        let main = include_str!("main.rs");
+        assert!(main.contains(".build(channel_checked(assets::with_nested_routes(tauri::generate_context!())))"));
+    }
+
     /// The web build (ELECTRON_BUILD=1, IIFE) ships no .css file: every stylesheet is a
     /// <style> element its JS adds at start-up. If Tauri adds hashes/nonces to style-src,
     /// 'unsafe-inline' stops counting and all of those are blocked: the app opens as bare,

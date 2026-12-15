@@ -12,8 +12,9 @@ tools/release.py does). Keys: docs/desktop/anahtarlar.md.
   desktop_release.py payload <out.zip> <file>=<name-in-zip> ...
       Deterministic zip (fixed timestamps, sorted) for the setup's payload. Refuses a payload
       without the files every install needs (APP_FILES: Descall.exe, descall-capture-host.exe).
-  desktop_release.py check-app-dir <folder>
-      Exit 1 unless an installed / built app folder has every file in APP_FILES.
+  desktop_release.py check-app-dir <folder> [--channel production|dev]
+      Exit 1 unless an installed / built app folder has every file of its channel
+      (APP_FILES; Descall Dev: DescallDev.exe, descall-dev-capture-host.exe).
   desktop_release.py latest-json <out> --version 4.0.0 --url <installer url> --sig <installer.sig> [--notes ..]
       The static updater feed (https://v2.tauri.app/plugin/updater/#static-json-file).
   desktop_release.py latest-json-add <latest.json> --platform darwin-aarch64 --platform darwin-x86_64 --url <app.tar.gz url> --sig <app.tar.gz.sig>
@@ -36,17 +37,21 @@ PLACEHOLDER = 3
 # in-process capture, which a GPU device loss can crash. Keep in sync with
 # desktop/crates/descall-setup/src/layout.rs REQUIRED_FILES.
 APP_FILES = ("Descall.exe", "descall-capture-host.exe")
+# The Descall Dev app (docs/desktop/dev-channel.md, descall_shell::channel DEV): its own exe and
+# its own helper name, so one app's installer never stops the other app's helper.
+CHANNEL_APP_FILES = {"production": APP_FILES, "dev": ("DescallDev.exe", "descall-dev-capture-host.exe")}
 
 
-def missing_app_files(names):
+def missing_app_files(names, files=APP_FILES):
     have = {n.lower() for n in names}
-    return [f for f in APP_FILES if f.lower() not in have]
+    return [f for f in files if f.lower() not in have]
 
 
-def check_app_dir(folder):
+def check_app_dir(folder, channel="production"):
+    files = CHANNEL_APP_FILES[channel]
     if not os.path.isdir(folder):
-        return list(APP_FILES)
-    return missing_app_files([n for n in os.listdir(folder) if os.path.isfile(os.path.join(folder, n))])
+        return list(files)
+    return missing_app_files([n for n in os.listdir(folder) if os.path.isfile(os.path.join(folder, n))], files)
 
 
 def _key_lines(text):
@@ -187,7 +192,7 @@ def main(argv=None):
     k = sub.add_parser("key-status"); k.add_argument("kind", choices=["setup", "updater"]); k.add_argument("file")
     v = sub.add_parser("verify-updater"); v.add_argument("installer"); v.add_argument("sig"); v.add_argument("pub")
     p = sub.add_parser("payload"); p.add_argument("out"); p.add_argument("files", nargs="+")
-    c = sub.add_parser("check-app-dir"); c.add_argument("folder")
+    c = sub.add_parser("check-app-dir"); c.add_argument("folder"); c.add_argument("--channel", choices=sorted(CHANNEL_APP_FILES), default="production")
     l = sub.add_parser("latest-json"); l.add_argument("out"); l.add_argument("--version", required=True)
     l.add_argument("--url", required=True); l.add_argument("--sig", required=True); l.add_argument("--notes", default="")
     m = sub.add_parser("latest-json-add"); m.add_argument("file"); m.add_argument("--platform", action="append", required=True)
@@ -223,11 +228,11 @@ def main(argv=None):
             return 1
         return 0
     if a.cmd == "check-app-dir":
-        missing = check_app_dir(a.folder)
+        missing = check_app_dir(a.folder, a.channel)
         if missing:
             print(f"{a.folder} lacks {', '.join(missing)}", file=sys.stderr)
             return 1
-        print(f"ok: {a.folder} has {', '.join(APP_FILES)}")
+        print(f"ok: {a.folder} has {', '.join(CHANNEL_APP_FILES[a.channel])}")
         return 0
     if a.cmd == "latest-json":
         with open(a.out, "w", encoding="utf-8") as f:
