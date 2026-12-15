@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Arkadaşını davet et · 3 taslak</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Inter","Segoe UI",system-ui,sans-serif;color:#eef1fb;background:radial-gradient(900px 500px at 10% 0%,rgba(88,122,245,.22),transparent 60%),#07080f;min-height:100vh;padding:48px}
+h1{font-size:30px;font-weight:760;letter-spacing:-.01em}
+.sub{color:#a2aac2;margin:8px 0 28px;font-size:15px;max-width:1100px;line-height:1.5}
+.before{max-width:1200px;margin-bottom:36px;padding:20px 24px;border-radius:18px;background:rgba(22,25,38,.82);border:1px solid rgba(255,255,255,.08)}
+.before b{font-size:12px;letter-spacing:.14em;color:#7d97ff}
+.before li{font-size:13.5px;color:#c5cbe0;line-height:1.55;margin:4px 0 4px 18px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.d{border-radius:20px;overflow:hidden;background:rgba(22,25,38,.82);border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 24px 50px -26px rgba(0,0,0,.9);display:flex;flex-direction:column}
+.shots{display:flex;gap:10px;padding:12px;background:rgba(0,0,0,.25);align-items:flex-start}
+.shots img{display:block;border-radius:10px;border:1px solid rgba(255,255,255,.06)}
+.shots .w{flex:1;min-width:0;width:100%;aspect-ratio:1440/900;object-fit:cover}
+.shots .p{width:27%;aspect-ratio:390/844;object-fit:cover}
+.c{padding:18px 20px 20px}
+.c b{font-size:12px;letter-spacing:.14em;color:#7d97ff}
+.c h2{font-size:19px;margin-top:6px}
+.c p{font-size:13.5px;color:#a2aac2;margin-top:6px;line-height:1.5}
+.c ul{margin-top:10px}
+.c li{font-size:12.5px;color:#c5cbe0;line-height:1.5;margin:3px 0 3px 16px}
+.c a{color:#a9bbff;font-size:12.5px;display:inline-block;margin-top:12px;margin-right:12px}
+.new{color:#ffd08a}
+.wide{margin-top:22px}
+.wide img{display:block;width:100%;max-width:1440px;border-radius:14px;border:1px solid rgba(255,255,255,.08)}
+.wide h3{font-size:15px;margin:0 0 10px;color:#c4d0ff}
+</style></head>
+<body>
+<h1>Arkadaşını davet et · 3 taslak</h1>
+<div class="sub">Kayıtlar günde 30-50'den 10-25'e indi; Google tıklamalarının %58'i "descall" adını arayanlar, yani büyüme ağızdan ağıza. Üç taslak, daveti görünür, kolay ve ödüllü yapmanın üç farklı yolu. Ölçüm ve ayrıntı: README.md.</div>
+<div class="before"><b>BUGÜN</b>
+<ul>
+<li>Arkadaşın aktif olunca (ilk mesaj + ertesi gün dönüş) sen 100, o 50 DesCoin + Davetli rozeti. 3 / 10 / 25 arkadaşta 250 / 750 / 2000 DesCoin + Bağlantı rozeti, Köprü çerçevesi, Halka afişi.</li>
+<li>Davet linki masaüstü ana ekranda ve rayda yok; Arkadaşlar sayfasında, Ayarlar'ın en sonunda ve telefonda Arkadaşlar listesinin üstünde.</li>
+<li>Arama sonrası, seri basamağı, boş liste, ilk sunucu gibi keyifli anlarda davet önerisi yok. Sunucu davetleri ödüle sayılmıyor ve kimin getirdiği tutulmuyor.</li>
+</ul></div>
+<div class="grid">
+  <div class="d">
+    <div class="shots"><img class="w" src="draft-a-desktop.png" alt="Taslak A masaüstü"><img class="p" src="draft-a-iphone.png" alt="Taslak A iPhone"></div>
+    <div class="c"><b>TASLAK A</b><h2>Davet merdiveni</h2>
+      <p>Her zaman görünen "Davet et" (ana sütunda ilerlemeyle) ve tek sayfa: iki tarafın ödülü, link, tek dokunuşla WhatsApp / Instagram / TikTok / QR, 1 - 3 - 5 - 10 - 25 basamakları, davet ettiklerinin durumu.</p>
+      <ul><li>Ödüller bugün var; <span class="new">5. basamak kural ayarı</span> (kod gerekmez).</li><li>Kurallar sayfada açık: 7 gün, aylık 20, aynı cihaz.</li><li>Düzenlenebilir hazır mesaj, "Dürt".</li></ul>
+      <a href="draft-a.html">draft-a.html</a></div>
+  </div>
+  <div class="d">
+    <div class="shots"><img class="w" src="draft-b-desktop.png" alt="Taslak B masaüstü"><img class="p" src="draft-b-iphone.png" alt="Taslak B iPhone"></div>
+    <div class="c"><b>TASLAK B</b><h2>Doğru anda davet</h2>
+      <p>Davet keyifli anda gelir: arama bitince (hikâye kartı + hazır mesaj), seri 7. gün, boş arkadaş listesi, ilk sunucu. Haftada en fazla bir an, aramada asla.</p>
+      <ul><li>"Bu akşam sesteyiz" hikâye şablonu: mevcut hikâye motoru, istemci işi.</li><li><span class="new">Sunucu + kişisel davet tek linkte: yeni, backend gerekir.</span></li><li>Her an kendi kanal etiketiyle ölçülür.</li></ul>
+      <a href="draft-b.html">draft-b.html</a><a href="draft-b-moments.png">dört an</a></div>
+  </div>
+  <div class="d">
+    <div class="shots"><img class="w" src="draft-c-desktop.png" alt="Taslak C masaüstü"><img class="p" src="draft-c-iphone.png" alt="Taslak C iPhone"></div>
+    <div class="c"><b>TASLAK C</b><h2>Sunucunu büyüt</h2>
+      <p>Sunucu menüsündeki "Davet et" bir merkeze açılır: paylaşılabilir sunucu kartı (4:5 / 9:16 / 1:1, QR), süresiz link, son katılanlar, hedef çubuğu ve haftanın getirenleri.</p>
+      <ul><li><span class="new">Getirenler listesi ve "Getiren" rolü: yeni, backend gerekir</span> (katılımda kod kaydı).</li><li><span class="new">Sunucu davetiyle gelen yeni hesap davet ödülüne sayılır: yeni.</span></li><li>Liste sadece üyelere, gizlenebilir.</li></ul>
+      <a href="draft-c.html">draft-c.html</a></div>
+  </div>
+</div>
+<div class="wide"><h3>Taslak B · dört an</h3><img src="draft-b-moments.png" alt="Taslak B dört an"></div>
+</body></html>
