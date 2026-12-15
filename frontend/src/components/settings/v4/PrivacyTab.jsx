@@ -48,6 +48,7 @@ import PrivacyTabPreview from "./PrivacyTabPreview";
 import PrivacyTabExport from "./PrivacyTabExport";
 import PrivacyTabInterests from "./PrivacyTabInterests";
 import PrivacyTabApps from "./PrivacyTabApps";
+import { StorySettingsCard, StoryWhoSees, useStorySettings } from "../../stories/StorySettings.jsx";
 import "../../../styles/settings-v4-privacy.css";
 
 const PILL_ICON = { activity: Activity, messages: MessageSquare, analytics: BarChart3, data: Database, legal: Scale };
@@ -102,6 +103,8 @@ export default function PrivacyTab({ me, myStatus = "online", activity = {}, ava
   const { t, locale } = useLocale();
   const rootRef = useRef(null);
   const [err, fail, clear] = useSaveState();
+  // Hikâyeler (draft B): its own card + "Başkaları ne görüyor" rows; nothing before the backend is ready.
+  const story = useStorySettings();
   const errText = (key) => (err[key] === "not_ready" ? t("s4g.err.notReady") : err[key] ? t("s4g.err.save") : "");
 
   // ─── Product analytics (per device consent) ──────────────────────────────
@@ -290,6 +293,9 @@ export default function PrivacyTab({ me, myStatus = "online", activity = {}, ava
 
       <div className="s4g-two">
         <div className="s4g-lc">
+          {/* ── Hikâyeler ── */}
+          <StorySettingsCard story={story} phone={isMobile} />
+
           {/* ── Aktivite durumu ── */}
           <section className="s4g-blk s4g-o-activity" data-s4g-sec="activity" aria-labelledby="s4g-h-activity">
             <S4gSectionLabel id="s4g-h-activity">{t(SECTION_KEY.activity)}</S4gSectionLabel>
@@ -442,6 +448,7 @@ export default function PrivacyTab({ me, myStatus = "online", activity = {}, ava
               startedAt={startedAt}
             />
           </div>
+          <StoryWhoSees story={story} me={me} />
           <section className="s4g-card s4g-blk2 s4g-o-blocked" aria-labelledby="s4g-bl-title" data-testid="s4g-blocked">
             <div className="s4g-row">
               <span className="s4g-ri" aria-hidden="true"><CircleSlash size={16} /></span>

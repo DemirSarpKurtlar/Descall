@@ -47,7 +47,12 @@ function notReady() {
 async function insert(row) {
   if (paused()) return null;
   try {
-    const { data, error } = await db().from(TABLE).insert(row).select("*").single();
+    let { data, error } = await db().from(TABLE).insert(row).select("*").single();
+    // A purpose newer than the table's CHECK list (e.g. "story" while
+    // 20261215a_stories.sql is not applied yet): keep the review row as "message".
+    if (error && String(error.code) === "23514" && row?.purpose && row.purpose !== "message" && /purpose/i.test(String(error.message || ""))) {
+      ({ data, error } = await db().from(TABLE).insert({ ...row, purpose: "message" }).select("*").single());
+    }
     if (error) {
       if (isMissingTable(error)) noteMissing();
       else console.warn("[mediaSafety] store insert failed:", error.code || error.message);

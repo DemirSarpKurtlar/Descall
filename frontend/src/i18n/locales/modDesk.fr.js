@@ -73,6 +73,7 @@ export const MOD_DESK_FR = {
       banner: "Bannière de profil",
       server_emoji: "Emoji du serveur",
       server_sticker: "Sticker du serveur",
+      story: "Story",
       support: "Capture du centre d'aide",
     },
     unknownUser: "Compte inconnu",

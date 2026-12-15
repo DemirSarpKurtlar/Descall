@@ -374,6 +374,16 @@ async function failScheduled(bucket, path) {
   }
 }
 
+/** In-app stories using this object are deleted like an owner delete (lib/stories). */
+async function takeDownStories(bucket, path) {
+  if (bucket !== PRIVATE_BUCKET || !String(path || "").startsWith("stories/")) return 0;
+  try {
+    return await require("../stories").takeDownMedia(path);
+  } catch {
+    return 0;
+  }
+}
+
 /**
  * Take a published object down: quarantine it, delete messages that use it, clear pictures
  * and pending scheduled messages. Used by the async block and the admin "remove".
@@ -390,6 +400,7 @@ async function takeDown({ bucket, path, url = null, mime = "" }) {
   result.messages = await deleteMessages(msgs);
   result.pictures = await clearPictures(url);
   result.scheduled = await failScheduled(bucket, path);
+  result.stories = await takeDownStories(bucket, path);
   return result;
 }
 

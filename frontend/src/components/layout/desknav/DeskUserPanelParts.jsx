@@ -14,6 +14,7 @@ import { ChevronUp, Gamepad2, Lock, Settings } from "../../ui/Icon.jsx";
 import { Avatar } from "../../ui/Avatar";
 import { useT } from "../../../context/LocaleContext";
 import { touchLongPressHandlers } from "../../../lib/touchLongPress.js";
+import StoryRing, { OwnStoryAddLine } from "../../stories/StoryRing.jsx";
 
 /** Same lock as UserVoicePanel's VoiceLockBadge (no import back into that file). */
 function LockBadge() {
@@ -130,7 +131,7 @@ function DeviceButton({ anchorRef, off, locked, lockTip, open, icon, label, menu
   );
 }
 
-export function DeskMeRow({ avatarRef, onOpenStatus, displayName, user, avatarUrl, statusKey, sub, mic, out, onOpenSettings }) {
+export function DeskMeRow({ avatarRef, onOpenStatus, displayName, user, avatarUrl, statusKey, sub, mic, out, onOpenSettings, ownStoryAdd = false }) {
   const t = useT();
   return (
     <div className="uvp-me">
@@ -143,12 +144,14 @@ export function DeskMeRow({ avatarRef, onOpenStatus, displayName, user, avatarUr
         aria-haspopup="menu"
         aria-label={`${displayName}, ${t("change status")}`}
       >
-        <Avatar name={displayName} size={36} user={user} imageUrl={avatarUrl} animate="always" loading="eager" />
+        <StoryRing userId={user?.id} size={36} own passive>
+          <Avatar name={displayName} size={36} user={user} imageUrl={avatarUrl} animate="always" loading="eager" />
+        </StoryRing>
         <span className={`uvp-status-dot status-${statusKey}`} />
       </button>
       <div className="uvp-me-tx">
         <b>{displayName}</b>
-        {sub.text ? (
+        {ownStoryAdd ? <small><OwnStoryAddLine meId={user?.id} /></small> : sub.text ? (
           <small title={sub.title || sub.text}>
             {sub.hasGame ? <Gamepad2 size={12} strokeWidth={2} aria-hidden /> : null}
             <span>{sub.text}</span>

@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState, useMemo } from "react";
 import { memoStableProps } from "../../lib/memoStableProps.js";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import { Settings, Check, Shield, Smile } from "../ui/Icon.jsx";
+import { Settings, Check, Shield, Smile, Play, Plus } from "../ui/Icon.jsx";
+import { openStoryComposer, openStoryViewer, useStoryRing } from "../../lib/stories/store";
 import { Avatar } from "../ui/Avatar";
 import { STATUS_META } from "../../lib/presence";
 import { getToken, getUser, setUser } from "../../lib/storage";
@@ -204,6 +205,9 @@ function NavigationRail({
   }, [t, showPlus]);
 
   const statusKey = STATUS_META[myStatus] ? myStatus : "online";
+  // Own stories (draft B): the glass status menu carries "Hikâye ekle" / "Hikâyeyi gör",
+  // because the toolbar avatar's tap stays the status menu.
+  const ownStory = useStoryRing(me?.id);
 
   // Prefer live `me`, fall back to persisted session user so the rail never
   // flashes the letter placeholder when profile state briefly lags.
@@ -501,6 +505,22 @@ function NavigationRail({
             </div>
           </div>
           <div className="status-picker-divider" />
+          {glass && (ownStory === "own-none" || ownStory === "own") ? (
+            <button
+              type="button"
+              role="menuitem"
+              className="status-picker-item"
+              data-testid="sto-status-row"
+              onClick={() => {
+                setStatusOpen(false);
+                if (ownStory === "own") openStoryViewer({ userId: me?.id });
+                else openStoryComposer();
+              }}
+            >
+              {ownStory === "own" ? <Play size={15} weight="fill" /> : <Plus size={15} strokeWidth={NAV_ICON_STROKE} />}
+              <span className="status-picker-label">{t(ownStory === "own" ? "sto.see" : "sto.add")}</span>
+            </button>
+          ) : null}
           {glass && isAdmin ? (
             // The rail logo was the admin entry; with the rail hidden it lives here.
             <button

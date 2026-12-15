@@ -299,7 +299,11 @@ function createNotifyActions(deps = {}) {
     };
   }
 
-  async function replyDm(io, me, peerId, text, { markRead = true, media = null, silent = false } = {}) {
+  /**
+   * `replyTo` (in-app stories, lib/stories): a server-built reply_to value for a DM, today only
+   * `{ story: { id, ownerId, kind, label, reaction? } }`. Never taken from a client as is.
+   */
+  async function replyDm(io, me, peerId, text, { markRead = true, media = null, silent = false, replyTo = null } = {}) {
     const s = state();
     const { convKey, cacheDmMessages, messageSender, isAcceptedFriend } = dm();
     const myId = me.id;
@@ -341,7 +345,7 @@ function createNotifyActions(deps = {}) {
         file_size: file?.size ?? null,
         original_name: file?.originalName || null,
         duration: null,
-        reply_to: null,
+        reply_to: replyTo || null,
       })
       .select("id, created_at")
       .single();
@@ -398,7 +402,7 @@ function createNotifyActions(deps = {}) {
       size: file?.size ?? null,
       originalName: file?.originalName || null,
       duration: null,
-      replyTo: null,
+      replyTo: replyTo || null,
       timestamp,
       // "Sessiz gönder" (share sheet): delivered and counted, but no push and no sound.
       ...(silent ? { silent: true } : {}),
@@ -479,17 +483,19 @@ function createNotifyActions(deps = {}) {
    * `media` (scheduled sending, messaging phase 5): { url: stored ref, mediaType,
    * mimeType, size, originalName }; the text may then be empty (no caption).
    */
-  async function reply(io, userId, { conv, text, markRead = true, media = null, silent = false } = {}) {
+  async function reply(io, userId, { conv, text, markRead = true, media = null, silent = false, replyTo = null } = {}) {
     const c = parseConversation(conv);
     const s = state();
     const hasMedia = Boolean(media?.url);
-    const body = hasMedia && !String(text ?? "").trim()
+    // A story reaction (lib/stories) is a DM whose whole content is its reply_to card.
+    const storyReaction = c.type === "dm" && Boolean(replyTo?.story?.reaction);
+    const body = (hasMedia || storyReaction) && !String(text ?? "").trim()
       ? ""
       : normalizeReplyText(text, Number(s.systemConfig?.maxMessageLength) || 2000);
     assertNotTimedOut(userId);
     const me = await loadActor(userId);
     const extra = { ...(hasMedia ? { media } : {}), ...(silent ? { silent: true } : {}) };
-    if (c.type === "dm") return replyDm(io, me, c.id, body, { markRead, ...extra });
+    if (c.type === "dm") return replyDm(io, me, c.id, body, { markRead, ...extra, ...(replyTo?.story ? { replyTo } : {}) });
     if (c.type === "group") return replyGroup(io, me, c.id, body, extra);
     return replyChannel(io, me, c.id, body, extra);
   }

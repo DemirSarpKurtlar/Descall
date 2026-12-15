@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect, useLayoutEffect, useMemo, useRef, Suspense, lazy } from "react";
 import { isDesktopShell } from "../../lib/desktopShell.js";
+import { publishNowActivity } from "../../lib/stories/nowActivity.js";
 import { conversationKey, shouldCloseDrawerForConversation } from "../../lib/mobileDrawer.js";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { Bell, X } from "../ui/Icon.jsx";
@@ -213,6 +214,9 @@ export default function AppLayout({
   const [feedbackOpen, setFeedbackOpen] = useState({ tab: "new", id: null, at: 0 });
 
   const activity = useActivity({ socket, me, friends });
+  useEffect(() => {
+    publishNowActivity(activity.currentActivity || null);
+  }, [activity.currentActivity]);
   const { plan: premiumPlan } = usePremium();
 
   // Phone Liquid Glass: at <=768px the "drawer" is the full-screen list page

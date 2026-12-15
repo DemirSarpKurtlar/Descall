@@ -40,15 +40,18 @@ import {
   friendDotStatus,
   friendSubtitle,
 } from "../../../lib/deskFriendsPage.js";
+import StoryRing, { StoryNewTag } from "../../stories/StoryRing.jsx";
+import { storyContextItems } from "../../stories/StoryMenuItems.jsx";
 import "../../../styles/desk-nav-main.css";
 
 const TAB_ICON = { friends: Users, activity: Activity, calls: Phone };
 const TAB_LABEL = { friends: "dnavm.tabFriends", activity: "dnavm.tabActivity", calls: "dnavm.tabCalls" };
 
-function PersonAvatar({ person, status = null, size = 36 }) {
+function PersonAvatar({ person, status = null, size = 36, ring = false }) {
+  const avatar = <Avatar name={resolveDisplayName(person)} size={size} user={person} />;
   return (
     <span className="dnav-av" style={{ width: size, height: size }}>
-      <Avatar name={resolveDisplayName(person)} size={size} user={person} />
+      {ring ? <StoryRing userId={person?.id} size={size}>{avatar}</StoryRing> : avatar}
       {status ? <i className={`dnav-dot status-${status}`} aria-hidden="true" /> : null}
     </span>
   );
@@ -87,7 +90,7 @@ const FriendRow = memo(function FriendRow({ friend, status, sub, onMessage, onCa
         }}
         aria-label={`${name}, ${sub}`}
       >
-        <PersonAvatar person={friend} status={status} />
+        <PersonAvatar person={friend} status={status} ring />
         <span className="dnav-row-tx">
           <span className="dnav-row-nm">
             <span className="dnav-row-name">{name}</span>
@@ -95,7 +98,7 @@ const FriendRow = memo(function FriendRow({ friend, status, sub, onMessage, onCa
             <PremiumBadge user={friend} variant="inline" />
             <StreakCapsule peerId={friend.id} variant="friend" size="sm" />
           </span>
-          <span className="dnav-row-sub">{sub}</span>
+          <span className="dnav-row-sub">{sub}<StoryNewTag userId={friend.id} count /></span>
         </span>
       </button>
       <span className="dnav-row-act">
@@ -192,6 +195,7 @@ function FriendsTab({
     const f = menu?.friend;
     if (!f) return [];
     return [
+      ...storyContextItems(f, t),
       { id: "message", label: t("Send Message"), icon: MessageSquare, onSelect: () => message(f) },
       { id: "voice", label: t("Voice Call"), icon: Phone, onSelect: () => call(f, "voice") },
       { id: "video", label: t("Video Call"), icon: Video, onSelect: () => call(f, "video") },
