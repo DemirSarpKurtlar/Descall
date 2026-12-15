@@ -81,4 +81,4 @@ GitHub release notlarında **ve** owner raporunda ayrıntılı kontrol listesi. 
 - Owner açıkça istemeden App Store'a submit yok.
 - Download sayfasında yalnızca Windows + Android APK; macOS/Linux listelenmez.
 - Desktop build'leri her zaman production API (`https://des-call.onrender.com`); Descall Dev de aynı sunucu ve hesapları kullanır.
-- Owner "yayınla" demeden production masaüstü (`tauri-release.yml channel=production`, `release.yml`) yok. Android APK'sı `vX.Y.Z` release'ine eklenir; o release "yayınla" ile oluştuğu için gerekirse Android'i `release.yml`'den sonra çalıştır (`docs/desktop/dev-channel.md`).
+- Owner "yayınla" demeden production masaüstü (`tauri-release.yml channel=production`, `release.yml`) yok. Android her sürümde hemen çıkar: `vX.Y.Z` yoksa APK kendi `android-vX.Y.Z` release'ine (`--latest=false`, `releases/latest` ve Electron güncelleyicisi kımıldamaz) eklenir (`docs/desktop/dev-channel.md`).

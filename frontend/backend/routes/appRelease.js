@@ -90,9 +90,15 @@ function pickAndroidApkUrl(release) {
   return (named || apks[0])?.browser_download_url || null;
 }
 
-/** "v4.4.15" -> [4, 4, 15]; anything else -> null. */
+/**
+ * "v4.4.15" or "android-v4.4.15" -> [4, 4, 15]; anything else -> null. android-v<version> is
+ * the Android build's own release (android-build.yml) when the v<version> release does not
+ * exist yet (desktop production waits for the owner's "yayınla", docs/desktop/dev-channel.md);
+ * it is never a prerelease and never "latest". Desktop tags (desktop-v, desktop-dev-v) and the
+ * channel releases never match.
+ */
 function semverOf(tag) {
-  const m = String(tag || "").match(/^v?(\d+)\.(\d+)\.(\d+)/i);
+  const m = String(tag || "").match(/^(?:android-)?v?(\d+)\.(\d+)\.(\d+)/i);
   return m ? m.slice(1).map(Number) : null;
 }
 
@@ -106,7 +112,8 @@ function compareSemver(a, b) {
  * prerelease, highest version that carries a signed APK. The Android build attaches the APK
  * after the Windows release is out (and only when the keystore secrets exist), so the latest
  * release often has none yet: the newest older one is still a working direct download
- * (androidDownloadUrl was null on every release until Dec 2026). Returns { url, tag } or null.
+ * (androidDownloadUrl was null on every release until Dec 2026). v<version> and
+ * android-v<version> releases count alike; the highest version wins. Returns { url, tag } or null.
  */
 function newestApk(releases) {
   let best = null;

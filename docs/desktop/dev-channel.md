@@ -118,10 +118,17 @@ gh workflow run release.yml       --ref desktop-dev-vX.Y.Z -f version=X.Y.Z
 durur (etiket yoksa uyarı verir: Dev'den geçmemiş bir production). `release.yml` (Electron
 köprüsü: `latest.yml`, `vX.Y.Z`) yalnızca production ile birlikte çalışır.
 
-**Bilinen bağ:** Android'in `release-apk` adımı APK'yı `vX.Y.Z` release'ine ekler ve onu en
-fazla 40 dakika bekler. `vX.Y.Z` artık "yayınla" ile oluştuğundan, Android build'i o
-release'ten önce koşarsa APK yalnızca workflow artifact'ında kalır; o durumda Android
-workflow'unu `release.yml` bittikten sonra çalıştır (main üzerinde, aynı sürümle).
+**Android her sürümde hemen çıkar:** `android-build.yml` `release-apk` adımı, `vX.Y.Z` varsa
+APK'yı oraya ekler (eskisi gibi); yoksa (masaüstü production henüz "yayınla" beklerken)
+kendi release'ini açar: `android-vX.Y.Z` (taslak değil, prerelease değil, `--latest=false`) ve
+`Descall-APK-vX.Y.Z.apk`'yı oraya koyar. `releases/latest` (indirme sayfasının sürümü,
+Electron güncelleyicisi `releases/latest/download/`) hiç kımıldamaz; Tauri feed'leri yalnızca
+`desktop-v` / `desktop-dev-v` etiketlerini okur; `/api/app/latest-release` Windows / Mac
+seçimi `releases/latest` ve masaüstü kanallarından gelir; `promote.sh` ve production
+preflight yalnızca `desktop-dev-v` / `desktop-v` / `v` etiketlerine bakar. İndirme
+sayfasının Android bağlantısı (`newestApk`) `v*` ve `android-v*` release'lerinin en yeni
+sürümünü seçer. Bir `v*` tag push'unda adım eskisi gibi `release.yml`'in açacağı `vX.Y.Z`'yi
+bekler.
 
 ## Testler
 

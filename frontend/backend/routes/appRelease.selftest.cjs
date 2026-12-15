@@ -100,6 +100,29 @@ assert.equal(fallbackWithTag(null), FALLBACK_RELEASE);
   assert.equal(fallbackWithTag("v4.4.15").windowsDownloadUrl, FALLBACK_RELEASE.windowsDownloadUrl);
   resetApkMemo();
 
+  // Android ships at once on its own android-v<version> release while v<version> waits for the
+  // desktop production release (android-build.yml): newest version across both tag kinds.
+  const androidList = [
+    rel("v4.5.8", ["Descall-Setup.exe", "Descall-APK-v4.5.8.apk"]),
+    rel("android-v4.5.9", ["Descall-APK-v4.5.9.apk"]),
+    rel("android-v4.5.10", ["Descall-APK-v4.5.10.apk"], { prerelease: true }),
+    rel("android-v4.6.0", ["Descall-APK-v4.6.0.apk"], { draft: true }),
+    rel("android-v4.5.11", ["app-debug.apk", "Descall-unsigned.apk"]),
+    rel("desktop-v4.7.0", ["Descall-APK-v4.7.0.apk"]),
+    rel("desktop-dev-v4.7.0", ["Descall-APK-v4.7.0.apk"]),
+    rel("desktop-dev-latest", ["Descall-APK-v9.9.9.apk"]),
+  ];
+  assert.equal(newestApk(androidList).tag, "android-v4.5.9", "android-v counts; drafts, prereleases, unsigned and desktop tags never");
+  assert.match(newestApk(androidList).url, /Descall-APK-v4\.5\.9\.apk$/);
+  assert.equal(newestApk([...androidList, rel("v4.5.12", ["Descall-APK-v4.5.12.apk"])]).tag, "v4.5.12", "a newer v release wins");
+  assert.equal(newestApk([{ tag_name: "android-v4.5.9", assets: [{ name: "Descall-APK-v4.5.9.apk", browser_download_url: "http://x/y.apk" }] }]), null, "https only");
+  assert.equal(newestApk([rel("android-v4.5.9", ["Descall-Setup.exe", "Descall-macOS.dmg"])]), null);
+  // An android-v release never feeds the desktop downloads.
+  const androidRel = rel("android-v4.5.9", ["Descall-APK-v4.5.9.apk"]);
+  assert.equal(pickWindowsExeUrl(androidRel), null);
+  assert.equal(pickMacDmgUrl(androidRel), null);
+  assert.equal(pickTauriSetupUrl(androidRel), null);
+
   // Descall Dev (docs/desktop/dev-channel.md): its own prerelease, never on the public page.
   const { pickDevSetupUrl, pickDevMacDmgUrl, devDownloads, DEV_WINDOWS_SETUP_URL } = _test;
   assert.match(DEV_WINDOWS_SETUP_URL, /\/releases\/download\/desktop-dev-latest\/Descall-Dev-Setup\.exe$/);
