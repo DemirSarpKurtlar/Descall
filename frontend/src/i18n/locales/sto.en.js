@@ -12,6 +12,8 @@ export const STO_EN = {
   },
   "menu": {
     "open": "Open story",
+    "profile": "Open profile",
+    "pin": "Pin chat",
     "new": "{n} new",
     "mute": "Mute their stories",
     "unmute": "Unmute their stories"

@@ -12,6 +12,8 @@ export const STO_TR = {
   },
   "menu": {
     "open": "Hikâyeyi aç",
+    "profile": "Profili aç",
+    "pin": "Sohbeti sabitle",
     "new": "{n} yeni",
     "mute": "Hikâyelerini sessize al",
     "unmute": "Hikâyelerini sessizden çıkar"

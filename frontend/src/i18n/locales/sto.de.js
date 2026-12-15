@@ -12,6 +12,8 @@ export const STO_DE = {
   },
   "menu": {
     "open": "Story öffnen",
+    "profile": "Profil öffnen",
+    "pin": "Chat anheften",
     "new": "{n} neu",
     "mute": "Storys stummschalten",
     "unmute": "Storys wieder anzeigen"

@@ -433,3 +433,9 @@ html:is([data-theme="light"], .theme-light) .sto-rq { background: rgba(20, 24, 3
 /* A reaction-only DM: the card is the whole (frameless) row, so it carries its own surface. */
 .message-bubble.is-frameless .sto-rq.is-react { margin: 0; background: var(--sto-rq-bg, rgba(255, 255, 255, 0.07)); }
 html:is([data-theme="light"], .theme-light) .message-bubble.is-frameless .sto-rq.is-react { --sto-rq-bg: rgba(20, 24, 38, 0.06); color: #141729; }
+
+/* iPhone glass toolbar avatar (GlassMeAvatar): the ring keeps the 38 px avatar, the "+" takes
+   the status dot's corner. */
+html.glass-ui .g-me-av > .sto-ring { width: 38px; height: 38px; border-radius: 50%; }
+html.glass-ui .g-me-av > .sto-ring > :first-child { width: 38px !important; height: 38px !important; border-radius: 50% !important; }
+html.glass-ui .g-me-av:has(> .sto-ring.is-own-none) > .g-st { display: none; }
