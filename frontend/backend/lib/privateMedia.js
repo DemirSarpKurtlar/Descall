@@ -28,6 +28,9 @@ const URL_TTL_S = 2 * 60 * 60;
 const URL_BUCKET_S = 60 * 60; // expiry rounded up to the hour so URLs stay cacheable
 const PRIVATE_FOLDERS = /^(images|files)\//;
 const SAFE_PATH = /^(images|files|quarantine\/(images|files))\/[A-Za-z0-9._-]{1,200}$/;
+// In-app stories (lib/stories): stories/<userId>/<file>. Signed only by the stories service for
+// people who may see the story (short TTL); /refresh never re-issues them (no media_uploads row).
+const STORY_PATH = /^stories\/[A-Za-z0-9-]{1,64}\/[A-Za-z0-9._-]{1,200}$/;
 
 let keyCache = null;
 function signingKey() {
@@ -45,7 +48,7 @@ function apiBase() {
 }
 
 function isSafePath(path) {
-  return typeof path === "string" && SAFE_PATH.test(path) && !path.includes("..");
+  return typeof path === "string" && (SAFE_PATH.test(path) || STORY_PATH.test(path)) && !path.includes("..");
 }
 
 function sig(path, exp) {
@@ -57,10 +60,14 @@ function expiryFor(now = Date.now()) {
   return Math.ceil(minExp / URL_BUCKET_S) * URL_BUCKET_S;
 }
 
-/** Short-lived backend URL for a private object path. */
-function signedUrlForPath(path, now = Date.now()) {
+/**
+ * Short-lived backend URL for a private object path. `expUnix` (optional) is an explicit expiry
+ * in unix seconds, never later than the default one (stories use ~1 hour).
+ */
+function signedUrlForPath(path, now = Date.now(), { expUnix } = {}) {
   if (!isSafePath(path)) return null;
-  const exp = expiryFor(now);
+  const def = expiryFor(now);
+  const exp = Number.isFinite(expUnix) && expUnix > Math.floor(now / 1000) ? Math.min(def, Math.floor(expUnix)) : def;
   return `${apiBase()}/api/media/f/${path}?e=${exp}&s=${sig(path, exp)}`;
 }
 

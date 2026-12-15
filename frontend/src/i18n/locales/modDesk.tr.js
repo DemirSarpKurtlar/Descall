@@ -73,6 +73,7 @@ export const MOD_DESK_TR = {
       banner: "Profil afişi",
       server_emoji: "Sunucu emojisi",
       server_sticker: "Sunucu çıkartması",
+      story: "Hikâye",
       support: "Yardım merkezi görüntüsü",
     },
     unknownUser: "Bilinmeyen hesap",

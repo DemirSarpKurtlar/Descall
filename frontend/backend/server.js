@@ -658,6 +658,10 @@ app.use("/api/streaks", require("./routes/streaks"));
 // DM serisi + dürt (Dec 2026): automatic friend-DM streaks, milestones, restores.
 app.use("/api/dm-streaks", require("./routes/dmStreaks"));
 if (process.env.NODE_ENV !== "test") require("./lib/dmStreaks/notify").startSweeper();
+// In-app stories (draft B, Dec 2026): friends-only 24 hour stories, views, replies as DMs; the
+// sweeper (opsJobs storiesSweep, leader only) removes expired media + rows (lib/stories).
+app.use("/api/stories", require("./routes/stories"));
+require("./lib/stories/sweep").start();
 // Automatic special badges (lib/autoBadges): every rule is off until an admin turns it on;
 // the sweeper does nothing under NODE_ENV=test and skips while the DB breaker is open.
 require("./lib/autoBadges").start(io);

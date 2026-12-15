@@ -18,6 +18,8 @@ import GroupIcon from "../../groups/GroupIcon";
 import { BellOff, ImageIcon, Megaphone, Mic, Paperclip, Phone, Pin, Plus, Rocket, Search, Store, UserPlus, Users, Volume2, X } from "../../ui/Icon.jsx";
 import { useOnboarding } from "../../onboarding/OnboardingContext";
 import { DmContextMenu, GroupContextMenu, ConfirmDialog, useGroupActions } from "../ServerSidebar.jsx";
+import StoryRing from "../../stories/StoryRing.jsx";
+import StoryStrip from "../../stories/StoryStrip.jsx";
 import ReportUserModal from "../../social/ReportUserModal";
 import { StreakFlame } from "../../streaks/StreakIcons.jsx";
 import useConversationDraft from "../../../hooks/useConversationDraft";
@@ -228,7 +230,9 @@ const ConvRow = memo(function ConvRow({ row, active, status, unread, callPeople,
         </span>
       ) : (
         <span className="dnav-av">
-          <Avatar key={item.id} name={name} size={32} user={item} />
+          <StoryRing userId={item.id} size={32}>
+            <Avatar key={item.id} name={name} size={32} user={item} />
+          </StoryRing>
           <StatusDot status={status} />
         </span>
       )}
@@ -679,6 +683,8 @@ export default function DeskHomeColumn({
               </button>
             ) : null}
           </nav>
+
+          <StoryStrip variant="desk" me={me} />
 
           <div className="dnav-lsec">
             <span className="dnav-sec" id="dnav-sec-messages">{t("dnav.sec.messages")}</span>

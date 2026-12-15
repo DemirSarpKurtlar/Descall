@@ -87,6 +87,7 @@
 @import './styles/android-motion.css';
 @import './styles/desktop-opaque.css';
 @import './styles/typing-strip.css';
+@import './styles/stories.css';
 @import './styles/interest-servers.css';
 @import './styles/motion-content.css';
 /* Themed menu material (Dec 2026): every right-click / row / "⋯" menu. */

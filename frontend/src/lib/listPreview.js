@@ -29,9 +29,38 @@ export function pokePreviewToken(msg, meId = null) {
   return from === String(meId) ? POKE_PREVIEW.out : POKE_PREVIEW.in;
 }
 
+/**
+ * In-app stories: a reaction DM has no text (`reply_to.story.reaction`), so the list reads
+ * "Reacted to your story" / "You reacted to a story" instead of an empty line.
+ */
+export const STORY_REACT_PREVIEW = Object.freeze({ in: "Reacted to your story", out: "You reacted to a story" });
+const STORY_KEYS = { "Reacted to your story": "sto.preview.reactIn", "You reacted to a story": "sto.preview.reactOut" };
+
+/** The list token for a story reaction DM seen by `meId` (null for anything else). */
+export function storyReactPreviewToken(msg, meId = null) {
+  if (!msg || String(msg.text || "").trim()) return null;
+  let r = msg.replyTo || msg.reply_to || null;
+  if (typeof r === "string") {
+    try {
+      r = JSON.parse(r);
+    } catch {
+      return null;
+    }
+  }
+  const story = r && typeof r === "object" ? r.story : null;
+  if (!story || typeof story !== "object" || !story.reaction) return null;
+  if (meId != null && story.ownerId != null) {
+    return String(story.ownerId) === String(meId) ? STORY_REACT_PREVIEW.in : STORY_REACT_PREVIEW.out;
+  }
+  const f = msg.from;
+  const from = String((f && typeof f === "object" ? f.id : f) || msg.fromUserId || msg.from_user_id || "");
+  return meId != null && from === String(meId) ? STORY_REACT_PREVIEW.out : STORY_REACT_PREVIEW.in;
+}
+
 function localizePreviewBody(body, t) {
   if (LIST_PREVIEW_KEYS.includes(body)) return t(body);
   if (Object.prototype.hasOwnProperty.call(POKE_KEYS, body)) return t(POKE_KEYS[body]);
+  if (Object.prototype.hasOwnProperty.call(STORY_KEYS, body)) return t(STORY_KEYS[body]);
   // Descall stickers / logo emoji (messaging phase 4) read as words, not tokens.
   return stripPreviewMarkdown(stickerPreviewText(body, t));
 }

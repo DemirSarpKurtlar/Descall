@@ -24,3 +24,13 @@ assert.equal(formatDmPreview({ text: "", media_type: "poke", from: "b" }, "b"), 
 assert.equal(formatDmPreview({ text: "", mediaType: "poke" }), "Poke");
 
 console.log("dmMessages.unit.test.js: ok");
+
+// Story reaction DM (no text): owner reads "Reacted to your story", sender "You reacted to a story".
+{
+  const react = { text: "", from: "a", replyTo: { story: { id: "s1", ownerId: "b", kind: "photo", reaction: "heart" } } };
+  assert.equal(formatDmPreview(react, "b"), "Reacted to your story");
+  assert.equal(formatDmPreview(react, "a"), "You reacted to a story");
+  assert.equal(formatDmPreview({ ...react, reply_to: JSON.stringify(react.replyTo), replyTo: undefined }, "b"), "Reacted to your story");
+  assert.equal(formatDmPreview({ ...react, text: "nice" }, "b"), "nice");
+  assert.equal(formatDmPreview({ text: "", replyTo: { story: { id: "s1", ownerId: "b" } } }, "b"), null);
+}

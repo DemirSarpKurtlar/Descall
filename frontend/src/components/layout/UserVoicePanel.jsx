@@ -26,6 +26,7 @@ import {
 import useDeskNavActive from "../../hooks/useDeskNavActive";
 import { DeskVoiceRow, DeskMeRow } from "./desknav/DeskUserPanelParts.jsx";
 import { callReturnSlotRef } from "../../lib/callReturnSlot";
+import StoryRing, { OwnStoryAddLine, useOwnStoryAdd } from "../stories/StoryRing.jsx";
 
 const NARROW_MAX = 1000;
 const COMPACT_PANEL_PX = 372;
@@ -334,6 +335,9 @@ export default function UserVoicePanel({
     narrow,
     t,
   });
+  // Stories (draft B): "Hikâye ekle" + "+" on my avatar while I have no story, in place of
+  // the plain status line (never over a game or a custom status).
+  const ownStoryAdd = useOwnStoryAdd(user?.id) && !sub.hasGame && !(me?.customStatus || me?.custom_status);
   const avatarRef = useRef(null);
   const openStatus = () => {
     const r = avatarRef.current?.getBoundingClientRect();
@@ -413,6 +417,7 @@ export default function UserVoicePanel({
           avatarUrl={avatarUrl}
           statusKey={statusKey}
           sub={sub}
+          ownStoryAdd={ownStoryAdd}
           mic={{
             anchorRef: micRef,
             off: muted,
@@ -539,12 +544,14 @@ export default function UserVoicePanel({
           aria-haspopup="menu"
           aria-label={`${displayName}, ${t("change status")}`}
         >
-          <Avatar name={displayName} size={narrow ? 36 : 40} user={user} imageUrl={avatarUrl} animate="always" loading="eager" />
+          <StoryRing userId={user?.id} size={narrow ? 36 : 40} own passive>
+            <Avatar name={displayName} size={narrow ? 36 : 40} user={user} imageUrl={avatarUrl} animate="always" loading="eager" />
+          </StoryRing>
           <span className={`uvp-status-dot status-${statusKey}`} />
         </button>
         <div className="uvp-name">
           <b>{displayName}</b>
-          {sub.text ? (
+          {ownStoryAdd ? <small><OwnStoryAddLine meId={user?.id} /></small> : sub.text ? (
             <small title={sub.title || sub.text}>
               {sub.hasGame ? <Gamepad2 size={13} strokeWidth={2} aria-hidden /> : null}
               <span>{sub.text}</span>

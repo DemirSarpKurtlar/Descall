@@ -40,6 +40,8 @@ import { contextMenuAnchor } from "../../lib/contextMenuPlacement";
 import { getLocale } from "../../i18n/runtime.js";
 import { formatNumber } from "../../i18n/format.js";
 import { noteServerMembers } from "../../lib/serverMemberDirectory.js";
+import StoryRing from "../stories/StoryRing.jsx";
+import StoryMenuItems from "../stories/StoryMenuItems.jsx";
 
 function colorToHex(color) {
   const n = Math.max(0, Math.min(0xffffff, Number(color) || 0));
@@ -567,7 +569,9 @@ export default function ServerMembersPanel({
       onContextMenu={(e) => openMenu(e, m)}
     >
       <div className="member-avatar-wrap">
-        <Avatar name={m._name} size={36} user={m.user} loading="lazy" />
+        <StoryRing userId={m.userId} size={36}>
+          <Avatar name={m._name} size={36} user={m.user} loading="lazy" />
+        </StoryRing>
         <StatusBadge status={m._status} />
       </div>
       <div className="member-meta">
@@ -702,6 +706,18 @@ export default function ServerMembersPanel({
               {t("Message")}
             </button>
           )}
+          {!isSelf ? (
+            <>
+              <StoryMenuItems
+                dividerBefore
+                user={{ ...(menuMember.user || {}), id: menuMember.userId || menuMember.user?.id }}
+                onClose={() => setMenu(null)}
+                className="server-dropdown-item"
+                iconColor="currentColor"
+                dividerClassName="server-dropdown-divider"
+              />
+            </>
+          ) : null}
           <button type="button" className="server-dropdown-item" onClick={() => copyUsername(menuMember)}>
             <Copy size={14} />
             {t("Copy username")}

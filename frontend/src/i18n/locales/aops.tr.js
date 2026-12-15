@@ -136,6 +136,7 @@ export const AOPS_TR = {
     "shop2Scheduler": "Mağaza rotasyonları",
     "signupStatsPrune": "Kayıt istatistikleri saklama",
     "statusExpiry": "Durum süresi bitişi",
+    "storiesSweep": "Hikâye temizliği",
     "translationSweep": "Mesaj çevirisi temizliği",
     "tempMemberSweep": "Geçici üye temizliği",
     "voiceAfkScan": "Ses AFK taraması"

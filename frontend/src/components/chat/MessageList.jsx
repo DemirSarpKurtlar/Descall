@@ -125,6 +125,8 @@ import {
 } from "../../lib/glassMessageMenu";
 import { SPRINGS, framerSpring, REDUCED_MOTION_FADE, cssSpring } from "../../lib/fluid/springs";
 import { motionBlur } from "../../lib/motionBlur.js";
+import StoryReplyCard from "../stories/StoryReplyCard.jsx";
+import { storyReplyOf } from "../../lib/stories/model";
 
 /** Parts of a message's own toolbar; a press inside them does not close it. */
 // Long-press sink starts this long after touch-down (scroll intent cancels it first).
@@ -1409,7 +1411,9 @@ function MessageBubbleView({
   const isVideoMedia = Boolean(rawMediaUrl) && mediaTypeNorm === "video";
   const isVoiceMedia = Boolean(rawMediaUrl) && (mediaTypeNorm === "audio" || mediaTypeNorm === "voice");
   const mediaCaption = (isVisualMedia || isVideoMedia) && Boolean(String(message.text || "").trim());
-  const frameless = isPoke || Boolean(sticker) || Boolean(serverSticker) || isVisualMedia || isVideoMedia || isVoiceMedia;
+  // A story reaction DM (in-app stories) has no text: its card is the whole row, never an empty bubble.
+  const storyReactOnly = !String(message.text || "").trim() && Boolean(storyReplyOf(message.replyTo || message.reply_to)?.reaction);
+  const frameless = storyReactOnly || isPoke || Boolean(sticker) || Boolean(serverSticker) || isVisualMedia || isVideoMedia || isVoiceMedia;
   // Seen ticks of a photo / video ride on the media (pill) or in its caption bubble.
   const metaOnMedia = isVisualMedia || isVideoMedia;
   const isPollEnd = mediaTypeNorm === "poll_end";
@@ -1441,7 +1445,9 @@ function MessageBubbleView({
   // A forward carries { forwarded: true } in reply_to (messaging phase 4): a label, never a quote.
   const rawReply = message.replyTo || message.reply_to || null;
   const forwarded = isForwardedMeta(rawReply);
-  const reply = forwarded ? null : rawReply;
+  // A story reply carries { story: { id, ownerId, kind } } (in-app stories): its own card.
+  const storyReply = forwarded ? null : storyReplyOf(rawReply);
+  const reply = forwarded || storyReply ? null : rawReply;
   const forwardable = canForward(message);
   // Link preview (messaging phase 4): first http(s) link, fetched by our server.
   // A look link (Market 2.0) shows the look card instead, so it gets no link preview.
@@ -2381,6 +2387,7 @@ function MessageBubbleView({
             <span>{t("msg4.forward.label")}</span>
           </div>
         )}
+        {storyReply ? <StoryReplyQuote story={storyReply} currentUserId={currentUserId} sentAt={message.createdAt || message.created_at} /> : null}
         {reply && (
           <button
             type="button"
@@ -3021,6 +3028,15 @@ function countBubbleRender() {
  * lookup here, not in the bubble: that context changes on presence and profile updates,
  * and reading it in the bubble would re-render every bubble on each of them.
  */
+/** Story reply card (in-app stories): the owner named like the row header. */
+function StoryReplyQuote({ story, currentUserId, sentAt }) {
+  const senderLookup = useContext(SenderLookupContext);
+  const mine = Boolean(story.ownerId) && String(story.ownerId) === String(currentUserId ?? "");
+  const owner = !mine && story.ownerId ? senderLookup?.({ id: story.ownerId }) : null;
+  const ownerName = (owner && owner.username ? resolveDisplayName(owner) : "") || story.ownerName || "";
+  return <StoryReplyCard story={story} ownerName={ownerName} mine={mine} sentAt={sentAt} />;
+}
+
 function ReplyAuthorName({ reply, fallback }) {
   const senderLookup = useContext(SenderLookupContext);
   return (reply.from && resolveDisplayName(senderLookup?.(reply.from) || reply.from)) || reply.from?.username || reply.username || fallback;

@@ -21,6 +21,7 @@ import { useTabBarDrag } from "../../../hooks/useTabBarDrag";
 import { TabBarGlyph } from "../tabBarIcons";
 import { useT } from "../../../context/LocaleContext";
 import { isOutsideToolbarMenu, TOOLBAR_MENU_ANCHOR } from "../../../lib/glassToolbarMenu";
+import StoryRing from "../../stories/StoryRing.jsx";
 
 /** null = glass shell off (render the classic tree). */
 export const GlassShellContext = createContext(null);
@@ -76,14 +77,18 @@ export function GlassMeButton({ className = "" }) {
 export function GlassMeAvatar({ me, statusKey = "online", imageUrl }) {
   return (
     <span className="g-me-av">
-      <Avatar
-        name={resolveDisplayName(me)}
-        size={38}
-        user={me}
-        imageUrl={imageUrl || me?.avatarUrl || me?.avatar_url || null}
-        animate="always"
-        loading="eager"
-      />
+      {/* Draft B: own ring while I have a story, the "+" badge while I have none. The tap
+          still opens the status menu (its "Hikâye ekle" / "Hikâyeyi gör" row acts). */}
+      <StoryRing userId={me?.id} size={38} own passive testId="sto-ring-me">
+        <Avatar
+          name={resolveDisplayName(me)}
+          size={38}
+          user={me}
+          imageUrl={imageUrl || me?.avatarUrl || me?.avatar_url || null}
+          animate="always"
+          loading="eager"
+        />
+      </StoryRing>
       <span className={`g-st status-${statusKey}`} aria-hidden="true" />
     </span>
   );
