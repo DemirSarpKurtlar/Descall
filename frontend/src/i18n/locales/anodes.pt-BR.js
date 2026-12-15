@@ -198,6 +198,13 @@ export const ANODES_PT_BR = {
     "capacity": "parte {prevGb} → {gb} GB",
     "toPc": "novas conexões vão para o PC",
     "toRender": "os usuários foram para o Render",
+    "exit": {
+      "oom": "a cota de memória não foi suficiente",
+      "port": "outro programa está usando a porta local",
+      "module": "falta um arquivo do servidor",
+      "timeout": "não iniciou a tempo, o app o parou",
+      "crash": "erro inesperado, o app o reinicia"
+    },
     "keyOff": "o PC não consegue conectar com esta chave",
     "ifNotYou": "se não foi você, revogue a chave agora",
     "single": "passou para o modo de servidor único",
@@ -235,6 +242,8 @@ export const ANODES_PT_BR = {
       "schedule_pause": "Fora da agenda: PC em espera",
       "schedule_resume": "Agenda começou: PC servindo",
       "drain_done": "Esvaziamento do PC concluído",
+      "pc_exit": "O servidor do PC parou (código {code})",
+      "pc_exitHint": "O servidor do PC parou (código {code}): {hint}",
       "other": "Evento: {kind}"
     }
   },

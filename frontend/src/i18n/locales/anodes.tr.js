@@ -198,6 +198,13 @@ export const ANODES_TR = {
     "capacity": "pay {prevGb} → {gb} GB",
     "toPc": "yeni bağlantılar PC'ye",
     "toRender": "kullanıcılar Render'a geçti",
+    "exit": {
+      "oom": "bellek payı yetmedi",
+      "port": "yerel port başka bir programda",
+      "module": "sunucu dosyası eksik",
+      "timeout": "zamanında açılamadı, uygulama durdurdu",
+      "crash": "beklenmeyen hata, uygulama yeniden başlatıyor"
+    },
     "keyOff": "PC bu anahtarla bağlanamaz",
     "ifNotYou": "sen değilsen anahtarı hemen iptal et",
     "single": "tek sunucu moduna geçildi",
@@ -235,6 +242,8 @@ export const ANODES_TR = {
       "schedule_pause": "Plan dışı: PC beklemede",
       "schedule_resume": "Plan başladı: PC hizmette",
       "drain_done": "PC boşaltma tamamlandı",
+      "pc_exit": "PC sunucusu durdu (kod {code})",
+      "pc_exitHint": "PC sunucusu durdu (kod {code}): {hint}",
       "other": "Olay: {kind}"
     }
   },

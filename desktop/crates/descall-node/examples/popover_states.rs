@@ -3,6 +3,7 @@
 //! (screenshots, page tests): `cargo run -p descall-node --example popover_states > states.json`.
 
 use descall_node::cfg::PcCfg;
+use descall_node::exit::LastExit;
 use descall_node::game::Reason;
 use descall_node::schedule::evaluate;
 use descall_node::secrets;
@@ -55,6 +56,8 @@ fn main() {
         saved_usd_server: Some(25.0),
         per_user_mb: None,
         tunnel_ready: true,
+        last_exit: None,
+        auto_retry_in_ms: None,
     };
 
     // The short form (primary, key, tunnel, Key Value) plus the environment from the primary.
@@ -112,6 +115,17 @@ fn main() {
     e.ram_series = &[];
     e.tunnel_ready = false;
     put("revoked", e, secrets::status_json(&all_set), json!({}));
+
+    let oom = LastExit::new(NOW - 60_000, Some(134), false, &["FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory".to_string()]);
+    let mut c = base("tr");
+    c.phase = Phase::Error;
+    c.error = Some(ErrorKind::Crashing);
+    c.last_exit = Some(&oom);
+    c.auto_retry_in_ms = Some(14 * 60_000);
+    c.live = &none;
+    c.ram_series = &[];
+    c.tunnel_ready = false;
+    put("crashing", c, secrets::status_json(&all_set), json!({}));
 
     let mut s = base("tr");
     s.phase = Phase::Setup;

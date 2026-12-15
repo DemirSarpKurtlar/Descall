@@ -7,6 +7,7 @@ use serde_json::{json, Value};
 
 use crate::capacity;
 use crate::cfg::PcCfg;
+use crate::exit::{ExitKind, LastExit};
 use crate::game::Reason;
 use crate::i18n::{t, tf};
 use crate::schedule::{hhmm, range_label, Eval};
@@ -51,6 +52,10 @@ pub struct Snapshot<'a> {
     pub saved_usd_server: Option<f64>,
     pub per_user_mb: Option<f64>,
     pub tunnel_ready: bool,
+    /// Why the backend stopped the last time it crashed (exit code, kind, one masked line).
+    pub last_exit: Option<&'a LastExit>,
+    /// Error(Crashing): time left until the automatic retry.
+    pub auto_retry_in_ms: Option<u64>,
 }
 
 fn tr(lang: &str) -> bool {
@@ -268,16 +273,11 @@ pub fn build(s: &Snapshot) -> Value {
         (p, m) => tf(l, "gauge.connsSub", &[("p95", &p.map(|v| format!("{}", v.round() as i64)).unwrap_or_else(|| none.clone())), ("mbps", &m.map(|v| format!("{}", v.round() as i64)).unwrap_or_else(|| none.clone()))]),
     };
     let per_user = s.per_user_mb.unwrap_or(capacity::PER_USER_MB);
-    let error = s.error.map(|e| {
-        t(
-            l,
-            match e {
-                ErrorKind::Crashing => "error.crashing",
-                ErrorKind::KeyRevoked => "error.keyRevoked",
-                ErrorKind::Runtime => "error.runtime",
-            },
-        )
-    });
+    let error = s.error.map(|e| error_text(s, e));
+    let error_detail = match s.error {
+        Some(ErrorKind::Crashing) => s.last_exit.and_then(|x| exit_detail(l, x)),
+        _ => None,
+    };
     let sync_hint = if s.applying {
         t(l, "slider.applying")
     } else if !s.cfg_synced {
@@ -293,6 +293,7 @@ pub fn build(s: &Snapshot) -> Value {
         "host": tf(l, "host.line", &[("host", &host(s.public_url)), ("version", &s.version.split('.').take(2).collect::<Vec<_>>().join("."))]),
         "pill": { "label": state_label(s), "tone": tone_v.key() },
         "error": error,
+        "errorDetail": error_detail,
         "needsSetup": s.phase == Phase::Setup || s.error == Some(ErrorKind::KeyRevoked),
         "gauges": {
             "ram": { "label": t(l, "gauge.ram"), "value": ram_value, "pct": ram_pct.round() },
@@ -319,6 +320,35 @@ pub fn build(s: &Snapshot) -> Value {
         },
         "tray": { "tone": tone_v.key(), "tooltip": tf(l, "tray.tooltip", &[("state", &state_label(s))]) },
     })
+}
+
+fn error_text(s: &Snapshot, e: ErrorKind) -> String {
+    let l = s.lang;
+    match e {
+        ErrorKind::Crashing => {
+            let key = match s.last_exit.map(|x| x.kind) {
+                Some(ExitKind::Oom) => "error.crashingOom",
+                Some(ExitKind::Port) => "error.crashingPort",
+                Some(ExitKind::Timeout) => "error.crashingTimeout",
+                _ => "error.crashing",
+            };
+            let min = s.auto_retry_in_ms.unwrap_or(crate::supervisor::AUTO_RETRY_MS).div_ceil(60_000).max(1);
+            tf(l, key, &[("min", &min.to_string())])
+        }
+        ErrorKind::KeyRevoked => t(l, "error.keyRevoked"),
+        ErrorKind::Runtime => t(l, "error.runtime"),
+    }
+}
+
+/// The small line under the error: exit code and the backend's own last words.
+pub fn exit_detail(l: &str, x: &LastExit) -> Option<String> {
+    let code = x.code.map(|c| c.to_string());
+    match (code, x.hint.is_empty()) {
+        (Some(c), false) => Some(tf(l, "error.detail", &[("code", &c), ("hint", &x.hint)])),
+        (Some(c), true) => Some(tf(l, "error.detailCode", &[("code", &c)])),
+        (None, false) => Some(x.hint.clone()),
+        (None, true) => None,
+    }
 }
 
 /// Tooltip and icon tone only (the tray updates without the page).
@@ -364,6 +394,8 @@ mod tests {
             saved_usd_server: Some(25.0),
             per_user_mb: None,
             tunnel_ready: true,
+            last_exit: None,
+            auto_retry_in_ms: None,
         }
     }
 
@@ -443,10 +475,45 @@ mod tests {
         assert!(build(&s)["error"].as_str().unwrap().contains("iptal"));
         s.error = Some(ErrorKind::Crashing);
         assert_eq!(ids(&s), vec!["retry", "logs", "admin"]);
+        assert_eq!(build(&s)["errorDetail"], serde_json::Value::Null);
         s.phase = Phase::Backoff;
         s.error = None;
         s.retry_in_ms = Some(7_200);
         assert_eq!(build(&s)["pill"]["label"], "Yeniden deneniyor (8 sn)");
+    }
+
+    #[test]
+    fn crash_error_says_why_and_when_it_retries() {
+        let c = cfg();
+        let live = Live::default();
+        let eval = evaluate(&c.schedule, SUN_2341);
+        let usage = Usage::default();
+        let mut s = snap(&c, &live, &eval, &usage, &[]);
+        s.phase = Phase::Error;
+        s.error = Some(ErrorKind::Crashing);
+        s.auto_retry_in_ms = Some(14 * 60_000 + 1);
+        let v = build(&s);
+        assert_eq!(v["error"], "Sunucu 10 dakikada 5 kez durdu. 15 dk sonra kendiliğinden yeniden denenecek; hemen denemek için Yeniden dene.");
+        let oom = LastExit::new(0, Some(134), false, &["FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory".to_string()]);
+        s.last_exit = Some(&oom);
+        let v = build(&s);
+        assert!(v["error"].as_str().unwrap().starts_with("Sunucu 10 dakikada 5 kez durdu: bellek payı yetmedi."), "{}", v["error"]);
+        assert_eq!(v["errorDetail"], "Son çıkış kodu 134: FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory");
+        let port = LastExit::new(0, Some(1), false, &["Error: listen EADDRINUSE: address already in use 127.0.0.1:3210".to_string()]);
+        s.last_exit = Some(&port);
+        s.lang = "en";
+        let v = build(&s);
+        assert!(v["error"].as_str().unwrap().contains("port"), "{}", v["error"]);
+        assert!(v["error"].as_str().unwrap().contains("15 min"), "{}", v["error"]);
+        assert_eq!(v["errorDetail"], "Last exit code 1: Error: listen EADDRINUSE: address already in use 127.0.0.1:3210");
+        let timeout = LastExit::new(0, None, true, &[]);
+        s.last_exit = Some(&timeout);
+        assert!(build(&s)["error"].as_str().unwrap().contains("did not start"));
+        assert_eq!(build(&s)["errorDetail"], serde_json::Value::Null);
+        // Other errors never show an exit line.
+        s.error = Some(ErrorKind::Runtime);
+        s.last_exit = Some(&oom);
+        assert_eq!(build(&s)["errorDetail"], serde_json::Value::Null);
     }
 
     #[test]

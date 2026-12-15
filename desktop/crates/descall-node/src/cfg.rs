@@ -183,7 +183,9 @@ impl PcCfg {
     /// RAM share the backend runs with right now (game mode lowers it).
     pub fn effective_mb(&self, game_active: bool) -> u32 {
         if game_active && self.game_mode.enabled && !self.game_mode.full_handover && self.game_mode.share_mb > 0 {
-            self.game_mode.share_mb.clamp(256, self.ram_mb)
+            // Never below the smallest share the backend runs on (crate::limits::SHARE_MIN_MB),
+            // so the reported memory matches the job the backend really gets.
+            self.game_mode.share_mb.max(RAM_MIN_MB).min(self.ram_mb.max(RAM_MIN_MB))
         } else {
             self.ram_mb
         }
@@ -329,6 +331,8 @@ mod tests {
         let off = PcCfg::from_value(&json!({ "ramMb": 3072, "gameMode": { "enabled": false, "shareMb": 1024 } }));
         assert_eq!(off.effective_mb(true), 3072);
         assert!(!off.game_hands_over());
+        let tiny = PcCfg::from_value(&json!({ "ramMb": 3072, "gameMode": { "enabled": true, "shareMb": 256 } }));
+        assert_eq!(tiny.effective_mb(true), 512, "the backend never starts on less than 512 MB");
     }
 
     #[test]

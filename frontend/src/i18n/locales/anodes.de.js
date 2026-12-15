@@ -198,6 +198,13 @@ export const ANODES_DE = {
     "capacity": "Anteil {prevGb} → {gb} GB",
     "toPc": "neue Verbindungen zum PC",
     "toRender": "Nutzer zu Render gewechselt",
+    "exit": {
+      "oom": "der Speicheranteil reichte nicht",
+      "port": "ein anderes Programm belegt den lokalen Port",
+      "module": "eine Serverdatei fehlt",
+      "timeout": "startete nicht rechtzeitig, die App hat ihn beendet",
+      "crash": "unerwarteter Fehler, die App startet ihn neu"
+    },
     "keyOff": "der PC kann sich mit diesem Schlüssel nicht verbinden",
     "ifNotYou": "warst du das nicht, widerrufe den Schlüssel sofort",
     "single": "in den Einzelserver-Modus gewechselt",
@@ -235,6 +242,8 @@ export const ANODES_DE = {
       "schedule_pause": "Außerhalb des Zeitplans: PC in Bereitschaft",
       "schedule_resume": "Zeitplan begonnen: PC im Dienst",
       "drain_done": "Leeren des PCs abgeschlossen",
+      "pc_exit": "PC-Server angehalten (Code {code})",
+      "pc_exitHint": "PC-Server angehalten (Code {code}): {hint}",
       "other": "Ereignis: {kind}"
     }
   },
