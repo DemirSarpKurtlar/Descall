@@ -1,0 +1,292 @@
+{
+  "generatedAt": "2026-12-15T18:34:08.575Z",
+  "dist": "dist-tauri-e2e",
+  "regions": {
+    "titleBar": [
+      0,
+      0,
+      1440,
+      40
+    ],
+    "nav": [
+      8,
+      40,
+      390,
+      892
+    ],
+    "header": [
+      398,
+      40,
+      1430,
+      110
+    ],
+    "hero": [
+      418,
+      122,
+      1408,
+      420
+    ],
+    "ladder": [
+      418,
+      430,
+      1408,
+      634
+    ],
+    "lists": [
+      418,
+      644,
+      1408,
+      892
+    ]
+  },
+  "visuals": {
+    "a-desktop": {
+      "draft": "draft-a-desktop.png",
+      "built": "built-a-desktop.png",
+      "regions": {
+        "whole": {
+          "meanDelta": 18.64,
+          "pctPixelsOff": 82.15
+        },
+        "titleBar": {
+          "meanDelta": 12.58,
+          "pctPixelsOff": 76.36
+        },
+        "nav": {
+          "meanDelta": 14.12,
+          "pctPixelsOff": 60.9
+        },
+        "header": {
+          "meanDelta": 26.2,
+          "pctPixelsOff": 87.02
+        },
+        "hero": {
+          "meanDelta": 23.42,
+          "pctPixelsOff": 92.91
+        },
+        "ladder": {
+          "meanDelta": 20.28,
+          "pctPixelsOff": 95.21
+        },
+        "lists": {
+          "meanDelta": 17.22,
+          "pctPixelsOff": 89.89
+        }
+      }
+    },
+    "a-iphone": {
+      "draft": "draft-a-iphone.png",
+      "built": "built-a-iphone.png",
+      "regions": {
+        "whole": {
+          "meanDelta": 12.17,
+          "pctPixelsOff": 33.38
+        },
+        "top": {
+          "meanDelta": 12.21,
+          "pctPixelsOff": 51.13
+        },
+        "hero": {
+          "meanDelta": 15.19,
+          "pctPixelsOff": 42.77
+        },
+        "ladder": {
+          "meanDelta": 8.59,
+          "pctPixelsOff": 16.6
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "desk:row",
+      "pass": true,
+      "detail": "{\"text\":\"Davet et 2/3\",\"afterStore\":true,\"mini\":\"Bağlantı rozetine 1 arkadaş kaldı 2 arkadaşın aktif · 3'te 250 DesCoin\"}"
+    },
+    {
+      "id": "desk:mini",
+      "pass": true,
+      "detail": "Bağlantı rozetine 1 arkadaş kaldı 2 arkadaşın aktif · 3'te 250 DesCoin"
+    },
+    {
+      "id": "desk:opens-page",
+      "pass": true,
+      "detail": "{\"url\":\"/friends/invite\",\"inMain\":true,\"rail\":true,\"column\":true,\"active\":\"dnav-nv is-act\"}"
+    },
+    {
+      "id": "desk:row-active",
+      "pass": true,
+      "detail": "dnav-nv is-act"
+    },
+    {
+      "id": "desk:rewards",
+      "pass": true,
+      "detail": "Arkadaşını getir, ikiniz de kazanın Sen alırsın 100 DesCoin Arkadaşın alır 50 DesCoin + Davetli rozeti Arkadaşın ilk mesajını yazıp ertesi gün tekrar gelince ik"
+    },
+    {
+      "id": "desk:link-share-qr",
+      "pass": true,
+      "detail": "{\"link\":\"descall.com/r/deniz\",\"tiles\":[true,true,true,true],\"qr\":true}"
+    },
+    {
+      "id": "desk:ladder-5",
+      "pass": true,
+      "detail": "[\"1:done\",\"3:now\",\"5:next\",\"10:next\",\"25:next\"]"
+    },
+    {
+      "id": "desk:step-5-new",
+      "pass": true,
+      "detail": "5 5 arkadaş 400 DesCoin 400 YENİ BASAMAK"
+    },
+    {
+      "id": "desk:step-10-dost",
+      "pass": true,
+      "detail": "10 10 arkadaş 750 DesCoin + Köprü + Dost Köprü Dost"
+    },
+    {
+      "id": "desk:step-25-set",
+      "pass": true,
+      "detail": "25 25 arkadaş 2000 DesCoin + Halka seti Halka Parıltı"
+    },
+    {
+      "id": "desk:fill-27pct",
+      "pass": true,
+      "detail": "{\"left\":0.09999346234309624,\"width\":0.2699888859832636}"
+    },
+    {
+      "id": "desk:next-pill",
+      "pass": true,
+      "detail": "Davet merdiveni 2 aktif arkadaş Sıradaki: 3 arkadaş 1 arkadaş Her arkadaşa 100 DesCoin 100 3 3 arkadaş 250 DesCoin + Bağ"
+    },
+    {
+      "id": "desk:friends-order",
+      "pass": true,
+      "detail": "[\"paid\",\"waiting_return\",\"waiting_message\"]"
+    },
+    {
+      "id": "desk:friend-states",
+      "pass": true,
+      "detail": "[\"A Ayşe Aktif · ödül açıldı +100\",\"Z Zeynep Yarın tekrar gelince açılır · 14 sa Bekliyor\",\"M Mert Kaydoldu, henüz yazmadı · 3 gün kaldı Dürt\"]"
+    },
+    {
+      "id": "desk:rules",
+      "pass": true,
+      "detail": "[\"Ödül, arkadaşın ilk mesajı ve ertesi gün dönüşüyle açılır (3 gün içinde).\",\"Ayda en fazla 20 ödemeli davet. 7 günden yeni hesaplar DesCoin kazanmaz.\",\"Aynı cihazdan açılan hesaplar incelemeye alınır.\"]"
+    },
+    {
+      "id": "desk:how-focuses-rules",
+      "pass": true,
+      "detail": "true"
+    },
+    {
+      "id": "desk:msg-edit",
+      "pass": true,
+      "detail": "Akşam sesteyiz, gel"
+    },
+    {
+      "id": "desk:msg-shared",
+      "pass": true,
+      "detail": "Akşam sesteyiz, gel https://descall.com/r/deniz"
+    },
+    {
+      "id": "desk:share-wa",
+      "pass": true,
+      "detail": "https://wa.me/?text=Ak%C5%9Fam%20sesteyiz%2C%20gel%20https%3A%2F%2Fdescall.com%2Fr%2Fdeniz%3Fk%3Dwa"
+    },
+    {
+      "id": "desk:msg-kept",
+      "pass": true,
+      "detail": "Akşam sesteyiz, gel"
+    },
+    {
+      "id": "desk:nudge",
+      "pass": true,
+      "detail": "{\"url\":\"/direct/mert.aydin\",\"draft\":\"{\\\"dm:00000000-0000-4000-8000-000000000005\\\":{\\\"text\\\":\\\"o linki atar mısın\\\",\\\"at\\\":1797359460000},\\\"dm:00000000-0000-4000-8000-\"}"
+    },
+    {
+      "id": "desk:celebration",
+      "pass": true,
+      "detail": "3 Bağlantı Davet merdiveni 3 arkadaş basamağını geçtin +250 DesCoin cüzdanında Yeni: Bağlantı Hemen tak Davet merdivenini aç Sonra"
+    },
+    {
+      "id": "desk:celebration-wear",
+      "pass": true,
+      "detail": "[{\"category\":\"profile_badge\",\"itemId\":\"5f7a1c00-0d3a-4e8b-9c11-000000000003\",\"themeEngine\":\"scenes-1\"}]"
+    },
+    {
+      "id": "desk:no-page-errors",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "nofifth:ladder-4",
+      "pass": true,
+      "detail": "[\"1:done\",\"3:now\",\"10:next\",\"25:next\"]"
+    },
+    {
+      "id": "nofifth:no-dost",
+      "pass": true,
+      "detail": "10 10 arkadaş 750 DesCoin + Köprü çerçevesi Köprü 750"
+    },
+    {
+      "id": "light:page",
+      "pass": true,
+      "detail": "{\"lightRoot\":\"light\",\"bg\":\"rgba(0, 0, 0, 0)linear-gradient(150deg, rgba(58, 102, 238, 0.2), rgba(255, 255, 255, 0.03) 55%, rgba(132, 84, 230, 0.12)\"}"
+    },
+    {
+      "id": "web:window",
+      "pass": true,
+      "detail": "{\"url\":\"/friends\",\"desknav\":false,\"scrim\":true,\"focusIn\":true}"
+    },
+    {
+      "id": "web:focus-inside",
+      "pass": true,
+      "detail": "true"
+    },
+    {
+      "id": "web:esc-closes",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "web:board-footer-opens",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "web:no-page-errors",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "iphone:page",
+      "pass": true,
+      "detail": "{\"url\":\"/friends\",\"vl\":[1,3,5,10,25],\"zLayer\":300,\"zTab\":320,\"overflow\":false,\"tabOnTop\":true}"
+    },
+    {
+      "id": "iphone:under-tab-bar",
+      "pass": true,
+      "detail": "{\"zLayer\":300,\"zTab\":320,\"tabOnTop\":true}"
+    },
+    {
+      "id": "iphone:no-overflow",
+      "pass": true,
+      "detail": "false"
+    },
+    {
+      "id": "iphone:qr-sheet",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "iphone:no-page-errors",
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "summary": {
+    "passed": 37,
+    "total": 37,
+    "harnessErrors": []
+  }
+}

@@ -111,9 +111,100 @@ function friendView(row, user, rules, now) {
   };
 }
 
+// ---------------------------------------------------------------- invite ladder (draft A)
+// How long a step added by a new rules version wears "Yeni basamak" on the ladder.
+const NEW_STEP_DAYS = 30;
+const newStepsCache = new Map(); // rules version -> Set of milestone `at`
+
+/**
+ * Steps the active rules version added (absent in the version before it), while that version is
+ * younger than NEW_STEP_DAYS. Read once per version (the list of versions is tiny).
+ */
+async function newStepsOf({ version, rules, createdAt }, now = Date.now()) {
+  if (!version || !createdAt || now - new Date(createdAt).getTime() > NEW_STEP_DAYS * model.DAY) return new Set();
+  if (newStepsCache.has(version)) return newStepsCache.get(version);
+  let out = new Set();
+  try {
+    const versions = await store.listRuleVersions(2);
+    const prev = versions.find((v) => Number(v.version) < Number(version));
+    if (prev) {
+      const before = new Set((require("./rules").normalizeStored(prev.rules).milestones || []).map((m) => Number(m.at)));
+      out = new Set((rules.milestones || []).map((m) => Number(m.at)).filter((at) => !before.has(at)));
+    }
+  } catch {
+    out = new Set();
+  }
+  if (newStepsCache.size > 20) newStepsCache.clear();
+  newStepsCache.set(version, out);
+  return out;
+}
+
+/**
+ * Special badges an inviter gets for a number of paid invites, only while their automatic rule
+ * is switched on (Yönetici Paneli > Özel Rozetler): today "dost" at 10 (lib/autoBadges).
+ */
+async function inviteBadgeSteps() {
+  try {
+    const auto = require("../autoBadges");
+    const at = require("../autoBadges/rules").DOST_INVITES;
+    return (await auto.isEnabled("dost")) ? [{ id: "dost", at }] : [];
+  } catch {
+    return [];
+  }
+}
+
+/** The ladder rows of the active rules: amount, kind, the exclusive items, "new" flag. */
+function ladderMilestones(view, rules, newSteps) {
+  const cos = require("./cosmetics");
+  return {
+    ...view,
+    list: view.list.map((m) => ({
+      ...m,
+      items: cos.describe((rules.milestones.find((x) => x.at === m.at) || {}).itemIds),
+      isNew: newSteps.has(m.at),
+    })),
+  };
+}
+
+/** When the inviter's own DesCoin starts (accounts younger than minInviterAgeDays get none). */
+function inviterAgeView(me, rules, now = Date.now()) {
+  const minDays = Number(rules.minInviterAgeDays) || 0;
+  const created = me?.created_at ? new Date(me.created_at).getTime() : NaN;
+  if (!minDays || !Number.isFinite(created)) return { minDays, ok: true, from: null };
+  const from = created + minDays * model.DAY;
+  return { minDays, ok: now >= from, from: new Date(from).toISOString() };
+}
+
+function sameDeviceReview(rules) {
+  const s = rules.signals || {};
+  return s.same_device === "hold" || s.inviter_device === "hold";
+}
+
+/**
+ * Light payload for the always-visible entries (desk nav "Davet et" row "2/3", the column
+ * card "Bağlantı rozetine 1 arkadaş kaldı"): the ladder only, no QR, no opens, no friends.
+ */
+async function ladderSummary({ userId, now = Date.now() }) {
+  const [ruleRow, rows, reached, badgeSteps] = await Promise.all([
+    store.getRules(),
+    store.referralsByInviter(userId),
+    store.listMilestones(userId),
+    inviteBadgeSteps(),
+  ]);
+  const { rules } = ruleRow;
+  const activeLive = rows.filter((r) => r.status === "paid" && !r.legacy).length;
+  const milestones = ladderMilestones(model.milestonesView(activeLive, rules, reached), rules, await newStepsOf(ruleRow, now));
+  return {
+    summary: true,
+    milestones,
+    badgeSteps,
+    rules: { version: ruleRow.version, inviterReward: rules.inviterReward, inviteeReward: rules.inviteeReward },
+  };
+}
+
 /** Davet Merkezi payload for the signed-in inviter. */
 async function myDashboard({ userId, now = Date.now() }) {
-  const [me, { version, rules }, rows, opens, reached, st, notices] = await Promise.all([
+  const [me, ruleRow, rows, opens, reached, st, notices, badgeSteps] = await Promise.all([
     store.userById(userId),
     store.getRules(),
     store.referralsByInviter(userId),
@@ -121,14 +212,15 @@ async function myDashboard({ userId, now = Date.now() }) {
     store.listMilestones(userId),
     store.getInviterState(userId),
     store.listNotices(userId, { limit: 5 }),
+    inviteBadgeSteps(),
   ]);
+  const { version, rules } = ruleRow;
   const users = await store.usersByIds(rows.slice(0, 200).map((r) => r.invitee_id));
   const funnel = model.personalFunnel({ rows, opens }, now);
   const activeLive = rows.filter((r) => r.status === "paid" && !r.legacy).length;
-  const milestones = model.milestonesView(activeLive, rules, reached);
-  // The exclusive cosmetics each milestone gives (art: GET /api/invites/art/:key).
-  const cos = require("./cosmetics");
-  milestones.list = milestones.list.map((m) => ({ ...m, items: cos.describe((rules.milestones.find((x) => x.at === m.at) || {}).itemIds) }));
+  // The exclusive cosmetics each milestone gives (art: GET /api/invites/art/:key) and the
+  // steps the active rules version just added ("Yeni basamak" on the ladder).
+  const milestones = ladderMilestones(model.milestonesView(activeLive, rules, reached), rules, await newStepsOf(ruleRow, now));
   const earnedRows = rows.filter((r) => r.status === "paid" && !r.inviter_skip).reduce((s, r) => s + (r.inviter_amount || 0), 0);
   const earnedMilestones = (reached || []).filter((m) => !m.revoked_at).reduce((s, m) => s + (m.amount || 0), 0);
   const pendingRows = rows.filter((r) => (r.status === "pending" || r.status === "held") && !r.inviter_skip);
@@ -170,7 +262,14 @@ async function myDashboard({ userId, now = Date.now() }) {
       returnWindowHours: rules.returnWindowHours,
       monthlyCap: rules.monthlyCap,
       requireFirstMessage: rules.requireFirstMessage,
+      minInviterAgeDays: rules.minInviterAgeDays,
+      sameDeviceReview: sameDeviceReview(rules),
     },
+    // Davet merdiveni (draft A): what the friend gets, when the inviter's own DesCoin starts,
+    // special badges on the ladder (only switched-on automatic rules).
+    inviteeItems: require("./cosmetics").describe(rules.inviteeItemIds),
+    inviterAge: inviterAgeView(me, rules, now),
+    badgeSteps,
     notices: (notices || []).filter((n) => !n.read_at).map((n) => ({ id: n.id, kind: n.kind, text: n.text, amount: n.amount, at: n.created_at })),
   };
 }
@@ -640,4 +739,4 @@ async function adminInviter({ inviterId, now = Date.now() }) {
   };
 }
 
-module.exports = { presenceOf, voiceOf, inviteLink, qrSvg, myDashboard, landing, welcome, adminOverview, adminInviter, userByUsername, rangeDays };
+module.exports = { presenceOf, voiceOf, inviteLink, qrSvg, myDashboard, ladderSummary, inviterAgeView, newStepsOf, NEW_STEP_DAYS, landing, welcome, adminOverview, adminInviter, userByUsername, rangeDays };

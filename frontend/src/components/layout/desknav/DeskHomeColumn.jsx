@@ -20,6 +20,7 @@ import { useOnboarding } from "../../onboarding/OnboardingContext";
 import { DmContextMenu, GroupContextMenu, ConfirmDialog, useGroupActions } from "../ServerSidebar.jsx";
 import StoryRing from "../../stories/StoryRing.jsx";
 import StoryStrip from "../../stories/StoryStrip.jsx";
+import { DeskInviteMini, DeskInviteRow } from "../../invites/ladder/DeskInviteNav.jsx";
 import ReportUserModal from "../../social/ReportUserModal";
 import { StreakFlame } from "../../streaks/StreakIcons.jsx";
 import useConversationDraft from "../../../hooks/useConversationDraft";
@@ -675,6 +676,7 @@ export default function DeskHomeColumn({
               <span className="dnav-lb">{t("dnav.nav.shop")}</span>
               {!shopSeen ? <span className="dnav-new">{t("dnav.nav.new")}</span> : null}
             </button>
+            <DeskInviteRow active={row === "invite"} onOpen={() => deskHome?.onOpenInvite?.()} />
             {announcementUnread > 0 ? (
               <button type="button" className="dnav-nv" onClick={() => onOpenAnnouncements?.()} data-testid="dnav-announcements">
                 <Megaphone size={20} aria-hidden="true" />
@@ -732,6 +734,8 @@ export default function DeskHomeColumn({
               })
             )}
           </div>
+
+          <DeskInviteMini onOpen={() => deskHome?.onOpenInvite?.()} />
         </>
       )}
 

@@ -35,6 +35,7 @@ import { SXP_ES } from "./sxp.es.js";
 import { ADMN_ES } from "./admn.es.js";
 import { TYA_ES } from "./tya.es.js";
 import { DSTORE_ES } from "./dstore.es.js";
+import { IVL_ES } from "./ivl.es.js";
 import { DNAVM_ES } from "./dnavm.es.js";
 import { DNAV_ES } from "./dnav.es.js";
 import { MEDIA_SAFETY_ES } from "./mediaSafety.es.js";
@@ -138,6 +139,7 @@ export const nested = {
   "admn": ADMN_ES,
   "tya": TYA_ES,
   "dstore": DSTORE_ES,
+  "ivl": IVL_ES,
   "dnavm": DNAVM_ES,
   "dnav": DNAV_ES,
   "media": MEDIA_SAFETY_ES,

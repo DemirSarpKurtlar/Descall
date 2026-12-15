@@ -407,6 +407,12 @@ jobs:
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_STRICT: '1'
         run: node e2e/deskStore.e2e.cjs --dist=dist-tauri-e2e --out=${{ runner.temp }}/tauri-e2e-shots/deskstore
+      - name: Invite ladder draft A (desk row + page, ladder with / without the 5th step, share text, Dürt, celebration; light, web window, iPhone)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_STRICT: '1'
+        run: node e2e/inviteLadder.e2e.cjs --dist=dist-tauri-e2e --out=${{ runner.temp }}/tauri-e2e-shots/invite-ladder
       - name: Wallet history drawer (below the title bar, no edge ring, theme, icons per kind; pink, dark, light, 900 px, phone)
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
@@ -491,6 +497,8 @@ jobs:
           node src/lib/voiceMuteState.selftest.mjs
           node src/lib/desktopTray.selftest.mjs
           node electron/overlayHtml.selftest.mjs
+          node src/lib/inviteLadder.selftest.mjs
+          node backend/test/inviteLadder.integration.test.cjs
           node backend/test/serverVoiceEnforce.integration.test.cjs
           node backend/lib/rulesScreening/model.selftest.cjs
           node backend/lib/videoTranscode.selftest.cjs

@@ -39,3 +39,5 @@ export const attachInviteOpen = (body) => authedRequest("/api/invites/attach", {
 export const nudgeInvitee = (referralId, body = {}) => authedRequest(`/api/invites/nudge/${encodeURIComponent(referralId)}`, { method: "POST", body });
 export const getInviteWelcome = (opts) => authedRequest("/api/invites/welcome", opts);
 export const readInviteNotices = (ids) => authedRequest("/api/invites/notices/read", { method: "POST", body: { ids: ids || null } });
+/** Davet merdiveni row / mini card: milestones, badge steps and the two rewards only. */
+export const getInviteLadderSummary = (opts) => authedRequest("/api/invites/me?summary=1", opts);

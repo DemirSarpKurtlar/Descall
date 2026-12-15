@@ -5,20 +5,28 @@
  *  - relays the socket events (invites:update / milestone / notice / welcome) to the open
  *    dashboard and shows toasts for paid rewards, milestones and admin notices;
  *  - after sign-up, attaches the invite channel / open (POST /api/invites/attach) once;
- *  - shows the invited friend's first-entry card once per account (InviteWelcome).
+ *  - shows the invited friend's first-entry card once per account (InviteWelcome);
+ *  - opens Davet merdiveni (draft A) on `descall:open-invite-ladder`: in the new desktop
+ *    navigation as the /friends/invite page, elsewhere as a window (desktop) or a full page
+ *    under the tab bar (phones); a passed step shows its celebration (InviteStepCelebration).
  */
-import { Suspense, lazy, useCallback, useEffect, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocale } from "../../context/localeContextInstance.js";
 import { useToast } from "../../context/ToastContext";
+import { useLocation } from "react-router-dom";
 import { useMobile } from "../../hooks/useMobile.js";
 import { useModalFocusRef } from "../../hooks/useModalFocus";
 import { attachInviteOpen, getInviteWelcome, readInviteNotices } from "../../api/invites.js";
 import { INVITES_UPDATE_EVENT, clearInviteOpen, peekInviteOpen } from "../../lib/inviteShare.js";
+import { INVITE_LADDER_PATH, OPEN_INVITE_LADDER_EVENT, listenInviteLadder, openInviteLadder } from "../../lib/inviteLadderBus.js";
+import { celebrationOf } from "../../lib/inviteLadder.js";
 import "../../styles/invites.css";
 
 const InviteCenter = lazy(() => import("./InviteCenter.jsx"));
 const InviteWelcome = lazy(() => import("./InviteWelcome.jsx"));
+const InviteLadderPage = lazy(() => import("./ladder/InviteLadderPage.jsx"));
+const InviteStepCelebration = lazy(() => import("./ladder/InviteStepCelebration.jsx"));
 
 export const OPEN_INVITES_EVENT = "descall:open-invites";
 
@@ -33,13 +41,62 @@ export function openInviteCenter() {
 
 const WELCOME_SEEN = "descall:inviteWelcomeSeen";
 
-export default function InviteCenterHost({ socket, meId, onNavigate }) {
-  const { t } = useLocale();
+export default function InviteCenterHost({ socket, meId, me = null, onNavigate, deskNav = false }) {
+  const { t, locale } = useLocale();
   const { toast } = useToast();
   const { isMobile } = useMobile();
+  const location = useLocation();
   const [open, setOpen] = useState(false);
   const [welcome, setWelcome] = useState(null);
+  // Davet merdiveni as an overlay ("window" | "phone"); the desk nav shows it as a page instead.
+  const [ladder, setLadder] = useState(null);
+  const [celebration, setCelebration] = useState(null);
   const trapRef = useModalFocusRef();
+  const ladderTrapRef = useModalFocusRef();
+  const deskNavRef = useRef(deskNav);
+  deskNavRef.current = deskNav;
+  const mobileRef = useRef(isMobile);
+  mobileRef.current = isMobile;
+  const navRef = useRef(onNavigate);
+  navRef.current = onNavigate;
+
+  const showLadder = useCallback(() => {
+    setOpen(false);
+    if (deskNavRef.current) {
+      setLadder(null);
+      navRef.current?.(INVITE_LADDER_PATH);
+      return;
+    }
+    setLadder(mobileRef.current ? "phone" : "window");
+  }, []);
+
+  useEffect(() => {
+    const reg = listenInviteLadder();
+    if (reg.pending) showLadder();
+    window.addEventListener(OPEN_INVITE_LADDER_EVENT, showLadder);
+    return () => {
+      reg.stop();
+      window.removeEventListener(OPEN_INVITE_LADDER_EVENT, showLadder);
+    };
+  }, [showLadder]);
+
+  // A tab or any other navigation closes the overlay page (the phone tab bar stays usable).
+  const openedAtPath = useRef(null);
+  useEffect(() => {
+    if (!ladder) {
+      openedAtPath.current = null;
+      return;
+    }
+    if (openedAtPath.current == null) openedAtPath.current = location.pathname;
+    else if (openedAtPath.current !== location.pathname) setLadder(null);
+  }, [ladder, location.pathname]);
+  // The desk nav took over (window widened): the page lives in the main area now.
+  useEffect(() => {
+    if (ladder && deskNav) {
+      setLadder(null);
+      navRef.current?.(INVITE_LADDER_PATH);
+    }
+  }, [ladder, deskNav]);
 
   const close = useCallback(() => {
     setOpen(false);
@@ -70,6 +127,8 @@ export default function InviteCenterHost({ socket, meId, onNavigate }) {
     return () => document.removeEventListener("keydown", onKey);
   }, [open, close]);
 
+  const localeRef = useRef(locale);
+  localeRef.current = locale;
   // Live: the dashboard refetches; the person hears about money and notices.
   useEffect(() => {
     if (!socket || !meId) return undefined;
@@ -82,12 +141,15 @@ export default function InviteCenterHost({ socket, meId, onNavigate }) {
     };
     const onUpdate = (p = {}) => {
       ping();
-      if (p.kind === "paid" && p.amount > 0) toast(t("dvt.toast.paid", { amount: p.amount }), "success", { actionLabel: t("dvt.title"), onOpen: () => setOpen(true) });
+      if (p.kind === "paid" && p.amount > 0) toast(t("dvt.toast.paid", { amount: p.amount }), "success", { actionLabel: t("ivl.ladder"), onOpen: () => openInviteLadder() });
       if (p.kind === "signup") toast(t("dvt.toast.signup"), "info", { actionLabel: t("dvt.title"), onOpen: () => setOpen(true) });
     };
     const onMilestone = (p = {}) => {
       ping();
-      toast(t("dvt.toast.milestone", { at: p.at, amount: p.amount }), "success", { actionLabel: t("dvt.title"), onOpen: () => setOpen(true) });
+      // Davet merdiveni: the step's celebration ("Hemen tak" for its new cosmetics).
+      const cel = celebrationOf(p, { locale: localeRef.current });
+      if (cel) setCelebration(cel);
+      else toast(t("dvt.toast.milestone", { at: p.at, amount: p.amount }), "success", { actionLabel: t("ivl.ladder"), onOpen: () => openInviteLadder() });
     };
     const onNotice = (p = {}) => {
       ping();
@@ -182,6 +244,33 @@ export default function InviteCenterHost({ socket, meId, onNavigate }) {
           </div>
         </div>,
         document.body,
+      ) : null}
+      {ladder && typeof document !== "undefined" ? createPortal(
+        ladder === "phone" ? (
+          <div className="ivl-layer is-phone" data-testid="invite-ladder-layer">
+            <Suspense fallback={null}>
+              <InviteLadderPage layout="phone" me={me} onClose={() => setLadder(null)} />
+            </Suspense>
+          </div>
+        ) : (
+          <div className="ivl-layer is-window" role="presentation" data-testid="invite-ladder-layer">
+            <div className="ivl-scrim" onClick={() => setLadder(null)} aria-hidden="true" />
+            <div className="ivl-window" role="dialog" aria-modal="true" aria-label={t("ivl.title")} tabIndex={-1} ref={ladderTrapRef}>
+              <Suspense fallback={<div className="ivl-state">{t("ivl.loading")}</div>}>
+                <InviteLadderPage layout="window" me={me} onClose={() => setLadder(null)} />
+              </Suspense>
+            </div>
+          </div>
+        ),
+        // The phone page is a full-screen page, not a scrim: it lives inside the app shell
+        // (position: fixed = its own stacking context) so the tab bar (z 320 there) stays on top
+        // of it, as drawn. The window keeps document.body (it dims everything).
+        (ladder === "phone" && document.querySelector(".app-root")) || document.body,
+      ) : null}
+      {celebration ? (
+        <Suspense fallback={null}>
+          <InviteStepCelebration cel={celebration} onClose={() => setCelebration(null)} onOpenLadder={showLadder} />
+        </Suspense>
       ) : null}
       {welcome && !open ? (
         <Suspense fallback={null}>

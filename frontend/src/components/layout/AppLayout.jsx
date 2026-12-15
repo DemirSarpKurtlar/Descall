@@ -709,6 +709,8 @@ export default function AppLayout({
       onSelectServer: (server) => onServerSelect?.(server),
       // Mağaza row: the full-page Store in the main area (/store, components/store/DeskStorePage.jsx).
       onOpenShop: () => handleViewChange("store"),
+      // Davet et row: the Davet merdiveni page in the main area (/friends/invite).
+      onOpenInvite: () => handleViewChange("invite"),
       // Calls I am in: the DM peer (connected) and my group call (people incl. me).
       dmCallPeerId: deskDmCallPeerId,
       myGroupCall: deskGroupCallId ? { groupId: deskGroupCallId, count: deskGroupCallCount } : null,

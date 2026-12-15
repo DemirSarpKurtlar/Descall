@@ -7,6 +7,7 @@ import { useToast } from "../../context/ToastContext";
 import { useGlassShell } from "../layout/glass/GlassShell";
 import { copyText } from "../../lib/copyText.js";
 import InviteBoard from "./InviteBoard.jsx";
+import { openInviteLadder } from "../../lib/inviteLadderBus.js";
 
 /**
  * Shareable personal invite card. The friends sidebar shows InviteBoard (draft B
@@ -25,6 +26,9 @@ export default function InviteCard({ username, onCopied, onShared, variant = "fr
   const openCenter = () => {
     void import("../invites/InviteCenterHost.jsx").then((m) => m.openInviteCenter()).catch(() => {});
   };
+  // Davet merdiveni (invite draft A): the friends card opens the ladder page (desk nav: the
+  // /friends/invite page; classic desktop: a window; phones: a full page under the tab bar).
+  const openLadder = () => openInviteLadder();
   const centerBtn = (cls) => (
     <button type="button" className={cls} onClick={openCenter} data-testid="invite-card-center">
       <Gift size={14} aria-hidden />
@@ -135,7 +139,8 @@ export default function InviteCard({ username, onCopied, onShared, variant = "fr
       shareBusy={shareBusy}
       onCopy={copy}
       onShare={share}
-      onOpenCenter={openCenter}
+      onOpenCenter={openLadder}
+      openLabel={t("ivl.ladder")}
     />
   );
 }

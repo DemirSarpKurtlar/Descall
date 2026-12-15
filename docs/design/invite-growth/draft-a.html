@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Arkadaşını davet et · Taslak A · Davet merdiveni</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#05060c}
+body{font-family:"Inter","Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;color:#eef1fb;padding:40px;display:flex;flex-direction:column;gap:40px;align-items:flex-start}
+.note{max-width:1440px;color:#a2aac2;font-size:14px;line-height:1.5}
+.note b{color:#eef1fb}
+.ic{fill:none;stroke:currentColor;stroke-width:16;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+.tnum{font-variant-numeric:tabular-nums}
+.stage{
+  --brand:#587af5;--brand2:#7d97ff;--brand-rgb:88,122,245;
+  --ink:#eef1fb;--mut:#a2aac2;--dim:#737b96;--ok:#3ecf8e;--warn:#f5b54a;--coin:#ffd27a;--red:#f06a6f;
+  --hair:rgba(255,255,255,.075);--hair2:rgba(255,255,255,.12);--soft:rgba(255,255,255,.045);--soft2:rgba(255,255,255,.08);
+  --well:rgba(0,0,0,.28);--panel:rgba(19,22,35,.78);--card:rgba(255,255,255,.04);
+  --edge:inset 0 0 0 .5px rgba(255,255,255,.09),inset 0 1px 0 rgba(255,255,255,.06),0 18px 48px rgba(0,0,0,.30);
+  position:relative;overflow:hidden;color:var(--ink);flex:none;
+  background:
+    radial-gradient(900px 620px at 12% 8%,rgba(88,122,245,.30),transparent 62%),
+    radial-gradient(820px 700px at 88% 92%,rgba(132,84,230,.26),transparent 62%),
+    radial-gradient(640px 420px at 68% 14%,rgba(70,46,160,.30),transparent 70%),
+    linear-gradient(160deg,#0c0e1c,#0a0b16 55%,#0e0b1d);
+}
+.stage.desk{width:1440px;height:900px;display:flex;flex-direction:column}
+.stage.phone{width:390px;height:844px;display:flex;flex-direction:column}
+.pnl{background:var(--panel);-webkit-backdrop-filter:blur(30px) saturate(140%);backdrop-filter:blur(30px) saturate(140%);border-radius:18px;box-shadow:var(--edge);position:relative}
+.card{background:var(--card);border-radius:16px;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.08)}
+.av{position:relative;flex:none;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:750;text-shadow:0 1px 2px rgba(0,0,0,.25)}
+.av.ring{box-shadow:0 0 0 2px #121423}
+.avdot{position:absolute;right:-1px;bottom:-1px;width:30%;height:30%;border-radius:50%;border:2px solid #15182a}
+.avdot.on{background:#3ecf8e}.avdot.idle{background:#f5b54a}.avdot.off{background:#6f7792}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:38px;padding:0 16px;border-radius:12px;font-size:14px;font-weight:650;border:0;color:var(--ink);background:var(--soft2);white-space:nowrap}
+.btn.pri{background:linear-gradient(180deg,#6a88f7,#4b6cf0);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 8px 22px -10px rgba(88,122,245,.9)}
+.btn.ghost{background:transparent;color:var(--mut)}
+.btn.sm{height:30px;padding:0 11px;font-size:12.5px;border-radius:10px;gap:6px}
+.pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:650;background:var(--soft2);color:var(--mut);white-space:nowrap}
+.pill.ok{background:rgba(62,207,142,.14);color:#7fe3b3}
+.pill.warn{background:rgba(245,181,74,.14);color:#ffd08a}
+.pill.brand{background:rgba(88,122,245,.18);color:#c4d0ff}
+.pill.coin{background:rgba(255,210,122,.13);color:var(--coin)}
+.coinic{display:inline-block;width:16px;height:16px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 30%,#fff3c4,#ffc94a 45%,#c98a12);box-shadow:inset 0 0 0 1px rgba(120,70,0,.35)}
+.lbl{font-size:11px;font-weight:750;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.sh{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:7px;font-size:12px;font-weight:600;color:var(--mut)}
+.sh .t{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+.t.wa{background:linear-gradient(160deg,#36d474,#1fa855)}
+.t.ig{background:linear-gradient(160deg,#f7a64a,#e0377a 55%,#8a3ad6)}
+.t.tt{background:linear-gradient(160deg,#1d1f2b,#0b0c12);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),inset 2px 0 0 rgba(37,196,206,.6),inset -2px 0 0 rgba(230,60,110,.55)}
+.t.cp{background:rgba(255,255,255,.1)}
+.t.qr{background:rgba(88,122,245,.28)}
+.t.mo{background:rgba(255,255,255,.07)}
+.linkrow{display:flex;align-items:center;gap:10px;height:46px;padding:0 6px 0 14px;border-radius:13px;background:var(--well);box-shadow:inset 0 0 0 1px var(--hair)}
+.linkrow .u{flex:1;min-width:0;font-size:14.5px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.linkrow .u span{color:var(--dim);font-weight:500}
+/* desktop chrome */
+.tbar{height:40px;flex:none;display:flex;align-items:center;gap:9px;padding:0 0 0 14px;font-size:12.5px;font-weight:650;color:var(--mut)}
+.tbar .wb{margin-left:auto;display:flex;height:100%}
+.tbar .wb span{width:46px;display:grid;place-items:center;color:var(--mut)}
+.wbody{flex:1;min-height:0;display:flex;gap:10px;padding:0 10px 10px}
+.rail{width:72px;flex:none;display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px 0}
+.rail .ri{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;color:var(--mut);background:var(--soft);position:relative;font-weight:750;font-size:15px}
+.rail .ri.on::before{content:"";position:absolute;left:-13px;top:10px;bottom:10px;width:4px;border-radius:0 4px 4px 0;background:#fff}
+.rail .sep{width:30px;height:1px;background:var(--hair2);margin:2px 0}
+.col{width:296px;flex:none;display:flex;flex-direction:column;padding:12px 10px 0}
+.srch{height:36px;border-radius:11px;background:var(--well);box-shadow:inset 0 0 0 1px var(--hair);display:flex;align-items:center;gap:9px;padding:0 12px;font-size:13px;color:var(--dim);margin-bottom:8px}
+.nav{display:flex;align-items:center;gap:11px;height:40px;padding:0 11px;border-radius:11px;font-size:14px;font-weight:600;color:var(--mut)}
+.nav.on{background:rgba(var(--brand-rgb),.16);color:var(--ink)}
+.nav .end{margin-left:auto}
+.sec{display:flex;align-items:center;justify-content:space-between;padding:14px 11px 6px;font-size:11px;font-weight:750;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.dm{display:flex;align-items:center;gap:11px;height:48px;padding:0 10px;border-radius:12px}
+.dm.on{background:var(--soft2)}
+.dm .tx{min-width:0;flex:1}
+.dm b{display:block;font-size:14px;font-weight:650;color:var(--ink)}
+.dm small{display:block;font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.uvp{margin:auto -10px 0;padding:10px 12px;border-top:1px solid var(--hair);display:flex;align-items:center;gap:10px}
+.uvp .tx b{display:block;font-size:13.5px}
+.uvp .tx small{font-size:12px;color:var(--dim)}
+.uvp .ctl{margin-left:auto;display:flex;gap:4px;color:var(--mut)}
+.uvp .ctl span{width:30px;height:30px;border-radius:9px;display:grid;place-items:center}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+/* phone chrome */
+.sbar{height:50px;flex:none;display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 8px 34px;font-size:16px;font-weight:650}
+.sbar .r{display:flex;gap:6px;align-items:center}
+.sbar .bars{display:flex;gap:2px;align-items:flex-end}
+.sbar .bars i{width:3px;border-radius:1px;background:#fff}
+.sbar .bat{width:25px;height:12px;border-radius:4px;border:1.5px solid rgba(255,255,255,.5);padding:1.5px}
+.sbar .bat i{display:block;height:100%;width:72%;background:#fff;border-radius:2px}
+.ptool{display:flex;align-items:center;gap:10px;padding:6px 16px 0;height:50px}
+.gbtn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--ink);background:rgba(255,255,255,.08);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14),inset 0 1px 0 rgba(255,255,255,.1)}
+.ptitle{font-size:32px;font-weight:780;letter-spacing:-.02em;padding:4px 18px 10px}
+.pscroll{flex:1;min-height:0;overflow:hidden;padding:0 14px}
+.tabbar{position:absolute;left:16px;right:16px;bottom:22px;height:62px;border-radius:31px;display:flex;align-items:center;justify-content:space-around;padding:0 8px;background:rgba(22,25,40,.9);-webkit-backdrop-filter:blur(28px) saturate(150%);backdrop-filter:blur(28px) saturate(150%);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14),inset 0 1px 0 rgba(255,255,255,.1),0 14px 40px rgba(0,0,0,.5)}
+.tabbar span{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;font-weight:650;color:var(--mut);width:56px;position:relative}
+.tabbar span.on{color:#c4d0ff}
+.tabbar span.on::before{content:"";position:absolute;inset:-7px -2px;border-radius:22px;background:rgba(88,122,245,.2);z-index:-1}
+.homeind{position:absolute;left:50%;bottom:7px;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:rgba(255,255,255,.7)}
+
+.dvA-row{margin:0 0 2px}
+.prog{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#c4d0ff}
+.prog .bar{width:34px;height:5px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}
+.prog .bar i{display:block;height:100%;background:linear-gradient(90deg,#7d97ff,#587af5);border-radius:3px}
+.mini{margin:10px 0 0;padding:12px;border-radius:14px;background:linear-gradient(160deg,rgba(88,122,245,.22),rgba(88,122,245,.06));box-shadow:inset 0 0 0 .5px rgba(125,151,255,.35)}
+.mini b{font-size:13px;display:block}
+.mini small{font-size:12px;color:var(--mut);display:block;margin:3px 0 9px}
+.mini .tr{height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}
+.mini .tr i{display:block;height:100%;width:66%;background:linear-gradient(90deg,#7d97ff,#587af5)}
+.mhead{display:flex;align-items:center;gap:14px;padding:14px 22px 12px;border-bottom:1px solid var(--hair)}
+.mhead h1{font-size:20px;font-weight:760;letter-spacing:-.01em}
+.mhead p{font-size:13px;color:var(--mut);margin-top:2px}
+.mhead .end{margin-left:auto;display:flex;gap:8px}
+.mbody{padding:14px 22px;display:grid;grid-template-columns:1fr 1fr;gap:12px;overflow:hidden}
+.hero{grid-column:1 / -1;display:flex;gap:22px;padding:16px 20px;background:linear-gradient(150deg,rgba(88,122,245,.20),rgba(255,255,255,.03) 55%,rgba(132,84,230,.12));box-shadow:inset 0 0 0 .5px rgba(125,151,255,.28),inset 0 1px 0 rgba(255,255,255,.08)}
+.hero .l{flex:1;min-width:0;display:flex;flex-direction:column;gap:11px}
+.hero h2{font-size:22px;font-weight:780;letter-spacing:-.015em}
+.rw{display:flex;gap:10px}
+.rw .t{flex:1;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:rgba(0,0,0,.22);box-shadow:inset 0 0 0 .5px var(--hair2)}
+.rw .t .k{font-size:11.5px;color:var(--dim);font-weight:650}
+.rw .t b{display:block;font-size:15px;font-weight:720}
+.rw .t .gl{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none}
+.cond{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--mut)}
+.shrow{display:flex;gap:18px}
+.shrow .sh .t{width:48px;height:48px;border-radius:15px}
+.qrc{width:200px;flex:none;display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px;border-radius:16px;background:rgba(0,0,0,.22);box-shadow:inset 0 0 0 .5px var(--hair2)}
+.qrc .q{padding:7px;border-radius:12px;background:#fff}
+.qrc small{font-size:12px;color:var(--mut);text-align:center}
+.ladder{grid-column:1 / -1;padding:13px 20px 14px}
+.lh{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.lh h3{font-size:15px;font-weight:720}
+.lh .end{margin-left:auto}
+.steps{display:grid;grid-template-columns:repeat(5,1fr);position:relative}
+.steps::before{content:"";position:absolute;left:10%;right:10%;top:21px;height:4px;border-radius:2px;background:rgba(255,255,255,.1)}
+.steps::after{content:"";position:absolute;left:10%;width:27%;top:21px;height:4px;border-radius:2px;background:linear-gradient(90deg,#3ecf8e,#7d97ff)}
+.st{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;position:relative;z-index:1}
+.st .n{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:16px;font-weight:780;background:#1a1d2e;box-shadow:inset 0 0 0 2px rgba(255,255,255,.14)}
+.st.done .n{background:linear-gradient(160deg,#3ecf8e,#1f9a64);box-shadow:none}
+.st.now .n{background:#1a1d2e;box-shadow:inset 0 0 0 2px #7d97ff,0 0 0 5px rgba(88,122,245,.2)}
+.st b{font-size:13px;font-weight:700;margin-top:2px}
+.st small{font-size:12px;color:var(--mut);line-height:1.35;max-width:180px}
+.st .cz{display:flex;gap:5px;margin-top:2px}
+.st .cz>span{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 7px;border-radius:7px;font-size:11px;font-weight:650;background:rgba(255,255,255,.06);color:#d6dcf2}
+.st .new{font-size:10.5px;font-weight:750;letter-spacing:.08em;color:#ffd08a}
+.lst{padding:13px 16px}
+.lst h3,.rules h3{font-size:15px;font-weight:720;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.fr{display:flex;align-items:center;gap:11px;padding:7px 0;border-top:1px solid var(--hair)}
+.fr:first-of-type{border-top:0}
+.fr .tx{flex:1;min-width:0}
+.fr b{font-size:14px;font-weight:650;display:block}
+.fr small{font-size:12px;color:var(--dim)}
+.funnel{display:flex;gap:3px;margin-top:5px}
+.funnel i{width:22px;height:4px;border-radius:2px;background:rgba(255,255,255,.12)}
+.funnel i.g{background:#3ecf8e}.funnel i.a{background:#f5b54a}
+.rules{padding:13px 16px;display:flex;flex-direction:column}
+.rl{display:flex;gap:10px;font-size:12.5px;color:#cfd5ea;line-height:1.4;padding:3px 0}
+.rl .ic{color:var(--brand2);margin-top:1px}
+.msg{margin-top:8px;padding:10px 12px;border-radius:14px;background:rgba(0,0,0,.24);box-shadow:inset 0 0 0 .5px var(--hair2)}
+.msg .k{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--dim);font-weight:650;margin-bottom:6px}
+.msg p{font-size:13px;color:#e4e8f6;line-height:1.45}
+.msg .k .ic{color:var(--mut)}
+/* phone */
+.phero{padding:16px;border-radius:22px;background:linear-gradient(155deg,rgba(88,122,245,.26),rgba(255,255,255,.04) 60%,rgba(132,84,230,.16));box-shadow:inset 0 0 0 .5px rgba(125,151,255,.3),inset 0 1px 0 rgba(255,255,255,.08)}
+.phero h2{font-size:21px;font-weight:780;letter-spacing:-.015em;line-height:1.2}
+.prw{display:flex;gap:8px;margin:12px 0 10px}
+.prw .t{flex:1;padding:10px 11px;border-radius:14px;background:rgba(0,0,0,.24);box-shadow:inset 0 0 0 .5px var(--hair2)}
+.prw .t .k{font-size:11px;color:var(--dim);font-weight:650}
+.prw .t b{display:flex;align-items:center;gap:6px;font-size:14.5px;font-weight:740;margin-top:3px}
+.prw .t small{display:block;font-size:11.5px;color:var(--mut);margin-top:2px}
+.pcond{font-size:12px;color:var(--mut);display:flex;gap:6px;align-items:center;margin-bottom:12px}
+.psh{display:flex;justify-content:space-between;margin-top:14px}
+.psh .sh .t{width:50px;height:50px}
+.pcard{margin-top:12px;padding:14px;border-radius:20px;background:rgba(19,22,35,.7);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.09)}
+.pcard h3{font-size:14.5px;font-weight:720;display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.pcard h3 .end{margin-left:auto}
+.vl{display:flex;flex-direction:column}
+.vs{display:flex;align-items:center;gap:12px;padding:7px 0;position:relative}
+.vs .n{width:34px;height:34px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:13.5px;font-weight:780;background:#1a1d2e;box-shadow:inset 0 0 0 2px rgba(255,255,255,.14)}
+.vs.done .n{background:linear-gradient(160deg,#3ecf8e,#1f9a64);box-shadow:none}
+.vs.now .n{box-shadow:inset 0 0 0 2px #7d97ff,0 0 0 4px rgba(88,122,245,.2)}
+.vs .tx{flex:1;min-width:0}
+.vs b{font-size:13.5px;font-weight:700;display:block}
+.vs small{font-size:12px;color:var(--mut)}
+.vs .ic.end{color:var(--dim)}
+</style></head>
+<body>
+<p class="note"><b>Taslak A · Davet merdiveni.</b> Kalıcı giriş (ana sütunda "Davet et" + ilerleme), tek sayfada iki tarafın ödülü, tek dokunuşla paylaşım, QR ve 1 - 3 - 5 - 10 - 25 basamakları. 5. basamak kural ayarı (yeni), diğer ödüller bugün var.</p>
+<div class="stage desk" id="desktop">
+  <div class="tbar"><svg width="18" height="18" viewBox="0 0 1024 1024" aria-hidden="true"><rect width="1024" height="1024" rx="230" fill="#393C4D"/><path transform="translate(87.07 87.07) scale(8.5)" fill="#587AF5" d="M67.58 62.5A27.25 27.25 0 1 1 37.5 32.42A5.75 5.75 0 0 1 38.76 43.85A15.75 15.75 0 1 0 56.15 61.24A5.75 5.75 0 0 1 67.58 62.5ZM32.42 37.5A27.25 27.25 0 1 1 62.5 67.58A5.75 5.75 0 0 1 61.24 56.15A15.75 15.75 0 1 0 43.85 38.76A5.75 5.75 0 0 1 32.42 37.5ZM44.25 50a5.75 5.75 0 1 0 11.5 0a5.75 5.75 0 1 0 -11.5 0Z"/></svg><span>Descall</span>
+    <div class="wb"><span><svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 5h10" stroke="#a2aac2" stroke-width="1"/></svg></span><span><svg width="10" height="10" viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9" fill="none" stroke="#a2aac2"/></svg></span><span><svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 0l10 10M10 0L0 10" stroke="#a2aac2"/></svg></span></div>
+  </div>
+  <div class="wbody">
+    <div class="rail pnl">
+      <span class="ri on" style="background:transparent"><svg width="46" height="46" viewBox="0 0 1024 1024" aria-hidden="true"><rect width="1024" height="1024" rx="230" fill="#393C4D"/><path transform="translate(87.07 87.07) scale(8.5)" fill="#587AF5" d="M67.58 62.5A27.25 27.25 0 1 1 37.5 32.42A5.75 5.75 0 0 1 38.76 43.85A15.75 15.75 0 1 0 56.15 61.24A5.75 5.75 0 0 1 67.58 62.5ZM32.42 37.5A27.25 27.25 0 1 1 62.5 67.58A5.75 5.75 0 0 1 61.24 56.15A15.75 15.75 0 1 0 43.85 38.76A5.75 5.75 0 0 1 32.42 37.5ZM44.25 50a5.75 5.75 0 1 0 11.5 0a5.75 5.75 0 1 0 -11.5 0Z"/></svg></span>
+      <span class="sep"></span>
+      <span class="ri" style="background:linear-gradient(150deg,#6d5df0,#3b2f9c);color:#fff"><svg class="ic" width="22" height="22" viewBox="0 0 256 256" aria-hidden="true"><path d="M36 80l44 52 48-76 48 76 44-52-20 112H56z"/><path d="M56 216h144"/></svg></span>
+      <span class="ri" style="background:linear-gradient(150deg,#2fbf9a,#1b7a63);color:#fff"><svg class="ic" width="22" height="22" viewBox="0 0 256 256" aria-hidden="true"><path d="M32 176v-40a96 96 0 0 1 192 0v40"/><rect x="32" y="160" width="48" height="64" rx="14"/><rect x="176" y="160" width="48" height="64" rx="14"/></svg></span>
+      <span class="ri" style="background:linear-gradient(150deg,#f08a5d,#b8452c);color:#fff"><svg class="ic" width="22" height="22" viewBox="0 0 256 256" aria-hidden="true"><path d="M160 80v96L56 156a16 16 0 0 1-12-16V116a16 16 0 0 1 12-16zM160 80l56-32v160l-56-32M80 160l12 48h28l-8-44"/></svg></span>
+      <span class="ri" style="color:#7fe3b3"><svg class="ic" width="20" height="20" viewBox="0 0 256 256" aria-hidden="true"><path d="M128 40v176M40 128h176"/></svg></span>
+      <span class="ri"><svg class="ic" width="21" height="21" viewBox="0 0 256 256" aria-hidden="true"><circle cx="128" cy="128" r="92"/><path d="M168 88l-24 56-56 24 24-56z"/></svg></span>
+    </div>
+    <div class="col pnl">
+  <div class="srch"><svg class="ic" width="15" height="15" viewBox="0 0 256 256" aria-hidden="true"><circle cx="112" cy="112" r="72"/><path d="M164 164l52 52"/></svg>Sohbet bul veya başlat</div>
+  <div class="nav"><svg class="ic" width="19" height="19" viewBox="0 0 256 256" aria-hidden="true"><circle cx="84" cy="108" r="44"/><path d="M16 196c14-30 40-48 68-48s54 18 68 48"/><path d="M156 66a44 44 0 0 1 0 84M170 148c26 2 50 20 66 48"/></svg>Arkadaşlar<span class="end pill">3</span></div>
+  <div class="nav"><svg class="ic" width="19" height="19" viewBox="0 0 256 256" aria-hidden="true"><path d="M40 96l16-48h144l16 48M40 96v104a8 8 0 0 0 8 8h160a8 8 0 0 0 8-8V96M40 96h176M104 208v-56h48v56"/></svg>Mağaza</div>
+  <div class="nav on"><svg class="ic" width="19" height="19" viewBox="0 0 256 256" aria-hidden="true"><rect x="32" y="84" width="192" height="44" rx="8"/><path d="M208 128v80a8 8 0 0 1-8 8H56a8 8 0 0 1-8-8v-80M128 84v132"/><path d="M128 84c-28 0-52-8-52-28a20 20 0 0 1 36-12c10 12 16 40 16 40zM128 84c28 0 52-8 52-28a20 20 0 0 0-36-12c-10 12-16 40-16 40z"/></svg>Davet et<span class="end prog tnum">2/3<span class="bar"><i style="width:66%"></i></span></span></div>
+  <div class="sec">Mesajlar <svg class="ic" width="14" height="14" viewBox="0 0 256 256" aria-hidden="true"><path d="M128 40v176M40 128h176"/></svg></div>
+  <div class="dm on"><span class="av" style="width:34px;height:34px;background:linear-gradient(140deg,#f2a3c7,#c45a9a);font-size:14px" aria-label="Ayşe">A<i class="avdot on"></i></span><div class="tx"><b>Ayşe</b><small>Linki aldım, kaydoldum bile</small></div></div>
+  <div class="dm"><span class="av" style="width:34px;height:34px;background:linear-gradient(140deg,#7fd3b0,#2f8f73);font-size:14px" aria-label="Mert">M<i class="avdot idle"></i></span><div class="tx"><b>Mert</b><small>Akşam 21'de seste miyiz?</small></div></div>
+  <div class="dm"><span class="av" style="width:34px;height:34px;background:linear-gradient(140deg,#8fb2ff,#4e6ff2);font-size:14px" aria-label="Emre">E<i class="avdot on"></i></span><div class="tx"><b>Emre</b><small>Sesli arama · 32 dk</small></div></div>
+  <div class="dm"><span class="av" style="width:34px;height:34px;background:linear-gradient(140deg,#c9a6ff,#7b55d8);font-size:14px" aria-label="Selin">S<i class="avdot off"></i></span><div class="tx"><b>Selin</b><small>Görüldü</small></div></div>
+  <div class="mini"><b>Bağlantı rozetine 1 arkadaş kaldı</b><small>2 arkadaşın aktif · 3'te 250 DesCoin</small><div class="tr"><i></i></div></div>
+  <div class="uvp"><span class="av" style="width:34px;height:34px;background:linear-gradient(140deg,#9fe0ff,#3a8fd0);font-size:14px" aria-label="Kaan">K<i class="avdot on"></i></span><div class="tx"><b>Kaan</b><small>Çevrimiçi</small></div><div class="ctl"><span><svg class="ic" width="17" height="17" viewBox="0 0 256 256" aria-hidden="true"><rect x="92" y="28" width="72" height="128" rx="36"/><path d="M200 128a72 72 0 0 1-144 0M128 200v32"/></svg></span><span><svg class="ic" width="17" height="17" viewBox="0 0 256 256" aria-hidden="true"><path d="M32 176v-40a96 96 0 0 1 192 0v40"/><rect x="32" y="160" width="48" height="64" rx="14"/><rect x="176" y="160" width="48" height="64" rx="14"/></svg></span><span><svg class="ic" width="17" height="17" viewBox="0 0 256 256" aria-hidden="true"><circle cx="128" cy="128" r="36"/><path d="M128 28v24M128 204v24M28 128h24M204 128h24M57 57l17 17M182 182l17 17M57 199l17-17M182 74l17-17"/></svg></span></div></div></div>
+    <div class="main pnl">
+  <div class="mhead"><svg class="ic" width="24" height="24" viewBox="0 0 256 256" aria-hidden="true"><rect x="32" y="84" width="192" height="44" rx="8"/><path d="M208 128v80a8 8 0 0 1-8 8H56a8 8 0 0 1-8-8v-80M128 84v132"/><path d="M128 84c-28 0-52-8-52-28a20 20 0 0 1 36-12c10 12 16 40 16 40zM128 84c28 0 52-8 52-28a20 20 0 0 0-36-12c-10 12-16 40-16 40z"/></svg><div><h1>Arkadaşını davet et</h1><p>Linkini paylaş, arkadaşın aktif olunca ikiniz de kazanın.</p></div>
+    <div class="end"><span class="btn sm"><svg class="ic" width="15" height="15" viewBox="0 0 256 256" aria-hidden="true"><circle cx="128" cy="128" r="92"/><path d="M128 120v56M128 84v4"/></svg>Nasıl çalışır</span><span class="btn sm"><svg class="ic" width="15" height="15" viewBox="0 0 256 256" aria-hidden="true"><ellipse cx="100" cy="92" rx="68" ry="30"/><path d="M32 92v36c0 17 30 30 68 30M32 128v36c0 17 30 30 68 30"/><ellipse cx="164" cy="148" rx="60" ry="26"/><path d="M104 148v36c0 15 27 28 60 28s60-13 60-28v-36"/></svg>Kazandığın: <b class="tnum" style="color:var(--coin)">200</b></span></div></div>
+  <div class="mbody">
+    <div class="card hero">
+      <div class="l">
+        <h2>Arkadaşını getir, ikiniz de kazanın</h2>
+        <div class="rw">
+          <div class="t"><span class="gl" style="background:rgba(255,210,122,.14)"><span class="coinic" style="width:22px;height:22px"></span></span><div><span class="k">Sen alırsın</span><b>100 DesCoin</b></div></div>
+          <div class="t"><span class="gl" style="background:rgba(88,122,245,.24)"><svg class="ic" width="22" height="22" viewBox="0 0 256 256" aria-hidden="true"><path d="M128 28l24 18 30-2 8 28 26 16-10 28 10 28-26 16-8 28-30-2-24 18-24-18-30 2-8-28-26-16 10-28-10-28 26-16 8-28 30 2z"/><path d="M96 130l22 22 42-42"/></svg></span><div><span class="k">Arkadaşın alır</span><b>50 DesCoin + Davetli rozeti</b></div></div>
+        </div>
+        <div class="cond"><svg class="ic" width="15" height="15" viewBox="0 0 256 256" aria-hidden="true"><circle cx="128" cy="128" r="92"/><path d="M128 72v56h56"/></svg>Arkadaşın ilk mesajını yazıp ertesi gün tekrar gelince ikinizin ödülü açılır.</div>
+        <div class="linkrow"><span class="u">descall.com/r/<b>kaan</b></span><span class="btn sm pri"><svg class="ic" width="14" height="14" viewBox="0 0 256 256" aria-hidden="true"><rect x="88" y="88" width="128" height="128" rx="10"/><path d="M168 88V50a10 10 0 0 0-10-10H50a10 10 0 0 0-10 10v108a10 10 0 0 0 10 10h38"/></svg>Kopyala</span></div>
+        <div class="shrow">
+  <div class="sh"><span class="t wa"><svg class="ic" width="26" height="26" viewBox="0 0 256 256" aria-hidden="true"><path d="M45 177a96 96 0 1 1 34 34l-34 10a6 6 0 0 1-7-7z"/><path d="M92 106c0-10 8-18 16-18l14 30-12 10a58 58 0 0 0 30 30l10-12 30 14c0 8-8 16-18 16a72 72 0 0 1-70-70z"/></svg></span>WhatsApp</div>
+  <div class="sh"><span class="t ig"><svg class="ic" width="25" height="25" viewBox="0 0 256 256" aria-hidden="true"><rect x="36" y="36" width="184" height="184" rx="50"/><circle cx="128" cy="128" r="40"/><circle cx="182" cy="74" r="4" fill="currentColor" stroke="none"/></svg></span>Instagram</div>
+  <div class="sh"><span class="t tt"><svg class="ic" width="25" height="25" viewBox="0 0 256 256" aria-hidden="true"><path d="M168 106a72 72 0 0 0 42 14V82a42 42 0 0 1-42-42h-38v118a28 28 0 1 1-40-26V94a66 66 0 1 0 78 64z"/></svg></span>TikTok</div>
+  <div class="sh"><span class="t cp"><svg class="ic" width="24" height="24" viewBox="0 0 256 256" aria-hidden="true"><rect x="88" y="88" width="128" height="128" rx="10"/><path d="M168 88V50a10 10 0 0 0-10-10H50a10 10 0 0 0-10 10v108a10 10 0 0 0 10 10h38"/></svg></span>Kopyala</div>
+  <div class="sh"><span class="t mo"><svg class="ic" width="24" height="24" viewBox="0 0 256 256" aria-hidden="true"><circle cx="64" cy="128" r="10" fill="currentColor" stroke="none"/><circle cx="128" cy="128" r="10" fill="currentColor" stroke="none"/><circle cx="192" cy="128" r="10" fill="currentColor" stroke="none"/></svg></span>Diğer</div></div>
+      </div>
+      <div class="qrc"><span class="q"><svg width="128" height="128" viewBox="0 0 128 128" aria-hidden="true"><rect width="128" height="128" fill="#fff"/><rect x="40.96" y="0.00" width="5.12" height="5.12" fill="#0b0d17"/><rect x="51.20" y="0.00" width="5.12" height="5.12" fill="#0b0d17"/><rect x="66.56" y="0.00" width="5.12" height="5.12" fill="#0b0d17"/><rect x="71.68" y="0.00" width="5.12" height="5.12" fill="#0b0d17"/><rect x="76.80" y="0.00" width="5.12" height="5.12" fill="#0b0d17"/><rect x="40.96" y="5.12" width="5.12" height="5.12" fill="#0b0d17"/><rect x="46.08" y="5.12" width="5.12" height="5.12" fill="#0b0d17"/><rect x="56.32" y="5.12" width="5.12" height="5.12" fill="#0b0d17"/><rect x="66.56" y="5.12" width="5.12" height="5.12" fill="#0b0d17"/><rect x="71.68" y="5.12" width="5.12" height="5.12" fill="#0b0d17"/><rect x="81.92" y="5.12" width="5.12" height="5.12" fill="#0b0d17"/><rect x="46.08" y="10.24" width="5.12" height="5.12" fill="#0b0d17"/><rect x="51.20" y="10.24" width="5.12" height="5.12" fill="#0b0d17"/><rect x="56.32" y="10.24" width="5.12" height="5.12" fill="#0b0d17"/><rect x="66.56" y="10.24" width="5.12" height="5.12" fill="#0b0d17"/><rect x="71.68" y="10.24" width="5.12" height="5.12" fill="#0b0d17"/><rect x="76.80" y="10.24" width="5.12" height="5.12" fill="#0b0d17"/><rect x="81.92" y="10.24" width="5.12" height="5.12" fill="#0b0d17"/><rect x="51.20" y="15.36" width="5.12" height="5.12" fill="#0b0d17"/><rect x="76.80" y="15.36" width="5.12" height="5.12" fill="#0b0d17"/><rect x="81.92" y="15.36" width="5.12" height="5.12" fill="#0b0d17"/><rect x="56.32" y="20.48" width="5.12" height="5.12" fill="#0b0d17"/><rect x="56.32" y="25.60" width="5.12" height="5.12" fill="#0b0d17"/><rect x="66.56" y="25.60" width="5.12" height="5.12" fill="#0b0d17"/><rect x="71.68" y="25.60" width="5.12" height="5.12" fill="#0b0d17"/><rect x="76.80" y="25.60" width="5.12" height="5.12" fill="#0b0d17"/><rect x="81.92" y="25.60" width="5.12" height="5.12" fill="#0b0d17"/><rect x="81.92" y="30.72" width="5.12" height="5.12" fill="#0b0d17"/><rect x="51.20" y="35.84" width="5.12" height="5.12" fill="#0b0d17"/><rect x="81.92" y="35.84" width="5.12" height="5.12" fill="#0b0d17"/><rect x="5.12" y="40.96" width="5.12" height="5.12" fill="#0b0d17"/><rect x="20.48" y="40.96" width="5.12" height="5.12" fill="#0b0d17"/><rect x="25.60" y="40.96" width="5.12" height="5.12" fill="#0b0d17"/><rect x="35.84" y="40.96" width="5.12" height="5.12" fill="#0b0d17"/><rect x="40.96" y="40.96" width="5.12" height="5.12" fill="#0b0d17"/><rect x="46.08" y="40.96" width="5.12" height="5.12" fill="#0b0d17"/><rect x="51.20" y="40.96" width="5.12" height="5.12" fill="#0b0d17"/><rect x="61.44" y="40.96" width="5.12" height="5.12" fill="#0b0d17"/><rect x="71.68" y="40.96" width="5.12" height="5.12" fill="#0b0d17"/><rect x="76.80" y="40.96" width="5.12" height="5.12" fill="#0b0d17"/><rect x="81.92" y="40.96" width="5.12" height="5.12" fill="#0b0d17"/><rect x="92.16" y="40.96" width="5.12" height="5.12" fill="#0b0d17"/><rect x="97.28" y="40.96" width="5.12" height="5.12" fill="#0b0d17"/><rect x="107.52" y="40.96" width="5.12" height="5.12" fill="#0b0d17"/><rect x="112.64" y="40.96" width="5.12" height="5.12" fill="#0b0d17"/><rect x="122.88" y="40.96" width="5.12" height="5.12" fill="#0b0d17"/><rect x="0.00" y="46.08" width="5.12" height="5.12" fill="#0b0d17"/><rect x="5.12" y="46.08" width="5.12" height="5.12" fill="#0b0d17"/><rect x="25.60" y="46.08" width="5.12" height="5.12" fill="#0b0d17"/><rect x="40.96" y="46.08" width="5.12" height="5.12" fill="#0b0d17"/><rect x="92.16" y="46.08" width="5.12" height="5.12" fill="#0b0d17"/><rect x="97.28" y="46.08" width="5.12" height="5.12" fill="#0b0d17"/><rect x="107.52" y="46.08" width="5.12" height="5.12" fill="#0b0d17"/><rect x="112.64" y="46.08" width="5.12" height="5.12" fill="#0b0d17"/><rect x="117.76" y="46.08" width="5.12" height="5.12" fill="#0b0d17"/><rect x="0.00" y="51.20" width="5.12" height="5.12" fill="#0b0d17"/><rect x="10.24" y="51.20" width="5.12" height="5.12" fill="#0b0d17"/><rect x="102.40" y="51.20" width="5.12" height="5.12" fill="#0b0d17"/><rect x="122.88" y="51.20" width="5.12" height="5.12" fill="#0b0d17"/><rect x="5.12" y="56.32" width="5.12" height="5.12" fill="#0b0d17"/><rect x="10.24" y="56.32" width="5.12" height="5.12" fill="#0b0d17"/><rect x="15.36" y="56.32" width="5.12" height="5.12" fill="#0b0d17"/><rect x="20.48" y="56.32" width="5.12" height="5.12" fill="#0b0d17"/><rect x="30.72" y="56.32" width="5.12" height="5.12" fill="#0b0d17"/><rect x="35.84" y="56.32" width="5.12" height="5.12" fill="#0b0d17"/><rect x="40.96" y="56.32" width="5.12" height="5.12" fill="#0b0d17"/><rect x="97.28" y="56.32" width="5.12" height="5.12" fill="#0b0d17"/><rect x="107.52" y="56.32" width="5.12" height="5.12" fill="#0b0d17"/><rect x="112.64" y="56.32" width="5.12" height="5.12" fill="#0b0d17"/><rect x="117.76" y="56.32" width="5.12" height="5.12" fill="#0b0d17"/><rect x="5.12" y="61.44" width="5.12" height="5.12" fill="#0b0d17"/><rect x="35.84" y="61.44" width="5.12" height="5.12" fill="#0b0d17"/><rect x="40.96" y="61.44" width="5.12" height="5.12" fill="#0b0d17"/><rect x="81.92" y="61.44" width="5.12" height="5.12" fill="#0b0d17"/><rect x="87.04" y="61.44" width="5.12" height="5.12" fill="#0b0d17"/><rect x="92.16" y="61.44" width="5.12" height="5.12" fill="#0b0d17"/><rect x="97.28" y="61.44" width="5.12" height="5.12" fill="#0b0d17"/><rect x="102.40" y="61.44" width="5.12" height="5.12" fill="#0b0d17"/><rect x="5.12" y="66.56" width="5.12" height="5.12" fill="#0b0d17"/><rect x="15.36" y="66.56" width="5.12" height="5.12" fill="#0b0d17"/><rect x="20.48" y="66.56" width="5.12" height="5.12" fill="#0b0d17"/><rect x="30.72" y="66.56" width="5.12" height="5.12" fill="#0b0d17"/><rect x="35.84" y="66.56" width="5.12" height="5.12" fill="#0b0d17"/><rect x="102.40" y="66.56" width="5.12" height="5.12" fill="#0b0d17"/><rect x="107.52" y="66.56" width="5.12" height="5.12" fill="#0b0d17"/><rect x="117.76" y="66.56" width="5.12" height="5.12" fill="#0b0d17"/><rect x="0.00" y="71.68" width="5.12" height="5.12" fill="#0b0d17"/><rect x="5.12" y="71.68" width="5.12" height="5.12" fill="#0b0d17"/><rect x="15.36" y="71.68" width="5.12" height="5.12" fill="#0b0d17"/><rect x="20.48" y="71.68" width="5.12" height="5.12" fill="#0b0d17"/><rect x="25.60" y="71.68" width="5.12" height="5.12" fill="#0b0d17"/><rect x="30.72" y="71.68" width="5.12" height="5.12" fill="#0b0d17"/><rect x="81.92" y="71.68" width="5.12" height="5.12" fill="#0b0d17"/><rect x="87.04" y="71.68" width="5.12" height="5.12" fill="#0b0d17"/><rect x="92.16" y="71.68" width="5.12" height="5.12" fill="#0b0d17"/><rect x="107.52" y="71.68" width="5.12" height="5.12" fill="#0b0d17"/><rect x="117.76" y="71.68" width="5.12" height="5.12" fill="#0b0d17"/><rect x="5.12" y="76.80" width="5.12" height="5.12" fill="#0b0d17"/><rect x="25.60" y="76.80" width="5.12" height="5.12" fill="#0b0d17"/><rect x="40.96" y="76.80" width="5.12" height="5.12" fill="#0b0d17"/><rect x="81.92" y="76.80" width="5.12" height="5.12" fill="#0b0d17"/><rect x="92.16" y="76.80" width="5.12" height="5.12" fill="#0b0d17"/><rect x="117.76" y="76.80" width="5.12" height="5.12" fill="#0b0d17"/><rect x="122.88" y="76.80" width="5.12" height="5.12" fill="#0b0d17"/><rect x="5.12" y="81.92" width="5.12" height="5.12" fill="#0b0d17"/><rect x="15.36" y="81.92" width="5.12" height="5.12" fill="#0b0d17"/><rect x="25.60" y="81.92" width="5.12" height="5.12" fill="#0b0d17"/><rect x="30.72" y="81.92" width="5.12" height="5.12" fill="#0b0d17"/><rect x="40.96" y="81.92" width="5.12" height="5.12" fill="#0b0d17"/><rect x="46.08" y="81.92" width="5.12" height="5.12" fill="#0b0d17"/><rect x="61.44" y="81.92" width="5.12" height="5.12" fill="#0b0d17"/><rect x="76.80" y="81.92" width="5.12" height="5.12" fill="#0b0d17"/><rect x="87.04" y="81.92" width="5.12" height="5.12" fill="#0b0d17"/><rect x="112.64" y="81.92" width="5.12" height="5.12" fill="#0b0d17"/><rect x="117.76" y="81.92" width="5.12" height="5.12" fill="#0b0d17"/><rect x="122.88" y="81.92" width="5.12" height="5.12" fill="#0b0d17"/><rect x="46.08" y="87.04" width="5.12" height="5.12" fill="#0b0d17"/><rect x="56.32" y="87.04" width="5.12" height="5.12" fill="#0b0d17"/><rect x="61.44" y="87.04" width="5.12" height="5.12" fill="#0b0d17"/><rect x="66.56" y="87.04" width="5.12" height="5.12" fill="#0b0d17"/><rect x="76.80" y="87.04" width="5.12" height="5.12" fill="#0b0d17"/><rect x="81.92" y="87.04" width="5.12" height="5.12" fill="#0b0d17"/><rect x="87.04" y="87.04" width="5.12" height="5.12" fill="#0b0d17"/><rect x="97.28" y="87.04" width="5.12" height="5.12" fill="#0b0d17"/><rect x="102.40" y="87.04" width="5.12" height="5.12" fill="#0b0d17"/><rect x="107.52" y="87.04" width="5.12" height="5.12" fill="#0b0d17"/><rect x="122.88" y="87.04" width="5.12" height="5.12" fill="#0b0d17"/><rect x="66.56" y="92.16" width="5.12" height="5.12" fill="#0b0d17"/><rect x="71.68" y="92.16" width="5.12" height="5.12" fill="#0b0d17"/><rect x="76.80" y="92.16" width="5.12" height="5.12" fill="#0b0d17"/><rect x="81.92" y="92.16" width="5.12" height="5.12" fill="#0b0d17"/><rect x="87.04" y="92.16" width="5.12" height="5.12" fill="#0b0d17"/><rect x="92.16" y="92.16" width="5.12" height="5.12" fill="#0b0d17"/><rect x="97.28" y="92.16" width="5.12" height="5.12" fill="#0b0d17"/><rect x="117.76" y="92.16" width="5.12" height="5.12" fill="#0b0d17"/><rect x="46.08" y="97.28" width="5.12" height="5.12" fill="#0b0d17"/><rect x="51.20" y="97.28" width="5.12" height="5.12" fill="#0b0d17"/><rect x="56.32" y="97.28" width="5.12" height="5.12" fill="#0b0d17"/><rect x="66.56" y="97.28" width="5.12" height="5.12" fill="#0b0d17"/><rect x="87.04" y="97.28" width="5.12" height="5.12" fill="#0b0d17"/><rect x="102.40" y="97.28" width="5.12" height="5.12" fill="#0b0d17"/><rect x="107.52" y="97.28" width="5.12" height="5.12" fill="#0b0d17"/><rect x="117.76" y="97.28" width="5.12" height="5.12" fill="#0b0d17"/><rect x="40.96" y="102.40" width="5.12" height="5.12" fill="#0b0d17"/><rect x="51.20" y="102.40" width="5.12" height="5.12" fill="#0b0d17"/><rect x="56.32" y="102.40" width="5.12" height="5.12" fill="#0b0d17"/><rect x="61.44" y="102.40" width="5.12" height="5.12" fill="#0b0d17"/><rect x="66.56" y="102.40" width="5.12" height="5.12" fill="#0b0d17"/><rect x="76.80" y="102.40" width="5.12" height="5.12" fill="#0b0d17"/><rect x="81.92" y="102.40" width="5.12" height="5.12" fill="#0b0d17"/><rect x="92.16" y="102.40" width="5.12" height="5.12" fill="#0b0d17"/><rect x="102.40" y="102.40" width="5.12" height="5.12" fill="#0b0d17"/><rect x="112.64" y="102.40" width="5.12" height="5.12" fill="#0b0d17"/><rect x="117.76" y="102.40" width="5.12" height="5.12" fill="#0b0d17"/><rect x="46.08" y="107.52" width="5.12" height="5.12" fill="#0b0d17"/><rect x="51.20" y="107.52" width="5.12" height="5.12" fill="#0b0d17"/><rect x="56.32" y="107.52" width="5.12" height="5.12" fill="#0b0d17"/><rect x="61.44" y="107.52" width="5.12" height="5.12" fill="#0b0d17"/><rect x="71.68" y="107.52" width="5.12" height="5.12" fill="#0b0d17"/><rect x="76.80" y="107.52" width="5.12" height="5.12" fill="#0b0d17"/><rect x="92.16" y="107.52" width="5.12" height="5.12" fill="#0b0d17"/><rect x="97.28" y="107.52" width="5.12" height="5.12" fill="#0b0d17"/><rect x="107.52" y="107.52" width="5.12" height="5.12" fill="#0b0d17"/><rect x="122.88" y="107.52" width="5.12" height="5.12" fill="#0b0d17"/><rect x="56.32" y="112.64" width="5.12" height="5.12" fill="#0b0d17"/><rect x="61.44" y="112.64" width="5.12" height="5.12" fill="#0b0d17"/><rect x="66.56" y="112.64" width="5.12" height="5.12" fill="#0b0d17"/><rect x="71.68" y="112.64" width="5.12" height="5.12" fill="#0b0d17"/><rect x="87.04" y="112.64" width="5.12" height="5.12" fill="#0b0d17"/><rect x="92.16" y="112.64" width="5.12" height="5.12" fill="#0b0d17"/><rect x="97.28" y="112.64" width="5.12" height="5.12" fill="#0b0d17"/><rect x="102.40" y="112.64" width="5.12" height="5.12" fill="#0b0d17"/><rect x="107.52" y="112.64" width="5.12" height="5.12" fill="#0b0d17"/><rect x="112.64" y="112.64" width="5.12" height="5.12" fill="#0b0d17"/><rect x="117.76" y="112.64" width="5.12" height="5.12" fill="#0b0d17"/><rect x="40.96" y="117.76" width="5.12" height="5.12" fill="#0b0d17"/><rect x="46.08" y="117.76" width="5.12" height="5.12" fill="#0b0d17"/><rect x="51.20" y="117.76" width="5.12" height="5.12" fill="#0b0d17"/><rect x="66.56" y="117.76" width="5.12" height="5.12" fill="#0b0d17"/><rect x="71.68" y="117.76" width="5.12" height="5.12" fill="#0b0d17"/><rect x="87.04" y="117.76" width="5.12" height="5.12" fill="#0b0d17"/><rect x="92.16" y="117.76" width="5.12" height="5.12" fill="#0b0d17"/><rect x="107.52" y="117.76" width="5.12" height="5.12" fill="#0b0d17"/><rect x="112.64" y="117.76" width="5.12" height="5.12" fill="#0b0d17"/><rect x="40.96" y="122.88" width="5.12" height="5.12" fill="#0b0d17"/><rect x="51.20" y="122.88" width="5.12" height="5.12" fill="#0b0d17"/><rect x="61.44" y="122.88" width="5.12" height="5.12" fill="#0b0d17"/><rect x="71.68" y="122.88" width="5.12" height="5.12" fill="#0b0d17"/><rect x="76.80" y="122.88" width="5.12" height="5.12" fill="#0b0d17"/><rect x="81.92" y="122.88" width="5.12" height="5.12" fill="#0b0d17"/><rect x="87.04" y="122.88" width="5.12" height="5.12" fill="#0b0d17"/><rect x="92.16" y="122.88" width="5.12" height="5.12" fill="#0b0d17"/><rect x="102.40" y="122.88" width="5.12" height="5.12" fill="#0b0d17"/><rect x="0" y="0" width="35.84" height="35.84" fill="#0b0d17"/><rect x="5.12" y="5.12" width="25.6" height="25.6" fill="#fff"/><rect x="10.24" y="10.24" width="15.36" height="15.36" fill="#0b0d17"/><rect x="92.16" y="0" width="35.84" height="35.84" fill="#0b0d17"/><rect x="97.28" y="5.12" width="25.6" height="25.6" fill="#fff"/><rect x="102.4" y="10.24" width="15.36" height="15.36" fill="#0b0d17"/><rect x="0" y="92.16" width="35.84" height="35.84" fill="#0b0d17"/><rect x="5.12" y="97.28" width="25.6" height="25.6" fill="#fff"/><rect x="10.24" y="102.4" width="15.36" height="15.36" fill="#0b0d17"/><g transform="translate(46.08 46.08)"><rect width="35.84" height="35.84" rx="7.884800000000001" fill="#393C4D"/><path transform="translate(3.0464000000000007 3.0464000000000007) scale(0.297472)" fill="#587AF5" d="M67.58 62.5A27.25 27.25 0 1 1 37.5 32.42A5.75 5.75 0 0 1 38.76 43.85A15.75 15.75 0 1 0 56.15 61.24A5.75 5.75 0 0 1 67.58 62.5ZM32.42 37.5A27.25 27.25 0 1 1 62.5 67.58A5.75 5.75 0 0 1 61.24 56.15A15.75 15.75 0 1 0 43.85 38.76A5.75 5.75 0 0 1 32.42 37.5ZM44.25 50a5.75 5.75 0 1 0 11.5 0a5.75 5.75 0 1 0 -11.5 0Z"/></g></svg></span><small>Yanındaki arkadaşın telefonuyla okutsun</small><span class="btn sm"><svg class="ic" width="14" height="14" viewBox="0 0 256 256" aria-hidden="true"><path d="M128 40v128M80 120l48 48 48-48M40 200h176"/></svg>Kaydet</span></div>
+    </div>
+    <div class="card ladder">
+      <div class="lh"><svg class="ic" width="20" height="20" viewBox="0 0 256 256" aria-hidden="true"><path d="M64 48h128v56a64 64 0 0 1-128 0zM64 72H40a8 8 0 0 0-8 8v8a40 40 0 0 0 36 40M192 72h24a8 8 0 0 1 8 8v8a40 40 0 0 1-36 40M128 168v32M88 216h80"/></svg><h3>Davet merdiveni</h3><span class="pill ok">2 aktif arkadaş</span><span class="end pill brand">Sıradaki: 3 arkadaş</span></div>
+      <div class="steps">
+        <div class="st done"><span class="n"><svg class="ic" width="20" height="20" viewBox="0 0 256 256" aria-hidden="true"><path d="M44 136l52 52L212 72"/></svg></span><b>1 arkadaş</b><small>Her arkadaşa 100 DesCoin</small><span class="cz"><span><i class="coinic" style="width:12px;height:12px"></i>100</span></span></div>
+        <div class="st now"><span class="n">3</span><b>3 arkadaş</b><small>250 DesCoin + Bağlantı rozeti</small><span class="cz"><span><svg class="ic" width="12" height="12" viewBox="0 0 256 256" aria-hidden="true"><path d="M128 28l24 18 30-2 8 28 26 16-10 28 10 28-26 16-8 28-30-2-24 18-24-18-30 2-8-28-26-16 10-28-10-28 26-16 8-28 30 2z"/><path d="M96 130l22 22 42-42"/></svg>Bağlantı</span><span><i class="coinic" style="width:12px;height:12px"></i>250</span></span></div>
+        <div class="st "><span class="n">5</span><b>5 arkadaş</b><small>400 DesCoin</small><span class="cz"><span><i class="coinic" style="width:12px;height:12px"></i>400</span></span><span class="new">YENİ BASAMAK</span></div>
+        <div class="st "><span class="n">10</span><b>10 arkadaş</b><small>750 DesCoin + Köprü + Dost</small><span class="cz"><span><svg class="ic" width="12" height="12" viewBox="0 0 256 256" aria-hidden="true"><circle cx="128" cy="128" r="92"/><circle cx="128" cy="128" r="64"/><path d="M128 20v16M128 220v16M20 128h16M220 128h16"/></svg>Köprü</span><span><svg class="ic" width="12" height="12" viewBox="0 0 256 256" aria-hidden="true"><path d="M128 28l24 18 30-2 8 28 26 16-10 28 10 28-26 16-8 28-30-2-24 18-24-18-30 2-8-28-26-16 10-28-10-28 26-16 8-28 30 2z"/><path d="M96 130l22 22 42-42"/></svg>Dost</span></span></div>
+        <div class="st "><span class="n">25</span><b>25 arkadaş</b><small>2000 DesCoin + Halka seti</small><span class="cz"><span><svg class="ic" width="12" height="12" viewBox="0 0 256 256" aria-hidden="true"><rect x="28" y="56" width="200" height="144" rx="14"/><path d="M28 160l52-44 44 40 30-26 74 56"/><circle cx="168" cy="96" r="14"/></svg>Halka</span><span><svg class="ic" width="12" height="12" viewBox="0 0 256 256" aria-hidden="true"><path d="M128 32l22 74 74 22-74 22-22 74-22-74-74-22 74-22z"/></svg>Parıltı</span></span></div>
+      </div>
+    </div>
+    <div class="card lst">
+      <h3><svg class="ic" width="18" height="18" viewBox="0 0 256 256" aria-hidden="true"><circle cx="84" cy="108" r="44"/><path d="M16 196c14-30 40-48 68-48s54 18 68 48"/><path d="M156 66a44 44 0 0 1 0 84M170 148c26 2 50 20 66 48"/></svg>Davet ettiklerin <span class="pill" style="margin-left:auto">3</span></h3>
+      <div class="fr"><span class="av" style="width:36px;height:36px;background:linear-gradient(140deg,#f2a3c7,#c45a9a);font-size:15px" aria-label="Ayşe">A</span><div class="tx"><b>Ayşe</b><small>Aktif · ödül açıldı</small><div class="funnel"><i class="g"></i><i class="g"></i><i class="g"></i><i class="g"></i></div></div><span class="pill coin tnum">+100</span></div>
+      <div class="fr"><span class="av" style="width:36px;height:36px;background:linear-gradient(140deg,#f5c27a,#d0793a);font-size:15px" aria-label="Zeynep">Z</span><div class="tx"><b>Zeynep</b><small>Yarın tekrar gelince açılır · 14 sa</small><div class="funnel"><i class="g"></i><i class="g"></i><i class="a"></i><i></i></div></div><span class="pill warn"><svg class="ic" width="12" height="12" viewBox="0 0 256 256" aria-hidden="true"><circle cx="128" cy="128" r="92"/><path d="M128 72v56h56"/></svg>Bekliyor</span></div>
+      <div class="fr"><span class="av" style="width:36px;height:36px;background:linear-gradient(140deg,#7fd3b0,#2f8f73);font-size:15px" aria-label="Mert">M</span><div class="tx"><b>Mert</b><small>Kaydoldu, henüz yazmadı</small><div class="funnel"><i class="g"></i><i class="g"></i><i></i><i></i></div></div><span class="btn sm"><svg class="ic" width="14" height="14" viewBox="0 0 256 256" aria-hidden="true"><path d="M188 112V80a20 20 0 0 0-40 0V60a20 20 0 0 0-40 0v14a20 20 0 0 0-40 0v66l-14-24a20 20 0 0 0-34 20l36 62a80 80 0 0 0 72 38h8a80 80 0 0 0 80-80v-44a20 20 0 0 0-40 0"/></svg>Dürt</span></div>
+    </div>
+    <div class="card rules">
+      <h3><svg class="ic" width="18" height="18" viewBox="0 0 256 256" aria-hidden="true"><path d="M40 112V56a8 8 0 0 1 8-8h160a8 8 0 0 1 8 8v56c0 84-88 104-88 104S40 196 40 112z"/><path d="M92 128l24 24 48-48"/></svg>Kurallar, kısaca</h3>
+      <div class="rl"><svg class="ic" width="15" height="15" viewBox="0 0 256 256" aria-hidden="true"><path d="M44 136l52 52L212 72"/></svg>Ödül, arkadaşın ilk mesajı ve ertesi gün dönüşüyle açılır (3 gün içinde).</div>
+      <div class="rl"><svg class="ic" width="15" height="15" viewBox="0 0 256 256" aria-hidden="true"><rect x="40" y="48" width="176" height="168" rx="12"/><path d="M40 96h176M88 32v32M168 32v32"/></svg>Ayda en fazla 20 ödemeli davet. Hesabın 7 günlük olunca sen de kazanırsın.</div>
+      <div class="rl"><svg class="ic" width="15" height="15" viewBox="0 0 256 256" aria-hidden="true"><path d="M24 128s40-72 104-72 104 72 104 72-40 72-104 72S24 128 24 128z"/><circle cx="128" cy="128" r="32"/></svg>Aynı cihazdan açılan hesaplar incelemeye alınır.</div>
+      <div class="msg"><div class="k"><svg class="ic" width="13" height="13" viewBox="0 0 256 256" aria-hidden="true"><path d="M160 48l48 48-120 120H40v-48zM136 72l48 48"/></svg>Paylaşırken giden mesaj · düzenle</div><p>Akşamları Descall'da sesteyiz, sen de gel. Linkimle girersen 50 DesCoin hediye: descall.com/r/kaan</p></div>
+    </div>
+  </div></div>
+  </div></div>
+<div class="stage phone" id="iphone">
+  <div class="sbar"><span class="tnum">21:42</span><span class="r"><span class="bars"><i style="height:5px"></i><i style="height:7px"></i><i style="height:9px"></i><i style="height:11px"></i></span><svg width="17" height="12" viewBox="0 0 17 12"><path d="M8.5 11.5l2.4-3a4 4 0 0 0-4.8 0zM3.4 6.3a8 8 0 0 1 10.2 0l1.6-2a10.6 10.6 0 0 0-13.4 0z" fill="#fff"/></svg><span class="bat"><i></i></span></span></div>
+  <div class="ptool"><span class="gbtn"><svg class="ic" width="18" height="18" viewBox="0 0 256 256" aria-hidden="true" style="transform:rotate(180deg)"><path d="M96 48l80 80-80 80"/></svg></span><span style="margin-left:auto" class="gbtn"><svg class="ic" width="19" height="19" viewBox="0 0 256 256" aria-hidden="true"><circle cx="128" cy="128" r="92"/><path d="M128 120v56M128 84v4"/></svg></span></div>
+  <div class="ptitle">Davet et</div>
+  <div class="pscroll">
+    <div class="phero">
+      <h2>Arkadaşını getir,<br>ikiniz de kazanın</h2>
+      <div class="prw">
+        <div class="t"><span class="k">Sen</span><b><span class="coinic"></span>100</b><small>DesCoin</small></div>
+        <div class="t"><span class="k">Arkadaşın</span><b><span class="coinic"></span>50</b><small>+ Davetli rozeti</small></div>
+      </div>
+      <div class="pcond"><svg class="ic" width="14" height="14" viewBox="0 0 256 256" aria-hidden="true"><circle cx="128" cy="128" r="92"/><path d="M128 72v56h56"/></svg>İlk mesaj ve ertesi gün dönüşle açılır.</div>
+      <div class="linkrow"><span class="u">descall.com/r/<b>kaan</b></span><span class="btn sm pri"><svg class="ic" width="14" height="14" viewBox="0 0 256 256" aria-hidden="true"><rect x="88" y="88" width="128" height="128" rx="10"/><path d="M168 88V50a10 10 0 0 0-10-10H50a10 10 0 0 0-10 10v108a10 10 0 0 0 10 10h38"/></svg>Kopyala</span></div>
+      <div class="psh">
+        <div class="sh"><span class="t wa"><svg class="ic" width="25" height="25" viewBox="0 0 256 256" aria-hidden="true"><path d="M45 177a96 96 0 1 1 34 34l-34 10a6 6 0 0 1-7-7z"/><path d="M92 106c0-10 8-18 16-18l14 30-12 10a58 58 0 0 0 30 30l10-12 30 14c0 8-8 16-18 16a72 72 0 0 1-70-70z"/></svg></span>WhatsApp</div>
+        <div class="sh"><span class="t ig"><svg class="ic" width="24" height="24" viewBox="0 0 256 256" aria-hidden="true"><rect x="36" y="36" width="184" height="184" rx="50"/><circle cx="128" cy="128" r="40"/><circle cx="182" cy="74" r="4" fill="currentColor" stroke="none"/></svg></span>Instagram</div>
+        <div class="sh"><span class="t tt"><svg class="ic" width="24" height="24" viewBox="0 0 256 256" aria-hidden="true"><path d="M168 106a72 72 0 0 0 42 14V82a42 42 0 0 1-42-42h-38v118a28 28 0 1 1-40-26V94a66 66 0 1 0 78 64z"/></svg></span>TikTok</div>
+        <div class="sh"><span class="t qr"><svg class="ic" width="24" height="24" viewBox="0 0 256 256" aria-hidden="true"><rect x="44" y="44" width="68" height="68" rx="6"/><rect x="144" y="44" width="68" height="68" rx="6"/><rect x="44" y="144" width="68" height="68" rx="6"/><path d="M144 144h28v28M212 144v4M144 212h28M200 180v32h12M180 196h4"/></svg></span>QR</div>
+        <div class="sh"><span class="t mo"><svg class="ic" width="22" height="22" viewBox="0 0 256 256" aria-hidden="true"><path d="M176 104h24a8 8 0 0 1 8 8v96a8 8 0 0 1-8 8H56a8 8 0 0 1-8-8v-96a8 8 0 0 1 8-8h24M88 64l40-40 40 40M128 24v112"/></svg></span>Diğer</div>
+      </div>
+    </div>
+    <div class="pcard">
+      <h3><svg class="ic" width="18" height="18" viewBox="0 0 256 256" aria-hidden="true"><path d="M64 48h128v56a64 64 0 0 1-128 0zM64 72H40a8 8 0 0 0-8 8v8a40 40 0 0 0 36 40M192 72h24a8 8 0 0 1 8 8v8a40 40 0 0 1-36 40M128 168v32M88 216h80"/></svg>Davet merdiveni<span class="end pill ok">2 aktif</span></h3>
+      <div class="vl">
+        <div class="vs done"><span class="n"><svg class="ic" width="16" height="16" viewBox="0 0 256 256" aria-hidden="true"><path d="M44 136l52 52L212 72"/></svg></span><div class="tx"><b>1 arkadaş · 100 DesCoin</b><small>Her yeni aktif arkadaş için</small></div></div>
+        <div class="vs now"><span class="n">3</span><div class="tx"><b>3 arkadaş · 250 DesCoin</b><small>Bağlantı rozeti · 1 arkadaş kaldı</small></div><svg class="ic end" width="18" height="18" viewBox="0 0 256 256" aria-hidden="true"><path d="M128 28l24 18 30-2 8 28 26 16-10 28 10 28-26 16-8 28-30-2-24 18-24-18-30 2-8-28-26-16 10-28-10-28 26-16 8-28 30 2z"/><path d="M96 130l22 22 42-42"/></svg></div>
+        <div class="vs "><span class="n">5</span><div class="tx"><b>5 arkadaş · 400 DesCoin</b><small>Yeni basamak</small></div><svg class="ic end" width="18" height="18" viewBox="0 0 256 256" aria-hidden="true"><ellipse cx="100" cy="92" rx="68" ry="30"/><path d="M32 92v36c0 17 30 30 68 30M32 128v36c0 17 30 30 68 30"/><ellipse cx="164" cy="148" rx="60" ry="26"/><path d="M104 148v36c0 15 27 28 60 28s60-13 60-28v-36"/></svg></div>
+        <div class="vs "><span class="n">10</span><div class="tx"><b>10 arkadaş · 750 DesCoin</b><small>Köprü çerçevesi + Dost rozeti</small></div><svg class="ic end" width="18" height="18" viewBox="0 0 256 256" aria-hidden="true"><circle cx="128" cy="128" r="92"/><circle cx="128" cy="128" r="64"/><path d="M128 20v16M128 220v16M20 128h16M220 128h16"/></svg></div>
+      </div>
+    </div>
+  </div>
+  <div class="tabbar"><span class=""><svg class="ic" width="22" height="22" viewBox="0 0 256 256" aria-hidden="true"><path d="M80 200l-38 14 12-40a92 92 0 1 1 26 26z"/></svg>Sohbetler</span><span class=""><svg class="ic" width="22" height="22" viewBox="0 0 256 256" aria-hidden="true"><rect x="40" y="48" width="176" height="64" rx="12"/><rect x="40" y="144" width="176" height="64" rx="12"/><path d="M72 80h8M72 176h8"/></svg>Sunucular</span><span class="on"><svg class="ic" width="22" height="22" viewBox="0 0 256 256" aria-hidden="true"><circle cx="84" cy="108" r="44"/><path d="M16 196c14-30 40-48 68-48s54 18 68 48"/><path d="M156 66a44 44 0 0 1 0 84M170 148c26 2 50 20 66 48"/></svg>Arkadaşlar</span><span class=""><svg class="ic" width="22" height="22" viewBox="0 0 256 256" aria-hidden="true"><path d="M64 112a64 64 0 0 1 128 0c0 54 16 72 24 80H40c8-8 24-26 24-80zM100 216a28 28 0 0 0 56 0"/></svg>Etkinlik</span><span class=""><svg class="ic" width="22" height="22" viewBox="0 0 256 256" aria-hidden="true"><circle cx="128" cy="128" r="36"/><path d="M128 28v24M128 204v24M28 128h24M204 128h24M57 57l17 17M182 182l17 17M57 199l17-17M182 74l17-17"/></svg>Sen</span></div><div class="homeind"></div>
+</div>
+</body></html>
