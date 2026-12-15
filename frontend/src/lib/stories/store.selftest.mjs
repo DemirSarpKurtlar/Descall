@@ -171,6 +171,9 @@ const offViewed = store.onStoryViewed((p) => {
 sock.emit("story:viewed", { storyId: "own2", viewer: { id: "ayse" }, reaction: "heart" });
 assert.equal(viewed.storyId, "own2");
 assert.equal(store.getStoriesState().feed.me.stories[0].viewCount, 1);
+sock.emit("story:viewed", { storyId: "own2", viewer: { id: "ayse" }, reaction: null, replied: true });
+assert.equal(store.getStoriesState().feed.me.stories[0].viewCount, 1, "a reply from the same viewer is not a new view");
+assert.equal(viewed.replied, true);
 offViewed();
 
 // --- story:new debounces into one forced reload
@@ -201,6 +204,12 @@ assert.equal(globalThis.__events[0].type, "descall:story-view");
 assert.deepEqual(globalThis.__events[0].detail, { userId: "7", storyId: "s1" });
 assert.equal(globalThis.__events[1].type, "descall:story-compose");
 assert.deepEqual(globalThis.__events[1].detail, { kind: "text" });
+// Deep link `/?story=<id>`: the owner comes from the loaded feed.
+assert.equal(store.ownerOfStory("a2"), "ayse");
+store.openStoryViewer({ storyId: "a2" });
+assert.deepEqual(globalThis.__events[2].detail, { userId: "ayse", storyId: "a2" });
+store.openStoryViewer({ storyId: "nope" });
+assert.deepEqual(globalThis.__events[3].detail, { userId: null, storyId: "nope" });
 
 // --- a failing feed after a good one keeps what is on screen; reset forgets everything
 feedStatus = 500;

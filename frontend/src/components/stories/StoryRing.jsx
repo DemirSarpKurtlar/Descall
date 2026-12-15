@@ -19,10 +19,10 @@
  * existing profile / row menus keep working.
  */
 import { memo, useId } from "react";
-import { Plus } from "../ui/Icon.jsx";
+import { Play, Plus } from "../ui/Icon.jsx";
 import { useT } from "../../context/LocaleContext";
-import { RING_STOPS, ringGeometry, ringOpensViewer } from "../../lib/stories/model";
-import { openStoryComposer, openStoryViewer, useStoryRing } from "../../lib/stories/store";
+import { RING_STOPS, ringGeometry, ringOpensViewer, unseenCount } from "../../lib/stories/model";
+import { openStoryComposer, openStoryViewer, useStoryPerson, useStoryRing } from "../../lib/stories/store";
 
 export function RingSvg({ state, size, mode = "outside" }) {
   const g = ringGeometry(size, { mode });
@@ -106,17 +106,18 @@ export function PlusBadge({ size, mode = "outside", onClick, label }) {
   );
 }
 
-function StoryRing({ userId, size = 40, mode = "outside", own = false, addOnClick = false, plusButton = false, className = "", children, testId }) {
+function StoryRing({ userId, size = 40, mode = "outside", own = false, addOnClick = false, plusButton = false, className = "", children, testId, onOpen, passive = false }) {
   const t = useT();
   const state = useStoryRing(userId);
   const showPlus = own && state === "own-none";
   if (state === "none" || (state === "own-none" && !showPlus)) return children;
   const g = ringGeometry(size, { mode });
-  const opens = ringOpensViewer(state);
+  const opens = !passive && ringOpensViewer(state);
   const onClick = (e) => {
     if (opens) {
       e.preventDefault();
       e.stopPropagation();
+      onOpen?.();
       openStoryViewer({ userId });
     } else if (showPlus && addOnClick) {
       e.preventDefault();
@@ -139,6 +140,95 @@ function StoryRing({ userId, size = 40, mode = "outside", own = false, addOnClic
       {showPlus ? <PlusBadge size={size} mode={mode} onClick={plusButton ? () => openStoryComposer() : null} label={t("sto.add")} /> : null}
     </span>
   );
+}
+
+/**
+ * " · yeni hikâye" / " · 2 yeni hikâye" after a presence line (DM header, friends rows) while
+ * the person has unseen stories. `count` shows the number (draft: Arkadaşlar rows).
+ */
+export function StoryNewTag({ userId, count = false, sep = " · ", className = "sto-new-tag" }) {
+  const t = useT();
+  const state = useStoryRing(userId);
+  const person = useStoryPerson(userId);
+  if (state !== "unseen") return null;
+  const n = unseenCount(person);
+  const text = count && n > 0 ? t("sto.newCount", { n }) : t("sto.newStory");
+  return <span className={className} data-testid="sto-new-tag">{sep}{text}</span>;
+}
+
+/** Brand chip "2 yeni hikâye" (hover card). Renders nothing unless the person has unseen stories. */
+export function StoryNewChip({ userId, className = "" }) {
+  const t = useT();
+  const state = useStoryRing(userId);
+  const person = useStoryPerson(userId);
+  if (state !== "unseen") return null;
+  const n = Math.max(1, unseenCount(person));
+  return (
+    <button
+      type="button"
+      className={`sto-chip-new ${className}`.trim()}
+      data-testid="sto-chip-new"
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        openStoryViewer({ userId });
+      }}
+    >
+      <Play size={12} weight="fill" aria-hidden="true" />
+      {t("sto.newCount", { n })}
+    </button>
+  );
+}
+
+/** Primary "Hikâyeyi gör" button (profile window / sheet). Only while a story is visible. */
+export function StorySeeButton({ userId, className = "", onOpen }) {
+  const t = useT();
+  const state = useStoryRing(userId);
+  if (!ringOpensViewer(state)) return null;
+  return (
+    <button
+      type="button"
+      className={`sto-see-btn ${className}`.trim()}
+      data-testid="sto-see"
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        onOpen?.();
+        openStoryViewer({ userId });
+      }}
+    >
+      <Play size={14} weight="fill" aria-hidden="true" />
+      {t("sto.see")}
+    </button>
+  );
+}
+
+/**
+ * Own user / voice panel subtitle: "Hikâye ekle" (opens the composer) while I have no story
+ * and nothing else to say (no game). Returns null otherwise so the panel keeps its line.
+ */
+export function OwnStoryAddLine({ meId, className = "sto-own-add" }) {
+  const t = useT();
+  const state = useStoryRing(meId);
+  if (state !== "own-none") return null;
+  return (
+    <button
+      type="button"
+      className={className}
+      data-testid="sto-own-add"
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        openStoryComposer();
+      }}
+    >
+      {t("sto.panel.add")}
+    </button>
+  );
+}
+
+export function useOwnStoryAdd(meId) {
+  return useStoryRing(meId) === "own-none";
 }
 
 export default memo(StoryRing);

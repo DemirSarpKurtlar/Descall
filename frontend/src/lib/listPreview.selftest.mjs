@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { localizeListPreview, pokePreviewToken } from "./listPreview.js";
+import { localizeListPreview, pokePreviewToken, storyReactPreviewToken, STORY_REACT_PREVIEW } from "./listPreview.js";
 
 const tr = (key) =>
   ({
@@ -50,5 +50,18 @@ assert.equal(localizeListPreview("snake_case_name", tr), "snake_case_name");
 const sidebar = readFileSync(new URL("../components/layout/ServerSidebar.jsx", import.meta.url), "utf8");
 assert.match(sidebar, /localizeListPreview\(dm\.lastMessage/);
 assert.match(sidebar, /localizeListPreview\(preview, t\)/);
+
+// In-app stories: a reaction DM (no text) reads as a sentence, never an empty line.
+{
+  const react = { text: "", from: { id: "a" }, replyTo: { story: { id: "s1", ownerId: "b", kind: "photo", reaction: "fire" } } };
+  assert.equal(storyReactPreviewToken(react, "b"), STORY_REACT_PREVIEW.in);
+  assert.equal(storyReactPreviewToken(react, "a"), STORY_REACT_PREVIEW.out);
+  assert.equal(storyReactPreviewToken({ ...react, text: "hey" }, "b"), null);
+  assert.equal(storyReactPreviewToken({ text: "", replyTo: { story: { id: "s1", ownerId: "b" } } }, "b"), null);
+  assert.equal(storyReactPreviewToken({ ...react, replyTo: JSON.stringify(react.replyTo) }, "b"), STORY_REACT_PREVIEW.in);
+  const keyT = (k) => `<${k}>`;
+  assert.equal(localizeListPreview(STORY_REACT_PREVIEW.in, keyT), "<sto.preview.reactIn>");
+  assert.equal(localizeListPreview(`Ayse: ${STORY_REACT_PREVIEW.out}`, keyT), "Ayse: <sto.preview.reactOut>");
+}
 
 console.log("listPreview.selftest ok");

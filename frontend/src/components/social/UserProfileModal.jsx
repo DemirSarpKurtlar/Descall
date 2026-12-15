@@ -53,6 +53,7 @@ import { MIX, MIMore, MIShare, MICopy, MIPen, MIFlag, MIBan, MIMsg, MIPhone, MIC
 import { openNotifyOptions } from "../../lib/notifyPrefs";
 import useModalFocus from "../../hooks/useModalFocus";
 import { memoWhileClosed } from "../../lib/memoWhileClosed";
+import StoryRing, { StorySeeButton } from "../stories/StoryRing.jsx";
 const ProfileBoostNote = lazy(() => import("../../plus2/PlusBits.jsx").then((m) => ({ default: m.ProfileBoostNote })));
 
 function formatMemberSince(iso, t, locale) {
@@ -575,6 +576,7 @@ function UserProfileModal({
         <div className="pfs-scroll" style={{ paddingTop: 0 }}>
           <div className="pfs-hero" style={heroStyle} onPointerDown={startDrag}>
             <div className="pfs-av">
+              <StoryRing userId={userId} size={92} testId="sto-ring-profile" onOpen={onClose}>
               {canOpenPhoto ? (
                 <button type="button" className="profile-photo-open" onClick={openPhoto} aria-label={t("profile.viewPhoto")} title={t("profile.viewPhoto")} data-testid="profile-photo-open">
                   <Avatar key={userId || "profile"} name={displayName} size={92} user={viewUser} />
@@ -582,6 +584,7 @@ function UserProfileModal({
               ) : (
                 <Avatar key={userId || "profile"} name={displayName} size={92} user={viewUser} />
               )}
+              </StoryRing>
               <i className={`pfs-av-dot ${statusKey}`} aria-hidden="true" />
             </div>
           </div>
@@ -597,6 +600,7 @@ function UserProfileModal({
             <PremiumBadge user={viewUser} variant="chip" />
           </div>
           {previewNote}
+          {userId ? <div className="sto-pfs-see"><StorySeeButton userId={userId} onOpen={onClose} /></div> : null}
           {fetched?.bio ? <p className="pfs-bio">{fetched.bio}</p> : null}
           {profileLinks.length ? <ProfileLinks links={profileLinks} className="pfs-links" /> : null}
           {/* Descall+ 2.0 (moment 6): opened from a server, a booster's card says so; thanks first, then the look. */}

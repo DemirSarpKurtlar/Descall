@@ -1,7 +1,8 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { attachDmStreakSocket, refreshDmStreaks, resetDmStreaks } from "./lib/dmStreakStore";
-import { attachStoriesSocket, resetStories } from "./lib/stories/store";
-import { pokePreviewToken } from "./lib/listPreview";
+import { attachStoriesSocket, openStoryViewer, resetStories } from "./lib/stories/store";
+import { storyIdFromSearch, storyNotificationTarget } from "./lib/stories/links";
+import { pokePreviewToken, storyReactPreviewToken } from "./lib/listPreview";
 import { notePokeRefused, clearPoke, confirmPoke, pendingPokePeer, _resetPokeState } from "./components/streaks/pokeState.js";
 import { syncThemePalette } from "./lib/themeDocument";
 import { mmss } from "./components/streaks/streakUi.js";
@@ -495,6 +496,8 @@ let previewViewerId = null;
 function previewMediaBody(msg, t = (k) => k) {
   const pokeTok = pokePreviewToken(msg, previewViewerId);
   if (pokeTok) return pokeTok;
+  const storyTok = storyReactPreviewToken(msg, previewViewerId);
+  if (storyTok) return storyTok;
   const text = String(msg?.text || "").trim();
   if (msg?.type === "call_summary" || (text.startsWith("{") && text.includes('"call_summary"'))) {
     return t("📞 Call");
@@ -1002,6 +1005,17 @@ export default function App() {
     if (!socketApi || !me?.id) return undefined;
     return attachStoriesSocket(socketApi, me.id);
   }, [socketApi, me?.id]);
+  // Push / web push / universal link `/?story=<id>` opens the viewer on that story (once signed in).
+  useEffect(() => {
+    if (!me?.id) return;
+    const storyId = storyIdFromSearch(location.search);
+    if (!storyId) return;
+    const params = new URLSearchParams(location.search);
+    params.delete("story");
+    const rest = params.toString();
+    navigate(`${location.pathname}${rest ? `?${rest}` : ""}${location.hash || ""}`, { replace: true });
+    openStoryViewer({ storyId });
+  }, [me?.id, location.search]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const returnToCall = useCallback(() => {
     const route = liveCallRoute(call, groupCall);
@@ -2586,6 +2600,8 @@ export default function App() {
       // Only notify for messages from others (not self)
       const currentUserId = myIdRef.current;
       const isFromOther = normalizedMsg.from?.id && normalizedMsg.from.id !== currentUserId;
+      // A story reaction DM (no text) gets its own story_reaction notice, never a message card.
+      const storyReactDm = Boolean(storyReactPreviewToken(normalizedMsg, currentUserId));
       if (isFromOther) {
         socket.emit("dm:delivered", { msgId: normalizedMsg.id, fromUserId: normalizedMsg.from.id });
         const pref = dmPrefsRef.current[convWith];
@@ -2599,7 +2615,7 @@ export default function App() {
         }
         if (activeDmRef.current?.id !== convWith) {
           // "Sessiz gönder" (share sheet): unread, but no sound and no notification.
-          if (normalizedMsg.type !== "call_summary" && !pref?.muted && allowNotify("dm", convWith) && !message?.silent) {
+          if (normalizedMsg.type !== "call_summary" && !storyReactDm && !pref?.muted && allowNotify("dm", convWith) && !message?.silent) {
             playUiSound("message");
             notificationService.newMessage({
               from: normalizedMsg.from?.username || t("Someone"),
@@ -2616,7 +2632,7 @@ export default function App() {
           pendingDmReadRef.current = convWith;
           setDmUnread((prev) => ({ ...prev, [convWith]: (prev[convWith] || 0) + 1 }));
           setUnreadMarker((prev) => (prev?.key === `dm:${convWith}` ? { ...prev, count: (prev.count || 0) + 1 } : { key: `dm:${convWith}`, count: 1 }));
-          if (normalizedMsg.type !== "call_summary" && !pref?.muted) {
+          if (normalizedMsg.type !== "call_summary" && !storyReactDm && !pref?.muted) {
             notificationService.newMessage({
               from: normalizedMsg.from?.username || t("Someone"),
               text: normalizedMsg.text || (normalizedMsg.mediaType === "voice" ? t("🎤 Voice message") : ""),
@@ -2636,7 +2652,7 @@ export default function App() {
           socket.emit("dm:mark_read", { withUserId: convWith });
           // Open chat, visible but unfocused: still notify.
           // notificationService drops it while the window is focused.
-          if (normalizedMsg.type !== "call_summary" && !pref?.muted) {
+          if (normalizedMsg.type !== "call_summary" && !storyReactDm && !pref?.muted) {
             notificationService.newMessage({
               from: normalizedMsg.from?.username || t("Someone"),
               text: normalizedMsg.text || (normalizedMsg.mediaType === "voice" ? t("🎤 Voice message") : ""),
@@ -3335,6 +3351,16 @@ export default function App() {
     socket.on("notification:new", ({ notification } = {}) => {
       if (!notification) return;
       setNotifications((prev) => [localizeDeep(notification), ...prev].slice(0, 100));
+      // In-app stories: a reaction / a friend's new story (opt-in) shows as a card with an action
+      // (a reply already arrives as a DM). Title / body come ready in the recipient's language.
+      if (notification.type === "story_reaction" || notification.type === "story_new") {
+        const isNew = notification.type === "story_new";
+        toast(String(notification.title || ""), "info", {
+          subtitle: notification.body ? String(notification.body) : undefined,
+          actionLabel: isNew ? t("sto.see") : t("sto.notif.openChat"),
+          onOpen: () => window.dispatchEvent(new CustomEvent("descall:notification-click", { detail: { ...notification, ...(notification.meta || {}), type: notification.type } })),
+        });
+      }
     });
 
     socket.on("notifications:sync", ({ notifications: list } = {}) => {
@@ -4765,6 +4791,20 @@ export default function App() {
         if (r.action === "none") return;
         onNotifClick({ detail: { ...data, action: "open" } });
         applyCallTapRef.current?.(r, data);
+        return;
+      }
+
+      // In-app stories: a new story opens the viewer, a reply / reaction opens the DM with that person.
+      const storyGo = storyNotificationTarget(data);
+      if (storyGo) {
+        if (storyGo.kind === "viewer") {
+          openStoryViewer({ userId: storyGo.userId, storyId: storyGo.storyId });
+        } else {
+          const friend =
+            friendsRef.current.find((f) => String(f.id) === storyGo.peerId) ||
+            { id: storyGo.peerId, username: data.from || t("User") };
+          handleOpenDm(friend);
+        }
         return;
       }
 

@@ -9,7 +9,7 @@ export const TABS = Object.freeze(["apply", "active", "history", "filters", "med
 
 export const MEDIA_FILTERS = Object.freeze(["pending", "decided"]);
 export const MEDIA_CATEGORIES = Object.freeze(["sexual_minors", "sexual_explicit", "gore", "self_harm", "hate_symbol", "none"]);
-export const MEDIA_PURPOSES = Object.freeze(["message", "public", "feedback", "avatar", "banner", "server_emoji", "server_sticker", "support"]);
+export const MEDIA_PURPOSES = Object.freeze(["message", "public", "feedback", "avatar", "banner", "server_emoji", "server_sticker", "support", "story"]);
 
 /**
  * What a Medya card shows: the categories worth naming (>= 10 %, strongest first, "none"

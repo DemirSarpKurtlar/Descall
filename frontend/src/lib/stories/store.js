@@ -22,13 +22,16 @@
  *   attachStoriesSocket(socket, meId) -> cleanup()   wire story:* events (App.jsx, on every new socket)
  *   setStoriesMe(meId) -> void                        who "me" is (own ring states)
  *   resetStories() -> void                            sign-out: forget everything
- *   openStoryViewer({ userId, storyId? } = {})        dispatches window "descall:story-view" { detail: { userId, storyId } }
+ *   openStoryViewer({ userId, storyId? } = {})        dispatches window "descall:story-view" { detail: { userId, storyId } };
+ *                                                     storyId alone (deep link /?story=<id>): owner looked up in the
+ *                                                     feed (waits for its first load, max 8 s); userId null if unknown
+ *   ownerOfStory(storyId) -> userId | null            owner of a story in the current feed
  *   openStoryComposer({ kind? } = {})                 dispatches window "descall:story-compose" { detail: { kind } }
  *   setUploadState(patch | null)                      own uploading ring + "Hikâyen paylaşılıyor · %64" bar;
  *                                                     patch = { active, progress, phase, kind } (merged), null = done
  *   addOwnStory(story) / removeStoryLocal(storyId, userId?)   after a POST / DELETE
  *   muteStories(user, { silent, icon }) / unmuteStories(userId, { silent })  optimistic mute + "… sessize alındı · Geri al" toast
- *   onStoryViewed(fn) -> unsubscribe()               fn({ storyId, viewer, reaction }) for the owner's open viewer
+ *   onStoryViewed(fn) -> unsubscribe()               fn({ storyId, viewer, reaction, replied }) for the owner's open viewer
  *
  * When the server says `ready: false` or the feed cannot load, every ring is "none" and the
  * strip renders nothing: the app looks exactly like it did before stories.
@@ -70,6 +73,7 @@ let expiryTimer = null;
 let newTimer = null;
 const seenSent = new Set();
 const viewedListeners = new Set();
+const viewedSeen = new Set(); // `${storyId}:${viewerId}` already counted this session
 
 function build() {
   const people = feed.ready ? orderPeople(feed.people || []) : [];
@@ -272,6 +276,7 @@ export function resetStories() {
   upload = null;
   lastLoad = 0;
   seenSent.clear();
+  viewedSeen.clear();
   if (newTimer) {
     clearTimeout(newTimer);
     newTimer = null;
@@ -279,9 +284,46 @@ export function resetStories() {
   publish();
 }
 
+/** Owner of a story id in the current feed (own stories included), or null. */
+export function ownerOfStory(storyId) {
+  if (storyId == null) return null;
+  const id = String(storyId);
+  if ((feed.me?.stories || []).some((x) => String(x.id) === id)) return meId != null ? String(meId) : null;
+  for (const p of feed.people || []) {
+    if ((p.stories || []).some((x) => String(x.id) === id)) return String(p.user?.id ?? "") || null;
+  }
+  return null;
+}
+
+function dispatchView(userId, storyId) {
+  window.dispatchEvent(new CustomEvent("descall:story-view", { detail: { userId: userId != null && userId !== "" ? String(userId) : null, storyId: storyId != null ? String(storyId) : null } }));
+}
+
 export function openStoryViewer({ userId = null, storyId = null } = {}) {
   if (typeof window === "undefined") return;
-  window.dispatchEvent(new CustomEvent("descall:story-view", { detail: { userId: userId != null ? String(userId) : null, storyId: storyId != null ? String(storyId) : null } }));
+  if ((userId == null || userId === "") && storyId != null) {
+    // Deep link / push (`/?story=<id>`): the owner comes from the feed; wait for its first load.
+    const owner = ownerOfStory(storyId);
+    if (owner || loaded) {
+      dispatchView(owner, storyId);
+      return;
+    }
+    let done = false;
+    let off = () => {};
+    const finish = () => {
+      if (done) return;
+      done = true;
+      off();
+      clearTimeout(timer);
+      dispatchView(ownerOfStory(storyId), storyId);
+    };
+    off = subscribeStories(() => {
+      if (loaded) finish();
+    });
+    const timer = setTimeout(finish, 8000);
+    return;
+  }
+  dispatchView(userId, storyId);
 }
 
 export function openStoryComposer({ kind = null } = {}) {
@@ -325,13 +367,19 @@ export function attachStoriesSocket(socket, id) {
     if (!p.storyId) return;
     const sid = String(p.storyId);
     const mine = feed.me?.stories || [];
-    if (mine.some((s) => String(s.id) === sid)) {
+    // The server sends story:viewed on the first view and again on every reaction / reply:
+    // count each viewer once per story and session (a later reaction / reply adds nothing).
+    const vid = p.viewer && typeof p.viewer === "object" ? String(p.viewer.id ?? "") : String(p.viewer ?? "");
+    const key = `${sid}:${vid}`;
+    const fresh = vid ? !viewedSeen.has(key) : !p.reaction && !p.replied;
+    if (vid) viewedSeen.add(key);
+    if (fresh && mine.some((s) => String(s.id) === sid)) {
       const stories = mine.map((s) => (String(s.id) === sid ? { ...s, viewCount: (Number(s.viewCount) || 0) + 1 } : s));
       setFeed({ ...feed, me: { ...feed.me, stories } });
     }
     for (const fn of [...viewedListeners]) {
       try {
-        fn({ storyId: sid, viewer: p.viewer || null, reaction: p.reaction || null });
+        fn({ storyId: sid, viewer: p.viewer || null, reaction: p.reaction || null, replied: Boolean(p.replied) });
       } catch {
         /* ignore */
       }

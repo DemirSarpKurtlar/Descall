@@ -28,6 +28,7 @@ import {
   storyAgeKey,
   storyDurationMs,
   storyReplyOf,
+  STORY_REACTIONS,
   unseenCount,
 } from "./model.js";
 
@@ -189,8 +190,11 @@ test("story reply marks", () => {
   assert.equal(storyReplyOf({ forwarded: true }), null);
   assert.equal(storyReplyOf("not json"), null);
   const r = storyReplyOf(JSON.stringify({ story: { id: 7, ownerId: 3, kind: "video", label: "x" } }));
-  assert.deepEqual(r, { id: "7", ownerId: "3", kind: "video", label: "x", createdAt: null, ownerName: "" });
+  assert.deepEqual(r, { id: "7", ownerId: "3", kind: "video", label: "x", createdAt: null, ownerName: "", reaction: null });
   assert.equal(storyReplyOf({ story: { id: "s", kind: "evil" } }).kind, "photo");
+  assert.equal(storyReplyOf({ story: { id: "s", reaction: "fire" } }).reaction, "fire");
+  assert.equal(storyReplyOf({ story: { id: "s", reaction: "<script>" } }).reaction, null);
+  assert.deepEqual([...STORY_REACTIONS], ["heart", "fire", "handsclapping", "smileywink", "sparkle", "thumbsup"]);
 });
 
 test("settings normalised", () => {

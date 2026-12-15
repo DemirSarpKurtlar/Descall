@@ -54,7 +54,9 @@ export const STO_DE = {
     "title": "Antwort auf die Story von {name}",
     "titleMine": "Antwort auf deine Story",
     "gone": "Story nicht mehr verfügbar",
-    "aria": "Story öffnen"
+    "aria": "Story öffnen",
+    "reacted": "Du hast auf die Story von {name} reagiert",
+    "reactedMine": "Hat auf deine Story reagiert"
   },
   "set": {
     "title": "Storys",
@@ -110,6 +112,13 @@ export const STO_DE = {
   },
   "mutedList": {
     "title": "Stummgeschaltet"
+  },
+  "preview": {
+    "reactIn": "Hat auf deine Story reagiert",
+    "reactOut": "Du hast auf eine Story reagiert"
+  },
+  "notif": {
+    "openChat": "Chat öffnen"
   },
   "panel": {
     "add": "Story hinzufügen"

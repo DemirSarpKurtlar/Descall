@@ -269,6 +269,18 @@ export function kindLabelKey(kind) {
   return STORY_KINDS.includes(kind) ? `sto.kind.${kind}` : "sto.kind.photo";
 }
 
+/** Quick reaction keys (backend contract; draft K.REACTS + ThumbsUp), in the draft's order. */
+export const STORY_REACTIONS = Object.freeze(["heart", "fire", "handsclapping", "smileywink", "sparkle", "thumbsup"]);
+/** Colour of each reaction icon (draft K.REACTS, ThumbsUp #6FA0FF). */
+export const STORY_REACTION_COLORS = Object.freeze({
+  heart: "#FF4D6A",
+  fire: "#FF8A2A",
+  handsclapping: "#FFC94D",
+  smileywink: "#FFD15C",
+  sparkle: "#A3B6FF",
+  thumbsup: "#6FA0FF",
+});
+
 /** The `reply_to.story` mark of a DM row, or null (kept tolerant: string JSON or object). */
 export function storyReplyOf(replyTo) {
   let r = replyTo;
@@ -288,6 +300,7 @@ export function storyReplyOf(replyTo) {
     label: typeof s.label === "string" ? s.label.slice(0, 80) : "",
     createdAt: s.createdAt || null,
     ownerName: typeof s.ownerName === "string" ? s.ownerName.slice(0, 64) : "",
+    reaction: STORY_REACTIONS.includes(s.reaction) ? s.reaction : null,
   };
 }
 

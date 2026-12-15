@@ -30,6 +30,7 @@ import {
 import { useHoverCardContext } from "./HoverCardContext";
 import { cachedGlance, formatDuration, glanceQuery, loadGlance, presenceFromRow } from "../../lib/privacyTab";
 import { Gamepad2, Volume2, Monitor, Send, Clock } from "../ui/Icon.jsx";
+import StoryRing, { StoryNewChip } from "../stories/StoryRing.jsx";
 import "../../styles/user-hover-card.css";
 
 // Descall+ game status card (the member's perk; the server decides who may see it).
@@ -259,9 +260,12 @@ export default function UserHoverCard({ user, anchor, onPointerEnter, onPointerL
         className="uhc3-banner"
         style={{ background: model.bannerUrl ? `${cssUrl(artUrl(model.bannerUrl))} center/cover no-repeat` : fallbackBanner(merged.username || display) }}
       />
+      <StoryNewChip userId={merged.id} className="uhc3-story" />
       <div className="uhc3-top">
         <button type="button" className="uhc3-avatar" onClick={() => onOpenProfile?.(merged)} aria-label={t("profile.hoverOpenProfile")}>
-          <Avatar name={display} size={84} user={merged} imageUrl={pickAvatarUrl(merged)} animate="always" loading="eager" />
+          <StoryRing userId={merged.id} size={84} testId="sto-ring-hover">
+            <Avatar name={display} size={84} user={merged} imageUrl={pickAvatarUrl(merged)} animate="always" loading="eager" />
+          </StoryRing>
           <StatusBadge status={statusKey} user={merged} />
         </button>
         <div className="uhc3-id">

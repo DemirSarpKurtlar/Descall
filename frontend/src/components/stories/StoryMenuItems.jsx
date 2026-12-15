@@ -10,7 +10,7 @@ import { useLocale } from "../../context/LocaleContext";
 import { EyeOff, Eye, Play } from "../ui/Icon.jsx";
 import { resolveDisplayName } from "../../lib/userProfile";
 import { unseenCount } from "../../lib/stories/model";
-import { muteStories, openStoryViewer, unmuteStories, useStoryPerson, useStoryRing } from "../../lib/stories/store";
+import { muteStories, openStoryViewer, personOf, ringOf, unmuteStories, useStoryPerson, useStoryRing } from "../../lib/stories/store";
 import { trGenitive } from "../../lib/trSuffix";
 
 export function storyNameVars(user, locale) {
@@ -18,7 +18,39 @@ export function storyNameVars(user, locale) {
   return { name, nameGen: String(locale || "").startsWith("tr") ? trGenitive(name) : name };
 }
 
-export default function StoryMenuItems({ user, onClose, itemStyle, divider = true, dividerStyle, className = "", iconColor = "var(--text-muted)", testPrefix = "sto-menu" }) {
+/**
+ * The same two rows as `components/ui/ContextMenu.jsx` items (desk friends page, server menus):
+ * `[...storyContextItems(user, t), "-", ...rest]`. Read once when the menu opens; [] when the
+ * person has no story visible to me.
+ */
+export function storyContextItems(user, t, { separator = true } = {}) {
+  const state = ringOf(user?.id);
+  if (!user?.id || (state !== "unseen" && state !== "seen")) return [];
+  const person = personOf(user.id);
+  const n = person ? unseenCount(person) : 0;
+  const muted = Boolean(person?.muted);
+  const items = [
+    {
+      id: "story-open",
+      label: t("sto.menu.open"),
+      icon: Play,
+      hint: n > 0 && !muted ? t("sto.menu.new", { n }) : undefined,
+      onSelect: () => openStoryViewer({ userId: user.id }),
+    },
+    {
+      id: "story-mute",
+      label: muted ? t("sto.menu.unmute") : t("sto.menu.mute"),
+      icon: muted ? Eye : EyeOff,
+      onSelect: () => {
+        if (muted) void unmuteStories(user.id);
+        else void muteStories(user, { icon: EyeOff });
+      },
+    },
+  ];
+  return separator ? [...items, "-"] : items;
+}
+
+export default function StoryMenuItems({ user, onClose, itemStyle, divider = true, dividerStyle, dividerClassName, dividerBefore = false, className = "", iconColor = "var(--text-muted)", testPrefix = "sto-menu" }) {
   const { t } = useLocale();
   const state = useStoryRing(user?.id);
   const person = useStoryPerson(user?.id);
@@ -26,8 +58,12 @@ export default function StoryMenuItems({ user, onClose, itemStyle, divider = tru
   const n = person ? unseenCount(person) : 0;
   const muted = Boolean(person?.muted);
   const close = () => onClose?.();
+  const sep = dividerClassName
+    ? <div role="separator" className={dividerClassName} />
+    : <div role="separator" style={dividerStyle || { height: 1, background: "var(--border-2)", margin: "4px 6px" }} />;
   return (
     <>
+      {dividerBefore ? sep : null}
       <button
         type="button"
         role="menuitem"
@@ -58,7 +94,7 @@ export default function StoryMenuItems({ user, onClose, itemStyle, divider = tru
         {muted ? <Eye size={14} style={{ color: iconColor }} aria-hidden="true" /> : <EyeOff size={14} style={{ color: iconColor }} aria-hidden="true" />}
         {muted ? t("sto.menu.unmute") : t("sto.menu.mute")}
       </button>
-      {divider ? <div role="separator" style={dividerStyle || { height: 1, background: "var(--border-2)", margin: "4px 6px" }} /> : null}
+      {divider ? sep : null}
     </>
   );
 }

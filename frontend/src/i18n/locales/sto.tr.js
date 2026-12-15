@@ -54,7 +54,9 @@ export const STO_TR = {
     "title": "{nameGen} hikâyesine yanıt",
     "titleMine": "Hikâyene yanıt",
     "gone": "Hikâye artık yok",
-    "aria": "Hikâyeyi aç"
+    "aria": "Hikâyeyi aç",
+    "reacted": "{nameGen} hikâyesine tepki verdin",
+    "reactedMine": "Hikâyene tepki verdi"
   },
   "set": {
     "title": "Hikâyeler",
@@ -110,6 +112,13 @@ export const STO_TR = {
   },
   "mutedList": {
     "title": "Sessize aldıkların"
+  },
+  "preview": {
+    "reactIn": "Hikâyene tepki verdi",
+    "reactOut": "Bir hikâyeye tepki verdin"
+  },
+  "notif": {
+    "openChat": "Sohbeti aç"
   },
   "panel": {
     "add": "Hikâye ekle"

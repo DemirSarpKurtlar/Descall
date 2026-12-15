@@ -54,7 +54,9 @@ export const STO_ES = {
     "title": "Respuesta a la historia de {name}",
     "titleMine": "Respuesta a tu historia",
     "gone": "La historia ya no está",
-    "aria": "Abrir la historia"
+    "aria": "Abrir la historia",
+    "reacted": "Reaccionaste a la historia de {name}",
+    "reactedMine": "Reaccionó a tu historia"
   },
   "set": {
     "title": "Historias",
@@ -110,6 +112,13 @@ export const STO_ES = {
   },
   "mutedList": {
     "title": "Personas silenciadas"
+  },
+  "preview": {
+    "reactIn": "Reaccionó a tu historia",
+    "reactOut": "Reaccionaste a una historia"
+  },
+  "notif": {
+    "openChat": "Abrir chat"
   },
   "panel": {
     "add": "Añadir historia"
