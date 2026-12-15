@@ -69,12 +69,40 @@
 @keyframes stv-sheet { from { transform: translateY(100%); } }
 
 /* ---- viewer backdrop ------------------------------------------------------------------- */
+/* The window around the story follows the app theme (owner report, Dec 2026: a badge story
+   painted the whole window amber): the theme's window colour (--g-deep), its aurora
+   (--gd-aurora = accent washes + the theme scene) behind every card kind, and the theme dim
+   over a photo / video's own blur. Without the glass palette (classic desktop) the accent
+   (--primary) tints a neutral night / day base. The story card itself keeps its own colours. */
+.stv-view {
+  --stv-window: var(--g-deep, #0b0c12);
+  --stv-scene: var(--gd-aurora,
+    radial-gradient(60% 45% at 50% 30%, color-mix(in srgb, var(--primary, #587af5) 42%, transparent), transparent 70%),
+    radial-gradient(55% 40% at 92% 92%, color-mix(in srgb, var(--primary, #587af5) 24%, transparent), transparent 70%),
+    linear-gradient(160deg, #151724, #0d0e13));
+  --stv-dim: color-mix(in srgb, var(--stv-window) 38%, transparent);
+  --stv-chrome: #fff;
+  --stv-chrome-hover: rgba(255, 255, 255, 0.08);
+}
+html:is([data-theme="light"], .theme-light) .stv-view:not(.is-phone) {
+  --stv-window: var(--g-deep, #eef1f8);
+  --stv-scene: var(--gd-aurora,
+    radial-gradient(60% 45% at 50% 30%, color-mix(in srgb, var(--primary, #3a66ee) 22%, transparent), transparent 70%),
+    radial-gradient(55% 40% at 92% 92%, color-mix(in srgb, var(--primary, #3a66ee) 14%, transparent), transparent 70%),
+    linear-gradient(160deg, #f5f7fe, #ebecee));
+  --stv-dim: color-mix(in srgb, var(--stv-window) 42%, transparent);
+  --stv-chrome: #141826;
+  --stv-chrome-hover: rgba(20, 24, 38, 0.08);
+}
+.stv-view:not(.is-phone) .stv-base { background: var(--stv-window); }
 .stv-bg { position: absolute; inset: 0; filter: blur(60px) saturate(140%); opacity: 0.55; transform: scale(1.2); pointer-events: none; }
 .stv-bg > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.stv-dim { position: absolute; inset: 0; background: rgba(8, 9, 13, 0.35); pointer-events: none; }
-.stv-brand { position: absolute; top: 18px; left: 22px; display: flex; gap: 10px; align-items: center; font-size: var(--fs-17); font-weight: 700; color: #fff; z-index: 2; }
-.stv-x { position: absolute; top: 9px; right: 13px; width: 44px; height: 44px; display: grid; place-items: center; color: #fff; z-index: 6; border-radius: 22px; }
-.stv-x:hover { background: rgba(255, 255, 255, 0.08); }
+.stv-bg > .stv-bg-theme { background: var(--stv-scene); }
+.stv-dim { position: absolute; inset: 0; background: var(--stv-dim); pointer-events: none; }
+.stv-brand { position: absolute; top: 18px; left: 22px; display: flex; gap: 10px; align-items: center; font-size: var(--fs-17); font-weight: 700; color: var(--stv-chrome, #fff); z-index: 2; }
+.stv-x { position: absolute; top: 9px; right: 13px; width: 44px; height: 44px; display: grid; place-items: center; color: var(--stv-chrome, #fff); z-index: 6; border-radius: 22px; }
+.stv-x:hover { background: var(--stv-chrome-hover, rgba(255, 255, 255, 0.08)); }
+html:is([data-theme="light"], .theme-light) .stv-view:not(.is-phone) .stv-x .stv-ic { filter: none; }
 
 /* ---- stage: centre card + neighbours ---------------------------------------------------- */
 .stv-stage { position: absolute; inset: 0; }
@@ -280,6 +308,14 @@
 .stv-btn.sm { min-width: 0; height: 38px; font-size: 0.875rem; padding: 0 16px; }
 .stv-btn .stv-ic { filter: none; }
 
+/* Light theme, desktop: what sits on the window itself (not on the dark card) reads dark. */
+html:is([data-theme="light"], .theme-light) .stv-view:not(.is-phone) .stv-end { color: #141826; }
+html:is([data-theme="light"], .theme-light) .stv-view:not(.is-phone) .stv-end p { color: #444b62; }
+html:is([data-theme="light"], .theme-light) .stv-view:not(.is-phone) .stv-end .stv-btn.ghost { background: rgba(20, 24, 38, 0.06); border-color: rgba(20, 24, 38, 0.14); color: #141826; }
+html:is([data-theme="light"], .theme-light) .stv-view:not(.is-phone) .stv-end .stv-ring.seen { background: rgba(20, 24, 38, 0.22); }
+html:is([data-theme="light"], .theme-light) .stv-view:not(.is-phone) .stv-end-ic { color: #1f8a46; }
+html:is([data-theme="light"], .theme-light) .stv-view:not(.is-phone) .stv-arrow { box-shadow: 0 2px 10px rgba(20, 24, 38, 0.22); }
+
 /* ---- phone viewer ----------------------------------------------------------------------- */
 .stv-view.is-phone .stv-base { background: #000; }
 .stv-view.is-phone .stv-card {
@@ -309,6 +345,10 @@
 .stv-vchip { position: absolute; z-index: 2; right: 4cqw; top: 17cqh; display: flex; gap: 1.6cqw; align-items: center; height: 7cqw; padding: 0 2.6cqw; border-radius: 4cqw; background: rgba(0, 0, 0, 0.5); font-size: 3.4cqw; font-weight: 600; font-variant-numeric: tabular-nums; }
 .stv-vchip svg { width: 3.6cqw; height: 3.6cqw; }
 .stv-c-text { display: grid; place-items: center; }
+/* The text of a text story: a box at body.pos (centre x / y, rotation, scale; none = the centre),
+   the same box in the viewer and in the composer so it sits where it was placed. */
+.stv-tbox { position: absolute; width: 82cqw; transform-origin: 50% 50%; pointer-events: none; }
+.stv-tbox > .stv-tq { padding: 0; }
 .stv-tq { font-size: 8.6cqw; font-weight: 800; line-height: 1.2; text-align: center; padding: 0 9cqw; letter-spacing: -0.02em; text-wrap: balance; white-space: pre-line; overflow-wrap: anywhere; }
 .stv-tq.f-plain { font-weight: 500; letter-spacing: 0; }
 .stv-tq.f-mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; letter-spacing: -0.03em; font-size: 7.4cqw; }
@@ -477,7 +517,18 @@ textarea.stv-cfield { height: 96px; padding: 10px 14px; resize: none; line-heigh
 .stv-handle.tl { left: -21px; top: -21px; }
 .stv-handle.br { right: -21px; bottom: -21px; }
 .stv-capin { position: absolute; z-index: 3; left: 6cqw; right: 6cqw; top: 40%; background: rgba(0, 0, 0, 0.55); color: #fff; border: 0; border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 5.4cqw; font-weight: 800; text-align: center; outline: none; user-select: text; }
-.stv-textin { position: absolute; left: 7%; width: 86%; max-width: 86%; top: 50%; transform: translateY(-50%); max-height: 56cqh; min-height: 1.3em; field-sizing: content; background: transparent; border: 0; outline: none; resize: none; color: #fff; text-align: center; font: inherit; font-size: 8.6cqw; font-weight: 800; line-height: 1.2; letter-spacing: -0.02em; user-select: text; overflow: hidden; padding: 0; z-index: 2; }
+.stv-tbox.is-edit { pointer-events: auto; z-index: 2; touch-action: none; cursor: grab; }
+.stv-tbox.is-edit:active { cursor: grabbing; }
+.stv-tbox.is-typing { cursor: default; }
+/* Dashed frame around the text; it also takes the drag while the text is being typed. */
+.stv-tframe { position: absolute; inset: -12px; border: 1.5px dashed rgba(255, 255, 255, 0.55); border-radius: 10px; cursor: grab; }
+.stv-tbox.is-typing .stv-tframe { border-color: rgba(255, 255, 255, 0.9); cursor: move; }
+.stv-tbox .stv-handle { z-index: 1; }
+.stv-tbox .stv-handle.tl { left: -23px; top: -23px; }
+.stv-tbox .stv-handle.br { right: -23px; bottom: -23px; }
+.stv-textin { position: relative; display: block; width: 100%; max-height: 56cqh; min-height: 1.3em; field-sizing: content; background: transparent; border: 0; outline: none; resize: none; color: #fff; text-align: center; font: inherit; font-size: 8.6cqw; font-weight: 800; line-height: 1.2; letter-spacing: -0.02em; text-wrap: balance; user-select: text; overflow: hidden; padding: 0; margin: 0; pointer-events: none; cursor: inherit; }
+/* Not typing: the box takes the press (drag, or a tap that starts typing); typing: the textarea does. */
+.stv-tbox.is-typing .stv-textin { pointer-events: auto; cursor: text; }
 .stv-textin::placeholder { color: rgba(255, 255, 255, 0.6); }
 .stv-textin.f-plain { font-weight: 500; letter-spacing: 0; }
 .stv-textin.f-mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; letter-spacing: -0.03em; font-size: 7.4cqw; }

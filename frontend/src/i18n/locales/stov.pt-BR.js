@@ -38,6 +38,7 @@ export const STOV_PT_BR = {
   "noViewers": "Ninguém viu ainda",
   "delete": "Excluir",
   "menu": {
+    "add": "Adicionar story",
     "save": "Salvar story",
     "settings": "Configurações de stories",
     "delete": "Excluir story",

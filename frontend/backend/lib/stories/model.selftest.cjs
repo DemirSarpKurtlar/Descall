@@ -43,6 +43,22 @@ ok("text body: cleaned, bg / font keys, empty refused", () => {
   assert.equal(m.textLength(m.normalizeBody("text", { text: long }).body.text), m.LIMITS.textMax);
 });
 
+ok("text body: moved text keeps a clamped pos, old clients / the centre send none", () => {
+  const r = m.normalizeBody("text", { text: "Moda", pos: { x: 0.3, y: 0.81234567, scale: 1.5, rotation: -12.34 } });
+  assert.deepEqual(r.body, { text: "Moda", bg: "aurora", font: "bold", align: "center", pos: { x: 0.3, y: 0.8123, scale: 1.5, rotation: -12.3 } });
+  // Out of range is clamped, garbage falls back per field.
+  assert.deepEqual(m.normalizeBody("text", { text: "a", pos: { x: 4, y: -2, scale: 9, rotation: 999 } }).body.pos, { x: 1, y: 0, scale: 3, rotation: 180 });
+  assert.deepEqual(m.normalizeBody("text", { text: "a", pos: { x: "abc", y: 0.2, scale: null } }).body.pos, { x: 0.5, y: 0.2, scale: 1, rotation: 0 });
+  // No pos (older clients), the centre, or a pos that is not an object: the old body, no pos key.
+  for (const pos of [undefined, null, { x: 0.5, y: 0.5, scale: 1, rotation: 0 }, {}, [0.2, 0.3], "0.2,0.3", 5]) {
+    const b = m.normalizeBody("text", { text: "a", pos }).body;
+    assert.deepEqual(b, { text: "a", bg: "aurora", font: "bold", align: "center" }, JSON.stringify(pos));
+  }
+  // pos never leaks into other kinds.
+  assert.deepEqual(m.normalizeBody("photo", { pos: { x: 0.2 } }).body, {});
+  assert.equal(m.normalizeTextPos({ x: 0.1 }).x, 0.1);
+});
+
 ok("photo / video caption: clamped, colour key or hex, no text = no caption", () => {
   const r = m.normalizeBody("photo", { caption: { text: "Moda", x: 2, y: -1, scale: 9, rotation: 400, style: "accent", color: "#FFFFFF" } });
   assert.deepEqual(r.body.caption, { text: "Moda", x: 1, y: 0, scale: 3, rotation: 180, style: "accent", color: "white" });

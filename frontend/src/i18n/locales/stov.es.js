@@ -38,6 +38,7 @@ export const STOV_ES = {
   "noViewers": "Nadie la ha visto todavía",
   "delete": "Eliminar",
   "menu": {
+    "add": "Añadir historia",
     "save": "Guardar historia",
     "settings": "Ajustes de historias",
     "delete": "Eliminar historia",

@@ -16,7 +16,7 @@ import { SpecialBadgeIcon } from "../badges/specialBadgeArt.jsx";
 import { useBadgeCopy } from "../badges/SpecialBadge.jsx";
 import { StreakFlame } from "../streaks/StreakIcons.jsx";
 import Avatar from "../ui/Avatar.jsx";
-import { inkOn, normalizeCaption, textBg, textFont, captionColor, fmtClock } from "../../lib/stories/viewerModel.js";
+import { inkOn, normalizeCaption, normalizeTextPos, textBg, textFont, captionColor, fmtClock } from "../../lib/stories/viewerModel.js";
 import { IcFilm, IcText, IcMusic, IcGame, IcChat } from "./storyIcons.jsx";
 
 const nameOf = (u) => String(u?.displayName || u?.display_name || u?.username || "").trim();
@@ -115,11 +115,21 @@ function textSize(text) {
   return "";
 }
 
+/** Position of the text box of a text story (centre x / y, rotation, scale); the composer uses the same. */
+export function textPosStyle(pos) {
+  const p = normalizeTextPos(pos);
+  return { left: `${p.x * 100}%`, top: `${p.y * 100}%`, transform: `translate(-50%, -50%) rotate(${p.rotation}deg) scale(${p.scale})` };
+}
+
 export function TextStory({ body, t, children = null }) {
   const bg = textBg(body?.bg);
   return (
     <div className="stv-c stv-c-text" style={{ background: bg.css }}>
-      {children || <div className={`stv-tq f-${textFont(body?.font)}${textSize(body?.text)}`}>{String(body?.text || "")}</div>}
+      {children || (
+        <div className="stv-tbox" style={textPosStyle(body?.pos)}>
+          <div className={`stv-tq f-${textFont(body?.font)}${textSize(body?.text)}`}>{String(body?.text || "")}</div>
+        </div>
+      )}
       <div className="stv-tsig">
         <IcText />
         <span>{t("stov.textSig")}</span>
@@ -292,20 +302,17 @@ export function StoryContent({ story, owner, mediaRef = null, muted = true, onRe
   }
 }
 
-/** The blurred colour behind the viewer: the picture itself, else the story's own colours. */
+/**
+ * The blurred colour behind the desktop viewer. Photo / video: the picture itself (the theme
+ * dim lies over it). Every card kind (text, streak, badge, now) and a picture that is not
+ * there yet: the app theme's own window colours (story-viewer.css .stv-bg-theme), never a
+ * colour of the card, so the window around a story matches the theme the person picked.
+ */
 export function StoryBackdrop({ story }) {
   if (!story) return null;
   if (story.kind === "photo" || story.kind === "video") {
     const src = story.thumbUrl || (story.kind === "photo" ? story.mediaUrl : "");
-    return src ? <img src={src} alt="" draggable={false} /> : <div style={{ background: "#1a1d2e" }} />;
+    if (src) return <img src={src} alt="" draggable={false} />;
   }
-  if (story.kind === "text") return <div style={{ background: textBg(story.body?.bg).css }} />;
-  if (story.kind === "streak") return <div style={{ background: "radial-gradient(60% 50% at 50% 40%, #cf1f48, transparent 70%), linear-gradient(160deg, #3b2a7a, #0d1124)" }} />;
-  if (story.kind === "badge") return <div style={{ background: "radial-gradient(60% 50% at 50% 40%, #c98a1b, transparent 70%), linear-gradient(160deg, #3a2a10, #120e0a)" }} />;
-  if (story.kind === "now") {
-    return story.body?.type === "game"
-      ? <div style={{ background: "linear-gradient(160deg, #1f8a5a, #101a36)" }} />
-      : <div style={{ background: "linear-gradient(160deg, #7c3fd1, #2f6fd6)" }} />;
-  }
-  return null;
+  return <div className="stv-bg-theme" data-kind={story.kind} />;
 }

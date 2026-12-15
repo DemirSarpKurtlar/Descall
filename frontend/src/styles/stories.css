@@ -151,6 +151,35 @@ html:is(.a11y-solid, .gd-lite) .sto-ring-glow { display: none; }
   padding: 0 6px 14px;
 }
 .sto-strip-empty b { font-size: 0.84375rem; font-weight: 700; color: var(--sto-t1); }
+/* "Hikâye ekle" next to "Henüz hikâye yok" while you have no story yourself. */
+.sto-strip-cta {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  margin: 2px 0 0;
+  padding: 0 11px 0 9px;
+  border: 0;
+  border-radius: 13px;
+  background: var(--sto-brand-fill);
+  color: #fff;
+  font: inherit;
+  font-size: 0.78125rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.sto-strip-cta:focus-visible { outline: 2px solid var(--sto-brand-hi); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  .sto-strip-cta:hover { background: #5877E6; }
+}
+/* Own balloon: the "+" is its own button laid over the balloon's corner. */
+.sto-strip-own { position: relative; }
+.sto-strip-addpos { position: absolute; top: 0; left: 50%; transform: translateX(-50%); pointer-events: none; z-index: 2; }
+.sto-strip-addpos > .sto-plus { pointer-events: auto; }
+.sto-strip-addpos > .sto-plus::after { content: ""; position: absolute; inset: -7px; border-radius: 50%; }
 .sto-strip-empty span { font-size: 0.78125rem; color: var(--sto-t2); line-height: 1.35; }
 
 /* phone Sohbetler: 66 pt balloons in 70 pt cells, hairline under the row */

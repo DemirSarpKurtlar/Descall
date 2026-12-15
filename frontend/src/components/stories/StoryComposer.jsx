@@ -23,7 +23,7 @@ import { useBadgeCopy } from "../badges/SpecialBadge.jsx";
 import { buildMeta, checkVideoDuration, classifyFile, defaultCaption, isDirty } from "../../lib/stories/composerModel.js";
 import { useNowActivity } from "../../lib/stories/nowActivity.js";
 import { startStoryUpload, getUpload } from "../../lib/stories/upload.js";
-import { CAPTION_COLORS, TEXT_BGS, textBg } from "../../lib/stories/viewerModel.js";
+import { CAPTION_COLORS, TEXT_BGS, TEXT_POS_DEFAULT, textBg } from "../../lib/stories/viewerModel.js";
 import { StreakStory, BadgeStory, NowStory, TextStory } from "./StoryCards.jsx";
 import { CaptionEditor, CaptionPanel, TextPanel, StreakList, BadgeGrid, NowList, TextEditor } from "./StoryComposerParts.jsx";
 import { useStoryCamera } from "./useStoryCamera.js";
@@ -90,6 +90,7 @@ export default function StoryComposer({ detail, me, friends = [], onClose, onNav
   const [capSel, setCapSel] = useState(true);
   const [capEdit, setCapEdit] = useState(false); // phone inline caption input
   const [text, setText] = useState("");
+  const [textPos, setTextPos] = useState(TEXT_POS_DEFAULT);
   const [bg, setBg] = useState(TEXT_BGS[0].key);
   const [font, setFont] = useState("bold");
   const [streakPeer, setStreakPeer] = useState(detail?.peerId ? String(detail.peerId) : null);
@@ -205,7 +206,7 @@ export default function StoryComposer({ detail, me, friends = [], onClose, onNav
   };
 
   // ---- share ------------------------------------------------------------------------------------
-  const draft = { mode, media, caption, text, bg, font, streakPeer, badgeId, now };
+  const draft = { mode, media, caption, text, bg, font, textPos, streakPeer, badgeId, now };
   const dirty = isDirty(draft);
   const built = buildMeta(draft);
   const canShare = built.ok;
@@ -401,7 +402,7 @@ export default function StoryComposer({ detail, me, friends = [], onClose, onNav
   } else if (mode === "text") {
     canvasBody = (
       <TextStory body={{ bg }} t={t}>
-        <TextEditor value={text} onChange={setText} font={font} t={t} inputRef={textRef} />
+        <TextEditor value={text} onChange={setText} font={font} t={t} inputRef={textRef} pos={textPos} onPos={setTextPos} canvasRef={canvasRef} handles={!phone} />
       </TextStory>
     );
   } else if (mode === "streak") {
@@ -459,9 +460,12 @@ export default function StoryComposer({ detail, me, friends = [], onClose, onNav
     );
   }
 
+  // Where Yazı / Renk go: the text story when it is open, the photo's caption when there is a
+  // photo, else (the empty photo picker, nothing to caption yet; a card mode) the text story.
+  const textTarget = () => (mode === "text" ? "text" : media ? "media" : "text");
   const tools = [
-    { k: "text", Ic: IcText, on: () => { if (mode !== "media" && mode !== "text") chooseMode(media ? "media" : "text"); setTool("text"); window.setTimeout(() => (mode === "text" ? textRef : capInputRef).current?.focus(), 30); } },
-    { k: "color", Ic: IcPalette, on: () => { if (mode !== "media" && mode !== "text") chooseMode(media ? "media" : "text"); setTool("color"); } },
+    { k: "text", Ic: IcText, on: () => { const m = textTarget(); if (mode !== m) chooseMode(m); setTool("text"); window.setTimeout(() => (m === "text" ? textRef : capInputRef).current?.focus(), 30); } },
+    { k: "color", Ic: IcPalette, on: () => { const m = textTarget(); if (mode !== m) chooseMode(m); setTool("color"); } },
     { k: "streak", Ic: IcFire, on: () => chooseMode("streak") },
     { k: "badge", Ic: IcMedal, on: () => chooseMode("badge") },
     { k: "now", Ic: IcMusic, on: () => chooseMode("now") },

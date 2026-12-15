@@ -186,11 +186,12 @@ async function main() {
     r = await create({ kind: "photo", body: {} }, { file: Buffer.from("hello"), mime: "text/plain", name: "a.txt" });
     assert.equal(r.status, 415);
 
-    r = await create({ kind: "text", body: { text: "Moda'da gun batimi", bg: "sunset", font: "plain" } });
+    // The text was dragged in the composer: its place is kept (clamped), older clients send none.
+    r = await create({ kind: "text", body: { text: "Moda'da gun batimi", bg: "sunset", font: "plain", pos: { x: 0.3, y: 0.74, scale: 1.25, rotation: 8, extra: 1 } } });
     assert.equal(r.status, 201, JSON.stringify(r.body));
     const textStory = r.body.story;
     assert.equal(textStory.kind, "text");
-    assert.deepEqual(textStory.body, { text: "Moda'da gun batimi", bg: "sunset", font: "plain", align: "center" });
+    assert.deepEqual(textStory.body, { text: "Moda'da gun batimi", bg: "sunset", font: "plain", align: "center", pos: { x: 0.3, y: 0.74, scale: 1.25, rotation: 8 } });
     assert.equal(textStory.viewCount, 0);
     assert.equal(textStory.expiresAt, new Date(clock + 86400000).toISOString());
     const newEv = eventsFor("story:new");

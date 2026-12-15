@@ -717,6 +717,13 @@ export default function StoryViewer({ detail, me, onClose, onNavigate, onCompose
     </div>
   ) : null;
 
+  // Another story while watching your own: the composer opens over a closed viewer.
+  const addStory = () => {
+    setMenu(false);
+    onClose();
+    onCompose?.();
+  };
+
   const bottom = story ? (
     own ? (
       <div className="stv-bot">
@@ -730,6 +737,9 @@ export default function StoryViewer({ detail, me, onClose, onNavigate, onCompose
             <b>{t("stov.viewers")}</b>
             <span>{vcount ? t("stov.viewersCount", { n: vcount }) : t("stov.noViewers")}</span>
           </span>
+        </button>
+        <button type="button" className="stv-ibtn" onClick={addStory} aria-label={t("stov.menu.add")} title={t("stov.menu.add")} data-testid="stv-own-add">
+          <IcPlus size={25} weight="bold" />
         </button>
         <button type="button" className="stv-ibtn" onClick={doDelete} aria-label={t("stov.delete")}>
           <IcTrash size={24} />
@@ -780,6 +790,7 @@ export default function StoryViewer({ detail, me, onClose, onNavigate, onCompose
 
   const menuItems = own
     ? [
+        { k: "add", Ic: IcPlus, on: addStory },
         ...(story?.kind === "photo" || story?.kind === "video" ? [{ k: "save", Ic: IcDownload, on: doSave }] : []),
         { k: "settings", Ic: IcGear, on: () => { setMenu(false); onClose(); onNavigate?.("/settings/privacy"); } },
         { k: "delete", Ic: IcTrash, on: doDelete, red: true },

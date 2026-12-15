@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   REACTIONS, REACTION_KEYS, reactionOf, TEXT_BGS, textBg, textFont, CAPTION_COLORS, captionColor, inkOn, normalizeCaption,
   durationOf, fmtClock, ageOf, buildSequence, startIndex, step, jumpPerson, upcoming, tapZone, gestureOf,
-  viewerRows, faceRow, kindKey,
+  viewerRows, faceRow, kindKey, normalizeTextPos, isDefaultTextPos,
 } from "./viewerModel.js";
 
 // reactions = draft K.REACTS + ThumbsUp, lower-case Phosphor names
@@ -126,5 +126,14 @@ assert.deepEqual(faceRow(vr, 2).map((u) => u.id), ["2", "1"]);
 assert.equal(kindKey({ kind: "now", body: { type: "game" } }), "game");
 assert.equal(kindKey({ kind: "now", body: {} }), "music");
 assert.equal(kindKey({ kind: "weird" }), "photo");
+
+// Text story position: none (stories made before it) = the centre; clamped like the caption.
+assert.deepEqual(normalizeTextPos(undefined), { x: 0.5, y: 0.5, scale: 1, rotation: 0 });
+assert.deepEqual(normalizeTextPos({ x: 0.2, y: 0.9, scale: 2, rotation: 45 }), { x: 0.2, y: 0.9, scale: 2, rotation: 45 });
+assert.deepEqual(normalizeTextPos({ x: -1, y: "2", scale: 0.1, rotation: 270 }), { x: 0, y: 1, scale: 0.5, rotation: -90 });
+assert.deepEqual(normalizeTextPos({ x: "abc", y: null }), { x: 0.5, y: 0.5, scale: 1, rotation: 0 });
+assert.equal(isDefaultTextPos(null), true);
+assert.equal(isDefaultTextPos({ x: 0.5, y: 0.5 }), true);
+assert.equal(isDefaultTextPos({ x: 0.51 }), false);
 
 console.log("viewerModel selftest ok");
