@@ -79,6 +79,16 @@ export function createCanvasDrag(initial = {}) {
   };
   api.up = (e) => release(e, true);
   api.cancel = (e) => release(e, false);
+  /**
+   * lostpointercapture: only the capturing element's own loss ends the gesture. A touch starts
+   * implicitly captured to the element under the finger (often a child: the text, a span), and
+   * setPointerCapture on the box moves it, which fires lostpointercapture on that child; the
+   * event bubbles to the box and must not cancel the drag that is just starting.
+   */
+  api.lost = (e) => {
+    if (e && e.target && e.currentTarget && e.target !== e.currentTarget) return;
+    release(e, false);
+  };
 
   /** For tests: how many pointers are tracked and what the gesture is. */
   api.state = () => ({ pointers: pointers.size, mode: start ? start.mode : null });

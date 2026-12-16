@@ -60,7 +60,10 @@ html:is(.a11y-solid, .gd-lite) .sto-ring-glow { display: none; }
   .sto-ring-glow { display: none; }
 }
 
-.sto-plus {
+/* Doubled classes: the desk sidebar resets every button inside it (desk-nav-home.css
+   `.dnav button { background: none; padding: 0; ... }`, 0,1,1), which made the "+" badge and the
+   "Hikâye ekle" button see-through there. 0,2,0 wins over that reset wherever they sit. */
+.sto-plus.sto-plus {
   position: absolute;
   z-index: 2;
   display: grid;
@@ -73,10 +76,10 @@ html:is(.a11y-solid, .gd-lite) .sto-ring-glow { display: none; }
   color: #fff;
   box-shadow: 0 0 0 var(--sto-plus-knock, 2px) var(--sto-knock);
 }
-.sto-plus.is-btn { cursor: pointer; }
+.sto-plus.sto-plus.is-btn { cursor: pointer; }
 .sto-plus.is-btn:focus-visible { outline: 2px solid var(--sto-brand-hi); outline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) {
-  .sto-plus.is-btn:hover { background: #5877E6; }
+  .sto-plus.sto-plus.is-btn:hover { background: #5877E6; }
 }
 
 /* ------------------------------------------------------------------ strip */
@@ -152,7 +155,7 @@ html:is(.a11y-solid, .gd-lite) .sto-ring-glow { display: none; }
 }
 .sto-strip-empty b { font-size: 0.84375rem; font-weight: 700; color: var(--sto-t1); }
 /* "Hikâye ekle" next to "Henüz hikâye yok" while you have no story yourself. */
-.sto-strip-cta {
+.sto-strip-cta.sto-strip-cta {
   align-self: flex-start;
   display: inline-flex;
   align-items: center;
@@ -173,7 +176,7 @@ html:is(.a11y-solid, .gd-lite) .sto-ring-glow { display: none; }
 }
 .sto-strip-cta:focus-visible { outline: 2px solid var(--sto-brand-hi); outline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) {
-  .sto-strip-cta:hover { background: #5877E6; }
+  .sto-strip-cta.sto-strip-cta:hover { background: #5877E6; }
 }
 /* Own balloon: the "+" is its own button laid over the balloon's corner. */
 .sto-strip-own { position: relative; }

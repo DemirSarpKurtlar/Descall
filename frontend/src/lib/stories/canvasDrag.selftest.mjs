@@ -108,3 +108,19 @@ function harness(start = { x: 0.5, y: 0.5, scale: 1, rotation: 0 }) {
 }
 
 console.log("canvasDrag selftest ok");
+
+// Touch: the finger starts implicitly captured to a child (the text); the box's setPointerCapture
+// moves it, so lostpointercapture fires on the child and bubbles to the box. That must not end the
+// drag (4.5.10 bug: nothing could be dragged with a finger). The box's own loss still ends it.
+{
+  const h = harness();
+  const box = {};
+  const child = {};
+  h.d.down(h.ev(3, 100, 100));
+  h.d.lost({ pointerId: 3, target: child, currentTarget: box });
+  assert.deepEqual(h.d.state(), { pointers: 1, mode: "move" }, "a child's lost capture keeps the drag");
+  h.d.move(h.ev(3, 140, 180));
+  assert.deepEqual(h.cur(), { x: 0.6, y: 0.6, scale: 1, rotation: 0 }, "the finger drag moves the text");
+  h.d.lost({ pointerId: 3, target: box, currentTarget: box });
+  assert.deepEqual(h.d.state(), { pointers: 0, mode: null }, "the box's own lost capture ends it");
+}

@@ -109,11 +109,18 @@ const ago = (min) => new Date(Date.now() - min * 60000).toISOString();
 const later = (min) => new Date(Date.now() + min * 60000).toISOString();
 const st = (id, userId, kind, body, min, extra = {}) => ({ id, userId, kind, body, mediaUrl: null, thumbUrl: null, mediaType: null, width: null, height: null, durationMs: null, createdAt: ago(min), expiresAt: later(24 * 60 - min), seen: false, reaction: null, ...extra });
 let FIX = { video: null };
+// Can's story was made in the editor: a text layer, a poll and a slider (interactive stickers).
+const C1_LAYERS = [
+  { id: 'tx1', type: 'text', text: 'Yarın erken kalkan var mı? Kahve benden.', x: 0.5, y: 0.5, font: 'bold', size: 8, color: '#FFFFFF', bg: 'none', align: 'center', scale: 1, rotation: 0 },
+  { id: 'pq1', type: 'sticker', kind: 'poll', question: 'Kahve mi çay mı?', options: ['Kahve', 'Çay'], style: 'color', x: 0.5, y: 0.22, scale: 1, rotation: 0 },
+  { id: 'sl1', type: 'sticker', kind: 'slider', question: 'Ne kadar uykulusun?', icon: 'fire', style: 'dark', x: 0.5, y: 0.78, scale: 1, rotation: 0 },
+];
+const STICKER_GET_DELAY_MS = 2500;
 function feedState() {
   return {
     own: [st('own1', ME.id, 'photo', { caption: { text: 'Göl kenarı', x: 0.5, y: 0.3, scale: 1, rotation: -2, style: 'plain', color: 'white' } }, 180, { mediaUrl: `${BASE}/mock/lake.svg`, thumbUrl: `${BASE}/mock/lake.svg`, mediaType: 'image/svg+xml', width: 1080, height: 1920, viewCount: 14 })],
     people: [
-      { user: CAN, stories: [st('c1', CAN.id, 'text', { text: 'Yarın erken kalkan var mı? Kahve benden.', bg: 'mint', font: 'bold', align: 'center' }, 360)] },
+      { user: CAN, stories: [st('c1', CAN.id, 'text', { text: 'Yarın erken kalkan var mı? Kahve benden.', bg: 'mint', font: 'bold', align: 'center', layers: C1_LAYERS }, 360)] },
       { user: ZEYNEP, stories: [
         FIX.video
           ? st('z1', ZEYNEP.id, 'video', { caption: { text: 'Konser çıkışı', x: 0.5, y: 0.3, scale: 1, rotation: -2, style: 'label', color: 'white' } }, 300, { mediaUrl: `${BASE}/mock/konser.mp4`, mediaType: 'video/mp4', durationMs: 6000, width: 360, height: 640 })
@@ -181,6 +188,20 @@ async function storiesApi(req, res, url) {
   if (m === 'POST' && (mm = p.match(/^\/([^/]+)\/react$/))) { const body = JSON.parse(buf.toString() || '{}'); calls.push({ ...call, kind: 'react', id: mm[1], body }); return json(res, 200, { ok: true, reaction: body.reaction, dm: true }); }
   if (m === 'POST' && (mm = p.match(/^\/([^/]+)\/reply$/))) { const body = JSON.parse(buf.toString() || '{}'); calls.push({ ...call, kind: 'reply', id: mm[1], body }); return json(res, 200, { ok: true, messageId: 'dm-1' }); }
   if (m === 'GET' && (mm = p.match(/^\/([^/]+)\/viewers$/))) return json(res, 200, VIEWERS);
+  if (m === 'GET' && (mm = p.match(/^\/([^/]+)\/stickers$/))) {
+    calls.push({ ...call, kind: 'stickers', id: mm[1] });
+    // Slow on purpose: the stickers must be answerable before their totals arrive.
+    await new Promise((r) => setTimeout(r, STICKER_GET_DELAY_MS));
+    return json(res, 200, { ready: true, owner: false, results: { pq1: { kind: 'poll', total: 3 }, sl1: { kind: 'slider', total: 3 } } });
+  }
+  if (m === 'POST' && (mm = p.match(/^\/([^/]+)\/stickers\/([^/]+)$/))) {
+    const body = JSON.parse(buf.toString() || '{}');
+    calls.push({ ...call, kind: 'answer', id: mm[1], sticker: mm[2], body });
+    const results = mm[2] === 'pq1'
+      ? { pq1: { kind: 'poll', total: 4, counts: [3, 1], mine: body.choice } }
+      : { sl1: { kind: 'slider', total: 4, average: 40, mine: body.value } };
+    return json(res, 200, { ok: true, stickerId: mm[2], result: results[mm[2]], results });
+  }
   if (m === 'DELETE' && (mm = p.match(/^\/([^/]+)$/))) { deleted.add(mm[1]); calls.push({ ...call, kind: 'delete', id: mm[1] }); return json(res, 200, { ok: true }); }
   if ((m === 'PUT' || m === 'DELETE') && (mm = p.match(/^\/mutes\/(.+)$/))) { calls.push({ ...call, kind: m === 'PUT' ? 'mute' : 'unmute', id: mm[1] }); return json(res, 200, { ok: true, userId: mm[1], muted: m === 'PUT' }); }
   if (m === 'POST' && p === '/') {
@@ -311,6 +332,16 @@ const viewerState = () => {
 };
 const openView = (page, detail) => page.evaluate((d) => window.dispatchEvent(new CustomEvent('descall:story-view', { detail: d })), detail);
 const openCompose = (page, detail) => page.evaluate((d) => window.dispatchEvent(new CustomEvent('descall:story-compose', { detail: d })), detail);
+/** The fill of every progress bar of the viewer (0..1, from the computed transform). */
+function barScales() {
+  return [...document.querySelectorAll('.stv-view .stv-prog > span > i')].map((i) => {
+    const m = getComputedStyle(i).transform;
+    if (!m || m === 'none') return 1;
+    const a = Number((m.match(/matrix\(([^,]+)/) || [])[1]);
+    return Number.isFinite(a) ? Math.round(a * 100) / 100 : -1;
+  });
+}
+
 async function waitStory(page, id, label) {
   return waitFor(page, `${label || 'story'} ${id}`, (want) => {
     const s = document.querySelector('.stv-view');
@@ -433,6 +464,9 @@ async function runDevice(browser, dev, fixtures) {
     else await page.mouse.click(box.x + box.width * 0.8, box.y + box.height * 0.5);
     await waitStory(page, 'a2', 'tap right');
     check(true, 'tap on the right opens the next story');
+    // Progress bars: a story skipped halfway is full, the next one starts from empty.
+    let bars = await page.evaluate(barScales);
+    check(bars[0] === 1 && bars[1] < 0.6, `bars after a skip: first full, second from zero (${bars.join(', ')})`);
     await sleep(400);
     if (!d.phone) await shot(page, `types-text-${tag}`);
 
@@ -441,6 +475,9 @@ async function runDevice(browser, dev, fixtures) {
     else await page.mouse.click(box.x + box.width * 0.1, box.y + box.height * 0.5);
     await waitStory(page, 'a1', 'tap left');
     check(true, 'tap on the left goes back');
+    await sleep(150);
+    bars = await page.evaluate(barScales);
+    check(bars[1] === 0 && bars[0] < 0.6, `bars after a step back: the later one is empty again (${bars.join(', ')})`);
 
     if (!d.phone) {
       await page.keyboard.press('Shift+ArrowRight');
@@ -558,6 +595,45 @@ async function runDevice(browser, dev, fixtures) {
     if (await page.$('.stv-view')) await closeViewer(page);
     deleted.clear();
 
+    // ---- interactive stickers (viewer) --------------------------------------------------------
+    // The poll answers at once, before its totals (slow GET) are back, and shows the result.
+    await openView(page, { userId: CAN.id, storyId: 'c1' });
+    await waitStory(page, 'c1', 'stickers');
+    const t0 = Date.now();
+    await waitFor(page, 'poll ready', () => ({ ok: !!document.querySelector('.stv-view [data-testid="ste-poll-0"]') }), null, 4000);
+    check(Date.now() - t0 < STICKER_GET_DELAY_MS, `poll answerable before its totals load (${Date.now() - t0} ms)`);
+    check(!(await page.$('.stv-view .stv-tsig')), 'no "Aa Yazı" mark on an editor story');
+    await page.click('.stv-view [data-testid="ste-poll-0"]');
+    const pa = await waitCall('answer', (c) => c.id === 'c1' && c.sticker === 'pq1');
+    check(pa && pa.body.choice === 0, `POST /c1/stickers/pq1 choice 0 (${pa && JSON.stringify(pa.body)})`);
+    const pct = await waitFor(page, 'poll result', () => { const t = (document.querySelector('.stv-view .k-poll') || {}).textContent || ''; return { ok: /%75/.test(t) && /%25/.test(t), t }; }, null, 4000).catch((e) => ({ ok: false, t: String(e.message).slice(0, 120) }));
+    check(pct.ok, `poll shows the result after the vote (${pct.t})`);
+    const v2 = await page.evaluate(viewerState);
+    check(v2.id === 'c1', `voting does not move the story (${v2.id})`);
+    // The slider takes a drag (mouse or finger) and sends its value on release.
+    const rng = await page.$('.stv-view [data-testid="ste-slider"]');
+    if (rng) {
+      const rb = await rng.boundingBox();
+      if (d.hasTouch) {
+        const cdp = await page.context().newCDPSession(page);
+        const y = rb.y + rb.height / 2;
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: rb.x + rb.width * 0.6, y }] });
+        for (let i = 1; i <= 6; i += 1) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: rb.x + rb.width * (0.6 + i * 0.05), y }] });
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await cdp.detach();
+      } else {
+        await page.mouse.move(rb.x + rb.width * 0.6, rb.y + rb.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(rb.x + rb.width * 0.9, rb.y + rb.height / 2, { steps: 6 });
+        await page.mouse.up();
+      }
+      const sa = await waitCall('answer', (c) => c.id === 'c1' && c.sticker === 'sl1', 5000);
+      check(sa && Number(sa.body.value) >= 70, `slider sends its dragged value (${sa && JSON.stringify(sa.body)})`);
+    } else check(false, 'slider is draggable in the viewer');
+    await sleep(300);
+    await shot(page, `stickers-${tag}`);
+    await closeViewer(page);
+
     // ---- composer ---------------------------------------------------------------------------
     await clearToasts(page);
     await openCompose(page, {});
@@ -614,6 +690,24 @@ async function runDevice(browser, dev, fixtures) {
     } else {
       await page.click('[data-testid="ste-text-done"]');
       await sleep(300);
+      // A real finger drag (CDP touch events, so Chrome applies implicit pointer capture like a
+      // phone does): 4.5.10 lost every touch drag to the layer's lostpointercapture.
+      const lay = await page.$('[data-testid="ste-layer-text"]');
+      const lb = lay && (await lay.boundingBox());
+      check(!!lb, 'text layer on the canvas (phone)');
+      if (lb) {
+        const cdp = await page.context().newCDPSession(page);
+        const x = lb.x + lb.width / 2;
+        const y0 = lb.y + lb.height / 2;
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: y0 }] });
+        for (let i = 1; i <= 8; i += 1) {
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y0 - i * 15 }] });
+          await sleep(16);
+        }
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await cdp.detach().catch(() => {});
+        await sleep(300);
+      }
       await shot(page, `composer-photo-${tag}`);
     }
     await page.click('[data-testid="stv-share"]');
@@ -629,6 +723,7 @@ async function runDevice(browser, dev, fixtures) {
     const txMeta = lyMeta.find((l) => l.type === 'text');
     check(txMeta && txMeta.text === "Moda'da gün batımı" && txMeta.color === '#FFFFFF', `text layer meta ${JSON.stringify(txMeta)}`);
     check(!(create && create.meta && create.meta.body && create.meta.body.caption), 'no caption from the client when there are layers (the server derives one for older apps)');
+    if (d.phone) check(txMeta && txMeta.y < 0.45, `finger-dragged text moved up (y ${txMeta && txMeta.y})`);
     if (!d.phone) {
       check(txMeta && txMeta.font === 'type', `picked font Daktilo (${txMeta && txMeta.font})`);
       check(txMeta && txMeta.y < 0.4, `dragged text moved up (y ${txMeta && txMeta.y})`);

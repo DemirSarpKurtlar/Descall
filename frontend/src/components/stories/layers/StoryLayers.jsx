@@ -11,10 +11,11 @@ import { formatTime, formatDate, upper } from "../../../i18n/format";
 import { SpecialBadgeIcon } from "../../badges/specialBadgeArt.jsx";
 import { StreakFlame } from "../../streaks/StreakIcons.jsx";
 import {
-  DECOS, DRAW_H, countdownParts, inkFor, normalizeLayers, pollPercents, solidBox, strokePath, strokeWidth,
+  DECOS, DRAW_H, RESPONSE_KINDS, countdownParts, inkFor, normalizeLayers, pollPercents, solidBox, strokePath, strokeWidth,
 } from "../../../lib/stories/layers.js";
 import { EdIcon } from "../editor/editorIcons.jsx";
 
+const ANSWERABLE = new Set(RESPONSE_KINDS);
 const DECO_ICON = Object.fromEntries(DECOS.map(([k, name]) => [k, name]));
 const SLIDER_ICON = { fire: "Fire", heart: "Heart", star: "Star", sparkle: "Sparkle", smiley: "Smiley", lightning: "Lightning" };
 
@@ -94,17 +95,19 @@ function SliderArt({ layer, interact, t, sample }) {
   const q = layer.question || (sample ? t("stoe.stk.sample.slider") : "");
   const res = interact?.result || null;
   const answered = res && res.mine != null;
+  const avg = res && res.average != null && (interact?.own || answered) ? res.average : null;
+  // Own story: the knob sits on the average (the middle before anyone answers).
+  const shown = interact?.own ? (avg != null ? avg : 50) : null;
   const [val, setVal] = useState(answered ? res.mine : 62);
   useEffect(() => {
     if (answered) setVal(res.mine);
   }, [answered, res]);
-  const avg = res && res.average != null && (interact?.own || answered) ? res.average : null;
   const can = Boolean(interact && !interact.own && interact.ready && !answered && !interact.busy);
   const icon = <EdIcon name={SLIDER_ICON[layer.icon] || "Fire"} weight="fill" />;
   return (
     <div className="ste-sk-card">
       <div className="ste-q">{q}</div>
-      <div className="ste-rng" style={{ "--v": `${val}%` }}>
+      <div className="ste-rng" style={{ "--v": `${shown != null ? shown : val}%` }}>
         <i className="ste-rng-fill" />
         {avg != null ? <i className="ste-rng-avg" style={{ left: `${avg}%` }} title={t("stoe.res.average", { n: avg })} /> : null}
         <span className="ste-rng-knob">{icon}</span>
@@ -125,6 +128,7 @@ function SliderArt({ layer, interact, t, sample }) {
         ) : null}
       </div>
       {avg != null ? <div className="ste-meta">{t("stoe.res.average", { n: avg })}{interact?.own ? ` · ${t("stoe.res.people", { n: res.total || 0 })}` : ""}</div> : null}
+      {interact?.own && avg == null && interact.loaded ? <div className="ste-meta">{t("stoe.res.none")}</div> : null}
     </div>
   );
 }
@@ -371,6 +375,7 @@ export function LayerArt({ layer, story, owner, interact, live, sample }) {
  * live = countdowns tick (the story is on screen).
  */
 export default function StoryLayers({ layers, story = null, owner = null, interact = null, live = false, className = "" }) {
+  const { t } = useLocale();
   const list = useMemo(() => normalizeLayers(layers), [layers]);
   if (!list.length) return null;
   return (
@@ -378,9 +383,26 @@ export default function StoryLayers({ layers, story = null, owner = null, intera
       {list.map((l) => {
         if (l.type === "draw") return <DrawArt key={l.id} layer={l} />;
         const it = interact ? { ...interact, result: interact.results?.[l.id] || null } : null;
+        const art = <LayerArt layer={l} story={story} owner={owner} interact={it} live={live} sample={false} />;
+        // Own story: a poll / slider / question / voice invite opens who answered what (Instagram).
+        const opens = Boolean(interact?.own && interact.onOpenResults && l.type === "sticker" && ANSWERABLE.has(l.kind));
         return (
           <div key={l.id} className={`ste-ly t-${l.type}${l.kind ? ` k-${l.kind}` : ""}`} style={layerStyle(l)} data-layer={l.id}>
-            <LayerArt layer={l} story={story} owner={owner} interact={it} live={live} sample={false} />
+            {opens ? (
+              <button
+                type="button"
+                className="ste-own-open"
+                {...ctl}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  interact.onOpenResults(l.id);
+                }}
+                aria-label={t("stoe.res.tab")}
+                data-testid="ste-own-open"
+              >
+                {art}
+              </button>
+            ) : art}
           </div>
         );
       })}

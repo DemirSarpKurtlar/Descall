@@ -24,12 +24,12 @@ import { trDative, trGenitive } from "../../lib/trSuffix.js";
 import { useStoryFeed, markStorySeen } from "../../lib/stories/store.js";
 import { fetchUserStories, removeStory, sendReaction, sendReply, fetchViewers, muteFriend, unmuteFriend, forgetStory, reloadFeed, feedOf } from "../../lib/stories/client.js";
 import {
-  REACTIONS, ageOf, buildSequence, durationOf, faceRow, gestureOf, HOLD_MS, jumpPerson, startIndex, step, tapZone, upcoming,
+  REACTIONS, ageOf, barFills, buildSequence, durationOf, faceRow, gestureOf, HOLD_MS, jumpPerson, nearby, startIndex, step, tapZone, upcoming,
 } from "../../lib/stories/viewerModel.js";
 import { StoryBackdrop, StoryContent } from "./StoryCards.jsx";
 import StoryViewersSheet from "./StoryViewersSheet.jsx";
 import StoryLayers from "./layers/StoryLayers.jsx";
-import useStickerAnswers from "./layers/useStickerAnswers.js";
+import useStickerAnswers, { prefetchStickers } from "./layers/useStickerAnswers.js";
 import {
   IcX, IcPause, IcPlay, IcSpeaker, IcSpeakerOff, IcDots, IcDotsV, IcLeft, IcRight, IcHeart, IcSend, IcTrash, IcDownload,
   IcGear, IcUser, IcEyeOff, IcFlag, IcCheck, IcPlus, REACTION_ICONS, StoryMark,
@@ -216,7 +216,8 @@ export default function StoryViewer({ detail, me, onClose, onNavigate, onCompose
   const [reacted, setReacted] = useState({}); // storyId -> reaction key (optimistic)
   const [viewers, setViewers] = useState({}); // storyId -> data | "error"
   const [enter, setEnter] = useState(true);
-  const interact = useStickerAnswers(story, { own, t, onTyping: setStickerTyping });
+  const openResults = useCallback(() => setSheet("stickers"), []);
+  const interact = useStickerAnswers(story, { own, t, onTyping: setStickerTyping, onOpenResults: openResults });
   const playing = Boolean(story) && ready && !failed && !ended && !hold && !userPaused && !typing && !stickerTyping && !menu && !sheet && !report && !busy && !hidden;
 
   useEffect(() => {
@@ -225,18 +226,25 @@ export default function StoryViewer({ detail, me, onClose, onNavigate, onCompose
     return () => document.removeEventListener("visibilitychange", on);
   }, []);
 
-  // A new story: from zero, loading again.
+  // A new story: from zero, loading again. Every bar of the person is painted again (before =
+  // full, this one and after = empty): the clock writes inline transforms, so a bar left half
+  // full by a skip or a step back would otherwise stay half full next to the one playing.
   const sid = idOf(story?.id);
   const [nonce, setNonce] = useState(0);
+  const barCount = group ? group.stories.length : 0;
   useLayoutEffect(() => {
     elapsed.current = 0;
     setReady(false);
     setFailed(false);
     setSent(null);
     setStickerTyping(false);
-    const fill = fillRefs.current[s];
-    if (fill) fill.style.transform = "scaleX(0)";
   }, [sid, s, nonce]);
+  useLayoutEffect(() => {
+    barFills(barCount, s).forEach((v, i) => {
+      const fill = fillRefs.current[i];
+      if (fill) fill.style.transform = `scaleX(${v})`;
+    });
+  }, [sid, s, nonce, barCount]);
 
   useEffect(() => {
     if (!enter) return undefined;
@@ -258,6 +266,12 @@ export default function StoryViewer({ detail, me, onClose, onNavigate, onCompose
     marked.current.add(sid);
     if (!story.seen) markStorySeen(sid);
   }, [story, own, ready, sid]);
+
+  // Sticker totals of the stories around this one load ahead, so they open with their numbers.
+  useEffect(() => {
+    if (!group) return;
+    for (const st of nearby(groups, { g, s })) prefetchStickers(st);
+  }, [groups, g, s, group]);
 
   // Warm up the next picture.
   useEffect(() => {
@@ -876,6 +890,7 @@ export default function StoryViewer({ detail, me, onClose, onNavigate, onCompose
     <StoryViewersSheet
       key={sid}
       phone={phone}
+      initialTab={sheet === "stickers" ? "stickers" : "all"}
       data={vdata && vdata !== "error" ? vdata : null}
       error={vdata === "error"}
       onRetry={() => {

@@ -270,6 +270,13 @@ async function runDevice(browser, base, dev) {
     check(strip.ids[0] === 'sto-strip-own', `own balloon first (${strip.ids.slice(0, 3).join(', ')})`);
     check(strip.ids.indexOf(`sto-strip-${AYSE.id}`) < strip.ids.indexOf(`sto-strip-${ZEYNEP.id}`) && strip.ids.indexOf(`sto-strip-${ZEYNEP.id}`) < strip.ids.indexOf(`sto-strip-${ELIF.id}`), 'unseen before seen, muted last');
     if (!d.isMobile) check(/Hikâyeler/i.test(strip.head) && /3 yeni/.test(strip.head), `strip header "${strip.head}"`);
+    // The strip's "+" is a solid badge, never see-through (the desk sidebar resets every button's
+    // background: `.dnav button { background: none }`).
+    const plusBg = await page.evaluate((variant) => {
+      const b = document.querySelector(`[data-testid="sto-strip-${variant}"] .sto-strip-addpos .sto-plus`);
+      return b ? getComputedStyle(b).backgroundColor : 'missing';
+    }, d.isMobile ? 'phone' : 'desk');
+    check(/^rgb\(75, 104, 209\)$/.test(plusBg), `strip "+" has its solid blue fill (${plusBg})`);
 
     // --- DM row rings
     const rings = await page.evaluate((fn) => {

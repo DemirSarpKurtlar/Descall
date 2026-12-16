@@ -342,7 +342,9 @@ export default function EditorCanvas({
         onPointerMove={editing ? onMove : undefined}
         onPointerUp={editing ? (e) => onUp(e, false) : undefined}
         onPointerCancel={editing ? (e) => onUp(e, true) : undefined}
-        onLostPointerCapture={editing ? (e) => onUp(e, true) : undefined}
+        // Only the stage's own capture counts: a touch starts captured to the layer under the finger,
+        // and moving the capture to the stage fires lostpointercapture on that layer, which bubbles here.
+        onLostPointerCapture={editing ? (e) => { if (e.target === e.currentTarget) onUp(e, true); } : undefined}
         onPointerLeave={() => setRing(null)}
         onDoubleClick={(e) => {
           const ly = e.target.closest?.("[data-ely]");

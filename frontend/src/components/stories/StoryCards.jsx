@@ -121,17 +121,22 @@ export function textPosStyle(pos) {
 
 export function TextStory({ body, t, children = null }) {
   const bg = textBg(body?.bg);
+  // A story made in the editor (layers) is the person's own design: no "Aa Yazı" mark on it,
+  // it read as a leftover empty text box (Instagram shows none either). Old text stories keep it.
+  const layered = hasLayers(body);
   return (
     <div className="stv-c stv-c-text" style={{ background: bg.css }}>
-      {children || hasLayers(body) ? children : (
+      {children || layered ? children : (
         <div className="stv-tbox" style={textPosStyle(body?.pos)}>
           <div className={`stv-tq f-${textFont(body?.font)}${textSize(body?.text)}`}>{String(body?.text || "")}</div>
         </div>
       )}
-      <div className="stv-tsig">
-        <IcText />
-        <span>{t("stov.textSig")}</span>
-      </div>
+      {layered || children ? null : (
+        <div className="stv-tsig">
+          <IcText />
+          <span>{t("stov.textSig")}</span>
+        </div>
+      )}
     </div>
   );
 }
