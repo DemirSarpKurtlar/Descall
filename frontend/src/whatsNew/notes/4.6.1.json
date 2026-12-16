@@ -1,0 +1,53 @@
+{
+  "version": "4.6.1",
+  "date": "2026-12-16",
+  "hero": "Storefront",
+  "tr": {
+    "title": "Tek mağaza",
+    "summary": "Ayarlar'daki mağaza artık masaüstü mağazasıyla aynı: vitrin, setler ve gece pazarı.",
+    "items": [
+      {
+        "kind": "better",
+        "icon": "Storefront",
+        "title": "Ayarlar'da da aynı mağaza",
+        "text": "Ayarlar > Mağaza masaüstü mağazasıyla aynı. Tüm ürünler sekmesi ve katalog araması kalktı."
+      },
+      {
+        "kind": "better",
+        "icon": "Wallet",
+        "title": "Kazanç kartları Vitrin'de",
+        "text": "Günlük ödül ve davet kartları artık Vitrin'in altında."
+      },
+      {
+        "kind": "better",
+        "icon": "Stack",
+        "title": "Ülke bayrakları satıştan kalktı",
+        "text": "Ülke bayrakları artık mağazada satılmıyor. Sahip olduğun bayrak Envanter'de kalıyor ve takabiliyorsun."
+      }
+    ]
+  },
+  "en": {
+    "title": "One store",
+    "summary": "The store in Settings is now the same as the desktop store: storefront, sets and night market.",
+    "items": [
+      {
+        "kind": "better",
+        "icon": "Storefront",
+        "title": "The same store in Settings",
+        "text": "Settings > Store matches the desktop store. The All items tab and catalogue search are gone."
+      },
+      {
+        "kind": "better",
+        "icon": "Wallet",
+        "title": "Earn cards on the Storefront",
+        "text": "The daily reward and invite cards now sit under the Storefront."
+      },
+      {
+        "kind": "better",
+        "icon": "Stack",
+        "title": "Country flags no longer sold",
+        "text": "Country flags are no longer sold in the store. Flags you own stay in your Inventory and you can still wear them."
+      }
+    ]
+  }
+}
