@@ -1,0 +1,29 @@
+{
+  "version": "4.5.4",
+  "date": "2026-12-14",
+  "hero": "Heart",
+  "tr": {
+    "title": "Dokunmatik ekran düzeltmesi",
+    "summary": "Küçük bir düzeltme sürümü.",
+    "items": [
+      {
+        "kind": "fix",
+        "icon": "Heart",
+        "title": "Çift dokunuşla kalp",
+        "text": "Dokunmatik ekranda çift dokunuşla verilen kalp artık geri dönmüyor."
+      }
+    ]
+  },
+  "en": {
+    "title": "Touch screen fix",
+    "summary": "A small fix release.",
+    "items": [
+      {
+        "kind": "fix",
+        "icon": "Heart",
+        "title": "Double-tap heart",
+        "text": "A heart given with a double tap on a touch screen no longer flips back."
+      }
+    ]
+  }
+}

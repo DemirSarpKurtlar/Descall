@@ -1,0 +1,29 @@
+{
+  "version": "4.5.5",
+  "date": "2026-12-14",
+  "hero": "Storefront",
+  "tr": {
+    "title": "Mağaza kartları düzeldi",
+    "summary": "Geniş pencerede mağaza kartları artık düzgün.",
+    "items": [
+      {
+        "kind": "fix",
+        "icon": "Storefront",
+        "title": "Rozetler kaymıyor",
+        "text": "Günün ürünleri kartlarında rozetler ortada ve tamamı görünüyor."
+      }
+    ]
+  },
+  "en": {
+    "title": "Store cards fixed",
+    "summary": "Store cards look right in wide windows now.",
+    "items": [
+      {
+        "kind": "fix",
+        "icon": "Storefront",
+        "title": "Badges stay put",
+        "text": "Badges on today's item cards are centred and fully visible."
+      }
+    ]
+  }
+}

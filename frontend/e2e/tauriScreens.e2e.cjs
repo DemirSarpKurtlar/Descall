@@ -174,12 +174,15 @@ function cspHeader(html) {
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.gif': 'image/gif', '.woff2': 'font/woff2', '.woff': 'font/woff', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.webm': 'video/webm', '.mp4': 'video/mp4', '.wasm': 'application/wasm', '.ico': 'image/x-icon', '.txt': 'text/plain' };
 
 /** Init script: the Tauri globals the shims expect, recording every invoke. */
-function fakeTauri(token) {
+function fakeTauri(arg) {
+  // arg = the session token, or { token, version } (e2e/whatsNew.e2e.cjs needs another app version).
+  const token = arg && typeof arg === 'object' ? arg.token : arg;
+  const version = (arg && typeof arg === 'object' && arg.version) || '4.1.0';
   window.__tauriCalls = [];
-  window.__DESCALL_BOOT__ = Object.freeze({ version: '4.1.0', platform: 'win32', mode: 'main', token, reducedTransparency: false });
+  window.__DESCALL_BOOT__ = Object.freeze({ version, platform: 'win32', mode: 'main', token, reducedTransparency: false });
   const listeners = new Map();
   let cbId = 1;
-  const answers = { app_version: '4.1.0', updates_status: { status: 'idle' }, window_content_box: { top: 0, right: 0, bottom: 0, left: 0 }, window_is_focused: true, screen_sources: [], processes_scan: [] };
+  const answers = { app_version: version, updates_status: { status: 'idle' }, window_content_box: { top: 0, right: 0, bottom: 0, left: 0 }, window_is_focused: true, screen_sources: [], processes_scan: [] };
   const invoke = async (cmd, args) => {
     window.__tauriCalls.push([cmd, args]);
     if (cmd === 'plugin:event|listen') return cbId++;

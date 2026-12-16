@@ -1,0 +1,41 @@
+{
+  "version": "4.5.7",
+  "date": "2026-12-15",
+  "hero": "ShareNetwork",
+  "tr": {
+    "title": "Seri ve rozet hikâyesi",
+    "summary": "Serini ve rozetlerini Instagram ve TikTok'ta paylaş.",
+    "items": [
+      {
+        "kind": "new",
+        "icon": "ShareNetwork",
+        "title": "5 saniyelik paylaşım videosu",
+        "text": "Seri dönüm noktasında ya da yeni rozette hazır bir hikâye videosu oluşur."
+      },
+      {
+        "kind": "fix",
+        "icon": "Gear",
+        "title": "Durum menüsü",
+        "text": "Ayarlar › Hesabım'daki Durum \"Değiştir\" menüsü artık pencerenin üstünde açılıyor."
+      }
+    ]
+  },
+  "en": {
+    "title": "Streak and badge stories",
+    "summary": "Share your streak and badges on Instagram and TikTok.",
+    "items": [
+      {
+        "kind": "new",
+        "icon": "ShareNetwork",
+        "title": "5-second share video",
+        "text": "A ready story video is made at a streak milestone or a new badge."
+      },
+      {
+        "kind": "fix",
+        "icon": "Gear",
+        "title": "Status menu",
+        "text": "The status \"Change\" menu in Settings › My account opens on top of the window now."
+      }
+    ]
+  }
+}

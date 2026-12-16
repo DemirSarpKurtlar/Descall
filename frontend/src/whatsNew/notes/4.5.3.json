@@ -1,0 +1,29 @@
+{
+  "version": "4.5.3",
+  "date": "2026-12-14",
+  "hero": "Storefront",
+  "tr": {
+    "title": "Mağaza eskisi gibi, daha geniş",
+    "summary": "Masaüstü mağaza, Ayarlar › Mağaza'daki gibi çalışıyor.",
+    "items": [
+      {
+        "kind": "better",
+        "icon": "Storefront",
+        "title": "Günün 4 ürünü",
+        "text": "Her gün 4 farklı kategoriden, sana özel 4 kart."
+      }
+    ]
+  },
+  "en": {
+    "title": "The store you know, wider",
+    "summary": "The desktop store works like Settings › Store.",
+    "items": [
+      {
+        "kind": "better",
+        "icon": "Storefront",
+        "title": "4 items a day",
+        "text": "4 cards a day, picked for you from 4 different categories."
+      }
+    ]
+  }
+}

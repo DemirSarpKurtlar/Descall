@@ -289,7 +289,7 @@ function boot({ extraApi = null } = {}) {
 const exists = (k) => { const f = path.join(DIST, k); return f.startsWith(DIST) && fs.existsSync(f) && fs.statSync(f).isFile(); };
 
 /** kind: "tauri" (shell emulation) | "web" (plain browser page, iPhone / iPad). */
-async function makeContext(browser, b, { kind = 'tauri', theme = 'dark', viewport = { width: 1440, height: 900 }, device = null, deskNavOverride = null, native = null } = {}) {
+async function makeContext(browser, b, { kind = 'tauri', theme = 'dark', viewport = { width: 1440, height: 900 }, device = null, deskNavOverride = null, native = null, appVersion = null } = {}) {
   const ctx = await browser.newContext({
     viewport,
     deviceScaleFactor: 1,
@@ -365,7 +365,7 @@ async function makeContext(browser, b, { kind = 'tauri', theme = 'dark', viewpor
     }, native);
   }
   if (kind === 'tauri') {
-    await ctx.addInitScript(tauri.fakeTauri, b.token);
+    await ctx.addInitScript(tauri.fakeTauri, appVersion ? { token: b.token, version: appVersion } : b.token);
     for (const s of ['premium-shim.js', 'electron-api-shim.js', 'premium-hud-shim.js', 'premium-launcher-shim.js', 'shell-notif.js', 'shell-overlay.js', 'tray-menu-shim.js', 'native-screen-share.js']) {
       await ctx.addInitScript({ content: fs.readFileSync(path.join(DESKTOP, 'app/shim', s), 'utf8') });
     }

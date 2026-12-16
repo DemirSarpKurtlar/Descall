@@ -1,0 +1,53 @@
+{
+  "version": "4.5.1",
+  "date": "2026-12-13",
+  "hero": "Storefront",
+  "tr": {
+    "title": "Yeni Mağaza sayfası",
+    "summary": "Mağaza artık sol sütundan tam sayfa açılıyor.",
+    "items": [
+      {
+        "kind": "new",
+        "icon": "Storefront",
+        "title": "Tam sayfa mağaza",
+        "text": "Sol sütundaki Mağaza ile vitrin, setler ve gece pazarı tek sayfada."
+      },
+      {
+        "kind": "fix",
+        "icon": "Palette",
+        "title": "Her temada sohbet",
+        "text": "Sohbet ve yazılar her temada okunuyor; sağ tık menüleri temaya uyuyor."
+      },
+      {
+        "kind": "fix",
+        "icon": "Wallet",
+        "title": "Cüzdan geçmişi",
+        "text": "Ayarlar › Cüzdan › Tümü paneli düzgün açılıyor."
+      }
+    ]
+  },
+  "en": {
+    "title": "New store page",
+    "summary": "The store now opens as a full page from the left column.",
+    "items": [
+      {
+        "kind": "new",
+        "icon": "Storefront",
+        "title": "Full-page store",
+        "text": "Store in the left column shows the showcase, sets and night market on one page."
+      },
+      {
+        "kind": "fix",
+        "icon": "Palette",
+        "title": "Chat on every theme",
+        "text": "Chat and text are readable on every theme; right-click menus follow the theme."
+      },
+      {
+        "kind": "fix",
+        "icon": "Wallet",
+        "title": "Wallet history",
+        "text": "Settings › Wallet › All opens properly."
+      }
+    ]
+  }
+}

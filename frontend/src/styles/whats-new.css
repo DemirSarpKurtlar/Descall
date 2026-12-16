@@ -1,0 +1,187 @@
+/* Tauri "Yeni neler var" (4.6.0, owner pick draft B "Solda sürüm listesi",
+   docs/design/whats-new/; components/whatsNew/WhatsNewDialog.jsx). The card is the shared
+   ui/Modal (.modal-card.wn-card, so the frost / opaque / overlay lists already cover it);
+   everything else is scoped under .wn-card. Motion is the Modal's own; nothing loops. */
+
+.modal-backdrop:has(> .wn-card) { z-index: 100060 !important; }
+
+.modal-card.wn-card {
+  --wn-t1: var(--gd-t1, rgba(255, 255, 255, 0.96));
+  --wn-t2: var(--gd-t2, rgba(236, 239, 255, 0.8));
+  --wn-t3: var(--gd-t3, rgba(236, 239, 255, 0.64));
+  --wn-hair: rgba(255, 255, 255, 0.09);
+  --wn-side: rgba(255, 255, 255, 0.035);
+  --wn-tile: rgba(255, 255, 255, 0.07);
+  --wn-hover: rgba(255, 255, 255, 0.05);
+  --wn-brand-rgb: var(--g-brand-rgb, 88, 122, 246);
+  --wn-brand-fill: var(--g-brand-fill, rgb(var(--wn-brand-rgb)));
+  --wn-brand-ink: var(--g-brand-fill-ink, #fff);
+  --wn-brand-hi: var(--g-brand-hi, #a9bbff);
+  --wn-new-bg: rgba(91, 124, 255, 0.18);
+  --wn-new-t: #b4c3ff;
+  --wn-better-bg: rgba(47, 182, 163, 0.18);
+  --wn-better-t: #7ee6d6;
+  --wn-fix-bg: rgba(227, 163, 59, 0.18);
+  --wn-fix-t: #f5cb7f;
+  width: min(980px, 100%);
+  height: min(640px, calc(100dvh - 72px));
+  max-height: none;
+  border-radius: 22px;
+  color: var(--wn-t1);
+}
+html[data-theme="light"] .modal-card.wn-card {
+  --wn-t1: rgba(10, 12, 22, 0.94);
+  --wn-t2: rgba(22, 26, 42, 0.78);
+  --wn-t3: rgba(28, 32, 48, 0.66);
+  --wn-hair: rgba(0, 0, 0, 0.09);
+  --wn-side: rgba(20, 30, 70, 0.04);
+  --wn-tile: rgba(20, 30, 70, 0.06);
+  --wn-hover: rgba(20, 30, 70, 0.05);
+  --wn-brand-hi: #2350d6;
+  --wn-new-bg: rgba(63, 92, 199, 0.12);
+  --wn-new-t: #2a45a8;
+  --wn-better-bg: rgba(26, 140, 124, 0.12);
+  --wn-better-t: #12635a;
+  --wn-fix-bg: rgba(190, 120, 20, 0.14);
+  --wn-fix-t: #7c4b06;
+}
+.modal-card.wn-card > .modal-body { padding: 0; }
+
+.wn-card .wn {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 268px minmax(0, 1fr);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+/* ---- left: version list */
+.wn-card .wn-side {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 20px 14px 14px;
+  background: var(--wn-side);
+  border-right: 1px solid var(--wn-hair);
+}
+.wn-card .wn-title { margin: 0 6px 2px; font-size: 1.375rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
+.wn-card .wn-sub { margin: 0 6px 10px; color: var(--wn-t2); font-size: 0.8125rem; }
+.wn-card .wn-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 2px 4px; }
+.wn-card .wn-grp {
+  margin: 12px 8px 6px;
+  font-size: 0.71875rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--wn-t3);
+}
+.wn-card .wn-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.wn-card .wn-row:hover { background: var(--wn-hover); }
+.wn-card .wn-row:focus-visible { outline: 2px solid var(--wn-brand-hi); outline-offset: -2px; }
+.wn-card .wn-row.is-on { background: var(--wn-brand-fill); color: var(--wn-brand-ink); }
+.wn-card .wn-row-main { display: flex; flex-direction: column; min-width: 0; }
+.wn-card .wn-row-v { font-size: 0.9375rem; font-weight: 800; }
+.wn-card .wn-row-d { font-size: 0.75rem; color: var(--wn-t3); }
+.wn-card .wn-row-n { margin-left: auto; flex: none; font-size: 0.75rem; font-weight: 700; color: var(--wn-t3); }
+.wn-card .wn-row.is-on :is(.wn-row-d, .wn-row-n) { color: inherit; opacity: 0.82; }
+.wn-card .wn-keys { margin: 8px 8px 0; font-size: 0.75rem; color: var(--wn-t3); }
+
+/* ---- right: the selected version's page */
+.wn-card .wn-body { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.wn-card .wn-x { position: absolute; top: 12px; right: 14px; z-index: 1; }
+.wn-card .wn-page { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 52px 30px 18px; outline: none; }
+.wn-card .wn-hero {
+  position: relative;
+  overflow: hidden;
+  min-height: 132px;
+  padding: 22px 120px 22px 24px;
+  border-radius: 16px;
+  color: #fff;
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(var(--wn-brand-rgb), 1) 0%, rgba(58, 44, 143, 0.95) 48%, rgba(23, 26, 41, 0.96) 100%);
+}
+.wn-card .wn-hero.is-older {
+  background: radial-gradient(120% 140% at 0% 0%, rgba(var(--wn-brand-rgb), 0.42) 0%, rgba(32, 36, 58, 0.96) 58%, rgba(23, 26, 41, 0.96) 100%);
+}
+html[data-theme="light"] .wn-card .wn-hero.is-older {
+  color: var(--wn-t1);
+  background: radial-gradient(120% 140% at 0% 0%, rgba(var(--wn-brand-rgb), 0.24) 0%, rgba(228, 232, 246, 1) 62%, rgba(243, 245, 251, 1) 100%);
+}
+/* Light themes recolour modal text; the hero keeps its own ink (white on the brand gradient). */
+.modal-card.wn-card .wn-hero :is(.wn-eyebrow, .wn-hero-title, .wn-hero-sub) { color: #fff !important; }
+html[data-theme="light"] .modal-card.wn-card .wn-hero.is-older :is(.wn-eyebrow, .wn-hero-title, .wn-hero-sub) { color: var(--wn-t1) !important; }
+.wn-card .wn-eyebrow { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; opacity: 0.86; }
+.wn-card .wn-hero-title { margin: 6px 0 4px; font-size: 1.75rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+.wn-card .wn-hero-sub { margin: 0; max-width: 440px; font-size: 0.875rem; line-height: 1.45; opacity: 0.9; }
+.wn-card .wn-glyph { position: absolute; right: 26px; top: 50%; transform: translateY(-50%); display: flex; opacity: 0.92; }
+
+.wn-card .wn-sec-h {
+  margin: 18px 0 2px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--wn-t3);
+}
+.wn-card .wn-items { list-style: none; margin: 0; padding: 0; }
+.wn-card .wn-item { display: flex; gap: 14px; align-items: flex-start; padding: 12px 0; border-top: 1px solid var(--wn-hair); }
+.wn-card .wn-item:first-child { border-top: 0; }
+.wn-card .wn-item-ic { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; background: var(--wn-tile); color: var(--wn-brand-hi); }
+.wn-card .wn-item-tx { display: flex; flex-direction: column; min-width: 0; }
+.wn-card .wn-item-t { font-size: 0.9375rem; font-weight: 700; }
+.wn-card .wn-item-d { margin-top: 3px; color: var(--wn-t2); font-size: 0.84375rem; line-height: 1.45; }
+.wn-card .wn-kind {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  margin-left: 6px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  vertical-align: 2px;
+}
+.wn-card .wn-kind.is-new { background: var(--wn-new-bg); color: var(--wn-new-t); }
+.wn-card .wn-kind.is-better { background: var(--wn-better-bg); color: var(--wn-better-t); }
+.wn-card .wn-kind.is-fix { background: var(--wn-fix-bg); color: var(--wn-fix-t); }
+
+.wn-card .wn-ft { display: flex; align-items: center; gap: 10px; padding: 14px 30px 18px; border-top: 1px solid var(--wn-hair); }
+.wn-card .wn-hint { flex: 1 1 auto; min-width: 0; color: var(--wn-t3); font-size: 0.78125rem; }
+.wn-card .wn-btn {
+  flex: none;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 11px;
+  border: 1px solid var(--wn-hair);
+  background: var(--wn-tile);
+  color: var(--wn-t1);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.wn-card .wn-btn:hover { filter: brightness(1.08); }
+.wn-card .wn-btn:focus-visible { outline: 2px solid var(--wn-brand-hi); outline-offset: 2px; }
+.wn-card .wn-btn.is-pri { border-color: transparent; background: var(--wn-brand-fill); color: var(--wn-brand-ink); }
+
+/* Narrow windows (the Tauri window never goes below 800 CSS px): slimmer list, smaller hero. */
+@media (max-width: 900px) {
+  .wn-card .wn { grid-template-columns: 220px minmax(0, 1fr); }
+  .wn-card .wn-page { padding: 48px 20px 14px; }
+  .wn-card .wn-ft { padding: 12px 20px 14px; }
+  .wn-card .wn-hint { display: none; }
+  .wn-card .wn-hero { padding-right: 96px; }
+}
