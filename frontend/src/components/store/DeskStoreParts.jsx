@@ -12,7 +12,9 @@ import {
   Eye,
   Hanger,
   Layers,
+  Play,
 } from "../ui/Icon.jsx";
+import { previewJoinSound } from "../../lib/joinSounds.js";
 import Shop2Art, { useItemLabels, useItemName } from "../shop2/Shop2Art.jsx";
 import { S2ChatMessage, S2ProfileCard, assetSrc } from "../shop2/Shop2Preview.jsx";
 import { useLocale } from "../../context/LocaleContext";
@@ -93,9 +95,15 @@ export const StoreCard = memo(function StoreCard({ entry, me, why = null, showCa
           <span className="dst-own">{t("dstore.card.owned")}</span>
         ) : null}
         <span className="dst-hov" aria-hidden="true">
-          <button type="button" tabIndex={-1} className="dst-btn is-glass" onClick={(e) => { e.stopPropagation(); open("preview"); }}>
-            <Eye size={14} />{t("dstore.card.preview")}
-          </button>
+          {entry.item?.category === "join_sound" ? (
+            <button type="button" tabIndex={-1} className="dst-btn is-glass" data-store-listen={entry.id} onClick={(e) => { e.stopPropagation(); void previewJoinSound(entry.item); }}>
+              <Play size={14} weight="fill" />{t("shop2.preview.listen")}
+            </button>
+          ) : (
+            <button type="button" tabIndex={-1} className="dst-btn is-glass" onClick={(e) => { e.stopPropagation(); open("preview"); }}>
+              <Eye size={14} />{t("dstore.card.preview")}
+            </button>
+          )}
           {entry.owned ? (
             <button type="button" tabIndex={-1} className="dst-btn is-pri" onClick={(e) => { e.stopPropagation(); onEquip?.(entry, !entry.equipped); }}>
               {entry.equipped ? t("dstore.card.unequip") : t("dstore.card.equip")}
@@ -113,7 +121,7 @@ export const StoreCard = memo(function StoreCard({ entry, me, why = null, showCa
         {showCategory ? (
           <span className="dst-catl">{labels.category}</span>
         ) : (
-          <span className={`dst-rar is-${labels.rarityId}`}><i />{labels.rarity}</span>
+          <span className={`dst-rar is-${labels.rarityId}`}><i /><span className="dst-rar-t">{labels.rarity}</span></span>
         )}
         {entry.equipped ? (
           <span className="dst-state is-eq"><Check size={13} weight="bold" />{t("dstore.card.equipped")}</span>

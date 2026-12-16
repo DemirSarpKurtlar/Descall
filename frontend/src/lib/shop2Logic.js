@@ -915,9 +915,20 @@ export function undoLeft(entry, now = Date.now()) {
 // Misc helpers.
 
 /** Group storefront items by day label for the 7-day strip (oldest first). */
-export function lastDays(history7d, todaySlots) {
-  const days = arr(history7d).slice(-6);
-  return [...days, { day: "today", items: arr(todaySlots).map((s) => ({ item: s.item, bought: Boolean(s.owned) })) }];
+export function lastDays(history7d, todaySlots, today = null) {
+  const todayEntry = { day: "today", items: arr(todaySlots).map((s) => ({ item: s.item, bought: Boolean(s.owned) })) };
+  // With today's date the row is the 6 calendar days before it (a day the store wasn't opened is
+  // an empty cell), so the weekday labels are always consecutive. Without it: the stored days.
+  const base = /^\d{4}-\d{2}-\d{2}$/.test(String(today || "")) ? new Date(`${today}T12:00:00Z`) : null;
+  if (!base || !Number.isFinite(base.getTime())) return [...arr(history7d).slice(-6), todayEntry];
+  const byDay = new Map(arr(history7d).filter((d) => d && d.day).map((d) => [String(d.day), d]));
+  const out = [];
+  for (let k = 6; k >= 1; k--) {
+    const day = new Date(base.getTime() - k * 86400000).toISOString().slice(0, 10);
+    const hit = byDay.get(day);
+    out.push({ day, items: arr(hit?.items) });
+  }
+  return [...out, todayEntry];
 }
 
 /** Set completion progress (title reward at 8/8). */

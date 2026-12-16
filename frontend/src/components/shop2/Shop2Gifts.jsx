@@ -317,7 +317,7 @@ export function GiftComposer({ target: initial, variant = "tab", onDone, onClose
       {variant === "tab" || friends.length > 6 ? (
         <label className="s2-searchbox"><Search size={15} /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("shop2.gifts.searchFriend")} aria-label={t("shop2.gifts.searchFriend")} /></label>
       ) : null}
-      <div className="s2-chips-wrap">
+      <div className="s2-chips-wrap s2-gto-filters">
         {["all", "online", "notOwned", "wishlist"].map((f) => (
           <button key={f} type="button" className={`s2-chip is-btn${filter === f ? " is-on" : ""}`} aria-pressed={filter === f} onClick={() => setFilter(f)}>
             {f === "wishlist" ? <Heart size={12} /> : null}

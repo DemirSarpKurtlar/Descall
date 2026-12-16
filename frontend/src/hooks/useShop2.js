@@ -39,7 +39,9 @@ export function rememberStorefrontDay(sf, ownedIds = null) {
   } catch {
     week = [];
   }
-  const slim = (it) => ({ id: it.id, sku: it.sku, category: it.category, rarity: it.rarity, effect_key: it.effect_key, theme_key: it.theme_key, asset_url: it.asset_url && String(it.asset_url).length < 300 ? it.asset_url : null, name: it.name });
+  // Keep the art URLs (short ones) so past days draw the same art as today, not a fallback icon.
+  const short = (u) => (u && String(u).length < 300 ? u : null);
+  const slim = (it) => ({ id: it.id, sku: it.sku, category: it.category, rarity: it.rarity, effect_key: it.effect_key, theme_key: it.theme_key, asset_url: short(it.asset_url), preview_url: short(it.preview_url), badge_icon: short(it.badge_icon), name: it.name });
   const today = { day: sf.day, items: sf.slots.map((x) => ({ item: slim(x.item), bought: Boolean(x.owned || ownedIds?.has?.(x.item.id)) })) };
   week = [...week.filter((d) => d && d.day && d.day !== sf.day), today].sort((a, b) => String(a.day).localeCompare(String(b.day))).slice(-7);
   try {

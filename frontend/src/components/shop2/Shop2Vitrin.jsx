@@ -519,7 +519,7 @@ function YesterdayStrip({ items }) {
             title={wished.has(String(it.id)) ? t("shop2.wishlist.remove") : t("shop2.wishlist.add")}
             aria-label={`${s2.itemName(it)}: ${wished.has(String(it.id)) ? t("shop2.wishlist.remove") : t("shop2.wishlist.add")}`}
           >
-            <Shop2Art item={it} size="tile" me={s2.me} />
+            <Shop2Art item={it} size="tile" me={s2.me} fit />
             <Heart size={12} weight={wished.has(String(it.id)) ? "fill" : "bold"} className="s2-strip-heart" />
           </button>
         )) : <span className="s2-muted">{t("shop2.yesterday.none")}</span>}
@@ -534,17 +534,17 @@ function WishStrip({ matches }) {
   const list = s2.data.wishlist;
   return (
     <button type="button" className="s2-strip is-wish" onClick={() => s2.setTab("wishlist")}>
-      <div className="s2-strip-text">
-        <div className="s2-eyebrow"><Heart size={13} />{t("shop2.wishlist.stripTitle", { n: list.length })}</div>
-        <p className="s2-muted">{t("shop2.wishlist.stripBody", { n: matches })}</p>
-      </div>
-      <div className="s2-strip-items">
+      <span className="s2-strip-text">
+        <span className="s2-eyebrow"><Heart size={13} />{t("shop2.wishlist.stripTitle", { n: list.length })}</span>
+        <span className="s2-muted s2-strip-p">{t("shop2.wishlist.stripBody", { n: matches })}</span>
+      </span>
+      <span className="s2-strip-items">
         {list.slice(0, 3).map((it) => (
           <span key={it.id} className={`s2-strip-item${s2.data.storefront?.slots.some((s) => sameId(s.item.id, it.id)) ? " is-match" : ""}`}>
-            <Shop2Art item={it} size="tile" me={s2.me} />
+            <Shop2Art item={it} size="tile" me={s2.me} fit />
           </span>
         ))}
-      </div>
+      </span>
     </button>
   );
 }
@@ -554,7 +554,7 @@ const DAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 function SevenDays({ storefront }) {
   const { t } = useLocale();
   const s2 = useS2();
-  const days = lastDays(storefront.history7d, storefront.slots);
+  const days = lastDays(storefront.history7d, storefront.slots, storefront.day);
   return (
     <section className="s2-week">
       <div className="s2-sech is-small">
@@ -570,7 +570,7 @@ function SevenDays({ storefront }) {
               <div className="s2-week-dots">
                 {d.items.slice(0, 4).map((x, j) => (
                   <span key={j} className={`s2-week-dot${x.bought ? " is-bought" : ""}`} title={s2.itemName(x.item)}>
-                    <Shop2Art item={x.item} size="chip" me={s2.me} />
+                    <Shop2Art item={x.item} size="tile" me={s2.me} fit />
                   </span>
                 ))}
               </div>

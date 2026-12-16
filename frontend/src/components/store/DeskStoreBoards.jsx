@@ -54,7 +54,7 @@ function PieceRow({ entry, me, onOpen, rowRef, onKeyNav, index }) {
         <span className="dst-pc-nm">{name}</span>
         <span className="dst-pc-meta">
           {/* Short slot label ("Çerçeve", "Ses kutusu"): the full category is in the title. */}
-          <span className={`dst-rar is-${labels.rarityId}`} title={`${labels.category} · ${labels.rarity}`}><i />{t(`shop2.inv.slot.${entry.category}`)}</span>
+          <span className={`dst-rar is-${labels.rarityId}`} title={`${labels.category} · ${labels.rarity}`}><i /><span className="dst-rar-t">{t(`shop2.inv.slot.${entry.category}`)}</span></span>
           {entry.equipped ? (
             <span className="dst-state is-eq"><Check size={12} weight="bold" />{t("dstore.card.equipped")}</span>
           ) : entry.owned ? (

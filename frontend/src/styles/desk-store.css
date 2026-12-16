@@ -756,6 +756,19 @@ html[data-theme="light"] .dst-seg-b.is-on {
 .dst-market .s2-root.is-only {
   max-width: none;
 }
+/* Envanter / Gece pazarı in the store: .dst-scroll is the page's scroll box. The Market 2.0
+   panel is a scroll box only in Settings (shop2-ui.css .shop-panel.is-shop2); here it is never
+   height-bounded, so it never scrolled, and with overscroll-behavior: contain (Chromium honours
+   it on scroll boxes without overflow) it swallowed every mouse wheel: Envanter's slot list and
+   preview column could not be scrolled (owner report, 16 Dec 2026). It also pinned the sticky
+   "Değişiklik denemede" bar to itself, at the very bottom of the page. */
+.dst-market .shop-panel.is-shop2 {
+  flex: none;
+  overflow-x: clip;
+  overflow-y: visible;
+  overscroll-behavior: auto;
+  scrollbar-gutter: auto;
+}
 .dst-inv.is-on {
   background: rgba(var(--dst-brand-rgb), 0.22);
   box-shadow: inset 0 0 0 1px rgba(var(--dst-brand-rgb), 0.55);
@@ -1203,6 +1216,16 @@ html[data-theme="light"] .dst-dlg-l .dst-pv-stage {
 }
 .dst-dlg-l .s2-art.is-card {
   width: 100%;
+}
+/* Join sound player under the preview (sound items and the sound piece of a set). */
+.dst-dlg-l .dst-pv-sound {
+  width: 100%;
+}
+.dst-dlg-l .dst-pv-sound .s2-sound {
+  width: 100%;
+}
+.dst-dlg-l .dst-pv-sound .js2-preview {
+  flex: 1;
 }
 .dst-dlg-r {
   padding: 22px 24px;
@@ -1819,5 +1842,119 @@ html[data-theme="light"].gd-lite .dst-pc {
   }
   html[data-theme="light"] .dst-pc {
     background: #eef1f8;
+  }
+}
+
+/* ---------- layout polish (owner's store scan, 16 Dec 2026) ----------
+   Measured against the Tauri window sizes (1100-1600 wide, store 688-1188 px). */
+
+/* Top bar: the search box shrinks before anything is pushed out (at ~1133-1235 px windows the
+   full bar needed ~770-810 px and the Envanter button was cut off). */
+.dst-search {
+  width: auto;
+  flex: 0 1 264px;
+  min-width: 150px;
+}
+@container dst (max-width: 860px) {
+  .dst-kbd {
+    display: none;
+  }
+}
+@container dst (max-width: 720px) {
+  .dst-search.is-open {
+    flex: 0 1 220px;
+    min-width: 120px;
+  }
+}
+
+/* Section heads: the subtitle gives way first, the title only as a last resort; the parts after
+   the spacer (time, links) never shrink. They were cut off silently by .dst-scroll. */
+.dst-head > .dst-h2 {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dst-head > .dst-h2 + .dst-cnt {
+  flex: 0 100 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dst-head > .dst-grow ~ * {
+  flex-shrink: 0;
+}
+
+/* Slot / rarity label: the text is its own span so it gets an ellipsis ("Ses ku" before). */
+.dst-rar-t {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Hero text never runs under the profile card on mid widths. */
+.dst-hero-tx {
+  width: min(420px, calc(100% - 340px));
+}
+@container dst (max-width: 720px) {
+  .dst-hero-tx {
+    width: auto;
+  }
+}
+
+/* Buy dialog: fits under the title bar, the left side scrolls instead of pushing the grid row
+   past max-height, and the footer wraps instead of cutting off "Satın al". */
+.dst-scrim {
+  padding: calc(var(--electron-titlebar-h, 0px) + 16px) 16px 16px;
+}
+.dst-dlg {
+  max-height: calc(100vh - var(--electron-titlebar-h, 0px) - 48px);
+}
+.dst-dlg-l {
+  min-height: 0;
+  overflow-y: auto;
+  justify-content: safe center;
+}
+.dst-dlg-r {
+  min-height: 0;
+  overflow-x: hidden;
+}
+.dst-dlg-f {
+  flex-wrap: wrap;
+  row-gap: 8px;
+  justify-content: flex-end;
+}
+@media (max-width: 1024px) {
+  .dst-dlg-f .dst-btn.is-pri {
+    min-width: 0;
+  }
+}
+
+/* Set boards: two boards side by side line up their footers; pieces go to two columns before
+   names collapse to an ellipsis, and an odd last piece spans the row instead of hanging alone. */
+.dst-board {
+  display: flex;
+  flex-direction: column;
+}
+.dst-board-foot {
+  margin-top: auto;
+}
+@container dstb (max-width: 700px) {
+  .dst-board-pieces {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dst-board-pieces > [role="listitem"]:last-child:nth-child(odd) > .dst-pc {
+    grid-column: 1 / -1;
+  }
+}
+/* Narrow boards: price on the first row, both buttons share the second at equal width. */
+@container dstb (max-width: 560px) {
+  .dst-board-foot > .dst-grow {
+    flex-basis: 100%;
+    height: 0;
+  }
+  .dst-board-foot > .dst-btn {
+    flex: 1 1 0;
+    justify-content: center;
   }
 }
