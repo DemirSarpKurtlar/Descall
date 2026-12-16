@@ -6,8 +6,8 @@
  * emulation of the desk nav harness (e2e/deskNav/run.cjs).
  *
  * The app reports 4.6.0 and the user had 4.5.8 (old key descall:last-seen-version), so the
- * dialog must open by itself with 4.6.0 first and 4.5.12, 4.5.11, 4.5.10, 4.5.9 under
- * "Atladığın sürümler · 4", each on its own page. Checks: opens after start-up, list order and
+ * dialog must open by itself with 4.6.0 first and every version in between (read from
+ * src/whatsNew/notes) under "Atladığın sürümler · N", each on its own page. Checks: opens after start-up, list order and
  * groups, 4.6.0 selected, click a skipped version = its page, ArrowDown / ArrowUp walk the list,
  * "Sonraki" button, the page scrolls when it is long, Tamam closes and stores the seen version,
  * no second show after a reload, Settings event opens the browse list (current version + every
@@ -40,7 +40,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const APP = '4.6.0';
 const FROM = '4.5.8';
-const SKIPPED = ['4.5.12', '4.5.11', '4.5.10', '4.5.9'];
+// Every notes file between FROM and APP, newest first (grows with each release, never hard-coded).
+const verKey = (v) => v.split('.').map(Number).reduce((a, n) => a * 1000 + n, 0);
+const SKIPPED = fs.readdirSync(path.join(FE, 'src', 'whatsNew', 'notes'))
+  .map((f) => f.replace(/\.json$/, ''))
+  .filter((v) => verKey(v) > verKey(FROM) && verKey(v) < verKey(APP))
+  .sort((a, b) => verKey(b) - verKey(a));
 
 async function main() {
   if (!fs.existsSync(path.join(dn.DIST, 'index.html'))) {
@@ -126,7 +131,7 @@ async function main() {
       record('list: new version, then skipped newest first', JSON.stringify(order) === JSON.stringify([APP, ...SKIPPED]), order.join(' '));
       record('new version selected first', Array.isArray(r) && r[0]?.on === true);
       const groups = await evalIn(page, () => [...document.querySelectorAll('.wn-card .wn-grp')].map((g) => g.textContent.trim()));
-      record('groups: Yeni sürüm + Atladığın sürümler · 4', Array.isArray(groups) && groups[0] === 'Yeni sürüm' && groups[1] === 'Atladığın sürümler · 4', JSON.stringify(groups));
+      record(`groups: Yeni sürüm + Atladığın sürümler · ${SKIPPED.length}`, Array.isArray(groups) && groups[0] === 'Yeni sürüm' && groups[1] === `Atladığın sürümler · ${SKIPPED.length}`, JSON.stringify(groups));
       const sub = await evalIn(page, () => document.querySelector('.wn-card .wn-sub')?.textContent || '');
       record('says which update', /4\.5\.8.*4\.6\.0/.test(sub), sub);
       record('4.6.0 page', (await heroTitle(page)) === 'Güncelleme notları geldi', await heroTitle(page));
@@ -174,7 +179,7 @@ async function main() {
       const browse = await dialogUp(page, 4000);
       const br = await rows(page);
       const title = await evalIn(page, () => document.querySelector('.wn-card .wn-title')?.textContent || '');
-      record('settings opens the browse list', browse && title === 'Sürüm notları' && Array.isArray(br) && br[0]?.v === APP && br.length >= 14, `${title} ${Array.isArray(br) ? br.length : br}`);
+      record('settings opens the browse list', browse && title === 'Sürüm notları' && Array.isArray(br) && br[0]?.v === APP && br.length >= SKIPPED.length + 10, `${title} ${Array.isArray(br) ? br.length : br}`);
       const g2 = await evalIn(page, () => [...document.querySelectorAll('.wn-card .wn-grp')].map((g) => g.textContent.trim()));
       record('browse groups: Şu anki sürüm + Önceki sürümler', JSON.stringify(g2) === JSON.stringify(['Şu anki sürüm', 'Önceki sürümler']), JSON.stringify(g2));
       const listScroll = await evalIn(page, () => { const l = document.querySelector('.wn-card .wn-list'); return l ? l.scrollHeight > l.clientHeight && getComputedStyle(l).overflowY === 'auto' : false; });
