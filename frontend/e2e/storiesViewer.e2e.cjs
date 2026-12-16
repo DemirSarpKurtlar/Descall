@@ -614,6 +614,24 @@ async function runDevice(browser, dev, fixtures) {
     } else {
       await page.click('[data-testid="ste-text-done"]');
       await sleep(300);
+      // A real finger drag (CDP touch events, so Chrome applies implicit pointer capture like a
+      // phone does): 4.5.10 lost every touch drag to the layer's lostpointercapture.
+      const lay = await page.$('[data-testid="ste-layer-text"]');
+      const lb = lay && (await lay.boundingBox());
+      check(!!lb, 'text layer on the canvas (phone)');
+      if (lb) {
+        const cdp = await page.context().newCDPSession(page);
+        const x = lb.x + lb.width / 2;
+        const y0 = lb.y + lb.height / 2;
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: y0 }] });
+        for (let i = 1; i <= 8; i += 1) {
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y0 - i * 15 }] });
+          await sleep(16);
+        }
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await cdp.detach().catch(() => {});
+        await sleep(300);
+      }
       await shot(page, `composer-photo-${tag}`);
     }
     await page.click('[data-testid="stv-share"]');
@@ -629,6 +647,7 @@ async function runDevice(browser, dev, fixtures) {
     const txMeta = lyMeta.find((l) => l.type === 'text');
     check(txMeta && txMeta.text === "Moda'da gün batımı" && txMeta.color === '#FFFFFF', `text layer meta ${JSON.stringify(txMeta)}`);
     check(!(create && create.meta && create.meta.body && create.meta.body.caption), 'no caption from the client when there are layers (the server derives one for older apps)');
+    if (d.phone) check(txMeta && txMeta.y < 0.45, `finger-dragged text moved up (y ${txMeta && txMeta.y})`);
     if (!d.phone) {
       check(txMeta && txMeta.font === 'type', `picked font Daktilo (${txMeta && txMeta.font})`);
       check(txMeta && txMeta.y < 0.4, `dragged text moved up (y ${txMeta && txMeta.y})`);

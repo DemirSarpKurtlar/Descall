@@ -32,7 +32,7 @@ function useCanvasDrag({ get, onChange, canvasRef, onTap = null }) {
     onPointerMove: d.move,
     onPointerUp: d.up,
     onPointerCancel: d.cancel,
-    onLostPointerCapture: d.cancel,
+    onLostPointerCapture: d.lost,
   };
 }
 
@@ -57,7 +57,9 @@ function useCornerHandle({ get, onChange, boxRef }) {
     },
     onPointerUp: end,
     onPointerCancel: end,
-    onLostPointerCapture: end,
+    onLostPointerCapture: (e) => {
+      if (e.target === e.currentTarget) end();
+    },
     // Keeps the focus where it is (the text being typed stays focused while it is turned).
     onMouseDown: (e) => e.preventDefault(),
   };
