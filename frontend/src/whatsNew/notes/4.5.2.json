@@ -1,0 +1,29 @@
+{
+  "version": "4.5.2",
+  "date": "2026-12-14",
+  "hero": "AppWindow",
+  "tr": {
+    "title": "Pencere yerinde kalıyor",
+    "summary": "Masaüstü penceresi artık kendi kendine küçülmüyor ve kaymıyor.",
+    "items": [
+      {
+        "kind": "fix",
+        "icon": "AppWindow",
+        "title": "Pencere boyutu",
+        "text": "Ekran değişince ya da uyku sonrası pencere eski yerine ve boyutuna dönüyor."
+      }
+    ]
+  },
+  "en": {
+    "title": "The window stays put",
+    "summary": "The desktop window no longer shrinks or moves by itself.",
+    "items": [
+      {
+        "kind": "fix",
+        "icon": "AppWindow",
+        "title": "Window size",
+        "text": "After a display change or sleep the window returns to its place and size."
+      }
+    ]
+  }
+}

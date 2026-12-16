@@ -1,0 +1,29 @@
+{
+  "version": "4.5.11",
+  "date": "2026-12-16",
+  "hero": "HandTap",
+  "tr": {
+    "title": "Dokunarak düzenleme",
+    "summary": "Küçük bir düzeltme sürümü.",
+    "items": [
+      {
+        "kind": "fix",
+        "icon": "HandTap",
+        "title": "Parmakla taşıma",
+        "text": "Hikâye düzenleyicide yazı ve çıkartmalar dokunmatik ekranda da sürüklenip büyütülüyor."
+      }
+    ]
+  },
+  "en": {
+    "title": "Touch editing",
+    "summary": "A small fix release.",
+    "items": [
+      {
+        "kind": "fix",
+        "icon": "HandTap",
+        "title": "Drag with your finger",
+        "text": "Text and stickers in the story editor can be dragged and resized on touch screens too."
+      }
+    ]
+  }
+}

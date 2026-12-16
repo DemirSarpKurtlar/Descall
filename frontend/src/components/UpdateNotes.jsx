@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useT } from "../context/LocaleContext";
 import Modal from "./ui/Modal";
 import pkg from "../../package.json";
+import { isTauriShell } from "../lib/desktopShell.js";
 
 /**
  * User-facing release notes (EN keys; TR via locale files).
@@ -116,6 +117,9 @@ export default function UpdateNotes() {
 
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
+    // The Tauri app has its own per-version notes (components/whatsNew, 4.6.0). Leave the
+    // last-seen key alone there: WhatsNewHost reads it once to know which versions were skipped.
+    if (isTauriShell()) return undefined;
     let cancelled = false;
 
     (async () => {

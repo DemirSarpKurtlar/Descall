@@ -28,6 +28,8 @@ Sonra `frontend/package-lock.json` içindeki **yalnızca 2 kendi-versiyon alanı
 
 Fallback installer URL'leri sabit `Descall-Setup.exe` (versiyonsuz) olduğu için release başına düzenleme gerekmez.
 
+**Aynı commit'te kullanıcı notu da yazılır (zorunlu, 4.6.0'dan beri):** `frontend/src/whatsNew/notes/<version>.json`. Tauri masaüstü uygulaması güncellemeden sonraki ilk açılışta "Yeni neler var" penceresini açar: yeni sürüm üstte, kullanıcının atladığı her ara sürüm altta, her biri kendi sayfasında. Dosyası olmayan sürüm `node frontend/src/lib/whatsNew.selftest.mjs` testinde kırmızı olur (CI Selftests), aradaki eksik sürüm de. Ayrıntı: AGENTS.md "Tauri Yeni neler var" maddesi ve aşağıdaki 6. bölüm.
+
 ## 4. PR aç + squash-merge
 - Feature branch'i push et, `main`'e PR aç.
 - **CI yeşil** olunca `squash` ile merge et. Kırmızıyken asla merge etme; önce düzelt.
@@ -66,6 +68,16 @@ git tag vX.Y.Z && git push origin vX.Y.Z
 
 ## 6. Release notları (Türkçe, zorunlu)
 GitHub release notlarında **ve** owner raporunda ayrıntılı kontrol listesi. Her değişiklik için: **ne**, **nerede**, **hangi platform** (Electron / web / iOS / Android), **adımlar**, **beklenen sonuç**.
+
+İki ayrı not var, ikisi de her sürümde yazılır:
+1. **`docs/release-notes/vX.Y.Z.md`** (yukarıdaki owner kontrol listesi, teknik; GitHub release gövdesi).
+2. **`frontend/src/whatsNew/notes/X.Y.Z.json`** (kullanıcıya görünen kısa not; uygulamanın içinde gelir). Biçim:
+   ```json
+   { "version": "X.Y.Z", "date": "YYYY-MM-DD", "hero": "Sparkle",
+     "tr": { "title": "…", "summary": "…", "items": [ { "kind": "new|better|fix", "icon": "Sparkle", "title": "…", "text": "…" } ] },
+     "en": { "title": "…", "summary": "…", "items": [ … aynı sayıda … ] } }
+   ```
+   Kurallar: Türkçe + İngilizce (diğer diller İngilizceyi okur), 1-8 madde, başlık en çok 48, metin en çok 160 karakter, ikon `lib/whatsNew.js` `WN_ICONS` listesinden, link / HTML / test adımı / iç not yok, sade kullanıcı dili. Masaüstünde görünen değişiklik yoksa da dosya yazılır (ör. "Bu sürümde masaüstünde görünür bir değişiklik yok; iPhone düzeltmeleri." tek `better` maddesi) ki atlayan kullanıcı sayfalar arasında boşluk görmesin. Tarih: yayın günü (İstanbul).
 
 ## 7. App Store (owner-gated)
 - Tag zaten TestFlight'a build gönderir — iç test otomatik.

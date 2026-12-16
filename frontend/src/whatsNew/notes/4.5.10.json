@@ -1,0 +1,77 @@
+{
+  "version": "4.5.10",
+  "date": "2026-12-16",
+  "hero": "PaintBrush",
+  "tr": {
+    "title": "Yeni hikâye düzenleyici",
+    "summary": "Hikâyene birden çok yazı, çıkartma ve çizim ekle; hepsini taşı, büyüt, döndür.",
+    "items": [
+      {
+        "kind": "new",
+        "icon": "TextAa",
+        "title": "Yazı katmanları",
+        "text": "20 katmana kadar, 6 yazı tipi, renk ve yazı arka planı."
+      },
+      {
+        "kind": "new",
+        "icon": "Sticker",
+        "title": "Çıkartmalar",
+        "text": "Bahset, Soru, Anket, Geri sayım, Seri, Rozet ve daha fazlası."
+      },
+      {
+        "kind": "new",
+        "icon": "Scribble",
+        "title": "Çizim, filtre ve kırpma",
+        "text": "4 fırça, 7 filtre; yakınlaştır, döndür, aynala."
+      },
+      {
+        "kind": "fix",
+        "icon": "ArrowsOut",
+        "title": "Yazı artık taşınıyor",
+        "text": "Yazı hikâyesindeki yazı ortaya sabit kalmıyor."
+      },
+      {
+        "kind": "fix",
+        "icon": "Palette",
+        "title": "Arka plan rengi",
+        "text": "Hikâye izlerken arka plan temanın renginde."
+      }
+    ]
+  },
+  "en": {
+    "title": "New story editor",
+    "summary": "Add several texts, stickers and drawings to your story; move, resize and rotate them all.",
+    "items": [
+      {
+        "kind": "new",
+        "icon": "TextAa",
+        "title": "Text layers",
+        "text": "Up to 20 layers, 6 fonts, colours and text backgrounds."
+      },
+      {
+        "kind": "new",
+        "icon": "Sticker",
+        "title": "Stickers",
+        "text": "Mention, Question, Poll, Countdown, Streak, Badge and more."
+      },
+      {
+        "kind": "new",
+        "icon": "Scribble",
+        "title": "Draw, filter and crop",
+        "text": "4 brushes, 7 filters; zoom, rotate, mirror."
+      },
+      {
+        "kind": "fix",
+        "icon": "ArrowsOut",
+        "title": "Text moves now",
+        "text": "Text on a text story is no longer stuck in the middle."
+      },
+      {
+        "kind": "fix",
+        "icon": "Palette",
+        "title": "Background colour",
+        "text": "The background follows your theme while you watch a story."
+      }
+    ]
+  }
+}

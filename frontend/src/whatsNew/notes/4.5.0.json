@@ -1,0 +1,41 @@
+{
+  "version": "4.5.0",
+  "date": "2026-12-13",
+  "hero": "Rocket",
+  "tr": {
+    "title": "Yeni masaüstü uygulaması",
+    "summary": "Descall masaüstünde artık daha hafif yeni uygulama.",
+    "items": [
+      {
+        "kind": "new",
+        "icon": "Rocket",
+        "title": "Daha hafif uygulama",
+        "text": "Masaüstü uygulaması yeni, daha hafif sürüme geçti; oturumun ve ayarların aynı kaldı."
+      },
+      {
+        "kind": "new",
+        "icon": "SidebarSimple",
+        "title": "Yeni sol menü",
+        "text": "Solda sunucu şeridi ve tek sütun; sohbetler ve gruplar tek listede."
+      }
+    ]
+  },
+  "en": {
+    "title": "New desktop app",
+    "summary": "Descall on desktop is now the new, lighter app.",
+    "items": [
+      {
+        "kind": "new",
+        "icon": "Rocket",
+        "title": "A lighter app",
+        "text": "The desktop app moved to a new, lighter build; your session and settings stayed."
+      },
+      {
+        "kind": "new",
+        "icon": "SidebarSimple",
+        "title": "New left menu",
+        "text": "A server rail and one column on the left; chats and groups in one list."
+      }
+    ]
+  }
+}

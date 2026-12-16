@@ -383,6 +383,12 @@ jobs:
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_DIST: dist-tauri-e2e
         run: node e2e/tauriSnapLayout.e2e.cjs
+      - name: Yeni neler var (release notes after an update, skipped versions)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_STRICT: "1"
+        run: node e2e/whatsNew.e2e.cjs --dist=dist-tauri-e2e --out="$RUNNER_TEMP/whats-new"
       - name: Settings > Descall+ desktop features over the premium bridge
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
