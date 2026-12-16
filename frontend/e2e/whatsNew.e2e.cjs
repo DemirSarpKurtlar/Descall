@@ -171,12 +171,19 @@ async function main() {
       const stored = await evalIn(page, () => localStorage.getItem('descall:tauri-whats-new-seen'));
       record('seen version stored', stored === APP, stored);
       await page.reload({ waitUntil: 'domcontentloaded' });
+      await waitFor(page, () => !document.getElementById('boot-splash') && !!document.querySelector('.app-root'), null, 45000);
       await sleep(5000);
       record('no second show after a reload', (await evalIn(page, () => !document.querySelector('.wn-card'))) === true);
 
-      // Settings > Desktop app > Release notes (the pane dispatches this event).
-      await evalIn(page, () => window.dispatchEvent(new CustomEvent('descall:open-desktop-whats-new', { detail: { version: null } })));
-      const browse = await dialogUp(page, 4000);
+      // Settings > Desktop app > Release notes (the pane dispatches this event). The host is a
+      // lazy chunk: on a slow runner it can mount after the reload settles, and an event sent
+      // before that is not heard (a real click in Settings comes much later), so send it again
+      // until the dialog is up.
+      let browse = false;
+      for (let attempt = 0; attempt < 5 && !browse; attempt += 1) {
+        await evalIn(page, () => window.dispatchEvent(new CustomEvent('descall:open-desktop-whats-new', { detail: { version: null } })));
+        browse = await dialogUp(page, 3000);
+      }
       const br = await rows(page);
       const title = await evalIn(page, () => document.querySelector('.wn-card .wn-title')?.textContent || '');
       record('settings opens the browse list', browse && title === 'Sürüm notları' && Array.isArray(br) && br[0]?.v === APP && br.length >= SKIPPED.length + 10, `${title} ${Array.isArray(br) ? br.length : br}`);
