@@ -1,0 +1,65 @@
+{
+  "version": "4.5.6",
+  "date": "2026-12-14",
+  "hero": "Storefront",
+  "tr": {
+    "title": "Mağaza ana sayfası doldu",
+    "summary": "Mağazada günün ürünlerinin altında artık bu dönemin setleri var.",
+    "items": [
+      {
+        "kind": "new",
+        "icon": "Storefront",
+        "title": "Bu dönemin setleri",
+        "text": "İki set yan yana, her birinde 9 parça; gece pazarının geri sayımı da burada."
+      },
+      {
+        "kind": "fix",
+        "icon": "Storefront",
+        "title": "Satın alma önizlemesi",
+        "text": "Küçük önizleme kutunun dışına taşmıyor."
+      },
+      {
+        "kind": "better",
+        "icon": "ShieldCheck",
+        "title": "Yönetici penceresi",
+        "text": "Doğrulama kodu pencere açık kaldıkça bir kez soruluyor."
+      },
+      {
+        "kind": "fix",
+        "icon": "Screencast",
+        "title": "Ekran paylaşımı",
+        "text": "Grup aramasında kalite değişince paylaşım kapanmıyor."
+      }
+    ]
+  },
+  "en": {
+    "title": "A fuller store home",
+    "summary": "The store now shows this period's sets under today's items.",
+    "items": [
+      {
+        "kind": "new",
+        "icon": "Storefront",
+        "title": "This period's sets",
+        "text": "Two sets side by side with all 9 pieces; the night market countdown is here too."
+      },
+      {
+        "kind": "fix",
+        "icon": "Storefront",
+        "title": "Purchase preview",
+        "text": "The small preview no longer spills out of its box."
+      },
+      {
+        "kind": "better",
+        "icon": "ShieldCheck",
+        "title": "Admin window",
+        "text": "The verification code is asked once while the window stays open."
+      },
+      {
+        "kind": "fix",
+        "icon": "Screencast",
+        "title": "Screen sharing",
+        "text": "Changing the quality in a group call no longer stops the share."
+      }
+    ]
+  }
+}

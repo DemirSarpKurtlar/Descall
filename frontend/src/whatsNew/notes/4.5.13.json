@@ -1,0 +1,65 @@
+{
+  "version": "4.5.13",
+  "date": "2026-12-16",
+  "hero": "Storefront",
+  "tr": {
+    "title": "Mağaza düzeltmeleri",
+    "summary": "Mağazada kayma, ses önizleme ve hizalama sorunları giderildi.",
+    "items": [
+      {
+        "kind": "fix",
+        "icon": "Storefront",
+        "title": "Envanter kayıyor",
+        "text": "Envanter açılınca liste artık fare tekerleğiyle aşağı kayıyor."
+      },
+      {
+        "kind": "fix",
+        "icon": "Play",
+        "title": "Ses efektlerini dinle",
+        "text": "Katılma seslerini satın almadan önce dinleyebilirsin; kartta Dinle düğmesi var."
+      },
+      {
+        "kind": "fix",
+        "icon": "Palette",
+        "title": "Düzgün hizalı kartlar",
+        "text": "Son 7 günün vitrini, istek listesi ve hediyelerde resimler aynı boyda ve ortalı."
+      },
+      {
+        "kind": "fix",
+        "icon": "AppWindow",
+        "title": "Dar pencerede mağaza",
+        "text": "Arama, düğmeler ve pencereler dar ya da kısa pencereye sığıyor."
+      }
+    ]
+  },
+  "en": {
+    "title": "Store fixes",
+    "summary": "Scrolling, sound previews and alignment in the store are fixed.",
+    "items": [
+      {
+        "kind": "fix",
+        "icon": "Storefront",
+        "title": "Inventory scrolls",
+        "text": "The inventory list now scrolls with the mouse wheel."
+      },
+      {
+        "kind": "fix",
+        "icon": "Play",
+        "title": "Listen to sound effects",
+        "text": "Preview join sounds before you buy; cards have a Listen button."
+      },
+      {
+        "kind": "fix",
+        "icon": "Palette",
+        "title": "Tidy cards",
+        "text": "Images in the last 7 days, the wishlist and gifts are the same size and centred."
+      },
+      {
+        "kind": "fix",
+        "icon": "AppWindow",
+        "title": "Store in small windows",
+        "text": "Search, buttons and dialogs fit narrow or short windows."
+      }
+    ]
+  }
+}

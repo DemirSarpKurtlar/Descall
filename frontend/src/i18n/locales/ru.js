@@ -36,6 +36,7 @@ import { SXP_RU } from "./sxp.ru.js";
 import { ADMN_RU } from "./admn.ru.js";
 import { TYA_RU } from "./tya.ru.js";
 import { DSTORE_RU } from "./dstore.ru.js";
+import { WN_RU } from "./wn.ru.js";
 import { DNAVM_RU } from "./dnavm.ru.js";
 import { DNAV_RU } from "./dnav.ru.js";
 import { MEDIA_SAFETY_RU } from "./mediaSafety.ru.js";
@@ -140,6 +141,7 @@ export const nested = {
   "admn": ADMN_RU,
   "tya": TYA_RU,
   "dstore": DSTORE_RU,
+  "wn": WN_RU,
   "dnavm": DNAVM_RU,
   "dnav": DNAV_RU,
   "media": MEDIA_SAFETY_RU,

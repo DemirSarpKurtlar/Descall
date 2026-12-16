@@ -1,0 +1,53 @@
+{
+  "version": "4.5.9",
+  "date": "2026-12-15",
+  "hero": "Circle",
+  "tr": {
+    "title": "Uygulama içi hikâyeler",
+    "summary": "Arkadaşlarınla 24 saatlik hikâyeler paylaş.",
+    "items": [
+      {
+        "kind": "new",
+        "icon": "Circle",
+        "title": "Hikâyeler şeridi",
+        "text": "Sol sütunun üstünde; görülmemiş hikâyelerde renkli halka."
+      },
+      {
+        "kind": "new",
+        "icon": "ChatCircleDots",
+        "title": "Yanıt ve tepkiler",
+        "text": "Hikâyeye verdiğin yanıt sohbete alıntıyla düşer."
+      },
+      {
+        "kind": "new",
+        "icon": "Lock",
+        "title": "Sadece arkadaşların görür",
+        "text": "24 saat sonra silinir. Ayarlar › Gizlilik › Hikâyeler."
+      }
+    ]
+  },
+  "en": {
+    "title": "Stories in Descall",
+    "summary": "Share 24-hour stories with your friends.",
+    "items": [
+      {
+        "kind": "new",
+        "icon": "Circle",
+        "title": "Stories row",
+        "text": "At the top of the left column; a coloured ring on unseen stories."
+      },
+      {
+        "kind": "new",
+        "icon": "ChatCircleDots",
+        "title": "Replies and reactions",
+        "text": "Your reply to a story lands in the chat with a quote."
+      },
+      {
+        "kind": "new",
+        "icon": "Lock",
+        "title": "Only your friends see it",
+        "text": "Gone after 24 hours. Settings › Privacy › Stories."
+      }
+    ]
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "version": "4.5.12",
+  "date": "2026-12-16",
+  "hero": "CheckCircle",
+  "tr": {
+    "title": "Hikâye izleme düzeltmeleri",
+    "summary": "Hikâye izlerken görülen sorunlar giderildi.",
+    "items": [
+      {
+        "kind": "fix",
+        "icon": "Play",
+        "title": "İlerleme çizgileri",
+        "text": "Atlayınca ya da geri gelince çizgiler yarıda takılı kalmıyor."
+      },
+      {
+        "kind": "fix",
+        "icon": "Sticker",
+        "title": "Çıkartmalar hemen çalışıyor",
+        "text": "Anket, kaydırıcı ve soru hikâye açılır açılmaz yanıtlanabiliyor."
+      },
+      {
+        "kind": "new",
+        "icon": "ChatCircleDots",
+        "title": "Kendi hikâyende yanıtlar",
+        "text": "Bir çıkartmaya dokununca kimin ne yanıtladığını görürsün."
+      },
+      {
+        "kind": "fix",
+        "icon": "Plus",
+        "title": "Hikâye ekle rozeti",
+        "text": "\"Hikâyen\" balonundaki + artık saydam değil, dolu mavi."
+      }
+    ]
+  },
+  "en": {
+    "title": "Story viewer fixes",
+    "summary": "Problems while watching stories are fixed.",
+    "items": [
+      {
+        "kind": "fix",
+        "icon": "Play",
+        "title": "Progress bars",
+        "text": "Bars no longer get stuck half-filled when you skip or go back."
+      },
+      {
+        "kind": "fix",
+        "icon": "Sticker",
+        "title": "Stickers work right away",
+        "text": "Polls, sliders and questions can be answered as soon as the story opens."
+      },
+      {
+        "kind": "new",
+        "icon": "ChatCircleDots",
+        "title": "Answers on your story",
+        "text": "Tap a sticker on your own story to see who answered what."
+      },
+      {
+        "kind": "fix",
+        "icon": "Plus",
+        "title": "Add story badge",
+        "text": "The + on your \"Your story\" bubble is solid blue, not see-through."
+      }
+    ]
+  }
+}

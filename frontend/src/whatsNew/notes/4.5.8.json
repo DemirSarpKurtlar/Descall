@@ -1,0 +1,29 @@
+{
+  "version": "4.5.8",
+  "date": "2026-12-15",
+  "hero": "ShieldCheck",
+  "tr": {
+    "title": "Yönetici paneli düzeltmesi",
+    "summary": "Yönetici paneli artık her açılışta tam menüyle geliyor.",
+    "items": [
+      {
+        "kind": "fix",
+        "icon": "ShieldCheck",
+        "title": "Bütün bölümler görünüyor",
+        "text": "Panel bazen yalnızca Genel Bakış'ı gösteriyordu; artık bağlantı kopunca kendisi yeniden deniyor."
+      }
+    ]
+  },
+  "en": {
+    "title": "Admin panel fix",
+    "summary": "The admin panel now opens with its full menu every time.",
+    "items": [
+      {
+        "kind": "fix",
+        "icon": "ShieldCheck",
+        "title": "Every section shows",
+        "text": "The panel sometimes showed only Overview; it now retries by itself after a dropped connection."
+      }
+    ]
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "version": "4.6.0",
+  "date": "2026-12-16",
+  "hero": "Sparkle",
+  "tr": {
+    "title": "Güncelleme notları geldi",
+    "summary": "Bundan sonra her güncellemeden sonra neyin değiştiğini burada göreceksin.",
+    "items": [
+      {
+        "kind": "new",
+        "icon": "Sparkle",
+        "title": "Yeni neler var ekranı",
+        "text": "Güncellemeden sonraki ilk açılışta bu sürümün notları açılır."
+      },
+      {
+        "kind": "new",
+        "icon": "Stack",
+        "title": "Atladığın sürümler de burada",
+        "text": "Arada kaçırdığın her sürüm kendi sayfasıyla listelenir, hiçbiri kaybolmaz."
+      },
+      {
+        "kind": "better",
+        "icon": "Gear",
+        "title": "İstediğin zaman yeniden bak",
+        "text": "Ayarlar › Masaüstü uygulaması › Sürüm notları'ndan eski notları açabilirsin."
+      }
+    ]
+  },
+  "en": {
+    "title": "Release notes are here",
+    "summary": "From now on you'll see what changed right here after every update.",
+    "items": [
+      {
+        "kind": "new",
+        "icon": "Sparkle",
+        "title": "What's new screen",
+        "text": "The first launch after an update opens the notes of that version."
+      },
+      {
+        "kind": "new",
+        "icon": "Stack",
+        "title": "Skipped versions too",
+        "text": "Every version you missed gets its own page, so nothing gets lost."
+      },
+      {
+        "kind": "better",
+        "icon": "Gear",
+        "title": "Look again any time",
+        "text": "Open older notes from Settings › Desktop app › Release notes."
+      }
+    ]
+  }
+}
