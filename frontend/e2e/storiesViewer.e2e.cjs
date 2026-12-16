@@ -615,7 +615,7 @@ async function runDevice(browser, dev, fixtures) {
     if (rng) {
       const rb = await rng.boundingBox();
       if (d.hasTouch) {
-        const cdp = await page.target().createCDPSession();
+        const cdp = await page.context().newCDPSession(page);
         const y = rb.y + rb.height / 2;
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: rb.x + rb.width * 0.6, y }] });
         for (let i = 1; i <= 6; i += 1) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: rb.x + rb.width * (0.6 + i * 0.05), y }] });
