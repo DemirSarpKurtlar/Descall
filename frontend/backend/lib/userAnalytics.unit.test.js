@@ -124,3 +124,21 @@ test("signup_started keeps method, platform and device from closed lists only", 
   assert.deepEqual(platformGroup("android_app"), { platform: "android", device: "mobile" });
   assert.deepEqual(platformGroup(""), { platform: "", device: "" });
 });
+
+test("every event the onboarding routes record is accepted (team link shares were dropped)", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const src = fs.readFileSync(path.join(__dirname, "..", "routes", "onboarding.js"), "utf8");
+  const client = /const CLIENT_EVENTS = new Set\(\[([\s\S]*?)\]\)/.exec(src);
+  assert.ok(client, "CLIENT_EVENTS list found");
+  const names = new Set([...client[1].matchAll(/"([a-z_]+)"/g)].map((m) => m[1]));
+  for (const m of src.matchAll(/analytics\(\s*[\w.]+\s*,\s*"([a-z_]+)"/g)) names.add(m[1]);
+  assert.ok(names.has("onboarding_team_shared"));
+  const missing = [...names].filter((n) => !ALLOWED_EVENTS.has(n));
+  assert.deepEqual(missing, []);
+});
+
+test("share channel is kept from a closed list only", () => {
+  assert.equal(sanitizeAnalyticsEvent({ event: "onboarding_team_shared", props: { channel: "wa" } }).props.channel, "wa");
+  assert.equal(sanitizeAnalyticsEvent({ event: "onboarding_team_shared", props: { channel: "<b>x" } }).props.channel, undefined);
+});
