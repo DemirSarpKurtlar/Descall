@@ -73,6 +73,7 @@ export const MOD_DESK_RU = {
       banner: "Баннер профиля",
       server_emoji: "Эмодзи сервера",
       server_sticker: "Стикер сервера",
+      story: "История",
       support: "Скриншот для центра помощи",
     },
     unknownUser: "Неизвестный аккаунт",

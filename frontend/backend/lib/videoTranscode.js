@@ -120,6 +120,101 @@ async function toMp4(buffer, { bin = ffmpegPath(), encodeTimeoutMs = ENCODE_TIME
   }
 }
 
+/**
+ * Display size of the first video stream from `ffmpeg -i` output: { width, height } with a
+ * 90 / 270 degree rotation (iPhone portrait clips) already applied, or null.
+ */
+function videoSizeOf(stderr) {
+  const text = String(stderr || "");
+  const line = text.match(/Stream #\d+:\d+[^\n]*: Video: [^\n]*/i)?.[0] || "";
+  const m = line.match(/,\s*(\d{2,5})x(\d{2,5})(?=[\s,\[])/);
+  if (!m) return null;
+  let width = Number(m[1]);
+  let height = Number(m[2]);
+  const rot = Number(text.match(/rotation of (-?\d+(?:\.\d+)?) degrees/i)?.[1] || text.match(/\brotate\s*:\s*(-?\d+)/i)?.[1] || 0);
+  if (Math.abs(Math.round(rot)) % 180 === 90) [width, height] = [height, width];
+  return { width, height };
+}
+
+/** Seconds from `Duration: 00:00:12.34`, or null. */
+function durationOf(stderr) {
+  const m = /Duration:\s*(\d+):(\d{2}):(\d{2}(?:\.\d+)?)/.exec(String(stderr || ""));
+  if (!m) return null;
+  const s = Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]);
+  return Number.isFinite(s) && s > 0 ? s : null;
+}
+
+function storyEncodeArgs(input, output, { longSide, maxSeconds }) {
+  return [
+    "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
+    "-i", input,
+    "-t", String(maxSeconds),
+    "-map", "0:v:0", "-map", "0:a:0?",
+    "-vf", `scale='if(gt(iw,ih),min(${longSide},iw),-2)':'if(gt(iw,ih),-2,min(${longSide},ih))'`,
+    "-c:v", "libx264", "-preset", "veryfast", "-crf", "24", "-pix_fmt", "yuv420p",
+    "-c:a", "aac", "-b:a", "128k",
+    "-map_metadata", "-1",
+    "-movflags", "+faststart",
+    "-f", "mp4", output,
+  ];
+}
+
+/**
+ * Story video (lib/stories): any mp4 / mov / webm -> H.264 MP4, long side <= `longSide`, moov
+ * first, plus a JPEG poster frame. An H.264 clip already small enough is only remuxed.
+ * Rejects with err.code "too_long" over `maxSeconds` (+0.5 s slack), "bad_video" when ffmpeg
+ * cannot read it. Resolves { buffer, mimeType, width, height, durationMs, poster }.
+ */
+async function toStoryMp4(buffer, { bin = ffmpegPath(), longSide = 1280, maxSeconds = 60, encodeTimeoutMs = ENCODE_TIMEOUT_MS } = {}) {
+  const fail = (code, msg) => Object.assign(new Error(msg || code), { code });
+  if (!buffer || !buffer.length) throw fail("bad_video", "empty video");
+  const dir = await fs.promises.mkdtemp(path.join(os.tmpdir(), "descall-story-"));
+  const input = path.join(dir, "in.bin");
+  const output = path.join(dir, "out.mp4");
+  const poster = path.join(dir, "poster.jpg");
+  try {
+    await fs.promises.writeFile(input, buffer);
+    const info = await run(bin, ["-hide_banner", "-nostdin", "-i", input], 15000, { allowFail: true });
+    const codec = videoCodecOf(info);
+    const size = videoSizeOf(info);
+    const seconds = durationOf(info);
+    if (!codec || !size) throw fail("bad_video", "no video stream");
+    if (seconds != null && seconds > maxSeconds + 0.5) throw fail("too_long", "video too long");
+    const small = Math.max(size.width, size.height) <= longSide;
+    if (codec === "h264" && small) {
+      await run(bin, remuxArgs(input, output, codec), REMUX_TIMEOUT_MS);
+    } else {
+      await run(bin, storyEncodeArgs(input, output, { longSide, maxSeconds }), encodeTimeoutMs);
+    }
+    const out = await readOut(output);
+    const outInfo = await run(bin, ["-hide_banner", "-nostdin", "-i", output], 15000, { allowFail: true });
+    const outSize = videoSizeOf(outInfo) || size;
+    const outSeconds = durationOf(outInfo) ?? seconds ?? 0;
+    let posterBuf = null;
+    try {
+      const at = Math.min(0.5, Math.max(0, outSeconds / 2));
+      await run(bin, ["-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-ss", at.toFixed(2), "-i", output, "-frames:v", "1", "-q:v", "4", "-f", "image2", poster], 20000);
+      posterBuf = await readOut(poster);
+    } catch {
+      posterBuf = null; // the story still works without a poster
+    }
+    return {
+      buffer: out,
+      mimeType: OUTPUT_MIME,
+      width: outSize.width,
+      height: outSize.height,
+      durationMs: Math.round(Math.min(outSeconds, maxSeconds) * 1000),
+      poster: posterBuf,
+      how: codec === "h264" && small ? "remux" : "encode",
+    };
+  } catch (err) {
+    if (err?.code) throw err;
+    throw fail("bad_video", err?.message);
+  } finally {
+    fs.promises.rm(dir, { recursive: true, force: true }).catch(() => {});
+  }
+}
+
 /** Normalize a multer file in place. Never throws: on failure the original .mov is kept. */
 async function normalizeVideoUpload(file, opts) {
   if (!file || !needsNormalize(file.mimetype)) return { transcoded: false };
@@ -137,4 +232,17 @@ async function normalizeVideoUpload(file, opts) {
   }
 }
 
-module.exports = { QUICKTIME, videoMimeOf, needsNormalize, videoCodecOf, remuxArgs, encodeArgs, toMp4, normalizeVideoUpload };
+module.exports = {
+  QUICKTIME,
+  videoMimeOf,
+  needsNormalize,
+  videoCodecOf,
+  videoSizeOf,
+  durationOf,
+  remuxArgs,
+  encodeArgs,
+  storyEncodeArgs,
+  toMp4,
+  toStoryMp4,
+  normalizeVideoUpload,
+};

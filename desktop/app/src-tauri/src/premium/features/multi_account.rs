@@ -103,7 +103,7 @@ fn open(h: &Host, id: &str) -> Value {
     let origin = url.origin();
     let tok = token(h, id).unwrap_or_default();
     let script = format!("{}\n{TOKEN_REDIRECT}", super::multi_window::app_window_script(h, &label, &tok));
-    let title = Some(label_for(h, &acct)).filter(|l| !l.is_empty()).unwrap_or_else(|| "Descall".into());
+    let title = Some(label_for(h, &acct)).filter(|l| !l.is_empty()).unwrap_or_else(|| descall_shell::channel::CURRENT.product_name.into());
     let built = WebviewWindowBuilder::new(&h.app, &label, WebviewUrl::External(url))
         .devtools(crate::webview::devtools_allowed(&h.app)) // support opt-in only (webview.rs)
         .title(title)

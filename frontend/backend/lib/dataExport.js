@@ -79,6 +79,26 @@ async function namesById(table, ids, col = "name") {
   return out;
 }
 
+/** A story's stored details; a streak card keeps only the friend's username. */
+function storyDetails(row) {
+  const body = row?.body && typeof row.body === "object" ? { ...row.body } : {};
+  if (row?.kind === "streak") {
+    body.peer = body.peer?.username || null;
+    delete body.peerId;
+  }
+  // Story editor layers: a mentioned friend / a streak friend keeps only the name shown on the story.
+  if (Array.isArray(body.layers)) {
+    body.layers = body.layers.map((l) => {
+      if (!l || l.type !== "sticker") return l;
+      const out = { ...l };
+      delete out.userId;
+      delete out.peerId;
+      return out;
+    });
+  }
+  return body;
+}
+
 function cleanSessions(list) {
   return (Array.isArray(list) ? list : []).map((s) => ({
     device: s?.device || null,
@@ -196,6 +216,30 @@ async function buildExport(userId, { requestedBy = "self", now = new Date(), lan
   put("appearanceSettings", await readAll("user_appearance_settings", "settings, updated_at", eq("user_id"), { order: null }));
   // "Deneyimini kişiselleştir" answers (lib/interestServers): only used to suggest servers.
   put("interestAnswers", await readAll("user_interest_answers", "answers, status, joined_at, created_at, updated_at", eq("user_id"), { order: null }));
+  // Stories (lib/stories): what you posted (24 h, text and card details; photos / videos are
+  // removed when a story ends), your viewing / reactions and your story settings. Who viewed
+  // your stories is other people's data and is left out.
+  put("storiesPosted", await readAll("stories", "id, kind, media_type, duration_ms, body, created_at, expires_at, deleted_at", eq("user_id")), (r) => ({
+    id: r.id, kind: r.kind, mediaType: r.media_type || null, durationMs: r.duration_ms || null, details: storyDetails(r), at: r.created_at, endsAt: r.expires_at, deletedAt: r.deleted_at || null,
+  }));
+  put("storiesViewed", await readAll("story_views", "story_id, viewed_at, reaction, replied", (q) => q.eq("viewer_id", userId), { order: "viewed_at" }), (r) => ({
+    story: r.story_id, at: r.viewed_at, reaction: r.reaction || null, replied: Boolean(r.replied),
+  }));
+  // Your answers to other people's story stickers (poll, slider, question, voice invite).
+  put("storyStickerAnswers", await readAll("story_sticker_responses", "story_id, sticker_id, kind, choice, value, text, created_at, updated_at", eq("user_id")), (r) => ({
+    story: r.story_id, sticker: r.sticker_id, kind: r.kind, choice: r.choice ?? null, value: r.value ?? null, text: r.text ?? null, at: r.created_at, updatedAt: r.updated_at,
+  }));
+  const storyMutes = await readAll("story_mutes", "muted_id, created_at", eq("user_id"));
+  const storySettings = await readAll("story_settings", "hide_from, replies, notify_replies, notify_new, updated_at", eq("user_id"), { order: null });
+  const storyPeople = await namesById("users", [
+    ...storyMutes.rows.map((r) => r.muted_id),
+    ...storySettings.rows.flatMap((r) => (Array.isArray(r.hide_from) ? r.hide_from : [])),
+  ], "username");
+  put("storyMutes", storyMutes, (r) => ({ user: storyPeople[r.muted_id] || null, at: r.created_at }));
+  put("storySettings", storySettings, (r) => ({
+    hiddenFrom: (Array.isArray(r.hide_from) ? r.hide_from : []).map((id) => storyPeople[id] || null),
+    replies: r.replies, notifyReplies: r.notify_replies, notifyNew: r.notify_new, updatedAt: r.updated_at,
+  }));
   put("notificationPreferences", await readAll("notification_preferences", "dm, groups, calls, mentions, friend_requests", eq("user_id"), { order: null }));
   put("conversationPreferences", await readAll("dm_conversation_prefs", "peer_id, pinned, muted, hidden, updated_at", eq("user_id"), { order: null }));
   put("devices", await readAll("push_devices", "platform, created_at, last_seen", eq("user_id")));

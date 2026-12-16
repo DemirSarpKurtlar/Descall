@@ -53,7 +53,7 @@ jobs:
     # 20 e2e steps took 13.5-15 min after the member list and sign-up card e2e were added;
     # 15 cut off a passing run at step 20 (2026-11-28). 25 leaves room without hiding a hang
     # (each step still has its own script timeouts). Raised to 45 on 2026-12-03: the Settings v4 suites pushed a passing run past 25.
-    timeout-minutes: 45
+    timeout-minutes: 70
     defaults:
       run:
         working-directory: frontend
@@ -167,6 +167,18 @@ jobs:
           DESCALL_E2E_PORT: "5361"
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/story-share
         run: node e2e/storyShare.e2e.cjs
+      - name: In-app stories rings, strip, menus, settings e2e (draft B; desktop dark + light, iPhone, not ready)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_PORT: "5361"
+        run: node e2e/storiesRings.e2e.cjs --shots=${{ runner.temp }}/e2e-msg-shots/stories
+      - name: In-app stories viewer + composer e2e (draft B; six kinds, reply, react, viewers, upload + retry; desktop dark + light, iPhone)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_PORT: "5361"
+        run: node e2e/storiesViewer.e2e.cjs --shots=${{ runner.temp }}/e2e-msg-shots/stories
       - name: Message translation in place e2e (toolbar, right-click, long press, settings; desktop dark + light, iPhone)
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core

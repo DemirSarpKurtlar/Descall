@@ -177,3 +177,23 @@ html.platform-darwin :is(.titlebar .titlebar-controls, .pgl-bar .pgl-bar-control
 html.platform-darwin :is(.titlebar, .pgl-bar, .adm-titlebar, .st3-page .st-tb) {
   padding-left: var(--wb-traffic-lights-w);
 }
+
+/* Descall Dev (docs/desktop/dev-channel.md): a small "DEV" chip next to the brand so the
+   canary app is never mistaken for the real one. Only rendered by TitleBar when the shell
+   says channel "dev" (html.channel-dev); production draws nothing here. Amber = the Dev icon. */
+html .titlebar .titlebar-channel {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: #e8a21a;
+  color: #1a1306;
+  font-size: var(--fs-11);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  flex-shrink: 0;
+  pointer-events: none;
+  user-select: none;
+}

@@ -61,6 +61,7 @@ import { RULES_ACCEPTED_EVENT, rulesLockedFor, setRulesLockActive } from "../../
 import { HELLO_STICKER_TOKEN } from "../../lib/descallStickers";
 import { showDeskFriendsPage } from "../../lib/deskFriendsPage.js";
 import { typingFlareKey } from "../../lib/typingFlare.js";
+import StoryRing, { StoryNewTag } from "../stories/StoryRing.jsx";
 import {
   readServerMembersPanelOpen,
   writeServerMembersPanelOpen,
@@ -843,13 +844,15 @@ export default function ChatPanel({
                 aria-label={t("View profile")}
                 title={t("View profile")}
               >
-                <Avatar
-                  key={headerDm.id || headerDm.username}
-                  name={resolveDisplayName(headerDm)}
-                  size={floatingHeader && !headerDmHasCosmetics ? 40 : headerDmAvatarSize}
-                  user={headerDm}
-                  loading="eager"
-                />
+                <StoryRing userId={headerDm.id} size={floatingHeader && !headerDmHasCosmetics ? 34 : headerDmAvatarSize} testId="sto-ring-header">
+                  <Avatar
+                    key={headerDm.id || headerDm.username}
+                    name={resolveDisplayName(headerDm)}
+                    size={floatingHeader && !headerDmHasCosmetics ? 40 : headerDmAvatarSize}
+                    user={headerDm}
+                    loading="eager"
+                  />
+                </StoryRing>
                 <StatusBadge status={getPresenceStatus(onlineUsers, headerDm.id)} />
               </button>
             ) : headerGroup ? (
@@ -905,6 +908,7 @@ export default function ChatPanel({
                       <TopicMarkerToggle channel={activeChannel} sourceLocale={activeServer?.l10n?.sourceLocale} />
                     </span>
                   ) : getSubtitle()}
+                  {headerDm ? <StoryNewTag userId={headerDm.id} /> : null}
                 </span>
               )}
             </div>

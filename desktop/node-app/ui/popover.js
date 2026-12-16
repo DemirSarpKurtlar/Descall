@@ -90,7 +90,10 @@
     text("pillText", v.pill.label);
     var err = $("error");
     err.hidden = !v.error;
-    text("error", v.error || "");
+    text("errorText", v.error || "");
+    // Why the server stopped (exit code and its own last line), one small line.
+    $("errorDetail").hidden = !v.errorDetail;
+    text("errorDetail", v.errorDetail || "");
 
     var g = v.gauges;
     text("gRamLabel", g.ram.label); text("gRam", g.ram.value); $("gRamBar").style.width = g.ram.pct + "%";

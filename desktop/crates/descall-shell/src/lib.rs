@@ -37,9 +37,11 @@
 //! | `smoke`             | bootSmoke.cjs (packaged boot smoke)     | bootSmoke.selftest.mjs + macOS CI run |
 //! | `macos`             | (new) macOS shell constants             | platform name, traffic lights, menu ids |
 //! | `window_fit`        | main.cjs containRestoredWindow (content bounds) | no drift: inner rect, physical px, settle, give back |
+//! | `channel`           | (new) Descall / Descall Dev identities  | production pinned, nothing shared, configs |
 
 pub mod app_lock;
 pub mod bridge;
+pub mod channel;
 pub mod clipboard;
 pub mod crash;
 pub mod csp;

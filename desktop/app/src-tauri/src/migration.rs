@@ -72,6 +72,10 @@ static PROGRESS: Mutex<Progress> = Mutex::new(Progress { import: None, checking:
 
 /// Call first in main(): on a migrated start, remember the run and write `started`.
 pub fn begin<S: AsRef<str>>(argv: &[S]) {
+    // Descall Dev is never the target of an Electron migration (descall_shell::channel).
+    if !descall_shell::channel::CURRENT.electron_migration {
+        return;
+    }
     let Some(id) = descall_migrate::app::migration_id_from_args(argv) else { return };
     let Some(appdata) = std::env::var_os("APPDATA").map(PathBuf::from) else { return };
     let health = std::fs::read(descall_migrate::health::health_path(&appdata)).ok();
@@ -289,8 +293,10 @@ fn work_dir() -> Option<PathBuf> {
 /// elevated: the UAC prompt is shown only while the window is on screen, and at most
 /// `MAX_ELEVATION_ASKS` times a week apart (descall_migrate::app::ElevationAsks).
 pub fn cleanup_on_start<R: Runtime>(app: &AppHandle<R>) {
+    // The work folder and the `.legacy` copy belong to the production app: Descall Dev never
+    // reports on or removes them.
     #[cfg(windows)]
-    {
+    if descall_shell::channel::CURRENT.electron_migration {
         let app = app.clone();
         let _ = std::thread::Builder::new().name("descall-legacy-cleanup".into()).spawn(move || {
             use descall_migrate::runner::CleanupResult;

@@ -10,6 +10,7 @@ pub mod bootstrap;
 pub mod capacity;
 pub mod cfg;
 pub mod env;
+pub mod exit;
 pub mod game;
 pub mod heartbeat;
 pub mod i18n;

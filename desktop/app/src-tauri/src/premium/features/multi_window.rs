@@ -62,7 +62,7 @@ fn open(h: &Host, route: &Value, bounds: Option<Rect>) -> Value {
     let script = app_window_script(h, &label, &h.renderer_token());
     let built = WebviewWindowBuilder::new(&h.app, &label, WebviewUrl::External(url))
         .devtools(crate::webview::devtools_allowed(&h.app)) // support opt-in only (webview.rs)
-        .title("Descall")
+        .title(descall_shell::channel::CURRENT.product_name)
         .decorations(false)
         .mac_title_bar() // macOS: native traffic lights over the page bar (platform.rs)
         .min_inner_size(420.0, 360.0)

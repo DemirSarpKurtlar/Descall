@@ -428,12 +428,21 @@ const codeOnly = (src) => src.split("\n").filter((l) => !l.trim().startsWith("//
   // start got its own taskbar button next to the pinned one (badge and thumbnail buttons on it).
   const platform = codeOnly(read("desktop/app/src-tauri/src/platform.rs"));
   const fn = platform.slice(platform.indexOf("pub fn set_app_user_model_id"), platform.indexOf("pub fn session_locked"));
-  const id = fn.match(/SetCurrentProcessExplicitAppUserModelID\(w!\("([^"]+)"\)\)/);
-  assert.ok(id, "SetCurrentProcessExplicitAppUserModelID with a literal id");
+  // The id of this build's channel (descall_shell::channel): com.descall.app, or
+  // com.descall.app.dev for Descall Dev (its own taskbar button, pins and toasts).
+  assert.match(fn, /SetCurrentProcessExplicitAppUserModelID\(&HSTRING::from\(descall_shell::channel::CURRENT\.identifier\)\)/, "SetCurrentProcessExplicitAppUserModelID with the channel id");
+  const channelRs = read("desktop/crates/descall-shell/src/channel.rs");
+  const prodId = channelRs.slice(channelRs.indexOf("pub const PRODUCTION: Identity")).match(/identifier: "([^"]+)"/);
+  const devId = channelRs.slice(channelRs.indexOf("pub const DEV: Identity")).match(/identifier: "([^"]+)"/);
+  const id = prodId;
   const conf = JSON.parse(read("desktop/app/src-tauri/tauri.conf.json"));
   assert.equal(id[1], conf.identifier, "same id as the Tauri identifier");
-  assert.match(read("desktop/app/src-tauri/nsis/hooks.nsh"), new RegExp(`!define DESCALL_AUMID "${id[1].replace(/\./g, "\\.")}"`), "and the installer's shortcut");
-  assert.match(codeOnly(read("desktop/app/src-tauri/src/premium/toast.rs")), new RegExp(`APP_USER_MODEL_ID: &str = "${id[1].replace(/\./g, "\\.")}"`), "and the toasts");
+  const devConf = JSON.parse(read("desktop/app/src-tauri/tauri.dev.conf.json"));
+  assert.equal(devId[1], devConf.identifier, "Descall Dev: same id as its Tauri identifier");
+  for (const v of [id[1], devId[1]]) {
+    assert.match(read("desktop/app/src-tauri/nsis/hooks.nsh"), new RegExp(`!define DESCALL_AUMID "${v.replace(/\./g, "\\.")}"`), "and the installer's shortcut");
+  }
+  assert.match(codeOnly(read("desktop/app/src-tauri/src/premium/toast.rs")), /APP_USER_MODEL_ID: &str = descall_shell::channel::CURRENT\.identifier;/, "and the toasts");
   assert.match(read("frontend/electron/premium/toastIdentity.cjs"), new RegExp(`'${id[1].replace(/\./g, "\\.")}'`), "and Electron");
   const main = codeOnly(read("desktop/app/src-tauri/src/main.rs"));
   const body = main.slice(main.indexOf("fn main()"));
@@ -483,6 +492,6 @@ assert.match(readFileSync(new URL("../src-tauri/src/commands/notify.rs", import.
   assert.match(notifyRs, /"notif:update", json!\(\{[^}]*"appIcon": app_icon/, "notif:update carries appIcon");
   assert.match(readFileSync(new URL("./shell-notif.js", import.meta.url), "utf8"), /notif:update[\s\S]{0,200}appIcon: p\.appIcon/, "and the capsule page reads it");
   const updatesRs = readFileSync(new URL("../src-tauri/src/commands/updates.rs", import.meta.url), "utf8");
-  assert.match(updatesRs, /show_capsule_timed\(app, "Descall", &options, descall_shell::notif::UPDATE_READY_DURATION_MS\)/, "update ready stays 8 s");
+  assert.match(updatesRs, /show_capsule_timed\(app, descall_shell::channel::CURRENT\.product_name, &options, descall_shell::notif::UPDATE_READY_DURATION_MS\)/, "update ready stays 8 s");
 }
 console.log("shell-notif.test: ok");

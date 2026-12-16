@@ -17,6 +17,7 @@ use std::time::Duration;
 
 use descall_node::cfg::{self, PcCfg};
 use descall_node::env::{backend_env, tunnel_args, tunnel_env, NodeIdentity};
+use descall_node::exit::{LastExit, Tail};
 use descall_node::game::{Detector, Reason};
 use descall_node::heartbeat::{self, Beat, Outcome};
 use descall_node::limits::{self, JobLimits, Machine};
@@ -98,6 +99,8 @@ pub struct BeatInfo {
     pub uptime_sec: u64,
     pub drops_today: u32,
     pub machine: Option<Machine>,
+    /// The last backend crash and its serial: the heartbeat reports a serial once.
+    pub last_exit: Option<(u64, LastExit)>,
 }
 
 pub struct Shared {
@@ -119,6 +122,19 @@ struct Running {
     child: Child,
     job: Option<Job>,
 }
+
+/// A crash the supervisor just counted; finished a moment later, once the pipe threads have
+/// written the process's last lines into its tail.
+struct PendingExit {
+    at: u64,
+    code: Option<i32>,
+    timeout: bool,
+    tail: Arc<Mutex<Tail>>,
+    due: u64,
+}
+
+/// How long the pipe threads get to hand over the last lines of a stopped backend.
+const EXIT_SETTLE_MS: u64 = 400;
 
 struct Runtime {
     root: PathBuf,
@@ -219,6 +235,13 @@ pub struct Core {
     backend: Option<Running>,
     tunnel: Option<Running>,
     limits: Option<JobLimits>,
+    /// Last lines of the current (or last) backend process.
+    backend_tail: Arc<Mutex<Tail>>,
+    /// Last exit code the reaper saw for the backend.
+    last_backend_code: Option<i32>,
+    pending_exit: Option<PendingExit>,
+    last_exit: Option<LastExit>,
+    exit_serial: u64,
     port: u16,
     control_token: String,
     node_id: String,
@@ -265,6 +288,11 @@ impl Core {
             backend: None,
             tunnel: None,
             limits: None,
+            backend_tail: Arc::new(Mutex::new(Tail::default())),
+            last_backend_code: None,
+            pending_exit: None,
+            last_exit: None,
+            exit_serial: 0,
             port: std::env::var("DESCALL_NODE_PORT").ok().and_then(|p| p.parse().ok()).unwrap_or(descall_node::DEFAULT_PORT),
             control_token: settings::random_token(),
             node_id,
@@ -346,6 +374,10 @@ impl Core {
                     Ok(()) => {}
                     Err((e, fatal)) => {
                         log::error!("[backend] start failed: {e}");
+                        let mut tail = Tail::default();
+                        tail.push(&logger::redact(&format!("start failed: {e}")));
+                        self.backend_tail = Arc::new(Mutex::new(tail));
+                        self.last_backend_code = None;
                         self.feed(Event::SpawnFailed { what: Proc::Backend, fatal });
                     }
                 }
@@ -398,6 +430,12 @@ impl Core {
                     });
                 }
             }
+            Cmd::BackendCrashed { code, timeout } => {
+                // The exit code comes with the event; a start timeout has none (the app stopped it).
+                let code = if timeout { None } else { code.or(self.last_backend_code) };
+                let now = now_ms();
+                self.pending_exit = Some(PendingExit { at: now, code, timeout, tail: self.backend_tail.clone(), due: now + EXIT_SETTLE_MS });
+            }
             Cmd::CountDrop { what } => {
                 self.usage.add_drop(now_ms(), ISTANBUL_OFFSET);
                 log::warn!("[supervisor] unexpected stop of the {}", if what == Proc::Backend { "backend" } else { "tunnel" });
@@ -436,7 +474,10 @@ impl Core {
                 log::warn!("[job] could not assign the backend to its job object");
             }
         }
-        pipe(&mut child, Source::Backend);
+        let tail = Arc::new(Mutex::new(Tail::default()));
+        pipe(&mut child, Source::Backend, Some(tail.clone()));
+        self.backend_tail = tail;
+        self.last_backend_code = None;
         log::info!("[backend] started pid {}: share {} MB (heap {} MB, job limit {} MB), {} cores (cap {:?})", child.id(), l.share_mb, l.heap_mb, l.job_memory_bytes / 1048576, l.cores, l.cpu_rate);
         self.backend = Some(Running { child, job });
         self.limits = Some(l);
@@ -459,7 +500,7 @@ impl Core {
         if let Some(j) = &job {
             j.assign(&child);
         }
-        pipe(&mut child, Source::Tunnel);
+        pipe(&mut child, Source::Tunnel, None);
         log::info!("[tunnel] started pid {}", child.id());
         self.tunnel = Some(Running { child, job });
         self.timers.tunnel = 0;
@@ -611,6 +652,9 @@ impl Core {
 
     fn periodic(&mut self, now: u64) {
         self.reap(now);
+        if self.pending_exit.as_ref().is_some_and(|p| now >= p.due) {
+            self.finish_exit();
+        }
         let phase = self.sup.phase();
 
         if phase == Phase::Starting && self.backend.is_some() && now >= self.timers.health {
@@ -672,10 +716,22 @@ impl Core {
                 log::info!("[{}] exited ({st})", if what == Proc::Backend { "backend" } else { "tunnel" });
                 if what == Proc::Backend {
                     self.live = Live { kv_ok: self.live.kv_ok, ..Live::default() };
+                    self.last_backend_code = st.code();
                 }
                 self.feed(Event::Exited { what, code: st.code() });
             }
         }
+    }
+
+    /// Why the backend crashed: kind + one masked line, for the popover and the heartbeat.
+    fn finish_exit(&mut self) {
+        let Some(p) = self.pending_exit.take() else { return };
+        let lines = p.tail.lock().map(|t| t.lines()).unwrap_or_default();
+        let x = LastExit::new(p.at, p.code, p.timeout, &lines);
+        log::warn!("[backend] stop reason: {} (code {}){}", x.kind.key(), x.code.map(|c| c.to_string()).unwrap_or_else(|| "-".into()), if x.hint.is_empty() { String::new() } else { format!(": {}", x.hint) });
+        self.exit_serial += 1;
+        self.last_exit = Some(x);
+        self.update_beat(now_ms());
     }
 
     fn poll_status(&mut self) {
@@ -769,6 +825,7 @@ impl Core {
             uptime_sec: now.saturating_sub(self.started_ms) / 1000,
             drops_today: self.usage.drops_today,
             machine: Some(self.machine),
+            last_exit: self.last_exit.clone().map(|x| (self.exit_serial, x)),
         };
         if let Ok(mut g) = self.shared.beat.lock() {
             *g = b;
@@ -807,6 +864,8 @@ impl Core {
             saved_usd_server: self.saved_usd_server,
             per_user_mb: self.per_user_mb,
             tunnel_ready: self.sup.tunnel_ready(),
+            last_exit: self.last_exit.as_ref(),
+            auto_retry_in_ms: self.sup.auto_retry_at().map(|t| t.saturating_sub(now)),
         };
         let v = view::build(&snap);
         let tray = view::tray(&snap);
@@ -850,9 +909,10 @@ fn stop(slot: &mut Option<Running>, what: &str) {
     }
 }
 
-/// Child stdout / stderr into node.log, line by line, redacted.
-fn pipe(child: &mut Child, src: Source) {
-    fn spawn<R: std::io::Read + Send + 'static>(r: R, src: Source, stderr: bool) {
+/// Child stdout / stderr into node.log, line by line, redacted; the backend's lines also into
+/// its tail (the crash reason).
+fn pipe(child: &mut Child, src: Source, tail: Option<Arc<Mutex<Tail>>>) {
+    fn spawn<R: std::io::Read + Send + 'static>(r: R, src: Source, stderr: bool, tail: Option<Arc<Mutex<Tail>>>) {
         let _ = std::thread::Builder::new().name(format!("descall-node-{}", src.tag())).spawn(move || {
             let mut rd = BufReader::new(r);
             let mut buf = Vec::new();
@@ -865,6 +925,12 @@ fn pipe(child: &mut Child, src: Source) {
                         let line = line.trim_end();
                         if !line.is_empty() {
                             logger::write(child_level(line, stderr), src, line);
+                            if let Some(t) = &tail {
+                                let clean = logger::redact(line);
+                                if let Ok(mut t) = t.lock() {
+                                    t.push(&clean);
+                                }
+                            }
                         }
                     }
                 }
@@ -872,10 +938,10 @@ fn pipe(child: &mut Child, src: Source) {
         });
     }
     if let Some(o) = child.stdout.take() {
-        spawn(o, src, false);
+        spawn(o, src, false, tail.clone());
     }
     if let Some(e) = child.stderr.take() {
-        spawn(e, src, true);
+        spawn(e, src, true, tail);
     }
 }
 
@@ -891,6 +957,8 @@ fn net_local_json(method: &str, port: u16, path: &str, token: Option<&str>, body
 pub fn start_register_loop(shared: Arc<Shared>) {
     tauri::async_runtime::spawn(async move {
         let mut failures = 0u32;
+        // Serial of the last crash the primary has accepted (each crash is sent once).
+        let mut exit_sent = 0u64;
         tokio::time::sleep(Duration::from_secs(3)).await;
         loop {
             let info = shared.beat.lock().map(|g| g.clone()).unwrap_or_default();
@@ -911,9 +979,15 @@ pub fn start_register_loop(shared: Arc<Shared>) {
                     restarts_today: info.drops_today,
                     machine_mb: m.total_mb,
                     logical_cpus: m.logical_cpus,
+                    last_exit: info.last_exit.as_ref().filter(|(n, _)| *n > exit_sent).map(|(_, x)| x),
                 };
                 let (st, body) = crate::net::primary_post(&primary, heartbeat::REGISTER, &key, &heartbeat::register_body(&beat)).await;
                 let outcome = heartbeat::parse_reply(st, &body);
+                if matches!(outcome, Outcome::Ok(_)) {
+                    if let Some((n, _)) = &info.last_exit {
+                        exit_sent = exit_sent.max(*n);
+                    }
+                }
                 failures = if matches!(outcome, Outcome::Ok(_)) { 0 } else { failures + 1 };
                 if failures == 1 || failures.checked_rem(10) == Some(0) {
                     if st == 0 {

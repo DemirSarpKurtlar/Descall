@@ -7,7 +7,11 @@
  *   GET  /assign   -> { nodeId, url, socketUrl, ttlSec }   which node a new client uses
  *   GET  /health   -> { ok, nodeId, role, state }         tunnel / supervisor checks
  * Node to node (Authorization: Bearer dsk_node_..., secondary -> primary):
- *   POST /register   { id, url, version, memoryMb, cores } -> { ok, cfg }
+ *   POST /register   { id, url, version, memoryMb, cores, lastExit? } -> { ok, cfg }
+ *        lastExit { at, code, kind, hint }: the Descall Node app's backend crashed since its
+ *        last beat (sent once per crash). Validated (code integer, kind from EXIT_KINDS, hint
+ *        <= 200 characters without control characters) and kept as a `pc_exit` node event,
+ *        at most one per node per minute.
  *   POST /drain-done { id, moved?, dropped?, ms? }        -> { ok }
  *   POST /bootstrap  { id?, version? } -> { ok, env: { NAME: value }, count, windowUntil }
  *        The environment a secondary needs, from the primary's own process env filtered by
@@ -52,6 +56,12 @@ const CONTROL_TOKEN_MIN = 16;
 const PROXY_HEADERS = ["cf-connecting-ip", "cf-ray", "cf-ipcountry", "cf-visitor", "cf-warp-tag-id", "cdn-loop", "x-forwarded-for", "x-forwarded-host", "x-forwarded-proto", "x-real-ip", "forwarded", "true-client-ip"];
 const LOCAL_HOST_RE = /^(?:127\.0\.0\.1|localhost|\[::1\])(?::\d{1,5})?$/i;
 const LOCAL_STATES = new Set(["active", "paused", "draining"]);
+/** desktop/crates/descall-node/src/exit.rs `KINDS`. */
+const EXIT_KINDS = new Set(["oom", "port", "module", "timeout", "crash"]);
+const EXIT_HINT_MAX = 200;
+const EXIT_EVENT_GAP_MS = 60 * 1000;
+// eslint-disable-next-line no-control-regex
+const CONTROL_CHARS_RE = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g;
 
 function bearerOf(req) {
   const m = BEARER_RE.exec(String(req.get("authorization") || ""));
@@ -89,6 +99,37 @@ function keyResult(r) {
   if (r.ok === true) return { ok: true, keyId: r.keyId || r.id || null };
   if (r.ok === undefined && r.id) return { ok: true, keyId: r.id };
   return { ok: false, keyId: null };
+}
+
+/**
+ * The register body's optional `lastExit`, cleaned: { at (ISO), code (integer | null), kind,
+ * hint } or null when it is missing or not the app's shape. The hint is the app's already
+ * masked line; control characters become spaces, at most EXIT_HINT_MAX characters.
+ */
+function cleanLastExit(v, now = Date.now()) {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+  const kind = typeof v.kind === "string" ? v.kind : "";
+  if (!EXIT_KINDS.has(kind)) return null;
+  let code = null;
+  if (v.code !== undefined && v.code !== null) {
+    if (!Number.isInteger(v.code) || v.code < -2147483648 || v.code > 4294967295) return null;
+    code = v.code;
+  }
+  if (v.hint !== undefined && v.hint !== null && typeof v.hint !== "string") return null;
+  const hint = String(v.hint || "")
+    .replace(CONTROL_CHARS_RE, " ")
+    .replace(/\s+/g, " ")
+    // The app masked it already; the shapes that are secret whatever their value, once more.
+    .replace(/dsk_node_[A-Za-z0-9_-]{8,}/g, "dsk_node_[gizli]")
+    .replace(/sb_secret_[A-Za-z0-9_-]{8,}/g, "sb_secret_[gizli]")
+    .replace(/eyJ[A-Za-z0-9_-]{8,}(?:\.[A-Za-z0-9_-]{4,}){0,2}/g, "[gizli]")
+    .replace(/([a-z][a-z0-9+.-]*:\/\/[^\s:/@]*:)[^\s@/]+@/gi, "$1[gizli]@")
+    .trim()
+    .slice(0, EXIT_HINT_MAX);
+  const at = Number(v.at);
+  // The PC clock: kept when it is a sane time (not in the future, not older than a day).
+  const atMs = Number.isFinite(at) && at > now - 24 * 3600 * 1000 && at <= now + 5 * 60 * 1000 ? at : now;
+  return { at: new Date(atMs).toISOString(), code, kind, hint };
 }
 
 /** Capacity + saved cost for the register answer (lib/nodeKeys/model.js formula). */
@@ -211,9 +252,32 @@ function validNodeUrl(u, env) {
  * @param {object} deps.runtime   lib/cluster/routing createNodeRuntime()
  * @param {object} [deps.nodeKeys] { verify(secret) -> {ok, keyId} | Promise }
  */
-function createNodeRoutes({ cluster, router, runtime, nodeKeys, env = process.env, bootstrapAlert = defaultBootstrapAlert } = {}) {
+async function defaultLogEvent(kind, detail) {
+  await require("../lib/nodeKeys/service").logEvent(kind, detail, null);
+}
+
+function createNodeRoutes({ cluster, router, runtime, nodeKeys, env = process.env, bootstrapAlert = defaultBootstrapAlert, logEvent = defaultLogEvent, now = () => Date.now() } = {}) {
   const keys = nodeKeys || require("../lib/nodeKeys");
   const r = express.Router();
+  /** node id -> last pc_exit event (ms): one a minute per node at most. */
+  const lastExitEvent = new Map();
+
+  /** A crash the PC app reported: one `pc_exit` node event (cluster ring + node_events). */
+  async function recordExit(id, raw) {
+    if (raw === undefined || raw === null) return;
+    const x = cleanLastExit(raw, now());
+    if (!x) return;
+    const t = now();
+    const prev = lastExitEvent.get(id);
+    if (prev != null && t - prev < EXIT_EVENT_GAP_MS) return;
+    lastExitEvent.set(id, t);
+    if (lastExitEvent.size > 100) lastExitEvent.delete(lastExitEvent.keys().next().value);
+    try {
+      await logEvent("pc_exit", { nodeId: id, kind: x.kind, code: x.code, hint: x.hint, exitAt: x.at });
+    } catch {
+      /* events optional */
+    }
+  }
 
   r.get("/assign", async (req, res) => {
     res.set("Cache-Control", "no-store");
@@ -272,6 +336,7 @@ function createNodeRoutes({ cluster, router, runtime, nodeKeys, env = process.en
     };
     const fresh = router.recordRegistration(id, req.nodeKeyId, info);
     if (fresh) await cluster.pushEvent("node:register", { id, keyId: req.nodeKeyId, ...info }).catch(() => {});
+    await recordExit(id, b.lastExit);
     let cfg = null;
     try {
       cfg = await cluster.getCfg();
@@ -481,4 +546,4 @@ function getNodeRouting() {
   return singleton;
 }
 
-module.exports = { createNodeRoutes, attachNodeRouting, getNodeRouting, refuseWhileDraining, isLocalControlRequest, viaPcTunnel, keyResult, NODE_ID_RE, CONTROL_HEADER };
+module.exports = { createNodeRoutes, attachNodeRouting, getNodeRouting, refuseWhileDraining, isLocalControlRequest, viaPcTunnel, keyResult, cleanLastExit, EXIT_KINDS, NODE_ID_RE, CONTROL_HEADER };

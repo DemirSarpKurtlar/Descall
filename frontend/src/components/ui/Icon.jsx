@@ -189,6 +189,8 @@ import {
   PhoneX as PPhoneX,
   Planet as PPlanet,
   Play as PPlay,
+  HandsClapping as PHandsClapping,
+  SmileyWink as PSmileyWink,
   Plus as PPlus,
   PlusMinus as PPlusMinus,
   Printer as PPrinter,
@@ -469,6 +471,9 @@ export const Scale = make(PScales, "Scale");
 export const RectangleHorizontal = make(PRectangle, "RectangleHorizontal");
 export const Printer = make(PPrinter, "Printer");
 export const Play = make(PPlay, "Play");
+export const HandsClapping = make(PHandsClapping, "HandsClapping");
+export const SmileyWink = make(PSmileyWink, "SmileyWink");
+export const Sparkle = make(PSparkle, "Sparkle");
 export const PieChart = make(PChartPie, "PieChart");
 export const Network = make(PTreeStructure, "Network");
 export const MoreVertical = make(PDotsThreeVertical, "MoreVertical");
@@ -761,6 +766,9 @@ const BY_NAME = {
   RectangleHorizontal,
   Printer,
   Play,
+  HandsClapping,
+  SmileyWink,
+  Sparkle,
   PieChart,
   Network,
   MoreVertical,

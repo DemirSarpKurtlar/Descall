@@ -198,6 +198,13 @@ export const ANODES_FR = {
     "capacity": "part {prevGb} → {gb} Go",
     "toPc": "les nouvelles connexions vont sur le PC",
     "toRender": "les utilisateurs sont passés sur Render",
+    "exit": {
+      "oom": "la part de mémoire n'a pas suffi",
+      "port": "un autre programme occupe le port local",
+      "module": "un fichier du serveur manque",
+      "timeout": "n'a pas démarré à temps, l'app l'a arrêté",
+      "crash": "erreur inattendue, l'app le redémarre"
+    },
     "keyOff": "le PC ne peut plus se connecter avec cette clé",
     "ifNotYou": "si ce n'était pas toi, révoque la clé tout de suite",
     "single": "passage en mode serveur unique",
@@ -235,6 +242,8 @@ export const ANODES_FR = {
       "schedule_pause": "Hors planning : PC en veille",
       "schedule_resume": "Début du planning : PC en service",
       "drain_done": "Vidage du PC terminé",
+      "pc_exit": "Le serveur du PC s'est arrêté (code {code})",
+      "pc_exitHint": "Le serveur du PC s'est arrêté (code {code}) : {hint}",
       "other": "Événement : {kind}"
     }
   },

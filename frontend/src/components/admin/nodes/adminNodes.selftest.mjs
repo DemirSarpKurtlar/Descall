@@ -246,6 +246,23 @@ for (const k of ["evenings", "nightly", "always", "clear"]) assert.ok(`plan.pres
 for (const k of ["kv", "key", "app", "drill"]) assert.ok(`setup.${k}` in base && `setup.${k}Sub` in base);
 for (const k of M.EVENT_KINDS) assert.ok(`ev.k.${k}` in base, `event ${k}`);
 assert.ok("ev.k.alert_kvDown" in base && "ev.k.other" in base);
+assert.ok("ev.k.pc_exitHint" in base, "pc_exit with the backend's last line");
+for (const k of M.EXIT_KINDS) assert.ok(`ev.exit.${k}` in base, `exit kind ${k}`);
+{
+  const oom = M.eventLine({ kind: "pc_exit", detail: { nodeId: "pc-a1b2c3", kind: "oom", code: 134, hint: "FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory" } });
+  assert.equal(oom.what.key, "anodes.ev.k.pc_exitHint");
+  assert.equal(oom.what.vars.code, "134");
+  assert.match(oom.what.vars.hint, /heap out of memory/);
+  assert.equal(oom.effect.key, "anodes.ev.exit.oom");
+  assert.equal(oom.tone, "bad");
+  const bare = M.eventLine({ kind: "pc_exit", detail: { kind: "mystery", code: null } });
+  assert.equal(bare.what.key, "anodes.ev.k.pc_exit");
+  assert.equal(bare.what.vars.code, "-");
+  assert.equal(bare.effect.key, "anodes.ev.exit.crash", "an unknown kind reads as a crash");
+  const route = read("../../../../backend/routes/node.js");
+  const listed = JSON.parse(/const EXIT_KINDS = new Set\((\[[^\]]*\])\)/.exec(route)[1]);
+  assert.deepEqual([...listed].sort(), [...M.EXIT_KINDS].sort(), "the panel knows every kind the primary accepts");
+}
 for (const code of M.ERROR_CODES) assert.ok(M.errorKey({ code }).slice(7) in base, `error ${code}`);
 for (const l of [M.agoLabel(new Date(NOW).toISOString(), NOW), M.agoLabel(new Date(NOW - 3e4).toISOString(), NOW), M.agoLabel(new Date(NOW - 3e5).toISOString(), NOW), M.agoLabel(new Date(NOW - 7.2e6).toISOString(), NOW), M.agoLabel(new Date(NOW - 9e8).toISOString(), NOW), M.agoLabel(null)]) assert.ok(l.key.slice(7) in base, l.key);
 for (const ev of M.EVENT_KINDS.map((kind) => M.eventLine({ kind, detail: { dropped: 1, ramMb: 1024, prevRamMb: 2048, reason: "down" } }))) {

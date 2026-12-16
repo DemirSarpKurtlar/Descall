@@ -316,6 +316,11 @@ const bucketKeys = (b) => [...(fake.storage._buckets[b]?.keys() || [])];
     const su = sp.slice(sp.indexOf('router.post("/upload"'), sp.indexOf("function adminPing"));
     assert.ok(su.includes("mediaSafety.screen(") && su.indexOf("mediaSafety.screen(") < su.indexOf(".upload(path"), "help center screenshots are checked before they are stored");
 
+    const st = src("routes/stories.js");
+    const sh = st.slice(st.indexOf('router.post("/",'), st.indexOf("router.", st.indexOf('router.post("/",') + 10));
+    assert.ok(sh.includes("mediaSafety.sendBlocked(") && sh.includes("mediaSafety.noteStored("), "stories: blocked + stored");
+    assert.ok(sh.indexOf("mediaSafety.screen(") > 0 && sh.indexOf("mediaSafety.screen(") < sh.indexOf("stories.commit("), "story photos / videos are checked before they are stored");
+
     console.log("mediaSafety.integration: all checks passed");
   } finally {
     server.close();

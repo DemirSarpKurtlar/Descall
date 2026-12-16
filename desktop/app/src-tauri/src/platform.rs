@@ -71,9 +71,10 @@ pub fn system_idle_ms() -> u64 {
 pub fn set_app_user_model_id() {
     #[cfg(windows)]
     unsafe {
-        use windows::core::w;
+        use windows::core::HSTRING;
         use windows::Win32::UI::Shell::SetCurrentProcessExplicitAppUserModelID;
-        if let Err(e) = SetCurrentProcessExplicitAppUserModelID(w!("com.descall.app")) {
+        // com.descall.app (Descall Dev: com.descall.app.dev, its own taskbar button and pins).
+        if let Err(e) = SetCurrentProcessExplicitAppUserModelID(&HSTRING::from(descall_shell::channel::CURRENT.identifier)) {
             log::warn!("[shell] AppUserModelID not set: {e}");
         }
     }

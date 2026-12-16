@@ -36,6 +36,22 @@ function convKey(a, b) {
 /** List preview tokens for a "Dürt" (DM serisi poke). Clients translate them (src/lib/listPreview.js
  *  dmsx.preview.*, watch lib/watchApi.js); direction needs the viewer, else the neutral token. */
 const POKE_PREVIEW = Object.freeze({ in: "Poked you", out: "You poked", any: "Poke" });
+// In-app stories: a reaction DM has no text (reply_to.story.reaction). Same tokens as the client
+// (src/lib/listPreview.js STORY_REACT_PREVIEW), which translates them.
+const STORY_REACT_PREVIEW = Object.freeze({ in: "Reacted to your story", out: "You reacted to a story" });
+
+function storyReactionOf(msg) {
+  let r = msg?.replyTo ?? msg?.reply_to ?? null;
+  if (typeof r === "string") {
+    try {
+      r = JSON.parse(r);
+    } catch {
+      return null;
+    }
+  }
+  const story = r && typeof r === "object" ? r.story : null;
+  return story && typeof story === "object" && story.reaction ? story : null;
+}
 
 function senderIdOf(msg) {
   const f = msg?.from;
@@ -52,6 +68,16 @@ function formatDmPreview(msg, viewerId = null) {
   const raw = String(msg.text || "").trim();
   if (msg.type === "call_summary" || callSummaryType(raw)) return "📞 Call";
   if (raw && !raw.startsWith("__voice__:")) return raw;
+  if (!raw) {
+    const story = storyReactionOf(msg);
+    if (story) {
+      if (viewerId != null && story.ownerId != null) {
+        return String(story.ownerId) === String(viewerId) ? STORY_REACT_PREVIEW.in : STORY_REACT_PREVIEW.out;
+      }
+      const from = senderIdOf(msg);
+      return viewerId != null && from === String(viewerId) ? STORY_REACT_PREVIEW.out : STORY_REACT_PREVIEW.in;
+    }
+  }
   if (msg.mediaType === "image") return "📷 Photo";
   if (msg.mediaType === "voice" || msg.mediaType === "audio" || raw.startsWith("__voice__:")) {
     return "🎤 Voice message";
@@ -301,7 +327,7 @@ async function isAcceptedFriend(userId, otherUserId) {
 async function lookupLastDmRow(userId, peerId) {
   const { data, error } = await supabase
     .from("dm_messages")
-    .select("from_user_id, content, media_url, media_type, created_at")
+    .select("from_user_id, content, media_url, media_type, reply_to, created_at")
     .or(
       `and(from_user_id.eq.${userId},to_user_id.eq.${peerId}),and(from_user_id.eq.${peerId},to_user_id.eq.${userId})`,
     )
@@ -319,6 +345,7 @@ function applyPreviewRow(dmPreviewsByPeer, dmLastActivityByPeer, peerId, row, vi
     mediaUrl: row.media_url || row.mediaUrl,
     mediaType: row.media_type || row.mediaType,
     from: row.from_user_id || null,
+    replyTo: row.reply_to || row.replyTo || null,
   }, viewerId);
   if (preview) dmPreviewsByPeer[peerId] = preview;
   const ts = row.created_at || row.timestamp || null;
@@ -371,7 +398,7 @@ async function buildDmPreviewMaps(userId) {
   try {
     const { data: rows, error } = await supabase
       .from("dm_messages")
-      .select("from_user_id, to_user_id, content, media_url, media_type, created_at")
+      .select("from_user_id, to_user_id, content, media_url, media_type, reply_to, created_at")
       .or(`from_user_id.eq.${userId},to_user_id.eq.${userId}`)
       .order("created_at", { ascending: false })
       .limit(previewLimit);

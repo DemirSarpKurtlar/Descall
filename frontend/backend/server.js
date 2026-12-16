@@ -591,6 +591,8 @@ app.use("/api/app", appReleaseRoutes);
 app.use("/api/desktop/migration", require("./routes/desktopMigration"));
 // Tauri updater feed: desktop-latest/latest.json with a cache; 204 = up to date, 503 = try GitHub.
 app.use("/api/desktop/tauri", require("./routes/desktopTauriUpdates"));
+// Descall Dev (the canary app, docs/desktop/dev-channel.md): same feed on desktop-dev-latest.
+app.use("/api/desktop/tauri-dev", require("./routes/desktopTauriUpdates").dev);
 // DescallSetup manifest + signature: desktop-latest bytes as one cached pair (was a 404).
 app.use("/api/desktop/setup", require("./routes/desktopSetupManifest"));
 app.use("/api/calls", callsRoutes);
@@ -656,6 +658,10 @@ app.use("/api/streaks", require("./routes/streaks"));
 // DM serisi + dürt (Dec 2026): automatic friend-DM streaks, milestones, restores.
 app.use("/api/dm-streaks", require("./routes/dmStreaks"));
 if (process.env.NODE_ENV !== "test") require("./lib/dmStreaks/notify").startSweeper();
+// In-app stories (draft B, Dec 2026): friends-only 24 hour stories, views, replies as DMs; the
+// sweeper (opsJobs storiesSweep, leader only) removes expired media + rows (lib/stories).
+app.use("/api/stories", require("./routes/stories"));
+require("./lib/stories/sweep").start();
 // Automatic special badges (lib/autoBadges): every rule is off until an admin turns it on;
 // the sweeper does nothing under NODE_ENV=test and skips while the DB breaker is open.
 require("./lib/autoBadges").start(io);
