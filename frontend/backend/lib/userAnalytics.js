@@ -39,6 +39,8 @@ const ALLOWED_EVENTS = new Set([
   "onboarding_call_pair",
   "onboarding_fof_added",
   "onboarding_download",
+  // Davet şeridi (InviteStrip.jsx): shown once per mount; shares reuse onboarding_invite_shared.
+  "onboarding_invite_strip_shown",
   // "Deneyimini kişiselleştir" (routes/interestServers.js): funnel only, never the answers.
   "personalize_answered",
   "personalize_skipped",
