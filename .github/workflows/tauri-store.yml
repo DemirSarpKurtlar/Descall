@@ -1,10 +1,14 @@
 # Microsoft Store package (MSIX) of the production Descall desktop app. docs/desktop/microsoft-store.md.
-# Manual: builds Descall.exe + its capture helper from the selected ref (usually the release tag /
-# main after a release), packs them with the identity Partner Center gave the reserved name, and
-# uploads the UNSIGNED .msix as an artifact. The Store signs it; the owner uploads it in Partner
-# Center (Apps and games > Descall > Packages). Nothing here publishes or submits anything.
+# Builds Descall.exe + its capture helper from the ref, packs them with the identity Partner Center
+# gave the reserved name, and keeps the UNSIGNED .msix as an artifact (the Store signs it).
 # Defaults = the reserved product (Store ID 9P0RB0CH834V, package family
 # Descall.Descall_9yhtf5gpbarhe); public identifiers, not secrets.
+# store_upload:
+#   none   - artifact only (the owner uploads it in Partner Center);
+#   draft  - also uploads it to a draft submission, which the owner submits in Partner Center;
+#   submit - uploads it and submits it for certification (owner rule, 16 Dec 2026: "tam otomatik").
+# tauri-release.yml calls this with submit after every PRODUCTION desktop release (production is
+# itself owner-gated). Without the MSSTORE_* secrets the upload is skipped with a notice.
 # The same package with a test identity is installed and boot-checked on every desktop PR
 # (tauri-build.yml, job "MSIX").
 name: Desktop (Tauri) Microsoft Store package
@@ -12,22 +16,21 @@ name: Desktop (Tauri) Microsoft Store package
 on:
   workflow_dispatch:
     inputs:
-      identity_name:
-        description: "Partner Center > Product identity > Package/Identity/Name"
-        required: true
-        default: Descall.Descall
-      publisher:
-        description: "Partner Center > Product identity > Package/Identity/Publisher (CN=...)"
-        required: true
-        default: CN=AA017AD6-74E2-4CAE-A41E-E0FBC81A58FF
-      publisher_display_name:
-        description: "Partner Center > Product identity > Package/Properties/PublisherDisplayName"
-        required: true
-        default: Descall
-      upload_draft:
-        description: "Also upload the package to a DRAFT submission in Partner Center (never submits; needs the MSSTORE_* secrets and an app that is already live)"
-        type: boolean
-        default: false
+      store_upload:
+        description: "none = artifact only; draft = upload to a draft submission; submit = upload and submit for certification"
+        type: choice
+        options: [none, draft, submit]
+        default: none
+  workflow_call:
+    inputs:
+      store_upload:
+        type: string
+        default: submit
+    secrets:
+      MSSTORE_TENANT_ID: { required: false }
+      MSSTORE_SELLER_ID: { required: false }
+      MSSTORE_CLIENT_ID: { required: false }
+      MSSTORE_CLIENT_SECRET: { required: false }
 
 permissions:
   contents: read
@@ -89,9 +92,10 @@ jobs:
       - name: Pack the Store MSIX
         shell: pwsh
         env:
-          IDENTITY_NAME: ${{ inputs.identity_name }}
-          PUBLISHER: ${{ inputs.publisher }}
-          PUBLISHER_DISPLAY_NAME: ${{ inputs.publisher_display_name }}
+          # Partner Center > Product identity (reserved name "Descall").
+          IDENTITY_NAME: Descall.Descall
+          PUBLISHER: CN=AA017AD6-74E2-4CAE-A41E-E0FBC81A58FF
+          PUBLISHER_DISPLAY_NAME: Descall
         run: |
           $out = "store/Descall-$env:VERSION-x64.msix"
           pwsh -NoProfile -File desktop/tools/msix/build-msix.ps1 -AppDir desktop/target/x86_64-pc-windows-msvc/release `
@@ -109,16 +113,30 @@ jobs:
           retention-days: 30
 
       # Updates after the first release (the first submission, with the age ratings
-      # questionnaire, can only be made in Partner Center). msstore --noCommit uploads the package
-      # and leaves the submission as a draft: the owner reviews it and presses Submit in Partner
-      # Center. Secrets: Partner Center > Account settings > User management > Microsoft Entra
-      # applications (role Manager) -> MSSTORE_TENANT_ID, MSSTORE_CLIENT_ID, MSSTORE_CLIENT_SECRET;
-      # Account settings > Legal info > Seller ID -> MSSTORE_SELLER_ID.
+      # questionnaire, can only be made in Partner Center). One-time setup and secrets:
+      # docs/desktop/microsoft-store.md "Automatic Store updates".
+      - name: Store upload possible?
+        id: can
+        if: inputs.store_upload == 'draft' || inputs.store_upload == 'submit'
+        shell: pwsh
+        env:
+          MSSTORE_TENANT_ID: ${{ secrets.MSSTORE_TENANT_ID }}
+          MSSTORE_SELLER_ID: ${{ secrets.MSSTORE_SELLER_ID }}
+          MSSTORE_CLIENT_ID: ${{ secrets.MSSTORE_CLIENT_ID }}
+          MSSTORE_CLIENT_SECRET: ${{ secrets.MSSTORE_CLIENT_SECRET }}
+        run: |
+          $missing = @('MSSTORE_TENANT_ID', 'MSSTORE_SELLER_ID', 'MSSTORE_CLIENT_ID', 'MSSTORE_CLIENT_SECRET') | Where-Object { -not [Environment]::GetEnvironmentVariable($_) }
+          if ($missing) {
+            Write-Host "::notice::Store upload skipped: secret(s) $($missing -join ', ') not set. The .msix is in the artifact; upload it in Partner Center."
+            "ok=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          } else {
+            "ok=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          }
       - name: Microsoft Store CLI
-        if: inputs.upload_draft
+        if: steps.can.outputs.ok == 'true'
         uses: microsoft/microsoft-store-apppublisher@15abd1c50fcc164b19cb240fb04ef3c49bf715a2 # v1.1
-      - name: Upload to a draft submission (no submit)
-        if: inputs.upload_draft
+      - name: Upload to the Store (${{ inputs.store_upload }})
+        if: steps.can.outputs.ok == 'true'
         shell: pwsh
         env:
           MSSTORE_TENANT_ID: ${{ secrets.MSSTORE_TENANT_ID }}
@@ -126,12 +144,18 @@ jobs:
           MSSTORE_CLIENT_ID: ${{ secrets.MSSTORE_CLIENT_ID }}
           MSSTORE_CLIENT_SECRET: ${{ secrets.MSSTORE_CLIENT_SECRET }}
           STORE_ID: 9P0RB0CH834V
+          MODE: ${{ inputs.store_upload }}
         run: |
-          foreach ($n in 'MSSTORE_TENANT_ID', 'MSSTORE_SELLER_ID', 'MSSTORE_CLIENT_ID', 'MSSTORE_CLIENT_SECRET') {
-            if (-not [Environment]::GetEnvironmentVariable($n)) { throw "secret $n is not set (docs/desktop/microsoft-store.md)" }
-          }
           msstore reconfigure --tenantId $env:MSSTORE_TENANT_ID --sellerId $env:MSSTORE_SELLER_ID --clientId $env:MSSTORE_CLIENT_ID --clientSecret $env:MSSTORE_CLIENT_SECRET
-          if ($LASTEXITCODE -ne 0) { throw "msstore reconfigure failed" }
-          msstore publish "store/Descall-$env:VERSION-x64.msix" -id $env:STORE_ID --noCommit
-          if ($LASTEXITCODE -ne 0) { throw "msstore publish --noCommit failed" }
-          Write-Host "Uploaded to a draft submission. Review and submit it in Partner Center."
+          if ($LASTEXITCODE -ne 0) { throw "msstore reconfigure failed (check the MSSTORE_* secrets)" }
+          $pkg = "store/Descall-$env:VERSION-x64.msix"
+          # --replacePackages: the new version replaces the previous package in the submission.
+          if ($env:MODE -eq 'submit') {
+            msstore publish $pkg -id $env:STORE_ID --replacePackages
+            if ($LASTEXITCODE -ne 0) { throw "msstore publish failed" }
+            Write-Host "::notice::Descall $env:VERSION was uploaded and submitted for Store certification (Partner Center shows its progress)."
+          } else {
+            msstore publish $pkg -id $env:STORE_ID --replacePackages --noCommit
+            if ($LASTEXITCODE -ne 0) { throw "msstore publish --noCommit failed" }
+            Write-Host "::notice::Descall $env:VERSION was uploaded to a draft submission. Submit it in Partner Center."
+          }

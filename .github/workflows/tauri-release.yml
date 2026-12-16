@@ -834,3 +834,15 @@ jobs:
             gh release upload "v$VERSION" "$RUNNER_TEMP/Descall-Setup.exe" --clobber
             echo "v$VERSION Descall-Setup.exe = the Tauri setup" | tee -a "$GITHUB_STEP_SUMMARY"
           fi
+
+  # Microsoft Store (docs/desktop/microsoft-store.md): every PRODUCTION desktop release also goes to
+  # the Store, uploaded and submitted for certification (owner, 16 Dec 2026: "tam otomatik").
+  # Skipped with a notice until the MSSTORE_* secrets exist; Descall Dev never goes to the Store.
+  store:
+    name: Microsoft Store ${{ needs.preflight.outputs.version }}
+    needs: [preflight, publish]
+    if: ${{ !cancelled() && needs.publish.result == 'success' && needs.preflight.outputs.channel == 'production' }}
+    uses: ./.github/workflows/tauri-store.yml
+    with:
+      store_upload: submit
+    secrets: inherit

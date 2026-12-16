@@ -55,12 +55,30 @@ The single-instance lock is shared: starting one while the other runs raises the
 3. Owner: Partner Center > Apps and games > Descall > new submission > Packages > upload the
    `.msix` > Submit. Every new package needs a higher version than the last one.
 
-Later updates can skip the manual upload: run the workflow with `upload_draft` once the app is
-live and the `MSSTORE_TENANT_ID`, `MSSTORE_SELLER_ID`, `MSSTORE_CLIENT_ID` and
-`MSSTORE_CLIENT_SECRET` repository secrets exist (a Microsoft Entra application with the Manager
-role, Partner Center > Account settings > User management). It runs `msstore publish --noCommit`:
-the package lands in a draft submission and the owner submits it. Never put these values in chat
-or in the repo.
+## Automatic Store updates (owner rule, 16 Dec 2026: "tam otomatik")
+
+Once the first submission has passed certification, every PRODUCTION desktop release
+(`tauri-release.yml channel=production`, itself owner-gated) runs `tauri-store.yml` with
+`store_upload: submit`: it builds the MSIX and `msstore publish --replacePackages` uploads it and
+submits it for certification. Descall Dev never goes to the Store. Until the four secrets below
+exist, that step is skipped with a notice and the `.msix` stays in the run's artifact for a
+manual upload. A manual run can pick `none`, `draft` (upload, owner submits in Partner Center)
+or `submit`.
+
+One-time setup, owner only (never paste these values into chat or the repo):
+1. Partner Center > Account settings > Tenants: associate a Microsoft Entra (Azure AD) tenant, or
+   create a new one there (free).
+2. Account settings > User management > Microsoft Entra applications > create an application
+   (e.g. "Descall GitHub") with the **Manager** role.
+3. Open it: copy Tenant ID and Client ID, then "Add new key" and copy the key (shown once).
+4. Account settings > Legal info: copy the Seller ID.
+5. GitHub > DemirSarpKurtlar/Descall > Settings > Secrets and variables > Actions: add
+   `MSSTORE_TENANT_ID`, `MSSTORE_CLIENT_ID`, `MSSTORE_CLIENT_SECRET`, `MSSTORE_SELLER_ID`.
+
+If an individual developer account shows no User management / Entra applications page, the
+automatic upload cannot be set up; releases then keep the `.msix` artifact for a manual upload.
+A submission still in certification blocks a new one: the release's Store job fails with the
+Store's message and the next release (or a manual run) tries again.
 
 The first submission also needs: pricing (free, all markets), properties (category Social,
 privacy policy https://descall.com/privacy), age ratings questionnaire (owner answers it), Store
