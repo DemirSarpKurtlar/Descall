@@ -144,6 +144,20 @@ const layers = [
   assert.match(voted, /67%/);
   const en = render.layers({ layers, interact }, "en");
   assert.match(en, /Join/, "English");
+  // Before the totals arrive (the viewer answers at once, it never waits for them).
+  const early = render.layers({ layers, interact: { ...interact, loaded: false } });
+  assert.match(early, /data-testid="ste-poll-0"/, "poll answerable before its totals load");
+  // Own story: every answerable sticker is one button that opens the results (Instagram); no
+  // controls to answer one's own sticker; a slider with no answers says so.
+  const own = render.layers({ layers, interact: { ...interact, own: true, loaded: true, onOpenResults() {}, results: { s1: { kind: "slider", total: 0, average: null } } } });
+  assert.match(own, /data-testid="ste-own-open"/, "own sticker opens the results");
+  assert.doesNotMatch(own, /data-testid="ste-poll-0"|data-testid="ste-slider"|data-testid="ste-voice-join"/, "no answering one's own story");
+  assert.match(own, /Henüz yanıt yok\./, "own slider without answers says so");
+  assert.match(own, /--v:50%/, "own slider knob in the middle before any answer");
+  const ownAvg = render.layers({ layers, interact: { ...interact, own: true, loaded: true, onOpenResults() {}, results: { s1: { kind: "slider", total: 2, average: 30 } } } });
+  assert.match(ownAvg, /--v:30%/, "own slider knob on the average");
+  const noOpen = render.layers({ layers });
+  assert.doesNotMatch(noOpen, /ste-own-open/, "editor / preview: no results button");
 }
 
 // ---- viewer: layers on a text story replace the centred text; old stories keep it --------------
@@ -152,9 +166,11 @@ const layers = [
   const withLayers = render.content({ ...base, kind: "text", body: { text: "Oyun gecesi", bg: "night", font: "bold", layers } });
   assert.match(withLayers, /data-layer="t1"/);
   assert.doesNotMatch(withLayers, /class="stv-tbox/, "no second copy of the text in the middle");
+  assert.doesNotMatch(withLayers, /stv-tsig/, "no \"Aa Yazı\" mark on an editor story");
   const old = render.content({ ...base, kind: "text", body: { text: "eski hikâye", bg: "aurora", font: "plain" } });
   assert.match(old, /eski hikâye/);
   assert.match(old, /stv-tbox/);
+  assert.match(old, /stv-tsig/, "old text stories keep their mark");
   assert.doesNotMatch(old, /data-layer=/);
   const oldPhoto = render.content({ ...base, kind: "photo", mediaUrl: "https://x/p.webp", body: { caption: { text: "Kadıköy", x: 0.4, y: 0.7, style: "accent", color: "pink" } } });
   assert.match(oldPhoto, /Kadıköy/, "old caption still drawn");

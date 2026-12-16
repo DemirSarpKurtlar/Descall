@@ -81,9 +81,9 @@ function StickerResults({ layers, results, ready, onMessage, t }) {
   );
 }
 
-export default function StoryViewersSheet({ data, error, onClose, onMessage, onRetry, phone = false, stickers = null }) {
+export default function StoryViewersSheet({ data, error, onClose, onMessage, onRetry, phone = false, stickers = null, initialTab = "all" }) {
   const { t } = useLocale();
-  const [tab, setTab] = useState("all");
+  const [tab, setTab] = useState(initialTab === "stickers" && stickers && answerable(stickers.layers).length ? "stickers" : "all");
   const ref = useRef(null);
   const list = data?.viewers || [];
   const rows = useMemo(() => viewerRows(list, tab), [list, tab]);

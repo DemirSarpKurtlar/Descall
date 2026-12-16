@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   REACTIONS, REACTION_KEYS, reactionOf, TEXT_BGS, textBg, textFont, CAPTION_COLORS, captionColor, inkOn, normalizeCaption,
   durationOf, fmtClock, ageOf, buildSequence, startIndex, step, jumpPerson, upcoming, tapZone, gestureOf,
-  viewerRows, faceRow, kindKey, normalizeTextPos, isDefaultTextPos,
+  viewerRows, faceRow, kindKey, normalizeTextPos, isDefaultTextPos, barFills, nearby,
 } from "./viewerModel.js";
 
 // reactions = draft K.REACTS + ThumbsUp, lower-case Phosphor names
@@ -135,5 +135,24 @@ assert.deepEqual(normalizeTextPos({ x: "abc", y: null }), { x: 0.5, y: 0.5, scal
 assert.equal(isDefaultTextPos(null), true);
 assert.equal(isDefaultTextPos({ x: 0.5, y: 0.5 }), true);
 assert.equal(isDefaultTextPos({ x: 0.51 }), false);
+
+// Progress bars: before = full, the one on screen and after = empty (a step back empties the
+// bar that was half full, a skip fills the one left behind).
+assert.deepEqual(barFills(3, 0), [0, 0, 0]);
+assert.deepEqual(barFills(3, 1), [1, 0, 0]);
+assert.deepEqual(barFills(3, 2), [1, 1, 0]);
+assert.deepEqual(barFills(0, 0), []);
+
+// Stories to load ahead: on screen, next, previous, next / previous person.
+{
+  const G = [
+    { stories: [{ id: "a1" }, { id: "a2" }] },
+    { stories: [{ id: "b1", seen: true }, { id: "b2" }] },
+    { stories: [{ id: "c1" }] },
+  ];
+  assert.deepEqual(nearby(G, { g: 1, s: 0 }).map((x) => x.id), ["b1", "b2", "a1", "c1"]);
+  assert.deepEqual(nearby(G, { g: 0, s: 0 }).map((x) => x.id), ["a1", "a2", "b2"]);
+  assert.deepEqual(nearby(G, { g: 2, s: 0 }).map((x) => x.id), ["c1", "b1", "b2"]);
+}
 
 console.log("viewerModel selftest ok");

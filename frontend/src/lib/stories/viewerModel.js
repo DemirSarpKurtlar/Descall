@@ -224,6 +224,40 @@ export function upcoming(groups, pos) {
   return n.end ? null : groups[n.g]?.stories?.[n.s] || null;
 }
 
+/**
+ * The progress bars of a person's stories while story s plays: the ones before are full, the
+ * ones after are empty, the one on screen starts empty (its clock fills it). Instagram. The
+ * viewer paints these on every move, so a bar left half full by a skip or a step back never
+ * stays that way (inline transforms beat the .done class).
+ */
+export function barFills(n, s) {
+  const out = [];
+  for (let i = 0; i < Math.max(0, Number(n) || 0); i += 1) out.push(i < s ? 1 : 0);
+  return out;
+}
+
+/**
+ * The stories worth loading ahead (sticker answers, pictures): the one on screen, the next and
+ * the previous in line, and where a swipe to the next / previous person lands. No duplicates.
+ */
+export function nearby(groups, pos) {
+  const out = [];
+  const seen = new Set();
+  const add = (p) => {
+    if (!p || p.end || p.restart) return;
+    const st = groups?.[p.g]?.stories?.[p.s];
+    if (!st || seen.has(String(st.id))) return;
+    seen.add(String(st.id));
+    out.push(st);
+  };
+  add(pos);
+  add(step(groups, pos, 1));
+  add(step(groups, pos, -1));
+  add(jumpPerson(groups, pos, 1));
+  add(jumpPerson(groups, pos, -1));
+  return out;
+}
+
 /** Tap zones: the left third goes back, the rest goes forward (Instagram). */
 export function tapZone(x, width) {
   const w = Number(width) || 0;

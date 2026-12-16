@@ -460,3 +460,9 @@ html:is(.a11y-solid, .gd-lite) :is(.ste-ovb, .ste-t .ste-rb, .ste-pill-d, .ste-p
 @media (prefers-reduced-transparency: reduce) {
   :is(.ste-ovb, .ste-t .ste-rb, .ste-pill-d, .ste-pbot.filter, .ste-pbot.crop) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background-color: rgba(10, 12, 20, 0.9); }
 }
+
+/* Own story: a poll / slider / question / voice invite is one button that opens who answered
+   what (the viewers sheet, Çıkartma tab), like Instagram. Looks exactly like the sticker. */
+.ste-own-open { display: block; padding: 0; margin: 0; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent; border-radius: 4cqw; transition: transform 120ms ease; }
+.ste-own-open:active { transform: scale(0.97); }
+.ste-own-open:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
