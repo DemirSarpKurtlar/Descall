@@ -17,6 +17,7 @@ mod errors;
 mod jump_list;
 mod logging;
 mod migration;
+mod package;
 mod platform;
 mod plugin_guard;
 mod power;
@@ -131,6 +132,12 @@ fn main() {
     tls::install_crypto_provider();
     logging::init();
     errors::init_early();
+    // Microsoft Store install started at sign-in by its StartupTask: same as the Run value's
+    // `--autostart --hidden` (package.rs).
+    let argv = package::effective_argv(argv);
+    if let Some(name) = package::package_full_name() {
+        log::info!("[store] package {name}, AUMID {}", package::app_user_model_id());
+    }
     // One taskbar button however Descall was started (before any window exists).
     platform::set_app_user_model_id();
     install_panic_hook();
@@ -342,7 +349,9 @@ fn main() {
             }
 
             // Windows only: macOS registers descall:// from the bundle's Info.plist.
-            if !state::is_dev() && cfg!(windows) {
+            if !state::is_dev() && cfg!(windows) && !package::packaged() {
+                // A Microsoft Store install declares descall:// and its StartupTask in the
+                // package manifest; HKCU writes would only land in the package's private hive.
                 // descall:// opens this exe (HKCU\Software\Classes\descall), also after a
                 // migration into another folder or a portable copy; the installer writes the same.
                 {
@@ -360,8 +369,11 @@ fn main() {
                     platform::ensure_autostart(&dir, electron.as_deref(), migration::migration_id().is_some());
                 }
             }
-            migration::cleanup_on_start(&handle);
-            update_watch::cleanup_on_start(&handle);
+            // A Microsoft Store install never came from Electron and never self-updates.
+            if !package::packaged() {
+                migration::cleanup_on_start(&handle);
+                update_watch::cleanup_on_start(&handle);
+            }
             boot::watch_reduced_transparency(&handle);
             commands::updates::schedule_background_checks(&handle, launch);
             // Wake / unlock update checks, lock = install moment, shutdown = page unload

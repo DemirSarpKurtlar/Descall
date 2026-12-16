@@ -6808,6 +6808,7 @@ export const nested = {
     "settings_checkFailed": "No se pudieron buscar actualizaciones. Inténtalo de nuevo en un momento.",
     "settings_downloading": "Descall {version} se está descargando en segundo plano",
     "settings_unavailable": "Las actualizaciones automáticas están desactivadas en esta compilación",
+    "settings_store": "Las actualizaciones llegan desde Microsoft Store",
     "settings_lastChecked": "Última comprobación {time}",
     "settings_badgeSection": "Icono de la app",
     "settings_badge": "Contador de no leídos en el icono",

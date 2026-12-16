@@ -6808,6 +6808,7 @@ export const nested = {
     "settings_checkFailed": "Не удалось проверить обновления. Попробуйте ещё раз чуть позже.",
     "settings_downloading": "Descall {version} загружается в фоне",
     "settings_unavailable": "Автообновление отключено в этой сборке",
+    "settings_store": "Обновления приходят из Microsoft Store",
     "settings_lastChecked": "Последняя проверка {time}",
     "settings_badgeSection": "Значок приложения",
     "settings_badge": "Счётчик непрочитанных на значке",

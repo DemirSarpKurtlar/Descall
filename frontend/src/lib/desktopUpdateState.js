@@ -4,7 +4,8 @@
  *
  * Status: "idle" (not checked yet), "checking", "upToDate", "downloading" (with percent),
  * "ready" (staged, restart installs), "error", "unavailable" (dev / unsigned build: the shell
- * answers { skipped: true }).
+ * answers { skipped: true }), "store" (Microsoft Store install: the Store updates it, the
+ * shell answers { skipped: true, store: true } and its status carries store: true).
  */
 
 export function hasDesktopUpdater(api) {
@@ -19,7 +20,7 @@ const cleanVersion = (v) => {
 /** check-for-updates answer -> { status, version }. */
 export function statusFromCheck(res) {
   if (!res || res.success === false) return { status: "error", version: null };
-  if (res.skipped) return { status: "unavailable", version: null };
+  if (res.skipped) return { status: res.store === true ? "store" : "unavailable", version: null };
   if (res.updateReady) return { status: "ready", version: cleanVersion(res.updateVersion) };
   const next = cleanVersion(res.updateInfo?.version);
   // Electron answers `available`; an older shell only updateInfo (null when up to date).
@@ -46,6 +47,7 @@ export function mergeCheck(prev, next) {
 /** get-update-status at mount: a staged update shows as ready, anything else stays idle. */
 export function statusFromStatus(res, prev = { status: "idle", version: null }) {
   if (res && res.updateReady) return { status: "ready", version: cleanVersion(res.updateVersion) };
+  if (res && res.store === true) return { status: "store", version: null };
   return prev;
 }
 

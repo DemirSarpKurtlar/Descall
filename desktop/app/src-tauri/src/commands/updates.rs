@@ -50,7 +50,8 @@ pub fn configured<R: Runtime>(app: &AppHandle<R>) -> bool {
 }
 
 fn enabled<R: Runtime>(app: &AppHandle<R>) -> bool {
-    !state::is_dev() && configured(app)
+    // A Microsoft Store install (MSIX) is updated by the Store; its folder is read only.
+    !state::is_dev() && !crate::package::packaged() && configured(app)
 }
 
 pub fn is_ready<R: Runtime>(app: &AppHandle<R>) -> bool {
@@ -268,7 +269,7 @@ fn start_poll<R: Runtime>(app: &AppHandle<R>) {
 /// checkForAppUpdates: check, download (with progress), stage, start the install poll.
 pub async fn check<R: Runtime>(app: AppHandle<R>, reason: &str) -> Result<Value, String> {
     if !enabled(&app) {
-        return Ok(json!({ "success": true, "skipped": true }));
+        return Ok(json!({ "success": true, "skipped": true, "store": crate::package::packaged() }));
     }
     {
         let u = app.state::<Updates>();
@@ -526,7 +527,7 @@ pub fn request_explicit_install<R: Runtime>(app: &AppHandle<R>, reason: &str) ->
 
 /// On quit with a staged update (autoInstallOnAppQuit).
 pub fn install_on_quit<R: Runtime>(app: &AppHandle<R>) {
-    if is_ready(app) {
+    if is_ready(app) && !crate::package::packaged() {
         let _ = install(app, "quit", true);
     }
 }
@@ -561,7 +562,7 @@ pub fn updates_restart<R: Runtime>(app: AppHandle<R>, confirmed: bool) -> Value 
 
 #[tauri::command]
 pub fn updates_status<R: Runtime>(app: AppHandle<R>) -> Value {
-    json!({ "updateReady": is_ready(&app), "updateVersion": ready_version(&app) })
+    json!({ "updateReady": is_ready(&app), "updateVersion": ready_version(&app), "store": crate::package::packaged() })
 }
 
 #[cfg(test)]

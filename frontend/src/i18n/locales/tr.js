@@ -376,6 +376,7 @@ export const nested = {
     "settings_checkFailed": "Güncellemeler denetlenemedi. Birazdan yeniden dene.",
     "settings_downloading": "Descall {version} arka planda indiriliyor",
     "settings_unavailable": "Bu yapıda otomatik güncelleme kapalı",
+    "settings_store": "Güncellemeler Microsoft Store üzerinden gelir",
     "settings_lastChecked": "Son denetim {time}",
     "settings_badgeSection": "Uygulama simgesi",
     "settings_badge": "Simgede okunmamış sayısı",
