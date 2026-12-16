@@ -2252,29 +2252,44 @@ button.s2-strip:hover {
   flex-direction: column;
   gap: 4px;
 }
-.s2-strip-text p {
+.s2-strip-text p,
+.s2-strip-p {
+  display: block;
   font-size: var(--fs-12);
+}
+/* The eyebrow is nowrap elsewhere; here it may wrap instead of running into the thumbs. */
+.s2-strip-text .s2-eyebrow {
+  flex-wrap: wrap;
+  white-space: normal;
 }
 .s2-strip-items {
   display: flex;
+  align-items: center;
+  align-self: center;
   gap: 8px;
   flex: none;
 }
+/* Yesterday's and wishlist thumbs: one 44 px rounded tile for every category. The art is drawn
+   "fit" (64 px stage scaled by --s2-k), so a frame or a name colour never pokes out of its box. */
 .s2-strip-item {
   position: relative;
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
+  display: block;
+  flex: none;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 0;
-  border-radius: 50%;
+  border-radius: 12px;
   background: transparent;
 }
-.s2-strip-item .s2-art {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
+.s2-strip-item > .s2-art {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  overflow: hidden;
+  border-radius: inherit;
+  clip-path: inset(0 round 12px);
 }
 .s2-strip-heart {
   position: absolute;
@@ -2296,11 +2311,17 @@ button.s2-strip:hover {
 .s2-strip-item.is-on .s2-strip-heart {
   color: #ff8fb4;
 }
-.s2-strip.is-wish .s2-strip-item .s2-art {
-  border-radius: 14px;
+.s2-strip-heart {
+  z-index: 3;
 }
-.s2-strip-item.is-match .s2-art {
-  box-shadow: 0 0 0 2px #ff8fb4, 0 0 18px rgba(255, 143, 180, 0.35);
+.s2-strip-item.is-match::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 2px #ff8fb4;
+  pointer-events: none;
 }
 .s2-week {
   padding: 12px 14px;
@@ -2331,18 +2352,54 @@ button.s2-strip:hover {
   color: #fff;
   font-weight: 650;
 }
+/* Last 7 days: every item is the same 30 px tile, drawn "fit" so a frame, a name colour and a
+   badge all keep one size (they used to render at their own scale: huge in one day, dots in the
+   next). The 2x2 grid is centred in its day. */
 .s2-week-dots {
+  --s2-dot: 30px;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
+  grid-template-columns: repeat(2, var(--s2-dot));
+  grid-auto-rows: var(--s2-dot);
+  gap: 5px;
+  justify-content: center;
+  align-content: center;
+  min-height: calc(var(--s2-dot) * 2 + 5px);
 }
-.s2-week-dot .s2-art.is-chip {
-  width: 18px;
-  height: 18px;
-  border-radius: 6px;
+.s2-week-dot {
+  position: relative;
+  width: var(--s2-dot);
+  height: var(--s2-dot);
+  border-radius: 8px;
 }
-.s2-week-dot.is-bought .s2-art {
-  box-shadow: 0 0 0 1.5px #34c77b;
+.s2-week-dot > .s2-art.is-tile.is-fit {
+  --s2-k: 0.46875;
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  overflow: hidden;
+  border-radius: inherit;
+  clip-path: inset(0 round 8px);
+}
+.s2-week-dot .s2-art-miss-name {
+  display: none;
+}
+.s2-week-dot.is-bought::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1.5px #34c77b;
+  pointer-events: none;
+}
+.s2-root.is-phone .s2-week-dots {
+  --s2-dot: 18px;
+  gap: 3px;
+}
+.s2-root.is-phone .s2-week-dot > .s2-art.is-tile.is-fit {
+  --s2-k: 0.28125;
+  clip-path: inset(0 round 5px);
 }
 .s2-log {
   padding: 12px 14px;
@@ -2369,7 +2426,9 @@ button.s2-strip:hover {
   border-top: 0;
 }
 .s2-log time {
-  width: 44px;
+  width: auto;
+  min-width: 44px;
+  white-space: nowrap;
   flex: none;
   color: var(--s2-faint);
   font-variant-numeric: tabular-nums;
@@ -3959,7 +4018,7 @@ html.reduce-motion .s2-rot-card:active {
   background: rgba(255, 255, 255, 0.04);
   text-align: left;
 }
-.s2-stage-cardrow > span {
+.s2-stage-cardrow > span:not(.s2-av) {
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -4875,7 +4934,9 @@ html.reduce-motion .s2-rot-card:active {
   background: rgba(88, 122, 245, 0.08);
   box-shadow: inset 0 0 0 1.5px rgba(120, 148, 255, 0.5);
 }
-.s2-gitem > span {
+/* :not(.s2-art): the item art is a span too; this text-column rule stretched it into a wide
+   empty box with a tiny icon. */
+.s2-gitem > span:not(.s2-art) {
   flex: 1;
   min-width: 0;
   display: flex;
@@ -4989,7 +5050,7 @@ html.reduce-motion .s2-rot-card:active {
   background: rgba(88, 122, 245, 0.12);
   box-shadow: inset 0 0 0 1.5px rgba(120, 148, 255, 0.55);
 }
-.s2-gwish-item span {
+.s2-gwish-item > span:not(.s2-art) {
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -5592,7 +5653,8 @@ html.reduce-motion .s2-rot-card:active {
 }
 .s2-track {
   border-radius: 18px;
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
   background: var(--s2-tile);
   box-shadow: inset 0 0 0 1px var(--s2-line);
 }
@@ -5646,7 +5708,6 @@ html.reduce-motion .s2-rot-card:active {
   overscroll-behavior-x: contain;
   scroll-snap-type: x proximity;
   padding: 8px 0 2px;
-  scrollbar-width: thin;
 }
 .s2-received-row > .s2-rgift {
   scroll-snap-align: start;
@@ -6173,6 +6234,7 @@ html.reduce-motion .s2-rot-card:active {
   box-shadow: inset 0 0 0 1.5px rgba(52, 199, 123, 0.5), 0 10px 28px rgba(52, 199, 123, 0.12);
 }
 .s2-wish-body {
+  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -6180,6 +6242,11 @@ html.reduce-motion .s2-rot-card:active {
   padding: 10px 6px 4px;
 }
 .s2-wish-body b {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
   font-size: var(--fs-15);
 }
 .s2-wish-body small {
@@ -6188,7 +6255,8 @@ html.reduce-motion .s2-rot-card:active {
 }
 .s2-wish-body .s2-row {
   width: 100%;
-  margin-top: 4px;
+  margin-top: auto;
+  padding-top: 4px;
 }
 
 /* ---------- overlays ---------- */
@@ -6870,7 +6938,12 @@ html:is(.app-idle, .app-backgrounded) .s2-clock-d {
   order: 3;
 }
 .s2-root.is-tablet .s2-gtab-compose {
-  grid-template-columns: 260px minmax(0, 1fr);
+  grid-template-columns: minmax(260px, 0.85fr) minmax(0, 1fr);
+}
+/* Gift friend filters fill each row instead of a ragged 2/1/1 wrap in a narrow column. */
+.s2-gto-filters > .s2-chip {
+  flex: 1 1 auto;
+  justify-content: center;
 }
 .s2-root.is-tablet .s2-gprev {
   grid-column: 1 / -1;
@@ -7524,6 +7597,13 @@ html:is(.app-idle, .app-backgrounded) .s2-clock-d {
     gap: 10px 14px;
   }
 }
+/* The two strips need ~420px each; below that their text wraps to 3-4 lines next to the
+   thumbs, so stack them a bit earlier than the other two-column blocks. */
+@container s2 (max-width: 900px) {
+  .s2-strips {
+    grid-template-columns: 1fr;
+  }
+}
 @container s2 (max-width: 760px) {
   .s2-strips {
     grid-template-columns: 1fr;
@@ -7870,9 +7950,6 @@ html[data-theme="light"] :is(.s2-root, .s2-layer) :is(h1, h2, h3, h4) {
   background: transparent;
   box-shadow: none;
 }
-.s2-iv-grp:not(.is-plain) .s2-btn:first-child {
-  background: rgba(255, 255, 255, 0.07);
-}
 .s2-iv-grp:not(.is-plain) .s2-btn:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.1);
 }
@@ -7945,8 +8022,21 @@ html[data-theme="light"] :is(.s2-root, .s2-layer) :is(h1, h2, h3, h4) {
   left: -8px;
 }
 .s2-iv.is-split .s2-iv-slot > .s2-art {
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
+}
+/* Split rail is 170px: slot names like "Katılma sesi" / "Durum ışığı" were cut to "Katılma …".
+   Tighter art + gap, and the name may take a second line (title= still has the full name). */
+.s2-iv.is-split .s2-iv-slot {
+  gap: 8px;
+}
+.s2-iv.is-split .s2-iv-slot-t b {
+  white-space: normal;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 .s2-iv.is-split .s2-iv-gridw {
   padding: 14px 12px;
@@ -9006,6 +9096,12 @@ html[data-theme="light"] :is(.s2-root, .s2-layer) :is(h1, h2, h3, h4) {
   margin: 0 3px;
   background: var(--s2-line2);
 }
+/* When the chips wrap (split layout) the separator becomes a line break, not a stray bar. */
+.s2-iv.is-split .s2-iv-vsep {
+  flex-basis: 100%;
+  height: 0;
+  margin: 0;
+}
 
 /* cards */
 .s2-iv-grid {
@@ -9249,6 +9345,9 @@ html[data-theme="light"] :is(.s2-root, .s2-layer) :is(h1, h2, h3, h4) {
   text-overflow: ellipsis;
 }
 .s2-iv-row-t small {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
   display: flex;
   align-items: center;
   gap: 5px;
@@ -9256,12 +9355,24 @@ html[data-theme="light"] :is(.s2-root, .s2-layer) :is(h1, h2, h3, h4) {
   color: var(--s2-mute);
 }
 .s2-iv-row .s2-iv-setchip {
+  flex: 0 1 auto;
+  min-width: 0;
   margin: 0;
   max-width: 170px;
 }
 .s2-iv-row-tags {
   display: flex;
+  flex: none;
   gap: 4px;
+}
+/* List view in the split layout (~290px column): the set chip and empty tag box made rows wider
+   than the column, so the Tak / Dene button was clipped. */
+.s2-iv.is-split .s2-iv-row .s2-iv-setchip,
+.s2-iv.is-split .s2-iv-row-tags:empty {
+  display: none;
+}
+.s2-iv.is-split .s2-iv-row-act {
+  width: auto;
 }
 .s2-iv-row-act {
   width: 104px;
@@ -9853,4 +9964,21 @@ html[data-theme="light"] :is(.s2-root, .s2-layer) :is(h1, h2, h3, h4) {
     animation: none;
     transition: none;
   }
+}
+
+/* Settings' scroll pane sets scrollbar-color, which is inherited. In Chromium / WebView2 any
+   non-auto value turns off base.css's slim ::-webkit-scrollbar, so the market's inner lists
+   (gift friend list, received gifts) drew the full Windows bar with arrow buttons. */
+@supports selector(::-webkit-scrollbar) {
+  .s2-root {
+    scrollbar-color: auto;
+  }
+}
+.s2-gto-list {
+  padding-right: 2px;
+}
+/* Desktop shell: the layer starts under the title bar, so the panel's height has to leave it
+   out too (dialogs were clipped top and bottom on short windows, with no scroll). */
+body.electron-app .s2-layer-panel {
+  max-height: calc(100dvh - var(--electron-titlebar-h, 40px) - 48px);
 }

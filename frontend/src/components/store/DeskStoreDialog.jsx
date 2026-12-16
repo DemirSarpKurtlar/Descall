@@ -12,7 +12,7 @@ import { ArrowRight, Check, Gift, Info, Tag, Undo2, Wallet, X } from "../ui/Icon
 import OverlayPortal from "../ui/OverlayPortal.jsx";
 import useModalFocus from "../../hooks/useModalFocus.js";
 import Shop2Art, { useItemLabels, useItemName } from "../shop2/Shop2Art.jsx";
-import { S2ChatMessage, S2ProfileCard, S2VoiceTile } from "../shop2/Shop2Preview.jsx";
+import { S2ChatMessage, S2JoinSound, S2ProfileCard, S2VoiceTile } from "../shop2/Shop2Preview.jsx";
 import { useLocale } from "../../context/LocaleContext";
 import { formatNumber } from "../../i18n/format.js";
 import { composeTryOnUser, localText } from "../../lib/shop2Logic.js";
@@ -30,7 +30,7 @@ function previewKind(category) {
 function Preview({ kind, user, item, me }) {
   const { t } = useLocale();
   if (kind === "chat") return <S2ChatMessage user={user} text={t("dstore.hero.chat")} />;
-  if (kind === "voice") return <S2VoiceTile user={user} size="md" />;
+  if (kind === "voice") return <S2VoiceTile user={user} size="md" joined={item?.category === "join_sound" ? { who: t("shop2.sample.joined", { name: user?.displayName || user?.username || "" }), sound: "" } : null} />;
   if (kind === "art") return <Shop2Art item={item} size="card" me={me} fit />;
   return <S2ProfileCard user={user} compact={false} about={false} />;
 }
@@ -54,6 +54,12 @@ export default function DeskStoreDialog({ target, me, balance, busy, refundMinut
 
   const item = isSet ? target.slide.cover : entry?.item;
   const category = item?.category;
+  // The sound being sold (a join sound, or the join sound piece of a set) gets the Ayarlar >
+  // Mağaza player (JoinSoundPreview -> previewJoinSound). The store had no player at all, so
+  // sound items could not be heard before buying (owner report, 16 Dec 2026).
+  const joinItem = isSet
+    ? (target?.detail?.pieces || []).find((p) => p?.item?.category === "join_sound")?.item || null
+    : category === "join_sound" ? item : null;
   const canEquip = isSet || Boolean(STORE_EQUIP_FIELD[category]);
   const worn = !isSet && canEquip ? wornIn(me, category) : null;
 
@@ -117,6 +123,11 @@ export default function DeskStoreDialog({ target, me, balance, busy, refundMinut
             <div data-store-preview={side} className={kind === "chat" || kind === "voice" ? "dst-pv-stage" : undefined}>
               <Preview kind={kind} user={shown} item={item} me={me} />
             </div>
+            {joinItem ? (
+              <div className="dst-pv-sound" data-store-sound={joinItem.id}>
+                <S2JoinSound key={joinItem.id} item={joinItem} />
+              </div>
+            ) : null}
             <div className="dst-note"><Info size={14} className="dst-ic" />{t("dstore.dlg.note")}</div>
           </div>
           <div className="dst-dlg-r">

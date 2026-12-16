@@ -587,6 +587,17 @@ async function main() {
       await sleep(700);
       const inv = await evalIn(page, () => ({ url: location.pathname, settings: Boolean(document.querySelector('.s3-row[data-nav]')), tabs: document.querySelectorAll('[data-store-view="inventory"] .s2-tabs').length, root: Boolean(document.querySelector('[data-store-view="inventory"] .s2-root.is-only')) }));
       record('inventory:opens-in-store', invClicked && invOpen && inv.url === '/store' && !inv.settings && inv.tabs === 0 && inv.root, JSON.stringify(inv));
+      // Owner report 16 Dec: Envanter in the store could not be scrolled. The market panel was a
+      // scroll box that never scrolled (no height bound) with overscroll-behavior: contain, so it
+      // swallowed the wheel. In the store the page (.dst-scroll) scrolls; the panel only grows.
+      const invScroll = await evalIn(page, () => {
+        const p = document.querySelector('[data-store-view="inventory"] .shop-panel.is-shop2');
+        const sc = document.querySelector('.dst-scroll');
+        if (!p || !sc) return { ok: false, why: 'missing' };
+        const cs = getComputedStyle(p);
+        return { ok: cs.overflowY === 'visible' && cs.overscrollBehaviorY === 'auto' && getComputedStyle(sc).overflowY === 'auto', oy: cs.overflowY, ob: cs.overscrollBehaviorY };
+      });
+      record('inventory:page-scrolls-not-panel', invScroll.ok === true, JSON.stringify(invScroll));
       // Owner report 14 Dec: the store's button reset took the padding off "Vitrine göz at".
       const invBtn = await evalIn(page, () => {
         const b = document.querySelector('[data-store-view="inventory"] .s2-empty .s2-btn');
@@ -715,7 +726,25 @@ async function main() {
         await clickEl(page, () => document.querySelector('[data-store-board="derin-isilti"] [data-store-board-try]'));
         const tDlg = await waitFor(page, () => document.querySelector('[data-store-dialog]')?.getAttribute('data-store-dialog') === 'set', null, 4000);
         record('fill:try-opens-set-dialog', tDlg);
-        await sleep(500);
+        // Owner report 16 Dec: sounds could not be heard in the store. The set dialog carries the
+        // set's join sound player, a join sound piece's dialog too, and pressing it really plays.
+        record('fill:set-dialog-sound-player', await waitFor(page, () => Boolean(document.querySelector('[data-store-dialog="set"] [data-store-sound] .js2-play')), null, 3000));
+        await sleep(300);
+        await page.keyboard.press('Escape');
+        await sleep(400);
+        await page.evaluate(() => {
+          window.__plays = [];
+          if (!HTMLMediaElement.prototype.__dstOrigPlay) {
+            HTMLMediaElement.prototype.__dstOrigPlay = HTMLMediaElement.prototype.play;
+            HTMLMediaElement.prototype.play = function play() { window.__plays.push(this.currentSrc || this.src || ''); return Promise.resolve(); };
+          }
+        });
+        const soundPiece = await clickEl(page, () => document.querySelector('[data-store-board] [data-store-piece^="s2-join_sound"]'));
+        const sDlg = await waitFor(page, () => Boolean(document.querySelector('[data-store-dialog] [data-store-sound] .js2-play')), null, 4000);
+        if (sDlg) await clickEl(page, () => document.querySelector('[data-store-dialog] [data-store-sound] .js2-play'));
+        const played = sDlg ? await waitFor(page, () => (window.__plays || []).length > 0, null, 6000) : false;
+        record('fill:join-sound-plays', soundPiece && sDlg && played, JSON.stringify(await evalIn(page, () => window.__plays)));
+        await page.evaluate(() => { const o = HTMLMediaElement.prototype.__dstOrigPlay; if (o) { HTMLMediaElement.prototype.play = o; delete HTMLMediaElement.prototype.__dstOrigPlay; } });
         await page.keyboard.press('Escape');
         await sleep(400);
         await clickEl(page, () => document.querySelector('[data-store-board="kar-feneri"] [data-store-board-inspect]'));
