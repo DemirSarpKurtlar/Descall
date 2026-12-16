@@ -14,6 +14,8 @@
  *   getStoryViewers(id)                    GET  /:id/viewers     -> { count, reactions, replies, viewers }
  *   getStoryThumb(id)                      GET  /:id/thumb       -> { url } (404 = the story is gone)
  *   getStorySettings() / saveStorySettings(patch)   GET | PUT /settings
+ *   getStickerResults(id)                  GET  /:id/stickers    -> { ready, owner, results } (story editor draft A)
+ *   answerSticker(id, stickerId, answer)   POST /:id/stickers/:stickerId { choice | value | text | join }
  *   muteStoryUser(userId) / unmuteStoryUser(userId) PUT | DELETE /mutes/:userId
  */
 import { authedRequest } from "./authedHttp";
@@ -31,6 +33,8 @@ export const reactStory = (id, reaction) => authedRequest(`${BASE}/${enc(id)}/re
 export const replyStory = (id, text) => authedRequest(`${BASE}/${enc(id)}/reply`, { method: "POST", body: { text } });
 export const getStoryViewers = (id) => authedRequest(`${BASE}/${enc(id)}/viewers`);
 export const getStoryThumb = (id) => authedRequest(`${BASE}/${enc(id)}/thumb`);
+export const getStickerResults = (id) => authedRequest(`${BASE}/${enc(id)}/stickers`);
+export const answerSticker = (id, stickerId, answer) => authedRequest(`${BASE}/${enc(id)}/stickers/${enc(stickerId)}`, { method: "POST", body: answer || {} });
 export const getStorySettings = () => authedRequest(`${BASE}/settings`);
 export const saveStorySettings = (patch) => authedRequest(`${BASE}/settings`, { method: "PUT", body: patch });
 export const muteStoryUser = (userId) => authedRequest(`${BASE}/mutes/${enc(userId)}`, { method: "PUT", body: {} });

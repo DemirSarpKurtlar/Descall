@@ -13,6 +13,7 @@ import { refreshStories, takePendingStoryOpen } from "../../lib/stories/store.js
 import { isPhoneLayout, storyIdFromSearch } from "../../lib/stories/layout.js";
 import { IcX, IcRetry, IcCheck, IcWarn } from "./storyIcons.jsx";
 import "../../styles/story-viewer.css";
+import "../../styles/story-editor.css";
 
 const StoryViewer = lazy(() => import("./StoryViewer.jsx"));
 const StoryComposer = lazy(() => import("./StoryComposer.jsx"));

@@ -11,6 +11,8 @@ assert.deepEqual(storyNotificationTarget({ type: "story-new", storyId: "s1", own
 assert.deepEqual(storyNotificationTarget({ type: "story_reaction", meta: { storyId: "s1", ownerId: "me", fromId: "u2", reaction: "fire" } }), { kind: "dm", peerId: "u2", storyId: "s1" });
 assert.deepEqual(storyNotificationTarget({ type: "story-reaction", storyId: "s1", fromId: "u2" }), { kind: "dm", peerId: "u2", storyId: "s1" });
 assert.deepEqual(storyNotificationTarget({ type: "story_reply", meta: { storyId: "s1", fromId: "u3" } }), { kind: "dm", peerId: "u3", storyId: "s1" });
+assert.deepEqual(storyNotificationTarget({ type: "story_mention", meta: { storyId: "s1", ownerId: "u1", fromId: "u1" } }), { kind: "viewer", userId: "u1", storyId: "s1" });
+assert.deepEqual(storyNotificationTarget({ type: "story-mention", storyId: "s1", ownerId: "u1" }), { kind: "viewer", userId: "u1", storyId: "s1" });
 assert.equal(storyNotificationTarget({ type: "dm", fromId: "u2" }), null);
 assert.equal(storyNotificationTarget({ type: "story_new", meta: {} }), null);
 assert.equal(storyNotificationTarget(null), null);

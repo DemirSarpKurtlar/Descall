@@ -14,7 +14,7 @@ import { ChevronUp, Gamepad2, Lock, Settings } from "../../ui/Icon.jsx";
 import { Avatar } from "../../ui/Avatar";
 import { useT } from "../../../context/LocaleContext";
 import { touchLongPressHandlers } from "../../../lib/touchLongPress.js";
-import StoryRing, { OwnStoryAddLine } from "../../stories/StoryRing.jsx";
+import StoryRing, { OwnStoryAddLine, OwnStoryPlusButton } from "../../stories/StoryRing.jsx";
 
 /** Same lock as UserVoicePanel's VoiceLockBadge (no import back into that file). */
 function LockBadge() {
@@ -158,6 +158,7 @@ export function DeskMeRow({ avatarRef, onOpenStatus, displayName, user, avatarUr
           </small>
         ) : null}
       </div>
+      <OwnStoryPlusButton meId={user?.id} />
       <DeviceButton {...mic} />
       <DeviceButton {...out} />
       <button type="button" className="uvp-ibtn" onClick={onOpenSettings} aria-label={t("settings.title")} title={t("settings.title")}>

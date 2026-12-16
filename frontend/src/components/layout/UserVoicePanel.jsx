@@ -26,7 +26,7 @@ import {
 import useDeskNavActive from "../../hooks/useDeskNavActive";
 import { DeskVoiceRow, DeskMeRow } from "./desknav/DeskUserPanelParts.jsx";
 import { callReturnSlotRef } from "../../lib/callReturnSlot";
-import StoryRing, { OwnStoryAddLine, useOwnStoryAdd } from "../stories/StoryRing.jsx";
+import StoryRing, { OwnStoryAddLine, OwnStoryPlusButton, useOwnStoryAdd } from "../stories/StoryRing.jsx";
 
 const NARROW_MAX = 1000;
 const COMPACT_PANEL_PX = 372;
@@ -558,6 +558,7 @@ export default function UserVoicePanel({
             </small>
           ) : null}
         </div>
+        <OwnStoryPlusButton meId={user?.id} />
         <SplitControl
           anchorRef={micRef}
           off={muted}

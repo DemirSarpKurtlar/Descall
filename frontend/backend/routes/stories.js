@@ -12,13 +12,16 @@
  *   POST   /:id/reply            { text } 1..1000 -> a DM to the owner (403 replies_off)
  *   GET    /:id/viewers          own only -> { count, reactions, replies, viewers }
  *   GET    /:id/thumb            -> { url, kind, expiresAt } owner or the viewer who replied / reacted
+ *   POST   /:id/stickers/:stickerId  { choice | value | text | join } answer a poll / slider / question /
+ *                                voice invite (story editor draft A; not the owner) -> { ok, result, results }
+ *   GET    /:id/stickers         -> { ready, owner, results } (viewer: totals + own answers; owner: people too)
  *   GET    /settings             -> { ready, hideFrom, replies, notifyReplies, notifyNew }
  *   PUT    /settings             same keys (any subset)
  *   PUT    /mutes/:userId, DELETE /mutes/:userId
  *
  * Errors: { ok: false, error: <code>, code: <code> } with codes not_ready (503), not_found (404),
  * bad_* (400), too_many (409), daily_limit (429), nothing_playing / streak_unavailable /
- * badge_unavailable (409), replies_off (403), too_large (413), unsupported_media (415),
+ * badge_unavailable (409), replies_off (403), too_large / too_complex (413), unsupported_media (415),
  * too_long (422), rate_limited (429), db_busy (503). Blocked media: 422 MEDIA_BLOCKED
  * (lib/mediaSafety sendBlocked).
  */
@@ -37,7 +40,9 @@ const uploadGate = uploadConcurrencyGate({ maxPerUser: 2 });
 
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: M.LIMITS.videoBytes, files: 1, fields: 4, fieldSize: 16 * 1024, parts: 6 },
+  // meta carries the editor layers (drawing included): the body is capped at 48 KB after
+  // normalising (lib/stories/layers.js), the raw field at 64 KB.
+  limits: { fileSize: M.LIMITS.videoBytes, files: 1, fields: 4, fieldSize: 64 * 1024, parts: 6 },
   fileFilter: (_req, file, cb) => {
     const mime = media.mimeOf(file.mimetype, file.originalname);
     if (media.kindOfMime(mime)) {
@@ -227,6 +232,22 @@ router.get("/:id/thumb", limited("read"), async (req, res) => {
     res.json(await stories.thumb(req.user.id, String(req.params.id)));
   } catch (e) {
     fail(res, e, "thumb");
+  }
+});
+
+router.get("/:id/stickers", limited("read"), async (req, res) => {
+  try {
+    res.json(await stories.stickerResults(req.user.id, String(req.params.id)));
+  } catch (e) {
+    fail(res, e, "sticker results");
+  }
+});
+
+router.post("/:id/stickers/:stickerId", express.json({ limit: "4kb" }), limited("react"), async (req, res) => {
+  try {
+    res.json(await stories.respond(req.user.id, String(req.params.id), String(req.params.stickerId), req.body || {}));
+  } catch (e) {
+    fail(res, e, "sticker answer");
   }
 });
 

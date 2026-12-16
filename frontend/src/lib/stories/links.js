@@ -8,10 +8,11 @@
  * Types: in-app `story_reply` | `story_reaction` | `story_new` (meta { storyId, ownerId, fromId,
  * reaction? }), push `story-reaction` | `story-new` (same fields on the payload). A new story
  * opens the viewer on it; a reply / reaction opens the DM with the person (the card is there).
+ * Story editor draft A: `story_mention` / `story-mention` (Bahset) opens the viewer like a new story.
  */
 const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 
-export const STORY_NOTIFICATION_TYPES = Object.freeze(["story_reply", "story_reaction", "story_new", "story-reaction", "story-new", "story-reply"]);
+export const STORY_NOTIFICATION_TYPES = Object.freeze(["story_reply", "story_reaction", "story_new", "story_mention", "story-reaction", "story-new", "story-reply", "story-mention"]);
 
 export function storyIdFromSearch(search) {
   let params;
@@ -37,7 +38,7 @@ export function storyNotificationTarget(data) {
   const storyId = clean(meta.storyId ?? data.storyId);
   const ownerId = clean(meta.ownerId ?? data.ownerId);
   const fromId = clean(meta.fromId ?? data.fromId);
-  if (type === "story_new" || type === "story-new") {
+  if (type === "story_new" || type === "story-new" || type === "story_mention" || type === "story-mention") {
     if (!storyId && !ownerId) return null;
     return { kind: "viewer", userId: ownerId, storyId };
   }

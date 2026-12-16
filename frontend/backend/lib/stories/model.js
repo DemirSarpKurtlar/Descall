@@ -13,6 +13,8 @@
  *  - settings normalisation
  */
 
+const L = require("./layers");
+
 const HOUR_MS = 3600000;
 const DAY_MS = 24 * HOUR_MS;
 const TTL_MS = DAY_MS;
@@ -162,8 +164,7 @@ function bad(code) {
  * streak / badge / now are only the request here: the service checks them against the database
  * and replaces the body with its own snapshot.
  */
-function normalizeBody(kind, raw) {
-  const b = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+function normalizeBase(kind, b) {
   switch (kind) {
     case "photo":
     case "video": {
@@ -172,7 +173,6 @@ function normalizeBody(kind, raw) {
     }
     case "text": {
       const text = cleanText(b.text, LIMITS.textMax, { multiline: true });
-      if (!text) return bad("bad_text");
       const pos = normalizeTextPos(b.pos);
       return {
         ok: true,
@@ -203,6 +203,43 @@ function normalizeBody(kind, raw) {
     default:
       return bad("bad_kind");
   }
+}
+
+/**
+ * What the client sent for one kind -> { ok, body } | { ok: false, code }.
+ * streak / badge / now are only the request here: the service checks them against the database
+ * and replaces the body with its own snapshot (the snapshot stickers inside `layers` too).
+ *
+ * Story editor (draft A): every kind may carry `layers` (text, stickers, one drawing; at most 20,
+ * lib/stories/layers.js); photo / video may carry `media` (filter, adjustments, crop). A text
+ * story made of layers keeps `text` = its first text (older apps show that), a photo / video with
+ * a text layer gets a `caption` from it for older apps. Over 48 KB = too_complex.
+ */
+function normalizeBody(kind, raw, { now = Date.now() } = {}) {
+  const b = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  const base = normalizeBase(kind, b);
+  if (!base.ok) return base;
+  const body = base.body;
+  const layers = L.normalizeLayers(b.layers, { now });
+  if (layers.length) body.layers = layers;
+  if (kind === "photo" || kind === "video") {
+    const media = L.normalizeMedia(b.media);
+    if (media) body.media = media;
+    if (layers.length && !body.caption) {
+      const cap = L.legacyCaption(layers);
+      if (cap) body.caption = cap;
+    }
+  }
+  if (kind === "text") {
+    if (!body.text && layers.length) body.text = cleanText(L.legacyText(layers), LIMITS.textMax, { multiline: true });
+    if (!body.text) return bad("bad_text");
+    if (layers.length && !b.font) {
+      const tx = layers.find((l) => l.type === "text");
+      if (tx) body.font = L.legacyFont(tx.font);
+    }
+  }
+  if (L.bytesOf(body) > L.BODY_MAX_BYTES) return bad("too_complex");
+  return { ok: true, body };
 }
 
 /** user_presence.app_type -> the "now" card type, or null (only music and games are shared). */

@@ -217,6 +217,7 @@ export const STOV_PT_BR = {
     "blocked": "Este arquivo não passou na verificação automática de segurança.",
     "notReady": "Os stories ainda não estão prontos. Tente daqui a pouco.",
     "tooLarge": "O arquivo é grande demais.",
+    "tooComplex": "Este story está detalhado demais. Simplifique o desenho ou remova algumas camadas.",
     "network": "A conexão caiu.",
     "failed": "Não foi possível compartilhar o story.",
     "record": "Não foi possível começar a gravar.",

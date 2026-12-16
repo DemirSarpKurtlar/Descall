@@ -62,6 +62,7 @@ const BLOCKING_OK = new Set([
   "components/shop2/Shop2Bits.jsx", // horizontal wheel on a strip (desktop)
   "components/servers/DirectoryDiscoverModal.jsx", // horizontal wheel on a strip (desktop)
   "hooks/useShopChipScroll.js", // horizontal wheel on the chip row (desktop)
+  "components/stories/editor/EditorCanvas.jsx", // wheel zoom on the story while Kırp is open (desktop)
 ]);
 
 /** The options argument of each addEventListener("touchstart|touchmove|wheel", fn, opts) call. */

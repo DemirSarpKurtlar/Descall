@@ -4,6 +4,7 @@
  * Every check answers a stov.err.* key so the window can explain what to do.
  */
 import { CAPTION_COLORS, CAPTION_STYLES, TEXT_BGS, TEXT_FONTS, normalizeCaption, normalizeTextPos, isDefaultTextPos, clamp } from "./viewerModel.js";
+import { BODY_MAX_BYTES, legacyFont, legacyText, normalizeLayers, normalizeMedia, payloadBytes } from "./layers.js";
 
 export const MODES = Object.freeze(["media", "text", "streak", "badge", "now"]);
 export const PHOTO_MAX_BYTES = 15 * 1024 * 1024;
@@ -61,22 +62,40 @@ export const defaultCaption = () => ({
 });
 
 /**
- * The meta JSON for the upload. draft = { mode, media, caption, text, bg, font, textPos, streakPeer, badgeId, now }.
+ * The meta JSON for the upload. draft = { mode, media, layers, mediaEdit, caption, text, bg, font,
+ * textPos, streakPeer, badgeId, now }.
+ *
+ * Story editor (draft A): `layers` (text, stickers, one drawing; lib/stories/layers.js) go on
+ * every kind, `mediaEdit` (filter, adjustments, crop) on a photo / video. A text story is its
+ * background + layers; `text` / `font` still carry its first text for older apps. Without layers
+ * the body is exactly what it was before the editor (caption, text + pos).
  * -> { ok: true, meta: { kind, body } } | { ok: false, error }
  */
 export function buildMeta(draft) {
   const d = draft || {};
+  const layers = normalizeLayers(d.layers);
+  const withLayers = (body) => (layers.length ? { ...body, layers } : body);
+  const sized = (meta) => (payloadBytes(meta.body) > BODY_MAX_BYTES ? { ok: false, error: "tooComplex" } : { ok: true, meta });
   switch (d.mode) {
     case "media": {
       if (!d.media || !d.media.kind) return { ok: false, error: "noMedia" };
-      const caption = normalizeCaption(d.caption);
-      return { ok: true, meta: { kind: d.media.kind, body: caption ? { caption } : {} } };
+      const caption = layers.length ? null : normalizeCaption(d.caption);
+      const edit = normalizeMedia(d.mediaEdit);
+      const body = withLayers(caption ? { caption } : {});
+      if (edit) body.media = edit;
+      return sized({ kind: d.media.kind, body });
     }
     case "text": {
+      const bg = TEXT_BGS.some((b) => b.key === d.bg) ? d.bg : TEXT_BGS[0].key;
+      if (layers.length) {
+        const text = legacyText(layers);
+        if (!text) return { ok: false, error: "noText" };
+        const tx = layers.find((l) => l.type === "text");
+        return sized({ kind: "text", body: { text, bg, font: legacyFont(tx?.font), align: "center", layers } });
+      }
       const text = String(d.text || "").replace(/\r\n?/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
       if (!text) return { ok: false, error: "noText" };
       if (text.length > TEXT_MAX) return { ok: false, error: "textLong" };
-      const bg = TEXT_BGS.some((b) => b.key === d.bg) ? d.bg : TEXT_BGS[0].key;
       const font = TEXT_FONTS.includes(d.font) ? d.font : "bold";
       // pos only when the text was moved, so an unmoved story sends what it always did.
       const body = { text, bg, font, align: "center" };
@@ -85,11 +104,11 @@ export function buildMeta(draft) {
     }
     case "streak": {
       if (!d.streakPeer) return { ok: false, error: "noStreak" };
-      return { ok: true, meta: { kind: "streak", body: { peerId: String(d.streakPeer) } } };
+      return sized({ kind: "streak", body: withLayers({ peerId: String(d.streakPeer) }) });
     }
     case "badge": {
       if (!d.badgeId) return { ok: false, error: "noBadge" };
-      return { ok: true, meta: { kind: "badge", body: { badgeId: String(d.badgeId) } } };
+      return sized({ kind: "badge", body: withLayers({ badgeId: String(d.badgeId) }) });
     }
     case "now": {
       const n = d.now;
@@ -100,7 +119,7 @@ export function buildMeta(draft) {
         subtitle: String(n.subtitle || "").slice(0, NOW_FIELD_MAX),
       };
       if (n.startedAt && Number.isFinite(Date.parse(n.startedAt))) body.startedAt = new Date(Date.parse(n.startedAt)).toISOString();
-      return { ok: true, meta: { kind: "now", body } };
+      return sized({ kind: "now", body: withLayers(body) });
     }
     default:
       return { ok: false, error: "noMedia" };
@@ -111,6 +130,7 @@ export function buildMeta(draft) {
 export function isDirty(draft) {
   const d = draft || {};
   if (d.media) return true;
+  if (Array.isArray(d.layers) && d.layers.some((l) => l && (l.type !== "text" || String(l.text || "").trim()))) return true;
   if (String(d.text || "").trim()) return true;
   if (String(d.caption?.text || "").trim()) return true;
   return false;

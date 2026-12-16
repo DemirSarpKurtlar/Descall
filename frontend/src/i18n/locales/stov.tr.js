@@ -217,6 +217,7 @@ export const STOV_TR = {
     "blocked": "Bu medya otomatik güvenlik kontrolünden geçmedi.",
     "notReady": "Hikâyeler henüz hazır değil. Biraz sonra tekrar dene.",
     "tooLarge": "Dosya çok büyük.",
+    "tooComplex": "Hikâye çok ayrıntılı oldu. Çizimi sadeleştir ya da birkaç katmanı sil.",
     "network": "Bağlantı koptu.",
     "failed": "Hikâye paylaşılamadı.",
     "record": "Kayıt başlatılamadı.",

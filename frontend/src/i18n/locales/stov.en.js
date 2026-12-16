@@ -217,6 +217,7 @@ export const STOV_EN = {
     "blocked": "This media did not pass the automatic safety check.",
     "notReady": "Stories are not ready yet. Try again a little later.",
     "tooLarge": "The file is too large.",
+    "tooComplex": "This story is too detailed. Simplify the drawing or remove a few layers.",
     "network": "The connection dropped.",
     "failed": "The story could not be shared.",
     "record": "Recording could not start.",
