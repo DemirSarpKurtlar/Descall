@@ -31,11 +31,16 @@
     <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
   </Dependencies>
 
-  <!-- Store listings are needed for each language here: Turkish and English. The app itself
-       still follows the Windows / account language (7 locales). -->
+  <!-- The app's live locales (frontend/src/i18n/locales.json). Partner Center asks for a Store
+       listing in each of these (docs/desktop/microsoft-store-listing.md has all seven). -->
   <Resources>
     <Resource Language="tr-TR" />
     <Resource Language="en-US" />
+    <Resource Language="de-DE" />
+    <Resource Language="es-ES" />
+    <Resource Language="fr-FR" />
+    <Resource Language="pt-BR" />
+    <Resource Language="ru-RU" />
   </Resources>
 
   <Applications>

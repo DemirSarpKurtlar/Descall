@@ -57,7 +57,7 @@ try {
 
   # resources.pri: lets Windows pick the scale / targetsize / unplated logo variants.
   $priConf = Join-Path ([IO.Path]::GetTempPath()) ("descall-priconfig-" + [guid]::NewGuid().ToString('N') + '.xml')
-  & $makepri createconfig /cf $priConf /dq 'tr-TR_en-US' /pv 10.0.0 /o | Out-Host
+  & $makepri createconfig /cf $priConf /dq 'tr-TR_en-US_de-DE_es-ES_fr-FR_pt-BR_ru-RU' /pv 10.0.0 /o | Out-Host
   if ($LASTEXITCODE -ne 0) { throw "makepri createconfig failed ($LASTEXITCODE)" }
   & $makepri new /pr $stage /cf $priConf /mn (Join-Path $stage 'AppxManifest.xml') /of (Join-Path $stage 'resources.pri') /o | Out-Host
   if ($LASTEXITCODE -ne 0) { throw "makepri new failed ($LASTEXITCODE)" }
