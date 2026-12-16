@@ -115,7 +115,7 @@ import { apiBase } from "./lib/nodeRouting";
 import { preloadIceServers, refreshIceServers } from "./lib/iceConfig";
 import { optimisticSessionReady } from "./lib/bootSession";
 import { mergeIncomingDmMessage, mergeIncomingChatMessage, shouldAcceptLiveMessage } from "./lib/liveMessageMerge";
-import { isPushToTalkRelease, matchPushToTalkEvent, readVoiceProfile } from "./lib/voiceProfile";
+import { isPushToTalkRelease, isTextEntryTarget, matchPushToTalkEvent, pttBindingTypesText, readVoiceProfile } from "./lib/voiceProfile";
 import { createPttFocusGuard } from "./lib/pttFocusGuard.js";
 import { useCall } from "./hooks/useCall";
 import { useStableHandler } from "./hooks/useStableHandler";
@@ -1053,8 +1053,28 @@ export default function App() {
         return;
       }
       if (!matchPushToTalkEvent(event, profile.pttAccelerator)) return;
+      // A plain typing key (a letter, Space ...) is left to the text field while you write.
+      if (!guard.held && isTextEntryTarget(event.target) && pttBindingTypesText(profile.pttAccelerator)) return;
       event.preventDefault();
       guard.key(event.type === "keydown");
+    };
+    // Middle / side mouse buttons as the push-to-talk key (Mouse3 / Mouse4 / Mouse5). The
+    // side buttons would also go back / forward in the page, so a bound one never does.
+    const onMouse = (event) => {
+      const profile = readVoiceProfile();
+      if (!profile.pushToTalk || !/^Mouse/.test(profile.pttAccelerator || "")) return;
+      if (event.type === "auxclick") {
+        if (matchPushToTalkEvent({ type: "mouseup", button: event.button }, profile.pttAccelerator)) event.preventDefault();
+        return;
+      }
+      if (guard.held && isPushToTalkRelease(event, profile.pttAccelerator)) {
+        event.preventDefault();
+        guard.key(false);
+        return;
+      }
+      if (event.type !== "mousedown" || !matchPushToTalkEvent(event, profile.pttAccelerator)) return;
+      event.preventDefault();
+      guard.key(true);
     };
     const onPtt = (event) => guard.observe(event.detail);
     const onBlur = () => guard.lostFocus();
@@ -1063,12 +1083,18 @@ export default function App() {
     };
     window.addEventListener("keydown", onKey);
     window.addEventListener("keyup", onKey);
+    window.addEventListener("mousedown", onMouse);
+    window.addEventListener("mouseup", onMouse);
+    window.addEventListener("auxclick", onMouse);
     window.addEventListener("descall:ptt", onPtt);
     window.addEventListener("blur", onBlur);
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("keyup", onKey);
+      window.removeEventListener("mousedown", onMouse);
+      window.removeEventListener("mouseup", onMouse);
+      window.removeEventListener("auxclick", onMouse);
       window.removeEventListener("descall:ptt", onPtt);
       window.removeEventListener("blur", onBlur);
       document.removeEventListener("visibilitychange", onVisibility);

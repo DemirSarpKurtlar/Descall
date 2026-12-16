@@ -45,7 +45,7 @@ import {
   micTestPlan,
   shouldProbeMicForLabels,
 } from "../../../lib/voiceCaptureRegistry";
-import { PTT_ACCELERATORS, PTT_RELEASE_DELAY_MAX_MS } from "../../../lib/voiceProfile";
+import { PTT_RELEASE_DELAY_MAX_MS } from "../../../lib/voiceProfile";
 import { getNoiseSuppressionDiagnostics, getNoiseSuppressionEngine } from "../../../lib/noiseSuppression";
 import { readOutputVolume, subscribeOutputVolume, writeOutputVolume } from "../../../lib/outputVolume";
 import {
@@ -86,7 +86,7 @@ import {
   thresholdFraction,
   voiceTabDefaults,
 } from "../../../lib/voiceTabModel";
-import { S4vCard, S4vChip, S4vKeyCaps, S4vMeter, S4vRange, S4vRow, S4vSelect, S4vSwitch, S4vTile } from "./VoiceTabParts.jsx";
+import { S4vCard, S4vChip, S4vKeyRecorder, S4vMeter, S4vRange, S4vRow, S4vSelect, S4vSwitch, S4vTile } from "./VoiceTabParts.jsx";
 
 const JOIN_SAMPLE = { effect_key: "js-cam-can", category: "join_sound", sku: "s2-join_sound-cam-can" };
 const NOISE_ICON = { off: MicOff, on: Waveform, strong: Sparkles };
@@ -583,10 +583,6 @@ export default function VoiceTab({
   const showSpeakerVolume = !iosDevice;
   const showPtt = Boolean(desktopApp);
   const caps = acceleratorCaps(voiceProfile.pttAccelerator, { mac, spaceLabel: t("s4v.keySpace") });
-  const accelOptions = PTT_ACCELERATORS.map((a) => ({
-    value: a.id,
-    label: acceleratorCaps(a.id, { mac, spaceLabel: t("s4v.keySpace") }).join(" + "),
-  }));
   const iosCurrent = IOS_NATIVE ? iosOptions.find((o) => o.id === (iosModel?.value ?? "")) : null;
   const releaseMs = Number(voiceProfile.pttReleaseDelayMs) || 0;
   const chipFor = (status, okKey = "s4v.chipReady") =>
@@ -891,17 +887,16 @@ export default function VoiceTab({
               </S4vRow>
               <div className={`s4v-fld${voiceProfile.pushToTalk ? "" : " is-dim"}`}>
                 <span className="s4v-fld-l">{t("s4v.pttKey")}</span>
-                <S4vSelect
-                  icon={null}
+                <S4vKeyRecorder
                   value={voiceProfile.pttAccelerator}
                   onChange={(v) => patchVoice({ pttAccelerator: v })}
-                  options={accelOptions}
-                  label={t("s4v.pttKey")}
+                  caps={caps}
+                  label={`${t("s4v.pttKey")}: ${caps.join(" + ")}. ${t("s4v.pttChange")}`}
+                  prompt={t("s4v.pttRecord")}
                   testId="s4v-ptt-key"
-                >
-                  <S4vKeyCaps caps={caps} />
-                </S4vSelect>
+                />
               </div>
+              <p className="s4v-hint s4v-hint-key">{t("s4v.pttKeyHint")}</p>
               <div className={`s4v-fld s4v-fld-last${voiceProfile.pushToTalk ? "" : " is-dim"}`}>
                 <span className="s4v-fld-l"><Timer size={14} aria-hidden="true" />{t("s4v.release")}</span>
                 <S4vRange

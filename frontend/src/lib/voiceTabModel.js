@@ -4,7 +4,7 @@
  * and what "Varsayılanlara dön" resets. No DOM, no storage: selftest in
  * voiceTabModel.selftest.mjs.
  */
-import { PTT_ACCELERATORS, defaultVoiceProfile, speakingThreshold } from "./voiceProfile.js";
+import { defaultVoiceProfile, parsePttBinding, speakingThreshold } from "./voiceProfile.js";
 import { DEFAULT_OUTPUT_VOLUME } from "./outputVolume.js";
 import { DEFAULT_JOIN_SOUND_PREFS } from "./joinSoundPrefs.js";
 
@@ -131,16 +131,41 @@ export function noiseStatus({ mode, fallback = null, sessionActive = false } = {
 
 export const NOISE_MODES = Object.freeze(["off", "on", "strong"]);
 
-/** Key caps of a push-to-talk accelerator, e.g. ["Ctrl", "Shift", "M"] (Cmd on a Mac). */
+const PTT_CODE_LABELS = Object.freeze({
+  Backquote: "`", Minus: "-", Equal: "=", BracketLeft: "[", BracketRight: "]", Backslash: "\\",
+  IntlBackslash: "<", Semicolon: ";", Quote: "'", Comma: ",", Period: ".", Slash: "/",
+  ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→",
+  CapsLock: "Caps Lock", ScrollLock: "Scroll Lock", NumLock: "Num Lock", PrintScreen: "Print Screen",
+  PageUp: "Page Up", PageDown: "Page Down", ContextMenu: "Menu", Backspace: "Backspace",
+  NumpadDecimal: "Num .", NumpadAdd: "Num +", NumpadSubtract: "Num -", NumpadMultiply: "Num *",
+  NumpadDivide: "Num /", NumpadEnter: "Num Enter",
+});
+
+/** One key cap for a KeyboardEvent.code ("KeyV" -> "V", "ShiftLeft" -> "L Shift", "Mouse4" -> "Mouse 4"). */
+export function pttCodeLabel(code, { mac = false, spaceLabel = "Space" } = {}) {
+  const c = String(code || "");
+  if (c === "Space") return spaceLabel;
+  if (/^Key[A-Z]$/.test(c)) return c.slice(3);
+  if (/^Digit[0-9]$/.test(c)) return c.slice(5);
+  if (/^Numpad[0-9]$/.test(c)) return `Num ${c.slice(6)}`;
+  if (/^Mouse[345]$/.test(c)) return `Mouse ${c.slice(5)}`;
+  const side = /(Left|Right)$/.exec(c);
+  if (side && /^(Shift|Control|Alt|Meta|OS)(Left|Right)$/.test(c)) {
+    const base = c.slice(0, -side[1].length);
+    const name = base === "Control" ? (mac ? "Control" : "Ctrl") : base === "Alt" ? (mac ? "Option" : "Alt") : base === "Shift" ? "Shift" : mac ? "Cmd" : "Win";
+    return `${side[1] === "Left" ? "L" : "R"} ${name}`;
+  }
+  return PTT_CODE_LABELS[c] || c;
+}
+
+/** Key caps of a push-to-talk binding, e.g. ["Ctrl", "Shift", "M"] (Cmd on a Mac). */
 export function acceleratorCaps(acceleratorId, { mac = false, spaceLabel = "Space" } = {}) {
-  const spec = PTT_ACCELERATORS.find((a) => a.id === acceleratorId) || PTT_ACCELERATORS[0];
+  const spec = parsePttBinding(acceleratorId) || parsePttBinding(defaultVoiceProfile().pttAccelerator);
   const caps = [];
   if (spec.mod) caps.push(mac ? "Cmd" : "Ctrl");
   if (spec.alt) caps.push(mac ? "Option" : "Alt");
   if (spec.shift) caps.push("Shift");
-  if (spec.code === "Space") caps.push(spaceLabel);
-  else if (/^Key[A-Z]$/.test(spec.code)) caps.push(spec.code.slice(3));
-  else caps.push(spec.code);
+  caps.push(pttCodeLabel(spec.code, { mac, spaceLabel }));
   return caps;
 }
 

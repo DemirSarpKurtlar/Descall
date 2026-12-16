@@ -114,6 +114,16 @@ assert.deepEqual(acceleratorCaps("mod+shift+m", { mac: true }), ["Cmd", "Shift",
 assert.deepEqual(acceleratorCaps("mod+shift+space", { spaceLabel: "Boşluk" }), ["Ctrl", "Shift", "Boşluk"]);
 assert.deepEqual(acceleratorCaps("alt+shift+m"), ["Alt", "Shift", "M"]);
 assert.deepEqual(acceleratorCaps("nope"), ["Ctrl", "Shift", "M"], "unknown falls back to the default");
+assert.deepEqual(acceleratorCaps("KeyV"), ["V"]);
+assert.deepEqual(acceleratorCaps("mod+alt+Digit4", { mac: true }), ["Cmd", "Option", "4"]);
+assert.deepEqual(acceleratorCaps("CapsLock"), ["Caps Lock"]);
+assert.deepEqual(acceleratorCaps("AltLeft"), ["L Alt"]);
+assert.deepEqual(acceleratorCaps("mod+ShiftRight"), ["Ctrl", "R Shift"]);
+assert.deepEqual(acceleratorCaps("Mouse4"), ["Mouse 4"]);
+assert.deepEqual(acceleratorCaps("Numpad0"), ["Num 0"]);
+assert.deepEqual(acceleratorCaps("Backquote"), ["`"]);
+assert.deepEqual(acceleratorCaps("F13"), ["F13"]);
+assert.deepEqual(acceleratorCaps("Space", { spaceLabel: "Boşluk" }), ["Boşluk"]);
 
 // Defaults ("Varsayılanlara dön").
 {
