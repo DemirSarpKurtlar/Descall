@@ -200,6 +200,22 @@ jobs:
             -IdentityName $env:TEST_NAME -Publisher $env:TEST_PUBLISHER -PublisherDisplayName 'Descall CI' `
             -Out msix/Descall-test-x64.msix
           if ($LASTEXITCODE -ne 0) { throw "build-msix failed" }
+      # Unsigned, with the reserved Store identity (docs/desktop/microsoft-store.md): the file
+      # the owner can upload in Partner Center for this commit (the Store signs it).
+      - name: Pack the Store MSIX (reserved identity, unsigned)
+        shell: pwsh
+        run: |
+          $version = (Get-Content -Raw desktop/app/src-tauri/tauri.conf.json | ConvertFrom-Json).version
+          pwsh -NoProfile -File desktop/tools/msix/build-msix.ps1 -AppDir built -Version $version `
+            -IdentityName 'Descall.Descall' -Publisher 'CN=AA017AD6-74E2-4CAE-A41E-E0FBC81A58FF' -PublisherDisplayName 'Descall' `
+            -Out "store/Descall-$version-x64.msix"
+          if ($LASTEXITCODE -ne 0) { throw "build-msix (store identity) failed" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: descall-store-msix-${{ github.sha }}
+          path: store/
+          if-no-files-found: error
+          retention-days: 14
       - name: Test-sign and install
         shell: pwsh
         run: |
