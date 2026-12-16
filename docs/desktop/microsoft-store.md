@@ -55,6 +55,13 @@ The single-instance lock is shared: starting one while the other runs raises the
 3. Owner: Partner Center > Apps and games > Descall > new submission > Packages > upload the
    `.msix` > Submit. Every new package needs a higher version than the last one.
 
+Later updates can skip the manual upload: run the workflow with `upload_draft` once the app is
+live and the `MSSTORE_TENANT_ID`, `MSSTORE_SELLER_ID`, `MSSTORE_CLIENT_ID` and
+`MSSTORE_CLIENT_SECRET` repository secrets exist (a Microsoft Entra application with the Manager
+role, Partner Center > Account settings > User management). It runs `msstore publish --noCommit`:
+the package lands in a draft submission and the owner submits it. Never put these values in chat
+or in the repo.
+
 The first submission also needs: pricing (free, all markets), properties (category Social,
 privacy policy https://descall.com/privacy), age ratings questionnaire (owner answers it), Store
 listing for the seven languages (text: `docs/desktop/microsoft-store-listing.md`, screenshots

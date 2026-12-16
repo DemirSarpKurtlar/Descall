@@ -24,6 +24,10 @@ on:
         description: "Partner Center > Product identity > Package/Properties/PublisherDisplayName"
         required: true
         default: Descall
+      upload_draft:
+        description: "Also upload the package to a DRAFT submission in Partner Center (never submits; needs the MSSTORE_* secrets and an app that is already live)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -102,3 +106,31 @@ jobs:
           path: store/
           if-no-files-found: error
           retention-days: 30
+
+      # Updates after the first release (the first submission, with the age ratings
+      # questionnaire, can only be made in Partner Center). msstore --noCommit uploads the package
+      # and leaves the submission as a draft: the owner reviews it and presses Submit in Partner
+      # Center. Secrets: Partner Center > Account settings > User management > Microsoft Entra
+      # applications (role Manager) -> MSSTORE_TENANT_ID, MSSTORE_CLIENT_ID, MSSTORE_CLIENT_SECRET;
+      # Account settings > Legal info > Seller ID -> MSSTORE_SELLER_ID.
+      - name: Microsoft Store CLI
+        if: inputs.upload_draft
+        uses: microsoft/microsoft-store-apppublisher@v1.1
+      - name: Upload to a draft submission (no submit)
+        if: inputs.upload_draft
+        shell: pwsh
+        env:
+          MSSTORE_TENANT_ID: ${{ secrets.MSSTORE_TENANT_ID }}
+          MSSTORE_SELLER_ID: ${{ secrets.MSSTORE_SELLER_ID }}
+          MSSTORE_CLIENT_ID: ${{ secrets.MSSTORE_CLIENT_ID }}
+          MSSTORE_CLIENT_SECRET: ${{ secrets.MSSTORE_CLIENT_SECRET }}
+          STORE_ID: 9P0RB0CH834V
+        run: |
+          foreach ($n in 'MSSTORE_TENANT_ID', 'MSSTORE_SELLER_ID', 'MSSTORE_CLIENT_ID', 'MSSTORE_CLIENT_SECRET') {
+            if (-not [Environment]::GetEnvironmentVariable($n)) { throw "secret $n is not set (docs/desktop/microsoft-store.md)" }
+          }
+          msstore reconfigure --tenantId $env:MSSTORE_TENANT_ID --sellerId $env:MSSTORE_SELLER_ID --clientId $env:MSSTORE_CLIENT_ID --clientSecret $env:MSSTORE_CLIENT_SECRET
+          if ($LASTEXITCODE -ne 0) { throw "msstore reconfigure failed" }
+          msstore publish "store/Descall-$env:VERSION-x64.msix" -id $env:STORE_ID --noCommit
+          if ($LASTEXITCODE -ne 0) { throw "msstore publish --noCommit failed" }
+          Write-Host "Uploaded to a draft submission. Review and submit it in Partner Center."
