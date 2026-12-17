@@ -1,0 +1,53 @@
+{
+  "version": "4.6.1",
+  "date": "2026-12-17",
+  "hero": "HandTap",
+  "tr": {
+    "title": "Bas-konuş tuşu artık senin seçimin",
+    "summary": "Bas-konuş için istediğin tuşu, kombinasyonu ya da farenin yan tuşunu atayabilirsin.",
+    "items": [
+      {
+        "kind": "new",
+        "icon": "HandTap",
+        "title": "İstediğin tuş, istediğin kombinasyon",
+        "text": "Ayarlar › Ses ve Görüntü › Bas-konuş tuşu'na tıkla, istediğin tuşa bas. Esc ile vazgeçersin."
+      },
+      {
+        "kind": "new",
+        "icon": "Plus",
+        "title": "Farenin yan tuşları",
+        "text": "Farenin orta, geri ya da ileri tuşu da bas-konuş olabilir. Basınca sayfa geri gitmez."
+      },
+      {
+        "kind": "better",
+        "icon": "TextAa",
+        "title": "Yazarken mikrofon açılmaz",
+        "text": "Tek bir harf seçtiysen, sohbete yazarken o harf yazılır ve mikrofon açılmaz."
+      }
+    ]
+  },
+  "en": {
+    "title": "Pick your own push-to-talk key",
+    "summary": "Bind push to talk to any key, combination or mouse side button.",
+    "items": [
+      {
+        "kind": "new",
+        "icon": "HandTap",
+        "title": "Any key, any combination",
+        "text": "Click Settings › Voice & Video › Push-to-talk key and press the key you want. Esc cancels."
+      },
+      {
+        "kind": "new",
+        "icon": "Plus",
+        "title": "Mouse side buttons",
+        "text": "The middle, back or forward mouse button can be push to talk too. It no longer goes back a page."
+      },
+      {
+        "kind": "better",
+        "icon": "TextAa",
+        "title": "No open mic while typing",
+        "text": "If you picked a single letter, it types normally in the chat and the mic stays off."
+      }
+    ]
+  }
+}

@@ -576,6 +576,19 @@ html[data-theme="light"] .s4v-rad { border-color: rgba(20, 30, 80, 0.3); }
   border-color: rgba(var(--s4v-brand-rgb), 0.6);
 }
 
+/* ── Push to talk key recorder (any key, combination or mouse side button) ── */
+.s4v-rec { cursor: pointer; font: inherit; text-align: left; }
+.s4v-rec:focus-visible { outline: 2px solid var(--s4v-brand-hi); outline-offset: 2px; }
+.s4v-rec.is-recording {
+  background: linear-gradient(160deg, rgba(var(--s4v-brand-rgb), 0.22), rgba(var(--s4v-brand-rgb), 0.08));
+  border-color: rgba(var(--s4v-brand-rgb), 0.7);
+}
+.s4v-rec-prompt { color: var(--s4v-t2); font-weight: 550; }
+.s4v-rec.is-recording .s4v-rec-prompt { animation: s4v-rec-pulse 1.2s ease-in-out infinite; }
+@keyframes s4v-rec-pulse { 50% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .s4v-rec.is-recording .s4v-rec-prompt { animation: none; } }
+.s4v-hint-key { margin: -5px 0 12px; }
+
 /* ── Push to talk key caps ── */
 .s4v-kc { display: inline-flex; align-items: center; gap: 4px; }
 .s4v-kc-i { display: inline-flex; align-items: center; gap: 4px; }

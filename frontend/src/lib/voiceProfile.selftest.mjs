@@ -4,7 +4,14 @@ import {
   clampGain,
   jitterBufferTargetSeconds,
   jitterBufferTargetMs,
+  isPushToTalkRelease,
+  isTextEntryTarget,
+  isValidPttBinding,
   matchPushToTalkEvent,
+  parsePttBinding,
+  pttBindingFromKeyEvent,
+  pttBindingFromMouseEvent,
+  pttBindingTypesText,
   opusFmtp,
   opusOptionsForSenders,
   micRecapturePlan,
@@ -94,6 +101,71 @@ assert.equal(networkQualityTooltipKey("lost"), "Connection is poor. Extra redund
 assert.equal(matchPushToTalkEvent({ code: "KeyM", shiftKey: true, ctrlKey: true }, "mod+shift+m"), true);
 assert.equal(matchPushToTalkEvent({ code: "KeyM", shiftKey: true, ctrlKey: true, repeat: true }, "mod+shift+m"), false);
 assert.equal(matchPushToTalkEvent({ code: "KeyM", shiftKey: false, ctrlKey: true }, "mod+shift+m"), false);
+
+// 4.6.x: any key, combination or mouse middle / side button (was three fixed combinations).
+for (const id of ["mod+shift+m", "mod+shift+space", "alt+shift+m", "KeyV", "CapsLock", "F13", "mod+KeyB", "alt+shift+Digit4", "AltLeft", "ControlRight", "mod+ShiftLeft", "Numpad0", "Backquote", "Mouse3", "Mouse4", "Mouse5"]) {
+  assert.ok(isValidPttBinding(id), `valid: ${id}`);
+}
+for (const id of ["", "Escape", "mod+Escape", "shift+mod+KeyV", "mod+mod+KeyV", "ctrl+KeyV", "shift+ShiftLeft", "Mouse1", "Mouse0", "mod+Mouse4", "keyv", "KeyV+mod", null, 42, "x".repeat(80)]) {
+  assert.equal(isValidPttBinding(id), false, `invalid: ${String(id).slice(0, 20)}`);
+}
+assert.deepEqual(parsePttBinding("mod+shift+m"), { code: "KeyM", mod: true, alt: false, shift: true, mouse: 0 });
+assert.deepEqual(parsePttBinding("Mouse4"), { code: "Mouse4", mod: false, alt: false, shift: false, mouse: 3 });
+
+// Recording.
+assert.equal(pttBindingFromKeyEvent({ code: "KeyV" }), "KeyV");
+assert.equal(pttBindingFromKeyEvent({ code: "KeyB", ctrlKey: true }), "mod+KeyB");
+assert.equal(pttBindingFromKeyEvent({ code: "KeyB", metaKey: true, shiftKey: true, altKey: true }), "mod+alt+shift+KeyB");
+assert.equal(pttBindingFromKeyEvent({ code: "AltLeft", altKey: false }), "AltLeft", "a modifier alone binds itself");
+assert.equal(pttBindingFromKeyEvent({ code: "ShiftLeft", ctrlKey: true, shiftKey: true }), "mod+ShiftLeft");
+assert.equal(pttBindingFromKeyEvent({ code: "Escape" }), null);
+assert.equal(pttBindingFromKeyEvent({ code: "" }), null);
+assert.equal(pttBindingFromMouseEvent({ button: 3 }), "Mouse4");
+assert.equal(pttBindingFromMouseEvent({ button: 4 }), "Mouse5");
+assert.equal(pttBindingFromMouseEvent({ button: 1 }), "Mouse3");
+assert.equal(pttBindingFromMouseEvent({ button: 0 }), null, "left click is never a binding");
+assert.equal(pttBindingFromMouseEvent({ button: 2 }), null, "right click is never a binding");
+
+// Matching.
+assert.equal(matchPushToTalkEvent({ type: "keydown", code: "KeyV" }, "KeyV"), true);
+assert.equal(matchPushToTalkEvent({ type: "keydown", code: "KeyV", ctrlKey: true }, "KeyV"), false, "Ctrl+V is paste, not V");
+assert.equal(matchPushToTalkEvent({ type: "keydown", code: "KeyB", ctrlKey: true }, "mod+KeyB"), true);
+assert.equal(matchPushToTalkEvent({ type: "keydown", code: "KeyB", metaKey: true }, "mod+KeyB"), true, "Cmd on a Mac");
+assert.equal(matchPushToTalkEvent({ type: "keydown", code: "AltLeft", altKey: true }, "AltLeft"), true, "own modifier flag ignored");
+assert.equal(matchPushToTalkEvent({ type: "keydown", code: "AltRight", altKey: true }, "AltLeft"), false);
+assert.equal(matchPushToTalkEvent({ type: "keydown", code: "ShiftLeft", shiftKey: true, ctrlKey: true }, "mod+ShiftLeft"), true);
+assert.equal(matchPushToTalkEvent({ type: "keydown", code: "CapsLock" }, "CapsLock"), true);
+assert.equal(matchPushToTalkEvent({ type: "keydown", code: "CapsLock", repeat: true }, "CapsLock"), false);
+assert.equal(matchPushToTalkEvent({ type: "mousedown", button: 3 }, "Mouse4"), true);
+assert.equal(matchPushToTalkEvent({ type: "mousedown", button: 4 }, "Mouse4"), false);
+assert.equal(matchPushToTalkEvent({ type: "keydown", code: "Mouse4" }, "Mouse4"), false);
+assert.equal(matchPushToTalkEvent({ type: "keydown", code: "KeyM", ctrlKey: true, shiftKey: true }, "mod+shift+KeyM"), true);
+
+// Release.
+assert.equal(isPushToTalkRelease({ type: "keyup", code: "KeyV" }, "KeyV"), true);
+assert.equal(isPushToTalkRelease({ type: "keyup", code: "KeyX", key: "Control" }, "mod+KeyB"), true, "modifier let go first");
+assert.equal(isPushToTalkRelease({ type: "keyup", code: "ControlLeft", key: "Control" }, "KeyV"), false);
+assert.equal(isPushToTalkRelease({ type: "keyup", code: "AltLeft", key: "Alt" }, "AltLeft"), true);
+assert.equal(isPushToTalkRelease({ type: "mouseup", button: 3 }, "Mouse4"), true);
+assert.equal(isPushToTalkRelease({ type: "mouseup", button: 0 }, "Mouse4"), false);
+assert.equal(isPushToTalkRelease({ type: "keyup", code: "KeyM", key: "m" }, "mod+shift+m"), true);
+
+// Typing keys are left to text fields.
+assert.equal(pttBindingTypesText("KeyV"), true);
+assert.equal(pttBindingTypesText("Space"), true);
+assert.equal(pttBindingTypesText("shift+KeyV"), true);
+assert.equal(pttBindingTypesText("mod+KeyV"), false);
+assert.equal(pttBindingTypesText("alt+KeyV"), false);
+assert.equal(pttBindingTypesText("CapsLock"), false);
+assert.equal(pttBindingTypesText("F13"), false);
+assert.equal(pttBindingTypesText("AltLeft"), false);
+assert.equal(pttBindingTypesText("Mouse4"), false);
+assert.equal(isTextEntryTarget({ tagName: "INPUT", type: "text" }), true);
+assert.equal(isTextEntryTarget({ tagName: "INPUT", type: "checkbox" }), false);
+assert.equal(isTextEntryTarget({ tagName: "TEXTAREA" }), true);
+assert.equal(isTextEntryTarget({ tagName: "DIV", isContentEditable: true }), true);
+assert.equal(isTextEntryTarget({ tagName: "BUTTON" }), false);
+assert.equal(isTextEntryTarget(null), false);
 
 assert.equal(softCueVolume(1), 0.55);
 assert.ok(softCueVolume(0.2) < 0.2);

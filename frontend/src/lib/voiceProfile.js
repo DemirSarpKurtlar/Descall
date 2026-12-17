@@ -8,11 +8,115 @@ const LEGACY_NS_KEY = "descall:noiseSuppressionEnabled";
 const VOLUME_KEY = "descall:participantVolumes";
 const MUTE_KEY = "descall:localMute";
 
+/**
+ * Push-to-talk binding (voiceProfile.pttAccelerator). Until 4.6.x only these three fixed
+ * combinations existed (a dropdown), and anything else was thrown away on read and write, so
+ * users could not pick the key they wanted. They stay valid as the old ids; every other
+ * binding is recorded in Settings > Ses ve Görüntü > Bas-konuş tuşu:
+ *   "<mods>+<code>"  mods = any of mod (Ctrl or Cmd), alt, shift, in that order;
+ *                    code = KeyboardEvent.code (physical key: "KeyV", "CapsLock", "F13",
+ *                    "AltLeft", "Numpad0", "Backquote" ...), e.g. "KeyV", "mod+KeyB".
+ *   "Mouse3" | "Mouse4" | "Mouse5"  middle / back / forward mouse button.
+ * Escape is never a binding (it cancels recording).
+ */
 export const PTT_ACCELERATORS = [
   { id: "mod+shift+m", label: "Ctrl/Cmd+Shift+M", code: "KeyM", shift: true, mod: true },
   { id: "mod+shift+space", label: "Ctrl/Cmd+Shift+Space", code: "Space", shift: true, mod: true },
   { id: "alt+shift+m", label: "Alt+Shift+M", code: "KeyM", shift: true, alt: true },
 ];
+
+/** Browser MouseEvent.button -> binding (0 left and 2 right are never bindable). */
+export const PTT_MOUSE_BUTTONS = Object.freeze({ 1: "Mouse3", 3: "Mouse4", 4: "Mouse5" });
+const MOUSE_BUTTON_OF = Object.freeze({ Mouse3: 1, Mouse4: 3, Mouse5: 4 });
+const PTT_MOD_ORDER = ["mod", "alt", "shift"];
+const PTT_CODE_RE = /^[A-Z][A-Za-z0-9]{1,30}$/;
+const PTT_NEVER = new Set(["Escape", "Unidentified"]);
+
+/** Which modifier flag a modifier key itself sets ("ShiftLeft" -> "shift"), else "". */
+export function pttModifierOfCode(code) {
+  const c = String(code || "");
+  if (c === "ShiftLeft" || c === "ShiftRight") return "shift";
+  if (c === "AltLeft" || c === "AltRight") return "alt";
+  if (c === "ControlLeft" || c === "ControlRight" || c === "MetaLeft" || c === "MetaRight" || c === "OSLeft" || c === "OSRight") return "mod";
+  return "";
+}
+
+/** Binding id -> { code, mod, alt, shift, mouse } or null when it is not a binding. */
+export function parsePttBinding(id) {
+  if (typeof id !== "string" || !id || id.length > 64) return null;
+  const legacy = PTT_ACCELERATORS.find((item) => item.id === id);
+  if (legacy) return { code: legacy.code, mod: Boolean(legacy.mod), alt: Boolean(legacy.alt), shift: Boolean(legacy.shift), mouse: 0 };
+  if (Object.prototype.hasOwnProperty.call(MOUSE_BUTTON_OF, id)) {
+    return { code: id, mod: false, alt: false, shift: false, mouse: MOUSE_BUTTON_OF[id] };
+  }
+  const parts = id.split("+");
+  const code = parts.pop();
+  if (!PTT_CODE_RE.test(code) || PTT_NEVER.has(code) || /^Mouse/.test(code)) return null;
+  const spec = { code, mod: false, alt: false, shift: false, mouse: 0 };
+  let last = -1;
+  for (const part of parts) {
+    const at = PTT_MOD_ORDER.indexOf(part);
+    if (at <= last) return null; // unknown, repeated or out of order
+    last = at;
+    spec[part] = true;
+  }
+  // A modifier key never also lists its own flag ("shift+ShiftLeft" is just "ShiftLeft").
+  const own = pttModifierOfCode(code);
+  if (own && spec[own]) return null;
+  return spec;
+}
+
+export function isValidPttBinding(id) {
+  return parsePttBinding(id) !== null;
+}
+
+/**
+ * Binding recorded from a key press: the pressed physical key plus the modifiers held with
+ * it. A modifier pressed alone binds that modifier key ("AltLeft"). Escape is null.
+ */
+export function pttBindingFromKeyEvent(event) {
+  const code = String(event?.code || "");
+  if (!PTT_CODE_RE.test(code) || PTT_NEVER.has(code)) return null;
+  const own = pttModifierOfCode(code);
+  const held = {
+    mod: Boolean(event.ctrlKey || event.metaKey),
+    alt: Boolean(event.altKey),
+    shift: Boolean(event.shiftKey),
+  };
+  if (own) held[own] = false;
+  const mods = PTT_MOD_ORDER.filter((m) => held[m]);
+  const id = [...mods, code].join("+");
+  return isValidPttBinding(id) ? id : null;
+}
+
+/** Binding recorded from a mouse button (middle / back / forward), else null. */
+export function pttBindingFromMouseEvent(event) {
+  return PTT_MOUSE_BUTTONS[event?.button] || null;
+}
+
+const TEXT_CODE_RE = /^(Key[A-Z]|Digit[0-9]|Numpad[0-9]|NumpadDecimal|NumpadAdd|NumpadSubtract|NumpadMultiply|NumpadDivide|NumpadEnter|Space|Enter|Tab|Backspace|Delete|Backquote|Minus|Equal|BracketLeft|BracketRight|Backslash|IntlBackslash|IntlRo|IntlYen|Semicolon|Quote|Comma|Period|Slash|Arrow(Up|Down|Left|Right)|Home|End)$/;
+
+/**
+ * Does the binding type or move the caret in a text field (a plain letter, digit, Space,
+ * arrow ...)? Those are not taken over while the focus is in a text field, so a "V" binding
+ * still lets you write "v" in the chat. Ctrl / Cmd / Alt combinations always work.
+ */
+export function pttBindingTypesText(id) {
+  const spec = parsePttBinding(id);
+  if (!spec || spec.mouse || spec.mod || spec.alt) return false;
+  return TEXT_CODE_RE.test(spec.code);
+}
+
+/** input / textarea / select / contenteditable (where typing goes). */
+export function isTextEntryTarget(target) {
+  if (!target || typeof target !== "object") return false;
+  if (target.isContentEditable) return true;
+  const tag = String(target.tagName || "").toUpperCase();
+  if (tag === "TEXTAREA" || tag === "SELECT") return true;
+  if (tag !== "INPUT") return false;
+  const type = String(target.type || "text").toLowerCase();
+  return !["checkbox", "radio", "button", "submit", "reset", "range", "color", "file", "image"].includes(type);
+}
 
 export const SOFT_CUE_TYPES = new Set([
   "userJoin",
@@ -74,9 +178,7 @@ export function readVoiceProfile() {
         inputSensitivity: clampSensitivity(parsed?.inputSensitivity),
         pushToTalk: Boolean(parsed?.pushToTalk),
         pttReleaseDelayMs: clampReleaseDelay(parsed?.pttReleaseDelayMs),
-        pttAccelerator: PTT_ACCELERATORS.some((item) => item.id === parsed?.pttAccelerator)
-          ? parsed.pttAccelerator
-          : base.pttAccelerator,
+        pttAccelerator: isValidPttBinding(parsed?.pttAccelerator) ? parsed.pttAccelerator : base.pttAccelerator,
       };
     }
   } catch {
@@ -95,7 +197,7 @@ export function writeVoiceProfile(patch) {
   next.autoGainControl = next.autoGainControl !== false;
   next.pushToTalk = Boolean(next.pushToTalk);
   next.pttReleaseDelayMs = clampReleaseDelay(next.pttReleaseDelayMs);
-  if (!PTT_ACCELERATORS.some((item) => item.id === next.pttAccelerator)) {
+  if (!isValidPttBinding(next.pttAccelerator)) {
     next.pttAccelerator = defaultVoiceProfile().pttAccelerator;
   }
   const store = storage();
@@ -343,27 +445,32 @@ export function shouldRecaptureMic({ currentDeviceId = "", inputIds = [], prefer
 }
 
 export function matchPushToTalkEvent(event, acceleratorId) {
-  const spec = PTT_ACCELERATORS.find((item) => item.id === acceleratorId);
+  const spec = parsePttBinding(acceleratorId);
   if (!spec || !event || event.repeat) return false;
+  if (spec.mouse) {
+    const type = String(event.type || "");
+    return (type === "mousedown" || type === "mouseup") && event.button === spec.mouse;
+  }
   if (event.code !== spec.code) return false;
-  if (Boolean(event.shiftKey) !== Boolean(spec.shift)) return false;
-  if (Boolean(event.altKey) !== Boolean(spec.alt)) return false;
-  const mod = Boolean(event.metaKey || event.ctrlKey);
-  if (spec.mod && !mod) return false;
-  if (!spec.mod && mod) return false;
+  const own = pttModifierOfCode(spec.code);
+  if (own !== "shift" && Boolean(event.shiftKey) !== spec.shift) return false;
+  if (own !== "alt" && Boolean(event.altKey) !== spec.alt) return false;
+  if (own !== "mod" && Boolean(event.metaKey || event.ctrlKey) !== spec.mod) return false;
   return true;
 }
 
 /**
- * keyup that ends a held push-to-talk combination: the main key, or one of the modifiers the
- * combination needs. matchPushToTalkEvent wants the exact combination, so a keyup of M after
- * Shift or Ctrl was already let go never matched and the microphone stayed open until the
- * next press (every accelerator is a three-key combination; releasing a modifier a few ms
- * before the letter is common).
+ * Release that ends a held push-to-talk binding: the main key (or mouse button), or one of
+ * the modifiers the combination needs. matchPushToTalkEvent wants the exact combination, so
+ * a keyup of M after Shift or Ctrl was already let go never matched and the microphone
+ * stayed open until the next press (releasing a modifier a few ms before the letter is
+ * common).
  */
 export function isPushToTalkRelease(event, acceleratorId) {
-  const spec = PTT_ACCELERATORS.find((item) => item.id === acceleratorId);
-  if (!spec || !event || event.type !== "keyup") return false;
+  const spec = parsePttBinding(acceleratorId);
+  if (!spec || !event) return false;
+  if (spec.mouse) return event.type === "mouseup" && event.button === spec.mouse;
+  if (event.type !== "keyup") return false;
   if (event.code === spec.code) return true;
   const key = String(event.key || "");
   if (spec.shift && key === "Shift") return true;

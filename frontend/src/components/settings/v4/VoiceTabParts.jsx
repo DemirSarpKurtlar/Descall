@@ -1,8 +1,9 @@
 // Small controls of Settings > Ses ve Görüntü (VoiceTab.jsx). Owner pick: draft A
 // (docs/design/settings-v4/voice/draft-a.html). Class prefix s4v-.
-import { useId } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ChevronDown } from "../../ui/Icon.jsx";
 import { meterSegments } from "../../../lib/voiceTabModel.js";
+import { pttBindingFromKeyEvent, pttBindingFromMouseEvent, pttModifierOfCode } from "../../../lib/voiceProfile.js";
 
 /** Coloured / soft icon square of a row or a tile. */
 export function S4vTile({ icon: IconC, tone = "soft", size = 17 }) {
@@ -135,6 +136,115 @@ export function S4vKeyCaps({ caps }) {
         </span>
       ))}
     </span>
+  );
+}
+
+/**
+ * Push-to-talk key recorder (Settings > Ses ve Görüntü > Bas-konuş tuşu). Click, then press
+ * any key, combination or the middle / side mouse buttons; a modifier pressed and let go on
+ * its own binds that modifier key. Esc, a left click elsewhere or leaving the window cancels.
+ * Listens in the capture phase and swallows what it records, so the app's push-to-talk
+ * handler (App.jsx) and the side buttons' back / forward navigation never see it.
+ */
+export function S4vKeyRecorder({ value, onChange, caps, label, prompt, testId }) {
+  const [recording, setRecording] = useState(false);
+  const btnRef = useRef(null);
+  const changeRef = useRef(onChange);
+  changeRef.current = onChange;
+
+  useEffect(() => {
+    if (!recording) return undefined;
+    let pendingModifier = "";
+    const swallow = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    // After a key or button is recorded, its own release is eaten too (no stray PTT "up",
+    // no browser back / forward on a side button).
+    const eatRelease = (binding) => {
+      const mouse = binding.startsWith("Mouse");
+      const type = mouse ? "mouseup" : "keyup";
+      const code = binding.split("+").pop();
+      let timer = 0;
+      const done = () => {
+        clearTimeout(timer);
+        window.removeEventListener(type, onUp, true);
+      };
+      const onUp = (e) => {
+        if (mouse ? pttBindingFromMouseEvent(e) !== code : e.code !== code) return;
+        swallow(e);
+        done();
+        if (!mouse) return;
+        // The side buttons' back / forward runs on release; auxclick follows mouseup.
+        const onAux = (ev) => ev.preventDefault();
+        window.addEventListener("auxclick", onAux, true);
+        setTimeout(() => window.removeEventListener("auxclick", onAux, true), 500);
+      };
+      window.addEventListener(type, onUp, true);
+      timer = setTimeout(done, 3000);
+    };
+    const finish = (binding, released = false) => {
+      setRecording(false);
+      if (!binding) return;
+      if (!released) eatRelease(binding);
+      if (binding !== value) changeRef.current?.(binding);
+    };
+    const onKeyDown = (e) => {
+      swallow(e);
+      if (e.repeat) return;
+      if (e.key === "Escape" || e.code === "Escape") {
+        setRecording(false);
+        return;
+      }
+      if (pttModifierOfCode(e.code)) {
+        pendingModifier = e.code;
+        return;
+      }
+      pendingModifier = "";
+      const binding = pttBindingFromKeyEvent(e);
+      if (binding) finish(binding);
+    };
+    const onKeyUp = (e) => {
+      swallow(e);
+      if (pendingModifier && e.code === pendingModifier) finish(pttBindingFromKeyEvent(e), true);
+    };
+    const onMouseDown = (e) => {
+      const binding = pttBindingFromMouseEvent(e);
+      if (binding) {
+        swallow(e);
+        finish(binding);
+        return;
+      }
+      if (e.button === 0 && !btnRef.current?.contains(e.target)) setRecording(false);
+    };
+    const onBlur = () => setRecording(false);
+    window.addEventListener("keydown", onKeyDown, true);
+    window.addEventListener("keyup", onKeyUp, true);
+    window.addEventListener("mousedown", onMouseDown, true);
+    window.addEventListener("blur", onBlur);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown, true);
+      window.removeEventListener("keyup", onKeyUp, true);
+      window.removeEventListener("mousedown", onMouseDown, true);
+      window.removeEventListener("blur", onBlur);
+    };
+  }, [recording, value]);
+
+  return (
+    <button
+      ref={btnRef}
+      type="button"
+      className={`s4v-sel s4v-rec${recording ? " is-recording" : ""}`}
+      onClick={() => setRecording((r) => !r)}
+      aria-label={label}
+      aria-pressed={recording}
+      data-testid={testId}
+      data-binding={value}
+    >
+      <span className="s4v-sel-v" aria-live="polite">
+        {recording ? <span className="s4v-rec-prompt">{prompt}</span> : <S4vKeyCaps caps={caps} />}
+      </span>
+    </button>
   );
 }
 
