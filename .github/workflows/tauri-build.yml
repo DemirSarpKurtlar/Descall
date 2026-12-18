@@ -174,6 +174,112 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  # Microsoft Store package (docs/desktop/microsoft-store.md): the same Descall.exe packed as an
+  # MSIX with a test identity, signed with a throwaway certificate, installed, started through
+  # its app execution alias with the packaged boot smoke, and checked for package identity in
+  # main.log. Also runs the Windows App Certification Kit when the runner has it.
+  msix:
+    name: MSIX (Microsoft Store) install + boot smoke
+    needs: windows
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      TEST_PUBLISHER: CN=Descall CI Test
+      TEST_NAME: Descall.CiTest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: descall-desktop-unsigned-${{ github.sha }}
+          path: built
+      - name: Pack the MSIX (test identity)
+        shell: pwsh
+        run: |
+          $version = (Get-Content -Raw desktop/app/src-tauri/tauri.conf.json | ConvertFrom-Json).version
+          pwsh -NoProfile -File desktop/tools/msix/build-msix.ps1 -AppDir built -Version $version `
+            -IdentityName $env:TEST_NAME -Publisher $env:TEST_PUBLISHER -PublisherDisplayName 'Descall CI' `
+            -Out msix/Descall-test-x64.msix
+          if ($LASTEXITCODE -ne 0) { throw "build-msix failed" }
+      # Unsigned, with the reserved Store identity (docs/desktop/microsoft-store.md): the file
+      # the owner can upload in Partner Center for this commit (the Store signs it).
+      - name: Pack the Store MSIX (reserved identity, unsigned)
+        shell: pwsh
+        run: |
+          $version = (Get-Content -Raw desktop/app/src-tauri/tauri.conf.json | ConvertFrom-Json).version
+          pwsh -NoProfile -File desktop/tools/msix/build-msix.ps1 -AppDir built -Version $version `
+            -IdentityName 'Descall.Descall' -Publisher 'CN=AA017AD6-74E2-4CAE-A41E-E0FBC81A58FF' -PublisherDisplayName 'Descall' `
+            -Out "store/Descall-$version-x64.msix"
+          if ($LASTEXITCODE -ne 0) { throw "build-msix (store identity) failed" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: descall-store-msix-${{ github.sha }}
+          path: store/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Test-sign and install
+        shell: pwsh
+        run: |
+          $cert = New-SelfSignedCertificate -Type Custom -Subject $env:TEST_PUBLISHER -KeyUsage DigitalSignature `
+            -FriendlyName 'Descall CI MSIX' -CertStoreLocation Cert:\CurrentUser\My `
+            -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
+          $pw = ConvertTo-SecureString -String 'descall-ci' -Force -AsPlainText
+          $pfx = Join-Path $env:RUNNER_TEMP 'msix-test.pfx'
+          Export-PfxCertificate -Cert $cert -FilePath $pfx -Password $pw | Out-Null
+          Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\LocalMachine\TrustedPeople -Password $pw | Out-Null
+          $kits = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin'
+          $signtool = Get-ChildItem -Recurse -Filter signtool.exe $kits | Where-Object { $_.FullName -match '\\x64\\' } | Sort-Object FullName -Descending | Select-Object -First 1
+          & $signtool.FullName sign /fd SHA256 /f $pfx /p descall-ci msix/Descall-test-x64.msix
+          if ($LASTEXITCODE -ne 0) { throw "signtool failed" }
+          Add-AppxPackage -Path msix/Descall-test-x64.msix
+          $pkg = Get-AppxPackage -Name $env:TEST_NAME
+          if (-not $pkg) { throw "the package did not install" }
+          $pkg | Format-List Name, PackageFullName, PackageFamilyName, InstallLocation, Version
+          $manifest = [xml](Get-Content -Raw (Join-Path $pkg.InstallLocation 'AppxManifest.xml'))
+          foreach ($f in @('Descall.exe', 'descall-capture-host.exe', 'resources.pri')) {
+            if (-not (Test-Path (Join-Path $pkg.InstallLocation $f))) { throw "the installed package lacks $f" }
+          }
+      - name: Packaged boot smoke (started through the execution alias = with package identity)
+        shell: pwsh
+        run: |
+          $alias = Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\Descall.exe'
+          if (-not (Test-Path $alias)) { throw "no app execution alias at $alias" }
+          $p = Start-Process -FilePath $alias -ArgumentList '--descall-smoke-boot' -PassThru
+          if (-not $p.WaitForExit(240000)) { Stop-Process -Id $p.Id -Force; throw "the packaged app did not finish the boot smoke in 240 s" }
+          Write-Host "smoke exit code $($p.ExitCode)"
+          $logs = @(Get-ChildItem -Recurse -ErrorAction SilentlyContinue -Filter main.log (Join-Path $env:LOCALAPPDATA 'Packages'), (Join-Path $env:LOCALAPPDATA 'com.descall.app'))
+          foreach ($l in $logs) { Write-Host "== $($l.FullName)"; Get-Content -Tail 60 $l.FullName }
+          $identity = $logs | Select-String -SimpleMatch '[store] package' | Select-Object -First 1
+          if (-not $identity) { throw "main.log has no '[store] package' line: the app did not see its package identity" }
+          Write-Host "identity: $($identity.Line)"
+          if ($p.ExitCode -ne 0) { throw "boot smoke failed (exit $($p.ExitCode))" }
+      - name: Windows App Certification Kit (report only)
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $appcert = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\App Certification Kit\appcert.exe'
+          if (-not (Test-Path $appcert)) { Write-Host "WACK is not installed on this runner"; exit 0 }
+          New-Item -ItemType Directory -Force msix | Out-Null
+          $report = (Resolve-Path msix).Path + '\wack-report.xml'
+          & $appcert reset | Out-Host
+          & $appcert test -appxpackagepath (Resolve-Path msix/Descall-test-x64.msix).Path -reportoutputpath $report | Out-Host
+          if (Test-Path $report) {
+            $x = [xml](Get-Content -Raw $report)
+            Write-Host "Overall: $($x.REPORT.OVERALL_RESULT)"
+            $x.SelectNodes('//TEST') | Where-Object { $_.RESULT.'#cdata-section' -and $_.RESULT.'#cdata-section' -ne 'PASS' } |
+              ForEach-Object { "{0}: {1}" -f $_.NAME, $_.RESULT.'#cdata-section' }
+          }
+      - name: Uninstall
+        if: always()
+        shell: pwsh
+        run: Get-AppxPackage -Name $env:TEST_NAME | Remove-AppxPackage -ErrorAction SilentlyContinue
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: descall-msix-test-${{ github.sha }}
+          path: msix/
+          if-no-files-found: warn
+          retention-days: 7
+
   # The Mac app: universal build, ad-hoc signed (no Developer ID in PR CI, never shipped from
   # here), then the packaged boot smoke: the app exits 0 only when React mounted, the page
   # painted, the splash is gone and no inline script was blocked (descall_shell::smoke). The

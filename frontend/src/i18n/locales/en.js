@@ -369,6 +369,7 @@ export const nested = {
     "settings_checkFailed": "Could not check for updates. Try again in a moment.",
     "settings_downloading": "Descall {version} is downloading in the background",
     "settings_unavailable": "Automatic updates are off in this build",
+    "settings_store": "Updates come from the Microsoft Store",
     "settings_lastChecked": "Last checked {time}",
     "settings_badgeSection": "App icon",
     "settings_badge": "Unread count on the app icon",

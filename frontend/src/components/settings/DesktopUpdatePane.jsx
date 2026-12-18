@@ -122,6 +122,7 @@ export default function DesktopUpdatePane() {
   else if (status === "ready") statusText = t("updateToast.readyIdle");
   else if (status === "error") statusText = t("updateToast.settings_checkFailed");
   else if (status === "unavailable") statusText = t("updateToast.settings_unavailable");
+  else if (status === "store") statusText = t("updateToast.settings_store");
 
   const timeText = checkedAt ? checkedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : null;
 
@@ -139,7 +140,7 @@ export default function DesktopUpdatePane() {
             title={t("updateToast.settings_check")}
             sub={statusText}
             tone="blue"
-            onClick={status === "checking" ? undefined : check}
+            onClick={status === "checking" || status === "store" ? undefined : check}
           />
         )}
       </S3Group>

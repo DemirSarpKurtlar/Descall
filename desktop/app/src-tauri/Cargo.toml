@@ -80,6 +80,10 @@ windows = { workspace = true, features = [
   "Win32_System_Com_StructuredStorage",
   "Win32_UI_Shell_PropertiesSystem",
   "Win32_Graphics_Dxgi_Common",
+  # Microsoft Store (MSIX) install (package.rs): package identity, AUMID, StartupTask.
+  "Win32_Storage_Packaging_Appx",
+  "ApplicationModel",
+  "ApplicationModel_Activation",
 ] }
 windows-core.workspace = true
 windows-registry = "0.6"

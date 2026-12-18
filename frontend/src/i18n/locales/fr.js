@@ -6812,6 +6812,7 @@ export const nested = {
     "settings_checkFailed": "Impossible de rechercher des mises à jour. Réessaie dans un instant.",
     "settings_downloading": "Descall {version} se télécharge en arrière-plan",
     "settings_unavailable": "Les mises à jour automatiques sont désactivées dans cette version",
+    "settings_store": "Les mises à jour arrivent par le Microsoft Store",
     "settings_lastChecked": "Dernière vérification {time}",
     "settings_badgeSection": "Icône de l'app",
     "settings_badge": "Compteur de non-lus sur l'icône",

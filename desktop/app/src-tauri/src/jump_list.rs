@@ -176,7 +176,8 @@ mod win {
     pub fn apply(list: Option<&List>) -> windows::core::Result<()> {
         unsafe {
             let dest: ICustomDestinationList = CoCreateInstance(&DestinationList, None, CLSCTX_INPROC_SERVER)?;
-            let id = HSTRING::from(super::APP_USER_MODEL_ID);
+            // APP_USER_MODEL_ID, or the package AUMID of a Microsoft Store install.
+            let id = HSTRING::from(crate::package::app_user_model_id_or(super::APP_USER_MODEL_ID));
             let Some(list) = list else {
                 return dest.DeleteList(&id);
             };

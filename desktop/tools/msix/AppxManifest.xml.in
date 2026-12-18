@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Descall for the Microsoft Store (MSIX). docs/desktop/microsoft-store.md.
+  build-msix.ps1 fills the @...@ values. Identity Name / Publisher / PublisherDisplayName must be
+  copied from Partner Center (Product identity) for a Store upload; any other values are only
+  good for a local, test-signed install.
+  Everything the NSIS setup writes to the registry is declared here instead (package.rs):
+  descall:// (windows.protocol), login auto-start (StartupTask DescallStartup, off until the
+  user turns it on from the tray), the toast reply activator (COM server, same CLSID as
+  descall_shell::channel::PRODUCTION.toast_clsid, started as Descall.exe -toast-activated).
+-->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  xmlns:com="http://schemas.microsoft.com/appx/manifest/com/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap uap5 desktop com rescap">
+
+  <Identity Name="@IDENTITY_NAME@" Publisher="@PUBLISHER@" Version="@VERSION@" ProcessorArchitecture="x64" />
+
+  <Properties>
+    <DisplayName>Descall</DisplayName>
+    <PublisherDisplayName>@PUBLISHER_DISPLAY_NAME@</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+
+  <Dependencies>
+    <!-- Windows 10 1809+: WebView2 Evergreen (preinstalled on Windows 11 and current Windows 10). -->
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <!-- The app's live locales (frontend/src/i18n/locales.json). Partner Center asks for a Store
+       listing in each of these (docs/desktop/microsoft-store-listing.md has all seven). -->
+  <Resources>
+    <Resource Language="tr-TR" />
+    <Resource Language="en-US" />
+    <Resource Language="de-DE" />
+    <Resource Language="es-ES" />
+    <Resource Language="fr-FR" />
+    <Resource Language="pt-BR" />
+    <Resource Language="ru-RU" />
+  </Resources>
+
+  <Applications>
+    <Application Id="App" Executable="Descall.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+        DisplayName="Descall"
+        Description="Descall: messages, voice and video calls, servers and screen sharing."
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" Square71x71Logo="Assets\Square71x71Logo.png" Square310x310Logo="Assets\Square310x310Logo.png" ShortName="Descall" />
+      </uap:VisualElements>
+      <Extensions>
+        <uap:Extension Category="windows.protocol">
+          <uap:Protocol Name="descall">
+            <uap:DisplayName>Descall</uap:DisplayName>
+          </uap:Protocol>
+        </uap:Extension>
+        <uap5:Extension Category="windows.appExecutionAlias" Executable="Descall.exe" EntryPoint="Windows.FullTrustApplication">
+          <uap5:AppExecutionAlias>
+            <uap5:ExecutionAlias Alias="Descall.exe" />
+          </uap5:AppExecutionAlias>
+        </uap5:Extension>
+        <desktop:Extension Category="windows.startupTask" Executable="Descall.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="DescallStartup" Enabled="false" DisplayName="Descall" />
+        </desktop:Extension>
+        <com:Extension Category="windows.comServer">
+          <com:ComServer>
+            <com:ExeServer Executable="Descall.exe" Arguments="--toast-activated" DisplayName="Descall">
+              <com:Class Id="BCF5A315-F914-4A7E-95BD-313CBE4B661B" />
+            </com:ExeServer>
+          </com:ComServer>
+        </com:Extension>
+        <desktop:Extension Category="windows.toastNotificationActivation">
+          <desktop:ToastNotificationActivation ToastActivatorCLSID="BCF5A315-F914-4A7E-95BD-313CBE4B661B" />
+        </desktop:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <Capability Name="internetClient" />
+    <rescap:Capability Name="runFullTrust" />
+    <DeviceCapability Name="microphone" />
+    <DeviceCapability Name="webcam" />
+  </Capabilities>
+</Package>

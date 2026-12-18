@@ -91,4 +91,16 @@ for (const loc of ["en", "tr", "de", "es", "fr", "pt-BR", "ru"]) {
   }
 }
 
+// Microsoft Store install (MSIX): the Store updates it, nothing to check or download.
+{
+  assert.deepEqual(statusFromCheck({ success: true, skipped: true, store: true }), { status: "store", version: null });
+  assert.deepEqual(statusFromCheck({ success: true, skipped: true, store: false }), { status: "unavailable", version: null });
+  assert.deepEqual(statusFromStatus({ updateReady: false, store: true }), { status: "store", version: null });
+  assert.deepEqual(statusFromStatus({ updateReady: false, store: false }), { status: "idle", version: null });
+  for (const loc of ["tr", "en", "de", "es", "fr", "pt-BR", "ru"]) {
+    const src = readFileSync(new URL(`../i18n/locales/${loc}.js`, import.meta.url), "utf8");
+    assert.match(src, /"settings_store": "[^"]*Microsoft Store[^"]*"/, `${loc}: updateToast.settings_store`);
+  }
+}
+
 console.log("desktopUpdateState selftest: ok");

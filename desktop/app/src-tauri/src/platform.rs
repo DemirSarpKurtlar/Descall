@@ -69,6 +69,11 @@ pub fn system_idle_ms() -> u64 {
 /// a toast or a descall:// link got a second taskbar button next to the pinned one, and its
 /// overlay badge and thumbnail buttons sat on that second button.
 pub fn set_app_user_model_id() {
+    // A Microsoft Store install already has the package's AUMID (<family>!App): overriding it
+    // would split the taskbar button from the Start menu tile and break its toasts.
+    if crate::package::packaged() {
+        return;
+    }
     #[cfg(windows)]
     unsafe {
         use windows::core::HSTRING;
@@ -202,6 +207,9 @@ const STARTUP_APPROVED_RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\E
 /// Login auto-start: the Run value exists and Task Manager has not disabled it
 /// (StartupApproved\Run first byte 0x03 = disabled by the user).
 pub fn autostart_enabled() -> bool {
+    if crate::package::packaged() {
+        return crate::package::startup_task_enabled();
+    }
     #[cfg(windows)]
     {
         use descall_shell::launch::RUN_VALUE;
@@ -239,6 +247,15 @@ pub fn ensure_autostart(app_data: &std::path::Path, electron_user_data: Option<&
     use descall_shell::launch::{autostart_launch_action, AutostartAction, AUTOSTART_MARKER_FILE};
     let marker = app_data.join(AUTOSTART_MARKER_FILE);
     let marker_exists = marker.exists();
+    // Microsoft Store install: login auto-start stays off until the user turns it on from the
+    // tray (Store policy: no start at sign-in without the user's choice); the StartupTask is
+    // the only switch, never the Run value.
+    if crate::package::packaged() {
+        if !marker_exists {
+            let _ = std::fs::write(&marker, crate::state::now_ms().to_string());
+        }
+        return;
+    }
     let electron_decided = migrated || electron_user_data.is_some_and(|d| d.join(AUTOSTART_MARKER_FILE).exists());
     // Only a value that starts this exe is ours to rewrite (an old Electron path is not).
     let exe = std::env::current_exe().ok().map(|p| p.to_string_lossy().to_lowercase());
@@ -292,6 +309,9 @@ pub fn show_minimized_inactive<R: tauri::Runtime>(w: &tauri::WebviewWindow<R>) {
 /// app.setLoginItemSettings({ openAtLogin, args: ['--autostart', '--hidden'] }). Turning it on
 /// from the tray also clears a Task Manager "disabled" mark, as Electron did.
 pub fn set_autostart(enabled: bool) -> bool {
+    if crate::package::packaged() {
+        return crate::package::set_startup_task(enabled);
+    }
     #[cfg(windows)]
     {
         use descall_shell::launch::{run_command, RUN_VALUE};

@@ -30,6 +30,10 @@ pub type OnActivate = fn(String, Option<String>);
 /// Windows only delivers toasts of an unpackaged app that has a Start Menu shortcut with its
 /// AppUserModelID (an installed build; not a portable or dev run).
 pub fn identity_ready() -> bool {
+    // A Microsoft Store install has package identity: Windows delivers its toasts.
+    if crate::package::packaged() {
+        return true;
+    }
     #[cfg(windows)]
     {
         std::env::var_os("APPDATA")
@@ -100,7 +104,7 @@ pub fn show_xml(toast_xml: &str, on_activate: OnActivate) -> Result<Handle, Stri
             Ok(())
         }))
         .map_err(|e| e.to_string())?;
-    let notifier = ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(APP_USER_MODEL_ID)).map_err(|e| e.to_string())?;
+    let notifier = ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(crate::package::app_user_model_id_or(APP_USER_MODEL_ID))).map_err(|e| e.to_string())?;
     notifier.Show(&toast).map_err(|e| e.to_string())?;
     Ok(Handle { toast, notifier })
 }
