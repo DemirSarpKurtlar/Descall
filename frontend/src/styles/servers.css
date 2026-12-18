@@ -5877,7 +5877,7 @@ html:not(.glass-desktop) .sra-filter select { padding: 0 16px 0 0; background-po
   height: 22px;
   padding: 0 7px;
   border-radius: 11px;
-  font-size: 12.5px;
+  font-size: var(--fs-12);
   font-variant-numeric: tabular-nums;
 }
 .server-unread-badge.is-mention {

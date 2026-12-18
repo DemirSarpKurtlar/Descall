@@ -608,7 +608,7 @@ html.glass-ui .app-root.g-shell .g-server-rail-bdg {
   border-radius: 9px;
   background: var(--g-red, #d7373f);
   color: #fff;
-  font-size: 11px;
+  font-size: var(--fs-11);
   font-weight: 700;
   line-height: 1;
   display: inline-grid;
@@ -623,7 +623,7 @@ html.glass-ui[data-theme="light"] .app-root.g-shell .g-server-rail-bdg {
 html.glass-ui[data-theme="light"] .app-root.g-shell .g-server-rail-btn.on::before {
   background: var(--g-brand);
 }
-html.reduce-motion .app-root.g-shell .g-server-rail-btn::before {
+html.glass-ui.reduce-motion .app-root.g-shell .g-server-rail-btn::before {
   transition: none;
 }
 @media (prefers-reduced-motion: reduce) {
