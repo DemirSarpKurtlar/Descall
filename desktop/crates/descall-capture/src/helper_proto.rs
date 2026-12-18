@@ -60,6 +60,9 @@ pub struct HelperJob {
     /// Clip recording: fixed output size (pipeline::ShareRequest::fixed_output).
     #[serde(default)]
     pub fixed_output: bool,
+    /// Screen share: system audio may join after "ready" (pipeline::ShareRequest::late_audio).
+    #[serde(default)]
+    pub late_audio: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
@@ -68,6 +71,9 @@ pub struct HelperReady {
     pub hdr: bool,
     pub audio: bool,
     pub audio_error: Option<String>,
+    /// System audio is still starting and joins the ring later (late_audio jobs only).
+    #[serde(default)]
+    pub audio_pending: bool,
 }
 
 /// One "device removed" observation: the reason and the debug-layer messages before it.
@@ -247,7 +253,7 @@ mod tests {
     use crate::presets::preset;
 
     fn job() -> HelperJob {
-        HelperJob { mapping: "Local\\DescallCapture-1-2".into(), bytes: 1234, max_w: 1920, max_h: 1080, target_kind: "window".into(), handle: -77, quality: preset("hfr1080"), cursor: true, audio: false, exclude_pid: 4242, fixed_output: true }
+        HelperJob { mapping: "Local\\DescallCapture-1-2".into(), bytes: 1234, max_w: 1920, max_h: 1080, target_kind: "window".into(), handle: -77, quality: preset("hfr1080"), cursor: true, audio: false, exclude_pid: 4242, fixed_output: true, late_audio: true }
     }
 
     #[test]
@@ -259,6 +265,9 @@ mod tests {
         // Jobs from an older app (no fixedOutput) still parse.
         let old = Command::Start(Box::new(job())).line().replace(",\"fixedOutput\":true", "");
         assert!(matches!(Command::parse(&old), Some(Command::Start(j)) if !j.fixed_output));
+        // ... and without lateAudio (Dec 2026): the helper waits for the loopback as before.
+        let old = Command::Start(Box::new(job())).line().replace(",\"lateAudio\":true", "");
+        assert!(matches!(Command::parse(&old), Some(Command::Start(j)) if !j.late_audio));
         assert_eq!(Command::parse("jump"), None);
     }
 
@@ -267,7 +276,7 @@ mod tests {
         let stats = StatsSnapshot { frames_written: 9, helper_restarts: 1, ..Default::default() };
         let lost = DeviceLost { reason: "0x887A0005".into(), adapter: "Microsoft Basic Render Driver".into(), debug_layer: true, messages: vec!["[sev 1] CORRUPTION".into()], seen_in: "watchdog".into() };
         for e in [
-            Event::Ready(HelperReady { hdr: true, audio: false, audio_error: Some("no device".into()) }),
+            Event::Ready(HelperReady { hdr: true, audio: false, audio_error: Some("no device".into()), audio_pending: true }),
             Event::Video(42),
             Event::Audio(7),
             Event::Stats(stats),
@@ -277,6 +286,8 @@ mod tests {
         ] {
             assert_eq!(Event::parse(&e.line()), Some(e.clone()), "{}", e.line());
         }
+        // "ready" from a helper without audioPending: audio is known at once.
+        assert_eq!(Event::parse("ready {\"hdr\":false,\"audio\":true,\"audioError\":null}"), Some(Event::Ready(HelperReady { hdr: false, audio: true, audio_error: None, audio_pending: false })));
         assert_eq!(Event::End("a\nb".into()).line(), "end a b");
         assert_eq!(Event::parse("v x"), None);
         assert_eq!(Event::parse("end"), None);

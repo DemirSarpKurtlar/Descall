@@ -123,6 +123,7 @@ import { cleanServerScreenQuality, readServerScreenQuality, writeServerScreenQua
 import { voiceMuteState, lockedNoticeKey, micOnAfterLift, remoteVoiceSilenced } from "../lib/voiceMuteState";
 import { readDeafenPref, writeDeafenPref } from "../lib/userVoicePanel";
 import { setScreenCeiling } from "../plus2/screenCeiling.js";
+import { beginScreenStart, dismissScreenStartFor, SCREEN_START_BUDGET_MS } from "../lib/screenShareStart.js";
 import { platformHeaders } from "../plus2/platform.js";
 import {
   isScreenCompanionIdentity,
@@ -787,8 +788,17 @@ export function useServerVoice(socket) {
         return;
       }
       applyNativeShare({ type: "request" });
+      const t0 = Date.now();
+      let tokenTimer = null;
       try {
-        const data = await getLiveKitScreenToken(channelId);
+        // The token is the one network step before the system picker: never wait more than
+        // the 12 s start budget for it (the broadcast picker itself is the user's time).
+        const data = await Promise.race([
+          getLiveKitScreenToken(channelId),
+          new Promise((_, reject) => {
+            tokenTimer = setTimeout(() => reject(Object.assign(new Error("screen token timeout"), { code: "TIMEOUT" })), SCREEN_START_BUDGET_MS);
+          }),
+        ]).finally(() => clearTimeout(tokenTimer));
         // Cancelled (or left the channel) while the token was minted.
         if (activeChannelIdRef.current !== channelId || nativeShareRef.current.phase !== "preparing") {
           if (nativeShareRef.current.phase === "preparing") applyNativeShare({ type: "reset" });
@@ -801,6 +811,18 @@ export function useServerVoice(socket) {
       } catch (err) {
         console.warn("[ServerVoice] iOS screen broadcast failed:", err?.code || "", err?.message || err);
         applyNativeShare({ type: "fail", error: tokenErrorKey(err?.code) });
+        const sock = socketRef.current;
+        if (sock?.connected) {
+          sock.emit("screen:telemetry", {
+            kind: "server",
+            platform: "ios-app",
+            mode: "sfu",
+            phase: "token",
+            result: err?.code === "TIMEOUT" ? "timeout" : "failed",
+            totalMs: Date.now() - t0,
+            budgetMs: SCREEN_START_BUDGET_MS,
+          });
+        }
         if (!showPicker) void stopNativeBroadcast("token-failed");
       }
     },
@@ -1207,6 +1229,10 @@ export function useServerVoice(socket) {
     const meId = myIdRef.current;
     disconnectLiveKit();
     for (const userId of [...pcMapRef.current.keys()]) cleanupPeer(userId);
+    // A failed share start of the room we leave: its Tekrar dene has no room any more.
+    dismissScreenStartFor("server");
+    // A first "joined" still awaited (mesh) belongs to the session that ends here.
+    joinedTokenWaiterRef.current = null;
     if (screenStreamRef.current) {
       screenStreamRef.current.getTracks().forEach((t) => t.stop());
       screenStreamRef.current = null;
@@ -1932,7 +1958,13 @@ export function useServerVoice(socket) {
           });
         }
       } finally {
-        if (joinedTokenWaiterRef.current?.channelId === channel.id) joinedTokenWaiterRef.current = null;
+        // Mesh: join() ends before the server's first "joined" arrives (only the SFU path
+        // waits for it). Clearing the waiter here made that first "joined" look like a
+        // reconnect: no join sound, roster merged instead of set (report 07, Dec 2026).
+        // A mesh join that went through keeps it for onJoined, which clears it; a failed,
+        // left or replaced join clears it here (cleanupAll clears it too).
+        const keepForFirstJoined = stillJoining() && meshReadyRef.current && !sfuModeRef.current;
+        if (!keepForFirstJoined && joinedTokenWaiterRef.current?.channelId === channel.id) joinedTokenWaiterRef.current = null;
         if (stillJoining()) setConnecting(false);
       }
     },
@@ -2356,6 +2388,23 @@ export function useServerVoice(socket) {
     let stream = null;
     screenStartingRef.current = true;
     setScreenStarting(true);
+    // 12 s budget from the pick (owner pick, Dec 2026), the start card (hazırlanıyor /
+    // başarısız + Tekrar dene) and one screen:telemetry summary (lib/screenShareStart.js).
+    const run = beginScreenStart({
+      kind: "server",
+      isRetry: Boolean(opts?.retry),
+      retry: () => startScreenShareRef.current?.({ quality, retry: true }),
+      emit: (summary) => {
+        if (socket?.connected) socket.emit("screen:telemetry", summary);
+      },
+    });
+    const stopLate = (late) => {
+      try {
+        late?.getTracks?.().forEach((t) => t.stop());
+      } catch {
+        /* already stopped */
+      }
+    };
     try {
       const peerCount = Math.max(1, pcMapRef.current.size);
       // SFU: one upload whatever the room size; mesh: one encode per peer, so the mesh cap.
@@ -2369,7 +2418,7 @@ export function useServerVoice(socket) {
         frameRate,
         sfuModeRef.current ? "sfu" : "mesh"
       );
-      stream = await captureScreenShareStream({
+      stream = await run.race(captureScreenShareStream({
         width,
         height,
         fps: frameRate,
@@ -2378,9 +2427,11 @@ export function useServerVoice(socket) {
         pickSource: showElectronScreenPicker,
         // "Video only": this PC cannot leave the call out of system audio.
         notify: (msg) => toastRef.current?.(msg, "info"),
-      });
+        onPicked: run.picked,
+      }), stopLate);
+      run.captured();
       const screenTrack = stream.getVideoTracks()[0];
-      await optimizeScreenShareTrack(screenTrack, {
+      await run.race(optimizeScreenShareTrack(screenTrack, {
         width,
         height,
         fps: frameRate,
@@ -2388,7 +2439,7 @@ export function useServerVoice(socket) {
         resolution: quality.resolution,
         peerCount: sfuModeRef.current ? 1 : peerCount,
         transport: sfuModeRef.current ? "sfu" : "mesh",
-      });
+      }));
       // CPU fallback (AV1 -> VP9 -> default): SFU republishes with the lighter codec,
       // a mesh peer gets one more offer when the engine cannot switch a live sender.
       screenEncoderFor(screenTrack)?.setRenegotiator(async ({ pc }) => {
@@ -2402,9 +2453,18 @@ export function useServerVoice(socket) {
       });
       if (screenTrack.readyState !== "live") {
         stream.getTracks().forEach((t) => t.stop());
+        run.abandon();
         return;
       }
-      const { track: screenAudioTrack } = await ensureScreenShareAudioTrack(stream);
+      const { track: screenAudioTrack } = await run.race(ensureScreenShareAudioTrack(stream));
+      // Left the channel while the capture was starting: no share for a room we are not in.
+      if (!activeChannelIdRef.current) {
+        stream.getTracks().forEach((t) => t.stop());
+        stream = null;
+        run.abandon();
+        return;
+      }
+      run.publishing();
       screenStreamRef.current = stream;
       setScreenStream(stream);
 
@@ -2463,6 +2523,7 @@ export function useServerVoice(socket) {
         isScreenSharingRef.current = true;
         setIsScreenSharing(true);
         audioManager.play("screenShareStart");
+        run.done({ mode: "sfu", peers: 1, audio: screenAudioTrack ? "on" : "off" });
         return;
       }
 
@@ -2493,6 +2554,7 @@ export function useServerVoice(socket) {
       isScreenSharingRef.current = true;
       setIsScreenSharing(true);
       audioManager.play("screenShareStart");
+      run.done({ mode: "mesh", peers: pcMapRef.current.size, audio: screenAudioTrack ? "on" : "off" });
     } catch (err) {
       // Never leave a half-started share: stop the capture, unpublish, tell the room.
       if (stream) {
@@ -2513,9 +2575,10 @@ export function useServerVoice(socket) {
           socket.emit("server:voice:screen:stop", { channelId: activeChannelIdRef.current });
         }
       }
-      if (err?.name === "AbortError" || err?.name === "NotAllowedError") return;
-      console.error("[ServerVoice] screen share failed:", err);
-      toastRef.current?.(tRuntime("Could not start screen share."), "error");
+      // The start card shows the failure with "Tekrar dene" (no toast on top of it).
+      const reason = run.fail(err, { mode: sfuModeRef.current ? "sfu" : "mesh", peers: pcMapRef.current.size });
+      if (reason === "cancel") return;
+      console.error("[ServerVoice] screen share failed:", reason, err);
     } finally {
       screenStartingRef.current = false;
       setScreenStarting(false);

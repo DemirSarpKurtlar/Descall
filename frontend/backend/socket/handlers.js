@@ -2261,6 +2261,14 @@ function registerSocketHandlers(io) {
       require("../lib/callQuality").note(pick);
     });
 
+    // Screen share start timings (DM, group and server voice; no ids / names): one log line,
+    // slow (> 4 s) or failed starts also land in Hata Kayıtları (lib/screenTelemetry.js).
+    let screenTelemetryCount = 0;
+    socket.on("screen:telemetry", (summary = {}) => {
+      screenTelemetryCount += 1;
+      require("../lib/screenTelemetry").handleScreenTelemetry(summary, { count: screenTelemetryCount });
+    });
+
     // Native iOS after a VoIP wake / CallKit answer: replay still-ringing offers
     // (plus buffered caller ICE) to THIS socket only, and report the state of
     // the CallKit calls it was woken for so it can end stale ones.

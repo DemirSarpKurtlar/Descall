@@ -161,7 +161,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   },
 
   // Desktop screen sharing
-  getScreenSources: () => ipcRenderer.invoke('get-screen-sources'),
+  // `{ thumbnails: false }`: the list without pictures, so the picker opens at once.
+  getScreenSources: (opts) => ipcRenderer.invoke('get-screen-sources', opts && typeof opts === 'object' ? { thumbnails: opts.thumbnails !== false } : undefined),
   // Pre-select the in-app picker's source for the next getDisplayMedia call.
   selectDisplaySource: (sourceId) => ipcRenderer.invoke('screen-share:select-source', sourceId),
 

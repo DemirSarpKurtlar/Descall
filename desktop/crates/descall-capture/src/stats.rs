@@ -21,6 +21,9 @@ pub struct ShareStats {
     /// Consecutive (nearly) black frames: an exclusive-fullscreen game shows up as black
     /// with WGC; the page can suggest "share the monitor / use borderless" after ~2 s.
     pub black_streak: AtomicU64,
+    /// System audio: 0 not asked, 1 still starting (late audio), 2 live, 3 failed
+    /// (pipeline::AUDIO_STATE_*). The page says "video only" when a late start fails.
+    pub audio_state: AtomicU64,
 }
 
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
@@ -39,6 +42,8 @@ pub struct StatsSnapshot {
     pub black_streak: u64,
     /// Helper mode: how often the capture helper was restarted (device lost, crash).
     pub helper_restarts: u64,
+    /// ShareStats::audio_state (0 none, 1 starting, 2 live, 3 failed).
+    pub audio_state: u64,
 }
 
 impl ShareStats {
@@ -67,6 +72,7 @@ impl ShareStats {
             audio_discontinuities: g(&self.audio_discontinuities),
             black_streak: g(&self.black_streak),
             helper_restarts: 0,
+            audio_state: g(&self.audio_state),
         }
     }
 }

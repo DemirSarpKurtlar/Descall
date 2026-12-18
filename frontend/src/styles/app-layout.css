@@ -4126,6 +4126,14 @@ button.header-avatar {
   border-radius: 9px;
   background: rgba(0, 0, 0, 0.45);
   pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+/* Electron fast list (Dec 2026): the picker opens before the window pictures exist; a tile
+   without one is a quiet empty frame (no shimmer), its picture fades in when it arrives. */
+.electron-screen-picker-item.is-loading > img {
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0) 55%),
+    rgba(0, 0, 0, 0.45);
 }
 
 .electron-screen-picker-label {
@@ -4162,6 +4170,7 @@ button.header-avatar {
   .electron-screen-picker-overlay,
   .electron-screen-picker-modal { animation: none; }
   .electron-screen-picker-item { transition: none; }
+  .electron-screen-picker-item > img { transition: none; }
   .electron-screen-picker-item:hover { transform: none; }
 }
 

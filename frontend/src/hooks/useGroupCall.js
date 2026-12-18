@@ -100,6 +100,7 @@ import {
   streamCameraTrack,
   tagCameraTrack,
 } from "../lib/cameraFacing";
+import { beginScreenStart, dismissScreenStartFor } from "../lib/screenShareStart.js";
 
 /**
  * Mic and ICE servers in parallel (voice reliability pass, 28 Nov 2026): every
@@ -128,6 +129,7 @@ function buildCallParticipant(user, extras = {}) {
     id,
   };
 }
+
 
 export function useGroupCall(socket, currentUserId = null, callOccupancyRef = null) {
   const { toast } = useToast();
@@ -161,6 +163,11 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
   }
   const [isCameraOn, setIsCameraOn] = useState(false);
   const [isScreenSharing, setIsScreenSharing] = useState(false);
+  // A start is running (picker, capture, offers): a second press must not start a second
+  // capture (Dec 2026, "tekrar ekran paylaş demem gerekiyor").
+  const [screenStarting, setScreenStarting] = useState(false);
+  const screenStartingRef = useRef(false);
+  const startScreenShareRef = useRef(null);
   // Call timer: a stable start, never ticking here (components that show it
   // use useCallTimer, so the app does not re-render every second).
   const [durationStartedAt, setDurationStartedAt] = useState(null);
@@ -574,6 +581,8 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
   }, [isInCall]);
 
   const cleanup = useCallback(() => {
+    // A failed share start of the call we leave: nothing left to retry.
+    dismissScreenStartFor("group");
     const sessionTelemetry = groupTelemetryRef.current;
     if (sessionTelemetry) {
       const startedAt = callStartedAtRef.current;
@@ -1553,6 +1562,16 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
 
   const startScreenShare = useCallback(async (quality, opts = {}) => {
     console.log('[GroupScreenShare] startScreenShare called, quality:', quality);
+    // 12 s budget from the pick, start card, screen:telemetry (lib/screenShareStart.js).
+    let run = null;
+    let stream = null;
+    const stopLate = (late) => {
+      try {
+        late?.getTracks?.().forEach((t) => t.stop());
+      } catch {
+        /* already stopped */
+      }
+    };
     try {
       // Use provided quality or fall back to current state
       const effectiveQuality = quality || screenQuality;
@@ -1560,18 +1579,26 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
       // Read the ref, not the render's `isScreenSharing`: restartScreenShareWithQuality
       // calls this right after stopScreenShare, from the same (sharing) render, and the
       // stale flag aborted the restart, so a quality change ended the share for good.
-      if (isScreenSharingRef.current || screenStreamRef.current) {
-        console.log('[GroupScreenShare] abort: already sharing');
+      if (isScreenSharingRef.current || screenStreamRef.current || screenStartingRef.current) {
+        console.log('[GroupScreenShare] abort: already sharing or starting');
         return;
       }
+      screenStartingRef.current = true;
+      setScreenStarting(true);
+      run = beginScreenStart({
+        kind: "group",
+        isRetry: Boolean(opts?.retry),
+        retry: () => startScreenShareRef.current?.(effectiveQuality, { retry: true }),
+        emit: (summary) => {
+          if (socketRef.current?.connected) socketRef.current.emit("screen:telemetry", { ...summary, mode: "mesh" });
+        },
+      });
 
       const peerCount = Math.max(1, pcMapRef.current.size);
       const { width, height, fps: frameRate } = resolveScreenCaptureSize(effectiveQuality, { peerCount: peerCount + 1 });
       const maxBitrate = screenBitrateForPeerCount(peerCount, effectiveQuality.resolution || "720p", frameRate);
       
-      let stream;
-
-      stream = await captureScreenShareStream({
+      stream = await run.race(captureScreenShareStream({
         width,
         height,
         fps: frameRate,
@@ -1580,10 +1607,12 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
         pickSource: showElectronScreenPicker,
         // "Video only": this PC cannot leave the call out of system audio.
         notify: (msg) => toastRef.current?.(msg, "info"),
-      });
-      
+        onPicked: run.picked,
+      }), stopLate);
+      run.captured();
+
       const screenTrack = stream.getVideoTracks()[0];
-      await optimizeScreenShareTrack(screenTrack, {
+      await run.race(optimizeScreenShareTrack(screenTrack, {
         width,
         height,
         fps: frameRate,
@@ -1591,7 +1620,7 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
         resolution: effectiveQuality.resolution,
         peerCount,
         transport: "mesh",
-      });
+      }));
       // CPU fallback without per-sender codec switching: re-offer to that peer.
       screenEncoderFor(screenTrack)?.setRenegotiator(async ({ pc }) => {
         for (const [uid, pd] of pcMapRef.current.entries()) {
@@ -1600,6 +1629,8 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
       });
       if (screenTrack.readyState !== "live") {
         stream.getTracks().forEach((t) => t.stop());
+        stream = null;
+        run.abandon();
         return;
       }
 
@@ -1610,7 +1641,8 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
         );
       }
 
-      const { track: screenAudioTrack } = await ensureScreenShareAudioTrack(stream);
+      const { track: screenAudioTrack } = await run.race(ensureScreenShareAudioTrack(stream));
+      run.publishing();
       if (!screenAudioTrack) {
         toast(
           tRuntime(
@@ -1681,15 +1713,26 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
       isScreenSharingRef.current = true;
       setIsScreenSharing(true);
       if (!opts?.quiet) audioManager.play("screenShareStart");
+      run.done({ peers: pcMapRef.current.size, audio: screenAudioTrack ? "on" : "off" });
     } catch (err) {
-      if (err?.name === "AbortError" || err?.name === "NotAllowedError") return;
-      console.error("[GroupScreenShare] failed:", err);
-      toast(
-        tRuntime(err?.message || "Could not start screen share."),
-        "error"
-      );
+      // Never leave a half-started capture behind (timeout or a failure after the capture).
+      if (stream && screenStreamRef.current !== stream) stopLate(stream);
+      const reason = run ? run.fail(err, { peers: pcMapRef.current.size }) : "failed";
+      if (reason === "cancel") return;
+      console.error("[GroupScreenShare] failed:", reason, err);
+      // The start card shows the failure with Tekrar dene; without one (no run) a toast.
+      if (!run) toast(tRuntime(err?.message || "Could not start screen share."), "error");
+    } finally {
+      if (run) {
+        screenStartingRef.current = false;
+        setScreenStarting(false);
+      }
     }
   }, [isScreenSharing, activeGroupId, screenQuality, renegotiateWithPeer, toast]);
+
+  useEffect(() => {
+    startScreenShareRef.current = startScreenShare;
+  }, [startScreenShare]);
 
   const stopScreenShare = useCallback(async (opts = {}) => {
     if (!isScreenSharing) return;
@@ -3103,6 +3146,7 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
     deafened,
     isCameraOn,
     isScreenSharing,
+    screenStarting,
     durationStartedAt,
     durationStoppedAt: null,
     participants: participantsWithMedia,

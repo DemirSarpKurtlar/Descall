@@ -247,6 +247,13 @@
   // starting the failed source again or opening WebView2's picker. A new attempt by the user
   // a few seconds later gets a fresh start.
   const FAILED_PICK_MS = 2000;
+  // Dec 2026 (owner pick: the page gives up after 12 s and offers "Tekrar dene"): the native
+  // lane gets this long from getDisplayMedia to a stream, both tries together (two tries of
+  // up to ~20 s each could keep the button busy for 45 s). The second try runs only when
+  // the first failed fast (a cold helper, a device hiccup) and enough time is left.
+  const NATIVE_BUDGET_MS = 11000;
+  const RETRY_IF_FAILED_WITHIN_MS = 3000;
+  const MIN_RETRY_BUDGET_MS = 4000;
   const wv = window.chrome && window.chrome.webview;
   const hasMstg = typeof window.MediaStreamTrackGenerator === "function";
   const hasVideoFrame = typeof window.VideoFrame === "function";
@@ -255,6 +262,9 @@
   const waiting = new Map(); // share id -> { resolve, reject }
   const early = new Map(); // share id -> ArrayBuffer that arrived before invoke() returned
   const sessions = new Map(); // share id -> Session
+  // One native start at a time: a retry waits for a start that is still running (the host
+  // has one capture slot), and a start the page already gave up on is stopped when it lands.
+  let startChain = Promise.resolve();
 
   function isMainWebview() {
     try {
@@ -533,9 +543,62 @@
     });
   }
 
-  async function startNative(sourceId, constraints, purpose = "share") {
+  function budgetError(ms) {
+    const err = captureError(`Native screen share did not start in ${Math.round(ms)} ms`, "NotReadableError");
+    err.code = "SCREEN_SHARE_TIMEOUT";
+    return err;
+  }
+
+  /** screen_share_start within `budgetMs`; a start that lands later is stopped at once. */
+  function invokeStart(req, budgetMs) {
+    return new Promise((resolve, reject) => {
+      let done = false;
+      const timer = setTimeout(() => {
+        if (done) return;
+        done = true;
+        reject(budgetError(budgetMs));
+      }, Math.max(0, budgetMs));
+      invoke("screen_share_start", { req }).then((info) => {
+        if (done) {
+          // Too late: the page moved on (failure card / retry). Never leave it capturing.
+          if (info && Number.isInteger(info.id)) {
+            early.delete(info.id);
+            invoke("screen_share_stop", { id: info.id }).catch(() => {});
+          }
+          return;
+        }
+        done = true;
+        clearTimeout(timer);
+        resolve(info);
+      }, (err) => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        reject(err);
+      });
+    });
+  }
+
+  async function startNative(sourceId, constraints, purpose = "share", budgetMs = NATIVE_BUDGET_MS) {
     const req = buildRequest(sourceId, constraints);
-    const info = await invoke("screen_share_start", { req });
+    const t0 = Date.now();
+    const prev = startChain;
+    let release;
+    startChain = new Promise((r) => { release = r; });
+    try {
+      // A start still running (the user retried right away): wait for it, within the budget.
+      await Promise.race([prev, new Promise((r) => setTimeout(r, Math.max(0, budgetMs)))]);
+      const left = budgetMs - (Date.now() - t0);
+      if (left <= 0) throw budgetError(budgetMs);
+      return await startNativeNow(req, purpose, left);
+    } finally {
+      release();
+    }
+  }
+
+  async function startNativeNow(req, purpose, budgetMs) {
+    const startedAt = Date.now();
+    const info = await invokeStart(req, budgetMs);
     let s;
     try {
       const buffer = await waitBuffer(info.id);
@@ -557,20 +620,37 @@
       // An instant clip is not the call's share: no lane announcement, no share notices.
       if (purpose === "clip") return new MediaStream(s.tracks);
       // Exclusive-fullscreen games show up black with WGC: suggest the fix after ~2 s.
+      // System audio that is still starting (info.audioPending, Rust late_audio): the track
+      // is live already and stays silent until the loopback is up; say "video only" if it
+      // never comes up (audioState 3).
       let hinted = false;
+      let audioWatch = Boolean(info.audioPending && s.audio);
+      const audioWatchUntil = Date.now() + 20000;
       s.hintTimer = setInterval(() => {
         invoke("screen_share_stats").then((st) => {
-          if (!hinted && st && st.blackStreak > 2 * (info.fps || 30)) {
+          if (!st) return;
+          if (!hinted && st.blackStreak > 2 * (info.fps || 30)) {
             hinted = true;
-            // Nothing more to learn: no stats call every 2 s for the rest of the share.
+            notice("black");
+          }
+          if (audioWatch && (st.audioState === 3 || Date.now() > audioWatchUntil)) {
+            audioWatch = false;
+            if (st.audioState !== 2) {
+              notice("noAudio");
+              announce("L2", { audio: false, audioLate: "failed" });
+            }
+          } else if (audioWatch && st.audioState === 2) {
+            audioWatch = false;
+          }
+          // Nothing more to learn: no stats call every 2 s for the rest of the share.
+          if (hinted && !audioWatch) {
             clearInterval(s.hintTimer);
             s.hintTimer = null;
-            notice("black");
           }
         }).catch(() => {});
       }, 2000);
       const audioLane = s.audio ? lane : lane === "L1" ? "L2" : lane;
-      announce(audioLane, { audio: Boolean(s.audio), hdr: Boolean(info.hdr), audioError: info.audioError || null, echoRisk: Boolean(info.echoRisk) });
+      announce(audioLane, { audio: Boolean(s.audio), audioPending: Boolean(info.audioPending), hdr: Boolean(info.hdr), audioError: info.audioError || null, echoRisk: Boolean(info.echoRisk), startMs: Date.now() - startedAt });
       if (req.audio && !s.audio) {
         // echoRisk: the host turned system audio off itself (call audio outside our tree).
         notice(info.echoRisk ? "echoOff" : "noAudio");
@@ -622,6 +702,8 @@
     // WebView2's picker once instead of ours and then WebView2's.
     supported: Boolean(wv) && hasVideoFrame && isMainWebview(),
     lane: null,
+    /** The last call-share start: { ms, attempts, ok, timeout } (the page's screen:telemetry). */
+    lastStart: null,
     async getSources() {
       // No thumbnails here: the picker opens now and live fills its tiles (see `live`).
       const list = await invoke("screen_sources", { thumbnails: false }).catch(() => []);
@@ -639,6 +721,9 @@
     select(id) {
       if (typeof id !== "string" || !/^(screen|window):[\w:.-]+$/.test(id)) return Promise.resolve(false);
       pending = { id, at: Date.now() };
+      // A new pick is a new attempt by the user ("Tekrar dene"): never answer it with the
+      // previous pick's failure.
+      failedPick = null;
       return Promise.resolve(true);
     },
     caps: () => invoke("screen_share_caps").catch(() => null),
@@ -782,17 +867,28 @@
         throw failedPick.err;
       }
       let lastErr = null;
+      const t0 = Date.now();
+      let attempts = 0;
       for (let attempt = 0; attempt < 2; attempt += 1) {
+        const left = NATIVE_BUDGET_MS - (Date.now() - t0);
+        if (attempt > 0 && (Date.now() - t0 > RETRY_IF_FAILED_WITHIN_MS || left < MIN_RETRY_BUDGET_MS)) break;
+        attempts += 1;
         try {
-          const stream = await startNative(p.id, constraints);
+          const stream = await startNative(p.id, constraints, "share", left);
           failedPick = null;
+          api.lastStart = { ms: Date.now() - t0, attempts, ok: true, timeout: false };
           return stream;
         } catch (err) {
           lastErr = err;
-          console.warn(`[ScreenShare] native lane failed (attempt ${attempt + 1}):`, err);
+          console.warn(`[ScreenShare] native lane failed (attempt ${attempt + 1}, ${Date.now() - t0} ms):`, err);
+          if (err && err.code === "SCREEN_SHARE_TIMEOUT") break;
         }
       }
+      const timedOut = Boolean(lastErr && lastErr.code === "SCREEN_SHARE_TIMEOUT");
+      api.lastStart = { ms: Date.now() - t0, attempts, ok: false, timeout: timedOut };
       const err = captureError(`Could not start the native screen share: ${(lastErr && lastErr.message) || lastErr}`, "NotReadableError");
+      // The page's 12 s card says "did not open in time" for this one.
+      if (timedOut) err.code = "SCREEN_SHARE_TIMEOUT";
       failedPick = { id: p.id, at: Date.now(), err };
       pending = { id: p.id, at: p.at };
       throw err;

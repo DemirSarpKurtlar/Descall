@@ -130,6 +130,10 @@ type Slot = Arc<Mutex<Option<Active>>>;
 /// `descall-capture-host.exe` sits next to the app (installed builds), else in-process.
 pub struct ShareHost {
     active: Slot,
+    /// One start at a time (Tauri runs commands concurrently): a start that is still
+    /// running when the page retries finishes first, and the retry then replaces it,
+    /// instead of both writing the slot.
+    starting: Mutex<()>,
     next_id: AtomicU32,
     mode: CaptureMode,
     pub thumbs: ThumbnailHub,
@@ -196,7 +200,7 @@ impl ShareHost {
     }
 
     pub fn with_mode(mode: CaptureMode) -> Self {
-        ShareHost { active: Arc::new(Mutex::new(None)), next_id: AtomicU32::new(0), mode, thumbs: ThumbnailHub::new() }
+        ShareHost { active: Arc::new(Mutex::new(None)), starting: Mutex::new(()), next_id: AtomicU32::new(0), mode, thumbs: ThumbnailHub::new() }
     }
 
     pub fn in_process() -> Self {
@@ -251,6 +255,7 @@ impl ShareHost {
     /// # Safety
     /// The memory must stay valid until `sink.ended(plan.id, ..)` has been called.
     pub unsafe fn start(&self, plan: Plan, base: *mut u8, len: usize, sink: Arc<dyn HostSink>) -> crate::Result<StartInfo> {
+        let _one_start = self.starting.lock().unwrap_or_else(|p| p.into_inner());
         stop_slot(&self.active, None, "replaced");
         if base.is_null() || len < plan.layout.total {
             return Err(crate::CaptureError::NotRunning);
@@ -267,7 +272,8 @@ impl ShareHost {
         // The guard only logged before 4.2.1 and the loopback still started, so a call played
         // outside our tree went out in the share. Untrusted loopback = video only (lane L2).
         let system_audio = share_system_audio(plan.audio, echo_risk);
-        let req = ShareRequest { target: plan.target, quality: plan.quality, cursor: plan.cursor, system_audio, exclude_pid: None, fixed_output: false };
+        // late_audio: the video starts without waiting for the loopback (up to 5 s to activate).
+        let req = ShareRequest { target: plan.target, quality: plan.quality, cursor: plan.cursor, system_audio, exclude_pid: None, fixed_output: false, late_audio: true };
         let t1 = std::time::Instant::now();
         let started = match &self.mode {
             CaptureMode::InProcess => pipeline::start(req, ring.clone(), psink).map(Running::InProcess),
@@ -284,10 +290,12 @@ impl ShareHost {
                 return Err(e);
             }
         };
-        let (hdr, audio, audio_error) = match &share {
-            Running::InProcess(s) => (s.hdr, s.has_audio(), s.audio_error.clone()),
-            Running::Helper(h) => (h.ready.hdr, h.ready.audio, h.ready.audio_error.clone()),
+        let (hdr, audio_now, audio_error, audio_pending) = match &share {
+            Running::InProcess(s) => (s.hdr, s.has_audio(), s.audio_error.clone(), s.audio_pending),
+            Running::Helper(h) => (h.ready.hdr, h.ready.audio, h.ready.audio_error.clone(), h.ready.audio_pending),
         };
+        // A loopback still starting counts as audio for the lane: the page makes the track now.
+        let audio = audio_now || audio_pending;
         let audio_error = if echo_risk && plan.audio { Some(ECHO_RISK_AUDIO_ERROR.to_string()) } else { audio_error };
         let info = StartInfo {
             id: plan.id,
@@ -300,6 +308,7 @@ impl ShareHost {
             cursor: plan.cursor,
             audio,
             audio_error,
+            audio_pending: audio_pending && !audio_now,
             echo_risk,
             lane: if audio { Lane::L1 } else { Lane::L2 },
         };

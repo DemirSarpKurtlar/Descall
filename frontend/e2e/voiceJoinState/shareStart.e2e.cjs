@@ -16,6 +16,15 @@
  *
  *   VITE_API_BASE_URL=http://127.0.0.1:5361 VITE_SOCKET_URL=http://127.0.0.1:5361 npx vite build --outDir dist-e2e
  *   node e2e/screenShareAudio/serverVoice.e2e.cjs [--dist=dist-e2e]
+ *
+ * Dec 2026, 12 s start budget (owner pick "12 sn, sonra Tekrar dene"):
+ *   --scenario=timeout-retry   desktop bridge stub (glass picker, Electron fast list without
+ *                              thumbnails + progressive pictures), the first capture hangs 14 s:
+ *                              the start card says "hazırlanıyor", fails at 12 s with Tekrar dene,
+ *                              the late capture is stopped, Tekrar dene shares; screen:telemetry
+ *                              timeout + ok (retry) reach the relay. Also checks the first mesh
+ *                              join plays the join sound (it was handled as a rejoin).
+ *   --shots=<dir>              card screenshots (desktop dark; --mobile = iPhone 393x852)
  */
 
 const fs = require('fs');
@@ -31,7 +40,11 @@ const S = mock.SERVERS[1];
 const VOICE = S.channels.find((c) => c.type === 'voice');
 const ANSWER_DELAY = Number(args['answer-delay'] || 0);
 const LOG = [];
+const TELEMETRY = [];
 const T0 = { at: Date.now() };
+const DESKTOP = args.scenario === 'timeout-retry';
+const SHOTS = args.shots ? path.resolve(args.shots) : null;
+const MOBILE = Boolean(args.mobile);
 const TOKENS = { 'e2e.fake.token': mock.ME, 'e2e.peer.token': mock.PEER };
 const pub = (u) => ({ id: u.id, username: u.username, displayName: u.displayName, display_name: u.displayName, avatarUrl: null });
 
@@ -83,6 +96,7 @@ function voiceRelay() {
         if (ev === 'answer' && ANSWER_DELAY) setTimeout(fwd, ANSWER_DELAY); else fwd();
       });
     }
+    socket.on('screen:telemetry', (p = {}) => { TELEMETRY.push({ who: String(me.id).slice(-3), ...p }); });
     socket.on('server:voice:media-state', (p = {}) => {
       toOthers(p.channelId, 'server:voice:media-state', { ...p, userId: me.id });
     });
@@ -107,7 +121,14 @@ const PROBE = () => {
   Object.setPrototypeOf(window.RTCPeerConnection, Orig);
   window.__gdm = 0; window.__gdmLive = [];
   const md = navigator.mediaDevices; const og = md.getDisplayMedia.bind(md);
-  md.getDisplayMedia = async (c) => { window.__gdm += 1; if (window.__gdmDelay) await new Promise((r) => setTimeout(r, window.__gdmDelay)); const s = await og(c); window.__gdmLive.push(s); return s; };
+  // --scenario=card-web: a slow first applyConstraints (the "prepare" step) and a failing capture.
+  const oac = MediaStreamTrack.prototype.applyConstraints;
+  MediaStreamTrack.prototype.applyConstraints = async function (...a) { if (this.kind === 'video' && window.__slowApply) { const ms = window.__slowApply; window.__slowApply = 0; await new Promise((r) => setTimeout(r, ms)); } return oac.apply(this, a); };
+  md.getDisplayMedia = async (c) => { if (window.__gdmFail) { const e = new Error('Could not start video source'); e.name = window.__gdmFail; throw e; } window.__gdm += 1; const d = (window.__gdmDelays && window.__gdmDelays.length) ? window.__gdmDelays.shift() : window.__gdmDelay; if (d) await new Promise((r) => setTimeout(r, d)); const s = await og(c); window.__gdmLive.push(s); return s; };
+  // Sounds the app plays (audioManager elements): the first mesh join must play channel-join.
+  window.__sounds = [];
+  const op = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function (...a) { try { const src = this.currentSrc || this.src || ''; if (/\.mp3/.test(src)) window.__sounds.push(src.split('/').pop()); } catch { /* ignore */ } return op.apply(this, a); };
   window.__video = async () => {
     let frames = 0; let sig = [];
     for (const pc of window.__pcs.filter((p) => p.connectionState !== 'closed')) {
@@ -118,8 +139,37 @@ const PROBE = () => {
     return { frames, sig: sig.join(','), gdm: window.__gdm, liveCaptures: live, sharing: Boolean(document.querySelector('.server-voice-dock-btn.is-live[aria-label="Ekran paylaşımını durdur"]')) };
   };
 };
+
+// Desktop bridge stub (Electron / Tauri glass picker path): every unknown member is a no-op.
+const DESKTOP_STUB = () => {
+  const thumb = (c) => { const cv = document.createElement('canvas'); cv.width = 32; cv.height = 20; const x = cv.getContext('2d'); x.fillStyle = c; x.fillRect(0, 0, 32, 20); x.fillStyle = '#fff'; x.fillRect(4, 4, 24, 3); return cv.toDataURL('image/png'); };
+  window.__srcCalls = [];
+  const list = (withThumbs) => [
+    { id: 'screen:1:0', name: 'Ekran 1', thumbnailDataURL: withThumbs ? thumb('#2b3a7a') : '', appIconDataURL: null },
+    { id: 'window:42:0', name: 'Oyun', thumbnailDataURL: withThumbs ? thumb('#7a2b4a') : '', appIconDataURL: withThumbs ? thumb('#f5a524') : null },
+  ];
+  const base = {
+    isElectron: true,
+    platform: 'win32',
+    zoom: { get: () => 1, set() {} },
+    getPrefersReducedTransparency: () => false,
+    scanProcesses: () => Promise.resolve([]),
+    getScreenSources: async (o) => { window.__srcCalls.push(o || null); const fast = o && o.thumbnails === false; if (!fast) await new Promise((r) => setTimeout(r, Number(window.__thumbDelay || 0))); return list(!fast); },
+    selectDisplaySource: async () => ({ ok: true, audio: 'exclude-self' }),
+  };
+  // Same stand-in as e2e/callReturnBar.e2e.cjs: every other member answers.
+  window.electronAPI = new Proxy(base, {
+    get(t, k) {
+      if (k in t) return t[k];
+      if (typeof k !== 'string') return undefined;
+      if (/^on[A-Z]/.test(k)) return () => () => {};
+      return () => Promise.resolve(null);
+    },
+  });
+};
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function main() {
+  if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'share-start-'));
   const srv = await mock.start({ dist: DIST, port: PORT, extraApi, onSocket: voiceRelay() });
   const base = `http://127.0.0.1:${srv.port}`;
@@ -128,8 +178,16 @@ async function main() {
   const browsers = [await launch(130, 'me'), await launch(210, 'peer')];
   const open = async (browser, who) => {
     const user = who === 'peer' ? mock.PEER : mock.ME; const token = who === 'peer' ? 'e2e.peer.token' : 'e2e.fake.token';
-    const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 }, locale: 'tr-TR', timezoneId: 'Europe/Istanbul', permissions: ['camera', 'microphone'] });
-    await ctx.route('**/*', (r) => { const url = r.request().url();
+    const phone = MOBILE && who === 'peer';
+    const ctx = await browser.newContext({ viewport: phone ? { width: 393, height: 852 } : { width: 1400, height: 900 }, deviceScaleFactor: phone ? 3 : 1, colorScheme: 'dark', locale: 'tr-TR', timezoneId: 'Europe/Istanbul', permissions: ['camera', 'microphone'] });
+    // The desktop bridge makes the app talk to the production host: answer it from the mock.
+    const PROD = /^https:\/\/(des-call\.onrender\.com|api\.descall\.com|descall\.com)(\/.*)?$/;
+    await ctx.route('**/*', async (r) => { const url = r.request().url();
+      const prod = PROD.exec(url);
+      if (prod) {
+        if (/\/auth\/me$/.test(prod[2] || '')) return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': base, 'access-control-allow-credentials': 'true' }, body: JSON.stringify({ user }) });
+        try { const res = await r.fetch({ url: base + (prod[2] || '/') }); return r.fulfill({ response: res, headers: { ...res.headers(), 'access-control-allow-origin': base, 'access-control-allow-credentials': 'true' } }); } catch { return r.abort(); }
+      }
       if (url.startsWith(base) && /\/auth\/me$/.test(new URL(url).pathname)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ user }) });
       if (/^(data|blob):/.test(url) || url.startsWith(base)) return r.continue(); return r.abort(); });
     await ctx.addInitScript(([api, me, tok]) => { window.__DESCALL_API_URL__ = api; window.__DESCALL_SOCKET_URL__ = api;
@@ -137,6 +195,10 @@ async function main() {
       localStorage.setItem('descall:cookie_consent_v1', JSON.stringify({ choice: 'rejected', at: new Date().toISOString() }));
       localStorage.setItem('descall_token', tok); localStorage.setItem('descall_user', JSON.stringify(me)); }, [base, user, token]);
     await ctx.addInitScript(PROBE);
+    if (DESKTOP && who === 'peer') {
+      await ctx.addInitScript(DESKTOP_STUB);
+      await ctx.addInitScript((d) => { window.__gdmDelays = d; window.__thumbDelay = 700; }, [Number(args['first-gdm-delay'] || 14000)]);
+    }
     await ctx.addInitScript((d) => { window.__gdmDelay = d; }, Number(args['gdm-delay'] || 0));
     const page = await ctx.newPage();
     await page.goto(`${base}/servers/${S.id}/${VOICE.id}`, { waitUntil: 'load' });
@@ -162,6 +224,8 @@ async function main() {
         if (key !== last) { timeline.push(row); last = key; }
         await sleep(100); } };
     const sc = result.scenario;
+    // First mesh join plays the join sound (it was handled as a rejoin: report 07 side finding).
+    result.joinSounds = { me: await A.page.evaluate(() => window.__sounds.filter((x) => /channel-join/.test(x)).length), peer: await B.page.evaluate(() => window.__sounds.filter((x) => /channel-join/.test(x)).length) };
     T0.at = Date.now();
     if (sc === 'normal') {
       await clickShare(B); await clickStart(B); await watch(8000);
@@ -173,6 +237,64 @@ async function main() {
       const pill = B.page.locator('.uvp-pill').first();
       await pill.evaluate((el, gap) => { el.click(); setTimeout(() => el.click(), gap); }, Number(args.gap || 120));
       await watch(9000);
+    } else if (sc === 'timeout-retry') {
+      const shot = async (name) => { if (SHOTS) { await B.page.screenshot({ path: path.join(SHOTS, `${name}${MOBILE ? '-iphone' : '-desktop'}.png`) }); } };
+      const pickTile = async () => {
+        await B.page.waitForSelector('.electron-screen-picker-item', { timeout: 8000 });
+        result.pickerFirstTileLoading = await B.page.evaluate(() => Boolean(document.querySelector('.electron-screen-picker-item.is-loading')));
+        if (result.pickerFirstTileLoading && !result.pickerLoadingShot) { result.pickerLoadingShot = true; await sleep(300); await shot('picker-loading'); }
+        await B.page.waitForFunction(() => !document.querySelector('.electron-screen-picker-item.is-loading'), null, { timeout: 5000 });
+        result.pickerThumbsFilled = true;
+        await shot('picker');
+        await B.page.locator('.electron-screen-picker-item').first().click();
+      };
+      await clickShare(B); await clickStart(B); await pickTile();
+      const t1 = Date.now();
+      await B.page.waitForSelector('.sss-card.is-preparing', { timeout: 4000 });
+      result.cardPreparingMs = Date.now() - t1;
+      await sleep(2600);
+      result.preparingText = await B.page.locator('.sss-card').innerText();
+      result.dockPending = await B.page.evaluate(() => Boolean(document.querySelector('.server-voice-dock-btn.is-pending[aria-busy="true"]')));
+      await shot('card-preparing');
+      // A second press while it prepares starts nothing.
+      await clickShare(B);
+      await B.page.waitForSelector('.sss-card.is-failed', { timeout: 14000 });
+      result.failedAfterMs = Date.now() - t1;
+      result.failedText = await B.page.locator('.sss-card').innerText();
+      await shot('card-failed');
+      await sleep(2500); // the hung capture lands at ~14 s and must be stopped at once
+      result.afterLate = await B.page.evaluate(() => window.__video());
+      result.telemetryAfterFail = TELEMETRY.map((x) => ({ ...x }));
+      await B.page.getByRole('button', { name: 'Tekrar dene' }).click();
+      await pickTile();
+      await watch(7000);
+      result.final = await B.page.evaluate(() => window.__video());
+      result.srcCalls = await B.page.evaluate(() => window.__srcCalls);
+      result.telemetry = TELEMETRY.map((x) => ({ ...x }));
+    } else if (sc === 'card-web') {
+      // Browser / phone path: the budget starts at the stream; a slow prepare shows the card,
+      // a capture that fails shows the failure card with Tekrar dene, Kapat closes it.
+      const shot = async (name) => { if (SHOTS) await B.page.screenshot({ path: path.join(SHOTS, `${name}${MOBILE ? '-iphone' : '-web'}.png`) }); };
+      await B.page.evaluate(() => { window.__slowApply = 4000; });
+      await clickShare(B); await clickStart(B);
+      await B.page.waitForSelector('.sss-card.is-preparing', { timeout: 6000 });
+      await sleep(1600);
+      result.preparingText = await B.page.locator('.sss-card').innerText();
+      await shot('card-preparing');
+      await B.page.waitForSelector('.sss-card', { state: 'detached', timeout: 8000 });
+      await watch(3000);
+      result.sharedAfterSlowPrepare = (await B.page.evaluate(() => window.__video())).sharing;
+      await clickShare(B); await sleep(800); // stop
+      await B.page.evaluate(() => { window.__gdmFail = 'NotReadableError'; });
+      await clickShare(B); await clickStart(B);
+      await B.page.waitForSelector('.sss-card.is-failed', { timeout: 6000 });
+      await sleep(400);
+      result.failedText = await B.page.locator('.sss-card').innerText();
+      await shot('card-failed');
+      await B.page.getByRole('button', { name: 'Kapat' }).click();
+      await sleep(400);
+      result.cardClosed = (await B.page.locator('.sss-card').count()) === 0;
+      result.telemetry = TELEMETRY.map((x) => ({ ...x }));
     } else if (sc === 'restart') {
       // Share, stop, and share again right away (quality change, or a second try).
       await clickShare(B); await clickStart(B); await watch(5000);
@@ -184,6 +306,7 @@ async function main() {
     result.firstViewerFrameMs = firstFrames ? firstFrames.t : null;
   } finally { for (const b of browsers) await b.close().catch(() => {}); srv.close(); }
   result.log = LOG;
+  if (!result.telemetry) result.telemetry = TELEMETRY;
   console.log(JSON.stringify(result, null, 1));
 }
 main().catch((e) => { console.error(e); process.exit(1); });

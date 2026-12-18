@@ -41,7 +41,17 @@ use crate::wgc::Target;
 /// installer, which stops the helper by image name, never stops the other app's).
 pub const HELPER_EXE: &str = descall_shell::channel::CURRENT.capture_host_exe;
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+/// A helper restarted mid-share (device lost, crash) gets this long to report "ready".
 const READY_TIMEOUT: Duration = Duration::from_secs(10);
+/// A new share (Dec 2026, owner pick: the page gives up after 12 s and offers "Tekrar dene"):
+/// the pre-started helper and, if it fails, a fresh one share this budget. It was 10 s each,
+/// so one start could wait 20 s here alone.
+pub const START_BUDGET: Duration = Duration::from_secs(9);
+/// The pre-started helper already has its process, COM and D3D device: it gets this much of
+/// the budget, the rest is left for a fresh process.
+const SPARE_READY_TIMEOUT: Duration = Duration::from_secs(4);
+/// A fresh helper is not worth starting with less than this left of the budget.
+const MIN_FRESH_BUDGET: Duration = Duration::from_millis(2500);
 
 /// How to start the helper.
 #[derive(Debug, Clone, PartialEq)]
@@ -275,12 +285,20 @@ fn take_spare(spawn: &HelperSpawn) -> Option<Spawned> {
 }
 
 impl Inner {
-    /// Start a helper on the mapping and wait for "ready": the pre-started one when there
-    /// is one (a fresh process if that one fails to start the job), else a fresh process.
+    /// Start a helper on the mapping and wait for "ready" (helper restart mid-share): the
+    /// pre-started one when there is one (a fresh process if that one fails to start the
+    /// job), else a fresh process. [`READY_TIMEOUT`] each.
     fn launch(&self) -> crate::Result<(Running, HelperReady)> {
+        self.launch_within(None)
+    }
+
+    /// Same, for a new share: both tries together stay within `budget` ([`START_BUDGET`]).
+    fn launch_within(&self, budget: Option<Duration>) -> crate::Result<(Running, HelperReady)> {
+        let t0 = Instant::now();
         if let Some(spare) = take_spare(&self.spawn) {
             let waited = spare.at.elapsed();
-            match self.start_job(spare) {
+            let limit = budget.map(|b| b.min(SPARE_READY_TIMEOUT)).unwrap_or(READY_TIMEOUT);
+            match self.start_job(spare, limit) {
                 Ok(r) => {
                     log::info!("capture helper: pre-started helper took the share (idle {} ms)", waited.as_millis());
                     return Ok(r);
@@ -288,11 +306,21 @@ impl Inner {
                 Err(e) => log::warn!("capture helper: pre-started helper failed ({e}); starting a fresh one"),
             }
         }
-        self.start_job(spawn_process(&self.spawn)?)
+        let limit = match budget {
+            Some(b) => {
+                let left = b.saturating_sub(t0.elapsed());
+                if left < MIN_FRESH_BUDGET {
+                    return Err(crate::CaptureError::Helper(format!("helper did not start in {} ms", t0.elapsed().as_millis())));
+                }
+                left
+            }
+            None => READY_TIMEOUT,
+        };
+        self.start_job(spawn_process(&self.spawn)?, limit)
     }
 
     /// Hand the job to a started helper and wait for "ready".
-    fn start_job(&self, p: Spawned) -> crate::Result<(Running, HelperReady)> {
+    fn start_job(&self, p: Spawned, timeout: Duration) -> crate::Result<(Running, HelperReady)> {
         let Spawned { mut child, mut stdin, rx, .. } = p;
         self.child_pid.store(child.id() as u64, Ordering::Release);
         let start = Command::Start(Box::new(self.job.clone())).line();
@@ -303,10 +331,10 @@ impl Inner {
         }
         let t0 = Instant::now();
         loop {
-            let left = READY_TIMEOUT.saturating_sub(t0.elapsed());
+            let left = timeout.saturating_sub(t0.elapsed());
             match rx.recv_timeout(left) {
                 Ok(Msg::Ev(Event::Ready(r))) => {
-                    log::info!("capture helper ready in {} ms (audio {}, hdr {})", t0.elapsed().as_millis(), r.audio, r.hdr);
+                    log::info!("capture helper ready in {} ms (audio {}, audio pending {}, hdr {})", t0.elapsed().as_millis(), r.audio, r.audio_pending, r.hdr);
                     if let Ok(mut s) = self.stdin.lock() {
                         *s = Some(stdin);
                     }
@@ -325,7 +353,7 @@ impl Inner {
                 Err(RecvTimeoutError::Timeout) => {
                     let _ = child.kill();
                     let _ = child.wait();
-                    return Err(crate::CaptureError::Helper("helper did not start in 10 s".into()));
+                    return Err(crate::CaptureError::Helper(format!("helper did not start in {} ms", timeout.as_millis())));
                 }
             }
         }
@@ -496,6 +524,7 @@ impl HelperShare {
             audio: req.system_audio,
             exclude_pid: std::process::id(),
             fixed_output: req.fixed_output,
+            late_audio: req.late_audio,
         };
         let inner = Arc::new(Inner {
             spawn,
@@ -514,7 +543,7 @@ impl HelperShare {
             restarts: AtomicU64::new(0),
             stats: Mutex::new(StatsSnapshot::default()),
         });
-        let (running, ready) = inner.launch()?;
+        let (running, ready) = inner.launch_within(Some(START_BUDGET))?;
         let i2 = inner.clone();
         let forwarder = std::thread::Builder::new().name("descall-helper-forward".into()).spawn(move || i2.run(running)).map_err(|e| crate::CaptureError::Helper(e.to_string()))?;
         Ok(HelperShare { inner, forwarder: Some(forwarder), ready })
@@ -668,7 +697,7 @@ pub fn host_main() -> i32 {
     };
     let ring = Arc::new(Mutex::new(unsafe { RingWriter::new(mapping.base(), job.bytes, layout, crate::audio::SAMPLE_RATE, crate::audio::CHANNELS as u32) }));
     let target = if job.target_kind == "monitor" { Target::Monitor(job.handle) } else { Target::Window(job.handle) };
-    let req = ShareRequest { target, quality: job.quality, cursor: job.cursor, system_audio: job.audio, exclude_pid: Some(job.exclude_pid), fixed_output: job.fixed_output };
+    let req = ShareRequest { target, quality: job.quality, cursor: job.cursor, system_audio: job.audio, exclude_pid: Some(job.exclude_pid), fixed_output: job.fixed_output, late_audio: job.late_audio };
     let sink = Arc::new(HelperSink { tx: Mutex::new(tx.clone()) });
     let share = match pipeline::start(req, ring, sink) {
         Ok(s) => s,
@@ -677,7 +706,7 @@ pub fn host_main() -> i32 {
             return 2;
         }
     };
-    emit(&Event::Ready(HelperReady { hdr: share.hdr, audio: share.has_audio(), audio_error: share.audio_error.clone() }));
+    emit(&Event::Ready(HelperReady { hdr: share.hdr, audio: share.has_audio(), audio_error: share.audio_error.clone(), audio_pending: share.audio_pending }));
     let ticking = Arc::new(AtomicBool::new(true));
     {
         let (tx, ticking) = (tx.clone(), ticking.clone());
