@@ -1,0 +1,114 @@
+{
+  "version": "4.7.0",
+  "date": "2026-12-18",
+  "supersededBy": "5.0.0",
+  "hero": "Sparkle",
+  "tr": {
+    "title": "Büyük toplu güncelleme",
+    "summary": "Hikâyeler, sunucu bildirimleri, roller, giriş ekranı ve ekran paylaşımı yenilendi; her şey daha hızlı.",
+    "items": [
+      {
+        "kind": "new",
+        "icon": "Sticker",
+        "title": "Cam görünümlü hikâye çıkartmaları",
+        "text": "Çıkartmalar sırayla beliriyor, anketler dolarak geliyor. Sesli davette Vazgeç, hatırlatma ve Şimdi canlı · Sese gir var."
+      },
+      {
+        "kind": "new",
+        "icon": "ChatCircleDots",
+        "title": "Hikâye mesajları hikâyeyi gösteriyor",
+        "text": "Hikâyeden gelen mesajda hikâyenin küçük bir kopyası var; arka arkaya tepkiler tek mesajda ×3 olarak toplanıyor."
+      },
+      {
+        "kind": "new",
+        "icon": "Circle",
+        "title": "Discord gibi bildirim noktaları",
+        "text": "Okunmamışa beyaz nokta, bahsetmeye kırmızı sayı. Susturma tüm cihazlarında geçerli, bahsetmeler yine görünür."
+      },
+      {
+        "kind": "new",
+        "icon": "ShieldCheck",
+        "title": "Roller ve izinler baştan",
+        "text": "Gruplu izinler, açıklamalar, izin araması, üye sayıları ve kaydedilmemiş değişiklik uyarısı. Kanal izinlerinde üye araması."
+      },
+      {
+        "kind": "better",
+        "icon": "AppWindow",
+        "title": "Sade bir giriş ekranı",
+        "text": "Her şey ortada tek sütunda, geniş ekranda dağılmıyor. Eski hesaplara da Deneyimini kişiselleştir daveti geliyor."
+      },
+      {
+        "kind": "better",
+        "icon": "Screencast",
+        "title": "Ekran paylaşımı en fazla 12 saniye",
+        "text": "Paylaşım hazırlanırken ne olduğunu görürsün; açılmazsa Tekrar dene çıkar. İkinci basış ikinci paylaşım başlatmaz."
+      },
+      {
+        "kind": "better",
+        "icon": "Rocket",
+        "title": "Sunucular daha hızlı",
+        "text": "Sunucu açmak, kanal oluşturmak ve üye listesi çok daha az bekletiyor; üye listesi anında açılıyor."
+      },
+      {
+        "kind": "fix",
+        "icon": "CheckCircle",
+        "title": "Bir sürü düzeltme",
+        "text": "Takılı kalan bildirimler kapanıyor, sağır girince ses gelmiyor, kurallar ve kanal etiketleri doğru görünüyor."
+      }
+    ]
+  },
+  "en": {
+    "title": "A big combined update",
+    "summary": "Stories, server notifications, roles, the sign-in screen and screen sharing are new, and everything is faster.",
+    "items": [
+      {
+        "kind": "new",
+        "icon": "Sticker",
+        "title": "Glass story stickers",
+        "text": "Stickers appear one by one and polls fill up. Voice invites have Leave, a reminder and Live now · Join voice."
+      },
+      {
+        "kind": "new",
+        "icon": "ChatCircleDots",
+        "title": "Story messages show the story",
+        "text": "A message from a story shows a small copy of it, and repeated reactions are grouped into one message (×3)."
+      },
+      {
+        "kind": "new",
+        "icon": "Circle",
+        "title": "Notification dots like Discord",
+        "text": "A white dot for unread, a red count for mentions. Mute works on all your devices and mentions still show."
+      },
+      {
+        "kind": "new",
+        "icon": "ShieldCheck",
+        "title": "Roles and permissions, rebuilt",
+        "text": "Grouped permissions, descriptions, search, member counts and an unsaved-changes bar. Member search in channel access."
+      },
+      {
+        "kind": "better",
+        "icon": "AppWindow",
+        "title": "A cleaner sign-in screen",
+        "text": "Everything sits in one centred column, even on wide screens. Older accounts get the Personalize invite too."
+      },
+      {
+        "kind": "better",
+        "icon": "Screencast",
+        "title": "Screen share in 12 seconds at most",
+        "text": "You see what is happening while it starts, and Try again if it fails. A second press no longer starts a second share."
+      },
+      {
+        "kind": "better",
+        "icon": "Rocket",
+        "title": "Faster servers",
+        "text": "Opening a server, creating channels and the member list wait much less; the member list opens instantly."
+      },
+      {
+        "kind": "fix",
+        "icon": "CheckCircle",
+        "title": "Lots of fixes",
+        "text": "Stuck toasts close, joining deafened stays silent, and rules and channel tags show correctly."
+      }
+    ]
+  }
+}

@@ -7,8 +7,10 @@ const fs = require("fs");
 const path = require("path");
 
 const version = process.argv[2];
-if (!version || !/^\d+\.\d+\.\d+/.test(version)) {
-  console.error("Usage: node sync-version.cjs <semver>   e.g. 2.4.0");
+if (!version || !/^\d+\.\d+\.\d+$/.test(version)) {
+  // Exactly three numbers: iOS CFBundleShortVersionString, Cargo / Tauri semver, electron-updater,
+  // whatsNew notes and the Tauri update endpoint all refuse a fourth part (5.0.0.0) or a suffix.
+  console.error("Usage: node sync-version.cjs <X.Y.Z>   e.g. 2.4.0 (exactly three numbers, no 4th part)");
   process.exit(1);
 }
 

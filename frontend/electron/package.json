@@ -1,6 +1,6 @@
 {
   "name": "descall-electron",
-  "version": "4.6.1",
+  "version": "4.7.0",
   "description": "Descall - Discord-like chat application",
   "main": "main.cjs",
   "author": {
