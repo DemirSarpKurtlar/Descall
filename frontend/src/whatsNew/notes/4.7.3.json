@@ -1,0 +1,42 @@
+{
+  "version": "4.7.3",
+  "date": "2026-12-18",
+  "supersededBy": "5.0.0",
+  "hero": "CheckCircle",
+  "tr": {
+    "title": "Daha net ses",
+    "summary": "Sesli aramalarda boğuk ve cızırtılı gelen ses düzeldi.",
+    "items": [
+      {
+        "kind": "fix",
+        "icon": "CheckCircle",
+        "title": "Boğuk ses yok",
+        "text": "Gürültü engelleme artık sesin tizlerini kesmiyor, konuşmalar daha net ve doğal duyuluyor."
+      },
+      {
+        "kind": "fix",
+        "icon": "ShieldCheck",
+        "title": "Daha az cızırtı",
+        "text": "Gürültü engelleme daha hafif çalışıyor, ses arada takılıp cızırdamıyor."
+      }
+    ]
+  },
+  "en": {
+    "title": "Clearer voice",
+    "summary": "Voices in calls no longer sound muffled or crackly.",
+    "items": [
+      {
+        "kind": "fix",
+        "icon": "CheckCircle",
+        "title": "No more muffled voices",
+        "text": "Noise suppression no longer cuts the high end of your voice, so speech sounds clear and natural."
+      },
+      {
+        "kind": "fix",
+        "icon": "ShieldCheck",
+        "title": "Less crackle",
+        "text": "Noise suppression runs lighter, so audio no longer stutters and crackles."
+      }
+    ]
+  }
+}
