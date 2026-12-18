@@ -12,7 +12,7 @@ const css = readFileSync(join(root, "../../styles/base.css"), "utf8");
 const servers = readFileSync(join(root, "../servers/ServersSidebar.jsx"), "utf8");
 const serverIcon = readFileSync(join(root, "../servers/ServerIcon.jsx"), "utf8");
 const channelAccess = readFileSync(join(root, "../servers/ChannelPermissionsModal.jsx"), "utf8");
-const rolesModal = readFileSync(join(root, "../servers/ServerRolesModal.jsx"), "utf8");
+const rolesModal = readFileSync(join(root, "../servers/roles/RolesPage.jsx"), "utf8");
 const sidebar = readFileSync(join(root, "../servers/ServersSidebar.jsx"), "utf8");
 
 function assert(condition, message) {

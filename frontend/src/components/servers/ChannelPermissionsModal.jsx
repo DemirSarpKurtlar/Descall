@@ -1,13 +1,24 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import useModalFocus from "../../hooks/useModalFocus";
 import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
-import { Check, Minus, Search, Shield, UserPlus, X, Trash2 } from "../ui/Icon.jsx";
+import { Check, FolderOpen, Hash, Link2, Megaphone, Minus, Search, Trash2, Volume2, X } from "../ui/Icon.jsx";
 import { useT } from "../../context/LocaleContext";
 import { channelDisplayName } from "../../lib/serverL10n.js";
 import { overridesView } from "../../lib/channelOverridesView";
 import { resolveDisplayName } from "../../lib/userProfile";
 import { searchPermTargets } from "../../lib/permTargetSearch.js";
+import {
+  draftToPermissions,
+  effectiveOverride,
+  groupKeys,
+  overrideDraft,
+  overrideKeysFromResponse,
+  permDesc,
+  permName,
+  roleMemberCount,
+  searchPermissionKeys,
+} from "../../lib/permissionCatalog";
 import {
   getChannelOverrides,
   putChannelOverride,
@@ -17,59 +28,54 @@ import {
 } from "../../api/servers";
 import { BlockListSkeleton, DetailPaneSkeleton } from "../ui/Skeleton";
 import EmptyState from "../ui/EmptyState";
-import { permLabel as permLabelOf } from "../../lib/permissionLabels";
+import UnsavedChangesBar from "../ui/UnsavedChangesBar";
+import { GroupHead, PermText } from "./roles/permUi";
+import { roleDot } from "./roles/RoleList";
+import "../../styles/roles-v2.css";
 
-const PERM_LABELS = {
-  VIEW_CHANNEL: "View channel",
-  SEND_MESSAGES: "Send messages",
-  MANAGE_MESSAGES: "Manage messages",
-  CREATE_INSTANT_INVITE: "Create invite",
-  MENTION_EVERYONE: "Mention @everyone",
-  ATTACH_FILES: "Attach files",
-  EMBED_LINKS: "Embed links",
-  ADD_REACTIONS: "Add reactions",
-  READ_MESSAGE_HISTORY: "Read message history",
-  CONNECT: "Join voice",
-  SPEAK: "Speak",
-  REQUEST_TO_SPEAK: "Request to Speak",
-  PRIORITY_SPEAKER: "Priority speaker",
-  STREAM: "Video / stream",
-  MUTE_MEMBERS: "Mute members",
-  DEAFEN_MEMBERS: "Deafen members",
-  MOVE_MEMBERS: "Move members",
-};
-
-const TRI_STATES = [
-  { state: "allow", labelKey: "Allow", Icon: Check },
-  { state: "inherit", labelKey: "Inherit", Icon: Minus },
-  { state: "deny", labelKey: "Deny", Icon: X },
+const TRI = [
+  { state: "deny", key: "rperm.ui.chDeny", Icon: X },
+  { state: "inherit", key: "rperm.ui.chInherit", Icon: Minus },
+  { state: "allow", key: "rperm.ui.chAllow", Icon: Check },
 ];
 
-function stateFromOverride(override, key) {
-  if (!override) return "inherit";
-  if (override.allow?.[key]) return "allow";
-  if (override.deny?.[key]) return "deny";
-  return "inherit";
+function channelIcon(type) {
+  if (type === "voice" || type === "stage") return Volume2;
+  if (type === "category") return FolderOpen;
+  if (type === "announcement") return Megaphone;
+  return Hash;
 }
 
+const sameDraft = (a, b, keys) => keys.every((k) => (a?.[k] || "inherit") === (b?.[k] || "inherit"));
+
 /**
- * Channel access menu, role/member allow/deny/inherit overrides.
+ * Channel permissions (roles v2, draft A-4): who can do what in one channel or category, by
+ * role or member. Same catalog language as the role editor (groups, one-line descriptions),
+ * ✕ / – / ✓ per permission with a "Sonuç" line (allowed / blocked and where it comes from),
+ * search in the add box and over the permissions, and the unsaved bar: switching target,
+ * Esc or closing with edits shakes it instead of dropping them.
  */
 export default function ChannelPermissionsModal({ server, channel, onClose }) {
   const t = useT();
   const dialogRef = useRef(null);
   useModalFocus(true, dialogRef);
   const [roles, setRoles] = useState([]);
+  const [memberCounts, setMemberCounts] = useState(null);
   const [members, setMembers] = useState([]);
   const [editableKeys, setEditableKeys] = useState([]);
+  const [v2, setV2] = useState(false);
   const [overrides, setOverrides] = useState([]);
   const [selectedKey, setSelectedKey] = useState(null); // `role:id` | `member:id`
+  const [pending, setPending] = useState(null); // a target added from search, not saved yet
+  const [base, setBase] = useState({});
   const [draft, setDraft] = useState({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [addOpen, setAddOpen] = useState(false);
   const [addQuery, setAddQuery] = useState("");
   const [addActive, setAddActive] = useState(0);
+  const [permQuery, setPermQuery] = useState("");
+  const [alertTick, setAlertTick] = useState(0);
   const addOpenRef = useRef(false);
   addOpenRef.current = addOpen;
   const [loading, setLoading] = useState(true);
@@ -77,6 +83,11 @@ export default function ChannelPermissionsModal({ server, channel, onClose }) {
   const inheritedCategory = inheritedFrom
     ? (server?.channels || []).find((c) => String(c.id) === String(inheritedFrom)) || null
     : null;
+
+  const dirty = Boolean(selectedKey) && !sameDraft(base, draft, editableKeys);
+  const dirtyRef = useRef(false);
+  dirtyRef.current = dirty;
+  const bump = useCallback(() => setAlertTick((n) => n + 1), []);
 
   const load = async ({ silent = false } = {}) => {
     if (!server?.id || !channel?.id) return;
@@ -96,16 +107,21 @@ export default function ChannelPermissionsModal({ server, channel, onClose }) {
       });
       setInheritedFrom(view.synced ? view.parentId || "" : null);
       setOverrides(view.rows);
-      setEditableKeys(ov?.editableKeys || Object.keys(PERM_LABELS));
+      const ks = overrideKeysFromResponse(ov);
+      setEditableKeys(ks.keys);
+      setV2(ks.v2);
       const loadedRoles = rolesRes?.roles?.length ? rolesRes.roles : server?.roles || [];
       setRoles(loadedRoles);
+      setMemberCounts(rolesRes?.memberCounts || null);
       setMembers(membersRes?.members || []);
       if (!selectedKey) {
         const everyone = loadedRoles.find((r) => r.isEveryone || r.is_everyone);
         if (everyone) setSelectedKey(`role:${everyone.id}`);
       }
+      return view.rows;
     } catch (err) {
       setError(err.message || t("Failed to load"));
+      return null;
     } finally {
       if (!silent) setLoading(false);
     }
@@ -116,114 +132,117 @@ export default function ChannelPermissionsModal({ server, channel, onClose }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [server?.id, channel?.id]);
 
+  const guardedClose = useCallback(() => {
+    if (dirtyRef.current) {
+      bump();
+      return;
+    }
+    onClose?.();
+  }, [onClose, bump]);
+
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key !== "Escape") return;
-      // Esc closes the open "Rol veya üye ekle" list first, then the dialog.
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      // Esc closes the open "Rol veya üye ekle" list first, then the dialog (unless unsaved).
       if (addOpenRef.current) {
         setAddOpen(false);
         return;
       }
-      onClose?.();
+      guardedClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [guardedClose]);
 
   const selected = useMemo(() => {
     if (!selectedKey) return null;
     const [kind, id] = selectedKey.split(":");
     if (kind === "role") {
-      const role = roles.find((r) => r.id === id);
+      const role = roles.find((r) => String(r.id) === id);
       if (!role) return null;
-      return { kind: "role", id, label: role.name, role };
+      return { kind: "role", id, label: role.isEveryone || role.is_everyone ? "@everyone" : role.name, role };
     }
-    const member = members.find((m) => m.userId === id);
+    const member = members.find((m) => String(m.userId) === id);
     if (!member) return null;
-    return {
-      kind: "member",
-      id,
-      label: resolveDisplayName(member) || member.username || "User",
-      member,
-    };
+    return { kind: "member", id, label: resolveDisplayName(member) || member.username || "User", member };
   }, [selectedKey, roles, members]);
 
   const currentOverride = useMemo(() => {
     if (!selected) return null;
-    return (
-      overrides.find(
-        (o) => o.targetType === selected.kind && String(o.targetId) === String(selected.id)
-      ) || null
-    );
+    return overrides.find((o) => o.targetType === selected.kind && String(o.targetId) === String(selected.id)) || null;
   }, [overrides, selected]);
 
+  // A new target (or reloaded rules) starts a fresh draft; local edits are never overwritten.
   useEffect(() => {
     if (!selected) {
+      setBase({});
       setDraft({});
       return;
     }
-    const next = {};
-    for (const key of editableKeys) {
-      next[key] = stateFromOverride(currentOverride, key);
-    }
+    const next = overrideDraft(currentOverride, editableKeys);
+    setBase(next);
     setDraft(next);
-  }, [selected, currentOverride, editableKeys]);
+    setAlertTick(0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected?.kind, selected?.id, currentOverride, editableKeys]);
+
+  const isEveryoneRole = (r) => Boolean(r?.isEveryone || r?.is_everyone);
+  const countOf = (role) => roleMemberCount(role, { memberCounts, members, memberCount: server?.memberCount });
 
   const targetsOnList = useMemo(() => {
     const items = [];
-    for (const role of roles) {
-      const has = overrides.some(
-        (o) => o.targetType === "role" && String(o.targetId) === String(role.id)
-      );
-      if (has || role.isEveryone || role.is_everyone) {
-        items.push({
-          key: `role:${role.id}`,
-          kind: "role",
-          label: role.name,
-          color: role.color,
-          pinned: Boolean(role.isEveryone || role.is_everyone),
-        });
+    const sortedRoles = [...roles].sort((a, b) => (isEveryoneRole(a) ? -1 : isEveryoneRole(b) ? 1 : (Number(b.position) || 0) - (Number(a.position) || 0)));
+    for (const role of sortedRoles) {
+      const has = overrides.some((o) => o.targetType === "role" && String(o.targetId) === String(role.id));
+      if (has || isEveryoneRole(role) || pending === `role:${role.id}`) {
+        items.push({ key: `role:${role.id}`, kind: "role", role, label: isEveryoneRole(role) ? "@everyone" : role.name });
       }
     }
     for (const m of members) {
-      const has = overrides.some(
-        (o) => o.targetType === "member" && String(o.targetId) === String(m.userId)
-      );
-      if (has) {
-        items.push({
-          key: `member:${m.userId}`,
-          kind: "member",
-          label: resolveDisplayName(m) || m.username || "User",
-        });
+      const has = overrides.some((o) => o.targetType === "member" && String(o.targetId) === String(m.userId));
+      if (has || pending === `member:${m.userId}`) {
+        items.push({ key: `member:${m.userId}`, kind: "member", member: m, label: resolveDisplayName(m) || m.username || "User" });
       }
     }
     return items;
-  }, [roles, members, overrides]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [roles, members, overrides, pending]);
 
-  const addableRoles = roles.filter(
-    (r) => !targetsOnList.some((item) => item.key === `role:${r.id}`)
-  );
-  const addableMembers = members.filter(
-    (m) => !targetsOnList.some((item) => item.key === `member:${m.userId}`)
-  );
+  const listed = useMemo(() => new Set(targetsOnList.map((x) => x.key)), [targetsOnList]);
   // "Rol veya üye ekle" search (owner request 17 Dec 2026): roles first, then members, Turkish fold.
   const addHits = useMemo(
-    () => searchPermTargets({ roles: addableRoles, members: addableMembers, query: addQuery, nameOf: (m) => resolveDisplayName(m) || m.username, limit: 50 }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [addQuery, roles, members, targetsOnList]
+    () => searchPermTargets({
+      roles: roles.filter((r) => !listed.has(`role:${r.id}`)),
+      members: members.filter((m) => !listed.has(`member:${m.userId}`)),
+      query: addQuery,
+      nameOf: (m) => resolveDisplayName(m) || m.username,
+      limit: 50,
+    }),
+    [addQuery, roles, members, listed]
   );
   const addOptions = useMemo(
     () => [
-      ...addHits.roles.map((r) => ({ key: `role:${r.id}`, kind: "role", role: r })),
-      ...addHits.members.map((m) => ({ key: `member:${m.userId}`, kind: "member", member: m })),
+      ...addHits.roles.map((r) => ({ key: `role:${r.id}` })),
+      ...addHits.members.map((m) => ({ key: `member:${m.userId}` })),
     ],
     [addHits]
   );
   useEffect(() => {
     setAddActive(0);
   }, [addQuery, addOpen]);
-  const pickTarget = (key) => {
+
+  const switchTo = (key) => {
+    if (key === selectedKey) return true;
+    if (dirty) {
+      bump();
+      return false;
+    }
     setSelectedKey(key);
+    return true;
+  };
+  const pickTarget = (key) => {
+    if (!switchTo(key)) return;
+    setPending(listed.has(key) ? null : key);
     setAddOpen(false);
     setAddQuery("");
   };
@@ -247,21 +266,17 @@ export default function ChannelPermissionsModal({ server, channel, onClose }) {
   }, [addActive, addOpen]);
 
   const save = async () => {
-    if (!selected || !server?.id || !channel?.id) return;
+    if (!selected || !server?.id || !channel?.id || busy) return;
     setBusy(true);
     setError("");
     try {
-      const permissions = {};
-      for (const key of editableKeys) {
-        const v = draft[key] || "inherit";
-        if (v === "allow") permissions[key] = "allow";
-        else if (v === "deny") permissions[key] = "deny";
-      }
       await putChannelOverride(server.id, channel.id, {
         targetType: selected.kind,
         targetId: selected.id,
-        permissions,
+        permissions: draftToPermissions(draft),
+        ...(v2 ? { keysVersion: 2 } : {}),
       });
+      setPending(null);
       await load({ silent: true });
     } catch (err) {
       setError(err.message || t("Failed to save"));
@@ -270,13 +285,27 @@ export default function ChannelPermissionsModal({ server, channel, onClose }) {
     }
   };
 
+  const reset = () => {
+    setDraft(base);
+    setAlertTick(0);
+  };
+
   const clearOverride = async () => {
-    if (!selected || selected.role?.isEveryone || selected.role?.is_everyone) return;
+    if (!selected || isEveryoneRole(selected.role)) return;
+    if (!currentOverride || currentOverride.inherited) {
+      // Nothing stored for this target yet: just drop it from the list.
+      setPending(null);
+      setDraft(base);
+      const everyone = roles.find(isEveryoneRole);
+      setSelectedKey(everyone ? `role:${everyone.id}` : null);
+      return;
+    }
     setBusy(true);
     setError("");
     try {
       await deleteChannelOverride(server.id, channel.id, selected.kind, selected.id);
-      setSelectedKey(null);
+      const everyone = roles.find(isEveryoneRole);
+      setSelectedKey(everyone ? `role:${everyone.id}` : null);
       await load({ silent: true });
     } catch (err) {
       setError(err.message || t("Failed to save"));
@@ -285,7 +314,56 @@ export default function ChannelPermissionsModal({ server, channel, onClose }) {
     }
   };
 
+  const groups = useMemo(() => groupKeys(editableKeys), [editableKeys]);
+  const hits = useMemo(
+    () => new Set(searchPermissionKeys(editableKeys, permQuery, (k) => ({ name: permName(t, k), desc: permDesc(t, k) }))),
+    [editableKeys, permQuery, t]
+  );
+  const changedCount = editableKeys.filter((k) => (base[k] || "inherit") !== (draft[k] || "inherit")).length;
+  const target = selected ? { kind: selected.kind, id: selected.id, role: selected.role, member: selected.member } : null;
+
   if (typeof document === "undefined") return null;
+
+  const isCategory = channel?.type === "category";
+  const chName = isCategory ? channelDisplayName(channel) : `#${channelDisplayName(channel)}`;
+  const ChIcon = channelIcon(channel?.type);
+
+  const permRow = (k) => {
+    const state = draft[k] || "inherit";
+    const changed = (base[k] || "inherit") !== state;
+    const eff = target ? effectiveOverride({ key: k, target, roles, members, overrides, draft }) : null;
+    return (
+      <div key={k} className={`rv2-p${changed ? " is-changed" : ""}`} data-perm={k}>
+        <PermText t={t} k={k} query={permQuery.trim()} changed={false}>
+          {eff ? (
+            <span className="cpv2-eff">
+              {t("rperm.ui.chResult")} <b className={eff.allowed ? "" : "is-no"}>{eff.allowed ? t("rperm.ui.chAllowed") : t("rperm.ui.chDenied")}</b>
+              {" · "}
+              {eff.source === "admin" ? t("rperm.ui.chFromAdmin") : eff.source === "channel" ? t("rperm.ui.chSetHere") : t("rperm.ui.chFromRole")}
+            </span>
+          ) : null}
+        </PermText>
+        <div className="cpv2-tri" role="radiogroup" aria-label={permName(t, k)}>
+          {TRI.map(({ state: s, key, Icon }) => (
+            <button
+              key={s}
+              type="button"
+              role="radio"
+              aria-checked={state === s}
+              className={`is-${s}${state === s ? " is-on" : ""}`}
+              aria-label={t(key)}
+              title={t(key)}
+              disabled={busy}
+              onClick={() => setDraft((d) => ({ ...d, [k]: s }))}
+              data-testid={`tri-${k}-${s}`}
+            >
+              <Icon size={15} weight="bold" aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  };
 
   return createPortal(
     <motion.div
@@ -295,226 +373,171 @@ export default function ChannelPermissionsModal({ server, channel, onClose }) {
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.15 }}
-      onClick={onClose}
+      onClick={guardedClose}
     >
       <motion.div
         ref={dialogRef}
-        className="server-modal server-channel-perms-modal"
+        className="server-modal server-channel-perms-modal cpv2"
         role="dialog"
         aria-modal="true"
-        aria-label={t("Channel access")}
+        aria-label={t("rperm.ui.chTitle", { channel: chName })}
+        data-testid="channel-perms-v2"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         transition={{ duration: 0.15 }}
         onClick={(e) => e.stopPropagation()}
       >
-        <header className="server-modal-head">
-          <div>
-            <h2>{t("Channel access")}</h2>
-            <p className="server-modal-sub">
-              {channel?.type === "category" ? channelDisplayName(channel) : `#${channelDisplayName(channel)}`} · {t("Role or member overrides")}
-            </p>
+        <header className="cpv2-h">
+          <span className="cpv2-h-ic" aria-hidden="true"><ChIcon size={20} /></span>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <h2>{t("rperm.ui.chTitle", { channel: chName })}</h2>
+            <p>{isCategory ? t("rperm.ui.chCatSub") : t("rperm.ui.chSub")}</p>
           </div>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label={t("Close")}>
+          <button type="button" className="rv2-icon-btn is-lg" onClick={guardedClose} aria-label={t("Close")}>
             <X size={18} />
           </button>
         </header>
 
-        {error ? <p className="server-modal-error">{error}</p> : null}
         {!loading && inheritedFrom !== null ? (
-          <p className="server-modal-sub chperm-synced-note" role="status">
-            {t("chperm.syncedWith", { name: inheritedCategory?.name || t("chperm.category") })}
-          </p>
+          <div className="cpv2-sync" role="status">
+            <Link2 size={16} aria-hidden="true" />
+            <span>{t("rperm.ui.chSynced", { category: inheritedCategory ? channelDisplayName(inheritedCategory) : t("chperm.category") })}</span>
+          </div>
         ) : null}
+        {error ? <p className="server-modal-error" style={{ margin: "10px 26px 0" }}>{error}</p> : null}
 
         {loading ? (
-          <div className="server-channel-perms-layout" aria-busy="true">
-            <aside className="server-channel-perms-targets">
-              <BlockListSkeleton count={5} label={t("Loading…")} />
-            </aside>
-            <div className="server-channel-perms-editor">
-              <DetailPaneSkeleton label={t("Loading…")} />
-            </div>
+          <div className="cpv2-b" aria-busy="true">
+            <aside className="cpv2-tl"><BlockListSkeleton count={5} label={t("Loading…")} /></aside>
+            <div className="cpv2-tp"><DetailPaneSkeleton label={t("Loading…")} /></div>
           </div>
         ) : (
-          <>
-        <div className="server-channel-perms-layout">
-          <aside className="server-channel-perms-targets">
-            <div className="server-channel-perms-targets-head">
-              <span>{t("Overrides")}</span>
-            </div>
-            {/* UI audit #123: a labelled add button, not a lone icon. */}
-            <button
-              type="button"
-              className="server-ghost-btn server-channel-perms-add-btn"
-              aria-expanded={addOpen}
-              onClick={() => {
-                setAddOpen((v) => !v);
-                setAddQuery("");
-              }}
-            >
-              <UserPlus size={15} />
-              <span>{t("Add role or member")}</span>
-            </button>
-            {addOpen && (
-              <div className="server-channel-perms-add" role="dialog" aria-label={t("Add role or member")}>
-                <label className="chperm-add-search">
-                  <Search size={14} aria-hidden="true" />
+          <div className="cpv2-b">
+            <aside className="cpv2-tl">
+              <div className="cpv2-add">
+                <label className="rv2-search">
+                  <Search size={15} aria-hidden="true" />
                   <input
-                    autoFocus
                     type="text"
                     autoComplete="off"
                     spellCheck={false}
                     value={addQuery}
-                    onChange={(e) => setAddQuery(e.target.value)}
+                    onFocus={() => setAddOpen(true)}
+                    onBlur={() => setAddOpen(false)}
+                    onChange={(e) => { setAddQuery(e.target.value); setAddOpen(true); }}
                     onKeyDown={onAddKeyDown}
                     placeholder={t("chperm.searchTargets")}
                     aria-label={t("chperm.searchTargets")}
+                    aria-expanded={addOpen}
                     aria-controls="chperm-add-list"
-                    aria-activedescendant={addOptions[addActive] ? `chperm-add-${addActive}` : undefined}
+                    aria-activedescendant={addOpen && addOptions[addActive] ? `chperm-add-${addActive}` : undefined}
                     data-testid="chperm-add-search"
                   />
                 </label>
-                <div className="chperm-add-list" id="chperm-add-list" role="listbox">
-                  {addHits.roles.length > 0 && <p>{t("Roles")}</p>}
-                  {addHits.roles.map((r, i) => (
-                    <button
-                      key={r.id}
-                      id={`chperm-add-${i}`}
-                      type="button"
-                      role="option"
-                      aria-selected={addActive === i}
-                      data-add-index={i}
-                      className={`server-dropdown-item chperm-add-row${addActive === i ? " is-active" : ""}`}
-                      onMouseEnter={() => setAddActive(i)}
-                      onClick={() => pickTarget(`role:${r.id}`)}
-                    >
-                      <Shield size={14} style={r.color ? { color: `#${Number(r.color).toString(16).padStart(6, "0")}` } : undefined} />
-                      <span className="chperm-add-name">{r.name}</span>
-                    </button>
-                  ))}
-                  {addHits.members.length > 0 && <p>{t("Members")}</p>}
-                  {addHits.members.map((m, j) => {
-                    const i = addHits.roles.length + j;
-                    const name = resolveDisplayName(m) || m.username;
-                    return (
-                      <button
-                        key={m.userId}
-                        id={`chperm-add-${i}`}
-                        type="button"
-                        role="option"
-                        aria-selected={addActive === i}
-                        data-add-index={i}
-                        className={`server-dropdown-item chperm-add-row${addActive === i ? " is-active" : ""}`}
-                        onMouseEnter={() => setAddActive(i)}
-                        onClick={() => pickTarget(`member:${m.userId}`)}
-                      >
-                        <span className="chperm-add-av" aria-hidden="true">{String(name || "?").trim().charAt(0).toLocaleUpperCase("tr")}</span>
-                        <span className="chperm-add-name">{name}</span>
-                        {m.username && m.username !== name ? <span className="chperm-add-sub">@{m.username}</span> : null}
+                {addOpen ? (
+                  <div className="cpv2-add-pop" id="chperm-add-list" role="listbox" aria-label={t("Add role or member")} onMouseDown={(e) => e.preventDefault()}>
+                    {addHits.roles.length > 0 && <h6>{t("Roles")}</h6>}
+                    {addHits.roles.map((r, i) => (
+                      <button key={r.id} id={`chperm-add-${i}`} type="button" role="option" aria-selected={addActive === i} data-add-index={i}
+                        className={`cpv2-add-row${addActive === i ? " is-active" : ""}`} onMouseEnter={() => setAddActive(i)} onClick={() => pickTarget(`role:${r.id}`)}>
+                        <span className="rv2-r-dot" style={{ background: roleDot(r.color) }} aria-hidden="true" />
+                        <span>{r.name}</span>
                       </button>
+                    ))}
+                    {addHits.members.length > 0 && <h6>{t("Members")}</h6>}
+                    {addHits.members.map((m, j) => {
+                      const i = addHits.roles.length + j;
+                      const name = resolveDisplayName(m) || m.username;
+                      return (
+                        <button key={m.userId} id={`chperm-add-${i}`} type="button" role="option" aria-selected={addActive === i} data-add-index={i}
+                          className={`cpv2-add-row${addActive === i ? " is-active" : ""}`} onMouseEnter={() => setAddActive(i)} onClick={() => pickTarget(`member:${m.userId}`)}>
+                          <span className="cpv2-t-av" aria-hidden="true">{String(name || "?").trim().charAt(0).toLocaleUpperCase("tr")}</span>
+                          <span>{name}</span>
+                          {m.username && m.username !== name ? <small>@{m.username}</small> : null}
+                        </button>
+                      );
+                    })}
+                    {addHits.moreMembers > 0 ? <p className="cpv2-add-empty">{t("chperm.moreResults", { n: addHits.moreMembers })}</p> : null}
+                    {!addOptions.length ? (
+                      <p className="cpv2-add-empty">{addQuery.trim() ? t("chperm.noResults") : t("Everyone already listed")}</p>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
+              <h6>{t("rperm.ui.chRules")}</h6>
+              {targetsOnList.map((item) => (
+                <button key={item.key} type="button" className={`cpv2-t${selectedKey === item.key ? " is-on" : ""}`} onClick={() => { setAddOpen(false); switchTo(item.key); }} data-testid={`chperm-target-${item.key}`}>
+                  {item.kind === "role" ? (
+                    <span className="rv2-r-dot" style={{ background: roleDot(item.role.color) }} aria-hidden="true" />
+                  ) : (
+                    <span className="cpv2-t-av" aria-hidden="true">{String(item.label || "?").trim().charAt(0).toLocaleUpperCase("tr")}</span>
+                  )}
+                  <span className="n">{item.label}</span>
+                  {inheritedFrom !== null && overrides.some((o) => o.inherited && `${o.targetType}:${o.targetId}` === item.key) ? (
+                    <small>{t("chperm.fromCategory")}</small>
+                  ) : item.kind === "role" ? (
+                    <small>{t("rperm.ui.chMembersN", { n: countOf(item.role) })}</small>
+                  ) : (
+                    <small>{t("rperm.ui.chMember")}</small>
+                  )}
+                </button>
+              ))}
+            </aside>
+
+            <div className="cpv2-tp">
+              {!selected ? (
+                <EmptyState compact title={t("Select a role or member")} body={t("Pick @everyone or add a role or member to change who can see and use this channel.")} />
+              ) : (
+                <>
+                  <div className="cpv2-tp-h">
+                    <b>{selected.label}</b>
+                    {isEveryoneRole(selected.role) ? <span className="cpv2-pill">{t("rperm.ui.chAllMembers")}</span> : null}
+                    <span className="cpv2-legend" aria-hidden="true">
+                      <span className="is-deny"><X size={12} weight="bold" />{t("rperm.ui.chDeny")}</span>
+                      <span><Minus size={12} weight="bold" />{t("rperm.ui.chInherit")}</span>
+                      <span className="is-allow"><Check size={12} weight="bold" />{t("rperm.ui.chAllow")}</span>
+                    </span>
+                  </div>
+                  <label className="rv2-search">
+                    <Search size={15} aria-hidden="true" />
+                    <input type="search" value={permQuery} onChange={(e) => setPermQuery(e.target.value)} placeholder={t("rperm.ui.chSearch")} aria-label={t("rperm.ui.chSearch")} autoComplete="off" spellCheck={false} />
+                  </label>
+                  {groups.map((g) => {
+                    const shown = g.keys.filter((k) => hits.has(k));
+                    if (!shown.length) return null;
+                    return (
+                      <section key={g.id} className="rv2-group">
+                        <GroupHead t={t} group={g} showCount={false} />
+                        {shown.map(permRow)}
+                      </section>
                     );
                   })}
-                  {addHits.moreMembers > 0 ? (
-                    <p className="chperm-add-more">{t("chperm.moreResults", { n: addHits.moreMembers })}</p>
-                  ) : null}
-                  {!addOptions.length && (
-                    <p className="server-empty-hint">
-                      {addQuery.trim() ? t("chperm.noResults") : t("Everyone already listed")}
-                    </p>
-                  )}
-                </div>
-              </div>
-            )}
-            <ul>
-              {targetsOnList.map((item) => (
-                <li key={item.key}>
-                  <button
-                    type="button"
-                    className={`server-channel-perms-target ${selectedKey === item.key ? "active" : ""}`}
-                    onClick={() => setSelectedKey(item.key)}
-                  >
-                    {item.kind === "role" ? <Shield size={14} /> : null}
-                    <span>{item.label}</span>
-                    {inheritedFrom !== null && overrides.some((o) => o.inherited && `${o.targetType}:${o.targetId}` === item.key) ? (
-                      <span className="chperm-from-cat">{t("chperm.fromCategory")}</span>
-                    ) : null}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </aside>
-
-          <div className="server-channel-perms-editor">
-            {!selected ? (
-              <EmptyState
-                compact
-                icon={Shield}
-                title={t("Select a role or member")}
-                body={t("Pick @everyone or add a role or member to change who can see and use this channel.")}
-              />
-            ) : (
-              <>
-                <div className="server-channel-perms-editor-head">
-                  <h3>{selected.label}</h3>
-                  {!(selected.role?.isEveryone || selected.role?.is_everyone) && (
-                    <button
-                      type="button"
-                      className="server-ghost-btn danger"
-                      disabled={busy}
-                      onClick={clearOverride}
-                    >
-                      <Trash2 size={14} />
-                      <span className="server-channel-perms-remove-label">{t("Remove override")}</span>
-                    </button>
-                  )}
-                </div>
-                <div className="server-channel-perms-rows">
-                  {editableKeys.map((key) => (
-                    <div key={key} className="server-channel-perms-row">
-                      <span className="server-channel-perms-label">
-                        {permLabelOf(t, key, PERM_LABELS[key])}
-                      </span>
-                      <div className="server-channel-perms-tri" role="group" aria-label={permLabelOf(t, key, PERM_LABELS[key])}>
-                        {TRI_STATES.map(({ state, labelKey, Icon }) => (
-                          <button
-                            key={state}
-                            type="button"
-                            className={`server-perm-tri ${draft[key] === state ? `is-${state}` : ""}`}
-                            aria-label={t(labelKey)}
-                            title={t(labelKey)}
-                            onClick={() => setDraft((d) => ({ ...d, [key]: state }))}
-                          >
-                            <Icon size={15} strokeWidth={2.4} aria-hidden />
-                            <span className="server-perm-tri-text">{t(labelKey)}</span>
-                          </button>
-                        ))}
-                      </div>
+                  {permQuery.trim() && !hits.size ? <p className="rv2-empty">{t("rperm.ui.noResults", { q: permQuery.trim() })}</p> : null}
+                  {!isEveryoneRole(selected.role) ? (
+                    <div className="cpv2-tp-foot">
+                      <button type="button" className="rv2-btn is-ghost" disabled={busy} onClick={clearOverride} data-testid="chperm-remove">
+                        <Trash2 size={14} aria-hidden="true" />
+                        {t("Remove override")}
+                      </button>
                     </div>
-                  ))}
-                </div>
-              </>
-            )}
+                  ) : null}
+                  <UnsavedChangesBar
+                    show={dirty}
+                    text={t("rperm.ui.chUnsaved")}
+                    sub={t("rperm.ui.chUnsavedSub", { target: selected.label, n: changedCount })}
+                    onReset={reset}
+                    onSave={save}
+                    saving={busy}
+                    alertTick={alertTick}
+                    onDiscard={reset}
+                    testId="chperm-ubar"
+                    labels={{ reset: t("rperm.ui.reset"), save: t("rperm.ui.save"), saving: t("rperm.ui.saving"), discard: t("rperm.ui.discard") }}
+                  />
+                </>
+              )}
+            </div>
           </div>
-        </div>
-
-        {selected ? (
-          <footer className="server-modal-actions server-channel-perms-footer">
-            <button type="button" className="server-ghost-btn" onClick={onClose}>
-              {t("Cancel")}
-            </button>
-            <button
-              type="button"
-              className="server-primary-btn"
-              disabled={busy}
-              onClick={save}
-            >
-              {busy ? t("Please wait...") : t("Save")}
-            </button>
-          </footer>
-        ) : null}
-          </>
         )}
       </motion.div>
     </motion.div>,

@@ -5,7 +5,7 @@
  *
  * The right pane shows the existing server forms in their `embedded` mode (no scrim, no
  * close; Escape and focus belong to the desk): Genel Bakış / Etkileşim = ServerSettingsModal,
- * Roller = ServerRolesModal, Topluluk / Keşif / Özel bağlantı / Güvenlik =
+ * Roller = ServerRolesModal (roles v2 page, blocks leaving while it has unsaved edits), Topluluk / Keşif / Özel bağlantı / Güvenlik =
  * ServerCommunityModal (each page shows only its own section; one instance, so drafts
  * stay while you switch between them), Kurallar = the rules
  * screening editor (rules/RulesSettings.jsx RulesSettingsPane), Davetler =
@@ -23,6 +23,7 @@ import {
 } from "../../ui/Icon.jsx";
 import { useT } from "../../../context/LocaleContext";
 import useEscapeClose from "../../../hooks/useEscapeClose";
+import { leaveBlocked } from "../../../lib/unsavedGuard";
 import useModalFocus from "../../../hooks/useModalFocus";
 import { desktopPaneOf, settingsGroupsFor, settingsPage } from "../../../lib/serverSettingsNav.js";
 import { serverDisplayName } from "../../../lib/serverL10n.js";
@@ -91,7 +92,12 @@ export default function ServerSettingsDesk({
   const pane = desktopPaneOf(page);
   const anchor = current?.desktop?.anchor || null;
 
-  useEscapeClose(onClose, { enabled: !stacked });
+  // A page with unsaved edits (Roller, roles v2) keeps the desk open: its bar shakes instead.
+  const guardedClose = () => {
+    if (leaveBlocked("close")) return;
+    onClose?.();
+  };
+  useEscapeClose(guardedClose, { enabled: !stacked });
   useModalFocus(!stacked, rootRef, { allowTextFocus: false });
 
   // Pages that share a form (Topluluk / Kurallar / Keşif / ...) scroll to their part of it.
@@ -115,6 +121,7 @@ export default function ServerSettingsDesk({
   }, [page, anchor]);
 
   const pick = (p) => {
+    if (p.id !== page && leaveBlocked("page")) return;
     if (p.desktop?.action) {
       onAction?.(p.desktop.action, p);
       return;
@@ -253,13 +260,13 @@ export default function ServerSettingsDesk({
           </div>
         </nav>
         <section className="smv2-pane" ref={paneRef} aria-labelledby="smv2-pane-title">
-          <div className={`smv2-pane-inner${pane === "publicPage" ? " is-wide" : ""}`}>
+          <div className={`smv2-pane-inner${pane === "publicPage" ? " is-wide" : pane === "roles" ? " is-roles" : ""}`}>
             <h2 id="smv2-pane-title" className={`smv2-pane-title${pane === "publicPage" || pane === "transfer" ? " is-hidden" : ""}`}>{current ? t(current.label) : t("smv2.title")}</h2>
             <div className={`smv2-pane-body is-${String(pane || "").replace(":", "-")}`}>{renderPane()}</div>
           </div>
         </section>
         <div className="smv2-close">
-          <button type="button" className="smv2-close-btn" onClick={onClose} aria-label={t("smv2.close")} data-testid="smv2-close">
+          <button type="button" className="smv2-close-btn" onClick={guardedClose} aria-label={t("smv2.close")} data-testid="smv2-close">
             <X size={18} />
           </button>
           <span aria-hidden="true">{t("smv2.esc")}</span>
