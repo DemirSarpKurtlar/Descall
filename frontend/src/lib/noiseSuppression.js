@@ -45,6 +45,8 @@ import {
   pickSuppressorOrder,
   rms,
   stepDownEngine,
+  encodeEngineCap,
+  decodeEngineCap,
   swapToRawTrack,
 } from "./micFailsafe.js";
 import { createCompressor, createHighpass, linkVoiceChain } from "./voiceChain.js";
@@ -77,7 +79,9 @@ function isNativeIosApp() {
 }
 const ENGINE_KEY = "descall:noiseSuppressionEngine";
 /** 3.7.28: lightest engine that kept up on this device ("rnnoise" | "dsp"), set after measured overload. */
-const ENGINE_CAP_KEY = "descall:noiseSuppressionEngineCap";
+const ENGINE_CAP_KEY = "descall:noiseSuppressionEngineCap.v2";
+/** Until 4.8.x: a plain "rnnoise" / "dsp" that never expired (micFailsafe.js decodeEngineCap). */
+const LEGACY_ENGINE_CAP_KEY = "descall:noiseSuppressionEngineCap";
 
 /**
  * Firefox runs the GTCRN worklet ~8-12x slower than Chromium (offline render
@@ -90,17 +94,37 @@ export function isFirefoxBrowser(ua = typeof navigator !== "undefined" ? navigat
 
 function readEngineCap() {
   try {
-    return localStorage.getItem(ENGINE_CAP_KEY) || null;
+    if (localStorage.getItem(LEGACY_ENGINE_CAP_KEY) != null) localStorage.removeItem(LEGACY_ENGINE_CAP_KEY);
+    const raw = localStorage.getItem(ENGINE_CAP_KEY);
+    const cap = decodeEngineCap(raw);
+    if (raw != null && !cap) localStorage.removeItem(ENGINE_CAP_KEY);
+    return cap;
   } catch {
     return null;
   }
 }
 
-function writeEngineCap(cap) {
+function writeEngineCap(cap, reason) {
   try {
-    localStorage.setItem(ENGINE_CAP_KEY, cap);
+    const rec = encodeEngineCap(cap, reason);
+    if (rec) localStorage.setItem(ENGINE_CAP_KEY, rec);
   } catch {
     /* ignore */
+  }
+}
+
+/**
+ * A stall measured while the window is hidden or in the background (minimized,
+ * behind a game) says nothing about this device's speed: the session still
+ * steps down, but nothing is remembered.
+ */
+function pageInFront() {
+  try {
+    if (typeof document === "undefined") return true;
+    if (document.hidden) return false;
+    return !document.documentElement?.classList?.contains("app-backgrounded");
+  } catch {
+    return true;
   }
 }
 
@@ -749,14 +773,14 @@ function teardownGraph(session) {
  *     exact-zero output): next engine of the same ladder, remembered;
  *   - "silent" (speech swallowed for 3 s): GTCRN → RNNoise, this session only.
  */
-async function downgradeEngine(session, { reason = "overload", to = undefined, persist = reason !== "silent" } = {}) {
+async function downgradeEngine(session, { reason = "overload", to = undefined, persist = reason !== "silent" && pageInFront() } = {}) {
   if (activeSession !== session || session.fallback || !session.graph) return false;
   if (session.switching) return false;
   const next = to !== undefined ? to : stepDownEngine(session.engine, reason);
   if (!next) return false;
   session.switching = true;
   try {
-    if (persist) writeEngineCap(next);
+    if (persist) writeEngineCap(next, reason);
     console.warn(`[NoiseSuppression] ${session.engine} → ${next} (${reason}${reason === "overload" ? `, ${session.underruns} underruns` : ""})`);
     const assets = next === "dsp" ? {} : await ensureWasm().catch(() => ({}));
     const g = session.graph;

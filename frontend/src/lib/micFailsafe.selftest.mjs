@@ -306,9 +306,10 @@ console.log("micFailsafe.selftest underrun events ok");
   // Ladder: dead / overload / processorerror walk GTCRN → RNNoise → DSP in
   // place; swallowed speech gets one in-place step, then the raw mic.
   assert.equal(stepDownEngine("gtcrn", "dead"), "rnnoise");
-  assert.equal(stepDownEngine("rnnoise", "dead"), "dsp");
+  assert.equal(stepDownEngine("rnnoise", "dead"), "speex", "RNNoise steps to Speex, still a suppressor");
+  assert.equal(stepDownEngine("rnnoise", "overload"), "speex");
   assert.equal(stepDownEngine("speex", "overload"), "dsp");
-  assert.equal(stepDownEngine("rnnoise", "processor-error"), "dsp");
+  assert.equal(stepDownEngine("rnnoise", "processor-error"), "speex");
   assert.equal(stepDownEngine("dsp", "dead"), null);
   assert.equal(stepDownEngine("gtcrn", "processed-silent"), "rnnoise");
   assert.equal(stepDownEngine("rnnoise", "processed-silent"), null);
@@ -323,4 +324,34 @@ console.log("micFailsafe.selftest underrun events ok");
   const fb2 = src.slice(src.indexOf("export async function fallbackToRawMic"), src.indexOf("async function reacquireProcessedRawTrack"));
   assert.ok(fb2.indexOf("rawTrack: oldRaw") > -1 && fb2.indexOf("rawTrack: oldRaw") < fb2.indexOf("reacquireProcessedRawTrack(oldRaw)"), "the held capture goes out before the slow re-capture");
   console.log("micFailsafe.selftest Dec 2026 (clicks, dead stages, ladder) ok");
+}
+
+// Remembered engine cap (Dec 2026, "@demir hesabımda gürültü engelleme çalışmıyor"):
+// dated, expiring, legacy plain strings ignored.
+{
+  const { encodeEngineCap, decodeEngineCap, ENGINE_CAP_TTL_MS, pickSuppressorOrder: pick } = await import("./micFailsafe.js");
+  const t0 = 1_800_000_000_000;
+  const DAY = 24 * 60 * 60 * 1000;
+  for (const legacy of ["dsp", "rnnoise", "", null, undefined, "{bad json", "[]", "{}"]) {
+    assert.equal(decodeEngineCap(legacy, t0), null, `legacy / broken cap ${JSON.stringify(legacy)} is ignored`);
+  }
+  const over = encodeEngineCap("dsp", "overload", t0);
+  assert.equal(decodeEngineCap(over, t0), "dsp");
+  assert.equal(decodeEngineCap(over, t0 + 2 * DAY), "dsp", "an overload cap holds for a while");
+  assert.equal(decodeEngineCap(over, t0 + ENGINE_CAP_TTL_MS.overload), null, "and expires");
+  assert.equal(ENGINE_CAP_TTL_MS.overload <= 3 * DAY, true, "never longer than 3 days");
+  const dead = encodeEngineCap("speex", "dead", t0);
+  assert.equal(decodeEngineCap(dead, t0 + DAY - 1), "speex");
+  assert.equal(decodeEngineCap(dead, t0 + DAY), null, "a dead worklet is retried after a day");
+  assert.equal(decodeEngineCap(encodeEngineCap("dsp", "processor-error", t0), t0 + DAY), null);
+  assert.equal(encodeEngineCap("dsp", "silent", t0), null, "speech-swallow steps are never remembered");
+  assert.equal(encodeEngineCap("gtcrn", "overload", t0), null, "only lighter engines are caps");
+  assert.equal(decodeEngineCap(over, t0 - 10 * 60 * 1000), null, "a cap from the future (clock moved back) is dropped");
+  assert.deepEqual(pick({ cap: "speex" }).engines, ["speex"]);
+  assert.deepEqual(pick({ cap: decodeEngineCap(over, t0 + ENGINE_CAP_TTL_MS.overload) }).engines, ["rnnoise", "speex"], "an expired cap gives the full chain back");
+  const nsSrc = (await import("node:fs")).readFileSync(new URL("./noiseSuppression.js", import.meta.url), "utf8");
+  assert.match(nsSrc, /removeItem\(LEGACY_ENGINE_CAP_KEY\)/, "the old never-expiring cap is removed");
+  assert.match(nsSrc, /persist = reason !== "silent" && pageInFront\(\)/, "a stall in a hidden / background window is not remembered");
+  assert.match(nsSrc, /writeEngineCap\(next, reason\)/);
+  console.log("micFailsafe engine cap: ok");
 }

@@ -158,8 +158,48 @@ export function speechLikeTick(frames, floor, {
 export function stepDownEngine(engine, reason = "dead") {
   if (engine === "gtcrn") return "rnnoise";
   if (reason === "processed-silent") return null;
-  if (engine === "rnnoise" || engine === "speex") return "dsp";
+  // Dec 2026: RNNoise steps to Speex (a far lighter suppressor) before the
+  // plain DSP chain, which removes no noise at all ("ses raw geliyor").
+  if (engine === "rnnoise") return "speex";
+  if (engine === "speex") return "dsp";
   return null;
+}
+
+/**
+ * The remembered engine cap (Dec 2026, owner report "@demir hesabımda gürültü
+ * engelleme çalışmıyor, ses raw geliyor"). Until 4.8.x a single overload (four
+ * render stalls in 10 s: a game starting, the machine waking up, a busy
+ * moment) or one failed worklet wrote "dsp" to this device for good, and every
+ * later call ran with no noise suppression. In prod 323 of 630 suppressed
+ * sessions in two weeks ran "dsp". Each desktop account window has its own
+ * storage, so one account could be stuck while another was fine.
+ * Now the cap is a dated record that expires; the old plain-string value is
+ * ignored (and removed by the caller), so every stuck device starts over.
+ */
+export const ENGINE_CAP_TTL_MS = Object.freeze({
+  overload: 3 * 24 * 60 * 60 * 1000,
+  dead: 24 * 60 * 60 * 1000,
+  "processor-error": 24 * 60 * 60 * 1000,
+});
+const CAP_ENGINES = new Set(["rnnoise", "speex", "dsp"]);
+
+/** JSON for the cap record; null when this reason is never remembered. */
+export function encodeEngineCap(cap, reason, now = Date.now()) {
+  if (!CAP_ENGINES.has(cap) || !ENGINE_CAP_TTL_MS[reason]) return null;
+  return JSON.stringify({ v: 2, cap, reason, at: Math.round(now) });
+}
+
+/** Stored value -> cap still in force, or null (missing, legacy, unknown, expired, from the future). */
+export function decodeEngineCap(raw, now = Date.now()) {
+  if (typeof raw !== "string" || !raw.startsWith("{")) return null;
+  let rec;
+  try { rec = JSON.parse(raw); } catch { return null; }
+  if (!rec || rec.v !== 2 || !CAP_ENGINES.has(rec.cap)) return null;
+  const ttl = ENGINE_CAP_TTL_MS[rec.reason];
+  const at = Number(rec.at);
+  if (!ttl || !Number.isFinite(at)) return null;
+  if (at > now + 60_000 || now - at >= ttl) return null;
+  return rec.cap;
 }
 
 /**
@@ -179,6 +219,7 @@ export function stepDownEngine(engine, reason = "dead") {
  */
 export function pickSuppressorOrder({ firefox = false, cap = null } = {}) {
   if (cap === "dsp") return { engines: [], reason: "overload-cap" };
+  if (cap === "speex") return { engines: ["speex"], reason: "overload-cap" };
   if (cap === "rnnoise") return { engines: ["rnnoise", "speex"], reason: "overload-cap" };
   if (firefox) return { engines: ["rnnoise", "speex"], reason: "firefox" };
   return { engines: ["rnnoise", "speex"], reason: "default" };
