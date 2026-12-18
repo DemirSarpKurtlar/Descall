@@ -112,7 +112,7 @@ import { emitRoomOnce, nextGroupRejoin } from "./lib/socketResubscribe";
 import { createPrefetchQueue, planStartupPrefetch, requestChatPrefetch, startupPrefetchLimits, setChatPrefetchHandler } from "./lib/chatPrefetch";
 import { createSocket, rememberBootFriendsHash, forgetBootHashes } from "./socket";
 import { bindServerSocketHandlers } from "./socket/bindServerSocketHandlers";
-import { apiBase } from "./lib/nodeRouting";
+import { apiBase, fallbackToPrimaryNode, isNodeDownStatus, isOnSecondaryNode } from "./lib/nodeRouting";
 import { preloadIceServers, refreshIceServers } from "./lib/iceConfig";
 import { optimisticSessionReady } from "./lib/bootSession";
 import { mergeIncomingDmMessage, mergeIncomingChatMessage, shouldAcceptLiveMessage } from "./lib/liveMessageMerge";
@@ -1985,12 +1985,25 @@ export default function App() {
       // Any HTTP response means the URL resolves, Render may return 503 during cold start.
       // Only a network-level failure (fetch throws) means the URL is wrong.
       // Bounded: a hanging network must not keep the sign-in spinner forever.
-      const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-      const timer = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
+      // Owner report 17 Dec 2026 ("Descall'a ulaşılamıyor" while Render was fine): a tab pinned
+      // to the PC node had no socket yet on this screen, so nothing ever moved it back to Render.
+      // A failure or a gateway answer on the PC moves REST to Render and asks once more there.
+      const probe = async () => {
+        const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+        const timer = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
+        try {
+          const res = await fetch(`${apiBase()}/health`, { method: "GET", ...(ctrl ? { signal: ctrl.signal } : {}) });
+          if (isNodeDownStatus(res.status) && isOnSecondaryNode()) throw new Error(`node ${res.status}`);
+        } finally {
+          if (timer) clearTimeout(timer);
+        }
+      };
       try {
-        await fetch(`${apiBase()}/health`, { method: "GET", ...(ctrl ? { signal: ctrl.signal } : {}) });
-      } finally {
-        if (timer) clearTimeout(timer);
+        await probe();
+      } catch (err) {
+        if (!isOnSecondaryNode()) throw err;
+        fallbackToPrimaryNode("health");
+        await probe();
       }
       return true;
     } catch {

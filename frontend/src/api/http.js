@@ -1,4 +1,4 @@
-import { apiBase, failoverOnTransportError } from "../lib/nodeRouting";
+import { apiBase, failoverOnNodeDownResponse, failoverOnTransportError } from "../lib/nodeRouting";
 import { deviceHeaders } from "../lib/deviceId";
 import { t } from "../i18n/runtime.js";
 import { serverMessage } from "../i18n/serverText.js";
@@ -22,7 +22,7 @@ export async function httpRequest(path, options = {}) {
           ...deviceHeaders(),
           ...(options.headers || {}),
         },
-      }).catch(failoverOnTransportError),
+      }).catch(failoverOnTransportError).then(failoverOnNodeDownResponse),
       { method, signal: options.signal },
     );
 

@@ -1,4 +1,4 @@
-import { apiBase } from "../lib/nodeRouting";
+import { primaryApiBase } from "../lib/nodeRouting";
 import { getToken } from "../lib/storage";
 import { serverErrorText } from "./httpError";
 import { isTransientHttpStatus, isTransportError, transientFailureError, withReadRetry } from "./transportRetry";
@@ -14,7 +14,6 @@ function makeHttpError(status, body) {
 
 async function adminFetchOnce(path, options = {}) {
   const token = getToken();
-  const url = `${apiBase()}/admin${path}`;
 
   const isFormData = options.body instanceof FormData;
   const headers = {
@@ -28,8 +27,12 @@ async function adminFetchOnce(path, options = {}) {
   const method = String(options.method || "GET").toUpperCase();
   let res;
   try {
+    // Yönetici Paneli always talks to Render (owner report 17 Dec 2026): a window that the
+    // hybrid router had put on the PC node kept yesterday's numbers and only Genel Bakış for a
+    // day while the PC did not answer. Admin data and step-up stay on the primary; the PC only
+    // serves app traffic.
     res = await withReadRetry(
-      () => fetch(url, { ...options, headers }),
+      () => fetch(`${primaryApiBase()}/admin${path}`, { ...options, headers }),
       { method, signal: options.signal },
     );
   } catch (err) {

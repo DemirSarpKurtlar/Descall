@@ -1,4 +1,4 @@
-import { apiBase, failoverOnTransportError } from "../lib/nodeRouting";
+import { apiBase, failoverOnNodeDownResponse, failoverOnTransportError } from "../lib/nodeRouting";
 import { getToken } from "../lib/storage";
 import { httpError } from "./httpError";
 import { isTransientHttpStatus, transientFailureError, withReadRetry } from "./transportRetry";
@@ -24,7 +24,7 @@ async function authedRequestOnce(path, { method = "GET", body, signal } = {}, ex
         ...extraHeaders,
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
-    }).catch(failoverOnTransportError);
+    }).catch(failoverOnTransportError).then(failoverOnNodeDownResponse);
   const res = await withReadRetry(send, { method, signal });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {

@@ -6,7 +6,7 @@
  *   GET  /api/public-pages/live        live snippets around the card
  */
 import { httpRequest } from "./http";
-import { apiBase } from "../lib/nodeRouting";
+import { apiBase, failoverOnNodeDownResponse, failoverOnTransportError } from "../lib/nodeRouting";
 import { getVisitorKey } from "../lib/attribution";
 import { runWithHumanCheck } from "../lib/humanCheck/turnstileClient.js";
 
@@ -74,7 +74,9 @@ export async function freeUsernameIdeas(candidates, { signal } = {}) {
 
 /** { servers, platform: { online, joinedToday, countries }, builtAt } */
 export async function fetchLiveSnippets({ signal } = {}) {
-  const res = await fetch(`${apiBase()}/api/public-pages/live`, { method: "GET", signal });
+  const res = await fetch(`${apiBase()}/api/public-pages/live`, { method: "GET", signal })
+    .catch(failoverOnTransportError)
+    .then(failoverOnNodeDownResponse);
   if (!res.ok) {
     const err = new Error(`live ${res.status}`);
     err.status = res.status;

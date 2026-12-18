@@ -368,3 +368,19 @@ export function failoverOnTransportError(err) {
   if (transport && routing.isOnSecondary()) routing.fallbackToPrimary("rest");
   throw err;
 }
+
+/**
+ * Statuses that mean "the PC node (or its Cloudflare tunnel) is not serving", not "the server
+ * refused you": a gateway / timeout answer or a Cloudflare origin error (520-530). Owner report
+ * 17 Dec 2026: a window pinned to the PC kept getting these for hours and never left it.
+ */
+export function isNodeDownStatus(status) {
+  const n = Number(status);
+  return n === 408 || n === 502 || n === 503 || n === 504 || (n >= 520 && n <= 530);
+}
+
+/** REST failover on an answer: such a status from a secondary moves REST to the primary. Returns `res`. */
+export function failoverOnNodeDownResponse(res) {
+  if (res && isNodeDownStatus(res.status) && routing.isOnSecondary()) routing.fallbackToPrimary("rest-status");
+  return res;
+}
