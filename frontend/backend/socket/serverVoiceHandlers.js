@@ -641,7 +641,7 @@ function registerServerVoiceHandlers(io, socket) {
     return socket.data.voiceJoinEpoch;
   };
 
-  socket.on("server:voice:join", async ({ serverId, channelId } = {}) => {
+  socket.on("server:voice:join", async ({ serverId, channelId, muted: joinMuted, deafened: joinDeafened } = {}) => {
     if (!channelId) return;
     channelId = normId(channelId);
     const epoch = bumpVoiceJoin();
@@ -739,6 +739,12 @@ function registerServerVoiceHandlers(io, socket) {
       if (keepSeat) {
         mePublic.muted = Boolean(previous.muted);
         mePublic.deafened = Boolean(previous.deafened);
+      } else {
+        // A new seat starts as the client joins (toplu-surum 07): its media-state sent
+        // before the seat existed was dropped, so the room saw a muted / deafened member
+        // with mic and headphones on. Only `true` counts; anything else = the old default.
+        mePublic.muted = joinMuted === true || joinDeafened === true;
+        mePublic.deafened = joinDeafened === true;
       }
       mePublic.canSpeakPermission = hasPermission(resolved.bits, Permissions.SPEAK);
       mePublic.canStream = hasPermission(resolved.bits, Permissions.STREAM);

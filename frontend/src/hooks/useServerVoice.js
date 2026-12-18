@@ -121,6 +121,7 @@ import {
 } from "../lib/serverVoiceRecovery";
 import { cleanServerScreenQuality, readServerScreenQuality, writeServerScreenQuality } from "../lib/serverScreenQuality";
 import { voiceMuteState, lockedNoticeKey, micOnAfterLift, remoteVoiceSilenced } from "../lib/voiceMuteState";
+import { readDeafenPref, writeDeafenPref } from "../lib/userVoicePanel";
 import { setScreenCeiling } from "../plus2/screenCeiling.js";
 import { platformHeaders } from "../plus2/platform.js";
 import {
@@ -259,6 +260,11 @@ export function useServerVoice(socket) {
   // The join flow waits for it here instead of asking before the seat exists.
   const joinedTokenWaiterRef = useRef(null);
   const [isScreenSharing, setIsScreenSharing] = useState(false);
+  // A start in flight (picker / native capture / publish can take seconds): the button shows
+  // it and a second press is ignored instead of starting a second capture (toplu-surum 07).
+  const [screenStarting, setScreenStarting] = useState(false);
+  const screenStartingRef = useRef(false);
+  const isScreenSharingRef = useRef(false);
   const [screenStream, setScreenStream] = useState(null);
   const screenStreamRef = useRef(null);
   const stopScreenShareRef = useRef(null);
@@ -756,10 +762,12 @@ export function useServerVoice(socket) {
         void stopNativeBroadcast("left-channel");
         return;
       }
+      isScreenSharingRef.current = true;
       setIsScreenSharing(true);
       if (sock?.connected) sock.emit("server:voice:screen:start", { channelId });
       audioManager.play("screenShareStart");
     } else if (transition === "stopped") {
+      isScreenSharingRef.current = false;
       setIsScreenSharing(false);
       if (channelId && sock?.connected) sock.emit("server:voice:screen:stop", { channelId });
       audioManager.play("screenShareStop");
@@ -1204,6 +1212,7 @@ export function useServerVoice(socket) {
       screenStreamRef.current = null;
     }
     setScreenStream(null);
+    isScreenSharingRef.current = false;
     setIsScreenSharing(false);
     if (nativeShareRef.current.phase !== "idle") {
       // Leaving voice ends the iOS broadcast too (the server also removes the companion).
@@ -1390,6 +1399,10 @@ export function useServerVoice(socket) {
         else if (pc.signalingState === "stable") {
           current.offeredAt = null;
           if (pc.remoteDescription) current.negotiatedAt = Date.now();
+          if (current.renegotiateQueued) {
+            current.renegotiateQueued = false;
+            void renegotiateWithPeerRef.current?.(userId, current);
+          }
         }
       };
       // A failed link is healed (ICE restart, then a rebuild), never dropped from
@@ -1414,7 +1427,15 @@ export function useServerVoice(socket) {
         if (peerData.pc.signalingState === "stable") break;
         await new Promise((r) => setTimeout(r, 100));
       }
-      if (peerData.pc.signalingState !== "stable") return;
+      if (peerData.pc.signalingState !== "stable") {
+        // An earlier offer (a share stop, camera, ICE restart) still waits for its answer.
+        // Giving up here left a new screen sender that was never offered: the sharer saw
+        // "sharing", the room saw nothing (toplu-surum 07). Offer again once the link is stable.
+        peerData.renegotiateQueued = true;
+        console.warn("[ServerVoice] renegotiation queued, link busy:", peerData.pc.signalingState);
+        return;
+      }
+      peerData.renegotiateQueued = false;
       const channelId = activeChannelIdRef.current;
       if (!channelId) return;
       // Glare detection (onOffer): our offer is being made, the pc still reads "stable".
@@ -1771,7 +1792,18 @@ export function useServerVoice(socket) {
         }
         localStreamRef.current = stream;
         setLocalStream(stream);
-        const mutedNow = isStage || primeCapturedMic(stream);
+        // Join in the state the user left (Discord parity, owner report 17 Dec 2026): a saved
+        // self-deafen is applied here, before the seat exists, before any remote track is
+        // attached (attachRemoteAudio reads deafenedRef) and before the mic goes into a link.
+        // It used to wait for UserVoicePanel's effect after "connected" (desktop only, and a
+        // deafen from the room's own button was never saved, so a channel switch undeafened).
+        const joinDeafened = readDeafenPref();
+        deafenedRef.current = joinDeafened;
+        setDeafened(joinDeafened);
+        const primedMuted = isStage || primeCapturedMic(stream);
+        mutedByDeafenRef.current = joinDeafened && !primedMuted;
+        const mutedNow = primedMuted || joinDeafened;
+        mutedRef.current = mutedNow;
         stream.getAudioTracks().forEach((t) => {
           t.enabled = !mutedNow;
         });
@@ -1801,7 +1833,10 @@ export function useServerVoice(socket) {
         remoteIceTallyRef.current?.clear();
         missingLinkSinceRef.current.clear();
         linkReporterRef.current?.reset();
-        socket.emit("server:voice:join", { serverId, channelId: channel.id });
+        // The seat starts with our mute / deafen (servers before this ignore the fields; the
+        // media-state sent on "joined" covers them). A media-state sent before the seat exists
+        // is dropped by the server, so the room saw us unmuted and undeafened.
+        socket.emit("server:voice:join", { serverId, channelId: channel.id, muted: mutedNow, deafened: joinDeafened });
         joinStep = "sfu";
         // Prefer LiveKit SFU whenever media-config reports it. Retry once on
         // transient token/connect failures before optionally falling back to mesh.
@@ -2010,6 +2045,9 @@ export function useServerVoice(socket) {
     const next = !deafenedRef.current;
     deafenedRef.current = next;
     setDeafened(next);
+    // Every deafen button (room dock, bottom-left panel, tray, shortcuts, 3D world) saves the
+    // choice, so the next join and a channel switch keep it (only the panel saved it).
+    writeDeafenPref(next);
     for (const [userId, el] of remoteAudioRefs.current.entries()) {
       applyVoiceElement(userId, el);
     }
@@ -2205,6 +2243,7 @@ export function useServerVoice(socket) {
       screenStreamRef.current = null;
     }
     setScreenStream(null);
+    isScreenSharingRef.current = false;
     setIsScreenSharing(false);
     const channelId = activeChannelIdRef.current;
     if (channelId && socket?.connected) {
@@ -2296,7 +2335,11 @@ export function useServerVoice(socket) {
   scheduleSfuCodecCheckRef.current = scheduleSfuCodecCheck;
 
   const startScreenShare = useCallback(async (opts = {}) => {
-    if (isScreenSharing || !activeChannelIdRef.current) return;
+    // Refs, not the render's isScreenSharing: a quality restart calls this right after the
+    // stop from the same render, and a second press during a slow start must not start a
+    // second capture (on Tauri the second one replaced the first, whose "ended" then stopped
+    // the whole share: "tekrar ekran paylaş demem gerekiyor").
+    if (isScreenSharingRef.current || screenStartingRef.current || !activeChannelIdRef.current) return;
     if (!canPublishVideo()) {
       setError("callui.voice.needShareMedia");
       return;
@@ -2311,6 +2354,8 @@ export function useServerVoice(socket) {
     if (opts?.quality) setScreenQuality(quality);
     let announced = false;
     let stream = null;
+    screenStartingRef.current = true;
+    setScreenStarting(true);
     try {
       const peerCount = Math.max(1, pcMapRef.current.size);
       // SFU: one upload whatever the room size; mesh: one encode per peer, so the mesh cap.
@@ -2415,6 +2460,7 @@ export function useServerVoice(socket) {
         screenTrack.onended = () => {
           stopScreenShareRef.current?.();
         };
+        isScreenSharingRef.current = true;
         setIsScreenSharing(true);
         audioManager.play("screenShareStart");
         return;
@@ -2423,7 +2469,8 @@ export function useServerVoice(socket) {
       // Mesh: peers classify the incoming track by this announcement, so it goes first.
       announce();
 
-      for (const [userId, peerData] of pcMapRef.current.entries()) {
+      // Every link at once (it was one peer after the other, each waiting up to 1 s).
+      await Promise.all([...pcMapRef.current.entries()].map(async ([userId, peerData]) => {
         try {
           peerData.screenSender = addDedicatedSender(peerData.pc, screenTrack, stream);
           if (screenAudioTrack) {
@@ -2438,11 +2485,12 @@ export function useServerVoice(socket) {
         } catch (err) {
           console.warn("[ServerVoice] screen addTrack failed:", err);
         }
-      }
+      }));
 
       screenTrack.onended = () => {
         stopScreenShareRef.current?.();
       };
+      isScreenSharingRef.current = true;
       setIsScreenSharing(true);
       audioManager.play("screenShareStart");
     } catch (err) {
@@ -2468,8 +2516,11 @@ export function useServerVoice(socket) {
       if (err?.name === "AbortError" || err?.name === "NotAllowedError") return;
       console.error("[ServerVoice] screen share failed:", err);
       toastRef.current?.(tRuntime("Could not start screen share."), "error");
+    } finally {
+      screenStartingRef.current = false;
+      setScreenStarting(false);
     }
-  }, [beginNativeShare, canPublishVideo, desiredSfuCodec, isScreenSharing, renegotiateWithPeer, screenQuality, setScreenQuality, sfuEncodingFor, socket, swapSfuScreenCodec]);
+  }, [beginNativeShare, canPublishVideo, desiredSfuCodec, renegotiateWithPeer, screenQuality, setScreenQuality, sfuEncodingFor, socket, swapSfuScreenCodec]);
 
   /** Quality changed while sharing: restart the capture with the new settings. */
   const restartScreenShareWithQuality = useCallback(
@@ -2836,7 +2887,7 @@ export function useServerVoice(socket) {
       const channelId = activeChannelIdRef.current;
       const liveServerId = activeServerIdRef.current;
       if (channelId && liveServerId) {
-        socket.emit("server:voice:join", { serverId: liveServerId, channelId });
+        socket.emit("server:voice:join", { serverId: liveServerId, channelId, muted: Boolean(mutedRef.current), deafened: Boolean(deafenedRef.current) });
       } else if (channelId) {
         emitRoomOnce(socket, "server:voice:check", { channelId });
       }
@@ -2967,6 +3018,18 @@ export function useServerVoice(socket) {
       } else {
         setParticipants(Array.isArray(others) ? others.map((u) => ({ ...u, hasAudio: true })) : []);
         audioManager.play("channelJoin");
+      }
+      // A new seat (first join, or the server restarted and lost ours): say how we are once
+      // it exists. A media-state sent before the seat is dropped by the server, and servers
+      // before the join fields ignore them. A kept seat (rejoin: true) still has our state.
+      if (!rejoin && !forcedMute && canSpeakNow !== false && socket?.connected) {
+        const track = localStreamRef.current?.getAudioTracks?.()[0];
+        socket.emit("server:voice:media-state", {
+          channelId,
+          muted: track ? !track.enabled : Boolean(mutedRef.current),
+          deafened: Boolean(deafenedRef.current),
+          cameraOn: cameraStreamRef.current?.getVideoTracks?.()[0]?.readyState === "live",
+        });
       }
       if (forcedMute || canSpeakNow === false) {
         applyLocalMute(true, { forced: Boolean(forcedMute) });
@@ -3700,6 +3763,7 @@ export function useServerVoice(socket) {
     iosAudioRoute: iosRouteHook.iosAudioRoute,
     selectIosRoute: iosRouteHook.selectIosRoute,
     isInVoice: Boolean(activeChannelId),
+    screenStarting,
     activeChannelId,
     activeServerId,
     channelName,

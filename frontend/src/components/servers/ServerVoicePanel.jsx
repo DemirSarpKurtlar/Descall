@@ -1010,6 +1010,9 @@ export default function ServerVoicePanel({
   const onToggleScreen = async (event) => {
     if (!canVideo) return;
     if (!serverVoice?.isScreenSharing && screenShareHidden) return;
+    // A start is still running (picker, native capture, publish): a second press used to
+    // start a second capture. The button shows it is busy instead.
+    if (serverVoice?.screenStarting) return;
     if (serverVoice?.isScreenSharing || nativeSharePhase !== "idle") {
       setShareQualityOpen(false);
       await serverVoice.stopScreenShare?.();
@@ -1319,7 +1322,8 @@ export default function ServerVoicePanel({
               <span ref={shareQualityAnchorRef} className="server-voice-share-anchor">
               <button
                 type="button"
-                className={`server-voice-dock-btn${serverVoice.isScreenSharing ? " is-live" : ""}${nativeSharePhase === "preparing" || nativeSharePhase === "picker" ? " is-pending" : ""}`}
+                className={`server-voice-dock-btn${serverVoice.isScreenSharing ? " is-live" : ""}${nativeSharePhase === "preparing" || nativeSharePhase === "picker" || serverVoice.screenStarting ? " is-pending" : ""}`}
+                aria-busy={serverVoice.screenStarting ? true : undefined}
                 aria-expanded={qualityWindowAvailable && !serverVoice.isScreenSharing ? shareQualityOpen : undefined}
                 onClick={onToggleScreen}
                 disabled={!canVideo || nativeSharePhase === "stopping"}
