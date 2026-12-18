@@ -329,7 +329,7 @@ async function runDevice(browser, base, dev) {
     check(bd.role === 'reaction' && /Hikâyene tepki verdi/.test(bd.lab) && bd.rx === 'fire' && bd.count === '×3' && /İlk 100/.test(bd.tq), `folded reaction ×3 on my badge story: ${JSON.stringify(bd)}`);
     const old = by('sdm-a-0');
     check(old.role === 'reaction' && old.mini && /Gece Mavisi/.test(old.tq), `old-format reaction (no snapshot) draws a stand-in: ${JSON.stringify(old)}`);
-    await scrollTo(page, d.isMobile ? 'sdm-a-2' : 'sdm-a-1', 'start');
+    await scrollTo(page, d.isMobile ? 'sdm-a-2' : 'sdm-a-4', d.isMobile ? 'start' : 'bottom');
     await shot(page, `${dev}-1`, d.isMobile ? undefined : await panelClip(page));
 
     // A live fold: dm:message:update with replyTo count 4.
