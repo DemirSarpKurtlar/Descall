@@ -19,6 +19,7 @@ import { foldTr } from "../../lib/friendFilter.js";
 import { useToast } from "../../context/ToastContext";
 import {
   getServerMembers,
+  peekServerMembers,
   getServerRoles,
   assignMemberRole,
   removeMemberRole,
@@ -105,7 +106,15 @@ export default function ServerMembersPanel({
 
   const load = async () => {
     if (!server?.id) return;
-    setLoading(true);
+    // Perf (toplu/performans): paint the list this session already has at once (no
+    // skeleton), then refresh it from the server in the background.
+    const kept = peekServerMembers(server.id);
+    if (kept?.members) {
+      setMembers(kept.members);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     setLoadFailed(false);
     try {
       const [membersData, rolesData] = await Promise.all([
@@ -119,7 +128,8 @@ export default function ServerMembersPanel({
       noteServerMembers(server.id, membersData?.members || []);
       setRoles(rolesData?.roles || server?.roles || []);
     } catch {
-      setLoadFailed(true);
+      // A failed refresh keeps the list already on screen.
+      if (!kept?.members) setLoadFailed(true);
     } finally {
       setLoading(false);
     }

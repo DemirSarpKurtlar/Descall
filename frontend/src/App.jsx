@@ -6185,7 +6185,12 @@ export default function App() {
       ...(nsfw ? { nsfw: true } : {}),
     });
     if (!channel) return;
-    patchServerChannels(activeServer.id, (channels) => [...channels, channel]);
+    // The live "server:channel:created" event may have added it already: never list it twice.
+    patchServerChannels(activeServer.id, (channels) =>
+      channels.some((c) => String(c.id) === String(channel.id))
+        ? channels.map((c) => (String(c.id) === String(channel.id) ? { ...c, ...channel } : c))
+        : [...channels, channel]
+    );
     // A5: e.g. "Özel kanal" writes its overwrites before the channel opens.
     if (beforeOpen) await beforeOpen(channel);
     if (channel.type !== "category") {

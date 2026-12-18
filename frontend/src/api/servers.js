@@ -3,6 +3,7 @@ import { getToken } from "../lib/storage";
 import { httpError } from "./httpError";
 import { takePageVisit } from "../lib/publicPageAttribution.js";
 import { uiLanguageHeaders } from "./uiLanguageHeader.js";
+import { createMembersCache } from "../lib/serverMembersCache.js";
 
 async function serversRequest(path, { method = "GET", body } = {}) {
   const token = getToken();
@@ -93,8 +94,25 @@ export function transferServerOwnership(serverId, { userId, confirmName, passwor
   });
 }
 
-export function getServerMembers(serverId) {
-  return serversRequest(`/api/servers/${serverId}/members`);
+// Perf (toplu/performans): shared, single-flight member list (lib/serverMembersCache.js).
+const membersCache = createMembersCache((serverId) => serversRequest(`/api/servers/${serverId}/members`), {
+  // Kept per account token: switching accounts never shows the other account's list.
+  scope: () => getToken() || "",
+});
+
+/** GET /servers/:id/members; overlapping calls share one request (opts.maxAgeMs reuses a kept list). */
+export function getServerMembers(serverId, opts) {
+  return membersCache.get(serverId, opts);
+}
+
+/** Last member list this session got for the server (or null), without a request. */
+export function peekServerMembers(serverId, opts) {
+  return membersCache.peek(serverId, opts);
+}
+
+/** Forget a kept member list (no argument: all of them). */
+export function invalidateServerMembers(serverId) {
+  membersCache.invalidate(serverId);
 }
 
 /** Create text | voice | category channel (owner only for now). */
