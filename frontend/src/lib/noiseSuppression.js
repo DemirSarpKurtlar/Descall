@@ -1,12 +1,13 @@
 /**
  * Advanced mic noise suppression for Descall voice (group DM + server voice).
  *
- * Pipeline (best → fallback; Firefox and devices that measured overload start
- * lower, see pickSuppressorOrder in micFailsafe.js):
- *   1) GTCRN neural suppressor
- *   2) RNNoise (SIMD WASM when available)
- *   3) Speex preprocess
- *   4) DSP high-pass + soft gate + compressor
+ * Pipeline (best → fallback; devices that measured overload start lower, see
+ * pickSuppressorOrder in micFailsafe.js):
+ *   1) RNNoise (SIMD WASM when available), full band at 48 kHz
+ *   2) Speex preprocess
+ *   3) DSP high-pass + soft gate + compressor
+ * GTCRN (a 16 kHz model: muffled voice, heavy render quanta) is no longer a
+ * default stage (Dec 2026); its worklet stays loadable for the ladder.
  *
  * Browser echoCancellation + autoGainControl stay on; browser noiseSuppression
  * is disabled when a neural/Speex stage is active to avoid muddy double-NS.

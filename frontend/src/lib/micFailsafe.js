@@ -163,15 +163,25 @@ export function stepDownEngine(engine, reason = "dead") {
 }
 
 /**
- * Suppressor order for this device. Firefox runs GTCRN far slower than
- * Chromium, so it starts at RNNoise; a device that measured overload before
- * starts at its saved cap ("rnnoise" or "dsp" = no neural stage).
+ * Suppressor order for this device. RNNoise first everywhere (Dec 2026, owner
+ * report "sesli aramalarda ses çok cızırtılı ve boğuk geliyor", Descall Dev on
+ * Windows): GTCRN is no longer a default stage. Its 48 kHz path runs a 16 kHz
+ * model (48k -> 16k -> 48k), so nothing above 8 kHz survives, and on a clean
+ * voiced test signal it also took 2-4 kHz down ~19 dB and 4-7.5 kHz ~31 dB
+ * (RNNoise: -0.6 / -3.2 dB; e2e/voice-crackle/bands.mjs): voices sounded
+ * muffled. It runs the whole network in one of every six 128-sample render
+ * quanta (p99 1.4 ms of the 2.67 ms budget vs 0.28 ms for RNNoise on a server
+ * core), the crackle risk the underrun watchdog was built for, and it adds
+ * ~32 ms vs RNNoise ~21 ms. In prod Tauri server voice it was also the engine
+ * that most often "swallowed" speech (processed-silent -> raw mic swap mid-call).
+ * A device that measured overload before starts at its saved cap ("rnnoise" or
+ * "dsp" = no neural stage).
  */
 export function pickSuppressorOrder({ firefox = false, cap = null } = {}) {
   if (cap === "dsp") return { engines: [], reason: "overload-cap" };
   if (cap === "rnnoise") return { engines: ["rnnoise", "speex"], reason: "overload-cap" };
   if (firefox) return { engines: ["rnnoise", "speex"], reason: "firefox" };
-  return { engines: ["gtcrn", "rnnoise", "speex"], reason: "default" };
+  return { engines: ["rnnoise", "speex"], reason: "default" };
 }
 
 /**
