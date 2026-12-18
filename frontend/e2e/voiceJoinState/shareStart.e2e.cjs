@@ -242,7 +242,7 @@ async function main() {
       const pickTile = async () => {
         await B.page.waitForSelector('.electron-screen-picker-item', { timeout: 8000 });
         result.pickerFirstTileLoading = await B.page.evaluate(() => Boolean(document.querySelector('.electron-screen-picker-item.is-loading')));
-        if (result.pickerFirstTileLoading && !result.pickerLoadingShot) { result.pickerLoadingShot = true; await shot('picker-loading'); }
+        if (result.pickerFirstTileLoading && !result.pickerLoadingShot) { result.pickerLoadingShot = true; await sleep(300); await shot('picker-loading'); }
         await B.page.waitForFunction(() => !document.querySelector('.electron-screen-picker-item.is-loading'), null, { timeout: 5000 });
         result.pickerThumbsFilled = true;
         await shot('picker');

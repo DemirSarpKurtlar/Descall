@@ -4131,7 +4131,6 @@ button.header-avatar {
 /* Electron fast list (Dec 2026): the picker opens before the window pictures exist; a tile
    without one is a quiet empty frame (no shimmer), its picture fades in when it arrives. */
 .electron-screen-picker-item.is-loading > img {
-  opacity: 0.55;
   background:
     linear-gradient(160deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0) 55%),
     rgba(0, 0, 0, 0.45);

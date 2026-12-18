@@ -375,8 +375,12 @@ export function showElectronScreenPicker(sources = [], { refresh, loadThumbnails
       item.setAttribute("aria-label", name);
       const thumb = document.createElement("img");
       // No picture yet (Electron fast list): a quiet empty tile, filled by loadThumbnails.
+      // (a transparent pixel, not a missing src: Chromium outlines an <img> without one).
       if (source.thumbnailDataURL) thumb.src = source.thumbnailDataURL;
-      else item.classList.add("is-loading");
+      else {
+        thumb.src = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+        item.classList.add("is-loading");
+      }
       thumb.alt = "";
       thumb.draggable = false;
       item.dataset.sourceId = source.id;
