@@ -285,7 +285,7 @@ function pickerIcon(paths) {
  * @param {{ refresh?: () => Promise<Array> }} [opts]
  * @returns {Promise<string|null>} source id or null if cancelled
  */
-export function showElectronScreenPicker(sources = [], { refresh } = {}) {
+export function showElectronScreenPicker(sources = [], { refresh, loadThumbnails } = {}) {
   return new Promise((resolve) => {
     let resolved = false;
     let groups = groupScreenSources(sources);
@@ -374,9 +374,12 @@ export function showElectronScreenPicker(sources = [], { refresh } = {}) {
       const name = source.name || `${t("core.screenPicker.screen")} ${index + 1}`;
       item.setAttribute("aria-label", name);
       const thumb = document.createElement("img");
-      thumb.src = source.thumbnailDataURL || "";
+      // No picture yet (Electron fast list): a quiet empty tile, filled by loadThumbnails.
+      if (source.thumbnailDataURL) thumb.src = source.thumbnailDataURL;
+      else item.classList.add("is-loading");
       thumb.alt = "";
       thumb.draggable = false;
+      item.dataset.sourceId = source.id;
       const label = document.createElement("span");
       label.className = "electron-screen-picker-label";
       if (source.appIconDataURL) {
@@ -460,6 +463,40 @@ export function showElectronScreenPicker(sources = [], { refresh } = {}) {
     document.body.appendChild(overlay);
     document.addEventListener("keydown", onKey, true);
     (grid.querySelector(".electron-screen-picker-item") || closeBtn).focus();
+    if (typeof loadThumbnails === "function") {
+      // One background round: the tiles that are on screen get their picture in place
+      // (focus and the open tab stay as they are), later renders use the merged list.
+      Promise.resolve()
+        .then(() => loadThumbnails())
+        .then((next) => {
+          if (resolved || !Array.isArray(next)) return;
+          const pictures = new Map(next.filter((s) => s && typeof s.id === "string").map((s) => [s.id, s]));
+          for (const list of [groups.screens, groups.windows]) {
+            for (const s of list) {
+              const p = pictures.get(s.id);
+              if (!p) continue;
+              if (p.thumbnailDataURL && !s.thumbnailDataURL) s.thumbnailDataURL = p.thumbnailDataURL;
+              if (p.appIconDataURL && !s.appIconDataURL) s.appIconDataURL = p.appIconDataURL;
+            }
+          }
+          for (const item of grid.querySelectorAll(".electron-screen-picker-item.is-loading")) {
+            const p = pictures.get(item.dataset.sourceId);
+            const img = item.querySelector("img");
+            if (!p?.thumbnailDataURL || !img) continue;
+            img.src = p.thumbnailDataURL;
+            item.classList.remove("is-loading");
+            const label = item.querySelector(".electron-screen-picker-label");
+            if (p.appIconDataURL && label && !label.querySelector(".electron-screen-picker-appicon")) {
+              const icon = document.createElement("img");
+              icon.className = "electron-screen-picker-appicon";
+              icon.src = p.appIconDataURL;
+              icon.alt = "";
+              label.prepend(icon);
+            }
+          }
+        })
+        .catch(() => { /* tiles stay without a picture; the names are there */ });
+    }
   });
 }
 
@@ -493,19 +530,32 @@ export function _resetScreenShareNotices() {
 }
 
 async function captureScreenShareStreamRaw(opts = {}) {
-  const { width, height, fps, preferTab, pickSource = showElectronScreenPicker, notify } = opts;
+  const { width, height, fps, preferTab, pickSource = showElectronScreenPicker, notify, onPicked } = opts;
 
   if (isElectronRuntime() && typeof window.electronAPI?.getScreenSources === "function") {
     try {
-      const sources = await window.electronAPI.getScreenSources();
+      // Dec 2026: the picker opens at once. Electron used to take a 320x240 thumbnail of
+      // every window before the list came back (1–3 s on a busy PC); now the list comes
+      // without pictures and loadThumbnails fills the tiles. An older shell ignores the
+      // option and answers with thumbnails (then nothing is loaded twice). Tauri answers
+      // with placeholder tiles that its native lane fills live.
+      const sources = await window.electronAPI.getScreenSources({ thumbnails: false });
       if (Array.isArray(sources) && sources.length > 0) {
+        const missing = sources.some((s) => s && !s.thumbnailDataURL);
         const sourceId = await pickSource(sources, {
           refresh: () => window.electronAPI.getScreenSources(),
+          loadThumbnails: missing ? () => window.electronAPI.getScreenSources({ thumbnails: true }) : undefined,
         });
         if (!sourceId) {
           const err = new Error("Screen share cancelled");
           err.name = "AbortError";
           throw err;
+        }
+        // The 12 s start budget (lib/screenShareStart.js) counts from here: choosing is not timed.
+        try {
+          onPicked?.(sourceId);
+        } catch {
+          /* the budget is advisory for the capture itself */
         }
         if (typeof window.electronAPI?.selectDisplaySource === "function") {
           // Echo fix (3.7.33, 4.2.1): route the chosen source through

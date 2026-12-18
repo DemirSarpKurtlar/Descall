@@ -3051,7 +3051,13 @@ ipcMain.handle('focus-window', () => {
 });
 
 // Desktop capturer — screen share sources
-trustedHandle('get-screen-sources', async () => {
+// `{ thumbnails: false }` (Dec 2026): the list only, no picture of every window and no
+// icons, so the in-app picker opens at once (taking a 320x240 thumbnail of each window
+// first took 1–3 s on a busy PC); the renderer then asks again with thumbnails and fills
+// the tiles. Without the option (older renderers, the refresh button): pictures as before.
+trustedHandle('get-screen-sources', async (_e, opts) => {
+  const withThumbs = !(opts && typeof opts === 'object' && opts.thumbnails === false);
+  const t0 = Date.now();
   try {
     if (process.platform === 'darwin' && systemPreferences?.getMediaAccessStatus) {
       const access = systemPreferences.getMediaAccessStatus('screen');
@@ -3061,20 +3067,24 @@ trustedHandle('get-screen-sources', async () => {
     }
     const sources = await desktopCapturer.getSources({
       types: ['screen', 'window'],
-      thumbnailSize: { width: 320, height: 240 },
-      fetchWindowIcons: true,
+      thumbnailSize: withThumbs ? { width: 320, height: 240 } : { width: 0, height: 0 },
+      fetchWindowIcons: withThumbs,
     });
-    return sources.map(s => {
+    const out = sources.map(s => {
       let appIconDataURL = null;
-      try { appIconDataURL = s.appIcon && !s.appIcon.isEmpty() ? s.appIcon.resize({ width: 32, height: 32 }).toDataURL() : null; } catch (_) { appIconDataURL = null; }
+      try { appIconDataURL = withThumbs && s.appIcon && !s.appIcon.isEmpty() ? s.appIcon.resize({ width: 32, height: 32 }).toDataURL() : null; } catch (_) { appIconDataURL = null; }
+      let thumbnailDataURL = '';
+      try { thumbnailDataURL = withThumbs && s.thumbnail && !s.thumbnail.isEmpty() ? s.thumbnail.toDataURL() : ''; } catch (_) { thumbnailDataURL = ''; }
       return {
         id: s.id,
         name: s.name,
-        thumbnailDataURL: s.thumbnail.toDataURL(),
+        thumbnailDataURL,
         // Window tiles show the app's icon in the picker (fetchWindowIcons above).
         appIconDataURL,
       };
     });
+    log.info(`[ScreenShare] ${out.length} sources ${withThumbs ? 'with' : 'without'} thumbnails in ${Date.now() - t0} ms`);
+    return out;
   } catch (err) {
     log.error('get-screen-sources error:', err);
     return [];
