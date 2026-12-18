@@ -92,6 +92,7 @@
 @import './styles/motion-content.css';
 /* Themed menu material (Dec 2026): every right-click / row / "⋯" menu. */
 @import './styles/menu-theme.css';
+@import './styles/surface-theme.css';
 @import './styles/overlay.css';
 @import './styles/frost.css';
 
