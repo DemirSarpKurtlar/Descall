@@ -7,6 +7,7 @@
  * src/i18n/locales/fr.js (loaded only when a lookup misses), then English.
  */
 export default {
+  "+{count} today": "+{count} aujourd'hui",
   "1 thing to fix": "1 chose à corriger",
   "2–24 characters: letters, numbers, _ . -": "2 à 24 caractères : lettres, chiffres, _ . -",
   "6-digit code": "Code à 6 chiffres",
@@ -202,7 +203,6 @@ export default {
   "Leave Nitro guide": "Guide pour quitter Nitro",
   "Let's get started": "C'est parti",
   "Limited community templates": "Modèles de communauté limités",
-  "Live": "En direct",
   "Live on Descall": "En ce moment sur Descall",
   "Loading Google…": "Chargement de Google…",
   "Make a new one": "En générer un autre",
@@ -232,7 +232,6 @@ export default {
   "One last step: your key": "Une dernière étape : ta clé",
   "Open menu": "Ouvrir le menu",
   "Open my account": "Ouvrir mon compte",
-  "Open {name}": "Ouvrir {name}",
   "Opening email app as fallback…": "Ouverture de l'application e-mail en solution de secours…",
   "Operator": "Exploitant",
   "Optional analytics only. Essentials stay on.": "Statistiques facultatives uniquement. L'essentiel reste activé.",
@@ -409,16 +408,15 @@ export default {
   "vs Discord": "vs Discord",
   "you@example.com": "toi@exemple.com",
   "your email": "ton adresse e-mail",
+  "{count, plural, one {# person} other {# people}}": "{count, plural, one {# personne} other {# personnes}}",
   "{count} here": "{count} ici",
-  "{count} in the room": "{count} dans le salon",
   "{count} in voice": "{count} en vocal",
   "{count} joined today": "{count} inscrits aujourd'hui",
   "{count} online": "{count} en ligne",
   "{count} people are here right now": "{count} personnes sont là en ce moment",
-  "{count} people online": "{count} personnes en ligne",
   "{count} things to fix": "{count} choses à corriger",
   "{members} members": "{members} membres",
-  "{members} members · {online} online": "{members} membres · {online} en ligne",
+  "{people} online right now": "{people} en ligne en ce moment",
   "{strength} · {count} characters": "{strength} · {count} caractères",
   "← Back to blog": "← Retour au blog"
 };

@@ -19,7 +19,7 @@
  */
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { claimPersonalize, getPersonalize, personalizeInvite } from "../../../api/interestServers";
-import { autoSeenKey, calmToOpen, isSettled, settledKey, settleValue, CHANGED_EVENT, LEGACY_DELAY_MS, OPEN_EVENT } from "../../../lib/interestServers";
+import { autoSeenKey, calmToOpen, isSettled, OTHER_DIALOG_SELECTOR, settledKey, settleValue, CHANGED_EVENT, LEGACY_DELAY_MS, OPEN_EVENT } from "../../../lib/interestServers";
 import { getVoiceBusy, subscribeVoiceBusy } from "../../../lib/voiceBusy";
 
 const PersonalizeFlow = lazy(() => import("./PersonalizeFlow"));
@@ -61,7 +61,7 @@ function appIsCalm() {
   return calmToOpen({
     voiceBusy: getVoiceBusy(),
     hidden: document.visibilityState === "hidden",
-    modalOpen: Boolean(document.querySelector('[aria-modal="true"], [role="alertdialog"]')),
+    modalOpen: Boolean(document.querySelector(OTHER_DIALOG_SELECTOR)),
     typing,
   });
 }

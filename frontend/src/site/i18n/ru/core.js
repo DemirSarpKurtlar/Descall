@@ -7,6 +7,7 @@
  * src/i18n/locales/ru.js (loaded only when a lookup misses), then English.
  */
 export default {
+  "+{count} today": "+{count} сегодня",
   "1 thing to fix": "Нужно исправить 1 пункт",
   "2–24 characters: letters, numbers, _ . -": "2–24 символа: буквы, цифры, _ . -",
   "6-digit code": "6-значный код",
@@ -202,7 +203,6 @@ export default {
   "Leave Nitro guide": "Как отказаться от Nitro",
   "Let's get started": "Начнём",
   "Limited community templates": "Мало шаблонов сообществ",
-  "Live": "В эфире",
   "Live on Descall": "Сейчас в Descall",
   "Loading Google…": "Загрузка Google…",
   "Make a new one": "Сгенерировать другой",
@@ -232,7 +232,6 @@ export default {
   "One last step: your key": "Последний шаг: ваш ключ",
   "Open menu": "Открыть меню",
   "Open my account": "Открыть мой аккаунт",
-  "Open {name}": "Открыть {name}",
   "Opening email app as fallback…": "Открываем почтовое приложение…",
   "Operator": "Оператор",
   "Optional analytics only. Essentials stay on.": "Только необязательная аналитика. Необходимые cookie всегда включены.",
@@ -409,16 +408,15 @@ export default {
   "vs Discord": "vs Discord",
   "you@example.com": "you@example.com",
   "your email": "вашу почту",
+  "{count, plural, one {# person} other {# people}}": "{count, plural, one {# человек} few {# человека} many {# человек} other {# человека}}",
   "{count} here": "{count} здесь",
-  "{count} in the room": "В комнате: {count}",
   "{count} in voice": "В голосовом: {count}",
   "{count} joined today": "Сегодня присоединились: {count}",
   "{count} online": "В сети: {count}",
   "{count} people are here right now": "Сейчас здесь: {count}",
-  "{count} people online": "В сети: {count}",
   "{count} things to fix": "Нужно исправить пунктов: {count}",
   "{members} members": "Участников: {members}",
-  "{members} members · {online} online": "Участников: {members} · в сети: {online}",
+  "{people} online right now": "{people} сейчас в сети",
   "{strength} · {count} characters": "{strength} · символов: {count}",
   "← Back to blog": "← Назад в блог"
 };

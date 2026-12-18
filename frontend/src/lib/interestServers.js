@@ -251,6 +251,9 @@ export function isSettled(value, now = Date.now()) {
 /** The invite card comes back at most this long after "Şimdi değil" (server: INVITE_DAYS). */
 export const INVITE_DAYS = 7;
 
+/** Another dialog on screen (any modal layer, a call card's alert): the automatic open waits. */
+export const OTHER_DIALOG_SELECTOR = '[aria-modal="true"], [role="alertdialog"]';
+
 /** Older accounts (autoKind "legacy") get the flow only after the app has been calm this long. */
 export const LEGACY_DELAY_MS = 20_000;
 

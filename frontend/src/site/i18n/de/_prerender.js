@@ -26,7 +26,9 @@ export default {
   "Hierarchy, staff rooms, per-channel allow/deny": "Hierarchie, Team-Räume, Erlauben/Verweigern pro Kanal",
   "Join Descall today": "Mach heute bei Descall mit",
   "Join {name} on Descall, free chat, voice, and calls.": "Tritt {name} auf Descall bei – kostenloser Chat, Sprachchat und Anrufe.",
+  "Live": "Live",
   "Need an account? Register": "Noch kein Konto? Registrieren",
+  "Open {name}": "{name} öffnen",
   "Ready-made squad-up and scrim channels, no bot hell": "Fertige Kanäle für Squad-Suche und Scrims, kein Bot-Chaos",
   "Real servers": "Echte Server",
   "Real-time chat": "Echtzeit-Chat",
@@ -47,5 +49,8 @@ export default {
   "You can add a key or a password later in Settings > Security.": "Einen Schlüssel oder ein Passwort kannst du später unter Einstellungen > Sicherheit hinzufügen.",
   "Your account is open": "Dein Konto ist eröffnet",
   "iPhone, Windows desktop, Android, and full web app": "iPhone, Windows-Desktop, Android und vollständige Web-App",
-  "or with your email": "oder mit deiner E-Mail"
+  "or with your email": "oder mit deiner E-Mail",
+  "{count} in the room": "{count} im Raum",
+  "{count} people online": "{count} Leute online",
+  "{members} members · {online} online": "{members} Mitglieder · {online} online"
 };

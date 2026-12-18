@@ -7,6 +7,7 @@
  * src/i18n/locales/es.js (loaded only when a lookup misses), then English.
  */
 export default {
+  "+{count} today": "+{count} hoy",
   "1 thing to fix": "1 cosa por corregir",
   "2–24 characters: letters, numbers, _ . -": "2–24 caracteres: letras, números, _ . -",
   "6-digit code": "Código de 6 dígitos",
@@ -202,7 +203,6 @@ export default {
   "Leave Nitro guide": "Guía para dejar Nitro",
   "Let's get started": "Empecemos",
   "Limited community templates": "Plantillas de comunidad limitadas",
-  "Live": "En vivo",
   "Live on Descall": "Ahora en Descall",
   "Loading Google…": "Cargando Google…",
   "Make a new one": "Generar otra",
@@ -232,7 +232,6 @@ export default {
   "One last step: your key": "Un último paso: tu llave",
   "Open menu": "Abrir menú",
   "Open my account": "Abrir mi cuenta",
-  "Open {name}": "Abrir {name}",
   "Opening email app as fallback…": "Abriendo la app de correo como alternativa…",
   "Operator": "Operador",
   "Optional analytics only. Essentials stay on.": "Solo analíticas opcionales. Lo esencial sigue activado.",
@@ -409,16 +408,15 @@ export default {
   "vs Discord": "vs. Discord",
   "you@example.com": "tu@ejemplo.com",
   "your email": "tu correo",
+  "{count, plural, one {# person} other {# people}}": "{count, plural, one {# persona} other {# personas}}",
   "{count} here": "{count} aquí",
-  "{count} in the room": "{count} en la sala",
   "{count} in voice": "{count} en voz",
   "{count} joined today": "{count} se unieron hoy",
   "{count} online": "{count} en línea",
   "{count} people are here right now": "{count} personas están aquí ahora",
-  "{count} people online": "{count} personas en línea",
   "{count} things to fix": "{count} cosas por corregir",
   "{members} members": "{members} miembros",
-  "{members} members · {online} online": "{members} miembros · {online} en línea",
+  "{people} online right now": "{people} en línea ahora",
   "{strength} · {count} characters": "{strength} · {count} caracteres",
   "← Back to blog": "← Volver al blog"
 };

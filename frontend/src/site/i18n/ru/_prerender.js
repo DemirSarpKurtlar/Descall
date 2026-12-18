@@ -26,7 +26,9 @@ export default {
   "Hierarchy, staff rooms, per-channel allow/deny": "Иерархия, комнаты персонала, разрешения и запреты для каналов",
   "Join Descall today": "Присоединяйтесь к Descall",
   "Join {name} on Descall, free chat, voice, and calls.": "Присоединяйтесь к {name} в Descall: бесплатный чат, голос и звонки.",
+  "Live": "В эфире",
   "Need an account? Register": "Нет аккаунта? Зарегистрироваться",
+  "Open {name}": "Открыть {name}",
   "Ready-made squad-up and scrim channels, no bot hell": "Готовые каналы для поиска тиммейтов и скримов, без ботового ада",
   "Real servers": "Настоящие серверы",
   "Real-time chat": "Чат в реальном времени",
@@ -47,5 +49,8 @@ export default {
   "You can add a key or a password later in Settings > Security.": "Ключ или пароль можно добавить позже в Настройки > Безопасность.",
   "Your account is open": "Ваш аккаунт открыт",
   "iPhone, Windows desktop, Android, and full web app": "iPhone, приложение для Windows, Android и полноценная веб-версия",
-  "or with your email": "или по email"
+  "or with your email": "или по email",
+  "{count} in the room": "В комнате: {count}",
+  "{count} people online": "В сети: {count}",
+  "{members} members · {online} online": "Участников: {members} · в сети: {online}"
 };

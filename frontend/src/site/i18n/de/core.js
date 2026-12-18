@@ -7,6 +7,7 @@
  * src/i18n/locales/de.js (loaded only when a lookup misses), then English.
  */
 export default {
+  "+{count} today": "+{count} heute",
   "1 thing to fix": "1 Sache zu korrigieren",
   "2–24 characters: letters, numbers, _ . -": "2–24 Zeichen: Buchstaben, Zahlen, _ . -",
   "6-digit code": "6-stelliger Code",
@@ -202,7 +203,6 @@ export default {
   "Leave Nitro guide": "Ratgeber: Nitro hinter dir lassen",
   "Let's get started": "Los geht's",
   "Limited community templates": "Begrenzte Community-Vorlagen",
-  "Live": "Live",
   "Live on Descall": "Gerade auf Descall",
   "Loading Google…": "Google wird geladen…",
   "Make a new one": "Neues erstellen",
@@ -232,7 +232,6 @@ export default {
   "One last step: your key": "Ein letzter Schritt: dein Schlüssel",
   "Open menu": "Menü öffnen",
   "Open my account": "Mein Konto eröffnen",
-  "Open {name}": "{name} öffnen",
   "Opening email app as fallback…": "E-Mail-App wird als Alternative geöffnet…",
   "Operator": "Betreiber",
   "Optional analytics only. Essentials stay on.": "Nur optionale Analysen. Notwendiges bleibt aktiv.",
@@ -409,16 +408,15 @@ export default {
   "vs Discord": "vs. Discord",
   "you@example.com": "you@example.com",
   "your email": "deine E-Mail",
+  "{count, plural, one {# person} other {# people}}": "{count, plural, one {# Person} other {# Personen}}",
   "{count} here": "{count} hier",
-  "{count} in the room": "{count} im Raum",
   "{count} in voice": "{count} im Sprachkanal",
   "{count} joined today": "Heute {count} beigetreten",
   "{count} online": "{count} online",
   "{count} people are here right now": "{count} Leute sind gerade hier",
-  "{count} people online": "{count} Leute online",
   "{count} things to fix": "{count} Sachen zu korrigieren",
   "{members} members": "{members} Mitglieder",
-  "{members} members · {online} online": "{members} Mitglieder · {online} online",
+  "{people} online right now": "{people} gerade online",
   "{strength} · {count} characters": "{strength} · {count} Zeichen",
   "← Back to blog": "← Zurück zum Blog"
 };
