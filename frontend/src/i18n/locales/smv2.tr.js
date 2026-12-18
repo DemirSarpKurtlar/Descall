@@ -41,4 +41,6 @@ export const SMV2_TR = {
   "notMuted": "Kapalı",
   "settingsMeta": "{members} · Sahip",
   "membersMeta": "{n} üye",
+  "rulesMoved": "Kurallar artık kendi sayfasında: sıralama, açıklama ve kabul ekranı orada düzenlenir.",
+  "rulesOpen": "Kurallara git",
 };

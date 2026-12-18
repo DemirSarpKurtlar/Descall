@@ -41,4 +41,6 @@ export const SMV2_EN = {
   "notMuted": "Off",
   "settingsMeta": "{members} · Owner",
   "membersMeta": "{n, plural, one {# member} other {# members}}",
+  "rulesMoved": "Rules have their own page now: order, details and the accept screen are edited there.",
+  "rulesOpen": "Go to Rules",
 };

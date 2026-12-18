@@ -6,7 +6,8 @@
  * The right pane shows the existing server forms in their `embedded` mode (no scrim, no
  * close; Escape and focus belong to the desk): Genel Bakış / Etkileşim = ServerSettingsModal,
  * Roller = ServerRolesModal, Topluluk / Keşif / Özel bağlantı / Güvenlik =
- * ServerCommunityModal (each page scrolls to its part of the form), Kurallar = the rules
+ * ServerCommunityModal (each page shows only its own section; one instance, so drafts
+ * stay while you switch between them), Kurallar = the rules
  * screening editor (rules/RulesSettings.jsx RulesSettingsPane), Davetler =
  * ServerInviteModal, Denetim kaydı / Yasaklar = ServerModerationModal. Action pages
  * (Emoji ve çıkartmalar, Google'da göster, Sahipliği devret, Sunucuyu sil) call
@@ -142,10 +143,12 @@ export default function ServerSettingsDesk({
       return (
         <ServerCommunityModal
           embedded
+          section={current?.desktop?.section || null}
           server={server}
           onClose={onClose}
           onServerUpdated={onServerUpdated}
-          onOpenPublicPage={() => onAction?.("publicPage")}
+          onOpenRules={() => onPage?.("ru")}
+          onOpenPublicPage={() => onPage?.("pub")}
         />
       );
     }

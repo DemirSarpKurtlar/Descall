@@ -5781,6 +5781,24 @@ body.electron-app :where(.server-modal) {
 /* Community and discovery: a wide dialog, not a 420 px column of 1500 px. */
 .server-modal.server-community-modal { width: min(640px, 100%); }
 .server-community-modal .server-modal-actions + * { margin-top: 16px; }
+/* Link rows of a Topluluk page (Kurallar, Google'da göster): their own space under the Save
+   buttons (the Google card touched "Listelemeyi kaydet", 0 px; owner report "burası kaymış"),
+   and only the button is clickable, so the row does not light up like a switch row. */
+.server-community-modal .server-community-link-row { margin-top: 16px; cursor: default; }
+.server-community-modal .server-community-link-row:hover,
+html.glass-desktop .server-community-modal .server-community-link-row:hover {
+  border-color: var(--border-3);
+  background: var(--surface-1);
+}
+html.glass-desktop .server-community-modal .server-community-link-row:hover { border-color: transparent; background: var(--gd-chip); }
+.server-community-link-row .server-community-option-label small {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--fs-12);
+  font-weight: 500;
+  color: var(--text-muted);
+}
+.server-community-link-row > button { flex: none; }
 
 /* Placeholders read as hints, not as typed values. */
 .server-modal :is(input, textarea)::placeholder,

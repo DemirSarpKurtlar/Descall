@@ -41,4 +41,6 @@ export const SMV2_RU = {
   "notMuted": "Выключено",
   "settingsMeta": "{members} · Владелец",
   "membersMeta": "{n, plural, one {# участник} few {# участника} many {# участников} other {# участника}}",
+  "rulesMoved": "У правил теперь своя страница: порядок, описание и экран принятия редактируются там.",
+  "rulesOpen": "К правилам",
 };

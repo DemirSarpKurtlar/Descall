@@ -41,4 +41,6 @@ export const SMV2_DE = {
   "notMuted": "Aus",
   "settingsMeta": "{members} · Eigentümer",
   "membersMeta": "{n, plural, one {# Mitglied} other {# Mitglieder}}",
+  "rulesMoved": "Regeln haben jetzt eine eigene Seite: Reihenfolge, Details und der Annahme-Bildschirm werden dort bearbeitet.",
+  "rulesOpen": "Zu den Regeln",
 };

@@ -41,4 +41,6 @@ export const SMV2_PT_BR = {
   "notMuted": "Desligado",
   "settingsMeta": "{members} · Dono",
   "membersMeta": "{n, plural, one {# membro} other {# membros}}",
+  "rulesMoved": "As regras agora têm uma página própria: ordem, detalhes e a tela de aceite são editados lá.",
+  "rulesOpen": "Ir para Regras",
 };

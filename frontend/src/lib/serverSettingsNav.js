@@ -14,8 +14,10 @@
  *            open (Üyeler, Emoji, Davetler) do not: a member who can manage nothing does
  *            not see the settings entry (they keep those through the menu, the chat
  *            header and the hub search).
- *   desktop  { embed, anchor? } = a section of an existing server form shown in the
- *            right pane (anchor scrolls to that part of the form), { action } = runs
+ *   desktop  { embed, anchor?, section? } = an existing server form shown in the right
+ *            pane; anchor scrolls to that part of the form, section shows ONLY that part
+ *            (Topluluk / Keşif / Özel davet bağlantısı / Güvenlik: owner report 17 Dec 2026
+ *            "burası kaymış", one page showed every other page under it), { action } = runs
  *            something (opens a panel / desk / dialog); null = not a desktop page
  *            (channels are managed in the channel list, members in the members panel).
  *   hub      { route, tab? } = hub route, { action } as above; null = not in the hub.
@@ -44,21 +46,21 @@ export const SETTINGS_PAGES = Object.freeze([
   page({ id: "en", group: "server", label: "smv2.pgEngagement", icon: "engagement", hubIcon: "bolt", c: "teal", perm: ["MANAGE_GUILD"], counts: true,
     desktop: { embed: "overview", anchor: "engagement" }, hub: { route: "ov" } }),
   page({ id: "cm", group: "community", label: "smv2.pgCommunity", icon: "globe", hubIcon: "globe", c: "green", perm: ["MANAGE_GUILD"], counts: true,
-    desktop: { embed: "community" }, hub: { route: "cm" } }),
+    desktop: { embed: "community", section: "overview" }, hub: { route: "cm" } }),
   page({ id: "ru", group: "community", label: "smv2.pgRules", icon: "rules", hubIcon: "book", c: "teal", perm: ["MANAGE_GUILD"], counts: true,
     desktop: { embed: "rules" }, hub: { route: "ru" } }),
   page({ id: "dc", group: "community", label: "smv2.pgDiscovery", icon: "compass", hubIcon: "eye", c: "blue", perm: ["MANAGE_GUILD"], counts: true,
-    desktop: { embed: "community", anchor: "discovery" }, hub: { route: "cm" } }),
+    desktop: { embed: "community", section: "discovery" }, hub: { route: "cm" } }),
   page({ id: "pub", group: "community", label: "smv2.pgPublicPage", icon: "search", hubIcon: "search", c: "indigo", perm: ["ownerOrAdmin"], counts: true,
     desktop: { embed: "publicPage" }, hub: { route: "pub" } }),
   page({ id: "va", group: "community", label: "smv2.pgVanity", icon: "link", hubIcon: "link", c: "brand", perm: ["MANAGE_GUILD"], counts: true,
-    desktop: { embed: "community", anchor: "vanity" }, hub: { route: "cm" } }),
+    desktop: { embed: "community", section: "vanity" }, hub: { route: "cm" } }),
   page({ id: "mb", group: "people", label: "smv2.pgMembers", icon: "members", hubIcon: "users", c: "orange", perm: ["member"], counts: false,
     desktop: null, hub: { route: "mb" } }),
   page({ id: "iv", group: "people", label: "smv2.pgInvites", icon: "invite", hubIcon: "link", c: "blue", perm: ["MANAGE_GUILD"], hubPerm: ["CREATE_INSTANT_INVITE"], counts: false,
     desktop: { embed: "invites" }, hub: { route: "iv" } }),
   page({ id: "sec", group: "moderation", label: "smv2.pgSafety", icon: "shieldCheck", hubIcon: "lock", c: "green", perm: ["MANAGE_GUILD"], counts: true,
-    desktop: { embed: "community", anchor: "verification" }, hub: { route: "cm" } }),
+    desktop: { embed: "community", section: "verification" }, hub: { route: "cm" } }),
   page({ id: "au", group: "moderation", label: "smv2.pgAudit", icon: "audit", hubIcon: "list", c: "indigo", perm: ["VIEW_AUDIT_LOG"], counts: true,
     desktop: { embed: "moderation", tab: "audit" }, hub: { route: "mod", tab: "audit" } }),
   page({ id: "bn", group: "moderation", label: "smv2.pgBans", icon: "ban", hubIcon: "ban", c: "red", perm: ["BAN_MEMBERS"], counts: true,

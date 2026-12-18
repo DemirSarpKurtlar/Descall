@@ -84,6 +84,12 @@ assert.equal(desktopPaneOf("ru"), "rules");
 assert.equal(resolveSettingsPage(owner, "rules"), "ru");
 assert.equal(resolveSettingsPage(sv("MANAGE_GUILD"), "rules"), "ru");
 assert.equal(desktopPaneOf("cm"), desktopPaneOf("va"));
+// ...but each Topluluk page shows only its own part of that form (owner report "burası kaymış").
+{
+  const sections = ["cm", "dc", "va", "sec"].map((id) => settingsPage(id).desktop.section);
+  assert.deepEqual(sections, ["overview", "discovery", "vanity", "verification"]);
+  for (const id of ["cm", "dc", "va", "sec"]) assert.equal(settingsPage(id).desktop.anchor, undefined, `${id} must not scroll a shared form`);
+}
 assert.notEqual(desktopPaneOf("au"), desktopPaneOf("bn"));
 assert.equal(desktopPaneOf("pub"), "publicPage", "Google'da göster opens inside Server Settings");
 assert.equal(desktopPaneOf("ex"), "expressions", "Emoji ve Çıkartmalar opens inside Server Settings");

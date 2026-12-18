@@ -40,9 +40,20 @@ function CommunitySwitch({ label, on, disabled, onChange }) {
   );
 }
 
-/** `embedded` (server menu v2): a page of the Server Settings desk (no scrim, no Cancel, Escape and focus belong to the desk). */
-export default function ServerCommunityModal({ server, onClose, onServerUpdated, onOpenPublicPage, embedded = false }) {
+/**
+ * `embedded` (server menu v2): a page of the Server Settings desk (no scrim, no Cancel, Escape
+ * and focus belong to the desk). `section` shows only one page's part of the form
+ * ("overview" | "discovery" | "vanity" | "verification", lib/serverSettingsNav.js); null shows
+ * all of it. Owner report 17 Dec 2026 ("burası kaymış"): Özel davet bağlantısı used to show
+ * every Topluluk page under it and only scroll. The desk keeps one instance for all four pages,
+ * so unsaved edits survive a switch; Save always sends every field (unchanged ones as they are).
+ * `onOpenRules`: the rules are edited on the Kurallar page (structured rules); the old
+ * rules_text box is shown only where no Kurallar page exists, so the two never disagree.
+ */
+export default function ServerCommunityModal({ server, onClose, onServerUpdated, onOpenPublicPage, onOpenRules, embedded = false, section = null }) {
   const t = useT();
+  const show = (part) => !section || section === part;
+  const rulesBox = !onOpenRules;
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
   const [communityEnabled, setCommunityEnabled] = useState(Boolean(server?.communityEnabled));
@@ -93,22 +104,19 @@ export default function ServerCommunityModal({ server, onClose, onServerUpdated,
     if (!server?.id || !canManage) return;
     setBusy(true);
     try {
-      const data = await updateServer(server.id, {
+      const fields = {
         communityEnabled,
-        rulesText: rulesText.trim() || null,
         splashUrl: splashUrl.trim() || null,
         verificationLevel,
         isPublic,
         vanitySlug: vanitySlug.trim() || null,
-      });
+      };
+      // rules_text is written by the Kurallar page when there is one (structured rules).
+      if (rulesBox) fields.rulesText = rulesText.trim() || null;
+      const data = await updateServer(server.id, fields);
       onServerUpdated?.(data?.server || {
         ...server,
-        communityEnabled,
-        rulesText: rulesText.trim() || null,
-        splashUrl: splashUrl.trim() || null,
-        verificationLevel,
-        isPublic,
-        vanitySlug: vanitySlug.trim() || null,
+        ...fields,
       });
       toast(t("Saved"), "success");
       if (!embedded) onClose?.();
@@ -137,23 +145,30 @@ export default function ServerCommunityModal({ server, onClose, onServerUpdated,
         <p className="server-modal-lead">
           {t("Enable community features, public discovery, and a rules screen for new members.")}
         </p>
-        <form onSubmit={save}>
-          <div className="server-community-options" data-smv2-anchor="discovery">
+        <form onSubmit={save} data-section={section || "all"}>
+          {show("overview") || show("discovery") ? (
+          <div className="server-community-options">
             {/* Same switch as Settings (us-toggle), not a square checkbox. */}
+            {show("overview") ? (
             <CommunitySwitch
               label={t("Enable Community")}
               on={communityEnabled}
               disabled={!canManage || busy}
               onChange={setCommunityEnabled}
             />
+            ) : null}
+            {show("discovery") ? (
             <CommunitySwitch
               label={t("List in public discovery")}
               on={isPublic}
               disabled={!canManage || busy}
               onChange={setIsPublic}
             />
+            ) : null}
           </div>
-          <label className="server-field" data-smv2-anchor="verification">
+          ) : null}
+          {show("verification") ? (
+          <label className="server-field">
             <span>{t("Verification level")}</span>
             <select
               value={verificationLevel}
@@ -167,7 +182,9 @@ export default function ServerCommunityModal({ server, onClose, onServerUpdated,
               ))}
             </select>
           </label>
-          <label className="server-field" data-smv2-anchor="vanity">
+          ) : null}
+          {show("vanity") ? (
+          <label className="server-field">
             <span>{t("Custom invite link")}</span>
             <input
               value={vanitySlug}
@@ -188,6 +205,8 @@ export default function ServerCommunityModal({ server, onClose, onServerUpdated,
               <p className="server-modal-sub">{t("Custom link: descall.com/s/your-name")}</p>
             )}
           </label>
+          ) : null}
+          {show("overview") ? (
           <label className="server-field">
             <span>{t("Invite page image")}</span>
             <input
@@ -197,7 +216,9 @@ export default function ServerCommunityModal({ server, onClose, onServerUpdated,
               placeholder="https://"
             />
           </label>
-          <label className="server-field" data-smv2-anchor="rules">
+          ) : null}
+          {show("overview") && rulesBox ? (
+          <label className="server-field">
             <span>{t("Server rules")}</span>
             <textarea
               value={rulesText}
@@ -208,6 +229,18 @@ export default function ServerCommunityModal({ server, onClose, onServerUpdated,
               placeholder={t("Members must accept these rules before chatting.")}
             />
           </label>
+          ) : null}
+          {show("overview") && !rulesBox ? (
+            <div className="server-community-option server-community-link-row">
+              <span className="server-community-option-label">
+                <b>{t("Server rules")}</b>
+                <small>{t("smv2.rulesMoved")}</small>
+              </span>
+              <button type="button" className="server-ghost-btn" onClick={onOpenRules} data-testid="open-rules-page">
+                {t("smv2.rulesOpen")}
+              </button>
+            </div>
+          ) : null}
           <div className="server-modal-actions">
             {embedded ? null : (
             <button type="button" className="server-ghost-btn" onClick={onClose} disabled={busy}>
@@ -220,13 +253,13 @@ export default function ServerCommunityModal({ server, onClose, onServerUpdated,
           </div>
         </form>
         {/* Public web directory (item 8): its own opt-in and Save, owner / administrator only. */}
-        <ServerDirectorySettings server={server} />
-        {/* Public server page "Google'da göster" (UI-BRIEF draft A): opens the control desk. */}
-        {onOpenPublicPage && (server?.isOwner || serverHasPermission(server, "ADMINISTRATOR")) ? (
-          <div className="server-community-option server-public-page-entry">
+        {show("discovery") ? <ServerDirectorySettings server={server} /> : null}
+        {/* Public server page "Google'da göster": its own Server Settings page (pub); here a link to it. */}
+        {show("discovery") && onOpenPublicPage && (server?.isOwner || serverHasPermission(server, "ADMINISTRATOR")) ? (
+          <div className="server-community-option server-community-link-row server-public-page-entry">
             <span className="server-community-option-label">
               <b>{t("pubpage.entry.title")}</b>
-              <small style={{ display: "block", opacity: 0.7 }}>{t("pubpage.entry.sub")}</small>
+              <small>{t("pubpage.entry.sub")}</small>
             </span>
             <button type="button" className="server-primary-btn" onClick={onOpenPublicPage} data-testid="open-public-page">
               {t("pubpage.entry.open")}
