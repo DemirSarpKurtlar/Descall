@@ -34,6 +34,7 @@ import { STO_PT_BR } from "./sto.pt-BR.js";
 import { STOV_PT_BR } from "./stov.pt-BR.js";
 import { STOE_PT_BR } from "./stoe.pt-BR.js";
 import { STKP_PT_BR } from "./stkp.pt-BR.js";
+import { STODM_PT_BR } from "./stodm.pt-BR.js";
 import { SXP_PT_BR } from "./sxp.pt-BR.js";
 import { ADMN_PT_BR } from "./admn.pt-BR.js";
 import { TYA_PT_BR } from "./tya.pt-BR.js";
@@ -144,6 +145,7 @@ export const nested = {
   "stov": STOV_PT_BR,
   "stoe": STOE_PT_BR,
   "stkp": STKP_PT_BR,
+  "stodm": STODM_PT_BR,
   "sxp": SXP_PT_BR,
   "admn": ADMN_PT_BR,
   "tya": TYA_PT_BR,

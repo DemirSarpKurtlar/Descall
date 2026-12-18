@@ -190,7 +190,25 @@ test("story reply marks", () => {
   assert.equal(storyReplyOf({ forwarded: true }), null);
   assert.equal(storyReplyOf("not json"), null);
   const r = storyReplyOf(JSON.stringify({ story: { id: 7, ownerId: 3, kind: "video", label: "x" } }));
-  assert.deepEqual(r, { id: "7", ownerId: "3", kind: "video", label: "x", createdAt: null, ownerName: "", reaction: null });
+  assert.deepEqual(r, {
+    id: "7", ownerId: "3", kind: "video", label: "x", createdAt: null, ownerName: "", reaction: null,
+    expiresAt: null, snap: null, blur: null, count: 1, reactions: [], lastAt: null, event: null, sticker: null,
+  });
+  // Draft A "Mini hikâye" fields (lib/stories/dmCards.js on the server), all sanitised.
+  const full = storyReplyOf({ story: {
+    id: "s", kind: "photo", reaction: "fire", createdAt: "2026-12-18T10:00:00Z", expiresAt: "2026-12-19T10:00:00Z",
+    snap: { caption: { text: "Moda" } }, blur: "data:image/webp;base64,UklGRg==", count: 3, reactions: ["fire", "heart", "fire", "<x>"],
+    lastAt: "2026-12-18T11:00:00Z", event: "answer", sticker: { id: "q1", kind: "question", prompt: "Ne?" },
+  } });
+  assert.equal(full.expiresAt, "2026-12-19T10:00:00Z");
+  assert.equal(full.snap.caption.text, "Moda");
+  assert.equal(full.blur, "data:image/webp;base64,UklGRg==");
+  assert.deepEqual([full.count, full.reactions], [3, ["fire", "heart"]]);
+  assert.deepEqual([full.event, full.sticker], ["answer", { id: "q1", kind: "question", prompt: "Ne?" }]);
+  const bad = storyReplyOf({ story: { id: "s", blur: "javascript:alert(1)", snap: [1], count: 1e9, event: "hack", sticker: { id: "p", kind: "poll" }, expiresAt: "soon" } });
+  assert.deepEqual([bad.blur, bad.snap, bad.count, bad.event, bad.sticker, bad.expiresAt], [null, null, 99, null, null, null]);
+  assert.equal(storyReplyOf({ story: { id: "s", blur: "data:image/svg+xml;base64,PHN2Zz4=" } }).blur, null, "no SVG data URIs");
+  assert.equal(storyReplyOf({ story: { id: "s", sticker: { id: "v", kind: "voice", title: "Oyun", at: "25:00" } } }).sticker.at, "");
   assert.equal(storyReplyOf({ story: { id: "s", kind: "evil" } }).kind, "photo");
   assert.equal(storyReplyOf({ story: { id: "s", reaction: "fire" } }).reaction, "fire");
   assert.equal(storyReplyOf({ story: { id: "s", reaction: "<script>" } }).reaction, null);

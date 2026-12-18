@@ -127,6 +127,7 @@ import { SPRINGS, framerSpring, REDUCED_MOTION_FADE, cssSpring } from "../../lib
 import { motionBlur } from "../../lib/motionBlur.js";
 import StoryReplyCard from "../stories/StoryReplyCard.jsx";
 import { storyReplyOf } from "../../lib/stories/model";
+import { hidesText as storyHidesText } from "../../lib/stories/dmCard";
 
 /** Parts of a message's own toolbar; a press inside them does not close it. */
 // Long-press sink starts this long after touch-down (scroll intent cancels it first).
@@ -1412,7 +1413,11 @@ function MessageBubbleView({
   const isVoiceMedia = Boolean(rawMediaUrl) && (mediaTypeNorm === "audio" || mediaTypeNorm === "voice");
   const mediaCaption = (isVisualMedia || isVideoMedia) && Boolean(String(message.text || "").trim());
   // A story reaction DM (in-app stories) has no text: its card is the whole row, never an empty bubble.
-  const storyReactOnly = !String(message.text || "").trim() && Boolean(storyReplyOf(message.replyTo || message.reply_to)?.reaction);
+  // A mention / voice-join card (draft A "Mini hikâye") carries a readable text only for older
+  // apps: the card replaces it here too (lib/stories/dmCard.js hidesText).
+  const storyMarkOf = storyReplyOf(message.replyTo || message.reply_to);
+  const storyCardText = Boolean(storyMarkOf) && storyHidesText(storyMarkOf);
+  const storyReactOnly = (!String(message.text || "").trim() && Boolean(storyMarkOf?.reaction)) || storyCardText;
   const frameless = storyReactOnly || isPoke || Boolean(sticker) || Boolean(serverSticker) || isVisualMedia || isVideoMedia || isVoiceMedia;
   // Seen ticks of a photo / video ride on the media (pill) or in its caption bubble.
   const metaOnMedia = isVisualMedia || isVideoMedia;
@@ -2387,7 +2392,7 @@ function MessageBubbleView({
             <span>{t("msg4.forward.label")}</span>
           </div>
         )}
-        {storyReply ? <StoryReplyQuote story={storyReply} currentUserId={currentUserId} sentAt={message.createdAt || message.created_at} /> : null}
+        {storyReply ? <StoryReplyQuote story={storyReply} currentUserId={currentUserId} senderIsMe={isOwn} sentAt={message.createdAt || message.created_at || message.timestamp} /> : null}
         {reply && (
           <button
             type="button"
@@ -2483,7 +2488,7 @@ function MessageBubbleView({
         ) : serverSticker ? (
           <MessageMediaImage kind="sticker" fixed className="msg-sticker msg-server-sticker" imgClassName="msg-sticker-img" src={serverSticker.url} alt={`:${serverSticker.name}:`} title={serverSticker.description || `:${serverSticker.name}:`} loading="lazy" data-testid="msg-server-sticker" data-sticker-id={serverSticker.id} />
         ) : (
-          message.text && !mediaCaption ? textBody : null
+          message.text && !mediaCaption && !storyCardText ? textBody : null
         )}
 
         {mediaUrl && (
@@ -3029,12 +3034,12 @@ function countBubbleRender() {
  * and reading it in the bubble would re-render every bubble on each of them.
  */
 /** Story reply card (in-app stories): the owner named like the row header. */
-function StoryReplyQuote({ story, currentUserId, sentAt }) {
+function StoryReplyQuote({ story, currentUserId, senderIsMe = false, sentAt }) {
   const senderLookup = useContext(SenderLookupContext);
   const mine = Boolean(story.ownerId) && String(story.ownerId) === String(currentUserId ?? "");
-  const owner = !mine && story.ownerId ? senderLookup?.({ id: story.ownerId }) : null;
-  const ownerName = (owner && owner.username ? resolveDisplayName(owner) : "") || story.ownerName || "";
-  return <StoryReplyCard story={story} ownerName={ownerName} mine={mine} sentAt={sentAt} />;
+  const owner = story.ownerId ? senderLookup?.({ id: story.ownerId }) : null;
+  const ownerName = (!mine && owner && owner.username ? resolveDisplayName(owner) : "") || story.ownerName || "";
+  return <StoryReplyCard story={story} ownerName={ownerName} owner={owner || { id: story.ownerId }} mine={mine} senderIsMe={senderIsMe} sentAt={sentAt} />;
 }
 
 function ReplyAuthorName({ reply, fallback }) {

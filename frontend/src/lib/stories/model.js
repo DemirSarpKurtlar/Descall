@@ -281,7 +281,26 @@ export const STORY_REACTION_COLORS = Object.freeze({
   thumbsup: "#6FA0FF",
 });
 
-/** The `reply_to.story` mark of a DM row, or null (kept tolerant: string JSON or object). */
+const STORY_DM_EVENTS = Object.freeze(["mention", "answer", "voice"]);
+const isoOrNull = (v) => (typeof v === "string" && Number.isFinite(Date.parse(v)) ? v : null);
+
+/** The sticker of an answer / voice card (`reply_to.story.sticker`), or null. */
+function storyDmSticker(v) {
+  if (!v || typeof v !== "object" || typeof v.id !== "string") return null;
+  if (v.kind === "question") return { id: v.id, kind: "question", prompt: typeof v.prompt === "string" ? v.prompt.slice(0, 80) : "" };
+  if (v.kind === "voice") {
+    return { id: v.id, kind: "voice", title: typeof v.title === "string" ? v.title.slice(0, 40) : "", at: /^([01]\d|2[0-3]):[0-5]\d$/.test(String(v.at || "")) ? v.at : "" };
+  }
+  return null;
+}
+
+/**
+ * The `reply_to.story` mark of a DM row, or null (kept tolerant: string JSON or object).
+ * Draft A "Mini hikâye" (backend lib/stories/dmCards.js) adds, all optional so older rows read
+ * the same: expiresAt, snap (trimmed story body for the mini copy), blur (tiny data URI),
+ * count / reactions / lastAt (a folded reaction DM), event ("mention" | "answer" | "voice") and
+ * sticker ({ id, kind: question, prompt } | { id, kind: voice, title, at }).
+ */
 export function storyReplyOf(replyTo) {
   let r = replyTo;
   if (typeof r === "string") {
@@ -301,6 +320,14 @@ export function storyReplyOf(replyTo) {
     createdAt: s.createdAt || null,
     ownerName: typeof s.ownerName === "string" ? s.ownerName.slice(0, 64) : "",
     reaction: STORY_REACTIONS.includes(s.reaction) ? s.reaction : null,
+    expiresAt: isoOrNull(s.expiresAt),
+    snap: s.snap && typeof s.snap === "object" && !Array.isArray(s.snap) ? s.snap : null,
+    blur: typeof s.blur === "string" && /^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(s.blur) && s.blur.length <= 2000 ? s.blur : null,
+    count: Math.min(99, Math.max(1, Math.floor(Number(s.count) || 1))),
+    reactions: Array.isArray(s.reactions) ? [...new Set(s.reactions.filter((r) => STORY_REACTIONS.includes(r)))].slice(0, 3) : [],
+    lastAt: isoOrNull(s.lastAt),
+    event: STORY_DM_EVENTS.includes(s.event) ? s.event : null,
+    sticker: storyDmSticker(s.sticker),
   };
 }
 

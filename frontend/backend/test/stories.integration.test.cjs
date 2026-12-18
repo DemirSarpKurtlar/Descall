@@ -358,7 +358,32 @@ async function main() {
     assert.equal(dm.from_user_id, BORA);
     assert.equal(dm.to_user_id, ALI);
     assert.equal(dm.content, "");
-    assert.deepEqual(dm.reply_to, { story: { id: photoStory.id, ownerId: ALI, kind: "photo", label: "Kadikoy", reaction: "fire" } });
+    const core = (st) => ({ id: st.id, ownerId: st.ownerId, kind: st.kind, label: st.label, ...(st.reaction ? { reaction: st.reaction } : {}) });
+    assert.deepEqual(core(dm.reply_to.story), { id: photoStory.id, ownerId: ALI, kind: "photo", label: "Kadikoy", reaction: "fire" });
+    // Draft A "Mini hikâye" snapshot: story times, the caption for the mini copy, a tiny blurred preview.
+    assert.equal(dm.reply_to.story.createdAt, photoStory.createdAt);
+    assert.equal(dm.reply_to.story.expiresAt, photoStory.expiresAt);
+    assert.equal(dm.reply_to.story.snap.caption.text, "Kadikoy");
+    assert.match(dm.reply_to.story.blur, /^data:image\/webp;base64,/);
+    assert.ok(dm.reply_to.story.blur.length < 1400, "the blur stays a few hundred bytes");
+    // ---- react again right away: the same DM grows (×2), no second message
+    const dmRowsBefore = fake._tables.dm_messages.rows.length;
+    shared.rateLimitDm?.clear?.();
+    r = await call("POST", `/${photoStory.id}/react`, { as: AS.bora, body: { reaction: "heart" } });
+    assert.deepEqual(r.body, { ok: true, reaction: "heart", dm: true, count: 2 });
+    assert.equal(fake._tables.dm_messages.rows.length, dmRowsBefore, "merged, not inserted");
+    dm = fake._tables.dm_messages.rows.at(-1);
+    assert.equal(dm.reply_to.story.reaction, "heart");
+    assert.equal(dm.reply_to.story.count, 2);
+    assert.deepEqual(dm.reply_to.story.reactions, ["heart", "fire"]);
+    const upd = eventsFor("dm:message:update", `user:${ALI}`).at(-1);
+    assert.equal(upd.payload.msgId, dm.id);
+    assert.equal(upd.payload.convWith, BORA);
+    assert.equal(upd.payload.replyTo.story.count, 2);
+    assert.ok(eventsFor("dm:message:update", `user:${BORA}`).some((e) => e.payload.msgId === dm.id && e.payload.convWith === ALI));
+    r = await call("POST", `/${photoStory.id}/react`, { as: AS.bora, body: { reaction: "fire" } });
+    assert.equal(r.body.count, 3);
+    assert.deepEqual(fake._tables.dm_messages.rows.at(-1).reply_to.story.reactions, ["fire", "heart"]);
     await new Promise((res) => setTimeout(res, 20));
     const reactNotice = inApp.find((n) => n.type === "story_reaction");
     assert.equal(reactNotice.userId, ALI);
@@ -375,7 +400,8 @@ async function main() {
     assert.equal(r.body.ok, true);
     dm = fake._tables.dm_messages.rows.at(-1);
     assert.equal(dm.content, "cok guzel");
-    assert.deepEqual(dm.reply_to, { story: { id: photoStory.id, ownerId: ALI, kind: "photo", label: "Kadikoy" } });
+    assert.deepEqual(core(dm.reply_to.story), { id: photoStory.id, ownerId: ALI, kind: "photo", label: "Kadikoy" });
+    assert.equal(dm.reply_to.story.snap.caption.text, "Kadikoy");
     assert.equal(r.body.messageId, dm.id);
     const live = eventsFor("dm:message", `user:${ALI}`).at(-1);
     assert.ok(live, "DM delivered over the socket");

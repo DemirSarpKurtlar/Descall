@@ -60,7 +60,7 @@ const deskHome = read("desk-nav-home.css");
   assert.match(list, /const frameless = storyReactOnly \|\| isPoke \|\| Boolean\(sticker\) \|\| Boolean\(serverSticker\) \|\| isVisualMedia \|\| isVideoMedia \|\| isVoiceMedia;/, "every non-text kind is frameless");
   assert.match(list, /const isVoiceMedia = Boolean\(rawMediaUrl\) && \(mediaTypeNorm === "audio" \|\| mediaTypeNorm === "voice"\);/);
   assert.match(list, /\$\{frameless \? "is-frameless" : ""\}/, "the row carries .is-frameless");
-  assert.match(list, /message\.text && !mediaCaption \? textBody : null/, "a caption is not drawn above the media");
+  assert.match(list, /message\.text && !mediaCaption(?: && !storyCardText)? \? textBody : null/, "a caption is not drawn above the media");
   const iMedia = list.indexOf("{mediaUrl && (\n          <div className={`message-media");
   const iCaption = list.indexOf("className={`message-caption");
   assert.ok(iMedia > 0 && iCaption > iMedia, "the caption bubble comes after the media");
