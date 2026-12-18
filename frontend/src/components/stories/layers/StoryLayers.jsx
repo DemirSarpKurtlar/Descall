@@ -73,8 +73,12 @@ function useTick(on, ms = 1000) {
 }
 
 const stop = (e) => e.stopPropagation();
+/** Keys stay with the control, except Escape (the viewer still closes from a focused sticker). */
+const stopKey = (e) => {
+  if (e.key !== "Escape") e.stopPropagation();
+};
 /** Props for a control inside the story: the viewer's tap / hold layer never sees it. */
-const ctl = { onPointerDown: stop, onPointerUp: stop, onClick: stop, onKeyDown: stop };
+const ctl = { onPointerDown: stop, onPointerUp: stop, onClick: stop, onKeyDown: stopKey };
 
 /** A number that counts up to `target` once (rAF, ~420 ms); Reduce Motion jumps there. */
 function useCountUp(target, { run = true, ms = 420 } = {}) {
@@ -183,7 +187,7 @@ function PollArt({ layer, interact, t, sample }) {
             {inner}
           </button>
         ) : (
-          <div key={i} className={`ste-op${mine ? " mine" : ""}${pct ? " res" : ""}`} aria-label={aria}>{inner}</div>
+          <div key={i} className={`ste-op${mine ? " mine" : ""}${pct ? " res" : ""}`} role="group" aria-label={aria}>{inner}</div>
         );
       })}
       {meta ? <div className="ste-meta">{meta}</div> : null}
@@ -202,18 +206,30 @@ function SliderArt({ layer, interact, t, sample }) {
   const [val, setVal] = useState(answered ? res.mine : 50);
   const [drag, setDrag] = useState(false);
   const [queued, setQueued] = useState(false);
-  const g = useRef({ x: 0, moved: false, start: 50, timer: 0 });
+  const g = useRef({ x: 0, moved: false, start: 50, timer: 0, paused: false, down: false });
   useEffect(() => {
     if (answered) setVal(res.mine);
   }, [answered, res]);
-  useEffect(() => () => window.clearTimeout(g.current.timer), []);
+  const typing = interact?.onTyping;
+  const typingRef = useRef(typing);
+  typingRef.current = typing;
+  useEffect(() => () => {
+    window.clearTimeout(g.current.timer);
+    // Gone mid-drag (next story, viewer closed): never leave the story paused.
+    if (g.current.paused) typingRef.current?.(false);
+  }, []);
   const pend = Boolean(interact?.pending?.[layer.id]);
   const can = Boolean(interact && !interact.own && interact.ready && !answered && !pend);
+  // The story holds still while the knob is held and until the value is sent.
+  const pause = useCallback((on) => {
+    g.current.paused = on;
+    typing?.(on);
+  }, [typing]);
   const send = useCallback((v) => {
     window.clearTimeout(g.current.timer);
     setQueued(false);
-    interact?.onAnswer(layer.id, { value: v });
-  }, [interact, layer.id]);
+    Promise.resolve(interact?.onAnswer(layer.id, { value: v })).finally(() => pause(false));
+  }, [interact, layer.id, pause]);
   const down = (e) => {
     e.stopPropagation();
     window.clearTimeout(g.current.timer);
@@ -221,19 +237,24 @@ function SliderArt({ layer, interact, t, sample }) {
     g.current.x = e.clientX;
     g.current.moved = false;
     g.current.start = val;
+    g.current.down = true;
     setDrag(true);
+    pause(true);
   };
+  // A ref, not the state: pointer events can arrive before React re-renders with drag = true.
   const move = (e) => {
-    if (drag && Math.abs(e.clientX - g.current.x) > DRAG_PX) g.current.moved = true;
+    if (g.current.down && Math.abs(e.clientX - g.current.x) > DRAG_PX) g.current.moved = true;
   };
   const up = (e) => {
     e.stopPropagation();
-    if (!drag) return;
+    if (!g.current.down) return;
+    g.current.down = false;
     setDrag(false);
     const v = Number(e.currentTarget.value);
     // A tap (no real drag) is not an answer: put the knob back where it was.
     if (!g.current.moved) {
       setVal(g.current.start);
+      pause(false);
       return;
     }
     setQueued(true);
@@ -445,8 +466,15 @@ function VoiceArt({ layer, interact, t, story, owner, live }) {
   let line = null;
   if (!interact) line = [time ? <span key="c" className="ste-vt"><EdIcon name="Clock" weight="bold" />{time}</span> : null, <span key="h">{t("stkp.voice.host")}</span>];
   else if (view.line === "ended") line = <span>{time ? t("stkp.voice.endedAt", { time }) : t("stkp.voice.ended")}</span>;
-  else if (view.line === "remind") line = [<Faces key="f" users={faces} />, <span key="r">{t("stkp.voice.remind", { time, timeAt })}</span>];
-  else if (view.line === "count") line = [<Faces key="f" users={faces} />, <span key="n">{n ? t("stkp.voice.count", { n }) : t("stkp.voice.noOne")}</span>];
+  else if (view.line === "remind") line = [<Faces key="f" users={faces} />, <span key="r">{t("stkp.voice.remind", { time: timeAt })}</span>];
+  else if (view.line === "count") {
+    line = [
+      view.chip === "live" ? <span key="l" className="ste-chip-live">{t("stkp.voice.live")}</span> : null,
+      <Faces key="f" users={faces} />,
+      // "Henüz katılan yok" only once the totals are in (never a flash of it while they load).
+      <span key="n">{n ? t(view.chip === "live" ? "stkp.voice.people" : "stkp.voice.count", { n }) : interact.loaded ? t("stkp.voice.noOne") : t("stkp.voice.host")}</span>,
+    ];
+  }
   else if (view.line === "time") {
     line = [
       <span key="c" className="ste-vt"><EdIcon name="Clock" weight="bold" />{time}</span>,
@@ -454,7 +482,13 @@ function VoiceArt({ layer, interact, t, story, owner, live }) {
       n ? <Faces key="f" users={faces} /> : null,
       n ? <span key="n">{t("stkp.voice.people", { n })}</span> : null,
     ];
-  } else line = [<Faces key="f" users={faces} />, <span key="h">{n ? t("stkp.voice.people", { n }) : t("stkp.voice.host")}</span>];
+  } else {
+    line = [
+      view.chip === "live" ? <span key="l" className="ste-chip-live">{t("stkp.voice.live")}</span> : null,
+      <Faces key="f" users={faces} />,
+      <span key="h">{n ? t("stkp.voice.people", { n }) : t("stkp.voice.host")}</span>,
+    ];
+  }
 
   const enter = async (e) => {
     e.stopPropagation();
@@ -501,7 +535,6 @@ function VoiceArt({ layer, interact, t, story, owner, live }) {
       <div className="ste-vb">
         <b>
           <span className="ste-vh">{head}</span>
-          {view.chip === "live" ? <span className="ste-chip-live">{t("stkp.voice.live")}</span> : null}
         </b>
         <small>{line}</small>
       </div>

@@ -13,7 +13,7 @@ export const STKP_TR = {
     "people": "{n} kişi",
     "count": "{n} kişi katılıyor",
     "noOne": "Henüz katılan yok",
-    "remind": "{timeAt} hatırlatacağız",
+    "remind": "{time} hatırlatacağız",
     "inVoice": "{n} kişi sese geliyor",
     "busy": "Önce şu anki aramadan çık, sonra sese gir.",
     "noCall": "Sese şu an girilemiyor.",

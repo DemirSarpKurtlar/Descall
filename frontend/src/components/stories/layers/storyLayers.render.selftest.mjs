@@ -182,7 +182,7 @@ const layers = [
   assert.match(h, /data-state="joined"/);
   assert.match(h, /Katılıyorsun/);
   assert.match(h, /data-testid="ste-voice-leave"[^>]*>Vazgeç/, "never stuck: Vazgeç");
-  assert.match(h, /&#x27;d[ae] hatırlatacağız|'d[ae] hatırlatacağız/, "reminder line with the Turkish locative");
+  assert.match(h, /(&#x27;|')[dt][ae] hatırlatacağız/, "reminder line with the Turkish locative");
   h = voice(ahead, { kind: "voice", total: 3, mine: true }, { features: null });
   assert.doesNotMatch(h, /ste-voice-leave/, "an older backend (no DELETE route): no Vazgeç");
   h = voice({ startsAt: iso(-10 * 60e3) }, { kind: "voice", total: 3, mine: true });
