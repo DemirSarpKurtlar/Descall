@@ -120,6 +120,7 @@ import {
   streamCameraTrack,
   tagCameraTrack,
 } from "../lib/cameraFacing";
+import { beginScreenStart, dismissScreenStartFor } from "../lib/screenShareStart.js";
 
 /** Hang-up → overlay gone. The UI plays the leave transition inside this window. */
 export const CALL_ENDING_MS = 1100;
@@ -170,6 +171,10 @@ export function useCall(socket, callOccupancyRef = null) {
   const [remoteCameraOn, setRemoteCameraOn] = useState(null);
   const [remoteDeafened, setRemoteDeafened] = useState(false);
   const [screenSharing, setScreenSharing] = useState(false);
+  // A start is running (picker, capture, offer): a second press must not start a second capture.
+  const [screenStarting, setScreenStarting] = useState(false);
+  const screenStartingRef = useRef(false);
+  const startScreenShareRef = useRef(null);
   // Call timer: a stable start (durationStoppedAt below freezes it while the
   // call ends). Never ticks here; components that show it use useCallTimer.
   const [durationStartedAt, setDurationStartedAt] = useState(null);
@@ -604,6 +609,8 @@ export function useCall(socket, callOccupancyRef = null) {
   }, []);
 
   const cleanup = useCallback(() => {
+    // A failed share start of the call that ends: nothing left to retry.
+    dismissScreenStartFor("dm");
     setConnectFailed(false);
     setupTimelineRef.current?.end();
     micGuardRef.current?.reset();
@@ -2225,19 +2232,37 @@ export function useCall(socket, callOccupancyRef = null) {
   const startScreenShare = useCallback(async (qualityOverride, opts = {}) => {
     console.log('[ScreenShare] startScreenShare called');
     const pc = pcRef.current;
-    if (!pc || screenSharingRef.current) {
-      console.log('[ScreenShare] abort: no pc or already sharing');
+    if (!pc || screenSharingRef.current || screenStartingRef.current) {
+      console.log('[ScreenShare] abort: no pc, already sharing or starting');
       return;
     }
     if (screenShareUnavailableOnIos()) return; // no screen sharing on iPhone
+    const effectiveQuality = qualityOverride || screenQualityRef.current || DM_SCREEN_DEFAULT_QUALITY;
+    screenStartingRef.current = true;
+    setScreenStarting(true);
+    // 12 s budget from the pick, start card, screen:telemetry (lib/screenShareStart.js).
+    const run = beginScreenStart({
+      kind: "dm",
+      isRetry: Boolean(opts?.retry),
+      retry: () => startScreenShareRef.current?.(effectiveQuality, { retry: true }),
+      emit: (summary) => {
+        if (socketRef.current?.connected) socketRef.current.emit("screen:telemetry", { ...summary, mode: "mesh", peers: 1 });
+      },
+    });
+    const stopLate = (late) => {
+      try {
+        late?.getTracks?.().forEach((t) => t.stop());
+      } catch {
+        /* already stopped */
+      }
+    };
+    let screenStream = null;
     try {
-      const effectiveQuality = qualityOverride || screenQualityRef.current || DM_SCREEN_DEFAULT_QUALITY;
       const { width, height, fps } = resolveScreenCaptureSize(effectiveQuality);
-      let screenStream;
 
       console.log('[ScreenShare] capturing display media…');
       // Electron desktopCapturer or browser getDisplayMedia (multi-sharer OK).
-      screenStream = await captureScreenShareStream({
+      screenStream = await run.race(captureScreenShareStream({
         width,
         height,
         fps,
@@ -2246,10 +2271,12 @@ export function useCall(socket, callOccupancyRef = null) {
         pickSource: showElectronScreenPicker,
         // "Video only": this PC cannot leave the call out of system audio.
         notify: (msg) => toastRef.current?.(msg, "info"),
-      });
+        onPicked: run.picked,
+      }), stopLate);
+      run.captured();
 
       const screenTrack = screenStream.getVideoTracks()[0];
-      await optimizeScreenShareTrack(screenTrack, {
+      await run.race(optimizeScreenShareTrack(screenTrack, {
         width,
         height,
         fps,
@@ -2257,7 +2284,7 @@ export function useCall(socket, callOccupancyRef = null) {
         resolution: effectiveQuality.resolution,
         peerCount: 1,
         transport: "mesh",
-      });
+      }));
       // CPU fallback (AV1 -> VP9 -> default) on engines that cannot switch the codec of a
       // live sender: one more serialized offer with the new codec order.
       screenEncoderFor(screenTrack)?.setRenegotiator(async () => {
@@ -2266,6 +2293,15 @@ export function useCall(socket, callOccupancyRef = null) {
       });
       if (screenTrack.readyState !== "live") {
         screenStream.getTracks().forEach((t) => t.stop());
+        screenStream = null;
+        run.abandon();
+        return;
+      }
+      // The call ended while the capture was starting.
+      if (pcRef.current !== pc) {
+        screenStream.getTracks().forEach((t) => t.stop());
+        screenStream = null;
+        run.abandon();
         return;
       }
 
@@ -2276,7 +2312,8 @@ export function useCall(socket, callOccupancyRef = null) {
         );
       }
 
-      const { track: screenAudioTrack } = await ensureScreenShareAudioTrack(screenStream);
+      const { track: screenAudioTrack } = await run.race(ensureScreenShareAudioTrack(screenStream));
+      run.publishing();
       if (!screenAudioTrack) {
         toast(
           tRuntime(
@@ -2346,12 +2383,22 @@ export function useCall(socket, callOccupancyRef = null) {
 
       setScreenSharing(true);
       if (!opts?.quiet) audioManager.play("screenShareStart");
+      run.done({ audio: screenAudioTrack ? "on" : "off" });
     } catch (err) {
-      if (err?.name === "AbortError" || err?.name === "NotAllowedError") return;
-      console.error("[ScreenShare] failed:", err);
-      toast(tRuntime(err?.message || "Could not start screen share."), "error");
+      // Never leave a half-started capture behind (timeout, or a failure before the offer).
+      if (screenStream && screenStreamRef.current !== screenStream) stopLate(screenStream);
+      const reason = run.fail(err);
+      if (reason === "cancel") return;
+      console.error("[ScreenShare] failed:", reason, err);
+    } finally {
+      screenStartingRef.current = false;
+      setScreenStarting(false);
     }
   }, [toast]);
+
+  useEffect(() => {
+    startScreenShareRef.current = startScreenShare;
+  }, [startScreenShare]);
 
   const stopScreenShare = useCallback((opts = {}) => {
     const pc = pcRef.current;
@@ -2800,6 +2847,7 @@ export function useCall(socket, callOccupancyRef = null) {
     remoteCameraOn,
     remoteDeafened,
     screenSharing,
+    screenStarting,
     durationStartedAt,
     durationStoppedAt,
     connectionQuality,

@@ -46,7 +46,12 @@ for (const file of ["useGroupCall.js", "useCall.js"]) {
   const stop = body(src, "const stopScreenShare = useCallback(", file);
   const refs = [...cond.matchAll(/(\w+Ref)\.current/g)].map((m) => m[1]);
   assert.ok(refs.length > 0, `${file}: the guard should read a ref (${cond.trim()})`);
-  for (const ref of refs) {
+  // screenStartingRef (Dec 2026, a second press during a slow start) is true only while a
+  // start runs and is cleared in that start's finally, so it is false while a share is live.
+  if (refs.includes("screenStartingRef")) {
+    assert.match(start, /finally \{[\s\S]*?screenStartingRef\.current = false;/, `${file}: the start clears screenStartingRef in finally`);
+  }
+  for (const ref of refs.filter((r) => r !== "screenStartingRef")) {
     assert.ok(new RegExp(`${ref}\\.current\\s*=\\s*(false|null)`).test(stop),
       `${file}: stopScreenShare must clear ${ref} synchronously, the restart reads it right after`);
   }

@@ -269,6 +269,8 @@ export default function CallOverlay({ call, groupCall, me, groupName = "", onRet
   const deafened = isDm ? call.deafened : groupCall.deafened;
   const cameraOn = isDm ? call.cameraOn : groupCall.isCameraOn;
   const screenSharing = isDm ? call.screenSharing : groupCall.isScreenSharing;
+  // A start is running (picker, capture, offer): the button shows it and ignores presses.
+  const screenStarting = Boolean(isDm ? call?.screenStarting : groupCall?.screenStarting);
   // The timer ticks inside <CallTimer> only; this overlay does not re-render each second.
   const timerStartedAt = isDm ? call.durationStartedAt : groupCall.durationStartedAt;
   const timerStoppedAt = isDm ? call.durationStoppedAt : groupCall.durationStoppedAt;
@@ -975,10 +977,12 @@ export default function CallOverlay({ call, groupCall, me, groupName = "", onRet
               }}
             >
               <CircleBtn
-                className={glass ? `g-cb${screenSharing ? " is-on" : ""}` : undefined}
+                className={glass ? `g-cb${screenSharing ? " is-on" : ""}${screenStarting ? " is-pending" : ""}` : screenStarting ? "is-pending" : undefined}
                 size={narrowViewport ? 46 : 52}
-                color={screenSharing ? "#30d158" : "rgba(118,118,128,0.32)"}
+                color={screenSharing ? "#30d158" : screenStarting ? "rgba(88,122,246,0.55)" : "rgba(118,118,128,0.32)"}
+                busy={screenStarting}
                 onClick={() => {
+                  if (screenStarting) return;
                   setShowMoreMenu(false);
                   if (isDm) {
                     if (screenSharing) call.stopScreenShare();
@@ -2284,7 +2288,7 @@ function ScreenShareLayout({ allScreenSharers, screenExpanded, setScreenExpanded
 
 /* ---------- Sub-components ---------- */
 
-function CircleBtn({ children, color = "rgba(118,118,128,0.32)", size = 52, onClick, title, className }) {
+function CircleBtn({ children, color = "rgba(118,118,128,0.32)", size = 52, onClick, title, className, busy = false }) {
   const off = String(color).toLowerCase() === "#ff453a" && !String(className || "").includes("is-end");
   const on = String(color).toLowerCase() === "#30d158";
   const gdClass = ["gd-call-btn", off ? "is-off" : "", on ? "is-on" : "", className].filter(Boolean).join(" ");
@@ -2293,6 +2297,7 @@ function CircleBtn({ children, color = "rgba(118,118,128,0.32)", size = 52, onCl
       className={gdClass}
       onClick={onClick}
       title={title}
+      aria-busy={busy ? true : undefined}
       style={{
         width: size,
         height: size,

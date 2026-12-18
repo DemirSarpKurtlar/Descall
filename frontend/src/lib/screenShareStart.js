@@ -121,6 +121,11 @@ export function dismissScreenStart(id) {
   setState(IDLE);
 }
 
+/** The call / voice session of `kind` ended: its failure card has nothing left to retry. */
+export function dismissScreenStartFor(kind) {
+  if (state.phase === "failed" && state.kind === kind) dismissScreenStart();
+}
+
 /** "Tekrar dene" on the failure card: runs the same start again (same quality, a new pick). */
 export function retryScreenStart(id) {
   const s = state;
@@ -155,6 +160,8 @@ export function beginScreenStart({
 } = {}) {
   const id = ++nextId;
   const t0 = now();
+  // A new start (dock button, Tekrar dene) replaces an old failure card at once.
+  if (state.phase === "failed") dismissScreenStart();
   const marks = { begin: t0 };
   let armedAt = null;
   let timer = null;

@@ -69,6 +69,7 @@ import { SYSX_TR } from "./sysx.tr.js";
 import { ATOK_TR } from "./atok.tr.js";
 import { ANODES_TR } from "./anodes.tr.js";
 import { AOPS_TR } from "./aops.tr.js";
+import { SSS_TR } from "./sss.tr.js";
 import { ACM_TR } from "./acm.tr.js";
 import { AUDIT_LOG_TR } from "./auditLog.tr.js";
 import { PERF_ADMIN_TR } from "./perfAdmin.tr.js";
@@ -206,6 +207,7 @@ export const nested = {
   atok: ATOK_TR,
   "anodes": ANODES_TR,
   "aops": AOPS_TR,
+  "sss": SSS_TR,
   "acm": ACM_TR,
   auditLog: AUDIT_LOG_TR,
   perfAdmin: PERF_ADMIN_TR,

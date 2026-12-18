@@ -1,0 +1,169 @@
+/* Screen share start card (Dec 2026, owner pick "12 s, then Tekrar dene"):
+   components/call/ScreenShareStartCard.jsx, prefix sss-. One small card at the bottom
+   centre, above call / voice docks. The frost base comes from frost.css (.sss-card is in
+   its surface lists, with the opaque fallbacks); here: layout, ink, the brand / danger
+   tile, the one-shot progress bar and the two buttons. No looping animation: the bar
+   fills once over what is left of the budget, the seconds tick only while it prepares. */
+
+.sss-card {
+  --sss-ink: var(--gd-t1, rgba(255, 255, 255, 0.96));
+  --sss-ink-2: var(--gd-t2, rgba(235, 238, 255, 0.68));
+  --sss-brand-rgb: var(--g-brand-rgb, 88, 122, 246);
+  --sss-danger-rgb: 242, 87, 87;
+  position: fixed;
+  left: 50%;
+  bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  z-index: var(--z-toast, 110000);
+  box-sizing: border-box;
+  width: min(360px, calc(100vw - 24px));
+  padding: 14px 14px 12px;
+  border-radius: 18px;
+  color: var(--sss-ink);
+  font-family: var(--gd-font, -apple-system, "SF Pro Text", Inter, system-ui, sans-serif);
+  -webkit-font-smoothing: antialiased;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.1),
+    0 18px 48px rgba(0, 0, 0, 0.45);
+  transform: translateX(-50%);
+  animation: sss-in 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+.sss-card *,
+.sss-card *::before,
+.sss-card *::after { box-sizing: border-box; }
+
+@keyframes sss-in {
+  from { opacity: 0; transform: translate(-50%, 10px) scale(0.97); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
+.sss-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.sss-icon {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 60%),
+    rgb(var(--sss-brand-rgb));
+  box-shadow: 0 6px 18px rgba(var(--sss-brand-rgb), 0.35), inset 0 0 0 0.5px rgba(255, 255, 255, 0.25);
+}
+.sss-card.is-failed .sss-icon {
+  color: rgb(var(--sss-danger-rgb));
+  background: rgba(var(--sss-danger-rgb), 0.14);
+  box-shadow: inset 0 0 0 1px rgba(var(--sss-danger-rgb), 0.3);
+}
+
+.sss-text { flex: 1; min-width: 0; }
+.sss-title {
+  font-size: var(--fs-14, 14px);
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -0.005em;
+}
+.sss-line {
+  margin-top: 2px;
+  font-size: var(--fs-12, 12px);
+  line-height: 1.35;
+  color: var(--sss-ink-2);
+}
+
+.sss-secs {
+  flex: none;
+  align-self: flex-start;
+  margin-top: 1px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: var(--fs-11, 11px);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--sss-ink-2);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.sss-bar {
+  position: relative;
+  height: 4px;
+  margin-top: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.08);
+}
+.sss-bar-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, rgba(var(--sss-brand-rgb), 0.75), rgb(var(--sss-brand-rgb)));
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 1s linear;
+}
+.sss-card[data-phase="publishing"] .sss-bar-fill { transition-duration: 0.4s; }
+
+.sss-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+.sss-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  font: inherit;
+  font-size: var(--fs-13, 13px);
+  font-weight: 650;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
+}
+.sss-btn:active { transform: scale(0.97); }
+.sss-btn:focus-visible { outline: 2px solid rgb(var(--sss-brand-rgb)); outline-offset: 2px; }
+.sss-btn-ghost {
+  color: var(--sss-ink);
+  background: rgba(255, 255, 255, 0.08);
+}
+.sss-btn-ghost:hover { background: rgba(255, 255, 255, 0.14); }
+.sss-btn-primary {
+  color: #fff;
+  background: rgb(var(--sss-brand-rgb));
+  box-shadow: 0 6px 16px rgba(var(--sss-brand-rgb), 0.35);
+}
+.sss-btn-primary:hover { background: color-mix(in srgb, rgb(var(--sss-brand-rgb)) 88%, #fff); }
+
+/* Phones: above the voice dock / call controls and the home indicator. */
+@media (max-width: 700px) {
+  .sss-card { bottom: calc(112px + env(safe-area-inset-bottom, 0px)); }
+  .sss-btn { min-height: 40px; }
+}
+
+:root[data-theme="light"] .sss-card {
+  --sss-ink: #15161c;
+  --sss-ink-2: #4a4d5a;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 18px 48px rgba(20, 22, 40, 0.18);
+}
+:root[data-theme="light"] .sss-secs,
+:root[data-theme="light"] .sss-btn-ghost { background: rgba(0, 0, 0, 0.06); }
+:root[data-theme="light"] .sss-bar { background: rgba(0, 0, 0, 0.08); }
+
+@media (prefers-reduced-motion: reduce) {
+  .sss-card { animation: none; }
+  .sss-bar-fill { transition: none !important; }
+  .sss-btn { transition: none; }
+}
+html.reduce-motion .sss-card { animation: none; }
+html.reduce-motion .sss-bar-fill { transition: none !important; }

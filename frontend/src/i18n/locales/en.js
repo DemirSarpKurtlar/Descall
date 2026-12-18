@@ -69,6 +69,7 @@ import { SYSX_EN } from "./sysx.en.js";
 import { ATOK_EN } from "./atok.en.js";
 import { ANODES_EN } from "./anodes.en.js";
 import { AOPS_EN } from "./aops.en.js";
+import { SSS_EN } from "./sss.en.js";
 import { ACM_EN } from "./acm.en.js";
 import { AUDIT_LOG_EN } from "./auditLog.en.js";
 import { PERF_ADMIN_EN } from "./perfAdmin.en.js";
@@ -195,6 +196,7 @@ export const nested = {
   atok: ATOK_EN,
   "anodes": ANODES_EN,
   "aops": AOPS_EN,
+  "sss": SSS_EN,
   "acm": ACM_EN,
   auditLog: AUDIT_LOG_EN,
   perfAdmin: PERF_ADMIN_EN,
