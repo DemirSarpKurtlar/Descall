@@ -8,7 +8,7 @@
  *
  * Desktop:
  *   1. channel list: a member sharing the screen shows the LIVE pill ("Canlı"), a camera
- *      icon for camera on; the unread badge is read out in Turkish ("3 okunmamış")
+ *      icon for camera on; a plain unread channel is marked unread without a number and read out in Turkish ("okunmamış mesaj var")
  *   2. member list: the hoisted role group reads "Moderatör, 2"
  *   3. member menu: two group dividers; Kick asks for an optional reason with a danger
  *      button and sends the reason with the request
@@ -194,8 +194,15 @@ async function main() {
         const camRows = await page.locator('.server-voice-user').filter({ has: page.locator('.server-voice-user-cam') }).allInnerTexts();
         expect(camRows.length === 1 && camRows[0].includes('Mert'), `1: camera icon rows ${JSON.stringify(camRows)}`);
       }
-      const badgeLabel = await page.locator(`.server-channel-row[data-channel-id="${CHN.oyun}"] .server-unread-badge`).first().getAttribute('aria-label').catch(() => null);
-      expect(badgeLabel === '3 okunmamış', `1: unread badge aria-label ${JSON.stringify(badgeLabel)}`);
+      // 4.7.0 (Discord rules, AGENTS.md "Server indicators"): plain unread = bold row + white
+      // pill, no number (red counts are mentions only); the row reads "okunmamış mesaj var".
+      const oyunRow = page.locator(`.server-channel-row[data-channel-id="${CHN.oyun}"]`).first();
+      const unreadWrap = await page.locator(`.server-channel-row-wrap.has-unread .server-channel-row[data-channel-id="${CHN.oyun}"]`).count();
+      expect(unreadWrap === 1, `1: unread channel row not marked has-unread (${unreadWrap})`);
+      const badgeCount = await oyunRow.locator('.server-unread-badge').count();
+      expect(badgeCount === 0, `1: plain unread shows a number badge (${badgeCount}); red counts are mentions only`);
+      const srText = ((await oyunRow.locator('.a11y-sr').first().textContent().catch(() => '')) || '').trim();
+      expect(srText.includes('okunmamış mesaj var'), `1: unread row read out as ${JSON.stringify(srText)}`);
       await shot(page, 'desktop-1-channel-list');
 
       // 2. member list
