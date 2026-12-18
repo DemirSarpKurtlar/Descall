@@ -268,7 +268,9 @@ async function main() {
     await shot('market-after-stale');
 
     // 3. CSP sweep: every market tab, every Settings page, the rail.
-    for (let i = 0; i < 7; i++) { await clickEl(`.s2-tabs [role=tab] >> nth=${i}`); await sleep(900); }
+    // Every market tab (6 since the owner rule of 13 Dec 2026: no "Tüm ürünler").
+    const tabCount = await page.locator('.s2-tabs [role=tab]').count();
+    for (let i = 0; i < tabCount; i++) { await clickEl(`.s2-tabs [role=tab] >> nth=${i}`); await sleep(900); }
     const rows = await page.locator('.s3-row[data-nav]').count();
     for (let i = 0; i < rows; i++) { await clickEl(`.s3-row[data-nav] >> nth=${i}`); await sleep(700); }
     await page.keyboard.press('Escape');

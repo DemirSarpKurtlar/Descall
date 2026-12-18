@@ -2,8 +2,9 @@
  * Market 2.0, user side (owner pick 15 Nov 2026: drafts C + A of the storefront and the sets,
  * A as the base). Header with tabs and DesCoin, five live summary tiles, then the tab:
  * Vitrin (personal storefront + live preview panel), Setler (try-on cabin / stage + kasa),
- * Gece pazarı, İstek listesi, Hediyeler, Envanter (with "Eski koleksiyon") and Tüm ürünler
- * (the classic category catalog, passed in by ShopPanel). Phone: bottom sheets, full-screen
+ * Gece pazarı, İstek listesi, Hediyeler and Envanter (with "Eski koleksiyon"). Owner rule
+ * (13 Dec 2026): no "Tüm ürünler" tab, a user never browses the whole catalog; the earn cards
+ * (daily reward, invites; ShopPanel's earnSlot) sit under the Vitrin. Phone: bottom sheets, full-screen
  * night market and gifts. Data: hooks/useShop2.js -> lib/shop2Api.js.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -51,8 +52,8 @@ const TABS = [
   { id: "wishlist", icon: Heart },
   { id: "gifts", icon: Gift },
   { id: "inventory", icon: Package },
-  { id: "all", icon: Store },
 ];
+const TAB_IDS = new Set(TABS.map((x) => x.id));
 
 function useLayout(ref) {
   const [w, setW] = useState(() => (typeof window !== "undefined" ? Math.min(window.innerWidth, 1200) : 1200));
@@ -151,7 +152,6 @@ export default function Shop2Market({
   onEquip,
   onLookChanged,
   busyItemId,
-  allProducts = null,
   earnSlot = null,
   onEarn,
   initialTab = "vitrin",
@@ -168,7 +168,7 @@ export default function Shop2Market({
   const data = useShop2({ onBalanceChange });
   const itemName = useItemName();
   const itemLabels = useItemLabels();
-  const [tab, setTab] = useState(only || initialTab);
+  const [tab, setTab] = useState(only || (TAB_IDS.has(initialTab) ? initialTab : "vitrin"));
   const [setKey, setSetKey] = useState(null);
   const [checkout, setCheckout] = useState(null);
   const [gift, setGift] = useState(null);
@@ -224,10 +224,7 @@ export default function Shop2Market({
       if (!p || p.classic) return;
       const sf = data.storefront;
       if (!sf) {
-        if (data.state === "offline" || data.state === "error") {
-          setTab("all");
-          handOffShopFocus();
-        }
+        if (data.state === "offline" || data.state === "error") handOffShopFocus();
         return;
       }
       const slot = sf.slots.find((s) => String(s.item.id) === String(p.itemId));
@@ -255,7 +252,7 @@ export default function Shop2Market({
         setTab("sets");
         return;
       }
-      setTab("all");
+      // Not on sale now: the classic purchase window (ShopPanel) decides; no catalog tab.
       handOffShopFocus();
     };
     decide();
@@ -348,7 +345,7 @@ export default function Shop2Market({
   }, [nmClose, data.prefs.nightRemind, t]);
 
   const earn = useCallback(() => {
-    setTab("all");
+    setTab("vitrin");
     if (onEarn) setTimeout(() => onEarn(), 80);
   }, [onEarn]);
 
@@ -523,15 +520,21 @@ export default function Shop2Market({
   if (only) {
     if ((only === "night" && data.state === "loading") || (only === "inventory" && invPending)) body = <div className="s2-skeleton" aria-busy="true" data-inventory-loading=""><i /><i /><i /><i /></div>;
     else body = only === "night" ? <Shop2Night /> : <Shop2Inventory />;
-  } else if (data.state === "loading" && tab !== "all" && tab !== "inventory") {
+  } else if (data.state === "loading" && tab !== "inventory") {
     body = <div className="s2-skeleton" aria-busy="true"><i /><i /><i /><i /></div>;
-  } else if (tab === "vitrin") body = data.state === "offline" || data.state === "error" ? <Offline onRetry={data.actions.reload} onAll={() => onTab("all")} /> : <Shop2Vitrin />;
+  } else if (tab === "vitrin" || !TAB_IDS.has(tab)) {
+    body = (
+      <>
+        {data.state === "offline" || data.state === "error" ? <Offline onRetry={data.actions.reload} /> : <Shop2Vitrin />}
+        {earnSlot ? <div className="s2-all s2-earn-slot">{earnSlot}</div> : null}
+      </>
+    );
+  }
   else if (tab === "sets") body = <Shop2Sets setKey={setKey} onSetKey={setSetKey} />;
   else if (tab === "night") body = phone ? null : <Shop2Night />;
   else if (tab === "gifts") body = phone ? null : <Shop2Gifts />;
   else if (tab === "wishlist") body = <Shop2Wishlist />;
   else if (tab === "inventory") body = invPending ? <div className="s2-skeleton" aria-busy="true" data-inventory-loading=""><i /><i /><i /><i /></div> : <Shop2Inventory />;
-  else body = <div className="s2-all">{earnSlot}{allProducts}</div>;
 
   return (
     <Shop2Ctx.Provider value={value}>
@@ -619,7 +622,7 @@ function PhoneChips({ onTab, tab }) {
   );
 }
 
-function Offline({ onRetry, onAll }) {
+function Offline({ onRetry }) {
   const { t } = useLocale();
   return (
     <div className="s2-empty">
@@ -627,8 +630,7 @@ function Offline({ onRetry, onAll }) {
       <h3>{t("shop2.offline.title")}</h3>
       <p>{t("shop2.offline.body")}</p>
       <div className="s2-row">
-        <button type="button" className="s2-btn" onClick={onRetry}><RefreshCw size={15} />{t("shop2.common.retry")}</button>
-        <button type="button" className="s2-btn is-primary" onClick={onAll}>{t("shop2.offline.all")}</button>
+        <button type="button" className="s2-btn is-primary" onClick={onRetry}><RefreshCw size={15} />{t("shop2.common.retry")}</button>
       </div>
     </div>
   );

@@ -715,7 +715,7 @@ export const SHOP2_EN = {
   },
   "offline": {
     "title": "The new storefront is getting ready",
-    "body": "It is not reachable right now. The full catalog is still open.",
+    "body": "It is not reachable right now. Try again in a moment.",
     "all": "See all items"
   },
   "preview": {

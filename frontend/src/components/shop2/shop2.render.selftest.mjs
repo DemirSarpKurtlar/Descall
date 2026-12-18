@@ -397,9 +397,11 @@ for (const layout of ["desktop", "phone"]) {
   assert.ok(/scale\(var\(--s2-k/.test(rule(".s2-art-stage")), "the stage scales to the tile");
   assert.ok(!/\.s2-banner-slots[^{]*\.s2-slot\s*\{[^}]*aspect-ratio/.test(css), "no aspect-ratio tiles in the hero strip");
 }
-const shell = m.renderMarket({ me: { id: "me", username: "d" }, balance: 2940, inventory: [], ownedItemIds: new Set(), allProducts: null });
+const shell = m.renderMarket({ me: { id: "me", username: "d" }, balance: 2940, inventory: [], ownedItemIds: new Set() });
 has(shell, "s2-root", "market shell renders");
 has(shell, "s2-tabs", "tab bar");
+// Owner rule (13 Dec 2026): no "Tüm ürünler" tab (the source checks live in lib/deskStore.selftest.mjs).
+assert.ok(!shell.includes("Tüm ürünler") && !shell.includes("All items"), "no Tüm ürünler tab");
 
 assert.deepEqual(reactErrors, [], "no React errors");
 rmSync(out, { recursive: true, force: true });

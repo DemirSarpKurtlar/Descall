@@ -561,7 +561,7 @@ async function run(browser, base, boot0, r, problems) {
       await shot(page, `${r.name}-banner`);
     }
 
-    // Top tabs (Vitrin ... Tumu) reach the last tab.
+    // Top tabs (Vitrin ... Envanter) reach the last tab.
     {
       const tabs = await page.evaluate(() => {
         const bar = [...document.querySelectorAll('.s2-tabs, .s2-ptabs')].find((n) => n.getBoundingClientRect().width > 0);
@@ -658,58 +658,20 @@ async function run(browser, base, boot0, r, problems) {
     }
     check((await overflow()) <= 0, 'no horizontal page overflow (Setler)');
 
-    // Tumu: the classic catalogue category chips (mount only on this tab) drag, wheel and page.
+    // Owner rule (13 Dec 2026): no "Tüm ürünler" tab, the whole catalogue is never listed; the
+    // earn cards (daily reward, invites) sit under the Vitrin instead.
     {
-      await clickTab(page, 6);
-      await waitFor(page, `${r.name} chips`, () => document.querySelectorAll('.shop-chip-track .shop-category-tab').length > 2);
-      await sleep(600);
-      const chip = () => page.evaluate(() => {
-        const vp = document.querySelector('.shop-chip-viewport');
-        const tr = vp.querySelector('.shop-chip-track');
-        const m = /translate3d\((-?[\d.]+)px/.exec(tr.style.transform || '');
-        const next = document.querySelector('.shop-chip-arrow.is-next');
-        return { x: m ? -Number(m[1]) : 0, max: tr.scrollWidth - vp.clientWidth, next: !!next && !next.hidden, fadeR: vp.classList.contains('is-fade-right'), w: vp.clientWidth };
+      const t = await page.evaluate(() => {
+        const bar = [...document.querySelectorAll('.s2-tabs, .s2-ptabs')].find((n) => n.getBoundingClientRect().width > 0);
+        const labels = bar ? [...bar.querySelectorAll('[role="tab"]')].map((x) => (x.innerText || '').replace(/\s+/g, ' ').trim()) : [];
+        return { labels, catalog: document.querySelectorAll('.shop-chip-track .shop-category-tab, .shop-catalog').length };
       });
-      const c0 = await chip();
-      if (c0.max > 4) {
-        check(c0.fadeR, `chip strip shows the right fade when more chips are hidden (${c0.max}px more)`);
-        if (phone) {
-          const moved = await page.evaluate(async () => {
-            const vp = document.querySelector('.shop-chip-viewport');
-            const b = vp.getBoundingClientRect();
-            const y = b.top + b.height / 2;
-            const fire = (target, type, x) => target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 9, pointerType: 'touch', isPrimary: true, button: 0, clientX: x, clientY: y }));
-            fire(vp, 'pointerdown', b.right - 20);
-            for (let i = 1; i <= 8; i += 1) { fire(window, 'pointermove', b.right - 20 - i * 30); await new Promise((r0) => setTimeout(r0, 16)); }
-            fire(window, 'pointerup', b.right - 260);
-            await new Promise((r0) => setTimeout(r0, 900));
-            return true;
-          });
-          const c1 = await chip();
-          check(moved && c1.x > 60, `touch drag scrolls the category chips (${Math.round(c1.x)}px)`);
-        } else {
-          check(c0.next, 'chip strip next arrow shows on desktop');
-          const box = await (await page.$('.shop-chip-viewport')).boundingBox();
-          await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-          for (let i = 0; i < 3; i += 1) { await page.mouse.wheel(0, 120); await sleep(50); }
-          await sleep(300);
-          check((await chip()).x > 60, 'mouse wheel scrolls the category chips');
-        }
-        await page.evaluate(() => { const b = [...document.querySelectorAll('.shop-chip-track .shop-category-tab')]; b[b.length - 1].click(); });
-        await sleep(1200);
-        const c2 = await chip();
-        check(c2.max - c2.x < 2, `picking the last category brings it into view (${Math.round(c2.x)} / ${Math.round(c2.max)})`);
-        const picked = await page.evaluate(() => { const b = [...document.querySelectorAll('.shop-chip-track .shop-category-tab')]; return b[b.length - 1].getAttribute('aria-selected'); });
-        check(picked === 'true', `the first tap after a drag picks the category (aria-selected ${picked})`);
-        if (phone) {
-          const arrows = await page.evaluate(() => [...document.querySelectorAll('.shop-chip-arrow')].filter((a) => a.getBoundingClientRect().width > 0).length);
-          check(arrows === 0, `no chip arrows cover the chips on a touch screen (${arrows})`);
-        }
-      } else {
-        log(`${r.name}: chips fit (${c0.max}px)`);
-      }
-      await shot(page, `${r.name}-chips`);
-      check((await overflow()) <= 0, 'no horizontal page overflow (Tumu)');
+      check(t.labels.length === 6 && !t.labels.some((l) => /^(Tüm ürünler|Tümü)\b/.test(l)), `no "Tüm ürünler" tab (${t.labels.join(' | ')})`);
+      check(t.catalog === 0, `no classic catalogue on screen (${t.catalog})`);
+      await clickTab(page, 0);
+      await sleep(500);
+      const earn = await page.evaluate(() => Boolean(document.querySelector('.s2-earn-slot .descoin-daily-card')));
+      check(earn, 'daily reward card under the Vitrin');
       await clickTab(page, 1);
       await sleep(400);
     }

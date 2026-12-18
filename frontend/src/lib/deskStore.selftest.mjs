@@ -218,6 +218,11 @@ assert.match(page, /marketOnly=\{only\}/, "Envanter / Gece pazarı = the Ayarlar
 assert.match(page, /openInventory = useCallback\(\(\) => go\(\{ kind: "inventory" \}\)/, "Envanter opens in the store, not Settings");
 const market = read("components/shop2/Shop2Market.jsx");
 assert.match(market, /only = null,/);
+// Ayarlar > Mağaza is the same store (owner rule 13 Dec): no "Tüm ürünler" tab, no catalog search.
+assert.doesNotMatch(market, /id: "all", icon/, "no Tüm ürünler tab in Ayarlar > Mağaza");
+assert.doesNotMatch(market, /allProducts/, "the classic catalog is not passed to the market");
+assert.doesNotMatch(read("components/settings/ShopPanel.jsx"), /allProducts=/);
+assert.doesNotMatch(read("components/shop2/Shop2Search.jsx"), /shop2Api\.catalog\(/, "market search never lists the whole catalog");
 assert.match(read("components/settings/ShopPanel.jsx"), /only=\{marketOnly\}/);
 const dialog = read("components/store/DeskStoreDialog.jsx");
 assert.match(dialog, /OverlayPortal/);

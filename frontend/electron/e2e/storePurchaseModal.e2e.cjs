@@ -6,7 +6,8 @@
  * Boots the real main process (electron/main.cjs) against the built dist/, signed in
  * against an in-process, stateful mock API (https is intercepted, nothing leaves the
  * machine), opens Ayarlar → Mağaza and:
- *   1. opens the modal for one item of every category from its Buy button and checks
+ *   1. opens the modal for one item of every category from the end-of-call "Hemen al"
+ *      request (the store has no catalog grid since 13 Dec 2026) and checks
  *      the buy state, the category, the Turkish (i18n map) name, that it is portalled
  *      into <body>, centred and inside the window; closes it with Escape / ✕;
  *   2. opens a too-expensive item: insufficient state, no purchase call, and the
@@ -207,27 +208,19 @@ const MODAL = `(() => {
   };
 })()`;
 const CLOSED = `(() => ({ ok: !document.querySelector('[data-testid="store-purchase-modal"] [role="dialog"]') }))()`;
-const openFromCard = (cat, sku) => `(() => {
-  const tab = document.querySelector('[data-tab-id="${cat}"]');
-  if (!tab) return { ok: false, why: 'no tab ${cat}' };
-  tab.click();
-  return { ok: true };
-})()`;
-const clickBuy = (sku) => `(() => {
-  const card = document.querySelector('.shop-item-card[data-sku="${sku}"]');
-  const btn = card && card.querySelector('[data-action="open-purchase"]');
-  if (!btn) return { ok: false, why: card ? 'no buy button' : 'no card' };
-  card.scrollIntoView({ block: 'center' });
-  btn.click();
+// Since "Tüm ürünler" left the store (owner rule 13 Dec 2026) the classic purchase window
+// opens from the end-of-call summary's "Hemen al": the market hands an item that is not in
+// today's storefront or a set to ShopPanel, which opens its window. The test sends that request.
+const hemenAl = (id) => `(() => {
+  if (typeof window.__descallE2EShopFocus !== 'function') return { ok: false, why: 'no shop focus hook' };
+  window.__descallE2EShopFocus({ itemId: ${JSON.stringify(String(id))}, buy: true });
   return { ok: true };
 })()`;
 const clickIn = (sel) => `(() => { const el = document.querySelector('[data-testid="store-purchase-modal"] ${sel}'); if (!el) return { ok: false, why: 'missing ${sel}' }; el.click(); return { ok: true }; })()`;
 const ESC = `(() => { document.activeElement && document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); return { ok: true }; })()`;
 
 async function openModal(win, item) {
-  await js(win, openFromCard(item.category, item.sku));
-  await waitFor(win, `card ${item.sku}`, `(() => ({ ok: !!document.querySelector('.shop-item-card[data-sku="${item.sku}"] [data-action="open-purchase"]') }))()`);
-  const r = await js(win, clickBuy(item.sku));
+  const r = await waitFor(win, `hook ${item.sku}`, hemenAl(item.id));
   expect(r.ok, `open ${item.sku}: ${r.why}`);
   const m = await waitFor(win, `modal ${item.sku}`, MODAL);
   await sleep(450); // let the open spring settle before measuring
@@ -268,14 +261,8 @@ async function run(win) {
   expect(lang === 'tr', `UI language is ${lang}, expected tr`);
   await sleep(5000);
   await js(win, `history.pushState({}, '', '/settings/shop'); dispatchEvent(new PopStateEvent('popstate')); true`);
-  // Market 2.0 (3.9.0): the classic catalog is the shop's "Tüm ürünler" tab.
-  await waitFor(win, 'market tabs', `(() => {
-    const b = [...document.querySelectorAll('button,[role=tab]')].find((x) => /^(Tüm ürünler|All items)/.test((x.innerText || '').trim()));
-    if (!b) return { ok: false };
-    b.click();
-    return { ok: true };
-  })()`, 30000);
-  await waitFor(win, 'shop cards', `(() => ({ ok: [...document.querySelectorAll('.shop-item-card')].some((c) => c.getBoundingClientRect().width > 0) }))()`, 30000);
+  // The market is up (no "Tüm ürünler" tab any more) and its earn cards sit under the Vitrin.
+  await waitFor(win, 'market', `(() => ({ ok: !!document.querySelector('.s2-root [role=tab]') && !!document.querySelector('.descoin-daily-card') && ![...document.querySelectorAll('[role=tab]')].some((x) => /^(Tüm ürünler|All items)/.test((x.innerText || '').trim())) }))()`, 30000);
   await sleep(600);
 
   // 1. Every category opens its modal in the buy state.

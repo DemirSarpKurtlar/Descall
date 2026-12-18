@@ -715,7 +715,7 @@ export const SHOP2_DE = {
   },
   "offline": {
     "title": "Das neue Schaufenster wird vorbereitet",
-    "body": "Es ist gerade nicht erreichbar. Der ganze Katalog ist weiter offen.",
+    "body": "Es ist gerade nicht erreichbar. Versuch es gleich noch einmal.",
     "all": "Alle Artikel ansehen"
   },
   "preview": {

@@ -1,9 +1,8 @@
 // Market search (draft C "Ürün, set, renk veya arkadaş ara", Ctrl K): today's storefront,
-// sets (by name or colour), wishlist, inventory and the whole live s2 catalog in one list.
-// An item result opens where it is sold (requestShopFocus: storefront card, set, catalog).
+// this period's sets (by name or colour), wishlist and inventory in one list. Owner rule
+// (13 Dec 2026): never the whole catalog. An item result opens where it is sold
+// (requestShopFocus: storefront card, set).
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import shop2Api from "../../lib/shop2Api.js";
-import { normalizeItem } from "../../lib/shop2Logic.js";
 import { requestShopFocus } from "../../lib/callCoinPrefs.js";
 import { useLocale } from "../../context/LocaleContext";
 import { useS2 } from "./Shop2Context.js";
@@ -18,17 +17,6 @@ export default function Shop2Search({ onClose }) {
   const { t } = useLocale();
   const s2 = useS2();
   const [q, setQ] = useState("");
-  const [catalog, setCatalog] = useState(null);
-  useEffect(() => {
-    let alive = true;
-    shop2Api.catalog().then(
-      (res) => alive && setCatalog((res?.items || []).map((x) => normalizeItem(x)).filter(Boolean)),
-      () => alive && setCatalog([])
-    );
-    return () => {
-      alive = false;
-    };
-  }, []);
   const results = useMemo(() => {
     const n = norm(q).trim();
     const out = [];
@@ -45,10 +33,8 @@ export default function Shop2Search({ onClose }) {
     }
     for (const it of s2.data.wishlist) if (matchItem(it)) push({ key: `i${it.id}`, kind: "wish", item: it, price: it.price_descoin });
     if (n) for (const row of s2.inventory) if (row.item && matchItem(row.item)) push({ key: `i${row.item.id}`, kind: "owned", item: row.item });
-    // `onSale === false`: a piece of a set outside this rotation period (not sold anywhere).
-    if (n && catalog) for (const it of catalog) if (!s2.owned.has(it.id) && it.onSale !== false && matchItem(it)) push({ key: `i${it.id}`, kind: "catalog", item: it, price: it.price_descoin });
     return out.slice(0, 14);
-  }, [q, s2, t, catalog]);
+  }, [q, s2, t]);
   // Keyboard: arrows move the active result, Enter opens it (combobox pattern on the input).
   const [active, setActive] = useState(0);
   const listId = useId();
@@ -68,10 +54,9 @@ export default function Shop2Search({ onClose }) {
       go(results[active]);
     }
   };
-  const searching = Boolean(norm(q).trim()) && catalog == null;
   const go = (r) => {
     if (r.kind === "set") s2.openSet(r.set.key);
-    else if (r.kind === "today" || r.kind === "catalog") requestShopFocus({ itemId: r.item.id });
+    else if (r.kind === "today") requestShopFocus({ itemId: r.item.id });
     else if (r.kind === "wish") s2.setTab("wishlist");
     else s2.setTab("inventory");
     onClose();
@@ -93,7 +78,7 @@ export default function Shop2Search({ onClose }) {
           aria-activedescendant={results.length ? `${listId}-${active}` : undefined}
         />
       </label>
-      <ul className="s2-results" role="listbox" id={listId} ref={listRef} aria-label={t("shop2.search.label")} aria-busy={searching || undefined}>
+      <ul className="s2-results" role="listbox" id={listId} ref={listRef} aria-label={t("shop2.search.label")}>
         {results.length ? results.map((r, i) => (
           <li key={r.key}>
             <button type="button" role="option" id={`${listId}-${i}`} data-idx={i} aria-selected={i === active} className={i === active ? "is-active" : undefined} tabIndex={-1} onMouseEnter={() => setActive(i)} onClick={() => go(r)}>
@@ -105,8 +90,7 @@ export default function Shop2Search({ onClose }) {
               {r.price != null ? <Price value={r.price} size="sm" /> : r.kind === "set" ? <Price value={r.set.yourPrice ?? r.set.setPrice} size="sm" /> : null}
             </button>
           </li>
-        )) : <li className="s2-muted s2-results-empty">{t(searching ? "shop2.search.loading" : "shop2.search.none")}</li>}
-        {results.length && searching ? <li className="s2-muted s2-results-empty">{t("shop2.search.loading")}</li> : null}
+        )) : <li className="s2-muted s2-results-empty">{t("shop2.search.none")}</li>}
       </ul>
     </Layer>
   );
