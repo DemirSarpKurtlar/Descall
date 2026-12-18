@@ -6,6 +6,7 @@ import { ServerIcon } from "../../servers/ServerIcon";
 import GlassActionMenu from "../../ui/GlassActionMenu";
 import { serverDisplayName } from "../../../lib/serverL10n.js";
 import { badgeText } from "../../../lib/deskRail.js";
+import BumpBadge from "../../ui/BumpBadge.jsx";
 import { usePlus } from "../../../plus2/plusStore.js";
 import { openPlus } from "../../../plus2/openPlus.js";
 import { usePremium } from "../../../premium/usePremium.js";
@@ -213,7 +214,7 @@ export default function DeskServerRail({
           <ServerIcon server={server} className="dnav-srv" fallbackClassName="dnav-srv-fb" aria-hidden="true" />
         </button>
         {st.mentions > 0 ? (
-          <span className="dnav-bdg" aria-hidden="true">{badgeText(st.mentions)}</span>
+          <BumpBadge className="dnav-bdg" value={badgeText(st.mentions)} />
         ) : null}
       </div>
     );
@@ -262,7 +263,7 @@ export default function DeskServerRail({
             )}
           </button>
           {!open && closedState.mentions > 0 ? (
-            <span className="dnav-bdg" aria-hidden="true">{badgeText(closedState.mentions)}</span>
+            <BumpBadge className="dnav-bdg" value={badgeText(closedState.mentions)} />
           ) : null}
         </div>
         {open ? servers.map((s) => renderServer(s, { inFolder: true })) : null}
@@ -292,7 +293,7 @@ export default function DeskServerRail({
           >
             <DescallBrand compact />
           </button>
-          {homeBadge > 0 ? <span className="dnav-bdg" aria-hidden="true">{badgeText(homeBadge)}</span> : null}
+          {homeBadge > 0 ? <BumpBadge className="dnav-bdg" value={badgeText(homeBadge)} /> : null}
         </div>
         <span className="dnav-rdiv" role="separator" aria-hidden="true" />
       </div>

@@ -479,4 +479,7 @@ export const API_FR = {
   "You must accept the server rules first.": "Tu dois d'abord accepter les règles du serveur.",
   "The server rules changed. Read them again.": "Les règles du serveur ont changé. Relis-les.",
   "Interest servers are not available yet.": "Les suggestions par centres d'intérêt ne sont pas encore disponibles.",
+  "Only text channels and categories can be muted.": "Seuls les salons textuels et les catégories peuvent être rendus muets.",
+  "Server mute sync is not available yet.": "La synchronisation de la sourdine du serveur n'est pas encore disponible.",
+  "mutedUntil must be a time, \"forever\" or null.": "mutedUntil doit être une heure, \"forever\" ou null.",
 };

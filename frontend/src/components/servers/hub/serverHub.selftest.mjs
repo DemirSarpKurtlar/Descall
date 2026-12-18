@@ -184,7 +184,7 @@ t("server mute: 1 hour, forever, expiry, restore level", () => {
   MU.setServerMute("s1", { durationMs: MU.MUTE_DURATIONS.h1, prevLevel: "mentions", now });
   assert.ok(MU.isServerMuted("s1", now + 1000));
   assert.ok(!MU.isServerMuted("s1", now + 3600_001));
-  assert.deepEqual(MU.expiredServerMutes(now + 3600_001), [{ serverId: "s1", prevLevel: "mentions" }]);
+  assert.deepEqual(MU.expiredServerMutes(now + 3600_001), [{ serverId: "s1", prevLevel: "mentions", account: false }]);
   MU.setServerMute("s1", { durationMs: null, prevLevel: "muted", now });
   assert.equal(MU.getServerMute("s1", now + 1e12).prevLevel, "mentions", "re-mute keeps the first level");
   assert.equal(MU.clearServerMute("s1").prevLevel, "mentions");

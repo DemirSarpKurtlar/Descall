@@ -36,8 +36,8 @@ const { Permissions, EVERYONE_DEFAULT, toPgBigint } = require("../lib/serverPerm
 
 const S = "srv-1";
 const C = "chan-1";
-const HIDDEN = "chan-hidden";
-const C2 = "chan-2";
+const HIDDEN = "00000000-0000-4000-8000-0000000000c9"; // uuid: <#id> tokens are uuids
+const C2 = "00000000-0000-4000-8000-0000000000c2";
 const R = {
   every: "00000000-0000-4000-8000-0000000000e0",
   admin: "00000000-0000-4000-8000-0000000000a1",
@@ -46,7 +46,7 @@ const R = {
   design: "00000000-0000-4000-8000-0000000000a4", // mentionable
   secret: "00000000-0000-4000-8000-0000000000a5", // not mentionable
 };
-const names = ["own", "adm", "mod", "vip", "alice", "bob", "carol", "dave", "erin", "gone"];
+const names = ["own", "adm", "mod", "vip", "alice", "bob", "carol", "dave", "erin", "gone", "gina", "hank", "ivy"];
 const fake = createFakeSupabase({
   users: names.map((n) => ({ id: `u-${n}`, username: n, active_sessions: [{ id: `s-${n}` }] })),
   servers: [{ id: S, name: "Tasarım Kulübü", owner_id: "u-own" }],
@@ -60,6 +60,11 @@ const fake = createFakeSupabase({
     { server_id: S, user_id: "u-carol", notification_level: "muted" },
     { server_id: S, user_id: "u-dave", notification_level: "all" },
     { server_id: S, user_id: "u-erin", notification_level: "mentions" },
+    // Server muted on the account: mentions still reach her (Discord).
+    { server_id: S, user_id: "u-gina", notification_level: "all", muted_until: "infinity" },
+    // "@everyone ve @here'ı bastır" / "Rol bahsetmelerini bastır".
+    { server_id: S, user_id: "u-hank", notification_level: "all", suppress_everyone: true },
+    { server_id: S, user_id: "u-ivy", notification_level: "all", suppress_roles: true },
   ],
   server_roles: [
     { id: R.every, server_id: S, name: "@everyone", is_everyone: true, position: 0, permissions: toPgBigint(EVERYONE_DEFAULT), mentionable: false },
@@ -80,6 +85,8 @@ const fake = createFakeSupabase({
     { server_id: S, user_id: "u-dave", role_id: R.design },
     { server_id: S, user_id: "u-erin", role_id: R.design },
     { server_id: S, user_id: "u-gone", role_id: R.design }, // left the server: no member row
+    { server_id: S, user_id: "u-hank", role_id: R.design },
+    { server_id: S, user_id: "u-ivy", role_id: R.design },
   ],
   server_channels: [
     { id: C, server_id: S, name: "genel", type: "text", position: 0, slowmode_seconds: 0 },
@@ -167,15 +174,21 @@ async function send(sock, content, channelId = C) {
   assert.equal(r.err, null, "default policy: MENTION_EVERYONE accepted");
   assert.equal(stored().length, before + 1, "stored");
 
-  // 3. MANAGE_ROLES may: everyone who sees the channel, minus sender, muted level and channel mutes.
+  // 3. MANAGE_ROLES may: everyone who sees the channel, minus sender, the "Hiçbiri" level and
+  //    members who suppress @everyone. Discord: a muted channel (dave) or muted server (gina)
+  //    still gets the ping.
   before = stored().length;
   r = await send(sk.mod, "@everyone toplantı 20:00");
   assert.equal(r.err, null, "mod @everyone accepted");
   assert.equal(stored().length, before + 1, "stored");
-  assert.deepEqual(pinged(), ["u-adm", "u-alice", "u-bob", "u-erin", "u-own", "u-vip"], "carol (muted) and dave (channel muted) skipped");
+  const everyonePinged = ["u-adm", "u-alice", "u-bob", "u-dave", "u-erin", "u-gina", "u-ivy", "u-own", "u-vip"];
+  assert.deepEqual(pinged(), everyonePinged, "carol (Hiçbiri) and hank (suppresses @everyone) skipped");
   const mPush = pushes.filter((p) => p.name === "sendMentionPush");
   assert.equal(mPush.length, 1, "one mention push fan-out");
-  assert.deepEqual([...mPush[0].userIds].sort(), ["u-adm", "u-alice", "u-bob", "u-erin", "u-own", "u-vip"]);
+  assert.deepEqual([...mPush[0].userIds].sort(), everyonePinged);
+  // Plain pushes: level "all", server not muted (gina's mute keeps her plain push away).
+  const iosPlain = pushes.filter((p) => p.name === "sendServerMessagePush");
+  assert.ok(iosPlain.every((p) => !p.userIds.includes("u-gina")), "muted server: no plain push");
   const cards = emitted.filter((e) => e.event === "server:channel:notify");
   assert.ok(cards.length > 0, "plain cards still sent");
   assert.ok(cards.filter((e) => e.room === "user:u-alice").every((e) => e.payload.mentioned === true), "pinged members' card marked mentioned");
@@ -204,7 +217,7 @@ async function send(sock, content, channelId = C) {
   // 6. A mentionable role: any member may ping it; "mentions" level counts.
   r = await send(sk.alice, `<@&${R.design}> yeni logoya bakın`);
   assert.equal(r.err, null);
-  assert.deepEqual(pinged(), ["u-bob", "u-erin"], "role holders who are notifiable; sender, muted, channel-muted and ex-members skipped");
+  assert.deepEqual(pinged(), ["u-bob", "u-dave", "u-erin", "u-hank"], "role holders who are notifiable; sender, Hiçbiri, ivy (suppresses roles) and ex-members skipped; channel-muted dave and @everyone-suppressing hank still pinged");
   const card = emitted.find((e) => e.event === "mention:received");
   assert.equal(card.payload.text, "@Tasarım Ekibi yeni logoya bakın", "cards read the role name");
   const plain = emitted.find((e) => e.event === "server:channel:notify" && e.room === "user:u-own");
@@ -220,6 +233,11 @@ async function send(sock, content, channelId = C) {
   assert.deepEqual(pinged(), [], "non-mentionable role pings nobody for a plain member");
 
   // 8. ... but the owner and MANAGE_ROLES may ping it.
+  // 7b. "#kanal" tokens in a push read the channel name (06 request 4); a hidden channel stays "#…".
+  r = await send(sk.own, `<@&${R.design}> bakın <#${C2}> ve <#${HIDDEN}>`);
+  const tokPush = pushes.find((p) => p.name === "sendMentionPush");
+  assert.equal(tokPush.payload.body, "@Tasarım Ekibi bakın #sohbet ve #…", "channel tokens resolved, hidden one not named");
+
   r = await send(sk.own, `<@&${R.secret}> bakar mısın`);
   assert.deepEqual(pinged(), ["u-bob"], "owner pings a non-mentionable role");
   r = await send(sk.mod, `<@&${R.secret}> sen de`);

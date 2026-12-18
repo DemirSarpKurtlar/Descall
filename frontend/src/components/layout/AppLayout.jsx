@@ -35,10 +35,15 @@ import { filterMainNavItems } from "../../lib/publicFeatures";
 import CookieConsentBanner from "../../site/CookieConsentBanner";
 import LegalContentModal from "../legal/LazyLegalContentModal";
 import { HoverCardContext } from "../social/HoverCardContext";
-import { useNativeGlassTabBar } from "../../lib/nativeGlassTabBar";
+import { DOT_BADGE, useNativeGlassTabBar } from "../../lib/nativeGlassTabBar";
 import { nextMountedPanes, overlayOnScreen, tabPaneOf } from "../../lib/tabKeepAlive.js";
 import TabKeepAlive from "./TabKeepAlive";
 import { badgeLabel, buildNavBadges, pendingFriendBadge } from "../../lib/navBadges";
+import { serversTabState } from "../../lib/deskRail.js";
+import { mentionsForServer } from "../../lib/serverMentions.js";
+import { isChannelEffectivelyMuted } from "../../lib/serverChannelMutes";
+import { isServerMuted } from "../servers/hub/serverMute";
+import { useServerIndicatorTick } from "../../hooks/useServerIndicatorTick.js";
 import { PHONE_LAYOUT_QUERY, bottomTabBarFits, screenShortSide } from "../../lib/bottomTabBar";
 import ConnectionPill from "./ConnectionPill";
 import "../../styles/desk-nav.css";
@@ -620,9 +625,28 @@ export default function AppLayout({
   // One badge map for the desktop rail, the glass / native tab bars and the classic
   // mobile tab bar (lib/navBadges.js): friends = incoming friend + message requests.
   const pendingFriendCount = pendingFriendBadge({ friendRequests, messageRequests });
+  // Sunucular tab (Discord, rules #19): red = mentions of every server, white dot = unread only.
+  const indicatorTick = useServerIndicatorTick();
+  const serversTab = useMemo(
+    () => serversTabState(servers || [], {
+      channelUnread,
+      isMuted: isServerMuted,
+      mentionsOf: mentionsForServer,
+      channelMuted: (ch) => isChannelEffectivelyMuted(ch.id, ch.parentId ?? null),
+    }),
+    // indicatorTick: mention counts and mutes live outside React state.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [servers, channelUnread, indicatorTick]
+  );
   const navBadges = useMemo(
-    () => buildNavBadges({ dmUnread, groupUnread, channelUnread, pendingFriends: pendingFriendCount }),
-    [dmUnread, groupUnread, channelUnread, pendingFriendCount]
+    () => buildNavBadges({ dmUnread, groupUnread, channelUnread, pendingFriends: pendingFriendCount, serversTab }),
+    [dmUnread, groupUnread, channelUnread, pendingFriendCount, serversTab]
+  );
+
+  // Native iOS tab bar: DOT_BADGE asks DescallGlassTabBarView for the small white dot.
+  const nativeBadges = useMemo(
+    () => (navBadges.serversDot && !navBadges.servers ? { ...navBadges, servers: DOT_BADGE } : navBadges),
+    [navBadges]
   );
 
   const glassTabItems = useMemo(
@@ -662,7 +686,7 @@ export default function AppLayout({
     enabled: glassShell && showMobileTabBar,
     items: glassTabItems,
     activeId: userPanelOpen ? null : activeView,
-    badges: navBadges,
+    badges: nativeBadges,
     onSelect: handleViewChange,
   });
   // Desktop hover profile card (design C, 3.7.13): live activity, voice, DM.
@@ -1151,6 +1175,7 @@ export default function AppLayout({
           {classicTabItems.map((item, index) => {
             const on = item.settings ? false : activeView === item.id;
             const badge = item.settings ? "" : badgeLabel(navBadges[item.id]);
+            const dot = !badge && item.id === "servers" && navBadges.serversDot;
             return (
               <button
                 key={item.id}
@@ -1158,12 +1183,12 @@ export default function AppLayout({
                 data-tab-index={index}
                 className={`mobile-tab${on ? " active" : ""}`}
                 aria-current={on ? "page" : undefined}
-                aria-label={badge ? `${item.label} ${badge}` : undefined}
+                aria-label={badge ? `${item.label} ${badge}` : dot ? `${item.label}, ${t("dnr.unread")}` : undefined}
                 onClick={() => (item.settings ? openUserPanel() : handleViewChange(item.id))}
               >
                 <TabBarGlyph id={item.id} />
                 <span>{item.label}</span>
-                {badge ? <span className="mobile-tab-badge" aria-hidden="true">{badge}</span> : null}
+                {badge ? <span className="mobile-tab-badge" aria-hidden="true">{badge}</span> : dot ? <span className="mobile-tab-dot" aria-hidden="true" /> : null}
               </button>
             );
           })}

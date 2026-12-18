@@ -44,28 +44,82 @@ export function buildRailItems(servers = [], folders = []) {
   return items;
 }
 
-/** True when a text / announcement channel of the server has unread messages (muted server = never). */
-export function serverHasUnread(server, channelUnread = {}, muted = false) {
+/**
+ * True when a text / announcement channel of the server has unread messages. A muted server
+ * never; a muted channel (or a channel under a muted category: `channelMuted(ch)`) is skipped.
+ */
+export function serverHasUnread(server, channelUnread = {}, muted = false, channelMuted = null) {
   if (!server || muted) return false;
   for (const ch of server.channels || []) {
     if (ch?.type !== "text" && ch?.type !== "announcement") continue;
-    if ((Number(channelUnread?.[ch.id]) || 0) > 0) return true;
+    if ((Number(channelUnread?.[ch.id]) || 0) <= 0) continue;
+    if (typeof channelMuted === "function" && channelMuted(ch)) continue;
+    return true;
   }
   return false;
 }
 
 /**
- * Rail state of a tile: { unread, mentions }. `mentionsOf(serverId)` and `isMuted(serverId)`
- * come from lib/serverMentions.js and the server mute store.
+ * Rail state of a tile: { unread, mentions, muted }. `mentionsOf(serverId)` and `isMuted(serverId)`
+ * come from lib/serverMentions.js and the server mute store; `channelMuted(channel)` from
+ * lib/serverChannelMutes.js (a channel or its category).
  * Discord rule (owner, 17 Dec 2026): a muted server shows no white unread dot, but its
- * mentions keep the red count until they are read.
+ * mentions keep the red count until they are read. Level "muted" ("Hiçbiri") never counts
+ * mentions (the backend does not count them; `levelOf` guards stale local counts).
  */
-export function serverTileState(server, { channelUnread = {}, isMuted = () => false, mentionsOf = () => 0 } = {}) {
+export function serverTileState(server, { channelUnread = {}, isMuted = () => false, mentionsOf = () => 0, channelMuted = null } = {}) {
   const muted = Boolean(isMuted(server?.id));
+  const none = String(server?.notificationLevel || "").toLowerCase() === "muted";
   return {
-    unread: serverHasUnread(server, channelUnread, muted),
-    mentions: Math.max(0, Number(mentionsOf(server?.id)) || 0),
+    unread: serverHasUnread(server, channelUnread, muted, channelMuted),
+    mentions: none ? 0 : Math.max(0, Number(mentionsOf(server?.id)) || 0),
+    muted,
   };
+}
+
+/**
+ * A channel row (desktop column, phone / old column): { unread, mentions } to draw.
+ * Unread = bold + white pill, never on the open channel or a muted channel / category;
+ * mentions stay red on a muted channel (Discord).
+ */
+export function channelRowState({ unread = 0, mentions = 0, active = false, muted = false } = {}) {
+  return {
+    unread: (Number(unread) || 0) > 0 && !active && !muted,
+    mentions: Math.max(0, Number(mentions) || 0),
+  };
+}
+
+/** The level a server acts on now: a mute makes "all" act like "mentions"; "muted" stays. */
+export function effectiveServerLevel(level, serverMuted = false) {
+  const lv = String(level || "all").toLowerCase();
+  const known = lv === "mentions" || lv === "muted" ? lv : "all";
+  return known === "all" && serverMuted ? "mentions" : known;
+}
+
+/**
+ * What a plain (not mentioning me) server message does on this device: the white dot
+ * (`unread`) on every level, unless the channel / category is muted or open; sound and the
+ * desktop card only on the effective level "all" and not for a silent send.
+ */
+export function plainMessageEffects({ level = "all", channelMuted = false, active = false, silent = false } = {}) {
+  if (channelMuted) return { unread: false, sound: false, card: false };
+  const all = level === "all" && !silent;
+  return { unread: !active, sound: !active && all, card: all };
+}
+
+/**
+ * Sunucular tab of the phone tab bar (rules table #19): the red number = mentions over every
+ * server; with no mention, a small white dot when any server has an unread message.
+ */
+export function serversTabState(servers = [], opts = {}) {
+  let mentions = 0;
+  let unread = false;
+  for (const s of servers || []) {
+    const st = serverTileState(s, opts);
+    mentions += st.mentions;
+    unread = unread || st.unread;
+  }
+  return { mentions, dot: mentions === 0 && unread };
 }
 
 /** A closed folder shows what its servers have: any unread = the dot, mentions added up. */

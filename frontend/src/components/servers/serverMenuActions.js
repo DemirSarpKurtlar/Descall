@@ -6,10 +6,10 @@
  */
 import { copyText } from "../../lib/copyText";
 import { promptAction } from "../../lib/glassConfirm";
-import { markChannelRead, updateMemberNickname, updateServerNotificationLevel } from "../../api/servers";
+import { markChannelRead, updateMemberNickname } from "../../api/servers";
 import { unreadChannelsOf, SERVER_MUTE_OPTIONS } from "../../lib/serverContextMenu";
-import { applyServerMute } from "./hub/pagesGeneral";
-import { clearServerMute, getServerMute } from "./hub/serverMute";
+import { applyServerLevel, applyServerMute, applyServerSuppress } from "./hub/pagesGeneral";
+import { getServerMute } from "./hub/serverMute";
 
 const failToast = (ctx, err) => ctx.toast?.(err?.message || ctx.t("srvmenu.failed"), "error");
 
@@ -53,15 +53,27 @@ export async function unmuteServer(server, ctx, { quiet = false } = {}) {
   }
 }
 
-/** Notification level for one server; picking a level ends a timed mute (like the hub page). */
+/**
+ * Notification level for one server. Discord: an account mute stays (level and mute are
+ * separate); a device-only mute from an old backend ends, like the hub page.
+ */
 export async function setServerNotificationLevel(server, level, ctx) {
   if (!server?.id || !["all", "mentions", "muted"].includes(level)) return;
-  const muted = Boolean(getServerMute(server.id));
-  if (level === (server.notificationLevel || "all") && !muted) return;
+  const mute = getServerMute(server.id);
+  if (level === (server.notificationLevel || "all") && !(mute && !mute.account)) return;
   try {
-    await updateServerNotificationLevel(server.id, level);
-    if (muted) clearServerMute(server.id);
-    ctx.onServerUpdated?.({ ...server, notificationLevel: level });
+    await applyServerLevel(server, level, { onServerUpdated: ctx.onServerUpdated });
+    ctx.toast?.(ctx.t("srvmenu.levelSaved"), "success");
+  } catch (err) {
+    failToast(ctx, err);
+  }
+}
+
+/** "@everyone ve @here'ı bastır" / "Rol bahsetmelerini bastır" toggles (`key` = suppressEveryone | suppressRoles). */
+export async function toggleServerSuppress(server, key, ctx) {
+  if (!server?.id) return;
+  try {
+    await applyServerSuppress(server, key, !server[key], { onServerUpdated: ctx.onServerUpdated });
     ctx.toast?.(ctx.t("srvmenu.levelSaved"), "success");
   } catch (err) {
     failToast(ctx, err);

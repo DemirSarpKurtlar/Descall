@@ -20,7 +20,12 @@ const badges = buildNavBadges({
   channelUnread: {},
   pendingFriends: 1,
 });
-assert.deepEqual(badges, { chat: 5, groups: 1, servers: 0, friends: 1 }, "friends is in the shared map");
+assert.deepEqual(badges, { chat: 5, groups: 1, servers: 0, serversDot: false, friends: 1 }, "friends is in the shared map");
+// Discord (rules #19): with the servers tab state, red = mentions only, plain unread = white dot.
+assert.equal(buildNavBadges({ channelUnread: { c1: 40 }, serversTab: { mentions: 0, dot: true } }).servers, 0, "no red number for plain messages");
+assert.equal(buildNavBadges({ channelUnread: { c1: 40 }, serversTab: { mentions: 0, dot: true } }).serversDot, true);
+assert.equal(buildNavBadges({ channelUnread: { c1: 40 }, serversTab: { mentions: 3, dot: false } }).servers, 3);
+assert.equal(buildNavBadges({ channelUnread: { c1: 40 } }).servers, 40, "old callers keep the unread sum");
 assert.equal(buildNavBadges({}).friends, 0, "no requests, no badge");
 assert.equal(buildNavBadges({ pendingFriends: -2 }).friends, 0);
 
@@ -39,7 +44,7 @@ const navRail = layout.slice(layout.indexOf("<NavigationRail"), layout.indexOf("
 assert.ok(navRail.includes("badges={navBadges}"), "the desktop rail gets the map with friends");
 const tabBar = layout.slice(layout.indexOf("<GlassTabBar"), layout.indexOf("/>", layout.indexOf("<GlassTabBar")));
 assert.ok(tabBar.includes("badges={navBadges}"), "the glass tab bar gets the same map");
-assert.ok(/useNativeGlassTabBar\(\{[\s\S]*?badges: navBadges/.test(layout), "the native iOS tab bar too");
+assert.ok(/useNativeGlassTabBar\(\{[\s\S]*?badges: nativeBadges/.test(layout) && /nativeBadges = useMemo\([\s\S]*?navBadges/.test(layout), "the native iOS tab bar too (same map, white dot as DOT_BADGE)");
 assert.ok(layout.includes("badgeLabel(navBadges[item.id])") && layout.includes('className="mobile-tab-badge"'), "the classic mobile tab bar shows the count");
 assert.ok(!/glassTabBadges/.test(layout), "no second, friends-only map");
 

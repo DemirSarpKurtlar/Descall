@@ -364,6 +364,19 @@ export function updateServerNotificationLevel(serverId, notificationLevel) {
   });
 }
 
+/**
+ * Account-wide server prefs (synced to every device, 20261218n): any of
+ * { mutedUntil: ISO | "forever" | null, suppressEveryone, suppressRoles, notificationLevel,
+ * restoreLevel }. An old backend answers 400 INVALID_NOTIFICATION_LEVEL, one without the
+ * migration 409 MUTE_SYNC_UNAVAILABLE: callers then keep the mute on this device.
+ */
+export function updateServerMemberSettings(serverId, patch = {}) {
+  return serversRequest(`/api/servers/${serverId}/me/settings`, {
+    method: "PATCH",
+    body: patch,
+  });
+}
+
 /** Muted text channel ids for current user. */
 export function getMyChannelMutes() {
   return serversRequest("/api/servers/me/channel-mutes");

@@ -106,7 +106,8 @@ r = rows(R("FolderContextMenu", { menu: { folder: { id: "f1", name: "Okul" }, x:
 assert.deepEqual(r.map((x) => x.label), ["Klasörü daralt", "Tümünü okundu olarak işaretle", "Tümünü sessize al", "Klasörü yeniden adlandır", "Klasörü sil"]);
 assert.ok(r.every((x) => /<svg/.test(x.body)) && r.at(-1).cls.includes("is-danger"));
 r = rows(R("CategoryContextMenu", { menu: { node: { id: "k1", name: "Genel" }, x: 1, y: 1 }, title: "Genel", caps: { manageChannels: true, manageRoles: false }, collapsed: true, unread: 0, onClose() {}, on }));
-assert.deepEqual(r.map((x) => x.id), ["markRead", "toggle", "createChannel", "edit", "deleteCategory"]);
+assert.deepEqual(r.map((x) => x.id), ["markRead", "toggle", "muteCategory", "createChannel", "edit", "deleteCategory"]);
+assert.equal(r[2].label, "Kategoriyi sustur");
 assert.equal(r[1].label, "Kategoriyi aç");
 
 // Long-press anchor: under the pressed row, flipping above it; not a keyboard opening.

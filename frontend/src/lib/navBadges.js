@@ -27,13 +27,20 @@ export function pendingFriendBadge({ friendRequests, messageRequests } = {}) {
   return listLength(friendRequests) + listLength(messageRequests);
 }
 
-/** pendingFriends: pendingFriendBadge(...) (a number, so callers can memo on it). */
-export function buildNavBadges({ dmUnread, groupUnread, channelUnread, pendingFriends = 0 } = {}) {
+/**
+ * pendingFriends: pendingFriendBadge(...) (a number, so callers can memo on it).
+ * serversTab: lib/deskRail.js serversTabState(...) = { mentions, dot }. Discord (rules table
+ * #19, Dec 2026): the Sunucular tab's red number counts mentions only, and a plain unread
+ * message is a small white dot (`serversDot`). Without it, the old sum of unread messages.
+ */
+export function buildNavBadges({ dmUnread, groupUnread, channelUnread, pendingFriends = 0, serversTab = null } = {}) {
   const friends = Number(pendingFriends) || 0;
+  const tab = serversTab && typeof serversTab === "object" ? serversTab : null;
   return {
     chat: sumCounts(dmUnread),
     groups: sumCounts(groupUnread),
-    servers: sumCounts(channelUnread),
+    servers: tab ? Math.max(0, Number(tab.mentions) || 0) : sumCounts(channelUnread),
+    serversDot: Boolean(tab?.dot),
     friends: friends > 0 ? friends : 0,
   };
 }

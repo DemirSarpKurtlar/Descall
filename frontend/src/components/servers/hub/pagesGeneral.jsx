@@ -10,9 +10,9 @@ import { useToast } from "../../../context/ToastContext";
 import { useT } from "../../../context/LocaleContext";
 import { uploadFile } from "../../../api/media";
 import { readFileAsDataUrl } from "../../../lib/cropImage";
-import { updateServer, updateServerNotificationLevel, createServerFolder } from "../../../api/servers";
+import { updateServer, updateServerNotificationLevel, updateServerMemberSettings, createServerFolder } from "../../../api/servers";
 import { isChannelMuted, setChannelMutedAsync } from "../../../lib/serverChannelMutes";
-import { getServerMute, setServerMute, clearServerMute, MUTE_DURATIONS, subscribeServerMutes } from "./serverMute";
+import { getServerMute, setServerMute, clearServerMute, MUTE_DURATIONS, subscribeServerMutes, accountMuteSupported, setAccountMute, untilToAccount } from "./serverMute";
 import { AFK_TIMEOUT_OPTIONS, VERIFICATION_LEVELS, channelIcon, channelLabel, durationLabel, isTextLike, longDate, memberName, vanityValid } from "./hubData";
 import { hapticSelection } from "../../../lib/fluid/haptics";
 import { formatDate } from "../../../i18n/format.js";
@@ -265,13 +265,51 @@ export function useServerMute(serverId) {
   useEffect(() => subscribeServerMutes(() => tick((n) => n + 1)), []);
   return getServerMute(serverId);
 }
-/** Mute for a duration (null = forever) or unmute; keeps the server level in sync. */
+/** Old backend (no account prefs) or the migration not run yet: keep the mute on this device. */
+export function isMuteSyncUnavailable(err) {
+  const code = String(err?.code || "");
+  return code === "MUTE_SYNC_UNAVAILABLE" || code === "INVALID_NOTIFICATION_LEVEL" || err?.status === 404;
+}
+
+/** The PATCH answer → server fields (only the keys the backend sent). */
+export function prefsPatchOf(res) {
+  const out = {};
+  if (!res || typeof res !== "object") return out;
+  if (typeof res.notificationLevel === "string") out.notificationLevel = res.notificationLevel;
+  if ("mutedUntil" in res) out.mutedUntil = res.mutedUntil ?? null;
+  if ("suppressEveryone" in res) out.suppressEveryone = Boolean(res.suppressEveryone);
+  if ("suppressRoles" in res) out.suppressRoles = Boolean(res.suppressRoles);
+  return out;
+}
+
+/**
+ * Mute for a duration (null = forever) or unmute (serverMute.js). On a backend that stores
+ * mutes on the account the mute is saved there (every device follows; the level is not
+ * touched). Otherwise the old device-only mute: the level drops to "mentions" and comes
+ * back on unmute.
+ */
 export async function applyServerMute(server, durationMs, { onServerUpdated, unmute } = {}) {
   const level = server?.notificationLevel || "all";
+  if (accountMuteSupported(server)) {
+    const cur = getServerMute(server.id);
+    const body = { mutedUntil: unmute ? null : untilToAccount(durationMs == null ? null : Date.now() + durationMs) };
+    // Unmuting a device-only mute that was never handed over: put its level back too.
+    if (unmute && cur && !cur.account && cur.prevLevel && cur.prevLevel !== level) body.notificationLevel = cur.prevLevel;
+    try {
+      const res = await updateServerMemberSettings(server.id, body);
+      if (res && "mutedUntil" in res) {
+        setAccountMute(server.id, res.mutedUntil);
+        onServerUpdated?.({ ...server, ...prefsPatchOf(res) });
+        return;
+      }
+    } catch (err) {
+      if (!isMuteSyncUnavailable(err)) throw err;
+    }
+  }
   if (unmute) {
     const m = clearServerMute(server.id);
     const back = m?.prevLevel || "all";
-    if (back !== level) {
+    if (back !== level && !m?.account) {
       await updateServerNotificationLevel(server.id, back);
       onServerUpdated?.({ ...server, notificationLevel: back });
     }
@@ -287,6 +325,24 @@ export async function applyServerMute(server, durationMs, { onServerUpdated, unm
     }
     onServerUpdated?.({ ...server, notificationLevel: "mentions" });
   }
+}
+
+/** "@everyone ve @here'ı bastır" / "Rol bahsetmelerini bastır" (account only). */
+export async function applyServerSuppress(server, key, on, { onServerUpdated } = {}) {
+  if (!server?.id || !["suppressEveryone", "suppressRoles"].includes(key)) return;
+  const res = await updateServerMemberSettings(server.id, { [key]: Boolean(on) });
+  onServerUpdated?.({ ...server, ...prefsPatchOf(res), [key]: res && key in res ? Boolean(res[key]) : Boolean(on) });
+}
+
+/**
+ * A new notification level. Discord: the level and a mute are separate, so an account mute
+ * stays. A device-only mute was made by lowering the level, so picking a level ends it.
+ */
+export async function applyServerLevel(server, lv, { onServerUpdated } = {}) {
+  await updateServerNotificationLevel(server.id, lv);
+  const m = getServerMute(server.id);
+  if (m && !m.account) clearServerMute(server.id);
+  onServerUpdated?.({ ...server, notificationLevel: lv });
 }
 export function muteOptions(s) {
   return [{ id: "h1", t: s.mute1h }, { id: "h8", t: s.mute8h }, { id: "h24", t: s.mute24h }, { id: "forever", t: s.muteForever }];
@@ -310,13 +366,16 @@ export function NotificationsPage({ route }) {
   const setLevel = (lv) => {
     if (lv === level || busy) return;
     hapticSelection();
-    run(async () => {
-      await updateServerNotificationLevel(server.id, lv);
-      if (getServerMute(server.id)) clearServerMute(server.id);
-      deps.onServerUpdated?.({ ...server, notificationLevel: lv });
-    }, { ok: s.notifSaved });
+    run(() => applyServerLevel(server, lv, { onServerUpdated: deps.onServerUpdated }), { ok: s.notifSaved });
   };
-  const channels = (server?.channels || []).filter((c) => c.type !== "category");
+  const canSuppress = Boolean(server && "suppressEveryone" in server);
+  const setSuppress = (key) => {
+    if (busy) return;
+    hapticSelection();
+    run(() => applyServerSuppress(server, key, !server?.[key], { onServerUpdated: deps.onServerUpdated }), { ok: s.notifSaved });
+  };
+  // Text / announcement channels and categories can be muted (a category mutes its channels).
+  const channels = (server?.channels || []).filter((c) => c.type === "text" || c.type === "announcement" || c.type === "category");
   const muted = channels.filter((c) => isChannelMuted(c.id));
   const toggleChannel = (c, on) => run(async () => {
     await setChannelMutedAsync(c.id, server.id, on);
@@ -329,6 +388,16 @@ export function NotificationsPage({ route }) {
       <Group>
         {["all", "mentions", "muted"].map((lv) => <Row key={lv} t={levelLabel(lv, s)} check={level === lv} onClick={() => setLevel(lv)} />)}
       </Group>
+      {canSuppress ? (
+        <>
+          <Sec>{""}</Sec>
+          <Group>
+            <Row ico="mega" c="orange" t={hub.t("snf.suppressEveryone")} tg={Boolean(server.suppressEveryone)} onClick={() => setSuppress("suppressEveryone")} disabled={busy || level === "muted"} />
+            <Row ico="users" c="purple" t={hub.t("snf.suppressRoles")} tg={Boolean(server.suppressRoles)} onClick={() => setSuppress("suppressRoles")} disabled={busy || level === "muted"} />
+          </Group>
+          <Foot>{hub.t("snf.suppressFoot")}</Foot>
+        </>
+      ) : null}
       <Sec>{""}</Sec>
       <Group>
         <Row ico="belloff" c="gray" t={s.muteServer} val={mutedLabel(mute, s, hub.f, hub.locale)} chev onClick={() => hub.push({
@@ -344,9 +413,10 @@ export function NotificationsPage({ route }) {
       <Group>
         {muted.map((c) => {
           const ic = channelIcon(c);
-          return <Row key={c.id} ico={ic.n} c={ic.c} t={channelLabel(c)} val={s.lvlNone} chev onClick={() => hub.push({
+          // Discord: a muted channel / category still gets @mentions, so it reads "Sessiz", not "Hiçbiri".
+          return <Row key={c.id} ico={ic.n} c={ic.c} t={channelLabel(c)} val={hub.t("Muted")} chev onClick={() => hub.push({
             id: "pick", title: channelLabel(c), value: "muted",
-            options: [{ id: "default", t: s.serverDefault }, { id: "muted", t: s.lvlNone }],
+            options: [{ id: "default", t: s.serverDefault }, { id: "muted", t: hub.t("Muted") }],
             onPick: (id) => (id === "default" ? toggleChannel(c, false) : undefined),
           })} />;
         })}

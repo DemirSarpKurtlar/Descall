@@ -187,7 +187,7 @@ function LiftMenu({ rect, lift, items, children, onClose, label }) {
 const LP_ICONS = {
   markRead: "read", bell: "bell", bellOff: "belloff", bellRing: "bell", at: "msg", clock: "clock", invite: "user",
   settings: "gear", channel: "hash", category: "list", event: "cal", rules: "book", profile: "tag", folder: "folder", unfiled: "minus",
-  folderPlus: "plus", copyId: "copy", leave: "out", delete: "trash",
+  folderPlus: "plus", copyId: "copy", leave: "out", delete: "trash", megaphone: "mega", roles: "users",
 };
 
 /**
@@ -196,7 +196,7 @@ const LP_ICONS = {
  * `on` = { markRead, mute(id), unmute, level(lv), invite, settings, createChannel,
  * createCategory, createEvent, rules, nickname, moveToFolder(fid), newFolder, copyId, leave }.
  */
-export function ServerLongPressMenu({ rect, server, unread, online, folders, onClose, on }) {
+export function ServerLongPressMenu({ rect, server, unread, mentions = 0, online, folders, onClose, on }) {
   const { s, f, t, locale } = useSvh();
   const [sub, setSub] = useState(null); // submenu parent id
   const model = buildServerMenu({ server, folders, unread, mute: getServerMute(server?.id), platform: "hub" });
@@ -214,7 +214,7 @@ export function ServerLongPressMenu({ rect, server, unread, online, folders, onC
   const label = (e) => e.text ?? t(e.label);
   const pick = (parentId, e) => {
     if (parentId === "mute") return on.mute?.(e.value);
-    if (parentId === "notifications") return on.level?.(e.value);
+    if (parentId === "notifications") return String(e.id || "").startsWith("suppress:") ? on.suppress?.(e.value) : on.level?.(e.value);
     if (parentId === "moveToFolder") return e.value === "new" ? on.newFolder?.() : on.moveToFolder?.(e.value);
     return on[e.id]?.();
   };
@@ -246,7 +246,8 @@ export function ServerLongPressMenu({ rect, server, unread, online, folders, onC
         <div style={{ fontWeight: 650, fontSize: 16, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{serverDisplayName(server)}</div>
         <div style={{ fontSize: 13, color: "var(--svh-t3)" }}>{online == null ? f("listMetaNoOnline", { members: server?.memberCount || 1 }) : f("listMeta", { members: server?.memberCount || 1, online })}</div>
       </div>
-      {unread ? <span className="svh-badge" style={{ marginLeft: "auto", background: "#FF453A", color: "#fff" }}>{unread > 99 ? "99+" : unread}</span> : null}
+      {/* Discord: red = mentions only (a plain unread message is the white dot on the row). */}
+      {mentions > 0 ? <span className="svh-badge" style={{ marginLeft: "auto", background: "#FF453A", color: "#fff" }}>{mentions > 99 ? "99+" : mentions}</span> : null}
     </div>
   );
   return <LiftMenu rect={rect} lift={lift} items={items} onClose={onClose} label={serverDisplayName(server) || s.server} />;

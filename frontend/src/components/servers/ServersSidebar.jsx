@@ -6,6 +6,7 @@ import GlassConfirm from "../ui/GlassConfirm";
 import { copyText } from "../../lib/copyText";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence, MotionConfig } from "framer-motion";
+import BumpBadge from "../ui/BumpBadge.jsx";
 import { Plus, Hash, Volume2, Folder, ChevronDown, ChevronRight, ChevronLeft, MoreHorizontal, LogOut, Trash2, RefreshCw, Server, X, Pencil, Settings2, Shield, LogIn, MicOff, BellOff, Bell, BellRing, Lock, Radio, Settings, Check, Gamepad2, Crosshair, Users, Megaphone, GraduationCap, Sparkles, Layers, Camera, Upload, ImagePlus, FolderPlus, GripVertical, HeadphoneOff, Info, Compass, Search, Video } from "../ui/Icon.jsx";
 import { GlassListHeader, GlassToolbarMenu, useGlassShell } from "../layout/glass/GlassShell";
 import ServerEventsEntry, { ServerEventChannelTag } from "./events/ServerEventsEntry.jsx";
@@ -24,7 +25,7 @@ import ImageCropModal from "../ui/LazyImageCropModal";
 import useSpeaking from "../../hooks/useSpeaking";
 import { networkQualityTooltipKey, participantVolumePercent } from "../../lib/voiceProfile";
 import useHeldSpeaking from "../../hooks/useHeldSpeaking";
-import { isChannelMuted, setChannelMutedAsync } from "../../lib/serverChannelMutes";
+import { isChannelEffectivelyMuted, isChannelMuted, setChannelMutedAsync, subscribeChannelMutes } from "../../lib/serverChannelMutes";
 import { serverHasPermission, serverPermissionsLoaded } from "../../lib/serverPermissions";
 import { useChannelPerms, channelHasPermission, channelPermsKnown } from "../../lib/channelPermissions";
 import {
@@ -67,7 +68,7 @@ import { openCreateServerEvent, serverEventsOn } from "../../lib/serverEventsEnt
 const SERVER_EVENTS_UI = serverEventsOn();
 import { hasPendingOpen, requestOpenPanel } from "../../lib/serverExpressionsPanel";
 import { isTextLikeChannel } from "../../lib/channelPermissions";
-import { copyServerId, editServerNickname, markServersRead, muteServer, setServerNotificationLevel, unmuteServer } from "./serverMenuActions";
+import { copyServerId, editServerNickname, markServersRead, muteServer, setServerNotificationLevel, toggleServerSuppress, unmuteServer } from "./serverMenuActions";
 import { unreadChannelsOf } from "../../lib/serverContextMenu";
 import { VOICE_LIST_COLLAPSED, visibleVoiceMembers } from "../../lib/voiceMemberList";
 import { getChannelOverrides as getChannelOverridesForMove } from "../../api/servers";
@@ -78,6 +79,7 @@ import DeskServerRail from "../layout/desknav/DeskServerRail.jsx";
 import {
   badgeText,
   buildRailItems,
+  channelRowState,
   folderTileState,
   onlineMemberCount,
   railDropPlan,
@@ -255,6 +257,8 @@ export default function ServersSidebar({
   const headerMenuHere = hubMode !== "phone";
   const [, setServerMuteTick] = useState(0); // re-render when a server mute changes
   useEffect(() => subscribeServerMutes(() => setServerMuteTick((n) => n + 1)), []);
+  // Channel / category mutes change on another device too (socket server:channel:mute).
+  useEffect(() => subscribeChannelMutes(() => setMutedChannelTick((n) => n + 1)), []);
   const longPressRef = useRef(null);
   // Hub (iPhone / iPad glass) always; any other touch screen (Android, touch laptops,
   // iPad without glass) for finger / pen presses, since a press-and-hold there fires no
@@ -453,7 +457,9 @@ export default function ServersSidebar({
   const localVoiceStream = serverVoice?.localStream || null;
   const myVoiceUserId = serverVoice?.myUserId || null;
   // Phone / old-nav server list rows use the rail's rules (lib/deskRail.js).
-  const phoneTile = (server) => serverTileState(server, { channelUnread, isMuted: isServerMuted, mentionsOf: mentionsForServer });
+  // A channel under a muted category counts as muted (lib/serverChannelMutes.js).
+  const channelMutedOf = (ch) => isChannelEffectivelyMuted(ch?.id, ch?.parentId ?? null);
+  const phoneTile = (server) => serverTileState(server, { channelUnread, isMuted: isServerMuted, mentionsOf: mentionsForServer, channelMuted: channelMutedOf });
   const categories = useMemo(
     () => (activeServer?.channels || []).filter((c) => c.type === "category").sort((a, b) => a.position - b.position),
     [activeServer?.channels]
@@ -637,9 +643,9 @@ export default function ServersSidebar({
     setMenuOpen(true);
   };
 
-  const handleToggleChannelMute = async (channelId) => {
+  const handleToggleChannelMute = async (channelId, want) => {
     if (!channelId || !activeServer?.id) return;
-    const next = !isChannelMuted(channelId);
+    const next = typeof want === "boolean" ? want : !isChannelMuted(channelId);
     setChannelMenuId(null);
     try {
       await setChannelMutedAsync(channelId, activeServer.id, next);
@@ -745,27 +751,38 @@ export default function ServersSidebar({
         setServerMenu({ server, rect: rectOf(el.querySelector(".server-list-item") || el) });
       })}
     >
-      <button
-        type="button"
-        className={`server-list-item${phoneTile(server).unread ? " has-unread" : ""}`}
-        onClick={() => {
-          if (dragServerId) return;
-          onSelectServer?.(server);
-        }}
-      >
-        <ServerAvatar server={server} />
-        <div className="server-list-copy">
-          <span className="server-list-name">{serverDisplayName(server)}</span>
-          <span className="server-list-sub">
-            {t("{count} members", { count: server.memberCount || 1 })}
-            {server.isOwner ? ` · ${t("Owner")}` : ""}
-          </span>
-        </div>
-        <span className="server-list-badge-slot">
-          {/* Discord: red = mentions only (a muted server keeps them); plain unread = bold name + white dot. */}
-          <ServerUnreadBadge count={phoneTile(server).mentions} />
-        </span>
-      </button>
+      {(() => {
+        // Discord (draft A): white pill + bold name = unread, red = mentions only (a muted
+        // server keeps them), muted = dim name + bell-slash.
+        const tile = phoneTile(server);
+        return (
+          <button
+            type="button"
+            className={`server-list-item${tile.unread ? " has-unread" : ""}${tile.muted ? " is-muted" : ""}`}
+            onClick={() => {
+              if (dragServerId) return;
+              onSelectServer?.(server);
+            }}
+          >
+            <ServerAvatar server={server} />
+            <div className="server-list-copy">
+              <span className="server-list-name">{serverDisplayName(server)}</span>
+              <span className="server-list-sub">
+                {t("{count} members", { count: server.memberCount || 1 })}
+                {server.isOwner ? ` · ${t("Owner")}` : ""}
+              </span>
+              <span className="a11y-sr">
+                {tile.muted ? `, ${t("Muted")}` : ""}
+                {tile.mentions > 0 ? `, ${t("dnr.mentions", { n: tile.mentions })}` : tile.unread ? `, ${t("dnr.unread")}` : ""}
+              </span>
+            </div>
+            <span className="server-list-badge-slot">
+              {tile.muted ? <BellOff size={16} className="server-list-mute-ic" aria-hidden="true" /> : null}
+              <MentionBadge count={tile.mentions} />
+            </span>
+          </button>
+        );
+      })()}
     </li>
   );
 
@@ -829,6 +846,7 @@ export default function ServersSidebar({
     mute: (server, optionId) => muteServer(serverOf(server.id) || server, optionId, menuCtx),
     unmute: (server) => unmuteServer(serverOf(server.id) || server, menuCtx),
     level: (server, level) => setServerNotificationLevel(serverOf(server.id) || server, level, menuCtx),
+    suppress: (server, key) => toggleServerSuppress(serverOf(server.id) || server, key, menuCtx),
     invite: (server) => runServerDialog("invite", server),
     settings: (server) => runServerDialog("settings", server),
     createChannel: (server) => runServerDialog("createChannel", server),
@@ -920,6 +938,9 @@ export default function ServersSidebar({
   const categoryMenuActions = {
     markRead: (node) => markServersRead([{ id: activeServer?.id, channels: node.children || [] }], channelUnread, menuCtx),
     toggle: (node) => setCollapsedCats((prev) => ({ ...prev, [node.id]: !prev[node.id] })),
+    // Discord: a muted category hides its channels' white dots; mentions still count.
+    muteCategory: (node) => handleToggleChannelMute(node.id, true),
+    unmuteCategory: (node) => handleToggleChannelMute(node.id, false),
     createChannel: (node) => setChannelModal({ mode: "create", defaultType: "text", parentId: node.id }),
     access: (node) => setChannelAccess(node),
     edit: (node) => setChannelModal({ mode: "edit", channel: node }),
@@ -938,6 +959,7 @@ export default function ServersSidebar({
         caps={{ manageChannels: canManageChannels, manageRoles: canManageRoles }}
         collapsed={Boolean(collapsedCats[node.id])}
         unread={unreadChannelsOf({ channels: node.children || [] }, channelUnread).length}
+        muted={isChannelMuted(node.id)}
         onClose={() => setCatMenu(null)}
         on={categoryMenuActions}
       />
@@ -1154,8 +1176,9 @@ export default function ServersSidebar({
       {channelListReady ? channelTree.map((node) => {
         if (node.type === "category") {
           const closed = Boolean(collapsedCats[node.id]);
+          const catMuted = isChannelMuted(node.id);
           return (
-            <div key={node.id} className={desk ? "dnav-cat" : "server-channel-cat"}>
+            <div key={node.id} className={`${desk ? "dnav-cat" : "server-channel-cat"}${catMuted ? " is-muted" : ""}`}>
               <div
                 className={desk ? "dnav-sec-row" : "server-channel-cat-row"}
                 onContextMenu={(e) => {
@@ -1180,6 +1203,7 @@ export default function ServersSidebar({
                 >
                   {closed ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
                   <span lang={userTextLang(channelDisplayName(node))}>{channelDisplayName(node)}</span>
+                  {catMuted ? <span className="a11y-sr">{`, ${t("snf.categoryMutedA11y")}`}</span> : null}
                 </button>
                 {canManageChannels || canManageRoles ? (
                   <div className={desk ? "dnav-sec-actions" : "server-channel-cat-actions"}>
@@ -1227,6 +1251,8 @@ export default function ServersSidebar({
                     )}
                   </div>
                 ) : null}
+                {/* Muted category (Discord): bell-slash at the row's end, past the tools. */}
+                {catMuted ? <BellOff size={13} className={desk ? "dnav-sec-mut" : "server-channel-cat-mut"} aria-hidden="true" /> : null}
               </div>
               {!closed &&
                 node.children.map((ch) => (
@@ -1235,7 +1261,7 @@ export default function ServersSidebar({
                     channel={ch}
                     active={activeChannel?.id === ch.id}
                     desk={desk}
-                    mentions={desk && (ch.type === "text" || ch.type === "announcement") ? mentionsForChannel(ch.id) : 0}
+                    mentions={ch.type === "text" || ch.type === "announcement" ? mentionsForChannel(ch.id) : 0}
                     canManage={canManageChannels}
                     menuOpen={channelMenuId === ch.id}
                     voiceState={voiceStates[ch.id]}
@@ -1243,7 +1269,9 @@ export default function ServersSidebar({
                     participantStreams={participantStreams}
                     localStream={localVoiceStream}
                     myUserId={myVoiceUserId}
-                    muted={ch.type === "text" || ch.type === "announcement" ? isChannelMuted(ch.id) : false}
+                    muted={ch.type === "text" || ch.type === "announcement" ? isChannelEffectivelyMuted(ch.id, node.id) : false}
+                    // Discord: a channel muted only through its category is quiet, without its own bell.
+                    mutedByCategory={(ch.type === "text" || ch.type === "announcement") && !isChannelMuted(ch.id) && isChannelMuted(node.id)}
                     unread={ch.type === "text" || ch.type === "announcement" ? channelUnread[ch.id] || 0 : 0}
                     muteTick={mutedChannelTick}
                     canManageRoles={canManageRoles}
@@ -1308,7 +1336,7 @@ export default function ServersSidebar({
             channel={node}
             active={activeChannel?.id === node.id}
             desk={desk}
-            mentions={desk && (node.type === "text" || node.type === "announcement") ? mentionsForChannel(node.id) : 0}
+            mentions={node.type === "text" || node.type === "announcement" ? mentionsForChannel(node.id) : 0}
             canManage={canManageChannels}
             menuOpen={channelMenuId === node.id}
             draggable={channelListDraggable}
@@ -1623,7 +1651,7 @@ export default function ServersSidebar({
   );
 
   /* ── New desktop navigation (draft A): the server rail and the open server's column ── */
-  const railTileOpts = { channelUnread, isMuted: isServerMuted, mentionsOf: mentionsForServer };
+  const railTileOpts = { channelUnread, isMuted: isServerMuted, mentionsOf: mentionsForServer, channelMuted: channelMutedOf };
   const railDrop = async (target) => {
     const draggedId = dragServerId;
     setDragServerId(null);
@@ -1838,12 +1866,16 @@ export default function ServersSidebar({
           <GlassWrap when={glassServerOpen} className="sidebar-content g-server-split">
             {glassServerOpen ? (
               <nav className="g-server-rail" aria-label={t("Servers")}>
-                {servers.map((server) => (
+                {servers.map((server) => {
+                  // Same rules as the desktop rail (draft A): white pill = unread, red = mentions.
+                  const railOn = String(server.id) === String(activeServer.id);
+                  const railSt = phoneTile(server);
+                  return (
                   <button
                     key={server.id}
                     type="button"
-                    className={`g-server-rail-btn${String(server.id) === String(activeServer.id) ? " on" : ""}`}
-                    aria-label={serverDisplayName(server)}
+                    className={`g-server-rail-btn${railOn ? " on" : railSt.unread ? " is-dot" : ""}`}
+                    aria-label={[serverDisplayName(server), railSt.mentions > 0 ? t("dnr.mentions", { n: railSt.mentions }) : !railOn && railSt.unread ? t("dnr.unread") : ""].filter(Boolean).join(", ")}
                     aria-current={String(server.id) === String(activeServer.id) ? "page" : undefined}
                     onClick={() => onSelectServer?.(server)}
                     onContextMenu={(e) => {
@@ -1859,8 +1891,10 @@ export default function ServersSidebar({
                     })}
                   >
                     <ServerAvatar server={server} />
+                    {railSt.mentions > 0 ? <BumpBadge className="g-server-rail-bdg" value={badgeText(railSt.mentions)} /> : null}
                   </button>
-                ))}
+                  );
+                })}
                 <button
                   type="button"
                   className="g-server-rail-add"
@@ -2224,16 +2258,11 @@ function ServerAvatar({ server }) {
   return <ServerIcon server={server} />;
 }
 
-function ServerUnreadBadge({ count }) {
-  const t = useT();
+/** Red mention count (Discord: red = mentions only). Read by the row's own a11y text. */
+function MentionBadge({ count }) {
   const n = Number(count) || 0;
   if (n <= 0) return null;
-  const label = n > 99 ? "99+" : String(n);
-  return (
-    <span role="img" className="server-unread-badge" aria-label={t("svoice.unreadCount", { count: label })}>
-      {label}
-    </span>
-  );
+  return <BumpBadge className="server-unread-badge is-mention" value={badgeText(n)} />;
 }
 
 function resolveMemberVoiceStream(member, { joinedHere, myUserId, localStream, participantStreams }) {
@@ -2435,6 +2464,7 @@ function ChannelRow({
   rulesLocked = false,
   desk = false,
   mentions = 0,
+  mutedByCategory = false,
 }) {
   const t = useT();
   const menuBtnRef = useRef(null);
@@ -2623,8 +2653,7 @@ function ChannelRow({
   if (desk) {
     // New desktop navigation (draft A): 34 px rows, the unread pill at the panel edge, a red
     // mention badge, the member count on voice rows, the members listed under the channel.
-    const showUnread = unreadCount > 0 && !active && !muted;
-    const mentionCount = Number(mentions) || 0;
+    const { unread: showUnread, mentions: mentionCount } = channelRowState({ unread: unreadCount, mentions, active, muted });
     return renderRowShell(
       `dnav-chw${active ? " is-active" : ""}${joinedHere ? " is-joined" : ""}${muted ? " is-muted" : ""}${showUnread ? " is-unread" : ""}${dragging ? " is-dragging" : ""}${dragOver ? " is-drag-over" : ""}${menuOpen ? " is-menu-open" : ""}`,
       <>
@@ -2653,8 +2682,8 @@ function ChannelRow({
           </span>
           {channel.nsfw ? <span className="dnav-tag" title={t("NSFW")}>{t("svh.badgeNsfw")}</span> : null}
           {isVoiceLike ? <ServerEventChannelTag channelId={channel.id} /> : null}
-          {muted ? <BellOff size={14} className="dnav-mut-ic" aria-hidden /> : null}
-          {mentionCount > 0 ? <span className="dnav-cbdg" aria-hidden="true">{badgeText(mentionCount)}</span> : null}
+          {muted && !mutedByCategory ? <BellOff size={14} className="dnav-mut-ic" aria-hidden /> : null}
+          {mentionCount > 0 ? <BumpBadge className="dnav-cbdg" value={badgeText(mentionCount)} /> : null}
           {isVoiceLike && voiceMembers.length > 0 ? <span className="dnav-cnt" aria-hidden="true">{voiceMembers.length}</span> : null}
           {rulesLocked && isVoiceLike ? (
             <span className="rsc-row-lock" id={`rsc-lock-${channel.id}`} title={t("rsc.lock.voiceLabel")}>
@@ -2728,8 +2757,11 @@ function ChannelRow({
     );
   }
 
+  // Discord (draft A) on the phone / old column too: unread = bold name + white pill,
+  // red = mentions only (a muted channel keeps them), muted = dim + bell-slash.
+  const { unread: rowUnread, mentions: rowMentions } = channelRowState({ unread: unreadCount, mentions, active, muted });
   return renderRowShell(
-    `server-channel-row-wrap ${active ? "active" : ""} ${joinedHere ? "is-joined-voice" : ""} ${muted ? "is-muted-channel" : ""} ${unreadCount > 0 ? "has-unread" : ""} ${dragging ? "is-dragging" : ""} ${dragOver ? "is-drag-over" : ""}`,
+    `server-channel-row-wrap ${active ? "active" : ""} ${joinedHere ? "is-joined-voice" : ""} ${muted ? "is-muted-channel" : ""} ${rowUnread ? "has-unread" : ""} ${dragging ? "is-dragging" : ""} ${dragOver ? "is-drag-over" : ""}`,
     <>
       {dragHandleOnly && draggable ? (
         <button
@@ -2769,6 +2801,7 @@ function ChannelRow({
         <span className="a11y-sr">
           {`, ${t(channel.type === "voice" ? "Voice channel" : channel.type === "stage" ? "Stage channel" : "Text channel")}`}
           {muted ? `, ${t("Muted")}` : ""}
+          {rowMentions > 0 ? `, ${t("dnr.mentions", { n: rowMentions })}` : rowUnread ? `, ${t("dnr.unread")}` : ""}
           {isVoiceLike && voiceMembers.length > 0 ? `, ${t("a11y.servers.inVoice", { count: voiceMembers.length })}` : ""}
         </span>
         {channel.nsfw ? (
@@ -2781,7 +2814,7 @@ function ChannelRow({
             {t("svh.badgeAnn")}
           </span>
         ) : null}
-        {muted ? <BellOff size={12} className="server-channel-mute-icon" aria-hidden /> : null}
+        {muted && !mutedByCategory ? <BellOff size={12} className="server-channel-mute-icon" aria-hidden /> : null}
         {/* Server events: "CANLI" while an event runs here, its start time when it starts soon. */}
         {isVoiceLike ? <ServerEventChannelTag channelId={channel.id} /> : null}
         {isVoiceLike && voiceMembers.length > 0 ? (
@@ -2800,8 +2833,8 @@ function ChannelRow({
             ) : null}
           </span>
         ) : null}
-        {(channel.type === "text" || channel.type === "announcement") && unreadCount > 0 ? (
-          <ServerUnreadBadge count={unreadCount} />
+        {(channel.type === "text" || channel.type === "announcement") && rowMentions > 0 ? (
+          <MentionBadge count={rowMentions} />
         ) : null}
         {rulesLocked && isVoiceLike ? (
           <span className="rsc-row-lock" id={`rsc-lock-${channel.id}`} title={t("rsc.lock.voiceLabel")}>

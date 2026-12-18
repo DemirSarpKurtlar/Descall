@@ -675,6 +675,13 @@ function createNotifyActions(deps = {}) {
         const { roleTokensToText } = require("./serverMentions");
         rows = rows.map((r) => ({ ...r, content: roleTokensToText(r.content, roles || []) }));
       }
+      // <#kanal> / <@kişi> tokens: "#kanal-adı" / "@ad" (lib/notifyTokens.js).
+      const tokens = require("./notifyTokens");
+      if (rows.some((r) => tokens.hasTokens(r.content))) {
+        rows = await Promise.all(rows.map(async (r) => (tokens.hasTokens(r.content)
+          ? { ...r, content: await tokens.resolveNotifyTokens(db, channel.server_id, r.content) }
+          : r)));
+      }
     }
     // Up to and including the notified message, oldest first.
     let list = rows;

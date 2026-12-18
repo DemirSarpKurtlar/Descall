@@ -14,10 +14,11 @@ import { getServerMembers } from "../../../api/servers";
 import { armVoiceModFeedback } from "../../../lib/voiceModFeedback";
 import { AlertBox } from "./kit";
 import { useSvh } from "./useSvh";
-import { copyServerId, editServerNickname, muteServer, setServerNotificationLevel, unmuteServer } from "../serverMenuActions";
+import { copyServerId, editServerNickname, muteServer, setServerNotificationLevel, toggleServerSuppress, unmuteServer } from "../serverMenuActions";
+import { mentionsForServer } from "../../../lib/serverMentions.js";
 import { unreadChannelsOf } from "../../../lib/serverContextMenu";
 import { applyServerMute } from "./pagesGeneral";
-import { getServerMute, isServerMuted } from "./serverMute";
+import { getServerMute } from "./serverMute";
 import { setFolderColor } from "./folderColors";
 import { promptAction } from "../../../lib/glassConfirm";
 import { useToast } from "../../../context/ToastContext";
@@ -273,13 +274,14 @@ export default function HubHost({ mode, b, servers, activeServer, serverFolders,
     const menuCtx = { t, toast, me, onServerUpdated: cb.onServerUpdated };
     const safe = (fn) => async (...a) => { try { await fn(...a); } catch (err) { toast(err?.message || s.failed, "error"); } };
     return (
-      <ServerLongPressMenu key={`sm-${sv.id}`} rect={sm.rect} server={sv} unread={isServerMuted(sv.id) ? 0 : unread} online={onlineCountOf(menuMembers.get(String(sv.id)), onlineUsers, me)}
+      <ServerLongPressMenu key={`sm-${sv.id}`} rect={sm.rect} server={sv} unread={unread} mentions={mentionsForServer(sv.id)} online={onlineCountOf(menuMembers.get(String(sv.id)), onlineUsers, me)}
         folders={serverFolders} onClose={close}
         on={{
           markRead: safe(() => markRead([sv])),
           mute: (id) => muteServer(sv, id, menuCtx),
           unmute: () => unmuteServer(sv, menuCtx),
           level: (lv) => setServerNotificationLevel(sv, lv, menuCtx),
+          suppress: (key) => toggleServerSuppress(sv, key, menuCtx),
           invite: () => openHub(sv, P({ id: "iv" })),
           settings: () => openHub(sv, settingsRoutes(sv)),
           createChannel: () => openHub(sv, [{ id: "chCreate", defaultType: "text", ...(phone ? { cancel: true } : null) }]),
