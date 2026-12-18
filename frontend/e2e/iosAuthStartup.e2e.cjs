@@ -1,16 +1,17 @@
 'use strict';
 
 /**
- * iPhone app, signed out: how fast the sign-in screen comes up and how its bottom strip and
- * keyboard state look (owner's report, 29 Nov 2026).
+ * iPhone app, signed out: how fast the sign-in screen comes up and how its live line and
+ * keyboard state look (owner's report, 29 Nov 2026; draft A "Odak" 18 Dec 2026: the live
+ * line under the card replaced the bottom strip, the language picker sits in the top bar).
  *
  *   1. Start-up, iPhone 390 x 844, Capacitor iOS shell stub, CPU throttled (default 4x), every
  *      API answer delayed (default 700 ms, a phone on mobile data): first paint, when the
  *      sign-in card is rendered, when the boot splash is gone (card usable), when the
- *      "N kişi şu an burada" pill shows its count. Cold start (empty storage) and warm start
+ *      live line under the card shows its count. Cold start (empty storage) and warm start
  *      (second launch, same storage). The first screen must not wait for the network.
- *   2. Bottom strip: the pill's place is held from the first frame (no pop-in, no shift of
- *      the language picker), the last known count shows at once on a warm start.
+ *   2. Live line: its place is held from the first frame (no pop-in, the card never moves
+ *      when it arrives), the last known count shows at once on a warm start.
  *   3. Keyboard (simulated: iOS 26 WebKit shrinks the viewport by the keyboard,
  *      interactive-widget=resizes-content, and the Swift bridge reports the overlap; "overlay"
  *      keeps the full-height layout as older iOS does): the card sits right above the
@@ -74,16 +75,16 @@ function installProbe() {
     if (t.card == null && vis(card)) t.card = now;
     if (t.cardUsable == null && t.card != null && t.splashGone != null) {
       t.cardUsable = now;
-      // Is the counter's place taken when the card shows (count or placeholder)?
-      t.slotAtCard = vis(document.querySelector('.asu-pfoot .asu-herepill'));
+      // Is the live line's place taken when the card shows (line or placeholder)?
+      t.slotAtCard = vis(document.querySelector('.asu-ll'));
     }
-    const pill = document.querySelector('.asu-pfoot .asu-herepill');
+    const pill = document.querySelector('[data-testid="asu-live-line"]');
     if (t.pill == null && vis(pill) && /\d/.test(pill.textContent || '')) t.pill = now;
-    const lang = document.querySelector('.asu-pfoot .asu-lang');
-    if (vis(lang)) {
-      const x = Math.round(lang.getBoundingClientRect().left);
-      if (langX != null && x !== langX) t.pillShift += 1;
-      langX = x;
+    // Once the card is usable it must not move when the live line arrives (its place is held).
+    if (t.cardUsable != null && vis(card)) {
+      const y = Math.round(card.getBoundingClientRect().top);
+      if (langX != null && y !== langX) t.pillShift += 1;
+      langX = y;
     }
     if (t.pill == null || t.cardUsable == null) requestAnimationFrame(tick);
   };
@@ -112,7 +113,7 @@ function measure() {
     card: box('.asu-card'), field: box('#asu-identifier'), title: box('.asu-card .asu-title'),
     submit: b ? { top: Math.round(b.top), bottom: Math.round(b.bottom) } : null,
     apple: box('.asu-card .apple-signin-btn'), top: box('.asu-ptop'), head: box('.asu-head'),
-    lang: box('.asu-pfoot .asu-lang'), pill: box('.asu-pfoot .asu-herepill'), foot: box('.asu-pfoot'),
+    lang: box('.asu-ptop .asu-lang'), pill: box('[data-testid="asu-live-line"]'), legal: box('.asu-legal'),
     note: [...document.querySelectorAll('.asu-card .asu-title > span')].map((s) => s.textContent.trim()).filter(Boolean),
     over, scrollY: Math.round(window.scrollY), pageScrolls: page ? page.scrollHeight > page.clientHeight + 1 && getComputedStyle(page).overflowY !== 'visible' : false,
     kb: page ? page.classList.contains('is-kb') : false, tight: page ? page.classList.contains('is-kb-tight') : false,
@@ -206,8 +207,8 @@ async function main() {
     fs.writeFileSync(path.join(OUT, `startup-${TAG}.json`), JSON.stringify({ cpu: CPU, latency: LATENCY, runs: RUNS, summary, results }, null, 2));
 
     check(summary.cold.cardUsable != null, 'the sign-in card comes up');
-    check(summary.cold.pillShift === 0 && summary.warm.pillShift === 0, `the language picker does not move when the counter arrives (cold ${summary.cold.pillShift}, warm ${summary.warm.pillShift})`);
-    check(summary.cold.slotAtCard, 'cold start: the counter\'s place is held when the card shows');
+    check(summary.cold.pillShift === 0 && summary.warm.pillShift === 0, `the card does not move when the live line arrives (cold ${summary.cold.pillShift}, warm ${summary.warm.pillShift})`);
+    check(summary.cold.slotAtCard, 'cold start: the live line\'s place is held when the card shows');
     check(summary.warm.pillAfterCard != null && summary.warm.pillAfterCard <= 50, `warm start: the cached count is there with the card (${summary.warm.pillAfterCard} ms later)`);
 
     // The first screen never waits for the network: with every API answer 6 s late the card
@@ -233,8 +234,9 @@ async function main() {
       console.log(`[ios-auth] ${TAG} ${dev.name} rest`, JSON.stringify(rest));
       await shot('1-closed');
       check(!rest.note.length, `${dev.name}: no designer note under the card title (${rest.note.join(' | ')})`);
-      check(rest.lang && rest.pill && Math.abs((rest.lang.top + rest.lang.bottom) - (rest.pill.top + rest.pill.bottom)) <= 2, `${dev.name}: bottom strip, picker and counter on one line`);
-      check(rest.lang && rest.pill && rest.card && Math.abs(rest.lang.left - rest.card.left) <= 1 && Math.abs(rest.pill.right - rest.card.right) <= 1, `${dev.name}: bottom strip on the card's edges`);
+      check(rest.pill && rest.card && rest.pill.top > rest.card.bottom && Math.abs(rest.pill.left - rest.card.left) <= 1 && Math.abs(rest.pill.right - rest.card.right) <= 1, `${dev.name}: live line under the card, on its edges`);
+      check(rest.lang && rest.top && rest.card && rest.lang.top >= rest.top.top && Math.abs(rest.lang.right - rest.card.right) <= 1, `${dev.name}: language picker in the top bar, on the card's right edge`);
+      check(rest.legal && rest.pill && rest.legal.top > rest.pill.bottom && rest.legal.bottom <= rest.inner, `${dev.name}: legal line at the bottom, on screen`);
       check(!rest.over.length, `${dev.name}: nothing sticks out on the right (${rest.over.join(', ')})`);
 
       for (const mode of dev.modes) {
@@ -284,7 +286,7 @@ async function main() {
         await page.setViewportSize({ width: dev.W, height: dev.H });
         await sleep(900);
         const closed = await page.evaluate(measure);
-        check(!closed.kb && closed.lang && rest.lang && closed.lang.top === rest.lang.top && closed.card?.top === rest.card?.top, `${tag} closed: back in place (strip ${closed.lang?.top} vs ${rest.lang?.top}, card ${closed.card?.top} vs ${rest.card?.top})`);
+        check(!closed.kb && closed.pill && rest.pill && closed.pill.top === rest.pill.top && closed.card?.top === rest.card?.top, `${tag} closed: back in place (live line ${closed.pill?.top} vs ${rest.pill?.top}, card ${closed.card?.top} vs ${rest.card?.top})`);
       }
       await ctx.close();
     }

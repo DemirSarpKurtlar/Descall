@@ -372,7 +372,7 @@ const SCENES = {};
 // 1. Sign-up card on the phone, scrolled to the bottom: terms box, the "sıfır tolerans"
 //    note and the bottom button; then the Şifresiz tab of the password fix panel.
 SCENES['signup-phone'] = async (s) => {
-  s.watch = ['.asu-card', '.asu-title h2', '.legal-consent', '.legal-consent-note', '.asu-sticky', '.asu-sticky .asu-btn', '#asu-fix-tab-passwordless', '#asu-fix-panel', '.asu-pfoot'];
+  s.watch = ['.asu-card', '.asu-title h2', '.legal-consent', '.legal-consent-note', '.asu-sticky', '.asu-sticky .asu-btn', '#asu-fix-tab-passwordless', '#asu-fix-panel', '.asu-ll'];
   const { ctx, page, errors } = await newPhone({ signedIn: false });
   try {
     await page.goto(`${base}/`, { waitUntil: 'domcontentloaded', timeout: 60000 });

@@ -1,19 +1,24 @@
 /**
- * The page around the sign-up card (growth 1B), desktop and phone:
- *   desktop (Electron, Tauri, web app, wide)  live ribbon on top, the card in the middle with
- *                                             the logo and "N people are here", server
- *                                             snippets either side (from 1180 px)
- *   phone (iOS / Android app, up to 768 px)   draft B "centered card, balanced rhythm": logo,
- *                                             title, card and legal line as one block centered
- *                                             vertically; a bottom strip with the language
- *                                             picker and "N people are here right now" (the
- *                                             last known count at once, its place held until
- *                                             the first one arrives). The sign-in step keeps
- *                                             the head ("Welcome back"); the other steps use a
- *                                             compact top bar (logo, Descall, "N here").
- *                                             Keyboard open: the page is the visible area
- *                                             above the keyboard, the top bar over it and the
- *                                             card anchored on the keyboard (is-kb).
+ * The page around the sign-up card, desktop and phone (owner pick draft A "Odak",
+ * 18 Dec 2026; docs: descall-report/toplu-surum/03-karsilama-ve-deneyim):
+ *   desktop (Electron, Tauri, web app, iPad)  one fixed 420 px column in the middle of the
+ *                                             window (both ways): logo, title, the card,
+ *                                             the live line, the legal line. Language picker
+ *                                             in the top right corner. Nothing stretches
+ *                                             with the window; wide windows only show more
+ *                                             of the background light.
+ *   phone (iOS / Android app, up to 768 px)   top bar (logo, Descall, language picker); the
+ *                                             title, the card and the live line as one block
+ *                                             centred between the top bar and the legal line
+ *                                             at the bottom. The live line's place is held
+ *                                             from the first frame (last known answer, else
+ *                                             a still placeholder). Steps after the first
+ *                                             (and the keyboard) hide the title and the live
+ *                                             line. Keyboard open: the page is the visible
+ *                                             area above the keyboard and the card is
+ *                                             anchored on the keyboard (is-kb).
+ * Each live fact appears once (LiveLine). No infinite animation anywhere on the page
+ * (AGENTS.md Idle CPU).
  * `children` is the card (AdaptiveAuthCard); `compact` and `phone` are set on phones.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -22,7 +27,7 @@ import { ChevronDown, Globe } from "../../ui/Icon.jsx";
 import { useLiveSnippetsState } from "./useLiveSnippets.js";
 import { phoneKeyboardLayout } from "./phoneKeyboardLayout.js";
 import { nativeKeyboardState, subscribeNativeKeyboard } from "../../../hooks/useMobileKeyboard.js";
-import { LiveRibbon, liveSides, HerePill } from "./LiveSnippets.jsx";
+import { LiveLine } from "./LiveSnippets.jsx";
 import "../../../styles/adaptive-auth.css";
 
 function Logo({ className }) {
@@ -61,8 +66,8 @@ export function LegalLine({ t, onOpenLegal }) {
 }
 
 /**
- * The phone strip's language picker: a pill (globe, language, chevron) over a native select,
- * so the phone's own picker opens (wheel on iOS, list on Android).
+ * The language picker: a pill (globe, language, chevron) over a native select, so the
+ * system's own picker opens (wheel on iOS, list on Android, a menu on desktop).
  */
 export function LanguagePill() {
   const t = useT();
@@ -188,18 +193,16 @@ export default function AdaptiveAuthShell({ phone = false, desktopShell = false,
   const t = useT();
   // Phone: ask right after the first paint (its place is already held), not 400 ms later.
   const [live, liveFailed] = useLiveSnippetsState({ delayMs: phone ? 0 : 400 });
-  // Phone strip: hold the counter's place until the first count (or a failed load).
-  const reserveHere = phone && !liveFailed;
-  // No count and none coming (failed, or nobody online): the picker alone, centred.
-  const hereSolo = !(Number(live?.platform?.online) > 0) && !(reserveHere && !live);
+  // Phone: hold the live line's place until the first answer (or a failed load).
+  const reserveLive = phone && !liveFailed;
   const [step, setStep] = useState("start");
   const onStepChange = useCallback((s) => setStep(s), []);
-  const [leftCol, rightCol] = phone ? [null, null] : liveSides(live, t);
-  // Draft B: the start and the sign-in step keep the logo head; the rest use the top bar.
+  // The start and the sign-in step keep the title; the rest go compact on phones.
   const compactHead = phone && step !== "start" && step !== "login";
   const signIn = phone && step === "login";
   const pageRef = useRef(null);
   const kb = usePhoneKeyboard(pageRef, phone);
+  const legal = footer || <LegalLine t={t} onOpenLegal={onOpenLegal} />;
 
   return (
     <main
@@ -208,42 +211,31 @@ export default function AdaptiveAuthShell({ phone = false, desktopShell = false,
       style={kb.open ? { "--asu-vvh": `${kb.height}px`, "--asu-vvtop": `${kb.top}px` } : undefined}
       data-asu-step={step}
     >
-      {phone ? null : <LiveRibbon data={live} />}
+      {phone ? null : (
+        <div className="asu-corner">
+          <LanguagePill />
+        </div>
+      )}
       <div className="asu-body">
-        {leftCol}
         {phone ? (
           <div className="asu-ptop">
             <Logo className="asu-ptop-logo" />
             <b>Descall</b>
             <span className="asu-sp" />
-            <HerePill data={live} short reserve={reserveHere} />
+            <LanguagePill />
           </div>
         ) : null}
         <div className="asu-center">
-          {phone ? null : (
-            <div className="asu-ptop">
-              <Logo className="asu-ptop-logo" />
-              <b>Descall</b>
-              <span className="asu-sp" />
-              <HerePill data={live} short />
-            </div>
-          )}
           <header className="asu-head">
-            <Logo className="asu-head-logo" />
+            {phone ? null : <Logo className="asu-head-logo" />}
             <h1>{signIn ? t("Welcome back") : t("Welcome to Descall")}</h1>
             <p>{signIn ? t("We recognized your account, no need to type it again.") : t("Voice, video and text chat. Free.")}</p>
-            {phone ? null : <HerePill data={live} withJoined={!leftCol && !rightCol} />}
           </header>
           {renderCard({ onStepChange, compact: phone, phone })}
-          {footer || <LegalLine t={t} onOpenLegal={onOpenLegal} />}
+          {compactHead || signIn ? null : <LiveLine data={live} reserve={reserveLive} phone={phone} />}
+          {phone ? null : legal}
         </div>
-        {phone ? (
-          <div className={`asu-pfoot${hereSolo ? " is-solo" : ""}`}>
-            <LanguagePill />
-            <HerePill data={live} reserve={reserveHere} />
-          </div>
-        ) : null}
-        {rightCol}
+        {phone ? legal : null}
       </div>
     </main>
   );

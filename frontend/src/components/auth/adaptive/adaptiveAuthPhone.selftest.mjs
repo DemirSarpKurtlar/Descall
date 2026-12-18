@@ -1,5 +1,6 @@
-// Phone sign-in page (29 Nov 2026 owner's report): the keyboard layout, the bottom strip's
-// live counter (cached, place held) and no designer note in the card.
+// Phone sign-in page (29 Nov 2026 owner's report; draft A "Odak" 18 Dec 2026): the keyboard
+// layout, the live line under the card (cached, place held), the top bar's language picker
+// and no designer note in the card.
 // node src/components/auth/adaptive/adaptiveAuthPhone.selftest.mjs
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
@@ -75,10 +76,13 @@ const shell = readFileSync(join(here, "AdaptiveAuthShell.jsx"), "utf8");
 const card = readFileSync(join(here, "AdaptiveAuthCard.jsx"), "utf8");
 const pill = readFileSync(join(here, "LiveSnippets.jsx"), "utf8");
 const css = readFileSync(join(src, "styles", "adaptive-auth.css"), "utf8");
-assert.match(shell, /<HerePill data=\{live\} reserve=\{reserveHere\} \/>/, "bottom strip holds the counter's place");
-assert.match(pill, /is-wait/, "placeholder pill");
-assert.match(css, /\.asu-pfoot \.asu-herepill \{[^}]*animation: asu-fade/, "the count fades in, it does not slide or pop");
-assert.match(css, /\.asu-pfoot\.is-solo \{[^}]*justify-content: center/, "the picker alone is centred");
+assert.match(shell, /<LiveLine data=\{live\} reserve=\{reserveLive\} phone=\{phone\} \/>/, "the live line's place is held on phones");
+assert.match(pill, /asu-ll is-wait/, "still placeholder of the same size");
+assert.doesNotMatch(css, /\.asu-ll\.is-wait \{[^}]*infinite/, "the placeholder does not loop");
+assert.match(css, /\.asu-page\.is-phone \.asu-ptop \{\s*display: flex;/, "the top bar is always there on phones");
+assert.match(shell, /<b>Descall<\/b>\s*<span className="asu-sp" \/>\s*<LanguagePill \/>/, "language picker in the top bar");
+assert.doesNotMatch(shell, /asu-pfoot/, "no bottom strip (the count is in the live line, once)");
+assert.match(css, /\.asu-page\.is-phone\.is-kb \.asu-head,\s*\.asu-page\.is-phone\.is-kb \.asu-legal,\s*\.asu-page\.is-phone\.is-kb \.asu-ll \{\s*display: none;/, "keyboard: title, legal line and live line step aside");
 assert.match(css, /\.asu-root\.asu-page\.is-phone\.is-kb \{[^}]*position: fixed;[^}]*height: var\(--asu-vvh/, "keyboard: page pinned to the visible area");
 assert.match(css, /\.asu-page\.is-phone\.is-kb \.asu-card \{[^}]*margin-top: auto/, "keyboard: the card sits on the keyboard");
 assert.doesNotMatch(css, /:has\(\.asu-card\[data-typing\]\)/, "focus alone no longer swaps the layout (that was the jump)");

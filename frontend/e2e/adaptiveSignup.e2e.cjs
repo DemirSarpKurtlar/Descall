@@ -125,6 +125,8 @@ async function main() {
   });
   const fails = [];
   const check = (cond, msg) => { if (!cond) fails.push(msg); };
+  /** The live answer for one block (draft A shots with today's one-server data). */
+  let liveOverride = null;
   const registers = [];
   const identifies = [];
   const ranges = [];
@@ -160,7 +162,7 @@ async function main() {
       };
       const json = (status, body) => r.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
       if (req.resourceType() === 'document') return passOn();
-      if (p === '/api/public-pages/live') return json(200, liveFixture());
+      if (p === '/api/public-pages/live') return json(200, liveOverride || liveFixture());
       if (/\/auth\/identify$/.test(p)) {
         const body = JSON.parse(req.postData() || '{}');
         identifies.push(body);
@@ -312,9 +314,11 @@ async function main() {
       await page.goto(`${base}/register?gd=1`, { waitUntil: 'load' });
       const card = page.locator('.asu-card');
       await card.waitFor({ timeout: 20000 });
-      await page.locator('.asu-side .asu-snip').first().waitFor({ timeout: 10000 }).catch(() => fails.push('desktop: live snippets did not appear'));
-      check(await page.locator('.asu-ribbon').isVisible(), 'desktop: live ribbon visible');
-      check(/87/.test(await page.locator('.asu-herepill').first().innerText().catch(() => '')), 'desktop: here pill shows the online count');
+      // Draft A "Odak" (18 Dec 2026): one live line under the card, no ribbon, no side cards.
+      await page.locator('[data-testid="asu-live-line"]').waitFor({ timeout: 10000 }).catch(() => fails.push('desktop: live line did not appear'));
+      check(/87/.test(await page.locator('[data-testid="asu-live-line"]').innerText().catch(() => '')), 'desktop: live line shows the online count');
+      check((await page.locator('.asu-ribbon, .asu-side, .asu-snip, .asu-herepill').count()) === 0, 'desktop: no ribbon, side cards or second online pill');
+      check(await page.locator('.asu-corner .asu-lang select').count() === 1, 'desktop: language picker in the corner');
       await page.fill('#asu-identifier', 'demir.kaya@g');
       const chip = page.locator('.asu-chip', { hasText: '@gmail.com' });
       await chip.waitFor({ timeout: 5000 });
@@ -392,7 +396,7 @@ async function main() {
       const { ctx, page, errors } = await newPage({ width: 1440, height: 900 });
       await page.goto(`${base}/login?gd=1`, { waitUntil: 'load' });
       await page.locator('.asu-card').waitFor({ timeout: 20000 });
-      await page.locator('.asu-side .asu-snip').first().waitFor({ timeout: 10000 }).catch(() => {});
+      await page.locator('[data-testid="asu-live-line"]').waitFor({ timeout: 10000 }).catch(() => {});
       // A busy server on the lookup: the sign-up card still opens (no dead end).
       await page.fill('#asu-identifier', 'busy@example.com');
       await page.click('button[type=submit]:has-text("Devam")');
@@ -693,7 +697,7 @@ async function main() {
       const { ctx, page, errors } = await newPage(vp, { mobile: true });
       await page.goto(`${base}/login?gd=1`, { waitUntil: 'load' });
       await page.locator('.asu-card').waitFor({ timeout: 20000 });
-      await page.locator('.asu-pfoot .asu-herepill').waitFor({ timeout: 8000 }).catch(() => fails.push(`${tag}: no live counter in the bottom strip`));
+      await page.locator('[data-testid="asu-live-line"]').waitFor({ timeout: 8000 }).catch(() => fails.push(`${tag}: no live line under the card`));
       await page.waitForTimeout(400);
       const g = await page.evaluate(() => {
         const box = (e) => e.getBoundingClientRect();
@@ -702,20 +706,34 @@ async function main() {
           .map((e) => ({ w: Math.round(box(e).width), h: Math.round(box(e).height) }));
         const card = box(document.querySelector('.asu-card'));
         const page = document.querySelector('.asu-page');
-        return { controls, cardX: Math.round(card.x), cardW: Math.round(card.width), vw: innerWidth, fits: page.scrollHeight <= innerHeight + 1, lang: Boolean(document.querySelector('.asu-pfoot .asu-lang select')) };
+        return { controls, cardX: Math.round(card.x), cardW: Math.round(card.width), vw: innerWidth, fits: page.scrollHeight <= innerHeight + 1, lang: Boolean(document.querySelector('.asu-ptop .asu-lang select')) };
       });
       check(g.controls.length >= 3 && g.controls.every((c) => c.h === 52 && c.w === g.controls[0].w), `${tag}: every button and field 52 tall and one width (${JSON.stringify(g.controls)})`);
       check(g.cardX === 16 && g.cardW === g.vw - 32, `${tag}: 16 side margins (x ${g.cardX}, w ${g.cardW})`);
       check(g.fits, `${tag}: the start screen fits without scrolling`);
-      check(g.lang, `${tag}: language picker in the bottom strip`);
+      check(g.lang, `${tag}: language picker in the top bar`);
       if (vp.width === 393) {
+        // Draft A "Odak" on the phone: top bar, centred block, live line under the card, legal
+        // line at the bottom, each live fact once.
+        const ph = await page.evaluate(() => {
+          const r = (sel) => { const e = document.querySelector(sel); const b = e && e.getBoundingClientRect(); return b ? { y: b.y, h: b.height, b: b.bottom } : null; };
+          return { top: r('.asu-ptop'), card: r('.asu-card'), line: r('[data-testid="asu-live-line"]'), legal: r('.asu-legal'), text: document.querySelector('.asu-page').innerText, vh: innerHeight };
+        });
+        check(ph.line && ph.line.y > ph.card.b && ph.legal.y > ph.line.b && ph.legal.b <= ph.vh, `${tag}: card, live line, legal line at the bottom`);
+        check((ph.text.match(/87 kişi/g) || []).length === 1, `${tag}: online count once`);
+        await page.waitForTimeout(4000);
+        await shot(page, 'phone-a-start-dark.jpg');
+        await setTheme(page, 'light');
+        await page.waitForTimeout(200);
+        await shot(page, 'phone-a-start-light.jpg');
+        await setTheme(page, 'dark');
         // (1) what the field reads the input as, (2) typo fix chip with one tap
         await page.locator('#asu-identifier').click();
-        check(!(await page.locator('.asu-ptop').isVisible()) && (await page.locator('.asu-head').isVisible()), `${tag}: focus alone (no keyboard yet) keeps the layout`);
+        check(await page.locator('.asu-head').isVisible(), `${tag}: focus alone (no keyboard yet) keeps the layout`);
         await openPhoneKeyboard(page, vp);
         await page.keyboard.type('deniz@gmial.com');
         check((await page.locator('[data-testid="asu-kind"]').innerText().catch(() => '')).trim() === 'E-posta', `${tag}: "E-posta" chip in the field`);
-        check(await page.locator('.asu-ptop').isVisible() && !(await page.locator('.asu-head').isVisible()), `${tag}: the keyboard swaps the head for the top bar`);
+        check(await page.locator('.asu-ptop').isVisible() && !(await page.locator('.asu-head').isVisible()) && !(await page.locator('[data-testid="asu-live-line"]').isVisible()), `${tag}: the keyboard hides the title and the live line, the top bar stays`);
         await page.locator('[data-testid="asu-typo"]').click();
         check((await page.inputValue('#asu-identifier')) === 'deniz@gmail.com', `${tag}: the typo chip fixes the address`);
         await page.fill('#asu-identifier', 'admin');
@@ -747,6 +765,55 @@ async function main() {
       if (errors.length) fails.push(`${tag}: page errors ${errors.join(' | ')}`);
       await ctx.close();
     }
+
+    // ---------------- desktop, draft A "Odak": one fixed column at any window size ----------------
+    // Owner report 17 Dec 2026 ("karışık ve orantısız", very wide Tauri window): nothing may
+    // grow with the window, every live fact once, no infinite animation on the page.
+    for (const [vp, theme, data, name] of [
+      [{ width: 1440, height: 900 }, 'dark', null, 'desktop-a-1440-dark.jpg'],
+      [{ width: 2000, height: 720 }, 'dark', 'one', 'desktop-a-2000x720-dark.jpg'],
+      [{ width: 2560, height: 1440 }, 'dark', null, 'desktop-a-2560-dark.jpg'],
+      [{ width: 1440, height: 900 }, 'light', null, 'desktop-a-1440-light.jpg'],
+    ]) {
+      const tag = `draft A ${vp.width}x${vp.height} ${theme}`;
+      liveOverride = data === 'one' ? { builtAt: new Date().toISOString(), platform: { online: 11, joinedToday: 21, countries: ['TR'] }, servers: [{ slug: 'truva-online', url: 'https://descall.com/s/truva-online', name: 'Truva Online', iconUrl: null, members: 4, online: 1, inVoice: 1, voice: { name: 'Lobi', count: 1 }, event: null, pin: '', category: 'gaming' }] } : null;
+      const { ctx, page, errors } = await newPage(vp, { theme });
+      await page.goto(`${base}/login?gd=1`, { waitUntil: 'load' });
+      await page.locator('.asu-card').waitFor({ timeout: 20000 });
+      await page.locator('[data-testid="asu-live-line"]').waitFor({ timeout: 10000 }).catch(() => fails.push(`${tag}: no live line`));
+      await setTheme(page, theme);
+      await page.waitForTimeout(4500); // entry fade and the two dot pulses are over
+      const g = await page.evaluate(() => {
+        const r = (sel) => { const e = document.querySelector(sel); if (!e) return null; const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height }; };
+        const col = r('.asu-center');
+        const skip = new Set([document.documentElement, document.body, document.getElementById('root')]);
+        const wide = [...document.querySelectorAll('.asu-page *')]
+          .filter((e) => !skip.has(e) && e.offsetParent && !e.closest('.asu-corner') && !e.matches('.asu-body'))
+          .map((e) => ({ c: e.className && String(e.className).slice(0, 40), w: Math.round(e.getBoundingClientRect().width) }))
+          .filter((e) => e.w > 440);
+        const loops = document.getAnimations().filter((a) => a.effect?.getComputedTiming?.().iterations === Infinity).map((a) => a.animationName || a.constructor.name);
+        const text = document.querySelector('.asu-page')?.innerText || '';
+        return { col, wide, loops, vw: innerWidth, vh: innerHeight, text, card: r('.asu-card'), line: r('[data-testid="asu-live-line"]'), legal: r('.asu-legal'), head: r('.asu-head') };
+      });
+      check(g.col && Math.round(g.col.w) === 420, `${tag}: column is 420 wide (${g.col && g.col.w})`);
+      check(g.col && Math.abs(g.col.x + g.col.w / 2 - g.vw / 2) <= 1, `${tag}: column centred horizontally`);
+      check(g.wide.length === 0, `${tag}: nothing wider than 440 px (${JSON.stringify(g.wide.slice(0, 4))})`);
+      check(g.loops.length === 0, `${tag}: no infinite animation at rest (${g.loops.join(', ')})`);
+      check(g.line && g.card && g.line.y > g.card.y + g.card.h && g.legal.y > g.line.y, `${tag}: card, live line, legal line in that order`);
+      if (g.vh >= 900) {
+        const top = g.head.y; const bottom = g.legal.y + g.legal.h;
+        check(Math.abs(top - (g.vh - bottom)) <= 70, `${tag}: block centred vertically (top ${Math.round(top)}, bottom gap ${Math.round(g.vh - bottom)})`);
+      }
+      if (data === 'one') {
+        check((g.text.match(/11 kişi/g) || []).length === 1, `${tag}: online count once`);
+        check((g.text.match(/Truva Online/g) || []).length === 1, `${tag}: server named once`);
+        check((g.text.match(/\b21\b/g) || []).length === 1, `${tag}: today's count once`);
+      }
+      await shot(page, name);
+      if (errors.length) fails.push(`${tag}: page errors ${errors.join(' | ')}`);
+      await ctx.close();
+    }
+    liveOverride = null;
 
     // ---------------- web site: the sign-up modal ----------------
     {

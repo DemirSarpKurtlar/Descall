@@ -1,6 +1,7 @@
 /* Uyarlanan kart (growth draft 1B): the email-first sign-in / sign-up card, its page
-   (desktop: live ribbon + snippets either side, phone: compact top bar) and the modal
-   variant on the web site. Geometry follows the approved draft (card 480 / r30, fields 46 /
+   (owner pick draft A "Odak", 18 Dec 2026: one fixed 420 px column centred in the window,
+   the live line under the card; phone: top bar, centred block, legal line at the bottom)
+   and the modal variant on the web site. Geometry follows the approved draft (card 480 / r30, fields 46 /
    r15, buttons 46 / r15, chips r999). Dark first; [data-theme="light"] below. */
 
 .asu-root {
@@ -131,80 +132,6 @@
     linear-gradient(170deg, #f4f6fd 0%, #eef0f8 50%, #e9ecf6 100%);
 }
 
-.asu-ribbon {
-  flex: none;
-  height: 34px;
-  display: flex;
-  align-items: center;
-  overflow: hidden;
-  background: rgba(8, 9, 14, 0.32);
-  border-bottom: 0.5px solid rgba(255, 255, 255, 0.07);
-  font-size: var(--fs-12);
-  color: var(--asu-t2);
-  position: relative;
-}
-
-[data-theme="light"] .asu-ribbon {
-  background: rgba(255, 255, 255, 0.55);
-  border-bottom-color: rgba(18, 19, 26, 0.08);
-}
-
-.asu-ribbon-tag {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 14px;
-  height: 100%;
-  font-weight: 750;
-  font-size: var(--fs-11);
-  letter-spacing: 0.08em;
-  color: var(--asu-ok);
-  background: #0d0e15;
-  position: relative;
-  z-index: 2;
-  box-shadow: 14px 0 16px -4px #0d0e15;
-  text-transform: uppercase;
-}
-
-[data-theme="light"] .asu-ribbon-tag {
-  background: #f4f6fd;
-  box-shadow: 14px 0 16px -4px #f4f6fd;
-}
-
-.asu-ribbon-track {
-  display: flex;
-  gap: 0;
-  white-space: nowrap;
-  padding-left: 20px;
-  animation: asu-tick 48s linear infinite;
-  will-change: transform;
-}
-
-.asu-ribbon:hover .asu-ribbon-track {
-  animation-play-state: paused;
-}
-
-.asu-ribbon-track {
-  flex: none;
-  padding-left: 0;
-}
-
-.asu-ribbon-seq {
-  flex: none;
-  display: flex;
-  gap: 34px;
-  min-width: 100vw;
-  padding: 0 34px 0 20px;
-  box-sizing: border-box;
-}
-
-.asu-ribbon-seq > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-}
-
 .asu-herepills {
   display: inline-flex;
   flex-wrap: wrap;
@@ -215,16 +142,6 @@
 .asu-herepill.is-joined svg {
   color: var(--asu-ok);
   flex: none;
-}
-
-.asu-ribbon-track b {
-  color: var(--asu-t1);
-  font-weight: 650;
-}
-
-@keyframes asu-tick {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
 }
 
 @keyframes asu-pulse {
@@ -251,35 +168,45 @@
   flex: none;
 }
 
-.asu-dot.is-pulse {
-  animation: asu-pulse 1.8s infinite;
+/* Two pulses, then still (Idle CPU: no infinite decorative animation). */
+.asu-dot.is-pulse,
+.asu-dot.is-twice {
+  animation: asu-pulse 1.8s ease-out 0.3s 2 both;
 }
 
+/* Draft A: one column, fixed width, centred both ways. margin: auto (not justify-content)
+   so a short window scrolls from the top instead of cutting the logo off. */
 .asu-body {
   flex: 1 0 auto;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 480px) minmax(0, 1fr);
-  gap: 28px;
-  padding: 28px 30px 30px;
-  align-items: start;
-}
-
-.asu-side {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding-top: 70px;
-  min-width: 0;
-  animation: asu-in 0.5s ease both;
+  padding: 64px 24px 40px;
 }
 
 .asu-center {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
-  grid-column: 2;
+  gap: 16px;
+  width: 100%;
+  max-width: 420px;
+  margin: auto;
   min-width: 0;
+}
+
+.asu-corner {
+  position: absolute;
+  top: 16px;
+  right: 18px;
+  z-index: 2;
+}
+
+.asu-corner .asu-lang {
+  height: 34px;
+  padding: 0 12px 0 11px;
+  border-radius: 17px;
+  background: var(--asu-glass);
+  box-shadow: inset 0 0 0 0.5px var(--asu-glass-ring);
 }
 
 .asu-head {
@@ -291,8 +218,8 @@
 }
 
 .asu-head-logo {
-  width: 64px;
-  height: 64px;
+  width: 60px;
+  height: 60px;
   border-radius: 18px;
   overflow: hidden;
   box-shadow: 0 16px 36px -10px rgba(88, 122, 245, 0.75);
@@ -306,7 +233,7 @@
 }
 
 .asu-head h1 {
-  margin: 6px 0 0;
+  margin: 8px 0 0;
   font-size: var(--fs-28);
   font-weight: 750;
   letter-spacing: -0.03em;
@@ -395,59 +322,6 @@
   box-shadow: inset 0 0 0 0.5px var(--asu-glass-ring);
 }
 
-/* Side snippet cards */
-.asu-snip {
-  border-radius: 20px;
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  opacity: 0.94;
-  background: var(--asu-glass);
-  box-shadow: inset 0 0 0 0.5px var(--asu-glass-ring), 0 24px 60px -24px rgba(0, 0, 0, 0.7);
-  backdrop-filter: blur(26px) saturate(190%);
-  -webkit-backdrop-filter: blur(26px) saturate(190%);
-  color: inherit;
-  text-decoration: none;
-  transition: transform 0.18s ease, opacity 0.18s ease;
-}
-
-a.asu-snip:hover {
-  opacity: 1;
-  transform: translateY(-1px);
-}
-
-[data-theme="light"] .asu-snip {
-  box-shadow: inset 0 0 0 0.5px var(--asu-glass-ring), 0 20px 50px -28px rgba(30, 40, 90, 0.3);
-}
-
-.asu-snip-hd {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.asu-snip-hd > div {
-  min-width: 0;
-}
-
-.asu-snip-hd > div > b {
-  display: block;
-  font-size: var(--fs-13);
-  font-weight: 650;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.asu-snip-hd > div > span {
-  display: block;
-  font-size: var(--fs-11);
-  color: var(--asu-t3);
-  margin-top: 1px;
-}
-
 .asu-sv {
   display: inline-grid;
   place-items: center;
@@ -470,74 +344,141 @@ a.asu-snip:hover {
   display: block;
 }
 
-.asu-vc {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 9px 10px;
-  border-radius: 12px;
-  background: rgba(0, 0, 0, 0.22);
-}
-
-[data-theme="light"] .asu-vc {
-  background: rgba(18, 19, 26, 0.05);
-}
-
-.asu-vc-ch {
+/* ---------- live line (draft A) ----------
+   One row under the card: overlapping server icons, "N people online right now" + the
+   busiest server (the next one every 6 s, a timer), "+N today" chip. Enters once. */
+.asu-ll {
+  width: 100%;
+  min-height: 54px;
   display: flex;
   align-items: center;
-  gap: 7px;
-  font-size: var(--fs-12);
-  color: var(--asu-t2);
-  font-weight: 600;
-  min-width: 0;
+  gap: 11px;
+  padding: 8px 8px 8px 10px;
+  border-radius: 18px;
+  background: var(--asu-glass);
+  box-shadow: inset 0 0 0 0.5px var(--asu-glass-ring);
+  backdrop-filter: blur(26px) saturate(190%);
+  -webkit-backdrop-filter: blur(26px) saturate(190%);
+  animation: asu-in 0.25s ease-out both;
 }
 
-.asu-vc-ch > span:first-of-type {
+.asu-ll.is-wait {
+  animation: none;
+  opacity: 0.55;
+}
+
+.asu-ll-stack {
+  display: flex;
+  flex: none;
+}
+
+.asu-ll-stack .asu-sv {
+  --sv: 28px;
+  width: var(--sv);
+  height: var(--sv);
+  border-radius: 9px;
+  font-size: var(--fs-10, 0.625rem);
+  box-shadow: 0 0 0 2.5px #1b1d29, inset 0 0 0 0.5px rgba(255, 255, 255, 0.22);
+}
+
+[data-theme="light"] .asu-ll-stack .asu-sv {
+  box-shadow: 0 0 0 2.5px #f1f3fa, inset 0 0 0 0.5px rgba(255, 255, 255, 0.22);
+}
+
+.asu-ll-stack .asu-sv + .asu-sv {
+  margin-left: -7px;
+}
+
+.asu-ll-solo {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  color: var(--asu-ok);
+  background: rgba(61, 220, 132, 0.12);
+}
+
+.asu-ll-tx {
+  flex: 1;
   min-width: 0;
+  font-size: 0.78125rem;
+  line-height: 1.35;
+  color: var(--asu-t2);
+}
+
+.asu-ll-tx b {
+  color: var(--asu-t1);
+  font-weight: 650;
+}
+
+.asu-ll-l1 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.asu-ll-l1 .asu-dot {
+  width: 6px;
+  height: 6px;
+}
+
+.asu-ll-l1 > span {
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
-.asu-vc-ch em {
-  margin-left: auto;
-  color: var(--asu-ok);
-  font-size: var(--fs-11);
-  font-style: normal;
+.asu-ll-l2 {
+  color: var(--asu-t3);
+  font-size: 0.71875rem;
   white-space: nowrap;
-}
-
-.asu-pin {
-  margin: 0;
-  font-size: var(--fs-13);
-  line-height: 1.4;
-  color: var(--asu-t2);
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
   overflow: hidden;
+  text-overflow: ellipsis;
+  animation: asu-fade 0.25s ease-out both;
 }
 
-.asu-flags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.asu-flags span {
-  font-size: var(--fs-11);
-  font-weight: 600;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.07);
-  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.12);
+.asu-ll-l2 b {
   color: var(--asu-t2);
 }
 
-[data-theme="light"] .asu-flags span {
-  background: rgba(18, 19, 26, 0.05);
-  box-shadow: inset 0 0 0 0.5px rgba(18, 19, 26, 0.1);
+.asu-ll-l2.is-main {
+  font-size: 0.78125rem;
+  color: var(--asu-t2);
+}
+
+.asu-ll-today {
+  flex: none;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-12);
+  font-weight: 650;
+  white-space: nowrap;
+  color: var(--asu-chip-t);
+  background: var(--asu-chip);
+  box-shadow: inset 0 0 0 0.5px var(--asu-chip-ring);
+}
+
+.asu-ll-today b {
+  color: var(--asu-t1);
+}
+
+html.a11y-solid .asu-ll,
+html.gd-lite .asu-ll {
+  background: #1b1d29;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+html.a11y-solid[data-theme="light"] .asu-ll,
+html.gd-lite[data-theme="light"] .asu-ll {
+  background: #f1f3fa;
 }
 
 /* ---------- card ---------- */
@@ -1496,34 +1437,22 @@ a.asu-snip:hover {
 
 /* ---------- layouts ---------- */
 
-/* Between phone and the three columns: the card alone, ribbon kept. */
-@media (max-width: 1179px) {
-  .asu-page .asu-body {
-    grid-template-columns: minmax(0, 480px);
-    justify-content: center;
-  }
-
-  .asu-page .asu-side {
-    display: none;
-  }
-
-  .asu-page .asu-center {
-    grid-column: 1;
+/* Short desktop windows: less air above the logo (the column still centres). */
+@media (max-height: 760px) {
+  .asu-page:not(.is-phone) .asu-body {
+    padding-top: 56px;
+    padding-bottom: 24px;
   }
 }
 
-/* ---------- phone: draft B "centered card, balanced rhythm" ----------
-   Phones and windows up to 768 px (lib/deviceLayout.js). Logo, title, card and legal line
-   are one block centred vertically; the language picker and the live counter sit in a strip
-   at the bottom. Side margin 16, card padding 20, card corner 28; every button and field is
+/* ---------- phone: draft A "Odak" (18 Dec 2026), on the draft B rhythm ----------
+   Phones and windows up to 768 px (lib/deviceLayout.js). Top bar (logo, Descall, language
+   picker); title, card and live line are one block centred between the top bar and the legal
+   line at the bottom. Side margin 16, card padding 20, card corner 28; every button and field is
    52 tall with corner 16; spacing 4 / 8 / 12 / 16 / 20 / 24. Type: 28 title, 22 card title,
    17 body, buttons and fields (no iOS zoom), 15 / 13 helper, 12 legal. Typing in the first
    field (keyboard open) swaps the head for the compact top bar and leaves the field and the
    button in the card. The desktop / iPad card above is unchanged. */
-.asu-page.is-phone .asu-ribbon {
-  display: none;
-}
-
 .asu-page.is-phone .asu-body {
   display: flex;
   flex-direction: column;
@@ -1540,6 +1469,25 @@ a.asu-snip:hover {
   max-width: 480px;
   margin: 0 auto;
   padding: 16px 0 8px;
+}
+
+.asu-page.is-phone .asu-ll {
+  min-height: 58px;
+  margin-top: 16px;
+  padding: 8px 10px 8px 12px;
+}
+
+.asu-page.is-phone .asu-ll-stack .asu-sv {
+  --sv: 30px;
+  border-radius: 10px;
+}
+
+.asu-page.is-phone .asu-ll-tx {
+  font-size: 0.84375rem;
+}
+
+.asu-page.is-phone .asu-ll-l2 {
+  font-size: 0.78125rem;
 }
 
 /* head: logo, title, one line */
@@ -1581,9 +1529,9 @@ a.asu-snip:hover {
   display: none;
 }
 
-/* compact top bar: the steps after the first and typing in the first field */
+/* top bar: logo, Descall, language picker (every step) */
 .asu-page.is-phone .asu-ptop {
-  display: none;
+  display: flex;
   flex: none;
   height: 44px;
   gap: 8px;
@@ -1592,66 +1540,30 @@ a.asu-snip:hover {
   margin: 8px auto 0;
 }
 
-.asu-page.is-phone.is-compact .asu-ptop {
-  display: flex;
-}
-
 .asu-page.is-phone .asu-ptop b {
   font-size: var(--fs-17);
   font-weight: 650;
 }
 
-.asu-page.is-phone .asu-legal {
-  margin-top: 16px;
-  font-size: var(--fs-12);
-  line-height: 1.34;
-}
-
-/* bottom strip: the language picker and the live counter as a matching pair of glass
-   pills on the card's edges. The counter's place is held from the first frame (last known
-   count from the cache, else a quiet placeholder) and its text fades in, so nothing pops in
-   or moves. No count coming at all: the picker alone, centred. */
-.asu-pfoot {
-  flex: none;
-  height: 48px;
-  width: 100%;
-  max-width: 480px;
-  margin: 0 auto 4px;
-  padding: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.asu-pfoot.is-solo {
-  justify-content: center;
-}
-
-.asu-pfoot .asu-lang,
-.asu-pfoot .asu-herepill {
-  height: 36px;
-  border-radius: 18px;
-  font-size: var(--fs-13);
-  font-weight: 600;
-  color: var(--asu-t2);
+.asu-page.is-phone .asu-ptop .asu-lang {
+  height: 34px;
+  padding: 0 12px 0 11px;
+  border-radius: 17px;
   background: var(--asu-glass);
   box-shadow: inset 0 0 0 0.5px var(--asu-glass-ring);
   backdrop-filter: blur(26px) saturate(190%);
   -webkit-backdrop-filter: blur(26px) saturate(190%);
 }
 
-.asu-pfoot .asu-lang {
-  padding: 0 12px 0 11px;
-}
-
-.asu-pfoot .asu-herepill {
-  padding: 0 14px 0 12px;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-  animation: asu-fade 0.32s ease both;
+/* legal line: at the bottom of the page, under the centred block */
+.asu-page.is-phone .asu-legal {
+  flex: none;
+  width: 100%;
+  max-width: 480px;
+  margin: 12px auto 0;
+  padding: 0 12px 10px;
+  font-size: var(--fs-12);
+  line-height: 1.34;
 }
 
 .asu-herepill.is-wait,
@@ -1670,7 +1582,7 @@ a.asu-snip:hover {
   height: 9px;
   border-radius: 5px;
   background: rgba(255, 255, 255, 0.13);
-  animation: asu-skel 1.4s ease-in-out infinite;
+  /* still (Idle CPU): no loop on a placeholder */
 }
 
 .asu-livepill .asu-skel {
@@ -2013,14 +1925,9 @@ a.asu-snip:hover {
   padding-bottom: 12px;
 }
 
-.asu-page.is-phone.is-kb .asu-ptop {
-  display: flex;
-  animation: asu-fade 0.2s ease both;
-}
-
 .asu-page.is-phone.is-kb .asu-head,
 .asu-page.is-phone.is-kb .asu-legal,
-.asu-page.is-phone.is-kb .asu-pfoot {
+.asu-page.is-phone.is-kb .asu-ll {
   display: none;
 }
 
@@ -2059,10 +1966,6 @@ a.asu-snip:hover {
 
   .asu-page.is-phone .asu-legal {
     margin-top: 12px;
-  }
-
-  .asu-pfoot {
-    margin-bottom: 0;
   }
 
   .asu-page.is-phone .asu-head h1 {
@@ -2124,27 +2027,17 @@ body:not(.electron-app) .asu-page {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .asu-ribbon-track {
-    animation: none;
-    overflow-x: auto;
-  }
-
-  /* Still ribbon: the loop's second copy is not needed. */
-  .asu-ribbon-seq + .asu-ribbon-seq {
-    display: none;
-  }
-
   .asu-step,
-  .asu-side,
+  .asu-ll,
+  .asu-ll-l2,
   .asu-bp,
   .asu-herepill,
-  .asu-pfoot .asu-herepill,
-  .asu-skel,
-  .asu-page.is-phone.is-kb .asu-ptop {
+  .asu-skel {
     animation: none;
   }
 
-  .asu-dot.is-pulse {
+  .asu-dot.is-pulse,
+  .asu-dot.is-twice {
     animation: none;
   }
 

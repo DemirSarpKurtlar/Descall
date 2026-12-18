@@ -7,6 +7,9 @@
  */
 export const ADAPTIVE_SIGNUP = {
   "tr": {
+    "{count, plural, one {# person} other {# people}}": "{count, plural, one {# kişi} other {# kişi}}",
+    "{people} online right now": "{people} şu an çevrimiçi",
+    "+{count} today": "+{count} bugün",
     "1 thing to fix": "1 şey düzeltilecek",
     "A 6-digit code to {email}.": "{email} adresine 6 haneli kod.",
     "A few words joined into a phrase you use nowhere else.": "Birkaç kelimeyi, başka yerde kullanmadığın bir cümlede birleştir.",
@@ -147,6 +150,9 @@ export const ADAPTIVE_SIGNUP = {
     "Not available with an API token.": "API anahtarıyla kullanılamaz.",
   },
   "de": {
+    "{count, plural, one {# person} other {# people}}": "{count, plural, one {# Person} other {# Personen}}",
+    "{people} online right now": "{people} gerade online",
+    "+{count} today": "+{count} heute",
     "1 thing to fix": "1 Sache zu korrigieren",
     "A 6-digit code to {email}.": "Ein 6-stelliger Code an {email}.",
     "A few words joined into a phrase you use nowhere else.": "Verbinde ein paar Wörter zu einem Satz, den du sonst nirgends nutzt.",
@@ -287,6 +293,9 @@ export const ADAPTIVE_SIGNUP = {
     "Not available with an API token.": "Mit einem API-Token nicht verfügbar.",
   },
   "es": {
+    "{count, plural, one {# person} other {# people}}": "{count, plural, one {# persona} other {# personas}}",
+    "{people} online right now": "{people} en línea ahora",
+    "+{count} today": "+{count} hoy",
     "1 thing to fix": "1 cosa por corregir",
     "A 6-digit code to {email}.": "Un código de 6 dígitos a {email}.",
     "A few words joined into a phrase you use nowhere else.": "Une unas cuantas palabras en una frase que no uses en ningún otro sitio.",
@@ -427,6 +436,9 @@ export const ADAPTIVE_SIGNUP = {
     "Not available with an API token.": "No disponible con un token de API.",
   },
   "fr": {
+    "{count, plural, one {# person} other {# people}}": "{count, plural, one {# personne} other {# personnes}}",
+    "{people} online right now": "{people} en ligne en ce moment",
+    "+{count} today": "+{count} aujourd'hui",
     "1 thing to fix": "1 chose à corriger",
     "A 6-digit code to {email}.": "Un code à 6 chiffres à {email}.",
     "A few words joined into a phrase you use nowhere else.": "Assemble quelques mots en une phrase que tu n'utilises nulle part ailleurs.",
@@ -567,6 +579,9 @@ export const ADAPTIVE_SIGNUP = {
     "Not available with an API token.": "Indisponible avec un jeton d'API.",
   },
   "pt-BR": {
+    "{count, plural, one {# person} other {# people}}": "{count, plural, one {# pessoa} other {# pessoas}}",
+    "{people} online right now": "{people} online agora",
+    "+{count} today": "+{count} hoje",
     "1 thing to fix": "1 coisa para corrigir",
     "A 6-digit code to {email}.": "Um código de 6 dígitos para {email}.",
     "A few words joined into a phrase you use nowhere else.": "Junte algumas palavras numa frase que você não usa em nenhum outro lugar.",
@@ -707,6 +722,9 @@ export const ADAPTIVE_SIGNUP = {
     "Not available with an API token.": "Indisponível com um token de API.",
   },
   "ru": {
+    "{count, plural, one {# person} other {# people}}": "{count, plural, one {# человек} few {# человека} many {# человек} other {# человека}}",
+    "{people} online right now": "{people} сейчас в сети",
+    "+{count} today": "+{count} сегодня",
     "1 thing to fix": "Нужно исправить 1 пункт",
     "A 6-digit code to {email}.": "6-значный код на {email}.",
     "A few words joined into a phrase you use nowhere else.": "Соедините несколько слов во фразу, которую больше нигде не используете.",
