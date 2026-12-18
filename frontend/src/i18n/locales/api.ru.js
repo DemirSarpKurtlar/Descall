@@ -479,4 +479,7 @@ export const API_RU = {
   "You must accept the server rules first.": "Сначала примите правила сервера.",
   "The server rules changed. Read them again.": "Правила сервера изменились. Прочитайте их ещё раз.",
   "Interest servers are not available yet.": "Подборка серверов по интересам пока недоступна.",
+  "Only text channels and categories can be muted.": "Заглушить можно только текстовые каналы и категории.",
+  "Server mute sync is not available yet.": "Синхронизация заглушения сервера пока недоступна.",
+  "mutedUntil must be a time, \"forever\" or null.": "mutedUntil должно быть временем, \"forever\" или null.",
 };
