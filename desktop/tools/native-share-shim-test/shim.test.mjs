@@ -269,6 +269,12 @@ test("a failed native start never opens WebView2's picker after the user picked"
   assert.equal(e3 && e3.name, "NotReadableError");
   assert.equal(starts(p), 2, "no further native starts for the failed pick");
   assert.ok(!p.calls.some((c) => c[0] === "original"), "WebView2's own picker never opened");
+  // "Tekrar dene": the user picks again in the picker (selectDisplaySource -> fresh) = a new start.
+  await p.window.__descallNativeShare.select("window:77:0", { fresh: true });
+  const e4 = await quiet(() => md.getDisplayMedia({ video: true, audio: false }).then(() => null, (e) => e));
+  assert.equal(e4 && e4.name, "NotReadableError");
+  assert.ok(starts(p) > 2, "a fresh pick from the picker starts the native lane again");
+  assert.ok(!p.calls.some((c) => c[0] === "original"), "still never WebView2's picker");
 });
 
 test("a native start that fails once succeeds on the retry with the same pick", async () => {

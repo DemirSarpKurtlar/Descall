@@ -342,7 +342,7 @@
       : (sourceId) => {
         const ns = nativeShare();
         if (!ns || typeof sourceId !== "string" || !/^(screen|window):[\w:.-]+$/.test(sourceId)) return Promise.resolve(false);
-        return Promise.resolve().then(() => ns.select(sourceId)).then(Boolean, () => false);
+        return Promise.resolve().then(() => ns.select(sourceId, { fresh: true })).then(Boolean, () => false);
       },
 
     isWindowFocused: () => invoke("window_is_focused"),

@@ -718,12 +718,15 @@
       live.track(out);
       return out;
     },
-    select(id) {
+    select(id, opts) {
       if (typeof id !== "string" || !/^(screen|window):[\w:.-]+$/.test(id)) return Promise.resolve(false);
       pending = { id, at: Date.now() };
-      // A new pick is a new attempt by the user ("Tekrar dene"): never answer it with the
-      // previous pick's failure.
-      failedPick = null;
+      // A pick the user made in the picker (electron-api-shim selectDisplaySource passes
+      // { fresh: true }; "Tekrar dene" goes through the picker) is a new attempt: never answer
+      // it with the previous pick's failure. The automatic desktop-source fallback
+      // (premium-shim.js getUserMedia) selects the same id without it and keeps getting the
+      // failure for FAILED_PICK_MS, so a dead source is never started twice in a row.
+      if (opts && opts.fresh === true) failedPick = null;
       return Promise.resolve(true);
     },
     caps: () => invoke("screen_share_caps").catch(() => null),
