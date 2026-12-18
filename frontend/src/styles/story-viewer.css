@@ -363,7 +363,12 @@ html:is([data-theme="light"], .theme-light) .stv-view:not(.is-phone) .stv-arrow 
 .stv-ringrow { display: flex; align-items: center; gap: 1cqw; position: relative; }
 .stv-ringrow::before { content: ""; position: absolute; left: 50%; top: 50%; width: 30cqw; height: 30cqw; margin: -15cqw; border-radius: 50%; border: 0.8cqw solid rgba(255, 140, 90, 0.55); box-shadow: 0 0 8cqw rgba(255, 90, 80, 0.35); }
 .stv-cav { width: 17cqw; height: 17cqw; border-radius: 50%; overflow: hidden; position: relative; box-shadow: 0 0 0 0.6cqw rgba(13, 17, 36, 0.9); }
-.stv-cav > * { width: 100% !important; height: 100% !important; }
+/* The avatar inside fills the circle at every card size (Avatar sets max-width / max-height in px
+   inline, which beat the old width: 100%; the face sat 64 px in the top corner of a 124 px circle on
+   a big desktop window). Effect ring and shop frame are drawn for the 64 px size, so the card shows
+   the plain face. */
+.stv-cav > .ui-avatar { width: 100% !important; height: 100% !important; min-width: 0 !important; min-height: 0 !important; max-width: none !important; max-height: none !important; font-size: 17cqw !important; }
+.stv-cav > .ui-avatar > :not(.ui-avatar-inner) { display: none !important; }
 .stv-cav.l { transform: translateX(2cqw); }
 .stv-cav.r { transform: translateX(-2cqw); }
 .stv-fl { position: relative; width: 30cqw; height: 30cqw; display: grid; place-items: center; }

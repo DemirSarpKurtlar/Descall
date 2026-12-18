@@ -148,7 +148,7 @@ function dayOf(ymd) {
   return Number.isFinite(t) ? new Date(t) : null;
 }
 
-export function StreakStory({ body, owner, t, locale }) {
+export function StreakStory({ body, owner, t, locale, still = false }) {
   const count = Math.max(0, Math.floor(Number(body?.count) || 0));
   const byKey = typeof body?.tier === "string" ? STREAK_TIERS.findIndex((x) => x.key === body.tier) : -1;
   const tierIdx = byKey >= 0
@@ -166,9 +166,9 @@ export function StreakStory({ body, owner, t, locale }) {
     <div className="stv-c stv-c-card stv-c-streak">
       <div className="stv-k">{upper(t("sts.cardLabel"), locale)}</div>
       <div className="stv-ringrow">
-        <div className="stv-cav l"><Avatar user={owner} name={nameOf(owner)} size={64} frame={false} animate="never" /></div>
+        <div className="stv-cav l"><Avatar user={owner} name={nameOf(owner)} size={64} frame={false} animate={still ? "never" : "always"} /></div>
         <div className="stv-fl"><StreakFlame tier={tierIdx} size={96} /></div>
-        <div className="stv-cav r"><Avatar user={peer} name={nameOf(peer)} size={64} frame={false} animate="never" /></div>
+        <div className="stv-cav r"><Avatar user={peer} name={nameOf(peer)} size={64} frame={false} animate={still ? "never" : "always"} /></div>
       </div>
       <div className="stv-n">{count}</div>
       <div className="stv-names">{t("sts.cardNames", { a: nameOf(owner), b: nameOf(peer) })}</div>
@@ -306,7 +306,7 @@ function StoryBase({ story, owner, mediaRef, muted, onReady, onError, showChip, 
     case "text":
       return <TextStory body={body} t={t} />;
     case "streak":
-      return <StreakStory body={body} owner={owner} t={t} locale={locale} />;
+      return <StreakStory body={body} owner={owner} t={t} locale={locale} still={still} />;
     case "badge":
       return <BadgeStory body={body} story={story} t={t} locale={locale} />;
     case "now":
