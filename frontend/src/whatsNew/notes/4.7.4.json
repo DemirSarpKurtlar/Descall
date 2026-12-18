@@ -1,0 +1,90 @@
+{
+  "version": "4.7.4",
+  "date": "2026-12-18",
+  "supersededBy": "5.0.0",
+  "hero": "Sparkle",
+  "tr": {
+    "title": "60 yeni rozet ve daha net ses",
+    "summary": "Bir şey yaparak kazanılan 30 yeni rozet, sadece Descall ekibinin verebildiği 30 rozet ve iki gizli rozet. Sesli aramalarda boğuk ve cızırtılı ses de düzeldi.",
+    "items": [
+      {
+        "kind": "new",
+        "icon": "Sparkle",
+        "title": "30 kazanılabilir rozet",
+        "text": "Mesaj, sesli sohbet, arkadaş, sunucu ve seri gibi şeyler için yeni rozetler. Açık olanlar kasanda gri olarak bekliyor."
+      },
+      {
+        "kind": "new",
+        "icon": "CheckCircle",
+        "title": "İlerlemeni gör",
+        "text": "Kazanmadığın bir rozete dokun: ne yapman gerektiğini ve ne kadar kaldığını gösterir."
+      },
+      {
+        "kind": "new",
+        "icon": "Lock",
+        "title": "İki gizli rozet",
+        "text": "Adları kazanana kadar ??? olarak görünür. Nasıl alındığını bulmak sana kalmış."
+      },
+      {
+        "kind": "new",
+        "icon": "ShieldCheck",
+        "title": "Ekibin verdiği 30 rozet",
+        "text": "Bunlar kendiliğinden gelmez, sadece Descall ekibi verebilir."
+      },
+      {
+        "kind": "fix",
+        "icon": "CheckCircle",
+        "title": "Boğuk ses yok",
+        "text": "Gürültü engelleme artık sesin tizlerini kesmiyor, konuşmalar daha net ve doğal duyuluyor."
+      },
+      {
+        "kind": "fix",
+        "icon": "ShieldCheck",
+        "title": "Daha az cızırtı",
+        "text": "Gürültü engelleme daha hafif çalışıyor, ses arada takılıp cızırdamıyor."
+      }
+    ]
+  },
+  "en": {
+    "title": "60 new badges and a clearer voice",
+    "summary": "30 new badges you earn by doing something, 30 only the Descall team can give, and two hidden ones. Voices in calls no longer sound muffled or crackly.",
+    "items": [
+      {
+        "kind": "new",
+        "icon": "Sparkle",
+        "title": "30 badges to earn",
+        "text": "New badges for messages, voice chat, friends, servers and streaks. The ones that are on wait in your vault in grey."
+      },
+      {
+        "kind": "new",
+        "icon": "CheckCircle",
+        "title": "See your progress",
+        "text": "Tap a badge you don't have yet to see what it takes and how far along you are."
+      },
+      {
+        "kind": "new",
+        "icon": "Lock",
+        "title": "Two hidden badges",
+        "text": "Their names show as ??? until you earn them. Working out how is up to you."
+      },
+      {
+        "kind": "new",
+        "icon": "ShieldCheck",
+        "title": "30 badges from the team",
+        "text": "These never come on their own: only the Descall team can give them."
+      },
+      {
+        "kind": "fix",
+        "icon": "CheckCircle",
+        "title": "No more muffled voices",
+        "text": "Noise suppression no longer cuts the high end of your voice, so speech sounds clear and natural."
+      },
+      {
+        "kind": "fix",
+        "icon": "ShieldCheck",
+        "title": "Less crackle",
+        "text": "Noise suppression runs lighter, so audio no longer stutters and crackles."
+      }
+    ]
+  }
+}

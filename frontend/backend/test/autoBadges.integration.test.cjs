@@ -191,7 +191,7 @@ async function run() {
   useDeps({ db: () => premig });
   auto._reset();
   let list = await auto.listRules({ counts: true });
-  assert(list.ready === false && list.rules.length === 9 && list.rules.every((r) => r.enabled === false && r.eligible === null), "pre-migration: ready false, all off, no counts");
+  assert(list.ready === false && list.rules.length === require("../lib/autoBadges/rules").RULES.length && list.rules.every((r) => r.enabled === false && r.eligible === null), "pre-migration: ready false, all off, no counts");
   assert((await auto.noteActive(USER, { now: EKIM29_NOON })).every((r) => r === null), "pre-migration hook grants nothing");
   assert((await auto.runRule("ekim29")).error === "not_ready", "pre-migration run = not_ready");
   let threw = null;
@@ -259,7 +259,7 @@ async function run() {
     let r = await call(base, "GET", "/api/special-badges/auto", { token: user });
     assert(r.status === 200 && Array.isArray(r.body.enabled) && r.body.enabled.includes("ekim29") && !r.body.enabled.includes("ilk100"), `public auto list: ${JSON.stringify(r.body)}`);
     r = await call(base, "GET", "/api/admin/special-badges/auto?counts=1&fresh=1", { token: admin });
-    assert(r.status === 200 && r.body.ready === true && r.body.rules.length === 9, "list");
+    assert(r.status === 200 && r.body.ready === true && r.body.rules.length === require("../lib/autoBadges/rules").RULES.length, "list");
     const ek = r.body.rules.find((x) => x.id === "ekim29");
     assert(ek.enabled === true && ek.eligible === 2 && ek.holding === 2 && ek.revoked === 1, `ekim29 counts: ${JSON.stringify(ek)}`);
     assert(r.body.skipped.some((s) => s.id === "og" && s.why === "no_data_2025"), "skipped list with reasons");
