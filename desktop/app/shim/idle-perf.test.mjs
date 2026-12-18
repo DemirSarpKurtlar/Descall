@@ -93,7 +93,7 @@ for (const [f, ms] of Object.entries(POLLS)) {
 
 // Shims: repeating timers only while something runs.
 const SHIM_INTERVALS = {
-  "app/shim/native-screen-share.js": [1, "screen share running: black-picture check every 2 s, cleared once the hint was shown or the share ends"],
+  "app/shim/native-screen-share.js": [1, "screen share running: black-picture / late-audio check every 2 s, cleared once the hint was shown and late audio settled (20 s at most), or the share ends"],
   "app/shim/premium-shim.js": [1, "native instant-clip recorder running: info every 1 s, cleared when it stops"],
 };
 for (const f of walk(join(DESKTOP, "app/shim"), ".js")) {

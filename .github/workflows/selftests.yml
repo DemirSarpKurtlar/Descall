@@ -683,6 +683,7 @@ jobs:
           node ../desktop/app/shim/media-calls.test.mjs
           node ../desktop/app/shim/idle-perf.test.mjs
           node ../desktop/app/shim/startup.test.mjs
+          node ../desktop/app/shim/native-share-start.test.mjs
       - name: Install frontend dependencies (render selftests)
         run: |
           # GitHub release downloads (ffmpeg-static, Electron) sometimes answer 504; retry the install.

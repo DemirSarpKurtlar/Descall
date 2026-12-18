@@ -288,13 +288,17 @@ function windowBuilders(direct = /\bWebview(?:Window)?Builder::new\b/) {
 }
 
 // ---- black-screen hint: screen_share_stats is polled until the hint was shown, not for the
-// whole share (every 2 s for hours, T10 report).
+// whole share (every 2 s for hours, T10 report). Dec 2026: also while system audio that is
+// still starting (audioPending, Rust late_audio) has not come up, 20 s at most.
 {
   const ns = readFileSync(join(here, "native-screen-share.js"), "utf8");
   const at = ns.indexOf("s.hintTimer = setInterval(");
   assert.ok(at > 0, "the black-screen hint polls screen_share_stats");
   const body = ns.slice(at, ns.indexOf("}, 2000);", at));
-  assert.match(body, /hinted = true;\s*(?:\/\/[^\n]*\n\s*)*clearInterval\(s\.hintTimer\);\s*s\.hintTimer = null;/, "polling stops once the hint was shown");
+  assert.match(body, /hinted = true;/, "the hint is shown once");
+  assert.match(body, /if \(hinted && !audioWatch\) \{\s*clearInterval\(s\.hintTimer\);\s*s\.hintTimer = null;/, "polling stops once the hint was shown and the late audio is settled");
+  assert.match(ns, /const audioWatchUntil = Date\.now\(\) \+ 20000;/, "the late-audio watch has an end");
+  assert.match(body, /st\.audioState === 3[\s\S]*notice\("noAudio"\)/, "late audio that never came up: video-only notice");
 }
 
 // ---- a stop for an ended session never ends the next share (Tauri runs async commands
