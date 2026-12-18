@@ -3625,8 +3625,11 @@ export const nested = {
     "appBadge": "ПРИЛОЖЕНИЕ",
     "blockedMessages": "{count, plural, one {# сообщение от заблокированного пользователя} few {# сообщения от заблокированного пользователя} many {# сообщений от заблокированного пользователя} other {# сообщения от заблокированного пользователя}}",
     "coinRim": "ОДИН DESCOIN · MMXXVI · ОДИН DESCOIN · MMXXVI · ",
+    "jumpLatest": "Последние сообщения",
     "matchingMessages": "{count, plural, one {# подходящее сообщение} few {# подходящих сообщения} many {# подходящих сообщений} other {# подходящего сообщения}}",
     "members": "{count, plural, one {# участник} few {# участника} many {# участников} other {# участника}}",
+    "newMessagesPill": "{count, plural, one {# новое сообщение} few {# новых сообщения} many {# новых сообщений} other {# нового сообщения}}",
+    "newMessagesPillMany": "99+ новых сообщений",
     "newMessagesJump": "{count, plural, one {# новое сообщение, прокрутить вниз} few {# новых сообщения, прокрутить вниз} many {# новых сообщений, прокрутить вниз} other {# нового сообщения, прокрутить вниз}}",
     "participantsJoined": "{count, plural, one {Присоединился # участник} few {Присоединились # участника} many {Присоединились # участников} other {Присоединились # участника}}",
     "reactions": "{count, plural, one {# реакция} few {# реакции} many {# реакций} other {# реакции}}"

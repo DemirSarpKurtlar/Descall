@@ -3625,8 +3625,11 @@ export const nested = {
     "appBadge": "APP",
     "blockedMessages": "{count, plural, one {# Nachricht von einem blockierten Nutzer} other {# Nachrichten von einem blockierten Nutzer}}",
     "coinRim": "EIN DESCOIN · MMXXVI · EIN DESCOIN · MMXXVI · ",
+    "jumpLatest": "Neueste Nachrichten",
     "matchingMessages": "{count, plural, one {# passende Nachricht} other {# passende Nachrichten}}",
     "members": "{count, plural, one {# Mitglied} other {# Mitglieder}}",
+    "newMessagesPill": "{count, plural, one {# neue Nachricht} other {# neue Nachrichten}}",
+    "newMessagesPillMany": "99+ neue Nachrichten",
     "newMessagesJump": "{count, plural, one {# neue Nachricht, nach unten scrollen} other {# neue Nachrichten, nach unten scrollen}}",
     "participantsJoined": "{count, plural, one {# Teilnehmer ist beigetreten} other {# Teilnehmer sind beigetreten}}",
     "reactions": "{count, plural, one {# Reaktion} other {# Reaktionen}}"

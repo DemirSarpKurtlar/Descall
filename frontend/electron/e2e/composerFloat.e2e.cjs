@@ -3,7 +3,8 @@
 /**
  * Electron fixture for the floating composer (3.7.14).
  * Checks, in a DM with enough messages to scroll: the composer has no band of its
- * own (the message list runs to the bottom of the panel and scrolls under it),
+ * own (the message list runs to the bottom of the panel and scrolls under it, faded
+ * out by a mask before the capsules since Dec 2026 draft A),
  * the last message still clears the composer when scrolled to the bottom, the
  * field blurs what is behind it, and the send button is centred in the field
  * with the same inset on the right as top / bottom.
@@ -193,7 +194,10 @@ async function run(win) {
     if (Math.abs(vInset - vInset2) > 1.5) problems.push(`${tag}: send not vertically centred (${vInset.toFixed(1)} / ${vInset2.toFixed(1)})`);
     if (Math.abs(hInset - vInset) > 1.5) problems.push(`${tag}: send right inset ${hInset.toFixed(1)} != top inset ${vInset.toFixed(1)}`);
     if (Math.abs(m.send.w - m.send.h) > 0.5) problems.push(`${tag}: send not square (${m.send.w}x${m.send.h})`);
-    // 5. Messages scrolled up show through the composer (something is behind it).
+    // 5. Messages scrolled up still run under the composer, but the list fades them out
+    //    before the capsules (draft A "Yumuşak kaybolma", Dec 2026): nothing reads through.
+    const mask = await js(win, `(() => { const l = document.querySelector('.main-panel > .messages-container'); const cs = l && getComputedStyle(l); return cs ? (cs.maskImage || cs.webkitMaskImage || '') : ''; })()`);
+    if (!/linear-gradient/.test(mask)) problems.push(`${tag}: the list has no fade mask before the composer (${mask})`);
     await js(win, `(() => { const l = document.querySelector('.messages-container'); l.scrollTop = Math.max(0, l.scrollHeight - l.clientHeight - 120); return true; })()`);
     await sleep(400);
     const under = await js(win, `(() => { const i = document.querySelector('.composer-input').getBoundingClientRect(); return [...document.querySelectorAll('.message-bubble')].some((b) => { const r = b.getBoundingClientRect(); return r.bottom > i.top && r.top < i.bottom; }); })()`);
