@@ -33,8 +33,8 @@ const ITEM = "00000000-0000-4000-8000-0000000000b1";
 
 // 16-char codes; the first letters say what each one tests.
 const C = {
-  ALL: "ALLAAAAAAAAAAAA1",          // all, created now → OLD, IDLE, OTHER (not NEWB)
-  ACTIVE: "ACTIVEAAAAAAAAA2",       // active_7d → OLD, OTHER (not IDLE, not NEWB)
+  ALL: "ALLAAAAAAAAAAAA1",          // all → everyone allowed, also accounts newer than the code
+  ACTIVE: "ACTIVEAAAAAAAAA2",       // active_7d → OLD, OTHER, NEWB (not IDLE)
   NONE: "NONEAAAAAAAAAAA3",         // popup 'none' → nobody, ever
   SOLO: "SOLOAAAAAAAAAAA4",         // selected, only OLD → personal
   GROUP: "GROUPAAAAAAAAAA5",        // selected, OLD + OTHER → group
@@ -44,7 +44,7 @@ const C = {
   OFF: "OFFAAAAAAAAAAAA9",          // inactive
   LATER: "LATERAAAAAAAAAB1",        // starts tomorrow
   AGE: "AGEAAAAAAAAAAAB2",          // min age 60 days (OLD is 30) → hidden for OLD, shown for IDLE
-  OLDPUB: "OLDPUBAAAAAAAAB3",       // all, but created before OLD signed up → hidden for OLD
+  OLDPUB: "OLDPUBAAAAAAAAB3",       // all, created before OLD signed up → still listed (2026-12-18 fix)
   ITEMC: "ITEMCAAAAAAAAAB4",        // shop item → hidden while FROZEN
   MULTI: "MULTIAAAAAAAAAB5",        // once_per_user = false → stays after use
   BADGE: "BADGEAAAAAAAAAB6",        // kurucu badge
@@ -53,15 +53,17 @@ const C = {
 C.OTHERS = "OTHERSAAAAAAAAB8";      // selected, only OTHER
 
 async function run() {
-  const db = pg.freshDb("available", { migrations: ["20261026_special_badges.sql", "20261027_promo_available.sql"] });
+  const db = pg.freshDb("available", { migrations: ["20261026_special_badges.sql", "20261027_promo_available.sql", "20261218b_promo_available_any_signup.sql"] });
   const { url } = db;
   const rpc = (name, args) => pg.rpc(url, name, args);
   const one = (sql) => pg.q(url, sql);
   const list = async (uid) => (await rpc("promo_available_for", { p_user_id: uid })).items.map((i) => i.code).sort();
   const sorted = (...k) => k.map((x) => C[x]).sort();
   try {
-    // the migration is idempotent
-    one(require("fs").readFileSync(require("path").join(__dirname, "../../../supabase/migrations/20261027_promo_available.sql"), "utf8"));
+    // the migrations are idempotent (re-run in production order: the fix comes last)
+    for (const f of ["20261027_promo_available.sql", "20261218b_promo_available_any_signup.sql"]) {
+      one(require("fs").readFileSync(require("path").join(__dirname, "../../../supabase/migrations", f), "utf8"));
+    }
 
     const ago = (iv) => `now() AT TIME ZONE 'UTC' - interval '${iv}'`;
     one(`
@@ -101,10 +103,15 @@ async function run() {
     code(C.ADMB, { reward_type: "'special_badge'", reward_amount: "NULL", reward_ref: "'og'", popup_audience: "'selected'" }); target(C.ADMB, OLD);
 
     // ---- eligibility matrix
-    eq(await list(OLD), sorted("ALL", "ACTIVE", "SOLO", "GROUP", "ITEMC", "MULTI", "BADGE", "ADMB"), "OLD: public codes newer than the account, own targets");
-    eq(await list(OTHER), sorted("ALL", "ACTIVE", "GROUP", "OTHERS", "ITEMC", "MULTI", "BADGE"), "OTHER: own targets only");
-    eq(await list(IDLE), sorted("ALL", "AGE", "ITEMC", "MULTI", "OLDPUB"), "IDLE: not active_7d; old enough for AGE; older than OLDPUB");
-    eq(await list(NEWB), [], "NEWB: account newer than every public code, no targets");
+    eq(await list(OLD), sorted("ALL", "ACTIVE", "SOLO", "GROUP", "ITEMC", "MULTI", "BADGE", "ADMB", "OLDPUB"), "OLD: every live public code (also OLDPUB, older than the account), own targets");
+    eq(await list(OTHER), sorted("ALL", "ACTIVE", "GROUP", "OTHERS", "ITEMC", "MULTI", "BADGE", "OLDPUB"), "OTHER: public codes + own targets only");
+    eq(await list(IDLE), sorted("ALL", "AGE", "ITEMC", "MULTI", "OLDPUB"), "IDLE: not active_7d; old enough for AGE");
+    eq(await list(NEWB), sorted("ALL", "ACTIVE", "ITEMC", "MULTI", "OLDPUB"), "NEWB: signed up after every public code and still sees them; not AGE (too new), no targets");
+    // min_account_age_days still holds for accounts newer than the code
+    one(`UPDATE promo_codes SET min_account_age_days = 7 WHERE code_norm = '${C.OLDPUB}'`);
+    eq((await list(NEWB)).includes(C.OLDPUB), false, "NEWB: code with a 7-day minimum stays hidden for a 1-hour-old account");
+    eq((await list(OLD)).includes(C.OLDPUB), true, "OLD: 30-day account meets the 7-day minimum though it signed up after the code");
+    one(`UPDATE promo_codes SET min_account_age_days = 0 WHERE code_norm = '${C.OLDPUB}'`);
     eq(await list(BANNED), [], "banned: nothing");
     eq(await list(DELETED), [], "deleted: nothing");
     eq(await list(FROZEN), [], "frozen wallet: no DesCoin / item codes");
@@ -123,7 +130,7 @@ async function run() {
     eq(full.items.find((i) => i.code === C.ITEMC).reward.type, "shop_item", "item reward");
     eq(full.items.find((i) => i.code === C.BADGE).reward, { type: "special_badge", badgeId: "kurucu" }, "badge reward");
     eq(Object.keys(full.items[0]).sort(), ["code", "expiresAt", "id", "message", "remaining", "reward", "scope", "seen"], "item fields");
-    eq([full.count, full.unseen], [8, 8], "all unseen at first");
+    eq([full.count, full.unseen], [9, 9], "all unseen at first");
     assert(full.serverNow, "serverNow");
 
     // ---- no-leak: nothing the account can't use, even with a direct probe of every code

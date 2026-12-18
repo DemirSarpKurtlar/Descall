@@ -130,7 +130,7 @@ async function withoutDb(base) {
 
 /** Real database: the redeem flow and the no-leak check through HTTP. */
 async function withDb(base) {
-  const db = pg.freshDb("availhttp", { migrations: ["20261026_special_badges.sql", "20261027_promo_available.sql"] });
+  const db = pg.freshDb("availhttp", { migrations: ["20261026_special_badges.sql", "20261027_promo_available.sql", "20261218b_promo_available_any_signup.sql"] });
   try {
     pg.attachRpc(fake, db.url);
     pg.q(db.url, `
