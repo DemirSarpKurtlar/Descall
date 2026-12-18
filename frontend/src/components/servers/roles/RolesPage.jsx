@@ -561,7 +561,7 @@ export default function RolesPage({ server, onRolesChanged }) {
               alertTick={alertTick}
               onDiscard={reset}
               className="rv2-ubar"
-              labels={{ reset: t("rperm.ui.reset"), save: isNew ? t("rperm.ui.createRole") : t("rperm.ui.saveChanges"), saving: t("rperm.ui.saving"), discard: t("rperm.ui.discard") }}
+              labels={{ reset: t("rperm.ui.reset"), save: isNew ? t("rperm.ui.createRole") : t("rperm.ui.saveChanges"), saveShort: isNew ? t("rperm.ui.createRole") : t("rperm.ui.save"), saving: t("rperm.ui.saving"), discard: t("rperm.ui.discard") }}
             />
           </>
         )}

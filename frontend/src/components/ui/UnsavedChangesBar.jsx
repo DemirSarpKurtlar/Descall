@@ -58,7 +58,7 @@ export default function UnsavedChangesBar({
             <span className="ucb-ic" aria-hidden="true"><AlertCircle size={20} weight="fill" /></span>
             <div className="ucb-tx">
               <b>{text}</b>
-              {sub && !alert ? <span className="ucb-sub"> · {sub}</span> : null}
+              {sub && !alert ? <span className="ucb-sub">{sub}</span> : null}
             </div>
             {alert && onDiscard ? (
               <button type="button" className="ucb-btn is-discard" onClick={onDiscard} disabled={saving} data-testid={`${testId}-discard`}>
@@ -70,7 +70,12 @@ export default function UnsavedChangesBar({
               </button>
             )}
             <button type="button" className="ucb-btn is-save" onClick={onSave} disabled={saving || saveDisabled} data-testid={`${testId}-save`}>
-              {saving ? labels?.saving : labels?.save}
+              {saving ? labels?.saving : (
+                <>
+                  <span className="ucb-long">{labels?.save}</span>
+                  <span className="ucb-short">{labels?.saveShort || labels?.save}</span>
+                </>
+              )}
             </button>
           </div>
         </motion.div>
