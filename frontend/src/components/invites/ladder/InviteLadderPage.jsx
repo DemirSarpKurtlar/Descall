@@ -61,6 +61,7 @@ import { svgToPng } from "../qrPng.js";
 import { useInviteLadder } from "./ladderData.js";
 import { badgeName, partLabel, phoneStepText, stepText } from "./ladderText.js";
 import "../../../styles/invite-ladder.css";
+import useModalFocus from "../../../hooks/useModalFocus.js";
 
 const CHIP_ICON = { badge: Badge, frame: Target, banner: ImageIcon, glow: Sparkle };
 const RULE_ICON = { check: Check, calendar: Calendar, eye: Eye };
@@ -143,6 +144,9 @@ export default function InviteLadderPage({ layout = "desk", me = null, onClose =
   const [nudging, setNudging] = useState(null);
   const [nudged, setNudged] = useState(() => new Set());
   const [qrOpen, setQrOpen] = useState(false);
+  const qrRef = useRef(null);
+  // The QR sheet keeps Tab inside and hands focus back to the QR button when it closes.
+  useModalFocus(qrOpen, qrRef);
   const meId = me?.id || data?.username || "";
   const [body, setBody] = useState(() => readShareBody(meId));
   const [editing, setEditing] = useState(false);
@@ -517,7 +521,7 @@ export default function InviteLadderPage({ layout = "desk", me = null, onClose =
     <OverlayPortal>
     <div className="ivl-qrlayer ivl-layer" role="presentation">
       <div className="ivl-scrim" onClick={() => setQrOpen(false)} aria-hidden="true" />
-      <div className="ivl ivl-qrsheet" role="dialog" aria-modal="true" aria-label={t("ivl.qrTitle")} data-testid="ivl-qr-sheet">
+      <div ref={qrRef} className="ivl ivl-qrsheet" role="dialog" aria-modal="true" aria-label={t("ivl.qrTitle")} data-testid="ivl-qr-sheet">
         <button type="button" className="ivl-x" onClick={() => setQrOpen(false)} aria-label={t("ivl.close")}><X size={18} aria-hidden="true" /></button>
         {/* Server-made SVG of the person's own link, never user text. */}
         <span className="ivl-q big" role="img" aria-label={t("ivl.qrTitle")} dangerouslySetInnerHTML={{ __html: data?.qrSvg || "" }} />

@@ -49,6 +49,7 @@ const RU_PEER = new Set([
   "dvt.wel.chip2",
   "rg3.winback.defaultMsgServer",
   "rg3.winback.defaultMsg",
+  "ivl.msg.default",
 ]);
 const ruTy = values("ru").filter(([k, v]) => !ADMIN.test(k) && !RU_PEER.has(k) && (RU_TY.test(v) || RU_IMPER.test(v)));
 assert.deepEqual(
