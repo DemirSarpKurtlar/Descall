@@ -1,0 +1,31 @@
+{
+  "version": "4.8.0",
+  "date": "2026-12-18",
+  "hero": "Rocket",
+  "tr": {
+    "title": "Büyük masaüstü güncellemesi",
+    "summary": "3D Ses, temaya uyan pencereler, 60 yeni rozet, daha net ve daha az gecikmeli ses, davet merdiveni ve daha temiz bir mesaj alanı.",
+    "items": [
+      { "kind": "new", "icon": "Sparkle", "title": "3D Ses", "text": "Sesli sohbette arkadaşlarını etrafına yerleştir: sesler bulundukları yönden gelir. Konumların her sohbette aynı kalır." },
+      { "kind": "better", "icon": "Palette", "title": "Her pencere temanda", "text": "Arama kartları, menüler ve açılır pencereler artık seçtiğin temanın renginde." },
+      { "kind": "new", "icon": "ShieldCheck", "title": "60 yeni rozet", "text": "30 kazanılabilir rozet, iki gizli rozet ve ekibin verdiği 30 rozet. İlerlemeni Rozetler sayfasında görebilirsin." },
+      { "kind": "better", "icon": "Sparkle", "title": "Daha net, daha az gecikmeli ses", "text": "Boğuk ve cızırtılı ses düzeldi, uzak bağlantıda ve ekran paylaşımında gecikme azaldı." },
+      { "kind": "better", "icon": "Play", "title": "Oyundayken güncelleme yok", "text": "Bir oyun açıkken güncelleme ne indirilir ne kurulur; oyun bitince devam eder." },
+      { "kind": "better", "icon": "ChatCircleDots", "title": "Daha temiz mesaj alanı", "text": "Mesajlar yazma kutusunun arkasında kalmıyor, son mesaj kutuya daha yakın, yeni mesaj düğmesi ortada." },
+      { "kind": "new", "icon": "ShareNetwork", "title": "Davet merdiveni", "text": "Sol sütundaki \"Davet et\" ile linkini paylaş; 1, 3, 5, 10 ve 25 arkadaşta ödüller." }
+    ]
+  },
+  "en": {
+    "title": "Big desktop update",
+    "summary": "3D voice, windows in your theme, 60 new badges, clearer voice with less delay, the invite ladder and a cleaner message area.",
+    "items": [
+      { "kind": "new", "icon": "Sparkle", "title": "3D voice", "text": "Place your friends around you in voice chat: each voice comes from where they sit. Their spots stay the same in every chat." },
+      { "kind": "better", "icon": "Palette", "title": "Every window in your theme", "text": "Call cards, menus and pop-up windows now follow the colour of your theme." },
+      { "kind": "new", "icon": "ShieldCheck", "title": "60 new badges", "text": "30 badges to earn, two hidden ones and 30 given by the team. See your progress on the Badges page." },
+      { "kind": "better", "icon": "Sparkle", "title": "Clearer voice, less delay", "text": "Muffled and crackly voices are fixed, and there is less delay over distant links and during screen shares." },
+      { "kind": "better", "icon": "Play", "title": "No updates during a game", "text": "While a game is open, updates are neither downloaded nor installed; they continue once you stop playing." },
+      { "kind": "better", "icon": "ChatCircleDots", "title": "A cleaner message area", "text": "Messages no longer sit behind the composer, the last message is closer to it, and the new messages button is centred." },
+      { "kind": "new", "icon": "ShareNetwork", "title": "Invite ladder", "text": "Share your link from \"Invite\" in the left column; rewards at 1, 3, 5, 10 and 25 friends." }
+    ]
+  }
+}

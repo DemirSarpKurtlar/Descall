@@ -248,8 +248,19 @@ export function attachStickToBottom(scroller, {
   };
 
   const onResize = () => {
-    if (pinned) { pinNow("auto"); return; }
     const m = readMetrics(scroller);
+    if (pinned) {
+      // Re-pin only when the list or its box really changed size. A resize callback with the
+      // same heights (a hover bar or menu shown on a row) must not move a list that rests a
+      // few px above the bottom: the row would slide out from under the pointer and the
+      // message's "⋯" menu would close (desk floating composer, Dec 2026).
+      if (last && Math.abs(m.scrollHeight - last.scrollHeight) < 1 && Math.abs(m.clientHeight - last.clientHeight) < 1) {
+        notify();
+        return;
+      }
+      pinNow("auto");
+      return;
+    }
     if (enabled() && now() >= suspendedUntil && !userDriven()) {
       const target = preservedScrollTop({
         scrollTop: m.scrollTop,
