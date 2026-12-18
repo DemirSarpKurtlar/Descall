@@ -140,8 +140,11 @@ const layers = [
   assert.match(html, /data-testid="ste-question-open"/);
   assert.match(html, /data-testid="ste-voice-join"[^>]*>.*Katıl/);
   const voted = render.layers({ layers, interact: { ...interact, results: { p1: { kind: "poll", total: 3, counts: [1, 2], mine: 1 } } } });
-  assert.match(voted, /33%/);
-  assert.match(voted, /67%/);
+  // Percentages count up from 0 on screen; the labels / live region carry the real numbers.
+  assert.match(voted, /Evet: yüzde 33/);
+  assert.match(voted, /Hayır: yüzde 67/);
+  assert.match(voted, /class="ste-bar" style="transform:scaleX\(0\)"/, "bars start empty and grow (transform only)");
+  assert.match(voted, /3 oy · oyunu değiştirebilirsin/);
   const en = render.layers({ layers, interact }, "en");
   assert.match(en, /Join/, "English");
   // Before the totals arrive (the viewer answers at once, it never waits for them).
@@ -158,6 +161,74 @@ const layers = [
   assert.match(ownAvg, /--v:30%/, "own slider knob on the average");
   const noOpen = render.layers({ layers });
   assert.doesNotMatch(noOpen, /ste-own-open/, "editor / preview: no results button");
+  assert.doesNotMatch(noOpen, /is-hit/, "editor / preview: taps go to the editor, not the sticker");
+  assert.match(html, /data-layer="p1"[^>]*>|class="ste-ly t-sticker k-poll is-hit"/, "viewer: an interactive sticker owns its taps");
+  assert.doesNotMatch(html, /k-word is-hit|k-deco is-hit/, "decorative stickers still let a tap turn the page");
+}
+
+// ---- stickers polish (18 Dec 2026): voice invite states, slider, badge, mention, countdown -----
+{
+  const now = Date.now();
+  const iso = (ms) => new Date(now + ms).toISOString();
+  const base = { own: false, ready: true, results: {}, pending: {}, features: { leave: true, remind: true }, onAnswer() {}, onLeave() {}, onTyping() {} };
+  const voice = (extra, result, inter = {}) => render.layers({ layers: [{ id: "v1", type: "sticker", kind: "voice", x: 0.5, y: 0.5, title: "Oyun gecesi", at: "21:00", ...extra }], story: { id: "s", createdAt: iso(-3600e3) }, interact: { ...base, ...inter, results: result ? { v1: result } : {} } });
+  const ahead = { startsAt: iso(2 * 3600e3) };
+  let h = voice(ahead, { kind: "voice", total: 2, faces: [{ id: "u1", username: "ayse", displayName: "Ayşe" }] });
+  assert.match(h, /data-state="idle"/);
+  assert.match(h, /data-testid="ste-voice-join"[^>]*>Katıl/);
+  assert.match(h, /2 kişi/);
+  assert.match(h, /class="ste-face"/, "faces");
+  h = voice(ahead, { kind: "voice", total: 3, mine: true, remind: true, faces: [] });
+  assert.match(h, /data-state="joined"/);
+  assert.match(h, /Katılıyorsun/);
+  assert.match(h, /data-testid="ste-voice-leave"[^>]*>Vazgeç/, "never stuck: Vazgeç");
+  assert.match(h, /(&#x27;|')[dt][ae] hatırlatacağız/, "reminder line with the Turkish locative");
+  h = voice(ahead, { kind: "voice", total: 3, mine: true }, { features: null });
+  assert.doesNotMatch(h, /ste-voice-leave/, "an older backend (no DELETE route): no Vazgeç");
+  h = voice({ startsAt: iso(-10 * 60e3) }, { kind: "voice", total: 3, mine: true });
+  assert.match(h, /data-state="live"/);
+  assert.match(h, /Şimdi canlı/);
+  assert.match(h, /data-testid="ste-voice-enter"[^>]*>.*Sese gir/);
+  h = voice({ startsAt: iso(-10 * 60e3) }, { kind: "voice", total: 3 });
+  assert.match(h, /data-testid="ste-voice-enter"/, "live: someone who has not joined can go straight in");
+  h = voice({ startsAt: iso(-3 * 3600e3) }, { kind: "voice", total: 3, mine: true });
+  assert.match(h, /data-state="ended"/);
+  assert.match(h, /sona erdi/);
+  assert.doesNotMatch(h, /<button/, "ended: nothing to press");
+  h = voice(ahead, { kind: "voice", total: 4, people: [{ user: { id: "u1", username: "ayse" } }] }, { own: true, onOpenResults() {} });
+  assert.match(h, /data-state="owner"/);
+  assert.match(h, /4 kişi katılıyor/);
+  assert.match(h, /data-testid="ste-voice-see"[^>]*>Gör/);
+  assert.doesNotMatch(h, /ste-voice-join/);
+  h = voice(ahead, null, { pending: { v1: "answer" } });
+  assert.match(h, /aria-busy="true"/, "pressed: busy, only this sticker");
+  h = voice({ title: "x".repeat(40) }, null);
+  assert.match(h, /class="ste-vh"/, "long titles are cut with an ellipsis (ste-vh)");
+
+  const slider = (result, inter = {}) => render.layers({ layers: [{ id: "s1", type: "sticker", kind: "slider", x: 0.5, y: 0.5, question: "Ne kadar?", icon: "fire" }], interact: { ...base, ...inter, results: result ? { s1: result } : {} } });
+  h = slider(null);
+  assert.match(h, /--v:50%/, "starts in the middle (not a random 62)");
+  assert.match(h, /Kaydır ve bırak/);
+  h = slider({ kind: "slider", total: 9, average: 62, mine: 82 });
+  assert.match(h, /Sen %82 · ortalama %62 · 9 kişi/);
+  assert.match(h, /class="ste-rng-avg"/);
+
+  const badge = render.layers({ layers: [{ id: "b1", type: "sticker", kind: "badge", x: 0.5, y: 0.5, badgeId: "no001", name: "#001", tier: "tekil", serial: 1 }] });
+  assert.doesNotMatch(badge, /<b>#001<\/b>/, "the name is not written under art that already says it");
+  assert.match(badge, /TEKİL · #0001/, "tier + serial instead");
+
+  const ment = render.layers({ layers: [{ id: "m1", type: "sticker", kind: "mention", x: 0.5, y: 0.5, userId: UID, name: "Ece" }], interact: { ...base, onMention() {} } });
+  assert.match(ment, /<button[^>]*class="ste-sk-men is-btn"[^>]*aria-label="Ece profilini aç"/, "mention opens the profile");
+
+  const cd = (result, inter = {}) => render.layers({ layers: [{ id: "c1", type: "sticker", kind: "countdown", x: 0.5, y: 0.5, title: "Cuma", endsAt: iso(86400e3) }], interact: { ...base, ...inter, results: result ? { c1: result } : {} } });
+  assert.match(cd(null), /data-testid="ste-countdown-remind"[^>]*>.*Hatırlat/);
+  assert.match(cd({ kind: "countdown", mine: true }), /Hatırlatıcı açık/);
+  assert.doesNotMatch(cd(null, { features: { leave: true, remind: false } }), /ste-countdown-remind/, "no reminders table: no button");
+  assert.doesNotMatch(cd(null, { own: true }), /ste-countdown-remind/, "not on your own story");
+
+  const entering = render.layers({ layers, story: { id: "s9" }, enter: true });
+  assert.match(entering, /class="ste-layers is-enter"/);
+  assert.match(entering, /--i:1/, "stagger index per layer");
 }
 
 // ---- viewer: layers on a text story replace the centred text; old stories keep it --------------

@@ -217,7 +217,21 @@ export default function StoryViewer({ detail, me, onClose, onNavigate, onCompose
   const [viewers, setViewers] = useState({}); // storyId -> data | "error"
   const [enter, setEnter] = useState(true);
   const openResults = useCallback(() => setSheet("stickers"), []);
-  const interact = useStickerAnswers(story, { own, t, onTyping: setStickerTyping, onOpenResults: openResults });
+  // Stickers polish (18 Dec 2026): a mention opens that profile; "Sese gir" on a live voice
+  // invite closes the viewer and lets the app take you to the owner (useStoryVoiceEnter).
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const openMention = useCallback((user) => {
+    if (!user?.id) return;
+    onCloseRef.current?.();
+    window.setTimeout(() => window.dispatchEvent(new CustomEvent("descall:open-profile", { detail: { user } })), 0);
+  }, []);
+  const enterVoice = useCallback((owner) => {
+    if (!owner?.id) return;
+    onCloseRef.current?.();
+    window.setTimeout(() => window.dispatchEvent(new CustomEvent("descall:story-voice-enter", { detail: { user: owner } })), 0);
+  }, []);
+  const interact = useStickerAnswers(story, { own, t, onTyping: setStickerTyping, onOpenResults: openResults, onMention: openMention, onEnterVoice: enterVoice });
   const playing = Boolean(story) && ready && !failed && !ended && !hold && !userPaused && !typing && !stickerTyping && !menu && !sheet && !report && !busy && !hidden;
 
   useEffect(() => {
@@ -930,7 +944,7 @@ export default function StoryViewer({ detail, me, onClose, onNavigate, onCompose
       />
       {Array.isArray(story.body?.layers) && story.body.layers.length ? (
         <div className="ste-ov" data-testid="ste-viewer-layers">
-          <StoryLayers layers={story.body.layers} story={story} owner={group.user} interact={interact ? { ...interact } : null} live={playing} />
+          <StoryLayers layers={story.body.layers} story={story} owner={group.user} interact={interact ? { ...interact } : null} live={playing} enter />
         </div>
       ) : null}
       {!ready && !failed ? <div className="stv-load"><span className="stv-spin" /></div> : null}
@@ -1008,7 +1022,7 @@ export default function StoryViewer({ detail, me, onClose, onNavigate, onCompose
             <>
               {ended ? endEl : (
                 <>
-                  <div ref={cardRef} className="stv-card">{content}</div>
+                  <div ref={cardRef} className={`stv-card${enter ? " is-enter" : ""}`}>{content}</div>
                   <div className="stv-band">{bottom}</div>
                   {sheetEl}
                 </>

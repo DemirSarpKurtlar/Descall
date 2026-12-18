@@ -144,6 +144,7 @@ export function uid() {
 const ID_RE = /^[a-z0-9]{1,16}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const BADGE_RE = /^[a-z0-9][a-z0-9_-]{0,39}$/;
+const BADGE_TIERS = Object.freeze(["tekil", "efsanevi", "epik", "nadir"]);
 
 // ---- normalise ----------------------------------------------------------------------------------
 
@@ -188,10 +189,14 @@ function normSticker(raw) {
       out.endsAt = new Date(t).toISOString();
       break;
     }
-    case "voice":
+    case "voice": {
       out.title = cleanText(raw.title, 40);
       out.at = /^([01]\d|2[0-3]):[0-5]\d$/.test(String(raw.at || "")) ? String(raw.at) : "";
+      // The absolute start of "at" (composer, author's time zone; lib/stories/voiceInvite.js).
+      const s = Date.parse(raw.startsAt || "");
+      if (out.at && Number.isFinite(s)) out.startsAt = new Date(s).toISOString();
       break;
+    }
     case "now":
       out.act = raw.act === "game" ? "game" : "music"; // not `type`: that is the layer's own type
       out.title = cleanText(raw.title, 80);
@@ -210,6 +215,9 @@ function normSticker(raw) {
       if (!BADGE_RE.test(String(raw.badgeId || ""))) return null;
       out.badgeId = String(raw.badgeId);
       if (raw.name != null) out.name = cleanText(raw.name, 40);
+      // Server snapshot: tier (frame colour, ribbon) and the holder's serial (#0042).
+      if (BADGE_TIERS.includes(raw.tier)) out.tier = raw.tier;
+      if (Number(raw.serial) > 0) out.serial = Math.floor(clamp(raw.serial, 1, 1e9, 1));
       break;
     case "clock":
     case "date":

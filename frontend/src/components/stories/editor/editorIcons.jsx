@@ -7,6 +7,7 @@ import {
   GameController, HandsClapping, Heart, Highlighter, Images, Info, Lightning, MagicWand, MagnifyingGlass, Medal, Microphone,
   Moon, MusicNotes, PaintBucket, PaperPlaneRight, Pen, Plus, Question, Scribble, Smiley, Sparkle, SquaresFour, Star, Sticker,
   TextAa, TextAlignCenter, TextAlignLeft, TextAlignRight, ThumbsUp, Timer, Trash, Users, X, ChartBar, Sliders, LockSimple,
+  Bell, CheckCircle, MicrophoneSlash,
 } from "@phosphor-icons/react/dist/ssr";
 
 const ICONS = {
@@ -15,6 +16,7 @@ const ICONS = {
   GameController, HandsClapping, Heart, Highlighter, Images, Info, Lightning, MagicWand, MagnifyingGlass, Medal, Microphone,
   Moon, MusicNotes, PaintBucket, PaperPlaneRight, Pen, Plus, Question, Scribble, Smiley, Sparkle, SquaresFour, Star, Sticker,
   TextAa, TextAlignCenter, TextAlignLeft, TextAlignRight, ThumbsUp, Timer, Trash, Users, X, ChartBar, Sliders, LockSimple,
+  Bell, CheckCircle, MicrophoneSlash,
 };
 
 export const EDITOR_ICON_NAMES = Object.freeze(Object.keys(ICONS));

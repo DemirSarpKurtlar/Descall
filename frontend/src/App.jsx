@@ -135,6 +135,7 @@ import { useDesktopTray } from "./hooks/useDesktopTray.js";
 import { useMobile } from "./hooks/useMobile";
 import { useDeskNavDecision } from "./hooks/useDeskNav.js";
 import { useNativeIntents } from "./hooks/useNativeIntents";
+import useStoryVoiceEnter from "./hooks/useStoryVoiceEnter";
 import { useAndroidWidgets } from "./hooks/useAndroidWidgets.js";
 import { useNativeWidgets } from "./hooks/useNativeWidgets";
 import { useNativeCallAsCall } from "./hooks/useNativeCallAsCall";
@@ -3442,8 +3443,8 @@ export default function App() {
       setNotifications((prev) => [localizeDeep(notification), ...prev].slice(0, 100));
       // In-app stories: a reaction / a friend's new story (opt-in) shows as a card with an action
       // (a reply already arrives as a DM). Title / body come ready in the recipient's language.
-      if (notification.type === "story_reaction" || notification.type === "story_new" || notification.type === "story_mention") {
-        const isNew = notification.type === "story_new" || notification.type === "story_mention";
+      if (notification.type === "story_reaction" || notification.type === "story_new" || notification.type === "story_mention" || notification.type === "story_voice") {
+        const isNew = notification.type === "story_new" || notification.type === "story_mention" || notification.type === "story_voice";
         toast(String(notification.title || ""), "info", {
           subtitle: notification.body ? String(notification.body) : undefined,
           actionLabel: isNew ? t("sto.see") : t("sto.notif.openChat"),
@@ -5786,6 +5787,9 @@ export default function App() {
     servers: myServers,
     groups: myGroups,
   });
+
+  // Stories: "Sese gir" on a live voice invite sticker (owner's voice channel, else a call).
+  useStoryVoiceEnter({ call, groupCall, serverVoice, servers: myServers, friends, navigate, toast, t });
 
   // Widgets draft B: favourite faces, timeline reloads, the call's Live Activity, waves.
   useNativeWidgets({

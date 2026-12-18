@@ -33,6 +33,7 @@ import { SNF_DE } from "./snf.de.js";
 import { STO_DE } from "./sto.de.js";
 import { STOV_DE } from "./stov.de.js";
 import { STOE_DE } from "./stoe.de.js";
+import { STKP_DE } from "./stkp.de.js";
 import { SXP_DE } from "./sxp.de.js";
 import { ADMN_DE } from "./admn.de.js";
 import { TYA_DE } from "./tya.de.js";
@@ -142,6 +143,7 @@ export const nested = {
   "sto": STO_DE,
   "stov": STOV_DE,
   "stoe": STOE_DE,
+  "stkp": STKP_DE,
   "sxp": SXP_DE,
   "admn": ADMN_DE,
   "tya": TYA_DE,
