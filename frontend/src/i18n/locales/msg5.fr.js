@@ -12,6 +12,10 @@ export const MSG5_FR = {
     popover: "Rôle · {name}",
     everyoneCooldown: "Tu pourras utiliser @everyone ou @here à nouveau dans {wait} s.",
   },
+  channels: {
+    unknown: "salon-inconnu",
+    aria: "Salon : {name}",
+  },
   preview: {
     settingDesc: "Désactivé : les notifications de l'app, du navigateur et du téléphone affichent seulement « Nouveau message » au lieu du texte.",
     saveError: "Enregistrement impossible. Réessaie dans un instant.",

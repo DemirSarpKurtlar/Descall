@@ -12,6 +12,10 @@ export const MSG5_TR = {
     popover: "Rol · {name}",
     everyoneCooldown: "@everyone veya @here'i {wait} sn sonra tekrar kullanabilirsin.",
   },
+  channels: {
+    unknown: "bilinmeyen-kanal",
+    aria: "Kanal: {name}",
+  },
   preview: {
     settingDesc: "Kapatırsan uygulama, tarayıcı ve telefon bildirimlerinde mesaj metni yerine yalnızca \"Yeni mesaj\" görünür.",
     saveError: "Kaydedilemedi. Biraz sonra tekrar dene.",

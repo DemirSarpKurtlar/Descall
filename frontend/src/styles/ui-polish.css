@@ -1691,6 +1691,29 @@ html.a11y-solid .call-summary-card.is-missed .call-summary-icon {
   pointer-events: none;
 }
 .msg-role-pop i { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); flex: none; }
+/* Channel mention pill "#kanal" (lib/channelMentions.js): Discord's brand-tinted chip, opens
+   the channel. Unknown (deleted / hidden) channels are muted and not clickable. */
+.msg-channel-mention {
+  font: inherit;
+  font-weight: 600;
+  line-height: inherit;
+  color: var(--g-brand-hi, var(--primary));
+  background: rgba(var(--g-brand-rgb, 88, 122, 245), 0.16);
+  border: 0;
+  border-radius: var(--r-sm);
+  padding: 0 4px 0 3px;
+  margin: 0;
+  cursor: pointer;
+  vertical-align: baseline;
+  white-space: nowrap;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.msg-channel-mention-ic { margin-right: 2px; opacity: 0.85; }
+.msg-channel-mention:hover { color: #fff; background: rgba(var(--g-brand-rgb, 88, 122, 245), 0.85); }
+.msg-channel-mention:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.msg-channel-mention.is-unknown { cursor: default; color: var(--text-muted); background: color-mix(in srgb, var(--text-muted) 14%, transparent); }
+html[data-theme="light"] .msg-channel-mention:not(.is-unknown) { color: var(--text-link, #3b5bdb); }
+html[data-theme="light"] .msg-channel-mention:not(.is-unknown):hover { color: #fff; }
 /* **bold** in chat bubbles (lib/messageMarkdown.js), same weight web uses
    for Descall Apps embeds. Inherits the bubble skin's ink. */
 .message-text .msg-bold {

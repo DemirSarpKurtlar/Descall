@@ -39,6 +39,7 @@ import { channelTopicText } from "../../i18n/serverTemplateTopics.js";
 import { channelDisplayName, channelTopicL10n, messageL10n, serverDisplayName } from "../../lib/serverL10n.js";
 import { TopicMarkerToggle, useOriginalsVersion } from "../servers/l10n/ServerL10nBits.jsx";
 import { displayText } from "../../lib/profanity";
+import { plainText } from "../../lib/messageMarkdown";
 import { useBlockedUserIds } from "../../lib/blockedUsers";
 import BlockUserButton from "../social/BlockUserButton";
 import AdminBadge from "../social/AdminBadge";
@@ -1546,7 +1547,8 @@ export default function ChatPanel({
         // Draft C: a pinned official message of a localized server in the reader's language.
         const shown = activeView === "servers" ? messageL10n(pm, activeServer, { readerLocale: locale }) : null;
         if (shown) return displayText(shown.text);
-        return displayText(pm.text) || (pm.mediaType ? mediaTypeLabel(pm.mediaType, t) : t("Message"));
+        // plainText: `<#kanal>` / `<@&rol>` tokens and **bold** markers read as the bubble shows them.
+        return displayText(plainText(pm.text || "")) || (pm.mediaType ? mediaTypeLabel(pm.mediaType, t) : t("Message"));
       }}
       onUnpin={unpinMessage}
     />

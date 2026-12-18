@@ -4,6 +4,7 @@ import GroupSheet from "../groups/GroupSheet";
 import { useLocale } from "../../context/LocaleContext";
 import { formatDate } from "../../i18n/format";
 import { displayText } from "../../lib/profanity";
+import { channelTokensToText } from "../../lib/channelMentions";
 import { hapticSelection, hapticSuccess, hapticError } from "../../lib/fluid/haptics";
 import {
   applyScheduled, fromLocalInput, getScheduledSnapshot, pendingFor, schedulePresets, subscribeScheduled,
@@ -291,12 +292,12 @@ export default function ScheduleSheet({ open, detail, onClose }) {
         <div className="gs-group">
           {pending.map((item) => {
             // The icon buttons name their message: "Edit scheduled message: Fri 21:00, Hello".
-            const what = [fmt(new Date(item.sendAt)), item.content ? displayText(roleTokensToText(item.content)).slice(0, 60) : item.attachment?.originalName || ""].filter(Boolean).join(", ");
+            const what = [fmt(new Date(item.sendAt)), item.content ? displayText(channelTokensToText(roleTokensToText(item.content))).slice(0, 60) : item.attachment?.originalName || ""].filter(Boolean).join(", ");
             return (
             <div key={item.id} className="gs-row ms-sched-item" data-testid="schedule-item">
               <span className="gs-row-text">
                 <span className="gs-row-title">{fmt(new Date(item.sendAt))}</span>
-                {item.content ? <span className="gs-row-sub">{displayText(roleTokensToText(item.content))}</span> : null}
+                {item.content ? <span className="gs-row-sub">{displayText(channelTokensToText(roleTokensToText(item.content)))}</span> : null}
                 {item.attachment ? (
                   <span className="gs-row-sub ms-sched-file"><Paperclip size={13} aria-hidden="true" />{item.attachment.originalName || t("msg5.schedule.attachment")}</span>
                 ) : null}

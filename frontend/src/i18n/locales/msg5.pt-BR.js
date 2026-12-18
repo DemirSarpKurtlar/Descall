@@ -12,6 +12,10 @@ export const MSG5_PT_BR = {
     popover: "Cargo · {name}",
     everyoneCooldown: "Você pode usar @everyone ou @here de novo em {wait} s.",
   },
+  channels: {
+    unknown: "canal-desconhecido",
+    aria: "Canal: {name}",
+  },
   preview: {
     settingDesc: "Desligado: as notificações do app, do navegador e do celular mostram só \"Nova mensagem\" em vez do texto.",
     saveError: "Não foi possível salvar. Tente de novo daqui a pouco.",

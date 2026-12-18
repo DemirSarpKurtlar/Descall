@@ -12,6 +12,7 @@ import { isDesktopShell, isTauriShell, premiumBridge } from "./lib/desktopShell.
 import { invalidateProfile, clearProfileCache } from "./lib/profileCache.js";
 import { textI18n, localizeDeep, serverMessage } from "./i18n/serverText.js";
 import { notificationNames, rememberServerList } from "./lib/serverL10n.js";
+import { registerServerChannels, setUnknownChannelLabel } from "./lib/channelMentions";
 import { dismissBootSplashFromApp, reportBootPhase } from "./lib/bootSplashDirect.js";
 import { pageHiddenFromUser } from "./lib/appVisibility.js";
 import { mergeRestFriends } from "./lib/friendListMerge";
@@ -789,7 +790,12 @@ export default function App() {
   // Notifications (outside React) read the localized server / channel names from here.
   useEffect(() => {
     rememberServerList(myServers);
+    // `<#channelId>` mentions in messages read as "#kanal" (lib/channelMentions.js).
+    registerServerChannels(myServers);
   }, [myServers]);
+  useEffect(() => {
+    setUnknownChannelLabel(t("msg5.channels.unknown"));
+  }, [t]);
   useEffect(() => {
     setEditingMessage(null);
   }, [activeDmUser?.id, activeGroup?.id, activeChannel?.id]);

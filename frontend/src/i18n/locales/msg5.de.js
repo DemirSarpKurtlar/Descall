@@ -12,6 +12,10 @@ export const MSG5_DE = {
     popover: "Rolle · {name}",
     everyoneCooldown: "Du kannst @everyone oder @here in {wait} s wieder verwenden.",
   },
+  channels: {
+    unknown: "unbekannter-kanal",
+    aria: "Kanal: {name}",
+  },
   preview: {
     settingDesc: "Wenn aus, zeigen App-, Browser- und Handy-Benachrichtigungen statt des Texts nur „Neue Nachricht“.",
     saveError: "Speichern fehlgeschlagen. Versuch es gleich noch einmal.",

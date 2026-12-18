@@ -1,11 +1,13 @@
 /**
  * Lightweight rich-text renderer: **bold**, autolinks, `inline code`, ```code blocks```, @mentions,
- * role mentions (`<@&id>`, messaging phase 5), server emoji (`<:name:id>`, drawn only inside
+ * role mentions (`<@&id>`, messaging phase 5), channel mentions (`<#id>`, a "#kanal" pill that
+ * opens the channel; lib/channelMentions.js), server emoji (`<:name:id>`, drawn only inside
  * that server: `emojiServerId`). Keeps the wire format as plain strings.
  */
 import { useState, useSyncExternalStore } from "react";
 import { useLocale } from "../../context/LocaleContext";
 import { getRole, roleColorHex, rolesVersion, subscribeRoles } from "../../lib/roleMentions";
+import { channelsVersion, getMentionChannel, isVoiceChannelType, openMentionedChannel, subscribeChannels } from "../../lib/channelMentions";
 import { splitHighlightRanges } from "../../lib/textHighlight";
 import { splitBlocks, tokenizeInline } from "../../lib/messageMarkdown";
 import { displayText } from "../../lib/profanity";
@@ -81,6 +83,49 @@ function RoleMentionPill({ id }) {
   );
 }
 
+/**
+ * "#kanal" pill (Discord style): click / Enter opens that channel. A channel this reader does
+ * not know (deleted, or not visible to them) reads "#bilinmeyen-kanal", muted, not clickable.
+ */
+function ChannelMentionPill({ id }) {
+  const { t } = useLocale();
+  useSyncExternalStore(subscribeChannels, channelsVersion, channelsVersion);
+  const ch = getMentionChannel(id);
+  if (!ch) {
+    return (
+      <span className="msg-channel-mention is-unknown" data-channel-mention={id || ""}>
+        #{t("msg5.channels.unknown")}
+      </span>
+    );
+  }
+  const voice = isVoiceChannelType(ch.type);
+  const name = displayText(ch.name);
+  return (
+    <button
+      type="button"
+      className={`msg-channel-mention${voice ? " is-voice" : ""}`}
+      data-channel-mention={ch.id}
+      aria-label={t("msg5.channels.aria", { name })}
+      onClick={(e) => {
+        e.stopPropagation();
+        openMentionedChannel(ch.id);
+      }}
+    >
+      <span className="msg-channel-mention-ic" aria-hidden="true">{voice ? <VoiceGlyph /> : "#"}</span>
+      {name}
+    </button>
+  );
+}
+
+/** Small speaker glyph for voice-room mentions (Phosphor SpeakerHigh, 256 grid). */
+function VoiceGlyph() {
+  return (
+    <svg width="0.95em" height="0.95em" viewBox="0 0 256 256" fill="currentColor" style={{ verticalAlign: "-0.1em" }}>
+      <path d="M155.51,24.81a8,8,0,0,0-8.42.88L77.25,80H32A16,16,0,0,0,16,96v64a16,16,0,0,0,16,16H77.25l69.84,54.31A8,8,0,0,0,160,224V32A8,8,0,0,0,155.51,24.81ZM144,207.64,84.91,161.69A7.94,7.94,0,0,0,80,160H32V96H80a7.94,7.94,0,0,0,4.91-1.69L144,48.36ZM200,128a39.93,39.93,0,0,1-10,26.46,8,8,0,1,1-12-10.58,24,24,0,0,0,0-31.72,8,8,0,1,1,12-10.58A40,40,0,0,1,200,128Zm48,0a79.9,79.9,0,0,1-20.37,53.34,8,8,0,1,1-11.92-10.67,64,64,0,0,0,0-85.33,8,8,0,1,1,11.92-10.67A79.83,79.83,0,0,1,248,128Z" />
+    </svg>
+  );
+}
+
 /** One server emoji image; a remote one that fails to load (deleted) reads `:name:`. */
 function ServerEmojiImg({ emoji, jumbo }) {
   // The URL that failed, not a flag: a deleted emoji read through the remote route fails, and
@@ -128,6 +173,9 @@ function renderTokens(tokens, keyPrefix, highlight, emojiServerId = null) {
     const key = `${keyPrefix}-${i}`;
     if (token.type === "role") {
       return <RoleMentionPill key={key} id={token.id} />;
+    }
+    if (token.type === "channel") {
+      return <ChannelMentionPill key={key} id={token.id} />;
     }
     if (token.type === "bold") {
       return (

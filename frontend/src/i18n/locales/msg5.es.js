@@ -12,6 +12,10 @@ export const MSG5_ES = {
     popover: "Rol · {name}",
     everyoneCooldown: "Puedes volver a usar @everyone o @here en {wait} s.",
   },
+  channels: {
+    unknown: "canal-desconocido",
+    aria: "Canal: {name}",
+  },
   preview: {
     settingDesc: "Si lo desactivas, las notificaciones de la app, del navegador y del teléfono solo muestran «Mensaje nuevo» en lugar del texto.",
     saveError: "No se pudo guardar. Inténtalo de nuevo en un momento.",

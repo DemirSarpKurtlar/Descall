@@ -12,6 +12,10 @@ export const MSG5_EN = {
     popover: "Role · {name}",
     everyoneCooldown: "You can use @everyone or @here again in {wait} s.",
   },
+  channels: {
+    unknown: "unknown-channel",
+    aria: "Channel: {name}",
+  },
   preview: {
     settingDesc: "When off, app, browser and phone notifications show only \"New message\" instead of the message text.",
     saveError: "Couldn't save. Try again in a moment.",
