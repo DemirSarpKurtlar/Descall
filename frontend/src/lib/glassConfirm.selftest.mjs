@@ -122,7 +122,7 @@ assert.doesNotMatch(sidebar, /window\.confirm/);
 for (const rel of [
   "components/servers/ServersSidebar.jsx",
   "components/servers/ServerMembersPanel.jsx",
-  "components/servers/ServerRolesModal.jsx",
+  "components/servers/roles/RolesPage.jsx",
   "lib/blockedUsers.js",
   "components/settings/DeleteAccountSection.jsx",
 ]) {

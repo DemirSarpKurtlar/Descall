@@ -61,15 +61,15 @@ export default function UnsavedChangesBar({
               {sub && !alert ? <span className="ucb-sub">{sub}</span> : null}
             </div>
             {alert && onDiscard ? (
-              <button type="button" className="ucb-btn is-discard" onClick={onDiscard} disabled={saving} data-testid={`${testId}-discard`}>
+              <button type="button" className="ucb-btn is-discard" onClick={onDiscard} disabled={saving} aria-label={labels?.discard} data-testid={`${testId}-discard`}>
                 {labels?.discard}
               </button>
             ) : (
-              <button type="button" className="ucb-btn is-ghost" onClick={onReset} disabled={saving} data-testid={`${testId}-reset`}>
+              <button type="button" className="ucb-btn is-ghost" onClick={onReset} disabled={saving} aria-label={labels?.reset} data-testid={`${testId}-reset`}>
                 {labels?.reset}
               </button>
             )}
-            <button type="button" className="ucb-btn is-save" onClick={onSave} disabled={saving || saveDisabled} data-testid={`${testId}-save`}>
+            <button type="button" className="ucb-btn is-save" onClick={onSave} disabled={saving || saveDisabled} aria-label={saving ? labels?.saving : labels?.save} data-testid={`${testId}-save`}>
               {saving ? labels?.saving : (
                 <>
                   <span className="ucb-long">{labels?.save}</span>

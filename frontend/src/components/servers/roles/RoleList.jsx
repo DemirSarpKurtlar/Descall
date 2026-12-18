@@ -80,7 +80,7 @@ export default function RoleList({
           ) : <span className="rv2-r-grip is-empty" aria-hidden="true" />}
           <span className="rv2-r-dot" style={{ background: roleDot(role.color) }} aria-hidden="true" />
           <span className="rv2-r-name">{role.isEveryone ? "@everyone" : role.name}</span>
-          {isAdminRole(role) ? <span className="rv2-r-crown" aria-label={t("rperm.p.ADMINISTRATOR.t")}><Crown size={13} weight="fill" /></span> : null}
+          {isAdminRole(role) ? <span className="rv2-r-crown" role="img" aria-label={t("rperm.p.ADMINISTRATOR.t")}><Crown size={13} weight="fill" /></span> : null}
           {counts ? (
             <span className="rv2-r-ct"><Users size={12} aria-hidden="true" />{counts(role)}</span>
           ) : null}

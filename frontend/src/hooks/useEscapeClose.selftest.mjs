@@ -17,7 +17,7 @@ assert.match(hook, /\[role="alertdialog"\]/);
 assert.match(hook, /window\.addEventListener\("keydown", onKey\)/);
 
 const wired = {
-  "ServerRolesModal.jsx": /useEscapeClose\(onClose, \{ enabled: !embedded && !busy \}\)/,
+  "ServerRolesModal.jsx": /useEscapeClose\(close, \{ enabled: !embedded \}\)/,
   "ServerSettingsModal.jsx": /useEscapeClose\(onClose, \{ enabled: !embedded && !busy && !uploading && !cropSrc && !stacked \}\)/,
   "ServerInviteModal.jsx": /useEscapeClose\(onClose, \{ enabled: !embedded \}\)/,
   "ServerCommunityModal.jsx": /useEscapeClose\(requestClose, \{ enabled: !embedded && !busy \}\)/,

@@ -383,7 +383,7 @@ function RoleItem({ role, sub, chev, sel, onClick, draggable, onDragEnd }) {
 function RoleList({ sel, onPick, chev }) {
   const hub = useHub();
   const t = useT();
-  const { s, server, data, deps } = hub;
+  const { s, f, server, data, deps } = hub;
   const { toast } = useToast();
   useEffect(() => { hub.load("roles"); hub.load("members"); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const roles = data.roles || [];
@@ -400,7 +400,7 @@ function RoleList({ sel, onPick, chev }) {
   const count = (r) => memberCountOf(r, data.members, server, data.memberCounts);
   const subOf = (r) => {
     const base = isAdminRole(r)
-      ? `${t("rperm.ui.phRoleSub", { n: count(r), p: 0 }).split(" · ")[0]} · ${t("rperm.ui.phAdmin")}`
+      ? `${f("nMembers", { n: count(r) })} · ${t("rperm.ui.phAdmin")}`
       : t("rperm.ui.phRoleSub", { n: count(r), p: rolePermCount(r, keys) });
     return r.mentionable ? `${base} · ${t("rperm.ui.phMentionable")}` : base;
   };
@@ -506,14 +506,14 @@ export function RoleEditPage({ route }) {
   return <RoleEditor route={route} roleId={route.roleId} draftKey={route.key} />;
 }
 
-/** Yönetici on (draft A-7): bottom card with what it means, red confirm, Vazgeç below. */
+/** Yönetici on (draft A-7): bottom card with what it means, red confirm, Vazgeç below. The Layer around it traps Tab and makes the app behind inert. */
 function AdminSheet({ t, roleName, n, onCancel, onConfirm }) {
   const reduced = useReducedMotionPref();
   const title = t("rperm.ui.phAdminTitle");
   return (
     <Layer onClose={onCancel} z={10060} label={title}>
       <Dim strong onClick={onCancel} />
-      <motion.div className="svh-as rv2h-as" role="alertdialog" aria-modal="true" aria-label={title} data-testid="ph-admin-sheet"
+      <motion.div className="svh-as rv2h-as" role="alertdialog" aria-label={title} data-testid="ph-admin-sheet"
         initial={reduced ? { opacity: 0 } : { y: "110%" }} animate={reduced ? { opacity: 1 } : { y: 0 }} exit={reduced ? { opacity: 0 } : { y: "110%" }}
         transition={reduced ? { duration: 0.2 } : framerSpring(SPRINGS.sheet)}>
         <div className="grp svh-heavy rv2h-as-card">

@@ -51,7 +51,7 @@ export function PermText({ t, k, query, changed, children }) {
       <b className="rv2-p-name">
         <span><Hl text={name} query={query} /></span>
         {RISK_KEYS.has(k) ? (
-          <span className="rv2-risk" title={t("rperm.ui.risk")} aria-label={t("rperm.ui.risk")}>
+          <span className="rv2-risk" role="img" title={t("rperm.ui.risk")} aria-label={t("rperm.ui.risk")}>
             <Icons.ShieldWarning size={15} weight="fill" />
           </span>
         ) : null}
