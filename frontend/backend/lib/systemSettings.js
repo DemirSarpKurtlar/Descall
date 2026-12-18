@@ -84,6 +84,8 @@ const DEFAULT_SYSTEM_CONFIG = {
   slaAppealsHours: 48,
   slaFlaggedHours: 24,
   slaFeedbackHours: 72,
+  // Eğlence Köşesi (Genel Bakış): today's sign-up goal of the thermometer (owner sets it).
+  funSignupGoal: 50,
 };
 
 function clampInt(value, fallback, min, max) {
@@ -190,6 +192,7 @@ function pickConfig(input) {
   Object.assign(out, require("./securitySettings").pickSecurityConfig(input));
   // Kuyruk SLA'ları: target hours per admin queue (flat keys, lib/queueSla.js).
   Object.assign(out, require("./queueSla").pickSlaConfig(input));
+  if (input.funSignupGoal !== undefined) out.funSignupGoal = clampInt(input.funSignupGoal, 50, 1, 100_000);
   if (input.themeForce !== undefined) {
     out.themeForce = input.themeForce == null || input.themeForce === "" ? null : String(input.themeForce).slice(0, 32);
   }
