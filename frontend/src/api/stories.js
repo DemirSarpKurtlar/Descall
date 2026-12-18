@@ -15,7 +15,8 @@
  *   getStoryThumb(id)                      GET  /:id/thumb       -> { url } (404 = the story is gone)
  *   getStorySettings() / saveStorySettings(patch)   GET | PUT /settings
  *   getStickerResults(id)                  GET  /:id/stickers    -> { ready, owner, results } (story editor draft A)
- *   answerSticker(id, stickerId, answer)   POST /:id/stickers/:stickerId { choice | value | text | join }
+ *   answerSticker(id, stickerId, answer)   POST /:id/stickers/:stickerId { choice | value | text | join (+ startsAt) | remind }
+ *   leaveSticker(id, stickerId)            DELETE /:id/stickers/:stickerId (Vazgeç / reminder off; stickers polish 18 Dec 2026)
  *   muteStoryUser(userId) / unmuteStoryUser(userId) PUT | DELETE /mutes/:userId
  */
 import { authedRequest } from "./authedHttp";
@@ -35,6 +36,7 @@ export const getStoryViewers = (id) => authedRequest(`${BASE}/${enc(id)}/viewers
 export const getStoryThumb = (id) => authedRequest(`${BASE}/${enc(id)}/thumb`);
 export const getStickerResults = (id) => authedRequest(`${BASE}/${enc(id)}/stickers`);
 export const answerSticker = (id, stickerId, answer) => authedRequest(`${BASE}/${enc(id)}/stickers/${enc(stickerId)}`, { method: "POST", body: answer || {} });
+export const leaveSticker = (id, stickerId) => authedRequest(`${BASE}/${enc(id)}/stickers/${enc(stickerId)}`, { method: "DELETE" });
 export const getStorySettings = () => authedRequest(`${BASE}/settings`);
 export const saveStorySettings = (patch) => authedRequest(`${BASE}/settings`, { method: "PUT", body: patch });
 export const muteStoryUser = (userId) => authedRequest(`${BASE}/mutes/${enc(userId)}`, { method: "PUT", body: {} });

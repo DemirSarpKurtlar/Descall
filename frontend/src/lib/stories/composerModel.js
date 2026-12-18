@@ -5,6 +5,7 @@
  */
 import { CAPTION_COLORS, CAPTION_STYLES, TEXT_BGS, TEXT_FONTS, normalizeCaption, normalizeTextPos, isDefaultTextPos, clamp } from "./viewerModel.js";
 import { BODY_MAX_BYTES, legacyFont, legacyText, normalizeLayers, normalizeMedia, payloadBytes } from "./layers.js";
+import { nextStartIso } from "./voiceInvite.js";
 
 export const MODES = Object.freeze(["media", "text", "streak", "badge", "now"]);
 export const PHOTO_MAX_BYTES = 15 * 1024 * 1024;
@@ -71,9 +72,11 @@ export const defaultCaption = () => ({
  * the body is exactly what it was before the editor (caption, text + pos).
  * -> { ok: true, meta: { kind, body } } | { ok: false, error }
  */
-export function buildMeta(draft) {
+export function buildMeta(draft, { clock = Date.now() } = {}) {
   const d = draft || {};
-  const layers = normalizeLayers(d.layers);
+  // Stickers polish (18 Dec 2026): a voice invite with a time carries its absolute start in this
+  // device's time zone, worked out when the story is shared (lib/stories/voiceInvite.js).
+  const layers = normalizeLayers(d.layers).map((l) => (l.type === "sticker" && l.kind === "voice" && l.at ? { ...l, startsAt: nextStartIso(l.at, clock) } : l));
   const withLayers = (body) => (layers.length ? { ...body, layers } : body);
   const sized = (meta) => (payloadBytes(meta.body) > BODY_MAX_BYTES ? { ok: false, error: "tooComplex" } : { ok: true, meta });
   switch (d.mode) {

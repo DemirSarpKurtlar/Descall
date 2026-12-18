@@ -16,6 +16,7 @@ import { SpecialBadgeIcon } from "../badges/specialBadgeArt.jsx";
 import { useBadgeCopy } from "../badges/SpecialBadge.jsx";
 import { StreakFlame } from "../streaks/StreakIcons.jsx";
 import Avatar from "../ui/Avatar.jsx";
+import { motionReduced } from "../../lib/listMotion.js";
 import { inkOn, normalizeCaption, normalizeTextPos, textBg, textFont, captionColor, fmtClock } from "../../lib/stories/viewerModel.js";
 import { IcFilm, IcText, IcMusic, IcGame, IcChat } from "./storyIcons.jsx";
 import MediaFrame from "./layers/MediaFrame.jsx";
@@ -162,13 +163,16 @@ export function StreakStory({ body, owner, t, locale, still = false }) {
   const date = started ? formatDate(started, locale, { day: "numeric", month: "long", timeZone: "UTC" }) : "";
   const dateAbl = locale === "tr" && date ? `${trLocative(date)}n` : date;
   const chips = streakChips(count);
+  // A GIF avatar plays while the story plays (its first frame is often dark); still / thumb
+  // mode and Reduce Motion (system or html.reduce-motion) hold the first frame.
+  const anim = still || motionReduced() ? "never" : "always";
   return (
     <div className="stv-c stv-c-card stv-c-streak">
       <div className="stv-k">{upper(t("sts.cardLabel"), locale)}</div>
       <div className="stv-ringrow">
-        <div className="stv-cav l"><Avatar user={owner} name={nameOf(owner)} size={64} frame={false} animate={still ? "never" : "always"} /></div>
+        <div className="stv-cav l"><Avatar user={owner} name={nameOf(owner)} size={64} frame={false} animate={anim} /></div>
         <div className="stv-fl"><StreakFlame tier={tierIdx} size={96} /></div>
-        <div className="stv-cav r"><Avatar user={peer} name={nameOf(peer)} size={64} frame={false} animate={still ? "never" : "always"} /></div>
+        <div className="stv-cav r"><Avatar user={peer} name={nameOf(peer)} size={64} frame={false} animate={anim} /></div>
       </div>
       <div className="stv-n">{count}</div>
       <div className="stv-names">{t("sts.cardNames", { a: nameOf(owner), b: nameOf(peer) })}</div>
