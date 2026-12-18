@@ -6,6 +6,8 @@
  *   GET  /api/special-badges/users/:userId    someone's badges (read-only for others)
  *   PUT  /api/special-badges/me/equipped      { badgeId | null } wear one or none
  *   GET  /api/special-badges/auto             ids of the automatic rules that are on (lib/autoBadges)
+ *   GET  /api/special-badges/me/progress      { progress: { id: { have, need } } } for the vault ("18/25")
+ *   POST /api/special-badges/me/secret        { code } in-app secret (Gizli Geçit); always { ok: true }
  * There is no purchase route on purpose: special badges cannot be bought with DesCoin.
  */
 
@@ -46,6 +48,34 @@ router.get("/auto", async (req, res) => {
   } catch {
     res.json({ enabled: [] });
   }
+});
+
+// Vault progress of the switched-on counter rules (lib/autoBadges progressFor: one SQL call, cached 2 min).
+router.get("/me/progress", async (req, res) => {
+  try {
+    const progress = await require("../lib/autoBadges").progressFor(req.user.id);
+    res.set("Cache-Control", "private, no-store");
+    res.json({ progress });
+  } catch {
+    res.json({ progress: {} });
+  }
+});
+
+// In-app secret (Konami code / 7 taps on the logo). Answers the same whatever happens, so the
+// response never tells whether a code exists; one try per person every 10 s.
+const SECRET_GAP_MS = 10_000;
+const secretSeen = new Map();
+router.post("/me/secret", async (req, res) => {
+  const now = Date.now();
+  const last = secretSeen.get(req.user.id) || 0;
+  if (now - last >= SECRET_GAP_MS) {
+    if (secretSeen.size > 20_000) secretSeen.clear();
+    secretSeen.set(req.user.id, now);
+    const code = typeof req.body?.code === "string" ? req.body.code.slice(0, 16) : "";
+    await require("../lib/autoBadges").noteSecret(req.user.id, code, { io: req.app.get("io") }).catch(() => null);
+  }
+  res.set("Cache-Control", "no-store");
+  res.json({ ok: true });
 });
 
 router.get("/users/:userId", async (req, res) => {

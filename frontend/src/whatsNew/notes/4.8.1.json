@@ -1,0 +1,21 @@
+{
+  "version": "4.8.1",
+  "date": "2026-12-18",
+  "hero": "CheckCircle",
+  "tr": {
+    "title": "Gürültü engelleme düzeltmesi",
+    "summary": "Bazı hesaplarda ve tarayıcıda kapalı kalan gürültü engelleme yeniden çalışıyor.",
+    "items": [
+      { "kind": "fix", "icon": "CheckCircle", "title": "Gürültü engelleme yeniden çalışıyor", "text": "Bir anlık yavaşlamadan sonra bazı cihazlarda ve hesaplarda kalıcı olarak kapanan gürültü engelleme düzeldi; arka plan sesi yine temizleniyor." },
+      { "kind": "fix", "icon": "ChatCircleDots", "title": "Sohbet en alttan açılır", "text": "Bir sohbet açıldığında liste bazen son mesajın birkaç piksel üstünde kalıyordu; artık tam en altta açılıyor." }
+    ]
+  },
+  "en": {
+    "title": "Noise suppression fix",
+    "summary": "Noise suppression that stayed off on some accounts and in the browser works again.",
+    "items": [
+      { "kind": "fix", "icon": "CheckCircle", "title": "Noise suppression works again", "text": "On some devices and accounts noise suppression switched off for good after a brief slowdown; background noise is removed again." },
+      { "kind": "fix", "icon": "ChatCircleDots", "title": "Chats open at the bottom", "text": "Opening a chat sometimes stopped a few pixels above the last message; it now opens right at the bottom." }
+    ]
+  }
+}

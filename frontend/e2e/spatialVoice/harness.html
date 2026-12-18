@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><title>3D Ses harness</title>
+<link rel="stylesheet" href="./harness.bundle.css">
+<style>
+@font-face { font-family: Inter; font-weight: 400; src: url(fonts/inter-latin-400-normal.woff2), url(fonts/inter-latin-ext-400-normal.woff2); }
+@font-face { font-family: Inter; font-weight: 600; src: url(fonts/inter-latin-600-normal.woff2), url(fonts/inter-latin-ext-600-normal.woff2); }
+@font-face { font-family: Inter; font-weight: 700; src: url(fonts/inter-latin-700-normal.woff2), url(fonts/inter-latin-ext-700-normal.woff2); }
+@font-face { font-family: Inter; font-weight: 800; src: url(fonts/inter-latin-800-normal.woff2), url(fonts/inter-latin-ext-800-normal.woff2); }
+html,body{margin:0;background:#0b0c10;font-family:Inter,system-ui,sans-serif}
+.hx-desk{position:relative;width:1440px;height:900px;overflow:hidden;border-radius:12px;background:radial-gradient(900px 700px at 20% 0%,#2a3070 0%,transparent 60%),radial-gradient(900px 800px at 90% 100%,#2b2766 0%,transparent 60%),#15172d}
+.hx-tbar{height:40px;color:#fff;font:700 15px Inter;padding:10px 14px;box-sizing:border-box}
+.hx-rail{position:absolute;left:8px;top:48px;bottom:122px;width:72px;border-radius:20px;background:rgba(44,46,58,.72)}
+.hx-side{position:absolute;left:88px;top:48px;bottom:122px;width:296px;border-radius:22px;background:rgba(44,46,58,.72)}
+.hx-dockl{position:absolute;left:8px;bottom:16px;width:376px;height:98px;border-radius:22px;background:rgba(44,46,58,.72)}
+.hx-main{position:absolute;left:394px;top:48px;right:10px;bottom:16px;border-radius:22px;background:rgba(52,55,72,.62);overflow:hidden;display:flex;flex-direction:column}
+.hx-grid{flex:1}
+.hx-dock{flex:none;align-self:center;display:flex;gap:10px;padding:10px;margin:8px 0 22px;border-radius:22px;background:rgba(24,26,36,.82);box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.hx-cb{width:52px;height:52px;border-radius:16px;background:rgba(255,255,255,.08);display:grid;place-items:center;color:#f2f3f7;border:0;padding:0;position:relative}
+.hx-cb.is-red{background:#e5484d}
+</style></head>
+<body><div id="root"></div><script src="./harness.bundle.js"></script></body></html>

@@ -695,7 +695,8 @@ function RulesDialog({ rules, t, locale, onClose, onSaved, onUndo }) {
       const body = {
         rules: {
           ...Object.fromEntries(NUM_FIELDS.map(([k]) => [k, Number(draft[k])])),
-          milestones: draft.milestones.map((m) => ({ at: Number(m.at), amount: Number(m.amount), kind: m.kind, itemId: m.itemId || null })),
+          // Keep each step's exclusive items (itemIds): "itemId: null" used to clear them on every save.
+          milestones: draft.milestones.map((m) => ({ at: Number(m.at), amount: Number(m.amount), kind: m.kind, itemIds: Array.isArray(m.itemIds) ? m.itemIds : m.itemId ? [m.itemId] : [] })),
           signals: { ...draft.signals, inviter_device: draft.signals.same_device },
         },
         note,

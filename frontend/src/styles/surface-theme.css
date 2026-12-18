@@ -1,0 +1,225 @@
+/* Themed floating cards, dialogs and toasts (Dec 2026, owner report with screenshots from the
+   Tauri app on a blue / purple theme: "bunun gibi temaya uygun olmayanları düzelt": the ongoing
+   call card in the chat, the draggable mini call card and the incoming call card were flat
+   dark grey, and so was every other floating surface outside the menus).
+
+   Root cause: frost.css paints its neutral base (rgba(22, 22, 28, .86); opaque rgb(22, 22, 28)
+   in the desktop apps, desktop-opaque.css) with :root x4 + !important on every FROST-SURFACES
+   class, so the html.glass-desktop theme rules of those cards (community.css .call-banner-card,
+   calls.css .incoming-call-card, ...) never won. menu-theme.css fixed the menus only.
+
+   This file gives the rest the SAME material as the menus (menu-theme.css: frost sheen + the
+   theme brand wash over --mt-base + a brand-tinted rim): a blue theme reads blue, a pink theme
+   pink, the light theme light. Opaque under Reduce Transparency / gd-lite / no blur, like the
+   menus. The iPhone glass layout (html.glass-ui) keeps its own design and is never matched.
+
+   Two lists, the single source of truth (styles/surfaceTheme.selftest.mjs):
+   - SURFACE-THEMED: cards whose ink already follows the theme (dark and light).
+   - SURFACE-THEMED-INK: cards that draw fixed white ink. Same brand wash, but on the light
+     theme they keep a dark base (like MENU-SURFACES-DARK) so the white text stays readable.
+   Specificity: 5 x :root + :not(.glass-ui) + :is() beats frost.css (4 x :root) and every
+   component rule, so the import order does not matter (frost.css stays the last import). */
+
+:root {
+  --st-rim: color-mix(in srgb, var(--mt-brand) var(--mt-rim-mix), var(--mt-rim-base));
+  --st-ink-base: var(--mt-base);
+  --st-ink-solid: var(--mt-solid);
+}
+:root[data-theme="light"] {
+  --st-ink-base: var(--mt-dark-base);
+  --st-ink-solid: var(--mt-dark-base);
+}
+
+/* SURFACE-THEMED:BEGIN */
+:root:root:root:root:root:not(.glass-ui) :is(
+  .call-banner-card, .incoming-call-card:not(.gd-incoming), .vstab-card, .app-notif-banner, .message-hover-bar,
+  .reaction-picker, .emoji-picker, .giphy-panel, .message-inline-picker, .slash-command-menu, .pinned-popover,
+  .ssq-pop, .ssq-sheet, .sss-card, .g-alert, .gs-sheet, .group-info-sheet, .img-crop-modal, .server-modal,
+  .add-modal, .feedback-modal, .legal-modal-card, .un-modal, .activity-modal, .update-notes-modal,
+  .o3-leave-sheet, .nc-sheet, .sts-win, .amp-sheet, .sxp-sheet, .sev-window, .sev-remind, .rsc-card,
+  .rsc-hint, .electron-screen-picker-modal, .dst-dlg, .isv-inv, .msg-unread-pill, .conn-pill, .chat-drop-card
+)
+/* SURFACE-THEMED:END */
+{
+  background: var(--frost-sheen), var(--mt-wash), linear-gradient(var(--mt-base), var(--mt-base)) !important;
+  background-color: var(--mt-base) !important;
+  border-color: var(--st-rim) !important;
+  -webkit-backdrop-filter: blur(var(--frost-blur)) saturate(var(--frost-saturate)) !important;
+  backdrop-filter: blur(var(--frost-blur)) saturate(var(--frost-saturate)) !important;
+}
+
+/* SURFACE-THEMED-INK:BEGIN */
+:root:root:root:root:root:not(.glass-ui) :is(
+  .mini-call-card, .call-return-bar:not(.is-docked), .call-ended-pill, .rail-tooltip, .app-feedback-banner,
+  .admin-broadcast-card, .bp-pop, .bp-tip, .mrx-tip, .sb-bh-tip
+)
+/* SURFACE-THEMED-INK:END */
+{
+  background: var(--frost-sheen-dark), var(--mt-wash), linear-gradient(var(--st-ink-base), var(--st-ink-base)) !important;
+  background-color: var(--st-ink-base) !important;
+  border-color: var(--st-rim) !important;
+  -webkit-backdrop-filter: blur(var(--frost-blur)) saturate(var(--frost-saturate)) !important;
+  backdrop-filter: blur(var(--frost-blur)) saturate(var(--frost-saturate)) !important;
+}
+
+/* Opaque: Reduce Transparency, the low-power desktop mode, the OS query, no blur support.
+   The brand wash stays (drawn over the solid base, so the card stays opaque). */
+:root:root:root:root:root:root:is(.a11y-solid, .gd-lite):not(.glass-ui) :is(
+  .call-banner-card, .incoming-call-card:not(.gd-incoming), .vstab-card, .app-notif-banner, .message-hover-bar,
+  .reaction-picker, .emoji-picker, .giphy-panel, .message-inline-picker, .slash-command-menu, .pinned-popover,
+  .ssq-pop, .ssq-sheet, .sss-card, .g-alert, .gs-sheet, .group-info-sheet, .img-crop-modal, .server-modal,
+  .add-modal, .feedback-modal, .legal-modal-card, .un-modal, .activity-modal, .update-notes-modal,
+  .o3-leave-sheet, .nc-sheet, .sts-win, .amp-sheet, .sxp-sheet, .sev-window, .sev-remind, .rsc-card,
+  .rsc-hint, .electron-screen-picker-modal, .dst-dlg, .isv-inv, .msg-unread-pill, .conn-pill, .chat-drop-card
+) {
+  background: var(--mt-wash), linear-gradient(var(--mt-solid), var(--mt-solid)) !important;
+  background-color: var(--mt-solid) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+:root:root:root:root:root:root:is(.a11y-solid, .gd-lite):not(.glass-ui) :is(
+  .mini-call-card, .call-return-bar:not(.is-docked), .call-ended-pill, .rail-tooltip, .app-feedback-banner,
+  .admin-broadcast-card, .bp-pop, .bp-tip, .mrx-tip, .sb-bh-tip
+) {
+  background: var(--mt-wash), linear-gradient(var(--st-ink-solid), var(--st-ink-solid)) !important;
+  background-color: var(--st-ink-solid) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root:root:root:root:root:not(.glass-ui) :is(
+    .call-banner-card, .incoming-call-card:not(.gd-incoming), .vstab-card, .app-notif-banner, .message-hover-bar,
+    .reaction-picker, .emoji-picker, .giphy-panel, .message-inline-picker, .slash-command-menu, .pinned-popover,
+    .ssq-pop, .ssq-sheet, .sss-card, .g-alert, .gs-sheet, .group-info-sheet, .img-crop-modal, .server-modal,
+    .add-modal, .feedback-modal, .legal-modal-card, .un-modal, .activity-modal, .update-notes-modal,
+    .o3-leave-sheet, .nc-sheet, .sts-win, .amp-sheet, .sxp-sheet, .sev-window, .sev-remind, .rsc-card,
+    .rsc-hint, .electron-screen-picker-modal, .dst-dlg, .isv-inv, .msg-unread-pill, .conn-pill, .chat-drop-card
+  ) {
+    background: var(--mt-wash), linear-gradient(var(--mt-solid), var(--mt-solid)) !important;
+    background-color: var(--mt-solid) !important;
+  }
+  :root:root:root:root:root:not(.glass-ui) :is(
+    .mini-call-card, .call-return-bar:not(.is-docked), .call-ended-pill, .rail-tooltip, .app-feedback-banner,
+    .admin-broadcast-card, .bp-pop, .bp-tip, .mrx-tip, .sb-bh-tip
+  ) {
+    background: var(--mt-wash), linear-gradient(var(--st-ink-solid), var(--st-ink-solid)) !important;
+    background-color: var(--st-ink-solid) !important;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root:root:root:root:root:not(.glass-ui) :is(
+    .call-banner-card, .incoming-call-card:not(.gd-incoming), .vstab-card, .app-notif-banner, .message-hover-bar,
+    .reaction-picker, .emoji-picker, .giphy-panel, .message-inline-picker, .slash-command-menu, .pinned-popover,
+    .ssq-pop, .ssq-sheet, .sss-card, .g-alert, .gs-sheet, .group-info-sheet, .img-crop-modal, .server-modal,
+    .add-modal, .feedback-modal, .legal-modal-card, .un-modal, .activity-modal, .update-notes-modal,
+    .o3-leave-sheet, .nc-sheet, .sts-win, .amp-sheet, .sxp-sheet, .sev-window, .sev-remind, .rsc-card,
+    .rsc-hint, .electron-screen-picker-modal, .dst-dlg, .isv-inv, .msg-unread-pill, .conn-pill, .chat-drop-card
+  ) {
+    background: var(--mt-wash), linear-gradient(var(--mt-solid), var(--mt-solid)) !important;
+    background-color: var(--mt-solid) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  :root:root:root:root:root:not(.glass-ui) :is(
+    .mini-call-card, .call-return-bar:not(.is-docked), .call-ended-pill, .rail-tooltip, .app-feedback-banner,
+    .admin-broadcast-card, .bp-pop, .bp-tip, .mrx-tip, .sb-bh-tip
+  ) {
+    background: var(--mt-wash), linear-gradient(var(--st-ink-solid), var(--st-ink-solid)) !important;
+    background-color: var(--st-ink-solid) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+
+/* ---------- call cards: the pieces inside follow the theme too ---------- */
+
+/* Incoming call (desktop / web card): pulse rings and the small voice / video badge in the
+   theme brand, the badge rim cut out of the card colour; the caller's name wraps to two lines
+   instead of "Kıvanç Akkent arı…". Reddet / Kabul et stay red / green (call semantics). */
+:root:root:root:root:root:not(.glass-ui) .incoming-call-card:not(.gd-incoming) {
+  width: min(460px, calc(100vw - 24px));
+}
+:root:root:root:root:root:not(.glass-ui) .incoming-call-card:not(.gd-incoming) .incoming-call-ring {
+  border-color: color-mix(in srgb, var(--mt-brand) 62%, transparent);
+}
+:root:root:root:root:root:not(.glass-ui) .incoming-call-card:not(.gd-incoming) .incoming-call-ring--b {
+  border-color: color-mix(in srgb, var(--mt-brand) 42%, transparent);
+}
+:root:root:root:root:root:not(.glass-ui) .incoming-call-card:not(.gd-incoming) .incoming-call-ring--c {
+  border-color: color-mix(in srgb, var(--mt-brand) 26%, transparent);
+}
+:root:root:root:root:root:not(.glass-ui) .incoming-call-card:not(.gd-incoming) .incoming-call-badge {
+  border-color: var(--mt-solid);
+}
+:root:root:root:root:root:not(.glass-ui) .incoming-call-card:not(.gd-incoming) .incoming-call-badge.is-video {
+  background: var(--mt-brand);
+}
+:root:root:root:root:root:not(.glass-ui) .incoming-call-card:not(.gd-incoming) .incoming-call-kind {
+  color: var(--mt-ink-2);
+}
+:root:root:root:root:root:not(.glass-ui) .incoming-call-card:not(.gd-incoming) .incoming-call-name {
+  color: var(--mt-ink);
+  white-space: normal;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  line-height: 1.22;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+:root:root:root:root:root:not(.glass-ui) .incoming-call-card:not(.gd-incoming) .incoming-call-sub {
+  color: var(--mt-ink-2);
+}
+
+/* Light theme: the pale red / green buttons kept a pale glyph (glass-desktop/calls.css), unreadable on the light card. */
+:root:root:root:root:root[data-theme="light"]:not(.glass-ui) .incoming-call-card:not(.gd-incoming) .incoming-call-btn--decline {
+  background: rgba(229, 72, 77, 0.16);
+  color: #c4302b;
+}
+:root:root:root:root:root[data-theme="light"]:not(.glass-ui) .incoming-call-card:not(.gd-incoming) .incoming-call-btn--accept {
+  background: rgba(48, 164, 88, 0.18);
+  color: #1d7f40;
+}
+
+/* Ongoing call card in the chat: theme ink, the timer in the brand-light ink. */
+:root:root:root:root:root:not(.glass-ui) .call-banner-card {
+  color: var(--mt-ink);
+}
+:root:root:root:root:root:not(.glass-ui) .call-banner-card :is(.call-banner-meta, .call-banner-live) {
+  color: var(--mt-ink-2);
+}
+:root:root:root:root:root:not(.glass-ui) .call-banner-card .call-banner-live {
+  color: var(--g-brand-hi, var(--mt-ink));
+  font-variant-numeric: tabular-nums;
+}
+:root:root:root:root:root:not(.glass-ui) .call-banner-card .call-banner-dismiss {
+  background: color-mix(in srgb, var(--mt-ink) 9%, transparent);
+  color: var(--mt-ink-2);
+}
+
+/* Mini call card: round buttons are brand-tinted glass, the focus ring is the brand colour
+   (it was a fixed blue); "Aramayı bitir" stays red. */
+:root:root:root:root:root:not(.glass-ui) .mini-call-card .mcc-btn:not(.mcc-end):not(.is-off) {
+  background: color-mix(in srgb, var(--mt-brand) 16%, rgba(255, 255, 255, 0.08));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mt-brand) 26%, rgba(255, 255, 255, 0.06));
+}
+:root:root:root:root:root:not(.glass-ui) .mini-call-card .mcc-btn:not(.mcc-end):not(.is-off):hover {
+  background: color-mix(in srgb, var(--mt-brand) 26%, rgba(255, 255, 255, 0.1));
+}
+:root:root:root:root:root:not(.glass-ui) .mini-call-card .mcc-group {
+  background: linear-gradient(180deg, var(--mt-brand), color-mix(in srgb, var(--mt-brand) 70%, #000));
+}
+:root:root:root:root:root:not(.glass-ui) .mini-call-card .mcc-share {
+  box-shadow: 0 0 0 2px var(--st-ink-solid);
+}
+:root:root:root:root:root:not(.glass-ui) :is(.mini-call-card, .mini-call-card .mcc-btn):focus-visible {
+  outline-color: var(--mt-brand);
+}
+
+/* Windows High Contrast keeps the system colours. */
+@media (forced-colors: active) {
+  :root:root:root:root:root :is(.call-banner-card, .incoming-call-card, .mini-call-card) {
+    border: 1px solid CanvasText !important;
+  }
+}

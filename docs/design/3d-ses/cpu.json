@@ -1,0 +1,26 @@
+[
+  {
+    "n": 25,
+    "model": "HRTF",
+    "ms": 2259,
+    "loadPct": 22.6
+  },
+  {
+    "n": 50,
+    "model": "HRTF",
+    "ms": 3443,
+    "loadPct": 34.4
+  },
+  {
+    "n": 25,
+    "model": "equalpower",
+    "ms": 1436,
+    "loadPct": 14.4
+  },
+  {
+    "n": 25,
+    "model": "none",
+    "ms": 869,
+    "loadPct": 8.7
+  }
+]

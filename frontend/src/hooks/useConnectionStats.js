@@ -5,6 +5,7 @@ const POLL_MS = 2500;
 
 const EMPTY_STATS = {
   quality: null,
+  jitterQuality: null,
   rttMs: null,
   packetLossPct: null,
   jitterMs: null,
@@ -39,6 +40,7 @@ export default function useConnectionStats(pcRef, { active = false, intervalMs =
       prevSampleRef.current = result.sample;
       setStats({
         quality: result.quality,
+        jitterQuality: result.jitterQuality,
         rttMs: result.rttMs,
         packetLossPct: result.packetLossPct,
         jitterMs: result.jitterMs,

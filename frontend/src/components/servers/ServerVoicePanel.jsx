@@ -62,6 +62,9 @@ import { contextMenuPoint } from "../../lib/contextMenuPlacement";
 import { useRumView } from "../../lib/perf/useRumTiming.js";
 import { channelDisplayName, serverDisplayName } from "../../lib/serverL10n.js";
 import InviteStrip from "../invites/InviteStrip.jsx";
+import SpatialRoom from "../voice/spatial/SpatialRoom.jsx";
+import SpatialDockButton from "../voice/spatial/SpatialDockButton.jsx";
+import { getSpatialState, setSpatialEnabled, spatialSupported } from "../../lib/spatialVoice.js";
 import { VOICE_ALONE_MS, isDismissed as inviteStripDismissed, voiceStripState } from "../../lib/inviteStrip.js";
 
 /**
@@ -834,6 +837,8 @@ export default function ServerVoicePanel({
   // 3D world (phase 1, staff preview): a mode of this voice channel. Voice keeps running.
   const worldAvailable = useWorld3DAvailable(me);
   const [worldOpen, setWorldOpen] = useState(false);
+  // 3D Ses (draft A "Oda paneli"): the stage becomes the room while open (Tauri only).
+  const [spatialOpen, setSpatialOpen] = useState(false);
   const [lkSpeakers, setLkSpeakers] = useState(null);
   useEffect(() => {
     if (!inThis || isStage) setWorldOpen(false);
@@ -1083,6 +1088,25 @@ export default function ServerVoicePanel({
   // Nobody in the room and you are not in it: the join button sits in the empty
   // composition instead of alone at the bottom of a blank stage.
   const joinInEmptyRoom = !inThis && tiles.length === 0 && !sharing;
+  const spatialPeople = useMemo(
+    () =>
+      tiles
+        .filter((tile) => !tile.isLocal)
+        .map((tile) => ({ id: String(tile.id), name: tile.label, user: tile.member, stream: tile.audioStream, muted: tile.muted })),
+    [tiles]
+  );
+  const showSpatial = spatialOpen && inThis && spatialSupported();
+  useEffect(() => {
+    if (!inThis && spatialOpen) setSpatialOpen(false);
+  }, [inThis, spatialOpen]);
+  const toggleSpatial = useCallback(() => {
+    if (spatialOpen) {
+      setSpatialOpen(false);
+      return;
+    }
+    if (!getSpatialState().enabled) setSpatialEnabled(true, spatialPeople.map((p) => p.id));
+    setSpatialOpen(true);
+  }, [spatialOpen, spatialPeople]);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -1136,6 +1160,10 @@ export default function ServerVoicePanel({
             document.body
           )
         : null}
+      {showSpatial ? (
+        <SpatialRoom people={spatialPeople} me={me} onClose={() => setSpatialOpen(false)} />
+      ) : (
+      <>
       <header className="server-voice-room-head">
         {/* UI audit #114: the chat header above already shows the channel name and
             "Ses kanalı", so the room head keeps only status and actions. */}
@@ -1233,6 +1261,8 @@ export default function ServerVoicePanel({
           </div>
         )}
       </motion.div>
+      </>
+      )}
 
       {joinInEmptyRoom ? null : (
       <footer className="server-voice-dock">
@@ -1398,6 +1428,7 @@ export default function ServerVoicePanel({
               ) : null}
               </span>
               )}
+              <SpatialDockButton className="server-voice-dock-btn" open={showSpatial} onToggle={toggleSpatial} />
             </div>
             <button
               type="button"

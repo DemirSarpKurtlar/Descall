@@ -196,6 +196,7 @@ import {
 import { useToast } from "./context/ToastContext";
 import { useLocale } from "./context/LocaleContext";
 import SpecialBadgeHostView from "./components/badges/SpecialBadgeHost.jsx";
+import { useBadgeSecrets } from "./lib/badgeSecret.js";
 import { noteEquipped as noteSpecialBadge } from "./lib/specialBadges";
 import { t as tRuntime, getLocale as getRuntimeLocale } from "./i18n/runtime";
 import { formatDate, formatTime } from "./i18n/format.js";
@@ -203,6 +204,7 @@ import { resolveInitialLocale } from "./i18n";
 import { liveCallRoute, callUrlTarget } from "./lib/callRouteSync";
 import { OnboardingProvider } from "./components/onboarding/OnboardingContext";
 import { appPathForView, directPath, groupPath, serverPath, isAuthenticatedAppPath, parseAppRoute, settingsReturnPath } from "./lib/appRoutes";
+import { openInviteLadder } from "./lib/inviteLadderBus";
 import { handleShopLookPath, requestShop2Focus } from "./lib/shop2Look.js";
 import { landingUsernameFromPath } from "./lib/inviteShare.js";
 import { teamSlugFromPath } from "./lib/firstWeek.js";
@@ -635,7 +637,7 @@ export default function App() {
   const deskNavOn = useDeskNavDecision(appIsMobile);
   // The last app screen that is not Settings: closing Settings goes back there.
   const lastAppPathRef = useRef(null);
-  if (!requestedRoute.settingsTab && isAuthenticatedAppPath(location.pathname) && (requestedRoute.view !== "store" || deskNavOn)) {
+  if (!requestedRoute.settingsTab && isAuthenticatedAppPath(location.pathname) && ((requestedRoute.view !== "store" && requestedRoute.view !== "invite") || deskNavOn)) {
     lastAppPathRef.current = location.pathname;
   }
   const publicFeatures = usePublicFeatures();
@@ -677,6 +679,8 @@ export default function App() {
     };
   }, []);
   const [me, setMe] = useState(() => normalizeUser(getUser()));
+  // Gizli Geçit (hidden badge #71): Konami code / 7 taps on a Descall logo while signed in.
+  useBadgeSecrets(Boolean(me?.id));
   // Sign-out or another account: profiles cached for the last session (profile window and hover
   // card, lib/profileCache.js) are dropped instead of painting instantly for the new one.
   const sessionUserId = me?.id ?? null;
@@ -4479,6 +4483,13 @@ export default function App() {
       navigate("/settings/shop", { replace: true });
       return;
     }
+    // Davet merdiveni is a page only in the new desktop navigation; every other layout opens
+    // it over the friends screen (InviteCenterHost: window on desktop, full page on phones).
+    if (requestedRoute.view === "invite" && !deskNavOn) {
+      navigate("/friends", { replace: true });
+      openInviteLadder();
+      return;
+    }
 
     setActiveView(requestedRoute.view);
     setUserPanelOpen(false);
@@ -6444,7 +6455,7 @@ export default function App() {
 
         {me?.id && afterBoot ? (
           <Suspense fallback={null}>
-            <InviteCenterHost socket={socketApi} meId={me.id} onNavigate={navigate} />
+            <InviteCenterHost socket={socketApi} meId={me.id} me={me} onNavigate={navigate} deskNav={deskNavOn} />
             <PlusHost socket={socketApi} me={me} />
           </Suspense>
         ) : null}

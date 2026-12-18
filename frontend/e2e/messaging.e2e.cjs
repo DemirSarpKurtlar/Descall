@@ -179,9 +179,10 @@ async function shot(page, name) {
 // In-page probes.
 const SCROLLER = `(() => { const l = document.querySelector('.message-list'); let el = l && l.parentElement; while (el && el !== document.body) { const s = getComputedStyle(el); if (/(auto|scroll)/.test(s.overflowY) && el.scrollHeight > el.clientHeight + 1) return el; el = el.parentElement; } return document.querySelector('.messages-container'); })()`;
 const metrics = new Function(`const sc = ${SCROLLER}; if (!sc) return { ok: false, why: 'no scroller' };
-  const btn = document.querySelector('.msg-jump-btn'); const cnt = document.querySelector('.msg-jump-count');
+  const btn = document.querySelector('.msg-jump-btn, .msg-jump-pill'); const cnt = document.querySelector('.msg-jump-count');
+  const pillCount = (() => { const l = document.querySelector('.msg-jump-pill-label'); const mm = l && /^(\\d+\\+?)/.exec(l.textContent.trim()); return mm ? mm[1] : ''; })();
   return { ok: true, top: Math.round(sc.scrollTop), dist: Math.round(sc.scrollHeight - sc.clientHeight - sc.scrollTop), h: sc.clientHeight,
-    jump: !!btn && getComputedStyle(btn).opacity !== '0', count: cnt ? cnt.textContent.trim() : '',
+    jump: !!btn && getComputedStyle(btn).opacity !== '0', count: cnt ? cnt.textContent.trim() : pillCount,
     rows: document.querySelectorAll('.message-bubble').length };`);
 
 async function dumpRects(page, label, sels) {
@@ -485,7 +486,7 @@ async function runDevice(browser, base, dev, opts = {}) {
   }
 
   // --- jump to bottom ---
-  await page.evaluate(() => { const b = document.querySelector('.msg-jump-btn'); if (b) b.click(); });
+  await page.evaluate(() => { const b = document.querySelector('.msg-jump-btn, .msg-jump-pill'); if (b) b.click(); });
   await sleep(600);
   await userScroll(page, cdp, dev, 900);
   m = await page.evaluate(metrics);
@@ -511,7 +512,8 @@ async function runDevice(browser, base, dev, opts = {}) {
   }
   await shot(page, `${dev}-04-jump`);
   if (process.env.DESCALL_E2E_DEBUG) log('dock', JSON.stringify(await page.evaluate(() => { const d = document.querySelector('.msg-jump-dock'); const b = document.querySelector('.msg-jump-btn'); const l = document.querySelector('.message-list'); const r = (e) => e && JSON.stringify(e.getBoundingClientRect()); const cs = b && getComputedStyle(b); return { dock: r(d), btn: r(b), list: r(l), right: cs && cs.right, left: cs && cs.left, pos: cs && cs.position, tr: cs && cs.transform, ldisp: l && getComputedStyle(l).display }; })));
-  const jb = await page.evaluate(() => { const b = document.querySelector('.msg-jump-btn'); if (!b) return null; const r = b.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, top: hit && b.contains(hit), inView: r.bottom <= innerHeight && r.top >= 0 }; });
+  // Desktop glass floating composer: the pill above the composer (draft A, lib/jumpPill.js).
+  const jb = await page.evaluate(() => { const b = document.querySelector('.msg-jump-btn, .msg-jump-pill'); if (!b) return null; const r = b.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, top: hit && b.contains(hit), inView: r.bottom <= innerHeight && r.top >= 0 }; });
   check(jb && jb.w >= 44, `jump button is a 44pt target (${jb && jb.w})`);
   check(jb && jb.top && jb.inView, 'jump button is visible and not covered');
   if (jb) {

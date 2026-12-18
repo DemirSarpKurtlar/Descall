@@ -158,20 +158,71 @@ export function speechLikeTick(frames, floor, {
 export function stepDownEngine(engine, reason = "dead") {
   if (engine === "gtcrn") return "rnnoise";
   if (reason === "processed-silent") return null;
-  if (engine === "rnnoise" || engine === "speex") return "dsp";
+  // Dec 2026: RNNoise steps to Speex (a far lighter suppressor) before the
+  // plain DSP chain, which removes no noise at all ("ses raw geliyor").
+  if (engine === "rnnoise") return "speex";
+  if (engine === "speex") return "dsp";
   return null;
 }
 
 /**
- * Suppressor order for this device. Firefox runs GTCRN far slower than
- * Chromium, so it starts at RNNoise; a device that measured overload before
- * starts at its saved cap ("rnnoise" or "dsp" = no neural stage).
+ * The remembered engine cap (Dec 2026, owner report "@demir hesabımda gürültü
+ * engelleme çalışmıyor, ses raw geliyor"). Until 4.8.x a single overload (four
+ * render stalls in 10 s: a game starting, the machine waking up, a busy
+ * moment) or one failed worklet wrote "dsp" to this device for good, and every
+ * later call ran with no noise suppression. In prod 323 of 630 suppressed
+ * sessions in two weeks ran "dsp". Each desktop account window has its own
+ * storage, so one account could be stuck while another was fine.
+ * Now the cap is a dated record that expires; the old plain-string value is
+ * ignored (and removed by the caller), so every stuck device starts over.
+ */
+export const ENGINE_CAP_TTL_MS = Object.freeze({
+  overload: 3 * 24 * 60 * 60 * 1000,
+  dead: 24 * 60 * 60 * 1000,
+  "processor-error": 24 * 60 * 60 * 1000,
+});
+const CAP_ENGINES = new Set(["rnnoise", "speex", "dsp"]);
+
+/** JSON for the cap record; null when this reason is never remembered. */
+export function encodeEngineCap(cap, reason, now = Date.now()) {
+  if (!CAP_ENGINES.has(cap) || !ENGINE_CAP_TTL_MS[reason]) return null;
+  return JSON.stringify({ v: 2, cap, reason, at: Math.round(now) });
+}
+
+/** Stored value -> cap still in force, or null (missing, legacy, unknown, expired, from the future). */
+export function decodeEngineCap(raw, now = Date.now()) {
+  if (typeof raw !== "string" || !raw.startsWith("{")) return null;
+  let rec;
+  try { rec = JSON.parse(raw); } catch { return null; }
+  if (!rec || rec.v !== 2 || !CAP_ENGINES.has(rec.cap)) return null;
+  const ttl = ENGINE_CAP_TTL_MS[rec.reason];
+  const at = Number(rec.at);
+  if (!ttl || !Number.isFinite(at)) return null;
+  if (at > now + 60_000 || now - at >= ttl) return null;
+  return rec.cap;
+}
+
+/**
+ * Suppressor order for this device. RNNoise first everywhere (Dec 2026, owner
+ * report "sesli aramalarda ses çok cızırtılı ve boğuk geliyor", Descall Dev on
+ * Windows): GTCRN is no longer a default stage. Its 48 kHz path runs a 16 kHz
+ * model (48k -> 16k -> 48k), so nothing above 8 kHz survives, and on a clean
+ * voiced test signal it also took 2-4 kHz down ~19 dB and 4-7.5 kHz ~31 dB
+ * (RNNoise: -0.6 / -3.2 dB; e2e/voice-crackle/bands.mjs): voices sounded
+ * muffled. It runs the whole network in one of every six 128-sample render
+ * quanta (p99 1.4 ms of the 2.67 ms budget vs 0.28 ms for RNNoise on a server
+ * core), the crackle risk the underrun watchdog was built for, and it adds
+ * ~32 ms vs RNNoise ~21 ms. In prod Tauri server voice it was also the engine
+ * that most often "swallowed" speech (processed-silent -> raw mic swap mid-call).
+ * A device that measured overload before starts at its saved cap ("rnnoise" or
+ * "dsp" = no neural stage).
  */
 export function pickSuppressorOrder({ firefox = false, cap = null } = {}) {
   if (cap === "dsp") return { engines: [], reason: "overload-cap" };
+  if (cap === "speex") return { engines: ["speex"], reason: "overload-cap" };
   if (cap === "rnnoise") return { engines: ["rnnoise", "speex"], reason: "overload-cap" };
   if (firefox) return { engines: ["rnnoise", "speex"], reason: "firefox" };
-  return { engines: ["gtcrn", "rnnoise", "speex"], reason: "default" };
+  return { engines: ["rnnoise", "speex"], reason: "default" };
 }
 
 /**

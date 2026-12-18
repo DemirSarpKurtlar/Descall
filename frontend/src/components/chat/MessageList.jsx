@@ -103,6 +103,7 @@ import { attachReplySwipe } from "../../lib/messageReplySwipe";
 const REPLY_SWIPE_FREEZE = !(typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent || ""));
 import { useOffscreenRows } from "../../hooks/useOffscreenRows";
 import { attachStickToBottom, JUMP_BUTTON_PX } from "../../lib/stickToBottom";
+import { floatingJumpHost, jumpPillLabel } from "../../lib/jumpPill";
 import { useListMotion } from "../../hooks/useListMotion";
 import { LIST_EASE_ARRAY, MOVE_MS, motionReduced, riseMessage, risePlan } from "../../lib/listMotion";
 import { applyPending, getPendingSnapshot, subscribePending, toggleReaction } from "../../lib/reactionsOptimistic";
@@ -570,6 +571,11 @@ function MessageList({
   const wasSearchingRef = useRef(false);
   // #04 jump-to-bottom button state (PR-7).
   const [jump, setJump] = useState({ show: false, unseen: 0 });
+  // Draft A "Yumuşak kaybolma" (Dec 2026): on the desktop glass floating
+  // composer the list fades out before the composer (a mask on the scroller,
+  // styles/glass-desktop/floatingHeader.css), which would hide the round
+  // button too, so the button becomes a pill on the composer container.
+  const [jumpHost, setJumpHost] = useState(null);
   // Layout effect, declared before the messages one, so the controller exists
   // when the first messages are laid out (no flash at the top).
   useLayoutEffect(() => {
@@ -581,11 +587,14 @@ function MessageList({
       enabled: () => pinEnabledRef.current,
       initialPinned: memo.conversationId === conversationId ? memo.pinned : true,
       onChange: ({ pinned, distance, unseen }) => {
+        const host = floatingJumpHost(scroller);
+        setJumpHost((prev) => (prev === host ? prev : host));
         const show = !pinned && (distance > JUMP_BUTTON_PX || unseen > 0);
         setJump((prev) => (prev.show === show && prev.unseen === unseen ? prev : { show, unseen }));
       },
     });
     pinRef.current = pin;
+    setJumpHost(floatingJumpHost(scroller));
     return () => {
       pinMemoRef.current = { conversationId, pinned: pin ? pin.pinned : true };
       pin?.destroy();
@@ -1172,7 +1181,7 @@ function MessageList({
         );
       })}
       {voiceOutbox}
-      <div ref={messagesEndRef} />
+      <div ref={messagesEndRef} className="message-list-end" />
 
       {/* Jump to the first unread (messaging phase 4): on the chat panel, just under the header. */}
       {unreadDock.host && unreadActive ? createPortal(
@@ -1207,6 +1216,36 @@ function MessageList({
         </AnimatePresence>
       </div>,
       unreadDock.host) : null}
+      {/* Draft A: desktop glass floating composer -> pill centred above the composer. */}
+      {jumpHost && jumpHost.isConnected ? createPortal(
+        <AnimatePresence>
+          {jump.show && !isSearching ? (
+            <motion.button
+              key="jump-pill"
+              type="button"
+              className="msg-jump-pill"
+              data-testid="msg-jump-pill"
+              aria-label={jump.unseen > 0 ? t("chatx.newMessagesJump", { count: jump.unseen }) : t("Scroll to bottom")}
+              initial={prefersReducedMotionNow() ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.94 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={prefersReducedMotionNow() ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.94 }}
+              transition={prefersReducedMotionNow() ? REDUCED_MOTION_FADE : framerSpring(SPRINGS.default)}
+              whileTap={{ scale: 0.96 }}
+              onClick={() => {
+                hapticLight();
+                pinRef.current?.jumpToBottom?.();
+              }}
+            >
+              <ChevronDown size={16} aria-hidden="true" />
+              <span className="msg-jump-pill-label">
+                {(() => { const l = jumpPillLabel(jump.unseen); return t(l.key, l.vars); })()}
+              </span>
+            </motion.button>
+          ) : null}
+        </AnimatePresence>,
+        jumpHost,
+      ) : (
+      <>
       {/* #04 jump to the newest message (PR-7): sticky at the scroller's
           bottom edge, so it rides with the composer and the keyboard. */}
       <div className="msg-jump-dock">
@@ -1235,6 +1274,8 @@ function MessageList({
           ) : null}
         </AnimatePresence>
       </div>
+      </>
+      )}
 
       {hoverUser && hoverPos && (
         <UserHoverCard

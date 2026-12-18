@@ -1,0 +1,54 @@
+{
+  "version": "4.7.3",
+  "date": "2026-12-18",
+  "supersededBy": "4.8.0",
+  "hero": "Palette",
+  "tr": {
+    "title": "Her pencere temanda",
+    "summary": "Arama kartları, gelen arama penceresi ve diğer açılır pencereler artık seçtiğin temanın rengini alıyor.",
+    "items": [
+      {
+        "kind": "better",
+        "icon": "Palette",
+        "title": "Arama kartları temalı",
+        "text": "Sohbetteki sesli arama kartı, küçültülmüş arama çubuğu ve gelen arama penceresi artık gri değil, temanın renginde."
+      },
+      {
+        "kind": "fix",
+        "icon": "CheckCircle",
+        "title": "Arayanın adı tam görünüyor",
+        "text": "Gelen aramada uzun isimler kesilmiyor, iki satıra iniyor."
+      },
+      {
+        "kind": "better",
+        "icon": "Sparkle",
+        "title": "Diğer pencereler de",
+        "text": "Onay pencereleri, bildirim kartı, emoji ve GIF seçici, sunucu pencereleri ve ipuçları da temaya uyuyor. Açık temada da okunuyor."
+      }
+    ]
+  },
+  "en": {
+    "title": "Every window in your theme",
+    "summary": "Call cards, the incoming call window and other pop-ups now take the colour of the theme you picked.",
+    "items": [
+      {
+        "kind": "better",
+        "icon": "Palette",
+        "title": "Themed call cards",
+        "text": "The voice call card in the chat, the minimized call bar and the incoming call window are no longer grey; they wear your theme."
+      },
+      {
+        "kind": "fix",
+        "icon": "CheckCircle",
+        "title": "The caller's full name",
+        "text": "Long names in an incoming call are no longer cut off; they wrap to two lines."
+      },
+      {
+        "kind": "better",
+        "icon": "Sparkle",
+        "title": "Other windows too",
+        "text": "Confirm dialogs, the notification card, the emoji and GIF picker, server windows and tooltips follow the theme as well, readable on the light theme too."
+      }
+    ]
+  }
+}

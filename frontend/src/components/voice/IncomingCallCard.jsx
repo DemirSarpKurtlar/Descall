@@ -109,7 +109,7 @@ export default function IncomingCallCard({
             {look ? (isVideo ? <Video size={14} strokeWidth={1.9} /> : <Phone size={14} strokeWidth={1.9} />) : null}
             {isVideo ? t("Incoming video call") : t("Incoming voice call")}
           </div>
-          <div className="incoming-call-name" id={nameId}>{look && !isGroup ? name : t("{name} is calling", { name })}</div>
+          <div className="incoming-call-name" id={nameId} title={name}>{!isGroup ? name : t("{name} is calling", { name })}</div>
           {look ? (
             glassSub ? (
               <div className="incoming-call-sub">

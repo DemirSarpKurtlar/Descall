@@ -25,7 +25,8 @@ import SpecialBadgesAdminTab from ${JSON.stringify(join(here, "SpecialBadgesAdmi
 import { promoLockReason, registerSpecialPromoBadges } from ${JSON.stringify(join(here, "promoBridge.jsx"))};
 import { describePromoBadge } from ${JSON.stringify(join(src, "lib/promoBadges.js"))};
 import { ART_BY_ID, BADGE_ART } from ${JSON.stringify(join(here, "specialBadgeArt.jsx"))};
-export { store, possessiveTr, promoLockReason, registerSpecialPromoBadges, describePromoBadge, ART_BY_ID, BADGE_ART, loadI18nCatalogs };
+import * as locked from ${JSON.stringify(join(src, "lib/badgeLocked.js"))};
+export { locked, store, possessiveTr, promoLockReason, registerSpecialPromoBadges, describePromoBadge, ART_BY_ID, BADGE_ART, loadI18nCatalogs };
 const wrap = (el, lang) => h(LocaleProvider, { meLanguage: lang || "tr" }, el);
 export const render = {
   row: (props, lang) => renderToString(wrap(h(ProfileBadgeRow, props), lang)),
@@ -57,6 +58,8 @@ await build({
           export const getUserSpecialBadges = api("user");
           export const setEquippedSpecialBadge = api("equip");
           export const getEnabledAutoBadges = api("autoEnabled");
+          export const getSpecialBadgeProgress = api("progress");
+          export const sendSpecialBadgeSecret = api("secret");
           export const adminSpecialBadgesOverview = api("overview");
           export const adminSpecialBadgeHolders = api("holders");
           export const adminSpecialBadgeAudit = api("audit");
@@ -131,13 +134,16 @@ globalThis.__sbApi = {
   autoRules: async () => ({ ready: true, rules: [], skipped: [] }),
   autoSet: async () => ({ ok: true }),
   autoRun: async () => ({ ok: true, granted: 0, remaining: 0 }),
+  autoEnabled: async () => ({ enabled: [] }),
+  progress: async () => ({ progress: {} }),
+  secret: async () => ({ ok: true }),
 };
 
 // ---- catalog shape
-assert.equal(m.BADGE_ART.length, 41, "41 badges");
+assert.equal(m.BADGE_ART.length, 101, "101 badges (41 + 60 more)");
 assert.equal(m.ART_BY_ID.kk22.tier, "tekil", "KK22 is tekil");
 assert.equal(m.ART_BY_ID.facebook.tier, "nadir", "Facebook is Nadir");
-assert.equal(store.BADGE_TOTAL, 41);
+assert.equal(store.BADGE_TOTAL, 101);
 assert.equal(store.formatSerial(1), "#001");
 assert.equal(store.formatSerial(42), "#042");
 assert.equal(store.formatSerial(1234), "#1234");
@@ -209,7 +215,8 @@ has(html, /bp-plus/, "own profile always shows + (empty state)");
 // ---- vault: own
 html = render.vault({ user: me, me, self: true, variant: "desk", onClose() {} });
 has(html, /Rozetlerin/);
-has(text(html), /41 rozetten 3 tanesi sende/);
+has(text(html), /101 rozetten 3 tanesi sende/);
+hasNot(html, /bp-tile is-locked/, "nothing switched on: no locked tiles");
 has(html, /role="dialog"/);
 has(html, /aria-modal="true"/);
 has(html, /✓|Takılı/);
@@ -257,5 +264,41 @@ has(html, /aria-busy="true"/);
 has(html, /bs-skel/);
 html = render.admin({ me });
 has(html, /mt-kpi/);
+
+// ---- 60 more (18 Dec 2026): badges you can still earn, "???" for hidden ones, the team note ----
+assert.equal(m.BADGE_ART.filter((b) => b.auto).length, 30, "30 automatic");
+assert.equal(m.BADGE_ART.filter((b) => b.hand).length, 30, "30 by hand");
+assert.deepEqual(m.BADGE_ART.filter((b) => b.hidden).map((b) => b.id), ["gecekusu", "gizligecit"]);
+const pure = m.locked.lockedBadges({ enabled: ["kalesahibi", "gecekusu", "cenedusuk", "gece"], progress: { kalesahibi: { have: 18, need: 25 }, gecekusu: { have: 1, need: 1 } } }, [{ id: "cenedusuk" }]);
+assert.deepEqual(pure, [
+  { id: "kalesahibi", locked: true, hidden: false, progress: { have: 18, need: 25 } },
+  { id: "gecekusu", locked: true, hidden: true, progress: null },
+], "owned and old rules left out, hidden without progress");
+globalThis.__sbApi.autoEnabled = async () => ({ enabled: ["kalesahibi", "gecekusu", "durtmeustasi"] });
+globalThis.__sbApi.progress = async () => ({ progress: { kalesahibi: { have: 18, need: 25 }, durtmeustasi: { have: 3, need: 50 } } });
+await m.locked.loadLocked({ fresh: true });
+html = render.vault({ user: me, me, self: true, variant: "desk", onClose() {} });
+has(html, /bp-tile is-locked/, "locked tiles after the owned ones");
+has(text(html), /Kale Sahibi 18\/25/);
+has(text(html), /\?\?\? Gizli rozet/);
+hasNot(text(html), /Gece Kuşu/, "a hidden badge never shows its name before it is earned");
+html = render.vault({ user: mert, me, self: false, variant: "desk", onClose() {} });
+hasNot(html, /is-locked/, "someone else's vault: owned only");
+html = render.vault({ user: { id: NOBODY, username: "ali" }, me: { id: NOBODY }, self: true, variant: "desk", onClose() {} });
+has(text(html), /İlerleme: 3\/50/, "own vault with nothing owned opens on the first one to earn");
+hasNot(html, /Henüz özel rozetin yok/);
+html = render.settings({ me });
+has(text(html), /Kazanabileceklerin 3/);
+has(text(html), /Dürtme Ustası Nadir 3\/50/);
+const HAND = "44444444-4444-4444-8444-444444444444";
+users[HAND] = { equipped: "vip", badges: [{ id: "vip", serial: 1, grantedAt: at("18"), via: "admin", grantedBy: null, equipped: true }] };
+await store.loadUserBadges(HAND, { fresh: true });
+html = render.settings({ me: { id: HAND, username: "vipkisi" } });
+has(text(html), /Sadece Descall ekibi verebilir/, "hand-only note");
+html = render.vault({ user: { id: HAND, username: "vipkisi" }, me: { id: HAND, username: "vipkisi" }, self: true, variant: "desk", onClose() {} });
+has(text(html), /VIP/);
+has(text(html), /Sadece Descall ekibi verebilir/);
+html = render.vault({ user: { id: HAND, username: "vipkisi" }, me: { id: HAND, username: "vipkisi" }, self: true, variant: "desk", onClose() {} }, "en");
+has(text(html), /Only the Descall team can give this/);
 
 console.log("specialBadges.render.selftest ok");

@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { Award, Bell, Check, Gift, Sparkles, Volume2 } from "../ui/Icon.jsx";
 import { Avatar } from "../ui/Avatar";
 import { CountryFlag } from "../shop/CountryFlag";
-import { SpecialBadgeIcon, ART_BY_ID } from "./specialBadgeArt.jsx";
+import { SpecialBadgeIcon, ART_BY_ID, LOCKED_ID } from "./specialBadgeArt.jsx";
+import { lockedBadges, useLockedBadges } from "../../lib/badgeLocked.js";
 import { useBadgeCopy } from "./SpecialBadge.jsx";
 import { showBadgeToast } from "./BadgeToast.jsx";
 import { equipMine, holdersOf, loadCatalog, loadUserBadges, sortOwned, useSpecialBadgeStore, userBadgesState } from "../../lib/specialBadges";
@@ -76,7 +77,7 @@ function CelebrationPrefs() {
 }
 
 export default function BadgeSettingsTab({ me }) {
-  const { t, locale, name, tierLabel, num } = useBadgeCopy();
+  const { t, locale, name, desc, tierLabel, num } = useBadgeCopy();
   useSpecialBadgeStore();
   const meId = me?.id || me?._id || null;
   useEffect(() => {
@@ -87,6 +88,8 @@ export default function BadgeSettingsTab({ me }) {
   const { data, error } = userBadgesState(meId);
   const owned = sortOwned(data?.badges || [], "tier", name);
   const eq = data?.equipped || null;
+  const lockedState = useLockedBadges(data ? meId : null);
+  const locked = data ? lockedBadges(lockedState, data.badges) : [];
   const lastWorn = useRef(null);
   if (eq) lastWorn.current = eq;
   const [busy, setBusy] = useState(false);
@@ -190,6 +193,7 @@ export default function BadgeSettingsTab({ me }) {
                     <b>{name(b.id)}</b>
                     <span className={`sb-tier-pill t-${tier}`}>{tierLabel(tier)}</span>
                     {h != null ? <span className="bs-rare tnum">{t("badges.holdersShort", { n: num(h) })}</span> : null}
+                    {ART_BY_ID[b.id].hand ? <span className="bs-hand">{t("badges.handOnly")}</span> : null}
                   </span>
                   {on ? <span className="bs-on"><Check size={12} /> {t("badges.wearing")}</span> : null}
                 </button>
@@ -200,6 +204,30 @@ export default function BadgeSettingsTab({ me }) {
         {/* The empty state already says how badges are earned; show the note only when the list has badges. */}
         {owned.length ? <p className="us-row-desc ps-hint">{t("badges.settingsHint")}</p> : null}
       </section>
+      {locked.length ? (
+        <section className="us-section" data-testid="badge-locked">
+          <h4 className="us-section-label">{t("badges.lockedSection")} <span className="tnum bs-count">{locked.length}</span></h4>
+          <div className="bs-grid">
+            {locked.map((b) => {
+              const tier = ART_BY_ID[b.id].tier;
+              const sub = b.hidden ? t("badges.hiddenSub") : b.progress ? t("badges.progressShort", { have: b.progress.have, need: b.progress.need }) : t("badges.lockedHint");
+              return (
+                <div key={b.id} className={`bs-card is-locked${b.hidden ? " is-hidden" : ""}`} role="group"
+                  aria-label={t("badges.lockedTileAria", { name: b.hidden ? t("badges.hiddenSub") : name(b.id), progress: sub })}
+                  title={b.hidden ? t("badges.hiddenBody") : desc(b.id)}>
+                  <span className="bs-lock-art"><SpecialBadgeIcon id={b.hidden ? LOCKED_ID : b.id} size={48} /></span>
+                  <span className="bs-card-text">
+                    <b>{b.hidden ? t("badges.hiddenName") : name(b.id)}</b>
+                    {b.hidden ? null : <span className={`sb-tier-pill t-${tier}`}>{tierLabel(tier)}</span>}
+                    <span className="bs-rare tnum">{sub}</span>
+                  </span>
+                  {b.progress ? <span className="bp-progress-bar bs-lock-bar" aria-hidden="true"><i style={{ width: `${Math.round((b.progress.have / Math.max(1, b.progress.need)) * 100)}%` }} /></span> : null}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
       <CelebrationPrefs />
     </div>
   );

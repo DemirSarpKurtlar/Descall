@@ -235,10 +235,61 @@ function noteDailyClaim(userId, streak, { io = ioRef } = {}) {
   return note("hergun", userId, { dailyStreak: Number(streak) }, { io });
 }
 
-/** A verified voice moment (DesCoin heartbeat with someone else on the line). */
+/**
+ * A verified voice moment (DesCoin heartbeat with someone else on the line): Gece Vardiyası
+ * (03:xx), Gece Kuşu (exactly 03:33, hidden) and Sabah Kuşu (06:xx), Istanbul time.
+ */
 function noteVoiceBeat(userId, { io = ioRef, now = deps.now() } = {}) {
-  if (rules.istHour(now) !== rules.NIGHT_HOUR) return Promise.resolve(null);
-  return note("gece", userId, { voiceAt: now }, { io });
+  const hour = rules.istHour(now);
+  const jobs = [];
+  if (hour === rules.NIGHT_HOUR) jobs.push(note("gece", userId, { voiceAt: now }, { io }));
+  if (rules.isIstMinute(now, rules.OWL_HOUR, rules.OWL_MINUTE)) jobs.push(note("gecekusu", userId, { voiceAt: now }, { io }));
+  if (hour === rules.MORNING_HOUR) jobs.push(note("sabahkusu", userId, { voiceAt: now }, { io }));
+  if (!jobs.length) return Promise.resolve(null);
+  return Promise.all(jobs).then((r) => r.find(Boolean) || null);
+}
+
+/** In-app secrets: the Konami code on a keyboard or 7 quick taps on the Descall logo (Gizli Geçit). */
+const SECRET_CODES = Object.freeze(["konami", "logo7"]);
+function noteSecret(userId, code, { io = ioRef } = {}) {
+  if (!SECRET_CODES.includes(String(code || ""))) return Promise.resolve(null);
+  return note("gizligecit", userId, { found: true }, { io });
+}
+
+// ---- vault progress ("18/25") ----------------------------------------------------------------------
+
+const PROGRESS_TTL_MS = 2 * 60_000;
+const PROGRESS_MAX = 5000;
+const progressCache = new Map(); // userId -> { at, data }
+
+/**
+ * Progress of the switched-on counter rules for one person: { [ruleId]: { have, need } }.
+ * Hidden and yes / no rules are left out. One SQL call (auto_badge_progress), cached 2 min;
+ * before the migration (or on any error) it is {}.
+ */
+async function progressFor(userId) {
+  if (!userId) return {};
+  const s = await loadSwitches();
+  if (!s.ready) return {};
+  const on = rules.RULES.filter((r) => s.rows.get(r.id)?.enabled === true && rules.progressOf(r, {}));
+  if (!on.length) return {};
+  const now = deps.now();
+  const hit = progressCache.get(userId);
+  let values = hit && now - hit.at < PROGRESS_TTL_MS ? hit.data : null;
+  if (!values) {
+    try {
+      const { data, error } = await deps.db().rpc("auto_badge_progress", { p_user_id: userId });
+      if (error) return {};
+      values = data && typeof data === "object" ? data : {};
+    } catch {
+      return {};
+    }
+    if (progressCache.size >= PROGRESS_MAX) progressCache.clear();
+    progressCache.set(userId, { at: now, data: values });
+  }
+  const out = {};
+  for (const r of on) out[r.id] = rules.progressOf(r, values);
+  return out;
 }
 
 // ---- backfill runs --------------------------------------------------------------------------------
@@ -475,6 +526,7 @@ function _reset() {
   lastRun.clear();
   again.clear();
   previewCache = { at: 0, data: null };
+  progressCache.clear();
 }
 
 module.exports = {
@@ -494,6 +546,9 @@ module.exports = {
   noteCallAnswered,
   noteDailyClaim,
   noteVoiceBeat,
+  noteSecret,
+  SECRET_CODES,
+  progressFor,
   candidates,
   runRule,
   listRules,

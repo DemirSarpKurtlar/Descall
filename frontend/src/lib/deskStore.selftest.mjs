@@ -203,7 +203,7 @@ assert.equal(appPathForView("store"), "/store");
 assert.equal(isAuthenticatedAppPath("/store"), true);
 const app = read("App.jsx");
 assert.match(app, /requestedRoute\.view === "store" && !deskNavOn\)[\s\S]{0,80}navigate\("\/settings\/shop", \{ replace: true \}\)/, "web desktop / phones keep /settings/shop");
-assert.match(app, /requestedRoute\.view !== "store" \|\| deskNavOn/, "Settings never returns to a /store the layout cannot show");
+assert.match(app, /requestedRoute\.view !== "store"( && requestedRoute\.view !== "invite"\))? \|\| deskNavOn/, "Settings never returns to a /store (or /friends/invite) the layout cannot show");
 const layout = read("components/layout/AppLayout.jsx");
 assert.match(layout, /onOpenShop: \(\) => handleViewChange\("store"\)/, "the column's Mağaza row opens the store page");
 const panel = read("components/layout/ChatPanel.jsx");

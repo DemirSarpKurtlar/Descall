@@ -17,6 +17,7 @@ import { subscribeNetworkChange } from "../lib/networkChange";
 import { createPeerConnection, attachLocalTracks, safeClosePeer, commitLocalDescription } from "../lib/webrtcPeerFactory";
 import { applyRemoteOffer } from "../lib/webrtcNegotiation";
 import { applyPlaybackGain, releasePlaybackGain } from "../lib/voiceGain";
+import { tagVoiceElement } from "../lib/spatialVoice.js";
 import { onVoiceWake, playVoiceElement } from "../lib/voicePlayback";
 import { installCriticalTimers } from "../lib/workerTimers";
 import { captureMicWithFallback } from "../lib/micRecovery";
@@ -494,7 +495,8 @@ export function useServerVoice(socket) {
           applyAdaptiveAudioEncoding(audioSender, result.quality, audioTrackers.get(userId));
           const jt = audioTrackers.get(userId);
           if (!jt.jitter) jt.jitter = { current: null };
-          applyAdaptiveJitterBuffer(pc, result.quality, jt.jitter);
+          // Voice stats only (no RTT, no video): connectionStats.js classifyAudioJitterQuality.
+          applyAdaptiveJitterBuffer(pc, result.jitterQuality, jt.jitter);
           const screenAudioIds = collectScreenAudioTrackIds(
             peerData.inbound,
             peerData.screenAnnouncement
@@ -502,7 +504,7 @@ export function useServerVoice(socket) {
           for (const receiver of pc.getReceivers()) {
             if (receiver.track?.kind !== "audio") continue;
             if (screenAudioIds.has(receiver.track.id)) continue;
-            tuneAudioReceiver(receiver, result.quality);
+            tuneAudioReceiver(receiver, result.jitterQuality);
           }
           qualityByUser[String(userId)] = result.quality;
         } catch {
@@ -584,6 +586,8 @@ export function useServerVoice(socket) {
 
   const applyVoiceElement = useCallback((userId, el) => {
     if (!el) return;
+    // 3D Ses: the element plays from this user's spot (lib/spatialVoice.js).
+    tagVoiceElement(el, userId);
     const earsOff =
       Boolean(serverDeafenedRef.current || deafenedRef.current) || remoteSilencedRef.current.has(String(userId));
     el.muted = earsOff;

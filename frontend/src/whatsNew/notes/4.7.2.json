@@ -1,0 +1,66 @@
+{
+  "version": "4.7.2",
+  "date": "2026-12-18",
+  "supersededBy": "4.8.0",
+  "hero": "Sparkle",
+  "tr": {
+    "title": "3D Ses",
+    "summary": "Sesli sohbetlerde herkesin sesini istediğin yöne, yüksekliğe ve uzaklığa koy. Herkese ücretsiz.",
+    "items": [
+      {
+        "kind": "new",
+        "icon": "Sparkle",
+        "title": "Sesler etrafında",
+        "text": "Ses ekranındaki küp düğmesiyle 3D odayı aç. Sen ortadasın, herkesin sesi koyduğun yerden gelir. Kulaklıkla en iyi duyulur."
+      },
+      {
+        "kind": "new",
+        "icon": "HandTap",
+        "title": "Sürükle, yükselt, uzaklaştır",
+        "text": "Kişileri odada sürükle, yüksekliklerini kaydırıcıyla ayarla. Uzaklaştıkça sesleri kısılır."
+      },
+      {
+        "kind": "new",
+        "icon": "Circle",
+        "title": "Çember, Yay, Sıra",
+        "text": "Hazır dizilişlerden birini seç ya da serbestçe yerleştir. 2D üstten görünüm de var, Q ve E ile başını çevir."
+      },
+      {
+        "kind": "better",
+        "icon": "CheckCircle",
+        "title": "Her yerde aynı",
+        "text": "Sunucu ses kanallarında, grup ve DM aramalarında çalışır. Yerleşimin hesabına kaydedilir."
+      }
+    ]
+  },
+  "en": {
+    "title": "3D Audio",
+    "summary": "Place everyone's voice where you want it in voice chats: direction, height and distance. Free for everyone.",
+    "items": [
+      {
+        "kind": "new",
+        "icon": "Sparkle",
+        "title": "Voices around you",
+        "text": "Open the 3D room with the cube button in a voice chat. You sit in the middle and each voice comes from where you put it. Best with headphones."
+      },
+      {
+        "kind": "new",
+        "icon": "HandTap",
+        "title": "Drag, raise, move away",
+        "text": "Drag people around the room and set their height with the slider. The further away, the quieter."
+      },
+      {
+        "kind": "new",
+        "icon": "Circle",
+        "title": "Circle, Arc, Row",
+        "text": "Pick a ready layout or place people freely. There is a 2D top view too; turn your head with Q and E."
+      },
+      {
+        "kind": "better",
+        "icon": "CheckCircle",
+        "title": "The same everywhere",
+        "text": "Works in server voice channels, group calls and DM calls. Your layout is saved to your account."
+      }
+    ]
+  }
+}

@@ -40,6 +40,7 @@ import { captureVoiceDiagnostics } from "../lib/voiceDiagnostics";
 import { subscribeNetworkChange } from "../lib/networkChange";
 import { createPeerConnection, attachLocalTracks, safeClosePeer, commitLocalDescription } from "../lib/webrtcPeerFactory";
 import { applyPlaybackGain, playbackMutesElement, releasePlaybackGain } from "../lib/voiceGain";
+import { tagVoiceElement } from "../lib/spatialVoice.js";
 import {
   micRecapturePlan,
   primeCapturedMic,
@@ -285,7 +286,8 @@ export function useCall(socket, callOccupancyRef = null) {
     );
     applyAdaptiveVideoEncoding(videoSender, networkStats.quality, lastAdaptiveVideoQualityRef);
     applyAdaptiveAudioEncoding(audioSender, networkStats.quality, lastAdaptiveAudioQualityRef);
-    applyAdaptiveJitterBuffer(pc, networkStats.quality, lastJitterTargetRef);
+    // Receiver jitter buffer: the voice stream's own loss / jitter only (no RTT, no video).
+    applyAdaptiveJitterBuffer(pc, networkStats.jitterQuality, lastJitterTargetRef);
     const screenAudioIds = collectScreenAudioTrackIds(
       inboundMediaRef.current,
       remoteScreenAnnouncementRef.current
@@ -293,9 +295,9 @@ export function useCall(socket, callOccupancyRef = null) {
     for (const receiver of pc.getReceivers()) {
       if (receiver.track?.kind !== "audio") continue;
       if (screenAudioIds.has(receiver.track.id)) continue;
-      tuneAudioReceiver(receiver, networkStats.quality);
+      tuneAudioReceiver(receiver, networkStats.jitterQuality);
     }
-  }, [mode, networkStats.quality]);
+  }, [mode, networkStats.quality, networkStats.jitterQuality]);
   const localStreamRef = useRef(null);
   const screenStreamRef = useRef(null);
   const remoteStreamRef = useRef(null);
@@ -423,6 +425,11 @@ export function useCall(socket, callOccupancyRef = null) {
   // Remote <audio> playback (lib/remoteAudioKeeper.js): one srcObject per
   // track set, rebind after CallKit activation / mic restarts, resume pauses.
   const remoteAudioKeeperRef = useRef(null);
+  // 3D Ses: the DM voice plays from the peer's spot (lib/spatialVoice.js).
+  const tagDmVoice = (el) => {
+    if (el) tagVoiceElement(el, peerRef.current?.id ?? null);
+    return el;
+  };
   const lastAudioActivationRef = useRef(0);
   if (!remoteAudioKeeperRef.current) {
     remoteAudioKeeperRef.current = createRemoteAudioKeeper({
@@ -862,7 +869,7 @@ export function useCall(socket, callOccupancyRef = null) {
     // srcObject changes only when the mic track set changes (every reassign
     // restarts WebKit's renderer; the overlay used to flip it back and forth).
     if (audio && remoteAudioKeeperRef.current.attach("inbound") !== "cleared") {
-      applyPlaybackGain(audio, deafenedRef.current ? 0 : peerVolumeRef.current.level());
+      applyPlaybackGain(tagDmVoice(audio), deafenedRef.current ? 0 : peerVolumeRef.current.level());
     }
     const video = remoteVideoRef.current;
     const cameraTracks = mainStream?.getVideoTracks().filter((track) => track.readyState !== "ended") || [];
@@ -2129,7 +2136,7 @@ export function useCall(socket, callOccupancyRef = null) {
     const audio = remoteAudioRef.current;
     if (audio) {
       audio.muted = next;
-      applyPlaybackGain(audio, next ? 0 : peerVolumeRef.current.level());
+      applyPlaybackGain(tagDmVoice(audio), next ? 0 : peerVolumeRef.current.level());
     }
     const track = localStreamRef.current?.getAudioTracks()?.[0];
     if (next) {
@@ -2662,7 +2669,7 @@ export function useCall(socket, callOccupancyRef = null) {
   const setParticipantVolume = useCallback((userId, volume) => {
     const safe = peerVolumeRef.current.set(userId, volume);
     if (remoteAudioRef.current) {
-      applyPlaybackGain(remoteAudioRef.current, deafenedRef.current ? 0 : safe);
+      applyPlaybackGain(tagDmVoice(remoteAudioRef.current), deafenedRef.current ? 0 : safe);
     }
   }, []);
 
@@ -2671,7 +2678,7 @@ export function useCall(socket, callOccupancyRef = null) {
   useEffect(() => {
     const level = peerVolumeRef.current.forPeer(peer?.id ?? null);
     if (peer?.id != null && remoteAudioRef.current) {
-      applyPlaybackGain(remoteAudioRef.current, deafenedRef.current ? 0 : level);
+      applyPlaybackGain(tagDmVoice(remoteAudioRef.current), deafenedRef.current ? 0 : level);
     }
   }, [peer?.id]);
 
@@ -2716,7 +2723,7 @@ export function useCall(socket, callOccupancyRef = null) {
     const audio = remoteAudioRef.current;
     const res = remoteAudioKeeperRef.current?.attach(reason);
     if (audio && res && res !== "cleared" && res !== "none") {
-      applyPlaybackGain(audio, deafenedRef.current ? 0 : peerVolumeRef.current.level());
+      applyPlaybackGain(tagDmVoice(audio), deafenedRef.current ? 0 : peerVolumeRef.current.level());
     }
     return res;
   }, []);

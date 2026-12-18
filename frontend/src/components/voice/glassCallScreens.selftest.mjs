@@ -14,7 +14,8 @@ const tr = read("../../i18n/locales/tr.js");
 
 // #01: blurred photo backdrop, name alone, optional Sessize al.
 assert.ok(card.includes("g-incoming-backdrop"));
-assert.ok(card.includes("look && !isGroup ? name"), "glass DM shows the name on its own");
+// 4.7.3: every DM card (glass and the desktop / web card) shows the name on its own.
+assert.ok(card.includes("!isGroup ? name"), "a DM shows the name on its own");
 assert.ok(card.includes("onSilence"));
 assert.ok(overlay.includes('audioManager.stop("incomingCall")'), "Sessize al stops only the ringtone");
 assert.ok(/\.g-incoming \.incoming-call-avatar-wrap \.ui-avatar \{\s*border-radius: 50%;/.test(glassCss), "ring sits on the round photo, not the square box");

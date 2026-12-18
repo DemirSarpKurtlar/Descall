@@ -469,9 +469,72 @@ html.glass-desktop .main-panel.is-floating-header > .composer-container .message
 html.glass-desktop .main-panel.is-floating-header > .composer-container .composer-row {
   pointer-events: none;
 }
+/* Draft A "Yumuşak kaybolma" (Dec 2026, owner pick, docs/design/mesaj-alani/):
+   the list fades out over the 30px above the capsules (from 12px above the
+   composer container top to 18px into it, where the field starts), so no row
+   reads through the frosted field or shows in the band under it. Resting at
+   the bottom, the last message sits 32px above the field (was 88px: the two
+   empty rows at the end of the list each added the 16px flex gap).
+   The jump-to-bottom button inside the list would be masked too, so on this
+   layout it is a pill on the composer container (MessageList + lib/jumpPill.js). */
 html.glass-desktop .main-panel.is-floating-header:has(> .composer-container) > .messages-container {
-  padding-bottom: calc(var(--composer-float-h, 92px) + 10px);
-  scroll-padding-bottom: calc(var(--composer-float-h, 92px) + 10px);
+  padding-bottom: calc(var(--composer-float-h, 92px) - 14px);
+  scroll-padding-bottom: calc(var(--composer-float-h, 92px) - 14px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - var(--composer-float-h, 92px) - 12px), transparent calc(100% - var(--composer-float-h, 92px) + 18px));
+  mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - var(--composer-float-h, 92px) - 12px), transparent calc(100% - var(--composer-float-h, 92px) + 18px));
+}
+html.glass-desktop .main-panel.is-floating-header .message-list > .message-list-end {
+  margin-top: -16px;
+}
+
+/* The jump pill: centred just above the composer (and above the typing strip
+   when it shows), theme brand fill. width: max-content + auto margins centre it
+   without a transform, which framer-motion owns for the enter animation. */
+html.glass-desktop .main-panel.is-floating-header > .composer-container > .msg-jump-pill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 4px);
+  width: max-content;
+  margin: 0 auto;
+  z-index: 2;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px 0 10px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: var(--fs-13);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  color: #fff;
+  cursor: pointer;
+  border: 0.5px solid rgba(255, 255, 255, 0.18);
+  background: linear-gradient(rgba(var(--g-brand-rgb, 88, 122, 245), 0.92), rgba(var(--g-brand-rgb, 88, 122, 245), 0.92));
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  -webkit-tap-highlight-color: transparent;
+}
+html.glass-desktop .main-panel.is-floating-header > .composer-container > .msg-jump-pill svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+html.glass-desktop .main-panel.is-floating-header > .composer-container > .msg-jump-pill:focus-visible {
+  outline: 2px solid var(--gd-brand-hi, #fff);
+  outline-offset: 2px;
+}
+html.glass-desktop[data-theme="light"] .main-panel.is-floating-header > .composer-container > .msg-jump-pill {
+  border-color: rgba(0, 0, 0, 0.06);
+}
+@media (forced-colors: active) {
+  html.glass-desktop .main-panel.is-floating-header > .composer-container > .msg-jump-pill {
+    background: ButtonFace;
+    color: ButtonText;
+    border: 1px solid ButtonText;
+  }
 }
 
 /* Capsules: a light frost so the messages scrolling behind read as frosted

@@ -58,7 +58,7 @@ function useCountUp(value) {
   return shown;
 }
 
-export default function InviteBoard({ url, copied, shareBusy, onCopy, onShare, onOpenCenter, initialData = null }) {
+export default function InviteBoard({ url, copied, shareBusy, onCopy, onShare, onOpenCenter, openLabel = "", initialData = null }) {
   const t = useT();
   const { locale } = useLocale();
   const [data, setData] = useState(initialData || cache.data);
@@ -172,7 +172,7 @@ export default function InviteBoard({ url, copied, shareBusy, onCopy, onShare, o
             )}
           </span>
           <button type="button" className="ib-center" onClick={onOpenCenter} data-testid="invite-card-center">
-            {t("dvt.entry.open")}
+            {openLabel || t("dvt.entry.open")}
             {v.unread > 0 && <span role="img" className="ib-dot" aria-label={t("dvt.board.newNotice")} />}
             <ChevronRight size={13} aria-hidden />
           </button>

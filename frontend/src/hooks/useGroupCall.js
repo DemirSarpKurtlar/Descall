@@ -47,6 +47,7 @@ import { planGroupResume, RESUME_ANSWER_WAIT_MS } from "../lib/groupCallResume";
 import { useVoiceDiagSnapshot } from "./useVoiceDiagSnapshot";
 import { createPeerConnection, attachLocalTracks, safeClosePeer, commitLocalDescription } from "../lib/webrtcPeerFactory";
 import { applyPlaybackGain, releasePlaybackGain } from "../lib/voiceGain";
+import { tagVoiceElement } from "../lib/spatialVoice.js";
 import { playVoiceElement } from "../lib/voicePlayback";
 import { captureMicWithFallback } from "../lib/micRecovery";
 import {
@@ -411,7 +412,8 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
             applyAdaptiveVideoEncoding(videoSender, result.quality, tracker.video);
             applyAdaptiveAudioEncoding(audioSender, result.quality, tracker.audio);
             if (!tracker.jitter) tracker.jitter = { current: null };
-            applyAdaptiveJitterBuffer(pc, result.quality, tracker.jitter);
+            // Voice stats only (no RTT, no video): connectionStats.js classifyAudioJitterQuality.
+            applyAdaptiveJitterBuffer(pc, result.jitterQuality, tracker.jitter);
             const screenAudioIds = collectScreenAudioTrackIds(
               peerData.inbound,
               peerData.screenAnnouncement
@@ -419,7 +421,7 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
             for (const receiver of pc.getReceivers()) {
               if (receiver.track?.kind !== "audio") continue;
               if (screenAudioIds.has(receiver.track.id)) continue;
-              tuneAudioReceiver(receiver, result.quality);
+              tuneAudioReceiver(receiver, result.jitterQuality);
             }
           }
           return [userId, result.quality];
@@ -730,6 +732,8 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
           }
         }
         audioEl.muted = deafenedRef.current;
+        // 3D Ses: the element plays from this user's spot (lib/spatialVoice.js).
+        tagVoiceElement(audioEl, userId);
         applyPlaybackGain(audioEl, deafenedRef.current ? 0 : (storedVolume == null ? 1 : storedVolume));
         // Autoplay guard: a refused play() shows "Sesi aç" and retries on the next tap.
         const voiceMeta = { source: "group", peerId: userId, receiver: e.receiver, getPc: () => pcMapRef.current.get(userId)?.pc || null };

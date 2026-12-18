@@ -7,6 +7,8 @@ const VIEW_PATHS = {
   activity: "/activity",
   // Full-page desktop Store (desk nav only; App.jsx sends every other layout to /settings/shop).
   store: "/store",
+  // Davet merdiveni (desk nav only; App.jsx opens it over /friends in every other layout).
+  invite: "/friends/invite",
 };
 
 // "/shop/look/..." is a Market 2.0 look link; App.jsx turns it into the shop at that set or item.
@@ -51,6 +53,7 @@ export function parseAppRoute(pathname = "/") {
   if (section === "app" && String(target || "").toLowerCase() === "whats-new") {
     return { view: "chat", whatsNew: true };
   }
+  if (section === "friends" && String(target || "").toLowerCase() === "invite") return { view: "invite", settingsTab: null };
   if (section === "friends" || section === "calls" || section === "activity") {
     return { view: section, settingsTab: null };
   }

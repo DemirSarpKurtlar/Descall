@@ -36,7 +36,9 @@ import { ADMN_TR } from "./admn.tr.js";
 import { TYA_TR } from "./tya.tr.js";
 import { DSTORE_TR } from "./dstore.tr.js";
 import { KESFET_TR } from "./kesfet.tr.js";
+import { SV3D_TR } from "./sv3d.tr.js";
 import { WN_TR } from "./wn.tr.js";
+import { IVL_TR } from "./ivl.tr.js";
 import { DNAVM_TR } from "./dnavm.tr.js";
 import { DNAV_TR } from "./dnav.tr.js";
 import { MEDIA_SAFETY_TR } from "./mediaSafety.tr.js";
@@ -180,7 +182,9 @@ export const nested = {
   tya: TYA_TR,
   dstore: DSTORE_TR,
   kesfet: KESFET_TR,
+  sv3d: SV3D_TR,
   wn: WN_TR,
+  ivl: IVL_TR,
   dnavm: DNAVM_TR,
   dnav: DNAV_TR,
   media: MEDIA_SAFETY_TR,

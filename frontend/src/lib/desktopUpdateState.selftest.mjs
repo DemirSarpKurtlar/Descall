@@ -72,6 +72,21 @@ for (const loc of ["en", "tr", "de", "es", "fr", "pt-BR", "ru"]) {
   assert.equal(toastStateAfterError("installing", "check"), null, "Electron behaviour kept for check errors");
 }
 
+// 4.7.5: a background download stopped for a game ('held') is not an error: the card goes away
+// quietly, a staged update or an install on screen stays.
+{
+  assert.equal(toastStateAfterError("downloading", "held"), null);
+  assert.equal(toastStateAfterError("ready", "held"), "ready");
+  assert.equal(toastStateAfterError("installing", "held"), "installing");
+  assert.equal(toastStateAfterError(null, "held"), null);
+  const dl = { status: "downloading", version: "4.7.5", percent: 30 };
+  assert.deepEqual(statusFromEvent(dl, "error", { phase: "held" }), { status: "idle", version: null });
+  const ready = { status: "ready", version: "4.7.5" };
+  assert.equal(statusFromEvent(ready, "error", { phase: "held" }), ready);
+  const up = { status: "upToDate", version: null };
+  assert.equal(statusFromEvent(up, "error", { phase: "held" }), up);
+}
+
 // Download page: Electron keeps releases/latest; Tauri goes to its own desktop-v release
 // (desktop releases are prereleases, releases/latest is the Electron installer).
 {

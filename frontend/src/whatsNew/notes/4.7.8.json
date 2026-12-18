@@ -1,0 +1,42 @@
+{
+  "version": "4.7.8",
+  "date": "2026-12-18",
+  "supersededBy": "4.8.0",
+  "hero": "Sparkle",
+  "tr": {
+    "title": "Daha az gecikmeli ses",
+    "summary": "Sesli sohbette duyduğun ses gerçeğe daha yakın geliyor, davet sayfası da hemen açılıyor.",
+    "items": [
+      {
+        "kind": "better",
+        "icon": "Sparkle",
+        "title": "Ses gecikmesi azaldı",
+        "text": "Uzak bağlantıda ya da ekran paylaşımında ses artık gereksiz yere beklemiyor; konuşma boyunca biriken gecikme sessiz anlarda sıfırlanıyor."
+      },
+      {
+        "kind": "better",
+        "icon": "ShareNetwork",
+        "title": "Davet sayfası hemen açılıyor",
+        "text": "\"Davet bilgileri yükleniyor\" yazısında takılı kalmıyor; sunucu geç cevap verirse \"Tekrar dene\" çıkıyor."
+      }
+    ]
+  },
+  "en": {
+    "title": "Lower voice delay",
+    "summary": "Voice arrives closer to real time, and the invite page opens at once.",
+    "items": [
+      {
+        "kind": "better",
+        "icon": "Sparkle",
+        "title": "Less voice delay",
+        "text": "Over a distant link or during a screen share, voice no longer waits for nothing; delay that builds up during a call is reset in quiet moments."
+      },
+      {
+        "kind": "better",
+        "icon": "ShareNetwork",
+        "title": "Invite page opens at once",
+        "text": "It no longer stays on \"Loading invite details\"; if the server is slow, \"Try again\" appears."
+      }
+    ]
+  }
+}

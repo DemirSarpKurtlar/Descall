@@ -8,7 +8,8 @@ import { Plus, X, Check, ChevronDown, Lock, Gift } from "../ui/Icon.jsx";
 import { Avatar } from "../ui/Avatar";
 import { CountryBadge, CountryFlag } from "../shop/CountryFlag";
 import { Shop2Badge, shop2AssetSrc } from "../shop/Shop2Cosmetics.jsx";
-import { SpecialBadgeIcon, TIER_ORDER, ART_BY_ID, tierPalette } from "./specialBadgeArt.jsx";
+import { SpecialBadgeIcon, TIER_ORDER, ART_BY_ID, tierPalette, LOCKED_ID } from "./specialBadgeArt.jsx";
+import { lockedBadges, useLockedBadges } from "../../lib/badgeLocked.js";
 import { SpecialBadgeChip, useBadgeCopy, useBugHunterTip } from "./SpecialBadge.jsx";
 import {
   BADGE_TOTAL, equipMine, equippedFor, formatSerial, holdersOf, loadCatalog, loadUserBadges,
@@ -118,6 +119,7 @@ function Hero({ me, self, sel, eq, myBadges, onEquip, busy, phone }) {
           <span className={`sb-tier-pill t-${tier}`}>{tierLabel(tier)}</span>
         </div>
         <p className="bp-hero-how">{desc(sel.id)}</p>
+        {ART_BY_ID[sel.id]?.hand ? <p className="bp-hero-hand"><Lock size={12} /> {t("badges.handOnly")}</p> : null}
         {bh && bh.line ? <p className="bp-hero-bh">{bh.line}{bh.mix ? <small>{bh.mix}</small> : null}</p> : null}
         <dl className="bp-hero-meta">
           <div><dt>{t("badges.serial")}</dt><dd className="bp-mono">{formatSerial(sel.serial)}</dd></div>
@@ -171,6 +173,53 @@ function Tile({ it, eq, selId, onSelect }) {
       <SpecialBadgeIcon id={it.id} size={52} level={it.id === "bughunter" ? it.level || 1 : 0} />
       <b className="bp-tile-name">{name(it.id)}</b>
       <span className="bp-tile-meta" aria-hidden="true"><span className={`bp-dot t-${tier}`} />{tierLabel(tier)}<span className="bp-mono">{formatSerial(it.serial)}</span></span>
+    </button>
+  );
+}
+
+/**
+ * A badge you can still earn (draft "nerede görünür" 3, 18 Dec 2026): the art in grey, the
+ * condition and "İlerleme: 18/25"; a hidden one is only "???" / "Gizli rozet". Own vault only.
+ */
+function LockedHero({ it, phone }) {
+  const { t, name, desc, tierLabel } = useBadgeCopy();
+  const tier = ART_BY_ID[it.id].tier;
+  const p = it.progress;
+  return (
+    <section className={`bp-hero bp-hero-locked t-${it.hidden ? "nadir" : tier}`} aria-live="polite">
+      <div className={`bp-hero-art${it.hidden ? "" : " is-locked"}`}><SpecialBadgeIcon id={it.hidden ? LOCKED_ID : it.id} size={phone ? 72 : 84} /></div>
+      <div className="bp-hero-copy">
+        <div className="bp-hero-title">
+          <h3>{it.hidden ? t("badges.hiddenName") : name(it.id)}</h3>
+          {it.hidden ? null : <span className={`sb-tier-pill t-${tier}`}>{tierLabel(tier)}</span>}
+        </div>
+        <p className="bp-hero-how">{it.hidden ? t("badges.hiddenBody") : desc(it.id)}</p>
+        {p ? (
+          <div className="bp-progress" role="progressbar" aria-valuemin={0} aria-valuemax={p.need} aria-valuenow={p.have}
+            aria-label={t("badges.progressLine", { have: p.have, need: p.need })}>
+            <span className="bp-progress-t tnum">{t("badges.progressLine", { have: p.have, need: p.need })}</span>
+            <span className="bp-progress-bar" aria-hidden="true"><i style={{ width: `${Math.round((p.have / Math.max(1, p.need)) * 100)}%` }} /></span>
+          </div>
+        ) : (
+          <p className="bp-hero-hand"><Lock size={12} /> {it.hidden ? t("badges.hiddenSub") : t("badges.lockedHint")}</p>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function LockedTile({ it, selId, onSelect }) {
+  const { t, name } = useBadgeCopy();
+  const isSel = selId === it.id;
+  const label = it.hidden ? t("badges.hiddenSub") : name(it.id);
+  const sub = it.hidden ? t("badges.hiddenSub") : it.progress ? t("badges.progressShort", { have: it.progress.have, need: it.progress.need }) : t("badges.lockedHint");
+  return (
+    <button type="button" className={`bp-tile is-locked${it.hidden ? " is-hidden" : ""}${isSel ? " is-sel" : ""}`} aria-pressed={isSel}
+      aria-label={t("badges.lockedTileAria", { name: label, progress: sub })}
+      onClick={() => { if (!isSel) hapticSelection(); onSelect(it.id); }}>
+      <span className="bp-tile-art"><SpecialBadgeIcon id={it.hidden ? LOCKED_ID : it.id} size={52} /></span>
+      <b className="bp-tile-name">{it.hidden ? t("badges.hiddenName") : name(it.id)}</b>
+      <span className="bp-tile-meta tnum" aria-hidden="true">{sub}</span>
     </button>
   );
 }
@@ -252,7 +301,12 @@ export function BadgeVault({ user, me, self, variant = "desk", onClose }) {
   const all = useMemo(() => sortOwned(data?.badges || [], sort, name), [data, sort, name]);
   const list = tier === "all" ? all : all.filter((b) => ART_BY_ID[b.id].tier === tier);
   const eq = data ? (data.equipped || null) : (equippedFor(user)?.id || null);
-  const sel = list.find((x) => x.id === selId) || list.find((x) => x.id === eq) || list[0] || null;
+  // Own vault only: the switched-on automatic badges not earned yet, after the owned ones.
+  const lockedState = useLockedBadges(self && data ? userId : null);
+  const locked = useMemo(() => (self && data && tier === "all" ? lockedBadges(lockedState, data.badges) : []), [self, data, tier, lockedState]);
+  const selLocked = locked.find((x) => x.id === selId) || null;
+  const sel = selLocked || list.find((x) => x.id === selId) || list.find((x) => x.id === eq) || list[0] || locked[0] || null;
+  const selIsLocked = Boolean(sel && sel.locked);
   const who = nameOfUser(user);
   const close = useCallback(() => onClose?.(), [onClose]);
   const dialogRef = useRef(null);
@@ -340,16 +394,19 @@ export function BadgeVault({ user, me, self, variant = "desk", onClose }) {
       {error && !data ? (
         <div className="bp-empty"><p>{t("badges.errLoad")}</p><button type="button" className="bp-btn is-ghost" onClick={() => loadUserBadges(userId, { fresh: true }).catch(() => {})}>{t("badges.retry")}</button></div>
       ) : null}
-      {data && count === 0 ? <Empty self={self} user={user} onUseCode={() => { close(); openPromoRedeem(); }} /> : null}
-      {data && count > 0 && sel ? (
+      {data && count === 0 && !locked.length ? <Empty self={self} user={user} onUseCode={() => { close(); openPromoRedeem(); }} /> : null}
+      {data && (count > 0 || locked.length > 0) && sel ? (
         <div className="bp-scroll">
-          <Hero me={me} self={self} sel={sel} eq={eq} myBadges={mine?.badges} onEquip={equip} busy={busy} phone={phone} />
-          <Filters list={all} tier={tier} onTier={(x) => { setTier(x); setSelId(null); }} sort={sort} onSort={setSort} />
-          <div className="bp-grid">{list.map((it) => <Tile key={it.id} it={it} eq={eq} selId={sel.id} onSelect={setSelId} />)}</div>
+          {selIsLocked ? <LockedHero it={sel} phone={phone} /> : <Hero me={me} self={self} sel={sel} eq={eq} myBadges={mine?.badges} onEquip={equip} busy={busy} phone={phone} />}
+          {count > 0 ? <Filters list={all} tier={tier} onTier={(x) => { setTier(x); setSelId(null); }} sort={sort} onSort={setSort} /> : null}
+          <div className="bp-grid">
+            {list.map((it) => <Tile key={it.id} it={it} eq={eq} selId={sel.id} onSelect={setSelId} />)}
+            {locked.map((it) => <LockedTile key={it.id} it={it} selId={sel.id} onSelect={setSelId} />)}
+          </div>
           <p className="bp-foot"><Lock size={12} /> {self ? t("badges.footSelf") : t("badges.footOther")}</p>
         </div>
       ) : null}
-      {phone && self && sel ? (
+      {phone && self && sel && !selIsLocked ? (
         <div className="bp-sheet-bar">
           {sel.id !== eq ? (
             <button type="button" className="bp-btn is-brand is-wide" disabled={busy} onClick={() => equip(sel.id)}>

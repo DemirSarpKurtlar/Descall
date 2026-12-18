@@ -2081,3 +2081,17 @@ button.us-row.g-privacy-link:hover {
     flex: 1 1 0;
   }
 }
+
+/* Ayarlar › Lisanslar: the app's mark (7 quick taps = the hidden Gizli Geçit badge, lib/badgeSecret.js). */
+.us-about-mark {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--fs-15);
+  font-weight: 700;
+  color: var(--text-primary);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.us-about-mark .us-about-logo img { width: 36px; height: 36px; border-radius: 10px; display: block; }

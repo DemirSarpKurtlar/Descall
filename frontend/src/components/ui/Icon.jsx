@@ -76,6 +76,7 @@ import {
   Crosshair as PCrosshair,
   Crown as PCrown,
   Cube as PCube,
+  HandGrabbing as PHandGrabbing,
   CurrencyDollar as PCurrencyDollar,
   Cursor as PCursor,
   Database as PDatabase,
@@ -521,6 +522,7 @@ export const CameraOff = make(PCameraSlash, "CameraOff");
 export const Cake = make(PCake, "Cake");
 export const Bug = make(PBug, "Bug");
 export const Box = make(PCube, "Box");
+export const HandGrabbing = make(PHandGrabbing, "HandGrabbing");
 export const BookOpen = make(PBookOpen, "BookOpen");
 export const Briefcase = make(PBriefcase, "Briefcase");
 export const BellOff = make(PBellSlash, "BellOff");

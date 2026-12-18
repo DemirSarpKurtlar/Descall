@@ -1,6 +1,7 @@
 //! electron-updater replacement: tauri-plugin-updater (minisign-verified) with the same
 //! deferral rules as main.cjs + updateDeferral.cjs (descall_shell::deferral): download any
-//! time; install only when no call, no typing / upload, and the user is away (post-call
+//! time except during a game (an automatic check waits until the game has been gone for
+//! deferral::GAME_END_SETTLE_MS, a running download stops when one starts; 4.7.5); install only when no call, no typing / upload, and the user is away (post-call
 //! grace elapsed, locked, idle 2 min, or 12 s in the background), or on an explicit
 //! confirmed restart. Same page events: update:downloading, update:progress, update:ready,
 //! update:installing, update:error, update:confirm-restart.
@@ -41,6 +42,10 @@ struct Inner {
     /// Last check on blur / on minimize or hide (deferral::away_check_due).
     last_blur_check: Option<u64>,
     last_away_check: Option<u64>,
+    /// Last moment a game / full-screen app was seen (deferral::download_hold).
+    last_gaming_at: Option<u64>,
+    /// Last hold reason logged, so a check every minute during a long game logs once.
+    last_download_hold: Option<&'static str>,
 }
 
 /// The updater is usable only once a real minisign public key is configured.
@@ -85,7 +90,38 @@ fn read_signals<R: Runtime>(app: &AppHandle<R>) -> deferral::Readings {
         session_locked: crate::platform::session_locked(),
         // Folded in under the lock (fold_signals), from the gate kept in Inner.
         prelaunch: false,
-        gaming: shell(app).game_busy.load(Ordering::Acquire) || crate::platform::fullscreen_app_in_front(),
+        gaming: gaming_now(app),
+    }
+}
+
+/// A game runs (the page's activity scan) or Windows reports a full-screen app / game in front.
+/// No event-loop call, so it is safe from any thread (the download watcher polls it).
+fn gaming_now<R: Runtime>(app: &AppHandle<R>) -> bool {
+    shell(app).game_busy.load(Ordering::Acquire) || crate::platform::fullscreen_app_in_front()
+}
+
+/// Whether an automatic check / download has to wait for a game (deferral::download_hold), and
+/// remembers when a game was last seen. `None` = go.
+fn download_hold<R: Runtime>(app: &AppHandle<R>, user_asked: bool) -> Option<&'static str> {
+    let gaming = gaming_now(app);
+    let now = now_ms();
+    let u = app.state::<Updates>();
+    let mut i = u.inner.lock().unwrap();
+    if gaming {
+        i.last_gaming_at = Some(now);
+    }
+    deferral::download_hold(user_asked, gaming, i.last_gaming_at, now)
+}
+
+/// Resolves when a game shows up (polled every deferral::DOWNLOAD_GAME_WATCH_MS): stops an
+/// automatic download that started just before the game (alt-tab into a launcher).
+async fn game_started<R: Runtime>(app: AppHandle<R>) {
+    loop {
+        tokio::time::sleep(Duration::from_millis(deferral::DOWNLOAD_GAME_WATCH_MS)).await;
+        if gaming_now(&app) {
+            app.state::<Updates>().inner.lock().unwrap().last_gaming_at = Some(now_ms());
+            return;
+        }
     }
 }
 
@@ -271,17 +307,37 @@ pub async fn check<R: Runtime>(app: AppHandle<R>, reason: &str) -> Result<Value,
     if !enabled(&app) {
         return Ok(json!({ "success": true, "skipped": true, "store": crate::package::packaged() }));
     }
+    let user_asked = deferral::is_user_check(reason);
     {
         let u = app.state::<Updates>();
-        let mut i = u.inner.lock().unwrap();
+        let i = u.inner.lock().unwrap();
         if i.deferral.update_ready || i.check_in_flight {
             // Settings > Desktop app "Check" during a download used to read "up to date".
             return Ok(in_flight_result(i.deferral.update_ready, i.version.clone(), i.downloading.clone()));
         }
+    }
+    // A game in front (or just closed): no automatic check, so nothing downloads under the
+    // player (owner report 18 Dec 2026). The background loop comes back sooner meanwhile.
+    if let Some(hold) = download_hold(&app, user_asked) {
+        let u = app.state::<Updates>();
+        let mut i = u.inner.lock().unwrap();
+        if i.last_download_hold != Some(hold) {
+            log::info!("[updater] check ({reason}) waits: {hold}");
+            i.last_download_hold = Some(hold);
+        }
+        return Ok(held_result(hold));
+    }
+    {
+        let u = app.state::<Updates>();
+        let mut i = u.inner.lock().unwrap();
+        if i.deferral.update_ready || i.check_in_flight {
+            return Ok(in_flight_result(i.deferral.update_ready, i.version.clone(), i.downloading.clone()));
+        }
         i.check_in_flight = true;
+        i.last_download_hold = None;
     }
     log::info!("[updater] checking ({reason}), current {}", app.package_info().version);
-    let result = check_and_stage(&app).await;
+    let result = check_and_stage(&app, user_asked).await;
     {
         let u = app.state::<Updates>();
         let mut i = u.inner.lock().unwrap();
@@ -289,7 +345,8 @@ pub async fn check<R: Runtime>(app: AppHandle<R>, reason: &str) -> Result<Value,
         i.downloading = None;
     }
     match result {
-        Ok(version) => {
+        Ok(Staged::Held(hold)) => Ok(held_result(hold)),
+        Ok(Staged::Done(version)) => {
             let (ready, v) = {
                 let u = app.state::<Updates>();
                 let i = u.inner.lock().unwrap();
@@ -316,6 +373,18 @@ fn check_result(version: Option<String>, ready: bool, ready_version: Option<Stri
         "updateReady": ready,
         "updateVersion": ready_version,
     })
+}
+
+/// A background check that waited for a game (nothing was checked or downloaded). `held` tells
+/// the background loop to come back sooner (deferral::next_check_delay_ms).
+fn held_result(hold: &'static str) -> Value {
+    json!({ "success": true, "available": false, "updateInfo": null, "updateReady": false, "updateVersion": null, "held": hold })
+}
+
+/// What check_and_stage ended with: a staged / no release, or a download stopped by a game.
+enum Staged {
+    Done(Option<String>),
+    Held(&'static str),
 }
 
 /// check-for-updates while a check / download already runs or an update is staged.
@@ -363,14 +432,19 @@ fn updater_for<R: Runtime>(app: &AppHandle<R>) -> tauri_plugin_updater::Result<t
         .build()
 }
 
-async fn check_and_stage<R: Runtime>(app: &AppHandle<R>) -> Result<Option<String>, (&'static str, String)> {
+async fn check_and_stage<R: Runtime>(app: &AppHandle<R>, user_asked: bool) -> Result<Staged, (&'static str, String)> {
     let updater = updater_for(app).map_err(|e| ("check", e.to_string()))?;
-    let Some(update) = updater.check().await.map_err(|e| ("check", e.to_string()))? else { return Ok(None) };
+    let Some(update) = updater.check().await.map_err(|e| ("check", e.to_string()))? else { return Ok(Staged::Done(None)) };
     let version = update.version.clone();
     if crate::update_watch::is_blocked(app, &version) {
         // Rolled back from this version once (update_watch.rs): wait for a newer release.
         log::info!("[updater] v{version} was rolled back on this device, skipped");
-        return Ok(None);
+        return Ok(Staged::Done(None));
+    }
+    // The game may have started while the check ran.
+    if let Some(hold) = download_hold(app, user_asked) {
+        log::info!("[updater] v{version} found, download waits: {hold}");
+        return Ok(Staged::Held(hold));
     }
     {
         let u = app.state::<Updates>();
@@ -384,9 +458,8 @@ async fn check_and_stage<R: Runtime>(app: &AppHandle<R>) -> Result<Option<String
     let app_p = app.clone();
     let (mut got, mut last_emit, started) = (0u64, 0u64, now_ms());
     let ver_p = version.clone();
-    let bytes = update
-        .download(
-            move |chunk, total| {
+    let download = update.download(
+        move |chunk, total| {
                 got += chunk as u64;
                 let now = now_ms();
                 if now.saturating_sub(last_emit) < 250 && Some(got) != total {
@@ -396,11 +469,29 @@ async fn check_and_stage<R: Runtime>(app: &AppHandle<R>) -> Result<Option<String
                 let elapsed = (now.saturating_sub(started)).max(1) as f64 / 1000.0;
                 let percent = total.map(|t| got as f64 * 100.0 / t.max(1) as f64).unwrap_or(0.0);
                 to_main(&app_p, "update:progress", json!({ "percent": percent, "bytesPerSecond": (got as f64 / elapsed).round(), "transferred": got, "total": total, "version": ver_p }));
-            },
-            || {},
-        )
-        .await
-        .map_err(|e| ("download", e.to_string()))?;
+        },
+        || {},
+    );
+    // An automatic download stops as soon as a game starts (alt-tab into a launcher right after
+    // the check): dropping the request ends the transfer, the next check after the game starts
+    // it again. The user's own Check runs to the end.
+    let bytes = if user_asked {
+        download.await
+    } else {
+        use futures_util::future::{select, Either};
+        let watch = game_started(app.clone());
+        match select(std::pin::pin!(download), std::pin::pin!(watch)).await {
+            Either::Left((bytes, _)) => bytes,
+            Either::Right(((), _)) => {
+                log::info!("[updater] v{version} download stopped: a game started");
+                // 'held' (not 'download' / 'check'): the page drops its download card quietly
+                // (desktopUpdateState.js toastStateAfterError / statusFromEvent).
+                to_main(app, "update:error", json!({ "message": "", "phase": "held" }));
+                return Ok(Staged::Held("gaming"));
+            }
+        }
+    }
+    .map_err(|e| ("download", e.to_string()))?;
     let busy = live_busy(app);
     let signals = read_signals(app);
     let starting = {
@@ -417,7 +508,9 @@ async fn check_and_stage<R: Runtime>(app: &AppHandle<R>) -> Result<Option<String
     to_main(app, "update-downloaded", json!({ "version": version }));
     crate::tray::rebuild(app);
     // Still starting: it installs in a moment (main.cjs showed no notice from the splash either).
-    if !starting || busy {
+    // During a game the notice would pop over it (the capsule is a top-most window): the
+    // update chip in the app says it instead.
+    if (!starting || busy) && !gaming_now(app) {
         let key = if busy { "update.downloadedDeferred" } else { "update.downloaded" };
         let body = state::et(app, key, &[("version", &version)]);
         // 8 s, as main.cjs update-downloaded (a message capsule stays 5 s).
@@ -426,7 +519,7 @@ async fn check_and_stage<R: Runtime>(app: &AppHandle<R>) -> Result<Option<String
     }
     start_poll(app);
     evaluate(app, "staged");
-    Ok(Some(version))
+    Ok(Staged::Done(Some(version)))
 }
 
 /// Background checks, as main.cjs: on a cold start at once (runPrelaunchUpdateGate checked
@@ -458,9 +551,9 @@ pub fn schedule_background_checks<R: Runtime>(app: &AppHandle<R>, launch: descal
         tokio::time::sleep(Duration::from_millis(deferral::first_check_delay_ms(relaunch))).await;
         let mut reason = if relaunch { "interval" } else { "startup" };
         loop {
-            let _ = check(app.clone(), reason).await;
+            let held = check(app.clone(), reason).await.ok().is_some_and(|v| v.get("held").is_some());
             reason = "interval";
-            tokio::time::sleep(Duration::from_millis(deferral::UPDATE_CHECK_INTERVAL_MS)).await;
+            tokio::time::sleep(Duration::from_millis(deferral::next_check_delay_ms(held))).await;
         }
     });
 }
@@ -490,6 +583,8 @@ pub fn on_window_away<R: Runtime>(app: &AppHandle<R>, trigger: deferral::AwayTri
     };
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
+        // Alt-tab into a launcher: the game shows up in a few seconds and the check then waits.
+        tokio::time::sleep(Duration::from_millis(deferral::AWAY_CHECK_DELAY_MS)).await;
         let _ = check(app, reason).await;
     });
 }
@@ -618,6 +713,29 @@ mod tests {
         assert!(src.contains(".connect_timeout(CONNECT_TIMEOUT).read_timeout(READ_TIMEOUT)"));
         assert!(CONNECT_TIMEOUT.as_secs() <= 30 && READ_TIMEOUT.as_secs() <= 60);
         assert!(src.contains("handle.cleanup_before_exit()"), "tray icon removed before the process exits");
+    }
+
+    /// 4.7.5, owner report "oyundayken hala indirme başlatıyo her sürüm": the game hold sits in
+    /// front of every automatic check and download, not only in front of the install.
+    #[test]
+    fn games_hold_the_download_too() {
+        let src = include_str!("updates.rs");
+        let check_fn = &src[src.find("pub async fn check<R").unwrap()..src.find("fn check_result").unwrap()];
+        let hold = check_fn.find("download_hold(&app, user_asked)").expect("check asks download_hold");
+        assert!(hold < check_fn.find("i.check_in_flight = true").unwrap(), "the hold comes before the check starts");
+        assert!(check_fn.contains("deferral::is_user_check(reason)"), "only the user's Check skips it");
+        let stage = &src[src.find("async fn check_and_stage").unwrap()..src.find("pub fn schedule_background_checks").unwrap()];
+        assert!(stage.find("download_hold(app, user_asked)").unwrap() < stage.find("update:downloading").unwrap(), "a game that started during the check stops the download before it begins");
+        assert!(stage.contains("game_started(app.clone())"), "a running automatic download stops when a game starts");
+        assert!(stage.contains("\"phase\": \"held\""), "the page drops its card quietly");
+        assert!(stage.contains("&& !gaming_now(app)"), "no update capsule over a game");
+        let bg = &src[src.find("pub fn schedule_background_checks").unwrap()..src.find("fn prune_old_installers").unwrap()];
+        assert!(bg.contains("deferral::next_check_delay_ms(held)"), "the loop comes back sooner after a held check");
+        assert!(bg.contains("deferral::AWAY_CHECK_DELAY_MS"), "alt-tab checks wait for the game to show up");
+        let r = held_result("gaming");
+        assert_eq!(r["held"], json!("gaming"));
+        assert_eq!(r["available"], json!(false));
+        assert_eq!(r["updateReady"], json!(false));
     }
 
     #[test]

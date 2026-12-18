@@ -255,11 +255,15 @@ export function jitterBufferTargetMs(quality) {
   return null;
 }
 
-/** Seconds. Shorter when the link is healthy, longer when it is losing packets. */
+/**
+ * Seconds, for engines that only have playoutDelayHint. null (browser default,
+ * lowest delay) on a healthy link like jitterBufferTargetMs: the old 0.05 put a
+ * 50 ms floor under every voice on a clean link.
+ */
 export function jitterBufferTargetSeconds(quality) {
   if (quality === "poor" || quality === "failed") return 0.16;
   if (quality === "fair") return 0.1;
-  return 0.05;
+  return null;
 }
 
 /**

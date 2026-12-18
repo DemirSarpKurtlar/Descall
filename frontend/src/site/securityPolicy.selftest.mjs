@@ -28,6 +28,11 @@ assert.ok(PERMISSIONS_POLICY.includes("microphone=(self)"));
 assert.ok(PERMISSIONS_POLICY.includes("display-capture=(self)"));
 assert.ok(!PERMISSIONS_POLICY.includes("*"));
 assert.ok(SITE_CSP.includes("frame-ancestors 'none'"));
+// Noise suppression (RNNoise / Speex WebAssembly) cannot compile without it: every web voice
+// session ran without noise removal until Dec 2026. Only WebAssembly, never 'unsafe-eval'.
+const scriptSrc = (SITE_CSP.match(/script-src[^;]*/) || [""])[0];
+assert.ok(scriptSrc.includes("'wasm-unsafe-eval'"), "script-src allows WebAssembly ('wasm-unsafe-eval')");
+assert.ok(!/'unsafe-eval'/.test(scriptSrc), "script-src never allows 'unsafe-eval'");
 assert.ok(SITE_CSP.includes("https://accounts.google.com"));
 assert.ok(SITE_CSP.includes("https://static.cloudflareinsights.com"));
 assert.ok(worker.includes('headers.delete("access-control-allow-origin")'));

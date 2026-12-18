@@ -41,7 +41,10 @@ export const SITE_CSP = [
   "object-src 'none'",
   "frame-ancestors 'none'",
   "form-action 'self'",
-  `script-src 'self' ${INLINE_SCRIPT_HASHES.map((h) => `'${h}'`).join(" ")} https://eu-assets.i.posthog.com https://www.googletagmanager.com https://www.google-analytics.com https://www.googleadservices.com https://accounts.google.com https://www.clarity.ms https://*.clarity.ms https://static.cloudflareinsights.com https://challenges.cloudflare.com`,
+  // 'wasm-unsafe-eval' lets the noise suppression models (RNNoise / Speex / GTCRN WebAssembly,
+  // src/lib/noiseSuppression.js) compile. It allows WebAssembly only, never eval(): without it
+  // every web voice session silently fell back to the plain DSP chain (no noise removal).
+  `script-src 'self' 'wasm-unsafe-eval' ${INLINE_SCRIPT_HASHES.map((h) => `'${h}'`).join(" ")} https://eu-assets.i.posthog.com https://www.googletagmanager.com https://www.google-analytics.com https://www.googleadservices.com https://accounts.google.com https://www.clarity.ms https://*.clarity.ms https://static.cloudflareinsights.com https://challenges.cloudflare.com`,
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com",
   "font-src 'self' data: https://fonts.gstatic.com",
   `img-src 'self' data: blob: https://descall.com https://www.descall.com https://des-call.onrender.com ${PC_NODE_ORIGIN} https://api.descall.com https://*.supabase.co https://*.supabase.in https://*.giphy.com https://*.tenor.com https://*.gstatic.com https://www.google-analytics.com https://www.googletagmanager.com https://*.githubusercontent.com https://*.googleusercontent.com https://*.clarity.ms`,

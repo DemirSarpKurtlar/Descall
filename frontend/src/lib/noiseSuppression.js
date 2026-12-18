@@ -1,12 +1,13 @@
 /**
  * Advanced mic noise suppression for Descall voice (group DM + server voice).
  *
- * Pipeline (best → fallback; Firefox and devices that measured overload start
- * lower, see pickSuppressorOrder in micFailsafe.js):
- *   1) GTCRN neural suppressor
- *   2) RNNoise (SIMD WASM when available)
- *   3) Speex preprocess
- *   4) DSP high-pass + soft gate + compressor
+ * Pipeline (best → fallback; devices that measured overload start lower, see
+ * pickSuppressorOrder in micFailsafe.js):
+ *   1) RNNoise (SIMD WASM when available), full band at 48 kHz
+ *   2) Speex preprocess
+ *   3) DSP high-pass + soft gate + compressor
+ * GTCRN (a 16 kHz model: muffled voice, heavy render quanta) is no longer a
+ * default stage (Dec 2026); its worklet stays loadable for the ladder.
  *
  * Browser echoCancellation + autoGainControl stay on; browser noiseSuppression
  * is disabled when a neural/Speex stage is active to avoid muddy double-NS.
@@ -30,6 +31,7 @@ import speexWasmPath from "@sapphi-red/web-noise-suppressor/speex.wasm?url";
 import speexWorkletPath from "@sapphi-red/web-noise-suppressor/speexWorklet.js?url";
 // calls-03: our soft gate (expander) instead of the library's hard on/off gate.
 import softGateWorkletPath from "./softGateWorklet.js?url";
+import { createSourceDrain, framesAreQuiet } from "./streamSourceDrain.js";
 import { SOFT_GATE_PROCESSOR } from "./softGateWorklet.js";
 import { primeVoiceActivity } from "./voiceActivity";
 import { onAudioSettings, premiumMicChain } from "../premium/audio/premiumAudioRuntime.js";
@@ -43,6 +45,8 @@ import {
   pickSuppressorOrder,
   rms,
   stepDownEngine,
+  encodeEngineCap,
+  decodeEngineCap,
   swapToRawTrack,
 } from "./micFailsafe.js";
 import { createCompressor, createHighpass, linkVoiceChain } from "./voiceChain.js";
@@ -75,7 +79,9 @@ function isNativeIosApp() {
 }
 const ENGINE_KEY = "descall:noiseSuppressionEngine";
 /** 3.7.28: lightest engine that kept up on this device ("rnnoise" | "dsp"), set after measured overload. */
-const ENGINE_CAP_KEY = "descall:noiseSuppressionEngineCap";
+const ENGINE_CAP_KEY = "descall:noiseSuppressionEngineCap.v2";
+/** Until 4.8.x: a plain "rnnoise" / "dsp" that never expired (micFailsafe.js decodeEngineCap). */
+const LEGACY_ENGINE_CAP_KEY = "descall:noiseSuppressionEngineCap";
 
 /**
  * Firefox runs the GTCRN worklet ~8-12x slower than Chromium (offline render
@@ -88,17 +94,37 @@ export function isFirefoxBrowser(ua = typeof navigator !== "undefined" ? navigat
 
 function readEngineCap() {
   try {
-    return localStorage.getItem(ENGINE_CAP_KEY) || null;
+    if (localStorage.getItem(LEGACY_ENGINE_CAP_KEY) != null) localStorage.removeItem(LEGACY_ENGINE_CAP_KEY);
+    const raw = localStorage.getItem(ENGINE_CAP_KEY);
+    const cap = decodeEngineCap(raw);
+    if (raw != null && !cap) localStorage.removeItem(ENGINE_CAP_KEY);
+    return cap;
   } catch {
     return null;
   }
 }
 
-function writeEngineCap(cap) {
+function writeEngineCap(cap, reason) {
   try {
-    localStorage.setItem(ENGINE_CAP_KEY, cap);
+    const rec = encodeEngineCap(cap, reason);
+    if (rec) localStorage.setItem(ENGINE_CAP_KEY, rec);
   } catch {
     /* ignore */
+  }
+}
+
+/**
+ * A stall measured while the window is hidden or in the background (minimized,
+ * behind a game) says nothing about this device's speed: the session still
+ * steps down, but nothing is remembered.
+ */
+function pageInFront() {
+  try {
+    if (typeof document === "undefined") return true;
+    if (document.hidden) return false;
+    return !document.documentElement?.classList?.contains("app-backgrounded");
+  } catch {
+    return true;
   }
 }
 
@@ -431,6 +457,7 @@ async function wrapInto(rawStream) {
     return rawStream;
   }
   armFailsafe(activeSession);
+  armSourceDrain(activeSession);
   applyMonitor(premium.monitor);
 
   try {
@@ -507,6 +534,67 @@ function stageLevels(session) {
   if (supp != null) out.push({ name: "suppressor", inRms: raw, outRms: supp });
   if (graph.gate && meters.gated) out.push({ name: "gate", inRms: supp != null ? supp : raw, outRms: meters.gated.level() });
   return out;
+}
+
+/**
+ * Mic -> context delay drain (streamSourceDrain.js): Chromium's FIFO behind the
+ * MediaStreamAudioSourceNode keeps whatever delay a capture burst or a clock
+ * drift put in it for the rest of the call. In a quiet moment (every 20 ms frame
+ * of the processed output's ~341 ms meter window under -50 dBFS), at most every
+ * 20 s, a fresh source node for the
+ * same capture replaces it: same chain, same processed track, no sender swap.
+ */
+function armSourceDrain(session) {
+  if (typeof setInterval !== "function") return;
+  const drain = createSourceDrain({
+    isQuiet: () => {
+      if (activeSession !== session || session.fallback || session.switching || !session.graph) return false;
+      if (session.ctx?.state !== "running") return false;
+      const out = session.meters?.out;
+      return out ? framesAreQuiet(out.frames()) : false;
+    },
+    drain: () => swapSourceNode(session),
+  });
+  session.sourceDrain = drain;
+  session.drainTimer = setInterval(() => drain.tick(), 350);
+  session.drainTimer?.unref?.();
+}
+
+function stopSourceDrain(session) {
+  if (session?.drainTimer) {
+    try { clearInterval(session.drainTimer); } catch { /* ignore */ }
+    session.drainTimer = null;
+  }
+}
+
+/** New MediaStreamAudioSourceNode for the session's capture, wired where the old one was. */
+function swapSourceNode(session) {
+  const g = session?.graph;
+  if (!g || !session.ctx || !session.rawStream) return false;
+  let fresh;
+  try {
+    fresh = session.ctx.createMediaStreamSource(session.rawStream);
+  } catch {
+    return false;
+  }
+  const old = g.source;
+  g.source = fresh;
+  try {
+    old?.disconnect();
+  } catch {
+    /* ignore */
+  }
+  try {
+    session.tail = linkVoiceChain(g);
+  } catch (err) {
+    console.warn("[NoiseSuppression] source swap failed:", err?.message || err);
+    g.source = old;
+    try { fresh.disconnect(); } catch { /* ignore */ }
+    try { session.tail = linkVoiceChain(g); } catch { /* ignore */ }
+    return false;
+  }
+  session.sourceDrains = (session.sourceDrains || 0) + 1;
+  return true;
 }
 
 /**
@@ -661,6 +749,7 @@ async function reacquireProcessedRawTrack(oldRaw) {
 }
 
 function teardownGraph(session) {
+  stopSourceDrain(session);
   if (session.monitor) {
     try { session.monitor.node.disconnect(); } catch { /* ignore */ }
     try { session.monitor.unregister?.(); } catch { /* ignore */ }
@@ -684,14 +773,14 @@ function teardownGraph(session) {
  *     exact-zero output): next engine of the same ladder, remembered;
  *   - "silent" (speech swallowed for 3 s): GTCRN → RNNoise, this session only.
  */
-async function downgradeEngine(session, { reason = "overload", to = undefined, persist = reason !== "silent" } = {}) {
+async function downgradeEngine(session, { reason = "overload", to = undefined, persist = reason !== "silent" && pageInFront() } = {}) {
   if (activeSession !== session || session.fallback || !session.graph) return false;
   if (session.switching) return false;
   const next = to !== undefined ? to : stepDownEngine(session.engine, reason);
   if (!next) return false;
   session.switching = true;
   try {
-    if (persist) writeEngineCap(next);
+    if (persist) writeEngineCap(next, reason);
     console.warn(`[NoiseSuppression] ${session.engine} → ${next} (${reason}${reason === "overload" ? `, ${session.underruns} underruns` : ""})`);
     const assets = next === "dsp" ? {} : await ensureWasm().catch(() => ({}));
     const g = session.graph;
@@ -774,6 +863,7 @@ export function getNoiseSuppressionDiagnostics() {
     captureSampleRate,
     underruns: s?.underruns ?? null,
     engineReason: s?.engineReason || null,
+    sourceDrains: s?.sourceDrains ?? 0,
   };
 }
 
@@ -843,6 +933,7 @@ export function disposeNoiseSuppressionSession({ stopRaw = true, keepContext = f
   applyMonitor({ on: false });
   const { rawStream } = activeSession;
   const nodes = graphNodes(activeSession);
+  stopSourceDrain(activeSession);
   try {
     activeSession.watchdog?.stop();
     if (activeSession.onState) activeSession.ctx?.removeEventListener?.("statechange", activeSession.onState);

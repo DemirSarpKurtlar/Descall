@@ -73,7 +73,7 @@ html.glass-desktop.electron-app:not([data-theme="light"]) {
   .ctxm, .mhb-more, .grp-menu, .gd-row-menu, .server-member-menu, .server-voice-member-menu,
   .server-channel-menu, .server-folder-move-menu, .server-dropdown, .attachment-menu,
   .call-device-menu, .server-voice-device-menu, .status-picker, .activity-privacy-menu,
-  .bp-sort-menu
+  .bp-sort-menu, .rv2-menu, .cpv2-add-pop
 ):not(.g-action-menu--ios)
 /* MENU-SURFACES:END */
 {
@@ -105,7 +105,7 @@ html.glass-desktop.electron-app:not([data-theme="light"]) {
 :root:root:root:root:root:not(.glass-ui) :is(
   .ctxm:not(.smv2-menu), .mhb-more, .gd-row-menu, .server-member-menu, .server-voice-member-menu,
   .server-channel-menu, .server-folder-move-menu, .server-dropdown, .call-device-menu,
-  .server-voice-device-menu, .activity-privacy-menu, .bp-sort-menu
+  .server-voice-device-menu, .activity-privacy-menu, .bp-sort-menu, .rv2-menu, .cpv2-add-pop
 ) {
   border-radius: 14px !important;
 }
@@ -119,7 +119,7 @@ html.glass-desktop.electron-app:not([data-theme="light"]) {
   .ctxm, .mhb-more, .grp-menu, .gd-row-menu, .server-member-menu, .server-voice-member-menu,
   .server-channel-menu, .server-folder-move-menu, .server-dropdown, .attachment-menu,
   .call-device-menu, .server-voice-device-menu, .status-picker, .activity-privacy-menu,
-  .bp-sort-menu
+  .bp-sort-menu, .rv2-menu, .cpv2-add-pop
 ):not(.g-action-menu--ios) {
   background: var(--mt-wash), linear-gradient(var(--mt-solid), var(--mt-solid)) !important;
   background-color: var(--mt-solid) !important;
@@ -131,7 +131,7 @@ html.glass-desktop.electron-app:not([data-theme="light"]) {
     .ctxm, .mhb-more, .grp-menu, .gd-row-menu, .server-member-menu, .server-voice-member-menu,
     .server-channel-menu, .server-folder-move-menu, .server-dropdown, .attachment-menu,
     .call-device-menu, .server-voice-device-menu, .status-picker, .activity-privacy-menu,
-    .bp-sort-menu
+    .bp-sort-menu, .rv2-menu, .cpv2-add-pop
   ):not(.g-action-menu--ios) {
     background: var(--mt-wash), linear-gradient(var(--mt-solid), var(--mt-solid)) !important;
     background-color: var(--mt-solid) !important;
@@ -142,7 +142,7 @@ html.glass-desktop.electron-app:not([data-theme="light"]) {
     .ctxm, .mhb-more, .grp-menu, .gd-row-menu, .server-member-menu, .server-voice-member-menu,
     .server-channel-menu, .server-folder-move-menu, .server-dropdown, .attachment-menu,
     .call-device-menu, .server-voice-device-menu, .status-picker, .activity-privacy-menu,
-    .bp-sort-menu
+    .bp-sort-menu, .rv2-menu, .cpv2-add-pop
   ):not(.g-action-menu--ios) {
     background: var(--mt-wash), linear-gradient(var(--mt-solid), var(--mt-solid)) !important;
     background-color: var(--mt-solid) !important;
@@ -154,7 +154,7 @@ html.glass-desktop.electron-app:not([data-theme="light"]) {
   .ctxm, .mhb-more, .grp-menu, .gd-row-menu, .server-member-menu, .server-voice-member-menu,
   .server-channel-menu, .server-folder-move-menu, .server-dropdown, .attachment-menu,
   .call-device-menu, .server-voice-device-menu, .status-picker, .activity-privacy-menu,
-  .bp-sort-menu
+  .bp-sort-menu, .rv2-menu, .cpv2-add-pop
 ):not(.g-action-menu--ios) {
   border-color: color-mix(in srgb, var(--mt-ink) 55%, transparent) !important;
 }

@@ -1,0 +1,54 @@
+{
+  "version": "4.7.7",
+  "date": "2026-12-18",
+  "supersededBy": "4.8.0",
+  "hero": "ShareNetwork",
+  "tr": {
+    "title": "Davet merdiveni",
+    "summary": "Arkadaşını çağırmak artık her yerde bir dokunuş uzağında, ödüller de baştan açık.",
+    "items": [
+      {
+        "kind": "new",
+        "icon": "ShareNetwork",
+        "title": "Davet et sayfası",
+        "text": "Sol sütundaki \"Davet et\" satırından açılıyor: linkin, WhatsApp, Instagram, TikTok, Kopyala ve QR. Giden mesajı önceden görüp düzenleyebiliyorsun."
+      },
+      {
+        "kind": "new",
+        "icon": "Wallet",
+        "title": "İki tarafın ödülü yan yana",
+        "text": "Sen 100 DesCoin, arkadaşın 50 DesCoin ve Davetli rozeti alıyor; kuralları sayfada kısaca okuyabiliyorsun."
+      },
+      {
+        "kind": "new",
+        "icon": "Stack",
+        "title": "Basamak merdiveni",
+        "text": "1, 3, 5, 10 ve 25 arkadaşta ödüller; davet ettiklerinin durumunu görüp bekleyenleri dürtebiliyorsun."
+      }
+    ]
+  },
+  "en": {
+    "title": "Invite ladder",
+    "summary": "Inviting a friend is one tap away everywhere, and the rewards are clear from the start.",
+    "items": [
+      {
+        "kind": "new",
+        "icon": "ShareNetwork",
+        "title": "Invite page",
+        "text": "Open it from the \"Invite\" row in the left column: your link, WhatsApp, Instagram, TikTok, Copy and QR. Preview and edit the message before it goes."
+      },
+      {
+        "kind": "new",
+        "icon": "Wallet",
+        "title": "Both rewards side by side",
+        "text": "You get 100 DesCoin, your friend gets 50 DesCoin and the Invited badge; the rules are summed up on the page."
+      },
+      {
+        "kind": "new",
+        "icon": "Stack",
+        "title": "Step ladder",
+        "text": "Rewards at 1, 3, 5, 10 and 25 friends; see where each invited friend is and nudge the ones still waiting."
+      }
+    ]
+  }
+}

@@ -160,6 +160,10 @@ export function attachStickToBottom(scroller, {
   // Only a fresh conversation starts pinned; a re-attach keeps what was true.
   let pinned = typeof initialPinned === "boolean" ? initialPinned : isNearBottom(last, threshold);
   let lastClientHeight = last.clientHeight;
+  // Sizes at the last pin / resize pass. Scroll events update `last` too, so
+  // `last` cannot tell whether a resize callback carries a real size change.
+  let sizeSeen = { scrollHeight: last.scrollHeight, clientHeight: last.clientHeight };
+  const noteSize = (m) => { sizeSeen = { scrollHeight: m.scrollHeight, clientHeight: m.clientHeight }; };
   let programmaticUntil = 0;
   let userIntentUntil = 0;
   let touching = false;
@@ -213,6 +217,7 @@ export function attachStickToBottom(scroller, {
     }
     last = readMetrics(scroller);
     lastClientHeight = last.clientHeight;
+    noteSize(last);
     if (unseen) unseen = 0;
     recordAnchor();
     notify();
@@ -248,8 +253,21 @@ export function attachStickToBottom(scroller, {
   };
 
   const onResize = () => {
-    if (pinned) { pinNow("auto"); return; }
     const m = readMetrics(scroller);
+    if (pinned) {
+      // Re-pin only when the list or its box really changed size. A resize callback with the
+      // same heights (a hover bar or menu shown on a row) must not move a list that rests a
+      // few px above the bottom: the row would slide out from under the pointer and the
+      // message's "⋯" menu would close (desk floating composer, Dec 2026).
+      // Compared with the sizes of the last pin / resize pass, not `last`: a late scroll
+      // event can record the new size first, and the list would then stay a few px up.
+      if (Math.abs(m.scrollHeight - sizeSeen.scrollHeight) < 1 && Math.abs(m.clientHeight - sizeSeen.clientHeight) < 1 && isNearBottom(m, threshold)) {
+        notify();
+        return;
+      }
+      pinNow("auto");
+      return;
+    }
     if (enabled() && now() >= suspendedUntil && !userDriven()) {
       const target = preservedScrollTop({
         scrollTop: m.scrollTop,
@@ -266,6 +284,7 @@ export function attachStickToBottom(scroller, {
     }
     last = readMetrics(scroller);
     lastClientHeight = last.clientHeight;
+    noteSize(last);
     recordAnchor();
     notify();
   };
