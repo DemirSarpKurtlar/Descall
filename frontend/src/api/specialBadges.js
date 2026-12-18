@@ -7,6 +7,11 @@ export const getUserSpecialBadges = (userId) =>
   authedRequest(`/api/special-badges/users/${encodeURIComponent(userId || "me")}`);
 /** Automatic rules that are on (the celebration's locked "Sıradaki" card). */
 export const getEnabledAutoBadges = () => authedRequest("/api/special-badges/auto");
+/** Vault progress of the switched-on counter badges: { progress: { id: { have, need } } }. */
+export const getSpecialBadgeProgress = () => authedRequest("/api/special-badges/me/progress");
+/** In-app secret (Gizli Geçit): the Konami code or 7 taps on the Descall logo. Always { ok: true }. */
+export const sendSpecialBadgeSecret = (code) =>
+  authedRequest("/api/special-badges/me/secret", { method: "POST", body: { code: String(code || "") } });
 export const setEquippedSpecialBadge = (badgeId) =>
   authedRequest("/api/special-badges/me/equipped", { method: "PUT", body: { badgeId: badgeId || null } });
 

@@ -357,3 +357,23 @@ html[data-theme="light"] .sb-bh-tip-t small{color:rgba(20,22,28,.6)}
 html[data-theme="light"] .sb-auto-head{color:rgba(20,22,40,.55)}
 html[data-theme="light"] .sb-auto-row,html[data-theme="light"] .sb-auto-skipped{border-top-color:rgba(20,22,40,.08)}
 html[data-theme="light"] .sb-auto-warn{color:#8a5600}
+/* Badges you can still earn (own vault, 60 more badges, 18 Dec 2026 draft "nerede görünür" 3) */
+.bp-tile.is-locked .bp-tile-art{display:inline-flex}
+.bp-tile.is-locked:not(.is-hidden) .bp-tile-art .sb-icon,.bp-hero-art.is-locked .sb-icon{filter:grayscale(1) brightness(.78);opacity:.62}
+.bp-tile.is-locked.is-hidden .bp-tile-name{letter-spacing:.08em}
+.bp-tile.is-locked .bp-tile-meta{color:rgba(235,238,255,.6)}
+.bp-hero-hand{margin:2px 0 8px;display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-12);font-weight:600;color:rgba(235,238,255,.62)}
+.bp-progress{display:flex;flex-direction:column;gap:6px;margin:2px 0 6px;max-width:260px}
+.bp-progress-t{font-size:var(--fs-12);font-weight:650;color:rgba(235,238,255,.82)}
+.bp-progress-bar{position:relative;height:6px;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden}
+.bp-progress-bar i{position:absolute;inset:0 auto 0 0;border-radius:inherit;background:linear-gradient(90deg,#8aa2ff,#6f8dff)}
+html[data-theme="light"] .bp-hero-hand,html[data-theme="light"] .bp-tile.is-locked .bp-tile-meta{color:rgba(20,22,28,.6)}
+html[data-theme="light"] .bp-progress-t{color:rgba(20,22,28,.82)}
+html[data-theme="light"] .bp-progress-bar{background:rgba(20,22,40,.1)}
+.bs-card.is-locked{cursor:default;flex-wrap:wrap}
+.bs-card.is-locked:active{transform:none}
+.bs-card.is-locked:not(.is-hidden) .bs-lock-art .sb-icon{filter:grayscale(1) brightness(.78);opacity:.62}
+.bs-lock-art{display:inline-flex}
+.bs-lock-bar{flex:1 0 100%;height:4px}
+.bs-hand{font-size:var(--fs-11);font-weight:600;color:rgba(235,238,255,.55)}
+html[data-theme="light"] .bs-hand{color:rgba(20,22,28,.55)}

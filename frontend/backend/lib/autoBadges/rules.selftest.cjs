@@ -115,7 +115,12 @@ assert.deepEqual(Object.keys(R.SKIPPED).sort(), ["beta", "ilkselam", "og", "seri
 // ---- migration seed, art, copy ------------------------------------------------------------------
 const root = path.resolve(__dirname, "../../../..");
 const sql = fs.readFileSync(path.join(root, "supabase/migrations/20261205_auto_badges.sql"), "utf8");
-for (const id of ids) assert.ok(sql.includes(`'${id}'`), `${id}: seeded (disabled) in the migration`);
+const moreSql = fs.readFileSync(path.join(root, "supabase/migrations/20261218t_more_badges.sql"), "utf8");
+for (const id of ids) assert.ok(sql.includes(`'${id}'`) || moreSql.includes(`'${id}'`), `${id}: seeded (disabled) in a migration`);
+assert.ok(!/enabled\s*=\s*true|,\s*true\)/i.test(moreSql.split("-- 3)")[0]), "the 30 more start off");
+for (const r of R.RULES.filter((x) => x.metric)) {
+  assert.ok(moreSql.includes(`p_metric = '${r.metric}'`), `${r.id}: metric ${r.metric} exists in auto_badge_metric`);
+}
 assert.match(sql, /enabled\s+boolean\s+not\s+null\s+default\s+false/i, "rules default off");
 assert.match(sql, /enable row level security/i);
 assert.match(sql, /'promo'\s*,\s*'admin'\s*,\s*'auto'/, "source check widened, not replaced");
@@ -154,8 +159,46 @@ for (const id of live) {
   }
 }
 
+// ---- the 30 more (18 Dec 2026) ---------------------------------------------------------------------
+assert.equal(R.METRIC_RULES.length, 28, "28 counter rules + 2 hidden");
+assert.deepEqual([...R.HIDDEN].sort(), ["gecekusu", "gizligecit"]);
+for (const [id, metric, need] of R.METRIC_RULES) {
+  const r = R.ruleById(id);
+  assert.equal(r.metric, metric);
+  assert.equal(r.qualifies({ value: need - 1 }).ok, false, `${id}: below`);
+  assert.equal(r.qualifies({ value: need }).ok, true, `${id}: at the threshold`);
+}
+const owl = R.ruleById("gecekusu");
+assert.equal(owl.qualifies({ voiceAt: ist("2026-11-02T03:33") }).ok, true, "03:33:00");
+assert.equal(owl.qualifies({ voiceAt: ist("2026-11-02T03:33") + 59_000 }).ok, true, "03:33:59");
+assert.equal(owl.qualifies({ voiceAt: ist("2026-11-02T03:34") }).ok, false, "03:34");
+assert.equal(owl.qualifies({ voiceAt: ist("2026-11-02T03:32") }).ok, false, "03:32");
+assert.equal(owl.qualifies({ voiceAt: ist("2026-11-02T15:33") }).ok, false, "15:33");
+assert.equal(owl.qualifies({ value: 1 }).ok, true, "a stored session touching 03:33");
+const sabah = R.ruleById("sabahkusu");
+assert.equal(sabah.qualifies({ voiceAt: ist("2026-11-02T06:00") }).ok, true);
+assert.equal(sabah.qualifies({ voiceAt: ist("2026-11-02T06:59") }).ok, true);
+assert.equal(sabah.qualifies({ voiceAt: ist("2026-11-02T07:00") }).ok, false);
+assert.equal(sabah.qualifies({ voiceAt: ist("2026-11-02T05:59") }).ok, false);
+const gate = R.ruleById("gizligecit");
+assert.equal(gate.qualifies({ found: true }).ok, true);
+assert.equal(gate.qualifies({ found: "yes" }).ok, false);
+assert.equal(gate.everyMs, 0, "nothing stored: the in-app secret only");
+assert.deepEqual(R.progressOf(R.ruleById("kalesahibi"), { own_server_members: 18 }), { have: 18, need: 25 }, "18/25");
+assert.deepEqual(R.progressOf(R.ruleById("mikrofonisindi"), { voice_seconds: 3 * 3600 + 1800 }), { have: 3, need: 10 }, "hours, rounded down");
+assert.deepEqual(R.progressOf(R.ruleById("cenedusuk"), { messages: 5000 }), { have: 1000, need: 1000 }, "capped at need");
+assert.deepEqual(R.progressOf(R.ruleById("cenedusuk"), {}), { have: 0, need: 1000 }, "nothing yet");
+assert.equal(R.progressOf(owl, { voice_0333: 1 }), null, "hidden: no progress");
+assert.equal(R.progressOf(R.ruleById("kalkan"), { secured: 0 }), null, "yes / no: no progress");
+assert.equal(R.progressOf(R.ruleById("gece"), {}), null, "older rules: no progress");
+assert.equal(R.isIstMinute(null, 3, 33), false);
+
 function sample(id) {
+  const m = R.METRIC_RULES.find((x) => x[0] === id);
+  if (m) return { value: m[2] };
   return {
+    gecekusu: { voiceAt: ist("2026-11-02T03:33") },
+    gizligecit: { found: true },
     ekim29: { activeDay: "2026-10-29" },
     yilbasi26: { at: ist("2027-01-01T00:00") },
     yil1: { createdAt: "2025-01-01T00:00:00Z", now: Date.parse("2026-12-05T00:00:00Z") },
