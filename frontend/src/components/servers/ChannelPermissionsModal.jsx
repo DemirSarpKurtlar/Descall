@@ -16,6 +16,7 @@ import {
 } from "../../api/servers";
 import { BlockListSkeleton, DetailPaneSkeleton } from "../ui/Skeleton";
 import EmptyState from "../ui/EmptyState";
+import { permLabel as permLabelOf } from "../../lib/permissionLabels";
 
 const PERM_LABELS = {
   VIEW_CHANNEL: "View channel",
@@ -33,6 +34,7 @@ const PERM_LABELS = {
   PRIORITY_SPEAKER: "Priority speaker",
   STREAM: "Video / stream",
   MUTE_MEMBERS: "Mute members",
+  DEAFEN_MEMBERS: "Deafen members",
   MOVE_MEMBERS: "Move members",
 };
 
@@ -393,9 +395,9 @@ export default function ChannelPermissionsModal({ server, channel, onClose }) {
                   {editableKeys.map((key) => (
                     <div key={key} className="server-channel-perms-row">
                       <span className="server-channel-perms-label">
-                        {t(PERM_LABELS[key] || key)}
+                        {permLabelOf(t, key, PERM_LABELS[key])}
                       </span>
-                      <div className="server-channel-perms-tri" role="group" aria-label={t(PERM_LABELS[key] || key)}>
+                      <div className="server-channel-perms-tri" role="group" aria-label={permLabelOf(t, key, PERM_LABELS[key])}>
                         {TRI_STATES.map(({ state, labelKey, Icon }) => (
                           <button
                             key={state}
