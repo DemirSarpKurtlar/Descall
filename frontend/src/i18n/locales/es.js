@@ -94,6 +94,7 @@ import { SIGNUP_GROWTH } from "./signupGrowth.i18n.js";
 // Davet Merkezi (growth phase 4, 4A): "dvt.*".
 import { INVITES_I18N } from "./invites.i18n.js";
 import { INVITE_STRIP_I18N } from "./inviteStrip.i18n.js";
+import { ADMIN_FUN_I18N } from "./adminFun.i18n.js";
 import { RG3 } from "./rg3.i18n.js";
 import { ADAPTIVE_SIGNUP } from "./adaptiveSignup.i18n.js";
 export const nested = {
@@ -199,6 +200,7 @@ export const nested = {
   "sgx": SIGNUP_GROWTH.es.nested,
   "dvt": INVITES_I18N.es,
   "istrip": INVITE_STRIP_I18N.es,
+  "afun": ADMIN_FUN_I18N.es,
   rg3: RG3.es,
   // premiumAudio:start (Descall+ hotkeys, audio, notifications)
   "premiumAudio": {

@@ -22,6 +22,9 @@ import {
 } from "./adminOverviewModel.js";
 import "../../styles/admin-overview.css";
 import { uptimeLabel } from "./system/systemModel.js";
+import AdminFunCorner from "./fun/AdminFunCorner.jsx";
+import { readOverviewCache, writeOverviewCache } from "./adminOverviewCache.js";
+import { FUN_TAB_KEY } from "./fun/funModel.js";
 
 /**
  * Yönetici Paneli › Genel Bakış (3.1, onaylı taslak 30 Eki 2026): the six KPI
@@ -86,26 +89,24 @@ function clock(value, locale) {
   return formatTime(value, locale, { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: APP_TIMEZONE });
 }
 
-const OVERVIEW_CACHE_KEY = "descall:admin-overview";
+const FUN_SEEN_KEY = "descall:afun-seen";
 
-function readOverviewCache() {
+function readPref(key, fallback) {
   try {
-    const parsed = JSON.parse(localStorage.getItem(OVERVIEW_CACHE_KEY) || "");
-    if (!parsed?.data?.live) return null;
-    const at = parsed.at ? new Date(parsed.at) : null;
-    return { data: parsed.data, at: at && !Number.isNaN(at.getTime()) ? at : null };
+    return localStorage.getItem(key) || fallback;
   } catch {
-    return null;
+    return fallback;
   }
 }
 
-function writeOverviewCache(data) {
+function writePref(key, value) {
   try {
-    localStorage.setItem(OVERVIEW_CACHE_KEY, JSON.stringify({ at: new Date().toISOString(), data }));
+    localStorage.setItem(key, value);
   } catch {
     /* private mode */
   }
 }
+
 
 function overviewErrorMessage(err, t, hasData) {
   const msg = String(err?.message || "");
@@ -144,6 +145,17 @@ export default function AdminOverview({ onOpenPerson, onGoto, can = CAN_ALL, ref
   const dataRef = useRef(cached?.data || null);
   dataRef.current = data;
   const [activeFilter, setActiveFilter] = useState("all");
+  // Özet / Eğlence Köşesi (UI preference per device; "Yeni" until the fun tab was opened once).
+  const [view, setView] = useState(() => (readPref(FUN_TAB_KEY, "summary") === "fun" ? "fun" : "summary"));
+  const [funSeen, setFunSeen] = useState(() => readPref(FUN_SEEN_KEY, "") === "1");
+  const pickView = (next) => {
+    setView(next);
+    writePref(FUN_TAB_KEY, next);
+    if (next === "fun" && !funSeen) {
+      setFunSeen(true);
+      writePref(FUN_SEEN_KEY, "1");
+    }
+  };
 
   const load = useCallback(async () => {
     try {
@@ -365,9 +377,21 @@ export default function AdminOverview({ onOpenPerson, onGoto, can = CAN_ALL, ref
         </div>
       </header>
 
-      {error && data ? <p className="admin-stale-note">{error}</p> : null}
+      <div className="aov-tabs" role="tablist" aria-label={t("afun.tabs.label")}>
+        <button type="button" role="tab" aria-selected={view === "summary"} onClick={() => pickView("summary")} data-testid="aov-tab-summary">
+          {t("afun.tabs.summary")}
+        </button>
+        <button type="button" role="tab" aria-selected={view === "fun"} onClick={() => pickView("fun")} data-testid="aov-tab-fun">
+          {t("afun.tabs.fun")}
+          {!funSeen ? <span className="aov-tab-new">{t("afun.isNew")}</span> : null}
+        </button>
+      </div>
 
-      {error && !data ? (
+      {view === "fun" ? <AdminFunCorner /> : null}
+
+      {view === "summary" && error && data ? <p className="admin-stale-note">{error}</p> : null}
+
+      {view !== "summary" ? null : error && !data ? (
         <AdminErrorCard
           title={t("admin.overviewLoadTitle")}
           body={t("admin.overviewLoadBody")}
@@ -408,7 +432,7 @@ export default function AdminOverview({ onOpenPerson, onGoto, can = CAN_ALL, ref
       </div>
       )}
 
-      {data ? (
+      {view === "summary" && data ? (
         <div className="aov-grid">
           <section className="aov-panel aov-glass aov-active">
             <header className="aov-ph">

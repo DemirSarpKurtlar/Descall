@@ -305,6 +305,10 @@ export function setUser(user) {
   }
 }
 
+// Admin screens that keep a copy of people data on this device (Genel Bakış: new members'
+// usernames, sources, countries). Sign-out removes them with the user (analysis 14 note).
+export const ADMIN_PRIVATE_CACHE_KEYS = Object.freeze(["descall:admin-overview"]);
+
 export function clearUser() {
   const storage = getStorage();
   if (!storage) return;
@@ -312,6 +316,13 @@ export function clearUser() {
     storage.removeItem(USER_KEY);
   } catch {
     // Ignore remove failures in restricted browser modes.
+  }
+  for (const key of ADMIN_PRIVATE_CACHE_KEYS) {
+    try {
+      storage.removeItem(key);
+    } catch {
+      /* restricted mode */
+    }
   }
 }
 
