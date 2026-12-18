@@ -8,7 +8,10 @@ const adminRoutes = readFileSync(new URL("../../../backend/routes/admin.js", imp
 
 assert.equal(ov.includes("quietError"), false, "overview keeps a single error line");
 assert.equal(ov.includes('t("Never")'), false, "a failed load must not say Asla");
-assert.match(ov, /descall:admin-overview/, "last good overview is cached");
+// The cache lives in adminOverviewCache.js since Dec 2026 (24 h expiry, cleared on sign-out).
+const ovCache = readFileSync(new URL("./adminOverviewCache.js", import.meta.url), "utf8");
+assert.match(ov, /from "\.\/adminOverviewCache\.js"/, "overview reads / writes the cache module");
+assert.match(ovCache, /descall:admin-overview/, "last good overview is cached");
 assert.equal(ov.includes('adminFetch("/analytics")'), false, "overview must not poll the unbounded analytics read");
 // UI audit #37: a failed load without cached data is one announced error card (no skeletons).
 assert.match(ov, /<AdminErrorCard/, "the one failure state is the shared error card");
