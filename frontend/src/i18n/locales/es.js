@@ -39,6 +39,7 @@ import { SXP_ES } from "./sxp.es.js";
 import { ADMN_ES } from "./admn.es.js";
 import { TYA_ES } from "./tya.es.js";
 import { DSTORE_ES } from "./dstore.es.js";
+import { KESFET_ES } from "./kesfet.es.js";
 import { WN_ES } from "./wn.es.js";
 import { DNAVM_ES } from "./dnavm.es.js";
 import { DNAV_ES } from "./dnav.es.js";
@@ -151,6 +152,7 @@ export const nested = {
   "admn": ADMN_ES,
   "tya": TYA_ES,
   "dstore": DSTORE_ES,
+  "kesfet": KESFET_ES,
   "wn": WN_ES,
   "dnavm": DNAVM_ES,
   "dnav": DNAV_ES,

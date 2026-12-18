@@ -334,10 +334,13 @@ export function joinServerByVanity(slug) {
   });
 }
 
-export function discoverPublicServers({ q, limit } = {}) {
+/** { servers, sort, offset, nextOffset }. sort = members | new | active (server default new). */
+export function discoverPublicServers({ q, limit, sort, offset } = {}) {
   const params = new URLSearchParams();
   if (q) params.set("q", q);
   if (limit) params.set("limit", String(limit));
+  if (sort) params.set("sort", sort);
+  if (offset) params.set("offset", String(offset));
   const qs = params.toString();
   return serversRequest(`/api/servers/discover${qs ? `?${qs}` : ""}`);
 }

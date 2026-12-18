@@ -223,6 +223,12 @@ jobs:
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/server-events
         run: node e2e/serverEvents.e2e.cjs --dist=dist-e2e --out=${{ runner.temp }}/e2e-msg-shots/server-events
+      - name: Keşfet draft A e2e (Sunucuya katıl > Keşfet cards, sort, Ctrl K, empty search, join, load more; desktop dark + light, iPhone)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/kesfet
+        run: node e2e/kesfet.e2e.cjs --dist=dist-e2e
       - name: Server rules screening e2e (draft A card, lock bar, accept, owner settings, badge geometry; desktop dark + light, iPhone)
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core

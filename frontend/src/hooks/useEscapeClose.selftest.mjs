@@ -22,7 +22,7 @@ const wired = {
   "ServerInviteModal.jsx": /useEscapeClose\(onClose, \{ enabled: !embedded \}\)/,
   "ServerCommunityModal.jsx": /useEscapeClose\(requestClose, \{ enabled: !embedded && !busy \}\)/,
   "ServerModerationModal.jsx": /useEscapeClose\(onClose, \{ enabled: !embedded \}\)/,
-  "JoinServerModal.jsx": /useEscapeClose\(onClose, \{ enabled: !busy \}\)/,
+  "JoinServerModal.jsx": /useEscapeClose\(onClose, \{ enabled: !busy && !discoverBusy \}\)/,
   "ServerMembersPanel.jsx": /useEscapeClose\(\(\) => setNickTarget\(null\), \{ enabled: Boolean\(nickTarget\) && !busy \}\)/,
 };
 for (const [file, re] of Object.entries(wired)) {

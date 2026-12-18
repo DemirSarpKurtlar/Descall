@@ -280,6 +280,8 @@ import {
   Cloud as PCloud,
   ToggleLeft as PToggleLeft,
   ArrowRight as PArrowRight,
+  ArrowDown as PArrowDown,
+  SmileySad as PSmileySad,
   // Passkeys (control center, sign-in states).
   Fingerprint as PFingerprint,
   ScanSmiley as PScanSmiley,
@@ -318,6 +320,8 @@ export const Power = make(PPower, "Power");
 export const Cloud = make(PCloud, "Cloud");
 export const ToggleLeft = make(PToggleLeft, "ToggleLeft");
 export const ArrowRight = make(PArrowRight, "ArrowRight");
+export const ArrowDown = make(PArrowDown, "ArrowDown");
+export const Frown = make(PSmileySad, "Frown");
 export const Users = make(PUsers, "Users");
 export const Check = make(PCheck, "Check");
 export const Search = make(PMagnifyingGlass, "Search");

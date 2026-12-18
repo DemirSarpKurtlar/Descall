@@ -1,20 +1,19 @@
-import { useEffect, useState } from "react";
-import { serverDisplayDescription, serverDisplayName } from "../../lib/serverL10n.js";
+import { useState } from "react";
+import { serverDisplayName } from "../../lib/serverL10n.js";
 import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
-import { Compass, LogIn, Server } from "../ui/Icon.jsx";
+import { Compass, LogIn } from "../ui/Icon.jsx";
+import CloseButton from "../ui/CloseButton.jsx";
+import KesfetPane from "./KesfetPane.jsx";
 import { useT } from "../../context/LocaleContext";
 import {
   previewServerInvite,
   joinServerByInvite,
   previewServerVanity,
   joinServerByVanity,
-  discoverPublicServers,
-  joinPublicServer,
 } from "../../api/servers";
 import { isVanityServerInvite, vanitySlugFromInviteCode } from "../../lib/inviteLinks";
 import { ServerIcon } from "./ServerIcon";
-import { ServerListSkeleton } from "../ui/Skeleton";
 import { cssUrl } from "../../lib/cssUrl";
 import useEscapeClose from "../../hooks/useEscapeClose";
 
@@ -28,10 +27,8 @@ export default function JoinServerModal({ onClose, onJoined }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState("invite"); // invite | discover
-  const [publicServers, setPublicServers] = useState([]);
-  const [discoverLoading, setDiscoverLoading] = useState(false);
-  const [discoverQ, setDiscoverQ] = useState("");
-  useEscapeClose(onClose, { enabled: !busy });
+  const [discoverBusy, setDiscoverBusy] = useState(false);
+  useEscapeClose(onClose, { enabled: !busy && !discoverBusy });
 
   const normalizeCode = (raw) => {
     const s = String(raw || "").trim();
@@ -57,27 +54,6 @@ export default function JoinServerModal({ onClose, onJoined }) {
     }
     return joinServerByInvite(normalized);
   };
-
-  useEffect(() => {
-    if (tab !== "discover") return undefined;
-    let cancelled = false;
-    const run = async () => {
-      setDiscoverLoading(true);
-      try {
-        const data = await discoverPublicServers({ q: discoverQ.trim() || undefined, limit: 24 });
-        if (!cancelled) setPublicServers(data?.servers || []);
-      } catch (err) {
-        if (!cancelled) setError(err?.message || t("Failed to join server"));
-      } finally {
-        if (!cancelled) setDiscoverLoading(false);
-      }
-    };
-    const timer = setTimeout(run, discoverQ ? 280 : 0);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [tab, discoverQ, t]);
 
   const lookUp = async (e) => {
     e?.preventDefault?.();
@@ -115,19 +91,6 @@ export default function JoinServerModal({ onClose, onJoined }) {
     }
   };
 
-  const joinPublic = async (serverId) => {
-    setBusy(true);
-    setError("");
-    try {
-      const data = await joinPublicServer(serverId);
-      onJoined?.(data?.server);
-      onClose?.();
-    } catch (err) {
-      setError(err?.message || t("Failed to join server"));
-      setBusy(false);
-    }
-  };
-
   if (typeof document === "undefined") return null;
 
   return createPortal(
@@ -136,37 +99,32 @@ export default function JoinServerModal({ onClose, onJoined }) {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      onClick={onClose}
+      onClick={() => { if (!busy && !discoverBusy) onClose?.(); }}
     >
       <motion.div
-        className="server-modal server-join-modal"
+        className={`server-modal server-join-modal ksf-modal ${tab === "discover" ? "is-discover" : "is-invite"}`}
         initial={{ scale: 0.94, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.94, opacity: 0 }}
         onClick={(e) => e.stopPropagation()}
       >
-        <h3>{t("Join Server")}</h3>
-        <div className="server-join-tabs">
-          <button
-            type="button"
-            className={tab === "invite" ? "active" : ""}
-            onClick={() => setTab("invite")}
-          >
-            <LogIn size={14} />
-            {t("Invite code")}
-          </button>
-          <button
-            type="button"
-            className={tab === "discover" ? "active" : ""}
-            onClick={() => setTab("discover")}
-          >
-            <Compass size={14} />
-            {t("Explore")}
-          </button>
+        <div className="ksf-mh">
+          <h3>{t("Join Server")}</h3>
+          <div className="ksf-seg" role="tablist">
+            <button type="button" role="tab" aria-selected={tab === "invite"} className={tab === "invite" ? "on" : ""} onClick={() => setTab("invite")}>
+              <LogIn size={14} />
+              {t("Invite code")}
+            </button>
+            <button type="button" role="tab" aria-selected={tab === "discover"} className={tab === "discover" ? "on" : ""} onClick={() => setTab("discover")}>
+              <Compass size={14} weight={tab === "discover" ? "fill" : "regular"} />
+              {t("Explore")}
+            </button>
+          </div>
+          <CloseButton className="ksf-close" onClick={onClose} disabled={busy || discoverBusy} />
         </div>
 
         {tab === "invite" ? (
-          <>
+          <div className="ksf-invite">
             <p className="server-modal-lead">
               {t("Enter an invite code to join an existing server.")}
             </p>
@@ -237,68 +195,16 @@ export default function JoinServerModal({ onClose, onJoined }) {
                 )}
               </div>
             </form>
-          </>
+          </div>
         ) : (
-          <>
-            <p className="server-modal-lead">{t("Browse servers that opted into public discovery.")}</p>
-            <label className="server-field">
-              <span>{t("Search")}</span>
-              <input
-                value={discoverQ}
-                onChange={(e) => setDiscoverQ(e.target.value)}
-                placeholder={t("Search servers")}
-              />
-            </label>
-            {error && <p className="server-modal-error">{error}</p>}
-            <div className="server-discover-list">
-              {discoverLoading ? (
-                <ServerListSkeleton count={5} label={t("Loading servers")} />
-              ) : publicServers.length === 0 ? (
-                <div className="server-empty-state compact">
-                  <Server size={28} strokeWidth={1.5} />
-                  <p>{t("No public servers yet")}</p>
-                </div>
-              ) : (
-                publicServers.map((s) => (
-                  <div key={s.id} className="server-discover-row">
-                    <ServerIcon server={s} />
-                    <div className="server-list-copy">
-                      <span className="server-list-name">
-                        {serverDisplayName(s)}
-                        {s.communityEnabled ? (
-                          <em className="server-community-pill">{t("Community")}</em>
-                        ) : null}
-                      </span>
-                      <span className="server-list-sub">
-                        {t("{count} members", { count: s.memberCount || 1 })}
-                        {s.description ? ` · ${serverDisplayDescription(s)}` : ""}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      className="server-primary-btn sm"
-                      disabled={busy}
-                      onClick={() => {
-                        if (s.isMember) {
-                          onJoined?.(s);
-                          onClose?.();
-                        } else {
-                          joinPublic(s.id);
-                        }
-                      }}
-                    >
-                      {s.isMember ? t("Open") : t("Join")}
-                    </button>
-                  </div>
-                ))
-              )}
-            </div>
-            <div className="server-modal-actions">
-              <button type="button" className="server-ghost-btn" onClick={onClose}>
-                {t("Close")}
-              </button>
-            </div>
-          </>
+          <KesfetPane
+            onJoined={(server) => {
+              onJoined?.(server);
+              onClose?.();
+            }}
+            onUseInvite={() => setTab("invite")}
+            onBusyChange={setDiscoverBusy}
+          />
         )}
       </motion.div>
     </motion.div>,

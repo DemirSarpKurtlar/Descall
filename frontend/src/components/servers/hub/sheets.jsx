@@ -9,13 +9,15 @@ import { useHubMode } from "./useHubMode";
 import Cropper from "./Cropper";
 import { confirmNameMatches, countServerChannels, inviteCodeFromInput } from "./hubData";
 import RulesCard from "../rules/RulesCard.jsx";
+import KesfetPane from "../KesfetPane.jsx";
+import { t as kt } from "../../../i18n/runtime.js";
 import { useToast } from "../../../context/ToastContext";
 import { useT } from "../../../context/LocaleContext";
 import { formatNumber } from "../../../i18n/format.js";
 import { uploadFile } from "../../../api/media";
 import { readFileAsDataUrl } from "../../../lib/cropImage";
 import {
-  discoverPublicServers, getOwnershipTransferInfo, joinPublicServer, joinServerByInvite, joinServerByVanity, previewServerInvite, previewServerVanity,
+  getOwnershipTransferInfo, joinServerByInvite, joinServerByVanity, previewServerInvite, previewServerVanity,
 } from "../../../api/servers";
 
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
@@ -275,50 +277,20 @@ export function JoinServerSheet({ mode, initialCode = "", onClose, onJoined }) {
 }
 
 function DiscoverPage({ onBack, onJoined, tablet }) {
-  const { s, f, locale } = useSvh();
+  const { s } = useSvh();
   const { toast } = useToast();
-  const [q, setQ] = useState("");
-  const [list, setList] = useState(null);
-  const [busyId, setBusyId] = useState(null);
-  useEffect(() => {
-    let live = true;
-    const timer = setTimeout(async () => {
-      try {
-        const r = await discoverPublicServers({ q: q.trim() || undefined, limit: 24 });
-        if (live) setList(r?.servers || []);
-      } catch (err) {
-        if (live) { setList([]); toast(err?.message || s.failed, "error"); }
-      }
-    }, q ? 280 : 0);
-    return () => { live = false; clearTimeout(timer); };
-  }, [q]); // eslint-disable-line react-hooks/exhaustive-deps
-  const join = async (sv) => {
-    if (busyId) return;
-    if (sv.isMember) { onJoined?.(sv); return; }
-    setBusyId(sv.id);
-    try {
-      const r = await joinPublicServer(sv.id);
-      toast(s.joined, "success");
-      onJoined?.(r?.server || sv);
-    } catch (err) {
-      toast(err?.message || s.joinFailed, "error");
-      setBusyId(null);
-    }
-  };
+  // Draft A "Kart vitrini" (KesfetPane variant hub): search, Popüler / Yeni / Aktif, one card per server.
   return (
     <>
-      <Nav left={<NavText onClick={onBack}><I n="chevl" s={20} w={2.4} /> {s.joinServer}</NavText>} title={s.discoverTitle} />
-      <Scroll form={tablet}>
-        <Field value={q} onChange={setQ} placeholder={s.searchServers} icon="search" style={{ marginBottom: 8 }} />
-        {list == null ? <div style={{ display: "grid", placeItems: "center", height: 120 }}><Spinner /></div> : list.length === 0 ? <Foot>{s.noPublic}</Foot> : (
-          <Group>
-            {list.map((sv) => (
-              <Row key={sv.id} av={<Sq server={sv} s={40} />} t={sv.name} inset={66}
-                sub={sv.description || f("listMetaNoOnline", { members: numFmt(sv.memberCount || 1, locale) })}
-                tail={<Btn sm variant="gray" style={{ height: 30, fontSize: 14, padding: "0 14px", color: "var(--svh-link)" }} onClick={() => join(sv)} disabled={busyId === sv.id}>{sv.isMember ? s.openServer : s.joinServer}</Btn>} />
-            ))}
-          </Group>
-        )}
+      <Nav left={<NavText onClick={onBack}><I n="chevl" s={20} w={2.4} /> {kt("kesfet.back")}</NavText>} title={kt("kesfet.title")} />
+      <Scroll form={tablet} style={tablet ? undefined : { padding: "0 16px 24px" }}>
+        <KesfetPane
+          variant="hub"
+          onJoined={(server) => {
+            if (!server?.isMember) toast(s.joined, "success");
+            onJoined?.(server);
+          }}
+        />
       </Scroll>
     </>
   );
