@@ -1448,6 +1448,8 @@ async function buildMyServerList(userId) {
           listPosition: m.list_position ?? 0,
           joinedAt: m.joined_at,
           notificationLevel: ["all", "mentions", "muted"].includes(level) ? level : "all",
+          // Server mute + mention filters on the account (20261218n; keys absent before it).
+          ...require("../lib/serverMemberPrefs").prefsPayload(m),
           ...memberRulesFields(row, m),
           timeoutUntil: m.timeout_until || null,
           timeoutReason: m.timeout_reason || null,
@@ -1589,8 +1591,9 @@ router.put("/:id/channels/:channelId/mute", requireAuth, async (req, res) => {
     const muted = Boolean(req.body?.muted);
 
     const channel = await assertMemberChannel(serverId, channelId, userId);
-    if (channel.type !== "text") {
-      return res.status(400).json({ error: "Only text channels can be muted." });
+    // Text and announcement channels, and categories (a category mutes every channel in it).
+    if (!["text", "announcement", "category"].includes(channel.type)) {
+      return res.status(400).json({ error: "Only text channels and categories can be muted." });
     }
 
     if (muted) {
@@ -1612,6 +1615,12 @@ router.put("/:id/channels/:channelId/mute", requireAuth, async (req, res) => {
       if (error) throw error;
     }
 
+    // Every device of this member follows at once.
+    try {
+      getIo(req)?.to?.(`user:${userId}`)?.emit?.("server:channel:mute", { serverId, channelId, muted });
+    } catch {
+      /* socket layer down: the next channel-mutes fetch catches up */
+    }
     return res.json({ channelId, serverId, muted });
   } catch (err) {
     const status = err.status || 500;
@@ -4499,8 +4508,40 @@ router.patch("/:id/me/settings", requireAuth, async (req, res) => {
     if (!membership) {
       return res.status(403).json({ error: "Not a member of this server.", code: "NOT_MEMBER" });
     }
-    const level = String(req.body?.notificationLevel || "").toLowerCase();
-    if (!["all", "mentions", "muted"].includes(level)) {
+    const prefs = require("../lib/serverMemberPrefs");
+    const body = req.body || {};
+    const patch = {};
+    // Every field is optional, but at least one must come (old apps always send the level).
+    if (body.notificationLevel !== undefined) {
+      const level = String(body.notificationLevel || "").toLowerCase();
+      if (!["all", "mentions", "muted"].includes(level)) {
+        return res.status(400).json({
+          error: "notificationLevel must be all, mentions, or muted.",
+          code: "INVALID_NOTIFICATION_LEVEL",
+        });
+      }
+      patch.notification_level = level;
+    }
+    // Server mute on the account (synced to every device) + Discord's mention filters.
+    const syncKeys = ["mutedUntil", "suppressEveryone", "suppressRoles"].filter((k) => body[k] !== undefined);
+    if (syncKeys.length && !("muted_until" in membership)) {
+      return res.status(409).json({ error: "Server mute sync is not available yet.", code: "MUTE_SYNC_UNAVAILABLE" });
+    }
+    if (body.mutedUntil !== undefined) {
+      const norm = prefs.normalizeMutedUntil(body.mutedUntil);
+      if (!norm.ok) return res.status(400).json({ error: "mutedUntil must be a time, \"forever\" or null.", code: "INVALID_MUTED_UNTIL" });
+      patch.muted_until = norm.value;
+      // A device-only mute from before the sync lowered the level to "mentions": the first
+      // sync of that mute puts the level from before it back (the mute now does its job).
+      const restore = String(body.restoreLevel || "").toLowerCase();
+      if (norm.value && patch.notification_level === undefined && ["all", "mentions"].includes(restore) &&
+        String(membership.notification_level || "all").toLowerCase() === "mentions") {
+        patch.notification_level = restore;
+      }
+    }
+    if (body.suppressEveryone !== undefined) patch.suppress_everyone = Boolean(body.suppressEveryone);
+    if (body.suppressRoles !== undefined) patch.suppress_roles = Boolean(body.suppressRoles);
+    if (!Object.keys(patch).length) {
       return res.status(400).json({
         error: "notificationLevel must be all, mentions, or muted.",
         code: "INVALID_NOTIFICATION_LEVEL",
@@ -4508,17 +4549,32 @@ router.patch("/:id/me/settings", requireAuth, async (req, res) => {
     }
     const { data: updated, error } = await supabase
       .from("server_members")
-      .update({ notification_level: level })
+      .update(patch)
       .eq("server_id", serverId)
       .eq("user_id", req.user.id)
-      .select("notification_level, rules_accepted_at")
+      .select("*")
       .single();
-    if (error) throw error;
-    return res.json({
+    if (error) {
+      if (prefs.isMissingPrefsColumn(error)) {
+        return res.status(409).json({ error: "Server mute sync is not available yet.", code: "MUTE_SYNC_UNAVAILABLE" });
+      }
+      throw error;
+    }
+    const out = {
       serverId,
-      notificationLevel: updated?.notification_level || level,
+      notificationLevel: updated?.notification_level || patch.notification_level || "all",
+      ...prefs.prefsPayload(updated),
       rulesAcceptedAt: updated?.rules_accepted_at || null,
-    });
+    };
+    // The member's other devices follow at once (socket room user:<id>).
+    try {
+      const io = getIo(req);
+      const { rulesAcceptedAt: _ra, ...live } = out;
+      io?.to?.(`user:${req.user.id}`)?.emit?.("server:member:settings", live);
+    } catch {
+      /* socket layer down: the next /servers/my catches up */
+    }
+    return res.json(out);
   } catch (err) {
     const status = err.status || 500;
     if (status >= 500) console.error("[SERVERS] PATCH me/settings error:", err);
