@@ -421,6 +421,10 @@ export const API_ES = {
   "Only the owner account can change the queue targets.": "Solo la cuenta propietaria puede cambiar los objetivos de las colas.",
   "Targets must be whole hours between {min} and {max}.": "Los objetivos deben ser horas enteras de {min} a {max}.",
   "Could not save the queue targets.": "No se pudieron guardar los objetivos de las colas.",
+  "Could not load the fun corner.": "No se pudo cargar el Rincón divertido.",
+  "Only the owner account can change the goal.": "Solo la cuenta propietaria puede cambiar la meta.",
+  "The goal must be a whole number between {min} and {max}.": "La meta debe ser un número entero entre {min} y {max}.",
+  "Could not save the goal.": "No se pudo guardar la meta.",
   // Help center (routes/support.js, lib/helpCenter/session.js)
   "Sign in to continue.": "Inicia sesión para continuar.",
   "Ask for a new code.": "Pide un código nuevo.",

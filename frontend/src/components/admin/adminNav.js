@@ -8,7 +8,7 @@ import { isDesktopShell, isTauriShell } from "../../lib/desktopShell.js";
 
 /** Group key → section ids, in menu order. Unknown ids fall into "system". */
 export const ADMIN_NAV_GROUPS = [
-  ["general", ["overview", "maintenance", "agent", "analytics", "signupStats", "retention", "reengage", "economy", "invites", "topUsers"]],
+  ["general", ["overview", "maintenance", "fun", "agent", "analytics", "signupStats", "retention", "reengage", "economy", "invites", "topUsers"]],
   ["people", ["directory", "accounts", "people", "reports", "feedback", "moderation", "appeals", "dmReview", "serverReview", "suspicious", "accessBans", "privacyRequests"]],
   // Premium Yönetimi (Descall+ / Ultra, phase 1): nine pages, one grantable section "premium".
   ["premium", [
@@ -35,6 +35,9 @@ const GROUP_LABEL = {
  * İtirazlar follows "moderation", like /admin/appeals on the server).
  */
 export const TAB_SECTION = Object.freeze({
+  // Eğlence Köşesi (Dec 2026, owner 18 Dec: its own page, Genel Bakış unchanged): read-only
+  // aggregates for whoever sees Genel Bakış, like /admin/overview/fun on the server.
+  fun: "overview",
   // İtirazlar (ban experience): read and decided by whoever holds "moderation".
   appeals: "moderation",
   // Yeniden kazanma (growth 3B) follows Elde tutma, like /admin/growth/reengage on the server.

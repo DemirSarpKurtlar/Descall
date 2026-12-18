@@ -95,6 +95,7 @@ import { SIGNUP_GROWTH } from "./signupGrowth.i18n.js";
 // Davet Merkezi (growth phase 4, 4A): "dvt.*".
 import { INVITES_I18N } from "./invites.i18n.js";
 import { INVITE_STRIP_I18N } from "./inviteStrip.i18n.js";
+import { ADMIN_FUN_I18N } from "./adminFun.i18n.js";
 import { RG3 } from "./rg3.i18n.js";
 import { ADAPTIVE_SIGNUP } from "./adaptiveSignup.i18n.js";
 import { TR_I18N_GAPS } from "./trGaps.js";
@@ -236,6 +237,7 @@ export const nested = {
   sgx: SIGNUP_GROWTH.tr.nested,
   dvt: INVITES_I18N.tr,
   istrip: INVITE_STRIP_I18N.tr,
+  afun: ADMIN_FUN_I18N.tr,
   rg3: RG3.tr,
   fbk: FBK_TR,
   // Group member removal (Oct 2026)

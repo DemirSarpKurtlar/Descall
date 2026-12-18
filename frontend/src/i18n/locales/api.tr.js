@@ -1155,6 +1155,10 @@ export const API_TR = {
   "Only the owner account can change the queue targets.": "Kuyruk hedeflerini yalnızca sahip hesap değiştirebilir.",
   "Targets must be whole hours between {min} and {max}.": "Hedefler {min} ile {max} arasında tam saat olmalı.",
   "Could not save the queue targets.": "Kuyruk hedefleri kaydedilemedi.",
+  "Could not load the fun corner.": "Eğlence Köşesi yüklenemedi.",
+  "Only the owner account can change the goal.": "Hedefi yalnızca sahip hesap değiştirebilir.",
+  "The goal must be a whole number between {min} and {max}.": "Hedef {min} ile {max} arasında bir tam sayı olmalı.",
+  "Could not save the goal.": "Hedef kaydedilemedi.",
   // Help center (routes/support.js, lib/helpCenter/session.js)
   "Sign in to continue.": "Devam etmek için giriş yap.",
   "Ask for a new code.": "Yeni bir kod iste.",

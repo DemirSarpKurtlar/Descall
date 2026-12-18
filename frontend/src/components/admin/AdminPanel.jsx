@@ -67,7 +67,8 @@ import AdminNodes from "./nodes/AdminNodes.jsx";
 import AdminOps from "./ops/AdminOps.jsx";
 import { Gauge, Crown, UsersThree, ScrollText, Landmark, SlidersHorizontal, Gift, Scale } from "../ui/Icon.jsx";
 import { initialTabFromQuery, sectionOfTab, withOwnerTabs } from "./adminNav.js";
-import { KeyRound } from "../ui/Icon.jsx";
+import { KeyRound, Confetti } from "../ui/Icon.jsx";
+import { FUN_SEEN_KEY } from "./fun/funModel.js";
 import { Globe } from "../ui/Icon.jsx";
 import { Headphones } from "../ui/Icon.jsx";
 import { HelpCircle } from "../ui/Icon.jsx";
@@ -82,6 +83,8 @@ const AdminAccounts = lazy(() => import("./accounts/AdminAccounts.jsx"));
 const ReengageConsole = lazy(() => import("./reengage/ReengageConsole.jsx"));
 const AdminShop2 = lazy(() => import("./shop2/AdminShop2.jsx"));
 const AdminInvites = lazy(() => import("./invites/AdminInvites.jsx"));
+// Eğlence Köşesi (Dec 2026): its own menu page; loads its chunk only when opened.
+const AdminFunCorner = lazy(() => import("./fun/AdminFunCorner.jsx"));
 import { useLocale } from "../../context/LocaleContext";
 import { formatNumber } from "../../i18n/format.js";
 import GlassCheckbox from "../ui/GlassCheckbox";
@@ -107,6 +110,9 @@ const TABS = [
   { id: "overview", label: "admin.overview", icon: LayoutDashboard },
   // Bakım sits right after Genel Bakış so it is reachable from the front of the list.
   { id: "maintenance", label: "admin.maintenance", icon: Wrench },
+  // Eğlence Köşesi (owner 18 Dec 2026: its own page, Genel Bakış stays as it was): same gate as
+  // Genel Bakış (adminNav TAB_SECTION fun → "overview"); "Yeni" until opened once on this device.
+  { id: "fun", label: "afun.nav", icon: Confetti, newLabel: "afun.isNew" },
   // Ajan (2026-11-08, phase 1): the Claude assistant; reads with the admin's own sections.
   { id: "agent", label: "agentx.title", icon: Bot },
   { id: "directory", label: "admin.users", icon: Users },
@@ -187,6 +193,14 @@ export function visibleTabs(sections) {
   const allow = new Set(Array.isArray(sections) ? sections : ["overview"]);
   allow.add("overview");
   return TABS.filter((x) => allow.has(sectionOfTab(x.id)));
+}
+
+function readFunSeen() {
+  try {
+    return localStorage.getItem(FUN_SEEN_KEY) === "1";
+  } catch {
+    return false;
+  }
 }
 
 // Last good answer for this tab: reopening the panel shows the full menu at once while the
@@ -287,7 +301,22 @@ export default function AdminPanel({ socket, onClose, onAdminChanged, viewerUser
   // viewer may not open falls back to Genel Bakış below.
   const [tab, setTab] = useState(() => (typeof window !== "undefined" && /^#games\//.test(window.location.hash) ? "casino" : typeof window !== "undefined" && /^#audit\//.test(window.location.hash) ? "audit" : initialTabFromQuery(typeof window !== "undefined" ? window.location.search : "") || "overview"));
   const [perm] = useAdminPermissions(socket);
+  const [funSeen, setFunSeen] = useState(() => readFunSeen());
   const tabs = useMemo(() => visibleTabs(perm.sections), [perm.sections]);
+  // The menu drops Eğlence Köşesi's "Yeni" once it was opened on this device.
+  const menuTabs = useMemo(
+    () => (funSeen ? tabs.map((x) => (x.id === "fun" ? { ...x, newLabel: undefined } : x)) : tabs),
+    [tabs, funSeen],
+  );
+  useEffect(() => {
+    if (tab !== "fun" || funSeen) return;
+    setFunSeen(true);
+    try {
+      localStorage.setItem(FUN_SEEN_KEY, "1");
+    } catch {
+      /* private mode */
+    }
+  }, [tab, funSeen]);
   const can = useCallback((id) => Array.isArray(perm.sections) && perm.sections.includes(id), [perm.sections]);
   // A section taken away while open falls back to Genel Bakış.
   useEffect(() => {
@@ -807,7 +836,7 @@ export default function AdminPanel({ socket, onClose, onAdminChanged, viewerUser
 
   return frame(
     <AdminShell
-      tabs={tabs}
+      tabs={menuTabs}
       current={tab}
       onSelect={selectTab}
       badges={shellBadges}
@@ -976,6 +1005,12 @@ export default function AdminPanel({ socket, onClose, onAdminChanged, viewerUser
             can={can}
             refreshKey={presenceTick}
           />
+        )}
+
+        {tab === "fun" && (
+          <Suspense fallback={null}>
+            <AdminFunCorner />
+          </Suspense>
         )}
 
         {tab === "directory" && (

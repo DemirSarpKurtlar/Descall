@@ -22,6 +22,8 @@ import {
 } from "./adminOverviewModel.js";
 import "../../styles/admin-overview.css";
 import { uptimeLabel } from "./system/systemModel.js";
+// Device copy of the last answer (expires after 24 h, wiped on sign-out): adminOverviewCache.js.
+import { readOverviewCache, writeOverviewCache } from "./adminOverviewCache.js";
 
 /**
  * Yönetici Paneli › Genel Bakış (3.1, onaylı taslak 30 Eki 2026): the six KPI
@@ -84,27 +86,6 @@ function personName(user) {
 function clock(value, locale) {
   if (!value) return "";
   return formatTime(value, locale, { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: APP_TIMEZONE });
-}
-
-const OVERVIEW_CACHE_KEY = "descall:admin-overview";
-
-function readOverviewCache() {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(OVERVIEW_CACHE_KEY) || "");
-    if (!parsed?.data?.live) return null;
-    const at = parsed.at ? new Date(parsed.at) : null;
-    return { data: parsed.data, at: at && !Number.isNaN(at.getTime()) ? at : null };
-  } catch {
-    return null;
-  }
-}
-
-function writeOverviewCache(data) {
-  try {
-    localStorage.setItem(OVERVIEW_CACHE_KEY, JSON.stringify({ at: new Date().toISOString(), data }));
-  } catch {
-    /* private mode */
-  }
 }
 
 function overviewErrorMessage(err, t, hasData) {

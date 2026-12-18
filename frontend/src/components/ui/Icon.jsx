@@ -287,6 +287,9 @@ import {
   QrCode as PQrCode,
   WindowsLogo as PWindowsLogo,
   AndroidLogo as PAndroidLogo,
+  // Eğlence Köşesi (admin overview): pulse heatmap + confetti.
+  Heartbeat as PHeartbeat,
+  Confetti as PConfetti,
 } from "@phosphor-icons/react/dist/ssr";
 
 function make(Glyph, name) {
@@ -921,3 +924,5 @@ export function Icon({ name, ...props }) {
   return C ? createElement(C, props) : null;
 }
 export default Icon;
+export const Heartbeat = make(PHeartbeat, "Heartbeat");
+export const Confetti = make(PConfetti, "Confetti");
