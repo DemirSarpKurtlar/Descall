@@ -88,8 +88,9 @@ assert.equal(hm.now.dow, 4, "Friday");
 assert.equal(hm.now.hour, 21);
 assert.equal(hm.now.count, 3);
 assert.equal(hm.now.usual, 2, "(4 + 4) / 4 weeks");
-// 14 of 60 minutes passed -> clamped to a quarter: 3 / (2 * 0.25) = 600 %
-assert.equal(hm.now.pct, 600);
+// 14 of 60 minutes passed -> no % yet, only the count
+assert.equal(hm.now.pct, null);
+assert.equal(M.heatmap(hours, { now: NOW + 30 * 60000 }).now.pct, 150, "after half the hour: 3 / 2");
 assert.equal(M.heatLevel(0, 10), 0);
 assert.equal(M.heatLevel(1, 10), 1);
 assert.equal(M.heatLevel(5, 10), 2);

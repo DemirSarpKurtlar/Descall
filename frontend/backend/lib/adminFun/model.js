@@ -243,10 +243,10 @@ function heatmap(rows, { now, weeks = HEAT_WEEKS } = {}) {
     }
   }
   const usual = grid[nowDow]?.[nowHour] || 0;
-  // The hour is not over: compare with the share of the hour that has passed (at least a
-  // quarter, so the first minutes do not read as "dead").
-  const passed = Math.max(0.25, Math.min(1, (now % HOUR_MS) / HOUR_MS));
-  const pct = usual > 0 ? Math.round((nowCount / (usual * passed)) * 100) : null;
+  // People who show up in an hour mostly show up early in it, so a pro-rated compare reads far
+  // too high: the % is given once half of the hour has passed (until then: the count only).
+  const passed = (now % HOUR_MS) / HOUR_MS;
+  const pct = usual > 0 && passed >= 0.5 ? Math.round((nowCount / usual) * 100) : null;
   return {
     weeks,
     grid,
