@@ -63,7 +63,9 @@ await build({
           export const getSpecialBadgeCatalog = api("catalog");
           export const getUserSpecialBadges = api("user");
           export const setEquippedSpecialBadge = api("equip");
-          export const getEnabledAutoBadges = api("autoEnabled");`,
+          export const getEnabledAutoBadges = api("autoEnabled");
+          export const getSpecialBadgeProgress = api("progress");
+          export const sendSpecialBadgeSecret = api("secret");`,
       }));
     },
   }],
@@ -106,6 +108,8 @@ globalThis.__sbApi = {
     : { equipped: null, badges: [] }),
   equip: async () => ({ ok: true }),
   autoEnabled: async () => ({ enabled: ["ekim29", "gece", "yil1"] }),
+  progress: async () => ({ progress: {} }),
+  secret: async () => ({ ok: true }),
 };
 await store.loadCatalog();
 

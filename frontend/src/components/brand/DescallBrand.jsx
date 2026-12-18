@@ -34,7 +34,7 @@ function DescallLockup() {
 
 export default function DescallBrand({ compact = false, className = "" }) {
   return (
-    <span className={`descall-brand ${compact ? "is-compact" : ""} ${className}`.trim()}>
+    <span className={`descall-brand ${compact ? "is-compact" : ""} ${className}`.trim()} data-descall-logo="">
       {compact ? <DescallMark /> : <DescallLockup />}
     </span>
   );

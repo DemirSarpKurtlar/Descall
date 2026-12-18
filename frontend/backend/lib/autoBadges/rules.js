@@ -161,6 +161,103 @@ function addTo(map, key, n) {
   map.set(key, (map.get(key) || 0) + n);
 }
 
+// ---- metric rules (Dec 2026, 30 more badges) ------------------------------------------------------
+
+const MIN = 60_000;
+const OWL_HOUR = 3;
+const OWL_MINUTE = 33;
+const MORNING_HOUR = 6;
+
+/** Istanbul wall clock hour and minute of a moment. */
+function istMinute(ms) {
+  const t = toMs(ms);
+  if (!Number.isFinite(t)) return null;
+  const d = new Date(t + IST_OFFSET_MS);
+  return { hour: d.getUTCHours(), minute: d.getUTCMinutes() };
+}
+function isIstMinute(ms, hour, minute) {
+  const m = istMinute(ms);
+  return Boolean(m && m.hour === hour && m.minute === minute);
+}
+
+/**
+ * [id, metric, need, vars, opts]. `need` is in the metric's own unit (seconds for the voice /
+ * screen times); `unit` turns it into what the vault shows (hours). vars feed the popup reason.
+ */
+const METRIC_RULES = Object.freeze([
+  ["cenedusuk", "messages", 1000, { count: 1000 }],
+  ["klavyecanavari", "messages", 10000, { count: 10000 }],
+  ["seslinotcu", "voice_notes", 25, { count: 25 }],
+  ["durtmeustasi", "pokes", 50, { count: 50 }],
+  ["emojiyagmuru", "reactions", 500, { count: 500 }],
+  ["kamuoyu", "polls", 5, { count: 5 }],
+  ["mikrofonisindi", "voice_seconds", 10 * 3600, { hours: 10 }, { unit: 3600 }],
+  ["maratoncu", "longest_call", 5 * 3600, { hours: 5 }, { unit: 3600 }],
+  ["ekranyildizi", "screen_seconds", 10 * 3600, { hours: 10 }, { unit: 3600 }],
+  ["kalabalikmasa", "big_call", 1, { count: 5 }, { yesNo: true }],
+  ["sabahkusu", "voice_morning", 1, {}, { yesNo: true, hooks: ["voice"], everyMs: 1 * HOUR }],
+  ["sosyalkelebek", "friends", 25, { count: 25 }],
+  ["mahallemuhtari", "friends", 100, { count: 100 }],
+  ["cetelideri", "groups_created", 3, { count: 3 }],
+  ["kalesahibi", "own_server_members", 25, { count: 25 }],
+  ["gezgin", "servers_joined", 10, { count: 10 }],
+  ["kivilcim", "best_streak", 7, { days: 7 }],
+  ["kapiacan", "paid_invites", 3, { count: 3 }],
+  ["stilikonu", "equipped_items", 5, { count: 5 }],
+  ["koleksiyoncu", "owned_items", 25, { count: 25 }],
+  ["hediyepaketi", "gifts_sent", 3, { count: 3 }],
+  ["kasadolu", "descoin_earned", 10000, { count: 10000 }],
+  ["populer", "profile_viewers", 100, { count: 100 }],
+  ["hikayeci", "stories", 10, { count: 10 }],
+  ["gundem", "story_reach", 50, { count: 50 }],
+  ["mudavim", "active_days", 30, { count: 30 }],
+  ["gorevavcisi", "daily_tasks", 50, { count: 50 }],
+  ["kalkan", "secured", 1, {}, { yesNo: true, everyMs: 1 * HOUR }],
+]);
+
+/** Everyone whose metric reaches `need`: [{ userId, facts: { value } }] (one SQL aggregate, memoised per run). */
+async function metricRows(ctx, metric, need) {
+  const rows = await ctx.memo(`metric:${metric}:${need}`, async () => {
+    const { data, error } = await ctx.db().rpc("auto_badge_metric", { p_metric: metric, p_min: need, p_user_id: null });
+    if (error) throw error;
+    return Array.isArray(data) ? data : [];
+  });
+  return rows.map((r) => ({ userId: String(r.user_id), facts: { value: Number(r.value) || 0 } }));
+}
+
+function metricRule([id, metric, need, vars, opts = {}]) {
+  return {
+    id,
+    kind: "counter",
+    metric,
+    need,
+    unit: opts.unit || 1,
+    yesNo: Boolean(opts.yesNo),
+    hooks: opts.hooks || [],
+    everyMs: opts.everyMs ?? 30 * MIN,
+    /** facts: { value } in the metric's unit, or { voiceAt } for a live voice beat (sabahkusu). */
+    qualifies(facts = {}) {
+      if (metric === "voice_morning" && facts.voiceAt != null) {
+        return istHour(facts.voiceAt) === MORNING_HOUR ? { ok: true, vars: { ...vars } } : { ok: false };
+      }
+      return Number(facts.value) >= need ? { ok: true, vars: { ...vars } } : { ok: false };
+    },
+    async backfill(ctx) {
+      return metricRows(ctx, metric, need);
+    },
+  };
+}
+
+/** Vault progress for one rule from auto_badge_progress values: { have, need } in display units, or null. */
+function progressOf(rule, values) {
+  if (!rule || rule.hidden || !rule.metric || rule.yesNo) return null;
+  const raw = Number(values?.[rule.metric]);
+  const unit = rule.unit || 1;
+  const need = Math.round(rule.need / unit);
+  const have = Math.min(need, Math.max(0, Math.floor((Number.isFinite(raw) ? raw : 0) / unit)));
+  return { have, need };
+}
+
 // ---- the rules ----------------------------------------------------------------------------------
 
 const RULES = Object.freeze([
@@ -346,6 +443,41 @@ const RULES = Object.freeze([
       return [...hit].map(([userId, facts]) => ({ userId, facts }));
     },
   },
+  // ---- 30 more (owner pick 18 Dec 2026, descall-report/rozetler/) -----------------------------------
+  // Counters read one aggregate per run through the SQL function auto_badge_metric(metric, min)
+  // (supabase/migrations/20261218r_more_badges.sql); progress for the badge vault comes from
+  // auto_badge_progress(user). Hidden ones (gecekusu, gizligecit) show "???" until earned.
+  ...METRIC_RULES.map(metricRule),
+  {
+    id: "gecekusu",
+    kind: "first_event",
+    hidden: true,
+    hooks: ["voice"],
+    everyMs: 1 * HOUR,
+    metric: "voice_0333",
+    /** facts: { voiceAt: ms } (a live voice beat) or { value: stored sessions touching 03:33 Istanbul }. */
+    qualifies(facts = {}) {
+      if (facts.voiceAt != null) return isIstMinute(facts.voiceAt, OWL_HOUR, OWL_MINUTE) ? { ok: true, vars: {} } : { ok: false };
+      return Number(facts.value) >= 1 ? { ok: true, vars: {} } : { ok: false };
+    },
+    async backfill(ctx) {
+      return metricRows(ctx, "voice_0333", 1);
+    },
+  },
+  {
+    id: "gizligecit",
+    kind: "first_event",
+    hidden: true,
+    hooks: ["secret"],
+    everyMs: 0, // nothing is stored: only the in-app secret (POST /api/special-badges/me/secret)
+    /** facts: { found: true } after the Konami code (desktop) or 7 taps on the Descall logo (phone). */
+    qualifies(facts = {}) {
+      return facts.found === true ? { ok: true, vars: {} } : { ok: false };
+    },
+    async backfill() {
+      return [];
+    },
+  },
 ]);
 
 /**
@@ -377,8 +509,19 @@ function reasonFor(id, facts) {
   return res.ok ? reason(id, res.vars || {}) : null;
 }
 
+/** Rules that stay "???" in the vault until earned. */
+const HIDDEN = Object.freeze(RULES.filter((r) => r.hidden).map((r) => r.id));
+
 module.exports = {
   RULES,
+  HIDDEN,
+  METRIC_RULES,
+  progressOf,
+  istMinute,
+  isIstMinute,
+  OWL_HOUR,
+  OWL_MINUTE,
+  MORNING_HOUR,
   SKIPPED,
   ruleById,
   reasonFor,

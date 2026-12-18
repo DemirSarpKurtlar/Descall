@@ -196,6 +196,7 @@ import {
 import { useToast } from "./context/ToastContext";
 import { useLocale } from "./context/LocaleContext";
 import SpecialBadgeHostView from "./components/badges/SpecialBadgeHost.jsx";
+import { useBadgeSecrets } from "./lib/badgeSecret.js";
 import { noteEquipped as noteSpecialBadge } from "./lib/specialBadges";
 import { t as tRuntime, getLocale as getRuntimeLocale } from "./i18n/runtime";
 import { formatDate, formatTime } from "./i18n/format.js";
@@ -677,6 +678,8 @@ export default function App() {
     };
   }, []);
   const [me, setMe] = useState(() => normalizeUser(getUser()));
+  // Gizli Geçit (hidden badge #71): Konami code / 7 taps on a Descall logo while signed in.
+  useBadgeSecrets(Boolean(me?.id));
   // Sign-out or another account: profiles cached for the last session (profile window and hover
   // card, lib/profileCache.js) are dropped instead of painting instantly for the new one.
   const sessionUserId = me?.id ?? null;

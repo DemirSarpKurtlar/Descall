@@ -1,3 +1,4 @@
+import DescallBrand from "../brand/DescallBrand";
 import { useState, useEffect, useLayoutEffect, useRef, useCallback, forwardRef, useMemo, Suspense, lazy, useSyncExternalStore } from "react";
 import TranslateSettings from "../chat/translate/TranslateSettings.jsx";
 import { isDesktopShell } from "../../lib/desktopShell.js";
@@ -1469,6 +1470,8 @@ const UserPanel = forwardRef(function UserPanel({
       case "licenses":
         return (
           <div className="us-tab">
+            {/* The app's logo: 7 quick taps open the hidden Gizli Geçit badge (lib/badgeSecret.js). */}
+            <div className="us-about-mark"><DescallBrand compact className="us-about-logo" /><span>Descall</span></div>
             <p className="us-lead">{t("settings.licensesDesc")}</p>
             <section className="us-section">
               {/* One grouped card, rows split by hairlines (same card as every settings page). */}
