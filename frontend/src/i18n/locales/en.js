@@ -41,6 +41,7 @@ import { SMV2_EN } from "./smv2.en.js";
 import { SEV_EN } from "./sev.en.js";
 import { DESKRAIL_EN } from "./deskRail.en.js";
 import { RSC_EN } from "./rsc.en.js";
+import { RPERM_EN } from "./rperm.en.js";
 import { MTR_EN } from "./mtr.en.js";
 import { DMS_EN } from "./dms.en.js";
 import { DMSX_EN } from "./dmsx.en.js";
@@ -167,6 +168,7 @@ export const nested = {
   sev: SEV_EN,
   dnr: DESKRAIL_EN,
   rsc: RSC_EN,
+  rperm: RPERM_EN,
   mtr: MTR_EN,
   dms: DMS_EN,
   dmsx: DMSX_EN,
@@ -2780,7 +2782,7 @@ export const phrases = {
   "View channel": "View channel",
   "Manage server": "Manage server",
   "Attach files": "Attach files",
-  "Embed links": "Embed links",
+  "Embed links": "Send links",
   "Add reactions": "Add reactions",
   "Read message history": "Read message history",
   "Video / stream": "Video / stream",

@@ -165,7 +165,7 @@ export const SVH_TR = {
   p_CREATE_INSTANT_INVITE: "Davet oluştur",
   p_MENTION_EVERYONE: "@everyone etiketle",
   p_ATTACH_FILES: "Dosya ekle",
-  p_EMBED_LINKS: "Bağlantı önizlemesi",
+  p_EMBED_LINKS: "Bağlantı gönder",
   p_ADD_REACTIONS: "Tepki ekle",
   p_READ_MESSAGE_HISTORY: "Mesaj geçmişini oku",
   p_CONNECT: "Bağlan",

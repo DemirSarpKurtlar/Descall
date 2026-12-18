@@ -29,11 +29,13 @@ export const PERM_BITS = {
   CHANGE_NICKNAME: 1n << 26n,
   MANAGE_NICKNAMES: 1n << 27n,
   MANAGE_ROLES: 1n << 28n,
+  MANAGE_EMOJIS_AND_STICKERS: 1n << 30n,
   USE_APPLICATION_COMMANDS: 1n << 31n,
   REQUEST_TO_SPEAK: 1n << 32n,
   MANAGE_EVENTS: 1n << 33n,
   MODERATE_MEMBERS: 1n << 40n,
   CREATE_EVENTS: 1n << 44n,
+  SEND_VOICE_MESSAGES: 1n << 46n,
 };
 
 export function bitsFromPermissions(permissions) {

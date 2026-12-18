@@ -45,6 +45,7 @@ import { SMV2_FR } from "./smv2.fr.js";
 import { SEV_FR } from "./sev.fr.js";
 import { DESKRAIL_FR } from "./deskRail.fr.js";
 import { RSC_FR } from "./rsc.fr.js";
+import { RPERM_FR } from "./rperm.fr.js";
 import { MTR_FR } from "./mtr.fr.js";
 import { DMS_FR } from "./dms.fr.js";
 import { DMSX_FR } from "./dmsx.fr.js";
@@ -151,6 +152,7 @@ export const nested = {
   "sev": SEV_FR,
   "dnr": DESKRAIL_FR,
   "rsc": RSC_FR,
+  "rperm": RPERM_FR,
   "mtr": MTR_FR,
   "dms": DMS_FR,
   "dmsx": DMSX_FR,
@@ -6352,7 +6354,7 @@ export const nested = {
     "ownerSheetTitle": "Tu es propriétaire de {server}",
     "p_CHANGE_NICKNAME": "Changer son propre pseudo",
     "p_CONNECT": "Se connecter",
-    "p_EMBED_LINKS": "Aperçus de liens",
+    "p_EMBED_LINKS": "Envoyer des liens",
     "p_MANAGE_NICKNAMES": "Gérer les pseudos",
     "p_MODERATE_MEMBERS": "Exclure temporairement des membres",
     "p_CREATE_EVENTS": "Créer des événements",
@@ -8136,7 +8138,7 @@ export const phrases = {
   "Email verified!": "Adresse e-mail vérifiée !",
   "Email verified.": "E-mail vérifié.",
   "Email:": "E-mail :",
-  "Embed links": "Intégrer des liens",
+  "Embed links": "Envoyer des liens",
   "Ember glass. The wash drifts and a few sparks breathe.": "Verre de braise. La teinte dérive et quelques étincelles respirent.",
   "Emoji": "Emoji",
   "Emoji categories": "Catégories d'emoji",

@@ -45,6 +45,7 @@ import { SMV2_ES } from "./smv2.es.js";
 import { SEV_ES } from "./sev.es.js";
 import { DESKRAIL_ES } from "./deskRail.es.js";
 import { RSC_ES } from "./rsc.es.js";
+import { RPERM_ES } from "./rperm.es.js";
 import { MTR_ES } from "./mtr.es.js";
 import { DMS_ES } from "./dms.es.js";
 import { DMSX_ES } from "./dmsx.es.js";
@@ -151,6 +152,7 @@ export const nested = {
   "sev": SEV_ES,
   "dnr": DESKRAIL_ES,
   "rsc": RSC_ES,
+  "rperm": RPERM_ES,
   "mtr": MTR_ES,
   "dms": DMS_ES,
   "dmsx": DMSX_ES,
@@ -6352,7 +6354,7 @@ export const nested = {
     "ownerSheetTitle": "Eres el propietario de {server}",
     "p_CHANGE_NICKNAME": "Cambiar su propio apodo",
     "p_CONNECT": "Conectarse",
-    "p_EMBED_LINKS": "Vistas previas de enlaces",
+    "p_EMBED_LINKS": "Enviar enlaces",
     "p_MANAGE_NICKNAMES": "Gestionar apodos",
     "p_MODERATE_MEMBERS": "Aislar miembros",
     "p_CREATE_EVENTS": "Crear eventos",
@@ -8136,7 +8138,7 @@ export const phrases = {
   "Email verified!": "¡Correo verificado!",
   "Email verified.": "Correo verificado.",
   "Email:": "Correo electrónico:",
-  "Embed links": "Insertar enlaces",
+  "Embed links": "Enviar enlaces",
   "Ember glass. The wash drifts and a few sparks breathe.": "Vidrio de brasa. El velo se desplaza y unas chispas respiran.",
   "Emoji": "Emoji",
   "Emoji categories": "Categorías de emojis",
