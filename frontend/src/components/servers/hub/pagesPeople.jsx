@@ -1,7 +1,9 @@
 /* 11 Roller · 12 Rol üyeleri · 13 Üye · 22 Sahipliği devret (iPad) + iPhone devret sayfaları. */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence, Reorder, useDragControls } from "framer-motion";
-import { ActionSheet, Act, AlertBox, Av, Btn, Chip, Field, Foot, Group, I, Nav, PRESENCE_DOT, Row, Scroll, Sec, Spinner } from "./kit";
+import { AnimatePresence, Reorder, motion, useDragControls } from "framer-motion";
+import { ActionSheet, Act, AlertBox, Av, Btn, Chip, Dim, Field, Foot, Group, I, Layer, Nav, PRESENCE_DOT, Row, Scroll, Sec, Seg, Spinner } from "./kit";
+import { useReducedMotionPref } from "./useHubMode";
+import { SPRINGS, framerSpring } from "../../../lib/fluid/springs";
 import { DoneBtn, PageFrame, Rich, useHub, useRouteDraft, useRun } from "./hubCore";
 import { useToast } from "../../../context/ToastContext";
 import { copyText } from "../../../lib/copyText";
@@ -13,14 +15,21 @@ import ReportUserModal from "../../social/ReportUserModal";
 import {
   assignMemberRole, removeMemberRole, kickServerMember, banServerMember, updateMemberNickname, timeoutServerMember,
   removeServerMemberTimeout, createServerRole, updateServerRole, deleteServerRole, getOwnershipTransferInfo, transferServerOwnership,
+  reorderServerRoles,
 } from "../../../api/servers";
+import { useT } from "../../../context/LocaleContext";
 import {
-  canActOnServerMember, canEditServerRole, canGrantServerPermission, isAssignableServerRole, permissionsToFlagMap,
+  EVERYONE_LOCKED_KEYS, NEW_KEYS, RISK_KEYS, changedKeys, countOn, flagsAfterAdminOff, fromEveryoneKeys, groupKeys, keptAfterAdmin,
+  permDesc, permName, rawFlagMap, roleMemberCount, rolePermCount, searchPermissionKeys,
+} from "../../../lib/permissionCatalog";
+import "../../../styles/roles-v2.css";
+import {
+  canActOnServerMember, canEditServerRole, canGrantServerPermission, isAssignableServerRole,
   serverHasPermission, serverHighestPosition, serverIsOwner,
 } from "../../../lib/serverPermissions";
 import {
-  EVERYONE_LOCKED_KEYS, ROLE_PERM_ORDER, ROLE_SWATCHES, TIMEOUT_OPTIONS, colorToHex, durationLabel, hexToColor, memberAge, memberName,
-  memberRoleLine, orderKeys, presenceOf, roleHex, sortMembers, timeLeftLabel, confirmNameMatches } from "./hubData";
+  ROLE_SWATCHES, TIMEOUT_OPTIONS, colorToHex, durationLabel, hexToColor, memberAge, memberName,
+  memberRoleLine, presenceOf, roleHex, sortMembers, timeLeftLabel, confirmNameMatches } from "./hubData";
 
 const lower = (v) => String(v || "").toLocaleLowerCase("tr");
 const matches = (m, q) => !q || [m.nickname, m.displayName, m.username].some((x) => x && lower(x).includes(q));
@@ -330,9 +339,21 @@ export function MemberRolesPage({ route }) {
 
 /* ───────────────────────── Roles (11-12) ───────────────────────── */
 
-function memberCountOf(role, members, server) {
-  if (role.isEveryone) return server?.memberCount || members?.length || 0;
-  return (members || []).filter((m) => (m.roleIds || []).map(String).includes(String(role.id))).length;
+function memberCountOf(role, members, server, memberCounts) {
+  return roleMemberCount(role, { memberCounts, members, memberCount: server?.memberCount });
+}
+
+function isAdminRole(role) {
+  return rawFlagMap(role?.permissions, ["ADMINISTRATOR"]).ADMINISTRATOR;
+}
+
+function RoleTile({ role }) {
+  const hex = role.isEveryone ? "#636366" : roleHex(role) || "#8E8E93";
+  return (
+    <span className="svh-ico" style={{ background: hex, color: "#fff", width: 30, height: 30, borderRadius: 8 }} aria-hidden="true">
+      <I n={role.isEveryone ? "users" : isAdminRole(role) ? "crown" : "shield"} s={17} w={2.2} />
+    </span>
+  );
 }
 
 function RoleItem({ role, sub, chev, sel, onClick, draggable, onDragEnd }) {
@@ -344,8 +365,8 @@ function RoleItem({ role, sub, chev, sel, onClick, draggable, onDragEnd }) {
       onClick={(e) => e.stopPropagation()} aria-hidden="true"><I n="grip" s={18} /></span>
   ) : null;
   const row = (
-    <Row lead={<i style={{ width: 12, height: 12, borderRadius: "50%", background: roleHex(role) || "#8E8E93", margin: "0 9px", flex: "none" }} />}
-      t={role.isEveryone ? "@everyone" : role.name} sub={sub} tail={grip} chev={chev} sel={sel} inset={44}
+    <Row lead={<RoleTile role={role} />}
+      t={role.isEveryone ? "@everyone" : role.name} sub={sub} tail={grip} chev={chev} sel={sel} inset={56}
       onClick={() => { if (dragged.current) { dragged.current = false; return; } onClick(); }} />
   );
   if (!draggable) return row;
@@ -358,23 +379,37 @@ function RoleItem({ role, sub, chev, sel, onClick, draggable, onDragEnd }) {
   );
 }
 
+/** Roles v2 iPhone list (draft A-5): search, "N üye · M izin", one request for the order. */
 function RoleList({ sel, onPick, chev }) {
   const hub = useHub();
-  const { s, f, server, data, deps } = hub;
+  const t = useT();
+  const { s, server, data, deps } = hub;
   const { toast } = useToast();
   useEffect(() => { hub.load("roles"); hub.load("members"); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const roles = data.roles || [];
   const custom = useMemo(() => roles.filter((r) => !r.isEveryone).sort(byPosDesc), [roles]);
   const everyone = roles.find((r) => r.isEveryone);
   const [order, setOrder] = useState(custom);
+  const [q, setQ] = useState("");
   const orderRef = useRef(order);
   orderRef.current = order;
   useEffect(() => setOrder(custom), [custom]);
   const canManage = serverHasPermission(server, "MANAGE_ROLES");
+  const keys = data.editable || [];
+  const needle = lower(q.trim());
+  const count = (r) => memberCountOf(r, data.members, server, data.memberCounts);
+  const subOf = (r) => {
+    const base = isAdminRole(r)
+      ? `${t("rperm.ui.phRoleSub", { n: count(r), p: 0 }).split(" · ")[0]} · ${t("rperm.ui.phAdmin")}`
+      : t("rperm.ui.phRoleSub", { n: count(r), p: rolePermCount(r, keys) });
+    return r.mentionable ? `${base} · ${t("rperm.ui.phMentionable")}` : base;
+  };
 
+  // H11: the whole order in one PUT (it used to be one PATCH per moved role, which could
+  // leave ties or a half-saved order).
   const commit = async () => {
     const list = orderRef.current;
-    const prev = new Map(custom.map((r) => [String(r.id), Number(r.position) || 0]));
+    if (list.map((r) => r.id).join() === custom.map((r) => r.id).join()) return;
     const actorPos = serverHighestPosition(server);
     const owner = serverIsOwner(server);
     const next = list.map((r, i) => {
@@ -382,13 +417,15 @@ function RoleList({ sel, onPick, chev }) {
       if (!owner && Number.isFinite(actorPos)) position = Math.min(position, Math.max(0, actorPos - 1));
       return { ...r, position };
     });
-    const changed = next.filter((r) => prev.get(String(r.id)) !== r.position && canEditServerRole(server, custom.find((x) => x.id === r.id)));
-    if (!changed.length) { setOrder(custom); return; }
     const all = everyone ? [...next, everyone] : next;
     hub.setData((d) => ({ ...d, roles: all }));
     deps.onRolesChanged?.(all);
     try {
-      await Promise.all(changed.map((r) => updateServerRole(server.id, r.id, { position: r.position })));
+      const res = await reorderServerRoles(server.id, list.map((r) => r.id));
+      if (Array.isArray(res?.roles) && res.roles.length) {
+        hub.setData((d) => ({ ...d, roles: res.roles }));
+        deps.onRolesChanged?.(res.roles);
+      }
       toast(s.reorderSaved, "success");
     } catch (err) {
       toast(err?.message || "Error", "error");
@@ -397,22 +434,33 @@ function RoleList({ sel, onPick, chev }) {
   };
 
   if (!data.roles) return data.rolesError ? <div className="svh-err">{data.rolesError}</div> : <Spinner />;
+  const shown = needle ? order.filter((r) => lower(r.name).includes(needle)) : order;
   return (
     <>
-      <Sec first>{s.rolesSort}</Sec>
-      <Reorder.Group as="div" axis="y" values={order} onReorder={setOrder} className="svh-group">
-        {order.map((r) => (
-          <RoleItem key={r.id} role={r} sub={`${f("nMembers", { n: memberCountOf(r, data.members, server) })}${r.mentionable ? ` · ${s.mentionable}` : ""}`} chev={chev} sel={sel != null && String(sel) === String(r.id)}
-            draggable={canManage && canEditServerRole(server, r)} onDragEnd={commit} onClick={() => { hapticSelection(); onPick(r); }} />
-        ))}
-        {everyone ? (
-          <RoleItem role={everyone} sub={f("everyoneAll", { n: memberCountOf(everyone, data.members, server) })} chev={chev} sel={sel != null && String(sel) === String(everyone.id)} onClick={() => { hapticSelection(); onPick(everyone); }} />
-        ) : null}
-      </Reorder.Group>
-      {canManage ? (
-        <Btn variant="gray" style={{ marginTop: 16, height: 46, color: "var(--svh-link)" }} onClick={() => onPick({ id: "new" })}><I n="plus" s={18} /> {s.createRole}</Btn>
+      <Field value={q} onChange={setQ} icon="search" placeholder={t("rperm.ui.searchRoles")} style={{ margin: "2px 0 6px" }} />
+      <Sec><span className="rv2h-sec"><span>{t("rperm.ui.phListHead", { n: custom.length })}</span>{canManage && !needle ? <small>{t("rperm.ui.phSortHint")}</small> : null}</span></Sec>
+      {needle ? (
+        shown.length ? <Group>{shown.map((r) => <RoleItem key={r.id} role={r} sub={subOf(r)} chev={chev} sel={sel != null && String(sel) === String(r.id)} onClick={() => { hapticSelection(); onPick(r); }} />)}</Group> : <div className="svh-empty">{t("rperm.ui.noRoleMatch")}</div>
+      ) : (
+        <Reorder.Group as="div" axis="y" values={order} onReorder={setOrder} className="svh-group">
+          {order.map((r) => (
+            <RoleItem key={r.id} role={r} sub={subOf(r)} chev={chev} sel={sel != null && String(sel) === String(r.id)}
+              draggable={canManage && canEditServerRole(server, r)} onDragEnd={commit} onClick={() => { hapticSelection(); onPick(r); }} />
+          ))}
+        </Reorder.Group>
+      )}
+      <Foot>{t("rperm.ui.phHierFoot")}</Foot>
+      {everyone ? (
+        <>
+          <Sec>{t("rperm.ui.phDefault")}</Sec>
+          <Group>
+            <RoleItem role={everyone} sub={t("rperm.ui.phEveryoneSub", { n: count(everyone), p: rolePermCount(everyone, keys) })} chev sel={sel != null && String(sel) === String(everyone.id)} onClick={() => { hapticSelection(); onPick(everyone); }} />
+          </Group>
+        </>
       ) : null}
-      <Foot>{s.rolesFoot}</Foot>
+      {canManage ? (
+        <Btn variant="gray" style={{ marginTop: 16, height: 46, color: "var(--svh-link)" }} onClick={() => onPick({ id: "new" })}><I n="plus" s={18} /> {t("rperm.ui.createRole")}</Btn>
+      ) : null}
     </>
   );
 }
@@ -458,44 +506,81 @@ export function RoleEditPage({ route }) {
   return <RoleEditor route={route} roleId={route.roleId} draftKey={route.key} />;
 }
 
+/** Yönetici on (draft A-7): bottom card with what it means, red confirm, Vazgeç below. */
+function AdminSheet({ t, roleName, n, onCancel, onConfirm }) {
+  const reduced = useReducedMotionPref();
+  const title = t("rperm.ui.phAdminTitle");
+  return (
+    <Layer onClose={onCancel} z={10060} label={title}>
+      <Dim strong onClick={onCancel} />
+      <motion.div className="svh-as rv2h-as" role="alertdialog" aria-modal="true" aria-label={title} data-testid="ph-admin-sheet"
+        initial={reduced ? { opacity: 0 } : { y: "110%" }} animate={reduced ? { opacity: 1 } : { y: 0 }} exit={reduced ? { opacity: 0 } : { y: "110%" }}
+        transition={reduced ? { duration: 0.2 } : framerSpring(SPRINGS.sheet)}>
+        <div className="grp svh-heavy rv2h-as-card">
+          <span className="rv2h-as-ic" aria-hidden="true"><I n="crown" s={26} w={2.2} /></span>
+          <h4>{title}</h4>
+          <p>{t("rperm.ui.phAdminLead", { role: roleName, n })}</p>
+          <ul>
+            <li><I n="check" s={16} w={2.6} />{t("rperm.ui.phAdminB1")}</li>
+            <li><I n="check" s={16} w={2.6} />{t("rperm.ui.phAdminB2")}</li>
+          </ul>
+          <button type="button" className="rv2h-as-red svh-tap" data-press-scale="1" onClick={onConfirm} data-testid="ph-admin-confirm">{t("rperm.ui.adminGive")}</button>
+        </div>
+        <button type="button" className="grp svh-heavy svh-tap rv2h-as-cancel" data-press-scale="1" onClick={onCancel}>{t("rperm.ui.cancel")}</button>
+      </motion.div>
+    </Layer>
+  );
+}
+
 function RoleEditor({ route, roleId, draftKey }) {
   const hub = useHub();
+  const t = useT();
   const { s, f, server, data, deps } = hub;
   const { toast } = useToast();
   const isNew = roleId === "new";
   const role = isNew ? null : (data.roles || []).find((r) => String(r.id) === String(roleId));
-  const editableKeys = useMemo(() => orderKeys(data.editable || [], ROLE_PERM_ORDER), [data.editable]);
-  const init = () => (isNew
-    ? { name: "", color: 0x5b8cff, hoist: false, mentionable: false, flags: Object.fromEntries(editableKeys.map((k) => [k, ["VIEW_CHANNEL", "SEND_MESSAGES", "CONNECT", "SPEAK"].includes(k)])) }
-    : { name: role?.name || "", color: role?.color ?? 0, hoist: Boolean(role?.hoist), mentionable: Boolean(role?.mentionable), flags: permissionsToFlagMap(role?.permissions, editableKeys) });
-  const [d, setD] = useRouteDraft({ key: `role:${draftKey}` }, init);
+  const editableKeys = data.editable || [];
+  const initDraft = () => (isNew
+    ? { name: "", color: 0x5b7cf7, hoist: false, mentionable: false, flags: Object.fromEntries(editableKeys.map((k) => [k, false])) }
+    : { name: role?.name || "", color: role?.color ?? 0, hoist: Boolean(role?.hoist), mentionable: Boolean(role?.mentionable), flags: rawFlagMap(role?.permissions, editableKeys) });
+  const [d, setD] = useRouteDraft({ key: `role:${draftKey}` }, initDraft);
+  const [seg, setSeg] = useRouteDraft({ key: `roleSeg:${draftKey}` }, () => (isNew ? "display" : "perms"));
+  const [q, setQ] = useState("");
   const [run, busy] = useRun();
   const [del, setDel] = useState(false);
+  const [adminAsk, setAdminAsk] = useState(null);
   if (!isNew && !role) return <><Nav left={hub.backFor(route)} /><Scroll form={hub.tablet}>{data.roles ? <div className="svh-empty">{s.noResults}</div> : <Spinner />}</Scroll></>;
 
+  const base = initDraft();
   const editable = isNew || canEditServerRole(server, role);
-  const locked = (k) => !editable || (role?.isEveryone && EVERYONE_LOCKED_KEYS.has(k)) || !canGrantServerPermission(server, k);
+  const lockOf = (k) => (role?.isEveryone && EVERYONE_LOCKED_KEYS.has(k)) || !canGrantServerPermission(server, k);
+  const locked = (k) => !editable || lockOf(k);
   const hex = colorToHex(d.color) || "#8E8E93";
   const membersWith = isNew ? [] : (data.members || []).filter((m) => (m.roleIds || []).map(String).includes(String(role.id)));
-  const count = isNew ? 0 : memberCountOf(role, data.members, server);
+  const count = isNew ? 0 : memberCountOf(role, data.members, server, data.memberCounts);
   const title = isNew ? (d.name.trim() || s.newRole) : role.isEveryone ? "@everyone" : role.name;
+  const admin = Boolean(d.flags?.ADMINISTRATOR);
+  const everyone = (data.roles || []).find((r) => r.isEveryone);
+  const fromEv = fromEveryoneKeys(role, d.flags, everyone, editableKeys);
+  const changedPerms = changedKeys(base.flags, d.flags, editableKeys);
+  const changedFields = ["name", "color", "hoist", "mentionable"].filter((k) => (k === "name" ? base.name.trim() !== d.name.trim() : base[k] !== d[k]));
+  const nChanged = changedPerms.length + changedFields.length;
+  const dirty = isNew || nChanged > 0;
+
   const setFlag = (k, v) => {
     if (locked(k)) return;
     hapticSelection();
-    setD((x) => {
-      const flags = { ...(x.flags || {}) };
-      if (k === "ADMINISTRATOR") for (const key of editableKeys) { if (!locked(key) || key === "ADMINISTRATOR") flags[key] = v; }
-      else { flags[k] = v; if (!v) flags.ADMINISTRATOR = false; }
-      return { ...x, flags };
-    });
+    if (k === "ADMINISTRATOR") { setAdminAsk(v ? "on" : "off"); return; }
+    setD((x) => ({ ...x, flags: { ...(x.flags || {}), [k]: v } }));
   };
   const save = async () => {
     const name = d.name.trim();
-    if (!name && !role?.isEveryone) { toast(s.roleNameNeeded, "error"); return; }
+    if (!name && !role?.isEveryone) { toast(s.roleNameNeeded, "error"); setSeg("display"); return; }
     const ok = await run(async () => {
       if (isNew) {
-        const { role: created } = await createServerRole(server.id, { name, color: d.color, hoist: d.hoist, mentionable: d.mentionable, permissions: d.flags });
-        const next = [...(data.roles || []).filter((r) => r.id !== created.id), created].sort(byPosDesc);
+        const res = await createServerRole(server.id, { name, color: d.color, hoist: d.hoist, mentionable: d.mentionable, permissions: d.flags });
+        const created = res.role;
+        const next = Array.isArray(res?.roles) && res.roles.length ? res.roles : [...(data.roles || []).filter((r) => r.id !== created.id), created].sort(byPosDesc);
         hub.setData((x) => ({ ...x, roles: next }));
         deps.onRolesChanged?.(next);
         return created;
@@ -513,6 +598,7 @@ function RoleEditor({ route, roleId, draftKey }) {
     if (hub.tablet) hub.updateRoute(route.key, { sel: ok.id });
     else hub.pop();
   };
+  const resetDraft = () => { hapticSelection(); setD(initDraft()); };
   const remove = async () => {
     const ok = await run(async () => {
       await deleteServerRole(server.id, role.id);
@@ -527,59 +613,140 @@ function RoleEditor({ route, roleId, draftKey }) {
   const names = membersWith.map(memberName);
   const membersVal = names.length ? (names.length > 2 ? `${names.slice(0, 2).join(", ")} +${names.length - 2}` : names.join(", ")) : s.noMembersYet;
 
+  const segs = [
+    { id: "display", label: t("rperm.ui.tabDisplay") },
+    { id: "perms", label: t("rperm.ui.tabPerms") },
+    ...(!isNew && !role.isEveryone ? [{ id: "members", label: t("rperm.ui.phMembersSeg", { n: count }) }] : []),
+  ];
+  const cur = segs.some((x) => x.id === seg) ? seg : "perms";
+  const hits = new Set(searchPermissionKeys(editableKeys, q, (k) => ({ name: permName(t, k), desc: permDesc(t, k) })));
+  const groups = groupKeys(editableKeys);
+
+  const permRow = (k) => {
+    const viaAdmin = admin && k !== "ADMINISTRATOR";
+    const on = viaAdmin || Boolean(d.flags?.[k]);
+    const changed = changedPerms.includes(k);
+    const desc = permDesc(t, k);
+    const note = viaAdmin ? t("rperm.ui.viaAdmin") : !on && fromEv.has(k) ? t("rperm.ui.fromEveryone") : null;
+    const warn = role?.isEveryone && k === "MENTION_EVERYONE" && on ? t("rperm.ui.everyoneMentionWarn") : null;
+    return (
+      <Row key={k} label={permName(t, k)}
+        t={<span className="rv2h-name">{permName(t, k)}{RISK_KEYS.has(k) ? <span className="rv2h-risk" aria-hidden="true"><I n="shield" s={13} w={2.4} /></span> : null}{NEW_KEYS.has(k) ? <span className="rv2h-new">{t("rperm.ui.isNew")}</span> : null}{changed ? <span className="rv2h-dot" aria-label={t("rperm.ui.changed")} /> : null}</span>}
+        sub={<>{desc}{note ? <span className="rv2h-note">{note}</span> : null}{warn ? <span className="rv2h-warn">{warn}</span> : null}</>}
+        tg={on} disabled={locked(k) || viaAdmin} onClick={() => setFlag(k, !d.flags?.[k])} />
+    );
+  };
+
   return (
     <>
-      <Nav left={hub.tablet ? null : hub.backFor(route)} title={title} right={editable ? <DoneBtn label={s.save} onClick={save} disabled={busy} /> : null} />
+      <Nav left={hub.tablet ? null : hub.backFor(route)} title={title} right={editable ? <DoneBtn label={s.save} onClick={save} disabled={busy || !dirty} /> : null} />
       <Scroll form={hub.tablet}>
-        <div className="svh-hero">
-          <span className="svh-ico" style={{ width: 60, height: 60, borderRadius: 18, background: hex, color: "#fff" }}><I n={role?.isEveryone ? "users" : "shield"} s={30} w={2} /></span>
-          <div className="n">{title}</div>
-          <div className="m">{role?.isEveryone ? f("everyoneAll", { n: count }) : f("nMembers", { n: count })}</div>
-        </div>
+        <Seg options={segs} value={cur} onChange={(v) => { hapticSelection(); setSeg(v); }} style={{ margin: "4px 0 12px" }} />
         {!editable ? <Foot>{s.roleLocked}</Foot> : null}
-        <Sec>{s.secLook}</Sec>
-        <Group>
-          {role?.isEveryone ? null : (
-            <Row t={s.name} val={d.name || s.newRole} chev={editable} disabled={!editable}
-              onClick={editable ? () => hub.push({ id: "text", title: s.name, value: d.name, required: true, maxLength: 100, onDone: async (v) => setD((x) => ({ ...x, name: v })) }) : undefined} />
-          )}
-          <Row t={s.color} tail={(
-            <span style={{ display: "flex", gap: 7 }} role="radiogroup" aria-label={s.color}>
-              {ROLE_SWATCHES.map((c) => (
-                <button key={c} type="button" role="radio" aria-checked={hex.toLowerCase() === c.toLowerCase()} aria-label={c} disabled={!editable}
-                  className={`svh-swatch${hex.toLowerCase() === c.toLowerCase() ? " on" : ""}`} style={{ background: c, border: 0, padding: 0 }} data-press-scale="0.9"
-                  onClick={() => { hapticSelection(); setD((x) => ({ ...x, color: hexToColor(c) })); }} />
-              ))}
-            </span>
-          )} />
-          <Row t={s.hoist} tg={d.hoist} disabled={!editable || role?.isEveryone} onClick={() => { hapticSelection(); setD((x) => ({ ...x, hoist: !x.hoist })); }} />
-          <Row t={s.mentionable} sub={role?.isEveryone ? null : s.mentionableSub} tg={d.mentionable} disabled={!editable || role?.isEveryone} onClick={() => { hapticSelection(); setD((x) => ({ ...x, mentionable: !x.mentionable })); }} />
-        </Group>
-        {!isNew && !role.isEveryone ? (
+        {cur === "display" ? (
+          <>
+            <div className="svh-hero">
+              <span className="svh-ico" style={{ width: 60, height: 60, borderRadius: 18, background: hex, color: "#fff" }}><I n={role?.isEveryone ? "users" : admin ? "crown" : "shield"} s={30} w={2} /></span>
+              <div className="n">{title}</div>
+              <div className="m">{role?.isEveryone ? f("everyoneAll", { n: count }) : f("nMembers", { n: count })}</div>
+            </div>
+            {role?.isEveryone ? <Foot>{t("rperm.ui.everyoneNoDisplay")}</Foot> : (
+              <>
+                <Sec>{s.secLook}</Sec>
+                <Group>
+                  <Row t={s.name} val={d.name || s.newRole} chev={editable} disabled={!editable}
+                    onClick={editable ? () => hub.push({ id: "text", title: s.name, value: d.name, required: true, maxLength: 100, onDone: async (v) => setD((x) => ({ ...x, name: v })) }) : undefined} />
+                  <Row t={s.color} tail={(
+                    <span style={{ display: "flex", gap: 7 }} role="radiogroup" aria-label={s.color}>
+                      {ROLE_SWATCHES.map((c) => (
+                        <button key={c} type="button" role="radio" aria-checked={hex.toLowerCase() === c.toLowerCase()} aria-label={c} disabled={!editable}
+                          className={`svh-swatch${hex.toLowerCase() === c.toLowerCase() ? " on" : ""}`} style={{ background: c, border: 0, padding: 0 }} data-press-scale="0.9"
+                          onClick={() => { hapticSelection(); setD((x) => ({ ...x, color: hexToColor(c) })); }} />
+                      ))}
+                    </span>
+                  )} />
+                </Group>
+                <Sec>{t("rperm.ui.visibility")}</Sec>
+                <Group className="rv2h-perms">
+                  <Row t={t("rperm.ui.hoistT")} sub={t("rperm.ui.hoistD")} tg={d.hoist} disabled={!editable} onClick={() => { hapticSelection(); setD((x) => ({ ...x, hoist: !x.hoist })); }} />
+                  <Row t={t("rperm.ui.mentionT")} sub={t("rperm.ui.mentionD", { role: title, n: count })} tg={d.mentionable} disabled={!editable} onClick={() => { hapticSelection(); setD((x) => ({ ...x, mentionable: !x.mentionable })); }} />
+                </Group>
+              </>
+            )}
+          </>
+        ) : null}
+        {cur === "perms" ? (
+          <>
+            <Field value={q} onChange={setQ} icon="search" placeholder={t("rperm.ui.searchPermsShort")} style={{ margin: "0 0 4px" }} />
+            {role?.isEveryone ? <Foot>{t("rperm.ui.everyoneNote")}</Foot> : null}
+            {admin ? <Foot>{t("rperm.ui.adminOnNote")}</Foot> : null}
+            {q.trim() && !hits.size ? <div className="svh-empty">{t("rperm.ui.noResults", { q: q.trim() })}</div> : null}
+            {groups.map((g) => {
+              const shown = g.keys.filter((k) => hits.has(k));
+              if (!shown.length) return null;
+              if (g.id === "advanced") {
+                return (
+                  <div key={g.id}>
+                    <Sec style={{ color: "var(--svh-err)" }}>{t("rperm.g.advanced")}</Sec>
+                    <Group className="rv2h-perms rv2h-adm">
+                      <Row lead={<span className="svh-ico" style={{ background: "#FF453A", color: "#fff" }}><I n="crown" s={17} w={2.2} /></span>}
+                        t={<span className="rv2h-name is-red">{permName(t, "ADMINISTRATOR")}{changedPerms.includes("ADMINISTRATOR") ? <span className="rv2h-dot" /> : null}</span>}
+                        sub={permDesc(t, "ADMINISTRATOR")} tg={admin} disabled={locked("ADMINISTRATOR")} onClick={() => setFlag("ADMINISTRATOR", !admin)} label={permName(t, "ADMINISTRATOR")} />
+                    </Group>
+                  </div>
+                );
+              }
+              const on = admin ? g.keys.length : countOn(g.keys, d.flags);
+              return (
+                <div key={g.id}>
+                  <Sec><span className="rv2h-sec"><span>{t(`rperm.g.${g.id}`)}</span><small>{t("rperm.ui.groupCount", { on, n: g.keys.length })}</small></span></Sec>
+                  <Group className="rv2h-perms">{shown.map(permRow)}</Group>
+                </div>
+              );
+            })}
+          </>
+        ) : null}
+        {cur === "members" && role ? (
           <>
             <Sec>{s.rMembers}</Sec>
             <Group>
               <Row ico="users" c="orange" t={s.rMembers} val={membersVal} chev disabled={!isAssignableServerRole(server, role)}
                 onClick={() => hub.push({ id: "roleMembers", roleId: role.id })} />
             </Group>
+            {!isAssignableServerRole(server, role) ? <Foot>{t("rperm.ui.cantAssign")}</Foot> : null}
           </>
         ) : null}
-        <Sec>{s.secPerms}</Sec>
-        <Group>
-          {editableKeys.map((k) => (
-            <Row key={k} t={s[`p_${k}`] || k} tg={Boolean(d.flags?.[k])} disabled={locked(k)} onClick={() => setFlag(k, !d.flags?.[k])} />
-          ))}
-        </Group>
-        {!isNew && !role.isEveryone && editable ? (
+        {!isNew && !role.isEveryone && editable && cur !== "members" ? (
           <>
             <Sec>{""}</Sec>
             <Group><Row t={s.deleteRole} red center onClick={() => { hapticWarning(); setDel(true); }} /></Group>
           </>
         ) : null}
+        {dirty && editable ? <div style={{ height: 76 }} aria-hidden="true" /> : null}
         <AnimatePresence>
           {del ? <AlertBox key="del" title={f("delRoleTitle", { name: role.name })} msg={s.delRoleMsg} cancel={s.giveUp} confirm={s.deleteRole} onCancel={() => setDel(false)} onConfirm={remove} busy={busy} /> : null}
+          {adminAsk === "on" ? (
+            <AdminSheet key="adm" t={t} roleName={title} n={count} onCancel={() => setAdminAsk(null)}
+              onConfirm={() => { hapticWarning(); setD((x) => ({ ...x, flags: { ...x.flags, ADMINISTRATOR: true } })); setAdminAsk(null); }} />
+          ) : null}
+          {adminAsk === "off" ? (
+            <ActionSheet key="admoff" title={t("rperm.ui.adminOffTitle")} sub={t("rperm.ui.adminOffLead", { role: title })} onCancel={() => setAdminAsk(null)} cancel={t("rperm.ui.cancel")}
+              actions={[
+                { t: t("rperm.ui.adminOffClear"), onClick: () => { setD((x) => ({ ...x, flags: flagsAfterAdminOff(x.flags, editableKeys, "clear", lockOf) })); setAdminAsk(null); } },
+                { t: `${t("rperm.ui.adminOffKeep")} (${keptAfterAdmin(d.flags, editableKeys)})`, onClick: () => { setD((x) => ({ ...x, flags: flagsAfterAdminOff(x.flags, editableKeys, "keep") })); setAdminAsk(null); } },
+              ]} />
+          ) : null}
         </AnimatePresence>
       </Scroll>
+      {dirty && editable ? (
+        <div className="rv2h-ubar" role="region" aria-label={t("rperm.ui.unsaved")} data-testid="ph-unsaved">
+          <span className="rv2h-ubar-ic" aria-hidden="true">!</span>
+          <span className="rv2h-ubar-t">{isNew ? t("rperm.ui.newRole") : t("rperm.ui.unsavedCount", { n: nChanged })}</span>
+          <span style={{ flex: 1 }} />
+          <button type="button" className="rv2h-ubar-reset" onClick={resetDraft} disabled={busy}>{t("rperm.ui.reset")}</button>
+          <button type="button" className="rv2h-ubar-save" onClick={save} disabled={busy}>{isNew ? t("rperm.ui.createRole") : t("rperm.ui.save")}</button>
+        </div>
+      ) : null}
     </>
   );
 }

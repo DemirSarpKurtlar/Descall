@@ -6,6 +6,7 @@ import { Back, FormPanel, NavText, PageStack, Sheet } from "./kit";
 import { HubCtx, routeKey } from "./hubCore";
 import { useSvh } from "./useSvh";
 import { getServerMembers, getServerRoles, listServerInvites, listServerBans, getServerAuditLogs } from "../../../api/servers";
+import { roleKeysFromResponse } from "../../../lib/permissionCatalog";
 import { serverHasPermission } from "../../../lib/serverPermissions";
 import { ROUTES, sectionOf, SPLIT_ROUTES, HubSide } from "./routes";
 
@@ -26,7 +27,8 @@ export default function ServerHub({ server, mode, initial, onClose, deps }) {
     if (!force && inflight.current.has(kind)) return inflight.current.get(kind);
     const fns = {
       members: () => getServerMembers(serverId).then((r) => setData((d) => ({ ...d, members: r?.members || [] }))),
-      roles: () => getServerRoles(serverId).then((r) => setData((d) => ({ ...d, roles: r?.roles || [], editable: r?.editablePermissions || [] }))),
+      // Roles v2: the v2 key list when the server sends it (emoji + voice messages), and member counts.
+      roles: () => getServerRoles(serverId).then((r) => setData((d) => ({ ...d, roles: r?.roles || [], editable: roleKeysFromResponse(r).keys, memberCounts: r?.memberCounts || null }))),
       invites: () => listServerInvites(serverId).then((r) => setData((d) => ({ ...d, invites: r?.invites || [] }))),
       bans: () => listServerBans(serverId).then((r) => setData((d) => ({ ...d, bans: r?.bans || [] }))),
       logs: () => getServerAuditLogs(serverId, { limit: 100 }).then((r) => setData((d) => ({ ...d, logs: r?.logs || [] }))),
