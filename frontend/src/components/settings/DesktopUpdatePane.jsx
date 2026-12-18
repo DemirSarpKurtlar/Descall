@@ -12,7 +12,7 @@ import { isMacPlatform } from "../../lib/shortcuts.js";
 import { readTaskbarBadge, setTaskbarBadge, subscribeTaskbarBadge } from "../../lib/taskbarBadgePref.js";
 import { S3Foot, S3Group, S3Row, S3Sec } from "./SettingsV3";
 import { isTauriShell } from "../../lib/desktopShell.js";
-import { WN_OPEN_EVENT, compareVersions, noteCopy } from "../../lib/whatsNew.js";
+import { WN_OPEN_EVENT, compareVersions, noteCopy, visibleAt } from "../../lib/whatsNew.js";
 import { WHATS_NEW_NOTES } from "../../whatsNew/notes.js";
 
 /** Tauri: Settings > Desktop app > Release notes opens components/whatsNew (WhatsNewHost listens). */
@@ -149,7 +149,7 @@ export default function DesktopUpdatePane() {
           <S3Sec>{t("wn.settingsSection")}</S3Sec>
           <S3Group>
             <S3Row icon="sparkle" color="blue" title={t("wn.settingsOpen")} sub={t("wn.settingsOpenSub")} chevron onClick={() => openReleaseNotes(null)} />
-            {WHATS_NEW_NOTES.filter((n) => !version || compareVersions(n.version, version) <= 0)
+            {visibleAt(WHATS_NEW_NOTES, version).filter((n) => !version || compareVersions(n.version, version) <= 0)
               .slice(0, NOTES_IN_PANE)
               .map((n) => (
                 <S3Row

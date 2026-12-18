@@ -13,6 +13,7 @@ import {
   groupItems,
   noteCopy,
   pagesBetween,
+  visibleAt,
   parseVersion,
   sortNotes,
   stepVersion,
@@ -44,6 +45,18 @@ assert.deepEqual(p.skipped, [], "one step: no skipped versions");
 p = pagesBetween(fake.filter((n) => n.version !== "4.6.0"), "4.5.8", "4.6.0");
 assert.equal(p.current, null, "missing notes for the new version: no current page");
 assert.equal(p.all.length, 4);
+
+// ---- a Dev-only version replaced by a new number (4.7.0 on Descall Dev -> 5.0.0 everywhere)
+const sup = [{ version: "4.6.1" }, { version: "4.7.0", supersededBy: "5.0.0" }, { version: "5.0.0" }];
+p = pagesBetween(sup, "4.6.1", "5.0.0");
+assert.equal(p.current.version, "5.0.0");
+assert.deepEqual(p.skipped, [], "production 4.6.1 -> 5.0.0: the Dev-only 4.7.0 page is not shown again");
+p = pagesBetween(sup, "4.6.1", "4.7.0");
+assert.equal(p.current.version, "4.7.0", "Descall Dev 4.6.1 -> 4.7.0 still sees its page");
+p = pagesBetween(sup, "4.7.0", "5.0.0");
+assert.deepEqual([p.current.version, p.skipped.length], ["5.0.0", 0], "Dev 4.7.0 -> 5.0.0: only the new page");
+assert.deepEqual(visibleAt(sup, "5.0.0").map((n) => n.version), ["5.0.0", "4.6.1"], "Settings list hides 4.7.0 from 5.0.0 on");
+assert.ok(validateNote({ version: "4.7.0", supersededBy: "4.6.0" }).some((e) => /supersededBy/.test(e)), "supersededBy must be later");
 
 // ---- start-up decision
 const notes = fake;

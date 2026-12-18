@@ -65,6 +65,15 @@ export function compareVersions(a, b) {
   return 0;
 }
 
+/**
+ * A note with `supersededBy: "X.Y.Z"` (a version that shipped only to Descall Dev, then the same
+ * features under a new number, e.g. 4.7.0 -> 5.0.0) is hidden once the app is at X.Y.Z or later,
+ * so a 4.6.1 -> 5.0.0 user never sees the same changes twice (once as "skipped" 4.7.0).
+ */
+export function visibleAt(notes, current) {
+  return sortNotes(notes).filter((n) => !(n.supersededBy && parseVersion(current) && compareVersions(current, n.supersededBy) >= 0));
+}
+
 /** Newest first; drops files whose version cannot be read. */
 export function sortNotes(notes) {
   return (Array.isArray(notes) ? notes : [])
@@ -104,6 +113,9 @@ export function validateNote(note, file) {
   const where = file || note?.version || "note";
   if (!note || typeof note !== "object") return [`${where}: not an object`];
   if (!parseVersion(note.version)) errors.push(`${where}.version: X.Y.Z`);
+  if (note.supersededBy !== undefined && !(parseVersion(note.supersededBy) && compareVersions(note.supersededBy, note.version) > 0)) {
+    errors.push(`${where}.supersededBy: a later X.Y.Z`);
+  }
   if (file && note.version !== file) errors.push(`${where}.version: "${note.version}" does not match the file name`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(note.date || ""))) errors.push(`${where}.date: YYYY-MM-DD`);
   if (!WN_ICONS.includes(note.hero)) errors.push(`${where}.hero: "${note.hero}" is not in WN_ICONS`);
@@ -126,7 +138,7 @@ export function noteCopy(note, locale) {
  * `current` is the `to` page when it exists; `skipped` are the versions in between.
  */
 export function pagesBetween(notes, from, to) {
-  const list = sortNotes(notes).filter(
+  const list = visibleAt(notes, to).filter(
     (n) => compareVersions(n.version, to) <= 0 && (!parseVersion(from) || compareVersions(n.version, from) > 0),
   );
   const current = list.find((n) => n.version === to) || null;

@@ -11,7 +11,7 @@ import Modal from "../ui/Modal";
 import CloseButton from "../ui/CloseButton.jsx";
 import { WnIcon } from "./whatsNewIcons.jsx";
 import "../../styles/whats-new.css";
-import { compareVersions, groupItems, noteCopy, pagesBetween, sortNotes, stepVersion } from "../../lib/whatsNew.js";
+import { compareVersions, groupItems, noteCopy, pagesBetween, stepVersion, visibleAt } from "../../lib/whatsNew.js";
 
 const KIND_KEY = { new: "wn.kindNew", better: "wn.kindBetter", fix: "wn.kindFix" };
 const SEC_KEY = { new: "wn.secNew", better: "wn.secBetter", fix: "wn.secFix" };
@@ -35,7 +35,7 @@ export function listGroups(notes, { mode, from, to, current }) {
     const head = top || all[0] || null;
     return { head, rest: head === top ? skipped : all.slice(1) };
   }
-  const all = sortNotes(notes).filter((n) => !current || compareVersions(n.version, current) <= 0);
+  const all = visibleAt(notes, current).filter((n) => !current || compareVersions(n.version, current) <= 0);
   return { head: all[0] || null, rest: all.slice(1) };
 }
 
