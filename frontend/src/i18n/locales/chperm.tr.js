@@ -4,7 +4,7 @@ export const CHPERM_TR = {
   "readOnlyAnnouncement": "Bu duyuru kanalına yalnızca moderatörler yazabilir.",
   "noAttachments": "Bu kanalda dosya ekleyemezsin.",
   "noVoiceMessages": "Bu kanalda sesli mesaj gönderemezsin.",
-  "syncedWith": "{name} kategorisiyle eşitli: bunlar kategorinin kuralları. Burada birini değiştirirsen kanal kendi kurallarını alır.",
+  "syncedWith": "İzinler {name} kategorisiyle senkronize: buradakiler kategorinin izinleri. Birini değiştirirsen bu kanal kendi izinlerini kullanmaya başlar.",
   "category": "kategori",
   "userLimit": "Kullanıcı sınırı",
   "userLimitSub": "Aynı anda kaç kişi katılabilir. 0 = sınırsız (en çok 99).",
@@ -16,4 +16,7 @@ export const CHPERM_TR = {
   "moveSyncUse": "{category} ile eşitle",
   "moveSyncKeep": "Kendi izinlerini koru",
   "movedKeptOwn": "#{channel}, {category} içinde kendi izinlerini korudu.",
+  "searchTargets": "Rol veya üye ara",
+  "moreResults": "{n, plural, other {# kişi daha: aramayı daralt}}",
+  "noResults": "Eşleşen rol ya da üye yok",
 };

@@ -2,11 +2,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import useModalFocus from "../../hooks/useModalFocus";
 import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
-import { Check, Minus, Shield, UserPlus, X, Trash2 } from "../ui/Icon.jsx";
+import { Check, Minus, Search, Shield, UserPlus, X, Trash2 } from "../ui/Icon.jsx";
 import { useT } from "../../context/LocaleContext";
 import { channelDisplayName } from "../../lib/serverL10n.js";
 import { overridesView } from "../../lib/channelOverridesView";
 import { resolveDisplayName } from "../../lib/userProfile";
+import { searchPermTargets } from "../../lib/permTargetSearch.js";
 import {
   getChannelOverrides,
   putChannelOverride,
@@ -67,6 +68,10 @@ export default function ChannelPermissionsModal({ server, channel, onClose }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [addOpen, setAddOpen] = useState(false);
+  const [addQuery, setAddQuery] = useState("");
+  const [addActive, setAddActive] = useState(0);
+  const addOpenRef = useRef(false);
+  addOpenRef.current = addOpen;
   const [loading, setLoading] = useState(true);
   const [inheritedFrom, setInheritedFrom] = useState(null); // category id when synced
   const inheritedCategory = inheritedFrom
@@ -113,7 +118,13 @@ export default function ChannelPermissionsModal({ server, channel, onClose }) {
 
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key === "Escape") onClose?.();
+      if (e.key !== "Escape") return;
+      // Esc closes the open "Rol veya üye ekle" list first, then the dialog.
+      if (addOpenRef.current) {
+        setAddOpen(false);
+        return;
+      }
+      onClose?.();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -195,6 +206,45 @@ export default function ChannelPermissionsModal({ server, channel, onClose }) {
   const addableMembers = members.filter(
     (m) => !targetsOnList.some((item) => item.key === `member:${m.userId}`)
   );
+  // "Rol veya üye ekle" search (owner request 17 Dec 2026): roles first, then members, Turkish fold.
+  const addHits = useMemo(
+    () => searchPermTargets({ roles: addableRoles, members: addableMembers, query: addQuery, nameOf: (m) => resolveDisplayName(m) || m.username, limit: 50 }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [addQuery, roles, members, targetsOnList]
+  );
+  const addOptions = useMemo(
+    () => [
+      ...addHits.roles.map((r) => ({ key: `role:${r.id}`, kind: "role", role: r })),
+      ...addHits.members.map((m) => ({ key: `member:${m.userId}`, kind: "member", member: m })),
+    ],
+    [addHits]
+  );
+  useEffect(() => {
+    setAddActive(0);
+  }, [addQuery, addOpen]);
+  const pickTarget = (key) => {
+    setSelectedKey(key);
+    setAddOpen(false);
+    setAddQuery("");
+  };
+  const onAddKeyDown = (e) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setAddActive((i) => Math.min(addOptions.length - 1, i + 1));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setAddActive((i) => Math.max(0, i - 1));
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      const opt = addOptions[addActive];
+      if (opt) pickTarget(opt.key);
+    }
+  };
+  useEffect(() => {
+    if (!addOpen) return;
+    const el = dialogRef.current?.querySelector(`[data-add-index="${addActive}"]`);
+    el?.scrollIntoView?.({ block: "nearest" });
+  }, [addActive, addOpen]);
 
   const save = async () => {
     if (!selected || !server?.id || !channel?.id) return;
@@ -299,53 +349,82 @@ export default function ChannelPermissionsModal({ server, channel, onClose }) {
               type="button"
               className="server-ghost-btn server-channel-perms-add-btn"
               aria-expanded={addOpen}
-              onClick={() => setAddOpen((v) => !v)}
+              onClick={() => {
+                setAddOpen((v) => !v);
+                setAddQuery("");
+              }}
             >
               <UserPlus size={15} />
               <span>{t("Add role or member")}</span>
             </button>
             {addOpen && (
-              <div className="server-channel-perms-add">
-                {addableRoles.length > 0 && (
-                  <>
-                    <p>{t("Roles")}</p>
-                    {addableRoles.map((r) => (
-                      <button
-                        key={r.id}
-                        type="button"
-                        className="server-dropdown-item"
-                        onClick={() => {
-                          setSelectedKey(`role:${r.id}`);
-                          setAddOpen(false);
-                        }}
-                      >
-                        <Shield size={14} />
-                        {r.name}
-                      </button>
-                    ))}
-                  </>
-                )}
-                {addableMembers.length > 0 && (
-                  <>
-                    <p>{t("Members")}</p>
-                    {addableMembers.slice(0, 40).map((m) => (
+              <div className="server-channel-perms-add" role="dialog" aria-label={t("Add role or member")}>
+                <label className="chperm-add-search">
+                  <Search size={14} aria-hidden="true" />
+                  <input
+                    autoFocus
+                    type="text"
+                    autoComplete="off"
+                    spellCheck={false}
+                    value={addQuery}
+                    onChange={(e) => setAddQuery(e.target.value)}
+                    onKeyDown={onAddKeyDown}
+                    placeholder={t("chperm.searchTargets")}
+                    aria-label={t("chperm.searchTargets")}
+                    aria-controls="chperm-add-list"
+                    aria-activedescendant={addOptions[addActive] ? `chperm-add-${addActive}` : undefined}
+                    data-testid="chperm-add-search"
+                  />
+                </label>
+                <div className="chperm-add-list" id="chperm-add-list" role="listbox">
+                  {addHits.roles.length > 0 && <p>{t("Roles")}</p>}
+                  {addHits.roles.map((r, i) => (
+                    <button
+                      key={r.id}
+                      id={`chperm-add-${i}`}
+                      type="button"
+                      role="option"
+                      aria-selected={addActive === i}
+                      data-add-index={i}
+                      className={`server-dropdown-item chperm-add-row${addActive === i ? " is-active" : ""}`}
+                      onMouseEnter={() => setAddActive(i)}
+                      onClick={() => pickTarget(`role:${r.id}`)}
+                    >
+                      <Shield size={14} style={r.color ? { color: `#${Number(r.color).toString(16).padStart(6, "0")}` } : undefined} />
+                      <span className="chperm-add-name">{r.name}</span>
+                    </button>
+                  ))}
+                  {addHits.members.length > 0 && <p>{t("Members")}</p>}
+                  {addHits.members.map((m, j) => {
+                    const i = addHits.roles.length + j;
+                    const name = resolveDisplayName(m) || m.username;
+                    return (
                       <button
                         key={m.userId}
+                        id={`chperm-add-${i}`}
                         type="button"
-                        className="server-dropdown-item"
-                        onClick={() => {
-                          setSelectedKey(`member:${m.userId}`);
-                          setAddOpen(false);
-                        }}
+                        role="option"
+                        aria-selected={addActive === i}
+                        data-add-index={i}
+                        className={`server-dropdown-item chperm-add-row${addActive === i ? " is-active" : ""}`}
+                        onMouseEnter={() => setAddActive(i)}
+                        onClick={() => pickTarget(`member:${m.userId}`)}
                       >
-                        {resolveDisplayName(m) || m.username}
+                        <span className="chperm-add-av" aria-hidden="true">{String(name || "?").trim().charAt(0).toLocaleUpperCase("tr")}</span>
+                        <span className="chperm-add-name">{name}</span>
+                        {m.username && m.username !== name ? <span className="chperm-add-sub">@{m.username}</span> : null}
                       </button>
-                    ))}
-                  </>
-                )}
-                {!addableRoles.length && !addableMembers.length && (
-                  <p className="server-empty-hint">{t("Everyone already listed")}</p>
-                )}
+                    );
+                  })}
+                  {addHits.moreMembers > 0 ? (
+                    <p className="chperm-add-more">{t("chperm.moreResults", { n: addHits.moreMembers })}</p>
+                  ) : null}
+                  {!addOptions.length && (
+                    <p className="server-empty-hint">
+                      {addQuery.trim() ? t("chperm.noResults") : t("Everyone already listed")}
+                    </p>
+                  )}
+                </div>
               </div>
             )}
             <ul>

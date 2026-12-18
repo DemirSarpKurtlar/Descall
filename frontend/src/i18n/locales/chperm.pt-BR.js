@@ -16,4 +16,7 @@ export const CHPERM_PT_BR = {
   "moveSyncUse": "Sincronizar com {category}",
   "moveSyncKeep": "Manter as próprias permissões",
   "movedKeptOwn": "#{channel} manteve as próprias permissões em {category}.",
+  "searchTargets": "Buscar cargos ou membros",
+  "moreResults": "{n, plural, one {mais # pessoa: refine a busca} other {mais # pessoas: refine a busca}}",
+  "noResults": "Nenhum cargo ou membro encontrado",
 };

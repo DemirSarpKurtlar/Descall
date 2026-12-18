@@ -16,4 +16,7 @@ export const CHPERM_RU = {
   "moveSyncUse": "Синхронизировать с {category}",
   "moveSyncKeep": "Оставить свои права",
   "movedKeptOwn": "#{channel} сохранил свои права в {category}.",
+  "searchTargets": "Поиск ролей или участников",
+  "moreResults": "{n, plural, one {Ещё # человек: уточните поиск} few {Ещё # человека: уточните поиск} many {Ещё # человек: уточните поиск} other {Ещё # человека: уточните поиск}}",
+  "noResults": "Нет подходящих ролей или участников",
 };

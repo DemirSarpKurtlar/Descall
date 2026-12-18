@@ -16,4 +16,7 @@ export const CHPERM_DE = {
   "moveSyncUse": "Mit {category} synchronisieren",
   "moveSyncKeep": "Eigene Berechtigungen behalten",
   "movedKeptOwn": "#{channel} hat in {category} seine eigenen Berechtigungen behalten.",
+  "searchTargets": "Rollen oder Mitglieder suchen",
+  "moreResults": "{n, plural, one {# weitere Person: Suche eingrenzen} other {# weitere Personen: Suche eingrenzen}}",
+  "noResults": "Keine passende Rolle und kein passendes Mitglied",
 };

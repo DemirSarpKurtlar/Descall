@@ -1,5 +1,6 @@
 /* Kanallar list, 06 Kanal oluştur, 07 Kategori oluştur, 08 Kanal ayarları, 09 silme uyarısı, 10 Kanal erişimi. */
 import { useEffect, useMemo, useState } from "react";
+import { searchPermTargets } from "../../../lib/permTargetSearch.js";
 import { AnimatePresence } from "framer-motion";
 import { ActionSheet, AlertBox, Av, Field, Foot, Group, I, Nav, Row, Scroll, Sec, Tri, UserName } from "./kit";
 import { DoneBtn, PageFrame, useHub, useRouteDraft, useRun } from "./hubCore";
@@ -526,10 +527,13 @@ export function AddTargetPage({ route }) {
   const { entry } = useAccessData(route.channelId);
   const [q, setQ] = useState("");
   const have = new Set((entry?.overrides || []).filter((o) => o.targetType === "member").map((o) => String(o.targetId)));
-  const needle = q.trim().toLocaleLowerCase("tr");
-  const list = (data.members || []).filter((m) => !have.has(String(m.userId)))
-    .filter((m) => !needle || [m.nickname, m.displayName, m.username].some((x) => x && String(x).toLocaleLowerCase("tr").includes(needle)))
-    .slice(0, 80);
+  // Same matcher as the desktop "Rol veya üye ekle" (Turkish fold: "DISCORD" / "İlker" were missed).
+  const list = searchPermTargets({
+    members: (data.members || []).filter((m) => !have.has(String(m.userId))),
+    query: q,
+    nameOf: memberName,
+    limit: 80,
+  }).members;
   const pick = (m) => {
     hapticSelection();
     if (route.accessKey) {
