@@ -3,7 +3,7 @@
 //! (to wake the page) and about the source going away.
 
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use crate::bridge::UpdateRequest;
@@ -38,17 +38,46 @@ pub struct ShareRequest {
     /// Clip recording: the output size is fixed by the first frame (presets::clip_size within
     /// the quality box) and every later frame is scaled to it. Screen share: false (fit).
     pub fixed_output: bool,
+    /// Screen share (Dec 2026, "ekran paylaşımı geç açılıyor"): system audio may join after
+    /// the video. The start waits at most [`AUDIO_INLINE_WAIT`] for the process loopback
+    /// (its activation alone could take 5 s) and goes on with the video; the loopback joins
+    /// the ring when it is up ([`Share::audio_pending`]). Clips keep false: their encoder
+    /// needs to know at start whether audio samples will come.
+    pub late_audio: bool,
+}
+
+/// How long a `late_audio` start waits for the loopback before the video goes on alone.
+pub const AUDIO_INLINE_WAIT: Duration = Duration::from_millis(1500);
+
+/// [`ShareStats::audio_state`] values.
+pub const AUDIO_STATE_NONE: u64 = 0;
+pub const AUDIO_STATE_PENDING: u64 = 1;
+pub const AUDIO_STATE_LIVE: u64 = 2;
+pub const AUDIO_STATE_FAILED: u64 = 3;
+
+/// The loopback of a `late_audio` share: filled by its start thread, emptied by stop. One
+/// lock for both sides, so a loopback that comes up after the stop is stopped at once.
+#[derive(Default)]
+struct LateAudio {
+    cap: Option<LoopbackCapture>,
+    error: Option<String>,
+    done: bool,
+    stopped: bool,
 }
 
 pub struct Share {
     video: Option<WgcSession>,
     audio: Option<LoopbackCapture>,
+    late: Option<Arc<Mutex<LateAudio>>>,
     ring: Arc<Mutex<RingWriter>>,
     quality: Arc<Mutex<Quality>>,
     cursor: AtomicBool,
     stats: Arc<ShareStats>,
     pub hdr: bool,
     pub audio_error: Option<String>,
+    /// System audio was asked for and is still starting: it joins the ring when ready (or
+    /// never; [`StatsSnapshot::audio_state`] tells which).
+    pub audio_pending: bool,
     pub adapter: crate::d3d::AdapterInfo,
     pub target: Target,
 }
@@ -62,6 +91,16 @@ impl Share {
             v.stop();
         }
         if let Some(a) = self.audio.take() {
+            a.stop();
+        }
+        // A loopback still starting is stopped by its start thread once it is up.
+        let late = self.late.take().and_then(|l| {
+            l.lock().ok().and_then(|mut g| {
+                g.stopped = true;
+                g.cap.take()
+            })
+        });
+        if let Some(a) = late {
             a.stop();
         }
     }
@@ -83,8 +122,9 @@ impl Share {
         self.video.as_ref().map(|v| v.device_lost()).unwrap_or(false)
     }
 
+    /// System audio is flowing into the ring now (a late loopback counts once it is up).
     pub fn has_audio(&self) -> bool {
-        self.audio.is_some()
+        self.audio.is_some() || self.late.as_ref().and_then(|l| l.lock().ok().map(|g| g.cap.is_some())).unwrap_or(false)
     }
 
     pub fn stats(&self) -> StatsSnapshot {
@@ -129,7 +169,7 @@ impl Share {
     }
 
     fn flags(&self) -> u32 {
-        (if self.audio.is_some() { FLAG_AUDIO } else { 0 }) | (if self.hdr { FLAG_HDR } else { 0 }) | (if self.cursor.load(Ordering::Acquire) { FLAG_CURSOR } else { 0 })
+        (if self.has_audio() { FLAG_AUDIO } else { 0 }) | (if self.hdr { FLAG_HDR } else { 0 }) | (if self.cursor.load(Ordering::Acquire) { FLAG_CURSOR } else { 0 })
     }
 }
 
@@ -256,12 +296,12 @@ pub fn start(req: ShareRequest, ring: Arc<Mutex<RingWriter>>, sink: Arc<dyn Sink
     let sink_c = sink.clone();
     let video = wgc::start(&d3d, req.target, Options { cursor: req.cursor, hdr: hdr_capture, max_fps: req.quality.fps, buffers: 2 }, Some(stats.clone()), on_frame, move || sink_c.source_closed())?;
 
-    let (audio, audio_error) = if req.system_audio {
+    let (audio, late, audio_error, audio_pending) = if req.system_audio {
         let ring_a = ring.clone();
         let sink_a = sink.clone();
         let stats_a = stats.clone();
         let exclude = req.exclude_pid.unwrap_or_else(std::process::id);
-        match loopback::start(loopback::Mode::ExcludeTree(exclude), move |samples, frames, ts, flags| {
+        let on_packet = move |samples: &[f32], frames: u32, ts: u64, flags: u32| {
             let seq = ring_a.lock().ok().and_then(|mut r| r.write_audio(samples, frames, ts, flags).ok());
             ShareStats::add(&stats_a.audio_packets, 1);
             if flags & crate::ring::AUDIO_SILENT != 0 {
@@ -273,18 +313,89 @@ pub fn start(req: ShareRequest, ring: Arc<Mutex<RingWriter>>, sink: Arc<dyn Sink
             if let Some(s) = seq {
                 sink_a.audio(s);
             }
-        }) {
-            Ok(a) => (Some(a), None),
-            // Never fall back to whole-system loopback: that is the echo (3.7.33).
-            Err(e) => (None, Some(e.to_string())),
+        };
+        if req.late_audio {
+            start_late_audio(exclude, on_packet, stats.clone())
+        } else {
+            match loopback::start(loopback::Mode::ExcludeTree(exclude), on_packet) {
+                Ok(a) => {
+                    stats.audio_state.store(AUDIO_STATE_LIVE, Ordering::Relaxed);
+                    (Some(a), None, None, false)
+                }
+                // Never fall back to whole-system loopback: that is the echo (3.7.33).
+                Err(e) => {
+                    stats.audio_state.store(AUDIO_STATE_FAILED, Ordering::Relaxed);
+                    (None, None, Some(e.to_string()), false)
+                }
+            }
         }
     } else {
-        (None, None)
+        (None, None, None, false)
     };
 
-    let share = Share { video: Some(video), audio, ring, quality, cursor: AtomicBool::new(req.cursor), stats, hdr: hdr_capture, audio_error, adapter, target: req.target };
+    let share = Share { video: Some(video), audio, late, ring, quality, cursor: AtomicBool::new(req.cursor), stats, hdr: hdr_capture, audio_error, audio_pending, adapter, target: req.target };
     if let Ok(r) = share.ring.lock() {
         r.set_flags(share.flags());
     }
     Ok(share)
+}
+
+type AudioStart = (Option<LoopbackCapture>, Option<Arc<Mutex<LateAudio>>>, Option<String>, bool);
+
+/// Start the process loopback on its own thread and wait at most [`AUDIO_INLINE_WAIT`] for
+/// it. Up (or failed) in time: same result as a blocking start. Still starting: the share
+/// goes on with video, `audio_pending` is set, and the loopback writes into the ring as soon
+/// as it is up (the page created its audio track already; it stays silent until then).
+fn start_late_audio<F>(exclude: u32, on_packet: F, stats: Arc<ShareStats>) -> AudioStart
+where
+    F: FnMut(&[f32], u32, u64, u32) + Send + 'static,
+{
+    let slot: Arc<Mutex<LateAudio>> = Arc::new(Mutex::new(LateAudio::default()));
+    let (tx, rx) = mpsc::channel::<()>();
+    let slot_t = slot.clone();
+    let stats_t = stats.clone();
+    stats.audio_state.store(AUDIO_STATE_PENDING, Ordering::Relaxed);
+    let t0 = Instant::now();
+    let spawned = std::thread::Builder::new().name("descall-loopback-start".into()).spawn(move || {
+        crate::imaging::ensure_com();
+        let r = loopback::start(loopback::Mode::ExcludeTree(exclude), on_packet);
+        let mut late_stop = None;
+        if let Ok(mut g) = slot_t.lock() {
+            g.done = true;
+            match r {
+                Ok(cap) if g.stopped => late_stop = Some(cap),
+                Ok(cap) => {
+                    g.cap = Some(cap);
+                    stats_t.audio_state.store(AUDIO_STATE_LIVE, Ordering::Relaxed);
+                }
+                Err(e) => {
+                    g.error = Some(e.to_string());
+                    stats_t.audio_state.store(AUDIO_STATE_FAILED, Ordering::Relaxed);
+                }
+            }
+        }
+        if let Some(cap) = late_stop {
+            cap.stop();
+        }
+        log::info!("system audio loopback start took {} ms", t0.elapsed().as_millis());
+        let _ = tx.send(());
+    });
+    if spawned.is_err() {
+        stats.audio_state.store(AUDIO_STATE_FAILED, Ordering::Relaxed);
+        return (None, None, Some("loopback start thread".into()), false);
+    }
+    let in_time = rx.recv_timeout(AUDIO_INLINE_WAIT).is_ok();
+    let Ok(mut g) = slot.lock() else {
+        return (None, None, Some("loopback state".into()), false);
+    };
+    if in_time || g.done {
+        // Same result as before: audio now, or the reason it cannot run.
+        let cap = g.cap.take();
+        let err = g.error.take();
+        drop(g);
+        return (cap, None, err, false);
+    }
+    drop(g);
+    log::info!("system audio not up after {} ms; the share starts with video, audio joins later", AUDIO_INLINE_WAIT.as_millis());
+    (None, Some(slot), None, true)
 }

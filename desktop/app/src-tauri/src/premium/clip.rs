@@ -484,7 +484,7 @@ mod win {
         let writer: Arc<Mutex<Option<Writer>>> = Arc::new(Mutex::new(None));
         let quality = super::helper_quality(opts);
         let frames = Arc::new(ClipFrames { writer: writer.clone(), stream: Mutex::new(SendStream(stream)), stats: stats.clone(), fps: quality.fps, audio: AtomicU8::new(0) });
-        let req = ShareRequest { target, quality, cursor: true, system_audio: opts.audio, exclude_pid: None, fixed_output: true };
+        let req = ShareRequest { target, quality, cursor: true, system_audio: opts.audio, exclude_pid: None, fixed_output: true, late_audio: false };
         let layout = Layout::new(quality.width, quality.height);
         let share = HelperShare::start_with(spawn, &req, layout, Output::Frames(frames.clone()), Arc::new(ClipEnd(stats.clone()))).map_err(|e| e.to_string())?;
         // Game audio only when the helper's loopback started (an audio stream without samples

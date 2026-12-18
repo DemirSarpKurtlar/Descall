@@ -14,7 +14,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 
 use descall_capture::bridge;
-use tauri::{AppHandle, Runtime, WebviewWindow};
+use tauri::{AppHandle, Manager, Runtime, WebviewWindow};
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     ICoreWebView2, ICoreWebView2Environment12, ICoreWebView2SharedBuffer, ICoreWebView2_17, COREWEBVIEW2_SHARED_BUFFER_ACCESS_READ_ONLY,
 };
@@ -47,10 +47,22 @@ pub async fn create_and_post<R: Runtime>(window: &WebviewWindow<R>, id: u32, siz
             let _ = tx.send(r.map_err(|e| e.to_string()));
         })
         .map_err(|e| e.to_string())?;
-    tauri::async_runtime::spawn_blocking(move || rx.recv().map_err(|e| e.to_string())?)
-        .await
-        .map_err(|e| e.to_string())?
+    // The UI thread normally answers in milliseconds. A busy or stuck one must not hold the
+    // share start forever (Dec 2026: the page gives up after 12 s and offers "Tekrar dene"):
+    // 5 s, then fail. A buffer posted after that is closed again by the queued close below,
+    // which runs on the UI thread after the late callback.
+    let waited = tauri::async_runtime::spawn_blocking(move || rx.recv_timeout(BUFFER_TIMEOUT)).await.map_err(|e| e.to_string())?;
+    match waited {
+        Ok(r) => r,
+        Err(_) => {
+            close(window.app_handle(), id, "failed");
+            Err(format!("shared buffer not created in {} ms", BUFFER_TIMEOUT.as_millis()))
+        }
+    }
 }
+
+/// How long the share start waits for the UI thread to create and post the shared buffer.
+const BUFFER_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
 
 /// Wake the page: called from capture threads, hops to the UI thread.
 pub fn wake<R: Runtime>(app: &AppHandle<R>, id: u32, kind: char, seq: u64) {
