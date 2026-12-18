@@ -513,7 +513,7 @@ async function checkMilestones(inviterId, { io = null, rules = null } = {}) {
       // Exclusive cosmetics of this milestone (badge / frame / banner + name glow).
       await require("./cosmetics").grant(inviterId, m.itemIds || []);
       if (out.credited > 0) emitTo(io, inviterId, "descoin:balance", { balance: out.balance, delta: out.credited, reason: "referral_milestone" });
-      emitTo(io, inviterId, "invites:milestone", { at: m.at, amount: m.amount, kind: m.kind });
+      emitTo(io, inviterId, "invites:milestone", { at: m.at, amount: m.amount, kind: m.kind, items: require("./cosmetics").describe(m.itemIds || []) });
       paid.push(m.at);
     } catch (err) {
       if (err?.code !== "WALLET_FROZEN") await store.releaseMilestone(inviterId, m.at).catch(() => {});

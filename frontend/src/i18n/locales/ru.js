@@ -42,6 +42,7 @@ import { DSTORE_RU } from "./dstore.ru.js";
 import { KESFET_RU } from "./kesfet.ru.js";
 import { SV3D_RU } from "./sv3d.ru.js";
 import { WN_RU } from "./wn.ru.js";
+import { IVL_RU } from "./ivl.ru.js";
 import { DNAVM_RU } from "./dnavm.ru.js";
 import { DNAV_RU } from "./dnav.ru.js";
 import { MEDIA_SAFETY_RU } from "./mediaSafety.ru.js";
@@ -156,6 +157,7 @@ export const nested = {
   "kesfet": KESFET_RU,
   "sv3d": SV3D_RU,
   "wn": WN_RU,
+  "ivl": IVL_RU,
   "dnavm": DNAVM_RU,
   "dnav": DNAV_RU,
   "media": MEDIA_SAFETY_RU,

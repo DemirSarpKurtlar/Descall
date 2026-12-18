@@ -42,6 +42,7 @@ import { DSTORE_DE } from "./dstore.de.js";
 import { KESFET_DE } from "./kesfet.de.js";
 import { SV3D_DE } from "./sv3d.de.js";
 import { WN_DE } from "./wn.de.js";
+import { IVL_DE } from "./ivl.de.js";
 import { DNAVM_DE } from "./dnavm.de.js";
 import { DNAV_DE } from "./dnav.de.js";
 import { MEDIA_SAFETY_DE } from "./mediaSafety.de.js";
@@ -156,6 +157,7 @@ export const nested = {
   "kesfet": KESFET_DE,
   "sv3d": SV3D_DE,
   "wn": WN_DE,
+  "ivl": IVL_DE,
   "dnavm": DNAVM_DE,
   "dnav": DNAV_DE,
   "media": MEDIA_SAFETY_DE,

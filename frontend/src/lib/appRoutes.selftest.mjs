@@ -57,4 +57,13 @@ assert(parseAppRoute("/shop/look/item/abc-1").settingsTab === "shop", "look link
   assert(app.includes("settingsReturnPath(lastAppPathRef.current, activeView)"), "closing settings uses the return path");
 }
 
+// Davet merdiveni (draft A): /friends/invite is its own view; /friends stays the friends view.
+{
+  assert(parseAppRoute("/friends/invite").view === "invite", "invite ladder route");
+  assert(parseAppRoute("/friends/INVITE").view === "invite", "invite ladder route is case-insensitive");
+  assert(parseAppRoute("/friends").view === "friends", "friends route unchanged");
+  assert(parseAppRoute("/friends/other").view === "friends", "other friends sections unchanged");
+  assert(appPathForView("invite") === "/friends/invite", "invite view path");
+}
+
 console.log("appRoutes.selftest.mjs: ok");
