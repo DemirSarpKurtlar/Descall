@@ -1,0 +1,54 @@
+{
+  "version": "4.7.6",
+  "date": "2026-12-18",
+  "supersededBy": "5.0.0",
+  "hero": "ChatCircleDots",
+  "tr": {
+    "title": "Daha temiz mesaj alanı",
+    "summary": "Sohbetin altı sadeleşti: mesajlar artık yazma kutusunun arkasında ya da altında görünmüyor.",
+    "items": [
+      {
+        "kind": "better",
+        "icon": "ChatCircleDots",
+        "title": "Mesajlar kutunun arkasında kalmıyor",
+        "text": "Mesajlar yazma kutusuna yaklaşınca yumuşakça silikleşiyor; kutunun içinde ya da altında yazı görünmüyor."
+      },
+      {
+        "kind": "better",
+        "icon": "ArrowsOut",
+        "title": "Son mesaj kutuya daha yakın",
+        "text": "En alttayken son mesajla yazma kutusu arasındaki fazla boşluk kalktı."
+      },
+      {
+        "kind": "new",
+        "icon": "CheckCircle",
+        "title": "Yeni mesaj düğmesi",
+        "text": "Yukarıdayken yeni mesaj gelirse kutunun hemen üstünde \"1 yeni mesaj\" çıkıyor; tıklayınca en alta iniyorsun."
+      }
+    ]
+  },
+  "en": {
+    "title": "A cleaner message area",
+    "summary": "The bottom of the chat is tidier: messages no longer show behind or under the message box.",
+    "items": [
+      {
+        "kind": "better",
+        "icon": "ChatCircleDots",
+        "title": "Nothing behind the message box",
+        "text": "Messages softly fade out as they reach the message box, so no text shows inside or under it."
+      },
+      {
+        "kind": "better",
+        "icon": "ArrowsOut",
+        "title": "Last message closer to the box",
+        "text": "At the bottom of a chat, the extra gap between the last message and the message box is gone."
+      },
+      {
+        "kind": "new",
+        "icon": "CheckCircle",
+        "title": "New message button",
+        "text": "When a message arrives while you are scrolled up, \"1 new message\" shows just above the box; click it to jump to the bottom."
+      }
+    ]
+  }
+}
