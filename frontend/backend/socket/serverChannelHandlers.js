@@ -1723,6 +1723,12 @@ function registerServerChannelHandlers(io, socket) {
           ? serverMentions.roleTokensToText(trimmedContent, massPing.roles)
           : trimmedContent) || trimmedContent;
         const pingedIds = new Set(massPing.userIds || []);
+        // Red count that survives a restart (server_channel_reads.mention_count). Discord:
+        // a silent send still counts as a mention, it only skips sound / push.
+        const { bumpChannelMentions } = require("../lib/channelReadState");
+        const bumpMentions = (ids) =>
+          bumpChannelMentions(supabase, channelId, ids).catch((e) => console.warn("[ServerChannel] mention bump failed:", e?.message || e));
+        if (pingedIds.size) void bumpMentions([...pingedIds]);
 
         bumpChannelUnreadForMembers(channel.server_id, channelId, myId, {
           io,
@@ -1825,6 +1831,8 @@ function registerServerChannelHandlers(io, socket) {
                     if (mutedSet.has(uid)) return false;
                     return levelByUser.get(uid) !== "muted";
                   });
+                  // Discord: a muted channel keeps the red count; "Hiçbiri" (muted level) does not.
+                  void bumpMentions(mentionTargets.filter((uid) => levelByUser.get(uid) !== "muted" && !pingedIds.has(uid)));
                   if (pushTargets.length > 0 && !silentSend) {
                     const { sendMentionPush } = require("../lib/webPush");
                     void sendMentionPush(pushTargets, {
@@ -1845,6 +1853,32 @@ function registerServerChannelHandlers(io, socket) {
                 }
               }
             }
+          }
+        }
+
+        // Reply ping (Discord: "@ AÇIK" reply): the author of the quoted message is pinged
+        // unless they wrote this one, were already pinged above, or set the server to Hiçbiri.
+        const repliedId = replyMeta && !replyMeta.forwarded ? replyMeta.from?.id : null;
+        const namedInText = new Set([...String(trimmedContent || "").matchAll(/@(\w{1,32})/g)].map((m) => m[1].toLowerCase()));
+        if (repliedId && repliedId !== myId && !pingedIds.has(repliedId) && !namedInText.has(String(replyMeta.from?.username || "").toLowerCase())) {
+          try {
+            const bits = await resolveChannelPermissionsBulk(supabase, channel.server_id, channelId, [repliedId]);
+            const { data: m } = await supabase.from("server_members").select("notification_level").eq("server_id", channel.server_id).eq("user_id", repliedId).maybeSingle();
+            if (m && hasPermission(bits.get(repliedId) || 0n, Permissions.VIEW_CHANNEL) && String(m.notification_level || "all").toLowerCase() !== "muted") {
+              void bumpMentions([repliedId]);
+              io.to(`user:${repliedId}`).emit("mention:received", {
+                serverId: channel.server_id,
+                channelId,
+                channelName: channel.name || null,
+                messageId: message.id,
+                from: message.sender?.username || socket.user?.username || "Someone",
+                fromId: myId,
+                text: notifyText,
+                reply: true,
+              });
+            }
+          } catch (replyErr) {
+            console.warn("[ServerChannel] reply ping skipped:", replyErr?.message || replyErr);
           }
         }
         } catch (postErr) {

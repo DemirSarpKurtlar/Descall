@@ -1621,7 +1621,9 @@ router.put("/:id/channels/:channelId/mute", requireAuth, async (req, res) => {
 });
 
 /**
- * GET /servers/me/unread — unread counts per text channel for current user.
+ * GET /servers/me/unread — unread and mention counts per text / announcement channel:
+ * { unread: { channelId: n }, mentions: { channelId: n } } (`mentions` only after
+ * supabase/migrations/20261218_server_mention_counts.sql).
  */
 router.get("/me/unread", requireAuth, async (req, res) => {
   try {
@@ -1640,26 +1642,41 @@ router.get("/me/unread", requireAuth, async (req, res) => {
       .from("server_channels")
       .select("id")
       .in("server_id", serverIds)
-      .eq("type", "text");
+      .in("type", ["text", "announcement"]);
     if (cErr) throw cErr;
     const channelIds = (channels || []).map((c) => c.id).filter(Boolean);
     if (!channelIds.length) {
       return res.json({ unread: {} });
     }
 
-    const { data: reads, error: rErr } = await supabase
+    const { isMissingColumn } = require("../lib/channelReadState");
+    let { data: reads, error: rErr } = await supabase
       .from("server_channel_reads")
-      .select("channel_id, unread_count")
+      .select("channel_id, unread_count, mention_count")
       .eq("user_id", userId)
       .in("channel_id", channelIds);
+    let hasMentions = true;
+    if (rErr && isMissingColumn(rErr)) {
+      hasMentions = false;
+      ({ data: reads, error: rErr } = await supabase
+        .from("server_channel_reads")
+        .select("channel_id, unread_count")
+        .eq("user_id", userId)
+        .in("channel_id", channelIds));
+    }
     if (rErr) throw rErr;
 
     const unread = {};
+    const mentions = {};
     for (const row of reads || []) {
+      if (!row.channel_id) continue;
       const count = Math.max(0, Number(row.unread_count) || 0);
-      if (count > 0 && row.channel_id) unread[row.channel_id] = count;
+      if (count > 0) unread[row.channel_id] = count;
+      const pinged = Math.max(0, Number(row.mention_count) || 0);
+      if (pinged > 0) mentions[row.channel_id] = pinged;
     }
-    return res.json({ unread });
+    // No `mentions` key before the migration: clients then keep their own live counts.
+    return res.json(hasMentions ? { unread, mentions } : { unread });
   } catch (err) {
     console.error("[SERVERS] GET /me/unread error:", err);
     return res.status(500).json({ error: "Failed to load unread counts." });
@@ -1683,18 +1700,11 @@ router.post("/:id/channels/:channelId/read", requireAuth, async (req, res) => {
 
     await assertMemberChannel(serverId, channelId, userId);
     const now = new Date().toISOString();
-    const { error } = await supabase.from("server_channel_reads").upsert(
-      {
-        user_id: userId,
-        channel_id: channelId,
-        last_read_at: now,
-        last_read_message_id: lastMessageId,
-        unread_count: 0,
-      },
-      { onConflict: "user_id,channel_id" }
-    );
-    if (error) throw error;
-    return res.json({ channelId, serverId, lastReadAt: now, unreadCount: 0 });
+    const { markChannelReadRow, emitChannelRead } = require("../lib/channelReadState");
+    await markChannelReadRow(supabase, { userId, channelId, lastMessageId, at: now });
+    // The reader's other devices clear the dot / red count right away.
+    emitChannelRead(req.app.get("io"), userId, { serverId, channelId });
+    return res.json({ channelId, serverId, lastReadAt: now, unreadCount: 0, mentionCount: 0 });
   } catch (err) {
     const status = err.status || 500;
     if (status >= 500) console.error("[SERVERS] POST channel read error:", err?.message || err);

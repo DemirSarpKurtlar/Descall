@@ -600,13 +600,14 @@ function createNotifyActions(deps = {}) {
     }
     if (c.type === "channel") {
       const channel = await assertChannelRead(userId, c.id);
-      const { error } = await getDb().from("server_channel_reads").upsert(
-        { user_id: userId, channel_id: c.id, last_read_at: new Date().toISOString(), last_read_message_id: null, unread_count: 0 },
-        { onConflict: "user_id,channel_id" }
-      );
-      if (error) throw new NotifyActionError(502, "failed");
-      // Same write as POST /servers/:id/channels/:channelId/read (open devices
-      // pick the count up on their next unread fetch, as they do today).
+      const { markChannelReadRow, emitChannelRead } = require("./channelReadState");
+      try {
+        await markChannelReadRow(getDb(), { userId, channelId: c.id });
+      } catch {
+        throw new NotifyActionError(502, "failed");
+      }
+      // Same write as POST /servers/:id/channels/:channelId/read; open devices clear now.
+      emitChannelRead(io, userId, { serverId: channel.server_id, channelId: c.id });
       return { ok: true, scope: "server", serverId: channel.server_id };
     }
     // Group unread lives on the devices; the notification side clears the banner.

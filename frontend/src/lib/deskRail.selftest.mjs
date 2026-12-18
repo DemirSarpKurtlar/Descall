@@ -36,7 +36,8 @@ assert.equal(serverHasUnread(srv, { v1: 4 }), false);
 assert.equal(serverHasUnread(srv, { a1: 1 }), true);
 assert.equal(serverHasUnread(srv, { t1: 2 }, true), false);
 assert.deepEqual(serverTileState(srv, { channelUnread: { t1: 1 }, mentionsOf: () => 2 }), { unread: true, mentions: 2 });
-assert.deepEqual(serverTileState(srv, { channelUnread: { t1: 1 }, isMuted: () => true, mentionsOf: () => 2 }), { unread: false, mentions: 0 });
+// Discord: muted = no white dot, mentions stay red.
+assert.deepEqual(serverTileState(srv, { channelUnread: { t1: 1 }, isMuted: () => true, mentionsOf: () => 2 }), { unread: false, mentions: 2 });
 const fs = folderTileState([S("p", "f", [ch("p1")]), S("q", "f", [ch("q1")])], {
   channelUnread: { q1: 1 },
   mentionsOf: (sid) => (sid === "p" ? 2 : 3),

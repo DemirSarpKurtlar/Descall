@@ -5842,3 +5842,19 @@ html:not(.glass-desktop) .sra-filter select { padding: 0 16px 0 0; background-po
 .server-roles-modal,
 .server-roles-modal.is-members { width: min(980px, 100%); }
 .sra-add-empty { margin: 8px 4px 2px; font-size: var(--fs-12); color: var(--text-muted); }
+
+/* Discord-style unread dot on a server list row (white = unread, the red count = mentions). */
+.server-list-item {
+  position: relative;
+}
+.server-list-item.has-unread::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 4px;
+  height: 8px;
+  border-radius: 0 4px 4px 0;
+  background: var(--text-0);
+  transform: translateY(-50%);
+}

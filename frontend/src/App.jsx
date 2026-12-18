@@ -177,7 +177,7 @@ import { isCapacitorNativeShell } from "./lib/entryShell";
 import BirthDateGate from "./components/auth/BirthDateGate";
 import SignInMethodGate from "./components/auth/SignInMethodGate";
 import { isChannelMuted } from "./lib/serverChannelMutes";
-import { noteServerMention } from "./lib/serverMentions.js";
+import { noteServerMention, seedServerMentions } from "./lib/serverMentions.js";
 import { listenForPushSubscriptionChange, subscribeWebPush, unsubscribeWebPushForLogout } from "./lib/webPushSubscription";
 import {
   getIosAlertToken,
@@ -1260,7 +1260,7 @@ export default function App() {
   const bumpChannelUnreadRef = useRef(bumpChannelUnread);
   bumpChannelUnreadRef.current = bumpChannelUnread;
 
-  const syncServerChannelMeta = useCallback(async () => {
+  const syncServerChannelMeta = useCallback(async (serverList = null) => {
     try {
       const [unreadRes, foldersRes] = await Promise.all([
         getMyChannelUnread(),
@@ -1268,6 +1268,12 @@ export default function App() {
       ]);
       if (unreadRes?.unread && typeof unreadRes.unread === "object") {
         setChannelUnread(unreadRes.unread);
+      }
+      // Red mention counts kept by the server (survive a restart, same on every device).
+      if (unreadRes?.mentions && typeof unreadRes.mentions === "object") {
+        const serverOfChannel = new Map();
+        for (const s of serverList || myServersRef.current || []) for (const c of s.channels || []) serverOfChannel.set(String(c.id), s.id);
+        seedServerMentions(unreadRes.mentions, (cid) => serverOfChannel.get(String(cid)) ?? null);
       }
       setServerFolders(foldersRes?.folders || []);
     } catch (err) {
@@ -1294,7 +1300,7 @@ export default function App() {
       listsLoadedAtRef.current.servers = Date.now();
       setServersLoadError(false);
       setServersLoaded(true);
-      syncServerChannelMeta();
+      syncServerChannelMeta(data?.servers);
     } catch (err) {
       console.error("[App] load servers error:", err);
       listCommitRef.current.servers = true;
@@ -3007,7 +3013,8 @@ export default function App() {
       if (payload.fromId && isBlockedByMe(payload.fromId)) return;
       // A group I am not in (polish messaging-19; the server now filters this too).
       if (groupId && myGroupsRef.current.length && !myGroupsRef.current.some((g) => g.id === groupId)) return;
-      if (channelId && isChannelMuted(channelId)) return;
+      // Discord: a muted channel or a muted server still shows (and notifies) a mention;
+      // only the "Hiçbiri" level (stored as "muted") drops it.
       if (serverId && getServerNotificationLevel(serverId) === "muted") return;
       if (
         channelId &&

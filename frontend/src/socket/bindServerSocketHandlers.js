@@ -17,12 +17,13 @@ import { resolveMessageEdited, resolveMessageEditFailed } from "../lib/messageEd
 import { mergeIncomingChatMessage, shouldAcceptLiveMessage } from "../lib/liveMessageMerge";
 import { RULES_ACCEPTED_EVENT, RULES_REQUIRED_EVENT, acceptedPatch, mergeRulesUpdate } from "../lib/rulesScreening";
 import { invalidateChannelPerms, forgetChannelPerms, isTextLikeChannel } from "../lib/channelPermissions";
-import { noteServerMention } from "../lib/serverMentions.js";
+import { noteServerMention, clearChannelMentions } from "../lib/serverMentions.js";
 
 const SERVER_EVENTS = [
   "server:channel:message:ack",
   "server:channel:message",
   "server:channel:notify",
+  "server:channel:read",
   "server:channel:message:deleted",
   "server:channel:message:error",
   "server:channel:message:edited",
@@ -298,6 +299,20 @@ export function bindServerSocketHandlers(socket, ctx) {
       });
   };
 
+  /**
+   * The same account read a channel on another device (backend lib/channelReadState.js):
+   * clear the white dot (App.jsx "descall:server-mark-read") and the red count here too.
+   */
+  const handleChannelRead = ({ channelId } = {}) => {
+    if (!channelId) return;
+    clearChannelMentions(channelId);
+    try {
+      window.dispatchEvent(new CustomEvent("descall:server-mark-read", { detail: { channelIds: [String(channelId)] } }));
+    } catch {
+      /* no window */
+    }
+  };
+
   const handleChannelMessageAck = ({ channelId, tempId, suppress } = {}) => {
     if (!channelId || !tempId || !suppress) return;
     setChannelMessagesById((prev) => {
@@ -371,16 +386,12 @@ export function bindServerSocketHandlers(socket, ctx) {
     const isFromMe = normalized.from?.id === myIdRef.current;
     const isActive = activeChannelRef.current?.id === channelId;
     const notifLevel = getServerNotificationLevel(serverId || message.server_id);
-    // all → unread+sound; mentions → mention handler only; muted → silence
-    if (
-      !isFromMe &&
-      !isActive &&
-      !isChannelMuted(channelId) &&
-      notifLevel === "all"
-    ) {
+    // Discord: every level gets the unread (white dot; a muted server hides it when drawn);
+    // only "all" plays the sound. mentions → mention handler; muted → no sound.
+    if (!isFromMe && !isActive && !isChannelMuted(channelId)) {
       bumpChannelUnreadRef.current?.(channelId, normalized.id);
       // "Sessiz gönder" (share sheet): unread, no sound.
-      if (!message?.silent && markSounded(normalized.id)) playUiSound("message");
+      if (notifLevel === "all" && !message?.silent && markSounded(normalized.id)) playUiSound("message");
     }
   };
 
@@ -398,7 +409,7 @@ export function bindServerSocketHandlers(socket, ctx) {
     // People I blocked: no unread bump, sound or notification.
     if (payload.senderId && isBlockedByMe(payload.senderId)) return;
     if (isChannelMuted(channelId)) return;
-    if (getServerNotificationLevel(serverId) !== "all") return;
+    const level = getServerNotificationLevel(serverId);
     // A direct @mention is shown by the mention:received handler instead.
     const myName = String(getUser()?.username || "").toLowerCase();
     if (myName && Array.isArray(payload.mentions) && payload.mentions.includes(myName)) return;
@@ -411,11 +422,12 @@ export function bindServerSocketHandlers(socket, ctx) {
       return;
     }
     if (!isActiveChannel) {
+      // White dot for every level (Discord); sound and desktop card only for "all".
       bumpChannelUnreadRef.current?.(channelId, messageId || null);
-      if (!payload.silent && markSounded(messageId)) playUiSound("message");
+      if (level === "all" && !payload.silent && markSounded(messageId)) playUiSound("message");
     }
     // Silent send: no desktop notification either.
-    if (payload.silent) return;
+    if (payload.silent || level !== "all") return;
     // notificationService skips it while the window is focused and visible.
     // Localized servers (draft C): the reader's language names from their server list.
     const shownNames = notificationNames(null, payload);
@@ -872,6 +884,7 @@ export function bindServerSocketHandlers(socket, ctx) {
     "server:channel:message:ack": handleChannelMessageAck,
     "server:channel:message": handleChannelMessage,
     "server:channel:notify": handleChannelNotify,
+    "server:channel:read": handleChannelRead,
     "server:channel:message:deleted": handleChannelMessageDeleted,
     "server:channel:message:error": handleChannelMessageError,
     "server:channel:message:edited": handleChannelMessageEdited,

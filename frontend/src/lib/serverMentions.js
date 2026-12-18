@@ -8,10 +8,12 @@
  * socket/bindServerSocketHandlers.js (server_channel notify with mentioned: true), deduped by
  * message id, so the two paths of one ping count once. A channel's count is cleared when it
  * becomes the open channel, or when its unread count drops to 0 (read on another device,
- * "Okundu olarak işaretle"). Memory only: the server has no mention counter to reload.
+ * "Okundu olarak işaretle"). The server keeps a counter too (server_channel_reads.mention_count,
+ * GET /api/servers/me/unread `mentions`): seedServerMentions() loads it at start / reconnect,
+ * so the red count survives a restart and shows on every device.
  */
 
-const byChannel = new Map(); // channelId -> { serverId, ids: Set<string> }
+const byChannel = new Map(); // channelId -> { serverId, base: number (from the server), ids: Set<string> }
 const seen = new Set(); // message ids already counted once (bounded)
 const SEEN_MAX = 600;
 const listeners = new Set();
@@ -51,7 +53,7 @@ export function noteServerMention({ serverId, channelId, messageId } = {}) {
   remember(mid);
   let row = byChannel.get(cid);
   if (!row) {
-    row = { serverId: sid, ids: new Set() };
+    row = { serverId: sid, base: 0, ids: new Set() };
     byChannel.set(cid, row);
   }
   row.serverId = sid;
@@ -69,15 +71,38 @@ export function clearChannelMentions(channelId) {
   return true;
 }
 
+function countOf(row) {
+  return row ? (Number(row.base) || 0) + row.ids.size : 0;
+}
+
 export function mentionsForChannel(channelId) {
-  return byChannel.get(key(channelId))?.ids.size || 0;
+  return countOf(byChannel.get(key(channelId)));
+}
+
+/**
+ * Server counts ({ channelId: n }) replace what this device counted for those channels;
+ * channels the server no longer lists were read elsewhere and are cleared.
+ * `serverOf(channelId)` names the channel's server (null = unknown channel, skipped).
+ */
+export function seedServerMentions(counts = {}, serverOf = () => null) {
+  const next = new Map();
+  for (const [cid, n] of Object.entries(counts || {})) {
+    const c = key(cid);
+    const sid = key(serverOf(c));
+    const v = Math.max(0, Math.floor(Number(n) || 0));
+    if (!c || !sid || !v) continue;
+    next.set(c, { serverId: sid, base: v, ids: new Set() });
+  }
+  byChannel.clear();
+  for (const [c, row] of next) byChannel.set(c, row);
+  emit();
 }
 
 export function mentionsForServer(serverId) {
   const sid = key(serverId);
   if (!sid) return 0;
   let n = 0;
-  for (const row of byChannel.values()) if (row.serverId === sid) n += row.ids.size;
+  for (const row of byChannel.values()) if (row.serverId === sid) n += countOf(row);
   return n;
 }
 

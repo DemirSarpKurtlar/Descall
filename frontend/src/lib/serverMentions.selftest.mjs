@@ -83,3 +83,17 @@ assert.match(sidebar, /mentionsForChannel\(/, "channel rows show the mention cou
 
 resetServerMentions();
 console.log("serverMentions.selftest.mjs: ok");
+
+// Server counter (server_channel_reads.mention_count) survives a restart.
+{
+  const M = await import("./serverMentions.js");
+  M.resetServerMentions();
+  M.seedServerMentions({ c1: 2, c2: 0, c9: 4 }, (cid) => (cid === "c9" ? null : "s1"));
+  if (M.mentionsForChannel("c1") !== 2 || M.mentionsForServer("s1") !== 2) throw new Error("seed count");
+  if (M.mentionsForChannel("c9") !== 0) throw new Error("unknown channel seeded");
+  M.noteServerMention({ serverId: "s1", channelId: "c1", messageId: "live-1" });
+  if (M.mentionsForChannel("c1") !== 3) throw new Error("live after seed");
+  M.clearChannelMentions("c1");
+  if (M.mentionsForServer("s1") !== 0) throw new Error("clear after seed");
+  console.log("serverMentions seed: ok");
+}

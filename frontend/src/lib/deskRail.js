@@ -57,12 +57,14 @@ export function serverHasUnread(server, channelUnread = {}, muted = false) {
 /**
  * Rail state of a tile: { unread, mentions }. `mentionsOf(serverId)` and `isMuted(serverId)`
  * come from lib/serverMentions.js and the server mute store.
+ * Discord rule (owner, 17 Dec 2026): a muted server shows no white unread dot, but its
+ * mentions keep the red count until they are read.
  */
 export function serverTileState(server, { channelUnread = {}, isMuted = () => false, mentionsOf = () => 0 } = {}) {
   const muted = Boolean(isMuted(server?.id));
   return {
     unread: serverHasUnread(server, channelUnread, muted),
-    mentions: muted ? 0 : Math.max(0, Number(mentionsOf(server?.id)) || 0),
+    mentions: Math.max(0, Number(mentionsOf(server?.id)) || 0),
   };
 }
 

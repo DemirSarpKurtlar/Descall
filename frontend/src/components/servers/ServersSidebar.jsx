@@ -253,7 +253,7 @@ export default function ServersSidebar({
   const hubMode = useHubMode(isMobile);
   // Server menu v2: desktop and iPad show the header dropdown; the iPhone opens the server sheet (hub root).
   const headerMenuHere = hubMode !== "phone";
-  const [serverMuteTick, setServerMuteTick] = useState(0);
+  const [, setServerMuteTick] = useState(0); // re-render when a server mute changes
   useEffect(() => subscribeServerMutes(() => setServerMuteTick((n) => n + 1)), []);
   const longPressRef = useRef(null);
   // Hub (iPhone / iPad glass) always; any other touch screen (Android, touch laptops,
@@ -452,20 +452,8 @@ export default function ServersSidebar({
   const participantStreams = serverVoice?.remoteStreams || null;
   const localVoiceStream = serverVoice?.localStream || null;
   const myVoiceUserId = serverVoice?.myUserId || null;
-  const serverUnreadById = useMemo(() => {
-    const map = {};
-    for (const server of servers) {
-      let sum = 0;
-      // A5: a muted server shows no badge (mockup 24 "Sessize al").
-      if (isServerMuted(server.id)) continue;
-      for (const ch of server.channels || []) {
-        if (ch.type !== "text" && ch.type !== "announcement") continue;
-        sum += Number(channelUnread[ch.id]) || 0;
-      }
-      if (sum > 0) map[server.id] = sum;
-    }
-    return map;
-  }, [servers, channelUnread, serverMuteTick]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Phone / old-nav server list rows use the rail's rules (lib/deskRail.js).
+  const phoneTile = (server) => serverTileState(server, { channelUnread, isMuted: isServerMuted, mentionsOf: mentionsForServer });
   const categories = useMemo(
     () => (activeServer?.channels || []).filter((c) => c.type === "category").sort((a, b) => a.position - b.position),
     [activeServer?.channels]
@@ -759,7 +747,7 @@ export default function ServersSidebar({
     >
       <button
         type="button"
-        className={`server-list-item${serverUnreadById[server.id] ? " has-unread" : ""}`}
+        className={`server-list-item${phoneTile(server).unread ? " has-unread" : ""}`}
         onClick={() => {
           if (dragServerId) return;
           onSelectServer?.(server);
@@ -774,7 +762,8 @@ export default function ServersSidebar({
           </span>
         </div>
         <span className="server-list-badge-slot">
-          <ServerUnreadBadge count={serverUnreadById[server.id] || 0} />
+          {/* Discord: red = mentions only (a muted server keeps them); plain unread = bold name + white dot. */}
+          <ServerUnreadBadge count={phoneTile(server).mentions} />
         </span>
       </button>
     </li>
@@ -2665,7 +2654,7 @@ function ChannelRow({
           {channel.nsfw ? <span className="dnav-tag" title={t("NSFW")}>{t("svh.badgeNsfw")}</span> : null}
           {isVoiceLike ? <ServerEventChannelTag channelId={channel.id} /> : null}
           {muted ? <BellOff size={14} className="dnav-mut-ic" aria-hidden /> : null}
-          {mentionCount > 0 && !muted ? <span className="dnav-cbdg" aria-hidden="true">{badgeText(mentionCount)}</span> : null}
+          {mentionCount > 0 ? <span className="dnav-cbdg" aria-hidden="true">{badgeText(mentionCount)}</span> : null}
           {isVoiceLike && voiceMembers.length > 0 ? <span className="dnav-cnt" aria-hidden="true">{voiceMembers.length}</span> : null}
           {rulesLocked && isVoiceLike ? (
             <span className="rsc-row-lock" id={`rsc-lock-${channel.id}`} title={t("rsc.lock.voiceLabel")}>
