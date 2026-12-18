@@ -36,6 +36,7 @@ import { ADMN_EN } from "./admn.en.js";
 import { TYA_EN } from "./tya.en.js";
 import { DSTORE_EN } from "./dstore.en.js";
 import { KESFET_EN } from "./kesfet.en.js";
+import { SV3D_EN } from "./sv3d.en.js";
 import { WN_EN } from "./wn.en.js";
 import { DNAVM_EN } from "./dnavm.en.js";
 import { DNAV_EN } from "./dnav.en.js";
@@ -169,6 +170,7 @@ export const nested = {
   tya: TYA_EN,
   dstore: DSTORE_EN,
   kesfet: KESFET_EN,
+  sv3d: SV3D_EN,
   wn: WN_EN,
   dnavm: DNAVM_EN,
   dnav: DNAV_EN,

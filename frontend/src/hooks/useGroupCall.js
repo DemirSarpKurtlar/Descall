@@ -47,6 +47,7 @@ import { planGroupResume, RESUME_ANSWER_WAIT_MS } from "../lib/groupCallResume";
 import { useVoiceDiagSnapshot } from "./useVoiceDiagSnapshot";
 import { createPeerConnection, attachLocalTracks, safeClosePeer, commitLocalDescription } from "../lib/webrtcPeerFactory";
 import { applyPlaybackGain, releasePlaybackGain } from "../lib/voiceGain";
+import { tagVoiceElement } from "../lib/spatialVoice.js";
 import { playVoiceElement } from "../lib/voicePlayback";
 import { captureMicWithFallback } from "../lib/micRecovery";
 import {
@@ -730,6 +731,8 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
           }
         }
         audioEl.muted = deafenedRef.current;
+        // 3D Ses: the element plays from this user's spot (lib/spatialVoice.js).
+        tagVoiceElement(audioEl, userId);
         applyPlaybackGain(audioEl, deafenedRef.current ? 0 : (storedVolume == null ? 1 : storedVolume));
         // Autoplay guard: a refused play() shows "Sesi aç" and retries on the next tap.
         const voiceMeta = { source: "group", peerId: userId, receiver: e.receiver, getPc: () => pcMapRef.current.get(userId)?.pc || null };

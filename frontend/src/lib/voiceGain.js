@@ -54,6 +54,15 @@
 import { registerSinkContext, registerSinkElement } from "./callAudioDevices.js";
 import { forgetVoiceElement, registerVoiceContext } from "./voicePlayback.js";
 import { effectivePlaybackGain, outputGainFactor, subscribeOutputVolume } from "./outputVolume.js";
+import {
+  GLIDE_SECONDS,
+  PANNER,
+  getSpatialState,
+  listenerForward,
+  spatialTargetFor,
+  subscribeSpatial,
+  toWebAudio,
+} from "./spatialVoice.js";
 
 const graphs = new WeakMap();
 // Speaker volume (Settings > Ses ve Görüntü): each element's own level is kept
@@ -71,9 +80,16 @@ function pruneRequested() {
 function followMaster() {
   if (masterSubscribed) return;
   masterSubscribed = true;
-  subscribeOutputVolume(() => {
+  const reapply = () => {
     pruneRequested();
     for (const [el, level] of requested) setElementLevel(el, effectivePlaybackGain(level));
+  };
+  subscribeOutputVolume(reapply);
+  // 3D Ses: turning the mode on / off, a new spot or a head turn re-runs every voice
+  // (the graph is built / dropped, the panner glides to its new place).
+  subscribeSpatial(() => {
+    reapply();
+    if (shared.ctx) syncListener(shared.ctx);
   });
 }
 
@@ -202,7 +218,7 @@ function isStreamElement(el) {
  * element volume up to 100 %, the shared stream graph above it.
  */
 function applyStreamBoost(el, level, existing) {
-  if (level <= 1) {
+  if (level <= 1 && !spatialTargetFor(el)) {
     if (existing) dropGraph(el, existing);
     el.volume = level;
     return level;
@@ -216,6 +232,7 @@ function applyStreamBoost(el, level, existing) {
   }
   graph.level = level;
   graph.gain.gain.value = level;
+  syncPanner(el, graph);
   syncStreamSource(el, graph);
   if (graph.ctx.state === "suspended") {
     const p = graph.ctx.resume?.();
@@ -223,6 +240,102 @@ function applyStreamBoost(el, level, existing) {
   }
   refreshLockedMute(el, graph);
   return level;
+}
+
+// ── 3D Ses (lib/spatialVoice.js) ───────────────────────────────────────────
+// gain -> panner (HRTF, inverse distance, no reverb) -> limiter, only while the
+// element's user has a spot and the mode is on; otherwise gain -> limiter.
+
+// A glide is a short linear ramp that ENDS: setTargetAtTime never finishes, and an
+// AudioParam with a running automation makes the PannerNode compute every sample
+// (measured: 25 voices cost ~3x more CPU with setTargetAtTime left on).
+function setParam(param, value, ctx, glide) {
+  if (!param) return;
+  const now = ctx?.currentTime;
+  if (glide && typeof param.linearRampToValueAtTime === "function" && Number.isFinite(now)) {
+    try {
+      param.cancelScheduledValues?.(now);
+      param.setValueAtTime(param.value, now);
+      param.linearRampToValueAtTime(value, now + GLIDE_SECONDS);
+      return;
+    } catch {
+      /* fall back to a jump */
+    }
+  }
+  try {
+    param.cancelScheduledValues?.(Number.isFinite(now) ? now : 0);
+  } catch {
+    /* ignore */
+  }
+  param.value = value;
+}
+
+function placePanner(panner, ctx, id, glide) {
+  const pos = getSpatialState().positions[id];
+  const { x, y, z } = toWebAudio(pos);
+  if (panner.positionX) {
+    setParam(panner.positionX, x, ctx, glide);
+    setParam(panner.positionY, y, ctx, glide);
+    setParam(panner.positionZ, z, ctx, glide);
+  } else if (typeof panner.setPosition === "function") {
+    panner.setPosition(x, y, z);
+  }
+}
+
+function rewire(graph, panner) {
+  try { graph.gain.disconnect(); } catch { /* ignore */ }
+  if (graph.panner && graph.panner !== panner) {
+    try { graph.panner.disconnect(); } catch { /* ignore */ }
+  }
+  graph.panner = panner || null;
+  if (panner) {
+    graph.gain.connect(panner);
+    panner.connect(graph.limiter);
+  } else {
+    graph.gain.connect(graph.limiter);
+  }
+}
+
+function syncPanner(el, graph) {
+  const id = spatialTargetFor(el);
+  if (!id) {
+    if (graph.panner) rewire(graph, null);
+    return;
+  }
+  if (!graph.panner) {
+    let panner = null;
+    try {
+      panner = graph.ctx.createPanner();
+      for (const [k, v] of Object.entries(PANNER)) panner[k] = v;
+    } catch {
+      return; // no PannerNode: the voice keeps playing plain
+    }
+    placePanner(panner, graph.ctx, id, false);
+    rewire(graph, panner);
+    syncListener(graph.ctx);
+    return;
+  }
+  placePanner(graph.panner, graph.ctx, id, true);
+}
+
+/** The listener sits at the origin; its head turn is the forward vector. */
+function syncListener(ctx) {
+  const listener = ctx?.listener;
+  if (!listener) return;
+  const f = listenerForward(getSpatialState().yaw);
+  if (listener.forwardX) {
+    setParam(listener.positionX, 0, ctx, false);
+    setParam(listener.positionY, 0, ctx, false);
+    setParam(listener.positionZ, 0, ctx, false);
+    setParam(listener.forwardX, f.x, ctx, true);
+    setParam(listener.forwardY, f.y, ctx, true);
+    setParam(listener.forwardZ, f.z, ctx, true);
+    setParam(listener.upX, 0, ctx, false);
+    setParam(listener.upY, 1, ctx, false);
+    setParam(listener.upZ, 0, ctx, false);
+  } else if (typeof listener.setOrientation === "function") {
+    listener.setOrientation(f.x, f.y, f.z, 0, 1, 0);
+  }
 }
 
 /** Back to the element's own output: graph nodes gone, our mute lifted. */
@@ -376,6 +489,7 @@ function buildLockedGraph(el) {
       limiter,
       mode: "stream",
       shared: true,
+      panner: null,
       source: null,
       key: "",
       stream: null,
@@ -392,7 +506,7 @@ function buildLockedGraph(el) {
     graph.unregister = () => {
       el.removeEventListener?.("loadstart", graph.onTracks);
       bindStream(graph, null);
-      for (const n of [graph.source, node, limiter]) {
+      for (const n of [graph.source, node, graph.panner, limiter]) {
         try { n?.disconnect?.(); } catch { /* ignore */ }
       }
       shared.members.delete(el);

@@ -91,6 +91,10 @@ function streamHasLiveVideo(stream) {
 
 const MINI_DEFAULTS = Object.freeze({ enabled: true });
 
+import SpatialRoom from "./voice/spatial/SpatialRoom.jsx";
+import SpatialDockButton from "./voice/spatial/SpatialDockButton.jsx";
+import { getSpatialState, setSpatialEnabled, spatialSupported } from "../lib/spatialVoice.js";
+
 export default function CallOverlay({ call, groupCall, me, groupName = "", onReturnToCall, socket = null }) {
   const t = useT();
   const { toast } = useToast();
@@ -114,6 +118,8 @@ export default function CallOverlay({ call, groupCall, me, groupName = "", onRet
   const [showChat, setShowChat] = useState(false);
   const [screenExpanded, setScreenExpanded] = useState(false);
   const [showMoreMenu, setShowMoreMenu] = useState(false);
+  // 3D Ses (draft A "Oda paneli"): the call stage becomes the room while open (Tauri only).
+  const [spatialOpen, setSpatialOpen] = useState(false);
   const outputMenuRef = useRef(null);
   const [showScreenQuality, setShowScreenQuality] = useState(false);
   const [screenShareVolume, setScreenShareVolume] = useState(100);
@@ -455,6 +461,25 @@ export default function CallOverlay({ call, groupCall, me, groupName = "", onRet
         : [])
     : (groupCall?.participants ?? []).filter((p) => p.id !== localId);
 
+  const spatialPeople = remoteParticipants
+    .filter((p) => p?.id != null)
+    .map((p) => ({
+      id: String(p.id),
+      name: p.username || resolveDisplayName(p) || "User",
+      user: p,
+      stream: p.stream || null,
+      muted: Boolean(p.isMuted || p.muted),
+    }));
+  const showSpatial = spatialOpen && active && mode === "active" && spatialSupported();
+  const toggleSpatial = () => {
+    if (spatialOpen) {
+      setSpatialOpen(false);
+      return;
+    }
+    if (!getSpatialState().enabled) setSpatialEnabled(true, spatialPeople.map((p) => p.id));
+    setSpatialOpen(true);
+  };
+
   // All screen sharers: remote peers sharing only (exclude local, handled separately by screenSharing flag)
   // Prefer the explicit remoteScreenSharing flag, but also recover when a
   // live screen stream is present without the socket signal (merge regression
@@ -783,6 +808,9 @@ export default function CallOverlay({ call, groupCall, me, groupName = "", onRet
           paddingRight: "env(safe-area-inset-right, 0px)",
         }}
       >
+        {showSpatial ? (
+          <SpatialRoom people={spatialPeople} me={me} onClose={() => setSpatialOpen(false)} />
+        ) : (
         <motion.div
           key={anyScreenShare ? "share" : `grid-${shareEpochRef.current}`}
           className="call-stage-stack"
@@ -855,6 +883,7 @@ export default function CallOverlay({ call, groupCall, me, groupName = "", onRet
           ) : null}
         </AnimatePresence>
         </motion.div>
+        )}
       </div>
 
       {/* ====== BOTTOM CONTROL BAR ====== */}
@@ -1190,6 +1219,15 @@ export default function CallOverlay({ call, groupCall, me, groupName = "", onRet
             </div>
             )}
 
+            {mode === "active" ? (
+              <SpatialDockButton
+                className={glass ? "g-cb gd-call-btn" : "gd-call-btn"}
+                open={showSpatial}
+                onToggle={toggleSpatial}
+                size={narrowViewport ? 19 : 22}
+                style={{ width: narrowViewport ? 46 : 52, height: narrowViewport ? 46 : 52, borderRadius: "50%", background: "rgba(118,118,128,0.32)", border: "none", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", cursor: "pointer", flexShrink: 0 }}
+              />
+            ) : null}
             </div>
 
             <CircleBtn

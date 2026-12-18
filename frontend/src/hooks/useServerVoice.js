@@ -17,6 +17,7 @@ import { subscribeNetworkChange } from "../lib/networkChange";
 import { createPeerConnection, attachLocalTracks, safeClosePeer, commitLocalDescription } from "../lib/webrtcPeerFactory";
 import { applyRemoteOffer } from "../lib/webrtcNegotiation";
 import { applyPlaybackGain, releasePlaybackGain } from "../lib/voiceGain";
+import { tagVoiceElement } from "../lib/spatialVoice.js";
 import { onVoiceWake, playVoiceElement } from "../lib/voicePlayback";
 import { installCriticalTimers } from "../lib/workerTimers";
 import { captureMicWithFallback } from "../lib/micRecovery";
@@ -584,6 +585,8 @@ export function useServerVoice(socket) {
 
   const applyVoiceElement = useCallback((userId, el) => {
     if (!el) return;
+    // 3D Ses: the element plays from this user's spot (lib/spatialVoice.js).
+    tagVoiceElement(el, userId);
     const earsOff =
       Boolean(serverDeafenedRef.current || deafenedRef.current) || remoteSilencedRef.current.has(String(userId));
     el.muted = earsOff;
