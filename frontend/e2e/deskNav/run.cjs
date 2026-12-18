@@ -318,18 +318,20 @@ async function makeContext(browser, b, { kind = 'tauri', theme = 'dark', viewpor
       const body = fs.readFileSync(file);
       const headers = { 'content-type': tauri.MIME[ext] || 'application/octet-stream' };
       if (ext === '.html' && kind === 'tauri') headers['content-security-policy'] = tauri.cspHeader(body.toString('utf8'));
-      return rt.fulfill({ status: 200, headers, body });
+      // The page can close while a request is in flight (the test moved on); a late
+      // fulfill then rejects with "Fetch response has been disposed". Swallow only that.
+      return rt.fulfill({ status: 200, headers, body }).catch(() => {});
     }
     if (u.origin === API) {
       try {
         const res = await rt.fetch({ url: `http://127.0.0.1:${PORT}${u.pathname}${u.search}`, headers: { ...rt.request().headers(), origin: ORIGIN, host: 'des-call.onrender.com', 'x-forwarded-proto': 'https' } });
         if (DEBUG && res.status() >= 400) log('resp', res.status(), u.pathname, 'auth=' + String(rt.request().headers().authorization || '').slice(0, 30), (await res.text()).slice(0, 200));
-        return rt.fulfill({ response: res });
+        return await rt.fulfill({ response: res });
       } catch {
-        return rt.abort();
+        return rt.abort().catch(() => {});
       }
     }
-    return rt.abort();
+    return rt.abort().catch(() => {});
   });
   // The socket upgrades to a WebSocket proxied to the stand-in (polling through the route
   // handler is ~150 ms per round trip, the user panel shows the signalling ping).
