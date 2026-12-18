@@ -71,11 +71,61 @@ t("rulesToText / parseLegacyText round trip", () => {
 
 t("parseLegacyText: plain lines, bullets, long lines", () => {
   const r = m.parseLegacyText("- Be kind\n\n* No spam\n3) Use the right channel\n" + "x".repeat(100));
-  assert.deepEqual(r.slice(0, 3).map((x) => x.title), ["Be kind", "No spam", "Use the right channel"]);
-  assert.equal(r[3].title.length, 80);
-  assert.equal(r[3].detail.length, 20);
+  assert.deepEqual(r.map((x) => x.title), ["Be kind", "No spam", "Use the right channel"]);
+  // An unmarked line under a numbered one belongs to that rule (Discord-style text).
+  assert.equal(r[2].detail, "x".repeat(100));
+  // One 100-letter "word" with nothing to cut at: the only case with a hard cut.
+  const word = m.parseLegacyText("x".repeat(100));
+  assert.equal(word[0].title.length, 80);
+  assert.equal(word[0].detail.length, 20);
   assert.equal(m.parseLegacyText(Array.from({ length: 20 }, (_, i) => `r${i}`).join("\n")).length, 15);
   assert.deepEqual(m.parseLegacyText(""), []);
+});
+
+// Owner report "kurallar kayıyor" (17 Dec 2026): "1. Be Respectful\nTreat every member..." came
+// out as two rules, the second cut at character 80 inside a word ("discriminatio / n").
+t("parseLegacyText: title line + detail line (Discord style), never cut inside a word", () => {
+  const text = [
+    "1. Be Respectful",
+    "Treat every member kindly. No insults, hate speech, harassment, or discrimination of any kind.",
+    "",
+    "2. Right Channel Only",
+    "Post your promotions only in the designated promo channels. Off-topic ads in other channels will be removed.",
+    "",
+    "3. No Spam",
+    "No flooding, repeated posts, or mass pings.",
+    "Do not send unwanted ads or invites through DMs.",
+  ].join("\n");
+  const r = m.parseLegacyText(text);
+  assert.deepEqual(r.map((x) => x.title), ["Be Respectful", "Right Channel Only", "No Spam"]);
+  assert.equal(r[0].detail, "Treat every member kindly. No insults, hate speech, harassment, or discrimination of any kind.");
+  assert.equal(r[2].detail, "No flooding, repeated posts, or mass pings.\nDo not send unwanted ads or invites through DMs.");
+  // Same text without numbers: blank-line paragraphs.
+  const plain = m.parseLegacyText(text.replace(/^\d\. /gm, ""));
+  assert.deepEqual(plain.map((x) => x.title), ["Be Respectful", "Right Channel Only", "No Spam"]);
+  // 10 rules written as 20 lines are 10 rules, not the first 15 lines.
+  const ten = Array.from({ length: 10 }, (_, i) => `${i + 1}. Kural ${i + 1}\nAçıklama ${i + 1}`).join("\n\n");
+  assert.equal(m.parseLegacyText(ten).length, 10);
+});
+
+t("parseLegacyText: long one-line rules split at a sentence or a word", () => {
+  const r = m.parseLegacyText([
+    "1. Saygılı ol. Hakaret, taciz, nefret söylemi, ayrımcılık ve tehdit kesinlikle yasaktır, uyarısız ban sebebidir.",
+    "2. Herkese nazik davran, hakaret, nefret söylemi, taciz veya herhangi bir türde ayrımcılık kesinlikle yasaktır",
+    "3. Spam yok: flood ve reklam yasak.",
+  ].join("\n"));
+  assert.equal(r[0].title, "Saygılı ol");
+  assert.equal(r[0].detail, "Hakaret, taciz, nefret söylemi, ayrımcılık ve tehdit kesinlikle yasaktır, uyarısız ban sebebidir.");
+  assert.ok(Array.from(r[1].title).length <= 80);
+  assert.ok(/\S$/.test(r[1].title) && !/ayr$/.test(r[1].title));
+  const long = "Herkese nazik davran, hakaret, nefret söylemi, taciz veya herhangi bir türde ayrımcılık kesinlikle yasaktır";
+  assert.ok(long.startsWith(r[1].title) && long.endsWith(r[1].detail), JSON.stringify(r[1]));
+  assert.ok(/^\S/.test(r[1].detail) && long.slice(r[1].title.length).trim().replace(/^[,;]\s*/, "") === r[1].detail);
+  assert.deepEqual([r[2].title, r[2].detail], ["Spam yok", "flood ve reklam yasak."]);
+  for (const rule of r) {
+    const words = `${rule.title} ${rule.detail}`.split(/\s+/);
+    assert.ok(words.every((w) => w.length < 40));
+  }
 });
 
 const ready = (extra = {}) => ({ id: "s", owner_id: "own", rules_screening: true, rules: [{ id: "aaaa", title: "Be kind", detail: "" }], rules_version: 2, ...extra });
