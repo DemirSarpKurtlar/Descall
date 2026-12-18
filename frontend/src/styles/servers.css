@@ -5858,3 +5858,81 @@ html:not(.glass-desktop) .sra-filter select { padding: 0 16px 0 0; background-po
   background: var(--text-0);
   transform: translateY(-50%);
 }
+
+/* ── Server indicators, Discord draft A (phone list, phone / old channel column) ──
+   white pill + bold = unread, red = mentions only, muted = quiet ink + bell-slash.
+   Muted rows use the quiet ink, never a layer opacity (AGENTS.md contrast rule). */
+.server-list-badge-slot {
+  gap: 8px;
+}
+.server-list-mute-ic {
+  flex: none;
+  color: var(--text-muted);
+}
+.server-list-item.is-muted .server-list-name {
+  color: var(--text-muted);
+}
+.server-list-badge-slot .server-unread-badge.is-mention {
+  min-width: 22px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 11px;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.server-unread-badge.is-mention {
+  font-variant-numeric: tabular-nums;
+}
+/* -8 px = the scrolling list's own edge (further out would be clipped by it). */
+.server-channel-row-wrap.has-unread::before {
+  content: "";
+  position: absolute;
+  left: -8px;
+  top: 50%;
+  width: 4px;
+  height: 8px;
+  border-radius: 0 4px 4px 0;
+  background: var(--text-0);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.server-channel-row-wrap.is-muted-channel > .server-channel-row {
+  opacity: 1;
+  color: var(--text-muted);
+}
+.server-channel-row-wrap.is-muted-channel .server-channel-mute-icon {
+  margin-left: auto;
+  opacity: 1;
+}
+.server-channel-cat-mut {
+  flex: none;
+  margin: 0 14px 0 auto;
+  color: var(--text-muted);
+}
+.server-channel-cat.is-muted .server-channel-cat-btn {
+  color: var(--text-muted);
+}
+html.glass-ui .app-root.g-shell .servers-sidebar .server-list-item .server-list-name {
+  color: var(--g-t2);
+  font-weight: 550;
+}
+html.glass-ui .app-root.g-shell .servers-sidebar .server-list-item.has-unread .server-list-name {
+  color: var(--g-t1);
+  font-weight: 700;
+}
+html.glass-ui .app-root.g-shell .servers-sidebar .server-list-item.is-muted .server-list-name,
+html.glass-ui .app-root.g-shell .servers-sidebar .server-list-mute-ic {
+  color: var(--g-t3);
+}
+html.glass-ui .app-root.g-shell .servers-sidebar .server-list-item.has-unread::before,
+html.glass-ui .app-root.g-shell .g-server-pane .server-channel-row-wrap.has-unread::before {
+  background: var(--g-t1);
+}
+html.glass-ui .app-root.g-shell .g-server-pane .server-channel-row-wrap.has-unread > .server-channel-row {
+  color: var(--g-t1);
+  font-weight: 650;
+}
+html.glass-ui .app-root.g-shell .g-server-pane .server-channel-row-wrap.is-muted-channel > .server-channel-row,
+html.glass-ui .app-root.g-shell .g-server-pane .server-channel-cat.is-muted .server-channel-cat-btn {
+  color: var(--g-t3);
+}

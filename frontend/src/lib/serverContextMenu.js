@@ -35,6 +35,17 @@ export const NOTIFICATION_LEVELS = Object.freeze([
   Object.freeze({ id: "muted", label: "srvmenu.lvlNone", icon: "bellOff" }),
 ]);
 
+/** "@everyone ve @here'ı bastır" / "Rol bahsetmelerini bastır" (server_members.suppress_*). */
+export const MENTION_FILTERS = Object.freeze([
+  Object.freeze({ id: "suppressEveryone", label: "snf.suppressEveryone", icon: "megaphone" }),
+  Object.freeze({ id: "suppressRoles", label: "snf.suppressRoles", icon: "roles" }),
+]);
+
+/** The backend reported the account prefs for this server (20261218n). */
+export function serverHasMentionFilters(server) {
+  return Boolean(server && typeof server === "object" && "suppressEveryone" in server);
+}
+
 export function notificationLevelOf(server) {
   const lv = server?.notificationLevel;
   return lv === "mentions" || lv === "muted" ? lv : "all";
@@ -133,7 +144,14 @@ export function buildServerMenu({ server, folders = [], unread = 0, mute = null,
       label: "srvmenu.notifications",
       icon: "bell",
       hint: NOTIFICATION_LEVELS.find((l) => l.id === level)?.label,
-      submenu: NOTIFICATION_LEVELS.map((l) => ({ id: `level:${l.id}`, label: l.label, icon: l.icon, value: l.id, checked: l.id === level })),
+      submenu: tidySeparators([
+        ...NOTIFICATION_LEVELS.map((l) => ({ id: `level:${l.id}`, label: l.label, icon: l.icon, value: l.id, checked: l.id === level })),
+        // Discord's mention filters, stored on the account (only when the backend has them;
+        // pointless under "Hiçbiri", which already drops every mention).
+        ...(serverHasMentionFilters(server) && level !== "muted"
+          ? ["-", ...MENTION_FILTERS.map((f) => ({ id: `suppress:${f.id}`, label: f.label, icon: f.icon, value: f.id, checked: Boolean(server[f.id]) }))]
+          : []),
+      ]),
     },
     muteItem,
     caps.nickname ? { id: "nickname", label: "srvmenu.profile", icon: "profile", hint: nick ? undefined : "srvmenu.profileHint", hintText: nick || undefined } : null,
@@ -175,13 +193,15 @@ export function buildFolderMenu({ folder, collapsed = false, anyUnread = false, 
  * Category row menu (desktop, open server). `caps` = { manageChannels, manageRoles }
  * of the open server (a category is always in the open server).
  */
-export function buildCategoryMenu({ category, caps = {}, collapsed = false, unread = 0 } = {}) {
+export function buildCategoryMenu({ category, caps = {}, collapsed = false, unread = 0, muted = false } = {}) {
   if (!category) return [];
   const mc = Boolean(caps.manageChannels);
   const mr = Boolean(caps.manageRoles);
   return tidySeparators([
     { id: "markRead", label: "srvmenu.markCategoryRead", icon: "markRead", disabled: !(Number(unread) > 0) },
     { id: "toggle", label: collapsed ? "srvmenu.expandCategory" : "srvmenu.collapseCategory", icon: collapsed ? "expand" : "collapse" },
+    // Discord: a muted category hides its channels' white dots; mentions still count.
+    muted ? { id: "unmuteCategory", label: "snf.unmuteCategory", icon: "bell" } : { id: "muteCategory", label: "snf.muteCategory", icon: "bellOff" },
     "-",
     mc ? { id: "createChannel", label: "srvmenu.createChannel", icon: "channel" } : null,
     mr ? { id: "access", label: "srvmenu.categoryAccess", icon: "lock" } : null,

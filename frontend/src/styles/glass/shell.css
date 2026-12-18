@@ -796,6 +796,22 @@ html.glass-ui .g-dotb {
   box-shadow: 0 0 0 2px rgba(20, 22, 32, 0.9);
 }
 
+/* Sunucular tab, Discord: unread messages but no mention = a small white dot (red = mentions). */
+html.glass-ui .g-dotw {
+  position: absolute;
+  top: 5px;
+  left: calc(50% + 12px);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--g-t1, #fff);
+  box-shadow: 0 0 0 2px rgba(20, 22, 32, 0.9);
+  pointer-events: none;
+}
+html.glass-ui[data-theme="light"] .g-dotw {
+  box-shadow: 0 0 0 2px var(--g-base-1);
+}
+
 /* iOS 26 app: the native Liquid Glass UITabBar (DescallGlassTabBar) is on
    screen over this one. Only `.is-native` (set after the plugin confirmed the
    bar is shown) hides the web bar; web and older iOS never get it. */

@@ -38,8 +38,12 @@ export const COVER_SETTLE_MS = 350;
 const COVER_ATTRS = ["class", "style", "hidden", "open", "aria-hidden", "data-state"];
 const COVER_EVENTS = ["transitionend", "animationend", "transitioncancel"];
 
-/** Badge as the native side shows it: "" for none, "99+" above 99. */
+/** The small white "unread, no mention" dot (Sunucular tab); the native bar draws a dot for it. */
+export const DOT_BADGE = "•";
+
+/** Badge as the native side shows it: "" for none, "99+" above 99, DOT_BADGE as is. */
 export function badgeLabel(value) {
+  if (value === DOT_BADGE) return DOT_BADGE;
   const n = Number(value) || 0;
   if (n <= 0) return "";
   return n > 99 ? "99+" : String(Math.floor(n));

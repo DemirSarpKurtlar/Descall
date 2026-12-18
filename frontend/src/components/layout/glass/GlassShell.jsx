@@ -299,6 +299,8 @@ export function GlassTabBar({ items, activeId, onSelect, badges = {}, nativeActi
       {items.map((item, index) => {
         const on = item.id === activeId;
         const badge = Number(badges[item.id]) || 0;
+        // Sunucular (Discord): a small white dot when there are unread messages but no mention.
+        const dot = item.id === "servers" && !badge && Boolean(badges.serversDot);
         return (
           <GlassTab
             key={item.id}
@@ -306,6 +308,7 @@ export function GlassTabBar({ items, activeId, onSelect, badges = {}, nativeActi
             on={on}
             label={item.label}
             badge={badge}
+            dot={dot}
             onSelect={() => onSelect(item.id)}
           >
             <TabBarGlyph id={item.id} />
@@ -316,7 +319,8 @@ export function GlassTabBar({ items, activeId, onSelect, badges = {}, nativeActi
   );
 }
 
-function GlassTab({ index, on, label, badge, onSelect, children }) {
+function GlassTab({ index, on, label, badge, dot = false, onSelect, children }) {
+  const t = useT();
   const press = usePressFeedback({ scale: 0.92 });
   return (
     <button
@@ -325,13 +329,13 @@ function GlassTab({ index, on, label, badge, onSelect, children }) {
       data-tab-index={index}
       className={`g-tab${on ? " on" : ""}`}
       aria-current={on ? "page" : undefined}
-      aria-label={badge > 0 ? `${label} ${badge > 99 ? "99+" : badge}` : label}
+      aria-label={badge > 0 ? `${label} ${badge > 99 ? "99+" : badge}` : dot ? `${label}, ${t("dnr.unread")}` : label}
       // Re-tapping the current tab returns to its root list (iOS pop-to-root).
       onClick={() => onSelect()}
     >
       {children}
       <span className="g-tab-label">{label}</span>
-      {badge > 0 ? <span className="g-dotb">{badge > 99 ? "99+" : badge}</span> : null}
+      {badge > 0 ? <span className="g-dotb">{badge > 99 ? "99+" : badge}</span> : dot ? <span className="g-dotw" aria-hidden="true" /> : null}
     </button>
   );
 }

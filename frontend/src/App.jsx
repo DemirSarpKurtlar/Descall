@@ -176,7 +176,10 @@ import { GlassConfirmHost } from "./components/ui/GlassConfirm";
 import { isCapacitorNativeShell } from "./lib/entryShell";
 import BirthDateGate from "./components/auth/BirthDateGate";
 import SignInMethodGate from "./components/auth/SignInMethodGate";
-import { isChannelMuted } from "./lib/serverChannelMutes";
+import { isChannelEffectivelyMuted, registerChannelParents } from "./lib/serverChannelMutes";
+import { isServerMuted, syncServerMutesFromList, untilToAccount } from "./components/servers/hub/serverMute";
+import { effectiveServerLevel } from "./lib/deskRail.js";
+import { updateServerMemberSettings } from "./api/servers";
 import { noteServerMention, seedServerMentions } from "./lib/serverMentions.js";
 import { listenForPushSubscriptionChange, subscribeWebPush, unsubscribeWebPushForLogout } from "./lib/webPushSubscription";
 import {
@@ -1241,10 +1244,35 @@ export default function App() {
 
   useEffect(() => {
     myServersRef.current = myServers;
+    // A muted category mutes its channels (lib/serverChannelMutes.js needs each parent).
+    registerChannelParents(myServers);
+  }, [myServers]);
+
+  // Server mutes live on the account (owner, 18 Dec 2026: "susturma bütün cihazlarda ortak"):
+  // the list's mutedUntil wins on this device; a device-only mute from before is handed over
+  // once (its old level comes back, the mute now does that job). Old backends skip all this.
+  const muteHandoverRef = useRef(new Set());
+  useEffect(() => {
+    if (!Array.isArray(myServers) || !myServers.length) return;
+    const handover = syncServerMutesFromList(myServers);
+    for (const m of handover) {
+      const key = String(m.serverId);
+      if (muteHandoverRef.current.has(key)) continue;
+      muteHandoverRef.current.add(key);
+      updateServerMemberSettings(m.serverId, { mutedUntil: untilToAccount(m.until), restoreLevel: m.prevLevel })
+        .then((res) => {
+          if (!res || !("mutedUntil" in res)) return;
+          setMyServers((prev) => prev.map((sv) => (String(sv.id) === key
+            ? { ...sv, mutedUntil: res.mutedUntil ?? null, notificationLevel: res.notificationLevel || sv.notificationLevel }
+            : sv)));
+        })
+        .catch((err) => console.warn("[App] server mute hand-over failed:", err?.message || err));
+    }
   }, [myServers]);
 
   const bumpChannelUnread = useCallback((channelId, eventId = null) => {
-    if (!channelId || isChannelMuted(channelId)) return;
+    // A muted channel or category: no white dot (Discord); mentions are counted elsewhere.
+    if (!channelId || isChannelEffectivelyMuted(channelId)) return;
     if (activeChannelRef.current?.id === channelId) return;
     if (eventId) {
       const key = String(eventId);
@@ -1423,12 +1451,15 @@ export default function App() {
     activeDmUser?.id && dmByUserId[activeDmUser.id] === undefined && dmLoadErrors[activeDmUser.id]
   );
 
-  /** Discord-like per-server notification level: all | mentions | muted */
+  /**
+   * Discord-like per-server notification level: all | mentions | muted, as it acts now:
+   * a muted server (account or device mute) behaves like "mentions" (no sound / card for
+   * plain messages, mentions still notify); "muted" ("Hiçbiri") stays "muted".
+   */
   const getServerNotificationLevel = useCallback((serverId) => {
     if (!serverId) return "all";
     const s = myServersRef.current?.find((x) => String(x.id) === String(serverId));
-    const level = String(s?.notificationLevel || "all").toLowerCase();
-    return ["all", "mentions", "muted"].includes(level) ? level : "all";
+    return effectiveServerLevel(s?.notificationLevel, isServerMuted(serverId));
   }, []);
 
   const commitSessionUser = useCallback((user) => {

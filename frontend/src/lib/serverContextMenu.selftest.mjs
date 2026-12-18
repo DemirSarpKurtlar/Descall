@@ -123,6 +123,21 @@ assert.ok(ids(buildServerMenu({ server: member, folders })).includes("moveToFold
 const sv = { channels: [{ id: "a", type: "text" }, { id: "b", type: "voice" }, { id: "c", type: "announcement" }, { id: "d", type: "text" }] };
 assert.deepEqual(unreadChannelsOf(sv, { a: 2, b: 5, c: 1, d: 0 }), ["a", "c"]);
 
+// Mention filters (account prefs, 20261218n): only when the backend reports them, not under "Hiçbiri".
+{
+  const withPrefs = { id: "p1", notificationLevel: "all", suppressEveryone: true, suppressRoles: false };
+  const notif = buildServerMenu({ server: withPrefs }).find((x) => x !== "-" && x.id === "notifications");
+  const subIds = notif.submenu.filter((x) => x !== "-").map((x) => x.id);
+  assert.deepEqual(subIds, ["level:all", "level:mentions", "level:muted", "suppress:suppressEveryone", "suppress:suppressRoles"]);
+  assert.equal(notif.submenu.find((x) => x.id === "suppress:suppressEveryone").checked, true);
+  assert.equal(notif.submenu.find((x) => x.id === "suppress:suppressRoles").checked, false);
+  assert.equal(notif.submenu.find((x) => x.id === "suppress:suppressRoles").label, "snf.suppressRoles");
+  const old = buildServerMenu({ server: { id: "p2", notificationLevel: "all" } }).find((x) => x !== "-" && x.id === "notifications");
+  assert.equal(old.submenu.filter((x) => x !== "-").length, 3, "old backend: levels only");
+  const none = buildServerMenu({ server: { ...withPrefs, notificationLevel: "muted" } }).find((x) => x !== "-" && x.id === "notifications");
+  assert.equal(none.submenu.filter((x) => x !== "-").length, 3, "Hiçbiri: nothing to suppress");
+}
+
 // Folder menu.
 let f = buildFolderMenu({ folder: { id: 1 }, collapsed: false, count: 3, allMuted: false, anyUnread: false });
 assert.deepEqual(top(f), ["toggle", "markAllRead", "muteAll", "rename", "deleteFolder"]);
@@ -135,10 +150,12 @@ assert.ok(!top(buildFolderMenu({ folder: { id: 1 }, count: 0 })).includes("muteA
 assert.ok(f.at(-1).danger);
 
 // Category menu: everyone can collapse / mark read; management by permission.
-assert.deepEqual(top(buildCategoryMenu({ category: { id: 1 } })), ["markRead", "toggle"]);
-assert.deepEqual(top(buildCategoryMenu({ category: { id: 1 }, caps: { manageRoles: true } })), ["markRead", "toggle", "access"]);
+// Discord: every member can mute a category (its channels lose the white dot, mentions stay).
+assert.deepEqual(top(buildCategoryMenu({ category: { id: 1 } })), ["markRead", "toggle", "muteCategory"]);
+assert.deepEqual(top(buildCategoryMenu({ category: { id: 1 }, muted: true })), ["markRead", "toggle", "unmuteCategory"]);
+assert.deepEqual(top(buildCategoryMenu({ category: { id: 1 }, caps: { manageRoles: true } })), ["markRead", "toggle", "muteCategory", "access"]);
 const c = buildCategoryMenu({ category: { id: 1 }, caps: { manageChannels: true, manageRoles: true }, unread: 2 });
-assert.deepEqual(top(c), ["markRead", "toggle", "createChannel", "access", "edit", "deleteCategory"]);
+assert.deepEqual(top(c), ["markRead", "toggle", "muteCategory", "createChannel", "access", "edit", "deleteCategory"]);
 assert.ok(c.at(-1).danger && c.at(-2) === "-");
 
 // Side submenu placement: right of the menu, else left, else clamped; row-aligned.

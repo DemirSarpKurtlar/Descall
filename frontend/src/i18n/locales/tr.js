@@ -25,6 +25,7 @@ import { FW_TR } from "./fw.tr.js";
 import { ISV_TR } from "./isv.tr.js";
 import { BCEL_TR } from "./bcel.tr.js";
 import { STS_TR } from "./sts.tr.js";
+import { SNF_TR } from "./snf.tr.js";
 import { STO_TR } from "./sto.tr.js";
 import { STOV_TR } from "./stov.tr.js";
 import { STOE_TR } from "./stoe.tr.js";
@@ -162,6 +163,7 @@ export const nested = {
   isv: ISV_TR,
   bcel: BCEL_TR,
   sts: STS_TR,
+  snf: SNF_TR,
   sto: STO_TR,
   stov: STOV_TR,
   stoe: STOE_TR,

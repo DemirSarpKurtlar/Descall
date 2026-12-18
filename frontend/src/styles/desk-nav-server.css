@@ -636,3 +636,10 @@ html[data-theme="light"] .dnav-banner::after {
     background: CanvasText;
   }
 }
+
+/* Muted category (Discord): bell-slash at the end of the section; its channels are muted too. */
+.dnav-sec-mut {
+  flex: none;
+  margin: 8px 12px 0 auto;
+  color: var(--dnav-t3);
+}

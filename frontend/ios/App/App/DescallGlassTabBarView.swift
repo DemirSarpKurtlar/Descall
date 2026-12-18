@@ -124,11 +124,19 @@ public final class DescallGlassTabBarView: UIView, UITabBarDelegate {
         applyBadges()
     }
 
+    /// "•" (lib/nativeGlassTabBar.js DOT_BADGE) = unread messages but no mention on the
+    /// Sunucular tab (Discord): an empty badge value draws a small dot, coloured white here.
+    private static let dotBadge = "\u{2022}"
+
     private func applyBadges() {
         guard let tabs = tabBar.items else { return }
         for (index, item) in items.enumerated() where index < tabs.count {
-            let value = item.badge.flatMap { $0.isEmpty || $0 == "0" ? nil : $0 }
+            let raw = item.badge.flatMap { $0.isEmpty || $0 == "0" ? nil : $0 }
+            let isDot = raw == Self.dotBadge
+            let value = isDot ? "" : raw
             if tabs[index].badgeValue != value { tabs[index].badgeValue = value }
+            let color: UIColor? = isDot ? .white : nil
+            if tabs[index].badgeColor != color { tabs[index].badgeColor = color }
         }
     }
 

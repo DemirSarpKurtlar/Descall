@@ -570,6 +570,68 @@ html.glass-ui .app-root.g-shell .g-server-rail-btn.on img {
   box-shadow: 0 0 0 2.5px var(--g-brand), 0 4px 16px rgba(88, 122, 246, 0.4);
 }
 
+/* Server indicators on the phone rail (Discord draft A, same as the desktop rail): a 4 px pill
+   on the rail's left edge, 8 px = unread, 36 px = the open server; red count = mentions. */
+html.glass-ui .app-root.g-shell .g-server-rail-btn {
+  position: relative;
+  overflow: visible;
+}
+html.glass-ui .app-root.g-shell .g-server-rail-btn::before {
+  content: "";
+  position: absolute;
+  left: -10px;
+  top: 50%;
+  width: 4px;
+  height: 0;
+  border-radius: 0 4px 4px 0;
+  background: var(--g-t1);
+  transform: translateY(-50%);
+  transition: height 0.18s ease;
+  pointer-events: none;
+}
+html.glass-ui .app-root.g-shell .g-server-rail-btn.is-dot::before {
+  height: 8px;
+}
+html.glass-ui .app-root.g-shell .g-server-rail-btn.on::before {
+  height: 36px;
+  background: #a9bbff;
+}
+html.glass-ui .app-root.g-shell .g-server-rail-bdg {
+  position: absolute;
+  right: -4px;
+  bottom: -3px;
+  z-index: 2;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 9px;
+  background: var(--g-red, #d7373f);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-grid;
+  place-items: center;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 3px rgba(20, 22, 32, 0.92);
+  pointer-events: none;
+}
+html.glass-ui[data-theme="light"] .app-root.g-shell .g-server-rail-bdg {
+  box-shadow: 0 0 0 3px var(--g-base-1);
+}
+html.glass-ui[data-theme="light"] .app-root.g-shell .g-server-rail-btn.on::before {
+  background: var(--g-brand);
+}
+html.reduce-motion .app-root.g-shell .g-server-rail-btn::before {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  html.glass-ui .app-root.g-shell .g-server-rail-btn::before {
+    transition: none;
+  }
+}
+
 html.glass-ui .app-root.g-shell .g-server-rail-add {
   border: 1.5px dashed rgba(255, 255, 255, 0.28);
   background: var(--g-chip-bg);

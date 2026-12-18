@@ -5,7 +5,9 @@ import { serverPath } from "../lib/appRoutes";
 import { getUser } from "../lib/storage";
 import { trGenitive } from "../lib/trSuffix";
 import { normalizeUser } from "../lib/userProfile";
-import { isChannelMuted } from "../lib/serverChannelMutes";
+import { isChannelEffectivelyMuted, setChannelMuted } from "../lib/serverChannelMutes";
+import { setAccountMute } from "../components/servers/hub/serverMute";
+import { plainMessageEffects } from "../lib/deskRail.js";
 import { parseAppDate } from "../lib/datetime";
 import { parseVoiceMeta } from "../lib/voiceMessage";
 import notificationService from "../lib/notificationService";
@@ -24,6 +26,8 @@ const SERVER_EVENTS = [
   "server:channel:message",
   "server:channel:notify",
   "server:channel:read",
+  "server:channel:mute",
+  "server:member:settings",
   "server:channel:message:deleted",
   "server:channel:message:error",
   "server:channel:message:edited",
@@ -313,6 +317,33 @@ export function bindServerSocketHandlers(socket, ctx) {
     }
   };
 
+  /** Channel / category mute changed on another device of this member (or this one). */
+  const handleChannelMute = ({ channelId, muted } = {}) => {
+    if (!channelId) return;
+    setChannelMuted(channelId, Boolean(muted));
+  };
+
+  /**
+   * Notification level, account mute and mention filters changed on one of this member's
+   * devices (PATCH /servers/:id/me/settings): every device follows at once.
+   */
+  const handleMemberSettings = (payload = {}) => {
+    const { serverId } = payload;
+    if (!serverId) return;
+    const patch = {};
+    if (typeof payload.notificationLevel === "string") patch.notificationLevel = payload.notificationLevel;
+    if ("mutedUntil" in payload) {
+      patch.mutedUntil = payload.mutedUntil ?? null;
+      setAccountMute(serverId, payload.mutedUntil);
+    }
+    if ("suppressEveryone" in payload) patch.suppressEveryone = Boolean(payload.suppressEveryone);
+    if ("suppressRoles" in payload) patch.suppressRoles = Boolean(payload.suppressRoles);
+    if (!Object.keys(patch).length) return;
+    const merge = (s) => (s && String(s.id) === String(serverId) ? { ...s, ...patch } : s);
+    setMyServers((prev) => prev.map(merge));
+    setActiveServer((prev) => merge(prev));
+  };
+
   const handleChannelMessageAck = ({ channelId, tempId, suppress } = {}) => {
     if (!channelId || !tempId || !suppress) return;
     setChannelMessagesById((prev) => {
@@ -388,7 +419,7 @@ export function bindServerSocketHandlers(socket, ctx) {
     const notifLevel = getServerNotificationLevel(serverId || message.server_id);
     // Discord: every level gets the unread (white dot; a muted server hides it when drawn);
     // only "all" plays the sound. mentions → mention handler; muted → no sound.
-    if (!isFromMe && !isActive && !isChannelMuted(channelId)) {
+    if (!isFromMe && !isActive && !isChannelEffectivelyMuted(channelId)) {
       bumpChannelUnreadRef.current?.(channelId, normalized.id);
       // "Sessiz gönder" (share sheet): unread, no sound.
       if (notifLevel === "all" && !message?.silent && markSounded(normalized.id)) playUiSound("message");
@@ -408,7 +439,6 @@ export function bindServerSocketHandlers(socket, ctx) {
     if (payload.senderId && meId && String(payload.senderId) === String(meId)) return;
     // People I blocked: no unread bump, sound or notification.
     if (payload.senderId && isBlockedByMe(payload.senderId)) return;
-    if (isChannelMuted(channelId)) return;
     const level = getServerNotificationLevel(serverId);
     // A direct @mention is shown by the mention:received handler instead.
     const myName = String(getUser()?.username || "").toLowerCase();
@@ -417,17 +447,18 @@ export function bindServerSocketHandlers(socket, ctx) {
       activeViewRef.current === "servers" && activeChannelRef.current?.id === channelId;
     // Messaging phase 5: pinged through a role / @everyone / @here (decided by the server).
     // Desktop rail (draft A) counts it as a mention of this channel.
+    // Discord: a muted channel / category / server keeps its mentions ("Hiçbiri" drops them).
     if (payload.mentioned) {
-      if (!isActiveChannel) noteServerMention({ serverId, channelId, messageId });
+      if (!isActiveChannel && level !== "muted") noteServerMention({ serverId, channelId, messageId });
       return;
     }
-    if (!isActiveChannel) {
-      // White dot for every level (Discord); sound and desktop card only for "all".
-      bumpChannelUnreadRef.current?.(channelId, messageId || null);
-      if (level === "all" && !payload.silent && markSounded(messageId)) playUiSound("message");
-    }
+    // White dot on every level (Discord); sound and desktop card only on the effective level
+    // "all" (a muted server acts like "mentions"); a muted channel / category: nothing.
+    const fx = plainMessageEffects({ level, channelMuted: isChannelEffectivelyMuted(channelId), active: isActiveChannel, silent: Boolean(payload.silent) });
+    if (fx.unread) bumpChannelUnreadRef.current?.(channelId, messageId || null);
+    if (fx.sound && markSounded(messageId)) playUiSound("message");
     // Silent send: no desktop notification either.
-    if (payload.silent || level !== "all") return;
+    if (!fx.card) return;
     // notificationService skips it while the window is focused and visible.
     // Localized servers (draft C): the reader's language names from their server list.
     const shownNames = notificationNames(null, payload);
@@ -885,6 +916,8 @@ export function bindServerSocketHandlers(socket, ctx) {
     "server:channel:message": handleChannelMessage,
     "server:channel:notify": handleChannelNotify,
     "server:channel:read": handleChannelRead,
+    "server:channel:mute": handleChannelMute,
+    "server:member:settings": handleMemberSettings,
     "server:channel:message:deleted": handleChannelMessageDeleted,
     "server:channel:message:error": handleChannelMessageError,
     "server:channel:message:edited": handleChannelMessageEdited,

@@ -13,6 +13,7 @@ import {
   readOpenFolders,
   serverHasUnread,
   serverTileState,
+  serversTabState,
   toggleFolder,
   writeOpenFolders,
 } from "./deskRail.js";
@@ -35,14 +36,24 @@ const srv = S("x", null, [ch("t1"), ch("v1", "voice"), ch("a1", "announcement")]
 assert.equal(serverHasUnread(srv, { v1: 4 }), false);
 assert.equal(serverHasUnread(srv, { a1: 1 }), true);
 assert.equal(serverHasUnread(srv, { t1: 2 }, true), false);
-assert.deepEqual(serverTileState(srv, { channelUnread: { t1: 1 }, mentionsOf: () => 2 }), { unread: true, mentions: 2 });
+assert.deepEqual(serverTileState(srv, { channelUnread: { t1: 1 }, mentionsOf: () => 2 }), { unread: true, mentions: 2, muted: false });
 // Discord: muted = no white dot, mentions stay red.
-assert.deepEqual(serverTileState(srv, { channelUnread: { t1: 1 }, isMuted: () => true, mentionsOf: () => 2 }), { unread: false, mentions: 2 });
+assert.deepEqual(serverTileState(srv, { channelUnread: { t1: 1 }, isMuted: () => true, mentionsOf: () => 2 }), { unread: false, mentions: 2, muted: true });
+// A muted channel / category does not light the server; mentions still count.
+assert.deepEqual(serverTileState(srv, { channelUnread: { t1: 1 }, channelMuted: (c) => c.id === "t1", mentionsOf: () => 1 }), { unread: false, mentions: 1, muted: false });
+assert.equal(serverHasUnread(srv, { t1: 1, a1: 1 }, false, (c) => c.id === "t1"), true, "another channel still unread");
+// "Hiçbiri": no red even with a stale local count.
+assert.equal(serverTileState({ ...srv, notificationLevel: "muted" }, { channelUnread: { t1: 1 }, mentionsOf: () => 3 }).mentions, 0);
 const fs = folderTileState([S("p", "f", [ch("p1")]), S("q", "f", [ch("q1")])], {
   channelUnread: { q1: 1 },
   mentionsOf: (sid) => (sid === "p" ? 2 : 3),
 });
 assert.deepEqual(fs, { unread: true, mentions: 5 });
+
+// Sunucular tab (rules #19): red = mentions of every server; only unread = white dot.
+assert.deepEqual(serversTabState([S("p", null, [ch("p1")]), S("q", null, [ch("q1")])], { channelUnread: { p1: 4 } }), { mentions: 0, dot: true });
+assert.deepEqual(serversTabState([S("p", null, [ch("p1")]), S("q", null, [ch("q1")])], { channelUnread: { p1: 4 }, mentionsOf: (sid) => (sid === "q" ? 2 : 0) }), { mentions: 2, dot: false });
+assert.deepEqual(serversTabState([S("p", null, [ch("p1")])], { channelUnread: { p1: 4 }, isMuted: () => true }), { mentions: 0, dot: false }, "muted server: nothing");
 
 assert.equal(badgeText(0), "");
 assert.equal(badgeText(7), "7");

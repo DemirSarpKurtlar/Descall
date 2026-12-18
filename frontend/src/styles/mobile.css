@@ -994,6 +994,20 @@
   z-index: 2;
 }
 
+/* Sunucular tab (Discord): unread messages but no mention = a small white dot. */
+.mobile-tab-dot {
+  position: absolute;
+  top: 6px;
+  left: calc(50% + 9px);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-primary, #fff);
+  box-shadow: 0 0 0 2px var(--surface-0, #12141c);
+  pointer-events: none;
+  z-index: 2;
+}
+
 /* iOS Safari auto-zooms focused inputs under 16px, keep editables at 16px.
    Do not attach document touch listeners or rewrite the viewport meta here;
    that caused black screens / keyboard jitter on iPhone (2.9.109–2.9.113). */

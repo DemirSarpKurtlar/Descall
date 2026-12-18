@@ -8,7 +8,7 @@ import { useMemo } from "react";
 import ContextMenu from "../ui/ContextMenu";
 import {
   AtSign, Bell, BellOff, BellRing, BookOpen, Calendar, ChevronDown, ChevronRight, CircleSlash, Clock, Copy, Folder, FolderPlus,
-  Hash, IdCard, Layers, LogOut, Lock, MailOpen, Pencil, Settings, Trash2, UserPlus,
+  Hash, IdCard, Layers, LogOut, Lock, MailOpen, Megaphone, Pencil, Settings, Trash2, UserPlus, Users,
 } from "../ui/Icon.jsx";
 import { useLocale } from "../../context/LocaleContext";
 import { formatDate } from "../../i18n/format.js";
@@ -41,6 +41,8 @@ const ICONS = {
   collapse: ChevronRight,
   rename: Pencil,
   lock: Lock,
+  megaphone: Megaphone,
+  roles: Users,
 };
 
 /** Anchor for ContextMenu from a stored menu point ({x, y, anchorRect}) or a row rect (long-press). */
@@ -109,7 +111,10 @@ function useServerMenuItems({ server, folders, unread, on, platform }) {
     return toItems(model, (e, parent) => {
       const id = parent ? parent.id : e.id;
       if (id === "mute") return on.mute?.(server, e.value);
-      if (id === "notifications") return on.level?.(server, e.value);
+      if (id === "notifications") {
+        if (String(e.id || "").startsWith("suppress:")) return on.suppress?.(server, e.value);
+        return on.level?.(server, e.value);
+      }
       if (id === "moveToFolder") {
         if (e.value === "new") return on.newFolder?.(server);
         return on.moveToFolder?.(server, e.value);
@@ -197,13 +202,13 @@ export function FolderContextMenu({ menu, collapsed, count, anyUnread, allMuted,
 }
 
 /** Category row. `on` = { markRead, toggle, createChannel, access, edit, deleteCategory } (each gets the category). */
-export function CategoryContextMenu({ menu, title, caps, collapsed, unread, onClose, on }) {
+export function CategoryContextMenu({ menu, title, caps, collapsed, unread, muted = false, onClose, on }) {
   const { toItems } = useMenuText();
   const category = menu?.node;
   const anchor = menuAnchorOf(menu);
   const items = useMemo(
-    () => (category ? toItems(buildCategoryMenu({ category, caps, collapsed, unread }), (e) => on[e.id]?.(category)) : []),
-    [category, caps, collapsed, unread, on, toItems]
+    () => (category ? toItems(buildCategoryMenu({ category, caps, collapsed, unread, muted }), (e) => on[e.id]?.(category)) : []),
+    [category, caps, collapsed, unread, muted, on, toItems]
   );
   if (!category || !anchor) return null;
   return (
