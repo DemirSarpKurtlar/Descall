@@ -132,7 +132,8 @@ assert.deepEqual(r.reasons, []);
 }
 
 // Engine order: Firefox / measured overload never start on GTCRN.
-assert.deepEqual(pickSuppressorOrder({}).engines, ["gtcrn", "rnnoise", "speex"]);
+assert.deepEqual(pickSuppressorOrder({}).engines, ["rnnoise", "speex"], "GTCRN is never a default stage (16 kHz model: muffled voice)");
+for (const o of [{}, { firefox: true }, { cap: "rnnoise" }, { cap: "dsp" }]) assert.equal(pickSuppressorOrder(o).engines.includes("gtcrn"), false);
 assert.equal(pickSuppressorOrder({ firefox: true }).engines[0], "rnnoise");
 assert.equal(pickSuppressorOrder({ firefox: true }).reason, "firefox");
 assert.equal(pickSuppressorOrder({ cap: "rnnoise" }).engines.includes("gtcrn"), false);
