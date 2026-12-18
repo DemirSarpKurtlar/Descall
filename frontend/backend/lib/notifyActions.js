@@ -301,17 +301,23 @@ function createNotifyActions(deps = {}) {
 
   /**
    * `replyTo` (in-app stories, lib/stories): a server-built reply_to value for a DM, today only
-   * `{ story: { id, ownerId, kind, label, reaction? } }`. Never taken from a client as is.
+   * `{ story: { id, ownerId, kind, label, reaction?, createdAt?, expiresAt?, snap?, blur?, count?,
+   * reactions?, event?, sticker? } }` (lib/stories/dmCards.js). Never taken from a client as is.
+   * `system` (story event cards only: mention / sticker answer): the server sends the card for
+   * the person, so it skips the per-sender rate limit (several mentions go out at once) and the
+   * DesCoin reward / anti-bot / DM streak hooks (an automatic card earns and counts nothing).
    */
-  async function replyDm(io, me, peerId, text, { markRead = true, media = null, silent = false, replyTo = null } = {}) {
+  async function replyDm(io, me, peerId, text, { markRead = true, media = null, silent = false, replyTo = null, system = false } = {}) {
     const s = state();
     const { convKey, cacheDmMessages, messageSender, isAcceptedFriend } = dm();
     const myId = me.id;
     await assertDmAllowed(myId, peerId);
     const now = Date.now();
-    const last = s.rateLimitDm.get(myId) || 0;
-    if (now - last < s.systemConfig.dmRateLimitMs) throw new NotifyActionError(429, "rate_limited");
-    s.rateLimitDm.set(myId, now);
+    if (!system) {
+      const last = s.rateLimitDm.get(myId) || 0;
+      if (now - last < s.systemConfig.dmRateLimitMs) throw new NotifyActionError(429, "rate_limited");
+      s.rateLimitDm.set(myId, now);
+    }
     {
       // Yönetici Paneli switches, as in dm:send: freeze, DMs off, slow mode, per-minute cap.
       const { checkMessageSend } = require("./platformPolicy");
@@ -359,8 +365,8 @@ function createNotifyActions(deps = {}) {
     } catch { /* flagging is best effort, as in dm:send */ }
     const { toUtcIso } = require("./datetime");
     const timestamp = toUtcIso(row.created_at) || row.created_at;
-    void Promise.resolve().then(() => require("./userAnalyticsStore").recordFirstMessage(myId)).catch(() => {});
-    try {
+    if (!system) void Promise.resolve().then(() => require("./userAnalyticsStore").recordFirstMessage(myId)).catch(() => {});
+    if (!system) try {
       void require("./descoinAntibot").observeMessage({
         userId: myId,
         convKey: `dm:${[myId, peerId].sort().join(":")}`,
@@ -368,7 +374,7 @@ function createNotifyActions(deps = {}) {
         text,
       });
     } catch { /* shadow only */ }
-    try {
+    if (!system) try {
       void require("./descoinMessageReward").rewardMessage({
         userId: myId,
         text,
@@ -378,7 +384,7 @@ function createNotifyActions(deps = {}) {
       });
     } catch { /* economy is best effort, as in dm:send */ }
     // DM serisi + Growth 3B tasks, as in dm:send (friends only: checked above).
-    require("./reengage/hooks").onDm(myId, peerId);
+    if (!system) require("./reengage/hooks").onDm(myId, peerId);
 
     const p = s.presence.get(peerId);
     const recipientSocket = p?.socketId ? io?.sockets?.sockets?.get(p.socketId) : null;
@@ -483,7 +489,7 @@ function createNotifyActions(deps = {}) {
    * `media` (scheduled sending, messaging phase 5): { url: stored ref, mediaType,
    * mimeType, size, originalName }; the text may then be empty (no caption).
    */
-  async function reply(io, userId, { conv, text, markRead = true, media = null, silent = false, replyTo = null } = {}) {
+  async function reply(io, userId, { conv, text, markRead = true, media = null, silent = false, replyTo = null, system = false } = {}) {
     const c = parseConversation(conv);
     const s = state();
     const hasMedia = Boolean(media?.url);
@@ -495,7 +501,7 @@ function createNotifyActions(deps = {}) {
     assertNotTimedOut(userId);
     const me = await loadActor(userId);
     const extra = { ...(hasMedia ? { media } : {}), ...(silent ? { silent: true } : {}) };
-    if (c.type === "dm") return replyDm(io, me, c.id, body, { markRead, ...extra, ...(replyTo?.story ? { replyTo } : {}) });
+    if (c.type === "dm") return replyDm(io, me, c.id, body, { markRead, ...extra, ...(replyTo?.story ? { replyTo, ...(system ? { system: true } : {}) } : {}) });
     if (c.type === "group") return replyGroup(io, me, c.id, body, extra);
     return replyChannel(io, me, c.id, body, extra);
   }

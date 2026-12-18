@@ -17,6 +17,7 @@
 const crypto = require("crypto");
 const M = require("./model");
 const LY = require("./layers");
+const DC = require("./dmCards");
 
 const MAX_MENTIONS = 10;
 
@@ -59,11 +60,15 @@ function defaultDeps() {
 }
 
 let D = defaultDeps();
+// The DM cards module shares this service's database, DM sender, socket and clock.
+const linkCards = () => DC.configure({ db: () => D.db(), actions: () => D.actions(), io: () => D.io(), now: () => D.now(), log: D.log });
+linkCards();
 
 /** Tests: replace some dependencies (the rest stay real). */
 function configure(over = {}) {
   D = { ...defaultDeps(), ...over };
   feedCache.clear();
+  linkCards();
 }
 
 /* ---- feed cache (15 s per user; cleared on any write that touches that user) ---- */
@@ -485,6 +490,7 @@ async function commit(me, plan, media = null) {
       const aud = new Set(audience.map(String));
       const mentioned = (plan.mentions || []).filter((id) => aud.has(String(id)));
       if (mentioned.length && typeof D.notify.onMention === "function") await D.notify.onMention({ owner, story: row, userIds: mentioned }).catch(() => {});
+      if (mentioned.length) void DC.sendMentionCards({ owner, row, userIds: mentioned });
       return D.notify.onNew({ owner, story: row, audience: audience.filter((id) => !mentioned.includes(String(id))) });
     })
     .catch(() => {});
@@ -574,22 +580,20 @@ async function react(me, storyId, reaction, { io = null } = {}) {
   invalidate(me, row.user_id);
   emit([row.user_id], "story:viewed", { storyId: row.id, viewer: M.publicUser(meUser), reaction, replied: false });
   let dm = false;
+  let count = 1;
   if (ctx.settings.replies !== "off") {
     try {
-      await D.actions().reply(io || D.io(), String(me), {
-        conv: `dm:${row.user_id}`,
-        text: "",
-        replyTo: M.replyMeta(row, { reaction }),
-        silent: true,
-        markRead: false,
-      });
-      dm = true;
+      // Draft A "Mini hikâye": a reaction right after my last reaction to this story folds into
+      // that DM (×N) instead of a new message (lib/stories/dmCards.js).
+      const sent = await DC.sendReaction({ io, me: String(me), row, reaction });
+      dm = Boolean(sent?.dm);
+      if (sent?.merged) count = sent.count || 2;
     } catch (err) {
       D.log.warn("[stories] reaction DM not sent:", err?.code || err?.message || err);
     }
   }
   void D.notify.onReaction({ owner: { ...ctx.owner, id: row.user_id }, from: { ...meUser, id: me }, story: row, reaction });
-  return { ok: true, reaction, dm };
+  return { ok: true, reaction, dm, ...(count > 1 ? { count } : {}) };
 }
 
 /** POST /:id/reply { text }: a DM to the owner through the normal DM path. */
@@ -606,7 +610,7 @@ async function reply(me, storyId, text, { io = null } = {}) {
     out = await D.actions().reply(io || D.io(), String(me), {
       conv: `dm:${row.user_id}`,
       text: clean,
-      replyTo: M.replyMeta(row),
+      replyTo: await DC.replyMarkFor(row),
       markRead: false,
     });
   } catch (err) {
@@ -686,8 +690,19 @@ async function respond(me, storyId, stickerId, input) {
   await D.store.ensureView(row.id, me, nowIso);
   await D.store.upsertResponse({ story_id: row.id, sticker_id: stickerId, user_id: me, ...ans.row, updated_at: nowIso }, nowIso);
   emit([row.user_id], "story:sticker", { storyId: row.id, stickerId });
+  if (sticker.kind === "question" || sticker.kind === "voice") void sendStickerCardFor(me, row, sticker, ans.row);
   const results = await resultsFor(me, row, { owner: false });
   return { ok: true, stickerId, result: results[stickerId] || null, results };
+}
+
+/** Draft A "Mini hikâye": a question answer / voice join also reaches the owner as a DM card. */
+async function sendStickerCardFor(me, row, sticker, answer) {
+  try {
+    const [ctx, meUser] = await Promise.all([ownerContext(row), viewerUser(me)]);
+    await DC.sendStickerCard({ me: { ...meUser, id: me }, row, sticker, answer, repliesOff: ctx.settings.replies === "off" });
+  } catch (err) {
+    D.log.warn("[stories] sticker card skipped:", err?.message || err);
+  }
 }
 
 /** GET /:id/stickers: totals for a viewer (+ their own answers), everything for the owner. */
