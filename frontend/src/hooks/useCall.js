@@ -286,7 +286,8 @@ export function useCall(socket, callOccupancyRef = null) {
     );
     applyAdaptiveVideoEncoding(videoSender, networkStats.quality, lastAdaptiveVideoQualityRef);
     applyAdaptiveAudioEncoding(audioSender, networkStats.quality, lastAdaptiveAudioQualityRef);
-    applyAdaptiveJitterBuffer(pc, networkStats.quality, lastJitterTargetRef);
+    // Receiver jitter buffer: the voice stream's own loss / jitter only (no RTT, no video).
+    applyAdaptiveJitterBuffer(pc, networkStats.jitterQuality, lastJitterTargetRef);
     const screenAudioIds = collectScreenAudioTrackIds(
       inboundMediaRef.current,
       remoteScreenAnnouncementRef.current
@@ -294,9 +295,9 @@ export function useCall(socket, callOccupancyRef = null) {
     for (const receiver of pc.getReceivers()) {
       if (receiver.track?.kind !== "audio") continue;
       if (screenAudioIds.has(receiver.track.id)) continue;
-      tuneAudioReceiver(receiver, networkStats.quality);
+      tuneAudioReceiver(receiver, networkStats.jitterQuality);
     }
-  }, [mode, networkStats.quality]);
+  }, [mode, networkStats.quality, networkStats.jitterQuality]);
   const localStreamRef = useRef(null);
   const screenStreamRef = useRef(null);
   const remoteStreamRef = useRef(null);

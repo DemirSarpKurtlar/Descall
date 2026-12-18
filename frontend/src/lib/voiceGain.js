@@ -54,6 +54,7 @@
 import { registerSinkContext, registerSinkElement } from "./callAudioDevices.js";
 import { forgetVoiceElement, registerVoiceContext } from "./voicePlayback.js";
 import { effectivePlaybackGain, outputGainFactor, subscribeOutputVolume } from "./outputVolume.js";
+import { createSourceDrain, frameLevelsOf, framesAreQuiet } from "./streamSourceDrain.js";
 import {
   GLIDE_SECONDS,
   PANNER,
@@ -128,6 +129,18 @@ export function playbackMutesElement(el) {
   return Boolean(el && ownedMute.has(el));
 }
 
+/**
+ * Playback contexts ask for the lowest output buffer ("interactive", the voice
+ * default everywhere; spelled out so no engine picks "balanced" / "playback").
+ */
+function newVoiceContext(AC) {
+  try {
+    return new AC({ latencyHint: "interactive" });
+  } catch {
+    return new AC();
+  }
+}
+
 /** Brick-wall limiter just under full scale (DynamicsCompressorNode values). */
 export const BOOST_LIMITER = Object.freeze({
   threshold: -1.5,
@@ -177,7 +190,7 @@ function setElementLevel(el, level) {
     }
     let ctx = null;
     try {
-      ctx = new AC();
+      ctx = newVoiceContext(AC);
       const source = ctx.createMediaElementSource(el);
       const node = ctx.createGain();
       const limiter = buildLimiter(ctx);
@@ -416,6 +429,7 @@ function syncStreamSource(el, graph, force = false) {
     const MS = mediaStreamCtor();
     const source = graph.ctx.createMediaStreamSource(MS ? new MS(tracks) : el.srcObject);
     source.connect(graph.gain);
+    if (graph.meter) source.connect(graph.meter);
     graph.source = source;
   } catch {
     graph.source = null; // the element keeps playing rather than going silent
@@ -428,13 +442,60 @@ function syncStreamSource(el, graph, force = false) {
  * room would otherwise run one audio render unit per friend). It exists only while one of them does: the last
  * releasePlaybackGain closes it, so nothing stays awake after the session.
  */
-const shared = { ctx: null, members: new Map(), wasRunning: false, unregister: null };
+const shared = { ctx: null, members: new Map(), wasRunning: false, unregister: null, drainTimer: null };
+
+// ── Delay drain (streamSourceDrain.js) ─────────────────────────────────────
+// A boosted / 3D Ses voice reaches the speakers through a
+// MediaStreamAudioSourceNode, whose Chromium FIFO keeps any delay a burst put in
+// it for the rest of the call (measured +95 ms after one 150 ms hiccup). In a
+// pause of that voice, at most every 20 s, the graph gets a fresh source node.
+// Volume-locked WebKit (iPhone / iPad) keeps its sources: its graphs are
+// rebuilt only on the events above.
+const DRAIN_TICK_MS = 350;
+
+function attachDrain(el, graph) {
+  if (playbackVolumeLocked()) return;
+  try {
+    const meter = graph.ctx.createAnalyser();
+    meter.fftSize = 16384; // ~341 ms at 48 kHz: one whole tick
+    graph.meter = meter;
+    graph.meterBuf = new Float32Array(meter.fftSize);
+  } catch {
+    return; // no analyser: no drain, the voice plays as before
+  }
+  const frame = Math.max(64, Math.round((graph.ctx.sampleRate || 48000) * 0.02));
+  graph.drain = createSourceDrain({
+    isQuiet: () => {
+      if (!graph.source || graph.ctx.state !== "running") return false;
+      graph.meter.getFloatTimeDomainData(graph.meterBuf);
+      return framesAreQuiet(frameLevelsOf(graph.meterBuf, frame));
+    },
+    drain: () => {
+      if (!graphs.has(el) || graphs.get(el) !== graph) return false;
+      syncStreamSource(el, graph, true);
+      refreshLockedMute(el, graph);
+      return Boolean(graph.source);
+    },
+  });
+  if (!shared.drainTimer && typeof setInterval === "function") {
+    shared.drainTimer = setInterval(() => {
+      for (const g of shared.members.values()) g.drain?.tick();
+    }, DRAIN_TICK_MS);
+    shared.drainTimer?.unref?.();
+  }
+}
+
+function stopDrainTimer() {
+  if (!shared.drainTimer) return;
+  try { clearInterval(shared.drainTimer); } catch { /* ignore */ }
+  shared.drainTimer = null;
+}
 
 function sharedContext() {
   if (shared.ctx && shared.ctx.state !== "closed") return shared.ctx;
   const AC = typeof window !== "undefined" ? window.AudioContext || window.webkitAudioContext : null;
   if (!AC) return null;
-  const ctx = new AC();
+  const ctx = newVoiceContext(AC);
   const unregisterSink = registerSinkContext(ctx);
   // Safari / iOS suspend it after a tab switch, a screen lock or a phone call: resume on return / tap.
   const unregisterWake = registerVoiceContext(ctx);
@@ -461,7 +522,9 @@ function sharedContext() {
 }
 
 function closeSharedContextIfIdle() {
-  if (shared.members.size || !shared.ctx) return;
+  if (shared.members.size) return;
+  stopDrainTimer();
+  if (!shared.ctx) return;
   const ctx = shared.ctx;
   shared.ctx = null;
   try { shared.unregister?.(); } catch { /* ignore */ }
@@ -496,6 +559,9 @@ function buildLockedGraph(el) {
       level: 1,
       onTracks: null,
       unregister: null,
+      meter: null,
+      meterBuf: null,
+      drain: null,
     };
     graph.onTracks = () => {
       syncStreamSource(el, graph);
@@ -503,10 +569,11 @@ function buildLockedGraph(el) {
     };
     el.addEventListener?.("loadstart", graph.onTracks);
     shared.members.set(el, graph);
+    attachDrain(el, graph);
     graph.unregister = () => {
       el.removeEventListener?.("loadstart", graph.onTracks);
       bindStream(graph, null);
-      for (const n of [graph.source, node, graph.panner, limiter]) {
+      for (const n of [graph.source, node, graph.panner, limiter, graph.meter]) {
         try { n?.disconnect?.(); } catch { /* ignore */ }
       }
       shared.members.delete(el);

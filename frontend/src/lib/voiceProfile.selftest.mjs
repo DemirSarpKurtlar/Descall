@@ -40,7 +40,7 @@ assert.equal(withShare.dtx, false);
 assert.equal(withShare.stereo, true);
 assert.equal(withShare.maxAverageBitrate, 128_000);
 
-assert.equal(jitterBufferTargetSeconds("good"), 0.05);
+assert.equal(jitterBufferTargetSeconds("good"), null, "healthy link: browser default, no 50 ms floor");
 assert.equal(jitterBufferTargetSeconds("fair"), 0.1);
 assert.equal(jitterBufferTargetSeconds("poor"), 0.16);
 
