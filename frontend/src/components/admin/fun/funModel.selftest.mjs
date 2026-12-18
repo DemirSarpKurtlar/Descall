@@ -1,6 +1,6 @@
 // node src/components/admin/fun/funModel.selftest.mjs
-// Eğlence Köşesi pure helpers + the Genel Bakış cache rules (24 h expiry, sign-out key) +
-// i18n parity of the "afun" namespace in all seven locales.
+// Eğlence Köşesi pure helpers + its own menu page (owner 18 Dec 2026: Genel Bakış unchanged) +
+// the Genel Bakış cache rules (24 h expiry, sign-out key) + i18n parity of "afun" in 7 locales.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -20,6 +20,8 @@ import {
 } from "./funModel.js";
 import { OVERVIEW_CACHE_KEY, OVERVIEW_CACHE_MAX_AGE_MS, readOverviewCache, writeOverviewCache } from "../adminOverviewCache.js";
 import { ADMIN_FUN_I18N } from "../../../i18n/locales/adminFun.i18n.js";
+import { FUN_SEEN_KEY } from "./funModel.js";
+import { ADMIN_NAV_GROUPS, groupAdminTabs, initialTabFromQuery, menuSections, sectionOfTab } from "../adminNav.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -122,5 +124,30 @@ for (const loc of ["tr", "en", "de", "es", "fr", "pt-BR", "ru"]) {
   const src = fs.readFileSync(path.join(here, `../../../i18n/locales/${loc}.js`), "utf8");
   assert.match(src, /afun"?: ADMIN_FUN_I18N/, `${loc}.js registers afun`);
 }
+
+// ---- its own admin page: menu entry, same gate as Genel Bakış, deep link, "Bölüm ara"
+const panelSrc = fs.readFileSync(path.join(here, "../AdminPanel.jsx"), "utf8");
+const tabsBlock = panelSrc.match(/const TABS = \[([\s\S]*?)\n\];/)[1];
+const tabIds = [...tabsBlock.matchAll(/id: "([^"]+)"/g)].map((m) => m[1]);
+assert.deepEqual(tabIds.slice(0, 3), ["overview", "maintenance", "fun"], "Eğlence Köşesi follows Genel Bakış and Bakım");
+assert.match(tabsBlock, /\{ id: "fun", label: "afun\.nav", icon: Confetti, newLabel: "afun\.isNew" \}/);
+assert.deepEqual(ADMIN_NAV_GROUPS[0][1].slice(0, 3), ["overview", "maintenance", "fun"], "menu group order");
+assert.equal(sectionOfTab("fun"), "overview", "same permission as Genel Bakış, no new section");
+assert.equal(menuSections().includes("fun"), false, "Yöneticiler shows no separate grant for it");
+assert.equal(initialTabFromQuery("?tab=fun"), "fun", "deep link /admin/panel?tab=fun");
+assert.match(panelSrc, /\{tab === "fun" && \(\s*<Suspense fallback=\{null\}>\s*<AdminFunCorner \/>/, "the page renders");
+assert.match(panelSrc, /localStorage\.setItem\(FUN_SEEN_KEY, "1"\)/, "Yeni goes once opened");
+assert.match(panelSrc, /tabs=\{menuTabs\}/, "the shell gets the menu with the Yeni state");
+assert.equal(FUN_SEEN_KEY, "descall:afun-seen");
+const tNav = (k) => (k === "afun.nav" ? ADMIN_FUN_I18N.tr.nav : k === "admin.overview" ? "Genel Bakış" : k);
+const found = groupAdminTabs([{ id: "overview", label: "admin.overview" }, { id: "fun", label: "afun.nav" }], tNav, "eglence");
+assert.deepEqual(found.flatMap((g) => g.items.map((x) => x.id)), ["fun"], "Bölüm ara finds it without Turkish letters");
+assert.deepEqual(groupAdminTabs([{ id: "fun", label: "afun.nav" }], tNav, "köşe").flatMap((g) => g.items.map((x) => x.id)), ["fun"]);
+// Genel Bakış is back to its 4.7.0 look: no tab bar, no fun component inside it.
+assert.doesNotMatch(overviewSrc, /aov-tabs|AdminFunCorner|afun\./, "Genel Bakış has no Eğlence Köşesi tab");
+const funCss = fs.readFileSync(path.join(here, "../../../styles/admin-fun.css"), "utf8");
+assert.doesNotMatch(funCss.replace(/\/\*[\s\S]*?\*\//g, ""), /\.aov/, "fun styles never restyle Genel Bakış");
+const cornerSrc = fs.readFileSync(path.join(here, "AdminFunCorner.jsx"), "utf8");
+assert.match(cornerSrc, /<h1>\{t\("afun\.nav"\)\}<\/h1>/, "the page has its own title");
 
 console.log("funModel.selftest ok");

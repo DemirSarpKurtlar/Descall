@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Eğlence Köşesi (Yönetici Paneli › Genel Bakış tab) evidence + smoke run (dev / e2e only).
+ * Eğlence Köşesi (Yönetici Paneli, its own menu page) evidence + smoke run (dev / e2e only).
  * Serves a build against the local mock backend (e2e/perf/mockBackend.cjs). /admin/overview/fun
  * is answered with the REAL backend composer (backend/lib/adminFun) over synthetic rows (the
  * heatmap shape is the 4-week user_activity_hours shape from analysis 14, names are made up),
@@ -9,6 +9,7 @@
  *
  *   VITE_API_BASE_URL=http://127.0.0.1:6610 VITE_SOCKET_URL=http://127.0.0.1:6610 npx vite build --outDir /dev/shm/afun-dist
  *   node e2e/adminFun/capture.cjs --dist=/dev/shm/afun-dist --out=<dir> [--port=6610]
+ *   --overviewOnly: only Genel Bakış (screenshot + digit-masked DOM), to compare with a release build
  *   (PLAYWRIGHT_CORE=<playwright-core dir> CHROME_PATH=<chromium> when playwright is not installed)
  */
 
@@ -157,22 +158,81 @@ async function main() {
         }
       };
 
-      await step('open', async () => {
+      const desktopNav = (id) => page.locator(`.adm-side:not(.is-drawer) .adm-nav-item[data-tab="${id}"]`);
+      // Phone: the menu lives in the drawer behind the top bar's first button.
+      const openDrawer = async () => {
+        await page.locator('.adm-topbar .adm-icon-btn').first().click();
+        await page.locator('.adm-drawer .adm-nav').waitFor({ timeout: 5000 });
+      };
+      const navItem = (id) => (vp.mobile ? page.locator(`.adm-drawer .adm-nav-item[data-tab="${id}"]`) : desktopNav(id));
+      const waitFun = async () => {
+        await page.locator('[data-testid="afun-thermo"] .afun-big').waitFor({ timeout: 15000 });
+        await page.waitForFunction(() => !document.getElementById('boot-splash'), null, { timeout: 15000 }).catch(() => {});
+      };
+
+      // Genel Bakış is the first page and looks exactly like 4.7.0: no tab bar, no fun widgets.
+      await step('overview', async () => {
         await page.goto(`${base}/admin/panel`, { waitUntil: 'load' });
         await page.locator('.adm').first().waitFor({ timeout: 30000 });
-        await page.locator('[data-testid="aov-tab-fun"]').waitFor({ timeout: 15000 });
-        const isNew = await page.locator('[data-testid="aov-tab-fun"] .aov-tab-new').count();
-        checks.push(`${vp.name}: "Yeni" pill before first open = ${isNew === 1}`);
-        await page.locator('[data-testid="aov-tab-fun"]').click();
-        await page.locator('[data-testid="afun-thermo"] .afun-big').waitFor({ timeout: 15000 });
+        await page.locator('.aov-kpis').waitFor({ timeout: 15000 });
+        await page.waitForFunction(() => !document.getElementById('boot-splash'), null, { timeout: 15000 }).catch(() => {});
+        const tabs = await page.locator('.aov-tabs, [data-testid="aov-tab-fun"]').count();
+        const fun = await page.locator('.aov [data-testid="admin-fun"]').count();
+        checks.push(`${vp.name}: Genel Bakış tab bar ${tabs} (0), fun widgets inside it ${fun} (0)`);
+        if (tabs || fun) throw new Error('Genel Bakış changed');
+        if (args.overviewOnly) {
+          await page.waitForTimeout(800);
+          const dom = await page.locator('.aov').first().evaluate((el) => el.outerHTML.replace(/\d/g, '0'));
+          fs.writeFileSync(path.join(OUT, `overview-dom-${vp.name}.html`), dom);
+        }
+        await shot('00-genel-bakis');
+      });
+
+      if (!args.overviewOnly) {
+      await step('open', async () => {
+        if (vp.mobile) await openDrawer();
+        const item = navItem('fun');
+        await item.waitFor({ timeout: 10000 });
+        const order = await page.locator(vp.mobile ? '.adm-drawer .adm-nav-item' : '.adm-side:not(.is-drawer) .adm-nav-item').evaluateAll((els) => els.map((e) => e.dataset.tab).slice(0, 3).join(','));
+        const isNew = await item.locator('.adm-nav-new').count();
+        checks.push(`${vp.name}: menu starts ${order} (overview,fun / overview,maintenance,fun), "Yeni" before first open = ${isNew === 1}`);
+        if (!isNew || order.split(',')[1] !== 'fun' && order.split(',')[2] !== 'fun') throw new Error('menu entry');
+        if (vp.mobile) await shot('07-menu');
+        await item.click();
+        await waitFun();
         await page.waitForTimeout(1800); // fill + one confetti burst
+        const title = vp.mobile ? await page.locator('.adm-topbar-title').innerText() : await page.locator('.afun-head h1').innerText();
+        const current = await page.locator('.adm-main').getAttribute('data-tab');
         const cells = await page.locator('.afun-hm i[role="gridcell"]').count();
         const now = await page.locator('.afun-hm i.is-now').count();
         const rows = await page.locator('[data-testid="afun-streak-row"]').count();
         const minis = await page.locator('[data-testid="afun-mini"]').count();
-        checks.push(`${vp.name}: heat cells ${cells} (168), now cell ${now} (1), streak rows ${rows} (5), small cards ${minis} (12 owner)`);
-        if (cells !== 168 || now !== 1 || rows !== 5 || minis !== 12) throw new Error('fun corner content mismatch');
+        checks.push(`${vp.name}: page "${title.trim()}" (data-tab ${current}), heat cells ${cells} (168), now cell ${now} (1), streak rows ${rows} (5), small cards ${minis} (12 owner)`);
+        if (current !== 'fun' || !/Eğlence Köşesi/.test(title) || cells !== 168 || now !== 1 || rows !== 5 || minis !== 12) throw new Error('fun page content mismatch');
         await shot('01-eglence-kosesi');
+        if (vp.mobile) await openDrawer();
+        const stillNew = await navItem('fun').locator('.adm-nav-new').count();
+        checks.push(`${vp.name}: "Yeni" after opening ${stillNew} (0)`);
+        if (stillNew) throw new Error('Yeni stays');
+        if (vp.mobile) await page.keyboard.press('Escape');
+      });
+
+      // "Bölüm ara": Ctrl K on desktop, the drawer's search box on the phone; Turkish-letter folding.
+      await step('search', async () => {
+        if (vp.mobile) await openDrawer();
+        else await page.keyboard.press('Control+k');
+        const box = vp.mobile ? page.locator('.adm-drawer .adm-search input') : page.locator('.adm-side:not(.is-drawer) .adm-search input');
+        if (!vp.mobile) {
+          const focused = await box.evaluate((el) => el === document.activeElement);
+          if (!focused) throw new Error('Ctrl K did not focus Bölüm ara');
+        }
+        await box.fill('eglence');
+        const hits = await page.locator(vp.mobile ? '.adm-drawer .adm-nav-item' : '.adm-side:not(.is-drawer) .adm-nav-item').evaluateAll((els) => els.map((e) => e.dataset.tab).join(','));
+        checks.push(`${vp.name}: Bölüm ara "eglence" -> ${hits} (fun)`);
+        if (hits !== 'fun') throw new Error('search');
+        await shot('08-bolum-ara');
+        await box.fill('');
+        if (vp.mobile) await page.keyboard.press('Escape');
       });
 
       if (vp.mobile) {
@@ -203,21 +263,25 @@ async function main() {
         checks.push(`${vp.name}: goal saved -> thermometer shows / 60`);
       });
 
+      // An admin with only Genel Bakış sees the page too (same gate); deep link ?tab=fun.
       await step('non-owner', async () => {
         owner = false;
-        await page.reload({ waitUntil: 'load' });
-        await page.locator('[data-testid="afun-thermo"] .afun-big').waitFor({ timeout: 15000 });
-        await page.waitForFunction(() => !document.getElementById('boot-splash'), null, { timeout: 15000 }).catch(() => {});
+        await page.goto(`${base}/admin/panel?tab=fun`, { waitUntil: 'load' });
+        await waitFun();
         await page.waitForTimeout(1200);
+        const current = await page.locator('.adm-main').getAttribute('data-tab');
         const edit = await page.locator('[data-testid="afun-goal-edit"]').count();
         const masked = await page.locator('[data-testid="afun-streak-row"] .afun-names b', { hasText: 'Ece' }).count();
         const race = await page.locator('[data-card="race"]').count();
-        const tabStays = await page.locator('[data-testid="aov-tab-fun"][aria-selected="true"]').count();
-        checks.push(`${vp.name}: non-owner edit button ${edit} (0), names shown ${masked} (0), race card ${race} (0), fun tab remembered ${tabStays} (1)`);
-        if (edit || masked || race || !tabStays) throw new Error('non-owner gates wrong');
+        if (vp.mobile) await openDrawer();
+        const menu = await page.locator(vp.mobile ? '.adm-drawer .adm-nav-item' : '.adm-side:not(.is-drawer) .adm-nav-item').evaluateAll((els) => els.map((e) => e.dataset.tab).join(','));
+        if (vp.mobile) await page.keyboard.press('Escape');
+        checks.push(`${vp.name}: overview-only admin: deep link data-tab ${current} (fun), menu ${menu} (overview,fun), edit button ${edit} (0), names shown ${masked} (0), race card ${race} (0)`);
+        if (current !== 'fun' || menu !== 'overview,fun' || edit || masked || race) throw new Error('non-owner gates wrong');
         await page.locator('[data-testid="afun-streaks"]').evaluate((el) => el.scrollIntoView({ block: 'start' }));
         await shot('06-yetkisiz-seri-ligi');
       });
+      }
 
       if (errors.length) fails.push(`${vp.name} page errors: ${errors.join(' | ')}`);
       await ctx.close();
