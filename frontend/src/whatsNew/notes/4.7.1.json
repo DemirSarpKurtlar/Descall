@@ -1,0 +1,66 @@
+{
+  "version": "4.7.1",
+  "date": "2026-12-18",
+  "supersededBy": "5.0.0",
+  "hero": "Stack",
+  "tr": {
+    "title": "Yeni Keşfet penceresi",
+    "summary": "Sunucuya katıl penceresindeki Keşfet baştan yapıldı: sunucular artık banner'lı kartlar.",
+    "items": [
+      {
+        "kind": "new",
+        "icon": "Stack",
+        "title": "Sunucular kart olarak",
+        "text": "Her sunucunun banner'ı, simgesi, açıklaması ve üye sayısı tek kartta. Katıl ve Aç düğmeleri hep aynı hizada."
+      },
+      {
+        "kind": "new",
+        "icon": "Sparkle",
+        "title": "Popüler, Yeni, Aktif",
+        "text": "Sunucuları en kalabalık, en yeni ya da son hareketli olana göre sırala. Ctrl K ile aramaya geç."
+      },
+      {
+        "kind": "better",
+        "icon": "AppWindow",
+        "title": "Daha geniş, sıkışmayan pencere",
+        "text": "Liste artık kesilmiyor, pencere sabit boyda kalıyor ve listenin sonunda Daha fazla göster var."
+      },
+      {
+        "kind": "fix",
+        "icon": "CheckCircle",
+        "title": "Doğru arama mesajı",
+        "text": "Aramada sonuç çıkmazsa bunu söylüyor ve davet koduyla katılmayı öneriyor."
+      }
+    ]
+  },
+  "en": {
+    "title": "A new Explore window",
+    "summary": "Explore in the Join Server window is rebuilt: servers are now cards with their banners.",
+    "items": [
+      {
+        "kind": "new",
+        "icon": "Stack",
+        "title": "Servers as cards",
+        "text": "Each server's banner, icon, description and member count sit on one card. Join and Open are always lined up."
+      },
+      {
+        "kind": "new",
+        "icon": "Sparkle",
+        "title": "Popular, New, Active",
+        "text": "Sort servers by most members, newest or most recently active. Press Ctrl K to jump to search."
+      },
+      {
+        "kind": "better",
+        "icon": "AppWindow",
+        "title": "A wider window that doesn't squeeze",
+        "text": "The list is no longer cut off, the window keeps one size and Show more sits at the end of the list."
+      },
+      {
+        "kind": "fix",
+        "icon": "CheckCircle",
+        "title": "The right search message",
+        "text": "When a search finds nothing it says so and suggests joining with an invite code."
+      }
+    ]
+  }
+}
