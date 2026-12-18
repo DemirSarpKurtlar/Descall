@@ -227,6 +227,11 @@ async function upsertResponse(row, nowIso) {
   );
 }
 
+/** Take one answer back (stickers polish: Vazgeç on a voice invite). Idempotent. */
+async function deleteResponse(storyId, stickerId, userId) {
+  checkStickers(await db().from("story_sticker_responses").delete().eq("story_id", storyId).eq("sticker_id", stickerId).eq("user_id", userId));
+}
+
 /* ---- settings / mutes --------------------------------------------------- */
 
 async function settingsOf(userIds) {
@@ -350,6 +355,7 @@ module.exports = {
   stickersReady,
   responsesOf,
   upsertResponse,
+  deleteResponse,
   __setDbForTests,
   __resetForTests,
 };

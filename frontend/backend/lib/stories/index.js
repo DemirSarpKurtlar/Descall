@@ -17,6 +17,9 @@
 const crypto = require("crypto");
 const M = require("./model");
 const LY = require("./layers");
+const REM = require("./reminders");
+const VI = require("./voiceInvite");
+const DC = require("./dmCards");
 
 const MAX_MENTIONS = 10;
 
@@ -59,11 +62,15 @@ function defaultDeps() {
 }
 
 let D = defaultDeps();
+// The DM cards module shares this service's database, DM sender, socket and clock.
+const linkCards = () => DC.configure({ db: () => D.db(), actions: () => D.actions(), io: () => D.io(), now: () => D.now(), log: D.log });
+linkCards();
 
 /** Tests: replace some dependencies (the rest stay real). */
 function configure(over = {}) {
   D = { ...defaultDeps(), ...over };
   feedCache.clear();
+  linkCards();
 }
 
 /* ---- feed cache (15 s per user; cleared on any write that touches that user) ---- */
@@ -410,7 +417,7 @@ async function snapshotStickers(me, layers) {
       out.push({ ...l, count: snap.count, tier: snap.tier, peerName: LY.cleanText(snap.peer?.displayName || snap.peer?.username || "", 40) });
     } else if (l.kind === "badge") {
       const snap = await badgeSnapshot(me, { badgeId: l.badgeId });
-      out.push({ ...l, ...(snap.name ? { name: LY.cleanText(snap.name, 40) } : {}), ...(snap.tier ? { tier: snap.tier } : {}) });
+      out.push({ ...l, ...(snap.name ? { name: LY.cleanText(snap.name, 40) } : {}), ...(snap.tier ? { tier: snap.tier } : {}), ...(Number(snap.serial) > 0 ? { serial: Math.floor(Number(snap.serial)) } : {}) });
     } else out.push(l);
   }
   return { layers: out, mentions };
@@ -485,6 +492,7 @@ async function commit(me, plan, media = null) {
       const aud = new Set(audience.map(String));
       const mentioned = (plan.mentions || []).filter((id) => aud.has(String(id)));
       if (mentioned.length && typeof D.notify.onMention === "function") await D.notify.onMention({ owner, story: row, userIds: mentioned }).catch(() => {});
+      if (mentioned.length) void DC.sendMentionCards({ owner, row, userIds: mentioned });
       return D.notify.onNew({ owner, story: row, audience: audience.filter((id) => !mentioned.includes(String(id))) });
     })
     .catch(() => {});
@@ -574,22 +582,20 @@ async function react(me, storyId, reaction, { io = null } = {}) {
   invalidate(me, row.user_id);
   emit([row.user_id], "story:viewed", { storyId: row.id, viewer: M.publicUser(meUser), reaction, replied: false });
   let dm = false;
+  let count = 1;
   if (ctx.settings.replies !== "off") {
     try {
-      await D.actions().reply(io || D.io(), String(me), {
-        conv: `dm:${row.user_id}`,
-        text: "",
-        replyTo: M.replyMeta(row, { reaction }),
-        silent: true,
-        markRead: false,
-      });
-      dm = true;
+      // Draft A "Mini hikâye": a reaction right after my last reaction to this story folds into
+      // that DM (×N) instead of a new message (lib/stories/dmCards.js).
+      const sent = await DC.sendReaction({ io, me: String(me), row, reaction });
+      dm = Boolean(sent?.dm);
+      if (sent?.merged) count = sent.count || 2;
     } catch (err) {
       D.log.warn("[stories] reaction DM not sent:", err?.code || err?.message || err);
     }
   }
   void D.notify.onReaction({ owner: { ...ctx.owner, id: row.user_id }, from: { ...meUser, id: me }, story: row, reaction });
-  return { ok: true, reaction, dm };
+  return { ok: true, reaction, dm, ...(count > 1 ? { count } : {}) };
 }
 
 /** POST /:id/reply { text }: a DM to the owner through the normal DM path. */
@@ -606,7 +612,7 @@ async function reply(me, storyId, text, { io = null } = {}) {
     out = await D.actions().reply(io || D.io(), String(me), {
       conv: `dm:${row.user_id}`,
       text: clean,
-      replyTo: M.replyMeta(row),
+      replyTo: await DC.replyMarkFor(row),
       markRead: false,
     });
   } catch (err) {
@@ -664,30 +670,128 @@ function stickerOf(row, stickerId) {
   return layers.find((l) => l && l.type === "sticker" && l.id === stickerId) || null;
 }
 
+/** What this backend can do for the stickers (a newer viewer shows Vazgeç / Hatırlat only then). */
+const stickerFeatures = () => ({ leave: true, remind: REM.ready() });
+
+/**
+ * Stickers polish (18 Dec 2026): what a viewer sees besides the totals. Voice invites get up to
+ * three faces (the viewer first when they joined, then their own friends among the joiners;
+ * never a stranger's face) and `remind` (a reminder is set); countdowns they asked to be
+ * reminded about read { kind: "countdown", mine: true }.
+ */
+async function decorateForViewer(me, row, rows, out) {
+  const layers = Array.isArray(row.body?.layers) ? row.body.layers : [];
+  const voice = layers.filter((l) => l && l.type === "sticker" && l.kind === "voice" && out[l.id]);
+  const countdowns = layers.filter((l) => l && l.type === "sticker" && l.kind === "countdown");
+  if (voice.length && rows.some((r) => r.kind === "voice")) {
+    const friends = new Set(((await D.friendsOf(me).catch(() => [])) || []).map(String));
+    const pick = new Map();
+    for (const s of voice) {
+      const joiners = rows.filter((r) => r.sticker_id === s.id).map((r) => String(r.user_id));
+      const ids = [...joiners.filter((id) => id === String(me)), ...joiners.filter((id) => id !== String(me) && friends.has(id))].slice(0, 3);
+      pick.set(s.id, ids);
+    }
+    const all = [...new Set([...pick.values()].flat())];
+    const people = all.length ? await D.store.usersByIds(all).catch(() => new Map()) : new Map();
+    for (const [id, ids] of pick) out[id].faces = ids.map((u) => M.publicUser(people.get(u))).filter(Boolean);
+  }
+  if ((voice.length || countdowns.length) && REM.ready()) {
+    const mine = await REM.mineOn(row.id, me).catch(() => new Set());
+    for (const s of voice) out[s.id].remind = mine.has(s.id);
+    for (const s of countdowns) out[s.id] = { kind: "countdown", mine: mine.has(s.id) };
+  }
+  return out;
+}
+
 async function resultsFor(me, row, { owner }) {
   const rows = await D.store.responsesOf(row.id);
   let users = new Map();
   if (owner && rows.length) users = await D.store.usersByIds([...new Set(rows.map((r) => String(r.user_id)))]);
-  return LY.summarize(row.body?.layers, rows, { viewerId: owner ? null : me, owner, users, publicUser: M.publicUser });
+  const out = LY.summarize(row.body?.layers, rows, { viewerId: owner ? null : me, owner, users, publicUser: M.publicUser });
+  return owner ? out : decorateForViewer(me, row, rows, out);
+}
+
+/** Countdown "Hatırlat": { remind: true } sets a reminder at its end (no answer row). */
+async function remindCountdown(me, row, sticker, input, { off = false } = {}) {
+  if (!REM.ready()) throw svcError("not_ready", 503);
+  if (off || input?.remind === false) await REM.remove(row.id, sticker.id, me);
+  else {
+    if (input?.remind !== true) throw svcError("bad_answer", 400);
+    const at = VI.remindPlan(sticker, row, { now: D.now() });
+    if (!at) throw svcError("ended", 409);
+    await REM.upsert({ story_id: row.id, sticker_id: sticker.id, user_id: me, owner_id: row.user_id, kind: "countdown", title: LY.cleanText(sticker.title || "", 80) || null, remind_at: at });
+  }
+  const mine = await REM.mineOn(row.id, me);
+  const result = { kind: "countdown", mine: mine.has(sticker.id) };
+  return { ok: true, stickerId: sticker.id, result, results: { [sticker.id]: result }, features: stickerFeatures() };
 }
 
 /** POST /:id/stickers/:stickerId: a viewer answers a poll / slider / question / voice invite. */
 async function respond(me, storyId, stickerId, input) {
   if (!D.store.ready()) throw svcError("not_ready", 503);
-  if (!D.store.stickersReady()) throw svcError("not_ready", 503);
   if (typeof stickerId !== "string" || !/^[a-z0-9]{1,16}$/.test(stickerId)) throw svcError("not_found", 404);
   const row = await visibleStory(me, storyId);
   if (String(row.user_id) === String(me)) throw svcError("own_story", 400);
   const sticker = stickerOf(row, stickerId);
+  if (sticker && sticker.kind === "countdown") return remindCountdown(me, row, sticker, input);
+  if (!D.store.stickersReady()) throw svcError("not_ready", 503);
   if (!sticker || !LY.RESPONSE_KINDS.includes(sticker.kind)) throw svcError("not_found", 404);
   const ans = LY.normalizeAnswer(sticker, input);
   if (!ans.ok) throw svcError(ans.code, 400);
-  const nowIso = new Date(D.now()).toISOString();
+  const now = D.now();
+  const hint = typeof input?.startsAt === "string" ? input.startsAt : null;
+  if (sticker.kind === "voice" && VI.phaseOf(VI.startMs(sticker, row, hint), now) === "ended") throw svcError("ended", 409);
+  const nowIso = new Date(now).toISOString();
   await D.store.ensureView(row.id, me, nowIso);
   await D.store.upsertResponse({ story_id: row.id, sticker_id: stickerId, user_id: me, ...ans.row, updated_at: nowIso }, nowIso);
+  if (sticker.kind === "voice") {
+    const at = VI.remindPlan(sticker, row, { hint, now });
+    if (at && REM.ready()) {
+      await REM.upsert({ story_id: row.id, sticker_id: stickerId, user_id: me, owner_id: row.user_id, kind: "voice", title: LY.cleanText(sticker.title || "", 80) || null, remind_at: at }).catch((err) => {
+        if (err?.code !== "not_ready") D.log.warn("[stories] voice reminder not set:", err?.code || err?.message || err);
+      });
+    }
+  }
+  emit([row.user_id], "story:sticker", { storyId: row.id, stickerId });
+  if (sticker.kind === "question" || sticker.kind === "voice") void sendStickerCardFor(me, row, sticker, ans.row);
+  const results = await resultsFor(me, row, { owner: false });
+  if (sticker.kind === "voice") {
+    const total = results[stickerId]?.total || 1;
+    void Promise.all([ownerContext(row), viewerUser(me)])
+      .then(([ctx, meUser]) => VI.onJoin({ owner: { ...ctx.owner, id: row.user_id }, from: { ...meUser, id: me }, story: row, sticker, total }))
+      .catch(() => {});
+  }
+  return { ok: true, stickerId, result: results[stickerId] || null, results, features: stickerFeatures() };
+}
+
+/**
+ * DELETE /:id/stickers/:stickerId: take your own answer back (Vazgeç on a voice invite, the
+ * countdown reminder off; also works for a poll / slider / question answer). Idempotent.
+ */
+async function unrespond(me, storyId, stickerId) {
+  if (!D.store.ready()) throw svcError("not_ready", 503);
+  if (typeof stickerId !== "string" || !/^[a-z0-9]{1,16}$/.test(stickerId)) throw svcError("not_found", 404);
+  const row = await visibleStory(me, storyId);
+  if (String(row.user_id) === String(me)) throw svcError("own_story", 400);
+  const sticker = stickerOf(row, stickerId);
+  if (sticker && sticker.kind === "countdown") return remindCountdown(me, row, sticker, null, { off: true });
+  if (!sticker || !LY.RESPONSE_KINDS.includes(sticker.kind)) throw svcError("not_found", 404);
+  if (!D.store.stickersReady()) throw svcError("not_ready", 503);
+  await D.store.deleteResponse(row.id, stickerId, me);
+  if (sticker.kind === "voice") await REM.remove(row.id, stickerId, me).catch(() => {});
   emit([row.user_id], "story:sticker", { storyId: row.id, stickerId });
   const results = await resultsFor(me, row, { owner: false });
-  return { ok: true, stickerId, result: results[stickerId] || null, results };
+  return { ok: true, stickerId, result: results[stickerId] || null, results, features: stickerFeatures() };
+}
+
+/** Draft A "Mini hikâye": a question answer / voice join also reaches the owner as a DM card. */
+async function sendStickerCardFor(me, row, sticker, answer) {
+  try {
+    const [ctx, meUser] = await Promise.all([ownerContext(row), viewerUser(me)]);
+    await DC.sendStickerCard({ me: { ...meUser, id: me }, row, sticker, answer, repliesOff: ctx.settings.replies === "off" });
+  } catch (err) {
+    D.log.warn("[stories] sticker card skipped:", err?.message || err);
+  }
 }
 
 /** GET /:id/stickers: totals for a viewer (+ their own answers), everything for the owner. */
@@ -695,11 +799,11 @@ async function stickerResults(me, storyId) {
   if (!D.store.ready()) throw svcError("not_ready", 503);
   const row = await visibleStory(me, storyId);
   const owner = String(row.user_id) === String(me);
-  if (!D.store.stickersReady()) return { ready: false, owner, results: {} };
+  if (!D.store.stickersReady()) return { ready: false, owner, results: {}, features: stickerFeatures() };
   try {
-    return { ready: true, owner, results: await resultsFor(me, row, { owner }) };
+    return { ready: true, owner, results: await resultsFor(me, row, { owner }), features: stickerFeatures() };
   } catch (err) {
-    if (err?.code === "not_ready") return { ready: false, owner, results: {} };
+    if (err?.code === "not_ready") return { ready: false, owner, results: {}, features: stickerFeatures() };
     throw err;
   }
 }
@@ -772,6 +876,7 @@ module.exports = {
   viewers,
   thumb,
   respond,
+  unrespond,
   stickerResults,
   snapshotStickers,
   getSettings,

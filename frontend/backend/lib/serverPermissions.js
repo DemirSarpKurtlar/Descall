@@ -193,34 +193,11 @@ function isMissingRulesColumn(error) {
 }
 
 async function resolveMemberPermissions(supabase, serverId, userId, preloaded = null) {
-  let server = preloaded?.server || null;
-  if (!server) {
-    const { data, error: sErr } = await supabase
-      .from("servers")
-      .select("id, owner_id")
-      .eq("id", serverId)
-      .maybeSingle();
-    if (sErr) throw sErr;
-    server = data;
-  }
-  if (!server) {
-    return { bits: 0n, isOwner: false, isMember: false };
-  }
-
-  if (sameId(server.owner_id, userId)) {
-    return { bits: ALL_PERMISSIONS, isOwner: true, isMember: true, timeoutUntil: null };
-  }
-
-  let isMember;
-  let timeoutUntil = null;
-  // Rules screening (20261212d): the gate reuses this row's rules_pending instead of
-  // reading the membership again. Undefined = not known (column missing / preloaded).
-  let rulesPending;
-  if (preloaded && Object.prototype.hasOwnProperty.call(preloaded, "isMember")) {
-    isMember = Boolean(preloaded.isMember);
-    timeoutUntil = activeTimeoutUntil(preloaded.timeoutUntil);
-    if (typeof preloaded.rulesPending === "boolean") rulesPending = preloaded.rulesPending;
-  } else {
+  const knowsMembership = Boolean(preloaded && Object.prototype.hasOwnProperty.call(preloaded, "isMember"));
+  // Perf (toplu/performans): the server row and the membership row do not depend on each
+  // other, so they are read in the same wave (was two sequential PostgREST round trips,
+  // ~17 ms p50 / ~90 ms p95 each in production). An owner pays one cheap extra read.
+  const readMembership = async () => {
     const withRules = Date.now() >= rulesColumnOffUntil;
     let { data: membership, error: mErr } = await supabase
       .from("server_members")
@@ -237,6 +214,45 @@ async function resolveMemberPermissions(supabase, serverId, userId, preloaded = 
         .eq("user_id", userId)
         .maybeSingle());
     }
+    return { membership, mErr, withRules };
+  };
+  const readServer = async () => {
+    if (preloaded?.server) return preloaded.server;
+    const { data, error: sErr } = await supabase
+      .from("servers")
+      .select("id, owner_id")
+      .eq("id", serverId)
+      .maybeSingle();
+    if (sErr) throw sErr;
+    return data;
+  };
+  // A preloaded owner never reads anything (callers rely on that).
+  if (preloaded?.server && sameId(preloaded.server.owner_id, userId)) {
+    return { bits: ALL_PERMISSIONS, isOwner: true, isMember: true, timeoutUntil: null };
+  }
+  const [server, memberRead] = await Promise.all([
+    readServer(),
+    knowsMembership ? Promise.resolve(null) : readMembership(),
+  ]);
+  if (!server) {
+    return { bits: 0n, isOwner: false, isMember: false };
+  }
+
+  if (sameId(server.owner_id, userId)) {
+    return { bits: ALL_PERMISSIONS, isOwner: true, isMember: true, timeoutUntil: null };
+  }
+
+  let isMember;
+  let timeoutUntil = null;
+  // Rules screening (20261212d): the gate reuses this row's rules_pending instead of
+  // reading the membership again. Undefined = not known (column missing / preloaded).
+  let rulesPending;
+  if (knowsMembership) {
+    isMember = Boolean(preloaded.isMember);
+    timeoutUntil = activeTimeoutUntil(preloaded.timeoutUntil);
+    if (typeof preloaded.rulesPending === "boolean") rulesPending = preloaded.rulesPending;
+  } else {
+    const { membership, mErr, withRules } = memberRead;
     if (mErr) throw mErr;
     isMember = Boolean(membership);
     timeoutUntil = activeTimeoutUntil(membership?.timeout_until);
@@ -501,20 +517,24 @@ function effectiveOverwrites(ownRows, parentRows) {
  * Discord-like: the channel's own overwrites, or its category's when it has none (synced).
  */
 async function resolveChannelPermissions(supabase, serverId, userId, channelId) {
-  const base = await resolveMemberPermissions(supabase, serverId, userId);
+  // Perf (toplu/performans): the channel row is read in the same wave as the member's
+  // base permissions (it does not depend on them).
+  const [base, channelRes] = await Promise.all([
+    resolveMemberPermissions(supabase, serverId, userId),
+    // The channel must belong to serverId. A channel of another server used to
+    // resolve to this server's base bits (ALL for the owner / an ADMINISTRATOR),
+    // skipping that channel's own overwrites. Now it grants nothing.
+    supabase
+      .from("server_channels")
+      .select("id, parent_id")
+      .eq("id", channelId)
+      .eq("server_id", serverId)
+      .maybeSingle(),
+  ]);
   if (!base.isMember) {
     return { ...base, channelId, overwritesApplied: false };
   }
-
-  // The channel must belong to serverId. A channel of another server used to
-  // resolve to this server's base bits (ALL for the owner / an ADMINISTRATOR),
-  // skipping that channel's own overwrites. Now it grants nothing.
-  const { data: channelRow, error: chErr } = await supabase
-    .from("server_channels")
-    .select("id, parent_id")
-    .eq("id", channelId)
-    .eq("server_id", serverId)
-    .maybeSingle();
+  const { data: channelRow, error: chErr } = channelRes;
   if (chErr) throw chErr;
   if (!channelRow) {
     return { bits: 0n, isOwner: base.isOwner, isMember: true, channelId, channelMissing: true, overwritesApplied: false };
@@ -621,21 +641,38 @@ const BULK_ID_CHUNK = 100;
 const BULK_PAGE = 1000;
 
 /** Every row of a select filtered by .in(inCol, ids): ids in chunks, pages past the row cap. */
+// Perf (toplu/performans): id chunks are read a few at a time instead of one after the
+// other (a 1 426-member server needed 15 sequential round trips just for the users).
+const BULK_PARALLEL = 5;
+
 async function selectAllIn(supabase, table, columns, applyFilters, inCol, ids) {
-  const out = [];
-  for (let i = 0; i < ids.length; i += BULK_ID_CHUNK) {
-    const chunk = ids.slice(i, i + BULK_ID_CHUNK);
+  const chunks = [];
+  for (let i = 0; i < ids.length; i += BULK_ID_CHUNK) chunks.push(ids.slice(i, i + BULK_ID_CHUNK));
+  const results = new Array(chunks.length);
+  const readChunk = async (chunk) => {
+    const rowsOut = [];
     for (let from = 0; ; from += BULK_PAGE) {
       const { data, error } = await applyFilters(supabase.from(table).select(columns))
         .in(inCol, chunk)
         .range(from, from + BULK_PAGE - 1);
       if (error) throw error;
       const rows = data || [];
-      out.push(...rows);
+      rowsOut.push(...rows);
       if (rows.length < BULK_PAGE) break;
     }
-  }
-  return out;
+    return rowsOut;
+  };
+  let next = 0;
+  const worker = async () => {
+    while (next < chunks.length) {
+      const k = next;
+      next += 1;
+      results[k] = await readChunk(chunks[k]);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(BULK_PARALLEL, chunks.length) }, worker));
+  // Same order as before (chunk by chunk).
+  return results.flat();
 }
 
 /**

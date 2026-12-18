@@ -243,7 +243,10 @@ async function main() {
     assert.equal(r.status, 200);
     assert.equal(r.body.ready, true);
     assert.equal(r.body.owner, false);
-    assert.deepEqual(Object.keys(r.body.results).sort(), ["p1", "q1", "s1", "v1"]);
+    // Stickers polish (18 Dec 2026): a countdown also reads its own reminder state.
+    assert.deepEqual(Object.keys(r.body.results).sort(), ["c2", "p1", "q1", "s1", "v1"]);
+    assert.deepEqual(r.body.results.c2, { kind: "countdown", mine: false });
+    assert.deepEqual(r.body.features, { leave: true, remind: true });
     assert.equal(r.body.results.p1.counts, undefined, "poll totals only after your own vote");
     assert.equal(r.body.results.q1.total, undefined, "how many asked stays with the owner");
 
@@ -324,7 +327,7 @@ async function main() {
     assert.equal(r.body.code, "not_ready");
     r = await call("GET", `/${st.id}/stickers`, { as: AS.bora });
     assert.equal(r.status, 200);
-    assert.deepEqual(r.body, { ready: false, owner: false, results: {} });
+    assert.deepEqual({ ...r.body, features: undefined }, { ready: false, owner: false, results: {}, features: undefined });
     r = await create({ kind: "text", body: { text: "hala calisiyor", layers: [{ type: "sticker", kind: "poll", question: "?", options: ["a", "b"] }] } });
     assert.equal(r.status, 201, "stories still post while the sticker table is missing");
     storyStore.__resetForTests();

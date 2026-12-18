@@ -662,6 +662,8 @@ if (process.env.NODE_ENV !== "test") require("./lib/dmStreaks/notify").startSwee
 // sweeper (opsJobs storiesSweep, leader only) removes expired media + rows (lib/stories).
 app.use("/api/stories", require("./routes/stories"));
 require("./lib/stories/sweep").start();
+// Story reminders (voice invite start, countdown Hatırlat; opsJobs storyReminders, leader only).
+require("./lib/stories/reminders").start();
 // Automatic special badges (lib/autoBadges): every rule is off until an admin turns it on;
 // the sweeper does nothing under NODE_ENV=test and skips while the DB breaker is open.
 require("./lib/autoBadges").start(io);

@@ -251,6 +251,14 @@ router.post("/:id/stickers/:stickerId", express.json({ limit: "4kb" }), limited(
   }
 });
 
+router.delete("/:id/stickers/:stickerId", limited("react"), async (req, res) => {
+  try {
+    res.json(await stories.unrespond(req.user.id, String(req.params.id), String(req.params.stickerId)));
+  } catch (e) {
+    fail(res, e, "sticker answer undo");
+  }
+});
+
 /** Tests: forget the per-user request counts. */
 router.__resetLimitsForTests = () => {
   for (const l of Object.values(limits)) l.clear();

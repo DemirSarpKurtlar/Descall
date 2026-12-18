@@ -56,6 +56,12 @@ t("rulesToText / parseLegacyText / sameRules parity", () => {
     "- Be kind\n\n* No spam\n3) Use the right channel\n" + "x".repeat(100),
     Array.from({ length: 20 }, (_, i) => `rule ${i}`).join("\n"),
     "Kurallar: hepsi burada: ikinci",
+    "1. Be Respectful\nTreat every member kindly. No insults, hate speech, harassment, or discrimination of any kind.\n\n2. No Spam\nNo flooding.",
+    "Be Respectful\nTreat every member kindly.\n\nNo Spam\nNo flooding.",
+    "1. Saygılı ol. Hakaret, taciz, nefret söylemi, ayrımcılık ve tehdit kesinlikle yasaktır, uyarısız ban sebebidir.",
+    "Herkese nazik davran, hakaret, nefret söylemi, taciz veya herhangi bir türde ayrımcılık kesinlikle yasaktır",
+    "x".repeat(400),
+    "1. A\n" + "uzun açıklama ".repeat(40),
   ];
   for (const text of texts) assert.deepEqual(c.parseLegacyText(text), s.parseLegacyText(text));
   for (const input of CASES) {

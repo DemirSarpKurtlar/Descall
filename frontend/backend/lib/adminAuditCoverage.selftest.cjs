@@ -94,6 +94,7 @@ const ALLOW = {
   // security / system settings (settings history + audit entry in one place)
   "adminSecurity.js PATCH /security/settings": { via: "applySettingsChange", auditedIn: "lib/systemSettingsChange.js" },
   "adminQueues.js PUT /queues/sla/targets": { via: "applySettingsChange", auditedIn: "lib/systemSettingsChange.js" },
+  "adminFun.js PUT /overview/fun/goal": { via: "applySettingsChange", auditedIn: "lib/systemSettingsChange.js" },
   // Yönetici bildirimleri: each admin's own bell and preferences, not an action on the platform.
   "adminNotify.js POST /notify/inbox/read": { reason: "marks the admin's own alerts read; no platform change" },
   "adminNotify.js PUT /notify/prefs": { reason: "the admin's own alert preferences; no platform change" },

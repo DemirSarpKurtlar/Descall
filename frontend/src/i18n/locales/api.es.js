@@ -421,6 +421,10 @@ export const API_ES = {
   "Only the owner account can change the queue targets.": "Solo la cuenta propietaria puede cambiar los objetivos de las colas.",
   "Targets must be whole hours between {min} and {max}.": "Los objetivos deben ser horas enteras de {min} a {max}.",
   "Could not save the queue targets.": "No se pudieron guardar los objetivos de las colas.",
+  "Could not load the fun corner.": "No se pudo cargar el Rincón divertido.",
+  "Only the owner account can change the goal.": "Solo la cuenta propietaria puede cambiar la meta.",
+  "The goal must be a whole number between {min} and {max}.": "La meta debe ser un número entero entre {min} y {max}.",
+  "Could not save the goal.": "No se pudo guardar la meta.",
   // Help center (routes/support.js, lib/helpCenter/session.js)
   "Sign in to continue.": "Inicia sesión para continuar.",
   "Ask for a new code.": "Pide un código nuevo.",
@@ -479,4 +483,7 @@ export const API_ES = {
   "You must accept the server rules first.": "Primero debes aceptar las reglas del servidor.",
   "The server rules changed. Read them again.": "Las reglas del servidor cambiaron. Vuelve a leerlas.",
   "Interest servers are not available yet.": "Las sugerencias por intereses aún no están disponibles.",
+  "Only text channels and categories can be muted.": "Solo se pueden silenciar canales de texto y categorías.",
+  "Server mute sync is not available yet.": "La sincronización del silencio del servidor aún no está disponible.",
+  "mutedUntil must be a time, \"forever\" or null.": "mutedUntil debe ser una hora, \"forever\" o null.",
 };

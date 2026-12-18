@@ -19,8 +19,9 @@
  * A role the sender may not ping stays in the text but notifies nobody.
  *
  * Who is notified: members who can see the channel, minus the sender, minus
- * members whose server notification level is "muted" and members who muted
- * the channel. Level "mentions" counts role / @everyone / @here pings.
+ * members whose server notification level is "muted" ("Hiçbiri"), minus members who
+ * suppress @everyone / @here or role pings (server_members.suppress_*). A muted channel,
+ * category or server still gets the ping (Discord). Level "mentions" counts every ping.
  *
  * Rate limit: one @everyone / @here message per sender per channel per
  * SERVER_EVERYONE_COOLDOWN_SEC (default 60) on this instance.
@@ -185,6 +186,9 @@ async function resolveMassPingTargets(db, {
   if (!roleIds.length && !everyone && !here) return { ...empty, roles: roles || [] };
 
   const candidates = new Set();
+  // How each member was reached: their "bastır" (suppress) switches apply per kind.
+  const viaMass = new Set();
+  const viaRole = new Set();
   if (everyone || here) {
     const { data: members, error } = await db.from("server_members").select("user_id").eq("server_id", serverId);
     if (error) throw error;
@@ -192,6 +196,7 @@ async function resolveMassPingTargets(db, {
       if (!m?.user_id) continue;
       if (here && !isOnlineFor(presence, m.user_id)) continue;
       candidates.add(m.user_id);
+      viaMass.add(m.user_id);
     }
   }
   if (roleIds.length) {
@@ -201,7 +206,11 @@ async function resolveMassPingTargets(db, {
       .eq("server_id", serverId)
       .in("role_id", roleIds);
     if (error) throw error;
-    for (const h of holders || []) if (h?.user_id) candidates.add(h.user_id);
+    for (const h of holders || []) {
+      if (!h?.user_id) continue;
+      candidates.add(h.user_id);
+      viaRole.add(h.user_id);
+    }
   }
   candidates.delete(senderId);
   if (!candidates.size) return { userIds: [], roles: roles || [], roleIds, everyone, here };
@@ -226,22 +235,27 @@ async function resolveMassPingTargets(db, {
       }
     }
   }
-  const userIds = await filterNotifiable(db, { serverId, channelId, userIds: visible });
+  const userIds = await filterNotifiable(db, { serverId, channelId, userIds: visible, viaMass, viaRole });
   return { userIds, roles: roles || [], roleIds, everyone, here };
 }
 
-/** Keep members only; drop level "muted" and members who muted the channel. */
-async function filterNotifiable(db, { serverId, channelId, userIds }) {
+/**
+ * Keep members only; drop level "muted" ("Hiçbiri") and, when `viaMass` / `viaRole` are given,
+ * members whose "@everyone ve @here'ı bastır" / "Rol bahsetmelerini bastır" covers every way
+ * they were reached (lib/serverMemberPrefs.js). Discord: a muted channel, category or server
+ * still gets its mentions (red count + notification), so channel mutes no longer drop a ping.
+ */
+async function filterNotifiable(db, { serverId, channelId: _channelId, userIds, viaMass = null, viaRole = null }) {
   if (!userIds?.length) return [];
-  const [{ data: memberships, error: lErr }, { data: mutes, error: mErr }] = await Promise.all([
-    db.from("server_members").select("user_id, notification_level").eq("server_id", serverId).in("user_id", userIds),
-    db.from("server_channel_mutes").select("user_id").eq("channel_id", channelId).in("user_id", userIds),
-  ]);
-  if (lErr || mErr) throw lErr || mErr;
-  const muted = new Set((mutes || []).map((r) => r.user_id));
-  const level = new Map((memberships || []).map((r) => [r.user_id, String(r.notification_level || "all").toLowerCase()]));
+  const prefs = require("./serverMemberPrefs");
+  const byUser = await prefs.loadMemberPrefs(db, serverId, userIds);
   // No membership row (a role holder who left): not notified.
-  return userIds.filter((uid) => level.has(uid) && !muted.has(uid) && level.get(uid) !== "muted" && level.get(uid) !== "none");
+  return userIds.filter((uid) => {
+    const pref = byUser.get(uid);
+    if (prefs.dropsMentions(pref)) return false;
+    if (!viaMass && !viaRole) return true;
+    return prefs.keepAfterSuppress(uid, pref, { viaMass, viaRole });
+  });
 }
 
 module.exports = {

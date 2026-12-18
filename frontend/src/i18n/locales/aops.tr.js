@@ -137,6 +137,7 @@ export const AOPS_TR = {
     "signupStatsPrune": "Kayıt istatistikleri saklama",
     "statusExpiry": "Durum süresi bitişi",
     "storiesSweep": "Hikâye temizliği",
+    "storyReminders": "Hikâye hatırlatmaları",
     "translationSweep": "Mesaj çevirisi temizliği",
     "tempMemberSweep": "Geçici üye temizliği",
     "voiceAfkScan": "Ses AFK taraması"

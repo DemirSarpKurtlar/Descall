@@ -104,89 +104,15 @@ const ROLE_NAME_MAX = 100;
 const INVITE_CODE_LENGTH = 8;
 const INVITE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
 
-/** Permission keys editable in the role UI. */
-const EDITABLE_PERMISSION_KEYS = [
-  "VIEW_CHANNEL",
-  "SEND_MESSAGES",
-  "MANAGE_MESSAGES",
-  "MANAGE_CHANNELS",
-  "MANAGE_GUILD",
-  "MANAGE_ROLES",
-  "USE_APPLICATION_COMMANDS",
-  "CREATE_INSTANT_INVITE",
-  "KICK_MEMBERS",
-  "BAN_MEMBERS",
-  "MODERATE_MEMBERS",
-  "CHANGE_NICKNAME",
-  "MANAGE_NICKNAMES",
-  "VIEW_AUDIT_LOG",
-  "MENTION_EVERYONE",
-  "ATTACH_FILES",
-  "EMBED_LINKS",
-  "ADD_REACTIONS",
-  "READ_MESSAGE_HISTORY",
-  "CONNECT",
-  "SPEAK",
-  "REQUEST_TO_SPEAK",
-  "PRIORITY_SPEAKER",
-  "STREAM",
-  "MUTE_MEMBERS",
-  "DEAFEN_MEMBERS",
-  "MOVE_MEMBERS",
-  "CREATE_EVENTS",
-  "MANAGE_EVENTS",
-  "ADMINISTRATOR",
-];
-
-/** Channel overwrite keys by channel type (Discord-like subset). */
-const CHANNEL_OVERRIDE_KEYS = {
-  text: [
-    "VIEW_CHANNEL",
-    "SEND_MESSAGES",
-    "MANAGE_MESSAGES",
-    "CREATE_INSTANT_INVITE",
-    "MENTION_EVERYONE",
-    "ATTACH_FILES",
-    "EMBED_LINKS",
-    "ADD_REACTIONS",
-    "READ_MESSAGE_HISTORY",
-  ],
-  voice: [
-    "VIEW_CHANNEL",
-    "CONNECT",
-    "SPEAK",
-    "PRIORITY_SPEAKER",
-    "STREAM",
-    "MUTE_MEMBERS",
-    "DEAFEN_MEMBERS",
-    "MOVE_MEMBERS",
-    "CREATE_INSTANT_INVITE",
-  ],
-  stage: [
-    "VIEW_CHANNEL",
-    "CONNECT",
-    "REQUEST_TO_SPEAK",
-    "PRIORITY_SPEAKER",
-    "SPEAK",
-    "STREAM",
-    "MUTE_MEMBERS",
-    "DEAFEN_MEMBERS",
-    "MOVE_MEMBERS",
-    "CREATE_INSTANT_INVITE",
-  ],
-  category: ["VIEW_CHANNEL", "CONNECT", "SPEAK", "SEND_MESSAGES", "CREATE_INSTANT_INVITE"],
-  announcement: [
-    "VIEW_CHANNEL",
-    "SEND_MESSAGES",
-    "MANAGE_MESSAGES",
-    "CREATE_INSTANT_INVITE",
-    "MENTION_EVERYONE",
-    "ATTACH_FILES",
-    "EMBED_LINKS",
-    "ADD_REACTIONS",
-    "READ_MESSAGE_HISTORY",
-  ],
-};
+const {
+  EDITABLE_PERMISSION_KEYS,
+  EDITABLE_PERMISSION_KEYS_V2,
+  EDITABLE_PERMISSION_MASK_V2: EDITABLE_PERMISSION_MASK,
+  parsePermissionsInput,
+  overrideKeysFor,
+  legacyHiddenOverrideMask,
+  isV2OverrideRequest,
+} = require("../lib/permissionKeys");
 
 /**
  * Return only channels the member can VIEW_CHANNEL.
@@ -304,7 +230,7 @@ async function publicVisibleChannels(serverId, userId, channels, preloaded = nul
  * stored bits (first edit on a synced channel) can tell the two apart.
  */
 function parseAllowDenyFlags(raw, allowedKeys) {
-  const keys = allowedKeys || EDITABLE_PERMISSION_KEYS;
+  const keys = allowedKeys || EDITABLE_PERMISSION_KEYS_V2;
   let allow = 0n;
   let deny = 0n;
   let specified = 0n;
@@ -486,45 +412,6 @@ function isInviteExpired(invite) {
   return false;
 }
 
-/** Bitmask of every permission the role editor can toggle. */
-const EDITABLE_PERMISSION_MASK = EDITABLE_PERMISSION_KEYS.reduce(
-  (acc, key) => (Permissions[key] != null ? acc | Permissions[key] : acc),
-  0n
-);
-
-/**
- * Parse role permission input.
- * - object flags → OR of true EDITABLE keys (ADMINISTRATOR expands to all editable)
- * - number/string → bigint bitfield
- * When `existingBits` is provided, non-editable bits (USE_VAD, etc.) are preserved
- * so saving the role editor cannot silently strip baseline @everyone grants.
- */
-function parsePermissionsInput(raw, existingBits = null) {
-  if (raw == null) return null;
-  let parsed = null;
-  if (typeof raw === "object" && !Array.isArray(raw)) {
-    // { VIEW_CHANNEL: true, ... }
-    let bits = 0n;
-    if (raw.ADMINISTRATOR) {
-      bits = EDITABLE_PERMISSION_MASK;
-    } else {
-      for (const key of EDITABLE_PERMISSION_KEYS) {
-        if (raw[key] && Permissions[key] != null) bits |= Permissions[key];
-      }
-    }
-    parsed = bits;
-  } else {
-    try {
-      parsed = fromPgBigint(raw);
-    } catch {
-      return null;
-    }
-  }
-  if (existingBits == null) return parsed;
-  const keep = fromPgBigint(existingBits) & ~EDITABLE_PERMISSION_MASK;
-  return keep | (parsed & EDITABLE_PERMISSION_MASK);
-}
-
 function clampColor(value) {
   const n = Number(value);
   if (!Number.isFinite(n)) return 0;
@@ -619,7 +506,12 @@ function timeoutAllows(flag) {
 }
 
 async function requireServerPermission(serverId, userId, flag) {
-  const resolved = await resolveMemberPermissions(supabase, serverId, userId);
+  // Perf (toplu/performans): the full server row is read in the same wave as the
+  // permission check instead of after it (it was the 4th sequential round trip).
+  const [resolved, serverRes] = await Promise.all([
+    resolveMemberPermissions(supabase, serverId, userId),
+    supabase.from("servers").select("*").eq("id", serverId).maybeSingle(),
+  ]);
   if (!resolved.isMember) {
     const err = new Error("You are not a member of this server.");
     err.status = 403;
@@ -633,11 +525,7 @@ async function requireServerPermission(serverId, userId, flag) {
     err.permission = typeof flag === "string" ? flag : null;
     throw err;
   }
-  const { data: server, error } = await supabase
-    .from("servers")
-    .select("*")
-    .eq("id", serverId)
-    .maybeSingle();
+  const { data: server, error } = serverRes;
   if (error) throw error;
   if (!server) {
     const err = new Error("Server not found.");
@@ -915,7 +803,8 @@ async function getMembership(serverId, userId) {
 }
 
 async function loadServerBundle(serverId) {
-  const [{ data: server, error: sErr }, { data: channels, error: cErr }, { data: roles, error: rErr }] =
+  // Perf (toplu/performans): the member count joins the same wave (was a 2nd round trip).
+  const [{ data: server, error: sErr }, { data: channels, error: cErr }, { data: roles, error: rErr }, { count: memberCount, error: mErr }] =
     await Promise.all([
       supabase.from("servers").select("*").eq("id", serverId).maybeSingle(),
       supabase
@@ -928,16 +817,15 @@ async function loadServerBundle(serverId) {
         .select("*")
         .eq("server_id", serverId)
         .order("position", { ascending: false }),
+      supabase
+        .from("server_members")
+        .select("user_id", { count: "exact", head: true })
+        .eq("server_id", serverId),
     ]);
   if (sErr) throw sErr;
   if (cErr) throw cErr;
   if (rErr) throw rErr;
   if (!server) return null;
-
-  const { count: memberCount, error: mErr } = await supabase
-    .from("server_members")
-    .select("user_id", { count: "exact", head: true })
-    .eq("server_id", serverId);
   if (mErr) throw mErr;
 
   return {
@@ -1447,6 +1335,8 @@ async function buildMyServerList(userId) {
           listPosition: m.list_position ?? 0,
           joinedAt: m.joined_at,
           notificationLevel: ["all", "mentions", "muted"].includes(level) ? level : "all",
+          // Server mute + mention filters on the account (20261218n; keys absent before it).
+          ...require("../lib/serverMemberPrefs").prefsPayload(m),
           ...memberRulesFields(row, m),
           timeoutUntil: m.timeout_until || null,
           timeoutReason: m.timeout_reason || null,
@@ -1588,8 +1478,9 @@ router.put("/:id/channels/:channelId/mute", requireAuth, async (req, res) => {
     const muted = Boolean(req.body?.muted);
 
     const channel = await assertMemberChannel(serverId, channelId, userId);
-    if (channel.type !== "text") {
-      return res.status(400).json({ error: "Only text channels can be muted." });
+    // Text and announcement channels, and categories (a category mutes every channel in it).
+    if (!["text", "announcement", "category"].includes(channel.type)) {
+      return res.status(400).json({ error: "Only text channels and categories can be muted." });
     }
 
     if (muted) {
@@ -1611,6 +1502,12 @@ router.put("/:id/channels/:channelId/mute", requireAuth, async (req, res) => {
       if (error) throw error;
     }
 
+    // Every device of this member follows at once.
+    try {
+      getIo(req)?.to?.(`user:${userId}`)?.emit?.("server:channel:mute", { serverId, channelId, muted });
+    } catch {
+      /* socket layer down: the next channel-mutes fetch catches up */
+    }
     return res.json({ channelId, serverId, muted });
   } catch (err) {
     const status = err.status || 500;
@@ -1620,7 +1517,9 @@ router.put("/:id/channels/:channelId/mute", requireAuth, async (req, res) => {
 });
 
 /**
- * GET /servers/me/unread — unread counts per text channel for current user.
+ * GET /servers/me/unread — unread and mention counts per text / announcement channel:
+ * { unread: { channelId: n }, mentions: { channelId: n } } (`mentions` only after
+ * supabase/migrations/20261218_server_mention_counts.sql).
  */
 router.get("/me/unread", requireAuth, async (req, res) => {
   try {
@@ -1639,26 +1538,41 @@ router.get("/me/unread", requireAuth, async (req, res) => {
       .from("server_channels")
       .select("id")
       .in("server_id", serverIds)
-      .eq("type", "text");
+      .in("type", ["text", "announcement"]);
     if (cErr) throw cErr;
     const channelIds = (channels || []).map((c) => c.id).filter(Boolean);
     if (!channelIds.length) {
       return res.json({ unread: {} });
     }
 
-    const { data: reads, error: rErr } = await supabase
+    const { isMissingColumn } = require("../lib/channelReadState");
+    let { data: reads, error: rErr } = await supabase
       .from("server_channel_reads")
-      .select("channel_id, unread_count")
+      .select("channel_id, unread_count, mention_count")
       .eq("user_id", userId)
       .in("channel_id", channelIds);
+    let hasMentions = true;
+    if (rErr && isMissingColumn(rErr)) {
+      hasMentions = false;
+      ({ data: reads, error: rErr } = await supabase
+        .from("server_channel_reads")
+        .select("channel_id, unread_count")
+        .eq("user_id", userId)
+        .in("channel_id", channelIds));
+    }
     if (rErr) throw rErr;
 
     const unread = {};
+    const mentions = {};
     for (const row of reads || []) {
+      if (!row.channel_id) continue;
       const count = Math.max(0, Number(row.unread_count) || 0);
-      if (count > 0 && row.channel_id) unread[row.channel_id] = count;
+      if (count > 0) unread[row.channel_id] = count;
+      const pinged = Math.max(0, Number(row.mention_count) || 0);
+      if (pinged > 0) mentions[row.channel_id] = pinged;
     }
-    return res.json({ unread });
+    // No `mentions` key before the migration: clients then keep their own live counts.
+    return res.json(hasMentions ? { unread, mentions } : { unread });
   } catch (err) {
     console.error("[SERVERS] GET /me/unread error:", err);
     return res.status(500).json({ error: "Failed to load unread counts." });
@@ -1682,18 +1596,11 @@ router.post("/:id/channels/:channelId/read", requireAuth, async (req, res) => {
 
     await assertMemberChannel(serverId, channelId, userId);
     const now = new Date().toISOString();
-    const { error } = await supabase.from("server_channel_reads").upsert(
-      {
-        user_id: userId,
-        channel_id: channelId,
-        last_read_at: now,
-        last_read_message_id: lastMessageId,
-        unread_count: 0,
-      },
-      { onConflict: "user_id,channel_id" }
-    );
-    if (error) throw error;
-    return res.json({ channelId, serverId, lastReadAt: now, unreadCount: 0 });
+    const { markChannelReadRow, emitChannelRead } = require("../lib/channelReadState");
+    await markChannelReadRow(supabase, { userId, channelId, lastMessageId, at: now });
+    // The reader's other devices clear the dot / red count right away.
+    emitChannelRead(req.app.get("io"), userId, { serverId, channelId });
+    return res.json({ channelId, serverId, lastReadAt: now, unreadCount: 0, mentionCount: 0 });
   } catch (err) {
     const status = err.status || 500;
     if (status >= 500) console.error("[SERVERS] POST channel read error:", err?.message || err);
@@ -3023,20 +2930,32 @@ router.post("/discover/:id/join", requireAuth, async (req, res) => {
 router.get("/:id", requireAuth, async (req, res) => {
   try {
     const serverId = req.params.id;
-    const membership = await getMembership(serverId, req.user.id);
+    // Perf (toplu/performans): membership, the server bundle and my role ids in one wave;
+    // the permission payload and the channel filter then reuse those rows (was ~10
+    // sequential round trips, the same permission check ran three times).
+    const [membership, bundle, assignedRes] = await Promise.all([
+      getMembership(serverId, req.user.id),
+      loadServerBundle(serverId),
+      supabase.from("server_member_roles").select("role_id").eq("server_id", serverId).eq("user_id", req.user.id),
+    ]);
     if (!membership) {
       return res.status(403).json({ error: "You are not a member of this server." });
     }
-
-    const bundle = await loadServerBundle(serverId);
     if (!bundle) return res.status(404).json({ error: "Server not found." });
+    if (assignedRes?.error) throw assignedRes.error;
+    const preloaded = {
+      server: bundle.server,
+      isMember: true,
+      timeoutUntil: membership.timeout_until || null,
+      ...(typeof membership.rules_pending === "boolean" ? { rulesPending: membership.rules_pending } : {}),
+      roles: bundle.roles,
+      assigned: assignedRes?.data || [],
+    };
 
-    const myPermissions = await buildMyPermissionsPayload(serverId, req.user.id);
-    const visibleChannels = await filterChannelsForMember(
-      serverId,
-      req.user.id,
-      bundle.channels
-    );
+    const [myPermissions, visibleChannels] = await Promise.all([
+      buildMyPermissionsPayload(serverId, req.user.id, preloaded),
+      filterChannelsForMember(serverId, req.user.id, bundle.channels, preloaded),
+    ]);
 
     const level = String(membership.notification_level || "all").toLowerCase();
     return res.json({
@@ -3411,24 +3330,22 @@ router.get("/:id/channels/:channelId/messages", requireAuth, async (req, res) =>
     const { before, since, limit = 50 } = req.query;
     const sinceIso = parseSince(since);
 
-    const { data: channel, error: cErr } = await supabase
-      .from("server_channels")
-      .select("id, server_id, type")
-      .eq("id", channelId)
-      .eq("server_id", serverId)
-      .maybeSingle();
+    // Perf (toplu/performans): the channel row and the permission check share one wave.
+    const [{ data: channel, error: cErr }, channelPerms] = await Promise.all([
+      supabase
+        .from("server_channels")
+        .select("id, server_id, type")
+        .eq("id", channelId)
+        .eq("server_id", serverId)
+        .maybeSingle(),
+      resolveChannelPermissions(supabase, serverId, req.user.id, channelId),
+    ]);
     if (cErr) throw cErr;
     if (!channel) return res.status(404).json({ error: "Channel not found." });
     if (channel.type !== "text" && channel.type !== "announcement") {
       return res.status(400).json({ error: "Only text channels have message history.", code: "NOT_TEXT_CHANNEL" });
     }
 
-    const channelPerms = await resolveChannelPermissions(
-      supabase,
-      serverId,
-      req.user.id,
-      channelId
-    );
     if (!channelPerms.isMember) {
       return res.status(403).json({ error: "You are not a member of this server." });
     }
@@ -3525,27 +3442,55 @@ router.get("/:id/channels/:channelId/messages", requireAuth, async (req, res) =>
 router.get("/:id/members", requireAuth, async (req, res) => {
   try {
     const serverId = req.params.id;
-    const membership = await getMembership(serverId, req.user.id);
+    // Perf (toplu/performans): everything keyed only by the server id is read in ONE wave
+    // (membership gate, member rows, viewer permissions, owner, member roles, role
+    // positions), then the users, then the cosmetics. Was ~10 sequential round trips.
+    const readMembers = async () => {
+      // Every member, paged past PostgREST's 1000-row cap (the list was silently cut, IM-9).
+      const rows = [];
+      for (let from = 0; from < maxServerMembers() + 1000; from += 1000) {
+        const { data: page, error } = await supabase
+          .from("server_members")
+          .select("user_id, nickname, joined_at, list_position, timeout_until, timeout_reason, timed_out_by")
+          .eq("server_id", serverId)
+          .order("joined_at", { ascending: true })
+          .range(from, from + 999);
+        if (error) throw error;
+        rows.push(...(page || []));
+        if (!page || page.length < 1000) break;
+      }
+      return rows;
+    };
+    const readMemberRoles = async () => {
+      const rows = [];
+      for (let from = 0; ; from += 1000) {
+        const { data: page, error: mrErr } = await supabase
+          .from("server_member_roles")
+          .select("user_id, role_id")
+          .eq("server_id", serverId)
+          .order("user_id", { ascending: true })
+          .range(from, from + 999);
+        if (mrErr) throw mrErr;
+        rows.push(...(page || []));
+        if (!page || page.length < 1000) break;
+      }
+      return rows;
+    };
+    const [membership, members, viewer, serverRes, memberRoles, rolesRes] = await Promise.all([
+      getMembership(serverId, req.user.id),
+      readMembers(),
+      resolveMemberPermissions(supabase, serverId, req.user.id),
+      supabase.from("servers").select("owner_id").eq("id", serverId).maybeSingle(),
+      readMemberRoles(),
+      supabase.from("server_roles").select("id, position").eq("server_id", serverId),
+    ]);
     if (!membership) {
       return res.status(403).json({ error: "You are not a member of this server." });
     }
-
-    // Every member, paged past PostgREST's 1000-row cap (the list was silently cut, IM-9).
-    const members = [];
-    for (let from = 0; from < maxServerMembers() + 1000; from += 1000) {
-      const { data: page, error } = await supabase
-        .from("server_members")
-        .select("user_id, nickname, joined_at, list_position, timeout_until, timeout_reason, timed_out_by")
-        .eq("server_id", serverId)
-        .order("joined_at", { ascending: true })
-        .range(from, from + 999);
-      if (error) throw error;
-      members.push(...(page || []));
-      if (!page || page.length < 1000) break;
-    }
+    const server = serverRes?.data || null;
+    const roles = rolesRes?.data || [];
 
     // Timeout notes and the moderator who wrote them are for moderators only (IM-5).
-    const viewer = await resolveMemberPermissions(supabase, serverId, req.user.id);
     const seesModNotes =
       viewer.isOwner ||
       hasPermission(viewer.bits, Permissions.MODERATE_MEMBERS) ||
@@ -3556,6 +3501,12 @@ router.get("/:id/members", requireAuth, async (req, res) => {
     // visibility column rides on the same read; before the migration the base read runs again.
     const profilePrivacy = require("../lib/profilePrivacy");
     const MEMBER_USER_COLS = "id, username, display_name, avatar_url, equipped_country_id, equipped_avatar_frame_id, equipped_badge_id";
+    // Special badges + premium plans only need the ids: they ride along with the users read.
+    const extrasPromise = Promise.all([
+      require("../lib/specialBadges").equippedForUsers(userIds).catch(() => new Map()),
+      // Descall+ / Ultra badges: one batched premium_active_for lookup, cached for a minute.
+      require("../lib/premium/badges").plansFor(userIds).catch(() => new Map()),
+    ]);
     let users = [];
     if (userIds.length) {
       const withVis = profilePrivacy.columnsUsable();
@@ -3574,27 +3525,27 @@ router.get("/:id/members", requireAuth, async (req, res) => {
       !viewerFriends?.has?.(u.id) &&
       require("../lib/profileExtras").normalizeVisibility(u.profile_visibility).country === "friends";
 
-    // One flag per member (2.13.0): a single lookup for every equipped country.
+    // One flag per member (2.13.0) and the Market 2.0 frame + badge every member wears:
+    // two lookups over the distinct items, in the same wave.
     const countryIds = [...new Set((users || []).map((u) => u.equipped_country_id).filter(Boolean))];
-    const countryById = new Map();
-    if (countryIds.length) {
-      const { data: flags } = await supabase
-        .from("shop_items")
-        .select("id, name, category, badge_icon, country_code")
-        .in("id", countryIds);
-      for (const flag of flags || []) {
-        if (flag.category === "countries") countryById.set(flag.id, flag);
-      }
-    }
-
-    // Market 2.0 avatar frame + profile badge every member wears (s2- rows only, lean records
-    // with a cacheable image path): one lookup over the distinct items.
     const shop2Ids = [...new Set((users || []).flatMap((u) => [u.equipped_avatar_frame_id, u.equipped_badge_id]).filter(Boolean))];
+    const [flagsRes, shop2Res, [specialByUser, premiumByUser]] = await Promise.all([
+      countryIds.length
+        ? supabase.from("shop_items").select("id, name, category, badge_icon, country_code").in("id", countryIds)
+        : { data: [] },
+      shop2Ids.length
+        ? supabase.from("shop_items").select("id, sku, category, rarity, name, asset_url").in("id", shop2Ids)
+        : { data: [] },
+      extrasPromise,
+    ]);
+    const countryById = new Map();
+    for (const flag of flagsRes?.data || []) {
+      if (flag.category === "countries") countryById.set(flag.id, flag);
+    }
     const shop2ById = new Map();
-    if (shop2Ids.length) {
+    if (shop2Res?.data?.length) {
       const shopLib = require("../lib/shop");
-      const { data: rows } = await supabase.from("shop_items").select("id, sku, category, rarity, name, asset_url").in("id", shop2Ids);
-      for (const row of rows || []) {
+      for (const row of shop2Res.data) {
         const lean = shopLib.leanShop2Cosmetic(row);
         if (lean) shop2ById.set(row.id, lean);
       }
@@ -3604,36 +3555,6 @@ router.get("/:id/members", requireAuth, async (req, res) => {
       return it && it.category === category ? it : null;
     };
 
-    // Special badge worn next to the flag (one lookup; empty before its migration).
-    const [specialByUser, premiumByUser] = await Promise.all([
-      require("../lib/specialBadges").equippedForUsers(userIds).catch(() => new Map()),
-      // Descall+ / Ultra badges: one batched premium_active_for lookup, cached for a minute.
-      require("../lib/premium/badges").plansFor(userIds).catch(() => new Map()),
-    ]);
-
-    const { data: server } = await supabase
-      .from("servers")
-      .select("owner_id")
-      .eq("id", serverId)
-      .maybeSingle();
-
-    const memberRoles = [];
-    for (let from = 0; ; from += 1000) {
-      const { data: page, error: mrErr } = await supabase
-        .from("server_member_roles")
-        .select("user_id, role_id")
-        .eq("server_id", serverId)
-        .order("user_id", { ascending: true })
-        .range(from, from + 999);
-      if (mrErr) throw mrErr;
-      memberRoles.push(...(page || []));
-      if (!page || page.length < 1000) break;
-    }
-
-    const { data: roles } = await supabase
-      .from("server_roles")
-      .select("id, position")
-      .eq("server_id", serverId);
     const rolePos = new Map((roles || []).map((r) => [String(r.id), Number(r.position) || 0]));
 
     const rolesByUser = new Map();
@@ -3790,9 +3711,30 @@ router.get("/:id/roles", requireAuth, async (req, res) => {
       .eq("server_id", serverId)
       .order("position", { ascending: false });
     if (error) throw error;
+    // Members per role for the role list (roles v2). Soft: a failed count only hides the
+    // numbers, never the roles.
+    let memberCounts;
+    try {
+      const customIds = (roles || []).filter((r) => !r.is_everyone).map((r) => r.id);
+      const rows = customIds.length
+        ? await selectAllIn(supabase, "server_member_roles", "role_id", (q) => q.eq("server_id", serverId), "role_id", customIds)
+        : [];
+      memberCounts = {};
+      for (const id of customIds) memberCounts[id] = 0;
+      for (const row of rows) {
+        const key = String(row.role_id);
+        if (Object.prototype.hasOwnProperty.call(memberCounts, key)) memberCounts[key] += 1;
+      }
+    } catch (countErr) {
+      memberCounts = undefined;
+      console.warn("[SERVERS] role member counts failed:", countErr?.message || countErr);
+    }
     return res.json({
       roles: (roles || []).map(publicRole),
+      // Legacy apps show exactly this list; v2 editors read editablePermissionsV2.
       editablePermissions: EDITABLE_PERMISSION_KEYS,
+      editablePermissionsV2: EDITABLE_PERMISSION_KEYS_V2,
+      ...(memberCounts ? { memberCounts } : {}),
     });
   } catch (err) {
     console.error("[SERVERS] GET /:id/roles error:", err);
@@ -4474,8 +4416,40 @@ router.patch("/:id/me/settings", requireAuth, async (req, res) => {
     if (!membership) {
       return res.status(403).json({ error: "Not a member of this server.", code: "NOT_MEMBER" });
     }
-    const level = String(req.body?.notificationLevel || "").toLowerCase();
-    if (!["all", "mentions", "muted"].includes(level)) {
+    const prefs = require("../lib/serverMemberPrefs");
+    const body = req.body || {};
+    const patch = {};
+    // Every field is optional, but at least one must come (old apps always send the level).
+    if (body.notificationLevel !== undefined) {
+      const level = String(body.notificationLevel || "").toLowerCase();
+      if (!["all", "mentions", "muted"].includes(level)) {
+        return res.status(400).json({
+          error: "notificationLevel must be all, mentions, or muted.",
+          code: "INVALID_NOTIFICATION_LEVEL",
+        });
+      }
+      patch.notification_level = level;
+    }
+    // Server mute on the account (synced to every device) + Discord's mention filters.
+    const syncKeys = ["mutedUntil", "suppressEveryone", "suppressRoles"].filter((k) => body[k] !== undefined);
+    if (syncKeys.length && !("muted_until" in membership)) {
+      return res.status(409).json({ error: "Server mute sync is not available yet.", code: "MUTE_SYNC_UNAVAILABLE" });
+    }
+    if (body.mutedUntil !== undefined) {
+      const norm = prefs.normalizeMutedUntil(body.mutedUntil);
+      if (!norm.ok) return res.status(400).json({ error: "mutedUntil must be a time, \"forever\" or null.", code: "INVALID_MUTED_UNTIL" });
+      patch.muted_until = norm.value;
+      // A device-only mute from before the sync lowered the level to "mentions": the first
+      // sync of that mute puts the level from before it back (the mute now does its job).
+      const restore = String(body.restoreLevel || "").toLowerCase();
+      if (norm.value && patch.notification_level === undefined && ["all", "mentions"].includes(restore) &&
+        String(membership.notification_level || "all").toLowerCase() === "mentions") {
+        patch.notification_level = restore;
+      }
+    }
+    if (body.suppressEveryone !== undefined) patch.suppress_everyone = Boolean(body.suppressEveryone);
+    if (body.suppressRoles !== undefined) patch.suppress_roles = Boolean(body.suppressRoles);
+    if (!Object.keys(patch).length) {
       return res.status(400).json({
         error: "notificationLevel must be all, mentions, or muted.",
         code: "INVALID_NOTIFICATION_LEVEL",
@@ -4483,17 +4457,32 @@ router.patch("/:id/me/settings", requireAuth, async (req, res) => {
     }
     const { data: updated, error } = await supabase
       .from("server_members")
-      .update({ notification_level: level })
+      .update(patch)
       .eq("server_id", serverId)
       .eq("user_id", req.user.id)
-      .select("notification_level, rules_accepted_at")
+      .select("*")
       .single();
-    if (error) throw error;
-    return res.json({
+    if (error) {
+      if (prefs.isMissingPrefsColumn(error)) {
+        return res.status(409).json({ error: "Server mute sync is not available yet.", code: "MUTE_SYNC_UNAVAILABLE" });
+      }
+      throw error;
+    }
+    const out = {
       serverId,
-      notificationLevel: updated?.notification_level || level,
+      notificationLevel: updated?.notification_level || patch.notification_level || "all",
+      ...prefs.prefsPayload(updated),
       rulesAcceptedAt: updated?.rules_accepted_at || null,
-    });
+    };
+    // The member's other devices follow at once (socket room user:<id>).
+    try {
+      const io = getIo(req);
+      const { rulesAcceptedAt: _ra, ...live } = out;
+      io?.to?.(`user:${req.user.id}`)?.emit?.("server:member:settings", live);
+    } catch {
+      /* socket layer down: the next /servers/my catches up */
+    }
+    return res.json(out);
   } catch (err) {
     const status = err.status || 500;
     if (status >= 500) console.error("[SERVERS] PATCH me/settings error:", err);
@@ -4758,10 +4747,21 @@ router.post("/:id/channels", requireAuth, async (req, res) => {
     }
 
     releaseCap = await acquireCapLock(`channels:${serverId}`);
-    const { count, error: countErr } = await supabase
-      .from("server_channels")
-      .select("id", { count: "exact", head: true })
-      .eq("server_id", serverId);
+    const parentId = req.body?.parentId || null;
+    const wantsPosition = !(typeof req.body?.position === "number" && Number.isFinite(req.body.position));
+    // Perf (toplu/performans): the cap count, the parent checks and the next position do
+    // not depend on each other, so they share one wave (were 3-7 sequential round trips).
+    // An owner / ADMINISTRATOR sees every channel, so the parent visibility check only
+    // runs for other members (assertValidParent still proves the category exists).
+    const [countRes, , , nextPosition] = await Promise.all([
+      supabase.from("server_channels").select("id", { count: "exact", head: true }).eq("server_id", serverId),
+      assertValidParent(serverId, parentId, type),
+      parentId && type !== "category" && !actorUnrestricted
+        ? assertParentVisible(serverId, req.user.id, parentId)
+        : null,
+      wantsPosition ? nextChannelPosition(serverId) : null,
+    ]);
+    const { count, error: countErr } = countRes;
     if (countErr) throw countErr;
     if ((count || 0) >= MAX_CHANNELS_PER_SERVER) {
       return res.status(400).json({
@@ -4769,10 +4769,6 @@ router.post("/:id/channels", requireAuth, async (req, res) => {
         code: "MAX_CHANNELS",
       });
     }
-
-    const parentId = req.body?.parentId || null;
-    await assertValidParent(serverId, parentId, type);
-    if (parentId && type !== "category") await assertParentVisible(serverId, req.user.id, parentId);
 
     const isTextLike = type === "text" || type === "announcement";
     const topic =
@@ -4787,10 +4783,7 @@ router.post("/:id/channels", requireAuth, async (req, res) => {
       ? Math.max(0, Math.min(21600, slowmodeParsed))
       : 0;
 
-    const position =
-      typeof req.body?.position === "number" && Number.isFinite(req.body.position)
-        ? Math.max(0, Math.floor(req.body.position))
-        : await nextChannelPosition(serverId);
+    const position = wantsPosition ? nextPosition : Math.max(0, Math.floor(req.body.position));
     const nsfw = isTextLike ? Boolean(req.body?.nsfw) : false;
     const isVoiceLike = type === "voice" || type === "stage";
     const userLimit = isVoiceLike ? parseUserLimit(req.body?.userLimit) : undefined;
@@ -4836,18 +4829,24 @@ router.post("/:id/channels", requireAuth, async (req, res) => {
       }
     }
 
-    await writeAudit({
+    const pub = publicChannel(channel);
+    // Perf (toplu/performans): the creator gets the answer first; the audit row and the
+    // live event for the other members follow right after (they used to hold the response
+    // for 3-5 more round trips). The private rules above are already written, so nobody
+    // can hear about a private channel before its rules exist.
+    res.status(201).json({ channel: pub });
+    releaseCap?.();
+    releaseCap = null;
+    void writeAudit({
       serverId,
       actorId: req.user.id,
       action: "CHANNEL_CREATE",
       targetType: "channel",
       targetId: channel.id,
       changes: { name, type, parentId: channel.parent_id, private: makePrivate || undefined },
-    });
-
-    const pub = publicChannel(channel);
-    await emitChannelToViewers(req, serverId, "server:channel:created", channel);
-    return res.status(201).json({ channel: pub });
+    }).catch((e) => console.warn("[SERVERS] channel audit failed:", e?.message || e));
+    void emitChannelToViewers(req, serverId, "server:channel:created", channel);
+    return undefined;
   } catch (err) {
     const status = err.status || 500;
     if (status >= 500) console.error("[SERVERS] POST /:id/channels error:", err);
@@ -5459,7 +5458,8 @@ router.get("/:id/channels/:channelId/overrides", requireAuth, async (req, res) =
     return res.json({
       channelId,
       channelType: channel.type,
-      editableKeys: CHANNEL_OVERRIDE_KEYS[channel.type] || CHANNEL_OVERRIDE_KEYS.text,
+      editableKeys: overrideKeysFor(channel.type, false),
+      editableKeysV2: overrideKeysFor(channel.type, true),
       overrides,
       synced: Boolean(parentId) && !overrides.length,
       parentId,
@@ -5503,9 +5503,29 @@ router.put("/:id/channels/:channelId/overrides", requireAuth, async (req, res) =
     // First edit on a synced channel: take the category's rules as its own first.
     const materialized = await materializeIfSynced(channel);
 
-    const keys = CHANNEL_OVERRIDE_KEYS[channel.type] || CHANNEL_OVERRIDE_KEYS.text;
+    // A legacy editor (keysVersion absent) only knows the legacy keys: the v2-only ones keep
+    // the stored row's value instead of being cleared by its full replacement (roles v2).
+    const v2Request = isV2OverrideRequest(req.body);
+    const keys = overrideKeysFor(channel.type, v2Request);
     const parsed = parseAllowDenyFlags(req.body?.permissions || req.body?.flags, keys);
     let { allow, deny } = parsed;
+    if (!v2Request) {
+      const hidden = legacyHiddenOverrideMask(channel.type);
+      if (hidden) {
+        const { data: storedRow, error: stErr } = await supabase
+          .from("server_channel_overrides")
+          .select("allow_permissions, deny_permissions")
+          .eq("channel_id", channel.id)
+          .eq("target_type", targetType)
+          .eq("target_id", targetId)
+          .maybeSingle();
+        if (stErr) throw stErr;
+        if (storedRow) {
+          allow |= fromPgBigint(storedRow.allow_permissions) & hidden;
+          deny |= fromPgBigint(storedRow.deny_permissions) & hidden & ~allow;
+        }
+      }
+    }
     if (materialized) {
       // First edit on a synced channel: the editor showed no own rules (the channel
       // inherited its category's), so bits it did not name keep the category value

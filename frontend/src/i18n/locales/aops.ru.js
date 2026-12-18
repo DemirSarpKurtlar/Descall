@@ -137,6 +137,7 @@ export const AOPS_RU = {
     "signupStatsPrune": "Хранение статистики регистраций",
     "statusExpiry": "Истечение статуса",
     "storiesSweep": "Очистка историй",
+    "storyReminders": "Напоминания историй",
     "translationSweep": "Очистка переводов сообщений",
     "tempMemberSweep": "Очистка временных участников",
     "voiceAfkScan": "Проверка AFK в голосовых"

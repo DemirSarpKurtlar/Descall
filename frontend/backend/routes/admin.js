@@ -101,6 +101,8 @@ router.use(require("./adminPeople"));
 router.use(require("./adminAccountManage"));
 router.use(require("./adminAgent"));
 router.use(require("./adminOverview"));
+// Eğlence Köşesi (admin page "fun", Genel Bakış gate): /overview/fun (section overview), owner-only goal write.
+router.use(require("./adminFun"));
 // Kuyruk SLA'ları (counts strip, timings, owner-edited targets) and KVKK talepleri.
 router.use(require("./adminQueues"));
 router.use(require("./adminPrivacyRequests"));

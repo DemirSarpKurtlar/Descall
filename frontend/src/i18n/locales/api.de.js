@@ -421,6 +421,10 @@ export const API_DE = {
   "Only the owner account can change the queue targets.": "Nur das Inhaberkonto kann die Ziele der Warteschlangen ändern.",
   "Targets must be whole hours between {min} and {max}.": "Ziele müssen ganze Stunden von {min} bis {max} sein.",
   "Could not save the queue targets.": "Die Ziele der Warteschlangen konnten nicht gespeichert werden.",
+  "Could not load the fun corner.": "Die Spaßecke konnte nicht geladen werden.",
+  "Only the owner account can change the goal.": "Nur das Inhaberkonto kann das Ziel ändern.",
+  "The goal must be a whole number between {min} and {max}.": "Das Ziel muss eine ganze Zahl zwischen {min} und {max} sein.",
+  "Could not save the goal.": "Das Ziel konnte nicht gespeichert werden.",
   // Help center (routes/support.js, lib/helpCenter/session.js)
   "Sign in to continue.": "Melde dich an, um fortzufahren.",
   "Ask for a new code.": "Fordere einen neuen Code an.",
@@ -479,4 +483,7 @@ export const API_DE = {
   "You must accept the server rules first.": "Du musst zuerst die Serverregeln akzeptieren.",
   "The server rules changed. Read them again.": "Die Serverregeln haben sich geändert. Lies sie noch einmal.",
   "Interest servers are not available yet.": "Interessen-Vorschläge sind noch nicht verfügbar.",
+  "Only text channels and categories can be muted.": "Nur Textkanäle und Kategorien können stummgeschaltet werden.",
+  "Server mute sync is not available yet.": "Die geräteübergreifende Server-Stummschaltung ist noch nicht verfügbar.",
+  "mutedUntil must be a time, \"forever\" or null.": "mutedUntil muss eine Zeit, \"forever\" oder null sein.",
 };

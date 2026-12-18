@@ -739,6 +739,7 @@ const CLIENT_EVENTS = new Set([
   "onboarding_joined",
   "onboarding_undo",
   "onboarding_invite_shared",
+  "onboarding_invite_strip_shown",
   "onboarding_greeted_inviter",
   "onboarding_team_shared",
   "onboarding_call_pair",

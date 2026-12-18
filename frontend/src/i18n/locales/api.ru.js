@@ -421,6 +421,10 @@ export const API_RU = {
   "Only the owner account can change the queue targets.": "Менять цели очередей может только аккаунт владельца.",
   "Targets must be whole hours between {min} and {max}.": "Цели должны быть целыми часами от {min} до {max}.",
   "Could not save the queue targets.": "Не удалось сохранить цели очередей.",
+  "Could not load the fun corner.": "Не удалось загрузить Уголок веселья.",
+  "Only the owner account can change the goal.": "Изменить цель может только аккаунт владельца.",
+  "The goal must be a whole number between {min} and {max}.": "Цель должна быть целым числом от {min} до {max}.",
+  "Could not save the goal.": "Не удалось сохранить цель.",
   // Help center (routes/support.js, lib/helpCenter/session.js)
   "Sign in to continue.": "Войдите, чтобы продолжить.",
   "Ask for a new code.": "Запросите новый код.",
@@ -479,4 +483,7 @@ export const API_RU = {
   "You must accept the server rules first.": "Сначала примите правила сервера.",
   "The server rules changed. Read them again.": "Правила сервера изменились. Прочитайте их ещё раз.",
   "Interest servers are not available yet.": "Подборка серверов по интересам пока недоступна.",
+  "Only text channels and categories can be muted.": "Заглушить можно только текстовые каналы и категории.",
+  "Server mute sync is not available yet.": "Синхронизация заглушения сервера пока недоступна.",
+  "mutedUntil must be a time, \"forever\" or null.": "mutedUntil должно быть временем, \"forever\" или null.",
 };

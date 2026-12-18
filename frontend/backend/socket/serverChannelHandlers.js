@@ -444,7 +444,7 @@ function buildChannelNotifyPayload({ serverId, serverName, channelId, channelNam
  * muted, not the sender, and not a member who is @mentioned (they get the
  * mention push). Never throws.
  */
-async function pushChannelMessageToIos({ serverId, channelId, viewerIds, payload, pingedIds = null }) {
+async function pushChannelMessageToIos({ serverId, channelId, parentId = null, viewerIds, payload, pingedIds = null }) {
   try {
     const { usersWithIosAlertTokens } = require("../lib/iosAlertPush");
     // Members pinged through a role / @everyone / @here get the mention push instead.
@@ -454,31 +454,24 @@ async function pushChannelMessageToIos({ serverId, channelId, viewerIds, payload
     if (!withTokens.size) return;
     const ids = [...withTokens];
     const mentions = Array.isArray(payload.mentions) ? payload.mentions : [];
-    const [{ data: memberships, error: lErr }, { data: mutes, error: mErr }, mentionedRes] = await Promise.all([
-      supabase
-        .from("server_members")
-        .select("user_id, notification_level")
-        .eq("server_id", serverId)
-        .in("user_id", ids),
-      supabase.from("server_channel_mutes").select("user_id").eq("channel_id", channelId).in("user_id", ids),
+    // Level "all", server not muted (server_members.muted_until), channel and its category
+    // not muted (lib/serverMemberPrefs.js). Mentions take the mention push path.
+    const memberPrefs = require("../lib/serverMemberPrefs");
+    const [prefs, muted, mentionedRes] = await Promise.all([
+      memberPrefs.loadMemberPrefs(supabase, serverId, ids),
+      memberPrefs.channelMutedUsers(supabase, { channelId, parentId, userIds: ids }),
       mentions.length
         ? supabase.from("users").select("id, username").in("id", ids)
         : Promise.resolve({ data: [] }),
     ]);
-    if (lErr || mErr) throw lErr || mErr;
-    const allLevel = new Set(
-      (memberships || [])
-        .filter((r) => String(r.notification_level || "all").toLowerCase() === "all")
-        .map((r) => r.user_id)
-    );
-    const muted = new Set((mutes || []).map((r) => r.user_id));
     const mentionSet = new Set(mentions.map((m) => String(m).toLowerCase()));
     const mentioned = new Set(
       (mentionedRes?.data || [])
         .filter((u) => mentionSet.has(String(u.username || "").toLowerCase()))
         .map((u) => u.id)
     );
-    const targets = ids.filter((uid) => allLevel.has(uid) && !muted.has(uid) && !mentioned.has(uid));
+    const now = Date.now();
+    const targets = ids.filter((uid) => !mentioned.has(uid) && memberPrefs.wantsPlainPush(prefs.get(uid), { channelMuted: muted.has(uid), now }));
     if (!targets.length) return;
     const { sendServerMessagePush } = require("../lib/webPush");
     // Opted-in servers (draft C): the server and channel name in each device's language.
@@ -551,7 +544,7 @@ function bumpChannelUnreadForMembers(serverId, channelId, senderId, notify = nul
             // mention:received card shows it, so the plain card is skipped.
             notify.io.to(`user:${uid}`).emit("server:channel:notify", pinged?.has(uid) ? { ...payload, mentioned: true } : payload);
           }
-          if (!notify.silent) void pushChannelMessageToIos({ serverId, channelId, viewerIds, payload, pingedIds: pinged });
+          if (!notify.silent) void pushChannelMessageToIos({ serverId, channelId, parentId: notify.parentId || null, viewerIds, payload, pingedIds: pinged });
         } catch (err) {
           console.warn("[ServerChannel] notify fan-out failed:", err?.message || err);
         }
@@ -1719,14 +1712,27 @@ function registerServerChannelHandlers(io, socket) {
             console.warn("[ServerChannel] role mention lookup failed:", pingErr?.message || pingErr);
           }
         }
-        const notifyText = require("../lib/serverExpressions/model").plainText(trimmedContent && massPing.roles?.length
-          ? serverMentions.roleTokensToText(trimmedContent, massPing.roles)
-          : trimmedContent) || trimmedContent;
+        // Readable card / push text: "@Rol adı", "#kanal-adı", "@kullanıcı" instead of the
+        // stored <@&id> / <#id> / <@id> tokens (lib/notifyTokens.js), emoji / sticker names.
+        const notifyText = await require("../lib/notifyTokens").resolveNotifyTokens(
+          supabase,
+          channel.server_id,
+          require("../lib/serverExpressions/model").plainText(trimmedContent && massPing.roles?.length
+            ? serverMentions.roleTokensToText(trimmedContent, massPing.roles)
+            : trimmedContent) || trimmedContent
+        );
         const pingedIds = new Set(massPing.userIds || []);
+        // Red count that survives a restart (server_channel_reads.mention_count). Discord:
+        // a silent send still counts as a mention, it only skips sound / push.
+        const { bumpChannelMentions } = require("../lib/channelReadState");
+        const bumpMentions = (ids) =>
+          bumpChannelMentions(supabase, channelId, ids).catch((e) => console.warn("[ServerChannel] mention bump failed:", e?.message || e));
+        if (pingedIds.size) void bumpMentions([...pingedIds]);
 
         bumpChannelUnreadForMembers(channel.server_id, channelId, myId, {
           io,
           channelName: channel.name || null,
+          parentId: channel.parent_id || null,
           message,
           displayText: notifyText,
           pingedIds,
@@ -1805,26 +1811,12 @@ function registerServerChannelHandlers(io, socket) {
               }
               if (mentionTargets.length > 0) {
                 try {
-                  const [{ data: memberships }, { data: mutes }] = await Promise.all([
-                    supabase
-                      .from("server_members")
-                      .select("user_id, notification_level")
-                      .eq("server_id", channel.server_id)
-                      .in("user_id", mentionTargets),
-                    supabase
-                      .from("server_channel_mutes")
-                      .select("user_id")
-                      .eq("channel_id", channelId)
-                      .in("user_id", mentionTargets),
-                  ]);
-                  const mutedSet = new Set((mutes || []).map((r) => r.user_id));
-                  const levelByUser = new Map(
-                    (memberships || []).map((r) => [r.user_id, String(r.notification_level || "all").toLowerCase()])
-                  );
-                  const pushTargets = mentionTargets.filter((uid) => {
-                    if (mutedSet.has(uid)) return false;
-                    return levelByUser.get(uid) !== "muted";
-                  });
+                  // Discord: a muted channel, category or server keeps the red count and the
+                  // mention push; only "Hiçbiri" (level "muted") drops the mention.
+                  const memberPrefs = require("../lib/serverMemberPrefs");
+                  const prefs = await memberPrefs.loadMemberPrefs(supabase, channel.server_id, mentionTargets);
+                  const pushTargets = mentionTargets.filter((uid) => !memberPrefs.dropsMentions(prefs.get(uid)));
+                  void bumpMentions(pushTargets.filter((uid) => !pingedIds.has(uid)));
                   if (pushTargets.length > 0 && !silentSend) {
                     const { sendMentionPush } = require("../lib/webPush");
                     void sendMentionPush(pushTargets, {
@@ -1845,6 +1837,53 @@ function registerServerChannelHandlers(io, socket) {
                 }
               }
             }
+          }
+        }
+
+        // Reply ping (Discord: "@ AÇIK" reply): the author of the quoted message is pinged
+        // unless they wrote this one, were already pinged above, or set the server to Hiçbiri.
+        const repliedId = replyMeta && !replyMeta.forwarded ? replyMeta.from?.id : null;
+        const namedInText = new Set([...String(trimmedContent || "").matchAll(/@(\w{1,32})/g)].map((m) => m[1].toLowerCase()));
+        if (repliedId && repliedId !== myId && !pingedIds.has(repliedId) && !namedInText.has(String(replyMeta.from?.username || "").toLowerCase())) {
+          try {
+            const bits = await resolveChannelPermissionsBulk(supabase, channel.server_id, channelId, [repliedId]);
+            const memberPrefs = require("../lib/serverMemberPrefs");
+            const prefs = await memberPrefs.loadMemberPrefs(supabase, channel.server_id, [repliedId]);
+            if (hasPermission(bits.get(repliedId) || 0n, Permissions.VIEW_CHANNEL) && !memberPrefs.dropsMentions(prefs.get(repliedId))) {
+              const fromName = message.sender?.username || socket.user?.username || "Someone";
+              void bumpMentions([repliedId]);
+              const { data: replyServer } = await supabase.from("servers").select("name").eq("id", channel.server_id).maybeSingle();
+              io.to(`user:${repliedId}`).emit("mention:received", {
+                serverId: channel.server_id,
+                channelId,
+                channelName: channel.name || null,
+                serverName: replyServer?.name || null,
+                messageId: message.id,
+                from: fromName,
+                fromId: myId,
+                text: notifyText,
+                reply: true,
+              });
+              // A reply ping is a mention (Discord "@ AÇIK"): it pushes like one.
+              if (!silentSend) {
+                const { sendMentionPush } = require("../lib/webPush");
+                void sendMentionPush([repliedId], {
+                  i18n: { title: { key: "push.mentioned", vars: { from: fromName } } },
+                  body: notifyText.slice(0, 140),
+                  text: notifyText.slice(0, 140),
+                  from: fromName,
+                  fromId: myId,
+                  serverId: channel.server_id,
+                  channelId,
+                  channelName: channel.name || null,
+                  serverName: replyServer?.name || null,
+                  messageId: message.id,
+                  deepLink: `/?server=${encodeURIComponent(channel.server_id)}&channel=${encodeURIComponent(channelId)}`,
+                });
+              }
+            }
+          } catch (replyErr) {
+            console.warn("[ServerChannel] reply ping skipped:", replyErr?.message || replyErr);
           }
         }
         } catch (postErr) {

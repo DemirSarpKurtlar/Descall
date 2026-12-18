@@ -137,6 +137,7 @@ export const AOPS_DE = {
     "signupStatsPrune": "Aufbewahrung der Anmeldestatistik",
     "statusExpiry": "Statusablauf",
     "storiesSweep": "Story-Bereinigung",
+    "storyReminders": "Story-Erinnerungen",
     "translationSweep": "Bereinigung von Nachrichtenübersetzungen",
     "tempMemberSweep": "Bereinigung temporärer Mitglieder",
     "voiceAfkScan": "Sprach-AFK-Prüfung"

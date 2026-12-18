@@ -94,25 +94,85 @@ export function rulesToText(rules) {
   return text || null;
 }
 
-export function parseLegacyText(text) {
-  const lines = String(text || "")
-    .split(/\r?\n/)
-    .map((l) => l.replace(CONTROL, "").trim())
-    .filter(Boolean)
-    .slice(0, MAX_RULES);
-  return lines.map((line, i) => {
-    const body = line.replace(/^(?:\d{1,2}[.)]|[-*•])\s*/, "").trim() || line;
-    const m = body.match(/^([^:]{1,80}):\s+(.+)$/);
-    let title = m ? m[1].trim() : body;
-    let detail = m ? m[2].trim() : "";
-    if (charLen(title) > TITLE_MAX) {
-      const chars = Array.from(title);
-      detail = (chars.slice(TITLE_MAX).join("") + (detail ? ` ${detail}` : "")).trim();
-      title = chars.slice(0, TITLE_MAX).join("").trim();
+/**
+ * Rules read back from a plain rules_text (servers that never saved the structured editor).
+ * Owners write it in many shapes, so one rule is:
+ *  - a numbered / bulleted line ("1. Title", "- Title", "3) Title") plus every unmarked
+ *    line under it (Discord style "1. Be Respectful\nTreat every member kindly..."), when
+ *    the text uses markers at all;
+ *  - otherwise a blank-line separated paragraph (first line = title, rest = detail) when
+ *    the text has paragraphs of more than one line, else one line.
+ * A title longer than TITLE_MAX is never cut inside a word (owner report "kurallar kayıyor":
+ * "discriminatio / n of any kind"): its first sentence becomes the title, else the text up
+ * to the last space, and the rest moves to the detail. Details are cut at a word too.
+ */
+const MARK_RE = /^(?:\d{1,2}[.)]|[-*•])\s*/;
+
+function cutAtWord(text, max) {
+  const chars = Array.from(text);
+  if (chars.length <= max) return { head: text, rest: "" };
+  const window = chars.slice(0, max + 1).join("");
+  const space = window.lastIndexOf(" ");
+  if (space >= Math.floor(max / 3)) {
+    return { head: window.slice(0, space).trim(), rest: text.slice(space).trim() };
+  }
+  // One very long "word" (a link, a run of letters): a hard cut is the only option.
+  return { head: chars.slice(0, max).join("").trim(), rest: chars.slice(max).join("").trim() };
+}
+
+function splitLongTitle(title) {
+  if (charLen(title) <= TITLE_MAX) return { title, rest: "" };
+  // First sentence, when it fits: "Saygılı ol. Hakaret, taciz..." -> "Saygılı ol".
+  const sentence = /^(.+?[.!?…])\s+(\S[\s\S]*)$/u.exec(title);
+  if (sentence && charLen(sentence[1]) >= 3 && charLen(sentence[1]) <= TITLE_MAX) {
+    return { title: sentence[1].replace(/\.$/, "").trim(), rest: sentence[2].trim() };
+  }
+  // Else the last clause that fits ("..., fotoğraf) paylaşma, başkasınınkini hiç paylaşma"
+  // -> "... paylaşma" + "başkasınınkini hiç paylaşma"), else the last whole word.
+  const window = Array.from(title).slice(0, TITLE_MAX + 1).join("");
+  const comma = Math.max(window.lastIndexOf(", "), window.lastIndexOf("; "));
+  if (comma >= Math.floor(TITLE_MAX / 3)) return { title: window.slice(0, comma).trim(), rest: title.slice(comma + 1).trim() };
+  const cut = cutAtWord(title, TITLE_MAX);
+  return { title: cut.head, rest: cut.rest };
+}
+
+function legacyBlocks(text) {
+  const lines = String(text || "").split(/\r?\n/).map((l) => l.replace(CONTROL, "").trim());
+  const blocks = [];
+  if (lines.some((l) => MARK_RE.test(l))) {
+    for (const l of lines) {
+      if (!l) continue;
+      if (MARK_RE.test(l) || !blocks.length) blocks.push([l]);
+      else blocks[blocks.length - 1].push(l);
     }
-    if (charLen(detail) > DETAIL_MAX) detail = Array.from(detail).slice(0, DETAIL_MAX).join("");
-    return { id: `l${String(i + 1).padStart(3, "0")}`, title, detail };
-  });
+    return blocks;
+  }
+  const paragraphs = [];
+  let cur = [];
+  for (const l of lines) {
+    if (l) cur.push(l);
+    else if (cur.length) {
+      paragraphs.push(cur);
+      cur = [];
+    }
+  }
+  if (cur.length) paragraphs.push(cur);
+  if (paragraphs.length > 1 && paragraphs.some((p) => p.length > 1) && paragraphs.every((p) => charLen(p[0]) <= TITLE_MAX)) return paragraphs;
+  return lines.filter(Boolean).map((l) => [l]);
+}
+
+export function parseLegacyText(text) {
+  return legacyBlocks(text)
+    .slice(0, MAX_RULES)
+    .map((block, i) => {
+      const first = block[0].replace(MARK_RE, "").trim() || block[0];
+      const m = first.match(/^([^:]{1,80}):\s+(.+)$/);
+      const split = splitLongTitle(m ? m[1].trim() : first);
+      const detail = [split.rest, m ? m[2].trim() : "", ...block.slice(1)].filter(Boolean).join("\n");
+      let clean = cleanDetail(detail);
+      if (charLen(clean) > DETAIL_MAX) clean = `${cutAtWord(clean, DETAIL_MAX - 1).head}…`;
+      return { id: `l${String(i + 1).padStart(3, "0")}`, title: cleanTitle(split.title), detail: clean };
+    });
 }
 
 export function sameRules(a, b) {
