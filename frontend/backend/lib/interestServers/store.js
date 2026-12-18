@@ -171,6 +171,24 @@ async function clearAnswers(userId) {
   }
 }
 
+/**
+ * The flow is about to open by itself (new or legacy account): claim it once per account,
+ * on the server, so a second device (or a second tab) never opens it again. Writes a
+ * `skipped` row only when the person has none: answering later overwrites it with `done`;
+ * closing the app mid-flow leaves `skipped` (Ayarlar reopens it). Returns { claimed }.
+ */
+async function claimAutoOpen(userId) {
+  const { data, error } = await db()
+    .from("user_interest_answers")
+    .upsert({ user_id: userId, answers: {}, status: "skipped", updated_at: new Date().toISOString() }, { onConflict: "user_id", ignoreDuplicates: true })
+    .select("user_id");
+  if (error) {
+    if (isMissing(error)) throw notReady();
+    throw error;
+  }
+  return { claimed: Array.isArray(data) ? data.length > 0 : Boolean(data) };
+}
+
 /** For the KVKK export: the stored row as it is, or null. */
 async function exportRow(userId) {
   const { data, error } = await db()
@@ -182,4 +200,4 @@ async function exportRow(userId) {
   return { available: true, row: data || null };
 }
 
-module.exports = { catalog, forgetCatalog, getAnswers, saveAnswers, markJoined, clearAnswers, exportRow, isMissing, notReady };
+module.exports = { catalog, forgetCatalog, getAnswers, saveAnswers, markJoined, clearAnswers, claimAutoOpen, exportRow, isMissing, notReady };

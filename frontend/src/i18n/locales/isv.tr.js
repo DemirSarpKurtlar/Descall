@@ -152,6 +152,7 @@ export const ISV_TR = {
     "nextTitle": "Sıradaki: İlk gün planın",
     "nextBody": "Arkadaşını ekle, ilk mesajını at, akşam sese gir. {n} adım.",
     "go": "Başla panosuna geç",
+    "finish": "Bitir",
     "footnote": "Seçimlerini Ayarlar › Gizlilik › İlgi alanların'dan değiştirebilirsin."
   },
   "error": {

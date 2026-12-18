@@ -904,6 +904,11 @@ html[data-theme="light"] .isv-page {
   align-items: center;
   text-align: center;
 }
+/* Older accounts: the done screen's own close button (no first-week card above it). */
+.isv-done-finish {
+  margin-top: 12px;
+}
+
 .isv-done-title {
   margin-top: 6px !important;
 }

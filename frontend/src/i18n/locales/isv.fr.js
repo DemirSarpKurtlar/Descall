@@ -152,6 +152,7 @@ export const ISV_FR = {
     "nextTitle": "Ensuite : ton plan du premier jour",
     "nextBody": "Ajoute ton ami, envoie ton premier message, rejoins le vocal ce soir. {n} étapes.",
     "go": "Aller au tableau de départ",
+    "finish": "Terminé",
     "footnote": "Tu peux modifier tes choix dans Paramètres › Confidentialité › Tes centres d'intérêt."
   },
   "error": {

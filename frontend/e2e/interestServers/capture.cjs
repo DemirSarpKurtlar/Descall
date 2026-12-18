@@ -151,7 +151,7 @@ async function main() {
   };
   const browser = await pw.chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox'] });
 
-  const open = async ({ theme = 'dark', phone = false, age = 22 } = {}) => {
+  const open = async ({ theme = 'dark', phone = false, age = 22, extra = '' } = {}) => {
     const log = { puts: [], joins: [] };
     const ctx = await browser.newContext({
       viewport: phone ? { width: 390, height: 844 } : { width: 1280, height: 800 },
@@ -208,7 +208,7 @@ async function main() {
     });
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push(String(e.message)));
-    await page.goto(`https://harness.local/?theme=${theme}&mode=${phone ? 'phone' : 'desk'}`);
+    await page.goto(`https://harness.local/?theme=${theme}&mode=${phone ? 'phone' : 'desk'}${extra}`);
     await page.waitForSelector('[data-testid="isv-flow"]');
     await page.evaluate(() => document.fonts.ready);
     return { ctx, page, log, errors };
@@ -285,6 +285,25 @@ async function main() {
       await ctx.close();
     }
   }
+
+  // Older account (opened by itself as "legacy", outside the first-week window): the done
+  // screen does not pitch the start board, its button just closes (owner ask 17 Dec 2026).
+  await check('older account: done screen without the start board', async () => {
+    for (const phone of [false, true]) {
+      const { ctx, page } = await open({ phone, extra: '&first=0&start=done' });
+      await page.waitForSelector('.isv-done');
+      const btn = phone ? primary(page) : page.locator('[data-testid="isv-done-finish"]');
+      // The Turkish catalog loads lazily: wait until the button shows words, not its key.
+      await page.waitForFunction((sel) => !/isv\./.test(document.querySelector(sel)?.innerText || 'isv.'), phone ? '[data-testid="isv-primary"]' : '[data-testid="isv-done-finish"]');
+      assert.equal(await page.locator('.isv-next').count(), 0);
+      assert.equal((await btn.innerText()).trim(), 'Bitir');
+      await shot(page, `built-${phone ? 'iphone' : 'desktop'}-dark-6b-done-older-account`);
+      await btn.click();
+      await page.waitForSelector('#isv-closed');
+      assert.equal(await page.evaluate(() => window.__isvHome || 0), 0);
+      await ctx.close();
+    }
+  });
 
   await check('skip on the first screen saves skip and closes', async () => {
     const { ctx, page, log } = await open({});

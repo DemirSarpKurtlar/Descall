@@ -7,8 +7,12 @@
  *
  *   GET    /                 { ready, status, auto, answers, questions, suggestions }
  *                            status: pending (never answered) | done | skipped | cleared
- *                            auto:   the app opens the flow by itself (new accounts only:
- *                                    first AUTO_HOURS after sign-up, never answered)
+ *                            auto:   the app opens the flow by itself, once per account:
+ *                                    autoKind "new" (first AUTO_HOURS after sign-up) or
+ *                                    "legacy" (older account that never saw it, owner ask
+ *                                    17 Dec 2026; PERSONALIZE_LEGACY=off turns it off)
+ *   POST   /claim            the flow is opening by itself: claim it once per account
+ *                            ({ kind: new | legacy } -> { claimed }); a second device gets false
  *   PUT    /                 { answers, skip? } save; answers the new suggestions
  *   POST   /join             { serverIds } join through routes/servers.js joinServerForUser
  *                            (bans, paused joins, verification, the 200 cap, member cap,
@@ -31,6 +35,8 @@ const store = require("../lib/interestServers/store");
 const router = express.Router();
 /** The flow opens by itself only for accounts this young that never answered. */
 const AUTO_HOURS = 24;
+/** Older accounts that never saw the flow get it once too (owner ask, 17 Dec 2026). */
+const legacyOn = () => String(process.env.PERSONALIZE_LEGACY || "").toLowerCase() !== "off";
 
 const hits = new Map();
 function limited(userId, max) {
@@ -169,10 +175,13 @@ function statusOf(row) {
   return row ? row.status : "pending";
 }
 
-function autoOpen({ ready, catalog, row, account }) {
-  if (!ready || !catalog.rows.length || row || !account?.createdAt) return false;
+/** "new" | "legacy" | null: whether (and why) the app opens the flow by itself. */
+function autoKind({ ready, catalog, row, account }) {
+  if (!ready || !catalog.rows.length || row || !account?.createdAt) return null;
   const age = Date.now() - Date.parse(account.createdAt);
-  return Number.isFinite(age) && age >= 0 && age < AUTO_HOURS * 3600_000;
+  if (!Number.isFinite(age) || age < 0) return null;
+  if (age < AUTO_HOURS * 3600_000) return "new";
+  return legacyOn() ? "legacy" : null;
 }
 
 function sendError(res, err, fallback) {
@@ -190,6 +199,7 @@ router.get("/", requireAuth, async (req, res) => {
     const ready = Boolean(catalog.ready && mine.ready);
     if (!ready) return res.json({ ready: false, status: "off", auto: false });
     const row = mine.row;
+    const kind = autoKind({ ready, catalog, row, account });
     const answers = row?.answers || model.sanitizeAnswers({});
     // Questions only: the start of the flow needs no suggestions (and no live scan).
     const withSuggestions = req.query.suggestions !== "0";
@@ -198,7 +208,8 @@ router.get("/", requireAuth, async (req, res) => {
     return res.json({
       ready: true,
       status: statusOf(row),
-      auto: autoOpen({ ready, catalog, row, account }),
+      auto: Boolean(kind),
+      autoKind: kind,
       answers,
       answeredAt: row?.updatedAt || null,
       joinedAt: row?.joinedAt || null,
@@ -213,6 +224,23 @@ router.get("/", requireAuth, async (req, res) => {
     });
   } catch (err) {
     return sendError(res, err, "Could not load your suggestions.");
+  }
+});
+
+router.post("/claim", requireAuth, async (req, res) => {
+  const userId = String(req.user.id);
+  if (limited(userId, 10)) return res.status(429).json(apiError("Too many requests."));
+  try {
+    const [catalog, mine, account] = await Promise.all([store.catalog(), store.getAnswers(userId), accountOf(userId)]);
+    if (!catalog.ready || !mine.ready) return res.status(503).json(apiError("Not available yet.", null, { code: "not_ready" }));
+    // Re-checked here: only a person the GET would open it for can claim it.
+    const kind = autoKind({ ready: true, catalog, row: mine.row, account });
+    if (!kind) return res.json({ ok: true, claimed: false, autoKind: null });
+    const { claimed } = await store.claimAutoOpen(userId);
+    if (claimed) analytics(userId, "personalize_shown", { slot: kind });
+    return res.json({ ok: true, claimed, autoKind: kind });
+  } catch (err) {
+    return sendError(res, err, "Could not open the flow.");
   }
 });
 

@@ -841,6 +841,7 @@ export function OnboardingProvider({
       {children}
       <PersonalizeHost
         meId={meId}
+        ready={status === "ready" || status === "off"}
         inWindow={status === "ready" && Boolean(data?.inWindow)}
         isMobile={isMobile}
         onJoined={() => {

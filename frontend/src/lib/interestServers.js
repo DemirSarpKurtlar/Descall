@@ -221,6 +221,28 @@ export function autoSeenKey(userId) {
   return `${AUTO_KEY}:${userId || "anon"}`;
 }
 
+/**
+ * Once the server answered something other than "pending" (done / skipped / cleared), this
+ * browser stops asking at every app start (localStorage, per account): the GET is only for
+ * people who may still get the flow by itself.
+ */
+export const SETTLED_KEY = "descall:isv:settled";
+export function settledKey(userId) {
+  return `${SETTLED_KEY}:${userId || "anon"}`;
+}
+
+/** Older accounts (autoKind "legacy") get the flow only after the app has been calm this long. */
+export const LEGACY_DELAY_MS = 20_000;
+
+/**
+ * Whether the app is calm enough to open a full-screen flow by itself: never in a call (also
+ * ringing), never over another dialog, never while the window is hidden or the person is
+ * typing a message.
+ */
+export function calmToOpen({ voiceBusy = false, hidden = false, modalOpen = false, typing = false } = {}) {
+  return !voiceBusy && !hidden && !modalOpen && !typing;
+}
+
 /** Window event that opens the flow (Ayarlar › Gizlilik › İlgi alanların › Düzenle). */
 export const OPEN_EVENT = "descall:open-personalize";
 /** Fired when the flow closes (Settings re-reads the answers). */

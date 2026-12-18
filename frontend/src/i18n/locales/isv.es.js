@@ -152,6 +152,7 @@ export const ISV_ES = {
     "nextTitle": "Lo siguiente: tu plan del primer día",
     "nextBody": "Añade a tu amigo, envía tu primer mensaje, entra en voz esta noche. {n} pasos.",
     "go": "Ir al panel de inicio",
+    "finish": "Listo",
     "footnote": "Puedes cambiar tus elecciones en Ajustes › Privacidad › Tus intereses."
   },
   "error": {

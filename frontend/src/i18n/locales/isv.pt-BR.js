@@ -152,6 +152,7 @@ export const ISV_PT_BR = {
     "nextTitle": "Próximo: seu plano do primeiro dia",
     "nextBody": "Adicione seu amigo, mande sua primeira mensagem, entre na voz à noite. {n} etapas.",
     "go": "Ir para o painel inicial",
+    "finish": "Concluir",
     "footnote": "Você pode mudar suas escolhas em Configurações › Privacidade › Seus interesses."
   },
   "error": {

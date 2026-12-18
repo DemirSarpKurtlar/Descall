@@ -38,6 +38,8 @@ function App() {
     <PersonalizeFlow
       initial={initial}
       isMobile={phone}
+      startAt={q.get("start") || null}
+      firstWeek={q.get("first") !== "0"}
       onClose={(r) => setClosed(r || {})}
       onJoined={(ids) => { window.__isvJoined = ids; }}
       onHome={() => { window.__isvHome = (window.__isvHome || 0) + 1; }}

@@ -41,10 +41,12 @@ const FIRST_WEEK_STEPS = 5;
  * @param {(result: { joined: string[] }) => void} props.onClose
  * @param {(ids: string[]) => void} [props.onJoined]   refresh the server list
  * @param {() => void} [props.onHome]                 open the start board ("Başla panosu")
+ * @param {boolean} [props.firstWeek]                 inside the first-week window: the done screen
+ *                                                    offers the start board (older accounts: not)
  * @param {string} [props.startAt]                    test seam: a screen to open on
  * @param {object} [props.api]                        test seam
  */
-export default function PersonalizeFlow({ initial, isMobile = false, onClose, onJoined, onHome, startAt = null, api = DEFAULT_API, initialSuggestions = null, initialSwitchState = null, initialJoined = null }) {
+export default function PersonalizeFlow({ initial, isMobile = false, firstWeek = true, onClose, onJoined, onHome, startAt = null, api = DEFAULT_API, initialSuggestions = null, initialSwitchState = null, initialJoined = null }) {
   const t = useT();
   const { locale } = useLocale();
   const questions = initial?.questions || null;
@@ -184,9 +186,9 @@ export default function PersonalizeFlow({ initial, isMobile = false, onClose, on
     primary = toJoin ? t("isv.results.join", { n: toJoin }) : t("isv.next");
     onPrimary = join;
   } else if (step === "done") {
-    primary = t("isv.done.go");
+    primary = firstWeek ? t("isv.done.go") : t("isv.done.finish");
     onPrimary = () => {
-      onHome?.();
+      if (firstWeek) onHome?.();
       onClose?.({ joined: joined.ids });
     };
   }
@@ -270,6 +272,7 @@ export default function PersonalizeFlow({ initial, isMobile = false, onClose, on
             count={joined.ids.length}
             failed={joined.failed}
             steps={FIRST_WEEK_STEPS}
+            firstWeek={firstWeek}
             onHome={onPrimary}
           />
         );

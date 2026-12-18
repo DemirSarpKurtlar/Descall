@@ -24,6 +24,10 @@ import {
   toggleTopic,
   PURPOSE_ICONS,
   TOPIC_ICONS,
+  calmToOpen,
+  settledKey,
+  autoSeenKey,
+  LEGACY_DELAY_MS,
 } from "./interestServers.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -136,6 +140,17 @@ test("normalize and summary", () => {
   assert.equal(a.other, null);
   assert.deepEqual(answerSummary({ purposes: ["games"], games: ["cs2"], other: { text: "V", genre: null }, topics: ["music"], help: true }), { purposes: 1, games: 2, topics: 1, help: true, empty: false });
   assert.equal(answerSummary({}).empty, true);
+});
+
+test("opens by itself only when the app is calm (owner ask 17 Dec: older accounts too)", () => {
+  assert.equal(calmToOpen({}), true);
+  assert.equal(calmToOpen({ voiceBusy: true }), false, "never in a call or while ringing");
+  assert.equal(calmToOpen({ hidden: true }), false);
+  assert.equal(calmToOpen({ modalOpen: true }), false, "never over another dialog (Yeni neler var, a call card)");
+  assert.equal(calmToOpen({ typing: true }), false, "never over a half-written message");
+  assert.ok(LEGACY_DELAY_MS >= 10_000, "older accounts: after the app settled");
+  assert.notEqual(settledKey("u1"), autoSeenKey("u1"));
+  assert.match(settledKey("u1"), /u1$/);
 });
 
 test("every icon name exists in components/ui/Icon.jsx", () => {

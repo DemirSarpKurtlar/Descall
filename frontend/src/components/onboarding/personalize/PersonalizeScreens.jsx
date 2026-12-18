@@ -408,7 +408,7 @@ const ORBIT = [
   [100, 20],
 ];
 
-export function DoneScreen({ t, isMobile, joinedItems, count, failed, onHome, steps }) {
+export function DoneScreen({ t, isMobile, joinedItems, count, failed, onHome, steps, firstWeek = true }) {
   return (
     <div className="isv-done">
       <div className="isv-orbit" aria-hidden="true">
@@ -427,6 +427,7 @@ export function DoneScreen({ t, isMobile, joinedItems, count, failed, onHome, st
       </h1>
       <p className="isv-sub">{isMobile ? t("isv.done.bodyPhone") : t("isv.done.body")}</p>
       {failed > 0 ? <p className="isv-warn">{t("isv.done.partial", { n: failed })}</p> : null}
+      {firstWeek ? (
       <div className="isv-next">
         <span className="isv-next-ic">
           <Users size={18} aria-hidden="true" />
@@ -441,6 +442,13 @@ export function DoneScreen({ t, isMobile, joinedItems, count, failed, onHome, st
           </button>
         ) : null}
       </div>
+      ) : !isMobile ? (
+        // Older accounts (no first-week plan): the desktop done screen has no footer bar, so
+        // its one button closes the flow here.
+        <button type="button" className="isv-btn isv-btn-primary isv-done-finish" data-testid="isv-done-finish" onClick={onHome}>
+          {t("isv.done.finish")} <ArrowRight size={14} aria-hidden="true" />
+        </button>
+      ) : null}
       <p className="isv-foot">
         <SlidersHorizontal size={13} aria-hidden="true" /> {t("isv.done.footnote")}
       </p>

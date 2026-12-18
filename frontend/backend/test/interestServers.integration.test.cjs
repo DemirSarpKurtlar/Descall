@@ -141,10 +141,32 @@ async function main() {
     assert.ok(r.body.servers.some((x) => x.key === "meet"), "adult sees Tanışma");
     assert.equal(r.body.community.name, "Descall Topluluk");
 
-    // old account: never opened by itself
+    assert.equal(r.body.autoKind, "new");
+
+    // old account that never saw it (owner ask 17 Dec 2026): opens once, as "legacy"
+    process.env.PERSONALIZE_LEGACY = "off";
     r = await call("GET", "/?suggestions=0", { as: [OLD, "eski"] });
     assert.equal(r.body.status, "pending");
-    assert.equal(r.body.auto, false);
+    assert.equal(r.body.auto, false, "PERSONALIZE_LEGACY=off keeps old accounts out");
+    r = await call("POST", "/claim", { as: [OLD, "eski"] });
+    assert.equal(r.body.claimed, false, "nothing to claim while switched off");
+    delete process.env.PERSONALIZE_LEGACY;
+    r = await call("GET", "/?suggestions=0", { as: [OLD, "eski"] });
+    assert.equal(r.body.status, "pending");
+    assert.equal(r.body.auto, true);
+    assert.equal(r.body.autoKind, "legacy");
+    // first device claims it, a second device (or tab) does not
+    r = await call("POST", "/claim", { as: [OLD, "eski"] });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.deepEqual([r.body.claimed, r.body.autoKind], [true, "legacy"]);
+    r = await call("POST", "/claim", { as: [OLD, "eski"] });
+    assert.equal(r.body.claimed, false);
+    r = await call("GET", "/?suggestions=0", { as: [OLD, "eski"] });
+    assert.deepEqual([r.body.status, r.body.auto], ["skipped", false], "claimed = never opens by itself again");
+    assert.equal(fake._tables.analytics_events.rows.filter((e) => e.user_id === OLD && e.event === "personalize_shown").length, 1);
+    // answering after the claim still saves as done
+    r = await call("PUT", "/", { body: { answers: { purposes: ["friends"], help: false }, step: "help" }, as: [OLD, "eski"] });
+    assert.equal(r.body.status, "done");
 
     // ---- answers -> suggestions with reasons
     r = await call("PUT", "/", { body: { answers, step: "help" } });

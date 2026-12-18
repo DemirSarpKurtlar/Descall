@@ -152,6 +152,7 @@ export const ISV_EN = {
     "nextTitle": "Next: your first-day plan",
     "nextBody": "Add your friend, send your first message, hop into voice tonight. {n} steps.",
     "go": "Go to the start board",
+    "finish": "Done",
     "footnote": "You can change your choices in Settings › Privacy › Your interests."
   },
   "error": {
