@@ -35,6 +35,9 @@
  *   ELECTRON_BUILD=1 npx vite build --outDir dist-tauri-e2e
  *   PLAYWRIGHT_CORE=<path to playwright-core> CHROME_PATH=/usr/bin/google-chrome \
  *     node e2e/inviteLadder.e2e.cjs [--dist=dist-tauri-e2e] [--out=../docs/design/invite-growth]
+ * IVL_OLDPROD=1: answers like the server before the ladder backend (no ?summary branch, no
+ *   inviteeItems / inviterAge / badgeSteps) and never answers the full request: the page must
+ *   still open from the summary answer (3 checks of server-only fields fail by design).
  * Env: DESCALL_E2E_PORT (5383), DESCALL_E2E_STRICT=1 (exit 1 when a check fails),
  *      DESCALL_E2E_SCENES=desk,nofifth,light,web,iphone, DESCALL_E2E_DEBUG=1.
  */
@@ -149,6 +152,12 @@ function inviteApi(inv) {
       inv.calls.push({ kind: req.query.summary ? 'summary' : 'me' });
       const d = dashboard(inv);
       res.set('Cache-Control', 'no-store');
+      if (process.env.IVL_OLDPROD) {
+        const o = { ...d, rules: { ...d.rules } };
+        delete o.inviteeItems; delete o.inviterAge; delete o.badgeSteps; delete o.rules.minInviterAgeDays; delete o.rules.sameDeviceReview;
+        if (!req.query.summary) return; // the full request never answers
+        return res.json(o);
+      }
       if (req.query.summary) return res.json({ summary: true, milestones: d.milestones, badgeSteps: d.badgeSteps, rules: { version: d.rules.version, inviterReward: d.rules.inviterReward, inviteeReward: d.rules.inviteeReward } });
       return res.json(d);
     });
