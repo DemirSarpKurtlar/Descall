@@ -104,89 +104,15 @@ const ROLE_NAME_MAX = 100;
 const INVITE_CODE_LENGTH = 8;
 const INVITE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
 
-/** Permission keys editable in the role UI. */
-const EDITABLE_PERMISSION_KEYS = [
-  "VIEW_CHANNEL",
-  "SEND_MESSAGES",
-  "MANAGE_MESSAGES",
-  "MANAGE_CHANNELS",
-  "MANAGE_GUILD",
-  "MANAGE_ROLES",
-  "USE_APPLICATION_COMMANDS",
-  "CREATE_INSTANT_INVITE",
-  "KICK_MEMBERS",
-  "BAN_MEMBERS",
-  "MODERATE_MEMBERS",
-  "CHANGE_NICKNAME",
-  "MANAGE_NICKNAMES",
-  "VIEW_AUDIT_LOG",
-  "MENTION_EVERYONE",
-  "ATTACH_FILES",
-  "EMBED_LINKS",
-  "ADD_REACTIONS",
-  "READ_MESSAGE_HISTORY",
-  "CONNECT",
-  "SPEAK",
-  "REQUEST_TO_SPEAK",
-  "PRIORITY_SPEAKER",
-  "STREAM",
-  "MUTE_MEMBERS",
-  "DEAFEN_MEMBERS",
-  "MOVE_MEMBERS",
-  "CREATE_EVENTS",
-  "MANAGE_EVENTS",
-  "ADMINISTRATOR",
-];
-
-/** Channel overwrite keys by channel type (Discord-like subset). */
-const CHANNEL_OVERRIDE_KEYS = {
-  text: [
-    "VIEW_CHANNEL",
-    "SEND_MESSAGES",
-    "MANAGE_MESSAGES",
-    "CREATE_INSTANT_INVITE",
-    "MENTION_EVERYONE",
-    "ATTACH_FILES",
-    "EMBED_LINKS",
-    "ADD_REACTIONS",
-    "READ_MESSAGE_HISTORY",
-  ],
-  voice: [
-    "VIEW_CHANNEL",
-    "CONNECT",
-    "SPEAK",
-    "PRIORITY_SPEAKER",
-    "STREAM",
-    "MUTE_MEMBERS",
-    "DEAFEN_MEMBERS",
-    "MOVE_MEMBERS",
-    "CREATE_INSTANT_INVITE",
-  ],
-  stage: [
-    "VIEW_CHANNEL",
-    "CONNECT",
-    "REQUEST_TO_SPEAK",
-    "PRIORITY_SPEAKER",
-    "SPEAK",
-    "STREAM",
-    "MUTE_MEMBERS",
-    "DEAFEN_MEMBERS",
-    "MOVE_MEMBERS",
-    "CREATE_INSTANT_INVITE",
-  ],
-  category: ["VIEW_CHANNEL", "CONNECT", "SPEAK", "SEND_MESSAGES", "CREATE_INSTANT_INVITE"],
-  announcement: [
-    "VIEW_CHANNEL",
-    "SEND_MESSAGES",
-    "MANAGE_MESSAGES",
-    "CREATE_INSTANT_INVITE",
-    "MENTION_EVERYONE",
-    "ATTACH_FILES",
-    "EMBED_LINKS",
-    "ADD_REACTIONS",
-    "READ_MESSAGE_HISTORY",
-  ],
-};
+const {
+  EDITABLE_PERMISSION_KEYS,
+  EDITABLE_PERMISSION_KEYS_V2,
+  EDITABLE_PERMISSION_MASK_V2: EDITABLE_PERMISSION_MASK,
+  parsePermissionsInput,
+  overrideKeysFor,
+  legacyHiddenOverrideMask,
+  isV2OverrideRequest,
+} = require("../lib/permissionKeys");
 
 /**
  * Return only channels the member can VIEW_CHANNEL.
@@ -304,7 +230,7 @@ async function publicVisibleChannels(serverId, userId, channels, preloaded = nul
  * stored bits (first edit on a synced channel) can tell the two apart.
  */
 function parseAllowDenyFlags(raw, allowedKeys) {
-  const keys = allowedKeys || EDITABLE_PERMISSION_KEYS;
+  const keys = allowedKeys || EDITABLE_PERMISSION_KEYS_V2;
   let allow = 0n;
   let deny = 0n;
   let specified = 0n;
@@ -484,45 +410,6 @@ function isInviteExpired(invite) {
   if (invite.expires_at && new Date(invite.expires_at) < new Date()) return true;
   if (invite.max_uses != null && (invite.uses || 0) >= invite.max_uses) return true;
   return false;
-}
-
-/** Bitmask of every permission the role editor can toggle. */
-const EDITABLE_PERMISSION_MASK = EDITABLE_PERMISSION_KEYS.reduce(
-  (acc, key) => (Permissions[key] != null ? acc | Permissions[key] : acc),
-  0n
-);
-
-/**
- * Parse role permission input.
- * - object flags → OR of true EDITABLE keys (ADMINISTRATOR expands to all editable)
- * - number/string → bigint bitfield
- * When `existingBits` is provided, non-editable bits (USE_VAD, etc.) are preserved
- * so saving the role editor cannot silently strip baseline @everyone grants.
- */
-function parsePermissionsInput(raw, existingBits = null) {
-  if (raw == null) return null;
-  let parsed = null;
-  if (typeof raw === "object" && !Array.isArray(raw)) {
-    // { VIEW_CHANNEL: true, ... }
-    let bits = 0n;
-    if (raw.ADMINISTRATOR) {
-      bits = EDITABLE_PERMISSION_MASK;
-    } else {
-      for (const key of EDITABLE_PERMISSION_KEYS) {
-        if (raw[key] && Permissions[key] != null) bits |= Permissions[key];
-      }
-    }
-    parsed = bits;
-  } else {
-    try {
-      parsed = fromPgBigint(raw);
-    } catch {
-      return null;
-    }
-  }
-  if (existingBits == null) return parsed;
-  const keep = fromPgBigint(existingBits) & ~EDITABLE_PERMISSION_MASK;
-  return keep | (parsed & EDITABLE_PERMISSION_MASK);
 }
 
 function clampColor(value) {
@@ -3815,9 +3702,30 @@ router.get("/:id/roles", requireAuth, async (req, res) => {
       .eq("server_id", serverId)
       .order("position", { ascending: false });
     if (error) throw error;
+    // Members per role for the role list (roles v2). Soft: a failed count only hides the
+    // numbers, never the roles.
+    let memberCounts;
+    try {
+      const customIds = (roles || []).filter((r) => !r.is_everyone).map((r) => r.id);
+      const rows = customIds.length
+        ? await selectAllIn(supabase, "server_member_roles", "role_id", (q) => q.eq("server_id", serverId), "role_id", customIds)
+        : [];
+      memberCounts = {};
+      for (const id of customIds) memberCounts[id] = 0;
+      for (const row of rows) {
+        const key = String(row.role_id);
+        if (Object.prototype.hasOwnProperty.call(memberCounts, key)) memberCounts[key] += 1;
+      }
+    } catch (countErr) {
+      memberCounts = undefined;
+      console.warn("[SERVERS] role member counts failed:", countErr?.message || countErr);
+    }
     return res.json({
       roles: (roles || []).map(publicRole),
+      // Legacy apps show exactly this list; v2 editors read editablePermissionsV2.
       editablePermissions: EDITABLE_PERMISSION_KEYS,
+      editablePermissionsV2: EDITABLE_PERMISSION_KEYS_V2,
+      ...(memberCounts ? { memberCounts } : {}),
     });
   } catch (err) {
     console.error("[SERVERS] GET /:id/roles error:", err);
@@ -5494,7 +5402,8 @@ router.get("/:id/channels/:channelId/overrides", requireAuth, async (req, res) =
     return res.json({
       channelId,
       channelType: channel.type,
-      editableKeys: CHANNEL_OVERRIDE_KEYS[channel.type] || CHANNEL_OVERRIDE_KEYS.text,
+      editableKeys: overrideKeysFor(channel.type, false),
+      editableKeysV2: overrideKeysFor(channel.type, true),
       overrides,
       synced: Boolean(parentId) && !overrides.length,
       parentId,
@@ -5538,9 +5447,29 @@ router.put("/:id/channels/:channelId/overrides", requireAuth, async (req, res) =
     // First edit on a synced channel: take the category's rules as its own first.
     const materialized = await materializeIfSynced(channel);
 
-    const keys = CHANNEL_OVERRIDE_KEYS[channel.type] || CHANNEL_OVERRIDE_KEYS.text;
+    // A legacy editor (keysVersion absent) only knows the legacy keys: the v2-only ones keep
+    // the stored row's value instead of being cleared by its full replacement (roles v2).
+    const v2Request = isV2OverrideRequest(req.body);
+    const keys = overrideKeysFor(channel.type, v2Request);
     const parsed = parseAllowDenyFlags(req.body?.permissions || req.body?.flags, keys);
     let { allow, deny } = parsed;
+    if (!v2Request) {
+      const hidden = legacyHiddenOverrideMask(channel.type);
+      if (hidden) {
+        const { data: storedRow, error: stErr } = await supabase
+          .from("server_channel_overrides")
+          .select("allow_permissions, deny_permissions")
+          .eq("channel_id", channel.id)
+          .eq("target_type", targetType)
+          .eq("target_id", targetId)
+          .maybeSingle();
+        if (stErr) throw stErr;
+        if (storedRow) {
+          allow |= fromPgBigint(storedRow.allow_permissions) & hidden;
+          deny |= fromPgBigint(storedRow.deny_permissions) & hidden & ~allow;
+        }
+      }
+    }
     if (materialized) {
       // First edit on a synced channel: the editor showed no own rules (the channel
       // inherited its category's), so bits it did not name keep the category value
