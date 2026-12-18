@@ -161,10 +161,11 @@ export function getChannelOverrides(serverId, channelId) {
   return serversRequest(`/api/servers/${serverId}/channels/${channelId}/overrides`);
 }
 
-export function putChannelOverride(serverId, channelId, { targetType, targetId, permissions }) {
+/** `keysVersion: 2` = a roles v2 editor (it knows the v2 keys; see backend lib/permissionKeys.js). */
+export function putChannelOverride(serverId, channelId, { targetType, targetId, permissions, keysVersion }) {
   return serversRequest(`/api/servers/${serverId}/channels/${channelId}/overrides`, {
     method: "PUT",
-    body: { targetType, targetId, permissions },
+    body: keysVersion ? { targetType, targetId, permissions, keysVersion } : { targetType, targetId, permissions },
   });
 }
 

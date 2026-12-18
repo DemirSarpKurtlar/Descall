@@ -9,6 +9,8 @@ import { useToast } from "../../../context/ToastContext";
 import { useT } from "../../../context/LocaleContext";
 import { overridesView, moveNeedsSyncChoice } from "../../../lib/channelOverridesView";
 import { getChannelOverrides, putChannelOverride, deleteChannelOverride, getChannelMessageCount } from "../../../api/servers";
+import { groupKeys, overrideKeysFromResponse, permDesc, permName, searchPermissionKeys } from "../../../lib/permissionCatalog";
+import "../../../styles/roles-v2.css";
 import { isChannelMuted, setChannelMutedAsync } from "../../../lib/serverChannelMutes";
 import { hapticSelection, hapticWarning } from "../../../lib/fluid/haptics";
 import {
@@ -57,7 +59,8 @@ export function useOverrides(channelId) {
         isCategory: ch?.type === "category",
         fetchParent: (id) => getChannelOverrides(hub.server.id, id),
       });
-      hub.setData((d) => ({ ...d, overrides: { ...(d.overrides || {}), [channelId]: { editableKeys: r?.editableKeys || [], overrides: view.rows, own: view.own, synced: view.synced, parentId: view.synced ? view.parentId : null } } }));
+      const ks = overrideKeysFromResponse(r);
+      hub.setData((d) => ({ ...d, overrides: { ...(d.overrides || {}), [channelId]: { editableKeys: ks.keys, keysV2: ks.v2, overrides: view.rows, own: view.own, synced: view.synced, parentId: view.synced ? view.parentId : null } } }));
       setErr(null);
     } catch (e) {
       setErr(e?.message || "error");
@@ -462,7 +465,10 @@ export function PermPage({ route }) {
 function PermPanel({ route, channel, target, entry, reload }) {
   const hub = useHub();
   const { s, f, server } = hub;
+  const t = useT();
   const keys = orderKeys(entry?.editableKeys || [], CHANNEL_PERM_ORDER);
+  const [q, setQ] = useState("");
+  const hits = new Set(searchPermissionKeys(keys, q, (k) => ({ name: permName(t, k), desc: permDesc(t, k) })));
   const tkey = `${target.type}:${target.id}`;
   const init = () => Object.fromEntries(keys.map((k) => [k, triState(target.ov, k)]));
   const [all, setAll] = useRouteDraft(route, {});
@@ -474,7 +480,7 @@ function PermPanel({ route, channel, target, entry, reload }) {
   const save = async () => {
     if (!entry || busy) return;
     const ok = await run(async () => {
-      await putChannelOverride(server.id, channel.id, { targetType: target.type, targetId: target.id, permissions: draftToOverride(draft) });
+      await putChannelOverride(server.id, channel.id, { targetType: target.type, targetId: target.id, permissions: draftToOverride(draft), ...(entry.keysV2 ? { keysVersion: 2 } : {}) });
       await reload();
     }, { ok: s.saved });
     if (ok) {
@@ -502,9 +508,22 @@ function PermPanel({ route, channel, target, entry, reload }) {
         <span style={{ display: "inline-flex", transform: "scale(.8)", verticalAlign: "middle", pointerEvents: "none" }} aria-hidden="true"><Tri value="allow" onChange={() => {}} /></span> {s.triLegend}
       </Foot>
       {entry ? (
-        <Group>
-          {keys.map((k) => <Row key={k} t={s[`p_${k}`] || k} tail={<Tri value={draft[k] || "inherit"} onChange={(v) => setDraft(k, v)} disabled={busy} labels={[s.triAllow, s.triInherit, s.triDeny]} />} />)}
-        </Group>
+        <>
+          <Field value={q} onChange={setQ} icon="search" placeholder={t("rperm.ui.chSearch")} style={{ margin: "0 0 4px" }} />
+          {groupKeys(keys).map((g) => {
+            const shown = g.keys.filter((k) => hits.has(k));
+            if (!shown.length) return null;
+            return (
+              <div key={g.id}>
+                <Sec>{t(`rperm.g.${g.id}`)}</Sec>
+                <Group className="rv2h-perms">
+                  {shown.map((k) => <Row key={k} t={permName(t, k)} sub={permDesc(t, k)} tail={<Tri value={draft[k] || "inherit"} onChange={(v) => setDraft(k, v)} disabled={busy} labels={[s.triAllow, s.triInherit, s.triDeny]} />} />)}
+                </Group>
+              </div>
+            );
+          })}
+          {q.trim() && !hits.size ? <div className="svh-empty">{t("rperm.ui.noResults", { q: q.trim() })}</div> : null}
+        </>
       ) : <div style={{ display: "grid", placeItems: "center", height: 120 }}><span className="svh-spin" /></div>}
       <Foot>{f("permFoot", { channel: chLabel.replace(/^# /, "#") })}</Foot>
       {target.ov && !target.everyone ? (

@@ -166,7 +166,7 @@ export const SVH_EN = {
   p_CREATE_INSTANT_INVITE: "Create invite",
   p_MENTION_EVERYONE: "Mention @everyone",
   p_ATTACH_FILES: "Attach files",
-  p_EMBED_LINKS: "Link previews",
+  p_EMBED_LINKS: "Send links",
   p_ADD_REACTIONS: "Add reactions",
   p_READ_MESSAGE_HISTORY: "Read message history",
   p_CONNECT: "Connect",

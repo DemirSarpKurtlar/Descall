@@ -45,6 +45,7 @@ import { SMV2_DE } from "./smv2.de.js";
 import { SEV_DE } from "./sev.de.js";
 import { DESKRAIL_DE } from "./deskRail.de.js";
 import { RSC_DE } from "./rsc.de.js";
+import { RPERM_DE } from "./rperm.de.js";
 import { MTR_DE } from "./mtr.de.js";
 import { DMS_DE } from "./dms.de.js";
 import { DMSX_DE } from "./dmsx.de.js";
@@ -151,6 +152,7 @@ export const nested = {
   "sev": SEV_DE,
   "dnr": DESKRAIL_DE,
   "rsc": RSC_DE,
+  "rperm": RPERM_DE,
   "mtr": MTR_DE,
   "dms": DMS_DE,
   "dmsx": DMSX_DE,
@@ -6352,7 +6354,7 @@ export const nested = {
     "ownerSheetTitle": "Du besitzt {server}",
     "p_CHANGE_NICKNAME": "Eigenen Spitznamen ändern",
     "p_CONNECT": "Verbinden",
-    "p_EMBED_LINKS": "Linkvorschauen",
+    "p_EMBED_LINKS": "Links senden",
     "p_MANAGE_NICKNAMES": "Spitznamen verwalten",
     "p_MODERATE_MEMBERS": "Mitglieder in den Timeout schicken",
     "p_CREATE_EVENTS": "Events erstellen",
@@ -8136,7 +8138,7 @@ export const phrases = {
   "Email verified!": "E-Mail bestätigt!",
   "Email verified.": "E-Mail-Adresse bestätigt.",
   "Email:": "E-Mail:",
-  "Embed links": "Links einbetten",
+  "Embed links": "Links senden",
   "Ember glass. The wash drifts and a few sparks breathe.": "Glutglas. Der Schimmer treibt, und ein paar Funken atmen.",
   "Emoji": "Emoji",
   "Emoji categories": "Emoji-Kategorien",

@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const read = (p) => readFileSync(join(here, p), "utf8");
 const members = read("ServerMembersPanel.jsx");
-const roles = read("ServerRolesModal.jsx");
+const roles = read("roles/permUi.jsx");
 const invite = read("ServerInviteModal.jsx");
 const svhTr = read("../../i18n/locales/svh.tr.js");
 
@@ -23,10 +23,8 @@ assert.doesNotMatch(members, /const height = 420;/, "no guessed menu height");
 assert.doesNotMatch(members, /"60s"|"1w"|"5m"/);
 assert.match(members, /formatNumber\(value, getLocale\(\), \{ style: "unit", unit, unitDisplay: "short" \}\)/);
 
-// Permission names without a flat-locale key reuse the translated hub names.
-assert.match(roles, /USE_APPLICATION_COMMANDS: "svh\.p_USE_APPLICATION_COMMANDS"/);
-assert.match(roles, /CHANGE_NICKNAME: "svh\.p_CHANGE_NICKNAME"/);
-assert.match(roles, /\{permLabel\(t, key\)\}/);
+// Permission names come from the one catalog (roles v2, lib/permissionCatalog.js permName).
+assert.match(roles, /const name = permName\(t, k\);/);
 
 // A non-expiring invite reads "never expires", not "never".
 assert.match(invite, /t\("Never expires"\)/);

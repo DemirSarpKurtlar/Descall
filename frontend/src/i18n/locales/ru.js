@@ -45,6 +45,7 @@ import { SMV2_RU } from "./smv2.ru.js";
 import { SEV_RU } from "./sev.ru.js";
 import { DESKRAIL_RU } from "./deskRail.ru.js";
 import { RSC_RU } from "./rsc.ru.js";
+import { RPERM_RU } from "./rperm.ru.js";
 import { MTR_RU } from "./mtr.ru.js";
 import { DMS_RU } from "./dms.ru.js";
 import { DMSX_RU } from "./dmsx.ru.js";
@@ -151,6 +152,7 @@ export const nested = {
   "sev": SEV_RU,
   "dnr": DESKRAIL_RU,
   "rsc": RSC_RU,
+  "rperm": RPERM_RU,
   "mtr": MTR_RU,
   "dms": DMS_RU,
   "dmsx": DMSX_RU,
@@ -6352,7 +6354,7 @@ export const nested = {
     "ownerSheetTitle": "Вы владелец сервера {server}",
     "p_CHANGE_NICKNAME": "Изменять свой никнейм",
     "p_CONNECT": "Подключаться",
-    "p_EMBED_LINKS": "Предпросмотр ссылок",
+    "p_EMBED_LINKS": "Отправлять ссылки",
     "p_MANAGE_NICKNAMES": "Управлять никнеймами",
     "p_MODERATE_MEMBERS": "Выдавать тайм-аут участникам",
     "p_CREATE_EVENTS": "Создавать события",
@@ -8136,7 +8138,7 @@ export const phrases = {
   "Email verified!": "E-mail подтверждён!",
   "Email verified.": "E-mail подтверждён.",
   "Email:": "E-mail:",
-  "Embed links": "Встраивать ссылки",
+  "Embed links": "Отправлять ссылки",
   "Ember glass. The wash drifts and a few sparks breathe.": "Стекло цвета тлеющих углей. Переливы плывут, редкие искры мерцают.",
   "Emoji": "Эмодзи",
   "Emoji categories": "Категории эмодзи",

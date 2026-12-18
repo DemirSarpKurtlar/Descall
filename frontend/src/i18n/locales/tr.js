@@ -41,6 +41,7 @@ import { SMV2_TR } from "./smv2.tr.js";
 import { SEV_TR } from "./sev.tr.js";
 import { DESKRAIL_TR } from "./deskRail.tr.js";
 import { RSC_TR } from "./rsc.tr.js";
+import { RPERM_TR } from "./rperm.tr.js";
 import { MTR_TR } from "./mtr.tr.js";
 import { DMS_TR } from "./dms.tr.js";
 import { DMSX_TR } from "./dmsx.tr.js";
@@ -178,6 +179,7 @@ export const nested = {
   sev: SEV_TR,
   dnr: DESKRAIL_TR,
   rsc: RSC_TR,
+  rperm: RPERM_TR,
   mtr: MTR_TR,
   dms: DMS_TR,
   dmsx: DMSX_TR,
@@ -2747,7 +2749,7 @@ export const phrases = {
   "View channel": "Kanalı gör",
   "Manage server": "Sunucuyu yönet",
   "Attach files": "Dosya ekle",
-  "Embed links": "Bağlantı önizlemesi",
+  "Embed links": "Bağlantı gönder",
   "Add reactions": "Tepki ekle",
   "Read message history": "Mesaj geçmişini oku",
   "Video / stream": "Video / yayın",
