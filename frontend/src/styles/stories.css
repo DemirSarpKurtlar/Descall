@@ -422,49 +422,7 @@ html:is(.a11y-solid, .gd-lite) .sto-ring-glow { display: none; }
   .sto-pills { justify-content: flex-start; }
 }
 
-/* --------------------------------------------------- DM story reply card */
-.sto-rq {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  max-width: min(100%, 300px);
-  margin: 0 0 6px;
-  padding: 8px 10px;
-  border: 0;
-  border-left: 3px solid #7C9BFF;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.07);
-  color: inherit;
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-}
-.sto-rq:disabled { cursor: default; }
-.sto-rq:focus-visible { outline: 2px solid var(--sto-brand-hi); outline-offset: 2px; }
-.sto-rq-th {
-  position: relative;
-  flex: none;
-  width: 34px;
-  height: 54px;
-  overflow: hidden;
-  border-radius: 8px;
-  background: linear-gradient(160deg, #3e4c95, #9a4f8f);
-}
-.sto-rq.is-gone .sto-rq-th { background: rgba(255, 255, 255, 0.08); }
-.sto-rq-th img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.sto-rq-tx { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.sto-rq-tx b { font-size: 0.781rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sto-rq-tx span { font-size: 0.75rem; opacity: 0.74; }
-html:is([data-theme="light"], .theme-light) .sto-rq { background: rgba(20, 24, 38, 0.06); }
-.sto-rq-th:not(.has-img) { display: grid; place-items: center; color: rgba(255, 255, 255, 0.86); }
-.sto-rq-th.is-text { background: linear-gradient(160deg, #2FC1FF, #9B5CFF); }
-.sto-rq-th.is-streak { background: linear-gradient(160deg, #ff8a2a, #c2354f); }
-.sto-rq-th.is-badge { background: linear-gradient(160deg, #6e5cf6, #2c3a8f); }
-.sto-rq-th.is-now { background: linear-gradient(160deg, #1fae74, #1d4f8f); }
-.sto-rq-re { flex: none; display: grid; place-items: center; margin-left: 2px; color: var(--rc, #FF4D6A); }
-/* A reaction-only DM: the card is the whole (frameless) row, so it carries its own surface. */
-.message-bubble.is-frameless .sto-rq.is-react { margin: 0; background: var(--sto-rq-bg, rgba(255, 255, 255, 0.07)); }
-html:is([data-theme="light"], .theme-light) .message-bubble.is-frameless .sto-rq.is-react { --sto-rq-bg: rgba(20, 24, 38, 0.06); color: #141729; }
+/* DM story cards (draft A "Mini hikâye"): styles/story-dm.css (sdm-). */
 
 /* iPhone glass toolbar avatar (GlassMeAvatar): the ring keeps the 38 px avatar, the "+" takes
    the status dot's corner. */

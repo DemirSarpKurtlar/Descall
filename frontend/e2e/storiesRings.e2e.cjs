@@ -15,7 +15,7 @@
  *   - a ring click dispatches descall:story-view { userId } and never opens the chat;
  *   - DM row right click: "Hikâyeyi aç · 2 yeni" + "Hikâyelerini sessize al" -> PUT /mutes, toast
  *     "Ayşe'nin hikâyeleri sessize alındı" with Geri al (-> DELETE /mutes);
- *   - DM story reply card ("Ayşe'nin hikâyesine yanıt · Fotoğraf · 3 sa", thumbnail) and a
+ *   - DM story reply card ("Ayşe'nin hikâyesine yanıt verdin", mini story, "Fotoğraf · 07:21") and a
  *     reaction-only DM drawn as its card (no empty bubble);
  *   - Ayarlar > Gizlilik > Hikâyeler card + "Başkaları ne görüyor" rows, hide picker, replies seg;
  *   - feed ready:false: no strip, no ring, no "+".
@@ -414,8 +414,9 @@ async function runDevice(browser, base, dev) {
       const bubble = react ? react.closest('.message-bubble') : null;
       return { ok: all.length === 2 && img, texts: all.map((c) => c.textContent.replace(/\s+/g, ' ').trim()), frameless: bubble ? bubble.classList.contains('is-frameless') : false, emptyText: bubble ? !bubble.querySelector('.message-text, .msg-text') : false };
     }, null, 8000).catch((e) => ({ ok: false, texts: [], why: e.message }));
-    check(cards.ok && /Ayşe'nin hikâyesine yanıt/.test(cards.texts[0] || '') && /Fotoğraf · 3 sa/.test(cards.texts[0] || ''), `reply card "${cards.texts[0]}"`);
-    check(/Hikâyene tepki verdi/.test(cards.texts[1] || '') && /Hikâye artık yok/.test(cards.texts[1] || '') && cards.frameless, `reaction card "${cards.texts[1]}" (frameless ${cards.frameless})`);
+    // Draft A "Mini hikâye" cards (storyDmCards.e2e.cjs covers them in depth): the story's own time, not "3 sa".
+    check(cards.ok && /Ayşe'nin hikâyesine yanıt verdin/.test(cards.texts[0] || '') && /Fotoğraf · \d{2}:\d{2}/.test(cards.texts[0] || ''), `reply card "${cards.texts[0]}"`);
+    check(/Hikâyene tepki verdi/.test(cards.texts[1] || '') && /Süresi doldu/.test(cards.texts[1] || '') && cards.frameless, `reaction card "${cards.texts[1]}" (frameless ${cards.frameless})`);
     await shot(page, `rings-${tag}-chat`);
 
     // --- hover card (desktop)

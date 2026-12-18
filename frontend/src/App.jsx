@@ -3154,12 +3154,15 @@ export default function App() {
       toast(t(text), "info");
     });
 
-    socket.on("dm:message:update", ({ msgId, convWith, deliveredAt } = {}) => {
+    // replyTo: a story reaction folded into this DM (draft A "Mini hikâye", ×N; backend
+    // lib/stories/dmCards.js). Only a story mark is taken, never any other reply_to.
+    socket.on("dm:message:update", ({ msgId, convWith, deliveredAt, replyTo } = {}) => {
       if (!msgId || !convWith) return;
+      const storyMark = replyTo && typeof replyTo === "object" && replyTo.story && typeof replyTo.story === "object" ? replyTo : null;
       setDmByUserId((prev) => {
         const cur = prev[convWith];
         if (!cur) return prev;
-        return { ...prev, [convWith]: cur.map((m) => m.id === msgId ? { ...m, deliveredAt: deliveredAt ?? m.deliveredAt } : m) };
+        return { ...prev, [convWith]: cur.map((m) => m.id === msgId ? { ...m, deliveredAt: deliveredAt ?? m.deliveredAt, ...(storyMark ? { replyTo: storyMark } : {}) } : m) };
       });
     });
 
