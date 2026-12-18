@@ -339,8 +339,9 @@ async function runDevice(browser, base, dev) {
           return { ok: r.top >= hb - 2 && r.bottom < innerHeight * 0.6, top: Math.round(r.top), hb: Math.round(hb) };
         }, null, 4000).catch((e) => ({ ok: false, why: e.message }));
         check(at.ok, `the pill scrolls the "Yeni mesajlar" separator under the header (${JSON.stringify(at)})`);
-        await sleep(400);
-        check(await page.evaluate(() => !document.querySelector('.msg-unread-pill')), 'the pill goes away after the jump');
+        // The pill leaves with its exit spring; on a busy runner that can outlast a fixed 400 ms.
+        const pillGone = await waitFor(page, 'pill gone', () => ({ ok: !document.querySelector('.msg-unread-pill') }), null, 2500).then(() => true, () => false);
+        check(pillGone, 'the pill goes away after the jump');
         // My own replies are not unread: the line sits above Mert's first unread message.
         const after = await page.evaluate(() => {
           const sep = document.querySelector('.message-unread-sep');
