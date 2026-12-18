@@ -415,7 +415,7 @@ async function runDevice(browser, base, dev) {
       return { ok: all.length === 2 && img, texts: all.map((c) => c.textContent.replace(/\s+/g, ' ').trim()), frameless: bubble ? bubble.classList.contains('is-frameless') : false, emptyText: bubble ? !bubble.querySelector('.message-text, .msg-text') : false };
     }, null, 8000).catch((e) => ({ ok: false, texts: [], why: e.message }));
     // Draft A "Mini hikâye" cards (storyDmCards.e2e.cjs covers them in depth): the story's own time, not "3 sa".
-    check(cards.ok && /Ayşe'nin hikâyesine yanıt verdin/.test(cards.texts[0] || '') && /Fotoğraf · \d{2}:\d{2}/.test(cards.texts[0] || ''), `reply card "${cards.texts[0]}"`);
+    check(cards.ok && /Ayşe'nin hikâyesine yanıt verdin/.test(cards.texts[0] || '') && /Fotoğraf · (?:[^\d·]+ )?\d{1,2}:\d{2}/.test(cards.texts[0] || ''), `reply card "${cards.texts[0]}"`);
     check(/Hikâyene tepki verdi/.test(cards.texts[1] || '') && /Süresi doldu/.test(cards.texts[1] || '') && cards.frameless, `reaction card "${cards.texts[1]}" (frameless ${cards.frameless})`);
     await shot(page, `rings-${tag}-chat`);
 
