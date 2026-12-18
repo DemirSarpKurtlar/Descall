@@ -93,6 +93,7 @@ import { INVL_PT_BR } from "./invl.pt-BR.js";
 import { SIGNUP_GROWTH } from "./signupGrowth.i18n.js";
 // Davet Merkezi (growth phase 4, 4A): "dvt.*".
 import { INVITES_I18N } from "./invites.i18n.js";
+import { INVITE_STRIP_I18N } from "./inviteStrip.i18n.js";
 import { RG3 } from "./rg3.i18n.js";
 import { ADAPTIVE_SIGNUP } from "./adaptiveSignup.i18n.js";
 export const nested = {
@@ -197,6 +198,7 @@ export const nested = {
   "invl": INVL_PT_BR,
   "sgx": SIGNUP_GROWTH["pt-BR"].nested,
   "dvt": INVITES_I18N["pt-BR"],
+  "istrip": INVITE_STRIP_I18N["pt-BR"],
   rg3: RG3["pt-BR"],
   // premiumAudio:start (Descall+ hotkeys, audio, notifications)
   "premiumAudio": {

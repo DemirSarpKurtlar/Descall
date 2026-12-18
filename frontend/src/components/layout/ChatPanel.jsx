@@ -63,6 +63,8 @@ import { HELLO_STICKER_TOKEN } from "../../lib/descallStickers";
 import { showDeskFriendsPage } from "../../lib/deskFriendsPage.js";
 import { typingFlareKey } from "../../lib/typingFlare.js";
 import StoryRing, { StoryNewTag } from "../stories/StoryRing.jsx";
+import InviteStrip from "../invites/InviteStrip.jsx";
+import { isDismissed as inviteStripDismissed, serverStripVisible } from "../../lib/inviteStrip.js";
 import {
   readServerMembersPanelOpen,
   writeServerMembersPanelOpen,
@@ -210,6 +212,22 @@ export default function ChatPanel({
   // on desktop, a sheet on phones. Opened from the header smiley or Server Settings (window event).
   const [exprOpen, setExprOpen] = useState(false);
   const exprAvailable = activeView === "servers" && Boolean(activeServer?.id) && isTextLikeChannel(activeChannel);
+  // Davet şeridi (owner pick B): a server you can invite to with fewer than 3 members.
+  const [inviteStripHidden, setInviteStripHidden] = useState(() => new Set());
+  const inviteStripServerId = exprAvailable ? String(activeServer.id) : "";
+  const showServerInviteStrip = useMemo(() => {
+    if (!inviteStripServerId) return false;
+    let dismissed = inviteStripHidden.has(inviteStripServerId);
+    if (!dismissed) {
+      try {
+        dismissed = inviteStripDismissed(typeof localStorage !== "undefined" ? localStorage : null, "new_server", { scope: inviteStripServerId });
+      } catch {
+        /* storage blocked: show it */
+      }
+    }
+    return serverStripVisible({ server: activeServer, dismissed });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inviteStripServerId, inviteStripHidden, activeServer?.memberCount, activeServer?.isOwner, activeServer?.myPermissions]);
   const showExpr = exprOpen && exprAvailable;
   useEffect(() => { setExprOpen(false); }, [activeServer?.id]);
   useEffect(() => {
@@ -1146,6 +1164,15 @@ export default function ChatPanel({
         />
       ) : activeView === "servers" && isTextLikeChannel(activeChannel) ? (
       <div className="messages-container" ref={messagesRef}>
+        {showServerInviteStrip ? (
+          <InviteStrip
+            key={inviteStripServerId}
+            moment="new_server"
+            me={me}
+            server={activeServer}
+            onDismiss={() => setInviteStripHidden((prev) => new Set(prev).add(inviteStripServerId))}
+          />
+        ) : null}
         {isValidElement(children)
           ? cloneElement(children, { searchQuery: "" })
           : children}

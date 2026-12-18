@@ -61,6 +61,8 @@ import { VOICE_GRID_FIT_FROM, avatarSizeFor, fitVoiceGrid, gridBand, sameVoiceGr
 import { contextMenuPoint } from "../../lib/contextMenuPlacement";
 import { useRumView } from "../../lib/perf/useRumTiming.js";
 import { channelDisplayName, serverDisplayName } from "../../lib/serverL10n.js";
+import InviteStrip from "../invites/InviteStrip.jsx";
+import { VOICE_ALONE_MS, isDismissed as inviteStripDismissed, voiceStripState } from "../../lib/inviteStrip.js";
 
 /**
  * 10+ people: measure the room and pick equal tiles that fill it
@@ -1032,6 +1034,40 @@ export default function ServerVoicePanel({
 
   const openMemberMenu = useCallback((next) => setMemberMenu(next), []);
 
+  // Davet şeridi (owner pick B): alone in a voice room for 20 s -> invite strip (lib/inviteStrip.js).
+  const othersInRoom = inThis ? remoteMembers.length : 0;
+  const [aloneSince, setAloneSince] = useState(null);
+  useEffect(() => {
+    if (inThis && othersInRoom === 0) setAloneSince((v) => v ?? Date.now());
+    else setAloneSince(null);
+  }, [inThis, othersInRoom, channel?.id]);
+  const [stripHidden, setStripHidden] = useState(() => {
+    try {
+      return inviteStripDismissed(typeof localStorage !== "undefined" ? localStorage : null, "voice_alone");
+    } catch {
+      return false;
+    }
+  });
+  const [, setStripTick] = useState(0);
+  const stripState = voiceStripState({
+    inThis,
+    othersCount: othersInRoom,
+    isStage,
+    sharing,
+    worldOpen,
+    aloneSince,
+    hasUsername: Boolean(me?.username),
+    dismissed: stripHidden,
+  });
+  // One re-render when the 20 s are up (keyed on the start, not on every render's waitMs).
+  useEffect(() => {
+    if (aloneSince == null || stripHidden) return undefined;
+    const left = VOICE_ALONE_MS - (Date.now() - aloneSince);
+    if (left <= 0) return undefined;
+    const id = window.setTimeout(() => setStripTick((n) => n + 1), left + 50);
+    return () => window.clearTimeout(id);
+  }, [aloneSince, stripHidden]);
+
   const joinButton = (
     <button
       type="button"
@@ -1129,6 +1165,8 @@ export default function ServerVoicePanel({
       </header>
 
       {serverVoice?.error ? <p className="server-modal-error server-voice-room-error">{t(serverVoice.error)}</p> : null}
+
+      {stripState.show ? <InviteStrip moment="voice_alone" me={me} onDismiss={() => setStripHidden(true)} /> : null}
 
       <motion.div
         key={sharing ? "share" : `voice-grid-${shareEpochRef.current}`}

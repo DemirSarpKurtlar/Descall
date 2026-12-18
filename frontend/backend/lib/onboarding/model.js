@@ -309,7 +309,8 @@ function cleanIntroText(text, max = 300) {
     .slice(0, max);
 }
 
-const SLOTS = ["card", "panel", "community", "invite", "chip", "sidebar", "other"];
+// voice_alone / new_server: Davet şeridi (components/invites/InviteStrip.jsx).
+const SLOTS = ["card", "panel", "community", "invite", "chip", "sidebar", "voice_alone", "new_server", "other"];
 function cleanSlot(v) {
   const s = String(v || "");
   return SLOTS.includes(s) ? s : "other";

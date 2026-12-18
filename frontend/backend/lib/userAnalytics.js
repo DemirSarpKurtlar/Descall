@@ -29,6 +29,18 @@ const ALLOWED_EVENTS = new Set([
   "onboarding_invite_shared",
   "onboarding_greeted_inviter",
   "onboarding_community_left",
+  // "İlk gün planı" team link + first-week plan (routes/onboarding.js CLIENT_EVENTS and its own
+  // server events). They were missing here, so team shares and joins were dropped silently
+  // (Dec 2026 growth review: 210 auto-created team links, no way to tell how many were shared).
+  "onboarding_team_shared",
+  "onboarding_team_joined",
+  "onboarding_team_group",
+  "onboarding_plan_set",
+  "onboarding_call_pair",
+  "onboarding_fof_added",
+  "onboarding_download",
+  // Davet şeridi (InviteStrip.jsx): shown once per mount; shares reuse onboarding_invite_shared.
+  "onboarding_invite_strip_shown",
   // "Deneyimini kişiselleştir" (routes/interestServers.js): funnel only, never the answers.
   "personalize_answered",
   "personalize_skipped",
@@ -77,6 +89,8 @@ function sanitizeVisitorKey(value) {
 const PLATFORM_GROUPS = new Set(["web", "electron", "tauri", "ios", "android"]);
 const DEVICE_KINDS = new Set(["mobile", "tablet", "desktop"]);
 const SIGNUP_METHODS = new Set(["email", "google", "apple", "passkey"]);
+/** Where an invite / team link was shared (onboarding_*_shared props.channel). */
+const SHARE_CHANNELS = new Set(["wa", "ig", "qr", "other", "copy"]);
 
 /**
  * users.signup_platform (web_mobile, web_desktop, electron_windows, tauri_windows, ios_app,
@@ -113,6 +127,8 @@ function sanitizeAnalyticsEvent({ event, props } = {}) {
   if (PLATFORM_GROUPS.has(platform)) clean.platform = platform;
   const device = String(src.device || "").trim().toLowerCase();
   if (DEVICE_KINDS.has(device)) clean.device = device;
+  const channel = String(src.channel || "").trim().toLowerCase();
+  if (SHARE_CHANNELS.has(channel)) clean.channel = channel;
   if (name === "signup_started" && clean.method && !SIGNUP_METHODS.has(clean.method.toLowerCase())) delete clean.method;
   return { event: name, props: clean };
 }
