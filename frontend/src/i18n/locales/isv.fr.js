@@ -173,5 +173,16 @@ export const ISV_FR = {
     "deleteConfirm": "Tes suggestions sont réinitialisées. Les serveurs que tu as rejoints restent.",
     "deleted": "Tes réponses ont été supprimées.",
     "note": "Utilisées uniquement pour suggérer des serveurs officiels. Jamais affichées sur ton profil, aux serveurs ou à d'autres personnes, ni utilisées pour la publicité."
+  },
+  "invite": {
+    "badge": "Nouveau",
+    "title": "On adapte Descall à tes goûts ?",
+    "body": "Réponds à 4 petites questions et on te propose des serveurs officiels selon tes centres d'intérêt. Tu ne rejoins rien automatiquement, c'est toi qui choisis.",
+    "time": "environ 1 minute",
+    "skipAny": "tu peux passer à tout moment",
+    "start": "Commencer",
+    "later": "Pas maintenant",
+    "close": "Fermer",
+    "foot": "Tu peux aussi l'ouvrir plus tard : Paramètres › Confidentialité › Tes centres d'intérêt"
   }
 };

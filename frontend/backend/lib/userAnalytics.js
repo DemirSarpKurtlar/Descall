@@ -46,8 +46,10 @@ const ALLOWED_EVENTS = new Set([
   "personalize_skipped",
   "personalize_joined",
   "personalize_cleared",
-  // Shown by itself (slot: new | legacy), claimed once per account on the server.
+  // Shown by itself (slot: new | legacy | legacy_again), claimed once per account on the server;
+  // the older accounts' invite card buttons (slot: start | later).
   "personalize_shown",
+  "personalize_invite",
   // Uyarlanan kart (growth 1B, lib/adaptiveSignup.js CARD_EVENTS): the sign-up card's Ölçüm.
   "identifier_routed",
   "breach_warned_inline",

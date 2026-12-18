@@ -28,6 +28,9 @@ import {
   settledKey,
   autoSeenKey,
   LEGACY_DELAY_MS,
+  settleValue,
+  isSettled,
+  INVITE_DAYS,
 } from "./interestServers.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -151,6 +154,20 @@ test("opens by itself only when the app is calm (owner ask 17 Dec: older account
   assert.ok(LEGACY_DELAY_MS >= 10_000, "older accounts: after the app settled");
   assert.notEqual(settledKey("u1"), autoSeenKey("u1"));
   assert.match(settledKey("u1"), /u1$/);
+});
+
+test("invite card: \"Şimdi değil\" asks again once after 7 days, otherwise never (owner pick 18 Dec)", () => {
+  const now = Date.parse("2026-12-18T10:00:00Z");
+  const in7 = new Date(now + INVITE_DAYS * 86400_000).toISOString();
+  assert.equal(settleValue(null), "1", "no next time: never again");
+  assert.equal(settleValue("garbage"), "1");
+  assert.equal(settleValue(in7), String(Date.parse(in7)));
+  assert.equal(isSettled("1", now), true);
+  assert.equal(isSettled(settleValue(in7), now), true, "waits until then");
+  assert.equal(isSettled(settleValue(in7), Date.parse(in7) + 1), false, "then asks the server once more");
+  assert.equal(isSettled(null, now), false, "nothing stored: ask");
+  assert.equal(isSettled("0", now), false);
+  assert.equal(isSettled("x", now), false);
 });
 
 test("every icon name exists in components/ui/Icon.jsx", () => {

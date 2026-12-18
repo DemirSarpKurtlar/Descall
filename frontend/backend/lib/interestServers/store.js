@@ -118,25 +118,44 @@ function forgetCatalog() {
 }
 
 /** The person's row: { ready, row: { answers, status, joinedAt, updatedAt } | null }. */
+/**
+ * The invite card's columns (migration 20261218p_personalize_invite.sql) may not exist yet:
+ * then reads and writes fall back to the base row, re-checked every INVITE_RECHECK_MS.
+ */
+const INVITE_RECHECK_MS = process.env.NODE_ENV === "test" ? 0 : 10 * 60_000;
+const INVITE_DAYS = 7;
+let inviteColsMissingUntil = 0;
+const inviteCols = () => Date.now() >= inviteColsMissingUntil;
+const noInviteCols = () => {
+  inviteColsMissingUntil = Date.now() + INVITE_RECHECK_MS;
+};
+const BASE_COLS = "answers, status, joined_at, updated_at, created_at";
+
 async function getAnswers(userId) {
-  const { data, error } = await db()
-    .from("user_interest_answers")
-    .select("answers, status, joined_at, updated_at, created_at")
-    .eq("user_id", userId)
-    .maybeSingle();
+  const read = (cols) => db().from("user_interest_answers").select(cols).eq("user_id", userId).maybeSingle();
+  let withInvite = inviteCols();
+  let { data, error } = withInvite ? await read(`${BASE_COLS}, invite_count, invite_next_at`) : await read(BASE_COLS);
+  if (error && withInvite && isMissing(error)) {
+    ({ data, error } = await read(BASE_COLS));
+    if (!error) noInviteCols();
+    withInvite = false;
+  }
   if (error) {
     if (isMissing(error)) return { ready: false, row: null };
     throw error;
   }
-  if (!data) return { ready: true, row: null };
+  if (!data) return { ready: true, row: null, invite: withInvite };
   return {
     ready: true,
+    invite: withInvite,
     row: {
       answers: model.sanitizeAnswers(data.answers),
       status: data.status || "done",
       joinedAt: data.joined_at || null,
       updatedAt: data.updated_at || null,
       createdAt: data.created_at || null,
+      inviteCount: Number(data.invite_count) || 0,
+      inviteNextAt: data.invite_next_at || null,
     },
   };
 }
@@ -172,21 +191,75 @@ async function clearAnswers(userId) {
 }
 
 /**
- * The flow is about to open by itself (new or legacy account): claim it once per account,
- * on the server, so a second device (or a second tab) never opens it again. Writes a
+ * The flow (new account) or the invite card (older account) is about to open by itself:
+ * claim it on the server, so a second device (or a second tab) never opens it too. Writes a
  * `skipped` row only when the person has none: answering later overwrites it with `done`;
- * closing the app mid-flow leaves `skipped` (Ayarlar reopens it). Returns { claimed }.
+ * closing the app mid-flow leaves `skipped` (Ayarlar reopens it).
+ *   invite (older account)  first showing: invite_count 1 and invite_next_at = 7 days later
+ *                           (one more showing then, unless "Başla" or answering clears it);
+ *                           `again`: the second and last showing (invite_count 1 -> 2, only
+ *                           once invite_next_at has passed), invite_next_at cleared.
+ * Returns { claimed, nextAt } (nextAt: when the card may come back, null = never).
  */
-async function claimAutoOpen(userId) {
-  const { data, error } = await db()
-    .from("user_interest_answers")
-    .upsert({ user_id: userId, answers: {}, status: "skipped", updated_at: new Date().toISOString() }, { onConflict: "user_id", ignoreDuplicates: true })
-    .select("user_id");
+async function claimAutoOpen(userId, { invite = false, again = false } = {}) {
+  const now = new Date();
+  const table = () => db().from("user_interest_answers");
+  const claimed = (data) => (Array.isArray(data) ? data.length > 0 : Boolean(data));
+  if (again) {
+    if (!inviteCols()) return { claimed: false, nextAt: null };
+    const { data, error } = await table()
+      .update({ invite_count: 2, invite_next_at: null })
+      .eq("user_id", userId)
+      .eq("status", "skipped")
+      .eq("invite_count", 1)
+      .lte("invite_next_at", now.toISOString())
+      .select("user_id");
+    if (error) {
+      if (isMissing(error)) {
+        noInviteCols();
+        return { claimed: false, nextAt: null };
+      }
+      throw error;
+    }
+    return { claimed: claimed(data), nextAt: null };
+  }
+  const base = { user_id: userId, answers: {}, status: "skipped", updated_at: now.toISOString() };
+  const insert = (row) => table().upsert(row, { onConflict: "user_id", ignoreDuplicates: true }).select("user_id");
+  if (invite && inviteCols()) {
+    const nextAt = new Date(now.getTime() + INVITE_DAYS * 86400_000).toISOString();
+    const { data, error } = await insert({ ...base, invite_count: 1, invite_next_at: nextAt });
+    if (!error) return { claimed: claimed(data), nextAt: claimed(data) ? nextAt : null };
+    if (!isMissing(error)) throw error;
+    noInviteCols();
+  }
+  const { data, error } = await insert(base);
   if (error) {
     if (isMissing(error)) throw notReady();
     throw error;
   }
-  return { claimed: Array.isArray(data) ? data.length > 0 : Boolean(data) };
+  return { claimed: claimed(data), nextAt: null };
+}
+
+/**
+ * The invite card's buttons. "start" (Başla): never by itself again (the flow then saves
+ * done / skipped as usual). "later" (Şimdi değil, X): after the first showing it comes back
+ * once, INVITE_DAYS from now; after the second, never. Returns { nextAt }.
+ */
+async function inviteAction(userId, action) {
+  if (!inviteCols()) return { nextAt: null };
+  const mine = await getAnswers(userId);
+  if (!mine.ready || !mine.invite || !mine.row) return { nextAt: null };
+  const nextAt = action === "later" && mine.row.status === "skipped" && mine.row.inviteCount === 1 ? new Date(Date.now() + INVITE_DAYS * 86400_000).toISOString() : null;
+  if ((mine.row.inviteNextAt || null) === nextAt) return { nextAt };
+  const { error } = await db().from("user_interest_answers").update({ invite_next_at: nextAt }).eq("user_id", userId);
+  if (error) {
+    if (isMissing(error)) {
+      noInviteCols();
+      return { nextAt: null };
+    }
+    throw error;
+  }
+  return { nextAt };
 }
 
 /** For the KVKK export: the stored row as it is, or null. */
@@ -200,4 +273,4 @@ async function exportRow(userId) {
   return { available: true, row: data || null };
 }
 
-module.exports = { catalog, forgetCatalog, getAnswers, saveAnswers, markJoined, clearAnswers, claimAutoOpen, exportRow, isMissing, notReady };
+module.exports = { catalog, forgetCatalog, getAnswers, saveAnswers, markJoined, clearAnswers, claimAutoOpen, inviteAction, exportRow, isMissing, notReady, INVITE_DAYS };

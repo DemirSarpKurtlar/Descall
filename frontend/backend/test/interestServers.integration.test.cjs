@@ -25,6 +25,8 @@ const ME = U(1); // new account, adult
 const TEEN = U(2); // new account, 16
 const NOBD = U(3); // new account, no birth date
 const OLD = U(4); // old account, adult
+const OLD2 = U(5); // old account: "Başla" on the invite card
+const OLD3 = U(6); // old account, invite columns not migrated yet
 const ADMIN = U(9);
 const COMM = U(100);
 const S = { help: U(101), meet: U(102), shooter: U(103), minecraft: U(104), music: U(105), code: U(106), anime: U(107), study: U(108), mobile: U(109) };
@@ -49,6 +51,8 @@ const seed = () => ({
     user(TEEN, "genc", { birth_date: birth(16) }),
     user(NOBD, "bilinmez", { birth_date: null }),
     user(OLD, "eski", { birth_date: birth(30), created_at: iso(now - 40 * D) }),
+    user(OLD2, "eski2", { birth_date: birth(30), created_at: iso(now - 60 * D) }),
+    user(OLD3, "eski3", { birth_date: birth(30), created_at: iso(now - 90 * D) }),
     user(ADMIN, "admin", { created_at: iso(now - 400 * D) }),
   ],
   servers: servers.map((s) => ({ ...s })),
@@ -164,6 +168,62 @@ async function main() {
     r = await call("GET", "/?suggestions=0", { as: [OLD, "eski"] });
     assert.deepEqual([r.body.status, r.body.auto], ["skipped", false], "claimed = never opens by itself again");
     assert.equal(fake._tables.analytics_events.rows.filter((e) => e.user_id === OLD && e.event === "personalize_shown").length, 1);
+
+    // ---- the invite card (owner pick draft D, 18 Dec 2026): older accounts see it first;
+    //      "Şimdi değil" brings it back once after 7 days, then never
+    const oldRow = () => fake._tables.user_interest_answers.rows.find((x) => x.user_id === OLD);
+    assert.equal(oldRow().invite_count, 1, "first showing counted");
+    const in7 = Date.parse(oldRow().invite_next_at) - Date.now();
+    assert.ok(in7 > 6.9 * D && in7 <= 7 * D, `comes back in 7 days (${in7})`);
+    assert.ok(r.body.inviteNextAt, "GET tells the app when to ask again");
+    r = await call("POST", "/invite", { body: { action: "later" }, as: [OLD, "eski"] });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.ok(Date.parse(r.body.nextAt) > Date.now() + 6.9 * D, "Şimdi değil: once more in 7 days");
+    r = await call("POST", "/invite", { body: { action: "nope" }, as: [OLD, "eski"] });
+    assert.equal(r.status, 400);
+    r = await call("POST", "/claim", { as: [OLD, "eski"] });
+    assert.equal(r.body.claimed, false, "not before the 7 days");
+    // 7 days later
+    oldRow().invite_next_at = iso(Date.now() - 60_000);
+    r = await call("GET", "/?suggestions=0", { as: [OLD, "eski"] });
+    assert.deepEqual([r.body.auto, r.body.autoKind, r.body.invite, r.body.status], [true, "legacy", true, "skipped"], JSON.stringify(r.body));
+    r = await call("POST", "/claim", { as: [OLD, "eski"] });
+    assert.deepEqual([r.body.claimed, r.body.invite, r.body.nextAt], [true, true, null], `second and last showing: ${JSON.stringify(r)}`);
+    r = await call("POST", "/claim", { as: [OLD, "eski"] });
+    assert.equal(r.body.claimed, false, "a second device does not show it again");
+    assert.equal(oldRow().invite_count, 2);
+    r = await call("POST", "/invite", { body: { action: "later" }, as: [OLD, "eski"] });
+    assert.equal(r.body.nextAt, null, "after the second showing: never again");
+    r = await call("GET", "/?suggestions=0", { as: [OLD, "eski"] });
+    assert.deepEqual([r.body.auto, r.body.inviteNextAt], [false, null]);
+    assert.equal(fake._tables.analytics_events.rows.filter((e) => e.user_id === OLD && e.event === "personalize_shown").length, 2, "shown twice in all");
+    assert.equal(fake._tables.analytics_events.rows.filter((e) => e.user_id === OLD && e.event === "personalize_invite").length, 2);
+    // "Başla": never by itself again (the flow saves done / skipped as usual)
+    r = await call("POST", "/claim", { as: [OLD2, "eski2"] });
+    assert.deepEqual([r.body.claimed, r.body.invite], [true, true]);
+    r = await call("POST", "/invite", { body: { action: "start" }, as: [OLD2, "eski2"] });
+    assert.equal(r.body.nextAt, null);
+    const old2 = fake._tables.user_interest_answers.rows.find((x) => x.user_id === OLD2);
+    assert.equal(old2.invite_next_at, null, "Başla clears the second showing");
+    r = await call("GET", "/?suggestions=0", { as: [OLD2, "eski2"] });
+    assert.deepEqual([r.body.auto, r.body.inviteNextAt], [false, null]);
+    // Before migration 20261218p (no invite columns): still once, "Şimdi değil" = never again
+    {
+      const noCols = createFakeSupabase(seed(), { uniqueKeys: { user_interest_answers: ["user_id"] }, missingColumns: { user_interest_answers: ["invite_count", "invite_next_at"] } });
+      noCols.rpc = fake.rpc;
+      useDb(noCols);
+      r = await call("GET", "/?suggestions=0", { as: [OLD3, "eski3"] });
+      assert.deepEqual([r.status, r.body.ready, r.body.auto, r.body.autoKind], [200, true, true, "legacy"], JSON.stringify(r.body));
+      r = await call("POST", "/claim", { as: [OLD3, "eski3"] });
+      assert.deepEqual([r.status, r.body.claimed, r.body.nextAt], [200, true, null], JSON.stringify(r.body));
+      r = await call("POST", "/claim", { as: [OLD3, "eski3"] });
+      assert.equal(r.body.claimed, false);
+      r = await call("POST", "/invite", { body: { action: "later" }, as: [OLD3, "eski3"] });
+      assert.deepEqual([r.status, r.body.nextAt], [200, null]);
+      r = await call("GET", "/?suggestions=0", { as: [OLD3, "eski3"] });
+      assert.deepEqual([r.body.status, r.body.auto, r.body.inviteNextAt], ["skipped", false, null]);
+      useDb(fake);
+    }
     // answering after the claim still saves as done
     r = await call("PUT", "/", { body: { answers: { purposes: ["friends"], help: false }, step: "help" }, as: [OLD, "eski"] });
     assert.equal(r.body.status, "done");

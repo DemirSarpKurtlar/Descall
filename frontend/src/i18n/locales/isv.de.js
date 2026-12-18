@@ -173,5 +173,16 @@ export const ISV_DE = {
     "deleteConfirm": "Deine Vorschläge werden zurückgesetzt. Die Server, denen du beigetreten bist, bleiben.",
     "deleted": "Deine Antworten wurden gelöscht.",
     "note": "Wird nur genutzt, um offizielle Server vorzuschlagen. Nie in deinem Profil, auf Servern oder anderen Personen gezeigt und nie für Werbung genutzt."
+  },
+  "invite": {
+    "badge": "Neu",
+    "title": "Sollen wir Descall auf dich abstimmen?",
+    "body": "Beantworte 4 kurze Fragen und wir schlagen dir offizielle Server zu deinen Interessen vor. Du trittst keinem automatisch bei, du wählst alle selbst.",
+    "time": "etwa 1 Minute",
+    "skipAny": "jederzeit überspringbar",
+    "start": "Los geht's",
+    "later": "Nicht jetzt",
+    "close": "Schließen",
+    "foot": "Später auch unter: Einstellungen › Datenschutz › Deine Interessen"
   }
 };

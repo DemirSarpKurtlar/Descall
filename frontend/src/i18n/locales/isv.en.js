@@ -173,5 +173,16 @@ export const ISV_EN = {
     "deleteConfirm": "Your suggestions are reset. The servers you joined stay.",
     "deleted": "Your answers were deleted.",
     "note": "Only used to suggest official servers. Never shown on your profile, to servers or to other people, and never used for ads."
+  },
+  "invite": {
+    "badge": "New",
+    "title": "Shall we tailor Descall to you?",
+    "body": "Answer 4 short questions and we'll suggest official servers that match your interests. You won't join any automatically, you pick them all.",
+    "time": "about 1 minute",
+    "skipAny": "skip anytime",
+    "start": "Start",
+    "later": "Not now",
+    "close": "Close",
+    "foot": "You can open it later too: Settings › Privacy › Your interests"
   }
 };

@@ -11,8 +11,13 @@
  *                                    autoKind "new" (first AUTO_HOURS after sign-up) or
  *                                    "legacy" (older account that never saw it, owner ask
  *                                    17 Dec 2026; PERSONALIZE_LEGACY=off turns it off)
- *   POST   /claim            the flow is opening by itself: claim it once per account
- *                            ({ kind: new | legacy } -> { claimed }); a second device gets false
+ *                            Older accounts get a small invite card first (owner pick draft D,
+ *                            18 Dec 2026): "Başla" opens the flow, "Şimdi değil" brings the card
+ *                            back once after 7 days, then never (inviteNextAt in the answer
+ *                            while it waits; migration 20261218p, without it: once only)
+ *   POST   /claim            the flow / invite is opening by itself: claim it once per account
+ *                            (-> { claimed, autoKind, invite, nextAt }); a second device gets false
+ *   POST   /invite           { action: start | later } the invite card's buttons (-> { nextAt })
  *   PUT    /                 { answers, skip? } save; answers the new suggestions
  *   POST   /join             { serverIds } join through routes/servers.js joinServerForUser
  *                            (bans, paused joins, verification, the 200 cap, member cap,
@@ -175,13 +180,28 @@ function statusOf(row) {
   return row ? row.status : "pending";
 }
 
-/** "new" | "legacy" | null: whether (and why) the app opens the flow by itself. */
+/** The invite card's second (last) showing is due: "Şimdi değil" on the first one, 7 days ago. */
+function inviteAgain(row) {
+  if (!row || row.status !== "skipped" || row.inviteCount !== 1 || !row.inviteNextAt) return false;
+  const at = Date.parse(row.inviteNextAt);
+  return Number.isFinite(at) && at <= Date.now();
+}
+
+/** "new" | "legacy" | null: whether (and why) the app opens the flow (or its invite) by itself. */
 function autoKind({ ready, catalog, row, account }) {
-  if (!ready || !catalog.rows.length || row || !account?.createdAt) return null;
+  if (!ready || !catalog.rows.length || !account?.createdAt) return null;
   const age = Date.now() - Date.parse(account.createdAt);
   if (!Number.isFinite(age) || age < 0) return null;
+  if (row) return age >= AUTO_HOURS * 3600_000 && legacyOn() && inviteAgain(row) ? "legacy" : null;
   if (age < AUTO_HOURS * 3600_000) return "new";
   return legacyOn() ? "legacy" : null;
+}
+
+/** When a waiting invite card may come back (future only), for the app's local "ask later". */
+function inviteNextAt(row) {
+  if (!row || row.status !== "skipped" || row.inviteCount !== 1 || !row.inviteNextAt) return null;
+  const at = Date.parse(row.inviteNextAt);
+  return Number.isFinite(at) && at > Date.now() ? new Date(at).toISOString() : null;
 }
 
 function sendError(res, err, fallback) {
@@ -210,6 +230,9 @@ router.get("/", requireAuth, async (req, res) => {
       status: statusOf(row),
       auto: Boolean(kind),
       autoKind: kind,
+      // Older accounts: the invite card comes first; it may come back once at this time.
+      invite: kind === "legacy",
+      inviteNextAt: kind ? null : inviteNextAt(row),
       answers,
       answeredAt: row?.updatedAt || null,
       joinedAt: row?.joinedAt || null,
@@ -229,18 +252,36 @@ router.get("/", requireAuth, async (req, res) => {
 
 router.post("/claim", requireAuth, async (req, res) => {
   const userId = String(req.user.id);
-  if (limited(userId, 10)) return res.status(429).json(apiError("Too many requests."));
+  // Own bucket: the GET right before it must not use up the claim's budget.
+  if (limited(`${userId}:claim`, 10)) return res.status(429).json(apiError("Too many requests."));
   try {
     const [catalog, mine, account] = await Promise.all([store.catalog(), store.getAnswers(userId), accountOf(userId)]);
     if (!catalog.ready || !mine.ready) return res.status(503).json(apiError("Not available yet.", null, { code: "not_ready" }));
     // Re-checked here: only a person the GET would open it for can claim it.
     const kind = autoKind({ ready: true, catalog, row: mine.row, account });
-    if (!kind) return res.json({ ok: true, claimed: false, autoKind: null });
-    const { claimed } = await store.claimAutoOpen(userId);
-    if (claimed) analytics(userId, "personalize_shown", { slot: kind });
-    return res.json({ ok: true, claimed, autoKind: kind });
+    if (!kind) return res.json({ ok: true, claimed: false, autoKind: null, invite: false, nextAt: inviteNextAt(mine.row) });
+    const invite = kind === "legacy";
+    const again = invite && Boolean(mine.row);
+    const { claimed, nextAt } = await store.claimAutoOpen(userId, { invite, again });
+    if (claimed) analytics(userId, "personalize_shown", { slot: again ? "legacy_again" : kind });
+    return res.json({ ok: true, claimed, autoKind: kind, invite, nextAt: nextAt || null });
   } catch (err) {
     return sendError(res, err, "Could not open the flow.");
+  }
+});
+
+router.post("/invite", requireAuth, async (req, res) => {
+  const userId = String(req.user.id);
+  if (limited(`${userId}:invite`, 10)) return res.status(429).json(apiError("Too many requests."));
+  const action = req.body?.action === "start" ? "start" : req.body?.action === "later" ? "later" : null;
+  if (!action) return res.status(400).json(apiError("Unknown action."));
+  try {
+    const { nextAt } = await store.inviteAction(userId, action);
+    // Funnel only: which button.
+    analytics(userId, "personalize_invite", { slot: action });
+    return res.json({ ok: true, nextAt: nextAt || null });
+  } catch (err) {
+    return sendError(res, err, "Could not save that.");
   }
 });
 

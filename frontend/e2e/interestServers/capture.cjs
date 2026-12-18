@@ -151,8 +151,8 @@ async function main() {
   };
   const browser = await pw.chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox'] });
 
-  const open = async ({ theme = 'dark', phone = false, age = 22, extra = '' } = {}) => {
-    const log = { puts: [], joins: [] };
+  const open = async ({ theme = 'dark', phone = false, age = 22, extra = '', legacy = false, waitFor = '[data-testid="isv-flow"]' } = {}) => {
+    const log = { puts: [], joins: [], claims: 0, invites: [] };
     const ctx = await browser.newContext({
       viewport: phone ? { width: 390, height: 844 } : { width: 1280, height: 800 },
       deviceScaleFactor: phone ? 3 : 2,
@@ -183,6 +183,9 @@ async function main() {
           ready: true,
           status: 'pending',
           auto: true,
+          autoKind: legacy ? 'legacy' : 'new',
+          invite: legacy,
+          inviteNextAt: null,
           answers: model.sanitizeAnswers({}),
           answeredAt: null,
           joinedAt: null,
@@ -199,6 +202,15 @@ async function main() {
         const answers = model.sanitizeAnswers(b.answers);
         return json({ ok: true, status: b.skip ? 'skipped' : 'done', answers, suggestions: suggestionsFor(answers, age) });
       }
+      if (p.endsWith('/onboarding/personalize/claim')) {
+        log.claims += 1;
+        return json({ ok: true, claimed: log.claims === 1, autoKind: legacy ? 'legacy' : 'new', invite: legacy, nextAt: legacy ? new Date(Date.now() + 7 * 86400000).toISOString() : null });
+      }
+      if (p.endsWith('/onboarding/personalize/invite')) {
+        const b = body();
+        log.invites.push(b.action);
+        return json({ ok: true, nextAt: b.action === 'later' ? new Date(Date.now() + 7 * 86400000).toISOString() : null });
+      }
       if (p.endsWith('/onboarding/personalize/join')) {
         const b = body();
         log.joins.push(b);
@@ -209,7 +221,7 @@ async function main() {
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push(String(e.message)));
     await page.goto(`https://harness.local/?theme=${theme}&mode=${phone ? 'phone' : 'desk'}${extra}`);
-    await page.waitForSelector('[data-testid="isv-flow"]');
+    await page.waitForSelector(waitFor);
     await page.evaluate(() => document.fonts.ready);
     return { ctx, page, log, errors };
   };
@@ -303,6 +315,68 @@ async function main() {
       assert.equal(await page.evaluate(() => window.__isvHome || 0), 0);
       await ctx.close();
     }
+  });
+
+  // Older account, opened by itself (owner pick draft D, 18 Dec 2026): the small invite card
+  // first, through the real PersonalizeHost (claim once, "Başla" opens the flow, "Şimdi değil"
+  // tells the server and remembers when to ask again).
+  for (const phone of [false, true]) {
+    for (const theme of ['dark', 'light']) {
+      const tag = `${phone ? 'iphone' : 'desktop'}-${theme}`;
+      await check(`${tag}: older account sees the invite card first`, async () => {
+        const { ctx, page, log, errors } = await open({ theme, phone, legacy: true, extra: '&host=1', waitFor: '[data-testid="isv-invite"]' });
+        await page.waitForFunction(() => !/isv\./.test(document.querySelector('[data-testid="isv-invite"]')?.innerText || 'isv.'));
+        assert.equal(log.claims, 1, 'claimed once before showing');
+        assert.equal(await page.locator('[data-testid="isv-flow"]').count(), 0, 'the full flow waits for Başla');
+        assert.equal((await page.locator('#isv-inv-title').innerText()).trim(), "Descall'u sana göre ayarlayalım mı?");
+        assert.equal((await page.locator('[data-testid="isv-invite-start"]').innerText()).trim(), 'Başla');
+        assert.equal((await page.locator('[data-testid="isv-invite-later"]').innerText()).trim(), 'Şimdi değil');
+        assert.equal(await page.locator('.isv-inv[role="dialog"][aria-modal="true"]').count(), 1);
+        assert.equal(await page.locator('.isv-inv-x').count(), phone ? 0 : 1, 'X on desktop, grab handle on the phone');
+        await page.waitForTimeout(400); // the one entry animation is over
+        const box = await page.locator('.isv-inv').boundingBox();
+        const vp = page.viewportSize();
+        if (phone) assert.ok(vp.height - (box.y + box.height) <= 12, `sheet at the bottom (${box.y + box.height} / ${vp.height})`);
+        else assert.ok(Math.abs(box.x + box.width / 2 - vp.width / 2) <= 1 && Math.round(box.width) === 460, `centred 460 card (${box.x}, ${box.width})`);
+        const loops = await page.evaluate(() => document.getAnimations().filter((a) => a.effect?.getComputedTiming?.().iterations === Infinity).length);
+        assert.equal(loops, 0, 'nothing loops');
+        await page.screenshot({ path: path.join(OUT, `built-${tag}-0-invite.png`) });
+        if (theme === 'dark') {
+          // Başla: the flow opens on question 1, the server hears "start".
+          await page.locator('[data-testid="isv-invite-start"]').click();
+          await page.waitForSelector('[data-testid="isv-flow"]');
+          assert.equal(await page.locator('[data-testid="isv-invite"]').count(), 0);
+          await page.waitForTimeout(200);
+          assert.deepEqual(log.invites, ['start']);
+          assert.equal(await page.evaluate(() => localStorage.getItem('descall:isv:settled:harness-user')), '1', 'never by itself again here');
+        } else {
+          // Şimdi değil: closes, the server hears "later", this browser asks again in 7 days.
+          await page.locator('[data-testid="isv-invite-later"]').click();
+          await page.waitForFunction(() => !document.querySelector('[data-testid="isv-invite"]'));
+          await page.waitForTimeout(200);
+          assert.deepEqual(log.invites, ['later']);
+          assert.equal(await page.locator('[data-testid="isv-flow"]').count(), 0);
+          const v = Number(await page.evaluate(() => localStorage.getItem('descall:isv:settled:harness-user')));
+          assert.ok(v > Date.now() + 6.9 * 86400000, `asks again after 7 days (${v})`);
+        }
+        assert.deepEqual(errors, []);
+        await ctx.close();
+      });
+    }
+  }
+  await check('older account: Escape on the invite card means "Şimdi değil"', async () => {
+    const { ctx, page, log } = await open({ legacy: true, extra: '&host=1', waitFor: '[data-testid="isv-invite"]' });
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('[data-testid="isv-invite"]'));
+    await page.waitForTimeout(200);
+    assert.deepEqual(log.invites, ['later']);
+    await ctx.close();
+  });
+  await check('new account: the flow opens directly, no invite card', async () => {
+    const { ctx, page, log } = await open({ extra: '&host=1' });
+    assert.equal(log.claims, 1);
+    assert.equal(await page.locator('[data-testid="isv-invite"]').count(), 0);
+    await ctx.close();
   });
 
   await check('skip on the first screen saves skip and closes', async () => {

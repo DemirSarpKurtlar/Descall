@@ -173,5 +173,16 @@ export const ISV_ES = {
     "deleteConfirm": "Tus sugerencias se reinician. Los servidores a los que te uniste se quedan.",
     "deleted": "Tus respuestas se borraron.",
     "note": "Solo se usan para sugerir servidores oficiales. Nunca se muestran en tu perfil, a servidores ni a otras personas, ni se usan para publicidad."
+  },
+  "invite": {
+    "badge": "Nuevo",
+    "title": "¿Ajustamos Descall a tu gusto?",
+    "body": "Responde 4 preguntas cortas y te sugerimos servidores oficiales según tus intereses. No te unirás a ninguno automáticamente, tú los eliges todos.",
+    "time": "aprox. 1 minuto",
+    "skipAny": "puedes saltarlo cuando quieras",
+    "start": "Empezar",
+    "later": "Ahora no",
+    "close": "Cerrar",
+    "foot": "También puedes abrirlo luego: Ajustes › Privacidad › Tus intereses"
   }
 };

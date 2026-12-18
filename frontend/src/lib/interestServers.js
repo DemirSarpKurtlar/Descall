@@ -231,6 +231,26 @@ export function settledKey(userId) {
   return `${SETTLED_KEY}:${userId || "anon"}`;
 }
 
+/**
+ * The settled flag's value: "1" = never ask again on this browser; a number (ms) = ask the
+ * server again after that time (the invite card's "Şimdi değil": it may come back once, 7 days
+ * later, nextAt from POST /claim, POST /invite or GET .inviteNextAt).
+ */
+export function settleValue(nextAt) {
+  const at = nextAt ? Date.parse(nextAt) : NaN;
+  return Number.isFinite(at) ? String(at) : "1";
+}
+
+/** Whether a stored settled value still keeps this browser from asking (now in ms). */
+export function isSettled(value, now = Date.now()) {
+  if (value === "1") return true;
+  const at = Number(value);
+  return Number.isFinite(at) && at > 0 && now < at;
+}
+
+/** The invite card comes back at most this long after "Şimdi değil" (server: INVITE_DAYS). */
+export const INVITE_DAYS = 7;
+
 /** Older accounts (autoKind "legacy") get the flow only after the app has been calm this long. */
 export const LEGACY_DELAY_MS = 20_000;
 

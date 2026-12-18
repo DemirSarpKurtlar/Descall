@@ -1363,3 +1363,224 @@ html.reduce-motion .isv-orbit-item {
   justify-content: flex-end;
   padding: 0 14px 12px;
 }
+
+/* ---- invite card for older accounts (owner pick draft D, 18 Dec 2026) -------------------
+   PersonalizeInvite.jsx: a small card before the full-screen flow. Desktop: centred 460 px
+   card over the shared scrim (.isv-inv-scrim in the overlay.css lists, .isv-inv in the
+   frost.css lists); phone: bottom sheet. Enters once, nothing loops. */
+.isv-inv-scrim {
+  --isv-ink: #eef1fb;
+  --isv-mut: #a7aec6;
+  --isv-dim: #6f7792;
+  --isv-brand-rgb: 88, 122, 245;
+  --isv-chip: rgba(255, 255, 255, 0.055);
+  --isv-hair: rgba(255, 255, 255, 0.1);
+  --isv-rim: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --isv-btn: linear-gradient(180deg, #6d8bff, #4e6ef0);
+  --isv-inv-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.04)), rgba(24, 26, 38, 0.86);
+  --isv-inv-new: rgba(88, 122, 245, 0.16);
+  --isv-inv-new-ring: rgba(143, 166, 255, 0.45);
+  --isv-inv-new-t: #ccd6ff;
+  position: fixed;
+  inset: 0;
+  z-index: 100001;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+html[data-theme="light"] .isv-inv-scrim {
+  --isv-ink: #141726;
+  --isv-mut: #4d556e;
+  --isv-dim: #7d849c;
+  --isv-chip: rgba(20, 26, 48, 0.045);
+  --isv-hair: rgba(20, 26, 48, 0.1);
+  --isv-rim: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --isv-inv-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(255, 255, 255, 0.86));
+  --isv-inv-new: rgba(58, 102, 238, 0.1);
+  --isv-inv-new-ring: rgba(58, 102, 238, 0.35);
+  --isv-inv-new-t: #2649bc;
+}
+.isv-inv-scrim.is-phone {
+  align-items: flex-end;
+  padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+}
+.isv-inv {
+  position: relative;
+  width: min(460px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  border-radius: 26px;
+  color: var(--isv-ink);
+  background: var(--isv-inv-bg);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 30px 80px -30px rgba(0, 0, 0, 0.85);
+  -webkit-backdrop-filter: blur(30px) saturate(190%);
+  backdrop-filter: blur(30px) saturate(190%);
+  animation: isv-inv-in 0.24s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+html[data-theme="light"] .isv-inv {
+  box-shadow: inset 0 0 0 0.5px rgba(20, 26, 48, 0.1), 0 30px 70px -30px rgba(30, 40, 90, 0.4);
+}
+.isv-inv,
+.isv-inv *,
+.isv-inv *::before,
+.isv-inv *::after {
+  box-sizing: border-box;
+}
+.isv-inv.is-sheet {
+  width: min(520px, 100%);
+  gap: 14px;
+  padding: 12px 20px 22px;
+  border-radius: 34px;
+  animation-name: isv-inv-up;
+}
+.isv-inv :where(button) {
+  font-family: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+}
+.isv-inv h2 {
+  margin: 0;
+  outline: none;
+  font-size: 1.4375rem;
+  line-height: 1.2;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+}
+.isv-inv > p {
+  margin: 0;
+  font-size: var(--fs-14, 0.875rem);
+  line-height: 1.5;
+  color: var(--isv-mut);
+}
+.isv-inv-x {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  color: var(--isv-mut);
+  background: var(--isv-chip) !important;
+}
+.isv-inv-x:hover {
+  color: var(--isv-ink);
+}
+.isv-inv-grab {
+  align-self: center;
+  width: 40px;
+  height: 5px;
+  border-radius: 3px;
+  margin-bottom: 4px;
+  background: var(--isv-dim);
+  opacity: 0.7;
+}
+.isv-inv-new {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: var(--fs-11, 0.6875rem);
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--isv-inv-new-t);
+  background: var(--isv-inv-new);
+  box-shadow: inset 0 0 0 0.5px var(--isv-inv-new-ring);
+}
+.isv-inv-tiles {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.isv-inv-tile {
+  height: 56px;
+  border-radius: 15px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+.isv-inv-tile.is-people { background: linear-gradient(140deg, #6e8cff, #4e6ff2); }
+.isv-inv-tile.is-games { background: linear-gradient(140deg, #e0a27a, #c27a52); }
+.isv-inv-tile.is-meet { background: linear-gradient(140deg, #e06ab8, #b8449a); }
+.isv-inv-tile.is-discover { background: linear-gradient(140deg, #d45bc0, #a33d96); }
+.isv-inv-tile.is-study { background: linear-gradient(140deg, #6e8cff, #3f5fd8); }
+.isv-inv-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 0.78125rem;
+  color: var(--isv-mut);
+}
+.isv-inv-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.isv-inv-btns {
+  display: flex;
+  gap: 10px;
+}
+.isv-inv-btns .isv-btn {
+  flex: 1;
+  height: 46px;
+  border-radius: 15px;
+  font-size: var(--fs-15, 0.9375rem);
+}
+.isv-inv-foot {
+  margin: -2px 0 0 !important;
+  font-size: 0.71875rem !important;
+  color: var(--isv-dim) !important;
+  text-align: center;
+}
+.isv-inv.is-sheet h2 {
+  font-size: 1.5rem;
+}
+.isv-inv.is-sheet > p {
+  font-size: 0.96875rem;
+  line-height: 1.45;
+}
+.isv-inv.is-sheet .isv-inv-tile {
+  height: 54px;
+  border-radius: 16px;
+}
+.isv-inv.is-sheet .isv-inv-meta {
+  font-size: 0.84375rem;
+}
+.isv-inv.is-sheet .isv-inv-btns {
+  flex-direction: column;
+}
+.isv-inv.is-sheet .isv-inv-btns .isv-btn {
+  flex: none;
+  height: 52px;
+  border-radius: 16px;
+  font-size: 1.03125rem;
+}
+@keyframes isv-inv-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes isv-inv-up {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: none; }
+}
+/* Background, blur and the opaque fallbacks come from the frost.css surface list. */
+@media (prefers-reduced-motion: reduce) {
+  .isv-inv,
+  .isv-inv.is-sheet {
+    animation: none;
+  }
+}

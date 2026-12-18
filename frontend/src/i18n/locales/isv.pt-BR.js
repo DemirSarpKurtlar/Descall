@@ -173,5 +173,16 @@ export const ISV_PT_BR = {
     "deleteConfirm": "Suas sugestões são zeradas. Os servidores em que você entrou continuam.",
     "deleted": "Suas respostas foram apagadas.",
     "note": "Usadas só para sugerir servidores oficiais. Nunca mostradas no seu perfil, a servidores ou a outras pessoas, nem usadas para anúncios."
+  },
+  "invite": {
+    "badge": "Novo",
+    "title": "Vamos ajustar o Descall para você?",
+    "body": "Responda 4 perguntas rápidas e sugerimos servidores oficiais de acordo com seus interesses. Você não entra em nenhum automaticamente, você escolhe todos.",
+    "time": "cerca de 1 minuto",
+    "skipAny": "pule quando quiser",
+    "start": "Começar",
+    "later": "Agora não",
+    "close": "Fechar",
+    "foot": "Você também pode abrir depois: Configurações › Privacidade › Seus interesses"
   }
 };

@@ -173,5 +173,16 @@ export const ISV_TR = {
     "deleteConfirm": "Önerilerin sıfırlanır. Katıldığın sunucular kalır.",
     "deleted": "Cevapların silindi.",
     "note": "Yalnızca resmi sunucu önermek için kullanılır. Profilinde, sunucularda veya başka kişilere gösterilmez, reklam için kullanılmaz."
+  },
+  "invite": {
+    "badge": "Yeni",
+    "title": "Descall'u sana göre ayarlayalım mı?",
+    "body": "4 kısa soruya cevap ver, ilgi alanına uygun resmi sunucuları önerelim. Hiçbirine otomatik katılmazsın, hepsini sen seçersin.",
+    "time": "yaklaşık 1 dakika",
+    "skipAny": "istediğin an geçebilirsin",
+    "start": "Başla",
+    "later": "Şimdi değil",
+    "close": "Kapat",
+    "foot": "Sonra da açabilirsin: Ayarlar › Gizlilik › İlgi alanların"
   }
 };
