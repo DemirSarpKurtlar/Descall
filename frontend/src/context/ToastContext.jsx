@@ -125,7 +125,11 @@ const ToastCard = forwardRef(function ToastCard({ item, slot, onDismiss, backgro
 
   // One countdown per lifetime (`seq` changes when a duplicate refreshes the card or a
   // progress toast finishes). The remaining time survives being folded into "+N".
-  useEffect(() => {
+  // A layout effect on purpose, declared before the start / pause effect below: React
+  // runs layout effects before passive ones, so with useEffect the start effect found no
+  // countdown on mount (or the old, stopped one after a refresh) and the newest card
+  // never counted down ("takılı bildirim", toastLifetime.selftest.mjs).
+  useLayoutEffect(() => {
     const key = `${id}:${item.seq || 0}`;
     const left = remainingStore.get(key);
     const resume = left != null && left > 0 && left < duration;

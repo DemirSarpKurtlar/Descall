@@ -362,6 +362,20 @@ async function runDevice(browser, base, dev) {
       await page.mouse.move(5, 5);
       await clearAll(page);
 
+      // The card really leaves on its own: a lone toast (the newest card) and a refreshed
+      // duplicate both used to stay forever ("takılı bildirim", the line moved, the timer did not).
+      await push(page, 'Kıvanç Akkent\'i dürttün', 'success', { duration: 1500 });
+      await sleep(2600);
+      const lone = await page.evaluate(() => ({ ok: true, n: document.querySelectorAll('.t2-stack .t2').length }));
+      check(lone.n === 0, `a lone toast closes by itself (${lone.n} left)`);
+      await push(page, 'Bağlantı kopyalandı', 'success', { duration: 1500 });
+      await sleep(700);
+      await push(page, 'Bağlantı kopyalandı', 'success', { duration: 1500 });
+      await sleep(2600);
+      const dup = await page.evaluate(() => ({ ok: true, n: document.querySelectorAll('.t2-stack .t2').length }));
+      check(dup.n === 0, `a refreshed duplicate closes by itself (${dup.n} left)`);
+      await clearAll(page);
+
       await page.evaluate(() => document.documentElement.classList.add('reduce-motion'));
       await push(page, 'Hareket azaltıldı', 'info', { duration: 6000 });
       await sleep(1200);
