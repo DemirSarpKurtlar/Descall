@@ -46,7 +46,7 @@ const RUST = {
   "app/src-tauri/src/webview.rs": [3, "memory target low after 30 s in the tray (one-shot per hide); same for an admin window out of use (one-shot per blur / minimize); hung page asked once 10 s into a hang (one-shot per hang)"],
   "app/src-tauri/src/migration.rs": [3, "first run after the Electron migration only: auth retries (bounded tries), commit wait (bounded), legacy cleanup after 30 s"],
   "app/src-tauri/src/commands/notify.rs": [3, "capsule slide (8 x 15 ms per move), capsule expiry (one-shot per capsule), focus-check delay (one-shot)"],
-  "app/src-tauri/src/commands/updates.rs": [4, "update check every 5 min (Electron UPDATE_CHECK_INTERVAL_MS), the first at once on a cold start (45 s after an updater relaunch); old installer cleanup once, 45 s after start; install poll only while an update is staged"],
+  "app/src-tauri/src/commands/updates.rs": [6, "update check every 5 min (Electron UPDATE_CHECK_INTERVAL_MS; every 60 s only while a game holds the download), the first at once on a cold start (45 s after an updater relaunch); old installer cleanup once, 45 s after start; install poll only while an update is staged; game watch every 2 s only while an automatic download runs (ends with it); one 15 s wait before a blur / minimize / hide check (one-shot)"],
   "app/src-tauri/src/premium/mod.rs": [3, "bus timer task (one-shot debounces); Host::every for the features below; entitlement re-verify wait"],
   "app/src-tauri/src/premium/features/mod.rs": [1, "Poll::start (the repeating features below)"],
   "app/src-tauri/src/premium/features/app_lock.rs": [1, "Descall+ app lock on: idle check every 15 s (Electron app_lock.cjs)"],

@@ -1,0 +1,54 @@
+{
+  "version": "4.7.5",
+  "date": "2026-12-18",
+  "supersededBy": "5.0.0",
+  "hero": "Play",
+  "tr": {
+    "title": "Oyundayken güncelleme inmiyor",
+    "summary": "Bir oyun açıkken Descall artık yeni sürümü indirmeye başlamıyor. Oyunu kapatınca birkaç dakika içinde kendisi indiriyor.",
+    "items": [
+      {
+        "kind": "fix",
+        "icon": "Play",
+        "title": "Oyunda indirme yok",
+        "text": "Oyun ya da tam ekran bir uygulama açıkken güncelleme bekliyor, internetin oyuna kalıyor."
+      },
+      {
+        "kind": "better",
+        "icon": "CheckCircle",
+        "title": "Oyun bitince iner",
+        "text": "Oyunu kapattıktan birkaç dakika sonra güncelleme kendiliğinden iner, uygun bir anda kurulur."
+      },
+      {
+        "kind": "fix",
+        "icon": "ShieldCheck",
+        "title": "Oyun ortasında bildirim yok",
+        "text": "\"Güncelleme indirildi\" bildirimi artık oyunun üstünde çıkmıyor."
+      }
+    ]
+  },
+  "en": {
+    "title": "No update downloads while you play",
+    "summary": "While a game is open, Descall no longer starts downloading a new version. It downloads on its own a few minutes after you close the game.",
+    "items": [
+      {
+        "kind": "fix",
+        "icon": "Play",
+        "title": "No downloads in game",
+        "text": "While a game or a full-screen app is open, the update waits and your connection stays with the game."
+      },
+      {
+        "kind": "better",
+        "icon": "CheckCircle",
+        "title": "Downloads after the game",
+        "text": "A few minutes after you close the game the update downloads by itself and installs at a good moment."
+      },
+      {
+        "kind": "fix",
+        "icon": "ShieldCheck",
+        "title": "No notice over your game",
+        "text": "The \"update downloaded\" notice no longer pops up over a game."
+      }
+    ]
+  }
+}

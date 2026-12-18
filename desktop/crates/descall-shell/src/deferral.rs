@@ -13,6 +13,14 @@
 //! or a game found by the page's activity scan; Dec 2026, owner report "otomatik güncelleme
 //! oyunda da yapıyo") every automatic path waits except the locked session and prelaunch.
 //!
+//! Downloading waits for games too (4.7.5, owner report 18 Dec 2026 "oyundayken hala indirme
+//! başlatıyo her sürüm"): the rule above held only the install, so the 5-minute check and the
+//! check on blur (alt-tab into the game) still downloaded the next release under the player.
+//! No automatic check starts while a game runs or within [`GAME_END_SETTLE_MS`] after one was
+//! last seen ([`download_hold`]); a download already running stops when a game shows up and the
+//! next check after the game picks it up again. Only the user's own Check (Settings > Desktop
+//! app, the card's retry) downloads during a game.
+//!
 //! An explicit "restart now" after the user confirmed is the only mid-call install.
 
 use serde::Serialize;
@@ -43,6 +51,49 @@ pub const BLUR_CHECK_GAP_MS: u64 = 15 * 60 * 1000;
 /// Minimize / hide to the tray check every time in main.cjs; one per minute here is plenty and
 /// keeps a user who minimizes often from hitting the update endpoint each time.
 pub const AWAY_CHECK_GAP_MS: u64 = 60 * 1000;
+
+/// A game seen this recently still holds automatic downloads: loading screens, alt-tab between
+/// matches and the Windows full-screen state flickering off for a moment are not "the game ended".
+pub const GAME_END_SETTLE_MS: u64 = 2 * 60 * 1000;
+/// Background check interval while a game holds the download, so the update comes soon after the
+/// game ends instead of up to [`UPDATE_CHECK_INTERVAL_MS`] later.
+pub const GAMING_RECHECK_MS: u64 = 60 * 1000;
+/// How often a running automatic download looks for a game that just started.
+pub const DOWNLOAD_GAME_WATCH_MS: u64 = 2 * 1000;
+/// Blur / minimize / hide checks wait this long first: alt-tab into a launcher is followed by
+/// the game a few seconds later, and the check then sees it instead of starting a download.
+pub const AWAY_CHECK_DELAY_MS: u64 = 15 * 1000;
+
+/// Whether an automatic check / download may run now. `None` = go; `Some(reason)` = wait.
+/// `user_asked`: the user pressed Check (always allowed). `gaming`: a game / full-screen app now;
+/// `last_gaming_at`: the last moment one was seen (epoch ms).
+pub fn download_hold(user_asked: bool, gaming: bool, last_gaming_at: Option<u64>, now: u64) -> Option<&'static str> {
+    if user_asked {
+        return None;
+    }
+    if gaming {
+        return Some("gaming");
+    }
+    match last_gaming_at {
+        Some(t) if now.saturating_sub(t) < GAME_END_SETTLE_MS => Some("game-settling"),
+        _ => None,
+    }
+}
+
+/// Delay before the next background check: sooner while a game holds the download.
+pub fn next_check_delay_ms(held_for_game: bool) -> u64 {
+    if held_for_game {
+        GAMING_RECHECK_MS
+    } else {
+        UPDATE_CHECK_INTERVAL_MS
+    }
+}
+
+/// Check reasons that are the user's own (Settings > Desktop app "Check", the card's retry):
+/// they download even during a game. Every background reason waits ([`download_hold`]).
+pub fn is_user_check(reason: &str) -> bool {
+    reason == "ipc"
+}
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -306,6 +357,42 @@ mod tests {
     }
     fn presence(bg: bool, idle: u64, locked: bool, pre: bool) -> Event {
         Event::Presence { app_in_background: bg, system_idle_ms: idle, session_locked: locked, prelaunch: pre }
+    }
+
+    /// 4.7.5, owner report "oyundayken hala indirme başlatıyo her sürüm": automatic checks do
+    /// not download during a game, nor right after it; the user's own Check still does.
+    #[test]
+    fn no_automatic_download_during_a_game() {
+        let now = 10_000_000;
+        assert_eq!(download_hold(false, true, Some(now), now), Some("gaming"));
+        assert_eq!(download_hold(false, true, None, now), Some("gaming"), "first reading already holds");
+        assert_eq!(download_hold(true, true, Some(now), now), None, "the user's Check downloads");
+        // Game closed a moment ago (or the full-screen state flickered): still waiting.
+        assert_eq!(download_hold(false, false, Some(now - 1_000), now), Some("game-settling"));
+        assert_eq!(download_hold(false, false, Some(now - GAME_END_SETTLE_MS + 1), now), Some("game-settling"));
+        // Settled: the update downloads.
+        assert_eq!(download_hold(false, false, Some(now - GAME_END_SETTLE_MS), now), None);
+        assert_eq!(download_hold(false, false, None, now), None, "no game seen: as before");
+        // A clock that went backwards never holds forever.
+        assert_eq!(download_hold(false, false, Some(now + 5_000), now), Some("game-settling"));
+        assert_eq!(download_hold(false, false, Some(now + 5_000), now + 5_000 + GAME_END_SETTLE_MS), None);
+    }
+
+    #[test]
+    fn background_checks_come_back_soon_after_a_game() {
+        assert_eq!(next_check_delay_ms(false), UPDATE_CHECK_INTERVAL_MS);
+        assert_eq!(next_check_delay_ms(true), GAMING_RECHECK_MS);
+        assert!(GAMING_RECHECK_MS < UPDATE_CHECK_INTERVAL_MS);
+        assert!(DOWNLOAD_GAME_WATCH_MS <= 5_000, "a starting game stops the download within seconds");
+        assert!(AWAY_CHECK_DELAY_MS >= 10_000, "alt-tab into a launcher: the game shows up first");
+    }
+
+    #[test]
+    fn only_the_users_check_skips_the_game_hold() {
+        assert!(is_user_check("ipc"));
+        for r in ["startup", "interval", "blur", "minimize", "hide", "tray"] {
+            assert!(!is_user_check(r), "{r}");
+        }
     }
 
     /// The readings taken outside the lock fold in exactly as the old in-lock sync did.

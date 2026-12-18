@@ -64,6 +64,9 @@ export function statusFromEvent(prev, type, payload = {}) {
     case "ready":
       return { status: "ready", version: cleanVersion(p.version) || prev.version };
     case "error":
+      // 'held' (Tauri 4.7.5): a background download stopped because a game started. Not a
+      // failure: the download line goes away and the next check after the game resumes it.
+      if (p.phase === "held") return prev.status === "downloading" ? { status: "idle", version: null } : prev;
       // A quiet background check failure ('check') does not replace what the user sees,
       // unless they are waiting on a check or a download right now.
       if (p.phase === "download" || prev.status === "downloading" || prev.status === "checking") return { status: "error", version: prev.version };
@@ -81,6 +84,8 @@ export function statusFromEvent(prev, type, payload = {}) {
  * the card (prev "installing" -> null), so the "Install now" chip vanished without a word.
  */
 export function toastStateAfterError(prev, phase) {
+  // 'held': the Tauri shell stopped a background download because a game started (4.7.5).
+  if (phase === "held") return prev === "downloading" ? null : prev;
   if (phase === "download" || phase === "install" || prev === "downloading") return "error";
   return prev === "ready" ? prev : null;
 }
