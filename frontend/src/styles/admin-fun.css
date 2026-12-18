@@ -1,4 +1,4 @@
-/* Yönetici Paneli › Genel Bakış › Eğlence Köşesi (Dec 2026, analysis 14 draft taslak-genel.png).
+/* Yönetici Paneli › Eğlence Köşesi (Dec 2026, analysis 14 draft taslak-genel.png; its own menu page).
    Scoped under .afun (prefix afun-); colours come from the .adm shell (--adm-*). Same glass
    card material as Genel Bakış (.aov-glass): no backdrop-filter per card. Motion: the
    thermometer fill eases in once, the confetti burst plays once per milestone; nothing loops. */
@@ -11,6 +11,30 @@
 }
 :where(.afun) button { font: inherit; color: inherit; }
 :where(.afun) :is(h3, p, ul, ol) { margin: 0; }
+
+/* ── Page head: same layout as Genel Bakış (.aov-head); the phone top bar carries the title. ── */
+.afun-head { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.afun-head h1 { margin: 0; font-size: calc(var(--fs-20) * 1.1); font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; }
+.afun-head p { margin: 3px 0 0; font-size: var(--fs-12); color: var(--adm-t3); }
+.afun-btn {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  font-size: var(--fs-13);
+  font-weight: 500;
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 0 0 1px var(--adm-hair2);
+  cursor: pointer;
+}
+.afun-btn svg { color: var(--adm-t2); }
+.afun-btn:hover { background: rgba(255, 255, 255, 0.1); }
+.afun-btn:disabled { opacity: 0.6; cursor: default; }
+.afun-btn:focus-visible { outline: 2px solid rgba(var(--adm-brand), 0.8); outline-offset: 2px; }
 
 .afun-grid {
   display: grid;
@@ -309,33 +333,6 @@
 .afun-mini.is-soon em { color: #b9c6ff; background: rgba(var(--adm-brand), 0.14); box-shadow: none; }
 .afun-foot { font-size: var(--fs-11); color: var(--adm-t4); text-align: right; }
 
-/* Overview tabs (Özet / Eğlence Köşesi) live in AdminOverview. */
-.aov-tabs {
-  display: flex;
-  gap: 4px;
-  padding: 3px;
-  border-radius: 10px;
-  width: max-content;
-  max-width: 100%;
-  background: rgba(255, 255, 255, 0.02);
-  box-shadow: inset 0 0 0 1px var(--adm-hair);
-}
-.aov-tabs button {
-  border: 0;
-  background: transparent;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--fs-13);
-  padding: 5px 12px;
-  border-radius: 8px;
-  color: var(--adm-t2);
-  cursor: pointer;
-}
-.aov-tabs button:hover { color: var(--adm-t1); }
-.aov-tabs button[aria-selected="true"] { background: rgba(255, 255, 255, 0.08); color: var(--adm-t1); font-weight: 500; }
-.aov-tabs .aov-tab-new { font-size: var(--fs-11); font-weight: 600; color: #b9c6ff; background: rgba(var(--adm-brand), 0.22); padding: 1px 6px; border-radius: 6px; }
-
 /* ── Narrower windows ── */
 @media (max-width: 1280px) {
   .afun-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
@@ -365,8 +362,7 @@
 .adm-phone .afun-minis { grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .adm-phone .afun-mini { padding: 11px 13px; }
 .adm-phone .afun-foot { text-align: center; }
-.adm-phone .aov-tabs { width: 100%; }
-.adm-phone .aov-tabs button { flex: 1; justify-content: center; min-height: 34px; }
+.adm-phone .afun-head { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .afun-fill { animation: none; }

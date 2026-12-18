@@ -5,7 +5,7 @@ import { useLocale } from "../../../context/LocaleContext";
 import { useToast } from "../../../context/ToastContext";
 import { formatDate, formatNumber, formatTime } from "../../../i18n/format.js";
 import { APP_TIMEZONE, formatTimeAgo } from "../../../lib/datetime";
-import { Camera, Clock, Coins, Crown, Gamepad2, Gift, Globe, Home, Mic, Sparkle, Trophy, Users } from "../../ui/Icon.jsx";
+import { Camera, Clock, Coins, Crown, Gamepad2, Gift, Globe, Home, Mic, RefreshCw, Sparkle, Trophy, Users } from "../../ui/Icon.jsx";
 import AdminErrorCard from "../AdminErrorCard.jsx";
 import { SkeletonLine } from "../../ui/Skeleton";
 import { FunHeatmap, FunStreaks, FunThermo, durationText } from "./FunWidgets.jsx";
@@ -13,10 +13,12 @@ import { FUN_CONFETTI_KEY, confettiDecision, itemName } from "./funModel.js";
 import "../../../styles/admin-fun.css";
 
 /**
- * Yönetici Paneli › Genel Bakış › Eğlence Köşesi (analysis 14, request 3; draft
- * taslak-genel.png): three big widgets + small idea cards, all from GET /admin/overview/fun
- * (aggregates, shared 60 s / 5 min server caches). Refreshes once a minute while the window is
- * visible; nothing animates when idle (the confetti burst plays once per milestone and tab).
+ * Yönetici Paneli › Eğlence Köşesi (analysis 14, request 3; draft taslak-genel.png; owner
+ * 18 Dec: its own page in the admin menu, Genel Bakış stays as it was). Menu page "fun"
+ * (AdminPanel TABS, adminNav TAB_SECTION fun → "overview": whoever sees Genel Bakış sees it).
+ * Three big widgets + small idea cards, all from GET /admin/overview/fun (aggregates, shared
+ * 60 s / 5 min server caches). Refreshes once a minute while the window is visible; nothing
+ * animates when idle (the confetti burst plays once per milestone and tab).
  */
 
 const REFRESH_MS = 60 * 1000;
@@ -183,25 +185,44 @@ export default function AdminFunCorner() {
   }, [load, t, locale, toast]);
 
   const cards = useMemo(() => (data ? buildCards(data, t, locale) : []), [data, t, locale]);
+  const refresh = () => {
+    setLoading(true);
+    load();
+  };
+
+  const head = (
+    <header className="afun-head">
+      <div>
+        <h1>{t("afun.nav")}</h1>
+        <p>{t("afun.sub")}</p>
+      </div>
+      <button type="button" className="afun-btn" onClick={refresh} disabled={loading} data-testid="afun-refresh">
+        <RefreshCw size={16} className={loading ? "spin" : ""} aria-hidden="true" />
+        {t("common.refresh")}
+      </button>
+    </header>
+  );
 
   if (!data && error) {
     const notDeployed = error?.status === 404;
     return (
-      <div className="afun" data-testid="admin-fun">
+      <section className="afun" data-testid="admin-fun">
+        {head}
         <AdminErrorCard
           title={t("afun.loadError")}
           body={notDeployed ? t("afun.notDeployed") : error?.message || ""}
-          onRetry={() => { setLoading(true); load(); }}
+          onRetry={refresh}
           retryLabel={t("afun.retry")}
           busy={loading}
         />
-      </div>
+      </section>
     );
   }
 
   if (!data) {
     return (
-      <div className="afun" data-testid="admin-fun" aria-busy="true">
+      <section className="afun" data-testid="admin-fun" aria-busy="true">
+        {head}
         <div className="afun-grid">
           {[0, 1, 2].map((i) => (
             <div key={i} className="afun-card">
@@ -211,7 +232,7 @@ export default function AdminFunCorner() {
             </div>
           ))}
         </div>
-      </div>
+      </section>
     );
   }
 
@@ -219,7 +240,8 @@ export default function AdminFunCorner() {
   const updated = fetchedAt ? formatTime(fetchedAt, locale, { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: APP_TIMEZONE }) : "";
 
   return (
-    <div className="afun" data-testid="admin-fun">
+    <section className="afun" data-testid="admin-fun">
+      {head}
       {error ? <p className="admin-stale-note">{t("afun.stale")}</p> : null}
       <div className="afun-grid">
         <FunThermo thermo={data.thermo} goal={data.goal} t={t} locale={locale} confetti={confetti} burst={burst} onSaveGoal={saveGoal} />
@@ -230,6 +252,6 @@ export default function AdminFunCorner() {
         {cards.map((c) => <MiniCard key={c.id} {...c} t={t} />)}
       </div>
       <p className="afun-foot">{t("afun.updated", { time: updated })}</p>
-    </div>
+    </section>
   );
 }

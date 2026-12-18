@@ -1,7 +1,7 @@
 "use strict";
 
 /**
- * Eğlence Köşesi (Yönetici Paneli › Genel Bakış tab, Dec 2026). Mounted inside routes/admin.js
+ * Eğlence Köşesi (Yönetici Paneli page "fun", same gate as Genel Bakış, Dec 2026). Mounted inside routes/admin.js
  * (requireAdmin + 2FA + step-up on writes + section "overview" through the /overview rule, so
  * every admin can open it like Genel Bakış).
  *   GET /overview/fun          → aggregate numbers only (lib/adminFun/compose.js), shared caches

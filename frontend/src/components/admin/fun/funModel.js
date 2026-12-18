@@ -1,5 +1,5 @@
 /**
- * Eğlence Köşesi (Yönetici Paneli › Genel Bakış): pure helpers of the widgets. The numbers come
+ * Eğlence Köşesi (Yönetici Paneli, its own page next to Genel Bakış): pure helpers of the widgets. The numbers come
  * from GET /admin/overview/fun (backend/lib/adminFun); this file only turns them into geometry,
  * colours and the "which milestone to celebrate" decision. No React, no DOM.
  */
@@ -141,6 +141,6 @@ export function splitRich(text, keys) {
   return parts;
 }
 
-/** Overview tab id kept per device (UI preference only, no data). */
-export const FUN_TAB_KEY = "descall:admin-overview-tab";
+/** "Yeni" pill on the Eğlence Köşesi menu entry until it was opened once on this device. */
+export const FUN_SEEN_KEY = "descall:afun-seen";
 export const FUN_CONFETTI_KEY = "descall:afun-confetti";

@@ -1,11 +1,12 @@
 /**
- * Eğlence Köşesi (Yönetici Paneli › Genel Bakış tab, components/admin/fun/, Dec 2026).
+ * Eğlence Köşesi (Yönetici Paneli menu page "fun", components/admin/fun/, Dec 2026).
  * Keys live under "afun" in every locale (same keys in all seven). Turkish uses "sen".
  * Tokens like §n§ are filled with bold React nodes by AdminFunCorner (splitRich).
  */
 
 const TR = {
-  tabs: { summary: "Özet", fun: "Eğlence Köşesi", label: "Genel Bakış görünümü" },
+  nav: "Eğlence Köşesi",
+  sub: "Kayıt hedefi, Descall'ın nabzı ve seriler · İstanbul saati",
   isNew: "Yeni",
   loading: "Yükleniyor…",
   loadError: "Eğlence Köşesi yüklenemedi.",
@@ -116,7 +117,8 @@ const TR = {
 };
 
 const EN = {
-  tabs: { summary: "Summary", fun: "Fun Corner", label: "Overview view" },
+  nav: "Fun Corner",
+  sub: "Sign-up goal, Descall's pulse and streaks · Istanbul time",
   isNew: "New",
   loading: "Loading…",
   loadError: "Couldn't load the Fun Corner.",
@@ -227,7 +229,8 @@ const EN = {
 };
 
 const DE = {
-  tabs: { summary: "Übersicht", fun: "Spaßecke", label: "Ansicht der Übersicht" },
+  nav: "Spaßecke",
+  sub: "Anmeldeziel, Descalls Puls und Serien · Istanbuler Zeit",
   isNew: "Neu",
   loading: "Wird geladen…",
   loadError: "Die Spaßecke konnte nicht geladen werden.",
@@ -338,7 +341,8 @@ const DE = {
 };
 
 const ES = {
-  tabs: { summary: "Resumen", fun: "Rincón divertido", label: "Vista del resumen" },
+  nav: "Rincón divertido",
+  sub: "Meta de registros, el pulso de Descall y rachas · hora de Estambul",
   isNew: "Nuevo",
   loading: "Cargando…",
   loadError: "No se pudo cargar el Rincón divertido.",
@@ -449,7 +453,8 @@ const ES = {
 };
 
 const FR = {
-  tabs: { summary: "Résumé", fun: "Coin détente", label: "Vue de l'aperçu" },
+  nav: "Coin détente",
+  sub: "Objectif d'inscriptions, pouls de Descall et séries · heure d'Istanbul",
   isNew: "Nouveau",
   loading: "Chargement…",
   loadError: "Impossible de charger le Coin détente.",
@@ -560,7 +565,8 @@ const FR = {
 };
 
 const PT_BR = {
-  tabs: { summary: "Resumo", fun: "Cantinho divertido", label: "Visualização da visão geral" },
+  nav: "Cantinho divertido",
+  sub: "Meta de cadastros, o pulso do Descall e sequências · horário de Istambul",
   isNew: "Novo",
   loading: "Carregando…",
   loadError: "Não foi possível carregar o Cantinho divertido.",
@@ -671,7 +677,8 @@ const PT_BR = {
 };
 
 const RU = {
-  tabs: { summary: "Сводка", fun: "Уголок веселья", label: "Вид обзора" },
+  nav: "Уголок веселья",
+  sub: "Цель регистраций, пульс Descall и серии · время Стамбула",
   isNew: "Новое",
   loading: "Загрузка…",
   loadError: "Не удалось загрузить Уголок веселья.",
