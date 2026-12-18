@@ -19,6 +19,11 @@ const MAX_POINTS = 4000;
 const BODY_MAX_BYTES = 48000;
 const ANSWER_MAX = 200;
 const COUNTDOWN_MAX_MS = 30 * 24 * 3600000;
+// Voice invite (draft A look + C behaviour): startsAt = the absolute start the composer worked out
+// from "at" in the author's time zone. Kept when it is at most 2 h back (the invite is live) and
+// at most 25 h ahead of the request.
+const VOICE_BACK_MS = 2 * 3600000;
+const VOICE_AHEAD_MS = 25 * 3600000;
 
 const FONTS = Object.freeze(["bold", "clean", "type", "serif", "neon", "round"]);
 const TEXT_BACKS = Object.freeze(["none", "solid", "soft"]);
@@ -134,10 +139,13 @@ function normSticker(raw, now) {
       out.endsAt = new Date(t).toISOString();
       break;
     }
-    case "voice":
+    case "voice": {
       out.title = cleanText(raw.title, 40);
       out.at = /^([01]\d|2[0-3]):[0-5]\d$/.test(String(raw.at || "")) ? String(raw.at) : "";
+      const s = Date.parse(raw.startsAt || "");
+      if (out.at && Number.isFinite(s) && (now == null || (s >= now - VOICE_BACK_MS && s <= now + VOICE_AHEAD_MS))) out.startsAt = new Date(s).toISOString();
       break;
+    }
     case "now":
       out.act = raw.act === "game" ? "game" : "music"; // not `type`: that is the layer's own type
       out.title = cleanText(raw.title, 80);
@@ -442,6 +450,8 @@ module.exports = {
   BODY_MAX_BYTES,
   ANSWER_MAX,
   COUNTDOWN_MAX_MS,
+  VOICE_BACK_MS,
+  VOICE_AHEAD_MS,
   FONTS,
   TEXT_BACKS,
   ALIGNS,
