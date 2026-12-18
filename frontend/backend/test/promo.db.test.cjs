@@ -30,7 +30,7 @@ const FROZEN = "00000000-0000-4000-8000-000000000007";
 const ITEM = "00000000-0000-4000-8000-0000000000b1";
 
 async function run() {
-  const db = pg.freshDb("dbtest");
+  const db = pg.freshDb("dbtest", { migrations: ["20261218a_promo_popup_any_signup.sql"] });
   const { url } = db;
   const rpc = (name, args) => pg.rpc(url, name, args);
   const one = (sql) => pg.q(url, sql);
@@ -179,7 +179,16 @@ async function run() {
     const all = await mk({ code: "POPALLPOPALLPOP1", rewardType: "descoin", rewardAmount: 250, popupAudience: "all", message: "Selam" });
     const pop = await rpc("promo_popup_for", { p_user_id: OLD });
     assert(pop && pop.id === all.id && pop.code === "POPALLPOPALLPOP1" && pop.message === "Selam", "old account sees 'all' popup: " + JSON.stringify(pop));
-    eq(await rpc("promo_popup_for", { p_user_id: "00000000-0000-4000-8000-0000000000d1" }), null, "accounts created after the code never get the 'all' popup");
+    // 2026-12-18: signing up after the code no longer hides it, but the minimum account age still does
+    const LATER = "00000000-0000-4000-8000-0000000000d1";
+    eq((await rpc("promo_popup_for", { p_user_id: LATER }))?.id, all.id, "account created after the code still gets the 'all' popup");
+    one(`UPDATE promo_codes SET min_account_age_days = 7 WHERE id = '${all.id}'`);
+    eq(await rpc("promo_popup_for", { p_user_id: LATER }), null, "too-new account: no popup for a code it could not redeem yet");
+    eq((await rpc("promo_popup_for", { p_user_id: OLD }))?.id, all.id, "old account still gets it with the 7-day minimum");
+    one(`UPDATE users SET created_at = now() AT TIME ZONE 'UTC' - interval '8 days' WHERE id = '${LATER}'`);
+    eq((await rpc("promo_popup_for", { p_user_id: LATER }))?.id, all.id, "after 7 days the newer account gets it");
+    one(`UPDATE promo_codes SET min_account_age_days = 0 WHERE id = '${all.id}'`);
+    await rpc("promo_popup_mark", { p_user_id: LATER, p_code_id: all.id, p_snooze: false });
     eq(await rpc("promo_popup_for", { p_user_id: BANNED }), null, "banned: no popup");
     // "Sonra" -> back once after 24h, then never
     await rpc("promo_popup_mark", { p_user_id: OLD, p_code_id: all.id, p_snooze: true });
@@ -202,7 +211,7 @@ async function run() {
     // selected
     const sel = await mk({ code: "POPSELPOPSELPOP1", rewardType: "descoin", rewardAmount: 5, popupAudience: "selected", targetUserIds: [NEWB] });
     eq((await rpc("promo_popup_for", { p_user_id: NEWB }))?.id, sel.id, "selected target sees it");
-    eq(await rpc("promo_popup_for", { p_user_id: "00000000-0000-4000-8000-0000000000d1" }), null, "non-target sees nothing");
+    assert((await rpc("promo_popup_for", { p_user_id: LATER }))?.id !== sel.id, "non-target never sees the selected code");
 
     // ---- admin overview + history
     const ov = await rpc("promo_admin_overview", {});
