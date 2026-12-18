@@ -2,7 +2,8 @@
  * Regression checks for real WebRTC connection-diagnostics parsing/classification.
  * Run: node frontend/src/lib/connectionStats.selftest.mjs
  */
-import { classifyConnectionQuality, sampleConnectionStats } from "./connectionStats.js";
+import { classifyAudioJitterQuality, classifyConnectionQuality, sampleConnectionStats } from "./connectionStats.js";
+import { jitterBufferTargetMs } from "./voiceProfile.js";
 
 function assert(cond, msg) {
   if (!cond) throw new Error(msg);
@@ -43,5 +44,53 @@ assert(second.packetLossPct === 0, "no new losses in the delta window");
 
 assert((await sampleConnectionStats(null, null)) === null, "missing pc returns null");
 assert((await sampleConnectionStats({}, null)) === null, "pc without getStats returns null");
+
+// Voice latency (Dec 2026): the receiver jitter buffer follows the VOICE stream only.
+assert(classifyAudioJitterQuality({}) === null, "no audio stats -> null (browser default)");
+assert(classifyAudioJitterQuality({ packetLossPct: 0, jitterMs: 4 }) === "excellent", "clean voice");
+assert(classifyAudioJitterQuality({ packetLossPct: 5, jitterMs: 4 }) === "fair", "lossy voice still deepens the buffer");
+assert(classifyAudioJitterQuality({ packetLossPct: 0, jitterMs: 70 }) === "poor", "jittery voice still deepens the buffer");
+{
+  // Far TURN relay (RTT 300 ms) + a screen share whose video jitter is 45 ms; the voice is clean.
+  const entries = (k) => [
+    { type: "candidate-pair", state: "succeeded", currentRoundTripTime: 0.3 },
+    { type: "inbound-rtp", isRemote: false, kind: "audio", bytesReceived: 4000 * k, packetsLost: 0, packetsReceived: 50 * k, jitter: 0.004, timestamp: 1000 * k },
+    { type: "inbound-rtp", isRemote: false, kind: "video", bytesReceived: 300000 * k, packetsLost: 3 * k, packetsReceived: 400 * k, jitter: 0.045, timestamp: 1000 * k },
+  ];
+  const a = await sampleConnectionStats(makePc(entries(1)), null);
+  const b = await sampleConnectionStats(makePc(entries(2)), a.sample);
+  assert(b.quality === "fair", `link bucket (UI, encoder) still says fair: ${b.quality}`);
+  assert(b.jitterQuality === "excellent", `voice jitter bucket ignores RTT and video: ${b.jitterQuality}`);
+  assert(jitterBufferTargetMs(b.jitterQuality) === null, "no 80 ms floor under a clean voice");
+  assert(jitterBufferTargetMs(b.quality) === 80, "what the old code applied");
+}
+{
+  // Lossy voice: 6 of 56 voice packets lost in the window -> fair -> 80 ms.
+  const e1 = [{ type: "inbound-rtp", isRemote: false, kind: "audio", packetsLost: 0, packetsReceived: 100, jitter: 0.01, bytesReceived: 1, timestamp: 1 }];
+  const e2 = [{ type: "inbound-rtp", isRemote: false, kind: "audio", packetsLost: 6, packetsReceived: 150, jitter: 0.01, bytesReceived: 2, timestamp: 2 }];
+  const a = await sampleConnectionStats(makePc(e1), null);
+  const b = await sampleConnectionStats(makePc(e2), a.sample);
+  assert(b.jitterQuality === "poor" || b.jitterQuality === "fair", `lossy voice deepens the buffer: ${b.jitterQuality}`);
+  assert(jitterBufferTargetMs(b.jitterQuality) >= 80, "deeper target on a lossy voice stream");
+}
+{
+  // Video-only inbound (no voice from this peer yet): no jitter decision.
+  const r = await sampleConnectionStats(pc1, null);
+  assert(r.jitterQuality === null, "no audio inbound -> null");
+}
+// The hooks feed jitterQuality, never the link bucket, to the receiver jitter buffer.
+{
+  const { readFileSync } = await import("node:fs");
+  const read = (f) => readFileSync(new URL(f, import.meta.url), "utf8");
+  for (const f of ["../hooks/useServerVoice.js", "../hooks/useGroupCall.js"]) {
+    const src = read(f);
+    assert(/applyAdaptiveJitterBuffer\(pc, result\.jitterQuality/.test(src), `${f}: jitter target from jitterQuality`);
+    assert(/tuneAudioReceiver\(receiver, result\.jitterQuality\)/.test(src), `${f}: receiver tuning from jitterQuality`);
+    assert(!/applyAdaptiveJitterBuffer\([^)]*\.quality\b/.test(src) && !/tuneAudioReceiver\([^)]*\.quality\)/.test(src), `${f}: no link bucket on the jitter buffer`);
+  }
+  const call = read("../hooks/useCall.js");
+  assert(/applyAdaptiveJitterBuffer\(pc, networkStats\.jitterQuality/.test(call), "useCall: jitter target from jitterQuality");
+  assert(/tuneAudioReceiver\(receiver, networkStats\.jitterQuality\)/.test(call), "useCall: receiver tuning from jitterQuality");
+}
 
 console.log("connectionStats.selftest.mjs: ok");

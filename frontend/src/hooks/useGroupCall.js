@@ -412,7 +412,8 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
             applyAdaptiveVideoEncoding(videoSender, result.quality, tracker.video);
             applyAdaptiveAudioEncoding(audioSender, result.quality, tracker.audio);
             if (!tracker.jitter) tracker.jitter = { current: null };
-            applyAdaptiveJitterBuffer(pc, result.quality, tracker.jitter);
+            // Voice stats only (no RTT, no video): connectionStats.js classifyAudioJitterQuality.
+            applyAdaptiveJitterBuffer(pc, result.jitterQuality, tracker.jitter);
             const screenAudioIds = collectScreenAudioTrackIds(
               peerData.inbound,
               peerData.screenAnnouncement
@@ -420,7 +421,7 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
             for (const receiver of pc.getReceivers()) {
               if (receiver.track?.kind !== "audio") continue;
               if (screenAudioIds.has(receiver.track.id)) continue;
-              tuneAudioReceiver(receiver, result.quality);
+              tuneAudioReceiver(receiver, result.jitterQuality);
             }
           }
           return [userId, result.quality];

@@ -31,6 +31,7 @@ import speexWasmPath from "@sapphi-red/web-noise-suppressor/speex.wasm?url";
 import speexWorkletPath from "@sapphi-red/web-noise-suppressor/speexWorklet.js?url";
 // calls-03: our soft gate (expander) instead of the library's hard on/off gate.
 import softGateWorkletPath from "./softGateWorklet.js?url";
+import { createSourceDrain, framesAreQuiet } from "./streamSourceDrain.js";
 import { SOFT_GATE_PROCESSOR } from "./softGateWorklet.js";
 import { primeVoiceActivity } from "./voiceActivity";
 import { onAudioSettings, premiumMicChain } from "../premium/audio/premiumAudioRuntime.js";
@@ -432,6 +433,7 @@ async function wrapInto(rawStream) {
     return rawStream;
   }
   armFailsafe(activeSession);
+  armSourceDrain(activeSession);
   applyMonitor(premium.monitor);
 
   try {
@@ -508,6 +510,67 @@ function stageLevels(session) {
   if (supp != null) out.push({ name: "suppressor", inRms: raw, outRms: supp });
   if (graph.gate && meters.gated) out.push({ name: "gate", inRms: supp != null ? supp : raw, outRms: meters.gated.level() });
   return out;
+}
+
+/**
+ * Mic -> context delay drain (streamSourceDrain.js): Chromium's FIFO behind the
+ * MediaStreamAudioSourceNode keeps whatever delay a capture burst or a clock
+ * drift put in it for the rest of the call. In a quiet moment (every 20 ms frame
+ * of the processed output's ~341 ms meter window under -50 dBFS), at most every
+ * 20 s, a fresh source node for the
+ * same capture replaces it: same chain, same processed track, no sender swap.
+ */
+function armSourceDrain(session) {
+  if (typeof setInterval !== "function") return;
+  const drain = createSourceDrain({
+    isQuiet: () => {
+      if (activeSession !== session || session.fallback || session.switching || !session.graph) return false;
+      if (session.ctx?.state !== "running") return false;
+      const out = session.meters?.out;
+      return out ? framesAreQuiet(out.frames()) : false;
+    },
+    drain: () => swapSourceNode(session),
+  });
+  session.sourceDrain = drain;
+  session.drainTimer = setInterval(() => drain.tick(), 350);
+  session.drainTimer?.unref?.();
+}
+
+function stopSourceDrain(session) {
+  if (session?.drainTimer) {
+    try { clearInterval(session.drainTimer); } catch { /* ignore */ }
+    session.drainTimer = null;
+  }
+}
+
+/** New MediaStreamAudioSourceNode for the session's capture, wired where the old one was. */
+function swapSourceNode(session) {
+  const g = session?.graph;
+  if (!g || !session.ctx || !session.rawStream) return false;
+  let fresh;
+  try {
+    fresh = session.ctx.createMediaStreamSource(session.rawStream);
+  } catch {
+    return false;
+  }
+  const old = g.source;
+  g.source = fresh;
+  try {
+    old?.disconnect();
+  } catch {
+    /* ignore */
+  }
+  try {
+    session.tail = linkVoiceChain(g);
+  } catch (err) {
+    console.warn("[NoiseSuppression] source swap failed:", err?.message || err);
+    g.source = old;
+    try { fresh.disconnect(); } catch { /* ignore */ }
+    try { session.tail = linkVoiceChain(g); } catch { /* ignore */ }
+    return false;
+  }
+  session.sourceDrains = (session.sourceDrains || 0) + 1;
+  return true;
 }
 
 /**
@@ -662,6 +725,7 @@ async function reacquireProcessedRawTrack(oldRaw) {
 }
 
 function teardownGraph(session) {
+  stopSourceDrain(session);
   if (session.monitor) {
     try { session.monitor.node.disconnect(); } catch { /* ignore */ }
     try { session.monitor.unregister?.(); } catch { /* ignore */ }
@@ -775,6 +839,7 @@ export function getNoiseSuppressionDiagnostics() {
     captureSampleRate,
     underruns: s?.underruns ?? null,
     engineReason: s?.engineReason || null,
+    sourceDrains: s?.sourceDrains ?? 0,
   };
 }
 
@@ -844,6 +909,7 @@ export function disposeNoiseSuppressionSession({ stopRaw = true, keepContext = f
   applyMonitor({ on: false });
   const { rawStream } = activeSession;
   const nodes = graphNodes(activeSession);
+  stopSourceDrain(activeSession);
   try {
     activeSession.watchdog?.stop();
     if (activeSession.onState) activeSession.ctx?.removeEventListener?.("statechange", activeSession.onState);
