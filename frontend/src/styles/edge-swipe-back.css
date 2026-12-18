@@ -51,6 +51,42 @@ html.edge-swipe-active body {
   z-index: 0;
 }
 
+/* iPhone glass sheet (g-settings): the sheet drops its safe-area padding
+   (glass/settings.css) and the menu lays out from the very top with the inset
+   inside it. Keep it there while it is the underlay, or it dropped by the
+   safe-area inset (59 px on a Dynamic Island iPhone) for the length of every
+   push / pop and jumped back at the end (owner report Dec 2026: "sayfa yukarı
+   aşağı inip çıkıyor"). */
+html.glass-ui .user-settings.is-mobile.g-settings .us-sidebar.hidden.edge-swipe-underlay {
+  top: 0;
+  bottom: 0;
+}
+
+/* The section that moves is opaque, so the menu under it never shows through
+   the page that slides in or out ("ikisi de gözüküyor saydam şekilde"). At
+   rest the pane is transparent over the sheet (glass/settings.css); a backing
+   layer with the sheet's own gradient sits under its content and only its
+   opacity changes while it moves: no background swap on the moving page
+   (navTransition.selftest), one small layer, composited. */
+html.glass-ui .user-settings.is-mobile.g-settings > .us-main {
+  position: relative;
+}
+html.glass-ui .user-settings.is-mobile.g-settings > .us-main::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 38% at 8% 4%, rgba(var(--g-brand-rgb), var(--g-amb-a)), transparent 70%),
+    linear-gradient(170deg, var(--g-base-0) 0%, var(--g-base-1) 45%, var(--g-base-2) 100%),
+    var(--g-deep, #0d0e13);
+  opacity: 0;
+}
+html.glass-ui .user-settings.is-mobile.g-settings > .us-main.edge-swipe-surface::before {
+  opacity: 1;
+}
+
 /* Settings sheet swiped away: its own backdrop hands over to the swipe dim. */
 .user-settings-shell.is-mobile.edge-swipe-host {
   background: transparent !important;
