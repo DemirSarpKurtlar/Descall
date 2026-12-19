@@ -155,6 +155,8 @@ module.exports = {
     // Web push + FCM (browser and Android notifications)
     voicePlain: "Voice message",
     attachmentPlain: "Sent an attachment",
+    spoilerImage: "Spoiler image",
+    spoilerVideo: "Spoiler video",
     pokePlain: "Poked you",
     badgeCardPlain: "Shared a badge card",
     stickerPlain: "Sent a sticker",

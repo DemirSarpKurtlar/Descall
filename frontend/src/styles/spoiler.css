@@ -1,0 +1,383 @@
+/* Spoiler in messages, owner pick draft A "Buzlu cam" (docs/design/spoiler/draft-a.html).
+   A hidden part is frosted glass inside the bubble: the letters are unreadable (transparent
+   ink + a soft glow of the same shape), only the length shows. Hover lights the edge, a tap
+   thaws it (220 ms, opacity / filter / background only; Reduce Motion = 120 ms flat). The
+   hidden words beat every bubble ink rule (own bubble, links, mentions use !important), so the
+   selectors below carry :root x9. Pictures / videos: heavy blur + the SPOILER chip. */
+
+.msg-spoiler {
+  --spo-bg: rgba(255, 255, 255, 0.12);
+  --spo-glow: rgba(235, 238, 255, 0.9);
+  --spo-rim: rgba(255, 255, 255, 0.1);
+  --spo-bg-hover: rgba(255, 255, 255, 0.18);
+  --spo-rim-hover: rgba(255, 255, 255, 0.22);
+  --spo-bg-open: rgba(255, 255, 255, 0.07);
+  position: relative;
+  display: inline;
+  padding: 1px 4px;
+  border-radius: 6px;
+  background: var(--spo-bg);
+  box-shadow: inset 0 0 0 1px var(--spo-rim);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  cursor: pointer;
+  transition: background-color 220ms ease, box-shadow 220ms ease;
+  outline: none;
+}
+.msg-spoiler .msg-spoiler-text {
+  transition: color 220ms ease, text-shadow 220ms ease, filter 220ms ease;
+}
+.message-bubble.own .msg-spoiler,
+.message-bubble.own .msg-spoiler.is-static {
+  --spo-bg: rgba(255, 255, 255, 0.22);
+  --spo-glow: rgba(255, 255, 255, 0.95);
+  --spo-bg-open: rgba(255, 255, 255, 0.07);
+}
+html[data-theme="light"] .msg-spoiler,
+html.theme-light .msg-spoiler {
+  --spo-bg: rgba(20, 24, 40, 0.1);
+  --spo-glow: rgba(30, 34, 52, 0.85);
+  --spo-rim: rgba(20, 24, 40, 0.1);
+  --spo-bg-hover: rgba(20, 24, 40, 0.15);
+  --spo-rim-hover: rgba(20, 24, 40, 0.2);
+  --spo-bg-open: rgba(20, 24, 40, 0.06);
+}
+html[data-theme="light"] .message-bubble.own .msg-spoiler,
+html.theme-light .message-bubble.own .msg-spoiler {
+  --spo-bg: rgba(255, 255, 255, 0.22);
+  --spo-glow: rgba(255, 255, 255, 0.95);
+  --spo-rim: rgba(255, 255, 255, 0.1);
+  --spo-bg-hover: rgba(255, 255, 255, 0.3);
+  --spo-rim-hover: rgba(255, 255, 255, 0.3);
+}
+
+/* Hidden: every glyph inside (links, mentions, emoji, code) loses its ink. */
+:root:root:root:root:root:root:root:root:root .msg-spoiler:not(.is-open) :is(.msg-spoiler-text, .msg-spoiler-text *) {
+  color: transparent !important;
+  -webkit-text-fill-color: transparent;
+  text-shadow: 0 0 9px var(--spo-glow) !important;
+  text-decoration-color: transparent !important;
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  -webkit-user-select: none;
+  user-select: none;
+  pointer-events: none;
+}
+:root:root:root:root:root:root:root:root:root .msg-spoiler:not(.is-open) .msg-spoiler-text :is(img, svg, video, canvas) {
+  filter: blur(6px) opacity(0.55);
+}
+
+@media (hover: hover) {
+  .msg-spoiler:not(.is-open):not(.is-static):hover {
+    background: var(--spo-bg-hover);
+    box-shadow: inset 0 0 0 1px var(--spo-rim-hover), 0 0 0 3px rgba(var(--g-brand-rgb, 88, 122, 246), 0.25);
+  }
+  .msg-spoiler:not(.is-open):not(.is-static):hover > .msg-spoiler-tip {
+    opacity: 1;
+    transform: translate(-50%, 0);
+    transition-delay: 320ms;
+  }
+}
+.msg-spoiler:not(.is-open):focus-visible {
+  box-shadow: inset 0 0 0 1px var(--spo-rim-hover), 0 0 0 2px rgba(var(--g-brand-rgb, 88, 122, 246), 0.9);
+}
+/* Press: "2 · Dokun" of the draft. */
+.msg-spoiler:not(.is-open):not(.is-static):active {
+  background: rgba(var(--g-brand-rgb, 88, 122, 246), 0.28);
+  box-shadow: 0 0 0 4px rgba(var(--g-brand-rgb, 88, 122, 246), 0.18);
+}
+
+/* Open: a very light ground keeps it findable, the ink is the bubble's own. */
+.msg-spoiler.is-open {
+  background: var(--spo-bg-open);
+  box-shadow: none;
+  cursor: text;
+  animation: spo-thaw 220ms ease both;
+}
+.msg-spoiler.is-static.is-open {
+  animation: none;
+}
+@keyframes spo-thaw {
+  0% { background-color: rgba(255, 255, 255, 0.12); }
+  100% { background-color: var(--spo-bg-open); }
+}
+.msg-spoiler.is-open .msg-spoiler-text {
+  animation: spo-thaw-ink 220ms ease both;
+}
+@keyframes spo-thaw-ink {
+  0% { filter: blur(3px); opacity: 0.5; }
+  100% { filter: none; opacity: 1; }
+}
+.msg-spoiler.is-static {
+  cursor: default;
+}
+
+/* Tooltip "Göstermek için tıkla / Spoiler · yalnız sende açılır" (desktop pointer only). */
+.msg-spoiler-tip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  z-index: 30;
+  white-space: nowrap;
+  padding: 6px 10px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.3;
+  color: #fff;
+  background: #171a28;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.7);
+  opacity: 0;
+  transform: translate(-50%, 4px);
+  transition: opacity 140ms ease, transform 140ms ease;
+  pointer-events: none;
+  text-align: left;
+  text-shadow: none;
+  -webkit-text-fill-color: currentColor;
+}
+.msg-spoiler-tip small {
+  display: block;
+  margin-top: 1px;
+  font-size: 11px;
+  font-weight: 500;
+  color: #a8b0c8;
+}
+@media (hover: none) {
+  .msg-spoiler-tip { display: none; }
+}
+
+/* Formatting that came with the spoiler markdown (*italic*, ~~strike~~). */
+.message-text .msg-italic { font-style: italic; }
+.message-text .msg-strike { text-decoration: line-through; }
+
+/* ── Pictures and videos ── */
+.message-media.is-spoiler {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.message-media.is-spoiler :is(img, video) {
+  filter: blur(28px) brightness(0.72) saturate(1.2);
+  transform: scale(1.18);
+}
+.message-media.is-spoiler .message-media-meta { z-index: 3; }
+.msg-spoiler-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.msg-spoiler-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 15px;
+  border-radius: 999px;
+  color: #fff;
+  background: rgba(10, 12, 22, 0.66);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  white-space: nowrap;
+}
+.msg-spoiler-chip b {
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+}
+.msg-spoiler-chip small {
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.72);
+}
+.msg-spoiler-cover.is-compact .msg-spoiler-chip {
+  height: 32px;
+  padding: 0 13px;
+}
+.msg-spoiler-cover.is-compact .msg-spoiler-chip b { font-size: 11.5px; }
+.message-spoiler-video-hit {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.message-spoiler-video-hit:focus-visible {
+  outline: 2px solid rgba(var(--g-brand-rgb, 88, 122, 246), 0.9);
+  outline-offset: -2px;
+}
+.message-media.is-spoiler .message-media-trigger:focus-visible .msg-spoiler-chip {
+  box-shadow: 0 0 0 2px rgba(var(--g-brand-rgb, 88, 122, 246), 0.9);
+}
+.message-media:not(.is-spoiler) :is(img, video) {
+  transition: filter 220ms ease, transform 220ms ease;
+}
+
+/* ── Composer: format bar (fixed, in document.body) ── */
+.spo-fmt {
+  position: fixed;
+  z-index: 9000;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 40px;
+  padding: 0 5px;
+  border-radius: 12px;
+  color: var(--gd-t2, rgba(235, 238, 255, 0.78));
+  background: var(--g-solid-heavy, rgba(24, 25, 36, 0.97));
+  border: 1px solid rgba(var(--g-brand-rgb, 88, 122, 246), 0.3);
+  box-shadow: 0 16px 36px -14px rgba(0, 0, 0, 0.7);
+  animation: spo-fmt-in 140ms ease both;
+}
+html[data-theme="light"] .spo-fmt,
+html.theme-light .spo-fmt {
+  color: #3a3f55;
+  background: rgba(255, 255, 255, 0.98);
+  box-shadow: 0 16px 36px -14px rgba(20, 24, 40, 0.35);
+}
+@keyframes spo-fmt-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+.spo-fmt-btn {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.spo-fmt-btn:hover { background: rgba(255, 255, 255, 0.08); }
+html[data-theme="light"] .spo-fmt-btn:hover { background: rgba(20, 24, 40, 0.06); }
+.spo-fmt-sep {
+  width: 1px;
+  height: 18px;
+  margin: 0 3px;
+  background: rgba(255, 255, 255, 0.14);
+}
+html[data-theme="light"] .spo-fmt-sep { background: rgba(20, 24, 40, 0.14); }
+.spo-fmt-spoiler {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  color: #fff;
+  background: linear-gradient(180deg, #6b89ff, #4f6ff0);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.spo-kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 5px;
+  font: 700 11px/1 ui-monospace, Menlo, Consolas, monospace;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+.spo-fmt :focus-visible {
+  outline: 2px solid rgba(var(--g-brand-rgb, 88, 122, 246), 0.9);
+  outline-offset: 1px;
+}
+
+/* ── Composer: "Spoiler olarak gönder" in the attachment preview ── */
+.spo-attach {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  flex: none;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--gd-t1, var(--text-0, #f2f3f5));
+  cursor: pointer;
+  white-space: nowrap;
+}
+.spo-switch {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  width: 42px;
+  height: 25px;
+  margin: 0;
+  flex: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+  cursor: pointer;
+  transition: background 160ms ease;
+}
+html[data-theme="light"] .spo-switch { background: rgba(20, 24, 40, 0.18); }
+.spo-switch::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+  transition: transform 160ms ease;
+}
+.spo-switch:checked { background: linear-gradient(180deg, #6b89ff, #4f6ff0); }
+.spo-switch:checked::after { transform: translateX(17px); }
+.spo-switch:focus-visible {
+  outline: 2px solid rgba(var(--g-brand-rgb, 88, 122, 246), 0.9);
+  outline-offset: 2px;
+}
+.composer-attach-thumb.is-spoiler {
+  filter: blur(6px) brightness(0.8);
+}
+@media (max-width: 480px) {
+  .spo-attach > span { font-size: 12px; }
+}
+
+/* Reduce Motion: a short flat change, nothing moves. */
+@media (prefers-reduced-motion: reduce) {
+  .msg-spoiler, .msg-spoiler .msg-spoiler-text, .msg-spoiler-tip { transition-duration: 120ms; }
+  .msg-spoiler.is-open, .msg-spoiler.is-open .msg-spoiler-text { animation: none; }
+  .msg-spoiler:not(.is-open):active { transform: none; }
+  .spo-fmt { animation: none; }
+  .message-media:not(.is-spoiler) :is(img, video) { transition-duration: 120ms; }
+}
+html.reduce-motion .msg-spoiler.is-open,
+html.reduce-motion .msg-spoiler.is-open .msg-spoiler-text,
+html.reduce-motion .spo-fmt { animation: none; }
+
+/* Reduce Transparency / lite / solid: the chip and the bar are opaque. */
+html.a11y-solid .msg-spoiler-chip,
+html.gd-lite .msg-spoiler-chip,
+html.glass-lite .msg-spoiler-chip {
+  background: rgb(18, 20, 30);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .msg-spoiler-chip {
+    background: rgb(18, 20, 30);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (forced-colors: active) {
+  .msg-spoiler:not(.is-open) { forced-color-adjust: none; background: CanvasText; }
+  .msg-spoiler:not(.is-open) :is(.msg-spoiler-text, .msg-spoiler-text *) { text-shadow: none !important; }
+}

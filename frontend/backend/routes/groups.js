@@ -598,12 +598,18 @@ const GROUP_MESSAGE_COLUMNS = `
  * run returns one { data, error } result or an array of them.
  */
 async function selectGroupHistory(run) {
-  if (!groupReplyColumn) return run(GROUP_MESSAGE_COLUMNS);
-  const result = await run(`${GROUP_MESSAGE_COLUMNS}, reply_to`);
-  const errors = (Array.isArray(result) ? result : [result]).map((r) => r && r.error).filter(Boolean);
-  if (errors.some((e) => isMissingColumn(e, "reply_to"))) {
+  // media_spoiler (spoiler pictures, 20261219c) rides along while the column exists.
+  const spoilerLib = require("../lib/spoiler");
+  const base = () => spoilerLib.selectCols("group_messages", GROUP_MESSAGE_COLUMNS);
+  const errorsOf = (result) => (Array.isArray(result) ? result : [result]).map((r) => r && r.error).filter(Boolean);
+  let result = await run(groupReplyColumn ? `${base()}, reply_to` : base());
+  if (errorsOf(result).some((e) => spoilerLib.isMissingSpoilerColumn(e)) && spoilerLib.columnReady("group_messages")) {
+    spoilerLib.noteMissing("group_messages");
+    result = await run(groupReplyColumn ? `${base()}, reply_to` : base());
+  }
+  if (groupReplyColumn && errorsOf(result).some((e) => isMissingColumn(e, "reply_to"))) {
     groupReplyColumn = false;
-    return run(GROUP_MESSAGE_COLUMNS);
+    return run(base());
   }
   return result;
 }

@@ -72,7 +72,8 @@ const POKE_LABELS = { "Poke": "watch.poke", "Poked you": "watch.pokeIn", "You po
 
 function localizePreview(text, lang = "tr") {
   if (Object.prototype.hasOwnProperty.call(POKE_LABELS, String(text || ""))) return bt(lang, POKE_LABELS[text]);
-  let out = String(text || "");
+  // Spoiler parts never reach the watch (lib/spoiler.js), masked before the clip.
+  let out = require("./spoiler").maskSpoilers(String(text || ""));
   for (const [from, key] of PREVIEW_LABELS) out = out.split(from).join(bt(lang, key));
   return out;
 }

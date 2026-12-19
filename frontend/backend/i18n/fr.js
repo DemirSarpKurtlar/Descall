@@ -150,6 +150,8 @@ module.exports = {
     nodesBootstrap: "Configuration du PC : les réglages secrets ont été récupérés. Si ce n'était pas toi, révoque tout de suite la clé du nœud.",
     voicePlain: "Message vocal",
     attachmentPlain: "A envoyé une pièce jointe",
+    spoilerImage: "Image spoiler",
+    spoilerVideo: "Vidéo spoiler",
     pokePlain: "T'a donné un petit coup",
     badgeCardPlain: "A partagé une carte de badge",
     stickerPlain: "A envoyé un sticker",

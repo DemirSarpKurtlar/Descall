@@ -55,7 +55,8 @@ function formatGroupListPreview(msg, viewerId = null) {
   } else {
     const raw = String(msg.content || msg.text || "").trim();
     if (raw && !raw.startsWith("__voice__:") && !raw.startsWith("{")) {
-      body = raw;
+      // Spoiler parts become "[spoiler]" before the 80-character cut (lib/spoiler.js).
+      body = require("./spoiler").maskSpoilers(raw);
     } else if (mediaType === "image") {
       body = "📷 Photo";
     } else if (mediaType === "voice" || mediaType === "audio" || raw.startsWith("__voice__:")) {

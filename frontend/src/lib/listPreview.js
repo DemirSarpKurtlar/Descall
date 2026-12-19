@@ -62,7 +62,7 @@ function localizePreviewBody(body, t) {
   if (Object.prototype.hasOwnProperty.call(POKE_KEYS, body)) return t(POKE_KEYS[body]);
   if (Object.prototype.hasOwnProperty.call(STORY_KEYS, body)) return t(STORY_KEYS[body]);
   // Descall stickers / logo emoji (messaging phase 4) read as words, not tokens.
-  return stripPreviewMarkdown(stickerPreviewText(body, t));
+  return stripPreviewMarkdown(stickerPreviewText(body, t), t);
 }
 
 /**
@@ -71,10 +71,14 @@ function localizePreviewBody(body, t) {
  * as the message renderer (lib/messageMarkdown.js), so the preview strips
  * exactly the syntax a sent message would format, then folds lines.
  */
-export function stripPreviewMarkdown(text) {
+export function stripPreviewMarkdown(text, t = null) {
   const s = String(text ?? "");
   if (!s) return s;
-  return plainText(s).replace(/\s*\n+\s*/g, " ").trim();
+  // Spoiler parts (draft A) read "[spoiler]": the server already sends the token for
+  // stored previews (backend lib/spoiler.js), live ones are masked here.
+  const mask = typeof t === "function" ? t("spo.mask") : "[spoiler]";
+  const out = plainText(s, { mask }).replace(/\s*\n+\s*/g, " ").trim();
+  return mask === "[spoiler]" ? out : out.split("[spoiler]").join(mask);
 }
 
 /**

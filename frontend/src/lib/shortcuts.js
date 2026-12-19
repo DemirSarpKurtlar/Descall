@@ -46,6 +46,10 @@ export const EXISTING = Object.freeze([
   { group: "composer", keys: [{ shift: true, key: "Enter" }], label: "msg4.keys.newline" },
   { group: "composer", keys: [{ key: "Tab" }], label: "msg4.keys.complete" },
   { group: "composer", keys: [{ key: "Escape" }], label: "msg4.keys.cancel" },
+  // Spoiler (draft A): handled by the composer itself (components/chat/spoiler/ComposerFormat.jsx).
+  { group: "composer", keys: [{ mod: true, shift: true, key: "s" }], label: "spo.keySpoiler" },
+  { group: "composer", keys: [{ mod: true, key: "b" }], label: "spo.keyBold" },
+  { group: "composer", keys: [{ mod: true, key: "i" }], label: "spo.keyItalic" },
   { group: "voice", keys: [{ mod: true, shift: true, key: "m" }], label: "msg4.keys.mute" },
   { group: "voice", keys: [{ mod: true, shift: true, key: "d" }], label: "msg4.keys.deafen" },
   { group: "app", keys: [{ mod: true, key: "+" }, { mod: true, key: "-" }], label: "msg4.keys.zoom" },

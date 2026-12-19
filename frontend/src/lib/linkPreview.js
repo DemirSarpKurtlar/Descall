@@ -1,4 +1,5 @@
 import { isDescallInviteUrl } from "./inviteLinks.js";
+import { withoutSpoilers } from "./spoiler.js";
 
 // Loaded on first use (keeps this module importable by the node selftest).
 const authedRequest = (path) => import("../api/authedHttp.js").then((m) => m.authedRequest(path));
@@ -19,9 +20,12 @@ const CACHE_MAX = 300;
 const cache = new Map(); // url → preview | null
 const inflight = new Map();
 
-/** Text without ```code blocks``` and `inline code` (links there are not previewed). */
+/**
+ * Text without ```code blocks```, `inline code` and ||spoiler|| parts: links there are not
+ * previewed (a card would show what the spoiler hides).
+ */
 function withoutCode(text) {
-  return String(text || "").replace(/```[\s\S]*?```/g, " ").replace(/`[^`\n]*`/g, " ");
+  return withoutSpoilers(String(text || "")).replace(/```[\s\S]*?```/g, " ").replace(/`[^`\n]*`/g, " ");
 }
 
 /** The link a message previews, or null. */

@@ -23,7 +23,8 @@ function isMissingRelation(error) {
 function messageRequestPreview({ text, mediaType, mediaUrl } = {}) {
   if (mediaType === "voice" || mediaType === "audio") return "Voice message";
   if (mediaUrl) return "Attachment";
-  const body = String(text || "").replace(/^__voice__:\d+$/, "").trim();
+  // Spoiler parts are masked before the cut (lib/spoiler.js).
+  const body = require("./spoiler").maskSpoilers(String(text || "").replace(/^__voice__:\d+$/, "").trim());
   return body.slice(0, 140);
 }
 

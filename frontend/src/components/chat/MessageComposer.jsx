@@ -45,6 +45,8 @@ import { DESCALL_EMOJI, DESCALL_STICKERS, HELLO_STICKER_TOKEN } from "../../lib/
 
 const waveSticker = DESCALL_STICKERS.find((st) => st.token === HELLO_STICKER_TOKEN) || null;
 import { draftKeyFor, readDraft, writeDraft, setDraftOwner } from "../../lib/messageDrafts";
+import useComposerFormat from "./spoiler/ComposerFormat.jsx";
+import { canSpoilerMedia, isSpoilerName } from "../../lib/spoiler.js";
 import { channelDisplayName, serverDisplayName } from "../../lib/serverL10n.js";
 import { CHAT_UPLOAD_MAX_MB, checkChatFile, uploadChatFile, uploadErrorKey } from "../../lib/chatUpload";
 import { decodeRoleMentions, encodeRoleMentions, registerRoles, roleSuggestions } from "../../lib/roleMentions";
@@ -303,7 +305,7 @@ function MessageComposer({
     const isNew = mode === "new";
     // Messaging phase 5: an attachment already staged here goes with the schedule (image or file, not voice).
     const staged = isNew && pendingAttach?.mediaUrl && ["image", "video", "document", "file"].includes(pendingAttach.mediaType)
-      ? { url: pendingAttach.mediaUrl, name: pendingAttach.originalName || "", size: pendingAttach.size || 0, mediaType: pendingAttach.mediaType, previewUrl: pendingAttach.previewUrl || null }
+      ? { url: pendingAttach.mediaUrl, name: pendingAttach.originalName || "", size: pendingAttach.size || 0, mediaType: pendingAttach.mediaType, previewUrl: pendingAttach.previewUrl || null, ...(pendingAttach.mediaSpoiler ? { spoiler: true } : {}) }
       : null;
     openScheduleSheet({
       mode,
@@ -397,10 +399,14 @@ function MessageComposer({
   const keyDownRef = useRef(null);
   const lastEnterRef = useRef(null);
   const lineBreakCleanupRef = useRef(null);
+  // Spoiler (draft A): format bar / keys / right-click menu need the element itself.
+  const [formatEl, setFormatEl] = useState(null);
+  const composerFormat = useComposerFormat({ inputEl: formatEl, setMessage, disabled: Boolean(disabled) });
   const setInputEl = useCallback((el) => {
     lineBreakCleanupRef.current?.();
     lineBreakCleanupRef.current = null;
     inputRef.current = el;
+    setFormatEl(el);
     if (!el) return;
     registerComposerInput(el);
     // Samsung Keyboard / composing Gboard commit the send key as "\n" text
@@ -1079,6 +1085,8 @@ function MessageComposer({
 
   const handleKeyDown = (e) => {
     if (e.key === "Enter") lastEnterRef.current = { shift: Boolean(e.shiftKey), at: Date.now() };
+    // Spoiler / bold / italic keys (draft A): Ctrl Shift S, Ctrl B, Ctrl I.
+    if (!composingRef.current && composerFormat.onKeyDown(e)) return;
     // Enter inside an IME composition commits the candidate; never send.
     if (e.key === "Enter" && (composingRef.current || isImeEnter(e))) return;
     if (slashMenuOpen) {
@@ -1228,6 +1236,8 @@ function MessageComposer({
         mimeType: data.mimeType || file.type,
         size: data.size || file.size,
         previewUrl,
+        // A SPOILER_ file name marks it by itself (draft A; Discord habit).
+        ...(canSpoilerMedia(data.mediaType) && isSpoilerName(file.name) ? { mediaSpoiler: true } : {}),
       });
     } catch (err) {
       if (err?.code === "ABORTED" || ctrl.signal.aborted || draftKeyRef.current !== key) return;
@@ -1481,11 +1491,12 @@ function MessageComposer({
 
   return (
     <div
-      className={`message-composer${dragOver ? " is-dragover" : ""}${sendFlash ? " is-sending" : ""}${voiceOn ? " is-voice" : ""}`}
+      className={`message-composer${pendingAttach?.mediaSpoiler ? " has-spoiler-attach" : ""}${dragOver ? " is-dragover" : ""}${sendFlash ? " is-sending" : ""}${voiceOn ? " is-voice" : ""}`}
       onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
       onDragLeave={() => setDragOver(false)}
       onDrop={onDrop}
     >
+      {composerFormat.layer}
       {panelDrop && typeof document !== "undefined" && createPortal(
         <div
           className="chat-drop-overlay"
@@ -1692,7 +1703,7 @@ function MessageComposer({
             exit={{ opacity: 0, y: 6 }}
           >
             {pendingAttach.previewUrl ? (
-              <img src={pendingAttach.previewUrl} alt="" className="composer-attach-thumb" />
+              <img src={pendingAttach.previewUrl} alt="" className={`composer-attach-thumb${pendingAttach.mediaSpoiler ? " is-spoiler" : ""}`} />
             ) : (
               <div className="composer-attach-file">
                 <FileText size={18} />
@@ -1702,6 +1713,24 @@ function MessageComposer({
               <strong>{pendingAttach.originalName || t("Attachment")}</strong>
               <span>{pendingAttach.mediaType}</span>
             </div>
+            {canSpoilerMedia(pendingAttach.mediaType) ? (
+              <label className="spo-attach" data-testid="spoiler-attach-switch">
+                <span>{t("spo.sendAs")}</span>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  className="spo-switch"
+                  checked={pendingAttach.mediaSpoiler === true}
+                  aria-checked={pendingAttach.mediaSpoiler === true}
+                  onChange={(e) => {
+                    const on = e.target.checked;
+                    setPendingAttach((cur) => (cur ? { ...cur, mediaSpoiler: on } : cur));
+                  }}
+                  onPointerDown={keepComposerFocus}
+                  onMouseDown={keepComposerFocus}
+                />
+              </label>
+            ) : null}
             <button
               type="button"
               className="composer-reply-clear"
@@ -2031,6 +2060,7 @@ function MessageComposer({
             onCompositionStart={() => { composingRef.current = true; }}
             onCompositionEnd={() => { composingRef.current = false; }}
             onKeyDown={handleKeyDown}
+            onContextMenu={composerFormat.onContextMenu}
             role="combobox"
             aria-autocomplete="list"
             aria-haspopup="listbox"

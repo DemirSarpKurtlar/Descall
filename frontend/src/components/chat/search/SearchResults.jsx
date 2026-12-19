@@ -5,6 +5,10 @@ import { useLocale } from "../../../context/LocaleContext";
 import { formatAppDateTime } from "../../../lib/datetime";
 import { SEARCH_MIN, searchMessages, snippetParts, jumpToLoadedMessage } from "../../../lib/messageSearch";
 import { plainText } from "../../../lib/messageMarkdown";
+import { SpoilerPlain } from "../spoiler/Spoiler.jsx";
+
+// Spoiler words stay frosted in results (a hit inside one is found, never shown).
+const plainMarked = (s) => plainText(s, { spoiler: "marks" });
 import MessageContextSheet from "./MessageContextSheet.jsx";
 import "../../../styles/message-search.css";
 
@@ -83,7 +87,7 @@ export default function SearchResults({ conversationKey, query, onClose }) {
           <p className="msr-count">{state.nextBefore ? t("search.countMore", { n: state.results.length }) : t("search.count", { n: state.results.length })}</p>
           <ul className="msr-list">
             {state.results.map((r) => {
-              const [a, m, b] = snippetParts(r.snippet, plainText);
+              const [a, m, b] = snippetParts(r.snippet, plainMarked);
               const name = r.author?.displayName || r.author?.username || t("Unknown");
               return (
                 <li key={r.id}>
@@ -94,7 +98,7 @@ export default function SearchResults({ conversationKey, query, onClose }) {
                         <strong>{name}</strong>
                         <time dateTime={r.createdAt}>{formatAppDateTime(r.createdAt, locale)}</time>
                       </span>
-                      <span className="msr-text">{a}{m ? <mark>{m}</mark> : null}{b}</span>
+                      <span className="msr-text"><SpoilerPlain scope={r.id ? String(r.id) : ""} parts={[a, m, b]} wrap={(i, node) => (i === 1 && m ? <mark>{node}</mark> : node)} /></span>
                     </span>
                   </button>
                 </li>

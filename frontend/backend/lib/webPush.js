@@ -1,5 +1,7 @@
 "use strict";
 
+const spoiler = require("./spoiler");
+
 const webpush = require("web-push");
 const supabase = require("../db/supabase");
 const { sendFcmToUsers } = require("./fcm");
@@ -89,7 +91,20 @@ function tokenPreviewKey(text) {
   if (!t || t.replace(DS_TOKEN_RE, "").trim()) return null;
   return /^:ds-badge-/i.test(t) ? "push.badgeCardPlain" : "push.stickerPlain";
 }
+/**
+ * Spoiler (draft A): every push text has its ||hidden|| parts replaced by "[spoiler]" before
+ * anything reads or cuts it (web push, FCM, APNs, desktop toasts), so a push never shows them.
+ * Callers already mask; this is the last line. A spoiler picture / video is previewKind
+ * "spoiler" / "spoiler-video": a label, never the thumbnail.
+ */
+function withSpoilerPreview(payload = {}) {
+  const fix = (v) => (typeof v === "string" && v.includes("||") ? spoiler.maskSpoilers(v) : v);
+  if (![payload.body, payload.text, payload.rawText].some((v) => typeof v === "string" && v.includes("||"))) return payload;
+  return { ...payload, body: fix(payload.body), text: fix(payload.text), rawText: fix(payload.rawText) };
+}
+
 function withTokenPreview(payload = {}) {
+  payload = withSpoilerPreview(payload);
   const src = payload.body || payload.text || payload.rawText || "";
   if (!DS_TOKEN_RE.test(String(src))) return payload;
   DS_TOKEN_RE.lastIndex = 0;
@@ -208,7 +223,7 @@ async function withPreviewSplit(userIds, payload, send) {
 
 function previewKindOf(payload = {}) {
   const kind = String(payload.previewKind || "");
-  return kind === "voice" || kind === "media" ? kind : "text";
+  return kind === "voice" || kind === "media" || kind === "spoiler" || kind === "spoiler-video" ? kind : "text";
 }
 
 /**
@@ -780,6 +795,7 @@ module.exports = {
   sendIosGroupMentionPush,
   sendServerMessagePush,
   withTokenPreview,
+  withSpoilerPreview,
   sendFriendRequestPush,
   sendFriendWavePush,
   sendFriendVoicePush,

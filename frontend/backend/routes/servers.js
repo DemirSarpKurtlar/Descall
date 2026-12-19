@@ -3365,40 +3365,38 @@ router.get("/:id/channels/:channelId/messages", requireAuth, async (req, res) =>
       `;
     let messages;
     let incremental = false;
+    // media_spoiler (spoiler pictures, 20261219c) is read while the column exists.
+    const spoilerLib = require("../lib/spoiler");
     if (sinceIso && !before) {
       incremental = true;
+      const pick = (cols, field) => supabase
+        .from("server_messages")
+        .select(cols)
+        .eq("channel_id", channelId)
+        .eq("server_id", serverId)
+        .gt(field, sinceIso)
+        .order(field, { ascending: field === "created_at" })
+        .limit(pageSize);
       const [createdRes, editedRes] = await Promise.all([
-        supabase
-          .from("server_messages")
-          .select(messageSelect)
-          .eq("channel_id", channelId)
-          .eq("server_id", serverId)
-          .gt("created_at", sinceIso)
-          .order("created_at", { ascending: true })
-          .limit(pageSize),
-        supabase
-          .from("server_messages")
-          .select(messageSelect)
-          .eq("channel_id", channelId)
-          .eq("server_id", serverId)
-          .gt("edited_at", sinceIso)
-          .order("edited_at", { ascending: false })
-          .limit(pageSize),
+        spoilerLib.selectWithSpoiler("server_messages", messageSelect, (cols) => pick(cols, "created_at")),
+        spoilerLib.selectWithSpoiler("server_messages", messageSelect, (cols) => pick(cols, "edited_at")),
       ]);
       if (createdRes.error) throw createdRes.error;
       const byId = new Map();
       for (const row of [...(editedRes.data || []), ...(createdRes.data || [])]) byId.set(row.id, row);
       messages = [...byId.values()].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
     } else {
-      let query = supabase
-        .from("server_messages")
-        .select(messageSelect)
-        .eq("channel_id", channelId)
-        .eq("server_id", serverId)
-        .order("created_at", { ascending: false })
-        .limit(pageSize);
-      if (before) query = query.lt("created_at", before);
-      const { data, error } = await query;
+      const { data, error } = await spoilerLib.selectWithSpoiler("server_messages", messageSelect, (cols) => {
+        let query = supabase
+          .from("server_messages")
+          .select(cols)
+          .eq("channel_id", channelId)
+          .eq("server_id", serverId)
+          .order("created_at", { ascending: false })
+          .limit(pageSize);
+        if (before) query = query.lt("created_at", before);
+        return query;
+      });
       if (error) throw error;
       messages = data;
     }

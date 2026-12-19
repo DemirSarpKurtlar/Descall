@@ -14,6 +14,7 @@ import { displayText } from "../../lib/profanity";
 import { splitLogoEmoji } from "../../lib/descallStickers";
 import { resolveEmojiAnywhere, serverExpressionsVersion, splitServerEmoji, subscribeServerExpressions } from "../../lib/serverEmojis";
 import { ensureServerExpressionBase } from "../../lib/serverExpressionBase";
+import { SpoilerSpan } from "./spoiler/Spoiler.jsx";
 import { isDescallInviteUrl, parseDescallInviteUrl, isVanityServerInvite, vanitySlugFromInviteCode } from "../../lib/inviteLinks";
 
 const URL_RE =
@@ -168,9 +169,25 @@ function ServerEmojiText({ value, highlight, keyPrefix, serverId, whole = false 
 }
 
 
-function renderTokens(tokens, keyPrefix, highlight, emojiServerId = null) {
+function renderTokens(tokens, keyPrefix, highlight, emojiServerId = null, counter = { n: 0 }) {
   return tokens.map((token, i) => {
     const key = `${keyPrefix}-${i}`;
+    if (token.type === "spoiler") {
+      // Index in message order: the reveal key (lib/spoiler.js) of this part.
+      const index = counter.n;
+      counter.n += 1;
+      return (
+        <SpoilerSpan key={key} index={index}>
+          {renderTokens(token.children, key, highlight, emojiServerId, counter)}
+        </SpoilerSpan>
+      );
+    }
+    if (token.type === "italic") {
+      return <em key={key} className="msg-italic">{renderTokens(token.children, key, highlight, emojiServerId, counter)}</em>;
+    }
+    if (token.type === "strike") {
+      return <s key={key} className="msg-strike">{renderTokens(token.children, key, highlight, emojiServerId, counter)}</s>;
+    }
     if (token.type === "role") {
       return <RoleMentionPill key={key} id={token.id} />;
     }
@@ -180,7 +197,7 @@ function renderTokens(tokens, keyPrefix, highlight, emojiServerId = null) {
     if (token.type === "bold") {
       return (
         <strong key={key} className="msg-bold">
-          {renderTokens(token.children, key, highlight, emojiServerId)}
+          {renderTokens(token.children, key, highlight, emojiServerId, counter)}
         </strong>
       );
     }
@@ -245,9 +262,9 @@ function withLogoEmoji(value, highlight, keyPrefix) {
   )));
 }
 
-function renderInline(text, keyPrefix = "t", highlight = "", emojiServerId = null) {
+function renderInline(text, keyPrefix = "t", highlight = "", emojiServerId = null, counter = { n: 0 }) {
   if (!text) return null;
-  return renderTokens(tokenizeInline(text), keyPrefix, highlight, emojiServerId);
+  return renderTokens(tokenizeInline(text), keyPrefix, highlight, emojiServerId, counter);
 }
 
 /**
@@ -259,6 +276,7 @@ export default function MessageContent({ text, highlight = "", trailing = null, 
   // per token after parsing, so a "***" mask can never open or close **bold**.
   if (!text || !displayText(text)) return null;
   const blocks = splitBlocks(text);
+  const counter = { n: 0 };
   // `trailing` (the "(edited)" mark) flows on the last line of text, not on a
   // line of its own; after a code block it starts the next line.
   return (
@@ -273,7 +291,7 @@ export default function MessageContent({ text, highlight = "", trailing = null, 
         }
         return (
           <span key={`p-${idx}`} className="msg-text-chunk">
-            {renderInline(block.value, `i${idx}`, highlight, emojiServerId)}
+            {renderInline(block.value, `i${idx}`, highlight, emojiServerId, counter)}
           </span>
         );
       })}

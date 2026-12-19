@@ -57,6 +57,8 @@ class ScheduleError extends Error {
   }
 }
 
+const spoilerLib = require("./spoiler");
+
 function attachmentOf(row) {
   if (!row?.media_ref) return null;
   return {
@@ -65,6 +67,8 @@ function attachmentOf(row) {
     mimeType: row.mime_type || null,
     size: row.file_size == null ? null : Number(row.file_size),
     originalName: row.original_name || null,
+    // Spoiler picture / video (draft A): media_spoiler, or the SPOILER_ name before 20261219c.
+    ...(spoilerLib.canSpoilerMedia(row.media_type) && (row.media_spoiler === true || spoilerLib.isSpoilerName(row.original_name)) ? { spoiler: true } : {}),
   };
 }
 
@@ -250,8 +254,16 @@ function createScheduledMessages(deps = {}) {
     if (countErr) throw fail(countErr);
     if ((pending || []).length >= MAX_PENDING_PER_USER) throw new ScheduleError(429, "too_many");
     const stamp = new Date(now()).toISOString();
+    const wantsSpoiler = Boolean(attachment) && spoilerLib.canSpoilerMedia(attachment.mediaType)
+      && (body.spoiler === true || body.attachment?.spoiler === true || spoilerLib.isSpoilerName(attachment.originalName));
     const media = attachment
-      ? { media_ref: attachment.ref, media_type: attachment.mediaType, mime_type: attachment.mimeType, file_size: attachment.size, original_name: attachment.originalName }
+      ? spoilerLib.withSpoilerColumn("scheduled_messages", {
+        media_ref: attachment.ref,
+        media_type: attachment.mediaType,
+        mime_type: attachment.mimeType,
+        file_size: attachment.size,
+        original_name: wantsSpoiler ? spoilerLib.spoilerName(attachment.originalName) : attachment.originalName,
+      }, wantsSpoiler)
       : {};
     // "Sessiz gönder" from the share sheet (20261124s migration): the row goes out without
     // a push. Before that migration the column is missing and the row is stored without it.
@@ -262,6 +274,12 @@ function createScheduledMessages(deps = {}) {
       .select("*")
       .single();
     let { data, error } = await insertRow(silent);
+    if (error && media.media_spoiler && spoilerLib.isMissingSpoilerColumn(error)) {
+      // Before 20261219c_spoiler.sql: the SPOILER_ name keeps the flag.
+      spoilerLib.noteMissing("scheduled_messages");
+      delete media.media_spoiler;
+      ({ data, error } = await insertRow(silent));
+    }
     if (error && silent.silent && isMissingColumn(error, "silent")) ({ data, error } = await insertRow({}));
     if (error && attachment && isMissingColumn(error, "media_ref")) throw new ScheduleError(503, "attach_not_ready");
     if (error || !data) throw fail(error);
