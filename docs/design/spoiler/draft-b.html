@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Spoiler etiketi · Taslak B · Parçacık perde</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--brand:#587AF6;--brand-rgb:88,122,246;--brand2:#8FA6FF;--mut:#a2aac2;--dim:#6f7792;--bad:#F2545B;--badge:#D7373F;--ok:#3ecf8e;--warn:#f0b44c;
+  --own:linear-gradient(160deg,#4B68D1,color-mix(in srgb,#4B68D1 84%,#0c1640) 100%);
+  font-family:Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{background:#07080f;color:#eef1fb}
+.page{width:2000px;padding:44px 50px 64px;background:
+  radial-gradient(1100px 700px at 6% 0%,rgba(88,122,246,.20),transparent 60%),
+  radial-gradient(1000px 800px at 96% 30%,rgba(122,88,245,.13),transparent 60%),
+  radial-gradient(1000px 800px at 0% 85%,rgba(88,122,246,.10),transparent 60%),#07080f}
+.ph-h{display:flex;align-items:baseline;gap:14px}
+.ph-h b{font-size:13px;letter-spacing:.14em;color:var(--brand2);font-weight:700}
+.ph-h h1{font-size:30px;font-weight:740;letter-spacing:-.015em}
+.ph-sub{color:var(--mut);font-size:14.5px;line-height:1.55;max-width:1500px;margin-top:8px}
+.sec{font-size:12px;color:#8d96b4;margin:34px 0 12px 4px;letter-spacing:.08em;text-transform:uppercase;font-weight:700}
+.row{display:flex;gap:30px;align-items:flex-start}
+.col{display:flex;flex-direction:column;gap:22px;flex:none}
+.fl{font-size:11.5px;color:#8d96b4;margin:0 0 8px 4px;display:flex;gap:8px;align-items:center;font-weight:600;letter-spacing:.02em}
+.fl i{font-style:normal;color:#5f6784;font-weight:500}
+.ic{flex:none;width:18px;height:18px;fill:currentColor;display:inline-block;vertical-align:middle}
+.ic.xs{width:12px;height:12px}.ic.s{width:15px;height:15px}.ic.m{width:20px;height:20px}.ic.l{width:22px;height:22px}.ic.xl{width:28px;height:28px}
+
+/* theme tokens (dark default) */
+.t-dark{--ink:#F2F3F5;--ink2:rgba(235,238,255,.68);--ink3:rgba(235,238,255,.46);--hair:rgba(255,255,255,.08);--hair2:rgba(255,255,255,.15);
+  --in-bub:linear-gradient(180deg,rgba(50,56,74,.94),rgba(40,44,58,.94));--in-ink:#F2F3F5;--edge:rgba(88,122,246,.22);
+  --sheen:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -1px 0 rgba(0,0,0,.14);--lift:0 4px 14px rgba(88,122,246,.16);
+  --hi:#A3B6FF;--mn-bg:rgba(88,122,246,.18);
+  --glass:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.035)),rgba(24,26,40,.74);
+  --glass-edge:rgba(255,255,255,.12);
+  --menu:linear-gradient(180deg,rgba(var(--brand-rgb),.10),rgba(var(--brand-rgb),.03)),linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02)),rgba(22,24,38,.97);
+  --chip:rgba(255,255,255,.07);--well:rgba(0,0,0,.22);
+  --surf:radial-gradient(900px 600px at 18% 0%,rgba(88,122,246,.20),transparent 70%),radial-gradient(800px 600px at 100% 100%,rgba(122,88,245,.15),transparent 70%),#0f111c;
+  color:var(--ink)}
+.fill{background:linear-gradient(180deg,#6b89ff,#4f6ff0);color:#fff}
+
+/* ---------- desktop frame ---------- */
+.desk{width:1440px;height:900px;border-radius:14px;position:relative;overflow:hidden;flex:none;background:var(--surf);border:1px solid rgba(255,255,255,.08);
+  box-shadow:0 34px 80px -34px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.05)}
+.d-bar{height:40px;display:flex;align-items:center;padding:0 0 0 14px;gap:9px;font-size:12.5px;font-weight:600;color:var(--ink3);
+  background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02)),rgba(18,20,32,.92);border-bottom:1px solid var(--hair);position:relative;z-index:30}
+.d-bar .sp{flex:1}
+.d-bar .wb{width:46px;height:40px;display:grid;place-items:center;color:var(--ink3)}
+.logo{width:18px;height:18px;border-radius:6px;background:linear-gradient(145deg,#86a0ff,#4e6ff2);display:grid;place-items:center}
+.logo svg{width:12px;height:12px}
+.d-body{position:absolute;top:40px;left:0;right:0;bottom:0;display:flex}
+.rail{width:72px;flex:none;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 0}
+.rt{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;font-weight:750;font-size:15px;color:#fff;position:relative;flex:none;
+  background:var(--chip);border:1px solid var(--hair)}
+.rt.on{border-radius:16px;background:linear-gradient(145deg,#7d97ff,#4e6ff2);box-shadow:0 8px 20px -10px rgba(88,122,246,.9)}
+.rt.on::before{content:"";position:absolute;left:-12px;top:10px;bottom:10px;width:4px;border-radius:0 4px 4px 0;background:#fff}
+.rt .bd{position:absolute;right:-4px;bottom:-4px}
+.rsep{width:30px;height:2px;border-radius:2px;background:var(--hair2);margin:2px 0}
+.colm{width:296px;flex:none;margin:8px 0 8px;border-radius:18px;background:var(--glass);border:1px solid var(--glass-edge);position:relative;overflow:hidden;
+  display:flex;flex-direction:column;box-shadow:0 20px 50px -30px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.06)}
+.srch{margin:12px 12px 8px;height:36px;border-radius:12px;background:var(--well);border:1px solid var(--hair);display:flex;align-items:center;gap:8px;padding:0 11px;font-size:13px;color:var(--ink3)}
+.nav{display:flex;align-items:center;gap:11px;height:40px;margin:0 8px;padding:0 10px;border-radius:11px;font-size:14px;font-weight:600;color:var(--ink2)}
+.nav .ic{color:var(--ink2)}
+.csec{display:flex;align-items:center;justify-content:space-between;font-size:11px;font-weight:700;letter-spacing:.07em;color:var(--ink3);text-transform:uppercase;padding:14px 18px 6px}
+.dm{display:flex;align-items:center;gap:10px;height:54px;margin:1px 8px;padding:0 10px;border-radius:12px;position:relative;color:var(--ink2)}
+.dm.act{background:rgba(var(--brand-rgb),.16);box-shadow:inset 0 0 0 1px rgba(var(--brand-rgb),.24)}
+.dm .tx{flex:1;min-width:0}
+.dm .nm{font-size:14px;font-weight:600;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;gap:6px;align-items:center}
+.dm .pv{font-size:12.5px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.dm.un .nm{color:var(--ink);font-weight:750}
+.dm.un .pv{color:var(--ink2);font-weight:550}
+.dm .rt2{display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:11px;color:var(--ink3)}
+.bdg{min-width:19px;height:19px;padding:0 6px;border-radius:999px;background:var(--badge);color:#fff;font-size:11px;font-weight:800;display:inline-grid;place-items:center;line-height:1}
+.bdg.blue{background:linear-gradient(180deg,#6b89ff,#4f6ff0)}
+.bdg.dot{min-width:10px;width:10px;height:10px;padding:0}
+.chn{display:flex;align-items:center;gap:8px;height:34px;margin:1px 8px;padding:0 10px;border-radius:9px;font-size:14px;font-weight:550;color:var(--ink3)}
+.chn .ic{color:var(--ink3)}
+.chn.act{background:rgba(var(--brand-rgb),.16);color:var(--ink)}
+.chn.un{color:var(--ink);font-weight:700}
+.chn.un::before{content:"";position:absolute;margin-left:-18px;width:4px;height:8px;border-radius:0 4px 4px 0;background:#fff}
+.chn .r{margin-left:auto}
+.ccat{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--ink3);text-transform:uppercase;padding:14px 18px 4px;display:flex;gap:4px;align-items:center}
+.sbanner{height:104px;margin:0;background:linear-gradient(135deg,#3b4fb8,#7a58f5 60%,#e0679a);position:relative}
+.sbanner b{position:absolute;left:16px;bottom:12px;font-size:16px;font-weight:760;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.4)}
+.uvp{margin-top:auto;margin:auto 8px 8px;height:56px;border-radius:14px;background:var(--well);border:1px solid var(--hair);display:flex;align-items:center;gap:10px;padding:0 10px}
+.uvp .tx{flex:1;font-size:13.5px;font-weight:650}
+.uvp .tx small{display:block;font-size:11.5px;color:var(--ink3);font-weight:500}
+.uvp .bt{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;color:var(--ink2)}
+.main{flex:1;position:relative;margin:8px 8px 8px 8px;border-radius:18px;overflow:hidden;
+  background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.012)),rgba(16,18,30,.42);border:1px solid var(--hair)}
+.mhead{position:absolute;left:14px;right:14px;top:12px;display:flex;gap:8px;z-index:12;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px 0 6px;border-radius:999px;background:var(--glass);
+  border:1px solid var(--glass-edge);box-shadow:0 10px 26px -16px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.07);font-size:14px;font-weight:680;color:var(--ink);backdrop-filter:blur(18px);white-space:nowrap}
+.pill .sub{color:var(--ink3);font-weight:500;font-size:12.5px}
+.pill.ib{width:40px;padding:0;justify-content:center;color:var(--ink2)}
+.pill.grp{padding:0 6px;gap:2px}
+.pill.grp span{width:32px;height:32px;display:grid;place-items:center;border-radius:50%;color:var(--ink2)}
+.pill .hx{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--chip);color:var(--ink2)}
+.ml{position:absolute;left:0;right:0;top:0;bottom:0;padding:70px 34px 100px;display:flex;flex-direction:column;justify-content:flex-end;gap:12px;overflow:hidden}
+.comp{position:absolute;left:18px;right:18px;bottom:16px;display:flex;gap:10px;align-items:flex-end;z-index:12}
+.plus{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--ink);background:var(--glass);border:1px solid var(--glass-edge);
+  box-shadow:0 10px 24px -14px rgba(0,0,0,.6);backdrop-filter:blur(18px)}
+.plus.on{background:linear-gradient(180deg,#6b89ff,#4f6ff0);color:#fff;border-color:rgba(255,255,255,.2)}
+.field{flex:1;min-height:52px;border-radius:26px;display:flex;align-items:center;gap:8px;padding:0 6px 0 18px;background:var(--glass);border:1px solid var(--glass-edge);
+  box-shadow:0 14px 34px -18px rgba(0,0,0,.6);color:var(--ink3);font-size:14.5px;backdrop-filter:blur(18px);position:relative}
+.field .t{flex:1;padding:14px 0}
+.field .t.typed{color:var(--ink)}
+.field .fb{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--ink3)}
+.send{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(180deg,#6b89ff,#4f6ff0);flex:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.send.off{background:var(--chip);color:var(--ink3);box-shadow:none}
+
+/* messages */
+.m{display:flex;gap:12px;align-items:flex-start;position:relative}
+.m.own{flex-direction:row-reverse}
+.m.cont{padding-left:52px}
+.m .mc{position:relative;display:flex;flex-direction:column;gap:4px;min-width:0;align-items:flex-start}
+.m.own .mc{align-items:flex-end}
+.mh{display:flex;gap:8px;align-items:baseline;font-size:14px;font-weight:700;color:var(--ink);padding-left:2px}
+.mh .tm{font-size:11.5px;color:var(--ink3);font-weight:500}
+.av{--h:220;--s:40px;width:var(--s);height:var(--s);border-radius:50%;flex:none;display:inline-grid;place-items:center;position:relative;
+  font-size:calc(var(--s)*.38);font-weight:720;color:#fff;background:linear-gradient(145deg,hsl(var(--h) 72% 64%),hsl(calc(var(--h) + 30) 60% 42%));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.av .st{position:absolute;right:-2px;bottom:-2px;width:calc(var(--s)*.32);height:calc(var(--s)*.32);border-radius:50%;background:#3ecf8e;border:2.5px solid #161827}
+.av .st.idle{background:#f0b44c}.av .st.off{background:#7c8199}
+.b{max-width:600px;padding:9px 14px 9px;border-radius:6px 18px 18px 18px;font-size:15px;line-height:1.45;background:var(--in-bub);color:var(--in-ink);
+  border:.5px solid var(--edge);box-shadow:var(--sheen),var(--lift);position:relative}
+.own .b{border-radius:18px 6px 18px 18px;background:var(--own);color:#fff;border-color:rgba(255,255,255,.16);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.24),inset 0 -1px 0 rgba(0,0,0,.14),var(--lift)}
+.b .ft{display:flex;justify-content:flex-end;gap:5px;align-items:center;font-size:11px;color:var(--ink3);margin-top:2px}
+.own .b .ft{color:rgba(255,255,255,.88)}
+.mn{display:inline-flex;align-items:center;padding:0 5px;border-radius:5px;background:var(--mn-bg);color:var(--hi);font-weight:600}
+.own .mn{background:rgba(255,255,255,.2);color:#fff}
+.dayd{align-self:center;font-size:11.5px;color:var(--ink3);font-weight:600;padding:3px 11px;border-radius:999px;background:var(--chip)}
+.sysl{align-self:center;display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--ink2);padding:5px 12px;border-radius:999px;background:var(--chip);border:1px solid var(--hair)}
+.sysl .ic{color:var(--hi)}
+
+/* hover toolbar */
+.tb{position:absolute;right:10px;top:-20px;display:flex;align-items:center;gap:2px;height:38px;padding:0 4px;border-radius:999px;z-index:15;
+  background:var(--menu);border:1px solid var(--glass-edge);box-shadow:0 12px 30px -12px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08)}
+.tb .bt{width:31px;height:31px;border-radius:50%;display:grid;place-items:center;color:var(--ink2);font-size:15px}
+.tb .bt.on{color:#fff;background:linear-gradient(180deg,#6b89ff,#4f6ff0);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 16px -6px rgba(88,122,246,.9)}
+.tb .sep{width:1px;height:18px;background:var(--hair2);margin:0 3px}
+.tip{position:absolute;white-space:nowrap;font-size:12px;font-weight:650;padding:6px 10px;border-radius:9px;color:#fff;background:#171a28;
+  box-shadow:0 10px 24px -10px rgba(0,0,0,.7);border:1px solid rgba(255,255,255,.1);z-index:25}
+.tip small{display:block;font-weight:500;color:#a8b0c8;font-size:11px;margin-top:1px}
+.kb{white-space:nowrap;display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:5px;font-size:11px;font-weight:700;color:var(--ink2);background:var(--chip);border:1px solid var(--hair2);font-family:ui-monospace,Menlo,Consolas,monospace}
+
+/* context menu */
+.cm{position:absolute;width:250px;padding:6px;border-radius:14px;background:var(--menu);border:1px solid rgba(var(--brand-rgb),.30);z-index:26;
+  box-shadow:0 26px 60px -20px rgba(0,0,0,.7),0 2px 8px rgba(0,0,0,.2)}
+.cm .it{display:flex;align-items:center;gap:10px;height:34px;padding:0 10px;border-radius:9px;font-size:13.5px;color:var(--ink);font-weight:550;white-space:nowrap}
+.cm .it .ic{color:var(--ink2)}
+.cm .it .r{margin-left:auto;font-size:11.5px;color:var(--ink3);font-weight:500;display:flex;gap:4px;align-items:center}
+.cm .it.hl{background:linear-gradient(180deg,#6b89ff,#4f6ff0);color:#fff}
+.cm .it.hl .ic,.cm .it.hl .r{color:rgba(255,255,255,.92)}
+.cm .it.hl .kb{color:#fff;background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.3)}
+.cm .it.red{color:#ff6b70}.cm .it.red .ic{color:#ff6b70}
+.cm .dv{height:1px;background:var(--hair);margin:5px 6px}
+.cm .hd{font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--ink3);padding:6px 10px 4px}
+
+/* pins + legend */
+.pin{position:absolute;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11.5px;font-weight:800;color:#fff;z-index:40;
+  background:#ff8a3d;box-shadow:0 0 0 3px rgba(255,138,61,.25),0 6px 14px -4px rgba(0,0,0,.6)}
+.legend{display:grid;grid-template-columns:repeat(3,1fr);gap:9px 26px;margin-top:14px;font-size:13px;color:var(--mut);line-height:1.5;width:1440px}
+.legend div{display:flex;gap:9px}
+.legend b{color:#dfe4f3}
+.legend .n{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:#ff8a3d;color:#fff;font-size:10.5px;font-weight:800;margin-top:1px}
+.card{border-radius:16px;padding:14px 16px 16px;background:var(--surf);border:1px solid var(--hair);box-shadow:0 20px 50px -30px rgba(0,0,0,.8);position:relative}
+.card h3{font-size:11.5px;letter-spacing:.07em;color:var(--ink3);font-weight:700;margin-bottom:12px;text-transform:uppercase;display:flex;gap:8px;align-items:center}
+.card .cap{font-size:12.5px;color:var(--ink2);margin-top:10px;line-height:1.5}
+.note{border-radius:16px;padding:16px 18px;background:rgba(22,25,38,.72);border:1px solid rgba(255,255,255,.08);font-size:13px;line-height:1.55;color:#c3c9dc}
+.note h4{font-size:13.5px;color:#eef1fb;margin-bottom:8px;display:flex;gap:8px;align-items:center}
+.note h4 .ic{color:var(--brand2)}
+.note ul{padding-left:18px}.note li{margin:4px 0}
+.note b{color:#eef1fb}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 13px;border-radius:999px;font-size:13px;font-weight:680;color:#fff;white-space:nowrap;
+  background:linear-gradient(180deg,#6b89ff,#4f6ff0);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 6px 16px -8px rgba(88,122,246,.8)}
+.btn.gh{background:var(--chip);color:var(--ink);border:1px solid var(--hair2);box-shadow:none}
+.btn.sm{height:27px;padding:0 11px;font-size:12px}
+.btn.red{background:linear-gradient(180deg,#f2545b,#d7373f)}
+.btn.ok{background:linear-gradient(180deg,#45d69a,#25a873)}
+.seg{display:inline-flex;padding:3px;border-radius:11px;background:var(--well);border:1px solid var(--hair);gap:2px}
+.seg span{padding:0 12px;text-align:center;font-size:12.5px;font-weight:650;height:28px;display:grid;place-items:center;border-radius:8px;color:var(--ink2);white-space:nowrap}
+.seg span.on{background:linear-gradient(180deg,#6b89ff,#4f6ff0);color:#fff;box-shadow:0 4px 12px -6px rgba(88,122,246,.9)}
+.sw{width:42px;height:25px;border-radius:999px;background:rgba(255,255,255,.2);position:relative;flex:none}
+.sw::after{content:"";position:absolute;left:3px;top:3px;width:19px;height:19px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.3)}
+.sw.on{background:linear-gradient(180deg,#6b89ff,#4f6ff0)}.sw.on::after{left:20px}
+
+/* ---------- iPhone ---------- */
+.phone{width:393px;height:852px;border-radius:56px;position:relative;overflow:hidden;flex:none;background:var(--surf);
+  border:1px solid rgba(255,255,255,.12);box-shadow:0 0 0 7px #1a1c24,0 0 0 8px rgba(255,255,255,.08),0 40px 80px -30px rgba(0,0,0,.9)}
+.p-stat{position:absolute;left:0;right:0;top:0;height:54px;display:flex;align-items:center;justify-content:space-between;padding:6px 34px 0 44px;
+  font-size:16px;font-weight:650;color:var(--ink);z-index:60}
+.p-stat .r{display:flex;gap:6px;align-items:center}
+.p-stat .bat{width:25px;height:12px;border-radius:4px;border:1.5px solid currentColor;opacity:.9;position:relative}
+.p-stat .bat::after{content:"";position:absolute;left:1.5px;top:1.5px;bottom:1.5px;width:15px;border-radius:1.5px;background:currentColor}
+.p-stat .sig{display:flex;gap:2px;align-items:flex-end;height:12px}
+.p-stat .sig i{width:3px;background:currentColor;border-radius:1px}
+.p-isl{position:absolute;left:50%;top:11px;width:124px;height:36px;margin-left:-62px;border-radius:20px;background:#000;z-index:61}
+.p-head{position:absolute;left:12px;right:12px;top:60px;display:flex;align-items:center;gap:8px;z-index:20}
+.cb{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--glass);border:1px solid var(--glass-edge);color:var(--ink);
+  box-shadow:0 10px 24px -14px rgba(0,0,0,.6);backdrop-filter:blur(18px)}
+.cap2{flex:1;height:44px;border-radius:22px;display:flex;align-items:center;gap:9px;padding:0 14px 0 6px;background:var(--glass);border:1px solid var(--glass-edge);
+  box-shadow:0 10px 24px -14px rgba(0,0,0,.6);backdrop-filter:blur(18px);min-width:0}
+.cap2 .nm{font-size:15px;font-weight:700;line-height:1.1;white-space:nowrap}
+.cap2 .stt{font-size:11.5px;color:var(--ink3);font-weight:500}
+.p-list{position:absolute;left:0;right:0;top:112px;bottom:92px;padding:0 12px;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;overflow:hidden;
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 30px)}
+.p-list .b{max-width:290px;font-size:15.5px;padding:8px 12px}
+.p-list .m{gap:8px}
+.p-list .mh{font-size:13px}
+.p-comp{position:absolute;left:10px;right:10px;bottom:34px;display:flex;gap:8px;align-items:center;z-index:20}
+.p-comp .plus{width:44px;height:44px}
+.p-comp .field{min-height:44px;border-radius:22px;padding:0 5px 0 15px;font-size:15.5px}
+.p-comp .field .t{padding:11px 0}
+.p-comp .send{width:34px;height:34px}
+.home{position:absolute;left:50%;bottom:9px;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:var(--ink);opacity:.75;z-index:62}
+/* iPhone list */
+.p-title{position:absolute;left:20px;right:20px;top:110px;font-size:33px;font-weight:780;letter-spacing:-.02em;z-index:5}
+.p-tool{position:absolute;left:12px;right:12px;top:58px;display:flex;align-items:center;gap:8px;z-index:20}
+.p-tool .sp{flex:1}
+.p-srch{position:absolute;left:16px;right:16px;top:160px;height:40px;border-radius:13px;background:var(--well);border:1px solid var(--hair);display:flex;align-items:center;gap:8px;padding:0 12px;color:var(--ink3);font-size:16px}
+.p-rows{position:absolute;left:0;right:0;top:214px;bottom:0;overflow:hidden}
+.prow{display:flex;align-items:center;gap:12px;height:76px;padding:0 16px;position:relative;background:transparent}
+.prow::after{content:"";position:absolute;left:80px;right:0;bottom:0;height:.5px;background:var(--hair)}
+.prow .tx{flex:1;min-width:0}
+.prow .nm{font-size:16.5px;font-weight:600;color:var(--ink);display:flex;justify-content:space-between;align-items:center;gap:6px}
+.prow .nm small{font-size:13px;color:var(--ink3);font-weight:500;flex:none}
+.prow .pv{font-size:14.5px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px;display:flex;align-items:center;gap:6px;justify-content:space-between}
+.prow .pv span{overflow:hidden;text-overflow:ellipsis}
+.prow.un .nm{font-weight:760}.prow.un .pv{color:var(--ink2)}
+.tabbar{position:absolute;left:16px;right:16px;bottom:24px;height:64px;border-radius:32px;background:var(--glass);border:1px solid var(--glass-edge);display:flex;align-items:center;justify-content:space-around;
+  backdrop-filter:blur(24px);box-shadow:0 18px 40px -18px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.08);z-index:30;padding:0 6px}
+.tabbar span{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;font-weight:650;color:var(--ink3);width:56px;height:52px;justify-content:center;border-radius:26px;position:relative}
+.tabbar span.on{color:var(--hi);background:rgba(var(--brand-rgb),.16)}
+.tabbar span .ic{width:24px;height:24px}
+.tabbar .bdg{position:absolute;top:2px;right:6px}
+/* long press */
+.scrim{position:absolute;inset:0;background:rgba(6,7,14,.6);backdrop-filter:blur(22px) saturate(140%);z-index:40}
+.lift{position:absolute;z-index:41}
+.rbar{position:absolute;z-index:41;display:flex;gap:4px;padding:6px;border-radius:999px;background:var(--menu);border:1px solid var(--glass-edge);box-shadow:0 20px 40px -18px rgba(0,0,0,.7)}
+.rbar span{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--chip);color:var(--ink)}
+.rbar span .ic{width:22px;height:22px}
+.gm{position:absolute;z-index:41;width:254px;border-radius:18px;overflow:hidden;background:var(--menu);border:1px solid var(--glass-edge);box-shadow:0 26px 60px -20px rgba(0,0,0,.75)}
+.gm .it{display:flex;align-items:center;justify-content:space-between;min-height:46px;padding:0 16px;font-size:16px;color:var(--ink);border-top:.5px solid var(--hair)}
+.gm .it:first-child{border-top:0}
+.gm .it .ic{width:20px;height:20px;color:var(--ink)}
+.gm .it.hl{background:rgba(88,122,246,.24)}
+.gm .it.hl .ic{color:var(--hi)}
+.gm .it small{display:block;font-size:12px;color:var(--ink3);margin-top:1px}
+.gm .it.red,.gm .it.red .ic{color:#ff5a5f}
+.gm .gap{height:7px;background:rgba(0,0,0,.22)}
+.sheet{position:absolute;left:8px;right:8px;bottom:8px;border-radius:40px;background:var(--menu);border:1px solid var(--glass-edge);z-index:45;box-shadow:0 -20px 60px -20px rgba(0,0,0,.8);padding:10px 18px 30px}
+.grab{width:38px;height:5px;border-radius:3px;background:var(--hair2);margin:0 auto 12px}
+
+.art{position:absolute;inset:0;background:
+  radial-gradient(circle at 74% 26%,#ffe2a1 0 5%,rgba(255,210,122,.5) 6%,transparent 14%),
+  linear-gradient(180deg,transparent 58%,#140d2a 58.5%,#140d2a 62%,transparent 62.5%),
+  linear-gradient(90deg,#1a1236 0 8%,transparent 8% 14%,#1a1236 14% 22%,transparent 22% 31%,#1a1236 31% 36%,transparent 36% 52%,#1a1236 52% 63%,transparent 63% 70%,#1a1236 70% 81%,transparent 81% 88%,#1a1236 88%) bottom/100% 46% no-repeat,
+  linear-gradient(180deg,#2b1d66 0%,#7d3d9b 40%,#e0679a 66%,#f5a25d 100%)}
+.art.b{background:radial-gradient(circle at 30% 40%,#8af0ff 0 7%,transparent 18%),radial-gradient(circle at 70% 70%,#587AF6 0 10%,transparent 30%),
+  linear-gradient(135deg,#0d2b4f,#1c5d8a 50%,#3ad0b0)}
+.art.c{background:radial-gradient(ellipse at 50% 110%,#ff7a3d 0 22%,transparent 50%),radial-gradient(circle at 20% 20%,#fff3 0 2%,transparent 3%),radial-gradient(circle at 80% 30%,#fff3 0 1.5%,transparent 2.5%),
+  linear-gradient(180deg,#0b1030,#23265a 60%,#5a2d55)}
+.mimg{position:relative;border-radius:16px;overflow:hidden;border:.5px solid rgba(255,255,255,.12);box-shadow:0 8px 22px -12px rgba(0,0,0,.7)}
+.meta-pill{position:absolute;right:8px;bottom:8px;font-size:11px;font-weight:600;color:#fff;background:rgba(8,10,18,.62);border-radius:999px;padding:3px 8px;display:flex;gap:4px;align-items:center}
+
+@keyframes drift{from{background-position:0 0,4px 3px,2px 6px,7px 1px}to{background-position:22px -18px,-26px 22px,14px -26px,-34px -14px}}
+.ptc{position:relative;color:transparent;border-radius:5px;padding:1px 3px;
+  background-color:rgba(255,255,255,.07);
+  background-image:radial-gradient(circle at 20% 30%,rgba(255,255,255,.95) 0 .8px,transparent 1.3px),radial-gradient(circle at 70% 60%,rgba(190,205,255,.8) 0 .7px,transparent 1.1px),
+   radial-gradient(circle at 45% 85%,rgba(255,255,255,.6) 0 .6px,transparent 1px),radial-gradient(circle at 85% 15%,rgba(255,255,255,.75) 0 .55px,transparent .95px);
+  background-size:11px 9px,13px 11px,7px 13px,17px 7px;animation:drift 3.2s linear infinite}
+.veil.ptc{background-size:15px 13px,19px 17px,11px 21px,23px 11px}
+.own .ptc{background-color:rgba(255,255,255,.10)}
+.whole{position:relative}
+.whole .txt{color:transparent}
+.whole .cov{position:absolute;inset:4px;border-radius:14px}
+.whole .cov.ptc{padding:0}
+.wl{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:11.5px;font-weight:700;color:var(--ink2);letter-spacing:.02em}
+.own .wl{color:rgba(255,255,255,.88)}
+.veil{position:absolute;inset:0;background-color:rgba(10,12,24,.5);backdrop-filter:blur(22px) saturate(1.2)}
+.veil.ptc{border-radius:0;padding:0}
+.vtag{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:6px;color:#fff;font-size:13px;font-weight:700;text-align:center}
+.vtag .ring{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);backdrop-filter:blur(6px)}
+.vtag small{font-weight:550;color:rgba(255,255,255,.75);font-size:11.5px}
+.wipe{position:relative;display:inline-block}
+.wipe .cov{position:absolute;inset:0;-webkit-mask-image:radial-gradient(circle at var(--x,30%) 50%,transparent var(--r,0%),#000 calc(var(--r,0%) + 14%))}
+.wipe .tt{-webkit-mask-image:radial-gradient(circle at var(--x,30%) 50%,#000 var(--r,0%),transparent calc(var(--r,0%) + 6%))}
+.step .b{white-space:nowrap}
+.rh{font-size:11.5px;font-weight:650;color:var(--hi);margin-top:5px;display:inline-flex;gap:5px;align-items:center}
+.own .rh{color:#fff;text-decoration:underline;text-underline-offset:2px}
+.tray{position:absolute;left:82px;right:18px;bottom:80px;z-index:13;display:flex;gap:10px;padding:10px;border-radius:18px;background:var(--glass);border:1px solid var(--glass-edge);backdrop-filter:blur(18px);box-shadow:0 14px 34px -18px rgba(0,0,0,.6)}
+.th{position:relative;width:96px;height:76px;border-radius:12px;overflow:hidden}
+.th .tgl{position:absolute;left:6px;top:6px;height:24px;padding:0 8px;border-radius:999px;display:flex;align-items:center;gap:4px;font-size:11px;font-weight:700;color:#fff;background:rgba(8,10,18,.62)}
+.th .tgl.on{background:linear-gradient(180deg,#6b89ff,#4f6ff0)}
+.th .x{position:absolute;right:5px;top:5px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:rgba(8,10,18,.62);color:#fff}
+.spt{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px;border-radius:999px;font-size:12.5px;font-weight:700;color:#fff;background:linear-gradient(180deg,#6b89ff,#4f6ff0);flex:none;margin-right:2px}
+.fldchip{position:absolute;left:16px;top:-12px;height:22px;padding:0 9px;border-radius:999px;font-size:11px;font-weight:700;display:flex;gap:5px;align-items:center;color:#fff;background:#2a3566;border:1px solid rgba(var(--brand-rgb),.6)}
+.prev{position:absolute;inset:0;background:#05060c}
+.prev .art{inset:0}
+.ptop{position:absolute;left:14px;right:14px;top:60px;display:flex;justify-content:space-between;z-index:5}
+.ptop .cb{background:rgba(10,12,20,.55)}
+.ptb{display:flex;gap:8px}
+.ptb span{height:44px;padding:0 14px;border-radius:22px;display:flex;align-items:center;gap:7px;font-size:14.5px;font-weight:700;color:#fff;background:rgba(10,12,20,.55);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(12px)}
+.ptb span.on{background:linear-gradient(180deg,#6b89ff,#4f6ff0)}
+.pbot{position:absolute;left:10px;right:10px;bottom:34px;z-index:5;display:flex;gap:8px;align-items:center}
+.strip{position:absolute;left:12px;right:12px;bottom:96px;display:flex;gap:8px;z-index:5}
+.strip .th{width:56px;height:56px;border:2px solid transparent}
+.strip .th.sel{border-color:#fff}
+.steps{display:flex;gap:14px}
+.step{flex:1;display:flex;flex-direction:column;gap:8px}
+.step .lbl{font-size:11.5px;color:var(--ink3);font-weight:650}
+.set .r{display:flex;gap:12px;align-items:center;padding:12px 14px;border-top:1px solid var(--hair)}
+.set .r:first-child{border-top:0}
+.set .r .tx{flex:1}.set .r b{display:block;font-size:14px;color:var(--ink)}.set .r span.d{display:block;font-size:12px;color:var(--ink2);margin-top:2px;line-height:1.45}
+.grpbox{border-radius:14px;background:var(--glass);border:1px solid var(--glass-edge);overflow:hidden}
+.cards{display:flex;gap:24px;align-items:flex-start}
+.mini-h{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;margin-bottom:12px}
+.mini-h .hx{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--chip);color:var(--ink2)}
+</style></head><body class="t-dark"><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-EyeSlash" viewBox="0 0 256 256"><path d="M53.92,34.62A8,8,0,1,0,42.08,45.38L61.32,66.55C25,88.84,9.38,123.2,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208a127.11,127.11,0,0,0,52.07-10.83l22,24.21a8,8,0,1,0,11.84-10.76Zm47.33,75.84,41.67,45.85a32,32,0,0,1-41.67-45.85ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.16,133.16,0,0,1,25,128c4.69-8.79,19.66-33.39,47.35-49.38l18,19.75a48,48,0,0,0,63.66,70l14.73,16.2A112,112,0,0,1,128,192Zm6-95.43a8,8,0,0,1,3-15.72,48.16,48.16,0,0,1,38.77,42.64,8,8,0,0,1-7.22,8.71,6.39,6.39,0,0,1-.75,0,8,8,0,0,1-8-7.26A32.09,32.09,0,0,0,134,96.57Zm113.28,34.69c-.42.94-10.55,23.37-33.36,43.8a8,8,0,1,1-10.67-11.92A132.77,132.77,0,0,0,231.05,128a133.15,133.15,0,0,0-23.12-30.77C185.67,75.19,158.78,64,128,64a118.37,118.37,0,0,0-19.36,1.57A8,8,0,1,1,106,49.79,134,134,0,0,1,128,48c34.88,0,66.57,13.26,91.66,38.35,18.83,18.83,27.3,37.62,27.65,38.41A8,8,0,0,1,247.31,131.26Z"/></symbol><symbol id="i-Eye" viewBox="0 0 256 256"><path d="M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.34c18.83-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.47,133.47,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.46,133.46,0,0,1,231.05,128C223.84,141.46,192.43,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z"/></symbol><symbol id="i-Smiley" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216ZM80,108a12,12,0,1,1,12,12A12,12,0,0,1,80,108Zm96,0a12,12,0,1,1-12-12A12,12,0,0,1,176,108Zm-1.07,48c-10.29,17.79-27.4,28-46.93,28s-36.63-10.2-46.92-28a8,8,0,1,1,13.84-8c7.47,12.91,19.21,20,33.08,20s25.61-7.1,33.07-20a8,8,0,0,1,13.86,8Z"/></symbol><symbol id="i-PushPin" viewBox="0 0 256 256"><path d="M235.32,81.37,174.63,20.69a16,16,0,0,0-22.63,0L98.37,74.49c-10.66-3.34-35-7.37-60.4,13.14a16,16,0,0,0-1.29,23.78L85,159.71,42.34,202.34a8,8,0,0,0,11.32,11.32L96.29,171l48.29,48.29A16,16,0,0,0,155.9,224c.38,0,.75,0,1.13,0a15.93,15.93,0,0,0,11.64-6.33c19.64-26.1,17.75-47.32,13.19-60L235.33,104A16,16,0,0,0,235.32,81.37ZM224,92.69h0l-57.27,57.46a8,8,0,0,0-1.49,9.22c9.46,18.93-1.8,38.59-9.34,48.62L48,100.08c12.08-9.74,23.64-12.31,32.48-12.31A40.13,40.13,0,0,1,96.81,91a8,8,0,0,0,9.25-1.51L163.32,32,224,92.68Z"/></symbol><symbol id="i-PencilSimple" viewBox="0 0 256 256"><path d="M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM92.69,208H48V163.31l88-88L180.69,120ZM192,108.68,147.31,64l24-24L216,84.68Z"/></symbol><symbol id="i-X" viewBox="0 0 256 256"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"/></symbol><symbol id="i-Checks" viewBox="0 0 256 256"><path d="M149.61,85.71l-89.6,88a8,8,0,0,1-11.22,0L10.39,136a8,8,0,1,1,11.22-11.41L54.4,156.79l84-82.5a8,8,0,1,1,11.22,11.42Zm96.1-11.32a8,8,0,0,0-11.32-.1l-84,82.5-18.83-18.5a8,8,0,0,0-11.21,11.42l24.43,24a8,8,0,0,0,11.22,0l89.6-88A8,8,0,0,0,245.71,74.39Z"/></symbol><symbol id="i-CaretLeft" viewBox="0 0 256 256"><path d="M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z"/></symbol><symbol id="i-MagnifyingGlass" viewBox="0 0 256 256"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"/></symbol><symbol id="i-Hash" viewBox="0 0 256 256"><path d="M224,88H175.4l8.47-46.57a8,8,0,0,0-15.74-2.86l-9,49.43H111.4l8.47-46.57a8,8,0,0,0-15.74-2.86L95.14,88H48a8,8,0,0,0,0,16H92.23L83.5,152H32a8,8,0,0,0,0,16H80.6l-8.47,46.57a8,8,0,0,0,6.44,9.3A7.79,7.79,0,0,0,80,224a8,8,0,0,0,7.86-6.57l9-49.43H144.6l-8.47,46.57a8,8,0,0,0,6.44,9.3A7.79,7.79,0,0,0,144,224a8,8,0,0,0,7.86-6.57l9-49.43H208a8,8,0,0,0,0-16H163.77l8.73-48H224a8,8,0,0,0,0-16Zm-76.5,64H99.77l8.73-48h47.73Z"/></symbol><symbol id="i-Plus" viewBox="0 0 256 256"><path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z"/></symbol><symbol id="i-Microphone" viewBox="0 0 256 256"><path d="M128,176a48.05,48.05,0,0,0,48-48V64a48,48,0,0,0-96,0v64A48.05,48.05,0,0,0,128,176ZM96,64a32,32,0,0,1,64,0v64a32,32,0,0,1-64,0Zm40,143.6V240a8,8,0,0,1-16,0V207.6A80.11,80.11,0,0,1,48,128a8,8,0,0,1,16,0,64,64,0,0,0,128,0,8,8,0,0,1,16,0A80.11,80.11,0,0,1,136,207.6Z"/></symbol><symbol id="f-PaperPlaneRight" viewBox="0 0 256 256"><path d="M240,127.89a16,16,0,0,1-8.18,14L63.9,237.9A16.15,16.15,0,0,1,56,240a16,16,0,0,1-15-21.33l27-79.95A4,4,0,0,1,71.72,136H144a8,8,0,0,0,8-8.53,8.19,8.19,0,0,0-8.26-7.47h-72a4,4,0,0,1-3.79-2.72l-27-79.94A16,16,0,0,1,63.84,18.07l168,95.89A16,16,0,0,1,240,127.89Z"/></symbol><symbol id="i-Phone" viewBox="0 0 256 256"><path d="M222.37,158.46l-47.11-21.11-.13-.06a16,16,0,0,0-15.17,1.4,8.12,8.12,0,0,0-.75.56L134.87,160c-15.42-7.49-31.34-23.29-38.83-38.51l20.78-24.71c.2-.25.39-.5.57-.77a16,16,0,0,0,1.32-15.06l0-.12L97.54,33.64a16,16,0,0,0-16.62-9.52A56.26,56.26,0,0,0,32,80c0,79.4,64.6,144,144,144a56.26,56.26,0,0,0,55.88-48.92A16,16,0,0,0,222.37,158.46ZM176,208A128.14,128.14,0,0,1,48,80,40.2,40.2,0,0,1,82.87,40a.61.61,0,0,0,0,.12l21,47L83.2,111.86a6.13,6.13,0,0,0-.57.77,16,16,0,0,0-1,15.7c9.06,18.53,27.73,37.06,46.46,46.11a16,16,0,0,0,15.75-1.14,8.44,8.44,0,0,0,.74-.56L168.89,152l47,21.05h0s.08,0,.11,0A40.21,40.21,0,0,1,176,208Z"/></symbol><symbol id="i-VideoCamera" viewBox="0 0 256 256"><path d="M251.77,73a8,8,0,0,0-8.21.39L208,97.05V72a16,16,0,0,0-16-16H32A16,16,0,0,0,16,72V184a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V159l35.56,23.71A8,8,0,0,0,248,184a8,8,0,0,0,8-8V80A8,8,0,0,0,251.77,73ZM192,184H32V72H192V184Zm48-22.95-32-21.33V116.28L240,95Z"/></symbol><symbol id="i-Users" viewBox="0 0 256 256"><path d="M117.25,157.92a60,60,0,1,0-66.5,0A95.83,95.83,0,0,0,3.53,195.63a8,8,0,1,0,13.4,8.74,80,80,0,0,1,134.14,0,8,8,0,0,0,13.4-8.74A95.83,95.83,0,0,0,117.25,157.92ZM40,108a44,44,0,1,1,44,44A44.05,44.05,0,0,1,40,108Zm210.14,98.7a8,8,0,0,1-11.07-2.33A79.83,79.83,0,0,0,172,168a8,8,0,0,1,0-16,44,44,0,1,0-16.34-84.87,8,8,0,1,1-5.94-14.85,60,60,0,0,1,55.53,105.64,95.83,95.83,0,0,1,47.22,37.71A8,8,0,0,1,250.14,206.7Z"/></symbol><symbol id="i-Gear" viewBox="0 0 256 256"><path d="M128,80a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Zm88-29.84q.06-2.16,0-4.32l14.92-18.64a8,8,0,0,0,1.48-7.06,107.21,107.21,0,0,0-10.88-26.25,8,8,0,0,0-6-3.93l-23.72-2.64q-1.48-1.56-3-3L186,40.54a8,8,0,0,0-3.94-6,107.71,107.71,0,0,0-26.25-10.87,8,8,0,0,0-7.06,1.49L130.16,40Q128,40,125.84,40L107.2,25.11a8,8,0,0,0-7.06-1.48A107.6,107.6,0,0,0,73.89,34.51a8,8,0,0,0-3.93,6L67.32,64.27q-1.56,1.49-3,3L40.54,70a8,8,0,0,0-6,3.94,107.71,107.71,0,0,0-10.87,26.25,8,8,0,0,0,1.49,7.06L40,125.84Q40,128,40,130.16L25.11,148.8a8,8,0,0,0-1.48,7.06,107.21,107.21,0,0,0,10.88,26.25,8,8,0,0,0,6,3.93l23.72,2.64q1.49,1.56,3,3L70,215.46a8,8,0,0,0,3.94,6,107.71,107.71,0,0,0,26.25,10.87,8,8,0,0,0,7.06-1.49L125.84,216q2.16.06,4.32,0l18.64,14.92a8,8,0,0,0,7.06,1.48,107.21,107.21,0,0,0,26.25-10.88,8,8,0,0,0,3.93-6l2.64-23.72q1.56-1.48,3-3L215.46,186a8,8,0,0,0,6-3.94,107.71,107.71,0,0,0,10.87-26.25,8,8,0,0,0-1.49-7.06Zm-16.1-6.5a73.93,73.93,0,0,1,0,8.68,8,8,0,0,0,1.74,5.48l14.19,17.73a91.57,91.57,0,0,1-6.23,15L187,173.11a8,8,0,0,0-5.1,2.64,74.11,74.11,0,0,1-6.14,6.14,8,8,0,0,0-2.64,5.1l-2.51,22.58a91.32,91.32,0,0,1-15,6.23l-17.74-14.19a8,8,0,0,0-5-1.75h-.48a73.93,73.93,0,0,1-8.68,0,8,8,0,0,0-5.48,1.74L100.45,215.8a91.57,91.57,0,0,1-15-6.23L82.89,187a8,8,0,0,0-2.64-5.1,74.11,74.11,0,0,1-6.14-6.14,8,8,0,0,0-5.1-2.64L46.43,170.6a91.32,91.32,0,0,1-6.23-15l14.19-17.74a8,8,0,0,0,1.74-5.48,73.93,73.93,0,0,1,0-8.68,8,8,0,0,0-1.74-5.48L40.2,100.45a91.57,91.57,0,0,1,6.23-15L69,82.89a8,8,0,0,0,5.1-2.64,74.11,74.11,0,0,1,6.14-6.14A8,8,0,0,0,82.89,69L85.4,46.43a91.32,91.32,0,0,1,15-6.23l17.74,14.19a8,8,0,0,0,5.48,1.74,73.93,73.93,0,0,1,8.68,0,8,8,0,0,0,5.48-1.74L155.55,40.2a91.57,91.57,0,0,1,15,6.23L173.11,69a8,8,0,0,0,2.64,5.1,74.11,74.11,0,0,1,6.14,6.14,8,8,0,0,0,5.1,2.64l22.58,2.51a91.32,91.32,0,0,1,6.23,15l-14.19,17.74A8,8,0,0,0,199.87,123.66Z"/></symbol><symbol id="f-ChatsCircle" viewBox="0 0 256 256"><path d="M232.07,186.76a80,80,0,0,0-62.5-114.17A80,80,0,1,0,23.93,138.76l-7.27,24.71a16,16,0,0,0,19.87,19.87l24.71-7.27a80.39,80.39,0,0,0,25.18,7.35,80,80,0,0,0,108.34,40.65l24.71,7.27a16,16,0,0,0,19.87-19.86Zm-16.25,1.47L224,216l-27.76-8.17a8,8,0,0,0-6,.63,64.05,64.05,0,0,1-85.87-24.88A79.93,79.93,0,0,0,174.7,89.71a64,64,0,0,1,41.75,92.48A8,8,0,0,0,215.82,188.23Z"/></symbol><symbol id="i-Storefront" viewBox="0 0 256 256"><path d="M232,96a7.89,7.89,0,0,0-.3-2.2L217.35,43.6A16.07,16.07,0,0,0,202,32H54A16.07,16.07,0,0,0,38.65,43.6L24.31,93.8A7.89,7.89,0,0,0,24,96h0v16a40,40,0,0,0,16,32v72a8,8,0,0,0,8,8H208a8,8,0,0,0,8-8V144a40,40,0,0,0,16-32V96ZM54,48H202l11.42,40H42.61Zm50,56h48v8a24,24,0,0,1-48,0Zm-16,0v8a24,24,0,0,1-35.12,21.26,7.88,7.88,0,0,0-1.82-1.06A24,24,0,0,1,40,112v-8ZM200,208H56V151.2a40.57,40.57,0,0,0,8,.8,40,40,0,0,0,32-16,40,40,0,0,0,64,0,40,40,0,0,0,32,16,40.57,40.57,0,0,0,8-.8Zm4.93-75.8a8.08,8.08,0,0,0-1.8,1.05A24,24,0,0,1,168,112v-8h48v8A24,24,0,0,1,204.93,132.2Z"/></symbol><symbol id="i-Compass" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216ZM172.42,72.84l-64,32a8.05,8.05,0,0,0-3.58,3.58l-32,64A8,8,0,0,0,80,184a8.1,8.1,0,0,0,3.58-.84l64-32a8.05,8.05,0,0,0,3.58-3.58l32-64a8,8,0,0,0-10.74-10.74ZM138,138,97.89,158.11,118,118l40.15-20.07Z"/></symbol><symbol id="i-Info" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z"/></symbol><symbol id="i-Play" viewBox="0 0 256 256"><path d="M232.4,114.49,88.32,26.35a16,16,0,0,0-16.2-.3A15.86,15.86,0,0,0,64,39.87V216.13A15.94,15.94,0,0,0,80,232a16.07,16.07,0,0,0,8.36-2.35L232.4,141.51a15.81,15.81,0,0,0,0-27ZM80,215.94V40l143.83,88Z"/></symbol><symbol id="f-Play" viewBox="0 0 256 256"><path d="M240,128a15.74,15.74,0,0,1-7.6,13.51L88.32,229.65a16,16,0,0,1-16.2.3A15.86,15.86,0,0,1,64,216.13V39.87a15.86,15.86,0,0,1,8.12-13.82,16,16,0,0,1,16.2.3L232.4,114.49A15.74,15.74,0,0,1,240,128Z"/></symbol></defs></svg><div class="page"><div class="ph-h"><b>TASLAK B</b><h1>Parçacık perde</h1></div><p class="ph-sub">Gizli metin ve görseller hareketli ince parçacıklarla örtülür; dokunduğun noktadan dağılarak açılır. Bütün mesaj tek düğmeyle spoiler olur, bir parça için <b>||metin||</b>. Görseller gönderilmeden önce önizlemede işaretlenir; açılan spoiler sohbetten çıkınca yeniden gizlenir.</p>
+<div class="sec">Masaüstü · grup sohbeti · iPhone · DM</div>
+<div class="row"><div><div class="fl">Hafta sonu ekibi <i>· tüm mesaj spoiler, kısmi spoiler, spoiler video, gönderirken işaretleme</i></div><div class="desk t-dark "><div class="d-bar"><svg viewBox="0 0 1024 1024" width="18" height="18"><rect width="1024" height="1024" rx="230" fill="#393C4D"/><path transform="translate(87.07 87.07) scale(8.5)" fill="#587AF5" d="M67.58 62.5A27.25 27.25 0 1 1 37.5 32.42A5.75 5.75 0 0 1 38.76 43.85A15.75 15.75 0 1 0 56.15 61.24A5.75 5.75 0 0 1 67.58 62.5ZM32.42 37.5A27.25 27.25 0 1 1 62.5 67.58A5.75 5.75 0 0 1 61.24 56.15A15.75 15.75 0 1 0 43.85 38.76A5.75 5.75 0 0 1 32.42 37.5ZM44.25 50a5.75 5.75 0 1 0 11.5 0a5.75 5.75 0 1 0 -11.5 0Z"/></svg>Descall<span class="sp"></span>
+  <span class="wb"><svg width="10" height="10"><path d="M0 5h10" stroke="currentColor" stroke-width="1.2"/></svg></span>
+  <span class="wb"><svg width="10" height="10"><rect x=".5" y=".5" width="9" height="9" fill="none" stroke="currentColor"/></svg></span>
+  <span class="wb"><svg class="ic s"><use href="#i-X"/></svg></span></div>
+  <div class="d-body"><div class="rail"><div class="rt on"><svg class="ic m"><use href="#f-ChatsCircle"/></svg></div><div class="rsep"></div><div class="rt " style="background:linear-gradient(145deg,#ff9a5b,#e0507a)">KO</div><div class="rt" style="background:linear-gradient(145deg,#4fd1c5,#3b6fd8)">DT<span class="bd"><span class="bdg">2</span></span></div><div class="rt" style="background:linear-gradient(145deg,#a78bfa,#6d4fd8)">YZ</div><div class="rt" style="background:linear-gradient(145deg,#f6c453,#e08a2c)">MC</div><div class="rt" style="color:var(--ok)"><svg class="ic m"><use href="#i-Plus"/></svg></div><div class="rt" style="color:var(--ink2)"><svg class="ic m"><use href="#i-Compass"/></svg></div></div><div class="colm"><div class="srch"><svg class="ic s"><use href="#i-MagnifyingGlass"/></svg>Sohbet bul veya başlat<span style="margin-left:auto" class="kb">Ctrl K</span></div>
+  <div class="nav"><svg class="ic m"><use href="#i-Users"/></svg>Arkadaşlar</div><div class="nav"><svg class="ic m"><use href="#i-Storefront"/></svg>Mağaza</div>
+  <div class="csec">Direkt mesajlar <svg class="ic s"><use href="#i-Plus"/></svg></div><div class="dm act  "><span class="av" style="--h:260;--s:36px">H<i class="st "></i></span><div class="tx"><div class="nm">Hafta sonu ekibi</div><div class="pv">Ece: Spoiler görsel</div></div>
+  <div class="rt2"><span>21:06</span></div></div><div class="dm   "><span class="av" style="--h:200;--s:36px">M<i class="st "></i></span><div class="tx"><div class="nm">Mert</div><div class="pv">Sen: Tamam, açmıyorum</div></div>
+  <div class="rt2"><span>20:51</span></div></div><div class="dm  un "><span class="av" style="--h:330;--s:36px">A<i class="st "></i></span><div class="tx"><div class="nm">Ayşe</div><div class="pv">Spoiler mesaj</div></div>
+  <div class="rt2"><span>20:12</span><span class="bdg">2</span></div></div><div class="dm   "><span class="av" style="--h:20;--s:36px">L<i class="st idle"></i></span><div class="tx"><div class="nm">Lena Hoffmann</div><div class="pv">See you tonight!</div></div>
+  <div class="rt2"><span>Dün</span></div></div><div class="dm   "><span class="av" style="--h:150;--s:36px">K<i class="st off"></i></span><div class="tx"><div class="nm">Kerem</div><div class="pv">Ses kaydı · 0:14</div></div>
+  <div class="rt2"><span>Dün</span></div></div><div class="dm   "><span class="av" style="--h:280;--s:36px">Z<i class="st "></i></span><div class="tx"><div class="nm">Zeynep</div><div class="pv">Kitabı bitirdin mi?</div></div>
+  <div class="rt2"><span>Pzt</span></div></div>
+  <div class="uvp"><span class="av" style="--h:225;--s:34px">D<i class="st "></i></span><div class="tx">Demir<small>Çevrimiçi</small></div><span class="bt"><svg class="ic m"><use href="#i-Microphone"/></svg></span><span class="bt"><svg class="ic m"><use href="#i-Gear"/></svg></span></div></div><div class="main"><div class="mhead"><div class="pill"><span style="display:flex"><span class="av" style="--h:260;--s:30px">H</span></span>Hafta sonu ekibi<span><span class="sub">5 üye</span></span></div><span style="flex:1"></span><div class="pill grp"><span><svg class="ic m"><use href="#i-Phone"/></svg></span><span><svg class="ic m"><use href="#i-VideoCamera"/></svg></span><span><svg class="ic m"><use href="#i-PushPin"/></svg></span><span><svg class="ic m"><use href="#i-MagnifyingGlass"/></svg></span></div></div><div class="ml" style="padding-bottom:200px">
+<div class="dayd">Bugün</div>
+<div class="m  "><span class="av" style="--h:280;--s:40px">Z</span><div class="mc" ><div class="mh">Zeynep<span class="tm">21:01</span></div><div class="b " style=""><div class="whole"><span class="txt">Kitabın son bölümünde dedektifin kendisi katil çıkıyor, ilk sayfadaki not da onun. Üstelik kardeşi her şeyi baştan biliyormuş.</span><span class="cov ptc"></span></div><div class="wl"><svg class="ic xs"><use href="#i-EyeSlash"/></svg>Spoiler · görmek için tıkla</div></div><span class="pin" style="right:-34px;top:30px">1</span></div></div>
+<div class="m  "><span class="av" style="--h:100;--s:40px">C</span><div class="mc" ><div class="mh">Can<span class="tm">21:02</span></div><div class="b " style="">Ben 200. sayfadayım. <span class="ptc">Annesinin mektubu sahte mi</span> sadece bunu söyle yeter.</div><span class="pin" style="right:-34px;top:30px">2</span></div></div>
+<div class="m  "><span class="av" style="--h:40;--s:40px">E</span><div class="mc" ><div class="mh">Ece<span class="tm">21:04</span></div><div style="display:flex;gap:6px"><div class="mimg " style="width:360px;height:210px"><div class="art b"></div><div class="veil ptc"></div><div class="vtag"><span class="ring"><svg class="ic m"><use href="#f-Play"/></svg></span>Spoiler video<small>Görmek için dokun · 0:42</small></div></div></div><span class="pin" style="right:-34px;top:30px">3</span></div></div>
+<div class="m own "><div class="mc"><div class="b " style="">Evet, mektup sahte. Babası yazmış.<div><span class="rh"><svg class="ic xs"><use href="#i-EyeSlash"/></svg>Açtın · tekrar gizle</span></div><div class="ft">21:05 <svg class="ic xs"><use href="#i-Checks"/></svg></div></div><span class="pin" style="left:-34px;top:10px">4</span></div></div>
+</div><div class="tray"><div class="th"><div class="art c"></div><div class="veil ptc" style="background-color:rgba(10,12,24,.35)"></div><span class="tgl on"><svg class="ic xs"><use href="#i-EyeSlash"/></svg>Spoiler</span><span class="x"><svg class="ic xs"><use href="#i-X"/></svg></span></div>
+<div class="th"><div class="art b"></div><span class="tgl"><svg class="ic xs"><use href="#i-Eye"/></svg>Spoiler</span><span class="x"><svg class="ic xs"><use href="#i-X"/></svg></span></div>
+<div style="align-self:center;font-size:12.5px;color:var(--ink2);line-height:1.45;margin-left:6px">Her görselin köşesinde <b style="color:var(--ink)">Spoiler</b> anahtarı.<br>Görsele sağ tık › Spoiler olarak işaretle.</div></div>
+<div class="comp"><div class="plus"><svg class="ic m"><use href="#i-Plus"/></svg></div><div class="field" style="position:relative"><span class="fldchip"><svg class="ic xs"><use href="#i-EyeSlash"/></svg>Tüm mesaj spoiler olarak gidecek</span><span class="t typed">Bu fotoğraf son sahneden, dikkat</span>
+<span class="spt"><svg class="ic s"><use href="#i-EyeSlash"/></svg>Spoiler</span><span class="fb"><svg class="ic m"><use href="#i-Smiley"/></svg></span><span class="send"><svg class="ic s"><use href="#f-PaperPlaneRight"/></svg></span></div></div>
+<span class="pin" style="right:150px;bottom:72px">5</span><span class="pin" style="left:72px;bottom:150px">6</span></div></div></div></div>
+<div><div class="fl">iPhone <i>· DM, parçacık perde</i></div><div class="phone t-dark "><div class="p-stat"><span>21:06</span><span class="r"><span class="sig"><i style="height:4px"></i><i style="height:6px"></i><i style="height:9px"></i><i style="height:12px"></i></span><span class="bat"></span></span></div><div class="p-isl"></div><div class="p-head"><div class="cb"><svg class="ic m"><use href="#i-CaretLeft"/></svg></div><div class="cap2"><span class="av" style="--h:330;--s:32px">A<i class="st "></i></span><div><div class="nm">Ayşe</div><div class="stt">çevrimiçi</div></div></div><div class="cb"><svg class="ic m"><use href="#i-Phone"/></svg></div></div><div class="p-list">
+<div class="dayd">Bugün</div>
+<div class="m  "><span class="av" style="--h:330;--s:40px">A</span><div class="mc" ><div class="mh">Ayşe<span class="tm">20:10</span></div><div class="b " style=""><div class="whole"><span class="txt">Finalde Jinx kuleden atlıyor ve Vi onu yakalayamıyor.</span><span class="cov ptc"></span></div><div class="wl"><svg class="ic xs"><use href="#i-EyeSlash"/></svg>Spoiler · dokun</div></div></div></div>
+<div class="m cont "><div class="mc" ><div class="b " style="">Ama <span class="ptc">Ekko geri dönüyor</span>, o kadarını söyleyebilirim.</div></div></div>
+<div class="m cont "><div class="mc" ><div class="mimg " style="width:240px;height:170px"><div class="art "></div><div class="veil ptc"></div><div class="vtag"><span class="ring"><svg class="ic m"><use href="#i-EyeSlash"/></svg></span>Spoiler</div></div></div></div>
+<div class="m own "><div class="mc"><div class="b " style="">Tamam, açmıyorum. Hafta sonu izleyeceğim.<div class="ft">20:13 <svg class="ic xs"><use href="#i-Checks"/></svg></div></div></div></div>
+</div><div class="p-comp"><div class="plus"><svg class="ic m"><use href="#i-Plus"/></svg></div><div class="field"><span class="t">Mesaj</span><span class="fb" style="color:var(--ink2)"><svg class="ic m"><use href="#i-EyeSlash"/></svg></span><span class="send off"><svg class="ic s"><use href="#i-Microphone"/></svg></span></div></div><div class="home"></div></div></div></div>
+<div class="legend"><div><span class="n">1</span><span><b>Tüm mesaj spoiler:</b> balonun tamamı hareketli parçacıklarla örtülü, altında "Spoiler · görmek için tıkla". Mesaj uzunluğu kadar alan kaplar.</span></div><div><span class="n">2</span><span><b>Kısmi:</b> <b>||metin||</b> yazılan parça parçacıklı. Aynı mesajda normal metinle yan yana durur.</span></div><div><span class="n">3</span><span><b>Görsel / video:</b> küçük resim karartılır, üstünde parçacık perde ve "Görmek için dokun". Video süresi görünür, içerik görünmez.</span></div><div><span class="n">4</span><span><b>Açıldıktan sonra:</b> altında "Açtın · tekrar gizle". Sohbetten çıkınca yeniden kapanır (Ayarlar'dan kapatılabilir).</span></div><div><span class="n">5</span><span><b>Gönderirken:</b> kompozitördeki <b>Spoiler</b> düğmesi bütün mesajı işaretler; alanın üstünde "Tüm mesaj spoiler olarak gidecek" etiketi belirir.</span></div><div><span class="n">6</span><span><b>Ek tepsisi:</b> her görselin köşesinde Spoiler anahtarı; parçacık önizlemesi alıcının ne göreceğini gösterir.</span></div></div>
+<div class="sec">iPhone · görsel gönderirken · animasyon · ayarlar · sunucu</div>
+<div class="row"><div><div class="fl">iPhone <i>· fotoğraf önizlemesi, üstte Spoiler</i></div><div class="phone t-dark "><div class="p-stat"><span>21:06</span><span class="r"><span class="sig"><i style="height:4px"></i><i style="height:6px"></i><i style="height:9px"></i><i style="height:12px"></i></span><span class="bat"></span></span></div><div class="p-isl"></div><div class="prev"><div class="mimg x " style="width:393px;height:852px"><div class="art c"></div></div></div>
+<div class="ptop"><div class="cb"><svg class="ic m"><use href="#i-X"/></svg></div><div class="ptb"><span class="on"><svg class="ic s"><use href="#i-EyeSlash"/></svg>Spoiler</span><span><svg class="ic s"><use href="#i-PencilSimple"/></svg></span></div></div>
+<div class="veil ptc" style="background-color:rgba(10,12,24,.25);z-index:2;border-radius:0"></div>
+<div class="vtag" style="z-index:3;top:44%"><span class="ring"><svg class="ic m"><use href="#i-EyeSlash"/></svg></span>Spoiler olarak gidecek<small>Alıcılar dokunana kadar parçacıklı görür</small></div>
+<div class="strip"><div class="th sel"><div class="art c"></div></div><div class="th"><div class="art b"></div></div><div class="th"><div class="art"></div></div></div>
+<div class="pbot"><div class="field" style="min-height:44px;border-radius:22px;background:rgba(10,12,20,.6)"><span class="t" style="padding:11px 0">Açıklama ekle</span><span class="send"><svg class="ic s"><use href="#f-PaperPlaneRight"/></svg></span></div></div><div class="home"></div></div></div>
+<div class="col"><div class="card" style="width:560px"><h3><svg class="ic s"><use href="#i-Play"/></svg> Açılma: dokunduğun yerden dağılır</h3><div class="steps">
+<div class="step"><span class="lbl">1 · Gizli</span><div class="b" style="font-size:14px;padding:8px 12px"><span class="wipe" style="--x:28%;--r:0%"><span class="tt">Ekko dönüyor</span><span class="cov ptc" style=";padding:0"></span></span></div></div><div class="step"><span class="lbl">2 · Dokun</span><div class="b" style="font-size:14px;padding:8px 12px"><span class="wipe" style="--x:28%;--r:8%"><span class="tt">Ekko dönüyor</span><span class="cov ptc" style=";padding:0"></span></span></div></div><div class="step"><span class="lbl">3 · Dağılıyor</span><div class="b" style="font-size:14px;padding:8px 12px"><span class="wipe" style="--x:28%;--r:34%"><span class="tt">Ekko dönüyor</span><span class="cov ptc" style=";padding:0"></span></span></div></div><div class="step"><span class="lbl">4 · Açık</span><div class="b" style="font-size:14px;padding:8px 12px"><span class="wipe" style="--x:28%;--r:100%"><span class="tt">Ekko dönüyor</span><span class="cov ptc" style="display:none;padding:0"></span></span></div></div>
+</div><div class="cap">Parçacıklar dokunulan noktadan dışa doğru 320 ms'de savrulur ve söner (maske genişler, parçacıklar opacity ile kaybolur). Hareketi azalt açıksa parçacıklar durur, gizli alan düz bir dokuya döner, açılış 120 ms geçiş. Sohbetten çıkınca açılan spoiler'lar tekrar gizlenir.</div></div><div class="cards"><div class="card" style="width:430px"><h3><svg class="ic s"><use href="#i-Gear"/></svg> Ayarlar › Sohbet</h3><div class="grpbox set">
+<div class="r"><div class="tx"><b>Spoiler'ları her zaman göster</b><span class="d">Gizli içerik doğrudan açık görünür, hafif bir işaret kalır.</span></div><span class="sw"></span></div>
+<div class="r"><div class="tx"><b>Sohbetten çıkınca tekrar gizle</b><span class="d">Açtığın spoiler'lar sohbeti değiştirince yeniden kapanır.</span></div><span class="sw on"></span></div>
+<div class="r"><div class="tx"><b>Parçacık hareketi</b><span class="d">Kapalıyken gizli alan düz doku olur (pil ve Hareketi azalt).</span></div><span class="sw on"></span></div>
+</div></div></div></div><div class="card" style="width:460px"><h3><svg class="ic s"><use href="#i-Hash"/></svg> Sunucu kanalı</h3><div class="mini-h"><span class="hx"><svg class="ic s"><use href="#i-Hash"/></svg></span>dizi-sohbet<span style="color:var(--ink3);font-weight:500;font-size:12px">Dizi Kulübü</span></div>
+<div style="display:flex;flex-direction:column;gap:10px">
+<div class="m  "><span class="av" style="--h:150;--s:40px">K</span><div class="mc" ><div class="mh">Kerem<span class="tm">22:10</span></div><div class="b " style=""><div class="whole"><span class="txt">Yeni sezonun ilk bölümünde Mel’in annesi geri geliyor.</span><span class="cov ptc"></span></div><div class="wl"><svg class="ic xs"><use href="#i-EyeSlash"/></svg>Spoiler · görmek için tıkla</div></div></div></div>
+<div class="m  "><span class="av" style="--h:200;--s:40px">M</span><div class="mc" ><div class="mh">Mert<span class="tm">22:11</span></div><div class="b " style="">Kimse <span class="ptc">annesinin adını</span> yazmasın, tamam mı?</div></div></div>
+</div><div class="cap">Moderatörler başkasının mesajına sağ tık › <b>Spoiler olarak işaretle</b> der; mesaja "Moderatör gizledi" satırı eklenir.</div></div></div>
+<div class="row" style="margin-top:22px"><div class="note" style="width:1900px"><h4><svg class="ic s"><use href="#i-Info"/></svg>Taslak B: Parçacık perde (Telegram'a yakın)</h4>
+<ul><li>İki seviye: tüm mesaj (düğme ya da <b>/spoiler</b>) ve parça (<b>||…||</b>). Görsel / video için ek tepsisinde ya da iPhone önizlemesinde anahtar.</li>
+<li>Parçacıklar tek bir CSS dokusu (kaydırırken durur, ekranda en fazla 3 hareketli alan, <b>app-idle</b> ve arka planda durur; boşta işlemci kuralına uyar).</li>
+<li>En "eğlenceli" taslak; dezavantajı: hareket ve dokunun maliyeti, eski telefonlarda düz dokuya düşer.</li></ul></div></div></div></body></html>

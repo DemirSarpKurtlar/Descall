@@ -1,0 +1,558 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=1980"><title>Günlük çark · Taslak A · Olasılık çarkı</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:Inter,"Segoe UI Variable","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;color:var(--t1);background:#0B0C13;font-size:14px;line-height:1.35}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:root{
+ --brand:#587AF6;--brand-rgb:88,122,246;--brand-hi:#A9BBFF;--violet-rgb:124,92,255;
+ --t1:rgba(255,255,255,.96);--t2:rgba(236,239,255,.80);--t3:rgba(236,239,255,.62);--t4:rgba(236,239,255,.38);
+ --hair:rgba(255,255,255,.13);--hair2:rgba(255,255,255,.08);
+ --glass:linear-gradient(180deg,rgba(255,255,255,.115),rgba(255,255,255,.055)),rgba(24,26,40,.34);
+ --glass-strong:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.05)),rgba(18,19,30,.86);
+ --card:rgba(255,255,255,.055);--card-hi:rgba(255,255,255,.085);--chip:rgba(255,255,255,.08);--field:rgba(0,0,0,.24);
+ --shadow:0 18px 48px rgba(0,0,0,.40),0 2px 8px rgba(0,0,0,.22);
+ --online:#3BD671;--idle:#F5B841;--dnd:#F2545B;--danger:#F2545B;--coin:#F6C452;--coin-t:#FFD27A;--ok:#3BD671;--ok-t:#7EE8A6;--ring-bg:#1D1F2C;
+ --aurora:radial-gradient(60% 40% at 6% 2%,rgba(var(--brand-rgb),.42),transparent 70%),radial-gradient(55% 36% at 100% 20%,rgba(var(--violet-rgb),.30),transparent 70%),radial-gradient(70% 40% at 22% 74%,rgba(var(--brand-rgb),.16),transparent 70%),radial-gradient(60% 36% at 96% 98%,rgba(var(--violet-rgb),.26),transparent 70%),linear-gradient(170deg,#151724 0%,#17181F 45%,#101118 100%);
+ /* reward tones */
+ --r-coin:246,196,82;--r-coupon:61,214,190;--r-try:157,128,255;--r-shield:255,150,72;--r-rare:255,110,196;
+}
+.ic{flex:none;display:block}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- page ---------- */
+.page{width:1980px;padding:44px 52px 64px;margin:0 auto}
+.ph{display:flex;align-items:flex-end;gap:28px;margin-bottom:10px}
+.ph-k{font-size:12px;font-weight:700;letter-spacing:.14em;color:var(--brand-hi);text-transform:uppercase}
+.ph h1{margin:4px 0 0;font-size:32px;letter-spacing:-.02em;font-weight:750}
+.ph p{margin:8px 0 0;max-width:1100px;color:var(--t2);font-size:15px;line-height:1.5}
+.ph-tools{margin-left:auto;display:flex;gap:8px}
+.tool{height:36px;padding:0 14px;border-radius:12px;background:var(--chip);box-shadow:inset 0 0 0 1px var(--hair2);display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:13px;color:var(--t1)}
+.tool.on{background:rgba(var(--brand-rgb),.22);box-shadow:inset 0 0 0 1px rgba(var(--brand-rgb),.5)}
+.sec{margin-top:40px}
+.sec-h{display:flex;align-items:baseline;gap:10px;margin:0 0 14px;font-size:13px;color:var(--t3);font-weight:600}
+.sec-h b{color:var(--t1);font-size:15px;font-weight:700}
+.sec-h .n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:7px;background:rgba(var(--brand-rgb),.22);color:var(--brand-hi);font-size:12px;font-weight:800}
+.row{display:flex;gap:36px;align-items:flex-start}
+.cap{margin-top:12px;color:var(--t3);font-size:13px;line-height:1.5;max-width:100%}
+.cap b{color:var(--t1);font-weight:650}
+.col{display:flex;flex-direction:column}
+.notes{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.note{border-radius:18px;padding:18px 20px;background:var(--card);box-shadow:inset 0 0 0 1px var(--hair2)}
+.note h4{margin:0 0 8px;font-size:14px;display:flex;align-items:center;gap:8px}
+.note h4 svg{color:var(--brand-hi)}
+.note p,.note li{margin:0;color:var(--t2);font-size:13.5px;line-height:1.55}
+.note ul{margin:0;padding-left:18px}
+
+/* ---------- desktop frame ---------- */
+.dframe{width:1440px;height:900px;border-radius:14px;overflow:hidden;position:relative;background:var(--aurora);display:flex;flex-direction:column;box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.07);flex:none}
+.tb{height:40px;flex:none;display:flex;align-items:center;position:relative;background:#17181F}
+.tb::before{content:"";position:absolute;inset:0;background:var(--glass),var(--aurora);opacity:.9}
+.tb>*{position:relative}
+.tb-brand{display:flex;align-items:center;gap:8px;padding-left:14px;font-weight:650;font-size:13px}
+.tb-mid{flex:1}
+.tb-btn{width:46px;height:40px;display:grid;place-items:center;color:var(--t2)}
+.app{flex:1;min-height:0;display:grid;grid-template-columns:72px 296px 1fr;padding:8px;gap:8px}
+.panel{background:var(--glass);backdrop-filter:blur(40px) saturate(190%);-webkit-backdrop-filter:blur(40px) saturate(190%);box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.08);border-radius:22px;min-height:0;overflow:hidden;position:relative}
+.rail{display:flex;flex-direction:column;align-items:center;padding:12px 0;gap:10px}
+.rtile{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;font-weight:750;font-size:15px;color:#fff;position:relative}
+.rtile.dm{background:rgba(var(--brand-rgb),.26);box-shadow:inset 0 0 0 1px rgba(var(--brand-rgb),.5)}
+.rtile.add{background:var(--chip);color:var(--ok-t)}
+.rsep{width:28px;height:2px;border-radius:1px;background:var(--hair)}
+.rtile .bdg{position:absolute;right:-4px;bottom:-4px;box-shadow:0 0 0 3px #1c1e2c}
+.bdg{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#D7373F;color:#fff;font-size:11px;font-weight:700;display:inline-grid;place-items:center;line-height:1}
+.colm{display:flex;flex-direction:column;padding:12px 10px 10px}
+.search{height:36px;border-radius:12px;background:var(--field);display:flex;align-items:center;gap:8px;padding:0 12px;color:var(--t3);font-size:13px;box-shadow:inset 0 0 0 1px var(--hair2)}
+.crow{height:40px;border-radius:12px;display:flex;align-items:center;gap:12px;padding:0 10px;color:var(--t2);font-weight:600;font-size:14px;margin-top:2px}
+.crow:first-of-type{margin-top:10px}
+.crow.act{background:rgba(255,255,255,.10);color:var(--t1)}
+.crow .r{margin-left:auto;display:flex;align-items:center;gap:6px}
+.crow.wheelrow{color:var(--t1)}
+.pill{height:22px;padding:0 8px;border-radius:11px;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:5px}
+.pill.ready{background:rgba(var(--brand-rgb),.24);color:#CFD9FF;box-shadow:inset 0 0 0 1px rgba(var(--brand-rgb),.5)}
+.pill.ready::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--brand-hi);box-shadow:0 0 0 3px rgba(var(--brand-rgb),.3)}
+.pill.wait{background:var(--chip);color:var(--t3)}
+.pill.coin{background:rgba(var(--r-coin),.14);color:var(--coin-t)}
+.pill.plus{background:linear-gradient(90deg,rgba(var(--brand-rgb),.35),rgba(var(--violet-rgb),.35));color:#fff}
+.csec{margin:16px 10px 6px;font-size:11.5px;font-weight:700;letter-spacing:.08em;color:var(--t3);display:flex;justify-content:space-between}
+.dm{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:12px}
+.dm .tx{min-width:0;flex:1}
+.dm .nm{font-weight:650;font-size:14px;color:var(--t1)}
+.dm .pv{font-size:12.5px;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.av{position:relative;flex:none;display:inline-grid;place-items:center;border-radius:50%;background:linear-gradient(140deg,hsl(var(--h) 72% 60%),hsl(calc(var(--h) + 24) 62% 42%));color:#fff;font-weight:650;letter-spacing:-.02em}
+.av .st{position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;background:var(--online);box-shadow:0 0 0 2.5px var(--ring-bg)}
+.uvp{margin-top:auto;border-radius:16px;background:rgba(0,0,0,.18);box-shadow:inset 0 0 0 1px var(--hair2);display:flex;align-items:center;gap:10px;padding:8px 10px}
+.uvp .ib{width:32px;height:32px;display:grid;place-items:center;border-radius:10px;color:var(--t2)}
+.main{display:flex;flex-direction:column}
+.mh{height:60px;flex:none;display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid var(--hair2)}
+.mh h2{margin:0;font-size:17px;font-weight:700;display:flex;align-items:center;gap:10px}
+.mh .search{width:300px;margin-left:auto}
+.coinchip{height:36px;border-radius:12px;display:inline-flex;align-items:center;gap:8px;padding:0 6px 0 12px;background:rgba(var(--r-coin),.10);box-shadow:inset 0 0 0 1px rgba(var(--r-coin),.25);font-weight:750;color:var(--coin-t);font-size:14px}
+.coin{width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFE8A6,#F6C452 55%,#C98A1C);box-shadow:inset 0 -1px 0 rgba(0,0,0,.25);flex:none;display:inline-block}
+.btn{height:36px;padding:0 14px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:650;font-size:13.5px;background:var(--chip);box-shadow:inset 0 0 0 1px var(--hair);color:var(--t1);white-space:nowrap}
+.btn.pri{background:linear-gradient(180deg,#6A89FA,#4F6FEE);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 6px 18px rgba(var(--brand-rgb),.35);color:#fff}
+.btn.sm{height:30px;padding:0 11px;border-radius:10px;font-size:12.5px}
+.btn.lg{height:48px;padding:0 22px;border-radius:15px;font-size:15.5px}
+.btn.ghost{background:none;box-shadow:none;color:var(--brand-hi)}
+.btn.kazan{height:28px;background:linear-gradient(180deg,#FFC94D,#F0A92A);color:#2A1A00;box-shadow:none;border-radius:9px;padding:0 10px;font-size:12.5px;font-weight:750}
+.chips{display:flex;gap:8px;padding:14px 20px 0}
+.chipb{height:32px;padding:0 13px;border-radius:11px;display:inline-flex;align-items:center;gap:7px;font-weight:650;font-size:13px;color:var(--t2);background:var(--chip)}
+.chipb.on{background:rgba(var(--brand-rgb),.22);color:#fff;box-shadow:inset 0 0 0 1px rgba(var(--brand-rgb),.5)}
+.chipb .c{color:var(--t3);font-weight:600}
+.mbody{flex:1;min-height:0;overflow:hidden;padding:16px 20px 20px;position:relative}
+.sh{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:15px;font-weight:700}
+.sh .sub{color:var(--t3);font-weight:550;font-size:12.5px}
+.sh .rt{margin-left:auto;color:var(--t3);font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:6px}
+.hero{border-radius:20px;overflow:hidden;position:relative;background:radial-gradient(60% 90% at 80% 30%,rgba(255,110,196,.30),transparent 60%),radial-gradient(50% 80% at 30% 100%,rgba(61,214,190,.20),transparent 60%),linear-gradient(160deg,#0f1630,#0b0f22);box-shadow:inset 0 0 0 1px var(--hair2)}
+.hero .tag{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:650;color:var(--t2)}
+.hero .tag b{background:var(--brand);color:#fff;border-radius:6px;padding:2px 6px;font-size:11px}
+.hero h3{margin:10px 0 6px;font-size:30px;letter-spacing:-.02em}
+.hero p{margin:0;color:var(--t2);font-size:13.5px;max-width:420px}
+.price{display:flex;align-items:center;gap:8px;font-weight:800;font-size:18px;margin-top:14px}
+.price s{color:var(--t3);font-weight:600;font-size:13px}
+.disc{background:#D7373F;color:#fff;font-size:11px;font-weight:800;border-radius:6px;padding:2px 6px}
+.pcards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.pcard{border-radius:18px;background:var(--card);box-shadow:inset 0 0 0 1px var(--hair2);padding:8px 8px 12px;position:relative}
+.pcard .art{height:118px;border-radius:13px;display:grid;place-items:center;background:radial-gradient(50% 60% at 50% 50%,rgba(var(--t),.28),transparent 70%),#151726}
+.pcard .art .o{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(150deg,rgba(var(--t),.95),rgba(var(--t),.55));color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.12),0 10px 26px rgba(var(--t),.35)}
+.pcard .nm{font-weight:650;font-size:14px;margin:10px 4px 2px}
+.pcard .mt{display:flex;justify-content:space-between;align-items:center;margin:0 4px;font-size:12.5px;color:var(--t3)}
+.pcard .mt b{color:var(--coin-t);display:flex;align-items:center;gap:5px;font-size:13px}
+.cpn{position:absolute;top:14px;left:14px;height:22px;padding:0 8px;border-radius:7px;background:rgba(var(--r-coupon),.22);color:#8BF2E0;font-size:11px;font-weight:750;display:flex;align-items:center;gap:5px;box-shadow:inset 0 0 0 1px rgba(var(--r-coupon),.5)}
+
+/* scrim + dialog */
+.scrim{position:absolute;inset:0;background:rgba(6,7,14,.62);backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px);display:grid;place-items:center;z-index:20}
+.dlg{border-radius:28px;background:var(--glass-strong);box-shadow:0 30px 80px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.10),inset 0 0 0 1px var(--hair);position:relative;overflow:hidden}
+.xbtn{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--chip);color:var(--t2)}
+
+/* ---------- iPhone frame ---------- */
+.pframe{width:393px;height:852px;border-radius:56px;position:relative;overflow:hidden;background:var(--aurora);flex:none;box-shadow:0 0 0 10px #1a1b22,0 0 0 11px #2c2e38,0 30px 70px rgba(0,0,0,.55)}
+.pstat{height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 30px 0 38px;font-weight:650;font-size:16px;position:relative;z-index:5}
+.island{position:absolute;left:50%;top:11px;width:124px;height:36px;border-radius:20px;background:#000;transform:translateX(-50%)}
+.pstat .rs{display:flex;gap:6px;align-items:center}
+.pbody{position:absolute;left:0;right:0;top:54px;bottom:0;overflow:hidden}
+.ptabs{position:absolute;left:14px;right:14px;bottom:22px;height:64px;border-radius:32px;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.06)),rgba(24,26,40,.55);backdrop-filter:blur(30px) saturate(180%);-webkit-backdrop-filter:blur(30px) saturate(180%);box-shadow:inset 0 0 0 1px var(--hair),0 10px 30px rgba(0,0,0,.35);display:grid;grid-template-columns:repeat(5,1fr);align-items:center;z-index:8}
+.ptab{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;font-weight:600;color:var(--t3);position:relative}
+.ptab.on{color:#fff}
+.ptab.on::before{content:"";position:absolute;inset:-8px 4px;border-radius:24px;background:rgba(255,255,255,.12)}
+.ptab>*{position:relative}
+.ptab .dot{position:absolute;top:-2px;right:18px;width:8px;height:8px;border-radius:50%;background:var(--brand-hi);box-shadow:0 0 0 2px #22243a}
+.homeind{position:absolute;left:50%;bottom:8px;width:134px;height:5px;border-radius:3px;background:rgba(255,255,255,.85);transform:translateX(-50%);z-index:9}
+.plt{display:flex;align-items:center;justify-content:space-between;padding:6px 18px 0}
+.plt h2{margin:0;font-size:32px;letter-spacing:-.02em;font-weight:800}
+.psheet{position:absolute;inset:0;background:var(--glass-strong);backdrop-filter:blur(40px);-webkit-backdrop-filter:blur(40px);z-index:6}
+.pgrab{width:38px;height:5px;border-radius:3px;background:rgba(255,255,255,.3);margin:8px auto 0}
+
+/* reward glyph */
+.rg{display:grid;place-items:center;border-radius:50%;color:#fff;background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.45),transparent 45%),linear-gradient(150deg,rgba(var(--t),1),rgba(var(--t),.55));box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.25),0 8px 24px rgba(var(--t),.35);flex:none}
+.rg.sq{border-radius:28%}
+
+/* odds + history lists */
+.olist{display:flex;flex-direction:column;gap:2px}
+.orow{display:flex;align-items:center;gap:12px;padding:8px 6px;border-radius:12px}
+.orow .rg{width:32px;height:32px}
+.orow .l{flex:1;min-width:0}
+.orow .l b{display:block;font-size:13.5px;font-weight:650}
+.orow .l span{font-size:12px;color:var(--t3)}
+.orow .p{font-weight:750;font-size:14px;font-variant-numeric:tabular-nums;width:52px;text-align:right}
+.obar{height:4px;border-radius:2px;background:rgba(255,255,255,.08);margin-top:5px;overflow:hidden}
+.obar i{display:block;height:100%;border-radius:2px;background:rgba(var(--t),.9)}
+.fair{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:14px;background:rgba(var(--brand-rgb),.10);box-shadow:inset 0 0 0 1px rgba(var(--brand-rgb),.25);font-size:12.5px;color:var(--t2);line-height:1.45}
+.fair svg{color:var(--brand-hi);margin-top:1px}
+.hrow{display:flex;align-items:center;gap:12px;padding:9px 6px;border-bottom:1px solid var(--hair2)}
+.hrow:last-child{border-bottom:0}
+.hrow .rg{width:34px;height:34px}
+.hrow .l{flex:1;min-width:0}
+.hrow .l b{display:block;font-size:13.5px;font-weight:650}
+.hrow .l span{font-size:12px;color:var(--t3)}
+.hst{font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:8px;background:var(--chip);color:var(--t3);white-space:nowrap}
+.hst.ok{background:rgba(59,214,113,.14);color:var(--ok-t)}
+.hst.wait{background:rgba(var(--r-shield),.14);color:#FFC08A}
+.seg{display:flex;padding:3px;border-radius:12px;background:var(--field);box-shadow:inset 0 0 0 1px var(--hair2)}
+.seg button{flex:1;height:30px;border-radius:9px;font-size:13px;font-weight:650;color:var(--t3);display:flex;align-items:center;justify-content:center;gap:6px}
+.seg button.on{background:rgba(255,255,255,.12);color:var(--t1);box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.cd{font-variant-numeric:tabular-nums}
+.plusline{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:linear-gradient(90deg,rgba(var(--brand-rgb),.18),rgba(var(--violet-rgb),.18));box-shadow:inset 0 0 0 1px rgba(var(--violet-rgb),.35);font-size:12.5px;color:var(--t2)}
+.plusline b{color:#fff}
+.pluslogo{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:linear-gradient(140deg,#7C9BFF,#8E6BFF);color:#fff;flex:none}
+@media (prefers-reduced-motion:reduce){*{animation-duration:1ms!important;transition-duration:1ms!important}}
+
+/* ---- Draft A: classic wheel, slice size = odds ---- */
+.wheel{position:relative;flex:none}
+.wheel svg.wdisc{display:block;width:100%;height:100%;will-change:transform}
+.wheel .ptr{position:absolute;left:50%;top:-10px;width:34px;height:44px;margin-left:-17px;transform-origin:50% 12px;transition:transform .14s cubic-bezier(.3,1.6,.5,1);z-index:3;filter:drop-shadow(0 4px 8px rgba(0,0,0,.45))}
+.wheel .hub{position:absolute;left:50%;top:50%;width:24%;height:24%;transform:translate(-50%,-50%);border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 40% 30%,#3a3f5c,#1d2030 70%);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.16),0 8px 20px rgba(0,0,0,.45);z-index:2}
+.wheel .glow{position:absolute;inset:-6%;border-radius:50%;background:radial-gradient(circle,rgba(var(--brand-rgb),.28),transparent 62%);z-index:-1}
+.wheel.is-dim svg.wdisc{opacity:.32;transition:opacity .4s}
+.wheel.is-done .ptr{filter:drop-shadow(0 0 10px rgba(var(--brand-rgb),.9))}
+.wheel .lock{position:absolute;inset:0;display:grid;place-items:center;z-index:4}
+.slice-hi{animation:sliceHi 1.2s ease-out 1 both}
+@keyframes sliceHi{0%{opacity:0}30%{opacity:1}100%{opacity:.85}}
+
+.wdlg{width:940px;height:700px;display:flex;flex-direction:column}
+.wdlg-h{display:flex;align-items:flex-start;gap:14px;padding:24px 26px 0}
+.wdlg-h h3{margin:0;font-size:22px;letter-spacing:-.01em}
+.wdlg-h p{margin:4px 0 0;color:var(--t2);font-size:13.5px}
+.wdlg-b{flex:1;display:grid;grid-template-columns:1fr 340px;gap:22px;padding:14px 26px 24px;min-height:0}
+.wstage{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+.wside{border-radius:20px;background:rgba(0,0,0,.18);box-shadow:inset 0 0 0 1px var(--hair2);padding:12px;display:flex;flex-direction:column;gap:10px;min-height:0;overflow:hidden}
+.spinbtn{min-width:220px}
+.spinbtn[disabled]{opacity:.55;cursor:default;box-shadow:none}
+.leftline{font-size:12.5px;color:var(--t3);display:flex;gap:8px;align-items:center}
+.res{position:absolute;left:50%;top:46%;width:330px;transform:translate(-50%,-50%) scale(.86);opacity:0;pointer-events:none;border-radius:24px;padding:22px 22px 18px;text-align:center;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.05)),rgba(22,24,38,.94);box-shadow:0 24px 60px rgba(0,0,0,.55),inset 0 0 0 1px rgba(var(--t),.45),inset 0 1px 0 rgba(255,255,255,.12);transition:transform .5s cubic-bezier(.2,1.5,.4,1),opacity .25s;z-index:6}
+.res.on{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto}
+.res .rg{margin:0 auto}
+.res .k{margin-top:12px;font-size:12px;font-weight:750;letter-spacing:.1em;color:rgba(var(--t),1);text-transform:uppercase;filter:brightness(1.35)}
+.res h4{margin:4px 0 4px;font-size:22px;letter-spacing:-.01em}
+.res p{margin:0;color:var(--t2);font-size:13px;line-height:1.45}
+.res .acts{display:flex;gap:8px;justify-content:center;margin-top:16px}
+.res .nx{margin-top:12px;font-size:12px;color:var(--t3);display:flex;gap:6px;justify-content:center;align-items:center}
+.res.on .rg{animation:pop .7s cubic-bezier(.2,1.6,.4,1) 1}
+@keyframes pop{0%{transform:scale(.4) rotate(-20deg)}100%{transform:scale(1) rotate(0)}}
+.spark{position:absolute;width:6px;height:6px;border-radius:50%;background:rgba(var(--t),1);opacity:0;z-index:7;pointer-events:none}
+.res.on~.spark{animation:spark 1s cubic-bezier(.2,.8,.3,1) 1 both}
+@keyframes spark{0%{opacity:0;transform:translate(0,0) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.2)}}
+
+/* store wheel card */
+.wcard{border-radius:20px;padding:16px;display:flex;gap:14px;align-items:center;background:linear-gradient(160deg,rgba(var(--brand-rgb),.24),rgba(var(--violet-rgb),.14)),rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(var(--brand-rgb),.4)}
+.wcard .mini{width:96px;height:96px;flex:none;position:relative}
+.wcard h5{margin:0;font-size:16px}
+.wcard p{margin:4px 0 10px;color:var(--t2);font-size:12.5px;line-height:1.4}
+
+/* phone sheet */
+.ps-h{display:flex;align-items:center;gap:12px;padding:10px 18px 0}
+.ps-h h3{margin:0;font-size:22px;flex:1}
+.ps-sub{padding:2px 18px 0;color:var(--t2);font-size:13px}
+.ps-stage{position:relative;display:flex;flex-direction:column;align-items:center;gap:16px;margin-top:22px}
+.ps-foot{padding:0 18px;margin-top:16px;display:flex;flex-direction:column;gap:10px}
+.crop{border-radius:18px;overflow:hidden;background:var(--aurora);box-shadow:0 20px 50px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.07);position:relative;padding:10px}
+.wallet{padding:18px}
+.dc-row{display:flex;align-items:center;gap:14px;padding:14px;border-radius:16px;background:var(--card);box-shadow:inset 0 0 0 1px var(--hair2)}
+.dc-row h6{margin:0;font-size:14.5px}
+.dc-row span.s{font-size:12.5px;color:var(--t3)}
+.notif{width:360px;border-radius:16px;padding:12px 14px;background:rgba(28,30,44,.97);box-shadow:0 16px 40px rgba(0,0,0,.5),inset 0 0 0 1px var(--hair);display:flex;gap:12px}
+.wside .orow{padding:6px}
+.wside .orow{padding:4px 6px}
+
+</style></head>
+<body><div class="page" id="page"></div>
+<script>
+const ICONS = {"Storefront":"<path d=\"M232,96a7.89,7.89,0,0,0-.3-2.2L217.35,43.6A16.07,16.07,0,0,0,202,32H54A16.07,16.07,0,0,0,38.65,43.6L24.31,93.8A7.89,7.89,0,0,0,24,96h0v16a40,40,0,0,0,16,32v72a8,8,0,0,0,8,8H208a8,8,0,0,0,8-8V144a40,40,0,0,0,16-32V96ZM54,48H202l11.42,40H42.61Zm50,56h48v8a24,24,0,0,1-48,0Zm-16,0v8a24,24,0,0,1-35.12,21.26,7.88,7.88,0,0,0-1.82-1.06A24,24,0,0,1,40,112v-8ZM200,208H56V151.2a40.57,40.57,0,0,0,8,.8,40,40,0,0,0,32-16,40,40,0,0,0,64,0,40,40,0,0,0,32,16,40.57,40.57,0,0,0,8-.8Zm4.93-75.8a8.08,8.08,0,0,0-1.8,1.05A24,24,0,0,1,168,112v-8h48v8A24,24,0,0,1,204.93,132.2Z\"></path>","StorefrontF":"<path d=\"M231.69,93.81,217.35,43.6A16.07,16.07,0,0,0,202,32H54A16.07,16.07,0,0,0,38.65,43.6L24.31,93.81A7.94,7.94,0,0,0,24,96v16a40,40,0,0,0,16,32v72a8,8,0,0,0,8,8H208a8,8,0,0,0,8-8V144a40,40,0,0,0,16-32V96A7.94,7.94,0,0,0,231.69,93.81ZM88,112a24,24,0,0,1-35.12,21.26,7.88,7.88,0,0,0-1.82-1.06A24,24,0,0,1,40,112v-8H88Zm64,0a24,24,0,0,1-48,0v-8h48Zm64,0a24,24,0,0,1-11.07,20.2,8.08,8.08,0,0,0-1.8,1.05A24,24,0,0,1,168,112v-8h48Z\"></path>","Coins":"<path d=\"M184,89.57V84c0-25.08-37.83-44-88-44S8,58.92,8,84v40c0,20.89,26.25,37.49,64,42.46V172c0,25.08,37.83,44,88,44s88-18.92,88-44V132C248,111.3,222.58,94.68,184,89.57ZM232,132c0,13.22-30.79,28-72,28-3.73,0-7.43-.13-11.08-.37C170.49,151.77,184,139,184,124V105.74C213.87,110.19,232,122.27,232,132ZM72,150.25V126.46A183.74,183.74,0,0,0,96,128a183.74,183.74,0,0,0,24-1.54v23.79A163,163,0,0,1,96,152,163,163,0,0,1,72,150.25Zm96-40.32V124c0,8.39-12.41,17.4-32,22.87V123.5C148.91,120.37,159.84,115.71,168,109.93ZM96,56c41.21,0,72,14.78,72,28s-30.79,28-72,28S24,97.22,24,84,54.79,56,96,56ZM24,124V109.93c8.16,5.78,19.09,10.44,32,13.57v23.37C36.41,141.4,24,132.39,24,124Zm64,48v-4.17c2.63.1,5.29.17,8,.17,3.88,0,7.67-.13,11.39-.35A121.92,121.92,0,0,0,120,171.41v23.46C100.41,189.4,88,180.39,88,172Zm48,26.25V174.4a179.48,179.48,0,0,0,24,1.6,183.74,183.74,0,0,0,24-1.54v23.79a165.45,165.45,0,0,1-48,0Zm64-3.38V171.5c12.91-3.13,23.84-7.79,32-13.57V172C232,180.39,219.59,189.4,200,194.87Z\"></path>","CoinsF":"<path d=\"M184,89.57V84c0-25.08-37.83-44-88-44S8,58.92,8,84v40c0,20.89,26.25,37.49,64,42.46V172c0,25.08,37.83,44,88,44s88-18.92,88-44V132C248,111.3,222.58,94.68,184,89.57ZM56,146.87C36.41,141.4,24,132.39,24,124V109.93c8.16,5.78,19.09,10.44,32,13.57Zm80-23.37c12.91-3.13,23.84-7.79,32-13.57V124c0,8.39-12.41,17.4-32,22.87Zm-16,71.37C100.41,189.4,88,180.39,88,172v-4.17c2.63.1,5.29.17,8,.17,3.88,0,7.67-.13,11.39-.35A121.92,121.92,0,0,0,120,171.41Zm0-44.62A163,163,0,0,1,96,152a163,163,0,0,1-24-1.75V126.46A183.74,183.74,0,0,0,96,128a183.74,183.74,0,0,0,24-1.54Zm64,48a165.45,165.45,0,0,1-48,0V174.4a179.48,179.48,0,0,0,24,1.6,183.74,183.74,0,0,0,24-1.54ZM232,172c0,8.39-12.41,17.4-32,22.87V171.5c12.91-3.13,23.84-7.79,32-13.57Z\"></path>","Gift":"<path d=\"M216,72H180.92c.39-.33.79-.65,1.17-1A29.53,29.53,0,0,0,192,49.57,32.62,32.62,0,0,0,158.44,16,29.53,29.53,0,0,0,137,25.91a54.94,54.94,0,0,0-9,14.48,54.94,54.94,0,0,0-9-14.48A29.53,29.53,0,0,0,97.56,16,32.62,32.62,0,0,0,64,49.57,29.53,29.53,0,0,0,73.91,71c.38.33.78.65,1.17,1H40A16,16,0,0,0,24,88v32a16,16,0,0,0,16,16v64a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V136a16,16,0,0,0,16-16V88A16,16,0,0,0,216,72ZM149,36.51a13.69,13.69,0,0,1,10-4.5h.49A16.62,16.62,0,0,1,176,49.08a13.69,13.69,0,0,1-4.5,10c-9.49,8.4-25.24,11.36-35,12.4C137.7,60.89,141,45.5,149,36.51Zm-64.09.36A16.63,16.63,0,0,1,96.59,32h.49a13.69,13.69,0,0,1,10,4.5c8.39,9.48,11.35,25.2,12.39,34.92-9.72-1-25.44-4-34.92-12.39a13.69,13.69,0,0,1-4.5-10A16.6,16.6,0,0,1,84.87,36.87ZM40,88h80v32H40Zm16,48h64v64H56Zm144,64H136V136h64Zm16-80H136V88h80v32Z\"></path>","GiftF":"<path d=\"M216,72H180.92c.39-.33.79-.65,1.17-1A29.53,29.53,0,0,0,192,49.57,32.62,32.62,0,0,0,158.44,16,29.53,29.53,0,0,0,137,25.91a54.94,54.94,0,0,0-9,14.48,54.94,54.94,0,0,0-9-14.48A29.53,29.53,0,0,0,97.56,16,32.62,32.62,0,0,0,64,49.57,29.53,29.53,0,0,0,73.91,71c.38.33.78.65,1.17,1H40A16,16,0,0,0,24,88v32a16,16,0,0,0,16,16v64a16,16,0,0,0,16,16h60a4,4,0,0,0,4-4V120H40V88h80v32h16V88h80v32H136v92a4,4,0,0,0,4,4h60a16,16,0,0,0,16-16V136a16,16,0,0,0,16-16V88A16,16,0,0,0,216,72ZM84.51,59a13.69,13.69,0,0,1-4.5-10A16.62,16.62,0,0,1,96.59,32h.49a13.69,13.69,0,0,1,10,4.5c8.39,9.48,11.35,25.2,12.39,34.92C109.71,70.39,94,67.43,84.51,59Zm87,0c-9.49,8.4-25.24,11.36-35,12.4C137.7,60.89,141,45.5,149,36.51a13.69,13.69,0,0,1,10-4.5h.49A16.62,16.62,0,0,1,176,49.08,13.69,13.69,0,0,1,171.49,59Z\"></path>","Tag":"<path d=\"M243.31,136,144,36.69A15.86,15.86,0,0,0,132.69,32H40a8,8,0,0,0-8,8v92.69A15.86,15.86,0,0,0,36.69,144L136,243.31a16,16,0,0,0,22.63,0l84.68-84.68a16,16,0,0,0,0-22.63Zm-96,96L48,132.69V48h84.69L232,147.31ZM96,84A12,12,0,1,1,84,72,12,12,0,0,1,96,84Z\"></path>","TagF":"<path d=\"M243.31,136,144,36.69A15.86,15.86,0,0,0,132.69,32H40a8,8,0,0,0-8,8v92.69A15.86,15.86,0,0,0,36.69,144L136,243.31a16,16,0,0,0,22.63,0l84.68-84.68a16,16,0,0,0,0-22.63ZM84,96A12,12,0,1,1,96,84,12,12,0,0,1,84,96Z\"></path>","Ticket":"<path d=\"M232,104a8,8,0,0,0,8-8V64a16,16,0,0,0-16-16H32A16,16,0,0,0,16,64V96a8,8,0,0,0,8,8,24,24,0,0,1,0,48,8,8,0,0,0-8,8v32a16,16,0,0,0,16,16H224a16,16,0,0,0,16-16V160a8,8,0,0,0-8-8,24,24,0,0,1,0-48ZM32,167.2a40,40,0,0,0,0-78.4V64H88V192H32Zm192,0V192H104V64H224V88.8a40,40,0,0,0,0,78.4Z\"></path>","TicketF":"<path d=\"M232,104a8,8,0,0,0,8-8V64a16,16,0,0,0-16-16H32A16,16,0,0,0,16,64V96a8,8,0,0,0,8,8,24,24,0,0,1,0,48,8,8,0,0,0-8,8v32a16,16,0,0,0,16,16H224a16,16,0,0,0,16-16V160a8,8,0,0,0-8-8,24,24,0,0,1,0-48ZM32,167.2a40,40,0,0,0,0-78.4V64H88V192H32Z\"></path>","TShirt":"<path d=\"M247.59,61.22,195.83,33A8,8,0,0,0,192,32H160a8,8,0,0,0-8,8,24,24,0,0,1-48,0,8,8,0,0,0-8-8H64a8,8,0,0,0-3.84,1L8.41,61.22A15.76,15.76,0,0,0,1.82,82.48l19.27,36.81A16.37,16.37,0,0,0,35.67,128H56v80a16,16,0,0,0,16,16H184a16,16,0,0,0,16-16V128h20.34a16.37,16.37,0,0,0,14.58-8.71l19.27-36.81A15.76,15.76,0,0,0,247.59,61.22ZM35.67,112a.62.62,0,0,1-.41-.13L16.09,75.26,56,53.48V112ZM184,208H72V48h16.8a40,40,0,0,0,78.38,0H184Zm36.75-96.14a.55.55,0,0,1-.41.14H200V53.48l39.92,21.78Z\"></path>","TShirtF":"<path d=\"M247.59,61.22,195.83,33A8,8,0,0,0,192,32H160a8,8,0,0,0-8,8,24,24,0,0,1-48,0,8,8,0,0,0-8-8H64a8,8,0,0,0-3.84,1L8.41,61.22A15.76,15.76,0,0,0,1.82,82.48l19.27,36.81A16.37,16.37,0,0,0,35.67,128H56v80a16,16,0,0,0,16,16H184a16,16,0,0,0,16-16V128h20.34a16.37,16.37,0,0,0,14.58-8.71l19.27-36.81A15.76,15.76,0,0,0,247.59,61.22ZM35.67,112a.62.62,0,0,1-.41-.13L16.09,75.26,56,53.48V112Zm185.07-.14a.55.55,0,0,1-.41.14H200V53.48l39.92,21.78Z\"></path>","ShieldCheck":"<path d=\"M208,40H48A16,16,0,0,0,32,56v56c0,52.72,25.52,84.67,46.93,102.19,23.06,18.86,46,25.26,47,25.53a8,8,0,0,0,4.2,0c1-.27,23.91-6.67,47-25.53C198.48,196.67,224,164.72,224,112V56A16,16,0,0,0,208,40Zm0,72c0,37.07-13.66,67.16-40.6,89.42A129.3,129.3,0,0,1,128,223.62a128.25,128.25,0,0,1-38.92-21.81C61.82,179.51,48,149.3,48,112l0-56,160,0ZM82.34,141.66a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32l-56,56a8,8,0,0,1-11.32,0Z\"></path>","ShieldCheckF":"<path d=\"M208,40H48A16,16,0,0,0,32,56v56c0,52.72,25.52,84.67,46.93,102.19,23.06,18.86,46,25.26,47,25.53a8,8,0,0,0,4.2,0c1-.27,23.91-6.67,47-25.53C198.48,196.67,224,164.72,224,112V56A16,16,0,0,0,208,40Zm-34.32,69.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z\"></path>","Flame":"<path d=\"M173.79,51.48a221.25,221.25,0,0,0-41.67-34.34,8,8,0,0,0-8.24,0A221.25,221.25,0,0,0,82.21,51.48C54.59,80.48,40,112.47,40,144a88,88,0,0,0,176,0C216,112.47,201.41,80.48,173.79,51.48ZM96,184c0-27.67,22.53-47.28,32-54.3,9.48,7,32,26.63,32,54.3a32,32,0,0,1-64,0Zm77.27,15.93A47.8,47.8,0,0,0,176,184c0-44-42.09-69.79-43.88-70.86a8,8,0,0,0-8.24,0C122.09,114.21,80,140,80,184a47.8,47.8,0,0,0,2.73,15.93A71.88,71.88,0,0,1,56,144c0-34.41,20.4-63.15,37.52-81.19A216.21,216.21,0,0,1,128,33.54a215.77,215.77,0,0,1,34.48,29.27C193.49,95.5,200,125,200,144A71.88,71.88,0,0,1,173.27,199.93Z\"></path>","FlameF":"<path d=\"M173.79,51.48a221.25,221.25,0,0,0-41.67-34.34,8,8,0,0,0-8.24,0A221.25,221.25,0,0,0,82.21,51.48C54.59,80.48,40,112.47,40,144a88,88,0,0,0,176,0C216,112.47,201.41,80.48,173.79,51.48ZM96,184c0-27.67,22.53-47.28,32-54.3,9.48,7,32,26.63,32,54.3a32,32,0,0,1-64,0Z\"></path>","Diamond":"<path d=\"M235.33,116.72,139.28,20.66a16,16,0,0,0-22.56,0l-96,96.06a16,16,0,0,0,0,22.56l96.05,96.06h0a16,16,0,0,0,22.56,0l96.05-96.06a16,16,0,0,0,0-22.56ZM128,224h0L32,128,128,32,224,128Z\"></path>","DiamondF":"<path d=\"M240,128a15.85,15.85,0,0,1-4.67,11.28l-96.05,96.06a16,16,0,0,1-22.56,0h0l-96-96.06a16,16,0,0,1,0-22.56l96.05-96.06a16,16,0,0,1,22.56,0l96.05,96.06A15.85,15.85,0,0,1,240,128Z\"></path>","Star":"<path d=\"M239.18,97.26A16.38,16.38,0,0,0,224.92,86l-59-4.76L143.14,26.15a16.36,16.36,0,0,0-30.27,0L90.11,81.23,31.08,86a16.46,16.46,0,0,0-9.37,28.86l45,38.83L53,211.75a16.38,16.38,0,0,0,24.5,17.82L128,198.49l50.53,31.08A16.4,16.4,0,0,0,203,211.75l-13.76-58.07,45-38.83A16.43,16.43,0,0,0,239.18,97.26Zm-15.34,5.47-48.7,42a8,8,0,0,0-2.56,7.91l14.88,62.8a.37.37,0,0,1-.17.48c-.18.14-.23.11-.38,0l-54.72-33.65a8,8,0,0,0-8.38,0L69.09,215.94c-.15.09-.19.12-.38,0a.37.37,0,0,1-.17-.48l14.88-62.8a8,8,0,0,0-2.56-7.91l-48.7-42c-.12-.1-.23-.19-.13-.5s.18-.27.33-.29l63.92-5.16A8,8,0,0,0,103,91.86l24.62-59.61c.08-.17.11-.25.35-.25s.27.08.35.25L153,91.86a8,8,0,0,0,6.75,4.92l63.92,5.16c.15,0,.24,0,.33.29S224,102.63,223.84,102.73Z\"></path>","StarF":"<path d=\"M234.29,114.85l-45,38.83L203,211.75a16.4,16.4,0,0,1-24.5,17.82L128,198.49,77.47,229.57A16.4,16.4,0,0,1,53,211.75l13.76-58.07-45-38.83A16.46,16.46,0,0,1,31.08,86l59-4.76,22.76-55.08a16.36,16.36,0,0,1,30.27,0l22.75,55.08,59,4.76a16.46,16.46,0,0,1,9.37,28.86Z\"></path>","Clock":"<path d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z\"></path>","ClockF":"<path d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm56,112H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48a8,8,0,0,1,0,16Z\"></path>","ClockCountdown":"<path d=\"M232,136.66A104.12,104.12,0,1,1,119.34,24,8,8,0,0,1,120.66,40,88.12,88.12,0,1,0,216,135.34,8,8,0,0,1,232,136.66ZM120,72v56a8,8,0,0,0,8,8h56a8,8,0,0,0,0-16H136V72a8,8,0,0,0-16,0Zm40-24a12,12,0,1,0-12-12A12,12,0,0,0,160,48Zm36,24a12,12,0,1,0-12-12A12,12,0,0,0,196,72Zm24,36a12,12,0,1,0-12-12A12,12,0,0,0,220,108Z\"></path>","ClockCountdownF":"<path d=\"M208,96a12,12,0,1,1,12,12A12,12,0,0,1,208,96ZM196,72a12,12,0,1,0-12-12A12,12,0,0,0,196,72Zm28.66,56a8,8,0,0,0-8.63,7.31A88.12,88.12,0,1,1,120.66,40,8,8,0,0,0,119.34,24,104.12,104.12,0,1,0,232,136.66,8,8,0,0,0,224.66,128ZM128,56a72,72,0,1,1-72,72A72.08,72.08,0,0,1,128,56Zm-8,72a8,8,0,0,0,8,8h48a8,8,0,0,0,0-16H136V80a8,8,0,0,0-16,0Zm40-80a12,12,0,1,0-12-12A12,12,0,0,0,160,48Z\"></path>","Info":"<path d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z\"></path>","InfoF":"<path d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm-4,48a12,12,0,1,1-12,12A12,12,0,0,1,124,72Zm12,112a16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40a8,8,0,0,1,0,16Z\"></path>","Percent":"<path d=\"M205.66,61.64l-144,144a8,8,0,0,1-11.32-11.32l144-144a8,8,0,0,1,11.32,11.31ZM50.54,101.44a36,36,0,0,1,50.92-50.91h0a36,36,0,0,1-50.92,50.91ZM56,76A20,20,0,1,0,90.14,61.84h0A20,20,0,0,0,56,76ZM216,180a36,36,0,1,1-10.54-25.46h0A35.76,35.76,0,0,1,216,180Zm-16,0a20,20,0,1,0-5.86,14.14A19.87,19.87,0,0,0,200,180Z\"></path>","PercentF":"<path d=\"M176,172a12,12,0,1,1-12-12A12,12,0,0,1,176,172ZM92,96A12,12,0,1,0,80,84,12,12,0,0,0,92,96ZM224,48V208a16,16,0,0,1-16,16H48a16,16,0,0,1-16-16V48A16,16,0,0,1,48,32H208A16,16,0,0,1,224,48ZM64,84A28,28,0,1,0,92,56,28,28,0,0,0,64,84Zm128,88a28,28,0,1,0-28,28A28,28,0,0,0,192,172ZM189.66,66.34a8,8,0,0,0-11.32,0l-112,112a8,8,0,0,0,11.32,11.32l112-112A8,8,0,0,0,189.66,66.34Z\"></path>","ClockCounterClockwise":"<path d=\"M136,80v43.47l36.12,21.67a8,8,0,0,1-8.24,13.72l-40-24A8,8,0,0,1,120,128V80a8,8,0,0,1,16,0Zm-8-48A95.44,95.44,0,0,0,60.08,60.15C52.81,67.51,46.35,74.59,40,82V64a8,8,0,0,0-16,0v40a8,8,0,0,0,8,8H72a8,8,0,0,0,0-16H49c7.15-8.42,14.27-16.35,22.39-24.57a80,80,0,1,1,1.66,114.75,8,8,0,1,0-11,11.64A96,96,0,1,0,128,32Z\"></path>","ClockCounterClockwiseF":"<path d=\"M224,128A96,96,0,0,1,62.11,197.82a8,8,0,1,1,11-11.64A80,80,0,1,0,71.43,71.43C67.9,75,64.58,78.51,61.35,82L77.66,98.34A8,8,0,0,1,72,112H32a8,8,0,0,1-8-8V64a8,8,0,0,1,13.66-5.66L50,70.7c3.22-3.49,6.54-7,10.06-10.55A96,96,0,0,1,224,128ZM128,72a8,8,0,0,0-8,8v48a8,8,0,0,0,3.88,6.86l40,24a8,8,0,1,0,8.24-13.72L136,123.47V80A8,8,0,0,0,128,72Z\"></path>","Crown":"<path d=\"M248,80a28,28,0,1,0-51.12,15.77l-26.79,33L146,73.4a28,28,0,1,0-36.06,0L85.91,128.74l-26.79-33a28,28,0,1,0-26.6,12L47,194.63A16,16,0,0,0,62.78,208H193.22A16,16,0,0,0,209,194.63l14.47-86.85A28,28,0,0,0,248,80ZM128,40a12,12,0,1,1-12,12A12,12,0,0,1,128,40ZM24,80A12,12,0,1,1,36,92,12,12,0,0,1,24,80ZM193.22,192H62.78L48.86,108.52,81.79,149A8,8,0,0,0,88,152a7.83,7.83,0,0,0,1.08-.07,8,8,0,0,0,6.26-4.74l29.3-67.4a27,27,0,0,0,6.72,0l29.3,67.4a8,8,0,0,0,6.26,4.74A7.83,7.83,0,0,0,168,152a8,8,0,0,0,6.21-3l32.93-40.52ZM220,92a12,12,0,1,1,12-12A12,12,0,0,1,220,92Z\"></path>","CrownF":"<path d=\"M248,80a28,28,0,1,0-51.12,15.77l-26.79,33L146,73.4a28,28,0,1,0-36.06,0L85.91,128.74l-26.79-33a28,28,0,1,0-26.6,12L47,194.63A16,16,0,0,0,62.78,208H193.22A16,16,0,0,0,209,194.63l14.47-86.85A28,28,0,0,0,248,80ZM128,40a12,12,0,1,1-12,12A12,12,0,0,1,128,40ZM24,80A12,12,0,1,1,36,92,12,12,0,0,1,24,80ZM220,92a12,12,0,1,1,12-12A12,12,0,0,1,220,92Z\"></path>","X":"<path d=\"M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z\"></path>","XF":"<path d=\"M208,32H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM181.66,170.34a8,8,0,0,1-11.32,11.32L128,139.31,85.66,181.66a8,8,0,0,1-11.32-11.32L116.69,128,74.34,85.66A8,8,0,0,1,85.66,74.34L128,116.69l42.34-42.35a8,8,0,0,1,11.32,11.32L139.31,128Z\"></path>","CaretRight":"<path d=\"M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z\"></path>","CaretRightF":"<path d=\"M181.66,133.66l-80,80A8,8,0,0,1,88,208V48a8,8,0,0,1,13.66-5.66l80,80A8,8,0,0,1,181.66,133.66Z\"></path>","CaretLeft":"<path d=\"M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z\"></path>","CaretLeftF":"<path d=\"M168,48V208a8,8,0,0,1-13.66,5.66l-80-80a8,8,0,0,1,0-11.32l80-80A8,8,0,0,1,168,48Z\"></path>","ArrowsClockwise":"<path d=\"M224,48V96a8,8,0,0,1-8,8H168a8,8,0,0,1,0-16h28.69L182.06,73.37a79.56,79.56,0,0,0-56.13-23.43h-.45A79.52,79.52,0,0,0,69.59,72.71,8,8,0,0,1,58.41,61.27a96,96,0,0,1,135,.79L208,76.69V48a8,8,0,0,1,16,0ZM186.41,183.29a80,80,0,0,1-112.47-.66L59.31,168H88a8,8,0,0,0,0-16H40a8,8,0,0,0-8,8v48a8,8,0,0,0,16,0V179.31l14.63,14.63A95.43,95.43,0,0,0,130,222.06h.53a95.36,95.36,0,0,0,67.07-27.33,8,8,0,0,0-11.18-11.44Z\"></path>","ArrowsClockwiseF":"<path d=\"M224,48V96a8,8,0,0,1-8,8H168a8,8,0,0,1-5.66-13.66L180.65,72a79.48,79.48,0,0,0-54.72-22.09h-.45A79.52,79.52,0,0,0,69.59,72.71,8,8,0,0,1,58.41,61.27,96,96,0,0,1,192,60.7l18.36-18.36A8,8,0,0,1,224,48ZM186.41,183.29A80,80,0,0,1,75.35,184l18.31-18.31A8,8,0,0,0,88,152H40a8,8,0,0,0-8,8v48a8,8,0,0,0,13.66,5.66L64,195.3a95.42,95.42,0,0,0,66,26.76h.53a95.36,95.36,0,0,0,67.07-27.33,8,8,0,0,0-11.18-11.44Z\"></path>","SpeakerHigh":"<path d=\"M155.51,24.81a8,8,0,0,0-8.42.88L77.25,80H32A16,16,0,0,0,16,96v64a16,16,0,0,0,16,16H77.25l69.84,54.31A8,8,0,0,0,160,224V32A8,8,0,0,0,155.51,24.81ZM32,96H72v64H32ZM144,207.64,88,164.09V91.91l56-43.55Zm54-106.08a40,40,0,0,1,0,52.88,8,8,0,0,1-12-10.58,24,24,0,0,0,0-31.72,8,8,0,0,1,12-10.58ZM248,128a79.9,79.9,0,0,1-20.37,53.34,8,8,0,0,1-11.92-10.67,64,64,0,0,0,0-85.33,8,8,0,1,1,11.92-10.67A79.83,79.83,0,0,1,248,128Z\"></path>","SpeakerHighF":"<path d=\"M160,32.25V223.69a8.29,8.29,0,0,1-3.91,7.18,8,8,0,0,1-9-.56l-65.57-51A4,4,0,0,1,80,176.16V79.84a4,4,0,0,1,1.55-3.15l65.57-51a8,8,0,0,1,10,.16A8.27,8.27,0,0,1,160,32.25ZM60,80H32A16,16,0,0,0,16,96v64a16,16,0,0,0,16,16H60a4,4,0,0,0,4-4V84A4,4,0,0,0,60,80Zm126.77,20.84a8,8,0,0,0-.72,11.3,24,24,0,0,1,0,31.72,8,8,0,1,0,12,10.58,40,40,0,0,0,0-52.88A8,8,0,0,0,186.74,100.84Zm40.89-26.17a8,8,0,1,0-11.92,10.66,64,64,0,0,1,0,85.34,8,8,0,1,0,11.92,10.66,80,80,0,0,0,0-106.66Z\"></path>","DeviceMobile":"<path d=\"M176,16H80A24,24,0,0,0,56,40V216a24,24,0,0,0,24,24h96a24,24,0,0,0,24-24V40A24,24,0,0,0,176,16ZM72,64H184V192H72Zm8-32h96a8,8,0,0,1,8,8v8H72V40A8,8,0,0,1,80,32Zm96,192H80a8,8,0,0,1-8-8v-8H184v8A8,8,0,0,1,176,224Z\"></path>","DeviceMobileF":"<path d=\"M176,16H80A24,24,0,0,0,56,40V216a24,24,0,0,0,24,24h96a24,24,0,0,0,24-24V40A24,24,0,0,0,176,16ZM80,32h96a8,8,0,0,1,8,8v8H72V40A8,8,0,0,1,80,32Zm96,192H80a8,8,0,0,1-8-8v-8H184v8A8,8,0,0,1,176,224Z\"></path>","Vibrate":"<path d=\"M160,32H96A24,24,0,0,0,72,56V200a24,24,0,0,0,24,24h64a24,24,0,0,0,24-24V56A24,24,0,0,0,160,32Zm8,168a8,8,0,0,1-8,8H96a8,8,0,0,1-8-8V56a8,8,0,0,1,8-8h64a8,8,0,0,1,8,8ZM216,88v80a8,8,0,0,1-16,0V88a8,8,0,0,1,16,0Zm32,16v48a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0ZM56,88v80a8,8,0,0,1-16,0V88a8,8,0,0,1,16,0ZM24,104v48a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Z\"></path>","VibrateF":"<path d=\"M184,56V200a24,24,0,0,1-24,24H96a24,24,0,0,1-24-24V56A24,24,0,0,1,96,32h64A24,24,0,0,1,184,56Zm24,24a8,8,0,0,0-8,8v80a8,8,0,0,0,16,0V88A8,8,0,0,0,208,80Zm32,16a8,8,0,0,0-8,8v48a8,8,0,0,0,16,0V104A8,8,0,0,0,240,96ZM48,80a8,8,0,0,0-8,8v80a8,8,0,0,0,16,0V88A8,8,0,0,0,48,80ZM16,96a8,8,0,0,0-8,8v48a8,8,0,0,0,16,0V104A8,8,0,0,0,16,96Z\"></path>","Bell":"<path d=\"M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216ZM48,184c7.7-13.24,16-43.92,16-80a64,64,0,1,1,128,0c0,36.05,8.28,66.73,16,80Z\"></path>","BellF":"<path d=\"M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216Z\"></path>","House":"<path d=\"M219.31,108.68l-80-80a16,16,0,0,0-22.62,0l-80,80A15.87,15.87,0,0,0,32,120v96a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V160h32v56a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V120A15.87,15.87,0,0,0,219.31,108.68ZM208,208H160V152a8,8,0,0,0-8-8H104a8,8,0,0,0-8,8v56H48V120l80-80,80,80Z\"></path>","HouseF":"<path d=\"M224,120v96a8,8,0,0,1-8,8H160a8,8,0,0,1-8-8V164a4,4,0,0,0-4-4H108a4,4,0,0,0-4,4v52a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V120a16,16,0,0,1,4.69-11.31l80-80a16,16,0,0,1,22.62,0l80,80A16,16,0,0,1,224,120Z\"></path>","ChatCircle":"<path d=\"M128,24A104,104,0,0,0,36.18,176.88L24.83,210.93a16,16,0,0,0,20.24,20.24l34.05-11.35A104,104,0,1,0,128,24Zm0,192a87.87,87.87,0,0,1-44.06-11.81,8,8,0,0,0-6.54-.67L40,216,52.47,178.6a8,8,0,0,0-.66-6.54A88,88,0,1,1,128,216Z\"></path>","ChatCircleF":"<path d=\"M232,128A104,104,0,0,1,79.12,219.82L45.07,231.17a16,16,0,0,1-20.24-20.24l11.35-34.05A104,104,0,1,1,232,128Z\"></path>","ChatsCircle":"<path d=\"M232.07,186.76a80,80,0,0,0-62.5-114.17A80,80,0,1,0,23.93,138.76l-7.27,24.71a16,16,0,0,0,19.87,19.87l24.71-7.27a80.39,80.39,0,0,0,25.18,7.35,80,80,0,0,0,108.34,40.65l24.71,7.27a16,16,0,0,0,19.87-19.86ZM62,159.5a8.28,8.28,0,0,0-2.26.32L32,168l8.17-27.76a8,8,0,0,0-.63-6,64,64,0,1,1,26.26,26.26A8,8,0,0,0,62,159.5Zm153.79,28.73L224,216l-27.76-8.17a8,8,0,0,0-6,.63,64.05,64.05,0,0,1-85.87-24.88A79.93,79.93,0,0,0,174.7,89.71a64,64,0,0,1,41.75,92.48A8,8,0,0,0,215.82,188.23Z\"></path>","ChatsCircleF":"<path d=\"M232.07,186.76a80,80,0,0,0-62.5-114.17A80,80,0,1,0,23.93,138.76l-7.27,24.71a16,16,0,0,0,19.87,19.87l24.71-7.27a80.39,80.39,0,0,0,25.18,7.35,80,80,0,0,0,108.34,40.65l24.71,7.27a16,16,0,0,0,19.87-19.86Zm-16.25,1.47L224,216l-27.76-8.17a8,8,0,0,0-6,.63,64.05,64.05,0,0,1-85.87-24.88A79.93,79.93,0,0,0,174.7,89.71a64,64,0,0,1,41.75,92.48A8,8,0,0,0,215.82,188.23Z\"></path>","Users":"<path d=\"M117.25,157.92a60,60,0,1,0-66.5,0A95.83,95.83,0,0,0,3.53,195.63a8,8,0,1,0,13.4,8.74,80,80,0,0,1,134.14,0,8,8,0,0,0,13.4-8.74A95.83,95.83,0,0,0,117.25,157.92ZM40,108a44,44,0,1,1,44,44A44.05,44.05,0,0,1,40,108Zm210.14,98.7a8,8,0,0,1-11.07-2.33A79.83,79.83,0,0,0,172,168a8,8,0,0,1,0-16,44,44,0,1,0-16.34-84.87,8,8,0,1,1-5.94-14.85,60,60,0,0,1,55.53,105.64,95.83,95.83,0,0,1,47.22,37.71A8,8,0,0,1,250.14,206.7Z\"></path>","UsersF":"<path d=\"M164.47,195.63a8,8,0,0,1-6.7,12.37H10.23a8,8,0,0,1-6.7-12.37,95.83,95.83,0,0,1,47.22-37.71,60,60,0,1,1,66.5,0A95.83,95.83,0,0,1,164.47,195.63Zm87.91-.15a95.87,95.87,0,0,0-47.13-37.56A60,60,0,0,0,144.7,54.59a4,4,0,0,0-1.33,6A75.83,75.83,0,0,1,147,150.53a4,4,0,0,0,1.07,5.53,112.32,112.32,0,0,1,29.85,30.83,23.92,23.92,0,0,1,3.65,16.47,4,4,0,0,0,3.95,4.64h60.3a8,8,0,0,0,7.73-5.93A8.22,8.22,0,0,0,252.38,195.48Z\"></path>","MagnifyingGlass":"<path d=\"M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z\"></path>","MagnifyingGlassF":"<path d=\"M168,112a56,56,0,1,1-56-56A56,56,0,0,1,168,112Zm61.66,117.66a8,8,0,0,1-11.32,0l-50.06-50.07a88,88,0,1,1,11.32-11.31l50.06,50.06A8,8,0,0,1,229.66,229.66ZM112,184a72,72,0,1,0-72-72A72.08,72.08,0,0,0,112,184Z\"></path>","Compass":"<path d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216ZM172.42,72.84l-64,32a8.05,8.05,0,0,0-3.58,3.58l-32,64A8,8,0,0,0,80,184a8.1,8.1,0,0,0,3.58-.84l64-32a8.05,8.05,0,0,0,3.58-3.58l32-64a8,8,0,0,0-10.74-10.74ZM138,138,97.89,158.11,118,118l40.15-20.07Z\"></path>","CompassF":"<path d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm51.58,57.79-32,64a4.08,4.08,0,0,1-1.79,1.79l-64,32a4,4,0,0,1-5.37-5.37l32-64a4.08,4.08,0,0,1,1.79-1.79l64-32A4,4,0,0,1,179.58,81.79Z\"></path>","Plus":"<path d=\"M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z\"></path>","PlusF":"<path d=\"M208,32H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM184,136H136v48a8,8,0,0,1-16,0V136H72a8,8,0,0,1,0-16h48V72a8,8,0,0,1,16,0v48h48a8,8,0,0,1,0,16Z\"></path>","Gear":"<path d=\"M128,80a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Zm88-29.84q.06-2.16,0-4.32l14.92-18.64a8,8,0,0,0,1.48-7.06,107.21,107.21,0,0,0-10.88-26.25,8,8,0,0,0-6-3.93l-23.72-2.64q-1.48-1.56-3-3L186,40.54a8,8,0,0,0-3.94-6,107.71,107.71,0,0,0-26.25-10.87,8,8,0,0,0-7.06,1.49L130.16,40Q128,40,125.84,40L107.2,25.11a8,8,0,0,0-7.06-1.48A107.6,107.6,0,0,0,73.89,34.51a8,8,0,0,0-3.93,6L67.32,64.27q-1.56,1.49-3,3L40.54,70a8,8,0,0,0-6,3.94,107.71,107.71,0,0,0-10.87,26.25,8,8,0,0,0,1.49,7.06L40,125.84Q40,128,40,130.16L25.11,148.8a8,8,0,0,0-1.48,7.06,107.21,107.21,0,0,0,10.88,26.25,8,8,0,0,0,6,3.93l23.72,2.64q1.49,1.56,3,3L70,215.46a8,8,0,0,0,3.94,6,107.71,107.71,0,0,0,26.25,10.87,8,8,0,0,0,7.06-1.49L125.84,216q2.16.06,4.32,0l18.64,14.92a8,8,0,0,0,7.06,1.48,107.21,107.21,0,0,0,26.25-10.88,8,8,0,0,0,3.93-6l2.64-23.72q1.56-1.48,3-3L215.46,186a8,8,0,0,0,6-3.94,107.71,107.71,0,0,0,10.87-26.25,8,8,0,0,0-1.49-7.06Zm-16.1-6.5a73.93,73.93,0,0,1,0,8.68,8,8,0,0,0,1.74,5.48l14.19,17.73a91.57,91.57,0,0,1-6.23,15L187,173.11a8,8,0,0,0-5.1,2.64,74.11,74.11,0,0,1-6.14,6.14,8,8,0,0,0-2.64,5.1l-2.51,22.58a91.32,91.32,0,0,1-15,6.23l-17.74-14.19a8,8,0,0,0-5-1.75h-.48a73.93,73.93,0,0,1-8.68,0,8,8,0,0,0-5.48,1.74L100.45,215.8a91.57,91.57,0,0,1-15-6.23L82.89,187a8,8,0,0,0-2.64-5.1,74.11,74.11,0,0,1-6.14-6.14,8,8,0,0,0-5.1-2.64L46.43,170.6a91.32,91.32,0,0,1-6.23-15l14.19-17.74a8,8,0,0,0,1.74-5.48,73.93,73.93,0,0,1,0-8.68,8,8,0,0,0-1.74-5.48L40.2,100.45a91.57,91.57,0,0,1,6.23-15L69,82.89a8,8,0,0,0,5.1-2.64,74.11,74.11,0,0,1,6.14-6.14A8,8,0,0,0,82.89,69L85.4,46.43a91.32,91.32,0,0,1,15-6.23l17.74,14.19a8,8,0,0,0,5.48,1.74,73.93,73.93,0,0,1,8.68,0,8,8,0,0,0,5.48-1.74L155.55,40.2a91.57,91.57,0,0,1,15,6.23L173.11,69a8,8,0,0,0,2.64,5.1,74.11,74.11,0,0,1,6.14,6.14,8,8,0,0,0,5.1,2.64l22.58,2.51a91.32,91.32,0,0,1,6.23,15l-14.19,17.74A8,8,0,0,0,199.87,123.66Z\"></path>","GearF":"<path d=\"M216,130.16q.06-2.16,0-4.32l14.92-18.64a8,8,0,0,0,1.48-7.06,107.6,107.6,0,0,0-10.88-26.25,8,8,0,0,0-6-3.93l-23.72-2.64q-1.48-1.56-3-3L186,40.54a8,8,0,0,0-3.94-6,107.29,107.29,0,0,0-26.25-10.86,8,8,0,0,0-7.06,1.48L130.16,40Q128,40,125.84,40L107.2,25.11a8,8,0,0,0-7.06-1.48A107.6,107.6,0,0,0,73.89,34.51a8,8,0,0,0-3.93,6L67.32,64.27q-1.56,1.49-3,3L40.54,70a8,8,0,0,0-6,3.94,107.71,107.71,0,0,0-10.87,26.25,8,8,0,0,0,1.49,7.06L40,125.84Q40,128,40,130.16L25.11,148.8a8,8,0,0,0-1.48,7.06,107.6,107.6,0,0,0,10.88,26.25,8,8,0,0,0,6,3.93l23.72,2.64q1.49,1.56,3,3L70,215.46a8,8,0,0,0,3.94,6,107.71,107.71,0,0,0,26.25,10.87,8,8,0,0,0,7.06-1.49L125.84,216q2.16.06,4.32,0l18.64,14.92a8,8,0,0,0,7.06,1.48,107.21,107.21,0,0,0,26.25-10.88,8,8,0,0,0,3.93-6l2.64-23.72q1.56-1.48,3-3L215.46,186a8,8,0,0,0,6-3.94,107.71,107.71,0,0,0,10.87-26.25,8,8,0,0,0-1.49-7.06ZM128,168a40,40,0,1,1,40-40A40,40,0,0,1,128,168Z\"></path>","Microphone":"<path d=\"M128,176a48.05,48.05,0,0,0,48-48V64a48,48,0,0,0-96,0v64A48.05,48.05,0,0,0,128,176ZM96,64a32,32,0,0,1,64,0v64a32,32,0,0,1-64,0Zm40,143.6V240a8,8,0,0,1-16,0V207.6A80.11,80.11,0,0,1,48,128a8,8,0,0,1,16,0,64,64,0,0,0,128,0,8,8,0,0,1,16,0A80.11,80.11,0,0,1,136,207.6Z\"></path>","MicrophoneF":"<path d=\"M80,128V64a48,48,0,0,1,96,0v64a48,48,0,0,1-96,0Zm128,0a8,8,0,0,0-16,0,64,64,0,0,1-128,0,8,8,0,0,0-16,0,80.11,80.11,0,0,0,72,79.6V240a8,8,0,0,0,16,0V207.6A80.11,80.11,0,0,0,208,128Z\"></path>","Headphones":"<path d=\"M201.89,54.66A103.43,103.43,0,0,0,128.79,24H128A104,104,0,0,0,24,128v56a24,24,0,0,0,24,24H64a24,24,0,0,0,24-24V144a24,24,0,0,0-24-24H40.36A88,88,0,0,1,128,40h.67a87.71,87.71,0,0,1,87,80H192a24,24,0,0,0-24,24v40a24,24,0,0,0,24,24h16a24,24,0,0,0,24-24V128A103.41,103.41,0,0,0,201.89,54.66ZM64,136a8,8,0,0,1,8,8v40a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V136Zm152,48a8,8,0,0,1-8,8H192a8,8,0,0,1-8-8V144a8,8,0,0,1,8-8h24Z\"></path>","HeadphonesF":"<path d=\"M232,128v56a24,24,0,0,1-24,24H192a24,24,0,0,1-24-24V144a24,24,0,0,1,24-24h23.65a87.71,87.71,0,0,0-87-80H128a88,88,0,0,0-87.64,80H64a24,24,0,0,1,24,24v40a24,24,0,0,1-24,24H48a24,24,0,0,1-24-24V128A104.11,104.11,0,0,1,201.89,54.66,103.41,103.41,0,0,1,232,128Z\"></path>","Lock":"<path d=\"M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Zm-68-56a12,12,0,1,1-12-12A12,12,0,0,1,140,152Z\"></path>","LockF":"<path d=\"M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80Zm-80,84a12,12,0,1,1,12-12A12,12,0,0,1,128,164Zm32-84H96V56a32,32,0,0,1,64,0Z\"></path>","CheckCircle":"<path d=\"M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z\"></path>","CheckCircleF":"<path d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm45.66,85.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z\"></path>","Calendar":"<path d=\"M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Zm-96-88v64a8,8,0,0,1-16,0V132.94l-4.42,2.22a8,8,0,0,1-7.16-14.32l16-8A8,8,0,0,1,112,120Zm59.16,30.45L152,176h16a8,8,0,0,1,0,16H136a8,8,0,0,1-6.4-12.8l28.78-38.37A8,8,0,1,0,145.07,132a8,8,0,1,1-13.85-8A24,24,0,0,1,176,136,23.76,23.76,0,0,1,171.16,150.45Z\"></path>","CalendarF":"<path d=\"M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM112,184a8,8,0,0,1-16,0V132.94l-4.42,2.22a8,8,0,0,1-7.16-14.32l16-8A8,8,0,0,1,112,120Zm56-8a8,8,0,0,1,0,16H136a8,8,0,0,1-6.4-12.8l28.78-38.37A8,8,0,1,0,145.07,132a8,8,0,1,1-13.85-8A24,24,0,0,1,176,136a23.76,23.76,0,0,1-4.84,14.45L152,176ZM48,80V48H72v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80Z\"></path>","CalendarCheck":"<path d=\"M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Zm-38.34-85.66a8,8,0,0,1,0,11.32l-48,48a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L116,164.69l42.34-42.35A8,8,0,0,1,169.66,122.34Z\"></path>","CalendarCheckF":"<path d=\"M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM169.66,133.66l-48,48a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L116,164.69l42.34-42.35a8,8,0,0,1,11.32,11.32ZM48,80V48H72v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80Z\"></path>","Sparkle":"<path d=\"M197.58,129.06,146,110l-19-51.62a15.92,15.92,0,0,0-29.88,0L78,110l-51.62,19a15.92,15.92,0,0,0,0,29.88L78,178l19,51.62a15.92,15.92,0,0,0,29.88,0L146,178l51.62-19a15.92,15.92,0,0,0,0-29.88ZM137,164.22a8,8,0,0,0-4.74,4.74L112,223.85,91.78,169A8,8,0,0,0,87,164.22L32.15,144,87,123.78A8,8,0,0,0,91.78,119L112,64.15,132.22,119a8,8,0,0,0,4.74,4.74L191.85,144ZM144,40a8,8,0,0,1,8-8h16V16a8,8,0,0,1,16,0V32h16a8,8,0,0,1,0,16H184V64a8,8,0,0,1-16,0V48H152A8,8,0,0,1,144,40ZM248,88a8,8,0,0,1-8,8h-8v8a8,8,0,0,1-16,0V96h-8a8,8,0,0,1,0-16h8V72a8,8,0,0,1,16,0v8h8A8,8,0,0,1,248,88Z\"></path>","SparkleF":"<path d=\"M208,144a15.78,15.78,0,0,1-10.42,14.94L146,178l-19,51.62a15.92,15.92,0,0,1-29.88,0L78,178l-51.62-19a15.92,15.92,0,0,1,0-29.88L78,110l19-51.62a15.92,15.92,0,0,1,29.88,0L146,110l51.62,19A15.78,15.78,0,0,1,208,144ZM152,48h16V64a8,8,0,0,0,16,0V48h16a8,8,0,0,0,0-16H184V16a8,8,0,0,0-16,0V32H152a8,8,0,0,0,0,16Zm88,32h-8V72a8,8,0,0,0-16,0v8h-8a8,8,0,0,0,0,16h8v8a8,8,0,0,0,16,0V96h8a8,8,0,0,0,0-16Z\"></path>","HandTap":"<path d=\"M56,76a60,60,0,0,1,120,0,8,8,0,0,1-16,0,44,44,0,0,0-88,0,8,8,0,1,1-16,0Zm140,44a27.9,27.9,0,0,0-13.36,3.39A28,28,0,0,0,144,106.7V76a28,28,0,0,0-56,0v80l-3.82-6.13a28,28,0,0,0-48.41,28.17l29.32,50A8,8,0,1,0,78.89,220L49.6,170a12,12,0,1,1,20.78-12l.14.23,18.68,30A8,8,0,0,0,104,184V76a12,12,0,0,1,24,0v68a8,8,0,1,0,16,0V132a12,12,0,0,1,24,0v20a8,8,0,0,0,16,0v-4a12,12,0,0,1,24,0v36c0,21.61-7.1,36.3-7.16,36.42a8,8,0,0,0,3.58,10.73A7.9,7.9,0,0,0,208,232a8,8,0,0,0,7.16-4.42c.37-.73,8.85-18,8.85-43.58V148A28,28,0,0,0,196,120Z\"></path>","HandTapF":"<path d=\"M64,64a48,48,0,0,1,96,0,8,8,0,0,1-16,0,32,32,0,0,0-64,0,8,8,0,0,1-16,0Zm143.23,56c-8.61.4-15.23,7.82-15.23,16.43v7.28a8.17,8.17,0,0,1-7.47,8.25,8,8,0,0,1-8.53-8V120.45c0-8.61-6.62-16-15.23-16.43A16,16,0,0,0,144,120v15.73a8.17,8.17,0,0,1-7.47,8.25,8,8,0,0,1-8.53-8V64.45c0-8.61-6.62-16-15.23-16.43A16,16,0,0,0,96,64V183.74a8.19,8.19,0,0,1-6.72,8.16l-.12,0a6.09,6.09,0,0,1-6-3.09l-21-36.44c-4.3-7.46-13.74-10.57-21.4-6.62A16,16,0,0,0,34.15,168L65.1,228.05A8,8,0,0,0,72,232H208a8,8,0,0,0,7.16-4.42c.36-.72,8.84-15.06,8.84-40.65V136A16,16,0,0,0,207.23,120Z\"></path>","Cards":"<path d=\"M184,72H40A16,16,0,0,0,24,88V200a16,16,0,0,0,16,16H184a16,16,0,0,0,16-16V88A16,16,0,0,0,184,72Zm0,128H40V88H184V200ZM232,56V176a8,8,0,0,1-16,0V56H64a8,8,0,0,1,0-16H216A16,16,0,0,1,232,56Z\"></path>","CardsF":"<path d=\"M200,88V200a16,16,0,0,1-16,16H40a16,16,0,0,1-16-16V88A16,16,0,0,1,40,72H184A16,16,0,0,1,200,88Zm16-48H64a8,8,0,0,0,0,16H216V176a8,8,0,0,0,16,0V56A16,16,0,0,0,216,40Z\"></path>","Package":"<path d=\"M223.68,66.15,135.68,18a15.88,15.88,0,0,0-15.36,0l-88,48.17a16,16,0,0,0-8.32,14v95.64a16,16,0,0,0,8.32,14l88,48.17a15.88,15.88,0,0,0,15.36,0l88-48.17a16,16,0,0,0,8.32-14V80.18A16,16,0,0,0,223.68,66.15ZM128,32l80.34,44-29.77,16.3-80.35-44ZM128,120,47.66,76l33.9-18.56,80.34,44ZM40,90l80,43.78v85.79L40,175.82Zm176,85.78h0l-80,43.79V133.82l32-17.51V152a8,8,0,0,0,16,0V107.55L216,90v85.77Z\"></path>","PackageF":"<path d=\"M223.68,66.15,135.68,18a15.88,15.88,0,0,0-15.36,0l-88,48.17a16,16,0,0,0-8.32,14v95.64a16,16,0,0,0,8.32,14l88,48.17a15.88,15.88,0,0,0,15.36,0l88-48.17a16,16,0,0,0,8.32-14V80.18A16,16,0,0,0,223.68,66.15ZM128,32l80.35,44L178.57,92.29l-80.35-44Zm0,88L47.65,76,81.56,57.43l80.35,44Zm88,55.85h0l-80,43.79V133.83l32-17.51V152a8,8,0,0,0,16,0V107.56l32-17.51v85.76Z\"></path>","Moon":"<path d=\"M233.54,142.23a8,8,0,0,0-8-2,88.08,88.08,0,0,1-109.8-109.8,8,8,0,0,0-10-10,104.84,104.84,0,0,0-52.91,37A104,104,0,0,0,136,224a103.09,103.09,0,0,0,62.52-20.88,104.84,104.84,0,0,0,37-52.91A8,8,0,0,0,233.54,142.23ZM188.9,190.34A88,88,0,0,1,65.66,67.11a89,89,0,0,1,31.4-26A106,106,0,0,0,96,56,104.11,104.11,0,0,0,200,160a106,106,0,0,0,14.92-1.06A89,89,0,0,1,188.9,190.34Z\"></path>","MoonF":"<path d=\"M235.54,150.21a104.84,104.84,0,0,1-37,52.91A104,104,0,0,1,32,120,103.09,103.09,0,0,1,52.88,57.48a104.84,104.84,0,0,1,52.91-37,8,8,0,0,1,10,10,88.08,88.08,0,0,0,109.8,109.8,8,8,0,0,1,10,10Z\"></path>","Wallet":"<path d=\"M216,64H56a8,8,0,0,1,0-16H192a8,8,0,0,0,0-16H56A24,24,0,0,0,32,56V184a24,24,0,0,0,24,24H216a16,16,0,0,0,16-16V80A16,16,0,0,0,216,64Zm0,128H56a8,8,0,0,1-8-8V78.63A23.84,23.84,0,0,0,56,80H216Zm-48-60a12,12,0,1,1,12,12A12,12,0,0,1,168,132Z\"></path>","WalletF":"<path d=\"M216,64H56a8,8,0,0,1,0-16H192a8,8,0,0,0,0-16H56A24,24,0,0,0,32,56V184a24,24,0,0,0,24,24H216a16,16,0,0,0,16-16V80A16,16,0,0,0,216,64Zm-36,80a12,12,0,1,1,12-12A12,12,0,0,1,180,144Z\"></path>","Lightning":"<path d=\"M215.79,118.17a8,8,0,0,0-5-5.66L153.18,90.9l14.66-73.33a8,8,0,0,0-13.69-7l-112,120a8,8,0,0,0,3,13l57.63,21.61L88.16,238.43a8,8,0,0,0,13.69,7l112-120A8,8,0,0,0,215.79,118.17ZM109.37,214l10.47-52.38a8,8,0,0,0-5-9.06L62,132.71l84.62-90.66L136.16,94.43a8,8,0,0,0,5,9.06l52.8,19.8Z\"></path>","LightningF":"<path d=\"M213.85,125.46l-112,120a8,8,0,0,1-13.69-7l14.66-73.33L45.19,143.49a8,8,0,0,1-3-13l112-120a8,8,0,0,1,13.69,7L153.18,90.9l57.63,21.61a8,8,0,0,1,3,12.95Z\"></path>","Eye":"<path d=\"M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.34c18.83-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.47,133.47,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.46,133.46,0,0,1,231.05,128C223.84,141.46,192.43,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z\"></path>","EyeF":"<path d=\"M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.34c18.83-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,168a40,40,0,1,1,40-40A40,40,0,0,1,128,168Z\"></path>","Question":"<path d=\"M140,180a12,12,0,1,1-12-12A12,12,0,0,1,140,180ZM128,72c-22.06,0-40,16.15-40,36v4a8,8,0,0,0,16,0v-4c0-11,10.77-20,24-20s24,9,24,20-10.77,20-24,20a8,8,0,0,0-8,8v8a8,8,0,0,0,16,0v-.72c18.24-3.35,32-17.9,32-35.28C168,88.15,150.06,72,128,72Zm104,56A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z\"></path>","QuestionF":"<path d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,168a12,12,0,1,1,12-12A12,12,0,0,1,128,192Zm8-48.72V144a8,8,0,0,1-16,0v-8a8,8,0,0,1,8-8c13.23,0,24-9,24-20s-10.77-20-24-20-24,9-24,20v4a8,8,0,0,1-16,0v-4c0-19.85,17.94-36,40-36s40,16.15,40,36C168,125.38,154.24,139.93,136,143.28Z\"></path>","ShieldStar":"<path d=\"M80.57,117A8,8,0,0,1,91,112.57l29,11.61V96a8,8,0,0,1,16,0v28.18l29-11.61A8,8,0,1,1,171,127.43l-30.31,12.12L158.4,163.2a8,8,0,1,1-12.8,9.6L128,149.33,110.4,172.8a8,8,0,1,1-12.8-9.6l17.74-23.65L85,127.43A8,8,0,0,1,80.57,117ZM224,56v56c0,52.72-25.52,84.67-46.93,102.19-23.06,18.86-46,25.27-47,25.53a8,8,0,0,1-4.2,0c-1-.26-23.91-6.67-47-25.53C57.52,196.67,32,164.72,32,112V56A16,16,0,0,1,48,40H208A16,16,0,0,1,224,56Zm-16,0L48,56l0,56c0,37.3,13.82,67.51,41.07,89.81A128.25,128.25,0,0,0,128,223.62a129.3,129.3,0,0,0,39.41-22.2C194.34,179.16,208,149.07,208,112Z\"></path>","ShieldStarF":"<path d=\"M208,40H48A16,16,0,0,0,32,56v56c0,52.72,25.52,84.67,46.93,102.19,23.06,18.86,46,25.27,47,25.53a8,8,0,0,0,4.2,0c1-.26,23.91-6.67,47-25.53C198.48,196.67,224,164.72,224,112V56A16,16,0,0,0,208,40Zm-37,87.43-30.31,12.12L158.4,163.2a8,8,0,1,1-12.8,9.6L128,149.33,110.4,172.8a8,8,0,1,1-12.8-9.6l17.74-23.65L85,127.43A8,8,0,1,1,91,112.57l29,11.61V96a8,8,0,0,1,16,0v28.18l29-11.61A8,8,0,1,1,171,127.43Z\"></path>","Trophy":"<path d=\"M232,64H208V48a8,8,0,0,0-8-8H56a8,8,0,0,0-8,8V64H24A16,16,0,0,0,8,80V96a40,40,0,0,0,40,40h3.65A80.13,80.13,0,0,0,120,191.61V216H96a8,8,0,0,0,0,16h64a8,8,0,0,0,0-16H136V191.58c31.94-3.23,58.44-25.64,68.08-55.58H208a40,40,0,0,0,40-40V80A16,16,0,0,0,232,64ZM48,120A24,24,0,0,1,24,96V80H48v32q0,4,.39,8Zm144-8.9c0,35.52-29,64.64-64,64.9a64,64,0,0,1-64-64V56H192ZM232,96a24,24,0,0,1-24,24h-.5a81.81,81.81,0,0,0,.5-8.9V80h24Z\"></path>","TrophyF":"<path d=\"M232,64H208V48a8,8,0,0,0-8-8H56a8,8,0,0,0-8,8V64H24A16,16,0,0,0,8,80V96a40,40,0,0,0,40,40h3.65A80.13,80.13,0,0,0,120,191.61V216H96a8,8,0,0,0,0,16h64a8,8,0,0,0,0-16H136V191.58c31.94-3.23,58.44-25.64,68.08-55.58H208a40,40,0,0,0,40-40V80A16,16,0,0,0,232,64ZM48,120A24,24,0,0,1,24,96V80H48v32q0,4,.39,8ZM232,96a24,24,0,0,1-24,24h-.5a81.81,81.81,0,0,0,.5-8.9V80h24Z\"></path>","ArrowRight":"<path d=\"M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z\"></path>","ArrowRightF":"<path d=\"M221.66,133.66l-72,72A8,8,0,0,1,136,200V136H40a8,8,0,0,1,0-16h96V56a8,8,0,0,1,13.66-5.66l72,72A8,8,0,0,1,221.66,133.66Z\"></path>","Hourglass":"<path d=\"M200,75.64V40a16,16,0,0,0-16-16H72A16,16,0,0,0,56,40V76a16.07,16.07,0,0,0,6.4,12.8L114.67,128,62.4,167.2A16.07,16.07,0,0,0,56,180v36a16,16,0,0,0,16,16H184a16,16,0,0,0,16-16V180.36a16.09,16.09,0,0,0-6.35-12.77L141.27,128l52.38-39.6A16.05,16.05,0,0,0,200,75.64ZM184,216H72V180l56-42,56,42.35Zm0-140.36L128,118,72,76V40H184Z\"></path>","HourglassF":"<path d=\"M200,75.64V40a16,16,0,0,0-16-16H72A16,16,0,0,0,56,40V76a16.08,16.08,0,0,0,6.41,12.8L114.67,128,62.4,167.2A16.07,16.07,0,0,0,56,180v36a16,16,0,0,0,16,16H184a16,16,0,0,0,16-16V180.36a16,16,0,0,0-6.36-12.77L141.26,128l52.38-39.59A16.05,16.05,0,0,0,200,75.64Z\"></path>","Medal":"<path d=\"M216,96A88,88,0,1,0,72,163.83V240a8,8,0,0,0,11.58,7.16L128,225l44.43,22.21A8.07,8.07,0,0,0,176,248a8,8,0,0,0,8-8V163.83A87.85,87.85,0,0,0,216,96ZM56,96a72,72,0,1,1,72,72A72.08,72.08,0,0,1,56,96ZM168,227.06l-36.43-18.21a8,8,0,0,0-7.16,0L88,227.06V174.37a87.89,87.89,0,0,0,80,0ZM128,152A56,56,0,1,0,72,96,56.06,56.06,0,0,0,128,152Zm0-96A40,40,0,1,1,88,96,40,40,0,0,1,128,56Z\"></path>","MedalF":"<path d=\"M216,96A88,88,0,1,0,72,163.83V240a8,8,0,0,0,11.58,7.16L128,225l44.43,22.21A8.07,8.07,0,0,0,176,248a8,8,0,0,0,8-8V163.83A87.85,87.85,0,0,0,216,96ZM56,96a72,72,0,1,1,72,72A72.08,72.08,0,0,1,56,96Zm16,0a56,56,0,1,1,56,56A56.06,56.06,0,0,1,72,96Z\"></path>","Shield":"<path d=\"M208,40H48A16,16,0,0,0,32,56v56c0,52.72,25.52,84.67,46.93,102.19,23.06,18.86,46,25.27,47,25.53a8,8,0,0,0,4.2,0c1-.26,23.91-6.67,47-25.53C198.48,196.67,224,164.72,224,112V56A16,16,0,0,0,208,40Zm0,72c0,37.07-13.66,67.16-40.6,89.42A129.3,129.3,0,0,1,128,223.62a128.25,128.25,0,0,1-38.92-21.81C61.82,179.51,48,149.3,48,112l0-56,160,0Z\"></path>","ShieldF":"<path d=\"M224,56v56c0,52.72-25.52,84.67-46.93,102.19-23.06,18.86-46,25.27-47,25.53a8,8,0,0,1-4.2,0c-1-.26-23.91-6.67-47-25.53C57.52,196.67,32,164.72,32,112V56A16,16,0,0,1,48,40H208A16,16,0,0,1,224,56Z\"></path>","Smiley":"<path d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216ZM80,108a12,12,0,1,1,12,12A12,12,0,0,1,80,108Zm96,0a12,12,0,1,1-12-12A12,12,0,0,1,176,108Zm-1.07,48c-10.29,17.79-27.4,28-46.93,28s-36.63-10.2-46.92-28a8,8,0,1,1,13.84-8c7.47,12.91,19.21,20,33.08,20s25.61-7.1,33.07-20a8,8,0,0,1,13.86,8Z\"></path>","SmileyF":"<path d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24ZM92,96a12,12,0,1,1-12,12A12,12,0,0,1,92,96Zm82.92,60c-10.29,17.79-27.39,28-46.92,28s-36.63-10.2-46.92-28a8,8,0,1,1,13.84-8c7.47,12.91,19.21,20,33.08,20s25.61-7.1,33.08-20a8,8,0,1,1,13.84,8ZM164,120a12,12,0,1,1,12-12A12,12,0,0,1,164,120Z\"></path>","Heart":"<path d=\"M178,40c-20.65,0-38.73,8.88-50,23.89C116.73,48.88,98.65,40,78,40a62.07,62.07,0,0,0-62,62c0,70,103.79,126.66,108.21,129a8,8,0,0,0,7.58,0C136.21,228.66,240,172,240,102A62.07,62.07,0,0,0,178,40ZM128,214.8C109.74,204.16,32,155.69,32,102A46.06,46.06,0,0,1,78,56c19.45,0,35.78,10.36,42.6,27a8,8,0,0,0,14.8,0c6.82-16.67,23.15-27,42.6-27a46.06,46.06,0,0,1,46,46C224,155.61,146.24,204.15,128,214.8Z\"></path>","HeartF":"<path d=\"M240,102c0,70-103.79,126.66-108.21,129a8,8,0,0,1-7.58,0C119.79,228.66,16,172,16,102A62.07,62.07,0,0,1,78,40c20.65,0,38.73,8.88,50,23.89C139.27,48.88,157.35,40,178,40A62.07,62.07,0,0,1,240,102Z\"></path>","BellRinging":"<path d=\"M224,71.1a8,8,0,0,1-10.78-3.42,94.13,94.13,0,0,0-33.46-36.91,8,8,0,1,1,8.54-13.54,111.46,111.46,0,0,1,39.12,43.09A8,8,0,0,1,224,71.1ZM35.71,72a8,8,0,0,0,7.1-4.32A94.13,94.13,0,0,1,76.27,30.77a8,8,0,1,0-8.54-13.54A111.46,111.46,0,0,0,28.61,60.32,8,8,0,0,0,35.71,72Zm186.1,103.94A16,16,0,0,1,208,200H167.2a40,40,0,0,1-78.4,0H48a16,16,0,0,1-13.79-24.06C43.22,160.39,48,138.28,48,112a80,80,0,0,1,160,0C208,138.27,212.78,160.38,221.81,175.94ZM150.62,200H105.38a24,24,0,0,0,45.24,0ZM208,184c-10.64-18.27-16-42.49-16-72a64,64,0,0,0-128,0c0,29.52-5.38,53.74-16,72Z\"></path>","BellRingingF":"<path d=\"M224,71.1a8,8,0,0,1-10.78-3.42,94.13,94.13,0,0,0-33.46-36.91,8,8,0,1,1,8.54-13.54,111.46,111.46,0,0,1,39.12,43.09A8,8,0,0,1,224,71.1ZM35.71,72a8,8,0,0,0,7.1-4.32A94.13,94.13,0,0,1,76.27,30.77a8,8,0,1,0-8.54-13.54A111.46,111.46,0,0,0,28.61,60.32,8,8,0,0,0,35.71,72Zm186.1,103.94A16,16,0,0,1,208,200H167.2a40,40,0,0,1-78.4,0H48a16,16,0,0,1-13.79-24.06C43.22,160.39,48,138.28,48,112a80,80,0,0,1,160,0C208,138.27,212.78,160.38,221.81,175.94ZM150.62,200H105.38a24,24,0,0,0,45.24,0Z\"></path>","ListBullets":"<path d=\"M80,64a8,8,0,0,1,8-8H216a8,8,0,0,1,0,16H88A8,8,0,0,1,80,64Zm136,56H88a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16Zm0,64H88a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16ZM44,52A12,12,0,1,0,56,64,12,12,0,0,0,44,52Zm0,64a12,12,0,1,0,12,12A12,12,0,0,0,44,116Zm0,64a12,12,0,1,0,12,12A12,12,0,0,0,44,180Z\"></path>","ListBulletsF":"<path d=\"M208,32H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM68,188a12,12,0,1,1,12-12A12,12,0,0,1,68,188Zm0-48a12,12,0,1,1,12-12A12,12,0,0,1,68,140Zm0-48A12,12,0,1,1,80,80,12,12,0,0,1,68,92Zm124,92H104a8,8,0,0,1,0-16h88a8,8,0,0,1,0,16Zm0-48H104a8,8,0,0,1,0-16h88a8,8,0,0,1,0,16Zm0-48H104a8,8,0,0,1,0-16h88a8,8,0,0,1,0,16Z\"></path>"};
+function ic(n, s = 18, cls = "") {
+  return `<svg class="ic ${cls}" width="${s}" height="${s}" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">${ICONS[n] || ""}</svg>`;
+}
+const MARK_D = "M67.58 62.5A27.25 27.25 0 1 1 37.5 32.42A5.75 5.75 0 0 1 38.76 43.85A15.75 15.75 0 1 0 56.15 61.24A5.75 5.75 0 0 1 67.58 62.5ZM32.42 37.5A27.25 27.25 0 1 1 62.5 67.58A5.75 5.75 0 0 1 61.24 56.15A15.75 15.75 0 1 0 43.85 38.76A5.75 5.75 0 0 1 32.42 37.5ZM44.25 50a5.75 5.75 0 1 0 11.5 0a5.75 5.75 0 1 0 -11.5 0Z";
+function mark(s = 16, tile = true, color = "#587AF5") {
+  return tile
+    ? `<svg width="${s}" height="${s}" viewBox="0 0 1024 1024" aria-hidden="true"><rect width="1024" height="1024" rx="230" fill="#393C4D"/><path transform="translate(87.07 87.07) scale(8.5)" fill="${color}" d="${MARK_D}"/></svg>`
+    : `<svg width="${s}" height="${s}" viewBox="0 0 100 100" aria-hidden="true"><path fill="${color}" d="${MARK_D}"/></svg>`;
+}
+const coin = (s = 16) => `<span class="coin" style="width:${s}px;height:${s}px"></span>`;
+const av = (t, h, s = 36, st = true) => `<span class="av" style="--h:${h};width:${s}px;height:${s}px;font-size:${Math.round(s * 0.36)}px">${t}${st ? '<span class="st"></span>' : ""}</span>`;
+
+/* Rewards: odds are the same for everyone, sum = 100. */
+const REWARDS = [
+  { id: "c15", kind: "coin", short: "15", label: "15 DesCoin", sub: "Cüzdanına eklenir", odds: 30, tone: "--r-coin", icon: "CoinsF" },
+  { id: "c30", kind: "coin", short: "30", label: "30 DesCoin", sub: "Cüzdanına eklenir", odds: 22, tone: "--r-coin", icon: "CoinsF" },
+  { id: "cpn", kind: "coupon", short: "%15", label: "%15 indirim kuponu", sub: "Günün ürünlerinde, 48 saat", odds: 14, tone: "--r-coupon", icon: "TicketF" },
+  { id: "try", kind: "try", short: "Dene", label: "Ücretsiz deneme", sub: "Bir ürünü 24 saat kuşan", odds: 12, tone: "--r-try", icon: "TShirtF" },
+  { id: "c60", kind: "coin", short: "60", label: "60 DesCoin", sub: "Cüzdanına eklenir", odds: 10, tone: "--r-coin", icon: "CoinsF" },
+  { id: "shd", kind: "shield", short: "Koru", label: "Seri koruması", sub: "Bir günlük DM serini korur", odds: 8, tone: "--r-shield", icon: "ShieldCheckF" },
+  { id: "c150", kind: "coin", short: "150", label: "150 DesCoin", sub: "Cüzdanına eklenir", odds: 2, tone: "--r-coin", icon: "CoinsF" },
+  { id: "rare", kind: "rare", short: "Nadir", label: "Nadir kozmetik", sub: "Bu dönemin setinden bir parça", odds: 2, tone: "--r-rare", icon: "DiamondF" },
+];
+const R = Object.fromEntries(REWARDS.map((r) => [r.id, r]));
+const rg = (r, s = 40, sq = false) => `<span class="rg${sq ? " sq" : ""}" style="--t:var(${r.tone});width:${s}px;height:${s}px">${ic(r.icon, Math.round(s * 0.5))}</span>`;
+
+function oddsList() {
+  return `<div class="olist">${REWARDS.map((r) => `<div class="orow">${rg(r, 32)}<div class="l"><b>${r.label}</b><span>${r.sub}</span><div class="obar"><i style="--t:var(${r.tone});width:${r.odds * 3.2}%"></i></div></div><div class="p">%${r.odds}</div></div>`).join("")}</div>`;
+}
+const fairText = `Sonuç sen çevirmeden önce sunucuda belirlenir, animasyon yalnızca gösterir. Olasılıklar herkes için aynı. Para ile çevirme yok, kaybedeceğin bir şey yok.`;
+const fair = (t = fairText) => `<div class="fair">${ic("ShieldStar", 18)}<span>${t}</span></div>`;
+
+const HISTORY = [
+  ["cpn", "Bugün, 17:33", "Kullanılmadı · 47 sa kaldı", "wait", "Bekliyor"],
+  ["c30", "Dün, 21:04", "Cüzdana eklendi", "ok", "Eklendi"],
+  ["shd", "17 Aralık", "Ece ile serin korundu", "ok", "Kullanıldı"],
+  ["c15", "16 Aralık", "Cüzdana eklendi", "ok", "Eklendi"],
+  ["try", "15 Aralık", "Denizanası Halkası denendi", "", "Bitti"],
+  ["c60", "14 Aralık", "Cüzdana eklendi", "ok", "Eklendi"],
+];
+function historyList(n = 6) {
+  return `<div>${HISTORY.slice(0, n).map(([id, when, st, cls, lab]) => `<div class="hrow">${rg(R[id], 34)}<div class="l"><b>${R[id].label}</b><span>${when} · ${st}</span></div><span class="hst ${cls}">${lab}</span></div>`).join("")}</div>`;
+}
+
+/* ---------- desktop shell ---------- */
+function desktopShell({ main, wheelPill = '<span class="pill ready">Hazır</span>', overlay = "", wheelLabel = "Günlük çark", wheelIcon = "Sparkle" }) {
+  const dms = [["MA", 28, "Mert Aydın", "Akşam girelim mi?", '<span class="bdg">2</span>'], ["AE", 230, "Akşam Ekibi", "Arda: yarın 21:00", ""], ["ZK", 340, "Zeynep Kaya", "yazıyor", ""], ["EŞ", 160, "Elif Şahin", "Fotoğraf", '<span class="bdg">1</span>'], ["CD", 200, "Can Demir", "Tamam, akşam bakarım", ""], ["BT", 120, "Burak Tan", "Yarın konuşuruz", ""], ["EY", 290, "Ece Yıldız", "Sesli mesaj · 0:24", ""]];
+  return `<div class="dframe"><header class="tb"><div class="tb-brand">${mark(16)}<span>descall</span></div><div class="tb-mid"></div>
+  <span class="tb-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 12h12"/></svg></span><span class="tb-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6.5" y="6.5" width="11" height="11" rx="1.2"/></svg></span><span class="tb-btn">${ic("X", 15)}</span></header>
+  <div class="app">
+   <nav class="panel rail"><div class="rtile dm">${mark(30, false, "#DDE5FF")}</div><div class="rsep"></div>
+    <div class="rtile" style="background:linear-gradient(150deg,#E0784F,#9B3E2B)">KP<span class="bdg">3</span></div>
+    <div class="rtile" style="background:linear-gradient(150deg,#3E9C8B,#1F5E57)">DT</div>
+    <div class="rtile" style="background:linear-gradient(150deg,#7A62E6,#4430A6)">MÜ<span class="bdg">1</span></div>
+    <div class="rtile" style="background:linear-gradient(150deg,#4C8BE8,#2953A8)">YZ</div>
+    <div class="rtile add">${ic("Plus", 22)}</div><div class="rtile add" style="color:var(--t2)">${ic("Compass", 22)}</div></nav>
+   <aside class="panel colm"><div class="search">${ic("MagnifyingGlass", 15)}Sohbet bul veya başlat</div>
+    <div class="crow">${ic("Users", 20)}Arkadaşlar<span class="r"><span class="bdg">2</span></span></div>
+    <div class="crow act">${ic("Storefront", 20)}Mağaza</div>
+    <div class="crow wheelrow" data-colrow>${ic(wheelIcon, 20)}${wheelLabel}<span class="r">${wheelPill}</span></div>
+    <div class="csec"><span>MESAJLAR</span>${ic("Plus", 14)}</div>
+    ${dms.map(([t, h, n, p, b]) => `<div class="dm">${av(t, h, 36)}<div class="tx"><div class="nm">${n}</div><div class="pv">${p}</div></div>${b}</div>`).join("")}
+    <div class="uvp">${av("DY", 220, 34)}<div style="flex:1"><div style="font-weight:700;font-size:13.5px">Deniz</div><div style="font-size:12px;color:var(--t3)">Çevrimiçi</div></div><span class="ib">${ic("Microphone", 18)}</span><span class="ib">${ic("Headphones", 18)}</span><span class="ib">${ic("Gear", 18)}</span></div>
+   </aside>
+   <section class="panel main">${main}</section>
+  </div>${overlay}</div>`;
+}
+function storeHeader(balance = "4.280") {
+  return `<div class="mh"><h2>${ic("Storefront", 20)}Mağaza</h2><div class="search">${ic("MagnifyingGlass", 15)}Ürün, set veya renk ara<span style="margin-left:auto;font-size:11px;color:var(--t3);background:var(--chip);padding:2px 6px;border-radius:6px">Ctrl K</span></div>
+  <span class="coinchip">${coin()}<span class="num" data-bal>${balance}</span><span class="btn kazan">${ic("Plus", 12)}Kazan</span></span><span class="btn">${ic("Package", 16)}Envanter</span></div>
+  <div class="chips"><span class="chipb on">Tümü</span><span class="chipb">Setler <span class="c">2</span></span><span class="chipb">${ic("Moon", 14)}Gece pazarı</span><span style="margin-left:auto;align-self:center;color:var(--t3);font-size:12.5px;display:flex;gap:6px;align-items:center">${ic("Clock", 14)}Vitrin <span class="cd" data-cd>6 sa 27 dk</span> sonra yenilenir</span></div>`;
+}
+const PRODUCTS = [["Kalp Atışı", "Rozet", 160, "255,90,140", "HeartF"], ["Denizanası", "Rozet", 300, "61,214,190", "SparkleF"], ["Muhafız", "Rozet", 480, "120,140,190", "ShieldF"], ["Atom", "Rozet", 600, "80,200,240", "LightningF"]];
+function productCards(coupon = false, n = 4) {
+  return `<div class="pcards">${PRODUCTS.slice(0, n).map(([nm, k, p, t, i], j) => `<div class="pcard">${coupon ? `<span class="cpn">${ic("TicketF", 12)}%15 kupon</span>` : ""}<div class="art" style="--t:${t}"><span class="o">${ic(i, 28)}</span></div><div class="nm">${nm}</div><div class="mt"><span>${k}</span><b>${coupon ? `<s style="color:var(--t4);font-weight:600">${p}</s> ` : ""}${coin(13)}${coupon ? Math.round(p * 0.85) : p}</b></div></div>`).join("")}</div>`;
+}
+
+/* ---------- phone shell ---------- */
+function phoneShell({ body, tab = "store", tabs = true, time = "17:33" }) {
+  const T = [["chats", "ChatsCircle", "Sohbetler"], ["servers", "Compass", "Sunucular"], ["friends", "Users", "Arkadaşlar"], ["store", "Storefront", "Mağaza"], ["me", "", "Sen"]];
+  return `<div class="pframe"><div class="pstat"><span>${time}</span><span class="island"></span><span class="rs"><svg width="18" height="12" viewBox="0 0 18 12" fill="#fff"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg width="26" height="12" viewBox="0 0 26 12"><rect x=".5" y=".5" width="22" height="11" rx="3.5" fill="none" stroke="rgba(255,255,255,.5)"/><rect x="2" y="2" width="17" height="8" rx="2" fill="#fff"/><rect x="23.5" y="4" width="1.8" height="4" rx=".9" fill="rgba(255,255,255,.5)"/></svg></span></div>
+  <div class="pbody">${body}</div>
+  ${tabs ? `<nav class="ptabs">${T.map(([k, i, l]) => `<div class="ptab${k === tab ? " on" : ""}">${i ? ic(k === tab ? i + "F" : i, 24) : av("DY", 220, 26, false)}<span>${l}</span>${k === "store" && tab !== "store" ? '<span class="dot"></span>' : ""}</div>`).join("")}</nav>` : ""}<div class="homeind"></div></div>`;
+}
+
+/* ---------- live countdown (demo clock 17:33:00, reset 00:00 Istanbul) ---------- */
+const demoStart = Date.now();
+function remain() {
+  const s = Math.max(0, 6 * 3600 + 27 * 60 - Math.floor((Date.now() - demoStart) / 1000));
+  return { h: Math.floor(s / 3600), m: Math.floor((s % 3600) / 60), s: s % 60 };
+}
+function tickCountdowns() {
+  const r = remain();
+  document.querySelectorAll("[data-cd]").forEach((el) => {
+    el.textContent = el.dataset.cd === "hms" ? `${String(r.h).padStart(2, "0")}:${String(r.m).padStart(2, "0")}:${String(r.s).padStart(2, "0")}` : `${r.h} sa ${r.m} dk`;
+  });
+}
+setInterval(tickCountdowns, 1000);
+
+/* ---------- sound (off by default, page toggle) ---------- */
+let SOUND = false, actx = null;
+function snd(kind) {
+  if (!SOUND) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const t = actx.currentTime;
+    const play = (f, d, g, type = "sine", at = 0) => {
+      const o = actx.createOscillator(), v = actx.createGain();
+      o.type = type; o.frequency.value = f; v.gain.setValueAtTime(0, t + at); v.gain.linearRampToValueAtTime(g, t + at + 0.004); v.gain.exponentialRampToValueAtTime(0.0001, t + at + d);
+      o.connect(v).connect(actx.destination); o.start(t + at); o.stop(t + at + d + 0.02);
+    };
+    if (kind === "tick") play(2200, 0.03, 0.05, "triangle");
+    else if (kind === "whoosh") play(320, 0.35, 0.04, "sine");
+    else if (kind === "win") { play(784, 0.5, 0.08); play(1175, 0.7, 0.07, "sine", 0.12); }
+    else if (kind === "rare") { play(784, 0.6, 0.08); play(988, 0.6, 0.07, "sine", 0.1); play(1319, 0.9, 0.07, "sine", 0.22); }
+  } catch (e) {}
+}
+function pageTools() {
+  return `<div class="ph-tools"><button class="tool" id="sndBtn">${ic("SpeakerHigh", 16)}Sesi dene: kapalı</button><button class="tool" id="replayBtn">${ic("ArrowsClockwise", 16)}Çevirmeyi tekrar oynat</button></div>`;
+}
+function wireTools(replay) {
+  const b = document.getElementById("sndBtn");
+  b.onclick = () => { SOUND = !SOUND; b.classList.toggle("on", SOUND); b.innerHTML = `${ic("SpeakerHigh", 16)}Sesi dene: ${SOUND ? "açık" : "kapalı"}`; };
+  document.getElementById("replayBtn").onclick = replay;
+}
+const SHOT = location.hash.includes("shot");
+const ease = {
+  outQuint: (t) => 1 - Math.pow(1 - t, 5),
+  outCubic: (t) => 1 - Math.pow(1 - t, 3),
+  outBack: (t, k = 1.4) => 1 + (k + 1) * Math.pow(t - 1, 3) + k * Math.pow(t - 1, 2),
+};
+function animate(dur, fn, done) {
+  const t0 = performance.now();
+  function f(now) { const t = Math.min(1, (now - t0) / dur); fn(t); if (t < 1) requestAnimationFrame(f); else done && done(); }
+  requestAnimationFrame(f);
+}
+
+// TITLE: Günlük çark · Taslak A · Olasılık çarkı
+/* Slice size = odds (30 % = 108 degrees). Order around the wheel, clockwise from the pointer. */
+const ORDER = ["c15", "shd", "c30", "rare", "cpn", "c150", "try", "c60"];
+const SLICES = (() => { let a = 0; return ORDER.map((id) => { const r = R[id]; const s = { id, a0: a, a1: a + r.odds * 3.6 }; a = s.a1; return s; }); })();
+const LBL = { c15: "+15", c30: "+30", c60: "+60", c150: "", cpn: "%15", try: "Dene", shd: "Seri", rare: "" };
+const P = (a, r) => [r * Math.sin((a * Math.PI) / 180), -r * Math.cos((a * Math.PI) / 180)];
+const TONE = { "--r-coin": "246,196,82", "--r-coupon": "61,214,190", "--r-try": "157,128,255", "--r-shield": "255,150,72", "--r-rare": "255,110,196" };
+
+function wheelSVG(hi = null) {
+  const arc = (a0, a1, r0, r1) => {
+    const [x0, y0] = P(a0, r1), [x1, y1] = P(a1, r1), [x2, y2] = P(a1, r0), [x3, y3] = P(a0, r0);
+    const L = a1 - a0 > 180 ? 1 : 0;
+    return `M${x0} ${y0}A${r1} ${r1} 0 ${L} 1 ${x1} ${y1}L${x2} ${y2}A${r0} ${r0} 0 ${L} 0 ${x3} ${y3}Z`;
+  };
+  let s = `<defs><radialGradient id="wbase" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#2b3052"/><stop offset="1" stop-color="#151829"/></radialGradient></defs>`;
+  s += `<circle r="198" fill="#0f1120"/><circle r="196" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="1.5"/><circle r="186" fill="url(#wbase)"/>`;
+  SLICES.forEach((sl, i) => {
+    const t = TONE[R[sl.id].tone];
+    s += `<path d="${arc(sl.a0, sl.a1, 0.01, 186)}" fill="rgba(255,255,255,${i % 2 ? 0.035 : 0.075})"/>`;
+    s += `<path d="${arc(sl.a0, sl.a1, 168, 186)}" fill="rgba(${t},.62)"/>`;
+    if (hi === sl.id) s += `<path class="slice-hi" d="${arc(sl.a0, sl.a1, 0.01, 186)}" fill="rgba(${t},.30)" stroke="rgba(${t},1)" stroke-width="2.5"/>`;
+  });
+  SLICES.forEach((sl) => { const [x, y] = P(sl.a0, 186); s += `<line x1="0" y1="0" x2="${x}" y2="${y}" stroke="rgba(255,255,255,.16)" stroke-width="1.2"/>`; });
+  SLICES.forEach((sl) => {
+    const r = R[sl.id], m = (sl.a0 + sl.a1) / 2, small = sl.a1 - sl.a0 < 15, t = TONE[r.tone];
+    const sc = small ? 0.068 : 0.11, rr = small ? 150 : 132;
+    const col = r.kind === "coin" ? "#FFD98A" : `rgb(${t})`;
+    s += `<g transform="rotate(${m}) translate(0,-${rr}) rotate(${-0}) scale(${sc}) translate(-128,-128)" fill="${col}">${ICONS[r.icon]}</g>`;
+    if (LBL[sl.id]) s += `<text transform="rotate(${m}) translate(0,-92)${m > 90 && m < 270 ? " rotate(180)" : ""}" text-anchor="middle" dominant-baseline="middle" font-size="19" font-weight="800" fill="rgba(255,255,255,.94)" font-family="Inter,Segoe UI,system-ui,sans-serif" letter-spacing="-.3">${LBL[sl.id]}</text>`;
+  });
+  return `<svg class="wdisc" viewBox="-200 -200 400 400">${s}</svg>`;
+}
+const PTR = `<svg class="ptr" viewBox="0 0 34 44"><defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9DB2FF"/><stop offset="1" stop-color="#587AF6"/></linearGradient></defs><path d="M17 43 L4 16 A14 14 0 1 1 30 16 Z" fill="url(#pg)" stroke="rgba(255,255,255,.6)" stroke-width="1.2"/><circle cx="17" cy="13" r="4.5" fill="#fff"/></svg>`;
+function wheelEl(size, key, { hi = null, rot = 0, dim = false, lock = "" } = {}) {
+  return `<div class="wheel${dim ? " is-dim" : ""}" data-wheel="${key}" style="width:${size}px;height:${size}px"><div class="glow"></div>${PTR}<div class="rot" style="width:100%;height:100%;transform:rotate(${rot}deg)">${wheelSVG(hi)}</div><div class="hub">${mark(Math.round(size * 0.12), false, "#BFD0FF")}</div>${lock ? `<div class="lock">${lock}</div>` : ""}</div>`;
+}
+const restAngle = (id, off = 0) => { const s = SLICES.find((x) => x.id === id); return 360 - ((s.a0 + s.a1) / 2 + off); };
+
+function resultCard(r, { title, text, acts, nx = true }) {
+  return `<div class="res" style="--t:var(${r.tone})">${rg(r, 72)}<div class="k">${r.kind === "rare" ? "Nadir · %2" : "Bugünün hediyesi"}</div><h4>${title}</h4><p>${text}</p><div class="acts">${acts}</div>${nx ? `<div class="nx">${ic("Clock", 13)}Yarın 00:00'da yeni çevirme · <span class="cd" data-cd>6 sa 27 dk</span></div>` : ""}</div>`;
+}
+const sparks = (n = 14) => Array.from({ length: n }, (_, i) => { const a = (i / n) * Math.PI * 2; const d = 150 + (i % 3) * 40; return `<i class="spark" style="--t:var(${i % 2 ? "--r-coupon" : "--r-coin"});left:50%;top:46%;--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d}px;animation-delay:${(i % 4) * 40}ms"></i>`; }).join("");
+const couponRes = () => resultCard(R.cpn, { title: "%15 indirim kuponu", text: "Günün ürünlerinden birinde kullan. 48 saat geçerli, Envanter › Kuponlar'da durur.", acts: `<button class="btn pri">${ic("Storefront", 16)}Mağazada kullan</button><button class="btn" data-close>Tamam</button>` });
+
+/* ---------- live desktop ---------- */
+function desktopLive() {
+  const main = `${storeHeader()}<div class="mbody">
+   <div style="display:grid;grid-template-columns:1fr 360px;gap:14px">
+    <div class="hero" style="height:190px;padding:22px 26px"><span class="tag"><b>SET</b>Bu dönemin seti · 9 parça</span><h3>Derin Işıltı</h3><p>Güneşin hiç ulaşmadığı derinlikte kendi ışığıyla yanan denizanaları.</p><div class="price"><s>5.670</s>${coin(18)}4.252<span class="disc">%25 set indirimi</span></div></div>
+    <div class="wcard"><div class="mini">${wheelEl(96, "mini", { rot: 14 })}</div><div><h5>Günlük çark</h5><p>Bugünkü çevirmen hazır. Küçük bir hediye seni bekliyor.</p><button class="btn pri sm">${ic("Sparkle", 14)}Çevir</button></div></div>
+   </div>
+   <div class="sh" style="margin-top:20px">${ic("Sparkle", 16)}Günün ürünleri<span class="sub">4 farklı kategoriden, sana özel</span></div>${productCards()}
+  </div>`;
+  const overlay = `<div class="scrim" style="backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);background:rgba(6,7,14,.5)"><div class="dlg wdlg">
+    <div class="wdlg-h"><div style="flex:1"><h3>Günlük çark</h3><p>Günde bir kez çevir, küçük bir hediye kazan. Dilimlerin büyüklüğü olasılığı gösterir.</p></div><span class="pill plus" style="margin-top:4px">${ic("Crown", 12)}Descall+ ile günde 2</span><span class="xbtn">${ic("X", 16)}</span></div>
+    <div class="wdlg-b"><div class="wstage" data-stage="d">${wheelEl(410, "d")}
+      <button class="btn pri lg spinbtn" data-spin="d">${ic("Sparkle", 18)}Çevir</button><div class="leftline">${ic("CalendarCheck", 14)}Bugün 1 çevirme hakkın var · ücretsiz</div>${couponRes()}${sparks()}</div>
+     <div class="wside"><div class="seg"><button class="on">${ic("Percent", 14)}Olasılıklar</button><button>${ic("ClockCounterClockwise", 14)}Geçmiş</button></div>${oddsList()}${fair("Sonuç sen çevirmeden önce sunucuda belirlenir. Olasılıklar herkes için aynı, para ile çevirme yok.")}</div></div>
+  </div></div>`;
+  return desktopShell({ main, overlay });
+}
+function phoneLive() {
+  return phoneShell({ tabs: false, body: `<div class="psheet"><div class="pgrab"></div><div class="ps-h"><h3>Günlük çark</h3><span class="xbtn">${ic("X", 16)}</span></div><div class="ps-sub">Günde bir kez çevir. Dilim büyüdükçe olasılık artar.</div>
+   <div class="ps-stage" data-stage="p">${wheelEl(328, "p")}<button class="btn pri lg spinbtn" data-spin="p" style="width:330px">${ic("Sparkle", 18)}Çevir</button>${couponRes()}${sparks(10)}</div>
+   <div class="ps-foot"><div class="plusline"><span class="pluslogo">${ic("Crown", 14)}</span><span><b>Descall+</b> ile her gün bir çevirme daha. Olasılıklar aynı kalır.</span></div>
+   <div class="seg"><button class="on">${ic("Percent", 14)}Olasılıklar</button><button>${ic("ClockCounterClockwise", 14)}Geçmiş</button></div><div style="margin-top:-4px">${oddsList()}</div></div></div>` });
+}
+
+/* ---------- spin engine ---------- */
+const TARGET = "cpn";
+function spin(key) {
+  const st = document.querySelector(`[data-stage="${key}"]`); if (!st) return;
+  const w = st.querySelector(".wheel"), rot = w.querySelector(".rot"), ptr = w.querySelector(".ptr"), btn = st.querySelector("[data-spin]"), res = st.querySelector(".res");
+  res.classList.remove("on"); w.classList.remove("is-dim", "is-done");
+  rot.innerHTML = wheelSVG();
+  btn.disabled = true; btn.innerHTML = `${ic("Sparkle", 18)}Dönüyor`;
+  const final = 360 * 5 + restAngle(TARGET, 3), start = 0; let prev = 0, settle = 2.2;
+  const bounds = SLICES.map((s) => s.a0);
+  snd("whoosh");
+  animate(5200, (t) => {
+    // ease out, then a 2 degree overshoot that springs back in the last 12 %
+    const e = t < 0.88 ? ease.outQuint(t / 0.88) * (final + settle) : final + settle * (1 - ease.outCubic((t - 0.88) / 0.12));
+    const ang = start + e; rot.style.transform = `rotate(${ang}deg)`;
+    const pa = ((360 - (ang % 360)) + 360) % 360, pp = ((360 - (prev % 360)) + 360) % 360;
+    if (Math.floor(ang / 6) !== Math.floor(prev / 6) && bounds.some((b) => (pp > pa ? b <= pp && b > pa : b <= pp || b > pa))) {
+      ptr.style.transform = "rotate(-16deg)"; setTimeout(() => (ptr.style.transform = ""), 70); if (key === "d") snd("tick");
+    }
+    prev = ang;
+  }, () => {
+    rot.innerHTML = wheelSVG(TARGET); w.classList.add("is-done");
+    if (key === "d") snd("win");
+    setTimeout(() => { w.classList.add("is-dim"); res.classList.add("on"); btn.innerHTML = `${ic("Lock", 16)}Yarın tekrar`; }, 650);
+    document.querySelectorAll("[data-colrow] .r").forEach((x) => (x.innerHTML = `<span class="pill wait">${ic("Clock", 11)}<span class="cd" data-cd>6 sa 27 dk</span></span>`));
+  });
+}
+function resetAll() {
+  document.querySelectorAll("[data-stage]").forEach((st) => {
+    const w = st.querySelector(".wheel"); w.classList.remove("is-dim", "is-done"); w.querySelector(".rot").style.transform = "rotate(0deg)"; w.querySelector(".rot").innerHTML = wheelSVG();
+    st.querySelector(".res").classList.remove("on"); const b = st.querySelector("[data-spin]"); b.disabled = false; b.innerHTML = `${ic("Sparkle", 18)}Çevir`;
+  });
+  document.querySelectorAll("[data-colrow] .r").forEach((x) => (x.innerHTML = '<span class="pill ready">Hazır</span>'));
+}
+function replay() { resetAll(); setTimeout(() => { spin("d"); spin("p"); }, 300); }
+
+/* ---------- entry points ---------- */
+function entries() {
+  const storeCrop = `<div class="crop" style="width:720px;height:330px;padding:0"><div class="panel main" style="height:100%;border-radius:18px">${storeHeader().replace('<div class="chips">', '<div class="chips" style="display:none">')}<div class="mbody" style="padding-top:14px"><div style="display:grid;grid-template-columns:1fr 330px;gap:14px"><div class="hero" style="height:186px;padding:20px 22px"><span class="tag"><b>SET</b>Bu dönemin seti</span><h3 style="font-size:24px">Derin Işıltı</h3><p style="max-width:240px">Kendi ışığıyla yanan denizanaları.</p><div class="price">${coin(16)}4.252</div></div>
+    <div class="wcard"><div class="mini">${wheelEl(96, "m2", { rot: 14 })}</div><div><h5>Günlük çark</h5><p>Bugünkü çevirmen hazır. Küçük bir hediye seni bekliyor.</p><button class="btn pri sm">${ic("Sparkle", 14)}Çevir</button></div></div></div></div></div></div>`;
+  const wallet = `<div class="crop wallet" style="width:520px;height:330px"><div style="font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--t3);margin-bottom:10px">AYARLAR › CÜZDAN VE KAZANÇ</div>
+    <div class="dc-row">${rg(R.c30, 44)}<div style="flex:1"><h6>Günlük ödül</h6><span class="s">40 + 15 seri bonusu · 4 günlük seri</span></div><span class="hst ok">${ic("CheckCircle", 12)} Alındı</span></div>
+    <div class="dc-row" style="margin-top:10px;box-shadow:inset 0 0 0 1px rgba(var(--brand-rgb),.45);background:rgba(var(--brand-rgb),.10)"><div style="width:44px;height:44px">${wheelEl(44, "m3", { rot: 30 })}</div><div style="flex:1"><h6>Günlük çark</h6><span class="s">Ödülünü aldın, şimdi çarkı çevir</span></div><button class="btn pri sm">Çevir</button></div>
+    <div style="margin-top:14px;font-size:12.5px;color:var(--t3);line-height:1.5">Çarktan gelen DesCoin günlük 400 kazanç sınırına sayılmaz, kendi satırıyla cüzdan geçmişinde görünür: <b style="color:var(--t2)">Günlük çark · +30</b>.</div></div>`;
+  const colm = `<div class="crop" style="width:340px;height:330px;padding:0"><aside class="panel colm" style="height:100%;border-radius:18px"><div class="search">${ic("MagnifyingGlass", 15)}Sohbet bul veya başlat</div><div class="crow">${ic("Users", 20)}Arkadaşlar<span class="r"><span class="bdg">2</span></span></div><div class="crow">${ic("Storefront", 20)}Mağaza</div><div class="crow wheelrow">${ic("Sparkle", 20)}Günlük çark<span class="r"><span class="pill ready">Hazır</span></span></div><div class="crow" style="opacity:.75">${ic("Sparkle", 20)}Günlük çark<span class="r"><span class="pill wait">${ic("Clock", 11)}<span class="cd" data-cd>6 sa 27 dk</span></span></span></div><div style="font-size:11.5px;color:var(--t3);padding:4px 10px 0">Üstte: çevrilmedi. Altta: çevrildi, yenilenmeye kalan süre.</div>
+    <div class="notif" style="width:auto;margin-top:auto">${mark(30)}<div><div style="font-weight:700;font-size:13px">Günlük çarkın hazır</div><div style="font-size:12px;color:var(--t3)">Yalnızca "Hazır olunca bildir" açıksa, günde bir kez.</div></div></div></aside></div>`;
+  const phone = phoneShell({ body: `<div class="plt"><h2>Mağaza</h2><span class="coinchip">${coin()}4.280</span></div>
+    <div style="padding:14px 16px 0"><div class="wcard" style="padding:14px"><div class="mini" style="width:84px;height:84px">${wheelEl(84, "m4", { rot: 14 })}</div><div><h5>Günlük çark</h5><p style="margin-bottom:8px">Bugünkü çevirmen hazır.</p><button class="btn pri sm">${ic("Sparkle", 14)}Çevir</button></div></div>
+    <div class="hero" style="height:170px;padding:16px 18px;margin-top:14px"><span class="tag"><b>SET</b>9 parça</span><h3 style="font-size:24px">Derin Işıltı</h3><div class="price">${coin(16)}4.252<span class="disc">%25</span></div></div>
+    <div class="sh" style="margin-top:16px">Günün ürünleri<span class="rt"><span class="cd" data-cd>6 sa 27 dk</span></span></div>${productCards(false, 2).replace('class="pcards"', 'class="pcards" style="grid-template-columns:1fr 1fr"')}</div>` });
+  return `<div class="row" style="gap:28px">${phone}<div class="col" style="gap:22px"><div class="row" style="gap:22px">${storeCrop}${colm}</div><div class="row" style="gap:22px">${wallet}<div class="col" style="gap:12px;width:540px">
+    <div class="note"><h4>${ic("Storefront", 16)}Mağaza ana sayfası</h4><p>Set vitrininin yanında tek kart. Ürün değil, satılmaz; Market 2.0 rafına karışmaz. Çevrildikten sonra kart küçülür: "Yarın 00:00 · 6 sa 27 dk".</p></div>
+    <div class="note"><h4>${ic("Wallet", 16)}Günlük ödülün altında</h4><p>Günlük DesCoin alındığında aynı karttan çarka geçilir. İkisi ayrı haklar: ödül almak çarkı açmaz, çark ödülü vermez.</p></div>
+    <div class="note"><h4>${ic("ListBullets", 16)}Ana sütunda bir satır</h4><p>Mağaza'nın altında "Günlük çark". Hazırken mavi nokta, sonra kalan süre. Kırmızı rozet yok, sayı yok, ısrar yok.</p></div></div></div></div></div>`;
+}
+
+/* ---------- phone states ---------- */
+function stateRare() {
+  const r = R.rare;
+  return phoneShell({ tabs: false, body: `<div class="psheet"><div class="pgrab"></div><div class="ps-h"><h3>Günlük çark</h3><span class="xbtn">${ic("X", 16)}</span></div>
+   <div class="ps-stage">${wheelEl(328, "s1", { hi: "rare", rot: restAngle("rare"), dim: true })}
+   <div class="res on" style="--t:var(${r.tone});top:42%">${rg(r, 72)}<div class="k">Nadir · %2</div><h4>Denizanası Halkası</h4><p>Derin Işıltı setinden çerçeve. Envanterine eklendi, istersen hemen kuşan.</p><div class="acts"><button class="btn pri">${ic("Sparkle", 15)}Hemen kuşan</button><button class="btn">Sonra</button></div><div class="nx">${ic("Info", 13)}Zaten sahip olduğun parçalar çıkmaz</div></div></div>
+   <div class="ps-foot" style="margin-top:20px">${fair("Nadir dilim çarkın %2'si. Ortalama 50 günde bir gelir, garanti değildir.")}</div></div>` });
+}
+function stateTomorrow() {
+  return phoneShell({ tabs: false, body: `<div class="psheet"><div class="pgrab"></div><div class="ps-h"><h3>Günlük çark</h3><span class="xbtn">${ic("X", 16)}</span></div><div class="ps-sub">Bugünkü çevirmeni kullandın: %15 indirim kuponu.</div>
+   <div class="ps-stage">${wheelEl(300, "s2", { dim: true, rot: restAngle("cpn"), lock: `<div style="text-align:center;background:rgba(14,16,28,.82);border-radius:22px;padding:16px 20px;box-shadow:inset 0 0 0 1px var(--hair)"><div style="font-size:12px;color:var(--t3);font-weight:650">YENİ ÇEVİRMEYE</div><div class="cd" data-cd="hms" style="font-size:34px;font-weight:800;letter-spacing:-.02em">06:27:00</div><div style="font-size:12px;color:var(--t3)">00:00'da yenilenir · İstanbul</div></div>` })}
+   <button class="btn lg" disabled style="width:330px;opacity:.6">${ic("Lock", 16)}Yarın tekrar</button></div>
+   <div class="ps-foot"><div class="dc-row" style="padding:12px">${ic("BellRinging", 22)}<div style="flex:1"><h6 style="font-size:14px">Hazır olunca bildir</h6><span class="s">Günde en fazla bir bildirim</span></div><span style="width:46px;height:28px;border-radius:14px;background:var(--brand);position:relative"><i style="position:absolute;right:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff"></i></span></div>
+   <div class="plusline"><span class="pluslogo">${ic("Crown", 14)}</span><span><b>Descall+</b> ile bugün bir çevirme daha. Olasılıklar değişmez.</span></div></div></div>` });
+}
+function statePlus() {
+  return phoneShell({ tabs: false, body: `<div class="psheet"><div class="pgrab"></div><div class="ps-h"><h3>Günlük çark</h3><span class="pill plus">${ic("Crown", 12)}Descall+</span><span class="xbtn">${ic("X", 16)}</span></div><div class="ps-sub">İkinci çevirmen hazır. Bugün 1 / 2 kullanıldı.</div>
+   <div class="ps-stage"><div style="position:relative">${wheelEl(328, "s3", { rot: 20 })}</div><button class="btn pri lg" style="width:330px;background:linear-gradient(180deg,#8C7BFF,#5F6BF0)">${ic("Crown", 18)}Descall+ çevirmesi</button></div>
+   <div class="ps-foot"><div class="dc-row" style="padding:12px">${rg(R.cpn, 34)}<div style="flex:1"><h6 style="font-size:14px">İlk çevirme · %15 kupon</h6><span class="s">17:33 · 47 sa geçerli</span></div><span class="hst wait">Bekliyor</span></div>${fair("Descall+ yalnızca bir çevirme ekler. Dilimler ve olasılıklar herkes için aynı.")}</div></div>` });
+}
+function stateHistory() {
+  return phoneShell({ tabs: false, body: `<div class="psheet"><div class="pgrab"></div><div class="ps-h"><h3>Çark geçmişi</h3><span class="xbtn">${ic("X", 16)}</span></div>
+   <div style="padding:12px 18px 0"><div class="seg"><button>${ic("Percent", 14)}Olasılıklar</button><button class="on">${ic("ClockCounterClockwise", 14)}Geçmiş</button></div>
+   <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 6px">${[["18", "çevirme"], ["465", "DesCoin"], ["3", "kupon"]].map(([n, l]) => `<div style="border-radius:14px;background:var(--card);padding:10px 12px;box-shadow:inset 0 0 0 1px var(--hair2)"><div style="font-size:20px;font-weight:800">${n}</div><div style="font-size:12px;color:var(--t3)">${l} · Aralık</div></div>`).join("")}</div>
+   ${historyList(6)}<div style="margin-top:10px;font-size:12px;color:var(--t3);line-height:1.45">Son 30 gün burada. DesCoin kazançları cüzdan geçmişinde de "Günlük çark" satırıyla görünür.</div></div></div>` });
+}
+
+/* ---------- page ---------- */
+document.getElementById("page").innerHTML = `
+<div class="ph"><div><div class="ph-k">Günlük çark · Taslak A</div><h1>Olasılık çarkı</h1><p>Klasik çark, ama dürüst: her dilimin büyüklüğü kendi olasılığı kadar (15 DesCoin %30 = çarkın üçte biri, nadir kozmetik %2 = ince bir dilim). Mağaza'nın içinde ortada açılan bir pencere; iPhone'da tam ekran sayfa. Yanında her zaman Olasılıklar listesi açık.</p></div>${pageTools()}</div>
+<div class="sec"><div class="sec-h"><span class="n">1</span><b>Çevirme</b>Masaüstü 1440 x 900 ve iPhone 393 x 852 · sayfa açılınca bir kez döner, "Çevirmeyi tekrar oynat" ile yeniden</div>
+<div class="row">${desktopLive()}${phoneLive()}</div>
+<div class="cap"><b>Hareket:</b> düğmeye basınca 5,2 sn döner (5 tur, yumuşak yavaşlama), son anda 2 derece taşar ve geri yaylanır. Her dilim sınırında işaretçi 16 derece geriye kıpırdar. Durunca kazanan dilim kendi renginde parlar, çark solar, sonuç kartı yaylanarak açılır ve birkaç ışık noktası dağılır. Hareketi azalt açıksa çark dönmez: dilim 200 ms içinde vurgulanır, kart belirir.</div></div>
+<div class="sec"><div class="sec-h"><span class="n">2</span><b>Nerede yaşar</b>iPhone Mağaza sekmesi · masaüstü Mağaza ana sayfası · ana sütun satırı · Cüzdan ve kazanç</div>${entries()}</div>
+<div class="sec"><div class="sec-h"><span class="n">3</span><b>Durumlar</b>Nadir sonuç · yarın gel · Descall+ ikinci çevirme · geçmiş</div>
+<div class="row" style="gap:36px">${stateRare()}${stateTomorrow()}${statePlus()}${stateHistory()}</div>
+<div class="row" style="gap:36px;margin-top:10px"><div class="cap" style="width:393px">Nadir dilim gelince üç notalı çan ve güçlü dokunsal geri bildirim. Sahip olduğun parça hiç çıkmaz.</div><div class="cap" style="width:393px">Geri sayım canlı. Çark kilitli ve solgun, üstünde kalan süre. Bildirim isteğe bağlı.</div><div class="cap" style="width:393px">Descall+ üyesine ikinci düğme mor. Olasılık değişmez, yalnızca bir hak daha.</div><div class="cap" style="width:393px">Ay özeti ve son 30 gün. Kupon ve deneme süreleri burada takip edilir.</div></div></div>
+<div class="sec"><div class="sec-h"><span class="n">4</span><b>Ses, dokunuş, adillik</b></div><div class="notes">
+ <div class="note"><h4>${ic("SpeakerHigh", 16)}Ses</h4><ul><li>Başlangıçta kısa bir hava sesi, her dilim sınırında yumuşak "tık" (dönüş yavaşladıkça seyrekleşir).</li><li>Durunca iki notalı çan; nadirde üç nota.</li><li>Varsayılan kapalı, Ayarlar › Ses ve Görüntü › Mağaza sesleri. Bu sayfada "Sesi dene" ile duyabilirsin.</li></ul></div>
+ <div class="note"><h4>${ic("DeviceMobile", 16)}Dokunuş (iPhone)</h4><ul><li>Her dilim sınırında seçim titreşimi (UISelectionFeedbackGenerator), en fazla 30 kez.</li><li>Durunca başarı bildirimi; nadirde ağır vuruş + başarı.</li><li>Sistem titreşimi kapalıysa hiçbiri çalmaz.</li></ul></div>
+ <div class="note"><h4>${ic("ShieldStar", 16)}Adillik metni</h4><ul><li>"${fairText}"</li><li>Dilim büyüklüğü = olasılık, ayrıca yüzde listesi hep görünür.</li><li>"Bahis", "şans oyunu", "jackpot", "x2" gibi sözler yok. Yanıp sönen ışık, slot sembolü yok.</li></ul></div>
+</div></div>`;
+tickCountdowns();
+wireTools(replay);
+document.querySelectorAll("[data-spin]").forEach((b) => (b.onclick = () => spin(b.dataset.spin)));
+document.querySelectorAll("[data-close]").forEach((b) => (b.onclick = resetAll));
+function finishNow(key) {
+  const st = document.querySelector(`[data-stage="${key}"]`); const w = st.querySelector(".wheel");
+  w.querySelector(".rot").style.transform = `rotate(${restAngle(TARGET, 3)}deg)`; w.querySelector(".rot").innerHTML = wheelSVG(TARGET);
+  w.classList.add("is-dim", "is-done"); st.querySelector(".res").classList.add("on");
+  const b = st.querySelector("[data-spin]"); b.disabled = true; b.innerHTML = `${ic("Lock", 16)}Yarın tekrar`;
+  document.querySelectorAll(".dframe [data-colrow] .r").forEach((x) => (x.innerHTML = `<span class="pill wait">${ic("Clock", 11)}<span class="cd" data-cd>6 sa 27 dk</span></span>`));
+}
+if (!SHOT) setTimeout(replay, 900); else { finishNow("d"); tickCountdowns(); }
+
+</script></body></html>

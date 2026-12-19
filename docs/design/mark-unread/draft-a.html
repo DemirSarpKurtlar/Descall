@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Okunmadı olarak işaretle · Taslak A · Çizgi taşınır</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--brand:#587AF6;--brand-rgb:88,122,246;--brand2:#8FA6FF;--mut:#a2aac2;--dim:#6f7792;--bad:#F2545B;--badge:#D7373F;--ok:#3ecf8e;--warn:#f0b44c;
+  --own:linear-gradient(160deg,#4B68D1,color-mix(in srgb,#4B68D1 84%,#0c1640) 100%);
+  font-family:Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{background:#07080f;color:#eef1fb}
+.page{width:2000px;padding:44px 50px 64px;background:
+  radial-gradient(1100px 700px at 6% 0%,rgba(88,122,246,.20),transparent 60%),
+  radial-gradient(1000px 800px at 96% 30%,rgba(122,88,245,.13),transparent 60%),
+  radial-gradient(1000px 800px at 0% 85%,rgba(88,122,246,.10),transparent 60%),#07080f}
+.ph-h{display:flex;align-items:baseline;gap:14px}
+.ph-h b{font-size:13px;letter-spacing:.14em;color:var(--brand2);font-weight:700}
+.ph-h h1{font-size:30px;font-weight:740;letter-spacing:-.015em}
+.ph-sub{color:var(--mut);font-size:14.5px;line-height:1.55;max-width:1500px;margin-top:8px}
+.sec{font-size:12px;color:#8d96b4;margin:34px 0 12px 4px;letter-spacing:.08em;text-transform:uppercase;font-weight:700}
+.row{display:flex;gap:30px;align-items:flex-start}
+.col{display:flex;flex-direction:column;gap:22px;flex:none}
+.fl{font-size:11.5px;color:#8d96b4;margin:0 0 8px 4px;display:flex;gap:8px;align-items:center;font-weight:600;letter-spacing:.02em}
+.fl i{font-style:normal;color:#5f6784;font-weight:500}
+.ic{flex:none;width:18px;height:18px;fill:currentColor;display:inline-block;vertical-align:middle}
+.ic.xs{width:12px;height:12px}.ic.s{width:15px;height:15px}.ic.m{width:20px;height:20px}.ic.l{width:22px;height:22px}.ic.xl{width:28px;height:28px}
+
+/* theme tokens (dark default) */
+.t-dark{--ink:#F2F3F5;--ink2:rgba(235,238,255,.68);--ink3:rgba(235,238,255,.46);--hair:rgba(255,255,255,.08);--hair2:rgba(255,255,255,.15);
+  --in-bub:linear-gradient(180deg,rgba(50,56,74,.94),rgba(40,44,58,.94));--in-ink:#F2F3F5;--edge:rgba(88,122,246,.22);
+  --sheen:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -1px 0 rgba(0,0,0,.14);--lift:0 4px 14px rgba(88,122,246,.16);
+  --hi:#A3B6FF;--mn-bg:rgba(88,122,246,.18);
+  --glass:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.035)),rgba(24,26,40,.74);
+  --glass-edge:rgba(255,255,255,.12);
+  --menu:linear-gradient(180deg,rgba(var(--brand-rgb),.10),rgba(var(--brand-rgb),.03)),linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02)),rgba(22,24,38,.97);
+  --chip:rgba(255,255,255,.07);--well:rgba(0,0,0,.22);
+  --surf:radial-gradient(900px 600px at 18% 0%,rgba(88,122,246,.20),transparent 70%),radial-gradient(800px 600px at 100% 100%,rgba(122,88,245,.15),transparent 70%),#0f111c;
+  color:var(--ink)}
+.fill{background:linear-gradient(180deg,#6b89ff,#4f6ff0);color:#fff}
+
+/* ---------- desktop frame ---------- */
+.desk{width:1440px;height:900px;border-radius:14px;position:relative;overflow:hidden;flex:none;background:var(--surf);border:1px solid rgba(255,255,255,.08);
+  box-shadow:0 34px 80px -34px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.05)}
+.d-bar{height:40px;display:flex;align-items:center;padding:0 0 0 14px;gap:9px;font-size:12.5px;font-weight:600;color:var(--ink3);
+  background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02)),rgba(18,20,32,.92);border-bottom:1px solid var(--hair);position:relative;z-index:30}
+.d-bar .sp{flex:1}
+.d-bar .wb{width:46px;height:40px;display:grid;place-items:center;color:var(--ink3)}
+.logo{width:18px;height:18px;border-radius:6px;background:linear-gradient(145deg,#86a0ff,#4e6ff2);display:grid;place-items:center}
+.logo svg{width:12px;height:12px}
+.d-body{position:absolute;top:40px;left:0;right:0;bottom:0;display:flex}
+.rail{width:72px;flex:none;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 0}
+.rt{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;font-weight:750;font-size:15px;color:#fff;position:relative;flex:none;
+  background:var(--chip);border:1px solid var(--hair)}
+.rt.on{border-radius:16px;background:linear-gradient(145deg,#7d97ff,#4e6ff2);box-shadow:0 8px 20px -10px rgba(88,122,246,.9)}
+.rt.on::before{content:"";position:absolute;left:-12px;top:10px;bottom:10px;width:4px;border-radius:0 4px 4px 0;background:#fff}
+.rt .bd{position:absolute;right:-4px;bottom:-4px}
+.rsep{width:30px;height:2px;border-radius:2px;background:var(--hair2);margin:2px 0}
+.colm{width:296px;flex:none;margin:8px 0 8px;border-radius:18px;background:var(--glass);border:1px solid var(--glass-edge);position:relative;overflow:hidden;
+  display:flex;flex-direction:column;box-shadow:0 20px 50px -30px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.06)}
+.srch{margin:12px 12px 8px;height:36px;border-radius:12px;background:var(--well);border:1px solid var(--hair);display:flex;align-items:center;gap:8px;padding:0 11px;font-size:13px;color:var(--ink3)}
+.nav{display:flex;align-items:center;gap:11px;height:40px;margin:0 8px;padding:0 10px;border-radius:11px;font-size:14px;font-weight:600;color:var(--ink2)}
+.nav .ic{color:var(--ink2)}
+.csec{display:flex;align-items:center;justify-content:space-between;font-size:11px;font-weight:700;letter-spacing:.07em;color:var(--ink3);text-transform:uppercase;padding:14px 18px 6px}
+.dm{display:flex;align-items:center;gap:10px;height:54px;margin:1px 8px;padding:0 10px;border-radius:12px;position:relative;color:var(--ink2)}
+.dm.act{background:rgba(var(--brand-rgb),.16);box-shadow:inset 0 0 0 1px rgba(var(--brand-rgb),.24)}
+.dm .tx{flex:1;min-width:0}
+.dm .nm{font-size:14px;font-weight:600;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;gap:6px;align-items:center}
+.dm .pv{font-size:12.5px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.dm.un .nm{color:var(--ink);font-weight:750}
+.dm.un .pv{color:var(--ink2);font-weight:550}
+.dm .rt2{display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:11px;color:var(--ink3)}
+.bdg{min-width:19px;height:19px;padding:0 6px;border-radius:999px;background:var(--badge);color:#fff;font-size:11px;font-weight:800;display:inline-grid;place-items:center;line-height:1}
+.bdg.blue{background:linear-gradient(180deg,#6b89ff,#4f6ff0)}
+.bdg.dot{min-width:10px;width:10px;height:10px;padding:0}
+.chn{display:flex;align-items:center;gap:8px;height:34px;margin:1px 8px;padding:0 10px;border-radius:9px;font-size:14px;font-weight:550;color:var(--ink3)}
+.chn .ic{color:var(--ink3)}
+.chn.act{background:rgba(var(--brand-rgb),.16);color:var(--ink)}
+.chn.un{color:var(--ink);font-weight:700}
+.chn.un::before{content:"";position:absolute;margin-left:-18px;width:4px;height:8px;border-radius:0 4px 4px 0;background:#fff}
+.chn .r{margin-left:auto}
+.ccat{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--ink3);text-transform:uppercase;padding:14px 18px 4px;display:flex;gap:4px;align-items:center}
+.sbanner{height:104px;margin:0;background:linear-gradient(135deg,#3b4fb8,#7a58f5 60%,#e0679a);position:relative}
+.sbanner b{position:absolute;left:16px;bottom:12px;font-size:16px;font-weight:760;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.4)}
+.uvp{margin-top:auto;margin:auto 8px 8px;height:56px;border-radius:14px;background:var(--well);border:1px solid var(--hair);display:flex;align-items:center;gap:10px;padding:0 10px}
+.uvp .tx{flex:1;font-size:13.5px;font-weight:650}
+.uvp .tx small{display:block;font-size:11.5px;color:var(--ink3);font-weight:500}
+.uvp .bt{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;color:var(--ink2)}
+.main{flex:1;position:relative;margin:8px 8px 8px 8px;border-radius:18px;overflow:hidden;
+  background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.012)),rgba(16,18,30,.42);border:1px solid var(--hair)}
+.mhead{position:absolute;left:14px;right:14px;top:12px;display:flex;gap:8px;z-index:12;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px 0 6px;border-radius:999px;background:var(--glass);
+  border:1px solid var(--glass-edge);box-shadow:0 10px 26px -16px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.07);font-size:14px;font-weight:680;color:var(--ink);backdrop-filter:blur(18px);white-space:nowrap}
+.pill .sub{color:var(--ink3);font-weight:500;font-size:12.5px}
+.pill.ib{width:40px;padding:0;justify-content:center;color:var(--ink2)}
+.pill.grp{padding:0 6px;gap:2px}
+.pill.grp span{width:32px;height:32px;display:grid;place-items:center;border-radius:50%;color:var(--ink2)}
+.pill .hx{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--chip);color:var(--ink2)}
+.ml{position:absolute;left:0;right:0;top:0;bottom:0;padding:70px 34px 100px;display:flex;flex-direction:column;justify-content:flex-end;gap:12px;overflow:hidden}
+.comp{position:absolute;left:18px;right:18px;bottom:16px;display:flex;gap:10px;align-items:flex-end;z-index:12}
+.plus{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--ink);background:var(--glass);border:1px solid var(--glass-edge);
+  box-shadow:0 10px 24px -14px rgba(0,0,0,.6);backdrop-filter:blur(18px)}
+.plus.on{background:linear-gradient(180deg,#6b89ff,#4f6ff0);color:#fff;border-color:rgba(255,255,255,.2)}
+.field{flex:1;min-height:52px;border-radius:26px;display:flex;align-items:center;gap:8px;padding:0 6px 0 18px;background:var(--glass);border:1px solid var(--glass-edge);
+  box-shadow:0 14px 34px -18px rgba(0,0,0,.6);color:var(--ink3);font-size:14.5px;backdrop-filter:blur(18px);position:relative}
+.field .t{flex:1;padding:14px 0}
+.field .t.typed{color:var(--ink)}
+.field .fb{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--ink3)}
+.send{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(180deg,#6b89ff,#4f6ff0);flex:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.send.off{background:var(--chip);color:var(--ink3);box-shadow:none}
+
+/* messages */
+.m{display:flex;gap:12px;align-items:flex-start;position:relative}
+.m.own{flex-direction:row-reverse}
+.m.cont{padding-left:52px}
+.m .mc{position:relative;display:flex;flex-direction:column;gap:4px;min-width:0;align-items:flex-start}
+.m.own .mc{align-items:flex-end}
+.mh{display:flex;gap:8px;align-items:baseline;font-size:14px;font-weight:700;color:var(--ink);padding-left:2px}
+.mh .tm{font-size:11.5px;color:var(--ink3);font-weight:500}
+.av{--h:220;--s:40px;width:var(--s);height:var(--s);border-radius:50%;flex:none;display:inline-grid;place-items:center;position:relative;
+  font-size:calc(var(--s)*.38);font-weight:720;color:#fff;background:linear-gradient(145deg,hsl(var(--h) 72% 64%),hsl(calc(var(--h) + 30) 60% 42%));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.av .st{position:absolute;right:-2px;bottom:-2px;width:calc(var(--s)*.32);height:calc(var(--s)*.32);border-radius:50%;background:#3ecf8e;border:2.5px solid #161827}
+.av .st.idle{background:#f0b44c}.av .st.off{background:#7c8199}
+.b{max-width:600px;padding:9px 14px 9px;border-radius:6px 18px 18px 18px;font-size:15px;line-height:1.45;background:var(--in-bub);color:var(--in-ink);
+  border:.5px solid var(--edge);box-shadow:var(--sheen),var(--lift);position:relative}
+.own .b{border-radius:18px 6px 18px 18px;background:var(--own);color:#fff;border-color:rgba(255,255,255,.16);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.24),inset 0 -1px 0 rgba(0,0,0,.14),var(--lift)}
+.b .ft{display:flex;justify-content:flex-end;gap:5px;align-items:center;font-size:11px;color:var(--ink3);margin-top:2px}
+.own .b .ft{color:rgba(255,255,255,.88)}
+.mn{display:inline-flex;align-items:center;padding:0 5px;border-radius:5px;background:var(--mn-bg);color:var(--hi);font-weight:600}
+.own .mn{background:rgba(255,255,255,.2);color:#fff}
+.dayd{align-self:center;font-size:11.5px;color:var(--ink3);font-weight:600;padding:3px 11px;border-radius:999px;background:var(--chip)}
+.sysl{align-self:center;display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--ink2);padding:5px 12px;border-radius:999px;background:var(--chip);border:1px solid var(--hair)}
+.sysl .ic{color:var(--hi)}
+
+/* hover toolbar */
+.tb{position:absolute;right:10px;top:-20px;display:flex;align-items:center;gap:2px;height:38px;padding:0 4px;border-radius:999px;z-index:15;
+  background:var(--menu);border:1px solid var(--glass-edge);box-shadow:0 12px 30px -12px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08)}
+.tb .bt{width:31px;height:31px;border-radius:50%;display:grid;place-items:center;color:var(--ink2);font-size:15px}
+.tb .bt.on{color:#fff;background:linear-gradient(180deg,#6b89ff,#4f6ff0);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 16px -6px rgba(88,122,246,.9)}
+.tb .sep{width:1px;height:18px;background:var(--hair2);margin:0 3px}
+.tip{position:absolute;white-space:nowrap;font-size:12px;font-weight:650;padding:6px 10px;border-radius:9px;color:#fff;background:#171a28;
+  box-shadow:0 10px 24px -10px rgba(0,0,0,.7);border:1px solid rgba(255,255,255,.1);z-index:25}
+.tip small{display:block;font-weight:500;color:#a8b0c8;font-size:11px;margin-top:1px}
+.kb{white-space:nowrap;display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:5px;font-size:11px;font-weight:700;color:var(--ink2);background:var(--chip);border:1px solid var(--hair2);font-family:ui-monospace,Menlo,Consolas,monospace}
+
+/* context menu */
+.cm{position:absolute;width:250px;padding:6px;border-radius:14px;background:var(--menu);border:1px solid rgba(var(--brand-rgb),.30);z-index:26;
+  box-shadow:0 26px 60px -20px rgba(0,0,0,.7),0 2px 8px rgba(0,0,0,.2)}
+.cm .it{display:flex;align-items:center;gap:10px;height:34px;padding:0 10px;border-radius:9px;font-size:13.5px;color:var(--ink);font-weight:550;white-space:nowrap}
+.cm .it .ic{color:var(--ink2)}
+.cm .it .r{margin-left:auto;font-size:11.5px;color:var(--ink3);font-weight:500;display:flex;gap:4px;align-items:center}
+.cm .it.hl{background:linear-gradient(180deg,#6b89ff,#4f6ff0);color:#fff}
+.cm .it.hl .ic,.cm .it.hl .r{color:rgba(255,255,255,.92)}
+.cm .it.hl .kb{color:#fff;background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.3)}
+.cm .it.red{color:#ff6b70}.cm .it.red .ic{color:#ff6b70}
+.cm .dv{height:1px;background:var(--hair);margin:5px 6px}
+.cm .hd{font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--ink3);padding:6px 10px 4px}
+
+/* pins + legend */
+.pin{position:absolute;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11.5px;font-weight:800;color:#fff;z-index:40;
+  background:#ff8a3d;box-shadow:0 0 0 3px rgba(255,138,61,.25),0 6px 14px -4px rgba(0,0,0,.6)}
+.legend{display:grid;grid-template-columns:repeat(3,1fr);gap:9px 26px;margin-top:14px;font-size:13px;color:var(--mut);line-height:1.5;width:1440px}
+.legend div{display:flex;gap:9px}
+.legend b{color:#dfe4f3}
+.legend .n{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:#ff8a3d;color:#fff;font-size:10.5px;font-weight:800;margin-top:1px}
+.card{border-radius:16px;padding:14px 16px 16px;background:var(--surf);border:1px solid var(--hair);box-shadow:0 20px 50px -30px rgba(0,0,0,.8);position:relative}
+.card h3{font-size:11.5px;letter-spacing:.07em;color:var(--ink3);font-weight:700;margin-bottom:12px;text-transform:uppercase;display:flex;gap:8px;align-items:center}
+.card .cap{font-size:12.5px;color:var(--ink2);margin-top:10px;line-height:1.5}
+.note{border-radius:16px;padding:16px 18px;background:rgba(22,25,38,.72);border:1px solid rgba(255,255,255,.08);font-size:13px;line-height:1.55;color:#c3c9dc}
+.note h4{font-size:13.5px;color:#eef1fb;margin-bottom:8px;display:flex;gap:8px;align-items:center}
+.note h4 .ic{color:var(--brand2)}
+.note ul{padding-left:18px}.note li{margin:4px 0}
+.note b{color:#eef1fb}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 13px;border-radius:999px;font-size:13px;font-weight:680;color:#fff;white-space:nowrap;
+  background:linear-gradient(180deg,#6b89ff,#4f6ff0);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 6px 16px -8px rgba(88,122,246,.8)}
+.btn.gh{background:var(--chip);color:var(--ink);border:1px solid var(--hair2);box-shadow:none}
+.btn.sm{height:27px;padding:0 11px;font-size:12px}
+.btn.red{background:linear-gradient(180deg,#f2545b,#d7373f)}
+.btn.ok{background:linear-gradient(180deg,#45d69a,#25a873)}
+.seg{display:inline-flex;padding:3px;border-radius:11px;background:var(--well);border:1px solid var(--hair);gap:2px}
+.seg span{padding:0 12px;text-align:center;font-size:12.5px;font-weight:650;height:28px;display:grid;place-items:center;border-radius:8px;color:var(--ink2);white-space:nowrap}
+.seg span.on{background:linear-gradient(180deg,#6b89ff,#4f6ff0);color:#fff;box-shadow:0 4px 12px -6px rgba(88,122,246,.9)}
+.sw{width:42px;height:25px;border-radius:999px;background:rgba(255,255,255,.2);position:relative;flex:none}
+.sw::after{content:"";position:absolute;left:3px;top:3px;width:19px;height:19px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.3)}
+.sw.on{background:linear-gradient(180deg,#6b89ff,#4f6ff0)}.sw.on::after{left:20px}
+
+/* ---------- iPhone ---------- */
+.phone{width:393px;height:852px;border-radius:56px;position:relative;overflow:hidden;flex:none;background:var(--surf);
+  border:1px solid rgba(255,255,255,.12);box-shadow:0 0 0 7px #1a1c24,0 0 0 8px rgba(255,255,255,.08),0 40px 80px -30px rgba(0,0,0,.9)}
+.p-stat{position:absolute;left:0;right:0;top:0;height:54px;display:flex;align-items:center;justify-content:space-between;padding:6px 34px 0 44px;
+  font-size:16px;font-weight:650;color:var(--ink);z-index:60}
+.p-stat .r{display:flex;gap:6px;align-items:center}
+.p-stat .bat{width:25px;height:12px;border-radius:4px;border:1.5px solid currentColor;opacity:.9;position:relative}
+.p-stat .bat::after{content:"";position:absolute;left:1.5px;top:1.5px;bottom:1.5px;width:15px;border-radius:1.5px;background:currentColor}
+.p-stat .sig{display:flex;gap:2px;align-items:flex-end;height:12px}
+.p-stat .sig i{width:3px;background:currentColor;border-radius:1px}
+.p-isl{position:absolute;left:50%;top:11px;width:124px;height:36px;margin-left:-62px;border-radius:20px;background:#000;z-index:61}
+.p-head{position:absolute;left:12px;right:12px;top:60px;display:flex;align-items:center;gap:8px;z-index:20}
+.cb{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--glass);border:1px solid var(--glass-edge);color:var(--ink);
+  box-shadow:0 10px 24px -14px rgba(0,0,0,.6);backdrop-filter:blur(18px)}
+.cap2{flex:1;height:44px;border-radius:22px;display:flex;align-items:center;gap:9px;padding:0 14px 0 6px;background:var(--glass);border:1px solid var(--glass-edge);
+  box-shadow:0 10px 24px -14px rgba(0,0,0,.6);backdrop-filter:blur(18px);min-width:0}
+.cap2 .nm{font-size:15px;font-weight:700;line-height:1.1;white-space:nowrap}
+.cap2 .stt{font-size:11.5px;color:var(--ink3);font-weight:500}
+.p-list{position:absolute;left:0;right:0;top:112px;bottom:92px;padding:0 12px;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;overflow:hidden;
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 30px)}
+.p-list .b{max-width:290px;font-size:15.5px;padding:8px 12px}
+.p-list .m{gap:8px}
+.p-list .mh{font-size:13px}
+.p-comp{position:absolute;left:10px;right:10px;bottom:34px;display:flex;gap:8px;align-items:center;z-index:20}
+.p-comp .plus{width:44px;height:44px}
+.p-comp .field{min-height:44px;border-radius:22px;padding:0 5px 0 15px;font-size:15.5px}
+.p-comp .field .t{padding:11px 0}
+.p-comp .send{width:34px;height:34px}
+.home{position:absolute;left:50%;bottom:9px;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:var(--ink);opacity:.75;z-index:62}
+/* iPhone list */
+.p-title{position:absolute;left:20px;right:20px;top:110px;font-size:33px;font-weight:780;letter-spacing:-.02em;z-index:5}
+.p-tool{position:absolute;left:12px;right:12px;top:58px;display:flex;align-items:center;gap:8px;z-index:20}
+.p-tool .sp{flex:1}
+.p-srch{position:absolute;left:16px;right:16px;top:160px;height:40px;border-radius:13px;background:var(--well);border:1px solid var(--hair);display:flex;align-items:center;gap:8px;padding:0 12px;color:var(--ink3);font-size:16px}
+.p-rows{position:absolute;left:0;right:0;top:214px;bottom:0;overflow:hidden}
+.prow{display:flex;align-items:center;gap:12px;height:76px;padding:0 16px;position:relative;background:transparent}
+.prow::after{content:"";position:absolute;left:80px;right:0;bottom:0;height:.5px;background:var(--hair)}
+.prow .tx{flex:1;min-width:0}
+.prow .nm{font-size:16.5px;font-weight:600;color:var(--ink);display:flex;justify-content:space-between;align-items:center;gap:6px}
+.prow .nm small{font-size:13px;color:var(--ink3);font-weight:500;flex:none}
+.prow .pv{font-size:14.5px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px;display:flex;align-items:center;gap:6px;justify-content:space-between}
+.prow .pv span{overflow:hidden;text-overflow:ellipsis}
+.prow.un .nm{font-weight:760}.prow.un .pv{color:var(--ink2)}
+.tabbar{position:absolute;left:16px;right:16px;bottom:24px;height:64px;border-radius:32px;background:var(--glass);border:1px solid var(--glass-edge);display:flex;align-items:center;justify-content:space-around;
+  backdrop-filter:blur(24px);box-shadow:0 18px 40px -18px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.08);z-index:30;padding:0 6px}
+.tabbar>span{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;font-weight:650;color:var(--ink3);width:56px;height:52px;justify-content:center;border-radius:26px;position:relative}
+.tabbar>span.on{color:var(--hi);background:rgba(var(--brand-rgb),.16)}
+.tabbar>span>.ic{width:24px;height:24px}
+.tabbar .bdg{position:absolute;top:2px;right:6px}
+/* long press */
+.scrim{position:absolute;inset:0;background:rgba(6,7,14,.6);backdrop-filter:blur(22px) saturate(140%);z-index:40}
+.lift{position:absolute;z-index:41}
+.rbar{position:absolute;z-index:41;display:flex;gap:4px;padding:6px;border-radius:999px;background:var(--menu);border:1px solid var(--glass-edge);box-shadow:0 20px 40px -18px rgba(0,0,0,.7)}
+.rbar span{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--chip);color:var(--ink)}
+.rbar span .ic{width:22px;height:22px}
+.gm{position:absolute;z-index:41;width:254px;border-radius:18px;overflow:hidden;background:var(--menu);border:1px solid var(--glass-edge);box-shadow:0 26px 60px -20px rgba(0,0,0,.75)}
+.gm .it{display:flex;align-items:center;justify-content:space-between;min-height:46px;padding:0 16px;font-size:16px;color:var(--ink);border-top:.5px solid var(--hair)}
+.gm .it:first-child{border-top:0}
+.gm .it .ic{width:20px;height:20px;color:var(--ink)}
+.gm .it.hl{background:rgba(88,122,246,.24)}
+.gm .it.hl .ic{color:var(--hi)}
+.gm .it small{display:block;font-size:12px;color:var(--ink3);margin-top:1px}
+.gm .it.red,.gm .it.red .ic{color:#ff5a5f}
+.gm .gap{height:7px;background:rgba(0,0,0,.22)}
+.sheet{position:absolute;left:8px;right:8px;bottom:8px;border-radius:40px;background:var(--menu);border:1px solid var(--glass-edge);z-index:45;box-shadow:0 -20px 60px -20px rgba(0,0,0,.8);padding:10px 18px 30px}
+.grab{width:38px;height:5px;border-radius:3px;background:var(--hair2);margin:0 auto 12px}
+
+.nml{display:flex;align-items:center;gap:8px;margin:4px 0 2px}
+.nml::before{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(242,84,91,.2),#F2545B)}
+.nml span{height:18px;padding:0 8px;border-radius:5px;background:#D7373F;color:#fff;font-size:10.5px;font-weight:800;letter-spacing:.06em;display:flex;align-items:center;text-transform:uppercase}
+.jump{position:absolute;left:50%;transform:translateX(-50%);top:62px;z-index:12;display:flex;align-items:center;gap:10px;height:36px;padding:0 6px 0 14px;border-radius:999px;
+  background:linear-gradient(180deg,rgba(var(--brand-rgb),.95),rgba(79,111,240,.95));color:#fff;font-size:13px;font-weight:700;box-shadow:0 12px 28px -12px rgba(var(--brand-rgb),.9);white-space:nowrap}
+.jump small{font-weight:550;opacity:.85}
+.jump b{height:26px;padding:0 10px;border-radius:999px;background:rgba(255,255,255,.2);display:flex;align-items:center;gap:5px;font-size:12px}
+.t2{position:absolute;right:16px;top:64px;z-index:20;width:330px;border-radius:16px;padding:12px 12px 14px;display:flex;gap:11px;align-items:flex-start;
+  background:var(--menu);border:1px solid var(--glass-edge);box-shadow:0 22px 50px -20px rgba(0,0,0,.8);overflow:hidden}
+.t2 .tile{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none;color:#fff;background:linear-gradient(145deg,#7d97ff,#4e6ff2)}
+.t2 .tx{flex:1;font-size:13.5px;font-weight:700;color:var(--ink);line-height:1.35}
+.t2 .tx small{display:block;font-weight:500;color:var(--ink2);font-size:12px;margin-top:2px}
+.t2 .act{height:28px;padding:0 11px;border-radius:999px;font-size:12.5px;font-weight:700;color:var(--hi);background:rgba(var(--brand-rgb),.14);border:1px solid rgba(var(--brand-rgb),.3);display:flex;align-items:center;align-self:center}
+.t2 .x{color:var(--ink3)}
+.t2::after{content:"";position:absolute;left:0;bottom:0;height:2px;width:62%;background:linear-gradient(90deg,#6b89ff,#4f6ff0)}
+.dm.hov{background:rgba(255,255,255,.06)}
+.swwrap{position:relative;overflow:hidden}
+.swact{position:absolute;top:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#fff;font-size:12px;font-weight:700;width:88px}
+.swact .ic{width:24px;height:24px}
+.swact.l{left:0;background:linear-gradient(180deg,#6b89ff,#4f6ff0)}
+.swact.r{right:0}
+.prow.moved{background:var(--surf2,#141626)}
+.cards{display:flex;gap:22px;align-items:flex-start;flex-wrap:wrap}
+.chipbar{display:flex;gap:6px;padding:0 12px 6px}
+.chipbar span{height:28px;padding:0 11px;border-radius:999px;font-size:12.5px;font-weight:650;display:flex;align-items:center;gap:6px;background:var(--chip);border:1px solid var(--hair);color:var(--ink2)}
+.chipbar span.on{background:rgba(var(--brand-rgb),.2);border-color:rgba(var(--brand-rgb),.45);color:var(--ink)}
+.chipbar span .bdg{height:17px;min-width:17px;font-size:10px}
+
+.mrow-un .b{box-shadow:var(--sheen),0 0 0 2px rgba(242,84,91,.0)}
+.alt{display:inline-flex;gap:4px;align-items:center}
+.list-cm{left:250px;top:300px}
+</style></head><body class="t-dark"><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-Smiley" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216ZM80,108a12,12,0,1,1,12,12A12,12,0,0,1,80,108Zm96,0a12,12,0,1,1-12-12A12,12,0,0,1,176,108Zm-1.07,48c-10.29,17.79-27.4,28-46.93,28s-36.63-10.2-46.92-28a8,8,0,1,1,13.84-8c7.47,12.91,19.21,20,33.08,20s25.61-7.1,33.07-20a8,8,0,0,1,13.86,8Z"/></symbol><symbol id="i-ArrowBendUpLeft" viewBox="0 0 256 256"><path d="M232,200a8,8,0,0,1-16,0,88.1,88.1,0,0,0-88-88H51.31l34.35,34.34a8,8,0,0,1-11.32,11.32l-48-48a8,8,0,0,1,0-11.32l48-48A8,8,0,0,1,85.66,61.66L51.31,96H128A104.11,104.11,0,0,1,232,200Z"/></symbol><symbol id="i-ArrowBendUpRight" viewBox="0 0 256 256"><path d="M229.66,109.66l-48,48a8,8,0,0,1-11.32-11.32L204.69,112H128a88.1,88.1,0,0,0-88,88,8,8,0,0,1-16,0A104.11,104.11,0,0,1,128,96h76.69L170.34,61.66a8,8,0,0,1,11.32-11.32l48,48A8,8,0,0,1,229.66,109.66Z"/></symbol><symbol id="i-PushPin" viewBox="0 0 256 256"><path d="M235.32,81.37,174.63,20.69a16,16,0,0,0-22.63,0L98.37,74.49c-10.66-3.34-35-7.37-60.4,13.14a16,16,0,0,0-1.29,23.78L85,159.71,42.34,202.34a8,8,0,0,0,11.32,11.32L96.29,171l48.29,48.29A16,16,0,0,0,155.9,224c.38,0,.75,0,1.13,0a15.93,15.93,0,0,0,11.64-6.33c19.64-26.1,17.75-47.32,13.19-60L235.33,104A16,16,0,0,0,235.32,81.37ZM224,92.69h0l-57.27,57.46a8,8,0,0,0-1.49,9.22c9.46,18.93-1.8,38.59-9.34,48.62L48,100.08c12.08-9.74,23.64-12.31,32.48-12.31A40.13,40.13,0,0,1,96.81,91a8,8,0,0,0,9.25-1.51L163.32,32,224,92.68Z"/></symbol><symbol id="b-DotsThree" viewBox="0 0 256 256"><path d="M144,128a16,16,0,1,1-16-16A16,16,0,0,1,144,128ZM60,112a16,16,0,1,0,16,16A16,16,0,0,0,60,112Zm136,0a16,16,0,1,0,16,16A16,16,0,0,0,196,112Z"/></symbol><symbol id="i-Copy" viewBox="0 0 256 256"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></symbol><symbol id="i-Flag" viewBox="0 0 256 256"><path d="M42.76,50A8,8,0,0,0,40,56V224a8,8,0,0,0,16,0V179.77c26.79-21.16,49.87-9.75,76.45,3.41,16.4,8.11,34.06,16.85,53,16.85,13.93,0,28.54-4.75,43.82-18a8,8,0,0,0,2.76-6V56A8,8,0,0,0,218.76,50c-28,24.23-51.72,12.49-79.21-1.12C111.07,34.76,78.78,18.79,42.76,50ZM216,172.25c-26.79,21.16-49.87,9.74-76.45-3.41-25-12.35-52.81-26.13-83.55-8.4V59.79c26.79-21.16,49.87-9.75,76.45,3.4,25,12.35,52.82,26.13,83.55,8.4Z"/></symbol><symbol id="i-X" viewBox="0 0 256 256"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"/></symbol><symbol id="i-Checks" viewBox="0 0 256 256"><path d="M149.61,85.71l-89.6,88a8,8,0,0,1-11.22,0L10.39,136a8,8,0,1,1,11.22-11.41L54.4,156.79l84-82.5a8,8,0,1,1,11.22,11.42Zm96.1-11.32a8,8,0,0,0-11.32-.1l-84,82.5-18.83-18.5a8,8,0,0,0-11.21,11.42l24.43,24a8,8,0,0,0,11.22,0l89.6-88A8,8,0,0,0,245.71,74.39Z"/></symbol><symbol id="i-CaretRight" viewBox="0 0 256 256"><path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"/></symbol><symbol id="i-CaretLeft" viewBox="0 0 256 256"><path d="M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z"/></symbol><symbol id="i-MagnifyingGlass" viewBox="0 0 256 256"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"/></symbol><symbol id="i-Hash" viewBox="0 0 256 256"><path d="M224,88H175.4l8.47-46.57a8,8,0,0,0-15.74-2.86l-9,49.43H111.4l8.47-46.57a8,8,0,0,0-15.74-2.86L95.14,88H48a8,8,0,0,0,0,16H92.23L83.5,152H32a8,8,0,0,0,0,16H80.6l-8.47,46.57a8,8,0,0,0,6.44,9.3A7.79,7.79,0,0,0,80,224a8,8,0,0,0,7.86-6.57l9-49.43H144.6l-8.47,46.57a8,8,0,0,0,6.44,9.3A7.79,7.79,0,0,0,144,224a8,8,0,0,0,7.86-6.57l9-49.43H208a8,8,0,0,0,0-16H163.77l8.73-48H224a8,8,0,0,0,0-16Zm-76.5,64H99.77l8.73-48h47.73Z"/></symbol><symbol id="i-Plus" viewBox="0 0 256 256"><path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z"/></symbol><symbol id="i-Microphone" viewBox="0 0 256 256"><path d="M128,176a48.05,48.05,0,0,0,48-48V64a48,48,0,0,0-96,0v64A48.05,48.05,0,0,0,128,176ZM96,64a32,32,0,0,1,64,0v64a32,32,0,0,1-64,0Zm40,143.6V240a8,8,0,0,1-16,0V207.6A80.11,80.11,0,0,1,48,128a8,8,0,0,1,16,0,64,64,0,0,0,128,0,8,8,0,0,1,16,0A80.11,80.11,0,0,1,136,207.6Z"/></symbol><symbol id="i-Phone" viewBox="0 0 256 256"><path d="M222.37,158.46l-47.11-21.11-.13-.06a16,16,0,0,0-15.17,1.4,8.12,8.12,0,0,0-.75.56L134.87,160c-15.42-7.49-31.34-23.29-38.83-38.51l20.78-24.71c.2-.25.39-.5.57-.77a16,16,0,0,0,1.32-15.06l0-.12L97.54,33.64a16,16,0,0,0-16.62-9.52A56.26,56.26,0,0,0,32,80c0,79.4,64.6,144,144,144a56.26,56.26,0,0,0,55.88-48.92A16,16,0,0,0,222.37,158.46ZM176,208A128.14,128.14,0,0,1,48,80,40.2,40.2,0,0,1,82.87,40a.61.61,0,0,0,0,.12l21,47L83.2,111.86a6.13,6.13,0,0,0-.57.77,16,16,0,0,0-1,15.7c9.06,18.53,27.73,37.06,46.46,46.11a16,16,0,0,0,15.75-1.14,8.44,8.44,0,0,0,.74-.56L168.89,152l47,21.05h0s.08,0,.11,0A40.21,40.21,0,0,1,176,208Z"/></symbol><symbol id="i-VideoCamera" viewBox="0 0 256 256"><path d="M251.77,73a8,8,0,0,0-8.21.39L208,97.05V72a16,16,0,0,0-16-16H32A16,16,0,0,0,16,72V184a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V159l35.56,23.71A8,8,0,0,0,248,184a8,8,0,0,0,8-8V80A8,8,0,0,0,251.77,73ZM192,184H32V72H192V184Zm48-22.95-32-21.33V116.28L240,95Z"/></symbol><symbol id="i-Users" viewBox="0 0 256 256"><path d="M117.25,157.92a60,60,0,1,0-66.5,0A95.83,95.83,0,0,0,3.53,195.63a8,8,0,1,0,13.4,8.74,80,80,0,0,1,134.14,0,8,8,0,0,0,13.4-8.74A95.83,95.83,0,0,0,117.25,157.92ZM40,108a44,44,0,1,1,44,44A44.05,44.05,0,0,1,40,108Zm210.14,98.7a8,8,0,0,1-11.07-2.33A79.83,79.83,0,0,0,172,168a8,8,0,0,1,0-16,44,44,0,1,0-16.34-84.87,8,8,0,1,1-5.94-14.85,60,60,0,0,1,55.53,105.64,95.83,95.83,0,0,1,47.22,37.71A8,8,0,0,1,250.14,206.7Z"/></symbol><symbol id="i-Bell" viewBox="0 0 256 256"><path d="M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216ZM48,184c7.7-13.24,16-43.92,16-80a64,64,0,1,1,128,0c0,36.05,8.28,66.73,16,80Z"/></symbol><symbol id="i-BellSlash" viewBox="0 0 256 256"><path d="M53.92,34.62A8,8,0,1,0,42.08,45.38L58.82,63.8A79.59,79.59,0,0,0,48,104c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.8a40,40,0,0,0,78.4,0h15.44l19.44,21.38a8,8,0,1,0,11.84-10.76ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216ZM48,184c7.7-13.24,16-43.92,16-80a63.65,63.65,0,0,1,6.26-27.62L168.09,184Zm166-4.73a8.13,8.13,0,0,1-2.93.55,8,8,0,0,1-7.44-5.08C196.35,156.19,192,129.75,192,104A64,64,0,0,0,96.43,48.31a8,8,0,0,1-7.9-13.91A80,80,0,0,1,208,104c0,35.35,8.05,58.59,10.52,64.88A8,8,0,0,1,214,179.25Z"/></symbol><symbol id="i-Gear" viewBox="0 0 256 256"><path d="M128,80a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Zm88-29.84q.06-2.16,0-4.32l14.92-18.64a8,8,0,0,0,1.48-7.06,107.21,107.21,0,0,0-10.88-26.25,8,8,0,0,0-6-3.93l-23.72-2.64q-1.48-1.56-3-3L186,40.54a8,8,0,0,0-3.94-6,107.71,107.71,0,0,0-26.25-10.87,8,8,0,0,0-7.06,1.49L130.16,40Q128,40,125.84,40L107.2,25.11a8,8,0,0,0-7.06-1.48A107.6,107.6,0,0,0,73.89,34.51a8,8,0,0,0-3.93,6L67.32,64.27q-1.56,1.49-3,3L40.54,70a8,8,0,0,0-6,3.94,107.71,107.71,0,0,0-10.87,26.25,8,8,0,0,0,1.49,7.06L40,125.84Q40,128,40,130.16L25.11,148.8a8,8,0,0,0-1.48,7.06,107.21,107.21,0,0,0,10.88,26.25,8,8,0,0,0,6,3.93l23.72,2.64q1.49,1.56,3,3L70,215.46a8,8,0,0,0,3.94,6,107.71,107.71,0,0,0,26.25,10.87,8,8,0,0,0,7.06-1.49L125.84,216q2.16.06,4.32,0l18.64,14.92a8,8,0,0,0,7.06,1.48,107.21,107.21,0,0,0,26.25-10.88,8,8,0,0,0,3.93-6l2.64-23.72q1.56-1.48,3-3L215.46,186a8,8,0,0,0,6-3.94,107.71,107.71,0,0,0,10.87-26.25,8,8,0,0,0-1.49-7.06Zm-16.1-6.5a73.93,73.93,0,0,1,0,8.68,8,8,0,0,0,1.74,5.48l14.19,17.73a91.57,91.57,0,0,1-6.23,15L187,173.11a8,8,0,0,0-5.1,2.64,74.11,74.11,0,0,1-6.14,6.14,8,8,0,0,0-2.64,5.1l-2.51,22.58a91.32,91.32,0,0,1-15,6.23l-17.74-14.19a8,8,0,0,0-5-1.75h-.48a73.93,73.93,0,0,1-8.68,0,8,8,0,0,0-5.48,1.74L100.45,215.8a91.57,91.57,0,0,1-15-6.23L82.89,187a8,8,0,0,0-2.64-5.1,74.11,74.11,0,0,1-6.14-6.14,8,8,0,0,0-5.1-2.64L46.43,170.6a91.32,91.32,0,0,1-6.23-15l14.19-17.74a8,8,0,0,0,1.74-5.48,73.93,73.93,0,0,1,0-8.68,8,8,0,0,0-1.74-5.48L40.2,100.45a91.57,91.57,0,0,1,6.23-15L69,82.89a8,8,0,0,0,5.1-2.64,74.11,74.11,0,0,1,6.14-6.14A8,8,0,0,0,82.89,69L85.4,46.43a91.32,91.32,0,0,1,15-6.23l17.74,14.19a8,8,0,0,0,5.48,1.74,73.93,73.93,0,0,1,8.68,0,8,8,0,0,0,5.48-1.74L155.55,40.2a91.57,91.57,0,0,1,15,6.23L173.11,69a8,8,0,0,0,2.64,5.1,74.11,74.11,0,0,1,6.14,6.14,8,8,0,0,0,5.1,2.64l22.58,2.51a91.32,91.32,0,0,1,6.23,15l-14.19,17.74A8,8,0,0,0,199.87,123.66Z"/></symbol><symbol id="i-EnvelopeSimple" viewBox="0 0 256 256"><path d="M224,48H32a8,8,0,0,0-8,8V192a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A8,8,0,0,0,224,48ZM203.43,64,128,133.15,52.57,64ZM216,192H40V74.19l82.59,75.71a8,8,0,0,0,10.82,0L216,74.19V192Z"/></symbol><symbol id="f-EnvelopeSimple" viewBox="0 0 256 256"><path d="M224,48H32a8,8,0,0,0-8,8V192a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A8,8,0,0,0,224,48Zm-8,144H40V74.19l82.59,75.71a8,8,0,0,0,10.82,0L216,74.19V192Z"/></symbol><symbol id="f-ChatsCircle" viewBox="0 0 256 256"><path d="M232.07,186.76a80,80,0,0,0-62.5-114.17A80,80,0,1,0,23.93,138.76l-7.27,24.71a16,16,0,0,0,19.87,19.87l24.71-7.27a80.39,80.39,0,0,0,25.18,7.35,80,80,0,0,0,108.34,40.65l24.71,7.27a16,16,0,0,0,19.87-19.86Zm-16.25,1.47L224,216l-27.76-8.17a8,8,0,0,0-6,.63,64.05,64.05,0,0,1-85.87-24.88A79.93,79.93,0,0,0,174.7,89.71a64,64,0,0,1,41.75,92.48A8,8,0,0,0,215.82,188.23Z"/></symbol><symbol id="i-Storefront" viewBox="0 0 256 256"><path d="M232,96a7.89,7.89,0,0,0-.3-2.2L217.35,43.6A16.07,16.07,0,0,0,202,32H54A16.07,16.07,0,0,0,38.65,43.6L24.31,93.8A7.89,7.89,0,0,0,24,96h0v16a40,40,0,0,0,16,32v72a8,8,0,0,0,8,8H208a8,8,0,0,0,8-8V144a40,40,0,0,0,16-32V96ZM54,48H202l11.42,40H42.61Zm50,56h48v8a24,24,0,0,1-48,0Zm-16,0v8a24,24,0,0,1-35.12,21.26,7.88,7.88,0,0,0-1.82-1.06A24,24,0,0,1,40,112v-8ZM200,208H56V151.2a40.57,40.57,0,0,0,8,.8,40,40,0,0,0,32-16,40,40,0,0,0,64,0,40,40,0,0,0,32,16,40.57,40.57,0,0,0,8-.8Zm4.93-75.8a8.08,8.08,0,0,0-1.8,1.05A24,24,0,0,1,168,112v-8h48v8A24,24,0,0,1,204.93,132.2Z"/></symbol><symbol id="i-Compass" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216ZM172.42,72.84l-64,32a8.05,8.05,0,0,0-3.58,3.58l-32,64A8,8,0,0,0,80,184a8.1,8.1,0,0,0,3.58-.84l64-32a8.05,8.05,0,0,0,3.58-3.58l32-64a8,8,0,0,0-10.74-10.74ZM138,138,97.89,158.11,118,118l40.15-20.07Z"/></symbol><symbol id="i-UsersThree" viewBox="0 0 256 256"><path d="M244.8,150.4a8,8,0,0,1-11.2-1.6A51.6,51.6,0,0,0,192,128a8,8,0,0,1-7.37-4.89,8,8,0,0,1,0-6.22A8,8,0,0,1,192,112a24,24,0,1,0-23.24-30,8,8,0,1,1-15.5-4A40,40,0,1,1,219,117.51a67.94,67.94,0,0,1,27.43,21.68A8,8,0,0,1,244.8,150.4ZM190.92,212a8,8,0,1,1-13.84,8,57,57,0,0,0-98.16,0,8,8,0,1,1-13.84-8,72.06,72.06,0,0,1,33.74-29.92,48,48,0,1,1,58.36,0A72.06,72.06,0,0,1,190.92,212ZM128,176a32,32,0,1,0-32-32A32,32,0,0,0,128,176ZM72,120a8,8,0,0,0-8-8A24,24,0,1,1,87.24,82a8,8,0,1,0,15.5-4A40,40,0,1,0,37,117.51,67.94,67.94,0,0,0,9.6,139.19a8,8,0,1,0,12.8,9.61A51.6,51.6,0,0,1,64,128,8,8,0,0,0,72,120Z"/></symbol><symbol id="i-Info" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z"/></symbol><symbol id="i-Gif" viewBox="0 0 256 256"><path d="M144,72V184a8,8,0,0,1-16,0V72a8,8,0,0,1,16,0Zm88-8H176a8,8,0,0,0-8,8V184a8,8,0,0,0,16,0V136h40a8,8,0,0,0,0-16H184V80h48a8,8,0,0,0,0-16ZM96,120H72a8,8,0,0,0,0,16H88v16a24,24,0,0,1-48,0V104A24,24,0,0,1,64,80c11.19,0,21.61,7.74,24.25,18a8,8,0,0,0,15.5-4C99.27,76.62,82.56,64,64,64a40,40,0,0,0-40,40v48a40,40,0,0,0,80,0V128A8,8,0,0,0,96,120Z"/></symbol><symbol id="i-Fire" viewBox="0 0 256 256"><path d="M183.89,153.34a57.6,57.6,0,0,1-46.56,46.55A8.75,8.75,0,0,1,136,200a8,8,0,0,1-1.32-15.89c16.57-2.79,30.63-16.85,33.44-33.45a8,8,0,0,1,15.78,2.68ZM216,144a88,88,0,0,1-176,0c0-27.92,11-56.47,32.66-84.85a8,8,0,0,1,11.93-.89l24.12,23.41,22-60.41a8,8,0,0,1,12.63-3.41C165.21,36,216,84.55,216,144Zm-16,0c0-46.09-35.79-85.92-58.21-106.33L119.52,98.74a8,8,0,0,1-13.09,3L80.06,76.16C64.09,99.21,56,122,56,144a72,72,0,0,0,144,0Z"/></symbol><symbol id="i-Heart" viewBox="0 0 256 256"><path d="M178,40c-20.65,0-38.73,8.88-50,23.89C116.73,48.88,98.65,40,78,40a62.07,62.07,0,0,0-62,62c0,70,103.79,126.66,108.21,129a8,8,0,0,0,7.58,0C136.21,228.66,240,172,240,102A62.07,62.07,0,0,0,178,40ZM128,214.8C109.74,204.16,32,155.69,32,102A46.06,46.06,0,0,1,78,56c19.45,0,35.78,10.36,42.6,27a8,8,0,0,0,14.8,0c6.82-16.67,23.15-27,42.6-27a46.06,46.06,0,0,1,46,46C224,155.61,146.24,204.15,128,214.8Z"/></symbol><symbol id="i-ThumbsUp" viewBox="0 0 256 256"><path d="M234,80.12A24,24,0,0,0,216,72H160V56a40,40,0,0,0-40-40,8,8,0,0,0-7.16,4.42L75.06,96H32a16,16,0,0,0-16,16v88a16,16,0,0,0,16,16H204a24,24,0,0,0,23.82-21l12-96A24,24,0,0,0,234,80.12ZM32,112H72v88H32ZM223.94,97l-12,96a8,8,0,0,1-7.94,7H88V105.89l36.71-73.43A24,24,0,0,1,144,56V80a8,8,0,0,0,8,8h64a8,8,0,0,1,7.94,9Z"/></symbol><symbol id="i-HandsClapping" viewBox="0 0 256 256"><path d="M160.22,24V8a8,8,0,0,1,16,0V24a8,8,0,0,1-16,0ZM196.1,41a7.91,7.91,0,0,0,4.17,1.17,8,8,0,0,0,6.84-3.83l8-13.11a8,8,0,0,0-13.68-8.33l-8,13.1A8,8,0,0,0,196.1,41Zm47.51,12.59a8,8,0,0,0-10.08-5.16l-15.06,4.85a8,8,0,0,0,2.46,15.62,8.15,8.15,0,0,0,2.46-.39l15.05-4.85A8,8,0,0,0,243.61,53.55ZM217,97.58a80.22,80.22,0,0,1-10.22,94c-.34,1.73-.72,3.46-1.19,5.18A80.17,80.17,0,0,1,58.77,216L23.5,155a26,26,0,0,1,19.24-38.79l-3-5.2a26,26,0,0,1,19.2-38.78L58.24,71A26,26,0,0,1,95.47,36.53,26.06,26.06,0,0,1,140.3,37l12.26,21.2A26.07,26.07,0,0,1,195.81,61ZM109.07,55l0,0h0l25,43.17a26,26,0,0,1,17.33-10L126.42,45a10,10,0,1,0-17.35,10ZM72.12,63l6.46,11.17a26.05,26.05,0,0,1,17.32-10L89.45,53A10,10,0,1,0,72.12,63Zm111.54,81-20.22-35a10,10,0,0,0-17.74,9.25L158.3,140a8,8,0,0,1-13.87,8l-36.5-63A10,10,0,1,0,90.58,95l26.05,45a8,8,0,0,1-13.87,8L71,93h0l0,0a10,10,0,0,0-17.33,10l35.22,61A8,8,0,0,1,75,172L54.72,137a10,10,0,0,0-17.34,10l35.27,61a64.12,64.12,0,0,0,117.42-15.44A63.52,63.52,0,0,0,183.66,144Zm19.41-38.42L181.93,69A10,10,0,0,0,164.55,79l33,57.05A80.2,80.2,0,0,1,207,161.51,64.23,64.23,0,0,0,203.07,105.58Z"/></symbol><symbol id="i-CursorClick" viewBox="0 0 256 256"><path d="M88,24V16a8,8,0,0,1,16,0v8a8,8,0,0,1-16,0ZM16,104h8a8,8,0,0,0,0-16H16a8,8,0,0,0,0,16ZM124.42,39.16a8,8,0,0,0,10.74-3.58l8-16a8,8,0,0,0-14.31-7.16l-8,16A8,8,0,0,0,124.42,39.16Zm-96,81.69-16,8a8,8,0,0,0,7.16,14.31l16-8a8,8,0,1,0-7.16-14.31ZM219.31,184a16,16,0,0,1,0,22.63l-12.68,12.68a16,16,0,0,1-22.63,0L132.7,168,115,214.09c0,.1-.08.21-.13.32a15.83,15.83,0,0,1-14.6,9.59l-.79,0a15.83,15.83,0,0,1-14.41-11L32.8,52.92A16,16,0,0,1,52.92,32.8L213,85.07a16,16,0,0,1,1.41,29.8l-.32.13L168,132.69ZM208,195.31,156.69,144h0a16,16,0,0,1,4.93-26l.32-.14,45.95-17.64L48,48l52.2,159.86,17.65-46c0-.11.08-.22.13-.33a16,16,0,0,1,11.69-9.34,16.72,16.72,0,0,1,3-.28,16,16,0,0,1,11.3,4.69L195.31,208Z"/></symbol><symbol id="i-ArrowUp" viewBox="0 0 256 256"><path d="M205.66,117.66a8,8,0,0,1-11.32,0L136,59.31V216a8,8,0,0,1-16,0V59.31L61.66,117.66a8,8,0,0,1-11.32-11.32l72-72a8,8,0,0,1,11.32,0l72,72A8,8,0,0,1,205.66,117.66Z"/></symbol></defs></svg><div class="page"><div class="ph-h"><b>TASLAK A</b><h1>Çizgi taşınır</h1></div><p class="ph-sub">Discord’daki gibi sade: bir mesajda "Okunmadı olarak işaretle" deyince kırmızı <b>Yeni mesajlar</b> çizgisi o mesajın üstüne taşınır, sohbet listede rozet alır. Sohbet satırında sağ tık / iPhone’da sağa kaydırma bütün sohbeti okunmamış yapar. Yeni kavram yok, sadece mevcut okunmamış durumunu geri almak.</p>
+<div class="sec">Masaüstü · DM · iPhone · sohbet listesi</div>
+<div class="row"><div><div class="fl">Mert ile DM <i>· mesajda işaretlendikten sonra; Ayşe satırında sağ tık menüsü</i></div><div class="desk t-dark "><div class="d-bar"><svg viewBox="0 0 1024 1024" width="18" height="18"><rect width="1024" height="1024" rx="230" fill="#393C4D"/><path transform="translate(87.07 87.07) scale(8.5)" fill="#587AF5" d="M67.58 62.5A27.25 27.25 0 1 1 37.5 32.42A5.75 5.75 0 0 1 38.76 43.85A15.75 15.75 0 1 0 56.15 61.24A5.75 5.75 0 0 1 67.58 62.5ZM32.42 37.5A27.25 27.25 0 1 1 62.5 67.58A5.75 5.75 0 0 1 61.24 56.15A15.75 15.75 0 1 0 43.85 38.76A5.75 5.75 0 0 1 32.42 37.5ZM44.25 50a5.75 5.75 0 1 0 11.5 0a5.75 5.75 0 1 0 -11.5 0Z"/></svg>Descall<span class="sp"></span>
+  <span class="wb"><svg width="10" height="10"><path d="M0 5h10" stroke="currentColor" stroke-width="1.2"/></svg></span>
+  <span class="wb"><svg width="10" height="10"><rect x=".5" y=".5" width="9" height="9" fill="none" stroke="currentColor"/></svg></span>
+  <span class="wb"><svg class="ic s"><use href="#i-X"/></svg></span></div>
+  <div class="d-body"><div class="rail"><div class="rt on"><span class="bd"><span class="bdg">16</span></span><svg class="ic m"><use href="#f-ChatsCircle"/></svg></div><div class="rsep"></div><div class="rt " style="background:linear-gradient(145deg,#ff9a5b,#e0507a)">KO</div><div class="rt" style="background:linear-gradient(145deg,#4fd1c5,#3b6fd8)">DT<span class="bd"><span class="bdg">2</span></span></div><div class="rt" style="background:linear-gradient(145deg,#a78bfa,#6d4fd8)">YZ</div><div class="rt" style="background:linear-gradient(145deg,#f6c453,#e08a2c)">MC</div><div class="rt" style="color:var(--ok)"><svg class="ic m"><use href="#i-Plus"/></svg></div><div class="rt" style="color:var(--ink2)"><svg class="ic m"><use href="#i-Compass"/></svg></div></div><div class="colm"><div class="srch"><svg class="ic s"><use href="#i-MagnifyingGlass"/></svg>Sohbet bul veya başlat<span style="margin-left:auto" class="kb">Ctrl K</span></div>
+  <div class="nav"><svg class="ic m"><use href="#i-Users"/></svg>Arkadaşlar</div><div class="nav"><svg class="ic m"><use href="#i-Storefront"/></svg>Mağaza</div>
+  <div class="csec">Direkt mesajlar <svg class="ic s"><use href="#i-Plus"/></svg></div><div class="dm act un "><span class="av" style="--h:200;--s:36px">M<i class="st "></i></span><div class="tx"><div class="nm">Mert</div><div class="pv">Saat 9 gibi girerim, sen?</div></div>
+  <div class="rt2"><span>20:46</span><span class="bdg">4</span></div></div><div class="dm   hov"><span class="av" style="--h:330;--s:36px">A<i class="st "></i></span><div class="tx"><div class="nm">Ayşe</div><div class="pv">Fotoğrafları attım</div></div>
+  <div class="rt2"><span>20:30</span></div></div><div class="dm  un "><span class="av" style="--h:260;--s:36px">H<i class="st "></i></span><div class="tx"><div class="nm">Hafta sonu ekibi</div><div class="pv">Can: Pazar uygun mu?</div></div>
+  <div class="rt2"><span>20:12</span><span class="bdg">12</span></div></div><div class="dm   "><span class="av" style="--h:20;--s:36px">L<i class="st idle"></i></span><div class="tx"><div class="nm">Lena Hoffmann</div><div class="pv">See you tonight!</div></div>
+  <div class="rt2"><span>Dün</span></div></div><div class="dm   "><span class="av" style="--h:150;--s:36px">K<i class="st off"></i></span><div class="tx"><div class="nm">Kerem</div><div class="pv">Ses kaydı · 0:14</div></div>
+  <div class="rt2"><span>Dün</span></div></div><div class="dm   "><span class="av" style="--h:280;--s:36px">Z<i class="st "></i></span><div class="tx"><div class="nm">Zeynep</div><div class="pv">Kitabı bitirdin mi?</div></div>
+  <div class="rt2"><span>Pzt</span></div></div>
+  <div class="uvp"><span class="av" style="--h:225;--s:34px">D<i class="st "></i></span><div class="tx">Demir<small>Çevrimiçi</small></div><span class="bt"><svg class="ic m"><use href="#i-Microphone"/></svg></span><span class="bt"><svg class="ic m"><use href="#i-Gear"/></svg></span></div></div><div class="cm" style="left:322px;top:226px;width:262px">
+<div class="it"><svg class="ic "><use href="#i-Users"/></svg>Profili aç</div><div class="it"><svg class="ic "><use href="#i-Phone"/></svg>Sesli ara</div><div class="dv"></div>
+<div class="it hl"><svg class="ic "><use href="#i-EnvelopeSimple"/></svg>Okunmadı olarak işaretle</div>
+<div class="it"><svg class="ic "><use href="#i-BellSlash"/></svg>Sessize al<span class="r"><svg class="ic s"><use href="#i-CaretRight"/></svg></span></div><div class="it"><svg class="ic "><use href="#i-PushPin"/></svg>Üste sabitle</div><div class="dv"></div>
+<div class="it red"><svg class="ic "><use href="#i-X"/></svg>Sohbeti kapat</div></div><span class="pin" style="left:376px;top:190px">3</span><span class="pin" style="left:590px;top:294px">4</span><div class="main"><div class="mhead"><div class="pill"><span style="display:flex"><span class="av" style="--h:200;--s:30px">M<i class="st "></i></span></span>Mert<span><span class="sub">çevrimiçi</span></span></div><span style="flex:1"></span><div class="pill grp"><span><svg class="ic m"><use href="#i-Phone"/></svg></span><span><svg class="ic m"><use href="#i-VideoCamera"/></svg></span><span><svg class="ic m"><use href="#i-PushPin"/></svg></span><span><svg class="ic m"><use href="#i-MagnifyingGlass"/></svg></span></div></div><div class="jump"><svg class="ic s"><use href="#i-ArrowUp"/></svg>4 yeni mesaj<small>20:41’den beri</small><b><svg class="ic s"><use href="#i-Checks"/></svg>Okundu işaretle</b></div><span class="pin" style="left:calc(50% + 160px);top:68px">2</span><div class="t2" style="top:64px;right:16px;display:none"></div><div class="ml">
+<div class="dayd">Bugün</div>
+<div class="m  "><span class="av" style="--h:200;--s:40px">M</span><div class="mc" ><div class="mh">Mert<span class="tm">20:31</span></div><div class="b " style="">Akşam turnuvaya giriyor muyuz?</div></div></div>
+<div class="m own "><div class="mc"><div class="b " style="">Büyük ihtimalle, kayıt saati kaçta?<div class="ft">20:33 <svg class="ic xs"><use href="#i-Checks"/></svg></div></div></div></div>
+<div class="nml"><span>Yeni mesajlar</span></div>
+<div class="m  "><span class="av" style="--h:200;--s:40px">M</span><div class="mc" ><div class="mh">Mert<span class="tm">20:41</span></div><div class="b " style="">Kayıt 21:00’de kapanıyor. Takımı ben kaydediyorum, isimleri yazar mısın?</div><span class="pin" style="right:-34px;top:30px">1</span></div></div>
+<div class="m cont "><div class="mc" ><div class="b " style="">Kerem de gelecekmiş, beşinciyi bulmamız lazım.</div></div></div>
+<div class="m cont "><div class="mc" ><div class="b " style="">Discord’dan bir arkadaşı var, onu çağırayım mı?</div></div></div>
+<div class="m cont "><div class="mc" ><div class="b " style="">Saat 9 gibi girerim, sen?</div></div></div>
+</div><div class="comp"><div class="plus"><svg class="ic m"><use href="#i-Plus"/></svg></div><div class="field"><span class="t ">Mert kişisine mesaj gönder</span><span class="fb"><svg class="ic m"><use href="#i-Smiley"/></svg></span><span class="fb"><svg class="ic m"><use href="#i-Gif"/></svg></span><span class="send off"><svg class="ic s"><use href="#i-Microphone"/></svg></span></div></div></div></div></div></div>
+<div><div class="fl">iPhone <i>· Sohbetler, satırı sağa kaydır</i></div><div class="phone t-dark "><div class="p-stat"><span>21:06</span><span class="r"><span class="sig"><i style="height:4px"></i><i style="height:6px"></i><i style="height:9px"></i><i style="height:12px"></i></span><span class="bat"></span></span></div><div class="p-isl"></div><div class="p-tool"><span class="av" style="--h:225;--s:40px">D<i class="st "></i></span><span class="sp"></span><div class="cb"><svg class="ic m"><use href="#i-Plus"/></svg></div></div>
+<div class="p-title">Sohbetler</div><div class="p-srch"><svg class="ic s"><use href="#i-MagnifyingGlass"/></svg>Ara</div>
+<div class="p-rows">
+<div class="prow un"><span class="av" style="--h:200;--s:52px">M<i class="st "></i></span><div class="tx"><div class="nm">Mert<small>20:46</small></div><div class="pv"><span>Saat 9 gibi girerim, sen?</span><span class="bdg">4</span></div></div></div>
+<div class="swwrap"><div class="swact l"><svg class="ic "><use href="#f-EnvelopeSimple"/></svg>Okunmadı</div><div class="prow" style="transform:translateX(88px);background:#12141f"><span class="av" style="--h:330;--s:52px">A<i class="st "></i></span><div class="tx"><div class="nm">Ayşe<small>20:30</small></div><div class="pv"><span>Fotoğrafları attım</span></div></div></div></div>
+<div class="prow un"><span class="av" style="--h:260;--s:52px">H</span><div class="tx"><div class="nm">Hafta sonu ekibi<small>20:12</small></div><div class="pv"><span>Can: Pazar uygun mu?</span><span class="bdg">12</span></div></div></div>
+<div class="prow"><span class="av" style="--h:20;--s:52px">L<i class="st idle"></i></span><div class="tx"><div class="nm">Lena Hoffmann<small>Dün</small></div><div class="pv"><span>See you tonight!</span></div></div></div>
+<div class="prow"><span class="av" style="--h:150;--s:52px">K<i class="st off"></i></span><div class="tx"><div class="nm">Kerem<small>Dün</small></div><div class="pv"><span>Ses kaydı · 0:14</span></div></div></div>
+<div class="prow"><span class="av" style="--h:280;--s:52px">Z</span><div class="tx"><div class="nm">Zeynep<small>Pzt</small></div><div class="pv"><span>Kitabı bitirdin mi?</span></div></div></div>
+</div><div class="tabbar"><span class="on"><svg class="ic "><use href="#f-ChatsCircle"/></svg>Sohbetler<span class="bdg">16</span></span><span class=""><svg class="ic "><use href="#i-UsersThree"/></svg>Sunucular</span><span class=""><svg class="ic "><use href="#i-Users"/></svg>Arkadaşlar</span><span class=""><svg class="ic "><use href="#i-Bell"/></svg>Etkinlik</span><span class=""><svg class="ic "><use href="#i-Gear"/></svg>Ayarlar</span></div><span class="pin" style="left:352px;top:316px">5</span><div class="home"></div></div></div></div>
+<div class="legend"><div><span class="n">1</span><span><b>Çizgi taşındı:</b> "Yeni mesajlar" çizgisi seçilen mesajın üstünde; altındaki mesajlar yeni sayılır.</span></div><div><span class="n">2</span><span><b>Üst hap:</b> "4 yeni mesaj · 20:41’den beri" ve <b>Okundu işaretle</b>. Hap çizgiye götürür; mevcut "ilk okunmamışa atla" hapı ile aynı yer.</span></div><div><span class="n">3</span><span><b>Listede:</b> Mert satırı kalın ve kırmızı 4 rozetli, Mesajlar kutucuğundaki toplam da artar.</span></div><div><span class="n">4</span><span><b>Sohbet satırı:</b> sağ tık › Okunmadı olarak işaretle. Tüm sohbet tek seferde okunmamış olur (rozet 1).</span></div><div><span class="n">5</span><span><b>iPhone listesi:</b> satırı sağa kaydır, mavi <b>Okunmadı</b>. Tam kaydırma doğrudan uygular, titreşimle onaylar. Okunmuş satırda aynı yer <b>Okundu</b> olur.</span></div><div><span class="n">6</span><span><b>iPhone mesajı:</b> basılı tut menüsünde "Okunmadı olarak işaretle · Buradan itibaren yeni sayılır".</span></div></div>
+<div class="sec">iPhone · basılı tut ve sonrası · masaüstü menüsü · kurallar</div>
+<div class="row"><div><div class="fl">iPhone <i>· mesaja basılı tut</i></div><div class="phone t-dark "><div class="p-stat"><span>21:06</span><span class="r"><span class="sig"><i style="height:4px"></i><i style="height:6px"></i><i style="height:9px"></i><i style="height:12px"></i></span><span class="bat"></span></span></div><div class="p-isl"></div><div class="p-head"><div class="cb"><svg class="ic m"><use href="#i-CaretLeft"/></svg></div><div class="cap2"><span class="av" style="--h:200;--s:32px">M<i class="st "></i></span><div><div class="nm">Mert</div><div class="stt">çevrimiçi</div></div></div><div class="cb"><svg class="ic m"><use href="#i-Phone"/></svg></div></div><div class="p-list"><div class="dayd">Bugün</div>
+<div class="m  "><span class="av" style="--h:200;--s:40px">M</span><div class="mc" ><div class="mh">Mert<span class="tm">20:31</span></div><div class="b " style="">Akşam turnuvaya giriyor muyuz?</div></div></div>
+<div class="m own "><div class="mc"><div class="b " style="">Büyük ihtimalle, kayıt saati kaçta?<div class="ft">20:33 <svg class="ic xs"><use href="#i-Checks"/></svg></div></div></div></div>
+<div class="m  "><span class="av" style="--h:200;--s:40px">M</span><div class="mc" ><div class="mh">Mert<span class="tm">20:41</span></div><div class="b " style="">Kayıt 21:00’de kapanıyor. Takımı ben kaydediyorum.</div></div></div>
+</div><div class="p-comp"><div class="plus"><svg class="ic m"><use href="#i-Plus"/></svg></div><div class="field"><span class="t ">Mesaj</span><span class="send off"><svg class="ic s"><use href="#i-Microphone"/></svg></span></div></div>
+<div class="scrim"></div>
+<div class="rbar" style="left:16px;top:230px"><span><svg class="ic "><use href="#i-Heart"/></svg></span><span><svg class="ic "><use href="#i-ThumbsUp"/></svg></span><span><svg class="ic "><use href="#i-Fire"/></svg></span><span><svg class="ic "><use href="#i-HandsClapping"/></svg></span><span><svg class="ic "><use href="#i-Smiley"/></svg></span></div>
+<div class="lift" style="left:16px;top:290px"><div class="b " style="max-width:300px;font-size:15.5px;padding:8px 12px"" >Kayıt 21:00’de kapanıyor. Takımı ben kaydediyorum.</div></div>
+<div class="gm" style="left:16px;top:372px">
+<div class="it">Yanıtla<svg class="ic "><use href="#i-ArrowBendUpLeft"/></svg></div><div class="it">Kopyala<svg class="ic "><use href="#i-Copy"/></svg></div><div class="it">İlet<svg class="ic "><use href="#i-ArrowBendUpRight"/></svg></div>
+<div class="it hl"><div>Okunmadı olarak işaretle<small>Buradan itibaren yeni sayılır</small></div><svg class="ic "><use href="#i-EnvelopeSimple"/></svg></div>
+<div class="it">Sabitle<svg class="ic "><use href="#i-PushPin"/></svg></div><div class="gap"></div><div class="it red">Bildir<svg class="ic "><use href="#i-Flag"/></svg></div></div>
+<span class="pin" style="left:280px;top:524px">6</span><div class="home"></div></div></div><div><div class="fl">iPhone <i>· işaretlendikten sonra</i></div><div class="phone t-dark "><div class="p-stat"><span>21:06</span><span class="r"><span class="sig"><i style="height:4px"></i><i style="height:6px"></i><i style="height:9px"></i><i style="height:12px"></i></span><span class="bat"></span></span></div><div class="p-isl"></div><div class="p-head"><div class="cb"><svg class="ic m"><use href="#i-CaretLeft"/></svg></div><div class="cap2"><span class="av" style="--h:200;--s:32px">M<i class="st "></i></span><div><div class="nm">Mert</div><div class="stt">çevrimiçi</div></div></div><div class="cb"><svg class="ic m"><use href="#i-Phone"/></svg></div></div><div class="p-list"><div class="dayd">Bugün</div>
+<div class="m  "><span class="av" style="--h:200;--s:40px">M</span><div class="mc" ><div class="mh">Mert<span class="tm">20:31</span></div><div class="b " style="">Akşam turnuvaya giriyor muyuz?</div></div></div>
+<div class="m own "><div class="mc"><div class="b " style="">Büyük ihtimalle, kayıt saati kaçta?<div class="ft">20:33 <svg class="ic xs"><use href="#i-Checks"/></svg></div></div></div></div>
+<div class="nml"><span>Yeni mesajlar</span></div>
+<div class="m  "><span class="av" style="--h:200;--s:40px">M</span><div class="mc" ><div class="mh">Mert<span class="tm">20:41</span></div><div class="b " style="">Kayıt 21:00’de kapanıyor. Takımı ben kaydediyorum.</div></div></div>
+<div class="m cont "><div class="mc" ><div class="b " style="">Saat 9 gibi girerim, sen?</div></div></div>
+</div><div class="p-comp"><div class="plus"><svg class="ic m"><use href="#i-Plus"/></svg></div><div class="field"><span class="t ">Mesaj</span><span class="send off"><svg class="ic s"><use href="#i-Microphone"/></svg></span></div></div>
+<div style="position:absolute;left:12px;right:12px;top:116px;z-index:30;display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:18px;background:var(--menu);border:1px solid var(--glass-edge);box-shadow:0 16px 36px -16px rgba(0,0,0,.8)">
+<span style="width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(145deg,#7d97ff,#4e6ff2);color:#fff"><svg class="ic s"><use href="#f-EnvelopeSimple"/></svg></span>
+<div style="flex:1;font-size:14px;font-weight:700">Okunmadı olarak işaretlendi<div style="font-size:12px;color:var(--ink2);font-weight:500">Sohbetten çıkınca rozet kalır</div></div><span class="btn gh sm">Geri al</span></div><div class="home"></div></div></div>
+<div class="col"><div class="card" style="width:520px"><h3><svg class="ic s"><use href="#i-CursorClick"/></svg> Masaüstü · araç çubuğu "…" ve kısayol</h3>
+<div style="position:relative;height:330px;padding-top:30px">
+<div class="m  "><span class="av" style="--h:200;--s:40px">M</span><div class="mc" ><div class="mh">Mert<span class="tm">20:41</span></div><div class="b " style="">Kayıt 21:00’de kapanıyor. Takımı ben kaydediyorum.</div><div class="tb" style="right:-120px;top:-24px"><span class="bt"><svg class="ic s"><use href="#i-Smiley"/></svg></span><span class="bt"><svg class="ic s"><use href="#i-ArrowBendUpLeft"/></svg></span><span class="bt"><svg class="ic s"><use href="#i-PushPin"/></svg></span><span class="sep"></span><span class="bt on"><svg class="ic s"><use href="#b-DotsThree"/></svg></span></div></div></div>
+<div class="cm" style="left:180px;top:86px;width:290px"><div class="it"><svg class="ic "><use href="#i-ArrowBendUpLeft"/></svg>Yanıtla</div><div class="it"><svg class="ic "><use href="#i-ArrowBendUpRight"/></svg>İlet</div><div class="it"><svg class="ic "><use href="#i-Copy"/></svg>Metni kopyala</div>
+<div class="it hl"><svg class="ic "><use href="#i-EnvelopeSimple"/></svg>Okunmadı olarak işaretle<span class="r"><span class="kb">Alt</span>+ tık</span></div><div class="it"><svg class="ic "><use href="#i-PushPin"/></svg>Sabitle</div><div class="dv"></div><div class="it red"><svg class="ic "><use href="#i-Flag"/></svg>Bildir</div></div>
+</div><div class="cap">Aynı satır sağ tık menüsünde de var. Kısayol: mesaja <b>Alt + tık</b> (Discord'la aynı). Kendi mesajında da çalışır: çizgi o mesajın üstüne taşınır.</div></div><div class="card" style="width:420px"><h3><svg class="ic s"><use href="#i-Hash"/></svg> Sunucu kanalı</h3>
+<div style="display:flex;flex-direction:column;gap:2px;margin:-4px -8px 0">
+<div class="chn" style="position:relative"><svg class="ic s"><use href="#i-Hash"/></svg>genel</div><div class="chn un" style="position:relative"><svg class="ic s"><use href="#i-Hash"/></svg>turnuva-duyuru<span class="r"><span class="bdg">3</span></span></div>
+<div class="chn" style="position:relative"><svg class="ic s"><use href="#i-Hash"/></svg>takım-arıyorum</div></div>
+<div class="cm" style="position:relative;width:100%;margin-top:10px"><div class="it"><svg class="ic "><use href="#i-Checks"/></svg>Okundu olarak işaretle</div><div class="it hl"><svg class="ic "><use href="#i-EnvelopeSimple"/></svg>Okunmadı olarak işaretle</div><div class="it"><svg class="ic "><use href="#i-BellSlash"/></svg>Kanalı sessize al<span class="r"><svg class="ic s"><use href="#i-CaretRight"/></svg></span></div><div class="it"><svg class="ic "><use href="#i-Copy"/></svg>Bağlantıyı kopyala</div></div>
+<div class="cap">Kanala sağ tık. Kanal adı kalınlaşır, @bahsetme yoksa rozet yerine yalnız kalın yazı ve sunucu simgesinde beyaz işaret.</div></div></div><div class="note" style="width:560px"><h4><svg class="ic s"><use href="#i-Info"/></svg>Kurallar</h4><ul>
+<li><b>Mesajda:</b> "Yeni mesajlar" çizgisi o mesajın üstüne taşınır; o mesaj ve sonrası okunmamış sayılır. Rozet = o mesajdan sonraki mesaj sayısı (bu örnekte 4).</li>
+<li><b>Sohbette:</b> listedeki satıra sağ tık / iPhone'da sağa kaydır. Rozet en az <b>1</b> olur, çizgi son mesajın üstüne konur.</li>
+<li>Sohbet açık kalsa bile işaret silinmez; okundu yalnız sohbetten çıkıp yeniden girince ya da <b>Okundu işaretle</b> ile olur.</li>
+<li>Karşı tarafa hiçbir şey gitmez: "Görüldü" geri alınmaz, karşı taraf bildirim almaz. Tüm cihazlarında eşitlenir.</li>
+<li>Sunucu kanalında da aynı: kanal adı kalın, sunucu simgesinin yanındaki beyaz işaret geri gelir.</li></ul></div></div></div></body></html>
