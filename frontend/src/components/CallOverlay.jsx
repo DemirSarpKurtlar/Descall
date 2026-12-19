@@ -257,6 +257,11 @@ export default function CallOverlay({ call, groupCall, me, groupName = "", onRet
     };
   }, []);
   useEffect(() => () => fullScreenUndo.current?.(), []);
+  // An in-app incoming DM ring card (CallKit rings natively): one medium tick as it arrives.
+  const ringCard = Boolean(active && isDm && call?.mode === "incoming" && !incomingShownByCallKit);
+  useEffect(() => {
+    if (ringCard) hapticImpactMedium();
+  }, [ringCard]);
 
   if (!active) {
     const shot = glass && typeof window !== "undefined" ? window.__DESCALL_SHOT_CALL : null;

@@ -1,4 +1,5 @@
 import { afterFirstScreen } from "../lib/afterFirstScreen.js";
+import { hapticImpactMedium, hapticSelection, hapticSuccess } from "../lib/fluid/haptics.js";
 import { publishActiveSpeakers } from "../lib/activeSpeakers";
 import {
   abandonPendingRooms,
@@ -1751,7 +1752,10 @@ export function useServerVoice(socket) {
       stopScreenShareRef.current?.({ quiet: true });
     }
     cleanupAll();
-    if (wasIn) audioManager.play("channelLeave");
+    if (wasIn) {
+      audioManager.play("channelLeave");
+      hapticImpactMedium();
+    }
   }, [cleanupAll, isScreenSharing]);
 
   const acquireJoinMic = useCallback(async () => {
@@ -1986,7 +1990,10 @@ export function useServerVoice(socket) {
     setMuted(nextMuted);
     if (persist) writeLocalMute(nextMuted);
     if (!nextMuted) mutedByDeafenRef.current = false;
-    if (sound) audioManager.play(nextMuted ? "mute" : "unmute");
+    if (sound) {
+      audioManager.play(nextMuted ? "mute" : "unmute");
+      hapticSelection();
+    }
     const channelId = activeChannelIdRef.current;
     const s = socketRef.current;
     if (channelId && s?.connected) {
@@ -2099,6 +2106,7 @@ export function useServerVoice(socket) {
         mutedByDeafenRef.current = true;
       }
       audioManager.play("deafen");
+      hapticSelection();
     } else {
       if (mutedByDeafenRef.current && track && !serverMutedRef.current && canPublishVoice()) {
         track.enabled = true;
@@ -2107,6 +2115,7 @@ export function useServerVoice(socket) {
         mutedByDeafenRef.current = false;
       }
       audioManager.play("undeafen");
+      hapticSelection();
     }
     // Always publish, remote tiles show the headphones-off badge even when
     // the mic was already muted before deafening.
@@ -3085,6 +3094,7 @@ export function useServerVoice(socket) {
       } else {
         setParticipants(Array.isArray(others) ? others.map((u) => ({ ...u, hasAudio: true })) : []);
         audioManager.play("channelJoin");
+        hapticSuccess();
       }
       // A new seat (first join, or the server restarted and lost ours): say how we are once
       // it exists. A media-state sent before the seat is dropped by the server, and servers

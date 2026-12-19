@@ -13,7 +13,7 @@ import { parseVoiceMeta } from "../lib/voiceMessage";
 import notificationService from "../lib/notificationService";
 import { notificationNames } from "../lib/serverL10n.js";
 import { isBlockedByMe } from "../lib/blockedUsers";
-import { hapticError, hapticWarning } from "../lib/fluid/haptics";
+import { hapticError, hapticReceive, hapticWarning } from "../lib/fluid/haptics";
 import { resolveMessageDeleted, resolveMessageDeleteFailedForScope } from "../lib/messageDeleteFeedback";
 import { resolveMessageEdited, resolveMessageEditFailed } from "../lib/messageEditFeedback";
 import { mergeIncomingChatMessage, shouldAcceptLiveMessage } from "../lib/liveMessageMerge";
@@ -423,6 +423,9 @@ export function bindServerSocketHandlers(socket, ctx) {
       bumpChannelUnreadRef.current?.(channelId, normalized.id);
       // "Sessiz gönder" (share sheet): unread, no sound.
       if (notifLevel === "all" && !message?.silent && markSounded(normalized.id)) playUiSound("message");
+    } else if (!isFromMe && isActive && activeViewRef.current === "servers" && !message?.silent && !isChannelEffectivelyMuted(channelId)) {
+      // Open channel on screen: one soft tick (iPhone / Android app, throttled, hidden page skipped).
+      hapticReceive();
     }
   };
 

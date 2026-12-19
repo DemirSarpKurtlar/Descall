@@ -22,6 +22,10 @@ export const USET_FR = {
   "notify": {
     "loadFailed": "Impossible de charger ces réglages."
   },
+  "haptics": {
+    "title": "Vibrations",
+    "desc": "Un léger retour au toucher, à l’envoi et pour les alertes."
+  },
   "security": {
     "sessionsFailed": "Impossible de charger tes sessions.",
     "blockedFailed": "Impossible de charger ta liste de personnes bloquées."

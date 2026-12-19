@@ -10,6 +10,7 @@ import { getLocale, t as tRuntime } from "../i18n/runtime.js";
 import { serverMessage } from "../i18n/serverText.js";
 import { framerSpring } from "../lib/fluid/springs";
 import { registerToastHandlers } from "../lib/toastBus.js";
+import { hapticForToast } from "../lib/fluid/haptics.js";
 import {
   actionPlacement, actionVariant, createCountdown, enqueue, hasAction, layoutStack, normalizeKind,
   patchToast, progressValue, shouldRun, swipeDismisses, toastDuration, toastRole, toastSubtitle, toastTone,
@@ -316,6 +317,9 @@ export function ToastProvider({ children }) {
     const t = normalizeKind(type);
     const message = translateMessage(rawMessage, t);
     const id = meta?.id || newId();
+    // iPhone / Android app: an error / warning / success toast ticks by its kind
+    // (collapses with the screen's own outcome haptic; web and desktop never tick).
+    hapticForToast(t);
     // 3.0.0 (#07): on iOS a friend coming online is the native glass capsule;
     // the web card is only the fallback (older builds, plugin missing).
     if (t === "presence" && nativeToastSupported()) {

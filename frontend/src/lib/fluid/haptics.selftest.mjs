@@ -40,7 +40,7 @@ assert.match(src, /function hapticCallConnected/);
 const androidPlugin = readFileSync(join(root, "../android/app/src/main/java/com/descall/app/DescallHapticsPlugin.java"), "utf8");
 const mainActivity = readFileSync(join(root, "../android/app/src/main/java/com/descall/app/MainActivity.java"), "utf8");
 assert.match(src, /window\.DescallHaptics/);
-assert.match(src, /hasAndroidSystemHaptics\(\) && mark\(kind\)\) performAndroid\(kind\)/);
+assert.match(src, /hasAndroidSystemHaptics\(\) && mark\(kind, opts\)\) performAndroid\(kind\)/);
 assert.match(src, /if \(!isNativeIOS\(\) && !hasAndroidSystemHaptics\(\)\) return;/, "hints only with the bridge on Android");
 assert.match(androidPlugin, /addJavascriptInterface\(new HapticsInterface\(view\), "DescallHaptics"\)/);
 assert.match(androidPlugin, /@JavascriptInterface/);

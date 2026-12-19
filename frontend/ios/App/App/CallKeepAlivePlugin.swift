@@ -50,6 +50,7 @@ public class CallKeepAlivePlugin: CAPPlugin, CAPBridgedPlugin {
                         mode: .voiceChat,
                         options: [.allowBluetooth, .defaultToSpeaker]
                     )
+                    AppDelegate.allowHapticsWhileRecording(session)
                 }
                 try session.setActive(true)
                 if !Self.hasExternalAudio(session) {

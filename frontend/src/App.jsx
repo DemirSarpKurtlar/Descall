@@ -170,7 +170,7 @@ import { reportDiagnostic } from "./lib/sentry";
 import { isCasinoSlash } from "./lib/casinoCommands";
 import { isDmSlashCommand } from "./lib/slashCommands";
 import { isNativeIOS } from "./lib/platform";
-import { hapticError, hapticImpactMedium, hapticSuccess } from "./lib/fluid/haptics";
+import { hapticError, hapticImpactMedium, hapticReceive, hapticSuccess } from "./lib/fluid/haptics";
 import { resolveMessageDeleted, resolveMessageDeleteFailed } from "./lib/messageDeleteFeedback";
 import { trackMessageEdit, resolveMessageEdited, resolveMessageEditFailed, cancelMessageEdit } from "./lib/messageEditFeedback";
 import { GlassConfirmHost } from "./components/ui/GlassConfirm";
@@ -2743,6 +2743,8 @@ export default function App() {
             return n;
           });
           socket.emit("dm:mark_read", { withUserId: convWith });
+          // Open chat on screen: one soft tick (iPhone / Android app, throttled).
+          if (normalizedMsg.type !== "call_summary" && !storyReactDm && !pref?.muted && !message?.silent) hapticReceive();
           // Open chat, visible but unfocused: still notify.
           // notificationService drops it while the window is focused.
           if (normalizedMsg.type !== "call_summary" && !storyReactDm && !pref?.muted) {
@@ -2949,6 +2951,8 @@ export default function App() {
           setGroupUnread((prev) => ({ ...prev, [groupId]: (prev[groupId] || 0) + 1 }));
         }
         if (message?.silent) return;
+        // Open group on screen: one soft tick (iPhone / Android app, throttled).
+        if (!pageHiddenFromUser()) hapticReceive();
         const grp = myGroupsRef.current.find((g) => g.id === groupId);
         notificationService.groupMessage({
           groupName: grp?.name || t("Group"),
