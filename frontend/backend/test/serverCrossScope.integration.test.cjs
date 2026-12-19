@@ -124,6 +124,7 @@ const { signToken } = require("../config/jwt");
 const serversRouter = require("../routes/servers");
 const reactionsRouter = require("../routes/reactions");
 const translateRouter = require("../routes/translate");
+const chatGamesRouter = require("../routes/chatGames");
 // Message translation: a stub provider that counts calls (no network).
 let translateCalls = 0;
 require("../lib/messageTranslate/provider").__setClientForTests({
@@ -157,6 +158,7 @@ async function run() {
   app.use("/servers", serversRouter);
   app.use("/reactions", reactionsRouter);
   app.use("/api/translate", translateRouter);
+  app.use("/api/chat-games", chatGamesRouter);
   const server = http.createServer(app);
   await new Promise((r) => server.listen(0, r));
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -204,6 +206,25 @@ async function run() {
     await check("override GET via foreign server → 404", async () => {
       const r = await call("alice", "GET", "/servers/srv-A/channels/cB-secret/overrides");
       assert.equal(r.status, 404);
+    });
+
+    // ---- Chat games (Sohbet içi mini oyunlar): the channel decides the server.
+    await check("chat game start with B's channel under server A -> 404, nothing stored", async () => {
+      require("../lib/reengage/io").setIo(io);
+      const r = await call("alice", "POST", "/api/chat-games/start", { scope: "server", kind: "xox", serverId: "srv-A", channelId: "cB-text" });
+      assert.equal(r.status, 404, JSON.stringify(r.body));
+      assert.equal(rows("chat_games").length, 0);
+      assert.equal(rows("server_messages").filter((m) => m.media_type === "chat_game").length, 0);
+    });
+    await check("chat game in B's hidden channel -> 404; open / messages leak nothing", async () => {
+      assert.equal((await call("alice", "POST", "/api/chat-games/start", { scope: "server", kind: "xox", serverId: "srv-B", channelId: "cB-secret" })).status, 404);
+      assert.equal((await call("alice", "GET", "/api/chat-games/open?scope=server&serverId=srv-B&channelId=cB-secret")).status, 404);
+      const g = await call("carol", "POST", "/api/chat-games/start", { scope: "server", kind: "xox", serverId: "srv-B", channelId: "cB-secret" });
+      assert.equal(g.status, 201, JSON.stringify(g.body));
+      const seen = await call("alice", "GET", `/api/chat-games/messages?ids=${g.body.game.messageId}`);
+      assert.equal(seen.body.games.length, 0, "Alice cannot see #secret's card");
+      assert.equal((await call("alice", "POST", `/api/chat-games/${g.body.game.id}/accept`)).status, 404);
+      assert.equal(emitted.filter((e) => e.event === "chatgame:update" && e.room !== "server-channel:cB-secret").length, 0, "updates only to the VIEW-checked room");
     });
 
     // ---- Channels

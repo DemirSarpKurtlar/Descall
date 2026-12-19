@@ -1,0 +1,202 @@
+"use strict";
+
+/**
+ * Chat games: database access (service role, through PostgREST, so the DB breaker in
+ * lib/dbLoad/dbBreaker.js guards every call; a breaker refusal surfaces as "db_busy", 503).
+ *
+ * Before supabase/migrations/20261219e_chat_games.sql is applied the tables are missing: the
+ * first such error marks the feature not ready for 10 minutes (status answers ready:false,
+ * writes answer 503 not_ready), so a missing migration costs one request per 10 minutes.
+ *
+ * State writes are compare-and-set on `version` (`casUpdate`): two nodes (or two taps) moving
+ * at once cannot both win, the loser re-reads and re-applies.
+ */
+
+const NOT_READY_PAUSE_MS = 10 * 60000;
+const GAME_COLS =
+  "id, kind, scope, server_id, channel_id, group_id, dm_user_lo, dm_user_hi, conv_key, message_id, creator_id, status, state, version, deadline_at, pair_lo, pair_hi, rematch_of, created_at, updated_at, ended_at";
+const SCORE_COLS = "user_lo, user_hi, kind, lo_wins, hi_wins, draws, lo_points, hi_points";
+
+let notReadyUntil = 0;
+let dbOverride = null;
+
+function db() {
+  return dbOverride || require("../../db/supabase");
+}
+
+function isMissing(error) {
+  const code = String(error?.code || "");
+  if (["42P01", "PGRST205", "PGRST202", "42883"].includes(code)) return true;
+  const msg = String(error?.message || "");
+  return /relation .*chat_game.* does not exist|Could not find the table 'public\.chat_game/i.test(msg);
+}
+
+function ready(now = Date.now()) {
+  return now >= notReadyUntil;
+}
+
+function markNotReady(now = Date.now()) {
+  notReadyUntil = now + NOT_READY_PAUSE_MS;
+}
+
+function storeError(code, status) {
+  const e = new Error(code);
+  e.code = code;
+  e.status = status;
+  return e;
+}
+
+function check(res) {
+  const error = res?.error;
+  if (!error) return res;
+  if (isMissing(error)) {
+    markNotReady();
+    throw storeError("not_ready", 503);
+  }
+  if (String(error.code || "") === "DB_CIRCUIT_OPEN") throw storeError("db_busy", 503);
+  if (String(error.code || "") === "23505") throw storeError("conflict", 409);
+  const e = storeError("db_error", 500);
+  e.cause = error;
+  throw e;
+}
+
+/** Rows are copied so a caller can keep the "before" row next to the stored "after" one. */
+function copy(v) {
+  return v == null ? v : JSON.parse(JSON.stringify(v));
+}
+
+function assertReady() {
+  if (!ready()) throw storeError("not_ready", 503);
+}
+
+/** Probe: true when the tables exist (one cheap read, then the 10 min pause decides). */
+async function probe() {
+  if (!ready()) return false;
+  try {
+    check(await db().from("chat_games").select("id").limit(1));
+    return true;
+  } catch (err) {
+    if (err.code === "not_ready") return false;
+    throw err;
+  }
+}
+
+async function insertGame(row) {
+  assertReady();
+  const res = check(await db().from("chat_games").insert(row).select(GAME_COLS).single());
+  return copy(res.data);
+}
+
+async function getGame(id) {
+  assertReady();
+  const res = check(await db().from("chat_games").select(GAME_COLS).eq("id", id).maybeSingle());
+  return copy(res.data) || null;
+}
+
+async function getOpenByConv(convKey) {
+  assertReady();
+  const res = check(await db().from("chat_games").select(GAME_COLS).eq("conv_key", convKey).neq("status", "ended").order("created_at", { ascending: false }).limit(1));
+  return copy((res.data || [])[0]) || null;
+}
+
+async function listByMessageIds(ids) {
+  assertReady();
+  if (!ids.length) return [];
+  const res = check(await db().from("chat_games").select(GAME_COLS).in("message_id", ids));
+  return copy(res.data || []);
+}
+
+async function listByIds(ids) {
+  assertReady();
+  if (!ids.length) return [];
+  const res = check(await db().from("chat_games").select(GAME_COLS).in("id", ids));
+  return copy(res.data || []);
+}
+
+/** Writes `patch` only while the row still has `version`; returns the new row or null (lost). */
+async function casUpdate(id, version, patch) {
+  assertReady();
+  const res = check(
+    await db()
+      .from("chat_games")
+      .update({ ...patch, version: version + 1, updated_at: new Date().toISOString() })
+      .eq("id", id)
+      .eq("version", version)
+      .select(GAME_COLS),
+  );
+  return copy((res.data || [])[0]) || null;
+}
+
+async function setMessageId(id, messageId) {
+  assertReady();
+  check(await db().from("chat_games").update({ message_id: String(messageId) }).eq("id", id));
+}
+
+async function deleteGame(id) {
+  assertReady();
+  check(await db().from("chat_games").delete().eq("id", id));
+}
+
+/** Open games whose deadline has passed (the sweeper settles them). */
+async function listDue(nowIso, limit = 50) {
+  assertReady();
+  const res = check(await db().from("chat_games").select(GAME_COLS).neq("status", "ended").lte("deadline_at", nowIso).order("deadline_at", { ascending: true }).limit(limit));
+  return copy(res.data || []);
+}
+
+/** Earliest open deadline, ms (null when nothing is open). */
+async function nextDeadline() {
+  assertReady();
+  const res = check(await db().from("chat_games").select("deadline_at").neq("status", "ended").order("deadline_at", { ascending: true }).limit(5));
+  const at = (res.data || []).map((r) => Date.parse(r.deadline_at)).filter(Number.isFinite);
+  return at.length ? Math.min(...at) : null;
+}
+
+async function getScores(lo, hi) {
+  assertReady();
+  const res = check(await db().from("chat_game_scores").select(SCORE_COLS).eq("user_lo", lo).eq("user_hi", hi));
+  return res.data || [];
+}
+
+async function upsertScore(row) {
+  assertReady();
+  check(await db().from("chat_game_scores").upsert({ ...row, updated_at: new Date().toISOString() }, { onConflict: "user_lo,user_hi,kind" }));
+}
+
+/** Last finished games of a pair, newest first. */
+async function recentPairGames(lo, hi, limit = 5) {
+  assertReady();
+  const res = check(await db().from("chat_games").select("id, kind, state, ended_at").eq("pair_lo", lo).eq("pair_hi", hi).eq("status", "ended").order("ended_at", { ascending: false }).limit(limit));
+  return res.data || [];
+}
+
+function _setDbForTests(d) {
+  dbOverride = d || null;
+}
+
+function _resetForTests() {
+  notReadyUntil = 0;
+  dbOverride = null;
+}
+
+module.exports = {
+  GAME_COLS,
+  ready,
+  probe,
+  insertGame,
+  getGame,
+  getOpenByConv,
+  listByMessageIds,
+  listByIds,
+  casUpdate,
+  setMessageId,
+  deleteGame,
+  listDue,
+  nextDeadline,
+  getScores,
+  upsertScore,
+  recentPairGames,
+  storeError,
+  _setDbForTests,
+  _resetForTests,
+};

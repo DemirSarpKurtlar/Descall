@@ -993,7 +993,7 @@ function registerServerChannelHandlers(io, socket) {
       if (error) throw error;
       if (!row) return fail("Message not found.");
       if (row.sender_id !== myId) return fail("You can only edit your own messages.", "MISSING_PERMISSION");
-      if (["poll_v2", "poll_end", "app_card"].includes(row.media_type)) return fail("This message can't be edited as text.", "NOT_EDITABLE");
+      if (["poll_v2", "poll_end", "app_card", "chat_game"].includes(row.media_type)) return fail("This message can't be edited as text.", "NOT_EDITABLE");
       // Server emoji / stickers: only this server's (others become ":name:" text).
       trimmed = await serverExpressions.sanitizeServerMessage(channel.server_id, trimmed, { senderId: myId });
       const filterCtx = { io, ctx: { convType: "server", serverId: channel.server_id, channelId } };

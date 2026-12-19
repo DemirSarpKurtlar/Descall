@@ -663,6 +663,11 @@ if (process.env.NODE_ENV !== "test") require("./lib/dmStreaks/notify").startSwee
 // In-app stories (draft B, Dec 2026): friends-only 24 hour stories, views, replies as DMs; the
 // sweeper (opsJobs storiesSweep, leader only) removes expired media + rows (lib/stories).
 app.use("/api/stories", require("./routes/stories"));
+// Sohbet içi mini oyunlar (draft A "Sohbet kartı", Dec 2026): XOX, Dört Bağla, Kelime zinciri,
+// Bilgi yarışması as live cards in DMs, groups and server channels; points only (lib/chatGames).
+// The timer sweeper (opsJobs chatGamesSweep, leader only) sleeps until the next deadline.
+app.use("/api/chat-games", require("./routes/chatGames"));
+require("./lib/chatGames/sweeper").start({ getIo: () => require("./lib/reengage/io").getIo() });
 require("./lib/stories/sweep").start();
 // Story reminders (voice invite start, countdown Hatırlat; opsJobs storyReminders, leader only).
 require("./lib/stories/reminders").start();

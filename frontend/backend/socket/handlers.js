@@ -1440,7 +1440,7 @@ function registerSocketHandlers(io) {
       if (typeof text === "string" && text.includes("<")) {
         text = await require("../lib/serverExpressions/extrasStore").sanitizeForSender(text, { senderId: myId });
       }
-      if (mediaType === "poll_v2" || mediaType === "poll_end" || mediaType === "app_card" || mediaType === "poke") mediaType = null;
+      if (mediaType === "poll_v2" || mediaType === "poll_end" || mediaType === "app_card" || mediaType === "poke" || mediaType === "chat_game") mediaType = null;
       if (bannedUserIds.has(myId)) {
         appendErrorLog("dm:send", "User is banned", { toUserId }, myId, me.username);
         return emitDmError({ message: "You are banned.", tempId: tempId || null, toUserId });
@@ -2695,7 +2695,7 @@ function registerSocketHandlers(io) {
         .eq("to_user_id", toUserId)
         .maybeSingle();
       if (!current) return fail("Failed to edit message.");
-      if (["poll_v2", "poll_end", "app_card"].includes(current.media_type)) return fail("This message can't be edited as text.");
+      if (["poll_v2", "poll_end", "app_card", "chat_game"].includes(current.media_type)) return fail("This message can't be edited as text.");
 
       const key = convKey(myId, toUserId);
       cluster.invalidate("dmConv", key); // other nodes drop their cached copy of this thread
@@ -2883,7 +2883,7 @@ function registerSocketHandlers(io) {
       if (!socket.rooms.has(`group:${groupId}`)) return fail("Failed to edit message.");
       {
         const { data: kind } = await supabase.from("group_messages").select("media_type").eq("id", messageId).eq("group_id", groupId).maybeSingle();
-        if (["poll_v2", "poll_end", "app_card"].includes(kind?.media_type)) return fail("This message can't be edited as text.");
+        if (["poll_v2", "poll_end", "app_card", "chat_game"].includes(kind?.media_type)) return fail("This message can't be edited as text.");
       }
       
       const editedAt = new Date().toISOString();

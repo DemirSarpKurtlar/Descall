@@ -1,0 +1,10 @@
+# Kelime zinciri dictionaries
+
+Lowercase, one word per line, gzip (`words.<lang>.txt.gz`), read by `lib/chatGames/dictionary.js`.
+Only single words of the language's letters, 2 to 16 characters.
+
+- `tr`: Turkish word list generated from VikiSözlük (npm `turkish-wordlist` 1.0.1, MIT, port of mertemin/turkish-word-list).
+- `en`: stems of the SCOWL based hunspell `en_US.dic` (proper nouns dropped).
+- `ru`: stems of the hunspell Russian dictionary (npm `dictionary-ru` 3.0.0, BSD-3-Clause, Alexander I. Lebedev).
+
+Other app languages play word chain with the English dictionary until a clean list is added.
