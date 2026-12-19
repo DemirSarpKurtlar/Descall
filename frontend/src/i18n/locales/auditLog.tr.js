@@ -669,6 +669,7 @@ export const AUDIT_LOG_TR = {
     "special_badge_revoke": "Rozeti geri aldı",
     "special_badge_auto_toggle": "Otomatik rozeti açtı ya da kapattı",
     "special_badge_auto_run": "Otomatik rozeti çalıştırdı",
+    "year_recap_run": "Descall Yılın özetlerini hesaplattı",
     "system_config": "Ayarları değiştirdi",
     "chat_freeze": "Sohbeti dondurdu",
     "slowmode": "Yavaş modu ayarladı",

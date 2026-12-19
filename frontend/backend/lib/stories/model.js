@@ -169,7 +169,10 @@ function normalizeBase(kind, b) {
     case "photo":
     case "video": {
       const caption = normalizeCaption(b.caption);
-      return { ok: true, body: caption ? { caption } : {} };
+      const body = caption ? { caption } : {};
+      // Descall Yılın card posted as a story (the service checks the owner has a ready recap).
+      if (b.year === true) body.year = true;
+      return { ok: true, body };
     }
     case "text": {
       const text = cleanText(b.text, LIMITS.textMax, { multiline: true });

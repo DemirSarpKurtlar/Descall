@@ -137,6 +137,8 @@ export const AOPS_FR = {
     "signupStatsPrune": "Conservation des statistiques d'inscription",
     "statusExpiry": "Expiration du statut",
     "storiesSweep": "Nettoyage des stories",
+    "yearRecapBatch": "Calcul de l'année Descall",
+    "yearRecapNotify": "Avis de l'année Descall",
     "storyReminders": "Rappels des stories",
     "translationSweep": "Nettoyage des traductions de messages",
     "tempMemberSweep": "Nettoyage des membres temporaires",

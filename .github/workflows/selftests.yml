@@ -816,6 +816,8 @@ jobs:
           grep -q "moreBadges.db.test.cjs: ok" /tmp/mb.log
           node test/callQuality.db.test.cjs | tee /tmp/cq.log
           grep -q "callQuality.db.test.cjs: ok" /tmp/cq.log
+          node test/yearRecap.db.test.cjs | tee /tmp/yr.log
+          grep -q "yearRecap.db.test.cjs: ok" /tmp/yr.log
           node test/adminAudit.db.test.cjs | tee /tmp/aa.log
           grep -q "adminAudit.db.test.cjs: ok" /tmp/aa.log
           node test/adminAnalytics.db.test.cjs | tee /tmp/an.log

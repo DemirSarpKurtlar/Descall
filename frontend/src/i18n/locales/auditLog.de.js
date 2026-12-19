@@ -669,6 +669,7 @@ export const AUDIT_LOG_DE = {
     "special_badge_revoke": "Abzeichen zurückgenommen",
     "special_badge_auto_toggle": "Automatisches Abzeichen ein- oder ausgeschaltet",
     "special_badge_auto_run": "Automatisches Abzeichen ausgeführt",
+    "year_recap_run": "Descall-Jahr-Zusammenfassungen berechnet",
     "system_config": "Einstellungen geändert",
     "chat_freeze": "Chat eingefroren",
     "slowmode": "Langsammodus gesetzt",

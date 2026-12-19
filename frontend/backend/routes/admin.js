@@ -125,6 +125,8 @@ router.use(require("./adminSystem"));
 router.use(require("./adminOps"));
 // Masaüstü geçişi (Electron -> Tauri rollout console): a tab of Operasyon, section "ops".
 router.use(require("./adminDesktopMigration"));
+// Descall Yılın (yearly recap): batch status for "ops", owner-only (re)compute.
+router.use(require("./adminYearRecap"));
 // Duyurular (section announcements): board, list + inspector, composer, templates, languages, approvals.
 router.use(require("./adminAnnouncements"));
 // Topluluk çevirileri (draft C): translation editor of the localized servers ("announcements" section).

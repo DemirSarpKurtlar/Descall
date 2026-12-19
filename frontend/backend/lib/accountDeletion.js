@@ -37,6 +37,10 @@ const OWN_ROWS = [
   ["server_channel_reads", "user_id"],
   ["server_channel_mutes", "user_id"],
   ["group_invites", "invited_user_id"],
+  // Descall Yılın (lib/yearRecap): the yearly summary, its story counter and the choice.
+  ["user_year_recap", "user_id"],
+  ["story_year_counts", "user_id"],
+  ["year_recap_prefs", "user_id"],
   // Legacy call-recording table (feature removed in 2.9.141). The dimaai_*
   // tables were dropped in 2.11.2 (supabase/migrations/20261018_drop_dimaai_tables.sql).
   ["voice_recordings", "created_by"],

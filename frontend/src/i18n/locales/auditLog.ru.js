@@ -669,6 +669,7 @@ export const AUDIT_LOG_RU = {
     "special_badge_revoke": "Забрал(а) значок",
     "special_badge_auto_toggle": "Включил(а) или выключил(а) автоматический значок",
     "special_badge_auto_run": "Запустил(а) автоматический значок",
+    "year_recap_run": "Запустил(а) расчёт итогов года Descall",
     "system_config": "Изменил(а) настройки",
     "chat_freeze": "Заморозил(а) чат",
     "slowmode": "Включил(а) медленный режим",

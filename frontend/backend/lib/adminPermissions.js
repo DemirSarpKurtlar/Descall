@@ -130,6 +130,8 @@ const RULES = [
   [/^\/error-groups(\/|$)/, "errors"],
   // Operasyon (system health per node) and its Masaüstü geçişi tab (Electron -> Tauri console).
   [/^\/(ops|desktop-migration)(\/|$)/, "ops"],
+  // Descall Yılın batch status / owner run (Operasyon).
+  [/^\/year-recap(\/|$)/, "ops"],
   [/^\/growth\/retention$/, "retention"],
   [/^\/growth\/onboarding(\/|$)/, "retention"],
   [/^\/growth\/economy$/, "economy"],

@@ -365,6 +365,11 @@ async function prepare(me, meta, { hasFile = false, fileKind = null } = {}) {
   await checkLimits(me, now);
   let body = norm.body;
   const layers = body.layers || null;
+  if (body.year === true) {
+    // Descall Yılın card: only the owner of a ready recap, only while it is shown.
+    if (!(await require("../yearRecap").hasReady(me).catch(() => false))) throw svcError("year_unavailable", 409);
+    body = { ...body, year: require("../yearRecap/model").YEAR };
+  }
   if (kind === "streak") body = await streakSnapshot(me, body);
   else if (kind === "badge") body = await badgeSnapshot(me, body);
   else if (kind === "now") body = await nowSnapshot(me, body);
@@ -478,6 +483,9 @@ async function commit(me, plan, media = null) {
     await D.store.removeObjects([paths.media, paths.thumb]);
     throw err;
   }
+  // Descall Yılın: stories are deleted after 24 h, so the period's count is kept apart.
+  require("../yearRecap").noteStory(me, now);
+  if (plan.body?.year) require("../yearRecap").mark(me, "shared").catch(() => {});
   const audience = await audienceOf(me).catch(() => []);
   invalidate(me, audience);
   emit([me, ...audience], "story:new", { userId: String(me) });

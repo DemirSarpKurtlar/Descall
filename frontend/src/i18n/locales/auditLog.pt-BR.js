@@ -669,6 +669,7 @@ export const AUDIT_LOG_PT_BR = {
     "special_badge_revoke": "Retirou selo",
     "special_badge_auto_toggle": "Ativou ou desativou um selo automático",
     "special_badge_auto_run": "Executou um selo automático",
+    "year_recap_run": "Calculou os resumos do Ano no Descall",
     "system_config": "Mudou configurações",
     "chat_freeze": "Congelou o chat",
     "slowmode": "Definiu modo lento",

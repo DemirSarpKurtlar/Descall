@@ -666,6 +666,11 @@ app.use("/api/stories", require("./routes/stories"));
 require("./lib/stories/sweep").start();
 // Story reminders (voice invite start, countdown Hatırlat; opsJobs storyReminders, leader only).
 require("./lib/stories/reminders").start();
+// Descall Yılın (Dec 2026, draft A "Gece Işıkları"): yearly recap; batch + notices are leader-only
+// opsJobs (yearRecapBatch, yearRecapNotify), asleep outside 15 Dec - 31 Jan (lib/yearRecap).
+app.use("/api/year", require("./routes/yearRecap"));
+require("./lib/yearRecap/batch").start();
+require("./lib/yearRecap/notify").start();
 // Automatic special badges (lib/autoBadges): every rule is off until an admin turns it on;
 // the sweeper does nothing under NODE_ENV=test and skips while the DB breaker is open.
 require("./lib/autoBadges").start(io);

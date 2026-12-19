@@ -137,6 +137,8 @@ export const AOPS_EN = {
     "signupStatsPrune": "Sign-up stats retention",
     "statusExpiry": "Status timer expiry",
     "storiesSweep": "Story cleanup",
+    "yearRecapBatch": "Descall Year summaries",
+    "yearRecapNotify": "Descall Year notices",
     "storyReminders": "Story reminders",
     "translationSweep": "Message translation cleanup",
     "tempMemberSweep": "Temporary member sweep",

@@ -137,6 +137,8 @@ export const AOPS_RU = {
     "signupStatsPrune": "Хранение статистики регистраций",
     "statusExpiry": "Истечение статуса",
     "storiesSweep": "Очистка историй",
+    "yearRecapBatch": "Расчёт итогов года Descall",
+    "yearRecapNotify": "Уведомления об итогах года",
     "storyReminders": "Напоминания историй",
     "translationSweep": "Очистка переводов сообщений",
     "tempMemberSweep": "Очистка временных участников",
