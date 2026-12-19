@@ -13,7 +13,13 @@ import {
 } from "./callNotificationClose";
 import { premiumNotifyGate, setDeferredFlusher } from "../premium/notify/premiumNotify.js";
 import { allowNotify } from "./notifyPrefs";
-import { stickerPreviewText } from "./descallStickers";
+import { stickerPreviewText as stickerText } from "./descallStickers";
+import { gamePreviewText } from "./chatGames/store.js";
+
+/** Notification body: a chat game card reads "XOX · sıra sende", stickers read as words. */
+function stickerPreviewText(text, tr) {
+  return gamePreviewText(text, tr) || stickerText(text, tr);
+}
 
 /** Settings › Bildirimler › "Mesaj önizlemesi" off: no message text on this device's cards. */
 function hidePreviews() {

@@ -1,0 +1,67 @@
+{
+  "_note": "Chat game slash command words and kind aliases (/oyun xox), shared by the server (lib/chatGames/model.js) and the app (src/lib/chatGames/model.js).",
+  "commandWords": [
+    "oyun",
+    "game",
+    "spiel",
+    "juego",
+    "jeu",
+    "jogo",
+    "игра"
+  ],
+  "aliases": {
+    "xox": [
+      "xox",
+      "tictactoe",
+      "ttt",
+      "tateti",
+      "morpion",
+      "jogodavelha",
+      "velha",
+      "крестики",
+      "кн",
+      "tresenraya",
+      "tictac"
+    ],
+    "c4": [
+      "dörtbağla",
+      "dortbagla",
+      "dört",
+      "dort",
+      "connect4",
+      "connectfour",
+      "c4",
+      "viergewinnt",
+      "4gewinnt",
+      "conecta4",
+      "puissance4",
+      "liga4",
+      "четыре",
+      "4вряд"
+    ],
+    "words": [
+      "kelime",
+      "kelimezinciri",
+      "words",
+      "wordchain",
+      "word",
+      "wörter",
+      "wortkette",
+      "palabras",
+      "mots",
+      "palavras",
+      "слова"
+    ],
+    "quiz": [
+      "bilgi",
+      "quiz",
+      "trivia",
+      "bilgiyarışması",
+      "wissen",
+      "preguntas",
+      "questions",
+      "perguntas",
+      "викторина"
+    ]
+  }
+}

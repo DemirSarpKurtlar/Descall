@@ -345,6 +345,15 @@ async function run() {
       assert.equal((await call("alice", "POST", `/api/chat-games/${g.id}/accept`)).status, 404);
       assert.equal((await call("bob", "POST", `/api/chat-games/${g.id}/cancel`)).body.game.result.outcome, "cancelled");
     });
+    await check("server: opponent by username (\"/oyun xox @dave\") and games by id", async () => {
+      const ok = await call("bob", "POST", "/api/chat-games/start", { scope: "server", kind: "c4", serverId: "srv-B", channelId: "cB-text", opponentUsername: "@Dave" });
+      assert.equal(ok.status, 201, JSON.stringify(ok.body));
+      assert.deepEqual(ok.body.game.invited, ["u-dave"]);
+      assert.equal((await call("dave", "GET", `/api/chat-games/games?ids=${ok.body.game.id}`)).body.games.length, 1);
+      assert.equal((await call("alice", "GET", `/api/chat-games/games?ids=${ok.body.game.id}`)).body.games.length, 0);
+      assert.equal((await call("bob", "POST", "/api/chat-games/start", { scope: "group", kind: "xox", groupId: "g1", opponentUsername: "nobody" })).body.code, "BAD_OPPONENT");
+      await call("bob", "POST", `/api/chat-games/${ok.body.game.id}/cancel`);
+    });
     await check("server: read-only member can see but not join", async () => {
       const ro = rows("server_channel_overrides").find((o) => o.id === "ov-ro");
       ro.channel_id = "cA-text";

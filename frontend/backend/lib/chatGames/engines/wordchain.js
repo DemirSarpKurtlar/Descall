@@ -26,15 +26,8 @@ const MAX_WORDS = 60;
 const MIN_LEN = 2;
 const MAX_LEN = 24;
 
-const LETTERS = Object.freeze({
-  tr: "abcçdefgğhıijklmnoöprsştuüvyzqwx",
-  en: "abcdefghijklmnopqrstuvwxyz",
-  de: "abcdefghijklmnopqrstuvwxyzäöüß",
-  es: "abcdefghijklmnopqrstuvwxyzñáéíóúü",
-  fr: "abcdefghijklmnopqrstuvwxyzàâæçéèêëîïôœùûüÿ",
-  pt: "abcdefghijklmnopqrstuvwxyzáâãàçéêíóôõú",
-  ru: "абвгдеёжзийклмнопрстуфхцчшщъыьэюя",
-});
+const ALPHABETS = require("../../../content/chatGames/alphabets.json");
+const LETTERS = Object.freeze({ ...ALPHABETS.letters });
 
 const LANGS = Object.freeze(Object.keys(LETTERS));
 
@@ -75,7 +68,7 @@ function foldLetter(ch, lang) {
   return base || ch;
 }
 
-const SKIP_END = Object.freeze({ tr: ["ğ"], ru: ["ь", "ъ", "ы"] });
+const SKIP_END = Object.freeze({ ...ALPHABETS.skipEnd });
 
 /** The letter the next word has to start with. */
 function chainLetter(word, lang, dict = null) {

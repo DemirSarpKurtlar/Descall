@@ -41,13 +41,9 @@ const META = Object.freeze({
 });
 
 /** Words accepted after "/oyun" or "/game" for each kind (every app language). */
-const ALIASES = Object.freeze({
-  xox: ["xox", "tictactoe", "ttt", "tateti", "morpion", "jogodavelha", "velha", "крестики", "кн", "tresenraya", "tictac"],
-  c4: ["dörtbağla", "dortbagla", "dört", "dort", "connect4", "connectfour", "c4", "viergewinnt", "4gewinnt", "conecta4", "puissance4", "liga4", "четыре", "4вряд"],
-  words: ["kelime", "kelimezinciri", "words", "wordchain", "word", "wörter", "wortkette", "palabras", "mots", "palavras", "слова"],
-  quiz: ["bilgi", "quiz", "trivia", "bilgiyarışması", "wissen", "preguntas", "questions", "perguntas", "викторина"],
-});
-const COMMAND_WORDS = Object.freeze(["oyun", "game", "spiel", "juego", "jeu", "jogo", "игра"]);
+const COMMANDS = require("../../content/chatGames/commands.json");
+const ALIASES = Object.freeze(Object.fromEntries(Object.entries(COMMANDS.aliases).map(([k, v]) => [k, Object.freeze(v.slice())])));
+const COMMAND_WORDS = Object.freeze(COMMANDS.commandWords.slice());
 
 function foldTr(s) {
   return String(s || "")

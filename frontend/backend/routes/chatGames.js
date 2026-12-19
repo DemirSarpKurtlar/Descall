@@ -5,11 +5,12 @@
  *   GET  /status                        -> { ready }
  *   GET  /messages?ids=a,b              -> { ready, games: [game] } cards of a chat page (only
  *                                          games the caller may see; another chat's ids drop out)
+ *   GET  /games?ids=a,b                 -> { ready, games } by game id (chat list previews)
  *   GET  /open?scope=dm&peerId=         -> { ready, game | null } (also groupId / serverId+channelId)
  *   GET  /score/:peerId                 -> { ready, total, byKind, recent } (header chip, score card)
  *   GET  /:id                           -> { game } (404 when not visible)
  *   POST /start                         { scope, kind, peerId | groupId | serverId+channelId,
- *                                         opponentId?, lang? } -> 201 { game }
+ *                                         opponentId? | opponentUsername?, lang? } -> 201 { game }
  *   POST /:id/accept | decline | cancel | join | leave | begin | forfeit   -> { game }
  *   POST /:id/move                      { cell } (xox) | { col } (c4) | { word } | { pick } (quiz)
  *   POST /:id/rematch                   -> 201 { game } (a new card in the same chat)
@@ -70,6 +71,19 @@ router.get("/messages", async (req, res) => {
   }
 });
 
+router.get("/games", async (req, res) => {
+  try {
+    const ids = String(req.query.ids || "")
+      .split(",")
+      .map((x) => x.trim())
+      .filter(Boolean);
+    res.set("Cache-Control", "no-store");
+    res.json(await games.forGames(io(), me(req), ids));
+  } catch (e) {
+    fail(res, e, "games");
+  }
+});
+
 router.get("/open", async (req, res) => {
   try {
     const q = req.query || {};
@@ -99,6 +113,7 @@ router.post("/start", async (req, res) => {
       serverId: b.serverId,
       channelId: b.channelId,
       opponentId: b.opponentId || null,
+      opponentUsername: typeof b.opponentUsername === "string" ? b.opponentUsername.slice(0, 40) : null,
       lang: b.lang,
     });
     res.status(201).json({ ok: true, game });

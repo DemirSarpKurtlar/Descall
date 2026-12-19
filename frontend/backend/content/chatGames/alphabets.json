@@ -1,0 +1,22 @@
+{
+  "_note": "Kelime zinciri alphabets per game language (lib/chatGames/engines/wordchain.js). skipEnd: a word ending in these letters chains from the letter before.",
+  "letters": {
+    "tr": "abcçdefgğhıijklmnoöprsştuüvyzqwx",
+    "en": "abcdefghijklmnopqrstuvwxyz",
+    "de": "abcdefghijklmnopqrstuvwxyzäöüß",
+    "es": "abcdefghijklmnopqrstuvwxyzñáéíóúü",
+    "fr": "abcdefghijklmnopqrstuvwxyzàâæçéèêëîïôœùûüÿ",
+    "pt": "abcdefghijklmnopqrstuvwxyzáâãàçéêíóôõú",
+    "ru": "абвгдеёжзийклмнопрстуфхцчшщъыьэюя"
+  },
+  "skipEnd": {
+    "tr": [
+      "ğ"
+    ],
+    "ru": [
+      "ь",
+      "ъ",
+      "ы"
+    ]
+  }
+}

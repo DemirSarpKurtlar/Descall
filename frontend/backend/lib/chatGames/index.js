@@ -205,6 +205,18 @@ async function status() {
   return { ready: await store.probe() };
 }
 
+/** "/oyun xox @ayse": the account named ayse (exact, case-folded), or null. */
+async function idOfUsername(name) {
+  const u = String(name || "").replace(/^@/, "").trim().toLowerCase();
+  if (!/^[a-z0-9_.-]{1,32}$/.test(u)) return null;
+  try {
+    const { data } = await require("../../db/supabase").from("users").select("id").eq("username", u).limit(1).maybeSingle();
+    return data?.id ? String(data.id) : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Starts a game. input: { scope, kind, peerId | groupId | serverId + channelId, opponentId, lang, rematchOf } */
 async function start(io, me, input = {}) {
   const uid = String(me?.id || "");
@@ -224,6 +236,10 @@ async function start(io, me, input = {}) {
     }
   }
   let opponentId = null;
+  if (chat.scope !== "dm" && M.META[kind].max === 2 && !input.opponentId && input.opponentUsername) {
+    input = { ...input, opponentId: await idOfUsername(input.opponentUsername) };
+    if (!input.opponentId) throw err(400, "BAD_OPPONENT");
+  }
   if (chat.scope !== "dm" && M.META[kind].max === 2 && input.opponentId) {
     opponentId = String(input.opponentId);
     if (opponentId === uid || !(await access.opponentAllowed(chat, opponentId))) throw err(400, "BAD_OPPONENT");
@@ -337,14 +353,14 @@ async function rematch(io, me, gameId, { lang } = {}) {
 }
 
 /** Cards of a chat page: games by their message ids, only the ones the caller may see. */
-async function forMessages(io, me, messageIds = []) {
+async function forMessages(io, me, messageIds = [], { byGameId = false } = {}) {
   const uid = String(me?.id || "");
   if (!store.ready()) return { ready: false, games: [] };
   const ids = [...new Set(messageIds.map(String).filter((x) => x && x.length <= 64))].slice(0, 100);
   if (!ids.length) return { ready: true, games: [] };
   let rows;
   try {
-    rows = await store.listByMessageIds(ids);
+    rows = byGameId ? await store.listByIds(ids.filter((x) => access.isUuid(x))) : await store.listByMessageIds(ids);
   } catch (e) {
     if (e.code === "not_ready") return { ready: false, games: [] };
     throw e;
@@ -359,6 +375,11 @@ async function forMessages(io, me, messageIds = []) {
     out.push(await present(row, uid));
   }
   return { ready: true, games: out };
+}
+
+/** Games by id (chat list previews "XOX · sıra sende"), only the visible ones. */
+async function forGames(io, me, gameIds = []) {
+  return forMessages(io, me, gameIds, { byGameId: true });
 }
 
 /** One game by id (reconnect / deep link). */
@@ -442,4 +463,4 @@ function _resetForTests() {
   scoreCache.clear();
 }
 
-module.exports = { start, act, rematch, forMessages, getOne, openFor, scoreWith, status, tickRow, emitUpdate, present, onDeadline, _resetForTests };
+module.exports = { start, act, rematch, forMessages, forGames, getOne, openFor, scoreWith, status, tickRow, emitUpdate, present, onDeadline, _resetForTests };
