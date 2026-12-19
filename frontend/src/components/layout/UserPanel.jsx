@@ -4,8 +4,8 @@ import TranslateSettings from "../chat/translate/TranslateSettings.jsx";
 import { isDesktopShell } from "../../lib/desktopShell.js";
 import { authedRequest } from "../../api/authedHttp";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import { X, Mic, Bell, User, LogOut, Moon, Sun, ChevronRight, Palette, Camera, Type, Upload, Check, MonitorSpeaker, AlertTriangle, Copy, Image as ImageIcon, RefreshCw, Globe, Shield, FileText, ShoppingBag, Mail, Monitor, CheckCircle2, UserX, KeyRound, Smile, Trash2, AtSign, Lock, Ticket, Award, Sparkles, Pencil, Eye, Coins, Gift, Flame } from "../ui/Icon.jsx";
-import { hapticError, hapticSuccess } from "../../lib/fluid/haptics";
+import { X, Mic, Bell, User, LogOut, Moon, Sun, ChevronRight, Palette, Camera, Type, Upload, Check, MonitorSpeaker, AlertTriangle, Copy, Image as ImageIcon, RefreshCw, Globe, Shield, FileText, ShoppingBag, Mail, Monitor, CheckCircle2, UserX, KeyRound, Smile, Trash2, AtSign, Lock, Ticket, Award, Sparkles, Pencil, Eye, Coins, Gift, Flame, Smartphone } from "../ui/Icon.jsx";
+import { hapticError, hapticSuccess, hapticsEnabled, hapticsSupported, setHapticsEnabled } from "../../lib/fluid/haptics";
 import AppearancePane from "../settings/AppearancePane";
 import DesktopUpdatePane from "../settings/DesktopUpdatePane";
 import VoiceShortcutsPane from "../settings/VoiceShortcutsPane";
@@ -663,6 +663,14 @@ const UserPanel = forwardRef(function UserPanel({
       set(!next);
       setReengageError(t("msg5.preview.saveError"));
     }
+  };
+
+  /* ── Titreşim (iPhone / Android app, this device; lib/fluid/haptics.js) ── */
+  const hapticsAvailable = hapticsSupported();
+  const [hapticsOn, setHapticsOn] = useState(hapticsEnabled);
+  const changeHaptics = (next) => {
+    setHapticsOn(Boolean(next));
+    setHapticsEnabled(Boolean(next));
   };
 
   /* ── iPhone push permission (native iOS app only) ── */
@@ -1397,6 +1405,19 @@ const UserPanel = forwardRef(function UserPanel({
                         {t("Allow")}
                       </button>
                     )}
+                  </SettingRow>
+                )}
+                {hapticsAvailable && (
+                  <SettingRow
+                    icon={Smartphone}
+                    title={t("uset.haptics.title")}
+                    description={t("uset.haptics.desc")}
+                  >
+                    <Toggle
+                      value={hapticsOn}
+                      onChange={changeHaptics}
+                      label={t("uset.haptics.title")}
+                    />
                   </SettingRow>
                 )}
                 <SettingRow

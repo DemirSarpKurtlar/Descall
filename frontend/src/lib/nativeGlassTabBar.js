@@ -11,6 +11,7 @@
  * keep working from the same element.
  */
 import { useEffect, useRef, useState } from "react";
+import { hapticImpactLight, hapticSelection } from "./fluid/haptics.js";
 
 /** SF Symbols for the app's tabs (same meaning as tabBarIcons.jsx). */
 export const TAB_SYMBOLS = Object.freeze({
@@ -249,6 +250,11 @@ export function useNativeGlassTabBar({ enabled, items, activeId, badges, onSelec
             const id = String(e.id);
             // A tap on the tab already shown (pop to root) has nothing to wait for.
             tapRef.current = id === String(latest.current.activeId ?? "") ? null : { id, at: Date.now() };
+            // UIKit handles the tap, so the web tap listener never sees it: the
+            // tab change ticks here (selection), a tap on the current tab (back to
+            // the top of its list) a light impact.
+            if (tapRef.current) hapticSelection();
+            else hapticImpactLight();
             onSelectRef.current?.(e.id);
           })
         );

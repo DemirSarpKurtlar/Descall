@@ -22,6 +22,10 @@ export const USET_EN = {
   "notify": {
     "loadFailed": "Could not load these settings."
   },
+  "haptics": {
+    "title": "Haptics",
+    "desc": "A light tap on touches, sends and alerts."
+  },
   "security": {
     "sessionsFailed": "Could not load your sessions.",
     "blockedFailed": "Could not load your blocked list."

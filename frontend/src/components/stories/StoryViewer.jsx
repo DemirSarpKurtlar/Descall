@@ -17,6 +17,7 @@ import OverlayPortal from "../ui/OverlayPortal.jsx";
 import Avatar from "../ui/Avatar.jsx";
 import ReportUserModal from "../social/ReportUserModal.jsx";
 import { confirmAction } from "../../lib/glassConfirm.js";
+import { hapticImpactLight, hapticSelection } from "../../lib/fluid/haptics.js";
 import { showToast } from "../../lib/toastBus.js";
 import { directPath } from "../../lib/appRoutes.js";
 import { downloadBlob } from "../../lib/storyShareOut.js";
@@ -449,6 +450,7 @@ export default function StoryViewer({ detail, me, onClose, onNavigate, onCompose
     const before = reacted[id] ?? story.reaction ?? null;
     setReacted((m) => ({ ...m, [id]: key }));
     fieldRef.current?.blur();
+    hapticImpactLight();
     try {
       await sendReaction(id, key);
       flashSent("react");
@@ -620,7 +622,11 @@ export default function StoryViewer({ detail, me, onClose, onNavigate, onCompose
     press.current = { x: e.clientX, y: e.clientY, t: performance.now(), touch: e.pointerType !== "mouse", w: e.currentTarget.getBoundingClientRect() };
     e.currentTarget.setPointerCapture?.(e.pointerId);
     window.clearTimeout(holdTimer.current);
-    holdTimer.current = window.setTimeout(() => setHold(true), HOLD_MS);
+    holdTimer.current = window.setTimeout(() => {
+      // Hold pauses the story: a light tap says it is held.
+      hapticImpactLight();
+      setHold(true);
+    }, HOLD_MS);
   };
   const onMove = (e) => {
     const p = press.current;
@@ -653,6 +659,7 @@ export default function StoryViewer({ detail, me, onClose, onNavigate, onCompose
     if (!p) return;
     const gest = gestureOf({ dx: e.clientX - p.x, dy: e.clientY - p.y, ms: performance.now() - p.t, touch: p.touch });
     if (gest === "close") {
+      hapticImpactLight();
       onClose();
       return;
     }
@@ -660,9 +667,13 @@ export default function StoryViewer({ detail, me, onClose, onNavigate, onCompose
     if (gest === "sheet") {
       if (own) setSheet(true);
       else fieldRef.current?.focus();
-    } else if (gest === "person-next") person(1);
-    else if (gest === "person-prev") person(-1);
-    else if (gest === "tap") {
+    } else if (gest === "person-next") {
+      hapticSelection();
+      person(1);
+    } else if (gest === "person-prev") {
+      hapticSelection();
+      person(-1);
+    } else if (gest === "tap") {
       if (menu) {
         setMenu(false);
         return;
@@ -671,6 +682,7 @@ export default function StoryViewer({ detail, me, onClose, onNavigate, onCompose
         setSheet(false);
         return;
       }
+      hapticSelection();
       if (tapZone(e.clientX - p.w.left, p.w.width) === "prev") prev();
       else next();
     }

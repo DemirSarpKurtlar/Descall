@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect, useLayoutEffect, useRef } from "react
 import { motion, AnimatePresence } from "framer-motion";
 import ReactionBurstPop, { BURST_LIFETIME_MS, burstChipClass } from "./ReactionBurstPop.jsx";
 import { SPRINGS, framerSpring } from "../../lib/fluid/springs";
+import { hapticImpactLight, hapticSelection } from "../../lib/fluid/haptics";
 import { Smile, X } from "../ui/Icon.jsx";
 import { useT } from "../../context/LocaleContext";
 import ReactionEmoji from "./expressions/ReactionEmoji.jsx";
@@ -187,13 +188,19 @@ export default function MessageReactions({
   useEffect(() => {
     const prev = prevMine.current;
     prevMine.current = mineKey;
-    if (prev === null || !burstKey) return;
+    if (prev === null) return;
     const before = new Set(prev ? prev.split("|") : []);
     const added = (mineKey ? mineKey.split("|") : []).find((e) => !before.has(e));
-    if (added) triggerBurst(added);
+    if (!added) return;
+    // My reaction landed (double tap, menu pick, chip tap): a light tap on the
+    // iPhone / Android app, whatever path added it.
+    hapticImpactLight();
+    if (burstKey) triggerBurst(added);
   }, [mineKey, burstKey, triggerBurst]);
 
   const handleReactionClick = (emoji) => {
+    // Taking my reaction back ticks here; adding one ticks in the effect above.
+    if (groupedReactions[emoji]?.hasMine) hapticSelection();
     if (typeof onToggle === "function") {
       const op = onToggle(emoji);
       if (op === "add" && !burstKey) triggerBurst(emoji);
@@ -225,6 +232,7 @@ export default function MessageReactions({
                 data.hasMine && burstKey && burst?.emoji === emoji ? ` ${burstChipClass(burstKey)}` : ""
               }`}
               onClick={() => handleReactionClick(emoji)}
+              data-haptic="off"
               initial={CHIP_IN}
               animate={CHIP_SHOWN}
               exit={CHIP_OUT}

@@ -530,6 +530,7 @@ final class DescallCallManager: NSObject {
                 mode: video ? .videoChat : .voiceChat,
                 options: [.allowBluetooth, .allowBluetoothA2DP, .defaultToSpeaker]
             )
+            AppDelegate.allowHapticsWhileRecording(session)
             // Fullband Opus capture/playback; 10 ms IO keeps latency low.
             try? session.setPreferredSampleRate(48000)
             try? session.setPreferredIOBufferDuration(0.01)

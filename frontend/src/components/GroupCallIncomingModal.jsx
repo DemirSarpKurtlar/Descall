@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { AnimatePresence } from "framer-motion";
 import IncomingCallCard from "./voice/IncomingCallCard";
 import { useT } from "../context/LocaleContext";
-import { hapticImpactLight } from "../lib/fluid/haptics";
+import { hapticImpactLight, hapticImpactMedium } from "../lib/fluid/haptics";
 import { resolveDisplayName } from "../lib/userProfile";
 import audioManager from "../lib/audioManager";
 
@@ -15,6 +15,11 @@ export default function GroupCallIncomingModal({ incomingCall, onAccept, onDecli
   useEffect(() => {
     onDeclineRef.current = onDecline;
   }, [onDecline]);
+
+  // The ring card arrives: one medium tick (iPhone / Android app).
+  useEffect(() => {
+    if (incomingCall?.groupId) hapticImpactMedium();
+  }, [incomingCall?.groupId]);
 
   useEffect(() => {
     if (!incomingCall?.groupId) return;

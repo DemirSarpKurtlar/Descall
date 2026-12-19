@@ -7,6 +7,7 @@
 
 import { useSyncExternalStore } from "react";
 import { listDmStreaks } from "../api/dmStreaks";
+import { hapticSuccess } from "./fluid/haptics.js";
 
 const state = {
   ready: false,
@@ -115,6 +116,8 @@ export function attachDmStreakSocket(socket) {
     if (state.celebrations.some((c) => c.id === id)) return;
     state.celebrations = [...state.celebrations, { id, peerId: String(p.peerId), milestone: p.milestone, count: p.count || p.milestone, reward: p.reward || p.plannedReward || 0, badge: p.badge || null }].slice(-4);
     publish();
+    // New streak milestone: success tick on the iPhone / Android app.
+    hapticSuccess();
   };
   const onRefresh = () => {
     void refreshDmStreaks({ force: true });

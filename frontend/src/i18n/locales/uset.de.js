@@ -22,6 +22,10 @@ export const USET_DE = {
   "notify": {
     "loadFailed": "Diese Einstellungen konnten nicht geladen werden."
   },
+  "haptics": {
+    "title": "Haptisches Feedback",
+    "desc": "Ein leichtes Tippen bei Berührungen, beim Senden und bei Hinweisen."
+  },
   "security": {
     "sessionsFailed": "Deine Sitzungen konnten nicht geladen werden.",
     "blockedFailed": "Deine Blockierliste konnte nicht geladen werden."

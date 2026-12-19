@@ -35,6 +35,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     /// .playAndRecord themselves when they start.
     static func useIdleAudioSession() {
         let session = AVAudioSession.sharedInstance()
+        allowHapticsWhileRecording(session)
         let callActive = DescallCallManager.shared.hasActiveCall
         guard DescallLaunchLogic.idleAudio(currentCategory: session.category.rawValue, callActive: callActive) == .ambient else { return }
         do {
@@ -42,6 +43,15 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         } catch {
             NSLog("[DescallAudio] idle category failed: \(error.localizedDescription)")
         }
+    }
+
+    /// By default iOS mutes every UIFeedbackGenerator while the audio session
+    /// records (a call, a voice channel, a voice note), so every tap in a call went
+    /// silent. The property is not a category change: it never touches WebKit's
+    /// capture unit. Set at launch and again wherever the category is set.
+    static func allowHapticsWhileRecording(_ session: AVAudioSession = AVAudioSession.sharedInstance()) {
+        guard !session.allowHapticsAndSystemSoundsDuringRecording else { return }
+        try? session.setAllowHapticsAndSystemSoundsDuringRecording(true)
     }
 
     /// INCOMING_CALL: Accept / Decline match the action ids handled by nativePush.js.
