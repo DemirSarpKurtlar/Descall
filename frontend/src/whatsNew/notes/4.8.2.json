@@ -1,0 +1,23 @@
+{
+  "version": "4.8.2",
+  "date": "2026-12-19",
+  "hero": "HandTap",
+  "tr": {
+    "title": "Her dokunuşta titreşim",
+    "summary": "iPhone'da butonlar, sekmeler, mesajlar ve aramalar artık dokunduğunu hissettiriyor.",
+    "items": [
+      { "kind": "better", "icon": "HandTap", "title": "Her yerde titreşim", "text": "Butonlar, alt sekmeler, anahtarlar, tepkiler, hikâyeler, uzun basma menüleri ve sürükleme artık doğru güçte titreşiyor." },
+      { "kind": "fix", "icon": "CheckCircle", "title": "Aramada da titreşim", "text": "Arama, ses kanalı ve sesli mesaj kaydı sırasında kapanan titreşim artık çalışıyor." },
+      { "kind": "new", "icon": "Gear", "title": "Titreşim ayarı", "text": "İstemezsen Ayarlar > Bildirimler > Titreşim ile kapatabilirsin." }
+    ]
+  },
+  "en": {
+    "title": "A tap you can feel",
+    "summary": "On iPhone, buttons, tabs, messages and calls now give a tap you can feel.",
+    "items": [
+      { "kind": "better", "icon": "HandTap", "title": "Haptics everywhere", "text": "Buttons, bottom tabs, switches, reactions, stories, long-press menus and dragging now tick at the right strength." },
+      { "kind": "fix", "icon": "CheckCircle", "title": "Haptics during calls", "text": "Haptics that went silent during calls, voice channels and voice note recording now work." },
+      { "kind": "new", "icon": "Gear", "title": "Haptics setting", "text": "Turn them off in Settings > Notifications > Haptics if you prefer." }
+    ]
+  }
+}
