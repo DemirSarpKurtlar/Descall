@@ -303,8 +303,10 @@ function registerCallHandoff(socket, ctx) {
     }
     if (t.pull && t.target !== socket.id) return reply(ack, { ok: false, code: "not_target" });
     const device = socket.data?.handoffDevice || { kind: "browser", os: "other", client: "browser" };
-    toAccount("call:handoff:done", { hid: t.hid, peerId: t.peerId, targetSocketId: socket.id, device, connectedAt: t.connectedAt });
-    emitToUser(io, t.peerId, "call:handoff:done", { hid: t.hid, fromUserId: myId });
+    const peer = publicUser(t.peerId) || { id: t.peerId };
+    toAccount("call:handoff:done", { hid: t.hid, peerId: t.peerId, peer, targetSocketId: socket.id, device, connectedAt: t.connectedAt });
+    // The other side only learns which kind of device it is now (the small phone mark by the name).
+    emitToUser(io, t.peerId, "call:handoff:done", { hid: t.hid, fromUserId: myId, deviceKind: device.kind || "browser" });
     reply(ack, { ok: true });
   });
 

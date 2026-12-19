@@ -52,6 +52,8 @@ import {
   visibleLimit,
 } from "../../../lib/deskConversations.js";
 import { attachDeskLive, useDeskGroupCall, useDeskTyping } from "../../../lib/deskLive.js";
+import { useHandoffAway } from "../../../lib/callHandoffStore";
+import { HandoffRowLine } from "../../calls/handoff/HandoffAwayStrip.jsx";
 
 const SHOP_SEEN_KEY = "descall:dnav:shop-seen";
 
@@ -112,6 +114,15 @@ function RowPreview({ kind, item, draftKey, typingKey, inCall, typingNames }) {
   const t = useT();
   const draft = useConversationDraft(draftKey);
   const typers = useDeskTyping(typingKey);
+  // Aramayı devret: this DM's call runs on another device of mine ("iPhone'da aramada · 12:31").
+  const away = useHandoffAway(kind === "dm" ? item.id : "\u0000");
+  if (away) {
+    return (
+      <span className="dnav-pv">
+        <HandoffRowLine peerId={item.id} />
+      </span>
+    );
+  }
   if (inCall) {
     return (
       <span className="dnav-pv">

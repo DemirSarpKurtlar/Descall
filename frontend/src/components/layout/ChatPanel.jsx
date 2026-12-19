@@ -58,6 +58,7 @@ import { groupAvatarUrl } from "../../lib/avatarFile";
 import PinnedMessagesPopover from "./PinnedMessagesPopover";
 import { useDmStreakChat } from "../streaks/DmStreakChat.jsx";
 import { RulesLockBar, RulesPill, RulesAcceptedLine } from "../servers/rules/RulesCard.jsx";
+import HandoffAwayStrip from "../calls/handoff/HandoffAwayStrip.jsx";
 import { RULES_ACCEPTED_EVENT, rulesLockedFor, setRulesLockActive } from "../../lib/rulesScreening";
 import { HELLO_STICKER_TOKEN } from "../../lib/descallStickers";
 import { showDeskFriendsPage } from "../../lib/deskFriendsPage.js";
@@ -1076,6 +1077,9 @@ export default function ChatPanel({
           onClose={() => { setShowSearch(false); setSearchQuery(""); }}
         />
       ) : null}
+
+      {/* Aramayı devret: this DM's call runs on another device of mine ("Buraya geri al"). */}
+      {activeDmUser?.id && activeView !== "activity" ? <HandoffAwayStrip peerId={activeDmUser.id} /> : null}
 
       {/* Friend Notice Banner */}
       <AnimatePresence>

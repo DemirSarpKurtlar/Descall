@@ -25,6 +25,8 @@ import {
 } from "../../lib/userVoicePanel";
 import useDeskNavActive from "../../hooks/useDeskNavActive";
 import { DeskVoiceRow, DeskMeRow } from "./desknav/DeskUserPanelParts.jsx";
+import { HandoffPanelLine } from "../calls/handoff/HandoffAwayStrip.jsx";
+import { useHandoffState } from "../../lib/callHandoffStore";
 import { callReturnSlotRef } from "../../lib/callReturnSlot";
 import StoryRing, { OwnStoryAddLine, OwnStoryPlusButton, useOwnStoryAdd } from "../stories/StoryRing.jsx";
 
@@ -190,6 +192,7 @@ export default function UserVoicePanel({
   onOpenServer,
 }) {
   const t = useT();
+  const handoffState = useHandoffState();
   const reduce = useReducedMotion();
   // New desktop navigation (draft A, lib/deskNav.js): the panel under the server rail and
   // the column is the draft's .uvp (voice row + me row). Off = the markup below, unchanged.
@@ -395,7 +398,7 @@ export default function UserVoicePanel({
               exit={reduce ? { opacity: 0 } : { opacity: 0, height: 0 }}
               transition={transition}
             >
-              <DeskVoiceRow
+              {handoffState.moving ? <HandoffPanelLine /> : <DeskVoiceRow
                 connecting={session.phase === "connecting"}
                 tone={tone}
                 ping={session.phase === "connected" ? ping : null}
@@ -405,7 +408,18 @@ export default function UserVoicePanel({
                 canShare={Boolean(session.canScreenShare)}
                 onShare={toggleScreen}
                 onLeave={disconnect}
-              />
+              />}
+            </motion.div>
+          ) : handoffState.away ? (
+            <motion.div
+              key="away"
+              className="uvp-dv"
+              initial={reduce ? { opacity: 0 } : { opacity: 0, height: 0 }}
+              animate={reduce ? { opacity: 1 } : { opacity: 1, height: "auto" }}
+              exit={reduce ? { opacity: 0 } : { opacity: 0, height: 0 }}
+              transition={transition}
+            >
+              <HandoffPanelLine />
             </motion.div>
           ) : null}
         </AnimatePresence>
@@ -453,6 +467,9 @@ export default function UserVoicePanel({
 
   return (
     <section key="classic" ref={panelRef} className={`uvp${narrow ? " is-narrow" : ""}${live ? " is-live" : ""}`} aria-label={t("uvp.panel")} data-phase={session.phase}>
+      {(handoffState.away && !live) || (handoffState.moving && live) ? (
+        <div className="uvp-voice"><div className="uvp-voice-inner"><HandoffPanelLine /></div></div>
+      ) : null}
       <AnimatePresence initial={false} mode="popLayout">
         {live ? (
           <motion.div

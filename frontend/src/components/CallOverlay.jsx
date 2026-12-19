@@ -6,7 +6,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   Phone, PhoneOff, Mic, MicOff, Video, VideoOff, Monitor, Headphones, HeadphoneOff, SwitchCamera,
   Minus, Maximize2, Eye, Users, MessageSquare, MoreVertical, Check, X as XIcon,
-  Volume2, ChevronUp, ChevronDown, Mic2, SlidersHorizontal,
+  Volume2, ChevronUp, ChevronDown, Mic2, SlidersHorizontal, ArrowRightLeft,
 } from "./ui/Icon.jsx";
 import { Avatar } from "./ui/Avatar";
 import MiniCallCard from "./call/MiniCallCard";
@@ -93,6 +93,7 @@ const MINI_DEFAULTS = Object.freeze({ enabled: true });
 
 import SpatialRoom from "./voice/spatial/SpatialRoom.jsx";
 import SpatialDockButton from "./voice/spatial/SpatialDockButton.jsx";
+import { HandoffDockButton, HandoffMoveSheet, HandoffMovingCard, HandoffPeerMark, handoffSubtitleText } from "./calls/handoff/CallHandoff.jsx";
 import { getSpatialState, setSpatialEnabled, spatialSupported } from "../lib/spatialVoice.js";
 
 export default function CallOverlay({ call, groupCall, me, groupName = "", onReturnToCall, socket = null }) {
@@ -118,6 +119,8 @@ export default function CallOverlay({ call, groupCall, me, groupName = "", onRet
   const [showChat, setShowChat] = useState(false);
   const [screenExpanded, setScreenExpanded] = useState(false);
   const [showMoreMenu, setShowMoreMenu] = useState(false);
+  // Aramayı devret: phone call screen, Daha fazla > Aramayı taşı.
+  const [showMoveSheet, setShowMoveSheet] = useState(false);
   // 3D Ses (draft A "Oda paneli"): the call stage becomes the room while open (Tauri only).
   const [spatialOpen, setSpatialOpen] = useState(false);
   const outputMenuRef = useRef(null);
@@ -283,8 +286,12 @@ export default function CallOverlay({ call, groupCall, me, groupName = "", onRet
   const title = isDm
     ? (peer ? (resolveDisplayName(peer) || peer.username || t("User")) : t("User"))
     : (groupName || t("Group Call"));
+  const handoffSubtitle = isDm ? handoffSubtitleText(t, call) : null;
+  const handoffMoving = Boolean(isDm && call?.handoff?.out);
   const participantCount = (groupCall.participants?.filter((p) => p.id !== me?.id).length ?? 0) + 1;
-  const subtitle = isDm
+  const subtitle = handoffSubtitle && mode === "active"
+    ? handoffSubtitle
+    : isDm
     ? mode === "incoming"
       ? t("Incoming call...")
       : mode === "outgoing"
@@ -535,7 +542,7 @@ export default function CallOverlay({ call, groupCall, me, groupName = "", onRet
     <motion.div
       ref={fullScreenRef}
       data-call-overlay="true"
-      className={`call-overlay-root ${callOverlayClass}${glass ? ` g-call${isDm ? " is-dm" : " is-group"}` : ""}`.trim()}
+      className={`call-overlay-root ${callOverlayClass}${glass ? ` g-call${isDm ? " is-dm" : " is-group"}` : ""}${handoffMoving ? " chd-is-moving" : ""}`.trim()}
       initial={{ opacity: 0 }}
       animate={{ opacity: endStage === 2 ? 0 : 1 }}
       exit={{ opacity: 0 }}
@@ -605,8 +612,9 @@ export default function CallOverlay({ call, groupCall, me, groupName = "", onRet
               <div className="g-call-name">
                 <span className="g-call-name-text">{title}</span>
                 {isDm ? <AdminBadge user={peer} variant="inline" /> : null}
+                {isDm ? <HandoffPeerMark kind={call?.handoff?.remoteDevice} /> : null}
               </div>
-              <div className="g-call-sub">
+              <div className={`g-call-sub${handoffMoving ? " chd-sub-warn" : ""}`}>
                 {subtitle}<CallTimer startedAt={timerStartedAt} stoppedAt={timerStoppedAt} prefix=" · " />
                 {anyScreenShare ? ` · ${t("Presenting")}` : ""}
               </div>
@@ -651,14 +659,14 @@ export default function CallOverlay({ call, groupCall, me, groupName = "", onRet
         }}
       >
         <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", columnGap: 12, rowGap: 4, minWidth: 0, pointerEvents: "auto" }}>
-          <span style={{ fontSize: 18, fontWeight: 700, color: "#fff" }}>{title}</span>
+          <span style={{ fontSize: 18, fontWeight: 700, color: "#fff" }}>{title}{isDm ? <HandoffPeerMark kind={call?.handoff?.remoteDevice} /> : null}</span>
           {anyScreenShare && !desktopGroupLine && (
             <span style={{ background: "#30d158", color: "#fff", fontSize: 12, fontWeight: 600, padding: "4px 10px", borderRadius: 20, display: "flex", alignItems: "center", gap: 4 }}>
               <Monitor size={12} />
               {t("Presenting")}
             </span>
           )}
-          <span style={{ fontSize: 13, color: "rgba(235,235,245,0.6)" }}>
+          <span className={handoffMoving ? "chd-sub-warn" : undefined} style={{ fontSize: 13, color: "rgba(235,235,245,0.6)" }}>
             {desktopGroupLine || (
               <>
                 {subtitle}
@@ -885,6 +893,16 @@ export default function CallOverlay({ call, groupCall, me, groupName = "", onRet
         </motion.div>
         )}
       </div>
+
+      {isDm && mode === "active" ? <HandoffMovingCard call={call} /> : null}
+      {isDm ? (
+        <HandoffMoveSheet
+          call={call}
+          open={showMoveSheet && mode === "active"}
+          onClose={() => setShowMoveSheet(false)}
+          onOutput={() => requestAnimationFrame(() => outputMenuRef.current?.open())}
+        />
+      ) : null}
 
       {/* ====== BOTTOM CONTROL BAR ====== */}
       <div
@@ -1161,6 +1179,16 @@ export default function CallOverlay({ call, groupCall, me, groupName = "", onRet
                         <div style={{ height: 1, background: "rgba(255,255,255,0.07)", margin: "4px 0" }} />
                       </>
                     )}
+                    {isDm && mode === "active" && (glass || narrowViewport) && call?.handoff ? (
+                      <MoreMenuItem
+                        icon={<ArrowRightLeft size={16} />}
+                        label={t("chd.menu")}
+                        onClick={() => {
+                          setShowMoreMenu(false);
+                          setShowMoveSheet(true);
+                        }}
+                      />
+                    ) : null}
                     <MoreMenuItem
                       icon={cameraOn ? <VideoOff size={16} /> : <Video size={16} />}
                       label={cameraOn ? t("Turn off camera") : t("Turn on camera")}
@@ -1228,6 +1256,7 @@ export default function CallOverlay({ call, groupCall, me, groupName = "", onRet
                 style={{ width: narrowViewport ? 46 : 52, height: narrowViewport ? 46 : 52, borderRadius: "50%", background: "rgba(118,118,128,0.32)", border: "none", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", cursor: "pointer", flexShrink: 0 }}
               />
             ) : null}
+            {isDm && mode === "active" && !nativeCall && !glass && !narrowViewport && call?.handoff ? <HandoffDockButton call={call} /> : null}
             </div>
 
             <CircleBtn

@@ -38,6 +38,7 @@ import { STODM_PT_BR } from "./stodm.pt-BR.js";
 import { SXP_PT_BR } from "./sxp.pt-BR.js";
 import { ADMN_PT_BR } from "./admn.pt-BR.js";
 import { TYA_PT_BR } from "./tya.pt-BR.js";
+import { CHD_PT_BR } from "./chd.pt-BR.js";
 import { DSTORE_PT_BR } from "./dstore.pt-BR.js";
 import { KESFET_PT_BR } from "./kesfet.pt-BR.js";
 import { SV3D_PT_BR } from "./sv3d.pt-BR.js";
@@ -153,6 +154,7 @@ export const nested = {
   "sxp": SXP_PT_BR,
   "admn": ADMN_PT_BR,
   "tya": TYA_PT_BR,
+  "chd": CHD_PT_BR,
   "dstore": DSTORE_PT_BR,
   "kesfet": KESFET_PT_BR,
   "sv3d": SV3D_PT_BR,

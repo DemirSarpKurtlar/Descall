@@ -122,6 +122,8 @@ import {
   tagCameraTrack,
 } from "../lib/cameraFacing";
 import { beginScreenStart, dismissScreenStartFor } from "../lib/screenShareStart.js";
+import useCallHandoff from "./useCallHandoff";
+import { HANDOFF_FADE_MS } from "../lib/callHandoff";
 
 /** Hang-up → overlay gone. The UI plays the leave transition inside this window. */
 export const CALL_ENDING_MS = 1100;
@@ -906,9 +908,10 @@ export function useCall(socket, callOccupancyRef = null) {
     applyInboundLayout();
   }, [applyInboundLayout]);
 
-  const setupPeerConnection = useCallback((pc, stream, isInitiator) => {
+  const setupPeerConnection = useCallback((pc, stream, isInitiator, opts = {}) => {
     setPeerConnectionState("connecting");
-    attachLocalTracks(pc, stream);
+    // A link built by the call handoff already carries the tracks (useCallHandoff).
+    if (opts.attach !== false) attachLocalTracks(pc, stream);
 
     pc.ontrack = (e) => {
       const track = e.track;
@@ -2833,7 +2836,129 @@ export function useCall(socket, callOccupancyRef = null) {
   }, [mode, ending]);
   const getLocalAudioLevel = useCallback(() => localLevelProbeRef.current?.read() ?? null, []);
 
+  /* ---------- Aramayı devret (useCallHandoff): the media side of a move ---------- */
+  const durationStartedAtRef = useRef(durationStartedAt);
+  durationStartedAtRef.current = durationStartedAt;
+
+  // New holder: the link the handoff built becomes the call (timer kept, no ring, no sound).
+  const adoptHandedCall = useCallback(({ pc, stream, peer: nextPeer, connectedAt, collected }) => {
+    if (cleanupTimerRef.current) {
+      clearTimeout(cleanupTimerRef.current);
+      cleanupTimerRef.current = null;
+    }
+    const startedAt = Number(connectedAt) || Date.now();
+    callDirectionRef.current = "outgoing";
+    localStreamRef.current = stream;
+    setLocalStream(stream);
+    const mutedNow = primeCapturedMic(stream);
+    setNoiseSuppressedTrackEnabled(!mutedNow);
+    setMuted(mutedNow);
+    micGuardRef.current?.watchTrack(stream?.getAudioTracks?.()[0]);
+    const p = { ...(nextPeer || {}), avatarUrl: nextPeer?.avatarUrl || nextPeer?.avatar_url || null };
+    peerRef.current = p;
+    setPeer(p);
+    callTypeRef.current = "voice";
+    setCallType("voice");
+    setCameraOn(false);
+    setCallUuid(null);
+    setEnding(null);
+    setDurationStartedAt(startedAt);
+    setCallAnchorAt(startedAt);
+    pendingIceRef.current = [];
+    inboundMediaRef.current = [];
+    remoteScreenAnnouncementRef.current = null;
+    remoteScreenExpectedRef.current = false;
+    pcRef.current = pc;
+    setupPeerConnection(pc, stream, false, { attach: false });
+    for (const described of collected || []) rememberInbound(described);
+    applyInboundLayout();
+    hapticCallConnected();
+    modeRef.current = "active";
+    setMode("active");
+    try { pc.onconnectionstatechange?.(); } catch { /* state read again on the next change */ }
+    emitLocalMediaStateRef.current?.({ requestState: true });
+  }, [applyInboundLayout, rememberInbound, setupPeerConnection]);
+
+  // The other person: the second link (to the new device) replaces the first one in one step.
+  const swapPeerLink = useCallback(({ pc, collected }) => {
+    const old = pcRef.current;
+    if (!old || modeRef.current !== "active" || !pc) {
+      if (pc) safeClosePeer(pc);
+      return false;
+    }
+    // A share of ours rides the old link only: it ends here, quietly.
+    if (screenSharingRef.current) {
+      intentionalScreenStopRef.current = true;
+      screenSharingRef.current = false;
+      setScreenSharing(false);
+      if (screenStreamRef.current) screenStreamRef.current.getTracks().forEach((t) => t.stop());
+      screenStreamRef.current = null;
+      setScreenStream(null);
+      if (peerRef.current?.id) socketRef.current?.emit("screen:share-stop", { toUserId: peerRef.current.id });
+    }
+    screenSenderRef.current = null;
+    screenAudioSenderRef.current = null;
+    pcRef.current = pc;
+    pendingIceRef.current = [];
+    inboundMediaRef.current = [];
+    remoteScreenAnnouncementRef.current = null;
+    remoteScreenExpectedRef.current = false;
+    setupPeerConnection(pc, localStreamRef.current, true, { attach: false });
+    for (const described of collected || []) rememberInbound(described);
+    if (!(collected || []).some((d) => d?.track?.kind === "video")) setRemoteCameraOn(false);
+    applyInboundLayout();
+    try { pc.onconnectionstatechange?.(); } catch { /* state read again on the next change */ }
+    safeClosePeer(old);
+    emitLocalMediaStateRef.current?.({ requestState: true });
+    return true;
+  }, [applyInboundLayout, rememberInbound, setupPeerConnection]);
+
+  // Old holder: microphone off the wire at once, the other person fades out over 0.4 s, then
+  // the call leaves this device without call:end (no sound, no summary card).
+  const releaseHandedCall = useCallback((onDone) => {
+    const pc = pcRef.current;
+    try {
+      pc?.getSenders?.().forEach((sender) => {
+        if (sender.track?.kind === "audio" && sender !== screenAudioSenderRef.current) void sender.replaceTrack(null).catch(() => {});
+      });
+    } catch { /* closing anyway */ }
+    const audio = remoteAudioRef.current;
+    const from = audio ? Number(audio.volume) || 1 : 1;
+    const started = typeof performance !== "undefined" ? performance.now() : Date.now();
+    const tick = () => {
+      const nowMs = typeof performance !== "undefined" ? performance.now() : Date.now();
+      const k = Math.min(1, (nowMs - started) / HANDOFF_FADE_MS);
+      try { if (audio) audio.volume = Math.max(0, from * (1 - k)); } catch { /* iOS: element volume is read-only */ }
+      if (k < 1) {
+        setTimeout(tick, 32);
+        return;
+      }
+      cleanup();
+      try { if (audio) audio.volume = from; } catch { /* ignore */ }
+      onDone?.();
+    };
+    setTimeout(tick, 32);
+  }, [cleanup]);
+
+  const handoff = useCallHandoff({
+    socket,
+    socketRef,
+    mode,
+    modeRef,
+    peerRef,
+    callTypeRef,
+    localStreamRef,
+    endCallRef,
+    toast,
+    acquireCallMicStream,
+    getDurationStartedAt: () => durationStartedAtRef.current,
+    adoptHandedCall,
+    swapPeerLink,
+    releaseHandedCall,
+  });
+
   return {
+    handoff,
     remoteAudioRef,
     remoteVideoRef,
     localVideoRef,

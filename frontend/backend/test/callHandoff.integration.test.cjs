@@ -278,7 +278,10 @@ async function main() {
     const d = await doneDesk;
     assertEq(d.targetSocketId, phone.id, "done names the new holder");
     assertEq(d.device.kind, "phone", "done carries the device");
-    await doneBob;
+    assertEq(d.peer && String(d.peer.id), String(USERS.bob.id), "done names the peer for the away strip");
+    const db = await doneBob;
+    assertEq(db.deviceKind, "phone", "the peer learns only the device kind");
+    assert(!db.device && !db.targetSocketId, "the peer gets no socket ids");
     assert(dmCallLog.isActiveDmCall(USERS.alice.id, USERS.bob.id), "the call is still the same call");
 
     // 4) Remote hang-up from the away device reaches the holder only.
