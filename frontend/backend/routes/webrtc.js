@@ -1,5 +1,6 @@
 "use strict";
 
+const { liveKitEnabled } = require("../lib/liveKitSwitch");
 const { apiError } = require("../lib/apiError");
 const express = require("express");
 const { AccessToken, TrackSource, WebhookReceiver } = require("livekit-server-sdk");
@@ -92,11 +93,7 @@ const ICE_RATE_PER_USER = 30;
 const ICE_RATE_PER_IP = 120;
 
 function isLiveKitConfigured() {
-  return Boolean(
-    process.env.LIVEKIT_URL &&
-      process.env.LIVEKIT_API_KEY &&
-      process.env.LIVEKIT_API_SECRET
-  );
+  return liveKitEnabled();
 }
 
 function isTurnConfigured() {
