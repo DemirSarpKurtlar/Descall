@@ -10,6 +10,10 @@ on:
       version:
         description: "Sürüm (boş = frontend/package.json). Örn: 3.0.2 veya v3.0.2"
         required: false
+      force_tests:
+        description: "Selftests'i yine de çalıştır (aynı kod ağacı için yeşil bir koşu olsa bile)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -35,10 +39,35 @@ jobs:
           find . -path ./node_modules -prune -o -name "*.js" -print | xargs -n 50 node --check
 
   selftests:
+    needs: tests-gate
+    # Runs unless tests-gate found a green Selftests run on this exact tree. A failed gate job
+    # (outputs empty) still runs the tests.
+    if: ${{ !cancelled() && needs.tests-gate.outputs.tests_needed != 'false' }}
     uses: ./.github/workflows/selftests.yml
 
+  # The tag points at the squash merge of a PR whose Selftests run (40+ min before sharding)
+  # already passed on the same git tree: reuse that result instead of running everything again.
+  # Any doubt (API error, no match, force_tests) = run the tests (.github/scripts/tests-already-passed.sh).
+  tests-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      tests_needed: ${{ steps.gate.outputs.tests_needed }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Did Selftests already pass on this tree?
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE_TESTS: ${{ github.event.inputs.force_tests || 'false' }}
+        run: bash .github/scripts/tests-already-passed.sh
+
+  # The Windows build does not wait for the tests (it only uploads an artifact); publish does.
   windows:
-    needs: [web-gate, selftests]
+    needs: [web-gate]
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -203,9 +232,14 @@ jobs:
             frontend/release/*.blockmap
             frontend/release/latest.yml
 
+  # Nothing is published unless the tests passed in this run or tests-gate found them green on
+  # this exact tree.
   publish:
-    needs: [windows]
-    if: always() && needs.windows.result == 'success'
+    needs: [windows, tests-gate, selftests]
+    if: >-
+      ${{ !cancelled() && needs.windows.result == 'success' &&
+      (needs.selftests.result == 'success' ||
+      (needs.selftests.result == 'skipped' && needs.tests-gate.result == 'success' && needs.tests-gate.outputs.tests_needed == 'false')) }}
     runs-on: ubuntu-latest
     steps:
       # gh release create --generate-notes shells out to git for the repo

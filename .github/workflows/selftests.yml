@@ -11,6 +11,13 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request cancels that PR's older run. Pushes to main and the runs that
+# release.yml / ios-testflight.yml start through workflow_call get a group of their own
+# (run id), so they never cancel or queue each other.
+concurrency:
+  group: selftests-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   # Every node test file under frontend/ (discovered by name, run in parallel by
   # scripts/run-tests.mjs). Quarantined files are listed with a reason in
@@ -47,13 +54,30 @@ jobs:
   # optimistic reactions + rollback toast, menu closes on pick, jump to bottom). Real
   # built app against an in-process mock API + Socket.IO on 127.0.0.1; the browser
   # aborts every other URL, so nothing reaches production.
-  messaging-e2e:
-    name: Messaging e2e (iPhone/iPad/desktop)
+  #
+  # Sharded (Dec 2026): one runner ran every step in a row and took 40-45 min, the longest PR
+  # check. Each shard is its own runner (own ports, own mock, own dist-e2e build of ~25 s) and
+  # runs the steps whose `if: matrix.shard == N` names it; every e2e step belongs to exactly one
+  # shard (scripts/ciConfig.selftest.mjs checks it). Shards were balanced on the measured step
+  # times of the 15 Dec 2026 runs (~8-9.5 min of e2e each). A new e2e step: give it the
+  # `if:` of the lightest shard. The job "Messaging e2e (iPhone/iPad/desktop)" below waits for
+  # every shard and fails when one did not pass, so that check name keeps meaning "all of it".
+  messaging-e2e-shard:
+    name: Messaging e2e shard ${{ matrix.shard }}/5 (${{ matrix.part }})
     runs-on: ubuntu-latest
-    # 20 e2e steps took 13.5-15 min after the member list and sign-up card e2e were added;
-    # 15 cut off a passing run at step 20 (2026-11-28). 25 leaves room without hiding a hang
-    # (each step still has its own script timeouts). Raised to 45 on 2026-12-03: the Settings v4 suites pushed a passing run past 25.
-    timeout-minutes: 70
+    # A shard runs ~9-11 min; 30 leaves room without hiding a hang (each step still has its own
+    # script timeouts). The unsharded job needed 45, then 70 once the stories e2e were added.
+    timeout-minutes: 30
+    strategy:
+      # Every shard runs to the end even when another fails, so one red run shows every failure.
+      fail-fast: false
+      matrix:
+        include:
+          - { shard: 1, part: "messaging, typing, translate, voice notes" }
+          - { shard: 2, part: "sign-up, iPhone app shell + keyboard, settings card, call bar" }
+          - { shard: 3, part: "stories, invites, members, server emoji" }
+          - { shard: 4, part: "server menus, events, rules, desk nav, settings voice + privacy" }
+          - { shard: 5, part: "account settings, Market 2.0, Tauri emulation" }
     defaults:
       run:
         working-directory: frontend
@@ -79,88 +103,103 @@ jobs:
           VITE_SOCKET_URL: http://127.0.0.1:5361
         run: npx vite build --outDir dist-e2e
       - name: Messaging e2e
+        if: matrix.shard == 1
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots
         run: node e2e/messaging.e2e.cjs
       - name: Right-click menus open at the cursor and stay inside the window (desktop 1440x900 + small window)
+        if: matrix.shard == 1
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_PORT: "5361"
         run: node e2e/contextMenuPlacement.e2e.cjs --dist=dist-e2e --out="${{ runner.temp }}/e2e-msg-shots/ctxmenu"
       - name: Messaging phase 4 e2e (desktop + iPhone)
+        if: matrix.shard == 1
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/phase4
         run: node e2e/messagingPhase4.e2e.cjs
       - name: Kayıt İstatistikleri retry e2e (iPhone)
+        if: matrix.shard == 2
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/signup-stats
         run: node e2e/signupStatsRetry.e2e.cjs --dist=dist-e2e
       - name: Sign-up card e2e (desktop, iPhone, web site modal, admin card)
+        if: matrix.shard == 2
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/signup-card
         run: node e2e/adaptiveSignup.e2e.cjs --dist=dist-e2e
       - name: Phone email sign-up e2e (iPhone sheet with the keyboard, iPhone SE, Android, app card, passkey cancelled, in-app browser)
+        if: matrix.shard == 2
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/mobile-signup
         run: node e2e/mobileEmailSignup.e2e.cjs --dist=dist-e2e
       - name: iPhone app keyboard geometry e2e (composer on the keys, list fills header..composer)
+        if: matrix.shard == 2
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/ios-keyboard
         run: node e2e/iosKeyboardLayout.e2e.cjs --dist=dist-e2e
       - name: iPhone app keyboard bridge e2e (overlay / resize modes, no double lift, no stuck short layout)
+        if: matrix.shard == 2
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
         run: node e2e/iosKeyboardBridge.e2e.cjs --dist=dist-e2e --out=${{ runner.temp }}/e2e-msg-shots/ios-kb-bridge
       - name: iPhone long press with the keyboard up e2e (menu above the keys, keyboard kept)
+        if: matrix.shard == 2
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
         run: node e2e/iosLongPressKeyboard.e2e.cjs --dist=dist-e2e --out=${{ runner.temp }}/e2e-msg-shots/ios-lp
       - name: Phone app shell e2e (landscape = phone layout clear of the side safe areas, connection pill, 44pt card chips)
+        if: matrix.shard == 2
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/mobile-shell
         run: node e2e/mobileShell.e2e.cjs --dist=dist-e2e
       - name: iPhone app sign-in start-up, bottom strip and keyboard e2e (390x844, iPhone SE)
+        if: matrix.shard == 2
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/ios-auth
         run: node e2e/iosAuthStartup.e2e.cjs --dist=dist-e2e
       - name: Server invite links e2e (desktop + iPhone)
+        if: matrix.shard == 3
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/server-invite
         run: node e2e/serverInvite.e2e.cjs --dist=dist-e2e
       - name: Server member list stays open e2e (channel, tab, server switch, reload; desktop + iPhone)
+        if: matrix.shard == 3
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/server-members-panel
         run: node e2e/serverMembersPanel.e2e.cjs --dist=dist-e2e
       - name: Typing strip with photos e2e (desktop glass dark + light, classic, iPhone)
+        if: matrix.shard == 1
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/typing-strip
         run: node e2e/typingStrip.e2e.cjs --dist=dist-e2e
       - name: Streak and badge story share e2e (draft A video + image, toast once, MP4 / PNG / QR checks; desktop dark + light, iPhone, recorder + image fallbacks)
+        if: matrix.shard == 3
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
@@ -168,48 +207,56 @@ jobs:
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/story-share
         run: node e2e/storyShare.e2e.cjs
       - name: In-app stories rings, strip, menus, settings e2e (draft B; desktop dark + light, iPhone, not ready)
+        if: matrix.shard == 3
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_PORT: "5361"
         run: node e2e/storiesRings.e2e.cjs --shots=${{ runner.temp }}/e2e-msg-shots/stories
       - name: In-app stories viewer + composer e2e (draft B; six kinds, reply, react, viewers, upload + retry; desktop dark + light, iPhone)
+        if: matrix.shard == 3
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_PORT: "5361"
         run: node e2e/storiesViewer.e2e.cjs --shots=${{ runner.temp }}/e2e-msg-shots/stories
       - name: Message translation in place e2e (toolbar, right-click, long press, settings; desktop dark + light, iPhone)
+        if: matrix.shard == 1
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/message-translate
         run: node e2e/messageTranslate.e2e.cjs --dist=dist-e2e
       - name: Voice message record, preview, send e2e (desktop + iPhone, dark + light)
+        if: matrix.shard == 1
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/voice-message
         run: node e2e/voiceMessage.e2e.cjs --dist=dist-e2e
       - name: Community server in the reader's language e2e (pt-BR / en / tr, show original, admin editor; desktop + iPhone)
+        if: matrix.shard == 4
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/server-l10n
         run: node e2e/serverL10n.e2e.cjs --dist=dist-e2e --out=${{ runner.temp }}/e2e-msg-shots/server-l10n
       - name: Server emoji and stickers e2e (draft C panel, archive undo, drop from chat, picker; desktop dark + light, iPhone)
+        if: matrix.shard == 3
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/server-emoji
         run: node e2e/serverEmoji.e2e.cjs --dist=dist-e2e
       - name: Server menu v2 e2e (draft A header menu, notifications submenu, Server Settings desk, right-click parity; desktop dark + light, iPhone)
+        if: matrix.shard == 4
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/server-menu-v2
         run: node e2e/serverMenuV2.e2e.cjs --dist=dist-e2e
       - name: Desktop nav draft A e2e (rail, home column, friends page + user panel; desktop dark + light, app, touch, switch off)
+        if: matrix.shard == 4
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
@@ -218,6 +265,7 @@ jobs:
           node e2e/deskNavHome.e2e.cjs --dist=dist-e2e
           node e2e/deskNavMain.e2e.cjs --dist=dist-e2e --out=${{ runner.temp }}/e2e-msg-shots/desknav-main
       - name: Server events e2e (draft A entry row + live card, list, detail, 3-step create, reminder card; desktop dark + light, iPhone)
+        if: matrix.shard == 4
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
@@ -230,77 +278,90 @@ jobs:
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/kesfet
         run: node e2e/kesfet.e2e.cjs --dist=dist-e2e
       - name: Server rules screening e2e (draft A card, lock bar, accept, owner settings, badge geometry; desktop dark + light, iPhone)
+        if: matrix.shard == 4
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/rules-screening
         run: node e2e/rulesScreening.e2e.cjs --dist=dist-e2e
       - name: Server and voice polish e2e (LIVE pill, role counts, kick reason, audit labels, iPhone voice room)
+        if: matrix.shard == 3
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/server-polish
         run: node e2e/serverPolish.e2e.cjs --dist=dist-e2e
       - name: Public server page + Google'da göster desk e2e (desktop + iPhone, dark + light)
+        if: matrix.shard == 2
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/public-page
         run: node e2e/publicPage/capture.cjs --dist=${{ runner.temp }}/public-page-dist
       - name: Interest servers personalize flow e2e (desktop + iPhone, dark + light)
+        if: matrix.shard == 2
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/interest-servers
         run: node e2e/interestServers/capture.cjs --dist=${{ runner.temp }}/interest-servers-dist
       - name: Settings profile card e2e (desktop + iPhone, dark + light)
+        if: matrix.shard == 2
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/settings-card
         run: node e2e/settingsProfileCard.e2e.cjs --dist=dist-e2e
       - name: Settings tabs open with animations frozen (iPhone menu + desktop sidebar)
+        if: matrix.shard == 2
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
         run: node e2e/settingsPaneFrozen.e2e.cjs --dist=dist-e2e
       - name: Settings v4 Ses ve Görüntü e2e (desktop, narrow window, desktop app, iPhone; dark + light; fake mic / camera)
+        if: matrix.shard == 4
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/settings-v4-voice
         run: node e2e/settingsV4Voice.e2e.cjs --dist=dist-e2e
       - name: Settings v4 Gizlilik e2e (desktop 1280 + 900, iPhone, dark + light)
+        if: matrix.shard == 4
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/settings-v4-privacy
         run: node e2e/settingsV4Privacy.e2e.cjs --dist=dist-e2e
       - name: Settings v4 Profil e2e (desktop 1280 + 900, iPhone, dark + light, save / links / preview)
+        if: matrix.shard == 2
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/settings-v4-profile
         run: node e2e/settingsV4Profile.e2e.cjs --dist=dist-e2e
       - name: Settings v4 Hesabım + Güvenlik e2e (desktop, narrow window, iPhone, dark + light)
+        if: matrix.shard == 5
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/settings-v4-account
         run: node e2e/settingsV4Account.e2e.cjs --dist=dist-e2e
       - name: Market 2.0 layout e2e (Settings window, desktop + iPhone, dark + light; Setler rotation 2 sets / 3 weeks, off-rotation 410)
+        if: matrix.shard == 5
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/shop2-layout
         run: node e2e/shop2Layout.e2e.cjs
       - name: Aramaya dön e2e (minimised call bar clear of the desktop title bar; DM watching / sharing / share ended, group, web)
+        if: matrix.shard == 2
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/call-return
         run: node e2e/callReturnBar.e2e.cjs
       - name: Tauri emulation e2e (https://tauri.localhost, shell shims, tauri.conf.json CSP, Mağaza)
+        if: matrix.shard == 5
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
@@ -308,6 +369,7 @@ jobs:
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/tauri-shop
         run: node e2e/tauriShop.e2e.cjs
       - name: Tauri emulation e2e (update card, Settings > Desktop app)
+        if: matrix.shard == 5
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
@@ -315,6 +377,7 @@ jobs:
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/tauri-updates
         run: node e2e/tauriUpdates.e2e.cjs
       - name: Tauri emulation e2e (opaque window, Settings, dialogs, menus, update card, image viewer, profile; dark + light)
+        if: matrix.shard == 5
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
@@ -322,11 +385,13 @@ jobs:
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/tauri-opaque
         run: node e2e/tauriOpaqueOverlays.e2e.cjs
       - name: Tauri emulation e2e (Settings > Descall+ over the premium bridge, late verify, bridge missing, web unchanged)
+        if: matrix.shard == 5
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
         run: node e2e/tauriPremium/tauriPremium.e2e.cjs --dist=dist-e2e --out="$RUNNER_TEMP/e2e-msg-shots/tauri-premium"
       - name: Tauri shell pages e2e (notification capsule from pages.rs, tray panel)
+        if: matrix.shard == 5
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
@@ -335,19 +400,49 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: e2e-messaging-shots
+          name: e2e-messaging-shots-${{ matrix.shard }}
           path: ${{ runner.temp }}/e2e-msg-shots
           if-no-files-found: ignore
 
-  tauri-desktop-e2e:
+  # The check name branch protection, release.yml and ios-testflight.yml know: green only when
+  # every shard above passed (a failed, cancelled or skipped shard makes it red).
+  messaging-e2e:
+    name: Messaging e2e (iPhone/iPad/desktop)
+    needs: messaging-e2e-shard
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every shard passed
+        env:
+          RESULT: ${{ needs.messaging-e2e-shard.result }}
+        run: |
+          echo "messaging e2e shards: $RESULT"
+          if [ "$RESULT" != "success" ]; then
+            echo "::error::A messaging e2e shard did not pass ($RESULT). Open the failed shard job for the step."
+            exit 1
+          fi
+
+  tauri-desktop-e2e-shard:
     # The Tauri desktop app's page checks that need no Windows runner: the ELECTRON_BUILD served
     # at https://tauri.localhost with the shell's shims and the shipped CSP in system Chrome.
     # Idle CPU / background states, notifications, Snap layouts, the Descall+ desktop
     # bridge and every screen in its idle / backgrounded / hidden states (tauriScreens is the
     # long one, about 6-10 min). Real WebView2 / Windows behaviour still needs a Windows machine.
-    name: Desktop (Tauri) page e2e (idle, notifications, snap, Descall+, screens)
+    #
+    # Sharded (Dec 2026) like the messaging e2e: two runners of ~7 min of e2e each instead of
+    # one of ~15 min. Every e2e step names its shard (`if: matrix.shard == N`, checked by
+    # scripts/ciConfig.selftest.mjs); the job "Desktop (Tauri) page e2e (...)" below is the check
+    # that is green only when both shards passed.
+    name: Desktop (Tauri) page e2e shard ${{ matrix.shard }}/2 (${{ matrix.part }})
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { shard: 1, part: "every screen, notifications, snap, wallet drawer" }
+          - { shard: 2, part: "idle CPU, Descall+, desk nav, desk store" }
     defaults:
       run:
         working-directory: frontend
@@ -372,18 +467,21 @@ jobs:
           ELECTRON_BUILD: "1"
         run: npx vite build --outDir dist-tauri-e2e
       - name: Idle CPU, tray and background states
+        if: matrix.shard == 2
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_DIST: dist-tauri-e2e
         run: node e2e/tauriIdle.e2e.cjs
       - name: Notifications, tray and taskbar (page side)
+        if: matrix.shard == 1
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_DIST: dist-tauri-e2e
         run: node e2e/tauriNotif.e2e.cjs
       - name: Windows 11 Snap layouts (maximize button reported to the shell)
+        if: matrix.shard == 1
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
@@ -396,11 +494,13 @@ jobs:
           DESCALL_E2E_STRICT: "1"
         run: node e2e/whatsNew.e2e.cjs --dist=dist-tauri-e2e --out="$RUNNER_TEMP/whats-new"
       - name: Settings > Descall+ desktop features over the premium bridge
+        if: matrix.shard == 2
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
         run: node e2e/tauriPremium/tauriPremiumDesktop.e2e.cjs --dist=dist-tauri-e2e
       - name: Every screen (idle, backgrounded, hidden)
+        if: matrix.shard == 1
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
@@ -408,12 +508,14 @@ jobs:
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/tauri-e2e-shots/screens
         run: node e2e/tauriScreens.e2e.cjs
       - name: Desktop nav draft A (Tauri switch, every check, compare with the draft; iPhone unchanged, iPad)
+        if: matrix.shard == 2
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_STRICT: '1'
         run: node e2e/deskNav/run.cjs --dist=dist-tauri-e2e --out=${{ runner.temp }}/tauri-e2e-shots/desknav
       - name: Desktop store draft A (/store, current offer only, buy / equip / short, keys, 1024, iPad, web + iPhone unchanged)
+        if: matrix.shard == 2
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
@@ -426,6 +528,7 @@ jobs:
           DESCALL_E2E_STRICT: '1'
         run: node e2e/inviteLadder.e2e.cjs --dist=dist-tauri-e2e --out=${{ runner.temp }}/tauri-e2e-shots/invite-ladder
       - name: Wallet history drawer (below the title bar, no edge ring, theme, icons per kind; pink, dark, light, 900 px, phone)
+        if: matrix.shard == 1
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
@@ -436,10 +539,27 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: tauri-desktop-e2e-shots
+          name: tauri-desktop-e2e-shots-${{ matrix.shard }}
           path: ${{ runner.temp }}/tauri-e2e-shots
           if-no-files-found: ignore
 
+
+  tauri-desktop-e2e:
+    name: Desktop (Tauri) page e2e (idle, notifications, snap, Descall+, screens)
+    needs: tauri-desktop-e2e-shard
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every shard passed
+        env:
+          RESULT: ${{ needs.tauri-desktop-e2e-shard.result }}
+        run: |
+          echo "Tauri page e2e shards: $RESULT"
+          if [ "$RESULT" != "success" ]; then
+            echo "::error::A Tauri page e2e shard did not pass ($RESULT). Open the failed shard job for the step."
+            exit 1
+          fi
   selftests:
     runs-on: ubuntu-latest
     defaults:

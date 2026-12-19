@@ -11,13 +11,20 @@ on:
   workflow_dispatch:
   pull_request:
     paths: ["desktop/**", ".github/workflows/tauri-build.yml"]
+  # Same build on main after a desktop change: the only runs whose Rust caches PRs and the
+  # tauri-release tags can restore (GitHub scopes caches to the branch, main is shared).
+  push:
+    branches: [main]
+    paths: ["desktop/**", ".github/workflows/tauri-build.yml"]
 
 permissions:
   contents: read
 
+# A new push to a pull request cancels that PR's older run; main and manual runs get a group of
+# their own (run id) and are never cancelled.
 concurrency:
-  group: tauri-build-${{ github.ref }}
-  cancel-in-progress: true
+  group: tauri-build-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # Host-independent crates and the shim parity test on Linux, plus a cross check of the
@@ -34,9 +41,12 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with: { targets: x86_64-pc-windows-gnu }
       - uses: Swatinem/rust-cache@v2
-        with: { workspaces: desktop }
-      - name: mingw-w64 for the gnu target
-        run: sudo apt-get update && sudo apt-get install -y gcc-mingw-w64-x86-64
+        # Only main saves (warm for every PR and release tag, which can read main's caches); a PR
+        # saving its own copy only pushed main's out of the 10 GB cache budget.
+        with: { workspaces: desktop, save-if: "${{ github.ref == 'refs/heads/main' }}" }
+      - name: mingw-w64 for the gnu target (cached .debs, mirror fallback)
+        timeout-minutes: 20
+        uses: ./.github/actions/install-mingw
       - name: cargo test (platform-independent crates)
         run: cargo test
       - name: electronAPI shim parity (+ native screen-share commands registered)
@@ -86,7 +96,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with: { targets: x86_64-pc-windows-msvc }
       - uses: Swatinem/rust-cache@v2
-        with: { workspaces: desktop }
+        # Only main saves (warm for every PR and release tag, which can read main's caches); a PR
+        # saving its own copy only pushed main's out of the 10 GB cache budget.
+        with: { workspaces: desktop, save-if: "${{ github.ref == 'refs/heads/main' }}" }
 
       - name: Web build (same gate and flags as the Electron release)
         working-directory: frontend
@@ -301,7 +313,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with: { targets: "aarch64-apple-darwin,x86_64-apple-darwin" }
       - uses: Swatinem/rust-cache@v2
-        with: { workspaces: desktop }
+        # Only main saves (warm for every PR and release tag, which can read main's caches); a PR
+        # saving its own copy only pushed main's out of the 10 GB cache budget.
+        with: { workspaces: desktop, save-if: "${{ github.ref == 'refs/heads/main' }}" }
 
       - name: Web build (same gate and flags as the Electron release)
         working-directory: frontend

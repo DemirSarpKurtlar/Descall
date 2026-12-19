@@ -24,9 +24,10 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request cancels that PR's older run; manual runs are never cancelled.
 concurrency:
-  group: capture-bench-${{ github.ref }}
-  cancel-in-progress: true
+  group: capture-bench-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   checks:

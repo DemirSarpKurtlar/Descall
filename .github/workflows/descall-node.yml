@@ -14,13 +14,24 @@ on:
       - "desktop/Cargo.toml"
       - "desktop/Cargo.lock"
       - ".github/workflows/descall-node.yml"
+  # Warms the Rust cache on main for the next PR (only main saves it).
+  push:
+    branches: [main]
+    paths:
+      - "desktop/node-app/**"
+      - "desktop/crates/descall-node/**"
+      - "desktop/Cargo.toml"
+      - "desktop/Cargo.lock"
+      - ".github/workflows/descall-node.yml"
 
 permissions:
   contents: read
 
+# A new push to a pull request cancels that PR's older run; main and manual runs get a group of
+# their own (run id) and are never cancelled.
 concurrency:
-  group: descall-node-${{ github.ref }}
-  cancel-in-progress: true
+  group: descall-node-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   linux:
@@ -33,9 +44,13 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with: { targets: x86_64-pc-windows-gnu }
       - uses: Swatinem/rust-cache@v2
-        with: { workspaces: desktop }
-      - name: mingw-w64 for the gnu target
-        run: sudo apt-get update && sudo apt-get install -y gcc-mingw-w64-x86-64
+        # Only main saves (warm for every PR and release tag, which can read main's caches); a PR
+        # saving its own copy only pushed main's out of the 10 GB cache budget. key "node": the job
+        # ids (linux, windows) match tauri-build.yml's, whose cache holds the whole workspace.
+        with: { workspaces: desktop, key: node, save-if: "${{ github.ref == 'refs/heads/main' }}" }
+      - name: mingw-w64 for the gnu target (cached .debs, mirror fallback)
+        timeout-minutes: 20
+        uses: ./.github/actions/install-mingw
       - name: cargo test -p descall-node (supervisor, limits, schedule, game mode, redaction, view model)
         run: cargo test -p descall-node
       - name: Popover view model fixtures (the page's states come from the same code)
@@ -57,7 +72,10 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with: { targets: x86_64-pc-windows-msvc }
       - uses: Swatinem/rust-cache@v2
-        with: { workspaces: desktop }
+        # Only main saves (warm for every PR and release tag, which can read main's caches); a PR
+        # saving its own copy only pushed main's out of the 10 GB cache budget. key "node": the job
+        # ids (linux, windows) match tauri-build.yml's, whose cache holds the whole workspace.
+        with: { workspaces: desktop, key: node, save-if: "${{ github.ref == 'refs/heads/main' }}" }
       - name: cargo test (descall-node on Windows, app contract tests, DPAPI store)
         working-directory: desktop
         run: |

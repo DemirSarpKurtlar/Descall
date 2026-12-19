@@ -1,0 +1,51 @@
+name: mingw-w64 (x86_64-pc-windows-gnu cross check)
+description: >-
+  Installs gcc-mingw-w64-x86-64 for `cargo check|clippy --target x86_64-pc-windows-gnu`.
+  The runner's Azure Ubuntu mirror sometimes serves packages at minutes per package (a Tauri
+  build was cancelled after 30 min in this step on 15 Dec 2026), so the .deb files are cached:
+  a cache hit installs them with dpkg, no network. On a miss or a failed offline install the
+  packages are downloaded with a time limit, first from the runner's mirror, then from
+  archive.ubuntu.com, and saved for the next run.
+runs:
+  using: composite
+  steps:
+    - name: mingw .deb cache key
+      id: key
+      shell: bash
+      run: |
+        set -euo pipefail
+        . /etc/os-release
+        echo "key=mingw-debs-v1-${ID}-${VERSION_ID}-$(uname -m)" >> "$GITHUB_OUTPUT"
+        mkdir -p "$HOME/mingw-debs/partial"
+    - uses: actions/cache@v4
+      with:
+        path: ~/mingw-debs
+        key: ${{ steps.key.outputs.key }}
+    - name: Install gcc-mingw-w64-x86-64
+      shell: bash
+      run: |
+        set -uo pipefail
+        debs="$HOME/mingw-debs"
+        works() { command -v x86_64-w64-mingw32-gcc >/dev/null && x86_64-w64-mingw32-gcc --version | head -n 1; }
+        if works; then exit 0; fi
+        if ls "$debs"/*.deb >/dev/null 2>&1; then
+          echo "Installing $(ls "$debs"/*.deb | wc -l) cached packages"
+          if sudo dpkg -i "$debs"/*.deb >/dev/null && works; then exit 0; fi
+          echo "::warning::cached mingw packages did not install, downloading again"
+          sudo apt-get -f install -y >/dev/null 2>&1 || true
+          rm -f "$debs"/*.deb
+        fi
+        opts=(-o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o "Dir::Cache::archives=$debs")
+        fetch() {
+          # A failing third-party list (an image's extra repository) must not stop the install;
+          # the install below fails by itself when the Ubuntu lists are missing.
+          timeout "$1" sudo apt-get update -qq "${opts[@]:0:4}" || echo "::warning::apt-get update did not finish cleanly"
+          timeout "$1" sudo apt-get install -y -q --download-only "${opts[@]}" gcc-mingw-w64-x86-64 &&
+            sudo dpkg -i "$debs"/*.deb >/dev/null && works
+        }
+        if fetch 420; then sudo chown -R "$USER" "$debs"; exit 0; fi
+        echo "::warning::the runner's Ubuntu mirror was too slow, trying archive.ubuntu.com"
+        sudo find /etc/apt -name '*.list' -o -name '*.sources' | xargs sudo sed -i -E 's#https?://azure\.archive\.ubuntu\.com/ubuntu/?#http://archive.ubuntu.com/ubuntu/#g'
+        if fetch 600; then sudo chown -R "$USER" "$debs"; exit 0; fi
+        echo "::error::could not install gcc-mingw-w64-x86-64"
+        exit 1
