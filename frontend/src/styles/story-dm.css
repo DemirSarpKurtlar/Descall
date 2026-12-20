@@ -55,13 +55,43 @@ html:is([data-theme="light"], .theme-light) .sdm-mst { box-shadow: 0 6px 18px rg
   .sdm-tile.can-open:hover .sdm-mst { transform: translateY(-1px); }
 }
 .sdm-tile.can-open:active .sdm-mst { transform: scale(0.97); }
+/* The mini copy is the viewer's story drawn small, so it starts from the viewer's own text
+   context (story-viewer.css .stv-root under html / body), never the chat row's: the bubble's
+   fixed line-height (21 px) made every unitless story line 21 px tall in a 72 px tile, so the
+   ribbon of a badge story became a tall pink block and a mention sticker a 27 px slab. Every size
+   inside is cqw of the tile; the few px values of the viewer (glass blur) are scaled here too
+   (reference story width 400 px: 18 px = 4.5cqw, 8 px = 2cqw, 24 px = 6cqw). */
+.sdm-mst {
+  font-family: var(--font-ui, Inter, system-ui, -apple-system, "Segoe UI", sans-serif);
+  font-size: 16px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: var(--line-normal, 1.4);
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-align: left;
+  text-indent: 0;
+  text-transform: none;
+  text-shadow: none;
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: normal;
+  color: #fff;
+  -webkit-font-smoothing: antialiased;
+}
+/* only where the viewer blurs (Renkli stickers, voice, streak); Beyaz / Koyu stay unblurred and
+   Reduce Transparency keeps story-editor.css's !important "none" */
+.sdm-mst :is(.s-color .ste-sk-men, .s-color .ste-sk-card, .ste-sk-voice) { -webkit-backdrop-filter: blur(4.5cqw) saturate(1.4); backdrop-filter: blur(4.5cqw) saturate(1.4); }
+.sdm-mst .ste-sk-streak { -webkit-backdrop-filter: blur(4.5cqw); backdrop-filter: blur(4.5cqw); }
+.sdm-mst .stv-cap.plain { -webkit-backdrop-filter: blur(2cqw); backdrop-filter: blur(2cqw); }
+.sdm-mst .ste-mbg { filter: blur(6cqw); }
 /* the mini copy is a picture: no viewer marks, chips or hints */
 .sdm-mst :is(.stv-tsig, .stv-vchip, .stv-act-chip) { display: none !important; }
 .sdm-fallback { position: absolute; inset: 0; background-size: cover; background-position: center; filter: saturate(130%); }
 .sdm-top { position: absolute; left: 0; right: 0; top: 0; height: 30%; z-index: 2; background: linear-gradient(180deg, rgba(0, 0, 0, 0.42), transparent); }
 .sdm-bar { position: absolute; left: 6%; right: 6%; top: 2.5%; z-index: 3; height: max(2px, 1.8cqw); border-radius: 2cqw; background: rgba(255, 255, 255, 0.35); overflow: hidden; }
 .sdm-bar i { display: block; width: 45%; height: 100%; background: #fff; }
-.sdm-when { position: absolute; left: 7%; top: calc(2.5% + max(2px, 1.8cqw) + 4px); z-index: 3; font-size: var(--fs-11); font-weight: 700; line-height: 1; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sdm-when { position: absolute; left: 7%; right: 7%; top: calc(2.5% + max(2px, 1.8cqw) + max(3px, 4cqw)); z-index: 3; overflow: hidden; text-overflow: ellipsis; font-size: max(8px, 12cqw); font-weight: 700; line-height: 1; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55); white-space: nowrap; font-variant-numeric: tabular-nums; } /* scales with the tile: 8 px on 64, ~9 px on 72, 10 px on 84 */
 
 /* reaction glyph in a knock-out disc on the corner */
 .sdm-rx { position: absolute; right: -12px; bottom: -10px; z-index: 4; display: grid; width: 40px; height: 40px; padding: 3px; border-radius: 50%; background: var(--sdm-knock); }
