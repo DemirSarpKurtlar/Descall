@@ -4,7 +4,7 @@ export const CHD_PT_BR = {
   "pop": {
     "title": "Passar a chamada para outro dispositivo",
     "sub": "{name} não ouve nenhum corte, o tempo continua contando.",
-    "note": "Quando o {target} conectar, este {self} sai da chamada. Seu compartilhamento de tela para e a câmera começa desligada {targetLoc}.",
+    "note": "Quando o {target} conectar, este {here} sai da chamada. Seu compartilhamento de tela para e a câmera começa desligada {targetLoc}.",
     "empty": "Nenhum outro dispositivo seu está aberto. Abra o Descall no celular ou em outro computador.",
     "loading": "Procurando seus dispositivos…",
     "close": "Fechar"
@@ -91,17 +91,17 @@ export const CHD_PT_BR = {
   },
   "moving": {
     "title": "Passando {devDat}",
-    "body": "Conectando o áudio {targetGen}. Depois o microfone {selfGen} desliga e o som some em 0,4 s.",
-    "bodyLinked": "O áudio {targetGen} está conectado. O microfone {selfGen} está desligado, o som some em 0,4 s.",
+    "body": "Conectando o áudio {targetGen}. Depois o microfone {hereGen} desliga e o som some em 0,4 s.",
+    "bodyLinked": "O áudio {targetGen} está conectado. O microfone {hereGen} está desligado, o som some em 0,4 s.",
     "tagLinking": "{target} conectando",
     "tagLinked": "{target} conectado",
-    "tagLeaving": "{self} saindo"
+    "tagLeaving": "{here} saindo"
   },
   "received": "Recebida {fromAbl}",
   "connected": "Conectado",
   "away": {
     "title": "Sua chamada com {name} continua {devPoss}",
-    "sub": "{time} · este {self} não está ouvindo, o microfone está desligado",
+    "sub": "{time} · este {here} não está ouvindo, o microfone está desligado",
     "pull": "Trazer de volta",
     "end": "Encerrar",
     "pulling": "Trazendo de volta…"

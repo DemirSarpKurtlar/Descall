@@ -4,7 +4,7 @@ export const CHD_FR = {
   "pop": {
     "title": "Transférer l'appel sur un autre appareil",
     "sub": "{name} n'entend aucune coupure, la durée continue.",
-    "note": "Quand le {target} se connecte, cet {self} quitte l'appel. Ton partage d'écran s'arrête, la caméra démarre éteinte {targetLoc}.",
+    "note": "Quand le {target} se connecte, cet {here} quitte l'appel. Ton partage d'écran s'arrête, la caméra démarre éteinte {targetLoc}.",
     "empty": "Aucun autre de tes appareils n'est ouvert. Ouvre Descall sur ton téléphone ou un autre ordinateur.",
     "loading": "Recherche de tes appareils…",
     "close": "Fermer"
@@ -91,17 +91,17 @@ export const CHD_FR = {
   },
   "moving": {
     "title": "Transfert {devDat}",
-    "body": "Connexion du son {targetGen}. Ensuite le micro {selfGen} se coupe et son son s'éteint en 0,4 s.",
-    "bodyLinked": "Le son {targetGen} est connecté. Le micro {selfGen} est coupé, son son s'éteint en 0,4 s.",
+    "body": "Connexion du son {targetGen}. Ensuite le micro {hereGen} se coupe et son son s'éteint en 0,4 s.",
+    "bodyLinked": "Le son {targetGen} est connecté. Le micro {hereGen} est coupé, son son s'éteint en 0,4 s.",
     "tagLinking": "{target} en connexion",
     "tagLinked": "{target} connecté",
-    "tagLeaving": "{self} se retire"
+    "tagLeaving": "{here} se retire"
   },
   "received": "Repris {fromAbl}",
   "connected": "Connecté",
   "away": {
     "title": "Ton appel avec {name} continue {devPoss}",
-    "sub": "{time} · cet {self} n'écoute pas, son micro est coupé",
+    "sub": "{time} · cet {here} n'écoute pas, son micro est coupé",
     "pull": "Reprendre ici",
     "end": "Terminer",
     "pulling": "Reprise…"

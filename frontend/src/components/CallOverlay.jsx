@@ -71,7 +71,8 @@ import { useAdaEnv } from "../hooks/useAdaEnv";
 import { contextMenuPoint } from "../lib/contextMenuPlacement";
 
 // Layers left usable while the full-screen call is open: the Electron title bar and the cookie bar.
-const CALL_INERT_KEEP = ".titlebar, .dc-consent";
+// Aramayı devret layers (capsule, ask, device menu, phone sheet) stay live over the call.
+const CALL_INERT_KEEP = ".titlebar, .dc-consent, .chd-received, .chd-ask, .chd-pop, .chd-sheet, .chd-sheet-scrim";
 
 /*
  * Google Meet-style call overlay

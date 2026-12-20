@@ -4,7 +4,7 @@ export const CHD_TR = {
   "pop": {
     "title": "Aramayı başka cihaza taşı",
     "sub": "{name} kesinti duymaz, süre kaldığı yerden devam eder.",
-    "note": "{target} bağlanınca bu {self} aramadan çıkar. Ekran paylaşımın durur, kamera {targetLoc} kapalı başlar.",
+    "note": "{target} bağlanınca bu {here} aramadan çıkar. Ekran paylaşımın durur, kamera {targetLoc} kapalı başlar.",
     "empty": "Açık başka cihazın yok. Descall'u telefonunda ya da başka bir bilgisayarda aç.",
     "loading": "Cihazların aranıyor…",
     "close": "Kapat"
@@ -91,17 +91,17 @@ export const CHD_TR = {
   },
   "moving": {
     "title": "{devDat} geçiliyor",
-    "body": "{targetGen} sesi bağlanıyor. Bağlanınca {selfGen} mikrofonu kapanır, sesi 0,4 sn içinde kısılıp kapanır.",
-    "bodyLinked": "{targetGen} sesi bağlandı. {selfGen} mikrofonu kapandı, sesi 0,4 sn içinde kısılıp kapanacak.",
+    "body": "{targetGen} sesi bağlanıyor. Bağlanınca {hereGen} mikrofonu kapanır, sesi 0,4 sn içinde kısılıp kapanır.",
+    "bodyLinked": "{targetGen} sesi bağlandı. {hereGen} mikrofonu kapandı, sesi 0,4 sn içinde kısılıp kapanacak.",
     "tagLinking": "{target} bağlanıyor",
     "tagLinked": "{target} bağlı",
-    "tagLeaving": "{self} ayrılıyor"
+    "tagLeaving": "{here} ayrılıyor"
   },
   "received": "{fromAbl} alındı",
   "connected": "Bağlı",
   "away": {
     "title": "{name} ile araman {devPoss} sürüyor",
-    "sub": "{time} · bu {self} dinlemiyor, mikrofonu kapalı",
+    "sub": "{time} · bu {here} dinlemiyor, mikrofonu kapalı",
     "pull": "Buraya geri al",
     "end": "Bitir",
     "pulling": "Geri alınıyor…"

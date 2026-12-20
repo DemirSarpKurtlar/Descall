@@ -140,6 +140,7 @@
 .chd-sub-warn { color: #ffd58a !important; }
 
 /* ---------- target: full-screen ask ---------- */
+.chd-ask:focus { outline: none; }
 .chd-ask {
   position: fixed; inset: 0; z-index: 10070; display: flex; flex-direction: column; align-items: center;
   color: var(--chd-ink); overflow: hidden;
@@ -224,6 +225,7 @@
 .chd-grp .chd-dev:first-child { border-top: 0; }
 .chd-grp .chd-dev-ic { width: 34px; height: 34px; border-radius: 10px; }
 .chd-grp .chd-dev-ic.is-mut { background: rgba(255, 255, 255, 0.08); color: var(--chd-mut); }
+html:is([data-theme="light"], .theme-light) .chd-grp .chd-dev-ic.is-mut { background: rgba(20, 24, 40, 0.07); }
 .chd-grp .chd-dev-name { font-size: 15.5px; font-weight: 400; }
 .chd-grp .chd-dev-sub { font-size: 12.5px; color: var(--chd-mut); margin-top: 0; }
 .chd-grp .chd-btn.sm { border-radius: 15px; }
@@ -245,7 +247,10 @@
   border: 1px solid rgba(var(--chd-ok-rgb), 0.35);
   animation: chd-pop-in 0.2s ease;
 }
-html.glass-desktop .main-panel.is-floating-header .chd-away { position: absolute; left: 24px; right: 24px; top: 80px; margin: 0; z-index: 30; }
+/* Floating header: in the flow under the pills, like the other chat banners (floatingHeader.css). */
+html.glass-desktop .main-panel.is-floating-header > .chd-away { position: relative; z-index: 2; margin: 0 24px 0; }
+html.glass-desktop .main-panel.is-floating-header > .chat-top-chrome + .chd-away { margin-top: var(--fh-top-space); }
+html.glass-desktop .main-panel.is-floating-header:has(> .chd-away) > .messages-container { padding-top: 12px; }
 .chd-away-ic { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; flex: none; background: rgba(var(--chd-ok-rgb), 0.2); color: var(--chd-ok-ink); }
 .chd-away-t { flex: 1; min-width: 0; }
 .chd-away-title { font-weight: 700; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -277,8 +282,19 @@ html.theme-light .chd-away {
 }
 html[data-theme="light"] .chd-pl, html.theme-light .chd-pl,
 html[data-theme="light"] .chd-row, html.theme-light .chd-row { --chd-ok-line: #0c7a4b; --chd-ok: #12a067; --chd-mut: #4a5170; --chd-hair: rgba(20, 24, 40, 0.1); }
-html[data-theme="light"] .chd-btn.ghost, html.theme-light .chd-btn.ghost { --chd-ink: #171a2b; --chd-hair: rgba(20, 24, 40, 0.14); background: rgba(20, 24, 40, 0.06); }
-html[data-theme="light"] .chd-btn.dghost, html.theme-light .chd-btn.dghost { color: #b4232f; }
+/* The popover and the phone sheet are frost.css surfaces: on the light theme frost is white,
+   so their ink turns dark. The moving card and the ask screen keep their own dark base. */
+html:is([data-theme="light"], .theme-light) :is(.chd-pop, .chd-sheet) {
+  --chd-ink: #171a2b; --chd-mut: #4a5170; --chd-dim: #5d6480; --chd-brand2: #3d5be0;
+  --chd-hair: rgba(20, 24, 40, 0.1); --chd-hair2: rgba(20, 24, 40, 0.16); --chd-ok: #12a067;
+}
+html:is([data-theme="light"], .theme-light) :is(.chd-pop, .chd-sheet) .chd-note { background: rgba(20, 24, 40, 0.05); }
+html:is([data-theme="light"], .theme-light) .chd-dock { --chd-ink: #24294a; }
+html:is([data-theme="light"], .theme-light) .chd-dock:hover { background: rgba(20, 24, 40, 0.06); }
+html:is([data-theme="light"], .theme-light) .chd-dock.is-on { background: rgba(var(--chd-brand-rgb), 0.18); color: #2f49c4; }
+html:is([data-theme="light"], .theme-light) .chd-sub-warn { color: #9a5b00 !important; }
+html:is([data-theme="light"], .theme-light) :is(.chd-away, .chd-pop, .chd-sheet) .chd-btn.ghost { --chd-ink: #171a2b; --chd-hair: rgba(20, 24, 40, 0.14); background: rgba(20, 24, 40, 0.06); }
+html:is([data-theme="light"], .theme-light) .chd-away .chd-btn.dghost { color: #b4232f; }
 
 /* ---------- opaque fallbacks ---------- */
 html.a11y-solid .chd-away, html.gd-lite .chd-away { background: rgb(28, 44, 44); }

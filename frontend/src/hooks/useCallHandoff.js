@@ -27,6 +27,7 @@ import {
   devVars,
   doneRole,
   endedToast,
+  incomingFromPush,
   outReducer,
 } from "../lib/callHandoff";
 import {
@@ -309,6 +310,41 @@ export default function useCallHandoff(ctx) {
     if (takeRef.current?.hid === inc.hid) failTake(takeRef.current, { notify: false });
     else sock()?.emit("call:handoff:decline", { ticket: inc.ticket });
     setIncoming(null);
+  }, []);
+
+  // The iPhone / iPad lock-screen notice opened the app (nativePush -> descall:notification-click):
+  // the socket of a sleeping app never got call:handoff:incoming, the push carries the ticket.
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const onClick = (event) => {
+      const d = event?.detail?.data && typeof event.detail.data === "object" ? { ...event.detail.data, action: event.detail.action } : event?.detail || {};
+      const inc = incomingFromPush(d);
+      if (!inc || incomingRef.current?.hid === inc.hid || takeRef.current?.hid === inc.hid) return;
+      if (ctxRef.current.modeRef.current || takeRef.current) return;
+      if (inc.act === "decline") {
+        const send = () => sock()?.emit("call:handoff:decline", { ticket: inc.ticket });
+        if (sock()?.connected) send();
+        else sock()?.once?.("connect", send);
+        return;
+      }
+      setIncoming({ ...inc, phase: "ask" });
+      clearTimeout(incomingTimerRef.current);
+      incomingTimerRef.current = setTimeout(() => {
+        if (incomingRef.current?.hid === inc.hid && incomingRef.current.phase === "ask") setIncoming(null);
+      }, HANDOFF_ASK_MS);
+      if (inc.act === "take") {
+        // Wait for the socket of the app that just woke up, then take it like "Burada sürdür".
+        const go = () => {
+          if (incomingRef.current?.hid === inc.hid && incomingRef.current.phase === "ask") void takeCall(incomingRef.current);
+        };
+        if (sock()?.connected) go();
+        else sock()?.once?.("connect", go);
+      } else {
+        audioManager.play("incomingCall", { loop: true });
+      }
+    };
+    window.addEventListener("descall:notification-click", onClick);
+    return () => window.removeEventListener("descall:notification-click", onClick);
   }, []);
 
   /* ---------------- peer ---------------- */

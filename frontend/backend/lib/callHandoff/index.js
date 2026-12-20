@@ -250,6 +250,7 @@ function registerCallHandoff(socket, ctx) {
           peerName,
           connectedAt,
           callType,
+          fromKind: from.kind,
           texts: pushTexts(peerName, connectedAt, from.kind === "desktop" || from.kind === "browser", now),
         });
       }

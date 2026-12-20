@@ -4,7 +4,7 @@ export const CHD_EN = {
   "pop": {
     "title": "Move the call to another device",
     "sub": "{name} hears no gap, the timer keeps counting.",
-    "note": "When the {target} connects, this {self} leaves the call. Your screen share stops, the camera starts off on the {target}.",
+    "note": "When the {target} connects, this {here} leaves the call. Your screen share stops, the camera starts off on the {target}.",
     "empty": "No other device of yours is open. Open Descall on your phone or another computer.",
     "loading": "Looking for your devices…",
     "close": "Close"
@@ -91,17 +91,17 @@ export const CHD_EN = {
   },
   "moving": {
     "title": "Moving to your {dev}",
-    "body": "Connecting the {target} audio. Then the {self} microphone turns off and its sound fades out in 0.4 s.",
-    "bodyLinked": "The {target} audio is connected. The {self} microphone is off, its sound fades out in 0.4 s.",
+    "body": "Connecting the {target} audio. Then the {here} microphone turns off and its sound fades out in 0.4 s.",
+    "bodyLinked": "The {target} audio is connected. The {here} microphone is off, its sound fades out in 0.4 s.",
     "tagLinking": "{target} connecting",
     "tagLinked": "{target} connected",
-    "tagLeaving": "{self} leaving"
+    "tagLeaving": "{here} leaving"
   },
   "received": "Taken over from your {from}",
   "connected": "Connected",
   "away": {
     "title": "Your call with {name} continues on your {dev}",
-    "sub": "{time} · this {self} is not listening, its microphone is off",
+    "sub": "{time} · this {here} is not listening, its microphone is off",
     "pull": "Bring it back here",
     "end": "End",
     "pulling": "Bringing it back…"

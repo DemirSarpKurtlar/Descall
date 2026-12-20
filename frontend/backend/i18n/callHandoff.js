@@ -7,6 +7,9 @@
  * No emoji. The app draws its own sheets from `chd.*` (src/i18n/locales/chd.<locale>.js).
  */
 
+// The draft's body also said "no need to unlock"; the take runs in the app (a notification
+// action that opens the app asks for Face ID / the passcode), so that clause is left out until
+// the native lock-screen take (DescallNativeCall) carries handoffs.
 const COPY = Object.freeze({
   title: {
     tr: "Bu aramayı burada sürdür",
@@ -18,22 +21,22 @@ const COPY = Object.freeze({
     ru: "Продолжить звонок здесь",
   },
   body: {
-    tr: "{name} ile araman bilgisayarında sürüyor ({time}). Dokununca telefona geçer, kilidi açman gerekmez.",
-    en: "Your call with {name} is going on on your computer ({time}). Tap to move it to this phone, no need to unlock.",
-    de: "Dein Anruf mit {name} läuft auf deinem Computer ({time}). Tippe, um ihn aufs Telefon zu holen, ohne zu entsperren.",
-    es: "Tu llamada con {name} sigue en tu ordenador ({time}). Toca para pasarla al teléfono, sin desbloquear.",
-    fr: "Ton appel avec {name} se poursuit sur ton ordinateur ({time}). Touche pour le passer sur le téléphone, sans déverrouiller.",
-    "pt-BR": "Sua chamada com {name} continua no computador ({time}). Toque para passar para o celular, sem desbloquear.",
-    ru: "Звонок с {name} идёт на компьютере ({time}). Нажмите, чтобы перенести его на телефон, разблокировать не нужно.",
+    tr: "{name} ile araman bilgisayarında sürüyor ({time}). Dokununca telefona geçer.",
+    en: "Your call with {name} is going on on your computer ({time}). Tap to move it to this phone.",
+    de: "Dein Anruf mit {name} läuft auf deinem Computer ({time}). Tippe, um ihn aufs Telefon zu holen.",
+    es: "Tu llamada con {name} sigue en tu ordenador ({time}). Toca para pasarla al teléfono.",
+    fr: "Ton appel avec {name} se poursuit sur ton ordinateur ({time}). Touche pour le passer sur le téléphone.",
+    "pt-BR": "Sua chamada com {name} continua no computador ({time}). Toque para passar para o celular.",
+    ru: "Звонок с {name} идёт на компьютере ({time}). Нажмите, чтобы перенести его на телефон.",
   },
   bodyOther: {
-    tr: "{name} ile araman başka bir cihazında sürüyor ({time}). Dokununca bu cihaza geçer, kilidi açman gerekmez.",
-    en: "Your call with {name} is going on on another device ({time}). Tap to move it here, no need to unlock.",
-    de: "Dein Anruf mit {name} läuft auf einem anderen Gerät ({time}). Tippe, um ihn hierher zu holen, ohne zu entsperren.",
-    es: "Tu llamada con {name} sigue en otro dispositivo ({time}). Toca para pasarla aquí, sin desbloquear.",
-    fr: "Ton appel avec {name} se poursuit sur un autre appareil ({time}). Touche pour le passer ici, sans déverrouiller.",
-    "pt-BR": "Sua chamada com {name} continua em outro dispositivo ({time}). Toque para passar para cá, sem desbloquear.",
-    ru: "Звонок с {name} идёт на другом устройстве ({time}). Нажмите, чтобы перенести его сюда, разблокировать не нужно.",
+    tr: "{name} ile araman başka bir cihazında sürüyor ({time}). Dokununca bu cihaza geçer.",
+    en: "Your call with {name} is going on on another device ({time}). Tap to move it here.",
+    de: "Dein Anruf mit {name} läuft auf einem anderen Gerät ({time}). Tippe, um ihn hierher zu holen.",
+    es: "Tu llamada con {name} sigue en otro dispositivo ({time}). Toca para pasarla aquí.",
+    fr: "Ton appel avec {name} se poursuit sur un autre appareil ({time}). Touche pour le passer ici.",
+    "pt-BR": "Sua chamada com {name} continua em outro dispositivo ({time}). Toque para passar para cá.",
+    ru: "Звонок с {name} идёт на другом устройстве ({time}). Нажмите, чтобы перенести его сюда.",
   },
   accept: {
     tr: "Burada sürdür",

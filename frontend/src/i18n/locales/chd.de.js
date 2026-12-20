@@ -4,7 +4,7 @@ export const CHD_DE = {
   "pop": {
     "title": "Anruf auf ein anderes Gerät verschieben",
     "sub": "{name} hört keine Lücke, die Zeit läuft weiter.",
-    "note": "Sobald das {target} verbunden ist, verlässt dieser {self} den Anruf. Deine Bildschirmfreigabe endet, die Kamera startet {targetLoc} ausgeschaltet.",
+    "note": "Sobald das {target} verbunden ist, verlässt dieser {here} den Anruf. Deine Bildschirmfreigabe endet, die Kamera startet {targetLoc} ausgeschaltet.",
     "empty": "Kein anderes Gerät von dir ist geöffnet. Öffne Descall auf deinem Telefon oder einem anderen Computer.",
     "loading": "Deine Geräte werden gesucht…",
     "close": "Schließen"
@@ -91,17 +91,17 @@ export const CHD_DE = {
   },
   "moving": {
     "title": "Wechsel {devDat}",
-    "body": "Der Ton {targetGen} wird verbunden. Danach geht das Mikrofon {selfGen} aus und sein Ton wird in 0,4 s ausgeblendet.",
-    "bodyLinked": "Der Ton {targetGen} ist verbunden. Das Mikrofon {selfGen} ist aus, sein Ton wird in 0,4 s ausgeblendet.",
+    "body": "Der Ton {targetGen} wird verbunden. Danach geht das Mikrofon {hereGen} aus und sein Ton wird in 0,4 s ausgeblendet.",
+    "bodyLinked": "Der Ton {targetGen} ist verbunden. Das Mikrofon {hereGen} ist aus, sein Ton wird in 0,4 s ausgeblendet.",
     "tagLinking": "{target} verbindet",
     "tagLinked": "{target} verbunden",
-    "tagLeaving": "{self} trennt"
+    "tagLeaving": "{here} trennt"
   },
   "received": "{fromAbl} übernommen",
   "connected": "Verbunden",
   "away": {
     "title": "Dein Anruf mit {name} läuft {devPoss} weiter",
-    "sub": "{time} · dieser {self} hört nicht mit, sein Mikrofon ist aus",
+    "sub": "{time} · dieser {here} hört nicht mit, sein Mikrofon ist aus",
     "pull": "Hierher zurückholen",
     "end": "Beenden",
     "pulling": "Wird zurückgeholt…"

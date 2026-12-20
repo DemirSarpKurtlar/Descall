@@ -4,7 +4,7 @@ export const CHD_ES = {
   "pop": {
     "title": "Pasar la llamada a otro dispositivo",
     "sub": "{name} no oye ningún corte, el tiempo sigue contando.",
-    "note": "Cuando el {target} se conecte, este {self} saldrá de la llamada. Tu pantalla compartida se detiene y la cámara empieza apagada {targetLoc}.",
+    "note": "Cuando el {target} se conecte, este {here} saldrá de la llamada. Tu pantalla compartida se detiene y la cámara empieza apagada {targetLoc}.",
     "empty": "No tienes otro dispositivo abierto. Abre Descall en tu teléfono o en otro ordenador.",
     "loading": "Buscando tus dispositivos…",
     "close": "Cerrar"
@@ -91,17 +91,17 @@ export const CHD_ES = {
   },
   "moving": {
     "title": "Pasando {devDat}",
-    "body": "Conectando el audio {targetGen}. Después el micrófono {selfGen} se apaga y su sonido se desvanece en 0,4 s.",
-    "bodyLinked": "El audio {targetGen} está conectado. El micrófono {selfGen} está apagado, su sonido se desvanece en 0,4 s.",
+    "body": "Conectando el audio {targetGen}. Después el micrófono {hereGen} se apaga y su sonido se desvanece en 0,4 s.",
+    "bodyLinked": "El audio {targetGen} está conectado. El micrófono {hereGen} está apagado, su sonido se desvanece en 0,4 s.",
     "tagLinking": "{target} conectando",
     "tagLinked": "{target} conectado",
-    "tagLeaving": "{self} saliendo"
+    "tagLeaving": "{here} saliendo"
   },
   "received": "Recibida {fromAbl}",
   "connected": "Conectado",
   "away": {
     "title": "Tu llamada con {name} sigue {devPoss}",
-    "sub": "{time} · este {self} no escucha, su micrófono está apagado",
+    "sub": "{time} · este {here} no escucha, su micrófono está apagado",
     "pull": "Traerla aquí",
     "end": "Terminar",
     "pulling": "Trayéndola…"

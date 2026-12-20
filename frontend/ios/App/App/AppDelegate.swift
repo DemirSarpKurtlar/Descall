@@ -119,7 +119,17 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             intentIdentifiers: [],
             options: []
         )
-        UNUserNotificationCenter.current().setNotificationCategories([call, message, people, peopleCall, peopleNudge, serverEvent])
+        // Aramayı devret: "Burada sürdür" opens the app, which takes the call with the push's
+        // ticket; "Vazgeç" only dismisses (the other device's 30 s ask then keeps the call there).
+        let handoffTake = UNNotificationAction(identifier: DescallNotify.Action.handoffTake, title: strings.text("handoff.take"), options: [.foreground])
+        let handoffDecline = UNNotificationAction(identifier: DescallNotify.Action.handoffDecline, title: strings.text("handoff.decline"), options: [])
+        let callHandoff = UNNotificationCategory(
+            identifier: DescallNotify.callHandoffCategory,
+            actions: [handoffTake, handoffDecline],
+            intentIdentifiers: [],
+            options: []
+        )
+        UNUserNotificationCenter.current().setNotificationCategories([call, message, people, peopleCall, peopleNudge, serverEvent, callHandoff])
     }
 
     /// 4.3 "Paylaş > Descall": the share extension's background transfers finished while the

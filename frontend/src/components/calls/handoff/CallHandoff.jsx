@@ -262,7 +262,7 @@ export function HandoffDockButton({ call }) {
             {list.devices.length ? (
               <div className="chd-note">
                 <Info size={16} />
-                <span>{cap(t("chd.pop.note", { ...kindVars(t, picked, "target"), ...kindVars(t, self, "self") }))}</span>
+                <span>{cap(t("chd.pop.note", { ...kindVars(t, picked, "target"), ...kindVars(t, self, "here") }))}</span>
               </div>
             ) : null}
           </div>
@@ -284,7 +284,7 @@ export function HandoffMovingCard({ call }) {
   const self = thisDevice();
   const linked = out.phase === "linked";
   const asking = out.phase === "asking";
-  const vars = { ...devVars(t, device), ...kindVars(t, device, "target"), ...kindVars(t, self, "self") };
+  const vars = { ...devVars(t, device), ...kindVars(t, device, "target"), ...kindVars(t, self, "here") };
   return (
     <div className="chd-move-wrap" data-testid="chd-moving" data-phase={out.phase}>
       <div ref={cardRef} className={`chd-move${linked ? " is-linked" : ""}`} role="status" aria-live="polite">
@@ -332,7 +332,8 @@ export function HandoffAskSheet({ handoff, outputLabel = "" }) {
   const cap = useCap();
   const inc = handoff?.incoming;
   const ref = useRef(null);
-  useModalFocus(Boolean(inc), ref, { allowTextFocus: false });
+  // Focus the sheet itself (no ring on a button the person did not reach by keyboard).
+  useModalFocus(Boolean(inc), ref, { allowTextFocus: false, initialFocus: ref });
   useEffect(() => {
     if (!inc) return undefined;
     const onKey = (e) => {
@@ -346,7 +347,7 @@ export function HandoffAskSheet({ handoff, outputLabel = "" }) {
   const linking = inc.phase === "linking";
   return (
     <OverlayPortal>
-      <div ref={ref} className="chd-ask" role="dialog" aria-modal="true" aria-label={t("chd.ask.label")} data-testid="chd-ask">
+      <div ref={ref} tabIndex={-1} className="chd-ask" role="dialog" aria-modal="true" aria-label={t("chd.ask.label")} data-testid="chd-ask">
         <div className="chd-ask-bg" aria-hidden="true" />
         <div className="chd-ask-top">
           <div className="chd-ask-from">
@@ -477,7 +478,7 @@ export function HandoffAwayStrip({ peerId }) {
   const cap = useCap();
   const { away } = useHandoffState();
   if (!away || (peerId != null && String(away.peerId) !== String(peerId))) return null;
-  const vars = { ...devVars(t, away.device), ...kindVars(t, thisDevice(), "self"), name: peerName(away.peer, t) };
+  const vars = { ...devVars(t, away.device), ...kindVars(t, thisDevice(), "here"), name: peerName(away.peer, t) };
   return (
     <div className="chd-away" data-testid="chd-away" role="status">
       <span className="chd-away-ic"><DeviceGlyph device={away.device} size={20} /></span>

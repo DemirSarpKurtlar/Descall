@@ -17,6 +17,8 @@ import { CHD_FR } from "../i18n/locales/chd.fr.js";
 import { CHD_PT_BR } from "../i18n/locales/chd.pt-BR.js";
 import { CHD_RU } from "../i18n/locales/chd.ru.js";
 import { readFileSync } from "node:fs";
+import { incomingFromPush, HANDOFF_PUSH_ACTIONS } from "./callHandoff.js";
+import { notificationTapAction } from "./callTap.js";
 
 const makeT = (cat) => (key, vars = {}) => {
   const path = key.replace(/^chd\./, "").split(".");
@@ -61,7 +63,7 @@ assert.equal(defaultPick([ipadSleep]), "push:abc");
 assert.equal(defaultPick([]), null);
 
 // draft sentences, case forms through the variants
-const v = { ...devVars(tr, iphone), ...kindVars(tr, iphone, "target"), ...kindVars(tr, desk, "self") };
+const v = { ...devVars(tr, iphone), ...kindVars(tr, iphone, "target"), ...kindVars(tr, desk, "here") };
 assert.equal(capFirst(tr("chd.moving.title", v)), "iPhone'a geçiliyor");
 assert.equal(capFirst(tr("chd.moving.bodyLinked", v)), "Telefonun sesi bağlandı. Bilgisayarın mikrofonu kapandı, sesi 0,4 sn içinde kısılıp kapanacak.");
 assert.equal(tr("chd.moving.tagLinked", v).toLocaleUpperCase("tr-TR"), "TELEFON BAĞLI");
@@ -161,4 +163,29 @@ for (const needle of ["html.a11y-solid", "prefers-reduced-transparency", "prefer
   assert.ok(css.includes(needle), `css covers ${needle}`);
 }
 assert.ok(!/animation:[^;]*infinite/.test(css), "no infinite animation at rest");
+// Lock-screen notice -> ask / take / decline (push data from backend/lib/iosAlertPush.js).
+{
+  const now = 1_000_000;
+  const data = { type: "call-handoff", hid: "hAbCdEf1234", ticket: "t.x.y", peerId: "u-bob", peerName: "Bob", connectedAt: now - 60_000, callType: "voice", fromKind: "desktop" };
+  const ask = incomingFromPush(data, { now });
+  assert.equal(ask.act, "ask");
+  assert.equal(ask.peer.id, "u-bob");
+  assert.equal(ask.from.kind, "desktop");
+  assert.equal(incomingFromPush({ ...data, action: HANDOFF_PUSH_ACTIONS.take }, { now }).act, "take");
+  assert.equal(incomingFromPush({ ...data, action: HANDOFF_PUSH_ACTIONS.decline }, { now }).act, "decline");
+  assert.equal(incomingFromPush({ ...data, type: "dm" }, { now }), null, "other pushes ignored");
+  assert.equal(incomingFromPush({ ...data, ticket: "" }, { now }), null, "no ticket, no ask");
+  assert.equal(incomingFromPush({ ...data, peerId: "../x" }, { now }), null, "peer id checked");
+  assert.equal(incomingFromPush(data, { now, shownAt: now - 31_000 }), null, "older than the 30 s ask");
+  assert.equal(incomingFromPush({ ...data, fromKind: "toaster" }, { now }).from.kind, "desktop");
+  assert.equal(incomingFromPush({ ...data, connectedAt: now + 5000 }, { now }).connectedAt, now, "no future start");
+  assert.equal(notificationTapAction({ actionId: "chd_take", data, ios: true }), "chd_take", "callTap keeps the take id");
+  assert.equal(notificationTapAction({ actionId: "chd_decline", data, ios: true }), "chd_decline");
+}
+const hookSrc = readFileSync(new URL("../hooks/useCallHandoff.js", import.meta.url), "utf8");
+assert.ok(hookSrc.includes("incomingFromPush") && hookSrc.includes("descall:notification-click"), "the hook reads the lock-screen notice");
+const overlaySrc = readFileSync(new URL("../components/CallOverlay.jsx", import.meta.url), "utf8");
+for (const cls of [".chd-received", ".chd-ask", ".chd-pop", ".chd-sheet"]) {
+  assert.ok(/const CALL_INERT_KEEP = "[^"]*"/.exec(overlaySrc)[0].includes(cls), `the full-screen call keeps ${cls} live`);
+}
 console.log("callHandoff selftest: ok");

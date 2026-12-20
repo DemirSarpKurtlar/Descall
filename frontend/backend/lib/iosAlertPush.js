@@ -431,6 +431,7 @@ function describeEvent(event = {}, lang = "tr") {
         peerName: clip(event.peerName, 48) || null,
         connectedAt: event.connectedAt || null,
         callType: event.callType === "video" ? "video" : "voice",
+        fromKind: ["desktop", "browser", "phone", "tablet"].includes(event.fromKind) ? event.fromKind : "desktop",
       },
     };
   }

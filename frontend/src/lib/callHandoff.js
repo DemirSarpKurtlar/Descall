@@ -211,3 +211,32 @@ export function awayFromDone(payload = {}, now = Date.now()) {
     since: now,
   };
 }
+
+/**
+ * The iPhone / iPad lock-screen notice (push type "call-handoff", category CALL_HANDOFF) opened
+ * the app: the ask it carries, or null. Buttons: chd_take ("Burada sürdür") takes the call at
+ * once, chd_decline ("Vazgeç") declines, a plain tap shows the full-screen ask. A notice
+ * older than the 30 s ask is dropped (the ticket would be refused anyway).
+ */
+export const HANDOFF_PUSH_ACTIONS = Object.freeze({ take: "chd_take", decline: "chd_decline" });
+export function incomingFromPush(data = {}, { now = Date.now(), shownAt = null } = {}) {
+  if (!data || data.type !== "call-handoff") return null;
+  const hid = typeof data.hid === "string" ? data.hid : "";
+  const ticket = typeof data.ticket === "string" ? data.ticket : "";
+  const peerId = data.peerId != null ? String(data.peerId) : "";
+  if (!/^[A-Za-z0-9_-]{6,64}$/.test(hid) || !ticket || ticket.length > 2048 || !/^[A-Za-z0-9_-]{1,64}$/.test(peerId)) return null;
+  if (shownAt != null && now - Number(shownAt) > HANDOFF_ASK_MS) return null;
+  const name = typeof data.peerName === "string" ? data.peerName.slice(0, 48) : "";
+  const connectedAt = Number(data.connectedAt);
+  const action = String(data.action || "");
+  return {
+    hid,
+    ticket,
+    peer: { id: peerId, displayName: name || undefined, username: name || undefined },
+    callType: data.callType === "video" ? "video" : "voice",
+    connectedAt: Number.isFinite(connectedAt) && connectedAt > 0 ? Math.min(connectedAt, now) : now,
+    from: { kind: ["desktop", "browser", "phone", "tablet"].includes(data.fromKind) ? data.fromKind : "desktop", os: "", client: "" },
+    viaPush: true,
+    act: action === HANDOFF_PUSH_ACTIONS.take ? "take" : action === HANDOFF_PUSH_ACTIONS.decline ? "decline" : "ask",
+  };
+}
