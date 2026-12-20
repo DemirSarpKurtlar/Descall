@@ -190,6 +190,22 @@ async function bumpScore(lo, hi, kind, next, { attempts = 8 } = {}) {
   throw storeError("busy", 409);
 }
 
+/**
+ * A server or channel was deleted: its games go too (chat_games has no FK to servers or
+ * channels). Returns the number of rows removed.
+ */
+async function deleteByServer(serverId) {
+  assertReady();
+  const res = check(await db().from("chat_games").delete().eq("server_id", serverId).select("id"));
+  return (res.data || []).length;
+}
+
+async function deleteByChannel(channelId) {
+  assertReady();
+  const res = check(await db().from("chat_games").delete().eq("channel_id", channelId).select("id"));
+  return (res.data || []).length;
+}
+
 /** Last finished games of a pair, newest first. */
 async function recentPairGames(lo, hi, limit = 5) {
   assertReady();
@@ -223,6 +239,8 @@ module.exports = {
   getScores,
   bumpScore,
   recentPairGames,
+  deleteByServer,
+  deleteByChannel,
   storeError,
   _setDbForTests,
   _resetForTests,

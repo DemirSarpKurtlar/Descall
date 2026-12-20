@@ -56,7 +56,7 @@ function formatGroupListPreview(msg, viewerId = null) {
     const raw = String(msg.content || msg.text || "").trim();
     if (raw && !raw.startsWith("__voice__:") && !raw.startsWith("{")) {
       // Spoiler parts become "[spoiler]" before the 80-character cut (lib/spoiler.js).
-      body = require("./spoiler").maskSpoilers(raw);
+      body = require("./chatGames/model").plainPreview(require("./spoiler").maskSpoilers(raw), mediaType);
     } else if (mediaType === "image") {
       body = "📷 Photo";
     } else if (mediaType === "voice" || mediaType === "audio" || raw.startsWith("__voice__:")) {

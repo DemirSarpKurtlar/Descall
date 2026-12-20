@@ -357,6 +357,10 @@ html.glass-ui .tvr-room.active > .server-channel-row {
 .tvr-person { display: flex; align-items: center; gap: 10px; height: 44px; }
 .tvr-person-nm { font-size: 0.84375rem; font-weight: 620; color: var(--tvr-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tvr-person-sub { font-size: 0.71875rem; }
+/* Someone the invite would refuse (cannot see or join the creator): dimmed ink, reason line, no button. */
+.tvr-person.is-off { height: auto; min-height: 44px; }
+.tvr-person.is-off .tvr-person-nm { color: var(--tvr-dim); }
+.tvr-person.is-off > :first-child { filter: grayscale(1); }
 .tvr-invite-head { margin-bottom: 10px; }
 .tvr-invite-list { margin-top: 8px; max-height: 320px; overflow: auto; }
 .tvr-invite-none { font-size: 0.78125rem; padding: 10px 2px; margin: 0; }

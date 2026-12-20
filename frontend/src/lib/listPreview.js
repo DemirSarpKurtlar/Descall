@@ -2,6 +2,7 @@ import { localizeMemberEventPreview } from "./groupMemberEvents.js";
 import { plainText } from "./messageMarkdown.js";
 import { stickerPreviewText } from "./descallStickers.js";
 import { gamePreviewText } from "./chatGames/store.js";
+import { unmarkPlainToken } from "./chatGames/model.js";
 
 /** English system previews the API stores on DM and group rows. */
 const LIST_PREVIEW_KEYS = ["📞 Call", "📷 Photo", "🎤 Voice message", "📎 Attachment"];
@@ -64,6 +65,9 @@ export const BIRTHDAY_CARD_PREVIEW = "Birthday card";
 function localizePreviewBody(body, t) {
   if (LIST_PREVIEW_KEYS.includes(body)) return t(body);
   if (body === BIRTHDAY_CARD_PREVIEW) return t("bday.preview.card");
+  // A typed "__game__:xox:<id>" (marked by plainPreview, server and app) is plain text.
+  const plain = unmarkPlainToken(body);
+  if (plain != null) return stripPreviewMarkdown(plain, t);
   // A chat game card ("__game__:xox:<id>"): the live line, "XOX · sıra sende" (lib/chatGames).
   const game = gamePreviewText(body, t);
   if (game) return game;

@@ -461,7 +461,7 @@ async function getOne(io, me, gameId) {
 }
 
 /** The open game of a chat, if any (the composer greys "Oyun başlat" out while one runs). */
-async function openFor(me, input) {
+async function openFor(io, me, input) {
   const uid = String(me?.id || "");
   if (!store.ready()) return { ready: false, game: null };
   let chat;
@@ -470,8 +470,15 @@ async function openFor(me, input) {
   } catch (e) {
     throw e;
   }
-  const row = await store.getOpenByConv(chat.convKey);
-  return { ready: true, game: row ? await present(row, uid) : null };
+  let row = await store.getOpenByConv(chat.convKey);
+  // The clock runs on read here too (the same tickRow the sweeper uses): an invite or a turn
+  // whose time ran out is settled and stored first, so /open never answers a stale running game.
+  if (row) {
+    const d = M.deadline(row.state);
+    if (d != null && d <= Date.now()) row = await tickRow(io, row);
+  }
+  if (!row || row.status === "ended") return { ready: true, game: null };
+  return { ready: true, game: await present(row, uid) };
 }
 
 async function accessForRead(uid, input) {
@@ -519,6 +526,56 @@ async function scoreWith(me, peerId) {
   }
 }
 
+/**
+ * The card message of a game was deleted (DM / group / server delete, moderation removal):
+ * an open game ends like a cancel (no points, "cancelled", reason card_deleted) and everyone in
+ * the chat gets the update, instead of the game running on until its timers end.
+ * `mediaType` (when the caller knows it) skips every non-card message without a read.
+ * Best effort: never throws.
+ */
+async function onCardDeleted(io, { messageId, mediaType } = {}) {
+  try {
+    if (!messageId || !store.ready()) return null;
+    if (mediaType !== undefined && String(mediaType || "").toLowerCase() !== messages.MEDIA_TYPE) return null;
+    let row = (await store.listByMessageIds([String(messageId)]))[0] || null;
+    for (let attempt = 0; row && attempt < 3; attempt += 1) {
+      const r = M.cancelForDeletedCard(row.state, ctxFor());
+      if (r.state === row.state) return row;
+      const next = await store.casUpdate(row.id, row.version, patchOf(r.state));
+      if (next) {
+        await afterChange(io, row, next, null);
+        return next;
+      }
+      row = await store.getGame(row.id);
+    }
+    return row;
+  } catch (e) {
+    console.warn("[chatGames] card delete cleanup failed:", e?.message || e);
+    return null;
+  }
+}
+
+/** A deleted server / channel takes its games with it. Best effort: never throws. */
+async function removeForServer(serverId) {
+  try {
+    if (!serverId || !store.ready()) return 0;
+    return await store.deleteByServer(String(serverId));
+  } catch (e) {
+    if (e?.code !== "not_ready") console.warn("[chatGames] server cleanup failed:", e?.message || e);
+    return 0;
+  }
+}
+
+async function removeForChannel(channelId) {
+  try {
+    if (!channelId || !store.ready()) return 0;
+    return await store.deleteByChannel(String(channelId));
+  } catch (e) {
+    if (e?.code !== "not_ready") console.warn("[chatGames] channel cleanup failed:", e?.message || e);
+    return 0;
+  }
+}
+
 function onDeadline(fn) {
   deadlineListener = typeof fn === "function" ? fn : null;
 }
@@ -529,4 +586,4 @@ function _resetForTests() {
   scoreCache.clear();
 }
 
-module.exports = { start, act, rematch, forMessages, forGames, getOne, openFor, scoreWith, status, tickRow, emitUpdate, present, onDeadline, _resetForTests, _recordScoreForTests: recordScore };
+module.exports = { start, act, rematch, forMessages, forGames, getOne, openFor, scoreWith, status, tickRow, emitUpdate, present, onDeadline, onCardDeleted, removeForServer, removeForChannel, _resetForTests, _recordScoreForTests: recordScore };

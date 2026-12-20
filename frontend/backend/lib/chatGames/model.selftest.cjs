@@ -5,6 +5,11 @@
  * Run: node frontend/backend/lib/chatGames/model.selftest.cjs
  */
 
+// dmMessages / groupList (list previews) load the database client; it is never called here.
+process.env.SUPABASE_URL = process.env.SUPABASE_URL || "http://127.0.0.1:1";
+process.env.SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || "test";
+process.env.JWT_SECRET = process.env.JWT_SECRET || "test";
+
 const assert = require("node:assert/strict");
 const M = require("./model");
 const C = require("./engines/common");
@@ -140,6 +145,38 @@ test("commands, tokens, conversation keys", () => {
   assert.equal(M.parseToken("__game__:chess:" + id), null);
   assert.equal(M.convKeyOf({ scope: "dm", peerA: B, peerB: A }), `dm:${A}:${B}`);
   assert.equal(M.convKeyOf({ scope: "server", channelId: "c1" }), "channel:c1");
+});
+
+test("a typed game token is plain text in every list preview; only a card row reads as a game", () => {
+  const id = "0a1b2c3d-1111-2222-3333-444455556666";
+  const tok = M.previewToken("xox", id);
+  assert.equal(M.plainPreview(tok, "chat_game"), tok);
+  assert.equal(M.plainPreview(tok, null), M.PLAIN_TOKEN_MARK + tok);
+  assert.equal(M.plainPreview(tok, "image"), M.PLAIN_TOKEN_MARK + tok);
+  assert.equal(M.plainPreview("hello", null), "hello");
+  assert.equal(M.parseToken(M.plainPreview(tok, null)), null, "the marked text never parses back to a game");
+  const { formatDmPreview } = require("../dmMessages");
+  assert.equal(formatDmPreview({ text: tok, mediaType: "chat_game" }), tok);
+  assert.equal(formatDmPreview({ text: tok }), M.PLAIN_TOKEN_MARK + tok);
+  const { formatGroupListPreview } = require("../groupList");
+  assert.equal(formatGroupListPreview({ content: tok, media_type: "chat_game", sender: { username: "can" } }), `can: ${tok}`);
+  assert.equal(formatGroupListPreview({ content: tok, sender: { username: "can" } }), `can: ${M.PLAIN_TOKEN_MARK}${tok}`);
+});
+
+test("a deleted card cancels an open game without points; a finished one stays", () => {
+  for (const make of [
+    () => M.create({ kind: "xox", scope: "dm", creatorId: A, peerId: B, now: 0 }),
+    () => M.apply(M.create({ kind: "xox", scope: "dm", creatorId: A, peerId: B, now: 0 }), B, "accept", {}, ctx(1)).state,
+    () => M.create({ kind: "words", scope: "group", creatorId: A, now: 0 }),
+  ]) {
+    const w = make();
+    const r = M.cancelForDeletedCard(w, ctx(5));
+    assert.equal(r.state.phase, "ended");
+    assert.equal(r.state.result.outcome, "cancelled");
+    assert.equal(r.state.result.reason, "card_deleted");
+    assert.equal(M.scoreDelta(r.state), null);
+    assert.equal(M.cancelForDeletedCard(r.state, ctx(6)).state, r.state);
+  }
 });
 
 if (!process.exitCode) console.log(`chatGames model selftest: ${passed} passed`);

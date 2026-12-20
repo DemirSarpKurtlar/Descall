@@ -14,6 +14,10 @@
  *      rooms public until they closed
  *   7. a room left over by a restart (no seat, no empty mark) closes on the first sweep's
  *      timer, not after a second sweep 15 minutes later
+ *   8. the invite list asks /invitable and marks the people the invite would refuse (it showed
+ *      everyone, the invite then failed with "member not found")
+ *   9. a creator not set up yet offers the default room name in the reader's language, and
+ *      the tags of any language work in a template (it was Turkish for everyone)
  * Same harness as tempVoiceRooms.integration.test.cjs (fake db, real routes + sockets).
  * Run from frontend/: node backend/test/tempVoiceRoomsEdge.integration.test.cjs
  */
@@ -136,10 +140,10 @@ async function check(name, fn) {
   registerSocketHandlers(io);
   await new Promise((r) => server.listen(0, r));
   const base = `http://127.0.0.1:${server.address().port}`;
-  const call = async (who, method, p, body) => {
+  const call = async (who, method, p, body, extra = {}) => {
     const res = await fetch(base + p, {
       method,
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${signToken({ id: uid(who), username: who, sid: `s-${who}` })}` },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${signToken({ id: uid(who), username: who, sid: `s-${who}` })}`, ...extra },
       body: body ? JSON.stringify(body) : undefined,
     });
     return { status: res.status, body: await res.json().catch(() => ({})) };
@@ -208,6 +212,51 @@ async function check(name, fn) {
     // Someone the rules let in (Staff) can still be invited.
     await call("frank", "DELETE", `/servers/${S1}/temp-rooms/${room.id}`);
     await sleep(120);
+  });
+
+  await check("the invite list knows who the invite would refuse (same rule as the invite)", async () => {
+    const room = await open("frank", CP);
+    assert.equal((await join("frank", room.id)).kind, "joined");
+    const ask = ["alice", "carol", "dave", "mona", "frank", "bob", "tim"].map(uid);
+    const r = await call("frank", "POST", `/servers/${S1}/temp-rooms/${room.id}/invitable`, { userIds: ask });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.deepEqual(r.body.invitable, [uid("alice")], `invitable ${JSON.stringify(r.body)}`);
+    assert.deepEqual([...r.body.refused].sort(), ["bob", "carol", "dave", "frank", "mona", "tim"].map(uid).sort());
+    // The list and the invite agree for every member asked.
+    for (const id of ask.filter((x) => x !== uid("frank") && x !== uid("bob"))) {
+      const inv = await call("frank", "POST", `/servers/${S1}/temp-rooms/${room.id}/invite`, { userId: id });
+      assert.equal(inv.status === 200, r.body.invitable.includes(id), `invite ${id} answered ${inv.status}`);
+    }
+    // Only someone who may invite asks (Dave cannot see the room: 404).
+    assert.equal((await call("dave", "POST", `/servers/${S1}/temp-rooms/${room.id}/invitable`, { userIds: [uid("alice")] })).status, 404);
+    await call("frank", "DELETE", `/servers/${S1}/temp-rooms/${room.id}`);
+    await sleep(120);
+    // A public creator: everyone in the server can be invited.
+    const pub = await open("carol");
+    const r2 = await call("carol", "POST", `/servers/${S1}/temp-rooms/${pub.id}/invitable`, { userIds: [uid("dave"), uid("erin"), uid("bob")] });
+    assert.deepEqual([...r2.body.invitable].sort(), [uid("dave"), uid("erin")]);
+    assert.deepEqual(r2.body.refused, [uid("bob")]);
+    await call("carol", "DELETE", `/servers/${S1}/temp-rooms/${pub.id}`);
+    await sleep(120);
+  });
+
+  await check("a creator not set up yet offers the default room name in the reader's language", async () => {
+    const de = await call("alice", "GET", `/servers/${S1}/channels/${V1}/temp-creator`, null, { "Accept-Language": "de-DE,de;q=0.9" });
+    assert.equal(de.status, 200, JSON.stringify(de.body));
+    assert.equal(de.body.enabled, false);
+    assert.equal(de.body.config.template, "Raum von {name}");
+    const tr = await call("alice", "GET", `/servers/${S1}/channels/${V1}/temp-creator`, null, { "Accept-Language": "tr" });
+    assert.equal(tr.body.config.template, "{ad}'in odası");
+    // A German template works: rooms take the opener's name.
+    const put = await call("alice", "PUT", `/servers/${S1}/channels/${V1}/temp-creator`, { enabled: true, config: { placement: "below", userLimit: 0, emptyMode: "now" } }, { "Accept-Language": "en" });
+    assert.equal(put.status, 200, JSON.stringify(put.body));
+    assert.equal(channel(V1).temp_creator.template, "{name}'s room", "saved without a template = the reader's default");
+    await call("alice", "PUT", `/servers/${S1}/channels/${V1}/temp-creator`, { enabled: true, config: { template: "Raum von {name} #{nummer}", placement: "below", userLimit: 0, emptyMode: "now" } });
+    const room = await open("dave", V1);
+    assert.equal(channel(room.id).name, "Raum von Dave #1");
+    await call("dave", "DELETE", `/servers/${S1}/temp-rooms/${room.id}`);
+    await sleep(120);
+    await call("alice", "PUT", `/servers/${S1}/channels/${V1}/temp-creator`, { enabled: false });
   });
 
   await check("reopening your own room while it closes keeps it for the join", async () => {

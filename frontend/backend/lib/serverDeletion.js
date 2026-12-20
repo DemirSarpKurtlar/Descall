@@ -147,6 +147,8 @@ async function deleteServerFully(io, server, { actorId = null, via = "delete" } 
   } catch (err) {
     console.warn("[serverDeletion] emoji cleanup failed:", err?.message || err);
   }
+  // Chat game rows (no FK to servers or channels): best effort, never throws.
+  await require("./chatGames").removeForServer(serverId);
   // Server event covers (event rows, interest and reminder claims went with the FK cascade).
   try {
     await require("./serverEvents/store").removeServerObjects(serverId);

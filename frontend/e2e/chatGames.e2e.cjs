@@ -449,14 +449,27 @@ async function runDevice(browser, base, dev) {
       await page.keyboard.press('Enter');
       const toast = await waitFor(page, 'game open toast', () => ({ ok: /zaten bir oyun var/.test(document.body.innerText) }), null, 5000).then(() => true, () => false);
       check(toast && state.starts.length === 1 && state.starts[0].kind === 'xox' && state.starts[0].scope === 'dm' && state.starts[0].peerId === MERT.id, `Enter starts xox in this DM (${JSON.stringify(state.starts[0] || {})}), refusal toasted`);
+      // The refused command stays in the field (it used to be wiped before the answer came).
+      const kept = await page.evaluate(() => { const f = document.querySelector('.composer-container textarea, .composer-container [contenteditable="true"]'); return f ? (f.value ?? f.innerText ?? '') : ''; });
+      check(/^\/oyun/.test(kept.trim()), `refused command kept in the composer ("${kept.trim()}")`);
+      await page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A');
+      await page.keyboard.press('Backspace');
       // Move: click the hint square.
       const hintCell = await page.evaluate((id) => { const b = document.querySelector(`[data-game-id="${id}"] .cgm-hint`); return b ? Number(b.getAttribute('data-cell')) : -1; }, gid(1));
       await page.click(`[data-game-id="${gid(1)}"] .cgm-hint`);
       const after = await waitFor(page, 'after move', (id) => { const s = window.__cgmState ? null : null; void s; const c = document.querySelector(`[data-game-id="${id}"]`); const p = c && c.querySelector('.cgm-pill'); return { ok: !!p && /düşünüyor/.test(p.textContent), pill: p && p.textContent }; }, gid(1), 5000);
       check(state.moves.length === 1 && state.moves[0].cell === hintCell && /Mert düşünüyor/.test(after.pill), `move sends { cell: ${hintCell} }, card shows "${after.pill}"`);
 
+      // A finished card loaded from history never plays the gold win glow.
+      await page.evaluate(() => {
+        window.__cgmGlow = 0;
+        new MutationObserver(() => { if (document.querySelector('.cgm-wl.is-glow')) window.__cgmGlow += 1; })
+          .observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+      });
       await openChat(page, 'Ayşe', 3);
       const c4 = await waitFor(page, 'c4 card', cardState, gid(2));
+      await sleep(900);
+      check(await page.evaluate(() => window.__cgmGlow === 0), 'finished card from history has no win glow');
       check(c4.holes === 42 && c4.gold === 4 && c4.pill === 'Ayşe kazandı' && /Bitti · 17 hamle · 2 dk 40 sn/.test(c4.sub), `finished Dört Bağla: ${c4.gold} gold, "${c4.pill}", "${c4.sub}"`);
       check(/Ayşe \+3 puan · Sen 2 – 5 Ayşe/.test(c4.foot) && /Skor/.test(c4.foot) && /Rövanş/.test(c4.foot), `footer "${c4.foot}"`);
       const inv = await waitFor(page, 'invite card', cardState, gid(4));

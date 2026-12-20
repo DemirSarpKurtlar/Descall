@@ -45,9 +45,43 @@ const LIMITS = Object.freeze({
   configWrites: { windowMs: 10 * 60_000, max: 30 },
 });
 
-const TOKENS = Object.freeze(["{ad}", "{oyun}", "{say\u0131}"]);
-const DEFAULT_TEMPLATE = "{ad}'in odas\u0131";
-const TAG_RE = /\{ad\}'(?:n?[i\u0131u\u00fc]n)|\{ad\}|\{oyun\}|\{say\u0131\}/g;
+/**
+ * Name tags and the default room name per app language (the settings form shows the tags of
+ * the reader's language; the client mirror is src/lib/tempVoiceRooms.js TAG_ALIASES and the
+ * tvr.tpl.* strings, kept equal by its selftest). Every language's tag is accepted in every
+ * template, so a server set up in Turkish keeps working for a German admin and the other way.
+ */
+const LOCALE_TAGS = Object.freeze({
+  tr: Object.freeze({ name: "{ad}", game: "{oyun}", number: "{say\u0131}", template: "{ad}'in odas\u0131" }),
+  en: Object.freeze({ name: "{name}", game: "{game}", number: "{number}", template: "{name}'s room" }),
+  de: Object.freeze({ name: "{name}", game: "{spiel}", number: "{nummer}", template: "Raum von {name}" }),
+  es: Object.freeze({ name: "{nombre}", game: "{juego}", number: "{n\u00famero}", template: "Sala de {nombre}" }),
+  fr: Object.freeze({ name: "{nom}", game: "{jeu}", number: "{num\u00e9ro}", template: "Salon de {nom}" }),
+  "pt-BR": Object.freeze({ name: "{nome}", game: "{jogo}", number: "{n\u00famero}", template: "Sala de {nome}" }),
+  ru: Object.freeze({ name: "{\u0438\u043c\u044f}", game: "{\u0438\u0433\u0440\u0430}", number: "{\u043d\u043e\u043c\u0435\u0440}", template: "\u041a\u043e\u043c\u043d\u0430\u0442\u0430: {\u0438\u043c\u044f}" }),
+});
+const uniq = (list) => [...new Set(list)];
+/** Every accepted spelling of each tag (all languages), Turkish first. */
+const TAG_ALIASES = Object.freeze({
+  name: Object.freeze(uniq(Object.values(LOCALE_TAGS).map((l) => l.name))),
+  game: Object.freeze(uniq(Object.values(LOCALE_TAGS).map((l) => l.game))),
+  number: Object.freeze(uniq(Object.values(LOCALE_TAGS).map((l) => l.number))),
+});
+const TOKENS = Object.freeze([...TAG_ALIASES.name, ...TAG_ALIASES.game, ...TAG_ALIASES.number]);
+const DEFAULT_TEMPLATE = LOCALE_TAGS.tr.template;
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const alt = (list) => list.map(escapeRe).join("|");
+// One regex for every tag; "{ad}'in" (Turkish genitive) is only ever the Turkish name tag.
+const TAG_RE = new RegExp(`\\{ad\\}'(?:n?[i\u0131u\u00fc]n)|${alt(TOKENS)}`, "g");
+const GAME_GAP_RE = new RegExp(`\\s*[\u00b7\\-|:,/]?\\s*(?:${alt(TAG_ALIASES.game)})\\s*`, "g");
+const GAME_TAGS = new Set(TAG_ALIASES.game);
+const NUMBER_TAGS = new Set(TAG_ALIASES.number);
+const NAME_TAGS = new Set(TAG_ALIASES.name);
+
+/** Default room name for an app language (Turkish when unknown). */
+function defaultTemplateFor(lang) {
+  return (LOCALE_TAGS[lang] || LOCALE_TAGS[String(lang || "").split("-")[0]] || LOCALE_TAGS.tr).template;
+}
 
 function cleanText(value, max) {
   return String(value ?? "")
@@ -66,7 +100,8 @@ function sameId(a, b) {
  * { ok: false, error } with error = template_required | template_too_long | template_no_token |
  * bad_placement | category_required | bad_limit | bad_empty_mode.
  */
-function normalizeConfig(input = {}, { defaultTemplate = DEFAULT_TEMPLATE } = {}) {
+function normalizeConfig(input = {}, { defaultTemplate = DEFAULT_TEMPLATE, lang = null } = {}) {
+  if (lang) defaultTemplate = defaultTemplateFor(lang);
   const src = input && typeof input === "object" ? input : {};
   const rawTemplate = src.template == null ? defaultTemplate : src.template;
   const template = cleanText(rawTemplate, 200);
@@ -112,13 +147,13 @@ function renderName(template, { name = "", game = "", number = 1 } = {}) {
   const g = cleanText(game, 40);
   let tpl = String(template || DEFAULT_TEMPLATE);
   // No game: the tag goes with the separator before it ("Zeynep · {oyun}" -> "Zeynep").
-  if (!g) tpl = tpl.replace(/\s*[·\-|:,/]?\s*\{oyun\}\s*/g, " ");
+  if (!g) tpl = tpl.replace(GAME_GAP_RE, " ");
   const num = String(Math.max(1, Number(number) || 1));
   // One pass over the template: a "{oyun}" typed into a name or a game stays text.
   let out = tpl.replace(TAG_RE, (tag) => {
-    if (tag === "{oyun}") return g;
-    if (tag === "{say\u0131}") return num;
-    if (tag === "{ad}") return who;
+    if (GAME_TAGS.has(tag)) return g;
+    if (NUMBER_TAGS.has(tag)) return num;
+    if (NAME_TAGS.has(tag)) return who;
     return trGenitive(who); // {ad}'in / {ad}'nin / {ad}'ın ...
   });
   out = cleanText(out, LIMITS.nameMax);
@@ -267,6 +302,9 @@ module.exports = {
   DEFAULT_TEMPLATE,
   LIMITS,
   TOKENS,
+  LOCALE_TAGS,
+  TAG_ALIASES,
+  defaultTemplateFor,
   normalizeConfig,
   configOf,
   isTempRoom,

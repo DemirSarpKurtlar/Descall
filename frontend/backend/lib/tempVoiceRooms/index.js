@@ -33,6 +33,7 @@ const {
   Permissions,
   hasPermission,
   resolveChannelPermissions,
+  resolveChannelPermissionsBulk,
   resolveMemberPermissions,
   getMemberHighestPosition,
   isTimeoutRestricted,
@@ -500,6 +501,42 @@ async function assertInvitable(room, targetId) {
   if (!ok) throw fail(404, "MEMBER_NOT_FOUND", "Member not found in this server.");
 }
 
+/**
+ * Which of `userIds` an invite would accept (same rule as assertInvitable, in one batch):
+ * the room's invite list hides or marks the others. The invite itself still checks each one.
+ */
+async function invitable({ serverId, roomId, actorId, userIds = [] }) {
+  await store.requireReady();
+  const room = await roomOf(serverId, roomId);
+  await roomActor(room, actorId, "invite");
+  spend(`temp-room-invitable:${actorId}`, model.LIMITS.actions);
+  const ids = [...new Set((Array.isArray(userIds) ? userIds : []).map((id) => String(id || "").trim().toLowerCase()).filter(Boolean))].slice(0, 50);
+  if (!ids.length) return { invitable: [], refused: [] };
+  const creator = room.temp_parent_id ? await store.loadChannel(serverId, room.temp_parent_id).catch(() => null) : null;
+  const [membersRes, serverRes] = await Promise.all([
+    supabase.from("server_members").select("user_id").eq("server_id", serverId).in("user_id", ids),
+    supabase.from("servers").select("owner_id").eq("id", serverId).maybeSingle(),
+  ]);
+  if (membersRes.error) throw membersRes.error;
+  if (serverRes.error) throw serverRes.error;
+  const members = new Set((membersRes.data || []).map((r) => lower(r.user_id)));
+  if (serverRes.data?.owner_id) members.add(lower(serverRes.data.owner_id));
+  const memberIds = ids.filter((id) => members.has(id));
+  const bits = memberIds.length ? await resolveChannelPermissionsBulk(supabase, serverId, creator ? creator.id : room.id, memberIds) : new Map();
+  const out = { invitable: [], refused: [] };
+  for (const id of ids) {
+    const b = bits.get(id);
+    const ok =
+      !same(id, actorId) &&
+      members.has(id) &&
+      b != null &&
+      hasPermission(b, Permissions.VIEW_CHANNEL) &&
+      (!creator || hasPermission(b, Permissions.CONNECT));
+    (ok ? out.invitable : out.refused).push(id);
+  }
+  return out;
+}
+
 async function invite({ io, serverId, roomId, actorId, targetId }) {
   await store.requireReady();
   const room = await roomOf(serverId, roomId);
@@ -568,18 +605,20 @@ async function assertChannelManager(serverId, channelId, actorId) {
   if (!hasPermission(perms.bits, Permissions.MANAGE_CHANNELS)) throw fail(403, "MISSING_PERMISSION", "Missing MANAGE_CHANNELS permission.");
 }
 
-async function getCreator({ serverId, channelId, actorId }) {
-  if (!(await store.ready())) return { ready: false, enabled: false, config: model.normalizeConfig({}).config };
+async function getCreator({ serverId, channelId, actorId, lang = null }) {
+  // A creator not set up yet shows the default room name in the reader's language.
+  const defaults = () => model.normalizeConfig({}, { lang }).config;
+  if (!(await store.ready())) return { ready: false, enabled: false, config: defaults() };
   const channel = await store.loadChannel(serverId, channelId);
   if (!channel) throw fail(404, "NOT_FOUND", "Channel not found.");
   await assertChannelManager(serverId, channel.id, actorId);
   if (channel.type !== "voice" || model.isTempRoom(channel)) throw fail(400, "NOT_VOICE_CHANNEL", "Only a voice channel can open rooms.");
   const config = model.configOf(channel);
   const open = config ? (await store.listRooms(serverId)).filter((r) => same(r.temp_parent_id, channel.id)).length : 0;
-  return { ready: true, enabled: Boolean(config), config: config || model.normalizeConfig({}).config, openRooms: open, maxRooms: model.LIMITS.roomsPerServer };
+  return { ready: true, enabled: Boolean(config), config: config || defaults(), openRooms: open, maxRooms: model.LIMITS.roomsPerServer };
 }
 
-async function setCreator({ io, serverId, channelId, actorId, enabled, config: input }) {
+async function setCreator({ io, serverId, channelId, actorId, enabled, config: input, lang = null }) {
   await store.requireReady();
   const channel = await store.loadChannel(serverId, channelId);
   if (!channel) throw fail(404, "NOT_FOUND", "Channel not found.");
@@ -588,7 +627,7 @@ async function setCreator({ io, serverId, channelId, actorId, enabled, config: i
   spend(`temp-creator-write:${actorId}`, model.LIMITS.configWrites);
   let value = null;
   if (enabled) {
-    const parsed = model.normalizeConfig(input || {});
+    const parsed = model.normalizeConfig(input || {}, { lang });
     if (!parsed.ok) throw fail(400, parsed.error, parsed.error);
     if (parsed.config.placement === "category") {
       const cat = await store.loadChannel(serverId, parsed.config.categoryId);
@@ -892,6 +931,7 @@ module.exports = {
   kick,
   transfer,
   invite,
+  invitable,
   closeRoom,
   getCreator,
   setCreator,

@@ -591,6 +591,11 @@ export function inviteToTempRoom(serverId, roomId, userId) {
   return serversRequest(`/api/servers/${serverId}/temp-rooms/${roomId}/invite`, { method: "POST", body: { userId } });
 }
 
+/** { invitable, refused }: which of userIds an invite would accept (the server's invite rule). */
+export function tempRoomInvitable(serverId, roomId, userIds = []) {
+  return serversRequest(`/api/servers/${serverId}/temp-rooms/${roomId}/invitable`, { method: "POST", body: { userIds } });
+}
+
 export function closeTempRoom(serverId, roomId) {
   return serversRequest(`/api/servers/${serverId}/temp-rooms/${roomId}`, { method: "DELETE" });
 }

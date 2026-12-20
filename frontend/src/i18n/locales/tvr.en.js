@@ -1,6 +1,16 @@
 /** Temporary voice rooms (docs/design/temp-voice-rooms draft A, "tvr.*"). Same keys in every tvr.<locale>.js. */
 export const TVR_EN = {
   menu: "Temporary rooms",
+  /**
+   * Name tags and the default room name, written [tag] / bare so the catalog formatter leaves
+   * them alone (the form shows {tag}). Same as backend LOCALE_TAGS; every language's tags work.
+   */
+  tpl: {
+    default: "[name]'s room",
+    name: "name",
+    game: "game",
+    number: "number",
+  },
   nav: {
     title: "Channel settings",
     overview: "Overview",
@@ -111,6 +121,7 @@ export const TVR_EN = {
     inviteSearch: "Search members",
     inviteNone: "Nobody to invite",
     inviteSent: "Invite sent",
+    inviteNoAccess: "Can't see or join this channel",
     inviteBack: "Back to room settings",
     lockedRow: "Locked",
     lockedRowSub: "Nobody new can join",
@@ -134,6 +145,9 @@ export const TVR_EN = {
     invited: "{name} is calling you to their room",
     join: "Join",
     kickedOut: "You were removed from the room",
+    joinLost: "Couldn't get you into your room",
+    joinLostSub: "The connection dropped. The room will close soon.",
+    retry: "Try again",
   },
   capsule: {
     owner: "You own it",

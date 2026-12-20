@@ -11,7 +11,7 @@ import { useToast } from "../../../context/ToastContext";
 import { useMobile } from "../../../hooks/useMobile";
 import { openTempRoom } from "../../../api/servers";
 import { Crown, Hourglass, UserX } from "../../ui/Icon.jsx";
-import { TVR_EVENTS, errorKeyFor, isTempCreator, isTempRoom, sameId } from "../../../lib/tempVoiceRooms.js";
+import { TVR_EVENTS, errorKeyFor, isTempCreator, isTempRoom, joinWhenConnected, sameId } from "../../../lib/tempVoiceRooms.js";
 import TempRoomPanel from "./TempRoomPanel.jsx";
 import "../../../styles/temp-voice-rooms.css";
 
@@ -54,16 +54,44 @@ export default function TempRoomHost({ socket, serverVoice, servers = [], me, on
     return { server: s || null, channel: (s?.channels || []).find((c) => sameId(c.id, channelId)) || null };
   }, []);
 
+  const socketRef = useRef(socket);
+  socketRef.current = socket;
+  const openForRef = useRef(null);
+  const cancelJoin = useRef(null);
+  useEffect(() => () => cancelJoin.current?.(), []);
+
   const joinRoom = useCallback(async (serverId, room) => {
     readyRef.current?.(serverId, room);
-    const sv = voiceRef.current;
-    if (sv?.activeChannelId && sameId(sv.activeChannelId, room.id)) return;
-    try {
-      await sv?.join?.(serverId, room);
-    } catch {
-      /* the voice view shows the join error */
-    }
-  }, []);
+    const sv0 = voiceRef.current;
+    if (sv0?.activeChannelId && sameId(sv0.activeChannelId, room.id)) return;
+    cancelJoin.current?.();
+    // A socket drop right after the room opened: wait for the reconnect inside the room's
+    // 30 s wait and join then; otherwise say so with "Tekrar dene" (it closed in silence).
+    cancelJoin.current = joinWhenConnected(socketRef.current, async () => {
+      const sv = voiceRef.current;
+      if (sv?.activeChannelId && sameId(sv.activeChannelId, room.id)) return true;
+      try {
+        return await sv?.join?.(serverId, room);
+      } catch {
+        return true; /* the voice view shows the join error */
+      }
+    }, {
+      onGiveUp: () => {
+        const creatorId = room?.temp?.parentId;
+        const { channel: creator } = creatorId ? findChannel(serverId, creatorId) : { channel: null };
+        toast(t("tvr.toast.joinLost"), "error", {
+          subtitle: t("tvr.toast.joinLostSub"),
+          icon: Hourglass,
+          className: "tvr-toast",
+          actionLabel: t("tvr.toast.retry"),
+          // Open again (the room is reused while it waits, a new one otherwise).
+          onOpen: () => (creator ? void openForRef.current?.(serverId, creator) : void joinRoom(serverId, room)),
+          testId: "tvr-join-lost-toast",
+          duration: 10000,
+        });
+      },
+    });
+  }, [findChannel, t, toast]);
 
   const openFor = useCallback(async (serverId, creator) => {
     if (opening.current || !serverId || !creator?.id) return;
@@ -77,6 +105,7 @@ export default function TempRoomHost({ socket, serverVoice, servers = [], me, on
       opening.current = false;
     }
   }, [joinRoom, t, toast]);
+  openForRef.current = openFor;
 
   useEffect(() => {
     const onOpen = (e) => {

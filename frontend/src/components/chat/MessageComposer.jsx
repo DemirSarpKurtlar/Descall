@@ -727,8 +727,11 @@ function MessageComposer({
   }, [gameQ?.kinds?.length]);
   const runGameStart = useCallback(
     async (kind, username = null) => {
-      setMessage("");
-      await startGame(kind, { username });
+      // The typed "/oyun xox @x" stays until the server says the game started: a refusal
+      // (toast from useGameStarter) leaves it in the field to fix or retry.
+      const typed = messageRef.current;
+      const started = await startGame(kind, { username });
+      if (started && messageRef.current === typed) setMessage("");
       inputRef.current?.focus?.({ preventScroll: true });
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps

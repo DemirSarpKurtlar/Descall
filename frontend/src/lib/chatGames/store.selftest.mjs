@@ -1,6 +1,8 @@
 // Chat games client store. Run: node frontend/src/lib/chatGames/store.selftest.mjs
 import assert from "node:assert/strict";
 import * as S from "./store.js";
+import { createRequire } from "node:module";
+const require_ = createRequire(import.meta.url);
 
 const calls = [];
 S.__resetChatGamesStore({
@@ -111,6 +113,39 @@ assert.equal(S.getGame("q4").game.mine, null);
   handlers2.connect();
   await new Promise((r) => setTimeout(r, 80));
   assert.ok(S.getGame("r2"), "reconnect reloads a card that failed to load");
+}
+
+// Only a card row reads as a game in chat lists, pushes and notifications; a typed token
+// (plainPreview marks it) shows as the raw text the person wrote.
+{
+  const M = await import("./model.js");
+  const { localizeListPreview } = await import("../listPreview.js");
+  const fs = await import("node:fs");
+  S.__resetChatGamesStore({
+    getGamesByMessages: async () => ({ ready: true, games: [] }),
+    getGamesByIds: async () => ({ ready: true, games: [] }),
+    getChatGamesStatus: async () => ({ ready: true }),
+  });
+  const id = "0a1b2c3d-1111-2222-3333-444455556666";
+  const tok = `__game__:xox:${id}`;
+  const t = (k) => k;
+  assert.equal(M.plainPreview(tok, "chat_game"), tok);
+  assert.equal(M.plainPreview(tok, null), M.PLAIN_TOKEN_MARK + tok);
+  assert.equal(M.plainPreview(tok, "image"), M.PLAIN_TOKEN_MARK + tok);
+  assert.equal(M.plainPreview("hello", null), "hello");
+  assert.equal(M.unmarkPlainToken(M.PLAIN_TOKEN_MARK + tok), tok);
+  assert.equal(M.unmarkPlainToken(tok), null);
+  assert.equal(localizeListPreview(M.plainPreview(tok, "chat_game"), t), "cgm.kind.xox");
+  assert.equal(localizeListPreview(M.plainPreview(tok, null), t), tok, "typed token stays raw text");
+  assert.equal(localizeListPreview(`can: ${M.plainPreview(tok, null)}`, t), `can: ${tok}`);
+  const back = require_("../../../backend/lib/chatGames/model.js");
+  assert.equal(back.PLAIN_TOKEN_MARK, M.PLAIN_TOKEN_MARK);
+  assert.equal(back.plainPreview(tok, null), M.plainPreview(tok, null));
+  const app = fs.readFileSync(new URL("../../App.jsx", import.meta.url), "utf8");
+  assert.match(app, /plainGamePreview\(/, "App previews mark typed tokens");
+  assert.ok((app.match(/newMessage\(\{[^}]*mediaType:/gs) || []).length >= 3 || /mediaType: normalizedMsg\.mediaType/.test(app), "DM notifications pass the media type");
+  const ns = fs.readFileSync(new URL("../notificationService.js", import.meta.url), "utf8");
+  assert.match(ns, /isGameMessage\(\{ ?mediaType/, "notification text maps only card rows");
 }
 
 console.log("chatGames client store selftest: ok");

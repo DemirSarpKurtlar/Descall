@@ -85,6 +85,11 @@ function extraApi(p, method) {
   }
   if (p === '/api/webrtc/ice-config') return { iceServers: [{ urls: 'turn:127.0.0.1:3478', username: 'e2e', credential: 'e2e' }], ttl: 3600 };
   if (p === `/api/servers/${SID}/temp-rooms` && method === 'POST') { writes.push('room open'); return { channel: MINE, reused: true }; }
+  // The invite list asks which members an invite would take: Onur cannot see the creator.
+  if (new RegExp(`^/api/servers/${SID}/temp-rooms/[0-9a-f-]{36}/invitable$`).test(p)) {
+    writes.push('room invitable');
+    return { invitable: Object.values(P).filter((u) => u.id !== P.onur.id).map((u) => u.id), refused: [P.onur.id] };
+  }
   const m = p.match(new RegExp(`^/api/servers/${SID}/temp-rooms/([0-9a-f-]{36})(/\\w+)?$`));
   if (m) { writes.push(`room ${method}${m[2] || ''}`); return { channel: MINE }; }
   if (new RegExp(`^/api/servers/${SID}/members`).test(p)) return { members: Object.values(P).map((u) => ({ userId: u.id, user: u, username: u.username, displayName: u.displayName, roles: [] })), total: 9 };
@@ -267,6 +272,17 @@ async function main() {
         check(await pop.locator('.tvr-person').count() >= 3, `${tag} 3: the popover lists fewer than 3 people`);
         await page.waitForTimeout(400);
         await shot(page, `${tag}-room`, `${tag}-room`);
+        // 3b. Davet et: people the invite would refuse are greyed, with the reason, no button.
+        await pop.locator('button', { hasText: 'Davet et' }).first().click().catch(() => {});
+        const onur = pop.locator('[data-testid="tvr-invite-person"][data-refused="1"]');
+        check(await visible(onur, 6000), `${tag} 3b: Onur is not marked as not invitable`);
+        if (await onur.count()) {
+          check(/Onur/.test(await onur.first().textContent()) && /erişimi yok/.test(await onur.first().textContent()), `${tag} 3b: the refused row lacks the name or the reason`);
+          check(await onur.first().locator('button').isDisabled(), `${tag} 3b: the refused row can still be invited`);
+        }
+        const okRows = pop.locator('[data-testid="tvr-invite-person"]:not([data-refused])');
+        check((await okRows.count()) >= 1 && !(await okRows.first().locator('button').isDisabled()), `${tag} 3b: invitable people lost their button`);
+        check(writes.includes('room invitable'), `${tag} 3b: the list never asked /invitable`);
         await page.keyboard.press('Escape').catch(() => {});
         await page.waitForTimeout(250);
 

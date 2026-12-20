@@ -26,7 +26,7 @@ import {
   UserX, ArrowRightLeft, EyeOff, Users, Volume2, X,
 } from "../../ui/Icon.jsx";
 import {
-  DEFAULT_TEMPLATE, ROOMS_PER_SERVER, TOKENS, configFrom, errorKeyFor, previewName, templateError,
+  ROOMS_PER_SERVER, configFrom, errorKeyFor, localDefaultTemplate, localTags, previewName, splitTemplate, templateError,
 } from "../../../lib/tempVoiceRooms.js";
 import { CreatorTile, LimitStepper, OwnerCrown, RoomCount, Seg, Switch } from "./TempRoomBits.jsx";
 import { CHANNEL_SETTINGS_TABS, nextChannelSettingsTab } from "../../../lib/channelSettingsTabs.js";
@@ -42,14 +42,13 @@ const PERMS = [
   ["hide", "permHide", "permHideShort", EyeOff],
 ];
 
-/** The template as chips: "{ad}" tokens drawn as brand chips, the rest as text. */
+/** The template as chips: tags (of any language) drawn as brand chips, the rest as text. */
 function TemplateView({ template }) {
-  const parts = String(template || "").split(/(\{ad\}|\{oyun\}|\{say\u0131\})/);
   return (
     <>
-      {parts.filter(Boolean).map((p, i) =>
-        TOKENS.includes(p) ? <span key={i} className="tvr-tok">{p}</span> : <span key={i}>{p}</span>
-      )}
+      {splitTemplate(template).map((p, i) => (
+        <span key={i} className={p.tag ? "tvr-tok" : undefined}>{p.text}</span>
+      ))}
     </>
   );
 }
@@ -99,7 +98,8 @@ export default function TempCreatorSettings({
   const [loading, setLoading] = useState(true);
   const [ready, setReady] = useState(true);
   const [enabled, setEnabled] = useState(Boolean(channel?.tempCreator));
-  const [cfg, setCfg] = useState(() => configFrom(channel));
+  const defaultTemplate = localDefaultTemplate(t);
+  const [cfg, setCfg] = useState(() => configFrom(channel, { defaultTemplate }));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [editName, setEditName] = useState(false);
@@ -134,7 +134,8 @@ export default function TempCreatorSettings({
         if (!alive) return;
         setReady(r?.ready !== false);
         if (r?.enabled != null) setEnabled(Boolean(r.enabled));
-        if (r?.config) setCfg(configFrom({ tempCreator: r.config }));
+        // Not set up yet: the default room name in the reader's language, not the server's.
+        if (r?.config) setCfg(configFrom({ tempCreator: r.enabled === false ? { ...r.config, template: "" } : r.config }, { defaultTemplate }));
         if (r?.maxRooms) setMaxRooms(r.maxRooms);
       })
       .catch((e) => {
@@ -187,7 +188,7 @@ export default function TempCreatorSettings({
           onKeyDown={(e) => { if (e.key === "Enter") setEditName(false); }}
         />
       ) : (
-        <span className="tvr-inp-view"><TemplateView template={cfg.template || DEFAULT_TEMPLATE} /></span>
+        <span className="tvr-inp-view"><TemplateView template={cfg.template || defaultTemplate} /></span>
       )}
       <button type="button" className="tvr-inp-end" aria-label={t("tvr.set.nameEdit")} disabled={off} onClick={(e) => { e.stopPropagation(); setEditName((v) => !v); }}>
         {editName ? <Check size={16} weight="bold" /> : <Pencil size={16} />}
@@ -313,7 +314,7 @@ export default function TempCreatorSettings({
                         const [pre, post = ""] = String(t("tvr.set.nameExample", { example: "\u0001" })).split("\u0001");
                         return <>{pre}<b>{previewName(cfg.template, { name: SAMPLE[0] })}</b>{post}</>;
                       })()}{" "}{t("tvr.set.tokens")}{" "}
-                      {TOKENS.map((tok) => <span key={tok} className="tvr-tok is-sm">{tok}</span>)}
+                      {localTags(t).map((tok) => <span key={tok} className="tvr-tok is-sm">{tok}</span>)}
                     </div>
                   </div>
                   <div className="tvr-fld" role="radiogroup" aria-label={t("tvr.set.where")}>

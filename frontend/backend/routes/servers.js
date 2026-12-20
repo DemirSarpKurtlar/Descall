@@ -5358,6 +5358,9 @@ router.delete("/:id/channels/:channelId", requireAuth, async (req, res) => {
         .eq("conversation_id", String(channelId));
       if (reactErr) console.warn("[SERVERS] reaction cleanup after channel delete failed:", reactErr.message);
     }
+    // Chat game rows of the channel (no FK; games only live in text channels, but every
+    // non-category type is cleared). Best effort, never throws.
+    if (existing.type !== "category") await require("../lib/chatGames").removeForChannel(channelId);
     // A deleted voice channel used to keep its call (and LiveKit room) running.
     try {
       const io = req.app?.get?.("io");

@@ -91,7 +91,7 @@ router.get("/games", async (req, res) => {
 router.get("/open", async (req, res) => {
   try {
     const q = req.query || {};
-    res.json(await games.openFor(me(req), { scope: q.scope, peerId: q.peerId, groupId: q.groupId, serverId: q.serverId, channelId: q.channelId }));
+    res.json(await games.openFor(io(), me(req), { scope: q.scope, peerId: q.peerId, groupId: q.groupId, serverId: q.serverId, channelId: q.channelId }));
   } catch (e) {
     fail(res, e, "open");
   }
