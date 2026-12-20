@@ -48,6 +48,7 @@ import { SPO_DE } from "./spo.de.js";
 import { VLK_DE } from "./vlk.de.js";
 import { CBAR_DE } from "./cbar.de.js";
 import { FAN_DE } from "./fan.de.js";
+import { CHD_DE } from "./chd.de.js";
 import { DSTORE_DE } from "./dstore.de.js";
 import { KESFET_DE } from "./kesfet.de.js";
 import { SV3D_DE } from "./sv3d.de.js";
@@ -174,6 +175,7 @@ export const nested = {
   "vlk": VLK_DE,
   "cbar": CBAR_DE,
   "fan": FAN_DE,
+  "chd": CHD_DE,
   "dstore": DSTORE_DE,
   "kesfet": KESFET_DE,
   "sv3d": SV3D_DE,

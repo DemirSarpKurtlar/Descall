@@ -48,6 +48,7 @@ import { SPO_RU } from "./spo.ru.js";
 import { VLK_RU } from "./vlk.ru.js";
 import { CBAR_RU } from "./cbar.ru.js";
 import { FAN_RU } from "./fan.ru.js";
+import { CHD_RU } from "./chd.ru.js";
 import { DSTORE_RU } from "./dstore.ru.js";
 import { KESFET_RU } from "./kesfet.ru.js";
 import { SV3D_RU } from "./sv3d.ru.js";
@@ -174,6 +175,7 @@ export const nested = {
   "vlk": VLK_RU,
   "cbar": CBAR_RU,
   "fan": FAN_RU,
+  "chd": CHD_RU,
   "dstore": DSTORE_RU,
   "kesfet": KESFET_RU,
   "sv3d": SV3D_RU,

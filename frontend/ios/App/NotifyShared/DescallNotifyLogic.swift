@@ -14,6 +14,9 @@ enum DescallNotify {
     static let peopleNudgeCategory = "PEOPLE_NUDGE"
     /// Server event reminders (plain push, lib/iosAlertPush.js ACTION_CATEGORY).
     static let serverEventCategory = "SERVER_EVENT"
+    /// Aramayı devret: "Bu aramayı burada sürdür" on the target iPhone / iPad
+    /// (lib/iosAlertPush.js type "call-handoff"); the web app takes or declines (useCallHandoff).
+    static let callHandoffCategory = "CALL_HANDOFF"
 
     /// Category for a rich push of `type` (lib/iosAlertPush.js sets the same one).
     static func category(for type: String) -> String {
@@ -43,6 +46,8 @@ enum DescallNotify {
         static let come = "rg_come"
         static let eventGo = "sev_go"
         static let eventMute = "sev_mute"
+        static let handoffTake = "chd_take"
+        static let handoffDecline = "chd_decline"
     }
 
     /// Hosts the scoped token may be sent to. Anything else is refused.
@@ -165,6 +170,8 @@ struct DescallNotifyStrings {
         "people.come": [.en: "Join", .tr: "Gel", .de: "Komm", .es: "Ven", .fr: "Viens", .ptBR: "Vem", .ru: "Зайти"],
         "event.go": [.en: "Go to channel", .tr: "Kanala git", .de: "Zum Kanal", .es: "Ir al canal", .fr: "Aller au salon", .ptBR: "Ir para o canal", .ru: "Перейти в канал"],
         "event.mute": [.en: "Mute this time", .tr: "Bu kez sustur", .de: "Diesmal stumm", .es: "Silenciar esta vez", .fr: "Muet cette fois", .ptBR: "Silenciar desta vez", .ru: "Без звука в этот раз"],
+        "handoff.take": [.en: "Continue here", .tr: "Burada sürdür", .de: "Hier fortsetzen", .es: "Continuar aquí", .fr: "Continuer ici", .ptBR: "Continuar aqui", .ru: "Продолжить здесь"],
+        "handoff.decline": [.en: "Not now", .tr: "Vazgeç", .de: "Abbrechen", .es: "Ahora no", .fr: "Pas maintenant", .ptBR: "Agora não", .ru: "Не сейчас"],
         "call.accept": [.en: "Accept", .tr: "Kabul et", .de: "Annehmen", .es: "Aceptar", .fr: "Accepter", .ptBR: "Aceitar", .ru: "Принять"],
         "call.decline": [.en: "Decline", .tr: "Reddet", .de: "Ablehnen", .es: "Rechazar", .fr: "Refuser", .ptBR: "Recusar", .ru: "Отклонить"],
     ]

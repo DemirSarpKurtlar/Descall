@@ -309,6 +309,7 @@ const PlusHost = lazy(() => import("./plus2/PlusHost.jsx"));
 const AnnouncementLive = lazy(() => import("./components/announcements/AnnouncementLive.jsx"));
 const AdminBroadcastPopup = lazy(() => import("./components/admin/AdminBroadcastPopup"));
 const CallOverlay = lazy(() => import("./components/CallOverlay"));
+const CallHandoffHost = lazy(() => import("./components/calls/handoff/CallHandoffHost.jsx"));
 // Phone in-call pill "Ada": the minimized form of every call on a phone.
 const AdaCallHost = lazy(() => import("./components/calls/AdaCallHost"));
 import CallTapCardView from "./components/voice/CallTapCard";
@@ -7656,6 +7657,11 @@ export default function App() {
               onAccept={(groupId, callType, fromUser) => groupCall?.acceptGroupCall(groupId, callType, fromUser)}
               onDecline={(groupId, fromUserId, fromUser, callType) => groupCall?.declineCall(groupId, fromUserId, fromUser, callType)}
             />
+          </Suspense>
+        ) : null}
+        {call?.handoff?.incoming || call?.handoff?.received ? (
+          <Suspense fallback={null}>
+            <CallHandoffHost call={call} />
           </Suspense>
         ) : null}
         <CallTapCard

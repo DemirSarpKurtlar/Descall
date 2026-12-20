@@ -81,6 +81,8 @@ import {
   Cursor as PCursor,
   Database as PDatabase,
   DeviceMobile as PDeviceMobile,
+  DeviceTablet as PDeviceTablet,
+  AppWindow as PAppWindow,
   Diamond as PDiamond,
   Percent as PPercent,
   ShieldStar as PShieldStar,
@@ -195,6 +197,7 @@ import {
   PencilSimple as PPencilSimple,
   PencilSimpleLine as PPencilSimpleLine,
   Phone as PPhone,
+  PhoneCall as PPhoneCall,
   PhoneDisconnect as PPhoneDisconnect,
   PhoneIncoming as PPhoneIncoming,
   PhoneOutgoing as PPhoneOutgoing,
@@ -630,6 +633,9 @@ export const Package = make(PPackage, "Package");
 export const PawPrint = make(PPawPrint, "PawPrint");
 export const PenLine = make(PPenNib, "PenLine");
 export const PhoneIncoming = make(PPhoneIncoming, "PhoneIncoming");
+export const PhoneCall = make(PPhoneCall, "PhoneCall");
+export const Tablet = make(PDeviceTablet, "Tablet");
+export const AppWindow = make(PAppWindow, "AppWindow");
 export const PhoneMissed = make(PPhoneX, "PhoneMissed");
 export const PhoneOutgoing = make(PPhoneOutgoing, "PhoneOutgoing");
 export const Pickaxe = make(PHammer, "Pickaxe");

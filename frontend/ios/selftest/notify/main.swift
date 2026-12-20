@@ -189,6 +189,18 @@ eq(DescallNotifyStrings(lang: .tr).text("people.quietJoin"), "Sessiz katıl", "t
 eq(DescallNotifyStrings(lang: .ru).text("people.join"), "Войти", "ru join")
 check(DescallNotify.Action.join.hasPrefix("rg_") && DescallNotify.Action.quietJoin.hasPrefix("rg_"), "web app action ids")
 
+// Aramayı devret: CALL_HANDOFF (lib/iosAlertPush.js ACTION_CATEGORY) and the chd_* ids the web
+// app reads (src/lib/callTap.js keeps /^chd_[a-z]{2,8}$/, src/lib/callHandoff.js HANDOFF_PUSH_ACTIONS).
+eq(DescallNotify.callHandoffCategory, "CALL_HANDOFF", "handoff category")
+eq(DescallNotify.Action.handoffTake, "chd_take", "take id")
+eq(DescallNotify.Action.handoffDecline, "chd_decline", "decline id")
+eq(DescallNotifyStrings(lang: .tr).text("handoff.take"), "Burada sürdür", "tr take")
+eq(DescallNotifyStrings(lang: .tr).text("handoff.decline"), "Vazgeç", "tr decline")
+for lang in DescallNotifyLang.allCases {
+    let s = DescallNotifyStrings(lang: lang)
+    check(s.text("handoff.take") != "handoff.take" && s.text("handoff.decline") != "handoff.decline", "handoff buttons in \(lang.rawValue)")
+}
+
 if failures > 0 {
     print("notify logic selftest: \(failures) failure(s)")
     exit(1)

@@ -2109,6 +2109,16 @@ function registerSocketHandlers(io) {
       return Boolean(friends.get(myId)?.has(toUserId));
     };
 
+    // Aramayı devret: move this account's live DM call to another of its devices (lib/callHandoff).
+    require("../lib/callHandoff").registerCallHandoff(socket, {
+      io,
+      myId,
+      emitToUser,
+      mayCallSignal,
+      getPendingCall,
+      publicUser: (id) => enrichFriendEntry(id) || getCachedPublicUser(id) || null,
+    });
+
     socket.on("call:answer", ({ toUserId, answer } = {}, ack) => {
       // 3.0.0 (C3): delivery ack; the client re-sends after 3 s without it.
       if (typeof ack === "function") ack({ ok: true });
@@ -2189,6 +2199,9 @@ function registerSocketHandlers(io) {
       if (typeof ack === "function") ack({ ok: true });
       if (typeof toUserId !== "string") return;
       emitToUser(io, toUserId, "call:ended", { fromUserId: myId });
+      // Aramayı devret: a device of mine that handed this call off shows "Buraya geri al";
+      // the call is over now, so that strip goes away.
+      socket.to(`user:${myId}`).emit("call:handoff:away-ended", { peerId: toUserId });
       // Hung up before the callee answered (older caller clients send end,
       // not cancel): the callee's other devices must stop ringing too.
       getRingFanout(io).endRingByPair(myId, toUserId, "cancelled");
