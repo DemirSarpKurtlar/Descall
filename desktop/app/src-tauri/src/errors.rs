@@ -19,6 +19,7 @@ use descall_shell::main_errors::{self, CrashFileStep, HangStep, MainThreadWatch,
 use tauri::{AppHandle, Runtime};
 
 static RELAY: LazyLock<Mutex<Relay>> = LazyLock::new(|| Mutex::new(Relay::default()));
+static THROTTLE: Mutex<main_errors::ReportThrottle> = Mutex::new(main_errors::ReportThrottle::new());
 static CRASH_PATH: OnceLock<PathBuf> = OnceLock::new();
 /// Set once the app handle exists: the hook can emit to a page that is already attached.
 type EmitHook = Box<dyn Fn(&Summary) + Send + Sync>;
@@ -64,9 +65,34 @@ fn send(list: Vec<Summary>) {
 
 /// A shell-side error (renderer process gone, ...): logged, posted to Error logs, then to the
 /// page (Sentry only: it is marked as reported).
-pub fn report(mut s: Summary) {
+pub fn report(s: Summary) {
+    report_with(s, false);
+}
+
+/// [`report`] for a failure the shell restarts after (the WebView2 browser process died, GPU
+/// safe mode): the summary goes to the crash file first, so a restart that ends the process
+/// before the post is done still gets it into Error logs at the next start.
+pub fn report_durable(s: Summary) {
+    report_with(s, true);
+}
+
+fn report_with(mut s: Summary, durable: bool) {
     log::error!("[main] {}: {}: {}", s.kind, s.name, s.message);
-    deliver(s.clone(), None);
+    // The same report again within half an hour (a GPU driver that keeps crashing, one hung
+    // page episode after another): in main.log only (main_errors::ReportThrottle).
+    if !THROTTLE.lock().map(|mut t| t.allow(&s, crate::state::now_ms())).unwrap_or(true) {
+        log::info!("[main] {} not sent again (same report a moment ago)", s.kind);
+        return;
+    }
+    let file = durable
+        .then(|| CRASH_PATH.get())
+        .flatten()
+        .map(|p| {
+            let at = crate::state::now_ms();
+            let _ = std::fs::write(p, main_errors::encode_crash(&s, at));
+            (p.clone(), at, 0)
+        });
+    deliver(s.clone(), file);
     s.reported = true;
     let out = RELAY.lock().map(|mut r| r.push(s)).unwrap_or_default();
     send(out);

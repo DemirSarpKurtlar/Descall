@@ -164,7 +164,7 @@ fn ensure<R: Runtime>(app: &AppHandle<R>) -> Option<(WebviewWindow<R>, bool)> {
         .visible(false)
         .focused(true)
         .use_https_scheme(true) // same origin rules as the main window (https://tauri.localhost)
-        .additional_browser_args(crate::BROWSER_ARGS)
+        .additional_browser_args(crate::browser_args())
         .initialization_script(SHIM)
         .on_navigation(|url| url.path().ends_with("/tray-menu/tray-menu.html") && crate::boot::is_app_url(url))
         .on_new_window(|_, _| tauri::webview::NewWindowResponse::Deny)

@@ -38,8 +38,17 @@ function summarizeError(err, kind = 'error') {
  * Small queue for errors raised before the main window can receive them. send(summary)
  * returns true once delivered; at most `max` are kept.
  */
-function createErrorRelay({ max = 10 } = {}) {
+/**
+ * The same summary (kind + name + message) is passed on at most once per `repeatMs` (a GPU
+ * driver that keeps crashing sent the same `child-process-gone: GPU: crashed (exit 34)` several
+ * times a session; main.log keeps every one). Same rule as the Rust shell
+ * (descall_shell::main_errors::ReportThrottle).
+ */
+const REPORT_REPEAT_MS = 30 * 60 * 1000;
+
+function createErrorRelay({ max = 10, repeatMs = REPORT_REPEAT_MS, now = () => Date.now() } = {}) {
   const pending = [];
+  const lastSent = new Map();
   let sender = null;
   const flush = () => {
     while (sender && pending.length) {
@@ -47,8 +56,20 @@ function createErrorRelay({ max = 10 } = {}) {
       pending.shift();
     }
   };
+  const repeated = (summary) => {
+    if (!summary || typeof summary.message !== 'string') return false;
+    const key = `${summary.kind}\u001f${summary.name}\u001f${summary.message}`;
+    const t = now();
+    const last = lastSent.get(key);
+    if (last !== undefined && last <= t && t - last < repeatMs) return true;
+    lastSent.delete(key);
+    lastSent.set(key, t);
+    if (lastSent.size > 32) lastSent.delete(lastSent.keys().next().value);
+    return false;
+  };
   return {
     push(summary) {
+      if (repeated(summary)) return;
       pending.push(summary);
       if (pending.length > max) pending.shift();
       flush();
@@ -58,4 +79,4 @@ function createErrorRelay({ max = 10 } = {}) {
   };
 }
 
-module.exports = { scrubPaths, summarizeError, createErrorRelay };
+module.exports = { scrubPaths, summarizeError, createErrorRelay, REPORT_REPEAT_MS };

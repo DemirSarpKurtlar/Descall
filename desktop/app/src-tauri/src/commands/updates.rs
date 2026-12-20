@@ -70,7 +70,7 @@ pub fn ready_version<R: Runtime>(app: &AppHandle<R>) -> Option<String> {
 }
 
 /// Busy with a live session: the page's flag or a visible voice overlay (isBusyWithLiveSession).
-fn live_busy<R: Runtime>(app: &AppHandle<R>) -> bool {
+pub fn live_busy<R: Runtime>(app: &AppHandle<R>) -> bool {
     shell(app).voice_busy.load(Ordering::Acquire) || crate::commands::overlay::is_visible(app)
 }
 
@@ -265,22 +265,32 @@ fn install<R: Runtime>(app: &AppHandle<R>, reason: &str, allow_during_call: bool
     log::info!("[updater] install ({reason}) -> v{}", version.clone().unwrap_or_default());
     to_main(app, "update:installing", json!({ "version": version }));
     let relaunch = relaunch_after_install(reason);
-    if relaunch {
-        // A quiet install comes back minimized / in the tray, never in front (installQuietly).
-        crate::boot::write_relaunch_marker_as(app, descall_shell::launch::install_relaunch(reason, start_mode));
-        // Bad-release safety net (update_watch.rs): if the new build never loads its page,
-        // the previous one comes back and this version is not offered again.
-        if let Some(v) = version.as_deref() {
-            crate::update_watch::prepare(app, v);
-        }
-    }
     let update = update.restart_after_install(relaunch);
     if !unloads_before_install(reason) {
+        // Quit: the process is ending, nothing to save for a relaunch (relaunch is false).
         state::set_quitting(app);
         return run_install(app, update, bytes);
     }
-    state::after_unload(app, move |app| {
-        run_install(&app, update, bytes);
+    // Off the calling thread (production, 4.7.1: "main thread not responding for 20 s; last:
+    // ipc updates_restart (main) (still running, started 15 s before)"). install() runs on the
+    // UI thread from the page's Restart button, the tray and window events, and the roll back
+    // watch copies Descall.exe and the capture host into the data folder and starts the
+    // watcher copy (antivirus scans both): seconds, sometimes many, with the window frozen.
+    let kind = descall_shell::launch::install_relaunch(reason, start_mode);
+    let app = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        if relaunch {
+            // A quiet install comes back minimized / in the tray, never in front (installQuietly).
+            crate::boot::write_relaunch_marker_as(&app, kind);
+            // Bad-release safety net (update_watch.rs): if the new build never loads its page,
+            // the previous one comes back and this version is not offered again.
+            if let Some(v) = version.as_deref() {
+                crate::update_watch::prepare(&app, v);
+            }
+        }
+        state::after_unload(&app, move |app| {
+            run_install(&app, update, bytes);
+        });
     });
     true
 }
@@ -718,9 +728,11 @@ pub async fn updates_check<R: Runtime>(app: AppHandle<R>) -> Value {
     }
 }
 
-/// restart-app (confirmed = false) / restart-app-confirmed (true).
+/// restart-app (confirmed = false) / restart-app-confirmed (true). Async (on the runtime, not
+/// the UI thread): a sync command runs on the event loop, and everything it starts there
+/// froze the window until it returned.
 #[tauri::command]
-pub fn updates_restart<R: Runtime>(app: AppHandle<R>, confirmed: bool) -> Value {
+pub async fn updates_restart<R: Runtime>(app: AppHandle<R>, confirmed: bool) -> Value {
     if !confirmed {
         return request_explicit_install(&app, "ipc");
     }
@@ -768,7 +780,13 @@ mod tests {
         }
         let src = include_str!("updates.rs");
         let body = &src[src.find("fn install<R").unwrap()..src.find("fn unloads_before_install").unwrap()];
-        assert!(body.contains("state::after_unload(app, move |app|"), "installs wait for the unload");
+        assert!(body.contains("state::after_unload(&app, move |app|"), "installs wait for the unload");
+        // The roll back copy (exe + capture host, scanned by antivirus) never runs on the
+        // caller's thread, which is the UI thread for the page's Restart and the tray.
+        let blocking = body.find("spawn_blocking(move ||").expect("install work runs off the caller's thread");
+        assert!(body.find("update_watch::prepare(&app").unwrap() > blocking, "roll back copy inside the blocking task");
+        assert!(body.find("write_relaunch_marker_as(&app").unwrap() > blocking);
+        assert!(src.contains("pub async fn updates_restart<R: Runtime>"), "updates_restart never runs on the event loop");
         assert!(!body.contains("update.install(&bytes)"), "no install without the unload step");
         // A restart without a staged update goes through state::restart (after_unload as well).
         assert!(!src.contains(concat!("app.", "restart()")));

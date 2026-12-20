@@ -357,6 +357,52 @@ impl MainThreadWatch {
     }
 }
 
+/// The same report (kind + name + message) at most once per [`REPORT_REPEAT_MS`], and at most
+/// [`REPORT_MAX_PER_HOUR`] reports an hour, per run. A machine with a bad GPU driver sent the
+/// same `gpu-process-exited` several times a session, a hung page one per hang episode; the
+/// first one tells the story, the log keeps every one.
+pub const REPORT_REPEAT_MS: u64 = 30 * 60 * 1000;
+pub const REPORT_MAX_PER_HOUR: usize = 20;
+const THROTTLE_KEYS: usize = 32;
+
+#[derive(Debug, Default, Clone)]
+pub struct ReportThrottle {
+    /// (key, last sent) for the last [`THROTTLE_KEYS`] distinct reports.
+    seen: VecDeque<(String, u64)>,
+    /// Send times of the last hour.
+    sent: VecDeque<u64>,
+}
+
+impl ReportThrottle {
+    pub const fn new() -> Self {
+        ReportThrottle { seen: VecDeque::new(), sent: VecDeque::new() }
+    }
+
+    /// Send `s` at `now`? Records it when the answer is yes.
+    pub fn allow(&mut self, s: &Summary, now: u64) -> bool {
+        let key = format!("{}\u{1f}{}\u{1f}{}", s.kind, s.name, s.message);
+        while self.sent.front().is_some_and(|t| *t > now || now - t >= 60 * 60 * 1000) {
+            self.sent.pop_front();
+        }
+        if let Some(i) = self.seen.iter().position(|(k, _)| *k == key) {
+            let last = self.seen[i].1;
+            if last <= now && now - last < REPORT_REPEAT_MS {
+                return false;
+            }
+            self.seen.remove(i);
+        }
+        if self.sent.len() >= REPORT_MAX_PER_HOUR {
+            return false;
+        }
+        self.seen.push_back((key, now));
+        if self.seen.len() > THROTTLE_KEYS {
+            self.seen.pop_front();
+        }
+        self.sent.push_back(now);
+        true
+    }
+}
+
 /// Summary of a main-thread hang. `last`: what the event loop started last and whether it
 /// returned (from the shell's breadcrumbs), e.g. "ipc tray_set_state (still running)".
 pub fn hang_summary(silent_ms: u64, last: &str) -> Summary {
@@ -380,6 +426,25 @@ pub fn breadcrumb(what: &str, done: bool, age_ms: u64) -> String {
 mod tests {
     //! mainErrors.selftest.mjs.
     use super::*;
+
+    #[test]
+    fn repeated_reports_are_throttled() {
+        let t0 = 1_766_000_000_000;
+        let gpu = summary("render-process-gone", "gpu-process-exited", "WebView2 process failed (kind 6)");
+        let hang = summary("render-process-gone", "render-process-unresponsive", "WebView2 process failed (kind 2)");
+        let mut t = ReportThrottle::new();
+        assert!(t.allow(&gpu, t0));
+        assert!(!t.allow(&gpu, t0 + 60_000), "the same report a minute later is held back");
+        assert!(t.allow(&hang, t0 + 60_000), "another report still goes");
+        assert!(t.allow(&gpu, t0 + REPORT_REPEAT_MS), "half an hour later it goes again");
+        // A burst of different reports stops at the hourly cap.
+        let mut b = ReportThrottle::new();
+        for i in 0..REPORT_MAX_PER_HOUR {
+            assert!(b.allow(&summary("x", "y", &format!("m{i}")), t0 + i as u64));
+        }
+        assert!(!b.allow(&summary("x", "y", "one more"), t0 + 1000));
+        assert!(b.allow(&summary("x", "y", "one more"), t0 + 60 * 60 * 1000 + 30), "the hour moved on");
+    }
 
     /// The shell's own report reaches POST /api/errors with the fields routes/errors.js
     /// stores, as "desktop-main" from the Windows app, and keeps the page's message text.
@@ -442,7 +507,12 @@ mod tests {
         assert_eq!(fwd[..deliver].matches("remove_file").count(), 1, "removed before delivery only when unreadable");
         assert!(fwd.contains("// Unreadable or older than a week.\n        let _ = std::fs::remove_file(p);"));
         assert!(body("fn deliver(").contains("main_errors::after_delivery(status, tries)"));
-        assert!(body("pub fn report(").contains("deliver(s.clone(), None);"), "renderer crashes too");
+        assert!(body("pub fn report(").contains("report_with(s, false);"), "renderer crashes too");
+        let with = body("fn report_with(");
+        assert!(with.contains("deliver(s.clone(), file);"));
+        // A report the shell restarts after keeps its crash file until the backend has it.
+        assert!(with.find("main_errors::encode_crash(&s, at)").unwrap() < with.find("deliver(s.clone(), file);").unwrap());
+        assert!(with.find("t.allow(&s,").unwrap() < with.find("deliver(").unwrap(), "throttled before it is sent");
         assert!(errors.contains("pub const REPORT_ENDPOINT: &str = \"https://des-call.onrender.com/api/errors\";"));
         let main = include_str!("../../../app/src-tauri/src/main.rs");
         assert!(main.contains("errors::crumb(&format!(\"ipc {} ({label})\", invoke.message.command()));") && main.contains("errors::crumb_done();"));

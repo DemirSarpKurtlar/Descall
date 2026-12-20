@@ -74,7 +74,7 @@ fn open(h: &Host, route: &Value, bounds: Option<Rect>) -> Value {
         .use_https_scheme(true)
         // Same WebView2 browser arguments as the main window (shared user data folder; other
         // arguments make the WebView2 environment fail with ERROR_INVALID_STATE).
-        .additional_browser_args(crate::BROWSER_ARGS)
+        .additional_browser_args(crate::browser_args())
         .disable_drag_drop_handler() // HTML5 file drops into chats, as in the main window
         .general_autofill_enabled(false) // no browser autofill dropdown, as in Electron
         // <a download> / blob: exports: Downloads + Explorer under a safe free name, as in the

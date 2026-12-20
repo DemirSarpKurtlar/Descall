@@ -117,7 +117,7 @@ fn open(h: &Host, id: &str) -> Value {
         .use_https_scheme(true)
         // Its own user data folder, but the same arguments as the main window (autoplay,
         // no background throttling of a call in this window) and HTML5 drag and drop.
-        .additional_browser_args(crate::BROWSER_ARGS)
+        .additional_browser_args(crate::browser_args())
         .disable_drag_drop_handler() // HTML5 file drops into chats, as in the main window
         .general_autofill_enabled(false) // no browser autofill dropdown, as in Electron
         // <a download> / blob: exports: Downloads + Explorer under a safe free name, as in the
