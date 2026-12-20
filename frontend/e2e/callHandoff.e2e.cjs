@@ -207,6 +207,11 @@ async function main() {
       check(await waitSel(desk, '[data-testid="chd-dock"]'), `${theme}: "Cihaz değiştir" in the dock`);
       await desk.page.locator('[data-testid="chd-dock"]').first().click({ timeout: 10000 });
       check(await waitSel(desk, '[data-testid="chd-pop"]'), `${theme}: device menu opens`);
+      // The device list arrives a moment after the menu opens (presence of the user's other sessions).
+      await desk.page.waitForFunction(
+        () => [...document.querySelectorAll('[data-testid="chd-device"]')].some((e) => /iPhone/.test(e.textContent || '')),
+        null, { timeout: 8000 },
+      ).catch(() => {});
       const names = await desk.page.$$eval('[data-testid="chd-device"]', (els) => els.map((e) => e.textContent));
       check(names.some((n) => /iPhone/.test(n)), `${theme}: the iPhone is listed (${names.join(' | ')})`);
       await shot(desk, `built-desktop-menu-${theme}`);
