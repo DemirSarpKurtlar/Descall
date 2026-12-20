@@ -1,6 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { attachDmStreakSocket, refreshDmStreaks, resetDmStreaks } from "./lib/dmStreakStore";
 import { attachDailyWheelSocket, resetDailyWheel } from "./lib/dailyWheelStore";
+import { attachAnniversarySocket, refreshAnniversaryToday, resetAnniversaries } from "./lib/friendAnniversaryStore";
 import { attachStoriesSocket, openStoryViewer, resetStories } from "./lib/stories/store";
 import { attachUnreadMarksSocket, clearUnreadMark, getUnreadMark, loadUnreadMarks, markUnread as markUnreadStore, noteUnreadMarkMessage, resetUnreadMarks, restoreUnreadMark, syncUnreadMarkLoaded, unreadMarksReady, useUnreadMarks } from "./lib/unreadMarksStore";
 import { markKey as unreadMarkKey, overlayCounts as overlayUnreadMarks } from "./lib/unreadMarks";
@@ -285,6 +286,7 @@ const ConnectionCardHost = lazy(() => import("./components/connectionBar/Connect
 // Screen share start card (hazırlanıyor / başarısız + Tekrar dene), DM, group and server voice.
 const ScreenShareStartCard = lazy(() => import("./components/call/ScreenShareStartCard.jsx"));
 const StreakCelebrationHost = lazy(() => import("./components/streaks/StreakCelebrationHost.jsx"));
+const AnniversaryNoticeHost = lazy(() => import("./components/anniversary/AnniversaryNoticeHost.jsx"));
 const StoryShareHost = lazy(() => import("./components/story/StoryShareHost.jsx"));
 const StoryHost = lazy(() => import("./components/stories/StoryHost.jsx"));
 const BirthdayHost = lazy(() => import("./components/birthdays/BirthdayHost.jsx"));
@@ -3470,6 +3472,9 @@ export default function App() {
     void refreshDmStreaks({ force: true });
     // Günlük çark (lib/dailyWheelStore.js): status refresh on wheel:updated / reconnect.
     attachDailyWheelSocket(socket);
+    // Arkadaşlık yıl dönümü (lib/friendAnniversaryStore.js): today's list + the 09:00 notice.
+    attachAnniversarySocket(socket);
+    void refreshAnniversaryToday({ force: true });
 
     // Message DesCoin cap reached: one notice per window (backend lib/descoinMessageReward.js).
     socket.on("descoin:cap", ({ kind, scope, limit, resetAt } = {}) => {
@@ -3880,6 +3885,7 @@ export default function App() {
     chatCacheLiveRef.current = false;
     resetDmStreaks();
     resetDailyWheel();
+    resetAnniversaries();
     resetStories();
     resetUnreadMarks();
     resetBirthdays();
@@ -6765,6 +6771,7 @@ export default function App() {
         {me?.id && afterBoot ? (
           <Suspense fallback={null}>
             <StreakCelebrationHost friends={friends} onNavigate={navigate} />
+            <AnniversaryNoticeHost friends={friends} me={me} onNavigate={navigate} />
             <StoryShareHost friends={friends} me={me} />
             <StoryHost friends={friends} me={me} onNavigate={navigate} />
             <BirthdayHost me={me} onNavigate={navigate} />

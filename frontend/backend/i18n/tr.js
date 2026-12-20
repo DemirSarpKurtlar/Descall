@@ -154,6 +154,7 @@ module.exports = {
     spoilerImage: "Spoiler görsel",
     spoilerVideo: "Spoiler video",
     pokePlain: "Seni dürttü",
+    annivPlain: "Yıl dönümünüzü kutladı",
     badgeCardPlain: "Bir rozet kartı paylaştı",
     stickerPlain: "Bir çıkartma gönderdi",
     incomingCall: "Gelen arama",

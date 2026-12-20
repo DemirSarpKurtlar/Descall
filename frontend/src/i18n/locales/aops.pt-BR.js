@@ -118,6 +118,7 @@ export const AOPS_PT_BR = {
     "birthdayNotify": "Avisos de aniversário",
     "dailyWheel": "Roleta diária (fim de provas, aviso de pronta)",
     "dmStreakNotify": "Avisos de sequências de DM",
+    "friendAnniversaryNotify": "Avisos de aniversários de amizade",
     "firstWeekReminders": "Lembretes da primeira semana",
     "healthWatch": "Notificações de status",
     "inviteCleanup": "Limpeza de convites de servidor",

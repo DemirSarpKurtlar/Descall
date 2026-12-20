@@ -1,0 +1,435 @@
+/* Arkadaşlık yıl dönümü, draft A "Sohbet içi anı kartı" (docs/design/friend-anniversary/draft-a.*).
+   Prefix fan-. Values copied from the draft; gold accents are the draft's own (#FFB648 family),
+   the rest reads the theme inks. Light theme has its own darker golds, opaque fills under
+   a11y-solid / gd-lite / reduced transparency, one finite rise on the card (none for reduced motion). */
+
+.fan {
+  --fan-ink: var(--gd-t1, var(--text-primary, #eef1fb));
+  --fan-mut: var(--gd-t2, var(--text-muted, #a2aac2));
+  --fan-gold-ink: #ffd28a;
+  --fan-gold-bg: rgba(255, 182, 72, 0.16);
+  --fan-gold-rim: rgba(255, 182, 72, 0.35);
+  --fan-well: rgba(8, 9, 20, 0.32);
+  --fan-well-rim: rgba(255, 255, 255, 0.08);
+  --fan-ring: rgba(20, 22, 36, 0.9);
+  --fan-ghost: rgba(255, 255, 255, 0.08);
+  --fan-ghost-rim: rgba(255, 255, 255, 0.12);
+}
+
+/* ---- chip "1 yıl" / "1 ay" -------------------------------------------------------------------- */
+
+.fan-chip {
+  font-size: 0.6875rem;
+  font-weight: 750;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 99px;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  white-space: nowrap;
+  line-height: 1;
+  letter-spacing: 0;
+  background: rgba(255, 182, 72, 0.16);
+  color: #ffd28a;
+  box-shadow: inset 0 0 0 1px rgba(255, 182, 72, 0.35);
+  font-family: inherit;
+  font-style: normal;
+  text-transform: none;
+}
+.fan-chip.is-month {
+  background: rgba(157, 179, 255, 0.15);
+  color: #c7d3ff;
+  box-shadow: inset 0 0 0 1px rgba(157, 179, 255, 0.35);
+}
+.fan-chip.is-end { margin-left: auto; }
+button.fan-chip { border: 0; cursor: pointer; }
+button.fan-chip:focus-visible { outline: 2px solid #ffc874; outline-offset: 2px; }
+.header-title .fan-chip { margin-left: 2px; align-self: center; }
+.dnav-nm .fan-chip,
+.conv-row-top .fan-chip { margin-left: 6px; }
+
+/* ---- pair of avatars with the handshake --------------------------------------------------------- */
+
+.fan-pair {
+  --s: 54px;
+  display: flex;
+  align-items: center;
+  flex: none;
+  position: relative;
+  padding-bottom: calc(var(--s) * 0.12);
+}
+.fan-pair > .fan-pav {
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--fan-ring, rgba(20, 22, 36, 0.9));
+  display: inline-grid;
+  line-height: 0;
+}
+.fan-pair > .fan-pav:last-of-type { margin-left: calc(var(--s) * -0.2); }
+.fan-pair > .fan-pav .avatar,
+.fan-pair > .fan-pav .avatar-wrapper { width: var(--s) !important; height: var(--s) !important; }
+.fan-pmid {
+  width: calc(var(--s) * 0.5);
+  height: calc(var(--s) * 0.5);
+  min-width: 16px;
+  min-height: 16px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(160deg, #ffd57a, #f29a2e);
+  color: #3b1e00;
+  position: absolute;
+  left: 50%;
+  bottom: -2px;
+  transform: translateX(-50%);
+  z-index: 2;
+  box-shadow: 0 0 0 2.5px #1a1d2e;
+}
+.fan-pmid > svg { width: 68%; height: 68%; }
+
+/* ---- the card ------------------------------------------------------------------------------------ */
+
+.fan-card {
+  margin: 4px 0 8px var(--fan-inset, 52px);
+  width: 640px;
+  max-width: calc(100% - var(--fan-inset, 52px) - 16px);
+  border-radius: 24px;
+  padding: 20px;
+  position: relative;
+  overflow: hidden;
+  color: var(--fan-ink);
+  background: linear-gradient(150deg, rgba(255, 182, 72, 0.13), rgba(88, 122, 246, 0.12) 55%, rgba(155, 92, 255, 0.12)), rgba(20, 22, 38, 0.42);
+  box-shadow: inset 0 0 0 1px rgba(255, 200, 120, 0.25), 0 20px 50px rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  animation: fan-rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) 1 both;
+  font-family: inherit;
+  text-align: left;
+}
+.fan-cf {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 640px;
+  height: 200px;
+  pointer-events: none;
+  overflow: visible;
+  -webkit-mask-image: linear-gradient(90deg, transparent 45%, #000 85%);
+  mask-image: linear-gradient(90deg, transparent 45%, #000 85%);
+}
+.fan-tp { display: flex; align-items: center; gap: 18px; position: relative; }
+.fan-tp-text { min-width: 0; }
+.fan-big {
+  font-size: 2.5rem;
+  font-weight: 850;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  background: linear-gradient(180deg, #ffe7a8, #f2a93b);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  display: inline-block;
+}
+.fan-h3 { font-size: 1.125rem; font-weight: 740; margin: 4px 0 0; line-height: 1.3; color: var(--fan-ink); }
+.fan-s { font-size: 0.84375rem; color: #d0d5ea; margin-top: 3px; line-height: 1.35; }
+.fan-stats { display: flex; gap: 10px; margin-top: 16px; position: relative; }
+.fan-stat {
+  flex: 1;
+  min-width: 0;
+  border-radius: 15px;
+  padding: 11px 13px;
+  background: var(--fan-well);
+  box-shadow: inset 0 0 0 1px var(--fan-well-rim);
+}
+.fan-stat b { font-size: 1.1875rem; font-weight: 780; display: block; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; line-height: 1.25; white-space: nowrap; }
+.fan-stat small { font-size: 0.75rem; color: var(--fan-mut); display: block; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fan-first {
+  margin-top: 12px;
+  border-radius: 15px;
+  padding: 12px 14px;
+  background: var(--fan-well);
+  box-shadow: inset 0 0 0 1px var(--fan-well-rim);
+  display: flex;
+  gap: 12px;
+  position: relative;
+}
+.fan-first > svg { color: #ffc874; flex: none; }
+.fan-first-t { min-width: 0; }
+.fan-first b { font-size: 0.75rem; color: var(--fan-mut); font-weight: 650; display: block; line-height: 1.35; }
+.fan-first p { font-size: 0.90625rem; margin: 3px 0 0; color: var(--fan-ink); line-height: 1.4; overflow-wrap: anywhere; }
+.fan-first p.is-kind { color: var(--fan-mut); font-style: italic; }
+.fan-ac { display: flex; gap: 10px; margin-top: 14px; position: relative; align-items: center; }
+
+.fan-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 12px;
+  font-size: 0.84375rem;
+  font-weight: 650;
+  font-family: inherit;
+  color: var(--fan-ink);
+  white-space: nowrap;
+  border: 0;
+  cursor: pointer;
+  background: var(--fan-ghost);
+  box-shadow: inset 0 0 0 1px var(--fan-ghost-rim);
+  transition: transform 120ms ease, filter 120ms ease;
+}
+.fan-btn:hover { filter: brightness(1.08); }
+.fan-btn:active { transform: scale(0.97); }
+.fan-btn:focus-visible { outline: 2px solid #ffc874; outline-offset: 2px; }
+.fan-btn:disabled { cursor: default; filter: none; opacity: 0.86; }
+.fan-btn.is-gold {
+  background: linear-gradient(180deg, #ffc660, #f09a2e);
+  color: #3b1e00;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 6px 18px -8px rgba(240, 154, 46, 0.8);
+}
+.fan-btn.is-icon { width: 38px; padding: 0; margin-left: auto; }
+.fan-btn.is-sm { height: 30px; padding: 0 12px; font-size: 0.78125rem; border-radius: 9px; }
+.fan-btn.is-grow { flex: 1; }
+
+/* phone card (draft: width auto, three stats, Kutla + Hikâye side by side) */
+.fan-card.is-phone { width: auto; max-width: none; margin: 4px 12px 8px; padding: 16px; border-radius: 22px; }
+.fan-card.is-phone .fan-tp { gap: 12px; }
+.fan-card.is-phone .fan-big { font-size: 2rem; }
+.fan-card.is-phone .fan-h3 { font-size: 1rem; margin-top: 10px; position: relative; }
+.fan-card.is-phone .fan-s { position: relative; }
+.fan-card.is-phone .fan-stats { gap: 8px; }
+.fan-card.is-phone .fan-stat { padding: 9px 10px; }
+.fan-card.is-phone .fan-stat b { font-size: 1rem; }
+.fan-card.is-phone .fan-first { padding: 10px 12px; }
+.fan-card.is-phone .fan-first p { font-size: 0.84375rem; }
+
+/* ---- "Deniz yıl dönümünüzü kutladı" row --------------------------------------------------------- */
+
+.fan-sent {
+  align-self: flex-start;
+  margin: 6px 0 6px var(--fan-inset, 52px);
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px 12px 12px;
+  border-radius: 18px;
+  color: var(--fan-ink);
+  background: linear-gradient(120deg, rgba(255, 182, 72, 0.16), rgba(155, 92, 255, 0.12)), rgba(20, 22, 38, 0.36);
+  box-shadow: inset 0 0 0 1px rgba(255, 182, 72, 0.3);
+  max-width: calc(100% - var(--fan-inset, 52px) - 16px);
+}
+/* Line the card up with the message text column (avatar column + gap of the glass desktop list). */
+html.glass-desktop .message-list { --fan-inset: 68px; }
+.fan-sent-wrap { display: flex; }
+.fan-sent b { font-size: 0.9375rem; display: block; font-weight: 700; line-height: 1.3; }
+.fan-sent small { font-size: 0.78125rem; color: var(--fan-mut); display: block; margin-top: 2px; }
+.fan-sent-wrap.is-phone .fan-sent { margin-left: 12px; }
+
+/* ---- morning notice (in-app card, top right of the window) -------------------------------------- */
+
+.fan-ntf {
+  position: fixed;
+  right: 22px;
+  top: calc(var(--electron-titlebar-h, 0px) + 58px);
+  width: 370px;
+  max-width: calc(100vw - 24px);
+  z-index: 9000;
+  border-radius: 18px;
+  padding: 14px;
+  color: var(--fan-ink);
+  background: rgba(24, 27, 42, 0.86);
+  backdrop-filter: blur(30px) saturate(150%);
+  -webkit-backdrop-filter: blur(30px) saturate(150%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 30px 80px rgba(0, 0, 0, 0.5);
+  animation: fan-drop 320ms cubic-bezier(0.2, 0.8, 0.2, 1) 1 both;
+  font-family: inherit;
+}
+.fan-ntf-hd { display: flex; align-items: center; gap: 8px; font-size: 0.71875rem; color: #6f7792; font-weight: 650; margin-bottom: 10px; letter-spacing: 0.02em; }
+.fan-ntf-bd { display: flex; gap: 12px; align-items: center; }
+.fan-ntf-bd b { font-size: 0.875rem; display: block; font-weight: 700; }
+.fan-ntf-bd small { font-size: 0.78125rem; color: var(--fan-mut); display: block; margin-top: 2px; line-height: 1.35; }
+.fan-ntf-ac { display: flex; gap: 8px; margin-top: 12px; }
+.fan-ntf-ac .fan-btn { flex: 1; }
+@media (max-width: 768px), (max-device-width: 599px), (max-device-height: 599px) {
+  .fan-ntf { left: 12px; right: 12px; width: auto; top: calc(env(safe-area-inset-top, 0px) + 10px); }
+}
+
+/* ---- "… beri arkadaşsınız" line (hover card / profile) ------------------------------------------ */
+
+.fan-since {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(255, 182, 72, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(255, 182, 72, 0.25);
+  font-size: 0.84375rem;
+  color: var(--fan-ink);
+  text-align: left;
+}
+.fan-since > svg { color: #ffc874; flex: none; }
+.fan-since b { font-weight: 650; display: block; line-height: 1.3; }
+.fan-since small { display: block; font-size: 0.75rem; color: var(--fan-mut); margin-top: 1px; }
+.fan-since.is-block { margin-top: 14px; gap: 12px; padding: 12px 14px; border-radius: 16px; }
+.fan-since.is-block b { font-size: 0.90625rem; font-weight: 700; }
+.fan-since.is-block small { font-size: 0.78125rem; margin-top: 2px; }
+
+/* ---- settings (Ayarlar › Bildirimler › Arkadaşlık yıl dönümleri) -------------------------------- */
+
+.fan-set { display: flex; gap: 26px; align-items: flex-start; margin: 4px 0 24px; scroll-margin-top: 16px; }
+.fan-set-l { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 18px; }
+.fan-set-h { font-size: 1.5rem; font-weight: 760; margin: 0; color: var(--fan-ink); }
+.fan-set-sub { font-size: 0.875rem; color: var(--fan-mut); margin-top: -8px; }
+.fan-set-r { width: 380px; flex: none; position: relative; }
+.fan-set-note { font-size: 0.8125rem; color: var(--fan-mut); }
+.fan-box { border-radius: 18px; background: rgba(255, 255, 255, 0.04); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
+.fan-lrow { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-top: 1px solid rgba(255, 255, 255, 0.075); }
+.fan-lrow:first-child { border-top: 0; }
+.fan-lrow-t { flex: 1; min-width: 0; }
+.fan-lrow-t b { font-size: 0.875rem; font-weight: 650; display: block; color: var(--fan-ink); }
+.fan-lrow-t small { font-size: 0.78125rem; color: var(--fan-mut); display: block; margin-top: 3px; line-height: 1.4; }
+.fan-tile { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; flex: none; background: rgba(88, 122, 246, 0.16); color: #7d97ff; }
+.fan-tile.is-gold { background: rgba(255, 182, 72, 0.16); color: #ffc874; }
+.fan-tog {
+  width: 42px;
+  height: 25px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.14);
+  position: relative;
+  flex: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+.fan-tog::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.fan-tog[aria-checked="true"] { background: var(--g-brand, #587af6); }
+.fan-tog[aria-checked="true"]::after { transform: translateX(17px); }
+.fan-tog:disabled { opacity: 0.5; cursor: default; }
+.fan-tog:focus-visible { outline: 2px solid var(--g-brand, #587af6); outline-offset: 2px; }
+.fan-seg { display: inline-flex; padding: 3px; border-radius: 11px; background: rgba(0, 0, 0, 0.26); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.075); gap: 2px; flex: none; }
+.fan-seg button {
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  font-family: inherit;
+  color: var(--fan-mut);
+  white-space: nowrap;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.fan-seg button[aria-checked="true"] { background: rgba(255, 255, 255, 0.12); color: var(--fan-ink); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 2px 8px rgba(0, 0, 0, 0.25); }
+.fan-seg button:focus-visible { outline: 2px solid var(--g-brand, #587af6); outline-offset: 1px; }
+.fan-sect { font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.09em; color: #6f7792; text-transform: uppercase; margin-bottom: 10px; }
+
+/* hover card preview (static copy of the real hover card's look) */
+.fan-hc { width: 350px; border-radius: 22px; overflow: hidden; margin-top: 16px; background: rgba(24, 27, 42, 0.86); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 30px 80px rgba(0, 0, 0, 0.5); }
+.fan-hc-bn { height: 90px; background: linear-gradient(120deg, #4a3fc4, #8b5be6 50%, #d5679a); background-size: cover; background-position: center; }
+.fan-hc-bo { padding: 0 16px 16px; }
+.fan-hc-avw { margin-top: -42px; display: inline-block; border-radius: 50%; padding: 4px; background: #1b1e2e; line-height: 0; }
+.fan-hc-nm { font-size: 1.125rem; font-weight: 720; margin-top: 6px; color: var(--fan-ink); }
+.fan-hc-hn { font-size: 0.8125rem; color: var(--fan-mut); margin-top: 2px; }
+.fan-hc-msg { margin-top: 12px; height: 40px; border-radius: 12px; background: rgba(0, 0, 0, 0.26); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); display: flex; align-items: center; padding: 0 12px; font-size: 0.84375rem; color: #6f7792; }
+
+.fan-set-wrap { container-type: inline-size; container-name: fanset; }
+/* The settings pane is narrower than the draft's full page: the preview moves under the rows. */
+@container fanset (max-width: 940px) {
+  .fan-set { flex-direction: column; gap: 22px; }
+  .fan-set-r { width: 100%; }
+}
+/* Narrow panes (phones): the segmented control drops under its text instead of squeezing it. */
+@container fanset (max-width: 560px) {
+  .fan-lrow:has(.fan-seg) { flex-wrap: wrap; row-gap: 12px; }
+  .fan-lrow:has(.fan-seg) .fan-lrow-t { flex: 1 1 calc(100% - 64px); }
+  .fan-lrow:has(.fan-seg) .fan-seg { margin-left: 50px; }
+}
+
+@keyframes fan-rise { from { opacity: 0; transform: translateY(10px) scale(0.985); } to { opacity: 1; transform: none; } }
+@keyframes fan-drop { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+
+/* ---- light theme -------------------------------------------------------------------------------- */
+
+:root:is([data-theme="light"], .theme-light) .fan {
+  --fan-well: rgba(255, 255, 255, 0.62);
+  --fan-well-rim: rgba(20, 24, 50, 0.1);
+  --fan-ring: rgba(255, 255, 255, 0.95);
+  --fan-ghost: rgba(20, 24, 50, 0.06);
+  --fan-ghost-rim: rgba(20, 24, 50, 0.12);
+}
+:root:is([data-theme="light"], .theme-light) .fan-chip { background: rgba(232, 146, 24, 0.14); color: #8a4b00; box-shadow: inset 0 0 0 1px rgba(216, 132, 18, 0.45); }
+:root:is([data-theme="light"], .theme-light) .fan-chip.is-month { background: rgba(88, 122, 246, 0.12); color: #2f4fd0; box-shadow: inset 0 0 0 1px rgba(88, 122, 246, 0.4); }
+:root:is([data-theme="light"], .theme-light) .fan-card {
+  background: linear-gradient(150deg, rgba(255, 182, 72, 0.22), rgba(88, 122, 246, 0.12) 55%, rgba(155, 92, 255, 0.12)), rgba(255, 255, 255, 0.78);
+  box-shadow: inset 0 0 0 1px rgba(216, 132, 18, 0.35), 0 16px 40px rgba(20, 24, 50, 0.14);
+}
+:root:is([data-theme="light"], .theme-light) .fan-big { background-image: linear-gradient(180deg, #e8901a, #b25f06); }
+:root:is([data-theme="light"], .theme-light) .fan-s { color: #4a5272; }
+:root:is([data-theme="light"], .theme-light) .fan-first > svg,
+:root:is([data-theme="light"], .theme-light) .fan-since > svg { color: #c06a06; }
+:root:is([data-theme="light"], .theme-light) .fan-pmid { box-shadow: 0 0 0 2.5px #fff; }
+:root:is([data-theme="light"], .theme-light) .fan-sent {
+  background: linear-gradient(120deg, rgba(255, 182, 72, 0.22), rgba(155, 92, 255, 0.12)), rgba(255, 255, 255, 0.82);
+  box-shadow: inset 0 0 0 1px rgba(216, 132, 18, 0.38);
+}
+:root:is([data-theme="light"], .theme-light) .fan-since { background: rgba(255, 182, 72, 0.16); box-shadow: inset 0 0 0 1px rgba(216, 132, 18, 0.35); }
+:root:is([data-theme="light"], .theme-light) .fan-ntf { background: rgba(255, 255, 255, 0.92); box-shadow: inset 0 0 0 1px rgba(20, 24, 50, 0.1), 0 24px 60px rgba(20, 24, 50, 0.2); }
+:root:is([data-theme="light"], .theme-light) .fan-ntf-hd,
+:root:is([data-theme="light"], .theme-light) .fan-sect,
+:root:is([data-theme="light"], .theme-light) .fan-hc-msg { color: #5d6584; }
+:root:is([data-theme="light"], .theme-light) .fan-box { background: rgba(255, 255, 255, 0.7); box-shadow: inset 0 0 0 1px rgba(20, 24, 50, 0.1); }
+:root:is([data-theme="light"], .theme-light) .fan-lrow { border-top-color: rgba(20, 24, 50, 0.08); }
+:root:is([data-theme="light"], .theme-light) .fan-tile { background: rgba(88, 122, 246, 0.12); color: #2f4fd0; }
+:root:is([data-theme="light"], .theme-light) .fan-tile.is-gold { background: rgba(232, 146, 24, 0.14); color: #a85a04; }
+:root:is([data-theme="light"], .theme-light) .fan-tog { background: rgba(20, 24, 50, 0.18); }
+:root:is([data-theme="light"], .theme-light) .fan-seg { background: rgba(20, 24, 50, 0.06); box-shadow: inset 0 0 0 1px rgba(20, 24, 50, 0.1); }
+:root:is([data-theme="light"], .theme-light) .fan-seg button[aria-checked="true"] { background: #fff; box-shadow: inset 0 0 0 1px rgba(20, 24, 50, 0.12), 0 2px 8px rgba(20, 24, 50, 0.12); }
+:root:is([data-theme="light"], .theme-light) .fan-hc { background: rgba(255, 255, 255, 0.95); box-shadow: inset 0 0 0 1px rgba(20, 24, 50, 0.1), 0 24px 60px rgba(20, 24, 50, 0.18); }
+:root:is([data-theme="light"], .theme-light) .fan-hc-avw { background: #fff; }
+
+/* ---- opaque under Reduce Transparency ---------------------------------------------------------- */
+
+:is(html.a11y-solid, html.gd-lite, html.glass-lite) .fan-card {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: linear-gradient(150deg, #2a2632, #1d2340 55%, #241d3c);
+}
+:is(html.a11y-solid, html.gd-lite, html.glass-lite) .fan-sent { background: linear-gradient(120deg, #2c2730, #231f36); }
+:is(html.a11y-solid, html.gd-lite, html.glass-lite) .fan-ntf { backdrop-filter: none; -webkit-backdrop-filter: none; background: #181b2a; }
+@media (prefers-reduced-transparency: reduce) {
+  .fan-card { backdrop-filter: none; -webkit-backdrop-filter: none; background: linear-gradient(150deg, #2a2632, #1d2340 55%, #241d3c); }
+  .fan-sent { background: linear-gradient(120deg, #2c2730, #231f36); }
+  .fan-ntf { backdrop-filter: none; -webkit-backdrop-filter: none; background: #181b2a; }
+}
+:root:is([data-theme="light"], .theme-light):is(.a11y-solid, .gd-lite, .glass-lite) .fan-card { background: linear-gradient(150deg, #fff1dc, #eef1ff 55%, #f3ecff); }
+:root:is([data-theme="light"], .theme-light):is(.a11y-solid, .gd-lite, .glass-lite) .fan-sent { background: linear-gradient(120deg, #fff1dc, #f3ecff); }
+:root:is([data-theme="light"], .theme-light):is(.a11y-solid, .gd-lite, .glass-lite) .fan-ntf { background: #fff; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fan-card, .fan-ntf { animation: none; }
+  .fan-btn, .fan-tog, .fan-tog::after { transition: none; }
+}
+html.reduce-motion .fan-card,
+html.reduce-motion .fan-ntf { animation: none; }
+
+@media (max-width: 768px), (max-device-width: 599px), (max-device-height: 599px) {
+  .fan-sent { margin-left: 12px; max-width: calc(100% - 24px); }
+}

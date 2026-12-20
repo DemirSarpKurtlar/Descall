@@ -156,6 +156,7 @@ module.exports = {
     spoilerImage: "Spoiler-Bild",
     spoilerVideo: "Spoiler-Video",
     pokePlain: "Hat dich angestupst",
+    annivPlain: "Hat euren Freundschaftstag gefeiert",
     badgeCardPlain: "Hat eine Abzeichenkarte geteilt",
     stickerPlain: "Hat einen Sticker gesendet",
     incomingCall: "Eingehender Anruf",

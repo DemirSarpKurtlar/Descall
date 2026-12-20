@@ -79,6 +79,7 @@ import TabKeepAlive from "./TabKeepAlive";
 
 // Draft A home column (desktop navigation, Tauri first): its own chunk, never in the old layout.
 import { attachDeskLive } from "../../lib/deskLive.js";
+import AnniversaryRowChip from "../anniversary/AnniversaryRowChip.jsx";
 const DeskHomeColumn = lazy(() => import("./desknav/DeskHomeColumn.jsx"));
 
 
@@ -1238,6 +1239,7 @@ function DmRowContent({ dm, unread, timeLabel, presence: rawPresence = null, isO
       <div className="dm-info conv-row-body">
         <div className="conv-row-top">
           <span className={`dm-name ${unread > 0 ? "unread" : ""}`}>{resolveDisplayName(dm)}</span>
+          <AnniversaryRowChip userId={dm.id} />
           <span className="conv-row-meta">
             {timeLabel ? (
               <span className={`conv-time ${unread > 0 ? "unread" : ""}`}>{timeLabel}</span>

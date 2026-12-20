@@ -40,6 +40,7 @@ import { MKU_TR } from "./mku.tr.js";
 import { SPO_TR } from "./spo.tr.js";
 import { VLK_TR } from "./vlk.tr.js";
 import { CBAR_TR } from "./cbar.tr.js";
+import { FAN_TR } from "./fan.tr.js";
 import { DSTORE_TR } from "./dstore.tr.js";
 import { KESFET_TR } from "./kesfet.tr.js";
 import { SV3D_TR } from "./sv3d.tr.js";
@@ -192,6 +193,7 @@ export const nested = {
   spo: SPO_TR,
   vlk: VLK_TR,
   cbar: CBAR_TR,
+  fan: FAN_TR,
   dstore: DSTORE_TR,
   kesfet: KESFET_TR,
   sv3d: SV3D_TR,

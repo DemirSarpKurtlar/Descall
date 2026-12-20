@@ -118,6 +118,7 @@ export const AOPS_RU = {
     "birthdayNotify": "Уведомления о днях рождения",
     "dailyWheel": "Ежедневное колесо (конец примерки, уведомление)",
     "dmStreakNotify": "Уведомления о сериях в ЛС",
+    "friendAnniversaryNotify": "Уведомления о годовщинах дружбы",
     "firstWeekReminders": "Напоминания первой недели",
     "healthWatch": "Уведомления о состоянии",
     "inviteCleanup": "Очистка приглашений на серверы",

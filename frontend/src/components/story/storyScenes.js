@@ -5,8 +5,9 @@
  */
 import { formatDate, upper } from "../../i18n/format";
 import { trLocative } from "../../lib/trSuffix.js";
+import { trAblativeDate } from "../../lib/friendAnniversary.js";
 import { TIERS as STREAK_TIERS } from "../../lib/dmStreakModel.js";
-import { badgeScene, photoHiddenForStory, storyName, storySerial, streakScene, streakStartDay, streakTierFor } from "../../lib/storyShare.js";
+import { anniversaryScene, badgeScene, photoHiddenForStory, storyName, storySerial, streakScene, streakStartDay, streakTierFor } from "../../lib/storyShare.js";
 
 const dayDate = (ymd) => new Date(`${ymd}T12:00:00Z`);
 
@@ -43,6 +44,38 @@ export function buildStreakStory({ t, locale, me, peer, days, milestone = null, 
       phoneSub: t("sts.phoneSubStreak", { names, n }),
       // No "5 s video" promise where only the image can be made.
       subImage: `${t("sts.phoneSubStreak", { names, n })} · ${flame}`,
+      privacy: photoHiddenForStory(peer) ? t("sts.privacy", { name: b }) : "",
+    },
+  };
+}
+
+/** { scene, meta } for a friend anniversary (count = whole days since the friendship started). */
+export function buildAnniversaryStory({ t, locale, me, peer, since, day, elapsedText = "" }) {
+  const from = Date.parse(`${String(since || "").slice(0, 10)}T12:00:00Z`);
+  const to = Date.parse(`${String(day || "").slice(0, 10)}T12:00:00Z`);
+  const days = Number.isFinite(from) && Number.isFinite(to) ? Math.max(1, Math.round((to - from) / 86400000)) : 1;
+  const a = storyName(me);
+  const b = storyName(peer);
+  const date = formatDate(dayDate(String(since).slice(0, 10)), locale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  const dateAbl = locale === "tr" ? trAblativeDate(date) : date;
+  const names = t("fan.storyNames", { a, b });
+  const scene = anniversaryScene({
+    days,
+    me,
+    peer,
+    username: me?.username,
+    locale,
+    text: { label: upper(t("fan.storyLabel"), locale), names, since: t("fan.storySince", { date, dateAbl }), cta: t("sts.cardCta") },
+  });
+  const sub = t("fan.storySub", { names, elapsed: elapsedText });
+  return {
+    scene,
+    meta: {
+      title: t("fan.storyTitle"),
+      sub,
+      phoneTitle: t("fan.storyTitle"),
+      phoneSub: sub,
+      subImage: sub,
       privacy: photoHiddenForStory(peer) ? t("sts.privacy", { name: b }) : "",
     },
   };

@@ -138,6 +138,9 @@ import {
   HandPalm as PHandPalm,
   HandWaving as PHandWaving,
   Handshake as PHandshake,
+  HandHeart as PHandHeart,
+  CirclesThree as PCirclesThree,
+  Quotes as PQuotes,
   HardDrive as PHardDrive,
   HardDrives as PHardDrives,
   Hash as PHash,
@@ -593,6 +596,9 @@ export const Github = make(PGithubLogo, "Github");
 export const Glasses = make(PEyeglasses, "Glasses");
 export const GraduationCap = make(PGraduationCap, "GraduationCap");
 export const Handshake = make(PHandshake, "Handshake");
+export const HandHeart = make(PHandHeart, "HandHeart");
+export const CirclesThree = make(PCirclesThree, "CirclesThree");
+export const Quotes = make(PQuotes, "Quotes");
 export const HardDrive = make(PHardDrive, "HardDrive");
 export const Hexagon = make(PHexagon, "Hexagon");
 export const Home = make(PHouse, "Home");
@@ -887,6 +893,9 @@ const BY_NAME = {
   Glasses,
   GraduationCap,
   Handshake,
+  HandHeart,
+  CirclesThree,
+  Quotes,
   HardDrive,
   Hexagon,
   Home,

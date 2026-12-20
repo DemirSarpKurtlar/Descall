@@ -118,6 +118,7 @@ export const AOPS_TR = {
     "birthdayNotify": "Doğum günü bildirimleri",
     "dailyWheel": "Günlük çark (deneme bitişi, hazır bildirimi)",
     "dmStreakNotify": "DM serisi bildirimleri",
+    "friendAnniversaryNotify": "Arkadaşlık yıl dönümü bildirimleri",
     "firstWeekReminders": "İlk hafta hatırlatmaları",
     "healthWatch": "Sağlık bildirimleri",
     "inviteCleanup": "Sunucu daveti temizliği",

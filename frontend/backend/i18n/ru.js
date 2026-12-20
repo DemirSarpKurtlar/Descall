@@ -153,6 +153,7 @@ module.exports = {
     spoilerImage: "Изображение-спойлер",
     spoilerVideo: "Видео-спойлер",
     pokePlain: "Толкнул(а) вас",
+    annivPlain: "Отметил(а) годовщину вашей дружбы",
     badgeCardPlain: "Поделился(-ась) карточкой значка",
     stickerPlain: "Отправил(а) стикер",
     incomingCall: "Входящий звонок",

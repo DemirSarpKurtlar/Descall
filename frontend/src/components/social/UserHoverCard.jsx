@@ -32,6 +32,7 @@ import { cachedGlance, formatDuration, glanceQuery, loadGlance, presenceFromRow 
 import { Gamepad2, Volume2, Monitor, Send, Clock } from "../ui/Icon.jsx";
 import StoryRing, { StoryNewChip } from "../stories/StoryRing.jsx";
 import "../../styles/user-hover-card.css";
+import FriendSince from "../anniversary/FriendSince.jsx";
 
 // Descall+ game status card (the member's perk; the server decides who may see it).
 const PremiumGameCard = lazy(() => import("../../premium/gaming/PremiumGameCard.jsx"));
@@ -283,6 +284,7 @@ export default function UserHoverCard({ user, anchor, onPointerEnter, onPointerL
         </div>
       </div>
 
+      {!isSelf ? <FriendSince userId={merged.id} variant="hover" /> : null}
       <div className="uhc-badges uhc3-badges"><CountryBadge user={merged} /></div>
       {model.customStatus ? <div className="uhc3-custom">{model.customStatus}</div> : null}
       {usageToday ? (

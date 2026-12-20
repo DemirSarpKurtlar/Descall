@@ -161,6 +161,8 @@ import { SPRINGS, framerSpring, REDUCED_MOTION_FADE, cssSpring } from "../../lib
 import { motionBlur } from "../../lib/motionBlur.js";
 import StoryReplyCard from "../stories/StoryReplyCard.jsx";
 import { storyReplyOf } from "../../lib/stories/model";
+import { parseAnnivToken } from "../../lib/friendAnniversary";
+import { AnniversarySent } from "../anniversary/AnniversaryParts.jsx";
 import { hidesText as storyHidesText } from "../../lib/stories/dmCard";
 
 /** Parts of a message's own toolbar; a press inside them does not close it. */
@@ -356,6 +358,7 @@ function MessageList({
   editingMessageId = null,
   onStartEdit,
   conversationStart = null,
+  anniversaryCard = null,
 }) {
   const t = useT();
   const glassUi = useGlassUi();
@@ -819,6 +822,7 @@ function MessageList({
     // My own replies after their first unread message are not unread: walk over them.
     // A mark (draft A) puts the line above its message when that one is loaded.
     const unreadStart = isSearching ? -1 : unreadFromId ? separatorIndex(msgs, unreadFromId, unreadStartIndex(msgs, unreadCount, myId)) : unreadStartIndex(msgs, unreadCount, myId);
+    const todayKey = dayKeyOf(new Date().toISOString());
 
     const flush = () => {
       if (currentGroup) {
@@ -834,6 +838,7 @@ function MessageList({
         flush();
         grouped.push({
           isDaySep: true,
+          isToday: dayKey === todayKey,
           label: formatDayLabel(msg.timestamp, t),
           id: `day-${dayKey}-${index}`,
         });
@@ -859,6 +864,13 @@ function MessageList({
       if (msg.type === "member_removed" || msg.type === "member_left") {
         flush();
         grouped.push({ isMemberEvent: true, eventMsg: msg, id: msg.id });
+        return;
+      }
+      // Arkadaşlık yıl dönümü: a Kutla token is its own "kutladı" row (1:1 DMs only).
+      const anniv = activeDmUser && !msg.mediaUrl && !msg.media_url ? parseAnnivToken(msg.text) : null;
+      if (anniv) {
+        flush();
+        grouped.push({ isAnniv: true, annivMsg: msg, token: anniv, id: msg.id });
         return;
       }
       if (msg.type === "active_call") {
@@ -898,7 +910,7 @@ function MessageList({
 
     flush();
     return grouped;
-  }, [searchedMessages, unreadCount, unreadFromId, isSearching, t, myId]);
+  }, [searchedMessages, unreadCount, unreadFromId, isSearching, t, myId, activeDmUser]);
 
   // Roving focus over the bubbles (DOM only, so no bubble re-renders): one bubble is in
   // the Tab order, the newest unless focus is already in the list. Runs only when the
@@ -1108,10 +1120,30 @@ function MessageList({
       <MarkUnreadContext.Provider value={markCtx}>
       {withBirthdayCard(groupedMessages.map((group, groupIndex) => {
         if (group.isDaySep) {
-          return (
+          const sep = (
             <div key={group.id || `day-${groupIndex}`} className="message-day-sep">
               <span>{group.label}</span>
             </div>
+          );
+          if (!(group.isToday && anniversaryCard && !isSearching)) return sep;
+          return (
+            <Fragment key={group.id || `day-${groupIndex}`}>
+              {sep}
+              {anniversaryCard}
+            </Fragment>
+          );
+        }
+        if (group.isAnniv) {
+          const m = group.annivMsg;
+          return (
+            <AnniversarySent
+              key={group.id || `anniv-${groupIndex}`}
+              token={group.token}
+              sender={senderFor(m.from)}
+              me={senderFor(currentUser || me)}
+              peer={senderFor(activeDmUser)}
+              timestamp={m.timestamp}
+            />
           );
         }
         if (group.isUnreadSep) {
@@ -1258,6 +1290,7 @@ function MessageList({
           </div>
         );
       }), bdayAfter, bdayCard)}
+      {anniversaryCard && !isSearching && !groupedMessages.some((g) => g.isDaySep && g.isToday) ? anniversaryCard : null}
       </MarkUnreadContext.Provider>
       {voiceOutbox}
       <div ref={messagesEndRef} className="message-list-end" />
