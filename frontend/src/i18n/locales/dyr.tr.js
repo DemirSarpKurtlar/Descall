@@ -161,6 +161,8 @@ export const YEAR_RECAP_TR = {
   "shServers": "Sunucu adlarını göster",
   "shFoot": "Kartta mesaj içeriği yok: yalnızca sayılar, adlar ve davet bağlantın ({url}).",
   "shPreparing": "Video hazırlanıyor",
+  "shWaitHint": "Paylaşım düğmeleri video hazır olunca açılır. Görsel ve Sohbete gönder şimdi kullanılabilir.",
+  "shNoVideo": "Bu cihazda video yapılamadı: görsel paylaşılır.",
   "shPosted": "Hikâyene eklendi",
   "shFailed": "Paylaşılamadı, tekrar dene",
   "shSaved": "Kaydedildi",

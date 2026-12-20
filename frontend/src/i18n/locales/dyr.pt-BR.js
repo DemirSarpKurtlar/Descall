@@ -161,6 +161,8 @@ export const YEAR_RECAP_PT_BR = {
   "shServers": "Mostrar nomes dos servidores",
   "shFoot": "O cartão não tem conteúdo de mensagens: só números, nomes e seu link de convite ({url}).",
   "shPreparing": "Preparando o vídeo",
+  "shWaitHint": "Os botões de compartilhar ficam ativos quando o vídeo estiver pronto. “Imagem” e “Enviar para uma conversa” já funcionam.",
+  "shNoVideo": "Este aparelho não conseguiu fazer o vídeo: a imagem será compartilhada.",
   "shPosted": "Adicionado ao seu story",
   "shFailed": "Não foi possível compartilhar, tente de novo",
   "shSaved": "Salvo",
