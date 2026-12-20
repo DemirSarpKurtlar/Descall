@@ -50,6 +50,9 @@ check("preview names follow Turkish genitive and drop empty game tags", () => {
   assert.equal(previewName("{ad} · {oyun}", { name: "Ece" }), "Ece");
   assert.equal(previewName("{ad} · {oyun}", { name: "Ece", game: "Satranç" }), "Ece · Satranç");
   assert.equal(previewName("Oda {sayı}", { number: 3 }), "Oda 3");
+  // Tags typed into a name or a game stay text (same rule as the server's renderName).
+  assert.equal(previewName("{ad} · {oyun}", { name: "Ali {oyun}", game: "Minecraft" }), "Ali {oyun} · Minecraft");
+  assert.equal(previewName("{ad} #{sayı}", { name: "Oda {sayı}", number: 4 }), "Oda {sayı} #4");
 });
 
 check("template errors", () => {

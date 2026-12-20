@@ -54,6 +54,13 @@ ok("renderName: Turkish genitive, game, number", () => {
   assert.ok(m.renderName("{ad}", { name: "a".repeat(200) }).length <= 100);
 });
 
+ok("renderName: tags inside a name or a game are text, never expanded", () => {
+  assert.equal(m.renderName("{ad} · {oyun}", { name: "Ali {oyun}", game: "Minecraft" }), "Ali {oyun} · Minecraft");
+  assert.equal(m.renderName("{ad}", { name: "Ali - {oyun}" }), "Ali - {oyun}");
+  assert.equal(m.renderName("{ad} #{sayı}", { name: "Oda {sayı}", number: 4 }), "Oda {sayı} #4");
+  assert.equal(m.renderName("{oyun} {sayı}", { name: "x", game: "{sayı}", number: 2 }), "{sayı} 2");
+});
+
 ok("nextNumber", () => {
   assert.equal(m.nextNumber([]), 1);
   assert.equal(m.nextNumber([1, 2, 4]), 3);

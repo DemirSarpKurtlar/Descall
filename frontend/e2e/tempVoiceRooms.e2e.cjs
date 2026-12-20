@@ -14,6 +14,8 @@
  *   3. the owner's room: header "Geçici oda · 3 / 5 · kilitli", crown button, the room popover
  *      (name, limit, Açık / Kilitli, people with Devret / remove, Davet et, Odayı kapat)
  *   4. a room I sat in closes: "... kapandı" card
+ *   5. "Sese katıl" from the creator's right-click menu opens one room and never joins the
+ *      creator itself (the server refuses that join with TEMP_CREATOR and the user saw an error)
  * iPhone 393x852: channel list, the settings page, the room sheet, "Oda artık senin" card.
  *
  *   VITE_API_BASE_URL=http://127.0.0.1:5361 VITE_SOCKET_URL=http://127.0.0.1:5361 npx vite build --outDir dist-e2e
@@ -78,6 +80,8 @@ function extraApi(p, method) {
     if (method === 'PUT') { writes.push('creator PUT'); return { ...creatorCfg, channel: CREATOR }; }
     return creatorCfg;
   }
+  if (p === '/api/webrtc/ice-config') return { iceServers: [{ urls: 'turn:127.0.0.1:3478', username: 'e2e', credential: 'e2e' }], ttl: 3600 };
+  if (p === `/api/servers/${SID}/temp-rooms` && method === 'POST') { writes.push('room open'); return { channel: MINE, reused: true }; }
   const m = p.match(new RegExp(`^/api/servers/${SID}/temp-rooms/([0-9a-f-]{36})(/\\w+)?$`));
   if (m) { writes.push(`room ${method}${m[2] || ''}`); return { channel: MINE }; }
   if (new RegExp(`^/api/servers/${SID}/members`).test(p)) return { members: Object.values(P).map((u) => ({ userId: u.id, user: u, username: u.username, displayName: u.displayName, roles: [] })), total: 9 };
@@ -86,7 +90,9 @@ function extraApi(p, method) {
 }
 
 const statesNow = () => Object.entries(voice).map(([channelId, members]) => ({ channelId, members, memberCount: members.length }));
+const voiceJoins = [];
 function onSocket(socket) {
+  socket.on('server:voice:join', ({ channelId } = {}) => voiceJoins.push(String(channelId)));
   socket.on('server:voice:subscribe', ({ serverId } = {}) => {
     if (serverId !== SID) return;
     socket.emit('server:voice:states', { serverId: SID, states: statesNow() });
@@ -101,7 +107,7 @@ async function main() {
   if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
   const srv = await mock.start({ dist: DIST, port: PORT, extraApi, onSocket });
   const baseUrl = `http://127.0.0.1:${srv.port}`;
-  const browser = await pw.chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox'] });
+  const browser = await pw.chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
   const fails = [];
   const errors = [];
   const shots = [];
@@ -237,6 +243,36 @@ async function main() {
         check(await visible(page.locator('[data-testid="tvr-closed-toast"], .tvr-toast.is-closed')), `${tag} 4: no "kapandı" card`);
         await page.waitForTimeout(500);
         await shot(page, `${tag}-closed`, `${tag}-closed`);
+
+        // 5. "Sese katıl" on the creator: one room, never a join of the creator
+        if (theme === 'dark') {
+          const opensBefore = writes.filter((w) => w === 'room open').length;
+          voiceJoins.length = 0;
+          // A slow network (phone, Render cold path): the room answer comes after the mic is up.
+          await page.route(`${baseUrl}/api/servers/${SID}/temp-rooms`, async (r) => { await new Promise((res) => setTimeout(res, 1500)); return r.continue(); });
+          await reveal(page, CREATOR);
+          // "Sohbeti aç" on a creator must not drop the user into voice (it opened a room, mic on).
+          await row(page, CREATOR).click({ button: 'right' }).catch(() => {});
+          const chatItem = page.locator('.server-channel-menu [role="menuitem"]').filter({ hasText: 'Sohbeti aç' });
+          if (await visible(chatItem, 2000)) {
+            await chatItem.first().click().catch(() => {});
+            await page.waitForTimeout(2500);
+          } else await page.keyboard.press('Escape').catch(() => {});
+          check(writes.filter((w) => w === 'room open').length === opensBefore && !voiceJoins.length, `${tag} 5: "Sohbeti aç" on the creator opened a room / joined voice (joins: ${voiceJoins.join(', ') || 'none'})`);
+          await page.waitForTimeout(300);
+          const joinsFrom = writes.filter((w) => w === 'room open').length;
+          voiceJoins.length = 0;
+          await row(page, CREATOR).click({ button: 'right' }).catch(() => {});
+          const joinItem = page.locator('.server-channel-menu [role="menuitem"]').filter({ hasText: 'Sese katıl' });
+          check(await visible(joinItem), `${tag} 5: the creator menu has no "Sese katıl"`);
+          await joinItem.first().click().catch(() => {});
+          await page.waitForTimeout(4000);
+          const opens = writes.filter((w) => w === 'room open').length - joinsFrom;
+          if (process.env.TVR_DEBUG) console.log("[tvr5] joins", voiceJoins, "opens", opens);
+          check(opens === 1, `${tag} 5: "Sese katıl" opened ${opens} rooms (want 1)`);
+          check(!voiceJoins.includes(CREATOR.id), `${tag} 5: the app tried to join the creator itself (joins: ${voiceJoins.join(', ') || 'none'})`);
+          check(voiceJoins.includes(MINE.id), `${tag} 5: the app did not join the opened room (joins: ${voiceJoins.join(', ') || 'none'})`);
+        }
       }
       await ctx.close();
     }
