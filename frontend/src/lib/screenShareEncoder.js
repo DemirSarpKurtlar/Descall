@@ -137,7 +137,7 @@ export function applyScreenCodecPreferences(transceiver, { blocked = [], allowed
  * preference by content (text keeps resolution, motion balances), scalability mode for SFU.
  * Engines that reject a member get the call again without it.
  */
-export async function tuneScreenSender(sender, { maxBitrate, maxFramerate, contentHint = "motion", transport = "mesh", family = "" } = {}) {
+export async function tuneScreenSender(sender, { maxBitrate, maxFramerate, contentHint = "motion", transport = "mesh", family = "", scaleDownBy = null } = {}) {
   if (!sender || typeof sender.getParameters !== "function") return false;
   const build = ({ withDegradation, withScalability }) => {
     const params = sender.getParameters();
@@ -145,6 +145,8 @@ export async function tuneScreenSender(sender, { maxBitrate, maxFramerate, conte
     const enc = params.encodings[0];
     if (Number.isFinite(maxBitrate) && maxBitrate > 0) enc.maxBitrate = Math.round(maxBitrate);
     if (Number.isFinite(maxFramerate) && maxFramerate > 0) enc.maxFramerate = Math.round(maxFramerate);
+    // Mesh copy size (screenShareCodec.meshCopyScaleDownBy); null = leave it as it is.
+    if (Number.isFinite(scaleDownBy) && scaleDownBy >= 1) enc.scaleResolutionDownBy = scaleDownBy;
     enc.priority = "high";
     enc.networkPriority = "high";
     if (withDegradation) params.degradationPreference = degradationPreferenceFor(contentHint);
@@ -271,14 +273,14 @@ function createSession(track, env) {
         return false;
       }
       const hw = await probeAv1Encode({ width: w, height: h, fps }, env2);
-      this.av1Allowed = av1EncodeAllowed({ hw, cores: hwCores(env2), width: w, height: h, fps, encoders });
+      this.av1Allowed = av1EncodeAllowed({ hw, cores: hwCores(env2), width: w, height: h, fps, encoders, contentHint: this.config.contentHint });
       return this.av1Allowed;
     },
     av1Ok() {
       if (this.av1Allowed != null) return this.av1Allowed;
       const [w, h] = RES_SIZE[this.config.resolution] || RES_SIZE["1080p"];
       const encoders = this.config.transport === "sfu" ? 1 : Math.max(1, Number(this.config.peerCount) || 1);
-      return av1EncodeAllowed({ hw: null, cores: hwCores(env), width: w, height: h, fps: this.config.fps, encoders });
+      return av1EncodeAllowed({ hw: null, cores: hwCores(env), width: w, height: h, fps: this.config.fps, encoders, contentHint: this.config.contentHint });
     },
     /** Order codecs on the transceiver (sync: call before the offer) and watch the sender. */
     attach(pc, sender, { transceiver = null } = {}) {

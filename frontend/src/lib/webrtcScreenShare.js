@@ -7,7 +7,7 @@ import { isDesktopShell } from "./desktopShell.js";
 import { classifyInboundMedia, guardDisplayCapture, ROLE_SCREEN } from "./screenShareIdentity.js";
 import { t } from "../i18n/runtime.js";
 import { processScreenShareAudio } from "../premium/audio/streamAudio.js";
-import { screenMaxBitrate } from "./screenShareCodec.js";
+import { meshCopyScaleDownBy, screenMaxBitrate } from "./screenShareCodec.js";
 import {
   applyScreenCodecPreferences,
   encoderConfigFromQuality,
@@ -794,17 +794,29 @@ export async function optimizeScreenShareTrack(
  */
 export async function optimizeScreenShareSender(
   sender,
-  { maxBitrate = 2_200_000, maxFramerate = 30, pc = null, transport = "mesh" } = {}
+  { maxBitrate = 2_200_000, maxFramerate = 30, pc = null, transport = "mesh", copies = 0 } = {}
 ) {
   if (!sender) return;
   const track = sender.track || null;
   const session = track && track.kind === "video" ? screenEncoderFor(track) : null;
   if (session && pc && !session.senders().includes(sender)) session.attach(pc, sender);
+  // `copies` = mesh copies of this share right now (0 = caller does not know: size untouched).
+  let scaleDownBy = null;
+  if (copies > 0 && track?.kind === "video") {
+    let height = 0;
+    try {
+      height = Number(track.getSettings?.().height) || 0;
+    } catch {
+      height = 0;
+    }
+    scaleDownBy = meshCopyScaleDownBy({ height, copies, transport });
+  }
   const ok = await tuneScreenSender(sender, {
     maxBitrate,
     maxFramerate,
     contentHint: session?.config?.contentHint || track?.contentHint || "motion",
     transport,
+    scaleDownBy,
   });
   if (!ok) console.warn("[ScreenShare] setParameters failed");
 }
@@ -813,21 +825,51 @@ export async function optimizeScreenShareSender(
  * Sender added for a viewer that joined mid-share (or after a glare rollback): same
  * ceiling as the others, from the share's encoder session (quality pick, fps, transport).
  */
-export function tuneLateScreenSender(pc, sender, peerCount = 1) {
+export function tuneLateScreenSender(pc, sender, peerCount = 1, { transport = "" } = {}) {
   const track = sender?.track || null;
   if (!track || track.kind !== "video") return Promise.resolve();
   const cfg = screenEncoderFor(track)?.config || {};
+  // A direct link next to an SFU share (a member the SFU refused) is a mesh copy.
+  const tx = transport || cfg.transport || "mesh";
   return optimizeScreenShareSender(sender, {
     maxBitrate: screenMaxBitrate({
       resolution: cfg.resolution || "1080p",
       fps: cfg.fps || 30,
       peerCount: Math.max(1, peerCount),
-      transport: cfg.transport || "mesh",
+      transport: tx,
     }),
     maxFramerate: cfg.fps || 30,
     pc,
-    transport: cfg.transport || "mesh",
+    transport: tx,
+    copies: tx === "sfu" ? 0 : Math.max(1, peerCount),
   }).catch(() => {});
+}
+
+/** Live mesh copies of the share: links that still carry a screen video sender. */
+export function liveMeshScreenLinks(peers) {
+  const out = [];
+  for (const peer of peers || []) {
+    const pc = peer?.pc || null;
+    const sender = peer?.screenSender || null;
+    if (!pc || !sender?.track || sender.track.readyState === "ended") continue;
+    if (pc.connectionState === "closed" || pc.signalingState === "closed") continue;
+    out.push({ pc, sender });
+  }
+  return out;
+}
+
+/**
+ * Re-cap every mesh copy of the share for the number of copies there are now.
+ * The copies share one uplink, so a viewer joining lowers everyone's ceiling and a
+ * viewer leaving raises it again; before, only the newest copy was capped and the
+ * first ones kept the 1:1 rate (2 viewers of 1080p30 = 9 Mb/s, voice starved).
+ */
+export function retuneMeshScreenSenders(peers) {
+  const links = liveMeshScreenLinks(peers);
+  const n = Math.max(1, links.length);
+  return Promise.all(
+    links.map(({ pc, sender }) => tuneLateScreenSender(pc, sender, n, { transport: "mesh" }))
+  );
 }
 
 /** Prefer AV1 > VP9 > browser default for screen share on this sender's transceiver. */
