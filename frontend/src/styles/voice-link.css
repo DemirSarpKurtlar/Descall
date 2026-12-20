@@ -49,12 +49,12 @@
   padding: 6px;
 }
 .vlk-sub .vlk-copy {
-  font-size: 14px;
+  font-size: 0.875rem;
   min-height: 38px;
 }
 .vlk-kbd {
   margin-left: auto;
-  font-size: 11px;
+  font-size: var(--fs-11);
   font-weight: 600;
   padding: 2px 6px;
   border-radius: 6px;
@@ -70,7 +70,7 @@
   gap: 12px;
   height: 36px;
   padding: 0 10px;
-  font-size: 13px;
+  font-size: var(--fs-13);
   border-radius: 9px;
 }
 .vlk-opt > span {
@@ -100,7 +100,7 @@
 .vlk-sub-note {
   margin: 2px 0 0;
   padding: 4px 10px 6px;
-  font-size: 11px;
+  font-size: var(--fs-11);
   line-height: 1.45;
   opacity: 0.55;
 }
@@ -149,7 +149,7 @@
 .vlk-new {
   flex: none;
   margin-left: 6px;
-  font-size: 9.5px;
+  font-size: 0.59375rem;
   font-weight: 800;
   letter-spacing: 0.04em;
   padding: 2px 6px;
@@ -208,12 +208,12 @@
 }
 .vlk-sheet-head b {
   display: block;
-  font-size: 17px;
+  font-size: var(--fs-17);
   font-weight: 700;
 }
 .vlk-sheet-head small {
   display: block;
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--vlk-ink3);
   margin-top: 1px;
 }
@@ -237,7 +237,7 @@
   background: none;
   color: inherit;
   font: inherit;
-  font-size: 16px;
+  font-size: 1rem;
   text-align: left;
   cursor: pointer;
 }
@@ -256,7 +256,7 @@
 }
 .vlk-sheet-foot {
   margin: 12px 6px 0;
-  font-size: 12px;
+  font-size: var(--fs-12);
   line-height: 1.5;
   color: var(--vlk-ink3);
 }
@@ -308,12 +308,12 @@
 }
 .vlk-knock-h b {
   display: block;
-  font-size: 14.5px;
+  font-size: 0.90625rem;
   font-weight: 650;
 }
 .vlk-knock-h small {
   display: block;
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--vlk-ink3);
 }
 .vlk-knock-btns {
@@ -337,7 +337,7 @@
   padding: 0 16px;
   font: inherit;
   font-weight: 650;
-  font-size: 13.5px;
+  font-size: 0.84375rem;
   color: var(--vlk-ink);
   cursor: pointer;
   transition: transform 120ms ease, filter 120ms ease;
@@ -367,7 +367,7 @@
 .vlk-btn.is-lg {
   height: 48px;
   border-radius: 14px;
-  font-size: 15px;
+  font-size: var(--fs-15);
   padding: 0 22px;
   width: 100%;
 }
@@ -406,7 +406,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 17px;
+  font-size: var(--fs-17);
   font-weight: 750;
 }
 .vlk-mark {
@@ -460,7 +460,7 @@
   border-radius: 24px;
   margin: -40px 0 0 22px;
   object-fit: cover;
-  font-size: 26px;
+  font-size: 1.625rem;
   font-weight: 800;
   color: #fff;
   box-shadow: 0 0 0 5px var(--vlk-card-edge);
@@ -473,7 +473,7 @@
   padding: 12px 24px 24px;
 }
 .vlk-eyebrow {
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 650;
   color: var(--vlk-ink3);
   letter-spacing: 0.04em;
@@ -484,7 +484,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 24px;
+  font-size: 1.5rem;
   font-weight: 750;
   letter-spacing: -0.01em;
   line-height: 1.2;
@@ -497,7 +497,7 @@
 }
 .vlk-subline {
   margin-top: 4px;
-  font-size: 13.5px;
+  font-size: 0.84375rem;
   color: var(--vlk-ink2);
 }
 .vlk-live {
@@ -517,12 +517,12 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 13.5px;
+  font-size: 0.84375rem;
   font-weight: 650;
 }
 .vlk-live small {
   display: block;
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--vlk-ink3);
   margin-top: 2px;
 }
@@ -568,7 +568,7 @@
   background: none;
   color: inherit;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-13);
   text-align: left;
   cursor: pointer;
 }
@@ -614,7 +614,7 @@
 }
 .vlk-fine {
   margin: 12px 0 0;
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   line-height: 1.5;
   color: var(--vlk-ink3);
   text-align: center;
@@ -626,16 +626,16 @@
   margin-top: 12px;
   padding: 12px 14px;
   border-radius: 14px;
-  font-size: 13px;
+  font-size: var(--fs-13);
 }
 .vlk-err b {
   display: block;
-  font-size: 13.5px;
+  font-size: 0.84375rem;
   font-weight: 650;
 }
 .vlk-err small {
   display: block;
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--vlk-ink3);
   margin-top: 1px;
 }
@@ -682,7 +682,7 @@
   align-items: center;
   gap: 12px;
   padding: 22px 24px;
-  font-size: 15px;
+  font-size: var(--fs-15);
 }
 .vlk-retry {
   position: absolute;
@@ -724,41 +724,41 @@
   height: 66px;
   border-radius: 20px;
   margin: -34px 0 0 14px;
-  font-size: 22px;
+  font-size: 1.375rem;
   box-shadow: 0 0 0 4px var(--vlk-card-edge);
 }
 .vlk-page.is-phone .vlk-in {
   padding: 10px 14px 16px;
 }
 .vlk-page.is-phone .vlk-eyebrow {
-  font-size: 11px;
+  font-size: var(--fs-11);
 }
 .vlk-page.is-phone .vlk-h {
-  font-size: 20px;
+  font-size: var(--fs-20);
   margin-top: 4px;
 }
 .vlk-page.is-phone .vlk-subline {
-  font-size: 12.5px;
+  font-size: 0.78125rem;
 }
 .vlk-page.is-phone .vlk-live {
   margin-top: 12px;
   padding: 10px 12px;
 }
 .vlk-page.is-phone .vlk-live b {
-  font-size: 12.5px;
+  font-size: 0.78125rem;
 }
 .vlk-page.is-phone .vlk-live small {
-  font-size: 11px;
+  font-size: var(--fs-11);
 }
 .vlk-page.is-phone .vlk-btns {
   margin-top: 12px;
 }
 .vlk-page.is-phone .vlk-btn.is-lg {
   height: 44px;
-  font-size: 14.5px;
+  font-size: 0.90625rem;
 }
 .vlk-page.is-phone .vlk-fine {
-  font-size: 11px;
+  font-size: var(--fs-11);
 }
 
 /* ---------- light theme ---------- */

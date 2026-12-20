@@ -1,4 +1,7 @@
 "use strict";
+// Modules this test loads build the Supabase client on require; a placeholder keeps them offline.
+process.env.SUPABASE_URL = process.env.SUPABASE_URL || "http://127.0.0.1:9";
+process.env.SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || "test";
 
 // Doğum günü pure rules: node frontend/backend/lib/birthdays/model.selftest.cjs
 

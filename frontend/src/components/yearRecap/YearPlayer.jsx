@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import OverlayPortal from "../ui/OverlayPortal.jsx";
+import useModalFocus from "../../hooks/useModalFocus";
 import { useLocale } from "../../context/LocaleContext";
 import { buildDeck, cardScene, PALETTES } from "../../lib/yearRecap/model.js";
 import { loadYearFonts } from "../../lib/yearRecap/yearFonts.js";
@@ -111,13 +112,9 @@ export default function YearPlayer({ view, me, onClose, startAt = 0 }) {
     if (!sheet) rootRef.current?.focus({ preventScroll: true });
   }, [sheet]);
 
-  useEffect(() => {
-    const prev = document.activeElement;
-    rootRef.current?.focus({ preventScroll: true });
-    return () => {
-      if (prev && typeof prev.focus === "function") prev.focus({ preventScroll: true });
-    };
-  }, []);
+  // Focus moves to the story on open, Tab stays inside (the share sheet is portaled into it),
+  // the page behind is inert, and focus goes back to the opener on close.
+  useModalFocus(true, rootRef, { initialFocus: rootRef });
 
   const onKey = (e) => {
     const p = playerRef.current;

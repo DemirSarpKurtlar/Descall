@@ -58,7 +58,7 @@ export const C4Board = memo(function C4Board({ board, cols = 7, rows = 6, line =
   const win = new Set(line || []);
   const full = (c) => Boolean(board[c]);
   return (
-    <div className={`cgm-c4${mini ? " is-mini" : ""}${canPlay ? " is-live" : ""}`} style={{ "--cgm-cols": cols }} aria-label={t("cgm.kind.c4")}>
+    <div className={`cgm-c4${mini ? " is-mini" : ""}${canPlay ? " is-live" : ""}`} style={{ "--cgm-cols": cols }} role="group" aria-label={t("cgm.kind.c4")}>
       {Array.from({ length: rows * cols }, (_, i) => {
         const m = board[i];
         const cls = [m === "x" ? "a" : m === "o" ? "b" : "", win.has(i) ? `cgm-wl${glow ? " is-glow" : ""}` : ""].filter(Boolean).join(" ");
@@ -190,7 +190,7 @@ export function QuizBody({ g, meId, canAnswer, onPick, t }) {
 
 export function QuizBoard({ rows, meId, people, t }) {
   return (
-    <div className="cgm-lb" aria-label={t("cgm.leaderboard")}>
+    <div className="cgm-lb" role="group" aria-label={t("cgm.leaderboard")}>
       {rows.slice(0, 5).map((r) => {
         const p = people?.[r.id];
         const me = String(r.id) === String(meId);

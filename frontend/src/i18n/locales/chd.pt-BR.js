@@ -14,7 +14,7 @@ export const CHD_PT_BR = {
     "iphone": "iPhone de {owner}",
     "ipad": "iPad",
     "android": "Celular Android",
-    "desktop": "Descall Desktop",
+    "desktop": "App Descall para computador",
     "web": "{browser} · {os}",
     "webAny": "Navegador · {os}",
     "webBare": "Navegador"

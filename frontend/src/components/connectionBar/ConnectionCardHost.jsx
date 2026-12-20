@@ -7,6 +7,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowRight, ArrowRightLeft, Copy, RefreshCw } from "../ui/Icon.jsx";
 import OverlayPortal from "../ui/OverlayPortal.jsx";
+import { focusablesIn } from "../../hooks/useModalFocus";
 import { Avatar } from "../ui/Avatar";
 import { useLocale, useT } from "../../context/LocaleContext";
 import { useToast } from "../../context/ToastContext";
@@ -215,6 +216,21 @@ export default function ConnectionCardHost() {
     if (!card) return undefined;
     const onKey = (e) => {
       if (e.key === "Escape") close();
+      // Phone sheet is modal: Tab / Shift+Tab stay inside it (the scrim keeps its tap-to-close).
+      if (e.key === "Tab" && phone && ref.current) {
+        const items = focusablesIn(ref.current);
+        const active = document.activeElement;
+        if (!items.length) {
+          e.preventDefault();
+          ref.current.focus({ preventScroll: true });
+        } else if (e.shiftKey && (active === items[0] || active === ref.current || !ref.current.contains(active))) {
+          e.preventDefault();
+          items[items.length - 1].focus();
+        } else if (!e.shiftKey && (active === items[items.length - 1] || !ref.current.contains(active))) {
+          e.preventDefault();
+          items[0].focus();
+        }
+      }
     };
     const onDown = (e) => {
       if (ref.current?.contains(e.target)) return;

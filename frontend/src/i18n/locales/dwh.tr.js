@@ -156,7 +156,7 @@ export const DWH_TR = {
     "title": "Bir parça seç",
     "sub": "24 saat ücretsiz kuşan. Süre bitince kendiliğinden çıkar.",
     "wear": "Kuşan",
-    "wearing": "Kuşanılıyor...",
+    "wearing": "Kuşanılıyor…",
     "none": "Şu an denenecek parça yok.",
     "loading": "Parçalar yükleniyor",
     "fromStore": "Günün ürünü",

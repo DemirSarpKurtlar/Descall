@@ -486,4 +486,9 @@ export const API_DE = {
   "Only text channels and categories can be muted.": "Nur Textkanäle und Kategorien können stummgeschaltet werden.",
   "Server mute sync is not available yet.": "Die geräteübergreifende Server-Stummschaltung ist noch nicht verfügbar.",
   "mutedUntil must be a time, \"forever\" or null.": "mutedUntil muss eine Zeit, \"forever\" oder null sein.",
+  "Failed to join server.": "Beitritt zum Server fehlgeschlagen.",
+  "This chat has no messages yet.": "In diesem Chat gibt es noch keine Nachrichten.",
+  "Could not update the unread mark.": "Die Ungelesen-Markierung konnte nicht aktualisiert werden.",
+  "Not a voice link.": "Das ist kein Sprachlink.",
+  "Open your room from the channel list.": "Öffne deinen Raum über die Kanalliste.",
 };

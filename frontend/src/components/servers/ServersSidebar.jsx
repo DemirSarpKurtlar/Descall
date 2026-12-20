@@ -2623,7 +2623,7 @@ function ChannelRow({
     <span className="tvr-tag is-mut">{t("tvr.list.rooms", { n: channel.tvrRooms })}</span>
   ) : null;
   const tvrFoldRow = tvrFold ? (
-    <div className="tvr-fold" aria-label={t("tvr.list.fullLocked")}>
+    <div className="tvr-fold" role="group" aria-label={t("tvr.list.fullLocked")}>
       <span className="tvr-stack" aria-hidden="true">
         {voiceMembers.slice(0, 4).map((m) => (
           <Avatar key={m.id} name={resolveDisplayName(m) || m?.username || "User"} size={22} user={m} className="tvr-stack-av" />

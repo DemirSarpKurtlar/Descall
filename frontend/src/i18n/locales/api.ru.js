@@ -486,4 +486,9 @@ export const API_RU = {
   "Only text channels and categories can be muted.": "Заглушить можно только текстовые каналы и категории.",
   "Server mute sync is not available yet.": "Синхронизация заглушения сервера пока недоступна.",
   "mutedUntil must be a time, \"forever\" or null.": "mutedUntil должно быть временем, \"forever\" или null.",
+  "Failed to join server.": "Не удалось присоединиться к серверу.",
+  "This chat has no messages yet.": "В этом чате пока нет сообщений.",
+  "Could not update the unread mark.": "Не удалось обновить отметку «непрочитано».",
+  "Not a voice link.": "Это не голосовая ссылка.",
+  "Open your room from the channel list.": "Откройте свою комнату из списка каналов.",
 };

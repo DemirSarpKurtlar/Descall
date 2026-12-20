@@ -21,6 +21,7 @@ import { Code, Copy, EyeOff, Link2, Scissors, TextB, TextItalic, TextStrikethrou
 import { wrapMark, wrapSpoiler } from "../../../lib/spoiler.js";
 import { isMacPlatform } from "../../../lib/shortcuts.js";
 import { isNativeIosShell } from "../../../lib/glassUi.js";
+import { copyText } from "../../../lib/copyText";
 import "../../../styles/spoiler.css";
 
 const MARKS = { bold: "**", italic: "*", strike: "~~", code: "`" };
@@ -243,10 +244,11 @@ export default function useComposerFormat({ inputEl, setMessage, disabled = fals
       done = false;
     }
     if (done) return;
-    try {
-      await navigator.clipboard?.writeText(el.value.slice(a, b));
-    } catch {
-      return;
+    // Shared copy path (web clipboard, desktop bridge, then execCommand); never rejects.
+    if (!(await copyText(el.value.slice(a, b)))) return;
+    if (document.activeElement !== el) {
+      el.focus();
+      if (!cut) el.setSelectionRange?.(a, b);
     }
     if (cut) applyEdit(el, { value: el.value.slice(0, a) + el.value.slice(b), start: a, end: a }, setMessage);
   }, [inputEl, setMessage]);

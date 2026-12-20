@@ -486,4 +486,9 @@ export const API_ES = {
   "Only text channels and categories can be muted.": "Solo se pueden silenciar canales de texto y categorías.",
   "Server mute sync is not available yet.": "La sincronización del silencio del servidor aún no está disponible.",
   "mutedUntil must be a time, \"forever\" or null.": "mutedUntil debe ser una hora, \"forever\" o null.",
+  "Failed to join server.": "No se pudo unir al servidor.",
+  "This chat has no messages yet.": "Este chat todavía no tiene mensajes.",
+  "Could not update the unread mark.": "No se pudo actualizar la marca de no leído.",
+  "Not a voice link.": "No es un enlace de voz.",
+  "Open your room from the channel list.": "Abre tu sala desde la lista de canales.",
 };

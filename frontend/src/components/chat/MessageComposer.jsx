@@ -1791,15 +1791,14 @@ function MessageComposer({
             {canSpoilerMedia(pendingAttach.mediaType) ? (
               <label className="spo-attach" data-testid="spoiler-attach-switch">
                 <span>{t("spo.sendAs")}</span>
-                <input
-                  type="checkbox"
+                <button
+                  type="button"
                   role="switch"
-                  className="spo-switch"
-                  checked={pendingAttach.mediaSpoiler === true}
+                  className={`spo-switch${pendingAttach.mediaSpoiler === true ? " is-on" : ""}`}
                   aria-checked={pendingAttach.mediaSpoiler === true}
-                  onChange={(e) => {
-                    const on = e.target.checked;
-                    setPendingAttach((cur) => (cur ? { ...cur, mediaSpoiler: on } : cur));
+                  aria-label={t("spo.sendAs")}
+                  onClick={() => {
+                    setPendingAttach((cur) => (cur ? { ...cur, mediaSpoiler: cur.mediaSpoiler !== true } : cur));
                   }}
                   onPointerDown={keepComposerFocus}
                   onMouseDown={keepComposerFocus}

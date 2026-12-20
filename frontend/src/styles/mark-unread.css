@@ -35,7 +35,7 @@ html .message-unread-sep.is-marked.is-marked.is-marked.is-marked span {
   border-radius: 5px;
   background: #D7373F;
   color: #fff;
-  font-size: 10.5px;
+  font-size: 0.65625rem;
   font-weight: 800;
   line-height: 1;
   letter-spacing: 0.06em;
@@ -58,7 +58,7 @@ html .message-unread-sep.is-marked.is-marked.is-marked.is-marked span {
   pointer-events: auto;
   white-space: nowrap;
   color: var(--g-brand-fill-ink, #fff);
-  font-size: 13px;
+  font-size: var(--fs-13);
   font-weight: 700;
   background: linear-gradient(180deg, var(--mku-a), color-mix(in srgb, var(--mku-a) 88%, #2a3cb0));
   box-shadow: 0 12px 28px -12px rgba(var(--g-brand-rgb, 88, 122, 246), 0.9);
@@ -92,7 +92,7 @@ html .message-unread-sep.is-marked.is-marked.is-marked.is-marked span {
   padding: 0 10px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.2);
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
 .mku-pill .mku-pill-read:hover { background: rgba(255, 255, 255, 0.28); }
 .mku-pill button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 999px; }
@@ -104,7 +104,7 @@ html .message-unread-sep.is-marked.is-marked.is-marked.is-marked span {
   align-items: center;
   gap: 4px;
   padding-left: 12px;
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   font-weight: 500;
   opacity: 0.78;
   white-space: nowrap;
@@ -128,7 +128,7 @@ html:is([data-theme="light"], .theme-light) .mku-kbd {
 
 /* iPhone long press: "Okunmadı olarak işaretle" with "Buradan itibaren yeni sayılır" under it. */
 .mku-gmi-text { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; text-align: left; }
-.mku-gmi-sub { display: block; font-size: 12px; font-weight: 400; opacity: 0.62; margin-top: 1px; }
+.mku-gmi-sub { display: block; font-size: var(--fs-12); font-weight: 400; opacity: 0.62; margin-top: 1px; }
 
 /* Chat list, phones: swipe the row right for the leading action (88 pt, draft .swact.l). */
 .swipe-lead-actions {
@@ -155,7 +155,7 @@ html:is([data-theme="light"], .theme-light) .mku-kbd {
   gap: 4px;
   color: var(--g-brand-fill-ink, #fff);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 700;
   background: linear-gradient(180deg, color-mix(in srgb, rgba(var(--g-brand-rgb, 88, 122, 246), 1) 70%, #8aa4ff), color-mix(in srgb, rgba(var(--g-brand-rgb, 88, 122, 246), 1) 88%, #2a3cb0));
   cursor: pointer;

@@ -205,7 +205,7 @@ html.glass-ui .tvr-room.active > .server-channel-row {
 .tvr-opt { display: flex; align-items: center; gap: 10px; font-size: 0.84375rem; color: var(--tvr-ink); cursor: pointer; min-height: 30px; }
 .tvr-opt > input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
 .tvr-radio { width: 18px; height: 18px; border-radius: 50%; border: 1.8px solid rgba(255, 255, 255, 0.3); flex: none; display: grid; place-items: center; }
-:root:is([data-theme="light"], .theme-light) .tvr-radio, :root:is([data-theme="light"], .theme-light) .tvr-chk { border-color: rgba(20, 24, 40, 0.3); }
+:root:is([data-theme="light"], .theme-light) .tvr-radio { border-color: rgba(20, 24, 40, 0.3); }
 .tvr-opt > input:checked + .tvr-radio { border-color: var(--tvr-brand); }
 .tvr-opt > input:checked + .tvr-radio::after { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--tvr-brand); }
 .tvr-opt > input:focus-visible + .tvr-radio { outline: 2px solid rgba(var(--tvr-brand-rgb), 0.9); outline-offset: 2px; }
@@ -244,10 +244,6 @@ html.glass-ui .tvr-room.active > .server-channel-row {
 
 .tvr-perms { display: grid; grid-template-columns: 1fr 1fr; gap: 9px 18px; font-size: 0.84375rem; }
 .tvr-perm { display: flex; align-items: center; gap: 9px; color: var(--tvr-ink); cursor: pointer; min-height: 22px; }
-.tvr-perm > input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
-.tvr-chk { width: 18px; height: 18px; border-radius: 6px; border: 1.6px solid rgba(255, 255, 255, 0.3); flex: none; display: grid; place-items: center; color: transparent; }
-.tvr-perm > input:checked + .tvr-chk { background: var(--tvr-brand); border-color: var(--tvr-brand); color: #fff; }
-.tvr-perm > input:focus-visible + .tvr-chk { outline: 2px solid rgba(var(--tvr-brand-rgb), 0.9); outline-offset: 2px; }
 
 .tvr-hl { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: rgba(var(--tvr-brand-rgb), 0.12); border: 1px solid rgba(var(--tvr-brand-rgb), 0.35); }
 .tvr-hl-t { font-weight: 700; font-size: 0.90625rem; color: var(--tvr-ink); }

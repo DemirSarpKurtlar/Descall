@@ -10,7 +10,7 @@ export const SPO_TR = {
   "hide": "Spoiler'ı gizle",
   "mask": "[spoiler]",
   "pushImage": "Spoiler görsel",
-  "pushVideo": "Spoiler video",
+  "pushVideo": "Spoiler videosu",
   "cut": "Kes",
   "copy": "Kopyala",
   "bold": "Kalın",

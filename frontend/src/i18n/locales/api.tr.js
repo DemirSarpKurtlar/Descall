@@ -1217,4 +1217,10 @@ export const API_TR = {
   "Could not translate this message.": "Bu mesaj çevrilemedi.",
   // İlgi alanı sunucuları (lib/interestServers)
   "Interest servers are not available yet.": "İlgi alanı önerileri henüz kullanılamıyor.",
+  // Okunmadı işaretleri, ses bağlantıları, geçici odalar, katılım (Aralık 2026)
+  "Failed to join server.": "Sunucuya katılınamadı.",
+  "This chat has no messages yet.": "Bu sohbette henüz mesaj yok.",
+  "Could not update the unread mark.": "Okunmadı işareti güncellenemedi.",
+  "Not a voice link.": "Bu bir ses bağlantısı değil.",
+  "Open your room from the channel list.": "Odanı kanal listesinden aç.",
 };

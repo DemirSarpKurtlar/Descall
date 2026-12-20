@@ -44,7 +44,8 @@ const avatarJs = readFileSync(join(root, "../ui/Avatar.jsx"), "utf8");
 const avatarCss = readFileSync(join(root, "../../styles/avatar.css"), "utf8");
 assert(!/PALETTES/.test(avatarJs), "letter avatars must not hash a color palette");
 assert(!/background:\s*bg/.test(avatarJs), "letter color must come from CSS, not a per-name inline color");
-assert(/#4f72f6/.test(avatarCss) && /\.letter-avatar/.test(avatarCss), "one indigo letter gradient, shared with call tiles");
+// ai-look 04: one flat letter colour (--avatar-bg), no gradient; call tiles share it through .letter-avatar.
+assert(/\.letter-avatar\s*\{[^}]*var\(--avatar-bg/.test(avatarCss) && !/\.letter-avatar\s*\{[^}]*gradient/.test(avatarCss), "one flat letter colour, shared with call tiles");
 
 console.log("NavigationRail.tooltip.selftest.mjs: ok");
 

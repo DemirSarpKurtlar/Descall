@@ -64,7 +64,7 @@ assert.ok(list.includes('${sticker ? "has-sticker" : ""}'));
 assert.ok(readFileSync(join(here, "../components/chat/MessageContent.jsx"), "utf8").includes('className="msg-logo-emoji"'));
 const composer = readFileSync(join(here, "../components/chat/MessageComposer.jsx"), "utf8");
 assert.ok(composer.includes('data-testid="ds-picker"') && composer.includes("onSend?.(withReply(st.token));"));
-assert.ok(readFileSync(join(here, "./listPreview.js"), "utf8").includes("stripPreviewMarkdown(stickerPreviewText(body, t))"));
+assert.ok(readFileSync(join(here, "./listPreview.js"), "utf8").includes("stripPreviewMarkdown(stickerPreviewText(body, t)"));
 assert.ok(readFileSync(join(here, "./notificationService.js"), "utf8").includes("stickerPreviewText(text"));
 const css = readFileSync(join(here, "../styles/messaging-phase4.css"), "utf8");
 assert.ok(css.includes(":is(html, html.glass-ui .app-root.g-shell, html.glass-desktop .app-root) .message-bubble.has-sticker.has-sticker.has-sticker.has-sticker"), "the sticker bubble beats the glass bubble fill");

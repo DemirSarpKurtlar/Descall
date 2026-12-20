@@ -4,10 +4,11 @@
  * once per day per device ("Doğum günün kutlu olsun"), and on phones shows their celebration page
  * as a full-screen layer. Desktop shows that page inside the main area (ChatPanel).
  */
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useLocale } from "../../context/LocaleContext";
 import { Cake } from "../ui/Icon.jsx";
 import OverlayPortal from "../ui/OverlayPortal.jsx";
+import useModalFocus from "../../hooks/useModalFocus";
 import { showToast } from "../../lib/toastBus.js";
 import { resolveDisplayName } from "../../lib/userProfile";
 import { shouldGreet } from "../../lib/birthdays/model.js";
@@ -53,6 +54,9 @@ export default function BirthdayHost({ me, onNavigate }) {
   const feed = useBirthdayFeed();
   const ui = useBirthdayUi();
   const phone = usePhone();
+  const layerRef = useRef(null);
+  // Phone owner page: focus moves into the sheet, Tab stays inside, focus goes back on close.
+  useModalFocus(Boolean(ui.owner && phone), layerRef);
 
   useEffect(() => {
     refreshBirthdays();
@@ -97,7 +101,7 @@ export default function BirthdayHost({ me, onNavigate }) {
       ) : null}
       {ui.owner && phone ? (
         <OverlayPortal>
-          <div className="bday-layer" role="dialog" aria-modal="true" aria-label={t("bday.owner.row")}>
+          <div ref={layerRef} className="bday-layer" role="dialog" aria-modal="true" aria-label={t("bday.owner.row")} tabIndex={-1}>
             <Suspense fallback={null}>
               <BirthdayOwnerPage me={me} phone onClose={closeBirthdayOwnerPage} />
             </Suspense>

@@ -6,6 +6,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import OverlayPortal from "../../ui/OverlayPortal.jsx";
+import GlassCheckbox from "../../ui/GlassCheckbox.jsx";
 import useModalFocus from "../../../hooks/useModalFocus";
 import useEscapeClose from "../../../hooks/useEscapeClose";
 import { useT } from "../../../context/LocaleContext";
@@ -204,7 +205,7 @@ export default function TempCreatorSettings({ server, channel, phone = false, on
                 </div>
                 <div className="tvr-gi">
                   <div className="tvr-grow">{t("tvr.set.empty")}</div>
-                  <button type="button" className="tvr-gi-end" disabled={off} onClick={() => { const i = emptyOptions.findIndex((o) => o.value === cfg.emptyMode); set({ emptyMode: emptyOptions[(i + 1) % emptyOptions.length].value }); }}>
+                  <button type="button" className="tvr-gi-end" disabled={off} aria-label={`${t("tvr.set.empty")}: ${emptyOptions.find((o) => o.value === cfg.emptyMode)?.label || ""}`} onClick={() => { const i = emptyOptions.findIndex((o) => o.value === cfg.emptyMode); set({ emptyMode: emptyOptions[(i + 1) % emptyOptions.length].value }); }}>
                     {emptyOptions.find((o) => o.value === cfg.emptyMode)?.label}<ChevronRight size={18} />
                   </button>
                 </div>
@@ -310,8 +311,7 @@ export default function TempCreatorSettings({ server, channel, phone = false, on
                     <div className="tvr-perms">
                       {PERMS.map(([key, long]) => (
                         <label key={key} className="tvr-perm">
-                          <input type="checkbox" checked={Boolean(cfg.perms[key])} onChange={(e) => setPerm(key, e.target.checked)} />
-                          <span className="tvr-chk" aria-hidden="true"><Check size={12} weight="bold" /></span>
+                          <GlassCheckbox checked={Boolean(cfg.perms[key])} onChange={(e) => setPerm(key, e.target.checked)} />
                           {t(`tvr.set.${long}`)}
                         </label>
                       ))}
