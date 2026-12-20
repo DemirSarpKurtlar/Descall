@@ -15,7 +15,7 @@ const {
   ACTIONS,
   RESERVED,
   normalizeAccelerator,
-  isMouseBinding,
+  isHoldOnly,
   resolveBindings,
   findConflicts,
 } = require('./hotkeyLogic.cjs');
@@ -66,7 +66,7 @@ function createHotkeyManager({ globalShortcut, store = null, log = console } = {
     const blocked = new Set(issues.map((i) => i.action));
     failures = issues.slice();
     for (const [action, accel] of Object.entries(active)) {
-      if (blocked.has(action) || isMouseBinding(accel)) continue;
+      if (blocked.has(action) || isHoldOnly(accel)) continue;
       let ok = false;
       try {
         ok = globalShortcut.register(accel, () => {
@@ -122,7 +122,7 @@ function createHotkeyManager({ globalShortcut, store = null, log = console } = {
   function probe(accel) {
     const a = normalizeAccelerator(String(accel || ''));
     if (!a) return { accel: '', free: false, invalid: true };
-    if (isMouseBinding(a)) return { accel: a, free: true, mouse: true };
+    if (isHoldOnly(a)) return { accel: a, free: true, mouse: true };
     if (owned.has(a)) return { accel: a, free: true, ours: true };
     let free = false;
     try {

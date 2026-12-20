@@ -244,7 +244,7 @@ export const nested = {
       "hint": "Klicke auf ein Kürzel und drücke dann die neuen Tasten. Esc bricht ab, Rücktaste löscht es.",
       "enable": "Eigene Kürzel verwenden",
       "enableDesc": "Aus: Die Standardkürzel gelten.",
-      "holdDesc": "Zum Sprechen gedrückt halten. Eine Maus-Seitentaste geht auch.",
+      "holdDesc": "Zum Sprechen gedrückt halten. Eine Maus-Seitentaste oder eine einzelne Taste wie Alt, Strg oder Umschalt geht auch.",
       "pressKey": "Tasten drücken...",
       "pressKeyOrMouse": "Tasten oder eine Maustaste drücken...",
       "unbound": "Nicht belegt",
@@ -269,6 +269,7 @@ export const nested = {
         "reserved": "{action}: {accel} ist für Descall reserviert.",
         "needs_modifier": "{action}: Ergänze Strg, Alt oder Umschalt zu {accel}, sonst blockiert es das Tippen in anderen Apps.",
         "mouse_not_allowed": "{action}: Maustasten gehen nur für Push-to-Talk.",
+        "hold_only": "{action}: {accel} allein geht nur für Push-to-Talk.",
         "registered": "{action}: {accel} wird schon verwendet.",
         "taken": "{action}: Eine andere App verwendet {accel} bereits."
       }

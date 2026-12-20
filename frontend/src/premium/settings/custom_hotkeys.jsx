@@ -57,7 +57,8 @@ export function Panel() {
     // Probe each changed key: another app may already own it (register() refuses).
     const probes = [];
     for (const accel of Object.values(draft)) {
-      if (accel && !/^Mouse/.test(accel)) probes.push(b.invoke("premium:hotkeys:probe", accel).catch(() => null));
+      // Mouse buttons and a lone modifier are hold-to-talk only, never a shortcut to probe.
+      if (accel && !/^(Mouse[345]|[LR](Control|Alt|Shift|Super))$/.test(accel)) probes.push(b.invoke("premium:hotkeys:probe", accel).catch(() => null));
     }
     const res = await Promise.all(probes);
     const taken = res.filter((r) => r && r.free === false && !r.ours).map((r) => ({ action: Object.keys(draft).find((a) => draft[a] === r.accel), accel: r.accel, reason: "taken" }));

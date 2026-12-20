@@ -301,7 +301,7 @@ async function main() {
               t.dispatchEvent(new MouseEvent('mouseup', { button: 3, bubbles: true, cancelable: true }));
             });
             if ((await binding()) !== 'Mouse4') fails.push(`${tag}: mouse back button recorded as ${await binding()}`);
-            if (!/Mouse 4/.test(await capsText())) fails.push(`${tag}: caps show "${await capsText()}" for Mouse4`);
+            if (!/Mouse 4|Fare geri|Mouse back/.test(await capsText())) fails.push(`${tag}: caps show "${await capsText()}" for Mouse4`);
             const mouseTalk = await page.evaluate(async () => {
               const ev = [];
               const on = (e) => ev.push(e.detail?.down);
@@ -341,6 +341,25 @@ async function main() {
             });
             if (typing.inField !== 0 || typing.prevented) fails.push(`${tag}: V push to talk fired while typing in a field ${JSON.stringify(typing)}`);
             if (typing.outside < 2) fails.push(`${tag}: V push to talk did not fire outside a field ${JSON.stringify(typing)}`);
+            // AltGr (right Alt on Turkish keyboards; Windows sends Ctrl with it) records as Right Alt.
+            await page.click('[data-testid=s4v-ptt-key]');
+            await page.keyboard.down('Control');
+            await page.keyboard.down('AltRight');
+            await page.keyboard.up('Control');
+            await page.keyboard.up('AltRight');
+            if ((await binding()) !== 'AltRight') fails.push(`${tag}: AltGr recorded as ${await binding()}`);
+            // Right click on the box: an honest message, recording goes on; Esc ends it.
+            await page.click('[data-testid=s4v-ptt-key]');
+            await page.click('[data-testid=s4v-ptt-key]', { button: 'right' });
+            const note = (await page.locator('[data-testid=s4v-ptt-key-note]').innerText()).trim();
+            if (!note) fails.push(`${tag}: no message for a right click`);
+            if ((await page.getAttribute('[data-testid=s4v-ptt-key]', 'aria-pressed')) !== 'true') fails.push(`${tag}: right click stopped recording`);
+            await page.keyboard.press('Escape');
+            if ((await binding()) !== 'AltRight') fails.push(`${tag}: right click changed the binding to ${await binding()}`);
+            // Back to the default key.
+            await page.click('[data-testid=s4v-ptt-key-default]');
+            if ((await binding()) !== 'mod+shift+m') fails.push(`${tag}: default key button left ${await binding()}`);
+            if (await page.locator('[data-testid=s4v-ptt-key-default]').count()) fails.push(`${tag}: default key button still shown on the default key`);
             await page.click('[data-testid=s4v-ptt-key]');
             await page.waitForTimeout(250);
             const rf = path.join(OUT, `${tag}-ptt-recording.png`);

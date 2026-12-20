@@ -14,7 +14,7 @@ use tauri::{AppHandle, Wry};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
 use super::lock;
-use super::logic::hotkey_logic::{find_conflicts, is_mouse_binding, normalize_accelerator, resolve_bindings, to_plugin_accel, Issue, ACTIONS, RESERVED};
+use super::logic::hotkey_logic::{find_conflicts, is_hold_only, normalize_accelerator, resolve_bindings, to_plugin_accel, Issue, ACTIONS, RESERVED};
 
 pub type Handler = Arc<dyn Fn() + Send + Sync>;
 
@@ -97,7 +97,7 @@ impl HotkeyManager {
             let blocked: Vec<String> = issues.iter().map(|i| i.action.clone()).collect();
             st.failures = issues;
             for (action, accel) in active {
-                if blocked.contains(&action) || is_mouse_binding(&accel) {
+                if blocked.contains(&action) || is_hold_only(&accel) {
                     continue;
                 }
                 let Some(plugin) = to_plugin_accel(&accel) else {
@@ -177,7 +177,8 @@ impl HotkeyManager {
         if a.is_empty() {
             return json!({ "accel": "", "free": false, "invalid": true });
         }
-        if is_mouse_binding(&a) {
+        if is_hold_only(&a) {
+            // Mouse buttons and a lone modifier are never registered as shortcuts.
             return json!({ "accel": a, "free": true, "mouse": true });
         }
         let Some(p) = to_plugin_accel(&a) else { return json!({ "accel": a, "free": false }) };

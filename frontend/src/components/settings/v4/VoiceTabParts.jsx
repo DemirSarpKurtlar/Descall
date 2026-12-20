@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { ChevronDown } from "../../ui/Icon.jsx";
 import { meterSegments } from "../../../lib/voiceTabModel.js";
-import { pttBindingFromKeyEvent, pttBindingFromMouseEvent, pttModifierOfCode } from "../../../lib/voiceProfile.js";
+import { pttBindingFromKeyEvent, pttBindingFromMouseEvent, pttModifierOfCode, pttUnusableKeyReason, pttUnusableMouseReason } from "../../../lib/voiceProfile.js";
 
 /** Coloured / soft icon square of a row or a tile. */
 export function S4vTile({ icon: IconC, tone = "soft", size = 17 }) {
@@ -145,9 +145,13 @@ export function S4vKeyCaps({ caps }) {
  * its own binds that modifier key. Esc, a left click elsewhere or leaving the window cancels.
  * Listens in the capture phase and swallows what it records, so the app's push-to-talk
  * handler (App.jsx) and the side buttons' back / forward navigation never see it.
+ * A key the browser cannot name (no physical code: some Fn / vendor keys) and a left / right
+ * click on the box say why instead of doing nothing (`messages.unknown`, `messages.click`).
+ * Only the pressed key's code is read; nothing is kept or sent anywhere.
  */
-export function S4vKeyRecorder({ value, onChange, caps, label, prompt, testId }) {
+export function S4vKeyRecorder({ value, onChange, caps, label, prompt, testId, messages = {} }) {
   const [recording, setRecording] = useState(false);
+  const [notice, setNotice] = useState("");
   const btnRef = useRef(null);
   const changeRef = useRef(onChange);
   changeRef.current = onChange;
@@ -185,6 +189,7 @@ export function S4vKeyRecorder({ value, onChange, caps, label, prompt, testId })
     };
     const finish = (binding, released = false) => {
       setRecording(false);
+      setNotice("");
       if (!binding) return;
       if (!released) eatRelease(binding);
       if (binding !== value) changeRef.current?.(binding);
@@ -192,8 +197,10 @@ export function S4vKeyRecorder({ value, onChange, caps, label, prompt, testId })
     const onKeyDown = (e) => {
       swallow(e);
       if (e.repeat) return;
-      if (e.key === "Escape" || e.code === "Escape") {
+      const why = pttUnusableKeyReason(e);
+      if (why === "cancel") {
         setRecording(false);
+        setNotice("");
         return;
       }
       if (pttModifierOfCode(e.code)) {
@@ -201,6 +208,10 @@ export function S4vKeyRecorder({ value, onChange, caps, label, prompt, testId })
         return;
       }
       pendingModifier = "";
+      if (why) {
+        setNotice("unknown"); // keep recording: the next key may work
+        return;
+      }
       const binding = pttBindingFromKeyEvent(e);
       if (binding) finish(binding);
     };
@@ -215,36 +226,60 @@ export function S4vKeyRecorder({ value, onChange, caps, label, prompt, testId })
         finish(binding);
         return;
       }
-      if (e.button === 0 && !btnRef.current?.contains(e.target)) setRecording(false);
+      const onBox = Boolean(btnRef.current?.contains(e.target));
+      // Right click on the box: say it cannot be bound and keep recording.
+      if (onBox && pttUnusableMouseReason(e) && e.button === 2) {
+        swallow(e);
+        setNotice("click");
+        return;
+      }
+      if (e.button === 0 && !onBox) setRecording(false);
+    };
+    const onContextMenu = (e) => {
+      if (btnRef.current?.contains(e.target)) e.preventDefault();
     };
     const onBlur = () => setRecording(false);
     window.addEventListener("keydown", onKeyDown, true);
     window.addEventListener("keyup", onKeyUp, true);
     window.addEventListener("mousedown", onMouseDown, true);
+    window.addEventListener("contextmenu", onContextMenu, true);
     window.addEventListener("blur", onBlur);
     return () => {
       window.removeEventListener("keydown", onKeyDown, true);
       window.removeEventListener("keyup", onKeyUp, true);
       window.removeEventListener("mousedown", onMouseDown, true);
+      window.removeEventListener("contextmenu", onContextMenu, true);
       window.removeEventListener("blur", onBlur);
     };
   }, [recording, value]);
 
+  // A message from the last attempt stays until the next recording starts.
+  const start = () => {
+    setNotice("");
+    setRecording((r) => !r);
+  };
+  const noticeText = notice ? messages[notice] || "" : "";
+
   return (
-    <button
-      ref={btnRef}
-      type="button"
-      className={`s4v-sel s4v-rec${recording ? " is-recording" : ""}`}
-      onClick={() => setRecording((r) => !r)}
-      aria-label={label}
-      aria-pressed={recording}
-      data-testid={testId}
-      data-binding={value}
-    >
-      <span className="s4v-sel-v" aria-live="polite">
-        {recording ? <span className="s4v-rec-prompt">{prompt}</span> : <S4vKeyCaps caps={caps} />}
+    <span className="s4v-rec-wrap">
+      <button
+        ref={btnRef}
+        type="button"
+        className={`s4v-sel s4v-rec${recording ? " is-recording" : ""}`}
+        onClick={start}
+        aria-label={label}
+        aria-pressed={recording}
+        data-testid={testId}
+        data-binding={value}
+      >
+        <span className="s4v-sel-v" aria-live="polite">
+          {recording ? <span className="s4v-rec-prompt">{prompt}</span> : <S4vKeyCaps caps={caps} />}
+        </span>
+      </button>
+      <span className="s4v-rec-note" role="status" aria-live="polite" data-testid={testId ? `${testId}-note` : undefined}>
+        {noticeText}
       </span>
-    </button>
+    </span>
   );
 }
 

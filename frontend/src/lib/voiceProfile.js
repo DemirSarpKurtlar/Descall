@@ -18,6 +18,11 @@ const MUTE_KEY = "descall:localMute";
  *                    "AltLeft", "Numpad0", "Backquote" ...), e.g. "KeyV", "mod+KeyB".
  *   "Mouse3" | "Mouse4" | "Mouse5"  middle / back / forward mouse button.
  * Escape is never a binding (it cancels recording).
+ *
+ * Right Alt is AltGr on Turkish, German and most European layouts, and Windows reports it with
+ * Ctrl held (a fake left Ctrl goes down first), so "AltRight" never records or checks Ctrl:
+ * "mod+AltRight" (recorded by 4.6.1 - 4.8.x) reads as "AltRight", and a bound "AltRight"
+ * fires whether Ctrl shows as held or not.
  */
 export const PTT_ACCELERATORS = [
   { id: "mod+shift+m", label: "Ctrl/Cmd+Shift+M", code: "KeyM", shift: true, mod: true },
@@ -63,6 +68,7 @@ export function parsePttBinding(id) {
   // A modifier key never also lists its own flag ("shift+ShiftLeft" is just "ShiftLeft").
   const own = pttModifierOfCode(code);
   if (own && spec[own]) return null;
+  if (code === "AltRight") spec.mod = false; // AltGr: Ctrl comes with it (see above)
   return spec;
 }
 
@@ -84,6 +90,7 @@ export function pttBindingFromKeyEvent(event) {
     shift: Boolean(event.shiftKey),
   };
   if (own) held[own] = false;
+  if (code === "AltRight") held.mod = false; // AltGr reports Ctrl too
   const mods = PTT_MOD_ORDER.filter((m) => held[m]);
   const id = [...mods, code].join("+");
   return isValidPttBinding(id) ? id : null;
@@ -92,6 +99,24 @@ export function pttBindingFromKeyEvent(event) {
 /** Binding recorded from a mouse button (middle / back / forward), else null. */
 export function pttBindingFromMouseEvent(event) {
   return PTT_MOUSE_BUTTONS[event?.button] || null;
+}
+
+/**
+ * Why a key press cannot be recorded, for the recorder's message: "cancel" (Escape),
+ * "unknown" (the browser gives no physical key code: some Fn / vendor / IME keys) or ""
+ * when it records. Mouse: "click" for the left / right button (they would make the whole
+ * app unusable), "" for the bindable ones.
+ */
+export function pttUnusableKeyReason(event) {
+  const code = String(event?.code || "");
+  if (code === "Escape" || event?.key === "Escape") return "cancel";
+  if (pttModifierOfCode(code)) return "";
+  if (!PTT_CODE_RE.test(code) || PTT_NEVER.has(code)) return "unknown";
+  return pttBindingFromKeyEvent(event) ? "" : "unknown";
+}
+
+export function pttUnusableMouseReason(event) {
+  return event?.button === 0 || event?.button === 2 ? "click" : "";
 }
 
 const TEXT_CODE_RE = /^(Key[A-Z]|Digit[0-9]|Numpad[0-9]|NumpadDecimal|NumpadAdd|NumpadSubtract|NumpadMultiply|NumpadDivide|NumpadEnter|Space|Enter|Tab|Backspace|Delete|Backquote|Minus|Equal|BracketLeft|BracketRight|Backslash|IntlBackslash|IntlRo|IntlYen|Semicolon|Quote|Comma|Period|Slash|Arrow(Up|Down|Left|Right)|Home|End)$/;
@@ -456,10 +481,18 @@ export function matchPushToTalkEvent(event, acceleratorId) {
     return (type === "mousedown" || type === "mouseup") && event.button === spec.mouse;
   }
   if (event.code !== spec.code) return false;
+  // A key bound on its own also talks while another modifier is held for something else
+  // (Shift to run in a game, Ctrl on Caps Lock ...): only a combination asks for its exact
+  // modifiers, so Ctrl+M never fires for Ctrl+Shift+M. A typing key (V, Space ...) only
+  // takes an extra Shift, so Ctrl+C / Ctrl+V keep copying and pasting.
+  if (!spec.mod && !spec.alt && !spec.shift) {
+    if (!TEXT_CODE_RE.test(spec.code)) return true;
+    return !event.ctrlKey && !event.metaKey && !event.altKey;
+  }
   const own = pttModifierOfCode(spec.code);
   if (own !== "shift" && Boolean(event.shiftKey) !== spec.shift) return false;
   if (own !== "alt" && Boolean(event.altKey) !== spec.alt) return false;
-  if (own !== "mod" && Boolean(event.metaKey || event.ctrlKey) !== spec.mod) return false;
+  if (own !== "mod" && spec.code !== "AltRight" && Boolean(event.metaKey || event.ctrlKey) !== spec.mod) return false;
   return true;
 }
 

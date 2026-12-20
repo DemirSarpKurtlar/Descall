@@ -25,7 +25,7 @@
 const { kit } = require('../moduleKit.cjs');
 const { getHotkeys } = require('../hotkeys.cjs');
 const { bindingToHookSpec, matchHookEvent, createPttState } = require('../pttLogic.cjs');
-const { isMouseBinding } = require('../hotkeyLogic.cjs');
+const { isHoldOnly } = require('../hotkeyLogic.cjs');
 
 let ctx = null;
 let k = null;
@@ -126,7 +126,7 @@ function sync() {
     if (k.inCall()) startHook(); // no input hook at all outside calls
     return;
   }
-  if (!isMouseBinding(binding())) hk.setHandler('push_to_talk', () => ptt.toggle());
+  if (!isHoldOnly(binding())) hk.setHandler('push_to_talk', () => ptt.toggle());
 }
 
 function status() {
@@ -138,7 +138,7 @@ function status() {
     nativeAvailable: Boolean(native),
     nativeError,
     hookRunning,
-    mouseNeedsNative: m === 'toggle' && isMouseBinding(binding()),
+    mouseNeedsNative: m === 'toggle' && isHoldOnly(binding()),
   };
 }
 

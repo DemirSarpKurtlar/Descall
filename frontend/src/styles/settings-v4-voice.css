@@ -588,6 +588,11 @@ html[data-theme="light"] .s4v-rad { border-color: rgba(20, 30, 80, 0.3); }
 @keyframes s4v-rec-pulse { 50% { opacity: 0.55; } }
 @media (prefers-reduced-motion: reduce) { .s4v-rec.is-recording .s4v-rec-prompt { animation: none; } }
 .s4v-hint-key { margin: -5px 0 12px; }
+.s4v-rec-row { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+.s4v-rec-wrap { display: flex; flex-direction: column; gap: 5px; flex: 1 1 auto; min-width: 0; }
+.s4v-rec-reset { flex: none; width: 44px; height: 44px; padding: 0; justify-content: center; }
+.s4v-rec-note:empty { display: none; }
+.s4v-rec-note { color: var(--s4v-warn); font-size: var(--fs-12); line-height: 1.4; }
 
 /* ── Push to talk key caps ── */
 .s4v-kc { display: inline-flex; align-items: center; gap: 4px; }

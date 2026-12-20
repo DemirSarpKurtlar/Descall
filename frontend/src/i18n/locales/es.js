@@ -244,7 +244,7 @@ export const nested = {
       "hint": "Haz clic en un atajo y pulsa las nuevas teclas. Esc cancela, Retroceso lo borra.",
       "enable": "Usar mis propios atajos",
       "enableDesc": "Desactivado: se usan los atajos predeterminados.",
-      "holdDesc": "Mantén pulsado para hablar. También sirve un botón lateral del ratón.",
+      "holdDesc": "Mantén pulsado para hablar. También sirve un botón lateral del ratón o una sola tecla como Alt, Ctrl o Mayús.",
       "pressKey": "Pulsa las teclas...",
       "pressKeyOrMouse": "Pulsa teclas o un botón del ratón...",
       "unbound": "Sin asignar",
@@ -269,6 +269,7 @@ export const nested = {
         "reserved": "{action}: {accel} está reservado por Descall.",
         "needs_modifier": "{action}: añade Ctrl, Alt o Mayús a {accel}, o bloqueará la escritura en otras apps.",
         "mouse_not_allowed": "{action}: los botones del ratón solo sirven para pulsar para hablar.",
+        "hold_only": "{action}: {accel} sin otra tecla solo sirve para pulsar para hablar.",
         "registered": "{action}: {accel} ya está en uso.",
         "taken": "{action}: otra app ya usa {accel}."
       }
