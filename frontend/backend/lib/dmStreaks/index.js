@@ -28,6 +28,17 @@ function deps(over = {}) {
     plusOf: over.plusOf || (async (uid) => Boolean(await require("../premium/entitlements").planFor(uid).catch(() => null))),
     rewardsOn: over.rewardsOn || defaultRewardsOn,
     badges: over.badges || (() => require("../specialBadges")),
+    wheelShields: over.wheelShields || ((uid) => require("../dailyWheel").shieldsLeft(uid, over.db ? { db: over.db, now: over.now } : {})),
+    wheelConsumeShield: over.wheelConsumeShield || (async (uid, peer) => {
+      let peerName = null;
+      try {
+        const { data } = await (over.db ? over.db() : require("../../db/supabase")).from("users").select("username, display_name").eq("id", peer).maybeSingle();
+        peerName = data ? data.display_name || data.username || null : null;
+      } catch {
+        peerName = null;
+      }
+      return require("../dailyWheel").consumeShield(uid, { peerId: peer, peerName }, over.db ? { db: over.db, now: over.now } : {});
+    }),
     log: over.log || console,
   };
 }
@@ -249,7 +260,7 @@ async function list(me, opts = {}) {
   const day = M.istDay(now);
   const needsRestoreInfo = rows.some((r) => r.restore_until || (Number(r.count) > 0 && r.last_day && M.dayNum(day) - M.dayNum(r.last_day) > 1));
   const plus = needsRestoreInfo ? await d.plusOf(me) : false;
-  const freeLeft = M.freeRestoresLeft(urow, day, { plus });
+  const freeLeft = M.freeRestoresLeft(urow, day, { plus }) + (needsRestoreInfo ? await d.wheelShields(me) : 0);
   const streaks = rows.map((r) => M.viewFor(r, me, { now, freeLeft })).filter(Boolean);
   streaks.sort((x, y) => y.count - x.count);
   return {
@@ -329,7 +340,14 @@ async function restore(me, peer, { pay = false } = {}, opts = {}) {
   const day = M.istDay(now);
   const plus = await d.plusOf(me);
   const freeLimit = M.freeRestoreLimit({ plus });
-  let res = await rpcRestore(d, me, peer, day, freeLimit, false);
+  // Günlük çark "Seri koruması": each unused shield is one more free restore. Used only when the
+  // month's own free restores are gone (usedBefore >= freeLimit).
+  const shields = await d.wheelShields(me);
+  const usedBefore = shields > 0 ? freeLimit - M.freeRestoresLeft(await userRow(me, d).catch(() => null), day, { plus }) : 0;
+  let res = await rpcRestore(d, me, peer, day, freeLimit + shields, false);
+  if (res.ok && res.free && shields > 0 && usedBefore >= freeLimit) {
+    await d.wheelConsumeShield(me, peer);
+  }
   let paidAmount = 0;
   if (!res.ok && res.error === "payment_required") {
     if (!pay) throw err("payment_required", 402, { price: M.RESTORE_PRICE });

@@ -39,8 +39,13 @@ async function inventory(userId) {
   return db.rows(db.real().from("user_inventory").select("id, item_id, acquired_via, gifted_by, acquired_at").eq("user_id", userId));
 }
 
-async function ownedIds(userId) {
-  return new Set((await inventory(userId)).map((r) => String(r.item_id)));
+/**
+ * Owned item ids. `trials: false` leaves out the daily wheel's 24 h try-ons (acquired_via
+ * 'wheel_trial'): a try-on can still be bought or gifted, but it can be worn like an owned item.
+ */
+async function ownedIds(userId, { trials = true } = {}) {
+  const rows = await inventory(userId);
+  return new Set(rows.filter((r) => trials || r.acquired_via !== "wheel_trial").map((r) => String(r.item_id)));
 }
 
 /* ---------------------------------------------------------------- equipped look */

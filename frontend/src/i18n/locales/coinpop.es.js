@@ -134,6 +134,7 @@ export const COINPOP_ES = {
       "winback_gift": "Regalo de bienvenida de vuelta",
       "winback_call": "Recompensa por llamada de reencuentro",
       "dm_streak_milestone": "Recompensa por racha de MD",
+      "daily_wheel": "Ruleta diaria",
       "dm_streak_restore": "Racha recuperada",
       "reconcile_adjust": "Ajuste de saldo",
       "other": "Otros"

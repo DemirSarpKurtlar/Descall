@@ -19,6 +19,7 @@ import {
   readCallCoinPrefs,
 } from "../../lib/callCoinPrefs.js";
 import "../../styles/call-coin-summary.css";
+import { DailyWheelWalletRows } from "../store/wheel/DailyWheelEntries.jsx";
 
 const HOURLY = { voice: 30, screen: 40, message: 30 };
 
@@ -105,6 +106,21 @@ export default function WalletSettingsTab({ loadDaily, loadLedger, now: frozenNo
     };
   }, [load]);
 
+  // Günlük ödül (existing /api/shop/daily/claim) next to the Günlük çark row (draft A).
+  const [claiming, setClaiming] = useState(false);
+  const claimDaily = useCallback(async () => {
+    setClaiming(true);
+    try {
+      const api = await import("../../api/shop.js");
+      await api.claimDesCoinDaily();
+      await load();
+    } catch {
+      /* the row keeps "Al"; the limits card shows the retry line on a failed read */
+    } finally {
+      if (aliveRef.current) setClaiming(false);
+    }
+  }, [load]);
+
   const update = async (patch) => {
     const { updateCallCoinPrefs } = await import("../../lib/appearanceSync.js");
     setPrefs(updateCallCoinPrefs(patch));
@@ -145,6 +161,9 @@ export default function WalletSettingsTab({ loadDaily, loadLedger, now: frozenNo
       </header>
       <div className="ccset-grid">
         <div className="ccset-col">
+          <section className="ccset-card dwh-walletcard">
+            <DailyWheelWalletRows daily={loadState.daily === "ready" ? daily : null} onClaim={claimDaily} claiming={claiming} />
+          </section>
           <section className="ccset-card">
             <div className="ccset-opt">
               <div className="ccset-c">

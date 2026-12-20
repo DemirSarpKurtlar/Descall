@@ -115,6 +115,7 @@ export const AOPS_EN = {
     "antibotRisk": "DesCoin anti-bot risk",
     "autoBadges": "Automatic badges",
     "descoinReconcile": "DesCoin reconcile",
+    "dailyWheel": "Daily wheel (try-on ends, ready notice)",
     "dmStreakNotify": "DM streak notices",
     "firstWeekReminders": "First-week reminders",
     "healthWatch": "Health notifications",

@@ -57,6 +57,9 @@ import {
 import { CardGrid, Coin, Hero, LoadingBody, useDuration, useItemName, useItemLabels } from "./DeskStoreParts.jsx";
 import DeskStoreDialog from "./DeskStoreDialog.jsx";
 import { NightStrip, SetBoards } from "./DeskStoreBoards.jsx";
+import { DailyWheelCard } from "./wheel/DailyWheelEntries.jsx";
+import { couponPrice } from "../../lib/dailyWheel.js";
+import { useDailyWheel } from "../../lib/dailyWheelStore.js";
 
 // Envanter / Gece pazarı: the Market 2.0 tab of Ayarlar > Mağaza itself (same component).
 const ShopPanel = lazy(() => import("../settings/ShopPanel.jsx"));
@@ -195,7 +198,13 @@ export default function DeskStorePage({ me, onProfileUpdated, onOpenSettingsTab 
     const base = buildOffer({ ...data, me });
     return ownedLocal.size ? markOwned(base, [...ownedLocal]) : base;
   }, [data, me, ownedLocal]);
-  const today = useMemo(() => buildToday(offer, data?.storefront), [offer, data]);
+  const wheelCoupon = useDailyWheel().status?.coupon || null;
+  // Günlük çark coupon: 15 % off one of today's cards, applied by the server on the purchase.
+  const today = useMemo(() => {
+    const list = buildToday(offer, data?.storefront);
+    if (!wheelCoupon) return list;
+    return list.map((e) => (e.owned || !(e.price > 0) ? e : { ...e, base: Math.max(e.base ?? e.price, e.price), price: couponPrice(e.price), coupon: wheelCoupon.pct }));
+  }, [offer, data, wheelCoupon]);
   // "4 farklı kategoriden" only when it is true: someone who owns every other category gets
   // cards of one category (the server deals repeats only then), and the line must not lie.
   const todayDiverse = useMemo(() => new Set(today.map((e) => e.category)).size === TODAY_SLOTS, [today]);
@@ -475,17 +484,20 @@ export default function DeskStorePage({ me, onProfileUpdated, onOpenSettingsTab 
   } else {
     body = (
       <div className="dst-inner" data-store-view="home">
-        {slides.length ? (
-          <Hero
-            slides={slides}
-            index={heroAt}
-            onIndex={setHeroIndex}
-            me={me}
-            tryOnUser={heroTryOn}
-            onInspect={(s) => go({ kind: "set", key: s.key })}
-            onTry={openSet}
-          />
-        ) : null}
+        <div className="dwh-herorow">
+          {slides.length ? (
+            <Hero
+              slides={slides}
+              index={heroAt}
+              onIndex={setHeroIndex}
+              me={me}
+              tryOnUser={heroTryOn}
+              onInspect={(s) => go({ kind: "set", key: s.key })}
+              onTry={openSet}
+            />
+          ) : null}
+          <DailyWheelCard variant="desk" />
+        </div>
         <section aria-labelledby="dst-today-h" data-store-today="">
           <div className="dst-head">
             <Sparkles size={18} className="dst-ic" />

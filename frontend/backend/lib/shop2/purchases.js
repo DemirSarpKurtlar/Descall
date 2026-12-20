@@ -89,7 +89,7 @@ async function charge(userId, items, price, opts = {}) {
   return descoin.runSerialized(userId, async () => {
     const dup = await findByKey(userId, opts.idempotencyKey);
     if (dup) return { duplicate: true, purchase: dup, balance: await descoin.getBalance(userId) };
-    const owned = await people.ownedIds(grantTo);
+    const owned = await people.ownedIds(grantTo, { trials: false });
     const missing = items.filter((it) => !owned.has(String(it.id)));
     if (!missing.length) throw shopError("already_owned", 409);
     if (missing.length !== items.length && !opts.allowPartialOwned) throw shopError("price_changed", 409);
@@ -292,8 +292,37 @@ async function buyItem(userId, itemId, { expectedPrice = null, idempotencyKey = 
   if (kind === "item" && !(await todayStorefrontIds(userId)).has(String(item.id)) && !(await require("../shopDirectSale").freshAllowed(item))) {
     throw shopError("not_in_storefront", 410);
   }
-  if (expectedPrice != null && Number.isFinite(Number(expectedPrice)) && price > Number(expectedPrice)) throw shopError("price_changed", 409, { price });
-  const res = await charge(userId, [item], price, { kind, source: source || (setKey ? "set" : "storefront"), setKey, idempotencyKey: cleanKey(idempotencyKey), opensLock, lockDiscount, listAmount: item.price });
+  // Günlük çark coupon (lib/dailyWheel): 15 % off one card of today's storefront, taken by itself.
+  let coupon = null;
+  if (price > 0 && (await todayStorefrontIds(userId)).has(String(item.id))) {
+    const wheel = require("../dailyWheel");
+    coupon = await wheel.claimCoupon(userId, { itemId: item.id, itemName: typeof item.name === "string" ? item.name : null }).catch(() => null);
+    if (coupon) price = wheel.M.couponPrice(price);
+  }
+  const giveBack = async () => {
+    if (coupon) await require("../dailyWheel").releaseCoupon(userId, coupon.id);
+  };
+  if (expectedPrice != null && Number.isFinite(Number(expectedPrice)) && price > Number(expectedPrice)) {
+    await giveBack();
+    throw shopError("price_changed", 409, { price });
+  }
+  let res;
+  try {
+    res = await charge(userId, [item], price, {
+      kind,
+      source: source || (setKey ? "set" : "storefront"),
+      setKey,
+      idempotencyKey: cleanKey(idempotencyKey),
+      opensLock,
+      lockDiscount,
+      listAmount: item.price,
+      ...(coupon ? { meta: { wheel: { couponSpinId: String(coupon.id), pct: require("../dailyWheel").M.COUPON_PCT } } } : {}),
+    });
+  } catch (e) {
+    await giveBack();
+    throw e;
+  }
+  if (res.duplicate) await giveBack();
   if (!res.duplicate && usedLock) await closeLockOpenerRefund(userId, usedLock);
   let equipped = null;
   if (!res.duplicate && equip) equipped = await equipBought(userId, [item.id], { io });

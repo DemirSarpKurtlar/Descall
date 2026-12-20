@@ -6,6 +6,7 @@
 import { memo, useCallback, useRef } from "react";
 import {
   Check,
+  Ticket,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -83,6 +84,9 @@ export const StoreCard = memo(function StoreCard({ entry, me, why = null, showCa
     >
       <div className="dst-thumb">
         <Shop2Art item={entry.item} size="card" me={me} />
+        {!entry.owned && entry.coupon ? (
+          <span className="dwh-cpn" data-store-coupon=""><Ticket size={12} weight="fill" />{t("dwh.cpnTag", { n: entry.coupon })}</span>
+        ) : null}
         {!entry.owned && (entry.discountPct > 0 || entry.isNew) ? (
           <span className="dst-bdgs">
             {entry.discountPct > 0 ? <span className="dst-bdg is-sale">{t("dstore.card.sale", { n: entry.discountPct })}</span> : null}

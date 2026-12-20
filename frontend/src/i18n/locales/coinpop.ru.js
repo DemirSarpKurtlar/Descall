@@ -134,6 +134,7 @@ export const COINPOP_RU = {
       "winback_gift": "Подарок за возвращение",
       "winback_call": "Награда за звонок после перерыва",
       "dm_streak_milestone": "Награда за серию в ЛС",
+      "daily_wheel": "Ежедневное колесо",
       "dm_streak_restore": "Восстановление серии",
       "reconcile_adjust": "Корректировка баланса",
       "other": "Другое"

@@ -115,6 +115,7 @@ export const AOPS_TR = {
     "antibotRisk": "DesCoin bot koruması risk",
     "autoBadges": "Otomatik rozetler",
     "descoinReconcile": "DesCoin mutabakatı",
+    "dailyWheel": "Günlük çark (deneme bitişi, hazır bildirimi)",
     "dmStreakNotify": "DM serisi bildirimleri",
     "firstWeekReminders": "İlk hafta hatırlatmaları",
     "healthWatch": "Sağlık bildirimleri",
