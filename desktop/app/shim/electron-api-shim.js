@@ -18,7 +18,7 @@
  *  restartApp / confirmRestartApp    invoke restart-app(-confirmed)     updates_restart {confirmed}
  *  getUpdateStatus                   invoke get-update-status           updates_status
  *  setVoiceBusy / setActivityBusy    send voice:/activity:set-busy      voice_set_busy / activity_set_busy
- *  setGameBusy                       send game:set-busy                 game_set_busy
+ *  setGameBusy(busy, exes)           send game:set-busy                 game_set_busy {busy, exes?}
  *  minimize/maximize/closeWindow     send window:*                      window_minimize / _toggle_maximize / _close
  *  getContentBox                     invoke window:content-box          window_content_box
  *  retryBoot / bootState             send app:boot-retry / -state       app_boot_retry / app_boot_state
@@ -28,6 +28,7 @@
  *  getScreenSources / selectDisplay  invoke get-screen-sources / select native-screen-share.js (screen_sources)
  *  isWindowFocused / focusWindow     invoke                             window_is_focused / window_focus
  *  scanProcesses                     invoke scan-processes              processes_scan
+ *  scanProcessDetails                invoke scan-processes {detail}     processes_scan {detail: true}
  *  overlayShow / Hide / Update       send descall:overlay:*             overlay_show / overlay_hide / overlay_update
  *  setTrayState                      send tray:set-state                tray_set_state
  *  setJumpList / takeJumpListAction  send jumplist:set / invoke take    jumplist_set / jumplist_take
@@ -262,7 +263,8 @@
     getUpdateStatus: () => invoke("updates_status"),
     setVoiceBusy: (busy) => fire("voice_set_busy", { busy: Boolean(busy) }),
     setActivityBusy: (busy) => fire("activity_set_busy", { busy: Boolean(busy) }),
-    setGameBusy: (busy) => fire("game_set_busy", { busy: Boolean(busy) }),
+    // exes: the running games' exe names (the shell remembers them for the next cold start).
+    setGameBusy: (busy, exes) => fire("game_set_busy", Array.isArray(exes) && exes.length ? { busy: Boolean(busy), exes: exes.slice(0, 16).map(String) } : { busy: Boolean(busy) }),
     onConfirmRestart: (cb) => on("update:confirm-restart", cb),
 
     // Shell command first, Tauri's own window command (capabilities/default.json) if it fails,
@@ -348,6 +350,8 @@
     isWindowFocused: () => invoke("window_is_focused"),
     focusWindow: () => invoke("window_focus"),
     scanProcesses: ADMIN ? () => Promise.resolve([]) : () => invoke("processes_scan"),
+    // { names (newest first, own casing), foreground }: frontend/src/lib/activityPick.js.
+    scanProcessDetails: ADMIN ? () => Promise.resolve({ names: [], foreground: null }) : () => invoke("processes_scan", { detail: true }),
 
     overlayShow: ADMIN ? noop : (payload) => fire("overlay_show", { payload: payload || {} }),
     overlayHide: ADMIN ? noop : () => fire("overlay_hide"),

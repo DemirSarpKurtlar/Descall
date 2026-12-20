@@ -22,6 +22,10 @@ pub struct Shell {
     pub user_busy: AtomicBool,
     /// game:set-busy: the page's activity scan found a known game running.
     pub game_busy: AtomicBool,
+    /// Game exes the page reported before (known-games.json); None until first read.
+    pub known_games: Mutex<Option<Vec<String>>>,
+    /// The shell's own process scan for a game: (taken at, saw one). descall_shell::game_procs.
+    pub shell_game: Mutex<(u64, bool)>,
     /// The app is really quitting (tray Quit, update install): close no longer hides.
     pub quitting: AtomicBool,
     /// The tray icon exists; without it the close button minimizes instead of hiding.

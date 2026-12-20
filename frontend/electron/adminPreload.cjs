@@ -159,6 +159,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
 
   // Not in the admin windows: no process list.
   scanProcesses: () => Promise.resolve([]),
+  scanProcessDetails: () => Promise.resolve({ names: [], foreground: null }),
 
   // Not in the admin windows: the call overlay belongs to the main window.
   overlayShow: noop,

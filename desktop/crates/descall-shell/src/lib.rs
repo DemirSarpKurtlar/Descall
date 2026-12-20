@@ -15,6 +15,7 @@
 //! | `occlusion`       | windowOcclusion.cjs                     | windowOcclusion.unit.test.cjs         |
 //! | `watchdog`        | bootWatchdog.cjs                        | bootWatchdog.selftest.mjs             |
 //! | `processes`       | processScanner.cjs BLOCKLIST            | (new)                                 |
+//! | `game_procs`      | gameProcessRules.cjs (game for updates) | known games, Unreal binaries, order   |
 //! | `clipboard`       | clipboardText.cjs, clipboardImage.cjs   | clipboardText.selftest.mjs            |
 //! | `csp` (tests only)  | cspPolicy.cjs vs tauri.conf.json        | CSP source lists                      |
 //! | `pages`             | notificationCard/overlayHtml runtime    | node check of the bundled modules     |
@@ -50,6 +51,7 @@ pub mod deferral;
 pub mod dist_path;
 pub mod download;
 pub mod durable;
+pub mod game_procs;
 pub mod i18n;
 pub mod ipc_policy;
 pub mod jump_list;

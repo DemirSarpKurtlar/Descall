@@ -519,6 +519,7 @@ jobs:
           node src/lib/updateTiming.selftest.mjs
           node electron/updateDeferral.selftest.mjs
           node electron/fullscreenProbe.selftest.mjs
+          node src/lib/activityPick.selftest.mjs
           node src/lib/callRouteSync.selftest.mjs
           node src/lib/miniCallDock.selftest.mjs
           node src/components/call/callAudioWiring.selftest.mjs

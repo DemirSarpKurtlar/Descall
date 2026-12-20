@@ -116,14 +116,14 @@ function tokenSubject(token) {
 }
 
 /** Download `url` to `dest`; size and SHA-256 must match. Written to a temp name first. */
-async function downloadVerified({ fetchImpl, url, sha256, size, dest, fsImpl = fs }) {
+async function downloadVerified({ fetchImpl, url, sha256, size, dest, fsImpl = fs, signal = null }) {
   if (!isAllowedDownloadUrl(url)) throw new Error('download_bad_url');
   // Reuse a verified copy from an earlier attempt.
   try {
     const have = await fsImpl.promises.readFile(dest);
     if (have.length === size && crypto.createHash('sha256').update(have).digest('hex') === sha256) return dest;
   } catch (_) { /* not there */ }
-  const res = await fetchImpl(url, { cache: 'no-store', redirect: 'follow' });
+  const res = await fetchImpl(url, signal ? { cache: 'no-store', redirect: 'follow', signal } : { cache: 'no-store', redirect: 'follow' });
   if (!res || !res.ok) throw new Error(`download_http_${res ? res.status : 0}`);
   const len = Number(res.headers?.get?.('content-length') || 0);
   if (len && len !== size) throw new Error('download_size_mismatch');
@@ -522,13 +522,31 @@ async function tryMigrate(deps) {
     await report(deps, token, { ...base, event: 'offered' });
     saveBridgeState(deps, { ...state, offeredFor: plan.migrationId });
   }
-  if (!deps.isQuietMoment()) return 'wait';
+  // isQuietMoment may answer a promise (main refreshes the full-screen state first). A game in
+  // front is never a quiet moment, and a game that starts during the two downloads stops them
+  // (watchGaming): no download under the player (Dec 2026, owner report about ping in games).
+  if (!(await deps.isQuietMoment())) return 'wait';
 
   const dir = workDir(deps);
-  const migrator = await downloadVerified({ fetchImpl: deps.fetch, ...plan.migrator, dest: path.join(dir, 'DescallMigrator.exe'), fsImpl: deps.fs });
-  const setup = await downloadVerified({ fetchImpl: deps.fetch, ...plan.setup, dest: path.join(dir, `Descall-Setup-${plan.setup.version}.exe`), fsImpl: deps.fs });
+  const ac = typeof AbortController === 'function' ? new AbortController() : null;
+  const stopWatch = ac && typeof deps.watchGaming === 'function' ? deps.watchGaming(() => ac.abort()) : null;
+  let migrator;
+  let setup;
+  try {
+    migrator = await downloadVerified({ fetchImpl: deps.fetch, ...plan.migrator, dest: path.join(dir, 'DescallMigrator.exe'), fsImpl: deps.fs, signal: ac?.signal });
+    setup = await downloadVerified({ fetchImpl: deps.fetch, ...plan.setup, dest: path.join(dir, `Descall-Setup-${plan.setup.version}.exe`), fsImpl: deps.fs, signal: ac?.signal });
+  } catch (err) {
+    if (ac?.signal.aborted) {
+      deps.log.info('[migration] download stopped: a game started');
+      return 'wait';
+    }
+    throw err;
+  } finally {
+    if (typeof stopWatch === 'function') stopWatch();
+  }
+  if (ac?.signal.aborted) return 'wait';
   await report(deps, token, { ...base, event: 'downloaded' });
-  if (!deps.isQuietMoment()) return 'wait'; // re-check after the download
+  if (!(await deps.isQuietMoment())) return 'wait'; // re-check after the download
 
   const next = { ...loadBridgeState(deps), migrationId: plan.migrationId };
   next.attempts = (state.migrationId === plan.migrationId ? Number(state.attempts || 0) : 0) + 1;
